@@ -1306,3 +1306,60 @@ describe("proxy audit log", () => {
     }
   });
 });
+
+describe("REQ-0219 A1 — ingress projection", () => {
+  it("同一操作 ID 重复写入只保留一条投影行", async () => {
+    const { writeLog } = await import("../proxy/audit");
+    const first = await writeLog({
+      ts: new Date().toISOString(),
+      userId: "operation-id-user",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "op-idempotent",
+      operationId: "mcp_op_idempotent",
+      ingressEventId: "mcp_op_idempotent:received",
+      endpointId: "mcp-http",
+      ingressKind: "tools_call"
+    });
+    const second = await writeLog({
+      ts: new Date().toISOString(),
+      userId: "operation-id-user",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "op-idempotent",
+      operationId: "mcp_op_idempotent",
+      ingressEventId: "mcp_op_idempotent:received",
+      endpointId: "mcp-http",
+      ingressKind: "tools_call",
+      directWrite: true
+    });
+    expect(second).toBe(first);
+
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db.prepare(
+        "SELECT COUNT(*) AS n, MAX(direct_write) AS direct_write FROM access_log WHERE operation_id = ?"
+      ).get("mcp_op_idempotent") as { n: number; direct_write: number | null };
+      expect(row.n).toBe(1);
+      expect(row.direct_write).toBeNull();
+    } finally {
+      db.close();
+    }
+  });
+
+  it("进程内存活集合按操作 ID 加入与移出，不写库", async () => {
+    const { isIngressLive, listLiveIngress, markIngressLive, markIngressSettled, resetLiveIngressForTests } =
+      await import("../proxy/audit");
+    resetLiveIngressForTests();
+    markIngressLive("mcp_live_a", 1000);
+    markIngressLive("mcp_live_b", 2000);
+    expect(isIngressLive("mcp_live_a")).toBe(true);
+    expect(listLiveIngress().map((item) => item.operationId)).toEqual(["mcp_live_a", "mcp_live_b"]);
+    markIngressSettled("mcp_live_a");
+    expect(isIngressLive("mcp_live_a")).toBe(false);
+    expect(listLiveIngress().map((item) => item.operationId)).toEqual(["mcp_live_b"]);
+    resetLiveIngressForTests();
+  });
+});

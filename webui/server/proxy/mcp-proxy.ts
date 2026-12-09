@@ -53,7 +53,8 @@ import {
   allocateIngressIdentity,
   appendIngressReceived,
   buildCorrelationHeaders,
-  runStartupRecoveryScan
+  runStartupRecoveryScan,
+  type IngressIdentity
 } from "./ingress-registry.js";
 import {
   clearUpstreamSession,
@@ -64,7 +65,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, type AccessLogSourceRecord, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -851,12 +852,32 @@ function canonicalExecutionArgsRecord(value: unknown): Record<string, unknown> |
     : undefined;
 }
 
+/** REQ-0219 D1 — per-request ingress facts inherited by every access_log row. */
+type IngressProjection = {
+  operationId: string;
+  ingressEventId?: string;
+  endpointId?: string;
+  attemptId?: string;
+  ingressKind: IngressKind;
+};
+
+type TraceContextWithIngress = TraceRequestContext & { ingress?: IngressProjection };
+
+function ingressKindOf(rpcMethod: string | undefined, httpMethod: string): IngressKind {
+  if (rpcMethod === "tools/call") return "tools_call";
+  if (rpcMethod?.startsWith("notifications/")) return "notification";
+  if (httpMethod === "GET" || httpMethod === "DELETE") return "stream";
+  return "protocol";
+}
+
 function recordAudit(
   entry: Parameters<typeof writeLog>[0],
   sources?: SourceRef[],
   canonicalExecutionArgs?: Record<string, unknown> | undefined
 ): void {
   beginAuditWrite();
+  const traceContext = currentTraceContext() as TraceContextWithIngress | undefined;
+  const ingress = traceContext?.ingress;
   // REQ-0218 D15 — resolved source names feed the same access-class function
   // at the projection write point; they are not persisted.
   const sourceNames = sources?.flatMap((source) => [
@@ -874,6 +895,11 @@ function recordAudit(
   });
   const normalized: Parameters<typeof writeLog>[0] = {
     ...entry,
+    operationId: entry.operationId ?? ingress?.operationId,
+    ingressEventId: entry.ingressEventId ?? ingress?.ingressEventId,
+    endpointId: entry.endpointId ?? ingress?.endpointId,
+    attemptId: entry.attemptId ?? ingress?.attemptId,
+    ingressKind: entry.ingressKind ?? ingress?.ingressKind,
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
     client: resolved.client,
@@ -887,7 +913,6 @@ function recordAudit(
     )
   };
   // P1-36：该请求的 trace 由第一行审计行认领；响应发出后再收尾并同事务写入行与 span。
-  const traceContext = currentTraceContext();
   const traced = traceContext?.claim(normalized.traceId) === true;
   const ready: Promise<Parameters<typeof writeLog>[0]> = (traced && traceContext
     ? traceContext.settled.then(() => finalizeTracedEntry(traceContext, normalized))
@@ -906,6 +931,39 @@ function recordAudit(
       failAuditWrite();
       console.error("[lucy-proxy] failed to write audit log", err);
     });
+}
+
+/**
+ * REQ-0219 D1 — one projection row for a response written directly before the
+ * commit gate. Branches that ran before ingress allocation pass no operation ID;
+ * they are recorded as-is rather than inventing one.
+ */
+function recordDirectWriteRow(input: {
+  ingress?: IngressIdentity;
+  httpMethod: string;
+  tool: string;
+  outcome: "denied" | "error";
+  errorDetail: string;
+  requestId?: string | number;
+  ingressKind?: IngressKind;
+  responseBytes?: number;
+}): void {
+  recordAudit({
+    ts: new Date().toISOString(),
+    userId: "",
+    tool: input.tool,
+    outcome: input.outcome,
+    errorDetail: input.errorDetail,
+    durationMs: 0,
+    responseBytes: input.responseBytes,
+    requestId: input.requestId ?? "",
+    operationId: input.ingress?.operationId,
+    ingressEventId: input.ingress?.ingressEventId,
+    endpointId: input.ingress?.endpointId,
+    attemptId: input.ingress?.attemptId,
+    ingressKind: input.ingressKind ?? "admission_reject",
+    directWrite: true
+  });
 }
 
 function skillAuditFields(skill: SkillAsset, action: SkillAclAction, decision?: SkillAclDecision) {
@@ -5557,6 +5615,12 @@ async function handlePost(
 ): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const traceContext = new TraceRequestContext(trace);
+  if (admitted.ingress) {
+    (traceContext as TraceContextWithIngress).ingress = {
+      ...admitted.ingress,
+      ingressKind: "protocol"
+    };
+  }
   const evidence = resolveClientIpEvidence(req);
   traceContext.ipSource = evidence.ipSource;
   traceContext.trustedSource = evidence.trustedSource;
@@ -5738,6 +5802,8 @@ async function handlePostTraced(
     parsedRpc = parsed;
     rpcMethod = parsed.method as string | undefined;
     traceContext.rpcMethod = rpcMethod;
+    const ingress = (traceContext as TraceContextWithIngress).ingress;
+    if (ingress) ingress.ingressKind = ingressKindOf(rpcMethod, req.method ?? "POST");
     requestId = (parsed.id as string | number | undefined) ?? "";
 
     if (rpcMethod === "initialize") {
@@ -8555,6 +8621,25 @@ async function buildDenialRepairPayload(
       });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
+      if (!requestAuditWritten) {
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName ?? rpcMethod ?? "unknown",
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "denied",
+          decisionReason: "skill_audit_unavailable",
+          errorDetail: "skill_audit_unavailable",
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, "skill_audit_unavailable")),
+        });
+      }
       return;
     }
   }
@@ -9258,6 +9343,25 @@ async function buildDenialRepairPayload(
       });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
+      if (!requestAuditWritten) {
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "denied",
+          decisionReason: reason,
+          errorDetail: `${reason}:active=${workloadGate.active};max=${workloadGate.max};${capacityDetail}`,
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, reason)),
+        });
+      }
       return;
     }
     const slot = useMetaPool
@@ -10221,6 +10325,7 @@ async function buildDenialRepairPayload(
 
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
+  const start = Date.now();
   const heldSession = resolveOutboundSession(identity, req.headers);
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
@@ -10237,6 +10342,32 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     agentId: identity.userId,
     workloadClass: resolveWorkloadClass(identity.workloadClass)
   });
+  let settled = false;
+  const settle = (): void => {
+    if (settled) return;
+    settled = true;
+    const status = upstream.statusCode ?? 200;
+    recordAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: req.method ?? "GET",
+      outcome: status >= 400 ? "error" : "ok",
+      errorDetail: status >= 400 ? `upstream_status=${status}` : undefined,
+      durationMs: Date.now() - start,
+      requestId: "",
+      operationId: admitted.ingress?.operationId,
+      ingressEventId: admitted.ingress?.ingressEventId,
+      endpointId: admitted.ingress?.endpointId,
+      attemptId: admitted.ingress?.attemptId,
+      ingressKind: req.method === "GET" ? "stream" : "protocol"
+    });
+  };
+  if (res.writableFinished) settle();
+  else {
+    res.once("finish", settle);
+    res.once("close", settle);
+  }
 }
 
 /**
@@ -10251,6 +10382,7 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
  */
 async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { body, identity } = admitted;
+  const start = Date.now();
   const upstream = await forwardToUpstream(
     { host: LUCY_SKILLS_HOST, port: LUCY_SKILLS_PORT },
     req.method ?? "GET",
@@ -10264,6 +10396,32 @@ async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse
     agentId: identity.userId,
     workloadClass: resolveWorkloadClass(identity.workloadClass)
   });
+  let settled = false;
+  const settle = (): void => {
+    if (settled) return;
+    settled = true;
+    const status = upstream.statusCode ?? 200;
+    recordAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: "lucy_skill_read",
+      outcome: status >= 400 ? "error" : "ok",
+      errorDetail: status >= 400 ? `upstream_status=${status}` : undefined,
+      durationMs: Date.now() - start,
+      requestId: "",
+      operationId: admitted.ingress?.operationId,
+      ingressEventId: admitted.ingress?.ingressEventId,
+      endpointId: admitted.ingress?.endpointId,
+      attemptId: admitted.ingress?.attemptId,
+      ingressKind: "protocol"
+    });
+  };
+  if (res.writableFinished) settle();
+  else {
+    res.once("finish", settle);
+    res.once("close", settle);
+  }
 }
 
 function normalizeHeader(v: string | string[] | undefined): string | undefined {
@@ -10587,14 +10745,22 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         return;
       }
       if (phase === "BOOTING" || (phase === "SERVING" && !ready)) {
+        const responseBody = JSON.stringify({ ok: false, error: {
+          code: "ACCESS_RECOVERY_REQUIRED",
+          message: "访问控制配置尚未就绪，请在服务恢复后重试。"
+        } });
         res.writeHead(503, {
           "content-type": "application/json",
           "cache-control": "no-store"
         });
-        res.end(JSON.stringify({ ok: false, error: {
-          code: "ACCESS_RECOVERY_REQUIRED",
-          message: "访问控制配置尚未就绪，请在服务恢复后重试。"
-        } }));
+        res.end(responseBody);
+        recordDirectWriteRow({
+          httpMethod: req.method ?? "",
+          tool: req.method ?? "unknown",
+          outcome: "denied",
+          errorDetail: "ACCESS_RECOVERY_REQUIRED",
+          responseBytes: Buffer.byteLength(responseBody)
+        });
         return;
       }
     }
@@ -10603,25 +10769,44 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     // GET is an idle transport subscription, not an accepted business RPC.
     const work = req.method === "GET" ? null : admitMcpProcessWork(res);
     if ((work && !work.ok) || phase === "DRAINING" || phase === "STOPPING" || phase === "STOPPED") {
-      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
       const denied = work && !work.ok ? work.error : null;
-      res.end(JSON.stringify({ ok: false, error: {
+      const responseBody = JSON.stringify({ ok: false, error: {
         code: denied?.code ?? SERVICE_DRAINING, message: denied?.message ?? SERVICE_DRAINING_MESSAGE,
         ...(denied && "requestId" in denied ? { requestId: denied.requestId, deadlineAt: denied.deadlineAt, rejectedAt: denied.rejectedAt } : {})
-      } }));
+      } });
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(responseBody);
+      recordDirectWriteRow({
+        httpMethod: req.method ?? "",
+        tool: req.method ?? "unknown",
+        outcome: "denied",
+        errorDetail: denied?.code ?? SERVICE_DRAINING,
+        responseBytes: Buffer.byteLength(responseBody)
+      });
       return;
     }
     const idleReloadError = req.method === "GET" ? mcpReloadAdmissionError() : null;
     if (idleReloadError) {
+      const responseBody = JSON.stringify({ ok: false, error: { code: idleReloadError.code, message: idleReloadError.message,
+        requestId: idleReloadError.requestId, deadlineAt: idleReloadError.deadlineAt, rejectedAt: idleReloadError.rejectedAt } });
       res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
-      res.end(JSON.stringify({ ok: false, error: { code: idleReloadError.code, message: idleReloadError.message,
-        requestId: idleReloadError.requestId, deadlineAt: idleReloadError.deadlineAt, rejectedAt: idleReloadError.rejectedAt } }));
+      res.end(responseBody);
+      recordDirectWriteRow({
+        httpMethod: req.method ?? "",
+        tool: req.method ?? "unknown",
+        outcome: "denied",
+        errorDetail: idleReloadError.code,
+        responseBytes: Buffer.byteLength(responseBody),
+        ingressKind: "stream"
+      });
       return;
     }
     const readWait = createSemanticReadWaitContext(req, res, "");
     const authorizationStamp = beginAuthorizationAdmission();
     res.once("close", authorizationStamp.release);
     const handle = async () => {
+    let ingress: IngressIdentity | undefined;
+    let shape: ReturnType<typeof ledgerRequestShape> | undefined;
     try {
       // 宿主 attested 确认：非 tools/call，先于 MCP 准入信封校验。
       if (await handleSourceAmbiguityHostConfirm(req, res, identifyBearer)) return;
@@ -10629,20 +10814,25 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // ─── Lucy v0.25 / L25-09 S02 / B6 / D3 ────────────────────────────────
       // 入口身份在**准入之前**分配：operation_id / attempt_id / ingress_event_id
       // 同时分配（D3）。被拒绝的请求也有 attempt_id，只是 execution=not_executed。
-      const ingress = allocateIngressIdentity({ endpointId: "mcp-http", operationPrefix: "mcp" });
-      readWait.ingressId = ingress.operationId;
+      const ingressIdentity = allocateIngressIdentity({ endpointId: "mcp-http", operationPrefix: "mcp" });
+      ingress = ingressIdentity;
+      readWait.ingressId = ingressIdentity.operationId;
+      // REQ-0219 D4 — remove from the in-flight set on response end or close.
+      res.once("finish", () => markIngressSettled(ingressIdentity.operationId));
+      res.once("close", () => markIngressSettled(ingressIdentity.operationId));
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
         identifyBearer,
         readBody,
+        ingress: ingressIdentity,
         // 入口持久化屏障：`received` 写入成功才允许后续的授权 / 分派。
         onReceived: async ({ identity, sessionId }) => {
           const store = await getSecurityStore();
           if (!store.ok) return { ok: false, reason: "security_store_unavailable" };
           const appended = appendIngressReceived({
-            operationId: ingress.operationId,
-            attemptId: ingress.attemptId,
-            endpointId: ingress.endpointId,
+            operationId: ingressIdentity.operationId,
+            attemptId: ingressIdentity.attemptId,
+            endpointId: ingressIdentity.endpointId,
             actor: identity.userId,
             actorType: "agent",
             networkInfo: req.socket?.remoteAddress,
@@ -10667,16 +10857,36 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             }
           });
           if (!appended.ok) return { ok: false, reason: appended.reason };
+          // REQ-0219 D4 — a committed `received` enters the process in-flight set.
+          markIngressLive(ingressIdentity.operationId);
           // U12：仅在 received 已提交后回传三项审计关联头。
-          const headers = buildCorrelationHeaders(ingress);
+          const headers = buildCorrelationHeaders(ingressIdentity);
           for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
           return { ok: true };
         }
       });
-      if (!admitted.ok || res.destroyed || res.writableEnded) return;
+      if (!admitted.ok) return;
+      if (res.destroyed || res.writableEnded) {
+        recordAudit({
+          ts: new Date().toISOString(),
+          userId: admitted.identity.userId,
+          client: admitted.identity.client,
+          tool: req.method ?? "unknown",
+          outcome: "error",
+          errorDetail: "client_closed_before_dispatch",
+          durationMs: 0,
+          requestId: "",
+          operationId: ingressIdentity.operationId,
+          ingressEventId: ingressIdentity.ingressEventId,
+          endpointId: ingressIdentity.endpointId,
+          attemptId: ingressIdentity.attemptId,
+          ingressKind: "protocol"
+        });
+        return;
+      }
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
-      const shape = ledgerRequestShape(req, admitted.body);
+      shape = ledgerRequestShape(req, admitted.body);
       // initialize can include the Agent's visible sources in its instructions.
       const protocolOnly = admitted.route === "mcp" && req.method === "POST" &&
         (shape.method === "notifications/initialized" || shape.method === "ping");
@@ -10717,6 +10927,15 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         const receipt = await ledger.admit(context);
         if (!receipt.ok) {
           writeAuditUnavailable(res, null);
+          recordDirectWriteRow({
+            ingress,
+            httpMethod: req.method ?? "GET",
+            tool: shape?.tool ?? shape?.method ?? "stream",
+            outcome: "error",
+            errorDetail: "AUDIT_UNAVAILABLE",
+            requestId: shape?.requestId ?? "",
+            ingressKind: "stream"
+          });
           return;
         }
         const isCurrent = () => barrier.sendAdmission() === "allow" &&
@@ -10724,6 +10943,21 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         if (!isCurrent() || res.destroyed || res.writableEnded) {
           if (!res.destroyed && !res.writableEnded) res.destroy();
           await ledger.failed(context, "subscription_admission_revoked");
+          recordAudit({
+            ts: new Date().toISOString(),
+            userId: admitted.identity.userId,
+            client: admitted.identity.client,
+            tool: "GET",
+            outcome: "denied",
+            errorDetail: "subscription_admission_revoked",
+            durationMs: 0,
+            requestId: "",
+            operationId: ingressIdentity.operationId,
+            ingressEventId: ingressIdentity.ingressEventId,
+            endpointId: ingressIdentity.endpointId,
+            attemptId: ingressIdentity.attemptId,
+            ingressKind: "stream"
+          });
           return;
         }
         await runWithBarrier(barrier, async () => {
@@ -10739,7 +10973,25 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
             if (upstream.statusCode === 200 && type === "text/event-stream") {
               active?.setTimeout(0);
-              await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+              try {
+                await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+              } finally {
+                recordAudit({
+                  ts: new Date().toISOString(),
+                  userId: admitted.identity.userId,
+                  client: admitted.identity.client,
+                  tool: "GET",
+                  outcome: res.writableFinished ? "ok" : "error",
+                  errorDetail: res.writableFinished ? undefined : "subscription_closed_before_finish",
+                  durationMs: 0,
+                  requestId: "",
+                  operationId: ingressIdentity.operationId,
+                  ingressEventId: ingressIdentity.ingressEventId,
+                  endpointId: ingressIdentity.endpointId,
+                  attemptId: ingressIdentity.attemptId,
+                  ingressKind: "stream"
+                });
+              }
               return;
             }
             installGatedResponseForAdmittedRequest(res, {
@@ -10752,6 +11004,21 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             if (!res.headersSent) {
               await ledger.failed(context, "subscription_upstream_unavailable");
               options.onOperationSettled?.();
+              recordAudit({
+                ts: new Date().toISOString(),
+                userId: admitted.identity.userId,
+                client: admitted.identity.client,
+                tool: "GET",
+                outcome: "error",
+                errorDetail: "subscription_upstream_unavailable",
+                durationMs: 0,
+                requestId: "",
+                operationId: ingressIdentity.operationId,
+                ingressEventId: ingressIdentity.ingressEventId,
+                endpointId: ingressIdentity.endpointId,
+                attemptId: ingressIdentity.attemptId,
+                ingressKind: "stream"
+              });
             }
             throw error;
           } finally {
@@ -10769,7 +11036,18 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         onWorkRegistered: trackMcpResponseCommit,
         onSettled: options.onOperationSettled
       });
-      if (!gated) return;
+      if (!gated) {
+        recordDirectWriteRow({
+          ingress,
+          httpMethod: req.method ?? "",
+          tool: shape?.tool ?? shape?.method ?? "unknown",
+          outcome: "error",
+          errorDetail: "AUDIT_UNAVAILABLE",
+          requestId: shape?.requestId ?? "",
+          ingressKind: ingressKindOf(shape?.method, req.method ?? "")
+        });
+        return;
+      }
       await runWithBarrier(barrier, async () => {
         if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
@@ -10785,13 +11063,49 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         const body = policyScopeUnverifiedBody(null);
         res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
         res.end(body);
+        recordDirectWriteRow({
+          ingress,
+          httpMethod: req.method ?? "",
+          tool: shape?.tool ?? shape?.method ?? "unknown",
+          outcome: "denied",
+          errorDetail: "policy_scope_unverified",
+          requestId: shape?.requestId ?? "",
+          responseBytes: Buffer.byteLength(body),
+          ingressKind: ingressKindOf(shape?.method, req.method ?? "")
+        });
         return;
       }
       if (!res.headersSent) {
         const statusCode = err instanceof BodyTooLargeError ? err.statusCode : 502;
         const detail = err instanceof BodyTooLargeError ? err.message : "Upstream unavailable";
+        const responseBody = JSON.stringify({ error: "Proxy error", detail });
         res.writeHead(statusCode, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "Proxy error", detail }));
+        res.end(responseBody);
+        recordDirectWriteRow({
+          ingress,
+          httpMethod: req.method ?? "",
+          tool: shape?.tool ?? shape?.method ?? "unknown",
+          outcome: "error",
+          errorDetail: err instanceof BodyTooLargeError ? err.message : "Upstream unavailable",
+          requestId: shape?.requestId ?? "",
+          responseBytes: Buffer.byteLength(responseBody),
+          ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject"
+        });
+      } else if (ingress) {
+        recordAudit({
+          ts: new Date().toISOString(),
+          userId: "",
+          tool: shape?.tool ?? shape?.method ?? req.method ?? "unknown",
+          outcome: "error",
+          errorDetail: err instanceof UpstreamBodyLimitError ? err.reason : (err instanceof Error ? err.message : "proxy_error"),
+          durationMs: 0,
+          requestId: shape?.requestId ?? "",
+          operationId: ingress.operationId,
+          ingressEventId: ingress.ingressEventId,
+          endpointId: ingress.endpointId,
+          attemptId: ingress.attemptId,
+          ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "protocol"
+        });
       }
     }
     };

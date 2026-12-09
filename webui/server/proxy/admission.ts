@@ -69,14 +69,25 @@ export type AdmittedRequest = {
   subject: AdmissionSubject;
   /** Raw request body (empty for GET/DELETE). */
   body: Buffer;
+  /** REQ-0219 D1 — allocated ingress identity carried into the projection row. */
+  ingress?: AdmissionIngress;
 };
 
 export type AdmissionOutcome = AdmittedRequest | { ok: false };
+
+export type AdmissionIngress = {
+  operationId: string;
+  ingressEventId?: string;
+  endpointId?: string;
+  attemptId?: string;
+};
 
 export type AdmissionOptions = {
   skillsPassthroughEnabled: boolean;
   identifyBearer?: IdentifyBearer;
   readBody: (req: IncomingMessage) => Promise<Buffer>;
+  /** REQ-0219 D1 — operation ID allocated before admission; never invented here. */
+  ingress?: AdmissionIngress;
   /**
    * Lucy v0.25 / L25-09 S02 / B6 / B22 —— **入口持久化屏障**回调。
    *
@@ -174,6 +185,49 @@ function recordIngressRefusal(req: IncomingMessage, reason: IngressRefusalReason
   });
 }
 
+/**
+ * REQ-0219 D1 — a refusal answered before the response gate still gets exactly
+ * one call-log projection row carrying the allocated operation ID.
+ */
+function recordDirectWrite(
+  audit: AdmissionAudit,
+  req: IncomingMessage,
+  responseBytes: number,
+  input: {
+    ingress?: AdmissionIngress;
+    userId: string;
+    client?: string;
+    tool: string;
+    outcome: "denied" | "error";
+    errorDetail: string;
+    requestId?: string | number;
+  }
+): void {
+  if (!input.ingress) return;
+  const network = extractRequestClientMeta(req);
+  audit.record({
+    ts: new Date().toISOString(),
+    userId: input.userId,
+    client: input.client,
+    tool: input.tool,
+    outcome: input.outcome,
+    errorDetail: input.errorDetail,
+    durationMs: 0,
+    responseBytes,
+    requestId: input.requestId ?? "",
+    operationId: input.ingress.operationId,
+    ingressEventId: input.ingress.ingressEventId,
+    endpointId: input.ingress.endpointId,
+    attemptId: input.ingress.attemptId,
+    ingressKind: "admission_reject",
+    directWrite: true,
+    clientIp: network.clientIp,
+    clientForwardedFor: network.clientForwardedFor,
+    userAgent: network.userAgent,
+    ...(network.deviceName ? { deviceName: network.deviceName } : {})
+  });
+}
+
 type Peeked = { rpcId: string | number | null; method?: string; toolName?: string };
 
 /** Best-effort id/method for denial responses and audit; never used for authorization. */
@@ -231,7 +285,8 @@ async function denyAdmitted(
   identity: Identity,
   denial: { status: number; code: number; message: string; detail: string },
   peeked: Peeked,
-  extra?: { compilerReason?: string }
+  extra?: { compilerReason?: string },
+  ingress?: AdmissionIngress
 ): Promise<void> {
   const responseBytes = writeJson(res, denial.status, rpcError(peeked.rpcId, denial.code, denial.message));
   const network = extractRequestClientMeta(req);
@@ -245,6 +300,14 @@ async function denyAdmitted(
     durationMs: 0,
     responseBytes,
     requestId: peeked.rpcId ?? "",
+    ...(ingress ? {
+      operationId: ingress.operationId,
+      ingressEventId: ingress.ingressEventId,
+      endpointId: ingress.endpointId,
+      attemptId: ingress.attemptId,
+      ingressKind: "admission_reject" as const,
+      directWrite: true
+    } : {}),
     ...audit.correlation(req.headers),
     clientIp: network.clientIp,
     clientForwardedFor: network.clientForwardedFor,
@@ -267,18 +330,39 @@ export async function admitMcpRequest(
   const { route } = classifyRoute(req);
   if (!route || (route === "skills" && !options.skillsPassthroughEnabled)) {
     recordIngressRefusal(req, "route_not_found");
-    writeJson(res, 404, { error: "Not found" });
+    const responseBytes = writeJson(res, 404, { error: "Not found" });
+    recordDirectWrite(audit, req, responseBytes, {
+      ingress: options.ingress,
+      userId: "",
+      tool: req.method ?? "unknown",
+      outcome: "denied",
+      errorDetail: "route_not_found"
+    });
     return { ok: false };
   }
   const httpMethod = (req.method ?? "").toUpperCase();
   if (!MCP_METHODS.has(httpMethod)) {
     recordIngressRefusal(req, "method_not_allowed");
-    writeJson(res, 405, { error: "Method not allowed" }, { allow: ALLOW_HEADER });
+    const responseBytes = writeJson(res, 405, { error: "Method not allowed" }, { allow: ALLOW_HEADER });
+    recordDirectWrite(audit, req, responseBytes, {
+      ingress: options.ingress,
+      userId: "",
+      tool: req.method ?? "unknown",
+      outcome: "denied",
+      errorDetail: "method_not_allowed"
+    });
     return { ok: false };
   }
   if (!originAllowed(req)) {
     recordIngressRefusal(req, "origin_not_allowed");
-    writeJson(res, 403, rpcError(null, -32003, "Access denied: origin_not_allowed"));
+    const responseBytes = writeJson(res, 403, rpcError(null, -32003, "Access denied: origin_not_allowed"));
+    recordDirectWrite(audit, req, responseBytes, {
+      ingress: options.ingress,
+      userId: "",
+      tool: req.method ?? "unknown",
+      outcome: "denied",
+      errorDetail: "origin_not_allowed"
+    });
     return { ok: false };
   }
 
@@ -286,7 +370,14 @@ export async function admitMcpRequest(
   const identify = await (options.identifyBearer ?? identifyRequestDetailed)(req.headers.authorization, sessionId);
   if (!identify.ok) {
     recordAuthFailure(req, identify);
-    writeJson(res, 401, rpcError(null, -32001, "Unauthorized"));
+    const responseBytes = writeJson(res, 401, rpcError(null, -32001, "Unauthorized"));
+    recordDirectWrite(audit, req, responseBytes, {
+      ingress: options.ingress,
+      userId: identify.userId ?? "",
+      tool: req.method ?? "unknown",
+      outcome: "denied",
+      errorDetail: identify.reason
+    });
     return { ok: false };
   }
   const identity = identify.identity;
@@ -309,10 +400,18 @@ export async function admitMcpRequest(
     }
     if (!received.ok) {
       console.error(`[lucy-proxy] ingress received append failed reason=${received.reason}`);
-      writeJson(res, 503, {
+      const responseBytes = writeJson(res, 503, {
         error: "Audit unavailable; no content was released",
         detail: "AUDIT_UNAVAILABLE"
       }, { "cache-control": "no-store", "retry-after": "1" });
+      recordDirectWrite(audit, req, responseBytes, {
+        ingress: options.ingress,
+        userId: identity.userId,
+        client: identity.client,
+        tool: req.method ?? "unknown",
+        outcome: "denied",
+        errorDetail: `AUDIT_UNAVAILABLE:${received.reason}`
+      });
       return { ok: false };
     }
   }
@@ -331,7 +430,8 @@ export async function admitMcpRequest(
       identity,
       { ...accessDenied(resolved.reason, outward) },
       peeked,
-      compilerReason ? { compilerReason } : undefined
+      compilerReason ? { compilerReason } : undefined,
+      options.ingress
     );
     return { ok: false };
   }
@@ -339,10 +439,10 @@ export async function admitMcpRequest(
   if (httpMethod === "POST") {
     const envelope = validateEnvelope(body);
     if (!envelope.ok) {
-      await denyAdmitted(audit, req, res, identity, envelope, peeked);
+      await denyAdmitted(audit, req, res, identity, envelope, peeked, undefined, options.ingress);
       return { ok: false };
     }
   }
 
-  return { ok: true, route, identity, subject: resolved.subject, body };
+  return { ok: true, route, identity, subject: resolved.subject, body, ingress: options.ingress };
 }

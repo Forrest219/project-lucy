@@ -224,6 +224,12 @@ export interface AccessLogEntry {
   executionEvidence?: ExecutionEvidence;
   /** 入口事件 ID（= 已提交 received 事件的 event_id）。 */
   ingressEventId?: string;
+  /** Lucy 内部操作 ID（入口账本 `operation_id`）；调用流水投影按此幂等。 */
+  operationId?: string;
+  /** 入口类别：tools/call、协议、通知、流、准入拒绝；SSE 帧不单独成行。 */
+  ingressKind?: IngressKind;
+  /** D1 直接写出观察点：在提交门之前已直接写响应（准入拒绝等）。 */
+  directWrite?: boolean;
   /** 逻辑入口标识（mcp-http / admin-http / agent-audit-ingest）。 */
   endpointId?: string;
   /** 账本提交序号（as-of S 视图用）。 */
@@ -258,6 +264,53 @@ export type AuthFailureReason =
   | "token_unrecognized"
   | "token_revoked"
   | "token_expired";
+
+/**
+ * REQ-0219 D1 — one row per HTTP ingress. SSE frames are sub-operations of the
+ * owning GET, never standalone rows.
+ */
+export type IngressKind =
+  | "tools_call"
+  | "protocol"
+  | "notification"
+  | "stream"
+  | "admission_reject";
+
+/**
+ * REQ-0219 D4 — process-memory in-flight ingress set. It is deliberately not
+ * persisted: after a restart the ledger recovery scan closes old operations and
+ * nothing is considered in-flight anymore.
+ */
+const LIVE_INGRESS_KEY = Symbol.for("lucy.ingress.live");
+
+function liveIngress(): Map<string, number> {
+  const host = globalThis as typeof globalThis & { [LIVE_INGRESS_KEY]?: Map<string, number> };
+  host[LIVE_INGRESS_KEY] ??= new Map<string, number>();
+  return host[LIVE_INGRESS_KEY];
+}
+
+export function markIngressLive(operationId: string, receivedAt: number = Date.now()): void {
+  liveIngress().set(operationId, receivedAt);
+}
+
+export function markIngressSettled(operationId: string): void {
+  liveIngress().delete(operationId);
+}
+
+export function isIngressLive(operationId: string): boolean {
+  return liveIngress().has(operationId);
+}
+
+export function listLiveIngress(): Array<{ operationId: string; receivedAt: number }> {
+  return [...liveIngress().entries()]
+    .map(([operationId, receivedAt]) => ({ operationId, receivedAt }))
+    .sort((a, b) => a.receivedAt - b.receivedAt);
+}
+
+/** Test hook: the live set is process memory and must not leak across suites. */
+export function resetLiveIngressForTests(): void {
+  liveIngress().clear();
+}
 
 /**
  * Lucy v0.25 / L25-09 B22（D2）—— **身份建立之前**就被入口拒绝的请求。
@@ -418,6 +471,11 @@ export const ACCESS_LOG_COLUMNS = [
   ["preview_version", "TEXT"],
   // 入口事件 ID（= 已提交 received 事件的 event_id）。
   ["ingress_event_id", "TEXT"],
+  // REQ-0219 D1：入口操作 ID（调用流水投影的幂等键）与入口类别。
+  ["operation_id", "TEXT"],
+  ["ingress_kind", "TEXT"],
+  // REQ-0219 D1：提交门之前已直接写响应的观察点。
+  ["direct_write", "INTEGER"],
   ["endpoint_id", "TEXT"],
   // 账本提交序号（as-of S 视图用）。
   ["ledger_seq", "INTEGER"],
@@ -613,6 +671,7 @@ export function closeAuditDb(): void {
     } catch {}
     db = null;
     insertStmt = null;
+    operationIdStmt = null;
     spanInsertStmt = null;
     inquiryAccessClassStmt = null;
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
@@ -1028,6 +1087,8 @@ async function getDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_al_duration ON access_log(duration_ms);
     -- P1-36：仅约束新版本（v2p5-2）行；旧行 trace_id 可空或重复，不受约束。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_trace_v2p5_2 ON access_log(trace_id) WHERE derivation_version = '${SPAN_DERIVATION_VERSION}';
+    -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
   enableForeignKeysWithInventory(db);
   // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。
@@ -1220,6 +1281,7 @@ export function assertOpsEvidenceViewsSafe(database: Database.Database): void {
 }
 
 let insertStmt: Database.Statement | null = null;
+let operationIdStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
 
 // ─── B25：账本提交序号（as-of S 视图）───────────────────────────────────────
@@ -1263,6 +1325,12 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     slowBasis: slow.slowBasis ?? undefined
   };
   const database = await getDb();
+  // REQ-0219 D1 — replaying the same ingress must not add a second row.
+  if (entry.operationId) {
+    operationIdStmt ??= database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
+    const existing = operationIdStmt.get(entry.operationId) as { id: number } | undefined;
+    if (existing) return Number(existing.id);
+  }
   if (entry.permissionSnapshot) {
     if (!snapshotStmt) {
       snapshotStmt = database.prepare(`
@@ -1290,9 +1358,10 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     // B18: 四轴分类结果与主状态由**同一个**分类函数产出（写路径与读路径共用）。
     insertStmt = database.prepare(`
       INSERT INTO access_log
-        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, call_access_class)
+        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, operation_id, ingress_kind, direct_write, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, call_access_class)
       VALUES
-        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @callAccessClass)
+        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @operationId, @ingressKind, @directWrite, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @callAccessClass)
+      ON CONFLICT(operation_id) DO NOTHING
     `);
   }
   // B18: 生产写路径接入 v2p5-1 分类（读路径共用同一函数）。
@@ -1422,6 +1491,9 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     previewVersion: entry.previewVersion ?? null,
     // ─── S02 / S03：入口与标识 ───────────────────────────────────────────
     ingressEventId: entry.ingressEventId ?? null,
+    operationId: entry.operationId ?? null,
+    ingressKind: entry.ingressKind ?? null,
+    directWrite: entry.directWrite === true ? 1 : null,
     endpointId: entry.endpointId ?? null,
     ledgerSeq: resolvedLedgerSeq,
     clientCallId: entry.clientCallId ?? null,
@@ -1443,7 +1515,12 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     : null;
   const spans = entry.spans ?? [];
   if (spans.length === 0 && !inquiryTurnId) {
-    return Number(insertStmt.run(rowParams).lastInsertRowid);
+    const inserted = insertStmt.run(rowParams);
+    if (inserted.changes === 0 && entry.operationId) {
+      const existing = operationIdStmt!.get(entry.operationId) as { id: number } | undefined;
+      if (existing) return Number(existing.id);
+    }
+    return Number(inserted.lastInsertRowid);
   }
   // P1-36 D4：行与全部 span 同一事务提交；任一失败整笔回滚（无孤儿行 / 孤儿 span）。
   // REQ-0218 D15：问询级接入类别与调用行在同一事务更新（probe 只升不降）。
@@ -1461,7 +1538,11 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
       `))
     : null;
   const writeAll = database.transaction((): number => {
-    const accessLogId = Number(stmt.run(rowParams).lastInsertRowid);
+    const inserted = stmt.run(rowParams);
+    const accessLogId = inserted.changes === 0 && entry.operationId
+      ? Number((operationIdStmt!.get(entry.operationId) as { id: number } | undefined)?.id ?? 0)
+      : Number(inserted.lastInsertRowid);
+    if (accessLogId === 0) return 0;
     for (const span of spans) spanStmt!.run({ ...span, accessLogId });
     if (inquiryStmt && inquiryTurnId) {
       inquiryStmt.run({ accessClass: callAccessClass, turnId: inquiryTurnId });
