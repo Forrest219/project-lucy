@@ -5,6 +5,7 @@ import {
   ApiError,
   displayFactsPending,
   hasPendingDisplayWrite,
+  isCapacityBusyError,
   isDisplayPendingError,
   isRetryableDisplayReadError,
   isWriteStaleResponseError,
@@ -75,7 +76,7 @@ async function displayRead<T>(path: string, scope: DisplayReadScope, signal: Abo
     if (timedOut) throw timeout();
     // `pending` is not a failure: the next poll starts its own journey budget, so a long
     // pending never turns into DISPLAY_READ_TIMEOUT (contract: prolonged stays non-error).
-    if (isDisplayPendingError(error) && signal) displayReadJourneys.delete(signal);
+    if ((isDisplayPendingError(error) || isCapacityBusyError(error)) && signal) displayReadJourneys.delete(signal);
     throw error;
   } finally {
     clearTimeout(timer);
@@ -98,10 +99,24 @@ export const DISPLAY_READ_RETRY_BUDGET_MS = 5000;
  */
 function retryDisplayReadOnce(failureCount: number, error: unknown): boolean {
   if (isDisplayPendingError(error)) return true;
+  if (isCapacityBusyError(error)) return failureCount < CAPACITY_BUSY_RETRY_DELAYS_MS.length;
   return failureCount < 1 && isRetryableDisplayReadError(error);
 }
 
+/**
+ * RWD-FUP-07 — 429 `WORKLOAD_CAPACITY_BUSY` (control-plane admission pause) is a ~30 s window:
+ * 2→3→5 s then 5 s steps (2+3+5×5 = 30 s). Retry-After may only lengthen a step, capped at 5 s.
+ * Other error classes keep the single 5 s retry above.
+ */
+export const CAPACITY_BUSY_RETRY_DELAYS_MS = [2000, 3000, 5000, 5000, 5000, 5000, 5000] as const;
+
 function retryDisplayReadDelay(failureCount: number, error: unknown): number {
+  if (isCapacityBusyError(error)) {
+    const step = CAPACITY_BUSY_RETRY_DELAYS_MS[Math.min(failureCount, CAPACITY_BUSY_RETRY_DELAYS_MS.length - 1)];
+    const retryAfter = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
+    const floor = typeof retryAfter === "number" ? retryAfter * 1000 : 0;
+    return Math.min(Math.max(step, floor), 5000) + Math.floor(Math.random() * 250);
+  }
   if (isDisplayPendingError(error)) {
     // 2–5 s (contract §3), growing slowly with the attempt count.
     return Math.min(2000 + failureCount * 500 + Math.floor(Math.random() * 250), 5000);
@@ -205,7 +220,8 @@ async function boundedRosterRead<T>(path:string, signal?:AbortSignal, deadline?:
   catch(error){
     if(timedOut) throw timeoutError();
     // pending is not a failure: the next poll gets a fresh 15 s journey (see displayRead).
-    if(isDisplayPendingError(error) && signal) rosterReadJourneys.delete(signal);
+    // A 429 busy window gets a fresh journey per retry as well (RWD-FUP-07), or the 30 s window truncates at 15 s.
+    if((isDisplayPendingError(error) || isCapacityBusyError(error)) && signal) rosterReadJourneys.delete(signal);
     throw error;
   }
   finally{clearTimeout(timer);signal?.removeEventListener("abort",abort);}

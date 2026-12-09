@@ -44,13 +44,10 @@ describe("DiagnosticSnapshotService deferral", () => {
     expect(probe.collects()).toBe(1);
   });
 
-  it("never defers more than two consecutive ticks so published data cannot go stale", async () => {
+  it("never forces a collect after repeated deferrals (RWD-FUP-07: no parallel fork)", async () => {
     const probe = create(() => true);
-    await probe.tickAt(10_000);
-    await probe.tickAt(20_000);
+    for (let at = 10_000; at <= 100_000; at += 10_000) await probe.tickAt(at);
     expect(probe.collects()).toBe(0);
-    await probe.tickAt(30_000);
-    expect(probe.collects()).toBe(1);
   });
 });
 

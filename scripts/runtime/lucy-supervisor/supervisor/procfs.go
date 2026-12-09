@@ -252,10 +252,35 @@ func treePIDs(stats map[int]procStat, rootPID int) []int {
 	return out
 }
 
+// procRSS is one process of the supervised tree (FUP-07 attribution).
+type procRSS struct {
+	PID      int    `json:"pid"`
+	Comm     string `json:"comm,omitempty"`
+	Cmd      string `json:"cmd,omitempty"`
+	RSSBytes int64  `json:"rssBytes"`
+}
+
+// maxProcBreakdown bounds the per-process list written into events.
+const maxProcBreakdown = 16
+
 // treeRSSBytes sums VmRSS across the whole process subtree rooted at
 // rootPID (threads live inside the same pid entry; node worker processes
 // appear as separate pids and are counted).
 func (r procReader) treeRSSBytes(rootPID int) (bytes int64, pids []int, err error) {
+	bytes, procs, err := r.treeRSSDetail(rootPID)
+	if err != nil {
+		return 0, nil, err
+	}
+	for _, p := range procs {
+		pids = append(pids, p.PID)
+	}
+	sort.Ints(pids)
+	return bytes, pids, nil
+}
+
+// treeRSSDetail is treeRSSBytes plus the per-process breakdown, largest RSS
+// first. comm/cmd are best effort (process may exit between reads).
+func (r procReader) treeRSSDetail(rootPID int) (bytes int64, procs []procRSS, err error) {
 	stats, err := r.allStats()
 	if err != nil {
 		return 0, nil, err
@@ -263,15 +288,31 @@ func (r procReader) treeRSSBytes(rootPID int) (bytes int64, pids []int, err erro
 	if _, ok := stats[rootPID]; !ok {
 		return 0, nil, fmt.Errorf("root pid %d gone", rootPID)
 	}
-	pids = treePIDs(stats, rootPID)
-	for _, pid := range pids {
+	for _, pid := range treePIDs(stats, rootPID) {
 		status, err := r.readStatus(pid)
 		if err != nil {
 			continue // raced exit
 		}
-		bytes += parseStatusRSSkB(status) * 1024
+		rss := parseStatusRSSkB(status) * 1024
+		bytes += rss
+		comm, _ := parseStatusValue(status, "Name")
+		procs = append(procs, procRSS{PID: pid, Comm: comm, Cmd: r.readCmdline(pid), RSSBytes: rss})
 	}
-	return bytes, pids, nil
+	sort.Slice(procs, func(i, j int) bool { return procs[i].RSSBytes > procs[j].RSSBytes })
+	return bytes, procs, nil
+}
+
+// readCmdline returns a short, NUL-flattened cmdline ("" when unreadable).
+func (r procReader) readCmdline(pid int) string {
+	raw, err := os.ReadFile(filepath.Join(r.root, strconv.Itoa(pid), "cmdline"))
+	if err != nil {
+		return ""
+	}
+	s := strings.TrimSpace(strings.ReplaceAll(string(raw), "\x00", " "))
+	if len(s) > 90 {
+		s = s[:90]
+	}
+	return s
 }
 
 // taskNices returns the nice value of every thread (task) of a pid.

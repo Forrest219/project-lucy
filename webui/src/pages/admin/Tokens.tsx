@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CapacityBusyNotice } from "../../components/CapacityBusyNotice";
 import { toast } from "sonner";
 import { apiGet, apiDelete } from "../../lib/apiClient";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
@@ -269,6 +270,7 @@ export function Tokens() {
         </div>
 
         {/* High Density Token Inventory Table */}
+        <CapacityBusyNotice query={tokensQuery} />
         <AsyncRegion
           status={asyncStatus(tokensQuery)}
           label="Token 凭据"

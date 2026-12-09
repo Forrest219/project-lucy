@@ -9,7 +9,9 @@ import {
   isRetryableDisplayReadError,
   userFacingApiErrorMessage
 } from "../lib/apiClient";
+import { adminTokensListQueryOptions } from "../lib/adminGovernanceListQueries";
 import {
+  CAPACITY_BUSY_RETRY_DELAYS_MS,
   DISPLAY_READ_RETRY_BUDGET_MS,
   adminAgentsQueryOptions,
   adminRolesQueryOptions
@@ -133,6 +135,70 @@ describe("P1-58 SC-09 — bounded read retry and write no replay", () => {
       retryAfterSeconds: 120
     } as ApiError);
     expect(delay).toBeLessThanOrEqual(DISPLAY_READ_RETRY_BUDGET_MS);
+  });
+});
+
+describe("RWD-FUP-07 — 429 WORKLOAD_CAPACITY_BUSY ~30 s auto retry", () => {
+  const busy = () => {
+    const error = new ApiError({ code: "WORKLOAD_CAPACITY_BUSY", message: "任务较多，请稍后重试。" });
+    error.httpStatus = 429;
+    error.retryAfterSeconds = 1;
+    return error;
+  };
+
+  it("retries the busy window about 30 s, then stops; other classes keep one 5 s retry", () => {
+    const options = adminRolesQueryOptions<{ roles: unknown[] }>();
+    const retry = options.retry as (count: number, error: unknown) => boolean;
+    const delay = options.retryDelay as (count: number, error: unknown) => number;
+    let total = 0;
+    let attempts = 0;
+    while (retry(attempts, busy())) {
+      total += Math.min(delay(attempts, busy()), 5250);
+      attempts += 1;
+    }
+    expect(attempts).toBe(CAPACITY_BUSY_RETRY_DELAYS_MS.length);
+    expect(total).toBeGreaterThanOrEqual(30_000);
+    expect(total).toBeLessThanOrEqual(30_000 + attempts * 250);
+    expect(delay(0, busy())).toBeGreaterThanOrEqual(2000);
+    expect(delay(1, busy())).toBeGreaterThanOrEqual(3000);
+    expect(delay(2, busy())).toBeGreaterThanOrEqual(5000);
+    // 其它错误类不扩窗：SERVICE_DRAINING 不重试，网关故障只 1 次。
+    const draining = new ApiError({ code: "SERVICE_DRAINING", message: "x" });
+    draining.httpStatus = 503;
+    expect(retry(0, draining)).toBe(false);
+    const gateway = new ApiError({ code: GATEWAY_UNAVAILABLE, message: "x" });
+    expect(retry(0, gateway)).toBe(true);
+    expect(retry(1, gateway)).toBe(false);
+  });
+
+  it("tokens list query self-heals the same busy window", () => {
+    const options = adminTokensListQueryOptions({ page: 1, search: "", agent: "all", status: "all" });
+    const retry = options.retry as (count: number, error: unknown) => boolean;
+    expect(retry(0, busy())).toBe(true);
+    expect(retry(6, busy())).toBe(true);
+    expect(retry(7, busy())).toBe(false);
+  });
+
+  it("a busy window longer than the 15 s journey is not cut by DISPLAY_READ_TIMEOUT", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      vi.stubGlobal("fetch", vi.fn(async () => {
+        calls += 1;
+        return calls <= 4
+          ? jsonEnvelope({ ok: false, error: { code: "WORKLOAD_CAPACITY_BUSY", message: "任务较多，请稍后重试。" } }, 429)
+          : jsonEnvelope({ ok: true, data: { roles: [] } }, 200);
+      }));
+      const client = new QueryClient();
+      const options = adminRolesQueryOptions<{ roles: unknown[] }>();
+      const result = client.fetchQuery({ ...options, retry: options.retry });
+      // 2+3+5+5 = 15 s of busy windows, beyond the old 15 s journey budget.
+      await vi.advanceTimersByTimeAsync(20_000);
+      await expect(result).resolves.toEqual({ roles: [] });
+      expect(calls).toBe(5);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

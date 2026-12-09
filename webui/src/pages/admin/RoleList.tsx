@@ -11,6 +11,7 @@ import { DisplayDegradedNotice, displayRefreshing } from "../../components/Displ
 import type { Role } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/ui";
+import { CapacityBusyNotice } from "../../components/CapacityBusyNotice";
 import { MetricCard } from "../../components/MetricCard";
 import { RoleDeleteBlockedNotice } from "../../components/RoleDeleteBlockedNotice";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
@@ -297,6 +298,7 @@ export function RoleList() {
           }
         />
         {degradedNotice}
+        <CapacityBusyNotice query={rolesQuery} />
         <AsyncRegion
           status={asyncStatus(rolesQuery)}
           label="角色列表"

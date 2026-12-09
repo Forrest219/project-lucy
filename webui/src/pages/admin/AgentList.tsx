@@ -35,6 +35,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import { DisplayRefreshNotice } from "../../components/DisplayRefreshNotice";
+import { CapacityBusyNotice } from "../../components/CapacityBusyNotice";
 import { MetricCard } from "../../components/MetricCard";
 import { PolicyDegradeMetric } from "../../components/PolicyDegradeMetric";
 import { mergeObjectDetailSearch } from "../../lib/objectDetail";
@@ -779,6 +780,7 @@ export function AgentList() {
           refreshing={displayRefreshing(listQuery)}
           testId="agent-display-degraded-notice"
         />
+        <CapacityBusyNotice query={listQuery} />
         <AsyncRegion
           status={asyncStatus(listQuery)}
           label="Agent 名册"
@@ -869,6 +871,7 @@ export function AgentList() {
         testId="agent-display-degraded-notice"
       />
 
+      <CapacityBusyNotice query={listQuery} className="mt-4" />
       <DisplayRefreshNotice query={listQuery} className="mt-4" />
 
       {statisticsState === "loading" ? (

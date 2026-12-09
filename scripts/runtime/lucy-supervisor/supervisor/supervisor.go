@@ -55,6 +55,9 @@ type childRT struct {
 	lastRSSAt     time.Time
 	rssTreeBytes  int64
 	rssTreeProcs  int
+	// replaceStreak counts consecutive RSS samples >= the replace line
+	// (Spec lucy-20261202 §5 v1.1: replace needs 2 in a row).
+	replaceStreak int
 
 	// stop bookkeeping
 	stopAskedAt   time.Time

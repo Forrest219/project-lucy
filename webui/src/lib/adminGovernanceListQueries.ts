@@ -75,7 +75,10 @@ export function adminTokensListQueryOptions(input: {
   const path = `/api/admin/tokens?${params.toString()}`;
   return {
     queryKey: ["admin", "tokens", input] as const,
-    queryFn: () => apiGet<TokensResponse>(path)
+    queryFn: () => apiGet<TokensResponse>(path),
+    // RWD-FUP-07 — 429 busy window self-heal; Token 页不是显示快照区域，无轮询。
+    retry: displayRetryFor(DISPLAY_REGION_PATHS.agents).retry,
+    retryDelay: displayRetryFor(DISPLAY_REGION_PATHS.agents).retryDelay
   };
 }
 

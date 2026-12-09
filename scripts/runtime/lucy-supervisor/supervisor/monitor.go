@@ -20,6 +20,16 @@ const admissionPauseFile = "lucy-control-plane.admission-pause"
 // rssMonitorInterval aligns the legacy 2s supervisor tick.
 const rssMonitorInterval = 2 * time.Second
 
+// Spec lucy-20261202 §5 v1.1 replacement policy: the control plane is replaced
+// only after rssReplaceSamples consecutive samples at or above the replace
+// line, and never inside the startup grace (over-line there only pauses).
+// Short-lived helper children (diagnostic collector, ktx status) overlap the
+// main process for ~1 s; a single sample must not turn that into a replacement.
+const (
+	rssReplaceSamples = 2
+	rssReplaceGrace   = 90 * time.Second
+)
+
 // advanceRSSMonitor samples the control-plane tree RSS and applies the
 // 576 MiB pause / 640 MiB replace ladder.
 func (s *Supervisor) advanceRSSMonitor(rt *childRT, now time.Time) {
@@ -34,18 +44,18 @@ func (s *Supervisor) advanceRSSMonitor(rt *childRT, now time.Time) {
 		return
 	}
 	rt.lastRSSAt = now
-	treeBytes, pids, err := s.deps.pr.treeRSSBytes(rt.h.PID)
+	treeBytes, procs, err := s.deps.pr.treeRSSDetail(rt.h.PID)
 	if err != nil {
 		// Process vanished between probes; the exit event will catch up.
 		return
 	}
 	rt.rssTreeBytes = treeBytes
-	rt.rssTreeProcs = len(pids)
+	rt.rssTreeProcs = len(procs)
 	if rt.st.Budget == nil {
 		rt.st.Budget = &BudgetState{CPU: -1, Nice: -1}
 	}
 	rt.st.Budget.RSSTreeBytes = treeBytes
-	rt.st.Budget.RSSTreeProcs = len(pids)
+	rt.st.Budget.RSSTreeProcs = len(procs)
 	if treeBytes > rt.st.Budget.RSSPeakBytes {
 		rt.st.Budget.RSSPeakBytes = treeBytes
 	}
@@ -62,7 +72,8 @@ func (s *Supervisor) advanceRSSMonitor(rt *childRT, now time.Time) {
 		s.writeAdmissionPause(now, treeBytes, pauseAt)
 		s.event(Event{Type: EvBudgetPause, Child: rt.cfg.Name, PID: rt.h.PID, Generation: rt.st.Generation,
 			Detail: map[string]any{
-				"rssTreeBytes": treeBytes, "pauseAtBytes": pauseAt, "procs": len(pids),
+				"rssTreeBytes": treeBytes, "pauseAtBytes": pauseAt, "procs": len(procs),
+				"procBreakdown": procBreakdown(procs),
 			}})
 		s.logf("ADMISSION PAUSE %s: tree RSS %d MiB >= %d MiB", rt.cfg.Name, treeBytes/(1024*1024), b.RSSPauseMiB)
 		s.persist(rt)
@@ -77,9 +88,22 @@ func (s *Supervisor) advanceRSSMonitor(rt *childRT, now time.Time) {
 		s.persist(rt)
 	}
 	if verdict.Replace {
+		rt.replaceStreak++
+	} else {
+		rt.replaceStreak = 0
+	}
+	if verdict.Replace && rt.replaceStreak < rssReplaceSamples {
+		s.logf("RSS over replace line on %s (%d MiB, sample %d/%d); waiting for confirmation",
+			rt.cfg.Name, treeBytes/(1024*1024), rt.replaceStreak, rssReplaceSamples)
+	} else if verdict.Replace && now.Sub(rt.startedAt) < rssReplaceGrace {
+		s.logf("RSS over replace line on %s (%d MiB) inside the %s startup grace; pause only",
+			rt.cfg.Name, treeBytes/(1024*1024), rssReplaceGrace)
+	} else if verdict.Replace {
+		rt.replaceStreak = 0
 		s.event(Event{Type: EvBudgetReplace, Child: rt.cfg.Name, PID: rt.h.PID, Generation: rt.st.Generation,
 			Detail: map[string]any{
-				"rssTreeBytes": treeBytes, "replaceAtBytes": replaceAt, "procs": len(pids),
+				"rssTreeBytes": treeBytes, "replaceAtBytes": replaceAt, "procs": len(procs),
+				"procBreakdown": procBreakdown(procs),
 			}})
 		s.logf("RSS REPLACE %s: tree RSS %d MiB >= %d MiB; only %s is replaced",
 			rt.cfg.Name, treeBytes/(1024*1024), b.RSSReplaceMiB, rt.cfg.Name)
@@ -172,4 +196,13 @@ func (s *Supervisor) sampleContainerEvidence(now time.Time) {
 		s.logf("container OOM counter increased: %d -> %d", s.lastOOMKills, ev.OOMKills)
 	}
 	s.lastOOMKills = ev.OOMKills
+}
+
+// procBreakdown trims the per-process list to the event bound (largest RSS
+// first; the list is already sorted by treeRSSDetail).
+func procBreakdown(procs []procRSS) []procRSS {
+	if len(procs) > maxProcBreakdown {
+		return procs[:maxProcBreakdown]
+	}
+	return procs
 }

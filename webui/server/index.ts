@@ -1152,9 +1152,11 @@ export function buildServer(options: {
     deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
-      // Hold the shared slot while the collector child runs. After the bounded
-      // deferral it may still run without the slot rather than go stale.
+      // Hold the shared slot while the collector child runs. The slot is the
+      // single-resident guarantee (RWD-FUP-07): when it is taken between the
+      // tick gate and here, do not fork a parallel helper; keep the last snapshot.
       const release = options.splitReadOnlyTest ? tryAcquireBackgroundSlot() : undefined;
+      if (options.splitReadOnlyTest && !release) throw new WorkloadCapacityBusyError();
       try {
         return await collectDependencyDiagnostics(signal, uatTrigger);
       } finally {

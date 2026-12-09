@@ -132,6 +132,13 @@ export function userFacingApiErrorMessage(error: unknown): string {
   return error.requestId ? `${base}（请求编号：${error.requestId}）` : base;
 }
 
+/** Control-plane admission pause answer (429) for governance reads (RWD-FUP-07). */
+export const WORKLOAD_CAPACITY_BUSY = "WORKLOAD_CAPACITY_BUSY";
+
+export function isCapacityBusyError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === WORKLOAD_CAPACITY_BUSY;
+}
+
 /**
  * Bounded read retry (display lists), at most one extra attempt: HTML gateway faults and the
  * B-class `DISPLAY_SNAPSHOT_BUSY` (`write_pending`; unknown reason keeps the legacy retry).

@@ -38,9 +38,10 @@ export type DiagnosticSnapshotOptions = {
   /** Optional initial generation (default 0). */
   initialGeneration?: number;
   /**
-   * Periodic ticks are skipped while this returns true (at most
-   * MAX_DEFERRED_TICKS in a row, so published data stays inside staleAfterMs).
-   * Forced and UAT ticks are never deferred.
+   * Periodic ticks are skipped while this returns true. There is no forced
+   * fork after repeated deferrals (RWD-FUP-07): the last published snapshot is
+   * kept and the next interval tick tries again. Forced and UAT ticks are
+   * never deferred.
    */
   deferTick?: () => boolean;
 };
@@ -48,7 +49,6 @@ export type DiagnosticSnapshotOptions = {
 const DEFAULT_INTERVAL_MS = 10_000;
 const DEFAULT_DEADLINE_MS = 5_000;
 const DEFAULT_STALE_AFTER_MS = 30_000;
-const MAX_DEFERRED_TICKS = 2;
 
 export type DiagnosticSnapshotStartOptions = {
   /**
@@ -74,7 +74,6 @@ export class DiagnosticSnapshotService {
   private readonly deadlineMs: number;
   private readonly staleAfterMs: number;
   private readonly deferTick?: () => boolean;
-  private deferredTicks = 0;
 
   private generation: number;
   private published: PublishedRecord | null = null;
@@ -158,11 +157,7 @@ export class DiagnosticSnapshotService {
     if (now - this.lastStartMono < this.intervalMs && this.lastStartMono !== Number.NEGATIVE_INFINITY) {
       return;
     }
-    if (this.deferTick?.() && this.deferredTicks < MAX_DEFERRED_TICKS) {
-      this.deferredTicks += 1;
-      return;
-    }
-    this.deferredTicks = 0;
+    if (this.deferTick?.()) return;
     this.lastStartMono = now;
     this.collectorPromise = this.runCollector();
   }
