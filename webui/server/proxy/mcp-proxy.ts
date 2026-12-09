@@ -2790,10 +2790,19 @@ async function resolveInstructionsVisibility(
   return { hideBegin, visibleTools };
 }
 
-function questionReportingLinesFor(visibleTools: ReadonlySet<string>): string[] {
-  return visibleTools.has("lucy_begin_question")
+function questionReportingLinesFor(visibleTools: ReadonlySet<string>, hideBegin: boolean): string[] {
+  if (!hideBegin && visibleTools.has("lucy_begin_question")) {
+    return [
+      "- Recommended: at the start of each new user business question, call `lucy_begin_question` once. Prefer the user's original wording in `question` when available; always provide `intentSummary`; for a user follow-up pass `followUp=true`. Skipping begin does not bypass the source ambiguity gate when a query asserts a source. Do not call it for protocol checks or tool discovery only.",
+      ""
+    ];
+  }
+  if (!hideBegin) return [];
+  const carrierVisible = ["lucy_query", "lucy_read_source", "lucy_freshness", "lucy_explain_query", "lucy_catalog", "wiki_search", "lucy_skill_search"]
+    .some((tool) => visibleTools.has(tool));
+  return carrierVisible
     ? [
-        "- Recommended: at the start of each new user business question, call `lucy_begin_question` once. Prefer the user's original wording in `question` when available; always provide `intentSummary`. Skipping begin does not bypass the source ambiguity gate when a query asserts a source. Do not call it for protocol checks or tool discovery only.",
+        "- Recommended: for each new user business question, pass `question` with the user's original wording on the first data-tool call (for example `lucy_query`, `lucy_read_source`, or `lucy_catalog`). This adds no round trip. For a user follow-up, pass `followUp=true` on the same call. This path is equivalent to begin only in capturing the original wording; it does not change query results, ACL, source selection, caliber binding, or question budget. Skipping it does not block data retrieval.",
         ""
       ]
     : [];
@@ -2919,7 +2928,7 @@ export function buildBasicInstructions(): string {
     "",
     ...staticCoreRuleLines({
       catalogTool: "the catalog tool listed in `tools/list` (`lucy_catalog` where visible)",
-      questionReportingLines: questionReportingLinesFor(new Set(["lucy_continue_question"])),
+      questionReportingLines: questionReportingLinesFor(new Set(["lucy_continue_question"]), true),
       budgetExhaustedLine: budgetExhaustedLineFor(new Set(["lucy_continue_question"]), true)
     }),
     "",
@@ -3190,7 +3199,7 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       ...staticCoreRuleLines({
         catalogTool,
-        questionReportingLines: questionReportingLinesFor(visibleTools),
+        questionReportingLines: questionReportingLinesFor(visibleTools, hideBegin),
         budgetExhaustedLine: budgetExhaustedLineFor(visibleTools, hideBegin)
       }),
       `- Visible Scope below is captured at MCP initialize; call ${catalogTool} before routing if sources may have changed since this session started.`,

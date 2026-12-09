@@ -245,6 +245,10 @@ describe("MCP proxy initialize instructions injection", () => {
       expect(body.result.instructions).not.toContain("within 8 minutes");
       expect(body.result.instructions).toContain("Partial evidence still requires a final response");
       expect(body.result.instructions).not.toContain("lucy_begin_question");
+      // REQ-0218 D17：非 active 身份走 question 参数路径，且只在采集上与 begin 等价。
+      expect(body.result.instructions).toContain("pass `question` with the user's original wording");
+      expect(body.result.instructions).toContain("pass `followUp=true`");
+      expect(body.result.instructions).toContain("equivalent to begin only in capturing the original wording");
     } finally {
       await closeAll(upstream, server);
     }
@@ -324,6 +328,7 @@ caliber:
       expect(body.result.instructions).toContain("lucy_begin_question");
       expect(body.result.instructions).toContain("Skipping begin does not bypass");
       expect(body.result.instructions).toContain("Prefer the user's original wording in `question`");
+      expect(body.result.instructions).toContain("for a user follow-up pass `followUp=true`");
     } finally {
       await closeAll(upstream, server);
     }
