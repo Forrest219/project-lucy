@@ -99,7 +99,12 @@
    - `split-wal-write-runtime.test.ts` 中的写侧计数只作冒烟，不代替 RWD-FUP-03。
 2. 于 `webui/` 运行 `npm run test:equivalence`，全部通过。
 3. Docker 臂（WAL 载体）：前台依次打开 Agent、角色、令牌三页各 3 次，不做写入；分列页面主要内容可用与 API 耗时。再从角色页对一个测试角色加一项只读 MCP 工具并保存，记录保存回执；之后角色页该角色显示新工具，绑定该角色的 Agent 在「查看权限」中列出新工具且工具数加 1，令牌页列表照常可用。持该角色的合法纯 MCP 身份可调用新工具，无权身份照常拒绝。
-4. **同窗压力（配置面子结论必做，委托人 2026-12-09）：** 在 RWD-R0 主硬门水位上，另开不少于 10 个跨角色的真实 Agent 客户端并发合法问数（可用 KScc／Claude Code 等；非正式 MIP），同窗前台再跑第 3 步三页各至少 1 轮；记录页面可用、API 状态（含 429／503）、控制面代次与 supervisor 事件。任一代次被 `budget_rss_replace`／准入暂停导致配置页不可用或 60 s 内未恢复，该配置面子结论记 `FAIL`。证据可与 MIP 跑次分列，不得用纯 MCP 冒充前台。
+4. **同窗压力（配置面子结论必做，委托人 2026-12-09；RWD-FUP-07 验收门，合同修订 2026-12-09 晚）：** 在 RWD-R0 主硬门水位（默认 `target-3m`／`2C/4Gi` WAL 分进程）上执行。证据与 MIP 跑次分列，不得用纯 MCP 冒充前台。
+   - **负载：** 另开不少于 10 个跨角色的真实 Agent 客户端并发合法问数（可用 KScc／Claude Code 等；非正式 MIP）；建议同编排再跑一轮 20 路作对照。同窗前台再跑第 3 步三页各至少 3 轮（与第 3 步轮次一致时可合并取证，但须覆盖与 MCP 重叠的时间窗）。
+   - **取证：** 分列页面主要内容可用耗时与 API 耗时；记录每个列表请求的 HTTP 状态（含 429／503）、`Retry-After`、响应机器码；supervisor 只取 `child = lucy-control-plane` 的 `budget_admission_pause`／`budget_rss_replace`／`child_replace`／`child_ready`（含代次与 PID）。另做控制面进程树 **1 秒按进程** 外部采样（pid、cmdline 摘要、`VmRSS`），覆盖同窗全程；有 `procBreakdown` 事件字段时与之交叉，缺采样且缺该字段时不得主张「RSS 来源已定位」。
+   - **硬门（配置面子结论）：** 下列二选一即通过该分项，否则 `FAIL`：（a）同窗内 **0** 次 `budget_rss_replace`，且三页各轮主要内容在打开后可用（页面耗时单列报告，不与 API 混算）；（b）发生 `budget_rss_replace` 或准入暂停导致 429 时，三页均在控制面 `child_ready` 后 **60 s 内** 自动恢复为可用列表（允许自动重试；超时仍错误屏记 `FAIL`）。暂停窗内若出现治理读 429，须能证明前台按 [P1-58 v1.3](../../../../specs/lucy-20261119-roles-agent-read-responsiveness-spec.md) 对 `WORKLOAD_CAPACITY_BUSY` 自动重试（总窗口约 30 s），不得静默停在首屏错误。
+   - **旁证（不单独否决整项，但修后跑次应报告）：** 进程树瞬时最坏叠加（主进程 + 常驻 esbuild + 并行辅助子进程）是否仍越过 576 MiB；诊断采集器与 `ktx admin runtime status` 是否同秒并存。主张 RWD-FUP-07 已关闭时，旁证须支持「辅助进程已串行化」且监督器行为符合 [REQ-0171 §5](../../../../specs/lucy-20261202-control-data-plane-decoupling-spec.md) 连续 2 次采样／启动宽限（单次瞬时越 640 不得替换）。
+   - **已知基线（W1a v1.1 @`4d98f4c1`）：** 10 路触发暂停与替换，Agent 页 60 s 未自愈 → 本分项 `FAIL`（根因摘要见 [跑次报告 FUP-07](runs/2026-12-09-w1a-v11/report.md) 与 [REQ-0171 §5 现状缺口](../../../../specs/lucy-20261202-control-data-plane-decoupling-spec.md)）。同候选上另两轮可 0 次新 `budget_*`——触发为概率事件，修后验收须至少重复足以覆盖辅助进程重合窗的编排，不得以单次幸运 `PASS` 关闭 FUP-07。
 5. 写路径全量处理 ≤ 2、冷底线写窗 RSS、10 轮写入零进程替换、「预览暴发后底线」臂与 `revoked_tokens` 读取有界属 RWD-FUP-03，记 `BLOCKED`（委托人 2026-12-09 裁定移出 W1a），不以读路径分项代替。
 
 ## RWD-10 冷启动分批与编译后 Manifest（SC-10）

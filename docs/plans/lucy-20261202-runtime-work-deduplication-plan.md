@@ -165,7 +165,7 @@ Admin 目录状态接口返回每个文件最近一次成功重验时间与 `exp
 |---|---|
 | RWD-FUP-05 | MCP 代理冷激活在目录依赖漂移后熔断且无逃生，`policy-runtime` 仍报健康；有意重启计入熔断窗。属 REQ-0171 范围 |
 | RWD-FUP-06 | `target-10k` 冷启后 `commitEffectivePolicy` 编译阻塞控制面（稳态 `readyz` 7／60 超时）；5k 宽角色提交 54 s 且 `runtimeAck=false` |
-| RWD-FUP-07 | `target-3m` 下 10 路真实 MCP 与前台同窗触发控制面 RSS 替换，治理读 429，前台 Agent 页未自恢复（**新主验收下的 P0 缺口**） |
+| RWD-FUP-07 | **P0（配置面子结论）。** W1a：`target-3m` 10 路真实 MCP＋前台同窗触发 `budget_admission_pause`／`budget_rss_replace`，治理读 429，Agent 页 60 s 未自愈。**实测根因（2026-12-09）：** 诊断采集器子进程（~99 MiB）与 `ktx admin runtime status`（~110 MiB）瞬时叠加，叠加监督器单次采样即替换（合同要求连续 2 次＋≤90 s 宽限未实现）。**确定方案（阈值 576／640 不变；另待开发授权）：** D 监督器补连续采样／宽限；E 采集器与 ktx 刷新单槽互斥；A 事件 `procBreakdown`；C 前台对 `WORKLOAD_CAPACITY_BUSY` 约 30 s 自愈（P1-58 v1.3）。B2／B3／B4 非本次成因或待定。合同／套件：[REQ-0171](../specs/lucy-20261202-control-data-plane-decoupling-spec.md) §5／§6、[P1-58 v1.3](../specs/lucy-20261119-roles-agent-read-responsiveness-spec.md)、[cases RWD-09 §4](../qa/uat/suites/runtime-work-deduplication/cases.md#rwd-09-整份文档读路径去重sc-09-读路径分项)、[W1a 报告 FUP-07](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-09-w1a-v11/report.md) |
 | RWD-FUP-08 | 并发下问数预算存储不可用（503 `audit_unavailable`）与 `initialize` 指引超时回落 |
 | RWD-FUP-09 | 规模检查读旧 `access.yaml`；RWD-12 请求名；RWD-09 组件测试依赖被忽略的 `ktx.yaml`（追踪行 vs `TRACE_MAX_ROWS`：check 已改为 WARN 旁证，文档冲突项关闭） |
 | RWD-FUP-10 | WAL 栈 Agent 配置时间线读审计 `config_change_log`，WAL 提交不写该表 |

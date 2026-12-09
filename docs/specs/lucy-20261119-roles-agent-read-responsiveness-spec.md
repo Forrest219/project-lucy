@@ -2,19 +2,24 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v1.2 |
+| 文档类型 / 版本 | 功能 Spec / v1.3 |
 | 日期 / 目标版本 | 2026-11-19 / 0.30.0 |
 | 功能编号 / 优先级 | P1-58／REQ-030-079；P1，第一批 |
 | 台账号 | 无；挂 0.30 产品线执行总账 |
 | 阶段 | S5.func |
 | 收口范围 | scoped／仅B1：真实前台读／写／冲突／回执／删除主路径；统计失败可搜名册＋重试；HTML 502／503「保存结果待确认」；短回归／类型／门禁。不含完整 F58、B／2×／5×、固定窗口历史、索引完整成本、R |
-| 状态 | S5.func｜**v1.2；功能合同已收口（2026-11-22，scoped／仅B1；A1）**。证据＝[首批跑次](../qa/uat/suites/roles-agent-concurrency-scale/runs/2026-11-20-codex-racs-batch1.md)＋[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。测试台仍 PASS WITH GAP（仅B1）。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.2 功能合同已收口（2026-11-22，scoped／仅B1；A1）**。证据＝[首批跑次](../qa/uat/suites/roles-agent-concurrency-scale/runs/2026-11-20-codex-racs-batch1.md)＋[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。**v1.3（2026-12-09）仅修订 §4 对 `429 WORKLOAD_CAPACITY_BUSY` 的自动重试窗口合同，实现另待 RWD-FUP-07 开发授权；不以本修订重开 S5 或主张已交付。** 测试台仍 PASS WITH GAP（仅B1）。不入核心分母。≠ 可上线 |
 | 授权来源 | 委托人2026-11-20明示授权补齐实现缺口、冻结候选并完成F58／F59和前台浏览器UAT，通过后按仓库规范收口；不做发布上线。 |
 | 需求与总账 | [执行总账 P1-58](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md)；[需求池 REQ-030-079](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) |
 | 实施计划 | [配对 Plan](../plans/lucy-20261119-roles-agent-read-responsiveness-plan.md) |
 | 测试台 | [UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE](../qa/uat/suites/roles-agent-concurrency-scale/suite.md)；最新判定只见 [INDEX](../qa/uat/INDEX.md) |
 | 落位依据 | [DEVELOPMENT](../governance/DEVELOPMENT.md)「Spec 落位规则」「功能闭口与发布取证」 |
 | 设计评审 | [Cursor意见处理与终稿确权记录](../reviews/2026-11-19-roles-agent-design-finalization.md)；委托人明示免Codex CLI终审，不主张CLI审阅通过 |
+
+## 修订记录
+
+- v1.3（2026-12-09，委托人授权「基于最新测试更新 Spec／套件」；不改阶段；**不授权改运行时代码**）。W1a 同窗实测：准入暂停期间治理读返回 `429 WORKLOAD_CAPACITY_BUSY`，前台既有读重试不覆盖该码，Agent 页在控制面恢复后 60 s 内未自愈（RWD-FUP-07）。§4：仅对该码把自动重试总窗口放宽到约 30 秒并遵守 `Retry-After`；`DISPLAY_SNAPSHOT_BUSY`／HTML 网关故障仍保持 5 秒预算；令牌列表须走与角色／Agent 相同的有界显示重试接线。验收挂 [RWD-09 第 4 步](../qa/uat/suites/runtime-work-deduplication/cases.md#rwd-09-整份文档读路径去重sc-09-读路径分项)。
+- v1.2／S5.func 收口见状态行。
 
 ## 2026-11-20 分批交付决议（本轮执行边界）
 
@@ -105,7 +110,8 @@ W1 为 D1／D2／D3，先交付算法减负、展示复用与错误分类；W2 �
 
 - API 客户端按状态码和 Content-Type 识别 HTML 502／503，不显示原始 HTML、解析异常、路径或堆栈；页内提示服务暂不可用，并提供重试和请求编号。
 - 区分 401 登录失效、403 无权、409 配置冲突、JSON DISPLAY_SNAPSHOT_BUSY、HTML 网关故障；无关 503 不能被解释为“账号在别处登录”。
-- 两个列表的读取最多自动重试一次，仅用于DISPLAY_SNAPSHOT_BUSY或明确可恢复的502／503；遵从Retry-After，增加随机退避；401／403／409／普通校验失败不重试。额外重试与退避总预算5秒，取消即停止，初次有效查询不因缓存TTL被中止；单次HTTP预算见fixtures。共享apiClient只做错误分类，不把此重试策略全局施加到其他页面。写请求禁止自动重放。
+- 角色与 Agent 列表的读取：对 `DISPLAY_SNAPSHOT_BUSY`（仅 `write_pending` 或未标明原因）与明确可恢复的 HTML 502／503，最多自动重试一次；遵从 `Retry-After`，增加随机退避；额外重试与退避总预算 **5 秒**（`DISPLAY_READ_RETRY_BUDGET_MS`）。401／403／409／普通校验失败不重试。
+- **v1.3：** 对 HTTP `429` 且机器码为 `WORKLOAD_CAPACITY_BUSY`（控制面准入暂停／容量忙碌）的治理列表读，前台须自动重试并在页内标明「服务忙碌，自动重试」；总窗口约 **30 秒**，退避遵守 `Retry-After`（典型 2 s→3 s→5 s），窗口内取消即停止；超时后才呈现错误屏与手动重试。该例外**不**放宽其它错误类的 5 秒预算，**不**授权写请求自动重放。令牌列表（`GET /api/admin/tokens`）须使用与角色／Agent 相同的有界显示重试接线（含本条 429 例外）。共享 `apiClient` 只做错误分类；把本策略接到令牌查询键属于本条合同，不把其它页面一并改成 30 秒。单次 HTTP 预算见 fixtures。
 - 使用统一查询键与 AbortSignal；统计展示 freshTime 上限 5 秒，不增加后台高频轮询；切换页面后停止无消费者请求。权限保存成功立即失效相关展示，禁止保留一个仅靠 TTL 才失效的授权摘要。
 - 复用 Server-Timing 的固定指标 `access`、`permissions`、`stats`、`total` 与 hit/miss；补齐角色路径计时、返回条数、构建／合并次数和错误分类。请求编号可关联服务日志，但不写凭据或完整用户数据。
 

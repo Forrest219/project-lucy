@@ -116,7 +116,7 @@
 |---|---|---|
 | RWD-FUP-05 | MCP 代理冷激活在依赖漂移后永久不可用：`seed-target-10k` 带外改写目录后，WAL 9 个策略修订仍带 3m 时期的 `source_map_version 371889f0…`，运行态已是 `673a42d4…`；冷重启时代理激活 4 次 `cold_policy_preparation_unverified`（`webui/server/runtime/start-split-test-plane.ts:467`@`4d98f4c1`），5 次失败后熔断，`policy-runtime` 仍报 `healthy:true`。有意重启也计入熔断窗。纯 MCP 无逃生，违反「主路径可用性优先」；属 REQ-0171 范围，本跑次只登记 | [fup-mcp-activation/](evidence/fup-mcp-activation/) |
 | RWD-FUP-06 | 10k 冷启后控制面编译阻塞：`commitEffectivePolicy` 2142 ms、事件循环 P99 1916 ms，稳态 `readyz` 7／60 超时；5k 宽角色提交 53,948 ms、`runtimeAck=false` | [wide5k-wal-setup.json](evidence/fup-mcp-activation/wide5k-wal-setup.json)、RWD-10 10k 摘要 |
-| RWD-FUP-07 | `target-3m` 下 10 路真实 MCP 与前台三页同窗触发控制面 RSS 替换；准入暂停期间治理读 429，前台 Agent 页在控制面恢复后 60 s 内未自恢复。内存增长来源未定位 | KScc 一节 |
+| RWD-FUP-07 | `target-3m` 下 10 路真实 MCP 与前台三页同窗触发控制面 RSS 替换；准入暂停期间治理读 429，前台 Agent 页在控制面恢复后 60 s 内未自恢复。**根因已定位（同日进程级采样，未改运行代码）：** 诊断采集器短命子进程（~99 MiB）＋`ktx admin runtime status`（~110 MiB）瞬时叠加，监督器单次采样即替换（与 REQ-0171 §5 连续 2 次合同不符）。方案与验收门已回写 Spec／套件／Plan；另待开发授权 | KScc 一节；REQ-0171 §5 现状缺口；Plan FUP-07 |
 | RWD-FUP-08 | 并发下问数预算存储不可用（503 `audit_unavailable`）与 `initialize` 指引超时回落 | KScc「其他观察」 |
 | RWD-FUP-09 | 验证工具与文档：`check-uat-scale-baseline` 读旧 `access.yaml`、不读 WAL 权威；cases.md RWD-12 请求名与前台不符；RWD-09 组件测试依赖被忽略的 `ktx.yaml`（追踪行 vs `TRACE_MAX_ROWS`：check 已改 WARN） | [rwd09-comp.out](evidence/component/rwd09-comp.out) |
 | RWD-FUP-10 | WAL 栈 Agent 配置时间线读审计 `config_change_log`，WAL 提交不写该表（快照中仅 1 行）；用户可见影响未验证 | [rwd12-explain.json](evidence/rwd12/rwd12-explain.json) |

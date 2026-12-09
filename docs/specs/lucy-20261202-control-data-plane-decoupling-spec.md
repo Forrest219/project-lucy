@@ -19,6 +19,7 @@
 
 ## 修订记录
 
+- 修订（2026-12-09 晚，委托人授权「基于最新测试更新 Spec／套件」；不改阶段与状态行；**不授权改运行时代码**）。依据 [W1a v1.1 KScc 跑次](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-09-w1a-v11/report.md) 与同日进程级实测（控制面树 1 秒／进程 RSS）：登记 §5 监督器合同与实现缺口、§6 后台辅助进程串行化与暂停／替换事件 `procBreakdown` 观测合同；阈值 576／640 MiB 不变。修复与验收归 REQ-0173 后续项 **RWD-FUP-07**（另待开发授权）。
 - v1.1（2026-12-09，D5；不改阶段与状态行，不授权开发）。依据[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) v1.0（Codex CLI 复审 r14 `READY WITH NITS`）对齐：资源档口径（`2C/4Gi` 为测试台通用门禁档，本 Spec 特指 `2C/2Gi` 的历史合同分项独立判定）；§1 加数据面零扫盘与 split 读路由登记；§2 加接口增量 I-171-CAT；§5 加监督器替换策略，原 REQ-0143 熔断并入；新增 §6 统一准入、§7 重型读预算与协作中止、§8 数据面分道准入、§9 后台软门与写尾静默窗，逐字承接 REQ-0213 SC-03、SC-02、SC-06、SC-12；SC-01、SC-04 同步；新增 SC-10 至 SC-15；D171-07、D171-06 正文已由 REQ-0173 SC-09、SC-10 取代，本 Spec 保留判定指针。
 - 修订（2026-12-07，委托人已明示确权 B2；不改本 Spec 阶段与状态行）。承接 [REQ-0213](../backlog/entries/REQ-0213-high-pressure-hardening.md) 的 `SC-07`、`SC-08`，新增「高压加固补充合同（D171-07／D171-06）」一节。
 - v1.0／TB-D2（2026-12-03）。Batch 4：共同提交边界与 SC-05 不再按「仅 Wave-1／W-A」单独判首次；消费 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 三组统一预期（含扩权不重复整钥吊销、失权重授与恢复围栏）。不升阶段；≠ G-DOC-B1。
@@ -193,7 +194,9 @@
 
 V8 参数只限制老生代堆，RSS 阈值由监督器执行。须同时记录控制面进程树 RSS、容器峰值及 OOM 事件。在验收规定的控制面高压或越阈值场景，若 Proxy、KTX 或容器被连带停止，判失败。无法确认资源约束已生效时，相应用例记 `BLOCKED`。`4C/8Gi` 摸高记录实际配额，并以同一配额配对。整容器 OOM 归共同故障域。
 
-**监督器替换策略（v1.1，本条为唯一所有者；统一架构合同 §6）：** 连续 2 次采样进程树 RSS ≥ `640 MiB` 才替换控制面（采样周期现为 2 s，`supervisor/monitor.go:21`）；启动宽限 ≤ 90 s，宽限内越线只暂停、不替换；替换后退避 1 s 起倍增至 16 s；原 REQ-0143 的 WebUI 替换熔断（每 30 分钟 3 次）与本条逐子进程断路器合并为一套。现状依据：`budget.go:45-56`、`supervisor.go:458`、`supervisor.go:536-539`；awl-r2 中两套熔断叠加，最长就绪约 10 s。数值由 CDP 跑次实测校准，只允许收紧。
+**监督器替换策略（v1.1，本条为唯一所有者；统一架构合同 §6）：** 连续 2 次采样进程树 RSS ≥ `640 MiB` 才替换控制面（采样周期现为 2 s，`supervisor/monitor.go:21`）；启动宽限 ≤ 90 s，宽限内越线只暂停、不替换；替换后退避 1 s 起倍增至 16 s；原 REQ-0143 的 WebUI 替换熔断（每 30 分钟 3 次）与本条逐子进程断路器合并为一套。数值由 CDP 跑次实测校准，只允许收紧。
+
+**现状缺口（2026-12-09 实测；合同上文不变）：** 工作树 `decideRSS`（`scripts/runtime/lucy-supervisor/supervisor/budget.go`）对 ≥ `640 MiB` **单次采样即 `Replace`**，未见「连续 2 次」计数与「启动宽限 ≤ 90 s」实现；暂停／替换事件 `Detail` 仅含 `rssTreeBytes`／`procs`，无逐进程分解。W1a KScc 10 路同窗：`budget_admission_pause`（586.1 MiB，procs=3）后约 2.5 s 单次采样触发 `budget_rss_replace`（655.4 MiB，procs=4）。同日 1 秒按进程采样（`target-3m`／`2C/4Gi`，镜像 `92806a4e`）将树成员定为：主进程（中位约 343／峰值约 435 MiB）、常驻 esbuild（约 19 MiB）、诊断采集器短命子进程（约 99 MiB，约每 10 s）、`ktx admin runtime status` 短命子进程（约 110 MiB，约每 60 s）。最坏瞬时叠加可越过 576／640；触发为概率事件（同水位另两轮 10 路可 0 次新 `budget_*`）。修复归 **RWD-FUP-07**（补齐连续采样与宽限；后台辅助进程串行化；事件带 `procBreakdown`≤16），**不提高** 576／640 阈值。验收见 [RWD cases RWD-09 第 4 步](../qa/uat/suites/runtime-work-deduplication/cases.md#rwd-09-整份文档读路径去重sc-09-读路径分项)。
 
 ### 6. 统一准入（v1.1，本条为唯一所有者；承接 REQ-0213 SC-03）
 
@@ -209,7 +212,9 @@ V8 参数只限制老生代堆，RSS 阈值由监督器执行。须同时记录�
 | 重任务 | 审计导出与重建、Schema 发现、批量导入 | 运行 2（沿用 REQ-030-083 许可生命周期） | 429 | 等待超时或队满：429 `reason=capacity`（暂停时 `paused`）；不定义 408，执行期行为沿用 REQ-030-083 |
 | 写 | Agent、角色、令牌保存，签发，续期 | 单写者队列 2 | 429（与 REQ-0213 SC-03 已确权口径一致） | 写忙 409 `ACCESS_WRITE_BUSY`（REQ-0143 SC-01）；暂停 429 |
 | 安全动作 | 令牌吊销；登录与引导 | 吊销在单写者队列中有优先位，不因写忙返回 409 | **不拦截**（委托人 2026-12-09 裁定） | 不因暂停或容量返回 429；只按既有鉴权与业务错误返回 |
-| 后台 | 诊断采集、ktx status、统计预取 | 单槽（`runtime/background-slot.ts:11-30`） | 推迟 | — |
+| 后台 | 诊断采集、ktx status、统计预取 | **单槽互斥**（`runtime/background-slot.ts`）：诊断采集器 fork 与 `ktx admin runtime status` 子进程**不得并行**；槽位忙时保持上次快照／缓存，**不得**在延迟期满后强制并行 fork；暂停期不得启动新的辅助子进程 | 推迟；不得以强制 fork 越过单槽 | — |
+
+**后台辅助进程与观测（RWD-FUP-07 合同增量，2026-12-09）：** 上述单槽互斥是为把进程树最坏瞬时叠加收敛为「主进程 + 常驻 esbuild + 至多一个短命辅助」，避免仅因两类辅助瞬时重合越过 576／640。`budget_admission_pause` 与 `budget_rss_replace` 事件 `Detail` 须含 `procBreakdown`（≤16 项：pid、角色／cmdline 摘要、RSS），供 UAT 归因；缺该字段的跑次不得主张「已定位 RSS 来源」。
 
 重型读与重任务合并计入总运行上限 3。暂停期不拦截：安全动作（令牌吊销、登录与引导）、`access-write-status` 查询、探针、纯 MCP 数据面（REQ-0213 SC-03）。
 
