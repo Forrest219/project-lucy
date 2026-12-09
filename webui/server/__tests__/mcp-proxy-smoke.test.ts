@@ -2674,7 +2674,9 @@ describe("MCP proxy smoke", () => {
       expect(audit.lucy_turn_id).toBeNull();
       expect(audit.turn_attribution_mode).toBe("unassigned");
       expect(audit.turn_attribution_confidence).toBe("none");
-      expect(audit.turn_attribution_reason).toBe("turn_attribution_rejected");
+      // REQ-0218 D6：留痕会话值只取 `mcp-session-id`；只带
+      // `x-lucy-session-id` 的关联键按缺会话值记 `session_missing`。
+      expect(audit.turn_attribution_reason).toBe("session_missing");
       expect(audit.lucy_platform).toBe("telegram");
       expect(audit.query_hash).toMatch(/^[0-9a-f]{64}$/);
       expect(audit.query_length).toBe(rawQuery.length);

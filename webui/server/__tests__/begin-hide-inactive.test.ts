@@ -488,8 +488,19 @@ describe("SC-02 (D1/D2) — inactive 合法 call 走仅登记分支", () => {
         expect(beginSpy).not.toHaveBeenCalled();
 
         const after = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
-        expect(before).not.toBeNull();
-        expect(after).toEqual(before);
+        // T02b P2：只读「可登记」判定不得把预算探测改写成预算事实。
+        // 调用前的列表探测可以保持空；调用路径允许 preload 建立零状态，
+        // 但不得出现轮次／计数／耗时／策略变化。
+        expect(after).toMatchObject({
+          round: 0,
+          windowId: 0,
+          calls: 0,
+          busyMs: 0,
+          continuations: 0,
+          continuationPolicy: "inactive",
+          generation: 0
+        });
+        expect(before).toBeNull();
       } finally {
         beginSpy.mockRestore();
       }

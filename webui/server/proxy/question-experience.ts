@@ -721,7 +721,8 @@ export class QuestionBudget {
       input.fallbackScope,
       input.identityKey ? { identityKey: input.identityKey, sessionId: input.sessionId } : undefined
     );
-    const state = await this.loadState(scopeKey, input.now ?? Date.now());
+    // 只读判定：不得把本次探测写进进程预算缓存（T02b 复审 P2）。
+    const state = await this.loadState(scopeKey, input.now ?? Date.now(), false);
     if (state.processUnavailable || state.commitUnverified) {
       return { readable: false, reason: "question_budget_unavailable" };
     }
@@ -1351,7 +1352,35 @@ export class QuestionBudget {
     };
   }
 
-  private async loadState(scopeKey: string, now: number): Promise<BudgetState> {
+  private async loadState(scopeKey: string, now: number, store = true): Promise<BudgetState> {
+    if (!store) {
+      const existing = this.turns.get(scopeKey);
+      if (existing) return existing;
+      let state = this.freshState(scopeKey, now);
+      if (this.persistence) {
+        let loaded: BudgetLoadResult;
+        try {
+          loaded = await this.persistence.load(scopeKey);
+        } catch {
+          state.processUnavailable = true;
+          return state;
+        }
+        const normalized = this.normalizeLoad(loaded);
+        if (normalized.row) {
+          state = this.cloneState({ ...this.freshState(scopeKey, now), ...normalized.row, scopeKey });
+          if (normalized.row.continuationPolicy !== "active" && normalized.row.continuationPolicy !== "inactive") {
+            state.continuationPolicy = state.turnId != null ? "active" : "inactive";
+          }
+          state.generation = normalized.row.generation ?? 0;
+          if (normalized.row.pendingReopen === undefined) state.pendingReopen = null;
+        }
+        state.loaded = true;
+        state.processUnavailable = false;
+        state.commitUnverified = false;
+        state.unverifiedKey = null;
+      }
+      return state;
+    }
     let state = this.turns.get(scopeKey);
     if (!state) {
       state = this.freshState(scopeKey, now);

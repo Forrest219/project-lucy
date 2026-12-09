@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { resolveProjectRoot } from "../project.js";
@@ -88,7 +88,7 @@ export interface AccessLogEntry {
   lucyTurnId?: string;
   turnAttributionMode?: "explicit" | "session_bound" | "identity_inferred" | "unassigned";
   turnAttributionConfidence?: "high" | "low" | "none";
-  turnAttributionReason?: "turn_attribution_rejected" | "attribution_evidence_conflict";
+  turnAttributionReason?: "turn_attribution_rejected" | "attribution_evidence_conflict" | "session_missing";
   /**
    * Spec 173 v0.3 / 2026-10-19 audit-trust:正交于 turn_attribution_mode 的关联质量判定。
    * 由准入路径冻结；不允许在 prepared / delivered 阶段改写。
@@ -2475,21 +2475,173 @@ export interface ConversationTurnRecord {
   questionSummary?: string;
   questionSource: string;
   redactionVersion?: string;
+  /** REQ-0218 D1 — 采集路径；`active` begin 的行由同一插入写入。 */
+  capturePath?: "begin" | "param";
+  /** REQ-0218 D9 — 宿主显式追问标记；`undefined` 表示未声明。 */
+  followUp?: boolean;
+  /** REQ-0218 D12 — 原文码点长度（原文存储由 Plan 步骤 5 落地）。 */
+  questionOriginalLength?: number;
+  questionTruncated?: boolean;
 }
 
 let conversationTurnInsertStmt: Database.Statement | null = null;
+
+const REPORTED_QUESTION_SOURCES_SQL = "('reported', 'reported_tool')";
+const INQUIRY_ACTIVE_WINDOW_MS = 30 * 60 * 1000;
+const INQUIRY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const INQUIRY_QUESTION_MAX_CODEPOINTS = 8000;
+
+function inquiryCaptureMetadata(text: string): {
+  questionOriginalLength: number;
+  questionTruncated: boolean;
+} {
+  const codePoints = Array.from(text);
+  return {
+    questionOriginalLength: codePoints.length,
+    questionTruncated: codePoints.length > INQUIRY_QUESTION_MAX_CODEPOINTS
+  };
+}
+
+export interface ConversationTurnLookup {
+  turnId: string;
+  userId: string;
+  tokenHashPrefix: string;
+  sessionId: string | null;
+  questionSource: string;
+  capturePath: string | null;
+  inquiryNo: number | null;
+  createdAt: string;
+  lastActivityAt: string;
+}
+
+type ConversationTurnLookupDbRow = {
+  turn_id: string;
+  user_id: string;
+  token_hash_prefix: string | null;
+  session_id: string | null;
+  question_source: string;
+  capture_path: string | null;
+  inquiry_no: number | null;
+  created_at: string;
+  last_call_ts: string | null;
+};
+
+const CONVERSATION_TURN_LOOKUP_SELECT = `
+  SELECT t.turn_id, t.user_id, IFNULL(t.token_hash_prefix, '') AS token_hash_prefix,
+         t.session_id, t.question_source, t.capture_path, t.inquiry_no, t.created_at,
+         (SELECT MAX(a.ts) FROM access_log a WHERE a.lucy_turn_id = t.turn_id) AS last_call_ts
+  FROM conversation_turns t
+`;
+
+function newerIso(left: string | null, right: string | null): string {
+  if (!left) return right ?? "";
+  if (!right) return left;
+  return left >= right ? left : right;
+}
+
+function toConversationTurnLookup(row: ConversationTurnLookupDbRow): ConversationTurnLookup {
+  return {
+    turnId: row.turn_id,
+    userId: row.user_id,
+    tokenHashPrefix: row.token_hash_prefix ?? "",
+    sessionId: row.session_id,
+    questionSource: row.question_source,
+    capturePath: row.capture_path,
+    inquiryNo: row.inquiry_no,
+    createdAt: row.created_at,
+    lastActivityAt: newerIso(row.created_at, row.last_call_ts)
+  };
+}
+
+/** REQ-0218 D7 — 当前问询：30 分钟活动窗口 + 24 小时创建上界。 */
+export function isConversationTurnCurrent(row: ConversationTurnLookup, now = Date.now()): boolean {
+  const created = Date.parse(row.createdAt);
+  const activity = Date.parse(row.lastActivityAt);
+  if (!Number.isFinite(created) || !Number.isFinite(activity)) return false;
+  return now - created <= INQUIRY_MAX_AGE_MS && now - activity <= INQUIRY_ACTIVE_WINDOW_MS;
+}
+
+function latestReportedTurnRow(
+  database: Database.Database,
+  input: { userId: string; tokenHashPrefix: string; sessionId?: string | null }
+): ConversationTurnLookup | null {
+  if (!input.sessionId) return null;
+  const row = database.prepare(`
+    ${CONVERSATION_TURN_LOOKUP_SELECT}
+    WHERE t.user_id = ?
+      AND IFNULL(t.token_hash_prefix, '') = ?
+      AND t.session_id = ?
+      AND t.question_source IN ${REPORTED_QUESTION_SOURCES_SQL}
+    ORDER BY t.created_at DESC, t.rowid DESC
+    LIMIT 1
+  `).get(input.userId, input.tokenHashPrefix, input.sessionId) as ConversationTurnLookupDbRow | undefined;
+  return row ? toConversationTurnLookup(row) : null;
+}
+
+/** REQ-0218 D6/D7 — 同身份同留痕会话的最近一条已上报问询（含过期判定）。 */
+export async function findCurrentConversationTurn(input: {
+  userId: string;
+  tokenHashPrefix: string;
+  sessionId?: string | null;
+  now?: number;
+}): Promise<ConversationTurnLookup | null> {
+  const database = await getDb();
+  const row = latestReportedTurnRow(database, input);
+  return row && isConversationTurnCurrent(row, input.now ?? Date.now()) ? row : null;
+}
+
+/** REQ-0218 D6 — 按关联键读取留痕问询行（调用方负责身份／会话／窗口校验）。 */
+export async function findConversationTurnByKey(turnId: string): Promise<ConversationTurnLookup | null> {
+  const database = await getDb();
+  const row = database.prepare(`
+    ${CONVERSATION_TURN_LOOKUP_SELECT}
+    WHERE t.turn_id = ?
+  `).get(turnId) as ConversationTurnLookupDbRow | undefined;
+  return row ? toConversationTurnLookup(row) : null;
+}
+
+export type InquiryRelation = "new" | "follow_up" | "unspecified";
+
+export function deriveInquiryRelation(
+  prev: Pick<ConversationTurnLookup, "turnId" | "inquiryNo"> | null,
+  followUp: boolean | undefined
+): {
+  relation: InquiryRelation;
+  prevInquiryId: string | null;
+  prevInquiryNo: number | null;
+  followUpOf: string | null;
+} {
+  if (!prev || followUp === false) {
+    return { relation: "new", prevInquiryId: null, prevInquiryNo: null, followUpOf: null };
+  }
+  const relation: InquiryRelation = followUp === true ? "follow_up" : "unspecified";
+  return {
+    relation,
+    prevInquiryId: prev.turnId,
+    prevInquiryNo: prev.inquiryNo,
+    followUpOf: relation === "follow_up" ? prev.turnId : null
+  };
+}
 
 export async function writeConversationTurn(record: ConversationTurnRecord): Promise<void> {
   const database = await getDb();
   if (!conversationTurnInsertStmt) {
     conversationTurnInsertStmt = database.prepare(`
       INSERT INTO conversation_turns
-        (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no)
+        (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no,
+         capture_path, prev_inquiry_id, prev_inquiry_no, relation, follow_up_of, question_original_length, question_truncated)
       VALUES
-        (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo)
+        (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo,
+         @capturePath, @prevInquiryId, @prevInquiryNo, @relation, @followUpOf, @questionOriginalLength, @questionTruncated)
     `);
   }
   const persist = database.transaction(() => {
+    const prev = latestReportedTurnRow(database, {
+      userId: record.userId,
+      tokenHashPrefix: record.tokenHashPrefix ?? "",
+      sessionId: record.sessionId
+    });
+    const relation = deriveInquiryRelation(prev, record.followUp);
     const row = withAllocatedInquiryNo(database, record.turnId, {
       turnId: record.turnId,
       sessionId: record.sessionId ?? null,
@@ -2502,7 +2654,14 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       questionSummary: record.questionSummary ?? null,
       questionSource: record.questionSource,
       redactionVersion: record.redactionVersion ?? null,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      capturePath: record.capturePath ?? null,
+      prevInquiryId: relation.prevInquiryId,
+      prevInquiryNo: relation.prevInquiryNo,
+      relation: relation.relation,
+      followUpOf: relation.followUpOf,
+      questionOriginalLength: record.questionOriginalLength ?? null,
+      questionTruncated: record.questionTruncated == null ? null : (record.questionTruncated ? 1 : 0)
     });
     conversationTurnInsertStmt!.run(row);
   });
@@ -2516,8 +2675,10 @@ export interface RegisteredInquiryTurnRecord {
   tokenHashPrefix?: string;
   platform?: string;
   client?: string;
-  intentSummary: string;
+  intentSummary?: string;
   capturePath: "begin" | "param";
+  /** REQ-0218 D9 — 未声明为 `undefined`；显式 true/false 总是新开一条。 */
+  followUp?: boolean;
   questionOriginalLength?: number;
   questionTruncated?: boolean;
 }
@@ -2526,8 +2687,8 @@ export interface RegisteredInquiryTurnRecord {
  * REQ-0218 D1 — 「仅登记」问询行。
  *
  * 与 `active` begin 的现有插入分离：不写执行注册表、不写口径绑定、不写选表旅程。
- * 本步（Plan 步骤 2）只登记身份／会话／摘要与采集路径；原文、比较键、追问关系与
- * 登记请求记录由后续步骤在同一行或同一事务内补齐。
+ * Plan 步骤 3 在同一插入写入采集路径与追问链；原文、比较键与登记请求记录
+ * 仍由后续步骤补齐。
  *
  * 写入使用**显式 INSERT**（T01 审查 P2），不复用 `conversationTurnInsertStmt`。
  */
@@ -2538,6 +2699,12 @@ export async function writeRegisteredInquiryTurn(
   const createdAt = new Date().toISOString();
   let inquiryNo = 0;
   const persist = database.transaction(() => {
+    const prev = latestReportedTurnRow(database, {
+      userId: record.userId,
+      tokenHashPrefix: record.tokenHashPrefix ?? "",
+      sessionId: record.sessionId
+    });
+    const relation = deriveInquiryRelation(prev, record.followUp);
     const row = withAllocatedInquiryNo(database, record.turnId, {
       turnId: record.turnId,
       sessionId: record.sessionId ?? null,
@@ -2545,26 +2712,149 @@ export async function writeRegisteredInquiryTurn(
       tokenHashPrefix: record.tokenHashPrefix ?? null,
       platform: record.platform ?? null,
       client: record.client ?? null,
-      intentSummary: record.intentSummary,
+      intentSummary: record.intentSummary ?? null,
       capturePath: record.capturePath,
       questionOriginalLength: record.questionOriginalLength ?? null,
       questionTruncated: record.questionTruncated == null ? null : (record.questionTruncated ? 1 : 0),
-      createdAt
+      createdAt,
+      prevInquiryId: relation.prevInquiryId,
+      prevInquiryNo: relation.prevInquiryNo,
+      relation: relation.relation,
+      followUpOf: relation.followUpOf
     });
     inquiryNo = row.inquiryNo;
     database.prepare(`
       INSERT INTO conversation_turns
         (turn_id, session_id, user_id, token_hash_prefix, platform, client,
          question_summary, question_source, capture_path, question_original_length,
-         question_truncated, created_at, inquiry_no)
+         question_truncated, created_at, inquiry_no, prev_inquiry_id, prev_inquiry_no,
+         relation, follow_up_of)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client,
          @intentSummary, 'reported', @capturePath, @questionOriginalLength,
-         @questionTruncated, @createdAt, @inquiryNo)
+         @questionTruncated, @createdAt, @inquiryNo, @prevInquiryId, @prevInquiryNo,
+         @relation, @followUpOf)
     `).run(row);
   });
   persist();
   return { inquiryNo };
+}
+
+export type InquiryCaptureAttribution =
+  | { kind: "registered"; inquiry: ConversationTurnLookup; sessionMissing: boolean }
+  | { kind: "linked"; inquiry: ConversationTurnLookup; mode: "explicit" | "session_bound" }
+  | { kind: "conflict" }
+  | { kind: "session_missing" }
+  | { kind: "none" };
+
+/**
+ * REQ-0218 D6 — 本次调用的问询归属。
+ *
+ * 1. 本次原话优先：登记新行（无会话时单次登记并标记 `session_missing`）。
+ * 2. 请求头关联键：`lucy_` / `lucy_rec_` 同一严格校验（身份键 + `mcp-session-id`）。
+ * 3. 否则归到同会话当前问询（`session_bound`）。
+ *
+ * 本步不做 D8 的比较键归并与请求记录（Plan 步骤 4）。
+ */
+export async function attributeInquiryCall(input: {
+  userId: string;
+  tokenHashPrefix: string;
+  sessionId?: string | null;
+  platform?: string;
+  client?: string;
+  capture?: { text?: string; followUp?: boolean };
+  headerKey?: string;
+  correlationKey?: string;
+  now?: number;
+}): Promise<InquiryCaptureAttribution> {
+  const now = input.now ?? Date.now();
+  const sessionId = typeof input.sessionId === "string" && input.sessionId.trim()
+    ? input.sessionId.trim()
+    : null;
+  const captureText = input.capture?.text && input.capture.text.length > 0
+    ? input.capture.text
+    : undefined;
+  if (captureText) {
+    const correlationKey = input.correlationKey ?? `lucy_rec_${randomUUID()}`;
+    if (!sessionId) {
+      const { inquiryNo } = await writeRegisteredInquiryTurn({
+        turnId: correlationKey,
+        userId: input.userId,
+        tokenHashPrefix: input.tokenHashPrefix,
+        platform: input.platform,
+        client: input.client,
+        capturePath: "param",
+        followUp: input.capture?.followUp,
+        ...inquiryCaptureMetadata(captureText)
+      });
+      return {
+        kind: "registered",
+        sessionMissing: true,
+        inquiry: {
+          turnId: correlationKey,
+          userId: input.userId,
+          tokenHashPrefix: input.tokenHashPrefix,
+          sessionId: null,
+          questionSource: "reported",
+          capturePath: "param",
+          inquiryNo,
+          createdAt: new Date(now).toISOString(),
+          lastActivityAt: new Date(now).toISOString()
+        }
+      };
+    }
+    const { inquiryNo } = await writeRegisteredInquiryTurn({
+      turnId: correlationKey,
+      sessionId,
+      userId: input.userId,
+      tokenHashPrefix: input.tokenHashPrefix,
+      platform: input.platform,
+      client: input.client,
+      capturePath: "param",
+      followUp: input.capture?.followUp,
+      ...inquiryCaptureMetadata(captureText)
+    });
+    return {
+      kind: "registered",
+      sessionMissing: false,
+      inquiry: {
+        turnId: correlationKey,
+        userId: input.userId,
+        tokenHashPrefix: input.tokenHashPrefix,
+        sessionId,
+        questionSource: "reported",
+        capturePath: "param",
+        inquiryNo,
+        createdAt: new Date(now).toISOString(),
+        lastActivityAt: new Date(now).toISOString()
+      }
+    };
+  }
+
+  const headerKey = input.headerKey?.trim();
+  if (headerKey) {
+    if (!sessionId) return { kind: "session_missing" };
+    const row = await findConversationTurnByKey(headerKey);
+    if (
+      row
+      && row.userId === input.userId
+      && row.tokenHashPrefix === input.tokenHashPrefix
+      && row.sessionId === sessionId
+      && isConversationTurnCurrent(row, now)
+    ) {
+      return { kind: "linked", inquiry: row, mode: "explicit" };
+    }
+    return { kind: "conflict" };
+  }
+
+  if (!sessionId) return { kind: "none" };
+  const current = await findCurrentConversationTurn({
+    userId: input.userId,
+    tokenHashPrefix: input.tokenHashPrefix,
+    sessionId,
+    now
+  });
+  return current ? { kind: "linked", inquiry: current, mode: "session_bound" } : { kind: "none" };
 }
 
 export async function purgeExpiredConversationTurns(
@@ -3238,6 +3528,12 @@ export async function bindPriorSessionCalls(input: {
   const database = await getDb();
   const tokenHash = input.tokenHashPrefix ?? "";
   const protocolList = protocolMethodSqlList();
+  // REQ-0218 D7：握手行回填加 24 小时下界，与当前问询的 24 小时上界一致；
+  // 匹配键（身份 + 隐私留痕前的现有审计会话值 + token + 协议握手工具）不变。
+  const atMs = Date.parse(input.at);
+  const lowerBound = Number.isFinite(atMs)
+    ? new Date(atMs - INQUIRY_MAX_AGE_MS).toISOString()
+    : new Date(Date.now() - INQUIRY_MAX_AGE_MS).toISOString();
 
   // F-02：归属就地改写必须留下**前像**与账本序号，否则「归属有效值是否可按
   // S 精确重建」不可证明（Spec §18.10 F-02）。改写与登记在同一事务内：
@@ -3256,9 +3552,10 @@ export async function bindPriorSessionCalls(input: {
         AND lucy_session_id = ?
         AND IFNULL(token_hash_prefix, '') = ?
         AND tool IN (${protocolList})
+        AND ts >= ?
         AND (lucy_turn_id IS NULL OR lucy_turn_id = '')
       ORDER BY ts ASC, id ASC
-    `).all(input.userId, input.sessionId, tokenHash) as Array<{ id: number; tool: string }>;
+    `).all(input.userId, input.sessionId, tokenHash, lowerBound) as Array<{ id: number; tool: string }>;
     const seen = new Set<string>();
     const handshakeIds: number[] = [];
     for (const row of handshakeRows) {

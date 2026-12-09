@@ -63,7 +63,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, writeRegisteredInquiryTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
+import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, writeRegisteredInquiryTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, type AccessLogSourceRecord, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -152,6 +152,7 @@ import { recallObservedToolNames, rememberObservedToolNames } from "./observed-t
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
 import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
+import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
@@ -5589,6 +5590,10 @@ async function handlePostTraced(
   let budgetAutoEscapes: BudgetAutoEscapeRound[] = [];
   /** REQ-0218 D2：本次 begin 走「仅登记」分支（不调 beginQuestion、不碰预算）。 */
   let registerBeginForCall = false;
+  /** REQ-0218 D5：本次调用的采集上下文；执行参数已摘除 `question` / `followUp`。 */
+  let inquiryCapture: InquiryCapture | undefined;
+  /** REQ-0218 D6：执行归因 turnId（预算 legacy 作用域仍按此解析）。 */
+  let executionTurnId: string | undefined;
   const captureUpstreamRequest = (request: ClientRequest): void => {
     upstreamRequestHandle = request;
     const stopping = ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
@@ -5716,16 +5721,20 @@ async function handlePostTraced(
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
       toolName = params?.name as string | undefined;
+      // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
+      const split = splitInquiryCaptureArgs(params?.arguments);
+      inquiryCapture = split.capture;
+      if (split.capture && params) params.arguments = split.execArgs;
       if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
-        const normalized = canonicalizeLucyQueryArgs(params?.arguments, toolName);
+        const normalized = canonicalizeLucyQueryArgs(split.execArgs, toolName);
         if (normalized.ok) {
           toolArgs = normalized.args;
         } else {
-          toolArgs = params?.arguments;
+          toolArgs = split.execArgs;
           queryNormalizationReason = normalized.reason;
         }
       } else {
-        toolArgs = params?.arguments;
+        toolArgs = split.execArgs;
       }
       if (toolArgs !== params?.arguments && params) {
         params.arguments = toolArgs;
@@ -5861,6 +5870,89 @@ async function handlePostTraced(
       originalAttributionConfidence: attribution.confidence, effectiveAttributionConfidence: attribution.confidence,
       originalReason: attribution.reason, effectiveReason: attribution.reason
     });
+  }
+  if (rpcMethod === "tools/call" && toolName && toolName !== "lucy_begin_question") {
+    // REQ-0218 D6 — 执行归因（预算 legacy 作用域）与留痕归属分开：
+    // 留痕会话值只取 `mcp-session-id`，会话键含身份键；本次原话优先于请求头。
+    executionTurnId = requestMeta.lucyTurnId;
+    let inquiryAttribution: InquiryCaptureAttribution = { kind: "none" };
+    try {
+      inquiryAttribution = await attributeInquiryCall({
+        userId: identity.userId,
+        tokenHashPrefix: identity.tokenHashPrefix ?? "",
+        sessionId,
+        platform: requestMeta.lucyPlatform,
+        client: identity.client,
+        capture: inquiryCapture,
+        headerKey: explicitTurnId ?? undefined
+      });
+    } catch (err) {
+      // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
+      console.error("[lucy-proxy] failed to attribute inquiry capture", err);
+    }
+    const assignInquiryLink = (
+      turnId: string | undefined,
+      mode: "explicit" | "session_bound" | "unassigned",
+      confidence: "high" | "low" | "none",
+      associationStatus: "confirmed" | "candidate" | "unassigned" | "conflict",
+      reason?: "turn_attribution_rejected" | "session_missing"
+    ): void => {
+      requestMeta.lucyTurnId = turnId;
+      requestMeta.turnAttributionMode = mode;
+      requestMeta.turnAttributionConfidence = confidence;
+      Object.assign(requestMeta, {
+        associationStatus,
+        originalTurnId: turnId, effectiveTurnId: turnId,
+        originalAttributionMode: mode, effectiveAttributionMode: mode,
+        originalAssociationStatus: associationStatus, effectiveAssociationStatus: associationStatus,
+        originalAttributionConfidence: confidence, effectiveAttributionConfidence: confidence,
+        originalReason: reason, effectiveReason: reason
+      });
+      requestMeta.turnAttributionReason = reason;
+    };
+    if (inquiryAttribution.kind === "registered") {
+      assignInquiryLink(
+        inquiryAttribution.inquiry.turnId,
+        "explicit",
+        "high",
+        inquiryAttribution.sessionMissing ? "unassigned" : "confirmed",
+        inquiryAttribution.sessionMissing ? "session_missing" : undefined
+      );
+    } else if (inquiryAttribution.kind === "linked") {
+      // 同一执行 turn 已经是显式归属时保持既有口径；只把留痕链接指向该问询。
+      const keepExistingExplicit =
+        requestMeta.turnAttributionMode === "explicit"
+        && executionTurnId === inquiryAttribution.inquiry.turnId;
+      if (keepExistingExplicit) {
+        requestMeta.lucyTurnId = inquiryAttribution.inquiry.turnId;
+      } else {
+        assignInquiryLink(
+          inquiryAttribution.inquiry.turnId,
+          inquiryAttribution.mode,
+          "high",
+          "confirmed",
+          undefined
+        );
+      }
+    } else if (inquiryAttribution.kind === "conflict") {
+      assignInquiryLink(
+        undefined,
+        "unassigned",
+        "none",
+        "conflict",
+        "turn_attribution_rejected"
+      );
+      requestMeta.lucyTurnId = undefined;
+    } else if (inquiryAttribution.kind === "session_missing") {
+      assignInquiryLink(
+        undefined,
+        "unassigned",
+        "none",
+        "unassigned",
+        "session_missing"
+      );
+      requestMeta.lucyTurnId = undefined;
+    }
   }
   if (requestMeta.lucyTurnId) questionBudget.ensureTurn(requestMeta.lucyTurnId, Date.now());
 
@@ -6238,7 +6330,7 @@ async function writeCertifiedRouteResponse(
     const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
     const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
     const budgetDecision = await questionBudget.consumePersisted(
-      requestMeta.lucyTurnId,
+      executionTurnId ?? requestMeta.lucyTurnId,
       Date.now(),
       undefined,
       undefined,
@@ -7161,7 +7253,7 @@ async function buildDenialRepairPayload(
         toolName
       };
       let budgetDecision = await questionBudget.consumePersisted(
-        requestMeta.lucyTurnId,
+        executionTurnId ?? requestMeta.lucyTurnId,
         Date.now(),
         normalizeHeader(req.headers["x-lucy-question-continue"]),
         budgetScope,
@@ -7171,14 +7263,14 @@ async function buildDenialRepairPayload(
       if (budgetDecision.action === "stop" && budgetAutoEscapeEnabled()) {
         const declareScopeKey = questionBudgetScopeMode() === "stable"
           ? budgetScopeKey(identityKeyForBudget, requestMeta.lucySessionId)
-          : `turn:${requestMeta.lucyTurnId ?? "none"}`;
+          : `turn:${executionTurnId ?? "none"}`;
         const auto = await applyBudgetAutoEscape({
           budget: questionBudget,
           decision: budgetDecision,
           declareScopeKey,
           now: Date.now(),
           consumeAgain: (continueToken) => questionBudget.consumePersisted(
-            requestMeta.lucyTurnId,
+            executionTurnId ?? requestMeta.lucyTurnId,
             Date.now(),
             continueToken,
             budgetScope,
@@ -7373,7 +7465,7 @@ async function buildDenialRepairPayload(
           budgetReopen: { ...previousReopen, ...appliedReopen },
           ...(rolloverSnap ? { budgetSnapshot: rolloverSnap } : {})
         };
-        if (requestMeta.lucyTurnId) reportedTurns.forget(requestMeta.lucyTurnId);
+        if (executionTurnId) reportedTurns.forget(executionTurnId);
       }
       if (budgetDecision.ticket) {
         const ticket = budgetDecision.ticket;
@@ -7736,7 +7828,7 @@ async function buildDenialRepairPayload(
       const declared = await questionBudget.declareContinuation(
         questionBudgetScopeMode() === "stable"
           ? budgetScopeKey(scopeKey, requestMeta.lucySessionId)
-          : `turn:${requestMeta.lucyTurnId ?? "none"}`,
+          : `turn:${executionTurnId ?? "none"}`,
         token,
         Date.now(),
         mode
@@ -7833,7 +7925,7 @@ async function buildDenialRepairPayload(
           await respondMissingBeginIntent();
           return;
         }
-        const rawQuestion = typeof args.question === "string" ? args.question : undefined;
+        const rawQuestion = inquiryCapture?.text;
         const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
         const turnId = `lucy_rec_${randomUUID()}`;
         let inquiryNo = 0;
@@ -7847,6 +7939,7 @@ async function buildDenialRepairPayload(
             client: identity.client,
             intentSummary,
             capturePath: "begin",
+            followUp: inquiryCapture?.followUp,
             ...questionCapture
           }));
         } catch (err) {
@@ -8007,7 +8100,8 @@ async function buildDenialRepairPayload(
 
       const turnId = `lucy_${randomUUID()}`;
       const storePreview = storeQuestionPreviewEnabled();
-      const rawQuestion = typeof args.question === "string" ? args.question : undefined;
+      const rawQuestion = inquiryCapture?.text;
+      const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
       const maxChars = questionPreviewMaxChars();
       const questionPreview = storePreview && rawQuestion ? redactQuestionText(rawQuestion).slice(0, maxChars) : undefined;
       const questionHash = storePreview && rawQuestion ? createHash("sha256").update(rawQuestion).digest("hex") : undefined;
@@ -8117,7 +8211,10 @@ async function buildDenialRepairPayload(
               questionPreview,
               questionSummary: intentSummary,
               questionSource: "reported_tool",
-              redactionVersion: "v1"
+              redactionVersion: "v1",
+              capturePath: "begin",
+              followUp: inquiryCapture?.followUp,
+              ...questionCapture
             });
           } catch (err) {
             console.error("[lucy-proxy] failed to write conversation turn", err);
