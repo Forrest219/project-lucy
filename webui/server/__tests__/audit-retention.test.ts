@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPAN_DERIVATION_VERSION } from "../proxy/audit-trace-span";
 import { allocateInquiryNo } from "../admin/audit-inquiry-serial";
 import { AUDIT_RETENTION_TABLE_MATRIX } from "../proxy/audit-retention";
+import { ensureIngressReconcileSchema } from "../proxy/ingress-reconcile";
 
 const journeyReadHook = vi.hoisted(() => ({
   onRead: null as null | ((file: string) => Promise<void>)
@@ -427,6 +428,16 @@ describe("逐表到期时钟", () => {
              (?, 'recent', 'system', 'r', 'v', 0, 0, 0, '', '')
     `).run(isoAgo(366), isoAgo(10));
 
+    ensureIngressReconcileSchema(db);
+    db.prepare(`
+      INSERT INTO ingress_reconcile_window
+        (window_start_ms, window_end_ms, state, pending_reasons, ingress_count, updated_at_ms)
+      VALUES (?, ?, 'settled', '[]', 1, ?), (?, ?, 'settled', '[]', 1, ?)
+    `).run(
+      NOW.getTime() - 367 * DAY, NOW.getTime() - 367 * DAY + 3_600_000, NOW.getTime(),
+      NOW.getTime() - 10 * DAY, NOW.getTime() - 10 * DAY + 3_600_000, NOW.getTime()
+    );
+
     const result = await retention({ traceMaxRows: 500_000 });
 
     expect(result.unlinkedCallsDeleted).toBe(1);
@@ -445,6 +456,10 @@ describe("逐表到期时钟", () => {
       { request_id: "recent" }
     ]);
     expect(result.maintenanceLogsDeleted).toBe(1);
+    expect(result.reconcileWindowsDeleted).toBe(1);
+    expect(db.prepare(`SELECT window_start_ms FROM ingress_reconcile_window`).all()).toEqual([
+      { window_start_ms: NOW.getTime() - 10 * DAY }
+    ]);
     expect(result.traceEviction).toBeNull();
   });
 

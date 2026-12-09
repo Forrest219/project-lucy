@@ -66,6 +66,8 @@ export const AUDIT_RETENTION_TABLE_MATRIX: readonly AuditRetentionTableRule[] = 
   { table: "permission_snapshots", class: "content", deletable: true, expiry: "unreferenced-and-365d" },
   // 窗口
   { table: "audit_maintenance_log", class: "window", deletable: true, expiry: "record-365d" },
+  // 对账结果：窗口结束早于 365 天（Spec §2.4）
+  { table: "ingress_reconcile_window", class: "window", deletable: true, expiry: "window-end-365d" },
   // 辅助记录（按现有容量策略，提前淘汰写维护日志）
   { table: "trace_events", class: "auxiliary", deletable: true, expiry: "capacity" },
   { table: "evidence_events", class: "auxiliary", deletable: true, expiry: "capacity" },
@@ -144,6 +146,7 @@ export interface AuditRetentionResult {
   permissionSnapshotsDeleted: number;
   securityProjectionsDeleted: number;
   maintenanceLogsDeleted: number;
+  reconcileWindowsDeleted: number;
   journeysDeleted: number;
   journeyQuestionsExpired: number;
   journeyRewritesSkipped: number;
@@ -787,6 +790,49 @@ function phaseMaintenanceLog(context: BatchContext, counts: AuditRetentionResult
   return hasMore;
 }
 
+/** Spec §2.4: 对账结果按窗口结束时间满 365 天删除；窗口主键游标可续。 */
+function phaseReconcileWindows(context: BatchContext, counts: AuditRetentionResult): boolean {
+  const database = context.database;
+  if (!tableExists(database, "ingress_reconcile_window")) return false;
+  const cutoffMs = Date.parse(context.cutoff);
+  const state = readCursor(database, "reconcile_windows", context.cutoff);
+  if (state.done) return false;
+  let hasMore = false;
+  let cursor = state.cursor == null ? 0 : Number(state.cursor);
+
+  while (true) {
+    if (shouldStop(context)) {
+      hasMore = true;
+      break;
+    }
+    const rows = database
+      .prepare(`
+        SELECT window_start_ms FROM ingress_reconcile_window
+        WHERE window_start_ms > ? AND window_end_ms < ?
+        ORDER BY window_start_ms ASC LIMIT ?
+      `)
+      .all(cursor, cutoffMs, context.batchSize) as Array<{ window_start_ms: number }>;
+    if (rows.length === 0) {
+      writeCursor(database, "reconcile_windows", context.cutoff, cursor, true);
+      break;
+    }
+    const ids = rows.map((row) => Number(row.window_start_ms));
+    const apply = database.transaction(() => {
+      return database
+        .prepare(`DELETE FROM ingress_reconcile_window WHERE window_start_ms IN (${placeholders(ids.length)})`)
+        .run(...ids).changes;
+    });
+    const deleted = apply();
+    counts.reconcileWindowsDeleted += deleted;
+    bump(context, "ingress_reconcile_window", deleted);
+    cursor = ids[ids.length - 1];
+    writeCursor(database, "reconcile_windows", context.cutoff, cursor, rows.length < context.batchSize);
+    markBatch(context);
+    if (rows.length < context.batchSize) break;
+  }
+  return hasMore;
+}
+
 type JourneyFile = {
   question?: string | null;
   questionWrittenAt?: string | null;
@@ -935,6 +981,7 @@ export async function runAuditRetention(
     permissionSnapshotsDeleted: 0,
     securityProjectionsDeleted: 0,
     maintenanceLogsDeleted: 0,
+    reconcileWindowsDeleted: 0,
     journeysDeleted: 0,
     journeyQuestionsExpired: 0,
     journeyRewritesSkipped: 0,
@@ -954,6 +1001,7 @@ export async function runAuditRetention(
   phaseResults.push(phasePermissionSnapshots(context, result));
   phaseResults.push(phaseSecurityProjections(context, result));
   phaseResults.push(phaseMaintenanceLog(context, result));
+  phaseResults.push(phaseReconcileWindows(context, result));
 
   const journeyDir = options.journeyStateDir ?? await sourceAmbiguityStateDir();
   const journeyHasMore = await phaseJourneyFiles(context, result, journeyDir);
@@ -996,6 +1044,7 @@ export async function runAuditRetention(
     || result.permissionSnapshotsDeleted > 0
     || result.securityProjectionsDeleted > 0
     || result.maintenanceLogsDeleted > 0
+    || result.reconcileWindowsDeleted > 0
     || result.journeysDeleted > 0
     || result.journeyQuestionsExpired > 0;
   if (changed) {
