@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-BILINGUAL-RETRIEVAL-RECALL` |
 | 总账 | REQ-0227 |
-| 合同版本 | Spec／Plan v0.1（S1 初稿） |
+| 合同版本 | Spec／Plan v0.1（S5） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-bilingual-retrieval-recall-spec.md) · [Plan](../../../../plans/lucy-20261209-bilingual-retrieval-recall-plan.md) · [正文](../../../../backlog/entries/REQ-0227-bilingual-zh-en-retrieval-recall.md) · [验证记录](../../../../reviews/2026-12-09-chinese-retrieval-recall-verification.md) |
-| 环境 | **E1** 隔离本机 Docker（基线镜像 B＋候选镜像 A，同一份资产，不触碰 demo 数据卷）；**E2** KSCC 现场（交付后重跑）；真实纯 MCP＋CLI；`ksxc` 载体；不要求浏览器 |
+| 环境 | **E1** 隔离本机 Docker（基线镜像 B＋候选镜像 A，同一份资产，不触碰 demo 数据卷）；**E2** KSCC 现场重跑——**已取消**（委托人 2026-12-09：隔离栈 A／B 真实运行即是 E2 本身）；真实纯 MCP＋CLI；`ksxc` 载体；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **NOT RUN**（S1｜v0.1 初稿；终稿未确权；未获开发授权。**修前基线已采集**，见[跑次](runs/2026-12-09-cursor-kscc-baseline.md)，它是 B 臂证据，不是套件判定。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS WITH GAP**（2026-12-09，[收口记录](../../../../reviews/2026-12-09-req0227-s5-closure-record.md)；必做用例无 FAIL／BLOCKED／NOT RUN。缺口：BRR-06 智能体端到端收益未证明（委托人已接受）；Skill 检索面转 REQ-0230（BRR-10 只报告）；万表档不跑、E2 取消（委托人裁定）。≠ 可上线） |
 
 ## 判定主轴
 
@@ -22,16 +22,16 @@
 |---|---|---|
 | B | 基线镜像（未打补丁，KTX 0.16.0；`project-lucy:demo` 当前等价物或 `project-lucy:debug-main`） | 整套 BLOCKED |
 | A | 候选镜像（含补丁，按重建规则产出；ID 与 healthy 记入 R0） | 整套 BLOCKED |
-| K-A | 脱敏的 KSCC 语义层／Wiki／Skill 资产导出（不含连接密钥），可同时灌入 B 与 A | KSCC 资产臂 BLOCKED（demo superstore／`uat_fresh_*` 资产臂可独立执行，但不替代 KSCC 臂） |
-| K-T | KSCC 上具备 Wiki 读权限的 MCP 令牌，使 `wiki_search` 的 `results` 非空 | E2 命中页正确性 BLOCKED（基线已证明现令牌 `results` 恒空） |
-| K-Q | KSCC `lucy_query` 在 60 秒内成交（基线时两次超时） | E2 问数面臂 BLOCKED |
+| K-A | 脱敏的 KSCC 语义层／Wiki／Skill 资产导出（不含连接密钥），可同时灌入 B 与 A | KSCC 资产臂 BLOCKED（demo superstore／`uat_fresh_*` 资产臂可独立执行，但不替代 KSCC 臂）；**E2 已取消，本行不再适用** |
+| K-T | KSCC 上具备 Wiki 读权限的 MCP 令牌，使 `wiki_search` 的 `results` 非空 | E2 命中页正确性 BLOCKED（基线已证明现令牌 `results` 恒空）；**E2 已取消，本行不再适用** |
+| K-Q | KSCC `lucy_query` 在 60 秒内成交（基线时两次超时） | E2 问数面臂 BLOCKED；**E2 已取消，本行不再适用** |
 | Q | 中英成对题库：L1 字面／L2 同义词／L3 句式／L4 中英混合／L5 英文回归。**合成夹具题库已就绪**（[fixtures/queries.json](fixtures/README.md)，28 题）；KSCC 资产题库 ≥40 条待 K-A 后冻结；每条的期望来源、measure、Wiki 页、Skill 由 oracle 预先冻结 | 整套 BLOCKED |
 | F | 合成夹具（[fixtures/](fixtures/README.md)）：10 页 Wiki、7 个 Skill、2 个语义源；覆盖「多文件」与「多问法」，用于召回、覆盖率、稳定性三项度量 | 整套 BLOCKED |
 | N | 噪声负控题库：≥10 条与夹具无关的中文问法（含「这个是多少」类通用虚词句式） | BRR-05 BLOCKED |
 | I | 真实问询脚本：≥5 条依赖中文口径检索、≥3 条纯事实问题；各自的独立期望答案（`fixtures/agent-questions.json`，已冻结） | 已满足（2026-12-09） |
 | H | `ksxc` 载体，隔离配置，可导出工具调用日志（`fixtures/agent-run.mjs`；须用 `KSXC_HOME`，见 BRR-06 跑次） | 已满足（2026-12-09） |
 | ID-R | 受限身份（授权集合小于全权身份）与全权身份各一枚令牌 | BRR-07 BLOCKED |
-| S | 规模夹具：Wiki 300 页、2000 表（[scale-baseline](../../scale-baseline.md)）；万表另跑 Target-10k 档 | BRR-08 BLOCKED |
+| S | 规模夹具：Wiki 300／1000 页、2000 表（[scale-baseline](../../scale-baseline.md)）；万表档委托人 2026-12-09 裁定不跑（功能稳定性与表数量无关） | BRR-08 BLOCKED |
 | O | 独立 oracle：用 `sqlite3` 直查索引文本与题库期望，不取自被测接口返回值 | 整套 BLOCKED |
 
 ## 题库分层与种子
@@ -95,5 +95,6 @@ demo 资产种子（superstore，已在本机复现）：`销售总额`→`total
 |---|---|---|---|
 | 2026-12-09 | [夹具修前基线](runs/2026-12-09-fixtures-baseline.md) | B 臂基线（非套件判定；Skill 为离线等价谓词） | Wiki 中文 L1／L3 共 14 题 0 命中，覆盖率 5/10；Skill 整句 0/5（含英文整句），属语言无关缺陷，见 Spec OQ-7 |
 | 2026-12-09 | [KSCC 修前基线](runs/2026-12-09-cursor-kscc-baseline.md) | B 臂基线（非套件判定） | 英文有命中的 7 对中文侧 7/7 为 0 命中；真实问询数据面臂因现场 `lucy_query` 超时 BLOCKED（不属本条） |
-| 2026-12-09 | [Docker 真实 A/B](runs/2026-12-09-docker-real-ab.md) | orbstack 隔离栈 A（补丁）/B（对照），真实 MCP；**部分通过，整套未 PASS** | BRR-01/02/03/04/05（中文）/07/09 通过；BRR-08 在 300/1000 页通过；**BRR-06 NOT RUN**；BRR-10 两臂相同，已另立 REQ-0230；2000 表、万表、E2 NOT RUN |
+| 2026-12-09 | [Docker 真实 A/B](runs/2026-12-09-docker-real-ab.md) | orbstack 隔离栈 A（补丁）/B（对照），真实 MCP；**部分通过，整套未 PASS** | BRR-01/02/03/04/05（中文）/07/09 通过；BRR-08 在 300/1000 页通过；BRR-10 两臂相同，已另立 REQ-0230（本行是首次跑次时点；当时未跑的 BRR-06 与 2000 表已在下两行补跑，不再是 NOT RUN）|
+| 2026-12-09 | [BRR-08 Semantic 2000 表](runs/2026-12-09-brr08-sl2000.md) | A 干净构建／B 对照，`ktx sl`，交错采样 12 轮 | 中文命中且期望来源排第 1；英文 JSON 逐字节相同；A 中文 p95 ÷ B 英文 p95 = 0.83（阈值 ≤2）；**2000 表档 PASS**；万表档委托人裁定不跑 |
 | 2026-12-09 | [BRR-06 真实智能体问询](runs/2026-12-09-brr06-agent-ab.md) | ksxc 1.9.1，A 镜像由提交 `53248b7a` 干净重建（dirty=0），8 题×3 次×2 臂 | 纯事实题无退化（A 9/9、0 次 wiki、0 拒绝）；定义类 grounded A 7/15 对 B 6/15，**未证明补丁的智能体端到端收益**（该智能体用空格关键词检索，B 已命中）；**BRR-06 判 GAP（委托人 2026-12-09 接受该缺口，判定不变）**，整套仍未 PASS |
