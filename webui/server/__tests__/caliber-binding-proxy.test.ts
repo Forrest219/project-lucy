@@ -247,6 +247,63 @@ describe("P0-1 Proxy 口径绑定门禁", () => {
     });
   });
 
+  it("T03b：active begin 的留痕会话取 mcp-session-id，无 mcp 会话标 session_missing", async () => {
+    await withProxy(async (port) => {
+      testState.writeConversationTurnMock.mockClear();
+      const withSession = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${TOKEN}`,
+          "x-lucy-session-id": "forged-x-lucy",
+          "mcp-session-id": "mcp-active-session"
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "t03b-active-begin",
+          method: "tools/call",
+          params: {
+            name: "lucy_begin_question",
+            arguments: { intentSummary: "查一下资产台数", question: "现在有多少台资产" }
+          }
+        })
+      });
+      expect(withSession.status).toBe(200);
+      await withSession.text();
+      const withSessionCalls = testState.writeConversationTurnMock.mock.calls as unknown as
+        Array<[Record<string, unknown>]>;
+      const withSessionWrite = withSessionCalls[0]?.[0];
+      expect(withSessionWrite).toMatchObject({ sessionId: "mcp-active-session" });
+
+      const withoutSession = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${TOKEN}`
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "t03b-active-begin-no-session",
+          method: "tools/call",
+          params: {
+            name: "lucy_begin_question",
+            arguments: { intentSummary: "无会话开题", question: "无会话问题" }
+          }
+        })
+      });
+      expect(withoutSession.status).toBe(200);
+      await withoutSession.text();
+      const withoutSessionWrite = withSessionCalls[1]?.[0];
+      expect(withoutSessionWrite?.sessionId).toBeUndefined();
+      const auditCalls = testState.writeLogMock.mock.calls as unknown as
+        Array<[Record<string, unknown>]>;
+      const noSessionAudit = auditCalls
+        .map(([entry]) => entry as Record<string, unknown>)
+        .find((entry) => entry.requestId === "t03b-active-begin-no-session");
+      expect(noSessionAudit?.turnAttributionReason).toBe("session_missing");
+    });
+  });
+
   it("SC-10：合规请求不因本条被拒绝（到达上游）", async () => {
     await withProxy(async (port) => {
       await callTool(port, "lucy_begin_question", { intentSummary: "查一下资产台数" });

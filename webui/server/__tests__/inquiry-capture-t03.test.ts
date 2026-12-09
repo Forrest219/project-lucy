@@ -143,7 +143,12 @@ describe("REQ-0218 D9 — 追问关系与 active begin 同一插入", () => {
   it("deriveInquiryRelation 覆盖 new / follow_up / unspecified", () => {
     const prev = { turnId: "lucy_prev", inquiryNo: 7 };
     expect(audit.deriveInquiryRelation(null, undefined).relation).toBe("new");
-    expect(audit.deriveInquiryRelation(prev, false).relation).toBe("new");
+    expect(audit.deriveInquiryRelation(prev, false)).toMatchObject({
+      relation: "new",
+      prevInquiryId: "lucy_prev",
+      prevInquiryNo: 7,
+      followUpOf: null
+    });
     expect(audit.deriveInquiryRelation(prev, true)).toMatchObject({
       relation: "follow_up",
       prevInquiryId: "lucy_prev",
@@ -182,8 +187,27 @@ describe("REQ-0218 D9 — 追问关系与 active begin 同一插入", () => {
       questionOriginalLength: 3,
       questionTruncated: false
     });
+    await audit.writeConversationTurn({
+      turnId: "lucy_t03_c",
+      sessionId: "mcp-session-t03",
+      userId: "agent-t03",
+      tokenHashPrefix: "tok-t03",
+      questionSummary: "第三条",
+      questionSource: "reported_tool",
+      capturePath: "param",
+      followUp: false,
+      questionOriginalLength: 3,
+      questionTruncated: false
+    });
 
-    const first = readAuditRow<Record<string, unknown>>(
+    const first = readAuditRow<{
+      capture_path: string;
+      relation: string;
+      prev_inquiry_id: string | null;
+      prev_inquiry_no: number | null;
+      follow_up_of: string | null;
+      inquiry_no: number;
+    }>(
       `SELECT capture_path, relation, prev_inquiry_id, prev_inquiry_no, follow_up_of, inquiry_no
        FROM conversation_turns WHERE turn_id = ?`,
       "lucy_t03_a"
@@ -206,6 +230,17 @@ describe("REQ-0218 D9 — 追问关系与 active begin 同一插入", () => {
       prev_inquiry_id: "lucy_t03_a",
       prev_inquiry_no: first.inquiry_no,
       follow_up_of: "lucy_t03_a"
+    });
+    const third = readAuditRow<Record<string, unknown>>(
+      `SELECT relation, prev_inquiry_id, prev_inquiry_no, follow_up_of
+       FROM conversation_turns WHERE turn_id = ?`,
+      "lucy_t03_c"
+    );
+    expect(third).toMatchObject({
+      relation: "new",
+      prev_inquiry_id: "lucy_t03_b",
+      prev_inquiry_no: first.inquiry_no + 1,
+      follow_up_of: null
     });
   });
 });
@@ -354,6 +389,11 @@ describe("REQ-0218 D6/D7 — 归属与会话续接", () => {
   it("30 分钟活动窗口与 24 小时创建上界按审计事实判定", async () => {
     const now = Date.parse("2026-12-09T12:00:00.000Z");
     await seedReportedTurn({ turnId: "lucy_idle", sessionId: "idle-session" });
+    executeAudit(
+      `UPDATE conversation_turns SET created_at = ? WHERE turn_id = ?`,
+      new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      "lucy_idle"
+    );
     await audit.writeLog({
       ts: new Date(now - 31 * 60 * 1000).toISOString(),
       userId: "agent-t03",

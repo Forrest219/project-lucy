@@ -5926,11 +5926,14 @@ async function handlePostTraced(
       if (keepExistingExplicit) {
         requestMeta.lucyTurnId = inquiryAttribution.inquiry.turnId;
       } else {
+        // Spec 173 / audit-trust：session_bound 只是会话推断，按 candidate + low
+        // 记录，不得升为 confirmed / high。
+        const sessionBound = inquiryAttribution.mode === "session_bound";
         assignInquiryLink(
           inquiryAttribution.inquiry.turnId,
           inquiryAttribution.mode,
-          "high",
-          "confirmed",
+          sessionBound ? "low" : "high",
+          sessionBound ? "candidate" : "confirmed",
           undefined
         );
       }
@@ -5954,7 +5957,7 @@ async function handlePostTraced(
       requestMeta.lucyTurnId = undefined;
     }
   }
-  if (requestMeta.lucyTurnId) questionBudget.ensureTurn(requestMeta.lucyTurnId, Date.now());
+  if (executionTurnId) questionBudget.ensureTurn(executionTurnId, Date.now());
 
   // Spec 162 §8 / SC-20 — a cancellation is attached to its question when the
   // session resolves to an open turn. Without a session there is nothing to
@@ -6330,7 +6333,7 @@ async function writeCertifiedRouteResponse(
     const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
     const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
     const budgetDecision = await questionBudget.consumePersisted(
-      executionTurnId ?? requestMeta.lucyTurnId,
+      executionTurnId,
       Date.now(),
       undefined,
       undefined,
@@ -7253,7 +7256,7 @@ async function buildDenialRepairPayload(
         toolName
       };
       let budgetDecision = await questionBudget.consumePersisted(
-        executionTurnId ?? requestMeta.lucyTurnId,
+        executionTurnId,
         Date.now(),
         normalizeHeader(req.headers["x-lucy-question-continue"]),
         budgetScope,
@@ -7270,7 +7273,7 @@ async function buildDenialRepairPayload(
           declareScopeKey,
           now: Date.now(),
           consumeAgain: (continueToken) => questionBudget.consumePersisted(
-            executionTurnId ?? requestMeta.lucyTurnId,
+            executionTurnId,
             Date.now(),
             continueToken,
             budgetScope,
@@ -7928,11 +7931,14 @@ async function buildDenialRepairPayload(
         const rawQuestion = inquiryCapture?.text;
         const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
         const turnId = `lucy_rec_${randomUUID()}`;
+        const sessionMissing = !sessionId;
         let inquiryNo = 0;
         try {
           ({ inquiryNo } = await writeRegisteredInquiryTurn({
             turnId,
-            sessionId: requestMeta.lucySessionId,
+            // REQ-0218 D6 — 留痕会话值只取准入的 `mcp-session-id`，
+            // 不取可能来自客户端自报的 `x-lucy-session-id`。
+            sessionId,
             userId: identity.userId,
             tokenHashPrefix: identity.tokenHashPrefix,
             platform: requestMeta.lucyPlatform,
@@ -8027,6 +8033,12 @@ async function buildDenialRepairPayload(
           originalAttributionMode: "explicit", effectiveAttributionMode: "explicit",
           originalAssociationStatus: "confirmed", effectiveAssociationStatus: "confirmed",
           originalAttributionConfidence: "high", effectiveAttributionConfidence: "high",
+          ...(sessionMissing ? {
+            turnAttributionReason: "session_missing",
+            associationStatus: "unassigned",
+            originalAssociationStatus: "unassigned", effectiveAssociationStatus: "unassigned",
+            originalReason: "session_missing", effectiveReason: "session_missing"
+          } : {}),
           ...(await auditMeta(identity, "allowed")),
         });
         recordMcpTraceForTool({
@@ -8099,6 +8111,7 @@ async function buildDenialRepairPayload(
 
 
       const turnId = `lucy_${randomUUID()}`;
+      const sessionMissing = !sessionId;
       const storePreview = storeQuestionPreviewEnabled();
       const rawQuestion = inquiryCapture?.text;
       const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
@@ -8202,7 +8215,8 @@ async function buildDenialRepairPayload(
           try {
             await writeConversationTurn({
               turnId,
-              sessionId: requestMeta.lucySessionId,
+              // REQ-0218 D6 — 留痕会话值只取准入的 `mcp-session-id`。
+              sessionId,
               userId: identity.userId,
               tokenHashPrefix: identity.tokenHashPrefix,
               platform: requestMeta.lucyPlatform,
@@ -8441,6 +8455,12 @@ async function buildDenialRepairPayload(
         originalAttributionMode: "explicit", effectiveAttributionMode: "explicit",
         originalAssociationStatus: "confirmed", effectiveAssociationStatus: "confirmed",
         originalAttributionConfidence: "high", effectiveAttributionConfidence: "high",
+        ...(sessionMissing ? {
+          turnAttributionReason: "session_missing",
+          associationStatus: "unassigned",
+          originalAssociationStatus: "unassigned", effectiveAssociationStatus: "unassigned",
+          originalReason: "session_missing", effectiveReason: "session_missing"
+        } : {}),
         ...(await auditMeta(identity, "allowed")),
       });
       recordMcpTraceForTool({
@@ -9345,14 +9365,23 @@ async function buildDenialRepairPayload(
   }
 
   let outboundBody = body;
-  if (rpcMethod === "tools/call" && parsedRpc && toolName === "lucy_read_source") {
-    outboundBody = rewriteToolCall(parsedRpc, "sl_read_source", lucyReadSourceUpstreamArgs(toolArgs));
-  }
-  if (rpcMethod === "tools/call" && parsedRpc && toolName === "lucy_query") {
-    outboundBody = rewriteToolCall(parsedRpc, "sl_query", lucyQueryUpstreamArgs(toolArgs, identity.workloadClass));
-  }
-  if (rpcMethod === "tools/call" && parsedRpc && toolName === "wiki_search") {
-    outboundBody = rewriteToolCall(parsedRpc, "wiki_search", wikiSearchUpstreamArgs(toolArgs));
+  if (rpcMethod === "tools/call" && parsedRpc && toolName) {
+    // REQ-0218 D5：分流后 forwarded tools/call 一律用执行参数重建上游 body，
+    // 避免原始 `question` / `followUp` 随未改写的 body 到达上游。
+    let upstreamTool = toolName;
+    let upstreamArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+      ? toolArgs as Record<string, unknown>
+      : {};
+    if (toolName === "lucy_read_source") {
+      upstreamTool = "sl_read_source";
+      upstreamArgs = lucyReadSourceUpstreamArgs(toolArgs);
+    } else if (toolName === "lucy_query") {
+      upstreamTool = "sl_query";
+      upstreamArgs = lucyQueryUpstreamArgs(toolArgs, identity.workloadClass);
+    } else if (toolName === "wiki_search") {
+      upstreamArgs = wikiSearchUpstreamArgs(toolArgs);
+    }
+    outboundBody = rewriteToolCall(parsedRpc, upstreamTool, upstreamArgs);
   }
 
   // `initialize`, `tools/list` and `tools/call` responses are all buffered before

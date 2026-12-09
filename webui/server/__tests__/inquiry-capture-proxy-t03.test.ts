@@ -164,30 +164,42 @@ afterEach(async () => {
   await rm(projectRoot, { recursive: true, force: true });
 });
 
-function headers(): Record<string, string> {
+function headers(extra: Record<string, string> = {}): Record<string, string> {
   return {
     "content-type": "application/json",
     authorization: `Bearer ${TOKEN}`,
     "mcp-session-id": MCP_SESSION,
-    "x-lucy-session-id": FORGED_LUCY_SESSION
+    "x-lucy-session-id": FORGED_LUCY_SESSION,
+    ...extra
   };
+}
+
+async function callTool(
+  port: number,
+  requestId: string,
+  name: string,
+  args: Record<string, unknown>,
+  extraHeaders: Record<string, string> = {}
+): Promise<Response> {
+  return fetch(`http://127.0.0.1:${port}/mcp`, {
+    method: "POST",
+    headers: headers(extraHeaders),
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: requestId,
+      method: "tools/call",
+      params: { name, arguments: args }
+    })
+  });
 }
 
 async function callQuery(
   port: number,
   requestId: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  extraHeaders: Record<string, string> = {}
 ): Promise<void> {
-  const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: requestId,
-      method: "tools/call",
-      params: { name: "lucy_query", arguments: args }
-    })
-  });
+  const res = await callTool(port, requestId, "lucy_query", args, extraHeaders);
   await res.text();
 }
 
@@ -223,6 +235,10 @@ describe("REQ-0218 T03 — Proxy 采集分流与归属", () => {
       expect(firstAudit.lucy_session_id).toBe(FORGED_LUCY_SESSION);
       expect(firstAudit.lucy_turn_id).toMatch(/^lucy_rec_/);
       expect(secondAudit.lucy_turn_id).toBe(firstAudit.lucy_turn_id);
+      // T03b P1：session_bound 是会话推断，按既有审计契约记 low + candidate。
+      expect(secondAudit.turn_attribution_mode).toBe("session_bound");
+      expect(secondAudit.turn_attribution_confidence).toBe("low");
+      expect(secondAudit.association_status).toBe("candidate");
       for (const row of [firstAudit, secondAudit]) {
         const argsSummary = String(row.args_summary ?? "");
         expect(argsSummary).not.toContain("question");
@@ -260,6 +276,109 @@ describe("REQ-0218 T03 — Proxy 采集分流与归属", () => {
       await new Promise<void>((resolve, reject) =>
         server.close((err) => (err ? reject(err) : resolve()))
       );
+    }
+  });
+
+  it("仅登记 begin 的留痕会话取准入 mcp-session-id，无 mcp 会话标 session_missing", async () => {
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>((resolve) => server.listen(0, host, () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      const withSession = await callTool(port, "t03b-begin-session", "lucy_begin_question", {
+        intentSummary: "查一下销售额",
+        question: "华东区销售额"
+      });
+      const withSessionBody = await withSession.json() as {
+        result?: { content?: Array<{ text?: string }> };
+      };
+      const withSessionPayload = JSON.parse(
+        withSessionBody.result?.content?.[0]?.text ?? "{}"
+      ) as { correlationKey?: string };
+      expect(withSessionPayload.correlationKey).toMatch(/^lucy_rec_/);
+
+      const withoutSession = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${TOKEN}`
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "t03b-begin-no-session",
+          method: "tools/call",
+          params: {
+            name: "lucy_begin_question",
+            arguments: { intentSummary: "无会话查数", question: "无会话问题" }
+          }
+        })
+      });
+      const withoutSessionBody = await withoutSession.json() as {
+        result?: { content?: Array<{ text?: string }> };
+      };
+      const withoutSessionPayload = JSON.parse(
+        withoutSessionBody.result?.content?.[0]?.text ?? "{}"
+      ) as { correlationKey?: string };
+      expect(withoutSessionPayload.correlationKey).toMatch(/^lucy_rec_/);
+
+      await waitForAuditRow("t03b-begin-session");
+      const noSessionAudit = await waitForAuditRow("t03b-begin-no-session");
+      expect(noSessionAudit.turn_attribution_reason).toBe("session_missing");
+
+      const db = new Database(auditDbPath, { readonly: true });
+      try {
+        const withSessionRow = db.prepare(`
+          SELECT session_id, capture_path FROM conversation_turns WHERE turn_id = ?
+        `).get(withSessionPayload.correlationKey) as Record<string, unknown> | undefined;
+        const withoutSessionRow = db.prepare(`
+          SELECT session_id, capture_path FROM conversation_turns WHERE turn_id = ?
+        `).get(withoutSessionPayload.correlationKey) as Record<string, unknown> | undefined;
+        expect(withSessionRow).toMatchObject({
+          session_id: MCP_SESSION,
+          capture_path: "begin"
+        });
+        expect(withoutSessionRow).toMatchObject({
+          session_id: null,
+          capture_path: "begin"
+        });
+      } finally {
+        db.close();
+      }
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+
+  it("legacy 预算不把新登记的 lucy_rec_ 问询行当作 turn", async () => {
+    const previousScope = process.env.LUCY_QUESTION_BUDGET_SCOPE;
+    process.env.LUCY_QUESTION_BUDGET_SCOPE = "legacy";
+    try {
+      const qe = await import("../proxy/question-experience");
+      const { buildProxy } = await import("../proxy/mcp-proxy");
+      const { server, host } = buildProxy();
+      await new Promise<void>((resolve) => server.listen(0, host, () => resolve()));
+      const port = (server.address() as AddressInfo).port;
+      try {
+        await callQuery(port, "t03b-budget-legacy", {
+          connectionId: CONNECTION,
+          measures: [`${CONNECTION}.superstore_orders.count`],
+          question: "预算隔离问题",
+          followUp: false
+        });
+        const auditRow = await waitForAuditRow("t03b-budget-legacy");
+        const recTurnId = String(auditRow.lucy_turn_id);
+        expect(recTurnId).toMatch(/^lucy_rec_/);
+        expect(qe.questionBudget.snapshotScope(`turn:${recTurnId}`)).toBeNull();
+      } finally {
+        await new Promise<void>((resolve, reject) =>
+          server.close((err) => (err ? reject(err) : resolve()))
+        );
+      }
+    } finally {
+      if (previousScope === undefined) delete process.env.LUCY_QUESTION_BUDGET_SCOPE;
+      else process.env.LUCY_QUESTION_BUDGET_SCOPE = previousScope;
     }
   });
 });

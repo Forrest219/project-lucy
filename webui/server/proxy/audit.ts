@@ -2611,8 +2611,17 @@ export function deriveInquiryRelation(
   prevInquiryNo: number | null;
   followUpOf: string | null;
 } {
-  if (!prev || followUp === false) {
+  if (!prev) {
     return { relation: "new", prevInquiryId: null, prevInquiryNo: null, followUpOf: null };
+  }
+  // 显式 `followUp=false` 仍是新问询，但前序快照照常写入（Spec D9）。
+  if (followUp === false) {
+    return {
+      relation: "new",
+      prevInquiryId: prev.turnId,
+      prevInquiryNo: prev.inquiryNo,
+      followUpOf: null
+    };
   }
   const relation: InquiryRelation = followUp === true ? "follow_up" : "unspecified";
   return {
