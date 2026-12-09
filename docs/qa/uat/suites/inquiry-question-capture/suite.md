@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` |
 | 总账 | REQ-0218 |
-| 合同版本 | Spec／Plan v1.1（S2，修订待重新确认） |
+| 合同版本 | Spec／Plan v1.2（S3，开发授权已获得；目标列车 v0.45.0） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-inquiry-question-capture-spec.md) · [Plan](../../../../plans/lucy-20261209-inquiry-question-capture-plan.md) · [正文](../../../../backlog/entries/REQ-0218-inquiry-question-capture.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，不触碰 demo 数据卷）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋固定的本机真实宿主；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-11 主张工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN**（S2｜v1.1 终稿修订待重新确认；未获开发授权。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 
 ## 夹具与执行前置
 
@@ -32,7 +32,7 @@
 | R | 行权限夹具：预置一条行权限规则与期望可见行集合 | IQC-04 BLOCKED |
 | B | 问询预算夹具：已知阈值；可预先消耗到距阈值 3 次；`stable` 与 `legacy` 作用域各一套；自动逃生可开关；续窗凭证在改前镜像上于同一卷取得，升级后使用。另备两种 `inactive` 耗尽状态：B1 尚有续查额度（下一步为 `continue`），B2 续查额度已用完（下一步为 `new_question`，带返回的凭证） | IQC-05 BLOCKED |
 | S | 会话夹具：同身份两个 MCP 会话、另一身份一个会话、无会话 ID 的请求客户端、已过期与已删除的 `lucy_rec_` 键、只伪造 `x-lucy-session-id` 的请求；可让 Proxy 重启后分别「沿用原会话 ID」与「重新 `initialize`」的客户端 | IQC-06、IQC-07 BLOCKED |
-| K | 会话键与预算故障（部分基建）：同时带不同 `x-lucy-session-id` 与 `mcp-session-id` 的客户端，先由 `active` 身份按前者开窗；`legacy` 作用域实例；预算状态读取失败故障点；`active` begin 问询行插入失败故障点 | IQC-01、IQC-02 对应项 BLOCKED |
+| K | 会话键与预算故障（部分基建）：同时带不同 `x-lucy-session-id` 与 `mcp-session-id` 的客户端，先由 `active` 身份按前者开窗；`legacy` 作用域实例；问询预算整体关闭（`LUCY_QUESTION_BUDGET=off`）的实例；预算状态读取失败故障点；`active` begin 问询行插入失败故障点 | IQC-01、IQC-02 对应项 BLOCKED |
 | J | 选表旅程文件读取：从隔离卷直接读取 begin 写入的旅程 JSON；隐私开关打开与关闭两个隔离实例；一组触发选表歧义闸门的后续调用，记录开关打开时的闸门判定作 oracle；一条在第 8,001 码点之后含来源名的原文；可重启 Proxy；旅程 `question_written_at` 与 `updatedAt` 可回填 | IQC-02、IQC-09 中旅程部分 BLOCKED |
 | H | 固定的本机真实宿主与配置（宿主名称、版本、模型写入跑次），已加载更新后的 instructions，可导出工具调用日志；`active` 与 `inactive` 身份各一个；改前镜像上同一任务的每题工具调用次数作基线 | IQC-12 BLOCKED |
 | T | 时间列回填：隔离审计库中把问询行与关联行回填到 364 与 366 天前，并能触发 REQ-0219 清理（基建：手动触发） | IQC-09 末项 BLOCKED |
@@ -43,7 +43,7 @@
 | 用例 | Spec | 判据摘要 |
 |---|---|---|
 | IQC-R0 | 前置 | 记录镜像 ID、gitSha、KTX 版本、MCP 地址、各身份标签、`workloadClass` 与口径参与度；Docker healthy 且 health 数据真实 ready |
-| IQC-01 | SC-01 | 各身份的 `tools/list` 与 begin 结果符合 Spec §2.1 矩阵各行；ID-I 调用 begin 成功并新增 1 行（来源 `reported`、`capture_path=begin`），预算状态五项与调用前逐项相等，无口径绑定；ID-D 看不到 begin、调用返回原拒绝原因且问数照常，切到策略降级与 Agent 停用时 begin 返回原拒绝原因；ID-AD 与 ID-U 结果与改前一致；ID-A 结果与 oracle 一致；仅登记 begin 缺 `intentSummary` 返回现有参数错误；ID-N 调用 begin 仍返回 `tool_forbidden` 且不登记；ID-F 的 begin 与停止提示与 oracle 逐项一致；K：按 `x-lucy-session-id` 开窗的作用域上 begin 仍走现有路径；`legacy` 实例同一组断言；预算状态读取失败时不列出仅登记 begin，参数路径照常成交 |
+| IQC-01 | SC-01 | 各身份的 `tools/list` 与 begin 结果符合 Spec §2.1 矩阵各行；ID-I 调用 begin 成功并新增 1 行（来源 `reported`、`capture_path=begin`），预算状态五项与调用前逐项相等，无口径绑定；ID-D 看不到 begin、调用返回原拒绝原因且问数照常，切到策略降级与 Agent 停用时 begin 返回原拒绝原因；ID-AD 与 ID-U 结果与改前一致；ID-A 结果与 oracle 一致；仅登记 begin 缺 `intentSummary` 返回现有参数错误；ID-N 调用 begin 仍返回 `tool_forbidden` 且不登记；ID-F 的 begin 与停止提示与 oracle 逐项一致；K：按 `x-lucy-session-id` 开窗的作用域上 begin 仍走现有路径；`legacy` 实例同一组断言；预算状态读取失败时不列出仅登记 begin，参数路径照常成交；K：预算整体关闭的实例上 ID-I 仍列出并可调用仅登记 begin，同时开启预算状态读取故障点也不影响 |
 | IQC-02 | SC-02 | ID-I 不调 begin，首个 `lucy_query` 带 `question`：新增 1 行（`capture_path=param`）；该调用与随后 3 次不带 `question` 的调用都挂到这一行；调用流水摘要、拒绝指纹、查询审计、容器日志、`trace_events` 与证据包中检索 `question`／`followUp` 键与 Q 特征串为 0 命中；ID-A 的 begin 原文写入问询行（`capture_path=begin`），上述位置之外只在 J 读出的旅程文件中出现，且已清洗、截断；口径绑定结果与 oracle 一致；ID-A 的 begin 原文写在现有路径插入的那一行（不另建行），重发 begin 时执行键、预算代次与问询行数与改前一致；K：`active` begin 插入失败时返回 `persist_failed`，库中无空 `capture_path` 行；同会话连续两次 `active` begin，第二条的前序、前序问询 ID 快照与关系符合 Spec D9 |
 | IQC-03 | SC-03 | Q 同文本对未声明时不新增；换文本新增；同文本带 `followUp=true` 新增且为 `follow_up`；同一 JSON-RPC 请求 ID 重发不新增；A 新增→同文本 B 归并到 A→不同文本 C→重发 B，B 仍返回 A；同一请求 ID 用于不同内容按新请求处理；未声明新文本为 `unspecified` 且 `prev_inquiry_id` 正确；会话首条为 `new`；把当前问询最后活动回填到 31 分钟前后，同文本新增 |
 | IQC-04 | SC-04 | 同参数带与不带新参数各跑一次：U 规范化后的上游参数相等；返回数据部分相等；结果行集合与 R 期望一致；`question` 写入无权表名、字段名与其他来源名时，选表、ACL、行权限与 `sourceSelection` 不变 |

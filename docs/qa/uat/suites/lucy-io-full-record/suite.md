@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-LUCY-IO-FULL-RECORD` |
 | 总账 | REQ-0219 |
-| 合同版本 | Spec／Plan v1.1（S2，修订待重新确认） |
+| 合同版本 | Spec／Plan v1.1（S3，开发授权已获得；目标列车 v0.45.0） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../../../../plans/lucy-20261209-lucy-io-full-record-plan.md) · [正文](../../../../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，含自有隔离数据库与可开启的语句日志；模拟上游只在该栈内使用）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋只读审计库探查；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp, api]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-12 主张 `lucy_query` 工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN**（S2｜v1.1 终稿修订待重新确认；未获开发授权。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **NOT RUN**（S3｜v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 
 ## 夹具与执行前置
 
