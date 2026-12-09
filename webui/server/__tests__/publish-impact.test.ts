@@ -21,6 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   advancePublishBaseline,
   capturePublishConsumption,
+  readPublishBaseline,
   readPublishPendingSnapshot
 } from "../publish-workbench-state";
 import {
@@ -442,6 +443,25 @@ describe("publish impact model", () => {
     // The historical baseline blob of each changed overlay is a DISTINCT
     // version and is parsed separately — but also at most once per path.
     expect(phaseCounters.baselineParses).toBe(200);
+  });
+
+  it("REQ-0225 P7: a missing baseline snapshot is reported as such, not as an unparsable overlay", async () => {
+    await commitBaseline();
+    const overlayRel = "semantic-layer/conn-a/orders.yaml";
+    const baseline = await readPublishBaseline(projectRoot);
+    const digest = baseline?.files[overlayRel];
+    expect(typeof digest).toBe("string");
+    await unlink(path.join(projectRoot, ".ktx-ui", "publish-workbench", "blobs", digest as string));
+    await writeContent(overlayRel, "name: orders\ngrain:\n  - id\nmeasures:\n  - name: total\n    expr: sum(amount) + 1\n");
+
+    const snapshot = await readPublishPendingSnapshot(projectRoot);
+    const impact = await buildPublishImpact({ projectRoot, snapshot });
+
+    expect(impact.complete).toBe(false);
+    const blocking = impact.unresolved.filter((entry) => entry.blocking && entry.filePath === overlayRel);
+    expect(blocking).toHaveLength(1);
+    expect(blocking[0].reason).not.toContain("无法解析");
+    expect(blocking[0].reason).toContain("基线");
   });
 
   it("SC-02: the phase keeps the textual path's verdicts for an invalid, empty or deleted current overlay", async () => {

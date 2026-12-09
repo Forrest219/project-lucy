@@ -1532,6 +1532,21 @@ async function appendReleaseRecord(
     await writeSidecar(projectRoot, { version: 1, records: combined });
     return;
   }
+  // REQ-0225 P1 — the publish authority fails closed with `release_missing` when
+  // the release the baseline points to is gone, and Manifest uploads append
+  // records without advancing the baseline. Keep that one release regardless
+  // of age. An unreadable baseline skips truncation rather than risk evicting it.
+  try {
+    const baselineReleaseId = (await readPublishBaseline(projectRoot))?.releaseId;
+    if (baselineReleaseId) protectedIds = new Set([...protectedIds, baselineReleaseId]);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(
+      `[lucy-semantic] publish baseline could not be read; release truncation is skipped. ${message}`
+    );
+    await writeSidecar(projectRoot, { version: 1, records: combined });
+    return;
+  }
   const visible = combined.slice(-MAX_RELEASE_RECORDS);
   const visibleIds = new Set(visible.map((item) => item.id));
   const protectedExtras = combined.filter(

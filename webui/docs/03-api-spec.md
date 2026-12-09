@@ -163,6 +163,7 @@ GET    /api/help/guide/*
 POST   /api/semantic-assets/validate
 POST   /api/semantic-assets/publish
 GET    /api/semantic-assets/releases
+GET    /api/semantic-assets/publish-authority   # REQ-0225 只读：证据链结论＋原因＋恢复动作（不自动恢复）
 GET    /api/semantic-assets/releases/export.csv
 GET    /api/semantic-assets/releases/:id/status
 POST   /api/semantic-assets/releases/:id/retry-semantic-execution

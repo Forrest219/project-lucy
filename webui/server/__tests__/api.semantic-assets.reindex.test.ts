@@ -311,6 +311,87 @@ measures:
     await app.close();
   });
 
+  it("REQ-0225 P6: a successful manual reindex record is activation-confirmed once admission is aligned", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const reindexProject = vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
+    vi.doMock("../ktx", async () => {
+      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
+      return { ...actual, reindexProject };
+    });
+
+    const app = await buildFreshServer();
+    await app.ready();
+    await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
+    const records = (await request(app.server).get("/api/semantic-assets/releases").expect(200)).body.data.records;
+    expect(records[0]).toMatchObject({
+      trigger: "webui_manual_reindex",
+      status: "published",
+      activationStatus: "confirmed"
+    });
+    await app.close();
+  });
+
+  it("REQ-0225: a manual reindex over a grain-only semantic change leaves the publish authority proven", async () => {
+    projectRoot = await makeProject();
+    await mkdir(path.join(projectRoot, "semantic-layer", "demo", "_schema"), { recursive: true });
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "demo", "_schema", "chatbi.yaml"),
+      `tables:
+  ai_intl_ad_daily:
+    table: chatbi.ai_intl_ad_daily
+    columns:
+      - name: date
+        type: string
+    descriptions:
+      ai: Ad daily.
+`,
+      "utf8"
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const reindexProject = vi.fn(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
+    vi.doMock("../ktx", async () => {
+      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
+      return {
+        ...actual,
+        reindexProject,
+        validateSource: vi.fn(async () => ({
+          ok: true,
+          exitCode: 0,
+          stdout: "Valid semantic-layer source",
+          stderr: "",
+          issues: []
+        }))
+      };
+    });
+
+    const app = await buildFreshServer();
+    await app.ready();
+    await request(app.server)
+      .post("/api/sources/demo/chatbi/ai_intl_ad_daily/import")
+      .send({
+        dryRun: false,
+        acknowledgeQueryBindRisk: true,
+        yaml: `name: ai_intl_ad_daily
+table: chatbi.ai_intl_ad_daily
+grain:
+  - date
+`
+      })
+      .expect(200);
+    await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
+
+    const { readPublishAuthority } = await import("../publish-authority");
+    const records = (await request(app.server).get("/api/semantic-assets/releases").expect(200)).body.data.records;
+    expect(records[0]).toMatchObject({ trigger: "webui_manual_reindex" });
+    expect(records[0].files.length).toBeGreaterThan(0);
+    const verdict = await readPublishAuthority(projectRoot);
+    expect(verdict, JSON.stringify(verdict)).toMatchObject({ state: "proven" });
+    await app.close();
+  });
+
   it("keeps pending files when index sync fails", async () => {
     projectRoot = await makeProject();
     await mkdir(path.join(projectRoot, "semantic-layer", "demo", "_schema"), { recursive: true });

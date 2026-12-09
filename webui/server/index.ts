@@ -358,6 +358,7 @@ import {
   readPublishEvidence,
   type PublishImpact
 } from "./publish-impact.js";
+import { readPublishAuthority } from "./publish-authority.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
 import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
@@ -3735,6 +3736,29 @@ export function buildServer(options: {
     };
   }
 
+  // REQ-0225 P3 — read-only view of the publish authority's verdict. It only
+  // names the reason and the recovery action; nothing here recovers or opens
+  // the data plane (the fail-closed rule stays).
+  app.get("/api/semantic-assets/publish-authority", async () => {
+    const projectRoot = await resolveProjectRoot();
+    const verdict = await readPublishAuthority(projectRoot);
+    if (verdict.state === "proven") {
+      return { ok: true, data: { state: "proven", generation: verdict.generation } };
+    }
+    return {
+      ok: true,
+      data: {
+        state: "unavailable",
+        reason: verdict.reason,
+        ...(verdict.observedGeneration !== undefined
+          ? { observedGeneration: verdict.observedGeneration }
+          : {}),
+        action: "run_sync_index",
+        hint: "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
+      }
+    };
+  });
+
   app.get<{
     Querystring: {
       since?: string;
@@ -4169,6 +4193,12 @@ export function buildServer(options: {
               generationId: `gen-${historyRecord.id}`
             });
             admissionSettled = true;
+            // REQ-0225 P6 — index success + aligned/OPEN admission is exactly the
+            // evidence `activationStatus` names; without it every successful
+            // manual reindex shows 「生效状态待确认」 in the history.
+            await updateReleaseRecord(projectRoot, historyRecord.id, {
+              activationStatus: "confirmed"
+            });
 
             const consumed = new Set(consumedFiles);
             for (let index = writtenFiles.length - 1; index >= 0; index -= 1) {
@@ -4182,6 +4212,16 @@ export function buildServer(options: {
             // CAS → attempt finalized → window released. A drift between the
             // capture and this point keeps the baseline unchanged, so the
             // content stays pending and must be re-checked.
+            // REQ-0225 — same rule as the formal publish (REQ-0183): when no
+            // measure or description changed there is nothing to settle in the
+            // execution layer, so the record must reach a confirmed execution
+            // status; otherwise the publish authority keeps denying a release
+            // that touched `semantic-layer/` (`execution_view_unconfirmed`).
+            if (executionSets.changed.length === 0 && executionSets.described.length === 0) {
+              await updateReleaseRecord(projectRoot, historyRecord.id, {
+                semanticExecutionStatus: "confirmed"
+              });
+            }
             await commitPublishConsumptionEvidence(
               projectRoot,
               attemptId,

@@ -593,9 +593,22 @@ export async function buildPublishImpact(
     if (firstVerification) {
       summary = "首次核对：尚无完整生效基线，本次为该表的首次发布核对。";
     } else {
-      const beforeText = change.baselineDigest
-        ? (await readPublishBlob(projectRoot, change.baselineDigest))?.toString("utf8") ?? null
+      const baselineBlob = change.baselineDigest
+        ? await readPublishBlob(projectRoot, change.baselineDigest)
         : null;
+      if (change.baselineDigest && baselineBlob === null) {
+        // REQ-0225 P7 — the baseline points to a snapshot that is no longer on
+        // disk. Report that, not an unparsable overlay, and name the escape
+        // (a full rebuild re-proves the baseline); the submission stays blocked.
+        unresolvedEntries.push({
+          filePath: change.logicalPath,
+          reason:
+            "生效基线对应的历史快照已缺失，无法对比变更前后，影响范围待核对。可在顶部「更多」中执行「全量重建索引」重新建立基线。",
+          blocking: true
+        });
+        continue;
+      }
+      const beforeText = baselineBlob?.toString("utf8") ?? null;
       // The diff's CURRENT side is the phase's shared read+parse — the same
       // attempt the dependency closure reuses, never a second read/parse.
       const afterRead = await readContext.readYamlDetailed(
