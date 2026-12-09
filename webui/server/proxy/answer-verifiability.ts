@@ -118,7 +118,7 @@ export type AnswerVerifiabilityBlock = {
   cutoff: CutoffDisclosure;
   /** P1-35 v0.4 D13：仅档②放行时存在；档①无此字段（schema_version 不变）。 */
   sourceSelection?: SourceSelectionDisclosure;
-  /** REQ-0221：行数围栏披露（可选，随三载体投影；Task 2 预留 batchHint 字段名）。 */
+  /** REQ-0221：行数围栏披露（可选，随三载体投影；可含 batchHint／batchHintUnavailable）。 */
   rowCap?: RowCapDisclosure;
   carriers?: {
     structuredContent?: "projected" | "omitted_not_object";

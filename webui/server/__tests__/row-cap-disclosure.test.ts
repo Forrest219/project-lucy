@@ -5,7 +5,13 @@
  * 行数组提取只认真实 `rows` 数组（D2），不用 `totalRows` 替代。
  */
 import { describe, expect, it } from "vitest";
-import { buildRowCap, type RowCapDisclosure, type RowCapFullDisclosure, type RowCapLimitContext } from "../proxy/row-cap-disclosure.js";
+import {
+  BATCH_HINT_NOTE,
+  buildRowCap,
+  type RowCapDisclosure,
+  type RowCapFullDisclosure,
+  type RowCapLimitContext
+} from "../proxy/row-cap-disclosure.js";
 
 
 function expectFull(rowCap: RowCapDisclosure): RowCapFullDisclosure {
@@ -243,13 +249,208 @@ describe("rowCap SC-03：未触顶、截断标志、行数未知与失败降级"
     expect(disclosed.requestedLimit).toBe(1000);
   });
 
-  it("Task 2 预留：rowCap 载荷不含 batchHint／batchHintUnavailable", () => {
+  it("无 batchContext 时载荷不含 batchHint／batchHintUnavailable", () => {
     const rowCap = buildRowCap({
       limitContext: limitContext(),
       originalEnvelopeWire: wireWithRows(rowsOf(10))
     });
     expect("batchHint" in rowCap).toBe(false);
     expect("batchHintUnavailable" in rowCap).toBe(false);
+  });
+});
+
+describe("rowCap SC-04／SC-06：batchHint 资格（Task 2）", () => {
+  const detailPk = {
+    detailMode: "grain_row_projection" as const,
+    grainOrigin: "manifest_pk" as const,
+    grainFields: ["orders.id"],
+    fieldFilterable: true
+  };
+
+  function wireObjectRows(rows: Array<Record<string, unknown>>, extra: Record<string, unknown> = {}): string {
+    const data = { headers: Object.keys(rows[0] ?? { id: 1 }), rows, ...extra };
+    return JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [{ type: "text", text: JSON.stringify(data) }],
+        structuredContent: { ...data }
+      }
+    });
+  }
+
+  it("manifest_pk 单列且可过滤：给出 batchHint（无数据值；从首屏升序重启）", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext({ requestedLimit: 1000, effectiveLimit: 1000, maxLimit: 1000 }),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: detailPk
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.mayHaveMore).toBe(true);
+    expect(disclosed.batchHintUnavailable).toBeUndefined();
+    expect(disclosed.batchHint).toEqual({
+      field: "orders.id",
+      order_by: [{ field: "orders.id", direction: "asc" }],
+      next_filter: { field: "orders.id", op: ">" },
+      limit: 1000,
+      restart: "from_first_page_asc",
+      note: BATCH_HINT_NOTE
+    });
+    // 不含游标数据值（末行 id=1000 不得进入 hint 体）。
+    expect(JSON.stringify(disclosed.batchHint)).not.toMatch(/"value"/);
+  });
+
+  it("数组行＋headers：末行取值可得才给 hint", () => {
+    const data = {
+      headers: ["id", "name"],
+      rows: Array.from({ length: 1000 }, (_, i) => [i + 1, "a"])
+    };
+    const wire = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [{ type: "text", text: JSON.stringify(data) }],
+        structuredContent: data
+      }
+    });
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wire,
+      batchContext: detailPk
+    });
+    expect(expectFull(rowCap).batchHint?.field).toBe("orders.id");
+  });
+
+  it("治理 overlay grain 即使单列 → key_not_declared_primary", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: {
+        ...detailPk,
+        grainOrigin: "governed_overlay",
+        grainFields: ["orders.id"]
+      }
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBe("key_not_declared_primary");
+  });
+
+  it("catalog_governed 单列 → key_not_declared_primary", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: {
+        ...detailPk,
+        grainOrigin: "catalog_governed",
+        grainFields: ["orders.id"]
+      }
+    });
+    expect(expectFull(rowCap).batchHintUnavailable).toBe("key_not_declared_primary");
+  });
+
+  it("manifest_pk 复合键 → composite_key", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ a: i + 1, b: i + 2 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: {
+        ...detailPk,
+        grainFields: ["orders.a", "orders.b"]
+      }
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBe("composite_key");
+  });
+
+  it("标识符 UTF-8 >128 → identifier_too_long", () => {
+    const longCol = `src.${"x".repeat(130)}`;
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: {
+        ...detailPk,
+        grainFields: [longCol]
+      }
+    });
+    expect(expectFull(rowCap).batchHintUnavailable).toBe("identifier_too_long");
+  });
+
+  it("不可过滤／不可见：不给 hint、不回显字段名", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ secret: i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: { ...detailPk, grainFields: ["orders.secret"], fieldFilterable: false }
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBeUndefined();
+    expect(JSON.stringify(disclosed)).not.toContain("secret");
+  });
+
+  it("聚合（非 grain_row_projection）触顶：有 rowCap、无分页指令", () => {
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireWithRows(rowsOf(1000)),
+      batchContext: { detailMode: "aggregate" }
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.mayHaveMore).toBe(true);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBeUndefined();
+  });
+
+  it("mayHaveMore=false：无 batchHint", () => {
+    const rowCap = buildRowCap({
+      limitContext: limitContext({ requestedLimit: 1000, effectiveLimit: 1000 }),
+      originalEnvelopeWire: wireObjectRows([{ id: 1 }, { id: 2 }]),
+      batchContext: detailPk
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.mayHaveMore).toBe(false);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBeUndefined();
+  });
+
+  it("上游 truncated 且行数小于上限：mayHaveMore=true 但不给游标", () => {
+    const rowCap = buildRowCap({
+      limitContext: limitContext({ requestedLimit: 1000, effectiveLimit: 1000 }),
+      originalEnvelopeWire: wireObjectRows([{ id: 1 }, { id: 2 }], { truncated: true }),
+      batchContext: detailPk
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.mayHaveMore).toBe(true);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBeUndefined();
+  });
+
+  it("末行键值为 null：不给游标", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i === 999 ? null : i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext(),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: detailPk
+    });
+    const disclosed = expectFull(rowCap);
+    expect(disclosed.mayHaveMore).toBe(true);
+    expect(disclosed.batchHint).toBeUndefined();
+    expect(disclosed.batchHintUnavailable).toBeUndefined();
+  });
+
+  it("含 batchHint 时单载体仍 ≤600 UTF-8 字节", () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 }));
+    const rowCap = buildRowCap({
+      limitContext: limitContext({ requestedLimit: 5000, effectiveLimit: 1000, maxLimit: 1000 }),
+      originalEnvelopeWire: wireObjectRows(rows),
+      batchContext: detailPk
+    });
+    expect(Buffer.byteLength(JSON.stringify(rowCap), "utf8")).toBeLessThanOrEqual(600);
   });
 });
 

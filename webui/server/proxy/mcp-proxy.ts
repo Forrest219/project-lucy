@@ -243,7 +243,11 @@ import {
   type RequestPinnedCaliberEvidence,
 } from "./answer-verifiability.js";
 // REQ-0221 行数围栏披露（rowCap 纯函数）。
-import { buildRowCap, type RowCapLimitContext } from "./row-cap-disclosure.js";
+import {
+  buildRowCap,
+  type RowCapBatchContext,
+  type RowCapLimitContext
+} from "./row-cap-disclosure.js";
 // P0-3 表级歧义门闩（REQ-030-024／Spec v0.5）。
 import {
   ASK_FIRST_SECTION,
@@ -4293,6 +4297,22 @@ function fidelitySafeStringify(
  * 仅 HTTP 200 且 `isError !== true` 的成功查数产块（D6／B-OK）；
  * 上游错误／4xx／5xx 不产块（B-UPSTREAM-ERR）；装配失败返回错误信封。
  */
+function rowCapBatchContextFromDetail(
+  detailAdaptation: LucyDetailQueryAdaptation | undefined
+): RowCapBatchContext | undefined {
+  if (!detailAdaptation) return undefined;
+  const grainFields = Array.isArray(detailAdaptation.grainFields)
+    ? detailAdaptation.grainFields.filter((f): f is string => typeof f === "string" && f.trim().length > 0)
+    : undefined;
+  return {
+    detailMode: detailAdaptation.mode,
+    ...(detailAdaptation.grainOrigin ? { grainOrigin: detailAdaptation.grainOrigin } : {}),
+    ...(grainFields && grainFields.length ? { grainFields } : {}),
+    // 明细 grain 已在 plan／暴露复查通过后才进入成交路径；此处视为可过滤。
+    fieldFilterable: detailAdaptation.mode === "grain_row_projection" && Boolean(grainFields?.length)
+  };
+}
+
 function projectLucyQueryAnswerVerifiability(input: {
   originalEnvelopeWire: string;
   enriched: unknown;
@@ -4305,6 +4325,7 @@ function projectLucyQueryAnswerVerifiability(input: {
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
     limitContext?: RowCapLimitContext;
+    detailAdaptation?: LucyDetailQueryAdaptation;
   };
 }): string | null {
   // D6：成功查数不变量只约束 HTTP 200；禁止对 4xx／5xx 假造可核对块或改写成装配失败。
@@ -4327,7 +4348,8 @@ function projectLucyQueryAnswerVerifiability(input: {
     // REQ-0221：rowCap 为全函数，失败降级为最小载荷，不影响既有装配路径。
     rowCap: buildRowCap({
       limitContext: input.options.limitContext,
-      originalEnvelopeWire: input.originalEnvelopeWire
+      originalEnvelopeWire: input.originalEnvelopeWire,
+      batchContext: rowCapBatchContextFromDetail(input.options.detailAdaptation)
     })
   });
   if (!applied.ok) {
@@ -4360,6 +4382,7 @@ function applyLucyQueryAnswerVerifiabilityOrFailClosed(input: {
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
     limitContext?: RowCapLimitContext;
+    detailAdaptation?: LucyDetailQueryAdaptation;
   };
   currentBody: string;
 }): string {
