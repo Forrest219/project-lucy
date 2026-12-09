@@ -35,6 +35,7 @@ import {
   type RequestPinnedCaliberEvidence
 } from "../proxy/answer-verifiability.js";
 import type { BindingSessionRecord } from "../proxy/caliber-binding-session.js";
+import { buildRowCap, type RowCapDisclosure } from "../proxy/row-cap-disclosure.js";
 
 const BIG_INT_LITERAL = "9007199254740993";
 const LONG_DECIMAL_LITERAL = "0.12345678901234567890123456789";
@@ -1161,5 +1162,94 @@ describe("SC-22：在途查询 + supersede：响应阶段使用门禁 pin 证据
       expect(cb.digest).toBe(pinnedA.digest);
       expect(cb.digest).toHaveLength(64);
     }
+  });
+});
+
+describe("REQ-0221 D1：rowCap 随块三载体投影", () => {
+  const rowsWire = (structured: string) =>
+    `{"jsonrpc":"2.0","id":21,"result":{"content":[{"type":"text","text":"{\\"rows\\":[[1],[2]]}"}]` +
+    `${structured}}}`;
+  const run = (wire: string, rowCap?: RowCapDisclosure) =>
+    applyAnswerVerifiabilityToLucyQuery({
+      originalEnvelopeWire: wire,
+      enrichedEnvelope: JSON.parse(wire),
+      requestId: 21,
+      sourceRefs: [sampleSources()[0]!],
+      argsBeforeRewrite: { measures: ["sales"], limit: 5000 },
+      requestPinnedCaliber: nonePinned(),
+      rowCap
+    });
+  const carriers = (finalWire: string) => {
+    const result = (JSON.parse(finalWire) as { result: Record<string, unknown> }).result;
+    const text = JSON.parse((result.content as Array<{ text: string }>)[0]!.text) as Record<string, unknown>;
+    const sc = result.structuredContent as Record<string, unknown> | undefined;
+    const meta = (result._meta as { lucy: Record<string, unknown> }).lucy;
+    return {
+      text: text[ANSWER_VERIFIABILITY_KEY] as AnswerVerifiabilityBlock,
+      structured: sc?.[ANSWER_VERIFIABILITY_KEY] as AnswerVerifiabilityBlock | undefined,
+      meta: meta[ANSWER_VERIFIABILITY_KEY] as AnswerVerifiabilityBlock
+    };
+  };
+
+  it("SC-01：完整 rowCap 在 text／structuredContent／_meta 三载体一致；schema_version 仍为 1", () => {
+    const wire = rowsWire(`,"structuredContent":{"rows":[[1],[2]]}`);
+    const rowCap = buildRowCap({
+      limitContext: { requestedLimit: 5000, effectiveLimit: 2, maxLimit: 1000, workloadClass: "interactive" },
+      originalEnvelopeWire: wire
+    });
+    const applied = run(wire, rowCap);
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+    const expected = {
+      requestedLimit: 5000,
+      effectiveLimit: 2,
+      maxLimit: 1000,
+      workloadClass: "interactive",
+      clamped: true,
+      returnedRows: 2,
+      mayHaveMore: true
+    };
+    expect(applied.block.rowCap).toEqual(expected);
+    expect(applied.block.schema_version).toBe("1");
+    const c = carriers(applied.finalWire);
+    expect(c.text.rowCap).toEqual(expected);
+    expect(c.structured?.rowCap).toEqual(expected);
+    expect(c.meta.rowCap).toEqual(expected);
+  });
+
+  it("D1(b)：structuredContent 缺失 → 仅省该载体，text 与 _meta 仍带 rowCap", () => {
+    const wire = rowsWire("");
+    const rowCap = buildRowCap({
+      limitContext: { requestedLimit: 10, effectiveLimit: 10, maxLimit: 1000, workloadClass: "interactive" },
+      originalEnvelopeWire: wire
+    });
+    const applied = run(wire, rowCap);
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+    expect(applied.block.carriers?.structuredContent).toBe("omitted_not_object");
+    const c = carriers(applied.finalWire);
+    expect(c.structured).toBeUndefined();
+    expect(c.text.rowCap).toMatchObject({ returnedRows: 2, mayHaveMore: false, clamped: false });
+    expect(c.meta.rowCap).toEqual(c.text.rowCap);
+  });
+
+  it("SC-03／D1(a)：最小载荷 {mayHaveMore:null} 照常投影，不触发装配失败", () => {
+    const wire = rowsWire(`,"structuredContent":{"rows":[[1],[2]]}`);
+    const applied = run(wire, { mayHaveMore: null });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+    const c = carriers(applied.finalWire);
+    expect(c.text.rowCap).toEqual({ mayHaveMore: null });
+    expect(c.structured?.rowCap).toEqual({ mayHaveMore: null });
+    expect(c.meta.rowCap).toEqual({ mayHaveMore: null });
+    expect(applied.finalWire).not.toContain(REASON_ASSEMBLE_FAILED);
+  });
+
+  it("未传 rowCap：块内无该字段（向后兼容）", () => {
+    const applied = run(rowsWire(`,"structuredContent":{"rows":[[1],[2]]}`));
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+    expect("rowCap" in applied.block).toBe(false);
+    expect(applied.finalWire).not.toContain("rowCap");
   });
 });
