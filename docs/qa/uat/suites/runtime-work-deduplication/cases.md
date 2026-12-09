@@ -1,4 +1,4 @@
-# REQ-0173 v1.0 执行用例
+# REQ-0173 v1.1 执行用例
 
 按 [套件](suite.md) 和 [Spec](../../../../specs/lucy-20261202-runtime-work-deduplication-spec.md) 判定。调用真实 WebUI、API 或纯 MCP 入口。测试夹具可控制等待、故障和写入顺序，服务端观测须覆盖这些入口实际走过的分支。浏览器用前台 Chrome 1920×1080，分别记录导航到主要内容可用、动作到结果可见和 API 耗时。跑次记录原始请求、期望值、终态及计数，隐藏凭据和敏感字段。
 
@@ -74,3 +74,70 @@
 2. 逐一跑三个场景。A 为发布工作台校验和启用表批量保存，写操作遵循原有协调顺序。B 为外部目录刷新与访问完整使用概况 API，同时采前台连接页。C 为真实 Ops 计划、合法提交及回执收敛。各场景使用隔离夹具，避开未声明的写冲突，保存逐请求的开始、首个正确结果、结束、错误和重试。
 3. 分别验证治理操作的结果、范围、回执与收敛，20 个合法问数全部正确，零非预期断连或 502／503。按题组相同的工具级 MCP P95 比较，增幅同时超过 20% 且 50 ms 判失败。所有试次计入证据，计划未发齐或无法证明 173 可归因时记该分项 `BLOCKED`。
 4. 报告包含治理操作和 MCP 请求窗口重叠的原始时钟，关联 [UAT-MIP](../mcp-inquiry-performance/suite.md) 与需要复用的同镜像跑次。系统级故障注入由 [REQ-0171](../control-data-plane-decoupling/suite.md) 独立判定。
+
+## v1.1 增量（W1a，SC-09 至 SC-13）
+
+**计数取证口径。** `walColdProofBuilds`、`catalogPayloadBuilds`、`compiledManifestHits` 等计数器只在进程内（`webui/server/entry-performance-timing.ts` `EntryPerfCounters`），未经 HTTP 暴露。各用例的调用计数以候选 Git SHA 上具名回归测试的通过输出取证（命令与输出原样入跑次）；所引测试文件须已纳入该 SHA。Docker 臂取外部可观测项（就绪、RSS、执行计划、业务结果），两者分列，不互相代替。Docker 臂按 RWD-R0 登记的同一候选镜像摘要执行，并先过 RWD-D0。
+
+**界面与 MCP。** WebUI 步骤沿用本文件开头的前台 Chrome 与计时要求；纯 MCP 步骤用真实入口。本增量改动 MCP 代理与语义层读路径（目录单飞、编译后 Manifest），按测试台约定须关联同候选镜像的 [UAT-MIP](../mcp-inquiry-performance/suite.md) `UAT-MIP-06`（同指纹候选对已接受基线）与 `UAT-MIP-07`（冷／热与并发）跑次。
+
+**降级验证授权（委托人 2026-12-09）。** 以下三项只能在进程内观测，正式证据取候选 SHA 上的具名组件测试输出，不另以部署侧观测判定；这三项在 Docker 臂只核对各自对应的外部结果（RWD-10 的启动与纯 MCP 业务结果、RWD-13 取消组的业务结果、RWD-12 的执行计划），其余 Docker 分项照常执行：（1）RWD-10 冷启动实际命中受测编译条目、损坏后拒绝该条目并回到 YAML（`compiled-manifest-store.test.ts`）；（2）RWD-13 被取消的请求已加入共享构建等待、取消只结束本次等待（`catalog-cache-single-flight.test.ts`）；（3）RWD-12 改前／改后的逐字段等价（`governance-read-sql-bounded.test.ts`，口径见 RWD-12 第 1 步）。授权只覆盖这三项，不覆盖其他分项，也不改变缺 `UAT-MIP-06`／`07` 时的判定。
+
+**判定。** 有效样本违反硬门记 `FAIL`；必做证据缺失记 `BLOCKED` 并写原因；尚未执行的性能跑次记 `NOT RUN`。缺 `UAT-MIP-06`／`07` 正式证据时，功能子结论照常记录，但 W1a 批次结论与测试台登记不得写 `PASS` 或 `PASS WITH GAP`。
+
+## RWD-09 整份文档读路径去重（SC-09 读路径分项）
+
+1. 在候选 SHA 于 `webui/` 运行 `npx vitest run server/access-store/wal-reader.test.ts server/__tests__/wal-page-reads-cold-proof.test.ts server/runtime/split-wal-write-runtime.test.ts`，留存输出。判定：
+   - 同一 WAL 已提交状态下连续三次冷读，整份渲染（`readWalAccessDocument`）与规范摘要（`computeAccessConfigDigest`）各 1 次，返回副本互相隔离；另一连接提交一次后各再 1 次（`wal-reader.test.ts`）。
+   - 角色列表、Agent 列表、Agent 名册（`view=roster`）与名册摘要（`view=roster&projection=summary`，前台实际请求）、令牌列表五个 GET 接真实分进程 WAL 路由端口（与 `webui/server/index.ts` 中 `registerAgentRoutes`、`registerRoleRoutes`、`registerTokenRoutes` 的 WAL 接线一致）。预热一轮后再跑三轮：每个请求都经对应端口读取（每次请求前清空调用记录后断言），响应含预期角色或 Agent（名册摘要另验 `meta.projection = summary` 与 `permissionSummary`），预热后三轮冷证明构建计数为 0（`wal-page-reads-cold-proof.test.ts`）。
+   - `split-wal-write-runtime.test.ts` 中的写侧计数只作冒烟，不代替 RWD-FUP-03。
+2. 于 `webui/` 运行 `npm run test:equivalence`，全部通过。
+3. Docker 臂（WAL 载体）：前台依次打开 Agent、角色、令牌三页各 3 次，不做写入；分列页面主要内容可用与 API 耗时。再从角色页对一个测试角色加一项只读 MCP 工具并保存，记录保存回执；之后角色页该角色显示新工具，绑定该角色的 Agent 在「查看权限」中列出新工具且工具数加 1，令牌页列表照常可用。持该角色的合法纯 MCP 身份可调用新工具，无权身份照常拒绝。
+4. 写路径全量处理 ≤ 2、冷底线写窗 RSS、10 轮写入零进程替换、「预览暴发后底线」臂与 `revoked_tokens` 读取有界属 RWD-FUP-03，记 `BLOCKED`（委托人 2026-12-09 裁定移出 W1a），不以读路径分项代替。
+
+## RWD-10 冷启动分批与编译后 Manifest（SC-10）
+
+1. 在候选 SHA 于 `webui/` 运行 `npx vitest run server/__tests__/cold-start-slices.test.ts server/__tests__/compiled-manifest-store.test.ts server/__tests__/yaml-parse-worker-limits.test.ts server/__tests__/catalog-yaml-cache.test.ts`，留存输出。按断言边界分列：
+   - 分批（SC-10）：强制每段让出与正常时钟两种情况下，source map 版本、目录计数与告警相同；分批归并排序与原排序结果一致；较早开始的旧构建不覆盖较新发布，较晚开始而先失败的构建不挡住较早的成功构建（`cold-start-slices.test.ts`）。
+   - 编译后 Manifest（SC-10）：同字节第二次读取不再解析 YAML；篡改、截断、保留源摘要改写载荷三种情形回到 YAML 解析（`manifestParses = 1`、`compiledManifestHits = 0`）且结论一致（`compiled-manifest-store.test.ts`）。
+   - T13 组件回归（超出 SC-10 条款，只作佐证）：文件权限非 0600、符号链接、`.lucy-access` 或 `compiled-manifests` 子目录权限不符即停用；常驻缓存按解析模式分键（`catalog-yaml-cache.test.ts`）；YAML worker 内存上限默认 2048 MiB、`LUCY_YAML_WORKER_MAX_OLD_GENERATION_MB` 覆盖、超限后下一次解析照常、进程级 `--max-old-space-size` 优先（`yaml-parse-worker-limits.test.ts`）。Docker 控制面的进程级堆参数来自 `LUCY_V8_OLD_SPACE_MIB`（默认 384，`scripts/runtime/run-split-test-plane.sh`）。
+2. 规模栈预检：`target-3m` 按 RWD-R0；`target-10k` 按 [高水位套件夹具](../high-watermark-503-504-stress/fixtures.md)「Tier 3 万表隔离栈」启动独立项目并运行 `npm run uat:scale-baseline:check:target-10k`。两档均为 `2C/4Gi`，各用同一候选镜像。预检时确认 RSS 外部采样命令可用并试采一次：在容器内按 1 秒间隔汇总控制面进程及其全部子进程的 `/proc/<pid>/status` `VmRSS`（以 supervisor 记录的控制面 PID 为根），采样覆盖启动至稳态窗结束；supervisor 状态文件中的峰值字段只作参照，不作唯一来源。预检不符时该档记 `BLOCKED`。
+3. 冷启动臂（两档分别执行，保留卷；整臂截止 15 分钟，超时记 `FAIL` 并保留证据）：
+   - 记录启动时刻，从启动起每 1 秒请求 `GET /api/readyz`（单请求超时 2 秒）直至首次 200，记录耗时；记录该时刻控制面 PID 与 supervisor 代次。
+   - supervisor 结构化事件写入 `<项目根>/.ktx-ui/supervisor/events.ndjson`（`scripts/runtime/lucy-supervisor/main.go` 的 `StateDir` 默认取 `-ipc-dir` 下 `supervisor/`，入口传入 `$KTX_UI_DIR`），容器标准输出只有文本日志，不作代次证据。预检确认该文件可读，启动前记录其字节偏移；从该偏移读到 5 分钟稳态窗结束，只取 `child = lucy-control-plane` 的事件，按 PID 与 `generation` 核对。事件文件不可读、偏移后无本次 `child_spawn` 或记录不完整时记 `BLOCKED`，不以容器日志推断。「一次就绪」要求控制面只有一个代次：恰好一次 `child_spawn` 后接 `child_ready`，其后无 `child_exit`、`child_replace`、`budget_rss_replace`，也无启动超时（`startup-timeout`）；出现第二次 `child_spawn` 即非一次就绪，记 `FAIL`。单进程 shell 载体对应检查 `webui-replace`、`startup_deadline`。
+   - 就绪后 5 分钟每 5 秒请求 `readyz`（单请求超时 2 秒），100% 为 200，且窗口首尾控制面 PID 与代次不变。
+   - 同区间按第 2 步的外部采样取控制面进程树峰值 RSS。两档分别记录峰值并各自对照第 4 步门槛；target-10k 为 SC-10 主判定档。
+4. 资源判定分三栏，各自报告、互不代替：（a）与 D171-06 登记的历史观测 640–730 MiB 对照，只作对照，不作通过上限；（b）提案门槛 target-10k ≤ 560 MiB、target-3m ≤ 520 MiB 是否达标；（c）X0 校准状态（校准只允许收紧门槛）。门槛未经 X0 校准生效前，（b）只记实测与达标情况，门槛分项记 `BLOCKED`（原因：门槛待校准）；校准生效后有效样本超门槛记 `FAIL`。第 3 步的一次就绪、零替换与 5 分钟 `readyz` 为硬门。
+5. 篡改分支（target-10k 栈）：
+   - 锁定受测对象：选定 `semantic-layer/<连接>/_schema/` 下一个被合法纯 MCP 身份可见来源所在的 Manifest，记其路径与 `sha256sum`。控制面启动读取 Manifest 用 plain 模式，受测条目为 `<项目根>/.lucy-access/compiled-manifests/<该 sha256>.plain.json`（`webui/server/compiled-manifest-store.ts` `entryPath`）。先干净重启一次，确认该条目存在；部署侧无法区分命中与未打开，命中与损坏拒绝按降级授权以组件测试为准。
+   - 健康基线：保存该条目字节摘要与首行头部；用该身份对该来源做 `lucy_read_source` 与一次 `lucy_query`，保存业务结果。
+   - 损坏：两种损坏各自从同一健康起点开始（先还原健康字节并核对摘要）——(i) 截断条目至半行；(ii) 保留首行头部、改写载荷中一个字段值。改写后保存损坏字节摘要，证明改写实际发生；重启控制面；重复两次纯 MCP 调用。
+   - 判定：两种损坏下重启均一次就绪，业务结果与健康基线逐字段一致，YAML 源文件摘要未变；任一业务结果错误记 `FAIL`。条目被重写回健康摘要只作佐证，不是判据（落盘可因额度跳过）。
+   - 子目录停用（WAL 栈只改子目录）：将 `compiled-manifests` 子目录权限改为 0755 后重启控制面，确认容器日志出现 `[compiled-manifest] private directory unverified; Manifests are parsed from YAML`、启动就绪、上述纯 MCP 结果不变、重启后该目录内无新写入条目（按 mtime 对照重启时刻）；随后恢复 0700。不改 `.lucy-access` 本身的权限——WAL 载体会在打开权威库时以 `access_authority_directory_unverified` 拒绝启动（`webui/server/access-store/wal-location.ts`），该父目录负控由第 1 步组件回归覆盖。
+
+## RWD-11 目录与 source map 有效性（SC-11）
+
+本期不执行，记 `BLOCKED`。原因：Plan T14a、T14b 已按委托人 2026-12-09 裁定移出 W1a，另起波次（REQ-0173 后续项 RWD-FUP-04）。故障注入 F1–F8 与冻结窗口判据随该波次交付后补写执行步骤。另有两个启用表展示回归——同长度改写、同名删除重建并还原 mtime 后启用表展示更新（`npx vitest run server/__tests__/enabled-tables-catalog-cache.test.ts`）——只作 RWD-FUP-01 证据，不代表权威字节核验或冻结窗口已验证，不计入 SC-11。
+
+## RWD-12 治理读 SQL 有界（SC-12）
+
+1. 在候选 SHA 于 `webui/` 运行 `npx vitest run server/__tests__/governance-read-sql-bounded.test.ts server/__tests__/agent-statistics-worker.test.ts`，留存输出。判定：
+   - 令牌页「最近使用」与「最近业务使用」：生产语句无 `ROW_NUMBER()`，执行计划走 `idx_al_user_token_ts` 或主键；输出与改前窗口语句逐令牌等价（同一夹具上与改前语句对照）；超过 4000 对时分块。
+   - Agent 配置时间线（`getAgentConfigTimelineMap`）与统计预取：按产品三档 `7d`／`14d`／`30d`（`buildAgentStatsWindow`，固定 `asOf`）依 worker 次序执行 `queryAgentStatsFromDb`、`queryGlobalActiveTokenCount`、`queryLastUsedMapFromDb` 及 worker 源码中的窗口边界探针语句，捕获实际语句与绑定值；每档的窗口统计与活跃令牌计数含 `ts >= ? AND ts < ?`，对应绑定槽位逐档等于该档窗口起止；边界探针按 worker 实际绑定（前后两次 `asOf` 的三段边界）执行；凡读 `access_log`、`config_change_log` 的计划行均为索引查找（`SEARCH … USING INDEX`）或主键访问，无 `ROW_NUMBER()`。
+   - 改前／改后逐字段等价（降级授权的组件证据，改前基线为 T11 提交 `0c642a36` 的父提交）：先在候选 SHA 运行 `git diff 0c642a36^ <候选 SHA> -- webui/server/admin/agent-statistics-queries.ts webui/server/admin/agents.ts webui/server/admin/audit.ts`，留存输出，确认改动只落在 `queryLastUsedMapFromDb`（已配置令牌对分块）、`getLastBusinessUseMap` 与新增索引 `idx_ccl_target_ts`；时间线、`queryAgentStatsFromDb`、`queryGlobalActiveTokenCount` 语句文本未变。改动落到其他语句时，该语句的等价分项记 `BLOCKED`，补对照测试后重跑。对照测试：两类最近使用逐令牌对照改前 `ROW_NUMBER()` 语句；超过 4000 对的分块另由分块回归用例覆盖，只核分块条数与代表值，不作逐令牌等价；时间线与三档统计在同一审计库夹具、同一快照与固定 `asOf` 下，先在候选结构上读取，再删除 `idx_ccl_target_ts` 还原改前结构（断言计划不再使用该索引）后重读，时间线、各档统计、活跃令牌数与最近使用全部逐字段相等（用例 `timeline and three-range statistics are field-equal with and without the T11 config_change_log index`）。
+   - 统计预取：首次三项任务，同一 TTL 内无新增请求（`agent-statistics-worker.test.ts`）。分进程只读栈 worker 上限为 1，后台预取关闭（`webui/server/admin/agent-statistics-display.ts` `workerLimit`），预取请求有界只以本步组件测试取证。
+2. Docker 臂（`target-3m`）：
+   - 前台打开令牌页与 Agent 列表，依次切换统计区间三档，再打开一个 Agent 详情；分列页面可用与 API 耗时，记录实际请求（`GET /api/admin/tokens`、`GET /api/admin/agents/statistics?range=…`、`GET /api/admin/agents/:userId?range=…`）及其响应。
+   - 一致快照：停写窗口内用容器内 Node 与 `better-sqlite3` 的在线备份（`db.backup(<副本路径>)`）取审计库快照（WAL 模式，不直接复制主文件），并另存同刻访问配置快照；登记快照时刻作为共同 `asOf`。
+   - 在快照副本上，用候选 SHA 源码中的生产语句，以 `asOf` 推出的三档窗口端点及快照中的用户与令牌前缀为绑定值做 `EXPLAIN QUERY PLAN`，判定同第 1 步。
+   - 逐字段等价按降级授权以第 1 步组件测试为准。浏览器页面结果只用于体验与计时，不作等价对照（页面请求各自按当前时间取滚动窗口）。
+
+## RWD-13 同代目录构建单飞（SC-13）
+
+1. 在候选 SHA 于 `webui/` 运行 `npx vitest run server/__tests__/catalog-cache-single-flight.test.ts`，留存输出。判定：同 Agent、同目录代次 10 个并发冷调用 `catalogPayloadBuilds` = 1，各调用方结果与单次构建的 JSON 序列化逐字节一致；失败后同键重试重新构建；旧构建结束不移除同键下已登记的新在途构建（新请求加入新构建，构建计数不增）；一个调用方取消只结束本次等待，其余照常；构建中途换代时旧结果不写入新键，换代后的请求不加入旧构建。
+2. Docker 臂：
+   - 冷态：目录载荷缓存在 MCP 代理进程内。先确认未设置 `LUCY_CATALOG_CACHE_DISABLED`，再重启实际承载 MCP 代理的进程（分进程栈为代理进程，单进程栈为容器），记录重启时刻与目录代次。
+   - 成功组：同一合法纯 MCP 身份、同参数并发 10 个 `lucy_catalog`，全部成功；去掉 JSON-RPC 请求 ID 后按代理返回的正文序列化逐字节比较业务载荷；记录各请求耗时并与重启后串行单次对照。
+   - 取消组：再次重启得到冷态，同法并发 10 个；由跑次脚本在发出后固定延时（取成功组冷构建耗时的一半以内）主动断开指定的 1 个请求，记录断开时刻。代理只在构建结束、写响应之前检查断开（`webui/server/proxy/mcp-proxy.ts` 目录分支），断开晚于写响应时审计照常记成功，这不算取消失败。
+   - 样本有效性：按请求 ID 对账服务端审计，被断开请求以 `client_disconnected` 结束为有效取消样本；以成功结束说明未落在取消窗口内，保留原始样本，缩短延时重跑；三次仍未取得有效样本记 `BLOCKED`。被断开请求以其他错误结果结束（非成功、非 `client_disconnected`），直接记 `FAIL`，不重跑。
+   - 判定（有效样本）：其余 9 个全部成功且业务载荷与成功组一致；其余任一失败或载荷不一致，记 `FAIL`。「已加入共享构建等待、取消只结束本次等待」按降级授权以第 1 步组件测试为准。

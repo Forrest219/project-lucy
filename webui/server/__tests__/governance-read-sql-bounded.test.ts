@@ -1,9 +1,12 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { YamlUser } from "../admin/access-config.js";
-import { getLastBusinessUseMap, getLastUsedMap } from "../admin/agents.js";
+import { getAgentConfigTimelineMap, getLastBusinessUseMap, getLastUsedMap } from "../admin/agents.js";
+import { captureAgentAuditReadSnapshot, queryAgentStatsFromDb, queryGlobalActiveTokenCount, queryLastUsedMapFromDb } from "../admin/agent-statistics-queries.js";
+import { buildAgentStatsWindow } from "../admin/metric-window.js";
+import { AGENT_STATS_RANGES } from "../../src/lib/agentStatsRange.js";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit.js";
 import { defaultUsageConditionSql } from "../proxy/usage-classification.js";
 
@@ -98,6 +101,27 @@ function captureSql<T>(db: Awaited<ReturnType<typeof getAuditDb>>, run: () => Pr
     });
 }
 
+function captureStatements<T>(db: Awaited<ReturnType<typeof getAuditDb>>, run: () => Promise<T>): Promise<{ result: T; statements: Array<{ text: string; binds: unknown[] }> }> {
+  const original = db.prepare.bind(db);
+  const statements: Array<{ text: string; binds: unknown[] }> = [];
+  (db as { prepare: typeof db.prepare }).prepare = ((text: string) => {
+    const statement = original(text);
+    for (const method of ["all", "get", "run"] as const) {
+      const call = statement[method].bind(statement) as (...args: unknown[]) => unknown;
+      (statement as unknown as Record<string, unknown>)[method] = (...args: unknown[]) => {
+        statements.push({ text, binds: args });
+        return call(...args);
+      };
+    }
+    return statement;
+  }) as typeof db.prepare;
+  return run()
+    .then((result) => ({ result, statements }))
+    .finally(() => {
+      (db as { prepare: typeof db.prepare }).prepare = original;
+    });
+}
+
 describe("REQ-0173 SC-12 governance read SQL bounds", () => {
   it("token-page last business use equals the legacy window for every configured token", async () => {
     await seed();
@@ -183,5 +207,97 @@ describe("REQ-0173 SC-12 governance read SQL bounds", () => {
       ["alice", "bob"]
     );
     expect(plan.join("\n")).toMatch(/idx_ccl_target_ts/);
+  });
+
+  it("production timeline and statistics-prefetch SQL seek access_log and config_change_log through indexes", async () => {
+    await seed();
+    const db = await getAuditDb();
+    db.prepare(`INSERT INTO config_change_log(ts, actor, actor_type, source, file_path, change_type, asset_kind, operation, target_id, write_status)
+      VALUES ('2026-12-01T00:00:00.000Z', 'owner', 'admin', 'webui', 'access.yaml', 'agent_create', 'agent', 'create', 'alice', 'committed')`).run();
+    const ids = USERS.map((user) => user.id);
+    const workerSource = await readFile(path.join(__dirname, "../admin/agent-statistics-worker.mjs"), "utf8");
+    const edgeSql = /database\.prepare\(`(SELECT 1 FROM access_log WHERE[\s\S]*?LIMIT 1)`\)/.exec(workerSource)?.[1];
+    expect(edgeSql).toBeTruthy();
+    const timelineRun = await captureStatements(db, () => getAgentConfigTimelineMap(ids));
+    expect(timelineRun.result.get("alice")?.createdAt).toBe("2026-12-01T00:00:00.000Z");
+    const audited = timelineRun.statements.filter(({ text }) => /FROM config_change_log\b/.test(text));
+    expect(audited).toHaveLength(1);
+    const firstAsOf = new Date("2026-12-08T00:00:00.000Z");
+    const nextAsOf = new Date("2026-12-08T00:05:00.000Z");
+    for (const range of AGENT_STATS_RANGES) {
+      const previous = buildAgentStatsWindow(range, firstAsOf);
+      const win = buildAgentStatsWindow(range, nextAsOf);
+      const weekBefore = (iso: string) => new Date(Date.parse(iso) - 7 * 86400000).toISOString();
+      const edgeBinds = [previous.startIso, win.startIso, previous.endIso, win.endIso, weekBefore(previous.endIso), weekBefore(win.endIso)];
+      const { result: byUser, statements } = await captureStatements(db, async () => {
+        db.prepare(edgeSql!).get(...edgeBinds);
+        const snapshot = captureAgentAuditReadSnapshot(db);
+        const stats = queryAgentStatsFromDb(db, USERS, win, snapshot);
+        expect(queryGlobalActiveTokenCount(db, win, snapshot)).not.toBeNull();
+        queryLastUsedMapFromDb(db, ids, snapshot, USERS, Date.parse(win.endIso));
+        return stats;
+      });
+      expect(byUser.size, range).toBe(USERS.length);
+      const windowRows = statements.filter(({ text }) => /WITH window_rows/.test(text));
+      expect(windowRows, range).toHaveLength(1);
+      expect(windowRows[0]!.text).toMatch(/user_id IN \([?, ]+\) AND ts >= \? AND ts < \?/);
+      expect(windowRows[0]!.binds.slice(ids.length, ids.length + 2), range).toEqual([win.startIso, win.endIso]);
+      const activeTokens = statements.filter(({ text }) => /COUNT\(DISTINCT token_hash_prefix\) AS active_tokens/.test(text) && !/WITH window_rows/.test(text));
+      expect(activeTokens, range).toHaveLength(1);
+      expect(activeTokens[0]!.text).toMatch(/ts >= \? AND ts < \?/);
+      expect(activeTokens[0]!.binds.slice(0, 2), range).toEqual([win.startIso, win.endIso]);
+      expect(statements.filter(({ text }) => text === edgeSql).map(({ binds }) => binds), range).toEqual([edgeBinds]);
+      audited.push(...statements.filter(({ text }) => /FROM access_log\b/.test(text) && !/^SELECT COALESCE\(MAX\(id\), 0\)/.test(text)));
+    }
+    for (const { text, binds } of audited) {
+      expect(text).not.toMatch(/ROW_NUMBER/);
+      const plan = explain(db, text, binds).filter((detail) => /\b(access_log|config_change_log)\b/.test(detail));
+      expect(plan.length, text).toBeGreaterThan(0);
+      for (const detail of plan) expect(detail, text).toMatch(/^SEARCH \S+ USING (COVERING )?INDEX|USING INTEGER PRIMARY KEY/);
+    }
+  });
+
+  it("timeline and three-range statistics are field-equal with and without the T11 config_change_log index", async () => {
+    await seed();
+    const db = await getAuditDb();
+    const change = db.prepare(`INSERT INTO config_change_log(ts, actor, actor_type, source, file_path, change_type, asset_kind, operation, target_id, write_status)
+      VALUES (?, 'owner', 'admin', 'webui', 'access.yaml', ?, 'agent', 'update', ?, 'committed')`);
+    for (const [ts, type, target] of [
+      ["2026-11-20T00:00:00.000Z", "agent_create", "alice"],
+      ["2026-11-25T00:00:00.000Z", "agent_patch", "alice"],
+      ["2026-12-03T00:00:00.000Z", "token_create", "alice"],
+      ["2026-12-04T00:00:00.000Z", "role_patch", "alice"],
+      ["2026-11-21T00:00:00.000Z", "agent_create", "bob"],
+      ["2026-12-05T00:00:00.000Z", "token_revoke", "bob"],
+      ["2026-12-06T00:00:00.000Z", "agent_patch", "dave"]
+    ] as const) change.run(ts, type, target);
+    const ids = USERS.map((user) => user.id);
+    const asOf = new Date("2026-12-08T00:05:00.000Z");
+    const readAll = async () => {
+      const snapshot = captureAgentAuditReadSnapshot(db);
+      const ranges = AGENT_STATS_RANGES.map((range) => {
+        const win = buildAgentStatsWindow(range, asOf);
+        return {
+          range,
+          stats: queryAgentStatsFromDb(db, USERS, win, snapshot),
+          activeTokens: queryGlobalActiveTokenCount(db, win, snapshot),
+          lastUsed: queryLastUsedMapFromDb(db, ids, snapshot, USERS, Date.parse(win.endIso))
+        };
+      });
+      return { timeline: await getAgentConfigTimelineMap(ids), ranges };
+    };
+    const timelinePlan = () => explain(db, `SELECT target_id FROM config_change_log WHERE target_id IN (?, ?) GROUP BY target_id`, ["alice", "bob"]).join("\n");
+    expect(timelinePlan()).toMatch(/idx_ccl_target_ts/);
+    const candidate = await readAll();
+    expect(candidate.timeline.get("alice")).toMatchObject({ createdAt: "2026-11-20T00:00:00.000Z", configUpdatedAt: "2026-12-03T00:00:00.000Z" });
+    expect(candidate.timeline.size).toBe(3);
+    for (const { range, stats, activeTokens, lastUsed } of candidate.ranges) {
+      expect(stats.size, range).toBe(USERS.length);
+      expect(activeTokens, range).toBeGreaterThan(0);
+      expect(lastUsed.size, range).toBeGreaterThan(0);
+    }
+    db.exec("DROP INDEX idx_ccl_target_ts");
+    expect(timelinePlan()).not.toMatch(/idx_ccl_target_ts/);
+    expect(await readAll()).toEqual(candidate);
   });
 });

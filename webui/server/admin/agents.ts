@@ -687,7 +687,7 @@ function userToAgent(
   };
 }
 
-async function getAgentConfigTimelineMap(userIds: string[]): Promise<Map<string, AgentConfigTimeline>> {
+export async function getAgentConfigTimelineMap(userIds: string[]): Promise<Map<string, AgentConfigTimeline>> {
   const result = new Map<string, AgentConfigTimeline>();
   if (userIds.length === 0) return result;
   try {

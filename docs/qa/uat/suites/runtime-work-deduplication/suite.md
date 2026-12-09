@@ -4,13 +4,13 @@
 |---|---|
 | Suite ID | `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` |
 | 总账 | REQ-0173 |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 合同 | [Spec](../../../../specs/lucy-20261202-runtime-work-deduplication-spec.md) · [Plan](../../../../plans/lucy-20261202-runtime-work-deduplication-plan.md) |
 | 执行步骤 | [cases.md](cases.md) |
 | 关联套件 | [REQ-0171 控制面与数据面](../control-data-plane-decoupling/suite.md) · [REQ-0172 权限治理](../wide-role-cartesian-elimination/suite.md) · [REQ-0161 配置写授权](../lucy-config-control-plane-role/suite.md) · [UAT-MIP](../mcp-inquiry-performance/suite.md) |
 | 判定 | [测试台](../../INDEX.md) |
 
-在 `lucy-v0.40` 的隔离 Docker `target-3m` 栈做基线与候选分时对照。`2C/4Gi` 为正式档，`4C/8Gi` 单列。使用真实前台 Chrome 1920×1080，页面里程碑与 API 耗时分列。纯 MCP 使用独立身份、固定题库和预期答案。改后镜像核验摘要后先做 RWD-D0，再进入长时间或高频验证。镜像、夹具、冷暖条件、负载窗口及不成功样本写入具名跑次。
+在 `lucy-v0.40` 的隔离 Docker `target-3m` 栈做基线与候选分时对照。`2C/4Gi` 为正式档，`4C/8Gi` 单列。使用真实前台 Chrome 1920×1080，页面里程碑与 API 耗时分列。纯 MCP 使用独立身份、固定题库和预期答案。改后镜像核验摘要后先做 RWD-D0，再进入长时间或高频验证。镜像、夹具、冷暖条件、负载窗口及不成功样本写入具名跑次。 v1.1 增量（RWD-09 至 RWD-13）在 `lucy-v0.41` 候选上执行；RWD-10 冷启动另用 `target-10k`、`2C/4Gi` 隔离栈，见用例。
 
 ## 候选能力矩阵
 
@@ -46,7 +46,12 @@
 | RWD-06 | SC-06 | 完整 API 冷耗时、单条 P95 SQL、事件循环与审计写，页面排行单独验证 |
 | RWD-07 | SC-07 | 两种真实 Ops 入口，保持组内原子恢复、分组回执及幂等重放 |
 | RWD-08 | SC-08 | 173 治理操作与纯 MCP 问数局部并压，配对正确性、回执和 MCP P95 |
+| RWD-09 | SC-09 读路径 | 同一已提交状态整份渲染与规范摘要各 1 次、三页 GET 预热后三轮冷证明重算 0，合法保存后三页与纯 MCP 成交；写路径各臂属 RWD-FUP-03，记 `BLOCKED` |
+| RWD-10 | SC-10 | `target-10k`／`2C/4Gi` 冷重启一次就绪（单一控制面代次）、5 分钟 `readyz`，峰值 RSS 按历史对照／提案门槛／校准状态三栏报告，编译后 Manifest 篡改后回到 YAML 且业务结果正确 |
+| RWD-11 | SC-11 | 随 T14 移出 W1a（RWD-FUP-04），本期记 `BLOCKED` |
+| RWD-12 | SC-12 | 令牌、时间线与三档统计（含预取语句）的生产语句执行计划为索引查找且窗口有时间下限，预取请求有界，改前／改后逐字段等价（组件取证，委托人 2026-12-09 降级授权）；Docker 一致快照上核对候选执行计划 |
+| RWD-13 | SC-13 | 同代并发冷构建 1 次、取消隔离、业务载荷一致 |
 
-SC-01 至 SC-04 为首批，SC-05 至 SC-07 为第二批。阶段结论单列，完整套件要求 RWD-R0、RWD-D0 和 RWD-01 至 RWD-08 的必做项通过。有效测量中硬门未达标记 `FAIL`。必做环境、权威证据或可比样本缺失记对应 `BLOCKED` 并写原因。保留错误、超时及未发样本。
+SC-01 至 SC-04 为首批，SC-05 至 SC-07 为第二批，SC-09 至 SC-13（v1.1 W1a）为第三批。阶段结论单列，完整套件要求 RWD-R0、RWD-D0 和 RWD-01 至 RWD-08 的必做项通过；v1.1 结论分两层：W1a 批次结论只按委托人 2026-12-09 裁定的 W1a 出口判定（RWD-09 读路径分项、RWD-10、RWD-12、RWD-13）；v1.1 完整合同结论另要求 RWD-09 写路径各臂（RWD-FUP-03）与 RWD-11（RWD-FUP-04），二者补齐前完整合同结论记 `BLOCKED`，不以 W1a 批次结论代替。W1a 批次结论另须关联同候选镜像的 `UAT-MIP-06`、`UAT-MIP-07` 正式跑次；缺该证据时批次与测试台登记不得写 `PASS` 或 `PASS WITH GAP`。有效测量中硬门未达标记 `FAIL`。必做环境、权威证据或可比样本缺失记对应 `BLOCKED` 并写原因。保留错误、超时及未发样本。
 
 最终候选可与 171／172 共享同一镜像及部分原始证据。171 的控制面卡死／重启工况和 90% 吞吐保有率在 [REQ-0171 套件](../control-data-plane-decoupling/suite.md) 或发布取证中登记。173 的 RWD-08 独立出结论。

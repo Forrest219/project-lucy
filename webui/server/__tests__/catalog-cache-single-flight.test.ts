@@ -109,11 +109,11 @@ describe("REQ-0173 SC-13 catalog payload single-flight", () => {
     gate.resolve();
     const results = await Promise.all(calls);
     expect(readEntryPerfCounters().catalogPayloadBuilds).toBe(1);
-    for (const result of results) expect(result).toEqual(results[0]);
+    for (const result of results) expect(JSON.stringify(result)).toBe(JSON.stringify(results[0]));
     delete catalogCacheTestHooks.beforeBuild;
     resetCatalogCacheForTests();
     const single = await cachedLucyCatalog(IDENTITY);
-    expect(single).toEqual(results[0]);
+    expect(JSON.stringify(single)).toBe(JSON.stringify(results[0]));
     expect(single.sources.map((source) => source.sourceName)).toEqual(["sf_alpha_src"]);
   });
 
@@ -135,6 +135,35 @@ describe("REQ-0173 SC-13 catalog payload single-flight", () => {
     const retried = await cachedLucyCatalog(IDENTITY);
     expect(retried.sources.map((source) => source.sourceName)).toEqual(["sf_alpha_src"]);
     expect(attempt).toBe(2);
+  });
+
+  it("an older build ending does not remove a newer in-flight build registered under the same key", async () => {
+    const olderGate = deferred();
+    const newerGate = deferred();
+    let attempt = 0;
+    const gatedBuild = async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        await olderGate.promise;
+        throw new Error("injected older build failure");
+      }
+      await newerGate.promise;
+    };
+    catalogCacheTestHooks.beforeBuild = gatedBuild;
+    const older = cachedLucyCatalog(IDENTITY);
+    await waitForSubscribers([1]);
+    resetCatalogCacheForTests();
+    catalogCacheTestHooks.beforeBuild = gatedBuild;
+    const newer = cachedLucyCatalog(IDENTITY);
+    for (let waited = 0; attempt < 2 && waited < 5000; waited += 5) await new Promise((resolve) => setTimeout(resolve, 5));
+    olderGate.resolve();
+    await expect(older).rejects.toThrow("injected older build failure");
+    const joined = cachedLucyCatalog(IDENTITY);
+    newerGate.resolve();
+    const [newerResult, joinedResult] = await Promise.all([newer, joined]);
+    expect(attempt).toBe(2);
+    expect(readEntryPerfCounters().catalogPayloadBuilds).toBe(1);
+    expect(JSON.stringify(joinedResult)).toBe(JSON.stringify(newerResult));
   });
 
   it("one subscriber cancelling only ends its own wait", async () => {
