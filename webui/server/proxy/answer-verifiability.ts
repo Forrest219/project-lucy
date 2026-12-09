@@ -17,6 +17,7 @@ import {
 } from "./caliber-binding-session.js";
 import type { CanonicalSourceKey, SourceRef } from "./acl.js";
 import type { RowCapDisclosure } from "./row-cap-disclosure.js";
+import type { PartitionScanDisclosure } from "./partition-guard.js";
 import type { SourceSelectionDisclosure } from "./source-selection-tolerance.js";
 
 export const ANSWER_VERIFIABILITY_KEY = "answer_verifiability" as const;
@@ -120,6 +121,8 @@ export type AnswerVerifiabilityBlock = {
   sourceSelection?: SourceSelectionDisclosure;
   /** REQ-0221：行数围栏披露（可选，随三载体投影；可含 batchHint／batchHintUnavailable）。 */
   rowCap?: RowCapDisclosure;
+  /** REQ-0222：分区扫描披露（可选；仅 warn 且适用来源时出现）。 */
+  partitionScan?: PartitionScanDisclosure;
   carriers?: {
     structuredContent?: "projected" | "omitted_not_object";
   };
@@ -149,6 +152,8 @@ export type BuildAnswerVerifiabilityInput = {
   sourceSelection?: SourceSelectionDisclosure;
   /** REQ-0221：行数围栏披露；由 buildRowCap 全函数预计算后传入，失败已降级。 */
   rowCap?: RowCapDisclosure;
+  /** REQ-0222：分区扫描披露；由 buildPartitionScanDisclosure 预计算后传入。 */
+  partitionScan?: PartitionScanDisclosure;
   /** 测试注入；生产路径禁止用其冒充 checked。 */
   cutoffOverrideForbidden?: never;
 };
@@ -542,7 +547,8 @@ export function buildAnswerVerifiability(
       caliber,
       cutoff: buildDefaultCutoff(),
       ...(input.sourceSelection ? { sourceSelection: input.sourceSelection } : {}),
-      ...(input.rowCap ? { rowCap: input.rowCap } : {})
+      ...(input.rowCap ? { rowCap: input.rowCap } : {}),
+      ...(input.partitionScan ? { partitionScan: input.partitionScan } : {})
     }
   };
 }
@@ -1186,6 +1192,8 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
   sourceSelection?: SourceSelectionDisclosure;
   /** REQ-0221：预计算的行数围栏披露（可选）；不传则块内无 rowCap 字段。 */
   rowCap?: RowCapDisclosure;
+  /** REQ-0222：预计算的分区扫描披露（可选）。 */
+  partitionScan?: PartitionScanDisclosure;
 }): ProjectOk | BuildFail | ProjectFail {
   const pinned = validateRequestPinnedCaliber(input.requestPinnedCaliber);
   if (!pinned.ok) return { ok: false, reason: pinned.reason };
@@ -1199,7 +1207,8 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
     systemConstraints: input.systemConstraints ?? [],
     requestPinnedCaliber: pinned.evidence,
     sourceSelection: input.sourceSelection,
-    rowCap: input.rowCap
+    rowCap: input.rowCap,
+    partitionScan: input.partitionScan
   });
   if (!built.ok) return built;
 

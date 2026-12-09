@@ -47,7 +47,12 @@ import {
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock.js";
 import { withPublishCoordinator } from "./publish-coordinator.js";
 import type { ConnectionTestResult } from "./ktx";
-import { withDisplayWriteBarrier, type DisplayScope } from "./display-generation";
+import { bumpDisplayGeneration, withDisplayWriteBarrier, type DisplayScope } from "./display-generation";
+import {
+  PARTITION_GUARD_YAML_KEY,
+  parsePartitionGuardMode,
+  type PartitionGuardMode
+} from "./proxy/partition-guard.js";
 import { connectionDeleteBlockText } from "../src/lib/deleteConnectionGuard.js";
 import { schemaInferredFromEnabledTable } from "../src/lib/enabled-table-identity.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
@@ -4401,4 +4406,48 @@ export async function planConnectionReplacement(
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
+}
+
+// ─── REQ-0222：连接级 partition_guard（Lucy 私有键；一期 off｜warn）────────────
+
+/** 读取连接级模式；缺键／非法 → off。直读 yaml，无缓存。 */
+export async function readPartitionGuardMode(
+  projectRoot: string,
+  connId: string
+): Promise<PartitionGuardMode> {
+  const config = valueAsRecord(await readCatalogYaml(path.join(projectRoot, "ktx.yaml")));
+  const connections = valueAsRecord(config.connections);
+  const conn = valueAsRecord(connections[connId]);
+  if (!Object.keys(conn).length && !Object.prototype.hasOwnProperty.call(connections, connId)) {
+    return "off";
+  }
+  return parsePartitionGuardMode(conn[PARTITION_GUARD_YAML_KEY]);
+}
+
+/**
+ * 管理员设置 `partition_guard`。经 withKtxYamlWriteLock＋display barrier，
+ * 并 bumpDisplayGeneration(["D","P"]) 使模式切换即时生效（Plan OQ-5 冻结）。
+ * 非法 mode 一律写成 off（fail-safe）。
+ */
+export async function setPartitionGuardMode(
+  projectRoot: string,
+  connId: string,
+  modeRaw: unknown
+): Promise<{ ok: true; mode: PartitionGuardMode } | { ok: false; reason: string }> {
+  const mode = parsePartitionGuardMode(modeRaw);
+  const connections = valueAsRecord(
+    valueAsRecord(await readCatalogYaml(path.join(projectRoot, "ktx.yaml"))).connections
+  );
+  if (!Object.prototype.hasOwnProperty.call(connections, connId)) {
+    return { ok: false, reason: "CONNECTION_NOT_FOUND" };
+  }
+  await writeKtxYaml(projectRoot, (doc) => {
+    const conns = doc.get("connections", true);
+    if (!isMap(conns)) throw new Error("connections is not a map");
+    const node = conns.get(connId, true);
+    if (!isMap(node)) throw new Error(`connections.${connId} is not a map`);
+    node.set(PARTITION_GUARD_YAML_KEY, mode);
+  });
+  bumpDisplayGeneration(["D", "P"]);
+  return { ok: true, mode };
 }

@@ -78,6 +78,8 @@ POST /api/connections                            # Spec 124 Phase A: create conn
 GET  /api/connections/:connId/tables
 GET  /api/connections/:connId/live-schemas       # Owner on-demand read-only DB catalog (Spec 107)
 PUT  /api/connections/:connId/enabled-tables     # default dryRun
+GET  /api/connections/:connId/partition-guard    # REQ-0222: read Lucy-private partition_guard mode (off|warn)
+PUT  /api/connections/:connId/partition-guard    # REQ-0222: set partition_guard (admin; no WebUI; illegal→off)
 POST /api/connections/:connId/remove             # Spec 127: delete connection (dryRun:true default; optional deleteSecret/deleteAssets)
 POST /api/connections/:connId/schemas            # add schema metadata to existing connection
 POST /api/connections/:connId/schemas/remove     # remove schema from connection (dryRun:true default; prunes enabled_tables prefix; optional deleteManifest/deleteOverlays)
@@ -605,6 +607,8 @@ REQ-0150：`/overview`「待处理事项」用的轻量 pending 摘要。响应 
 ```
 
 `PUT /api/connections/:connId/enabled-tables` 默认 `dryRun:true`。
+
+`GET|PUT /api/connections/:connId/partition-guard`（REQ-0222）：读写连接级 Lucy 私有键 `partition_guard`（`off`｜`warn`；缺省与非法一律 `off`）。一期无 WebUI、不进导航；写入经 `withKtxYamlWriteLock` 并 `bumpDisplayGeneration(["D","P"])`，使模式切换即时生效。`require` 不在一期出口。连接不存在返回 404。
 
 **写入门禁（Spec 116）：**
 

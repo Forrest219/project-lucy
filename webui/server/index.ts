@@ -67,6 +67,8 @@ import {
   resolveProjectRoot,
   removeConnection,
   removeSchema,
+  readPartitionGuardMode,
+  setPartitionGuardMode,
   updateConnectionEndpoint,
   updateSqliteConnectionPath
 } from "./project";
@@ -3254,6 +3256,36 @@ export function buildServer(options: {
         ...executionAck
       }
     };
+  });
+
+  // REQ-0222：管理员专用；不进导航／无 WebUI 控件。一期仅 off｜warn。
+  app.get<{ Params: { connId: string } }>(
+    "/api/connections/:connId/partition-guard",
+    async (request) => {
+      const projectRoot = await resolveProjectRoot();
+      const mode = await readPartitionGuardMode(projectRoot, request.params.connId);
+      return { ok: true, data: { mode } };
+    }
+  );
+
+  app.put<{
+    Params: { connId: string };
+    Body: { mode?: unknown };
+  }>("/api/connections/:connId/partition-guard", async (request, reply) => {
+    const projectRoot = await resolveProjectRoot();
+    const result = await setPartitionGuardMode(
+      projectRoot,
+      request.params.connId,
+      request.body?.mode
+    );
+    if (!result.ok) {
+      return reply.code(404).send({
+        ok: false,
+        error: { code: result.reason, message: `Connection '${request.params.connId}' not found` }
+      });
+    }
+    writtenFiles.push({ filePath: "ktx.yaml" });
+    return { ok: true, data: { mode: result.mode } };
   });
 
   app.post<{

@@ -65,7 +65,7 @@ import {
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
 import {
@@ -86,7 +86,11 @@ import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loa
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
 import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
-import { readProject, resolveProjectRoot } from "../project.js";
+import { readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
+import {
+  buildPartitionScanDisclosure,
+  type PartitionScanDisclosure
+} from "./partition-guard.js";
 import { semanticReadHintsFromArgs, semanticRecoveryReadState, type SemanticRecoveryReadBlock } from "../semantic-recovery-journal.js";
 import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // L25-16 — 控制面工具由代理**本地**服务，绝不转发给 KTX。
@@ -4313,6 +4317,142 @@ function rowCapBatchContextFromDetail(
   };
 }
 
+/**
+ * REQ-0222 D10：请求级裁剪目录投影中的分区字段。
+ * `off`（缺省）→ 去掉 partitionKeys／partitionStatus；`warn` → 保留。
+ * 不改缓存条目；Hive 直连连接不在此裁剪（按 engine／origin 跳过）。
+ */
+async function trimCatalogPartitionProjection(
+  identity: Identity,
+  data: unknown
+): Promise<typeof data> {
+  try {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+    const record = data as Record<string, unknown>;
+    const sources = record.sources;
+    if (!Array.isArray(sources) || sources.length === 0) return data;
+    const projectRoot = await resolveProjectRoot();
+    const project = await readProject(projectRoot);
+    const modeByConn = new Map<string, Awaited<ReturnType<typeof readPartitionGuardMode>>>();
+    const connMeta = new Map(
+      project.connections.map((c) => [c.id, c] as const)
+    );
+
+    const nextSources = [];
+    for (const raw of sources) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        nextSources.push(raw);
+        continue;
+      }
+      const source = { ...(raw as Record<string, unknown>) };
+      const connectionId = typeof source.connectionId === "string"
+        ? source.connectionId
+        : typeof source.connection_id === "string"
+          ? source.connection_id
+          : "";
+      if (!connectionId) {
+        nextSources.push(source);
+        continue;
+      }
+      const meta = connMeta.get(connectionId);
+      // Hive 直连保持现状不裁。
+      if (meta?.origin === "hive" || meta?.engine === "hive") {
+        nextSources.push(source);
+        continue;
+      }
+      if (!modeByConn.has(connectionId)) {
+        modeByConn.set(connectionId, await readPartitionGuardMode(projectRoot, connectionId));
+      }
+      if (modeByConn.get(connectionId) === "warn") {
+        nextSources.push(source);
+        continue;
+      }
+      delete source.partitionKeys;
+      delete source.partitionStatus;
+      delete source.partition_keys;
+      delete source.partition_status;
+      nextSources.push(source);
+    }
+    return { ...record, sources: nextSources };
+  } catch {
+    return data;
+  }
+}
+
+/** REQ-0222：按连接模式＋同代 Manifest 分区证据构造 partitionScan（全函数，失败 → unknown）。 */
+async function resolvePartitionScanDisclosure(input: {
+  identity: Identity;
+  sourceRefs: SourceRef[];
+  originalUserFilters: unknown;
+  argsBeforeRewrite?: Record<string, unknown>;
+}): Promise<PartitionScanDisclosure | undefined> {
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const sourceMap = await committedSourceMap();
+    const discloseKeys = await hasFullInventoryAccessForIdentity(input.identity).catch(() => false);
+    const modeByConn = new Map<string, Awaited<ReturnType<typeof readPartitionGuardMode>>>();
+    const sources: Parameters<typeof buildPartitionScanDisclosure>[0]["sources"] = [];
+
+    for (const ref of input.sourceRefs) {
+      const connectionId = typeof ref.connectionId === "string" ? ref.connectionId.trim() : "";
+      const sourceName = typeof ref.sourceName === "string" ? ref.sourceName.trim() : "";
+      if (!connectionId) continue;
+      if (!modeByConn.has(connectionId)) {
+        modeByConn.set(connectionId, await readPartitionGuardMode(projectRoot, connectionId));
+      }
+      const mode = modeByConn.get(connectionId) ?? "off";
+      if (mode !== "warn") continue;
+
+      let entry: (typeof sourceMap.forward extends Map<string, infer V> ? V : never) | undefined;
+      if (sourceName) {
+        for (const candidate of sourceMap.forward.values()) {
+          if (
+            candidate.connectionId === connectionId
+            && candidate.sourceName === sourceName
+          ) {
+            entry = candidate;
+            break;
+          }
+        }
+      }
+      if (!entry && ref.physicalTable) {
+        const physical = String(ref.physicalTable);
+        for (const candidate of sourceMap.reverse.values()) {
+          if (
+            candidate.connectionId === connectionId
+            && candidate.physicalTable === physical
+          ) {
+            entry = candidate;
+            break;
+          }
+        }
+      }
+      sources.push({
+        profile: entry?.hivePartition,
+        visibleKeyNames: discloseKeys
+          ? (entry?.hivePartition?.keys ?? []).map((k) => k.name)
+          : null
+      });
+    }
+
+    // 多连接时：任一 warn 才可能产块；build 内部再按 unpartitioned 过滤。
+    const anyWarn = [...modeByConn.values()].some((m) => m === "warn");
+    if (!anyWarn) return undefined;
+
+    const hasSegments = Array.isArray(input.argsBeforeRewrite?.segments)
+      && (input.argsBeforeRewrite!.segments as unknown[]).length > 0;
+    const disclosure = buildPartitionScanDisclosure({
+      mode: "warn",
+      filters: input.originalUserFilters,
+      hasSegments,
+      sources
+    });
+    return disclosure ?? undefined;
+  } catch {
+    return { status: "unknown" };
+  }
+}
+
 function projectLucyQueryAnswerVerifiability(input: {
   originalEnvelopeWire: string;
   enriched: unknown;
@@ -4326,6 +4466,7 @@ function projectLucyQueryAnswerVerifiability(input: {
     forcedFilters?: unknown;
     limitContext?: RowCapLimitContext;
     detailAdaptation?: LucyDetailQueryAdaptation;
+    partitionScan?: PartitionScanDisclosure;
   };
 }): string | null {
   // D6：成功查数不变量只约束 HTTP 200；禁止对 4xx／5xx 假造可核对块或改写成装配失败。
@@ -4350,7 +4491,9 @@ function projectLucyQueryAnswerVerifiability(input: {
       limitContext: input.options.limitContext,
       originalEnvelopeWire: input.originalEnvelopeWire,
       batchContext: rowCapBatchContextFromDetail(input.options.detailAdaptation)
-    })
+    }),
+    // REQ-0222：partitionScan 可选；off／不适用时不传。
+    partitionScan: input.options.partitionScan
   });
   if (!applied.ok) {
     // P0-5 共存：AV 错误信封必须保留 018 已写入的 next_step／skipped_reason。
@@ -4383,6 +4526,7 @@ function applyLucyQueryAnswerVerifiabilityOrFailClosed(input: {
     forcedFilters?: unknown;
     limitContext?: RowCapLimitContext;
     detailAdaptation?: LucyDetailQueryAdaptation;
+    partitionScan?: PartitionScanDisclosure;
   };
   currentBody: string;
 }): string {
@@ -4884,6 +5028,21 @@ async function writeLucySemanticResponse(
         ? originalBody
         : undefined;
 
+    // REQ-0222：仅 lucy_query 成功路径需要；计算失败已在 resolve 内降级。
+    const partitionScan = toolName === "lucy_query"
+      ? await resolvePartitionScanDisclosure({
+          identity,
+          sourceRefs,
+          originalUserFilters: options.originalUserFilters,
+          argsBeforeRewrite: options.argsBeforeRewrite
+        })
+      : undefined;
+    const avOptions = {
+      ...options,
+      limitContext: rowCapLimitContext,
+      ...(partitionScan ? { partitionScan } : {})
+    };
+
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
@@ -4898,7 +5057,7 @@ async function writeLucySemanticResponse(
         requestId,
         sourceRefs,
         upstreamHttpStatus,
-        options: { ...options, limitContext: rowCapLimitContext },
+        options: avOptions,
         currentBody: body
       });
     } else if (contentType.includes("application/json")) {
@@ -4912,7 +5071,7 @@ async function writeLucySemanticResponse(
         requestId,
         sourceRefs,
         upstreamHttpStatus,
-        options: { ...options, limitContext: rowCapLimitContext },
+        options: avOptions,
         currentBody: body
       });
     } else {
@@ -7472,6 +7631,10 @@ async function buildDenialRepairPayload(
       if (bounded && (readWait.signal.aborted || res.destroyed)) {
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
         return;
+      }
+      // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
+      if (toolName === "lucy_catalog" || toolName === "kx_catalog") {
+        data = await trimCatalogPartitionProjection(identity, data);
       }
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
