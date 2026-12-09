@@ -1,0 +1,13 @@
+{
+  "reindex": {
+    "status": 200,
+    "ok": true,
+    "id": "idx_20261209_132259_427_c089ed00",
+    "updatedHint": "updated=0"
+  },
+  "authority": {
+    "state": "proven",
+    "generation": 4
+  },
+  "importOk": true
+}

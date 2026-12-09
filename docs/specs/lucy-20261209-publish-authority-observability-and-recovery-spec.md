@@ -7,7 +7,7 @@
 | 日期 / 目标版本 | 2026-12-09／待委托人裁定 |
 | 功能编号 / 优先级 | **REQ-0225**／**P0（事故修复；不入既有核心分母）** |
 | 阶段 | S5 |
-| 状态 | S5｜v1.0 功能合同已收口（2026-12-09）；事故修复授权与开发授权已获得；提交 `ae11df4f`；测试台 PASS（[Day-0](../qa/uat/suites/publish-authority-observability-and-recovery/runs/2026-12-09-cursor-pao-day0/report.md)）；[收口记录](../reviews/2026-12-09-req0225-s5-closure-record.md)。启动横幅／P3 UI 不在本批出口。≠ 可上线 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-09）；事故修复授权与开发授权已获得；提交 `ae11df4f`；测试台 PASS（[补证跑次](../qa/uat/suites/publish-authority-observability-and-recovery/runs/2026-12-09-cursor-pao-remeasure/report.md)；原 Day-0 因证据不足已 FAIL）；[收口记录](../reviews/2026-12-09-req0225-s5-closure-record.md)。启动横幅／P3 UI 不在本批出口。≠ 可上线 |
 | 收口范围 | SC-01–SC-08／PAO-R0／01–08；不含启动横幅、P3 管理侧 UI、客户现网恢复、可上线 |
 | 测试台 | [UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY](../qa/uat/suites/publish-authority-observability-and-recovery/suite.md)（INDEX **PASS**） |
 | 需求来源 | 委托人 2026-12-09 事故修复授权；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md) §8–§12（lab E9／E10／P8）；需求正文 [REQ-0225](../backlog/entries/REQ-0225-publish-authority-observability-and-recovery.md) |
@@ -19,7 +19,7 @@
 
 | 版本 | 变更 |
 |---|---|
-| v1.0 | 2026-12-09 事后补齐套件并完成 Day-0 UAT PASS 收口至 S5；启动期自检横幅（P3 界面形态）不在本批出口。 |
+| v1.0 | 2026-12-09 事后补齐套件；Day-0 证据不足曾撤回 S5；同日补证跑次 PASS 后收口至 S5。启动期自检横幅（P3 界面形态）不在本批出口。 |
 
 ## 闭口层级
 

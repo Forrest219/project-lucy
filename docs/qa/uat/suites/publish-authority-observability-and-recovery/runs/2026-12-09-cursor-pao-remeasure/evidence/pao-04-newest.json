@@ -1,0 +1,8 @@
+{
+  "id": "idx_20261209_132239_130_f40143c4",
+  "trigger": "webui_manual_reindex",
+  "activationStatus": "confirmed",
+  "semanticExecutionStatus": "confirmed",
+  "files": [],
+  "reindexOk": true
+}

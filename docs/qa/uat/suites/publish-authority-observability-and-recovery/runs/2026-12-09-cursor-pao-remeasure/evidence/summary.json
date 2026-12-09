@@ -1,0 +1,29 @@
+{
+  "suite": "UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY",
+  "runId": "2026-12-09-cursor-pao-remeasure",
+  "base": "http://127.0.0.1:55276",
+  "mcp": "http://127.0.0.1:57981/mcp",
+  "container": "lucy-brr-a-lucy-1",
+  "gitSha": "53248b7a74f9e96446764ed34f8694fa6a119525",
+  "imageId": "sha256:db7c4234ff03c428ba8e24046471abb71ed5b5fe31e69a97d663f14532d81595",
+  "results": {
+    "login": "PASS",
+    "PAO-R0": "PASS",
+    "PAO-02": "PASS",
+    "PAO-03": "PASS",
+    "PAO-04": "PASS",
+    "PAO-01": "PASS",
+    "PAO-05": "PASS",
+    "PAO-07": "PASS",
+    "PAO-06": "PASS",
+    "PAO-08": "PASS"
+  },
+  "verdict": "PASS",
+  "vitest": "4 files / 36 tests PASS (pao-08-vitest.txt)",
+  "honesty": {
+    "PAO-01": "recordManualReindex in-container product module",
+    "PAO-05": "grain-only import then reindex; files touch semantic-layer/",
+    "PAO-06": "publish-impact.test.ts via PAO-08 vitest log",
+    "PAO-08": "evidence/pao-08-vitest.txt"
+  }
+}

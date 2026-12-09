@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "data": {
+    "state": "unavailable",
+    "reason": "release_reference_invalid",
+    "observedGeneration": 5,
+    "action": "run_sync_index",
+    "hint": "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
+  }
+}

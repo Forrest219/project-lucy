@@ -1,0 +1,17 @@
+{
+  "webui": "http://127.0.0.1:55276",
+  "mcp": "http://127.0.0.1:57981/mcp",
+  "container": "lucy-brr-a-lucy-1",
+  "imageId": "sha256:db7c4234ff03c428ba8e24046471abb71ed5b5fe31e69a97d663f14532d81595",
+  "gitSha": "53248b7a74f9e96446764ed34f8694fa6a119525",
+  "gitDirty": false,
+  "lucyVersion": "0.41.0",
+  "bundledKtxVersion": "0.16.0",
+  "ktx": {
+    "ready": true,
+    "status": "ready",
+    "detail": "status: ready"
+  },
+  "healthOk": true,
+  "fixCommit": "ae11df4f"
+}

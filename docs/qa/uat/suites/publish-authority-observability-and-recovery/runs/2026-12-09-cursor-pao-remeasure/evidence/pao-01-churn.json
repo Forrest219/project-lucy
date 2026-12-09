@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "via": "recordManualReindex",
+  "module": "/app/webui/server/semantic-assets.ts",
+  "baseId": "idx_20261209_132239_130_f40143c4",
+  "before": 100,
+  "after": 101,
+  "hasBaseline": true,
+  "appended": 105
+}

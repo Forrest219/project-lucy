@@ -10,7 +10,7 @@
 | 目标版本 | 待委托人裁定 |
 | 主 Spec | [lucy-20261209-publish-authority-observability-and-recovery-spec.md](../../specs/lucy-20261209-publish-authority-observability-and-recovery-spec.md) |
 | 测试台 | [UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY](../../qa/uat/suites/publish-authority-observability-and-recovery/suite.md)（INDEX **PASS**）· [收口](../../reviews/2026-12-09-req0225-s5-closure-record.md) |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权；登记为事故修复候选 ≠ 事故修复授权**。委托人 2026-12-09 裁定：P1–P3、P6–P7 并入本条，按「事故修复候选」登记，**不授权开发**。**同日稍后**委托人明示「完成产品缺口的补齐，再次复现能够顺利通关」，按**事故修复授权**解读，范围限 P1／P2（随 P1 收口）／P3（只读）／P6／P7 及下列 P8；P4／P5 不在此授权内（属 REQ-0212）。**同日再后**补齐 Spec／Plan／UAT 并完成 Day-0 PASS，阶段推进至 `S5` |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权；登记为事故修复候选 ≠ 事故修复授权**。委托人 2026-12-09 裁定：P1–P3、P6–P7 并入本条，按「事故修复候选」登记，**不授权开发**。**同日稍后**委托人明示「完成产品缺口的补齐，再次复现能够顺利通关」，按**事故修复授权**解读，范围限 P1／P2（随 P1 收口）／P3（只读）／P6／P7 及下列 P8；P4／P5 不在此授权内（属 REQ-0212）。**同日**补齐 Spec／Plan／UAT；Day-0 证据不足曾撤回 S5；同日补证跑次 PASS 后升 `S5` |
 
 ## 来源与背景
 
@@ -42,7 +42,7 @@
 | P7 | 基线快照缺失时报「历史快照已缺失」并指向「全量重建索引」；仍阻断提交 | `publish-impact.test.ts` P7 |
 | P8 | 手动重建索引无度量／描述变化时写 `semanticExecutionStatus=confirmed` | `api.semantic-assets.reindex.test.ts`（grain-only 导入 → 权威 proven） |
 
-**套件／收口（2026-12-09）**：主 Spec／Plan／UAT 已登记；Day-0 跑次 **PASS**；开发台 **S5**；[收口记录](../../reviews/2026-12-09-req0225-s5-closure-record.md)。提交 `ae11df4f`。
+**套件／收口（2026-12-09）**：主 Spec／Plan／UAT 已登记；实现提交 `ae11df4f`。补证跑次 **PASS**；开发台 **S5**；[收口记录](../../reviews/2026-12-09-req0225-s5-closure-record.md)。原 Day-0 因证据不足保留为 FAIL 底账。
 
 **仍不在本条出口**：启动期自检横幅／P3 管理侧 UI；WebUI 浏览器臂（本批无前端改动）；客户现网运维恢复。≠ 可上线。
 

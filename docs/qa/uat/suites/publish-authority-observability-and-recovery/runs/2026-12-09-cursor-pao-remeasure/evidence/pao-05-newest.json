@@ -1,0 +1,10 @@
+{
+  "id": "idx_20261209_132259_427_c089ed00",
+  "trigger": "webui_manual_reindex",
+  "activationStatus": "confirmed",
+  "semanticExecutionStatus": "confirmed",
+  "files": [
+    "{\"targetPath\":\"semantic-layer/demo-mysql/superstore_orders.yaml\",\"kind\":\"semanticSource\",\"sha256\":\"350bd3421535eea524dd6e491b6695ac0473f95e3db48ae993ed857296d38d85\",\"overwritten\":true}"
+  ],
+  "touchesSemanticLayer": true
+}

@@ -1,2 +1,0 @@
-{"ok":false,"error":"paths_missing","sidecar":null,"baselinePath":null}
-

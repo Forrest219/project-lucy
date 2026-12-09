@@ -1,0 +1,85 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+{"level":30,"time":1796822618616,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61227","remoteAddress":"::ffff:127.0.0.1","remotePort":61228},"msg":"incoming request"}
+{"level":30,"time":1796822618640,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":22.85162500000024,"msg":"request completed"}
+{"level":30,"time":1796822618903,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61229","remoteAddress":"::ffff:127.0.0.1","remotePort":61230},"msg":"incoming request"}
+{"level":30,"time":1796822618914,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":11.241500000000087,"msg":"request completed"}
+{"level":30,"time":1796822618917,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61231","remoteAddress":"::ffff:127.0.0.1","remotePort":61232},"msg":"incoming request"}
+{"level":30,"time":1796822618940,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":22.626000000000204,"msg":"request completed"}
+{"level":30,"time":1796822619167,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61233","remoteAddress":"::ffff:127.0.0.1","remotePort":61234},"msg":"incoming request"}
+{"level":30,"time":1796822619196,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":28.417625000000044,"msg":"request completed"}
+{"level":30,"time":1796822619200,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61235","remoteAddress":"::ffff:127.0.0.1","remotePort":61236},"msg":"incoming request"}
+{"level":30,"time":1796822619216,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":15.477666000000681,"msg":"request completed"}
+{"level":30,"time":1796822619443,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61242","remoteAddress":"::ffff:127.0.0.1","remotePort":61243},"msg":"incoming request"}
+{"level":30,"time":1796822619460,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":16.166707999999744,"msg":"request completed"}
+{"level":30,"time":1796822619461,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61244","remoteAddress":"::ffff:127.0.0.1","remotePort":61245},"msg":"incoming request"}
+{"level":30,"time":1796822619461,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":0.7514579999997295,"msg":"request completed"}
+{"level":30,"time":1796822619652,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/sources/demo/chatbi/ai_intl_ad_daily/import","host":"127.0.0.1:61246","remoteAddress":"::ffff:127.0.0.1","remotePort":61247},"msg":"incoming request"}
+{"level":30,"time":1796822619715,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":62.95970800000032,"msg":"request completed"}
+{"level":30,"time":1796822619716,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61250","remoteAddress":"::ffff:127.0.0.1","remotePort":61251},"msg":"incoming request"}
+{"level":30,"time":1796822619730,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":14.098292000000583,"msg":"request completed"}
+{"level":30,"time":1796822619731,"pid":22621,"hostname":"localhost","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61254","remoteAddress":"::ffff:127.0.0.1","remotePort":61255},"msg":"incoming request"}
+{"level":30,"time":1796822619731,"pid":22621,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":0.41975000000002183,"msg":"request completed"}
+{"level":30,"time":1796822619732,"pid":22621,"hostname":"localhost","reqId":"req-4","req":{"method":"GET","url":"/api/diff","host":"127.0.0.1:61256","remoteAddress":"::ffff:127.0.0.1","remotePort":61257},"msg":"incoming request"}
+{"level":30,"time":1796822619735,"pid":22621,"hostname":"localhost","reqId":"req-4","res":{"statusCode":200},"responseTime":2.801917000000685,"msg":"request completed"}
+{"level":30,"time":1796822619942,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61262","remoteAddress":"::ffff:127.0.0.1","remotePort":61263},"msg":"incoming request"}
+{"level":30,"time":1796822620039,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":97.21341699999994,"msg":"request completed"}
+{"level":30,"time":1796822620040,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61267","remoteAddress":"::ffff:127.0.0.1","remotePort":61268},"msg":"incoming request"}
+{"level":30,"time":1796822620041,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":0.8299999999999272,"msg":"request completed"}
+{"level":30,"time":1796822620360,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/sources/demo/chatbi/ai_intl_ad_daily/import","host":"127.0.0.1:61275","remoteAddress":"::ffff:127.0.0.1","remotePort":61276},"msg":"incoming request"}
+{"level":30,"time":1796822620433,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":72.79625000000033,"msg":"request completed"}
+{"level":30,"time":1796822620434,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61284","remoteAddress":"::ffff:127.0.0.1","remotePort":61285},"msg":"incoming request"}
+{"level":30,"time":1796822620456,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":21.939915999999357,"msg":"request completed"}
+{"level":30,"time":1796822620456,"pid":22621,"hostname":"localhost","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61286","remoteAddress":"::ffff:127.0.0.1","remotePort":61287},"msg":"incoming request"}
+{"level":30,"time":1796822620457,"pid":22621,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":0.4179579999999987,"msg":"request completed"}
+{"level":30,"time":1796822620721,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/sources/demo/chatbi/ai_intl_ad_daily/import","host":"127.0.0.1:61299","remoteAddress":"::ffff:127.0.0.1","remotePort":61300},"msg":"incoming request"}
+{"level":30,"time":1796822620790,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":68.91062499999953,"msg":"request completed"}
+{"level":30,"time":1796822620792,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61303","remoteAddress":"::ffff:127.0.0.1","remotePort":61304},"msg":"incoming request"}
+{"level":30,"time":1796822620820,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":27.978041999999732,"msg":"request completed"}
+{"level":30,"time":1796822620821,"pid":22621,"hostname":"localhost","reqId":"req-3","req":{"method":"GET","url":"/api/diff","host":"127.0.0.1:61306","remoteAddress":"::ffff:127.0.0.1","remotePort":61307},"msg":"incoming request"}
+{"level":30,"time":1796822620828,"pid":22621,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":6.99370799999997,"msg":"request completed"}
+{"level":30,"time":1796822621047,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/connections/mysql-aliyun/schemas/remove","host":"127.0.0.1:61320","remoteAddress":"::ffff:127.0.0.1","remotePort":61321},"msg":"incoming request"}
+{"level":30,"time":1796822621080,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":32.26829199999975,"msg":"request completed"}
+{"level":30,"time":1796822621081,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/sources/mysql-aliyun/chatbi/ai_intl_ad_daily/import","host":"127.0.0.1:61322","remoteAddress":"::ffff:127.0.0.1","remotePort":61323},"msg":"incoming request"}
+{"level":30,"time":1796822621148,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":67.04266699999971,"msg":"request completed"}
+{"level":30,"time":1796822621149,"pid":22621,"hostname":"localhost","reqId":"req-3","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61326","remoteAddress":"::ffff:127.0.0.1","remotePort":61327},"msg":"incoming request"}
+{"level":30,"time":1796822621168,"pid":22621,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":18.80829199999971,"msg":"request completed"}
+{"level":30,"time":1796822621173,"pid":22621,"hostname":"localhost","reqId":"req-4","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61329","remoteAddress":"::ffff:127.0.0.1","remotePort":61330},"msg":"incoming request"}
+{"level":30,"time":1796822621173,"pid":22621,"hostname":"localhost","reqId":"req-4","res":{"statusCode":200},"responseTime":0.6127500000002328,"msg":"request completed"}
+{"level":30,"time":1796822621174,"pid":22621,"hostname":"localhost","reqId":"req-5","req":{"method":"GET","url":"/api/diff","host":"127.0.0.1:61331","remoteAddress":"::ffff:127.0.0.1","remotePort":61332},"msg":"incoming request"}
+{"level":30,"time":1796822621179,"pid":22621,"hostname":"localhost","reqId":"req-5","res":{"statusCode":200},"responseTime":4.76983300000029,"msg":"request completed"}
+{"level":30,"time":1796822621680,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61343","remoteAddress":"::ffff:127.0.0.1","remotePort":61344},"msg":"incoming request"}
+{"level":30,"time":1796822621681,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":409},"responseTime":0.5847089999988384,"msg":"request completed"}
+{"level":30,"time":1796822621682,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61345","remoteAddress":"::ffff:127.0.0.1","remotePort":61346},"msg":"incoming request"}
+{"level":30,"time":1796822621688,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":6.265165999999226,"msg":"request completed"}
+{"level":30,"time":1796822621689,"pid":22621,"hostname":"localhost","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61347","remoteAddress":"::ffff:127.0.0.1","remotePort":61348},"msg":"incoming request"}
+{"level":30,"time":1796822621689,"pid":22621,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":0.3040419999997539,"msg":"request completed"}
+{"level":30,"time":1796822621886,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"GET","url":"/api/semantic-assets/releases","host":"127.0.0.1:61361","remoteAddress":"::ffff:127.0.0.1","remotePort":61362},"msg":"incoming request"}
+{"level":30,"time":1796822621886,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":0.3523750000003929,"msg":"request completed"}
+{"level":30,"time":1796822622169,"pid":22621,"hostname":"localhost","reqId":"req-1","req":{"method":"GET","url":"/api/semantic-assets/releases?trigger=webui_publish&limit=1&offset=0","host":"127.0.0.1:61371","remoteAddress":"::ffff:127.0.0.1","remotePort":61372},"msg":"incoming request"}
+{"level":30,"time":1796822622170,"pid":22621,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":0.5227919999997539,"msg":"request completed"}
+{"level":30,"time":1796822622171,"pid":22621,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/releases?reindexStatus=failed","host":"127.0.0.1:61373","remoteAddress":"::ffff:127.0.0.1","remotePort":61374},"msg":"incoming request"}
+{"level":30,"time":1796822622171,"pid":22621,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":0.36824999999953434,"msg":"request completed"}
+{"level":30,"time":1796822622172,"pid":22621,"hostname":"localhost","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/releases/export.csv?trigger=webui_manual_reindex","host":"127.0.0.1:61375","remoteAddress":"::ffff:127.0.0.1","remotePort":61376},"msg":"incoming request"}
+{"level":30,"time":1796822622177,"pid":22621,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":5.274209000001065,"msg":"request completed"}
+{"level":30,"time":1796822624618,"pid":23662,"hostname":"localhost","reqId":"req-1","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:61387","remoteAddress":"::ffff:127.0.0.1","remotePort":61388},"msg":"incoming request"}
+{"level":30,"time":1796822624620,"pid":23662,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":2.1900000000000546,"msg":"request completed"}
+{"level":30,"time":1796822624623,"pid":23662,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:61389","remoteAddress":"::ffff:127.0.0.1","remotePort":61390},"msg":"incoming request"}
+{"level":30,"time":1796822624624,"pid":23662,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":0.37933300000008785,"msg":"request completed"}
+{"level":30,"time":1796822624832,"pid":23662,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61391","remoteAddress":"::ffff:127.0.0.1","remotePort":61392},"msg":"incoming request"}
+{"level":30,"time":1796822624850,"pid":23662,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":18.225584000000026,"msg":"request completed"}
+{"level":30,"time":1796822624851,"pid":23662,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:61393","remoteAddress":"::ffff:127.0.0.1","remotePort":61394},"msg":"incoming request"}
+{"level":30,"time":1796822624853,"pid":23662,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":1.8465419999999995,"msg":"request completed"}
+{"level":30,"time":1796822625056,"pid":23662,"hostname":"localhost","reqId":"req-1","req":{"method":"POST","url":"/api/semantic-assets/reindex","host":"127.0.0.1:61396","remoteAddress":"::ffff:127.0.0.1","remotePort":61397},"msg":"incoming request"}
+{"level":30,"time":1796822625069,"pid":23662,"hostname":"localhost","reqId":"req-1","res":{"statusCode":200},"responseTime":12.89758299999994,"msg":"request completed"}
+{"level":30,"time":1796822625070,"pid":23662,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:61398","remoteAddress":"::ffff:127.0.0.1","remotePort":61399},"msg":"incoming request"}
+{"level":30,"time":1796822625071,"pid":23662,"hostname":"localhost","reqId":"req-2","res":{"statusCode":200},"responseTime":0.8927499999999782,"msg":"request completed"}
+{"level":30,"time":1796822625166,"pid":23662,"hostname":"localhost","reqId":"req-3","req":{"method":"GET","url":"/api/semantic-assets/publish-authority","host":"127.0.0.1:61400","remoteAddress":"::ffff:127.0.0.1","remotePort":61401},"msg":"incoming request"}
+{"level":30,"time":1796822625167,"pid":23662,"hostname":"localhost","reqId":"req-3","res":{"statusCode":200},"responseTime":0.9756670000001577,"msg":"request completed"}
+
+ Test Files  4 passed (4)
+      Tests  36 passed (36)
+   Start at  21:23:33
+   Duration  12.75s (transform 2.84s, setup 1.03s, import 835ms, tests 10.53s, environment 0ms)
+

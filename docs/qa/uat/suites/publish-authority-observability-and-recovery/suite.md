@@ -8,7 +8,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261209-publish-authority-observability-and-recovery-spec.md) · [Plan](../../../../plans/lucy-20261209-publish-authority-observability-and-recovery-plan.md) · [正文](../../../../backlog/entries/REQ-0225-publish-authority-observability-and-recovery.md) · [交叉验证](../../../../reviews/2026-12-09-hive-partition-detail-field-investigation.md) |
 | 环境 | 本机 Docker demo（lean 可跑 Day-0）；真实 HTTP API；纯 MCP 明细臂（PAO-07）；无浏览器必做臂 |
 | 验收面 | `suite-faces.json`：`faces=[api,mcp]`、`tier=strict` |
-| 结果 | **PASS**（S5｜[2026-12-09-cursor-pao-day0](runs/2026-12-09-cursor-pao-day0/report.md)；PAO-R0／01–08 全 PASS；[收口](../../../../reviews/2026-12-09-req0225-s5-closure-record.md)。≠ 可上线） |
+| 结果 | **PASS**（S5｜[2026-12-09-cursor-pao-remeasure](runs/2026-12-09-cursor-pao-remeasure/report.md)；原 Day-0 [FAIL 底账](runs/2026-12-09-cursor-pao-day0/report.md)；[收口](../../../../reviews/2026-12-09-req0225-s5-closure-record.md)。≠ 可上线） |
 
 ## 夹具与执行前置
 
@@ -47,4 +47,5 @@
 
 ## 跑次
 
-- [2026-12-09-cursor-pao-day0](runs/2026-12-09-cursor-pao-day0/report.md) — **PASS**
+- [2026-12-09-cursor-pao-remeasure](runs/2026-12-09-cursor-pao-remeasure/report.md) — **PASS**（收口依据）
+- [2026-12-09-cursor-pao-day0](runs/2026-12-09-cursor-pao-day0/report.md) — **FAIL**（证据不足底账；已由 remasure 替代）
