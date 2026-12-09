@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy 运行路径的重复计算与读取治理 |
 | 文档类型 | Plan |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-02 |
 | 撰写人 | Codex |
 | 委托人 | xingchen |
@@ -12,8 +12,8 @@
 | 适用范围 | 0.40 运行路径去冗余、同镜像验证与既有合同回归 |
 | 输出位置 | docs/plans/lucy-20261202-runtime-work-deduplication-plan.md |
 | 稳定 ID | REQ-0173 |
-| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
-| 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。 |
+| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)）已 PASS；v1.1 增量（SC-09 至 SC-13 与 RWD-FUP-01，统一架构合同 §10 W1a）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），本 Plan「X-11 控制面冻结」 控制面冻结经 Codex CLI 终审通过后开工；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。v1.1 增量 W1a：委托人 2026-12-09 授权在 `lucy-v0.41` 当前工作树实施，逐单元独立代码审查；Docker 重建与验证在全部单元合入后统一进行。 |
 | 验收 | [UAT 套件](../qa/uat/suites/runtime-work-deduplication/suite.md) · [执行用例](../qa/uat/suites/runtime-work-deduplication/cases.md)，覆盖 Day-0 与 SC-01 至 SC-08 |
 
 ## 目标
@@ -43,6 +43,62 @@
 | T08 局部并压验收 | T01–T07 与通过 Day-0 的同一基线／候选。用 RWD-08 固定 173 的治理和问数负载 | SC-08。受影响操作正确、纯 MCP 成交、回执收敛与相对性能各自判定。最终镜像与 REQ-0171／0172 可交叉关联跑次 |
 
 首批为 T01–T04，第二批为 T05–T07。不同任务复用现有自动化的正常入口，专项计数和负控绑各自阶段。权限和问数的回归结论通过后再合并任务，最后统一构建候选。
+
+## v1.1 增量：W1a（统一架构合同 §10）
+
+对应 Spec v1.1 的 SC-09 至 SC-13 与需求池 RWD-FUP-01。W1a 开工前，下方「X-11 控制面冻结」须经 Codex CLI 终审通过（合同 §12）。每个工作单元先写失败测试，再改实现，改完过独立代码审查。Docker 重建与正式跑次在全部单元合入后统一进行，不逐单元重建。
+
+| 工作单元 | 修改入口 | 单元验证 | 正式验收 |
+|---|---|---|---|
+| T09 同代目录单飞 | `webui/server/proxy/catalog-cache.ts`：L2 未命中按 L2 键登记在途构建，同键并发请求共享一次；失败或旧代构建按实例条件移除；调用方取消只结束本次等待。增加计数 `catalogPayloadBuilds` | 同 Agent 同代 10 个并发冷调用构建 = 1；失败后同键重试重新构建；一个订阅者取消不影响其余；代次变化后不复用旧构建 | SC-13 |
+| T10 启用表目录摘要 | `webui/server/enabled-tables.ts` `schemaDirDigest` 改用 `metaSignature`（size、mtimeMs、ino、ctimeMs），与 `catalog-yaml-cache.ts` 同口径 | 同长度改写并拨回 mtime 后缓存失效（修复前失败） | RWD-FUP-01；SC-11 F1／F2 读侧 |
+| T11 治理读 SQL 有界 | `tokens.ts`、`admin/agent-statistics-queries.ts`、`admin/agents.ts`、`admin/audit.ts`、`admin/agent-statistics-display.ts`：最近使用改为按用户＋令牌前缀走索引 `LIMIT 1`；`config_change_log` 加 `(target_id, ts)` 索引；统计预取三档合并 | 固定夹具上改前／改后输出逐字段等价；`EXPLAIN QUERY PLAN` 走索引、无无界窗口 | SC-12 |
+| T12 整份文档去重 | Agent／角色写路径共享同一已解析快照；WAL 读端整份渲染与规范摘要按 WAL 修订号 memo；GET 不做冷证明重算 | 单次写入整份处理计数 ≤ 2；同修订号渲染与摘要各 1 次；`test:equivalence` 通过；锁内次序与 `previewProof` 不变 | SC-09 |
+| T13 冷启动分批 | `commitSplitReadOnlyPolicy`、`reloadCatalog` 分批让出事件循环；编译后 manifest JSON 按源 sha256 命中，校验不符回到 YAML；`yaml-parse-async.ts` 设 `resourceLimits` | 篡改／截断 JSON 回到 YAML 且结论一致；就绪不提前 | SC-10 |
+| T14 已提交目录索引 | 新模块 `webui/server/catalog/catalog-index.ts`：`CatalogIndex`、`committedCatalogIndex()`、`strictCatalogRevalidate()`、来源冻结状态；HTTP 读取路径 200 冻结状态，动作路径 D 类 503 `CatalogIndexUnavailable`；同进程（兼容载体）MCP 消费 | 按下方冻结稿逐条故障注入（F1–F8 与状态转换） | SC-11（控制面与兼容载体分项） |
+
+REQ-0171 W1c（I-171-CAT）在 T14 定出 `CatalogIndex` 类型后进行，见 REQ-0171 Plan。分进程数据面消费属 W1b，不在本增量。
+
+### X-11 控制面冻结（待 Codex CLI 终审）
+
+**权威与粒度。** 目录索引的输入是语义层下 `**/_schema/*.yaml` 的实际字节，与 `buildSourceMapFromDisk`（`webui/server/proxy/acl.ts:422-486`）及 KTX 读取的文件集合相同。每个 Manifest 文件是一个证明单元，记录 `{relPath, sha256, verifiedAt}`；来源状态取其所在文件的状态，「只冻结受影响来源」即只冻结该文件声明的来源。stat、mtime、watcher 只触发重验，不用于续期。发布证明快路径仅在 `assessPublishReuse` 返回 `enabled`（`webui/server/publish-authority.ts:776-800`）时启用；现行部署无围栏校验器，W1a 一律按宿主可改树处理，发布证明快路径登记为后续项，不作已实现主张。
+
+**类型。**
+
+```text
+CatalogIndex {
+  generation: number            // 本进程单调递增
+  digest: string                // sha256(按 relPath 排序的 relPath + 文件 sha256)；冻结沿用的文件按上一代 sha256 计入
+  sourceMap: SourceMapState     // 由同一组字节构建，version = sourceMapDigest(forward)
+  files: Map<relPath, { sha256, verifiedAt, sources: forwardKey[] }>
+  periodMs: number              // 提案 60_000，X0 校准
+}
+committedCatalogIndex(now) -> { state: "unavailable" }
+                            | { state: "ready", index, sourceState(forwardKey) }
+sourceState = { state: "available" }
+            | { state: "frozen", reason, retryAfterMs }
+reason ∈ proof_expired | change_detected | revalidation_failed | invalid_content
+```
+
+**状态转换（控制面）。**
+
+| 触发 | 处理 | 结果 |
+|---|---|---|
+| 周期到点（`periodMs`）或 stat／watcher 事件 | 读全部文件字节并算 sha256 | 见下三行 |
+| 全部摘要与已提交一致 | 这些文件 `verifiedAt = now` | 续期，不换代，不通知数据面换代 |
+| 有文件新增、删除或摘要不同 | 这些文件立即标 `change_detected`，用刚读到的字节逐文件构建候选，校验解析结果、`compileError` 与重复来源 | 校验通过的变更整体原子替换为新代次（generation + 1）。解析失败的文件，以及跨文件重复来源名的冲突双方，标 `invalid_content`：沿用上一已提交代次的条目并保持冻结（不提供业务数据），其余文件照常换代或续期 |
+| 单个文件读失败（权限、符号链接越界、读时变化） | 该文件标 `revalidation_failed`，同样沿用上一代条目并保持冻结 | 其余文件照常续期或换代；该文件不阻塞其他文件的变更激活 |
+| 文件列表整体失败 | 不续期任何文件 | 到期后逐文件按 `proof_expired` 冻结 |
+| 读取时 `now > verifiedAt + 2 × periodMs` | 该文件按 `proof_expired` 冻结，同时触发一次严格重验 | 惰性判定，不依赖定时器；重验时延提案 ≤ 30 s |
+| 冻结来源被请求 | 触发严格重验（与在途重验合并） | 重验激活后原请求以原参数重试成交 |
+
+**并发与迟到。** 同时只有一个重验在途；新的触发若在在途重验开始之后发生，则排一次尾随重验，否则加入在途（与 `runtime/latest-coalescer.ts` 同口径：调用后才开始，无陈旧窗口）。每次重验在开始时记下 `generation`，提交时若当前代次已变，丢弃结果，不覆盖更新代次。
+
+**重启。** W1a 不持久化目录索引。控制面启动在就绪前完成首次严格构建；完成前 `committedCatalogIndex()` 为 `unavailable`，就绪判定沿用 `readyz` 真实语义，不因分批提前为真。数据面在重启窗内的行为属 W1b。
+
+**消费出口。** 控制面与兼容载体同进程的请求经 `committedCatalogIndex()` 判来源状态：HTTP 读取路径（目录 GET、`templates/batch`、Agent／角色预览、`preview-row-policy`、角色删除预检 `dryRun:true`）对冻结来源返回 200 与 `{state:"frozen", reason, retryAfterMs}`，不签发确认对象与 `previewProof`；动作路径在鉴权与已登记操作重放之后返回 D 类 503 `CatalogIndexUnavailable`；纯 MCP 返回 JSON-RPC 错误 `data.reason: catalog_index_unavailable:<reason>`、`data.retryable: true`。分页写出与冻结同时发生（合同 X-11 r8 AX7／r9 AX8）属预览缓存，随 W2 冻结，W1a 不实现分页预览缓存。
+
+**故障注入清单（单元与集成测试，W1a 内全部通过才算本项冻结生效）。** F1–F8 照 Spec SC-11 原文；另加：续期但摘要不变（不换代、`verifiedAt` 前移）；证明到期（列表失败持续两个周期后冻结，恢复后续期解冻）；重验进行中再改写（尾随重验得到最新字节）；迟到重验结果（旧代结果被丢弃）；单文件冻结时同连接其他文件的来源照常可用；尚无已提交索引时接口整体 `unavailable`。
 
 ## 验收
 

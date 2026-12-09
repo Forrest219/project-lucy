@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 单机控制面与数据面隔离、按角色索引求值与存储收敛 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.1 |
+| 版本 | v1.2 |
 | 撰写日期 | 2026-12-02（v1.1 修订 2026-12-06） |
 | 撰写人 | Gemini |
 | 委托人 | xingchen |
@@ -12,8 +12,8 @@
 | 适用范围 | 单机故障隔离一期实施计划，附企业级容量摸高与后续验收预案。执行范围见授权边界 |
 | 输出位置 | docs/plans/lucy-20261202-control-data-plane-decoupling-plan.md |
 | 稳定 ID | REQ-0171 |
-| 状态 | S4｜实现已落地，待验收（v1.0，[独立终审记录](../reviews/2026-12-02-req0171-v1-final-document-review.md)；v1.1 已批准推进 S5，新增 Wave 4，仍未 UAT PASS）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T6](../reviews/2026-12-05-s4-b1-t6-static-cr.md)、[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
-| 授权边界 | 委托人明确授权 REQ-0171 分任务实施、逐项代码审查、隔离 Docker 重建及真实浏览器和 MCP 压测。v1.1：委托人 2026-12-06 批准「推进到 S5：分进程 WAL 转为默认运行路径」，新增 Wave 4；S5 只在默认路径镜像终验通过后主张。 |
+| 状态 | S4｜实现已落地，待验收（v1.0，[独立终审记录](../reviews/2026-12-02-req0171-v1-final-document-review.md)；v1.1 已批准推进 S5，新增 Wave 4，仍未 UAT PASS）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T6](../reviews/2026-12-05-s4-b1-t6-static-cr.md)、[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)）已 PASS；v1.1 接口增量 I-171-CAT（统一架构合同 §10 W1c）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），在 REQ-0173 W1a 定出 `CatalogIndex` 类型后实施；v1.1 其余新增条款（W1b、W3）另待开发授权；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 授权边界 | 委托人明确授权 REQ-0171 分任务实施、逐项代码审查、隔离 Docker 重建及真实浏览器和 MCP 压测。v1.1：委托人 2026-12-06 批准「推进到 S5：分进程 WAL 转为默认运行路径」，新增 Wave 4；S5 只在默认路径镜像终验通过后主张。v1.1 W1c：委托人 2026-12-09 授权实施 I-171-CAT，逐单元独立代码审查，Docker 重建与验证统一后置。 |
 | 验收 | 单机按 SC-01 至 SC-09 分三波验收，Wave 4 在默认路径镜像上终验。门禁资源档以测试台套件 `2C/4Gi` 为准，`2C/2Gi` 历史口径单列分项。企业级按 200／300／500 活跃 Agent 分阶段取证，多副本验收以 REQ-0139 触发与授权为前置 |
 
 ## 目标
@@ -58,6 +58,15 @@
    - **强制门禁顺序不变**：切换后完整重跑 SC-04，再按 171-F 退场 REQ-0143 旧保护，然后全量回归。
    - **终验**：在默认路径镜像上重跑 CDP-01 至 CDP-09（至少 Day-0 与 SC-04／07／08／09），跑次落盘后同步测试台、Spec、需求台、e2e-ledger 与作战进度板。看门狗阈值按 cgroup 资源档推导并写明依据，不以放宽阈值掩盖缺陷。
    - 不涉及 Helm／K8s；客户交付形态另行立项。
+
+### v1.1 接口增量 W1c（I-171-CAT）
+
+| 工作单元 | 修改入口 | 单元验证 |
+|---|---|---|
+| W1c-1 依赖摘要 | `webui/server/access-store/policy-revisions.ts` 的 `PolicyDependencies` 增加可选 `catalogIndexDigest`；`access-store/wal-write-service.ts` 的依赖校验对该字段存在时按标识符校验，缺省时沿用现行 | 旧记录（无该字段）照常读写与回放；字段存在且非法时拒绝 |
+| W1c-2 捕获工件 | `webui/server/proxy/acl.ts` 的 `CapturedPreparation` 增加 `catalogIndex`，`sourceMap` 由它派生、不另存一份；`installConfirmedAclPreparation` 校验派生一致 | 捕获→安装往返等价；`catalogIndex` 与 `sourceMap` 不一致时 fail-closed |
+
+依赖 REQ-0173 Plan T14 的 `CatalogIndex` 类型。数据面实际消费属 W1b，本增量不改数据面行为，SC-14 仍记 `BLOCKED`。
 
 
 ## KSXC 分任务实施与审查
@@ -151,5 +160,6 @@ Wave 1 至 Wave 3 对应的 SC-01 至 SC-09 须在完整 `target-3m` `2C/4Gi` �
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.2 | 2026-12-09 | 新增「v1.1 接口增量 W1c（I-171-CAT）」任务表；状态行登记 W1c 开发授权（v1.1 其余新增条款另待授权） |
 | v1.1 | 2026-12-06 | 委托人批准推进到 S5：新增 Wave 4（默认运行路径切换与终验，S5 只在默认路径镜像终验通过后主张）；门禁资源档对齐测试台 `2C/4Gi`，`2C/2Gi` 单列；登记 D171-01～04 与跨条目内存根因取证 |
 | v1.0 | 2026-12-02 | 终稿（[独立终审记录](../reviews/2026-12-02-req0171-v1-final-document-review.md)） |

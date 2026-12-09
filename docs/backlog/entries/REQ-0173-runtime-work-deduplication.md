@@ -12,4 +12,11 @@
 
 **范围确认（2026-12-06）**：Ops 提交窗（`lucy_ops_connection_tables`／`ops-ktx-batch`／`ops-source-batch` 在 `withKtxYamlWriteLock` 内写 `ktx.yaml` → 目录重载 → 策略提交）在 `target-3m` 2C/4Gi 把控制面 RSS 冲越 640 MiB 并触发 `rss-replace`（[RWD-403 跑次](../../qa/uat/suites/runtime-work-deduplication/runs/2026-12-06-gday0-rwd-403/report.md)），并入本项「Ops 批处理」去重范围，由 REQ-0171 Plan v1.1 Wave 4 前置落地并在 RWD-D0 复验。同窗数据面 403 归 REQ-0171 D171-02。
 
+## 事故与跟进登记（2026-12-09，先登记再修）
+
+| 编号 | 事项 | 来源证据 | 去向 |
+|---|---|---|---|
+| RWD-INC-01 | `77b8f868` 让 `loadSourceMapSnapshot({ fresh: true })` 在 Manifest 树 size／mtimeMs 指纹不变时复用常驻来源映射，违反 Spec「mtime 不能作权威」；同长度改写并拨回 mtime 后鉴权仍按旧映射 | [错题](../../lessons/2026-12-09-source-map-size-mtime-reuse.md)；Spec 修订记录 2026-12-09 | 已修：委托人 2026-12-09 授权事故修复（D1），`6d4df3de` 回退复用分支、保留流式摘要并补反例回归；本机 OrbStack 重建后 Day-0 授权写必做子集与纯 MCP 主路径通过（MCP 兼容套件 NOT RUN） |
+| RWD-FUP-01 | `webui/server/admin/enabled-tables.ts:477-493` 的 `schemaDirDigest` 同样按 `name:mtimeMs:size` 判定是否复用扫描目录（60 秒 TTL），与 RWD-INC-01 同类，影响有上限 | 同上错题「未开」项 | 随 W1a（Spec SC-11 目录有效性，[统一架构合同](../../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10）实施；开发授权以 Spec 状态行为准 |
+
 [Spec](../../specs/lucy-20261202-runtime-work-deduplication-spec.md) · [Plan](../../plans/lucy-20261202-runtime-work-deduplication-plan.md) · [UAT](../../qa/uat/suites/runtime-work-deduplication/suite.md) · [执行用例](../../qa/uat/suites/runtime-work-deduplication/cases.md) · [常青需求池](../README.md)

@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md |
 | 稳定 ID | REQ-0171 |
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T6](../reviews/2026-12-05-s4-b1-t6-static-cr.md)、[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)）已 PASS；跨对象共同提交与 SC-05 写权转换已对齐 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)。WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
-| 授权边界 | 委托人已授权在 `lucy-v0.40` 独立 worktree 实施 REQ-0171，使用本机 KSXC 分任务开发并逐项审查。企业级多副本按 REQ-0139 独立立项与授权。 |
+| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T6](../reviews/2026-12-05-s4-b1-t6-static-cr.md)、[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)）已 PASS；跨对象共同提交与 SC-05 写权转换已对齐 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)。v1.1 接口增量 I-171-CAT（统一架构合同 §10 W1c）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），在 REQ-0173 W1a 定出 `CatalogIndex` 类型后实施；v1.1 其余新增条款（W1b、W3）另待开发授权；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 授权边界 | 委托人已授权在 `lucy-v0.40` 独立 worktree 实施 REQ-0171，使用本机 KSXC 分任务开发并逐项审查。企业级多副本按 REQ-0139 独立立项与授权。v1.1 W1c：委托人 2026-12-09 授权在 `lucy-v0.41` 当前工作树实施 I-171-CAT，逐单元独立代码审查，Docker 重建与验证统一后置。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 
 ## 修订记录
