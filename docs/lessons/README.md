@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-09 | 为 ops 窗口提速的 size／mtime 复用落到全部「现取」调用方：同长度改写且 mtime 被保留时，Role 预览与策略快照读到旧来源映射；测试缺「内容变而判据不变」反例 | `contract-stack` `gate-gap` `sev-med` | [2026-12-09-source-map-size-mtime-reuse.md](2026-12-09-source-map-size-mtime-reuse.md) |
 | 2026-12-06 | 并行分支各自分配稳定 ID，合并时池表只取一边：5 处撞号、7 份正文无池行，`inventory-stage` 只查池行不反查正文 | `gate-gap` `sev-med` | [2026-12-06-backlog-id-collision-and-merge-row-loss.md](2026-12-06-backlog-id-collision-and-merge-row-loss.md) |
 | 2026-12-06 | WAL 权威栈 UAT 灌数四陷阱：audit seed 默认容器名误写主栈（100 万行）、supervisor circuit 持久化恢复不 spawn、stage-access-wal 门闩拒绝二次导入、buildx 离线 digest 重打包差异 | `ops-delivery` `gate-gap` `sev-med` | [2026-12-06-gday0-uat-runbook-findings.md](2026-12-06-gday0-uat-runbook-findings.md) |
 | 2026-12-04 | demo 重建 31 分钟：supervisor apt 慢下载被 tail 隐藏，重跑又遇 builder／frontend 故障，health 顶层 ok 提前报成功 | `ops-delivery` `gate-gap` `sev-med` | [2026-12-04-demo-rebuild-hidden-download-and-readiness.md](2026-12-04-demo-rebuild-hidden-download-and-readiness.md) |
