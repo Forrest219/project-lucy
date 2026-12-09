@@ -3,6 +3,17 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-BILINGUAL-RETRIEVAL-RECALL": {
+      "dir": "bilingual-retrieval-recall",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证 REQ-0227 中英双语检索召回与英文零退化；性能臂（BRR-08）单独对照基线，问询热路径端到端基线仍归 UAT-MIP。"
+      }
+    },
     "UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY": {
       "dir": "publish-authority-observability-and-recovery",
       "faces": [

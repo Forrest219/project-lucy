@@ -1,0 +1,498 @@
+{
+  "summary": {
+    "wiki": {
+      "questions": 20,
+      "recallAtK": "6/20 = 30%",
+      "byTier": {
+        "L1": "0/4 = 0%",
+        "L3": "0/10 = 0%",
+        "L4": "3/3 = 100%",
+        "L5": "3/3 = 100%"
+      },
+      "mrr": "0.300",
+      "coverage": "5/10 = 50%",
+      "stability": "28/28 = 100%"
+    },
+    "skill": {
+      "questions": 13,
+      "recallAtK": "5/13 = 38%",
+      "byTier": {
+        "L1": "3/3 = 100%",
+        "L3": "0/5 = 0%",
+        "L4": "1/3 = 33%",
+        "L5": "1/2 = 50%"
+      },
+      "mrr": "0.385",
+      "coverage": "4/7 = 57%",
+      "stability": "28/28 = 100%"
+    },
+    "noise": {
+      "wikiNonEmpty": "0/4 = 0%",
+      "skillNonEmpty": "0/4 = 0%"
+    },
+    "l2ReportOnly": [
+      {
+        "id": "Z16",
+        "text": "赚了多少钱",
+        "wikiHit": false
+      }
+    ],
+    "intrusion": "0/24 = 0%"
+  },
+  "rows": [
+    {
+      "id": "Z01",
+      "text": "杜邦分析",
+      "lang": "zh",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-dupont-playbook"
+      ],
+      "expect_skill": [
+        "fx-dupont"
+      ],
+      "wiki": [],
+      "skill": [
+        "fx-dupont"
+      ],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z02",
+      "text": "杜邦分析怎么做",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-dupont-playbook"
+      ],
+      "expect_skill": [
+        "fx-dupont"
+      ],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z03",
+      "text": "自由现金流",
+      "lang": "zh",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_skill": [
+        "fx-fcf"
+      ],
+      "wiki": [],
+      "skill": [
+        "fx-fcf"
+      ],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z04",
+      "text": "自由现金流怎么算",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_skill": [
+        "fx-fcf"
+      ],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z05",
+      "text": "资本开支的符号怎么处理",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_skill": [],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z06",
+      "text": "毛利率口径是什么",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "expect_skill": [
+        "fx-margin-trend"
+      ],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z07",
+      "text": "毛利占比",
+      "lang": "zh",
+      "tier": "L1",
+      "expect_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "expect_skill": [],
+      "note": "页面“同义词”表已声明该说法，属字面召回",
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z08",
+      "text": "归母净利润和净利润总额有什么区别",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-net-profit-attributable"
+      ],
+      "expect_skill": [],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z09",
+      "text": "财报数值是什么单位",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-units-and-periods"
+      ],
+      "expect_skill": [],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z10",
+      "text": "季度数据能和年度数据相加吗",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-units-and-periods"
+      ],
+      "expect_skill": [],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z11",
+      "text": "毛利率下降是不是因为成本上升",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "fx-causality-boundaries"
+      ],
+      "expect_skill": [],
+      "accept_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z12",
+      "text": "帮我对比本期和对照期的利润表",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [],
+      "expect_skill": [
+        "fx-pl-compare"
+      ],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z13",
+      "text": "亏损订单",
+      "lang": "zh",
+      "tier": "L1",
+      "expect_wiki": [
+        "retail-orders-playbook"
+      ],
+      "expect_skill": [
+        "fx-retail-discount"
+      ],
+      "wiki": [],
+      "skill": [
+        "fx-retail-discount"
+      ],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z14",
+      "text": "配送超时率怎么算",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "logistics-delivery-playbook"
+      ],
+      "expect_skill": [],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z15",
+      "text": "迟到怎么统计",
+      "lang": "zh",
+      "tier": "L3",
+      "expect_wiki": [
+        "hr-attendance-playbook"
+      ],
+      "expect_skill": [
+        "fx-attendance-anomaly"
+      ],
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "Z16",
+      "text": "赚了多少钱",
+      "lang": "zh",
+      "tier": "L2",
+      "expect_wiki": [
+        "fx-net-profit-attributable"
+      ],
+      "expect_skill": [],
+      "report_only": true,
+      "note": "页面不含该字面，真同义，不计入 L1/L3 门槛",
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "M01",
+      "text": "free cash flow 自由现金流",
+      "lang": "mixed",
+      "tier": "L4",
+      "expect_wiki": [
+        "fx-free-cash-flow-playbook",
+        "fx-cash-flow-glossary-en"
+      ],
+      "expect_skill": [
+        "fx-fcf"
+      ],
+      "wiki": [
+        "fx-cash-flow-glossary-en",
+        "fx-free-cash-flow-playbook"
+      ],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "M02",
+      "text": "ROE 分解",
+      "lang": "mixed",
+      "tier": "L4",
+      "expect_wiki": [
+        "fx-dupont-playbook"
+      ],
+      "expect_skill": [
+        "fx-dupont"
+      ],
+      "wiki": [
+        "fx-dupont-playbook",
+        "fx-net-profit-attributable"
+      ],
+      "skill": [
+        "fx-dupont"
+      ],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "M03",
+      "text": "gross margin 毛利率",
+      "lang": "mixed",
+      "tier": "L4",
+      "expect_wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "expect_skill": [
+        "fx-margin-trend"
+      ],
+      "wiki": [
+        "fx-gross-margin-playbook"
+      ],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "E01",
+      "text": "free cash flow",
+      "lang": "en",
+      "tier": "L5",
+      "expect_wiki": [
+        "fx-cash-flow-glossary-en",
+        "fx-free-cash-flow-playbook"
+      ],
+      "expect_skill": [],
+      "wiki": [
+        "fx-cash-flow-glossary-en",
+        "fx-free-cash-flow-playbook"
+      ],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "E02",
+      "text": "operating cash flow",
+      "lang": "en",
+      "tier": "L5",
+      "expect_wiki": [
+        "fx-cash-flow-glossary-en"
+      ],
+      "expect_skill": [],
+      "wiki": [
+        "fx-cash-flow-glossary-en",
+        "fx-free-cash-flow-playbook"
+      ],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "E03",
+      "text": "count distinct order_id",
+      "lang": "en",
+      "tier": "L5",
+      "expect_wiki": [
+        "retail-orders-playbook"
+      ],
+      "expect_skill": [],
+      "wiki": [
+        "retail-orders-playbook"
+      ],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "E04",
+      "text": "ar aging",
+      "lang": "en",
+      "tier": "L5",
+      "expect_wiki": [],
+      "expect_skill": [
+        "fx-ar-aging"
+      ],
+      "wiki": [
+        "fx-cash-flow-glossary-en",
+        "fx-causality-boundaries",
+        "fx-gross-margin-playbook",
+        "fx-net-profit-attributable"
+      ],
+      "skill": [
+        "fx-ar-aging"
+      ],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "E05",
+      "text": "how do I analyze ar aging",
+      "lang": "en",
+      "tier": "L5",
+      "expect_wiki": [],
+      "expect_skill": [
+        "fx-ar-aging"
+      ],
+      "note": "英文整句对照：证明 Skill 整串子串匹配的弱点与语言无关",
+      "wiki": [
+        "fx-cash-flow-glossary-en",
+        "fx-causality-boundaries",
+        "fx-gross-margin-playbook",
+        "fx-net-profit-attributable",
+        "fx-dupont-playbook"
+      ],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "X01",
+      "text": "今天天气怎么样",
+      "lang": "zh",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_skill": [],
+      "note": "无关问题：不应召回任何业务页（噪声率）",
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "X02",
+      "text": "这个是多少",
+      "lang": "zh",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_skill": [],
+      "note": "无关问题：不应召回任何业务页（噪声率）",
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "X03",
+      "text": "帮我写一首诗",
+      "lang": "zh",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_skill": [],
+      "note": "无关问题：不应召回任何业务页（噪声率）",
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    },
+    {
+      "id": "X04",
+      "text": "你好",
+      "lang": "zh",
+      "tier": "N",
+      "expect_wiki": [],
+      "expect_skill": [],
+      "note": "无关问题：不应召回任何业务页（噪声率）",
+      "wiki": [],
+      "skill": [],
+      "wikiStable": true,
+      "skillStable": true
+    }
+  ]
+}

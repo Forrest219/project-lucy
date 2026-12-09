@@ -107,10 +107,13 @@ RUN sh /tmp/docker-build-mirrors.sh npm install -g "@kaelio/ktx@${KTX_VERSION}"
 COPY scripts/runtime/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-mysql-starrocks-compat.js
 COPY scripts/runtime/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-notion-client-cjs.js
 COPY scripts/runtime/patch-ktx-duckdb-json-safe-compat.cjs /tmp/patch-ktx-duckdb-json-safe-compat.cjs
+# REQ-0227: Chinese-aware query term extraction (build fails on unsupported KTX version / missing anchor).
+COPY scripts/runtime/patch-ktx-cjk-search-normalizer.cjs /tmp/patch-ktx-cjk-search-normalizer.cjs
 RUN node /tmp/patch-ktx-mysql-starrocks-compat.js \
   && node /tmp/patch-ktx-notion-client-cjs.js \
   && node /tmp/patch-ktx-duckdb-json-safe-compat.cjs \
-  && rm /tmp/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-duckdb-json-safe-compat.cjs
+  && node /tmp/patch-ktx-cjk-search-normalizer.cjs \
+  && rm /tmp/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-duckdb-json-safe-compat.cjs /tmp/patch-ktx-cjk-search-normalizer.cjs
 
 
 # K8s upgrade contract: run as UID 10001 to match legacy PVC ownership (.git).

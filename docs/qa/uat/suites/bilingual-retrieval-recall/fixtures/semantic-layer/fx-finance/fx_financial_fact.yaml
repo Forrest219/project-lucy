@@ -1,0 +1,54 @@
+name: fx_financial_fact
+table: fx.fx_financial_fact
+descriptions:
+  db: 示例云公司财报标准化财务指标事实表（合成夹具，非真实数据）
+  ai: Synthetic long-form financial fact table for retrieval tests. One canonical metric value per company, statement type, report period and item code.
+grain:
+  - company_code
+  - report_period
+  - item_code
+columns:
+  - name: company_code
+    type: string
+    descriptions:
+      db: 公司代码
+  - name: report_period
+    type: string
+    descriptions:
+      db: 报告期，如 2024FY 或 2026Q1
+  - name: item_code
+    type: string
+    descriptions:
+      db: 稳定财务指标编码
+  - name: metric_value
+    type: number
+    descriptions:
+      db: 原披露数值，保持财报披露符号
+  - name: unit
+    type: string
+    descriptions:
+      db: 数值单位，当前为 THOUSAND
+joins: []
+measures:
+  - name: total_revenue
+    expr: max(case when item_code = 'IS_TOTAL_REVENUE' then metric_value end)
+    description: 营业收入，单位为人民币千元。必须按单个报告期查询，禁止跨报告期求和。
+  - name: gross_profit
+    expr: max(case when item_code = 'IS_GROSS_PROFIT' then metric_value end)
+    description: 毛利润，单位为人民币千元。
+  - name: gross_margin
+    expr: max(case when item_code = 'IS_GROSS_PROFIT' then metric_value end) / nullif(max(case when item_code = 'IS_TOTAL_REVENUE' then metric_value end), 0)
+    description: 毛利率，按同一报告期毛利润除以营业收入重新计算；禁止对各行毛利率求平均。
+  - name: attributable_parent_net_profit
+    expr: max(case when item_code = 'IS_NET_PROFIT_ATTRIBUTABLE_PARENT' then metric_value end)
+    description: 归属于控股股东的净利润或亏损，亏损保留负数。
+  - name: net_operating_cash_flow
+    expr: max(case when item_code = 'CF_NET_CASH_OPERATING' then metric_value end)
+    description: 经营活动现金流量净额，单位为人民币千元。
+  - name: simple_free_cash_flow
+    expr: max(case when item_code = 'CF_NET_CASH_OPERATING' then metric_value end) + max(case when item_code = 'CF_PURCHASES_PROPERTY_EQUIPMENT' then metric_value end)
+    description: 简化自由现金流，经营现金流加资本开支现金流（源数据为负数）。
+segments:
+  - name: annual_periods
+    expr: report_period like '%FY'
+    description: 仅年度报告期。

@@ -1,0 +1,36 @@
+name: fx_orders
+table: fx.fx_orders
+descriptions:
+  db: 合成零售订单明细（检索夹具，非真实数据）
+grain:
+  - order_id
+  - line_no
+columns:
+  - name: order_id
+    type: string
+    descriptions:
+      db: 订单号
+  - name: line_no
+    type: number
+    descriptions:
+      db: 行号
+  - name: sales
+    type: number
+    descriptions:
+      db: 销售额
+  - name: profit
+    type: number
+    descriptions:
+      db: 利润
+joins: []
+measures:
+  - name: total_sales
+    expr: sum(sales)
+    description: 销售总额。
+  - name: order_count
+    expr: count(distinct order_id)
+    description: 订单数。必须用 COUNT(DISTINCT order_id)。
+segments:
+  - name: loss_rows
+    expr: profit < 0
+    description: 亏损明细行。
