@@ -17,6 +17,7 @@ import {
 } from "../proxy/ingress-reconcile.js";
 import { AUDIT_PROJECTOR_NAME } from "../security/projector.js";
 import { openSecurityStore } from "../security/store.js";
+import type { SecurityEvent } from "../security/types.js";
 import {
   configureAuditTestFaultsForTests,
   consumeProjectionWriteFailure,
@@ -132,6 +133,44 @@ function insertSop(
       "INSERT INTO security_operation_projection (operation_id, state, last_seq, detail) VALUES (?, ?, 10, ?)"
     )
     .run(operationId, state, detail);
+}
+
+function receivedEvent(seq: number, endpointId: string | null = "mcp-http"): SecurityEvent {
+  return {
+    seq,
+    eventId: `op-${seq}:received`,
+    operationId: `op-${seq}`,
+    phase: "received",
+    actor: "u1",
+    actorType: "agent",
+    networkInfo: "",
+    sessionFingerprint: "",
+    traceId: "",
+    policyVersion: "",
+    contextVersion: "",
+    objectHash: "",
+    verdict: "received",
+    resultSummary: JSON.stringify({ endpoint_id: endpointId }),
+    auditEventKind: null,
+    endpointId,
+    createdAt: WINDOW_START + seq * 1_000
+  };
+}
+
+function fakeLedgerStore(events: readonly SecurityEvent[]) {
+  return {
+    maxEventSeq: () => ({ ok: true as const, value: events[events.length - 1]?.seq ?? 0 }),
+    listReceivedEventsBySeqRange: (afterSeq: number, maxSeq: number, limit: number) => ({
+      ok: true as const,
+      value: events.filter((event) => event.seq > afterSeq && event.seq <= maxSeq).slice(0, limit)
+    }),
+    lastEventSeqByOperations: (operationIds: readonly string[]) => ({
+      ok: true as const,
+      value: Object.fromEntries(
+        operationIds.map((operationId) => [operationId, Number(operationId.slice(3)) + 10])
+      )
+    })
+  } as unknown as Parameters<typeof readIngressLedgerWindow>[0];
 }
 
 describe("REQ-0219 D3 current write health", () => {
@@ -273,6 +312,44 @@ describe("REQ-0219 D4 reconciliation", () => {
       sopRows: [sopRow("op-1", "delivered"), sopRow("op-2", "delivered")]
     });
     expect(third.lateCount).toBe(1);
+  });
+
+  it("keeps settled gap keys through a pending recompute and counts later resolutions", () => {
+    const first = reconcileIngressWindow({
+      ...baseInput,
+      ledgerEntries: [ledgerEntry("op-1"), ledgerEntry("op-2")],
+      accessRows: [accessRow("op-1")],
+      sopRows: [sopRow("op-1", "delivered")]
+    });
+    expect(first.state).toBe("settled");
+    expect(first.missingKeys).toEqual(["op-2"]);
+    expect(first.noTerminalKeys).toEqual(["op-2"]);
+
+    const pending = reconcileIngressWindow({
+      ...baseInput,
+      nowMs: WINDOW_END + 60_000,
+      previous: first,
+      ledgerEntries: [ledgerEntry("op-1"), ledgerEntry("op-2")],
+      accessRows: [accessRow("op-1")],
+      sopRows: [sopRow("op-1", "delivered")],
+      liveOperationIds: new Set(["op-1"])
+    });
+    expect(pending.state).toBe("pending");
+    expect(pending.missingKeys).toEqual(["op-2"]);
+    expect(pending.noTerminalKeys).toEqual(["op-2"]);
+    expect(pending.lateCount).toBe(0);
+
+    const late = reconcileIngressWindow({
+      ...baseInput,
+      previous: pending,
+      ledgerEntries: [ledgerEntry("op-1"), ledgerEntry("op-2")],
+      accessRows: [accessRow("op-1"), accessRow("op-2")],
+      sopRows: [sopRow("op-1", "delivered"), sopRow("op-2", "delivered")]
+    });
+    expect(late.state).toBe("settled");
+    expect(late.missingKeys).toEqual([]);
+    expect(late.noTerminalKeys).toEqual([]);
+    expect(late.lateCount).toBe(1);
   });
 
   it("applies the retention cutoff per ingress, not per window", () => {
@@ -489,6 +566,7 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
         phase: "received",
         actor: "u1",
         actorType: "mcp",
+        endpointId: "mcp-http",
         resultSummary: JSON.stringify({ endpoint_id: "mcp-http", attempt_id: "a1", method: "tools/call" })
       });
       expect(received.ok).toBe(true);
@@ -501,7 +579,7 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
       });
       expect(admitted.ok).toBe(true);
       const before = opened.value.maxEventSeq();
-      const window = readIngressLedgerWindow(opened.value, WINDOW_START, WINDOW_END);
+      const window = await readIngressLedgerWindow(opened.value, WINDOW_START, WINDOW_END);
       expect(window.ok).toBe(true);
       if (!window.ok) throw new Error(window.reason);
       expect(window.value.maxLedgerSeq).toBe(2);
@@ -518,5 +596,78 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
       opened.value.close();
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("reads the same entries in batches and yields between batches", async () => {
+    const events = Array.from({ length: 7 }, (_, index) => receivedEvent(index + 1));
+    const store = fakeLedgerStore(events);
+    const whole = await readIngressLedgerWindow(store, WINDOW_START, WINDOW_END, {
+      batchSize: 100,
+      yield: async () => {}
+    });
+    let yields = 0;
+    const batched = await readIngressLedgerWindow(store, WINDOW_START, WINDOW_END, {
+      batchSize: 2,
+      yield: async () => {
+        yields += 1;
+      }
+    });
+    expect(batched.ok).toBe(true);
+    expect(whole.ok).toBe(true);
+    if (!batched.ok || !whole.ok) throw new Error("expected reads to complete");
+    expect(batched.value.entries).toEqual(whole.value.entries);
+    expect(batched.value.maxLedgerSeq).toBe(7);
+    expect(yields).toBeGreaterThan(0);
+  });
+
+  it("stops at the read budget, keeps the window pending, and resumes", async () => {
+    const events = Array.from({ length: 7 }, (_, index) => receivedEvent(index + 1));
+    const store = fakeLedgerStore(events);
+    let clock = 0;
+    const partial = await readIngressLedgerWindow(store, WINDOW_START, WINDOW_END, {
+      batchSize: 2,
+      budgetMs: 15,
+      now: () => clock,
+      yield: async () => {
+        clock += 10;
+      }
+    });
+    expect(partial.ok).toBe(false);
+    if (partial.ok) throw new Error("expected budget stop");
+    expect(partial.reason).toBe("read_budget_exceeded");
+    expect(partial.resume?.afterSeq).toBe(4);
+
+    const pending = reconcileIngressWindow({
+      windowStartMs: WINDOW_START,
+      windowEndMs: WINDOW_END,
+      nowMs: SETTLED_NOW,
+      retentionCutoffMs: WINDOW_START,
+      ledgerEntries: [],
+      windowMaxLedgerSeq: 7,
+      sopCursor: 1000,
+      accessRows: [],
+      sopRows: [],
+      liveOperationIds: new Set(),
+      readBudgetExceeded: true
+    });
+    expect(pending.state).toBe("pending");
+    expect(pending.pendingReasons).toEqual(["read_budget_exceeded"]);
+
+    const resumed = await readIngressLedgerWindow(store, WINDOW_START, WINDOW_END, {
+      budgetMs: 1_000,
+      now: () => clock,
+      resume: partial.resume
+    });
+    expect(resumed.ok).toBe(true);
+    if (!resumed.ok) throw new Error(resumed.reason);
+    expect(resumed.value.entries).toHaveLength(7);
+  });
+
+  it("excludes received rows without an HTTP ingress endpoint", async () => {
+    const events = [receivedEvent(1), receivedEvent(2, null), receivedEvent(3, "stdio")];
+    const window = await readIngressLedgerWindow(fakeLedgerStore(events), WINDOW_START, WINDOW_END);
+    expect(window.ok).toBe(true);
+    if (!window.ok) throw new Error(window.reason);
+    expect(window.value.entries.map((entry) => entry.operationId)).toEqual(["op-1"]);
   });
 });

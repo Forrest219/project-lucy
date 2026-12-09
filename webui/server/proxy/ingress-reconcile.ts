@@ -15,10 +15,13 @@ import type Database from "better-sqlite3";
 import type { SecurityEvent, SecurityResult } from "../security/types.js";
 import { AUDIT_PROJECTOR_NAME } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
+import { ENDPOINT_REGISTRY, isEndpointId } from "./ingress-registry.js";
 
 export const INGRESS_RECONCILE_WINDOW_MS = 60 * 60_000;
 export const INGRESS_SETTLE_GRACE_MS = 15 * 60_000;
 export const INGRESS_RETENTION_MS = 365 * 24 * 60 * 60_000;
+export const INGRESS_LEDGER_READ_BATCH_SIZE = 500;
+export const INGRESS_LEDGER_READ_BUDGET_MS = 1_000;
 
 /** Persistent per-window summary. Bounded by the §2.4 "reconcile results" row. */
 export const INGRESS_RECONCILE_TABLE = "ingress_reconcile_window";
@@ -26,7 +29,7 @@ export const INGRESS_RECONCILE_TABLE = "ingress_reconcile_window";
 const TERMINAL_PROJECTION_STATES = new Set(["delivered", "failed", "interrupted"]);
 
 export type IngressReconcileState = "pending" | "settled";
-export type IngressPendingReason = "in_flight" | "cursor_lag";
+export type IngressPendingReason = "in_flight" | "cursor_lag" | "read_budget_exceeded";
 
 export type IngressReconcileSummary = {
   windowStartMs: number;
@@ -86,6 +89,8 @@ export type IngressReconcileWindowInput = {
   sopRows: ReadonlyArray<SecurityOperationProjectionRow>;
   liveOperationIds: ReadonlySet<string>;
   previous?: IngressReconcileSummary;
+  /** The window read hit its time budget; keep the window pending. */
+  readBudgetExceeded?: boolean;
 };
 
 export type IngressDeliveryTerminal =
@@ -191,12 +196,17 @@ export function reconcileIngressWindow(
   const eligibleIds = new Set(eligible.map((entry) => entry.operationId));
   const live = eligible.filter((entry) => input.liveOperationIds.has(entry.operationId));
   const cursorLag = input.sopCursor < input.windowMaxLedgerSeq;
-  const settled = input.nowMs >= input.windowEndMs + INGRESS_SETTLE_GRACE_MS && live.length === 0 && !cursorLag;
+  const settled =
+    input.nowMs >= input.windowEndMs + INGRESS_SETTLE_GRACE_MS &&
+    live.length === 0 &&
+    !cursorLag &&
+    !input.readBudgetExceeded;
 
   if (!settled) {
     const pendingReasons: IngressPendingReason[] = [];
     if (live.length > 0) pendingReasons.push("in_flight");
     if (cursorLag) pendingReasons.push("cursor_lag");
+    if (input.readBudgetExceeded) pendingReasons.push("read_budget_exceeded");
     return {
       windowStartMs: input.windowStartMs,
       windowEndMs: input.windowEndMs,
@@ -204,14 +214,14 @@ export function reconcileIngressWindow(
       pendingReasons,
       oldestLiveAtMs: live.length > 0 ? Math.min(...live.map((entry) => entry.receivedAt)) : undefined,
       ingressCount: eligible.length,
-      missingCount: 0,
-      duplicateCount: 0,
-      noTerminalCount: 0,
-      missingKeys: [],
-      duplicateKeys: [],
-      noTerminalKeys: [],
+      missingCount: input.previous?.missingCount ?? 0,
+      duplicateCount: input.previous?.duplicateCount ?? 0,
+      noTerminalCount: input.previous?.noTerminalCount ?? 0,
+      missingKeys: input.previous?.missingKeys ?? [],
+      duplicateKeys: input.previous?.duplicateKeys ?? [],
+      noTerminalKeys: input.previous?.noTerminalKeys ?? [],
       lateCount: input.previous?.lateCount ?? 0,
-      metadataOnlyCount: 0,
+      metadataOnlyCount: input.previous?.metadataOnlyCount ?? 0,
       settledAtMs: input.previous?.settledAtMs,
       updatedAtMs: input.nowMs
     };
@@ -244,7 +254,7 @@ export function reconcileIngressWindow(
   }
 
   let lateCount = input.previous?.lateCount ?? 0;
-  if (input.previous?.state === "settled") {
+  if (input.previous) {
     const resolved = new Set<string>();
     for (const key of input.previous.missingKeys) if (!missing.has(key)) resolved.add(key);
     for (const key of input.previous.noTerminalKeys) if (!noTerminal.has(key)) resolved.add(key);
@@ -445,6 +455,7 @@ export type RunIngressReconcileInput = {
   ledgerEntries: ReadonlyArray<IngressLedgerRecord>;
   windowMaxLedgerSeq: number;
   liveOperationIds: ReadonlySet<string>;
+  readBudgetExceeded?: boolean;
 };
 
 /**
@@ -524,9 +535,26 @@ export type IngressLedgerWindow = {
   maxLedgerSeq: number;
 };
 
-type LedgerWindowResult =
+export type IngressLedgerReadResume = {
+  afterSeq: number;
+  maxLedgerSeq: number;
+  received: SecurityEvent[];
+  lastSeq: Record<string, number>;
+  lastSeqOffset: number;
+  stage: "events" | "last_seq";
+};
+
+export type IngressLedgerReadOptions = {
+  batchSize?: number;
+  budgetMs?: number;
+  now?: () => number;
+  yield?: () => Promise<void>;
+  resume?: IngressLedgerReadResume;
+};
+
+export type LedgerWindowResult =
   | { ok: true; value: IngressLedgerWindow }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; resume?: IngressLedgerReadResume };
 
 function parseSummary(raw: string): Record<string, unknown> {
   try {
@@ -540,28 +568,109 @@ function parseSummary(raw: string): Record<string, unknown> {
 /**
  * Read the HTTP ingress set for a window from the canonical ledger. Read-only:
  * no `received`, cursor, or recovery event is written here.
+ *
+ * Batches are seq-cursor bounded and yield between batches. The time budget
+ * returns `read_budget_exceeded` with a resume checkpoint; callers must keep
+ * the window pending instead of settling a partial read.
+ *
+ * HTTP universe: `appendIngressReceived` is the only writer of `received`
+ * (`webui/server/proxy/mcp-proxy.ts:10832`, the HTTP ingress route). The
+ * ledger endpoint field is still checked so a non-HTTP writer cannot enter
+ * the canonical set.
  */
-export function readIngressLedgerWindow(
+export async function readIngressLedgerWindow(
   store: SecurityStore,
   windowStartMs: number,
-  windowEndMs: number
-): LedgerWindowResult {
-  const events: SecurityResult<SecurityEvent[]> = store.listEventsBetween(windowStartMs, windowEndMs);
-  if (!events.ok) return { ok: false, reason: `list_events_failed:${events.reason}` };
-  const received = events.value.filter((event) => event.phase === "received");
-  if (received.length === 0) return { ok: true, value: { entries: [], maxLedgerSeq: 0 } };
-  const lastSeq = store.lastEventSeqByOperations(received.map((event) => event.operationId));
-  if (!lastSeq.ok) return { ok: false, reason: `last_seq_failed:${lastSeq.reason}` };
+  windowEndMs: number,
+  options: IngressLedgerReadOptions = {}
+): Promise<LedgerWindowResult> {
+  const batchSize = Math.max(1, Math.min(options.batchSize ?? INGRESS_LEDGER_READ_BATCH_SIZE, 1_000));
+  const budgetMs = options.budgetMs ?? INGRESS_LEDGER_READ_BUDGET_MS;
+  const now = options.now ?? Date.now;
+  const yieldToEventLoop =
+    options.yield ?? (() => new Promise<void>((resolve) => setImmediate(resolve)));
+  const startedAt = now();
+
+  const resume = options.resume;
+  let maxLedgerSeq = resume?.maxLedgerSeq;
+  if (maxLedgerSeq === undefined) {
+    const max = store.maxEventSeq();
+    if (!max.ok) return { ok: false, reason: `max_seq_failed:${max.reason}` };
+    maxLedgerSeq = max.value;
+  }
+  if (maxLedgerSeq === 0) return { ok: true, value: { entries: [], maxLedgerSeq: 0 } };
+
+  let afterSeq = resume?.afterSeq ?? 0;
+  const received: SecurityEvent[] = resume?.received ? [...resume.received] : [];
+  let stage: IngressLedgerReadResume["stage"] = resume?.stage ?? "events";
+
+  const checkpoint = (
+    reason: string,
+    nextAfterSeq: number,
+    lastSeq: Record<string, number> = resume?.lastSeq ?? {},
+    lastSeqOffset = resume?.lastSeqOffset ?? 0
+  ): LedgerWindowResult => ({
+    ok: false,
+    reason,
+    resume: {
+      afterSeq: nextAfterSeq,
+      maxLedgerSeq,
+      received,
+      lastSeq,
+      lastSeqOffset,
+      stage
+    }
+  });
+
+  if (stage === "events") {
+    while (afterSeq < maxLedgerSeq) {
+      if (now() - startedAt > budgetMs) {
+        return checkpoint("read_budget_exceeded", afterSeq);
+      }
+      const events: SecurityResult<SecurityEvent[]> = store.listReceivedEventsBySeqRange(
+        afterSeq,
+        maxLedgerSeq,
+        batchSize
+      );
+      if (!events.ok) return { ok: false, reason: `list_events_failed:${events.reason}` };
+      if (events.value.length === 0) break;
+      for (const event of events.value) {
+        if (!isHttpIngressEvent(event)) continue;
+        if (event.createdAt < windowStartMs || event.createdAt >= windowEndMs) continue;
+        received.push(event);
+      }
+      afterSeq = events.value[events.value.length - 1]!.seq;
+      if (events.value.length < batchSize) break;
+      await yieldToEventLoop();
+    }
+    stage = "last_seq";
+  }
+
+  const lastSeq: Record<string, number> = { ...(resume?.lastSeq ?? {}) };
+  let lastSeqOffset = resume?.lastSeqOffset ?? 0;
+  const operationIds = received.map((event) => event.operationId);
+  while (lastSeqOffset < operationIds.length) {
+    if (now() - startedAt > budgetMs) {
+      return checkpoint("read_budget_exceeded", afterSeq, lastSeq, lastSeqOffset);
+    }
+    const part = operationIds.slice(lastSeqOffset, lastSeqOffset + batchSize);
+    const marks = store.lastEventSeqByOperations(part);
+    if (!marks.ok) return { ok: false, reason: `last_seq_failed:${marks.reason}` };
+    Object.assign(lastSeq, marks.value);
+    lastSeqOffset += part.length;
+    if (lastSeqOffset < operationIds.length) await yieldToEventLoop();
+  }
+
   return {
     ok: true,
     value: {
-      maxLedgerSeq: Math.max(...events.value.map((event) => event.seq)),
+      maxLedgerSeq,
       entries: received.map((event) => {
         const summary = parseSummary(event.resultSummary);
         return {
           operationId: event.operationId,
           receivedAt: event.createdAt,
-          lastLedgerSeq: lastSeq.value[event.operationId] ?? event.seq,
+          lastLedgerSeq: lastSeq[event.operationId] ?? event.seq,
           actor: event.actor,
           actorType: event.actorType,
           endpointId: typeof summary.endpoint_id === "string" ? summary.endpoint_id : undefined,
@@ -572,4 +681,10 @@ export function readIngressLedgerWindow(
       })
     }
   };
+}
+
+function isHttpIngressEvent(event: SecurityEvent): boolean {
+  const endpointId = event.endpointId;
+  if (!isEndpointId(endpointId)) return false;
+  return ENDPOINT_REGISTRY[endpointId].transport !== "stdio";
 }

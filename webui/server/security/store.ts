@@ -642,17 +642,27 @@ export class SecurityStore {
   }
 
   /**
-   * REQ-0219 D4 — read-only ledger window for ingress reconciliation.
-   * Bounded by the caller; the query never writes to `security.sqlite`.
+   * REQ-0219 D4 — bounded, read-only `received` scan for ingress reconciliation.
+   *
+   * `security_events` has no index on `created_at`; the only usable cursor is
+   * the implicit `seq` primary-key index. Callers therefore advance by seq and
+   * apply the window/endpoint filter in memory. The query never writes to
+   * `security.sqlite` and never changes its schema.
    */
-  listEventsBetween(startCreatedAt: number, endCreatedAt: number): SecurityResult<SecurityEvent[]> {
+  listReceivedEventsBySeqRange(
+    afterSeq: number,
+    maxSeq: number,
+    limit = 500
+  ): SecurityResult<SecurityEvent[]> {
     return this.read((db) =>
       (
         db
           .prepare(
-            "SELECT * FROM security_events WHERE created_at >= ? AND created_at < ? ORDER BY seq ASC"
+            `SELECT * FROM security_events
+              WHERE phase = 'received' AND seq > ? AND seq <= ?
+              ORDER BY seq ASC LIMIT ?`
           )
-          .all(startCreatedAt, endCreatedAt) as Row[]
+          .all(afterSeq, maxSeq, limit) as Row[]
       ).map(eventFromRow)
     );
   }
