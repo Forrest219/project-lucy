@@ -1,0 +1,55 @@
+2026-12-09T16:43:56.546Z events offset before restart=18865
+2026-12-09T16:43:56.627Z docker stop
+2026-12-09T16:43:57.218Z docker start (T0)
+2026-12-09T16:43:57.491Z rss sampler started
+2026-12-09T16:44:12.858Z first readyz 200 at 15460 ms; control plane {"pid":293,"generation":8,"phase":"ready"}
+2026-12-09T16:49:13.032Z steady window samples=60 non200=0; end state {"pid":293,"generation":8,"phase":"ready"}
+{
+  "tier": "target-10k",
+  "container": "lucy-w1a-scale-lucy-1",
+  "t0": "2026-12-09T16:43:57.218Z",
+  "eventsOffset": 18865,
+  "readyElapsedMs": 15460,
+  "readyPolls": 16,
+  "steadySamples": 60,
+  "steadyNon200": [],
+  "readyState": {
+    "pid": 293,
+    "generation": 8,
+    "phase": "ready"
+  },
+  "endState": {
+    "pid": 293,
+    "generation": 8,
+    "phase": "ready"
+  },
+  "pidGenStable": true,
+  "steadyAll200": true,
+  "preStartEvents": [
+    {
+      "ts": "2026-12-09T16:43:56.708Z",
+      "type": "child_exit",
+      "pid": 431,
+      "generation": 7,
+      "detail": {
+        "code": 0,
+        "reason": "drain",
+        "signal": ""
+      }
+    }
+  ],
+  "controlPlaneEvents": 4,
+  "singleGeneration": true,
+  "startupTimeouts": 0,
+  "rss": {
+    "samples": 0,
+    "peakKiB": 0,
+    "peakMiB": 0,
+    "peakAtMs": null
+  },
+  "hardGates": {
+    "onceReady": true,
+    "zeroReplace": true,
+    "steadyReadyz": true
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "pages": [
+    "agents#1 2471ms rows=50 api=503:625ms/200:1945ms/200:11ms",
+    "agents#2 823ms rows=50 api=200:23ms/200:21ms/200:13ms/200:16ms/503:2ms",
+    "agents#3 821ms rows=50 api=200:112ms/503:2ms/200:62ms/200:112ms",
+    "roles#1 1840ms rows=50 api=503:787ms/200:1501ms",
+    "roles#2 815ms rows=50 api=200:12ms/200:18ms/503:4ms/200:11ms",
+    "roles#3 836ms rows=50 api=200:10ms/200:9ms/503:4ms/200:10ms",
+    "tokens#1 827ms rows=50 api=200:265ms/200:236ms/503:275ms/200:342ms",
+    "tokens#2 827ms rows=50 api=200:325ms/503:269ms/200:355ms",
+    "tokens#3 917ms rows=50 api=503:245ms/200:677ms"
+  ],
+  "save": {
+    "previewMs": 1316,
+    "previewApi": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/roles/uat_w1a_role",
+        "status": 200,
+        "ms": 812
+      }
+    ],
+    "actionToResultVisibleMs": 2543,
+    "api": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/roles/uat_w1a_role",
+        "status": 200,
+        "ms": 2485
+      }
+    ],
+    "receipt": {
+      "http": 200,
+      "ok": true,
+      "status": "committed",
+      "written": true,
+      "persisted": true,
+      "runtimeAck": true,
+      "policyRuntimeAck": true,
+      "recoveryRequired": false,
+      "policyRev": 160,
+      "operationId": "d9ff3fca-96a9-41e4-9819-9d34736668ff"
+    }
+  },
+  "after": {
+    "roleToolsTab": "允许的 MCP 工具4",
+    "agentPermissionsVisibleMs": 1312,
+    "agentToolGrouping": "共 4 个已授予工具（分组只是展示分类，不改变授权）",
+    "agentShowsLucyQuery": true,
+    "tokensVisibleMs": 810,
+    "tokensRows": 50
+  }
+}

@@ -142,7 +142,7 @@
    - 改前／改后逐字段等价（降级授权的组件证据，改前基线为 T11 提交 `0c642a36` 的父提交）：先在候选 SHA 运行 `git diff 0c642a36^ <候选 SHA> -- webui/server/admin/agent-statistics-queries.ts webui/server/admin/agents.ts webui/server/admin/audit.ts`，留存输出，确认改动只落在 `queryLastUsedMapFromDb`（已配置令牌对分块）、`getLastBusinessUseMap` 与新增索引 `idx_ccl_target_ts`；时间线、`queryAgentStatsFromDb`、`queryGlobalActiveTokenCount` 语句文本未变。改动落到其他语句时，该语句的等价分项记 `BLOCKED`，补对照测试后重跑。对照测试：两类最近使用逐令牌对照改前 `ROW_NUMBER()` 语句；超过 4000 对的分块另由分块回归用例覆盖，只核分块条数与代表值，不作逐令牌等价；时间线与三档统计在同一审计库夹具、同一快照与固定 `asOf` 下，先在候选结构上读取，再删除 `idx_ccl_target_ts` 还原改前结构（断言计划不再使用该索引）后重读，时间线、各档统计、活跃令牌数与最近使用全部逐字段相等（用例 `timeline and three-range statistics are field-equal with and without the T11 config_change_log index`）。
    - 统计预取：首次三项任务，同一 TTL 内无新增请求（`agent-statistics-worker.test.ts`）。分进程只读栈 worker 上限为 1，后台预取关闭（`webui/server/admin/agent-statistics-display.ts` `workerLimit`），预取请求有界只以本步组件测试取证。
 2. Docker 臂（`target-3m`）：
-   - 前台打开令牌页与 Agent 列表，依次切换统计区间三档，再打开一个 Agent 详情；分列页面可用与 API 耗时，记录实际请求（`GET /api/admin/tokens`、`GET /api/admin/agents/statistics?range=…`、`GET /api/admin/agents/:userId?range=…`）及其响应。
+   - 前台打开令牌页与 Agent 列表，依次切换统计区间三档，再打开一个 Agent 详情；分列页面可用与 API 耗时，记录实际请求（`GET /api/admin/tokens`、`GET /api/admin/agents?range=…&page=…`（列表页，含统计摘要）、`GET /api/admin/agents/:userId?range=…`；若另有 `GET /api/admin/agents/statistics?range=…` 亦登记）及其响应。
    - 一致快照：停写窗口内用容器内 Node 与 `better-sqlite3` 的在线备份（`db.backup(<副本路径>)`）取审计库快照（WAL 模式，不直接复制主文件），并另存同刻访问配置快照；登记快照时刻作为共同 `asOf`。
    - 在快照副本上，用候选 SHA 源码中的生产语句，以 `asOf` 推出的三档窗口端点及快照中的用户与令牌前缀为绑定值做 `EXPLAIN QUERY PLAN`，判定同第 1 步。
    - 逐字段等价按降级授权以第 1 步组件测试为准。浏览器页面结果只用于体验与计时，不作等价对照（页面请求各自按当前时间取滚动窗口）。

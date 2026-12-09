@@ -1,0 +1,6 @@
+2026-12-09T16:43:56.546Z events offset before restart=18865
+2026-12-09T16:43:56.627Z docker stop
+2026-12-09T16:43:57.218Z docker start (T0)
+2026-12-09T16:43:57.491Z rss sampler started
+2026-12-09T16:44:12.858Z first readyz 200 at 15460 ms; control plane {"pid":293,"generation":8,"phase":"ready"}
+2026-12-09T16:49:13.032Z steady window samples=60 non200=0; end state {"pid":293,"generation":8,"phase":"ready"}

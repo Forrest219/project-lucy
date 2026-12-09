@@ -1,0 +1,77 @@
+{
+  "readSource": {
+    "http": 200,
+    "isError": false,
+    "result": {
+      "sourceName": "superstore_orders",
+      "yaml": "name: superstore_orders\ntable: dataforai.superstore_orders\ndescriptions:\n  db: Demo 超市订单 ODS 明细表\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\ngrain:\n  - row_id\ncolumns:\n  - name: row_id\n    type: number\n    descriptions:\n      db: 行 ID\n      ai: Surrogate integer key uniquely identifying each order line item row.\n  - name: order_id\n    type: string\n    descriptions:\n      db: 订单 ID\n      ai: Business key grouping multiple line items belonging to one order.\n  - name: order_date\n    type: time\n    role: time\n    descriptions:\n      db: 订单日期\n      ai: Date the customer placed the order.\n  - name: ship_date\n    type: time\n    role: time\n    descriptions:\n      db: 发货日期\n      ai: Date the order was dispatched for delivery.\n  - name: ship_mode\n    type: string\n    descriptions:\n      db: 装运模式\n      ai: Delivery speed tier chosen for the shipment.\n  - name: customer_id\n    type: string\n    descriptions:\n      db: 客户 ID\n      ai: Unique business identifier for the purchasing customer.\n  - name: customer_name\n    type: string\n    descriptions:\n      db: 客户名称\n      ai: Full name of the purchasing customer.\n  - name: segment\n    type: string\n    descriptions:\n      db: 细分\n      ai: Market segment of the customer.\n  - name: city\n    type: string\n    descriptions:\n      db: 城市\n      ai: City of the delivery destination.\n  - name: province\n    type: string\n    descriptions:\n      db: 省/自治区\n      ai: Province or autonomous region of the delivery address.\n  - name: country_region\n    type: string\n    descriptions:\n      db: 国家/地区\n      ai: Country or territory of the delivery destination.\n  - name: region\n    type: string\n    descriptions:\n      db: 区域\n      ai: Broad geographic sales region grouping multiple provinces.\n  - name: product_id\n    type: string\n    descriptions:\n      db: 产品 ID\n      ai: Unique identifier for the ordered product SKU.\n  - name: category\n    type: string\n    descriptions:\n      db: 类别\n      ai: Top-level product classification.\n  - name: sub_category\n    type: string\n    descriptions:\n      db: 子类别\n      ai: Second-level product classification.\n  - name: product_name\n    type: string\n    descriptions:\n      db: 产品名称\n      ai: Full descriptive name of the ordered product.\n  - name: sales\n    type: number\n    descriptions:\n      db: 销售额\n      ai: Total revenue for the line item after discount is applied.\n  - name: quantity\n    type: number\n    descriptions:\n      db: 数量\n      ai: Number of product units ordered in this line item.\n  - name: discount\n    type: number\n    descriptions:\n      db: 折扣\n      ai: Fractional discount rate applied to the line item price.\n  - name: profit\n    type: number\n    descriptions:\n      db: 利润\n      ai: Net profit earned on the line item after deducting costs.\n  - name: postal_code\n    type: string\n    descriptions:\n      db: 邮政编码\n      ai: Postal code of the delivery address.\n  - name: source_system\n    type: string\n    descriptions:\n      db: 来源系统\n      ai: Name of the originating system that provided this data.\n  - name: source_file\n    type: string\n    descriptions:\n      db: 来源文件\n      ai: File path of the source document from which data was loaded.\n  - name: source_sheet\n    type: string\n    descriptions:\n      db: 来源工作表\n      ai: Worksheet name within the source file containing this data.\n  - name: source_row_number\n    type: number\n    descriptions:\n      db: 来源文件行号\n      ai: Row number in the source file for lineage traceability.\n  - name: batch_id\n    type: string\n    descriptions:\n      db: 导入批次 ID\n      ai: Identifier for the ETL import batch that loaded this record.\n  - name: row_hash\n    type: string\n    descriptions:\n      db: 业务字段 SHA-256 哈希\n      ai: SHA-256 hash of business fields used for change detection.\n  - name: is_deleted\n    type: number\n    descriptions:\n      db: 逻辑删除标记\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\n  - name: created_at\n    type: time\n    role: time\n    descriptions:\n      db: 入库时间\n      ai: Timestamp when the record was first inserted into the database.\n  - name: updated_at\n    type: time\n    role: time\n    descriptions:\n      db: 更新时间\n      ai: Timestamp of the most recent update to the record.\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n"
+    }
+  },
+  "query": {
+    "http": 200,
+    "isError": false,
+    "result": {
+      "answer_verifiability": {
+        "schema_version": "1",
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "display": "demo-mysql.dataforai.superstore_orders"
+          }
+        ],
+        "caliber": {
+          "measures": [
+            "superstore_orders.order_count"
+          ],
+          "dimensions": [
+            "superstore_orders.region"
+          ],
+          "segments": [],
+          "orderBy": [],
+          "userFilters": [],
+          "systemConstraints": [],
+          "caliberBinding": {
+            "status": "none"
+          },
+          "omissions": {}
+        },
+        "cutoff": {
+          "status": "not_checked",
+          "note": "数据截止期未校验"
+        },
+        "carriers": {
+          "structuredContent": "projected"
+        }
+      },
+      "connectionId": "demo-mysql",
+      "dialect": "mysql",
+      "headers": [
+        "region",
+        "order_count"
+      ],
+      "rows": [
+        [
+          "Central South",
+          232
+        ],
+        [
+          "East",
+          371
+        ],
+        [
+          "Northeast",
+          213
+        ],
+        [
+          "Southwest",
+          184
+        ]
+      ],
+      "totalRows": 4,
+      "sql": "SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 100"
+    }
+  }
+}

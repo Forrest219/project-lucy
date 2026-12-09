@@ -1,0 +1,325 @@
+{
+  "agents": [
+    {
+      "id": "uat_ks_01",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_02",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_03",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_04",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_05",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_06",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_07",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_08",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_09",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_10",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_11",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_12",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_13",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_14",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_15",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_16",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_17",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_18",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_19",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_20",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_ctrl",
+      "role": "uat_ks_ctrl_role"
+    }
+  ],
+  "results": [
+    {
+      "step": "role uat_ks_role_1",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_role_2",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_role_3",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_role_4",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_ctrl_role",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "agent uat_ks_01",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_01",
+      "status": 200,
+      "ms": 1562
+    },
+    {
+      "step": "agent uat_ks_02",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_02",
+      "status": 200,
+      "ms": 1433
+    },
+    {
+      "step": "agent uat_ks_03",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_03",
+      "status": 200,
+      "ms": 2160
+    },
+    {
+      "step": "agent uat_ks_04",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_04",
+      "status": 200,
+      "ms": 1666
+    },
+    {
+      "step": "agent uat_ks_05",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_05",
+      "status": 200,
+      "ms": 1292
+    },
+    {
+      "step": "agent uat_ks_06",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_06",
+      "status": 200,
+      "ms": 1275
+    },
+    {
+      "step": "agent uat_ks_07",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_07",
+      "status": 200,
+      "ms": 1389
+    },
+    {
+      "step": "agent uat_ks_08",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_08",
+      "status": 200,
+      "ms": 1339
+    },
+    {
+      "step": "agent uat_ks_09",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_09",
+      "status": 200,
+      "ms": 1503
+    },
+    {
+      "step": "agent uat_ks_10",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_10",
+      "status": 200,
+      "ms": 1243
+    },
+    {
+      "step": "agent uat_ks_11",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_11",
+      "status": 200,
+      "ms": 1348
+    },
+    {
+      "step": "agent uat_ks_12",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_12",
+      "status": 200,
+      "ms": 1683
+    },
+    {
+      "step": "agent uat_ks_13",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_13",
+      "status": 200,
+      "ms": 1491
+    },
+    {
+      "step": "agent uat_ks_14",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_14",
+      "status": 200,
+      "ms": 2017
+    },
+    {
+      "step": "agent uat_ks_15",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_15",
+      "status": 200,
+      "ms": 2360
+    },
+    {
+      "step": "agent uat_ks_16",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_16",
+      "status": 200,
+      "ms": 1368
+    },
+    {
+      "step": "agent uat_ks_17",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_17",
+      "status": 200,
+      "ms": 1471
+    },
+    {
+      "step": "agent uat_ks_18",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_18",
+      "status": 200,
+      "ms": 1215
+    },
+    {
+      "step": "agent uat_ks_19",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_19",
+      "status": 200,
+      "ms": 1325
+    },
+    {
+      "step": "agent uat_ks_20",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_20",
+      "status": 200,
+      "ms": 1179
+    },
+    {
+      "step": "agent uat_ks_ctrl",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_ctrl",
+      "status": 200,
+      "ms": 2151
+    }
+  ]
+}

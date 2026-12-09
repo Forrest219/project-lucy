@@ -1,0 +1,1 @@
+MCP_COMPAT=SKIPPED (recreate --no-build diagnostic; not full upgrade compat UAT)

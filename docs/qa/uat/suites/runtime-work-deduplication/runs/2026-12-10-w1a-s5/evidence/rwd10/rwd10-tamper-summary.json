@@ -1,0 +1,487 @@
+{
+  "yaml": "/data/lucy/semantic-layer/demo-mysql/_schema/dataforai.yaml",
+  "steps": [
+    {
+      "kind": "truncate",
+      "restoredSha": "a72a121fb2be21235e37ae50953b6a8e3359d60845c7db6131f09f2b96716a07",
+      "corruptSha": "82d30c90df3959dad8fb87cfee3771f1832d0200c62da95cec9475da193c3ba6",
+      "changed": true,
+      "headerKept": true,
+      "field": null,
+      "restart": {
+        "tag": "tamper-truncate",
+        "restartedAt": "2026-12-09T16:50:04.486Z",
+        "readyMs": 7485,
+        "before": {
+          "pid": 1407,
+          "generation": 9,
+          "phase": "ready"
+        },
+        "after": {
+          "pid": 1674,
+          "generation": 10,
+          "phase": "ready"
+        },
+        "end": {
+          "pid": 1674,
+          "generation": 10,
+          "phase": "ready"
+        },
+        "onceReady": true,
+        "events": [
+          {
+            "ts": "2026-12-09T16:50:05.264Z",
+            "type": "child_exit",
+            "pid": 1407,
+            "generation": 9,
+            "detail": {
+              "code": 0,
+              "reason": "unexpected",
+              "signal": ""
+            }
+          },
+          {
+            "ts": "2026-12-09T16:50:06.453Z",
+            "type": "child_spawn",
+            "pid": 1674,
+            "generation": 10,
+            "detail": {
+              "reason": "backoff"
+            }
+          },
+          {
+            "ts": "2026-12-09T16:50:06.944Z",
+            "type": "budget_verify",
+            "pid": 1674,
+            "generation": 10,
+            "detail": {
+              "cpus": "11",
+              "nice": 10,
+              "threads": 24
+            }
+          },
+          {
+            "ts": "2026-12-09T16:50:11.465Z",
+            "type": "circuit_closed"
+          },
+          {
+            "ts": "2026-12-09T16:50:11.465Z",
+            "type": "child_ready",
+            "pid": 1674,
+            "generation": 10,
+            "detail": {
+              "afterMs": 4999
+            }
+          }
+        ]
+      },
+      "compare": {
+        "readSource": {
+          "ok": true,
+          "diff": []
+        },
+        "query": {
+          "ok": true,
+          "diff": [
+            "$"
+          ]
+        }
+      },
+      "yamlShaUnchanged": true,
+      "entryShaAfter": "a72a121fb2be21235e37ae50953b6a8e3359d60845c7db6131f09f2b96716a07"
+    },
+    {
+      "kind": "rewrite",
+      "restoredSha": "a72a121fb2be21235e37ae50953b6a8e3359d60845c7db6131f09f2b96716a07",
+      "corruptSha": "c147ee5bc1a10c79f7adf587f0c3c1e6ec5a5ef6711ac5c4b95abcb8f5f7455a",
+      "changed": true,
+      "headerKept": true,
+      "field": "table",
+      "restart": {
+        "tag": "tamper-rewrite",
+        "restartedAt": "2026-12-09T16:50:24.989Z",
+        "readyMs": 7412,
+        "before": {
+          "pid": 1674,
+          "generation": 10,
+          "phase": "ready"
+        },
+        "after": {
+          "pid": 1903,
+          "generation": 11,
+          "phase": "ready"
+        },
+        "end": {
+          "pid": 1903,
+          "generation": 11,
+          "phase": "ready"
+        },
+        "onceReady": true,
+        "events": [
+          {
+            "ts": "2026-12-09T16:50:25.036Z",
+            "type": "child_exit",
+            "pid": 1674,
+            "generation": 10,
+            "detail": {
+              "code": 0,
+              "reason": "unexpected",
+              "signal": ""
+            }
+          },
+          {
+            "ts": "2026-12-09T16:50:26.455Z",
+            "type": "child_spawn",
+            "pid": 1903,
+            "generation": 11,
+            "detail": {
+              "reason": "backoff"
+            }
+          },
+          {
+            "ts": "2026-12-09T16:50:26.943Z",
+            "type": "budget_verify",
+            "pid": 1903,
+            "generation": 11,
+            "detail": {
+              "cpus": "11",
+              "nice": 10,
+              "threads": 24
+            }
+          },
+          {
+            "ts": "2026-12-09T16:50:31.554Z",
+            "type": "circuit_closed"
+          },
+          {
+            "ts": "2026-12-09T16:50:31.554Z",
+            "type": "child_ready",
+            "pid": 1903,
+            "generation": 11,
+            "detail": {
+              "afterMs": 5000
+            }
+          }
+        ]
+      },
+      "compare": {
+        "readSource": {
+          "ok": true,
+          "diff": []
+        },
+        "query": {
+          "ok": true,
+          "diff": [
+            "$"
+          ]
+        }
+      },
+      "yamlShaUnchanged": true,
+      "entryShaAfter": "a72a121fb2be21235e37ae50953b6a8e3359d60845c7db6131f09f2b96716a07"
+    }
+  ],
+  "yamlSha": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+  "entry": "/data/lucy/.lucy-access/compiled-manifests/0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a.plain.json",
+  "clean": {
+    "tag": "clean",
+    "restartedAt": "2026-12-09T16:49:36.364Z",
+    "readyMs": 8432,
+    "before": {
+      "pid": 293,
+      "generation": 8,
+      "phase": "ready"
+    },
+    "after": {
+      "pid": 1407,
+      "generation": 9,
+      "phase": "ready"
+    },
+    "end": {
+      "pid": 1407,
+      "generation": 9,
+      "phase": "ready"
+    },
+    "onceReady": true,
+    "events": [
+      {
+        "ts": "2026-12-09T16:49:36.404Z",
+        "type": "child_exit",
+        "pid": 293,
+        "generation": 8,
+        "detail": {
+          "code": 0,
+          "reason": "unexpected",
+          "signal": ""
+        }
+      },
+      {
+        "ts": "2026-12-09T16:49:37.451Z",
+        "type": "child_spawn",
+        "pid": 1407,
+        "generation": 9,
+        "detail": {
+          "reason": "backoff"
+        }
+      },
+      {
+        "ts": "2026-12-09T16:49:37.945Z",
+        "type": "budget_verify",
+        "pid": 1407,
+        "generation": 9,
+        "detail": {
+          "cpus": "11",
+          "nice": 10,
+          "threads": 24
+        }
+      },
+      {
+        "ts": "2026-12-09T16:49:44.449Z",
+        "type": "circuit_closed"
+      },
+      {
+        "ts": "2026-12-09T16:49:44.449Z",
+        "type": "child_ready",
+        "pid": 1407,
+        "generation": 9,
+        "detail": {
+          "afterMs": 7002
+        }
+      }
+    ]
+  },
+  "entryExists": true,
+  "healthy": {
+    "sha": "a72a121fb2be21235e37ae50953b6a8e3359d60845c7db6131f09f2b96716a07",
+    "header": "{\"format\":\"lucy-compiled-manifest-v1\",\"sourceSha256\":\"0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a\",\"payloadSha256\":\"53cf044d801fde5199dd6b70bb5845ad8c439bce3a1182d3902d68bb00103443\"}",
+    "mode": "600"
+  },
+  "baseline": {
+    "readSource": {
+      "http": 200,
+      "isError": false
+    },
+    "query": {
+      "http": 503,
+      "isError": true
+    }
+  },
+  "restoredFinal": true,
+  "subdir": {
+    "modeSet": "755",
+    "restart": {
+      "tag": "subdir-0755",
+      "restartedAt": "2026-12-09T16:50:43.640Z",
+      "readyMs": 18248,
+      "before": {
+        "pid": 1903,
+        "generation": 11,
+        "phase": "ready"
+      },
+      "after": {
+        "pid": 2079,
+        "generation": 12,
+        "phase": "ready"
+      },
+      "end": {
+        "pid": 2079,
+        "generation": 12,
+        "phase": "ready"
+      },
+      "onceReady": true,
+      "events": [
+        {
+          "ts": "2026-12-09T16:50:43.692Z",
+          "type": "child_exit",
+          "pid": 1903,
+          "generation": 11,
+          "detail": {
+            "code": 0,
+            "reason": "unexpected",
+            "signal": ""
+          }
+        },
+        {
+          "ts": "2026-12-09T16:50:44.955Z",
+          "type": "child_spawn",
+          "pid": 2079,
+          "generation": 12,
+          "detail": {
+            "reason": "backoff"
+          }
+        },
+        {
+          "ts": "2026-12-09T16:50:45.446Z",
+          "type": "budget_verify",
+          "pid": 2079,
+          "generation": 12,
+          "detail": {
+            "cpus": "11",
+            "nice": 10,
+            "threads": 24
+          }
+        },
+        {
+          "ts": "2026-12-09T16:50:52.960Z",
+          "type": "budget_admission_pause",
+          "pid": 2079,
+          "generation": 12,
+          "detail": {
+            "pauseAtBytes": 603979776,
+            "procBreakdown": [
+              {
+                "pid": 2079,
+                "comm": "node",
+                "cmd": "node --max-old-space-size=384 --max-semi-space-size=8 --import tsx server/runtime/start-sp",
+                "rssBytes": 646148096
+              }
+            ],
+            "procs": 1,
+            "rssTreeBytes": 646148096
+          }
+        },
+        {
+          "ts": "2026-12-09T16:50:57.945Z",
+          "type": "budget_admission_resume",
+          "generation": 12,
+          "detail": {
+            "rssTreeBytes": 440311808
+          }
+        },
+        {
+          "ts": "2026-12-09T16:51:00.991Z",
+          "type": "circuit_closed"
+        },
+        {
+          "ts": "2026-12-09T16:51:00.991Z",
+          "type": "child_ready",
+          "pid": 2079,
+          "generation": 12,
+          "detail": {
+            "afterMs": 16002
+          }
+        },
+        {
+          "ts": "2026-12-09T16:51:02.461Z",
+          "type": "budget_admission_pause",
+          "pid": 2079,
+          "generation": 12,
+          "detail": {
+            "pauseAtBytes": 603979776,
+            "procBreakdown": [
+              {
+                "pid": 2079,
+                "comm": "node",
+                "cmd": "node --max-old-space-size=384 --max-semi-space-size=8 --import tsx server/runtime/start-sp",
+                "rssBytes": 496381952
+              },
+              {
+                "pid": 2234,
+                "comm": "node",
+                "cmd": "node /usr/local/bin/ktx admin runtime status",
+                "rssBytes": 129097728
+              },
+              {
+                "pid": 2257,
+                "comm": "uv",
+                "cmd": "/home/lucy/.ktx/runtime/uv/0.11.21/uv --version",
+                "rssBytes": 8192
+              }
+            ],
+            "procs": 3,
+            "rssTreeBytes": 625487872
+          }
+        },
+        {
+          "ts": "2026-12-09T16:51:04.447Z",
+          "type": "budget_admission_resume",
+          "generation": 12,
+          "detail": {
+            "rssTreeBytes": 496406528
+          }
+        }
+      ]
+    },
+    "logLine": 1,
+    "compare": {
+      "readSource": {
+        "ok": true,
+        "diff": []
+      },
+      "query": {
+        "ok": true,
+        "diff": [
+          "$"
+        ]
+      }
+    },
+    "newEntries": 1,
+    "modeRestored": "700",
+    "reenable": {
+      "tag": "subdir-restored",
+      "restartedAt": "2026-12-09T16:51:13.307Z",
+      "readyMs": 6290,
+      "before": {
+        "pid": 2079,
+        "generation": 12,
+        "phase": "ready"
+      },
+      "after": {
+        "pid": 2336,
+        "generation": 13,
+        "phase": "ready"
+      },
+      "end": {
+        "pid": 2336,
+        "generation": 13,
+        "phase": "ready"
+      },
+      "onceReady": true,
+      "events": [
+        {
+          "ts": "2026-12-09T16:51:13.354Z",
+          "type": "child_exit",
+          "pid": 2079,
+          "generation": 12,
+          "detail": {
+            "code": 0,
+            "reason": "unexpected",
+            "signal": ""
+          }
+        },
+        {
+          "ts": "2026-12-09T16:51:14.450Z",
+          "type": "child_spawn",
+          "pid": 2336,
+          "generation": 13,
+          "detail": {
+            "reason": "backoff"
+          }
+        },
+        {
+          "ts": "2026-12-09T16:51:14.944Z",
+          "type": "budget_verify",
+          "pid": 2336,
+          "generation": 13,
+          "detail": {
+            "cpus": "11",
+            "nice": 10,
+            "threads": 24
+          }
+        },
+        {
+          "ts": "2026-12-09T16:51:19.462Z",
+          "type": "circuit_closed"
+        },
+        {
+          "ts": "2026-12-09T16:51:19.462Z",
+          "type": "child_ready",
+          "pid": 2336,
+          "generation": 13,
+          "detail": {
+            "afterMs": 4999
+          }
+        }
+      ]
+    }
+  }
+}

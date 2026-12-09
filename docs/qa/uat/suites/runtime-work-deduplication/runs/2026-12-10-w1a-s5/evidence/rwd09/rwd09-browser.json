@@ -1,0 +1,306 @@
+{
+  "at": "2026-12-09T16:28:26.541Z",
+  "viewport": "1920x1080",
+  "headless": false,
+  "channel": "chrome",
+  "pages": [
+    {
+      "page": "agents",
+      "round": 1,
+      "contentVisibleMs": 2471,
+      "rows": 50,
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 625
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 1945
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/policy-runtime",
+          "status": 200,
+          "ms": 11
+        }
+      ]
+    },
+    {
+      "page": "agents",
+      "round": 2,
+      "contentVisibleMs": 823,
+      "rows": 50,
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 23
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 21
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/policy-runtime",
+          "status": 200,
+          "ms": 13
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 16
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 2
+        }
+      ]
+    },
+    {
+      "page": "agents",
+      "round": 3,
+      "contentVisibleMs": 821,
+      "rows": 50,
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 112
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 2
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/policy-runtime",
+          "status": 200,
+          "ms": 62
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 112
+        }
+      ]
+    },
+    {
+      "page": "roles",
+      "round": 1,
+      "contentVisibleMs": 1840,
+      "rows": 50,
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 787
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 1501
+        }
+      ]
+    },
+    {
+      "page": "roles",
+      "round": 2,
+      "contentVisibleMs": 815,
+      "rows": 50,
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 12
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 18
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 4
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 11
+        }
+      ]
+    },
+    {
+      "page": "roles",
+      "round": 3,
+      "contentVisibleMs": 836,
+      "rows": 50,
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 10
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 9
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 4
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false",
+          "status": 200,
+          "ms": 10
+        }
+      ]
+    },
+    {
+      "page": "tokens",
+      "round": 1,
+      "contentVisibleMs": 827,
+      "rows": 50,
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 265
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 236
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 275
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 342
+        }
+      ]
+    },
+    {
+      "page": "tokens",
+      "round": 2,
+      "contentVisibleMs": 827,
+      "rows": 50,
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 325
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 269
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 355
+        }
+      ]
+    },
+    {
+      "page": "tokens",
+      "round": 3,
+      "contentVisibleMs": 917,
+      "rows": 50,
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 503,
+          "ms": 245
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 677
+        }
+      ]
+    }
+  ],
+  "save": {
+    "previewMs": 1316,
+    "previewApi": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/roles/uat_w1a_role",
+        "status": 200,
+        "ms": 812
+      }
+    ],
+    "actionToResultVisibleMs": 2543,
+    "api": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/roles/uat_w1a_role",
+        "status": 200,
+        "ms": 2485
+      }
+    ],
+    "receipt": {
+      "http": 200,
+      "ok": true,
+      "status": "committed",
+      "written": true,
+      "persisted": true,
+      "runtimeAck": true,
+      "policyRuntimeAck": true,
+      "recoveryRequired": false,
+      "policyRev": 160,
+      "operationId": "d9ff3fca-96a9-41e4-9819-9d34736668ff"
+    }
+  },
+  "after": {
+    "roleToolsTab": "允许的 MCP 工具4",
+    "agentPermissionsVisibleMs": 1312,
+    "agentToolGrouping": "共 4 个已授予工具（分组只是展示分类，不改变授权）",
+    "agentShowsLucyQuery": true,
+    "tokensVisibleMs": 810,
+    "tokensRows": 50
+  }
+}

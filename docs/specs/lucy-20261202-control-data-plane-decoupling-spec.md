@@ -12,8 +12,9 @@
 | 适用范围 | 单机故障隔离一期功能合同，附企业级容量目标与 REQ-0139 分阶段验收预案。v1.1 起由 `lucy-v0.41` 承接（G-DAY0、CDP-06／07 已在 v0.41 实跑）；授权边界原文不改，v0.41 线的开发授权以委托人另发为准 |
 | 输出位置 | docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md |
 | 稳定 ID | REQ-0171 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T6](../reviews/2026-12-05-s4-b1-t6-static-cr.md)、[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)）已 PASS；跨对象共同提交与 SC-05 写权转换已对齐 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)。v1.1 接口增量 I-171-CAT（统一架构合同 §10 W1c）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），在 REQ-0173 T14 定出 `CatalogIndex` 类型后实施（T14 已按委托人 2026-12-09 裁定移出 W1a，记 REQ-0173 RWD-FUP-04，本增量随之后移，授权保留）；v1.1 其余新增条款（W1b、W3）另待开发授权；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（scoped：§5／§6 监督器与辅助进程合同；[收口记录](../reviews/2026-12-10-req0171-s5-closure-record.md)；证据挂 RWD [2026-12-10-w1a-s5](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-10-w1a-s5/report.md)）。I-171-CAT 随 RWD-FUP-04 延后；CDP 整包套件 INDEX 仍记既有 FAIL 分项，不以本 scoped 代替。 |
+| 收口范围 | §5／§6（监督器连续采样／drain 不计熔断／辅助进程串行化与同窗零替换复验）；不含 I-171-CAT 与 CDP 其余用例 |
 | 授权边界 | 委托人已授权在 `lucy-v0.40` 独立 worktree 实施 REQ-0171，使用本机 KSXC 分任务开发并逐项审查。企业级多副本按 REQ-0139 独立立项与授权。v1.1 W1c：委托人 2026-12-09 授权在 `lucy-v0.41` 当前工作树实施 I-171-CAT，逐单元独立代码审查，Docker 重建与验证统一后置。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 

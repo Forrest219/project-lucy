@@ -12,7 +12,7 @@
 | 适用范围 | 0.40 运行路径去冗余、同镜像验证与既有合同回归 |
 | 输出位置 | docs/plans/lucy-20261202-runtime-work-deduplication-plan.md |
 | 稳定 ID | REQ-0173 |
-| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)）已 PASS；v1.1 增量（SC-09 至 SC-13 与 RWD-FUP-01，统一架构合同 §10 W1a）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），T09 至 T13 代码已落地并经独立代码审查（SC-09 本期只交付读路径，写路径另列 RWD-FUP-03）；T14a、T14b（SC-11 目录冻结）按委托人 2026-12-09 裁定移出 W1a，另起波次，记 REQ-0173 后续项 RWD-FUP-04；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 状态 | S5｜功能合同已收口（scoped：W1a；镜像 Spec；[收口记录](../reviews/2026-12-10-req0173-s5-closure-record.md)；测试台 `PASS WITH FINDINGS`：[2026-12-10-w1a-s5](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-10-w1a-s5/report.md)）。 |
 | 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。v1.1 增量 W1a：委托人 2026-12-09 授权在 `lucy-v0.41` 当前工作树实施，逐单元独立代码审查；Docker 重建与验证在全部单元合入后统一进行。 |
 | 验收 | [UAT 套件](../qa/uat/suites/runtime-work-deduplication/suite.md) · [执行用例](../qa/uat/suites/runtime-work-deduplication/cases.md)，覆盖 Day-0 与 SC-01 至 SC-08 |
 

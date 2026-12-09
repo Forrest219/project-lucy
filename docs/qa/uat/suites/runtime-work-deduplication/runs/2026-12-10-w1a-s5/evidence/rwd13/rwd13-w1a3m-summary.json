@@ -1,0 +1,215 @@
+{
+  "label": "w1a3m",
+  "cacheDisabled": false,
+  "success": {
+    "restart": {
+      "before": {
+        "pid": 318,
+        "generation": 4,
+        "phase": "ready"
+      },
+      "after": {
+        "pid": 1562,
+        "generation": 5,
+        "phase": "ready"
+      },
+      "restartedAt": "2026-12-09T16:30:12.837Z"
+    },
+    "results": [
+      {
+        "id": "w1a3m-ok-0",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-1",
+        "ms": 98,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-2",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-3",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-4",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-5",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-6",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-7",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-8",
+        "ms": 98,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      },
+      {
+        "id": "w1a3m-ok-9",
+        "ms": 97,
+        "status": 200,
+        "isError": false,
+        "bytes": 560,
+        "sameAsFirst": true
+      }
+    ],
+    "allOk": true,
+    "allByteEqual": true
+  },
+  "serial": {
+    "restart": {
+      "before": {
+        "pid": 1562,
+        "generation": 5,
+        "phase": "ready"
+      },
+      "after": {
+        "pid": 1632,
+        "generation": 6,
+        "phase": "ready"
+      },
+      "restartedAt": "2026-12-09T16:30:16.877Z"
+    },
+    "ms": 44,
+    "byteEqual": true
+  },
+  "cancel": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "delayMs": 22,
+        "restart": {
+          "before": {
+            "pid": 1632,
+            "generation": 6,
+            "phase": "ready"
+          },
+          "after": {
+            "pid": 1699,
+            "generation": 7,
+            "phase": "ready"
+          },
+          "restartedAt": "2026-12-09T16:30:20.280Z"
+        },
+        "victim": "w1a3m-cancel1-3",
+        "victimResult": {
+          "id": "w1a3m-cancel1-3",
+          "ms": 24,
+          "aborted": true,
+          "error": "AbortError"
+        },
+        "victimAudit": {
+          "request_id": "w1a3m-cancel1-3",
+          "outcome": "error",
+          "error_detail": "client_disconnected",
+          "ts": "2026-12-09T16:30:23.697Z"
+        },
+        "othersOk": true,
+        "othersByteEqual": true,
+        "others": [
+          {
+            "id": "w1a3m-cancel1-0",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-1",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-2",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-4",
+            "ms": 120,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-5",
+            "ms": 120,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-6",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-7",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-8",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          },
+          {
+            "id": "w1a3m-cancel1-9",
+            "ms": 121,
+            "status": 200,
+            "isError": false
+          }
+        ],
+        "auditRows": 10,
+        "verdict": "PASS"
+      }
+    ],
+    "verdict": "PASS"
+  }
+}

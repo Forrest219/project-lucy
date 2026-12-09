@@ -1,0 +1,1 @@
+{"id":"probe-1796833857425","tool":"lucy_query","http":200,"ms":3761,"isError":false,"head":"{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore"}

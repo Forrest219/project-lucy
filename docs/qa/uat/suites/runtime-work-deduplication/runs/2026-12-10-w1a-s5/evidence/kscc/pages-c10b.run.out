@@ -1,0 +1,9 @@
+agents#1 visible=1964ms 200:/api/admin/agents:1462ms 200:/api/admin/policy-runtime:6ms
+roles#1 visible=857ms 200:/api/admin/roles:73ms 200:/api/admin/roles:134ms
+tokens#1 visible=1825ms 200:/api/admin/tokens:1211ms 200:/api/admin/tokens:476ms
+agents#2 visible=2946ms 200:/api/admin/agents:2405ms 200:/api/admin/policy-runtime:299ms
+roles#2 visible=839ms 200:/api/admin/roles:59ms 200:/api/admin/roles:174ms
+tokens#2 visible=816ms 200:/api/admin/tokens:322ms 200:/api/admin/tokens:227ms 200:/api/admin/tokens:385ms
+agents#3 visible=856ms 200:/api/admin/agents:208ms 200:/api/admin/agents:19ms 200:/api/admin/policy-runtime:14ms
+roles#3 visible=823ms 200:/api/admin/roles:15ms 200:/api/admin/roles:8ms
+tokens#3 visible=821ms 200:/api/admin/tokens:319ms 200:/api/admin/tokens:522ms

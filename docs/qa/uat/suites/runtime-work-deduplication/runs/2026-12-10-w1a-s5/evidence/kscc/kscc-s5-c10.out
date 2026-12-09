@@ -1,0 +1,45 @@
+{
+ "label": "s5-c10",
+ "startedAt": "2026-12-09T16:31:01.724Z",
+ "endedAt": "2026-12-09T16:31:46.029Z",
+ "n": 10,
+ "kscc": "1.3.8",
+ "model": "default",
+ "completed": 10,
+ "correct": 10,
+ "resultMs": {
+  "p50": 40606,
+  "p95": 44119,
+  "max": 44119
+ },
+ "firstToolMs": {
+  "max": 14365
+ },
+ "mcpNotConnected": [
+  "uat_ks_04=lucy:pending",
+  "uat_ks_08=lucy:pending",
+  "uat_ks_10=lucy:pending"
+ ],
+ "toolErrors": [
+  "uat_ks_01: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_01: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_02: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_02: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_03: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_03: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_04: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_05: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_05: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_06: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_06: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_07: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_07: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_08: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+  "uat_ks_08: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_09: {\"reason\":\"count_without_source\",\"repair\":\"无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(<来源>.<列>)（选主键或非空列，count(列) 不计空值）；若 luc",
+  "uat_ks_09: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+  "uat_ks_09: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+  "uat_ks_10: {\"reason\":\"count_without_source\",\"repair\":\"无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(<来源>.<列>)（选主键或非空列，count(列) 不计空值）；若 luc",
+  "uat_ks_10: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name"
+ ]
+}

@@ -1,0 +1,60 @@
+[
+  {
+    "page": "agents",
+    "holdMs": 38000,
+    "noticeAtMs": 864,
+    "releasedAtMs": 38085,
+    "visibleMs": 38090,
+    "healedAfterReleaseMs": 5,
+    "manualClick": false,
+    "noticeGone": true,
+    "error": null,
+    "statuses": [
+      "429@134",
+      "200@2402"
+    ]
+  },
+  {
+    "page": "roles",
+    "holdMs": 38000,
+    "noticeAtMs": 851,
+    "releasedAtMs": 38125,
+    "visibleMs": 42950,
+    "healedAfterReleaseMs": 4825,
+    "manualClick": false,
+    "noticeGone": true,
+    "error": null,
+    "statuses": [
+      "429@61",
+      "429@2266",
+      "429@5399",
+      "429@10584",
+      "429@15617",
+      "429@20854",
+      "429@25985",
+      "429@31181",
+      "200@42737"
+    ]
+  },
+  {
+    "page": "tokens",
+    "holdMs": 38000,
+    "noticeAtMs": 827,
+    "releasedAtMs": 38150,
+    "visibleMs": null,
+    "healedAfterReleaseMs": null,
+    "manualClick": false,
+    "noticeGone": true,
+    "error": "locator.waitFor: Timeout 90000ms exceeded.",
+    "statuses": [
+      "429@33",
+      "429@2045",
+      "429@5224",
+      "429@10290",
+      "429@15489",
+      "429@20541",
+      "429@25550",
+      "429@30684"
+    ]
+  }
+]

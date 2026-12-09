@@ -1,0 +1,20 @@
+tokens visible=1127ms {}
+    200 GET /api/admin/tokens?page=1 416ms
+    200 GET /api/admin/tokens?page=1 309ms
+agents visible=813ms {"url":"http://127.0.0.1:55497/admin/agents","callsCard":"近 30 天业务调用量 ⓘ 200546 排除协议事件与评测探针"}
+    200 GET /api/admin/agents?range=30d&page=1 546ms
+    200 GET /api/admin/policy-runtime 2ms
+agents-7d visible=169ms {"url":"http://127.0.0.1:55497/admin/agents?range=7d","callsCard":"近 7 天业务调用量 ⓘ 98689 排除协议事件与评测探针","activeCard":"近 7 天活跃 Agent ⓘ 522 仅按业务调用判定"}
+    200 GET /api/admin/agents?range=7d&page=1 122ms
+agents-14d visible=300ms {"url":"http://127.0.0.1:55497/admin/agents?range=14d","callsCard":"近 14 天业务调用量 ⓘ 149888 排除协议事件与评测探针","activeCard":"近 14 天活跃 Agent ⓘ 522 仅按业务调用判定"}
+    200 GET /api/admin/agents?range=14d&page=1 263ms
+agents-30d visible=195ms {"url":"http://127.0.0.1:55497/admin/agents?range=30d","callsCard":"近 30 天业务调用量 ⓘ 200546 排除协议事件与评测探针","activeCard":"近 30 天活跃 Agent ⓘ 522 仅按业务调用判定"}
+    200 GET /api/admin/agents?range=30d&page=1 156ms
+agent-detail visible=829ms {"url":"http://127.0.0.1:55497/admin/agents/uat_w1a_a"}
+    200 GET /api/admin/agents/uat_w1a_a 209ms
+    200 GET /api/admin/roles?page=1&includeTemplates=false&snapshot=1 36ms
+    200 GET /api/admin/roles?page=2&includeTemplates=false&snapshot=1 281ms
+    200 GET /api/admin/policy-runtime 107ms
+    200 GET /api/admin/roles?page=3&includeTemplates=false&snapshot=1 17ms
+    200 GET /api/admin/roles?page=4&includeTemplates=false&snapshot=1 10ms
+    200 GET /api/admin/roles?page=5&includeTemplates=false&snapshot=1 9ms

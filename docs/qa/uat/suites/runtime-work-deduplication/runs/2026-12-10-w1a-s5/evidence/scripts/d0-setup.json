@@ -1,0 +1,146 @@
+[
+  {
+    "step": "role uat_w1a_role",
+    "dryRun": {
+      "status": 200,
+      "ms": 678
+    },
+    "commit": {
+      "status": 200,
+      "ms": 2373,
+      "ok": true,
+      "keys": [
+        "status",
+        "written",
+        "persisted",
+        "runtimeAck",
+        "recoveryRequired",
+        "version",
+        "policyRev",
+        "policyVersion",
+        "policyRuntimeAck",
+        "rowPolicy",
+        "gate",
+        "templateWarnings",
+        "operationId",
+        "role"
+      ]
+    }
+  },
+  {
+    "step": "role uat_w1a_ctrl",
+    "dryRun": {
+      "status": 200,
+      "ms": 686
+    },
+    "commit": {
+      "status": 200,
+      "ms": 2052,
+      "ok": true,
+      "keys": [
+        "status",
+        "written",
+        "persisted",
+        "runtimeAck",
+        "recoveryRequired",
+        "version",
+        "policyRev",
+        "policyVersion",
+        "policyRuntimeAck",
+        "rowPolicy",
+        "gate",
+        "templateWarnings",
+        "operationId",
+        "role"
+      ]
+    }
+  },
+  {
+    "step": "agent uat_w1a_a",
+    "dryRun": {
+      "status": 200,
+      "ms": 1054
+    },
+    "commit": {
+      "status": 200,
+      "ms": 3715,
+      "ok": true,
+      "keys": [
+        "written",
+        "policyVersion",
+        "policyRuntimeAck",
+        "runtimeAck",
+        "after",
+        "agent",
+        "gate",
+        "operationId"
+      ]
+    }
+  },
+  {
+    "step": "agent uat_w1a_b",
+    "dryRun": {
+      "status": 200,
+      "ms": 785
+    },
+    "commit": {
+      "status": 200,
+      "ms": 2753,
+      "ok": true,
+      "keys": [
+        "written",
+        "policyVersion",
+        "policyRuntimeAck",
+        "runtimeAck",
+        "after",
+        "agent",
+        "gate",
+        "operationId"
+      ]
+    }
+  },
+  {
+    "step": "token uat_w1a_a",
+    "status": 200,
+    "ms": 1169,
+    "stored": true,
+    "keys": [
+      "written",
+      "token",
+      "hash",
+      "token_hint",
+      "label",
+      "device_name",
+      "created",
+      "expires_at",
+      "operationId",
+      "policyRev",
+      "policyVersion",
+      "policyRuntimeAck",
+      "runtimeAck",
+      "gate"
+    ]
+  },
+  {
+    "step": "token uat_w1a_b",
+    "status": 200,
+    "ms": 1534,
+    "stored": true,
+    "keys": [
+      "written",
+      "token",
+      "hash",
+      "token_hint",
+      "label",
+      "device_name",
+      "created",
+      "expires_at",
+      "operationId",
+      "policyRev",
+      "policyVersion",
+      "policyRuntimeAck",
+      "runtimeAck",
+      "gate"
+    ]
+  }
+]

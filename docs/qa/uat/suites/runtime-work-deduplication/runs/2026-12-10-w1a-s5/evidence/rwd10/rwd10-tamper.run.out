@@ -1,0 +1,11 @@
+2026-12-09T16:49:54.921Z clean: control plane 293/gen8 -> 1407/gen9 ready in 8432 ms; onceReady=true
+2026-12-09T16:50:04.021Z healthy baseline: entry a72a121fb2be read_source isError=false query isError=true
+2026-12-09T16:50:04.406Z truncate: corrupted 82d30c90df39 (healthy a72a121fb2be) headerKept=true
+2026-12-09T16:50:22.142Z tamper-truncate: control plane 1407/gen9 -> 1674/gen10 ready in 7485 ms; onceReady=true
+2026-12-09T16:50:24.661Z truncate: onceReady=true readSource ok=true diff=[] query ok=true diff=["$"] entryAfter=a72a121fb2be
+2026-12-09T16:50:24.931Z rewrite: corrupted c147ee5bc1a1 (healthy a72a121fb2be) headerKept=true field=table
+2026-12-09T16:50:42.559Z tamper-rewrite: control plane 1674/gen10 -> 1903/gen11 ready in 7412 ms; onceReady=true
+2026-12-09T16:50:43.434Z rewrite: onceReady=true readSource ok=true diff=[] query ok=true diff=["$"] entryAfter=a72a121fb2be
+2026-12-09T16:51:12.069Z subdir-0755: control plane 1903/gen11 -> 2079/gen12 ready in 18248 ms; onceReady=true
+2026-12-09T16:51:29.750Z subdir-restored: control plane 2079/gen12 -> 2336/gen13 ready in 6290 ms; onceReady=true
+2026-12-09T16:51:29.786Z subdir: mode 755 logLine=1 onceReady=true readSource diff=[] query diff=["$"] newEntries=1 restored=700 reenableOnceReady=true

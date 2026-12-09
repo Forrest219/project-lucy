@@ -1,0 +1,59 @@
+[
+  {
+    "page": "agents",
+    "holdMs": 20000,
+    "noticeAtMs": 1113,
+    "releasedAtMs": 20123,
+    "visibleMs": 22923,
+    "healedAfterReleaseMs": 2800,
+    "manualClick": false,
+    "noticeGone": true,
+    "error": null,
+    "statuses": [
+      "429@345",
+      "429@2599",
+      "429@5811",
+      "429@11001",
+      "429@16163",
+      "200@22582"
+    ]
+  },
+  {
+    "page": "roles",
+    "holdMs": 20000,
+    "noticeAtMs": 944,
+    "releasedAtMs": 20083,
+    "visibleMs": 20877,
+    "healedAfterReleaseMs": 794,
+    "manualClick": false,
+    "noticeGone": true,
+    "error": null,
+    "statuses": [
+      "429@155",
+      "429@2346",
+      "429@5387",
+      "429@10577",
+      "429@15648",
+      "200@20801"
+    ]
+  },
+  {
+    "page": "tokens",
+    "holdMs": 20000,
+    "noticeAtMs": 832,
+    "releasedAtMs": 20086,
+    "visibleMs": 21377,
+    "healedAfterReleaseMs": 1291,
+    "manualClick": false,
+    "noticeGone": true,
+    "error": null,
+    "statuses": [
+      "429@68",
+      "429@2171",
+      "429@5244",
+      "429@10310",
+      "429@15500",
+      "200@21322"
+    ]
+  }
+]
