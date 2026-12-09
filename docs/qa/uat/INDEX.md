@@ -8,6 +8,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-BILINGUAL-RETRIEVAL-RECALL` | **REQ-0227** | [suites/bilingual-retrieval-recall](suites/bilingual-retrieval-recall/suite.md) | 隔离本机 Docker（基线镜像 B＋候选镜像 A 对照）；KSCC 现场重跑；真实纯 MCP＋CLI；`ksxc` 载体 | [修前基线](suites/bilingual-retrieval-recall/runs/2026-12-09-cursor-kscc-baseline.md) | **NOT RUN**（S1｜v0.1 初稿；终稿未确权；未获开发授权。修前基线已采集（B 臂证据，非套件判定）。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` | **REQ-0218** | [suites/inquiry-question-capture](suites/inquiry-question-capture/suite.md) | 隔离本机 Docker（独立 compose 项目与卷）；真实纯 MCP＋本机真实宿主；挂 UAT-MIP 对比 | — | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-LUCY-IO-FULL-RECORD` | **REQ-0219** | [suites/lucy-io-full-record](suites/lucy-io-full-record/suite.md) | 隔离本机 Docker（独立 compose 项目与卷，故障注入、时间列回填）；真实纯 MCP；挂 UAT-MIP 对比 | — | **NOT RUN**（S3｜v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE` | **REQ-0220** | [suites/audit-inquiry-trace-upgrade](suites/audit-inquiry-trace-upgrade/suite.md) | 本机 Docker 规模档（与 UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE 同条件，故障点只在隔离栈）；前台 Chrome 1920×1080（浏览器与 API 分列计时）；并行纯 MCP | — | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |

@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [中英双语检索召回 Plan](lucy-20261209-bilingual-retrieval-recall-plan.md) | REQ-0227（P0，不入既有核心分母）。S1｜v0.1 初稿；路径 B 已获委托人批准；终稿未确权；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-bilingual-retrieval-recall-spec.md) · [UAT](../qa/uat/suites/bilingual-retrieval-recall/suite.md) |
 | [问询原文与追问采集 Plan](lucy-20261209-inquiry-question-capture-plan.md) | REQ-0218（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [UAT](../qa/uat/suites/inquiry-question-capture/suite.md)。 |
 | [Lucy 输入输出完整留痕 Plan](lucy-20261209-lucy-io-full-record-plan.md) | REQ-0219（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) · [UAT](../qa/uat/suites/lucy-io-full-record/suite.md)。 |
 | [访问日志问询追踪升级 Plan](lucy-20261209-audit-inquiry-trace-upgrade-plan.md) | REQ-0220（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN；不改导航 IA。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [UAT](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)。 |

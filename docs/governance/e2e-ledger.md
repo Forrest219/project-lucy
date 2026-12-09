@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0227 | REQ-0227 | [Spec](../specs/lucy-20261209-bilingual-retrieval-recall-spec.md) · [Plan](../plans/lucy-20261209-bilingual-retrieval-recall-plan.md) | [UAT-SUITE-BILINGUAL-RETRIEVAL-RECALL](../qa/uat/suites/bilingual-retrieval-recall/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN**（[修前基线](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-cursor-kscc-baseline.md)） | **S1｜v0.1 初稿**（2026-12-09）。路径 B 已获委托人批准；终稿未确权；未获开发授权；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0218 | REQ-0218 | [Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [Plan](../plans/lucy-20261209-inquiry-question-capture-plan.md) | [UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | **S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）**。未获开发授权；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0219 | REQ-0219 | [Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../plans/lucy-20261209-lucy-io-full-record-plan.md) | [UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | **S3｜v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）**。未获开发授权；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0220 | REQ-0220 | [Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [Plan](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) | [UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | **S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）**。交互评审 Q1–Q6 在申请开发授权时确认；未获开发授权；UAT NOT RUN；导航只作提案。≠ 功能合同收口；≠ 可上线。 |
@@ -281,6 +282,7 @@ npm run lint:e2e-ledger
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-09 | **REQ-0227 登记并起草 Spec／Plan／UAT 套件（S1）**：委托人确认中文为典型场景并裁定 P0、批准路径 B（构建期补丁）、授权起草套件；采集 KSCC 修前基线（英文有命中的 7 对中文侧 7/7 为 0 命中；真实问询数据面臂因现场 `lucy_query` 超时 BLOCKED，不属本条）。终稿未确权；未获开发授权；测试台 NOT RUN。见[验证记录](../reviews/2026-12-09-chinese-retrieval-recall-verification.md)。 |
 | 2026-12-09 | **REQ-0218／0219／0220 S3（开发授权已获得）**：委托人明示定稿并授权进入下个阶段，目标列车 v0.45.0；REQ-0218／0220 合同正文 v1.2，REQ-0219 合同正文 v1.1；REQ-0220 交互评审 Q1–Q6 同次确认通过；导航仍只作提案；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 2026-12-09 | **REQ-0218／0220 v1.2（S2，修订待重新确认）**：提交 `e9c3fe5b` 后复核：REQ-0220 计数改为列表返回后携带读水位发起（删去「计数先于列表完成」），输出摘要提示按交付终态分四类；REQ-0218 写明问询预算整体关闭时「可登记」第 ② 条视为满足。REQ-0219 保持 v1.1。待委托人重新确认终稿；未获开发授权；UAT NOT RUN |
 | 2026-12-09 | **REQ-0218／0219／0220 v1.1（S2，修订待重新确认）**：提交 `ca2f9cd0` 后对抗审阅逐条核实，按核实结论修订 Spec／Plan／UAT 套件（预算作用域键、`active` begin 写入与追问链、直接写出降级口径、逐表保留矩阵、列表与计数读水位、导出 `maxId`、Hive 上报与 SQL 观察点），见 [评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md)。待委托人重新确认终稿；未获开发授权；UAT NOT RUN |

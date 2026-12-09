@@ -62,6 +62,8 @@ KTX 是 Lucy 引用的上游依赖。本仓库只使用 KTX 提供的 CLI、接�
 不修改 KTX 源码。功能开发、缺陷修复、兼容适配和体验优化均以 Lucy 为实施主体；
 遇到 KTX 相关问题时，优先在 Lucy 的代理层、适配层、配置或文档中解决。
 
+例外（构建期补丁）：Lucy 镜像构建时可以用 `scripts/runtime/patch-ktx-*` 修改**镜像内已安装的** `@kaelio/ktx` 制品（不是修改 KTX 源码仓库），前提是：代理层／适配层无法解决；补丁幂等、带标记；锚点缺失、命中数不为 1 或 KTX 版本不在受支持列表时**构建失败**；有单测并登记 `root-test-registry.json`；并行向上游提 PR，合入后撤补丁。已有补丁见 `scripts/runtime/patch-ktx-*`（含 REQ-0227 中文检索归一化）。
+
 需要了解 KTX 时，直接查阅以下资料，避免重复搜索：
 
 - [KTX 源码仓库](https://github.com/Kaelio/ktx)
