@@ -58,7 +58,7 @@
 | T14a 已提交目录索引（控制面；已移出 W1a，见 RWD-FUP-04） | 新模块 `webui/server/catalog/catalog-index.ts`：`CatalogIndex`、`committedCatalogIndex()`、`strictCatalogRevalidate()`、重验调度与来源冻结状态，按下方冻结稿 | 冻结稿故障注入清单逐条通过 | SC-11 控制面分项 |
 | T14b 同进程消费出口（已移出 W1a，见 RWD-FUP-04） | 下方「消费出口」所列 HTTP 与同进程 MCP 接入点 | 每个接入点的冻结、同窗健康请求成交与原参数恢复 | SC-11 兼容载体分项 |
 
-REQ-0171 W1c（I-171-CAT）在 T14a 定出 `CatalogIndex` 类型后进行，见 REQ-0171 Plan。分进程数据面消费（含 X-10）属 W1b；分页预览缓存与冻结的竞态（合同 X-11 r8 AX7／r9 AX8）属 W2。均不在本增量。
+REQ-0171 W1c（I-171-CAT）在 T14a 定出 `CatalogIndex` 类型后进行，随 T14 一并后移（RWD-FUP-04），见 REQ-0171 Plan。分进程数据面消费（含 X-10）属 W1b；分页预览缓存与冻结的竞态（合同 X-11 r8 AX7／r9 AX8）属 W2。均不在本增量。
 
 ### X-11 控制面冻结（待 Codex CLI 终审；随 T14 移出 W1a）
 
