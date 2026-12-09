@@ -329,6 +329,10 @@ caliber:
       expect(body.result.instructions).toContain("Skipping begin does not bypass");
       expect(body.result.instructions).toContain("Prefer the user's original wording in `question`");
       expect(body.result.instructions).toContain("for a user follow-up pass `followUp=true`");
+      // REQ-0218 T07b：active 路径不带参数路径的等价句；预算停按 next_step，不因 begin 可见重开。
+      expect(body.result.instructions).not.toContain("equivalent to begin only in capturing the original wording");
+      expect(body.result.instructions).toContain("Do not reopen the budget merely because `lucy_begin_question` is visible");
+      expect(body.result.instructions).not.toContain("where begin is available");
     } finally {
       await closeAll(upstream, server);
     }
