@@ -4,11 +4,11 @@
 |---|---|
 | 文档名称 | 授权写入不拖死进程 |
 | 文档类型 | Spec |
-| 版本 | v1.0 |
-| 撰写日期 | 2026-12-01，2026-12-02 修订 |
+| 版本 | v1.1 |
+| 撰写日期 | 2026-12-01，2026-12-02 修订，2026-12-09 v1.1 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
-| 基于材料 | 2026-11-30 客户现场角色授权事故；[REQ-0141](../backlog/entries/REQ-0141-role-save-resilience.md) v1.0；[2026-12-01 错题](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)；2026-11-23 规模档基线；本草案 v0.1 的架构审阅 |
+| 基于材料 | 2026-11-30 客户现场角色授权事故；[REQ-0141](../backlog/entries/REQ-0141-role-save-resilience.md) v1.0；[2026-12-01 错题](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)；2026-11-23 规模档基线；本草案 v0.1 的架构审阅；v1.1：`lucy-v0.41` HEAD `60d2b7ae`、[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) v1.0、Codex CLI 复审 r14（2026-12-09） |
 | 适用范围 | 授权保存、业务可用性与自动恢复的功能合同 |
 | 输出位置 | docs/specs/lucy-20261201-authorization-write-liveness-spec.md |
 | 稳定 ID | REQ-0143 |
@@ -18,6 +18,7 @@
 
 ## 修订记录
 
+- v1.1（2026-12-09，D5；不改阶段与状态行）。依据[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) v1.0（Codex CLI 复审 r14 `READY WITH NITS`）：新增「收窄守卫合同」，把现行 v1 守卫的结构、持久化与准入写入合同，并定义守卫 v2 分组表示与等价门槛；新增「旧保护退场次序」，沿用任务板 TB-171-F 硬序；父监管 30 分钟 3 次替换熔断改为引用 REQ-0171 §5 监督器替换策略；槽外候选 128 MiB 预算保留并补 AWL-04 实测；新增 SC-09。v1.1 新增条款不在 2026-12-02 开发授权范围内，实施须委托人另发开发授权；v1.0 条款的授权与判定不变。
 - v1.0（2026-12-02）。定义有需求时的业务进展和连续三轮停滞判据，按实际依赖复用槽外编译，并在最新配置上复核主体权限。补写入路由与内存验收。同日阶段改为 S3（委托人明示「授权开发」）。合同正文未改。
 
 - v0.4（2026-12-02）。按交叉评审修订展示协议、在途回执认领、撤权保护和父监管终态。明确发布忙适用路由、槽外预算、冷启路径及 AWL 故障对照。
@@ -59,7 +60,7 @@ v0.2 撤销 v0.1 里四处不能授权的写法：
 
 - 层级：功能合同
 - 本条承诺：规模档上，正常授权写入让页面有界等待、增补期间已授权问数继续成交、撤权从受理起失败关闭，可让出的拥塞不触发重载，假死由监管路径处理，诊断可回查。
-- 本条出口：SC-01 至 SC-08 在测试台有跑次。整站停滞后仅靠人工重启恢复记为失败。
+- 本条出口：SC-01 至 SC-08 在测试台有跑次。整站停滞后仅靠人工重启恢复记为失败。v1.1 新增的 SC-09 在「旧保护退场次序」第 6 步触发，不阻断 SC-01 至 SC-08 的判定。
 - 不在本条出口：客户现场升级、Helm 或 Kubernetes 交付、REQ-0141 第 4 条与第 5 条的改写、其他发布种类的忙返回、对账失败 503、历史 UAT 改判、导航改版。
 - 上线关系：本条收口不表示可上线。
 
@@ -94,8 +95,8 @@ v0.2 撤销 v0.1 里四处不能授权的写法：
 | 写入收敛上限 | 60 秒 | 规模夹具上，从授权写入受理到列表展示新范围。超过则失败 |
 | 前台保存反馈 | 确认后立即进入保存态，超队反馈 ≤2 秒 | 隔离 Docker 规模档取证。前台与 API 分列 |
 | 整站停滞恢复 | ≤90 秒。检测 ≤12 秒、终止与确认 ≤8 秒、恢复核对和双端就绪 ≤55 秒、真实业务验证 ≤15 秒 | 连续业务采样中故障前最后一次 WebUI 与合法 MCP 均成功的采样轮结束为 T0。分段与总时长分别记录 |
-| 父监管重启限额 | 基线为滚动 30 分钟内最多 3 次 WebUI 替换，复用 P1-81 配置值 | 同一故障路径由父监管独立计数，记录尝试而非仅成功，子进程更替不清零 |
-| 槽外预准备 | 全进程 1 份在构建或保留的候选，共享唯一等待名额，无额外队列。候选可归因增量预算 128 MiB | 计入索引、编译产物和临时缓冲。在 2C/2Gi 下校准估算并核验进程与容器峰值。超限放弃候选，明确未受理 |
+| 父监管重启限额 | v1.1 起引用 [REQ-0171](lucy-20261202-control-data-plane-decoupling-spec.md) §5「监督器替换策略」：原「滚动 30 分钟内最多 3 次 WebUI 替换，复用 P1-81 配置值」已并入 REQ-0171 的逐子进程断路器，只保留一套（统一架构合同 §6、§7.1；awl-r2 中两套熔断叠加，最长就绪约 10 秒） | 同一故障路径由父监管独立计数，记录尝试而非仅成功，子进程更替不清零。判定指针：REQ-0171 SC-01（CDP-01）与本条 SC-05 |
+| 槽外预准备 | 全进程 1 份在构建或保留的候选，共享唯一等待名额，无额外队列。候选可归因增量预算 128 MiB | 计入索引、编译产物和临时缓冲。在 2C/2Gi 下校准估算并核验进程与容器峰值。超限放弃候选，明确未受理。v1.1：128 MiB 保留，判定对象为候选估算字节（`runtime/authorization-write-liveness.ts:19,241`），观测 RSS 另列；它与 REQ-0172 SC2-01 的重型读 60 MiB 峰值增量是两个预算，不互换（统一架构合同 §6）；现无实测（AWL-04 NOT RUN），须补跑 |
 | 诊断触发 | 单段超过 100 毫秒，或本次编译总耗时达到 500 毫秒 | 取消「至少 8 个用户才记录」。500 到 1500 毫秒的编译仍要留下日志 |
 | 诊断存储 | `.ktx-ui/causal-diagnostics.jsonl` | 沿用 REQ-0141：保留 24 小时，10,000 条或 8 MiB 先到先轮换。进程更替后管理员可读。不另建存储 |
 
@@ -156,6 +157,48 @@ v0.2 撤销 v0.1 里四处不能授权的写法：
 
 `compileRole` 内部的 selector 匹配、`state.forward` 扫描与结果过滤、规则展开和主体合并均纳入 100 毫秒连续调度切片测量，切片间让出宏任务。按角色去重与切片上限分别取证。初次进程启动遵守既有双端就绪条件，未监听时纳入恢复预算。已经监听且暂缺已确认策略、同时安全恢复门闩允许时，单飞核验至多等待 1500 毫秒，超时返回可重试 JSON-RPC 错误 `data.reason: policy_runtime_preparing`、`data.retryable: true`，无业务数据。已有已确认快照但 Agent 待编译时沿用 [REQ-0133](lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) 与 `policy_lazy_compiling` 的现有可配置默认 3000 毫秒。安全恢复关闭优先于准备状态。
 
+### 收窄守卫合同（v1.1，本条为唯一所有者）
+
+守卫语义、守卫 v2 表示与编码器、旧守卫退场归本条（统一架构合同 §7）。REQ-0172 不交付编码器。
+
+**v1（现行 `awl-guard-v1`，按 `60d2b7ae` 代码事实写入合同）：**
+
+- **结构**：`NarrowingGuard` 含 `schemaVersion`（`awl-guard-v1`）、`operationId`、`writerGeneration`、`versionRef`、`policyRef`、`effect`（`revoke` 或 `unverified`）、`affected: AuthorizationRef[]`，以及可选的 `catalogSourceKeys`（对所有主体变化的规范来源）、`tokenHashes`、`revokedSubjects`、`unverifiedSubjects`、`allUnverified`。`AuthorizationRef` 为 `subjectId`、`tool`、`sourceKey`、`rowGrantRef` 与可选 `effect`（`runtime/authorization-write-liveness.ts:375-397`）。`affected` 按主体、工具与来源逐元组展开：单个宽 Agent 的守卫为 937,328 B，500 Agent 时推算约 280 万条。
+- **持久化**：WAL 载体写入 `revocation_guards`（`operation_id`、`writer_generation`、`state = pending`、按 `stableJson` 规范化的 `guard`、`installed_at`），并在同一 IMMEDIATE 事务内推进 `authority_metadata.guard_watermark`。写入前核对：当前 `policy_rev` 的 `access_config_digest` 等于守卫 `versionRef`；本操作 ID 在 `idempotency_keys` 中为同一 `actor` 与 `request_digest` 的 `claimed` 状态；带 `catalogSourceKeys` 的待定守卫同一时刻至多一个。同一操作重复写入，只在写入代次、状态与规范化内容完全相同时视为已存在（`access-store/wal-guard-authority.ts:12-41`）。兼容载体以摘要键 `awlNarrowingGuard` 记录，解析时逐字段校验类型，不合规即视为无效守卫（`proxy/authorization-barrier.ts:790-889`）。
+- **IPC 与准入**：保护的通知、确认与释放沿用 REQ-0171 §3（3 秒确认预算，按操作 ID 与代次释放）。数据面在发送结果和后续流片段前，按身份、工具、规范来源与行授权引用比对有效守卫（见上文「缩短占锁与保护问数」）。
+
+**v2 分组表示（守卫 v2）：**
+
+```ts
+export type NarrowingGuardV2 = {
+  schemaVersion: 2;
+  operationId: string; writerGeneration: number; versionRef: string; policyRef: string;
+  effect: "revoke" | "unverified";
+  subjects: readonly string[];                         // 字节序
+  sourceSets: Readonly<Record<string, readonly string[]>>;  // sourceSetRef → 字节序 sourceKey
+  groups: ReadonlyArray<Readonly<{ subjects: readonly number[]; tools: readonly string[];
+    sourceSetRef: string; rowGrantRef: string; effect?: "revoke" | "unverified" }>>;
+  catalogSourceKeys?: readonly string[]; tokenHashes?: readonly string[];
+  revokedSubjects?: readonly string[]; unverifiedSubjects?: readonly string[]; allUnverified?: boolean;
+};
+```
+
+- **体积**：O(|U| + Σ|sourceSet| + |groups|)。
+- **准入**：预编译 `Map<subjectId, groupIdx[]>`，并对每个 sourceSet 建 Set。
+- **等价门槛**：`expand(v2)` 作为多重集，必须等于 v1 的 `affected`；可选字段的语义与 v1 相同。
+- **启用时机**：只在下节第 6 步、WAL 上启用。守卫 v2 的验收由本条里程碑触发，不由 REQ-0172 任何里程碑触发。
+
+### 旧保护退场次序（v1.1，沿用任务板 TB-171-F 硬序）
+
+1. 迁移；
+2. 切源 WAL；
+3. 切源后完整重跑 REQ-0171 SC-04；
+4. 回退及故障证明；
+5. 旧保护退场及回归；
+6. 在 WAL 上切守卫 v2。
+
+依据：任务板 `lucy-20261203-s2-s3-s4-dependency-taskboard.md:119,198`。活跃保护时禁止回退，回退后已吊销 Token 不复活；不以切源前的绿结果替代切源后证据；失败不退场。每一步补验未收窄范围同窗成交，回退后补验已吊销 Token 仍被拒绝。本次序不与 REQ-0172 W2、REQ-0171 W3 串成整波硬序（统一架构合同 §10）。
+
 ### 独立监管
 
 当前 Docker 入口在任一子进程退出后关闭整栈。修订后由父监管独占 WebUI 的替换决策，接收现有 Node 自愈的有界恢复请求及独立探测结果。KTX 故障继续由既有 KTX 监管路径处理，两个监管路径各自验证故障域。WebUI 替换先终止当前进程，确认旧实例已退出，恢复持久意图与收窄保护后才接流。健康 KTX 的 PID 和实例起始时间保持一致。单实例在替换期间的入口中断计入恢复预算。
@@ -183,11 +226,12 @@ v0.2 撤销 v0.1 里四处不能授权的写法：
 | SC-01 | 只增补工具或只增补表期间，三类列表读不因 `DISPLAY_SNAPSHOT_BUSY` 返回 503。锁在预算内释放且底稿有效时重叠保存成交。验证无关对象候选复用、共同引用时合并权限重算及共享依赖变化拒用旧候选。队列已满或等待超时返回 409 `ACCESS_WRITE_BUSY`、5 秒 `Retry-After` 和本次未受理。同一操作查询或补写只能看到自己的状态。安全失败关闭单独验证 | AWL-01、AWL-02 |
 | SC-02 | 三类只读列表遵守 REQ-0132。安全快照用既有 `stale/write_pending` 响应头和原正文，采用「数据可能不是最新」。无安全快照时用 `200 pending`、无业务数据。两个独立登录账号均可读取各自有权查看的列表，列表响应头和正文均无他人操作 ID，回执权限单独验证。受理到新范围展示不超过 60 秒，浏览器与接口耗时分列 | AWL-01 |
 | SC-03 | 纯增补期间已有授权问数返回事实行。撤权与混合变更在受理时保护实际受影响范围，拦截同范围在途响应和新请求。同主体未收窄的工具、表、行和其它主体继续问数。失败或回滚经版本、有效策略和持久终态核对后仅解除本操作保护，重启恢复其余保护。可让出的本地编译不开 KTX 重载窗 | AWL-03、AWL-07 |
-| SC-04 | 一个候选构建按角色与输入摘要去重，`compileRole` 内部扫描与合并切片不超过 100 毫秒，槽外候选并发及内存符合批准预算。已监听但暂无可确认策略用 1500 毫秒的受控准备响应，已有快照的 Agent 懒编译保持 REQ-0133，完全冷启按恢复门槛取证 | AWL-04 |
+| SC-04 | 一个候选构建按角色与输入摘要去重，`compileRole` 内部扫描与合并切片不超过 100 毫秒，槽外候选并发及内存符合批准预算。已监听但暂无可确认策略用 1500 毫秒的受控准备响应，已有快照的 Agent 懒编译保持 REQ-0133，完全冷启按恢复门槛取证。128 MiB 候选估算预算须有 AWL-04 实测跑次，观测 RSS 另列，不作该预算的判定（v1.1） | AWL-04 |
 | SC-05 | 可让出的本地编译不触发 KTX 重载、MCP 准入暂停或整实例摘流。超切片或总编译达 500 毫秒写入现有诊断。父监管单独验证和持久化替换限额、冷却与运维诊断，健康 KTX 不重载。断路器耗尽后测试覆盖 WebUI 已停止时的诊断可查性及安全状态 | AWL-05 |
 | SC-06 | 本套件只在规模档上通过。常规、并发争用和主进程仍可调度的负载臂中，出现产品业务 503 即失败。后来重试成功仍记失败。预先指定的安全失败关闭与真假死受控注入独立计数。真实进程替换的入口中断按恢复时限计入证据 | AWL-06 |
 | SC-07 | 前台角色详情与 Agent 编辑覆盖等待、超队、长占锁、回执丢失和对象冲突。RACS 落库前与落库后分别核验 GET、同 ID 409、异账号及异载荷拒绝。并发同 ID 至多一次真实提交。写阶段超期、取消及接管前后核验写代次和终态，迟到写、假成功与撤权重新放行均判失败 | AWL-08、AWL-09 |
 | SC-08 | 授权写后整站停滞可自动恢复。分别证实主循环无法调度，以及 `/api/health` 仍为 200 但真实管理读与合法纯 MCP 均无进展。两臂由独立监管完成恢复并符合时限，健康 KTX 不重载。有实际进展的长写、正常等槽及空闲作为反向对照，不触发替换。恢复后前台可操作、合法 MCP 返回事实行、原保存状态可核对、下一笔保存能成交。任何人工重启、手工清锁或触发故障自行解除才恢复，均不得通过 | AWL-10 |
+| SC-09 | 守卫 v2（v1.1）：同一输入下 `expand(v2)` 与 v1 `affected` 的多重集相等，覆盖 500 Agent 共用宽角色夹具与随机语料；每个 MCP 请求的守卫准入结论与 v1 逐条一致；守卫字节与 v1 对照记录。只在「旧保护退场次序」第 6 步后启用，启用前后各跑一次 SC-03 正反对照，未收窄范围同窗成交 | AWL 新编号（UAT 过审时编号） |
 
 ## 核心流程（伪代码）
 
