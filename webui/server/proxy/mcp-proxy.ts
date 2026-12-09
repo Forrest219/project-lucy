@@ -6587,7 +6587,11 @@ async function buildDenialRepairPayload(
     // 做 begin 的同一 ACL 检查，命中时不再重复调用 aclCheck。ACL 编译结果与
     // `canBegin`（预算停止提示）保持不变。
     const beginVisibility = toolName === BEGIN_QUESTION_TOOL
-      ? await resolveBeginListVisibility(identity, requestMeta.lucySessionId, requestMeta.lucyTurnId)
+      ? await resolveBeginListVisibility(
+          identity,
+          requestMeta.lucySessionId,
+          explicitTurnId ?? requestMeta.lucyTurnId
+        )
       : null;
     registerBeginForCall = beginVisibility?.canRegister === true;
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，
@@ -7900,7 +7904,7 @@ async function buildDenialRepairPayload(
                 correlationKey: turnId,
                 inquiryNo,
                 capturePath: "begin",
-                note: "Question registered without opening a budget window; subsequent tool calls in this session are associated automatically."
+                note: "Question registered without opening a budget window."
               })
             }]
           }
@@ -9424,7 +9428,12 @@ async function buildDenialRepairPayload(
         });
         return;
       }
-      const payload = await localToolsListPayload(identity, requestId, requestMeta.lucySessionId, requestMeta.lucyTurnId);
+      const payload = await localToolsListPayload(
+        identity,
+        requestId,
+        requestMeta.lucySessionId,
+        explicitTurnId ?? requestMeta.lucyTurnId
+      );
       const responseBody = JSON.stringify(payload);
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
@@ -9595,7 +9604,16 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/list") {
-    const toolsList = await writeToolsListResponse(identity, upstream, upstreamBody, res, requestId, upstreamSession, requestMeta.lucySessionId, requestMeta.lucyTurnId);
+    const toolsList = await writeToolsListResponse(
+      identity,
+      upstream,
+      upstreamBody,
+      res,
+      requestId,
+      upstreamSession,
+      requestMeta.lucySessionId,
+      explicitTurnId ?? requestMeta.lucyTurnId
+    );
     // Spec 178 / T1 — compile failure short-circuits inside writeToolsListResponse
     // (HTTP 403 + JSON-RPC -32003 already on the wire). Audit must record the
     // denial with the full machine reason and the structured diagnostic;

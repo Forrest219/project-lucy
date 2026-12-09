@@ -122,8 +122,9 @@ export interface AclDecision {
   reason?: string; // 'tool_forbidden' | 'table_forbidden:<table>' | 'tool_forbidden_global' | 'tool_absolute_deny:<tool>' | 'tool_unclassified:<tool>' | 'agent_disabled' | 'raw_query_forbidden' | 'question_budget_concurrency_exceeded' | 'query_concurrency_exceeded'(历史) | 'explicit_table_required:<table>' | 'unscoped_metadata_requires_full_inventory' | 'unknown_or_forbidden_connection:<connection>' | 'role_resolution_failed:<role>' | 'source_map_compile_failed:<detail>' | 'policy_degraded_deny' | 'row_policy_*'
   /**
    * REQ-0218 D2 — 结构化拒绝阶段。当前只有「角色工具授予」这一步会带
-   * `tool_grant`；原因码仍是 `tool_forbidden`。查无 Agent 与通配授权下的
-   * 未知工具同样返回 `tool_forbidden`，但**不带**此字段（Q-13）。
+   * `tool_grant`；原因码仍是 `tool_forbidden`。查无 Agent 同样返回
+   * `tool_forbidden` 但不带此字段；通配授权下的真正未分类工具则在更早的
+   * 分类门禁直接返回 `tool_unclassified:<tool>`（Q-13）。
    */
   denialStage?: "tool_grant";
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
@@ -5746,10 +5747,13 @@ export async function authorizeAndRewrite(
   // 2. Tool-level check
   if (allowedTools && !allowedTools.includes("*") && !allowedTools.includes(toolName)) {
     // REQ-0218 D2 / Q-13 — 只有「角色工具授予未含该工具」这一步带结构化阶段；
-    // 查无 Agent 与通配授权下的未知工具保持同码但不带字段。
+    // 查无 Agent 返回同码但不带字段；通配授权下的未知工具由更早的分类门禁
+    // 返回 `tool_unclassified`。
     return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
   }
   if (allowedTools.includes("*") && !policy.knownTools.has(toolName)) {
+    // 防御性兜底：真正未分类的工具已在 `absoluteDenyOrUnclassifiedReason`
+    // 返回 `tool_unclassified:*`，不会走到这里。
     return { allowed: false, reason: "tool_forbidden" };
   }
 

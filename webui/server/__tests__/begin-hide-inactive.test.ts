@@ -274,25 +274,37 @@ async function withProxyInactive(
 
 // ─── 通用请求辅助 ─────────────────────────────────────────────────────────────
 
-function proxyHeaders(token = TOKEN): Record<string, string> {
+function proxyHeaders(
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Record<string, string> {
   return {
     "content-type": "application/json",
     authorization: `Bearer ${token}`,
-    "x-lucy-session-id": SESSION_ID
+    "x-lucy-session-id": SESSION_ID,
+    ...extraHeaders
   };
 }
 
-async function listTools(port: number, token = TOKEN): Promise<string[]> {
-  const tools = await listToolObjects(port, token);
+async function listTools(
+  port: number,
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Promise<string[]> {
+  const tools = await listToolObjects(port, token, extraHeaders);
   return tools
     .map((tool) => (typeof tool.name === "string" ? tool.name : ""))
     .filter(Boolean);
 }
 
-async function listToolObjects(port: number, token = TOKEN): Promise<Array<Record<string, unknown>>> {
+async function listToolObjects(
+  port: number,
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Promise<Array<Record<string, unknown>>> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: proxyHeaders(token),
+    headers: proxyHeaders(token, extraHeaders),
     body: JSON.stringify({ jsonrpc: "2.0", id: "list-1", method: "tools/list", params: {} })
   });
   const body = (await res.json()) as { result?: { tools?: Array<Record<string, unknown>> } };
@@ -318,7 +330,8 @@ async function callBegin(
   port: number,
   intentSummary = "查一下数据",
   extra: Record<string, unknown> = {},
-  token = TOKEN
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
 ): Promise<{
   status: number;
   isError: boolean;
@@ -327,7 +340,7 @@ async function callBegin(
 }> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: proxyHeaders(token),
+    headers: proxyHeaders(token, extraHeaders),
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: "begin-1",
@@ -394,6 +407,26 @@ async function callQueryRaw(
   };
 }
 
+function pickBudgetState(state: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  if (!state) return null;
+  return {
+    round: state.round,
+    windowId: state.windowId,
+    turnId: state.turnId,
+    calls: state.calls,
+    busyMs: state.busyMs,
+    metaCalls: state.metaCalls,
+    continuations: state.continuations,
+    inflight: state.inflight,
+    currentConcurrency: state.currentConcurrency,
+    peakConcurrency: state.peakConcurrency,
+    pendingToken: state.pendingToken,
+    presentedToken: state.presentedToken,
+    continuationPolicy: state.continuationPolicy,
+    generation: state.generation
+  };
+}
+
 // ─── SC-01 (D1) — tools/list 无 begin，initialize 指导无 begin 推荐 ───────────
 
 describe("SC-01 (D2) — inactive 且可登记时 tools/list 列出 begin，initialize 仍不推荐", () => {
@@ -440,6 +473,11 @@ describe("SC-02 (D1/D2) — inactive 合法 call 走仅登记分支", () => {
       const qe = await import("../proxy/question-experience");
       const beginSpy = vi.spyOn(qe.questionBudget, "beginQuestion");
       try {
+        const identityKey = `${USER_ID}|${tokenHash(TOKEN).slice(0, 19)}`;
+        const scopeKey = qe.budgetScopeKey(identityKey, SESSION_ID);
+        expect(await listTools(port)).toContain("lucy_begin_question");
+        const before = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+
         const result = await callBegin(port);
         expect(result.status).toBe(200);
         expect(result.isError, "仅登记成功时 isError 须为 false").toBe(false);
@@ -448,6 +486,10 @@ describe("SC-02 (D1/D2) — inactive 合法 call 走仅登记分支", () => {
         expect(parsed.capturePath).toBe("begin");
         expect(parsed.correlationKey).toMatch(/^lucy_rec_/);
         expect(beginSpy).not.toHaveBeenCalled();
+
+        const after = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+        expect(before).not.toBeNull();
+        expect(after).toEqual(before);
       } finally {
         beginSpy.mockRestore();
       }
@@ -880,6 +922,34 @@ describe("REQ-0218 T02 — 预算作用域续查策略", () => {
         const result = await callBegin(port);
         expect(result.isError).toBe(false);
         expect(JSON.parse(result.text).correlationKey).toMatch(/^lucy_rec_/);
+      });
+    } finally {
+      delete process.env.LUCY_QUESTION_BUDGET_SCOPE;
+    }
+  });
+
+  it("legacy 作用域 + x-lucy-turn-id 已开窗：不列出 begin，调用维持 begin_not_available 且预算不变", async () => {
+    process.env.LUCY_QUESTION_BUDGET_SCOPE = "legacy";
+    try {
+      await withProxyInactive(async (port) => {
+        const qe = await import("../proxy/question-experience");
+        const identityKey = `${USER_ID}|${tokenHash(TOKEN).slice(0, 19)}`;
+        const turnId = "header-active-window";
+        expect(
+          (await qe.questionBudget.beginQuestion({ identityKey, sessionId: SESSION_ID, turnId })).ok
+        ).toBe(true);
+        const headers = { "x-lucy-turn-id": turnId };
+        const scopeKey = `turn:${turnId}`;
+        const before = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+        expect(before?.continuationPolicy).toBe("active");
+
+        expect(await listTools(port, TOKEN, headers)).not.toContain("lucy_begin_question");
+        const result = await callBegin(port, "头部已开窗问询", {}, TOKEN, headers);
+        expect(result.isError).toBe(true);
+        expect(result.data?.reason).toBe("begin_not_available");
+
+        const after = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+        expect(after).toEqual(before);
       });
     } finally {
       delete process.env.LUCY_QUESTION_BUDGET_SCOPE;
