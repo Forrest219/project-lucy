@@ -1,0 +1,103 @@
+{
+  "profile": "doris-hive-partition",
+  "createdAt": "2026-12-09",
+  "repeats": 3,
+  "cases": {
+    "healthy/A1": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 5,
+      "meanFailedSteps": 1,
+      "rejectionCodes": []
+    },
+    "healthy/A2": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4,
+      "meanFailedSteps": 0.7,
+      "rejectionCodes": []
+    },
+    "healthy/A3": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 7,
+      "meanFailedSteps": 2,
+      "rejectionCodes": []
+    },
+    "healthy/A4": {
+      "n": 3,
+      "passRate": 0,
+      "meanSteps": 11,
+      "meanFailedSteps": 4,
+      "rejectionCodes": [
+        "size_limit:RESPONSE_TOO_LARGE"
+      ]
+    },
+    "healthy/A5": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 7.3,
+      "meanFailedSteps": 3.3,
+      "rejectionCodes": []
+    },
+    "healthy/A6": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 7.3,
+      "meanFailedSteps": 2.7,
+      "rejectionCodes": []
+    },
+    "restart/A1": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 5.3,
+      "meanFailedSteps": 1.3,
+      "rejectionCodes": []
+    },
+    "unconfirmed/A1": {
+      "n": 3,
+      "passRate": 0.33,
+      "meanSteps": 12,
+      "meanFailedSteps": 7,
+      "rejectionCodes": [
+        "denied:field_exposure_unavailable"
+      ]
+    },
+    "recovered/A1": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4.7,
+      "meanFailedSteps": 0.7,
+      "rejectionCodes": []
+    }
+  },
+  "direct": {
+    "healthy/INTERACTIVE/D-detail:2026-12-06": "PASS",
+    "healthy/INTERACTIVE/D-detail:2026-12-07": "PASS",
+    "healthy/INTERACTIVE/D-detail:2026-12-08": "PASS",
+    "healthy/INTERACTIVE/D-detail:2026-12-09": "PASS",
+    "healthy/INTERACTIVE/D-clamp": "PASS",
+    "healthy/INTERACTIVE/D-clamp-disclosure": "GAP",
+    "healthy/INTERACTIVE/D-agg": "PASS",
+    "healthy/INTERACTIVE/D-multi": "GAP",
+    "healthy/INTERACTIVE/D-explain": "PASS",
+    "healthy/INTEGRATION/D-agg": "PASS",
+    "healthy/INTEGRATION/D-wide:5000": "PASS",
+    "healthy/INTEGRATION/D-wide:10000": "GAP",
+    "restart/-/S-restart": "PASS",
+    "restart/INTERACTIVE/S-old-session": "PASS",
+    "restart/INTERACTIVE/D-detail:2026-12-06": "PASS",
+    "restart/INTERACTIVE/D-detail:2026-12-07": "PASS",
+    "restart/INTERACTIVE/D-detail:2026-12-08": "PASS",
+    "restart/INTERACTIVE/D-detail:2026-12-09": "PASS",
+    "restart/INTERACTIVE/D-agg": "PASS",
+    "restart/INTERACTIVE/D-explain": "PASS",
+    "restart/INTEGRATION/D-wide:5000": "PASS",
+    "restart/INTEGRATION/D-wide:10000": "GAP",
+    "unconfirmed/INTERACTIVE/D-detail:2026-12-06": "FAIL",
+    "unconfirmed/INTERACTIVE/D-agg": "PASS",
+    "unconfirmed/INTERACTIVE/D-explain": "GAP",
+    "recovered/INTERACTIVE/D-detail:2026-12-06": "PASS",
+    "recovered/INTERACTIVE/D-explain": "PASS"
+  }
+}

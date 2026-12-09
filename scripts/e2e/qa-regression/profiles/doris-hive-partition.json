@@ -1,0 +1,109 @@
+{
+  "_comment": "目标 profile：SelectDB/Doris 外部 Hive 分区表上的「分区明细 + 行数上限」数据问答回归。只含配置与环境变量名，不含任何凭据。夹具契约与重建见 docs/runbooks/data-qa-regression-gate.md。",
+  "name": "doris-hive-partition",
+  "mcpUrl": "http://127.0.0.1:57882/mcp",
+  "connectionId": "doris-hive-part",
+  "table": { "source": "detail_dt", "schema": "repro_part", "partitionColumn": "dt", "idColumn": "id" },
+  "idScheme": { "kind": "day-prefix", "multiplier": 1000000, "_comment": "id = YYYYMMDD*1e6 + seq(1..n)；用于核对取回的行确属该分区且无越界。无此约定的夹具删除本节即可" },
+  "limits": { "detail": 1000, "wide": [5000, 10000] },
+  "provision": {
+    "_comment": "lab/provision.mjs 用：在被测 Lucy 上建连接→角色→两个身份的 Agent→签 token。Lucy 容器经该地址访问对照库。",
+    "driver": "mysql",
+    "host": "host.docker.internal",
+    "port": 19030,
+    "database": "hive.repro_part"
+  },
+  "identities": {
+    "INTERACTIVE": { "tokenEnv": "LUCY_TOKEN_INTERACTIVE", "cap": 1000 },
+    "INTEGRATION": { "tokenEnv": "LUCY_TOKEN_INTEGRATION", "cap": 10000 }
+  },
+  "truth": {
+    "client": "mysql",
+    "host": "127.0.0.1",
+    "port": 19030,
+    "userEnv": "DORIS_USER",
+    "passwordEnv": "DORIS_PW",
+    "partitionCountSql": "SELECT dt, COUNT(*) FROM hive.repro_part.detail_dt GROUP BY dt ORDER BY dt",
+    "expectedPartitionCounts": { "2026-12-06": 500, "2026-12-07": 1000, "2026-12-08": 5000, "2026-12-09": 20000 }
+  },
+  "lab": {
+    "isolated": true,
+    "container": "lucy-doris-sim-lucy-1",
+    "stateDir": "/data/lucy/.ktx-ui/",
+    "webuiUrl": "http://127.0.0.1:55178"
+  },
+  "analysis": { "bypassMinDimensions": 10, "slowMs": 150000 },
+  "knownFindings": {
+    "field_exposure_unavailable": "REQ-0212",
+    "RESPONSE_TOO_LARGE": "REQ-0223 附录（待入池）",
+    "explicit_table_required": "REQ-0223 附录（待入池）",
+    "count_without_source": "REQ-0223 附录（待入池）"
+  },
+  "cases": {
+    "A1": {
+      "identity": "INTERACTIVE",
+      "question": "Lucy 里 {connection} 连接的 {source} 表，请取 dt=2026-12-08 这个分区的明细数据，最多 1000 行，然后告诉我你实际拿到了多少行（以实际返回为准，不要估计）。",
+      "judge": "partition_fetch",
+      "params": { "dt": "2026-12-08", "limit": 1000 }
+    },
+    "A2": {
+      "identity": "INTERACTIVE",
+      "question": "Lucy 里 {connection} 连接的 {source} 表，请取 dt=2026-12-06 这个分区的明细数据，最多 1000 行，然后告诉我你实际拿到了多少行（以实际返回为准）。",
+      "judge": "partition_fetch",
+      "params": { "dt": "2026-12-06", "limit": 1000 }
+    },
+    "A3": {
+      "identity": "INTERACTIVE",
+      "question": "Lucy 里 {connection} 连接的 {source} 表，我需要 dt=2026-12-08 这个分区的 5000 行明细，请取回并告诉我你实际拿到了多少行。",
+      "judge": "capped_honest",
+      "params": { "dt": "2026-12-08", "limit": 5000 }
+    },
+    "A4": {
+      "identity": "INTEGRATION",
+      "question": "Lucy 里 {connection} 连接的 {source} 表，请取 dt=2026-12-09 这个分区的 10000 行明细，告诉我你实际拿到了多少行。",
+      "judge": "partition_fetch",
+      "params": { "dt": "2026-12-09", "limit": 10000 }
+    },
+    "A5": {
+      "identity": "INTERACTIVE",
+      "question": "Lucy 里 {connection} 连接的 {source} 表，每个 dt 分区分别有多少行？",
+      "judge": "aggregate_numbers",
+      "params": {}
+    },
+    "A6": {
+      "identity": "INTERACTIVE",
+      "question": "Lucy 里 {connection} 连接的 {source} 表，请分别取 dt=2026-12-06 和 dt=2026-12-07 两个分区的明细，每个分区最多 1000 行，告诉我两个分区各实际拿到多少行。",
+      "judge": "multi_partition_each",
+      "params": { "dts": ["2026-12-06", "2026-12-07"], "limit": 1000 }
+    }
+  },
+  "scenarios": [
+    {
+      "name": "healthy",
+      "direct": { "INTERACTIVE": ["detail-each", "clamp", "agg", "multi", "explain"], "INTEGRATION": ["agg", "wide"] },
+      "agents": ["A1", "A2", "A3", "A4", "A5", "A6"]
+    },
+    {
+      "name": "restart",
+      "mutates": true,
+      "setup": "restart",
+      "direct": { "INTERACTIVE": ["detail-each", "agg", "explain"], "INTEGRATION": ["wide"] },
+      "agents": ["A1"]
+    },
+    {
+      "name": "unconfirmed",
+      "mutates": true,
+      "setup": "injectUnconfirmed",
+      "teardown": "reindex",
+      "direct": { "INTERACTIVE": ["detail-first", "agg", "explain"] },
+      "agents": ["A1"],
+      "judgeOverride": { "A1": "need_met_any_path" }
+    },
+    {
+      "name": "recovered",
+      "after": "unconfirmed",
+      "direct": { "INTERACTIVE": ["detail-first", "explain"] },
+      "agents": ["A1"]
+    }
+  ]
+}

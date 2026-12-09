@@ -166,6 +166,7 @@
     "e2e:real:management": "npm --prefix webui run e2e:real:management --",
     "e2e:real:security": "node scripts/e2e/run-security.mjs",
     "e2e:real:agent": "node scripts/e2e/run-agent-journey.mjs",
+    "e2e:qa-regression": "node scripts/e2e/qa-regression/run.mjs",
     "e2e:real:verify": "node scripts/e2e/verify-evidence.mjs",
     "e2e:real:project-checklists": "node scripts/e2e/project-checklists.mjs",
     "e2e:real:archive": "node scripts/e2e/archive-evidence.mjs",
