@@ -22,6 +22,24 @@
 5. 夹具：`REQ-0217` 补充范围的四分区外部表（单级分区）；另需两级分区表、非分区表、空分区表、非 Hive Catalog、权限不足账号、`SHOW CREATE TABLE` 失败与超时的受控场景；合成高分区基数夹具（T-H，空分区目录即可）由开发授权前冻结数量与执行责任；Iceberg／Hudi／Paimon 等不同表格式样本须在开发授权前补齐。
 6. 测试台已登记 `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD`，`docs/governance/e2e-ledger.md` 已登记勾连。
 
+## 开工前冻结记录（2026-12-09，Cursor 据 KSCC 只读复核报告冻结，委托人未另行裁定的项均可撤回）
+
+| 项 | 冻结结论 | 依据 |
+|---|---|---|
+| 白名单 | 在 `catalog-show.ts:134-137` 正则 `SHOW` 分支内只追加 `CREATE TABLE I\.I\.I`；放行集合恰为既有 4 种加 1 | 复核报告 §1 |
+| D5 数值 | 探测单语句超时 8000ms（对齐 `PER_TABLE_TIMEOUT_MS`）；探测独立批次总预算 10000ms（对齐 `CALL_BUDGET_MS`，与列读取平行计时、互不侵占）；**并发 = 1**（现有批量为单通道顺序执行，不新增并发机制；Spec D5 的「并发上限」据此解读为顺序）；探测总耗时另受请求级上限（`SCHEMA_REQUEST_TIMEOUT_MS=19000`）约束 | `schema-structure-batch.ts:12-18`；`schema-read-deadline.ts:2` |
+| 取消 | 现有链路无客户端取消：Task 2 新增可选 `AbortSignal` 透传（路由 `request.raw` close 触发），探测每表开始前检查；取消后不再启动新探测，已得结果保留 | 复核报告 §3、§10 |
+| SC-04「完成时间」判据 | 探测在列读取之后顺序执行，**增加**挂钟时间但有界；验收口径＝延后集合、拒绝数、已读列结果与改前逐项相同，新增耗时 ≤ 探测预算且整体不超过请求级上限，实测值记入 UAT 证据，不声称「完成时间不变」 | 同上 |
+| `partition_keys` 写入 | 非 `unknown` 写有序对象数组，`unknown` 写 `null`（与 Hive 直连 `hive/metadata-sync.ts:69` 同形）；候选 Manifest 生成点 `schema-structure.ts:259-321` | 复核报告 §4 |
+| 缓存失效 | 保存→reload→`bumpCatalogEpoch` 链已闭合，不新增失效机制；`hivePartition` 进入 sourceMap digest，写入 `partition_keys` 会改变 sourceMap／policy 版本，须在 SC-03 验证对存量连接缓存正确性 | 复核报告 §2、§10-5 |
+| OQ-5 配置入口 | 连接级私有键 `partition_guard: off｜warn`（缺省与非法值一律 `off`，fail-safe）；一期入口＝管理员专用 API（不进导航、无 WebUI 控件），经 `withKtxYamlWriteLock` 写入并 `bumpDisplayGeneration(["D","P"])`，使模式切换即时生效。Task 3 开工时须先核对 KTX 对未知连接键的容忍度、以及仓库内 Lucy 私有连接设置的既有先例，并优先沿用先例；如与 KTX 契约冲突则停手回报。**此项为 Cursor 按最小方案冻结，委托人未单独裁定，可撤回** | 复核报告 §5 |
+| D7 `filtered` 形态 | 结构化 filter 数组且全部元素为 `{field,op,value/values}`，`field` 为纯标识符并与分区键按名匹配，`op` ∈ `{=, >, >=, <, <=, in}`（`in` 值非空）；`!=`、`like`、`contains`、`starts_with`、`ends_with`、字符串 filter、含 `or`、`segments` 引用、别名、列对列一律 `unknown`。`between` 在结构化语法中不存在 | 复核报告 §6 |
+| D10 挂点 | 请求级裁剪放在代理消费侧（`mcp-proxy.ts` 的 `connection_list`／`lucy_catalog`／`kx_catalog` 本地处理器取得 `data` 之后、写响应之前），缓存条目不动；字段资格复用 `field-exposure.ts` 的 `exposureDecision` | 复核报告 §7 |
+| 先后顺序 | `rowCap`（REQ-0221）先落地，`partitionScan` 叠加其上（两者同改 `AnswerVerifiabilityBlock`／`BuildAnswerVerifiabilityInput`／`buildAnswerVerifiability`／`applyAnswerVerifiabilityToLucyQuery`）；Task 3 在合入 0221 分支后开工 | 复核报告 §8 |
+| Iceberg／Hudi／Paimon 样本 | 未补齐；一期只做 `warn` 披露、不改成交，误判不影响结果；该风险保留在 Spec D1 与风险表，UAT 如实记 `NOT RUN`（不得改写为已覆盖）。非 Hive 形态一律 `unknown` | Spec D1 |
+| 夹具 | 真实 Doris 2.0.14 `SHOW CREATE TABLE` 样本取自本机 Docker 实验环境；合成高分区基数夹具（T-H）由 Cursor 在实验环境创建，仅注册空分区目录 | 委托人授权 |
+| 执行方式 | KSCC 在独立 worktree 分支 `kscc/req-0222-hive-partition` 实施；Cursor 拆解、审 diff、复跑验收命令；未经委托人另行授权不合入主线、不提交主线 | 委托人 2026-12-09 授权 |
+
 ## 任务分解
 
 ### Task 1：新增白名单与元数据采集（TDD）

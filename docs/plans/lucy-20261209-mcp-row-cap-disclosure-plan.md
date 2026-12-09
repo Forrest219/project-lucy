@@ -23,6 +23,19 @@
 6. 夹具：沿用 `REQ-0217` 补充范围中的四分区数据夹具（500／1000／5000／20000 行，`id` 唯一）；另需复合键来源、无主键来源与宽行临界夹具。夹具未入库前，在隔离本机 Docker 自建，不触碰 demo 数据卷。
 7. 测试台挂载：`UAT-SUITE-MCP-ROW-CAP-DISCLOSURE` 已登记；`docs/governance/e2e-ledger.md` 已登记勾连。
 
+## 开工前冻结记录（2026-12-09，Cursor 据 KSCC 只读复核报告冻结，委托人未另行裁定的项均可撤回）
+
+| 项 | 冻结结论 | 依据 |
+|---|---|---|
+| `batchHint` 键资格 | `grainOrigin === "manifest_pk"` 且单列才给游标；overlay／manifest 治理 `grain` 即使单列也不给（`batchHintUnavailable="key_not_declared_primary"`）。宁缺勿错（漏行风险不对称） | `proxy/detail-grain.ts:138-146`：`manifest_pk` 仅在 overlay 与 manifest 均无 grain 声明时出现 |
+| OQ-6 行数推断 | `returnedRows` 用独立严格提取（只认 `rows` 数组，不用 `totalRows`）；不改 `inspectRowsAndColumns`；D2 优先。D2 所称「与 `_meta.lucy.result` 同源」指同一响应、不同提取规则，实施时在 answer-verifiability Spec 增补里写明 | `mcp-proxy.ts:1191-1218` 以 `totalRows` 回落 |
+| 上游截断标志 | 复用 `withLucyResultMeta` 的 `effectiveTruncated`／`findBooleanFlag`，不新造第三处口径 | `mcp-proxy.ts:4430-4440` |
+| `requestedLimit` 缺省 | 缺省时为 `null`，生效值为 defaultLimit（100）；指引文案限定「用户需要更多行或完整明细时才分批」，避免默认 100 行满页引发无谓分批 | `query-limit-policy.ts:50` |
+| 指引同步 | `staticCoreRuleLines` 与 `webui/config/data-qa-instructions.md` 同批改；回退路径直接用 md 原文，故回退下发的新指导只能靠改 md；补 `data-qa-instructions-contract.test.ts` 断言与 `initialize` 实际文本捕获 | 复核报告 §5、§8-6 |
+| `mcp-reference.html` | 该文档当前无 `answer_verifiability`／`guardrails` 任何段落，Task 3 按「新增小节」估工 | 复核报告 §6 |
+| OQ-4 | 指引契约归属：本条只持有 `rowCap`／分批取数指引；通用 Agent 指引契约归 REQ-0229 | 委托人已登记 REQ-0229 |
+| 执行方式 | KSCC 在独立 worktree 分支 `kscc/req-0221-rowcap` 实施；Cursor 拆解、审 diff、复跑验收命令；未经委托人另行授权不合入主线、不提交主线 | 委托人 2026-12-09 授权 |
+
 ## 任务分解
 
 ### Task 1：`rowCap` 字段与块增补（TDD）
