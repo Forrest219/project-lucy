@@ -240,6 +240,8 @@ import {
   systemConstraintsFromForcedFilters,
   type RequestPinnedCaliberEvidence,
 } from "./answer-verifiability.js";
+// REQ-0221 行数围栏披露（rowCap 纯函数）。
+import { buildRowCap, type RowCapLimitContext } from "./row-cap-disclosure.js";
 // P0-3 表级歧义门闩（REQ-030-024／Spec v0.5）。
 import {
   ASK_FIRST_SECTION,
@@ -4280,6 +4282,7 @@ function projectLucyQueryAnswerVerifiability(input: {
     requestPinnedCaliber?: RequestPinnedCaliberEvidence;
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
+    limitContext?: RowCapLimitContext;
   };
 }): string | null {
   // D6：成功查数不变量只约束 HTTP 200；禁止对 4xx／5xx 假造可核对块或改写成装配失败。
@@ -4298,7 +4301,12 @@ function projectLucyQueryAnswerVerifiability(input: {
     argsBeforeRewrite: input.options.argsBeforeRewrite ?? {},
     requestPinnedCaliber: input.options.requestPinnedCaliber ?? { status: "none" },
     systemConstraints: systemConstraintsFromForcedFilters(input.options.forcedFilters),
-    sourceSelection: input.options.sourceSelection
+    sourceSelection: input.options.sourceSelection,
+    // REQ-0221：rowCap 为全函数，失败降级为最小载荷，不影响既有装配路径。
+    rowCap: buildRowCap({
+      limitContext: input.options.limitContext,
+      originalEnvelopeWire: input.originalEnvelopeWire
+    })
   });
   if (!applied.ok) {
     // P0-5 共存：AV 错误信封必须保留 018 已写入的 next_step／skipped_reason。
@@ -4329,6 +4337,7 @@ function applyLucyQueryAnswerVerifiabilityOrFailClosed(input: {
     requestPinnedCaliber?: RequestPinnedCaliberEvidence;
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
+    limitContext?: RowCapLimitContext;
   };
   currentBody: string;
 }): string {
@@ -4771,6 +4780,18 @@ async function writeLucySemanticResponse(
   // keep-alive causes Streamable HTTP clients (Cursor / Claude Code) to wait for
   // stream end and surface MCP -32001 Request timed out even though KTX finished.
   let forceJson = false;
+  // REQ-0221：rowCap 限额上下文（requestedLimit 取改写前原始值；其余照抄 guardrails 口径）。
+  const rowCapLimitContext: RowCapLimitContext = {
+    requestedLimit: options.argsBeforeRewrite?.limit,
+    effectiveLimit: numericLimitForWorkload(
+      toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+        ? (toolArgs as Record<string, unknown>).limit
+        : undefined,
+      identity.workloadClass
+    ),
+    maxLimit: resolveQueryLimitPolicy(identity.workloadClass).maxLimit,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  };
 
   try {
     const enrichWithNextStep = async (payload: unknown): Promise<unknown> => {
@@ -4832,7 +4853,7 @@ async function writeLucySemanticResponse(
         requestId,
         sourceRefs,
         upstreamHttpStatus,
-        options,
+        options: { ...options, limitContext: rowCapLimitContext },
         currentBody: body
       });
     } else if (contentType.includes("application/json")) {
@@ -4846,7 +4867,7 @@ async function writeLucySemanticResponse(
         requestId,
         sourceRefs,
         upstreamHttpStatus,
-        options,
+        options: { ...options, limitContext: rowCapLimitContext },
         currentBody: body
       });
     } else {

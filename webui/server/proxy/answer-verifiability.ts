@@ -16,6 +16,7 @@ import {
   type BoundCaliber
 } from "./caliber-binding-session.js";
 import type { CanonicalSourceKey, SourceRef } from "./acl.js";
+import type { RowCapDisclosure } from "./row-cap-disclosure.js";
 import type { SourceSelectionDisclosure } from "./source-selection-tolerance.js";
 
 export const ANSWER_VERIFIABILITY_KEY = "answer_verifiability" as const;
@@ -117,6 +118,8 @@ export type AnswerVerifiabilityBlock = {
   cutoff: CutoffDisclosure;
   /** P1-35 v0.4 D13：仅档②放行时存在；档①无此字段（schema_version 不变）。 */
   sourceSelection?: SourceSelectionDisclosure;
+  /** REQ-0221：行数围栏披露（可选，随三载体投影；Task 2 预留 batchHint 字段名）。 */
+  rowCap?: RowCapDisclosure;
   carriers?: {
     structuredContent?: "projected" | "omitted_not_object";
   };
@@ -144,6 +147,8 @@ export type BuildAnswerVerifiabilityInput = {
   systemConstraints: SystemConstraintSummary[];
   requestPinnedCaliber: RequestPinnedCaliberEvidence;
   sourceSelection?: SourceSelectionDisclosure;
+  /** REQ-0221：行数围栏披露；由 buildRowCap 全函数预计算后传入，失败已降级。 */
+  rowCap?: RowCapDisclosure;
   /** 测试注入；生产路径禁止用其冒充 checked。 */
   cutoffOverrideForbidden?: never;
 };
@@ -536,7 +541,8 @@ export function buildAnswerVerifiability(
       sources: input.sources.map((s) => ({ ...s })),
       caliber,
       cutoff: buildDefaultCutoff(),
-      ...(input.sourceSelection ? { sourceSelection: input.sourceSelection } : {})
+      ...(input.sourceSelection ? { sourceSelection: input.sourceSelection } : {}),
+      ...(input.rowCap ? { rowCap: input.rowCap } : {})
     }
   };
 }
@@ -1174,6 +1180,8 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
   requestPinnedCaliber: RequestPinnedCaliberEvidence;
   systemConstraints?: SystemConstraintSummary[];
   sourceSelection?: SourceSelectionDisclosure;
+  /** REQ-0221：预计算的行数围栏披露（可选）；不传则块内无 rowCap 字段。 */
+  rowCap?: RowCapDisclosure;
 }): ProjectOk | BuildFail | ProjectFail {
   const pinned = validateRequestPinnedCaliber(input.requestPinnedCaliber);
   if (!pinned.ok) return { ok: false, reason: pinned.reason };
@@ -1186,7 +1194,8 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
     argsBeforeRewrite: input.argsBeforeRewrite,
     systemConstraints: input.systemConstraints ?? [],
     requestPinnedCaliber: pinned.evidence,
-    sourceSelection: input.sourceSelection
+    sourceSelection: input.sourceSelection,
+    rowCap: input.rowCap
   });
   if (!built.ok) return built;
 
