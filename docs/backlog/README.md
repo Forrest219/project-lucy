@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0233 | — | 需求 | P1（草稿；不入既有核心分母） | 上游语义错误原文向 Agent 透露其未授权的来源名（待裁定：可接受或最小权限暴露） | S0｜ | — | [正文](entries/REQ-0233-upstream-error-unauthorized-source-name-disclosure.md)。2026-12-09 由 REQ-0173 W1a 跑次 KScc 补充发现，委托人明示入池待评估；另待开发授权 |
 | REQ-0232 | — | 需求 | P1（不入既有核心分母） | 行数度量约定（语义技能默认声明 `row_count`）与计数修复提示改为可执行（带来源前缀） | S2｜ | 待裁定 | [正文](entries/REQ-0232-row-count-measure-convention-and-count-repair.md)。2026-12-09 委托人明示实现 A、B 并做 B 真实性测试；证据见[交叉验证记录 §12–§13](../reviews/2026-12-09-hive-partition-detail-field-investigation.md)。 |
 | REQ-0231 | — | 需求 | P1（草稿；不入既有核心分母） | ops 角色经治理图投影读到未授权连接名，与题库 `OPS-N-01`＝`admin_only` 不一致（待裁定：题库过时或最小权限暴露） | S0｜ | — | [正文](entries/REQ-0231-ops-role-connection-visibility-vs-admin-only-ruling.md)。2026-12-09 由 REQ-0223 回归门发现，委托人明示入池做草稿；未获开发授权 |
 | REQ-0230 | — | 事故修复 | P1（草稿；建议评估升 P0；不入既有核心分母） | lucy-ops 治理投影源在查询不带 `sourceName` 时静默返回错误数据（冷启动 0／多代叠加翻倍） | S0｜ | — | [正文](entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md)。2026-12-09 由 REQ-0223 回归门发现，委托人明示入池做草稿；未获开发授权；影响版本范围待核 |

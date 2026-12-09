@@ -108,7 +108,7 @@
 **其他观察。**
 - 问数预算存储不可用：审计记 `question_budget_unavailable` 1 次（20 路 `uat_ks_19` `lucy_read_source`，13:24:34），代理返回 503 `audit_unavailable`（`webui/server/proxy/mcp-proxy.ts:7127-7140`@`4d98f4c1`）。10 路 `uat_ks_07` 客户端另见 2 次同类错误，审计未见对应记录。
 - `initialize` 动态指引超时回落基础指引 12 次（审计 `instructions_basic:deadline`）。
-- 列名歧义错误正文列出 `superstore_people`，而这些 Agent 的角色只授权 `superstore_orders`（KTX 上游错误透传，`upstream_error`）。不属 REQ-0173，另交需求台评估。
+- 列名歧义错误正文列出 `superstore_people`，而这些 Agent 的角色只授权 `superstore_orders`（KTX 上游错误透传，`upstream_error`）。不属 REQ-0173，委托人 2026-12-09 定入需求台待评估：[REQ-0233](../../../../../../backlog/entries/REQ-0233-upstream-error-unauthorized-source-name-disclosure.md)。
 
 ## 后续项（RWD-FUP-05 起，已同步写入 REQ-0173 Plan；不新增 REQ）
 
