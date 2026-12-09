@@ -846,6 +846,13 @@ async function withRejectionFingerprint(
 
 function recordAudit(entry: Parameters<typeof writeLog>[0], sources?: SourceRef[]): void {
   beginAuditWrite();
+  // REQ-0218 D15 — resolved source names feed the same access-class function
+  // at the projection write point; they are not persisted.
+  const sourceNames = sources?.flatMap((source) => [
+    source.connectionId,
+    source.sourceName,
+    source.physicalTable
+  ]).filter((value): value is string => typeof value === "string" && value.length > 0);
   // A known User-Agent product replaces an empty name or Lucy's own placeholder.
   // Other self-reported names stay. Unknown agents such as undici are not guessed.
   // `client_ip` stays the socket peer.
@@ -856,6 +863,7 @@ function recordAudit(entry: Parameters<typeof writeLog>[0], sources?: SourceRef[
   });
   const normalized: Parameters<typeof writeLog>[0] = {
     ...entry,
+    accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     client: resolved.client,
     clientVersion: resolved.clientVersion,
     reportedClient: resolved.reportedClient,

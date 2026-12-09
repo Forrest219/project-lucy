@@ -198,7 +198,8 @@ describe("proxy audit log", () => {
         expect(freshTurn).toEqual({ capture_path: null, question_text: null, inquiry_access_class: null });
 
         const freshCall = database.prepare("SELECT call_access_class FROM access_log WHERE request_id = ?").get("req0218-fresh-call");
-        expect(freshCall).toEqual({ call_access_class: null });
+        // REQ-0218 D15 — new writes are classified; only legacy rows stay NULL.
+        expect(freshCall).toEqual({ call_access_class: "interactive" });
       } finally {
         database.close();
       }

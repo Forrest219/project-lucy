@@ -119,6 +119,37 @@ export function isEvalProbeCall(input: {
   return false;
 }
 
+/** REQ-0218 D15 — exclusive access class of one call or inquiry. */
+export type AccessClass = "interactive" | "integration" | "probe";
+
+/**
+ * REQ-0218 D15 — the single call-level access-class fact source.
+ *
+ * The probe rule is the existing eval-probe rule (`isEvalProbeCall`): the
+ * Token must carry an explicit eval mark AND a resolved source / argument
+ * must look like a probe. A name-only match is not a probe. Without that
+ * rule the class follows the identity's `workloadClass`; a missing or
+ * unknown class is interactive, exactly as `resolveWorkloadClass`.
+ *
+ * Protocol calls, begin calls, denied calls and early-exit calls all reach
+ * this function with no resolved sources. Client self-reported names never
+ * participate.
+ */
+export function classifyAccessClass(input: {
+  evalMark?: boolean | null;
+  workloadClass?: "interactive" | "integration" | null;
+  args?: Record<string, unknown> | null;
+  sourceNames?: readonly (string | null | undefined)[] | null;
+}): AccessClass {
+  if (input.evalMark) {
+    for (const sourceName of input.sourceNames ?? []) {
+      if (isEvalProbeCall({ evalMark: true, connectionName: sourceName })) return "probe";
+    }
+    if (isEvalProbeCall({ evalMark: true, args: input.args })) return "probe";
+  }
+  return input.workloadClass === "integration" ? "integration" : "interactive";
+}
+
 /** The exclusive usage class of one record (Spec 189 §4). */
 export type UsageClass = "protocol" | "eval_probe" | "default_usage";
 

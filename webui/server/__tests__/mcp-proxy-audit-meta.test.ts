@@ -90,6 +90,12 @@ describe("mcp-proxy auditMeta path (Spec 137)", () => {
     const meta = await buildAccessLogAuditMeta(identity("ok_agent"), "allowed");
     expect(meta.policyVersion).toMatch(/^[a-f0-9]{64}$/);
     expect(meta.capabilityDigest).toBeTruthy();
+    expect(meta.workloadClass).toBe("interactive");
+    const integrationMeta = await buildAccessLogAuditMeta(
+      { ...identity("ok_agent"), workloadClass: "integration" },
+      "allowed"
+    );
+    expect(integrationMeta.workloadClass).toBe("integration");
 
     const argsSummary = summarizeArgsForAudit("lucy_begin_question", {
       question: "请分析利润 alice@example.com 13800138000",
