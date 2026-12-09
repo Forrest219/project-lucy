@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [SelectDB + hive / hive_jd（Kerberos）复现栈固化设计草案](lucy-20261209-selectdb-hive-kerberos-repro-stack-plan.md) | REQ-0217（P1，不入既有核心分母）。S0｜v0.2-draft 草案；未终稿确权；未获开发授权；资产在 `inbox/doris-lab/`（tmp，随时可删）；S0 V1–V4 复验通过、S1/S5 已复现。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](../backlog/entries/REQ-0217-selectdb-hive-kerberos-repro-stack.md)。 |
 | [Help Center `/help` 快赢优化 Plan](lucy-20261207-help-center-quick-wins-plan.md) | REQ-0215（P1，`v0.40.0` 同列车非核心）。S1｜v0.3 终稿已确权（2026-12-07，[复核记录](../reviews/2026-12-07-req0215-help-center-quick-wins-final-review.md)）；五项快赢约 1.5–2 人日；QW-4 对 REQ-0188 E6/E7/SC-04 发起受控修订；未获开发授权；波次 1 四条底座全绿前不发开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261207-help-center-quick-wins-spec.md)。 |
 | [设计基座与 Token 精修 Plan](lucy-20261207-ux-foundation-and-tokens-plan.md) | REQ-0214（P1，`v0.45.0` 核心轨道）。S1｜v0.1 草案；全量 UX/UI 的基座规则；只落盘不写代码；终稿未确权；未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261207-ux-foundation-and-tokens-spec.md)。 |
 | [全局壳层与共享原语统一 Plan](lucy-20261207-global-shell-and-primitives-plan.md) | REQ-0214（P1，`v0.45.0` 核心轨道）。S1｜v0.1 草案；冻结 7 分组／27 入口 IA；统一壳层与原语；只落盘不写代码。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261207-global-shell-and-primitives-spec.md)。 |
