@@ -421,9 +421,60 @@ export const ACCESS_LOG_COLUMNS = [
   // P1-36 D8：client_ip 取值来源与可信度落账（历史行 NULL）。
   ["ip_source", "TEXT"],
   ["rejection_fingerprint", "TEXT"],
-  ["trusted_source", "TEXT"]
+  ["trusted_source", "TEXT"],
+  // REQ-0218 D15：调用级接入类别（interactive / integration / probe；历史行 NULL＝未分类）。
+  ["call_access_class", "TEXT"]
 ] as const;
 export type AccessLogColumnName = (typeof ACCESS_LOG_COLUMNS)[number][0];
+
+/**
+ * REQ-0218 D1/D8/D9/D12/D13/D15 — conversation_turns 的问询采集列。
+ *
+ * 全部 additive：历史行保持 NULL（改造前记录）。新列只在已上报问询的写入路径填充。
+ */
+export const CONVERSATION_TURN_CAPTURE_COLUMNS = [
+  ["capture_path", "TEXT"],
+  ["question_text", "TEXT"],
+  ["question_truncated", "INTEGER"],
+  ["question_original_length", "INTEGER"],
+  ["question_scrub_hits", "INTEGER"],
+  ["question_text_suppressed", "INTEGER"],
+  ["compare_key", "TEXT"],
+  ["prev_inquiry_id", "TEXT"],
+  ["prev_inquiry_no", "INTEGER"],
+  ["relation", "TEXT"],
+  ["follow_up_of", "TEXT"],
+  ["inquiry_access_class", "TEXT"]
+] as const;
+
+/**
+ * REQ-0218 D8 — 登记请求记录（每次登记含归并都写一条；有效 30 分钟）。
+ *
+ * 同会话同 JSON-RPC 请求 ID 由主键去重；同键不同签名视为请求 ID 复用，由写入路径覆盖。
+ */
+export const INQUIRY_REGISTRATION_REQUESTS_DDL = `
+  CREATE TABLE IF NOT EXISTS inquiry_registration_requests (
+    session_key        TEXT NOT NULL,
+    request_id         TEXT NOT NULL,
+    request_signature  TEXT NOT NULL,
+    result_inquiry_id  TEXT NOT NULL,
+    created_at         TEXT NOT NULL,
+    PRIMARY KEY(session_key, request_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_irr_created_at ON inquiry_registration_requests(created_at);
+`;
+
+/**
+ * REQ-0218 迁移入口：只加列与新建登记请求记录表，可重复执行。
+ * 两个审计库启动路径（proxy / admin）共用，避免结构漂移。
+ */
+export function ensureInquiryCaptureSchema(database: Database.Database): void {
+  database.exec(INQUIRY_REGISTRATION_REQUESTS_DDL);
+  for (const [column, definition] of CONVERSATION_TURN_CAPTURE_COLUMNS) {
+    ensureColumn(database, "conversation_turns", column, definition);
+  }
+}
+
 const PERMISSION_SNAPSHOT_COLUMNS = [
   ["capability_digest", "TEXT"],
   ["tool_classification_version", "TEXT"]
@@ -924,6 +975,7 @@ async function getDb(): Promise<Database.Database> {
   ensureColumn(db, "access_log_sources", "ledger_seq", "INTEGER");
   ensureColumn(db, "conversation_turns", "session_id", "TEXT");
   ensureColumn(db, "conversation_turns", "association_status", "TEXT");
+  ensureInquiryCaptureSchema(db);
   ensureColumn(db, "inferred_turns", "client", "TEXT");
   ensureColumn(db, "inferred_turns", "session_id", "TEXT");
   ensureInquirySerialSchema(db);

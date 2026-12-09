@@ -137,6 +137,176 @@ describe("proxy audit log", () => {
     }
   });
 
+  it("creates the REQ-0218 inquiry capture schema on a fresh audit db and is idempotent", async () => {
+    const captureColumns = [
+      "capture_path",
+      "question_text",
+      "question_truncated",
+      "question_original_length",
+      "question_scrub_hits",
+      "question_text_suppressed",
+      "compare_key",
+      "prev_inquiry_id",
+      "prev_inquiry_no",
+      "relation",
+      "follow_up_of",
+      "inquiry_access_class"
+    ];
+    const registrationColumns = ["session_key", "request_id", "request_signature", "result_inquiry_id", "created_at"];
+    const { writeLog, writeConversationTurn, closeAuditDb, openProxyAuditDb } = await import("../proxy/audit");
+
+    await openProxyAuditDb();
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "req0218-fresh",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "req0218-fresh-call"
+    });
+    await writeConversationTurn({
+      turnId: "lucy_rec_schema_fresh",
+      userId: "req0218-fresh",
+      questionSource: "reported"
+    });
+
+    const inspect = () => {
+      const database = new Database(auditDbPath, { readonly: true });
+      try {
+        const turnColumns = database.prepare("PRAGMA table_info(conversation_turns)").all() as Array<{ name: string }>;
+        expect(turnColumns.map((column) => column.name)).toEqual(expect.arrayContaining(captureColumns));
+
+        const callColumns = database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>;
+        expect(callColumns.map((column) => column.name)).toContain("call_access_class");
+
+        const registrationTable = database
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_registration_requests'")
+          .all();
+        expect(registrationTable).toHaveLength(1);
+        const registrationTableColumns = database.prepare("PRAGMA table_info(inquiry_registration_requests)").all() as Array<{ name: string }>;
+        expect(registrationTableColumns.map((column) => column.name)).toEqual(registrationColumns);
+        const registrationIndexes = database
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'inquiry_registration_requests'")
+          .all() as Array<{ name: string }>;
+        expect(registrationIndexes.map((index) => index.name)).toContain("idx_irr_created_at");
+
+        const freshTurn = database.prepare(`
+          SELECT capture_path, question_text, inquiry_access_class
+          FROM conversation_turns WHERE turn_id = ?
+        `).get("lucy_rec_schema_fresh");
+        expect(freshTurn).toEqual({ capture_path: null, question_text: null, inquiry_access_class: null });
+
+        const freshCall = database.prepare("SELECT call_access_class FROM access_log WHERE request_id = ?").get("req0218-fresh-call");
+        expect(freshCall).toEqual({ call_access_class: null });
+      } finally {
+        database.close();
+      }
+    };
+
+    inspect();
+    closeAuditDb();
+    vi.resetModules();
+
+    const reopened = await import("../proxy/audit");
+    await reopened.openProxyAuditDb();
+    inspect();
+  });
+
+  it("upgrades a legacy audit db by only adding REQ-0218 columns and the registration table", async () => {
+    const legacyDb = new Database(auditDbPath);
+    try {
+      legacyDb.exec(`
+        CREATE TABLE access_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ts TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          client TEXT,
+          tool TEXT NOT NULL,
+          outcome TEXT NOT NULL,
+          error_detail TEXT,
+          duration_ms INTEGER NOT NULL,
+          request_id TEXT NOT NULL
+        );
+        CREATE TABLE conversation_turns (
+          turn_id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          token_hash_prefix TEXT,
+          platform TEXT,
+          client TEXT,
+          question_hash TEXT,
+          question_preview TEXT,
+          question_summary TEXT,
+          question_source TEXT NOT NULL,
+          redaction_version TEXT,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO conversation_turns (turn_id, user_id, question_source, created_at)
+        VALUES ('legacy-turn-req0218', 'legacy-req0218', 'reported', '2026-01-01T00:00:00.000Z');
+      `);
+    } finally {
+      legacyDb.close();
+    }
+
+    const { writeLog, writeConversationTurn, closeAuditDb, openProxyAuditDb } = await import("../proxy/audit");
+    await openProxyAuditDb();
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "legacy-req0218",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "legacy-req0218-call"
+    });
+    await writeConversationTurn({
+      turnId: "lucy_rec_schema_legacy",
+      userId: "legacy-req0218",
+      questionSource: "reported"
+    });
+
+    const assertLegacyUpgrade = () => {
+      const database = new Database(auditDbPath, { readonly: true });
+      try {
+        const turnColumns = database.prepare("PRAGMA table_info(conversation_turns)").all() as Array<{ name: string }>;
+        expect(turnColumns.map((column) => column.name)).toEqual(expect.arrayContaining([
+          "capture_path",
+          "question_text",
+          "question_truncated",
+          "question_original_length",
+          "question_scrub_hits",
+          "question_text_suppressed",
+          "compare_key",
+          "prev_inquiry_id",
+          "prev_inquiry_no",
+          "relation",
+          "follow_up_of",
+          "inquiry_access_class"
+        ]));
+        const callColumns = database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>;
+        expect(callColumns.map((column) => column.name)).toContain("call_access_class");
+        expect(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_registration_requests'").all()).toHaveLength(1);
+
+        const legacyRow = database.prepare(`
+          SELECT capture_path, question_text, inquiry_access_class
+          FROM conversation_turns WHERE turn_id = 'legacy-turn-req0218'
+        `).get();
+        expect(legacyRow).toEqual({ capture_path: null, question_text: null, inquiry_access_class: null });
+        const rowCount = database.prepare("SELECT COUNT(*) AS n FROM conversation_turns").get() as { n: number };
+        expect(rowCount.n).toBe(2);
+        const newRow = database.prepare("SELECT question_source FROM conversation_turns WHERE turn_id = 'lucy_rec_schema_legacy'").get();
+        expect(newRow).toEqual({ question_source: "reported" });
+      } finally {
+        database.close();
+      }
+    };
+
+    assertLegacyUpgrade();
+    closeAuditDb();
+    vi.resetModules();
+    const reopened = await import("../proxy/audit");
+    await reopened.openProxyAuditDb();
+    assertLegacyUpgrade();
+  });
+
   it("persists Skill authorization evidence", async () => {
     const { writeLog } = await import("../proxy/audit");
     await writeLog({
