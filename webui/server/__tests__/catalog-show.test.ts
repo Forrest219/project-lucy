@@ -225,3 +225,57 @@ describe("production catalog SHOW adapter", () => {
     expect(actual.stderr).toBe("读取结果超过一次可读取的上限。");
   });
 });
+
+// REQ-0222 Task 1 — the allow-set becomes exactly the previous set plus
+// `SHOW CREATE TABLE <catalog>.<db>.<table>`; nothing else opens up.
+describe("REQ-0222 SHOW CREATE TABLE whitelist", () => {
+  it.each([
+    "SHOW CREATE TABLE `hive`.`dw`.`detail_dt`",
+    "SHOW CREATE TABLE `hive_jd`.`app`.`日活明细`",
+    "SHOW CREATE TABLE `hive`.`dim`.`odd``name`"
+  ])("allows the exact three-part SHOW CREATE TABLE %s", async (sql) => {
+    const root = await fixture();
+    const injected = driver();
+    const actual = await runCatalogShow(root, "hive-1", sql, {}, injected);
+    expect(actual.ok).toBe(true);
+    expect(injected.conn.query.mock.calls[0][0]).toMatchObject({ sql });
+    expect(injected.conn.destroy).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    "show create table `hive`.`dw`.`t`",
+    "SHOW CREATE TABLE `hive`.`dw`.`t` ",
+    "SHOW CREATE TABLE `hive`.`dw`",
+    "SHOW CREATE TABLE `hive`.`dw`.`t`; SELECT 1",
+    "SHOW CREATE TABLE `hive`.`dw`.`t` -- comment",
+    "SHOW CREATE VIEW `hive`.`dw`.`t`",
+    "SHOW CREATE INDEX `hive`.`dw`.`t`",
+    "SHOW CREATE DATABASE `hive`",
+    "SHOW CREATE TABLE hive.dw.t",
+    "SHOW CREATE TABLE `hive`.`dw`.`t` EXTRA"
+  ])("rejects statements outside the SHOW CREATE TABLE grammar %s", async (sql) => {
+    const root = await fixture();
+    const injected = driver();
+    expect((await runCatalogShow(root, "hive-1", sql, {}, injected)).ok).toBe(false);
+    expect(injected.createConnectionImpl).not.toHaveBeenCalled();
+  });
+
+  it("allow-set is exactly the previous set plus SHOW CREATE TABLE (exhaustive probe)", async () => {
+    const root = await fixture();
+    const injected = driver();
+    const previous = [
+      "SHOW DATABASES FROM `hive`",
+      "SHOW TABLES FROM `hive`.`dw`",
+      "SHOW COLUMNS FROM `hive`.`dim`.`t`",
+      "DESC `hive`.`dim`.`t`",
+      "DESCRIBE `hive`.`dim`.`t`"
+    ];
+    const added = "SHOW CREATE TABLE `hive`.`dw`.`t`";
+    for (const sql of [...previous, added]) {
+      injected.conn.query.mockClear();
+      const actual = await runCatalogShow(root, "hive-1", sql, {}, injected);
+      expect(actual.ok, sql).toBe(true);
+      expect(injected.conn.query, sql).toHaveBeenCalledOnce();
+    }
+  });
+});

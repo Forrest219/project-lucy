@@ -67,6 +67,8 @@ import {
   resolveProjectRoot,
   removeConnection,
   removeSchema,
+  readPartitionGuardMode,
+  setPartitionGuardMode,
   updateConnectionEndpoint,
   updateSqliteConnectionPath
 } from "./project";
@@ -2778,7 +2780,7 @@ export function buildServer(options: {
   app.post<{
     Params: { connId: string };
     Body: { schema?: string; tables?: string[] };
-  }>("/api/connections/:connId/schema-structure", async (request) => {
+  }>("/api/connections/:connId/schema-structure", async (request, reply) => {
     const schema = request.body?.schema;
     if (typeof schema !== "string" || !schema.trim()) {
       throw enabledTableError("BAD_REQUEST", "schema is required");
@@ -2787,6 +2789,7 @@ export function buildServer(options: {
     if (!parsed.ok) throw enabledTableError("BAD_REQUEST", parsed.message);
     const { tables } = parsed;
     const opsStepId = createOpsStepId();
+    const signal = clientAbortSignal(reply);
     // P1-62: capacity before project/DB/channel open; queue wait counts into CALL_BUDGET_MS.
     const moduleStartedAt = Date.now();
     const callBudgetMs = tables ? CALL_BUDGET_MS : SCHEMA_REQUEST_TIMEOUT_MS;
@@ -2816,6 +2819,7 @@ export function buildServer(options: {
           const data = await previewSchemaStructure(projectRoot, request.params.connId, schema, {
             requestTimeoutMs: SCHEMA_REQUEST_TIMEOUT_MS,
             opsStepId,
+            signal,
             ...(tables ? { tables, callBudgetMs: remainingBudget } : {})
           });
           return {
@@ -3254,6 +3258,36 @@ export function buildServer(options: {
         ...executionAck
       }
     };
+  });
+
+  // REQ-0222：管理员专用；不进导航／无 WebUI 控件。一期仅 off｜warn。
+  app.get<{ Params: { connId: string } }>(
+    "/api/connections/:connId/partition-guard",
+    async (request) => {
+      const projectRoot = await resolveProjectRoot();
+      const mode = await readPartitionGuardMode(projectRoot, request.params.connId);
+      return { ok: true, data: { mode } };
+    }
+  );
+
+  app.put<{
+    Params: { connId: string };
+    Body: { mode?: unknown };
+  }>("/api/connections/:connId/partition-guard", async (request, reply) => {
+    const projectRoot = await resolveProjectRoot();
+    const result = await setPartitionGuardMode(
+      projectRoot,
+      request.params.connId,
+      request.body?.mode
+    );
+    if (!result.ok) {
+      return reply.code(404).send({
+        ok: false,
+        error: { code: result.reason, message: `Connection '${request.params.connId}' not found` }
+      });
+    }
+    writtenFiles.push({ filePath: "ktx.yaml" });
+    return { ok: true, data: { mode: result.mode } };
   });
 
   app.post<{

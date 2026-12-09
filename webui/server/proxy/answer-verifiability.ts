@@ -16,6 +16,8 @@ import {
   type BoundCaliber
 } from "./caliber-binding-session.js";
 import type { CanonicalSourceKey, SourceRef } from "./acl.js";
+import type { RowCapDisclosure } from "./row-cap-disclosure.js";
+import type { PartitionScanDisclosure } from "./partition-guard.js";
 import type { SourceSelectionDisclosure } from "./source-selection-tolerance.js";
 
 export const ANSWER_VERIFIABILITY_KEY = "answer_verifiability" as const;
@@ -117,6 +119,10 @@ export type AnswerVerifiabilityBlock = {
   cutoff: CutoffDisclosure;
   /** P1-35 v0.4 D13：仅档②放行时存在；档①无此字段（schema_version 不变）。 */
   sourceSelection?: SourceSelectionDisclosure;
+  /** REQ-0221：行数围栏披露（可选，随三载体投影；可含 batchHint／batchHintUnavailable）。 */
+  rowCap?: RowCapDisclosure;
+  /** REQ-0222：分区扫描披露（可选；仅 warn 且适用来源时出现）。 */
+  partitionScan?: PartitionScanDisclosure;
   carriers?: {
     structuredContent?: "projected" | "omitted_not_object";
   };
@@ -144,6 +150,10 @@ export type BuildAnswerVerifiabilityInput = {
   systemConstraints: SystemConstraintSummary[];
   requestPinnedCaliber: RequestPinnedCaliberEvidence;
   sourceSelection?: SourceSelectionDisclosure;
+  /** REQ-0221：行数围栏披露；由 buildRowCap 全函数预计算后传入，失败已降级。 */
+  rowCap?: RowCapDisclosure;
+  /** REQ-0222：分区扫描披露；由 buildPartitionScanDisclosure 预计算后传入。 */
+  partitionScan?: PartitionScanDisclosure;
   /** 测试注入；生产路径禁止用其冒充 checked。 */
   cutoffOverrideForbidden?: never;
 };
@@ -536,7 +546,9 @@ export function buildAnswerVerifiability(
       sources: input.sources.map((s) => ({ ...s })),
       caliber,
       cutoff: buildDefaultCutoff(),
-      ...(input.sourceSelection ? { sourceSelection: input.sourceSelection } : {})
+      ...(input.sourceSelection ? { sourceSelection: input.sourceSelection } : {}),
+      ...(input.rowCap ? { rowCap: input.rowCap } : {}),
+      ...(input.partitionScan ? { partitionScan: input.partitionScan } : {})
     }
   };
 }
@@ -1158,7 +1170,11 @@ export function buildAnswerVerifiabilityErrorEnvelope(input: {
 export const ANSWER_VERIFIABILITY_INSTRUCTION_LINES = [
   "- When a successful `lucy_query` tool result includes `answer_verifiability`, you MUST surface its source identity, caliber highlights, and data-cutoff disclosure in the user-visible answer (cite or restate the block).",
   "- Do not hide, omit, or strip `answer_verifiability`. Treat cutoff.status `not_checked` as honest disclosure that the business data cutoff was not verified—never invent a checked cutoff.",
-  "- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user."
+  "- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user.",
+  // REQ-0221 D5：行数围栏与分批（与 data-qa-instructions.md 同批）。
+  "- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.",
+  "- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.",
+  "- Batching stays inside the question budget (`lucy_continue_question` when exhausted). Restate `rowCap` to the user only when `mayHaveMore` is not `false` or `clamped=true`; do not dump the whole block on short pages. Prefer an integration token (max 10000) when a single larger page is needed."
 ] as const;
 
 /**
@@ -1174,6 +1190,10 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
   requestPinnedCaliber: RequestPinnedCaliberEvidence;
   systemConstraints?: SystemConstraintSummary[];
   sourceSelection?: SourceSelectionDisclosure;
+  /** REQ-0221：预计算的行数围栏披露（可选）；不传则块内无 rowCap 字段。 */
+  rowCap?: RowCapDisclosure;
+  /** REQ-0222：预计算的分区扫描披露（可选）。 */
+  partitionScan?: PartitionScanDisclosure;
 }): ProjectOk | BuildFail | ProjectFail {
   const pinned = validateRequestPinnedCaliber(input.requestPinnedCaliber);
   if (!pinned.ok) return { ok: false, reason: pinned.reason };
@@ -1186,7 +1206,9 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
     argsBeforeRewrite: input.argsBeforeRewrite,
     systemConstraints: input.systemConstraints ?? [],
     requestPinnedCaliber: pinned.evidence,
-    sourceSelection: input.sourceSelection
+    sourceSelection: input.sourceSelection,
+    rowCap: input.rowCap,
+    partitionScan: input.partitionScan
   });
   if (!built.ok) return built;
 
