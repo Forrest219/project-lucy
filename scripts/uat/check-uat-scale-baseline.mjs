@@ -351,6 +351,31 @@ function createRealDeps(env = process.env) {
     },
     lucySh,
     readAccessConfig() {
+      // RWD-FUP-09: prefer WAL authority when migration completed; fall back to access.yaml.
+      const walJs = [
+        'const Database=require("better-sqlite3"),fs=require("fs");',
+        'const path="/data/lucy/.ktx-ui/security.sqlite";',
+        'if(!fs.existsSync(path)){console.log("__FALLBACK__");process.exit(0);}',
+        'const db=new Database(path,{readonly:true,fileMustExist:true});',
+        'try{',
+        'const mig=db.prepare("SELECT status FROM migration_state WHERE singleton=1").pluck().get();',
+        'if(mig!=="completed"){console.log("__FALLBACK__");process.exit(0);}',
+        'const meta=db.prepare("SELECT access_document_metadata FROM authority_metadata WHERE singleton=1").pluck().get();',
+        'if(typeof meta!=="string"||!meta){console.log("__FALLBACK__");process.exit(0);}',
+        'const metadata=JSON.parse(meta);',
+        'const roles={};for(const r of db.prepare("SELECT role_id,spec FROM roles").all())roles[r.role_id]=JSON.parse(r.spec);',
+        'const byAgent=new Map();',
+        'for(const t of db.prepare("SELECT token_hash,agent_id,issued_at,expires_at,metadata FROM tokens").all()){',
+        'const fields=JSON.parse(t.metadata||"{}");delete fields.ordinal;delete fields.value;',
+        'const list=byAgent.get(t.agent_id)||[];list.push({...fields,hash:t.token_hash,created:t.issued_at,expires_at:t.expires_at});byAgent.set(t.agent_id,list);}',
+        'const users=db.prepare("SELECT agent_id,enabled,bindings FROM agents").all().map(a=>{',
+        'const fields=JSON.parse(a.bindings||"{}");delete fields.ordinal;',
+        'return {...fields,id:a.agent_id,enabled:a.enabled===1,tokens:byAgent.get(a.agent_id)||[]};});',
+        'console.log(JSON.stringify({...metadata,roles,users,_authority:"wal"}));',
+        '}catch(e){console.log("__FALLBACK__");}finally{db.close();}',
+      ].join("");
+      const walOut = lucyNode(walJs).trim();
+      if (walOut && walOut !== "__FALLBACK__") return JSON.parse(walOut);
       const js = [
         'const y=require("/app/node_modules/yaml"),fs=require("fs");',
         'console.log(JSON.stringify(y.parse(fs.readFileSync("/data/lucy/webui/config/access.yaml","utf8"))));',
@@ -594,7 +619,7 @@ export function collectBaseResults(deps) {
   }
   ctx.hiveTables = hiveTables;
 
-  // ---- 3. 角色 / Agent / 凭据（access.yaml，容器内解析） ----
+  // ---- 3. 角色 / Agent / 凭据（优先 WAL 权威，否则 access.yaml；RWD-FUP-09） ----
   {
     const c = deps.readAccessConfig();
     const us = c.users || [];
@@ -602,7 +627,7 @@ export function collectBaseResults(deps) {
     const roles = Object.keys(c.roles || {}).length;
     const agents = us.length;
     record("正式角色数", ">=200", roles, roles >= 200 ? "PASS" : "FAIL",
-      "access.yaml roles，模板另算");
+      (c._authority==="wal"?"WAL roles":"access.yaml roles")+"，模板另算");
     record("配置 Agent 人口", ">=500", agents, agents >= 500 ? "PASS" : "FAIL",
       "access.yaml users 全集，含未启用");
     // 每 Agent 凭据底线作用于「足凭据 Agent 数」而非全局 min：共享 demo 栈上

@@ -473,6 +473,13 @@ func (s *Supervisor) handleExit(ev exitEvent, now time.Time) {
 			s.persist(rt)
 			return
 		}
+		// RWD-FUP-05: an intentional drain stop must never feed the circuit,
+		// even if phase bookkeeping raced the exit.
+		if reason == "drain" {
+			rt.st.Phase = PhaseStopped
+			s.persist(rt)
+			return
+		}
 		// Unexpected or reload-drove exit: scoped recovery path.
 		rt.recoveryOutstanding = now
 		rt.st.Recovery.OutstandingSince = utcMillis(now)

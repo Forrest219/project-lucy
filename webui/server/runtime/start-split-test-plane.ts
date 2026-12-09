@@ -5,6 +5,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { deserialize, serialize } from "node:v8";
 import { Worker } from "node:worker_threads";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
+import { rebindWalCatalogDepsForColdStart } from "../access-store/wal-cold-catalog-rebind.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
 import { openPrivateAccessWriter } from "../access-store/wal-location.js";
 import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
@@ -269,9 +270,36 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       const before = await readVersion();
       await commitSplitReadOnlyPolicy(usesWalAuthority() ? before.raw : undefined);
       const prepared = captureCommittedAclPreparation();
-      const verified = await readVersion();
+      let verified = await readVersion();
       if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
         throw new Error("control_policy_preparation_unverified");
+      }
+      // RWD-FUP-05: out-of-band catalog rewrite leaves WAL deps on the old
+      // source_map_version. Publishing a mismatched preparation opens the MCP
+      // circuit with no escape — rebind deps to the live compile first.
+      if (usesWalAuthority() && verified.policyRevision) {
+        const rebound = await rebindWalCatalogDepsForColdStart({
+          projectRoot,
+          accessConfigDigest: prepared.accessConfigDigest,
+          sourceMapVersion: prepared.sourceMapVersion,
+          enabledTablesDigest: prepared.enabledTablesDigest,
+          current: {
+            operationId: verified.policyRevision.operationId,
+            rev: verified.policyRevision.rev,
+            deps: verified.policyRevision.deps
+          }
+        });
+        if (rebound.status === "failed") {
+          throw new Error(`cold_catalog_rebind_failed:${rebound.reason}`);
+        }
+        if (rebound.status === "rebound") {
+          verified = await readVersion();
+          if (!verified.policyRevision || verified.policyRevision.rev !== rebound.rev ||
+              verified.policyRevision.deps.sourceMapVersion !== prepared.sourceMapVersion ||
+              verified.policyRevision.deps.enabledTablesDigest !== prepared.enabledTablesDigest) {
+            throw new Error("cold_catalog_rebind_unverified");
+          }
+        }
       }
       await writeAclPreparationFile(projectRoot, verified.version, serialize(prepared));
       if (verified.policyRevision) {

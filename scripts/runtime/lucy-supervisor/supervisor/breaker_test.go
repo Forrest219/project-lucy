@@ -190,3 +190,23 @@ func TestProbeStallReplacement(t *testing.T) {
 		t.Fatalf("missing replace event: %v", env.eventTypes())
 	}
 }
+
+// RWD-FUP-05: an intentional drain stop must not feed the circuit even if the
+// phase bookkeeping raced the exit (stopReason is still "drain").
+func TestDrainExitDoesNotFeedCircuit(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+
+	for i := 0; i < 4; i++ {
+		pid := stateOf(t, env.sup, ChildMCPProxy).PID
+		rt := env.sup.children[ChildMCPProxy]
+		rt.stopReason = "drain"
+		env.procs.kill(pid, 0, "")
+		env.advance()
+		env.step(20 * time.Second)
+		if stateOf(t, env.sup, ChildMCPProxy).Circuit.Open {
+			t.Fatalf("drain exits must not open the circuit after %d drains", i+1)
+		}
+	}
+}

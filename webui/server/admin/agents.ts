@@ -16,6 +16,7 @@ import {
   runRolesAgentPublishWindow
 } from "./access-roles-agent-concurrent-edit.js";
 import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
+import { fillAgentConfigTimelineFromWal } from "./agent-config-timeline-wal.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -720,7 +721,17 @@ export async function getAgentConfigTimelineMap(userIds: string[]): Promise<Map<
       });
     }
   } catch {
-    return result;
+    // fall through to WAL fill
+  }
+  // RWD-FUP-10: WAL writes do not populate audit config_change_log; fill gaps.
+  const missing = userIds.filter((id) => !result.has(id));
+  if (missing.length > 0) {
+    try {
+      const { resolveProjectRoot } = await import("../project.js");
+      await fillAgentConfigTimelineFromWal(await resolveProjectRoot(), missing, result);
+    } catch {
+      // best-effort
+    }
   }
   return result;
 }

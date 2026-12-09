@@ -907,7 +907,9 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       // （空集会把「盖全业务连接」的等价宽包误判为非宽包）。fail-closed：整份
       // Token 快照不可用 → 路由 503，而不是放行 Ops。
       const wideConnections = await resolveWidePackageBusinessConnectionIds(async () => {
-        const projectRoot = await resolveProjectRoot();
+        // RWD-FUP-09: prefer the runtime's bound project root (tests / split
+        // stacks) so a missing gitignored workspace ktx.yaml cannot 503 Token reads.
+        const projectRoot = deps.projectRoot ?? await resolveProjectRoot();
         return (await readConnections(projectRoot)).map((connection) => connection.id);
       });
       if (!wideConnections.ok) return null;

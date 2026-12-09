@@ -70,6 +70,10 @@ type Fixture = Awaited<ReturnType<typeof createFixture>>;
 
 async function createFixture(withAuthority = false) {
   const root = await mkdtemp(join(tmpdir(), "lucy-split-wal-write-runtime-"));
+  if (withAuthority) {
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(join(root, "ktx.yaml"), "connections:\n  mysql:\n    type: mysql\n", "utf8");
+  }
   const writer = await openPrivateAccessWriter(root);
   const documentVersion = {
     defaults: { deny_tools: ["sql_execution"] },

@@ -86,7 +86,7 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { coldStartSliceSpent, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
+import { coldStartSliceSpent, pauseAfterStretch, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
@@ -5027,6 +5027,9 @@ async function commitEffectivePolicyUnlocked(
     compileMs: Math.round(compileMs),
     outcome: "full"
   });
+  // RWD-FUP-06: after a long cold compile, leave a duty-cycle window so
+  // /api/livez and /api/readyz can finish their multi-hop work.
+  await pauseAfterStretch(compileMs);
 
   const committedRoleIndex = commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config);
 
