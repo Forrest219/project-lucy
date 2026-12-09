@@ -6,12 +6,14 @@
  * `trace_events` 淘汰区间／条数维护日志。
  */
 import Database from "better-sqlite3";
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPAN_DERIVATION_VERSION } from "../proxy/audit-trace-span";
 import { allocateInquiryNo } from "../admin/audit-inquiry-serial";
+import { AUDIT_RETENTION_TABLE_MATRIX } from "../proxy/audit-retention";
 
 const journeyReadHook = vi.hoisted(() => ({
   onRead: null as null | ((file: string) => Promise<void>)
@@ -74,6 +76,8 @@ afterEach(async () => {
   journeyReadHook.onRead = null;
   const { closeAuditDb } = await import("../proxy/audit");
   closeAuditDb();
+  const { resetAuditDbForTests } = await import("../admin/audit");
+  resetAuditDbForTests();
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousAuditDb;
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
@@ -548,5 +552,135 @@ describe("选表旅程 D12a", () => {
     const kept = JSON.parse(await readFile(raceFile, "utf8"));
     expect(kept.question).toBe("并发新原话");
     expect(kept.marker).toBe("concurrent");
+  });
+});
+
+describe("Spec §2.4 覆盖声明守卫", () => {
+  async function initializeFullAuditSchema(): Promise<void> {
+    const adminAudit = await import("../admin/audit");
+    await adminAudit.getAuditDb();
+    const proxyAudit = await import("../proxy/audit");
+    await proxyAudit.recreateOpsEvidenceViews();
+    const outbox = await import("../notifications/outbox");
+    await outbox.ensureNotificationOutbox();
+    const opsIdempotency = await import("../ops/ops-idempotency");
+    opsIdempotency.ensureOpsIdempotencySchema(db);
+    await proxyAudit.loadBudgetState("matrix-budget");
+    const uiUsage = await import("../admin/ui-usage");
+    await uiUsage.recordUiPageView({ pathname: "/query", adminId: "matrix-admin", now: NOW });
+    await uiUsage.recordCatalogNavigationEvent({
+      eventType: "visit_start",
+      visitId: "matrix-visit",
+      contextLevel: null,
+      now: NOW
+    });
+    await proxyAudit.runAuditRetention({
+      database: db,
+      now: NOW,
+      maxBatches: 0,
+      timeBudgetMs: 0,
+      journeyStateDir: path.join(root, "matrix-journeys"),
+      traceMaxRows: 500_000
+    });
+  }
+
+  function insertStaleRows(table: string, count = 2): void {
+    const columns = db
+      .prepare(`PRAGMA table_info(${table})`)
+      .all() as Array<{ name: string; type: string; pk: number }>;
+    const writable = columns.filter(
+      (column) => !(column.pk === 1 && /^INTEGER$/i.test(column.type.trim()))
+    );
+    const isTimestamp = (name: string): boolean => {
+      const lower = name.toLowerCase();
+      return (
+        lower === "ts"
+        || lower === "call_day"
+        || lower === "last_used"
+        || lower === "running_at_iso"
+        || lower.endsWith("_at")
+        || lower.endsWith("_at_ms")
+        || lower.endsWith("_ts")
+      );
+    };
+    for (let index = 0; index < count; index += 1) {
+      const values = writable.map((column) => {
+        const numeric = /INT|REAL|NUM/i.test(column.type);
+        if (numeric) {
+          return isTimestamp(column.name) ? Date.parse(isoAgo(400)) : index + 1;
+        }
+        if (/BLOB/i.test(column.type)) return Buffer.from("stale");
+        return isTimestamp(column.name) ? isoAgo(400) : `${table}:${column.name}:${index}`;
+      });
+      db.prepare(`
+        INSERT INTO ${table} (${writable.map((column) => column.name).join(", ")})
+        VALUES (${writable.map(() => "?").join(", ")})
+      `).run(...values);
+    }
+  }
+
+  it("完整初始化的审计库每张表都在 §2.4 矩阵内", async () => {
+    await initializeFullAuditSchema();
+    const tables = db
+      .prepare(`
+        SELECT name FROM sqlite_master
+        WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+        ORDER BY name
+      `)
+      .all()
+      .map((row) => String((row as { name: string }).name));
+    const registered = new Set(AUDIT_RETENTION_TABLE_MATRIX.map((rule) => rule.table));
+    const unregistered = tables.filter((table) => !registered.has(table));
+    expect(unregistered, `未登记审计表：${unregistered.join(", ")}`).toEqual([]);
+    const missing = AUDIT_RETENTION_TABLE_MATRIX
+      .map((rule) => rule.table)
+      .filter((table) => !tables.includes(table));
+    expect(missing, `矩阵登记但库中不存在：${missing.join(", ")}`).toEqual([]);
+  });
+
+  it("「保持现状」「全局永不删」表即使有到期时间戳也不被清理", async () => {
+    await initializeFullAuditSchema();
+    const protectedTables = AUDIT_RETENTION_TABLE_MATRIX
+      .filter((rule) => !rule.deletable)
+      .map((rule) => rule.table)
+      .filter((table) => table !== "audit_retention_state");
+    const beforeCounts = new Map<string, number>();
+    for (const table of protectedTables) {
+      insertStaleRows(table);
+      const count = db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get() as { c: number };
+      beforeCounts.set(table, count.c);
+    }
+    insertStaleRows("audit_retention_state");
+    const retentionStateRows = (db
+      .prepare("SELECT COUNT(*) AS c FROM audit_retention_state")
+      .get() as { c: number }).c;
+
+    await retention({ journeyStateDir: path.join(root, "matrix-journeys"), traceMaxRows: 500_000 });
+
+    for (const table of protectedTables) {
+      const count = db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get() as { c: number };
+      expect(count.c, `${table} 被清理触碰`).toBe(beforeCounts.get(table));
+    }
+    const retentionStateAfter = db
+      .prepare("SELECT COUNT(*) AS c FROM audit_retention_state")
+      .get() as { c: number };
+    expect(retentionStateAfter.c).toBeGreaterThanOrEqual(retentionStateRows);
+  });
+
+  it("清理源码中的 DELETE FROM 目标只能是矩阵允许删除的类别", () => {
+    const source = readFileSync(
+      new URL("../proxy/audit-retention.ts", import.meta.url),
+      "utf8"
+    );
+    const targets = [...source.matchAll(/DELETE\s+FROM\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi)]
+      .map((match) => match[1]);
+    expect(targets.length).toBeGreaterThan(0);
+    const allowedClasses = new Set(["inquiry", "call", "entry", "content", "window", "auxiliary"]);
+    for (const target of targets) {
+      const rule = AUDIT_RETENTION_TABLE_MATRIX.find((entry) => entry.table === target);
+      expect(rule, `DELETE FROM 未登记表：${target}`).toBeDefined();
+      expect(rule?.deletable, `DELETE FROM 触碰不可删除表：${target}`).toBe(true);
+      expect(allowedClasses.has(String(rule?.class)), `DELETE FROM 触碰未授权类别：${target}`).toBe(true);
+    }
   });
 });

@@ -19,6 +19,88 @@ export const INQUIRY_REGISTRATION_TTL_MS = 30 * 60 * 1000;
 export const AUDIT_RETENTION_MAINTENANCE_ACTOR = "system:audit-retention";
 export const AUDIT_RETENTION_ALGORITHM_VERSION = "req-0219-retention-v1";
 
+/**
+ * REQ-0219 Spec §2.4 逐表保留矩阵（覆盖声明）。
+ *
+ * `deletable: false` 的表一律不得被本模块删除：其中 `global` 是永不删除的
+ * 全局状态，`keep` 是本版本「保持现状」的表。新增审计表必须同批登记到本矩阵，
+ * 否则 `audit-retention` 单测按「未登记表被触碰」失败。
+ *
+ * Spec §2.4 列出 43 张表；D13 的断点游标表 `audit_retention_state` 由本模块
+ * 自建，同批登记为全局状态（清理只读写游标，不删除既有行）。
+ */
+export type AuditRetentionTableClass =
+  | "inquiry"
+  | "call"
+  | "entry"
+  | "content"
+  | "window"
+  | "auxiliary"
+  | "global"
+  | "keep";
+
+export interface AuditRetentionTableRule {
+  table: string;
+  class: AuditRetentionTableClass;
+  deletable: boolean;
+  expiry: string;
+}
+
+export const AUDIT_RETENTION_TABLE_MATRIX: readonly AuditRetentionTableRule[] = [
+  // 问询归属（含登记请求；登记请求按 created_at 满 30 分钟删除）
+  { table: "conversation_turns", class: "inquiry", deletable: true, expiry: "inquiry-last-activity" },
+  { table: "inferred_turns", class: "inquiry", deletable: true, expiry: "inquiry-last-activity" },
+  { table: "inferred_turn_access_logs", class: "inquiry", deletable: true, expiry: "owning-inquiry" },
+  { table: "association_revisions", class: "inquiry", deletable: true, expiry: "owning-inquiry" },
+  { table: "inquiry_correlation_serial", class: "inquiry", deletable: true, expiry: "owning-inquiry" },
+  { table: "inquiry_registration_requests", class: "inquiry", deletable: true, expiry: "registration-30min" },
+  // 调用归属
+  { table: "access_log", class: "call", deletable: true, expiry: "owning-inquiry-or-own-ts" },
+  { table: "access_log_sources", class: "call", deletable: true, expiry: "owning-call" },
+  { table: "access_trace_span", class: "call", deletable: true, expiry: "owning-call" },
+  { table: "access_log_attribution_mutations", class: "call", deletable: true, expiry: "owning-call" },
+  { table: "query_artifact_access_log", class: "call", deletable: true, expiry: "owning-call" },
+  // 入口
+  { table: "security_operation_projection", class: "entry", deletable: true, expiry: "ledger-received-365d" },
+  // 内容寻址
+  { table: "permission_snapshots", class: "content", deletable: true, expiry: "unreferenced-and-365d" },
+  // 窗口
+  { table: "audit_maintenance_log", class: "window", deletable: true, expiry: "record-365d" },
+  // 辅助记录（按现有容量策略，提前淘汰写维护日志）
+  { table: "trace_events", class: "auxiliary", deletable: true, expiry: "capacity" },
+  { table: "evidence_events", class: "auxiliary", deletable: true, expiry: "capacity" },
+  // 全局永不删
+  { table: "inquiry_serial_meta", class: "global", deletable: false, expiry: "never" },
+  { table: "access_log_asof_meta", class: "global", deletable: false, expiry: "never" },
+  { table: "audit_meta", class: "global", deletable: false, expiry: "never" },
+  { table: "inferred_rebuild_state", class: "global", deletable: false, expiry: "never" },
+  { table: "security_projection_cursor", class: "global", deletable: false, expiry: "never" },
+  { table: "audit_retention_state", class: "global", deletable: false, expiry: "never" },
+  // 保持现状（本版本不新增到期；清理一律不得删除其行）
+  { table: "auth_failure_log", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "discovery_audit_log", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ui_page_views", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ui_catalog_navigation_events", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "notification_outbox", class: "keep", deletable: false, expiry: "own-module-ttl" },
+  { table: "ops_operations", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_targets", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_plans", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_agents", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_tokens", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_agent_activity", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_question_kpi_agents", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_grant_paths", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_access_paths", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_edge_signals", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_map_nodes", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_map_meta", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "ops_table_adoption", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "revoked_tokens", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "config_change_log", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "question_budget_state", class: "keep", deletable: false, expiry: "keep-as-is" },
+  { table: "question_budget_idempotency", class: "keep", deletable: false, expiry: "keep-as-is" }
+] as const;
+
 const DEFAULT_BATCH_SIZE = 1_000;
 const MAX_BATCH_SIZE = 1_000;
 const DEFAULT_TIME_BUDGET_MS = 5 * 60 * 1000;
