@@ -4,9 +4,9 @@
 # or:
 #   COMPOSE_PROJECT_NAME=lucy-demo-split \
 #   LUCY_DEMO_WEBUI_HOST_PORT=55177 \
-#   LUCY_DEMO_PROXY_HOST_PORT=57882 \
+#   LUCY_DEMO_PROXY_HOST_PORT=57881 \
 #   LUCY_DEMO_MYSQL_HOST_PORT=53307 \
-#   LUCY_PUBLIC_MCP_URL=http://127.0.0.1:57882/mcp \
+#   LUCY_PUBLIC_MCP_URL=http://127.0.0.1:57881/mcp \
 #   bash scripts/upgrade/upgrade-lucy.sh \
 #     -f deploy/compose/docker-compose.demo.split.yml \
 #     -f deploy/compose/docker-compose.demo.yml
@@ -21,10 +21,9 @@
 services:
   lucy:
     build:
-      # Empty cache_from overrides any inherited list. Never re-add
-      # project-lucy:demo here (DaoCloud/registry HEAD hang) — see
-      # docs/lessons/2026-12-03-demo-cache-from-registry-hang.md.
-      cache_from: []
+      # Do NOT re-add cache_from (even `[]`): base demo.yml has none since the
+      # DaoCloud hang fix, and compose v5.1.0 rejects the merged `[]` as
+      # non-array — breaking upgrade-lucy.sh volume-info (2026-12-08).
       args:
         # Host/CN-friendly Go archive mirror (same checksum gate as Dockerfile).
         GO_DOWNLOAD_BASE: "${LUCY_GO_DOWNLOAD_BASE:-https://mirrors.aliyun.com/golang}"
@@ -32,5 +31,5 @@ services:
       LUCY_SPLIT_READONLY_TEST: "1"
       LUCY_SPLIT_RUNTIME: "1"
       # Keep Public MCP advertise URL aligned with the split host port defaults
-      # used by scripts/demo/upgrade-demo-split.sh (57882). Override both together.
-      LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57882/mcp}"
+      # used by scripts/demo/upgrade-demo-split.sh (57881). Override both together.
+      LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57881/mcp}"
