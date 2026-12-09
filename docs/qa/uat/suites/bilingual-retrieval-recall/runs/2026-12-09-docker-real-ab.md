@@ -93,7 +93,7 @@ A、B 完全一致：Recall@5 5/13 = 38%，覆盖 4/7，MRR 0.385。短触发词
 | `brr_restricted`：不含 wiki／skill 工具 | 禁止 | A、B 都是 `tool_forbidden` |
 | 全权 `demo_readonly` | 允许 | 命中见 §3 |
 
-中文问法没有让受限身份看到英文问法看不到的页。OQ-6（`totalFound` 是否泄露受限页数量）本轮未再单独追查，仍未裁定。
+中文问法没有让受限身份看到英文问法看不到的页。OQ-6（`totalFound` 是否泄露受限页数量）后续已在隔离栈复现并由委托人裁定维持现状（见 Spec OQ-6）。
 
 ## 6. 性能（BRR-08，容器内 `ktx wiki`，每格 15 次，含约 600ms 进程启动）
 
@@ -111,6 +111,8 @@ A 的中文耗时与 B 的英文耗时在噪声范围内；扫描随页数线性
 `lint:spec-docs`、`lint:inventory-stage`、`lint:e2e-ledger`、`lint:terminology` 通过；`lint:uat-verdict` strict 违规 0（37 条既有 legacy 告警与本套件无关）；补丁单测 9/9。
 
 ## 8. 未完成与风险
+
+> 本节是首次跑次的时点记录。后续：BRR-06、2000 表档已补跑；万表档委托人裁定不跑；E2 取消；OQ-6 维持现状；整套判定见[收口记录](../../../../reviews/2026-12-09-req0227-s5-closure-record.md)（PASS WITH GAP）。
 
 - BRR-06 已在提交 `53248b7a` 的干净重建镜像（`sha256:db7c4234…`，dirty=0）上补跑，结论 GAP，见[专页](2026-12-09-brr06-agent-ab.md)；该镜像探针结果与本页 A 镜像 0 差异。
 - BRR-08 的 Semantic 2000 表、万表档 NOT RUN；E2 KSCC 现场重跑 NOT RUN。

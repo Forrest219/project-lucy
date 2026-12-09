@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.1** |
 | 日期 / 功能编号 | 2026-12-09／**REQ-0227**（P0，不入既有核心分母） |
-| 状态 | S1｜v0.1 初稿；路径 B 已获委托人批准、已授权起草 Spec／Plan／UAT 套件；终稿未确权；未获开发授权；测试台 NOT RUN（修前基线已采集）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 仅授权路径选择与文档起草（委托人 2026-12-09）。**未获开发授权**，不得改运行代码、`Dockerfile` 或补丁脚本；须终稿确权加委托人另发开发授权后方可开工。Code Review 不是收口条件（委托人 2026-12-09：真实问询比升级 code review 重要） |
+| 状态 | S5｜v0.1；UAT PASS WITH GAP 已收口（2026-12-09，[收口记录](../reviews/2026-12-09-req0227-s5-closure-record.md)）。委托人明示授权推进并授权独立分支开发与功能测试；补丁与测试台跑次已合入 `lucy-v0.41`（源自 `feat/req0227-bilingual-retrieval`）；测试台 **PASS WITH GAP**：BRR-06 智能体端到端收益未证明（委托人已接受）、Skill 检索面缺口转 REQ-0234、万表档不跑、E2 取消、OQ-6 维持现状；仅覆盖中英检索召回范围。≠ 可上线 |
+| 授权边界 | 委托人 2026-12-09 已授权路径选择与文档起草，随后明示授权在独立分支 `feat/req0227-bilingual-retrieval` 开发与功能测试，并明示授权推进到 S4.1；测试台 PASS WITH GAP 后经收口记录推进到 S5。授权范围仅限该分支；出包与上线须另行裁定。Code Review 不是收口条件（委托人 2026-12-09：真实问询比升级 code review 重要） |
 | 验收 | Spec `SC-01`–`SC-09`；以真实问询对照为主证据 |
 | 关联 | [Spec](../specs/lucy-20261209-bilingual-retrieval-recall-spec.md) · [需求正文](../backlog/entries/REQ-0227-bilingual-zh-en-retrieval-recall.md) · [UAT](../qa/uat/suites/bilingual-retrieval-recall/suite.md) · [修前基线](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-cursor-kscc-baseline.md) · [验证记录](../reviews/2026-12-09-chinese-retrieval-recall-verification.md) |
 
@@ -26,7 +26,7 @@
 ### Task 0：题库、oracle 与基线冻结（开发授权后第一步，不改产品代码）
 
 - 题库分两套：（a）**合成夹具题库已就绪**：[`fixtures/`](../qa/uat/suites/bilingual-retrieval-recall/fixtures/README.md)（10 页 Wiki、7 个 Skill、28 题，`probe.mjs` 一条命令度量召回、覆盖与稳定性，修前基线已跑）；（b）KSCC 资产题库（≥40 条，L1–L5 五层，K-A 就绪后冻结）；另≥10 条噪声负控；≥8 条真实问询脚本，含≥5 条依赖口径检索、≥3 条纯事实，每题≥3 次独立会话以测稳定性。期望命中的来源、measure、Wiki 页由独立 oracle 预先冻结，不取自被测接口。
-- 在 B 臂实测：英文问法延迟基线（Wiki 300 页、2000 表；万表另跑），冻结 OQ-2 数值。
+- 在 B 臂实测：英文问法延迟基线（Wiki 300 页、2000 表；万表档委托人裁定不跑），冻结 OQ-2 数值。
 - 基线已有：[夹具修前基线](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-fixtures-baseline.md)（Wiki 中文 L1/L3 0/14；Skill 整句 0/5）；[KSCC 修前基线](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-cursor-kscc-baseline.md)（英文有命中的 7 对中文侧 7/7 为 0）。
 
 ### Task 1：词项函数与单测（TDD，覆盖 SC-01、SC-05 的离线部分）
@@ -88,7 +88,7 @@
 | 二元组噪声使无关页进入 top-5 | 召回提升以精度下降为代价 | SC-05 噪声负控；Task 1 在停用字表与最小覆盖比间择优；失败回 Spec 评审，不放宽判据 |
 | 同义词（营收／营业收入）不被解决，用户预期过高 | 现场仍觉得「中文检索没修好」 | Spec D5、套件 L2 单列报告；同步推进语义层／Wiki 补同义词与向量条目；验收报告不并入 L1 通过率 |
 | 补丁锚点随 KTX 升级失效 | 升级后检索静默退化 | 构建期锚点唯一＋版本白名单，失败即构建失败；Plan 任务含升级核对清单；上游 PR 合入后撤补丁 |
-| token 路全量扫描在万表／大 Wiki 下变慢 | 问数检索延迟上升 | D3④ 词项上限；SC-08 对照基线；阈值 OQ-2 冻结；超标回评审 |
+| token 路全量扫描在大 Wiki／多表下变慢 | 问数检索延迟上升 | D3④ 词项上限；SC-08 对照基线；阈值 OQ-2 冻结；超标回评审 |
 | KSCC 现场前置缺失（K-A／K-T／K-Q） | KSCC 臂无法全真执行 | 只使对应臂 BLOCKED，本机隔离栈 A／B 照跑；不降级冒充；向委托人单独申请降级授权 |
 | 补丁性质与 `AGENTS.md` 字面冲突 | 治理口径不一致 | Spec OQ-1：开发授权前由委托人确认措辞，再同步治理文档 |
 | 基线镜像或受保护标签被误删 | 失去 B 臂对照 | 重建只覆盖 `project-lucy:demo`；禁止 `docker rmi` 受保护标签；清理后确认 `project-lucy:debug-main` 仍在 |

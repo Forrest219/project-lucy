@@ -4,10 +4,10 @@
 |---|---|
 | 文档名称 | 中英双语检索召回 Spec |
 | 文档类型 / 版本 | 产品功能合同（检索查询侧切词补丁＋真实问询对照验收）／**v0.1** |
-| 日期 / 目标版本 | 2026-12-09／待委托人裁定 |
+| 日期 / 目标版本 | 2026-12-09／`v0.41.0`（事故修复路径插队，委托人 2026-12-09 裁定） |
 | 功能编号 / 优先级 | **REQ-0227**／**P0（委托人 2026-12-09 裁定；不入既有核心分母）** |
-| 阶段 | S1 |
-| 状态 | S1｜v0.1 初稿；委托人 2026-12-09 已批准路径 B 并授权起草 Spec／Plan／UAT 套件（路径批准，不是终稿确权）；终稿未确权；未获开发授权；测试台 NOT RUN（修前基线已采集）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜v0.1；UAT PASS WITH GAP 已收口（2026-12-09，[收口记录](../reviews/2026-12-09-req0227-s5-closure-record.md)）。委托人 2026-12-09 明示授权推进并授权独立分支开发与功能测试；补丁与测试台跑次已合入 `lucy-v0.41`（源自 `feat/req0227-bilingual-retrieval`）；测试台 **PASS WITH GAP**：BRR-01／02／03／04／05（中文）／07／08／09 通过；BRR-06 智能体端到端收益未证明，委托人已接受；Skill 检索面缺口转 REQ-0234；万表档委托人裁定不跑，E2 取消；OQ-6 `totalFound` 维持现状。仅覆盖中英检索召回范围；≠ 可上线 |
 | 需求来源 | BI 中心赵颖现场反馈；[验证记录](../reviews/2026-12-09-chinese-retrieval-recall-verification.md)；[需求正文](../backlog/entries/REQ-0227-bilingual-zh-en-retrieval-recall.md)（含路径评估） |
 | 实施主体 | 预期：新增 `scripts/runtime/patch-ktx-cjk-search-normalizer.cjs`（含单测）、`Dockerfile` 中补丁调用行、`scripts/gates/root-test-registry.json` 登记；补丁目标为已安装 `@kaelio/ktx` 的 `dist/context/` 下 5 处查询归一化（待开发授权后复核） |
 | 实施计划 | [Plan](../plans/lucy-20261209-bilingual-retrieval-recall-plan.md) |
@@ -18,6 +18,9 @@
 | 版本 | 变更 |
 |---|---|
 | v0.1 | 2026-12-09 初稿。承接路径评估，采用路径 B（构建期补丁）；以真实问询对照（B 臂＝现状，A 臂＝候选）为主证据，Code Review 不作收口条件。 |
+| v0.1（同日范围裁定） | OQ-3 裁定走事故修复路径、目标 `v0.41.0`；SC-08 去掉万表档（委托人裁定，见 SC-08）。契约其余条款未改。 |
+| v0.1（同日状态更新） | 阶段 S1→S4.1：委托人明示授权推进（见头部「状态」）；补丁已实现并提交，UAT 部分跑次，缺口清单见本 Spec 与[跑次](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-brr06-agent-ab.md)。契约条款未改。 |
+| v0.1（S5） | 2026-12-09 测试台判 **PASS WITH GAP**，补齐[收口记录](../reviews/2026-12-09-req0227-s5-closure-record.md)，阶段 S4.1→**S5**；OQ-1 确认、OQ-6 维持现状、E2 取消。契约条款未改。 |
 | v0.1（同日增补） | 增补自带合成夹具（10 页 Wiki＋7 个 Skill＋2 个语义源＋28 题，含稳定性与覆盖率度量）及修前基线；登记 Skill 检索面缺口 OQ-7。契约条款未改。 |
 
 ## 闭口层级
@@ -103,12 +106,12 @@ function patchKtx(distRoot, ktxVersion):
 |---|---|---|
 | **SC-01** | 切词契约：纯中文问法（`营收`、`销售额`、`利润率怎么算`）词项非空；中英混合取并集；≥200 条英文／标识符／带下划线问法的词项序列与 B 逐项相同；确定性；词项上限生效；空串、纯标点、全角标点、汉字夹数字均不抛错；其他非 ASCII 文字仍为分隔符。 | 单测＋真实模块加载（补丁后制品内直接调用） |
 | **SC-02** | 补丁工程与镜像核验：补丁幂等（连跑两次文件一致）；锚点缺失、命中数不为 1、版本不在列表均**非零退出**并写明文件与锚点；5 个目标文件均含同一标记；候选镜像内（非源码、非 `docker cp`）已安装 `dist` 5 处均已补丁；`ktx --version` 仍为受支持版本；重建后镜像 ID、Docker healthy、health 数据真实 ready 按重建规则独立核对。 | 单测＋镜像内文件核验＋重建规则核对 |
-| **SC-03** | 中文召回对照（核心）：同一份中英成对题库（≥40 条，分 L1 字面／L2 同义词／L3 句式／L4 中英混合／L5 英文回归，期望命中的来源、measure 或 Wiki 页由 oracle 预先冻结）在 B／A 两臂各跑一次，覆盖 `wiki_search` 与语义源检索（`ktx sl`／`ktx wiki` 的 `lanes` 与 `matchReasons`）。A 臂 L1 Recall@5、L3 与 L4 满足套件冻结门槛（建议初值：L1≥90%、L3≥70%、L4≥90%，OQ-2 由委托人冻结）；L2 只报告；KSCC 现场臂须用带 Wiki 读权限的令牌核对**命中页正确性**，不得只比 `totalFound`。 | 真实 MCP／CLI 对照＋独立 oracle |
+| **SC-03** | 中文召回对照（核心）：同一份中英成对题库（≥40 条，分 L1 字面／L2 同义词／L3 句式／L4 中英混合／L5 英文回归，期望命中的来源、measure 或 Wiki 页由 oracle 预先冻结）在 B／A 两臂各跑一次，覆盖 `wiki_search` 与语义源检索（`ktx sl`／`ktx wiki` 的 `lanes` 与 `matchReasons`）。A 臂 L1 Recall@5、L3 与 L4 满足套件冻结门槛（建议初值：L1≥90%、L3≥70%、L4≥90%，OQ-2 由委托人冻结）；L2 只报告；KSCC 现场臂须用带 Wiki 读权限的令牌核对**命中页正确性**，不得只比 `totalFound`。（E2 KSCC 现场臂已取消：委托人 2026-12-09 裁定隔离栈 A／B 真实运行即是 E2 本身，本句不再适用。） | 真实 MCP／CLI 对照＋独立 oracle |
 | **SC-04** | 英文与既有检索零退化：L5 英文问法在 B／A 两臂的结果集合与顺序逐项相同；`lanes` 结构与可用状态不变；既有英文冒烟必过项全绿；纯英文问法耗时不高于 B 的容差内（容差随 OQ-2 冻结）。 | 真实 MCP／CLI 对照＋既有冒烟 |
 | **SC-05** | 噪声负控：≥10 条与夹具无关的中文问法（含通用虚词句式，如「这个是多少」）A 臂 top-5 不得出现仅靠通用虚词二元组命中的结果；负控失败时回到 D3⑥ 重选缓解规则，不得放宽判据。 | 真实 CLI 对照＋oracle |
 | **SC-06** | 真实问询端到端：用 `ksxc` 载体（同 [REQ-0223](../backlog/entries/REQ-0223-data-qa-regression-gate.md) 回归门范式）在 B／A 两臂各跑同一组中文真实问询（须依赖中文口径检索的问题≥5，另含纯事实问题≥3），每题≥3 次尝试，导出调用轨迹。A 臂须：依赖口径的问题能经 `wiki_search` 取得口径并答对（答案与独立 oracle 一致）；纯事实问题仍走 `lucy_catalog`→`lucy_read_source`→`lucy_query` 最短路径，**不因本条多出强制检索步骤**；不出现新增拒绝。KSCC 现场臂在数据路径恢复（前置 K-Q）后补跑，缺失记 BLOCKED，不影响本机臂。 | 真实 agent 载体＋调用日志＋独立 oracle |
 | **SC-07** | 权限与可见性不变：中文问法返回的页与来源集合仍受同一授权与行策略约束；未授权页中文问法同样不可读；中文问法不得使受限身份看到英文问法看不到的页。 | 多身份对照（含受限身份）＋纯 MCP |
-| **SC-08** | 性能：A 臂中文问法在 Wiki 300 页与 2000 表规模（[scale-baseline](../qa/uat/scale-baseline.md)；万表另跑 Target-10k 档）下的 `wiki_search`／`ktx sl` 延迟，对照 B 臂同规模英文问法；记录词项数与扫描量；挂 `UAT-MIP-*` 相应档或登记 `mip exempt` 并写明理由。 | 真实规模夹具计时（lean／scale 档须写明） |
+| **SC-08** | 性能：A 臂中文问法在 Wiki 300 页与 2000 表规模（[scale-baseline](../qa/uat/scale-baseline.md)）；**万表档不在本条出口**（委托人 2026-12-09：功能稳定性与表数量无关，10 张与 1 万张一致；token 路为线性扫描，A、B 两臂同阶，不另造万表夹具）下的 `wiki_search`／`ktx sl` 延迟，对照 B 臂同规模英文问法；记录词项数与扫描量；挂 `UAT-MIP-*` 相应档或登记 `mip exempt` 并写明理由。 | 真实规模夹具计时（lean／scale 档须写明） |
 | **SC-09** | 文档与静态门禁：补丁清单记入 Plan／运行手册并说明「与 `AGENTS.md`『不修改 KTX 源码』的关系」（见 OQ-1）；`npm run lint:spec-docs`、`npm run lint:terminology`、补丁单测与相关门禁全绿；`scripts/gates/root-test-registry.json` 已登记。 | 本地 CLI 门禁 |
 
 ---
@@ -117,12 +120,12 @@ function patchKtx(distRoot, ktxVersion):
 
 | 编号 | 问题 | 建议 |
 |---|---|---|
-| OQ-1 | `AGENTS.md`「KTX 依赖边界」写明不修改 KTX 源码；现有 3 个补丁均为兼容性修复，本条为检索行为补丁。路径 B 已获批准，需要把「构建期补丁例外」的准确措辞写回治理文档 | 开发授权前由委托人确认措辞，再由条目维护者改 `AGENTS.md`／`DEVELOPMENT.md`；本 Spec 不替代该文档修改 |
+| OQ-1 | `AGENTS.md`「KTX 依赖边界」写明不修改 KTX 源码；现有 3 个补丁均为兼容性修复，本条为检索行为补丁。路径 B 已获批准，需要把「构建期补丁例外」的准确措辞写回治理文档 | **已确认（委托人 2026-12-09）**：措辞已写入 `AGENTS.md`「KTX 依赖边界」例外段；`DEVELOPMENT.md` 不另写第二套 |
 | OQ-2 | SC-03 召回门槛、SC-04／SC-08 性能容差、D3④ 词项上限的最终数值 | **已裁定并冻结（委托人 2026-12-09）**：召回 L1≥90%、L3≥80%、L4≥90%，页面覆盖率 100%；精度 侵入率≤10%，且期望页须在 top-3 内；噪声负控：**中文**无意义问法非空率 0%（英文无意义问法在 A／B 两臂完全相同，属既有行为，不计入补丁门槛，见[真实 A/B 跑次](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-docker-real-ab.md) §3）；性能：中文 P95≤同规模英文 P95 的 2 倍；汉字词项上限 64。实测：L1 4/4、L3 10/10、L4 3/3、覆盖 100%、侵入 2/24（8%）、期望页排位均≤3（L2 除外）、中文噪声 0/10、性能约 1.0x |
-| OQ-3 | 目标版本与列车容量 | 待委托人裁定（P0，可能按事故修复路径插队） |
-| OQ-4 | KSCC 对照所需夹具：K-A（脱敏后的 KSCC 语义层／Wiki／Skill 资产导出，用于本机 A／B 对照）、K-T（带 Wiki 读权限的 MCP 令牌，用于核对命中页正确性）、K-Q（`lucy_query` 在 KSCC 恢复成交） | 委托人提供或授权导出；缺哪项只使对应臂 BLOCKED |
+| OQ-3 | 目标版本与列车容量 | **已裁定（委托人 2026-12-09）：走事故修复路径，目标版本 `v0.41.0`**，登记于 [v0.41.0-scope](../releases/v0.41.0-scope.md)「事故修复插队」。客户当前所在线的 hotfix 回补（`lucy-v0.40`）本条未含，须另行裁定 |
+| OQ-4 | KSCC 对照所需夹具：K-A（脱敏后的 KSCC 语义层／Wiki／Skill 资产导出，用于本机 A／B 对照）、K-T（带 Wiki 读权限的 MCP 令牌，用于核对命中页正确性）、K-Q（`lucy_query` 在 KSCC 恢复成交） | **已关闭（委托人 2026-12-09）：E2 取消，K-A／K-T／K-Q 不再需要** |
 | OQ-5 | 汉字二元组与「停用字表」或「最小覆盖比」二选一的最终规则 | Plan Task 1 以评测集择优，选定后回写本 Spec；**已选定停用字规则（D3⑥）**，已回写 |
-| OQ-6 | 旁发现（`totalFound>0` 而 `results` 为空是否构成对未授权页的存在性披露）是否另立条目 | 见[修前基线](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-cursor-kscc-baseline.md) §3，待裁定 |
+| OQ-6 | 旁发现（`totalFound>0` 而 `results` 为空是否构成对未授权页的存在性披露）是否另立条目 | 见[修前基线](../qa/uat/suites/bilingual-retrieval-recall/runs/2026-12-09-cursor-kscc-baseline.md) §3；**已在隔离栈复现（2026-12-09）**：无页面授权的身份调用 `wiki_search`，`results` 为空但 `totalFound` 为 2～3（英文 `free cash flow` 在 A、B 两臂均为 2；中文 `自由现金流` 在 A 臂为 3、B 臂为 0）。**已裁定（委托人 2026-12-09）：维持现状，不另立条目**；既有行为，只暴露数量，不暴露页名与内容 |
 | OQ-7 | **Skill 检索面缺口**：`lucy_skill_search` 为 Lucy 自有实现（`webui/server/proxy/mcp-proxy.ts`），对整串小写查询做 `includes`，不分词；夹具基线显示短触发词命中、整句 0 命中，且英文整句同样 0 命中（E05），属语言无关缺陷，不由本条的 KTX 补丁覆盖 | **已裁定（委托人 2026-12-09）：方案②，不并入 REQ-0227**，另立 [REQ-0234](../backlog/entries/REQ-0234-skill-search-tokenization-and-ranking.md)。本条登记差集；BRR-10 保持只报告、不设门槛，真实 A/B 已记录两臂相同 |
 
 ## 5. 导航 IA
