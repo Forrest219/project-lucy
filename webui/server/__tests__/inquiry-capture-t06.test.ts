@@ -129,6 +129,30 @@ describe("REQ-0218 D15 — 调用级接入类别函数", () => {
 });
 
 describe("REQ-0218 D15 — 调用流水投影写入点", () => {
+  it("probe 只由规范执行参数特征触发，argsSummary 文本不再参与", async () => {
+    await audit.writeLog(logEntry({
+      requestId: "t06-canonical-probe",
+      workloadClass: "integration",
+      evalMark: true,
+      argsSummary: { connectionId: "probe-summary-only" },
+      accessClassificationArgs: { connectionId: "probe-canonical" }
+    }));
+    await audit.writeLog(logEntry({
+      requestId: "t06-summary-only",
+      workloadClass: "integration",
+      evalMark: true,
+      argsSummary: { connectionId: "probe-summary-only" }
+    }));
+
+    expect(readRows<{ request_id: string; call_access_class: string }>(
+      `SELECT request_id, call_access_class FROM access_log
+       WHERE request_id IN ('t06-canonical-probe', 't06-summary-only') ORDER BY id`
+    )).toEqual([
+      { request_id: "t06-canonical-probe", call_access_class: "probe" },
+      { request_id: "t06-summary-only", call_access_class: "integration" }
+    ]);
+  });
+
   it("integration 身份、probe 规则、协议、begin、被拒与早退调用走同一函数", async () => {
     await audit.writeLog(logEntry({
       requestId: "t06-integration",
@@ -139,7 +163,7 @@ describe("REQ-0218 D15 — 调用流水投影写入点", () => {
       requestId: "t06-probe-args",
       workloadClass: "interactive",
       evalMark: true,
-      argsSummary: { source: "probe-orders" }
+      accessClassificationArgs: { source: "probe-orders" }
     }));
     await audit.writeLog(logEntry({
       requestId: "t06-probe-source",
@@ -171,14 +195,14 @@ describe("REQ-0218 D15 — 调用流水投影写入点", () => {
       outcome: "denied",
       workloadClass: "interactive",
       evalMark: true,
-      argsSummary: { connection: "probe-denied" }
+      accessClassificationArgs: { connection: "probe-denied" }
     }));
     await audit.writeLog(logEntry({
       requestId: "t06-early-exit",
       outcome: "error",
       workloadClass: "interactive",
       evalMark: true,
-      argsSummary: { database: "demo-mysql" }
+      accessClassificationArgs: { database: "demo-mysql" }
     }));
     await audit.writeLog(logEntry({
       requestId: "t06-client-name",
@@ -226,7 +250,7 @@ describe("REQ-0218 D15 — 问询级接入类别", () => {
       lucyTurnId: "lucy_t06_forward",
       workloadClass: "integration",
       evalMark: true,
-      argsSummary: { connectionId: "probe-forward" }
+      accessClassificationArgs: { connectionId: "probe-forward" }
     }));
     await audit.writeLog(logEntry({
       requestId: "t06-forward-after",
@@ -258,7 +282,7 @@ describe("REQ-0218 D15 — 问询级接入类别", () => {
       lucyTurnId: "lucy_t06_reverse",
       workloadClass: "interactive",
       evalMark: true,
-      argsSummary: { table: "demo-mysql" }
+      accessClassificationArgs: { table: "demo-mysql" }
     }));
     await audit.writeLog(logEntry({
       requestId: "t06-reverse-begin",

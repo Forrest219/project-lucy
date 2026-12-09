@@ -154,6 +154,23 @@ export function classifyAccessClass(input: {
 export type UsageClass = "protocol" | "eval_probe" | "default_usage";
 
 /**
+ * REQ-0218 D15 — the small probe-shaped feature set derived from canonical
+ * execution arguments. Only string values under connection/source/table-ish
+ * keys participate; the result is never persisted.
+ */
+export function probeArgsFeature(
+  args: Record<string, unknown> | null | undefined
+): Record<string, string> | undefined {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
+  const feature: Record<string, string> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (!PROBE_NAME_KEY_PATTERN.test(key)) continue;
+    if (typeof value === "string" && value.length > 0) feature[key] = value;
+  }
+  return Object.keys(feature).length > 0 ? feature : undefined;
+}
+
+/**
  * Classify one row.
  *
  * Order matters (Spec 189 §7): protocol first, then the eval-probe split.

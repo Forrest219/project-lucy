@@ -168,6 +168,11 @@ export interface AccessLogEntry {
    * access class. They are not persisted and never enter the audit row.
    */
   accessSourceNames?: string[];
+  /**
+   * REQ-0218 D15 — probe-shaped features from canonical execution args.
+   * Used only for call-level classification; never persisted.
+   */
+  accessClassificationArgs?: Record<string, unknown>;
   /** Spec 162 §8 / SC-20 — slow mark under the new definition. */
   isSlowCall?: boolean;
   slowBasis?: "call_duration" | "turn_wall_clock";
@@ -1308,7 +1313,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
   const callAccessClass = classifyAccessClass({
     evalMark: entry.evalMark === true,
     workloadClass: entry.workloadClass,
-    args: entry.argsSummary,
+    args: entry.accessClassificationArgs,
     sourceNames: entry.accessSourceNames
   });
   const rowParams = {

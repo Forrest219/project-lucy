@@ -18,6 +18,7 @@ import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
+import { probeArgsFeature } from "./usage-classification.js";
 import {
   numericLimitForWorkload,
   resolveQueryLimitPolicy,
@@ -844,7 +845,17 @@ async function withRejectionFingerprint(
   return tracked.fingerprint ? { ...entry, rejectionFingerprint: tracked.fingerprint } : entry;
 }
 
-function recordAudit(entry: Parameters<typeof writeLog>[0], sources?: SourceRef[]): void {
+function canonicalExecutionArgsRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined;
+}
+
+function recordAudit(
+  entry: Parameters<typeof writeLog>[0],
+  sources?: SourceRef[],
+  canonicalExecutionArgs?: Record<string, unknown> | undefined
+): void {
   beginAuditWrite();
   // REQ-0218 D15 — resolved source names feed the same access-class function
   // at the projection write point; they are not persisted.
@@ -864,6 +875,7 @@ function recordAudit(entry: Parameters<typeof writeLog>[0], sources?: SourceRef[
   const normalized: Parameters<typeof writeLog>[0] = {
     ...entry,
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
+    accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
     client: resolved.client,
     clientVersion: resolved.clientVersion,
     reportedClient: resolved.reportedClient,
@@ -1263,7 +1275,13 @@ function responseAuditMeta(
 function pipeResponse(
   upstream: IncomingMessage,
   res: ServerResponse,
-  opts: { toolName?: string; agentId?: string; workloadClass?: "interactive" | "integration" } = {}
+  opts: {
+    toolName?: string;
+    agentId?: string;
+    workloadClass?: "interactive" | "integration";
+    /** REQ-0218 T08 — called once when the streamed body trips a SC-06 cap. */
+    onBodyLimit?: (err: UpstreamBodyLimitError) => void;
+  } = {}
 ): void {
   const headers: Record<string, string | string[] | number> = {};
   for (const [k, v] of Object.entries(upstream.headers)) {
@@ -1285,6 +1303,13 @@ function pipeResponse(
         toolBucket,
         opts.workloadClass === "integration" ? "integration" : "interactive"
       );
+    }
+    if (err instanceof UpstreamBodyLimitError) {
+      try {
+        opts.onBodyLimit?.(err);
+      } catch (auditErr) {
+        console.error("[lucy-proxy] failed to record body-limit audit", auditErr);
+      }
     }
     if (!res.headersSent) {
       const reason = err instanceof UpstreamBodyLimitError ? err.reason : "response_too_large";
@@ -4745,6 +4770,8 @@ async function writeUpstreamFailureResponse(
     tables: string[];
     sourceRefs: SourceRef[];
     traceId: string;
+    /** REQ-0218 D15 — canonical execution args for call-level classification. */
+    executionArgs?: Record<string, unknown>;
   }
 ): Promise<void> {
   const responseBytes = Buffer.byteLength(failure.responseBody);
@@ -4774,7 +4801,7 @@ async function writeUpstreamFailureResponse(
     traceId: context.traceId,
     ...context.requestMeta,
     ...(await auditMeta(context.identity, failure.reason)),
-  }, context.sourceRefs);
+  }, context.sourceRefs, context.executionArgs);
   recordMcpTraceForTool({
     traceId: context.traceId,
     identity: context.identity,
@@ -4843,7 +4870,8 @@ async function writeLucySemanticResponse(
       queryMeta,
       tables: [...new Set([...sourceRefs.map((ref) => ref.physicalTable), ...queryTables])],
       sourceRefs,
-      traceId
+      traceId,
+      executionArgs: canonicalExecutionArgsRecord(toolArgs)
     });
     return;
   }
@@ -5169,7 +5197,7 @@ async function writeLucySemanticResponse(
     ...requestMeta,
     ...(await auditMeta(identity, withUpstreamSessionNote(decisionReason, session))),
   };
-  recordAudit(baseEntry, sourceRefs);
+  recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
   recordMcpTraceForTool({
     traceId,
     identity,
@@ -5585,6 +5613,8 @@ async function handlePostTraced(
   let parsedRpc: Record<string, unknown> | undefined;
   let initializeClientInfo: { name: string; version?: string } | undefined;
   let queryNormalizationReason: string | undefined;
+  /** REQ-0218 T08 — prevents a second body-limit row for the same request. */
+  let requestAuditWritten = false;
   // Spec 162 §6.2 / SC-13：在途上游请求句柄。客户端断开时据此取消上游。
   // 结算发生在取消确认（上游 close）或绝对执行时限，不发生在 res.close。
   let upstreamRequestHandle: ClientRequest | null = null;
@@ -5779,7 +5809,8 @@ async function handlePostTraced(
       else res.once("finish", noteDelivered);
     }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
-    recordAudit(withTrace, sources);
+    requestAuditWritten = true;
+    recordAudit(withTrace, sources, canonicalExecutionArgsRecord(toolArgs));
   };
 
   const respondLocalWikiSearch = async (
@@ -9495,6 +9526,23 @@ async function buildDenialRepairPayload(
       });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
+      if (!requestAuditWritten) {
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName ?? rpcMethod ?? "unknown_method",
+          argsSummary,
+          ...queryMeta,
+          outcome: "error",
+          errorDetail: reason,
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, reason)),
+        });
+      }
       return;
     }
     if (rpcMethod === "initialize") {
@@ -9844,7 +9892,8 @@ async function buildDenialRepairPayload(
         queryMeta,
         tables: queryTables,
         sourceRefs: [],
-        traceId
+        traceId,
+        executionArgs: canonicalExecutionArgsRecord(toolArgs)
       });
       return;
     }
@@ -10016,7 +10065,8 @@ async function buildDenialRepairPayload(
         queryMeta,
         tables: tables ?? queryTables,
         sourceRefs,
-        traceId
+        traceId,
+        executionArgs: canonicalExecutionArgsRecord(toolArgs)
       });
       return;
     }
@@ -10112,6 +10162,34 @@ async function buildDenialRepairPayload(
       sourceRefs: sourceRefs.length > 0 ? sourceRefs : null
     });
   } else {
+    // REQ-0218 T08 — streamed responses may trip the SC-06 meter after headers
+    // are sent. Settle exactly one audit row, including the body-limit error.
+    let streamAuditSettled = false;
+    const settleStreamAudit = (bodyLimitError?: UpstreamBodyLimitError): void => {
+      const method = rpcMethod;
+      if (!method || streamAuditSettled) return;
+      streamAuditSettled = true;
+      const statusCode = upstream.statusCode ?? 200;
+      const reason = bodyLimitError?.reason
+        ?? (statusCode >= 400 ? "upstream_error" : "allowed");
+      void auditMeta(identity, reason).then((meta) => {
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: method,
+          outcome: bodyLimitError || statusCode >= 400 ? "error" : "ok",
+          errorDetail: bodyLimitError?.reason
+            ?? (statusCode >= 400 ? `upstream_status=${statusCode}` : undefined),
+          durationMs: Date.now() - start,
+          requestId,
+          ...requestMeta,
+          ...meta
+        });
+      }).catch((err) => {
+        console.error("[lucy-proxy] failed to build stream audit meta", err);
+      });
+    };
     if (bufferedUpstream) {
       // Body was already consumed for session handling (e.g. `initialize` with
       // instructions injection disabled); replay it instead of piping an empty
@@ -10124,22 +10202,19 @@ async function buildDenialRepairPayload(
       pipeResponse(upstream, res, {
         toolName: typeof toolName === "string" ? toolName : undefined,
         agentId: identity.userId,
-        workloadClass: resolveWorkloadClass(identity.workloadClass)
+        workloadClass: resolveWorkloadClass(identity.workloadClass),
+        onBodyLimit: settleStreamAudit
       });
     }
     if (rpcMethod) {
-      recordRequestAudit({
-        ts: new Date().toISOString(),
-        userId: identity.userId,
-        client: identity.client,
-        tool: rpcMethod,
-        outcome: (upstream.statusCode ?? 200) >= 400 ? "error" : "ok",
-        errorDetail: (upstream.statusCode ?? 200) >= 400 ? `upstream_status=${upstream.statusCode}` : undefined,
-        durationMs: Date.now() - start,
-        requestId,
-        ...requestMeta,
-        ...(await auditMeta(identity, (upstream.statusCode ?? 200) >= 400 ? "upstream_error" : "allowed")),
-      });
+      if (res.writableFinished) {
+        settleStreamAudit();
+      } else {
+        res.once("finish", () => settleStreamAudit());
+        res.once("close", () => {
+          if (!res.writableFinished) settleStreamAudit();
+        });
+      }
     }
   }
 }
