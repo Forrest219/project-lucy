@@ -60,6 +60,25 @@ describe("REQ-0219 A2 — canonical execution args", () => {
     expect(encoded.sha256).toBe(sha(recomputedCanonical));
   });
 
+  it("A2b: masks cookie/bearer/session/bare key args but keeps business keys", () => {
+    const masked = maskAuditCredentials({
+      cookie: "c=1",
+      bearerToken: "b",
+      sessionId: "s",
+      key: "k",
+      api_key: "a",
+      monkey_count: 3,
+      keyword: "kw",
+      sql: "select 1"
+    }) as Record<string, unknown>;
+    for (const name of ["cookie", "bearerToken", "sessionId", "key", "api_key"]) {
+      expect(masked[name]).toBe("[REDACTED]");
+    }
+    expect(masked.monkey_count).toBe(3);
+    expect(masked.keyword).toBe("kw");
+    expect(masked.sql).toBe("select 1");
+  });
+
   it("wraps over-limit args in parseable canonical JSON with recomputable hash", () => {
     const huge = {
       dimensions: [{ field: "probe_orders.superstore_orders.big", text: "汉".repeat(AUDIT_EXEC_ARGS_MAX_BYTES) }]

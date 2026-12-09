@@ -272,7 +272,7 @@ export type AuditAttemptRecord = {
   via: "direct" | "internal_route" | "local";
   sent_at?: string;
   args?: unknown;
-  result: "sent" | "not_sent" | "failed_before_send" | "upstream_not_called";
+  result: "sent" | "unknown" | "not_sent" | "failed_before_send" | "upstream_not_called";
   reason?: string;
   upstream_not_called?: boolean;
 };

@@ -48,7 +48,7 @@ export const AUDIT_SQL_MAX_BYTES = 256 * 1024;
 export const AUDIT_TRUNCATED_PREVIEW_MAX_BYTES = 4096;
 /** REQ-0219 D6/D7 — 只掩码凭据形态的键，不掩码 query／sql 等输入。 */
 const CREDENTIAL_ARG_KEY_RE =
-  /(?:password|passwd|pwd|token|secret|api[-_]?key|authorization|credential|private[-_]?key|client[-_]?secret|access[-_]?key)/i;
+  /(?:password|passwd|pwd|token|secret|api[-_]?key|authorization|credential|private[-_]?key|client[-_]?secret|access[-_]?key|cookie|bearer|session)|(?:^|[-_])key$/i;
 
 export function questionPreviewMaxChars(): number {
   return Number(process.env.LUCY_QUESTION_PREVIEW_MAX_CHARS ?? 500);

@@ -597,4 +597,37 @@ describe("REQ-0219 A1 — ingress projection rows", () => {
       await proxy.close();
     }
   });
+
+  it("A2b：上游端口关闭（ECONNREFUSED）记 failed_before_send，不得记 sent", async () => {
+    const probe = createServer();
+    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", () => resolve()));
+    const closedPort = (probe.address() as AddressInfo).port;
+    await new Promise<void>((resolve) => probe.close(() => resolve()));
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String(closedPort);
+    const proxy = await startProxy();
+    try {
+      const requestId = "a2b-econnrefused";
+      await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: {
+            name: "lucy_query",
+            arguments: { connectionId: CONNECTION, measures: [`${CONNECTION}.superstore_orders.count`] }
+          }
+        })
+      });
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [requestId]);
+      const attempts = JSON.parse(String(row.attempts)) as Array<Record<string, unknown>>;
+      expect(attempts).toHaveLength(1);
+      expect(attempts[0]).toMatchObject({ target: "KTX", result: "failed_before_send", upstream_not_called: true });
+      expect(JSON.stringify(attempts)).not.toContain('"result":"sent"');
+    } finally {
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      await proxy.close();
+    }
+  });
 });

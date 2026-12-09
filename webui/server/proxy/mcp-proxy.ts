@@ -559,9 +559,11 @@ function forwardToUpstream(
       upstream.once("close", () => clearTimeout(hardDeadline));
     }
     barrier?.trackUpstream(upstream);
+    // REQ-0219 A2b: the send boundary is the request fully flushed to the socket,
+    // not the end() call — connect failures (ECONNREFUSED/DNS/timeout) never emit it.
+    if (onBoundary) upstream.once("finish", onBoundary);
     if (body) upstream.end(body);
     else upstream.end();
-    onBoundary?.();
   });
 }
 
@@ -3774,8 +3776,8 @@ function noteHiveTargetAttempt(
     target: "Hive",
     via,
     ...(target.sentAt ? { sent_at: target.sentAt } : {}),
-    // `unknown` 仍表示 RPC 已发出；是否到达数据库由步骤 3 的 sql_sent 表达。
-    result: "sent",
+    // `unknown` = RPC 是否到达无法确定（网络／超时）；到达数据库由步骤 3 的 sql_sent 表达。
+    result: target.state === "unknown" ? "unknown" : "sent",
     ...(target.reason ? { reason: target.reason } : {})
   });
 }
@@ -10541,15 +10543,24 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
   // replayed on the next data call against a session KTX has already dropped.
   // Only a session this Token holds can be terminated here.
   if (heldSession && req.method === "DELETE") clearUpstreamSession(upstreamSessionOwner(identity), heldSession);
-  const upstream = await forwardToKtx(
-    req.method ?? "GET",
-    MCP_UPSTREAM_PATH,
-    headersWithOwnedSession(identity, req.headers),
-    undefined,
-    heldSession,
-    undefined,
-    { capture }
-  );
+  let upstream: IncomingMessage;
+  try {
+    upstream = await forwardToKtx(
+      req.method ?? "GET",
+      MCP_UPSTREAM_PATH,
+      headersWithOwnedSession(identity, req.headers),
+      undefined,
+      heldSession,
+      undefined,
+      { capture }
+    );
+  } catch (err) {
+    // REQ-0219 A2b: let the outer error path persist the pre-send failure attempt.
+    if (err && typeof err === "object") {
+      (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] = capture;
+    }
+    throw err;
+  }
   pipeResponse(upstream, res, {
     agentId: identity.userId,
     workloadClass: resolveWorkloadClass(identity.workloadClass)
