@@ -278,7 +278,7 @@ describe("REQ-0219 A1 — ingress projection rows", () => {
       const oversizedRow = await waitForRow("SELECT * FROM access_log WHERE operation_id = ?", [oversizedOp]);
       expect(oversizedRow.ingress_kind).toBe("admission_reject");
       expect(oversizedRow.direct_write).toBe(1);
-      expect(oversizedRow.error_detail).toBe("Request body too large");
+      expect(oversizedRow.error_detail).toBe("request_body_too_large");
 
       const missing = await fetch(`http://127.0.0.1:${proxy.port}/unknown`, {
         method: "GET",

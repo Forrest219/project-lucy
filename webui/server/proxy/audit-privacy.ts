@@ -326,6 +326,186 @@ export function formatAuditErrorWithExternal(lucyPrefix: string, externalText: s
   return `${lucyPrefix}:${formatExternalAuditText(externalText)}`;
 }
 
+// ─── REQ-0219 §2.1 兜底 sanitizer ────────────────────────────────────────────
+
+/**
+ * 已登记的 Lucy 固定错误码前缀集合。
+ *
+ * 格式规则：只允许 `[A-Za-z0-9_]+`（含大写，如 AUDIT_UNAVAILABLE）。
+ * 未登记的前缀被视为外部文本，整体替换为受控占位。
+ * 新增 Lucy 固定码时须同步补录本集合。
+ */
+export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
+  // 上游连接与协议
+  "upstream_unavailable", "upstream_status", "upstream_session_required",
+  "upstream_protocol_error",
+  // Lucy meta 失败
+  "lucy_result_meta_failed", "tools_list_filter_failed", "instructions_injection_failed",
+  "wiki_search_filter_failed", "wiki_filtered", "wiki_query_missing",
+  // 准入与鉴权
+  "AUDIT_UNAVAILABLE", "ACCESS_RECOVERY_REQUIRED",
+  "policy_scope_unverified", "subscription_admission_revoked",
+  "subscription_closed_before_finish", "subscription_upstream_unavailable",
+  "client_closed_before_dispatch",
+  // 被拒
+  "denied_before_upstream", "catalog_unreliable", "caliber_binding_unresolved",
+  "conversation_turn_write_failed", "skill_audit_unavailable",
+  "question_budget_exhausted", "question_budget_unavailable",
+  "missing_intent_summary",
+  "resource_not_found", "prompt_not_found", "skill_not_found",
+  "invalid_arguments",
+  "lucy_session_required",
+  // Hive
+  "hive_authorized_query_required", "hive_connection_invalid",
+  "hive_authorization_changed", "hive_execution_context_unavailable",
+  "hive_query_failed", "hive_partition_status_unknown", "partition_gate_failed",
+  "hive_jdbc_not_configured", "hive_jdbc_canceled", "hive_jdbc_timeout",
+  "hive_jdbc_rejected",
+  // 运维证据
+  "ops_evidence_governance_unready",
+  "ops_evidence_governance_snapshot_unready",
+  "OPS_EVIDENCE_GOVERNANCE_UNREADY",
+  // 容量与调度
+  "execution_capacity_exceeded", "execution_capacity_meta_exceeded",
+  "meta_concurrency_limit_exceeded", "question_concurrency_exceeded",
+  "idempotency_replay_send", "idempotency_replay_match",
+  "workload_gate_reject",
+  // 其他运行时
+  "client_disconnected", "execution_interrupted",
+  "AUTHORIZATION_REVOKED",
+  "lucy_query_detail_grain_projection",
+  "source_ambiguity_gate", "scope_intersection_empty",
+  "filter_pushdown",
+  "lucy_result_meta_failed",
+  "answer_verifiability_assemble_failed",
+  "answer_verifiability_source_unresolved",
+  "answer_verifiability_caliber_evidence_missing",
+  // 预算
+  "budget_stop", "question_budget_exhausted",
+  // 服务状态
+  "SERVICE_DRAINING",
+  // 请求体
+  "response_too_large", "memory_pressure",
+  // 修复提示（repair）
+  "repair_hint",
+  // body limit
+  "upstream_response_too_large",
+  // 通用
+  "proxy_error", "allowed", "local_wiki_search", "local_initialize_fallback",
+  "local_tools_list_fallback",
+  "idleReload",
+  // 其他 Lucy 固定码
+  "envelope_batch_rejected",
+  "upstream_session_recovered",
+  "upstream_error",
+  "timeout",
+  "internal_error",
+  "execution_unavailable",
+  "request_body_too_large",
+  "upstream_session_required",
+  "upstream_protocol_error",
+  "rejected",
+  "batch_not_supported",
+  // 入口拒绝
+  "route_not_found",
+  "method_not_allowed",
+  "origin_not_allowed",
+  // 修复提示
+  "repairHint",
+]);
+
+/**
+ * REQ-0219 §2.1 兜底正则：「Lucy 固定码」形态的诊断文本。
+ *
+ * 允许格式：`PREFIX[:=SHORT_VAL]?[PLACEHOLDER]?(;ANOTHER_PART)*`
+ * - PREFIX: `[A-Za-z0-9_]+`（已登记前缀）
+ * - SHORT_VAL: `[:=][A-Za-z0-9_.\-]{0,64}`（可选，短结构化值）
+ * - PLACEHOLDER: `\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]`（可选，受控占位）
+ * - 可用 `;` 分隔多个 PART
+ *
+ * 不允许：空格、引号、花括号、换行、斜杠、中文等自由文本字符。
+ */
+// Allows: `prefix[:=short_val][:short_val2]?[external_text placeholder]?`
+// The double-colon form handles compound codes like
+// `upstream_session_required:upstream_status=400:[external_text...]`
+const LUCY_DIAGNOSTIC_ALLOWED_PART_RE =
+  /^[A-Za-z0-9_]+(?:[:=][A-Za-z0-9_.\-=]{0,64})?(?::[A-Za-z0-9_.\-=]{0,64})?(?:\[external_text bytes=\d+ sha256=[0-9a-f]{64}\])?$/;
+
+const EXTERNAL_TEXT_MARKER = "[external_text bytes=";
+
+function isAllowedDiagnosticText(text: string): boolean {
+  if (!text) return true;
+  const parts = text.split(";");
+  if (!parts.length) return false;
+  // Check the prefix of the first part against registered codes
+  const firstPart = parts[0];
+  const colonIdx = firstPart.indexOf(":");
+  const eqIdx = firstPart.indexOf("=");
+  const sepIdx =
+    colonIdx >= 0 && eqIdx >= 0
+      ? Math.min(colonIdx, eqIdx)
+      : colonIdx >= 0
+        ? colonIdx
+        : eqIdx;
+  const prefix = sepIdx >= 0 ? firstPart.slice(0, sepIdx) : firstPart;
+  if (!LUCY_FIXED_CODE_PREFIXES.has(prefix)) return false;
+  // All parts must match the structural regex
+  return parts.every((p) => LUCY_DIAGNOSTIC_ALLOWED_PART_RE.test(p));
+}
+
+/** True when the text already contains a `[external_text ...]` placeholder from a prior replacement. */
+function hasExternalTextPlaceholder(text: string): boolean {
+  return text.includes(EXTERNAL_TEXT_MARKER);
+}
+
+export type SanitizedDiagnosticResult = {
+  text: string | null | undefined;
+  replaced: boolean;
+};
+
+/**
+ * REQ-0219 §2.1 兜底 — 审计诊断文本最后一道关。
+ *
+ * 只放行「Lucy 固定码」形态，其余一律替换为 `[external_text bytes=N sha256=H]`。
+ * 由 `writeLog` 在写入 `error_detail`、`decision_reason`、attempts `reason` 之前调用。
+ * `replaced=true` 时调用方须置 `error_detail_replaced=1`。
+ */
+export function sanitizeAuditDiagnosticText(
+  text: string | null | undefined
+): SanitizedDiagnosticResult {
+  if (text == null || text === "") return { text, replaced: false };
+  if (isAllowedDiagnosticText(text)) return { text, replaced: false };
+  return { text: formatExternalAuditText(text), replaced: true };
+}
+
+/**
+ * True when text already has an `[external_text ...]` placeholder from a prior
+ * source-level call to `formatExternalAuditText` / `formatAuditErrorWithExternal`.
+ * Used by the write path to ensure `error_detail_replaced=1` is faithfully set
+ * even when the gatekeeper doesn't do a new replacement.
+ */
+export function containsExternalTextPlaceholder(text: string | null | undefined): boolean {
+  return typeof text === "string" && text.includes(EXTERNAL_TEXT_MARKER);
+}
+
+/**
+ * Sanitize the `reason` field inside each `AuditAttemptRecord`.
+ * Returns `{ attempts, replaced }` where `replaced` = true when any reason was sanitized.
+ */
+export function sanitizeAttemptReasons(
+  attempts: Array<Record<string, unknown>>
+): { attempts: Array<Record<string, unknown>>; replaced: boolean } {
+  let replaced = false;
+  const sanitized = attempts.map((attempt) => {
+    if (typeof attempt.reason !== "string") return attempt;
+    const { text, replaced: r } = sanitizeAuditDiagnosticText(attempt.reason);
+    if (!r) return attempt;
+    replaced = true;
+    return { ...attempt, reason: text };
+  });
+  return { attempts: sanitized, replaced };
+}
+
 /**
  * REQ-0219 D7 — SQL 独立编码，不与入参 JSON 混存。
  * 原文按 UTF-8 保留；超过 256 KiB 时截断并另记原始字节数与 SHA-256。

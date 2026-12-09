@@ -8,7 +8,10 @@ import { AUDIT_WAL_AUTOCHECKPOINT_PAGES, prepareTraceDatabase } from "../trace/e
 import { resolveSourceRefsForTables } from "./acl.js";
 import {
   buildStoredInquiryQuestion,
+  containsExternalTextPlaceholder,
   INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS,
+  sanitizeAuditDiagnosticText,
+  sanitizeAttemptReasons,
   scrubArgsSummaryJson,
   storeQuestionPreviewEnabled
 } from "./audit-privacy.js";
@@ -1451,6 +1454,23 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     args: entry.accessClassificationArgs,
     sourceNames: entry.accessSourceNames
   });
+  // REQ-0219 §2.1 兜底 — 最后一道关：对诊断文本列统一过滤。
+  // 只放行「Lucy 固定码」形态；其余替换为受控占位并置 error_detail_replaced=1。
+  const sanitizedErrorDetail = sanitizeAuditDiagnosticText(entry.errorDetail);
+  const sanitizedDecisionReason = sanitizeAuditDiagnosticText(entry.decisionReason);
+  const rawAttempts = entry.attempts ?? [];
+  const sanitizedAttempts = rawAttempts.length > 0
+    ? sanitizeAttemptReasons(rawAttempts as Array<Record<string, unknown>>)
+    : { attempts: rawAttempts, replaced: false };
+  // Also flag if the source already called formatExternalAuditText/formatAuditErrorWithExternal.
+  const sourceAlreadyReplaced =
+    containsExternalTextPlaceholder(entry.errorDetail) ||
+    containsExternalTextPlaceholder(entry.decisionReason);
+  const anyReplaced = entry.errorDetailReplaced === true
+    || sanitizedErrorDetail.replaced
+    || sanitizedDecisionReason.replaced
+    || sanitizedAttempts.replaced
+    || sourceAlreadyReplaced;
   const rowParams = {
     ts: entry.ts,
     userId: entry.userId,
@@ -1485,7 +1505,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     tables: entry.tables ? JSON.stringify(entry.tables) : null,
     argsSummary: entry.argsSummary ? JSON.stringify(entry.argsSummary) : null,
     argsExec: entry.argsExec ?? null,
-    attempts: entry.attempts ? JSON.stringify(entry.attempts) : null,
+    attempts: sanitizedAttempts.attempts.length > 0 ? JSON.stringify(sanitizedAttempts.attempts) : null,
     queryHash: entry.queryHash ?? null,
     queryLength: entry.queryLength ?? null,
     queryOperation: entry.queryOperation ?? null,
@@ -1493,7 +1513,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     queryArtifactRef: entry.queryArtifactRef ?? null,
     generatedSql: entry.generatedSql ?? null,
     outcome: entry.outcome,
-    errorDetail: entry.errorDetail ? truncateErrorDetail(redactStorageDetail(entry.errorDetail)) : null,
+    errorDetail: sanitizedErrorDetail.text ? truncateErrorDetail(redactStorageDetail(sanitizedErrorDetail.text)) : null,
     durationMs: entry.durationMs,
     responseBytes: entry.responseBytes ?? null,
     responseRowCount: entry.responseRowCount ?? null,
@@ -1504,7 +1524,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     roleIds: entry.roleIds ? JSON.stringify(entry.roleIds) : null,
     permissionSnapshotHash: entry.permissionSnapshotHash ?? entry.permissionSnapshot?.hash ?? null,
     effectiveTablesCount: entry.effectiveTablesCount ?? null,
-    decisionReason: entry.decisionReason ?? null,
+    decisionReason: sanitizedDecisionReason.text ?? null,
     policyVersion: entry.policyVersion ?? null,
     capabilityDigest: entry.capabilityDigest
       ?? entry.permissionSnapshot?.capabilityDigest
@@ -1582,8 +1602,8 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     sqlMissingReason: entry.sqlMissingReason ?? null,
     sqlSent: entry.sqlSent ?? null,
     sqlExec: entry.sqlExec ?? null,
-    // ─── REQ-0219 §2.1 — 输出摘要白名单 ──────────────────────────────────
-    errorDetailReplaced: entry.errorDetailReplaced === true ? 1 : null,
+    // ─── REQ-0219 §2.1 — 输出摘要白名单（兜底保证一致）─────────────────
+    errorDetailReplaced: anyReplaced ? 1 : null,
     // ─── REQ-0219 §2.1 — answer_verifiability 逐字段重建（不进 CSV）─────
     avSourcesJson: entry.avSourcesJson ?? null,
     avCaliberRefJson: entry.avCaliberRefJson ?? null,

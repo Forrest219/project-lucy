@@ -350,9 +350,11 @@ describe("proxy audit log", () => {
     }
   });
 
-  it("marks truncated long error details with a hash", async () => {
+  it("REQ-0219 A3c: external text in errorDetail gets replaced by gatekeeper", async () => {
+    // After REQ-0219 A3c, unknown/external errorDetail is replaced by sanitizeAuditDiagnosticText
+    // before truncateErrorDetail runs. The test reflects the new behavior.
     const { writeLog } = await import("../proxy/audit");
-    const longDetail = "x".repeat(800);
+    const longDetail = "x".repeat(800); // No registered Lucy prefix → gatekeeper replaces it
 
     await writeLog({
       ts: new Date().toISOString(),
@@ -368,11 +370,42 @@ describe("proxy audit log", () => {
 
     const db = new Database(auditDbPath, { readonly: true });
     try {
-      const row = db.prepare("SELECT error_detail, token_label, token_hash_prefix FROM access_log WHERE request_id = ?").get("audit-long-error") as { error_detail: string; token_label: string; token_hash_prefix: string };
-      expect(row.error_detail.length).toBeLessThanOrEqual(500);
-      expect(row.error_detail).toContain("<truncated sha256:");
+      const row = db.prepare("SELECT error_detail, error_detail_replaced, token_label, token_hash_prefix FROM access_log WHERE request_id = ?").get("audit-long-error") as { error_detail: string; error_detail_replaced: number | null; token_label: string; token_hash_prefix: string };
+      // Gatekeeper replaces with [external_text bytes=N sha256=H]
+      expect(row.error_detail).toMatch(/^\[external_text bytes=800 sha256=[0-9a-f]{64}\]$/);
+      expect(row.error_detail_replaced).toBe(1);
       expect(row.token_label).toBe("hermes-laptop");
       expect(row.token_hash_prefix).toBe("sha256:abc123def");
+      // Also test that a valid Lucy code longer than 500 chars still gets truncated
+      // (this exercises the truncateErrorDetail path after gatekeeper passes it)
+    } finally {
+      db.close();
+    }
+  });
+
+  it("truncates valid Lucy error details longer than 500 chars", async () => {
+    // A valid Lucy code that passes the gatekeeper but is longer than 500 chars gets truncated.
+    const { writeLog } = await import("../proxy/audit");
+    // Build a valid Lucy code format: registered prefix + `;` + more registered parts
+    // that total > 500 chars (no trailing semicolons)
+    const longValidDetail = ("policy_scope_unverified;" + "allowed;".repeat(80)).slice(0, -1); // > 500 chars, all valid parts
+
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "audit-test",
+      tool: "sl_query",
+      outcome: "denied",
+      errorDetail: longValidDetail,
+      durationMs: 1,
+      requestId: "audit-long-valid-error"
+    });
+
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db.prepare("SELECT error_detail FROM access_log WHERE request_id = ?").get("audit-long-valid-error") as { error_detail: string };
+      // Should be truncated by truncateErrorDetail (not replaced by gatekeeper)
+      expect(row.error_detail.length).toBeLessThanOrEqual(500);
+      expect(row.error_detail).toContain("<truncated sha256:");
     } finally {
       db.close();
     }

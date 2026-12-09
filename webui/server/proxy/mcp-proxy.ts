@@ -5350,7 +5350,8 @@ async function writeLucySemanticResponse(
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
     }
   } catch (err) {
-    metaFailed = `lucy_result_meta_failed:${err instanceof Error ? err.message : String(err)}`;
+    // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+    metaFailed = formatAuditErrorWithExternal("lucy_result_meta_failed", err instanceof Error ? err.message : String(err));
     // REQ-030-012 / D22 — 发现面裁剪失败路径禁止原文透传；meta 失败时对 read_source 亦 fail-closed。
     if (toolName === "lucy_read_source") {
       body = JSON.stringify({
@@ -6606,10 +6607,10 @@ async function handlePostTraced(
             bindGovernanceMaterialization(governanceBindId, bound.materializationId);
             stripped = injectSnapshotIdFilter(stripped, bound.materializationId, sourceName!);
           } catch (error) {
-            const reason =
-              error instanceof GovernanceSnapshotUnreadyError
-                ? `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:${error.message}`
-                : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
+            // REQ-0219 §2.1 — GovernanceSnapshotUnreadyError.message 可能含库错误文本，替换。
+            const reason = error instanceof GovernanceSnapshotUnreadyError
+              ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
+              : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
             const responseBody = jsonRpcToolResult(requestId, reason, { isError: true });
             res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
             res.end(responseBody);
@@ -10408,8 +10409,9 @@ async function buildDenialRepairPayload(
         forceJson = true;
       }
     } catch (err) {
-      filterFailed = `wiki_search_filter_failed:${err instanceof Error ? err.message : String(err)}`;
-      body = JSON.stringify(rpcErrorResponse(requestId, "wiki_search filtering failed", filterFailed));
+      // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+      filterFailed = formatAuditErrorWithExternal("wiki_search_filter_failed", err instanceof Error ? err.message : String(err));
+      body = JSON.stringify(rpcErrorResponse(requestId, "wiki_search filtering failed", "wiki_search_filter_failed"));
       forceJson = true;
     }
 
@@ -11477,7 +11479,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       }
       if (!res.headersSent) {
         const statusCode = err instanceof BodyTooLargeError ? err.statusCode : 502;
-        const detail = err instanceof BodyTooLargeError ? err.message : "Upstream unavailable";
+        // Use fixed code form for audit; BodyTooLargeError.message has spaces which don't pass gatekeeper.
+        const detail = err instanceof BodyTooLargeError ? "request_body_too_large" : "proxy_error";
         const responseBody = JSON.stringify({ error: "Proxy error", detail });
         res.writeHead(statusCode, { "content-type": "application/json" });
         res.end(responseBody);
@@ -11486,7 +11489,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           httpMethod: req.method ?? "",
           tool: shape?.tool ?? shape?.method ?? "unknown",
           outcome: "error",
-          errorDetail: err instanceof BodyTooLargeError ? err.message : "Upstream unavailable",
+          // REQ-0219 §2.1 — use Lucy fixed codes; non-BodyTooLargeError.message is external.
+          errorDetail: err instanceof BodyTooLargeError ? "request_body_too_large" : (err instanceof Error ? formatAuditErrorWithExternal("proxy_error", err.message) : "proxy_error"),
           requestId: shape?.requestId ?? "",
           responseBytes: Buffer.byteLength(responseBody),
           ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject",
@@ -11498,7 +11502,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           userId: "",
           tool: shape?.tool ?? shape?.method ?? req.method ?? "unknown",
           outcome: "error",
-          errorDetail: err instanceof UpstreamBodyLimitError ? err.reason : (err instanceof Error ? err.message : "proxy_error"),
+          // REQ-0219 §2.1 — UpstreamBodyLimitError.reason is a Lucy fixed code; other err.message is external.
+          errorDetail: err instanceof UpstreamBodyLimitError ? err.reason : (err instanceof Error ? formatAuditErrorWithExternal("proxy_error", err.message) : "proxy_error"),
           durationMs: 0,
           requestId: shape?.requestId ?? "",
           operationId: ingress.operationId,
