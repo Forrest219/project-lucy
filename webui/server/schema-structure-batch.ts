@@ -1,4 +1,10 @@
 import type { runCatalogShow } from "./catalog-show";
+import {
+  DORIS_PARTITION_PROFILE_STATEMENT_TIMEOUT_MS,
+  readPartitionProfile,
+  type CatalogStatementRunner,
+  type DorisPartitionProfileResult
+} from "./hive/doris-partition-profile";
 import type { SqlResult } from "./ktx";
 import type { MetadataChannel } from "./metadata-channel";
 import type { SchemaColumnRow } from "./schema-structure";
@@ -16,6 +22,62 @@ export const COLUMN_READ_ROW_LIMIT = 10_000;
 export const CALL_BUDGET_MS = 10_000;
 /** Per-statement timeout inside a batch call. */
 export const PER_TABLE_TIMEOUT_MS = 8_000;
+/**
+ * REQ-0222: budget of the `SHOW CREATE TABLE` partition probes, timed from the end of the column
+ * read so it never eats into CALL_BUDGET_MS. Once spent, the remaining tables are not probed.
+ */
+export const PARTITION_PROBE_BUDGET_MS = 10_000;
+/** REQ-0222: one partition probe statement; also capped by what is left of the probe budget. */
+export const PARTITION_PROBE_STATEMENT_TIMEOUT_MS = DORIS_PARTITION_PROFILE_STATEMENT_TIMEOUT_MS;
+
+export type PartitionProbeResult =
+  | DorisPartitionProfileResult
+  | { ok: false; reason: "probe_budget_exhausted"; detail: string };
+
+export type PartitionProbeOptions = {
+  now: () => number;
+  budgetMs?: number;
+  signal?: AbortSignal;
+  /** What the request envelope still allows; probes never outlive it. */
+  envelopeRemainingMs?: () => number;
+};
+
+/**
+ * Probe tables one at a time (concurrency 1) in the given order. After the budget runs out or the
+ * signal aborts, no new statement starts and every remaining table gets the stop reason.
+ */
+export async function probePartitionProfiles(
+  runner: CatalogStatementRunner,
+  target: { catalog: string; db: string },
+  tables: string[],
+  options: PartitionProbeOptions
+): Promise<Map<string, PartitionProbeResult>> {
+  const budgetMs = options.budgetMs ?? PARTITION_PROBE_BUDGET_MS;
+  const started = options.now();
+  const results = new Map<string, PartitionProbeResult>();
+  let stopped: PartitionProbeResult | null = null;
+  for (const table of tables) {
+    if (!stopped && options.signal?.aborted) {
+      stopped = { ok: false, reason: "signal_aborted", detail: "aborted before the statement was issued" };
+    }
+    const remaining = Math.min(
+      budgetMs - (options.now() - started),
+      options.envelopeRemainingMs?.() ?? Number.POSITIVE_INFINITY
+    );
+    if (!stopped && remaining <= 0) {
+      stopped = { ok: false, reason: "probe_budget_exhausted", detail: "partition probe budget exhausted" };
+    }
+    if (stopped) {
+      results.set(table, stopped);
+      continue;
+    }
+    const timeoutMs = Math.max(1, Math.min(PARTITION_PROBE_STATEMENT_TIMEOUT_MS, Math.floor(remaining)));
+    const result = await readPartitionProfile(runner, { ...target, table }, timeoutMs, options.signal);
+    results.set(table, result);
+    if (!result.ok && result.reason === "signal_aborted") stopped = result;
+  }
+  return results;
+}
 
 export type BatchRejectionReason = "missing" | "ambiguous" | "unreadable" | "permission" | "timeout" | "too_wide";
 export type BatchRejection = { table: string; reason: BatchRejectionReason };

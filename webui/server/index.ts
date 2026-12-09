@@ -2776,7 +2776,7 @@ export function buildServer(options: {
   app.post<{
     Params: { connId: string };
     Body: { schema?: string; tables?: string[] };
-  }>("/api/connections/:connId/schema-structure", async (request) => {
+  }>("/api/connections/:connId/schema-structure", async (request, reply) => {
     const schema = request.body?.schema;
     if (typeof schema !== "string" || !schema.trim()) {
       throw enabledTableError("BAD_REQUEST", "schema is required");
@@ -2785,6 +2785,7 @@ export function buildServer(options: {
     if (!parsed.ok) throw enabledTableError("BAD_REQUEST", parsed.message);
     const { tables } = parsed;
     const opsStepId = createOpsStepId();
+    const signal = clientAbortSignal(reply);
     // P1-62: capacity before project/DB/channel open; queue wait counts into CALL_BUDGET_MS.
     const moduleStartedAt = Date.now();
     const callBudgetMs = tables ? CALL_BUDGET_MS : SCHEMA_REQUEST_TIMEOUT_MS;
@@ -2814,6 +2815,7 @@ export function buildServer(options: {
           const data = await previewSchemaStructure(projectRoot, request.params.connId, schema, {
             requestTimeoutMs: SCHEMA_REQUEST_TIMEOUT_MS,
             opsStepId,
+            signal,
             ...(tables ? { tables, callBudgetMs: remainingBudget } : {})
           });
           return {

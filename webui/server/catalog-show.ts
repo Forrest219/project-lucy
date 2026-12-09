@@ -132,7 +132,7 @@ export function createExternalProbeClock(
 const DEADLINE_MS = CATALOG_SCAN_TIMEOUT_MS;
 const IDENT = "`(?:``|[^`\\0\\r\\n])+`";
 export const CATALOG_SHOW_STATEMENT = new RegExp(
-  `^(?:SHOW (?:DATABASES FROM ${IDENT}|TABLES FROM ${IDENT}\\.${IDENT}|COLUMNS FROM ${IDENT}\\.${IDENT}\\.${IDENT})` +
+  `^(?:SHOW (?:DATABASES FROM ${IDENT}|TABLES FROM ${IDENT}\\.${IDENT}|COLUMNS FROM ${IDENT}\\.${IDENT}\\.${IDENT}|CREATE TABLE ${IDENT}\\.${IDENT}\\.${IDENT})` +
     `|(?:DESC|DESCRIBE) ${IDENT}\\.${IDENT}\\.${IDENT})$`
 );
 

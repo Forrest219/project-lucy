@@ -47,6 +47,20 @@ function direct(sql: string): SqlResult {
   if (/^DESC `hive`\.`dim`\.`dim_bidding_block_ad_id_2025`$/.test(sql)) {
     return result([["ad_id", "bigint", "YES", "false", null, null], ["block_flag", "int", "YES", "false", null, null]]);
   }
+  // REQ-0222：preview 默认在列读取后追加一次 SHOW CREATE TABLE 分区探测。
+  const showCreate = /^SHOW CREATE TABLE (`[^`]+`)\.(`[^`]+`)\.(`[^`]+`)$/.exec(sql);
+  if (showCreate) {
+    const table = showCreate[3].slice(1, -1);
+    const ddl =
+      `CREATE TABLE \`${table}\`(\`c\` int)\n` +
+      "ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'\n" +
+      "STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'\n" +
+      "OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'";
+    return {
+      ...result([[table, ddl]]),
+      json: { headers: ["Table", "Create Table"], rows: [[table, ddl]] }
+    };
+  }
   return result([], false, "unexpected direct SQL");
 }
 
@@ -156,7 +170,8 @@ describe("isolated SelectDB external catalog", () => {
     expect(preview.yaml).toContain("日活明细");
     expect(preview.yaml).toContain("统计日期");
     expect(injected.runCatalogShowImpl.mock.calls.map((call) => String(call[2]))).toEqual([
-      "DESC `hive_jd`.`app`.`日活明细`"
+      "DESC `hive_jd`.`app`.`日活明细`",
+      "SHOW CREATE TABLE `hive_jd`.`app`.`日活明细`"
     ]);
     expect(injected.runSqlImpl).not.toHaveBeenCalled();
   });
@@ -170,7 +185,10 @@ describe("isolated SelectDB external catalog", () => {
     expect(preview.columnCount).toBe(2);
     expect(preview.yaml).toContain("block_flag");
     const sent = injected.runCatalogShowImpl.mock.calls.map((call) => String(call[2]));
-    expect(sent).toEqual(["DESC `hive`.`dim`.`dim_bidding_block_ad_id_2025`"]);
+    expect(sent).toEqual([
+      "DESC `hive`.`dim`.`dim_bidding_block_ad_id_2025`",
+      "SHOW CREATE TABLE `hive`.`dim`.`dim_bidding_block_ad_id_2025`"
+    ]);
     expect(sent.join("\n")).not.toMatch(/information_schema/i);
     expect(injected.runSqlImpl).not.toHaveBeenCalled();
   });
@@ -186,7 +204,8 @@ describe("isolated SelectDB external catalog", () => {
     expect(preview.yaml).toContain("统计日期");
     expect(injected.runCatalogShowImpl.mock.calls.map((call) => String(call[2]))).toEqual([
       "DESC `hive_jd`.`app`.`日活明细`",
-      "SHOW COLUMNS FROM `hive_jd`.`app`.`日活明细`"
+      "SHOW COLUMNS FROM `hive_jd`.`app`.`日活明细`",
+      "SHOW CREATE TABLE `hive_jd`.`app`.`日活明细`"
     ]);
     expect(injected.runSqlImpl).not.toHaveBeenCalled();
   });
@@ -204,7 +223,8 @@ describe("isolated SelectDB external catalog", () => {
     expect(injected.runCatalogShowImpl.mock.calls.map((call) => probeKind(String(call[2])))).toEqual([
       "DESC",
       "SHOW COLUMNS",
-      "DESCRIBE"
+      "DESCRIBE",
+      "SHOW"
     ]);
   });
 

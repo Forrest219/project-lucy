@@ -1,4 +1,6 @@
-import { stringify } from "yaml";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { parse, stringify } from "yaml";
 import {
   catalogTablesSql,
   CATALOG_SCAN_TIMEOUT_MS,
@@ -16,9 +18,12 @@ import {
   COLUMN_READ_ROW_LIMIT,
   createChannelHolder,
   PER_TABLE_TIMEOUT_MS,
-  readMysqlTablesBatch
+  probePartitionProfiles,
+  readMysqlTablesBatch,
+  type PartitionProbeResult
 } from "./schema-structure-batch";
 import { MetadataChannelUnavailable, openMetadataChannel, type MetadataChannel } from "./metadata-channel";
+import { resolveContentPaths } from "./paths";
 import { readConnections } from "./project";
 import { runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo } from "./model";
@@ -165,6 +170,8 @@ export type SchemaColumnsRead =
       rejections?: SchemaColumnRejection[];
       /** Requested tables a call budget left unread; the caller asks again. */
       deferred?: string[];
+      /** REQ-0222: `SHOW CREATE TABLE` outcome per read table (external catalogs, when probed). */
+      partitionProbes?: Map<string, PartitionProbeResult>;
     }
   | { status: "too_large" }
   | {
@@ -261,7 +268,11 @@ export function buildMinimalSchemaManifest(
   columns: ColumnInput[],
   ensureTables: string[] = [],
   alloc?: SchemaManifestAllocContext,
-  options?: { driver?: string }
+  options?: {
+    driver?: string;
+    /** REQ-0222: physical table → `partition_keys` value; tables absent from the map get no field. */
+    partitionKeys?: Map<string, unknown>;
+  }
 ): SchemaStructurePreview {
   // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB Manifests
   // and enabled_tables carry bare table names only; every other driver keeps `schema.table`.
@@ -290,7 +301,14 @@ export function buildMinimalSchemaManifest(
     ? allocateSourceNames(schema, physicalNames, alloc.registry)
     : new Map(physicalNames.map((name) => [name, name]));
 
-  const tables: Record<string, { table: string; columns: Array<Record<string, unknown>> }> = {};
+  const tables: Record<string, { table: string; columns: Array<Record<string, unknown>>; partition_keys?: unknown }> = {};
+  const newEntry = (physicalTable: string) => ({
+    table: bareTableNames ? physicalTable : `${schema}.${physicalTable}`,
+    columns: [] as Array<Record<string, unknown>>,
+    ...(options?.partitionKeys?.has(physicalTable)
+      ? { partition_keys: options.partitionKeys.get(physicalTable) }
+      : {})
+  });
   const mapped = { number: 0, string: 0, time: 0 };
   const downgraded: SchemaStructureColumn[] = [];
   for (const column of columns) {
@@ -301,10 +319,7 @@ export function buildMinimalSchemaManifest(
     }
     const sourceName = assignments.get(column.table) ?? column.table;
     const physicalTable = column.physicalTable ?? column.table;
-    const entry = tables[sourceName] ?? {
-      table: bareTableNames ? physicalTable : `${schema}.${physicalTable}`,
-      columns: []
-    };
+    const entry = tables[sourceName] ?? newEntry(physicalTable);
     const spec: Record<string, unknown> = {
       name: column.column,
       type: mappedType.type,
@@ -321,7 +336,7 @@ export function buildMinimalSchemaManifest(
     if (!name) continue;
     const sourceName = assignments.get(name) ?? name;
     if (tables[sourceName]) continue;
-    tables[sourceName] = { table: bareTableNames ? name : `${schema}.${name}`, columns: [] };
+    tables[sourceName] = newEntry(name);
   }
   const yaml = stringify({ tables });
   return {
@@ -1008,6 +1023,15 @@ export type ReadSchemaColumnsDeps = {
   sourceNameRegistry?: ConnectionSourceRegistry;
   readConnectionSourceManifestsImpl?: typeof readConnectionSourceManifests;
   opsStepId?: string;
+  /**
+   * REQ-0222: after the column read of an external catalog, probe each read table with
+   * `SHOW CREATE TABLE` under PARTITION_PROBE_BUDGET_MS. `previewSchemaStructure` turns it on.
+   */
+  probePartitions?: boolean;
+  /** Client cancellation; stops starting new partition probes. */
+  signal?: AbortSignal;
+  /** Existing `_schema/<schema>.yaml` text, or null when absent (old partition evidence). */
+  readSchemaManifestImpl?: (projectRoot: string, connectionId: string, schema: string) => Promise<string | null>;
 };
 
 type ResolvedSchemaRead =
@@ -1268,6 +1292,7 @@ export async function readSchemaColumns(
       const columns: ColumnInput[] = [];
       const rejections: SchemaColumnRejection[] = [];
       let deferred: string[] = [];
+      let partitionProbes: Map<string, PartitionProbeResult> | undefined;
       try {
         for (const [index, table] of wanted.entries()) {
           if (index > 0 && deps.callBudgetMs !== undefined && now() - started >= deps.callBudgetMs) {
@@ -1294,6 +1319,25 @@ export async function readSchemaColumns(
           }
           columns.push(...tableRead.columns);
         }
+        if (deps.probePartitions) {
+          const unread = new Set([...rejections.map((item) => item.table), ...deferred]);
+          const readTables = wanted.filter((table) => !unread.has(table));
+          if (readTables.length > 0) {
+            partitionProbes = await probePartitionProfiles(
+              {
+                run: (sql, options) =>
+                  show(projectRoot, connectionId, sql, { maxRows: 1, timeoutMs: options?.timeoutMs })
+              },
+              { catalog: catalog.catalog, db: safeSchema },
+              readTables,
+              {
+                now,
+                ...(deps.signal ? { signal: deps.signal } : {}),
+                ...(deadline ? { envelopeRemainingMs: () => deadline.remaining() } : {})
+              }
+            );
+          }
+        }
       } finally {
         holder?.close();
       }
@@ -1303,7 +1347,8 @@ export async function readSchemaColumns(
         columns,
         tables: wanted.filter((table) => !unread.has(table)),
         ...(rejections.length > 0 ? { rejections } : {}),
-        ...(deferred.length > 0 ? { deferred } : {})
+        ...(deferred.length > 0 ? { deferred } : {}),
+        ...(partitionProbes ? { partitionProbes } : {})
       };
     }
     const protocol = protocolOf(connection);
@@ -1623,6 +1668,47 @@ export async function readSchemaColumns(
   });
 }
 
+async function readSchemaManifest(projectRoot: string, connectionId: string, schema: string): Promise<string | null> {
+  const paths = await resolveContentPaths(projectRoot);
+  try {
+    return await readFile(path.join(paths.semanticLayer, connectionId, "_schema", `${schema}.yaml`), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/** Bare physical table → `partition_keys` of the existing Manifest, only where the field is present. */
+function existingPartitionKeys(content: string | null): Map<string, unknown> {
+  const existing = new Map<string, unknown>();
+  const tables = content ? (parse(content) as { tables?: unknown } | null)?.tables : undefined;
+  if (!tables || typeof tables !== "object" || Array.isArray(tables)) return existing;
+  for (const def of Object.values(tables as Record<string, unknown>)) {
+    if (!def || typeof def !== "object" || Array.isArray(def) || !Object.hasOwn(def, "partition_keys")) continue;
+    const table = (def as { table?: unknown }).table;
+    const bare = typeof table === "string" ? physicalTableBareName(table) : "";
+    if (bare && !existing.has(bare)) existing.set(bare, (def as { partition_keys: unknown }).partition_keys);
+  }
+  return existing;
+}
+
+/**
+ * REQ-0222 D4: a successful probe overwrites; unparseable DDL writes null (unknown); a failed,
+ * timed-out, cancelled or unbudgeted probe keeps whatever the existing Manifest already says.
+ */
+function partitionKeysEvidence(
+  probes: Map<string, PartitionProbeResult>,
+  existing: Map<string, unknown>
+): Map<string, unknown> {
+  const evidence = new Map<string, unknown>();
+  for (const [table, result] of probes) {
+    if (result.ok) evidence.set(table, result.profile.keys);
+    else if (result.reason === "ddl_unparseable") evidence.set(table, null);
+    else if (existing.has(table)) evidence.set(table, existing.get(table));
+  }
+  return evidence;
+}
+
 export async function previewSchemaStructure(
   projectRoot: string,
   connectionId: string,
@@ -1636,7 +1722,10 @@ export async function previewSchemaStructure(
         opsStepId: deps.opsStepId
       }
     : detail;
-  const read = await readSchemaColumns(projectRoot, connectionId, schema, deps);
+  const read = await readSchemaColumns(projectRoot, connectionId, schema, {
+    ...deps,
+    probePartitions: deps.probePartitions ?? true
+  });
   if (read.status === "too_large") {
     throw new SchemaStructureError(
       "READ_FAILED",
@@ -1671,9 +1760,17 @@ export async function previewSchemaStructure(
     ?? await readRegistry(projectRoot, connectionId);
   const connectionsForDriver = await (deps.readConnectionsImpl ?? readConnections)(projectRoot);
   const driver = connectionsForDriver.find((item) => item.id === connectionId)?.driver;
+  const partitionKeys = read.partitionProbes
+    ? partitionKeysEvidence(
+        read.partitionProbes,
+        existingPartitionKeys(
+          await (deps.readSchemaManifestImpl ?? readSchemaManifest)(projectRoot, connectionId, safeSchema)
+        )
+      )
+    : undefined;
   const preview = buildMinimalSchemaManifest(safeSchema, read.columns, read.tables ?? [], {
     registry
-  }, { driver });
+  }, { driver, ...(partitionKeys ? { partitionKeys } : {}) });
   const namesOnly = requested.length === 0 && read.columns.length === 0 && (read.tables?.length ?? 0) > 0;
   const rejections = (read.rejections ?? []).map((item) => ({
     table: item.table,
