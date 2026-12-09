@@ -642,6 +642,72 @@ export class SecurityStore {
   }
 
   /**
+   * REQ-0219 D4 — bounded, read-only `received` scan for ingress reconciliation.
+   *
+   * `security_events` has no index on `created_at`; the only usable cursor is
+   * the implicit `seq` primary-key index. Callers therefore advance by seq and
+   * apply the window/endpoint filter in memory. The query never writes to
+   * `security.sqlite` and never changes its schema.
+   */
+  listReceivedEventsBySeqRange(
+    afterSeq: number,
+    maxSeq: number,
+    limit = 500
+  ): SecurityResult<SecurityEvent[]> {
+    return this.read((db) =>
+      (
+        db
+          .prepare(
+            `SELECT * FROM security_events
+              WHERE phase = 'received' AND seq > ? AND seq <= ?
+              ORDER BY seq ASC LIMIT ?`
+          )
+          .all(afterSeq, maxSeq, limit) as Row[]
+      ).map(eventFromRow)
+    );
+  }
+
+  /**
+   * REQ-0219 D3 — primary-key point lookup used to bisect a window start.
+   *
+   * `created_at` is assigned from the store clock at insert time
+   * (`insertEvent`, this file line 598) and `seq` is the autoincrement
+   * primary key, so time is monotonic on `seq` unless the injected clock
+   * steps backwards. Callers therefore treat this as a hint and retreat
+   * before scanning. Read-only: one primary-key lookup, no schema change.
+   */
+  eventCreatedAtAtSeq(seq: number): SecurityResult<number | undefined> {
+    return this.read((db) => {
+      const row = db.prepare("SELECT created_at FROM security_events WHERE seq = ?").get(seq) as
+        | { created_at: number }
+        | undefined;
+      return row?.created_at;
+    });
+  }
+
+  /** Last durable sequence per operation, used to decide projection lag (read-only). */
+  lastEventSeqByOperations(operationIds: readonly string[]): SecurityResult<Record<string, number>> {
+    return this.read((db) => {
+      const result: Record<string, number> = {};
+      const chunk = 500;
+      for (let offset = 0; offset < operationIds.length; offset += chunk) {
+        const ids = operationIds.slice(offset, offset + chunk);
+        const marks = ids.map(() => "?").join(", ");
+        const rows = db
+          .prepare(
+            `SELECT operation_id, MAX(seq) AS last_seq
+               FROM security_events
+              WHERE operation_id IN (${marks})
+              GROUP BY operation_id`
+          )
+          .all(...ids) as Array<{ operation_id: string; last_seq: number }>;
+        for (const row of rows) result[row.operation_id] = row.last_seq;
+      }
+      return result;
+    });
+  }
+
+  /**
    * Events of `startPhase` whose operation has no event in `terminalPhases`.
    * Used at boot to find operations a previous process never closed.
    */

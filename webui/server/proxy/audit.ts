@@ -28,6 +28,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
+import { ensureIngressReconcileSchema } from "./ingress-reconcile.js";
 import {
   MCP_HANDSHAKE_METHODS,
   MCP_PROBE_METHODS,
@@ -521,7 +522,9 @@ export const ACCESS_LOG_COLUMNS = [
   ["rejection_fingerprint", "TEXT"],
   ["trusted_source", "TEXT"],
   // REQ-0218 D15：调用级接入类别（interactive / integration / probe；历史行 NULL＝未分类）。
-  ["call_access_class", "TEXT"]
+  ["call_access_class", "TEXT"],
+  // REQ-0219 D4：人工补记行标记（只含账本已知字段；不计完整）。
+  ["reconstructed_from_ledger", "INTEGER"]
 ] as const;
 export type AccessLogColumnName = (typeof ACCESS_LOG_COLUMNS)[number][0];
 
@@ -1122,6 +1125,7 @@ async function getDb(): Promise<Database.Database> {
     -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
+  ensureIngressReconcileSchema(db);
   enableForeignKeysWithInventory(db);
   // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。
   await ensureAsOfBaseline(db);

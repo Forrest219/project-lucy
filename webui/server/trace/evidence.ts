@@ -26,6 +26,7 @@ import type Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
+import { noteAuditWriteFailure } from "../proxy/audit-write-health.js";
 
 export type LucySpanType =
   | "reindex"
@@ -300,35 +301,41 @@ export function writeTraceEvent(
   const sanitizedMetadata = sanitizeMetadata(input.metadata);
   const artifactHashes = sanitizeArtifactHashes(input.artifactHashes ?? []);
   const policyDecision = sanitizePolicyDecision(input.policyDecision ?? null);
-  const result = database
-    .prepare(
-      `INSERT INTO trace_events
-        (trace_id, session_id, turn_id, span_id, parent_span_id, span_type,
-         actor_kind, actor_id, status, started_at, ended_at, request_id,
-         policy_decision_json, artifact_hashes_json, metadata_json, created_at)
-       VALUES
-        (@trace_id, @session_id, @turn_id, @span_id, @parent_span_id, @span_type,
-         @actor_kind, @actor_id, @status, @started_at, @ended_at, @request_id,
-         @policy_decision_json, @artifact_hashes_json, @metadata_json, @created_at)`
-    )
-    .run({
-      trace_id: input.traceId,
-      session_id: input.sessionId ?? null,
-      turn_id: input.turnId ?? null,
-      span_id: input.spanId,
-      parent_span_id: input.parentSpanId ?? null,
-      span_type: input.spanType,
-      actor_kind: input.actorKind,
-      actor_id: input.actorId ?? null,
-      status: input.status,
-      started_at: input.startedAt,
-      ended_at: input.endedAt ?? null,
-      request_id: input.requestId ?? null,
-      policy_decision_json: policyDecision === null ? null : JSON.stringify(policyDecision),
-      artifact_hashes_json: JSON.stringify(artifactHashes),
-      metadata_json: JSON.stringify(sanitizedMetadata),
-      created_at: now
-    });
+  let result: { lastInsertRowid: number | bigint };
+  try {
+    result = database
+      .prepare(
+        `INSERT INTO trace_events
+          (trace_id, session_id, turn_id, span_id, parent_span_id, span_type,
+           actor_kind, actor_id, status, started_at, ended_at, request_id,
+           policy_decision_json, artifact_hashes_json, metadata_json, created_at)
+         VALUES
+          (@trace_id, @session_id, @turn_id, @span_id, @parent_span_id, @span_type,
+           @actor_kind, @actor_id, @status, @started_at, @ended_at, @request_id,
+           @policy_decision_json, @artifact_hashes_json, @metadata_json, @created_at)`
+      )
+      .run({
+        trace_id: input.traceId,
+        session_id: input.sessionId ?? null,
+        turn_id: input.turnId ?? null,
+        span_id: input.spanId,
+        parent_span_id: input.parentSpanId ?? null,
+        span_type: input.spanType,
+        actor_kind: input.actorKind,
+        actor_id: input.actorId ?? null,
+        status: input.status,
+        started_at: input.startedAt,
+        ended_at: input.endedAt ?? null,
+        request_id: input.requestId ?? null,
+        policy_decision_json: policyDecision === null ? null : JSON.stringify(policyDecision),
+        artifact_hashes_json: JSON.stringify(artifactHashes),
+        metadata_json: JSON.stringify(sanitizedMetadata),
+        created_at: now
+      });
+  } catch (error) {
+    noteAuditWriteFailure("trace_events");
+    throw error;
+  }
   return typeof result.lastInsertRowid === "number"
     ? result.lastInsertRowid
     : Number(result.lastInsertRowid);
