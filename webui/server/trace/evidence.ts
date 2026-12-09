@@ -802,6 +802,8 @@ export interface PurgeTraceEvidenceResult {
   candidateTraceCount: number;
   vacuumPages: number;
   reason: "noop" | "retention_days" | "max_rows" | "max_bytes" | "mixed";
+  /** REQ-0219 D12: evicted `trace_events.created_at` span, for the maintenance log. */
+  evictedTraceRange: { from: string; to: string } | null;
   /**
    * REQ-0133 Phase C: true when the store is still above retention caps after
    * this pass, i.e. more purge work remains (purge lags behind writes, or
@@ -842,6 +844,7 @@ interface PurgeChunkDeletion {
   deletedTraceEvents: number;
   deletedEvidenceEvents: number;
   vacuumPages: number;
+  evictedTraceRange: { from: string; to: string } | null;
 }
 
 function countTraceStoreRows(database: Database.Database): number {
@@ -1012,23 +1015,45 @@ async function deletePurgeChunks(
   const runChunk = database.transaction((chunk: PurgeCandidate[]) => {
     let deletedEvidenceEvents = 0;
     let deletedTraceEvents = 0;
+    let from: string | null = null;
+    let to: string | null = null;
+    const bounds = database.prepare(
+      `SELECT MIN(created_at) AS firstSeen, MAX(created_at) AS lastSeen
+       FROM trace_events WHERE trace_id = ?`
+    );
     for (const candidate of chunk) {
       // Yields between chunks let reviewers add override/promoted evidence;
       // re-check inside the transaction so protection semantics never regress.
       if (isProtectedByEvidence.get(candidate.traceId)) continue;
+      const span = bounds.get(candidate.traceId) as
+        | { firstSeen: string | null; lastSeen: string | null }
+        | undefined;
+      if (span?.firstSeen && (from === null || span.firstSeen < from)) from = span.firstSeen;
+      if (span?.lastSeen && (to === null || span.lastSeen > to)) to = span.lastSeen;
       deletedEvidenceEvents += deleteEvidence.run(candidate.traceId).changes;
       deletedTraceEvents += deleteTraces.run(candidate.traceId).changes;
     }
-    return { deletedEvidenceEvents, deletedTraceEvents };
+    return {
+      deletedEvidenceEvents,
+      deletedTraceEvents,
+      evictedTraceRange: from && to ? { from, to } : null
+    };
   });
 
   let deletedTraceEvents = 0;
   let deletedEvidenceEvents = 0;
   let vacuumPages = 0;
+  let evictedFrom: string | null = null;
+  let evictedTo: string | null = null;
   for (let index = 0; index < chunks.length; index += 1) {
     const chunkResult = runChunk(chunks[index]);
     deletedEvidenceEvents += chunkResult.deletedEvidenceEvents;
     deletedTraceEvents += chunkResult.deletedTraceEvents;
+    if (chunkResult.evictedTraceRange) {
+      const { from, to } = chunkResult.evictedTraceRange;
+      if (evictedFrom === null || from < evictedFrom) evictedFrom = from;
+      if (evictedTo === null || to > evictedTo) evictedTo = to;
+    }
     if (vacuum.enabled) {
       vacuumPages += runIncrementalVacuumStep(database, vacuum.stepPages);
     }
@@ -1036,7 +1061,12 @@ async function deletePurgeChunks(
       await yieldToEventLoop();
     }
   }
-  return { deletedTraceEvents, deletedEvidenceEvents, vacuumPages };
+  return {
+    deletedTraceEvents,
+    deletedEvidenceEvents,
+    vacuumPages,
+    evictedTraceRange: evictedFrom && evictedTo ? { from: evictedFrom, to: evictedTo } : null
+  };
 }
 
 /**
@@ -1100,6 +1130,7 @@ export async function purgeTraceEvidence(
       candidateTraceCount: 0,
       vacuumPages: 0,
       reason: "noop",
+      evictedTraceRange: null,
       hasMore: selection.overRows || selection.overBytes
     };
   }
@@ -1132,6 +1163,7 @@ export async function purgeTraceEvidence(
     candidateTraceCount: selection.candidates.length,
     vacuumPages: deleted.vacuumPages,
     reason,
+    evictedTraceRange: deleted.evictedTraceRange,
     hasMore
   };
 }

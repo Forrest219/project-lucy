@@ -741,6 +741,17 @@ export async function openProxyAuditDb(): Promise<void> {
 }
 
 /**
+ * REQ-0219 D13: manual retention maintenance reads the same proxy audit
+ * connection (schema and migrations already applied by `getDb`).
+ */
+export async function getAuditDatabase(): Promise<Database.Database> {
+  return getDb();
+}
+
+/** REQ-0219 D13: manual retention entry (tests / reconciliation; no HTTP route). */
+export { runAuditRetention } from "./audit-retention.js";
+
+/**
  * REQ-0171 T03 — the PURE audit-db file resolution shared by every carrier.
  *
  * `LUCY_AUDIT_DB` (when non-blank) wins; otherwise the audit database lives at
