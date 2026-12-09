@@ -269,6 +269,15 @@
     </section>
 
     <section>
+      <h2>可核对块与行数围栏</h2>
+      <p>成功的 <code class="notranslate" translate="no">lucy_query</code> 会在结果中附带 <code class="notranslate" translate="no">answer_verifiability</code>（来源身份、口径要点、数据截止期）。宿主必须在答复中复述这些要点，不得隐藏或剥离。</p>
+      <p>同一块内可能还有可选的 <code class="notranslate" translate="no">rowCap</code>（REQ-0221）：披露请求／生效／上限行数、<code class="notranslate" translate="no">mayHaveMore</code>，以及明细场景下的 <code class="notranslate" translate="no">batchHint</code>（单列已发布主键游标）或 <code class="notranslate" translate="no">batchHintUnavailable</code>。<code class="notranslate" translate="no">mayHaveMore</code> 不为 <code class="notranslate" translate="no">false</code> 时，不得把当前页当成完整结果；需要完整明细时按提示从首屏升序分批，或向用户说明上限。跨分区汇总、去重、全局排序与 Top-N 仍走原跨分区查询，不以聚合冒充明细。</p>
+      <div class="callout">
+        行数上限分档与 <code class="notranslate" translate="no">_meta.lucy.guardrails</code> 不变；本条不新增服务端分页协议，也不放宽上游响应体背压。
+      </div>
+    </section>
+
+    <section>
       <h2>排障</h2>
       <table>
         <thead>

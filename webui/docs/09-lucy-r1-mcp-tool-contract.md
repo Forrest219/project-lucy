@@ -224,6 +224,15 @@ Guardrail：
 
 该工具不得执行查询。
 
+### `answer_verifiability.rowCap`（REQ-0221）
+
+成功的 `lucy_query`（KTX 路径）可在既有 `answer_verifiability` 块内附带可选 `rowCap`（`schema_version` 仍为 `"1"`；三载体投影）：
+
+- 核心字段：`requestedLimit`、`effectiveLimit`、`maxLimit`、`workloadClass`、`clamped`、`returnedRows`、`mayHaveMore`（三值）。
+- 明细且 `mayHaveMore` 不为 `false` 时，可能附带 `batchHint`（单列 Manifest `pk`／`grainOrigin=manifest_pk`）或 `batchHintUnavailable`（`composite_key`／`key_not_declared_primary`／`identifier_too_long`）。
+- `batchHint` 不含数据值；游标值取自上一批返回行原值。逻辑字段单载体 ≤600 UTF-8 字节、三载体合计 ≤1800。
+- `_meta.lucy.guardrails` 与 `_meta.lucy.result` 合同不变；`rowCap` 不进入 REQ-0119 上游 body 背压闸。
+
 ### `lucy_freshness`
 
 输入：
@@ -319,3 +328,4 @@ R1 contract 的兼容规则：
 - 不得让不可见资产进入 `tools/list`、catalog 或 initialize instructions。
 - `lucy_query` 默认 limit 和 max limit 可以收紧，放宽必须重新跑安全回归和 Hermes benchmark。
 - `REQ-0192`（2026-12-05）：`maxLimit` 按 `identity.workloadClass` 分档——`interactive`（及缺失／未知值）维持 `defaultLimit=100`、`maxLimit=1000`（`LUCY_QUERY_MAX_LIMIT`）；`integration` 维持 `defaultLimit=100`、出厂放宽至 `maxLimit=10000`（`LUCY_QUERY_INTEGRATION_MAX_LIMIT`），`tools/list` schema、`lucy_explain_query`、`_meta.lucy.guardrails` 与审计 `rowCap` 同步按身份输出；REQ-0119 SC-06 字节背压不变。
+- `REQ-0221`（2026-12-10）：成功 `lucy_query` 的 `answer_verifiability` 可选增补 `rowCap`（含可选 `batchHint`／`batchHintUnavailable`）；不改变行数上限、不新增服务端分页协议、不放松 REQ-0119 背压；运行时指导同步 `data-qa-instructions.md` 与 `staticCoreRuleLines`。

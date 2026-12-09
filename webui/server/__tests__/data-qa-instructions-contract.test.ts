@@ -83,4 +83,17 @@ describe("data QA fallback instructions contract", () => {
     expect(text.toLowerCase()).not.toContain("hide answer_verifiability");
     expect(text).not.toContain("不要向用户展示可核对");
   });
+
+  // REQ-0221 SC-08 — rowCap／分批指引须在 md 事实源（回退路径直接下发 md）。
+  it("documents rowCap batching and forbids claiming completeness when mayHaveMore", async () => {
+    const text = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+    expect(text).toContain("rowCap");
+    expect(text).toContain("mayHaveMore");
+    expect(text).toContain("不得声称结果完整");
+    expect(text).toContain("batchHint");
+    expect(text).toContain("从首屏重新开始");
+    expect(text).toContain("跨分区汇总、去重、全局排序与 Top-N");
+    expect(text).toContain("不以聚合表达式冒充明细");
+    expect(text).toContain("lucy_continue_question");
+  });
 });
