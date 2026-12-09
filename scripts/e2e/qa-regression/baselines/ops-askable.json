@@ -1,0 +1,123 @@
+{
+  "profile": "ops-askable",
+  "createdAt": "2026-12-09",
+  "repeats": 3,
+  "cases": {
+    "healthy/O1": {
+      "n": 3,
+      "passRate": 0.33,
+      "meanSteps": 11.3,
+      "meanFailedSteps": 2,
+      "rejectionCodes": [
+        "denied:field_exposure_unavailable"
+      ]
+    },
+    "healthy/O2": {
+      "n": 3,
+      "passRate": 0,
+      "meanSteps": 5.7,
+      "meanFailedSteps": 1.3,
+      "rejectionCodes": []
+    },
+    "healthy/O3": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 10.7,
+      "meanFailedSteps": 2,
+      "rejectionCodes": [
+        "denied:field_exposure_unavailable"
+      ]
+    },
+    "healthy/O4": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 14.7,
+      "meanFailedSteps": 2.3,
+      "rejectionCodes": []
+    },
+    "healthy/O5": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 19.7,
+      "meanFailedSteps": 4,
+      "rejectionCodes": []
+    },
+    "healthy/O6": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 25.3,
+      "meanFailedSteps": 4.7,
+      "rejectionCodes": []
+    },
+    "healthy/O7": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 5.7,
+      "meanFailedSteps": 1.7,
+      "rejectionCodes": []
+    },
+    "healthy/O8": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 7.7,
+      "meanFailedSteps": 1,
+      "rejectionCodes": []
+    },
+    "healthy/O9": {
+      "n": 3,
+      "passRate": 0.67,
+      "meanSteps": 13.7,
+      "meanFailedSteps": 4,
+      "rejectionCodes": []
+    },
+    "healthy/O10": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 24,
+      "meanFailedSteps": 2.3,
+      "rejectionCodes": []
+    },
+    "healthy/O11": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 17.7,
+      "meanFailedSteps": 4.3,
+      "rejectionCodes": []
+    },
+    "healthy/O12": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 8,
+      "meanFailedSteps": 0.3,
+      "rejectionCodes": []
+    },
+    "healthy/O13": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 25.3,
+      "meanFailedSteps": 2,
+      "rejectionCodes": []
+    },
+    "healthy/O14": {
+      "n": 3,
+      "passRate": 0.67,
+      "meanSteps": 20.3,
+      "meanFailedSteps": 1.7,
+      "rejectionCodes": []
+    }
+  },
+  "direct": {
+    "healthy/OPS/O-catalog": "PASS",
+    "healthy/OPS/O-src:ops_agents": "PASS",
+    "healthy/OPS/O-src:ops_tokens": "PASS",
+    "healthy/OPS/O-src:ops_agent_activity": "PASS",
+    "healthy/OPS/O-src:ops_question_kpi_agents": "PASS",
+    "healthy/OPS/O-src:ops_table_adoption": "PASS",
+    "healthy/OPS/O-src:ops_calls": "PASS",
+    "healthy/OPS/O-src:ops_map_meta": "PASS",
+    "healthy/OPS/O-nosource:ops_agents": "FAIL",
+    "healthy/OPS/O-nosource:ops_question_kpi_agents": "FAIL",
+    "healthy/OPS/O-nosource:ops_table_adoption": "FAIL",
+    "healthy/OPS/O-isolation": "PASS"
+  }
+}

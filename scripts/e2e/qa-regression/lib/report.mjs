@@ -22,12 +22,12 @@ const sec = (ms) => `${Math.round(ms / 1000)}s`;
 const esc = (s) => String(s ?? "").replaceAll("|", "\\|").replace(/\n/g, " ");
 
 export function writeReport(dir, ctx) {
-  const { meta, cases, direct, directRows, findings, friction, comparison, runs } = ctx;
+  const { meta, cases, direct, directRows, findings, friction, comparison, runs, caseInfo = {}, search = null, refs = {} } = ctx;
   const L = [];
   L.push(`# 数据问答回归报告：${meta.profile}`, "");
   L.push(`- 运行时间：${meta.startedAt}；耗时 ${sec(meta.elapsedMs)}`);
   L.push(`- 被测：${meta.mcpHost}（连接 \`${meta.connectionId}\`）；客户端：${meta.adapter} ${meta.agentVersion ?? ""} ${meta.model ?? ""}`.trim());
-  L.push(`- 对照真值：${meta.truthSource}；分区行数 ${JSON.stringify(meta.truth)}`);
+  L.push(`- 对照真值：${meta.truthSource}；${meta.truthLabel ?? "真值"} ${JSON.stringify(meta.truth)}`);
   L.push(`- 场景：${meta.scenarios.join("、")}；每题重复 ${meta.repeats} 次；agent 用例 ${runs.length} 次问询`);
   if (meta.gitSha) L.push(`- 工具版本：${meta.gitSha}`);
   L.push("");
@@ -52,12 +52,31 @@ export function writeReport(dir, ctx) {
     L.push("");
   }
 
+  if (search?.searches) {
+    L.push("## 检索影响面（agent 实际发出的检索调用）", "");
+    L.push(`- 检索调用 ${search.searches} 次；其中含汉字的查询 ${search.cjkSearches} 次，**命中 0 的 ${search.cjkMisses} 次**${refs.retrievalMiss ? `（关联 ${refs.retrievalMiss}）` : ""}。`);
+    L.push(`- 发生过汉字检索落空的问询 ${search.runsWithMiss} 次：其中最终答对 ${search.missButPass} 次、答错 ${search.missAndFail} 次。`);
+    if (search.queries.length) L.push(`- 落空的查询样例：${search.queries.map((q) => `\`${esc(q)}\``).join("、")}`);
+    L.push("- 「落空但答对」说明 agent 靠目录／读源绕开了检索，主路径可用；但口径类知识（wiki／skill）可能因此没读到，需结合各题的口径判定看。", "");
+  }
+
   L.push("## 真实 agent 用例（每题多次重复）", "");
   L.push("| 场景/用例 | 通过率 | 平均调用 | 平均失败 | 耗时 p50 / max | 标记 |", "|---|---:|---:|---:|---|---|");
   for (const [k, c] of Object.entries(cases)) {
     L.push(`| ${k} | ${c.passRate} (${Math.round(c.passRate * c.n)}/${c.n}) | ${c.meanSteps} | ${c.meanFailedSteps} | ${sec(c.wallP50Ms)} / ${sec(c.wallMaxMs)} | ${esc(Object.entries(c.flags).map(([f, n]) => `${f}×${n}`).join(" "))} |`);
   }
-  L.push("", "标记含义：`need_unmet` 需求未满足；`rejected_then_recovered` 被拒后靠重试达成；`rejected_unrecovered` 被拒且未达成；`bypass_used` 被拒后经「度量＋近乎全列分组」的聚合写法绕行取数；`retry_heavy` 失败≥3 次或调用>8 次；`slow` 单次>150s；`client_truncated` 客户端截断了工具输出；`agent_error` 客户端异常退出。", "");
+  L.push("", "标记含义：`need_unmet` 需求未满足；`rejected_then_recovered` 被拒后靠重试达成；`rejected_unrecovered` 被拒且未达成；`bypass_used` 被拒后经「度量＋近乎全列分组」的聚合写法绕行取数；`retrieval_miss` 检索类工具收到含汉字的查询却命中 0；`retry_heavy` 失败≥3 次或调用>8 次；`slow` 单次>150s；`client_truncated` 客户端截断了工具输出；`agent_error` 客户端异常退出。", "");
+
+  const tagged = Object.entries(cases).filter(([k]) => caseInfo[k.split("/").pop()]?.tags);
+  if (tagged.length) {
+    L.push("## 用例与需求／题库映射", "");
+    L.push("| 用例 | 场景 | 需求/题库ID | 覆盖态（题库） | 类型 | 说明 | 通过率 |", "|---|---|---|---|---|---|---:|");
+    for (const [k, c] of tagged) {
+      const t = caseInfo[k.split("/").pop()].tags;
+      L.push(`| ${k.split("/").pop()} | ${k.split("/")[0]} | ${esc([t.req, ...(t.bank ?? [])].filter(Boolean).join(" "))} | ${esc(t.coverage ?? "")} | ${esc(t.kind ?? "")} | ${esc(t.note ?? "")} | ${c.passRate} (${Math.round(c.passRate * c.n)}/${c.n}) |`);
+    }
+    L.push("");
+  }
 
   L.push("## 直连 MCP 用例（确定性）", "");
   L.push("| 场景 | 用例 | 结论 | 内容 | 细节 |", "|---|---|---|---|---|");

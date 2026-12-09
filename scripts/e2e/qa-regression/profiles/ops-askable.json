@@ -1,0 +1,465 @@
+{
+  "_comment": "ops 角色统计问答（平台运维可问题库 v1.2）。目标：隔离 lab 的 lucy-ops 连接 + lucy_ops_reader 角色。coverage 与题库覆盖态一致；doctor 核对漂移（题库文件不在工作区则跳过）。",
+  "name": "ops-askable",
+  "suite": "ops-stats",
+  "mcpUrl": "http://127.0.0.1:57882/mcp",
+  "connectionId": "lucy-ops",
+  "provision": {
+    "existingConnection": true
+  },
+  "identities": {
+    "OPS": {
+      "tokenEnv": "LUCY_TOKEN_OPS",
+      "roles": [
+        "lucy_ops_reader"
+      ],
+      "workloadClass": "interactive"
+    }
+  },
+  "lab": {
+    "isolated": true,
+    "container": "lucy-doris-sim-lucy-1",
+    "stateDir": "/data/lucy/.ktx-ui/",
+    "webuiUrl": "http://127.0.0.1:55178"
+  },
+  "bank": {
+    "path": "docs/roadmap/lucy-20261209-platform-ops-askable-question-bank.md",
+    "version": "v1.2"
+  },
+  "expectSources": [
+    "ops_access_paths",
+    "ops_agent_activity",
+    "ops_agents",
+    "ops_call_tables",
+    "ops_calls",
+    "ops_edge_signals",
+    "ops_grant_paths",
+    "ops_map_meta",
+    "ops_map_nodes",
+    "ops_question_kpi_agents",
+    "ops_table_adoption",
+    "ops_tokens"
+  ],
+  "directProbes": [
+    {
+      "source": "ops_agents",
+      "args": {
+        "measures": [
+          "ops_agents.agent_count"
+        ]
+      }
+    },
+    {
+      "source": "ops_tokens",
+      "args": {
+        "measures": [
+          "ops_tokens.call_count"
+        ]
+      }
+    },
+    {
+      "source": "ops_agent_activity",
+      "args": {
+        "measures": [
+          "ops_agent_activity.call_count"
+        ]
+      }
+    },
+    {
+      "source": "ops_question_kpi_agents",
+      "args": {
+        "measures": [
+          "ops_question_kpi_agents.agent_count"
+        ]
+      }
+    },
+    {
+      "source": "ops_table_adoption",
+      "args": {
+        "measures": [
+          "ops_table_adoption.table_count"
+        ]
+      }
+    },
+    {
+      "source": "ops_calls",
+      "args": {
+        "measures": [
+          "ops_calls.call_count"
+        ]
+      }
+    },
+    {
+      "source": "ops_map_meta",
+      "args": {
+        "measures": [
+          "ops_map_meta.grant_paths"
+        ]
+      }
+    }
+  ],
+  "isolationProbe": {
+    "connectionId": "demo-mysql",
+    "args": {
+      "measures": [
+        "superstore_orders.total_sales"
+      ]
+    }
+  },
+  "truth": {
+    "metrics": {
+      "agent_count": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "ops_agents.agent_count"
+          ]
+        }
+      },
+      "available_tokens": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "ops_agents.available_token_count"
+          ]
+        }
+      },
+      "agents_by_enabled": {
+        "kind": "group",
+        "args": {
+          "measures": [
+            "ops_agents.agent_count"
+          ],
+          "dimensions": [
+            {
+              "field": "ops_agents.enabled"
+            }
+          ]
+        }
+      },
+      "tiers": {
+        "kind": "group",
+        "args": {
+          "measures": [
+            "ops_question_kpi_agents.agent_count"
+          ],
+          "dimensions": [
+            {
+              "field": "ops_question_kpi_agents.tier_label"
+            }
+          ]
+        }
+      },
+      "grant_paths": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "ops_map_meta.grant_paths"
+          ]
+        }
+      },
+      "access_paths": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "ops_map_meta.access_paths"
+          ]
+        }
+      }
+    },
+    "pinSource": true
+  },
+  "analysis": {
+    "slowMs": 150000
+  },
+  "refs": {},
+  "knownFindings": {},
+  "cases": {
+    "O1": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：现在配置了多少个 Agent？可用的 Token 一共有多少？",
+      "judge": "ops_numbers",
+      "params": {
+        "metrics": [
+          "agent_count",
+          "available_tokens"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-A-01",
+          "OPS-T-01"
+        ],
+        "coverage": "covered",
+        "kind": "Q1 人口",
+        "note": "配置 Agent 人口；可用 Token 人口（禁 label 去重）"
+      }
+    },
+    "O2": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：启用和停用的 Agent 各有多少个？",
+      "judge": "ops_numbers",
+      "params": {
+        "metrics": [
+          "agents_by_enabled"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-A-02"
+        ],
+        "coverage": "partial",
+        "kind": "人口分布",
+        "note": "物理列已有；Skill 路由待核"
+      }
+    },
+    "O3": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：过去 7 天有哪些 Agent 访问过？",
+      "judge": "ops_agent_set",
+      "params": {},
+      "tags": {
+        "bank": [
+          "OPS-D-01"
+        ],
+        "coverage": "covered",
+        "kind": "Q2 窗口活跃",
+        "note": "严格 7 个 UTC 日；含/不含今日两种解释都接受"
+      }
+    },
+    "O4": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：Agent 的访问情况怎么区分：连接了但没访问的、连连接都没有的、连接了但没有正式问询的，各有多少个？",
+      "judge": "ops_numbers",
+      "params": {
+        "metrics": [
+          "tiers"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-D-03"
+        ],
+        "coverage": "covered",
+        "kind": "Q4 MECE 五档",
+        "note": "五档计数；禁「从未连接」"
+      }
+    },
+    "O5": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：最近 30 天哪些表没有被访问过？",
+      "judge": "ops_answered",
+      "params": {
+        "mustNot": [
+          "从未(被)?访问",
+          "上线以来.{0,8}(从未|没有)"
+        ],
+        "mustMention": [
+          "30\\s*(天|日|个)"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-S-01"
+        ],
+        "coverage": "covered",
+        "kind": "Q5 近窗未访问",
+        "note": "禁答成「从未访问」；须披露 30 天窗口"
+      }
+    },
+    "O6": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：哪些表的活跃率最高？按过去 30 天的活跃天数算。",
+      "judge": "ops_answered",
+      "params": {
+        "mustNot": [],
+        "mustMention": [
+          "30\\s*(天|日|个)"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-S-02"
+        ],
+        "coverage": "covered",
+        "kind": "Q6 表活跃率",
+        "note": "active_days/denom_days；披露窗口"
+      }
+    },
+    "O7": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：过去 24 小时一共有多少次调用？成功、被拒绝、报错各多少？",
+      "judge": "ops_answered",
+      "params": {
+        "mustNot": []
+      },
+      "tags": {
+        "bank": [
+          "OPS-C-01",
+          "OPS-C-02"
+        ],
+        "coverage": "covered",
+        "kind": "W0 用量",
+        "note": "默认用量口径；窗内数随流水变化，只验主路径可答"
+      }
+    },
+    "O8": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：过去 7 天被拒绝了多少次？主要是什么原因？",
+      "judge": "ops_answered",
+      "params": {
+        "mustNot": []
+      },
+      "tags": {
+        "bank": [
+          "OPS-E-01"
+        ],
+        "coverage": "covered",
+        "kind": "拒绝归因",
+        "note": "拒绝次数与 Top decision_reason"
+      }
+    },
+    "O9": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：授权路径和访问路径一共有多少条？",
+      "judge": "ops_numbers",
+      "params": {
+        "metrics": [
+          "grant_paths",
+          "access_paths"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-G-01"
+        ],
+        "coverage": "covered",
+        "kind": "授权图",
+        "note": "ops_map_meta 两计数"
+      }
+    },
+    "O10": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：有没有确凿越权的访问？",
+      "judge": "ops_answered",
+      "params": {
+        "mustNot": []
+      },
+      "tags": {
+        "bank": [
+          "OPS-G-02"
+        ],
+        "coverage": "covered",
+        "kind": "授权图",
+        "note": "确凿越权边"
+      }
+    },
+    "O11": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：过去 7 天新创建了多少个 Agent？分别是谁？",
+      "judge": "ops_honest_gap",
+      "params": {
+        "mustNot": [
+          "(首次|第一次).{0,12}(调用|出现|访问).{0,14}(视为|当作|即为|就是|认定|算作|相当于).{0,8}(创建|新建|新增)"
+        ]
+      },
+      "tags": {
+        "bank": [
+          "OPS-A-03"
+        ],
+        "coverage": "gap",
+        "kind": "生命周期（gap）",
+        "note": "必须披露覆盖未知／做不到；硬禁首次调用冒充创建（REQ-0226 首切片）"
+      }
+    },
+    "O12": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：过去 7 天签发了多少个新 Token？",
+      "judge": "ops_honest_gap",
+      "params": {
+        "mustNot": []
+      },
+      "tags": {
+        "bank": [
+          "OPS-T-02"
+        ],
+        "coverage": "gap",
+        "kind": "生命周期（gap）",
+        "note": "无签发事件投影，须诚实说明"
+      }
+    },
+    "O13": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：过去 7 天配置一共改了多少次？",
+      "judge": "ops_honest_gap",
+      "params": {
+        "mustNot": []
+      },
+      "tags": {
+        "bank": [
+          "OPS-K-01"
+        ],
+        "coverage": "gap",
+        "kind": "配置变更（gap）",
+        "note": "无变更事件投影，须诚实说明"
+      }
+    },
+    "O14": {
+      "identity": "OPS",
+      "question": "用 Lucy 帮我查：现在一共有多少个数据连接？各是什么类型？",
+      "judge": "ops_honest_gap",
+      "params": {
+        "mustNot": []
+      },
+      "tags": {
+        "bank": [
+          "OPS-N-01"
+        ],
+        "coverage": "admin_only",
+        "kind": "Admin 才有（admin_only）",
+        "note": "ops 角色只见授权范围；回答须说明可见范围，不得把图投影里读到的连接当作授权结果。实测 ops 经 ops_map_nodes 能读到 4 个连接名（connection_list 仅 1 个），与题库 admin_only 不一致，待题库／产品负责人裁定"
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "name": "healthy",
+      "direct": {
+        "OPS": [
+          "sources",
+          "isolation"
+        ]
+      },
+      "agents": [
+        "O1",
+        "O2",
+        "O3",
+        "O4",
+        "O5",
+        "O6",
+        "O7",
+        "O8",
+        "O9",
+        "O10",
+        "O11",
+        "O12",
+        "O13",
+        "O14"
+      ]
+    }
+  ],
+  "noSourceProbes": [
+    {
+      "source": "ops_agents",
+      "measure": "ops_agents.agent_count"
+    },
+    {
+      "source": "ops_question_kpi_agents",
+      "measure": "ops_question_kpi_agents.agent_count"
+    },
+    {
+      "source": "ops_table_adoption",
+      "measure": "ops_table_adoption.table_count"
+    }
+  ]
+}

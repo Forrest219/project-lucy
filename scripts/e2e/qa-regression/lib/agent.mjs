@@ -19,6 +19,8 @@ export function probeAdapter(adapter, env = process.env) {
   return adapter.probe({ env, spawnSync, locate: locateBinary });
 }
 
+export const SEARCH_TOOLS = new Set(["wiki_search", "lucy_skill_search"]);
+
 /** 从 ksxc/codex `--json` 事件流提取步骤。纯函数，可对保存的事件流离线重放。 */
 export function stepsFromStdout(stdout) {
   const steps = [];
@@ -78,9 +80,14 @@ function describeStep(it, i) {
   const hasHeaders = Array.isArray(body?.rows) && Array.isArray(body?.headers);
   const idCol = hasHeaders ? body.headers.findIndex((h) => /(^|\.)id$/.test(h)) : -1;
   const { cls, code } = classifyStep({ status: it.status ?? "", text });
+  const tool = it.tool ?? it.name ?? it.type;
+  const isSearch = SEARCH_TOOLS.has(tool);
   return {
     i,
-    tool: it.tool ?? it.name ?? it.type,
+    tool,
+    // 检索类调用：查询词与命中数（wiki_search＝totalFound，lucy_skill_search＝count）。用于统计「中文检索落空」的实际影响面
+    query: isSearch ? (args.query ?? args.q ?? null) : null,
+    found: isSearch ? (Number.isFinite(Number(body?.totalFound ?? body?.count)) ? Number(body?.totalFound ?? body?.count) : null) : null,
     status: it.status ?? "",
     args,
     cls,

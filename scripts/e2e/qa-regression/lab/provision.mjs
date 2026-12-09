@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// 在被测 Lucy 上供应回归所需对象：数据连接 → 结构清单 → 启用表 → 角色 → 两个身份的 Agent → 签发 token。
+// 在被测 Lucy 上供应回归所需对象：数据连接 → 结构清单 → 启用表 → 角色 → 各身份的 Agent → 签发 token。
+// 两种模式：默认＝新建连接/角色（Doris 外部 Hive 分区 profile）；profile.provision.existingConnection=true＝
+// 连接与角色已存在（如 demo-mysql、lucy-ops），只为 identities[*].roles 建 QA 专用 Agent 并签 token，不改任何角色。
 // 幂等：已存在的连接/角色/Agent 跳过；token 每次重签（有效期 24h）。token 只写 0600 文件，不打印。
 //
 //   LUCY_QA_WEBUI_URL=http://127.0.0.1:55178 LUCY_QA_ADMIN_FILE=<凭据文件> DORIS_USER=… DORIS_PW=… \
@@ -27,20 +29,23 @@ const BASE = process.env.LUCY_QA_WEBUI_URL ?? profile.lab?.webuiUrl;
 const adminFile = process.env.LUCY_QA_ADMIN_FILE;
 const dbUser = process.env[profile.truth?.userEnv ?? "DORIS_USER"];
 const dbPw = process.env[profile.truth?.passwordEnv ?? "DORIS_PW"];
-if (!BASE || !adminFile || !existsSync(adminFile) || !dbUser || !dbPw) {
-  console.error("缺少：LUCY_QA_WEBUI_URL、LUCY_QA_ADMIN_FILE（存在的文件）、对照库账号环境变量（见 profile.truth.userEnv/passwordEnv）");
+const EXISTING = P.existingConnection === true;
+if (!BASE || !adminFile || !existsSync(adminFile) || (!EXISTING && (!dbUser || !dbPw))) {
+  console.error(`缺少：LUCY_QA_WEBUI_URL、LUCY_QA_ADMIN_FILE（存在的文件）${EXISTING ? "" : "、对照库账号环境变量（见 profile.truth.userEnv/passwordEnv）"}`);
   process.exit(2);
 }
 
 const CONN = profile.connectionId;
-const SCHEMA = profile.table.schema;
-const TABLES = [profile.table.source];
+const SCHEMA = profile.table?.schema;
+const TABLES = [profile.table?.source];
 const ROLE = `qar_${CONN.replace(/[^A-Za-z0-9_]/g, "_")}`.slice(0, 48);
 const short = CONN.replace(/[^A-Za-z0-9]/g, "").slice(0, 14);
+const idShort = (identity) => (identity === "INTERACTIVE" ? "int" : identity === "INTEGRATION" ? "igr" : identity.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8));
 const AGENTS = Object.entries(profile.identities).map(([identity, v]) => ({
-  id: `qar_${identity === "INTERACTIVE" ? "int" : "igr"}_${short}`,
+  id: `qar_${idShort(identity)}_${short}`,
   name: `QA regression ${identity.toLowerCase()} (${CONN})`,
-  workloadClass: identity.toLowerCase(),
+  workloadClass: v.workloadClass ?? (identity === "INTEGRATION" ? "integration" : "interactive"),
+  roles: v.roles ?? [ROLE],
   env: v.tokenEnv
 }));
 const TOOLS = ["lucy_catalog", "lucy_query", "lucy_read_source", "lucy_explain_query", "lucy_freshness", "lucy_begin_question", "lucy_continue_question", "connection_list", "wiki_search", "wiki_read"];
@@ -60,6 +65,7 @@ if (!lr.ok || !cookie) {
   process.exit(2);
 }
 
+if (!EXISTING) {
 // 1. 连接。会话默认落在 internal，Database 需写 catalog.database（外部 Catalog 用三段表名）
 const existing = await api("GET", "/api/connections");
 if ((existing.json?.data?.connections ?? []).some((c) => c.id === CONN)) console.log(`skip connection ${CONN} (exists)`);
@@ -88,11 +94,13 @@ const roleBody = { description: `QA regression：只读 ${CONN}`, allow: { conne
 if ((await api("GET", `/api/admin/roles/${ROLE}`)).status === 200) console.log(`skip role ${ROLE} (exists)`);
 else step(`create role ${ROLE}`, await api("POST", "/api/admin/roles", { dryRun: false, roleId: ROLE, role: roleBody }));
 
+}
+
 // 4. Agent + token
 const lines = [];
 for (const a of AGENTS) {
   if ((await api("GET", `/api/admin/agents/${a.id}`)).status === 200) console.log(`skip agent ${a.id} (exists)`);
-  else step(`create agent ${a.id} workload=${a.workloadClass}`, await api("POST", "/api/admin/agents", { dryRun: false, agent: { id: a.id, name: a.name, roles: [ROLE], workloadClass: a.workloadClass } }));
+  else step(`create agent ${a.id} workload=${a.workloadClass}`, await api("POST", "/api/admin/agents", { dryRun: false, agent: { id: a.id, name: a.name, roles: a.roles, workloadClass: a.workloadClass } }));
   const tok = await api("POST", `/api/admin/agents/${a.id}/tokens`, { label: `qar-${Date.now().toString(36)}`, expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(), dryRun: false });
   step(`issue token ${a.id}`, tok);
   const plain = tok.json?.data?.token ?? tok.json?.data?.plaintext ?? tok.json?.token ?? "";
@@ -101,7 +109,9 @@ for (const a of AGENTS) {
 if (lines.length) {
   const out = opt["tokens-out"] ?? path.join(REPO, "inbox", "qa-regression-runs", `tokens-${CONN}.env`);
   mkdirSync(path.dirname(out), { recursive: true });
-  writeFileSync(out, `${lines.join("\n")}\n`, { mode: 0o600 });
+  // 合并写入：多个 profile 共用一个 token 文件时，只覆盖本次签发的键，保留其余
+  const kept = existsSync(out) ? readFileSync(out, "utf8").split("\n").filter((l) => l.includes("=") && !lines.some((n) => l.startsWith(`${n.split("=")[0]}=`))) : [];
+  writeFileSync(out, `${[...kept, ...lines].join("\n")}\n`, { mode: 0o600 });
   chmodSync(out, 0o600);
   console.log(`tokens 已写入（0600）：${path.relative(process.cwd(), out)}  [${lines.map((l) => l.split("=")[0]).join(", ")}]`);
   console.log(`运行：node scripts/e2e/qa-regression/run.mjs --tokens-file ${path.relative(process.cwd(), out)}`);

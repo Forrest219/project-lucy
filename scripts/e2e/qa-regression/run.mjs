@@ -4,17 +4,15 @@
 // 用法与前置条件见 docs/runbooks/data-qa-regression-gate.md；`--help` 列出全部参数。
 //
 // 退出码：0 无退化；1 有退化（门禁失败）；2 环境/配置错误（未跑出结论）。
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
-import { loadTruth } from "./lib/truth.mjs";
 import { mcpSession } from "./lib/mcp.mjs";
-import { runDirect } from "./lib/direct.mjs";
+import { getSuite } from "./lib/suites/index.mjs";
 import { loadAdapter, probeAdapter, runAgent } from "./lib/agent.mjs";
-import { judgeAgent } from "./lib/judge.mjs";
-import { compareWithBaseline, flagRun, frictionFindings, rejectionFindings, summarizeCases, toBaseline } from "./lib/analyze.mjs";
+import { compareWithBaseline, flagRun, frictionFindings, rejectionFindings, searchStats, summarizeCases, toBaseline } from "./lib/analyze.mjs";
 import { makeRedactor } from "./lib/redact.mjs";
 import { appendTranscript, openRunDir, writeReport } from "./lib/report.mjs";
 import { assertMutationAllowed, injectUnconfirmed, reindex, restartContainer } from "./lib/scenarios.mjs";
@@ -26,7 +24,8 @@ const HELP = `数据问答回归（qa-regression）
 
   node scripts/e2e/qa-regression/run.mjs [选项]          （或 npm run e2e:qa-regression -- [选项]）
 
-  --profile <名称|路径>      目标 profile，默认 doris-hive-partition（profiles/ 下）
+  --profile <名称|路径>      目标 profile，默认 doris-hive-partition（profiles/ 下）；可用逗号列出多个，或 all＝profiles/ 下全部，
+                             依次各跑一个子进程（共用其余参数），退出码取最严重者；多 profile 时不能同时指定 --baseline／--mcp-url
   --repeats <n>              每个 agent 用例重复次数，默认 3
   --scenarios <列表|all>     healthy,restart,unconfirmed,recovered；默认 healthy（只读，不改被测实例）
   --only <用例列表>          只跑指定 agent 用例，如 A1,A3
@@ -86,10 +85,37 @@ if (opt.help) {
   process.exit(0);
 }
 
+// ---------- 多 profile 分发 ----------
+{
+  const list = opt.profile === "all"
+    ? readdirSync(path.join(HERE, "profiles")).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort()
+    : opt.profile.split(",").map((x) => x.trim()).filter(Boolean);
+  if (list.length > 1) {
+    if (opt.baseline || opt["mcp-url"]) fail("多 profile 运行时不能指定 --baseline／--mcp-url（各 profile 自带）");
+    const rest = process.argv.slice(2);
+    const i = rest.indexOf("--profile");
+    const without = i >= 0 ? [...rest.slice(0, i), ...rest.slice(i + 2)] : rest;
+    const codes = {};
+    for (const name of list) {
+      console.log(`\n######## profile ${name} ########`);
+      codes[name] = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--profile", name, ...without], { stdio: "inherit" }).status ?? 2;
+    }
+    console.log(`\n多 profile 汇总：${list.map((n) => `${n}=${codes[n]}`).join("  ")}（0 无退化／1 有退化／2 环境或配置错误）`);
+    const vals = Object.values(codes);
+    process.exit(vals.includes(2) ? 2 : vals.includes(1) ? 1 : 0);
+  }
+}
+
 // ---------- 配置与环境 ----------
 const profilePath = existsSync(opt.profile) ? opt.profile : path.join(HERE, "profiles", `${opt.profile}.json`);
 if (!existsSync(profilePath)) fail(`找不到 profile：${opt.profile}`);
 const profile = JSON.parse(readFileSync(profilePath, "utf8"));
+let suite;
+try {
+  suite = await getSuite(profile.suite);
+} catch (e) {
+  fail(e.message);
+}
 const env = { ...process.env, ...(opt["tokens-file"] ? parseKeyValueFile(opt["tokens-file"]) : {}) };
 const mcpUrl = opt["mcp-url"] ?? env.LUCY_QA_MCP_URL ?? profile.mcpUrl;
 const repeats = Number(opt.repeats);
@@ -117,13 +143,6 @@ const check = (name, ok, detail = "") => {
   return ok;
 };
 
-let truth;
-try {
-  truth = loadTruth(profile, env);
-  check("对照真值", true, `${truth.source} ${JSON.stringify(truth.counts)}`);
-} catch (e) {
-  check("对照真值", false, e.message);
-}
 for (const [id, tok] of Object.entries(tokens)) check(`token ${id}`, Boolean(tok), tok ? "" : `缺少环境变量 ${identities[id].tokenEnv}`);
 const idsNeeded = [...new Set(selected.flatMap((n) => Object.keys(profile.scenarios.find((s) => s.name === n).direct ?? {})))];
 try {
@@ -132,6 +151,20 @@ try {
   check("MCP 可达", Boolean(firstTok), mcpUrl);
 } catch (e) {
   check("MCP 可达", false, `${mcpUrl} ${e.message}`);
+}
+// 真值依赖 token 与 MCP（中文检索／ops 套件用受治理的查询现算），所以放在它们之后
+let truth;
+if (checks.every((c) => c.ok)) {
+  try {
+    truth = await suite.loadTruth({ profile, env, tokens, mcpUrl });
+    check("对照真值", true, `${truth.source} ${JSON.stringify(truth.counts).slice(0, 220)}`);
+  } catch (e) {
+    check("对照真值", false, e.message);
+  }
+}
+for (const c of (await suite.doctor?.({ profile, env, truth })) ?? []) {
+  checks.push({ name: c.name, ok: c.ok || Boolean(c.warn), detail: c.detail });
+  console.log(`${c.ok ? "✓" : c.warn ? "⚠" : "×"} ${c.name}${c.detail ? `  ${c.detail}` : ""}`);
 }
 let adapter = null;
 let binaryPath = null;
@@ -183,7 +216,7 @@ process.on("SIGINT", async () => {
   }
 });
 
-const fillQuestion = (q) => q.replaceAll("{connection}", profile.connectionId).replaceAll("{source}", profile.table.source);
+const fillQuestion = (q) => q.replaceAll("{connection}", profile.connectionId).replaceAll("{source}", profile.table?.source ?? "");
 
 async function setup(scenario) {
   if (scenario.setup === "restart") {
@@ -209,11 +242,13 @@ async function runAgentCase(scenario, caseId, repeat) {
   const c = profile.cases[caseId];
   const question = fillQuestion(c.question);
   const kind = scenario.judgeOverride?.[caseId] ?? c.judge;
+  // 真值随时间变化的套件（ops 统计）在每次问询前现算，避免拿陈旧真值判新答案
+  const caseTruth = (await suite.caseTruth?.({ profile, caseId, tokens, mcpUrl, truth })) ?? truth;
   const r = await runAgent({ adapter, binaryPath, token: tokens[c.identity], question, mcpUrl, timeoutMs, rawDir: path.join(runDir, "raw"), tag: `${scenario.name}-${caseId}-${repeat}`, env });
   const agentError = !r.ok || r.exit !== 0;
   const [verdict, why] = agentError
     ? ["FAIL", `agent 未正常结束 exit=${r.exit} signal=${r.signal}`]
-    : judgeAgent(kind, { ...c.params, identity: c.identity }, { truth: truth.counts, caps, idMultiplier: profile.idScheme?.multiplier }, r);
+    : suite.judge(kind, { ...c.params, identity: c.identity, caseId }, { truth: caseTruth.counts, caps, profile, idMultiplier: profile.idScheme?.multiplier }, r);
   const run = { scenario: scenario.name, caseId, repeat, identity: c.identity, question, judge: kind, adapter: opt.adapter, model: r.model, startedAt: new Date().toISOString(), wallMs: r.wallMs, exit: r.exit, agentError, verdict, why, steps: r.steps, finalAnswer: r.finalAnswer };
   run.flags = flagRun(run, profile.analysis);
   runs.push(run);
@@ -234,17 +269,12 @@ try {
     const scenario = profile.scenarios.find((s) => s.name === name);
     console.log(`\n===== 场景 ${name} =====`);
     let preSession = null;
-    if (scenario.setup === "restart") preSession = await mcpSession(tokens.INTERACTIVE, mcpUrl); // 重启前已建立的客户端会话
+    if (scenario.setup === "restart") preSession = await mcpSession(tokens.INTERACTIVE ?? Object.values(tokens)[0], mcpUrl); // 重启前已建立的客户端会话
     try {
       await setup(scenario);
-      if (preSession) {
-        const T = profile.table;
-        const dt = Object.keys(truth.counts).sort()[0];
-        const r = await preSession.call("lucy_query", { connectionId: profile.connectionId, dimensions: [{ field: `${T.source}.${T.idColumn}` }], filters: [{ field: `${T.source}.${T.partitionColumn}`, op: "=", value: dt }], limit: 10 });
-        directRows.push({ scenario: name, identity: "INTERACTIVE", id: "S-old-session", verdict: r.rowCount > 0 ? "PASS" : "GAP", what: "重启前建立的旧会话继续调用", detail: r.rowCount > 0 ? "旧会话仍可用" : `http=${r.http} err=${JSON.stringify(r.rpcError ?? r.rawText ?? r.text).slice(0, 140)}` });
-      }
+      if (preSession && suite.afterRestart) directRows.push(await suite.afterRestart({ profile, preSession, truth, scenario: { name } }));
       for (const [identity, ids] of Object.entries(scenario.direct ?? {})) {
-        const rows = await runDirect({ profile, identity, token: tokens[identity], mcpUrl, caseIds: ids, truth: truth.counts, caps, scenario: name });
+        const rows = await suite.runDirect({ profile, identity, token: tokens[identity], mcpUrl, caseIds: ids, truth: truth.counts, caps, scenario: name });
         for (const r of rows) console.log(`[${name}] ${r.verdict.padEnd(4)} ${r.id.padEnd(22)} ${r.what}${r.detail ? ` — ${r.detail}` : ""}`);
         directRows.push(...rows);
       }
@@ -287,11 +317,13 @@ const meta = {
   model: runs.find((r) => r.model)?.model ?? agentInfo.model,
   truthSource: truth.source,
   truth: truth.counts,
+  truthLabel: suite.truthLabel,
+  suite: suite.name,
   scenarios: selected,
   repeats,
   gitSha
 };
-writeReport(runDir, { meta, cases, direct, directRows, findings, friction, comparison, runs });
+writeReport(runDir, { meta, cases, direct, directRows, findings, friction, comparison, runs, caseInfo: profile.cases, search: searchStats(runs), refs: profile.refs });
 
 if (opt["update-baseline"]) {
   if (repeats < 3) fail("更新基线需要 --repeats >=3", 2);

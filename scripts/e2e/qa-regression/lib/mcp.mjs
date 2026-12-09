@@ -39,6 +39,9 @@ export async function mcpSession(token, url) {
   if (init.status >= 400) throw new Error(`initialize HTTP ${init.status}`);
   await rpc("notifications/initialized", {}, true);
   return {
+    async listTools() {
+      return (await rpc("tools/list", {})).data?.result?.tools ?? [];
+    },
     async call(name, args) {
       return summarizeToolResult(await rpc("tools/call", { name, arguments: args }));
     }

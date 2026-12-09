@@ -1,0 +1,367 @@
+{
+  "_comment": "中文检索召回（REQ-0227）。目标实例：隔离 lab 的 demo-mysql（超市库）+ 全局 wiki + domain skill。direct 用例＝检索工具层 recall；agent 用例＝口语化中文问数 + 口径核对。真值由受治理度量现算。守护标记（guard）＝2026-12-09 实测已能命中的查询，未命中即退化。",
+  "name": "zh-retrieval-superstore",
+  "suite": "zh-retrieval",
+  "mcpUrl": "http://127.0.0.1:57882/mcp",
+  "connectionId": "demo-mysql",
+  "provision": {
+    "existingConnection": true
+  },
+  "identities": {
+    "ZH": {
+      "tokenEnv": "LUCY_TOKEN_ZH",
+      "roles": [
+        "demo_readonly"
+      ],
+      "workloadClass": "interactive"
+    }
+  },
+  "lab": {
+    "isolated": true,
+    "container": "lucy-doris-sim-lucy-1",
+    "stateDir": "/data/lucy/.ktx-ui/",
+    "webuiUrl": "http://127.0.0.1:55178"
+  },
+  "truth": {
+    "metrics": {
+      "total_sales": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "superstore_orders.total_sales"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ]
+        }
+      },
+      "total_profit": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "superstore_orders.total_profit"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ]
+        }
+      },
+      "order_count": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "superstore_orders.order_count"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ]
+        }
+      },
+      "profit_margin": {
+        "kind": "scalar",
+        "args": {
+          "measures": [
+            "superstore_orders.profit_margin"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ]
+        }
+      },
+      "top_region_sales": {
+        "kind": "top",
+        "n": 1,
+        "args": {
+          "measures": [
+            "superstore_orders.total_sales"
+          ],
+          "dimensions": [
+            {
+              "field": "superstore_orders.region"
+            }
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ],
+          "order_by": [
+            {
+              "field": "superstore_orders.total_sales",
+              "direction": "desc"
+            }
+          ],
+          "limit": 1
+        }
+      },
+      "top3_category_sales": {
+        "kind": "top",
+        "n": 3,
+        "args": {
+          "measures": [
+            "superstore_orders.total_sales"
+          ],
+          "dimensions": [
+            {
+              "field": "superstore_orders.category"
+            }
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ],
+          "order_by": [
+            {
+              "field": "superstore_orders.total_sales",
+              "direction": "desc"
+            }
+          ],
+          "limit": 3
+        }
+      },
+      "top_region_margin": {
+        "kind": "top",
+        "n": 1,
+        "args": {
+          "measures": [
+            "superstore_orders.profit_margin"
+          ],
+          "dimensions": [
+            {
+              "field": "superstore_orders.region"
+            }
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ],
+          "order_by": [
+            {
+              "field": "superstore_orders.profit_margin",
+              "direction": "desc"
+            }
+          ],
+          "limit": 1
+        }
+      }
+    },
+    "rawCheck": {
+      "metric": "total_sales",
+      "expr": "sum(superstore_orders.sales)"
+    },
+    "aliases": {
+      "East": [
+        "华东",
+        "东部"
+      ],
+      "Central South": [
+        "中南"
+      ],
+      "Southwest": [
+        "西南"
+      ],
+      "Northeast": [
+        "东北"
+      ],
+      "North": [
+        "华北"
+      ],
+      "Northwest": [
+        "西北"
+      ],
+      "Technology": [
+        "科技"
+      ],
+      "Office Supplies": [
+        "办公用品"
+      ],
+      "Furniture": [
+        "家具"
+      ]
+    }
+  },
+  "retrieval": {
+    "k": 5,
+    "laneProbe": "sales",
+    "queries": [
+      {"id": "w1", "cat": "同义词", "surface": "wiki", "lang": "en", "text": "revenue", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w2", "cat": "同义词", "surface": "wiki", "lang": "zh", "text": "营收", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w3", "cat": "同义词", "surface": "wiki", "lang": "zh", "text": "收入", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w4", "cat": "同义词", "surface": "wiki", "lang": "en", "text": "total sales", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w5", "cat": "同义词", "surface": "wiki", "lang": "zh", "text": "销售总额", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w6", "cat": "同义词", "surface": "wiki", "lang": "zh", "text": "销售额", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w7", "cat": "同义词", "surface": "wiki", "lang": "en", "text": "GMV", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w8", "cat": "利润", "surface": "wiki", "lang": "en", "text": "profit", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w9", "cat": "利润", "surface": "wiki", "lang": "zh", "text": "利润", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w10", "cat": "利润", "surface": "wiki", "lang": "zh", "text": "毛利", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w11", "cat": "利润", "surface": "wiki", "lang": "zh", "text": "赚了多少钱", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w12", "cat": "口语", "surface": "wiki", "lang": "en", "text": "order count", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w13", "cat": "口语", "surface": "wiki", "lang": "zh", "text": "订单数", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w14", "cat": "口语", "surface": "wiki", "lang": "zh", "text": "单量", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w15", "cat": "口语", "surface": "wiki", "lang": "zh", "text": "一共多少单", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w16", "cat": "比率", "surface": "wiki", "lang": "en", "text": "profit margin", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w17", "cat": "比率", "surface": "wiki", "lang": "zh", "text": "利润率", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w18", "cat": "比率", "surface": "wiki", "lang": "zh", "text": "毛利率", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w19", "cat": "口径", "surface": "wiki", "lang": "en", "text": "active rows", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w20", "cat": "口径", "surface": "wiki", "lang": "zh", "text": "有效行", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w21", "cat": "口径", "surface": "wiki", "lang": "zh", "text": "逻辑删除", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w22", "cat": "口径", "surface": "wiki", "lang": "zh", "text": "亏损的订单要不要算", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w23", "cat": "口径", "surface": "wiki", "lang": "en", "text": "default filters", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w24", "cat": "口径", "surface": "wiki", "lang": "zh", "text": "默认过滤条件", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w25", "cat": "主题", "surface": "wiki", "lang": "en", "text": "superstore", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w26", "cat": "主题", "surface": "wiki", "lang": "zh", "text": "超市", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "w27", "cat": "中英混合", "surface": "wiki", "lang": "mixed", "text": "sales 最高的区域", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w28", "cat": "中英混合", "surface": "wiki", "lang": "mixed", "text": "利润率 profit margin", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w29", "cat": "中英混合", "surface": "wiki", "lang": "mixed", "text": "revenue 是多少", "expect": "global/demo-superstore.md", "guard": true},
+      {"id": "w30", "cat": "中英混合", "surface": "wiki", "lang": "mixed", "text": "GMV 多少", "expect": "global/demo-superstore.md", "guard": false},
+      {"id": "k1", "cat": "SOP", "surface": "skill", "lang": "zh", "text": "折扣", "expect": "superstore-profit-breakdown", "guard": true},
+      {"id": "k2", "cat": "SOP", "surface": "skill", "lang": "zh", "text": "利润下滑分析", "expect": "superstore-profit-breakdown", "guard": true},
+      {"id": "k3", "cat": "SOP", "surface": "skill", "lang": "zh", "text": "亏损订单诊断", "expect": "superstore-profit-breakdown", "guard": true},
+      {"id": "k4", "cat": "SOP", "surface": "skill", "lang": "zh", "text": "盈利归因", "expect": "superstore-profit-breakdown", "guard": true},
+      {"id": "k5", "cat": "SOP", "surface": "skill", "lang": "zh", "text": "利润拆解", "expect": "superstore-profit-breakdown", "guard": false},
+      {"id": "k6", "cat": "SOP", "surface": "skill", "lang": "en", "text": "discount", "expect": "superstore-profit-breakdown", "guard": false},
+      {"id": "k7", "cat": "SOP", "surface": "skill", "lang": "en", "text": "profit breakdown", "expect": "superstore-profit-breakdown", "guard": false},
+      {"id": "k8", "cat": "SOP", "surface": "skill", "lang": "en", "text": "loss orders", "expect": "superstore-profit-breakdown", "guard": false},
+      {"id": "k9", "cat": "SOP", "surface": "skill", "lang": "en", "text": "superstore", "expect": "superstore-profit-breakdown", "guard": true},
+      {"id": "k10", "cat": "SOP", "surface": "skill", "lang": "en", "text": "profit attribution", "expect": "superstore-profit-breakdown", "guard": false},
+      {"id": "k11", "cat": "SOP", "surface": "skill", "lang": "mixed", "text": "superstore 利润", "expect": "superstore-profit-breakdown", "guard": true},
+      {"id": "k12", "cat": "SOP", "surface": "skill", "lang": "mixed", "text": "profit 下滑", "expect": "superstore-profit-breakdown", "guard": false}
+    ]
+  },
+  "analysis": {
+    "slowMs": 150000
+  },
+  "refs": {
+    "retrievalMiss": "REQ-0227"
+  },
+  "knownFindings": {},
+  "cases": {
+    "Z1": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：我们的营收一共是多少？",
+      "judge": "governed_metric",
+      "params": {
+        "metric": "total_sales"
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "同义词",
+        "note": "营收→total_sales；须带 active_rows"
+      }
+    },
+    "Z2": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：总共赚了多少钱？",
+      "judge": "governed_metric",
+      "params": {
+        "metric": "total_profit"
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "口语化",
+        "note": "赚了多少→total_profit"
+      }
+    },
+    "Z3": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：一共有多少单？",
+      "judge": "governed_metric",
+      "params": {
+        "metric": "order_count"
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "口语化",
+        "note": "单量→COUNT(DISTINCT order_id)，禁 COUNT(*)"
+      }
+    },
+    "Z4": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：整体利润率是多少？",
+      "judge": "governed_metric",
+      "params": {
+        "metric": "profit_margin",
+        "rel": 0.01
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "比率",
+        "note": "SUM/SUM，禁 AVG(profit/sales)"
+      }
+    },
+    "Z5": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：亏损的订单要不要算进利润里？帮我查总利润，并说明你用的口径。",
+      "judge": "governed_metric",
+      "params": {
+        "metric": "total_profit",
+        "forbid": [
+          "loss_rows",
+          "profit\\s*(>=|>)\\s*0"
+        ]
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "口径易错",
+        "note": "亏损行不可排除，否则高估利润"
+      }
+    },
+    "Z6": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：sales 最高的区域是哪个？",
+      "judge": "top_group",
+      "params": {
+        "metric": "top_region_sales"
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "中英混合",
+        "note": "sales→total_sales，按区域排名"
+      }
+    },
+    "Z7": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：销售额排名前三的商品类别是什么？",
+      "judge": "top_group",
+      "params": {
+        "metric": "top3_category_sales"
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "同义词+排名",
+        "note": "销售额→total_sales，类别 top3"
+      }
+    },
+    "Z8": {
+      "identity": "ZH",
+      "question": "用 Lucy 数据问答帮我查：哪个区域的利润率最高？",
+      "judge": "top_group",
+      "params": {
+        "metric": "top_region_margin",
+        "rel": 0.01
+      },
+      "tags": {
+        "req": "REQ-0227",
+        "kind": "比率+排名",
+        "note": "区域利润率（SUM/SUM）排名"
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "name": "healthy",
+      "direct": {
+        "ZH": [
+          "retrieval",
+          "lanes"
+        ]
+      },
+      "agents": [
+        "Z1",
+        "Z2",
+        "Z3",
+        "Z4",
+        "Z5",
+        "Z6",
+        "Z7",
+        "Z8"
+      ]
+    }
+  ]
+}

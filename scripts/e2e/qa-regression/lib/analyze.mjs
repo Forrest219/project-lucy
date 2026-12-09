@@ -23,7 +23,36 @@ export function flagRun(run, opts = {}) {
   if ((run.wallMs ?? 0) > o.slowMs) flags.push("slow");
   if (steps.some((s) => s.clientTruncated)) flags.push("client_truncated");
   if (run.agentError) flags.push("agent_error");
+  // 中文检索落空：检索类工具收到含汉字的查询、命中 0（REQ-0227 的实际影响面；是否仍答对看 verdict）
+  if (steps.some(isCjkSearchMiss)) flags.push("retrieval_miss");
   return flags;
+}
+
+const CJK = /[\u3400-\u9fff]/;
+export const isCjkSearchMiss = (s) => Boolean(s.query) && CJK.test(String(s.query)) && s.found === 0;
+
+/** 检索步骤统计：多少次检索、其中汉字查询多少次、落空多少次；落空的问询里最终答对／答错各多少。 */
+export function searchStats(runs) {
+  const st = { searches: 0, cjkSearches: 0, cjkMisses: 0, runsWithMiss: 0, missButPass: 0, missAndFail: 0, queries: [] };
+  for (const r of runs) {
+    let missed = false;
+    for (const s of r.steps ?? []) {
+      if (!s.query) continue;
+      st.searches++;
+      if (CJK.test(String(s.query))) st.cjkSearches++;
+      if (isCjkSearchMiss(s)) {
+        st.cjkMisses++;
+        missed = true;
+        if (st.queries.length < 12 && !st.queries.includes(`${s.tool}:${s.query}`)) st.queries.push(`${s.tool}:${s.query}`);
+      }
+    }
+    if (missed) {
+      st.runsWithMiss++;
+      if (r.verdict === "PASS") st.missButPass++;
+      else st.missAndFail++;
+    }
+  }
+  return st;
 }
 
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);

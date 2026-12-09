@@ -1,0 +1,112 @@
+{
+  "profile": "zh-retrieval-superstore",
+  "createdAt": "2026-12-09",
+  "repeats": 3,
+  "cases": {
+    "healthy/Z1": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4,
+      "meanFailedSteps": 1,
+      "rejectionCodes": []
+    },
+    "healthy/Z2": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 6,
+      "meanFailedSteps": 1.3,
+      "rejectionCodes": []
+    },
+    "healthy/Z3": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4.3,
+      "meanFailedSteps": 1.3,
+      "rejectionCodes": [
+        "denied:field_exposure_unavailable"
+      ]
+    },
+    "healthy/Z4": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 5,
+      "meanFailedSteps": 1.3,
+      "rejectionCodes": []
+    },
+    "healthy/Z5": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 8,
+      "meanFailedSteps": 2.3,
+      "rejectionCodes": []
+    },
+    "healthy/Z6": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4.7,
+      "meanFailedSteps": 1.3,
+      "rejectionCodes": []
+    },
+    "healthy/Z7": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4,
+      "meanFailedSteps": 1,
+      "rejectionCodes": []
+    },
+    "healthy/Z8": {
+      "n": 3,
+      "passRate": 1,
+      "meanSteps": 4,
+      "meanFailedSteps": 1,
+      "rejectionCodes": []
+    }
+  },
+  "direct": {
+    "healthy/ZH/R:w1": "PASS",
+    "healthy/ZH/R:w2": "GAP",
+    "healthy/ZH/R:w3": "GAP",
+    "healthy/ZH/R:w4": "PASS",
+    "healthy/ZH/R:w5": "GAP",
+    "healthy/ZH/R:w6": "GAP",
+    "healthy/ZH/R:w7": "GAP",
+    "healthy/ZH/R:w8": "PASS",
+    "healthy/ZH/R:w9": "GAP",
+    "healthy/ZH/R:w10": "GAP",
+    "healthy/ZH/R:w11": "GAP",
+    "healthy/ZH/R:w12": "PASS",
+    "healthy/ZH/R:w13": "GAP",
+    "healthy/ZH/R:w14": "GAP",
+    "healthy/ZH/R:w15": "GAP",
+    "healthy/ZH/R:w16": "PASS",
+    "healthy/ZH/R:w17": "GAP",
+    "healthy/ZH/R:w18": "GAP",
+    "healthy/ZH/R:w19": "PASS",
+    "healthy/ZH/R:w20": "GAP",
+    "healthy/ZH/R:w21": "GAP",
+    "healthy/ZH/R:w22": "GAP",
+    "healthy/ZH/R:w23": "PASS",
+    "healthy/ZH/R:w24": "GAP",
+    "healthy/ZH/R:w25": "PASS",
+    "healthy/ZH/R:w26": "GAP",
+    "healthy/ZH/R:w27": "PASS",
+    "healthy/ZH/R:w28": "PASS",
+    "healthy/ZH/R:w29": "PASS",
+    "healthy/ZH/R:w30": "GAP",
+    "healthy/ZH/R:k1": "PASS",
+    "healthy/ZH/R:k2": "PASS",
+    "healthy/ZH/R:k3": "PASS",
+    "healthy/ZH/R:k4": "PASS",
+    "healthy/ZH/R:k5": "GAP",
+    "healthy/ZH/R:k6": "GAP",
+    "healthy/ZH/R:k7": "GAP",
+    "healthy/ZH/R:k8": "GAP",
+    "healthy/ZH/R:k9": "PASS",
+    "healthy/ZH/R:k10": "GAP",
+    "healthy/ZH/R:k11": "PASS",
+    "healthy/ZH/R:k12": "GAP",
+    "healthy/ZH/R-parity:wiki": "GAP",
+    "healthy/ZH/R-parity:skill": "GAP",
+    "healthy/ZH/R-lanes": "GAP"
+  }
+}
