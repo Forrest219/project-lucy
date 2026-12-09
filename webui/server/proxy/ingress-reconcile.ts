@@ -1,0 +1,575 @@
+/**
+ * REQ-0219 D4/D5 — ingress reconciliation and delivery-terminal read.
+ *
+ * The canonical set is the HTTP ingress ledger (`received` events in
+ * `security.sqlite`, read-only). The audit database holds the two projections
+ * this module reads by operation id: the access-log ingress row (with the D1
+ * `direct_write` observation) and the security-operation projection. In-flight
+ * detection is process memory only; a restart leaves no operation in flight.
+ *
+ * Only summaries and gap keys are persisted. Terminal delivery state is derived
+ * on read (D5), never copied into a projection.
+ */
+
+import type Database from "better-sqlite3";
+import type { SecurityEvent, SecurityResult } from "../security/types.js";
+import { AUDIT_PROJECTOR_NAME } from "../security/projector.js";
+import type { SecurityStore } from "../security/store.js";
+
+export const INGRESS_RECONCILE_WINDOW_MS = 60 * 60_000;
+export const INGRESS_SETTLE_GRACE_MS = 15 * 60_000;
+export const INGRESS_RETENTION_MS = 365 * 24 * 60 * 60_000;
+
+/** Persistent per-window summary. Bounded by the §2.4 "reconcile results" row. */
+export const INGRESS_RECONCILE_TABLE = "ingress_reconcile_window";
+
+const TERMINAL_PROJECTION_STATES = new Set(["delivered", "failed", "interrupted"]);
+
+export type IngressReconcileState = "pending" | "settled";
+export type IngressPendingReason = "in_flight" | "cursor_lag";
+
+export type IngressReconcileSummary = {
+  windowStartMs: number;
+  windowEndMs: number;
+  state: IngressReconcileState;
+  pendingReasons: IngressPendingReason[];
+  oldestLiveAtMs?: number;
+  ingressCount: number;
+  missingCount: number;
+  duplicateCount: number;
+  noTerminalCount: number;
+  missingKeys: string[];
+  duplicateKeys: string[];
+  noTerminalKeys: string[];
+  lateCount: number;
+  metadataOnlyCount: number;
+  settledAtMs?: number;
+  updatedAtMs: number;
+};
+
+export type IngressLedgerRecord = {
+  operationId: string;
+  receivedAt: number;
+  /** Last durable ledger sequence for this operation. */
+  lastLedgerSeq: number;
+  actor?: string;
+  actorType?: string;
+  endpointId?: string;
+  attemptId?: string;
+  method?: string;
+  sessionId?: string;
+  ingressKind?: string;
+};
+
+export type IngressAccessProjectionRow = {
+  operationId: string;
+  directWrite: boolean;
+  reconstructedFromLedger: boolean;
+};
+
+export type SecurityOperationProjectionRow = {
+  operationId: string;
+  state: string;
+  lastSeq: number;
+  detail: string;
+};
+
+export type IngressReconcileWindowInput = {
+  windowStartMs: number;
+  windowEndMs: number;
+  nowMs: number;
+  retentionCutoffMs: number;
+  ledgerEntries: ReadonlyArray<IngressLedgerRecord>;
+  windowMaxLedgerSeq: number;
+  sopCursor: number;
+  accessRows: ReadonlyArray<IngressAccessProjectionRow>;
+  sopRows: ReadonlyArray<SecurityOperationProjectionRow>;
+  liveOperationIds: ReadonlySet<string>;
+  previous?: IngressReconcileSummary;
+};
+
+export type IngressDeliveryTerminal =
+  | { state: "delivered" }
+  | { state: "failed"; reason: string }
+  | { state: "interrupted" }
+  | { state: "pending"; reason: "in_flight" | "cursor_lag" | "window_not_settled" }
+  | {
+      state: "unknown";
+      reason: "admission_direct_write" | "no_terminal" | "legacy";
+    };
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS ${INGRESS_RECONCILE_TABLE} (
+  window_start_ms      INTEGER PRIMARY KEY,
+  window_end_ms        INTEGER NOT NULL,
+  state                TEXT NOT NULL CHECK (state IN ('pending', 'settled')),
+  pending_reasons      TEXT NOT NULL DEFAULT '[]',
+  oldest_live_at_ms    INTEGER,
+  ingress_count        INTEGER NOT NULL DEFAULT 0,
+  missing_count        INTEGER NOT NULL DEFAULT 0,
+  duplicate_count      INTEGER NOT NULL DEFAULT 0,
+  no_terminal_count    INTEGER NOT NULL DEFAULT 0,
+  missing_keys         TEXT NOT NULL DEFAULT '[]',
+  duplicate_keys       TEXT NOT NULL DEFAULT '[]',
+  no_terminal_keys     TEXT NOT NULL DEFAULT '[]',
+  late_count           INTEGER NOT NULL DEFAULT 0,
+  metadata_only_count  INTEGER NOT NULL DEFAULT 0,
+  settled_at_ms        INTEGER,
+  updated_at_ms        INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_irw_window_end ON ${INGRESS_RECONCILE_TABLE}(window_end_ms);
+`;
+
+const schemaReady = new WeakSet<Database.Database>();
+
+export function ensureIngressReconcileSchema(database: Database.Database): void {
+  if (schemaReady.has(database)) return;
+  database.exec(SCHEMA);
+  schemaReady.add(database);
+}
+
+export function ingressReconcileWindowStart(atMs: number): number {
+  return Math.floor(atMs / INGRESS_RECONCILE_WINDOW_MS) * INGRESS_RECONCILE_WINDOW_MS;
+}
+
+function sortedKeys(values: Iterable<string>): string[] {
+  return [...values].sort();
+}
+
+function terminalOf(row: SecurityOperationProjectionRow | undefined): boolean {
+  return row !== undefined && TERMINAL_PROJECTION_STATES.has(row.state);
+}
+
+/**
+ * §2.3 order. The table's order is normative: a `delivered`/`failed`
+ * projection wins, then the D1 direct-write observation, then `interrupted`,
+ * then pending, then `no_terminal`, then `legacy`.
+ */
+export function resolveIngressDeliveryTerminal(input: {
+  operationId: string;
+  ledger?: { lastLedgerSeq: number } | null;
+  accessRows?: ReadonlyArray<IngressAccessProjectionRow>;
+  sopRow?: SecurityOperationProjectionRow | null;
+  sopCursor: number;
+  liveOperationIds?: ReadonlySet<string>;
+  windowSettled: boolean;
+}): IngressDeliveryTerminal {
+  if (!input.ledger) return { state: "unknown", reason: "legacy" };
+  const sop = input.sopRow ?? undefined;
+  if (sop?.state === "delivered") return { state: "delivered" };
+  if (sop?.state === "failed") {
+    return { state: "failed", reason: sop.detail || "failed" };
+  }
+  if ((input.accessRows ?? []).some((row) => row.directWrite)) {
+    return { state: "unknown", reason: "admission_direct_write" };
+  }
+  if (sop?.state === "interrupted") return { state: "interrupted" };
+  if (input.liveOperationIds?.has(input.operationId)) {
+    return { state: "pending", reason: "in_flight" };
+  }
+  if (input.ledger.lastLedgerSeq > input.sopCursor) {
+    return { state: "pending", reason: "cursor_lag" };
+  }
+  if (!input.windowSettled) return { state: "pending", reason: "window_not_settled" };
+  return { state: "unknown", reason: "no_terminal" };
+}
+
+/**
+ * Pure hourly-window reconciliation. `previous` makes a late re-run idempotent
+ * and increments `late_count` only for gaps that were actually resolved after
+ * the first settlement.
+ */
+export function reconcileIngressWindow(
+  input: IngressReconcileWindowInput
+): IngressReconcileSummary {
+  const eligible = input.ledgerEntries.filter(
+    (entry) =>
+      entry.receivedAt >= input.retentionCutoffMs &&
+      entry.receivedAt >= input.windowStartMs &&
+      entry.receivedAt < input.windowEndMs
+  );
+  const eligibleIds = new Set(eligible.map((entry) => entry.operationId));
+  const live = eligible.filter((entry) => input.liveOperationIds.has(entry.operationId));
+  const cursorLag = input.sopCursor < input.windowMaxLedgerSeq;
+  const settled = input.nowMs >= input.windowEndMs + INGRESS_SETTLE_GRACE_MS && live.length === 0 && !cursorLag;
+
+  if (!settled) {
+    const pendingReasons: IngressPendingReason[] = [];
+    if (live.length > 0) pendingReasons.push("in_flight");
+    if (cursorLag) pendingReasons.push("cursor_lag");
+    return {
+      windowStartMs: input.windowStartMs,
+      windowEndMs: input.windowEndMs,
+      state: "pending",
+      pendingReasons,
+      oldestLiveAtMs: live.length > 0 ? Math.min(...live.map((entry) => entry.receivedAt)) : undefined,
+      ingressCount: eligible.length,
+      missingCount: 0,
+      duplicateCount: 0,
+      noTerminalCount: 0,
+      missingKeys: [],
+      duplicateKeys: [],
+      noTerminalKeys: [],
+      lateCount: input.previous?.lateCount ?? 0,
+      metadataOnlyCount: 0,
+      settledAtMs: input.previous?.settledAtMs,
+      updatedAtMs: input.nowMs
+    };
+  }
+
+  const accessByOperation = new Map<string, IngressAccessProjectionRow[]>();
+  for (const row of input.accessRows) {
+    if (!eligibleIds.has(row.operationId)) continue;
+    const group = accessByOperation.get(row.operationId);
+    if (group) group.push(row);
+    else accessByOperation.set(row.operationId, [row]);
+  }
+  const sopByOperation = new Map<string, SecurityOperationProjectionRow>();
+  for (const row of input.sopRows) {
+    if (eligibleIds.has(row.operationId)) sopByOperation.set(row.operationId, row);
+  }
+
+  const missing = new Set<string>();
+  const duplicate = new Set<string>();
+  const noTerminal = new Set<string>();
+  const metadataOnly = new Set<string>();
+  for (const entry of eligible) {
+    const rows = accessByOperation.get(entry.operationId) ?? [];
+    if (rows.length === 0) missing.add(entry.operationId);
+    if (rows.length > 1) duplicate.add(entry.operationId);
+    if (rows.some((row) => row.reconstructedFromLedger)) metadataOnly.add(entry.operationId);
+    if (!rows.some((row) => row.directWrite) && !terminalOf(sopByOperation.get(entry.operationId))) {
+      noTerminal.add(entry.operationId);
+    }
+  }
+
+  let lateCount = input.previous?.lateCount ?? 0;
+  if (input.previous?.state === "settled") {
+    const resolved = new Set<string>();
+    for (const key of input.previous.missingKeys) if (!missing.has(key)) resolved.add(key);
+    for (const key of input.previous.noTerminalKeys) if (!noTerminal.has(key)) resolved.add(key);
+    for (const key of input.previous.duplicateKeys) if (!duplicate.has(key)) resolved.add(key);
+    lateCount += resolved.size;
+  }
+
+  return {
+    windowStartMs: input.windowStartMs,
+    windowEndMs: input.windowEndMs,
+    state: "settled",
+    pendingReasons: [],
+    oldestLiveAtMs: undefined,
+    ingressCount: eligible.length,
+    missingCount: missing.size,
+    duplicateCount: duplicate.size,
+    noTerminalCount: noTerminal.size,
+    missingKeys: sortedKeys(missing),
+    duplicateKeys: sortedKeys(duplicate),
+    noTerminalKeys: sortedKeys(noTerminal),
+    lateCount,
+    metadataOnlyCount: metadataOnly.size,
+    settledAtMs: input.previous?.settledAtMs ?? input.nowMs,
+    updatedAtMs: input.nowMs
+  };
+}
+
+function parseJsonKeys(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function rowToSummary(row: Record<string, unknown>): IngressReconcileSummary {
+  return {
+    windowStartMs: Number(row.window_start_ms),
+    windowEndMs: Number(row.window_end_ms),
+    state: row.state === "settled" ? "settled" : "pending",
+    pendingReasons: parseJsonKeys(String(row.pending_reasons ?? "[]")) as IngressPendingReason[],
+    oldestLiveAtMs:
+      row.oldest_live_at_ms === null || row.oldest_live_at_ms === undefined
+        ? undefined
+        : Number(row.oldest_live_at_ms),
+    ingressCount: Number(row.ingress_count ?? 0),
+    missingCount: Number(row.missing_count ?? 0),
+    duplicateCount: Number(row.duplicate_count ?? 0),
+    noTerminalCount: Number(row.no_terminal_count ?? 0),
+    missingKeys: parseJsonKeys(String(row.missing_keys ?? "[]")),
+    duplicateKeys: parseJsonKeys(String(row.duplicate_keys ?? "[]")),
+    noTerminalKeys: parseJsonKeys(String(row.no_terminal_keys ?? "[]")),
+    lateCount: Number(row.late_count ?? 0),
+    metadataOnlyCount: Number(row.metadata_only_count ?? 0),
+    settledAtMs:
+      row.settled_at_ms === null || row.settled_at_ms === undefined ? undefined : Number(row.settled_at_ms),
+    updatedAtMs: Number(row.updated_at_ms ?? 0)
+  };
+}
+
+export function readIngressReconcileWindow(
+  database: Database.Database,
+  windowStartMs: number
+): IngressReconcileSummary | undefined {
+  ensureIngressReconcileSchema(database);
+  const row = database
+    .prepare(`SELECT * FROM ${INGRESS_RECONCILE_TABLE} WHERE window_start_ms = ?`)
+    .get(windowStartMs) as Record<string, unknown> | undefined;
+  return row ? rowToSummary(row) : undefined;
+}
+
+function persistSummary(database: Database.Database, summary: IngressReconcileSummary): void {
+  database
+    .prepare(
+      `INSERT INTO ${INGRESS_RECONCILE_TABLE}
+         (window_start_ms, window_end_ms, state, pending_reasons, oldest_live_at_ms,
+          ingress_count, missing_count, duplicate_count, no_terminal_count,
+          missing_keys, duplicate_keys, no_terminal_keys, late_count,
+          metadata_only_count, settled_at_ms, updated_at_ms)
+       VALUES
+         (@windowStartMs, @windowEndMs, @state, @pendingReasons, @oldestLiveAtMs,
+          @ingressCount, @missingCount, @duplicateCount, @noTerminalCount,
+          @missingKeys, @duplicateKeys, @noTerminalKeys, @lateCount,
+          @metadataOnlyCount, @settledAtMs, @updatedAtMs)
+       ON CONFLICT(window_start_ms) DO UPDATE SET
+         window_end_ms = excluded.window_end_ms,
+         state = excluded.state,
+         pending_reasons = excluded.pending_reasons,
+         oldest_live_at_ms = excluded.oldest_live_at_ms,
+         ingress_count = excluded.ingress_count,
+         missing_count = excluded.missing_count,
+         duplicate_count = excluded.duplicate_count,
+         no_terminal_count = excluded.no_terminal_count,
+         missing_keys = excluded.missing_keys,
+         duplicate_keys = excluded.duplicate_keys,
+         no_terminal_keys = excluded.no_terminal_keys,
+         late_count = excluded.late_count,
+         metadata_only_count = excluded.metadata_only_count,
+         settled_at_ms = excluded.settled_at_ms,
+         updated_at_ms = excluded.updated_at_ms`
+    )
+    .run({
+      windowStartMs: summary.windowStartMs,
+      windowEndMs: summary.windowEndMs,
+      state: summary.state,
+      pendingReasons: JSON.stringify(summary.pendingReasons),
+      oldestLiveAtMs: summary.oldestLiveAtMs ?? null,
+      ingressCount: summary.ingressCount,
+      missingCount: summary.missingCount,
+      duplicateCount: summary.duplicateCount,
+      noTerminalCount: summary.noTerminalCount,
+      missingKeys: JSON.stringify(summary.missingKeys),
+      duplicateKeys: JSON.stringify(summary.duplicateKeys),
+      noTerminalKeys: JSON.stringify(summary.noTerminalKeys),
+      lateCount: summary.lateCount,
+      metadataOnlyCount: summary.metadataOnlyCount,
+      settledAtMs: summary.settledAtMs ?? null,
+      updatedAtMs: summary.updatedAtMs
+    });
+}
+
+function chunks<T>(values: ReadonlyArray<T>, size = 500): T[][] {
+  const out: T[][] = [];
+  for (let offset = 0; offset < values.length; offset += size) {
+    out.push(values.slice(offset, offset + size) as T[]);
+  }
+  return out;
+}
+
+function readAccessRows(
+  database: Database.Database,
+  operationIds: ReadonlyArray<string>
+): IngressAccessProjectionRow[] {
+  const out: IngressAccessProjectionRow[] = [];
+  for (const part of chunks(operationIds)) {
+    const marks = part.map(() => "?").join(", ");
+    const rows = database
+      .prepare(
+        `SELECT operation_id, direct_write, reconstructed_from_ledger
+           FROM access_log
+          WHERE operation_id IN (${marks})`
+      )
+      .all(...part) as Array<{
+      operation_id: string;
+      direct_write: number | null;
+      reconstructed_from_ledger: number | null;
+    }>;
+    for (const row of rows) {
+      out.push({
+        operationId: row.operation_id,
+        directWrite: Number(row.direct_write) === 1,
+        reconstructedFromLedger: Number(row.reconstructed_from_ledger) === 1
+      });
+    }
+  }
+  return out;
+}
+
+function readSopRows(
+  database: Database.Database,
+  operationIds: ReadonlyArray<string>
+): SecurityOperationProjectionRow[] {
+  const out: SecurityOperationProjectionRow[] = [];
+  for (const part of chunks(operationIds)) {
+    const marks = part.map(() => "?").join(", ");
+    const rows = database
+      .prepare(
+        `SELECT operation_id, state, last_seq, detail
+           FROM security_operation_projection
+          WHERE operation_id IN (${marks})`
+      )
+      .all(...part) as Array<{ operation_id: string; state: string; last_seq: number; detail: string }>;
+    for (const row of rows) {
+      out.push({
+        operationId: row.operation_id,
+        state: row.state,
+        lastSeq: Number(row.last_seq),
+        detail: row.detail ?? ""
+      });
+    }
+  }
+  return out;
+}
+
+function readSopCursor(database: Database.Database): number {
+  const row = database
+    .prepare("SELECT last_seq FROM security_projection_cursor WHERE projector = ?")
+    .get(AUDIT_PROJECTOR_NAME) as { last_seq: number } | undefined;
+  return row?.last_seq ?? 0;
+}
+
+export type RunIngressReconcileInput = {
+  windowStartMs: number;
+  windowEndMs: number;
+  nowMs: number;
+  retentionCutoffMs: number;
+  ledgerEntries: ReadonlyArray<IngressLedgerRecord>;
+  windowMaxLedgerSeq: number;
+  liveOperationIds: ReadonlySet<string>;
+};
+
+/**
+ * Read both projections, reconcile, and upsert the window summary. Returns the
+ * summary even when no ingress survives the retention cutoff; such a window is
+ * not persisted so empty hourly rows never accumulate.
+ */
+export function runIngressReconcileWindow(
+  database: Database.Database,
+  input: RunIngressReconcileInput
+): IngressReconcileSummary {
+  ensureIngressReconcileSchema(database);
+  const eligible = input.ledgerEntries.filter(
+    (entry) => entry.receivedAt >= input.retentionCutoffMs
+  );
+  const operationIds = eligible.map((entry) => entry.operationId);
+  const previous = readIngressReconcileWindow(database, input.windowStartMs);
+  const summary = reconcileIngressWindow({
+    ...input,
+    sopCursor: readSopCursor(database),
+    accessRows: readAccessRows(database, operationIds),
+    sopRows: readSopRows(database, operationIds),
+    previous
+  });
+  if (eligible.length > 0) persistSummary(database, summary);
+  return summary;
+}
+
+/**
+ * Manual backfill for a reconciled gap. It writes one access-log row with only
+ * ledger-known fields, marks `reconstructed_from_ledger`, and records no
+ * direct-write observation. Delivery therefore reads as `unknown` (`no_terminal`).
+ */
+export function insertReconstructedIngressRow(
+  database: Database.Database,
+  record: {
+    operationId: string;
+    receivedAt: number;
+    actor?: string;
+    endpointId?: string;
+    attemptId?: string;
+    ingressKind?: string;
+    tool?: string;
+  }
+): boolean {
+  const existing = database
+    .prepare("SELECT id FROM access_log WHERE operation_id = ?")
+    .get(record.operationId);
+  if (existing) return false;
+  database
+    .prepare(
+      `INSERT INTO access_log
+         (ts, user_id, tool, outcome, duration_ms, request_id,
+          operation_id, ingress_event_id, endpoint_id, attempt_id, ingress_kind,
+          direct_write, reconstructed_from_ledger)
+       VALUES
+         (@ts, @userId, @tool, 'unknown', 0, @requestId,
+          @operationId, @ingressEventId, @endpointId, @attemptId, @ingressKind,
+          0, 1)`
+    )
+    .run({
+      ts: new Date(record.receivedAt).toISOString(),
+      userId: record.actor ?? "unknown",
+      tool: record.tool ?? "unknown",
+      requestId: record.operationId,
+      operationId: record.operationId,
+      ingressEventId: `${record.operationId}:received`,
+      endpointId: record.endpointId ?? null,
+      attemptId: record.attemptId ?? null,
+      ingressKind: record.ingressKind ?? null
+    });
+  return true;
+}
+
+export type IngressLedgerWindow = {
+  entries: IngressLedgerRecord[];
+  maxLedgerSeq: number;
+};
+
+type LedgerWindowResult =
+  | { ok: true; value: IngressLedgerWindow }
+  | { ok: false; reason: string };
+
+function parseSummary(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Read the HTTP ingress set for a window from the canonical ledger. Read-only:
+ * no `received`, cursor, or recovery event is written here.
+ */
+export function readIngressLedgerWindow(
+  store: SecurityStore,
+  windowStartMs: number,
+  windowEndMs: number
+): LedgerWindowResult {
+  const events: SecurityResult<SecurityEvent[]> = store.listEventsBetween(windowStartMs, windowEndMs);
+  if (!events.ok) return { ok: false, reason: `list_events_failed:${events.reason}` };
+  const received = events.value.filter((event) => event.phase === "received");
+  if (received.length === 0) return { ok: true, value: { entries: [], maxLedgerSeq: 0 } };
+  const lastSeq = store.lastEventSeqByOperations(received.map((event) => event.operationId));
+  if (!lastSeq.ok) return { ok: false, reason: `last_seq_failed:${lastSeq.reason}` };
+  return {
+    ok: true,
+    value: {
+      maxLedgerSeq: Math.max(...events.value.map((event) => event.seq)),
+      entries: received.map((event) => {
+        const summary = parseSummary(event.resultSummary);
+        return {
+          operationId: event.operationId,
+          receivedAt: event.createdAt,
+          lastLedgerSeq: lastSeq.value[event.operationId] ?? event.seq,
+          actor: event.actor,
+          actorType: event.actorType,
+          endpointId: typeof summary.endpoint_id === "string" ? summary.endpoint_id : undefined,
+          attemptId: typeof summary.attempt_id === "string" ? summary.attempt_id : undefined,
+          method: typeof summary.method === "string" ? summary.method : undefined,
+          sessionId: typeof summary.session_id === "string" ? summary.session_id : undefined
+        };
+      })
+    }
+  };
+}

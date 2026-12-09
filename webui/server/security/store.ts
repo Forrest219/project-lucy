@@ -642,6 +642,44 @@ export class SecurityStore {
   }
 
   /**
+   * REQ-0219 D4 — read-only ledger window for ingress reconciliation.
+   * Bounded by the caller; the query never writes to `security.sqlite`.
+   */
+  listEventsBetween(startCreatedAt: number, endCreatedAt: number): SecurityResult<SecurityEvent[]> {
+    return this.read((db) =>
+      (
+        db
+          .prepare(
+            "SELECT * FROM security_events WHERE created_at >= ? AND created_at < ? ORDER BY seq ASC"
+          )
+          .all(startCreatedAt, endCreatedAt) as Row[]
+      ).map(eventFromRow)
+    );
+  }
+
+  /** Last durable sequence per operation, used to decide projection lag (read-only). */
+  lastEventSeqByOperations(operationIds: readonly string[]): SecurityResult<Record<string, number>> {
+    return this.read((db) => {
+      const result: Record<string, number> = {};
+      const chunk = 500;
+      for (let offset = 0; offset < operationIds.length; offset += chunk) {
+        const ids = operationIds.slice(offset, offset + chunk);
+        const marks = ids.map(() => "?").join(", ");
+        const rows = db
+          .prepare(
+            `SELECT operation_id, MAX(seq) AS last_seq
+               FROM security_events
+              WHERE operation_id IN (${marks})
+              GROUP BY operation_id`
+          )
+          .all(...ids) as Array<{ operation_id: string; last_seq: number }>;
+        for (const row of rows) result[row.operation_id] = row.last_seq;
+      }
+      return result;
+    });
+  }
+
+  /**
    * Events of `startPhase` whose operation has no event in `terminalPhases`.
    * Used at boot to find operations a previous process never closed.
    */
