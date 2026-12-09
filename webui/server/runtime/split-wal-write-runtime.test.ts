@@ -33,6 +33,7 @@ import { describe, expect, it, vi } from "vitest";
 import * as publishAuthority from "../publish-authority.js";
 import { sha256Hex } from "../config-digest.js";
 import { stringifySafe } from "../yaml-safe.js";
+import { readEntryPerfCounters, resetEntryPerfCounters } from "../entry-performance-timing.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
 import { importLegacyMigration } from "../access-store/wal-migration-import.js";
 import { openPrivateAccessWriter } from "../access-store/wal-location.js";
@@ -557,6 +558,37 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
       expect(revoked.result.revokedAt).toBeTruthy();
       const afterRevoke = await fixture.runtime.ports.tokens.readSnapshot();
       expect(afterRevoke?.agents[0].tokens.map((token) => token.label)).toEqual(["token-0"]);
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it("REQ-0173 SC-09: one Role write renders the whole access document at most twice (pre-commit and post-commit)", async () => {
+    const fixture = await createFixture();
+    try {
+      const snapshot = await readRoleSnapshot(fixture.runtime);
+      resetEntryPerfCounters();
+      expect(await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "sc09_role", operationId: "op-sc09-role",
+        actorIsOwner: true, changedRole: ANALYST_ROLE
+      }))).toMatchObject({ kind: "committed" });
+      expect(readEntryPerfCounters().walColdProofBuilds).toBeLessThanOrEqual(2);
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it("REQ-0173 SC-09: Role, Agent and Token page reads reuse one cold proof per committed state", async () => {
+    const fixture = await createFixture();
+    try {
+      expect(await fixture.runtime.ports.agents.readSnapshot(fixture.root)).not.toBeNull();
+      resetEntryPerfCounters();
+      for (let round = 0; round < 3; round += 1) {
+        expect((await fixture.runtime.ports.roles.readSnapshot()).status).toBe("ok");
+        expect(await fixture.runtime.ports.agents.readSnapshot(fixture.root)).not.toBeNull();
+        expect(await fixture.runtime.ports.tokens.readSnapshot()).not.toBeNull();
+      }
+      expect(readEntryPerfCounters().walColdProofBuilds).toBe(0);
     } finally {
       await fixture.close();
     }

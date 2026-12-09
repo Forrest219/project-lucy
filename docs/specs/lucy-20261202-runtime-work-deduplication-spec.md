@@ -14,7 +14,7 @@
 | 稳定 ID | REQ-0173 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)）已 PASS；v1.1 增量（SC-09 至 SC-13 与 RWD-FUP-01，统一架构合同 §10 W1a）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），[Plan](../plans/lucy-20261202-runtime-work-deduplication-plan.md) 的 X-11 控制面冻结经 Codex CLI 终审通过后开工；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)）已 PASS；v1.1 增量（SC-09 至 SC-13 与 RWD-FUP-01，统一架构合同 §10 W1a）：开发授权已获得（委托人 2026-12-09：「批准后续的任务，建议暂时不重建 docker，只做 code review, 结束后再统一做 docker 重建验证，迭代」），T09 至 T12 代码已落地、单元测试与独立代码审查迭代中（SC-09 写路径口径待委托人裁定），T13 未开工；T14a、T14b 待 [Plan](../plans/lucy-20261202-runtime-work-deduplication-plan.md) 的 X-11 控制面冻结经 Codex CLI 终审通过后开工（委托人 2026-12-09 裁定该门禁只约束 T14）；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | 授权边界 | 按[总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，由 KSXC CLI 分任务开发，Codex 审查与监督。v1.1 增量 W1a：委托人 2026-12-09 授权在 `lucy-v0.41` 当前工作树实施，逐单元独立代码审查；Docker 重建与验证在全部单元合入后统一进行。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-runtime-work-deduplication-plan.md) |
 

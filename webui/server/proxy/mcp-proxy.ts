@@ -67,7 +67,7 @@ import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversati
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
-import { cachedLucyCatalog } from "./catalog-cache.js";
+import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
 import {
   redactQuestionText,
   summarizeArgsForAudit,
@@ -7373,7 +7373,7 @@ async function buildDenialRepairPayload(
           matchedRule: decision.reason
         });
       };
-      if (bounded && catalogWorkActive >= (catalogWorkTestHooks.capacity ?? CATALOG_WORK_MAX_CONCURRENT)) {
+      if (bounded && catalogWorkActive + detachedCatalogBuilds() >= (catalogWorkTestHooks.capacity ?? CATALOG_WORK_MAX_CONCURRENT)) {
         await settleCatalogWithoutResult("catalog_capacity_full", "execution_unavailable");
         return;
       }

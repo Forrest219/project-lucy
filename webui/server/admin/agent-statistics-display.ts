@@ -22,10 +22,12 @@ type Slot = { worker: Worker; job?: Job; timer?: ReturnType<typeof setTimeout>;
 const cache = new Map<string, AgentStatisticsRead>();
 const inflight = new Map<string, Promise<AgentStatisticsRead>>();
 const cacheSequence = new Map<string, number>();
+const lastPrefetch = new Map<string, number>();
 const queue: Job[] = [];
 const slots: Slot[] = [];
 let sequence = 0;
 let closed = false;
+let jobsPosted = 0;
 const MAX_QUEUE = 8;
 const TTL = 5000;
 
@@ -94,6 +96,7 @@ function pump() {
     const job = queue.shift()!;
     slot.job = job;
     slot.timer = setTimeout(() => failSlot(slot), 9500);
+    jobsPosted += 1;
     slot.worker.postMessage({ id: job.id, dbPath: job.input.dbPath, users: job.input.users,
       range: job.input.range, asOf: job.asOf, key: job.key, refresh: job.input.refresh });
   }
@@ -118,6 +121,14 @@ function prefetch(input: Input) {
   // A speculative stats range can collide with an exact foreground query
   // and consume most of the split control plane's measured RSS budget.
   if (workerLimit() < 2) return;
+  // REQ-0173 SC-12: at most one speculative round per subject set per TTL.
+  const subject = `${input.projectRoot}|${input.dbPath}|${input.key}`;
+  const now = Date.now();
+  for (const [key, at] of lastPrefetch) if (now - at >= TTL) lastPrefetch.delete(key);
+  // A live cooldown is never evicted; when the table is full a new subject set
+  // simply skips speculation (its foreground reads are unaffected).
+  if (lastPrefetch.has(subject) || lastPrefetch.size >= 32) return;
+  lastPrefetch.set(subject, now);
   for (const range of ["7d", "14d", "30d"] as const) {
     const sibling = { ...input, range, refresh: false };
     const cached = cache.get(keyFor(sibling));
@@ -140,10 +151,14 @@ export async function readAgentStatisticsInWorker(input: Input): Promise<AgentSt
   prefetch(input);
   return result;
 }
+export function agentStatisticsJobsPostedForTests(): number {
+  return jobsPosted;
+}
 export async function closeAgentStatisticsWorkers(): Promise<void> {
   closed = true;
   cache.clear();
   cacheSequence.clear();
+  lastPrefetch.clear();
   for (const job of queue.splice(0)) job.reject(new Error("Agent statistics closed"));
   const closing = slots.splice(0).map((slot) => {
     clearTimeout(slot.timer);

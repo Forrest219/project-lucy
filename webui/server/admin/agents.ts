@@ -1,4 +1,4 @@
-import { canonicalTokenPrefix, hasTokenPrefixCollision, hasUserTokenPrefixCollision, availableTokenCount,
+import { canonicalTokenPrefix, chunkTokenPairs, configuredTokenPairs, hasTokenPrefixCollision, hasUserTokenPrefixCollision, availableTokenCount,
   queryGlobalActiveTokenCount, captureAgentAuditReadSnapshot, snapshotIdCeilingSql, unavailableStats,
   queryAgentStatsFromDb, queryLastUsedMapFromDb, type AgentAuditReadSnapshot, type AgentStatsSummary, type TokenUsageSnapshot } from "./agent-statistics-queries.js";
 export type { AgentStatsSummary, TokenUsageSnapshot } from "./agent-statistics-queries.js";
@@ -603,33 +603,33 @@ export const agentStatsTestExports = agentStatisticsQueries;
  * (最近 MCP 访问, protocol traffic included). Business activity needs a
  * different source: the latest **Default Usage Call** of that token. It is a
  * sibling map, never a reinterpretation of `last_used`.
+ *
+ * REQ-0173 SC-12 — one indexed `LIMIT 1` per configured (user, token prefix);
+ * prefixes no longer configured are never read.
  */
 export async function getLastBusinessUseMap(
-  userIds: string[]
+  users: YamlUser[]
 ): Promise<Map<string, Map<string, string>>> {
   // Returns: userId -> (token hash prefix -> last default usage call ts)
   const result = new Map<string, Map<string, string>>();
-  if (userIds.length === 0) return result;
+  const configured = configuredTokenPairs(users);
+  if (configured.length === 0) return result;
   try {
     const db = await getAuditDb();
-    const placeholders = userIds.map(() => "?").join(", ");
-    const rows = db
+    const rows = chunkTokenPairs(configured).flatMap((chunk) => db
       .prepare(
-        `SELECT user_id, token_hash_prefix, ts
-         FROM (
-           SELECT
-             user_id,
-             token_hash_prefix,
-             ts,
-             ROW_NUMBER() OVER (PARTITION BY user_id, token_hash_prefix ORDER BY ts DESC, id DESC) AS rn
-           FROM access_log
-           WHERE user_id IN (${placeholders}) AND token_hash_prefix IS NOT NULL
+        `WITH configured(user_id, token_hash_prefix) AS (VALUES ${chunk.map(() => "(?,?)").join(",")})
+         SELECT c.user_id, c.token_hash_prefix, (
+           SELECT ts FROM access_log
+           WHERE user_id = c.user_id AND token_hash_prefix = c.token_hash_prefix
              AND ${DEFAULT_USAGE_CONDITION}
-         )
-         WHERE rn = 1`
+           ORDER BY ts DESC, id DESC LIMIT 1
+         ) AS ts
+         FROM configured c`
       )
-      .all(...userIds) as Array<{ user_id: string; token_hash_prefix: string; ts: string }>;
+      .all(...chunk.flat()) as Array<{ user_id: string; token_hash_prefix: string; ts: string | null }>);
     for (const row of rows) {
+      if (row.ts === null) continue;
       const byPrefix = result.get(row.user_id) ?? new Map<string, string>();
       byPrefix.set(row.token_hash_prefix, row.ts);
       result.set(row.user_id, byPrefix);

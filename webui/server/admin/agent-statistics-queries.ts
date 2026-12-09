@@ -62,6 +62,22 @@ export function canonicalTokenPrefix(hash: string | undefined): string | null {
   return hash ? hash.slice(0, 19) : null;
 }
 
+/** Distinct configured (user id, token prefix) pairs; users without a `tokens` list contribute none. */
+export function configuredTokenPairs(users: YamlUser[]): Array<[string, string]> {
+  return users.flatMap((user) =>
+    [...new Set((user.tokens ?? []).map((token) => canonicalTokenPrefix(token.hash)).filter((prefix): prefix is string => Boolean(prefix)))]
+      .map((prefix): [string, string] => [user.id, prefix]));
+}
+
+/** Two bind variables per pair; stays well under SQLite's 32,766 variable limit. */
+const TOKEN_PAIR_CHUNK = 4000;
+
+export function chunkTokenPairs(pairs: Array<[string, string]>): Array<Array<[string, string]>> {
+  const chunks: Array<Array<[string, string]>> = [];
+  for (let start = 0; start < pairs.length; start += TOKEN_PAIR_CHUNK) chunks.push(pairs.slice(start, start + TOKEN_PAIR_CHUNK));
+  return chunks;
+}
+
 export function hasTokenPrefixCollision(users: YamlUser[]): boolean {
   const seen = new Set<string>();
   for (const user of users) {
@@ -278,6 +294,19 @@ export type TokenUsageSnapshot = {
 };
 
 
+type LatestUsageRow = {
+  user_id: string;
+  token_hash_prefix: string;
+  ts: string;
+  tool: string;
+  outcome: string;
+  client_ip: string | null;
+  user_agent: string | null;
+  client: string | null;
+  client_version: string | null;
+  device_name: string | null;
+};
+
 export function queryLastUsedMapFromDb(
   db: Awaited<ReturnType<typeof getAuditDb>>,
   userIds: string[],
@@ -294,18 +323,19 @@ export function queryLastUsedMapFromDb(
     const placeholders = userIds.map(() => "?").join(", ");
     const prefixWhere = `user_id IN (${placeholders}) AND token_hash_prefix IS NOT NULL${ceiling.clause}`;
     const prefixBinds = [...userIds, ...ceiling.bind];
-    const configured = configuredUsers?.flatMap((user) => [...new Set(user.tokens.map((token) => canonicalTokenPrefix(token.hash)).filter(Boolean))]
-      .map((prefix) => [user.id, prefix]));
+    const configured = configuredUsers ? configuredTokenPairs(configuredUsers) : undefined;
     if (configured && configured.length === 0) return result;
-    const latestSql = configured ? `
-      WITH configured(user_id, token_hash_prefix) AS (VALUES ${configured.map(() => "(?,?)").join(",")})
+    const latestSql = (count: number) => `
+      WITH configured(user_id, token_hash_prefix) AS (VALUES ${Array.from({ length: count }, () => "(?,?)").join(",")})
       SELECT a.* FROM configured c JOIN access_log a ON a.id = (
         SELECT id FROM access_log WHERE user_id=c.user_id AND token_hash_prefix=c.token_hash_prefix${ceiling.clause}
         ORDER BY ts DESC, id DESC LIMIT 1
-      )` : undefined;
-    const rows = db
+      )`;
+    const rows = configured
+      ? chunkTokenPairs(configured).flatMap((chunk) => db.prepare(latestSql(chunk.length)).all(...chunk.flat(), ...ceiling.bind) as LatestUsageRow[])
+      : db
       .prepare(
-        latestSql ?? `SELECT user_id, token_hash_prefix, ts, tool, outcome, client_ip, user_agent, client, client_version, device_name
+        `SELECT user_id, token_hash_prefix, ts, tool, outcome, client_ip, user_agent, client, client_version, device_name
          FROM (
            SELECT
              user_id,
@@ -324,18 +354,7 @@ export function queryLastUsedMapFromDb(
          )
          WHERE rn = 1`
       )
-      .all(...(configured ? [...configured.flat(), ...ceiling.bind] : prefixBinds)) as Array<{
-      user_id: string;
-      token_hash_prefix: string;
-      ts: string;
-      tool: string;
-      outcome: string;
-      client_ip: string | null;
-      user_agent: string | null;
-      client: string | null;
-      client_version: string | null;
-      device_name: string | null;
-    }>;
+      .all(...prefixBinds) as LatestUsageRow[];
 
     for (const row of rows) {
       if (!result.has(row.user_id)) result.set(row.user_id, new Map());

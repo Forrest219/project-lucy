@@ -3,9 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit.js";
-import { closeAgentStatisticsWorkers, readAgentStatisticsInWorker } from "../admin/agent-statistics-display.js";
+import { agentStatisticsJobsPostedForTests, closeAgentStatisticsWorkers, readAgentStatisticsInWorker } from "../admin/agent-statistics-display.js";
 import * as queries from "../admin/agent-statistics-queries.js";
 import { buildAgentStatsWindow } from "../admin/metric-window.js";
 
@@ -162,5 +162,22 @@ describe("P1-58 bounded read-only worker observations", () => {
     expect(shifted.stats[0]?.[1].callsLast7d).toBe(1);
     expect(shifted.tokenUsage[0]?.[1][0]?.[1].lastUsed).toBe(first.tokenUsage[0]?.[1][0]?.[1].lastUsed);
     expect(shifted.tokenUsage[0]?.[1][0]?.[1].distinctIps7d).toBeUndefined();
+  }, 20000);
+
+  it("REQ-0173 SC-12: cache hits inside the TTL do not start another speculative range round", async () => {
+    await seed();
+    const before = agentStatisticsJobsPostedForTests();
+    await readAgentStatisticsInWorker(input());
+    for (let waited = 0; agentStatisticsJobsPostedForTests() - before < 3 && waited < 5000; waited += 50) await pause(50);
+    await pause(300);
+    const afterFirstRound = agentStatisticsJobsPostedForTests() - before;
+    expect(afterFirstRound).toBe(3);
+    const realNow = Date.now.bind(Date);
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + 3000);
+    try {
+      for (let i = 0; i < 5; i += 1) await readAgentStatisticsInWorker(input());
+      await pause(300);
+    } finally { clock.mockRestore(); }
+    expect(agentStatisticsJobsPostedForTests() - before).toBe(afterFirstRound);
   }, 20000);
 });

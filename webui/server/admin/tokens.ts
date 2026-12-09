@@ -581,8 +581,8 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
     }
     const userIds = users.map((u) => u.id);
     const [lastUsedMap, lastBusinessUseMap] = await Promise.all([
-      getLastUsedMap(userIds),
-      getLastBusinessUseMap(userIds)
+      getLastUsedMap(userIds, undefined, users),
+      getLastBusinessUseMap(users)
     ]);
 
     const now = Date.now();
@@ -784,8 +784,8 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const taken = user.tokens.find((t) => t.label === label);
       if (taken) {
         const [lastUsedMap, lastBusinessUseMap] = await Promise.all([
-          getLastUsedMap([user.id]),
-          getLastBusinessUseMap([user.id])
+          getLastUsedMap([user.id], undefined, [user]),
+          getLastBusinessUseMap([user])
         ]);
         const hashPrefix = taken.hash ? taken.hash.slice(0, 19) : "";
         const usage = hashPrefix ? lastUsedMap.get(user.id)?.get(hashPrefix) : undefined;

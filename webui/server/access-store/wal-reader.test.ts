@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { parseAccessConfigText, createConfirmedTokenHashResolver } from "../proxy/identity.js";
 import { computeAccessConfigDigest } from "../proxy/acl.js";
 import { stringifySafe } from "../yaml-safe.js";
+import { readEntryPerfCounters, resetEntryPerfCounters } from "../entry-performance-timing.js";
 import { openPrivateAccessWriter } from "./wal-location.js";
 import { importLegacyMigration } from "./wal-migration-import.js";
 import { openWalDataPlaneReader } from "./wal-reader.js";
+import type { RevokedTokenRecord } from "./types.js";
 
 describe("WAL data-plane cold proof", () => {
   it("reads one exact imported revision, preserves the durable revocation, and rejects a damaged document", async () => {
@@ -44,6 +46,53 @@ describe("WAL data-plane cold proof", () => {
       expect(await reader.isTokenRevoked(tokenHash)).toEqual({ ok: true, value: true });
       writer.db.prepare("UPDATE roles SET spec='{}' WHERE role_id = 'restricted'").run();
       expect(await reader.loadColdProof()).toMatchObject({ status: "unavailable", stage: "access_authority" });
+    } finally {
+      await reader.close();
+      writer.close();
+      await rm(root, { force: true, recursive: true });
+    }
+  });
+
+  it("REQ-0173 SC-09: renders once per committed data version, isolates callers, and re-reads after any commit", async () => {
+    const root = await mkdtemp(join(tmpdir(), "lucy-wal-reader-memo-"));
+    const tokenHash = `sha256:${"2".repeat(64)}`;
+    const created = "2026-01-01T00:00:00.000Z";
+    const role = { allow: { tools: ["wiki_search"] } };
+    const canonical = {
+      defaults: {}, roles: { restricted: role },
+      users: [{ name: "Agent", role: "restricted", id: "bob", enabled: true,
+        tokens: [{ label: "Fixture", hash: tokenHash, created, expires_at: null }] }]
+    };
+    const writer = await openPrivateAccessWriter(root);
+    const reader = await openWalDataPlaneReader(root);
+    try {
+      importLegacyMigration(writer, {
+        sourceDigest: "b".repeat(64), documentMetadata: { defaults: {} }, recoveryRequired: false, guards: [],
+        roles: [{ id: "restricted", enabled: true, spec: role }],
+        agents: [{ id: "bob", enabled: true, bindings: { name: "Agent", role: "restricted", ordinal: 0 } }],
+        tokens: [{ hash: tokenHash, agentId: "bob", issuedAt: created, expiresAt: null, metadata: { label: "Fixture", ordinal: 0 } }],
+        rowPolicyTemplates: [], revokedTokens: [],
+        deps: { catalogRev: 0, sourceMapVersion: "sources", enabledTablesDigest: "tables" }
+      }, {
+        capabilityDigest: "c".repeat(64), accessConfigDigest: computeAccessConfigDigest(parseAccessConfigText(stringifySafe(canonical)))
+      });
+      resetEntryPerfCounters();
+      const first = await reader.loadColdProof();
+      if (first.status !== "ok") throw new Error("missing_fixture_proof");
+      (first.snapshot.config.users as Array<{ name: string }>)[0]!.name = "mutated by caller";
+      (first.snapshot.revokedTokens as RevokedTokenRecord[]).push({ tokenHash: `sha256:${"9".repeat(64)}`, revokedAt: created, reason: null });
+      const second = await reader.loadColdProof();
+      const third = await reader.loadColdProof();
+      expect(readEntryPerfCounters().walColdProofBuilds).toBe(1);
+      if (second.status !== "ok" || third.status !== "ok") throw new Error("memo_proof_unavailable");
+      expect(second.snapshot.config).toEqual(canonical);
+      expect(second.snapshot.revokedTokens).toEqual([]);
+      expect(third.snapshot.raw).toBe(second.snapshot.raw);
+
+      writer.db.prepare("INSERT INTO revoked_tokens(token_hash, revoked_at, reason) VALUES (?, ?, NULL)").run(tokenHash, created);
+      const afterCommit = await reader.loadColdProof();
+      expect(readEntryPerfCounters().walColdProofBuilds).toBe(2);
+      expect(afterCommit).toMatchObject({ status: "ok", snapshot: { revokedTokens: [{ tokenHash }] } });
     } finally {
       await reader.close();
       writer.close();

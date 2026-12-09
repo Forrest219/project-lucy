@@ -1,5 +1,6 @@
 import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
 import { computeAccessConfigDigest } from "../proxy/acl.js";
+import { countEntryPerf } from "../entry-performance-timing.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { stringifySafe } from "../yaml-safe.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
@@ -15,6 +16,15 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
   const { db } = connection;
   let closed = false;
   const unresolved = (): AccessColdProof => ({ status: "unavailable", stage: "access_authority", reason: "wal_authority_unverified" });
+  // REQ-0173 SC-09: one render/parse/digest per committed state. `data_version`
+  // changes on every commit by another connection, so any write (including an
+  // out-of-band table edit) forces a fresh proof; callers get private copies.
+  let memo: { dataVersion: number; policyRev: number; digest: string; proof: Extract<AccessColdProof, { status: "ok" }> } | undefined;
+  const isolate = (proof: Extract<AccessColdProof, { status: "ok" }>): AccessColdProof => {
+    const copy = structuredClone(proof);
+    copy.snapshot.authority.loadedAtMs = Date.now();
+    return copy;
+  };
   return {
     async loadColdProof(): Promise<AccessColdProof> {
       if (closed) return unresolved();
@@ -29,6 +39,10 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
               source_map_version: string; enabled_tables_digest: string; guard_watermark: number;
             } | undefined;
           if (!revision) return unresolved();
+          const dataVersion = db.pragma("data_version", { simple: true }) as number;
+          if (memo && memo.dataVersion === dataVersion && memo.policyRev === revision.policy_rev &&
+            memo.digest === revision.access_config_digest) return isolate(memo.proof);
+          countEntryPerf("walColdProofBuilds");
           const raw = stringifySafe(readWalAccessDocument(db), { lineWidth: 0 });
           const config = parseAccessConfigText(raw);
           if (computeAccessConfigDigest(config) !== revision.access_config_digest) return unresolved();
@@ -48,7 +62,7 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
           const recovery = db.prepare("SELECT 1 FROM idempotency_keys WHERE status = 'recovery_required' LIMIT 1").get();
           const mtimeMs = Date.parse(revision.committed_at);
           if (!Number.isFinite(mtimeMs)) return unresolved();
-          return { status: "ok", snapshot: {
+          const proof: Extract<AccessColdProof, { status: "ok" }> = { status: "ok", snapshot: {
             config: config as unknown as YamlAccessConfig, raw, mtimeMs,
             version: `wal-${revision.policy_rev}-${revision.access_config_digest}`,
             policyRev: revision.policy_rev, revokedTokens, guards,
@@ -59,6 +73,8 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
             authority: { accessYamlPath: "", auditDbPath: connection.dbPath,
               revokedTokenCount: revokedTokens.length, guardCount: guards.length, loadedAtMs: Date.now() }
           } };
+          memo = { dataVersion, policyRev: revision.policy_rev, digest: revision.access_config_digest, proof };
+          return isolate(proof);
         })();
       } catch {
         return unresolved();
@@ -77,6 +93,7 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
     },
     async close() {
       closed = true;
+      memo = undefined;
       connection.close();
     }
   };

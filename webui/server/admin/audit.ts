@@ -542,6 +542,7 @@ export async function getAuditDb(): Promise<Database.Database> {
     );
     CREATE INDEX IF NOT EXISTS idx_ccl_ts ON config_change_log(ts);
     CREATE INDEX IF NOT EXISTS idx_ccl_file_ts ON config_change_log(file_path, ts);
+    CREATE INDEX IF NOT EXISTS idx_ccl_target_ts ON config_change_log(target_id, ts);
     CREATE TABLE IF NOT EXISTS access_log_sources (
       id                INTEGER PRIMARY KEY AUTOINCREMENT,
       access_log_id     INTEGER NOT NULL,

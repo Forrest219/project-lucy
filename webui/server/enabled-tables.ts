@@ -13,6 +13,7 @@ import path from "node:path";
 import { parseDocument } from "yaml";
 import { copyFile, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { readCatalogYaml } from "./catalog-yaml-cache.js";
+import { metaSignature } from "./display-revisions.js";
 import { ktxYamlWithBlockConnections, readProject } from "./project.js";
 import { resolveContentPaths } from "./paths.js";
 import {
@@ -473,7 +474,7 @@ export function catalogInflightSizeForTests(): number {
 /** C2：GET 路由结构化日志载荷；UAT 抓容器日志打假 cacheHit／coalesced／scanMs。 */
 export type CatalogCacheTelemetry = { cacheHit: boolean; coalesced: boolean; scanMs: number };
 
-/** `_schema` 目录 digest：Manifest（.yaml）文件名＋mtime＋size，修改内容或 mtime 触发强制 miss。 */
+/** `_schema` 目录 digest：Manifest（.yaml）文件名＋`metaSignature`（含 ino、ctime，mtime 可被拨回）。 */
 async function schemaDirDigest(projectRoot: string, connId: string): Promise<string> {
   const { createHash } = await import("node:crypto");
   const schemaDir = path.join((await resolveContentPaths(projectRoot)).semanticLayer, connId, "_schema");
@@ -487,7 +488,7 @@ async function schemaDirDigest(projectRoot: string, connId: string): Promise<str
   const hash = createHash("sha1");
   yamlFiles.forEach((file, index) => {
     const info = stats[index];
-    hash.update(`${file.name}:${info ? `${info.mtimeMs}:${info.size}` : "missing"}\n`);
+    hash.update(`${file.name}:${info ? metaSignature(info) : "missing"}\n`);
   });
   return hash.digest("hex");
 }

@@ -107,6 +107,37 @@ describe("REQ-0158 catalog read-entry cache", () => {
     expect(catalogCacheSizeForTests()).toBe(1);
   });
 
+  it("RWD-FUP-01：同长度改写并拨回 mtime 后不再命中旧结果", async () => {
+    const dir = schemaDir("conn-a");
+    await mkdir(dir, { recursive: true });
+    const manifest = path.join(dir, "a.yaml");
+    await writeFile(manifest, "tables:\n  t1:\n    table: p1\n");
+    const pinned = new Date(Date.now() - 60_000);
+    await utimes(manifest, pinned, pinned);
+    const first = await scannedTableCatalogCached(projectRoot, "conn-a");
+    expect(first.physicalNames["a.t1"]).toBe("p1");
+    await writeFile(manifest, "tables:\n  t1:\n    table: p2\n");
+    await utimes(manifest, pinned, pinned);
+    const second = await scannedTableCatalogCached(projectRoot, "conn-a");
+    expect(second.physicalNames["a.t1"]).toBe("p2");
+  });
+
+  it("RWD-FUP-01：同名删除重建、同大小并拨回 mtime 后不再命中旧结果", async () => {
+    const dir = schemaDir("conn-a");
+    await mkdir(dir, { recursive: true });
+    const manifest = path.join(dir, "a.yaml");
+    await writeFile(manifest, "tables:\n  t1:\n    table: p1\n");
+    const pinned = new Date(Date.now() - 60_000);
+    await utimes(manifest, pinned, pinned);
+    const first = await scannedTableCatalogCached(projectRoot, "conn-a");
+    expect(first.physicalNames["a.t1"]).toBe("p1");
+    await rm(manifest);
+    await writeFile(manifest, "tables:\n  t1:\n    table: p3\n");
+    await utimes(manifest, pinned, pinned);
+    const second = await scannedTableCatalogCached(projectRoot, "conn-a");
+    expect(second.physicalNames["a.t1"]).toBe("p3");
+  });
+
   it("TTL：条目新鲜时命中；超过 ttlMs 后强制 miss", async () => {
     await seedManifest("conn-a");
     catalogCacheInternals.ttlMs = 60_000;

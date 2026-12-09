@@ -76,6 +76,8 @@ export type EntryPerfCounters = {
   displayBuilds: number;
   displayHits: number;
   displayMisses: number;
+  catalogPayloadBuilds: number;
+  walColdProofBuilds: number;
 };
 
 function emptyCounters(): EntryPerfCounters {
@@ -90,7 +92,9 @@ function emptyCounters(): EntryPerfCounters {
     enabledTableReads: 0,
     displayBuilds: 0,
     displayHits: 0,
-    displayMisses: 0
+    displayMisses: 0,
+    catalogPayloadBuilds: 0,
+    walColdProofBuilds: 0
   };
 }
 

@@ -17,6 +17,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { countEntryPerf } from "../entry-performance-timing.js";
 import { loadContentPaths } from "../paths.js";
 import { getPolicyRuntimeStatus, lucyCatalog } from "./acl.js";
 import {
@@ -51,6 +52,8 @@ export const catalogCacheTestHooks: {
   l1MaxEntries?: number;
   l2MaxEntries?: number;
   l2MaxTotalBytes?: number;
+  beforeBuild?: () => Promise<void>;
+  duringReconcileLoad?: () => Promise<void>;
 } = {};
 
 interface L1Entry {
@@ -65,6 +68,15 @@ interface L2Entry {
 
 const l1Cache = new Map<string, L1Entry>();
 const l2Cache = new Map<string, L2Entry>();
+interface BuildWaiter {
+  resolve: (payload: CatalogPayload) => void;
+  reject: (error: unknown) => void;
+}
+interface InflightBuild {
+  waiters: Set<BuildWaiter>;
+  settled: { payload: CatalogPayload } | { error: unknown } | null;
+}
+const l2Inflight = new Map<string, InflightBuild>();
 const l1Stats = { hits: 0, misses: 0 };
 const l2Stats = { hits: 0, misses: 0, bytes: 0 };
 
@@ -76,6 +88,7 @@ let lastSeenCatalogEpoch = -1;
 let lastSeenPermissionGeneration = -1;
 let lastReconcileRoot: string | null = null;
 let lastReconcileAt = 0;
+let resetGeneration = 0;
 
 /** Phase B 独立回滚：关闭缓存即回到未缓存基线路径（Spec §2.0）。 */
 export function catalogCacheDisabled(): boolean {
@@ -99,6 +112,8 @@ export function catalogCacheStats(): {
 export function resetCatalogCacheForTests(): void {
   l1Cache.clear();
   l2Cache.clear();
+  l2Inflight.clear();
+  resetGeneration += 1;
   l1Stats.hits = 0;
   l1Stats.misses = 0;
   l2Stats.hits = 0;
@@ -116,6 +131,8 @@ export function resetCatalogCacheForTests(): void {
   delete catalogCacheTestHooks.l1MaxEntries;
   delete catalogCacheTestHooks.l2MaxEntries;
   delete catalogCacheTestHooks.l2MaxTotalBytes;
+  delete catalogCacheTestHooks.beforeBuild;
+  delete catalogCacheTestHooks.duringReconcileLoad;
 }
 
 function clearL2(): void {
@@ -258,7 +275,7 @@ function l1EntryEquals(
 async function reconcileCatalogEpoch(
   sources: CatalogSourceEntry[],
   semanticLayerRoot: string
-): Promise<{ epochChanged: boolean; indexes?: DescriptionIndexes }> {
+): Promise<{ epochChanged: boolean; indexes?: DescriptionIndexes; epochBefore?: number; epochAfter?: number }> {
   const now = Date.now();
   const interval = catalogCacheTestHooks.reconcileIntervalMs ?? RECONCILE_INTERVAL_MS;
   if (
@@ -269,8 +286,10 @@ async function reconcileCatalogEpoch(
   }
   lastReconcileRoot = semanticLayerRoot;
   lastReconcileAt = now;
+  const epochBefore = getCatalogEpoch();
   let indexes: DescriptionIndexes;
   try {
+    await catalogCacheTestHooks.duringReconcileLoad?.();
     indexes = await loadDescriptionIndexes(
       semanticLayerRoot,
       uniqueSortedStrings(sources.map((source) => source.connectionId))
@@ -278,7 +297,9 @@ async function reconcileCatalogEpoch(
   } catch {
     return { epochChanged: false };
   }
-  const epochBefore = getCatalogEpoch();
+  // Indexes loaded across an external generation change are of unknown age:
+  // never reconcile them against (or seed) the newer generation.
+  if (getCatalogEpoch() !== epochBefore) return { epochChanged: false };
   for (const source of sources) {
     const cached = l1Cache.get(l1KeyOf(epochBefore, source));
     if (cached === undefined) continue;
@@ -286,17 +307,24 @@ async function reconcileCatalogEpoch(
     if (!l1EntryEquals(cached, indexes.manifestIndex.get(key), indexes.overlayIndex.get(key))) {
       bumpCatalogEpoch();
       clearCatalogCaches();
+      lastSeenCatalogEpoch = getCatalogEpoch();
       break;
     }
   }
-  return { epochChanged: getCatalogEpoch() !== epochBefore, indexes };
+  const epochAfter = getCatalogEpoch();
+  return { epochChanged: epochAfter !== epochBefore, indexes, epochBefore, epochAfter };
 }
 
+/**
+ * `validEpoch`：本次结果可写入 L2 的 catalogEpoch。构建自身的描述对账若从起始代次递增，
+ * 结果按新索引装配，对新代次有效；其余代次变化（外部事件）使结果无处可写（null）。
+ */
 async function buildCatalogPayload(
   identity: Identity,
   options: { signal?: AbortSignal; timings?: Record<string, number> },
-  semanticLayerRoot: string
-): Promise<CatalogPayload> {
+  semanticLayerRoot: string,
+  startEpoch: number
+): Promise<{ payload: CatalogPayload; validEpoch: number | null }> {
   const base = await lucyCatalog(identity, {
     enrichDescriptions: false,
     signal: options.signal,
@@ -305,11 +333,14 @@ async function buildCatalogPayload(
   options.signal?.throwIfAborted();
   const sources = [...base.sources].sort((a, b) => a.sourceName.localeCompare(b.sourceName));
   if (sources.length === 0) {
-    return { connections: base.connections, sources: [], examples: base.examples };
+    return { payload: { connections: base.connections, sources: [], examples: base.examples }, validEpoch: startEpoch };
   }
   const reconcile = await reconcileCatalogEpoch(sources, semanticLayerRoot);
   options.signal?.throwIfAborted();
-  const epoch = getCatalogEpoch();
+  const validEpoch = !reconcile.epochChanged
+    ? startEpoch
+    : reconcile.epochBefore === startEpoch ? reconcile.epochAfter ?? null : null;
+  const epoch = validEpoch ?? -1;
   const freshIndexes = reconcile.indexes;
   const lookups = sources.map((source) => ({
     source,
@@ -348,7 +379,7 @@ async function buildCatalogPayload(
         };
         lookup.fallback = fromFresh;
         if (!sourceIndexUnreliable(lookup.source, indexes)) {
-          l1Set(epoch, lookup.source, fromFresh);
+          if (getCatalogEpoch() === epoch) l1Set(epoch, lookup.source, fromFresh);
           lookup.l1Entry = fromFresh;
         }
       }
@@ -362,7 +393,91 @@ async function buildCatalogPayload(
       ? { ...source, partitionStatus: lookup.source.partitionStatus, partitionKeys: lookup.source.partitionKeys }
       : source;
   });
-  return { connections: base.connections, sources: enrichedSources, examples: base.examples };
+  return { payload: { connections: base.connections, sources: enrichedSources, examples: base.examples }, validEpoch };
+}
+
+/**
+ * 同一 L2 键的冷构建单飞（REQ-0173 SC-13）。共享构建不绑定任一调用方的 signal，
+ * 取消只结束该调用方自己的等待；构建开始时捕获代次，完成时代次或权限代已变则不回写。
+ * 失败或完成后按实例条件移除，后到者不会接入已结束或旧代的构建。
+ */
+function sharedCatalogBuild(
+  identity: Identity,
+  l2Key: string,
+  filterHash: string,
+  semanticLayerRoot: string,
+  timings: Record<string, number> | undefined
+): InflightBuild {
+  const startEpoch = getCatalogEpoch();
+  const startPermissionGeneration = getPermissionGeneration();
+  const startResetGeneration = resetGeneration;
+  const entry: InflightBuild = { waiters: new Set(), settled: null };
+  const finish = (settled: NonNullable<InflightBuild["settled"]>): void => {
+    entry.settled = settled;
+    if (l2Inflight.get(l2Key) === entry) l2Inflight.delete(l2Key);
+    const waiters = [...entry.waiters];
+    entry.waiters.clear();
+    for (const waiter of waiters) {
+      if ("payload" in settled) waiter.resolve(settled.payload);
+      else waiter.reject(settled.error);
+    }
+  };
+  l2Inflight.set(l2Key, entry);
+  void (async () => {
+    await catalogCacheTestHooks.beforeBuild?.();
+    countEntryPerf("catalogPayloadBuilds");
+    const { payload, validEpoch } = await buildCatalogPayload(identity, { timings }, semanticLayerRoot, startEpoch);
+    if (
+      validEpoch !== null &&
+      resetGeneration === startResetGeneration &&
+      getCatalogEpoch() === validEpoch &&
+      getPermissionGeneration() === startPermissionGeneration
+    ) {
+      l2Set(l2KeyOf(validEpoch, startPermissionGeneration, identity.userId, filterHash), payload);
+    }
+    return payload;
+  })().then(
+    (payload) => finish({ payload }),
+    (error: unknown) => finish({ error })
+  );
+  return entry;
+}
+
+function subscribe(build: InflightBuild, signal: AbortSignal | undefined): Promise<CatalogPayload> {
+  const settled = build.settled;
+  if (settled !== null) return "payload" in settled ? Promise.resolve(settled.payload) : Promise.reject(settled.error);
+  return new Promise<CatalogPayload>((resolve, reject) => {
+    const onAbort = (): void => {
+      build.waiters.delete(waiter);
+      reject(signal?.reason);
+    };
+    const waiter: BuildWaiter = {
+      resolve: (payload) => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(payload);
+      },
+      reject: (error) => {
+        signal?.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    };
+    build.waiters.add(waiter);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * 已无等待方、仍在运行的共享构建数。调用方的并发名额随其等待结束而释放，
+ * 这些构建须另行计入上限，直到实际结束。
+ */
+export function detachedCatalogBuilds(): number {
+  let detached = 0;
+  for (const build of l2Inflight.values()) if (build.waiters.size === 0) detached += 1;
+  return detached;
+}
+
+export function catalogBuildSubscribersForTests(): number[] {
+  return [...l2Inflight.values()].map((build) => build.waiters.size);
 }
 
 export async function cachedLucyCatalog(
@@ -384,12 +499,14 @@ export async function cachedLucyCatalog(
   if (hit !== undefined) {
     const reconcile = await reconcileCatalogEpoch(hit.payload.sources, paths.semanticLayer);
     options.signal?.throwIfAborted();
-    if (!reconcile.epochChanged) return hit.payload;
+    if (
+      !reconcile.epochChanged &&
+      l2KeyOf(getCatalogEpoch(), getPermissionGeneration(), identity.userId, filterHash) === l2Key
+    ) return hit.payload;
   }
-  const payload = await buildCatalogPayload(identity, options, paths.semanticLayer);
-  l2Set(
-    l2KeyOf(getCatalogEpoch(), getPermissionGeneration(), identity.userId, filterHash),
-    payload
-  );
-  return payload;
+  const buildKey = l2KeyOf(getCatalogEpoch(), getPermissionGeneration(), identity.userId, filterHash);
+  options.signal?.throwIfAborted();
+  const build = l2Inflight.get(buildKey)
+    ?? sharedCatalogBuild(identity, buildKey, filterHash, paths.semanticLayer, options.timings);
+  return subscribe(build, options.signal);
 }
