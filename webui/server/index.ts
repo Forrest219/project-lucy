@@ -4568,6 +4568,14 @@ async function startColdControlPlane(options: {
   skipLegacyAccessRecovery?: boolean;
 }): Promise<ColdControlPlaneStartup> {
   const t0 = performance.now();
+  try {
+    const { configureCompiledManifestStore } = await import("./compiled-manifest-store.js");
+    if (!(await configureCompiledManifestStore(await resolveProjectRoot()))) {
+      console.warn("[compiled-manifest] private directory unverified; Manifests are parsed from YAML");
+    }
+  } catch (error) {
+    console.warn("[compiled-manifest] store unavailable; Manifests are parsed from YAML:", error);
+  }
   // Spec §14.3.1 — the access-configuration recovery is verified BEFORE the
   // affected data plane and the access writes are opened. The durable marker
   // AND the unterminated row-policy intents are both checked; a source that

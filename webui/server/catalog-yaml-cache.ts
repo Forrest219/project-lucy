@@ -4,7 +4,14 @@ import { parse, parseDocument } from "yaml";
 import { currentRevisionLedger, metaSignature } from "./display-revisions";
 import { createLatestCoalescer } from "./runtime/latest-coalescer";
 import { countEntryPerf } from "./entry-performance-timing";
-import { parseYamlOffMainThread, shouldOffloadYamlParse } from "./yaml-parse-async";
+import {
+  compiledManifestStoreEnabled,
+  compiledManifestStoreLimits,
+  loadCompiledManifest,
+  storeCompiledManifest,
+  storeCompiledPayload
+} from "./compiled-manifest-store";
+import { parseYamlOffMainThread, parseYamlOffMainThreadCompiled, shouldOffloadYamlParse } from "./yaml-parse-async";
 
 // Keep the formal catalog's per-table overlays resident within the byte cap.
 const MAX_FILES = 4096;
@@ -18,7 +25,12 @@ const coalescedStat = createLatestCoalescer((file: string) => stat(file));
 type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown };
 type FileRead = { value: unknown; digest: string } | { unsharedText: string };
 
+// Keyed by path and parse mode: JSON mode turns YAML timestamps into strings.
 const files = new Map<string, ParsedFile>();
+
+function residentKey(file: string, json: boolean): string {
+  return `${json ? "json" : "plain"}\0${file}`;
+}
 const pending = new Map<string, Promise<FileRead | null>>();
 let retainedBytes = 0;
 
@@ -54,33 +66,54 @@ export function catalogYamlParseMsTotal(): number {
   return parseMsTotal;
 }
 
-async function parseFileAsync(file: string, text: string, json = false): Promise<unknown> {
+async function parseFileAsync(
+  file: string,
+  text: string,
+  json = false,
+  compiled = false
+): Promise<{ value: unknown; compiledPayload?: string }> {
   const started = performance.now();
   try {
     countEntryPerf("catalogYamlParses");
     if (file.includes("/_schema/")) countEntryPerf("manifestParses");
     if (shouldOffloadYamlParse(text)) {
-      return await parseYamlOffMainThread(text, { json });
+      return compiled
+        ? await parseYamlOffMainThreadCompiled(text, { json, maxBytes: compiledManifestStoreLimits.maxFileBytes })
+        : { value: await parseYamlOffMainThread(text, { json }) };
     }
-    if (!json) return parse(text);
+    if (!json) return { value: parse(text) };
     const document = parseDocument(text, { prettyErrors: true });
     if (document.errors.length > 0) throw document.errors[0];
-    return document.toJSON();
+    return { value: document.toJSON() };
   } finally {
     parseMsTotal += performance.now() - started;
   }
+}
+
+async function parseWithCompiledManifest(file: string, text: string, digest: string, json: boolean): Promise<unknown> {
+  if (!file.includes("/_schema/") || !compiledManifestStoreEnabled()) return (await parseFileAsync(file, text, json)).value;
+  const compiled = await loadCompiledManifest(digest, json);
+  if (compiled !== undefined) {
+    countEntryPerf("compiledManifestHits");
+    return compiled;
+  }
+  const { value, compiledPayload } = await parseFileAsync(file, text, json, true);
+  if (compiledPayload !== undefined) await storeCompiledPayload(digest, json, compiledPayload);
+  else if (!shouldOffloadYamlParse(text)) await storeCompiledManifest(digest, json, value);
+  return value;
 }
 
 async function parseStableFile(file: string, meta: string, json = false): Promise<FileRead | null> {
   const content = await readFile(file);
   if (metaSignature(await stat(file)) !== meta) return null;
   const text = content.toString("utf8");
-  const value = await parseFileAsync(file, text, json);
+  const digest = createHash("sha256").update(content).digest("hex");
+  const value = await parseWithCompiledManifest(file, text, digest, json);
   // YAML 1.1 tags can construct mutable Date, Set and binary objects.
   // Fresh conversion preserves their types without sharing mutable state.
   if (!freezeValue(value)) return { unsharedText: text };
-  const entry = { meta, digest: createHash("sha256").update(content).digest("hex"), bytes: content.length, value };
-  remember(file, entry);
+  const entry = { meta, digest, bytes: content.length, value };
+  remember(residentKey(file, json), entry);
   return entry;
 }
 
@@ -96,7 +129,7 @@ export async function residentCatalogYamlByDigest(filePath: string, digest: stri
   } catch {
     return undefined;
   }
-  const cached = files.get(file);
+  const cached = files.get(residentKey(file, false));
   return cached?.digest === digest ? cached.value : undefined;
 }
 
@@ -116,15 +149,17 @@ export async function readCatalogYamlEntry(
     try {
       meta = metaSignature(await coalescedStat(file));
     } catch (error) {
-      forget(file);
+      forget(residentKey(file, false));
+      forget(residentKey(file, true));
       throw error;
     }
     const accepted = currentRevisionLedger()?.get(file);
     const verifiedDigest = accepted?.meta === meta ? accepted.digest : undefined;
-    const cached = files.get(file);
+    const resident = residentKey(file, Boolean(options.json));
+    const cached = files.get(resident);
     if (cached?.meta === meta && (verifiedDigest === undefined || cached.digest === verifiedDigest)) {
-      files.delete(file);
-      files.set(file, cached);
+      files.delete(resident);
+      files.set(resident, cached);
       countEntryPerf("catalogYamlHits");
       return { value: cached.value, digest: cached.digest };
     }
@@ -140,7 +175,7 @@ export async function readCatalogYamlEntry(
     if (fresh) {
       if (!("unsharedText" in fresh)) return { value: fresh.value, digest: fresh.digest };
       return {
-        value: await parseFileAsync(file, fresh.unsharedText, options.json),
+        value: (await parseFileAsync(file, fresh.unsharedText, options.json)).value,
         digest: createHash("sha256").update(fresh.unsharedText).digest("hex")
       };
     }

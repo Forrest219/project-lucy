@@ -1,0 +1,160 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { coldStartSliceSpent, sortColdStartSliced } from "../admin/yield-slices.js";
+import { reloadCatalog } from "../catalog-reload.js";
+import { invalidateContentPathsCache } from "../paths.js";
+import { buildSourceMapFromDisk, loadSourceMapSnapshot, sourceMapBuildTestHooks } from "../proxy/acl.js";
+
+// REQ-0173 SC-10（Plan T13）：冷启动大集合循环按切片让出事件循环，结果不变。
+
+let projectRoot: string;
+const previous = { project: process.env.KTX_PROJECT_ROOT, content: process.env.LUCY_CONTENT_ROOT };
+
+beforeEach(async () => {
+  projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-cold-start-slices-"));
+  const schemaDir = path.join(projectRoot, "semantic-layer", "warehouse", "_schema");
+  await mkdir(schemaDir, { recursive: true });
+  const lines = ["tables:"];
+  for (let i = 0; i < 2000; i += 1) lines.push(`  t_${i}:`, `    table: sales.t_${i}`);
+  await writeFile(path.join(schemaDir, "sales.yaml"), lines.join("\n"));
+  const enabled = Array.from({ length: 2000 }, (_, i) => `      - sales.t_${i}`).join("\n");
+  await writeFile(path.join(projectRoot, "ktx.yaml"), `connections:\n  warehouse:\n    schemas: [sales]\n    enabled_tables:\n${enabled}\n      - ops.outside_scope\n`);
+  process.env.KTX_PROJECT_ROOT = projectRoot;
+  process.env.LUCY_CONTENT_ROOT = ".";
+  invalidateContentPathsCache();
+});
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  delete sourceMapBuildTestHooks.beforeDigest;
+  delete sourceMapBuildTestHooks.beforeListing;
+  invalidateContentPathsCache();
+  if (previous.project === undefined) delete process.env.KTX_PROJECT_ROOT;
+  else process.env.KTX_PROJECT_ROOT = previous.project;
+  if (previous.content === undefined) delete process.env.LUCY_CONTENT_ROOT;
+  else process.env.LUCY_CONTENT_ROOT = previous.content;
+  await rm(projectRoot, { recursive: true, force: true });
+});
+
+describe("REQ-0173 SC-10 cold-start batching", () => {
+  it("the slice budget is half the compile slice budget", () => {
+    const now = performance.now();
+    expect(coldStartSliceSpent(now)).toBe(false);
+    expect(coldStartSliceSpent(now - 60)).toBe(true);
+  });
+
+  async function ticksWhile<T>(work: () => Promise<T>): Promise<{ value: T; ticks: number }> {
+    let clock = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 10));
+    let ticks = 0;
+    const ticker = setInterval(() => { ticks += 1; }, 0);
+    try {
+      return { value: await work(), ticks };
+    } finally {
+      clearInterval(ticker);
+      now.mockRestore();
+    }
+  }
+
+  it("the sliced sort yields on its own and matches the native sort order", async () => {
+    const keys = Array.from({ length: 5000 }, (_, i) => `k_${(i * 7919) % 5000}_${i % 3 ? "b" : "a"}`);
+    const compare = (a: string, b: string) => a.localeCompare(b);
+    const { value, ticks } = await ticksWhile(() => sortColdStartSliced(keys, compare));
+    expect(value).toEqual([...keys].sort(compare));
+    expect(ticks).toBeGreaterThan(10);
+    expect(await sortColdStartSliced([], compare)).toEqual([]);
+  });
+
+  it("a schema-scoped catalog reload yields while filtering enabled tables and reports the same counts", async () => {
+    const baseline = await reloadCatalog(projectRoot, { schema: "sales" });
+    const { value: sliced, ticks } = await ticksWhile(() => reloadCatalog(projectRoot, { schema: "sales" }));
+    expect(ticks).toBeGreaterThan(10);
+    expect({ tables: sliced.tables, enabledTables: sliced.enabledTables, warnings: sliced.warnings })
+      .toEqual({ tables: baseline.tables, enabledTables: baseline.enabledTables, warnings: baseline.warnings });
+    expect(sliced.enabledTables).toBe(2000);
+  });
+
+  it("a later source map build that fails first does not block an earlier successful build", async () => {
+    const schemaFile = path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "sales.yaml");
+    const original = await readFile(schemaFile, "utf8");
+    await writeFile(schemaFile, "tables:\n  only_old:\n    table: sales.only_old\n");
+    expect((await loadSourceMapSnapshot({ fresh: true })).forward.size).toBe(1);
+    await writeFile(schemaFile, original);
+    const expected = await buildSourceMapFromDisk(0);
+    const release = { resolve: () => {} };
+    let paused = false;
+    sourceMapBuildTestHooks.beforeDigest = async () => {
+      if (paused) return;
+      paused = true;
+      await new Promise<void>((resolve) => { release.resolve = resolve; });
+    };
+    const earlier = loadSourceMapSnapshot({ fresh: true });
+    for (let waited = 0; !paused && waited < 5000; waited += 5) await new Promise((resolve) => setTimeout(resolve, 5));
+    sourceMapBuildTestHooks.beforeListing = async () => { throw new Error("listing failed"); };
+    await loadSourceMapSnapshot({ fresh: true });
+    delete sourceMapBuildTestHooks.beforeListing;
+    release.resolve();
+    await earlier;
+    const current = await loadSourceMapSnapshot();
+    expect(current.version).toBe(expected?.version);
+    expect(current.forward.size).toBe(2000);
+  });
+
+  it("the source map build lets queued macrotasks run between slices and produces the same version", async () => {
+    const baseline = await buildSourceMapFromDisk(0);
+    expect(baseline?.forward.size).toBe(2000);
+
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => (clock += 10));
+    let ticks = 0;
+    const ticker = setInterval(() => { ticks += 1; }, 0);
+    try {
+      const sliced = await buildSourceMapFromDisk(0);
+      expect(sliced?.version).toBe(baseline?.version);
+      expect(sliced?.forward.size).toBe(2000);
+    } finally {
+      clearInterval(ticker);
+    }
+    expect(ticks).toBeGreaterThan(10);
+  });
+
+  it("catalog reload lets queued macrotasks run between slices and reports the same counts", async () => {
+    const baseline = await reloadCatalog(projectRoot);
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => (clock += 10));
+    let ticks = 0;
+    const ticker = setInterval(() => { ticks += 1; }, 0);
+    let sliced;
+    try {
+      sliced = await reloadCatalog(projectRoot);
+    } finally {
+      clearInterval(ticker);
+    }
+    expect(ticks).toBeGreaterThan(10);
+    expect({ tables: sliced.tables, enabledTables: sliced.enabledTables, warnings: sliced.warnings })
+      .toEqual({ tables: baseline.tables, enabledTables: baseline.enabledTables, warnings: baseline.warnings });
+    expect(sliced.tables).toBe(2000);
+  });
+
+  it("an older source map build that finishes last does not replace the newer published map", async () => {
+    const schemaFile = path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "sales.yaml");
+    const release = { resolve: () => {} };
+    let paused = false;
+    sourceMapBuildTestHooks.beforeDigest = async () => {
+      if (paused) return;
+      paused = true;
+      await new Promise<void>((resolve) => { release.resolve = resolve; });
+    };
+    const stale = loadSourceMapSnapshot({ fresh: true });
+    for (let waited = 0; !paused && waited < 5000; waited += 5) await new Promise((resolve) => setTimeout(resolve, 5));
+    await writeFile(schemaFile, "tables:\n  only_new:\n    table: sales.only_new\n");
+    const fresh = await loadSourceMapSnapshot({ fresh: true });
+    expect([...fresh.forward.keys()].some((key) => key.includes("only_new"))).toBe(true);
+    release.resolve();
+    await stale;
+    const current = await loadSourceMapSnapshot();
+    expect(current.version).toBe(fresh.version);
+  });
+});

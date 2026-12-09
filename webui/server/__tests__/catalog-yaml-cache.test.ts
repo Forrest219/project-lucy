@@ -30,6 +30,20 @@ describe("catalog file revision cache", () => {
     expect(readEntryPerfCounters().catalogYamlParses).toBe(1);
   });
 
+  it("keeps JSON-mode and plain-mode values of the same file apart in either read order", async () => {
+    await writeFile(file, "at: !!timestamp 2026-12-01\n");
+    expect(await readCatalogYaml(file, { json: true })).toEqual({ at: "2026-12-01T00:00:00.000Z" });
+    expect((await readCatalogYaml(file) as { at: unknown }).at).toBeInstanceOf(Date);
+    expect(await readCatalogYaml(file, { json: true })).toEqual({ at: "2026-12-01T00:00:00.000Z" });
+
+    await writeFile(file, "tables:\n  orders: {table: s.orders}\n");
+    const plain = await readCatalogYaml(file);
+    const json = await readCatalogYaml(file, { json: true });
+    expect(json).toEqual(plain);
+    expect(await readCatalogYaml(file)).toBe(plain);
+    expect(await readCatalogYaml(file, { json: true })).toBe(json);
+  });
+
   it("refreshes same-size replacements even with the same mtime and exposes errors until recovery", async () => {
     await writeFile(file, "table: old\n");
     const original = await stat(file);

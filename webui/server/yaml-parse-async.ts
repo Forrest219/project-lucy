@@ -4,6 +4,13 @@ import { Worker } from "node:worker_threads";
 export const OFF_THREAD_YAML_THRESHOLD_BYTES = 128 * 1024;
 const IDLE_TERMINATE_MS = 15_000;
 const WORKER_URL = new URL("./yaml-parse-worker.mjs", import.meta.url);
+// About 2x the synthetic 10k x 20 Manifest parse peak (956 MiB); a lower cap breaks the main path.
+const DEFAULT_WORKER_MAX_OLD_GENERATION_MB = 2048;
+
+export function yamlWorkerMaxOldGenerationMb(env: NodeJS.ProcessEnv = process.env): number {
+  const configured = Number(env.LUCY_YAML_WORKER_MAX_OLD_GENERATION_MB);
+  return Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_WORKER_MAX_OLD_GENERATION_MB;
+}
 
 export type WorkerManifestParseOutcome =
   | { status: "yaml_error"; message: string; name: string; linePos?: Array<{ line: number; col: number }> }
@@ -68,7 +75,9 @@ function failAllInflight(reason: Error): void {
 
 function ensureWorker(): Worker {
   if (activeWorker) return activeWorker;
-  const worker = new Worker(WORKER_URL);
+  const worker = new Worker(WORKER_URL, {
+    resourceLimits: { maxOldGenerationSizeMb: yamlWorkerMaxOldGenerationMb() }
+  });
   worker.unref();
   worker.on("message", (msg: {
     id: number;
@@ -100,7 +109,12 @@ function ensureWorker(): Worker {
   return worker;
 }
 
-function runInWorker<T>(payload: { op: "parse" | "parseManifest"; text: string; json?: boolean }): Promise<T> {
+function runInWorker<T>(payload: {
+  op: "parse" | "parseManifest" | "parseJson";
+  text: string;
+  json?: boolean;
+  compiledMaxBytes?: number;
+}): Promise<T> {
   clearIdleTimer();
   const worker = ensureWorker();
   worker.ref();
@@ -128,6 +142,29 @@ export async function parseYamlOffMainThread(
     text,
     json: Boolean(options.json)
   });
+  return res.value;
+}
+
+/**
+ * {@link parseYamlOffMainThread} that also returns the value's JSON text when it
+ * survives a JSON round trip unchanged and stays within `maxBytes`, computed in
+ * the worker (REQ-0173 SC-10).
+ */
+export async function parseYamlOffMainThreadCompiled(
+  text: string,
+  options: { json?: boolean; maxBytes: number }
+): Promise<{ value: unknown; compiledPayload?: string }> {
+  const res = await runInWorker<{ ok: true; value: unknown; compiledPayload?: string }>({
+    op: "parse",
+    text,
+    json: Boolean(options.json),
+    compiledMaxBytes: options.maxBytes
+  });
+  return { value: res.value, compiledPayload: res.compiledPayload };
+}
+
+export async function parseJsonOffMainThread(text: string): Promise<unknown> {
+  const res = await runInWorker<{ ok: true; value: unknown }>({ op: "parseJson", text });
   return res.value;
 }
 

@@ -85,7 +85,7 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { yieldCompileSlice } from "../admin/yield-slices.js";
+import { coldStartSliceSpent, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
@@ -395,13 +395,22 @@ export function emptySourceMapState(now: number, compileError?: string): SourceM
   };
 }
 
+/** Test-only pause points inside the source map build. */
+export const sourceMapBuildTestHooks: { beforeListing?: () => Promise<void>; beforeDigest?: () => Promise<void> } = {};
+
+let sourceMapBuildSeq = 0;
+let publishedSourceMapBuildSeq = 0;
+
 async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
   if (!options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
     return sourceMapState;
   }
 
+  const buildSeq = ++sourceMapBuildSeq;
   const built = await buildSourceMapFromDisk(now);
+  // Builds yield between slices; one that started earlier must not replace a newer published map.
+  if (buildSeq < publishedSourceMapBuildSeq) return sourceMapState;
   if (!built) {
     // Keep last-known-good map on transient filesystem/glob failure (fail-closed for ACL).
     if (sourceMapState.forward.size > 0) {
@@ -411,6 +420,7 @@ async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceM
     sourceMapState = emptySourceMapState(now);
     return sourceMapState;
   }
+  publishedSourceMapBuildSeq = buildSeq;
   sourceMapState = built;
   return sourceMapState;
 }
@@ -426,6 +436,7 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
 
   const schemaFiles: string[] = [];
   try {
+    await sourceMapBuildTestHooks.beforeListing?.();
     for await (const entry of glob("**/_schema/*.yaml", { cwd: semanticLayerDir })) {
       schemaFiles.push(path.join(semanticLayerDir, entry));
     }
@@ -436,6 +447,7 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
   const forward = new Map<string, SourceMapEntry>();
   const reverse = new Map<string, SourceMapEntry>();
   let compileError: string | undefined;
+  let sliceStarted = performance.now();
 
   for (const schemaFile of schemaFiles) {
     try {
@@ -447,6 +459,10 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
       const schemaFileName = path.basename(schemaFile, ".yaml");
       const schema = normalizeRef(schemaFileName);
       for (const [sourceName, tableDef] of Object.entries(yaml.tables)) {
+        if (coldStartSliceSpent(sliceStarted)) {
+          await yieldToEventLoop();
+          sliceStarted = performance.now();
+        }
         if (!tableDef?.table) continue;
         const normalizedSource = normalizeRef(sourceName);
         const physicalTable = normalizeRef(tableDef.table);
@@ -474,7 +490,8 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
     }
   }
 
-  const version = sourceMapDigest(forward);
+  await sourceMapBuildTestHooks.beforeDigest?.();
+  const version = await sourceMapDigestSliced(forward);
 
   return {
     forward,
@@ -485,6 +502,19 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
   };
 }
 
+function sourceMapDigestPair(key: string, entry: SourceMapEntry): string {
+  return JSON.stringify([
+    key,
+    {
+      physicalTable: entry.physicalTable,
+      connectionId: entry.connectionId,
+      schema: entry.schema,
+      sourceName: entry.sourceName,
+      ...(entry.hivePartition ? { hivePartition: entry.hivePartition } : {})
+    }
+  ]);
+}
+
 function sourceMapDigest(forward: Map<string, SourceMapEntry>): string {
   // REQ-0173 — 流式摘要：逐项 update，不物化整表 pairs 数组与整串 JSON。
   // 输出与 `JSON.stringify(sorted pairs)` 逐字节一致（数组序列化 = "[" + join(",") + "]"）。
@@ -492,20 +522,28 @@ function sourceMapDigest(forward: Map<string, SourceMapEntry>): string {
   hash.update("[");
   let first = true;
   for (const key of [...forward.keys()].sort((a, b) => a.localeCompare(b))) {
-    const entry = forward.get(key)!;
-    const pair = JSON.stringify([
-      key,
-      {
-        physicalTable: entry.physicalTable,
-        connectionId: entry.connectionId,
-        schema: entry.schema,
-        sourceName: entry.sourceName,
-        ...(entry.hivePartition ? { hivePartition: entry.hivePartition } : {})
-      }
-    ]);
     if (!first) hash.update(",");
     first = false;
-    hash.update(pair);
+    hash.update(sourceMapDigestPair(key, forward.get(key)!));
+  }
+  hash.update("]");
+  return hash.digest("hex").slice(0, 16);
+}
+
+/** {@link sourceMapDigest} with cold-start batching (REQ-0173 SC-10); same output. */
+async function sourceMapDigestSliced(forward: Map<string, SourceMapEntry>): Promise<string> {
+  const hash = createHash("sha256");
+  hash.update("[");
+  let first = true;
+  let sliceStarted = performance.now();
+  for (const key of await sortColdStartSliced([...forward.keys()], (a, b) => a.localeCompare(b))) {
+    if (coldStartSliceSpent(sliceStarted)) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
+    if (!first) hash.update(",");
+    first = false;
+    hash.update(sourceMapDigestPair(key, forward.get(key)!));
   }
   hash.update("]");
   return hash.digest("hex").slice(0, 16);

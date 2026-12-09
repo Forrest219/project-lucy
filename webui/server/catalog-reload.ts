@@ -5,6 +5,7 @@ import { stringifySafe } from "./yaml-safe";
 import { safeWrite } from "./fs-safe";
 import { loadContentPaths } from "./paths";
 import { bumpDisplayGeneration } from "./display-generation";
+import { coldStartSliceSpent, yieldToEventLoop } from "./admin/yield-slices";
 
 // Mirrors webui/src/lib/types.ts CatalogReloadRun. Keeping a local copy avoids a
 // server→src cycle just for the JSON shape. Fields must stay in lock-step.
@@ -267,7 +268,12 @@ async function listManifests(projectRoot: string, connId: string): Promise<Manif
     const doc = (parsed && typeof parsed === "object" ? parsed : {}) as { tables?: unknown };
     const tables = doc.tables && typeof doc.tables === "object" ? (doc.tables as Record<string, unknown>) : {};
     const physical: string[] = [];
+    let sliceStarted = performance.now();
     for (const [sourceName, value] of Object.entries(tables)) {
+      if (coldStartSliceSpent(sliceStarted)) {
+        await yieldToEventLoop();
+        sliceStarted = performance.now();
+      }
       if (!value || typeof value !== "object") continue;
       const tableDef = value as Record<string, unknown>;
       if (typeof tableDef.table === "string" && tableDef.table.trim()) {
@@ -321,9 +327,16 @@ async function reloadCatalogUnnotified(
       : manifests;
     const set = new Set<string>();
     const schemaSet = new Set<string>();
+    let sliceStarted = performance.now();
     for (const m of scopedManifests) {
       schemaSet.add(m.schema);
-      for (const table of m.tables) set.add(table);
+      for (const table of m.tables) {
+        if (coldStartSliceSpent(sliceStarted)) {
+          await yieldToEventLoop();
+          sliceStarted = performance.now();
+        }
+        set.add(table);
+      }
       if (m.parseFailed) {
         warnings.push({
           code: "MANIFEST_PARSE_FAILED",
@@ -356,11 +369,16 @@ async function reloadCatalogUnnotified(
     if (!cfg) continue;
     const enabledSet = new Set(cfg.enabled_tables);
     const derivedFromEnabled = enabledSet.size > 0 ? new Set<string>() : null;
-    if (derivedFromEnabled) {
-      for (const et of enabledSet) {
-        const [schema] = et.split(".");
-        if (schema) derivedFromEnabled!.add(schema);
+    const scopedEnabledTables: string[] = [];
+    let sliceStarted = performance.now();
+    for (const et of enabledSet) {
+      if (coldStartSliceSpent(sliceStarted)) {
+        await yieldToEventLoop();
+        sliceStarted = performance.now();
       }
+      const [schema] = et.split(".");
+      if (schema) derivedFromEnabled!.add(schema);
+      if (!scopeSchemas || (schema && scopeSchemas.has(schema))) scopedEnabledTables.push(et);
     }
     const explicitSchemas = new Set(cfg.schemas);
     const combined = derivedFromEnabled
@@ -369,12 +387,6 @@ async function reloadCatalogUnnotified(
     const scopedConfiguredSchemas = scopeSchemas
       ? new Set([...combined].filter((schema) => scopeSchemas.has(schema)))
       : combined;
-    const scopedEnabledTables = scopeSchemas
-      ? [...enabledSet].filter((table) => {
-          const [schema] = table.split(".");
-          return Boolean(schema && scopeSchemas.has(schema));
-        })
-      : [...enabledSet];
     configuredSchemas += scopedConfiguredSchemas.size;
     manifestSchemas += manifestSchemaSetByConn[connId]?.size ?? 0;
     tables += tableSetByConn[connId]?.size ?? 0;
@@ -398,7 +410,12 @@ async function reloadCatalogUnnotified(
 
     // ENABLED_TABLE_NOT_SCANNED: enabled_tables points to tables not in any
     // local manifest.
+    sliceStarted = performance.now();
     for (const table of scopedEnabledTables) {
+      if (coldStartSliceSpent(sliceStarted)) {
+        await yieldToEventLoop();
+        sliceStarted = performance.now();
+      }
       if (!tableSet.has(table)) {
         warnings.push({
           code: "ENABLED_TABLE_NOT_SCANNED",

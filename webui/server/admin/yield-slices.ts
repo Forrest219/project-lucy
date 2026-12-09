@@ -72,7 +72,56 @@ export async function mapSlicesYielding<T, R>(
   return out;
 }
 
+/**
+ * REQ-0173 SC-10 cold-start batching: whether the synchronous stretch since
+ * `startedAt` has reached half the compile slice budget. Callers check it per
+ * item and only then await {@link yieldToEventLoop}.
+ */
+export function coldStartSliceSpent(startedAt: number): boolean {
+  return performance.now() - startedAt >= COMPILE_SLICE_MAX_MS / 2;
+}
+
+const COLD_START_SORT_RUN = 1024;
+
+/** Stable merge sort of `items` with {@link coldStartSliceSpent} yields; same order as `Array.prototype.sort`. */
+export async function sortColdStartSliced<T>(items: readonly T[], compare: (a: T, b: T) => number): Promise<T[]> {
+  let sliceStarted = performance.now();
+  let runs: T[][] = [];
+  for (let start = 0; start < items.length; start += COLD_START_SORT_RUN) {
+    if (coldStartSliceSpent(sliceStarted)) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
+    runs.push(items.slice(start, start + COLD_START_SORT_RUN).sort(compare));
+  }
+  while (runs.length > 1) {
+    const merged: T[][] = [];
+    for (let index = 0; index < runs.length; index += 2) {
+      const left = runs[index]!;
+      const right = runs[index + 1];
+      if (!right) {
+        merged.push(left);
+        continue;
+      }
+      const out: T[] = [];
+      let i = 0;
+      let j = 0;
+      while (i < left.length || j < right.length) {
+        if (coldStartSliceSpent(sliceStarted)) {
+          await yieldToEventLoop();
+          sliceStarted = performance.now();
+        }
+        out.push(j >= right.length || (i < left.length && compare(left[i]!, right[j]!) <= 0) ? left[i++]! : right[j++]!);
+      }
+      merged.push(out);
+    }
+    runs = merged;
+  }
+  return runs[0] ?? [];
+}
+
 /** Leave scheduling headroom below the maximum compile slice duration. */
+
 export async function yieldCompileSlice(elapsedMs: number): Promise<boolean> {
   if (elapsedMs < COMPILE_SLICE_MAX_MS / 2) return false;
   noteAdmittedWriteProgress();

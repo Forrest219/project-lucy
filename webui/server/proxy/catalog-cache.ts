@@ -54,6 +54,7 @@ export const catalogCacheTestHooks: {
   l2MaxTotalBytes?: number;
   beforeBuild?: () => Promise<void>;
   duringReconcileLoad?: () => Promise<void>;
+  afterBuild?: () => Promise<void>;
 } = {};
 
 interface L1Entry {
@@ -133,6 +134,7 @@ export function resetCatalogCacheForTests(): void {
   delete catalogCacheTestHooks.l2MaxTotalBytes;
   delete catalogCacheTestHooks.beforeBuild;
   delete catalogCacheTestHooks.duringReconcileLoad;
+  delete catalogCacheTestHooks.afterBuild;
 }
 
 function clearL2(): void {
@@ -427,6 +429,7 @@ function sharedCatalogBuild(
     await catalogCacheTestHooks.beforeBuild?.();
     countEntryPerf("catalogPayloadBuilds");
     const { payload, validEpoch } = await buildCatalogPayload(identity, { timings }, semanticLayerRoot, startEpoch);
+    await catalogCacheTestHooks.afterBuild?.();
     if (
       validEpoch !== null &&
       resetGeneration === startResetGeneration &&

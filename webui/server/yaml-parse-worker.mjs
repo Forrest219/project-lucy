@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { parentPort } from "node:worker_threads";
 import { parse, parseDocument } from "yaml";
 
@@ -13,15 +14,68 @@ function serializeError(error) {
   };
 }
 
-function handleParse(text, json) {
+const ESCAPE_SLICE = 65536;
+
+// Escaped UTF-8 bytes of `text` as a JSON string, counted slice by slice; stops once over `budget`.
+function escapedBytes(text, budget) {
+  if (text.length > budget) return budget + 1;
+  let bytes = 2;
+  for (let start = 0; start < text.length && bytes <= budget; start += ESCAPE_SLICE) {
+    bytes += Buffer.byteLength(JSON.stringify(text.slice(start, start + ESCAPE_SLICE))) - 2;
+  }
+  return bytes;
+}
+
+// Bounded pre-check before JSON.stringify: YAML aliases share objects and expand when serialized;
+// strings and keys count as their escaped UTF-8 bytes.
+// Mirrors `jsonCompileFits` in compiled-manifest-store.ts.
+function jsonCompileFits(value, maxBytes) {
+  const seen = new Set();
+  const stack = [value];
+  let bytes = 0;
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (node === null || typeof node !== "object") {
+      bytes += typeof node === "string" ? escapedBytes(node, maxBytes - bytes) : 24;
+    } else {
+      if (seen.has(node)) return false;
+      seen.add(node);
+      bytes += 2;
+      for (const key of Object.keys(node)) {
+        bytes += escapedBytes(key, maxBytes - bytes) + 2;
+        stack.push(node[key]);
+      }
+    }
+    if (bytes > maxBytes) return false;
+  }
+  return true;
+}
+
+// The JSON text of `value` when it survives a JSON round trip unchanged (REQ-0173 SC-10 compiled Manifest).
+function compiledPayload(value, maxBytes) {
+  try {
+    if (!jsonCompileFits(value, maxBytes)) return undefined;
+    const payload = JSON.stringify(value);
+    return payload !== undefined && isDeepStrictEqual(JSON.parse(payload), value) ? payload : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function handleParse(text, json, compiledMaxBytes) {
+  let value;
   if (!json) {
-    return { ok: true, value: parse(text) };
+    value = parse(text);
+  } else {
+    const document = parseDocument(text, { prettyErrors: true });
+    if (document.errors.length > 0) {
+      throw document.errors[0];
+    }
+    value = document.toJSON();
   }
-  const document = parseDocument(text, { prettyErrors: true });
-  if (document.errors.length > 0) {
-    throw document.errors[0];
-  }
-  return { ok: true, value: document.toJSON() };
+  return compiledMaxBytes > 0
+    ? { ok: true, value, compiledPayload: compiledPayload(value, compiledMaxBytes) }
+    : { ok: true, value };
 }
 
 function handleParseManifest(text) {
@@ -61,9 +115,13 @@ function handleParseManifest(text) {
 }
 
 parentPort?.on("message", (task) => {
-  const { id, op, text, json } = task;
+  const { id, op, text, json, compiledMaxBytes } = task;
   try {
-    const result = op === "parseManifest" ? handleParseManifest(text) : handleParse(text, Boolean(json));
+    const result = op === "parseManifest"
+      ? handleParseManifest(text)
+      : op === "parseJson"
+        ? { ok: true, value: JSON.parse(text) }
+        : handleParse(text, Boolean(json), Number(compiledMaxBytes) || 0);
     parentPort.postMessage({ id, ok: true, result });
   } catch (error) {
     parentPort.postMessage({ id, ok: false, error: serializeError(error) });

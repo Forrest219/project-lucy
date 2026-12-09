@@ -170,6 +170,28 @@ describe("REQ-0173 SC-13 catalog payload single-flight", () => {
     expect(readEntryPerfCounters().catalogPayloadBuilds).toBe(2);
   });
 
+  it("an older-generation build finishing last never replaces the newer generation's cached payload", async () => {
+    const schemaPath = path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml");
+    const staleDone = deferred();
+    let builds = 0;
+    catalogCacheTestHooks.afterBuild = async () => {
+      builds += 1;
+      if (builds === 1) await staleDone.promise;
+    };
+    const stale = cachedLucyCatalog(IDENTITY);
+    for (let waited = 0; builds < 1 && waited < 5000; waited += 5) await new Promise((resolve) => setTimeout(resolve, 5));
+    await writeFile(schemaPath, SCHEMA_YAML.replace('"Alpha"', '"Beta"'), "utf8");
+    bumpCatalogEpoch();
+    const fresh = await cachedLucyCatalog(IDENTITY);
+    staleDone.resolve();
+    const staleResult = await stale;
+    expect(JSON.stringify(staleResult)).toContain("Alpha");
+    expect(JSON.stringify(fresh)).toContain("Beta");
+    const next = await cachedLucyCatalog(IDENTITY);
+    expect(next).toEqual(fresh);
+    expect(readEntryPerfCounters().catalogPayloadBuilds).toBe(2);
+  });
+
   it("a build whose every waiter left still counts as detached work until it actually ends", async () => {
     const gate = deferred();
     catalogCacheTestHooks.beforeBuild = () => gate.promise;

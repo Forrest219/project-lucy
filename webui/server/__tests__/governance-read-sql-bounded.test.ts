@@ -142,8 +142,13 @@ describe("REQ-0173 SC-12 governance read SQL bounds", () => {
       VALUES (?, 'bulk', 'lucy_query', 'ok', 1, ?, 'p', ?)`);
     insert.run("2026-12-01T00:00:00.000Z", "first", many[0]);
     insert.run("2026-12-02T00:00:00.000Z", "last", many[4000]);
-    const business = await getLastBusinessUseMap([bulk]);
-    const lastUsed = await getLastUsedMap(["bulk"], undefined, [bulk]);
+    const { result: [business, lastUsed], sql } = await captureSql(db, async () => [
+      await getLastBusinessUseMap([bulk]),
+      await getLastUsedMap(["bulk"], undefined, [bulk])
+    ] as const);
+    const chunks = sql.filter((text) => text.includes("WITH configured(user_id, token_hash_prefix)"));
+    expect(chunks).toHaveLength(4);
+    for (const text of chunks) expect((text.match(/\(\?,\?\)/g) ?? []).length).toBeLessThanOrEqual(4000);
     expect(business.get("bulk")?.get(many[0]!)).toBe("2026-12-01T00:00:00.000Z");
     expect(business.get("bulk")?.get(many[4000]!)).toBe("2026-12-02T00:00:00.000Z");
     expect(lastUsed.get("bulk")?.get(many[4000]!)?.lastUsed).toBe("2026-12-02T00:00:00.000Z");
