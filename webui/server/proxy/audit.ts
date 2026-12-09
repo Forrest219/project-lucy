@@ -6,7 +6,12 @@ import { resolveProjectRoot } from "../project.js";
 import { redactStorageDetail } from "../security/redaction.js";
 import { AUDIT_WAL_AUTOCHECKPOINT_PAGES, prepareTraceDatabase } from "../trace/evidence.js";
 import { resolveSourceRefsForTables } from "./acl.js";
-import { scrubArgsSummaryJson, storeQuestionPreviewEnabled } from "./audit-privacy.js";
+import {
+  buildStoredInquiryQuestion,
+  INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS,
+  scrubArgsSummaryJson,
+  storeQuestionPreviewEnabled
+} from "./audit-privacy.js";
 import {
   classifyAuditEvent,
   CLASSIFICATION_VERSION_V2P5,
@@ -2484,6 +2489,14 @@ export interface ConversationTurnRecord {
   capturePath?: "begin" | "param";
   /** REQ-0218 D9 — 宿主显式追问标记；`undefined` 表示未声明。 */
   followUp?: boolean;
+  /** REQ-0218 D12 — 清洗截断后的原文；隐私开关关闭时为 null。 */
+  questionText?: string | null;
+  /** REQ-0218 D12 — 凭据清洗命中次数；隐私开关关闭时为 null。 */
+  questionScrubHits?: number | null;
+  /** REQ-0218 D13 — 隐私开关关闭标记（1）；打开时为 null。 */
+  questionTextSuppressed?: number | null;
+  /** REQ-0218 D8 — 比较键；隐私开关关闭时不落库。 */
+  compareKey?: string | null;
   /** REQ-0218 D12 — 原文码点长度（原文存储由 Plan 步骤 5 落地）。 */
   questionOriginalLength?: number;
   questionTruncated?: boolean;
@@ -2494,7 +2507,8 @@ let conversationTurnInsertStmt: Database.Statement | null = null;
 const REPORTED_QUESTION_SOURCES_SQL = "('reported', 'reported_tool')";
 const INQUIRY_ACTIVE_WINDOW_MS = 30 * 60 * 1000;
 const INQUIRY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-export const INQUIRY_QUESTION_MAX_CODEPOINTS = 8000;
+export const INQUIRY_QUESTION_MAX_CODEPOINTS =
+  INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS;
 
 export interface ConversationTurnLookup {
   turnId: string;
@@ -2641,10 +2655,12 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
     conversationTurnInsertStmt = database.prepare(`
       INSERT INTO conversation_turns
         (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no,
-         capture_path, prev_inquiry_id, prev_inquiry_no, relation, follow_up_of, question_original_length, question_truncated)
+         capture_path, prev_inquiry_id, prev_inquiry_no, relation, follow_up_of, question_original_length, question_truncated,
+         question_text, question_scrub_hits, question_text_suppressed, compare_key)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo,
-         @capturePath, @prevInquiryId, @prevInquiryNo, @relation, @followUpOf, @questionOriginalLength, @questionTruncated)
+         @capturePath, @prevInquiryId, @prevInquiryNo, @relation, @followUpOf, @questionOriginalLength, @questionTruncated,
+         @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey)
     `);
   }
   const persist = database.transaction(() => {
@@ -2673,7 +2689,11 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       relation: relation.relation,
       followUpOf: relation.followUpOf,
       questionOriginalLength: record.questionOriginalLength ?? null,
-      questionTruncated: record.questionTruncated == null ? null : (record.questionTruncated ? 1 : 0)
+      questionTruncated: record.questionTruncated == null ? null : (record.questionTruncated ? 1 : 0),
+      questionText: record.questionText ?? null,
+      questionScrubHits: record.questionScrubHits ?? null,
+      questionTextSuppressed: record.questionTextSuppressed ?? null,
+      compareKey: record.compareKey ?? null
     });
     conversationTurnInsertStmt!.run(row);
   });
@@ -2744,14 +2764,21 @@ function inquiryRequestSignature(input: {
 }): string {
   const followKey = input.followUp === undefined ? null : input.followUp;
   const intentKey = input.text === undefined
-    ? (typeof input.intentSummary === "string" && input.intentSummary.trim()
-        ? input.intentSummary.trim()
-        : null)
+    ? (typeof input.intentSummary === "string" ? input.intentSummary.trim() : null)
     : null;
-  const canonical = input.previewEnabled && input.text !== undefined
-    ? ["compare", input.tool, input.capturePath, inquiryCompareKey(input.text), followKey]
-    : ["length", input.tool, input.capturePath,
-        input.text === undefined ? -1 : Array.from(input.text).length, followKey, intentKey];
+  const textKey = input.text === undefined
+    ? { kind: "none", value: null }
+    : input.previewEnabled
+      ? { kind: "compare", value: inquiryCompareKey(input.text) }
+      : { kind: "length", value: Array.from(input.text).length };
+  const canonical = {
+    format: "inq-sig-v1",
+    tool: input.tool,
+    capturePath: input.capturePath,
+    text: textKey,
+    followUp: followKey,
+    intentSummary: intentKey
+  };
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
 
@@ -2838,6 +2865,9 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
   const compareKey = previewEnabled && input.text !== undefined
     ? inquiryCompareKey(input.text)
     : null;
+  const storedQuestion = previewEnabled && input.text !== undefined
+    ? buildStoredInquiryQuestion(input.text)
+    : null;
   const requestId = normalizeInquiryRequestId(input.rpcRequestId);
   const signature = inquiryRequestSignature({
     tool: input.tool,
@@ -2849,10 +2879,16 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
   });
   const createdIso = new Date(now).toISOString();
   const codePointLength = input.text === undefined ? null : Array.from(input.text).length;
-  const questionOriginalLength = codePointLength ?? input.questionOriginalLength ?? null;
-  const questionTruncated = codePointLength === null
-    ? (input.questionTruncated == null ? null : (input.questionTruncated ? 1 : 0))
-    : (codePointLength > INQUIRY_QUESTION_MAX_CODEPOINTS ? 1 : 0);
+  const questionOriginalLength =
+    storedQuestion?.originalLength ?? codePointLength ?? input.questionOriginalLength ?? null;
+  const questionTruncated = storedQuestion
+    ? (storedQuestion.truncated ? 1 : 0)
+    : codePointLength === null
+      ? (input.questionTruncated == null ? null : (input.questionTruncated ? 1 : 0))
+      : (codePointLength > INQUIRY_QUESTION_MAX_CODEPOINTS ? 1 : 0);
+  const questionText = storedQuestion?.text ?? null;
+  const questionScrubHits = storedQuestion?.scrubHits ?? null;
+  const questionTextSuppressed = !previewEnabled && input.text !== undefined ? 1 : null;
 
   const insert = (): ConversationTurnLookup => {
     const prev = latestReportedTurnRow(database, {
@@ -2872,6 +2908,9 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       intentSummary: input.intentSummary ?? null,
       capturePath: input.capturePath,
       compareKey,
+      questionText,
+      questionScrubHits,
+      questionTextSuppressed,
       questionOriginalLength,
       questionTruncated,
       createdAt: createdIso,
@@ -2884,11 +2923,13 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       INSERT INTO conversation_turns
         (turn_id, session_id, user_id, token_hash_prefix, platform, client,
          question_summary, question_source, capture_path, compare_key,
+         question_text, question_scrub_hits, question_text_suppressed,
          question_original_length, question_truncated, created_at, inquiry_no,
          prev_inquiry_id, prev_inquiry_no, relation, follow_up_of)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client,
          @intentSummary, 'reported', @capturePath, @compareKey,
+         @questionText, @questionScrubHits, @questionTextSuppressed,
          @questionOriginalLength, @questionTruncated, @createdAt, @inquiryNo,
          @prevInquiryId, @prevInquiryNo, @relation, @followUpOf)
     `).run(row);
@@ -2918,6 +2959,16 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
   }
 
   const sessionKey = inquirySessionKey({ userId: input.userId, tokenHashPrefix, sessionId });
+  const saveRegistration = (resultInquiryId: string): void => {
+    // 无 JSON-RPC 请求 ID 时仍要写活动记录；用固定合成键避免污染宿主请求 ID 空间。
+    saveInquiryRequestRecord(database, {
+      sessionKey,
+      requestId: requestId ?? `~activity~:${resultInquiryId}`,
+      signature,
+      resultInquiryId,
+      createdAt: createdIso
+    });
+  };
   const decide = database.transaction((): RegisterInquiryResult => {
     if (requestId) {
       const record = database.prepare(`
@@ -2953,30 +3004,14 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       && current.compareKey === compareKey
     ) {
       let inquiry = current;
-      if (requestId) {
-        saveInquiryRequestRecord(database, {
-          sessionKey,
-          requestId,
-          signature,
-          resultInquiryId: current.turnId,
-          createdAt: createdIso
-        });
-        // 请求记录也是活动时间；返回值与库内 MAX(created_at) 现值保持一致。
-        inquiry = { ...current, lastActivityAt: newerIso(current.lastActivityAt, createdIso) };
-      }
+      saveRegistration(current.turnId);
+      // 请求记录也是活动时间；返回值与库内 MAX(created_at) 现值保持一致。
+      inquiry = { ...current, lastActivityAt: newerIso(current.lastActivityAt, createdIso) };
       return { inquiry, merged: true, sessionMissing: false, replayed: false };
     }
 
     const inquiry = insert();
-    if (requestId) {
-      saveInquiryRequestRecord(database, {
-        sessionKey,
-        requestId,
-        signature,
-        resultInquiryId: inquiry.turnId,
-        createdAt: createdIso
-      });
-    }
+    saveRegistration(inquiry.turnId);
     return { inquiry, merged: false, sessionMissing: false, replayed: false };
   });
   return decide.immediate();

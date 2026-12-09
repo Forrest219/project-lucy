@@ -11,6 +11,10 @@ import path from "node:path";
 import { resolveProjectRoot } from "../project.js";
 import type { CanonicalSourceKey } from "./acl.js";
 import { canonicalSourceKeyDisplay, canonicalSourceKeyEquals } from "./acl.js";
+import {
+  buildStoredInquiryQuestion,
+  storeQuestionPreviewEnabled
+} from "./audit-privacy.js";
 
 export type SourceIdentity = CanonicalSourceKey;
 
@@ -43,6 +47,8 @@ export type SourceAmbiguityJourney = {
   generation: number;
   intentSummary: string | null;
   question: string | null;
+  /** REQ-0218 D12a — 旅程 `question` 的写入时间（不是 `updatedAt`）；旧文件缺省视为未写入。 */
+  questionWrittenAt?: string | null;
   /** O1 载体：完整 Source Identity。 */
   confirmedSourceKey: SourceIdentity | null;
   candidateSnapshot: AmbiguityCandidateSnapshot | null;
@@ -88,6 +94,7 @@ function emptyJourney(scopeKey: string, generation = NEVER_BEGUN_GENERATION_SENT
     generation,
     intentSummary: null,
     question: null,
+    questionWrittenAt: null,
     confirmedSourceKey: null,
     candidateSnapshot: null,
     userParticipation: null,
@@ -141,7 +148,14 @@ export async function readSourceAmbiguityJourneyResult(
   const read = await readJourneyFile(base, scopeKey);
   if (read.kind === "failed") return { ok: false, reason: read.reason };
   if (read.kind === "missing") return { ok: true, journey: emptyJourney(scopeKey) };
-  return { ok: true, journey: read.journey };
+  return {
+    ok: true,
+    journey: {
+      ...read.journey,
+      // 旧文件没有该列；按改造前记录视为未写入。
+      questionWrittenAt: read.journey.questionWrittenAt ?? null
+    }
+  };
 }
 
 export async function readSourceAmbiguityJourney(scopeKey: string): Promise<SourceAmbiguityJourney> {
@@ -155,6 +169,18 @@ export async function readSourceAmbiguityJourney(scopeKey: string): Promise<Sour
 /**
  * begin／supersede：写入词源，清掉旧确认／快照／用户证据，对齐 generation。
  */
+type ProcessJourneyQuestion = {
+  generation: number;
+  question: string;
+  writtenAt: string;
+};
+
+/**
+ * D12a ②：隐私开关关闭时，旅程原话只保留在进程内存中，按作用域与代次索引。
+ * 进程重启后为空；该作用域闸门只用意图摘要，直到下一次 begin。
+ */
+const processJourneyQuestions = new Map<string, ProcessJourneyQuestion>();
+
 export async function upsertJourneyOnBegin(input: {
   scopeKey: string;
   generation: number;
@@ -162,18 +188,56 @@ export async function upsertJourneyOnBegin(input: {
   question?: string | null;
 }): Promise<SourceAmbiguityJourney> {
   const base = await stateDir();
+  const previewEnabled = storeQuestionPreviewEnabled();
+  // D12a：与问询行共用 D12 存储值；不做空白规范化，只清洗凭据并按码点截断。
+  const question = typeof input.question === "string" && input.question.length > 0
+    ? buildStoredInquiryQuestion(input.question).text
+    : null;
+  const now = new Date().toISOString();
+  if (question) {
+    processJourneyQuestions.set(input.scopeKey, {
+      generation: input.generation,
+      question,
+      writtenAt: now
+    });
+  } else {
+    processJourneyQuestions.delete(input.scopeKey);
+  }
   const next: SourceAmbiguityJourney = {
     scopeKey: input.scopeKey,
     generation: input.generation,
     intentSummary: input.intentSummary,
-    question: input.question?.trim() ? input.question.trim() : null,
+    question: previewEnabled ? question : null,
+    questionWrittenAt: previewEnabled ? (question ? now : null) : null,
     confirmedSourceKey: null,
     candidateSnapshot: null,
     userParticipation: null,
-    updatedAt: new Date().toISOString()
+    updatedAt: now
   };
   await writeJourneyFile(base, next);
   return next;
+}
+
+/**
+ * D12a ③：闸门读取与写入同一存储值。
+ *
+ * - 本进程内有同代次内存值时优先使用（覆盖开关两态）；
+ * - 否则开关打开时读旅程文件；
+ * - 开关关闭时不读文件（重启后缺内存即只用意图摘要）。
+ */
+export function resolveJourneyQuestionForGate(
+  journey: SourceAmbiguityJourney,
+  generation: number
+): string | null {
+  const memory = processJourneyQuestions.get(journey.scopeKey);
+  if (memory && memory.generation === generation) return memory.question;
+  if (storeQuestionPreviewEnabled()) return journey.question;
+  return null;
+}
+
+/** 测试钩子：模拟进程重启，清空旅程原话的内存副本。 */
+export function resetSourceAmbiguityJourneyMemoryForTests(): void {
+  processJourneyQuestions.clear();
 }
 
 /** 门闩拒绝时持久化候选快照（§4.4）。 */
@@ -341,6 +405,7 @@ export function serializeSourceIdentity(key: SourceIdentity): string {
 
 export async function clearSourceAmbiguityJourney(scopeKey: string): Promise<void> {
   const base = await stateDir();
+  processJourneyQuestions.delete(scopeKey);
   const file = journeyFilePath(base, scopeKey);
   try {
     await rm(file, { force: true });

@@ -55,6 +55,86 @@ export function redactQuestionText(text: string): string {
     .replace(CN_MOBILE_RE, "[REDACTED]");
 }
 
+/**
+ * REQ-0218 D12 — 问询原文的专用存储上限（Unicode 码点）。
+ *
+ * 与 `query_preview` 的预览规则相互独立：原文不做空白规范化，也不套用
+ * `redactQuestionText` 对邮箱／手机号的遮盖。
+ */
+export const INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS = 8000;
+
+const INQUIRY_JSON_CREDENTIAL_RE =
+  /"(password|passwd|pwd|token|secret|api[_-]?key|authorization|credential)"\s*:\s*"(?:\\.|[^"\\])*"/gi;
+const INQUIRY_KEY_VALUE_CREDENTIAL_RE =
+  /\b(password|passwd|pwd|token|secret|api[_-]?key|credential)\s*[=:]\s*([^\s,;}"'\[\]]+)/gi;
+const INQUIRY_BEARER_TOKEN_RE = /\bBearer\s+([A-Za-z0-9._~+\/=\-]{8,})/gi;
+const INQUIRY_SK_TOKEN_RE = /\bsk-[A-Za-z0-9][A-Za-z0-9._-]{3,}\b/gi;
+
+/**
+ * REQ-0218 D12 — 原文凭据清洗。
+ *
+ * 只清洗凭据形态：裸 `sk-`／`Bearer` 令牌、`password=`／`token=` 键值、
+ * 嵌套 JSON 中的同类键。邮箱、手机号与业务内容原样保留。
+ */
+export function scrubInquiryQuestionCredentials(text: string): {
+  text: string;
+  hits: number;
+} {
+  let hits = 0;
+  const next = text
+    .replace(INQUIRY_JSON_CREDENTIAL_RE, (_match, key: string) => {
+      hits += 1;
+      return `"${key}":"[REDACTED]"`;
+    })
+    .replace(INQUIRY_BEARER_TOKEN_RE, (_match, _token: string) => {
+      hits += 1;
+      return "Bearer [REDACTED]";
+    })
+    .replace(INQUIRY_KEY_VALUE_CREDENTIAL_RE, (_match, key: string) => {
+      hits += 1;
+      return `${key}=[REDACTED]`;
+    })
+    .replace(INQUIRY_SK_TOKEN_RE, () => {
+      hits += 1;
+      return "[REDACTED]";
+    });
+  return { text: next, hits };
+}
+
+export type InquiryQuestionStorage = {
+  /** 清洗并按码点截断后的存储值；空白与换行原样保留。 */
+  text: string;
+  /** 清洗前的原始码点长度。 */
+  originalLength: number;
+  /** 清洗后的存储值是否超过上限。 */
+  truncated: boolean;
+  /** 凭据清洗命中次数。 */
+  scrubHits: number;
+};
+
+/**
+ * REQ-0218 D12 — 生成问询原文的存储值。
+ *
+ * 顺序固定：原文 → 凭据清洗 → 按 Unicode 码点截断。不经过现有预览脱敏规则。
+ */
+export function buildStoredInquiryQuestion(
+  text: string,
+  options?: { maxCodePoints?: number }
+): InquiryQuestionStorage {
+  const maxCodePoints =
+    options?.maxCodePoints ?? INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS;
+  const originalLength = Array.from(text).length;
+  const scrubbed = scrubInquiryQuestionCredentials(text);
+  const points = Array.from(scrubbed.text);
+  const truncated = points.length > maxCodePoints;
+  return {
+    text: truncated ? points.slice(0, maxCodePoints).join("") : scrubbed.text,
+    originalLength,
+    truncated,
+    scrubHits: scrubbed.hits
+  };
+}
+
 export function looksLikeSql(text: string): boolean {
   const t = text.trim();
   if (!t) return false;

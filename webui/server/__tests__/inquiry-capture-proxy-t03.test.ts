@@ -256,7 +256,8 @@ describe("REQ-0218 T03 — Proxy 采集分流与归属", () => {
         expect(turn).toMatchObject({
           session_id: MCP_SESSION,
           capture_path: "param",
-          question_text: null,
+          // REQ-0218 D12：原文落库，仅清洗凭据；换行与连续空格保留。
+          question_text: "华东区第三季度销售额\n保留换行与   连续空格 [REDACTED]",
           question_original_length: Array.from(QUESTION).length,
           question_truncated: 0
         });

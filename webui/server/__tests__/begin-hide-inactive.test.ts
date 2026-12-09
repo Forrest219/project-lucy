@@ -824,12 +824,12 @@ describe("REQ-0218 T02 — 服务端超长截断元数据", () => {
           question_summary: "长问题",
           question_original_length: 8001,
           question_truncated: 1,
-          question_text: null
+          question_text: "测".repeat(8000)
         });
         expect(read(shortKey)).toMatchObject({
           question_original_length: 3,
           question_truncated: 0,
-          question_text: null
+          question_text: "三个字"
         });
         expect(read(noQuestionKey)).toMatchObject({
           question_original_length: null,

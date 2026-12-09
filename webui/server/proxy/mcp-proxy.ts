@@ -63,7 +63,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, type AccessLogSourceRecord, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, type AccessLogSourceRecord, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -76,6 +76,7 @@ import {
   questionPreviewMaxChars,
   storeQuestionPreviewEnabled,
   buildQueryPreview,
+  buildStoredInquiryQuestion,
   QUERY_PREVIEW_MAX_CODEPOINTS
 } from "./audit-privacy.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
@@ -1740,19 +1741,6 @@ async function resolveBeginListVisibility(
   const canRegister = await canRegisterInquiry(identity, sessionId, turnId);
   return { participation, canRegister, hideBegin: !canRegister };
 }
-
-function inquiryQuestionCaptureMetadata(text: string | undefined): {
-  questionOriginalLength?: number;
-  questionTruncated?: boolean;
-} {
-  if (typeof text !== "string") return {};
-  const codePoints = Array.from(text);
-  return {
-    questionOriginalLength: codePoints.length,
-    questionTruncated: codePoints.length > INQUIRY_QUESTION_MAX_CODEPOINTS
-  };
-}
-
 
 function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, args: Record<string, unknown>): Buffer {
   const params = parsed.params && typeof parsed.params === "object" && !Array.isArray(parsed.params)
@@ -8122,7 +8110,18 @@ async function buildDenialRepairPayload(
       const sessionMissing = !sessionId;
       const storePreview = storeQuestionPreviewEnabled();
       const rawQuestion = inquiryCapture?.text;
-      const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
+      // REQ-0218 D12/D12a：原文存储值与旅程原话共用同一清洗、截断结果。
+      const storedQuestion = rawQuestion === undefined
+        ? undefined
+        : buildStoredInquiryQuestion(rawQuestion);
+      const questionText = storePreview ? (storedQuestion?.text ?? null) : null;
+      const questionScrubHits = storePreview ? (storedQuestion?.scrubHits ?? null) : null;
+      const questionTextSuppressed =
+        !storePreview && rawQuestion !== undefined ? 1 : null;
+      const activeCompareKey =
+        storePreview && rawQuestion !== undefined ? inquiryCompareKey(rawQuestion) : null;
+      const questionOriginalLength = storedQuestion?.originalLength;
+      const questionTruncated = storedQuestion?.truncated;
       const maxChars = questionPreviewMaxChars();
       const questionPreview = storePreview && rawQuestion ? redactQuestionText(rawQuestion).slice(0, maxChars) : undefined;
       const questionHash = storePreview && rawQuestion ? createHash("sha256").update(rawQuestion).digest("hex") : undefined;
@@ -8236,7 +8235,12 @@ async function buildDenialRepairPayload(
               redactionVersion: "v1",
               capturePath: "begin",
               followUp: inquiryCapture?.followUp,
-              ...questionCapture
+              questionText,
+              questionScrubHits,
+              questionTextSuppressed,
+              compareKey: activeCompareKey,
+              questionOriginalLength,
+              questionTruncated
             });
           } catch (err) {
             console.error("[lucy-proxy] failed to write conversation turn", err);
@@ -8286,7 +8290,7 @@ async function buildDenialRepairPayload(
             scopeKey: sagScope,
             generation: committed.record?.generation ?? 1,
             intentSummary,
-            question: rawQuestion ?? null
+            question: storedQuestion?.text ?? null
           });
           return { ok: true as const, previousTurnId: begun.previousTurnId };
         })

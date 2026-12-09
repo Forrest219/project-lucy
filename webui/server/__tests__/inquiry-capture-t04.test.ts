@@ -361,6 +361,41 @@ describe("REQ-0218 T04b — 宿主重试、begin 签名与无会话事务", () =
     expect(record).toEqual({ result_inquiry_id: "lucy_rec_t04_begin_2" });
   });
 
+  it("空串 intentSummary 与缺省 intentSummary 是可区分的签名", async () => {
+    const first = await audit.registerInquiry(baseInput({
+      capturePath: "begin",
+      tool: "lucy_begin_question",
+      rpcRequestId: "begin-empty-intent",
+      correlationKey: "lucy_rec_t04_begin_empty_1"
+    }));
+    const emptyIntent = await audit.registerInquiry(baseInput({
+      capturePath: "begin",
+      tool: "lucy_begin_question",
+      intentSummary: "",
+      rpcRequestId: "begin-empty-intent",
+      correlationKey: "lucy_rec_t04_begin_empty_2",
+      now: NOW + 1000
+    }));
+    const retryEmpty = await audit.registerInquiry(baseInput({
+      capturePath: "begin",
+      tool: "lucy_begin_question",
+      intentSummary: "",
+      rpcRequestId: "begin-empty-intent",
+      correlationKey: "lucy_rec_t04_begin_empty_3",
+      now: NOW + 2000
+    }));
+
+    expect(first).toMatchObject({ replayed: false, merged: false });
+    expect(emptyIntent).toMatchObject({
+      replayed: false,
+      inquiry: { turnId: "lucy_rec_t04_begin_empty_2" }
+    });
+    expect(retryEmpty).toMatchObject({
+      replayed: true,
+      inquiry: { turnId: "lucy_rec_t04_begin_empty_2" }
+    });
+  });
+
   it("无会话登记不写请求记录，每次分配独立序号", async () => {
     const first = await audit.registerInquiry(baseInput({
       sessionId: null,
@@ -381,6 +416,38 @@ describe("REQ-0218 T04b — 宿主重试、begin 签名与无会话事务", () =
     expect(first.inquiry.inquiryNo).not.toBe(second.inquiry.inquiryNo);
     expect(readRows(`SELECT request_id FROM inquiry_registration_requests`)).toHaveLength(0);
   });
+
+  it("无 requestId 的归并也刷新活动时间", async () => {
+    const first = await audit.registerInquiry(baseInput({
+      text: "无请求 ID 文本",
+      correlationKey: "lucy_rec_t04_no_request_id"
+    }));
+    const merged = await audit.registerInquiry(baseInput({
+      text: "无请求 ID 文本",
+      correlationKey: "lucy_rec_t04_no_request_id_ignored",
+      now: NOW + 30 * MINUTE
+    }));
+    const stillMerged = await audit.registerInquiry(baseInput({
+      text: "无请求 ID 文本",
+      correlationKey: "lucy_rec_t04_no_request_id_ignored_2",
+      now: NOW + 60 * MINUTE
+    }));
+    const expired = await audit.registerInquiry(baseInput({
+      text: "无请求 ID 文本",
+      correlationKey: "lucy_rec_t04_no_request_id_expired",
+      now: NOW + 90 * MINUTE + 1
+    }));
+
+    expect(first.inquiry.turnId).toBe("lucy_rec_t04_no_request_id");
+    expect(merged).toMatchObject({ merged: true, inquiry: { turnId: "lucy_rec_t04_no_request_id" } });
+    expect(merged.inquiry.lastActivityAt).toBe(new Date(NOW + 30 * MINUTE).toISOString());
+    expect(stillMerged).toMatchObject({ merged: true, inquiry: { turnId: "lucy_rec_t04_no_request_id" } });
+    expect(stillMerged.inquiry.lastActivityAt).toBe(new Date(NOW + 60 * MINUTE).toISOString());
+    expect(expired).toMatchObject({
+      merged: false,
+      inquiry: { turnId: "lucy_rec_t04_no_request_id_expired" }
+    });
+  });
 });
 
 describe("REQ-0218 T04b — 活动时间热路径索引", () => {
@@ -397,7 +464,9 @@ describe("REQ-0218 T04b — 活动时间热路径索引", () => {
        WHERE r.result_inquiry_id = ?`,
       "lucy_rec_t04_index_probe"
     );
-    expect(plan.map((row) => row.detail).join("\n")).toContain("idx_irr_result_inquiry");
+    const details = plan.map((row) => row.detail).join("\n");
+    expect(details).toMatch(/SEARCH .*USING (COVERING )?INDEX idx_irr_result_inquiry/);
+    expect(details).not.toMatch(/SCAN inquiry_registration_requests/);
   });
 });
 
