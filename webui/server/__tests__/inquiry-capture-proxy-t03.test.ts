@@ -351,6 +351,42 @@ describe("REQ-0218 T03 — Proxy 采集分流与归属", () => {
     }
   });
 
+  it("非 lucy_query 工具同样从上游参数摘除 question/followUp", async () => {
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>((resolve) => server.listen(0, host, () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      const baseArgs = {
+        connectionId: CONNECTION,
+        sourceName: `${CONNECTION}.superstore_orders`
+      };
+      await callTool(port, "t04-read-source-with", "lucy_read_source", {
+        ...baseArgs,
+        question: QUESTION,
+        followUp: true
+      });
+      await callTool(port, "t04-read-source-without", "lucy_read_source", baseArgs);
+
+      expect(capturedArgs.length).toBeGreaterThanOrEqual(2);
+      expect(capturedArgs[0]).toEqual(capturedArgs[1]);
+      expect(JSON.stringify(capturedArgs)).not.toContain("question");
+      expect(JSON.stringify(capturedArgs)).not.toContain("followUp");
+      expect(JSON.stringify(capturedArgs)).not.toContain("华东区");
+
+      for (const requestId of ["t04-read-source-with", "t04-read-source-without"]) {
+        const auditRow = await waitForAuditRow(requestId);
+        expect(String(auditRow.args_summary ?? "")).not.toContain("question");
+        expect(String(auditRow.args_summary ?? "")).not.toContain("followUp");
+        expect(String(auditRow.args_summary ?? "")).not.toContain("华东区");
+      }
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
+  });
+
   it("legacy 预算不把新登记的 lucy_rec_ 问询行当作 turn", async () => {
     const previousScope = process.env.LUCY_QUESTION_BUDGET_SCOPE;
     process.env.LUCY_QUESTION_BUDGET_SCOPE = "legacy";

@@ -63,7 +63,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, writeRegisteredInquiryTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, type AccessLogSourceRecord, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, type AccessLogSourceRecord, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -5884,7 +5884,9 @@ async function handlePostTraced(
         platform: requestMeta.lucyPlatform,
         client: identity.client,
         capture: inquiryCapture,
-        headerKey: explicitTurnId ?? undefined
+        headerKey: explicitTurnId ?? undefined,
+        rpcRequestId: requestId,
+        tool: toolName
       });
     } catch (err) {
       // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
@@ -6332,11 +6334,14 @@ async function writeCertifiedRouteResponse(
     // P1-74 / D7：计费问数身份即使未显式授予 continue，也按数据问数能力获得逃生可达。
     const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
     const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
+    // T03b P2：certified-route 与既有入口共用同一 legacy 兜底作用域；
+    // stable 模式由 identityKey/sessionId 覆盖，fallbackScope 不参与。
+    const budgetScope = `${identity.tokenHashPrefix ?? "no-token"}:${requestMeta.lucySessionId ?? "no-session"}`;
     const budgetDecision = await questionBudget.consumePersisted(
       executionTurnId,
       Date.now(),
       undefined,
-      undefined,
+      budgetScope,
       {
         identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
         sessionId: requestMeta.lucySessionId,
@@ -7929,25 +7934,28 @@ async function buildDenialRepairPayload(
           return;
         }
         const rawQuestion = inquiryCapture?.text;
-        const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
-        const turnId = `lucy_rec_${randomUUID()}`;
-        const sessionMissing = !sessionId;
+        let turnId = "";
         let inquiryNo = 0;
+        let sessionMissing = !sessionId;
         try {
-          ({ inquiryNo } = await writeRegisteredInquiryTurn({
-            turnId,
+          const registered = await registerInquiry({
+            userId: identity.userId,
             // REQ-0218 D6 — 留痕会话值只取准入的 `mcp-session-id`，
             // 不取可能来自客户端自报的 `x-lucy-session-id`。
             sessionId,
-            userId: identity.userId,
             tokenHashPrefix: identity.tokenHashPrefix,
             platform: requestMeta.lucyPlatform,
             client: identity.client,
             intentSummary,
             capturePath: "begin",
+            tool: toolName,
+            text: rawQuestion,
             followUp: inquiryCapture?.followUp,
-            ...questionCapture
-          }));
+            rpcRequestId: requestId
+          });
+          turnId = registered.inquiry.turnId;
+          inquiryNo = registered.inquiry.inquiryNo ?? 0;
+          sessionMissing = registered.sessionMissing;
         } catch (err) {
           console.error("[lucy-proxy] failed to write registered inquiry turn", err);
           const responseBody = JSON.stringify({
