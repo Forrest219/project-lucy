@@ -13,7 +13,8 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  formatExternalAuditText
+  formatExternalAuditText,
+  formatAuditErrorWithExternal
 } from "../proxy/audit-privacy.js";
 import {
   observeSqlFields,
@@ -47,29 +48,22 @@ describe("REQ-0219 A3 §2.2 — SQL 三字段路径矩阵", () => {
     expect(fields.sqlExec).toBe("not_applicable");
   });
 
-  it("lucy_query 成功（KTX 路径）: sql_text 位置未验证、sql_sent=yes、sql_exec=ok", () => {
+  it("lucy_query（KTX 路径）: sql_text 位置未验证、sql_sent=unknown、sql_exec=unknown", () => {
     // 步骤 0 未做 → KTX_SQL_POSITION_TABLE 为空 → position_not_verified
+    // §2.2 KTX 行：无数据库侧证据 → sql_sent/sql_exec 一律 unknown（P1-1）
     expect(KTX_SQL_POSITION_TABLE["lucy_query"]).toBeUndefined();
     const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok" });
     expect(fields.sqlText).toBeNull();
     expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
-    // §2.2 KTX 行：outcome=ok → sql_sent=yes
-    expect(fields.sqlSent).toBe("yes");
-    // §2.2 KTX 行：outcome=ok → sql_exec=ok
-    expect(fields.sqlExec).toBe("ok");
+    // KTX 路径无数据库侧证据，不得由 outcome 推断
+    expect(fields.sqlSent).toBe("unknown");
+    expect(fields.sqlExec).toBe("unknown");
   });
 
-  it("lucy_query 数据库执行失败（KTX 路径）: sql_sent=yes、sql_exec=failed", () => {
-    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "error", isDbError: true });
+  it("lucy_query 失败（KTX 路径）: sql_sent=unknown、sql_exec=unknown（无数据库侧证据）", () => {
+    // §2.2 KTX 行：outcome=error、isDbError 均不构成数据库侧证据
+    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "error" });
     expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
-    // §2.2 KTX 行：明示数据库错误 → sql_sent=yes
-    expect(fields.sqlSent).toBe("yes");
-    // §2.2 KTX 行：明示数据库错误 → sql_exec=failed
-    expect(fields.sqlExec).toBe("failed");
-  });
-
-  it("lucy_query 上游非数据库错误（KTX 路径）: sql_sent=unknown、sql_exec=unknown", () => {
-    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "error", isDbError: false });
     expect(fields.sqlSent).toBe("unknown");
     expect(fields.sqlExec).toBe("unknown");
   });
@@ -179,13 +173,13 @@ describe("REQ-0219 A3 §2.2 — SQL 三字段路径矩阵", () => {
     expect(Buffer.byteLength(fields.sqlText!.text, "utf8")).toBeLessThanOrEqual(AUDIT_SQL_MAX_BYTES);
   });
 
-  it("内部路由（forwardAuthorizedLucyQuery 走 KTX）: 与直连 KTX 相同规则", () => {
+  it("内部路由（forwardAuthorizedLucyQuery 走 KTX）: sql_sent=unknown（无数据库侧证据）", () => {
     // lucy_certified_route / lucy_report_template 走 forwardAuthorizedLucyQuery
-    // 实际目标 KTX → 按 KTX 路径规则
+    // 实际目标 KTX → 按 KTX 路径规则（无数据库侧证据，一律 unknown）
     const fields = observeSqlFields({ toolName: "lucy_certified_route", outcome: "ok" });
     expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
-    expect(fields.sqlSent).toBe("yes");
-    expect(fields.sqlExec).toBe("ok");
+    expect(fields.sqlSent).toBe("unknown");
+    expect(fields.sqlExec).toBe("unknown");
   });
 
   it("lucy_read_source 被拒（denied）: not_applicable（工具本身无 SQL）", () => {
@@ -440,5 +434,126 @@ describe("REQ-0219 A3 — KTX SQL 位置表（步骤 0 实测后填写）", () =
     expect(fields.sqlMissingReason).toBeDefined();
     expect(["position_not_verified", "tool_not_applicable", "denied_before_upstream", "upstream_no_sql", "buffer_overflow", "hive_sql_from_args"])
       .toContain(fields.sqlMissingReason);
+  });
+});
+
+// ─── P2: formatAuditErrorWithExternal ────────────────────────────────────────
+
+describe("REQ-0219 A3b — formatAuditErrorWithExternal", () => {
+  it("保留 Lucy 前缀，外部文本变占位", () => {
+    const result = formatAuditErrorWithExternal("upstream_unavailable", "ECONNREFUSED 127.0.0.1:9999");
+    expect(result).toMatch(/^upstream_unavailable:\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+    expect(result).not.toContain("ECONNREFUSED");
+  });
+
+  it("哨兵不出现在前缀+外部组合中", () => {
+    const result = formatAuditErrorWithExternal("tools_list_filter_failed", `SyntaxError: ${SENTINEL}`);
+    expect(result).not.toContain(SENTINEL);
+    expect(result.startsWith("tools_list_filter_failed:")).toBe(true);
+  });
+});
+
+// ─── P2: access_log 新列幂等迁移验证 ─────────────────────────────────────────
+import Database from "better-sqlite3";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { afterEach, beforeEach } from "vitest";
+
+describe("REQ-0219 A3b — access_log 新列幂等迁移（旧库无新列）", () => {
+  let tmpDir: string;
+  let dbPath: string;
+
+  beforeEach(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), "lucy-a3b-migration-"));
+    dbPath = join(tmpDir, "audit.sqlite");
+  });
+
+  afterEach(() => {
+    try { rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+  });
+
+  it("旧库（无 sql_text 等列）可幂等迁移，写入并读取新列", async () => {
+    // 建立旧库基线（与 proxy-audit.test.ts 一致，不含 sql_* 和 av_* 列）
+    const oldDb = new Database(dbPath);
+    try {
+      oldDb.exec(`
+        CREATE TABLE access_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ts TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          client TEXT,
+          tool TEXT NOT NULL,
+          tables TEXT,
+          args_summary TEXT,
+          outcome TEXT NOT NULL,
+          error_detail TEXT,
+          duration_ms INTEGER NOT NULL,
+          request_id TEXT NOT NULL
+        );
+        CREATE TABLE conversation_turns (
+          turn_id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          token_hash_prefix TEXT,
+          platform TEXT,
+          client TEXT,
+          question_hash TEXT,
+          question_preview TEXT,
+          question_summary TEXT,
+          question_source TEXT NOT NULL,
+          redaction_version TEXT,
+          created_at TEXT NOT NULL
+        );
+      `);
+    } finally {
+      oldDb.close();
+    }
+
+    // 通过 writeLog 触发幂等迁移
+    process.env.LUCY_AUDIT_DB = dbPath;
+    process.env.KTX_PROJECT_ROOT = tmpDir;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    // 写一个空配置文件
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(join(tmpDir, "ktx.yaml"), "connections: {}\n");
+
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const { writeLog, closeAuditDb } = await import("../proxy/audit.js");
+    try {
+      await writeLog({
+        ts: new Date().toISOString(),
+        userId: "test-user",
+        tool: "lucy_query",
+        outcome: "ok",
+        durationMs: 10,
+        requestId: "req-1",
+        sqlText: "SELECT 1",
+        sqlSent: "unknown",
+        sqlExec: "unknown",
+        sqlMissingReason: "position_not_verified"
+      });
+
+      // 验证新列已存在并可读
+      const readDb = new Database(dbPath, { readonly: true });
+      try {
+        const cols = (readDb.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>).map((r) => r.name);
+        for (const col of ["sql_text", "sql_missing_reason", "sql_sent", "sql_exec", "error_detail_replaced", "av_sources_json", "av_caliber_ref_json", "av_cutoff_status"]) {
+          expect(cols).toContain(col);
+        }
+        const row = readDb.prepare("SELECT sql_text, sql_sent, sql_exec FROM access_log WHERE tool='lucy_query'").get() as { sql_text: string | null; sql_sent: string | null; sql_exec: string | null } | undefined;
+        expect(row).toBeDefined();
+        expect(row!.sql_text).toBe("SELECT 1");
+        expect(row!.sql_sent).toBe("unknown");
+        expect(row!.sql_exec).toBe("unknown");
+      } finally {
+        readDb.close();
+      }
+    } finally {
+      closeAuditDb();
+      delete process.env.LUCY_AUDIT_DB;
+      delete process.env.KTX_PROJECT_ROOT;
+      delete process.env.LUCY_CONTENT_ROOT;
+    }
   });
 });

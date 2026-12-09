@@ -159,11 +159,24 @@ export type ObservedSqlFields = {
   sqlExec: SqlExecValue;
 };
 
+/** §2.2 验证 `sql_sent` 枚举值安全；未知值降级为 unknown。 */
+function safeSqlSent(v: string): SqlSentValue {
+  return (["yes", "no", "unknown", "not_applicable"] as const).includes(v as SqlSentValue)
+    ? v as SqlSentValue
+    : "unknown";
+}
+
+/** §2.2 验证 `sql_exec` 枚举值安全；未知值降级为 unknown。 */
+function safeSqlExec(v: string): SqlExecValue {
+  return (["ok", "failed", "not_executed", "unknown", "not_applicable"] as const).includes(v as SqlExecValue)
+    ? v as SqlExecValue
+    : "unknown";
+}
+
 /**
- * REQ-0219 D8 §2.2 — 按工具与路径计算 SQL 三字段。
+ * REQ-0219 D8 §2.2 — 按工具与路径计算 SQL 三字段（best-effort，失败时返回默认 unknown）。
  *
  * `outcome`: "ok" | "error" | "denied" | "budget_stop"
- * `isDbError`: KTX 返回明示数据库错误（isError=true in result）
  * `hiveTargetStatementState`: Hive 子进程 ExecuteStatement 应答状态（Hive 路径专用）
  * `hiveSql`: Hive 路径：Lucy 实际发给桥的 SQL
  * `bufferOverflow`: 缓冲读取超限早退
@@ -171,12 +184,26 @@ export type ObservedSqlFields = {
 export function observeSqlFields(options: {
   toolName: string;
   outcome: "ok" | "error" | "denied" | "budget_stop";
-  isDbError?: boolean;
   hiveTargetStatementState?: "sent" | "not_sent" | "unknown";
   hiveSql?: string;
   bufferOverflow?: boolean;
 }): ObservedSqlFields {
-  const { toolName, outcome, isDbError, hiveTargetStatementState, hiveSql, bufferOverflow } = options;
+  try {
+    return observeSqlFieldsInner(options);
+  } catch {
+    // 采集失败不影响主响应；保守 unknown
+    return { sqlText: null, sqlMissingReason: "position_not_verified", sqlSent: "unknown", sqlExec: "unknown" };
+  }
+}
+
+function observeSqlFieldsInner(options: {
+  toolName: string;
+  outcome: "ok" | "error" | "denied" | "budget_stop";
+  hiveTargetStatementState?: "sent" | "not_sent" | "unknown";
+  hiveSql?: string;
+  bufferOverflow?: boolean;
+}): ObservedSqlFields {
+  const { toolName, outcome, hiveTargetStatementState, hiveSql, bufferOverflow } = options;
 
   // ── 无 SQL 工具（lucy_read_source、lucy_catalog 等）────────────────────────
   const NO_SQL_TOOLS = new Set([
@@ -206,12 +233,8 @@ export function observeSqlFields(options: {
   }
 
   // ── lucy_explain_query（KTX 路径）──────────────────────────────────────────
+  // §2.2: explain 固定 sql_sent=no, sql_exec=not_executed（explain 本身不发库）。
   if (toolName === "lucy_explain_query") {
-    // sql_text：从 KTX 编译结果提取，位置未经 Docker 验证 → not_verified
-    const posEntry = (KTX_SQL_POSITION_TABLE[toolName] ?? {})[""] ?? "unavailable";
-    if (posEntry === "unavailable") {
-      return { sqlText: null, sqlMissingReason: "position_not_verified", sqlSent: "no", sqlExec: "not_executed" };
-    }
     return { sqlText: null, sqlMissingReason: "position_not_verified", sqlSent: "no", sqlExec: "not_executed" };
   }
 
@@ -231,37 +254,14 @@ export function observeSqlFields(options: {
   }
 
   // ── KTX 路径（lucy_query、lucy_certified_route、lucy_report_template）──────
-  const posEntry = (KTX_SQL_POSITION_TABLE[toolName] ?? {})[""] ?? "unavailable";
-  if (posEntry === "unavailable") {
-    // 步骤 0 未做：sql_text 不可得；sql_sent/sql_exec 按 §2.2 KTX 行推断
-    return {
-      sqlText: null,
-      sqlMissingReason: "position_not_verified",
-      sqlSent: mapKtxSqlSent(outcome, isDbError),
-      sqlExec: mapKtxSqlExec(outcome, isDbError)
-    };
-  }
-  // posEntry === "structuredContent.sql" (populated after Docker step-0)
+  // §2.2 KTX 行：没有数据库侧证据（只有 KTX 侧 HTTP 状态/响应形状）→ 一律 unknown。
+  // outcome==="ok" / isDbError 均不构成数据库侧证据（见 D8，只认 §2.2 观测点）。
   return {
     sqlText: null,
     sqlMissingReason: "position_not_verified",
-    sqlSent: mapKtxSqlSent(outcome, isDbError),
-    sqlExec: mapKtxSqlExec(outcome, isDbError)
+    sqlSent: "unknown",
+    sqlExec: "unknown"
   };
-}
-
-/** §2.2 KTX 行 — `sql_sent` 推断：结果行或明示数据库错误为 yes，其余 unknown。 */
-function mapKtxSqlSent(outcome: string, isDbError?: boolean): SqlSentValue {
-  if (outcome === "ok") return "yes";       // 有结果行
-  if (isDbError) return "yes";             // 明示数据库错误
-  return "unknown";
-}
-
-/** §2.2 KTX 行 — `sql_exec` 推断。 */
-function mapKtxSqlExec(outcome: string, isDbError?: boolean): SqlExecValue {
-  if (outcome === "ok") return "ok";
-  if (isDbError) return "failed";
-  return "unknown";
 }
 
 /** §2.2 Hive 行 — `sql_sent` 由 ExecuteStatement 应答判定。 */

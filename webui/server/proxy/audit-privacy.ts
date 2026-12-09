@@ -318,6 +318,15 @@ export function formatExternalAuditText(text: string): string {
 }
 
 /**
+ * REQ-0219 §2.1 — Lucy 自有前缀 + 外部文本组合：
+ * 保留 Lucy 固定错误码前缀，外部文本替换为受控占位。
+ * 例：`upstream_unavailable:[external_text bytes=N sha256=H]`
+ */
+export function formatAuditErrorWithExternal(lucyPrefix: string, externalText: string): string {
+  return `${lucyPrefix}:${formatExternalAuditText(externalText)}`;
+}
+
+/**
  * REQ-0219 D7 — SQL 独立编码，不与入参 JSON 混存。
  * 原文按 UTF-8 保留；超过 256 KiB 时截断并另记原始字节数与 SHA-256。
  */
