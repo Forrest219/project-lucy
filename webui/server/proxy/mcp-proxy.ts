@@ -63,7 +63,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
+import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, writeRegisteredInquiryTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -1452,8 +1452,10 @@ function lucyBeginQuestionTool() {
     inputSchema: {
       type: "object",
       properties: {
-        question: { type: "string", maxLength: 2000 },
+        // REQ-0218 D3 — 上限 8,000 码点；服务端对超长原文按码点截断记录，不拒绝调用。
+        question: { type: "string", maxLength: 8000 },
         intentSummary: { type: "string", maxLength: 500 },
+        followUp: { type: "boolean" },
         entities: {
           type: "array",
           items: { type: "string" },
@@ -1671,6 +1673,83 @@ function budgetEscapeToolReachable(visibleTools: ReadonlySet<string> | readonly 
     if (BILLED_DATA_TOOL_NAMES.has(tool)) return true;
   }
   return false;
+}
+
+/** REQ-0218 D3/D12 — 原文记录上限（Unicode 码点）。 */
+export const INQUIRY_QUESTION_MAX_CODEPOINTS = 8000;
+
+const BEGIN_QUESTION_TOOL = "lucy_begin_question";
+
+type BeginParticipation = "inactive" | "active" | "unknown";
+
+async function classifyBeginParticipation(
+  identity: Identity,
+  sessionId: string | null | undefined
+): Promise<BeginParticipation> {
+  try {
+    const identityKey = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
+    const scopeKey = sessionId ? bindingScopeKey(identityKey, sessionId) : undefined;
+    return await classifyCaliberParticipation({ scopeKey });
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * REQ-0218 D2 — 「可登记」判定（只登记，不开题、不碰预算）。
+ *
+ * 四条同时满足：① 参与度为 `inactive`（由调用方先分类）；② 本次请求的预算作用域
+ * 续查策略不是 `active`（预算整体关闭时不读状态）；③ 身份可见任一计费问数工具；
+ * ④ begin 的同一 ACL 判定为允许，或仅在「角色工具授予」一步拒绝。
+ */
+async function canRegisterInquiry(
+  identity: Identity,
+  sessionId: string | null | undefined,
+  turnId: string | undefined
+): Promise<boolean> {
+  if (questionBudgetEnabled()) {
+    const identityKey = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
+    const fallbackScope = `${identity.tokenHashPrefix ?? "no-token"}:${sessionId ?? "no-session"}`;
+    const policy = await questionBudget
+      .readContinuationPolicy({
+        identityKey,
+        sessionId,
+        turnId,
+        fallbackScope
+      })
+      .catch(() => ({ readable: false as const, reason: "question_budget_unavailable" as const }));
+    if (!policy.readable || policy.continuationPolicy === "active") return false;
+  }
+
+  const visible = await allowedToolNames(identity).catch(() => [] as string[]);
+  if (!visible.some((tool) => BILLED_DATA_TOOL_NAMES.has(tool))) return false;
+
+  const decision = await aclCheck(identity, BEGIN_QUESTION_TOOL, {}).catch(() => null);
+  return Boolean(decision && (decision.allowed || decision.denialStage === "tool_grant"));
+}
+
+async function resolveBeginListVisibility(
+  identity: Identity,
+  sessionId: string | null | undefined,
+  turnId: string | undefined
+): Promise<{ participation: BeginParticipation; canRegister: boolean; hideBegin: boolean }> {
+  const participation = await classifyBeginParticipation(identity, sessionId);
+  if (participation === "active") return { participation, canRegister: false, hideBegin: false };
+  if (participation !== "inactive") return { participation, canRegister: false, hideBegin: true };
+  const canRegister = await canRegisterInquiry(identity, sessionId, turnId);
+  return { participation, canRegister, hideBegin: !canRegister };
+}
+
+function inquiryQuestionCaptureMetadata(text: string | undefined): {
+  questionOriginalLength?: number;
+  questionTruncated?: boolean;
+} {
+  if (typeof text !== "string") return {};
+  const codePoints = Array.from(text);
+  return {
+    questionOriginalLength: codePoints.length,
+    questionTruncated: codePoints.length > INQUIRY_QUESTION_MAX_CODEPOINTS
+  };
 }
 
 
@@ -5237,10 +5316,17 @@ function localInitializePayload(requestId: string | number, instructions: string
   };
 }
 
-async function localToolsListPayload(identity: Identity, requestId: string | number, sessionId?: string | null): Promise<Record<string, unknown>> {
+async function localToolsListPayload(
+  identity: Identity,
+  requestId: string | number,
+  sessionId?: string | null,
+  turnId?: string
+): Promise<Record<string, unknown>> {
   const visibleTools = new Set(await allowedToolNames(identity));
-  // P1-60 D1: inactive / unknown 下不主动曝光 begin（Spec §4 伪代码）。
-  if (await shouldHideBeginQuestion(identity, sessionId)) visibleTools.delete("lucy_begin_question");
+  // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
+  const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
+  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
   // P1-74 / D7：计费问数身份必须可达逃生工具（不新增数据权限）。
   if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
   const tools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
@@ -5260,7 +5346,8 @@ async function writeToolsListResponse(
   res: ServerResponse,
   requestId: string | number,
   session: UpstreamSessionState | undefined,
-  sessionId?: string | null
+  sessionId?: string | null,
+  turnId?: string
 ): Promise<{
   filterFailed: boolean;
   errorDetail?: string;
@@ -5305,8 +5392,10 @@ async function writeToolsListResponse(
     };
   }
   const visibleTools = new Set(await allowedToolNames(identity));
-  // P1-60 D1: inactive / unknown 下不主动曝光 begin（Spec §4 伪代码）。
-  if (await shouldHideBeginQuestion(identity, sessionId)) visibleTools.delete("lucy_begin_question");
+  // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
+  const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
+  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
   // P1-74 / D7：计费问数身份必须可达逃生工具（不新增数据权限）。
   if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
   let body = originalBody;
@@ -5498,6 +5587,8 @@ async function handlePostTraced(
   let activeBudgetTicket: BudgetTicket | undefined;
   /** REQ-0125：本请求内联自动续窗轮次（成功路径写入 `_meta`／审计）。 */
   let budgetAutoEscapes: BudgetAutoEscapeRound[] = [];
+  /** REQ-0218 D2：本次 begin 走「仅登记」分支（不调 beginQuestion、不碰预算）。 */
+  let registerBeginForCall = false;
   const captureUpstreamRequest = (request: ClientRequest): void => {
     upstreamRequestHandle = request;
     const stopping = ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
@@ -6492,10 +6583,19 @@ async function buildDenialRepairPayload(
   // ACL check for tool calls
   if (rpcMethod === "tools/call" && toolName) {
     const aclSpan = trace.start("acl");
+    // REQ-0218 D2：begin 的「可登记」判定与 tools/list 共用同一函数；判定内部已
+    // 做 begin 的同一 ACL 检查，命中时不再重复调用 aclCheck。ACL 编译结果与
+    // `canBegin`（预算停止提示）保持不变。
+    const beginVisibility = toolName === BEGIN_QUESTION_TOOL
+      ? await resolveBeginListVisibility(identity, requestMeta.lucySessionId, requestMeta.lucyTurnId)
+      : null;
+    registerBeginForCall = beginVisibility?.canRegister === true;
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，
     // 仅放宽 `lucy_continue_question` 本工具的调用闸门（wiki-only 等非问数
     // 身份仍走既有 ACL，SC-47 合同不变）。
-    const decision = toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
+    const decision = registerBeginForCall
+      ? { allowed: true as const, reason: "allowed" }
+      : toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
       ? { allowed: true as const, reason: "allowed" }
       : await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs);
     if (decision.allowed) {
@@ -7682,6 +7782,171 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === "lucy_begin_question") {
+      const respondMissingBeginIntent = async (): Promise<void> => {
+        const responseBody = JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          result: { isError: true, content: [{ type: "text", text: "lucy_begin_question requires intentSummary" }] }
+        });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          argsSummary,
+          outcome: "error",
+          errorDetail: "missing_intent_summary",
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, "allowed")),
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "error",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason: "missing_intent_summary",
+          policySource: "other"
+        });
+      };
+
+      if (registerBeginForCall) {
+        // REQ-0218 D1/D2 — 「仅登记」begin：与现有 begin 同一参数校验，但不调用
+        // `beginQuestion`、不写口径绑定、不写选表旅程、不触碰问询预算。
+        const args = (toolArgs as Record<string, unknown> | undefined) ?? {};
+        const intentSummary = typeof args.intentSummary === "string" ? args.intentSummary.trim() : "";
+        if (!intentSummary) {
+          await respondMissingBeginIntent();
+          return;
+        }
+        const rawQuestion = typeof args.question === "string" ? args.question : undefined;
+        const questionCapture = inquiryQuestionCaptureMetadata(rawQuestion);
+        const turnId = `lucy_rec_${randomUUID()}`;
+        let inquiryNo = 0;
+        try {
+          ({ inquiryNo } = await writeRegisteredInquiryTurn({
+            turnId,
+            sessionId: requestMeta.lucySessionId,
+            userId: identity.userId,
+            tokenHashPrefix: identity.tokenHashPrefix,
+            platform: requestMeta.lucyPlatform,
+            client: identity.client,
+            intentSummary,
+            capturePath: "begin",
+            ...questionCapture
+          }));
+        } catch (err) {
+          console.error("[lucy-proxy] failed to write registered inquiry turn", err);
+          const responseBody = JSON.stringify({
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: "lucy_begin_question failed to persist; the inquiry was not recorded" }],
+              data: { reason: "persist_failed", trace: traceId }
+            }
+          });
+          res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+          res.end(responseBody);
+          recordRequestAudit({
+            ts: new Date().toISOString(),
+            userId: identity.userId,
+            client: identity.client,
+            tool: toolName,
+            argsSummary,
+            outcome: "error",
+            decisionReason: "persist_failed",
+            errorDetail: "conversation_turn_write_failed",
+            durationMs: Date.now() - start,
+            responseBytes: Buffer.byteLength(responseBody),
+            requestId,
+            ...requestMeta,
+            ...(await auditMeta(identity, "persist_failed")),
+          });
+          recordMcpTraceForTool({
+            traceId,
+            identity,
+            toolName,
+            status: "error",
+            startedAt: new Date(start).toISOString(),
+            turnId: null,
+            sessionId: requestMeta.lucySessionId ?? null,
+            requestId,
+            argsSummary,
+            allowed: false,
+            reason: "persist_failed",
+            policySource: "other"
+          });
+          return;
+        }
+        const responseBody = JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            content: [{
+              type: "text",
+              text: JSON.stringify({
+                ok: true,
+                correlationKey: turnId,
+                inquiryNo,
+                capturePath: "begin",
+                note: "Question registered without opening a budget window; subsequent tool calls in this session are associated automatically."
+              })
+            }]
+          }
+        });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          argsSummary,
+          outcome: "ok",
+          executionEvidence: executionEvidenceFromObservation({
+            executed: true,
+            authorizationAllowed: true
+          }),
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          lucyTurnId: turnId,
+          turnAttributionMode: "explicit",
+          turnAttributionConfidence: "high",
+          associationStatus: "confirmed",
+          originalTurnId: turnId, effectiveTurnId: turnId,
+          originalAttributionMode: "explicit", effectiveAttributionMode: "explicit",
+          originalAssociationStatus: "confirmed", effectiveAssociationStatus: "confirmed",
+          originalAttributionConfidence: "high", effectiveAttributionConfidence: "high",
+          ...(await auditMeta(identity, "allowed")),
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "ok",
+          startedAt: new Date(start).toISOString(),
+          turnId,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: true,
+          reason: "allowed"
+        });
+        return;
+      }
       // P1-60 §D2: inactive → begin_not_available，在生成 ID／写 turn／预算／BindingSession 前返回。
       {
         const beginScopeKey = bindingScopeKey(
@@ -7731,41 +7996,7 @@ async function buildDenialRepairPayload(
       const args = (toolArgs as Record<string, unknown> | undefined) ?? {};
       const intentSummary = typeof args.intentSummary === "string" ? args.intentSummary.trim() : "";
       if (!intentSummary) {
-        const responseBody = JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          result: { isError: true, content: [{ type: "text", text: "lucy_begin_question requires intentSummary" }] }
-        });
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(responseBody);
-        recordRequestAudit({
-          ts: new Date().toISOString(),
-          userId: identity.userId,
-          client: identity.client,
-          tool: toolName,
-          argsSummary,
-          outcome: "error",
-          errorDetail: "missing_intent_summary",
-          durationMs: Date.now() - start,
-          responseBytes: Buffer.byteLength(responseBody),
-          requestId,
-          ...requestMeta,
-          ...(await auditMeta(identity, "allowed")),
-        });
-        recordMcpTraceForTool({
-          traceId,
-          identity,
-          toolName,
-          status: "error",
-          startedAt: new Date(start).toISOString(),
-          turnId: requestMeta.lucyTurnId ?? null,
-          sessionId: requestMeta.lucySessionId ?? null,
-          requestId,
-          argsSummary,
-          allowed: false,
-          reason: "missing_intent_summary",
-          policySource: "other"
-        });
+        await respondMissingBeginIntent();
         return;
       }
 
@@ -9193,7 +9424,7 @@ async function buildDenialRepairPayload(
         });
         return;
       }
-      const payload = await localToolsListPayload(identity, requestId, requestMeta.lucySessionId);
+      const payload = await localToolsListPayload(identity, requestId, requestMeta.lucySessionId, requestMeta.lucyTurnId);
       const responseBody = JSON.stringify(payload);
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
@@ -9364,7 +9595,7 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/list") {
-    const toolsList = await writeToolsListResponse(identity, upstream, upstreamBody, res, requestId, upstreamSession, requestMeta.lucySessionId);
+    const toolsList = await writeToolsListResponse(identity, upstream, upstreamBody, res, requestId, upstreamSession, requestMeta.lucySessionId, requestMeta.lucyTurnId);
     // Spec 178 / T1 — compile failure short-circuits inside writeToolsListResponse
     // (HTTP 403 + JSON-RPC -32003 already on the wire). Audit must record the
     // denial with the full machine reason and the structured diagnostic;

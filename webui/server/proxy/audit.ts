@@ -2509,6 +2509,64 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
   persist();
 }
 
+export interface RegisteredInquiryTurnRecord {
+  turnId: string;
+  sessionId?: string;
+  userId: string;
+  tokenHashPrefix?: string;
+  platform?: string;
+  client?: string;
+  intentSummary: string;
+  capturePath: "begin" | "param";
+  questionOriginalLength?: number;
+  questionTruncated?: boolean;
+}
+
+/**
+ * REQ-0218 D1 — 「仅登记」问询行。
+ *
+ * 与 `active` begin 的现有插入分离：不写执行注册表、不写口径绑定、不写选表旅程。
+ * 本步（Plan 步骤 2）只登记身份／会话／摘要与采集路径；原文、比较键、追问关系与
+ * 登记请求记录由后续步骤在同一行或同一事务内补齐。
+ *
+ * 写入使用**显式 INSERT**（T01 审查 P2），不复用 `conversationTurnInsertStmt`。
+ */
+export async function writeRegisteredInquiryTurn(
+  record: RegisteredInquiryTurnRecord
+): Promise<{ inquiryNo: number }> {
+  const database = await getDb();
+  const createdAt = new Date().toISOString();
+  let inquiryNo = 0;
+  const persist = database.transaction(() => {
+    const row = withAllocatedInquiryNo(database, record.turnId, {
+      turnId: record.turnId,
+      sessionId: record.sessionId ?? null,
+      userId: record.userId,
+      tokenHashPrefix: record.tokenHashPrefix ?? null,
+      platform: record.platform ?? null,
+      client: record.client ?? null,
+      intentSummary: record.intentSummary,
+      capturePath: record.capturePath,
+      questionOriginalLength: record.questionOriginalLength ?? null,
+      questionTruncated: record.questionTruncated == null ? null : (record.questionTruncated ? 1 : 0),
+      createdAt
+    });
+    inquiryNo = row.inquiryNo;
+    database.prepare(`
+      INSERT INTO conversation_turns
+        (turn_id, session_id, user_id, token_hash_prefix, platform, client,
+         question_summary, question_source, capture_path, question_original_length,
+         question_truncated, created_at, inquiry_no)
+      VALUES
+        (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client,
+         @intentSummary, 'reported', @capturePath, @questionOriginalLength,
+         @questionTruncated, @createdAt, @inquiryNo)
+    `).run(row);
+  });
+  persist();
+  return { inquiryNo };
+}
+
 export async function purgeExpiredConversationTurns(
   options: { retentionDays?: number; dryRun?: boolean } = {}
 ): Promise<{ scanned: number; purged: number }> {

@@ -697,6 +697,41 @@ export class QuestionBudget {
   }
 
   /**
+   * REQ-0218 D2 ② — 只读本次请求预算作用域的续查策略。
+   *
+   * 作用域与现有 `beginQuestion` / `consumePersisted` 同一解析规则：
+   * - `stable`：身份键＋`lucySessionId`；
+   * - `legacy`：请求头执行 turn 键，无 turn 时为兜底作用域。
+   *
+   * 读取失败或持久态不可用（`processUnavailable` / `commitUnverified`）返回
+   * `readable: false`；调用方据此拒绝「仅登记」，与预算可见性异常时隐藏的方向一致。
+   */
+  async readContinuationPolicy(input: {
+    identityKey?: string;
+    sessionId?: string | null;
+    turnId?: string;
+    fallbackScope?: string;
+    now?: number;
+  }): Promise<
+    | { readable: true; continuationPolicy: "active" | "inactive" }
+    | { readable: false; reason: "question_budget_unavailable" }
+  > {
+    const scopeKey = this.resolveScopeKey(
+      input.turnId,
+      input.fallbackScope,
+      input.identityKey ? { identityKey: input.identityKey, sessionId: input.sessionId } : undefined
+    );
+    const state = await this.loadState(scopeKey, input.now ?? Date.now());
+    if (state.processUnavailable || state.commitUnverified) {
+      return { readable: false, reason: "question_budget_unavailable" };
+    }
+    return {
+      readable: true,
+      continuationPolicy: state.continuationPolicy === "active" ? "active" : "inactive"
+    };
+  }
+
+  /**
    * P1-74 —— `lucy_continue_question` 两段式声明（永不直接换窗／消费）。
    *
    * `mode=continue`（默认）：同一问询续查。旧客户端只传 token 即走此分支。

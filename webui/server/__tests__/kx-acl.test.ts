@@ -439,7 +439,23 @@ describe("KX financial domain ACL guardrails", () => {
     // superstore_agent never lists lucy_begin_question at all -> check() rejects it outright,
     // same as calling any other tool that isn't in allow.tools.
     await expect(check(identity("superstore_agent"), "lucy_begin_question", { intentSummary: "test" }))
+      .resolves.toEqual({ allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" });
+  });
+
+  it("REQ-0218 D2 — denialStage 只标注角色工具授予这一步", async () => {
+    const { check } = await loadAcl();
+
+    // 角色工具授予未含 begin：同码 tool_forbidden + denialStage。
+    await expect(check(identity("superstore_agent"), "lucy_begin_question", { intentSummary: "test" }))
+      .resolves.toEqual({ allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" });
+
+    // 查无 Agent：同码但不带 denialStage。
+    await expect(check(identity("ghost_agent"), "lucy_begin_question", { intentSummary: "test" }))
       .resolves.toEqual({ allowed: false, reason: "tool_forbidden" });
+
+    // 通配授权下的未知工具：不带 denialStage（本夹具的未知工具落 tool_unclassified）。
+    await expect(check(identity("wildcard_agent"), "future_table_export", {}))
+      .resolves.toEqual({ allowed: false, reason: "tool_unclassified:future_table_export" });
   });
 
   it("allows the KX test agent to access only the six KX tables", async () => {
@@ -886,7 +902,7 @@ describe("KX financial domain ACL guardrails", () => {
 
     await expect(check(identity("missing_tools_agent"), "lucy_read_source", {
       sourceName: "kx_fact_financial_amount"
-    })).resolves.toEqual({ allowed: false, reason: "tool_forbidden" });
+    })).resolves.toEqual({ allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" });
   });
 
   it("denies entity_details before table-name normalization for partial inventories (REQ-0147)", async () => {

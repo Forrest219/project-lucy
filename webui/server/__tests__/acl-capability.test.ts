@@ -413,7 +413,7 @@ describe("WP-I3 Capability synthesis and authorize gate", () => {
     await expect(authorizeAndRewrite(identity("qa_only_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["pub_orders.amount"]
-    })).resolves.toEqual({ allowed: false, reason: "tool_forbidden" });
+    })).resolves.toEqual({ allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" });
 
     // meta_only lists wiki_search only: that channel opens, the others stay closed.
     await expect(authorizeAndRewrite(identity("meta_only_agent"), "wiki_search", {})).resolves.toEqual({ allowed: true });
