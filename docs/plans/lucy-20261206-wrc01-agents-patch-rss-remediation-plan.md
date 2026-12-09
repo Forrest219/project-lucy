@@ -1,4 +1,4 @@
-# REQ-0172 宽 Role 绑定写路径内存收敛修复 Plan（`PATCH /api/admin/agents/:userId`）
+# REQ-0172 宽 Role 绑定写路径内存收敛修复 Plan（`PATCH /api/admin/agents/:userId`）【SUPERSEDED → REQ-0172 v2 Plan】
 
 | 元数据 | 内容 |
 |---|---|
@@ -6,7 +6,7 @@
 | 文档类型 / 版本 | 修复实施 Plan／**v1.2（终稿）** |
 | 撰写日期 | 2026-12-06 |
 | 终稿确权 | **委托人明示确权（2026-12-06，v1.1 终审通过；批准按 A→B→C→D 收口推进并吸收本轮诊断与新证据）**；**v1.2 由委托人 2026-12-06 23:31 明示「按计划实施」确权 A 段（T5／T6）范围与资源档口径；B 段（预览摘要化）仍须另行确权** |
-| 状态 | **S4｜v1.1 修复批次已落地（D 步开发授权已获得；T1–T4＋CR2-fix 并入主干 `40267998`；静态 CR2 PASS）；候选 v2 实机 WRC-01 FAIL；v1.2 A 段（T5 热点修复＋T6 分片让出）推进中，B 段摘要化为 Gate A 失败时的条件分支** |
+| 状态 | **S5.superseded｜已被 [REQ-0172 v2 Plan](lucy-20261202-wide-role-cartesian-elimination-plan.md) 取代（2026-12-09，统一架构合同 §7.2 F-08）**；本文件仅留修订轨迹，不授权任何代码改动。取代前现值：**S4｜v1.1 修复批次已落地（D 步开发授权已获得；T1–T4＋CR2-fix 并入主干 `40267998`；静态 CR2 PASS）；候选 v2 实机 WRC-01 FAIL；v1.2 A 段（T5 热点修复＋T6 分片让出）推进中，B 段摘要化为 Gate A 失败时的条件分支** |
 | 关联对象 | `REQ-0172`（`WRC-01`）· `REQ-0171`（`lucy-supervisor` 640 MiB `rss-replace`）· [WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) |
 | 授权边界 | 本 Plan 已终稿确权（2026-12-06）；**终稿确权 ≠ 开发授权**——运行代码修改仍须委托人对本修复批次另行明示授权，落地窗口按 G-SUITE closure Plan D 步（C 步并行取证完成后）执行；授权前保持运行代码冻结 |
 | 输出位置 | `docs/plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md` |

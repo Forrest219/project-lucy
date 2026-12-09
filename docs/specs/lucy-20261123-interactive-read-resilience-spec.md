@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v1.4（SC-01–08 沿用 v1.2；全页面无 503 扩容设计定稿） |
+| 文档类型 / 版本 | 功能 Spec / v1.5（SC-01–08 沿用 v1.2；全页面无 503 扩容设计定稿；v1.5 承接治理面统一架构合同 F-02） |
 | 日期 / 产品线 | 2026-11-23 / 0.30.0（`lucy-v0.30`） |
 | 功能编号 | P1-75／REQ-030-096（拟 P1，不入核心分母） |
 | 台账号 | 无 |
@@ -10,6 +10,7 @@
 | 状态 | S4.2｜UAT FAIL 返工（2026-12-06 阶段对齐）。既有 SC-01–08（A1 名册已提交视图、A2 MCP 指引与缓存、A3 判定器 36/36 PASS）与 v1.4 扩容代码（X0 矩阵 v1.0-sealed、X1 判定器与 503 登记表对账、X2 根因单变量对照报告、X3／X4 服务端 10 秒构建等待与 `stale`／`pending` 200 及 P1-81 探针对齐、X5 主路径页降级提示）均已落地；2026-12-02 自有隔离栈 09-A 无压冷读 PASS（[09-A](../qa/uat/suites/interactive-read-resilience/runs/2026-12-02-kscc-wave2-09a.md)）。测试台 `UAT-SUITE-INTERACTIVE-READ-RESILIENCE` 在 `INDEX.md` 现行判定为 **FAIL**（107 Skill 20 路并发 P50 268.03 ms > 200 ms 上限），且正式 G1 余项／G2（07）／09-C–F（X6 混压与三臂对照）／SC-10 仍待补跑器与实测封存。 |
 | 授权边界 | 2026-11-23 委托人批准修订 Spec、UAT 与并行任务；同日明示「完成落地和测试」＝运行代码＋测程开发授权，**范围仅 SC-01–08**。2026-11-24 委托人明示「定稿 Spec、Plan、UAT，不进行开发」：扩容部分按无 Codex 时的委托人明示确权口径登记**设计层终稿确权**，**不含 §2.5／SC-09–10 的开发授权**，须委托人另发。正式 UAT／INDEX 登记仍须实测回执。 **2026-11-24 开发授权（委托人明示「授权完成 P1-75／REQ-030-096 的落地」）**：补发上句所缺的开发授权，覆盖 Plan X0–X6／SC-09／SC-10 运行代码与测程，含为满足 X3 前置而对 P1-81 `stuck-watchdog`／展示读探针按本 Spec v1.4 §2.5.1／P1-81 §3 做失败定义对齐（仅对齐增量，不重开 P1-81 范围）；此前「不含 §2.5／SC-09–10 的开发授权」仅为 2026-11-24 设计定稿时的历史边界，现以本句为准。正式 G1／G2 与 09／10 UAT 仍未封存；授权 ≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 | 扩容修订 | 2026-11-24 v1.4：定稿 §2.5 与附录 A（503 原因登记表），关闭 v1.3-draft 的 OQ-1 至 OQ-4；修订 §2.4 构建等待口径；新增 SC-09／SC-10；修订 UAT-READ-RES-08-B 的「可重试 503」口径；登记对 [Spec 195](lucy-20261030-display-snapshot-invalidation-isolation-spec.md)、[Spec 174](../../webui/docs/174-webui-entry-performance-spec.md) 的边界修订指针，并联动修订 [P1-81](lucy-20261124-stuck-state-self-healing-spec.md) §3。2026-11-24 复核修订（同版；委托人确认设计复核通过，进入「待开发授权」，暂定值与原因码命名已接受）：`reconcile_failed` 持续越界转 C 类 503 的状态机；四种 200 状态与待定计时；B 类补上限、`ACCESS_RECOVERY_REQUIRED` 与 `question_budget_unavailable` 改归 C。评审处置见 [Kimi 评审处置](../reviews/2026-11-24-p1-75-v1-3-kimi-review-disposition.md)。**旧 08-B 证据只保留历史意义，不能证明 v1.4 的 08-B。** 2026-11-24 授权登记：X0 矩阵草稿见 [x0-page-tab-api-503-matrix](../qa/uat/suites/interactive-read-resilience/x0-page-tab-api-503-matrix.md)（待非作者复核者对账）；X3／X5 前置交互合同见 [降级提示交互合同](lucy-20261124-p175-degraded-read-ui-contract-spec.md)；降级提示术语已登记 [术语标准 §4.6.1](../../webui/docs/00-product-terminology-standard.md)。**2026-11-24 X3 承载位置已冻结为响应头**：`X-Lucy-Display-State`（`grace|stale|pending`）、`X-Lucy-Display-Age-Ms`（`pending` 不带）、`X-Lucy-Display-Generation`、`X-Lucy-Display-Pending-Ms`（仅 `pending`）、`X-Lucy-Display-Prolonged: 1`（非错误型越过 D_max），并带 Server-Timing `degraded;desc=<state>`；`grace`／`stale` 保持原响应体，`pending` 为 `{ ok: true, data: null, display: {…} }`；持续 `reconcile_failed` 越界稳定码 `DISPLAY_RECONCILIATION_FAILED`（C 类 503）。实现见 `webui/server/display-http.ts`／`display-snapshot.ts`；X5 前端消费另批。2026-12-01 状态行事实对齐（仅状态陈述，不构成实质修订）：X2 根因单变量对照报告已于 2026-11-29 入库（[报告](../reviews/2026-11-29-p175-x2-root-cause-single-variable.md)），状态行「未做」为过期登记；X0 矩阵非作者复核已于 2026-12-01 由 [R1 coder review](../reviews/2026-12-01-s3-wave1-coder-review.md) 完成且对账一致，自此可宣称 X1 对账完成；09-A／09-B 补跑 2026-12-01 两轮 BLOCKED（宿主隔离窗＋自有栈未就绪；[登记](../qa/uat/suites/interactive-read-resilience/runs/2026-12-01-kscc-09ab-blocked.md)／[wave2 跑次](../qa/uat/suites/interactive-read-resilience/runs/2026-12-01-kscc-wave2-09ab.md)），旧 wave2 PASS 不再单独结转；X6 混压 UAT、G1／G2 封存、SC-09／SC-10 与 `UAT-READ-RES-09／10` 实测仍未完成。 |
+| 承接修订 | 2026-12-09 v1.5：按[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §7.2 F-02 新增 §2.6（Token 凭据页覆盖、目录来源冻结的读取路径、X3 行级占位扩展、重型读 408、按查询类别的前端重试纪律）、附录 A 增登 `CatalogIndexUnavailable`（D 类）、新增 SC-11 承接 REQ-0213 SC-01。不改阶段、状态与授权边界；v1.5 新增条款随 REQ-0172 W2／REQ-0171 W3 实施，须委托人另发开发授权 |
 | 需求 / 验收 | [总账 P1-75](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-096](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-096mcp-握手与-agent-名册读取长尾治理) · [UAT-SUITE-INTERACTIVE-READ-RESILIENCE](../qa/uat/suites/interactive-read-resilience/suite.md) |
 | 配对计划／评审 | [修复与复现 Plan](../plans/lucy-20261123-interactive-read-resilience-plan.md) · [初审](../reviews/2026-11-23-p1-75-interactive-read-resilience-adversarial-review.md) · [Codex 复审及定稿处理](../reviews/2026-11-23-p1-75-interactive-read-resilience-codex-review.md) · [v1.3 扩容 Kimi 评审](../reviews/2026-11-24-p1-75-v1-3-all-pages-no-503-kimi-review.md) · [评审处置](../reviews/2026-11-24-p1-75-v1-3-kimi-review-disposition.md) |
 
@@ -18,7 +19,7 @@
 - 层级：功能合同
 - 本条承诺：在冻结的 Docker 档位内，纯备注保存期间独立治理会话能打开一致的 Agent 名册，保存确认后首读见到新备注。概览、语义资产、Agent 名册和角色权限正常冷读可用，共享快照局部故障时受影响区域按 §2.5 返回降级或待定状态（v1.2 为明确报错）并限时恢复。合法纯 MCP 客户端在预算内完成建连、发现并取得正确查询结果，动态指引等待超线时仍有基础指引和查询路径。
 - 扩容承诺（v1.4）：WebUI 全部页面（以 `webui/src/app/navigation.ts` 现有菜单为准）及页内二级 tab，在正常运行与压力下，首读、tab 切换、写后首读不得因容量、慢 I/O、快照核验、构建等待或排队返回 503；503 按 §2.5 与附录 A 的原因登记表判定。超宽限的只读展示返回 200＋降级标记，无可服务视图时返回 200＋显式待定状态，不再返回 503。写入、权限判定和撤权仍 fail-closed。「零」指冻结样本内 0 次并报告 0/N，不外推为普遍保证。
-- 本条出口：SC-01–10 全部必做，覆盖真实前台、纯 MCP 正负例、局部故障、同一 Lucy 进程内 50 路握手和问数与名册保存重叠、四页共享读取回归，以及全页面×二级 tab 无 503 矩阵和降级边界安全回归。判定使用 [冻结的 UAT 用例和夹具](../qa/uat/suites/interactive-read-resilience/cases.md)。
+- 本条出口：SC-01–10 全部必做（v1.5 新增 SC-11 承接 REQ-0213 SC-01，随 REQ-0172 W2 判定，不阻断 SC-01–10 的判定），覆盖真实前台、纯 MCP 正负例、局部故障、同一 Lucy 进程内 50 路握手和问数与名册保存重叠、四页共享读取回归，以及全页面×二级 tab 无 503 矩阵和降级边界安全回归。判定使用 [冻结的 UAT 用例和夹具](../qa/uat/suites/interactive-read-resilience/cases.md)。
 - 不在本条出口：P1-66 原档冷读性能全矩阵、FUP-03 重档及 P1-13／R-CAV 长时组合、整库旅程、宿主 Agent 全套兼容、现场归因和升级交付。安全与审计 fail-closed 的合同本身（企业安全 Spec、审计 Spec）不由本条修改。网关层 HTML 502／503、客户拓扑和多副本不在范围。相关历史失败、诊断对照和发布取证单列。
 - 上线关系：本条收口不表示可上线。
 
@@ -144,6 +145,26 @@ A 类读不再返回 503，而是返回下列四种 200 之一。`fresh` 是正�
 | OQ-3 降级标记 | 语义字段集合冻结：状态（`grace`／`stale`／`pending`）、数据年龄（毫秒）、视图代次。承载位置（响应头或信封）在 X3 冻结。页面文案先登记术语标准、先补交互合同再实现，这是 X3／X5 的**前置门槛**，不再是开放设计问题（2026-11-24 已落盘：[术语标准 §4.6.1](../../webui/docs/00-product-terminology-standard.md)、[交互合同](lucy-20261124-p175-degraded-read-ui-contract-spec.md)；承载位置仍在 X3 冻结） |
 | OQ-4 自动探测 | 页面加载自动探测归 A；用户主动探测归 D；`PROBE_QUEUE_FULL` 与 `PROBE_QUEUE_TIMEOUT` 均登记 |
 
+### 2.6 治理面承接（v1.5，统一架构合同 F-02）
+
+本节登记[治理面统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md)对本条的承接。§2.5 的分类、判定规则与附录 A 的既有条目不变。
+
+1. **覆盖扩展到「Token 凭据」页。** §2.5 扩容承诺与 SC-09 矩阵覆盖导航「Token 凭据」页（列表与"最近使用"读取），与 Agent、角色两页同按 A 类零目标判定。
+2. **目录来源冻结的读取路径（不登记 503）。** 目录 GET、`templates/batch`、Agent／角色预览、`preview-row-policy` 与角色删除预检（`dryRun:true`）按 §2.5 判定规则 2 属读取路径。所涉来源冻结时返回 HTTP 200：冻结来源以 `{state:"frozen", reason, retryAfterMs}` 出现、不含业务数据，其余来源正常返回；预览范围含冻结来源时不签发确认对象与 `previewProof`。页面在该连接或该表下显示原因与「重试」，不卡在加载中。只有附录 A 的 `CatalogIndexUnavailable` 动作路径返回 503（统一架构合同 §2.5）。
+3. **X3 扩展：混合列表的行级占位。** 读模型发布未完成时，列表端点返回 HTTP 200 与原列表正文：受影响行只给 `{id, pending:true}`，其余行完整。响应整体不是 fresh：带 `X-Lucy-Display-State: stale`、`X-Lucy-Display-Generation`、`X-Lucy-Display-Age-Ms` 与 `Server-Timing: degraded;desc=stale`，原因头新增 `X-Lucy-Display-Reason: publish_pending`。占位行先经当前授权过滤，查看者无权看到的主体不以占位行出现，新建主体在发布前不出现。整响应 `pending` 仍用 X3 原格式。含占位行的响应计入 SC-09 的 `stale` 次数与年龄记录，受 D_max 约束（统一架构合同 §2.4）。
+4. **重型读 408（不是 503）。** `408 REQUEST_BUDGET_EXCEEDED` 只用于重型读（预览、`preview-row-policy`、`templates/batch`）受理后执行超预算：Lucy JSON，带 `Retry-After` 与请求编号；轻读不得返回 408。准入前排队超时或队满只返回 429。支持规模内空载的合法完整预览不得 408（REQ-0171 SC-11、REQ-0172 SC2-03）。408 不计入 503 统计，单独计数报告（统一架构合同 §5.1、§5.2）。
+5. **前端重试纪律按查询类别登记**（统一架构合同 §5.1、§5.3）。全局 `QueryClient` 的默认值不代表全部查询，已有专属重试的查询逐一登记：
+
+| 查询类别 | 前端行为 |
+|---|---|
+| 重型 POST／PATCH（预览、`preview-row-policy`、`templates/batch`）与角色删除预检 | 任何状态码都不自动重试；响应到达 1 秒内出现失败态与「重试」，点一次恰发 1 个请求；`templates/batch` 携带 `AbortSignal` |
+| 只读 GET 收到已登记 503 或 429 | 按 `Retry-After` 至多自动重试 1 次，之后手动 |
+| 只读 GET 收到 408 或 409 | 不自动重试，手动「重试」 |
+| 带 `minRev` 的写后读 `pending`（回执 `readModelReady=false`） | 1 秒间隔，至多 15 秒；仍未就绪显示「正在加载…」并提供手动刷新，点一次恰发 1 个请求 |
+| 不带 `minRev` 的 `pending` 或占位行 | 间隔不小于 3 秒，页面不可见时停止；超过 D_max 按 §2.5.1 边界 5 升级提示 |
+| 写回执 `runtimeAck=false` | 1 秒间隔，15 秒上限（REQ-0171 §3） |
+| 其他自动轮询 | 间隔不小于 3 秒，页面不可见时停止 |
+
 ## 核心流程（伪代码）
 
 ~~~text
@@ -204,6 +225,7 @@ initialize(request):
 | SC-08 | 在无配置写入的冷读及受控共享核验／构建慢窗，逐页核对概览、语义资产、Agent 名册、角色权限的首响应、正确业务内容及限时恢复。区分正常首读、具名受影响依赖的降级 200（v1.3 起不再接受 A 类 503）和独立控制；同窗探针及纯 MCP 仍守原预算。 | [UAT-READ-RES-08](../qa/uat/suites/interactive-read-resilience/cases.md#uat-read-res-08) |
 | SC-09 | 按冻结的「页面 × 二级 tab × 首读接口」矩阵，在无压冷读、局部核验／构建故障、`f5e4b14d` 同口径混压（500 Agent、200 角色、1,403 Source、百万审计、2 CPU／2 GiB、15 分钟）和停压恢复四种窗内，真实前台逐格测首读、tab 切换与写后首读。A 类 503 为 0；附录 A 登记表外 503 为 0；B、C 类按 §2.5 单独记账，压力窗 C 类为 0。`stale`／`pending` 响应次数、占比与数据年龄逐格记录，无压冷读为 0，连续降级不超 D_max，停压后 10 秒内回 `fresh`。另跑三臂对照（09-F）：改前臂证明负载能复现 503，最终候选关闭降级臂 A 类 503 为 `0/N` 证明根因已修复而非靠状态转换。每窗分母与内容正确性逐格报告。同窗纯 MCP 合法 Agent 与探针守原预算。 | [UAT-READ-RES-09](../qa/uat/suites/interactive-read-resilience/cases.md#uat-read-res-09) |
 | SC-10 | 降级边界安全：宽限外降级视图下，保存、dryRun、权限预览、撤权后读取和 MCP 授权仍走 fresh 核验；授权变化前降级视图被同步撤下，不出现新配置与旧权限拼接；无已核验视图时返回 `pending`，不返回空列表冒充；在途撤权与读取交叠时放弃降级；跨身份与权限版本不串视图；同一作用域持续核验失败越过 D_max 后返回 C 类 503、恢复后重新成交；真实注入安全存储或审计账本故障时 C 类仍 fail-closed，压力下 C 类为 0。约束生效与合法用户仍可用（含无 WebUI 会话的纯 MCP）同窗成立。 | [UAT-READ-RES-10](../qa/uat/suites/interactive-read-resilience/cases.md#uat-read-res-10) |
+| SC-11 | 重型读重试纪律（v1.5，逐字承接 REQ-0213 SC-01）：行级策略页的 `preview-row-policy` 与 `templates/batch` 注入 504／503 后该类请求只发 1 次；响应到达 1 秒内出现失败态与「重试」；点「重试」恰发 1 次；单用户合法打开宽角色一次成功；不改全局 `QueryClient` 默认值。另加 `templates/batch` 以 `AbortSignal` 中止后服务端任务退出并归还许可（GOV3-09b）。按 §2.6 第 5 条逐类核对重试行为 | UAT-READ-RES-11（UAT 过审时登记） |
 
 ## 4. 阶段安排
 
@@ -215,7 +237,7 @@ initialize(request):
 
 ## 附录 A 503 原因登记表
 
-> 版本 v1.4（2026-11-24 复核修订），冻结于当日 `webui/server` 现状。B 类每项须有可验证上限；标「暂定」的数值（`write_pending` 180 秒、`warming_up` 120 秒）已获委托人 2026-11-24 接受，作为 X0 实测复核起点和验收上限：超上限判失败，不得靠重开窗口或改分类规避；调整须留变更记录。原因码 `DISPLAY_RECONCILIATION_FAILED` 命名已获接受，X1 冻结后附录、实现、日志与 UAT 必须使用同一代码。X1 用自动化对账代码出口与本表，缺登记即失败；本表之外的 503 UAT 一律判失败。同一原因码在读取与动作路径并存时按调用路径归类（§2.5 判定规则 2）。
+> 版本 v1.4（2026-11-24 复核修订），冻结于当日 `webui/server` 现状。B 类每项须有可验证上限；标「暂定」的数值（`write_pending` 180 秒、`warming_up` 120 秒）已获委托人 2026-11-24 接受，作为 X0 实测复核起点和验收上限：超上限判失败，不得靠重开窗口或改分类规避；调整须留变更记录。原因码 `DISPLAY_RECONCILIATION_FAILED` 命名已获接受，X1 冻结后附录、实现、日志与 UAT 必须使用同一代码。X1 用自动化对账代码出口与本表，缺登记即失败；本表之外的 503 UAT 一律判失败。同一原因码在读取与动作路径并存时按调用路径归类（§2.5 判定规则 2）。v1.5（2026-12-09）增登 `CatalogIndexUnavailable`；非 503 的 408 与 X3 行级占位见 §2.6。
 
 | 原因 | 出处 | 类 | 处置或上限 |
 |---|---|---|---|
@@ -237,6 +259,7 @@ initialize(request):
 
 | `PUBLISH_COORDINATOR_BUSY` | 发布协调 | D | 用户写入动作，按写入合同反馈 |
 | `RUNTIME_ACK_FAILED` | 写后运行态确认 | D | 写后结果，按 outcome 明示 |
+| `CatalogIndexUnavailable`（v1.5） | 目录来源冻结（REQ-0173 目录有效性；统一架构合同 §2.5） | D | 只用于写入动作：Agent／角色 PATCH 与 POST、行策略模板保存、角色删除实际提交（`dryRun:false`）。门禁位于鉴权与已登记操作重放之后，与已登记操作完全匹配的请求先重放原回执；带 `Retry-After` 并保留草稿。读取路径（含角色删除预检 `dryRun:true`）按 §2.6 第 2 条返回 200，不登记 503 |
 | `AUDIT_UNAVAILABLE`、`META_AUDIT_STORE_UNAVAILABLE`、`META_AUDIT_WRITE_FAILED`、`config_audit_unavailable`、`skill_audit_unavailable` | 审计账本 | C | 真实故障才允许；压力窗为 0 |
 | `AUTH_STATE_UNAVAILABLE`、`SECURITY_STORE_UNAVAILABLE`、`STORE_UNAVAILABLE`、`RECONCILIATION_READ_REFUSED`、`RECONCILIATION_SECURITY_STORE_UNAVAILABLE` | 会话、安全存储、对账 | C | 同上 |
 | `AUTH_CONFIG_UNAVAILABLE`、`ERR_QUERY_ARTIFACT_KEY_MISSING` | 配置、环境缺失 | C | 同上 |

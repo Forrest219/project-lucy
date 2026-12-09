@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 高压稳定性加固 Spec |
-| 文档类型 / 版本 | Spec（功能合同，伞形编排）／**v0.4** |
+| 文档类型 / 版本 | Spec（功能合同，伞形编排）／**v0.5** |
 | 日期 / 目标版本 | 2026-12-07／`v0.40.0` |
 | 功能编号 / 优先级 | **REQ-0213**／**P0**（0.40 核心·波次 2·规模闸挂靠） |
 | 台账号 | 无。挂常青需求池 `REQ-0213` |
@@ -20,6 +20,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.5 | 2026-12-09：按[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §7.1 与 §7.2 F-01，§3 加「去向」列：SC-01–SC-09、SC-12 的合同与验收逐字迁往新所有者的具名 SC；B1–B3 代码在 `feat/hph-*` 分支、未合入 `lucy-v0.41`，按 D2 由新所有者重做，本条证据仅作参照；SC-10、SC-11 不迁移。阶段与状态行不改 |
 | v0.4 | 2026-12-08：快赢收口升 S5。B3 候选 `0dd5bb6a`＋B1/B2 拼图；测试台 PASS WITH FINDINGS；B4 T9/T10 不开工附数据；台账提交 `a294dfc2`（`lucy-v0.40`）；见 [收口记录](../reviews/2026-12-08-req0213-s5-closure-record.md) |
 | v0.3 | 2026-12-07：B2 取证落盘（`feat/hph-b2-int` `621fa6aa`，ksxc APPROVED）。跑次见 [`2026-12-07-621fa6aa-b2`](../qa/uat/suites/high-pressure-hardening/runs/2026-12-07-621fa6aa-b2/report.md)。阶段仍为 `S3｜实施部分落地`，待委托人确权 B3 |
 | v0.2 | 2026-12-07：B1 实施与隔离 Docker 取证完成（`feat/hph-b1-int` `f83fa719`，含 `SC-01`/`SC-02`/`SC-03`+H-C/`SC-04`/`SC-11`/`SC-12`+H-B）；跑次见 [`2026-12-07-f83fa719-b1`](../qa/uat/suites/high-pressure-hardening/runs/2026-12-07-f83fa719-b1/report.md)；推进至 `S3｜实施部分落地`，待委托人确权 B2 |
@@ -113,20 +114,20 @@ admitUpstream(call, token):
 
 阈值为草案，B1 确权时冻结。统一基线：隔离 Docker、`split + WAL`、`target-3m`、`2C/4Gi`，全程伴随 `stability-sentinel --mode=gate`；WebUI 臂用真实前台 Chrome `1920×1080`，浏览器耗时与 API 耗时分列；同窗必验纯 MCP 事实行。
 
-| SC | 套件用例 | 批次 | 合同 | 通过门槛 |
-|---|---|---|---|---|
-| **SC-01** | `HPH-01` | B1 | 行级策略页的 `preview-row-policy` 与 `templates/batch` 失败后不自动重试，批量模板请求携带 `AbortSignal`；不改全局 `QueryClient` 默认值 | 注入 504／503 后该类请求只发 1 次；响应到达 1 秒内出现失败态与「重试」；点「重试」恰发 1 次；单用户合法打开宽角色一次成功 |
-| **SC-02** | `HPH-02` | B1 | 预览与模板批量设请求级预算（草案 25 秒）；超时协作中止，返回 `408 REQUEST_BUDGET_EXCEEDED`（Lucy JSON，带 `Retry-After` 与请求编号）。选 `408` 以免计入网关 `502/503/504` 哨兵；最终状态码在确权时冻结 | 超大夹具下零网关 504；中止后控制面 RSS 在 30 秒内回落；合法 200 表预览仍 200 且不被预算误杀 |
-| **SC-03** | `HPH-03` | B1 | 新增独立「交互重活」通道，不与 `audit_*`／`schema_discovery` 共用 `HEAVY_MAX_RUNNING_TOTAL=2`（运行 2、等待 8、等待上限 5 秒，超出返回 `429 WORKLOAD_CAPACITY_BUSY`）；同时补齐 split 剖面的 576 MiB `controlAdmissionPaused` 拦截覆盖（H-C）：暂停期间除既有治理 GET 外，对重治理 POST／变更（`preview-row-policy`、`setup-wizard`、`.../preview`、`SPLIT_WAL_ROLE_DESCRIPTION_WRITE`、`SPLIT_WAL_MUTATIONS`）同样返回 `429 WORKLOAD_CAPACITY_BUSY`＋`Retry-After`，不拦登录／引导、`access-write-status` 查询、探针与纯 MCP 数据面 | 6 路并发宽角色预览：超限者 `429`＋`Retry-After`，已受理者均 `200`；暂停标记置位时重 POST／PATCH 返回 `429`、清除后恢复 `200`；同窗列表读 `DISPLAY_SNAPSHOT_BUSY` = 0；单用户串行零 `429` |
-| **SC-04** | `HPH-04` | B1 | 同键（操作者、角色、候选摘要、模式、表集摘要）并发请求合并为一次计算；`previewProof` 仍按请求各自签发，不跨操作者共享 | 5 并发同键预览：编译与目录读取各 1 次；各自拿到独立 `previewProof`；不同键互不合并 |
-| **SC-05** | `HPH-05` | B4（数据门控） | 权限编译与全量摘要移入 `worker_threads`，复用 `yaml-parse-async.ts` 模式 | 仅当 B3 后 HWS-05 的 `eventLoop.p99Ms` 仍 > 250 ms 才开工；开工后 p99 ≤ 250 ms，`livez` 在重预览期间 ≤ 500 ms |
-| **SC-06** | `HPH-06` | B3 | MCP 上游按 `initialize`／目录、查询、读表分道准入，加每 Token 并发上限与排队预算；不做引擎池化 | HWS-04 的 C20→C50：数据面 `502/503/504` = 0，故障窗吞吐保有率 ≥ 90%；单 Token 合法单并发成功率不降 |
-| **SC-07** | `HPH-07` | B2 | 写入只读、只解析一次权威快照（D171-07），合同写于 [REQ-0171 Spec §D171-07](lucy-20261202-control-data-plane-decoupling-spec.md) | 整份访问配置的全量处理次数由 11 降到 ≤ 2；冷底线写窗进程树峰值 RSS < 576 MiB、连续 10 轮写入零替换；新增「预览暴发后底线」臂（85 次暖预览 → 空闲回落 → 严格保存，追踪行固定 ≤ 500,000）零进程替换 |
-| **SC-08** | `HPH-08` | B2 | 冷启动全量编译与目录重载分批让出（D171-06），合同写于 REQ-0171 Spec §D171-06 | `target-10k` 冷启动一次就绪，零 `webui-replace`／`startup_deadline`；对应 HWS-06 |
-| **SC-09** | `HPH-09` | B3 | 预览按「角色到成员」索引求影响面，逐表循环分片让出（依赖 `SC-02`～`SC-04` 已合入），合同写于 [REQ-0172 Spec §预览摘要化](lucy-20261202-wide-role-cartesian-elimination-spec.md) | 暖预览 P95 ≤ 1.5 秒（沿用 WRC SC-03）；预览期间 `eventLoop.p99Ms` ≤ 250 ms |
-| **SC-10** | `HPH-10` | B4（数据门控） | 快确认权威证明与锁内计时，按 [快确认 Plan](../plans/lucy-20261207-row-policy-fast-confirm-authority-plan.md) | 仅当 B2 后 HWS-02 并发写仍排队超时、且有真实发布基线夹具才开工；锁内 P95 ≤ 100 ms、40 个有效样本 |
-| **SC-11** | `HPH-11` | B1 | 推断问询补算已按 [REQ-030-059 Spec §8](lucy-20261117-inferred-turn-rebuild-yield-spec.md) 实现分页与分片。本条只在 0.40 候选上复测，不重复开发；复测失败再修 | 百万行审计冷补算期间 `eventLoop.p99Ms` ≤ 250 ms，`readyz` 100% `200`（对应 HWS-05）。失败则登记缺陷并另行授权 |
-| **SC-12** | `HPH-12` | B1 | 连续负载 RSS 越线诊断归因，并收口已确权的写尾 helper 保护小项（H-B／T2b）：写响应关闭后设短静默窗（5 秒），且 `background-slot` 在 split 主进程自身 RSS 达软上限（450 MiB）时延后周期性 helper 子进程（受既有 `MAX_DEFERRED_TICKS` 防饿死兜底约束） | 归因报告指明替换阶段与归属；写后静默窗与 RSS 软门控单测通过；「预览暴发后底线 → 严格保存」同编排对照下写尾不再叠启 helper 子进程（追踪行固定 ≤ 500,000） |
+| SC | 套件用例 | 批次 | 合同 | 通过门槛 | 去向（v0.5，统一架构合同 §7.1） |
+|---|---|---|---|---|---|
+| **SC-01** | `HPH-01` | B1 | 行级策略页的 `preview-row-policy` 与 `templates/batch` 失败后不自动重试，批量模板请求携带 `AbortSignal`；不改全局 `QueryClient` 默认值 | 注入 504／503 后该类请求只发 1 次；响应到达 1 秒内出现失败态与「重试」；点「重试」恰发 1 次；单用户合法打开宽角色一次成功 | 前端重试纪律→ REQ-030-096 SC-11（F-02）；服务端取消路径→ REQ-0171 SC-11。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-02** | `HPH-02` | B1 | 预览与模板批量设请求级预算（草案 25 秒）；超时协作中止，返回 `408 REQUEST_BUDGET_EXCEEDED`（Lucy JSON，带 `Retry-After` 与请求编号）。选 `408` 以免计入网关 `502/503/504` 哨兵；最终状态码在确权时冻结 | 超大夹具下零网关 504；中止后控制面 RSS 在 30 秒内回落；合法 200 表预览仍 200 且不被预算误杀 | REQ-0171 SC-11「重型读预算与协作中止」（GOV3-09b）。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-03** | `HPH-03` | B1 | 新增独立「交互重活」通道，不与 `audit_*`／`schema_discovery` 共用 `HEAVY_MAX_RUNNING_TOTAL=2`（运行 2、等待 8、等待上限 5 秒，超出返回 `429 WORKLOAD_CAPACITY_BUSY`）；同时补齐 split 剖面的 576 MiB `controlAdmissionPaused` 拦截覆盖（H-C）：暂停期间除既有治理 GET 外，对重治理 POST／变更（`preview-row-policy`、`setup-wizard`、`.../preview`、`SPLIT_WAL_ROLE_DESCRIPTION_WRITE`、`SPLIT_WAL_MUTATIONS`）同样返回 `429 WORKLOAD_CAPACITY_BUSY`＋`Retry-After`，不拦登录／引导、`access-write-status` 查询、探针与纯 MCP 数据面 | 6 路并发宽角色预览：超限者 `429`＋`Retry-After`，已受理者均 `200`；暂停标记置位时重 POST／PATCH 返回 `429`、清除后恢复 `200`；同窗列表读 `DISPLAY_SNAPSHOT_BUSY` = 0；单用户串行零 `429` | REQ-0171 SC-10「统一准入」（GOV3-03）。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-04** | `HPH-04` | B1 | 同键（操作者、角色、候选摘要、模式、表集摘要）并发请求合并为一次计算；`previewProof` 仍按请求各自签发，不跨操作者共享 | 5 并发同键预览：编译与目录读取各 1 次；各自拿到独立 `previewProof`；不同键互不合并 | REQ-0172 SC2-06（WRC2-06）。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-05** | `HPH-05` | B4（数据门控） | 权限编译与全量摘要移入 `worker_threads`，复用 `yaml-parse-async.ts` 模式 | 仅当 B3 后 HWS-05 的 `eventLoop.p99Ms` 仍 > 250 ms 才开工；开工后 p99 ≤ 250 ms，`livez` 在重预览期间 ≤ 500 ms | REQ-0172 SC2-20（条件 SC）。B4 未开工、无代码；"B3 后"前置改挂 REQ-0172 SC2-18 与 REQ-0171 SC-12 |
+| **SC-06** | `HPH-06` | B3 | MCP 上游按 `initialize`／目录、查询、读表分道准入，加每 Token 并发上限与排队预算；不做引擎池化 | HWS-04 的 C20→C50：数据面 `502/503/504` = 0，故障窗吞吐保有率 ≥ 90%；单 Token 合法单并发成功率不降 | REQ-0171 SC-12「数据面分道准入」。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-07** | `HPH-07` | B2 | 写入只读、只解析一次权威快照（D171-07），合同写于 [REQ-0171 Spec §D171-07](lucy-20261202-control-data-plane-decoupling-spec.md) | 整份访问配置的全量处理次数由 11 降到 ≤ 2；冷底线写窗进程树峰值 RSS < 576 MiB、连续 10 轮写入零替换；新增「预览暴发后底线」臂（85 次暖预览 → 空闲回落 → 严格保存，追踪行固定 ≤ 500,000）零进程替换 | REQ-0173 SC-09「整份文档读写去重」（HPH-07 作参照）。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-08** | `HPH-08` | B2 | 冷启动全量编译与目录重载分批让出（D171-06），合同写于 REQ-0171 Spec §D171-06 | `target-10k` 冷启动一次就绪，零 `webui-replace`／`startup_deadline`；对应 HWS-06 | REQ-0173 SC-10「冷启动分批与编译后 manifest」（HPH-08 作参照）。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-09** | `HPH-09` | B3 | 预览按「角色到成员」索引求影响面，逐表循环分片让出（依赖 `SC-02`～`SC-04` 已合入），合同写于 [REQ-0172 Spec §预览摘要化](lucy-20261202-wide-role-cartesian-elimination-spec.md) | 暖预览 P95 ≤ 1.5 秒（沿用 WRC SC-03）；预览期间 `eventLoop.p99Ms` ≤ 250 ms | REQ-0172 v2 §5.7、SC2-18（WRC2-01、06）。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
+| **SC-10** | `HPH-10` | B4（数据门控） | 快确认权威证明与锁内计时，按 [快确认 Plan](../plans/lucy-20261207-row-policy-fast-confirm-authority-plan.md) | 仅当 B2 后 HWS-02 并发写仍排队超时、且有真实发布基线夹具才开工；锁内 P95 ≤ 100 ms、40 个有效样本 | 不迁移：快确认 Plan（数据门控） |
+| **SC-11** | `HPH-11` | B1 | 推断问询补算已按 [REQ-030-059 Spec §8](lucy-20261117-inferred-turn-rebuild-yield-spec.md) 实现分页与分片。本条只在 0.40 候选上复测，不重复开发；复测失败再修 | 百万行审计冷补算期间 `eventLoop.p99Ms` ≤ 250 ms，`readyz` 100% `200`（对应 HWS-05）。失败则登记缺陷并另行授权 | 不迁移：REQ-030-059（既有所有者） |
+| **SC-12** | `HPH-12` | B1 | 连续负载 RSS 越线诊断归因，并收口已确权的写尾 helper 保护小项（H-B／T2b）：写响应关闭后设短静默窗（5 秒），且 `background-slot` 在 split 主进程自身 RSS 达软上限（450 MiB）时延后周期性 helper 子进程（受既有 `MAX_DEFERRED_TICKS` 防饿死兜底约束） | 归因报告指明替换阶段与归属；写后静默窗与 RSS 软门控单测通过；「预览暴发后底线 → 严格保存」同编排对照下写尾不再叠启 helper 子进程（追踪行固定 ≤ 500,000） | REQ-0171 SC-13「后台软门与写尾静默窗」。代码未合入 `lucy-v0.41`，按 D2 由所有者重做 |
 
 ## 4. 批次编排与关口
 

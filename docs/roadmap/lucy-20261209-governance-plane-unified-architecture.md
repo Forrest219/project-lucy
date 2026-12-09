@@ -4,18 +4,19 @@
 |---|---|
 | 文档名称 | 治理面统一架构合同（Agent／角色／令牌三页） |
 | 文档类型 | Design（跨 REQ 架构决策记录） |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Opus，首席架构；四路只读子 Agent 核查） |
 | 委托人 | xingchen |
 | 基于材料 | `lucy-v0.41` HEAD `60d2b7ae`（源码与各 Spec 行号以此为准）；REQ-0171／0172／0173／0143 正式 Spec；REQ-0213、REQ-0202、REQ-030-096、REQ-030-083、REQ-030-082、REQ-0145、REQ-030-087 Spec；[依赖任务板](lucy-20261203-s2-s3-s4-dependency-taskboard.md)。历史来源（过程稿，不作规范依据，可能已随 `inbox/` 清理）：REQ-0172 审阅报告、对齐矩阵 v0.12、Codex 终审 v0.1 与复审 r2–r14（`inbox/20261209-*`） |
 | 适用范围 | REQ-0171／0172／0173／0143 修订的共同上位约束。落位与登记按委托人 2026-12-09 裁定，与四份 Spec 修订同一提交（D5）。不构成开发授权，不改任何台账现值 |
 | 输出位置 | `docs/roadmap/lucy-20261209-governance-plane-unified-architecture.md` |
-| 状态 | v1.0｜终稿确权：Codex CLI 终审第 14 轮 `READY WITH NITS`（2026-12-09，合同层），r14 非阻塞项 N28–N30 与附录项 AX13 已在转正前处理。§12 设计附录在 W2／W3 开发授权前另行终审；UAT 套件登记测试台前单独过审；承接项 D5-F 须委托人另行批准。不授权开发 |
+| 状态 | v1.0｜终稿确权：Codex CLI 终审第 14 轮 `READY WITH NITS`（2026-12-09，合同层），r14 非阻塞项 N28–N30 与附录项 AX13 已在转正前处理。§12 设计附录在 W2／W3 开发授权前另行终审；UAT 套件登记测试台前单独过审；承接项 D5-F 已执行（委托人 2026-12-09 批准）。不授权开发 |
 | 授权边界 | 只读架构合同；不授权开发、不改阶段与状态现值、不改导航 IA |
 
 ## 修订记录
 
+- v1.1（2026-12-09）。D5-F 执行：§7.2 承接项 F-01–F-09 完成（委托人 2026-12-09 批准，单个文档提交）；合同条款不变。F-08 中 REQ-0172 的交互合同并入后共 6 条路由、E1–E39，交互评审六问改为「未评」待重评。
 - v1.0（2026-12-09）。转正为 roadmap 文档（D5）。依据 Codex 复审 r14 `READY WITH NITS`；转正前处理 r14 N28（REQ-0172 v2 闭口出口把 v1 取证条件提为 SC-01–SC-08 通则）、N29（§8 伪代码写明数据面确认与读模型发布分别启动）、N30（SC2-09 与 Plan 标注消费侧分项波次）、AX13（X-04 加同一主体两笔操作交叠的取证）。出链按 `docs/roadmap/` 重定位；审阅报告、对齐矩阵与 Codex 复审结果只作历史来源，不作规范依据；裁定以 §11 现值为准。
 - v0.14-draft（2026-12-09）。按 Codex 复审 r13 修订：§2 概览图与 §2.4 写入次序对齐（r13 N26）；§7.1 REQ-0213 SC-09 行补 SC2-18（r13 N27）；X-01 加掩码相交时保护归属的并发反控（r13 AX12）。r13 B42 只涉及 REQ-0172 v2 Spec 与 Plan，矩阵 A1 随之对齐。
 - v0.13-draft（2026-12-09）。按 Codex 复审 r12 修订：X-04 加两类轮询同时开启的取证（r12 AX11）；r12 B41 只涉及 REQ-0172 v2 Spec 的 INV-01、§8 与 SC2-11。
@@ -508,15 +509,15 @@ export type RoleSetKey = string & { readonly __brand: "RoleSetKey" };   // 排�
 
 | 编号 | 文件 | 改动 | 对应 §7.1 行 |
 |---|---|---|---|
-| F-01 | `docs/specs/lucy-20261207-high-pressure-hardening-spec.md` | SC-01–SC-12 每行加去向、新所有者具名 SC 的指针（§7.1）与"代码未合入，按 D2 由所有者重做"；阶段与状态不改 | REQ-0213 各行 |
-| F-02 | `docs/specs/lucy-20261123-interactive-read-resilience-spec.md` | 附录 A 登记 `CatalogIndexUnavailable`（D 类，只用于§2.5 列出的动作路径（Agent／角色 PATCH 与 POST、行策略模板保存、角色删除实际提交 `DELETE`（`dryRun:false`）），鉴权与已登记操作重放之后；读取路径（含角色删除预检 `dryRun:true`）按 §2.5 返回 200 与来源级冻结状态，不登记 503）与重型读 408；登记 X3 的扩展：混合列表的行级占位 `{id, pending:true}` 与原因 `publish_pending`（§2.4）；新增 READ-RES 用例承接 REQ-0213 SC-01；重试纪律按查询类别登记；覆盖扩展到 Token 凭据页 | REQ-0213 SC-01；§5.2、§5.3 |
-| F-03 | `lucy-20261120-agent-roster-summary-projection-spec.md:186-187`、`lucy-20261119-roles-agent-read-responsiveness-spec.md:65` | 原预算条款保留，各加一句"另受 REQ-0172 SC2-13 约束，两者同时满足，取更严者"（REQ-0145 无数值预算，不改） | 列表性能预算行 |
-| F-04 | `docs/specs/lucy-20261205-row-policy-config-perf-spec.md` | SC-01、SC-05 的原预算、lean 档口径与验收保留，各加一句"另受 REQ-0172 SC2-01、02 约束，两者同时满足，取更严者"；单审时按端点、夹具、计时起点逐条确认，三者都一致的条目才可改为引用；阶段与状态不改 | REQ-0194 行 |
-| F-05 | `docs/specs/lucy-20261030-display-snapshot-invalidation-isolation-spec.md` | 第 13 行"busy 返回 503"标"已被 REQ-030-096 附录 A 取代" | 展示快照行 |
-| F-06 | `docs/specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md` | GOV3-05 作为固定用例登记；GOV3-03 与 GOV3-05 两跑次全程伴随 `stability-sentinel --mode=gate` | REQ-0202 用例登记（不对应 §7.1 行） |
-| F-07 | `docs/specs/lucy-20261119-heavy-work-capacity-control-spec.md` | 容量数字改为引用 REQ-0171 统一准入 | REQ-030-083 容量数字（不对应 §7.1 行） |
-| F-08 | `docs/plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md`、`docs/plans/lucy-20261206-wide-role-write-path-fix-plan.md` | REQ-0172 主 Plan `docs/plans/lucy-20261202-wide-role-cartesian-elimination-plan.md` 原地替换为 v2 Plan（含 IPC 字段改为消费），并把 v2 Spec 中配对 Plan 的链接指向该正式路径；两份旧 Plan 标为被 REQ-0172 v2 Plan 取代；同时处置两处 Plan 元数据（`docs/plans/README.md:80`、REQ-0171 Plan 第 37 行，BLOCKED → FAIL）；并把 REQ-0172 Spec 的「v2 交互合同增补」并入交互合同、元素清单与交互评审，同步主 Plan「浏览器验证」的路由与元素编号（`lint:spec-docs` 要求两者逐一对应） | 旧 Plan 收敛与 Plan 元数据（不对应 §7.1 行；草案在 `inbox/20261209-1125-req0172-v2-plan-draft.md`，F-08 执行前不得清理） |
-| F-09 | `docs/specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md` | §2.1 加实现方说明：治理三页由 REQ-0172 读模型按本协议实现；协议与验收不变 | REQ-0132 行 |
+| F-01（已完成 2026-12-09） | `docs/specs/lucy-20261207-high-pressure-hardening-spec.md` | SC-01–SC-12 每行加去向、新所有者具名 SC 的指针（§7.1）与"代码未合入，按 D2 由所有者重做"；阶段与状态不改 | REQ-0213 各行 |
+| F-02（已完成 2026-12-09） | `docs/specs/lucy-20261123-interactive-read-resilience-spec.md` | 附录 A 登记 `CatalogIndexUnavailable`（D 类，只用于§2.5 列出的动作路径（Agent／角色 PATCH 与 POST、行策略模板保存、角色删除实际提交 `DELETE`（`dryRun:false`）），鉴权与已登记操作重放之后；读取路径（含角色删除预检 `dryRun:true`）按 §2.5 返回 200 与来源级冻结状态，不登记 503）与重型读 408；登记 X3 的扩展：混合列表的行级占位 `{id, pending:true}` 与原因 `publish_pending`（§2.4）；新增 READ-RES 用例承接 REQ-0213 SC-01；重试纪律按查询类别登记；覆盖扩展到 Token 凭据页 | REQ-0213 SC-01；§5.2、§5.3 |
+| F-03（已完成 2026-12-09） | `lucy-20261120-agent-roster-summary-projection-spec.md:186-187`、`lucy-20261119-roles-agent-read-responsiveness-spec.md:65` | 原预算条款保留，各加一句"另受 REQ-0172 SC2-13 约束，两者同时满足，取更严者"（REQ-0145 无数值预算，不改） | 列表性能预算行 |
+| F-04（已完成 2026-12-09） | `docs/specs/lucy-20261205-row-policy-config-perf-spec.md` | SC-01、SC-05 的原预算、lean 档口径与验收保留，各加一句"另受 REQ-0172 SC2-01、02 约束，两者同时满足，取更严者"；单审时按端点、夹具、计时起点逐条确认，三者都一致的条目才可改为引用；阶段与状态不改 | REQ-0194 行 |
+| F-05（已完成 2026-12-09） | `docs/specs/lucy-20261030-display-snapshot-invalidation-isolation-spec.md` | 第 13 行"busy 返回 503"标"已被 REQ-030-096 附录 A 取代" | 展示快照行 |
+| F-06（已完成 2026-12-09） | `docs/specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md` | GOV3-05 作为固定用例登记；GOV3-03 与 GOV3-05 两跑次全程伴随 `stability-sentinel --mode=gate` | REQ-0202 用例登记（不对应 §7.1 行） |
+| F-07（已完成 2026-12-09） | `docs/specs/lucy-20261119-heavy-work-capacity-control-spec.md` | 容量数字改为引用 REQ-0171 统一准入 | REQ-030-083 容量数字（不对应 §7.1 行） |
+| F-08（已完成 2026-12-09） | `docs/plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md`、`docs/plans/lucy-20261206-wide-role-write-path-fix-plan.md` | REQ-0172 主 Plan `docs/plans/lucy-20261202-wide-role-cartesian-elimination-plan.md` 原地替换为 v2 Plan（含 IPC 字段改为消费），并把 v2 Spec 中配对 Plan 的链接指向该正式路径；两份旧 Plan 标为被 REQ-0172 v2 Plan 取代；同时处置两处 Plan 元数据（`docs/plans/README.md:80`、REQ-0171 Plan 第 37 行，BLOCKED → FAIL）；并把 REQ-0172 Spec 的「v2 交互合同增补」并入交互合同、元素清单与交互评审，同步主 Plan「浏览器验证」的路由与元素编号（`lint:spec-docs` 要求两者逐一对应） | 旧 Plan 收敛与 Plan 元数据（不对应 §7.1 行；草案在 `inbox/20261209-1125-req0172-v2-plan-draft.md`，F-08 执行前不得清理） |
+| F-09（已完成 2026-12-09） | `docs/specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md` | §2.1 加实现方说明：治理三页由 REQ-0172 读模型按本协议实现；协议与验收不变 | REQ-0132 行 |
 
 
 ## 8. 核心流程（伪代码）
@@ -616,7 +617,7 @@ ON_PREVIEW_PAGE(previewId, cursor, viewer):             # 轻读准入
 
 ## 11. 裁定记录
 
-现值：D1、D2、D3、D4、D6 已决；D5 已执行（Codex 复审 r14 `READY WITH NITS` 后的单个提交：4 份 Spec 正文、本合同转正为 roadmap 文档并登记索引，阶段与状态行逐字保留，见 §7.2）；委托人 2026-12-09 的取舍裁定（B14 同步发布、B17 只冻结受影响来源与宿主可改树有界重验、B20 吊销不因暂停被拒、B22 合同落 roadmap、B25 编辑底稿读、B30 限定支持规模、B32 读路径 200）已写入相应正文；其它 Spec 的承接项见 §7.2（D5-F）。复审范围（委托人 2026-12-09）：先审合同与 Spec／Plan，UAT 套件留待登记测试台前单独过审。
+现值：D1、D2、D3、D4、D6 已决；D5-F 已执行（委托人 2026-12-09 批准，F-01–F-09 单个文档提交）；D5 已执行（Codex 复审 r14 `READY WITH NITS` 后的单个提交：4 份 Spec 正文、本合同转正为 roadmap 文档并登记索引，阶段与状态行逐字保留，见 §7.2）；委托人 2026-12-09 的取舍裁定（B14 同步发布、B17 只冻结受影响来源与宿主可改树有界重验、B20 吊销不因暂停被拒、B22 合同落 roadmap、B25 编辑底稿读、B30 限定支持规模、B32 读路径 200）已写入相应正文；其它 Spec 的承接项见 §7.2（D5-F）。复审范围（委托人 2026-12-09）：先审合同与 Spec／Plan，UAT 套件留待登记测试台前单独过审。
 
 ## 12. 设计附录（实施前冻结）
 

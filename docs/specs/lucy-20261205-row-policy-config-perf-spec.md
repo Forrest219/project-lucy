@@ -111,11 +111,11 @@ roleRowPolicyPanelPrefetch(table):
 
 | ID | 可观察结果 |
 |---|---|
-| SC-01 | 标准测试档稳态下对 1 张表与 10 张表调用 `POST /api/admin/row-policy/templates/batch`，响应与无缓存基线逐字段等价，暖态 p95 耗时 ≤ 150 ms；配置、启用表范围、Manifest 或策略世代任一变更后首次请求自动 miss 并返回最新结果，错误态不进缓存。 |
+| SC-01 | 标准测试档稳态下对 1 张表与 10 张表调用 `POST /api/admin/row-policy/templates/batch`，响应与无缓存基线逐字段等价，暖态 p95 耗时 ≤ 150 ms；配置、启用表范围、Manifest 或策略世代任一变更后首次请求自动 miss 并返回最新结果，错误态不进缓存。另受 REQ-0172 SC2-01、02 约束，两者同时满足，取更严者（统一架构合同 §7.1，2026-12-09）；逐条核对端点、夹具档位（本条 lean，SC2 为 target-3m／10k）与计时起点均与 SC2 不同，不改为引用，本条数值保留。 |
 | SC-02 | 完成一次行策略模板保存或受限角色创建（`runtimeAck: true`）后，**立即**调用 `GET /api/admin/row-policy/views/tables?restricted=true`，返回与当前权威（含 WAL 模式）一致的最新受限表集合且耗时 ≤ 250 ms；并发写后读取经 single-flight 不重复编译。 |
 | SC-03 | `GET /api/admin/agents?view=picker` 跳过权限摘要、时间线与 7 天统计聚合，返回全部 Agent 的 `{ id, name, enabled, roles, role }` 且耗时 ≤ 80 ms；默认无参、`view=roster` 及 `view=roster&projection=summary` 响应契约保持不变。 |
 | SC-04 | `GET /api/sources/:conn/:schema/:table` 服务端热态命中文件版本缓存时耗时 ≤ 50 ms（Manifest 文件改动后即时 miss）；在 `/admin/roles/:roleId` 行级策略面板直点、悬停预取或深链打开抽屉时前端感知加载 ≤ 100 ms，快速连续划过多张表时在途预取请求数不超过 2，语义发布／Manifest 上传／刷新目录／表 YAML 导入后缓存正确失效。 |
-| SC-05 | 完整预览稳定签发 `previewProof`（覆盖 `RoleDetail` 全部写路径与向导）并在保存路径复用：结构化日志记录 `proofUsed: true`、无重复目录全扫，标准测试档保存耗时 ≤ 500 ms 且相对无 proof 路径下降 ≥ 30%；响应与严格重算等价，篡改候选或版本失配时仍严格拒绝（失败关闭）。 |
+| SC-05 | 完整预览稳定签发 `previewProof`（覆盖 `RoleDetail` 全部写路径与向导）并在保存路径复用：结构化日志记录 `proofUsed: true`、无重复目录全扫，标准测试档保存耗时 ≤ 500 ms 且相对无 proof 路径下降 ≥ 30%；响应与严格重算等价，篡改候选或版本失配时仍严格拒绝（失败关闭）。另受 REQ-0172 SC2-01、02 约束，两者同时满足，取更严者（统一架构合同 §7.1，2026-12-09）；逐条核对端点、夹具档位（本条 lean，SC2 为 target-3m／10k）与计时起点均与 SC2 不同，不改为引用，本条数值保留。 |
 | SC-06 | 本机 Docker demo 前台浏览器（1920×1080）执行「打开行权限视图 → 打开向导 → 打开角色行级策略面板 → 打开单表抽屉 → 保存」同环境修前／修后配对计时，浏览器耗时与 API 耗时分列记录，全部达标且页面零视觉／交互回归。 |
 | SC-07 | 性能优化前后各执行一次受限 Agent 与全行 Agent 的纯 MCP 问数，拦截与放行结果完全一致且主路径成交。 |
 

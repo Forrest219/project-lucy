@@ -9,7 +9,7 @@
 | 委托人 | xingchen |
 | 基于材料 | [WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) · [归因诊断](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wide-write-diag/report.md) · [收口执行 Plan](lucy-20261206-g-suite-closure-execution-plan.md) · [LCR C 子集](../qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-06-gday0-c-subset/report.md) |
 | 适用范围 | `lucy-v0.40` 主列车：REQ-0172（宽 Role 写路径）、REQ-0171（控制面替换窗口）、REQ-0143（看门狗保活）交叉面 |
-| 状态 | **S5.superseded｜已替代（2026-12-06）**：由 [v1.1 终稿确权](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) 吸收本草案全部根因与修复方向并收窄为 T1–T4＋预算倒逼验收；本文件仅留作修订轨迹，任何后续动作以 v1.1 为唯一真源 |
+| 状态 | **S5.superseded｜已替代（2026-12-06）**：由 [v1.1 终稿确权](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) 吸收本草案全部根因与修复方向并收窄为 T1–T4＋预算倒逼验收；本文件仅留作修订轨迹。2026-12-09 起 v1.1 亦被 [REQ-0172 v2 Plan](lucy-20261202-wide-role-cartesian-elimination-plan.md) 取代，后续动作以 v2 Plan 为唯一真源（统一架构合同 §7.2 F-08） |
 | 授权边界 | 本文档已替代归档，不授权任何运行代码改动；现行唯一真源见 [v1.1 终稿确权](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) |
 | 验收 | 无（已替代归档）；验收门禁与指标以 [v1.1 终稿确权](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) 为准 |
 

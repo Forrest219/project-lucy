@@ -1,76 +1,198 @@
-# 宽角色行策略序列化去笛卡尔积与治理全链路乘法放大消除 Plan
+# 宽角色权限编译架构升级实施计划（REQ-0172 v2.0）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | 宽角色行策略序列化去笛卡尔积与治理全链路乘法放大消除 Plan |
+| 文档名称 | 宽角色权限编译架构升级实施计划（REQ-0172 v2.0） |
 | 文档类型 | Plan |
-| 版本 | v1.0 |
-| 撰写日期 | 2026-12-02 |
-| 撰写人 | Gemini |
+| 版本 | v2.0 |
+| 撰写日期 | 2026-12-02（v1.0）；2026-12-09（v2.0） |
+| 撰写人 | Gemini（v1.0）；Claude（v2.0） |
 | 委托人 | xingchen |
-| 基于材料 | 配对 [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) v1.0；二次复审基线 `8e04624b`；[REQ-0157](../specs/lucy-20261202-role-row-policy-webui-save-roundtrip-spec.md)；[REQ-0171 Plan](lucy-20261202-control-data-plane-decoupling-plan.md)；[规模基线](../qa/uat/scale-baseline.md) |
-| 适用范围 | `lucy-v0.40` 分支宽角色行策略单写序列化、预览与发布锁校验线性化、模板批量与治理读面去笛卡尔积实施计划。 |
+| 基于材料 | 配对 [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) v2.0；[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) v1.0；HEAD `60d2b7ae`（行号经 Codex 终审抽查；`acl.ts` 个别 ±4 行偏差以函数名为准）。审阅报告与 Codex 复审结果只作历史来源，不作规范依据 |
+| 适用范围 | 原地取代本文件 v1.0（原文见 `60d2b7ae`）；`lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md`、`lucy-20261206-wide-role-write-path-fix-plan.md` 标为被本 Plan 取代；`lucy-20261207-row-policy-fast-confirm-authority-plan.md` 保持独立 |
 | 输出位置 | docs/plans/lucy-20261202-wide-role-cartesian-elimination-plan.md |
 | 稳定 ID | REQ-0172 |
-| 状态 | S4｜实现已落地，待验收（v1.0）。后端／脚本静态代码与独立 CR（[CR-T4a](../reviews/2026-12-05-s4-b1-t4a-static-cr.md)、[CR-T4b](../reviews/2026-12-05-s4-b1-t4b-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
-| 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。 |
-| 验收 | 对照 Spec SC-01 至 SC-08 与 [UAT-SUITE-WIDE-ROLE-CARTESIAN](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) 分三波验收 |
+| 状态 | S4｜v2.0（2026-12-09 按统一架构合同 §7.2 F-08 原地替换 v1.0）。合同层经 Codex CLI 复审 r14 `READY WITH NITS`；本 Plan 对应波次 W2，未获 W2 开发授权。阶段与测试台现值见配对 Spec 头部及测试台 INDEX；≠ UAT PASS；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 任何里程碑改运行代码前，须委托人另发 W2 开发授权，并满足下文开工前置。M1 的 memo 与 M3 的索引依赖 REQ-0173 交付；IPC 字段由 REQ-0171 交付；准入依赖 REQ-0171 |
+| 验收 | 按 WRC2-01–WRC2-12 与 GOV3-01–GOV3-12（含 GOV3-07b、09a、09b）用例（UAT 过审后登记测试台），以及 v1 原文保留的 SC-01–SC-08 与新增 SC2-18、SC2-19（Spec §V1、§9）；代码评审不替代 UAT |
+| 跨 REQ 次序 | 按[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10 波次门禁：本条为 W2，前置 W1a；控制面治理路径在 W2 内消费 `committedCatalogIndex()`，不经 REQ-0173 T01；数据面零扫盘（INV-06）属 W1b 所管的 MCP 数据面共享消费路径，须三项缺一不可：`G-172-B2`（接口审查）、`G-171-FENCE`、I-171-CAT（W1c），门禁前数据面保留现状严格路径并把该分项记 BLOCKED。各波前置以统一架构合同 §10 为准 |
+
+## 修订记录
+
+- v2.0（2026-12-09，F-08）。草案 v2.0-draft.12 转正并原地替换 v1.0：出链按正式路径重定位，不再以 inbox 文件作依据；「浏览器验证」按配对 Spec 并入后的交互合同同步为 6 条路由、E1–E39。v1.0 原文见 `60d2b7ae`。
+- v2.0-draft.12（2026-12-09）。按 Codex 复审 r13 修订：验收环境分列 2C/4Gi 与 v1 的 2C/2Gi＋Chrome 1920×1080 两档证据，独立判定（r13 B42）。
+- v2.0-draft.11（2026-12-09）。按 Codex 复审 r10 修订：M5 写明 2 s 为已确认提交后的展示发布等待上限（r10 N21）。
+- v2.0-draft.10（2026-12-09）。按 Codex 复审 r9 修订：M5 写入响应在本类写窗结束事件后返回，`readModelReady=false` 限定于已确认提交而展示未完成（r9 N19）；完成定义注明 v1 SC-06 计数窗口迁移（r9 B37）。
+- v2.0-draft.9（2026-12-09）。按 Codex 复审 r8 修订：M5 只有提交成功返回持久化回执（r8 B14）；M3 Admin 热路径标为控制面、只依赖 W1a，`lucy_explain_query` 单列为数据面 W1b 门禁（r8 B28）；SC2-20 按三态判定，HWS-05 取证用正式 Tier 2 档位（r8 B36）。
+- v2.0-draft.8（2026-12-09）。按 Codex 复审 r7 修订：M1 把 `lucy_explain_query` 的切换移到 M3 并归 W1b 门禁，M3 门槛按控制面与数据面分项（r7 B28）；M4 撤回"保存可不经完整预览"的错误表述，改为支持规模内空载零 408 与负载下重试后保存（r7 B30）；M3 冻结来源在读取路径返回 200（r7 B32）；目标与完成定义加条件 SC2-20（r7 B31）。
+- v2.0-draft.7（2026-12-09）。按 Codex 复审 r6 修订：M5 写窗改以展示切换点或发布未完成转换结束，`edit-base` 不适用展示发布协议并加冷启或发布失败臂（r6 B14、B25）；M3 与跨 REQ 次序把数据面零扫盘划归 W1b 三项门禁，消费接口按来源给状态、不整体拒绝（r6 B28、B17）；M4 保留 408 后缩小展示范围的入口（r6 B30）；验收摘要与 M5 门槛补 SC2-19（r6 N12）；开工前置加 X-09。
+- v2.0-draft.6（2026-12-09）。按 Codex 复审 r5 修订：M5 加 `edit-base` 与前端编辑路径切换（r5 B25，SC2-19）；开工前置加 X-08；M2 回退追溯与 Spec 对齐，回退环境不核 `hash_version`（r5 B9）；完成定义把 v1 SC-04 拆为严格复算分项与受数据门控的快路径计时分项（r5 B26）；M2 的查找与编码改为以 X-01、X-02 冻结版本为准（r5 AX1）。
+- v2.0-draft.5（2026-12-09）。按 Codex 复审 r4 修订：M5 改为同步发布，写窗内按 REQ-0132 服务原正文，发布超时后 `pending`（r4 B14）；开工前置加 W2 新增 GET 的 split 可达性与 F-02 登记（r4 B21）；M2 导出核对分调用明细与权限快照两份导出（r4 B9）；完成定义逐项列 v1 SC-01–SC-08 与 SC2-18，并说明 v1 切片让出前置的承接（r4 B10）；W1b 前置补 I-171-CAT（r4 B7）；目标与 M2 的复杂度表述标为设计目标（r4 AX1）。
+- v2.0-draft.4（2026-12-09）。按 Codex 复审 r3 修订：开工前置加统一架构合同 §12 X-01–X-04 终审；M2 会话簇补偿补回退追溯与反控（r3 B9）；M4 加草稿翻页每页校验与 SC2-18 切片让出（r3 B10、B15）；校正 `acl.ts:3869-3875` 表述（r3 N3）；联合引用补 GOV3-07b、09b（r3 N6）。
+- v2.0-draft.3（2026-12-09）。按 Codex 复审 r2 修订：M2 补哈希 v2 金向量、鉴权逐步复刻与会话簇补偿（r2 B3、B9、B11）；M4 加预览缓存与 `previewId` 翻页，翻页零编译（r2 B12）；M5 加受影响主体 `dirty` 标记与读模型回滚联动（r2 B4、B5）；M3 的 IPC 字段前置改为 W1c（r2 B7）；校正 `acl.ts` 锚点（r2 N3）。
+- v2.0-draft.2（2026-12-09）。按 Codex 终审修订：IPC 字段改由 REQ-0171 交付（B2）；整份文档处理次数、冷启动、目录故障注入的门槛移交 REQ-0173（B2）；M5 补读模型换代与写后读（B4）；M6 与 Spec 口径统一为"独立出口按现行策略判定，联合跑次单列"（B7）；完成定义区分合同出口、联合跑次与候选取证（B9）。
+- v2.0-draft（2026-12-09）。首版。
 
 ## 目标
 
-分三个可独立验证的波次，在 `lucy-v0.40` 分支彻底消除宽角色行策略序列化笛卡尔积（`CR-01`）及全链路排查确认的其余 5 处乘法级放大（`CR-02` 至 `CR-06`），并用计数断言、等价快照和 `target-3m` 隔离 Docker 实跑守住复杂度与权限语义不退化。
+让宽角色权限的编译、预览、保存与鉴权，在不改变权限语义的前提下满足 SC2 的实测门槛（设计目标为内存与耗时只随 |T|、|S|、|P| 线性增长，上界在统一架构合同 §12 X-03 冻结）；Agent、角色、令牌三页的 GET 只读治理读模型；在 target-3m 与 target-10k 下过 SC2-01–SC2-19（SC2-20 为数据门控的条件 SC），且 v1 原文保留的 SC-01–SC-08 不回归。
 
 ## 开工前置
 
-- **开发授权**：配对 [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) v1.0 已定稿。获得委托人明示开发授权（S2 → S3）后，方可修改 `webui/src/**` 与 `webui/server/**`。
-- **分支隔离**：所有开发与测试严格在 `lucy-v0.40` worktree 进行，严禁触碰已锁定的 `lucy-v0.35` 分支。
-- **与 REQ-0171 协同**：核对 `lucy-v0.40` 上 REQ-0171 `T02`（`RolePolicyIndex`）的最新落点，使 Wave 3 的控制面能力索引视图直接对齐 `RolePolicyIndex`，避免重复造两套索引结构。
-- **同镜像联合验收**：宽角色与模板负载跑在 REQ-0171 最终候选上。对比每组谓词数、角色／Agent 求值次数、表目录读取次数、发布锁持有时间、控制面 RSS 与同窗 MCP 的按时正确成交。浏览器页面耗时和后端 API 耗时分列。
-- **规模夹具基线**：在开工前先在 `target-3m`（`2C/2Gi`）记录 `CR-02`（预览与确认保存）、`CR-04`（200 表模板批量）与 `CR-05`（行权限表清单／授权摘要）的改前耗时与调用次数基线，用于改后同环境对照。
+1. Spec v2.0 终稿确权（Codex CLI 终审，或委托人明示）及开发授权；统一架构合同 §12 设计附录 X-01–X-04、X-08、X-09 已冻结并经 Codex 终审通过。
+   - W2 新增 GET（来源明细、成员、选择器、草稿翻页、`edit-base`）在 split 剖面的可达性随本 Plan 一并交付；`CatalogIndexUnavailable` 与重型读 408 的登记（D5-F 的 F-02）在合入前完成（统一架构合同 §10）。
+2. W1a（REQ-0173 可独立构建部分：整份文档去重、编译后 manifest、`committedCatalogIndex()` 与严格重验接口）已交付并通过其独立验收；M2、M4 不依赖 W1a，可先行。
+3. 新夹具 F-02（20 组策略）、F-03（多角色并集）、F-05（500 Agent）的种子脚本在 M0 中落地，且只造 `uat_` 前缀的数据。
+4. 本机 demo 重建按 `docs/runbooks/deployment-docker.md#local-demo-rebuild` 进行，保留数据卷，不触碰 `project-lucy:debug-main`。
 
-## 实施顺序
+## 里程碑
 
-三波按风险严重度从 P0 到 P2 递进，每波自带自动化计数／等价守卫与回归验收：
+每步写明要改的文件、验证方式和回滚点。`→` 左边是步骤，右边是验证。
 
-1. **Wave 1 — 根治上游谓词笛卡尔积与后端重复守卫（关闭 `CR-01`、`CTRL-01`；验收 SC-01、SC-02、SC-08）**
-   - 修改 `webui/src/lib/rolePermissionDraft.ts` 的 `groupTableGrants` 与 `buildTableAllow`：移除 `group.names.flatMap(...)` 谓词复制，组内仅保留去重后的组级谓词集合且不注入伪 `sourceName`；保持单表差异化规则独立成组。
-   - 清理 `webui/src/pages/admin/RoleDetail.tsx` 中 `5cee0617` 的临时出口去重补丁为防御性校验，确保上游直接产出干净载荷。
-   - 在 `roles.ts` 的 `normalizeRoleForSave`／`resolveRoleForWrite` 与 `row-policy.ts` 的 `compileScopedRowGrant` 复用有类型的精确去重。先验证全部输入，再去重和字段绑定，由最终约束入口判限。成功写入目标角色时保存规范化内联内容，预览和写回诊断走 `data.rowPolicyDiagnostics`。保留模板引用、不同运算及不同类型。
-   - 重构 `webui/server/proxy/acl.ts` 复用已规范化的选择器，按规范来源一次分桶。记录传输谓词、实际字段绑定与桶访问计数，以 32／33 条、模板合并、遗留重复、类型和数据写回对照守住 DNF 及授权语义。
-   - 补齐 `rolePermissionDraft.test.ts`（200 表共享 1/5 条谓词、单表覆写、二次 round-trip 幂等）与 `AgentDetail.tsx`（`CTRL-01`）防退化测试。
-2. **Wave 2 — 预览确认线性化与模板批量单次基座（关闭 `CR-02`、`CR-04`；验收 SC-03、SC-04、SC-05）**
-   - **W2a 请求与窗口复用**。在 `webui/server/proxy/acl.ts` 扩展 `previewSubjectPermissionsForCandidate` 的 options，显式接收 `windowCatalog`／`roleCompileMemo` 并传给实际求值与角色编译。 `row-policy-preview.ts` 把求值移到逐表循环外，按有效角色组合共享角色授权部分，个人约束按 Agent 单独应用。缓存记录字段目录与每连接能力，严格复算使用同一轮当前证据。
-   - **W2b 锁内三步复用**。在 `webui/server/admin/roles.ts` 的 PATCH 锁内读取权威基线后构建 `windowCatalog` 与 memo，并交给 `resolveRoleForWrite`、`verifyRowPolicyPreviewConfirmation`、`buildRoleGateInput` 和 RACS 编译依赖摘要。测试同一编译身份一次、基线与候选隔离、同角色不同个人约束不合并；计时从基线复核至首个持久化动作前。
-   - **W2c 线格式、入口和生命周期**。在 `webui/server/admin/row-policy-confirmation.ts`、`row-policy-routes.ts`、`row-policy-setup-wizard.ts` 和四个角色写路由接入可选 `previewProof`，更新对应 WebUI 请求及响应类型。保留原 vocabulary，验四种 operation、源目标身份、向导原样转发、5 分钟、512 项和重启／淘汰。旧确认无字段走严格复算；RACS 已记录结果先按旧请求摘要重放，再处理新写凭据。
-   - **W2d 权威证明及快确认**。基于已验证语义发布清单代次和按连接能力证据，分别绑定兼容载体、WAL 的当前权限版本。先完成对外部改盘、即时能力、未确认快照和同代迟到的负控，再启用快路径。快路径整段 P95 ≤ 100 ms、零逐表目录 I/O；严格复算单列并验证合法保存；证据证明已漂移或凭据失效时验证 409、零撤权意图与草稿保留。
-   - 重构 `webui/server/admin/routes/row-policy.ts`：
-     - `POST /api/admin/row-policy/templates/batch` 改为先调用一次 `readRowPolicyViewBase(projectRoot)` 并共享表目录缓存，再投影全部请求表；
-     - `GET /api/admin/row-policy/templates` 跨模板共享每个规范来源的字段目录；冻结 200 表请求中的模板数量和共享率，并记录读模型构建、适用性判断与响应字节。
-   - 补齐调用次数断言单测（断言 `compileRole === 1`、`readRowPolicyViewBase === 1`、每表目录读 `≤ 1`）与漂移并发测试。
-3. **Wave 3 — 治理读面与访问关系图索引化及全量 UAT（关闭 `CR-03`、`CR-05`、`CR-06`；验收 SC-06、SC-07、SC-08 与整套 UAT）**
-   - 重构 `webui/server/admin/row-policy-views.ts`（`listRowPolicyTables`）：角色成员、角色组合并集按实际组合复用。用 500 Agent 共用宽角色和不同个人约束验证计数、筛选及重复项折叠。
-   - 权限键沿用包含连接、Schema、逻辑来源的规范身份；同一角色对同表的等价授权才可折叠，真实差异使用现有行策略并集运算。角色集缓存共享角色授权部分，每个 Agent 独立应用个人约束。测试覆盖多角色重叠、禁用角色或身份、同名跨 Schema、个人约束差异与显示数据兼容性。
-   - 重构 `webui/server/admin/authorization-summary.ts`：预建 `capabilitiesBySourceKey` 索引消除 `.find()` 嵌套扫描，合并 `buildAuthorizationSummary` 中的 Role 双编译。
-   - 重构 `webui/server/admin/access-map.ts`：`countOrphanGrants` 改用预建索引 `Map`，`foldAccessMapGraph` 改用 `nodeById` `Map`。
-   - 跑通冻结金样本 100% 等价回归，并在 `target-3m`（`2C/2Gi`）隔离 Docker 栈执行 `UAT-SUITE-WIDE-ROLE-CARTESIAN`（含 1920×1080 前台 Chrome 验证与 API 耗时分列）。
+### M0 度量基线与等价语料（不改运行行为）
+
+- **改动文件：**
+  - `scripts/uat/seed-target-3m.mjs`：加 20 组策略变体 `uat_role_wide_3k_rls20`、多角色 `uat_policy_multi_role_*`；
+  - `scripts/uat/seed-target-10k.mjs`：加 500 Agent 选项；
+  - `scripts/uat/` 下新增宽角色基准脚本：进程树 RSS 采样口径与监督器相同（`procfs.go:70-84`），500 ms 一次；
+  - `webui/server/__tests__/` 新增等价语料夹具。
+- **验证：** 在 HEAD 跑 WRC2-01–06 的基线，并写入跑次记录。基线只用来收紧门槛。
+- **回滚点：** 不涉及运行代码。
+
+### M1 写路径整份文档重复物化消除
+
+- **前置（REQ-0173 交付，REQ-0173 SC-09）：** WAL 文档渲染与规范摘要按 WAL 修订号做 memo（`access-store/wal-reader.ts:32`、`wal-write-service.ts:167-168,342,373`）；每次写入作用域内"文本 → 摘要"memo（`proxy/access-config-parse-scope.ts`、`access-store/access-roles-agent-concurrent-edit.ts:217`）。本条只验收其在 Agent PATCH 上的效果。
+- **补丁债清理** → 回归：`identity.ts:184-191` 的校验语义保留，非法配置仍返回 400；PATCH 整份解析计数 ≤ 2。
+  - 删除 `webui/server/admin/agents.ts:1509` 的死解析，改为显式校验调用；
+  - `agents.ts:2890` 透传 `reuse`；
+  - `agents.ts:2683` 的直接 `yaml.parse` 改走解析作用域；
+  - 核查 `agents.ts:903`、`agents.ts:1121`、`webui/server/runtime/split-wal-write-runtime.ts:1208`。
+- **`previewAgentPermissionsForAdmin` 在调用方已持有配置时不再 `getAccessConfig({fresh:true})`（`acl.ts:3524`）** → 单测：控制面该调用的 fresh 构建计数为 0。
+- **`lucy_explain_query` 改用已提交目录索引（`mcp-proxy.ts:2344`）属 MCP 数据面共享消费（W1b 所管路径），不在 M1 实施：** 移到 M3，与 INV-06 一并在 I-171-CAT、`G-172-B2`、`G-171-FENCE` 三项门禁通过后实施与取证；门禁前保持现状严格路径，该分项记 BLOCKED。
+- **审计重建 worker 设 `resourceLimits`（`proxy/audit-rebuild-write.ts:57`）** → 单测：worker 超限退出时上抛错误，不静默。YAML 解析 worker（`yaml-parse-async.ts:70`）归 REQ-0173。
+- **门槛：** PATCH 叶阶段正增量之和 ≤ 150 MiB（基线 403／441）。整份文档处理次数由 REQ-0173 判定，本条只引用其结果。
+- **回滚点 R1：** 镜像回退。没有持久面改动。
+
+### M2 正交 IR、O(1) 热路径、流式摘要与哈希 v2、审计去重
+
+本里程碑的 IR 布局、复杂度与编码按 Spec §5.1–§5.3 的设计示意施工，开工以统一架构合同 §12 X-01–X-03 的冻结版本为准。
+
+- **新增 `webui/server/proxy/permission-ir.ts`**（`buildPermissionIR`、`lookupCapability`、`projectCapabilities`、`capabilityDigestStreaming`） → 影子等价：`classicMergedCapabilitySourceRefs`（`acl.ts:1342`）与 `dedupeCapabilities` 作为测试预言机；语料加 10 万次随机探针。
+- **`resolveEffectivePermissions` 改用 IR（`acl.ts:2671`、`acl.ts:2756-2757`、`acl.ts:3999`）；`capabilities` 改惰性 getter 并计数；`resolvedJson` 改为 `toResolvedJsonV1`（`acl.ts:2837-2851`）** → WRC2-07。
+- **`capabilityDenyReason`（`acl.ts:5458`）、`resolveCapabilityForTable`（`acl.ts:5499`）改用 `lookupCapability`，按统一架构合同 §12 X-01 冻结版本（设计示意见 Spec §5.2）复刻键构造、反查回退、拒绝原因全文与授权条目选取次序（IR 增建 `byIndexKey`）；`allowedToolNames`（`acl.ts:4165`）做 memo；G-11 列出的其他线性消费者逐个改造** → WRC2-07、WRC2-11。
+  - G-11 的其他消费者：`caliber-binding.ts:438-452`、`mcp-proxy.ts:3451`、`row-policy-views.ts:317-327,563,771-799`、`authorization-summary.ts`、`access-map.ts:2281-2330`。
+- **新增 `webui/server/proxy/snapshot-hash-v2.ts`；`makePermissions`（`acl.ts:1080-1102`）改用 v2，编码按统一架构合同 §12 X-02 冻结版本（设计正文见 Spec §5.3）；`verifySnapshotAgentEntry`（`acl.ts:4577-4604`）同步；递增 `POLICY_SNAPSHOT_COMPILER_VERSION`（`policy-snapshot.ts:21`）；金向量夹具由控制面与数据面两个进程分别计算** → WRC2-08。
+- **会话簇补偿（Spec §3 P-3）：** `proxy/audit.ts:2649-2672` 的切簇条件与 `:2779` 的查询改为关联 `permission_snapshots.hash_version`；仅哈希版本变化、`policy_version` 与 `capability_digest` 不变时不切簇；权限快照导出（`audit-export-v2.ts:886-904`）只增 `hash_version` 一列，调用明细导出的列不变；升级环境在调用明细导出中按 `lucy_session_id` 过滤，经 `permission_snapshot_hash` 关联权限快照导出，核对两侧 `hash_version` 为 1 与 2、`capability_digest` 相同；回退环境的旧导出显式选列、不含 `hash_version`（`audit-export-v2.ts:888-904`、`admin/audit.ts:4874-4885`），只用会话 ID、快照哈希、能力摘要与升级前、升级后、回退后三段行数追溯；反控覆盖空摘要、权限真实变化与 `policy_version` 变化 → WRC2-08。
+- **`permission_snapshots` 增量加列 `hash_version`，迁移写入 `webui/server/proxy/audit.ts`；`audit.ts:1189-1207` 加已写哈希 LRU** → 单测：同哈希第二次不 stringify；调用明细导出（`admin/audit.ts:4871-4971`）列不变；权限快照导出（`audit-export-v2.ts:886-946`）只多 `hash_version` 一列。
+- **`displayCompileMemo`（`admin/permission-display.ts:145-146`）改按估算字节封顶 64 MiB** → 单测。
+- **门槛：** WRC2-07、WRC2-08、WRC2-11 全部通过；WRC2-01 暖态达标。
+- **回滚点 R2：** 镜像回退。哈希会再断开一次（已知）；`hash_version` 列向后兼容，保留不删。
+
+### M3 接入目录索引（索引与冷启动由 REQ-0173 交付）
+
+- **前置（REQ-0173 SC-10、SC-11）：** `webui/server/catalog-index.ts`（`getCatalogIndex`、`committedCatalogIndex`、`CatalogIndexUnavailable`、派生 JSON 缓存）；`catalog-reload.ts:243-283`、`catalog-yaml-cache.ts` 改为经由索引。WRC2-04、WRC2-09 的判定沿用，但缺陷归 REQ-0173。
+- **SC2-09 消费侧分波次验收：** WebUI 消费臂（读取路径 200 与冻结状态、保存与删除的 D 类 503、草稿翻页过滤）随 W2；纯 MCP 消费臂（共享索引冻结状态下的可重试错误与原参数恢复）在 W1b 三项门禁后验收，门禁前记 BLOCKED。
+- **消费 REQ-0171 在 W1c 交付的 `PolicyDependencies.catalogIndexDigest?`（`access-store/policy-revisions.ts:2-7`）与 `CapturedPreparation.catalogIndex`（`acl.ts:5245` 起）；本条不改 IPC 结构，只改消费方。数据面消费已提交索引属 W1b 所管路径：I-171-CAT、`G-172-B2`、`G-171-FENCE` 三项门禁通过前不启用，数据面保持现状纯 MCP 严格路径，GOV3-07 数据面分项与 INV-06 判 BLOCKED，不以控制面分项代替** → 单测：数据面零扫盘（门禁后）。
+- **Admin 热路径显式传入已提交目录索引（控制面，只依赖 W1a，不等 W1b 门禁）**：消除 `acl.ts:3869-3875` 在调用方未传 `sourceMap` 时的缺省现建分支，以及 `acl.ts:1463,3170,4850,5175` 与 `agents.ts:1511` 的构建调用 → fresh 构建计数为 0。
+- **`lucy_explain_query` 改用已提交目录索引（自 M1 移入，`mcp-proxy.ts:2344`）：** 属数据面，与本节第二条同属 W1b 所管路径、同一门禁（不含上一条 Admin 热路径），门禁后 → 单测与 GOV3-07 数据面分项：数据面扫盘计数为 0。
+- **门槛：** 控制面分项：WRC2-03、GOV3-07 控制面分项；数据面分项（W1b 门禁后）：INV-06 单测、GOV3-07 数据面分项。WRC2-09 仅消费侧：有已提交索引时按来源读取状态，只有涉及冻结来源的部分不返回业务数据（HTTP 读取路径为 200 与来源级冻结状态、预览不签发确认对象；保存为已登记 D 类 503 并保留草稿；纯 MCP 为 `catalog_index_unavailable:<reason>` 的 JSON-RPC 错误），不涉及冻结来源的请求同窗成交，原纯 MCP 客户端以原参数在重验激活后重试成交；只有尚无任何已提交索引时整个接口不可用（统一架构合同 §2.5）。冷启动与目录故障注入由 REQ-0173 判定。
+- **回滚点 R3：** 镜像回退，派生 JSON 目录可整体删除。`catalogIndexDigest` 是可选字段，旧代缺省时全量校验。
+
+### M4 预览契约 v2 与前端
+
+- **服务端：** `admin/agents.ts:752-786` 与 `admin/roles.ts:222-249` 合并为 `buildPermissionPreviewSummary`；新增 3 个分页端点与 409 `PERMISSION_PREVIEW_STALE`；新增预览缓存（按估算字节封顶，5 分钟过期，键为操作者、主体与候选摘要），预览摘要返回 `previewId`，草稿翻页从缓存投影、零编译零目录读取（Spec §5.7）；`?detail=full` 加 `X-Lucy-Preview-Shape`；`access-governance-gate.ts:220,293` 的 message 加上限 → WRC2-10 接口部分（含翻页编译计数为 0、`previewId` 失效后 409 并可重新预览；每页鉴权，请求者与条目操作者或项目不符返回 404，依赖代次变化返回 409）。
+- **切片让出：** 影响面按"角色到成员"索引求取，逐表预览循环按片让出 → SC2-18（暖预览 P95 ≤ 1.5 s、`eventLoop.p99Ms` ≤ 250 ms）。
+- **前端：**
+  - `webui/src/pages/admin/AgentDetail.tsx:1727-1771,1788-1832,1873-1895,2021-2040`：摘要加分页明细，复用 `AdminListPagination`／`VirtualWindow`；
+  - `RoleDetail.tsx:290-310`：旧式前缀展开改走分页明细；
+  - `McpPlayground.tsx:200-241`：来源下拉改为检索；
+  - `webui/src/lib/agentRosterSummary.ts:39-47`：known 门改读 `counts`；
+  - 预览失败面板（429／408）保留草稿与「重试」；现有行策略面板的缩小展示范围入口 `requestedOnly`（`RoleRowPolicyPanel.tsx:204-214`）在摘要改造中不得移除，它只用于查看、不签发保存确认；保存仍须完整确认对象（v1 B-1 不变）。支持规模（target-10k 及以下）内空载完整预览零 408 → SC2-03 与 GOV3-09b 空载臂；负载下 408 → 重试 → 完整确认后保存 → GOV3-09b 负载臂（W3 后联合，统一架构合同 §5.1）。
+  - 验证：真实浏览器加计时（见"浏览器验证"）；`npm run lint:design-system`、`npm run lint:terminology`。
+- **术语：** 在 `webui/docs/00-product-terminology-standard.md` 登记"能力组""预览已过期"。需委托人确认术语。
+- **分三期：** ① 摘要以附加字段出现 → ② 统一 Role 上限 → ③ 默认摘要，`?detail=full` 保留。每一期可独立回退。
+- **回滚点 R4：** 按期回退；前端回退到读取 `?detail=full`。
+
+### M5 治理读模型与三页读取期规则（Spec §5.9）
+
+- **服务端：**
+  - 新增读模型模块（`GovernanceReadModel`，按 `RoleSetKey` 去重编译，按 WAL 修订号换代，估算字节指标）→ GOV3-11；
+  - Agent 详情（`agents.ts:1114-1126`）、角色详情（`roles.ts:3957-3985` 调用的 `previewRolePermissionsForAdmin`）、授权摘要（`authorization-summary.ts:917,994-1000`）改为投影 → GOV3-07 计数为 0；
+  - 读模型换代与写后读按统一架构合同 §2.4：写回执增加 `readModelRev`／`readModelReady`，`runtimeAck` 语义不变；轻读支持 `minRev`；提交前在受影响主体上登记 `dirty`；读模型发布与清除 `dirty` 原子切换（展示切换点），写入响应在本类写窗结束事件后返回（已确认提交时等待展示发布的上限 2 s）；写窗自登记 `dirty=intent` 起，按 REQ-0171 §3 终态结束（提交成功至展示切换点或发布未完成转换，即发布提前失败或到达 2 s；确认未提交撤销 `dirty` 并返回现行 409／403；结果不明标发布未完成并进入访问恢复；只有提交成功返回持久化回执），其间受影响主体按 REQ-0132 返回原正文并带 `stale/write_pending`；已确认提交而展示未完成（发布未完成转换）时回执 `readModelReady=false`，受影响主体按统一架构合同 §2.4 的 `pending` 协议返回（整响应用 REQ-030-096 X3 格式，复用 `display-http.ts` 的 `sendPending`），不服务上一代；协议只用于该节开头列出的读模型投影端点；写出前按查看者权限版本复核；令牌到期在投影时判定 → GOV3-02、GOV3-12；
+  - 新增 `GET …/agents/:id/edit-base`、`GET …/roles/:id/edit-base`（单主体已提交记录与版本，零编译、零目录读取、零整份渲染，实现按 X-08；不适用展示发布协议，读模型冷启动、写窗内或发布未完成时仍返回已提交状态，不返回 `pending`）；前端编辑表单初始化、保存冲突后取最新值、重新预览前重取改用它（`RoleDetail.tsx:651-655,946,1385`、`AgentDetail.tsx:432,607,668`），展示面板仍走读模型 → SC2-19；
+  - Agent 列表先分页再组装，禁止完整解析权限载荷（`agents.ts:1222-1231`、`:2277`）→ GOV3-01、GOV3-08；
+  - 角色列表去掉 `users[]`（`permission-display.ts:355-360`）；令牌列表改为 `TokenRow` 投影 → GOV3-01。
+- **前端：**
+  - 角色选择器改为服务端检索（`src/lib/adminGovernanceListQueries.ts:87-148`）→ GOV3-06；
+  - 角色详情成员与 Agent 确认抽屉虚拟化 → GOV3-10。
+- **门槛：** GOV3-01、02、06、07、08、10、11、12；SC2-19（含读模型冷启动与发布失败臂）。
+- **回滚点 R5：** 读模型通过配置可关闭，回退到现有 GET 路径；关闭时 REQ-0171 的暂停期轻读豁免随之关闭（统一架构合同 §4 回滚联动）；持久面没有改动。
+
+### M6 取证实验（不进架构）
+
+- **准入与监督器：** 归 REQ-0171（REQ-0171 SC-10、监督器替换策略），本条不实施。本条独立出口（含 WRC2-06）按现行监督器策略判定；GOV3-03、GOV3-05、GOV3-07b、GOV3-09b 是 W3 后的联合跑次，结果单列，不作本条出口（与 Spec §5.8、闭口层级一致）。
+- **收窄守卫 v2：** 归 REQ-0143（REQ-0143「收窄守卫合同」与「旧保护退场次序」），本条不交付编码器；WRC2-02 中的守卫体积门槛按单 Agent 判定。
+- **取证实验：**
+  - K4：`LUCY_V8_OLD_SPACE_MIB=256`；
+  - K5：固定 `MALLOC_MMAP_THRESHOLD_` 与 `MALLOC_TRIM_THRESHOLD_`；
+  - 用 A/B 跑次记录 RSS 与 GC 的 CPU 时间。
+- **回滚点 R6：** 实验参数只在跑次中设置，不进默认配置。
+
+## 删除清单
+
+每项删除前都要先用 `rg` 确认引用数为 0，或已全部迁走。
+
+| 对象 | 位置 | 里程碑 | 说明 |
+|---|---|---|---|
+| 死解析 `parseAccessConfigText(stringifySafe(config))` | `admin/agents.ts:1509` | M1 | 换成显式校验 |
+| 直接 `yaml.parse` | `admin/agents.ts:2683` | M1 | 改走解析作用域 |
+| `buildSourceMapFromDisk` 的缺省现建与直接调用 | `acl.ts:3869-3875` 缺省分支、`acl.ts:1463,3170,4850,5175`、`agents.ts:1511`，及 `mcp-proxy.ts:2344` 的现取 | M3 | 改为索引 |
+| `freshSourceMap` 默认值 `?? true` | `acl.ts:2634,3435,3495,3548,3633` | M3 | 改为显式模式参数 |
+| `buildCapabilities`／`dedupeCapabilities` 生产调用 | `acl.ts:1295-1331` 的调用点 | M2 | 迁入测试预言机 |
+| `resolvePreviewAgentFinalRows` 精简旁路 | `acl.ts:3665+` | M2 | 并入 IR 内核（引用核对后） |
+| 第二份 `effectivePermissionsToPreview` 与 `WIDE_ROLE_CAPABILITY_OMIT_THRESHOLD` | `admin/roles.ts:215-249` | M4 | 合并 |
+| Agent 侧无上限的 `effectivePermissionsToPreview` | `admin/agents.ts:752-786` | M4 | 合并 |
+| 过时注释 | `acl.ts:4048-4052` | M2 | 与 `compileInputsDigest` 无关，属于本次改动造成的过时 |
+| `capabilities` 惰性 getter 与 `?detail=full` | — | 下一列车 | 计数指标连续一个列车为 0 后删除 |
+
+`RowPolicyCatalogPhase`、`SharedCompileContext`、`RoleCompileMemo` 只作评估：M2 完成后用计数和剖析判断是否还有收益，不预设删除。
 
 ## 验收
 
-对照 [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) SC-01 至 SC-08 硬通过／失败门槛，以及 [UAT-SUITE-WIDE-ROLE-CARTESIAN](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) 的 `WRC-R0` 与 `WRC-01`–`WRC-07`，在单测＋`target-3m` 隔离 Docker 栈逐项取证。
-
-## 浏览器验证
-
-- 路由：/admin/roles/:roleId、/admin/row-policies、/admin/agents/:userId
-- 视口：1920×1080
-- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 每个里程碑的门槛见上文；本条总验收以测试台 WRC2 与 GOV3 中属于本条出口的用例跑次为准（见 Spec「闭口层级」）。
+- 跑次环境为本机 Docker demo，分档取证、独立判定：SC2 用例按测试台通用门禁档 2C/4Gi；v1 保留的 SC-01–SC-08 另按 v1 出口在 `target-3m`、2C/2Gi＋前台 Chrome 1920×1080 取证（总实施计划 `lucy-20261203-v040-architecture-integration-plan.md:73`）；SC2-20 的 HWS-05 取证按正式 Tier 2 档位（`target-3m`，4C/4Gi 或 4C/8Gi）。必须记录新镜像 ID、Docker healthy、health 数据真实 ready、主机／镜像／容器文件一致、原数据卷保留。
+- MCP 兼容项没跑就记 `NOT RUN`。
+- 功能合同收口 ≠ UAT PASS ≠ 可上线。
 
 ## 完成定义
 
-Wave 1 至 Wave 3 全部实现并通过独立代码审查，SC-01 至 SC-08 自动化与 `target-3m` 隔离 Docker 证据齐全（含前台 Chrome E1–E18 与 API 耗时分列），既有 ACL／行权限／授权摘要／访问关系图等价回归 100% 通过，`UAT-SUITE-WIDE-ROLE-CARTESIAN` 在测试台 INDEX 获判 PASS。
+分三层，互不代替：
+
+1. **本条合同出口：** Spec「闭口层级」逐项列出的 v1 SC-01、SC-02、SC-03、SC-05、SC-06（编译计数窗口按 Spec §V1 迁移到读模型代次构建阶段）、SC-07、SC-08、v1 SC-04 的严格复算分项，以及 SC2 用例（含 SC2-18、SC2-19）在现行监督器与准入策略下全部 PASS；SC2-20 为条件 SC，按 Spec SC2-20 三态判定（待判定／不开工，附数据／开工后两项门槛 PASS），「待判定」与「不开工，附数据」都不阻断本条出口（INV-06 数据面零扫盘分项与 GOV3-07 数据面分项依赖 W1b 三项门禁，门禁前记 BLOCKED，本条出口不主张 INV-06 已满足）；v1 SC-04 的快路径计时分项按 v1 原规则，无可证明夹具时记 BLOCKED、不阻断出口，快确认开工由快确认 Plan 数据门控；不接受 PASS WITH GAP；删除清单中本列车的项已完成；惰性 getter 计数在 WRC2-05 中为 0；术语已登记；浏览器验证证据落在 `docs/reviews/`。
+2. **联合跑次（结果单列）：** W3 后的 GOV3-03、GOV3-05、GOV3-07b、GOV3-09b 与 REQ-0202 门控跑次；不作为本条出口。
+
+**v1 切片让出前置的承接（SC2-18）：** v1「预览摘要化与切片让出」以 REQ-0213 SC-02、SC-03、SC-04 先合入为前置，理由是避免同批并改同一文件，不是功能依赖。按 D2 改挂后：SC-04（同键合并）由本 Plan M4 同批交付（SC2-06）；SC-02（请求级截止与 408）与 SC-03（交互重活准入）归 REQ-0171 W3。切片让出不依赖截止或准入即可独立判定，SC2-18 在 W2 内验收；W3 合入时须在同一文件上复跑 SC2-18，不回退。
+3. **候选版本取证：** 按 DEVELOPMENT「功能闭口与发布取证」另行登记。
+
+测试台独立判定；Spec 状态行按 DEVELOPMENT 改完现值镜像，由委托人确认后执行，本稿不改。
 
 ## 风险
 
-- **单表覆写与共享组拆分边界失误**：若 `canonicalGroupKey` 漏掉模板参数或谓词规范化顺序，可能导致本应拆分的表被误合并。缓解：Wave 1 编写涵盖同组多表、单表覆写、空谓词、模板+内联混合与二次保存的往返等价矩阵测试。
-- **预览指纹漏绑依赖代次导致陈旧确认绕过**：若 `verifyRowPolicyPreviewConfirmation` 省略重算但指纹未覆盖 `catalogRev`、`enabledTablesDigest`、`rowPolicyTemplateRev` 或关联角色版本，可能在并发变更下放行过期预览。缓解：指纹强制绑定全部依赖代次，并在 SC-04 设并发漂移负控用例（必须返回 `409 ROW_POLICY_PREVIEW_REQUIRED`）。
-- **控制面读面口径偏差**：用冻结金样本验证 `catalog_bound`、多角色并集、个人约束、计数、排序与失败状态。只按 SC-06 折叠精确重复项。
+| 风险 | 缓解 | 里程碑 |
+|---|---|---|
+| IR 合并偏差导致放宽权限 | 影子等价加负例 11b，不设运行时双路径 | M2 |
+| 哈希漏帧 | 字段变异测试加键集快照 | M2 |
+| memo 扩大 TOCTOU 窗口 | 只做内容键；提交窗新读 | M1 |
+| 目录索引陈旧 | 消费 REQ-0173 的证明接口：有已提交索引时按来源标记状态，只有涉及冻结来源的请求返回可重试错误，未受影响来源同窗成交、原客户端原参数重试成交；仅无已提交索引时整个接口不可用；F1–F8 由 REQ-0173 判定 | M3 |
+| 前端分期期间口径不一 | `X-Lucy-Preview-Shape` 头加分期回退 | M4 |
+| 跨 REQ 时序（REQ-0173／REQ-0171／REQ-0143） | 按统一架构合同 §10；M2、M4、M5 不依赖 REQ-0171／0143 | 全部 |
+| 读模型与写入换代不同步，读到旧代 | 按统一架构合同 §2.4：同步发布；写窗内按 REQ-0132 标 `stale/write_pending`；发布未完成后受影响主体与 `minRev` 未达均按 `pending` 协议返回；写出前按查看者权限版本复核（GOV3-02、GOV3-12） | M5 |
+| 预览缓存占用内存 | 按估算字节封顶、5 分钟过期、计入统一架构合同 §6 | M4 |
+| 分配器驻留不随瞬时分配下降而下降 [H] | M6 取证实验；不达标时启用后手 K10（重编译放进受监督子进程，需 ADR） | M6 |
+
+## 浏览器验证
+
+- 路由：/admin/roles/:roleId、/admin/row-policies、/admin/agents/:userId、/admin/agents、/admin/roles、/admin/tokens
+- 视口：1920×1080
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18、E19、E20、E21、E22、E23、E24、E25、E26、E27、E28、E29、E30、E31、E32、E33、E34、E35、E36、E37、E38、E39
+- 证据：未执行
