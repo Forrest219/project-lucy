@@ -7,7 +7,7 @@
 | 功能编号 / 优先级 | **P1-78／REQ-030-099**；**P0（核心体验／发布底线）**；独立出包／升级门禁，不改变 0.30 既有核心分母 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.0。实现已落地，待验收。正式流程接入真实 Agent，LONG_FOLLOW 复用同一 SOAK 跑次的证据，Docker 保留升级接入 PRE／POST 对照。本地隔离 Docker 的受限身份真实问询和同进程同会话两轮冒烟已验证。测试台总判定 [SEED_ONLY](../qa/uat/INDEX.md)。正式基线、完整压力与长追问跑次、无人值守证据及发布取证结论待验收。 |
+| 状态 | S4｜v1.0。实现已落地，待验收。正式流程接入真实 Agent，LONG_FOLLOW 复用同一 SOAK 跑次的证据，Docker 保留升级接入 PRE／POST 对照。本地隔离 Docker 的受限身份真实问询和同进程同会话两轮冒烟已验证。测试台总判定 [SEED_ONLY](../qa/uat/INDEX.md)。正式基线、完整压力与长追问跑次、无人值守证据及发布取证结论待验收。2026-12-09 委托人裁定 NO-GO：本轮维持暂不发跑次，本机 Docker 宿主干净窗口保留给批次 1／2，复跑与 Release Gate 指针时机另定。 |
 | 授权边界 | 2026-11-24 终稿已确权（[终审记录](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md)及委托人明示确认）。2026-11-26 已授权基建、基线跑次和持续调度。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。范围限测量、证据与门禁。 |
 | 需求 / 总账 | [REQ-030-099](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-099mcp-问询端到端性能基准与持续门禁) · [P1-78](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 | 计划 / 测试台 | [Plan](../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md) · [`UAT-SUITE-MCP-INQUIRY-PERF`](../qa/uat/suites/mcp-inquiry-performance/suite.md)（[INDEX](../qa/uat/INDEX.md) 当前为 SEED_ONLY） |

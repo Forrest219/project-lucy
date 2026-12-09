@@ -13,7 +13,7 @@
 | 输出位置 | docs/specs/lucy-20261202-wide-role-cartesian-elimination-spec.md |
 | 稳定 ID | REQ-0172 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.1 修复批次已落地、静态 CR2 PASS（[CR1](../reviews/2026-12-06-req0172-wrc01-t1t4-cr1.md)＋[CR2-fix](../reviews/2026-12-06-req0172-wrc01-t1t4-cr2-fix.md)）；候选 v2 实机 WRC-01 两次 FAIL（单次宽 Role 展开仍超 640 MiB 预算，`rss-replace`——[WRC r2](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-v2-wrc-r2/report.md)）。**升级处置（预览摘要化／切片让出）触发，待另行确权**；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 状态 | S4｜v1.1 修复批次已落地、静态 CR2 PASS（[CR1](../reviews/2026-12-06-req0172-wrc01-t1t4-cr1.md)＋[CR2-fix](../reviews/2026-12-06-req0172-wrc01-t1t4-cr2-fix.md)）；候选 v2 实机 WRC-01 两次 FAIL（单次宽 Role 展开仍超 640 MiB 预算，`rss-replace`——[WRC r2](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-v2-wrc-r2/report.md)）。**挂起补丁开发（2026-12-09 委托人裁定变更，原「确权 A」作废）：停止预览摘要化／切片让出补丁推进，转入第一性原理架构审阅（Opus 推演中），待正交 IR／流式哈希／增量索引方案确权后再行授权**；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | 授权边界 | 按[总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，由 KSXC CLI 分任务开发，Codex 审查与监督。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-wide-role-cartesian-elimination-plan.md) |
 

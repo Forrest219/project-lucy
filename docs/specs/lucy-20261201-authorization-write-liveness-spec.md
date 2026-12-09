@@ -13,7 +13,7 @@
 | 输出位置 | docs/specs/lucy-20261201-authorization-write-liveness-spec.md |
 | 稳定 ID | REQ-0143 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.0 终稿已确权（2026-12-02，Codex CLI 终审通过）。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。实现已落地，待验收。UAT FAIL（[awl-r2](../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md)）。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜v1.0 终稿已确权（2026-12-02，Codex CLI 终审通过）。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。实现已落地，待验收。UAT FAIL（[awl-r2](../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md)）。2026-12-09 委托人裁定：批次 2 末段随 171-F 联动判定（治理硬序「切源 WAL → 完整 SC-04 通过 → 才退场旧保护」），判 `S5` 或 `S5.superseded`，优先零额外复跑干净退场。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-02 明示「授权开发」。运行代码按 v1.0 合同实施。[Codex CLI 终审记录](../reviews/2026-12-02-req0143-v1-final-document-review.md)。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 
 ## 修订记录
