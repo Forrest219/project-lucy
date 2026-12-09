@@ -431,6 +431,11 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   "tools_list_filtered", "instructions_basic", "deadline", "capacity_full", "stale_proof",
   "build_failed", "query_shape_required", "question_budget_concurrency_exceeded",
   "catalog_capacity_full", "role_not_granted", "source_timeout", "bad_role",
+  // 认证失败、热重载、Hive attempts.reason 的 Lucy 固定词
+  "missing_bearer", "token_unrecognized", "token_revoked", "token_expired",
+  "EXECUTION_RUNTIME_RELOADING",
+  "thrift_status_error", "network", "before_target_statement", "default_database_use_failed",
+  "auth", "sql", "internal", "canceled", "cancel_unconfirmed",
   "meta_concurrency_exceeded", "begin_not_available", "definition_or_generation_unavailable",
   // 工具名（作为 `invalid_arguments:<tool>:…` 的子码）
   "lucy_query", "lucy_read_source", "lucy_catalog", "lucy_explain_query", "lucy_freshness",
@@ -455,7 +460,7 @@ const DIAGNOSTIC_VALUE_ERRNO: ReadonlySet<string> = new Set([
 /** `key=value` 里的结构化键（容量等固定诊断字段）；值仍必须是闭集。 */
 const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set(["active", "max", "scope", "retry_after_ms"]);
 /** 仅作为 `key=value` 取值的 Lucy 枚举（如容量舱壁范围）。 */
-const DIAGNOSTIC_VALUE_ENUM: ReadonlySet<string> = new Set(["token", "global", "workload"]);
+const DIAGNOSTIC_VALUE_ENUM: ReadonlySet<string> = new Set(["token", "global", "workload", "agent", "connection"]);
 const DIAGNOSTIC_MAX_LENGTH = 512;
 const DIAGNOSTIC_MAX_TOKENS = 12;
 
@@ -499,7 +504,8 @@ function isAllowedDiagnosticText(text: string): boolean {
   if (tokens.length === 0 || tokens.length > DIAGNOSTIC_MAX_TOKENS) return false;
   const first = tokens[0] ?? "";
   const firstCode = first.includes("=") ? first.slice(0, first.indexOf("=")) : first;
-  if (!LUCY_FIXED_CODE_PREFIXES.has(firstCode)) return false;
+  // 首词也可以是受控占位（来源处已替换过的文本），避免被二次包裹丢失原始字节数与哈希。
+  if (!EXTERNAL_PLACEHOLDER_TOKEN_RE.test(first) && !LUCY_FIXED_CODE_PREFIXES.has(firstCode)) return false;
   return tokens.every(isClosedDiagnosticToken);
 }
 

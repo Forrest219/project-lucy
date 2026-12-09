@@ -408,6 +408,25 @@ describe("proxy audit log", () => {
     }
   });
 
+  it("REQ-0219 A3d: error_detail 与 decision_reason 逐字相同才豁免；不同则外部文本仍被替换", async () => {
+    const { writeLog } = await import("../proxy/audit");
+    const external = "driver exploded: SENTINEL_EXEMPT_abc123";
+    const base = { ts: new Date().toISOString(), userId: "u", tool: "lucy_query", outcome: "denied", durationMs: 1 } as const;
+    await writeLog({ ...base, requestId: "exempt-same", decisionReason: external, errorDetail: external } as Parameters<typeof writeLog>[0]);
+    await writeLog({ ...base, requestId: "exempt-diff", decisionReason: "agent_disabled", errorDetail: external } as Parameters<typeof writeLog>[0]);
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const same = db.prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?").get("exempt-same") as { error_detail: string; error_detail_replaced: number };
+      const diff = db.prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?").get("exempt-diff") as { error_detail: string; error_detail_replaced: number };
+      expect(same.error_detail).toBe(external);
+      expect(same.error_detail_replaced ?? 0).toBe(0);
+      expect(diff.error_detail).toMatch(/^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+      expect(diff.error_detail_replaced).toBe(1);
+    } finally {
+      db.close();
+    }
+  });
+
   it("persists traceId separately from requestId", async () => {
     const { writeLog } = await import("../proxy/audit");
 
