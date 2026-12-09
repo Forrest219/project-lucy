@@ -4,7 +4,7 @@
 |---|---|
 | Suite ID | `UAT-SUITE-LUCY-IO-FULL-RECORD` |
 | 总账 | REQ-0219 |
-| 合同版本 | Spec／Plan v1.1（S3，开发授权已获得；目标列车 v0.45.0） |
+| 合同版本 | Spec v1.2／Plan v1.1（S3，开发授权已获得；目标列车 v0.45.0） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../../../../plans/lucy-20261209-lucy-io-full-record-plan.md) · [正文](../../../../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，含自有隔离数据库与可开启的语句日志；模拟上游只在该栈内使用）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋只读审计库探查；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp, api]`、`tier=strict` |

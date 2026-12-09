@@ -8,7 +8,7 @@
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) v1.1；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
+| 基于材料 | [Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) v1.2；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
 | 适用范围 | 配对 Spec（REQ-0219）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261209-lucy-io-full-record-plan.md` |
 | 稳定 ID | REQ-0219 |
@@ -22,7 +22,7 @@
 
 ## 开工前置
 
-1. Spec v1.1 终稿已确权；开发授权已获得（S3，委托人 2026-12-09）；§8 O1–O5 已闭合。
+1. Spec v1.2 终稿已确权；开发授权已获得（S3，委托人 2026-12-09）；§8 O1–O5 已闭合。
 2. 委托人对 `0.45` 范围的取舍已纳入本条；开发授权（S2→S3）另行明示；版本列车容量水位只作提醒。
 3. 步骤 0 结论已写入 Spec（SC-03 数据库执行失败一例的期望值、D8 中 KTX 编译回显的固定位置、§2.3 各状态的实际出现条件与原因码、D11 各出口与两代证据包的实际成员、D12 义务表现有上限、现有日志中的结果体输出）。
 4. 与 REQ-0218 约定共用列、调用流水投影写入点（接入类别）与清理归属；与 REQ-0136 确认本条不改写入时机。

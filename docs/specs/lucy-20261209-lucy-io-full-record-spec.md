@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | Lucy 输入输出完整留痕 Spec |
-| 文档类型 / 版本 | Spec / v1.1 |
+| 文档类型 / 版本 | Spec / v1.2 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S3 |
-| 状态 | S3｜v1.1 终稿已确权；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」）。目标版本列车 v0.45.0；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S3｜v1.2 终稿已确权（v1.2 仅补 §2.4 逐表矩阵，委托人 2026-12-09 授权）；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」）。目标版本列车 v0.45.0；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0219](../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-lucy-io-full-record-plan.md) |
 | 测试台 | [UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) |
@@ -129,8 +129,18 @@
 | 对账结果、维护日志（审计库） | 窗口 | 窗口结束早于 365 天 | — |
 | `trace_events`、`evidence_events` | 辅助记录 | 按现有容量策略（D12） | 提前淘汰写维护日志 |
 | 选表旅程文件 | 问询 | 按 REQ-0218 D12a | — |
+| 会话访问（`access_log` 中以会话访问摘要前缀标记的行） | 调用 | 随调用行，规则同 `access_log` | 不是独立表；不因所在问询被删而单独保留 |
+| `access_log_asof_meta`、`audit_meta`、`inferred_rebuild_state`、`security_projection_cursor`（审计库） | 全局状态 | 永不删除 | 单行元数据、重建状态与投影游标；删除调用行与问询整组不改这些行。`inferred_rebuild_state` 的重建记账与清理互不依赖 |
+| `audit_maintenance_log`（审计库） | 窗口 | 记录时间早于 365 天 | 即上表「维护日志」的实际表名；`inquiry_registration_requests` 即上表「登记请求记录表」的实际表名，按其 `created_at` 索引清理 |
+| `auth_failure_log`（审计库） | 事件 | 本版本保持现状（不新增到期）；登记后续项 | 准入拒绝（404／405／Origin／401）现在仍只落此表；D1 的入口事件投影不替代它。是否按 365 天清理另立项，不夹带在本条 |
+| `discovery_audit_log`、`ui_page_views`、`ui_catalog_navigation_events`（审计库） | 非问询 | 保持现状，不新增到期；登记后续项 | 与问询无关联键，不适用「以问询为单位」；不影响 365 天承诺范围 |
+| `notification_outbox`（审计库） | 自带策略 | 保持现状 | 已有 TTL（待发 7 天、sent 保留 7 天、dead 保留 30 天）与容量上限，清理另走该模块 |
+| `ops_operations`、`ops_targets`、`ops_plans`（审计库） | 运维幂等 | 保持现状，不新增到期；登记后续项 | 运维操作幂等记录，非问询、非调用 |
+| `ops_agents`、`ops_tokens`、`ops_agent_activity`、`ops_question_kpi_agents`、`ops_grant_paths`、`ops_access_paths`、`ops_edge_signals`、`ops_map_nodes`、`ops_map_meta`、`ops_table_adoption`（审计库） | 治理快照 | 保持现状 | 快照自带 TTL（按 snapshot_id 删除），不在本条清理 |
+| `revoked_tokens`、`config_change_log`、`question_budget_state`、`question_budget_idempotency`（审计库） | 其他 | 保持现状 | 令牌、配置变更与预算状态不属问询记录；本条不改其保留 |
 | `security.sqlite` 全部表 | 账本 | 不在本条清理范围，保留现状 | 对账只读截止之后的入口 |
-| 预算状态、认证失败、配置变更、会话与令牌等其他表 | — | 不在本条范围，保持现状 | — |
+
+**覆盖声明**：审计库现有 43 张表（另 2 个视图 `ops_calls`、`ops_call_tables` 无独立存储）全部在本矩阵出现；凡标「保持现状」的表，实现一律不得删除其行，新增审计表须在同批改动补入本矩阵，否则清理单测按「未登记表被触碰」失败。「保持现状」不等于已有 365 天承诺：`auth_failure_log` 等表是否到期另立后续项，由委托人另行确定。
 
 ## 3. 核心流程（伪代码）
 
@@ -276,3 +286,4 @@ New terms:
 | v1.0 | 2026-12-09 | 定稿（S2，委托人明示确认，授权代理定义第 4 轮 P0 修法）：准入拒绝在直接写响应处带操作 ID，交付终态 `unknown`（`admission_direct_write`），不改提交门位置（R4-03）；`sql_text` 只取 KTX 编译回显的固定位置，`next_step` 只记 Lucy 生成的结构，可核对块逐字段重建，各出口按 Plan 步骤 0 盘点，旧行保持现状（R4-04）；在途只认新增的进程内存活集合，缺终态记 `unknown`（`no_terminal`），未结算窗口记原因（R3-07、R4-08）；保留截止逐入口判断（R4-06）；Hive 以 `ExecuteStatement` 应答判发库（R4-07）；交付终态原因码取实际值（R4-07）；SC-03 分列三项判据（R4-11）；O3、O4 定稿 |
 | v1.1 | 2026-12-09 | 按提交 `ca2f9cd0` 后对抗审阅的核实结论修订（待委托人重新确认）：直接写出分支补 `ledger.admit` 失败与请求体超限，写明投影丢失时的降级口径，不在 `security.sqlite` 新增写入（审阅 P0-3）；新增 §2.4 逐表保留矩阵，`inquiry_serial_meta` 永不删除，`security.sqlite` 不在清理范围（P0-4）；Hive 上报只针对目标语句并按 Thrift 服务端状态判定（P1-1）；输出摘要为准备的响应，以交付终态为准（P1-2）；SQL 观察点按工具锁定（P1-3） |
 | v1.1-S3 | 2026-12-09 | 委托人明示定稿并授权进入 S3（目标列车 v0.45.0）；合同正文仍为 v1.1 |
+| v1.2 | 2026-12-09 | 开发期静态盘点（Plan 步骤 0 ④，`inbox/20261209-r19-static-audit-inventory.md`）发现 §2.4 逐表矩阵漏列审计库 21 张表；委托人授权补矩阵。补齐会话访问、全局状态单行表、实际表名、`auth_failure_log`、非问询表、`notification_outbox`、`ops_*` 与其他表，新增覆盖声明（43 张全部出现，「保持现状」表不得被清理触碰）；不新增任何到期承诺。未经 Codex 复审 |
