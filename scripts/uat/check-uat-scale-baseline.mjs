@@ -22,7 +22,8 @@
  *     Schema／跨源表／容器 CPU·内存上限）。常规伴随哨兵门禁由
  *     `stability-sentinel.mjs --mode=gate` 单独执行，本脚本不内嵌。
  *   - `--profile target-3m`：追加 §1.3 未来 3 个月目标生产规模档（REQ-0138）：
- *     连接／Schema／启用表／RLS／宽 Role 夹具／Wiki·Skill·审计·追踪／2C·4Gi。
+ *     连接／Schema／启用表／RLS／宽 Role 夹具／Wiki·Skill·审计／2C·4Gi；
+ *     追踪行为旁证（未达记 WARN，不单独 exit 1；2026-12-09）。
  *   - `--profile target-10k`：追加 §1.4 0.40 B 档规模闸（REQ-0186）：
  *     发现 ≥10k／启用 ≥8k／宽 Role ≥5k，并叠加 §1.3 下限／2C·4Gi。
  *
@@ -1191,12 +1192,14 @@ export function collectTarget3mResults(deps, ctx = {}, floors = TARGET_3M) {
   );
 
   const traceN = Number(deps.countTraceEvidenceRows?.() ?? 0);
+  // 2026-12-09：追踪行为保留边界旁证；运行期 TRACE_MAX_ROWS=500_000 会裁回，
+  // 未达下限记 WARN，不单独把 check exit 1（主硬门仍是 Agent／表数／审计等）。
   record(
     "T3M 追踪行",
     `>=${floors.minTraceRows}`,
     traceN,
-    traceN >= floors.minTraceRows ? "PASS" : "FAIL",
-    "trace_events+evidence_events",
+    traceN >= floors.minTraceRows ? "PASS" : "WARN",
+    "旁证；trace_events+evidence_events；与 TRACE_MAX_ROWS 冲突时不以本项单独 FAIL",
   );
 
   const limits = deps.containerResourceLimits?.() ?? { memoryBytes: 0, nanoCpus: 0 };

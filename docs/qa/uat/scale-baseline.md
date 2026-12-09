@@ -4,8 +4,8 @@
 |---|---|
 | 定位 | **全局 UAT 水位 SOT**：所有套件造数与「环境是否够格开跑」的统一下限；不替代各套件 `fixtures.md` 的用例级细节，各套件 fixtures 引用本文件不得另写一套数 |
 | 生效日期 | 2026-11-23（委托人确认口径：500 Agent／200 正式角色／2000 表／300 Wiki／100 Skill） |
-| 状态 | 生效中；**任何维度不得降低**；提高须更新本文件并在 INDEX 当次跑次注明 |
-| 判定属性 | 基线是「开跑前置＋造数目标」，不是 UAT 结果；结果判定仍以各套件 `cases.md` 与 INDEX 为准 |
+| 状态 | 生效中；**Agent／角色／启用表等主硬门不得降低**；提高须更新本文件并在 INDEX 当次跑次注明。2026-12-09 委托人裁定：前台配置面类套件以 Agent×表数为主验收，追踪行改为旁证 WARN（见「产品主验收与夹具旁证」） |
+| 判定属性 | 基线是「开跑前置＋造数目标」，不是 UAT 结果；结果判定仍以各套件 `cases.md` 与 INDEX 为准；套件可声明哪些维度为本套件主硬门、哪些为旁证 |
 | 自动化断言 | 仓库 `scripts/uat/check-uat-scale-baseline.mjs`（只读 COUNT，退出码 0＝达标） |
 | 既有标定 | 与 [`suites/roles-agent-concurrency-scale/fixtures.md`](suites/roles-agent-concurrency-scale/fixtures.md) 冻结向量、[`suites/large-schema-ingestion/fixtures.md`](suites/large-schema-ingestion/fixtures.md) 规模下限**同口径对齐**，不另立第二套 |
 | 环境档位 | 本机 Docker／OrbStack 有 **四档**（lean／scale／target-3m／target-10k），开跑前按**最低充分档**选型；见 §0 |
@@ -132,7 +132,8 @@
 | 行权限（RLS）受保护表 | **≥ 200** | 覆盖 ≥ 60 个 Role 的多条件 DNF 与模板组合，用于验证策略编译与查询形态拦截 |
 | 正式角色 / 配置 Agent / 凭据 | **≥ 200 Role / ≥ 500 Agent / ≥ 1,500 Token** | 沿用 §1 口径；权限呈长尾分布（5% 宽权限 1,500–3,000 表 / 25% 中等 / 70% 窄权限） |
 | Wiki / Skill | **≥ 500 Wiki / ≥ 120 Skill** | 沿用 §1 与 §1.1 实读核验口径 |
-| 审计与追踪存量 | **≥ 1,000,000 审计行** + **≥ 550,000 追踪行**（`trace_events`+`evidence_events`） | 逼近并越过 `TRACE_MAX_ROWS=500,000` 临界点，含 `reviewer_override`/`promoted` 保护行 |
+| 审计存量 | **≥ 1,000,000 审计行** | 统计／治理读夹具；`target-3m` check 硬 FAIL（相对 §1 WARN） |
+| 追踪存量（旁证） | **≥ 550,000 追踪行**（`trace_events`+`evidence_events`） | 保留边界探针；意图越过 `TRACE_MAX_ROWS=500,000`。运行期保留会裁回上限，**check 记 WARN、不单独 exit 1**（委托人 2026-12-09：前台配置面主验收不以追踪行／仓表事实量为成败主因，见「产品主验收与夹具旁证」） |
 | 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 4Gi`；**推荐／测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/4Gi` 门禁档通过**；`4C/8Gi` 为推荐配置与摸清单 Pod 天花板、`REQ-0139` 触发决策；**不**据此改 Helm 客户默认 |
 | 伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 沿用 §1.2 全部红线（0 非预期 502/503、readyz 100% 200、无连续 3 轮 `p99Ms > 250ms` 或单次 `maxMs > 1000ms`） |
 
@@ -158,8 +159,20 @@
 | MySQL `uat_scale_mysql`（demo-db） | 1200 | `t_00001…t_01200` × 10 列 ＋ 宽表 `w_1000`（1000 列）；可选 XL 档 `uat_scale_mysql_xl` 12000 张 × 3 列 |
 | Hive `uat_scale_hive`（HMS＋HS2，经 Doris 外部目录） | 600 | `t_0001…t_0600` × 30 列 ＋ 宽表 `w_1500／w_1999／w_2000／w_3000／w_5000` |
 
-- 表数按元数据对象计（大 Schema 接入验的是元数据规模，行数不设下限）；**行量水位由「审计调用行」与「业务种子数据」两维兜底**，不得用「表多但全空」冒充达标。
+- 表数按元数据对象计（大 Schema 接入验的是元数据规模，**业务表事实行数不设下限**）；不得用「表多但无元数据／无启用」冒充达标。审计调用行仍为统计／治理读夹具水位；业务种子行量仅保证问数题有可辨结果，**不是**「前台配置面扛规模」的成败主因。
 - 造数入口：[`scripts/uat/seed-large-schema-fixtures.sh`](../../../scripts/uat/seed-large-schema-fixtures.sh)（幂等）。
+
+### 产品主验收与夹具旁证（委托人 2026-12-09）
+
+面向 **WebUI 配置面／权限治理规模**（如 [UAT-SUITE-RUNTIME-WORK-DEDUPLICATION](suites/runtime-work-deduplication/suite.md)）时：
+
+| 类别 | 维度 | check／套件用法 |
+|---|---|---|
+| **主硬门** | 正式角色、配置 Agent、凭据、启用表、宽 Role 授权表、连接／Schema、`2C/4Gi` | 未达 → check `FAIL`／exit 1；套件 R0／配置面子结论不得 PASS |
+| **夹具硬门（读路径）** | 审计行（`target-3m`） | 未达 → check `FAIL`；依赖审计窗口的用例 `BLOCKED`，但不改写「配置面主目标」叙事 |
+| **旁证** | 追踪行、业务种子行数、仓内事实量 | 追踪行未达 → check **WARN**、不单独 exit 1；业务种子按 §1 既有项；套件不得仅因旁证未达把「配置面扛 Agent×表数」记 `FAIL` |
+
+仓内事实数据量归数仓职责，不作为 Lucy 前台配置面 UAT 的主验收轴。`target-10k` 抬的是发现／启用／宽 Role **表数**，不要求同步抬业务行量。
 
 ## 3. 与既有标定向量的关系（防止第二套口径）
 

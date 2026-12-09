@@ -869,7 +869,7 @@ test("target-3m profile：水位与夹具齐备时 exit 0", async () => {
   assert.match(rowOf(out, "T3M 容器 CPU 上限"), /\| PASS/);
 });
 
-test("target-3m profile：缺宽 Role／启用表／追踪行时 exit 1", async () => {
+test("target-3m profile：缺宽 Role／启用表时 exit 1；追踪行旁证为 WARN", async () => {
   const deps = greenDeps({
     env: {},
     countEnabledTables: () => 100,
@@ -884,7 +884,35 @@ test("target-3m profile：缺宽 Role／启用表／追踪行时 exit 1", async 
   assert.equal(code, 1, out);
   assert.match(rowOf(out, "T3M 启用表数"), /\| FAIL/);
   assert.match(rowOf(out, "T3M 宽 Role 授权表"), /\| FAIL/);
-  assert.match(rowOf(out, "T3M 追踪行"), /\| FAIL/);
+  assert.match(rowOf(out, "T3M 追踪行"), /\| WARN/);
+});
+
+test("target-3m profile：仅追踪行不足时 exit 0（WARN 旁证）", async () => {
+  const config = target3mConfig();
+  const deps = greenDeps({
+    env: {},
+    readAccessConfig: () => config,
+    readKtxConnectionIds: () => Array.from({ length: 12 }, (_, i) => `c${i + 1}`),
+    countConfiguredSchemas: () => 40,
+    countEnabledTables: () => 3200,
+    countWikiFiles: () => 500,
+    countSkillsLoader: () => 120,
+    countTraceEvidenceRows: () => 10,
+    baseAuditCounts: () => ({ total: 1000000, win30: 200000, active: 500 }),
+    containerResourceLimits: () => ({ memoryBytes: 4 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+    mysql: (sql) => {
+      if (sql.includes("information_schema.tables")) return "3200";
+      if (sql.includes("information_schema.columns")) return "1000";
+      if (sql.includes("dataforai.superstore_orders")) return "1000";
+      if (sql.includes("dataforai.superstore_returns")) return "60";
+      if (sql.includes("dataforai.superstore_people")) return "4";
+      throw new Error(`unexpected mysql: ${sql}`);
+    },
+  });
+  const { code, out } = await runMain(["--profile=target-3m"], deps);
+  assert.equal(code, 0, out);
+  assert.match(rowOf(out, "T3M 追踪行"), /\| WARN/);
+  assert.match(rowOf(out, "T3M 启用表数"), /\| PASS/);
 });
 
 test("collectTarget3mResults：纯函数在缺口时返回 FAIL 行", () => {

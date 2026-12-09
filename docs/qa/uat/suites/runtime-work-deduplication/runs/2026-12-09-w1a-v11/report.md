@@ -19,7 +19,7 @@
 | 用例／分项 | 判定 | 要点 |
 |---|---|---|
 | RWD-R0 `target-3m` | PASS | `check` 全项达标（[r0-check-3m-wal.out](evidence/r0/r0-check-3m-wal.out)） |
-| RWD-R0 `target-10k` | 仅追踪行未达，委托人豁免本跑次 | 追踪行 500,000 ＜ 下限 550,000，其余全达标（[r0-check-10k.out](evidence/r0/r0-check-10k.out):37）。见「追踪行豁免」 |
+| RWD-R0 `target-10k` | 主硬门达标；追踪行旁证未达（本跑次豁免，其后 check 改 WARN） | 启用表／宽 Role／资源全达标；追踪行 500,000（[r0-check-10k.out](evidence/r0/r0-check-10k.out):37）。见「追踪行豁免」 |
 | RWD-D0 | PASS | 前台三页可用，保存 MCP 工具回执 committed，纯 MCP 授权／拒绝符合预期 |
 | RWD-09 组件 | PASS | 3 文件 14／14（首跑 2 失败为工作树缺被忽略的 `ktx.yaml`，补齐后通过，见 RWD-FUP-09）；`test:equivalence` 76／76 |
 | RWD-09 Docker 臂 | PASS | 见下文 |
@@ -76,7 +76,7 @@
 
 ## 追踪行豁免
 
-`scale-baseline.md` §1.3 要求 T3M 追踪行 ≥ 550,000，而运行期保留上限 `TRACE_MAX_ROWS = 500_000`（`webui/server/trace/evidence.ts:139`，`:1064` 生效）。造数补到 550,000 后（[r0-trace-topup-10k.out](evidence/r0/r0-trace-topup-10k.out)），运行期保留又裁回 500,000，下限在运行栈上不可持续。委托人 2026-12-09 裁定本跑次豁免该项，10k 档以 RWD-10 硬门判定。基线文档与保留上限的冲突列 RWD-FUP-09。
+`scale-baseline.md` §1.3 要求 T3M 追踪行 ≥ 550,000，而运行期保留上限 `TRACE_MAX_ROWS = 500_000`（`webui/server/trace/evidence.ts:139`，`:1064` 生效）。造数补到 550,000 后（[r0-trace-topup-10k.out](evidence/r0/r0-trace-topup-10k.out)），运行期保留又裁回 500,000，下限在运行栈上不可持续。委托人 2026-12-09 裁定本跑次豁免该项，10k 档以 RWD-10 硬门判定。同日晚起 check 将本项改为 WARN 旁证（见「口径修订追记」）；FUP-09 中「追踪行 vs TRACE_MAX_ROWS」文档冲突项关闭。
 
 ## KScc 真实客户端补充（非正式 MIP）
 
@@ -118,7 +118,7 @@
 | RWD-FUP-06 | 10k 冷启后控制面编译阻塞：`commitEffectivePolicy` 2142 ms、事件循环 P99 1916 ms，稳态 `readyz` 7／60 超时；5k 宽角色提交 53,948 ms、`runtimeAck=false` | [wide5k-wal-setup.json](evidence/fup-mcp-activation/wide5k-wal-setup.json)、RWD-10 10k 摘要 |
 | RWD-FUP-07 | `target-3m` 下 10 路真实 MCP 与前台三页同窗触发控制面 RSS 替换；准入暂停期间治理读 429，前台 Agent 页在控制面恢复后 60 s 内未自恢复。内存增长来源未定位 | KScc 一节 |
 | RWD-FUP-08 | 并发下问数预算存储不可用（503 `audit_unavailable`）与 `initialize` 指引超时回落 | KScc「其他观察」 |
-| RWD-FUP-09 | 验证工具与文档：`check-uat-scale-baseline` 读旧 `access.yaml`、不读 WAL 权威（`scripts/uat/check-uat-scale-baseline.mjs:355`@`4d98f4c1`）；追踪行下限 550k 与 `TRACE_MAX_ROWS` 500k 冲突；cases.md RWD-12 请求名与前台不符；RWD-09 组件测试依赖被忽略的 `ktx.yaml`，干净工作树首跑失败 | [rwd09-comp.out](evidence/component/rwd09-comp.out) |
+| RWD-FUP-09 | 验证工具与文档：`check-uat-scale-baseline` 读旧 `access.yaml`、不读 WAL 权威；cases.md RWD-12 请求名与前台不符；RWD-09 组件测试依赖被忽略的 `ktx.yaml`（追踪行 vs `TRACE_MAX_ROWS`：check 已改 WARN） | [rwd09-comp.out](evidence/component/rwd09-comp.out) |
 | RWD-FUP-10 | WAL 栈 Agent 配置时间线读审计 `config_change_log`，WAL 提交不写该表（快照中仅 1 行）；用户可见影响未验证 | [rwd12-explain.json](evidence/rwd12/rwd12-explain.json) |
 
 ## 未做与边界
@@ -127,3 +127,17 @@
 - 10k 档按委托人决定照实记录、不重跑；篡改脚本 [rwd10-tamper.mjs](evidence/scripts/rwd10-tamper.mjs) 已写未执行。
 - 跑次脚本原样留存于 [evidence/scripts/](evidence/scripts/)，其相对导入路径按 `inbox/uat-w1a-v11/` 编写，复跑需调整。
 - 未改任何运行代码。
+
+## 口径修订追记（委托人 2026-12-09 晚）
+
+以后验收合同改为：**前台配置面扛「大 Agent × 大表数」**，不以仓表事实行数／追踪行为成败主因。已回写 [suite.md](../../suite.md)、[cases.md](../../cases.md)、[scale-baseline](../../../../scale-baseline.md)；`check-uat-scale-baseline` 对 T3M 追踪行改为 WARN。
+
+**对照新合同重读本跑次（不重跑、不改原始证据）：**
+
+| 主张 | 新合同下 |
+|---|---|
+| 3m 下 Agent／角色／令牌配置页读路径 | 仍可主张通过（RWD-09／12） |
+| 多 Agent 同窗＋前台配置页 | **FAIL**（KScc 10 路 → FUP-07）；现为配置面子结论必做缺口 |
+| 万表（启用表）冷启稳态 | **FAIL**（RWD-10 10k 硬门）；仍属「大表数」主轴 |
+| 仅因追踪行／业务行量 | **不得**单独记 FAIL（本跑次原豁免与新合同一致） |
+| 整批 W1a／测试台 | 仍 **FAIL**（FUP-07＋10k 硬门＋MIP 未跑）；≠ PASS |
