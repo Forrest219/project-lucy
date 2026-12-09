@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | Lucy 输入输出完整留痕 Spec |
-| 文档类型 / 版本 | Spec / v1.0 |
+| 文档类型 / 版本 | Spec / v1.1 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿已确权（委托人 2026-12-09 明示确认：授权代理定义第 4 轮 P0 修法并定稿）。未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S2｜v1.1 终稿修订待重新确认（v1.0 委托人 2026-12-09 明示确认；v1.1 按提交 `ca2f9cd0` 后对抗审阅修订，待委托人重新确认）。未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0219](../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-lucy-io-full-record-plan.md) |
 | 测试台 | [UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) |
@@ -40,7 +40,7 @@
 | IO-2 | 成功查询已提取 `generated_sql`；样本中失败查询（error、budget_stop、denied）均无 SQL，其中 548 次 `upstream_error` | `mcp-proxy.ts` SQL 提取；证据 E-13、E-14 |
 | IO-3 | 返回只记字节数、行数、列数，不记列名与类型；样本成功查询 70.9% 被截断 | `audit.ts`；证据 E-15 |
 | IO-4 | 上游失败的错误详情可能拼接上游响应体摘录或驱动错误文本，这些文本可能含数据值；空结果的下一步提示回显查询参数 | `mcp-proxy.ts` 上游失败分类；`question-experience.ts` 空结果提示 |
-| IO-5 | 入口账本在 Bearer 认证通过后、读请求体前为每个 HTTP 请求写一条 `received`（失败则拒绝）；批量 JSON-RPC 在准入时被拒；正常交付写 `response_delivered`，客户端断开写 `response_failed`（原因 `client_closed`），`interrupted` 只在重启恢复时补写；账本事件存于 `security.sqlite`，安全操作投影由投影调度器写入审计库（`getAuditDb`），以操作 ID 为键（入口事件 ID＝操作 ID＋`:received`），已有游标；投影状态含 `admitted`、`prepared`、`delivered`、`failed`、`interrupted`，只有 `received` 的操作被折叠为 `recorded`；失败原因有 `client_closed`、`client_closed_before_send`、`client_closed_before_finish` 等；重启恢复对未准入的操作补 `interrupted`（`received_only`）；SSE 每帧是独立操作（`<操作 ID>.event.<序号>`），关闭原因另有 `subscription_closed_before_finish`；准入拒绝（主体解析失败、非法信封含批量）由 `denyAdmitted` 在提交门安装之前直接写响应，账本只留 `received`，进程存活期间该操作一直未闭合，重启后被补成 `interrupted`（`received_only`）；准入拒绝的调用流水行不带操作 ID；进程内没有按操作 ID 的在途集合 | `ingress-registry.ts`；`admission.ts`；`response-commit.ts`；`sse-subscription.ts`；`ledger.ts`；`projector.ts`；`mcp-proxy.ts` 准入与提交门顺序 |
+| IO-5 | 入口账本在 Bearer 认证通过后、读请求体前为每个 HTTP 请求写一条 `received`（失败则拒绝）；批量 JSON-RPC 在准入时被拒；正常交付写 `response_delivered`，客户端断开写 `response_failed`（原因 `client_closed`），`interrupted` 只在重启恢复时补写；账本事件存于 `security.sqlite`，安全操作投影由投影调度器写入审计库（`getAuditDb`），以操作 ID 为键（入口事件 ID＝操作 ID＋`:received`），已有游标；投影状态含 `admitted`、`prepared`、`delivered`、`failed`、`interrupted`，只有 `received` 的操作被折叠为 `recorded`；失败原因有 `client_closed`、`client_closed_before_send`、`client_closed_before_finish` 等；重启恢复对未准入的操作补 `interrupted`（`received_only`）；SSE 每帧是独立操作（`<操作 ID>.event.<序号>`），关闭原因另有 `subscription_closed_before_finish`；准入拒绝（主体解析失败、非法信封含批量）由 `denyAdmitted` 在提交门安装之前直接写响应，账本只留 `received`，进程存活期间该操作一直未闭合，重启后被补成 `interrupted`（`received_only`）；准入拒绝的调用流水行不带操作 ID；`ledger.admit` 失败时（`beginGatedResponse` 与 SSE 分支各一处）直接回 503，此时已有 `received`、未装提交门、不写调用流水；请求体超限由 `readBody` 抛出，经外层捕获直接回 413，不经 `denyAdmitted`；进程内没有按操作 ID 的在途集合 | `ingress-registry.ts`；`admission.ts`；`response-commit.ts`；`sse-subscription.ts`；`ledger.ts`；`projector.ts`；`mcp-proxy.ts` 准入与提交门顺序 |
 | IO-6 | 调用流水投影异步写入（多数在响应后；认领 trace 的分支等待落定）；投影与账本健康在进程内分别计数，重启清零；`trace_events` 写入失败只打日志；缓冲读取超限早退分支不写调用流水 | `audit-write-health.ts`；`mcp-proxy.ts` `recordMcpTrace` 与超限分支 |
 | IO-7 | 样本 `delivery_status` 全部为 `unknown` | 证据 E-16 |
 | IO-8 | 认证路由与报表模板经 `forwardAuthorizedLucyQuery` 在 Lucy 内部发出查询，也可走 Hive；Hive 连接走独立分流，授权回调先于桥接，之后仍可能因分区门禁或取消而不发库；Hive 子进程只回传最终成功或失败，没有独立的「已提交」事件；缓冲读取超限发生在已读取 KTX 响应之后 | `mcp-proxy.ts`；`hive/proxy-hook.ts`、`hive/execution.ts`、`hive/hs2-worker-child.ts` |
@@ -52,19 +52,19 @@
 
 | 编号 | 决策 | 说明 |
 |---|---|---|
-| D1 | 一入口一行 | 对账单位是入口账本中的 HTTP 入口：`received` 事件且操作 ID 不含 `.event.`（SSE 帧不是入口）。每个入口恰好一条调用流水投影，以操作 ID 幂等写入：`tools/call`、协议消息与通知、被准入拒绝的请求（含批量信封）、GET／SSE 流各按类别成行。准入拒绝与其他在提交门之前直接写响应的早退（Plan 步骤 1 列全，含请求体读取失败），在写响应的同一处把操作 ID 写进该行，作为「拒绝响应已直接写出」的观察点；不改提交门的安装位置。上游会话恢复重发记为同一行的多次尝试；客户端再次发起请求是新入口、新行 |
+| D1 | 一入口一行 | 对账单位是入口账本中的 HTTP 入口：`received` 事件且操作 ID 不含 `.event.`（SSE 帧不是入口）。每个入口恰好一条调用流水投影，以操作 ID 幂等写入：`tools/call`、协议消息与通知、被准入拒绝的请求（含批量信封）、GET／SSE 流各按类别成行。准入拒绝与其他在提交门之前直接写响应的早退（至少含：`denyAdmitted` 的主体解析失败与非法信封、请求体超限与读取中断、`ledger.admit` 失败的 POST 与 SSE 两处；Plan 步骤 1 列全），在写响应的同一处把操作 ID 写进该行，作为「拒绝响应已直接写出」的观察点；不改提交门的安装位置。上游会话恢复重发记为同一行的多次尝试；客户端再次发起请求是新入口、新行 |
 | D2 | 早退也投影 | 包括缓冲读取超限（上游已收到请求）、上游超时、客户端断开、Lucy 内部异常；Plan 步骤 1 用代码审计列全早退分支 |
 | D3 | 写入健康 | 进程内按时间记录投影与 `trace_events` 写入失败，提供最近 15 分钟的次数与最近一次失败时间（当前健康）；历史缺口不靠计数，由 D4 对账从持久数据得出。不在 `security.sqlite` 新增写入，避免与准入争用 |
-| D4 | 逐项对账 | 全集＝D1 的 HTTP 入口（只读 `security.sqlite`）；按操作 ID 读安全操作投影（审计库）与调用流水投影。**在途**只认进程内存活集合：入口写入 `received` 时加入、HTTP 响应结束或连接关闭时移出（新增，进程内存，不写库）；重启后旧操作由现有恢复补 `interrupted`，不再在途。按小时窗口结算，窗口满足三条才 `settled`：窗口结束已满 15 分钟；安全投影游标已越过该窗口最后一条账本事件；窗口内没有在途入口（长连 SSE 关闭前一直在途）。未结算窗口记原因（`in_flight`、`cursor_lag`）与最早在途入口的接收时间。`settled` 窗口只保存汇总与缺口键：漏记、重复、缺终态各列键，迟到与仅补元数据只记条数。终态或投影迟到时重算该窗口（幂等）。保留截止逐入口判断：账本接收时间早于截止的入口不对账，跨截止的窗口只对账截止之后的入口；按策略删除的行不算漏记、不补回。漏记可手动补一条只含账本已知字段的行，标 `reconstructed_from_ledger`，计入「仅补元数据」，不算完整 |
+| D4 | 逐项对账 | 全集＝D1 的 HTTP 入口（只读 `security.sqlite`）；按操作 ID 读安全操作投影（审计库）与调用流水投影。**在途**只认进程内存活集合：入口写入 `received` 时加入、HTTP 响应结束或连接关闭时移出（新增，进程内存，不写库）；重启后旧操作由现有恢复补 `interrupted`，不再在途。按小时窗口结算，窗口满足三条才 `settled`：窗口结束已满 15 分钟；安全投影游标已越过该窗口最后一条账本事件；窗口内没有在途入口（长连 SSE 关闭前一直在途）。未结算窗口记原因（`in_flight`、`cursor_lag`）与最早在途入口的接收时间。`settled` 窗口只保存汇总与缺口键：漏记、重复、缺终态各列键，迟到与仅补元数据只记条数。终态或投影迟到时重算该窗口（幂等）。保留截止逐入口判断：账本接收时间早于截止的入口不对账，跨截止的窗口只对账截止之后的入口；按策略删除的行不算漏记、不补回。漏记可手动补一条只含账本已知字段的行，标 `reconstructed_from_ledger`，计入「仅补元数据」，不算完整。直接写出观察点只存在于调用流水行：该行投影写入失败时，入口同时计入漏记与缺终态，补记行的交付终态为 `unknown`（`no_terminal`），不还原为 `admission_direct_write`；不为此在 `security.sqlite` 新增写入（D3） |
 | D5 | 交付终态 | 新读数，不复用现有 `delivery_status` 列与「送达状态」术语（两者不变）。不复制到投影，读取时按 §2.3 由账本、安全投影、存活集合与 D1 的直接写出观察点得出：`delivered`（经提交门交给传输层，不是客户端确认）、`failed`（带实际原因码）、`interrupted`、`pending`（在途或投影未追平）、`unknown`（带原因：`legacy`、`admission_direct_write`、`no_terminal`）。与投影写入先后无关 |
 | D6 | 入参与上游参数 | 记两份：Lucy 完成规范化后的执行参数（已不含 REQ-0218 的 `question`／`followUp`），以及每次尝试实际发出的参数。每次尝试在传输边界记录（KTX 为请求体写完并结束时，Hive 为发出 `ExecuteStatement` RPC 时；不等响应）：实际目标（KTX、Hive）、经由（直接或 Lucy 内部路由）、发出时间、实际发出的参数、结果（`sent`、`not_sent`、`failed_before_send`）。不调用上游的本地工具记 `upstream_not_called`。不再按值折叠数组与过滤取值，只掩码凭据形态的键值 |
 | D7 | 序列化与上限 | 顺序：规范化 → 凭据掩码 → 规范 JSON 序列化（键排序）→ 计算字节数与 SHA-256 → 上限判断。入参单份上限 64 KiB；超出时存合法 JSON 包装 `{"_lucy_truncated":true,"original_bytes":N,"sha256":H,"preview":"<按 UTF-8 字符边界截断的文本>"}`。SQL 文本单独编码：UTF-8 原文，上限 256 KiB，超出时截断并另记原始字节数与 SHA-256 |
-| D8 | SQL 三字段 | `sql_text`（拿得到即存）与缺失原因；`sql_sent`＝SQL 是否已到达数据库（`yes`／`no`／`unknown`），与「上游已收到请求」（D6 尝试结果）分开；`sql_exec`（`ok`／`failed`／`not_executed`／`unknown`）。`sql_text` 只取可信编译观察点：KTX 编译回显的一个固定位置（Plan 步骤 0 实测确定后写入本条），其他位置出现的 `sql` 键一律不取；新行的 `generated_sql` 用同一观察点。`sql_sent` 与 `sql_exec` 只取 §2.2 的观察点；没有数据库侧证据时取 `unknown`，不由「有无 SQL 回显」或「上游已收到」反推。KTX 失败时是否返回 SQL 由 Plan 步骤 0 实测，未返回时如实记缺失，不由 Lucy 另行编译补造。Hive 侧新增上报契约（Lucy 子进程内，不改 Hive）：`ExecuteStatement` 返回操作句柄，或返回结构化服务端错误状态，记语句已到达 HiveServer2；RPC 发出后连接中断或超时未得应答记 `unknown` |
+| D8 | SQL 三字段 | `sql_text`（拿得到即存）与缺失原因；`sql_sent`＝SQL 是否已到达数据库（`yes`／`no`／`unknown`），与「上游已收到请求」（D6 尝试结果）分开；`sql_exec`（`ok`／`failed`／`not_executed`／`unknown`）。`sql_text` 只取可信编译观察点：Plan 步骤 0 按工具（`lucy_query`、`lucy_explain_query`、`lucy_certified_route`、`lucy_report_template`）与所捆绑的 KTX 版本各自实测并锁定一个编译回显位置，写入本条；结果行与名为 `sql` 的数据列不在候选之列，其他位置出现的 `sql` 键一律不取；未锁定位置的工具记缺失原因，不回退到任意 `sql` 键；新行的 `generated_sql` 用同一观察点。`sql_sent` 与 `sql_exec` 只取 §2.2 的观察点；没有数据库侧证据时取 `unknown`，不由「有无 SQL 回显」或「上游已收到」反推。KTX 失败时是否返回 SQL 由 Plan 步骤 0 实测，未返回时如实记缺失，不由 Lucy 另行编译补造。Hive 侧新增上报契约（Lucy 子进程内，不改 Hive），只针对目标语句，默认库的 `USE` 前置语句不上报：目标语句 `ExecuteStatement` 返回操作句柄时立即上报已到达；调用抛错时，只有 Thrift 服务端状态错误记已到达，网络错误与超时记 `unknown`；`USE` 失败时目标语句未发出，记 `no` |
 | D9 | 路径观察矩阵 | 见 §2.2 |
-| D10 | 输出摘要 | 按 §2.1 白名单记录：结果类别、错误码、错误文本（仅 Lucy 自有文案原样，其余替换）、`next_step`（只记 Lucy 自己生成的结构；上游自带的按外部文本替换）、列名与类型（类型缺失记 `null` 与原因；超过 500 列记 `columns_truncated` 与总列数）、返回行数、截断与适用上限、响应字节数、`answer_verifiability` 按字段重建的来源标识、口径要点引用与截止状态 |
+| D10 | 输出摘要 | 输出摘要是 Lucy 处理方准备的响应；提交门丢弃并改发错误（超限、撤权、准备失败）或客户端在发送前断开时，客户端未收到该内容，以交付终态（D5）为准。按 §2.1 白名单记录：结果类别、错误码、错误文本（仅 Lucy 自有文案原样，其余替换）、`next_step`（只记 Lucy 自己生成的结构；上游自带的按外部文本替换）、列名与类型（类型缺失记 `null` 与原因；超过 500 列记 `columns_truncated` 与总列数）、返回行数、截断与适用上限、响应字节数、`answer_verifiability` 按字段重建的来源标识、口径要点引用与截止状态 |
 | D11 | 「不留数」字段边界 | 见 §2.1。冲突时「不留数」优先于「记尽记」。新行的现有列 `generated_sql`、`error_detail` 按同一规则写入；API、页面、CSV、两代证据包与阶段记录只读这些已按规则写入的字段，不另设出口；Plan 步骤 0 盘点各出口的实际成员。改造前的旧行在所有出口保持现状，页面对旧行的错误文本标注「改造前记录」（REQ-0220） |
 | D12 | 365 天义务 | 义务记录：调用流水（含本条新增列）、阶段记录、来源表、问询与推断问询及其关联表、问询 ID 映射、对账结果、维护日志。这些表不设会在 365 天内触顶的行数或字节上限；Plan 步骤 0 核实现状。`trace_events` 是辅助记录：可按容量上限提前淘汰（受保护 trace 保留），义务字段不得只存在于 `trace_events`；提前淘汰时在维护日志记被淘汰的时间区间与条数 |
-| D13 | 以问询为单位清理 | 唯一清理负责方。保留截止按问询最后活动计（最后一次关联调用或登记的时间）；REQ-0218 D7 规定问询开始 24 小时后不再接收新归属，因此一组记录的跨度有上界。问询及其关联调用、阶段记录、来源行、问询 ID 映射在问询最后活动早于 365 天时一起删除；到期问询不再是任何会话的当前问询，删除与归属不会交错；携带已删问询关联键的迟到调用按 REQ-0218 D6 记 `conflict`，不重建问询；未关联问询的调用按自身时间删除。追问指向的前序已删除时保留其问询 ID 作悬挂引用，页面显示「前序已过期」。会话访问随其调用一起保留或删除。按引用顺序分批（每批 ≤ 1,000 行）、断点可续，写维护日志。一次性迁移清理存量孤儿（关联调用在库中已不存在的推断问询），同样分批可续。规模夹具清理脚本按同一规则修正 |
+| D13 | 以问询为单位清理 | 唯一清理负责方。保留截止按问询最后活动计（最后一次关联调用或登记的时间）；REQ-0218 D7 规定问询开始 24 小时后不再接收新归属，因此一组记录的跨度有上界。问询及其关联记录在问询最后活动早于 365 天时一起删除，逐表范围、到期时钟与删除方式见 §2.4；到期问询不再是任何会话的当前问询，删除与归属不会交错；携带已删问询关联键的迟到调用按 REQ-0218 D6 记 `conflict`，不重建问询；未关联问询的调用按自身时间删除。追问指向的前序已删除时保留其问询 ID 作悬挂引用，页面显示「前序已过期」。会话访问随其调用一起保留或删除。按引用顺序分批（每批 ≤ 1,000 行）、断点可续，写维护日志。一次性迁移清理存量孤儿（关联调用在库中已不存在的推断问询），同样分批可续。规模夹具清理脚本按同一规则修正 |
 | D14 | 导出不变 | 调用 CSV 的分页、续页游标与列集合、问询 CSV 的不分页行为均不变；本条新增字段本版本不进 CSV。页面续页提示由 REQ-0220 基于现有续页游标实现 |
 
 ### 2.1 「不留数」字段边界
@@ -92,7 +92,7 @@
 | `lucy_query` | KTX | KTX 编译回显的固定位置（D8） | KTX 返回结果行或明示数据库错误为 `yes`；其余 `unknown`。隔离环境另以数据库语句日志为 oracle | KTX 返回结果为 `ok`，明示数据库错误为 `failed`，其余 `unknown` |
 | `lucy_explain_query` | KTX | KTX 编译结果 | 固定 `no` | 固定 `not_executed` |
 | `lucy_certified_route`、`lucy_report_template` | Lucy 内部查询（`forwardAuthorizedLucyQuery`），实际目标为 KTX 或 Hive | 按实际目标取本表对应行 | 按实际目标取本表对应行，作为该行的一次尝试 | 同左 |
-| Hive 分流（含 Hive 上的 explain） | Hive 桥 | Lucy 发给桥的 SQL | `ExecuteStatement` 返回操作句柄或结构化服务端错误为 `yes`；授权回调拒绝、分区门禁拒绝、执行前取消为 `no`；RPC 已发出而无应答为 `unknown`。授权回调放行本身不算发库 | 操作成功 `ok`，服务端错误 `failed`，未发库 `not_executed`，其余 `unknown` |
+| Hive 分流（含 Hive 上的 explain） | Hive 桥 | Lucy 发给桥的 SQL | 目标语句 `ExecuteStatement` 返回操作句柄或 Thrift 服务端状态错误为 `yes`；授权回调拒绝、分区门禁拒绝、执行前取消、默认库 `USE` 失败为 `no`；RPC 已发出而网络中断或超时为 `unknown`。授权回调放行本身不算发库 | 操作成功 `ok`，服务端错误 `failed`，未发库 `not_executed`，其余 `unknown` |
 | 被拒（参数、ACL、预算、选表） | 无 | 无，缺失原因为拒绝类别 | `no` | `not_executed` |
 | 缓冲读取超限 | KTX | 无 | `unknown`（上游已收到，尝试记 `sent`；无数据库侧证据） | `unknown` |
 | `lucy_read_source`、`lucy_catalog` 等无 SQL 工具 | KTX 或本地 | `not_applicable` | `not_applicable` | `not_applicable` |
@@ -105,11 +105,32 @@
 |---|---|---|
 | 安全投影 `delivered` | `delivered` | 经提交门交给传输层 |
 | 安全投影 `failed` | `failed` | 原因取投影明细的实际原因码，如 `client_closed`、`client_closed_before_send`、`client_closed_before_finish`、准备失败、撤权，SSE 为 `subscription_closed_before_finish`；不另造统一的「响应写入失败」 |
-| 调用流水行带 D1 的直接写出观察点（准入拒绝等） | `unknown`（原因 `admission_direct_write`） | 拒绝响应已直接写出，未经提交门，无交付证据；即使重启后账本被补成 `interrupted` 也取本行；对账不计缺终态 |
+| 调用流水行带 D1 的直接写出观察点（准入拒绝等） | `unknown`（原因 `admission_direct_write`） | 拒绝响应已直接写出，未经提交门，无交付证据；即使重启后账本被补成 `interrupted` 也取本行；对账不计缺终态。该行投影写入失败时没有本观察点，按下方「无终态」行处理（D4） |
 | 安全投影 `interrupted`（含 `received_only`） | `interrupted` | 重启恢复补写 |
 | 操作在进程内存活集合中，或投影游标未越过该入口最后一条账本事件 | `pending` | 在途或投影未追平；长连 SSE 关闭前同样为 `pending` |
 | 不在存活集合、无终态（只有 `received`／`recorded`，或停在 `admitted`／`prepared`），所在窗口已 `settled` | `unknown`（原因 `no_terminal`） | 计入对账「缺终态」 |
 | 改造前的行、无账本记录 | `unknown`（原因 `legacy`） | — |
+
+### 2.4 逐表保留矩阵
+
+删除按下表顺序分批执行（先关联表后主表，每批 ≤ 1,000 行），显式删除，不依赖外键级联。
+
+| 表（库） | 归属 | 到期时钟 | 说明 |
+|---|---|---|---|
+| `conversation_turns`、`inferred_turns`（审计库） | 问询 | 问询最后活动早于 365 天 | 问询整组删除（D13） |
+| `inferred_turn_access_logs`、`association_revisions`（审计库） | 问询 | 随所属问询 | — |
+| `inquiry_correlation_serial`（审计库） | 问询 | 随所属问询 | 删除后该数字问询 ID 不复用；追问方显示写入时的快照（REQ-0218 D9） |
+| `inquiry_serial_meta`（审计库） | 全局 | 永不删除 | 含序号高水位；删除会导致序号复用或回填失败 |
+| `access_log`（审计库） | 调用 | 随所属问询；未关联问询的按自身时间 | — |
+| `access_log_sources`、`access_trace_span`、`access_log_attribution_mutations`、`query_artifact_access_log`（审计库） | 调用 | 随所属调用 | — |
+| `security_operation_projection`（审计库） | 入口 | 账本接收时间早于 365 天 | 与 D4 逐入口截止一致，删除不产生漏记 |
+| `permission_snapshots`（审计库） | 内容寻址 | 不再被任何调用引用，且创建早于 365 天 | — |
+| 登记请求记录表（REQ-0218 D8，审计库） | 请求 | 写入满 30 分钟 | 随维护批次删除 |
+| 对账结果、维护日志（审计库） | 窗口 | 窗口结束早于 365 天 | — |
+| `trace_events`、`evidence_events` | 辅助记录 | 按现有容量策略（D12） | 提前淘汰写维护日志 |
+| 选表旅程文件 | 问询 | 按 REQ-0218 D12a | — |
+| `security.sqlite` 全部表 | 账本 | 不在本条清理范围，保留现状 | 对账只读截止之后的入口 |
+| 预算状态、认证失败、配置变更、会话与令牌等其他表 | — | 不在本条范围，保持现状 | — |
 
 ## 3. 核心流程（伪代码）
 
@@ -120,6 +141,7 @@ on ingress(ingress_id, http_req):                         # received 已由入�
   try:
     msg = admit(http_req)                                 # 批量、非法信封在此被拒（现状）
                                                           # 拒绝时在写响应处记 row.direct_write（D1）
+    if not ledger.admit(op): row.direct_write = true; return respond_503(row)   # D1：POST 与 SSE 两处
     row.kind = kind_of(msg)                               # tools/call／协议／通知／流
     exec_args = msg.args without {question, followUp}     # REQ-0218 已分流
     row.args_exec = encode(exec_args)                     # D6/D7
@@ -128,7 +150,7 @@ on ingress(ingress_id, http_req):                         # received 已由入�
       row.sql = {missing: decision.category, sent: "no", exec: "not_executed"}
       return respond(decision.error, row)
     for attempt in dispatch(path_of(tool), exec_args):    # §2.2；含会话恢复重发、内部路由
-      on transport_boundary(attempt):                     # D6：KTX 请求结束／提交给 Hive 桥
+      on transport_boundary(attempt):                     # D6：KTX 请求结束／目标语句发出 ExecuteStatement
         row.attempts.append({target: attempt.actual_target, via, sent_at: now,
                              args: encode(attempt.wire_args), result: "sent"})
       on failure_before_boundary(attempt, err):
@@ -178,13 +200,13 @@ purge(now):                                               # D12/D13
 |---|---|
 | SC-01 | 隔离库构造 ≥ 30 个维度列的宽表来源：带 30 个 `dimensions`、5 个含取值 `filters`（含中文与引号）与嵌套合成凭据的 `lucy_query`，执行参数完整记录全部维度与取值，凭据被掩码；尝试记录含钳制后 `limit`、行权限谓词标识、目标与发出时间 |
 | SC-02 | 规范化后超过 64 KiB、低于请求体上限的合法入参：记录为可解析的截断包装，原始字节数与 SHA-256 等于脚本按 D7 顺序独立计算的值；超过 256 KiB 的 SQL 另记原始字节数与 SHA-256；调用本身成功 |
-| SC-03 | 按 §2.2 每条路径至少一例（`lucy_query` 成功与数据库执行失败、explain、认证路由、报表模板、Hive 分流、四类被拒、缓冲读取超限、会话恢复重发）：三字段与尝试记录符合矩阵；另含 Hive 授权放行但分区门禁拒绝、Hive 上的 explain、认证路由走 Hive、发送前失败、`ExecuteStatement` 发出后断开 HiveServer2 连接各一例；每条路径分列三项：数据库实际事实（隔离库语句日志或 HiveServer2 日志）、Lucy 可观察事实、应存字段；判据为存 `yes` 时数据库必有该语句、存 `no` 时必无、存 `unknown` 时不对数据库事实作断言；缓冲读取超限一例 `sql_sent=unknown`；数据库执行失败按步骤 0 结论记 SQL 或缺失原因 |
-| SC-04 | 成功行的列名与类型、行数、截断与上限、字节数与 Agent 收到的一致；失败行的错误码、`next_step` 类型与 Agent 收到的一致；可核对块只记来源标识、口径引用与截止状态 |
+| SC-03 | 按 §2.2 每条路径至少一例（`lucy_query` 成功与数据库执行失败、explain、认证路由、报表模板、Hive 分流、四类被拒、缓冲读取超限、会话恢复重发）：三字段与尝试记录符合矩阵；另含 Hive 授权放行但分区门禁拒绝、Hive 上的 explain、认证路由走 Hive、发送前失败、`ExecuteStatement` 发出后断开 HiveServer2 连接各一例；每条路径分列三项：数据库实际事实（隔离库语句日志或 HiveServer2 日志）、Lucy 可观察事实、应存字段；判据为存 `yes` 时数据库必有该语句、存 `no` 时必无、存 `unknown` 时不对数据库事实作断言；缓冲读取超限一例 `sql_sent=unknown`；数据库执行失败按步骤 0 结论记 SQL 或缺失原因；另含默认库 `USE` 失败（`sql_sent=no`）与目标语句发出后网络超时（`unknown`）各一例 |
+| SC-04 | 成功行的列名与类型、行数、截断与上限、字节数与 Agent 收到的一致；失败行的错误码、`next_step` 类型与 Agent 收到的一致；可核对块只记来源标识、口径引用与截止状态；提交门因超限改发错误时，输出摘要保留处理方准备的内容，交付终态为 `failed` 并带实际原因码 |
 | SC-05 | 不留数（结果哨兵 S1、外部错误哨兵 S2）：① S1 经成功查询返回；② 模拟上游返回含 S2 的非 JSON-RPC 错误体；③ 构造数据库驱动错误使其错误文本含 S1；④ 第二次问询把 S1 放进原话、过滤取值与 SQL，并以 S1 作列别名；⑤ 隔离库中一列名为 `sql` 的结果列取值为 S1；⑥ 模拟上游返回带 S2 的自带 `next_step` 与带 S2 的可核对块摘要字段。断言：①②③⑤⑥ 中 S1、S2 不出现在任何记录字段（含 `generated_sql`、`sql_text`、`error_detail`、`next_step`、可核对块）、API 与 CSV 响应、两代证据包的全部成员（按 Plan 步骤 0 盘点的清单）、阶段记录、`trace_events`、`security.sqlite` 与本次容器运行日志；④ 中 S1 只出现在输入类字段与输入派生的列名（原话、执行参数、尝试参数、SQL、`next_step` 的参数回显、列名），不出现在错误文本与可核对块 |
-| SC-06 | 每类入口各一次：`tools/call`、协议消息、通知、GET／SSE（含至少 3 帧）、批量信封被拒、缓冲读取超限、上游超时、客户端在响应前断开：另含主体解析失败与请求体读取中断各一例；每个 HTTP 入口恰好一条投影，SSE 帧不单独成行，类别可区分，准入拒绝行带操作 ID；以客户端发送清单与入口账本为 oracle 逐键比对，无漏、无重 |
-| SC-07 | 投影写入专用故障点注入 N 次失败：查数响应全部成功、问询预算正常；当前健康显示最近 15 分钟 N 次；窗口结算后对账漏记键与注入清单逐键相等；手动补记后这些键计入「仅补元数据」，不计入完整。暂停投影调度使游标落后：窗口保持 `pending`，恢复后结算。在「响应已交给传输层、投影未写」的专用停点杀掉进程：重启后对账检出该键为漏记。用终态写入故障点让一个入口无终态而连接已关闭：窗口结算后该键计入缺终态，交付终态 `unknown`（`no_terminal`）。保持一条 SSE 长连跨越两个窗口：较早窗口为 `pending`（原因 `in_flight`），关闭后结算。把一个问询回填到保留截止之前并清理：对账不把它算作漏记、不补回 |
+| SC-06 | 每类入口各一次：`tools/call`、协议消息、通知、GET／SSE（含至少 3 帧）、批量信封被拒、缓冲读取超限、上游超时、客户端在响应前断开：另含主体解析失败与请求体读取中断各一例；每个 HTTP 入口恰好一条投影，SSE 帧不单独成行，类别可区分，准入拒绝行带操作 ID；以客户端发送清单与入口账本为 oracle 逐键比对，无漏、无重；另含 `ledger.admit` 失败的 POST 与 SSE 各一例，行带操作 ID |
+| SC-07 | 投影写入专用故障点注入 N 次失败：查数响应全部成功、问询预算正常；当前健康显示最近 15 分钟 N 次；窗口结算后对账漏记键与注入清单逐键相等；手动补记后这些键计入「仅补元数据」，不计入完整。暂停投影调度使游标落后：窗口保持 `pending`，恢复后结算。在「响应已交给传输层、投影未写」的专用停点杀掉进程：重启后对账检出该键为漏记。用终态写入故障点让一个入口无终态而连接已关闭：窗口结算后该键计入缺终态，交付终态 `unknown`（`no_terminal`）。保持一条 SSE 长连跨越两个窗口：较早窗口为 `pending`（原因 `in_flight`），关闭后结算。把一个问询回填到保留截止之前并清理：对账不把它算作漏记、不补回；准入拒绝的投影写入失败一例：该入口同时计入漏记与缺终态，补记后交付终态为 `unknown`（`no_terminal`） |
 | SC-08 | 按 §2.3 逐行各一例：正常调用 `delivered`；客户端在发送前与发送中断开分别为 `failed` 且原因码各自正确；准备失败故障点为 `failed` 且原因码为实际值；SSE 中途关闭为 `failed`（`subscription_closed_before_finish`）；响应前重启为 `interrupted`；在途与投影游标落后为 `pending`；准入拒绝为 `unknown`（`admission_direct_write`），重启后仍为该值且不计缺终态；改造前行为 `unknown`（`legacy`）；先写终态后写投影与先写投影后写终态两种顺序显示一致；客户端独立记录的收到响应清单与 `delivered` 分开核对 |
-| SC-09 | 隔离副本中把问询与调用的时间列回填到 364／365／366 天：最后活动早于 365 天的问询连同其调用、阶段记录、来源行、问询 ID 映射一起删除，跨截止点的问询整体保留；未关联调用按自身时间删除；会话访问未被误删；指向已删前序的追问保留悬挂引用；清理与新调用交错进行时，新调用不挂到正在删除的问询；一次性迁移在 30 天规模副本上分批完成：每批锁等待 ≤ 500 ms、总耗时 ≤ 10 分钟，中断后重启续跑完成且服务恢复就绪，期间并行纯 MCP 问数全部成交；任一条件不满足为 FAIL |
+| SC-09 | 隔离副本中把问询与调用的时间列回填到 364／365／366 天：最后活动早于 365 天的问询连同其调用、阶段记录、来源行、问询 ID 映射一起删除，跨截止点的问询整体保留；未关联调用按自身时间删除；会话访问未被误删；指向已删前序的追问保留悬挂引用；清理与新调用交错进行时，新调用不挂到正在删除的问询；一次性迁移在 30 天规模副本上分批完成：每批锁等待 ≤ 500 ms、总耗时 ≤ 10 分钟，中断后重启续跑完成且服务恢复就绪，期间并行纯 MCP 问数全部成交；任一条件不满足为 FAIL；§2.4 每张表按其到期时钟删除，`inquiry_serial_meta` 不变，清理后新问询的数字 ID 大于原高水位；`security.sqlite` 行数不因清理减少 |
 | SC-10 | 规模种子按样本峰值日速率生成覆盖 365 天的义务表数据：义务表无一行因容量上限被提前删除；调低 `trace_events` 上限使其触顶，按最旧先清、受保护旧 trace 仍可读，维护日志记被淘汰的时间区间与条数；对应义务字段在调用流水中仍完整 |
 | SC-11 | 导出不变：用改前镜像写入并冻结的旧行，固定导出时间，改前与改后导出的调用 CSV（含续页）与问询 CSV 文件体哈希相同，续页游标行为相同；改后新写入的行只断言列集合与分页契约不变；文件名只断言命名模式 |
 | SC-12 | 按 Plan「性能对比口径」，`lucy_query` 工具级 p95 不劣于改前 5%；投影写入积压（故障点延迟写入）期间 ≥ 30 次问数全部成交 |
@@ -252,3 +274,4 @@ New terms:
 | v0.3 | 2026-12-09 | 按 Codex 对抗评审第 2 轮修订：「不留数」改为字段白名单，外部错误文本一律替换，输入取值原样保留列为待决策 O5，哨兵覆盖二次问询与驱动错误（R2-01）；对账单位改为入口事件，批量、GET／SSE、通知分类成行（R2-07）；送达读取安全操作投影，客户端断开为 `failed`（R2-08）；不新增 `security.sqlite` 写入，当前健康用 15 分钟窗口，对账复用安全投影并区分待定与仅补元数据（R2-09）；路径观察矩阵与发出时记录尝试（R2-10）；以问询为单位清理、悬挂引用与淘汰区间披露（R2-11）；去掉新增导出头，导出不变（R2-17）；画像按标准子面重填（R2-16）；时间列回填代替时钟回拨（R2-15）第 3 轮事实更正：安全操作投影位于审计库、以操作 ID 为键（R3-03）。 |
 | v0.4 | 2026-12-09 | 按 Codex 对抗评审第 3 轮与委托人裁决修订：O1／O2／O5 已裁决（输入原样保留、查看权限沿用访问日志、`trace_events` 上限不变并披露）；旧列 `generated_sql`、`error_detail` 按同一规则写入，哨兵覆盖 API、CSV 与证据包（R3-01）；对账全集取账本 HTTP 入口、排除 SSE 帧，结算看游标与在途，只存汇总与缺口键，到期删除不算漏记（R3-03、R3-07、R3-10、R3-17）；新读数改名「交付终态」并给出映射，不动现有「送达状态」（R3-07、R3-12）；`sql_sent` 只认数据库侧证据，Hive 授权放行不算发库，尝试在传输边界记录（R3-09）；保留截止与归属活动的关系、清理与归属不交错（R3-10）；SC-09 写明升级接受条件（R3-15）；SC-11 限定冻结旧行（R3-16）。第 4 轮复核后就地修正：「可核验块」统一为术语标准的「可核对块」（R4-14） |
 | v1.0 | 2026-12-09 | 定稿（S2，委托人明示确认，授权代理定义第 4 轮 P0 修法）：准入拒绝在直接写响应处带操作 ID，交付终态 `unknown`（`admission_direct_write`），不改提交门位置（R4-03）；`sql_text` 只取 KTX 编译回显的固定位置，`next_step` 只记 Lucy 生成的结构，可核对块逐字段重建，各出口按 Plan 步骤 0 盘点，旧行保持现状（R4-04）；在途只认新增的进程内存活集合，缺终态记 `unknown`（`no_terminal`），未结算窗口记原因（R3-07、R4-08）；保留截止逐入口判断（R4-06）；Hive 以 `ExecuteStatement` 应答判发库（R4-07）；交付终态原因码取实际值（R4-07）；SC-03 分列三项判据（R4-11）；O3、O4 定稿 |
+| v1.1 | 2026-12-09 | 按提交 `ca2f9cd0` 后对抗审阅的核实结论修订（待委托人重新确认）：直接写出分支补 `ledger.admit` 失败与请求体超限，写明投影丢失时的降级口径，不在 `security.sqlite` 新增写入（审阅 P0-3）；新增 §2.4 逐表保留矩阵，`inquiry_serial_meta` 永不删除，`security.sqlite` 不在清理范围（P0-4）；Hive 上报只针对目标语句并按 Thrift 服务端状态判定（P1-1）；输出摘要为准备的响应，以交付终态为准（P1-2）；SQL 观察点按工具锁定（P1-3） |

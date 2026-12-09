@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 问询原文与追问采集 Spec |
-| 文档类型 / 版本 | Spec / v1.0 |
+| 文档类型 / 版本 | Spec / v1.1 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
-| 基于材料 | 委托人 2026-12-09 两条原则（Lucy 不承担 Langfuse；Lucy 自身输入输出应记尽记）与三项决策（采集方式 A＋B 并存、只留记录不留数、热库 365 天）；[基线证据记录](../reviews/2026-12-09-inquiry-trace-baseline-evidence.md)；`webui/server/proxy/mcp-proxy.ts`、`question-experience.ts`、`turn-correlation.ts`、`audit.ts`、`audit-privacy.ts`、`usage-classification.ts`、`webui/server/admin/audit-inquiry-serial.ts`、`daily-question-kpi.ts`、`webui/server/trace/evidence.ts`、`proxy/acl.ts`、`proxy/source-ambiguity-journey.ts`、`proxy/source-ambiguity-gate.ts` 源码审计；委托人 2026-12-09 对 O1、O4 的裁决与定稿授权；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
+| 基于材料 | 委托人 2026-12-09 两条原则（Lucy 不承担 Langfuse；Lucy 自身输入输出应记尽记）与三项决策（采集方式 A＋B 并存、只留记录不留数、热库 365 天）；[基线证据记录](../reviews/2026-12-09-inquiry-trace-baseline-evidence.md)；`webui/server/proxy/mcp-proxy.ts`、`question-experience.ts`、`turn-correlation.ts`、`audit.ts`、`audit-privacy.ts`、`usage-classification.ts`、`webui/server/admin/audit-inquiry-serial.ts`、`daily-question-kpi.ts`、`webui/server/trace/evidence.ts`、`proxy/acl.ts`、`proxy/source-ambiguity-journey.ts`、`proxy/source-ambiguity-gate.ts` 源码审计；委托人 2026-12-09 对 O1、O4 的裁决与定稿授权；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md)（含提交 `ca2f9cd0` 后对抗审阅的核实处置） |
 | 适用范围 | 交互式宿主经 Lucy MCP Proxy 问数时，用户原始问题与追问关系的采集、归属与存储 |
 | 与既有 Spec 的关系 | 在 [问询种类 Spec](lucy-20261102-audit-inquiry-kind-spec.md) 的已上报问询上增加采集路径，来源值与种类判定不变；不改 [问询预算](lucy-20261122-question-budget-mainpath-escape-spec.md) 的计数、续窗与逃生语义；不改 [Trace Span Ledger Spec](lucy-20261116-trace-span-ledger-spec.md) 依赖的 trace kernel 黑名单；接入类别复用 [查数 limit 分档 Spec](lucy-20261205-mcp-query-limit-user-autonomy-spec.md) 的 `workloadClass` 与现行评测标记规则；「近 N 真实问询」等用量指标口径不变 |
 | 姊妹条目 | [REQ-0219 Lucy 输入输出完整留痕](lucy-20261209-lucy-io-full-record-spec.md)（负责全部审计表的保留与清理、「不留数」字段边界）；[REQ-0220 访问日志问询追踪升级](lucy-20261209-audit-inquiry-trace-upgrade-spec.md) |
@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿已确权（委托人 2026-12-09 明示确认：授权代理定义第 4 轮 P0 修法并定稿）。未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S2｜v1.1 终稿修订待重新确认（v1.0 委托人 2026-12-09 明示确认；v1.1 按提交 `ca2f9cd0` 后对抗审阅修订，待委托人重新确认）。未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0218](../backlog/entries/REQ-0218-inquiry-question-capture.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-inquiry-question-capture-plan.md) |
 | 测试台 | [UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |
@@ -56,15 +56,15 @@
 
 | 编号 | 决策 | 说明 |
 |---|---|---|
-| D1 | 复用问询记录，执行分离 | 原文写入现有问询表（`conversation_turns`）的一行，沿用现有来源值 `reported`，新增列 `capture_path`（`begin`／`param`）；用户可见的「问询 ID」与关联键沿用 `audit-inquiry-serial.ts` 的映射。`active` 身份的 begin 维持现状：其执行 turn 的关联键即该行关联键。`active` begin 的原文与新列写在现有 begin 路径插入的那一行上：现有路径插入问询行后，在同一事务内补写新列，不走通用登记、不另建 `lucy_rec_` 行；重发与现状相同（每次 begin 照旧开题），登记请求记录不适用于 `active` begin；补写失败计入 REQ-0219 写入健康，begin 照常成功。参数上报与「仅登记」begin 生成前缀为 `lucy_rec_` 的关联键，不写入内存执行注册表，不调用 `beginQuestion`，不做口径绑定，不写选表旅程 |
-| D2 | 「可登记」与「可预算开题」分开 | 「可登记」同时满足四条：① 参与度为 `inactive`；② 本会话预算作用域的续查策略不是 `active`（作用域内已有真正 begin 开窗的，begin 一律走现有路径，行为与改前相同）；③ 身份可见任一计费问数工具（`lucy_query`、`lucy_read_source`、`lucy_freshness`、`lucy_explain_query`）；④ 对 begin 执行同一个 `aclCheck`，结果为允许，或为在「角色工具授予」这一步给出的拒绝。为区分这一步，`aclCheck` 在该分支的拒绝结果上增加结构化字段 `denialStage: "tool_grant"`，拒绝原因码 `tool_forbidden` 不变；同码的另两处（查无 Agent、通配授权下的未知工具）不带该字段，照常拒绝（Q-13）。其余拒绝原因（全局禁用、绝对拒绝、Agent 停用、全局降级、策略准备中、懒编译中等）照常拒绝；「ACL 显式拒绝 begin」即指全局禁用或绝对拒绝。放行点与 `lucy_continue_question` 先例相同，位于现有 ACL 判定处；`tools/list` 与 `tools/call` 在同一次钉住的 ACL 代次内用同一判定。ACL 编译结果与 `canBegin` 不变。由 ② 与「仅登记不改变续查策略」，预算停止提示指向 begin 的作用域永远走现有 begin 路径，提示不会落到「仅登记」上（Q-12）；Q-15 的存量死路不因本条改变。矩阵见 §2.1 |
+| D1 | 复用问询记录，执行分离 | 原文写入现有问询表（`conversation_turns`）的一行，沿用现有来源值 `reported`，新增列 `capture_path`（`begin`／`param`），新行必填；用户可见的「问询 ID」与关联键沿用 `audit-inquiry-serial.ts` 的映射。`active` 身份的 begin 维持现状：其执行 turn 的关联键即该行关联键。`active` begin 的原文与新列随现有 begin 路径的同一条插入写入（`writeConversationTurn` 扩参），不走通用登记、不另建 `lucy_rec_` 行；插入失败按现状返回 `persist_failed`，清洗、截断在插入前完成，前序读取与插入在同一事务内，不新增失败面；追问关系按 D9 同一规则计算，不做 D8 归并（每次 begin 照旧新开一行）；重发与现状相同（每次 begin 照旧开题），登记请求记录不适用于 `active` begin。参数上报与「仅登记」begin 生成前缀为 `lucy_rec_` 的关联键，不写入内存执行注册表，不调用 `beginQuestion`，不做口径绑定，不写选表旅程 |
+| D2 | 「可登记」与「可预算开题」分开 | 「可登记」同时满足四条：① 参与度为 `inactive`；② 本次请求的预算作用域续查策略不是 `active`。作用域按现有预算规则解析：`stable` 为身份键＋现有审计会话值（`lucySessionId`，优先 `x-lucy-session-id`，缺失时取 `mcp-session-id`），`legacy` 为请求头所带执行 turn 的作用域，无 turn 时为兜底作用域；这与 D6 的留痕会话值是两个不同的键。作用域内已有真正 begin 开窗的，begin 一律走现有路径，行为与改前相同。预算状态读取失败或处于不可用状态时视为不满足：不列出、按现状拒绝，与现有 begin 可见性在异常时隐藏的方向一致，参数路径不受影响；③ 身份可见任一计费问数工具（`lucy_query`、`lucy_read_source`、`lucy_freshness`、`lucy_explain_query`）；④ 对 begin 执行同一个 `aclCheck`，结果为允许，或为在「角色工具授予」这一步给出的拒绝。为区分这一步，`aclCheck` 在该分支的拒绝结果上增加结构化字段 `denialStage: "tool_grant"`，拒绝原因码 `tool_forbidden` 不变；同码的另两处（查无 Agent、通配授权下的未知工具）不带该字段，照常拒绝（Q-13）。其余拒绝原因（全局禁用、绝对拒绝、Agent 停用、全局降级、策略准备中、懒编译中等）照常拒绝；「ACL 显式拒绝 begin」即指全局禁用或绝对拒绝。放行点与 `lucy_continue_question` 先例相同，位于现有 ACL 判定处；`tools/list` 与 `tools/call` 在同一次钉住的 ACL 代次内用同一判定。ACL 编译结果与 `canBegin` 不变。由 ② 与「仅登记不改变续查策略」，预算停止提示指向 begin 的作用域永远走现有 begin 路径，提示不会落到「仅登记」上（Q-12）；Q-15 的存量死路不因本条改变。矩阵见 §2.1 |
 | D3 | schema | begin 的 `question` 上限由 2,000 提到 8,000 字符，新增可选布尔 `followUp`，`intentSummary` 仍必填；「仅登记」begin 与现有 begin 用同一参数校验，校验失败返回现有参数错误。承载工具 inputSchema 新增可选 `question`（声明上限 8,000）与 `followUp`。服务端不因 `question` 超长拒绝调用，超出部分按 D12 截断记录 |
 | D4 | 问询承载工具 | `lucy_query`、`lucy_read_source`、`lucy_freshness`、`lucy_explain_query`、`lucy_catalog`、`wiki_search`、`lucy_skill_search`（以会话实际可见为准） |
 | D5 | 采集分流点 | 入参解析后、任何摘要、指纹、ACL、规范化、日志与转发之前，把 `question`、`followUp` 取出放入独立采集上下文。执行参数从此不含这两个键；`args_summary`、拒绝指纹、查询审计、异常日志、trace 与证据包都只看执行参数。`active` begin 的 `question` 仍按现状传入口径匹配逻辑；写入选表旅程文件的副本按 D12a 处理 |
 | D6 | 归属规则 | 留痕用的会话值只取经准入身份校验的 `mcp-session-id`，不取客户端自报的 `x-lucy-session-id`（预算与现有审计会话字段不变）。顺序：① 本次带 `question`：按 D8 判定归到会话当前问询或新开一条，本次请求头里的关联键只作前序参考，不覆盖新原文；② 请求头带关联键（`lucy_` 或 `lucy_rec_`）：对留痕问询行统一在审计库按身份键＋留痕会话值校验，缺会话值记 `session_missing`，身份或会话不匹配、问询已过期或已删除记 `conflict`，均不挂到该行；`lucy_` 键在内存执行注册表中的现有校验只服务预算与执行，不变；③ 都没有，归到会话当前问询（`session_bound`）；④ 会话内没有已上报问询，沿用现有推断问询逻辑。会话键含身份键，携带他人的会话 ID 也只能命中本身份自己的问询；不依赖内存中的会话归属表；Proxy 未见过的会话 ID 按普通值处理 |
-| D7 | 会话边界 | 会话键＝身份键＋留痕会话值。「当前问询」＝同会话最近一条已上报问询，距其最后活动不超过 30 分钟，且距其创建不超过 24 小时；从审计库读取，重启后仍成立。三种情形：客户端沿用同一会话 ID 继续调用为同一会话；Proxy 重启后若接受客户端原会话 ID，仍为同一会话；客户端重新 `initialize` 得到新会话 ID 为新会话，与旧会话不建前序。`active` begin 现有的「回挂本会话先前调用」只回挂 24 小时内的调用，与上界一致。无会话值：`question` 只登记为单次问询，标 `session_missing` |
+| D7 | 会话边界 | 会话键＝身份键＋留痕会话值。「当前问询」＝同会话最近一条已上报问询，距其最后活动不超过 30 分钟，且距其创建不超过 24 小时；从审计库读取，重启后仍成立。三种情形：客户端沿用同一会话 ID 继续调用为同一会话；Proxy 重启后若接受客户端原会话 ID，仍为同一会话；客户端重新 `initialize` 得到新会话 ID 为新会话，与旧会话不建前序。`active` begin 现有的握手行回填（`bindPriorSessionCalls`：只回填同身份、同现有审计会话值、尚未归属的协议握手行，不回填数据调用）保持现有匹配键，另加 24 小时下界，与上界一致；它不使用留痕会话值。无会话值：`question` 只登记为单次问询，标 `session_missing` |
 | D8 | 去重与并发 | 比较键＝NFC、去首尾空白、连续空白合并后的哈希，只用于比较。未声明 `followUp` 且比较键与当前问询相同：归到当前问询。显式 `followUp=true` 或 `false`：总是新开一条。宿主重试幂等与问询行分开：每次登记（含归并到当前问询）都写一条请求记录（会话键、JSON-RPC 请求 ID、请求签名＝工具、采集路径、比较键与 `followUp` 的哈希 → 结果问询），有效 30 分钟；同键同签名返回原结果，同键不同签名视为请求 ID 复用、按新请求处理。同一会话的「读请求记录与当前问询—判定—写入」在一个 SQLite 写事务（`BEGIN IMMEDIATE`）内完成，活动窗口在事务内按写入时间比较。隐私开关关闭时没有比较键，不按文本归并，只靠请求记录去重；请求签名＝工具、采集路径、`followUp` 与原文码点长度的哈希；同请求 ID、同签名而原文不同的情形会被当作重试，接受此限制 |
-| D9 | 追问关系 | 新问询持久记录 `prev_inquiry_id`（同会话上一条已上报问询，无则空）与关系：`new`（无前序或 `followUp=false`）、`follow_up`（`followUp=true`，记 `follow_up_of`＝前序）、`unspecified`（有前序、未声明）。Lucy 不猜测追问 |
+| D9 | 追问关系 | 新问询（参数路径、仅登记 begin 与 `active` begin 同一规则）持久记录 `prev_inquiry_id`（同会话上一条已上报问询的关联键，无则空）、`prev_inquiry_no`（写入时该前序的数字问询 ID 快照，前序被清理后页面用它显示）与关系：`new`（无前序或 `followUp=false`）、`follow_up`（`followUp=true`，记 `follow_up_of`＝前序）、`unspecified`（有前序、未声明）。Lucy 不猜测追问 |
 | D10 | 参数只用于记录 | 带不带 `question`／`followUp`，规范化后的上游参数（不含 JSON-RPC `id`）一致，返回数据、ACL、行权限、选表与口径绑定一致 |
 | D11 | 不触碰问询预算 | 参数上报与「仅登记」begin 不重置、不新开、不续期问询预算，不改变自动逃生、续窗凭证与 `lucy_continue_question` 的可用性；`stable`、`legacy` 两种预算作用域行为均与改前一致 |
 | D12 | 原文存储 | 写入新列 `question_text`，经独立写入路径，不经 trace kernel。存储值＝原文（不做空白规范化，保留换行与排版）→ 专用凭据清洗（裸 `sk-`／`Bearer` 令牌、`password=`／`token=` 键值、嵌套 JSON 中的同类键）→ 按 Unicode 码点截断到 8,000。另记 `question_truncated`、原始码点长度、清洗命中次数。不套用现有预览脱敏规则；是否追加业务内容脱敏见 O1。原文中出现的取值按 REQ-0219 §2.1 原样保留（O5 已裁决） |
@@ -90,29 +90,32 @@
 ## 3. 核心流程（伪代码）
 
 ```text
-can_register(identity, session) =
+can_register(identity, req) =
     participation(identity) == "inactive"
-    and budget_scope(identity, session).continuationPolicy != "active"
+    and (b := budget_state(resolve_scope_key(identity, req.lucySessionId, req.turn_header))).readable   # D2②：现有预算作用域键
+    and b.continuationPolicy != "active"
     and visible(identity) ∩ BILLED_DATA_TOOLS ≠ ∅
     and (a := aclCheck(identity, BEGIN)).allowed or a.denialStage == "tool_grant"   # D2，同一 ACL 代次
 
-on tools/list(identity, session):
+on tools/list(identity, req):
   tools = existing_visible_tools(identity)                                     # active 时已含 begin
-  if can_register(identity, session): tools.add(BEGIN schema{question≤8000, intentSummary, followUp?})
+  if can_register(identity, req): tools.add(BEGIN schema{question≤8000, intentSummary, followUp?})
   for t in tools ∩ CARRIER_TOOLS: t.schema += {question?≤8000, followUp?: boolean}   # D3/D4
   return tools
 
-on tools/call(identity, session, tool, raw_args, headers):
+on tools/call(identity, req, tool, raw_args, headers):
   capture = { text: raw_args.pop("question"), follow: raw_args.pop("followUp") }   # D5
   exec_args = raw_args
   session = admitted_mcp_session_id(headers)                                   # D6：不取 x-lucy-session-id
-  if tool == BEGIN and can_register(identity, session):                                  # 在现有 ACL 判定处放行
+  if tool == BEGIN and can_register(identity, req):                                  # 在现有 ACL 判定处放行
     validate_begin_args(exec_args)                                              # 与现有 begin 同一校验
     inquiry = register(identity, session, capture, path="begin", rpc_id)
     return begin_registered(inquiry.correlation_key)                            # 不调 beginQuestion
   if tool == BEGIN:
-    r = existing_begin(identity, session, exec_args ∪ {question: capture.text}) # 口径匹配与旅程照旧
-    if r.ok: annotate_row(r.turn_row, capture, path="begin")                    # 同一事务补写新列，不另建行
+    r = existing_begin(identity, req, exec_args ∪ {question: capture.text},     # 口径匹配与旅程照旧
+          turn_insert += { capture_path: "begin", stored(capture),             # D1：随现有插入同一语句写入
+                           prev, prev_no, rel := d9_relation(session, capture.follow) })  # 同一事务内读前序
+    # 插入失败按现状返回 persist_failed；不另建行，不留空 capture_path
     journey_question(r.scope, stored(capture)) if preview_on else memory_only(r.scope, stored(capture))  # D12a
     return r
   inquiry = attribute(identity, session, headers, capture, rpc_id)              # D6
@@ -145,7 +148,7 @@ register(identity, session, capture, path, rpc_id):
     stored = None if preview_switch_off() else truncate(scrub(capture.text), 8000)   # D12/D13
     row = insert inquiry row { source: "reported", capture_path: path,
       correlation_key: "lucy_rec_" + uuid, question_text: stored, truncated, original_length,
-      scrub_hits, prev_inquiry_id: prev?.id, relation: rel, follow_up_of: prev?.id if rel=="follow_up",
+      scrub_hits, prev_inquiry_id: prev?.key, prev_inquiry_no: prev?.inquiry_no, relation: rel, follow_up_of: prev?.key if rel=="follow_up",
       compare_key: None if preview_switch_off() else compare_key(capture.text) }
     save_request_record(session_key, rpc_id, sig, row); return row          # 同一事务内，返回前写入
   # 写入失败按 REQ-0219 投影健康处理，不阻断本次调用
@@ -155,8 +158,8 @@ register(identity, session, capture, path, rpc_id):
 
 | ID | 可观察结果 |
 |---|---|
-| SC-01 | 按 §2.1 五类身份各验一次 `tools/list` 与 begin 调用；`inactive` 身份调用 begin 成功，问询表新增 1 行（来源 `reported`、`capture_path=begin`），预算状态（轮次、次数、耗时、待用凭证、代次）与调用前逐项相等，无口径绑定；保有问数权限但 begin 被全局禁用的 `inactive` 身份看不到 begin、调用返回原拒绝原因且问数照常；`inactive` 身份在全局降级或 Agent 停用时调用 begin 返回原拒绝原因；`active` 身份（含 begin 被全局禁用）与 `unknown` 身份结果与改前一致；「仅登记」begin 缺 `intentSummary` 返回现有参数错误；查无 Agent 的令牌调用 begin 仍返回 `tool_forbidden` 且不登记；作用域已由真正 begin 开窗后参与度改为 `inactive`，begin 与停止提示的行为与改前镜像逐项一致 |
-| SC-02 | 不调 begin，在会话第一次 `lucy_query` 上带 `question`：新增 1 行（`capture_path=param`）；该调用与随后不带 `question` 的调用都挂到这一行；调用流水摘要、拒绝指纹、查询审计、异常日志、`trace_events` 与证据包中不出现 `question`／`followUp` 键或原文特征串；`active` 身份的 begin 原文写在现有路径插入的那一行上（`capture_path=begin`，不另建行），在上述位置之外只出现在选表旅程文件中，且旅程中的值已清洗、截断；重发 begin 时执行键、预算代次与问询行数与改前一致；口径绑定结果与改前一致 |
+| SC-01 | 按 §2.1 五类身份各验一次 `tools/list` 与 begin 调用；`inactive` 身份调用 begin 成功，问询表新增 1 行（来源 `reported`、`capture_path=begin`），预算状态（轮次、次数、耗时、待用凭证、代次）与调用前逐项相等，无口径绑定；保有问数权限但 begin 被全局禁用的 `inactive` 身份看不到 begin、调用返回原拒绝原因且问数照常；`inactive` 身份在全局降级或 Agent 停用时调用 begin 返回原拒绝原因；`active` 身份（含 begin 被全局禁用）与 `unknown` 身份结果与改前一致；「仅登记」begin 缺 `intentSummary` 返回现有参数错误；查无 Agent 的令牌调用 begin 仍返回 `tool_forbidden` 且不登记；作用域已由真正 begin 开窗后参与度改为 `inactive`，begin 与停止提示的行为与改前镜像逐项一致；客户端同时带不同的 `x-lucy-session-id` 与 `mcp-session-id` 时，按前者开窗的作用域上 begin 仍走现有路径；`legacy` 作用域下同一组断言成立；预算状态不可读时不列出仅登记 begin，参数路径照常成交 |
+| SC-02 | 不调 begin，在会话第一次 `lucy_query` 上带 `question`：新增 1 行（`capture_path=param`）；该调用与随后不带 `question` 的调用都挂到这一行；调用流水摘要、拒绝指纹、查询审计、异常日志、`trace_events` 与证据包中不出现 `question`／`followUp` 键或原文特征串；`active` 身份的 begin 原文写在现有路径插入的那一行上（`capture_path=begin`，不另建行），在上述位置之外只出现在选表旅程文件中，且旅程中的值已清洗、截断；重发 begin 时执行键、预算代次与问询行数与改前一致；口径绑定结果与改前一致；`active` begin 插入失败（故障点）时按现状返回 `persist_failed`，库中不留空 `capture_path` 的行；同会话连续两次 `active` begin，第二条的前序、前序问询 ID 快照与关系按 D9 记录 |
 | SC-03 | 同会话：未声明时比较键相同（仅空白或 NFC 差异）不新增；不同文本新增；同文本带 `followUp=true` 新增且为 `follow_up`；同一 JSON-RPC 请求 ID 重发不新增；A 新增后同文本 B 归并到 A、再发不同文本 C、然后重发 B，B 仍返回 A；同一请求 ID 用于不同内容按新请求处理；未声明的新文本为 `unspecified` 且 `prev_inquiry_id` 正确；会话首条为 `new`；超过 30 分钟无活动后同文本新增 |
 | SC-04 | 同一组 `lucy_query` 参数带与不带 `question`／`followUp` 各跑一次：规范化后的上游参数（去掉 JSON-RPC `id`）相等；返回数据部分相等；夹具预置的行权限期望行集合与两次结果一致；在 `question` 中写入无权表名、字段名或其他来源名，选表、ACL、行权限与 `answer_verifiability.sourceSelection` 不变 |
 | SC-05 | 先关闭自动逃生：预先把预算消耗到距阈值 3 次，再只换 `question` 调用 3 次，第 3 次照常 `question_budget_exhausted`；`inactive` 身份连续调用 begin 5 次，预算状态不变，停止提示的下一步与改前一致；改前取得的续窗凭证仍可用，`lucy_continue_question` 的 `continue` 与 `new_question` 两种模式各自成交并核对预算状态；`inactive` 身份预算耗尽时停止提示的下一步是 `lucy_continue_question`（不是 begin），照提示执行后成交。再打开自动逃生重跑一遍。`stable` 与 `legacy` 作用域各跑一遍，问询预算既有回归全绿 |
@@ -232,3 +235,4 @@ New terms:
 | v0.3 | 2026-12-09 | 按 Codex 对抗评审第 2 轮修订：复用问询行、问询 ID 与关联键，`lucy_rec_` 键的持久校验（R2-04）；「可登记」与「可预算开题」分开，ACL 与 `canBegin` 不变，`unknown` 不列出（R2-02）；原文原样存储、比较键只用于比较、两路径超长处理（R2-03）；显式声明不去重、请求 ID 幂等、事务内判定（R2-05）；接入类别调用级与问询级规则（R2-06）；用量指标口径不变，指标改动移出范围（R2-12）；画像按标准子面重填（R2-16）；预算回归分自动逃生两态（R1-20） |
 | v0.4 | 2026-12-09 | 按 Codex 对抗评审第 3 轮与委托人裁决修订：O1、O4 已裁决；`active` begin 的选表旅程副本纳入清洗、截断、隐私开关与清理，原文同时写问询行（R3-02）；「可登记」复用同一 ACL 判定、只豁免 `tool_forbidden`，矩阵补交叉情形，验证停止提示的下一步成交（R3-04）；留痕会话值取 `mcp-session-id`，两类关联键同一严格约束，三种会话续接（R3-05）；请求幂等与问询行分开（R3-06）；接入类别在投影写入点统一计算（R3-08）；当前问询 24 小时上界与保留截止（R3-10）；instructions 默认参数路径，宿主侧补偿挂 SC-12（R3-15）。第 4 轮复核后就地修正：伪代码中新建分支在返回前写登记请求记录；画像结束语补挂 SC-12（R3-06、R3-15 部分） |
 | v1.0 | 2026-12-09 | 定稿（S2，委托人明示确认，授权代理定义第 4 轮 P0 修法）：「可登记」只认 `aclCheck` 在角色工具授予一步的拒绝（新增 `denialStage`），且作用域续查策略不是 `active`，预算提示指向 begin 时永远走现有路径（R4-01）；旅程原话不以删词代替，隐私开关关闭时只留进程内存，`question` 按写入时间独立到期，意图摘要按现状（R4-02、R4-06）；`active` begin 在现有行上补写、不另建行（R4-05）；回挂先前调用限 24 小时（R4-06）；instructions 两路径只在采集上等价（R4-13）；会话键含身份键（R3-05）；隐私关闭时的去重与签名（R3-06）；宿主验收分 `active`／`inactive`、参数路径必跑（R3-15）；登记 Q-15 存量问题；O2、O3 定稿 |
+| v1.1 | 2026-12-09 | 按提交 `ca2f9cd0` 后对抗审阅的核实结论修订（待委托人重新确认）：「可登记」第 ② 条改用现有预算作用域键并覆盖 `legacy` 与读取失败（审阅 P0-1）；`active` begin 新列随现有插入同一语句写入、失败按现状，补追问链（P0-2）；`prev_inquiry_id` 存关联键并另存前序问询 ID 快照（P0-4）；握手行回填措辞改准（P1-5） |

@@ -4,15 +4,15 @@
 |---|---|
 | 文档名称 | 访问日志问询追踪升级 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) v1.0；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
+| 基于材料 | [Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) v1.1；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
 | 适用范围 | 配对 Spec（REQ-0220）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md` |
 | 稳定 ID | REQ-0220 |
-| 状态 | S2｜v1.0 终稿已确权（委托人 2026-12-09 明示确认；交互评审 Q1–Q6 在申请开发授权时确认）。未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S2｜v1.1 终稿修订待重新确认（v1.0 委托人 2026-12-09 明示确认；v1.1 按提交 `ca2f9cd0` 后对抗审阅修订，待委托人重新确认；交互评审 Q1–Q6 在申请开发授权时确认）。未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 当前只授权起草文档。未获终稿确权（S2）与开发授权（S3）前禁止改运行代码；`0.40` 核心五道闸锁仓前不启动 `0.45` 运行代码；不改导航 IA（Spec §7 提案须委托人独立确认）；不修改 KTX 上游源码 |
 | 验收 | SC-01–SC-13；[UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) |
 
@@ -22,7 +22,7 @@
 
 ## 开工前置
 
-1. Spec 终稿已确权（S2，2026-12-09）；§8 O1–O4 已闭合；申请开发授权时确认交互评审 Q1–Q6 全部「通过」（DEVELOPMENT「交互合同」）。
+1. Spec v1.0 终稿已确权（S2，2026-12-09）；v1.1 修订须委托人重新确认；§8 O1–O4 已闭合；申请开发授权时确认交互评审 Q1–Q6 全部「通过」（DEVELOPMENT「交互合同」）。
 2. 委托人对 `0.45` 范围的取舍已纳入本条；开发授权（S2→S3）另行明示；版本列车容量水位只作提醒。
 3. REQ-0218、REQ-0219 的数据字段已落地或同批合入（本条只读这些字段）。
 4. 与 REQ-0214 约定 `Audit.tsx` 的合入顺序。
@@ -33,11 +33,11 @@
 
 | 步骤 | 范围 | 预计改动文件 | 验证 |
 |---|---|---|---|
-| 1 | 服务端：接入类别筛选（问询级与调用级）与未显示计数；结果形态口径（D4，读取时按交付终态判定，`access_log.id` 排序；选定形态时分页、总数与计数在同一只读事务内）；完整性按整点小时汇总、逐段列出未结算时段与原因；有限取值筛选计数（异步、单项限时、测试专用超时故障点）；`turnId` 按 ID 直读问询、`eventId` 按精确 ID 定位，放开默认筛选 | `webui/server/admin/audit.ts` | 单测：形态夹具全组合；计数超时降级 |
+| 1 | 服务端：接入类别筛选（问询级与调用级）与未显示计数；结果形态口径（D4，读取时按交付终态判定，`access_log.id` 排序；列表在一个审计库只读事务内算分页与总数并返回读水位，计数请求带同一水位；「截断交付」只读审计库；形态筛选走 SQL 聚合与索引）；完整性按整点小时汇总、逐段列出未结算时段与原因；有限取值筛选计数（异步、单项限时、测试专用超时故障点）；`turnId` 按 ID 直读问询、`eventId` 按精确 ID 定位，放开默认筛选；调用导出新增可选 `maxId` 参数与 `X-Lucy-Export-Max-Id` 响应头（文件格式不变） | `webui/server/admin/audit.ts` | 单测：形态夹具全组合；同一水位下列表与计数一致；计数超时降级；`maxId` 排除迟到行 |
 | 2 | 服务端：问询详情返回原话与标注、追问链（问询 ID、前序已过期）、步骤参数／尝试／SQL 留痕／输出摘要；改造前记录标注；完整性三类（含待结算、仅补元数据、淘汰区间） | `webui/server/admin/audit.ts`、`webui/server/admin/audit-inquiry-serial.ts`（只读） | 单测：新旧行混合；不返回单元格值 |
 | 3 | 前端：接入类别筛选与结果形态、筛选计数、地址参数；现有筛选不改义 | `webui/src/pages/admin/Audit.tsx` | 组件单测；`lint:design-system` |
 | 4 | 前端：抽屉原话与追问链（显示问询 ID）、步骤展开详情、调用流水行展开复用、复制 SQL | `webui/src/pages/admin/Audit.tsx`（必要时拆出步骤详情组件） | 组件单测；翻译防御断言 |
-| 5 | 前端：完整性三类提示；调用导出后续页提示与下载下一页（`downloadApiFile` 返回续页游标与行数响应头，大文件分支在取消正文前读取；筛选冻结为绝对时间快照并绑定请求代次，过期响应丢弃）；深链接页签切换、冲突筛选与过期目标提示；旧行错误文本标注 | `webui/src/pages/admin/Audit.tsx`、`webui/src/components/ApiDownloadLink.tsx`、`webui/src/lib/downloadApiFile.ts` | 组件单测（有／无两态）；既有下载用例回归 |
+| 5 | 前端：完整性三类提示；调用导出后续页提示与下载下一页（`downloadApiFile` 返回续页游标、行数与 `maxId` 响应头，大文件分支在取消正文前读取，二次请求地址带 `maxId`；筛选冻结为绝对时间快照并绑定请求代次，过期响应丢弃）；深链接页签切换、冲突筛选与过期目标提示；旧行错误文本标注；交付失败的步骤标注「客户端未收到以下内容」 | `webui/src/pages/admin/Audit.tsx`、`webui/src/components/ApiDownloadLink.tsx`、`webui/src/lib/downloadApiFile.ts` | 组件单测（有／无两态）；既有下载用例回归 |
 | 6 | 规模夹具扩展：接入类别分布、形态组合（含跨页与迟到终态）、长原话、宽入参、改造前行、空时间范围与零匹配筛选、同一时刻超过每页上限的调用；预先生成各筛选成员与预期问询 ID 清单 | `scripts/uat/seed-scale-audit-rows.mjs` 或测试台夹具脚本 | 夹具清单可复算 |
 | 7 | 术语标准同批登记；静态门禁（`lint:design-system`、`lint:terminology`、`lint:ia-boundary`、`typecheck`） | `webui/docs/00-product-terminology-standard.md` | 门禁全绿 |
 | 8 | 本机 Docker 规模档上，真实前台 Chrome 1920×1080 覆盖 E1–E20，浏览器与 API 耗时分列；证据写入 `docs/reviews/`；测试台跑次落盘 | `docs/reviews/` 证据文件、测试台 `runs/` | SC-01–SC-13 |

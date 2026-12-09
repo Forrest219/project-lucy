@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 访问日志问询追踪升级 Spec |
-| 文档类型 / 版本 | Spec / v1.0 |
+| 文档类型 / 版本 | Spec / v1.1 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
-| 基于材料 | 委托人 2026-12-09 提供的外部 Trace 系统截图（只作分类与交互参照，Lucy 不对接、不承担该系统）；[基线证据记录](../reviews/2026-12-09-inquiry-trace-baseline-evidence.md)；`webui/src/pages/admin/Audit.tsx`（问询记录与调用流水页签、筛选栏、问询详情抽屉、导出）、`webui/src/components/ApiDownloadLink.tsx`、`webui/src/lib/downloadApiFile.ts`、`webui/src/app/navigation.ts`、`webui/server/admin/audit.ts`、`audit-inquiry-serial.ts` 源码审计；`webui/docs/00-product-terminology-standard.md` 访问日志术语；REQ-0218、REQ-0219 v0.3；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
+| 基于材料 | 委托人 2026-12-09 提供的外部 Trace 系统截图（只作分类与交互参照，Lucy 不对接、不承担该系统）；[基线证据记录](../reviews/2026-12-09-inquiry-trace-baseline-evidence.md)；`webui/src/pages/admin/Audit.tsx`（问询记录与调用流水页签、筛选栏、问询详情抽屉、导出）、`webui/src/components/ApiDownloadLink.tsx`、`webui/src/lib/downloadApiFile.ts`、`webui/src/app/navigation.ts`、`webui/server/admin/audit.ts`、`audit-inquiry-serial.ts` 源码审计；`webui/docs/00-product-terminology-standard.md` 访问日志术语；REQ-0218、REQ-0219 v1.1；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
 | 适用范围 | 治理方与运维方在访问日志页按接入类别与结果查找问询，并在问询详情中查看原话、追问链、每步入参、SQL 留痕与输出摘要 |
 | 与既有 Spec 的关系 | 在 [调用链故事线 Spec](lucy-20261104-audit-call-storyline-spec.md) 与 [问询种类 Spec](lucy-20261102-audit-inquiry-kind-spec.md) 之上增强呈现；首屏性能以 [问询记录首屏 Spec](lucy-20261201-admin-audit-turns-first-page-spec.md) 测试台基线为准；视觉令牌与壳层归 [REQ-0214 UX/UI 全量统一](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md)，本条只负责信息内容与交互行为；数据来源依赖 REQ-0218、REQ-0219；用量页不在本条改动 |
 | 姊妹条目 | [REQ-0218 问询原文与追问采集](lucy-20261209-inquiry-question-capture-spec.md)；[REQ-0219 Lucy 输入输出完整留痕](lucy-20261209-lucy-io-full-record-spec.md) |
@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿已确权（委托人 2026-12-09 明示确认：授权代理定义第 4 轮 P0 修法并定稿；交互评审 Q1–Q6 在申请开发授权时确认）。未获开发授权；导航改动只作提案；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S2｜v1.1 终稿修订待重新确认（v1.0 委托人 2026-12-09 明示确认；v1.1 按提交 `ca2f9cd0` 后对抗审阅修订，待委托人重新确认；交互评审 Q1–Q6 在申请开发授权时确认）。未获开发授权；导航改动只作提案；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0220](../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) |
 | 测试台 | [UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) |
@@ -48,15 +48,15 @@
 |---|---|---|
 | D1 | 现有筛选不变 | 「来源类型」（仅问询记录）、「问询种类」、「调用来源」（仅调用流水）、「访问等级」的选项、地址参数与语义保持不变；客户端、Agent、数据表等文本筛选保留 |
 | D2 | 接入类别筛选 | 两个页签各新增「接入类别」：全部／交互式／集成／探针／未分类，地址参数 `accessClass`。问询记录按问询级类别、默认交互式（O1 已裁决）；调用流水按调用级类别、默认全部（REQ-0218 D15）。问询记录列表上方写明「另有集成 N 条、探针 M 条、未分类 K 条未显示」，一键切到全部 |
-| D3 | 筛选计数 | 只为有限取值的筛选项显示计数：接入类别、结果类别、工具、原文状态（已上报／未上报／未存储）、是否截断、SQL 是否发往数据库、执行结果、交付终态。计数按当前其他筛选条件计算，与列表同一服务端口径，异步加载、单项限时 2 秒，超时或失败只在该项旁提示 |
-| D4 | 结果形态 | 只在问询记录提供四个单选快捷筛选；一条问询可同时带多个形态标签。计算范围为该问询全部查数类调用（`lucy_query`、`lucy_certified_route`、`lucy_report_template`），不受调用级筛选与时间范围截断，按（入口接收时间，事件 ID）排序；事件 ID 为术语标准中的 `access_log.id`（单调递增），不是入口账本的随机标识。每次调用归为成功、失败（错误或拒绝）、预算终止三类之一。**先失败后成功**：最后一次为成功，之前至少一次失败；**全部失败**：至少一次，且全部为失败；**预算终止**：最后一次为预算终止；**截断交付**：至少一次成功、被截断且交付终态为 `delivered`（`pending` 不计入）。同一接收时间按事件 ID 先后。没有查数类调用的问询不带标签。问询是否命中某形态只由该问询自身的调用决定；选了形态时，列表分页、总数与同一轮筛选计数在同一个只读事务（同一读快照）内计算，交付终态到达后三者在下一次刷新时一起变化 |
-| D5 | 问询显示与跳转 | 用户可见处显示「问询 ID」（`audit-inquiry-serial.ts` 的数字序号）；抽屉与问询 CSV 保留关联键；地址参数与内部跳转使用关联键（含 REQ-0218 的 `lucy_rec_` 键）。追问链显示「追问自：问询 ID N」与后续追问；关系未声明写「同会话前序：问询 ID N（关系未声明）」；前序仍在库时可跳转；前序已被清理只显示「前序已过期」，不提供跳转 |
+| D3 | 筛选计数 | 只为有限取值的筛选项显示计数：接入类别、结果类别、工具、原文状态（已上报／未上报／未存储）、是否截断、SQL 是否发往数据库、执行结果、交付终态。计数按当前其他筛选条件计算，与列表同一服务端口径，异步加载、单项限时 2 秒，超时或失败只在该项旁提示；计数请求携带列表响应返回的读水位（D4），与列表按同一水位计算 |
+| D4 | 结果形态 | 只在问询记录提供四个单选快捷筛选；一条问询可同时带多个形态标签。计算范围为该问询全部查数类调用（`lucy_query`、`lucy_certified_route`、`lucy_report_template`），不受调用级筛选与时间范围截断，按（入口接收时间，事件 ID）排序；事件 ID 为术语标准中的 `access_log.id`（单调递增），不是入口账本的随机标识。每次调用归为成功、失败（错误或拒绝）、预算终止三类之一。**先失败后成功**：最后一次为成功，之前至少一次失败；**全部失败**：至少一次，且全部为失败；**预算终止**：最后一次为预算终止；**截断交付**：至少一次成功、被截断且交付终态为 `delivered`（`pending` 不计入）。同一接收时间按事件 ID 先后。没有查数类调用的问询不带标签。问询是否命中某形态只由该问询自身的调用决定；列表与计数是两个请求，不共享事务，靠读水位对齐：列表请求在一个审计库只读事务内算分页与总数，并返回读水位（`access_log.id` 上限与安全投影游标 `last_seq`）；同一轮计数请求带该水位，两者都只计 `id` 不超过上限的调用，「截断交付」只在审计库内按安全投影 `state = 'delivered'` 且 `last_seq` 不超过游标判定（`delivered` 是终态），不读 `security.sqlite`。因此分页成员、总数与计数一致；交付终态迟到时，下一次刷新取新水位，三者一起变化。形态筛选须走 SQL 聚合与索引，不退回内存扫描（D14） |
+| D5 | 问询显示与跳转 | 用户可见处显示「问询 ID」（`audit-inquiry-serial.ts` 的数字序号）；抽屉与问询 CSV 保留关联键；地址参数与内部跳转使用关联键（含 REQ-0218 的 `lucy_rec_` 键）。追问链显示「追问自：问询 ID N」与后续追问；关系未声明写「同会话前序：问询 ID N（关系未声明）」；前序仍在库时可跳转；前序已被清理只显示写入时的前序问询 ID 快照（REQ-0218 D9）与「前序已过期」，不提供跳转 |
 | D6 | 问询详情：原话 | 抽屉顶部展示原话全文（保留换行与空白）或「未上报问询原文」；原文未存储（预览开关关闭）写「原文未存储（预览开关关闭）」；被截断写明原始长度；显示来源徽章、问询种类与接入类别 |
-| D7 | 步骤时间线 | 沿用调用链故事线，每步可展开：执行参数、各次尝试（目标、发出时间、参数、结果；或「未调用上游」）、SQL 留痕（SQL 文本或缺失原因、是否发往数据库、执行结果三项分列）、输出摘要（列名与类型、返回行数、截断与上限、字节数、交付终态、错误文本或外部文本占位、下一步提示）。SQL 可复制、不可执行。任何位置都不展示结果单元格值 |
+| D7 | 步骤时间线 | 沿用调用链故事线，每步可展开：执行参数、各次尝试（目标、发出时间、参数、结果；或「未调用上游」）、SQL 留痕（SQL 文本或缺失原因、是否发往数据库、执行结果三项分列）、输出摘要（列名与类型、返回行数、截断与上限、字节数、交付终态、错误文本或外部文本占位、下一步提示）。SQL 可复制、不可执行。交付终态不是 `delivered` 时，输出摘要上方写明「客户端未收到以下内容」与交付终态原因（REQ-0219 D10）。任何位置都不展示结果单元格值 |
 | D8 | 调用流水行展开 | 使用与 D7 相同的步骤详情；有问询的行可跳到所属问询并打开抽屉 |
 | D9 | 记录完整性三类 | 读 REQ-0219：**当前写入健康**（最近 15 分钟有投影写入失败时提示次数，恢复后消失）；**历史缺口**（所选范围相交的整点小时窗口中，已结算窗口的漏记、重复、缺终态条数，另列「仅补元数据」条数，补记不清除后者；对账按整点小时汇总，提示写明实际统计的小时起止，不按任意起止裁剪；未结算窗口逐段列出时段与原因：「在途长连接」或「投影未追平」，较早窗口未结算而较新窗口已结算时分别显示）；**辅助记录淘汰**（维护日志在所选范围内记录过 `trace_events` 提前淘汰时，显示被淘汰的时间区间与条数，与实例启用时长无关；没有淘汰记录时不提示）。三类都没有时不显示 |
 | D10 | 只读与权限 | 页面全部操作只读；完整入参、SQL 与原话沿用访问日志现有读权限（REQ-0219 O1 已裁决） |
-| D11 | 导出后续页 | 页内点击调用导出时，先把当前筛选冻结为快照：相对时间范围换算为绝对的 `since`／`until`（`until` 取点击时刻），快照与一个递增的请求代次绑定。读取现有响应头：有续页游标即提示「已导出 N 条（达到每页上限），还有后续记录」并提供「下载下一页」（secondary），N 取行数响应头；无游标不提示。响应返回时代次已不是当前代次（期间筛选已改变或已再次点击）则丢弃，不出现提示；筛选改变时清除提示；「下载下一页」始终用快照筛选与游标。为此 `downloadApiFile` 向调用方返回这两个响应头。文件超过大文件阈值时，现有逻辑取消首个响应正文并由浏览器用同一地址再次请求；因快照的 `until` 已冻结，两次请求得到同一批行，页面在取消前读取的响应头仍然有效，同样给出续页提示与「下载下一页」，另写一句「文件较大，已交由浏览器下载」。续页游标按（时间，事件 ID）续接，同一时刻超过每页上限的记录也能逐页导完。浏览器原生下载（新标签页打开、另存链接）不经页面，不提示。导出范围、文件名与内容不变；问询 CSV 不分页，不提示 |
+| D11 | 导出后续页 | 页内点击调用导出时，先把当前筛选冻结为快照：相对时间范围换算为绝对的 `since`／`until`（`until` 取点击时刻），快照与一个递增的请求代次绑定。读取现有响应头：有续页游标即提示「已导出 N 条（达到每页上限），还有后续记录」并提供「下载下一页」（secondary），N 取行数响应头；无游标不提示。响应返回时代次已不是当前代次（期间筛选已改变或已再次点击）则丢弃，不出现提示；筛选改变时清除提示；「下载下一页」始终用快照筛选与游标。为此 `downloadApiFile` 向调用方返回这两个响应头。文件超过大文件阈值时，现有逻辑取消首个响应正文并由浏览器用同一地址再次请求；因快照的 `until` 已冻结，两次请求得到同一批行，页面在取消前读取的响应头仍然有效，同样给出续页提示与「下载下一页」，另写一句「文件较大，已交由浏览器下载」。续页游标按（时间，事件 ID）续接，同一时刻超过每页上限的记录也能逐页导完。调用流水异步写入，首次与二次请求之间可能落入时间早于 `until` 的迟到行，为此导出接口新增可选参数 `maxId`：首个响应返回 `X-Lucy-Export-Max-Id`（本次查询时 `access_log.id` 上限），大文件二次请求与「下载下一页」都携带它，查询加 `id ≤ maxId`；该参数不改文件格式与列。浏览器原生下载（新标签页打开、另存链接）不经页面，不提示。导出范围、文件名与内容不变；问询 CSV 不分页，不提示 |
 | D12 | 历史兼容 | REQ-0218、REQ-0219 上线前的行缺新字段时显示「改造前记录，未采集」；接入类别为未分类；旧行的错误文本按现状显示并标注「改造前记录」（REQ-0219 D11：旧行在所有出口保持现状），新行才按外部文本占位；孤儿推断问询按 REQ-0219 清理后不再出现 |
 | D13 | 深链接直达 | 现有地址参数不改义。`turnId`（数字问询 ID，或 `lucy_`／`lucy_rec_`／`inf_` 关联键）：切到问询记录页签，按 ID 直接读取并打开该问询抽屉，不依赖它是否在当前列表中；`eventId`（`access_log.id`）：切到调用流水页签，列表仍按现有语义筛选，同时按精确 ID 定位目标行并展开，行内提供跳到所属问询的入口，未归属问询时写明「未归属问询」。链接中的 `view`／`tab` 与直达目标冲突时以直达目标为准；两种链接都无视默认接入类别；目标不在当前列表（时间、访问等级、协议调用等其他筛选所致）时，列表上方写明「已按链接直达，当前筛选未包含该记录」并提供「清除筛选」；目标已过期或不存在时写明「记录已过期或不存在」。以上情形均在列表上方说明已临时显示全部接入类别 |
 | D14 | 性能预算 | 在 `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` 同一规模档条件（默认 7 天推断问询 ≥ 10,000）下：同工作量对比（接入类别选「全部」）改前与改后首屏，浏览器进页与 API 的 p50 均不劣于改前 20%；新默认首访另记并满足同一上限；筛选计数 p50 ≤ 3,000 ms 且不阻塞首屏；抽屉到步骤列表可见 p50 ≤ 1,000 ms；单步展开 p50 ≤ 500 ms。浏览器耗时与 API 耗时分列 |
@@ -66,28 +66,29 @@
 ```text
 GET turns(filters, accessClass = "interactive" default, shape?, deepLinkKey?):
   if deepLinkKey: accessClass = "all"; banner("已临时显示全部接入类别")    # D13
-  in one read transaction:                                                   # D4：同一读快照
+  in one audit-db read transaction:                                          # D4：列表内同一读快照
+    wm = { max_id: max(access_log.id), sop_cursor: projection_cursor() }     # 读水位，随响应返回
     base = turns_in_window(filters) where inquiry_access_class in accessClass   # D1 现有筛选照常叠加
     if shape: base = base where shape in shape_tags(turn)                    # D4
     page = first_page(base); total = count(base)                             # 沿用首屏优化
   hidden = count_by_inquiry_access_class(turns_in_window(filters)) - accessClass   # D2
-  return { page, hidden, completeness: completeness(filters.time) }          # D9
+  return { page, total, hidden, watermark: wm, completeness: completeness(filters.time) }   # D9
 
-GET facets(filters):                                                         # D3，异步
+GET facets(filters, watermark):                                              # D3，异步；与列表同一水位
   for facet in BOUNDED_FACETS:
     counts[facet] = count_group_by(facet, filters minus facet) within 2 s
     on timeout or error: counts[facet] = unavailable(reason)
   return counts
 
 shape_tags(turn):                                                            # D4
-  q = query_tier_calls(turn) ordered by (received_at, event_id)              # 不受调用级筛选影响
+  q = query_tier_calls(turn) where id <= wm.max_id ordered by (received_at, event_id)   # 不受调用级筛选影响
   if q is empty: return {}
   kind = c -> "ok" | "failed" | "budget_stop"
   tags = {}
   if kind(last(q)) == "ok" and any(kind(c) == "failed" for c in q[:-1]): add "fail_then_ok"
   if all(kind(c) == "failed" for c in q): add "all_failed"
   if kind(last(q)) == "budget_stop": add "budget_stop"
-  if any(kind(c) == "ok" and c.truncated and delivery_of(c) == "delivered" for c in q): add "truncated_delivery"   # 读取时计算
+  if any(kind(c) == "ok" and c.truncated and sop(c).state == "delivered" and sop(c).last_seq <= wm.sop_cursor for c in q): add "truncated_delivery"   # 只读审计库
   return tags
 
 completeness(range):                                                         # D9
@@ -102,20 +103,22 @@ completeness(range):                                                         # D
 
 render drawer(turn):
   header = text | "原文未存储（预览开关关闭）" | "未上报问询原文"            # D6
-  chain  = follow_up_links(turn) shown by 问询 ID, jumpable if prev exists; "前序已过期" (no link) if purged   # D5
+  chain  = follow_up_links(turn) shown by 问询 ID, jumpable if prev exists; "前序已过期" + prev_inquiry_no (no link) if purged   # D5
   on expand(step):                                                           # D7/D8
     show args_exec, attempts | "未调用上游",
          sql_text | missing_reason, sql_sent, sql_exec,
          output_summary(columns, row_count, truncated, cap, bytes, delivery, error | placeholder, next_step)
+    if delivery != "delivered": label("客户端未收到以下内容", delivery.reason)   # D7
     missing new field on legacy rows -> "改造前记录，未采集"                  # D12
     never render result cells
 
 on in-page call export():                                                   # D11
   snap = freeze(filters, until = now); gen = ++export_generation
-  r = downloadApiFile(url(snap))                                             # 取消正文前已读到两个响应头
+  r = downloadApiFile(url(snap))                                             # 取消正文前已读到续页、行数与 maxId 响应头
+                                                                             # 大文件二次请求地址带 maxId
   if gen != export_generation: return                                        # 过期响应丢弃
   if r.nextCursor:
-    notice(rows = r.rowCount, large = r.native); offer secondary "下载下一页"(snap, r.nextCursor)
+    notice(rows = r.rowCount, large = r.native); offer secondary "下载下一页"(snap, r.nextCursor, r.maxId)
   else if r.native: notice("文件较大，已交由浏览器下载")
 on filters change: export_generation++; clear notice
 ```
@@ -128,12 +131,12 @@ on filters change: export_generation++; clear notice
 |---|---|
 | SC-01 | 首访问询记录默认交互式，未显示条数与夹具清单一致；切到全部后总数等于各类之和；调用流水默认全部；混合问询在问询记录按问询级、在调用流水按调用级出现，与清单一致；现有来源类型、问询种类、调用来源筛选行为与改前一致；地址参数在新标签页打开后筛选一致 |
 | SC-02 | 各有限取值筛选的计数与夹具清单逐取值一致；组合筛选后列表与计数一致；用测试专用故障点让单个计数超时，只有该项提示不可用，列表与其他计数照常；恢复故障点后该项计数恢复 |
-| SC-03 | 夹具覆盖：先失败后成功、全部失败、最后一次预算终止、预算耗尽后续成功、只有权限拒绝、只有数据库执行失败、成功且截断且交付终态为 `delivered`、成功且截断但交付终态为 `failed`、成功且截断且交付终态为 `pending`（终态到达后再查应收敛）、同一接收时间两次调用、跨时间范围的问询，各至少 2 条。四个快捷筛选命中集合与夹具预期问询 ID 逐一相等；选定形态后，跨页翻阅的成员、列表总数与同屏计数三者一致；让一条截断问询的交付终态由 `pending` 变为 `delivered`，刷新后三者一起变化 |
-| SC-04 | 抽屉顶部：已上报显示原话全文（含换行与连续空格）；未上报、原文未存储、截断分别如实标注；追问与关系未声明按 D5 显示且可跳转到仍在库的前序；前序已过期只显示文字、无跳转；显示的是问询 ID |
-| SC-05 | 展开成功、数据库执行失败、被拒、会话恢复重发四类查数步骤，执行参数、各次尝试、SQL 留痕三项与输出摘要与夹具写入值一致；新行的外部错误文本显示为占位，改造前行的错误文本按现状显示并标注「改造前记录」；SQL 可复制；整页文本与网络响应中检索不到夹具哨兵单元格值 |
+| SC-03 | 夹具覆盖：先失败后成功、全部失败、最后一次预算终止、预算耗尽后续成功、只有权限拒绝、只有数据库执行失败、成功且截断且交付终态为 `delivered`、成功且截断但交付终态为 `failed`、成功且截断且交付终态为 `pending`（终态到达后再查应收敛）、同一接收时间两次调用、跨时间范围的问询，各至少 2 条。四个快捷筛选命中集合与夹具预期问询 ID 逐一相等；选定形态后，跨页翻阅的成员、列表总数与同屏计数三者一致；让一条截断问询的交付终态由 `pending` 变为 `delivered`，刷新后三者一起变化；列表返回后、计数返回前让一条截断问询的终态到达，同一轮计数与列表仍一致，刷新后一起变化 |
+| SC-04 | 抽屉顶部：已上报显示原话全文（含换行与连续空格）；未上报、原文未存储、截断分别如实标注；追问与关系未声明按 D5 显示且可跳转到仍在库的前序；前序已过期只显示文字、无跳转；显示的是问询 ID；前序已被清理时显示写入时的前序问询 ID 快照 |
+| SC-05 | 展开成功、数据库执行失败、被拒、会话恢复重发四类查数步骤，执行参数、各次尝试、SQL 留痕三项与输出摘要与夹具写入值一致；新行的外部错误文本显示为占位，改造前行的错误文本按现状显示并标注「改造前记录」；SQL 可复制；整页文本与网络响应中检索不到夹具哨兵单元格值；提交门改发错误的一步在输出摘要上方写明「客户端未收到以下内容」与原因 |
 | SC-06 | 调用流水行展开与抽屉中同一步骤内容一致；可跳到所属问询并打开抽屉 |
 | SC-07 | 用独立缺口清单核对：① 注入当前写入失败，当前健康提示出现，恢复后 15 分钟内消失；② 历史漏记在恢复后仍显示；补记后漏记数清零、「仅补元数据」显示补记条数；③ 未结算窗口逐段列出时段与原因：构造「较早小时因在途长连接未结算、中间小时已结算、所选范围只覆盖部分小时且该小时有补记」，提示中的小时起止、各段原因与条数与清单一致；④ 没有淘汰记录时不出现淘汰提示；⑤ 发生 `trace_events` 提前淘汰时（含实例启用不足一年即触顶的情形）显示区间与条数 |
-| SC-08 | 调用导出每页上限 N、数据 N+1 条：页内点击后出现提示与「下载下一页」，下一页文件只含第 N+1 条；数据恰好 N 条不提示；提示出现后改变筛选，提示消失；点击后、响应返回前改变筛选，旧响应不出现提示；超过大文件阈值且有后续页时，续页提示与「文件较大」同时出现，下一页只含后续行；超过阈值而无后续页时只出现「文件较大」；同一时刻超过每页上限的记录可逐页导完、无重无漏；用改前写入并冻结的旧行，文件名模式与文件体与改前一致 |
+| SC-08 | 调用导出每页上限 N、数据 N+1 条：页内点击后出现提示与「下载下一页」，下一页文件只含第 N+1 条；数据恰好 N 条不提示；提示出现后改变筛选，提示消失；点击后、响应返回前改变筛选，旧响应不出现提示；超过大文件阈值且有后续页时，续页提示与「文件较大」同时出现，下一页只含后续行；超过阈值而无后续页时只出现「文件较大」；同一时刻超过每页上限的记录可逐页导完、无重无漏；用改前写入并冻结的旧行，文件名模式与文件体与改前一致；大文件首次与二次请求之间写入时间早于 `until` 的迟到行，不进入本次文件与续页 |
 | SC-09 | 改造前写入的问询与调用打开后缺失字段显示「改造前记录，未采集」，无空白、无报错，接入类别为未分类；列表中不出现没有任何调用的孤儿推断问询 |
 | SC-10 | 在 `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` 同一规模档条件下（夹具另含长原话、宽入参与各接入类别），按 D14 分列记录浏览器与 API 耗时：同工作量改前／改后对比与新默认首访分别判定；另测选定「截断交付」形态的首屏及其筛选计数，按 D14 首屏与计数上限判定 |
 | SC-11 | 页面操作不产生写请求（网络面板核对）；在列表加载、筛选计数、抽屉展开、导出与 REQ-0219 清理并发进行时，并行纯 MCP 问数全部成交（本条不主张问数性能） |
@@ -282,3 +285,4 @@ New terms:
 | v0.3 | 2026-12-09 | 按 Codex 对抗评审第 2 轮修订：移除用量页改动，路由只剩 `/admin/audit`（R2-12）；问询 ID 用现有数字序号、关联键含 `lucy_rec_`（R2-04）；问询级与调用级接入类别分别筛选（R2-06）；截断交付要求已送达、按接收时间排序（R2-13）；完整性加入待结算与仅补元数据，淘汰显示区间与条数（R2-09、R2-11）；导出续页改读现有游标头，`downloadApiFile` 返回响应头（R2-17）；筛选计数只覆盖有限取值项（R2-17）；同工作量性能对比（R2-14）；画像按标准子面重填，NAV-P3 补源路由与分组（R2-16）第 3 轮事实更正：结果形态排序的事件 ID 为 `access_log.id`（R3-11）。 |
 | v0.4 | 2026-12-09 | 按 Codex 对抗评审第 3 轮与委托人裁决修订：O1、O3 已裁决；截断交付读交付终态、`pending` 不计入（R3-07）；前序已过期只显示不跳转，`turnId`／`eventId` 深链接沿用现有语义（R3-11）；淘汰提示只看是否有淘汰记录，新读数用「交付终态」（R3-12）；导出提示只用条数与续页、绑定筛选快照、大文件改为分次导出提示，文件体比对限冻结旧行（R3-16）。第 4 轮复核后就地修正：E5 按页签区分问询与调用的零匹配文案（R4-14） |
 | v1.0 | 2026-12-09 | 定稿（S2，委托人明示确认，授权代理定义第 4 轮 P0 修法）：结果形态的分页、总数与计数同一读快照，问询命中只由自身调用决定（R4-12）；完整性按整点小时统计并逐段列出未结算时段与原因（R4-08）；导出冻结绝对时间快照与请求代次，大文件路径照常给续页提示，同刻溢出靠游标续接（R4-09、R3-16）；深链接按 ID 直达、与页签和其他筛选冲突时以目标为准并提示（R4-10、R3-11）；旧行错误文本按现状显示并标注（R4-04）；交互评审 Q1–Q6 按治理规则在申请开发授权时确认 |
+| v1.1 | 2026-12-09 | 按提交 `ca2f9cd0` 后对抗审阅的核实结论修订（待委托人重新确认）：列表与计数改用读水位对齐，「截断交付」只读审计库（审阅 P0-5）；已过期前序显示写入时的问询 ID 快照（P0-4）；交付失败时标注客户端未收到（P1-2）；导出新增可选 `maxId` 锚定大文件与续页（P1-4）；元数据引用版本更正（P2） |
