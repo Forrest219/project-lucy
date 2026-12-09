@@ -34,7 +34,18 @@
       "tier": "strict",
       "mip": {
         "status": "exempt",
-        "reason": "本套件验证 REQ-0221 行数围栏披露字段、游标分批取数与数据问答指导；范围不含问数暖态时延基线主张，问询热路径性能归 UAT-MIP。"
+        "reason": "一期核心：REQ-0221 rowCap／batchHint／5+1／initialize 指导；不含问数暖态时延基线；外延臂见 UAT-SUITE-MCP-ROW-CAP-DISCLOSURE-FUP。"
+      }
+    },
+    "UAT-SUITE-MCP-ROW-CAP-DISCLOSURE-FUP": {
+      "dir": "mcp-row-cap-disclosure-fup",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0221 外延：ksxc／负控／背压／基线差分；不含问数暖态时延基线。"
       }
     },
     "UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD": {
@@ -45,7 +56,18 @@
       "tier": "strict",
       "mip": {
         "status": "exempt",
-        "reason": "本套件验证 REQ-0222 外部 Catalog Hive 分区键识别与分区谓词披露；范围不含问数暖态时延基线主张，问询热路径性能归 UAT-MIP。"
+        "reason": "一期核心：REQ-0222 off／warn＋T-1 partitionScan；不含问数暖态时延基线；外延臂见 UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD-FUP。"
+      }
+    },
+    "UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD-FUP": {
+      "dir": "doris-external-hive-partition-guard-fup",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0222 外延：表形态矩阵／T-H／B＋L／D10；不含二期 require；不含问数暖态时延基线。"
       }
     },
     "UAT-SUITE-INQUIRY-QUESTION-CAPTURE": {
