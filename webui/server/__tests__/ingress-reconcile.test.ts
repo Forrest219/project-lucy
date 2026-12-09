@@ -160,9 +160,13 @@ function receivedEvent(seq: number, endpointId: string | null = "mcp-http"): Sec
 function fakeLedgerStore(events: readonly SecurityEvent[]) {
   return {
     maxEventSeq: () => ({ ok: true as const, value: events[events.length - 1]?.seq ?? 0 }),
+    eventCreatedAtAtSeq: (seq: number) => ({
+      ok: true as const,
+      value: events[seq - 1]?.createdAt
+    }),
     listReceivedEventsBySeqRange: (afterSeq: number, maxSeq: number, limit: number) => ({
       ok: true as const,
-      value: events.filter((event) => event.seq > afterSeq && event.seq <= maxSeq).slice(0, limit)
+      value: events.slice(afterSeq, maxSeq).filter((event) => event.seq > afterSeq).slice(0, limit)
     }),
     lastEventSeqByOperations: (operationIds: readonly string[]) => ({
       ok: true as const,
@@ -663,11 +667,95 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
     expect(resumed.value.entries).toHaveLength(7);
   });
 
-  it("excludes received rows without an HTTP ingress endpoint", async () => {
+  it("excludes stdio received rows but keeps legacy NULL-endpoint rows as unknown", async () => {
     const events = [receivedEvent(1), receivedEvent(2, null), receivedEvent(3, "stdio")];
     const window = await readIngressLedgerWindow(fakeLedgerStore(events), WINDOW_START, WINDOW_END);
     expect(window.ok).toBe(true);
     if (!window.ok) throw new Error(window.reason);
-    expect(window.value.entries.map((entry) => entry.operationId)).toEqual(["op-1"]);
+    expect(window.value.entries.map((entry) => entry.operationId)).toEqual(["op-1", "op-2"]);
+    expect(window.value.entries[1]?.endpointId).toBe("unknown");
+  });
+
+  it("D3: reads rows on the order of the window, not the whole ledger", async () => {
+    const DAY = 24 * 60 * 60_000;
+    const old = 20_000;
+    const inWindow = 50;
+    const after = 5_000;
+    const events: SecurityEvent[] = [];
+    for (let i = 1; i <= old + inWindow + after; i += 1) {
+      const base = receivedEvent(i);
+      let createdAt: number;
+      if (i <= old) createdAt = WINDOW_START - 10 * DAY + i * 1_000;
+      else if (i <= old + inWindow) createdAt = WINDOW_START + (i - old) * 1_000;
+      else createdAt = WINDOW_END + DAY + i * 1_000;
+      events.push({ ...base, createdAt });
+    }
+    let rowsRead = 0;
+    const window = await readIngressLedgerWindow(fakeLedgerStore(events), WINDOW_START, WINDOW_END, {
+      batchSize: 100,
+      yield: async () => {},
+      onRowsRead: (rows) => {
+        rowsRead += rows;
+      }
+    });
+    expect(window.ok).toBe(true);
+    if (!window.ok) throw new Error(window.reason);
+    expect(window.value.entries).toHaveLength(inWindow);
+    expect(rowsRead).toBeLessThan(1_500);
+  });
+
+  it("D3: persists a bounded resume cursor on the window row and clears it once settled", async () => {
+    const events = Array.from({ length: 7 }, (_, index) => receivedEvent(index + 1));
+    const store = fakeLedgerStore(events);
+    let clock = 0;
+    const partial = await readIngressLedgerWindow(store, WINDOW_START, WINDOW_END, {
+      batchSize: 2,
+      budgetMs: 15,
+      now: () => clock,
+      yield: async () => {
+        clock += 10;
+      }
+    });
+    if (partial.ok || !partial.resume) throw new Error("expected resumable budget stop");
+
+    const database = createAuditDb();
+    try {
+      const base = {
+        windowStartMs: WINDOW_START,
+        windowEndMs: WINDOW_END,
+        nowMs: SETTLED_NOW,
+        retentionCutoffMs: WINDOW_START,
+        windowMaxLedgerSeq: 7
+      };
+      const pending = runIngressReconcileWindow(database, {
+        ...base,
+        ledgerEntries: [],
+        liveOperationIds: new Set(),
+        readBudgetExceeded: true,
+        resume: partial.resume
+      });
+      expect(pending.state).toBe("pending");
+      expect(pending.pendingReasons).toEqual(["read_budget_exceeded"]);
+      const stored = readIngressReconcileWindow(database, WINDOW_START);
+      expect(stored?.state).toBe("pending");
+      expect(stored?.resume?.afterSeq).toBe(partial.resume.afterSeq);
+      expect(stored?.resume?.received.length).toBe(partial.resume.received.length);
+
+      const resumed = await readIngressLedgerWindow(store, WINDOW_START, WINDOW_END, {
+        now: () => clock,
+        resume: stored?.resume
+      });
+      if (!resumed.ok) throw new Error(resumed.reason);
+      expect(resumed.value.entries).toHaveLength(7);
+      const settled = runIngressReconcileWindow(database, {
+        ...base,
+        ledgerEntries: resumed.value.entries,
+        liveOperationIds: new Set()
+      });
+      expect(settled.state).toBe("settled");
+      expect(readIngressReconcileWindow(database, WINDOW_START)?.resume).toBeUndefined();
+    } finally {
+      database.close();
+    }
   });
 });

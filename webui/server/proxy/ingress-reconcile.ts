@@ -22,6 +22,10 @@ export const INGRESS_SETTLE_GRACE_MS = 15 * 60_000;
 export const INGRESS_RETENTION_MS = 365 * 24 * 60 * 60_000;
 export const INGRESS_LEDGER_READ_BATCH_SIZE = 500;
 export const INGRESS_LEDGER_READ_BUDGET_MS = 1_000;
+/** Clock skew tolerance when seeking a window start on the seq primary key. */
+export const INGRESS_LEDGER_SEEK_RETREAT_SEQ = INGRESS_LEDGER_READ_BATCH_SIZE;
+/** Upper bound for the in-memory resume `received` array; overflow checkpoints. */
+export const INGRESS_RESUME_RECEIVED_MAX = 1_000;
 
 /** Persistent per-window summary. Bounded by the §2.4 "reconcile results" row. */
 export const INGRESS_RECONCILE_TABLE = "ingress_reconcile_window";
@@ -48,6 +52,8 @@ export type IngressReconcileSummary = {
   metadataOnlyCount: number;
   settledAtMs?: number;
   updatedAtMs: number;
+  /** Bounded read checkpoint; only present while a read is incomplete. */
+  resume?: IngressLedgerReadResume;
 };
 
 export type IngressLedgerRecord = {
@@ -91,6 +97,8 @@ export type IngressReconcileWindowInput = {
   previous?: IngressReconcileSummary;
   /** The window read hit its time budget; keep the window pending. */
   readBudgetExceeded?: boolean;
+  /** Read checkpoint from the incomplete ledger read; persisted while pending. */
+  resume?: IngressLedgerReadResume;
 };
 
 export type IngressDeliveryTerminal =
@@ -120,16 +128,40 @@ CREATE TABLE IF NOT EXISTS ${INGRESS_RECONCILE_TABLE} (
   late_count           INTEGER NOT NULL DEFAULT 0,
   metadata_only_count  INTEGER NOT NULL DEFAULT 0,
   settled_at_ms        INTEGER,
-  updated_at_ms        INTEGER NOT NULL
+  updated_at_ms        INTEGER NOT NULL,
+  resume_seq           INTEGER,
+  resume_max_ledger_seq INTEGER,
+  resume_stage         TEXT,
+  resume_received_json TEXT,
+  resume_last_seq_json TEXT,
+  resume_last_seq_offset INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_irw_window_end ON ${INGRESS_RECONCILE_TABLE}(window_end_ms);
 `;
+
+const RESUME_COLUMNS: ReadonlyArray<[string, string]> = [
+  ["resume_seq", "INTEGER"],
+  ["resume_max_ledger_seq", "INTEGER"],
+  ["resume_stage", "TEXT"],
+  ["resume_received_json", "TEXT"],
+  ["resume_last_seq_json", "TEXT"],
+  ["resume_last_seq_offset", "INTEGER"]
+];
 
 const schemaReady = new WeakSet<Database.Database>();
 
 export function ensureIngressReconcileSchema(database: Database.Database): void {
   if (schemaReady.has(database)) return;
   database.exec(SCHEMA);
+  const existing = new Set(
+    (database.prepare(`PRAGMA table_info(${INGRESS_RECONCILE_TABLE})`).all() as Array<{ name: string }>).map(
+      (column) => column.name
+    )
+  );
+  for (const [name, type] of RESUME_COLUMNS) {
+    if (existing.has(name)) continue;
+    database.exec(`ALTER TABLE ${INGRESS_RECONCILE_TABLE} ADD COLUMN ${name} ${type}`);
+  }
   schemaReady.add(database);
 }
 
@@ -223,7 +255,8 @@ export function reconcileIngressWindow(
       lateCount: input.previous?.lateCount ?? 0,
       metadataOnlyCount: input.previous?.metadataOnlyCount ?? 0,
       settledAtMs: input.previous?.settledAtMs,
-      updatedAtMs: input.nowMs
+      updatedAtMs: input.nowMs,
+      resume: input.readBudgetExceeded ? input.resume : undefined
     };
   }
 
@@ -291,7 +324,41 @@ function parseJsonKeys(raw: string): string[] {
   }
 }
 
+function parseResumeReceived(raw: string): SecurityEvent[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (value): value is SecurityEvent =>
+          typeof value === "object" &&
+          value !== null &&
+          typeof (value as SecurityEvent).seq === "number" &&
+          typeof (value as SecurityEvent).operationId === "string" &&
+          typeof (value as SecurityEvent).createdAt === "number"
+      )
+      .slice(0, INGRESS_RESUME_RECEIVED_MAX);
+  } catch {
+    return [];
+  }
+}
+
+function parseLastSeq(raw: string): Record<string, number> {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: Record<string, number> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === "number") out[key] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 function rowToSummary(row: Record<string, unknown>): IngressReconcileSummary {
+  const resumeSeq = row.resume_seq === null || row.resume_seq === undefined ? undefined : Number(row.resume_seq);
   return {
     windowStartMs: Number(row.window_start_ms),
     windowEndMs: Number(row.window_end_ms),
@@ -312,7 +379,18 @@ function rowToSummary(row: Record<string, unknown>): IngressReconcileSummary {
     metadataOnlyCount: Number(row.metadata_only_count ?? 0),
     settledAtMs:
       row.settled_at_ms === null || row.settled_at_ms === undefined ? undefined : Number(row.settled_at_ms),
-    updatedAtMs: Number(row.updated_at_ms ?? 0)
+    updatedAtMs: Number(row.updated_at_ms ?? 0),
+    resume:
+      resumeSeq === undefined || resumeSeq === null
+        ? undefined
+        : {
+            afterSeq: resumeSeq,
+            maxLedgerSeq: Number(row.resume_max_ledger_seq ?? 0),
+            stage: String(row.resume_stage ?? "events") === "last_seq" ? "last_seq" : "events",
+            received: parseResumeReceived(String(row.resume_received_json ?? "[]")),
+            lastSeq: parseLastSeq(String(row.resume_last_seq_json ?? "{}")),
+            lastSeqOffset: Number(row.resume_last_seq_offset ?? 0)
+          }
   };
 }
 
@@ -334,12 +412,16 @@ function persistSummary(database: Database.Database, summary: IngressReconcileSu
          (window_start_ms, window_end_ms, state, pending_reasons, oldest_live_at_ms,
           ingress_count, missing_count, duplicate_count, no_terminal_count,
           missing_keys, duplicate_keys, no_terminal_keys, late_count,
-          metadata_only_count, settled_at_ms, updated_at_ms)
+          metadata_only_count, settled_at_ms, updated_at_ms,
+          resume_seq, resume_max_ledger_seq, resume_stage, resume_received_json,
+          resume_last_seq_json, resume_last_seq_offset)
        VALUES
          (@windowStartMs, @windowEndMs, @state, @pendingReasons, @oldestLiveAtMs,
           @ingressCount, @missingCount, @duplicateCount, @noTerminalCount,
           @missingKeys, @duplicateKeys, @noTerminalKeys, @lateCount,
-          @metadataOnlyCount, @settledAtMs, @updatedAtMs)
+          @metadataOnlyCount, @settledAtMs, @updatedAtMs,
+          @resumeSeq, @resumeMaxLedgerSeq, @resumeStage, @resumeReceivedJson,
+          @resumeLastSeqJson, @resumeLastSeqOffset)
        ON CONFLICT(window_start_ms) DO UPDATE SET
          window_end_ms = excluded.window_end_ms,
          state = excluded.state,
@@ -355,7 +437,13 @@ function persistSummary(database: Database.Database, summary: IngressReconcileSu
          late_count = excluded.late_count,
          metadata_only_count = excluded.metadata_only_count,
          settled_at_ms = excluded.settled_at_ms,
-         updated_at_ms = excluded.updated_at_ms`
+         updated_at_ms = excluded.updated_at_ms,
+         resume_seq = excluded.resume_seq,
+         resume_max_ledger_seq = excluded.resume_max_ledger_seq,
+         resume_stage = excluded.resume_stage,
+         resume_received_json = excluded.resume_received_json,
+         resume_last_seq_json = excluded.resume_last_seq_json,
+         resume_last_seq_offset = excluded.resume_last_seq_offset`
     )
     .run({
       windowStartMs: summary.windowStartMs,
@@ -373,7 +461,13 @@ function persistSummary(database: Database.Database, summary: IngressReconcileSu
       lateCount: summary.lateCount,
       metadataOnlyCount: summary.metadataOnlyCount,
       settledAtMs: summary.settledAtMs ?? null,
-      updatedAtMs: summary.updatedAtMs
+      updatedAtMs: summary.updatedAtMs,
+      resumeSeq: summary.resume?.afterSeq ?? null,
+      resumeMaxLedgerSeq: summary.resume?.maxLedgerSeq ?? null,
+      resumeStage: summary.resume?.stage ?? null,
+      resumeReceivedJson: summary.resume ? JSON.stringify(summary.resume.received) : null,
+      resumeLastSeqJson: summary.resume ? JSON.stringify(summary.resume.lastSeq) : null,
+      resumeLastSeqOffset: summary.resume?.lastSeqOffset ?? null
     });
 }
 
@@ -456,6 +550,7 @@ export type RunIngressReconcileInput = {
   windowMaxLedgerSeq: number;
   liveOperationIds: ReadonlySet<string>;
   readBudgetExceeded?: boolean;
+  resume?: IngressLedgerReadResume;
 };
 
 /**
@@ -480,7 +575,7 @@ export function runIngressReconcileWindow(
     sopRows: readSopRows(database, operationIds),
     previous
   });
-  if (eligible.length > 0) persistSummary(database, summary);
+  if (eligible.length > 0 || summary.resume) persistSummary(database, summary);
   return summary;
 }
 
@@ -550,6 +645,8 @@ export type IngressLedgerReadOptions = {
   now?: () => number;
   yield?: () => Promise<void>;
   resume?: IngressLedgerReadResume;
+  /** Test hook: number of ledger rows returned by each seq-range read. */
+  onRowsRead?: (rows: number) => void;
 };
 
 export type LedgerWindowResult =
@@ -592,17 +689,20 @@ export async function readIngressLedgerWindow(
   const startedAt = now();
 
   const resume = options.resume;
-  let maxLedgerSeq = resume?.maxLedgerSeq;
-  if (maxLedgerSeq === undefined) {
-    const max = store.maxEventSeq();
-    if (!max.ok) return { ok: false, reason: `max_seq_failed:${max.reason}` };
-    maxLedgerSeq = max.value;
-  }
+  const max = store.maxEventSeq();
+  if (!max.ok) return { ok: false, reason: `max_seq_failed:${max.reason}` };
+  let maxLedgerSeq = Math.max(max.value, resume?.maxLedgerSeq ?? 0);
   if (maxLedgerSeq === 0) return { ok: true, value: { entries: [], maxLedgerSeq: 0 } };
 
   let afterSeq = resume?.afterSeq ?? 0;
   const received: SecurityEvent[] = resume?.received ? [...resume.received] : [];
   let stage: IngressLedgerReadResume["stage"] = resume?.stage ?? "events";
+
+  if (!resume && stage === "events") {
+    const seek = seekWindowStartSeq(store, maxLedgerSeq, windowStartMs);
+    if (!seek.ok) return seek;
+    afterSeq = seek.afterSeq;
+  }
 
   const checkpoint = (
     reason: string,
@@ -623,6 +723,8 @@ export async function readIngressLedgerWindow(
   });
 
   if (stage === "events") {
+    let pastWindowEnd = false;
+    let endLookahead = 1;
     while (afterSeq < maxLedgerSeq) {
       if (now() - startedAt > budgetMs) {
         return checkpoint("read_budget_exceeded", afterSeq);
@@ -633,14 +735,25 @@ export async function readIngressLedgerWindow(
         batchSize
       );
       if (!events.ok) return { ok: false, reason: `list_events_failed:${events.reason}` };
+      options.onRowsRead?.(events.value.length);
       if (events.value.length === 0) break;
       for (const event of events.value) {
         if (!isHttpIngressEvent(event)) continue;
-        if (event.createdAt < windowStartMs || event.createdAt >= windowEndMs) continue;
+        if (event.createdAt < windowStartMs) continue;
+        if (event.createdAt >= windowEndMs) {
+          pastWindowEnd = true;
+          continue;
+        }
         received.push(event);
       }
       afterSeq = events.value[events.value.length - 1]!.seq;
+      if (received.length > INGRESS_RESUME_RECEIVED_MAX) {
+        received.length = INGRESS_RESUME_RECEIVED_MAX;
+        afterSeq = received[received.length - 1]!.seq;
+        return checkpoint("read_budget_exceeded", afterSeq);
+      }
       if (events.value.length < batchSize) break;
+      if (pastWindowEnd && endLookahead-- <= 0) break;
       await yieldToEventLoop();
     }
     stage = "last_seq";
@@ -667,13 +780,14 @@ export async function readIngressLedgerWindow(
       maxLedgerSeq,
       entries: received.map((event) => {
         const summary = parseSummary(event.resultSummary);
+        const summaryEndpointId = typeof summary.endpoint_id === "string" ? summary.endpoint_id : undefined;
         return {
           operationId: event.operationId,
           receivedAt: event.createdAt,
           lastLedgerSeq: lastSeq[event.operationId] ?? event.seq,
           actor: event.actor,
           actorType: event.actorType,
-          endpointId: typeof summary.endpoint_id === "string" ? summary.endpoint_id : undefined,
+          endpointId: summaryEndpointId ?? event.endpointId ?? "unknown",
           attemptId: typeof summary.attempt_id === "string" ? summary.attempt_id : undefined,
           method: typeof summary.method === "string" ? summary.method : undefined,
           sessionId: typeof summary.session_id === "string" ? summary.session_id : undefined
@@ -685,6 +799,35 @@ export async function readIngressLedgerWindow(
 
 function isHttpIngressEvent(event: SecurityEvent): boolean {
   const endpointId = event.endpointId;
+  // Legacy rows may predate endpoint registration. NULL is not evidence of a
+  // stdio ingress, so keep it in the canonical set as `unknown` rather than
+  // silently dropping a legitimate HTTP admission.
+  if (endpointId === null || endpointId === undefined) return true;
   if (!isEndpointId(endpointId)) return false;
   return ENDPOINT_REGISTRY[endpointId].transport !== "stdio";
+}
+
+/**
+ * Locate the first sequence whose event time can reach `windowStartMs`.
+ *
+ * Time is monotonic on the autoincrement `seq` because `insertEvent` stamps
+ * `created_at` from the store clock at insert (`security/store.ts:598`). The
+ * clock can step backwards, so the result retreats one batch and the caller
+ * still filters in memory; the seek only avoids scanning the whole ledger.
+ */
+function seekWindowStartSeq(
+  store: SecurityStore,
+  maxLedgerSeq: number,
+  windowStartMs: number
+): { ok: true; afterSeq: number } | { ok: false; reason: string } {
+  let lo = 1;
+  let hi = maxLedgerSeq + 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const at = store.eventCreatedAtAtSeq(mid);
+    if (!at.ok) return { ok: false, reason: `seek_time_failed:${at.reason}` };
+    if (at.value === undefined || at.value >= windowStartMs) hi = mid;
+    else lo = mid + 1;
+  }
+  return { ok: true, afterSeq: Math.max(0, lo - 1 - INGRESS_LEDGER_SEEK_RETREAT_SEQ) };
 }

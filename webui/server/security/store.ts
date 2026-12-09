@@ -667,6 +667,24 @@ export class SecurityStore {
     );
   }
 
+  /**
+   * REQ-0219 D3 — primary-key point lookup used to bisect a window start.
+   *
+   * `created_at` is assigned from the store clock at insert time
+   * (`insertEvent`, this file line 598) and `seq` is the autoincrement
+   * primary key, so time is monotonic on `seq` unless the injected clock
+   * steps backwards. Callers therefore treat this as a hint and retreat
+   * before scanning. Read-only: one primary-key lookup, no schema change.
+   */
+  eventCreatedAtAtSeq(seq: number): SecurityResult<number | undefined> {
+    return this.read((db) => {
+      const row = db.prepare("SELECT created_at FROM security_events WHERE seq = ?").get(seq) as
+        | { created_at: number }
+        | undefined;
+      return row?.created_at;
+    });
+  }
+
   /** Last durable sequence per operation, used to decide projection lag (read-only). */
   lastEventSeqByOperations(operationIds: readonly string[]): SecurityResult<Record<string, number>> {
     return this.read((db) => {
