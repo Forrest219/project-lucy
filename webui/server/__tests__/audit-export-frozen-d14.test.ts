@@ -72,6 +72,11 @@ async function writeFrozenRows(): Promise<void> {
       lucyTurnId: "frozen-turn-1"
     });
   }
+  // 改动前的旧行里 error_detail 可以是自由文本；现在 writeLog 会把它替换成占位（REQ-0219 D8），
+  // 所以直接把基线值写回，让冻结夹具继续代表「改动前已存在的行」。
+  const { getAuditDb } = await import("../admin/audit");
+  (await getAuditDb()).prepare("UPDATE access_log SET error_detail = ?, error_detail_replaced = NULL WHERE request_id = ?")
+    .run("frozen error", "frozen-call-5");
   await writeConversationTurn({
     turnId: "frozen-turn-1",
     userId: "frozen-user",
