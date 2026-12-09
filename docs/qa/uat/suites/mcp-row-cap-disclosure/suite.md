@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-MCP-ROW-CAP-DISCLOSURE` |
 | 总账 | REQ-0221 |
-| 合同版本 | Spec／Plan v0.4（S2 终稿） |
+| 合同版本 | Spec／Plan v0.4（S3 终稿） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [Plan](../../../../plans/lucy-20261209-mcp-row-cap-disclosure-plan.md) · [正文](../../../../backlog/entries/REQ-0221-mcp-row-cap-disclosure-and-batched-fetch.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，不触碰 demo 数据卷）；真实纯 MCP；interactive 与 integration 两枚令牌；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **NOT RUN**（S2｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审；v0.4 三轮评审后未再复审）；未获开发授权。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **NOT RUN**（S3｜v0.4 终稿已确权；开发授权已获得（委托人 2026-12-09，KSCC 实施）。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 
 ## 夹具与执行前置
 

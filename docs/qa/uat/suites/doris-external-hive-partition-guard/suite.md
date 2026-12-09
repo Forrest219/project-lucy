@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD` |
 | 总账 | REQ-0222 |
-| 合同版本 | Spec／Plan v0.4（S2 终稿；一期范围，二期 `require` 不在本套件） |
+| 合同版本 | Spec／Plan v0.4（S3 终稿；一期范围，二期 `require` 不在本套件） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [正文](../../../../backlog/entries/REQ-0222-doris-external-catalog-hive-partition-guard.md) · [11 月 Spike 证据评审](../../../../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md) |
 | 环境 | 隔离本机 Docker：Doris／SelectDB 外部 Catalog＋Hive 外部表（独立 compose 项目与卷，不触碰 demo 数据卷）；真实纯 MCP；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **NOT RUN**（S2｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审；v0.4 三轮评审后未再复审）；未获开发授权。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **NOT RUN**（S3｜v0.4 终稿已确权；开发授权已获得（委托人 2026-12-09，KSCC 实施）。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 
 ## 夹具与执行前置
 
