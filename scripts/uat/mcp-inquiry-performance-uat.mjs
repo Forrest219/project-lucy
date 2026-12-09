@@ -229,7 +229,8 @@ async function seed(options) {
     runStep("Wiki 300 页＋Skill 100 个",
       "node", ["scripts/uat/seed-scale-wiki-skills.mjs"], env);
     runStep("审计行（窗内 20 万＋全历史 100 万）",
-      "node", ["scripts/uat/seed-scale-audit-rows.mjs"], env);
+      "node", ["scripts/uat/seed-scale-audit-rows.mjs",
+        "--container", lucy, "--i-know-this-writes-container"], env);
     // audit seed 在宿主侧长事务灌库后，WAL 可能滞留导致后续审计读取/写入
     // 漂移（实测：TRUNCATE checkpoint 后 Lucy 审计写入恢复）。灌库收尾固定
     // checkpoint 一次（PASSIVE，不要求独占）。

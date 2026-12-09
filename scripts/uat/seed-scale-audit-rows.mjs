@@ -13,19 +13,29 @@
  * 机制：不停机——先 sqlite .backup() 在线一致性备份，再 WAL 并发灌库；
  * ops_calls／ops_call_tables 为视图即时可见，无需重启。
  *
- * 用法：node scripts/uat/seed-scale-audit-rows.mjs
- * 覆盖：UAT_LUCY_CONTAINER（compose-lucy-1）、UAT_WINDOW_ROWS（200000）、
- *       UAT_HISTORY_ROWS（800000）、LUCY_DEMO_WEBUI_HOST_PORT（55176）
+ * 用法（必须显式选择写入目标，默认拒绝）：
+ *   本地临时库：AUDIT_DB=/tmp/audit.sqlite node scripts/uat/seed-scale-audit-rows.mjs --local
+ *   指定容器：node scripts/uat/seed-scale-audit-rows.mjs --container <name> --i-know-this-writes-container
+ * 覆盖：UAT_WINDOW_ROWS（200000）、UAT_HISTORY_ROWS（800000）、LUCY_DEMO_WEBUI_HOST_PORT（55176）
  */
 import { execFileSync } from "node:child_process";
+import Database from "better-sqlite3";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-const LUCY = process.env.UAT_LUCY_CONTAINER || "compose-lucy-1";
-const AUDIT_DB = "/data/lucy/.ktx-ui/audit.sqlite";
+const CONTAINER_AUDIT_DB = "/data/lucy/.ktx-ui/audit.sqlite";
+const CONTAINER_WRITE_CONFIRM = "--i-know-this-writes-container";
+const USAGE = [
+  "用法：",
+  "  本地临时库：AUDIT_DB=/tmp/audit.sqlite node scripts/uat/seed-scale-audit-rows.mjs --local",
+  `  指定容器：node scripts/uat/seed-scale-audit-rows.mjs --container <name> ${CONTAINER_WRITE_CONFIRM}`,
+  "默认拒绝写入：缺少显式目标时不会执行任何写操作。"
+].join("\n");
 const WINDOW_ROWS = Number(process.env.UAT_WINDOW_ROWS || 200_000);
 const HISTORY_ROWS = Number(process.env.UAT_HISTORY_ROWS || 800_000);
+const OBLIGATION_DAYS = Number(process.env.UAT_OBLIGATION_DAYS || 365);
 // 窗内多灌 500 行余量：任何晚于灌库时刻的校验（now-30d 切边）都会掉几十行，
 // 余量保证视图口径计数仍 ≥ 基线 20 万
 const WINDOW_HEADROOM = Number(process.env.UAT_WINDOW_HEADROOM || 500);
@@ -33,18 +43,135 @@ const HEALTH_URL = `http://127.0.0.1:${process.env.LUCY_DEMO_WEBUI_HOST_PORT || 
 const SEED = 20261123;
 const MS_DAY = 86_400_000;
 
+/**
+ * 本地临时库验证用的最小义务表结构（`UAT_SEED_CREATE_SCHEMA=1` 时执行）。
+ * 真实实例已有完整 schema；`IF NOT EXISTS` 不会覆盖任何现有表。
+ */
+export const OBLIGATION_DDL = `
+  CREATE TABLE IF NOT EXISTS access_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL, user_id TEXT NOT NULL, token_label TEXT, token_hash_prefix TEXT,
+    lucy_session_id TEXT, lucy_turn_id TEXT, effective_turn_id TEXT, original_turn_id TEXT,
+    tool TEXT NOT NULL, tables TEXT, args_summary TEXT, query_hash TEXT, query_length INTEGER,
+    query_preview TEXT, generated_sql TEXT, outcome TEXT NOT NULL, error_detail TEXT,
+    duration_ms INTEGER NOT NULL, response_bytes INTEGER, response_row_count INTEGER,
+    response_column_count INTEGER, response_truncated INTEGER, request_id TEXT NOT NULL,
+    trace_id TEXT, role_ids TEXT, permission_snapshot_hash TEXT, eval_mark INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS access_log_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, access_log_id INTEGER NOT NULL,
+    ts TEXT NOT NULL, user_id TEXT NOT NULL, tool TEXT NOT NULL,
+    connection_id TEXT, schema_name TEXT, source_name TEXT, physical_table TEXT NOT NULL,
+    extraction_method TEXT NOT NULL, confidence TEXT NOT NULL, created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS access_trace_span (
+    span_id TEXT PRIMARY KEY, trace_id TEXT NOT NULL, access_log_id INTEGER NOT NULL,
+    parent_span_id TEXT, seq INTEGER NOT NULL, stage TEXT NOT NULL,
+    started_at_ms INTEGER NOT NULL, duration_ms INTEGER NOT NULL, status TEXT NOT NULL,
+    reason_code TEXT, reason_param TEXT, error_category TEXT, attrs_json TEXT,
+    derivation_version TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS access_log_attribution_mutations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, access_log_id INTEGER NOT NULL,
+    ledger_seq INTEGER, kind TEXT NOT NULL, before_turn_id TEXT, after_turn_id TEXT,
+    before_mode TEXT, after_mode TEXT, before_confidence TEXT, after_confidence TEXT,
+    before_association_status TEXT, after_association_status TEXT, ts TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS query_artifact_access_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, actor TEXT NOT NULL,
+    artifact_ref TEXT NOT NULL, request_id TEXT, query_hash TEXT, access_log_id INTEGER,
+    outcome TEXT NOT NULL, error_detail TEXT
+  );
+  CREATE TABLE IF NOT EXISTS conversation_turns (
+    turn_id TEXT PRIMARY KEY, session_id TEXT, user_id TEXT NOT NULL,
+    token_hash_prefix TEXT, platform TEXT, client TEXT, question_hash TEXT,
+    question_preview TEXT, question_summary TEXT, question_source TEXT NOT NULL,
+    redaction_version TEXT, created_at TEXT NOT NULL, follow_up_of TEXT, inquiry_no INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS inferred_turns (
+    inferred_turn_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
+    started_at TEXT NOT NULL, ended_at TEXT NOT NULL, call_count INTEGER NOT NULL,
+    business_call_count INTEGER NOT NULL, tool_summary TEXT NOT NULL,
+    source_summary TEXT NOT NULL, question_summary TEXT, confidence TEXT NOT NULL,
+    evidence_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    inquiry_no INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS inferred_turn_access_logs (
+    inferred_turn_id TEXT NOT NULL, access_log_id INTEGER NOT NULL,
+    PRIMARY KEY(inferred_turn_id, access_log_id)
+  );
+  CREATE TABLE IF NOT EXISTS inquiry_correlation_serial (
+    correlation_key TEXT PRIMARY KEY, inquiry_no INTEGER NOT NULL UNIQUE
+  );
+  CREATE TABLE IF NOT EXISTS inquiry_serial_meta (
+    key TEXT PRIMARY KEY, value TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS association_revisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, original_turn_id TEXT NOT NULL,
+    effective_turn_id TEXT, original_association_status TEXT,
+    effective_association_status TEXT NOT NULL, reason TEXT NOT NULL,
+    reference_doc TEXT, attribution_rule_version TEXT NOT NULL, actor_kind TEXT NOT NULL,
+    actor_id TEXT, instance_id TEXT, instance_start_generation INTEGER,
+    ts TEXT NOT NULL, classification_version TEXT NOT NULL,
+    expected_revision TEXT, ledger_seq INTEGER,
+    UNIQUE(original_turn_id, attribution_rule_version)
+  );
+  CREATE TABLE IF NOT EXISTS permission_snapshots (
+    hash TEXT PRIMARY KEY, created_at TEXT NOT NULL,
+    roles_json TEXT NOT NULL, resolved_json TEXT NOT NULL,
+    capability_digest TEXT, tool_classification_version TEXT
+  );
+  CREATE TABLE IF NOT EXISTS security_operation_projection (
+    operation_id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT NOT NULL,
+    first_seq INTEGER NOT NULL, last_seq INTEGER NOT NULL,
+    actor TEXT NOT NULL, actor_type TEXT NOT NULL, network_info TEXT NOT NULL DEFAULT '',
+    session_fingerprint TEXT NOT NULL DEFAULT '', trace_id TEXT NOT NULL DEFAULT '',
+    policy_version TEXT NOT NULL DEFAULT '', context_version TEXT NOT NULL DEFAULT '',
+    method TEXT NOT NULL DEFAULT '', tool TEXT NOT NULL DEFAULT '',
+    response_status INTEGER, response_bytes INTEGER, response_sha256 TEXT NOT NULL DEFAULT '',
+    detail TEXT NOT NULL DEFAULT '', admitted_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS inquiry_registration_requests (
+    session_key TEXT NOT NULL, request_id TEXT NOT NULL, request_signature TEXT NOT NULL,
+    result_inquiry_id TEXT NOT NULL, created_at TEXT NOT NULL,
+    PRIMARY KEY(session_key, request_id)
+  );
+  CREATE TABLE IF NOT EXISTS audit_maintenance_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, event_type TEXT NOT NULL,
+    actor TEXT NOT NULL, reason TEXT NOT NULL, request_id TEXT,
+    algorithm_version TEXT NOT NULL, scanned INTEGER NOT NULL, matched INTEGER NOT NULL,
+    updated INTEGER NOT NULL, before_digest TEXT NOT NULL, after_digest TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS trace_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, trace_id TEXT NOT NULL, session_id TEXT,
+    turn_id TEXT, span_id TEXT NOT NULL, parent_span_id TEXT, span_type TEXT NOT NULL,
+    actor_kind TEXT NOT NULL, actor_id TEXT, status TEXT NOT NULL,
+    started_at TEXT NOT NULL, ended_at TEXT, request_id TEXT,
+    policy_decision_json TEXT, artifact_hashes_json TEXT NOT NULL DEFAULT '[]',
+    metadata_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS evidence_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, trace_event_id INTEGER, trace_id TEXT NOT NULL,
+    evidence_kind TEXT NOT NULL, evidence_ref TEXT NOT NULL, evidence_version TEXT,
+    evidence_hash TEXT, relation TEXT NOT NULL, reviewer_json TEXT,
+    metadata_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
+  );
+`;
+
 function docker(...args) {
   return execFileSync("docker", args, { stdio: ["pipe", "pipe", "pipe"] });
 }
 
 // 在容器内执行的灌库脚本：确定性 PRNG + 分事务批量插入
 const INSERTER_JS = String.raw`
-const D = require("/app/node_modules/better-sqlite3");
+const D = require(process.env.AUDIT_SQLITE_MODULE || "/app/node_modules/better-sqlite3");
 const SEED = ${SEED};
 const WINDOW_ROWS = ${WINDOW_ROWS};
 const HISTORY_ROWS = ${HISTORY_ROWS};
 const WINDOW_HEADROOM = ${WINDOW_HEADROOM};
+const OBLIGATION_DAYS = ${OBLIGATION_DAYS};
 const MS_DAY = 86400000;
+const OBLIGATION_DDL = ${JSON.stringify(OBLIGATION_DDL)};
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -82,6 +209,7 @@ const SOURCES = [
   ["demo-mysql", "dataforai", "superstore_orders"],
   ["demo-mysql", "dataforai", "superstore_returns"],
   ["demo-mysql", "dataforai", "superstore_people"],
+  ["demo-mysql", "dataforai", "superstore_wide_30d"],
 ];
 
 const now = Date.now();
@@ -91,11 +219,71 @@ let seq = 0;
 const nextReq = (tag) => "uat-scale-" + tag + "-" + String(++seq).padStart(9, "0");
 
 const db = new D(process.env.AUDIT_DB, { fileMustExist: true });
+if ((process.env.UAT_SEED_CREATE_SCHEMA || "") === "1") db.exec(OBLIGATION_DDL);
 
-// 幂等清理
-const del = db.prepare("DELETE FROM access_log_sources WHERE access_log_id IN (SELECT id FROM access_log WHERE request_id LIKE 'uat-scale-%')");
-const del2 = db.prepare("DELETE FROM access_log WHERE request_id LIKE 'uat-scale-%'");
-db.transaction(() => { del.run(); del2.run(); })();
+const hasTable = (name) => db.prepare(
+  "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name) !== undefined;
+
+// 幂等清理：所有造数行按 uat-scale- 标记删除，不碰真实行。
+function cleanupSeededRows() {
+  const seededAccess = "SELECT id FROM access_log WHERE request_id LIKE 'uat-scale-%'";
+  db.transaction(() => {
+    if (hasTable("access_log_sources")) {
+      db.prepare("DELETE FROM access_log_sources WHERE access_log_id IN (" + seededAccess + ")").run();
+    }
+    if (hasTable("access_trace_span")) {
+      db.prepare("DELETE FROM access_trace_span WHERE trace_id LIKE 'uat-scale-%' OR access_log_id IN (" + seededAccess + ")").run();
+    }
+    if (hasTable("access_log_attribution_mutations")) {
+      db.prepare("DELETE FROM access_log_attribution_mutations WHERE access_log_id IN (" + seededAccess + ")").run();
+    }
+    if (hasTable("query_artifact_access_log")) {
+      db.prepare("DELETE FROM query_artifact_access_log WHERE actor = 'uat-scale-seed' OR access_log_id IN (" + seededAccess + ")").run();
+    }
+    if (hasTable("inferred_turn_access_logs")) {
+      db.prepare("DELETE FROM inferred_turn_access_logs WHERE inferred_turn_id LIKE 'uat-scale-%' OR access_log_id IN (" + seededAccess + ")").run();
+    }
+    if (hasTable("association_revisions")) {
+      db.prepare("DELETE FROM association_revisions WHERE original_turn_id LIKE 'uat-scale-%' OR effective_turn_id LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("permission_snapshots")) {
+      db.prepare("DELETE FROM permission_snapshots WHERE hash LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("security_operation_projection")) {
+      db.prepare("DELETE FROM security_operation_projection WHERE operation_id LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("inquiry_registration_requests")) {
+      db.prepare("DELETE FROM inquiry_registration_requests WHERE session_key LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("audit_maintenance_log")) {
+      db.prepare("DELETE FROM audit_maintenance_log WHERE actor = 'uat-scale-seed'").run();
+    }
+    if (hasTable("evidence_events")) {
+      db.prepare("DELETE FROM evidence_events WHERE trace_id LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("trace_events")) {
+      db.prepare("DELETE FROM trace_events WHERE trace_id LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("conversation_turns")) {
+      db.prepare("DELETE FROM conversation_turns WHERE turn_id LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("inferred_turns")) {
+      db.prepare("DELETE FROM inferred_turns WHERE inferred_turn_id LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("inquiry_correlation_serial")) {
+      db.prepare("DELETE FROM inquiry_correlation_serial WHERE correlation_key LIKE 'uat-scale-%'").run();
+    }
+    db.prepare("DELETE FROM access_log WHERE request_id LIKE 'uat-scale-%'").run();
+  })();
+}
+
+cleanupSeededRows();
+if ((process.env.UAT_SEED_CLEAN || "") === "1") {
+  const left = db.prepare("SELECT COUNT(*) AS c FROM access_log WHERE request_id LIKE 'uat-scale-%'").get().c;
+  console.log(JSON.stringify({ cleaned: true, remaining: left }));
+  db.close();
+  process.exit(0);
+}
 console.log("[inserter] 旧造数行已清理");
 
 const insLog = db.prepare(
@@ -184,22 +372,149 @@ db.transaction(() => {
 })();
 console.log("[inserter] 边界用例行已写入");
 
+// ---- 365 天义务表：按表回填各自的时间列（UAT-only，负序号不占高水位） ----------
+function padDay(day) { return String(day).padStart(4, "0"); }
+
+function seedObligationRows() {
+  if (OBLIGATION_DAYS <= 0) return;
+  const insTurn = db.prepare(
+    "INSERT INTO conversation_turns (turn_id, session_id, user_id, platform, client, question_summary, question_source, created_at, follow_up_of, inquiry_no) "
+    + "VALUES (?, ?, 'uat_agent_001', 'mcp', 'uat-seed', '义务表问询', 'reported_tool', ?, NULL, ?)");
+  const insInferred = db.prepare(
+    "INSERT INTO inferred_turns (inferred_turn_id, user_id, started_at, ended_at, call_count, business_call_count, tool_summary, source_summary, question_summary, confidence, evidence_json, created_at, updated_at, inquiry_no) "
+    + "VALUES (?, 'uat_agent_001', ?, ?, 1, 1, '[\"lucy_query\"]', '[\"dataforai.superstore_orders\"]', '未上报问询原文', 'high', '{}', ?, ?, ?)");
+  const insCallFull = db.prepare(
+    "INSERT INTO access_log (ts, user_id, lucy_turn_id, effective_turn_id, original_turn_id, tool, args_summary, generated_sql, outcome, duration_ms, request_id, response_row_count, role_ids, permission_snapshot_hash, eval_mark) "
+    + "VALUES (?, 'uat_agent_001', ?, ?, ?, 'lucy_query', ?, ?, 'ok', 12, ?, 1, '[\"uat_role_001\"]', ?, 0)");
+  const insSource = db.prepare(
+    "INSERT INTO access_log_sources (access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, created_at) "
+    + "VALUES (?, ?, 'uat_agent_001', 'lucy_query', 'demo-mysql', 'dataforai', ?, ?, 'parser', 'high', ?)");
+  const insSpan = db.prepare(
+    "INSERT INTO access_trace_span (span_id, trace_id, access_log_id, seq, stage, started_at_ms, duration_ms, status, derivation_version) "
+    + "VALUES (?, ?, ?, 1, 'admission', ?, 1, 'ok', 'v2p5-2')");
+  const insMutation = db.prepare(
+    "INSERT INTO access_log_attribution_mutations (access_log_id, kind, ts) VALUES (?, 'seed', ?)");
+  const insArtifactAccess = db.prepare(
+    "INSERT INTO query_artifact_access_log (ts, actor, artifact_ref, request_id, access_log_id, outcome) "
+    + "VALUES (?, 'uat-scale-seed', ?, ?, ?, 'ok')");
+  const insSerial = db.prepare(
+    "INSERT INTO inquiry_correlation_serial (correlation_key, inquiry_no) VALUES (?, ?)");
+  const insRevision = db.prepare(
+    "INSERT INTO association_revisions (original_turn_id, effective_turn_id, effective_association_status, reason, attribution_rule_version, actor_kind, ts, classification_version) "
+    + "VALUES (?, ?, 'confirmed', 'uat_scale_seed', 'uat-scale-v1', 'system', ?, 'v1')");
+  const insPermission = db.prepare(
+    "INSERT INTO permission_snapshots (hash, created_at, roles_json, resolved_json) VALUES (?, ?, '[\"uat_role_001\"]', '{}')");
+  const insRegistration = db.prepare(
+    "INSERT INTO inquiry_registration_requests (session_key, request_id, request_signature, result_inquiry_id, created_at) VALUES (?, ?, ?, ?, ?)");
+  const insProjection = db.prepare(
+    "INSERT INTO security_operation_projection (operation_id, kind, state, first_seq, last_seq, actor, actor_type, admitted_at, updated_at) "
+    + "VALUES (?, 'tools/call', 'delivered', 1, 1, 'uat_agent_001', 'agent', ?, ?)");
+  const insMaintenance = db.prepare(
+    "INSERT INTO audit_maintenance_log (ts, event_type, actor, reason, algorithm_version, scanned, matched, updated, before_digest, after_digest) "
+    + "VALUES (?, 'uat_scale_seed', 'uat-scale-seed', ?, 'uat-scale', 0, 0, 0, '', '')");
+  const insTrace = db.prepare(
+    "INSERT INTO trace_events (trace_id, turn_id, span_id, span_type, actor_kind, status, started_at, request_id, created_at) "
+    + "VALUES (?, ?, ?, 'tool_call', 'agent', 'ok', ?, ?, ?)");
+  const insEvidence = db.prepare(
+    "INSERT INTO evidence_events (trace_id, evidence_kind, evidence_ref, relation, created_at) VALUES (?, 'supporting', ?, 'supporting', ?)");
+  const insInferredLink = db.prepare(
+    "INSERT INTO inferred_turn_access_logs (inferred_turn_id, access_log_id) VALUES (?, ?)");
+
+  const apply = db.transaction(() => {
+    for (let d = 0; d < OBLIGATION_DAYS; d += 1) {
+      const dayMs = DAY_START(d);
+      const ts = iso(dayMs);
+      const tag = padDay(d);
+      const turnKey = "uat-scale-turn-" + tag;
+      const infKey = "uat-scale-inf-" + tag;
+      const permHash = "uat-scale-perm-" + tag;
+      const args = JSON.stringify({ dimensions: ["region", "category", "day_" + d] });
+
+      insTurn.run(turnKey, "uat-scale-session-" + tag, ts, -1 - d);
+      insInferred.run(infKey, ts, ts, ts, ts, -1001 - d);
+      insSerial.run(turnKey, -1 - d);
+      insSerial.run(infKey, -1001 - d);
+      insPermission.run(permHash, ts);
+
+      const reportCall = insCallFull.run(
+        ts, turnKey, turnKey, turnKey, args, "SELECT region, category FROM dataforai.superstore_orders",
+        "uat-scale-obl-report-" + tag, permHash
+      );
+      const inferredCall = insCallFull.run(
+        ts, null, null, null, args, "SELECT 1 FROM dataforai.superstore_orders",
+        "uat-scale-obl-inferred-" + tag, null
+      );
+      const reportId = Number(reportCall.lastInsertRowid);
+      const inferredId = Number(inferredCall.lastInsertRowid);
+      insInferredLink.run(infKey, inferredId);
+
+      insSource.run(
+        reportId, ts,
+        d % 30 === 0 ? "superstore_wide_30d" : "superstore_orders",
+        d % 30 === 0 ? "dataforai.superstore_wide_30d" : "dataforai.superstore_orders",
+        ts
+      );
+      insSpan.run("uat-scale-span-" + tag, "uat-scale-trace-" + tag, reportId, dayMs);
+      insMutation.run(reportId, ts);
+      insArtifactAccess.run(ts, "uat-scale-artifact-" + tag, "uat-scale-obl-report-" + tag, reportId);
+      insRevision.run(turnKey, turnKey, ts);
+      insRegistration.run(
+        "uat-scale-session-" + tag, "uat-scale-reg-" + tag, "sig-" + tag, turnKey, ts
+      );
+      insProjection.run("uat-scale-op-" + tag, dayMs, dayMs);
+      insMaintenance.run(ts, "day=" + d);
+      insTrace.run(
+        "uat-scale-trace-" + tag, turnKey, "uat-scale-trace-span-" + tag, ts,
+        "uat-scale-obl-report-" + tag, ts
+      );
+      insEvidence.run("uat-scale-trace-" + tag, "uat-scale-evidence-" + tag, ts);
+    }
+  });
+  apply();
+}
+
+seedObligationRows();
+
+// ---- 宽表来源与长入参 -------------------------------------------------------
+const WIDE_TABLE = "dataforai.superstore_wide_30d";
+const longDimensions = Array.from({ length: 30 }, (_, i) => "dim_" + String(i + 1).padStart(2, "0"));
+const longArgs = JSON.stringify({
+  dimensions: longDimensions.map((name) => ({ name, values: ["v_" + name] })),
+  filters: Array.from({ length: 5 }, (_, i) => ({ field: "dim_" + (i + 1), values: ["值\"" + i, "带引号'"] })),
+  nestedCredential: { password: "uat-synthetic-password", token: "uat-synthetic-token" },
+  padding: "x".repeat(70 * 1024)
+});
+const longSql = "SELECT " + longDimensions.join(", ")
+  + " FROM " + WIDE_TABLE + " WHERE " + "col = 'wide' AND ".repeat(1) + "x".repeat(260 * 1024);
+db.transaction(() => {
+  const wideInfo = db.prepare(
+    "INSERT INTO access_log (ts, user_id, tool, args_summary, generated_sql, query_preview, outcome, duration_ms, request_id, response_row_count, role_ids, eval_mark) "
+    + "VALUES (?, 'uat_agent_001', 'lucy_query', ?, ?, ?, 'ok', 250, 'uat-scale-long-input', 1, '[\"uat_role_001\"]', 0)")
+    .run(iso(DAY_START(2)), longArgs, longSql, "SELECT 30 dimensions FROM " + WIDE_TABLE);
+  db.prepare(
+    "INSERT INTO access_log_sources (access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, created_at) "
+    + "VALUES (?, ?, 'uat_agent_001', 'lucy_query', 'demo-mysql', 'dataforai', 'superstore_wide_30d', ?, 'parser', 'high', ?)")
+    .run(Number(wideInfo.lastInsertRowid), iso(DAY_START(2)), WIDE_TABLE, iso(DAY_START(2)));
+})();
+console.log("[inserter] 义务表与宽表/长入参已写入");
+
 const total = db.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%'").get().c;
 const win = db.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%' AND ts >= ?").get(iso(new Date(cutoffTs)));
 const hotCount = db.prepare("SELECT COUNT(*) c FROM access_log WHERE user_id = ? AND ts >= ?").get(HOTTEST, iso(new Date(cutoffTs)));
-console.log(JSON.stringify({ total, window30: win.c, hottest30: hotCount.c }));
+const obligation = db.prepare("SELECT COUNT(*) c FROM conversation_turns WHERE turn_id LIKE 'uat-scale-%'").get().c;
+console.log(JSON.stringify({ total, window30: win.c, hottest30: hotCount.c, obligation }));
 db.close();
 `;
 
-function ensureRunning() {
+function ensureRunning(container) {
   let running = false;
   try {
-    running = docker("inspect", "-f", "{{.State.Running}}", LUCY).toString().trim() === "true";
+    running = docker("inspect", "-f", "{{.State.Running}}", container).toString().trim() === "true";
   } catch {
     running = false;
   }
   if (running) return;
-  docker("start", LUCY);
+  docker("start", container);
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     try {
@@ -215,7 +530,7 @@ function ensureRunning() {
 
 // 在容器内执行的一致性备份（VACUUM INTO，不依赖停机、不受 readonly 连接限制）
 const BACKUP_JS = String.raw`
-const D = require("/app/node_modules/better-sqlite3");
+const D = require(process.env.AUDIT_SQLITE_MODULE || "/app/node_modules/better-sqlite3");
 const db = new D(process.env.AUDIT_DB, { fileMustExist: true });
 const target = process.argv[2];
 db.exec("VACUUM INTO '" + target + "'");
@@ -223,32 +538,107 @@ db.close();
 console.log("backed-up " + target);
 `;
 
+const CLEAN = process.argv.includes("--clean");
+
+function localVerify(auditDb) {
+  const database = new Database(auditDb, { readonly: true, fileMustExist: true });
+  try {
+    const total = database
+      .prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%'")
+      .get().c;
+    const obligation = database
+      .prepare("SELECT COUNT(*) c FROM conversation_turns WHERE turn_id LIKE 'uat-scale-%'")
+      .get().c;
+    const longInputBytes = database
+      .prepare("SELECT MAX(LENGTH(args_summary)) c FROM access_log WHERE request_id = 'uat-scale-long-input'")
+      .get().c;
+    const wideSources = database
+      .prepare("SELECT COUNT(*) c FROM access_log_sources WHERE physical_table = 'dataforai.superstore_wide_30d'")
+      .get().c;
+    return { total, obligation, longInputBytes: longInputBytes ?? 0, wideSources };
+  } finally {
+    database.close();
+  }
+}
+
+function resolveTarget() {
+  const args = process.argv.slice(2);
+  const local = args.includes("--local");
+  const confirmContainer = args.includes(CONTAINER_WRITE_CONFIRM);
+  const containerIndex = args.indexOf("--container");
+  const container = containerIndex >= 0 ? String(args[containerIndex + 1] || "") : "";
+  if (local) {
+    if (confirmContainer || container) {
+      throw new Error(`--local 与容器模式互斥。\n${USAGE}`);
+    }
+    const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "";
+    if (!auditDb) {
+      throw new Error(`--local 必须设置 AUDIT_DB（或 LUCY_AUDIT_DB）指向临时审计库。\n${USAGE}`);
+    }
+    return { local: true, auditDb, container: null };
+  }
+  if (confirmContainer || container) {
+    if (!confirmContainer || !container) {
+      throw new Error(`容器模式必须同时显式给出 --container <name> 与 ${CONTAINER_WRITE_CONFIRM}。\n${USAGE}`);
+    }
+    return { local: false, auditDb: CONTAINER_AUDIT_DB, container };
+  }
+  throw new Error(`默认拒绝写入容器：请显式选择目标后重试。\n${USAGE}`);
+}
+
 function main() {
-  console.log(`[seed-audit] 目标：窗内 ${WINDOW_ROWS}／全历史 ${HISTORY_ROWS}＋边界行`);
+  const target = resolveTarget();
+  console.log(`[seed-audit] 目标：窗内 ${WINDOW_ROWS}／全历史 ${HISTORY_ROWS}＋义务表 ${OBLIGATION_DAYS} 天`);
   const tmp = mkdtempSync(path.join(tmpdir(), "uat-seed-audit-"));
-  ensureRunning();
+  const inserter = path.join(tmp, "inserter.js");
+  writeFileSync(inserter, INSERTER_JS);
+
+  const inserterEnv = {
+    ...process.env,
+    AUDIT_DB: target.auditDb,
+    ...(CLEAN ? { UAT_SEED_CLEAN: "1" } : {}),
+    ...(process.env.UAT_SEED_CREATE_SCHEMA ? { UAT_SEED_CREATE_SCHEMA: process.env.UAT_SEED_CREATE_SCHEMA } : {})
+  };
+
+  if (target.local) {
+    const modulePath = process.env.AUDIT_SQLITE_MODULE
+      || path.join(process.cwd(), "node_modules", "better-sqlite3");
+    execFileSync(process.execPath, [inserter], {
+      env: { ...inserterEnv, AUDIT_SQLITE_MODULE: modulePath },
+      stdio: ["pipe", "pipe", "pipe"]
+    });
+    const r = localVerify(target.auditDb);
+    console.log(`[seed-audit] 本地复核：调用行 ${r.total}／义务问询 ${r.obligation}／长入参 ${r.longInputBytes} 字节／宽表来源 ${r.wideSources}`);
+    process.exit(0);
+  }
+
+  const container = target.container;
+  ensureRunning(container);
 
   // 1) 一致性备份（容器运行态，不停止服务）
   const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
   const backupJs = path.join(tmp, "backup.js");
   writeFileSync(backupJs, BACKUP_JS);
-  docker("cp", backupJs, `${LUCY}:/tmp/uat-audit-backup.js`);
-  execFileSync("docker", ["exec", "-e", `AUDIT_DB=${AUDIT_DB}`, LUCY, "node",
-    "/tmp/uat-audit-backup.js", `${AUDIT_DB}.bak-${stamp}`], { stdio: ["pipe", "pipe", "pipe"] });
-  console.log(`[seed-audit] 已备份 ${AUDIT_DB}.bak-${stamp}`);
+  docker("cp", backupJs, `${container}:/tmp/uat-audit-backup.js`);
+  execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container, "node",
+    "/tmp/uat-audit-backup.js", `${CONTAINER_AUDIT_DB}.bak-${stamp}`], { stdio: ["pipe", "pipe", "pipe"] });
+  console.log(`[seed-audit] 已备份 ${CONTAINER_AUDIT_DB}.bak-${stamp}`);
 
   // 2) 灌库（WAL 并发读写；视图即时可见，无需重启）
-  const inserter = path.join(tmp, "inserter.js");
-  writeFileSync(inserter, INSERTER_JS);
-  docker("cp", inserter, `${LUCY}:/tmp/uat-audit-inserter.js`);
+  docker("cp", inserter, `${container}:/tmp/uat-audit-inserter.js`);
   console.log("[seed-audit] 开始灌库（约 1–3 分钟）…");
-  const out = execFileSync("docker", ["exec", "-e", `AUDIT_DB=${AUDIT_DB}`, LUCY,
+  const envArgs = [
+    "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`,
+    ...(process.env.AUDIT_SQLITE_MODULE ? ["-e", `AUDIT_SQLITE_MODULE=${process.env.AUDIT_SQLITE_MODULE}`] : []),
+    ...(CLEAN ? ["-e", "UAT_SEED_CLEAN=1"] : [])
+  ];
+  const out = execFileSync("docker", ["exec", ...envArgs, container,
     "node", "/tmp/uat-audit-inserter.js"], { stdio: ["pipe", "pipe", "pipe"] }).toString();
   console.log(out.trim().split("\n").slice(-8).join("\n"));
 
   // 3) 复核（经 ops_calls 视图口径）
   const verifyJs = [
-    'const D=require("/app/node_modules/better-sqlite3");',
+    'const D=require(process.env.AUDIT_SQLITE_MODULE||"/app/node_modules/better-sqlite3");',
     "const db=new D(process.env.AUDIT_DB,{readonly:true,fileMustExist:true});",
     'const total=db.prepare("SELECT COUNT(*) c FROM ops_calls WHERE request_id LIKE \'uat-scale-%\'").get().c;',
     // 30 天切边直接用 now-30d；窗内 500 行余量吸收切边漂移
@@ -256,15 +646,27 @@ function main() {
     'const win=db.prepare("SELECT COUNT(*) c FROM ops_calls WHERE request_id LIKE \'uat-scale-%\' AND ts>=?").get(cutoff).c;',
     'const agents=db.prepare("SELECT COUNT(DISTINCT agent_id) c FROM ops_calls WHERE ts>=?").get(cutoff).c;',
     'const hot=db.prepare("SELECT COUNT(*) c FROM ops_calls WHERE agent_id=\'uat_agent_001\' AND ts>=?").get(cutoff).c;',
-    "console.log(JSON.stringify({total,window30:win,activeAgents30d:agents,hottest30:hot}));",
+    'const obligation=db.prepare("SELECT COUNT(*) c FROM conversation_turns WHERE turn_id LIKE \'uat-scale-%\'").get().c;',
+    'const longInput=db.prepare("SELECT MAX(LENGTH(args_summary)) c FROM access_log WHERE request_id=\'uat-scale-long-input\'").get().c||0;',
+    'const wide=db.prepare("SELECT COUNT(*) c FROM access_log_sources WHERE physical_table=\'dataforai.superstore_wide_30d\'").get().c;',
+    "console.log(JSON.stringify({total,window30:win,activeAgents30d:agents,hottest30:hot,obligation,longInput,wide}));",
     "db.close();",
   ].join("");
-  const r = JSON.parse(execFileSync("docker", ["exec", "-e", `AUDIT_DB=${AUDIT_DB}`, LUCY,
+  const r = JSON.parse(execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container,
     "node", "-e", verifyJs], { stdio: ["pipe", "pipe", "pipe"] }).toString());
-  console.log(`[seed-audit] 复核（视图口径）：窗内 ${r.window30}／全历史 ${r.total}／30天活跃 Agent ${r.activeAgents30d}／最热 Agent ${r.hottest30}`);
+  console.log(`[seed-audit] 复核（视图口径）：窗内 ${r.window30}／全历史 ${r.total}／30天活跃 Agent ${r.activeAgents30d}／最热 Agent ${r.hottest30}／义务问询 ${r.obligation}／长入参 ${r.longInput} 字节／宽表来源 ${r.wide}`);
   const ok = r.window30 >= WINDOW_ROWS && r.total >= WINDOW_ROWS + HISTORY_ROWS && r.activeAgents30d >= 100;
   console.log(ok ? "[seed-audit] 完成，基线达标" : "[seed-audit] 复核未达标");
   process.exit(ok ? 0 : 1);
 }
 
-main();
+const isDirectRun = process.argv[1]
+  && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isDirectRun) {
+  try {
+    main();
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+}
