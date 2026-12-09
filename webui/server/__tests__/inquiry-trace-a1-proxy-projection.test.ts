@@ -43,6 +43,7 @@ let previousProjectRoot: string | undefined;
 let previousContentRoot: string | undefined;
 let previousUpstreamPort: string | undefined;
 let previousAuditDb: string | undefined;
+let seenUpstreamRequests: Array<Record<string, unknown>>;
 
 function createUpstream(): Server {
   return createServer((req: IncomingMessage, res) => {
@@ -52,9 +53,10 @@ function createUpstream(): Server {
       let id: unknown = null;
       let method: string | undefined;
       try {
-        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { id?: unknown; method?: string };
+        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
         id = parsed.id;
-        method = parsed.method;
+        method = parsed.method as string | undefined;
+        seenUpstreamRequests.push(parsed);
       } catch {
         // notifications have no JSON body we care about
       }
@@ -113,6 +115,7 @@ async function countRows(sql: string, params: Array<unknown>): Promise<number> {
 }
 
 beforeEach(async () => {
+  seenUpstreamRequests = [];
   upstream = createUpstream();
   await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", () => resolve()));
   projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-inquiry-trace-a1-"));
@@ -462,6 +465,136 @@ describe("REQ-0219 A1 — ingress projection rows", () => {
     } finally {
       await proxy.close();
       await new Promise<void>((resolve) => failing.close(() => resolve()));
+    }
+  });
+
+  it("A2：30 维度执行参数完整入库，尝试记录实际发出参数且凭据被掩码", async () => {
+    const proxy = await startProxy();
+    try {
+      const dimensions = Array.from({ length: 30 }, (_, index) => ({
+        field: `${CONNECTION}.superstore_orders.dimension_${index}`
+      }));
+      const filters = Array.from({ length: 5 }, (_, index) => ({
+        field: `${CONNECTION}.superstore_orders.region_${index}`,
+        values: [`华东-${index}`, `quote'${index}`]
+      }));
+      const requestId = "a2-thirty-dimensions";
+      const response = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: {
+            name: "lucy_query",
+            arguments: {
+              connectionId: CONNECTION,
+              measures: [`${CONNECTION}.superstore_orders.count`],
+              dimensions,
+              filters,
+              nested: { credentials: { apiKey: "secret-api-key", password: "p@ssword" } },
+              question: "A2 三十维度",
+              followUp: true
+            }
+          }
+        })
+      });
+      expect(response.status).toBe(200);
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [requestId]);
+      const argsExec = JSON.parse(String(row.args_exec)) as {
+        dimensions: unknown[];
+        filters: Array<{ values: string[] }>;
+        nested: { credentials: string };
+      };
+      expect(argsExec.dimensions).toHaveLength(30);
+      expect(argsExec.filters).toHaveLength(5);
+      expect(argsExec.filters[0].values).toEqual(["华东-0", "quote'0"]);
+      expect(argsExec.nested.credentials).toBe("[REDACTED]");
+      expect(JSON.stringify(argsExec)).not.toContain("question");
+      expect(JSON.stringify(argsExec)).not.toContain("followUp");
+
+      const attempts = JSON.parse(String(row.attempts)) as Array<Record<string, unknown>>;
+      expect(attempts).toHaveLength(1);
+      expect(attempts[0]).toMatchObject({ target: "KTX", via: "direct", result: "sent" });
+      expect(String(attempts[0].sent_at)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      const sent = seenUpstreamRequests.find((request) => request.method === "tools/call");
+      const sentArgs = (sent?.params as { arguments?: Record<string, unknown> } | undefined)?.arguments;
+      expect(sentArgs?.dimensions).toHaveLength(30);
+      expect(sentArgs?.question).toBeUndefined();
+      expect(sentArgs?.followUp).toBeUndefined();
+      const attemptArgs = attempts[0].args as { nested: unknown };
+      expect(attemptArgs.nested).toEqual({
+        credentials: "[REDACTED]"
+      });
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it("A2：本地工具不调用上游时尝试记录 upstream_not_called", async () => {
+    const proxy = await startProxy();
+    try {
+      const requestId = "a2-local-tool";
+      const response = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: { name: "lucy_catalog", arguments: {} }
+        })
+      });
+      expect(response.status).toBe(200);
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [requestId]);
+      const attempts = JSON.parse(String(row.attempts)) as Array<Record<string, unknown>>;
+      expect(attempts).toEqual([{
+        target: "none",
+        via: "local",
+        result: "upstream_not_called"
+      }]);
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it("A2：发送前失败仍留尝试记录并标 upstream_not_called", async () => {
+    process.env.LUCY_PROXY_UPSTREAM_PORT = "70000";
+    const proxy = await startProxy();
+    try {
+      const requestId = "a2-before-send";
+      const response = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: {
+            name: "lucy_query",
+            arguments: {
+              connectionId: CONNECTION,
+              measures: [`${CONNECTION}.superstore_orders.count`]
+            }
+          }
+        })
+      });
+      // 发送前失败不改变既有响应形状；这里只验证尝试记录本身。
+      expect([200, 502]).toContain(response.status);
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [requestId]);
+      const attempts = JSON.parse(String(row.attempts)) as Array<Record<string, unknown>>;
+      expect(attempts).toHaveLength(1);
+      expect(attempts[0]).toMatchObject({
+        target: "KTX",
+        via: "direct",
+        result: "failed_before_send",
+        upstream_not_called: true
+      });
+      expect(row.args_exec).toBeTruthy();
+    } finally {
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      await proxy.close();
     }
   });
 });

@@ -11,6 +11,8 @@
  * - `digest_kind` 区分 `search_text` / `sql` / `result`。
  */
 
+import { createHash } from "node:crypto";
+
 const SENSITIVE_ARG_KEY_RE =
   /(?:sql|query|password|passwd|pwd|token|secret|api[-_]?key|authorization|credential)/i;
 
@@ -37,6 +39,16 @@ export const LEGACY_QUERY_PREVIEW_MAX_CODEPOINTS = 180;
 export const ARGS_VALUE_MAX_BYTES = 512;
 /** B28 — 被脱敏参数的**存在性**标记（不保留值）。 */
 export const REDACTED_VALUE_MARKER = "[REDACTED]";
+
+/** REQ-0219 D7 — 入参与上游参数单份上限。 */
+export const AUDIT_EXEC_ARGS_MAX_BYTES = 64 * 1024;
+/** REQ-0219 D7 — SQL 文本单份上限。 */
+export const AUDIT_SQL_MAX_BYTES = 256 * 1024;
+/** REQ-0219 D7 — 截断包装里预览文本的字节上限（保证包装仍是合法 JSON）。 */
+export const AUDIT_TRUNCATED_PREVIEW_MAX_BYTES = 4096;
+/** REQ-0219 D6/D7 — 只掩码凭据形态的键，不掩码 query／sql 等输入。 */
+const CREDENTIAL_ARG_KEY_RE =
+  /(?:password|passwd|pwd|token|secret|api[-_]?key|authorization|credential|private[-_]?key|client[-_]?secret|access[-_]?key)/i;
 
 export function questionPreviewMaxChars(): number {
   return Number(process.env.LUCY_QUESTION_PREVIEW_MAX_CHARS ?? 500);
@@ -184,6 +196,142 @@ export function boundAuditValue(value: unknown): unknown {
     return { kind: "object", truncated: true, bytes, keyCount: keys.length };
   }
   return { kind: typeof value, truncated: true, bytes };
+}
+
+/** UTF-8 字符边界内的前缀截断；不会切出半个码点。 */
+export function truncateUtf8ByBytes(text: string, maxBytes: number): string {
+  if (maxBytes <= 0) return "";
+  const bytes = Buffer.from(text, "utf8");
+  if (bytes.byteLength <= maxBytes) return text;
+  let end = maxBytes;
+  // `bytes[end]` 是被排除的第一个字节；若是续字节，说明边界落在字符内部。
+  while (end > 0 && (bytes[end] & 0xc0) === 0x80) end -= 1;
+  return bytes.subarray(0, end).toString("utf8");
+}
+
+function canonicalJsonValue(value: unknown, seen: WeakSet<object>): unknown {
+  if (value === null || value === undefined) return value;
+  if (typeof value === "bigint") return value.toString();
+  if (typeof value !== "object") return value;
+  if (value instanceof Date) return value.toISOString();
+  if (seen.has(value)) return "[circular]";
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) return value.map((item) => canonicalJsonValue(item, seen));
+    const record = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(record).sort()) {
+      const next = canonicalJsonValue(record[key], seen);
+      if (next !== undefined) out[key] = next;
+    }
+    return out;
+  } finally {
+    seen.delete(value);
+  }
+}
+
+/** REQ-0219 D7 — 规范 JSON（键排序）。 */
+export function canonicalAuditJson(value: unknown): string {
+  return JSON.stringify(canonicalJsonValue(value, new WeakSet<object>())) ?? "null";
+}
+
+/**
+ * REQ-0219 D6 — 只掩码凭据形态的键值；数组与过滤取值保持原样，不再按值折叠。
+ */
+export function maskAuditCredentials(value: unknown, seen = new WeakSet<object>()): unknown {
+  if (value === null || value === undefined) return value;
+  if (typeof value === "string") return scrubInquiryQuestionCredentials(value).text;
+  if (typeof value !== "object") return value;
+  if (value instanceof Date) return value.toISOString();
+  if (seen.has(value)) return "[circular]";
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) {
+      return value.map((item) => maskAuditCredentials(item, seen));
+    }
+    const record = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(record)) {
+      out[key] = CREDENTIAL_ARG_KEY_RE.test(key)
+        ? REDACTED_VALUE_MARKER
+        : maskAuditCredentials(item, seen);
+    }
+    return out;
+  } finally {
+    seen.delete(value);
+  }
+}
+
+export type EncodedAuditJson = {
+  /** 入库字符串；始终是合法 JSON。 */
+  json: string;
+  /** 可直接嵌入上层 JSON 的值（截断时为包装对象）。 */
+  value: unknown;
+  originalBytes: number;
+  sha256: string;
+  truncated: boolean;
+};
+
+/**
+ * REQ-0219 D7 — 规范化 → 凭据掩码 → 规范 JSON → 字节数与 SHA-256 → 上限判断。
+ * 超限时返回合法 JSON 包装 `{_lucy_truncated, original_bytes, sha256, preview}`。
+ */
+export function encodeAuditExecutionArgs(
+  value: unknown,
+  options: { maxBytes?: number } = {}
+): EncodedAuditJson {
+  const maxBytes = options.maxBytes ?? AUDIT_EXEC_ARGS_MAX_BYTES;
+  const masked = maskAuditCredentials(value);
+  const canonical = canonicalAuditJson(masked);
+  const originalBytes = Buffer.byteLength(canonical, "utf8");
+  const sha256 = createSha256(canonical);
+  if (originalBytes <= maxBytes) {
+    return { json: canonical, value: masked, originalBytes, sha256, truncated: false };
+  }
+  const wrapper = {
+    _lucy_truncated: true,
+    original_bytes: originalBytes,
+    sha256,
+    preview: truncateUtf8ByBytes(canonical, AUDIT_TRUNCATED_PREVIEW_MAX_BYTES)
+  };
+  const json = canonicalAuditJson(wrapper);
+  return { json, value: wrapper, originalBytes, sha256, truncated: true };
+}
+
+export type EncodedAuditSql = {
+  /** UTF-8 原文；超限时按字符边界截断。 */
+  text: string;
+  originalBytes: number;
+  sha256: string;
+  truncated: boolean;
+};
+
+/**
+ * REQ-0219 D7 — SQL 独立编码，不与入参 JSON 混存。
+ * 原文按 UTF-8 保留；超过 256 KiB 时截断并另记原始字节数与 SHA-256。
+ */
+export function encodeAuditSqlText(
+  sql: string,
+  options: { maxBytes?: number } = {}
+): EncodedAuditSql {
+  const maxBytes = options.maxBytes ?? AUDIT_SQL_MAX_BYTES;
+  const originalBytes = Buffer.byteLength(sql, "utf8");
+  const sha256 = createSha256(sql);
+  if (originalBytes <= maxBytes) {
+    return { text: sql, originalBytes, sha256, truncated: false };
+  }
+  return {
+    text: truncateUtf8ByBytes(sql, maxBytes),
+    originalBytes,
+    sha256,
+    truncated: true
+  };
+}
+
+function createSha256(value: string): string {
+  // Lazy import keeps the preview/summary helpers usable without pulling crypto
+  // into browser-adjacent callers that only type-check these functions.
+  return createHash("sha256").update(value).digest("hex");
 }
 
 /**

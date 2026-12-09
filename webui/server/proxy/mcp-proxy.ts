@@ -65,7 +65,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -79,7 +79,8 @@ import {
   storeQuestionPreviewEnabled,
   buildQueryPreview,
   buildStoredInquiryQuestion,
-  QUERY_PREVIEW_MAX_CODEPOINTS
+  QUERY_PREVIEW_MAX_CODEPOINTS,
+  encodeAuditExecutionArgs
 } from "./audit-privacy.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
@@ -406,9 +407,62 @@ function forwardToKtx(
   incomingHeaders: IncomingMessage["headers"],
   body?: Buffer,
   sessionId?: string,
-  onRequest?: (request: ClientRequest) => void
+  onRequest?: (request: ClientRequest) => void,
+  options: {
+    via?: "direct" | "internal_route";
+    capture?: AuditCapture;
+    recordAttempt?: boolean;
+  } = {}
 ): Promise<IncomingMessage> {
-  return forwardToUpstream({ host: KTX_HOST, port: KTX_PORT }, method, url, incomingHeaders, body, "KTX", sessionId, onRequest);
+  const capture = options.capture ?? auditCaptureOf();
+  const via = options.via ?? "direct";
+  const shouldRecord = options.recordAttempt !== false && capture !== undefined;
+  let boundaryReached = false;
+  let encodedArgs: unknown;
+  if (shouldRecord) {
+    const args = attemptArgsFromBody(body);
+    if (args !== undefined) {
+      try {
+        encodedArgs = encodeAuditExecutionArgs(args).value;
+      } catch {
+        // Best-effort: never fail the upstream request because capture failed.
+      }
+    }
+  }
+  const pending = forwardToUpstream(
+    { host: KTX_HOST, port: KTX_PORT },
+    method,
+    url,
+    incomingHeaders,
+    body,
+    "KTX",
+    sessionId,
+    onRequest,
+    () => {
+      boundaryReached = true;
+      if (!shouldRecord) return;
+      capture!.attempts.push({
+        target: "KTX",
+        via,
+        sent_at: new Date().toISOString(),
+        ...(encodedArgs !== undefined ? { args: encodedArgs } : {}),
+        result: "sent"
+      });
+    }
+  );
+  return pending.catch((err: unknown) => {
+    if (!boundaryReached && shouldRecord) {
+      capture!.attempts.push({
+        target: "KTX",
+        via,
+        ...(encodedArgs !== undefined ? { args: encodedArgs } : {}),
+        result: "failed_before_send",
+        reason: err instanceof Error ? err.message : String(err),
+        upstream_not_called: true
+      });
+    }
+    throw err;
+  });
 }
 let upstreamInitializeActive = 0;
 let upstreamInitializeLastAdmitMonoMs = 0;
@@ -450,7 +504,8 @@ function forwardToUpstream(
   body: Buffer | undefined,
   label: string,
   sessionId?: string,
-  onRequest?: (request: ClientRequest) => void
+  onRequest?: (request: ClientRequest) => void,
+  onBoundary?: () => void
 ): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     // P1-84 SC-07：公开快路径若发起 MCP 上游调用，计数即非 0（无白名单例外）。
@@ -506,7 +561,23 @@ function forwardToUpstream(
     barrier?.trackUpstream(upstream);
     if (body) upstream.end(body);
     else upstream.end();
+    onBoundary?.();
   });
+}
+
+/** REQ-0219 D6 — actual parameters after Lucy rewrites, extracted at the boundary. */
+function attemptArgsFromBody(body: Buffer | undefined): unknown {
+  if (!body || body.byteLength === 0) return undefined;
+  try {
+    const parsed = JSON.parse(body.toString("utf8")) as Record<string, unknown>;
+    if (parsed.method === "tools/call") {
+      const params = parsed.params as Record<string, unknown> | undefined;
+      return params?.arguments;
+    }
+    return parsed.params;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -607,7 +678,9 @@ async function handshakeUpstreamSessionUnsafe(identity: Identity, parent?: SpanH
     }
   }));
 
-  const initializeResponse = await withUpstreamSpan("upstream_handshake", () => forwardToKtx("POST", "/mcp", handshakeHeaders, initializeBody), { parent });
+  const initializeResponse = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(
+    "POST", "/mcp", handshakeHeaders, initializeBody, undefined, undefined, { recordAttempt: false }
+  ), { parent });
   const initializeResponseBody = await readUpstreamBody(initializeResponse);
   const sessionId = normalizeHeader(initializeResponse.headers["mcp-session-id"]);
   if ((initializeResponse.statusCode ?? 200) >= 400) return { ok: false, cause: "initialize_failed" };
@@ -621,7 +694,9 @@ async function handshakeUpstreamSessionUnsafe(identity: Identity, parent?: SpanH
   }
 
   const initializedBody = Buffer.from(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));
-  const initializedResponse = await withUpstreamSpan("upstream_handshake", () => forwardToKtx("POST", "/mcp", handshakeHeaders, initializedBody, sessionId), { parent });
+  const initializedResponse = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(
+    "POST", "/mcp", handshakeHeaders, initializedBody, sessionId, undefined, { recordAttempt: false }
+  ), { parent });
   await readUpstreamBody(initializedResponse);
   // U3a：`notifications/initialized` 须被上游以 2xx 接受才算握手成功；否则不缓存新会话。
   const initializedStatus = initializedResponse.statusCode ?? 200;
@@ -863,6 +938,64 @@ type IngressProjection = {
 
 type TraceContextWithIngress = TraceRequestContext & { ingress?: IngressProjection };
 
+/**
+ * REQ-0219 D6/D7 — per-request capture of canonical execution args and the
+ * attempts observed at transport boundaries. Kept in-process only; the row is
+ * written after the response exactly as before, so failures never block it.
+ */
+type AuditCapture = {
+  execArgs?: string;
+  attempts: AuditAttemptRecord[];
+};
+
+const auditCaptureByContext = new WeakMap<TraceRequestContext, AuditCapture>();
+const AUDIT_CAPTURE_ERROR_KEY = Symbol("lucyAuditCapture");
+
+function auditCaptureOf(context = currentTraceContext()): AuditCapture | undefined {
+  return context ? auditCaptureByContext.get(context) : undefined;
+}
+
+function setAuditExecArgs(value: unknown): void {
+  const capture = auditCaptureOf();
+  if (!capture) return;
+  if (value === undefined) return;
+  try {
+    capture.execArgs = encodeAuditExecutionArgs(value).json;
+  } catch {
+    // Encoding is best-effort; the call must never fail because of audit capture.
+  }
+}
+
+function noteAuditAttempt(attempt: AuditAttemptRecord): void {
+  const capture = auditCaptureOf();
+  if (!capture) return;
+  capture.attempts.push(attempt);
+}
+
+function upstreamNotCalledAttempt(): AuditAttemptRecord {
+  return {
+    target: "none",
+    via: "local",
+    result: "upstream_not_called"
+  };
+}
+
+function attemptsForEntry(
+  explicit: AuditAttemptRecord[] | undefined,
+  capture: AuditCapture | undefined
+): AuditAttemptRecord[] | undefined {
+  if (explicit && explicit.length > 0) return explicit;
+  if (capture && capture.attempts.length > 0) return [...capture.attempts];
+  if (capture) return [upstreamNotCalledAttempt()];
+  return explicit;
+}
+
+function attemptsFromError(err: unknown): AuditAttemptRecord[] | undefined {
+  if (!err || typeof err !== "object") return undefined;
+  const capture = (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY];
+  return capture ? attemptsForEntry(undefined, capture) : undefined;
+}
+
 function ingressKindOf(rpcMethod: string | undefined, httpMethod: string): IngressKind {
   if (rpcMethod === "tools/call") return "tools_call";
   if (rpcMethod?.startsWith("notifications/")) return "notification";
@@ -900,6 +1033,8 @@ function recordAudit(
     endpointId: entry.endpointId ?? ingress?.endpointId,
     attemptId: entry.attemptId ?? ingress?.attemptId,
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
+    argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
+    attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
     client: resolved.client,
@@ -947,7 +1082,9 @@ function recordDirectWriteRow(input: {
   requestId?: string | number;
   ingressKind?: IngressKind;
   responseBytes?: number;
+  attempts?: AuditAttemptRecord[];
 }): void {
+  const capture = auditCaptureOf();
   recordAudit({
     ts: new Date().toISOString(),
     userId: "",
@@ -962,7 +1099,9 @@ function recordDirectWriteRow(input: {
     endpointId: input.ingress?.endpointId,
     attemptId: input.ingress?.attemptId,
     ingressKind: input.ingressKind ?? "admission_reject",
-    directWrite: true
+    directWrite: true,
+    argsExec: capture?.execArgs,
+    attempts: input.attempts ?? attemptsForEntry(undefined, capture)
   });
 }
 
@@ -3606,6 +3745,41 @@ function hiveBridgePayload(response: HiveServeResponse): Record<string, unknown>
   };
 }
 
+type TargetStatementFact = {
+  state: "sent" | "unknown" | "not_sent";
+  sentAt?: string;
+  reason?: string;
+};
+
+/**
+ * REQ-0219 D6/D8 — Hive 目标语句 `ExecuteStatement` 的传输边界事实。
+ * SQL 文本本身归 SQL 独立编码（步骤 3），这里只记目标／经由／发出／结果。
+ */
+function noteHiveTargetAttempt(
+  target: TargetStatementFact | null | undefined,
+  via: "direct" | "internal_route",
+  fallbackReason?: string
+): void {
+  if (!target || target.state === "not_sent") {
+    noteAuditAttempt({
+      target: "Hive",
+      via,
+      result: "not_sent",
+      reason: target?.reason ?? fallbackReason,
+      upstream_not_called: true
+    });
+    return;
+  }
+  noteAuditAttempt({
+    target: "Hive",
+    via,
+    ...(target.sentAt ? { sent_at: target.sentAt } : {}),
+    // `unknown` 仍表示 RPC 已发出；是否到达数据库由步骤 3 的 sql_sent 表达。
+    result: "sent",
+    ...(target.reason ? { reason: target.reason } : {})
+  });
+}
+
 /**
  * L25-10 execution wave — after Lucy ACL, divert Hive connections away from KTX.
  * Returns true when the response was already written.
@@ -3688,6 +3862,21 @@ async function maybeWriteHiveDivertedResponse(input: {
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
   }
   if (decision.action === "passthrough_ktx") return false;
+
+  const hiveResult = "response" in decision
+    ? (decision.response as { result?: { targetStatement?: TargetStatementFact } }).result
+    : undefined;
+  const payloadReason = "response" in decision
+    ? (decision.response as { payload?: { reason?: unknown } }).payload?.reason
+    : undefined;
+  const fallbackReason = decision.action === "error"
+    ? decision.reason
+    : typeof payloadReason === "string" ? payloadReason : undefined;
+  noteHiveTargetAttempt(
+    hiveResult?.targetStatement,
+    "direct",
+    fallbackReason
+  );
 
   let payload: Record<string, unknown> =
     decision.action === "error"
@@ -5615,6 +5804,7 @@ async function handlePost(
 ): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const traceContext = new TraceRequestContext(trace);
+  auditCaptureByContext.set(traceContext, { attempts: [] });
   if (admitted.ingress) {
     (traceContext as TraceContextWithIngress).ingress = {
       ...admitted.ingress,
@@ -5625,7 +5815,17 @@ async function handlePost(
   traceContext.ipSource = evidence.ipSource;
   traceContext.trustedSource = evidence.trustedSource;
   traceContext.instrumentResponse(res);
-  await runWithTrace(traceContext, () => handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool));
+  await runWithTrace(traceContext, async () => {
+    try {
+      await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool);
+    } catch (err) {
+      if (err && typeof err === "object") {
+        (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] =
+          auditCaptureByContext.get(traceContext);
+      }
+      throw err;
+    }
+  });
 }
 
 async function handlePostTraced(
@@ -5780,6 +5980,7 @@ async function handlePostTraced(
       return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
     }
     toolArgs = next;
+    setAuditExecArgs(toolArgs);
     if (toolName === "lucy_query") {
       forcedFiltersForAv = current.forcedFilters;
       scopeIntersectionEmpty = isScopeIntersectionEmpty(original, current.forcedFilters);
@@ -5840,6 +6041,7 @@ async function handlePostTraced(
       if (toolArgs !== params?.arguments && params) {
         params.arguments = toolArgs;
       }
+      setAuditExecArgs(toolArgs);
       const args = params?.arguments as Record<string, unknown> | undefined;
       if (args) {
         // Keep only a safe subset of args for logging (Spec 137 — no raw question)
@@ -5855,6 +6057,8 @@ async function handlePostTraced(
       const { queryTables: extractedQueryTables, ...safeQueryMeta } = rawQueryAudit;
       queryMeta = safeQueryMeta;
       queryTables = extractedQueryTables ?? [];
+    } else {
+      setAuditExecArgs(parsed.params);
     }
   } catch {
     // non-JSON body; proxy as-is
@@ -5864,6 +6068,9 @@ async function handlePostTraced(
     entry: Parameters<typeof writeLog>[0],
     sources?: SourceRef[]
   ) => {
+    if (toolArgs !== undefined || argsSummary !== undefined) {
+      setAuditExecArgs(toolArgs ?? parsedRpc?.params);
+    }
     // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
     // The previous bindOpenSessionTurn(...) call here is撤销; do not re-introduce without T00-r2 contract change.
@@ -7214,6 +7421,7 @@ async function buildDenialRepairPayload(
       scopeIntersectionEmpty = isScopeIntersectionEmpty(toolArgs, decision.forcedFilters);
       const record = applyLucyQueryForcedFilters(toolArgs, decision.forcedFilters);
       toolArgs = record;
+      setAuditExecArgs(toolArgs);
       const params = parsedRpc?.params && typeof parsedRpc.params === "object" && !Array.isArray(parsedRpc.params)
         ? parsedRpc.params as Record<string, unknown>
         : undefined;
@@ -9524,6 +9732,7 @@ async function buildDenialRepairPayload(
       return;
     }
     toolArgs = prepared.args;
+    setAuditExecArgs(toolArgs);
     detailQueryAdaptation = prepared.adaptation;
     detailExecutionView = prepared.view;
   }
@@ -10326,6 +10535,7 @@ async function buildDenialRepairPayload(
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
+  const capture: AuditCapture = { attempts: [] };
   const heldSession = resolveOutboundSession(identity, req.headers);
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
@@ -10336,7 +10546,9 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     MCP_UPSTREAM_PATH,
     headersWithOwnedSession(identity, req.headers),
     undefined,
-    heldSession
+    heldSession,
+    undefined,
+    { capture }
   );
   pipeResponse(upstream, res, {
     agentId: identity.userId,
@@ -10360,7 +10572,8 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
       ingressEventId: admitted.ingress?.ingressEventId,
       endpointId: admitted.ingress?.endpointId,
       attemptId: admitted.ingress?.attemptId,
-      ingressKind: req.method === "GET" ? "stream" : "protocol"
+      ingressKind: req.method === "GET" ? "stream" : "protocol",
+      attempts: capture.attempts
     });
   };
   if (res.writableFinished) settle();
@@ -10456,9 +10669,16 @@ export async function forwardAuthorizedLucyQuery(
     maxRows: resolveQueryLimitPolicy(identity.workloadClass).maxLimit
   });
   if (hiveDecision.action === "error") {
+    noteHiveTargetAttempt(undefined, "internal_route", hiveDecision.reason);
     return { ok: false, reason: hiveDecision.reason };
   }
   if (hiveDecision.action === "serve_hive") {
+    const hiveResult = (hiveDecision.response as { result?: { targetStatement?: TargetStatementFact } }).result;
+    noteHiveTargetAttempt(
+      hiveResult?.targetStatement,
+      "internal_route",
+      (hiveDecision.response as { payload?: { reason?: unknown } }).payload?.reason as string | undefined
+    );
     const payload = hiveBridgePayload(hiveDecision.response);
     if (payload.ok === false) {
       return { ok: false, reason: typeof payload.reason === "string" ? payload.reason : "hive_query_failed" };
@@ -10478,7 +10698,10 @@ export async function forwardAuthorizedLucyQuery(
       method: "tools/call",
       params: { name: "sl_query", arguments: lucyQueryUpstreamArgs(outbound, identity.workloadClass) }
     }));
-    const upstream = await forwardToKtx("POST", "/mcp", { "content-type": "application/json" }, body, sessionId, onRequest);
+    const upstream = await forwardToKtx(
+      "POST", "/mcp", { "content-type": "application/json" }, body, sessionId, onRequest,
+      { via: "internal_route" }
+    );
     const text = await readUpstreamBody(upstream);
     if ((upstream.statusCode ?? 200) >= 400) return { ok: false, reason: "execution_interrupted" };
     return {
@@ -10962,6 +11185,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
         await runWithBarrier(barrier, async () => {
           let active: ClientRequest | undefined;
+          const capture: AuditCapture = { attempts: [] };
           const stop = () => active?.destroy();
           res.once("close", stop);
           try {
@@ -10969,7 +11193,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               headersWithOwnedSession(admitted.identity, req.headers), undefined, subscriptionSessionId, (request) => {
                 active = request;
                 if (res.destroyed) request.destroy();
-              });
+              }, { capture });
             const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
             if (upstream.statusCode === 200 && type === "text/event-stream") {
               active?.setTimeout(0);
@@ -10989,7 +11213,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                   ingressEventId: ingressIdentity.ingressEventId,
                   endpointId: ingressIdentity.endpointId,
                   attemptId: ingressIdentity.attemptId,
-                  ingressKind: "stream"
+                  ingressKind: "stream",
+                  attempts: capture.attempts
                 });
               }
               return;
@@ -11017,7 +11242,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                 ingressEventId: ingressIdentity.ingressEventId,
                 endpointId: ingressIdentity.endpointId,
                 attemptId: ingressIdentity.attemptId,
-                ingressKind: "stream"
+                ingressKind: "stream",
+                attempts: capture.attempts
               });
             }
             throw error;
@@ -11089,7 +11315,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           errorDetail: err instanceof BodyTooLargeError ? err.message : "Upstream unavailable",
           requestId: shape?.requestId ?? "",
           responseBytes: Buffer.byteLength(responseBody),
-          ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject"
+          ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject",
+          attempts: attemptsFromError(err)
         });
       } else if (ingress) {
         recordAudit({
@@ -11104,7 +11331,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           ingressEventId: ingress.ingressEventId,
           endpointId: ingress.endpointId,
           attemptId: ingress.attemptId,
-          ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "protocol"
+          ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "protocol",
+          attempts: attemptsFromError(err)
         });
       }
     }

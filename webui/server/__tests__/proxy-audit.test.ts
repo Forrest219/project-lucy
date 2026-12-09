@@ -108,7 +108,9 @@ describe("proxy audit log", () => {
         "skill_file_version",
         "skill_action",
         "skill_roles_allowed",
-        "matched_role_id"
+        "matched_role_id",
+        "args_exec",
+        "attempts"
       ]));
       const turnColumns = migratedDb.prepare("PRAGMA table_info(conversation_turns)").all() as Array<{ name: string }>;
       expect(turnColumns.map((column) => column.name)).toContain("session_id");

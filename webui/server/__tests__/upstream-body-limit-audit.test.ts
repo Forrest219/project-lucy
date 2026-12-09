@@ -227,6 +227,9 @@ describe("REQ-0218 T08 — 上游体限额早退审计", () => {
       expect(row.tool).toBe("lucy_query");
       expect(row.call_access_class).toBe("probe");
       expect(row.lucy_turn_id).toMatch(/^lucy_rec_/);
+      const attempts = JSON.parse(String(row.attempts)) as Array<Record<string, unknown>>;
+      expect(attempts).toHaveLength(1);
+      expect(attempts[0]).toMatchObject({ target: "KTX", via: "direct", result: "sent" });
 
       const db = new Database(auditDbPath, { readonly: true });
       try {
