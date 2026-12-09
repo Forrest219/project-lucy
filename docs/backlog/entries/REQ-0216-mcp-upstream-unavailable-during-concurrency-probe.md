@@ -25,6 +25,15 @@
 
 - 不改 REQ-0192 分档合同；不放宽并发上限；不修改 `@kaelio/ktx` 上游源码；不以本条阻挡 REQ-0192 S5。
 
+## 2026-12-09 补充证据（现场单次串行 `-32003`）
+
+- 来源：[现场报告交叉验证记录](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md) §5。客户 `v0.40.0` 单进程实例上，`hive-1` 带度量与分段的**单次串行**查询返回 `KTX upstream unavailable (-32003, upstream_unavailable)`，同一轮 `hive-jd` 带度量查询成功。
+- 与本条原范围的差别：本条原记录的是 9 路并发探针下的 `-32003`；客户这次按取证流水看是单次串行调用。**这只能说明同一错误族在非并发场景也出现过，不足以据此确认是连接级归因或重试语义问题**，不扩大本条范围；取得上游日志与连接状态后，再与 [REQ-0208](REQ-0208-mcp-workload-source-isolation.md)、[REQ-0213](REQ-0213-high-pressure-hardening.md) 一并判定归属。
+- 未复现：lab 中未碰到该错误。要定性须客户提供该次调用前后的 KTX 上游日志与 `hive-1` 连接状态。
+- 2026-12-09 第二次现场回报：同一表 `hive-1.dm_user_register_retain_d` 的带度量查询，两次独立串行调用均在约 120 秒（A4 为 120683 ms）后返回 `-32003`，更像上游超时而非并发。仍无上游日志，不定因；外部错误只写 `upstream_unavailable`，看不出是超时。证据见底稿 §8 F8。
+- 2026-12-09 逐表探查：`hive-jd` 带度量 `count` 聚合（限 5 行、带 `dt` 过滤）约 33 秒后返回 `errCode = 2, detailMessage = Timeout`（Doris 上游报文透传），而 15:59 同表带分组聚合曾 4.9 秒成功；其余 5 张表聚合均 1.5–4.7 秒成功。外部 Hive 表聚合耗时不稳，见底稿 §10 H2。
+- 不改变本条非目标：不放宽并发上限，不修改 `@kaelio/ktx` 上游源码。
+
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)

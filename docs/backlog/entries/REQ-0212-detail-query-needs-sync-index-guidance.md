@@ -24,6 +24,31 @@
 
 - 不放宽 `field_exposure_unavailable` 的拒绝语义，不改 ACL、字段暴露或行策略。
 
+## 2026-12-09 补充证据与范围（现场转述 `v0.40.0` 单进程）
+
+- 来源：[现场报告交叉验证记录](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md)。据客户转述（版本与单进程未获原始证据）`v0.40.0` 单进程实例上，所有连接的无度量明细同时报 `field_exposure_unavailable`，度量查询正常，与本条现象同类。lab 中令基线所指发布的 `semanticExecutionStatus` 未确认可复现完全一致的报错，`POST /api/semantic-assets/reindex` 后立即恢复。客户现场的真实成因待其回报：基线 `releaseId`、对应发布记录的状态字段、`serving-generation.json` 的代次与准入模式、执行门禁等完整读数（清单见底稿 §5 第 1 项）。
+- 并入的范围（均**不放宽拒绝语义**）：
+  1. **拒绝原因码可见**：在拒绝响应的 `data` 中返回已脱敏的具体原因码（不含路径、不含内部标识），使现场能区分「未同步索引」「恢复未关闭」「激活或执行未确认」「服务代次不一致」等情形。
+  2. **诊断不误读**：`lucy_explain_query` 自 REQ-0183 D-G6 起与执行共用同一规划器，会返回顶层 `allowed:true` 与内嵌 `detailPlanning.available:false`，并带同样笼统的 `detail_reason`。改进方向是让该处也带上述脱敏原因码，并降低顶层 `allowed:true` 被误读为「明细可成交」的风险；不改变规划与拒绝本身。
+  3. **运行时状态可见**：提出需求，即 `runtime-status` 应能体现发布权威判定结果，避免「全绿但明细全拒」。**该公共载体的主责归属由 [REQ-0209](REQ-0209-service-level-observability.md) 裁定**，本条不预先占有。
+- 委托人 2026-12-09 裁定：「发布状态未确认」类拒绝**维持 REQ-0183／本条契约，不自动恢复**；只改善诊断与指引，不引入读时自愈或自动重新校验。
+- 未验证：本条原始触发场景（新来源从未索引）本次未测。lab 的 E5 状态为人为构造，不等于客户现场成因；客户须回报的核对项见交叉验证记录 §5。
+- 说明：本补充只增加证据与需求提议，不改写本条原有边界与非目标。
+
+- **2026-12-09 第二次现场回报**：客户版本钉为 `v0.40.0` 标签提交；7 个连接全部无度量明细拒绝且 6 分钟内稳定；发布列表全绿（`published／confirmed／recoveryRequired=false`）而基线所指记录缺 `semanticExecutionStatus`。lab 复现了同构表现（见底稿 §8 E9）。补充：客户最近 20 条发布均为 Schema Manifest 上传（不写执行层确认、不推进基线），它们不是基线所指记录；客户系从 `0.30.0` 一步升到 `v0.40.0`（发布权威链 12-03 才引入），遗留基线是否成立待判别（底稿 §9）。含义：管理侧「已发布且已确认」与问数侧「明细全拒」互相矛盾而无任何提示；`next_step` 只会让 Agent 再读源与再 explain，对结果无效；`retryable:true` 也与现场不符。是否进入本条范围（让管理侧看到「问数侧发布权威未证明」及具体检查项）待委托人裁定，不改变「不自动恢复」裁决。
+
+- **2026-12-09 逐表探查补充**：7 个连接各 1 张表全部被拒，可见范围内无例外，近期是否被上传 Manifest 无影响（底稿 §10 H1）。发布记录接口显示上限 100 且基线所指发布不受保留保护；Manifest 上传每次追加一条记录，客户一天 92 条，存在把基线所指记录挤出文件、致 `release_missing` 的风险（源码可证，客户是否发生未证）。这是一个独立于「升级遗留基线」的候选缺陷，是否并入本条或另立条目待委托人裁定。
+
+- **2026-12-09 界面截图补充**：客户基线早于 12-03（待发布 23 项含 12-03 已发布的 `hive-jd/idm_mk_*`），且保留窗口内无任何带 `reindex` 的记录；基线所指发布最可能已被 100 条保留上限挤出（`release_missing`），lab 删去基线所指记录可逐字复现现场表现（底稿 §11 E10）。更正：发布历史对缺执行层状态的记录显示灰色「问数面未核验」，并非无提示。候选范围：基线所指发布不受保留保护；Manifest 上传批量追加挤出基线记录；`release_missing` 等原因在管理侧可见。是否并入本条待委托人裁定。
+
+- **2026-12-09 OPS 探查补充**（后台真实问询：ops 角色如何得知已上传的语义、Wiki、Skill 是否需要 reindex；题库 [OPS-N-05](../../roadmap/lucy-20261209-platform-ops-askable-question-bank.md) 的能力缺口已移交 REQ-0228，见下）：
+  - 现状：MCP 稳定面无 reindex 状态／队列／触发工具，也无 `needsReindex` 判定；`lucy_freshness` 只给 `semanticLayerUpdatedAt`，`physicalDataUpdatedAt` 为 `null`。权威状态在管理 API（发布历史 `reindexStatus`、`POST /api/semantic-assets/reindex`），ops 角色够不到。OPS 只能用「元数据时间早于 YAML 变更时间」做推断。
+  - 与本条关系：这是同一缺口的运维侧——合法的 ops 用户无法在不借助 admin 凭据的前提下，判断问数故障是否由「未同步索引／发布权威未证明」引起。
+  - **承接（委托人 2026-12-09 授权整体分工）**：ops 经 MCP 读取 reindex 结果、待同步量、发布权威与执行层状态、语义／Wiki／Skill 库存等**只读探针缺口**，原列 O-1～O-5 与 wiki 明细、触发 reindex 两个待裁项，已整体移交 [REQ-0228](REQ-0228-ops-observability-and-control-surface.md) 与其 [Spec §9](../../specs/lucy-20261209-ops-observability-control-surface-spec.md)（分工 SOT）；发布权威判定口径归 [REQ-0225](REQ-0225-publish-authority-observability-and-recovery.md)。**本条不再保留探针清单，避免第二套口径。**
+  - 本条保留：面向 Agent 的拒绝文案、`next_step`／`retryable` 诚实性，以及管理侧「问数侧发布权威未证明」提示中与 Agent 引导相关的部分（见下「分工裁定」）。
+
+- **2026-12-09 分工裁定**：委托人决定新建 [REQ-0225](REQ-0225-publish-authority-observability-and-recovery.md) 承载发布权威的基线保护、Manifest 上传不挤出基线记录、升级自检、手动重建索引状态显示与影响范围核对原因；本条保留面向 Agent 的拒绝文案、`next_step`／`retryable` 的诚实性，以及管理侧「问数侧发布权威未证明」提示中与 Agent 引导相关的部分。上文「是否并入本条待委托人裁定」两处，以本条裁定为准。
+
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
