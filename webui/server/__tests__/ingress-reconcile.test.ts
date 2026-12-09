@@ -704,6 +704,43 @@ describe("REQ-0219 D4 canonical ledger window (read-only)", () => {
     expect(rowsRead).toBeLessThan(1_500);
   });
 
+  it("D3: a window over the row cap fails explicitly instead of looping on a truncating checkpoint", async () => {
+    const events = Array.from({ length: 30 }, (_, index) => receivedEvent(index + 1));
+    const result = await readIngressLedgerWindow(fakeLedgerStore(events), WINDOW_START, WINDOW_END, {
+      batchSize: 10,
+      maxReceived: 25,
+      yield: async () => {}
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error("expected window_too_large");
+    expect(result.reason).toBe("window_too_large");
+    expect(result.resume).toBeUndefined();
+  });
+
+  it("D3: a corrupt persisted resume payload is discarded whole, not read as an empty prefix", () => {
+    const database = createAuditDb();
+    try {
+      runIngressReconcileWindow(database, {
+        windowStartMs: WINDOW_START,
+        windowEndMs: WINDOW_END,
+        nowMs: SETTLED_NOW,
+        retentionCutoffMs: WINDOW_START,
+        ledgerEntries: [],
+        windowMaxLedgerSeq: 7,
+        liveOperationIds: new Set(),
+        readBudgetExceeded: true,
+        resume: { afterSeq: 4, maxLedgerSeq: 7, stage: "events", received: [receivedEvent(1)], lastSeq: {}, lastSeqOffset: 0 }
+      });
+      expect(readIngressReconcileWindow(database, WINDOW_START)?.resume?.afterSeq).toBe(4);
+      database
+        .prepare("UPDATE ingress_reconcile_window SET resume_received_json = '{not json'")
+        .run();
+      expect(readIngressReconcileWindow(database, WINDOW_START)?.resume).toBeUndefined();
+    } finally {
+      database.close();
+    }
+  });
+
   it("D3: persists a bounded resume cursor on the window row and clears it once settled", async () => {
     const events = Array.from({ length: 7 }, (_, index) => receivedEvent(index + 1));
     const store = fakeLedgerStore(events);

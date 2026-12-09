@@ -24,8 +24,12 @@ export const INGRESS_LEDGER_READ_BATCH_SIZE = 500;
 export const INGRESS_LEDGER_READ_BUDGET_MS = 1_000;
 /** Clock skew tolerance when seeking a window start on the seq primary key. */
 export const INGRESS_LEDGER_SEEK_RETREAT_SEQ = INGRESS_LEDGER_READ_BATCH_SIZE;
-/** Upper bound for the in-memory resume `received` array; overflow checkpoints. */
-export const INGRESS_RESUME_RECEIVED_MAX = 1_000;
+/**
+ * Hard cap on in-window ingress rows held by one window read. Overflow fails the
+ * read as `window_too_large` (explicit pending) instead of truncating: a
+ * truncating checkpoint would resume with a full array and never progress.
+ */
+export const INGRESS_RESUME_RECEIVED_MAX = 50_000;
 
 /** Persistent per-window summary. Bounded by the §2.4 "reconcile results" row. */
 export const INGRESS_RECONCILE_TABLE = "ingress_reconcile_window";
@@ -324,23 +328,38 @@ function parseJsonKeys(raw: string): string[] {
   }
 }
 
-function parseResumeReceived(raw: string): SecurityEvent[] {
+/** Corrupt or partially invalid payload returns undefined so the whole resume is discarded. */
+function parseResumeReceived(raw: string): SecurityEvent[] | undefined {
   try {
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (value): value is SecurityEvent =>
-          typeof value === "object" &&
-          value !== null &&
-          typeof (value as SecurityEvent).seq === "number" &&
-          typeof (value as SecurityEvent).operationId === "string" &&
-          typeof (value as SecurityEvent).createdAt === "number"
-      )
-      .slice(0, INGRESS_RESUME_RECEIVED_MAX);
+    if (!Array.isArray(parsed) || parsed.length > INGRESS_RESUME_RECEIVED_MAX) return undefined;
+    const valid = parsed.every(
+      (value) =>
+        typeof value === "object" &&
+        value !== null &&
+        typeof (value as SecurityEvent).seq === "number" &&
+        typeof (value as SecurityEvent).operationId === "string" &&
+        typeof (value as SecurityEvent).createdAt === "number"
+    );
+    return valid ? (parsed as SecurityEvent[]) : undefined;
   } catch {
-    return [];
+    return undefined;
   }
+}
+
+/** Persist only the fields the window read consumes; keeps the row small. */
+function compactResumeReceived(received: ReadonlyArray<SecurityEvent>): string {
+  return JSON.stringify(
+    received.map((event) => ({
+      seq: event.seq,
+      operationId: event.operationId,
+      createdAt: event.createdAt,
+      actor: event.actor,
+      actorType: event.actorType,
+      endpointId: event.endpointId,
+      resultSummary: event.resultSummary
+    }))
+  );
 }
 
 function parseLastSeq(raw: string): Record<string, number> {
@@ -359,6 +378,8 @@ function parseLastSeq(raw: string): Record<string, number> {
 
 function rowToSummary(row: Record<string, unknown>): IngressReconcileSummary {
   const resumeSeq = row.resume_seq === null || row.resume_seq === undefined ? undefined : Number(row.resume_seq);
+  const resumeReceived =
+    resumeSeq === undefined ? undefined : parseResumeReceived(String(row.resume_received_json ?? "[]"));
   return {
     windowStartMs: Number(row.window_start_ms),
     windowEndMs: Number(row.window_end_ms),
@@ -381,13 +402,13 @@ function rowToSummary(row: Record<string, unknown>): IngressReconcileSummary {
       row.settled_at_ms === null || row.settled_at_ms === undefined ? undefined : Number(row.settled_at_ms),
     updatedAtMs: Number(row.updated_at_ms ?? 0),
     resume:
-      resumeSeq === undefined || resumeSeq === null
+      resumeSeq === undefined || resumeReceived === undefined
         ? undefined
         : {
             afterSeq: resumeSeq,
             maxLedgerSeq: Number(row.resume_max_ledger_seq ?? 0),
             stage: String(row.resume_stage ?? "events") === "last_seq" ? "last_seq" : "events",
-            received: parseResumeReceived(String(row.resume_received_json ?? "[]")),
+            received: resumeReceived,
             lastSeq: parseLastSeq(String(row.resume_last_seq_json ?? "{}")),
             lastSeqOffset: Number(row.resume_last_seq_offset ?? 0)
           }
@@ -465,7 +486,7 @@ function persistSummary(database: Database.Database, summary: IngressReconcileSu
       resumeSeq: summary.resume?.afterSeq ?? null,
       resumeMaxLedgerSeq: summary.resume?.maxLedgerSeq ?? null,
       resumeStage: summary.resume?.stage ?? null,
-      resumeReceivedJson: summary.resume ? JSON.stringify(summary.resume.received) : null,
+      resumeReceivedJson: summary.resume ? compactResumeReceived(summary.resume.received) : null,
       resumeLastSeqJson: summary.resume ? JSON.stringify(summary.resume.lastSeq) : null,
       resumeLastSeqOffset: summary.resume?.lastSeqOffset ?? null
     });
@@ -645,6 +666,8 @@ export type IngressLedgerReadOptions = {
   now?: () => number;
   yield?: () => Promise<void>;
   resume?: IngressLedgerReadResume;
+  /** Cap on in-window ingress rows for one read; overflow returns `window_too_large`. */
+  maxReceived?: number;
   /** Test hook: number of ledger rows returned by each seq-range read. */
   onRowsRead?: (rows: number) => void;
 };
@@ -687,6 +710,7 @@ export async function readIngressLedgerWindow(
   const yieldToEventLoop =
     options.yield ?? (() => new Promise<void>((resolve) => setImmediate(resolve)));
   const startedAt = now();
+  const maxReceived = options.maxReceived ?? INGRESS_RESUME_RECEIVED_MAX;
 
   const resume = options.resume;
   const max = store.maxEventSeq();
@@ -747,10 +771,8 @@ export async function readIngressLedgerWindow(
         received.push(event);
       }
       afterSeq = events.value[events.value.length - 1]!.seq;
-      if (received.length > INGRESS_RESUME_RECEIVED_MAX) {
-        received.length = INGRESS_RESUME_RECEIVED_MAX;
-        afterSeq = received[received.length - 1]!.seq;
-        return checkpoint("read_budget_exceeded", afterSeq);
+      if (received.length > maxReceived) {
+        return { ok: false, reason: "window_too_large" };
       }
       if (events.value.length < batchSize) break;
       if (pastWindowEnd && endLookahead-- <= 0) break;
