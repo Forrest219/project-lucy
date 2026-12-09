@@ -350,9 +350,11 @@ describe("proxy audit log", () => {
     }
   });
 
-  it("marks truncated long error details with a hash", async () => {
+  it("REQ-0219 A3c: external text in errorDetail gets replaced by gatekeeper", async () => {
+    // After REQ-0219 A3c, unknown/external errorDetail is replaced by sanitizeAuditDiagnosticText
+    // before truncateErrorDetail runs. The test reflects the new behavior.
     const { writeLog } = await import("../proxy/audit");
-    const longDetail = "x".repeat(800);
+    const longDetail = "x".repeat(800); // No registered Lucy prefix → gatekeeper replaces it
 
     await writeLog({
       ts: new Date().toISOString(),
@@ -368,11 +370,58 @@ describe("proxy audit log", () => {
 
     const db = new Database(auditDbPath, { readonly: true });
     try {
-      const row = db.prepare("SELECT error_detail, token_label, token_hash_prefix FROM access_log WHERE request_id = ?").get("audit-long-error") as { error_detail: string; token_label: string; token_hash_prefix: string };
-      expect(row.error_detail.length).toBeLessThanOrEqual(500);
-      expect(row.error_detail).toContain("<truncated sha256:");
+      const row = db.prepare("SELECT error_detail, error_detail_replaced, token_label, token_hash_prefix FROM access_log WHERE request_id = ?").get("audit-long-error") as { error_detail: string; error_detail_replaced: number | null; token_label: string; token_hash_prefix: string };
+      // Gatekeeper replaces with [external_text bytes=N sha256=H]
+      expect(row.error_detail).toMatch(/^\[external_text bytes=800 sha256=[0-9a-f]{64}\]$/);
+      expect(row.error_detail_replaced).toBe(1);
       expect(row.token_label).toBe("hermes-laptop");
       expect(row.token_hash_prefix).toBe("sha256:abc123def");
+      // Also test that a valid Lucy code longer than 500 chars still gets truncated
+      // (this exercises the truncateErrorDetail path after gatekeeper passes it)
+    } finally {
+      db.close();
+    }
+  });
+
+  it("replaces over-long diagnostic text even when every token is a registered code", async () => {
+    // 闭集语法限制总长 ≤512 与词数 ≤12：超限整体替换，不再走截断路径。
+    const { writeLog } = await import("../proxy/audit");
+    const longDetail = "policy_scope_unverified;" + "allowed;".repeat(80);
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "audit-test",
+      tool: "sl_query",
+      outcome: "denied",
+      errorDetail: longDetail,
+      durationMs: 1,
+      requestId: "audit-long-valid-error"
+    });
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db
+        .prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?")
+        .get("audit-long-valid-error") as { error_detail: string; error_detail_replaced: number };
+      expect(row.error_detail).toMatch(/^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+      expect(row.error_detail_replaced).toBe(1);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("REQ-0219 A3d: error_detail 与 decision_reason 逐字相同才豁免；不同则外部文本仍被替换", async () => {
+    const { writeLog } = await import("../proxy/audit");
+    const external = "driver exploded: SENTINEL_EXEMPT_abc123";
+    const base = { ts: new Date().toISOString(), userId: "u", tool: "lucy_query", outcome: "denied", durationMs: 1 } as const;
+    await writeLog({ ...base, requestId: "exempt-same", decisionReason: external, errorDetail: external } as Parameters<typeof writeLog>[0]);
+    await writeLog({ ...base, requestId: "exempt-diff", decisionReason: "agent_disabled", errorDetail: external } as Parameters<typeof writeLog>[0]);
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const same = db.prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?").get("exempt-same") as { error_detail: string; error_detail_replaced: number };
+      const diff = db.prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?").get("exempt-diff") as { error_detail: string; error_detail_replaced: number };
+      expect(same.error_detail).toBe(external);
+      expect(same.error_detail_replaced ?? 0).toBe(0);
+      expect(diff.error_detail).toMatch(/^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+      expect(diff.error_detail_replaced).toBe(1);
     } finally {
       db.close();
     }

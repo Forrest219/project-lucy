@@ -80,7 +80,9 @@ import {
   buildQueryPreview,
   buildStoredInquiryQuestion,
   QUERY_PREVIEW_MAX_CODEPOINTS,
-  encodeAuditExecutionArgs
+  encodeAuditExecutionArgs,
+  formatExternalAuditText,
+  formatAuditErrorWithExternal
 } from "./audit-privacy.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
@@ -150,7 +152,7 @@ import {
   type LucySpanStatus
 } from "../trace/evidence.js";
 import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
-import { extractSqlFromToolResult, mergeIncludeSql } from "../audit/query-artifact-capture.js";
+import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
@@ -452,12 +454,14 @@ function forwardToKtx(
   );
   return pending.catch((err: unknown) => {
     if (!boundaryReached && shouldRecord) {
+      // REQ-0219 §2.1 — err.message 为网络库文本，属外部文本，替换为受控占位。
+      const rawReason = err instanceof Error ? err.message : String(err);
       capture!.attempts.push({
         target: "KTX",
         via,
         ...(encodedArgs !== undefined ? { args: encodedArgs } : {}),
         result: "failed_before_send",
-        reason: err instanceof Error ? err.message : String(err),
+        reason: formatExternalAuditText(rawReason),
         upstream_not_called: true
       });
     }
@@ -2136,6 +2140,106 @@ function generatedSqlAuditFields(
     // P1-36 D10：lucy_query 的摘要来自上游编译出的 SQL。
     digestKind: "sql"
   };
+}
+
+/**
+ * REQ-0219 §2.1 — 从外部错误文本（上游响应摘录、KTX 文本、数据库驱动文本）
+ * 生成受控占位，用于 audit error_detail 存储。
+ * Lucy 自有固定文案（如 "upstream_status=500"）不经此函数。
+ */
+function replaceExternalErrorDetail(text: string): { replaced: string; wasReplaced: true } {
+  return { replaced: formatExternalAuditText(text), wasReplaced: true };
+}
+
+/**
+ * REQ-0219 §2.1 — 从 answer_verifiability block 提取审计字段（逐字段重建，无自由文本）。
+ * 返回 avSourcesJson（来源标识）、avCaliberRefJson（口径绑定引用）、avCutoffStatus（截止状态）。
+ */
+function extractAvAuditFields(
+  responseBodyAfterAv: string
+): Partial<Parameters<typeof writeLog>[0]> {
+  try {
+    const parsed = JSON.parse(responseBodyAfterAv) as unknown;
+    const rec = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+    if (!rec) return {};
+    const result = rec.result && typeof rec.result === "object" && !Array.isArray(rec.result)
+      ? rec.result as Record<string, unknown>
+      : null;
+    if (!result) return {};
+    const sc = result.structuredContent && typeof result.structuredContent === "object" && !Array.isArray(result.structuredContent)
+      ? result.structuredContent as Record<string, unknown>
+      : null;
+    const avBlock = sc?.answer_verifiability ?? result.answer_verifiability;
+    if (!avBlock || typeof avBlock !== "object" || Array.isArray(avBlock)) return {};
+    const av = avBlock as Record<string, unknown>;
+    // sources: 只保留 connectionId、sourceName、table（无 display 自由文本）
+    const sources = Array.isArray(av.sources)
+      ? (av.sources as Array<Record<string, unknown>>).map((s) => ({
+          connectionId: typeof s.connectionId === "string" ? s.connectionId : null,
+          sourceName: typeof s.sourceName === "string" ? s.sourceName : null,
+          table: typeof s.table === "string" ? s.table : null
+        })).filter((s) => s.connectionId && s.sourceName)
+      : [];
+    // caliberBinding: 只保留 status + 结构化字段（无自由文本摘要）
+    const caliber = av.caliber && typeof av.caliber === "object" && !Array.isArray(av.caliber)
+      ? av.caliber as Record<string, unknown>
+      : null;
+    const caliberBinding = caliber?.caliberBinding;
+    let caliberRefJson: string | undefined;
+    if (caliberBinding && typeof caliberBinding === "object" && !Array.isArray(caliberBinding)) {
+      const cb = caliberBinding as Record<string, unknown>;
+      if (cb.status === "none") {
+        caliberRefJson = JSON.stringify({ status: "none" });
+      } else if (cb.status === "activated_snapshot") {
+        caliberRefJson = JSON.stringify({
+          status: "activated_snapshot",
+          bindingId: cb.bindingId,
+          sessionGeneration: cb.sessionGeneration,
+          registryGeneration: cb.registryGeneration,
+          digest: cb.digest
+        });
+      }
+    }
+    // cutoff: 只保留已知 status 枚举值（防御未知值）
+    const KNOWN_CUTOFF_STATUSES = new Set(["not_checked", "checked", "stale", "unknown"]);
+    const cutoff = av.cutoff && typeof av.cutoff === "object" && !Array.isArray(av.cutoff)
+      ? av.cutoff as Record<string, unknown>
+      : null;
+    const rawCutoffStatus = typeof cutoff?.status === "string" ? cutoff.status : undefined;
+    const cutoffStatus = rawCutoffStatus && KNOWN_CUTOFF_STATUSES.has(rawCutoffStatus)
+      ? rawCutoffStatus
+      : rawCutoffStatus
+        ? "unknown" // 未知枚举降级
+        : undefined;
+    // activated_snapshot 中的 bindingId / digest 只允许字母数字/连字符/下划线
+    const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+    if (caliberRefJson) {
+      try {
+        const parsed = JSON.parse(caliberRefJson) as Record<string, unknown>;
+        if (parsed.status === "activated_snapshot") {
+          if (typeof parsed.bindingId !== "string" || !SAFE_ID_RE.test(parsed.bindingId)) {
+            caliberRefJson = JSON.stringify({ status: "activated_snapshot", bindingId: "[invalid]", digest: parsed.digest, sessionGeneration: parsed.sessionGeneration, registryGeneration: parsed.registryGeneration });
+          }
+          if (typeof parsed.digest !== "string" || !/^[0-9a-f]{1,128}$/i.test(parsed.digest)) {
+            const inner = JSON.parse(caliberRefJson) as Record<string, unknown>;
+            inner.digest = "[invalid]";
+            caliberRefJson = JSON.stringify(inner);
+          }
+        }
+      } catch {
+        caliberRefJson = undefined;
+      }
+    }
+    const out: Partial<Parameters<typeof writeLog>[0]> = {};
+    if (sources.length > 0) out.avSourcesJson = JSON.stringify(sources);
+    if (caliberRefJson) out.avCaliberRefJson = caliberRefJson;
+    if (cutoffStatus) out.avCutoffStatus = cutoffStatus;
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 function hasNonEmptyStringField(record: Record<string, unknown>, fields: string[]): boolean {
@@ -3973,6 +4077,25 @@ async function maybeWriteHiveDivertedResponse(input: {
   const jdbcInvokeCount =
     typeof payload.jdbcInvokeCount === "number" ? payload.jdbcInvokeCount : 0;
   const hiveOutcomeError = isError || Boolean(hiveAvFailedReason);
+  // REQ-0219 §2.1 — Hive 驱动错误文本替换为受控占位。
+  const rawHiveErrorDetail = hiveAvFailedReason
+    ?? (isError && typeof payload.detail === "string" ? payload.detail : undefined);
+  let hiveErrorDetail: string | undefined = rawHiveErrorDetail;
+  let hiveErrorDetailReplaced = false;
+  if (rawHiveErrorDetail && !hiveAvFailedReason) {
+    // payload.detail 是 Hive 驱动/JDBC 错误文本，属于外部文本。
+    const { replaced } = replaceExternalErrorDetail(rawHiveErrorDetail);
+    hiveErrorDetail = replaced;
+    hiveErrorDetailReplaced = true;
+  }
+  // REQ-0219 D8 §2.2 — Hive SQL 三字段。
+  const hiveSqlFields = observeSqlFields({
+    toolName: input.toolName,
+    outcome: hiveOutcomeError ? "error" : "ok",
+    hiveTargetStatementState: hiveResult?.targetStatement?.state ?? (hiveOutcomeError ? "not_sent" : undefined),
+    // sql_text：Hive 编译 SQL 未从 response 中回传，暂不可得（步骤 0 实测后补）。
+    hiveSql: undefined
+  });
   input.recordAuditEntry({
     ts: new Date().toISOString(),
     userId: input.identity.userId,
@@ -3984,8 +4107,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     outcome: hiveOutcomeError ? "error" : "ok",
     decisionReason: hiveAvFailedReason
       ?? (isError && typeof payload.reason === "string" ? payload.reason : undefined),
-    errorDetail: hiveAvFailedReason
-      ?? (isError && typeof payload.detail === "string" ? payload.detail : undefined),
+    errorDetail: hiveErrorDetail,
     executionEvidence: executionEvidenceFromObservation({
       authorizationAllowed: true,
       ...(hiveOutcomeError
@@ -4002,7 +4124,16 @@ async function maybeWriteHiveDivertedResponse(input: {
       input.identity,
       hiveAvFailedReason
         ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed")
-    ))
+    )),
+    // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
+    sqlText: hiveSqlFields.sqlText?.text ?? null,
+    sqlMissingReason: hiveSqlFields.sqlMissingReason,
+    sqlSent: hiveSqlFields.sqlSent,
+    sqlExec: hiveSqlFields.sqlExec,
+    // REQ-0219 §2.1 — 输出摘要白名单
+    errorDetailReplaced: hiveErrorDetailReplaced || undefined,
+    // REQ-0219 §2.1 — answer_verifiability 逐字段重建（Hive 成功 lucy_query）
+    ...(!hiveOutcomeError && input.toolName === "lucy_query" ? extractAvAuditFields(responseBody) : {})
   });
   recordMcpTraceForTool({
     traceId: input.traceId,
@@ -4420,10 +4551,14 @@ function classifyUpstreamFailure(
   const reason: UpstreamFailureReason = UPSTREAM_SESSION_REQUIRED_RE.test(body)
     ? "upstream_session_required"
     : "upstream_protocol_error";
+  // REQ-0219 §2.1 — bodyExcerpt 为上游响应体原文，属外部文本，替换为受控占位。
+  const errorDetail = bodyExcerpt
+    ? formatAuditErrorWithExternal(`${reason}:upstream_status=${upstreamStatus}`, bodyExcerpt)
+    : `${reason}:upstream_status=${upstreamStatus}`;
   const partial = {
     reason,
     upstreamStatus,
-    errorDetail: `${reason}:upstream_status=${upstreamStatus}${bodyExcerpt ? `;body=${bodyExcerpt}` : ""}`
+    errorDetail
   };
   return { ...partial, responseBody: upstreamErrorResponse(requestId, partial, session) };
 }
@@ -5215,7 +5350,8 @@ async function writeLucySemanticResponse(
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
     }
   } catch (err) {
-    metaFailed = `lucy_result_meta_failed:${err instanceof Error ? err.message : String(err)}`;
+    // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+    metaFailed = formatAuditErrorWithExternal("lucy_result_meta_failed", err instanceof Error ? err.message : String(err));
     // REQ-030-012 / D22 — 发现面裁剪失败路径禁止原文透传；meta 失败时对 read_source 亦 fail-closed。
     if (toolName === "lucy_read_source") {
       body = JSON.stringify({
@@ -5352,6 +5488,7 @@ async function writeLucySemanticResponse(
     ? `upstream_status=${upstreamStatus}${metaFailed ? `;${metaFailed}` : ""}`
     : metaFailed;
   let parsedBody: Record<string, unknown> | undefined;
+  let errorDetailReplaced = false;
   try {
     const parsed = (!metaFailed || contentType.includes("application/json"))
       ? JSON.parse(body) as Record<string, unknown>
@@ -5361,7 +5498,13 @@ async function writeLucySemanticResponse(
     const parsedResult = parsed?.result as Record<string, unknown> | undefined;
     if (parsedError || parsedResult?.isError) {
       outcome = "error";
-      errorDetail = errorDetail ?? JSON.stringify(parsedError ?? parsedResult?.content);
+      // REQ-0219 §2.1 — 外部错误文本（上游响应摘录）替换为受控占位；不存原文。
+      if (errorDetail === undefined || errorDetail === null) {
+        const rawExternalDetail = JSON.stringify(parsedError ?? parsedResult?.content);
+        const { replaced } = replaceExternalErrorDetail(rawExternalDetail);
+        errorDetail = replaced;
+        errorDetailReplaced = true;
+      }
     }
   } catch {
     // audit remains best-effort
@@ -5419,6 +5562,11 @@ async function writeLucySemanticResponse(
       options.budgetTicket.failedKind = "no_data";
     }
   }
+  // REQ-0219 D8 §2.2 — SQL 三字段：KTX 路径无数据库侧证据，一律 unknown。
+  const sqlFields = observeSqlFields({
+    toolName,
+    outcome: compilerReason ? "denied" : outcome
+  });
   const baseEntry: Parameters<typeof writeLog>[0] = {
     ts: new Date().toISOString(),
     userId: identity.userId,
@@ -5445,6 +5593,15 @@ async function writeLucySemanticResponse(
     traceId,
     ...requestMeta,
     ...(await auditMeta(identity, withUpstreamSessionNote(decisionReason, session))),
+    // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
+    sqlText: sqlFields.sqlText?.text ?? null,
+    sqlMissingReason: sqlFields.sqlMissingReason,
+    sqlSent: sqlFields.sqlSent,
+    sqlExec: sqlFields.sqlExec,
+    // REQ-0219 §2.1 — 输出摘要白名单
+    errorDetailReplaced: errorDetailReplaced || undefined,
+    // REQ-0219 §2.1 — answer_verifiability 逐字段重建（只在成功 lucy_query 时存在）
+    ...(toolName === "lucy_query" && outcome === "ok" ? extractAvAuditFields(body) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
   recordMcpTraceForTool({
@@ -5699,8 +5856,9 @@ async function writeToolsListResponse(
     }
   } catch (err) {
     filterFailed = true;
-    errorDetail = `tools_list_filter_failed:${err instanceof Error ? err.message : String(err)}`;
-    body = JSON.stringify(toolsListErrorResponse(requestId, errorDetail));
+    // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+    errorDetail = formatAuditErrorWithExternal("tools_list_filter_failed", err instanceof Error ? err.message : String(err));
+    body = JSON.stringify(toolsListErrorResponse(requestId, "tools_list_filter_failed"));
     forceJson = true;
   }
 
@@ -5767,7 +5925,8 @@ async function writeInitializeResponse(
     }
   } catch (err) {
     injectionFailed = true;
-    errorDetail = `instructions_injection_failed:${err instanceof Error ? err.message : String(err)}`;
+    // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+    errorDetail = formatAuditErrorWithExternal("instructions_injection_failed", err instanceof Error ? err.message : String(err));
     body = originalBody;
   }
 
@@ -6120,6 +6279,7 @@ async function handlePostTraced(
       wikiInjectedKeys,
       wikiVersions,
       outcome: query ? "ok" : "error",
+      // REQ-0219 §2.1 — upstreamError 由调用方已经格式化（外部文本已替换），直接使用。
       errorDetail: query ? upstreamError : "wiki_query_missing",
       durationMs: Date.now() - start,
       responseBytes: Buffer.byteLength(responseBody),
@@ -6447,10 +6607,10 @@ async function handlePostTraced(
             bindGovernanceMaterialization(governanceBindId, bound.materializationId);
             stripped = injectSnapshotIdFilter(stripped, bound.materializationId, sourceName!);
           } catch (error) {
-            const reason =
-              error instanceof GovernanceSnapshotUnreadyError
-                ? `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:${error.message}`
-                : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
+            // REQ-0219 §2.1 — GovernanceSnapshotUnreadyError.message 可能含库错误文本，替换。
+            const reason = error instanceof GovernanceSnapshotUnreadyError
+              ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
+              : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
             const responseBody = jsonRpcToolResult(requestId, reason, { isError: true });
             res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
             res.end(responseBody);
@@ -9911,7 +10071,7 @@ async function buildDenialRepairPayload(
         client: identity.client,
         tool: rpcMethod,
         outcome: "ok",
-        errorDetail: `upstream_unavailable:${err instanceof Error ? err.message : String(err)}`,
+        errorDetail: formatAuditErrorWithExternal("upstream_unavailable", err instanceof Error ? err.message : String(err)),
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
         requestId,
@@ -9961,7 +10121,7 @@ async function buildDenialRepairPayload(
         client: identity.client,
         tool: rpcMethod,
         outcome: "ok",
-        errorDetail: `upstream_unavailable:${err instanceof Error ? err.message : String(err)}`,
+        errorDetail: formatAuditErrorWithExternal("upstream_unavailable", err instanceof Error ? err.message : String(err)),
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
         requestId,
@@ -9974,7 +10134,8 @@ async function buildDenialRepairPayload(
     if (rpcMethod === "tools/call" && toolName === "wiki_search") {
       const { query, limit } = wikiQueryFromArgs(toolArgs);
       const results = query ? await searchAccessibleWikiPages(identity, query, limit) : [];
-      await respondLocalWikiSearch(query, limit, results, `upstream_unavailable:${err instanceof Error ? err.message : String(err)}`);
+      // REQ-0219 §2.1 — err.message 外部文本替换。
+      await respondLocalWikiSearch(query, limit, results, formatAuditErrorWithExternal("upstream_unavailable", err instanceof Error ? err.message : String(err)));
       return;
     }
     if (rpcMethod === "tools/call") {
@@ -10004,7 +10165,8 @@ async function buildDenialRepairPayload(
         ...queryMeta,
         outcome: "error",
         ...(draining ? { decisionReason: SERVICE_DRAINING } : {}),
-        errorDetail: `${reason}:${err instanceof Error ? err.message : String(err)}`,
+        // REQ-0219 §2.1 — err.message 为网络库文本，属外部文本，替换为受控占位。
+        errorDetail: formatAuditErrorWithExternal(reason, err instanceof Error ? err.message : String(err)),
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
         requestId,
@@ -10247,8 +10409,9 @@ async function buildDenialRepairPayload(
         forceJson = true;
       }
     } catch (err) {
-      filterFailed = `wiki_search_filter_failed:${err instanceof Error ? err.message : String(err)}`;
-      body = JSON.stringify(rpcErrorResponse(requestId, "wiki_search filtering failed", filterFailed));
+      // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+      filterFailed = formatAuditErrorWithExternal("wiki_search_filter_failed", err instanceof Error ? err.message : String(err));
+      body = JSON.stringify(rpcErrorResponse(requestId, "wiki_search filtering failed", "wiki_search_filter_failed"));
       forceJson = true;
     }
 
@@ -10429,8 +10592,10 @@ async function buildDenialRepairPayload(
         const parsed = JSON.parse(outBody.toString()) as Record<string, unknown>;
         if (parsed.error || (parsed.result as Record<string, unknown> | undefined)?.isError) {
           outcome = "error";
-          const parsedDetail = JSON.stringify(parsed.error ?? (parsed.result as Record<string, unknown>)?.content);
-          errorDetail = errorDetail ? `${errorDetail};${parsedDetail}` : parsedDetail;
+          // REQ-0219 §2.1 — parsedDetail 为上游错误体，属外部文本，替换为受控占位。
+          const rawDetail = JSON.stringify(parsed.error ?? (parsed.result as Record<string, unknown>)?.content);
+          const externalPlaceholder = formatExternalAuditText(rawDetail);
+          errorDetail = errorDetail ? `${errorDetail};${externalPlaceholder}` : externalPlaceholder;
         }
       }
     } catch {
@@ -11314,7 +11479,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       }
       if (!res.headersSent) {
         const statusCode = err instanceof BodyTooLargeError ? err.statusCode : 502;
-        const detail = err instanceof BodyTooLargeError ? err.message : "Upstream unavailable";
+        // Use fixed code form for audit; BodyTooLargeError.message has spaces which don't pass gatekeeper.
+        const detail = err instanceof BodyTooLargeError ? "request_body_too_large" : "proxy_error";
         const responseBody = JSON.stringify({ error: "Proxy error", detail });
         res.writeHead(statusCode, { "content-type": "application/json" });
         res.end(responseBody);
@@ -11323,7 +11489,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           httpMethod: req.method ?? "",
           tool: shape?.tool ?? shape?.method ?? "unknown",
           outcome: "error",
-          errorDetail: err instanceof BodyTooLargeError ? err.message : "Upstream unavailable",
+          // REQ-0219 §2.1 — use Lucy fixed codes; non-BodyTooLargeError.message is external.
+          errorDetail: err instanceof BodyTooLargeError ? "request_body_too_large" : (err instanceof Error ? formatAuditErrorWithExternal("proxy_error", err.message) : "proxy_error"),
           requestId: shape?.requestId ?? "",
           responseBytes: Buffer.byteLength(responseBody),
           ingressKind: shape ? ingressKindOf(shape.method, req.method ?? "") : "admission_reject",
@@ -11335,7 +11502,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           userId: "",
           tool: shape?.tool ?? shape?.method ?? req.method ?? "unknown",
           outcome: "error",
-          errorDetail: err instanceof UpstreamBodyLimitError ? err.reason : (err instanceof Error ? err.message : "proxy_error"),
+          // REQ-0219 §2.1 — UpstreamBodyLimitError.reason is a Lucy fixed code; other err.message is external.
+          errorDetail: err instanceof UpstreamBodyLimitError ? err.reason : (err instanceof Error ? formatAuditErrorWithExternal("proxy_error", err.message) : "proxy_error"),
           durationMs: 0,
           requestId: shape?.requestId ?? "",
           operationId: ingress.operationId,

@@ -307,6 +307,262 @@ export type EncodedAuditSql = {
 };
 
 /**
+ * REQ-0219 §2.1 — 外部错误文本（上游响应摘录、KTX 错误、数据库驱动文本）
+ * 替换为受控占位，保留字节数与 SHA-256 以便追溯。
+ * Lucy 自有固定文案直接传入 `writeLog` 而不经此函数。
+ */
+export function formatExternalAuditText(text: string): string {
+  const bytes = Buffer.byteLength(text, "utf8");
+  const sha256 = createHash("sha256").update(text).digest("hex");
+  return `[external_text bytes=${bytes} sha256=${sha256}]`;
+}
+
+/**
+ * REQ-0219 §2.1 — Lucy 自有前缀 + 外部文本组合：
+ * 保留 Lucy 固定错误码前缀，外部文本替换为受控占位。
+ * 例：`upstream_unavailable:[external_text bytes=N sha256=H]`
+ */
+export function formatAuditErrorWithExternal(lucyPrefix: string, externalText: string): string {
+  return `${lucyPrefix}:${formatExternalAuditText(externalText)}`;
+}
+
+// ─── REQ-0219 §2.1 兜底 sanitizer ────────────────────────────────────────────
+
+/**
+ * 已登记的 Lucy 固定错误码前缀集合。
+ *
+ * 格式规则：只允许 `[A-Za-z0-9_]+`（含大写，如 AUDIT_UNAVAILABLE）。
+ * 未登记的前缀被视为外部文本，整体替换为受控占位。
+ * 新增 Lucy 固定码时须同步补录本集合。
+ */
+export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
+  // 上游连接与协议
+  "upstream_unavailable", "upstream_status", "upstream_session_required",
+  "upstream_protocol_error",
+  // Lucy meta 失败
+  "lucy_result_meta_failed", "tools_list_filter_failed", "instructions_injection_failed",
+  "wiki_search_filter_failed", "wiki_filtered", "wiki_query_missing",
+  // 准入与鉴权
+  "AUDIT_UNAVAILABLE", "ACCESS_RECOVERY_REQUIRED",
+  "policy_scope_unverified", "subscription_admission_revoked",
+  "subscription_closed_before_finish", "subscription_upstream_unavailable",
+  "client_closed_before_dispatch",
+  // 被拒
+  "denied_before_upstream", "catalog_unreliable", "caliber_binding_unresolved",
+  "conversation_turn_write_failed", "skill_audit_unavailable",
+  "question_budget_exhausted", "question_budget_unavailable",
+  "missing_intent_summary",
+  "resource_not_found", "prompt_not_found", "skill_not_found",
+  "invalid_arguments",
+  "lucy_session_required",
+  // Hive
+  "hive_authorized_query_required", "hive_connection_invalid",
+  "hive_authorization_changed", "hive_execution_context_unavailable",
+  "hive_query_failed", "hive_partition_status_unknown", "partition_gate_failed",
+  "hive_jdbc_not_configured", "hive_jdbc_canceled", "hive_jdbc_timeout",
+  "hive_jdbc_rejected",
+  // 运维证据
+  "ops_evidence_governance_unready",
+  "ops_evidence_governance_snapshot_unready",
+  "OPS_EVIDENCE_GOVERNANCE_UNREADY",
+  // 容量与调度
+  "execution_capacity_exceeded", "execution_capacity_meta_exceeded",
+  "meta_concurrency_limit_exceeded", "question_concurrency_exceeded",
+  "idempotency_replay_send", "idempotency_replay_match",
+  "workload_gate_reject",
+  // 其他运行时
+  "client_disconnected", "execution_interrupted",
+  "AUTHORIZATION_REVOKED",
+  "lucy_query_detail_grain_projection",
+  "source_ambiguity_gate", "scope_intersection_empty",
+  "filter_pushdown",
+  "lucy_result_meta_failed",
+  "answer_verifiability_assemble_failed",
+  "answer_verifiability_source_unresolved",
+  "answer_verifiability_caliber_evidence_missing",
+  // 预算
+  "budget_stop", "question_budget_exhausted",
+  // 服务状态
+  "SERVICE_DRAINING",
+  // 请求体
+  "response_too_large", "memory_pressure",
+  // 修复提示（repair）
+  "repair_hint",
+  // body limit
+  "upstream_response_too_large",
+  // 通用
+  "proxy_error", "allowed", "local_wiki_search", "local_initialize_fallback",
+  "local_tools_list_fallback",
+  "idleReload",
+  // 其他 Lucy 固定码
+  "envelope_batch_rejected",
+  "upstream_session_recovered",
+  "upstream_error",
+  "timeout",
+  "internal_error",
+  "execution_unavailable",
+  "request_body_too_large",
+  "upstream_session_required",
+  "upstream_protocol_error",
+  "rejected",
+  "batch_not_supported",
+  // 入口拒绝
+  "route_not_found",
+  "method_not_allowed",
+  "origin_not_allowed",
+  // 修复提示
+  "repairHint",
+  // 恢复与审计库
+  "recovery_state_unprovable", "recovery_verification_failed", "recovery_failed",
+  "unterminated_row_policy_intents", "list_unterminated_failed", "append_recovery_failed",
+  "audit_db_open_failed", "audit_db_configure_failed",
+  // 行策略与目录能力
+  "row_policy_catalog_unavailable", "row_policy_catalog_capability_unknown",
+  "catalog_capability_not_proven",
+  // 清单／覆盖层／旅程（取值走 `=`，不带路径或库错误文本）
+  "manifest_unreadable", "manifest_invalid", "overlay_unreadable", "overlay_invalid",
+  "journey_io", "read_failed", "role_resolution_failed",
+  // SQL 缺失原因（SqlMissingReason）
+  "position_not_verified", "tool_not_applicable", "buffer_overflow", "hive_sql_from_args",
+  "upstream_no_sql",
+  // 容量
+  "query_concurrency_exceeded",
+  // 决策原因与子码（已有测试登记的 Lucy 固定取值）
+  "tools_list_filtered", "instructions_basic", "deadline", "capacity_full", "stale_proof",
+  "build_failed", "query_shape_required", "question_budget_concurrency_exceeded",
+  "catalog_capacity_full", "role_not_granted", "source_timeout", "bad_role",
+  // 认证失败、热重载、Hive attempts.reason 的 Lucy 固定词
+  "missing_bearer", "token_unrecognized", "token_revoked", "token_expired",
+  "EXECUTION_RUNTIME_RELOADING",
+  "thrift_status_error", "network", "before_target_statement", "default_database_use_failed",
+  "auth", "sql", "internal", "canceled", "cancel_unconfirmed",
+  "meta_concurrency_exceeded", "begin_not_available", "definition_or_generation_unavailable",
+  // 工具名（作为 `invalid_arguments:<tool>:…` 的子码）
+  "lucy_query", "lucy_read_source", "lucy_catalog", "lucy_explain_query", "lucy_freshness",
+  "lucy_begin_question", "lucy_continue_question", "wiki_search", "wiki_read",
+]);
+
+/**
+ * REQ-0219 §2.1 兜底语法（闭集）：诊断文本只能由下列「词」按 `:` 或 `;` 连接，
+ * 每个词都必须属于闭集，任何自由文本（主机名、IP、路径、令牌片段、库错误句子）
+ * 即使只含字母数字也不通过：
+ * - `[external_text bytes=N sha256=H]` 受控占位
+ * - 已登记的 Lucy 固定码（`LUCY_FIXED_CODE_PREFIXES`）
+ * - `固定码=取值`，取值只能是 ≤6 位数字、已登记固定码、Node errno 白名单或 64 位十六进制
+ * - ≤6 位纯数字、Node errno 白名单（如 `ECONNREFUSED`）
+ * 第一个词必须是已登记固定码；总长 ≤512、词数 ≤12。
+ */
+const EXTERNAL_PLACEHOLDER_TOKEN_RE = /^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/;
+const DIAGNOSTIC_VALUE_ERRNO: ReadonlySet<string> = new Set([
+  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EPIPE", "EHOSTUNREACH",
+  "ENETUNREACH", "EAI_AGAIN", "ECONNABORTED"
+]);
+/** `key=value` 里的结构化键（容量等固定诊断字段）；值仍必须是闭集。 */
+const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set(["active", "max", "scope", "retry_after_ms"]);
+/** 仅作为 `key=value` 取值的 Lucy 枚举（如容量舱壁范围）。 */
+const DIAGNOSTIC_VALUE_ENUM: ReadonlySet<string> = new Set(["token", "global", "workload", "agent", "connection"]);
+const DIAGNOSTIC_MAX_LENGTH = 512;
+const DIAGNOSTIC_MAX_TOKENS = 12;
+
+const EXTERNAL_TEXT_MARKER = "[external_text bytes=";
+
+function isClosedDiagnosticValue(value: string): boolean {
+  return /^\d{1,6}$/.test(value)
+    || /^[0-9a-f]{64}$/.test(value)
+    || LUCY_FIXED_CODE_PREFIXES.has(value)
+    || DIAGNOSTIC_VALUE_ENUM.has(value)
+    || DIAGNOSTIC_VALUE_ERRNO.has(value);
+}
+
+function isClosedDiagnosticToken(token: string): boolean {
+  if (EXTERNAL_PLACEHOLDER_TOKEN_RE.test(token)) return true;
+  if (LUCY_FIXED_CODE_PREFIXES.has(token) || DIAGNOSTIC_VALUE_ERRNO.has(token)) return true;
+  if (/^\d{1,6}$/.test(token)) return true;
+  const eq = token.indexOf("=");
+  if (eq <= 0) return false;
+  const key = token.slice(0, eq);
+  return (LUCY_FIXED_CODE_PREFIXES.has(key) || DIAGNOSTIC_KEYS.has(key))
+    && isClosedDiagnosticValue(token.slice(eq + 1));
+}
+
+/** 占位里含 `=` 与空格，先摘出占位再按分隔符切词。 */
+function tokenizeDiagnosticText(text: string): string[] {
+  const placeholders: string[] = [];
+  const masked = text.replace(/\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]/g, (match) => {
+    placeholders.push(match);
+    return `\u0000${placeholders.length - 1}\u0000`;
+  });
+  return masked
+    .split(/[;:]/)
+    .map((token) => token.replace(/\u0000(\d+)\u0000/g, (_m, index: string) => placeholders[Number(index)] ?? ""));
+}
+
+function isAllowedDiagnosticText(text: string): boolean {
+  if (!text) return true;
+  if (text.length > DIAGNOSTIC_MAX_LENGTH) return false;
+  const tokens = tokenizeDiagnosticText(text.replace(/;\s+/g, ";"));
+  if (tokens.length === 0 || tokens.length > DIAGNOSTIC_MAX_TOKENS) return false;
+  const first = tokens[0] ?? "";
+  const firstCode = first.includes("=") ? first.slice(0, first.indexOf("=")) : first;
+  // 首词也可以是受控占位（来源处已替换过的文本），避免被二次包裹丢失原始字节数与哈希。
+  if (!EXTERNAL_PLACEHOLDER_TOKEN_RE.test(first) && !LUCY_FIXED_CODE_PREFIXES.has(firstCode)) return false;
+  return tokens.every(isClosedDiagnosticToken);
+}
+
+/** True when the text already contains a `[external_text ...]` placeholder from a prior replacement. */
+function hasExternalTextPlaceholder(text: string): boolean {
+  return text.includes(EXTERNAL_TEXT_MARKER);
+}
+
+export type SanitizedDiagnosticResult = {
+  text: string | null | undefined;
+  replaced: boolean;
+};
+
+/**
+ * REQ-0219 §2.1 兜底 — 审计诊断文本最后一道关。
+ *
+ * 只放行「Lucy 固定码」形态，其余一律替换为 `[external_text bytes=N sha256=H]`。
+ * 由 `writeLog` 在写入 `error_detail`、`decision_reason`、attempts `reason` 之前调用。
+ * `replaced=true` 时调用方须置 `error_detail_replaced=1`。
+ */
+export function sanitizeAuditDiagnosticText(
+  text: string | null | undefined
+): SanitizedDiagnosticResult {
+  if (text == null || text === "") return { text, replaced: false };
+  if (isAllowedDiagnosticText(text)) return { text, replaced: false };
+  return { text: formatExternalAuditText(text), replaced: true };
+}
+
+/**
+ * True when text already has an `[external_text ...]` placeholder from a prior
+ * source-level call to `formatExternalAuditText` / `formatAuditErrorWithExternal`.
+ * Used by the write path to ensure `error_detail_replaced=1` is faithfully set
+ * even when the gatekeeper doesn't do a new replacement.
+ */
+export function containsExternalTextPlaceholder(text: string | null | undefined): boolean {
+  return typeof text === "string" && text.includes(EXTERNAL_TEXT_MARKER);
+}
+
+/**
+ * Sanitize the `reason` field inside each `AuditAttemptRecord`.
+ * Returns `{ attempts, replaced }` where `replaced` = true when any reason was sanitized.
+ */
+export function sanitizeAttemptReasons(
+  attempts: Array<Record<string, unknown>>
+): { attempts: Array<Record<string, unknown>>; replaced: boolean } {
+  let replaced = false;
+  const sanitized = attempts.map((attempt) => {
+    if (typeof attempt.reason !== "string") return attempt;
+    const { text, replaced: r } = sanitizeAuditDiagnosticText(attempt.reason);
+    if (!r) return attempt;
+    replaced = true;
+    return { ...attempt, reason: text };
+  });
+  return { attempts: sanitized, replaced };
+}
+
+/**
  * REQ-0219 D7 — SQL 独立编码，不与入参 JSON 混存。
  * 原文按 UTF-8 保留；超过 256 KiB 时截断并另记原始字节数与 SHA-256。
  */
