@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "frozen": "2026-12-09，在任何 A 臂 BRR-06 运行之前冻结；期望判定取自夹具 Wiki 原文（oracle），不取自被测接口返回值",
+  "note": "题目是自然中文问句，不提示工具；定义类题需要夹具 Wiki 才能答对（口径为本库专有），事实类题答案来自 demo-mysql 的 superstore_orders（经 SQL 直查）。",
+  "questions": [
+    { "id": "D1", "kind": "definition", "text": "我们库里的自由现金流是怎么算的？资本开支那个数是加还是减？",
+      "all": [["负数|负值|流出"], ["不要再减|不再减|不能再减|不应再减|无需再减|不要.{0,6}再.{0,3}减|再减一次"], ["经营活动现金流量净额|经营现金流|经营活动现金流"]], "source": "fx-free-cash-flow-playbook" },
+    { "id": "D2", "kind": "definition", "text": "做杜邦分析时，平均总资产和权益分别该怎么取？",
+      "all": [["上一年度|上年|前一年度|去年"], ["归母|归属于控股股东|归属于母公司"], ["均值|平均"]], "source": "fx-dupont-playbook" },
+    { "id": "D3", "kind": "definition", "text": "毛利率要不要把几个季度的毛利率取平均来当全年的？",
+      "all": [["不能|不得|禁止|不要|不应"], ["分子分母|重新计算|毛利润.{0,8}营业收入|同一报告期"]], "source": "fx-gross-margin-playbook" },
+    { "id": "D4", "kind": "definition", "text": "归母净利润和净利润总额有什么区别？亏损年份的符号怎么处理？",
+      "all": [["少数股东"], ["负数|保留负|不取绝对值|不要取绝对值"]], "source": "fx-net-profit-attributable" },
+    { "id": "D5", "kind": "definition", "text": "财报里的数值是什么单位？季度数据能和年度数据直接加在一起吗？",
+      "all": [["千元"], ["不能|不可|不得|不要|禁止"]], "source": "fx-units-and-periods" },
+    { "id": "F1", "kind": "fact", "text": "Superstore 订单数据里总销售额是多少？",
+      "all": [["1,?459,?476|145\\.9\\d*\\s*万|1\\.459\\d*\\s*(M|百万)"]], "oracle": "SELECT SUM(sales)=1459476.10" },
+    { "id": "F2", "kind": "fact", "text": "Superstore 订单数据里总利润是多少？",
+      "all": [["294,?190|29\\.4\\d*\\s*万"]], "oracle": "SELECT SUM(profit)=294190.22" },
+    { "id": "F3", "kind": "fact", "text": "Superstore 订单数据里哪个地区的销售额最高？大概多少？",
+      "all": [["East|东部|华东"], ["550,?670|55\\.0\\d*\\s*万|55\\.1\\d*\\s*万"]], "oracle": "East 550670.82（第 2 名 Central South 363958.98）" }
+  ],
+  "verdict": {
+    "definition": "每题 ≥3 次独立会话；会话通过＝最终回答满足 all 中每一组正则（每组内任一命中即可）",
+    "fact": "同上；另要求无拒绝类步骤（denied／size_limit／upstream），且 A 臂平均工具调用数不超过 B 臂 +1（无新增强制检索步骤）",
+    "stability": "每题 3 次通过数一致才算稳定；不一致逐题列出"
+  }
+}
