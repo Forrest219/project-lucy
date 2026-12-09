@@ -1,0 +1,15 @@
+2026-12-09T12:29:39.096Z LUCY_CATALOG_CACHE_DISABLED set: false
+2026-12-09T12:29:42.435Z success: proxy restarted pid 300->10024 gen 2->3 in 3281 ms
+2026-12-09T12:29:42.525Z success: 10/10 ok, byte-equal 10/10, ms 89,88,89,89,88,88,89,89,89,89
+2026-12-09T12:29:45.893Z serial: proxy restarted pid 10024->10089 gen 3->4 in 3313 ms
+2026-12-09T12:29:45.919Z serial cold single: 26 ms, byte-equal to success group true
+2026-12-09T12:29:49.848Z cancel-1: proxy restarted pid 10089->10205 gen 4->5 in 3877 ms
+2026-12-09T12:29:54.265Z cancel attempt 1: delay 20 ms, victim audit {"request_id":"w1a3m-cancel1-3","outcome":"error","error_detail":"client_disconnected","ts":"2026-12-09T12:29:49.881Z"}, others ok true, byte-equal true → PASS
+{
+  "success": {
+    "allOk": true,
+    "allByteEqual": true
+  },
+  "serialMs": 26,
+  "cancel": "PASS"
+}

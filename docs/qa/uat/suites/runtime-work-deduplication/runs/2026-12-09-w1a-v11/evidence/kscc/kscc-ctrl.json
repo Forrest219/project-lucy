@@ -1,0 +1,50 @@
+{
+  "summary": {
+    "label": "ctrl",
+    "startedAt": "2026-12-09T13:20:11.996Z",
+    "endedAt": "2026-12-09T13:20:29.875Z",
+    "n": 1,
+    "kscc": "1.3.8",
+    "model": "default",
+    "completed": 1,
+    "correct": 0,
+    "resultMs": {
+      "p50": 17753,
+      "p95": 17753,
+      "max": 17753
+    },
+    "firstToolMs": {
+      "max": 5344
+    },
+    "mcpNotConnected": [],
+    "toolErrors": []
+  },
+  "runs": [
+    {
+      "agentId": "uat_ks_ctrl",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 17879,
+      "firstToolMs": 5344,
+      "resultMs": 17753,
+      "resultIsError": false,
+      "numTurns": 3,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source"
+      ],
+      "lucyQueryCalls": 0,
+      "toolErrors": [],
+      "correct": false,
+      "missing": [
+        "Central South",
+        "East",
+        "Northeast",
+        "Southwest"
+      ],
+      "answer": "抱歉，无法完成查询：本会话的 lucy MCP 工具面板中只有 `lucy_catalog`、`lucy_read_source`、`connection_list` 和 `lucy_continue_question`，**没有提供 `lucy_query` 工具**，因此我无法实际执行 SQL 聚合，也不能凭空编造各区域的订单数。\n\n已确认的口径信息（来自 `lucy_read_source`）：\n- 表：`dataforai.superstore_orders`（demo-mysql 连接）\n- 订单数指标 `order_count` 的标准口径为 `count(distinct order_id)`\n- 基础过滤条件为 `is_deleted = 0`\n\n如需恢复查询能力，请确认 lucy 代理是否应为本会话暴露 `lucy_query` 工具，暴露后我即可按上述口径返回各区域的订单数结果。",
+      "stderrTail": ""
+    }
+  ]
+}

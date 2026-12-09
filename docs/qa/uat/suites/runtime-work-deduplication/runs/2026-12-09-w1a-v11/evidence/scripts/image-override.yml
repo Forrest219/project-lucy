@@ -1,0 +1,6 @@
+# UAT REQ-0173 v1.1 W1a — pin the candidate image (4d98f4c1, sha256:92806a4e…) for the isolated scale stack.
+services:
+  lucy-data-init:
+    image: project-lucy:w1a-4d98f4c1
+  lucy:
+    image: project-lucy:w1a-4d98f4c1

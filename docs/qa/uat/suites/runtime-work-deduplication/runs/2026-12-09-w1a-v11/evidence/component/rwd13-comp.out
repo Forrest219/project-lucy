@@ -1,0 +1,11 @@
+$ (webui@4d98f4c1) npx vitest run server/__tests__/catalog-cache-single-flight.test.ts
+
+ RUN  v4.1.9 /private/tmp/lucy-w1a-4d98f4c1/webui
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  20:00:29
+   Duration  1.15s (transform 408ms, setup 104ms, import 505ms, tests 468ms, environment 0ms)
+
+exit=0

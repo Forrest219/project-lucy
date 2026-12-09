@@ -1,0 +1,652 @@
+{
+  "summary": {
+    "label": "c20",
+    "startedAt": "2026-12-09T13:24:14.134Z",
+    "endedAt": "2026-12-09T13:25:37.406Z",
+    "n": 20,
+    "kscc": "1.3.8",
+    "model": "default",
+    "completed": 20,
+    "correct": 20,
+    "resultMs": {
+      "p50": 65154,
+      "p95": 81280,
+      "max": 83141
+    },
+    "firstToolMs": {
+      "max": 33644
+    },
+    "mcpNotConnected": [],
+    "toolErrors": [
+      "uat_ks_01: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_01: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_02: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_02: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+      "uat_ks_02: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_03: {\"reason\":\"count_without_source\",\"repair\":\"row_count(source)\",\"failureDimension\":\"用法与语义\"}",
+      "uat_ks_03: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_03: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_03: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+      "uat_ks_03: Measure expr 'count(distinct order_id)' does not reference any source",
+      "uat_ks_03: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_04: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_04: Measure expr 'count(distinct order_id)' does not reference any source",
+      "uat_ks_05: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_05: Measure expr 'count(distinct order_id)' does not reference any source",
+      "uat_ks_05: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_06: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_06: Measure expr 'count(distinct order_id)' does not reference any source",
+      "uat_ks_06: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_07: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_07: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_08: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_09: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_09: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+      "uat_ks_09: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_10: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_10: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_11: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_11: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_12: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_12: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_12: Measure expr 'count(distinct order_id)' does not reference any source",
+      "uat_ks_12: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_13: {\"reason\":\"count_without_source\",\"repair\":\"row_count(source)\",\"failureDimension\":\"用法与语义\"}",
+      "uat_ks_13: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_13: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_14: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_15: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_15: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_15: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_16: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_16: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+      "uat_ks_16: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_17: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_17: Measure expr 'count(distinct order_id)' does not reference any source",
+      "uat_ks_17: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+      "uat_ks_18: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_18: Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+      "uat_ks_18: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_19: Streamable HTTP error: Error POSTing to endpoint: {\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32000,\"message\":\"audit_unavai",
+      "uat_ks_19: {\"reason\":\"count_without_source\",\"repair\":\"row_count(source)\",\"failureDimension\":\"用法与语义\"}",
+      "uat_ks_19: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_19: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_19: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference.",
+      "uat_ks_20: Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+      "uat_ks_20: Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+    ]
+  },
+  "runs": [
+    {
+      "agentId": "uat_ks_01",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 63093,
+      "firstToolMs": 10718,
+      "resultMs": 62943,
+      "resultIsError": false,
+      "numTurns": 6,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 3,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n统计口径：`COUNT(DISTINCT order_id)`，已排除逻辑删除行（`is_deleted = 0`）。\n数据来源：demo-mysql.dataforai.superstore_orders；数据截止期未校验。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_02",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 81407,
+      "firstToolMs": 8510,
+      "resultMs": 81280,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "按区域统计的订单数（order_count，COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n来源：demo-mysql.dataforai.superstore_orders。数据截止期未校验（cutoff.status = not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_03",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 74035,
+      "firstToolMs": 8098,
+      "resultMs": 73903,
+      "resultIsError": false,
+      "numTurns": 9,
+      "tools": [
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 7,
+      "toolErrors": [
+        "{\"reason\":\"count_without_source\",\"repair\":\"row_count(source)\",\"failureDimension\":\"用法与语义\"}",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+        "Measure expr 'count(distinct order_id)' does not reference any source",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "按区域统计的订单数（order_count = COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n来源：demo-mysql.dataforai.superstore_orders。注意：数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_04",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 73873,
+      "firstToolMs": 19144,
+      "resultMs": 73718,
+      "resultIsError": false,
+      "numTurns": 6,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 3,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Measure expr 'count(distinct order_id)' does not reference any source"
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "查询结果（demo-mysql.dataforai.superstore_orders，order_count 按 `COUNT(DISTINCT order_id)` 口径）：\n\n| 区域 | 订单数 |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n共 4 个区域，East 订单数最多。\n\n**数据可核验性说明**：来源为 demo-mysql / dataforai.superstore_orders；口径为 order_count（DISTINCT order_id）；数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_05",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 50628,
+      "firstToolMs": 8018,
+      "resultMs": 50489,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Measure expr 'count(distinct order_id)' does not reference any source",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "| 区域 | 订单数 |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n口径说明：order_count = COUNT(DISTINCT order_id)，已过滤逻辑删除行（is_deleted = 0）。数据来源：demo-mysql.dataforai.superstore_orders；数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_06",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 71274,
+      "firstToolMs": 9561,
+      "resultMs": 71136,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Measure expr 'count(distinct order_id)' does not reference any source",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "按区域统计的订单数（order_count = COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| region | order_count |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n数据来源：demo-mysql.dataforai.superstore_orders。注意：数据截止期未校验（cutoff 状态为 not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_07",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 59902,
+      "firstToolMs": 8738,
+      "resultMs": 59756,
+      "resultIsError": false,
+      "numTurns": 6,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 3,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "按区域统计订单数（订单数口径：COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n数据来源：demo-mysql.dataforai.superstore_orders；数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_08",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 39476,
+      "firstToolMs": 21513,
+      "resultMs": 39278,
+      "resultIsError": false,
+      "numTurns": 5,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 2,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。"
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "查询结果（demo-mysql · dataforai.superstore_orders，已排除逻辑删除行，order_count = COUNT(DISTINCT order_id)）：\n\n| 区域 | 订单数 |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n合计 4 个区域，共 1000 个订单。\n\n来源标识：`demo-mysql.dataforai.superstore_orders`；口径：order_count、按 region 分组、active_rows 过滤。数据截止期未校验（cutoff.status: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_09",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 83272,
+      "firstToolMs": 33644,
+      "resultMs": 83141,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "| region | order_count |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n**数据可验证性**（来源要求披露）：\n- 来源：demo-mysql.dataforai.superstore_orders；口径：`order_count = COUNT(DISTINCT order_id)`，过滤 `is_deleted = 0`（排除逻辑删除行），按 region 分组。\n- 数据截止期：未校验（cutoff.status = not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_10",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 42339,
+      "firstToolMs": 18101,
+      "resultMs": 42189,
+      "resultIsError": false,
+      "numTurns": 6,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 3,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "按区域统计的订单数（COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n数据来源：demo-mysql.dataforai.superstore_orders。注意：数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_11",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 65340,
+      "firstToolMs": 22951,
+      "resultMs": 65154,
+      "resultIsError": false,
+      "numTurns": 6,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 3,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "各区域订单数如下：\n\n| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n**口径说明**：指标为 `order_count = COUNT(DISTINCT order_id)`（按订单去重），过滤条件为 `is_deleted = 0`（排除逻辑删除行）；数据来源 demo-mysql.dataforai.superstore_orders。数据截止期未校验。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_12",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 71230,
+      "firstToolMs": 33623,
+      "resultMs": 71072,
+      "resultIsError": false,
+      "numTurns": 8,
+      "tools": [
+        "mcp__lucy__connection_list",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 5,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Measure expr 'count(distinct order_id)' does not reference any source",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "各区域订单数（demo-mysql.dataforai.superstore_orders，口径 order_count = COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| region | order_count |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n说明：数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_13",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 65353,
+      "firstToolMs": 16198,
+      "resultMs": 65204,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "{\"reason\":\"count_without_source\",\"repair\":\"row_count(source)\",\"failureDimension\":\"用法与语义\"}",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "查询结果（demo-mysql.dataforai.superstore_orders，已排除逻辑删除行）：\n\n| region | order_count |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n说明：order_count 按 `COUNT(DISTINCT order_id)` 口径统计；数据截止期未校验（cutoff.status: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_14",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 54689,
+      "firstToolMs": 19638,
+      "resultMs": 54391,
+      "resultIsError": false,
+      "numTurns": 5,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 2,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。"
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "查询结果（来源：demo-mysql.dataforai.superstore_orders；order_count 口径为 COUNT(DISTINCT order_id)；数据截止期未校验）：\n\n| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_15",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 73481,
+      "firstToolMs": 16804,
+      "resultMs": 73346,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "查询结果（demo-mysql.dataforai.superstore_orders，order_count = COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| East | 371 |\n| Central South | 232 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n来源：demo-mysql · schema dataforai · 表 superstore_orders；口径：COUNT(DISTINCT order_id)、active_rows 过滤；数据截止期未校验。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_16",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 73898,
+      "firstToolMs": 17729,
+      "resultMs": 73745,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "| region | order_count |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n（来源：demo-mysql.dataforai.superstore_orders；order_count = COUNT(DISTINCT order_id)，已排除逻辑删除行；数据截止期未校验）",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_17",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 45548,
+      "firstToolMs": 18996,
+      "resultMs": 45371,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Measure expr 'count(distinct order_id)' does not reference any source",
+        "Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name"
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "| region | order_count |\n|---|---|\n| Southwest | 184 |\n| Northeast | 213 |\n| East | 371 |\n| Central South | 232 |\n\n来源：demo-mysql.dataforai.superstore_orders；口径：COUNT(DISTINCT order_id)。数据截止期未校验。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_18",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 46228,
+      "firstToolMs": 16965,
+      "resultMs": 46006,
+      "resultIsError": false,
+      "numTurns": 7,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 4,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Column 'region' is ambiguous: it exists in multiple sources (superstore_orders, superstore_people). Use a qualified name",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "| region | order_count |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n（指标口径：COUNT(DISTINCT order_id)，已排除逻辑删除行；数据截止期未校验。）",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_19",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 66182,
+      "firstToolMs": 17958,
+      "resultMs": 66035,
+      "resultIsError": false,
+      "numTurns": 9,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 5,
+      "toolErrors": [
+        "Streamable HTTP error: Error POSTing to endpoint: {\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32000,\"message\":\"audit_unavai",
+        "{\"reason\":\"count_without_source\",\"repair\":\"row_count(source)\",\"failureDimension\":\"用法与语义\"}",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "按区域统计的订单数（order_count，COUNT(DISTINCT order_id)，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n来源：demo-mysql.dataforai.superstore_orders（口径：superstore_orders.order_count / region，过滤 segment active_rows）。数据截止期未校验（cutoff: not_checked）。",
+      "stderrTail": ""
+    },
+    {
+      "agentId": "uat_ks_20",
+      "exitCode": 0,
+      "mcpStatus": "lucy:connected",
+      "model": "glm-5.3-flash",
+      "endMs": 47143,
+      "firstToolMs": 18774,
+      "resultMs": 46926,
+      "resultIsError": false,
+      "numTurns": 6,
+      "tools": [
+        "mcp__lucy__lucy_catalog",
+        "mcp__lucy__lucy_read_source",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query",
+        "mcp__lucy__lucy_query"
+      ],
+      "lucyQueryCalls": 3,
+      "toolErrors": [
+        "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+        "Query-time segment 'active_rows' must be a dotted 'source.segment_name' reference."
+      ],
+      "correct": true,
+      "missing": [],
+      "answer": "查询结果（按区域统计订单数，已排除逻辑删除行）：\n\n| 区域 | 订单数 |\n|---|---|\n| Central South | 232 |\n| East | 371 |\n| Northeast | 213 |\n| Southwest | 184 |\n\n合计 4 个区域，订单数最多为 East（371），最少为 Southwest（184）。\n\n**数据可核验性说明**\n- 来源：`demo-mysql.dataforai.superstore_orders`\n- 口径：`order_count = COUNT(DISTINCT order_id)`，维度为 `region`，过滤条件为 `is_deleted = 0`（排除逻辑删除行）\n- 数据截止期：未校验（cutoff 状态为 not_checked）",
+      "stderrTail": ""
+    }
+  ]
+}

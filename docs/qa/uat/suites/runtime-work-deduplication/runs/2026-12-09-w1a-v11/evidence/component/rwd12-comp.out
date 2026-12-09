@@ -1,0 +1,11 @@
+$ (webui@4d98f4c1) npx vitest run server/__tests__/governance-read-sql-bounded.test.ts server/__tests__/agent-statistics-worker.test.ts
+
+ RUN  v4.1.9 /private/tmp/lucy-w1a-4d98f4c1/webui
+
+
+ Test Files  2 passed (2)
+      Tests  17 passed (17)
+   Start at  20:00:06
+   Duration  22.91s (transform 1.03s, setup 147ms, import 1.32s, tests 22.42s, environment 0ms)
+
+exit=0

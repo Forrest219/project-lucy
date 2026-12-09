@@ -1,0 +1,100 @@
+2026-12-09T12:51:07.510Z events offset before restart=12131
+2026-12-09T12:51:07.788Z docker stop
+2026-12-09T12:51:09.283Z docker start (T0)
+2026-12-09T12:51:10.413Z rss sampler started
+2026-12-09T12:52:25.398Z first readyz 200 at 75814 ms; control plane {"pid":717,"generation":6,"phase":"starting"}
+2026-12-09T12:57:25.822Z steady window samples=60 non200=7; end state {"pid":717,"generation":6,"phase":"ready"}
+{
+  "tier": "target-10k",
+  "container": "lucy-w1a-scale-lucy-1",
+  "t0": "2026-12-09T12:51:09.283Z",
+  "eventsOffset": 12131,
+  "readyElapsedMs": 75814,
+  "readyPolls": 74,
+  "steadySamples": 60,
+  "steadyNon200": [
+    {
+      "t": 131167,
+      "code": 0,
+      "ms": 2041,
+      "err": "TimeoutError"
+    },
+    {
+      "t": 141262,
+      "code": 0,
+      "ms": 2006,
+      "err": "TimeoutError"
+    },
+    {
+      "t": 146262,
+      "code": 0,
+      "ms": 2005,
+      "err": "TimeoutError"
+    },
+    {
+      "t": 151264,
+      "code": 0,
+      "ms": 2005,
+      "err": "TimeoutError"
+    },
+    {
+      "t": 171283,
+      "code": 0,
+      "ms": 2002,
+      "err": "TimeoutError"
+    },
+    {
+      "t": 221304,
+      "code": 0,
+      "ms": 2010,
+      "err": "TimeoutError"
+    },
+    {
+      "t": 236317,
+      "code": 0,
+      "ms": 2005,
+      "err": "TimeoutError"
+    }
+  ],
+  "readyState": {
+    "pid": 717,
+    "generation": 6,
+    "phase": "starting"
+  },
+  "endState": {
+    "pid": 717,
+    "generation": 6,
+    "phase": "ready"
+  },
+  "pidGenStable": true,
+  "steadyAll200": false,
+  "preStartEvents": [
+    {
+      "ts": "2026-12-09T12:51:08.386Z",
+      "type": "child_exit",
+      "pid": 313,
+      "generation": 5,
+      "detail": {
+        "code": 0,
+        "reason": "drain",
+        "signal": ""
+      }
+    }
+  ],
+  "controlPlaneEvents": 4,
+  "singleGeneration": true,
+  "startupTimeouts": 0,
+  "rss": {
+    "samples": 355,
+    "peakKiB": 464044,
+    "peakMiB": 453.2,
+    "peakAtMs": 78191,
+    "peakPid": "717",
+    "peakProcs": 2
+  },
+  "hardGates": {
+    "onceReady": true,
+    "zeroReplace": true,
+    "steadyReadyz": false
+  }
+}

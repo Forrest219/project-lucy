@@ -1,0 +1,16 @@
+{"ts":"2026-12-09T13:14:19.486Z","type":"startup","detail":{"pid":1}}
+{"ts":"2026-12-09T13:14:19.493Z","type":"child_spawn","child":"ktx-daemon","pid":340,"generation":1,"detail":{"reason":"boot"}}
+{"ts":"2026-12-09T13:14:19.501Z","type":"child_spawn","child":"lucy-mcp-proxy","pid":346,"generation":1,"detail":{"reason":"boot"}}
+{"ts":"2026-12-09T13:14:19.508Z","type":"child_spawn","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"reason":"boot"}}
+{"ts":"2026-12-09T13:14:20.032Z","type":"budget_verify","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"cpus":"11","nice":10,"threads":8}}
+{"ts":"2026-12-09T13:14:22.520Z","type":"child_ready","child":"ktx-daemon","pid":340,"generation":1,"detail":{"afterMs":3039}}
+{"ts":"2026-12-09T13:14:25.022Z","type":"child_ready","child":"lucy-mcp-proxy","pid":346,"generation":1,"detail":{"afterMs":5539}}
+{"ts":"2026-12-09T13:14:25.260Z","type":"child_ready","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"afterMs":5539}}
+{"ts":"2026-12-09T13:21:55.342Z","type":"budget_admission_pause","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"pauseAtBytes":603979776,"procs":3,"rssTreeBytes":614572032}}
+{"ts":"2026-12-09T13:21:57.818Z","type":"budget_rss_replace","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"procs":4,"replaceAtBytes":671088640,"rssTreeBytes":687284224}}
+{"ts":"2026-12-09T13:21:57.819Z","type":"child_replace","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"reason":"rss-replace"}}
+{"ts":"2026-12-09T13:22:09.398Z","type":"child_exit","child":"lucy-control-plane","pid":353,"generation":1,"detail":{"code":-1,"reason":"rss-replace","signal":"killed"}}
+{"ts":"2026-12-09T13:22:09.442Z","type":"ipc_socket_cleaned","child":"lucy-control-plane","generation":1,"detail":{"leaf":"control.sock"}}
+{"ts":"2026-12-09T13:22:09.453Z","type":"child_spawn","child":"lucy-control-plane","pid":1808,"generation":2,"detail":{"reason":"backoff"}}
+{"ts":"2026-12-09T13:22:09.514Z","type":"budget_verify","child":"lucy-control-plane","pid":1808,"generation":2,"detail":{"cpus":"11","nice":10,"threads":1}}
+{"ts":"2026-12-09T13:22:18.812Z","type":"child_ready","child":"lucy-control-plane","pid":1808,"generation":2,"detail":{"afterMs":9122}}

@@ -1,0 +1,2 @@
+{"id":"d0-post-a-query","tool":"lucy_query","http":200,"ms":3260,"isError":false,"head":"{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore"}
+{"id":"d0-post-b-query","tool":"lucy_query","http":200,"ms":68,"isError":true,"head":"Access denied: tool_forbidden 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。"}

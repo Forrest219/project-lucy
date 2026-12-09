@@ -1,0 +1,41 @@
+$ (webui@4d98f4c1) npx vitest run server/access-store/wal-reader.test.ts server/__tests__/wal-page-reads-cold-proof.test.ts server/runtime/split-wal-write-runtime.test.ts
+
+ RUN  v4.1.9 /private/tmp/lucy-w1a-4d98f4c1/webui
+
+ ❯ server/runtime/split-wal-write-runtime.test.ts (11 tests | 2 failed) 212ms
+     × Token issue/renew/revoke keep expected Agent identity CAS, ordinal and renewal atomicity 8ms
+     × REQ-0173 SC-09: Role, Agent and Token page reads reuse one cold proof per committed state 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  server/runtime/split-wal-write-runtime.test.ts > split-wal-write-runtime (REQ-0171 T09 full write integration) > Token issue/renew/revoke keep expected Agent identity CAS, ordinal and renewal atomicity
+Error: token snapshot unavailable
+ ❯ server/runtime/split-wal-write-runtime.test.ts:488:28
+    486|     try {
+    487|       const snapshot = await fixture.runtime.ports.tokens.readSnapshot…
+    488|       if (!snapshot) throw new Error("token snapshot unavailable");
+       |                            ^
+    489|       expect(snapshot.agents).toHaveLength(1);
+    490|       expect(snapshot.agents[0]).toMatchObject({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  server/runtime/split-wal-write-runtime.test.ts > split-wal-write-runtime (REQ-0171 T09 full write integration) > REQ-0173 SC-09: Role, Agent and Token page reads reuse one cold proof per committed state
+AssertionError: expected null not to be null
+ ❯ server/runtime/split-wal-write-runtime.test.ts:589:71
+    587|         expect((await fixture.runtime.ports.roles.readSnapshot()).stat…
+    588|         expect(await fixture.runtime.ports.agents.readSnapshot(fixture…
+    589|         expect(await fixture.runtime.ports.tokens.readSnapshot()).not.…
+       |                                                                       ^
+    590|       }
+    591|       expect(readEntryPerfCounters().walColdProofBuilds).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 12 passed (14)
+   Start at  20:00:02
+   Duration  1.70s (transform 1.99s, setup 390ms, import 2.72s, tests 652ms, environment 0ms)
+
+exit=1

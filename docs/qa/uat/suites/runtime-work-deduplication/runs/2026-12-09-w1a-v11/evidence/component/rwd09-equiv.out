@@ -1,0 +1,15 @@
+$ (webui@4d98f4c1) npm run test:equivalence
+
+> webui@1.0.0 test:equivalence
+> vitest run --maxWorkers=1 server/__tests__/equivalence
+
+
+ RUN  v4.1.9 /private/tmp/lucy-w1a-4d98f4c1/webui
+
+
+ Test Files  11 passed (11)
+      Tests  76 passed (76)
+   Start at  20:00:31
+   Duration  7.90s (transform 601ms, setup 556ms, import 240ms, tests 6.37s, environment 1ms)
+
+exit=0

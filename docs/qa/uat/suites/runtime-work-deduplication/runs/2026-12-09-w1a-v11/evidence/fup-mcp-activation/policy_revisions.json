@@ -1,0 +1,110 @@
+[
+ {
+  "policy_rev": 1,
+  "base_rev": 0,
+  "access_commit_rev": 1,
+  "catalog_rev": 0,
+  "operation_id": "migration-import-3f55fae4b28c8477341ca81451500dadc13d8445987393881b01f368f3109bcc",
+  "access_config_digest": "13f8f9127680e849da5f674f9da7a1eae85f3cc810814a1f47db234ee1321e21",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[\"demo_readonly\",\"lucy_admin\",\"lucy_config\",\"lucy_ops_reader\",\"uat_role_001\",\"uat_role_002\",\"uat_role_003\",\"uat_role_004\",\"uat_role_005\",\"uat_role_006\",\"uat_role_007\",\"uat_role_008\",\"uat_role_009\",\"uat_role_010\",\"uat_role_011\",\"uat_role_012\",\"uat_role_013\",\"uat_role_014\",\"uat_role_015\",\"uat_role_016\",\"uat_role_017\",\"uat_role_018\",\"uat_role_019\",\"uat_role_020\",\"uat_role_021\",\"uat_role_022\",\"uat_role_023\",\"uat_role_024\",\"uat_role_025\",\"uat_role_026\",\"uat_role_027\",\"uat_role_028\",\"uat_role_029\",\"uat_role_030\",\"uat_role_031\",\"uat_role_032\",\"uat_role_033\",\"uat_role_034\",\"uat_role_035\",\"uat_role_036\",\"uat_role_037\",\"uat_role_038\",\"uat_role_039\",\"uat_role_040\",\"uat_role_041\",\"uat_role_042\",\"uat_role_043\",\"uat_role_044\",\"uat_role_045\",\"uat_role_046\",\"uat_role_047\",\"uat_role_048\",\"uat_role_049\",\"uat_role_050\",\"uat_role_051\",\"uat_role_052\",\"uat_role_053\",\"uat_role_054\",\"uat_role_055\",\"uat_role_056\",\"uat_role_057\",\"uat_role_058\",\"uat_role_059\",\"uat_role_060\",\"uat_role_061\",\"uat_role_062\",\"uat_role_063\",\"uat_role_064\",\"uat_role_065\",\"uat_role_066\",\"uat_role_067\",\"uat_role_068\",\"uat_role_069\",\"uat_role_070\",\"uat_role_071\",\"uat_role_072\",\"uat_role_073\",\"uat_role_074\",\"uat_role_075\",\"uat_role_076\",\"uat_role_077\",\"uat_role_078\",\"uat_role_079\",\"uat_role_080\",\"uat_role_081\",\"uat_role_082\",\"uat_role_083\",\"uat_role_084\",\"uat_role_085\",\"uat_role_086\",\"uat_role_087\",\"uat_role_088\",\"uat_role_089\",\"uat_role_090\",\"uat_role_091\",\"uat_role_092\",\"uat_role_093\",\"uat_role_094\",\"uat_role_095\",\"uat_role_096\",\"uat_role_097\",\"uat_role_098\",\"uat_role_099\",\"uat_role_100\",\"uat_role_101\",\"uat_role_102\",\"uat_role_103\",\"uat_role_104\",\"uat_role_105\",\"uat_role_106\",\"uat_role_107\",\"uat_role_108\",\"uat_role_109\",\"uat_role_110\",\"uat_role_111\",\"uat_role_112\",\"uat_role_113\",\"uat_role_114\",\"uat_role_115\",\"uat_role_116\",\"uat_role_117\",\"uat_role_118\",\"uat_role_119\",\"uat_role_120\",\"uat_role_121\",\"uat_role_122\",\"uat_role_123\",\"uat_role_124\",\"uat_role_125\",\"uat_role_126\",\"uat_role_127\",\"uat_role_128\",\"uat_role_129\",\"uat_role_130\",\"uat_role_131\",\"uat_role_132\",\"uat_role_133\",\"uat_role_134\",\"uat_role_135\",\"uat_role_136\",\"uat_role_137\",\"uat_role_138\",\"uat_role_139\",\"uat_role_140\",\"uat_role_141\",\"uat_role_142\",\"uat_role_143\",\"uat_role_144\",\"uat_role_145\",\"uat_role_146\",\"uat_role_147\",\"uat_role_148\",\"uat_role_149\",\"uat_role_150\",\"uat_role_151\",\"uat_role_152\",\"uat_role_153\",\"uat_role_154\",\"uat_role_155\",\"uat_role_156\",\"uat_role_157\",\"uat_role_158\",\"uat_role_159\",\"uat_role_160\",\"uat_role_161\",\"uat_role_162\",\"uat_role_163\",\"uat_role_164\",\"uat_role_165\",\"uat_role_166\",\"uat_role_167\",\"uat_role_168\",\"uat_role_169\",\"uat_role_170\",\"uat_role_171\",\"uat_role_172\",\"uat_role_173\",\"uat_role_174\",\"uat_role_175\",\"uat_role_176\",\"uat_role_177\",\"uat_role_178\",\"uat_role_179\",\"uat_role_180\",\"uat_role_181\",\"uat_role_182\",\"uat_role_183\",\"uat_role_184\",\"uat_role_185\",\"uat_role_186\",\"uat_role_187\",\"uat_role_188\",\"uat_role_189\",\"uat_role_190\",\"uat_role_191\",\"uat_role_192\",\"uat_role_193\",\"uat_role_194\",\"uat_role_195\",\"uat_role_196\",\"uat_role_197\",\"uat_role_198\",\"uat_role_199\",\"uat_role_200\",\"uat_role_201\",\"uat_role_202\",\"uat_role_203\",\"uat_role_204\",\"uat_role_205\",\"uat_role_206\",\"uat_role_207\",\"uat_role_208\",\"uat_role_209\",\"uat_role_210\",\"uat_role_211\",\"uat_role_212\",\"uat_role_213\",\"uat_role_214\",\"uat_role_215\",\"uat_role_216\",\"uat_role_catalog_bound\",\"uat_role_small\",\"uat_role_wide_3k\"]",
+  "committed_at": "2026-12-09T12:08:10.322Z"
+ },
+ {
+  "policy_rev": 2,
+  "base_rev": 1,
+  "access_commit_rev": 2,
+  "catalog_rev": 0,
+  "operation_id": "9d4cc848-480f-4993-89ef-72f7de2c1e12",
+  "access_config_digest": "0e43df40e3a8e10dcaeabde406b4010f7b8bcc0af9cac9d372560d8d76d27b73",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[\"uat_w1a_role\"]",
+  "committed_at": "2026-12-09T12:09:38.537Z"
+ },
+ {
+  "policy_rev": 3,
+  "base_rev": 2,
+  "access_commit_rev": 3,
+  "catalog_rev": 0,
+  "operation_id": "57455ea4-1199-4111-8181-77b3613f85ae",
+  "access_config_digest": "2d2686d4c74201ddf5eab3fdca66cda538de94cc0d0446058f7127bf270cfc14",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[\"uat_w1a_ctrl\"]",
+  "committed_at": "2026-12-09T12:09:42.471Z"
+ },
+ {
+  "policy_rev": 4,
+  "base_rev": 3,
+  "access_commit_rev": 4,
+  "catalog_rev": 0,
+  "operation_id": "47c0a5ba-0248-46ab-b5c8-869c4e7c5627",
+  "access_config_digest": "1cb6a85ea552460d795d1feca00f1451516069cbf3011a439efa36ba2f7c9fbc",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[]",
+  "committed_at": "2026-12-09T12:09:45.762Z"
+ },
+ {
+  "policy_rev": 5,
+  "base_rev": 4,
+  "access_commit_rev": 5,
+  "catalog_rev": 0,
+  "operation_id": "f137fc59-0d3c-4af1-a740-6283c8a8d34a",
+  "access_config_digest": "dfc25aba1453e0c8bb783d9db555cba6397d3e300d909b903db00cf9c789a2fe",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[]",
+  "committed_at": "2026-12-09T12:09:49.842Z"
+ },
+ {
+  "policy_rev": 6,
+  "base_rev": 5,
+  "access_commit_rev": 6,
+  "catalog_rev": 0,
+  "operation_id": "5accd364-2e4a-8fc6-b349-cc53c5b5e66c",
+  "access_config_digest": "27c9eace84dd1eb20df56040b9eb52029af4b72065a74c2b3b3b5bd84b7703fd",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[]",
+  "committed_at": "2026-12-09T12:09:52.220Z"
+ },
+ {
+  "policy_rev": 7,
+  "base_rev": 6,
+  "access_commit_rev": 7,
+  "catalog_rev": 0,
+  "operation_id": "0f9f0802-960e-8396-aa9b-c117a2903f29",
+  "access_config_digest": "f1bdf9f6ee4bb4151967bfc822fb544abf66c043077cca979b06856c57398785",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[]",
+  "committed_at": "2026-12-09T12:09:53.697Z"
+ },
+ {
+  "policy_rev": 8,
+  "base_rev": 7,
+  "access_commit_rev": 8,
+  "catalog_rev": 0,
+  "operation_id": "e9ccf404-16ac-4a57-a54b-629629aef753",
+  "access_config_digest": "bea456650ccc5354a521e924e04d6e3f17f7e07eaf43cfccd94354292c007014",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[\"uat_w1a_role\"]",
+  "committed_at": "2026-12-09T12:12:19.927Z"
+ },
+ {
+  "policy_rev": 9,
+  "base_rev": 8,
+  "access_commit_rev": 9,
+  "catalog_rev": 0,
+  "operation_id": "5ef1b529-99cc-4466-8d5b-79e615eebdd5",
+  "access_config_digest": "95457ec7b9c2cb413f6eeb489eccf6412f37ac8095e650f6a0d45b0e7635eb02",
+  "source_map_version": "371889f03e6c1796",
+  "enabled_tables_digest": "c53fa6d7abb01d626a002beeb7de12ee62b01d2193c71165717af6e68fc97e7c",
+  "changed_role_ids": "[\"uat_role_wide_5k\"]",
+  "committed_at": "2026-12-09T12:49:27.850Z"
+ }
+]

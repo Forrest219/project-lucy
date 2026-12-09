@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "name": "lucy-control-plane",
+  "phase": "ready",
+  "pid": 717,
+  "pgid": 717,
+  "generation": 6,
+  "startTimeTicks": "11614372",
+  "startedAt": "2026-12-09T12:51:42.725Z",
+  "readyAt": "2026-12-09T12:52:27.131Z",
+  "restarts": null,
+  "circuit": {
+    "open": false,
+    "failureTimes": null
+  },
+  "recovery": {
+    "deadlineMs": 60000,
+    "lastBreached": false,
+    "breachCount": 0
+  },
+  "probe": {
+    "ok": false,
+    "at": "2026-12-09T12:57:26.631Z",
+    "latencyMs": 1000,
+    "consecutiveFailures": 1
+  },
+  "budget": {
+    "cpu": 11,
+    "nice": 10,
+    "verified": true,
+    "verifiedAt": "2026-12-09T12:51:43.669Z",
+    "rssTreeBytes": 436207616,
+    "rssTreeProcs": 2,
+    "rssPeakBytes": 477425664,
+    "admissionPaused": false,
+    "containerPeakBytes": 709554176
+  }
+}

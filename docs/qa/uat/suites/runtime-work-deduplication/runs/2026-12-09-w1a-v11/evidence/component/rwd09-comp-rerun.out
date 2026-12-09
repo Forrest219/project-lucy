@@ -1,0 +1,11 @@
+$ (webui@4d98f4c1, gitignored ktx.yaml copied into worktree root) npx vitest run server/access-store/wal-reader.test.ts server/__tests__/wal-page-reads-cold-proof.test.ts server/runtime/split-wal-write-runtime.test.ts
+
+ RUN  v4.1.9 /private/tmp/lucy-w1a-4d98f4c1/webui
+
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  20:01:17
+   Duration  1.49s (transform 1.78s, setup 332ms, import 2.49s, tests 552ms, environment 0ms)
+
+exit=0

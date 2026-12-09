@@ -1,0 +1,11 @@
+$ (webui@4d98f4c1) npx vitest run server/__tests__/cold-start-slices.test.ts server/__tests__/compiled-manifest-store.test.ts server/__tests__/yaml-parse-worker-limits.test.ts server/__tests__/catalog-yaml-cache.test.ts
+
+ RUN  v4.1.9 /private/tmp/lucy-w1a-4d98f4c1/webui
+
+
+ Test Files  4 passed (4)
+      Tests  37 passed (37)
+   Start at  20:00:05
+   Duration  1.07s (transform 555ms, setup 303ms, import 697ms, tests 1.55s, environment 0ms)
+
+exit=0

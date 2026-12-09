@@ -1,0 +1,90 @@
+{
+  "tier": "target-3m",
+  "container": "lucy-w1a-scale-lucy-1",
+  "t0": "2026-12-09T12:13:37.748Z",
+  "eventsOffset": 1354,
+  "readyElapsedMs": 9348,
+  "readyPolls": 10,
+  "steadySamples": 60,
+  "steadyNon200": [],
+  "readyState": {
+    "pid": 306,
+    "generation": 2,
+    "phase": "starting"
+  },
+  "endState": {
+    "pid": 306,
+    "generation": 2,
+    "phase": "ready"
+  },
+  "pidGenStable": true,
+  "steadyAll200": true,
+  "controlPlaneEvents": [
+    {
+      "ts": "2026-12-09T12:13:42.809Z",
+      "type": "state_recovered",
+      "detail": {
+        "circuitOpen": false,
+        "generation": 1
+      }
+    },
+    {
+      "ts": "2026-12-09T12:13:42.829Z",
+      "type": "child_spawn",
+      "pid": 306,
+      "generation": 2,
+      "detail": {
+        "reason": "boot"
+      }
+    },
+    {
+      "ts": "2026-12-09T12:13:43.385Z",
+      "type": "budget_verify",
+      "pid": 306,
+      "generation": 2,
+      "detail": {
+        "cpus": "11",
+        "nice": 10,
+        "threads": 25
+      }
+    },
+    {
+      "ts": "2026-12-09T12:13:47.840Z",
+      "type": "child_ready",
+      "pid": 306,
+      "generation": 2,
+      "detail": {
+        "afterMs": 5034
+      }
+    }
+  ],
+  "singleGeneration": true,
+  "startupTimeouts": 0,
+  "rss": {
+    "samples": 307,
+    "peakKiB": 354744,
+    "peakMiB": 346.4,
+    "peakAtMs": 70888,
+    "peakPid": "306",
+    "peakProcs": 2
+  },
+  "hardGates": {
+    "onceReady": true,
+    "zeroReplace": true,
+    "steadyReadyz": true
+  },
+  "preStartEvents": [
+    {
+      "ts": "2026-12-09T12:13:37.114Z",
+      "type": "child_exit",
+      "pid": 356,
+      "generation": 1,
+      "detail": {
+        "code": -1,
+        "reason": "drain",
+        "signal": "killed"
+      }
+    }
+  ],
+  "rejudged": "events ts >= T0; pre-T0 events are the stopped container shutdown"
+}

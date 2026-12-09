@@ -1,0 +1,39 @@
+{
+  "role": "uat_role_wide_5k",
+  "yamlNames": 5000,
+  "steps": [
+    {
+      "step": "get-before",
+      "status": 404,
+      "ms": 254
+    },
+    {
+      "step": "row-policy-preview",
+      "tables": 100,
+      "status": 200,
+      "ms": 11052,
+      "ok": true,
+      "hasConfirmation": true
+    },
+    {
+      "step": "dryRun",
+      "status": 200,
+      "ms": 3602
+    },
+    {
+      "step": "commit",
+      "status": 200,
+      "ms": 53948,
+      "persisted": true,
+      "runtimeAck": false,
+      "policyRev": 9
+    },
+    {
+      "step": "get-after",
+      "status": 200,
+      "ms": 1267
+    }
+  ],
+  "walNames": 5000,
+  "sameNames": true
+}

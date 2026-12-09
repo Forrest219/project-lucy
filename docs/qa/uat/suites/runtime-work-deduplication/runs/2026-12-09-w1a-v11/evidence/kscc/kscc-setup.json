@@ -1,0 +1,465 @@
+{
+  "agents": [
+    {
+      "id": "uat_ks_01",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_02",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_03",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_04",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_05",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_06",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_07",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_08",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_09",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_10",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_11",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_12",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_13",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_14",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_15",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_16",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_17",
+      "role": "uat_ks_role_1"
+    },
+    {
+      "id": "uat_ks_18",
+      "role": "uat_ks_role_2"
+    },
+    {
+      "id": "uat_ks_19",
+      "role": "uat_ks_role_3"
+    },
+    {
+      "id": "uat_ks_20",
+      "role": "uat_ks_role_4"
+    },
+    {
+      "id": "uat_ks_ctrl",
+      "role": "uat_ks_ctrl_role"
+    }
+  ],
+  "results": [
+    {
+      "step": "role uat_ks_role_1",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_role_2",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_role_3",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_role_4",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "role uat_ks_ctrl_role",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "agent uat_ks_01",
+      "skipped": "exists",
+      "status": 200
+    },
+    {
+      "step": "token uat_ks_01",
+      "status": 200,
+      "ms": 1841
+    },
+    {
+      "step": "agent uat_ks_02",
+      "dryRun": {
+        "status": 200,
+        "ms": 895
+      },
+      "commit": {
+        "status": 200,
+        "ms": 4652,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_02",
+      "status": 200,
+      "ms": 1690
+    },
+    {
+      "step": "agent uat_ks_03",
+      "dryRun": {
+        "status": 200,
+        "ms": 828
+      },
+      "commit": {
+        "status": 200,
+        "ms": 4807,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_03",
+      "status": 200,
+      "ms": 1907
+    },
+    {
+      "step": "agent uat_ks_04",
+      "dryRun": {
+        "status": 200,
+        "ms": 1173
+      },
+      "commit": {
+        "status": 200,
+        "ms": 5193,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_04",
+      "status": 200,
+      "ms": 6216
+    },
+    {
+      "step": "agent uat_ks_05",
+      "dryRun": {
+        "status": 200,
+        "ms": 3075
+      },
+      "commit": {
+        "status": 200,
+        "ms": 4203,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_05",
+      "status": 200,
+      "ms": 4678
+    },
+    {
+      "step": "agent uat_ks_06",
+      "dryRun": {
+        "status": 200,
+        "ms": 1212
+      },
+      "commit": {
+        "status": 200,
+        "ms": 7077,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_06",
+      "status": 200,
+      "ms": 2550
+    },
+    {
+      "step": "agent uat_ks_07",
+      "dryRun": {
+        "status": 200,
+        "ms": 869
+      },
+      "commit": {
+        "status": 200,
+        "ms": 3725,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_07",
+      "status": 200,
+      "ms": 1907
+    },
+    {
+      "step": "agent uat_ks_08",
+      "dryRun": {
+        "status": 200,
+        "ms": 1572
+      },
+      "commit": {
+        "status": 200,
+        "ms": 2968,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_08",
+      "status": 200,
+      "ms": 1538
+    },
+    {
+      "step": "agent uat_ks_09",
+      "dryRun": {
+        "status": 200,
+        "ms": 1176
+      },
+      "commit": {
+        "status": 200,
+        "ms": 4050,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_09",
+      "status": 200,
+      "ms": 2437
+    },
+    {
+      "step": "agent uat_ks_10",
+      "dryRun": {
+        "status": 200,
+        "ms": 2123
+      },
+      "commit": {
+        "status": 200,
+        "ms": 3985,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_10",
+      "status": 200,
+      "ms": 2406
+    },
+    {
+      "step": "agent uat_ks_11",
+      "dryRun": {
+        "status": 200,
+        "ms": 1066
+      },
+      "commit": {
+        "status": 200,
+        "ms": 7229,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_11",
+      "status": 200,
+      "ms": 2011
+    },
+    {
+      "step": "agent uat_ks_12",
+      "dryRun": {
+        "status": 200,
+        "ms": 1010
+      },
+      "commit": {
+        "status": 200,
+        "ms": 3737,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_12",
+      "status": 200,
+      "ms": 2197
+    },
+    {
+      "step": "agent uat_ks_13",
+      "dryRun": {
+        "status": 200,
+        "ms": 1181
+      },
+      "commit": {
+        "status": 200,
+        "ms": 2738,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_13",
+      "status": 200,
+      "ms": 1278
+    },
+    {
+      "step": "agent uat_ks_14",
+      "dryRun": {
+        "status": 200,
+        "ms": 907
+      },
+      "commit": {
+        "status": 200,
+        "ms": 2770,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_14",
+      "status": 200,
+      "ms": 1545
+    },
+    {
+      "step": "agent uat_ks_15",
+      "dryRun": {
+        "status": 200,
+        "ms": 1356
+      },
+      "commit": {
+        "status": 200,
+        "ms": 2723,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_15",
+      "status": 200,
+      "ms": 1510
+    },
+    {
+      "step": "agent uat_ks_16",
+      "dryRun": {
+        "status": 200,
+        "ms": 1050
+      },
+      "commit": {
+        "status": 200,
+        "ms": 3765,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_16",
+      "status": 200,
+      "ms": 1228
+    },
+    {
+      "step": "agent uat_ks_17",
+      "dryRun": {
+        "status": 200,
+        "ms": 1014
+      },
+      "commit": {
+        "status": 200,
+        "ms": 3143,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_17",
+      "status": 200,
+      "ms": 1571
+    },
+    {
+      "step": "agent uat_ks_18",
+      "dryRun": {
+        "status": 200,
+        "ms": 1143
+      },
+      "commit": {
+        "status": 200,
+        "ms": 2844,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_18",
+      "status": 200,
+      "ms": 1643
+    },
+    {
+      "step": "agent uat_ks_19",
+      "dryRun": {
+        "status": 200,
+        "ms": 1746
+      },
+      "commit": {
+        "status": 200,
+        "ms": 6452,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_19",
+      "status": 200,
+      "ms": 1358
+    },
+    {
+      "step": "agent uat_ks_20",
+      "dryRun": {
+        "status": 200,
+        "ms": 872
+      },
+      "commit": {
+        "status": 200,
+        "ms": 5503,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_20",
+      "status": 200,
+      "ms": 1889
+    },
+    {
+      "step": "agent uat_ks_ctrl",
+      "dryRun": {
+        "status": 200,
+        "ms": 1559
+      },
+      "commit": {
+        "status": 200,
+        "ms": 3414,
+        "runtimeAck": true
+      }
+    },
+    {
+      "step": "token uat_ks_ctrl",
+      "status": 200,
+      "ms": 7743
+    }
+  ]
+}

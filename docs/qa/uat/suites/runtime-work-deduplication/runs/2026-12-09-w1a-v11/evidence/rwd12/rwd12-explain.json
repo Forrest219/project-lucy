@@ -1,0 +1,298 @@
+{
+  "asOf": "2026-12-09T12:28:32.169Z",
+  "users": 565,
+  "tokenPairs": 1691,
+  "counts": {
+    "access_log": 1000513,
+    "config_change_log": 1
+  },
+  "edgeProbeFound": true,
+  "ranges": {
+    "7d": {
+      "window": [
+        "2026-12-02T12:28:32.169Z",
+        "2026-12-09T12:28:32.169Z"
+      ],
+      "agentsWithStats": 565,
+      "activeTokens": 2
+    },
+    "14d": {
+      "window": [
+        "2026-11-25T12:28:32.169Z",
+        "2026-12-09T12:28:32.169Z"
+      ],
+      "agentsWithStats": 565,
+      "activeTokens": 2
+    },
+    "30d": {
+      "window": [
+        "2026-11-09T12:28:32.169Z",
+        "2026-12-09T12:28:32.169Z"
+      ],
+      "agentsWithStats": 565,
+      "activeTokens": 2
+    }
+  },
+  "timingsMs": {
+    "tokens.lastBusinessUse": 66,
+    "tokens.lastUsed": 243,
+    "timeline": 0,
+    "7d.total": 154,
+    "14d.total": 167,
+    "30d.total": 166
+  },
+  "plans": [
+    {
+      "phase": "tokens",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 3382,
+      "sqlHead": "WITH configured(user_id, token_hash_prefix) AS (VALUES (?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,",
+      "relevant": [
+        "SEARCH access_log USING INDEX idx_al_user_token_ts (user_id=? AND token_hash_prefix=?)"
+      ]
+    },
+    {
+      "phase": "tokens",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 3383,
+      "sqlHead": " WITH configured(user_id, token_hash_prefix) AS (VALUES (?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_token_ts (user_id=? AND token_hash_prefix=?)"
+      ]
+    },
+    {
+      "phase": "tokens",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": "SELECT user_id, token_hash_prefix, COUNT(DISTINCT client_ip) AS distinct_ips FROM access_log WHERE user_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>?)"
+      ]
+    },
+    {
+      "phase": "timeline",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 565,
+      "sqlHead": "SELECT target_id, MIN(CASE WHEN change_type = 'agent_create' THEN ts END) AS created_at, MAX(CASE WHEN change_type IN ('agent_create', 'agent_patch', 'token_cre",
+      "relevant": [
+        "SEARCH config_change_log USING INDEX idx_ccl_target_ts (target_id=?)"
+      ]
+    },
+    {
+      "phase": "stats.7d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 6,
+      "sqlHead": "SELECT 1 FROM access_log WHERE (ts>=? AND ts<?) OR (ts>=? AND ts<?) OR (ts>=? AND ts<?) LIMIT 1",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)",
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)",
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.7d",
+      "ok": true,
+      "windowed": true,
+      "windowBindsOk": true,
+      "bindCount": 568,
+      "sqlHead": "WITH window_rows AS MATERIALIZED ( SELECT user_id, token_hash_prefix, tables, outcome, CASE WHEN (tool IN ('initialize', 'notifications/initialized', 'tools/lis",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.7d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": " WITH subjects(user_id) AS (VALUES (?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_ts (user_id=?)",
+        "SEARCH access_log USING INDEX idx_al_user_ts (user_id=?)"
+      ]
+    },
+    {
+      "phase": "stats.7d",
+      "ok": true,
+      "windowed": true,
+      "windowBindsOk": true,
+      "bindCount": 3,
+      "sqlHead": " SELECT COUNT(DISTINCT token_hash_prefix) AS active_tokens FROM access_log WHERE token_hash_prefix IS NOT NULL AND ts >= ? AND ts < ? AND id <= ? ",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_token (ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.7d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 3383,
+      "sqlHead": " WITH configured(user_id, token_hash_prefix) AS (VALUES (?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_token_ts (user_id=? AND token_hash_prefix=?)"
+      ]
+    },
+    {
+      "phase": "stats.7d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": "SELECT user_id, token_hash_prefix, COUNT(DISTINCT client_ip) AS distinct_ips FROM access_log WHERE user_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>?)"
+      ]
+    },
+    {
+      "phase": "stats.14d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 6,
+      "sqlHead": "SELECT 1 FROM access_log WHERE (ts>=? AND ts<?) OR (ts>=? AND ts<?) OR (ts>=? AND ts<?) LIMIT 1",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)",
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)",
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.14d",
+      "ok": true,
+      "windowed": true,
+      "windowBindsOk": true,
+      "bindCount": 568,
+      "sqlHead": "WITH window_rows AS MATERIALIZED ( SELECT user_id, token_hash_prefix, tables, outcome, CASE WHEN (tool IN ('initialize', 'notifications/initialized', 'tools/lis",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.14d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": " WITH subjects(user_id) AS (VALUES (?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_ts (user_id=?)",
+        "SEARCH access_log USING INDEX idx_al_user_ts (user_id=?)"
+      ]
+    },
+    {
+      "phase": "stats.14d",
+      "ok": true,
+      "windowed": true,
+      "windowBindsOk": true,
+      "bindCount": 3,
+      "sqlHead": " SELECT COUNT(DISTINCT token_hash_prefix) AS active_tokens FROM access_log WHERE token_hash_prefix IS NOT NULL AND ts >= ? AND ts < ? AND id <= ? ",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_token (ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.14d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 3383,
+      "sqlHead": " WITH configured(user_id, token_hash_prefix) AS (VALUES (?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_token_ts (user_id=? AND token_hash_prefix=?)"
+      ]
+    },
+    {
+      "phase": "stats.14d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": "SELECT user_id, token_hash_prefix, COUNT(DISTINCT client_ip) AS distinct_ips FROM access_log WHERE user_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>?)"
+      ]
+    },
+    {
+      "phase": "stats.30d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 6,
+      "sqlHead": "SELECT 1 FROM access_log WHERE (ts>=? AND ts<?) OR (ts>=? AND ts<?) OR (ts>=? AND ts<?) LIMIT 1",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)",
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)",
+        "SEARCH access_log USING COVERING INDEX idx_al_ts (ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.30d",
+      "ok": true,
+      "windowed": true,
+      "windowBindsOk": true,
+      "bindCount": 568,
+      "sqlHead": "WITH window_rows AS MATERIALIZED ( SELECT user_id, token_hash_prefix, tables, outcome, CASE WHEN (tool IN ('initialize', 'notifications/initialized', 'tools/lis",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.30d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": " WITH subjects(user_id) AS (VALUES (?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_ts (user_id=?)",
+        "SEARCH access_log USING INDEX idx_al_user_ts (user_id=?)"
+      ]
+    },
+    {
+      "phase": "stats.30d",
+      "ok": true,
+      "windowed": true,
+      "windowBindsOk": true,
+      "bindCount": 3,
+      "sqlHead": " SELECT COUNT(DISTINCT token_hash_prefix) AS active_tokens FROM access_log WHERE token_hash_prefix IS NOT NULL AND ts >= ? AND ts < ? AND id <= ? ",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_token (ts>? AND ts<?)"
+      ]
+    },
+    {
+      "phase": "stats.30d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 3383,
+      "sqlHead": " WITH configured(user_id, token_hash_prefix) AS (VALUES (?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?,?),(?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_user_token_ts (user_id=? AND token_hash_prefix=?)"
+      ]
+    },
+    {
+      "phase": "stats.30d",
+      "ok": true,
+      "windowed": null,
+      "windowBindsOk": null,
+      "bindCount": 567,
+      "sqlHead": "SELECT user_id, token_hash_prefix, COUNT(DISTINCT client_ip) AS distinct_ips FROM access_log WHERE user_id IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?",
+      "relevant": [
+        "SEARCH access_log USING COVERING INDEX idx_al_agent_window_cover (user_id=? AND ts>?)"
+      ]
+    }
+  ],
+  "allOk": true
+}

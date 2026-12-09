@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "name": "lucy-mcp-proxy",
+  "phase": "circuit-open",
+  "pid": 0,
+  "pgid": 0,
+  "generation": 13,
+  "startedAt": "2026-12-09T12:52:42.131Z",
+  "nextStartAt": "2026-12-09T12:52:41.840Z",
+  "lastExit": {
+    "at": "2026-12-09T12:52:43.466Z",
+    "code": 1,
+    "signal": "",
+    "reason": "unexpected"
+  },
+  "restarts": [
+    {
+      "at": "2026-12-09T12:29:39.169Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:29:42.585Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:29:45.976Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:52:11.954Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:52:22.885Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:52:27.131Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:52:33.840Z",
+      "reason": "unexpected"
+    },
+    {
+      "at": "2026-12-09T12:52:43.466Z",
+      "reason": "unexpected"
+    }
+  ],
+  "circuit": {
+    "open": true,
+    "openedAt": "2026-12-09T12:52:43.466Z",
+    "failureTimes": [
+      "2026-12-09T12:52:11.954Z",
+      "2026-12-09T12:52:22.885Z",
+      "2026-12-09T12:52:27.131Z",
+      "2026-12-09T12:52:33.840Z",
+      "2026-12-09T12:52:43.466Z"
+    ]
+  },
+  "recovery": {
+    "deadlineMs": 15000,
+    "lastBreached": false,
+    "breachCount": 0,
+    "outstandingSince": "2026-12-09T12:52:43.466Z"
+  },
+  "probe": {
+    "ok": false,
+    "at": "2026-12-09T12:52:42.631Z",
+    "consecutiveFailures": 1
+  }
+}

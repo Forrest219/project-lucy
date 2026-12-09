@@ -1,0 +1,191 @@
+[
+  {
+    "page": "agents",
+    "round": 1,
+    "visibleMs": 11575,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/agents?range=30d&page=1",
+        "status": 200,
+        "ms": 8611
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/policy-runtime",
+        "status": 200,
+        "ms": 14
+      }
+    ],
+    "startedAt": "2026-12-09T13:20:49.306Z"
+  },
+  {
+    "page": "roles",
+    "round": 1,
+    "visibleMs": 1951,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/roles?page=1&includeTemplates=false",
+        "status": 200,
+        "ms": 1487
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:01.376Z"
+  },
+  {
+    "page": "tokens",
+    "round": 1,
+    "visibleMs": 824,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/tokens?page=1",
+        "status": 200,
+        "ms": 285
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/tokens?page=1",
+        "status": 200,
+        "ms": 205
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:03.398Z"
+  },
+  {
+    "page": "agents",
+    "round": 2,
+    "visibleMs": 856,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/agents?range=30d&page=1",
+        "status": 200,
+        "ms": 355
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/policy-runtime",
+        "status": 200,
+        "ms": 2
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:04.692Z"
+  },
+  {
+    "page": "roles",
+    "round": 2,
+    "visibleMs": 813,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/roles?page=1&includeTemplates=false",
+        "status": 200,
+        "ms": 15
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/roles?page=1&includeTemplates=false",
+        "status": 200,
+        "ms": 13
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/roles?page=1&includeTemplates=false",
+        "status": 200,
+        "ms": 16
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:05.633Z"
+  },
+  {
+    "page": "tokens",
+    "round": 2,
+    "visibleMs": 876,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/tokens?page=1",
+        "status": 200,
+        "ms": 326
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/tokens?page=1",
+        "status": 200,
+        "ms": 592
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:06.510Z"
+  },
+  {
+    "page": "agents",
+    "round": 3,
+    "visibleMs": 820,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/agents?range=30d&page=1",
+        "status": 200,
+        "ms": 31
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/agents?range=30d&page=1",
+        "status": 200,
+        "ms": 31
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/policy-runtime",
+        "status": 200,
+        "ms": 25
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:08.391Z"
+  },
+  {
+    "page": "roles",
+    "round": 3,
+    "visibleMs": 872,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/roles?page=1&includeTemplates=false",
+        "status": 200,
+        "ms": 84
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/roles?page=1&includeTemplates=false",
+        "status": 200,
+        "ms": 89
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:09.271Z"
+  },
+  {
+    "page": "tokens",
+    "round": 3,
+    "visibleMs": 1337,
+    "error": null,
+    "api": [
+      {
+        "method": "GET",
+        "path": "/api/admin/tokens?page=1",
+        "status": 200,
+        "ms": 1095
+      }
+    ],
+    "startedAt": "2026-12-09T13:21:10.297Z"
+  }
+]

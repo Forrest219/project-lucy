@@ -1,0 +1,266 @@
+{
+  "at": "2026-12-09T12:28:07.069Z",
+  "viewport": "1920x1080",
+  "headless": false,
+  "channel": "chrome",
+  "steps": [
+    {
+      "name": "tokens",
+      "t0": 1796819287069,
+      "visibleMs": 869,
+      "api": [
+        {
+          "atMs": 92,
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 594,
+          "ok": true,
+          "statsKeys": [
+            "totalTokens",
+            "availableTokens",
+            "activeLast7dTokens",
+            "expiringSoonTokens",
+            "expiredTokens"
+          ]
+        },
+        {
+          "atMs": 691,
+          "method": "GET",
+          "path": "/api/admin/tokens?page=1",
+          "status": 200,
+          "ms": 517,
+          "ok": true,
+          "statsKeys": [
+            "totalTokens",
+            "availableTokens",
+            "activeLast7dTokens",
+            "expiringSoonTokens",
+            "expiredTokens"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agents",
+      "t0": 1796819290804,
+      "visibleMs": 809,
+      "extra": {
+        "url": "http://127.0.0.1:55496/admin/agents",
+        "callsCard": "近 30 天业务调用量 ⓘ 200457 排除协议事件与评测探针"
+      },
+      "api": [
+        {
+          "atMs": 18,
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 176,
+          "ok": true,
+          "statsKeys": [
+            "agentCount",
+            "enabledAgentCount",
+            "activeAgentCountLast7d",
+            "businessActiveAgentCountLast7d",
+            "configuredTokenCount",
+            "availableTokenCount",
+            "activeTokenCountLast7d",
+            "usedCredentialCountLast7d",
+            "usedCredentialState",
+            "callsLast7d"
+          ]
+        },
+        {
+          "atMs": 349,
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 27,
+          "ok": true,
+          "statsKeys": [
+            "agentCount",
+            "enabledAgentCount",
+            "activeAgentCountLast7d",
+            "businessActiveAgentCountLast7d",
+            "configuredTokenCount",
+            "availableTokenCount",
+            "activeTokenCountLast7d",
+            "usedCredentialCountLast7d",
+            "usedCredentialState",
+            "callsLast7d"
+          ]
+        },
+        {
+          "atMs": 349,
+          "method": "GET",
+          "path": "/api/admin/policy-runtime",
+          "status": 200,
+          "ms": 31,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "agents-7d",
+      "t0": 1796819293265,
+      "visibleMs": 150,
+      "extra": {
+        "url": "http://127.0.0.1:55496/admin/agents?range=7d",
+        "callsCard": "近 7 天业务调用量 ⓘ 100030 排除协议事件与评测探针",
+        "activeCard": "近 7 天活跃 Agent ⓘ 501 仅按业务调用判定"
+      },
+      "api": [
+        {
+          "atMs": 52,
+          "method": "GET",
+          "path": "/api/admin/agents?range=7d&page=1",
+          "status": 200,
+          "ms": 88,
+          "ok": true,
+          "statsKeys": [
+            "agentCount",
+            "enabledAgentCount",
+            "activeAgentCountLast7d",
+            "businessActiveAgentCountLast7d",
+            "configuredTokenCount",
+            "availableTokenCount",
+            "activeTokenCountLast7d",
+            "usedCredentialCountLast7d",
+            "usedCredentialState",
+            "callsLast7d"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agents-14d",
+      "t0": 1796819294998,
+      "visibleMs": 157,
+      "extra": {
+        "url": "http://127.0.0.1:55496/admin/agents?range=14d",
+        "callsCard": "近 14 天业务调用量 ⓘ 150279 排除协议事件与评测探针",
+        "activeCard": "近 14 天活跃 Agent ⓘ 501 仅按业务调用判定"
+      },
+      "api": [
+        {
+          "atMs": 51,
+          "method": "GET",
+          "path": "/api/admin/agents?range=14d&page=1",
+          "status": 200,
+          "ms": 100,
+          "ok": true,
+          "statsKeys": [
+            "agentCount",
+            "enabledAgentCount",
+            "activeAgentCountLast7d",
+            "businessActiveAgentCountLast7d",
+            "configuredTokenCount",
+            "availableTokenCount",
+            "activeTokenCountLast7d",
+            "usedCredentialCountLast7d",
+            "usedCredentialState",
+            "callsLast7d"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agents-30d",
+      "t0": 1796819296732,
+      "visibleMs": 76,
+      "extra": {
+        "url": "http://127.0.0.1:55496/admin/agents?range=30d",
+        "callsCard": "近 30 天业务调用量 ⓘ 200457 排除协议事件与评测探针",
+        "activeCard": "近 30 天活跃 Agent ⓘ 501 仅按业务调用判定"
+      },
+      "api": [
+        {
+          "atMs": 51,
+          "method": "GET",
+          "path": "/api/admin/agents?range=30d&page=1",
+          "status": 200,
+          "ms": 21,
+          "ok": true,
+          "statsKeys": [
+            "agentCount",
+            "enabledAgentCount",
+            "activeAgentCountLast7d",
+            "businessActiveAgentCountLast7d",
+            "configuredTokenCount",
+            "availableTokenCount",
+            "activeTokenCountLast7d",
+            "usedCredentialCountLast7d",
+            "usedCredentialState",
+            "callsLast7d"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agent-detail",
+      "t0": 1796819298382,
+      "visibleMs": 805,
+      "extra": {
+        "url": "http://127.0.0.1:55496/admin/agents/uat_w1a_a"
+      },
+      "api": [
+        {
+          "atMs": 326,
+          "method": "GET",
+          "path": "/api/admin/agents/uat_w1a_a",
+          "status": 200,
+          "ms": 159,
+          "ok": true
+        },
+        {
+          "atMs": 326,
+          "method": "GET",
+          "path": "/api/admin/roles?page=1&includeTemplates=false&snapshot=1",
+          "status": 200,
+          "ms": 11,
+          "ok": true
+        },
+        {
+          "atMs": 338,
+          "method": "GET",
+          "path": "/api/admin/roles?page=2&includeTemplates=false&snapshot=1",
+          "status": 200,
+          "ms": 194,
+          "ok": true
+        },
+        {
+          "atMs": 487,
+          "method": "GET",
+          "path": "/api/admin/policy-runtime",
+          "status": 200,
+          "ms": 33,
+          "ok": true
+        },
+        {
+          "atMs": 532,
+          "method": "GET",
+          "path": "/api/admin/roles?page=3&includeTemplates=false&snapshot=1",
+          "status": 200,
+          "ms": 9,
+          "ok": true
+        },
+        {
+          "atMs": 542,
+          "method": "GET",
+          "path": "/api/admin/roles?page=4&includeTemplates=false&snapshot=1",
+          "status": 200,
+          "ms": 7,
+          "ok": true
+        },
+        {
+          "atMs": 549,
+          "method": "GET",
+          "path": "/api/admin/roles?page=5&includeTemplates=false&snapshot=1",
+          "status": 200,
+          "ms": 5,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
