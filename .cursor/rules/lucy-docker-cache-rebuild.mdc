@@ -16,11 +16,12 @@ alwaysApply: true
 | 用户意图 | 入口 |
 |---|---|
 | 同步代码／平滑升级（默认保留账号、ACL、audit 与已有规模水位） | `npm run demo:upgrade`／`npm run demo:rebuild` |
-| 明确需要规模水位 | `npm run demo:upgrade:scale`／`npm run demo:upgrade -- --scale` |
+| 明确需要全局 UAT 规模水位（scale） | `npm run demo:upgrade:scale`／`npm run demo:upgrade -- --scale` |
+| 更高档（`target-3m`／`target-10k`）选型、复用与禁误重灌 | 见 [`docs/qa/uat/scale-baseline.md` §0](../../docs/qa/uat/scale-baseline.md#0-环境档位选型leanscale)；先 `check`，勿默认 seed |
 | 明确要求清空运行时配置、从零 reseed | `npm run demo:upgrade -- --fresh` |
 | 升级前另存 named-volume 备份 | `npm run demo:upgrade -- --backup-dir inbox/backups` |
 
-未明确要求清空时直接按保留处理，不再追问是否删卷。不能把 `--fresh`／`down -v`／`--no-cache` 作为常规同步代码方式。
+未明确要求清空时直接按保留处理，不再追问是否删卷。不能把 `--fresh`／`down -v`／`--no-cache` 作为常规同步代码方式。`check:target-10k` **仅资源行 FAIL**（未挂 2C／4Gi）时：挂限额 overlay 重建容器并**保留原 named volume**，严禁因此 `ensure`／`--force` 重灌；细则只在 scale-baseline §0.3。
 
 调试参照镜像：`project-lucy:debug-main`（同时钉 `project-lucy:main-0.35.0`，label `lucy.retain=debug-main`）是 GitHub `main`／客户 `0.35.0` 的本机对照。重建只覆盖 `project-lucy:demo`。禁止 `docker rmi` 这两个标签。`docker image prune`（无 `-a`）只删悬空镜像。`docker image prune -a` 与 `docker system prune -a` 会删掉没有容器引用的已打标签镜像，必须加 `--filter "label!=lucy.retain=debug-main"`，清理后确认 `project-lucy:debug-main` 仍在。正文见 DEVELOPMENT「本地 Docker demo 重建」。
 

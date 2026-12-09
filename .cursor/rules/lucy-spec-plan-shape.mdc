@@ -22,3 +22,4 @@ alwaysApply: false
 4. **写完立即跑单文件严格校验（消灭未跟踪文件假绿）**
    - `node scripts/lint-spec-docs.mjs --file <相对路径>`（未 `git add` 的新文件也会严格报错退出 1）。
    - 禁止使用 `--no-verify` 或 `LUCY_SKIP_HOOKS=1` 绕过 `pre-commit` / `pre-push` 门禁。
+5. **最低充分夹具档（落盘清单 #23）**：新功能 Spec／配对 Plan／UAT fixtures 须声明夹具档（`lean`｜`scale`｜`target-3m`｜`target-10k`）及复用策略；禁止无故抬到 `target-10k` 重 seed。水位选型只引用 [`docs/qa/uat/scale-baseline.md` §0](../../docs/qa/uat/scale-baseline.md#0-环境档位选型leanscale) 与 DEVELOPMENT「夹具档与复用」，不另抄数字。

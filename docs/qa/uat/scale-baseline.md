@@ -8,26 +8,62 @@
 | 判定属性 | 基线是「开跑前置＋造数目标」，不是 UAT 结果；结果判定仍以各套件 `cases.md` 与 INDEX 为准 |
 | 自动化断言 | 仓库 `scripts/uat/check-uat-scale-baseline.mjs`（只读 COUNT，退出码 0＝达标） |
 | 既有标定 | 与 [`suites/roles-agent-concurrency-scale/fixtures.md`](suites/roles-agent-concurrency-scale/fixtures.md) 冻结向量、[`suites/large-schema-ingestion/fixtures.md`](suites/large-schema-ingestion/fixtures.md) 规模下限**同口径对齐**，不另立第二套 |
-| 环境档位 | 本机 Docker 有 **两档**（lean／scale），开跑前按套件选型；见 §0 |
+| 环境档位 | 本机 Docker／OrbStack 有 **四档**（lean／scale／target-3m／target-10k），开跑前按**最低充分档**选型；见 §0 |
 
-## 0. 环境档位选型（lean／scale）
+<a id="0-环境档位选型leanscale"></a>
 
-本机默认 compose **同一套** `deploy/compose/docker-compose.demo.yml`，按 seed 深度分成两档。**不是**两套独立产品环境；是同一栈上的两种水位。开跑前按套件 `fixtures.md`／INDEX「必做环境」选一档并写进跑次。
+## 0. 环境档位选型（lean／scale／target-3m／target-10k）
+
+本机默认 compose **同一套** `deploy/compose/docker-compose.demo.yml`，按 seed 深度分成多档。**不是**多套独立产品环境；是同一栈上的不同水位（更高档可叠加于同一 named volume）。开跑前按套件 `fixtures.md`／INDEX「必做环境」选**最低充分档**并写进跑次。
 
 | 档位 | 入口 | 规模（约） | 适用 | 不适用 |
 |---|---|---|---|---|
-| **lean**（默认） | `npm run demo:upgrade` | 模板：约 3 角色／数个 Agent／1 Wiki／少量 Skill／superstore 业务表；**无**百万审计、**无** 2000 表夹具 | 功能烟测、P0 问数六套件多数、连接重载、按钮／复制、页面打开等**不依赖规模前置**的套件 | 凡 `fixtures`／CONVENTIONS 要求全局规模基线的用例 |
-| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `npm run uat:scale-baseline:ensure` | §1 下限：500 Agent／200 角色／2000 表／300 Wiki／100 Skill／窗内 20 万·全历史 100 万审计 | 规模／并发／大 Schema／读韧性／自愈／MCP-PERF 等**开跑前置**须 `uat:scale-baseline`＝0 的套件 | 想保持可读小 ACL、快速 `--fresh` 烟测时 |
+| **lean**（默认） | `npm run demo:upgrade` | 模板：约 3 角色／数个 Agent／1 Wiki／少量 Skill／superstore 业务表；**无**百万审计、**无** 2000 表夹具 | 功能烟测、多数问数／连接／Help／按钮等**不依赖规模前置**的套件 | 凡要求全局规模基线或更高 profile 的用例 |
+| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `npm run uat:scale-baseline:ensure` | §1 下限：500 Agent／200 角色／2000 表／300 Wiki／100 Skill／窗内 20 万·全历史 100 万审计 | 规模／并发／大 Schema／读韧性／自愈／MCP-PERF 等开跑前置须 `uat:scale-baseline`＝0 的套件 | 想保持可读小 ACL、快速 `--fresh` 烟测；合同只需 lean 时 |
+| **target-3m** | `npm run uat:scale-baseline:ensure:target-3m`／`check:target-3m` | §1.3：启用 ≥3,200／连接 ≥12／Schema ≥40／宽 Role 等（正式门禁 2C／4Gi） | 规模敏感 Spec／未来 3 个月生产水位收口；套件明示须 `target-3m` | 合同只需 lean／scale；**禁止**无故抬到 `target-10k` |
+| **target-10k** | `npm run uat:scale-baseline:ensure:target-10k`／`check:target-10k` | §1.4：发现 ≥10k／启用 ≥8k／宽 Role ≥5k（正式门禁 2C／4Gi） | 0.40 B 档规模闸／体验闸前置、万表冷启与正当钉 10k 的压测臂 | 普通功能、合同只要 scale／3m、小批量专属夹具 |
 
-选型规则：
+### 0.1 选型与禁止抬档
 
-1. 套件未写规模前置 → 默认 **lean**；写了「全局规模基线／`uat:scale-baseline`」→ 必须 **scale**，未达标记 `BLOCKED`，不得缩夹具凑绿。
-2. 两档可共卷演进：先 lean 日常开发，需要时一次 `demo:upgrade:scale`；之后无 `--fresh` 的平滑升级**保留** scale 水位（marker＝`/data/lucy/.lucy-scale-seed`）。
-3. `--fresh` 回到 lean 模板；要再上 scale 须带 `--scale` 或重跑 ensure。
-4. **MCP-PERF**（§1.1）是 scale 之上的专项 profile，不单独成第三默认档；未装断言前相关用例 `BLOCKED`。
-5. 隔离栈（如 `lucy-uat-p18182`）可自选档位，但主张「全局规模已过」时仍须对本卷跑通 `uat:scale-baseline`。
+1. 套件未写规模前置 → 默认 **lean**；写了「全局规模基线／`uat:scale-baseline`」→ **scale**；写了 §1.3／`target-3m` → **target-3m**；写了 §1.4／`target-10k` → **target-10k**。未达标记 `BLOCKED`，不得缩夹具凑绿。
+2. **禁止抬档**：合同只要 lean／scale／`target-3m` 时，不得默认 `ensure:target-10k` 或隔离空卷从零灌万表。
+3. 共卷演进：先 lean 日常开发；需要时一次 ensure 到所需档；之后无 `--fresh` 的平滑升级**保留**水位（marker＝`/data/lucy/.lucy-scale-seed`，可含 `profile=target-3m`／`target-10k`）。
+4. `--fresh` 回到 lean 模板；要再上各档须显式 ensure／`--scale`。
+5. **MCP-PERF**（§1.1）是 scale 之上的专项 profile，不单独成默认档；未装断言前相关用例 `BLOCKED`。
+6. 隔离栈可自选档位，但主张「某 profile 已过」时仍须对本卷跑通对应 `check`。
 
-默认端口（两档相同）：WebUI `http://127.0.0.1:${LUCY_DEMO_WEBUI_HOST_PORT:-55176}`；MCP Proxy `http://127.0.0.1:${LUCY_DEMO_PROXY_HOST_PORT:-57881}`。
+### 0.2 小批量自建 vs 大规模压测底座复用
+
+| 类型 | 做法 |
+|---|---|
+| **小批量／专属业务夹具**（几十～百表、特定 Role／RLS／业务形态） | 按套件需要**自行创建**，测后清理；**不得**为此跑 `ensure:target-3m`／`ensure:target-10k` |
+| **大规模压测底座**（`target-3m`／`target-10k`） | **默认复用**本机已初始化的 Docker／OrbStack **named volume**；隔离空卷从零 seed **仅当**套件明示隔离取证 |
+
+复用的是卷内数据与 marker，不是厂商锁定：OrbStack 与 Docker Desktop 均可；不要求必须安装 OrbStack。
+
+### 0.3 复用检查：先 check，区分「数据水位」与「资源限额」
+
+`npm run uat:scale-baseline:check:target-10k`（及 `target-3m`／更高 profile）**同时**断言：
+
+- **数据水位**：发现／启用／宽 Role 等（见 §1.3／§1.4）；
+- **资源限额**：目标 Lucy 容器 `HostConfig.Memory`／`NanoCpus` 已限制且 ≤4Gi／≤2C（未限制＝0 亦 FAIL）。
+
+默认容器名：`compose-lucy-1`／`compose-demo-db-1`；非默认栈须显式传 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`。断言读的是**当前活跃** `DOCKER_CONTEXT` 下的容器。
+
+**跑 check 前：**
+
+1. 确认 `docker context` 指向目标引擎（OrbStack／Docker Desktop），且容器名与项目一致；非默认栈设置上述环境变量。
+2. 读 check 输出，**按失败面分流**（不得把资源 FAIL 当成「数据不够」去重灌）：
+
+| 失败面 | 含义 | 正确动作 | 严禁 |
+|---|---|---|---|
+| **仅资源行 FAIL**（未挂 2C／4Gi overlay，或 Memory／NanoCpus＝0） | 数据可能已达标，只是限额未挂 | 挂 `docker-compose.customer-stability.yml`（或等价）**重建容器并保留原 named volume**，再复跑 check | `ensure`／`--force`／`--fresh`／删卷重灌 |
+| **数据水位缺口**（发现／启用／宽 Role 等未达） | 卷内规模不足 | 对本卷一次 `ensure:…`（无 `--force` 时已达标会跳过） | 无故 `--force`；合同未要求时抬到更高档 |
+| **exit 0** | 数据＋资源均达标 | **复用卷**；继续 UAT／开发 | 无故 `--force`／`--fresh` |
+
+日常万表：优先 `check:target-10k`；全绿则复用。只有数据水位缺口或明示重灌时才 ensure／`--force`。
+
+默认端口（各档相同）：WebUI `http://127.0.0.1:${LUCY_DEMO_WEBUI_HOST_PORT:-55176}`；MCP Proxy `http://127.0.0.1:${LUCY_DEMO_PROXY_HOST_PORT:-57881}`。
 
 ## 1. 基线总表（下限，不得降低）
 

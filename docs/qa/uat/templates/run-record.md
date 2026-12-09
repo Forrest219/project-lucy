@@ -4,7 +4,7 @@
 |---|---|
 | Suite | |
 | Agent | Cursor／Claude／… |
-| 环境 | `gitSha`／WebUI URL／容器 |
+| 环境 | `gitSha`／WebUI URL／容器／**夹具档位**（lean｜scale｜target-3m｜target-10k）／**是否复用已有卷** |
 | 开始／结束 | |
 | 总判定 | PASS／PASS WITH GAP／FAIL |
 

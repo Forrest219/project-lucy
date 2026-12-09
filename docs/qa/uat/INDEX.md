@@ -2,7 +2,7 @@
 
 > 规则：[`docs/governance/DEVELOPMENT.md`](../../governance/DEVELOPMENT.md)「端到端三台账」。勾连总账：[`docs/governance/e2e-ledger.md`](../../governance/e2e-ledger.md)。本文件是 **UAT 结果唯一真实来源**；不改写 Spec 合同状态。约定见 [`CONVENTIONS.md`](CONVENTIONS.md)。
 
-> **环境档位（开跑前选型）**：本机 demo **一栈两档**——**lean**（默认 `npm run demo:upgrade`，烟测／无规模前置）／**scale**（`npm run demo:upgrade:scale`，全局 UAT 水位）。选型表＝[`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale)；规则＝[`CONVENTIONS.md`](CONVENTIONS.md)「环境档位选型」。跑次须写明档位；规模用例不得在 lean 上主张 PASS。
+> **环境档位（开跑前选型）**：本机 demo **一栈四档**——**lean**（默认）／**scale**／**target-3m**／**target-10k**。按**最低充分档**选型；万表优先复用本机 Docker／OrbStack named volume（先 `check`，区分数据水位 vs 2C／4Gi 资源 FAIL，勿误重灌）。选型表＝[`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale)；规则＝[`CONVENTIONS.md`](CONVENTIONS.md)「环境档位选型」。跑次须写明档位与是否复用已有卷；规模用例不得在 lean 上主张 PASS；禁止无故抬档。
 
 > **P0 问数六套件（2026-11-14 升级后复跑）**：本机 Mac mini／demo 已 `demo:upgrade`（容器 `gitSha=9d59337d`；≠ 上午 Wave A 的 `3aa402c9`）；新增必做 `UAT-R0-UPGRADE`；Plan [`lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md`](../../plans/lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md)。上午 Wave A 跑次仍保留作对照。**≠ 可上线**。
 

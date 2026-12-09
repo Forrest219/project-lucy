@@ -33,17 +33,22 @@
 - `tier: strict`（0.35 起新套件默认）的证据违规阻断 CI。`tier: legacy` 的同类缺口输出告警，补齐后转为 `strict`。注册表和 INDEX 之间的登记完整性仍强校验。
 - 门禁检查文档和链接。真实执行、预算与体验对照仍以各套件的原始回执及判定为准。
 
-## 环境档位选型（lean／scale）
+## 环境档位选型（lean／scale／target-3m／target-10k）
 
-本机 demo compose **一栈两档**。选型表与命令以 [`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale) 为唯一展开；此处只定强制规则：
+本机 demo compose **一栈多档**。选型表、复用优先、check 数据水位 vs 资源限额分流以 [`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale) 为**唯一展开**；此处只定强制规则，**不抄第二套数字**：
 
 | 档位 | 入口 | 何时选 |
 |---|---|---|
-| **lean**（默认） | `npm run demo:upgrade` | 套件未要求全局规模前置：功能烟测、多数 P0 问数、热重载、按钮／复制等 |
-| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `uat:scale-baseline:ensure` | 套件／fixtures 写明须过全局规模基线；开跑前 `uat:scale-baseline` 须退出 0 |
+| **lean**（默认） | `npm run demo:upgrade` | 套件未要求规模前置：功能烟测、多数问数、热重载、按钮／复制等 |
+| **scale** | `npm run demo:upgrade:scale` 或 `uat:scale-baseline:ensure` | fixtures 写明须过全局规模基线；开跑前 `uat:scale-baseline` 须退出 0 |
+| **target-3m** | `uat:scale-baseline:ensure:target-3m`／`check:target-3m` | 套件明示 §1.3／`target-3m` |
+| **target-10k** | `uat:scale-baseline:ensure:target-10k`／`check:target-10k` | 套件明示 §1.4／`target-10k`（B 档／万表压测） |
 
-- 跑次须写明当次档位（`lean`／`scale`）；主张规模已过却跑在 lean 上 → 该规模用例 `BLOCKED` 或作废。
-- lean → scale 可共卷一次 ensure；`--fresh` 回到 lean。不得把 lean 结果回填为「全局规模 PASS」。
+- 跑次须写明当次档位与是否复用已有卷；主张更高档已过却跑在更低档 → 该规模用例 `BLOCKED` 或作废。
+- **最低充分档**；禁止抬档（合同只要 scale／3m 不得默认 ensure 10k）。
+- 万表／3m：先 `check`；仅资源行 FAIL → 挂 2C／4Gi overlay 重建容器并**保留原卷**，严禁因此重灌；仅数据水位缺口才 ensure。细则见 §0.3。
+- 小批量专属夹具可自建测后清理；大规模压测底座默认复用本机 Docker／OrbStack named volume。
+- lean → 更高档可共卷一次 ensure；`--fresh` 回到 lean。不得把 lean 结果回填为规模 PASS。
 
 ## 全局规模基线（强制；scale 档）
 

@@ -90,6 +90,15 @@
 - **仓库里仍有交付章节与 runbook**：那是交付任务的事实源，不是日常开发/测试的默认上下文。看到 Helm、Chart、客户 amd64 等词，先按制品/路径名理解；不要自动展开成「我们必须关心客户怎么部署」。
 - 与下文「证据等级门槛」一致：**客户环境证据不是功能合同收口的必要条件**；功能收口 ≠ 可上线 ≠ 客户现场已验。
 
+## 夹具档与复用（最低充分档；万表先 check）
+
+UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-baseline.md) **§0** 为唯一选型 SOT（lean／scale／target-3m／target-10k）。本仓库其余文档与 Agent 规则只放短指针，不维护第二套数字。
+
+- **最低充分档**：套件／Spec 未要求规模前置 → 默认 lean；合同只要 scale／`target-3m` 时**禁止**默认 `ensure:target-10k`。
+- **小批量专属夹具**（几十～百表、特定 Role／RLS）可按套件自建、测后清理；**大规模压测底座**（`target-3m`／`target-10k`）默认复用本机 Docker／OrbStack named volume。
+- **先 check、再决定是否 ensure**：跑 `check:target-10k`（等）前确认 `DOCKER_CONTEXT` 与容器名（非默认栈设 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`）。**仅资源行 FAIL**（未挂 2C／4Gi）→ 挂限额 overlay 重建容器并**保留原卷**，严禁因此重灌；**仅数据水位缺口**才 ensure。细则见 scale-baseline §0.3。
+- 新功能 Spec／配对 Plan／UAT fixtures 须声明最低充分夹具档与复用策略（落盘清单第 23 条）。引导 Plan：[`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md)。
+
 ## 强制流程：Plan Mode
 
 以下改动，必须先输出计划（Claude Code 用 Plan Mode / EnterPlanMode，Codex 用等价的"先列步骤"机制），经人工确认后才能落地：
@@ -484,6 +493,7 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 | 20 | **Spec 头部须恰好一行可解析「阶段」；「状态」不得与阶段机器可判矛盾；Plan「状态」行须镜像阶段码前缀；常青需求池（`docs/backlog/README.md`／`archive.md`）「阶段」列须为合法阶段码且与主 Spec「阶段」同码**（口径见「开发台漏斗阶段码」） | [`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) | `lint:spec-docs`（`status-funnel`＋`inventory-stage`）＋ `lint:status-funnel`／`lint:inventory-stage`（PR CI） |
 | 21 | **导航 IA 变更须委托人独立确认**：增删改一级分组、二级菜单项或二级页内分页 Tab 时，Spec／Plan 可提案，但改运行导航前必须有针对当次清单的明示确认；终稿确权／开发授权／功能收口均不代替。确认后同批更新 `06-navigation-ia.md` | 本文件「导航信息架构变更：委托人独立确认」 | 无（人工；`lint:ia-boundary` 不代替） |
 | 22 | **修复后验证优先级：Day-0 第一梯队，长时间高频第二梯队**：修复进可跑环境后先跑约 5～10 分钟 Day-0（核心逻辑快验＋高度还原案发现场；规模水位可保留）；长时间／高频／全量高压默认第二梯队，不抢先、不代替 Day-0。触及授权写／发布协调／展示快照时 Day-0 含加表或加 MCP 工具 | 本文件「修复后验证分层：Day-0 与长周期」 | 无（评审／收口出门人工；错题举一反三） |
+| 23 | **最低充分夹具档**：新功能 Spec／配对 Plan／UAT `fixtures.md` 须声明夹具档（`lean`｜`scale`｜`target-3m`｜`target-10k`）及复用策略（复用已有卷｜ensure 一次｜小批量自建）；禁止无故抬到 `target-10k` 重 seed；万表先 `check` 并区分数据水位 vs 2C／4Gi 资源 FAIL。水位数字只引用 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不另抄一套 | 本文件「夹具档与复用」＋ [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)＋ Plan [`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md) | 无（评审／起草人工；本批不加 `lint:spec-docs` 机器规则） |
 
 ### 交互合同
 
