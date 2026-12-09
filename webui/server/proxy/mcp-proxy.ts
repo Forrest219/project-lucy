@@ -80,7 +80,8 @@ import {
   buildQueryPreview,
   buildStoredInquiryQuestion,
   QUERY_PREVIEW_MAX_CODEPOINTS,
-  encodeAuditExecutionArgs
+  encodeAuditExecutionArgs,
+  formatExternalAuditText
 } from "./audit-privacy.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
@@ -150,7 +151,7 @@ import {
   type LucySpanStatus
 } from "../trace/evidence.js";
 import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
-import { extractSqlFromToolResult, mergeIncludeSql } from "../audit/query-artifact-capture.js";
+import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
@@ -2138,6 +2139,81 @@ function generatedSqlAuditFields(
   };
 }
 
+/**
+ * REQ-0219 §2.1 — 从外部错误文本（上游响应摘录、KTX 文本、数据库驱动文本）
+ * 生成受控占位，用于 audit error_detail 存储。
+ * Lucy 自有固定文案（如 "upstream_status=500"）不经此函数。
+ */
+function replaceExternalErrorDetail(text: string): { replaced: string; wasReplaced: true } {
+  return { replaced: formatExternalAuditText(text), wasReplaced: true };
+}
+
+/**
+ * REQ-0219 §2.1 — 从 answer_verifiability block 提取审计字段（逐字段重建，无自由文本）。
+ * 返回 avSourcesJson（来源标识）、avCaliberRefJson（口径绑定引用）、avCutoffStatus（截止状态）。
+ */
+function extractAvAuditFields(
+  responseBodyAfterAv: string
+): Partial<Parameters<typeof writeLog>[0]> {
+  try {
+    const parsed = JSON.parse(responseBodyAfterAv) as unknown;
+    const rec = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+    if (!rec) return {};
+    const result = rec.result && typeof rec.result === "object" && !Array.isArray(rec.result)
+      ? rec.result as Record<string, unknown>
+      : null;
+    if (!result) return {};
+    const sc = result.structuredContent && typeof result.structuredContent === "object" && !Array.isArray(result.structuredContent)
+      ? result.structuredContent as Record<string, unknown>
+      : null;
+    const avBlock = sc?.answer_verifiability ?? result.answer_verifiability;
+    if (!avBlock || typeof avBlock !== "object" || Array.isArray(avBlock)) return {};
+    const av = avBlock as Record<string, unknown>;
+    // sources: 只保留 connectionId、sourceName、table（无 display 自由文本）
+    const sources = Array.isArray(av.sources)
+      ? (av.sources as Array<Record<string, unknown>>).map((s) => ({
+          connectionId: typeof s.connectionId === "string" ? s.connectionId : null,
+          sourceName: typeof s.sourceName === "string" ? s.sourceName : null,
+          table: typeof s.table === "string" ? s.table : null
+        })).filter((s) => s.connectionId && s.sourceName)
+      : [];
+    // caliberBinding: 只保留 status + 结构化字段（无自由文本摘要）
+    const caliber = av.caliber && typeof av.caliber === "object" && !Array.isArray(av.caliber)
+      ? av.caliber as Record<string, unknown>
+      : null;
+    const caliberBinding = caliber?.caliberBinding;
+    let caliberRefJson: string | undefined;
+    if (caliberBinding && typeof caliberBinding === "object" && !Array.isArray(caliberBinding)) {
+      const cb = caliberBinding as Record<string, unknown>;
+      if (cb.status === "none") {
+        caliberRefJson = JSON.stringify({ status: "none" });
+      } else if (cb.status === "activated_snapshot") {
+        caliberRefJson = JSON.stringify({
+          status: "activated_snapshot",
+          bindingId: cb.bindingId,
+          sessionGeneration: cb.sessionGeneration,
+          registryGeneration: cb.registryGeneration,
+          digest: cb.digest
+        });
+      }
+    }
+    // cutoff: 只保留 status 枚举
+    const cutoff = av.cutoff && typeof av.cutoff === "object" && !Array.isArray(av.cutoff)
+      ? av.cutoff as Record<string, unknown>
+      : null;
+    const cutoffStatus = typeof cutoff?.status === "string" ? cutoff.status : undefined;
+    const out: Partial<Parameters<typeof writeLog>[0]> = {};
+    if (sources.length > 0) out.avSourcesJson = JSON.stringify(sources);
+    if (caliberRefJson) out.avCaliberRefJson = caliberRefJson;
+    if (cutoffStatus) out.avCutoffStatus = cutoffStatus;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 function hasNonEmptyStringField(record: Record<string, unknown>, fields: string[]): boolean {
   return fields.some((field) => typeof record[field] === "string" && String(record[field]).trim().length > 0);
 }
@@ -3973,6 +4049,25 @@ async function maybeWriteHiveDivertedResponse(input: {
   const jdbcInvokeCount =
     typeof payload.jdbcInvokeCount === "number" ? payload.jdbcInvokeCount : 0;
   const hiveOutcomeError = isError || Boolean(hiveAvFailedReason);
+  // REQ-0219 §2.1 — Hive 驱动错误文本替换为受控占位。
+  const rawHiveErrorDetail = hiveAvFailedReason
+    ?? (isError && typeof payload.detail === "string" ? payload.detail : undefined);
+  let hiveErrorDetail: string | undefined = rawHiveErrorDetail;
+  let hiveErrorDetailReplaced = false;
+  if (rawHiveErrorDetail && !hiveAvFailedReason) {
+    // payload.detail 是 Hive 驱动/JDBC 错误文本，属于外部文本。
+    const { replaced } = replaceExternalErrorDetail(rawHiveErrorDetail);
+    hiveErrorDetail = replaced;
+    hiveErrorDetailReplaced = true;
+  }
+  // REQ-0219 D8 §2.2 — Hive SQL 三字段。
+  const hiveSqlFields = observeSqlFields({
+    toolName: input.toolName,
+    outcome: hiveOutcomeError ? "error" : "ok",
+    hiveTargetStatementState: hiveResult?.targetStatement?.state ?? (hiveOutcomeError ? "not_sent" : undefined),
+    // sql_text：Hive 编译 SQL 未从 response 中回传，暂不可得（步骤 0 实测后补）。
+    hiveSql: undefined
+  });
   input.recordAuditEntry({
     ts: new Date().toISOString(),
     userId: input.identity.userId,
@@ -3984,8 +4079,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     outcome: hiveOutcomeError ? "error" : "ok",
     decisionReason: hiveAvFailedReason
       ?? (isError && typeof payload.reason === "string" ? payload.reason : undefined),
-    errorDetail: hiveAvFailedReason
-      ?? (isError && typeof payload.detail === "string" ? payload.detail : undefined),
+    errorDetail: hiveErrorDetail,
     executionEvidence: executionEvidenceFromObservation({
       authorizationAllowed: true,
       ...(hiveOutcomeError
@@ -4002,7 +4096,16 @@ async function maybeWriteHiveDivertedResponse(input: {
       input.identity,
       hiveAvFailedReason
         ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed")
-    ))
+    )),
+    // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
+    sqlText: hiveSqlFields.sqlText?.text ?? null,
+    sqlMissingReason: hiveSqlFields.sqlMissingReason,
+    sqlSent: hiveSqlFields.sqlSent,
+    sqlExec: hiveSqlFields.sqlExec,
+    // REQ-0219 §2.1 — 输出摘要白名单
+    errorDetailReplaced: hiveErrorDetailReplaced || undefined,
+    // REQ-0219 §2.1 — answer_verifiability 逐字段重建（Hive 成功 lucy_query）
+    ...(!hiveOutcomeError && input.toolName === "lucy_query" ? extractAvAuditFields(responseBody) : {})
   });
   recordMcpTraceForTool({
     traceId: input.traceId,
@@ -5352,6 +5455,7 @@ async function writeLucySemanticResponse(
     ? `upstream_status=${upstreamStatus}${metaFailed ? `;${metaFailed}` : ""}`
     : metaFailed;
   let parsedBody: Record<string, unknown> | undefined;
+  let errorDetailReplaced = false;
   try {
     const parsed = (!metaFailed || contentType.includes("application/json"))
       ? JSON.parse(body) as Record<string, unknown>
@@ -5361,7 +5465,13 @@ async function writeLucySemanticResponse(
     const parsedResult = parsed?.result as Record<string, unknown> | undefined;
     if (parsedError || parsedResult?.isError) {
       outcome = "error";
-      errorDetail = errorDetail ?? JSON.stringify(parsedError ?? parsedResult?.content);
+      // REQ-0219 §2.1 — 外部错误文本（上游响应摘录）替换为受控占位；不存原文。
+      if (errorDetail === undefined || errorDetail === null) {
+        const rawExternalDetail = JSON.stringify(parsedError ?? parsedResult?.content);
+        const { replaced } = replaceExternalErrorDetail(rawExternalDetail);
+        errorDetail = replaced;
+        errorDetailReplaced = true;
+      }
     }
   } catch {
     // audit remains best-effort
@@ -5419,6 +5529,14 @@ async function writeLucySemanticResponse(
       options.budgetTicket.failedKind = "no_data";
     }
   }
+  // REQ-0219 D8 §2.2 — SQL 三字段：是否为数据库侧明示错误。
+  const parsedResult = parsedBody?.result as Record<string, unknown> | undefined;
+  const isDbError = !!(parsedResult?.isError);
+  const sqlFields = observeSqlFields({
+    toolName,
+    outcome: compilerReason ? "denied" : outcome,
+    isDbError
+  });
   const baseEntry: Parameters<typeof writeLog>[0] = {
     ts: new Date().toISOString(),
     userId: identity.userId,
@@ -5445,6 +5563,15 @@ async function writeLucySemanticResponse(
     traceId,
     ...requestMeta,
     ...(await auditMeta(identity, withUpstreamSessionNote(decisionReason, session))),
+    // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
+    sqlText: sqlFields.sqlText?.text ?? null,
+    sqlMissingReason: sqlFields.sqlMissingReason,
+    sqlSent: sqlFields.sqlSent,
+    sqlExec: sqlFields.sqlExec,
+    // REQ-0219 §2.1 — 输出摘要白名单
+    errorDetailReplaced: errorDetailReplaced || undefined,
+    // REQ-0219 §2.1 — answer_verifiability 逐字段重建（只在成功 lucy_query 时存在）
+    ...(toolName === "lucy_query" && outcome === "ok" ? extractAvAuditFields(body) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
   recordMcpTraceForTool({

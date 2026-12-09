@@ -307,6 +307,17 @@ export type EncodedAuditSql = {
 };
 
 /**
+ * REQ-0219 §2.1 — 外部错误文本（上游响应摘录、KTX 错误、数据库驱动文本）
+ * 替换为受控占位，保留字节数与 SHA-256 以便追溯。
+ * Lucy 自有固定文案直接传入 `writeLog` 而不经此函数。
+ */
+export function formatExternalAuditText(text: string): string {
+  const bytes = Buffer.byteLength(text, "utf8");
+  const sha256 = createHash("sha256").update(text).digest("hex");
+  return `[external_text bytes=${bytes} sha256=${sha256}]`;
+}
+
+/**
  * REQ-0219 D7 — SQL 独立编码，不与入参 JSON 混存。
  * 原文按 UTF-8 保留；超过 256 KiB 时截断并另记原始字节数与 SHA-256。
  */
