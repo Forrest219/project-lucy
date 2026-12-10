@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0232` |
 | 类型 | `需求` |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S4`（2026-12-09 委托人明示实现 A、B 并做 B 真实性测试，代码与真实客户端验证已于 `adc5bbbc` 落地，待测试台登记／收口；未建独立 Spec，现行合同写在本条与 [Spec 162](../../../webui/docs/162-customer-query-experience-and-usage-evidence-spec.md) SC-15 修订） |
-| 目标版本 | 待委托人裁定 |
+| 阶段 | `S5`（2026-12-11 委托人裁定以 `adc5bbbc` 单测及[交叉验证记录 §14](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md) 真实客户端验证收口；无独立 Spec 与独立 UAT 套件，现行合同写在本条与 [Spec 162](../../../webui/docs/162-customer-query-experience-and-usage-evidence-spec.md) SC-15 修订；≠ 可上线） |
+| 目标版本 | `v0.41.0`（2026-12-11 委托人裁定，同列车非核心跟踪，不入五道闸分母） |
 | 授权边界 | 登记≠终稿确权；开发授权来自委托人上述明示，范围限 A、B 两项 |
 
 ## 背景与证据
