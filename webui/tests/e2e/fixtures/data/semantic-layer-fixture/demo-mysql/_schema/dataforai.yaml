@@ -1,9 +1,8 @@
-# E2E fixture: dataforai schema manifest
-# 关联：E2E-CON-* / E2E-SEM-* / E2E-WHL-*
+# E2E fixture: dataforai schema manifest (canonical mapping form)
+# 关联：E2E-CON-* / E2E-SEM-* / E2E-WHL-* / E2E-SEC-01
 
-schema: dataforai
 tables:
-  - name: superstore_orders
-    comment: 订单主表
-  - name: superstore_people
-    comment: 区域负责人表
+  superstore_orders:
+    table: dataforai.superstore_orders
+  superstore_people:
+    table: dataforai.superstore_people

@@ -91,7 +91,10 @@ test.describe("L1 PR Smoke (升级对齐版)", () => {
     await page.goto("/admin/tokens");
     await expect(page.getByTestId("create-token-btn")).toBeVisible();
     await expect(page.getByTestId("token-kpis")).toBeVisible();
-    await expect(page.getByTestId("tokens-table")).toBeVisible();
+    // Empty inventory renders tokens-empty; seeded rows render tokens-table.
+    const table = page.getByTestId("tokens-table");
+    const empty = page.getByTestId("tokens-empty");
+    await expect(table.or(empty)).toBeVisible();
     await assertNoForbiddenTerms(page);
   });
 
@@ -139,7 +142,8 @@ test.describe("L1 PR Smoke (升级对齐版)", () => {
         schema: "dataforai",
         assetType: "schemaManifest",
         filename: "../etc/passwd.yaml",
-        content: "tables:\n  superstore_orders:\n    table: dataforai.superstore_orders\n",
+        content:
+          "tables:\n  superstore_orders:\n    table: dataforai.superstore_orders\n  superstore_people:\n    table: dataforai.superstore_people\n",
         targetPath: "../etc/passwd"
       },
     });
