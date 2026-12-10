@@ -63,16 +63,20 @@ function rawTruncatedPost(mcpUrl, token, sessionId) {
 export async function ior06(ctx) {
   const { cfg } = ctx;
   const client = ctx.client("p6");
+  const tInit0 = Date.now();
   if ((await client.init()).status !== 200) return blockedCase("IOR-06", "mcp_initialize_failed");
+  const tInit1 = Date.now();
   await sleep(500);
   const steps = [];
   const checks = [];
-  const T0 = Date.now() - 2500;
+  const T0 = tInit0 - 100;
+  // 窗口只覆盖本步的发送期（动作返回即截止）；步间 700 ms 间隔保证相邻步的 [t0-100, t1+300] 不重叠，
+  // 否则下一步的账本入口会被算进上一步（曾导致每步 ops:2 的假失败）。
   const run = async (category, expectedKind, action) => {
     const t0 = Date.now();
     const meta = await action();
-    await sleep(700);
     const t1 = Date.now();
+    await sleep(700);
     steps.push({ category, expectedKind, t0, t1, meta });
   };
   await run("tools_call", "tools_call", () => client.call("lucy_catalog", {}, { id: ctx.rid("p6-call") }));
@@ -127,6 +131,8 @@ export async function ior06(ctx) {
       });
       injected = (await faults.get())?.events?.find((e) => e.kind === `ledger_admit_failure_${scope}`);
       steps.at(-1).injectedOp = injected?.operationId ?? null;
+      // Spec D1 只要求行带操作 ID（直接写出观察点）；入口类别取请求自身类别（POST＝tools_call、SSE＝stream）或 admission_reject 均可
+      steps.at(-1).acceptKinds = scope === "post" ? ["admission_reject", "tools_call"] : ["admission_reject", "stream"];
       await faults.clear();
     }
   } else for (const scope of ["post", "sse"]) checks.push(blocked(`ledger_admit_failure_${scope}`, faults.reason, { hint: "LUCY_AUDIT_TEST_FAULTS=1 + admin 凭据" }));
@@ -145,7 +151,8 @@ export async function ior06(ctx) {
     const row = rows[0];
     if (row) {
       kinds.add(row.ingress_kind);
-      checks.push(cond(`${s.category}:ingress_kind`, row.ingress_kind === s.expectedKind, "ingress_kind_mismatch", { got: row.ingress_kind, want: s.expectedKind }));
+      const allowed = s.acceptKinds ?? [s.expectedKind];
+      checks.push(cond(`${s.category}:ingress_kind`, allowed.includes(row.ingress_kind), "ingress_kind_mismatch", { got: row.ingress_kind, want: allowed }));
       checks.push(cond(`${s.category}:has_operation_id`, row.operation_id === ops[0], "operation_id_not_equal_ledger_key", { row: row.operation_id, ledger: ops[0] }));
     }
     if (s.injectedOp) checks.push(cond(`${s.category}:row_keyed_by_injected_operation_id`, rows.some((r) => r.operation_id === s.injectedOp), "admit_failure_row_missing_operation_id", { injectedOp: s.injectedOp }));
@@ -159,7 +166,8 @@ export async function ior06(ctx) {
   // 无幻影入口：全窗口内本 actor 的账本入口总数＝各步映射总数
   const T1 = Date.now() + 300;
   const windowOps = opsIn(ctx, T0, T1).map((o) => o.operation_id);
-  const mapped = new Set(allOps);
+  const initOps = opsIn(ctx, tInit0, tInit1).map((o) => o.operation_id);
+  const mapped = new Set([...allOps, ...initOps]);
   const phantom = windowOps.filter((op) => !mapped.has(op));
   checks.push(cond("no_unmapped_ledger_ingress_in_window", phantom.length === 0, "ledger_ingress_not_in_M", { phantom: phantom.slice(0, 10) }));
   checks.push(info("M_list", { entries: ctx.m.entries.length, sample: ctx.m.entries.slice(0, 4).map((e) => ({ kind: e.kind, status: e.status, gotResponse: e.gotResponse })) }));
@@ -354,6 +362,10 @@ export async function ior07(ctx) {
 
 // ── IOR-08 ───────────────────────────────────────────────────────────────────
 
+/** Spec §2.3：投影明细的实际原因码（response-commit.ts）。 */
+const BEFORE_SEND_REASONS = new Set(["client_closed", "client_closed_before_send"]);
+const MID_SEND_REASON = "client_closed_before_finish";
+
 async function oneOp(ctx, fn) {
   const t0 = Date.now();
   const out = await fn();
@@ -398,19 +410,39 @@ export async function ior08(ctx) {
     setTimeout(() => ac.abort(), 6);
     return client.call("lucy_query", queryArgs(cfg), { id: ctx.rid("p8-b"), signal: ac.signal });
   });
-  checks.push(cond("b_client_closed_before_send_failed", b.derived?.state === "failed" && /client_closed_before_send/.test(b.derived.reason ?? ""), "before_send_reason_wrong", { derived: b.derived, ledger: b.ledgerTerm }));
+  // Spec §2.3：原因取投影明细的实际码。响应尚未写出时客户端关闭＝`client_closed`（提交门 onClose，响应未 ended）；
+  // 已准备完成、写出前发现连接已关＝`client_closed_before_send`。两者都是「发送前断开」，且都不是 `client_closed_before_finish`。
+  checks.push(cond("b_client_closed_before_send_failed", b.derived?.state === "failed" && BEFORE_SEND_REASONS.has(b.derived.reason ?? ""), "before_send_reason_wrong", { derived: b.derived, ledger: b.ledgerTerm, allowed: [...BEFORE_SEND_REASONS] }));
   add("发送前断开", b.derived, b.out.entry);
-  // c 客户端在发送中断开
-  const bigArgs = { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`], dimensions: [{ field: `${cfg.ordersSource}.order_id` }], limit: 1000 };
+  // c 客户端在发送中断开：先试自然路径（响应 ≥ 64 KiB，首块后客户端销毁连接）。
+  // 响应须小于隔离栈上游缓冲上限（256 KiB）；1000 行×4 维≈116 KB。
+  const faults = await ctx.faults();
+  const bigArgs = { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`], dimensions: ["order_id", "customer_name", "product_name", "city"].map((f) => ({ field: `${cfg.ordersSource}.${f}` })), limit: 1000 };
   const sizeProbe = await rawLargeGet(ctx, client, { jsonrpc: "2.0", id: ctx.rid("p8-c0"), method: "tools/call", params: { name: "lucy_query", arguments: bigArgs } }, false);
-  if (sizeProbe.total < 65_536) checks.push(blocked("c_client_closed_mid_send_failed", "response_too_small_for_mid_send_abort", { bytes: sizeProbe.total }));
-  else {
-    const c = await oneOp(ctx, () => rawLargeGet(ctx, client, { jsonrpc: "2.0", id: ctx.rid("p8-c"), method: "tools/call", params: { name: "lucy_query", arguments: bigArgs } }, true));
-    checks.push(cond("c_client_closed_mid_send_failed", c.derived?.state === "failed" && /^client_closed$|client_closed(?!_before)/.test(c.derived.reason ?? ""), "mid_send_reason_wrong", { derived: c.derived, ledger: c.ledgerTerm }));
-    add("发送中断开", c.derived, null);
+  const midSendOk = (d) => d?.state === "failed" && d.reason === MID_SEND_REASON;
+  const cNatural = sizeProbe.total < 65_536 ? null
+    : await oneOp(ctx, () => rawLargeGet(ctx, client, { jsonrpc: "2.0", id: ctx.rid("p8-c"), method: "tools/call", params: { name: "lucy_query", arguments: bigArgs } }, true));
+  if (cNatural && midSendOk(cNatural.derived)) {
+    checks.push(pass("c_client_closed_mid_send_failed", { via: "client_destroy_after_first_chunk", derived: cNatural.derived }));
+    add("发送中断开", cNatural.derived, null);
+  } else if (cNatural?.derived?.state === "failed") {
+    checks.push(fail("c_client_closed_mid_send_failed", "mid_send_reason_wrong", { via: "client_destroy_after_first_chunk", derived: cNatural.derived, ledger: cNatural.ledgerTerm }));
+  } else {
+    // 响应被主机 TCP／Docker 端口代理缓冲整段吃下（实测 4～8 维、20～250 KB 均 `delivered`）：客户端销毁在「交给传输层」之后，
+    // 不是发送中断开。改用 Wf 响应写入故障点（提交门在 watchDelivery 之后销毁连接，走同一条 close-before-finish 路径），并如实标注来源。
+    checks.push(info("c_natural_mid_send_abort_not_reproducible", { bytes: sizeProbe.total, derived: cNatural?.derived ?? null, note: "自然断开被传输层缓冲吸收，未形成发送中断开" }));
+    if (!faults.available) checks.push(blocked("c_client_closed_mid_send_failed", "mid_send_abort_absorbed_by_transport_and_faults_unavailable", { reason: faults.reason }));
+    else {
+      await faults.clear();
+      await faults.put({ responseWriteFailures: 1 });
+      const c = await oneOp(ctx, () => client.call("lucy_query", queryArgs(cfg), { id: ctx.rid("p8-c-fault") }));
+      const ev = (await faults.get())?.events?.find((e) => e.kind === "response_write_failure");
+      await faults.clear();
+      checks.push(cond("c_client_closed_mid_send_failed", Boolean(ev) && midSendOk(c.derived), "mid_send_reason_wrong", { via: "fault:responseWriteFailures", injectedOp: ev?.operationId ?? null, op: c.op, derived: c.derived, ledger: c.ledgerTerm }));
+      add("发送中断（写响应故障点）", c.derived, c.out.entry);
+    }
   }
   // d 响应准备失败 / j 顺序钩子（需故障点）
-  const faults = await ctx.faults();
   if (!faults.available) {
     for (const n of ["d_response_prepare_failed", "j_order_terminal_first_equals_projection_first", "g_pending_cursor_lag"]) checks.push(blocked(n, faults.reason, {}));
   } else {
@@ -472,8 +504,11 @@ export async function ior08(ctx) {
     checks.push(cond("h_admission_reject_still_unknown_after_restart", hd?.state === "unknown" && hd.reason === "admission_direct_write", "admission_reject_changed_after_restart", { derived: hd }));
     add("响应前重启", kd, null);
   }
-  checks.push(blocked("in_flight_pending_reason", "live_set_readout_absent", { note: "存活集合只在进程内存；HEAD 无读出面，脚本无法独立观测 in_flight" }));
-  checks.push(blocked("product_delivery_readout_vs_derived", "delivery_terminal_readout_surface_absent", { note: "交付终态读出归 REQ-0220；本用例按 §2.3 由账本事实独立推导并与场景期望比对" }));
+  // 非本条出口（不记 PASS、不记 BLOCKED）：Spec「闭口层级·不在本条出口」把页面／读出展示归 REQ-0220；附录 A.1 要点 1：新增列与读数
+  // 当前没有读出面。存活集合只在进程内存，D5 交付终态读数的产品读出面随 REQ-0220 交付。
+  // 场景 a–f／g／h／i／j 仍由账本事实独立推导并逐项判定（见上），本两项不为它们背书。
+  checks.push(info("in_flight_pending_reason", { note: "存活集合只在进程内存（D4），无读出面；读出面归 REQ-0220（Spec 闭口层级·不在本条出口、附录 A.1 要点 1）。脚本无法独立观测 in_flight，故不判定", status: "NOT_ASSERTED" }));
+  checks.push(info("product_delivery_readout_vs_derived", { note: "交付终态读出面归 REQ-0220；本用例按 §2.3 由账本事实独立推导并逐场景比对（a–j），不与产品读数比对", status: "NOT_ASSERTED" }));
   const received = ctx.m.entries.filter((m) => m.gotResponse).length;
   checks.push(info("M_received_vs_delivered", { mEntries: ctx.m.entries.length, clientReceivedResponses: received, note: "delivered＝交给传输层，不等于客户端确认；两清单分开列在表中" }));
   return caseResult("IOR-08", checks, { table: { head: ["场景", "独立推导交付终态", "M 接收清单", "备注"], rows: table } });

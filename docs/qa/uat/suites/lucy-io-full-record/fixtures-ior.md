@@ -18,6 +18,7 @@
 | `scripts/uat/ior-dbl-collect.mjs` | DBL：MySQL 语句日志（`general_log` TABLE／`performance_schema`）、Hive、Lucy 容器日志采集 |
 | `scripts/uat/ior-hive-log-tail.mjs` | DBL：`lucy-uat-hive-hs2` 日志抓取与 `Executing command(queryId=…)` 语句提取 |
 | `scripts/uat/__tests__/ior-fixtures.test.mjs` | 三者的纯函数／loopback 单测 |
+| `scripts/uat/ior-iso-env.mjs` | 强套件一键环境（见下「强套件一键环境」）；单测 `scripts/uat/__tests__/ior-iso-env.test.mjs` |
 
 ## S2 模拟上游
 
@@ -84,7 +85,7 @@ node scripts/uat/ior-suite-runner.mjs --case IOR-01,IOR-05 --out inbox/ior/run1
 | `IOR_ALLOW_TABLE_RENAME=1` | IOR-03「数据库执行失败」：临时 `RENAME TABLE` 宽表后还原 |
 | `IOR_ALLOW_KILL=1` | IOR-07／08 杀进程停点（会 SIGKILL 容器内 Lucy）；未设记 `kill_not_authorized`；已设但目标容器名不含 `ior` 或是 `lucy-demo*` 记 `kill_target_not_isolated`（只授权隔离栈） |
 | `IOR_S2_ROUTED=1`、`IOR_MOCK_PORT`、`IOR_S2_ROUTE_HOST` | IOR-05 ②⑥：隔离栈已叠加 `docker-compose.ior-uat.yml`（故障开关＋`host.docker.internal`）。runner 依次以 `error-body`、`next-step` 起 mock，每次先 `PUT test-faults {upstreamRoute:{host:IOR_S2_ROUTE_HOST,port:IOR_MOCK_PORT,calls:1}}` 再发 `lucy_query`，并核对故障事件 `upstream_route` 与 mock 命中；结束清除。路由控制面不可用记 `s2_route_control_unavailable` |
-| `IOR_F_*` 路径钩子 | IOR-03 路径钩子，变量名见 `ior-cases-paths.mjs` 的 `HOOKS`：`IOR_F_CERTIFIED_ROUTE`、`IOR_F_REPORT_TEMPLATE`、`IOR_F_HIVE_DISPATCH`、`IOR_F_HIVE_GATE_REJECT`、`IOR_F_HIVE_EXPLAIN`、`IOR_F_CERTIFIED_HIVE`、`IOR_F_HIVE_DISCONNECT`、`IOR_F_HIVE_USE_FAIL`、`IOR_F_NET_TIMEOUT_AFTER_SEND`、`IOR_F_BUFFER_OVERFLOW`、`IOR_F_SESSION_RECOVER`、`IOR_F_PRE_SEND_FAILURE`、`IOR_F_SOURCE_AMBIGUITY`。值为 JSON：`tool`、`arguments`（含 `{{marker}}`）、`dbl`（mysql／hive／none）、`expect`（`sql_sent`、`sql_exec`、`attemptResult` 的允许值数组）、`preCmd`、`postCmd`。未配记 `fixture_F_<路径>_unconfigured`；Hive 日志容器 `IOR_HIVE_CONTAINER` |
+| `IOR_F_*` 路径钩子 | IOR-03 路径钩子，变量名见 `ior-cases-paths.mjs` 的 `HOOKS`：`IOR_F_CERTIFIED_ROUTE`、`IOR_F_REPORT_TEMPLATE`、`IOR_F_HIVE_DISPATCH`、`IOR_F_HIVE_GATE_REJECT`、`IOR_F_HIVE_EXPLAIN`、`IOR_F_CERTIFIED_HIVE`、`IOR_F_HIVE_DISCONNECT`、`IOR_F_HIVE_USE_FAIL`、`IOR_F_NET_TIMEOUT_AFTER_SEND`、`IOR_F_BUFFER_OVERFLOW`、`IOR_F_SESSION_RECOVER`、`IOR_F_PRE_SEND_FAILURE`、`IOR_F_SOURCE_AMBIGUITY`。值为 JSON：`tool`、`arguments`（含 `{{marker}}`）、`dbl`（mysql／hive／none）、`expect`（`sql_sent`、`sql_exec`、`attemptResult` 的允许值数组）、`preCmd`、`postCmd`。可选 `warm`（先暖一次调用）、`expectText`（响应文本须含的原因）、`note`、`expect.attemptsMin`（同一行最少尝试数）。未配记 `fixture_F_<路径>_unconfigured`；设了 `<变量>_UNAVAILABLE=<原因>` 记 `fixture_F_<路径>_unavailable_on_stack`（BLOCKED，原因入明细）；Hive 日志容器 `IOR_HIVE_CONTAINER` |
 | `IOR_X_PAUSE_UPSTREAM_CMD`、`IOR_X_RESUME_CMD`、`IOR_X_UPSTREAM_TIMEOUT_MS`、`IOR_SSE_HOLD_MS` | IOR-06 上游超时与 SSE 观察时长 |
 | `UAT_IOR_ISOLATED_CONTAINER`、`IOR_ISOLATED_MCP`、`IOR_ISOLATED_TOKEN`、`IOR_MIGRATION_CONTAINER` | IOR-09／10：编排 `ior-retention-fixture.mjs`、`ior-cap-fixture.mjs`（只写含 `ior` 的隔离栈，拒绝 `lucy-demo*`）；purge 期间并行纯 MCP 问数 |
 | `IOR_BASE_EXPORT_HASHES` | IOR-11 Base 实机哈希清单 `{requests:[{name,route,sha256}]}`；缺失记 `base_fixture_absent`（`--accept-frozen-guard` 显式接受冻结守卫，仅记 INFO） |
@@ -118,8 +119,46 @@ IOR-07 的 D 检查按 Spec 原文复核：终态写入故障点在响应交给�
 
 稳定的 BLOCKED 原因码：`fixture_W_not_mounted`、`fixture_L_*`、`fixture_F_*_unconfigured`、`fixture_F_table_rename_not_authorized`、`fixture_X_*`、`fixture_S1_*`、`fixture_DE_*`、`s2_upstream_not_routed`、`s2_route_control_unavailable`、`kill_target_not_isolated`、`reconcile_trigger_failed`、`in_flight_set_not_in_product`、`needs_T_fixture`、`dbl_not_enabled`、`test_faults_route_absent`、`admin_credentials_absent`、`kill_not_authorized`、`isolated_stack_absent`、`migration_replica_absent`、`base_fixture_absent`、`reconcile_window_not_computed_by_product`（对账触发路由缺失，即容器无 `LUCY_AUDIT_TEST_FAULTS=1`）、`manual_backfill_trigger_absent`（补记路由缺失）、`window_not_settled_yet`、`live_set_readout_absent`、`delivery_terminal_readout_surface_absent`。`IOR-12` 恒 `SKIPPED`（委托人指示 optimization-ab 不做）。
 
+## 强套件一键环境（`ior-iso-env.mjs`，REQ-0219 UAT）
+
+`scripts/uat/ior-iso-env.mjs` 把 `lucy-ior-uat` 上跑强套件所需的 `IOR_*`／`LUCY_*` 一次导出，并给出就绪检查。只认 `lucy-ior-*` 项目（拒绝 `lucy-demo*`）；不改产品代码、不碰 demo 卷。
+
+```bash
+node scripts/uat/ior-iso-env.mjs stack-apply      # 一次性：叠加 docker-compose.ior-uat.yml＋夹具 override（钉当前镜像）并只重建 lucy 容器，保留卷
+node scripts/uat/ior-iso-env.mjs check            # 逐项就绪检查，并列出本栈无法配置的钩子与原因
+eval "$(node scripts/uat/ior-iso-env.mjs)"        # 导出环境（含 ioradmin 凭据；必要时仅重置隔离栈该管理员口令，写 inbox/ior-s5-rebuild/ior-iso-admin.env，0600）
+node scripts/uat/ior-iso-env.mjs run -- --case all --dbl --out inbox/ior-iso-run/full   # 或一步带环境跑 runner
+node scripts/uat/ior-iso-env.mjs migration-up     # 可选：起 30 天规模副本栈 lucy-ior-mig 并灌 migration-30d，之后 print 自动带出 IOR_MIGRATION_CONTAINER
+```
+
+| 导出项 | 值与安全默认 |
+|---|---|
+| 被测栈 | 端口取容器实际映射；`UAT_LUCY_CONTAINER`／`UAT_IOR_ISOLATED_CONTAINER`／`IOR_ISOLATED_MCP`／`IOR_ISOLATED_TOKEN`（默认 `lucy-demo-agent-token`，`check` 以 initialize 验证） |
+| `IOR_ALLOW_KILL=1` | 仅当 compose 项目名恰为 `lucy-ior-uat`；`lucy-ior-mig` 副本栈不授权 |
+| `IOR_ALLOW_TABLE_RENAME=1` | 仅当 MySQL 容器属于隔离项目 |
+| `IOR_DBL=1`、`IOR_MYSQL_*`、`IOR_DB_*` | 取隔离库容器与其 root 口令 |
+| `IOR_S2_ROUTED=1`、`IOR_S2_ROUTE_HOST`、`IOR_MOCK_PORT` | 容器带 `host.docker.internal` 别名（叠加层）时导出；镜像须含 `upstreamRoute` 故障点 |
+| `IOR_X_PAUSE_UPSTREAM_CMD`／`RESUME_CMD`、`IOR_X_UPSTREAM_TIMEOUT_MS`、`IOR_SSE_HOLD_MS=55000` | 对隔离容器内 KTX 进程 `SIGSTOP`／`SIGCONT`；上游超时夹具 30 s（`LUCY_PROXY_UPSTREAM_TIMEOUT_MS`）；SSE 每 15 s 一帧 keep-alive，55 s 才凑得到 ≥3 帧 |
+| 夹具容器环境（`stack-apply`） | `LUCY_MCP_UPSTREAM_BODY_MAX_BYTES=262144`（缓冲读取超限）、`LUCY_PROXY_UPSTREAM_TIMEOUT_MS=30000`、`LUCY_BUDGET_AUTO_ESCAPE=0`（默认的内联自动续期使预算耗尽永不可见） |
+
+`IOR_F_*` 钩子由助手生成真实 JSON（对 `demo-mysql` 的 `superstore_orders`）：
+
+| 钩子 | 做法 | 判据要点 |
+|---|---|---|
+| `IOR_F_PRE_SEND_FAILURE` | `kill -9` KTX 后立刻调用（连接被拒） | 尝试 `failed_before_send`，`sql_sent=no` |
+| `IOR_F_SESSION_RECOVER` | 先暖一次，再杀 KTX 并等其就绪（新 pid、`ktx-ready`、7878 可连；需 bash 的 `/dev/tcp`），上游会话失效后再调用 | 同一行 ≥2 次尝试 |
+| `IOR_F_NET_TIMEOUT_AFTER_SEND` | `SIGSTOP` KTX（请求已写出、无应答）→ 上游超时 | 尝试 `sent`，`sql_sent=unknown` |
+| `IOR_F_BUFFER_OVERFLOW` | 1000 行×12 维订单聚合（≈405 KB）> 256 KiB 上限 | 尝试 `sent`，`sql_sent=unknown` |
+| `IOR_F_SOURCE_AMBIGUITY` | 未限定的 `region`（orders 与 people 同名）→ `ambiguous_field` | 被拒且不发库；**这是字段级歧义**：表级 `source_ambiguity_gate` 被 ACL `explicit_table_required` 先拦，demo 角色下不可达 |
+
+杀进程停点（IOR-07 C、IOR-08 f）会让容器内 WebUI 被 SIGKILL，entrypoint 对「意外退出」有 30 分钟内最多 3 次的重启熔断，状态落在卷内 `webui-replace-budget.json`（`docker restart` 不会清）。全套一次跑只用 2 次；重复重跑会触发熔断（日志 `webui-replace: budget denied`，MCP initialize 失败、容器 unhealthy），先 `node scripts/uat/ior-iso-env.mjs restart`（清该状态后重启并等 healthy；`check` 的 `webui_restart_circuit_ok` 会提示）。
+
+本栈**无法**真实配置的路径给出 `<IOR_F_*>_UNAVAILABLE=<原因>`，runner 记 `fixture_F_<路径>_unavailable_on_stack`（BLOCKED，不计 PASS）：认证路由／报表模板（产品启动路径没有任何 `registerCertifiedRoute`／`registerReportTemplate` 调用，`tools/list` 无该工具）；全部 Hive 路径（隔离栈只有 `demo-mysql`）。这与 suite.md 夹具 F「不可达的路径单项 BLOCKED 并写明原因」一致，不降为 SKIPPED。
+
+IOR-08 的 b／c 原因码取 Spec §2.3 的实际码：发送前断开＝`client_closed` 或 `client_closed_before_send`，发送中断开＝`client_closed_before_finish`。`in_flight_pending_reason`、`product_delivery_readout_vs_derived` 记 INFO（`NOT_ASSERTED`）：读出面归 REQ-0220，存活集合只在进程内存，脚本不据此背书 a–j 场景。
+
 ## 验证
 
 ```bash
-node --test scripts/uat/__tests__/ior-fixtures.test.mjs scripts/uat/__tests__/ior-lib.test.mjs
+node --test scripts/uat/__tests__/ior-fixtures.test.mjs scripts/uat/__tests__/ior-lib.test.mjs scripts/uat/__tests__/ior-iso-env.test.mjs
 ```

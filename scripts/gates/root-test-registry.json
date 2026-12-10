@@ -1904,6 +1904,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/ior-iso-env.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure functions only; no docker, network or filesystem writes",
+      "command": "node --test scripts/uat/__tests__/ior-iso-env.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/uat-read-res-10-boundary.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

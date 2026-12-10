@@ -86,6 +86,8 @@ function verifyPath(def, row, call, db) {
   if (exp.sql_sent) checks.push(cond(name("sql_sent_in_allowed"), exp.sql_sent.includes(row.sql_sent), "sql_sent_value_not_allowed_by_matrix", { stored: row.sql_sent, allowed: exp.sql_sent }));
   if (exp.sql_exec) checks.push(cond(name("sql_exec_in_allowed"), exp.sql_exec.includes(row.sql_exec), "sql_exec_value_not_allowed_by_matrix", { stored: row.sql_exec, allowed: exp.sql_exec }));
   if (exp.attemptResult) checks.push(cond(name("attempt_result_in_allowed"), exp.attemptResult.includes(a0?.result), "attempt_result_not_allowed", { got: a0?.result, allowed: exp.attemptResult }));
+  if (exp.attemptsMin) checks.push(cond(name("attempts_at_least"), attempts.length >= exp.attemptsMin, "attempts_fewer_than_expected", { got: attempts.length, want: exp.attemptsMin }));
+  if (def.expectText) checks.push(cond(name("response_text_contains"), String(call?.payload?.text ?? "").includes(def.expectText), "response_text_missing_expected_reason", { want: def.expectText, got: String(call?.payload?.text ?? "").slice(0, 160) }));
   if (exp.attemptTarget) checks.push(cond(name("attempt_target"), a0?.target === exp.attemptTarget, "attempt_target_wrong", { got: a0?.target, want: exp.attemptTarget }));
   if (exp.noSqlText) checks.push(cond(name("sql_text_absent_with_reason"), (row.sql_text ?? null) === null && Boolean(row.sql_missing_reason) && (!exp.missingReason || exp.missingReason.includes(row.sql_missing_reason)), "sql_text_or_missing_reason_wrong", { sql_text_len: row.sql_text?.length ?? null, reason: row.sql_missing_reason, allowedReasons: exp.missingReason }));
   if (exp.sqlTextFromClient) {
@@ -109,6 +111,7 @@ async function runPath(ctx, def) {
   await client.init();
   const marker = `UATIOR3${def.id.replaceAll("_", "").toUpperCase()}${ctx.tag()}`;
   const since = { mysql: (await ctx.dbl()).available ? (await ctx.dbl()).mark() : null, hive: new Date(Date.now() - 2000).toISOString() };
+  if (def.warm) await client.call(def.warm.tool, def.warm.arguments, { id: ctx.rid(`p3-${def.id}-warm`) });
   if (def.pre) runShell(def.pre);
   let call, rid;
   try {
@@ -128,12 +131,14 @@ async function runPath(ctx, def) {
 
 function hookDef(ctx, key) {
   const raw = ctx.cfg.env[HOOKS[key]];
+  const unavailable = ctx.cfg.env[`${HOOKS[key]}_UNAVAILABLE`];
+  if (!raw && unavailable) return { blocked: `fixture_F_${key}_unavailable_on_stack`, hint: unavailable };
   if (!raw) return { blocked: `fixture_F_${key}_unconfigured`, hint: `设置 ${HOOKS[key]}='{"tool":"…","arguments":{…含 {{marker}}},"marker":…}'` };
   const spec = safeJson(raw);
   if (!spec?.tool || !spec?.arguments) return { blocked: `fixture_F_${key}_hook_json_invalid` };
   const d = HOOK_DEFAULTS[key] ?? {};
   return {
-    id: key, desc: `hook ${HOOKS[key]}`, dbl: spec.dbl ?? d.dbl, expect: { ...(d.expect ?? {}), ...(spec.expect ?? {}) }, pre: spec.preCmd, post: spec.postCmd,
+    id: key, desc: `hook ${HOOKS[key]}`, dbl: spec.dbl ?? d.dbl, expect: { ...(d.expect ?? {}), ...(spec.expect ?? {}) }, pre: spec.preCmd, post: spec.postCmd, warm: spec.warm, expectText: spec.expectText, note: spec.note,
     async invoke({ client, marker }) {
       const rid = ctx.rid(`p3-${key}`);
       const args = JSON.parse(JSON.stringify(spec.arguments).replaceAll("{{marker}}", marker));
