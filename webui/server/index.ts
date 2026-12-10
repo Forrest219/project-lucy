@@ -1031,7 +1031,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 }
 
 const SPLIT_TEST_READS = new Set([
-  "/api/health", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
+  "/api/health", "/api/version", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
   "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
 ]);
 const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
@@ -1302,6 +1302,7 @@ export function buildServer(options: {
       pathOnly === "/api/livez" ||
       pathOnly === "/api/readyz" ||
       pathOnly === "/api/health" ||
+      pathOnly === "/api/version" ||
       !pathOnly.startsWith("/api/")
     ) {
       return;
@@ -1414,6 +1415,10 @@ export function buildServer(options: {
       },
       diagnostics
     };
+  });
+
+  app.get("/api/version", async () => {
+    return { ok: true, data: { ...processIdentity } };
   });
 
   // Test seam: same instance the probe routes close over (avoids ESM dual-bind flakes).

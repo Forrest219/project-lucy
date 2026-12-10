@@ -40,7 +40,12 @@ export function isPublicApi(method: string, url: string): boolean {
   const pathOnly = url.split("?")[0] ?? url;
   if (!pathOnly.startsWith("/api/")) return true;
   const m = method.toUpperCase();
-  if (m === "GET" && (pathOnly === "/api/health" || pathOnly === "/api/livez" || pathOnly === "/api/readyz")) return true;
+  if (
+    m === "GET" &&
+    (pathOnly === "/api/health" || pathOnly === "/api/version" || pathOnly === "/api/livez" || pathOnly === "/api/readyz")
+  ) {
+    return true;
+  }
   // Admin OpenAPI is public and exact. Do not open the rest of /api/auth/*.
   if (m === "GET" && pathOnly === "/api/openapi.json") return true;
   if (m === "GET" && pathOnly === "/api/auth/status") return true;

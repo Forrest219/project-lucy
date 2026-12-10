@@ -27,6 +27,7 @@ REST over HTTP，仅 `127.0.0.1`。所有响应为 JSON，遵循统一 envelope�
 
 ```text
 GET  /api/health
+GET  /api/version                                 # 进程身份只读探测（版本／git／捆绑 KTX；无鉴权）
 GET  /api/livez                                   # K8s liveness：进程存活（恒 200；无鉴权）
 GET  /api/readyz                                  # K8s readiness：WebUI＋MCP 就绪（未就绪 503；无鉴权）
 GET  /api/openapi.json                            # 公开可读 Admin OpenAPI（无密钥；仅 GET）
@@ -271,17 +272,18 @@ POST /mcp                                      # MCP proxy, port 7879
 
 ## 3. 端点细节
 
-### 探针：`GET /api/livez` / `GET /api/readyz` / `GET /api/health`
+### 探针：`GET /api/livez` / `GET /api/readyz` / `GET /api/health` / `GET /api/version`
 
-三者均无鉴权，供进程／编排探针与运维观测：
+四者均无鉴权，供进程／编排探针与运维观测：
 
 | 路径 | 语义 | 成功 | 未就绪 |
 | --- | --- | --- | --- |
 | `GET /api/livez` | 进程存活（liveness） | 恒 `{ "ok": true }`／200 | 无（进程在即应答） |
 | `GET /api/readyz` | 服务可接流量（readiness；含 MCP listen 对齐，见 P1-46；P1-63 `DRAINING` 亦 503） | `{ "ok": true, "data": …, "diagnostics": … }`／200 | `{ "ok": false, "reason": "warming_up"\|"draining", "data": …, "diagnostics": … }`／503 |
 | `GET /api/health` | 诊断快照（依赖、event-loop 等；**不是** K8s readiness 合同） | `{ "ok": true, "data": …, "diagnostics": … }`／200 | 见依赖降级字段；主路径仍可能 200 |
+| `GET /api/version` | 进程身份只读探测（构建期固定，REQ-0238） | `{ "ok": true, "data": { "lucyVersion", "gitSha", "gitDirty", "bundledKtxVersion" } }`／200 | 无 |
 
-P1-61：三个探针的请求处理路径**不**触发文件／SQLite／子进程／网络诊断读取；`data` 来自后台周期采集的内存快照（`/api/health` 的 `eventLoop` 仍为进程内直方图，纯内存）。后台至多每 10 秒启动一轮采集、单在途、5 秒真实截止；响应**不**等待采集中的 Promise。
+P1-61：四个探针的请求处理路径**不**触发文件／SQLite／子进程／网络诊断读取；`data` 来自后台周期采集的内存快照（`/api/health` 的 `eventLoop` 仍为进程内直方图，纯内存；`/api/version` 仅读构建期固定的 `processIdentity`）。后台至多每 10 秒启动一轮采集、单在途、5 秒真实截止；响应**不**等待采集中的 Promise。
 
 `diagnostics` 是 `data` 的**兄弟字段**（不改变 `data` 既有含义与字段），形状：
 
