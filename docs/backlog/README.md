@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0235 | — | 事故修复 | P1（建议；不入既有核心分母） | 语义执行世代观测与 ops-evidence 就绪态修复（D1 就绪态＋D2 异常三分与内部错误透传；原 D1/D2/D4 冻结） | S1｜ | 待裁定 | [正文](entries/REQ-0235-semantic-generation-observability-fix.md) · [Spec](../specs/lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) v0.3-draft · [Plan](../plans/lucy-20261210-req0235-semantic-generation-observability-fix-plan.md) v0.3-draft。现网复核（SC-05）为升 S2 硬前置（除非委托人明示豁免前置 #4、仅授权 D1/D2 独立推进）；未授权；≠ 可上线 |
 | REQ-0228 | — | 需求 | P1（不入既有核心分母） | 平台运维可观测与操控面（数据统计＋MCP 工具一体化；伞形） | S5｜ | v0.41.0 | [正文](entries/REQ-0228-ops-observability-and-control-surface.md) · [Spec](../specs/lucy-20261209-ops-observability-control-surface-spec.md) v1.0 · [Plan](../plans/lucy-20261209-ops-observability-control-surface-plan.md) v1.0 · [确权记录](../reviews/2026-12-09-req0228-final-confirmation.md) · [S5 收口](../reviews/2026-12-09-req0228-s5-closure-record.md)。首批出口＝A1／A2／B＋UAT；测试台 PASS WITH FINDINGS；A3／C 另行授权；≠ 可上线 |
 | REQ-0233 | — | 需求 | P1（草稿；不入既有核心分母） | 上游语义错误原文向 Agent 透露其未授权的来源名（待裁定：可接受或最小权限暴露） | S0｜ | — | [正文](entries/REQ-0233-upstream-error-unauthorized-source-name-disclosure.md)。2026-12-09 由 REQ-0173 W1a 跑次 KScc 补充发现，委托人明示入池待评估；另待开发授权 |
 | REQ-0232 | — | 需求 | P1（不入既有核心分母） | 行数度量约定（语义技能默认声明 `row_count`）与计数修复提示改为可执行（带来源前缀） | S2｜ | 待裁定 | [正文](entries/REQ-0232-row-count-measure-convention-and-count-repair.md)。2026-12-09 委托人明示实现 A、B 并做 B 真实性测试；证据见[交叉验证记录 §12–§13](../reviews/2026-12-09-hive-partition-detail-field-investigation.md)。 |
