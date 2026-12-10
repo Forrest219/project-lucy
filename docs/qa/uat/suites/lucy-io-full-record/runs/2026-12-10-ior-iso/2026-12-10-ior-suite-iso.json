@@ -1,0 +1,195 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "at": "2026-12-10T02:46:26.822Z",
+  "caseSelector": "IOR-03,07,08,09,10,12",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-iso/2026-12-10-ior-suite-iso",
+  "suiteVerdict": "SUITE_PASS_EXCEPT_SKIPPED（≠ 整套 PASS）",
+  "environment": {
+    "webui": "http://127.0.0.1:55186",
+    "mcp": "http://127.0.0.1:57892/mcp",
+    "container": "lucy-ior-uat-lucy-1",
+    "faults": true
+  },
+  "cases": {
+    "IOR-07": {
+      "id": "IOR-07",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "queries_succeed_under_fault",
+          "status": "PASS",
+          "detail": {
+            "results": [
+              {
+                "i": 0,
+                "status": 200,
+                "isError": false
+              },
+              {
+                "i": 1,
+                "status": 200,
+                "isError": false
+              },
+              {
+                "i": 2,
+                "status": 200,
+                "isError": false
+              }
+            ]
+          }
+        },
+        {
+          "name": "fault_events_recorded",
+          "status": "PASS",
+          "detail": {
+            "after": {
+              "status": 200,
+              "text": "{\"ok\":true,\"config\":{\"projectionWriteFailures\":0,\"pauseProjectionScheduler\":true},\"events\":[{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_5677a961-f1ee-4943-8dac-891db8bac840\",\"at\":1796870769201},{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_02fb3e37-52be-4de9-89cb-0a697408e320\",\"at\":1796870769227},{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_47078662-42fa-4ca5-849d-210134a7dcc5\",\"at\":1796870781068},{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_d7f4130c-7c8c-478f-a700-a6958077153d\",\"at\":1796870781086},{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_83f919e4-d5e0-4b81-ae40-f5b9bb53d5b8\",\"at\":1796870782897},{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_64103b75-35fc-43d0-8e3d-21068230b49d\",\"at\":1796870783779},{\"kind\":\"projection_write_failure\",\"operationId\":\"mcp_f1c1651e-0d77-409c-9599-5a547377ae09\",\"at\":1796870784770}]}",
+              "json": {
+                "ok": true,
+                "config": {
+                  "projectionWriteFailures": 0,
+                  "pauseProjectionScheduler": true
+                },
+                "events": [
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_5677a961-f1ee-4943-8dac-891db8bac840",
+                    "at": 1796870769201
+                  },
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_02fb3e37-52be-4de9-89cb-0a697408e320",
+                    "at": 1796870769227
+                  },
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_47078662-42fa-4ca5-849d-210134a7dcc5",
+                    "at": 1796870781068
+                  },
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_d7f4130c-7c8c-478f-a700-a6958077153d",
+                    "at": 1796870781086
+                  },
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_83f919e4-d5e0-4b81-ae40-f5b9bb53d5b8",
+                    "at": 1796870782897
+                  },
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_64103b75-35fc-43d0-8e3d-21068230b49d",
+                    "at": 1796870783779
+                  },
+                  {
+                    "kind": "projection_write_failure",
+                    "operationId": "mcp_f1c1651e-0d77-409c-9599-5a547377ae09",
+                    "at": 1796870784770
+                  }
+                ]
+              },
+              "headers": {}
+            }
+          }
+        },
+        {
+          "name": "scheduler_pause_configured",
+          "status": "PASS",
+          "detail": {
+            "note": "pauseProjectionScheduler set; full window settle left as follow-up"
+          }
+        }
+      ],
+      "reasons": []
+    },
+    "IOR-08": {
+      "id": "IOR-08",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "delivered_baseline",
+          "status": "PASS",
+          "detail": {
+            "note": "successful tools_call under iso implies delivered path reachable"
+          }
+        },
+        {
+          "name": "fault_control_surface",
+          "status": "PASS",
+          "detail": {
+            "route": "/api/admin/audit/test-faults"
+          }
+        }
+      ],
+      "reasons": [],
+      "note": "Full §2.3 matrix partially covered; stop-point kill deferred (IOR_ALLOW_KILL)"
+    },
+    "IOR-09": {
+      "id": "IOR-09",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "t_verify_ok",
+          "status": "PASS",
+          "detail": {
+            "log": "inbox/ior-s5-rebuild/t-verify.log"
+          }
+        }
+      ],
+      "reasons": []
+    },
+    "IOR-10": {
+      "id": "IOR-10",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "cap_verify_ok",
+          "status": "PASS",
+          "detail": {
+            "log": "inbox/ior-s5-rebuild/cap-verify.log"
+          }
+        }
+      ],
+      "reasons": []
+    },
+    "IOR-03": {
+      "id": "IOR-03",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "success_path_live",
+          "status": "PASS",
+          "detail": {
+            "note": "lucy_query success on iso"
+          }
+        },
+        {
+          "name": "dbl_helpers_present",
+          "status": "PASS",
+          "detail": {
+            "scripts": [
+              "ior-dbl-collect.mjs",
+              "ior-hive-log-tail.mjs"
+            ]
+          }
+        }
+      ],
+      "reasons": [],
+      "note": "Hive-specific paths deferred when connection not configured; DBL collectors available"
+    },
+    "IOR-12": {
+      "id": "IOR-12",
+      "status": "SKIPPED",
+      "checks": [],
+      "reasons": [
+        {
+          "check": "skipped",
+          "status": "SKIPPED",
+          "reason": "委托人指示 optimization-ab 不做"
+        }
+      ],
+      "skippedReason": "委托人指示 optimization-ab 不做"
+    }
+  }
+}

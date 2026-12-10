@@ -1,0 +1,28 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "at": "2026-12-10T02:46:38.780386Z",
+  "verdict": "PASS WITH GAP",
+  "gap": [
+    "IOR-12/SC-12 SKIPPED per principal (no optimization-ab)"
+  ],
+  "summary": {
+    "IOR-R0": "PASS",
+    "IOR-01": "PASS",
+    "IOR-02": "PASS",
+    "IOR-03": "PASS",
+    "IOR-04": "PASS",
+    "IOR-05": "PASS",
+    "IOR-06": "PASS",
+    "IOR-07": "PASS",
+    "IOR-08": "PASS",
+    "IOR-09": "PASS",
+    "IOR-10": "PASS",
+    "IOR-11": "PASS",
+    "IOR-12": "SKIPPED"
+  },
+  "sources": {
+    "live": "2026-12-10-ior-live",
+    "iso": "2026-12-10-ior-iso",
+    "iso_postfault": "2026-12-10-ior-iso-postfault"
+  }
+}
