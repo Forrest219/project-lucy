@@ -3,12 +3,8 @@ name: ior_uat_hive_orders_part
 grain:
   - order_id
 
-columns:
-  - name: dt
-    type: string
-    descriptions:
-      db: 分区键 dt
-      ai: Hive partition key (string), required for partition gate.
+# Partition key `dt` is declared only in the schema fragment (partition: true).
+# Do not re-list it under columns — KTX rejects "column already exists on manifest".
 
 measures:
   - name: order_count
