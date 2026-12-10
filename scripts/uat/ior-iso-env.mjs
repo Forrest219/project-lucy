@@ -46,8 +46,12 @@ export const COMPOSE_FILE = path.join(REPO, "deploy/compose/docker-compose.demo.
 export const DEFAULT_MCP_TOKEN = "lucy-demo-agent-token";
 export const MIGRATION_PORTS = Object.freeze({ web: 55187, mcp: 57893, mysql: 53317 });
 export const FIXTURE_ENV = Object.freeze({
-  /** IOR-03 缓冲读取超限／IOR-06：上游响应超过此值即触发（产品默认 64 MiB，隔离栈调低到 256 KiB）。 */
-  LUCY_MCP_UPSTREAM_BODY_MAX_BYTES: "262144",
+  /**
+   * IOR-03 缓冲读取超限／IOR-06：上游响应超过此值即触发（产品默认 64 MiB，隔离栈调低到 1 MiB）。
+   * 下限由 IOR-02 B 决定：>256 KiB 的 SQL 会随 `include:["sql"]` 在 KTX 响应里出现两次（structuredContent.sql＋文本块），≈600 KB，
+   * 上限若低于它，IOR-02 B 的成功调用会被缓冲上限误杀（256 KiB 实测即如此）。
+   */
+  LUCY_MCP_UPSTREAM_BODY_MAX_BYTES: "1048576",
   /** IOR-03 发出后超时／IOR-06 上游超时：隔离栈缩短到 30 s（产品默认 90 s）。 */
   LUCY_PROXY_UPSTREAM_TIMEOUT_MS: "30000",
   /** IOR-03「问询预算耗尽」：默认的内联自动续期会让客户端永远看不到 question_budget_exhausted（70 次连发实测不触顶）；隔离栈关掉它。 */
@@ -123,16 +127,10 @@ export function parseEnvFile(text) {
   return out;
 }
 
-const ORDER_COLS = ["order_id", "customer_name", "product_name", "city", "province", "category", "customer_id", "product_id", "order_date", "ship_date", "postal_code", "ship_mode"];
-
-/** 订单表聚合查询入参；dims 越多响应越大（1000 行：1 维≈34 KB，4 维≈116 KB，12 维≈405 KB）。 */
-export function ordersArgs({ connectionId = "demo-mysql", source = "superstore_orders", dims = 1, limit = 1000 } = {}) {
-  return {
-    connectionId,
-    measures: [`${source}.order_count`],
-    dimensions: ORDER_COLS.slice(0, dims).map((c) => ({ field: `${source}.${c}` })),
-    limit
-  };
+/** 宽表超长 `in` 过滤：SQL≈请求体大小，KTX 响应含两份 SQL；20000 个 28 字符取值≈640 KB 请求、≈1.3 MB 响应（请求体上限 1 MiB）。 */
+export function longInArgs({ connectionId = "demo-mysql", source = "superstore_wide_30d", count = 20000, tag = "BUF", padTo = 28 } = {}) {
+  const values = Array.from({ length: count }, (_, i) => `UATIOR${tag}_${String(i).padStart(5, "0")}`.padEnd(padTo, "x"));
+  return { connectionId, measures: [`${source}.row_count`], dimensions: [{ field: `${source}.dim_01` }], filters: [{ field: `${source}.dim_02`, op: "in", value: values }], limit: 5 };
 }
 
 /** entrypoint 的 WebUI 重启熔断状态（卷内持久，docker restart 不会清）。 */
@@ -160,7 +158,7 @@ export function ktxCommands(lucyContainer) {
 
 /**
  * IOR-03 路径钩子 JSON（值为 JSON 字符串）。
- * 可真实配置的：发送前失败、会话恢复重发、缓冲读取超限（需 stack-apply 的 256 KiB 上限）、发出后超时、选表歧义（字段级降级，见 note）。
+ * 可真实配置的：发送前失败、会话恢复重发、缓冲读取超限（需 stack-apply 的 1 MiB 上限）、发出后超时、选表歧义（字段级降级，见 note）。
  * 本栈无法配置的（认证路由、报表模板、Hive 系列）不出 JSON，而由 `unavailableHooks` 给出原因码。
  */
 export function buildPathHooks({ lucyContainer, bufferCapApplied = false, connectionId = "demo-mysql", ordersSource = "superstore_orders" } = {}) {
@@ -206,10 +204,10 @@ export function buildPathHooks({ lucyContainer, bufferCapApplied = false, connec
   if (bufferCapApplied) {
     hooks.IOR_F_BUFFER_OVERFLOW = {
       tool: "lucy_query",
-      arguments: ordersArgs({ dims: 12 }),
+      arguments: longInArgs({}),
       dbl: "none",
       expect: { sql_sent: ["unknown"], sql_exec: ["unknown"], attemptResult: ["sent"] },
-      note: "1000 行×12 维≈405 KB，超过隔离栈 256 KiB 上游缓冲上限"
+      note: "宽表 20000 值 in 过滤：KTX 响应带两份 ≈640 KB 的 SQL（≈1.3 MB），超过隔离栈 1 MiB 上游缓冲上限；订单表 1000 行×12 维只有 405 KB，触不到"
     };
   }
   return Object.fromEntries(Object.entries(hooks).map(([name, spec]) => [name, JSON.stringify(spec)]));

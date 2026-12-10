@@ -139,7 +139,7 @@ node scripts/uat/ior-iso-env.mjs migration-up     # 可选：起 30 天规模副
 | `IOR_DBL=1`、`IOR_MYSQL_*`、`IOR_DB_*` | 取隔离库容器与其 root 口令 |
 | `IOR_S2_ROUTED=1`、`IOR_S2_ROUTE_HOST`、`IOR_MOCK_PORT` | 容器带 `host.docker.internal` 别名（叠加层）时导出；镜像须含 `upstreamRoute` 故障点 |
 | `IOR_X_PAUSE_UPSTREAM_CMD`／`RESUME_CMD`、`IOR_X_UPSTREAM_TIMEOUT_MS`、`IOR_SSE_HOLD_MS=55000` | 对隔离容器内 KTX 进程 `SIGSTOP`／`SIGCONT`；上游超时夹具 30 s（`LUCY_PROXY_UPSTREAM_TIMEOUT_MS`）；SSE 每 15 s 一帧 keep-alive，55 s 才凑得到 ≥3 帧 |
-| 夹具容器环境（`stack-apply`） | `LUCY_MCP_UPSTREAM_BODY_MAX_BYTES=262144`（缓冲读取超限）、`LUCY_PROXY_UPSTREAM_TIMEOUT_MS=30000`、`LUCY_BUDGET_AUTO_ESCAPE=0`（默认的内联自动续期使预算耗尽永不可见） |
+| 夹具容器环境（`stack-apply`） | `LUCY_MCP_UPSTREAM_BODY_MAX_BYTES=1048576`（缓冲读取超限；不能再低：IOR-02 B 的 >256 KiB SQL 在 KTX 响应里出现两次≈600 KB，256 KiB 会误杀其成功调用）、`LUCY_PROXY_UPSTREAM_TIMEOUT_MS=30000`、`LUCY_BUDGET_AUTO_ESCAPE=0`（默认的内联自动续期使预算耗尽永不可见） |
 
 `IOR_F_*` 钩子由助手生成真实 JSON（对 `demo-mysql` 的 `superstore_orders`）：
 
@@ -148,7 +148,7 @@ node scripts/uat/ior-iso-env.mjs migration-up     # 可选：起 30 天规模副
 | `IOR_F_PRE_SEND_FAILURE` | `kill -9` KTX 后立刻调用（连接被拒） | 尝试 `failed_before_send`，`sql_sent=no` |
 | `IOR_F_SESSION_RECOVER` | 先暖一次，再杀 KTX 并等其就绪（新 pid、`ktx-ready`、7878 可连；需 bash 的 `/dev/tcp`），上游会话失效后再调用 | 同一行 ≥2 次尝试 |
 | `IOR_F_NET_TIMEOUT_AFTER_SEND` | `SIGSTOP` KTX（请求已写出、无应答）→ 上游超时 | 尝试 `sent`，`sql_sent=unknown` |
-| `IOR_F_BUFFER_OVERFLOW` | 1000 行×12 维订单聚合（≈405 KB）> 256 KiB 上限 | 尝试 `sent`，`sql_sent=unknown` |
+| `IOR_F_BUFFER_OVERFLOW` | 宽表 20000 值 `in` 过滤（请求≈640 KB，KTX 响应带两份 SQL≈1.3 MB）> 1 MiB 上限；订单表 1000 行×12 维只有 405 KB，触不到 | 尝试 `sent`，`sql_sent=unknown` |
 | `IOR_F_SOURCE_AMBIGUITY` | 未限定的 `region`（orders 与 people 同名）→ `ambiguous_field` | 被拒且不发库；**这是字段级歧义**：表级 `source_ambiguity_gate` 被 ACL `explicit_table_required` 先拦，demo 角色下不可达 |
 
 杀进程停点（IOR-07 C、IOR-08 f）会让容器内 WebUI 被 SIGKILL，entrypoint 对「意外退出」有 30 分钟内最多 3 次的重启熔断，状态落在卷内 `webui-replace-budget.json`（`docker restart` 不会清）。全套一次跑只用 2 次；重复重跑会触发熔断（日志 `webui-replace: budget denied`，MCP initialize 失败、容器 unhealthy），先 `node scripts/uat/ior-iso-env.mjs restart`（清该状态后重启并等 healthy；`check` 的 `webui_restart_circuit_ok` 会提示）。

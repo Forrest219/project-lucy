@@ -415,7 +415,7 @@ export async function ior08(ctx) {
   checks.push(cond("b_client_closed_before_send_failed", b.derived?.state === "failed" && BEFORE_SEND_REASONS.has(b.derived.reason ?? ""), "before_send_reason_wrong", { derived: b.derived, ledger: b.ledgerTerm, allowed: [...BEFORE_SEND_REASONS] }));
   add("发送前断开", b.derived, b.out.entry);
   // c 客户端在发送中断开：先试自然路径（响应 ≥ 64 KiB，首块后客户端销毁连接）。
-  // 响应须小于隔离栈上游缓冲上限（256 KiB）；1000 行×4 维≈116 KB。
+  // 响应须小于隔离栈上游缓冲上限（1 MiB）；1000 行×4 维≈116 KB。
   const faults = await ctx.faults();
   const bigArgs = { connectionId: cfg.connectionId, measures: [`${cfg.ordersSource}.order_count`], dimensions: ["order_id", "customer_name", "product_name", "city"].map((f) => ({ field: `${cfg.ordersSource}.${f}` })), limit: 1000 };
   const sizeProbe = await rawLargeGet(ctx, client, { jsonrpc: "2.0", id: ctx.rid("p8-c0"), method: "tools/call", params: { name: "lucy_query", arguments: bigArgs } }, false);
