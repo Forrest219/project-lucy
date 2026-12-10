@@ -740,7 +740,7 @@ function main() {
   ensureRunning(container);
 
   // 1) 一致性备份（容器运行态，不停止服务）
-  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+  const stamp = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 17);
   const backupJs = path.join(tmp, "backup.js");
   writeFileSync(backupJs, BACKUP_JS);
   docker("cp", backupJs, `${container}:/tmp/uat-audit-backup.js`);
@@ -782,7 +782,11 @@ function main() {
   const r = JSON.parse(execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container,
     "node", "-e", verifyJs], { stdio: ["pipe", "pipe", "pipe"] }).toString());
   console.log(`[seed-audit] 复核（视图口径）：窗内 ${r.window30}／全历史 ${r.total}／30天活跃 Agent ${r.activeAgents30d}／最热 Agent ${r.hottest30}／义务问询 ${r.obligation}／长入参原始 ${r.longInput} 字节／宽表来源 ${r.wide}／对账窗口 ${r.reconcile}`);
-  const ok = r.window30 >= WINDOW_ROWS && r.total >= WINDOW_ROWS + HISTORY_ROWS && r.activeAgents30d >= 100;
+  const needAgents = Math.min(100, Math.max(1, Math.floor(WINDOW_ROWS / 2)));
+  const ok = r.window30 >= WINDOW_ROWS && r.total >= WINDOW_ROWS + HISTORY_ROWS && r.activeAgents30d >= needAgents
+    && (r.obligation ?? 0) >= Math.min(OBLIGATION_DAYS, 1)
+    && (r.longInput ?? 0) > 64 * 1024
+    && (r.wide ?? 0) >= 1;
   console.log(ok ? "[seed-audit] 完成，基线达标" : "[seed-audit] 复核未达标");
   process.exit(ok ? 0 : 1);
 }
