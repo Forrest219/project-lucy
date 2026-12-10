@@ -1,0 +1,667 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "kind": "full-matrix",
+  "at": "2026-12-10T04:42:58.493Z",
+  "caseSelector": "IOR-R0,IOR-01,IOR-02,IOR-04,IOR-11,IOR-12",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-smoke-core2/2026-12-10-ior-suite-ior-r0-ior-01-ior-02-ior-04-ior-11-ior-12",
+  "environment": {
+    "webui": "http://127.0.0.1:55186",
+    "mcp": "http://127.0.0.1:57892/mcp",
+    "container": "lucy-ior-uat-lucy-1",
+    "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+    "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+    "worktreeHead": "fb3be503b7c1d73714c5ea0ecea99dcf0e1799d7",
+    "isolatedContainer": "lucy-ior-uat-lucy-1",
+    "adminLogin": true,
+    "faultsRoute": "available",
+    "dbl": "enabled",
+    "runTag": "328e1b"
+  },
+  "cases": {
+    "IOR-R0": {
+      "id": "IOR-R0",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "health_data_ready",
+          "status": "FAIL",
+          "reason": "health_not_ready",
+          "detail": {
+            "status": "degraded",
+            "ktxReady": true
+          }
+        },
+        {
+          "name": "docker_healthy",
+          "status": "PASS",
+          "detail": {
+            "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+            "health": "healthy",
+            "running": true,
+            "imageTag": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+          }
+        },
+        {
+          "name": "image",
+          "status": "INFO",
+          "detail": {
+            "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+            "imageTag": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+          }
+        },
+        {
+          "name": "versions",
+          "status": "INFO",
+          "detail": {
+            "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+            "gitDirty": true,
+            "lucyVersion": "0.41.0",
+            "bundledKtxVersion": "0.16.0",
+            "worktreeHead": "fb3be503b7c1d73714c5ea0ecea99dcf0e1799d7",
+            "imageMatchesWorktreeHead": false
+          }
+        },
+        {
+          "name": "endpoints",
+          "status": "INFO",
+          "detail": {
+            "webui": "http://127.0.0.1:55186",
+            "mcp": "http://127.0.0.1:57892/mcp",
+            "container": "lucy-ior-uat-lucy-1"
+          }
+        },
+        {
+          "name": "ktx_version_locked",
+          "status": "PASS",
+          "detail": {
+            "version": "0.16.0"
+          }
+        },
+        {
+          "name": "audit_schema_new_columns",
+          "status": "PASS",
+          "detail": {
+            "missing": []
+          }
+        },
+        {
+          "name": "mcp_session_established",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "identity_label",
+          "status": "INFO",
+          "detail": {
+            "userId": "demo_agent",
+            "tokenLabel": "p0-demo",
+            "actorId": null,
+            "catalogOk": false
+          }
+        },
+        {
+          "name": "step0_locked_conclusions",
+          "status": "INFO",
+          "detail": {
+            "A.1_EP": "读出面清单见 Spec 附录 A.1（A 档 error_detail 族／B 档 Lucy 自有原因／C 档输入类）",
+            "A.2_sql_text_position": "KTX 0.16.x：result.structuredContent.sql；lucy_explain_query 非 Hive 无 sql_text",
+            "A.3_db_exec_failure": "KTX 0.16.0 执行失败不返回 SQL → sql_text 空、缺失原因 upstream_no_sql",
+            "legacy_delivery_unknown": "改造前行 → unknown(legacy)；无账本记录即 legacy"
+          }
+        },
+        {
+          "name": "fault_switch",
+          "status": "INFO",
+          "detail": {
+            "containerEnv": "1"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "health_data_ready",
+          "status": "FAIL",
+          "reason": "health_not_ready"
+        }
+      ],
+      "facts": {
+        "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+        "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+      },
+      "elapsedMs": 366
+    },
+    "IOR-01": {
+      "id": "IOR-01",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted",
+          "detail": {
+            "source": "superstore_wide_30d",
+            "readSourceError": true,
+            "all30DimsVisible": false,
+            "hint": "node scripts/uat/ior-wide-fixture.mjs bootstrap && mount，并让 Lucy 重新加载"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted"
+        }
+      ],
+      "elapsedMs": 72
+    },
+    "IOR-02": {
+      "id": "IOR-02",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_L_wide_source_not_mounted",
+          "detail": {
+            "source": "superstore_wide_30d"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_L_wide_source_not_mounted"
+        }
+      ],
+      "elapsedMs": 51
+    },
+    "IOR-04": {
+      "id": "IOR-04",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "ok_client_received_result",
+          "status": "FAIL",
+          "reason": "baseline_query_failed",
+          "detail": {
+            "status": 200,
+            "error": "Access denied: role_resolution_failed:demo_readonly"
+          }
+        },
+        {
+          "name": "ok_row_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null,
+            "client": 0
+          }
+        },
+        {
+          "name": "ok_column_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null,
+            "client": 0
+          }
+        },
+        {
+          "name": "ok_response_bytes_equals_client_body",
+          "status": "PASS",
+          "detail": {
+            "audit": 157,
+            "clientBody": 157
+          }
+        },
+        {
+          "name": "ok_truncated_flag_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null,
+            "client": false
+          }
+        },
+        {
+          "name": "ok_column_names_recorded",
+          "status": "PASS",
+          "detail": {
+            "field": "response_column_count",
+            "headers": []
+          }
+        },
+        {
+          "name": "ok_av_source_identity_equals_client",
+          "status": "PASS",
+          "detail": {
+            "client": [],
+            "audit": []
+          }
+        },
+        {
+          "name": "ok_av_cutoff_status_enum_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null
+          }
+        },
+        {
+          "name": "ok_av_has_no_cutoff_values",
+          "status": "PASS",
+          "detail": {
+            "cutoffTexts": []
+          }
+        },
+        {
+          "name": "bad_client_received_error",
+          "status": "PASS",
+          "detail": {
+            "text": "Invalid arguments: invalid_arguments:lucy_query:query_shape_required. lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection"
+          }
+        },
+        {
+          "name": "bad_outcome_not_ok",
+          "status": "PASS",
+          "detail": {
+            "outcome": "error"
+          }
+        },
+        {
+          "name": "bad_error_code_equals_client",
+          "status": "PASS",
+          "detail": {
+            "clientCode": "invalid_arguments",
+            "errorDetail": "invalid_arguments:lucy_query:query_shape_required",
+            "decisionReason": "invalid_arguments:lucy_query:query_shape_required"
+          }
+        },
+        {
+          "name": "bad_next_step_kind_field",
+          "status": "INFO",
+          "detail": {
+            "field": "next_step_kind"
+          }
+        },
+        {
+          "name": "oversize_fault_injected",
+          "status": "PASS",
+          "detail": {
+            "events": 1
+          }
+        },
+        {
+          "name": "oversize_client_got_error_not_prepared_content",
+          "status": "PASS",
+          "detail": {
+            "text": ""
+          }
+        },
+        {
+          "name": "oversize_summary_keeps_prepared_content",
+          "status": "FAIL",
+          "reason": "output_summary_lost_prepared_content",
+          "detail": {
+            "auditRows": null,
+            "expectedRows": 0
+          }
+        },
+        {
+          "name": "oversize_delivery_terminal_failed_with_actual_reason",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "response_too_large"
+            },
+            "ledgerTerminal": {
+              "phase": "response_failed",
+              "verdict": "response_too_large",
+              "summary": {
+                "method": "tools/call",
+                "tool": "lucy_query",
+                "reason": "response_too_large"
+              }
+            },
+            "clientError": ""
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "ok_client_received_result",
+          "status": "FAIL",
+          "reason": "baseline_query_failed"
+        },
+        {
+          "check": "oversize_summary_keeps_prepared_content",
+          "status": "FAIL",
+          "reason": "output_summary_lost_prepared_content"
+        }
+      ],
+      "elapsedMs": 1877
+    },
+    "IOR-11": {
+      "id": "IOR-11",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "frozen_guard_vitest",
+          "status": "PASS",
+          "detail": {
+            "exit": 0,
+            "tail": " Test Files  1 passed (1) |       Tests  2 passed (2) |    Start at  12:42:54 |    Duration  3.29s (transform 1.77s, setup 120ms, import 65ms, tests 3.03s, environment 0ms) |  | "
+          }
+        },
+        {
+          "name": "live_calls_header_sha_equals_frozen",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "liveSha": "133b19a2989f2ed5a25d3c1c6ce26b2f44324cbc23f6e99015ef9ed876a36df8",
+            "frozenSha": "133b19a2989f2ed5a25d3c1c6ce26b2f44324cbc23f6e99015ef9ed876a36df8"
+          }
+        },
+        {
+          "name": "live_calls_csv_has_no_new_columns",
+          "status": "PASS",
+          "detail": {
+            "forbidden": []
+          }
+        },
+        {
+          "name": "live_cursor_contract_headers",
+          "status": "PASS",
+          "detail": {}
+        },
+        {
+          "name": "live_filename_pattern",
+          "status": "PASS",
+          "detail": {
+            "disp": "attachment; filename=\"audit-calls-20261210-124258-000001.csv\""
+          }
+        },
+        {
+          "name": "base_frozen_rows_live_hash_compare",
+          "status": "INFO",
+          "detail": {
+            "acceptedSubstitute": "frozen_guard_vitest",
+            "note": "委托人／执行者显式接受冻结守卫代替 Base 实机哈希；不是实机 Base 对照"
+          }
+        }
+      ],
+      "reasons": [],
+      "elapsedMs": 3650
+    },
+    "IOR-12": {
+      "id": "IOR-12",
+      "status": "SKIPPED",
+      "checks": [],
+      "reasons": [
+        {
+          "check": "skipped",
+          "status": "SKIPPED",
+          "reason": "委托人指示 optimization-ab 不做"
+        }
+      ],
+      "skippedReason": "委托人指示 optimization-ab 不做",
+      "elapsedMs": 0
+    },
+    "IOR-01-post-fault-recheck": {
+      "id": "IOR-01-post-fault-recheck",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted",
+          "detail": {
+            "source": "superstore_wide_30d",
+            "readSourceError": true,
+            "all30DimsVisible": false,
+            "hint": "node scripts/uat/ior-wide-fixture.mjs bootstrap && mount，并让 Lucy 重新加载"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted"
+        }
+      ]
+    }
+  },
+  "suiteVerdict": "SUBSET_RUN_FAIL（未跑 IOR-03、IOR-05、IOR-06、IOR-07、IOR-08、IOR-09、IOR-10；≠ 整套结论）",
+  "mList": [
+    {
+      "seq": 1,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-ior-init",
+      "sentAt": "2026-12-10T04:42:52.306Z",
+      "sentAtMs": 1796877772306,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877772379,
+      "responseSha256": "0c4f21773485ca86e097aedf4ea4bcce0c9d25f3bf44ba5f946401ecc2ccdb0c"
+    },
+    {
+      "seq": 2,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:42:52.379Z",
+      "sentAtMs": 1796877772379,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877772403,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 3,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-r0-catalog-1",
+      "sentAt": "2026-12-10T04:42:52.403Z",
+      "sentAtMs": 1796877772403,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 163,
+      "doneAtMs": 1796877772430,
+      "responseSha256": "65b4611f3c1fc1034ac5f9e528db5b9bbf6c50b82ad66aed480c74bd34fc31a5"
+    },
+    {
+      "seq": 4,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-ior-init",
+      "sentAt": "2026-12-10T04:42:52.559Z",
+      "sentAtMs": 1796877772559,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877772570,
+      "responseSha256": "0c4f21773485ca86e097aedf4ea4bcce0c9d25f3bf44ba5f946401ecc2ccdb0c"
+    },
+    {
+      "seq": 5,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:42:52.570Z",
+      "sentAtMs": 1796877772570,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877772582,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 6,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-tools-list-2",
+      "sentAt": "2026-12-10T04:42:52.583Z",
+      "sentAtMs": 1796877772583,
+      "gotResponse": true,
+      "status": 403,
+      "responseBytes": 122,
+      "doneAtMs": 1796877772599,
+      "responseSha256": "edb506327dd61f393052bc18ec3e4d5276d0d6e9c6b16e697f18ed5eb61c77a3"
+    },
+    {
+      "seq": 7,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-w-src-3",
+      "sentAt": "2026-12-10T04:42:52.599Z",
+      "sentAtMs": 1796877772599,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 158,
+      "doneAtMs": 1796877772630,
+      "responseSha256": "6a132ddfb6ae49a4ef14d7265cfa98e1238631a50dae18a219395cb715465e4c"
+    },
+    {
+      "seq": 8,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-ior-init",
+      "sentAt": "2026-12-10T04:42:52.632Z",
+      "sentAtMs": 1796877772632,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877772645,
+      "responseSha256": "0c4f21773485ca86e097aedf4ea4bcce0c9d25f3bf44ba5f946401ecc2ccdb0c"
+    },
+    {
+      "seq": 9,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:42:52.645Z",
+      "sentAtMs": 1796877772645,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877772659,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 10,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-l-src-4",
+      "sentAt": "2026-12-10T04:42:52.660Z",
+      "sentAtMs": 1796877772660,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 158,
+      "doneAtMs": 1796877772682,
+      "responseSha256": "1a6e21e6b96866aa6202c4d0f26eddaeaeb9260c190d7efbd463e626a1e980e3"
+    },
+    {
+      "seq": 11,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-ior-init",
+      "sentAt": "2026-12-10T04:42:52.683Z",
+      "sentAtMs": 1796877772683,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877772695,
+      "responseSha256": "0c4f21773485ca86e097aedf4ea4bcce0c9d25f3bf44ba5f946401ecc2ccdb0c"
+    },
+    {
+      "seq": 12,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:42:52.695Z",
+      "sentAtMs": 1796877772695,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877772712,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 13,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-s-ok-5",
+      "sentAt": "2026-12-10T04:42:52.712Z",
+      "sentAtMs": 1796877772712,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 157,
+      "doneAtMs": 1796877772738,
+      "responseSha256": "970704f68d764848ff925a7b072a65843464b120bd6cc81dfb27ce47878aa85b"
+    },
+    {
+      "seq": 14,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-s-bad-6",
+      "sentAt": "2026-12-10T04:42:52.738Z",
+      "sentAtMs": 1796877772738,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 368,
+      "doneAtMs": 1796877772755,
+      "responseSha256": "af36c3d3d9aee7bbc304b133c21bb1ac527e0689e3733ae05f3988c49e3cb0c2"
+    },
+    {
+      "seq": 15,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-s-oversize-7",
+      "sentAt": "2026-12-10T04:42:52.911Z",
+      "sentAtMs": 1796877772911,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 180,
+      "doneAtMs": 1796877772918,
+      "responseSha256": "048abc0fa3f4c084fa54fd8f87f65d86a30de59dcff67e3f323b77ae12dd82ce"
+    },
+    {
+      "seq": 16,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-ior-init",
+      "sentAt": "2026-12-10T04:42:58.254Z",
+      "sentAtMs": 1796877778254,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877778269,
+      "responseSha256": "0c4f21773485ca86e097aedf4ea4bcce0c9d25f3bf44ba5f946401ecc2ccdb0c"
+    },
+    {
+      "seq": 17,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:42:58.269Z",
+      "sentAtMs": 1796877778269,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877778285,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 18,
+      "kind": "protocol",
+      "rpcId": "ior-328e1b-tools-list-8",
+      "sentAt": "2026-12-10T04:42:58.285Z",
+      "sentAtMs": 1796877778285,
+      "gotResponse": true,
+      "status": 403,
+      "responseBytes": 122,
+      "doneAtMs": 1796877778307,
+      "responseSha256": "881e402180acea6dbee251065b27eb94a6a7b8c4f47f67890eb7b7d69c92531a"
+    },
+    {
+      "seq": 19,
+      "kind": "tools_call",
+      "rpcId": "ior-328e1b-w-src-9",
+      "sentAt": "2026-12-10T04:42:58.307Z",
+      "sentAtMs": 1796877778307,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 158,
+      "doneAtMs": 1796877778330,
+      "responseSha256": "569509020b6cd989c7040844f0405da34323506707de96b3027659c4edaea967"
+    }
+  ]
+}

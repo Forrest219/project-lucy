@@ -1,0 +1,601 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "kind": "full-matrix",
+  "at": "2026-12-10T04:41:29.570Z",
+  "caseSelector": "IOR-R0,IOR-01,IOR-02,IOR-04",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-smoke-core/2026-12-10-ior-suite-ior-r0-ior-01-ior-02-ior-04",
+  "environment": {
+    "webui": "http://127.0.0.1:55186",
+    "mcp": "http://127.0.0.1:57892/mcp",
+    "container": "lucy-ior-uat-lucy-1",
+    "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+    "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+    "worktreeHead": "98aba12b8f38cc55ad029e2f78e86c54b72b3ce4",
+    "isolatedContainer": "lucy-ior-uat-lucy-1",
+    "adminLogin": true,
+    "faultsRoute": "available",
+    "dbl": "enabled",
+    "runTag": "9beb61"
+  },
+  "cases": {
+    "IOR-R0": {
+      "id": "IOR-R0",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "health_data_ready",
+          "status": "FAIL",
+          "reason": "health_not_ready",
+          "detail": {
+            "status": "degraded",
+            "ktxReady": true
+          }
+        },
+        {
+          "name": "docker_healthy",
+          "status": "PASS",
+          "detail": {
+            "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+            "health": "healthy",
+            "running": true,
+            "imageTag": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+          }
+        },
+        {
+          "name": "image",
+          "status": "INFO",
+          "detail": {
+            "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+            "imageTag": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+          }
+        },
+        {
+          "name": "versions",
+          "status": "INFO",
+          "detail": {
+            "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+            "gitDirty": true,
+            "lucyVersion": "0.41.0",
+            "bundledKtxVersion": "0.16.0",
+            "worktreeHead": "98aba12b8f38cc55ad029e2f78e86c54b72b3ce4",
+            "imageMatchesWorktreeHead": false
+          }
+        },
+        {
+          "name": "endpoints",
+          "status": "INFO",
+          "detail": {
+            "webui": "http://127.0.0.1:55186",
+            "mcp": "http://127.0.0.1:57892/mcp",
+            "container": "lucy-ior-uat-lucy-1"
+          }
+        },
+        {
+          "name": "ktx_version_locked",
+          "status": "PASS",
+          "detail": {
+            "version": "0.16.0"
+          }
+        },
+        {
+          "name": "audit_schema_new_columns",
+          "status": "PASS",
+          "detail": {
+            "missing": []
+          }
+        },
+        {
+          "name": "mcp_session_established",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "identity_label",
+          "status": "INFO",
+          "detail": {
+            "userId": "demo_agent",
+            "tokenLabel": "p0-demo",
+            "actorId": null,
+            "catalogOk": false
+          }
+        },
+        {
+          "name": "step0_locked_conclusions",
+          "status": "INFO",
+          "detail": {
+            "A.1_EP": "读出面清单见 Spec 附录 A.1（A 档 error_detail 族／B 档 Lucy 自有原因／C 档输入类）",
+            "A.2_sql_text_position": "KTX 0.16.x：result.structuredContent.sql；lucy_explain_query 非 Hive 无 sql_text",
+            "A.3_db_exec_failure": "KTX 0.16.0 执行失败不返回 SQL → sql_text 空、缺失原因 upstream_no_sql",
+            "legacy_delivery_unknown": "改造前行 → unknown(legacy)；无账本记录即 legacy"
+          }
+        },
+        {
+          "name": "fault_switch",
+          "status": "INFO",
+          "detail": {
+            "containerEnv": "1"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "health_data_ready",
+          "status": "FAIL",
+          "reason": "health_not_ready"
+        }
+      ],
+      "facts": {
+        "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+        "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+      },
+      "elapsedMs": 372
+    },
+    "IOR-01": {
+      "id": "IOR-01",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted",
+          "detail": {
+            "source": "superstore_wide_30d",
+            "readSourceError": true,
+            "all30DimsVisible": false,
+            "hint": "node scripts/uat/ior-wide-fixture.mjs bootstrap && mount，并让 Lucy 重新加载"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted"
+        }
+      ],
+      "elapsedMs": 69
+    },
+    "IOR-02": {
+      "id": "IOR-02",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_L_wide_source_not_mounted",
+          "detail": {
+            "source": "superstore_wide_30d"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_L_wide_source_not_mounted"
+        }
+      ],
+      "elapsedMs": 57
+    },
+    "IOR-04": {
+      "id": "IOR-04",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "ok_client_received_result",
+          "status": "FAIL",
+          "reason": "baseline_query_failed",
+          "detail": {
+            "status": 200,
+            "error": "Access denied: role_resolution_failed:demo_readonly"
+          }
+        },
+        {
+          "name": "ok_row_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null,
+            "client": 0
+          }
+        },
+        {
+          "name": "ok_column_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null,
+            "client": 0
+          }
+        },
+        {
+          "name": "ok_response_bytes_equals_client_body",
+          "status": "PASS",
+          "detail": {
+            "audit": 157,
+            "clientBody": 157
+          }
+        },
+        {
+          "name": "ok_truncated_flag_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null,
+            "client": false
+          }
+        },
+        {
+          "name": "ok_column_names_recorded",
+          "status": "PASS",
+          "detail": {
+            "field": "response_column_count",
+            "headers": []
+          }
+        },
+        {
+          "name": "ok_av_source_identity_equals_client",
+          "status": "PASS",
+          "detail": {
+            "client": [],
+            "audit": []
+          }
+        },
+        {
+          "name": "ok_av_cutoff_status_enum_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": null
+          }
+        },
+        {
+          "name": "ok_av_has_no_cutoff_values",
+          "status": "PASS",
+          "detail": {
+            "cutoffTexts": []
+          }
+        },
+        {
+          "name": "bad_client_received_error",
+          "status": "PASS",
+          "detail": {
+            "text": "Invalid arguments: invalid_arguments:lucy_query:query_shape_required. lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection"
+          }
+        },
+        {
+          "name": "bad_outcome_not_ok",
+          "status": "PASS",
+          "detail": {
+            "outcome": "error"
+          }
+        },
+        {
+          "name": "bad_error_code_equals_client",
+          "status": "PASS",
+          "detail": {
+            "clientCode": "invalid_arguments",
+            "errorDetail": "invalid_arguments:lucy_query:query_shape_required",
+            "decisionReason": "invalid_arguments:lucy_query:query_shape_required"
+          }
+        },
+        {
+          "name": "bad_next_step_kind_field",
+          "status": "INFO",
+          "detail": {
+            "field": "next_step_kind"
+          }
+        },
+        {
+          "name": "oversize_fault_injected",
+          "status": "PASS",
+          "detail": {
+            "events": 1
+          }
+        },
+        {
+          "name": "oversize_client_got_error_not_prepared_content",
+          "status": "PASS",
+          "detail": {
+            "text": ""
+          }
+        },
+        {
+          "name": "oversize_summary_keeps_prepared_content",
+          "status": "FAIL",
+          "reason": "output_summary_lost_prepared_content",
+          "detail": {
+            "auditRows": null,
+            "expectedRows": 0
+          }
+        },
+        {
+          "name": "oversize_delivery_terminal_failed_with_actual_reason",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "response_too_large"
+            },
+            "ledgerTerminal": {
+              "phase": "response_failed",
+              "verdict": "response_too_large",
+              "summary": {
+                "method": "tools/call",
+                "tool": "lucy_query",
+                "reason": "response_too_large"
+              }
+            },
+            "clientError": ""
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "ok_client_received_result",
+          "status": "FAIL",
+          "reason": "baseline_query_failed"
+        },
+        {
+          "check": "oversize_summary_keeps_prepared_content",
+          "status": "FAIL",
+          "reason": "output_summary_lost_prepared_content"
+        }
+      ],
+      "elapsedMs": 1950
+    },
+    "IOR-01-post-fault-recheck": {
+      "id": "IOR-01-post-fault-recheck",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted",
+          "detail": {
+            "source": "superstore_wide_30d",
+            "readSourceError": true,
+            "all30DimsVisible": false,
+            "hint": "node scripts/uat/ior-wide-fixture.mjs bootstrap && mount，并让 Lucy 重新加载"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "fixture_W_not_mounted"
+        }
+      ]
+    }
+  },
+  "suiteVerdict": "SUBSET_RUN_FAIL（未跑 IOR-03、IOR-05、IOR-06、IOR-07、IOR-08、IOR-09、IOR-10、IOR-11、IOR-12；≠ 整套结论）",
+  "mList": [
+    {
+      "seq": 1,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-ior-init",
+      "sentAt": "2026-12-10T04:41:26.897Z",
+      "sentAtMs": 1796877686898,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877686918,
+      "responseSha256": "a74c7e86dd18e1f03af10f4ca7f73da51686f1c8cd580865a0d7b432e37d66de"
+    },
+    {
+      "seq": 2,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:41:26.918Z",
+      "sentAtMs": 1796877686918,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877686933,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 3,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-r0-catalog-1",
+      "sentAt": "2026-12-10T04:41:26.934Z",
+      "sentAtMs": 1796877686934,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 163,
+      "doneAtMs": 1796877686958,
+      "responseSha256": "3cae49aac42e0829bcc6605c8ba5d74173843225b70f04c4c8619aebd88fd698"
+    },
+    {
+      "seq": 4,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-ior-init",
+      "sentAt": "2026-12-10T04:41:27.178Z",
+      "sentAtMs": 1796877687178,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877687192,
+      "responseSha256": "a74c7e86dd18e1f03af10f4ca7f73da51686f1c8cd580865a0d7b432e37d66de"
+    },
+    {
+      "seq": 5,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:41:27.192Z",
+      "sentAtMs": 1796877687192,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877687205,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 6,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-tools-list-2",
+      "sentAt": "2026-12-10T04:41:27.205Z",
+      "sentAtMs": 1796877687205,
+      "gotResponse": true,
+      "status": 403,
+      "responseBytes": 122,
+      "doneAtMs": 1796877687223,
+      "responseSha256": "b46735635037c48199e935cfa48b3e061d3c0e4312117c70dcb5e732027f3179"
+    },
+    {
+      "seq": 7,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-w-src-3",
+      "sentAt": "2026-12-10T04:41:27.223Z",
+      "sentAtMs": 1796877687223,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 158,
+      "doneAtMs": 1796877687246,
+      "responseSha256": "cf77370937f8c5fe1046ec68b8d9dc2974932f8d296f4ae2e111db715ec859ec"
+    },
+    {
+      "seq": 8,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-ior-init",
+      "sentAt": "2026-12-10T04:41:27.246Z",
+      "sentAtMs": 1796877687246,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877687259,
+      "responseSha256": "a74c7e86dd18e1f03af10f4ca7f73da51686f1c8cd580865a0d7b432e37d66de"
+    },
+    {
+      "seq": 9,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:41:27.259Z",
+      "sentAtMs": 1796877687259,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877687280,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 10,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-l-src-4",
+      "sentAt": "2026-12-10T04:41:27.280Z",
+      "sentAtMs": 1796877687280,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 158,
+      "doneAtMs": 1796877687303,
+      "responseSha256": "bd88d5ddeeff8c0c68c5124077461b5769d0ca172e5e7171007b750bb9f62470"
+    },
+    {
+      "seq": 11,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-ior-init",
+      "sentAt": "2026-12-10T04:41:27.304Z",
+      "sentAtMs": 1796877687304,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877687316,
+      "responseSha256": "a74c7e86dd18e1f03af10f4ca7f73da51686f1c8cd580865a0d7b432e37d66de"
+    },
+    {
+      "seq": 12,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:41:27.317Z",
+      "sentAtMs": 1796877687317,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877687334,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 13,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-s-ok-5",
+      "sentAt": "2026-12-10T04:41:27.334Z",
+      "sentAtMs": 1796877687334,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 157,
+      "doneAtMs": 1796877687356,
+      "responseSha256": "f4496e9b37faea0c5bfce25f28aefff83999fce8d4a080e6f57b745e8e7cb791"
+    },
+    {
+      "seq": 14,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-s-bad-6",
+      "sentAt": "2026-12-10T04:41:27.356Z",
+      "sentAtMs": 1796877687356,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 368,
+      "doneAtMs": 1796877687373,
+      "responseSha256": "f38a7ab38467440bc4efbb1a2062573cf87a62b253d78aae15a93285e92ca8e4"
+    },
+    {
+      "seq": 15,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-s-oversize-7",
+      "sentAt": "2026-12-10T04:41:27.593Z",
+      "sentAtMs": 1796877687593,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 180,
+      "doneAtMs": 1796877687602,
+      "responseSha256": "aeca2df846b5ea77b3f322076827acb0f2ba45eba212f49c4c0b09315db5c353"
+    },
+    {
+      "seq": 16,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-ior-init",
+      "sentAt": "2026-12-10T04:41:29.296Z",
+      "sentAtMs": 1796877689296,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12335,
+      "doneAtMs": 1796877689304,
+      "responseSha256": "a74c7e86dd18e1f03af10f4ca7f73da51686f1c8cd580865a0d7b432e37d66de"
+    },
+    {
+      "seq": 17,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:41:29.304Z",
+      "sentAtMs": 1796877689304,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877689316,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 18,
+      "kind": "protocol",
+      "rpcId": "ior-9beb61-tools-list-8",
+      "sentAt": "2026-12-10T04:41:29.316Z",
+      "sentAtMs": 1796877689316,
+      "gotResponse": true,
+      "status": 403,
+      "responseBytes": 122,
+      "doneAtMs": 1796877689346,
+      "responseSha256": "803249947a93f22183f96957076ef6b5b34d0a1bcd291a01d77cfab28c1a1092"
+    },
+    {
+      "seq": 19,
+      "kind": "tools_call",
+      "rpcId": "ior-9beb61-w-src-9",
+      "sentAt": "2026-12-10T04:41:29.346Z",
+      "sentAtMs": 1796877689346,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 158,
+      "doneAtMs": 1796877689365,
+      "responseSha256": "831a0fe8b6809d75f00b1c2ec7063aa69f5f3cd4b483794338a5c718a0cf4cb7"
+    }
+  ]
+}
