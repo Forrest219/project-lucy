@@ -455,6 +455,13 @@ jobs:
           cache: npm
       - run: npm ci
       - name: PR tier on an isolated stack (lite fixtures + runner)
+        env:
+          # Match lucy-mcp-inquiry-performance.yml: compose defaults to arm64 for local Mac,
+          # which causes `exec format error` on ubuntu-24.04 amd64 runners.
+          TARGETPLATFORM: linux/amd64
+          TARGETARCH: amd64
+          LUCY_GIT_SHA: ${{ github.sha }}
+          LUCY_GIT_DIRTY: "0"
         run: node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
