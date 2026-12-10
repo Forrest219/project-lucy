@@ -90,6 +90,13 @@
 - **仓库里仍有交付章节与 runbook**：那是交付任务的事实源，不是日常开发/测试的默认上下文。看到 Helm、Chart、客户 amd64 等词，先按制品/路径名理解；不要自动展开成「我们必须关心客户怎么部署」。
 - 与下文「证据等级门槛」一致：**客户环境证据不是功能合同收口的必要条件**；功能收口 ≠ 可上线 ≠ 客户现场已验。
 
+### Compose 生命周期：会话结束必须 down
+
+本机 Docker 环境一律通过 `docker compose -f deploy/compose/<file>.yml [override...]` 启动与关闭，显式指定项目名（`-p <name>` 或 compose 文件 `name:`），与 [`docs/runbooks/deployment-docker.md`](../runbooks/deployment-docker.md)「Compose project name」口径一致。**禁止**用裸 `docker run` 起长驻容器或留下无主容器。
+
+- **一次性 / UAT 容器**：临时命令用 `docker compose run --rm`；验证套件结束后立即 `docker compose ... down`，不留运行中或 Exited 残留。worktree 专属夹具环境（如 `.worktrees/<branch>/deploy/compose/`）在功能收口或 worktree 删除前必须一并 `down` 并清理专属 named volume。
+- **会话结束收口**：每次功能验证会话结束（切任务、下班、`orbctl stop` 前）执行 `docker compose ... down`（保留 named volume）；仅在确认弃用数据时才 `down -v`。
+- **巡检**：不确定是否有遗留时用 `docker compose ls -a` 与 `docker compose -p <name> ps -a` 检查；不要只 `docker compose stop`——容器会残留为 Exited 状态，容易遗忘。
 ## 夹具档与复用（最低充分档；万表先 check）
 
 UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-baseline.md) **§0** 为唯一选型 SOT（lean／scale／target-3m／target-10k）。本仓库其余文档与 Agent 规则只放短指针，不维护第二套数字。

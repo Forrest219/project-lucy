@@ -10,6 +10,8 @@
 
 **Docker 对齐（强制）**：开发与测试以**功能**为主（总账 / Spec / UAT），环境与验证路径对齐 **Docker**（本机 compose / demo），**默认不关心客户部署环境**。除非用户或当前任务明确要求出包、发布取证或客户现场交付，否则不要把解释、排期、实现或验证默认导向 Helm / K8s / 客户拓扑。正文见 DEVELOPMENT「Docker 对齐：功能优先，默认不谈客户部署环境」。
 
+**Compose 生命周期（强制）**：本机 Docker 环境一律通过 `docker compose -f deploy/compose/<file>.yml` 启动与关闭，显式指定项目名；一次性 / UAT 容器用 `docker compose run --rm`，功能会话结束必须 `docker compose down`（保留 named volume），确认弃用数据才 `down -v`；禁止裸 `docker run` 起长驻容器或留下无主容器。正文见 DEVELOPMENT「Compose 生命周期：会话结束必须 down」。
+
 **夹具档与复用（强制）**：日常默认 **lean**；规模按套件选**最低充分档**（lean／scale／target-3m／target-10k）。万表压测底座先 `check`、优先复用本机 Docker／OrbStack named volume；**仅资源限额 FAIL 不得重灌数据**；小批量专属夹具可自建。水位选型 SOT＝[`docs/qa/uat/scale-baseline.md` §0](docs/qa/uat/scale-baseline.md#0-环境档位选型leanscale)；正文见 DEVELOPMENT「夹具档与复用」。勿默认 `seed-target-10k`／`ensure:target-10k`。
 
 **导航 IA 变更（强制）**：增删改一级分组、二级菜单项或二级页内分页 Tab，必须获得委托人针对当次清单的**独立明示确认**；终稿确权／开发授权／功能合同收口均不代替。Spec／Plan 可提案，未确认前不得改运行导航。正文只在 DEVELOPMENT「导航信息架构变更：委托人独立确认」，本文件不另写第二套。
