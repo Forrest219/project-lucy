@@ -84,6 +84,75 @@ describe("Help pages & AI-Native endpoints", () => {
     expect(cleaned).toContain("链接");
   });
 
+  it("QW-2: marks descriptionDuplicatesLead without dropping description from nav, llms.txt, or AI Resources router", async () => {
+    const nav = await readHelpNav(REPO_ROOT);
+    const faqPage = await readHelpPage("faq-quick-reference", REPO_ROOT);
+    const aiPage = await readHelpPage("ai-resources", REPO_ROOT);
+    const llms = await readHelpLlmsTxt(REPO_ROOT);
+
+    expect(faqPage.description.length).toBeGreaterThan(8);
+    expect(faqPage.descriptionDuplicatesLead).toBe(true);
+
+    // AI Resources has an independent summary distinct from its body lead paragraph
+    expect(aiPage.description.length).toBeGreaterThan(8);
+    expect(aiPage.descriptionDuplicatesLead).toBe(false);
+    expect(aiPage.markdown).toContain("docs/SYSTEM_HANDBOOK.md");
+
+    // Downstream consumers keep full description
+    const navFaq = nav.groups.flatMap((g) => g.items).find((item) => item.id === "faq-quick-reference");
+    expect(navFaq?.description).toBe(faqPage.description);
+    expect(llms.text).toContain(faqPage.description);
+    expect(aiPage.markdown).toContain(faqPage.description.replace(/\|/g, "／"));
+  });
+
+  it("QW-3: strips deep-link templates from search matching and snippets while preserving normal entry guidance", async () => {
+    const sample = [
+      "入口：`/overview`，入口地址：`/connections`。",
+      "深链：`/help?section=admin-audit-hot-cold-store`。",
+      "",
+      "深链地址：",
+      "",
+      "```text",
+      "/help?section=data-access-connections",
+      "```",
+      "",
+      "支持冷热分层归档检索。"
+    ].join("\n");
+
+    const cleaned = stripMarkdownForSnippet(sample);
+    expect(cleaned).not.toContain("深链：");
+    expect(cleaned).not.toContain("深链地址");
+    expect(cleaned).not.toContain("/help?section=");
+    expect(cleaned).toContain("入口：/overview");
+    expect(cleaned).toContain("入口地址：/connections");
+    expect(cleaned).toContain("支持冷热分层归档检索");
+
+    // Matching and snippet generation share the same cleaned text: searching stripped deep-link slug must not match
+    const { searchHelpSlicesV2 } = await import("../help-pages.js");
+    const deepLinkHit = searchHelpSlicesV2(
+      [{ sectionId: "sec-1", title: "归档说明", body: sample }],
+      "admin-audit-hot-cold-store"
+    );
+    expect(deepLinkHit.items).toHaveLength(0);
+
+    const businessHit = searchHelpSlicesV2(
+      [{ sectionId: "sec-1", title: "归档说明", body: sample }],
+      "冷热分层"
+    );
+    expect(businessHit.items).toHaveLength(1);
+    expect(businessHit.items[0]?.snippet).not.toContain("深链");
+    expect(businessHit.items[0]?.snippet).not.toContain("/help?section=");
+    expect(businessHit.items[0]?.snippet).toContain("入口：/overview");
+
+    // Real handbook search snippets must not leak /help?section=
+    const realSearch = await searchHelpHandbookV2("审计", { appRoot: REPO_ROOT });
+    expect(realSearch.items.length).toBeGreaterThan(0);
+    for (const item of realSearch.items) {
+      expect(item.snippet).not.toContain("/help?section=");
+      expect(item.snippet).not.toContain("深链：");
+    }
+  });
+
   it("serves /api/help/nav, /api/help/pages/:id, .md, llms.txt, and HTTP 304 ETag via app.inject", async () => {
     const app = buildServer();
     await app.ready();

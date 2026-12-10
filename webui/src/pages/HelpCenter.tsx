@@ -32,6 +32,20 @@ function displayTitle(title: string): string {
   return title.replace(/^\d+(?:\.\d+)*\.?\s*/, "").trim();
 }
 
+function stripLeadingDuplicateHeading(markdown: string, pageTitle: string): string {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  let i = 0;
+  while (i < lines.length && (lines[i] ?? "").trim() === "") i++;
+  const firstLine = lines[i] ?? "";
+  const match = firstLine.match(/^(#{2,4})\s+(.+?)\s*#*\s*$/);
+  if (!match) return markdown;
+  const headingText = displayTitle((match[2] ?? "").trim());
+  if (headingText !== displayTitle(pageTitle)) return markdown;
+  i++;
+  while (i < lines.length && (lines[i] ?? "").trim() === "") i++;
+  return lines.slice(i).join("\n");
+}
+
 function formatUpdatedAt(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -290,7 +304,17 @@ export function HelpCenter() {
 
   const pageSections = useMemo(() => {
     if (!pageQuery.data) return [];
-    return splitPageIntoSections(pageQuery.data.markdown, pageQuery.data.headings, pageQuery.data.id);
+    const sections = splitPageIntoSections(pageQuery.data.markdown, pageQuery.data.headings, pageQuery.data.id);
+    if (sections.length === 0) return sections;
+    const first = sections[0]!;
+    if (first.id === pageQuery.data.id) {
+      const stripped = stripLeadingDuplicateHeading(first.markdown, pageQuery.data.title);
+      if (!stripped) {
+        return sections.slice(1);
+      }
+      return [{ ...first, markdown: stripped }, ...sections.slice(1)];
+    }
+    return sections;
   }, [pageQuery.data]);
 
   // Auto-expand the group containing the active page
@@ -536,14 +560,11 @@ export function HelpCenter() {
       <div className="pl-help-page">
         <PageHeader
           title="系统手册"
-          breadcrumbs={["系统帮助"]}
+          breadcrumbs={["系统手册"]}
           description={handbook.title}
           badges={
             <>
               <span>无需登录即可查看</span>
-              <span>
-                来源 <code className="notranslate" translate="no">{handbook.sourcePath}</code>
-              </span>
               <span>更新时间 {formatUpdatedAt(handbook.updatedAt)}</span>
             </>
           }
@@ -616,9 +637,42 @@ export function HelpCenter() {
                 </div>
                 {searchQuery.isError ? <p className="pl-error">手册搜索失败。</p> : null}
                 {!searchQuery.isFetching && !searchQuery.isError && searchItems.length === 0 ? (
-                  <p className="pl-notice" data-testid="help-search-empty">
-                    未找到与「{activeQuery}」相关的手册内容。
-                  </p>
+                  <div className="pl-notice pl-help-search-empty" data-testid="help-search-empty">
+                    <p className="m-0">未找到与「{activeQuery}」相关的手册内容。</p>
+                    <div className="pl-help-search-empty-actions">
+                      <button
+                        className="pl-btn pl-btn--secondary pl-btn--sm"
+                        onClick={clearSearch}
+                        type="button"
+                      >
+                        清除关键词
+                      </button>
+                      <Link
+                        className="pl-btn pl-btn--secondary pl-btn--sm"
+                        to="/help?section=faq-quick-reference"
+                        onClick={() => {
+                          const next = new URLSearchParams();
+                          next.set("section", "faq-quick-reference");
+                          setSearchParams(next, { replace: true });
+                          setDraftQuery("");
+                        }}
+                      >
+                        查看常见问题速查
+                      </Link>
+                      <Link
+                        className="pl-btn pl-btn--secondary pl-btn--sm"
+                        to="/help?section=quick-start"
+                        onClick={() => {
+                          const next = new URLSearchParams();
+                          next.set("section", "quick-start");
+                          setSearchParams(next, { replace: true });
+                          setDraftQuery("");
+                        }}
+                      >
+                        进入快速上手
+                      </Link>
+                    </div>
+                  </div>
                 ) : null}
                 <ul className="pl-help-search-result-list">
                   {searchItems.map((item) => (
@@ -680,32 +734,18 @@ export function HelpCenter() {
     <div className="pl-help-page">
       <PageHeader
         title="系统手册"
-        breadcrumbs={page ? ["系统帮助", page.groupTitle] : ["系统帮助"]}
+        breadcrumbs={page ? ["系统手册", page.groupTitle] : ["系统手册"]}
         description={nav.title}
         badges={
           <>
             <span>无需登录即可查看</span>
-            <span>
-              来源 <code className="notranslate" translate="no">{nav.sourcePath}</code>
-            </span>
             <span>更新时间 {formatUpdatedAt(nav.updatedAt)}</span>
           </>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ApiDownloadLink
-              className="pl-btn pl-btn--secondary pl-btn--sm"
-              href="/api/help/llms.txt"
-              fallbackFilename="llms.txt"
-              failurePrefix="下载 llms.txt 失败"
-            >
-              <Sparkles aria-hidden="true" className="size-3.5" />
-              <span className="notranslate" translate="no">llms.txt</span>
-            </ApiDownloadLink>
-            <Link className="pl-btn pl-btn--secondary pl-btn--sm" to="/overview">
-              返回系统概览
-            </Link>
-          </div>
+          <Link className="pl-btn pl-btn--secondary pl-btn--sm" to="/overview">
+            返回系统概览
+          </Link>
         }
       />
 
@@ -828,9 +868,34 @@ export function HelpCenter() {
               </div>
               {searchQuery.isError ? <p className="pl-error">手册搜索失败。</p> : null}
               {!searchQuery.isFetching && !searchQuery.isError && searchItems.length === 0 ? (
-                <p className="pl-notice" data-testid="help-search-empty">
-                  未找到与「{activeQuery}」相关的手册内容。
-                </p>
+                <div className="pl-notice pl-help-search-empty" data-testid="help-search-empty">
+                  <p className="m-0">未找到与「{activeQuery}」相关的手册内容。</p>
+                  <div className="pl-help-search-empty-actions">
+                    <button
+                      className="pl-btn pl-btn--secondary pl-btn--sm"
+                      onClick={clearSearch}
+                      type="button"
+                    >
+                      清除关键词
+                    </button>
+                    <Link
+                      className="pl-btn pl-btn--secondary pl-btn--sm"
+                      to="/help/faq-quick-reference"
+                      onMouseEnter={() => prefetchPage("faq-quick-reference")}
+                      onClick={() => setDraftQuery("")}
+                    >
+                      查看常见问题速查
+                    </Link>
+                    <Link
+                      className="pl-btn pl-btn--secondary pl-btn--sm"
+                      to="/help/quick-start"
+                      onMouseEnter={() => prefetchPage("quick-start")}
+                      onClick={() => setDraftQuery("")}
+                    >
+                      进入快速上手
+                    </Link>
+                  </div>
+                </div>
               ) : null}
               <ul className="pl-help-search-result-list">
                 {searchItems.map((item) => {
@@ -879,8 +944,24 @@ export function HelpCenter() {
             <div className="pl-help-article-wrap">
               <header className="pl-help-article-header">
                 <div className="pl-help-article-meta-row">
-                  <span className="pl-help-article-eyebrow">{page.groupTitle}</span>
+                  <span
+                    className={`pl-help-article-eyebrow${page.id === "ai-resources" ? " notranslate" : ""}`}
+                    translate={page.id === "ai-resources" ? "no" : undefined}
+                  >
+                    {page.groupTitle}
+                  </span>
                   <div className="pl-help-article-actions">
+                    {page.id === "ai-resources" ? (
+                      <ApiDownloadLink
+                        className="pl-help-raw-md-link"
+                        href="/api/help/llms.txt"
+                        fallbackFilename="llms.txt"
+                        failurePrefix="下载 llms.txt 失败"
+                      >
+                        <Sparkles aria-hidden="true" className="size-3.5" />
+                        <span className="notranslate" translate="no">llms.txt</span>
+                      </ApiDownloadLink>
+                    ) : null}
                     <button
                       type="button"
                       className="pl-help-copy-md-btn"
@@ -916,8 +997,14 @@ export function HelpCenter() {
                 <h2 className="pl-help-article-title" id={page.id}>
                   {page.title}
                 </h2>
-                {page.description && page.description !== page.title ? (
+                {page.description && page.description !== page.title && !page.descriptionDuplicatesLead ? (
                   <p className="pl-help-article-lead">{page.description}</p>
+                ) : null}
+                {page.id === "ai-resources" ? (
+                  <div className="pl-help-article-source" data-testid="help-ai-source-info">
+                    <span>来源</span>
+                    <code className="notranslate" translate="no">{nav.sourcePath}</code>
+                  </div>
                 ) : null}
               </header>
 

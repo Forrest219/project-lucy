@@ -49,6 +49,7 @@ export type HelpPage = {
   groupId: string;
   groupTitle: string;
   description: string;
+  descriptionDuplicatesLead?: boolean;
   markdown: string;
   headings: HelpPageHeading[];
   prev: HelpPageLink | null;
@@ -295,8 +296,15 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
   }
 ];
 
-export function stripMarkdownForSnippet(value: string): string {
+export function stripDeepLinkTemplates(value: string): string {
   return value
+    .replace(/深链地址[：:]\s*\n+```[^\n]*\n[\s\S]*?\/help\?section=[a-zA-Z0-9_-]+[\s\S]*?```/g, " ")
+    .replace(/深链(?:地址)?[：:]\s*`?\/help\?section=[a-zA-Z0-9_-]+`?[。.;；]?/g, " ")
+    .replace(/`?\/help\?section=[a-zA-Z0-9_-]+`?/g, " ");
+}
+
+export function stripMarkdownForSnippet(value: string): string {
+  return stripDeepLinkTemplates(value)
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
@@ -311,7 +319,7 @@ export function stripMarkdownForSnippet(value: string): string {
     .trim();
 }
 
-function extractPageDescription(markdown: string, fallbackTitle: string): string {
+function extractFirstLeadPlainText(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   let inFence = false;
   for (const raw of lines) {
@@ -325,14 +333,31 @@ function extractPageDescription(markdown: string, fallbackTitle: string): string
     if (line.startsWith("|") || line.startsWith("<!--") || /^-{3,}$/.test(line)) continue;
     const cleaned = stripMarkdownForSnippet(line);
     if (cleaned.length >= 8) {
-      return cleaned.length > 140 ? `${cleaned.slice(0, 140)}…` : cleaned;
+      return cleaned;
     }
+  }
+  return "";
+}
+
+function extractPageDescription(markdown: string, fallbackTitle: string): string {
+  const lead = extractFirstLeadPlainText(markdown);
+  if (lead) {
+    return lead.length > 140 ? `${lead.slice(0, 140)}…` : lead;
   }
   return fallbackTitle;
 }
 
+function computeDescriptionDuplicatesLead(markdown: string, description: string): boolean {
+  const lead = extractFirstLeadPlainText(markdown);
+  if (!lead) return false;
+  const normalizedDesc = description.replace(/…$/, "").trim();
+  if (!normalizedDesc) return false;
+  return lead === normalizedDesc || lead.startsWith(normalizedDesc);
+}
+
 function buildAiResourcesMarkdown(
-  orderedPages: Array<{ id: string; title: string; groupTitle: string; description: string }>
+  orderedPages: Array<{ id: string; title: string; groupTitle: string; description: string }>,
+  sourcePath: string = HANDBOOK_REL_PATH
 ): string {
   const routerRows = orderedPages
     .filter((p) => p.id !== "ai-resources")
@@ -346,6 +371,8 @@ function buildAiResourcesMarkdown(
     "## AI Resources · Agent 文档接入",
     "",
     "本页面向需要读取或引用 Lucy 文档的编码工具（Claude Code / Codex / Cursor）与自动化脚本，提供纯文本 Markdown 接口与任务路由表。",
+    "",
+    `文档来源：\`${sourcePath}\`。`,
     "",
     "### 机器可读 Markdown 端点",
     "",
@@ -509,12 +536,14 @@ export function buildHelpDocsModel(handbook: HelpHandbook): HelpDocsModel {
       level: s.item.level,
       title: cleanSectionTitle(s.item.title)
     }));
+    const description = extractPageDescription(markdown, raw.title);
     return {
       id: raw.id,
       title: raw.title,
       groupId: raw.groupId,
       groupTitle: raw.groupTitle,
-      description: extractPageDescription(markdown, raw.title),
+      description,
+      descriptionDuplicatesLead: computeDescriptionDuplicatesLead(markdown, description),
       markdown,
       headings,
       prev: null,
@@ -532,7 +561,8 @@ export function buildHelpDocsModel(handbook: HelpHandbook): HelpDocsModel {
       title: p.title,
       groupTitle: p.groupTitle,
       description: p.description
-    }))
+    })),
+    handbook.sourcePath
   );
   const aiHeadings: HelpPageHeading[] = [
     { id: "ai-resources", level: 2, title: "AI Resources · Agent 文档接入" },
@@ -541,12 +571,14 @@ export function buildHelpDocsModel(handbook: HelpHandbook): HelpDocsModel {
     { id: "ai-task-router", level: 3, title: "任务路由表（Task Router）" },
     { id: "ai-guardrails", level: 3, title: "查阅规范与边界" }
   ];
+  const aiDescription = "面向编码工具与自动化脚本的机器可读 Markdown 端点、任务路由表与查阅规范。";
   assembledPages.push({
     id: "ai-resources",
     title: "AI Resources · Agent 文档接入",
     groupId: "ai-resources",
     groupTitle: "AI Resources",
-    description: "面向编码工具与自动化脚本的机器可读 Markdown 端点、任务路由表与查阅规范。",
+    description: aiDescription,
+    descriptionDuplicatesLead: computeDescriptionDuplicatesLead(aiMarkdown, aiDescription),
     markdown: aiMarkdown,
     headings: aiHeadings,
     prev: null,
@@ -753,8 +785,7 @@ function countOccurrences(haystackLower: string, needleLower: string): number {
   return count;
 }
 
-function buildCleanSnippet(body: string, query: string, tokens: string[]): string {
-  const cleaned = stripMarkdownForSnippet(body);
+function buildCleanSnippetFromCleaned(cleaned: string, query: string, tokens: string[]): string {
   const lower = cleaned.toLowerCase();
   const phrase = query.toLowerCase();
   let index = lower.indexOf(phrase);
@@ -806,7 +837,8 @@ export function searchHelpSlicesV2(
 
   for (const slice of slices) {
     const titleLower = slice.title.toLowerCase();
-    const bodyLower = slice.body.toLowerCase();
+    const cleanedBody = stripMarkdownForSnippet(slice.body);
+    const bodyLower = cleanedBody.toLowerCase();
     const combinedLower = `${titleLower}\n${bodyLower}`;
 
     if (!tokens.every((token) => combinedLower.includes(token))) continue;
@@ -825,7 +857,7 @@ export function searchHelpSlicesV2(
     ranked.push({
       sectionId: slice.sectionId,
       title: slice.title,
-      snippet: buildCleanSnippet(slice.body, trimmed, tokens),
+      snippet: buildCleanSnippetFromCleaned(cleanedBody, trimmed, tokens),
       ...(slice.pageId ? { pageId: slice.pageId } : {}),
       ...(slice.groupTitle ? { groupTitle: slice.groupTitle } : {}),
       titleExact,

@@ -34,7 +34,7 @@ export function breadcrumbItems(pathname: string): string[] {
     return ["审阅与校验", "变更审阅"];
   }
   if (parts[0] === "help") {
-    return ["系统帮助", "系统手册"];
+    return ["系统手册"];
   }
   if (parts[0] === "eval") {
     if (parts[1] === "cases" && parts[2] && parts[3]) {

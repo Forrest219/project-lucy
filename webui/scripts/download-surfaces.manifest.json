@@ -125,7 +125,7 @@
         {
           "id": "help-llms-txt",
           "label": "系统手册：下载 llms.txt 索引",
-          "route": "/help",
+          "route": "/help/ai-resources",
           "coverage": "not-run",
           "reason": "由 HelpCenter V2 与 ApiDownloadLink 单测覆盖，待独立浏览器 UAT 探针补录"
         }

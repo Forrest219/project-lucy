@@ -441,7 +441,7 @@ describe("HelpCenter", () => {
     expect(screen.getByRole("link", { name: "KTX 合并与索引检查" })).toHaveAttribute("href", "#3762-ktx-合并与索引检查");
     expect(screen.getByRole("link", { name: "KTX 合并与索引检查" })).not.toHaveAttribute("target");
     expect(screen.getByRole("heading", { name: "3.7.6.2 KTX 合并与索引检查" })).toHaveAttribute("id", "3762-ktx-合并与索引检查");
-    expect(screen.getByText("docs/SYSTEM_HANDBOOK.md")).toBeInTheDocument();
+    expect(screen.queryByText("docs/SYSTEM_HANDBOOK.md")).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/help/handbook",
       expect.objectContaining({ credentials: "same-origin" })
@@ -553,19 +553,17 @@ describe("HelpCenter", () => {
     });
   });
 
-  it("renders the handbook header metadata as separate chips with translation defense", async () => {
+  it("renders the handbook header metadata cleanly without source path or 系统帮助 breadcrumb", async () => {
     renderHelp();
 
     const header = await screen.findByTestId("page-header");
     expect(within(header).getByText("无需登录即可查看")).toBeInTheDocument();
-    expect(within(header).getByText("来源")).toBeInTheDocument();
-    expect(within(header).getByText("docs/SYSTEM_HANDBOOK.md")).toHaveAttribute("translate", "no");
+    expect(within(header).queryByText("docs/SYSTEM_HANDBOOK.md")).not.toBeInTheDocument();
     expect(within(header).getByText(/更新时间/)).toBeInTheDocument();
     expect(within(header).getByRole("link", { name: "返回系统概览" })).toHaveAttribute("href", "/overview");
-    expect(within(header).getByRole("navigation", { name: "面包屑" })).toHaveTextContent("系统帮助");
-    expect(within(header).queryByText(/\/\s*系统手册/)).not.toBeInTheDocument();
-    // Source path and updated time must not be glued together without a separator.
-    expect(header).not.toHaveTextContent("docs/SYSTEM_HANDBOOK.md2026");
+    // Single-item breadcrumb matching title="系统手册" is suppressed by PageHeader.
+    expect(within(header).queryByRole("navigation", { name: "面包屑" })).not.toBeInTheDocument();
+    expect(within(header).queryByText("系统帮助")).not.toBeInTheDocument();
   });
 
   it("marks the deep-link section as current in the TOC and scrolls to it", async () => {
@@ -995,11 +993,20 @@ describe("HelpCenter", () => {
     expect(document.getElementById("admin-audit-turns-vs-calls")).toBeInTheDocument();
   });
 
-  it("shows an empty search state when nothing matches", async () => {
+  it("shows an empty search state with three actionable next steps when nothing matches", async () => {
     renderHelp("/help?q=完全不存在的关键词xyz");
-    expect(await screen.findByTestId("help-search-empty")).toHaveTextContent(
-      "未找到与「完全不存在的关键词xyz」相关的手册内容。"
+    const empty = await screen.findByTestId("help-search-empty");
+    expect(empty).toHaveTextContent("未找到与「完全不存在的关键词xyz」相关的手册内容。");
+    expect(within(empty).getByRole("button", { name: "清除关键词" })).toBeInTheDocument();
+    expect(within(empty).getByRole("link", { name: "查看常见问题速查" })).toHaveAttribute(
+      "href",
+      "/help?section=faq-quick-reference"
     );
+    expect(within(empty).getByRole("link", { name: "进入快速上手" })).toHaveAttribute(
+      "href",
+      "/help?section=quick-start"
+    );
+    expect(empty).not.toHaveTextContent(/AI Resources/i);
   });
 });
 

@@ -136,3 +136,7 @@ New terms: 无新增受控产品业务术语。新增技术入口标签 `llms.tx
 ### Follow-up Needed
 
 在独立 Docker 环境中执行 `UAT-SUITE-HELP-AI-NATIVE-DOCS`（HN-01–HN-05）真实前台浏览器与分列计时验收，并视情况将 `copy-surfaces.manifest.json` 与 `download-surfaces.manifest.json` 中的 `helper-only` / `not-run` 项升级为实测点击覆盖。
+
+## 受控修订记录
+
+- **2026-12-10（`REQ-0215` / [Help Center 快赢优化 Spec](lucy-20261207-help-center-quick-wins-spec.md)）**：对本 Spec 的 E6、E7、SC-04 生效受控修订——`docs/SYSTEM_HANDBOOK.md` 来源路径从全局页头迁入 AI Resources 文章信息区，`llms.txt` 下载入口（仍使用 `ApiDownloadLink`）从全局页头迁入 AI Resources 文章操作区（与 `Copy as Markdown` / `.md` 并列），同步更新 `webui/scripts/download-surfaces.manifest.json` 中 `help-llms-txt` 路由为 `/help/ai-resources`。

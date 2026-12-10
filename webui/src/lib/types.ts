@@ -1123,6 +1123,7 @@ export type HelpPage = {
   groupId: string;
   groupTitle: string;
   description: string;
+  descriptionDuplicatesLead?: boolean;
   markdown: string;
   headings: HelpPageHeading[];
   prev: HelpPageLink | null;
