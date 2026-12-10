@@ -5,12 +5,14 @@
  *   node scripts/uat/ior-suite-runner.mjs --case all --out docs/qa/uat/suites/lucy-io-full-record/runs/
  *   node scripts/uat/ior-suite-runner.mjs --case IOR-01 --out inbox/ior/run1
  *   node scripts/uat/ior-suite-runner.mjs --case IOR-R0,IOR-05 [--dbl] [--strict] [--accept-frozen-guard]
+ *   node scripts/uat/ior-suite-runner.mjs --profile narrow [--accept-frozen-guard]
  *
  * --case  IOR-R0|IOR-01…IOR-12|all，可逗号分隔。
  * --out   目录（默认文件名 <日期>-ior-suite[-case]）或 .json／.md 前缀；同时写 .json 与 .md。
  * --dbl   开启隔离库语句日志 DBL（等价 IOR_DBL=1；跑完自动关闭）。
  * --strict  任一 BLOCKED 也以非零退出（默认只有 FAIL 非零）。
  * --accept-frozen-guard  IOR-11 无 Base 实机哈希时，显式接受冻结守卫代替（记录为 INFO，不记 PASS 依据）。
+ * --profile narrow  只跑普通问数留痕（IOR-R0／01／04／08／10／11）。延期项不进入本轮裁决，结论不是整套 PASS。
  *
  * 环境：LUCY_WEBUI、LUCY_MCP、LUCY_MCP_TOKEN、UAT_LUCY_CONTAINER、LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD（故障点路由与出口扫描）、
  *   IOR_*（见 docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md「全量矩阵 runner」）。
@@ -22,8 +24,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { collectMysql, mysqlExec as dblMysqlExec } from "./ior-dbl-collect.mjs";
 import {
-  McpClient, SUITE_ID, adminLogin, auditColumns, blockedCase, createMList, dockerInspect, faultsHandle, iorEnv, randomTag,
-  resolveOutBase, suiteVerdict, writeRunArtifacts
+  DEFERRED_UNTIL_045, McpClient, NARROW_REQUIRED, SUITE_ID, adminLogin, auditColumns, blockedCase, createMList,
+  dockerInspect, faultsHandle, iorEnv, narrowCheckpointVerdict, randomTag, resolveOutBase, suiteVerdict, writeRunArtifacts
 } from "./ior-lib.mjs";
 import { ior00, ior01, ior02, ior04, ior11, ior12 } from "./ior-cases-core.mjs";
 import { ior03, ior05 } from "./ior-cases-paths.mjs";
@@ -125,8 +127,9 @@ async function environmentFacts(ctx, results) {
 
 export async function runSuite({ flags, env = process.env, log = console.log } = {}) {
   const cfg = iorEnv(env);
-  const selector = flags.case ? String(flags.case) : "all";
-  const ids = selectCases(selector);
+  const narrow = flags.profile === "narrow";
+  const selector = narrow ? "narrow" : (flags.case ? String(flags.case) : "all");
+  const ids = narrow ? [...NARROW_REQUIRED] : selectCases(selector);
   const ctx = createContext(cfg, flags);
   try { ctx.columns = auditColumns(cfg.container); } catch { ctx.columns = []; }
   const results = {};
@@ -156,9 +159,11 @@ export async function runSuite({ flags, env = process.env, log = console.log } =
   const environment = await environmentFacts(ctx, results);
   await ctx.shutdown();
   const report = {
-    suite: SUITE_ID, kind: "full-matrix", at: new Date().toISOString(), caseSelector: selector,
+    suite: SUITE_ID, kind: narrow ? "narrow-ops-deferred" : "full-matrix", at: new Date().toISOString(), caseSelector: selector,
+    profile: narrow ? "narrow" : "full",
+    deferredUntil045: narrow ? [...DEFERRED_UNTIL_045] : undefined,
     outBase: resolveOutBase(flags.out, new Date(), selector === "all" ? "all" : selector.replaceAll(",", "-")),
-    environment, cases: results, suiteVerdict: suiteVerdict(results, ORDER), mList: ctx.m.entries
+    environment, cases: results, suiteVerdict: narrow ? narrowCheckpointVerdict(results) : suiteVerdict(results, ORDER), mList: ctx.m.entries
   };
   return report;
 }
@@ -173,7 +178,7 @@ async function ior01Recheck(ctx) {
 async function main() {
   const flags = parseFlags(process.argv.slice(2));
   if (flags.help || flags.h) {
-    console.log("usage: ior-suite-runner.mjs --case IOR-R0|IOR-01…IOR-12|all [--out <dir|prefix>] [--dbl] [--strict] [--accept-frozen-guard]");
+    console.log("usage: ior-suite-runner.mjs --case IOR-R0|IOR-01…IOR-12|all [--out <dir|prefix>] [--dbl] [--strict] [--accept-frozen-guard] [--profile narrow]");
     return 0;
   }
   const report = await runSuite({ flags });

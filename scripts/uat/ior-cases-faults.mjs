@@ -492,13 +492,23 @@ export async function ior08(ctx) {
     const kc = ctx.client("p8-kill");
     await kc.init();
     const k0 = Date.now();
-    await kc.call("lucy_query", queryArgs(cfg), { id: ctx.rid("p8-kill") });
+    const killCall = await kc.call("lucy_query", queryArgs(cfg), { id: ctx.rid("p8-kill") });
     const ready = await waitReady(cfg.webui, cfg.container);
-    const kop = opsIn(ctx, k0, Date.now()).at(-1)?.operation_id;
-    await sleep(3000);
-    const kf = kop ? readOperationFacts(cfg.container, [kop]) : null;
-    const kd = kf ? deriveDelivery({ ledgerEvents: kf.ledger[kop], sop: kf.sop[kop], accessRows: kf.access[kop], sopCursor: kf.cursor }) : null;
-    checks.push(cond("f_restart_before_response_interrupted", ready && kd?.state === "interrupted", "restart_op_not_interrupted", { ready, derived: kd }));
+    // SIGKILL 之后，interrupted 由恢复后的进程补写。就绪瞬间查一次会落空。
+    let kop = null;
+    let kd = null;
+    const deadline = Date.now() + 12_000;
+    while (Date.now() < deadline) {
+      const rows = opsIn(ctx, k0, Date.now() + 5_000);
+      for (const row of rows) {
+        const facts = readOperationFacts(cfg.container, [row.operation_id]);
+        const derived = deriveDelivery({ ledgerEvents: facts.ledger[row.operation_id], sop: facts.sop[row.operation_id], accessRows: facts.access[row.operation_id], sopCursor: facts.cursor });
+        if (derived?.state === "interrupted") { kop = row.operation_id; kd = derived; }
+      }
+      if (kd?.state === "interrupted") break;
+      await sleep(500);
+    }
+    checks.push(cond("f_restart_before_response_interrupted", ready && kd?.state === "interrupted", "restart_op_not_interrupted", { ready, derived: kd, op: kop, callStatus: killCall.status }));
     const h2 = h.op ? readOperationFacts(cfg.container, [h.op]) : null;
     const hd = h2 ? deriveDelivery({ ledgerEvents: h2.ledger[h.op], sop: h2.sop[h.op], accessRows: h2.access[h.op], sopCursor: h2.cursor }) : null;
     checks.push(cond("h_admission_reject_still_unknown_after_restart", hd?.state === "unknown" && hd.reason === "admission_direct_write", "admission_reject_changed_after_restart", { derived: hd }));

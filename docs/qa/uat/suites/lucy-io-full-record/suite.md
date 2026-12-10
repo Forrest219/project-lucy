@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-LUCY-IO-FULL-RECORD` |
 | 总账 | REQ-0219 |
-| 合同版本 | Spec v1.2／Plan v1.1（S3，开发授权已获得；目标列车 v0.45.0） |
+| 合同版本 | Spec v1.2／Plan v1.1（S5，0.41 功能合同已收口；剩余 SC 定版 v0.45.0） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../../../../plans/lucy-20261209-lucy-io-full-record-plan.md) · [正文](../../../../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，含自有隔离数据库与可开启的语句日志；模拟上游只在该栈内使用）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋只读审计库探查；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp, api]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-12 主张 `lucy_query` 工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **FAIL（整套；SUITE_FAIL）**（权威跑次 [2026-12-10-ior-strong-final2](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)）。PASS：IOR-R0、01、08、10、11；FAIL：02、03、05（IOR-04 在同跑次 FAIL，单列复跑 [2026-12-10-ior-04-recheck](./runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04.md) PASS，不改写整套 FAIL）；BLOCKED：06、07、09；SKIPPED：12（SC-12，委托人指示 optimization-ab 不做）。**不得**主张 PASS WITH GAP（SKIPPED 12 仍阻断）。≠ 功能合同收口；≠ 可上线；S5 未达成 |
+| 结果 | **PASS WITH FINDINGS（0.41 功能范围；S5）**。证据 [2026-12-10 缩小范围 narrow-2](./runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md)：IOR-R0、01、04、08、10、11 与故障后 IOR-01 通过。SC-02／03／05／06／07／09／12 定版 v0.45.0 实现，不阻断本收口。历史整套 [strong-final2](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md) 为 FAIL，保留为 0.45 项的基线。≠ 可上线 |
 
 ## 夹具与执行前置
 
@@ -59,16 +59,26 @@
 3. 故障点、模拟上游与时间列回填只在隔离栈启用，结束后关闭并重跑 IOR-01 证明主路径成交。
 4. 审计库探查只读打开。
 
+## 0.41 收口与 0.45 定版（2026-12-10 委托人）
+
+0.41 功能 UAT 通过即本条 S5。收口必做：`IOR-R0`、`IOR-01`、`IOR-04`、`IOR-08`、`IOR-10`、`IOR-11`。证据：[narrow-2](./runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**。
+
+定版 v0.45.0 实现，不进入本收口裁决：`IOR-02`、`IOR-03`、`IOR-05`、`IOR-06`、`IOR-07`、`IOR-09`、`IOR-12`。`IOR-05` 未验，本条不得声称敏感值不落库。
+
+入口：`node scripts/uat/ior-iso-env.mjs run -- --profile narrow --accept-frozen-guard --out docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2`
+
 ## 判定纪律
 
 - 修前基线可记 FAIL；Code Review 或单测不得写成 PASS。
 - IOR-05 中 S1 或 S2 出现在不允许的位置即 FAIL，不讨论是否「可接受」。
 - IOR-03 若 KTX 失败不返回 SQL，按缺失原因判，不得由 Lucy 另行编译补造后记 PASS；无 DBL 证据时 `sql_sent` 只能为 `unknown`。
 - 基建夹具未获授权或未就绪时，对应用例记 BLOCKED，不得改为可选。
-- 任一必做 FAIL／BLOCKED 保留，整套不得 PASS／PASS WITH GAP。
+- 0.41 收口必做（IOR-R0／01／04／08／10／11）任一 FAIL／BLOCKED，本收口不得 PASS。
+- 定版 v0.45.0 的 IOR-02／03／05／06／07／09／12 不阻断本收口。到 0.45 重开时，这些用例仍按原判据，FAIL／BLOCKED 不得改成可选。
 
 ## 跑次
 
+- [2026-12-10 缩小范围（NARROW_PASS）](./runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md)（普通问数留痕；≠ 整套 PASS）
 - [2026-12-10 全量强套件（权威 FAIL）](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)（`lucy-ior-uat`；gitSha `a2b44ad8`）
 - [2026-12-10 IOR-04 单列复跑](./runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04.md)（子集 PASS；≠ 整套 PASS）
 - [2026-12-10 强套件初跑](./runs/2026-12-10-ior-strong-final/2026-12-10-ior-suite.md)

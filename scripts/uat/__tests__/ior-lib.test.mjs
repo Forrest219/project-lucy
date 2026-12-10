@@ -5,7 +5,7 @@ import { ior12 } from "../ior-cases-core.mjs";
 import {
   EXEC_ARGS_MAX_BYTES, IOR12_SKIP_REASON, PREVIEW_MAX_BYTES, SQL_MAX_BYTES, STATUS, blocked, canonicalJson, caseResult, cond, deriveDelivery,
   expectedExecArgs, expectedSql, fail, info, iorEnv, killAuthorization, maskCredentials, parseMcpBody, pass, reconcileIndependent, renderRunMarkdown, resolveOutBase,
-  sameSet, sha256Hex, sqliteRun, suiteVerdict, toolPayload, truncateUtf8, verdictOf
+  sameSet, sha256Hex, sqliteRun,   DEFERRED_UNTIL_045, NARROW_REQUIRED, narrowCheckpointVerdict, outputColumnRecordMatches, suiteVerdict, toolPayload, truncateUtf8, verdictOf
 } from "../ior-lib.mjs";
 import { parseFlags, selectCases } from "../ior-suite-runner.mjs";
 import { envLines, isolationError, s2RouteConfig } from "../ior-s2-route.mjs";
@@ -61,6 +61,27 @@ test("IOR-12 恒 SKIPPED 并带委托人指示原因", async () => {
   assert.equal(r.status, STATUS.SKIPPED);
   assert.equal(r.skippedReason, "委托人指示 optimization-ab 不做");
   assert.equal(IOR12_SKIP_REASON, r.skippedReason);
+});
+
+test("缩小范围判定不把 6 项通过写成整套 PASS", () => {
+  const ok = Object.fromEntries(NARROW_REQUIRED.map((id) => [id, { status: "PASS" }]));
+  assert.match(narrowCheckpointVerdict(ok), /^NARROW_PASS/);
+  assert.match(narrowCheckpointVerdict(ok), /≠ 整套 PASS/);
+  assert.equal(narrowCheckpointVerdict({ ...ok, "IOR-04": { status: "FAIL" } }), "NARROW_FAIL（≠ 整套结论）");
+  assert.match(narrowCheckpointVerdict({ "IOR-R0": { status: "PASS" } }), /^NARROW_INCOMPLETE_/);
+  assert.deepEqual([...DEFERRED_UNTIL_045], ["IOR-02", "IOR-03", "IOR-05", "IOR-06", "IOR-07", "IOR-09", "IOR-12"]);
+});
+
+test("outputColumnRecordMatches 按顺序核对列名，缺类型必须带 type_not_provided", () => {
+  const headers = ["region", "order_count"];
+  assert.equal(outputColumnRecordMatches(headers, JSON.stringify([
+    { name: "region", type: null, reason: "type_not_provided" },
+    { name: "order_count", type: "BIGINT" }
+  ])).ok, true);
+  assert.equal(outputColumnRecordMatches(headers, JSON.stringify([
+    { name: "region", type: null }
+  ])).ok, false);
+  assert.equal(outputColumnRecordMatches(headers, "response_column_count").reason, "json_unparseable");
 });
 
 test("suiteVerdict：缺跑为 SUBSET，SKIPPED 不得变整套 PASS", () => {

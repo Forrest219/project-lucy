@@ -76,6 +76,49 @@ export function suiteVerdict(results, requiredIds) {
   return "SUITE_ALL_REQUIRED_PASS";
 }
 
+/** 2026-12-10 委托人缩小范围：只验收普通问数留痕。完整合同仍看整套，这些用例不进入本轮裁决。 */
+export const NARROW_REQUIRED = Object.freeze(["IOR-R0", "IOR-01", "IOR-04", "IOR-08", "IOR-10", "IOR-11"]);
+/** 延期到 v0.45.0 完整发布再验：超长 SQL、全路径 SQL、不留数、入口故障、在途结算、迁移、性能。 */
+export const DEFERRED_UNTIL_045 = Object.freeze(["IOR-02", "IOR-03", "IOR-05", "IOR-06", "IOR-07", "IOR-09", "IOR-12"]);
+
+/**
+ * 缩小范围跑次的判定。通过只表示这 6 项在本轮成交，不改整套 FAIL，也不等于 S5。
+ */
+export function narrowCheckpointVerdict(results) {
+  const list = NARROW_REQUIRED.map((id) => results[id]).filter(Boolean);
+  const worst = NARROW_REQUIRED.some((id) => !results[id]) ? "MISSING"
+    : list.some((r) => r.status === STATUS.FAIL) ? "FAIL"
+      : list.some((r) => r.status === STATUS.BLOCKED) ? "BLOCKED"
+        : list.some((r) => r.status === STATUS.SKIPPED) ? "SKIPPED" : "PASS";
+  const missing = NARROW_REQUIRED.filter((id) => !results[id]);
+  if (missing.length > 0) return `NARROW_INCOMPLETE_${worst}（未跑 ${missing.join("、")}；≠ 整套结论）`;
+  if (worst === "FAIL") return "NARROW_FAIL（≠ 整套结论）";
+  if (worst === "BLOCKED") return "NARROW_BLOCKED（≠ 整套结论）";
+  if (worst === "SKIPPED") return "NARROW_SKIPPED（≠ 整套结论）";
+  return "NARROW_PASS（普通问数留痕；延期项见 DEFERRED_UNTIL_045；≠ 整套 PASS；≠ S5）";
+}
+
+/**
+ * D10 窄合同：按表头顺序核对列名；类型为非空字符串，或上游未给类型时 reason 为 type_not_provided。
+ * @param {string[]} headers Agent 收到的列名
+ * @param {unknown} stored access_log.response_columns_json 原文或已解析值
+ */
+export function outputColumnRecordMatches(headers, stored) {
+  let parsed = stored;
+  if (typeof stored === "string") {
+    try { parsed = JSON.parse(stored); } catch { return { ok: false, reason: "json_unparseable" }; }
+  }
+  const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.columns) ? parsed.columns : null);
+  if (!list) return { ok: false, reason: "not_column_list" };
+  const mismatches = [];
+  headers.forEach((name, index) => {
+    const col = list[index];
+    const typeOk = Boolean(col) && (typeof col.type === "string" && col.type.length > 0 || col.reason === "type_not_provided");
+    if (!col || col.name !== name || !typeOk) mismatches.push({ index, want: name, got: col ?? null });
+  });
+  return { ok: mismatches.length === 0 && list.length >= headers.length, mismatches, storedCount: list.length };
+}
+
 // ── 环境 ─────────────────────────────────────────────────────────────────────
 
 export function iorEnv(env = process.env) {
@@ -567,13 +610,17 @@ const mdCell = (v) => String(v ?? "").replaceAll("|", "\\|").replaceAll("\n", " 
 
 export function renderRunMarkdown(report, jsonName) {
   const L = [];
-  L.push(`# ${SUITE_ID} — ${report.at.slice(0, 10)} 全量 IOR 探针矩阵`, "");
+  const narrow = report.profile === "narrow";
+  L.push(`# ${SUITE_ID} — ${report.at.slice(0, 10)} ${narrow ? "缩小范围（普通问数留痕）" : "全量 IOR 探针矩阵"}`, "");
   L.push("| 元数据 | 内容 |", "|---|---|");
-  L.push("| 文档名称 | IOR 全量探针矩阵跑次 |", "| 文档类型 | Test Report |", "| 版本 | v1.0 |", `| 撰写日期 | ${report.at.slice(0, 10)} |`, "| 撰写人 | Claude (Builder) |", "| 委托人 | xingchen |");
+  L.push(`| 文档名称 | ${narrow ? "IOR 缩小范围跑次" : "IOR 全量探针矩阵跑次"} |`, "| 文档类型 | Test Report |", "| 版本 | v1.0 |", `| 撰写日期 | ${report.at.slice(0, 10)} |`, "| 撰写人 | Claude (Builder) |", "| 委托人 | xingchen |");
   L.push(`| 基于材料 | Spec v1.2／Plan v1.1（REQ-0219）；\`scripts/uat/ior-suite-runner.mjs --case ${report.caseSelector}\` |`);
   L.push("| 适用范围 | 隔离本机 Docker 的 IOR 探针结果；不是整套 PASS、功能合同收口或可上线结论 |");
   L.push(`| 输出位置 | \`${report.outBase}.md\` |`, "");
-  L.push("## 判定", "", `**${report.suiteVerdict}** — 必做用例任一 FAIL／BLOCKED／SKIPPED 即整套不得 PASS／PASS WITH GAP。`, "");
+  const rule = narrow
+    ? "只裁决 IOR-R0／01／04／08／10／11。IOR-02／03／05／06／07／09／12 延期到 v0.45.0 完整发布，不进入本轮。通过 ≠ 整套 PASS，≠ S5。"
+    : "必做用例任一 FAIL／BLOCKED／SKIPPED 即整套不得 PASS／PASS WITH GAP。";
+  L.push("## 判定", "", `**${report.suiteVerdict}** — ${rule}`, "");
   L.push("| 用例 | 结果 | 原因码／摘要 |", "|---|---|---|");
   for (const r of Object.values(report.cases)) {
     const why = (r.reasons ?? []).map((x) => `${x.check}:${x.reason ?? x.status}`).join("；") || (r.status === "PASS" ? "全部子检查通过" : "");

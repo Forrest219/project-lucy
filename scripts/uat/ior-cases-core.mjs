@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   IOR12_SKIP_REASON, PREVIEW_MAX_BYTES, SQL_MAX_BYTES, EXEC_ARGS_MAX_BYTES, adminFetch, auditColumns, blocked, blockedCase,
-  caseResult, cond, expectedExecArgs, expectedSql, fail, info, pass, readHealth, readOperationFacts, safeJson, sha256Hex,
+  caseResult, cond, expectedExecArgs, expectedSql, fail, info, outputColumnRecordMatches, pass, readHealth, readOperationFacts, safeJson, sha256Hex,
   skippedCase, sqliteRows, waitAuditRows, dockerInspect, containerEnv, sleep, ledgerTerminal, deriveDelivery
 } from "./ior-lib.mjs";
 
@@ -269,8 +269,9 @@ export async function ior04(ctx) {
       cols.find((c) => /(output|result|response).*(columns?_json|schema)|columns_json|out_columns/i.test(c));
     if (!colField) checks.push(fail("ok_column_names_and_types_recorded", "output_columns_not_recorded_field_absent_in_schema", { clientHeaders: headers }));
     else {
-      const stored = JSON.stringify(sqliteRows(cfg.container, "audit", `SELECT ${colField} v FROM access_log WHERE request_id=?`, [ok])[0]?.v ?? "");
-      checks.push(cond("ok_column_names_recorded", headers.every((h) => stored.includes(h)), "column_names_not_recorded", { field: colField, headers }));
+      const stored = sqliteRows(cfg.container, "audit", `SELECT ${colField} v FROM access_log WHERE request_id=?`, [ok])[0]?.v ?? "";
+      const match = outputColumnRecordMatches(headers, stored);
+      checks.push(cond("ok_column_names_and_types_recorded", match.ok, "column_names_or_types_not_recorded", { field: colField, headers, mismatches: match.mismatches, reason: match.reason }));
     }
     const av = parsed.answer_verifiability ?? {};
     const avSources = safeJson(rOk.av_sources_json) ?? [];
@@ -288,9 +289,11 @@ export async function ior04(ctx) {
     checks.push(cond("bad_outcome_not_ok", rBad.outcome !== "ok", "bad_call_outcome_ok", { outcome: rBad.outcome }));
     checks.push(cond("bad_error_code_equals_client", Boolean(code) && `${rBad.error_detail ?? ""} ${rBad.decision_reason ?? ""} ${rBad.compiler_reason ?? ""}`.includes(code), "error_code_mismatch", { clientCode: code, errorDetail: rBad.error_detail, decisionReason: rBad.decision_reason }));
     const nsField = cols.find((c) => /next_step/i.test(c));
-    checks.push(nsField
-      ? info("bad_next_step_kind_field", { field: nsField })
-      : fail("bad_next_step_kind_recorded", "next_step_kind_not_recorded_field_absent_in_schema", { clientNextStepKind: badCall.payload.parsed?.next_step?.kind ?? null }));
+    const clientKind = badCall.payload.parsed?.next_step?.kind ?? null;
+    const lucyKinds = new Set(["empty_result", "scope_intersection_empty"]);
+    if (!nsField) checks.push(fail("bad_next_step_kind_recorded", "next_step_kind_not_recorded_field_absent_in_schema", { clientNextStepKind: clientKind }));
+    else if (!lucyKinds.has(clientKind)) checks.push(pass("bad_next_step_kind_not_lucy_generated", { field: nsField, clientKind }));
+    else checks.push(cond("bad_next_step_kind_equals_client", rBad.next_step_kind === clientKind, "next_step_kind_mismatch", { field: nsField, stored: rBad.next_step_kind ?? null, client: clientKind }));
   } else checks.push(fail("bad_audit_row_present", "no_access_log_row", { requestId: bad }));
   // Wf：提交门超限
   const faults = await ctx.faults();
