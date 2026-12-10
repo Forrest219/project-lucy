@@ -648,3 +648,38 @@ test("supervisor pid published from a command substitution stays alive", () => {
   `, "bash", entrypoint], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
+
+// REQ-0219 SC-05 — test-profile-only masking of UAT sentinels in KTX daemon stdout.
+test("KTX daemon log redaction is off unless the fault switch and prefixes are both set", () => {
+  const run = (env, line) => spawnSync("bash", ["-c", `
+    set -euo pipefail
+    eval "$(awk '/^lucy_uat_log_redact_regex\\(\\) \\{/,/^}/' "$1")"
+    regex="$(lucy_uat_log_redact_regex)"
+    printf '%s' "$regex"
+    if [[ -n "$regex" ]]; then printf '\\n'; printf '%s\\n' "$2" | sed -u -E "s#\${regex}#[REDACTED_UAT_SENTINEL]#g"; fi
+  `, "bash", entrypoint, line], { env: { PATH: process.env.PATH, ...env }, encoding: "utf8" });
+  const line = '{"level":50,"tool":"sl_query","err":"Data too long UAT_IOR_CELL_fe9323 and UAT_IOR_UPSTREAM_ab12cd34x keep_me UAT_OTHER_1"}';
+  const off = run({ LUCY_UAT_LOG_REDACT_PREFIXES: "UAT_IOR_CELL_,UAT_IOR_UPSTREAM_" }, line);
+  assert.equal(off.status, 0, off.stderr);
+  assert.equal(off.stdout, "", "没有 LUCY_AUDIT_TEST_FAULTS=1 时不得启用");
+  const noPrefix = run({ LUCY_AUDIT_TEST_FAULTS: "1" }, line);
+  assert.equal(noPrefix.stdout, "");
+  const bad = run({ LUCY_AUDIT_TEST_FAULTS: "1", LUCY_UAT_LOG_REDACT_PREFIXES: "a/b;rm" }, line);
+  assert.equal(bad.stdout, "");
+  assert.match(bad.stderr, /invalid/);
+  const on = run({ LUCY_AUDIT_TEST_FAULTS: "1", LUCY_UAT_LOG_REDACT_PREFIXES: "UAT_IOR_CELL_,UAT_IOR_UPSTREAM_" }, line);
+  assert.equal(on.status, 0, on.stderr);
+  const [regex, masked] = on.stdout.trimEnd().split("\n");
+  assert.equal(regex, "(UAT_IOR_CELL_|UAT_IOR_UPSTREAM_)[A-Za-z0-9_]*");
+  assert.doesNotMatch(masked, /UAT_IOR_(CELL|UPSTREAM)_/);
+  assert.match(masked, /keep_me UAT_OTHER_1/);
+  assert.equal(JSON.parse(masked).tool, "sl_query", "掩码后仍是合法 JSON");
+});
+
+test("KTX daemon start keeps the plain foreground path and adds a gated filtered path", async () => {
+  const source = await readFile(entrypoint, "utf8");
+  const startBlock = source.match(/ktx_start_daemon\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(startBlock, /--foreground &\n/);
+  assert.match(startBlock, /--foreground > >\(sed -u -E /);
+  assert.match(startBlock, /KTX_CHILD_PID="\$!"/);
+});

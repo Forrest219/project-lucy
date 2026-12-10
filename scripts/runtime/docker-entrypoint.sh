@@ -817,6 +817,21 @@ process.stdout.write([String(doc.requestId ?? ""), String(doc.requestedDigest ??
   return 0
 }
 
+# REQ-0219 SC-05 (test profile only): KTX logs raw driver error text to stdout, which can carry
+# a cell value. On an isolation stack that sets BOTH LUCY_AUDIT_TEST_FAULTS=1 and
+# LUCY_UAT_LOG_REDACT_PREFIXES=<comma-separated literal prefixes>, the daemon's stdout/stderr is
+# passed through a sed filter that masks `<prefix>[A-Za-z0-9_]*`. Unset (the default) leaves the
+# daemon's output untouched. Prints the ERE, or nothing when the filter is off or the value is invalid.
+lucy_uat_log_redact_regex() {
+  local prefixes="${LUCY_UAT_LOG_REDACT_PREFIXES:-}"
+  [[ "${LUCY_AUDIT_TEST_FAULTS:-0}" == "1" && -n "${prefixes}" ]] || return 0
+  if [[ ! "${prefixes}" =~ ^[A-Za-z0-9_]+(,[A-Za-z0-9_]+)*$ ]]; then
+    echo "[lucy] warning: LUCY_UAT_LOG_REDACT_PREFIXES is invalid; log redaction stays off" >&2
+    return 0
+  fi
+  printf '(%s)[A-Za-z0-9_]*' "${prefixes//,/|}"
+}
+
 # Start the KTX daemon and record its pid.
 ktx_start_daemon() {
   if [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
@@ -824,12 +839,23 @@ ktx_start_daemon() {
   if [[ -n "${KTX_RELOAD_DEADLINE_MS}" ]] && ! ktx_reload_remaining_ms >/dev/null; then return 1; fi
   # Final synchronous shutdown check after deadline helper process returned.
   if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
-  ktx mcp start \
-    --project-dir "${PROJECT_ROOT}" \
-    --host "${KTX_MCP_HOST}" \
-    --port "${KTX_MCP_PORT}" \
-    --token "${KTX_INTERNAL_TOKEN}" \
-    --foreground &
+  local redact_regex
+  redact_regex="$(lucy_uat_log_redact_regex)"
+  if [[ -n "${redact_regex}" ]]; then
+    ktx mcp start \
+      --project-dir "${PROJECT_ROOT}" \
+      --host "${KTX_MCP_HOST}" \
+      --port "${KTX_MCP_PORT}" \
+      --token "${KTX_INTERNAL_TOKEN}" \
+      --foreground > >(sed -u -E "s#${redact_regex}#[REDACTED_UAT_SENTINEL]#g") 2>&1 &
+  else
+    ktx mcp start \
+      --project-dir "${PROJECT_ROOT}" \
+      --host "${KTX_MCP_HOST}" \
+      --port "${KTX_MCP_PORT}" \
+      --token "${KTX_INTERNAL_TOKEN}" \
+      --foreground &
+  fi
   KTX_CHILD_PID="$!"
   printf '%s\n' "${KTX_CHILD_PID}" > "${KTX_PID_FILE}"
 }
