@@ -34,7 +34,11 @@ import {
 import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
+import { TimeoutDiagnosticsRecorder } from "./timeout-diagnostics.js";
 import path from "node:path";
+
+/** REQ-0219 v1.2: links ResponseGate diagnostic callbacks to the request's TimeoutDiagnosticsRecorder without leaking memory. */
+const responseGateRecorders = new WeakMap<ServerResponse, TimeoutDiagnosticsRecorder>();
 import { hashRequestBearer, identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
@@ -504,10 +508,44 @@ function forwardToUpstream(
     if (internalToken) headers["authorization"] = `Bearer ${internalToken}`;
     if (body) headers["content-length"] = String(body.byteLength);
 
+    const diag = currentTraceContext()?.timeoutDiagnostics;
+    try {
+      if (diag) {
+        diag.setDispatchTarget("ktx");
+        diag.markDispatchStart();
+        diag.recordDeadline({
+          name: "upstream_inactivity_timeout",
+          scope: "socket_inactivity",
+          limitMs: UPSTREAM_TIMEOUT_MS,
+          configSource: process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS ? "runtime_override" : "default",
+          known: true,
+          renewable: true
+        });
+        if (method === "POST") {
+          diag.recordDeadline({
+            name: "upstream_hard_deadline",
+            scope: "request_hard_deadline",
+            limitMs: UPSTREAM_HARD_DEADLINE_MS,
+            configSource: process.env.LUCY_PROXY_UPSTREAM_HARD_DEADLINE_MS ? "runtime_override" : "default",
+            known: true,
+            renewable: false
+          });
+        }
+      }
+    } catch {
+      // Fail-open: diagnostics must never affect upstream dispatch.
+    }
     const isToolCall = method === "POST" && body !== undefined && body.includes('"tools/call"');
     const upstream = httpRequest(
       { hostname: target.host, port: target.port, path: url, method, headers },
       (response) => {
+        try {
+          diag?.markFirstByte();
+          const ktxVer = normalizeHeader(response.headers["x-ktx-version"]);
+          if (ktxVer) diag?.setKtxVersion(ktxVer);
+        } catch {
+          // Fail-open.
+        }
         // Any non-5xx answer to a tool call proves KTX is processing work (see upstream-liveness.ts).
         if (isToolCall && (response.statusCode ?? 500) < 500) markUpstreamToolCallResponded();
         resolve(response);
@@ -517,12 +555,54 @@ function forwardToUpstream(
     // Spec 162 §6.2 / SC-13：把在途请求句柄交给调用方，客户端断开时可以取消上游。
     onRequest?.(upstream);
     upstream.setTimeout(UPSTREAM_TIMEOUT_MS, () => {
+      try {
+        if (diag) {
+          diag.markDeadlineFired("upstream_inactivity_timeout");
+          diag.recordTrigger({
+            kind: "lucy_inactivity_timeout",
+            originLayer: "lucy_proxy",
+            detail: `${label} upstream inactivity timeout after ${UPSTREAM_TIMEOUT_MS}ms`,
+            trustedDetail: true,
+            proven: true
+          });
+          diag.recordObservedError({
+            category: "timeout",
+            originLayer: "lucy_proxy",
+            code: "upstream_inactivity_timeout",
+            rawSource: "local_timer",
+            trustedMessage: `${label} upstream timeout after ${UPSTREAM_TIMEOUT_MS}ms`
+          });
+        }
+      } catch {
+        // Fail-open.
+      }
       upstream.destroy(new Error(`${label} upstream timeout after ${UPSTREAM_TIMEOUT_MS}ms`));
     });
     upstream.on("error", reject);
     if (method === "POST") {
       // 只限请求—响应式调用；GET 事件流本就长连接。
       const hardDeadline = setTimeout(() => {
+        try {
+          if (diag) {
+            diag.markDeadlineFired("upstream_hard_deadline");
+            diag.recordTrigger({
+              kind: "lucy_hard_deadline",
+              originLayer: "lucy_proxy",
+              detail: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`,
+              trustedDetail: true,
+              proven: true
+            });
+            diag.recordObservedError({
+              category: "timeout",
+              originLayer: "lucy_proxy",
+              code: "upstream_hard_deadline",
+              rawSource: "local_timer",
+              trustedMessage: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`
+            });
+          }
+        } catch {
+          // Fail-open.
+        }
         upstream.destroy(new Error(`${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`));
       }, UPSTREAM_HARD_DEADLINE_MS);
       hardDeadline.unref();
@@ -723,8 +803,11 @@ async function forwardToKtxWithSession(
     workloadClass: resolveWorkloadClass(identity.workloadClass)
   };
 
+  const diag = currentTraceContext()?.timeoutDiagnostics;
+  const firstAttemptId = diag?.currentAttemptId ?? null;
   let upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, headersWithOwnedSession(identity, incomingHeaders), body, sessionId, onRequest));
   let upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
+  try { diag?.markUpstreamDone(); } catch { /* fail-open */ }
   if (!keepalive) return { upstream, body: upstreamBody, session };
 
   const refused = isSessionRequiredFailure(
@@ -735,6 +818,9 @@ async function forwardToKtxWithSession(
   );
   if (!refused) return { upstream, body: upstreamBody, session };
 
+  try {
+    if (diag && firstAttemptId) diag.finishAttempt(firstAttemptId, "session_refused");
+  } catch { /* fail-open */ }
   if (sessionId) clearUpstreamSession(upstreamSessionOwner(identity), sessionId);
   session.handshakeAttempted = true;
   const recoverSpan = currentTrace()?.start("session_recover");
@@ -747,6 +833,11 @@ async function forwardToKtxWithSession(
   const freshSession = recovery.sessionId;
   recoverSpan?.end({ status: "ok", reasonCode: "upstream_session_recovered", attrs: { recovered: true } });
 
+  try {
+    if (diag) {
+      diag.startAttempt({ dispatchTarget: "ktx", parentAttemptId: firstAttemptId, retryOf: firstAttemptId });
+    }
+  } catch { /* fail-open */ }
   // Retry once with the fresh session, dropping the stale client-supplied one.
   const retryHeaders: IncomingMessage["headers"] = { ...incomingHeaders };
   for (const key of Object.keys(retryHeaders)) {
@@ -754,6 +845,7 @@ async function forwardToKtxWithSession(
   }
   upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, retryHeaders, body, freshSession, onRequest), { attrs: { retry_count: 1 } });
   upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
+  try { diag?.markUpstreamDone(); } catch { /* fail-open */ }
   const stillRefused = isSessionRequiredFailure(
     upstream.statusCode,
     String(upstream.headers["content-type"] ?? ""),
@@ -815,6 +907,35 @@ function finalizeTracedEntry(
     isToolCall: context.rpcMethod === "tools/call"
   });
   const finished = context.recorder.finish(root);
+  let timeoutDiagnosticsJson: string | null | undefined = entry.timeoutDiagnosticsJson;
+  if (!timeoutDiagnosticsJson && context.timeoutDiagnostics) {
+    try {
+      const diag = context.timeoutDiagnostics;
+      if (entry.generatedSql) diag.setSqlFingerprint(entry.generatedSql);
+      if (entry.outcome === "error" && entry.errorDetail) {
+        const errLower = entry.errorDetail.toLowerCase();
+        const category = errLower.includes("timeout") || errLower.includes("deadline")
+          ? "timeout"
+          : errLower.includes("cancel") || errLower.includes("client_closed")
+            ? "canceled"
+            : "other";
+        // D15: never infer database layer or canceller from plain-text errorDetail.
+        diag.recordObservedError({
+          category,
+          originLayer: "unknown",
+          rawSource: "unknown",
+          externalMessage: entry.errorDetail
+        });
+      }
+      diag.finishAttempt(diag.currentAttemptId, entry.outcome, finished.durationMs);
+      timeoutDiagnosticsJson = diag.finalize({
+        lifecyclePhaseEnd: getProcessLifecyclePhase(),
+        totalMsOverride: finished.durationMs
+      }).json;
+    } catch {
+      // Fail-open: diagnostic serialization must never block or fail audit writing.
+    }
+  }
   return {
     ...entry,
     traceId: finished.traceId,
@@ -823,7 +944,8 @@ function finalizeTracedEntry(
     spans: finished.spans,
     ipSource: context.ipSource,
     trustedSource: context.trustedSource,
-    executionEvidence: entry.executionEvidence ?? evidence
+    executionEvidence: entry.executionEvidence ?? evidence,
+    ...(timeoutDiagnosticsJson !== undefined ? { timeoutDiagnosticsJson } : {})
   };
 }
 
@@ -3582,9 +3704,23 @@ async function maybeWriteHiveDivertedResponse(input: {
   // Strat-B DRAIN：Hive 分流亦计入上游语义在途，供 beginAdmissionDrain 有界排空。
   const trackHiveUpstream = requestWouldHitUpstreamSemanticExecution(input.toolName);
   if (trackHiveUpstream) trackUpstreamSemanticEnter();
+  const diag = currentTraceContext()?.timeoutDiagnostics;
+  try {
+    if (diag) {
+      diag.setRequestFingerprint(input.toolName, input.argsBeforeRewrite ?? args);
+    }
+  } catch { /* fail-open */ }
   const clientGone = new AbortController();
   const onClose = () => {
-    if (!input.res.writableEnded) clientGone.abort();
+    if (!input.res.writableEnded) {
+      try {
+        if (diag) {
+          diag.recordTrigger({ kind: "client_close", originLayer: "client", proven: true, detail: "http_response_closed_before_end", trustedDetail: true });
+          diag.recordCancelEvent({ initiator: "client", transport: "abort_signal", state: "dispatched", detail: "hive_bridge_abort_signal", trustedDetail: true });
+        }
+      } catch { /* fail-open */ }
+      clientGone.abort();
+    }
   };
   input.res.once("close", onClose);
   let decision: Awaited<ReturnType<typeof resolveAndMaybeServeHiveTool>>;
@@ -3616,6 +3752,45 @@ async function maybeWriteHiveDivertedResponse(input: {
           dialect: "hive"
         }
       : hiveBridgePayload(decision.response);
+
+  try {
+    if (diag) {
+      diag.setDispatchTarget("hive_bridge");
+      diag.markUpstreamDone();
+      if (decision.action === "error") {
+        diag.recordObservedError({
+          category: decision.reason.includes("timeout") ? "timeout" : decision.reason.includes("cancel") ? "canceled" : "other",
+          originLayer: "hive_bridge",
+          code: decision.reason,
+          rawSource: "hive_worker",
+          externalMessage: decision.detail
+        });
+        diag.recordDatabaseOutcome({ status: "not_executed", proven: true, evidence_source: "local_pre_dispatch", reason: decision.reason });
+      } else if (payload.ok === false) {
+        const r = typeof payload.reason === "string" ? payload.reason : "hive_error";
+        const detail = typeof payload.detail === "string" ? payload.detail : undefined;
+        const ts = typeof payload.terminalState === "string" ? payload.terminalState : undefined;
+        if (r === "hive_jdbc_timeout") {
+          diag.recordTrigger({ kind: "hive_worker_deadline", originLayer: "hive_bridge", proven: true, detail: r, trustedDetail: true });
+          diag.recordObservedError({ category: "timeout", originLayer: "hive_bridge", code: r, rawSource: "hive_worker", externalMessage: detail });
+          if (ts === "timeout") {
+            diag.recordDatabaseOutcome({ status: "timed_out_confirmed", proven: true, evidence_source: "hive_worker_state", reason: r });
+          }
+        } else if (r === "hive_jdbc_canceled") {
+          const confirmed = ts === "canceled";
+          diag.recordCancelEvent({ initiator: "lucy", transport: "hs2_cancel_rpc", state: confirmed ? "confirmed_canceled" : "unconfirmed", detail: r, trustedDetail: true });
+          diag.recordObservedError({ category: "canceled", originLayer: "hive_bridge", code: r, rawSource: "hive_worker", externalMessage: detail });
+          if (confirmed) {
+            diag.recordDatabaseOutcome({ status: "canceled_confirmed", proven: true, evidence_source: "hs2_operation_state", reason: r });
+          }
+        } else {
+          diag.recordObservedError({ category: "other", originLayer: "hive_bridge", code: r, rawSource: "hive_worker", externalMessage: detail });
+        }
+      } else {
+        diag.recordDatabaseOutcome({ status: "completed", proven: true, evidence_source: "hive_worker_state" });
+      }
+    }
+  } catch { /* fail-open */ }
 
   // REQ-030-012 / SC-21 — Hive lucy_read_source 成功载荷列裁剪（与 KTX 下行共用 field-exposure-discovery）。
   // 解析／裁剪失败 → fail-closed，禁止原文透传全量 columns（D22）。
@@ -5834,7 +6009,34 @@ async function handlePost(
   invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
 ): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
-  const traceContext = new TraceRequestContext(trace);
+  const timeoutDiagnostics = new TimeoutDiagnosticsRecorder({
+    lifecyclePhaseStart: getProcessLifecyclePhase(),
+    ingressMonoMs: readWait.ingressMonoMs
+  });
+  responseGateRecorders.set(res, timeoutDiagnostics);
+  res.once("close", () => {
+    if (!res.writableEnded) {
+      try {
+        timeoutDiagnostics.recordTrigger({
+          kind: "client_close",
+          originLayer: "client",
+          detail: "http_response_closed_before_end",
+          trustedDetail: true,
+          proven: true
+        });
+        timeoutDiagnostics.recordCancelEvent({
+          initiator: "client",
+          transport: "http_close",
+          state: "requested",
+          detail: "http_connection_closed",
+          trustedDetail: true
+        });
+      } catch {
+        // Fail-open.
+      }
+    }
+  });
+  const traceContext = new TraceRequestContext(trace, timeoutDiagnostics);
   const evidence = resolveClientIpEvidence(req);
   traceContext.ipSource = evidence.ipSource;
   traceContext.trustedSource = evidence.trustedSource;
@@ -6189,6 +6391,26 @@ async function handlePostTraced(
   // session resolves to an open turn. Without a session there is nothing to
   // attach, so the notification is recorded without a turn id.
   if (rpcMethod === "notifications/cancelled") {
+    try {
+      const diag = traceContext.timeoutDiagnostics;
+      if (diag) {
+        diag.setDispatchTarget("local");
+        diag.recordTrigger({
+          kind: "mcp_cancelled_notification",
+          originLayer: "client",
+          detail: "mcp_notifications_cancelled",
+          trustedDetail: true,
+          proven: true
+        });
+        diag.recordCancelEvent({
+          initiator: "client",
+          transport: "mcp_notifications_cancelled",
+          state: "requested",
+          detail: "mcp_notifications_cancelled",
+          trustedDetail: true
+        });
+      }
+    } catch { /* fail-open */ }
     const attribution = reportedTurns.resolve({
       identity,
       sessionId: requestMeta.lucySessionId
@@ -9504,6 +9726,11 @@ async function buildDenialRepairPayload(
       await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason));
     return;
   }
+  try {
+    if (rpcMethod === "tools/call" && toolName) {
+      traceContext.timeoutDiagnostics?.setRequestFingerprint(toolName, argsBeforeRewrite ?? toolArgs);
+    }
+  } catch { /* fail-open */ }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
     if (rpcMethod === "initialize") {
@@ -9678,6 +9905,24 @@ async function buildDenialRepairPayload(
       const recovery = !draining && toolName === "lucy_query" && !(err instanceof AuthorizationRevokedError)
         ? recoveryForDispatchFailure({ requestSent: wasUpstreamRequestSent(), traceId })
         : undefined;
+      try {
+        const diag = traceContext.timeoutDiagnostics;
+        if (diag) {
+          if (draining) {
+            diag.recordTrigger({ kind: "drain_abort", originLayer: "lucy_proxy", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
+          }
+          if (recovery?.executionStatus === "not_executed") {
+            diag.recordDatabaseOutcome({ status: "not_executed", proven: true, evidence_source: "local_pre_dispatch", reason });
+          }
+          diag.recordObservedError({
+            category: reason.includes("timeout") ? "timeout" : "upstream_unavailable",
+            originLayer: draining ? "lucy_proxy" : "unknown",
+            code: reason,
+            rawSource: draining ? "local_timer" : "upstream_http",
+            externalMessage: err instanceof Error ? err.message : String(err)
+          });
+        }
+      } catch { /* fail-open */ }
       if (recovery) responseBody = withRecovery(responseBody, recovery);
       res.writeHead(draining ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
@@ -10755,7 +11000,27 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         isCurrent: () => barrier.isCurrent(),
         config: options.responseCommit,
         onWorkRegistered: trackMcpResponseCommit,
-        onSettled: options.onOperationSettled
+        onSettled: options.onOperationSettled,
+        onDiagnosticEvent: (ev) => {
+          const diag = responseGateRecorders.get(res);
+          if (!diag) return;
+          if (ev.kind === "response_timeout") {
+            diag.recordDeadline({
+              name: "response_wall_clock",
+              scope: "response_commit",
+              limitMs: ev.wallClockMs ?? null,
+              configSource: process.env.LUCY_RESPONSE_WALL_CLOCK_MS ? "runtime_override" : "default",
+              known: ev.wallClockMs !== undefined,
+              renewable: false,
+              firedAt: new Date().toISOString()
+            });
+            diag.recordTrigger({ kind: "lucy_response_gate_timeout", originLayer: "lucy_response_gate", proven: true, detail: "response_timeout", trustedDetail: true });
+            diag.recordObservedError({ category: "timeout", originLayer: "lucy_response_gate", code: "response_timeout", httpStatus: 504, rawSource: "response_gate", trustedMessage: "response_timeout" });
+          } else {
+            diag.recordTrigger({ kind: "client_close", originLayer: "client", proven: true, detail: ev.kind, trustedDetail: true });
+            diag.recordCancelEvent({ initiator: "client", transport: "http_close", state: "requested", detail: ev.kind, trustedDetail: true });
+          }
+        }
       });
       if (!gated) return;
       await runWithBarrier(barrier, async () => {

@@ -101,12 +101,12 @@ export const ATTR_WHITELIST: Readonly<Record<TraceStage, readonly string[]>> = {
     "skill_verify_checks", "skill_verify_joins", "skill_verify_batches", "skill_verify_io",
     "binding_proof_checks", "binding_proof_joins", "binding_proof_batches"
   ],
-  upstream_handshake: ["upstream_status", "retry_count"],
-  upstream_call: ["upstream_status", "retry_count"],
-  session_recover: ["recovered", "reason"],
+  upstream_handshake: ["upstream_status", "retry_count", "dispatch_target", "attempt_id", "deadline_fired"],
+  upstream_call: ["upstream_status", "retry_count", "dispatch_target", "attempt_id", "deadline_fired", "origin_layer", "cancel_state", "response_mismatch"],
+  session_recover: ["recovered", "reason", "attempt_id"],
   local_handler: ["handler", "permission_ms", "enrich_ms", "examples_ms", "serialize_ms",
     "enrich_fingerprint_ms", "enrich_cache_hit", "enrich_build_ms", "enrich_parse_ms", "enrich_parses", "enrich_assemble_ms"],
-  response_serialize: []
+  response_serialize: ["origin_layer", "deadline_fired", "cancel_state"]
 };
 /** 对所有阶段都允许的键（truncated 合并时使用）。 */
 const GLOBAL_ATTR_KEYS = ["dropped"] as const;

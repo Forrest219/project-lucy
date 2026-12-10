@@ -72,6 +72,8 @@ export type GatedResponseInput = {
   onSettled?: () => void;
   /** Registers real gate work: includes pending prepare AND terminal writes after transport close. */
   onWorkRegistered?: (settled: Promise<void>) => void;
+  /** REQ-0219 v1.2: read-only diagnostic hook for response_timeout / client_closed* without changing gate behavior. */
+  onDiagnosticEvent?: (event: { kind: "response_timeout" | "client_closed" | "client_closed_before_send" | "client_closed_before_finish"; wallClockMs?: number }) => void;
 };
 
 function errorBody(
@@ -217,6 +219,11 @@ class ResponseGate {
   private startClock(): void {
     if (this.timer) return;
     this.timer = setTimeout(() => {
+      try {
+        this.input.onDiagnosticEvent?.({ kind: "response_timeout", wallClockMs: this.config.wallClockMs });
+      } catch {
+        // Diagnostic hooks must never affect response commit.
+      }
       this.fail("response_timeout", 504, errorBody(
         this.input.requestId,
         -32006,
@@ -271,6 +278,13 @@ class ResponseGate {
     const reason = this.res.writableFinished
       ? this.input.isCurrent() ? "response_ended_externally" : "authorization_revoked"
       : this.ended ? "client_closed_before_send" : "client_closed";
+    if (reason === "client_closed" || reason === "client_closed_before_send") {
+      try {
+        this.input.onDiagnosticEvent?.({ kind: reason });
+      } catch {
+        // Diagnostic hooks must never affect response commit.
+      }
+    }
     void this.terminal("failed", reason);
   }
 
@@ -309,6 +323,11 @@ class ResponseGate {
     // Synchronous from here: recheck, then flush, with nothing in between.
     if (this.res.destroyed || this.res.writableEnded) {
       this.discard();
+      try {
+        this.input.onDiagnosticEvent?.({ kind: "client_closed_before_send" });
+      } catch {
+        // Diagnostic hooks must never affect response commit.
+      }
       void this.terminal("failed", "client_closed_before_send");
       return;
     }
@@ -328,7 +347,14 @@ class ResponseGate {
   private watchDelivery(): void {
     this.res.once("finish", () => void this.terminal("delivered"));
     this.res.once("close", () => {
-      if (!this.res.writableFinished) void this.terminal("failed", "client_closed_before_finish");
+      if (!this.res.writableFinished) {
+        try {
+          this.input.onDiagnosticEvent?.({ kind: "client_closed_before_finish" });
+        } catch {
+          // Diagnostic hooks must never affect response commit.
+        }
+        void this.terminal("failed", "client_closed_before_finish");
+      }
     });
   }
 

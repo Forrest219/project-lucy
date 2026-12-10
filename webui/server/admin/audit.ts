@@ -26,6 +26,7 @@ import { hashSessionJti } from "../security/store.js";
 import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
 import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
+import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import {
   inquiryKindLabelZh,
   inquiryKindMatches,
@@ -1116,6 +1117,7 @@ interface QueryRow {
   delivery_status?: string | null;
   null_reason?: string | null;
   legacy_outcome?: string | null;
+  timeout_diagnostics_json?: string | null;
   digest_kind?: string | null;
   preview_version?: string | null;
   ingress_event_id?: string | null;
@@ -4651,7 +4653,17 @@ export function registerAuditRoutes(app: FastifyInstance) {
       // （**禁止**「未外发」措辞，见 20261019 §5 与 Plan §4 T05）。
       clientEventId: row.client_event_id ?? undefined,
       ingressEventId: row.ingress_event_id ?? undefined,
-      credentialPrincipalId: row.credential_principal_id ?? undefined
+      credentialPrincipalId: row.credential_principal_id ?? undefined,
+      timeout_diagnostics: hydrateTimeoutDiagnostics({
+        rawJson: row.timeout_diagnostics_json,
+        auditRowId: row.id,
+        traceId: row.trace_id,
+        outcome: row.outcome,
+        errorDetail: row.error_detail,
+        tool: row.tool,
+        durationMs: row.duration_ms,
+        ts: row.ts
+      })
     };
     });
 
@@ -5164,6 +5176,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         response_row_count: number | null;
         response_column_count: number | null;
         response_bytes: number | null;
+        timeout_diagnostics_json?: string | null;
       },
       connectionByLogId: Map<number, string>
     ) => {
@@ -5192,7 +5205,17 @@ export function registerAuditRoutes(app: FastifyInstance) {
         generatedSql: row.generated_sql ?? undefined,
         responseRowCount: row.response_row_count ?? undefined,
         responseColumnCount: row.response_column_count ?? undefined,
-        responseBytes: row.response_bytes ?? undefined
+        responseBytes: row.response_bytes ?? undefined,
+        timeout_diagnostics: hydrateTimeoutDiagnostics({
+          rawJson: row.timeout_diagnostics_json,
+          auditRowId: row.id,
+          traceId: row.trace_id,
+          outcome: row.outcome,
+          errorDetail: row.error_detail,
+          tool: row.tool,
+          durationMs: row.duration_ms,
+          ts: row.ts
+        })
       };
     };
 
@@ -5222,7 +5245,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         ? database.prepare(`
             SELECT id, ts, tool, outcome, decision_reason, duration_ms, trace_id, tables,
                    args_summary, error_detail, generated_sql,
-                   response_row_count, response_column_count, response_bytes
+                   response_row_count, response_column_count, response_bytes, timeout_diagnostics_json
             FROM access_log WHERE id IN (${accessLogIds.map(() => "?").join(",")}) ORDER BY ts ASC
           `).all(...accessLogIds) as Array<{
             id: number;
@@ -5239,6 +5262,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             response_row_count: number | null;
             response_column_count: number | null;
             response_bytes: number | null;
+            timeout_diagnostics_json: string | null;
           }>
         : [];
       const connMap = connectionByLogId(accessLogIds);
@@ -5286,7 +5310,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     const accessLogs = database.prepare(`
       SELECT id, ts, tool, outcome, decision_reason, duration_ms, trace_id, tables,
              args_summary, error_detail, generated_sql,
-             response_row_count, response_column_count, response_bytes
+             response_row_count, response_column_count, response_bytes, timeout_diagnostics_json
       FROM access_log
       WHERE lucy_turn_id = ?
       ORDER BY ts ASC
@@ -5305,6 +5329,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       response_row_count: number | null;
       response_column_count: number | null;
       response_bytes: number | null;
+      timeout_diagnostics_json: string | null;
     }>;
     const accessLogIds = accessLogs.map((l) => l.id);
     const sources = accessLogIds.length > 0

@@ -7,6 +7,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerResponse } from "node:http";
 import { TraceRecorder, type SpanHandle } from "./audit-trace-span.js";
+import type { TimeoutDiagnosticsRecorder } from "./timeout-diagnostics.js";
 
 const SETTLE_SAFETY_MS = 5 * 60_000;
 
@@ -17,11 +18,15 @@ export class TraceRequestContext {
   trustedSource?: string;
   /** P1-37 U2：规范化后的工具入参与下游会话作用域，仅供被拒请求指纹使用，不入库。 */
   rejection?: { identityId: string; tool: string; args: unknown; sessionScope: string; fingerprint?: string };
+  /** REQ-0219 v1.2/v1.3：请求级超时与上游证据诊断记录器。 */
+  timeoutDiagnostics?: TimeoutDiagnosticsRecorder;
   private responseSpan: SpanHandle | null = null;
   private settledResolve!: () => void;
   readonly settled: Promise<void> = new Promise<void>((resolve) => { this.settledResolve = resolve; });
 
-  constructor(readonly recorder: TraceRecorder) {}
+  constructor(readonly recorder: TraceRecorder, timeoutDiagnostics?: TimeoutDiagnosticsRecorder) {
+    this.timeoutDiagnostics = timeoutDiagnostics;
+  }
 
   /** 一个请求只允许一行审计行认领 span（防止额外行复用 trace_id）。 */
   claim(traceId?: string): boolean {
