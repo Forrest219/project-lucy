@@ -60,12 +60,19 @@ export const blockedCase = (id, reason, detail = {}) =>
 export const skippedCase = (id, reason) =>
   ({ id, status: STATUS.SKIPPED, checks: [], reasons: [{ check: "skipped", status: "SKIPPED", reason }], skippedReason: reason });
 
-/** 整套判定：永不输出裸 PASS（任一必做 FAIL／BLOCKED／SKIPPED 都保留）。 */
-export function suiteVerdict(results) {
+/**
+ * 整套判定：永不输出裸 PASS。requiredIds 给出时，缺跑任一必做用例即为 SUBSET（不得当整套结论）。
+ */
+export function suiteVerdict(results, requiredIds) {
   const list = Object.values(results);
-  if (list.some((r) => r.status === STATUS.FAIL)) return "SUITE_FAIL";
-  if (list.some((r) => r.status === STATUS.BLOCKED)) return "SUITE_BLOCKED";
-  if (list.some((r) => r.status === STATUS.SKIPPED)) return "SUITE_PASS_EXCEPT_SKIPPED（≠ 整套 PASS）";
+  const worst = list.some((r) => r.status === STATUS.FAIL) ? "FAIL"
+    : list.some((r) => r.status === STATUS.BLOCKED) ? "BLOCKED"
+      : list.some((r) => r.status === STATUS.SKIPPED) ? "SKIPPED" : "PASS";
+  const missing = (requiredIds ?? []).filter((id) => !results[id]);
+  if (missing.length > 0) return `SUBSET_RUN_${worst}（未跑 ${missing.join("、")}；≠ 整套结论）`;
+  if (worst === "FAIL") return "SUITE_FAIL";
+  if (worst === "BLOCKED") return "SUITE_BLOCKED";
+  if (worst === "SKIPPED") return "SUITE_PASS_EXCEPT_SKIPPED（≠ 整套 PASS）";
   return "SUITE_ALL_REQUIRED_PASS";
 }
 

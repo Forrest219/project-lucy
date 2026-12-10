@@ -115,7 +115,7 @@ export async function ior01(ctx) {
   const sentAtMs = Date.now();
   const call = await client.call("lucy_query", args, { id: rid });
   const doneMs = Date.now();
-  const checks = [cond("call_succeeded", call.status === 200 && !call.payload.isError, "lucy_query_failed", { status: call.status, error: call.payload.text.slice(0, 200) })];
+  const checks = [cond("call_succeeded", call.status === 200 && !call.payload.isError, "lucy_query_failed", { status: call.status, isError: call.payload.isError, text: call.payload.text.slice(0, 160) })];
   const [row] = await waitAuditRows(cfg.container, [rid]);
   if (!row) return caseResult("IOR-01", [...checks, fail("audit_row_present", "no_access_log_row", { requestId: rid })]);
   const exp = expectedExecArgs(args);

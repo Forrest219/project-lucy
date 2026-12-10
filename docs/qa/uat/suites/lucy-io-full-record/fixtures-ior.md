@@ -64,8 +64,37 @@ node scripts/uat/ior-dbl-collect.mjs disable
 - 时间：`general_log.event_time` 用库的会话时区；`mark` 直接取库侧 `NOW(6)` 以避免主机时区偏差。`docker logs --since` 用 RFC3339。
 - 限制：本批未在真实隔离栈上跑通；容器名／账号需 UAT 现场确认，脚本只做纯函数与 loopback 单测。
 
+## 全量矩阵 runner
+
+`scripts/uat/ior-suite-runner.mjs` 一次编排 IOR-R0／IOR-01…IOR-12；用例体分在 `ior-cases-core.mjs`（R0／01／02／04／11／12）、`ior-cases-paths.mjs`（03／05）、`ior-cases-faults.mjs`（06／07／08）、`ior-cases-retention.mjs`（09／10），共用助手在 `ior-lib.mjs`。
+
+```bash
+node scripts/uat/ior-suite-runner.mjs --case all --out docs/qa/uat/suites/lucy-io-full-record/runs/ [--dbl] [--strict] [--accept-frozen-guard]
+node scripts/uat/ior-suite-runner.mjs --case IOR-01,IOR-05 --out inbox/ior/run1
+```
+
+输出同名 `.json`＋`.md`；`--case` 非 `all` 时整套判定固定为 `SUBSET_RUN_*`，整套永不输出裸 PASS。默认退出码：有 FAIL 才非零；`--strict` 时 BLOCKED 亦非零。
+
+| 变量 | 作用 |
+|---|---|
+| `LUCY_WEBUI`、`LUCY_MCP`、`LUCY_MCP_TOKEN`、`UAT_LUCY_CONTAINER` | 被测栈（默认同 `ior-core-probe.mjs`） |
+| `LUCY_ADMIN_ID`、`LUCY_ADMIN_PASSWORD` | 管理端登录：故障点路由（容器需 `LUCY_AUDIT_TEST_FAULTS=1`）、EP 出口扫描、导出契约。缺失则相关子检查 BLOCKED（`admin_credentials_absent`、`test_faults_route_absent`） |
+| `IOR_DB_CONTAINER`、`IOR_DB_ROOT_PASSWORD` | W／S1／DE 夹具单元格改写（IOR-05 每次随机 S1，结束还原） |
+| `IOR_DBL=1` 或 `--dbl`；`IOR_MYSQL_CONTAINER`、`IOR_MYSQL_PASSWORD` | 开 general_log 作 IOR-02 SQL 与 IOR-03 的数据库侧 oracle（跑完关闭）；未开记 `dbl_not_enabled` |
+| `IOR_ALLOW_TABLE_RENAME=1` | IOR-03「数据库执行失败」：临时 `RENAME TABLE` 宽表后还原 |
+| `IOR_ALLOW_KILL=1` | IOR-07／08 杀进程停点（会 SIGKILL 容器内 Lucy）；未设记 `kill_not_authorized` |
+| `IOR_S2_ROUTED=1`、`IOR_MOCK_PORT` | IOR-05 ②⑥：运维已把隔离栈上游指到本机 mock 端口；runner 依次以 `error-body`、`next-step` 起 mock |
+| `IOR_F_*` 路径钩子 | IOR-03 路径钩子，变量名见 `ior-cases-paths.mjs` 的 `HOOKS`：`IOR_F_CERTIFIED_ROUTE`、`IOR_F_REPORT_TEMPLATE`、`IOR_F_HIVE_DISPATCH`、`IOR_F_HIVE_GATE_REJECT`、`IOR_F_HIVE_EXPLAIN`、`IOR_F_CERTIFIED_HIVE`、`IOR_F_HIVE_DISCONNECT`、`IOR_F_HIVE_USE_FAIL`、`IOR_F_NET_TIMEOUT_AFTER_SEND`、`IOR_F_BUFFER_OVERFLOW`、`IOR_F_SESSION_RECOVER`、`IOR_F_PRE_SEND_FAILURE`、`IOR_F_SOURCE_AMBIGUITY`。值为 JSON：`tool`、`arguments`（含 `{{marker}}`）、`dbl`（mysql／hive／none）、`expect`（`sql_sent`、`sql_exec`、`attemptResult` 的允许值数组）、`preCmd`、`postCmd`。未配记 `fixture_F_<路径>_unconfigured`；Hive 日志容器 `IOR_HIVE_CONTAINER` |
+| `IOR_X_PAUSE_UPSTREAM_CMD`、`IOR_X_RESUME_CMD`、`IOR_X_UPSTREAM_TIMEOUT_MS`、`IOR_SSE_HOLD_MS` | IOR-06 上游超时与 SSE 观察时长 |
+| `UAT_IOR_ISOLATED_CONTAINER`、`IOR_ISOLATED_MCP`、`IOR_ISOLATED_TOKEN`、`IOR_MIGRATION_CONTAINER` | IOR-09／10：编排 `ior-retention-fixture.mjs`、`ior-cap-fixture.mjs`（只写含 `ior` 的隔离栈，拒绝 `lucy-demo*`）；purge 期间并行纯 MCP 问数 |
+| `IOR_BASE_EXPORT_HASHES` | IOR-11 Base 实机哈希清单 `{requests:[{name,route,sha256}]}`；缺失记 `base_fixture_absent`（`--accept-frozen-guard` 显式接受冻结守卫，仅记 INFO） |
+
+oracle 纪律：期望由脚本独立得出——入参规范 JSON 与 SHA（D6／D7）、SQL 字节与哈希（DBL 实际语句）、漏记／重复／缺终态（账本入口全集对调用流水）、交付终态（§2.3 顺序，由账本事实推导）、哨兵扫描（审计库与 `security.sqlite` 全表全列、两代证据包成员、API／CSV、阶段记录、容器日志）；不从 Lucy 审计 API 复制。
+
+稳定的 BLOCKED 原因码：`fixture_W_not_mounted`、`fixture_L_*`、`fixture_F_*_unconfigured`、`fixture_F_table_rename_not_authorized`、`fixture_X_*`、`fixture_S1_*`、`fixture_DE_*`、`s2_upstream_not_routed`、`dbl_not_enabled`、`test_faults_route_absent`、`admin_credentials_absent`、`kill_not_authorized`、`isolated_stack_absent`、`migration_replica_absent`、`base_fixture_absent`、`reconcile_window_not_computed_by_product`（当前代码无对账调度或触发入口）、`manual_backfill_trigger_absent`、`window_not_settled_yet`、`live_set_readout_absent`、`delivery_terminal_readout_surface_absent`。`IOR-12` 恒 `SKIPPED`（委托人指示 optimization-ab 不做）。
+
 ## 验证
 
 ```bash
-node --test scripts/uat/__tests__/ior-fixtures.test.mjs
+node --test scripts/uat/__tests__/ior-fixtures.test.mjs scripts/uat/__tests__/ior-lib.test.mjs
 ```
