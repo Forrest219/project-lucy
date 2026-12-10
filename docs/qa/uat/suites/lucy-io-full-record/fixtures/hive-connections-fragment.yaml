@@ -22,5 +22,6 @@ connections:
     default_database: ior_uat_hive_no_such_db
     allowed_databases:
       - ior_uat_hive
+      - ior_uat_hive_no_such_db
     enabled_tables:
       - ior_uat_hive.orders_part

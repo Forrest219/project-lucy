@@ -101,13 +101,12 @@ function mergeHiveConnectionsYaml(existingText, fragmentText) {
 }
 
 function patchKtx(ktx) {
+  // KTX 0.16 rejects driver:hive in ktx.yaml. Hive lives only in
+  // webui/config/hive-connections.yaml (readUnifiedProject merges it).
+  // Keep ktx.connections free of Hive ids so MCP upstream can start.
   if (!ktx.connections) ktx.connections = {};
   for (const id of [HIVE_CONN, HIVE_BADUSE]) {
-    ktx.connections[id] = {
-      driver: "hive",
-      enabled_tables: mergeUnique(ktx.connections[id]?.enabled_tables ?? [], PHYSICAL),
-      schemas: mergeUnique(ktx.connections[id]?.schemas ?? [], HIVE_DB)
-    };
+    if (ktx.connections[id]) delete ktx.connections[id];
   }
   return ktx;
 }
