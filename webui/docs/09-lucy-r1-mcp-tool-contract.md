@@ -230,7 +230,7 @@ Guardrail：
 成功的 `lucy_query`（KTX 路径）可在既有 `answer_verifiability` 块内附带可选 `rowCap`（`schema_version` 仍为 `"1"`；三载体投影）：
 
 - 核心字段：`requestedLimit`、`effectiveLimit`、`maxLimit`、`workloadClass`、`clamped`、`returnedRows`、`mayHaveMore`（三值）。
-- 明细且 `mayHaveMore` 不为 `false` 时，可能附带 `batchHint`（单列 Manifest `pk`／`grainOrigin=manifest_pk`）或 `batchHintUnavailable`（`composite_key`／`key_not_declared_primary`／`identifier_too_long`）。
+- 明细且 `mayHaveMore` 不为 `false` 时，可能附带 `batchHint`（单列 Manifest `pk`／`grainOrigin=manifest_pk`）或 `batchHintUnavailable`（`composite_key`／`key_not_declared_primary`／`key_not_in_projection`／`identifier_too_long`）。
 - `batchHint` 不含数据值；游标值取自上一批返回行原值。逻辑字段单载体 ≤600 UTF-8 字节、三载体合计 ≤1800。
 - `_meta.lucy.guardrails` 与 `_meta.lucy.result` 合同不变；`rowCap` 不进入 REQ-0119 上游 body 背压闸。
 

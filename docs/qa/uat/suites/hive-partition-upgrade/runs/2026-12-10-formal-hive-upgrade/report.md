@@ -5,6 +5,7 @@
 | 套件 | UAT-SUITE-HIVE-PARTITION-UPGRADE |
 | 判定 | **PASS WITH FINDINGS（scoped REQ-0236）**。分母＝HDR-01–06／SC-01–06；`mip exempt`。HPT-01–08／REQ-0237 剔出本条分母（仍 BLOCKED）。[收口记录](../../../../../../reviews/2026-12-10-req0236-s5-closure-record.md) |
 | 环境 | OrbStack Docker lean，`lucy-doris-sim`，Doris 2.0.14 外部 HMS Catalog，KTX 0.16.0，真实纯 MCP |
+| 版本边界 | 本轮锁定 Doris `2.0.14`。更高 Doris 版本上的 Iceberg 场景不列入本轮 UAT。 [共享夹具](../../fixtures.md) |
 | 基线 | `2cc268e804d7f79477abcda76f8db3eecb43c608`，原已验证镜像 `uat-0221-0222-v041`，镜像记录 `gitDirty=true` |
 | 候选 | 从隔离 Git 快照以仓库 Dockerfile 完整构建。源 SHA `3445b52b30f276755dd69239c9cc8fb1755a727e`，健康回执 `gitDirty=false` |
 | 候选镜像 | `project-lucy:uat-0236-hive-candidate`，`sha256:a2d490fc3c6b27f6910652df09ce833c3231f89310ec5454c622256b557d2f85`（arm64） |
@@ -32,7 +33,7 @@
 - `RCD-F08` 文档与握手文本已核对。正式候选和同源隔离代理实际返回的完整、基础及回退指引均包含行数与游标规则，以及预算耗尽后的续查或部分交付指引。7 项受控握手测试通过。 [指引核对](evidence/rcd-f08-instructions.json) · [测试结果](evidence/rcd-f08-tests.log)
 - `RCD-F09` 工具定义对照通过。另将本候选实测的 1 行和 1,000 行回执交给改前版本的两套解析函数。含 `rowCap` 和 `partitionScan` 时，两套解析均保留行和值。[工具对照](evidence/hdr05-old-tools.json) · [旧解析器](evidence/hdr05-legacy-parser.json)
 
-追加 FUP 查验期间，Doris 直接查询曾返回 `No available backends`，Docker 同窗记录 BE 内存不足和退出事件，随后观察到 BE 再次启动。已完成的查询证据保留，剩余用例须在稳定环境复测。独立的性能参考栈继续采样。 [环境状态](evidence/doris-fup-worker-state.json)
+追加 FUP 查验期间，Doris 直接查询曾返回 `No available backends`，Docker 同窗记录 BE 内存不足和退出事件，随后观察到 BE 再次启动。已完成的查询证据保留，剩余用例须在稳定环境复测。独立性能参考采样无最终结果，REQ-0236 按已裁定的 `mip exempt` 收口。 [环境状态](evidence/doris-fup-worker-state.json)
 
 ## Findings（scoped 0236 不挡 S5）
 
@@ -40,6 +41,8 @@
 - HDR-05／RCD-F03：真实宽行临界未验（归 0221 FUP 余量，非 0236 规划器合同）。
 - LUCY-017 客户现场根因仍单列。
 - 内部异常臂 SKIPPED（候选无 REQ-0235 D2，按 Spec）。
+
+本机环境更新及核心回归见 [OrbStack 夹具复验](../2026-12-10-orbstack-fixture-recheck/report.md)。
 
 ## 阶段边界
 

@@ -1,0 +1,29 @@
+{
+  "added": [
+    "lucy_fetch_detail"
+  ],
+  "removed": [],
+  "ordinaryPreviewMatch": true,
+  "metric": true,
+  "partitionGuard": "unfiltered",
+  "previewAlone": {
+    "ms": [
+      405,
+      432,
+      402,
+      391,
+      398
+    ],
+    "errors": 0
+  },
+  "previewDuringFetch": {
+    "ms": [
+      456,
+      419,
+      417,
+      405,
+      421
+    ],
+    "errors": 0
+  }
+}

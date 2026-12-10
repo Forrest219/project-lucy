@@ -1,0 +1,9 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "phase": "healthy",
+  "passed": true,
+  "ms": 630,
+  "error": false,
+  "observed": 25000,
+  "expected": 25000
+}

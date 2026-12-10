@@ -1,0 +1,13 @@
+{
+  "exported": {
+    "path": "/api/semantic-assets/publish-authority",
+    "http": 200,
+    "ok": true,
+    "state": "proven",
+    "generation": 53
+  },
+  "localGrain": {
+    "state": "proven",
+    "generation": 54
+  }
+}

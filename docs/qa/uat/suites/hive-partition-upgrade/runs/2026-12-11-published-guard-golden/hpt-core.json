@@ -1,0 +1,90 @@
+[
+  {
+    "name": "single",
+    "rows": 20000,
+    "pages": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      0
+    ],
+    "headers": [
+      "detail_dt.id",
+      "detail_dt.city",
+      "detail_dt.amount"
+    ],
+    "complete": true,
+    "oracleMatch": true,
+    "sha256": "d43e9e80ec58eb64c86fabc3d791db7a99d7e8aff029b070ef79eaa84da740c1",
+    "ms": 15794
+  },
+  {
+    "name": "double",
+    "rows": 20500,
+    "pages": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      500
+    ],
+    "headers": [
+      "detail_dt.id",
+      "detail_dt.city",
+      "detail_dt.amount"
+    ],
+    "complete": true,
+    "oracleMatch": true,
+    "sha256": "6301164023793b8feb2879c9b2552052a7be69b42e55de6da01a873d4e95e0f6",
+    "ms": 22652
+  },
+  {
+    "name": "empty",
+    "rows": 0,
+    "pages": [
+      0
+    ],
+    "headers": [
+      "detail_dt.id",
+      "detail_dt.city",
+      "detail_dt.amount"
+    ],
+    "complete": true,
+    "oracleMatch": true,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ms": 704
+  }
+]

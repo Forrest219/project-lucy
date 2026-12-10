@@ -1,0 +1,21 @@
+{
+  "toolsContainFetch": true,
+  "previewAloneMs": [
+    529,
+    500,
+    434,
+    406,
+    433
+  ],
+  "previewWithFetchMs": [
+    528,
+    538,
+    493,
+    427,
+    481
+  ],
+  "previewErrors": 0,
+  "detailRows": 5000,
+  "cancelled": true,
+  "metricCount": 20000
+}

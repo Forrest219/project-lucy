@@ -51,7 +51,7 @@ const execFileAsync = promisify(execFile);
 /** The unmodified daemon's "input rejected" exit code (`INPUT_REJECTED_EXIT_CODE`). */
 export const DAEMON_INPUT_REJECTED_EXIT_CODE = 3;
 
-/** The only dialect this bridge compiles for. */
+/** The fixed dialect used by the Hive entry point. */
 export const HIVE_COMPILE_DIALECT = "hive";
 
 export const DEFAULT_COMPILE_DEADLINE_MS = 20_000;
@@ -539,6 +539,20 @@ export type HiveCompileOptions = {
 export async function compileHiveQuery(
   options: HiveCompileOptions
 ): Promise<HiveCompileResult> {
+  return compileSemanticQuery(options, HIVE_COMPILE_DIALECT);
+}
+
+/** Compile MySQL SQL only; execution and policy checks are the caller's responsibility. */
+export async function compileMysqlSemanticQuery(
+  options: HiveCompileOptions
+): Promise<HiveCompileResult> {
+  return compileSemanticQuery(options, "mysql");
+}
+
+async function compileSemanticQuery(
+  options: HiveCompileOptions,
+  dialect: "hive" | "mysql"
+): Promise<HiveCompileResult> {
   const started = (options.now ?? Date.now)();
 
   if (options.policy.predefinedMeasuresOnly !== true && options.policy.predefinedMeasuresOnly !== false) {
@@ -568,7 +582,7 @@ export async function compileHiveQuery(
   const envelope: Record<string, unknown> = {
     sources: options.sources,
     query,
-    dialect: HIVE_COMPILE_DIALECT
+    dialect
   };
 
   const validated = validateCompileEnvelope(envelope);
@@ -783,12 +797,12 @@ export async function compileHiveQuery(
         });
         return;
       }
-      if (typeof response.dialect !== "string" || response.dialect !== HIVE_COMPILE_DIALECT) {
+      if (typeof response.dialect !== "string" || response.dialect !== dialect) {
         finish({
           ok: false,
           kind: "process_fault",
           reason: "hive_compile_dialect_mismatch",
-          detail: `The compile response reports dialect '${String(response.dialect)}' instead of '${HIVE_COMPILE_DIALECT}'`
+          detail: `The compile response reports dialect '${String(response.dialect)}' instead of '${dialect}'`
         });
         return;
       }

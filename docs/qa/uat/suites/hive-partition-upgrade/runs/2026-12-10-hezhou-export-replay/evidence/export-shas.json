@@ -1,0 +1,13 @@
+{
+  "doris-main/_schema/dm.yaml": "8b82e3f30ca443c265827deed826593b55e1f34d161e403f04bfcfea50c7ac63",
+  "doris-main/dm_uid_info_i_d.yaml": "d963a2dfaacca05d6d3b9843ca683fa0e6d49e7164c8add483a8b39a04a28ed3",
+  "hive-1/_schema/dm.yaml": "3fa97a19106ca9a2ee7c2b1df7f4d9dadda9ddb64e640c911decc7635974078f",
+  "hive-1/_schema/ods.yaml": "529d7e5ee1f72175b87f19584f69d23acf51b68779a7ec9b47ba8e57a29bd93a",
+  "hive-1/_schema/rpt.yaml": "8a5d1f51d49c8840c39814e0b2a74faaa556b1235b70638e84bab230feb3b657",
+  "hive-1/dm_user_register_retain_d.yaml": "fbb4e763370503221cc1e545f656c1f391b3e4a15b1463e7e0eafdb6ea76d9c4",
+  "hive-1/ods_ad_contract_daily_income.yaml": "2e7b8b974e659b2922b6bf7159f4006d1747b8d1d8372359bf492c06fdfbdabc",
+  "hive-1/ods_ocpx_register.yaml": "4995d7eed9c8ab1646e2bb175c4bb78c1c642193cc34d3feba3e4f2d653d7fb8",
+  "hive-1/ods_ocpx_statistics.yaml": "fc0b1ee085a67d1ded30c6af7015e08385be2f4682b8a8c5779d54c60e685a50",
+  "hive-1/rpt_app_basic_1d_d.yaml": "985d539a1aa31216d8372f50572fbd91fe652ed8576494f51cd492019488f550",
+  "hive-jd/_schema/app.yaml": "9465345169ae8cb84928d07d47dfc0ce6cc7f5e4fd8c0ee59d65bb4480274215"
+}

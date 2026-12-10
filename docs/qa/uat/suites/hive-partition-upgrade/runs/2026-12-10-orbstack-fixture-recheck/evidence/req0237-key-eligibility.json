@@ -1,0 +1,44 @@
+{
+  "dorisVersion": "2.0.14",
+  "hiveConstraint": "id BIGINT NOT NULL DISABLE NOVALIDATE RELY",
+  "hiveMetastoreReportsConstraint": true,
+  "dorisDescribe": [
+    {
+      "field": "id",
+      "type": "bigint",
+      "nullable": "Yes"
+    },
+    {
+      "field": "dt",
+      "type": "varchar(65533)",
+      "nullable": "Yes"
+    }
+  ],
+  "frozenSourceKeyCounts": [
+    {
+      "partition": "2026-12-06",
+      "rowCount": 500,
+      "nonNullIds": 500,
+      "uniqueIds": 500
+    },
+    {
+      "partition": "2026-12-07",
+      "rowCount": 1000,
+      "nonNullIds": 1000,
+      "uniqueIds": 1000
+    },
+    {
+      "partition": "2026-12-08",
+      "rowCount": 5000,
+      "nonNullIds": 5000,
+      "uniqueIds": 5000
+    },
+    {
+      "partition": "2026-12-09",
+      "rowCount": 20000,
+      "nonNullIds": 20000,
+      "uniqueIds": 20000
+    }
+  ],
+  "qualification": "blocked under existing Doris catalog non-null contract"
+}

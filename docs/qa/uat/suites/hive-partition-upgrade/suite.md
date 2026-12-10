@@ -6,7 +6,7 @@
 | 合同 | [P0 查询恢复](../../../../specs/lucy-20261210-hive-partition-detail-recovery-spec.md) · [P1 全量取数](../../../../specs/lucy-20261210-hive-partition-complete-detail-retrieval-spec.md) |
 | 验收面 | Docker lean，Doris 外部 Catalog＋Hive，真实纯 MCP；REQ-0236 `mip exempt`（不主张问询热路径压测） |
 | 夹具 | [共享夹具](fixtures.md) |
-| 判定 | [正式跑次](runs/2026-12-10-formal-hive-upgrade/report.md) **PASS WITH FINDINGS（scoped REQ-0236）**；HPT／REQ-0237 仍 BLOCKED，见[测试台](../../INDEX.md) · [S5 收口](../../../../reviews/2026-12-10-req0236-s5-closure-record.md) |
+| 判定 | [正式跑次](runs/2026-12-10-formal-hive-upgrade/report.md) **PASS WITH FINDINGS（scoped REQ-0236）**；[REQ-0237 HPT 跑次](runs/2026-12-10-req0237-orbstack/report.md) **PASS WITH FINDINGS**（功能 S5），见[测试台](../../INDEX.md) · [S5 收口](../../../../reviews/2026-12-10-req0236-s5-closure-record.md) |
 
 ## 现场历史调用补充取证
 
@@ -14,9 +14,11 @@
 
 ## 执行顺序与结果
 
+本轮锁定 Doris `2.0.14`。先核对现有 OrbStack 环境，只对该版本支持且在验收范围内的缺失夹具用 `lucy-scale-init` 补齐，环境复验通过后执行下列用例。 [共享夹具](fixtures.md)
+
 1. 先跑原请求恢复的 Day-0，记录复现基线、保卷升级候选和同一身份原请求的结果。P0 为「这次 Hive 事故已恢复」的产品验收口径。现场故障归因未确认时，独立记录 LUCY-017 状态。
 2. 复用同一次数据源、身份、Doris 真值和对照回执，完成适用的既有 FUP。各 FUP 保持原用例 ID 与判定，按对应套件归档引用。相同条件且断言齐全的原始证据可复用。
-3. P1 在支持形态附录写出至少一种「支持」之前保持 BLOCKED。附录结论为零种支持时，只跑拒绝取全且预览仍可用的臂，其余 HPT 保持 BLOCKED。组合报告分别写 P0、P1 与每个 FUP 的状态及证据链接。只跑 P0 时显式标记 P1 BLOCKED；P0 通过不代表已可取全。
+3. REQ-0237 的本机固定读视图夹具已通过，可用于 HPT 的数据与 Doris 真值准备。正式 HPT 已通过含 `lucy_fetch_detail` 的隔离候选，完整 UAT-MIP 属于 0.41 发布门禁。附录为零种支持且工具已交付时，执行拒绝取全及原预览可用性验证。组合报告分别记录 P0、P1 和各 FUP 的状态及证据链接。
 
 ## 共用取证与责任
 

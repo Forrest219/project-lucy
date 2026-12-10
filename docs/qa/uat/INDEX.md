@@ -6,6 +6,19 @@
 
 > **P0 问数六套件（2026-11-14 升级后复跑）**：本机 Mac mini／demo 已 `demo:upgrade`（容器 `gitSha=9d59337d`；≠ 上午 Wave A 的 `3aa402c9`）；新增必做 `UAT-R0-UPGRADE`；Plan [`lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md`](../../plans/lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md)。上午 Wave A 跑次仍保留作对照。**≠ 可上线**。
 
+<a id="v041-hezhou-release-verification"></a>
+
+## v0.41 hezhou 发布取证
+
+[发布硬门禁](../../releases/v0.41.0-scope.md#hezhou-release-gate) · [FDE 工作指南与必测矩阵](../../runbooks/v0.41-hezhou-fde-guide.md)。候选与生效配置联合绑定。任一必测用例失败或未验证即不放行。
+
+| 发布门禁 | 关联场景 | 脱敏基线与已有证据 | 候选结果 |
+|---|---|---|---|
+| `hezhou-dqc-e2e` | LUCY-019／REQ-0222 相关路径 | WIP 原始审计与 repro2／1829 已记录旧版超时及取消；[本地 Docker 同形对照](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-local/report.md) 提供计数及拒绝回执旁证 | **NOT RUN**（阻断发布；待候选与目标配置联合复验） |
+| `hezhou-detail-e2e` | LUCY-017／REQ-0225、REQ-0236 | WIP 旧版失败；[本地 Docker 同形对照与恢复](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-local/report.md) 提供已知恢复路径旁证 | **NOT RUN**（阻断发布；待候选与 FDE 恢复后重放原请求） |
+
+[OrbStack 现场语义导出回放](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-export-replay/report.md) 使用三连接、12 张合成数据表和两组原 MCP 题。记录 27 题逐题对账、补粒度前后差异、FE-07 的限定名规划问题及 DQC 复跑时延。此跑次提供本地功能证据。
+
 <a id="req-0239-orbstack"></a>
 
 ### REQ-0239 OrbStack 止血验证
@@ -14,14 +27,22 @@
 
 > **hezhou 现场补充取证（2026-12-10）**：归属 `UAT-SUITE-HIVE-PARTITION-UPGRADE` 的[历史调用六表复现](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-history-replay/report.md)为 **FAIL（DQC 抽检：5 成功、1 Timeout）**；日期为明确披露的补入值，精确原参数重放 BLOCKED。此现场取证不替代该套件下列 Docker scoped 功能合同跑次。
 
+## 功能 UAT 套件
+
+### REQ-0124／REQ-0237 黄金题集增量
+
+2026-12-11 最新[发布代分区提示与黄金题复测](suites/hive-partition-upgrade/runs/2026-12-11-published-guard-golden/report.md)：最终候选黄金题预览 20 题、完整读取 6 题对账通过；分区提示无需重启、隐藏字段以及旧版工具列表差集已核对。前一候选的完整权限与 HPT 专项按各自镜像留证，不能自动等同最终镜像全矩阵或发布验收。
+
+2026-12-11 OrbStack [黄金题集及保留字复测](suites/hive-partition-upgrade/runs/2026-12-11-golden-api-keyword-retest/report.md)：本地黄金题集适用场景通过；最终候选旧合同全矩阵及字段权限矩阵仍待完成，增量尚未收口。既有 REQ-0124 QDE 与 REQ-0237 HPT 跑次只证明各自原验收范围。 后续[字段权限、同名表与旧合同复测](suites/hive-partition-upgrade/runs/2026-12-11-keyword-permissions-hpt/report.md)已完成多数项，HPT-06 前版工具列表差集及分区守卫完整呈现仍待核验。
+
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-HIVE-PARTITION-UPGRADE` | **REQ-0236** · **REQ-0237** · **REQ-0239** | [suites/hive-partition-upgrade](suites/hive-partition-upgrade/suite.md) | Docker lean；Doris 外部 Catalog＋Hive；纯 MCP；共用夹具；0236 `mip exempt` | [2026-12-10-formal-hive-upgrade](suites/hive-partition-upgrade/runs/2026-12-10-formal-hive-upgrade/report.md) · [S5 收口](../../reviews/2026-12-10-req0236-s5-closure-record.md) · [REQ-0239 FQ](suites/hive-partition-upgrade/runs/2026-12-10-req0239-orbstack/report.md) | **PASS WITH FINDINGS**（S5｜scoped REQ-0236：HDR-01–03 PASS，HDR-04／05 PASS WITH FINDINGS，HDR-06 条件核对，`mip exempt`；HPT／0237 仍 BLOCKED，不在本条分母。≠ 可上线） |
+| `UAT-SUITE-HIVE-PARTITION-UPGRADE` | **REQ-0236** · **REQ-0237** · **REQ-0239** | [suites/hive-partition-upgrade](suites/hive-partition-upgrade/suite.md) | Docker lean；Doris 外部 Catalog＋Hive；纯 MCP；共用夹具；0236 `mip exempt` | [2026-12-10-formal-hive-upgrade](suites/hive-partition-upgrade/runs/2026-12-10-formal-hive-upgrade/report.md) · [S5 收口](../../reviews/2026-12-10-req0236-s5-closure-record.md) · [OrbStack 夹具复验](suites/hive-partition-upgrade/runs/2026-12-10-orbstack-fixture-recheck/report.md) · [REQ-0237 HPT](suites/hive-partition-upgrade/runs/2026-12-10-req0237-orbstack/report.md) · [REQ-0239 FQ](suites/hive-partition-upgrade/runs/2026-12-10-req0239-orbstack/report.md) | **PASS WITH FINDINGS**（S5｜scoped REQ-0236：HDR-01–03 PASS，HDR-04／05 PASS WITH FINDINGS，HDR-06 条件核对，`mip exempt`；REQ-0237 功能 S5，HPT-01–08 收口，完整 UAT-MIP 归 0.41 发布门禁） |
 | `UAT-SUITE-OPS-OBSERVABILITY` | **REQ-0228** | [suites/ops-observability-control-surface](suites/ops-observability-control-surface/suite.md) | 本机 Docker demo lean（平滑升级保留数据）；真实纯 MCP（宿主端口以跑次为准）；Owner 夹具经既有 Role／Agent API；无浏览器必做臂 | [2026-12-09-cursor-ops-day0](suites/ops-observability-control-surface/runs/2026-12-09-cursor-ops-day0/report.md) | **PASS WITH FINDINGS**（S5｜首批 A1／A2／B MCP 成交与授权臂通过；OPS-08／OPS-10 未跑；A3 已拆后续、C 不在范围。[收口](../../reviews/2026-12-09-req0228-s5-closure-record.md)。≠ 可上线） |
 | `UAT-SUITE-BILINGUAL-RETRIEVAL-RECALL` | **REQ-0227** | [suites/bilingual-retrieval-recall](suites/bilingual-retrieval-recall/suite.md) | 隔离本机 Docker（基线镜像 B＋候选镜像 A 对照）；KSCC 现场重跑；真实纯 MCP＋CLI；`ksxc` 载体 | [BRR-06 智能体问询](suites/bilingual-retrieval-recall/runs/2026-12-09-brr06-agent-ab.md) | **PASS WITH GAP**（S5｜2026-12-09，[收口记录](../../reviews/2026-12-09-req0227-s5-closure-record.md)。跑次：[Docker 真实 A/B](suites/bilingual-retrieval-recall/runs/2026-12-09-docker-real-ab.md)、[BRR-06 智能体问询](suites/bilingual-retrieval-recall/runs/2026-12-09-brr06-agent-ab.md)、[BRR-08 2000 表](suites/bilingual-retrieval-recall/runs/2026-12-09-brr08-sl2000.md)。缺口：BRR-06 端到端收益未证明（委托人已接受）、Skill 检索面转 REQ-0234、万表档不跑、E2 取消。≠ 可上线） |
 | `UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY` | **REQ-0225** | [suites/publish-authority-observability-and-recovery](suites/publish-authority-observability-and-recovery/suite.md) | 本机 Docker lean（非 split 隔离栈）；真实 HTTP API；纯 MCP 明细臂；无浏览器必做臂 | [2026-12-09-cursor-pao-remeasure](suites/publish-authority-observability-and-recovery/runs/2026-12-09-cursor-pao-remeasure/report.md) | **PASS**（S5｜补证跑次 PAO-R0／01–08；PAO-01=`recordManualReindex`；PAO-05=grain-only；vitest 已落盘；原 Day-0 FAIL 底账；[收口](../../reviews/2026-12-09-req0225-s5-closure-record.md)。≠ 可上线） |
 | `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD` | **REQ-0222** | [suites/doris-external-hive-partition-guard](suites/doris-external-hive-partition-guard/suite.md) | 隔离本机 Docker lab；Doris 外部 Catalog＋Hive T-1；纯 MCP；**一期核心**（off／warn＋partitionScan；**0.41 口径**） | [2026-12-10-v041-s5-core](suites/doris-external-hive-partition-guard/runs/2026-12-10-v041-s5-core/report.md) | **PASS WITH FINDINGS**（S5 scoped｜合入后复跑。PGD-R0／01／05／06／07 全绿。镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`；`55178`／`57883`。FUP 挂 v0.41.0。≠ 可上线） |
-| `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD-FUP` | **REQ-0222** | [suites/doris-external-hive-partition-guard-fup](suites/doris-external-hive-partition-guard-fup/suite.md) | 同 lab；T-2／T-0／T-E／T-H／T-N／T-F；基线 B／L；D10／ID-V；文档门禁 | [2026-12-10 共用取证](suites/doris-external-hive-partition-guard-fup/runs/2026-12-10-hive-upgrade-shared/report.md) | **BLOCKED**（v0.41.0 同列车非核心跟踪。PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
+| `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD-FUP` | **REQ-0222** | [suites/doris-external-hive-partition-guard-fup](suites/doris-external-hive-partition-guard-fup/suite.md) | 同 lab；T-2／T-0／T-E／T-H／T-N／T-F；基线 B／L；D10／ID-V；文档门禁 | [2026-12-10 共用取证](suites/doris-external-hive-partition-guard-fup/runs/2026-12-10-hive-upgrade-shared/report.md) | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
 | `UAT-SUITE-MCP-ROW-CAP-DISCLOSURE` | **REQ-0221** | [suites/mcp-row-cap-disclosure](suites/mcp-row-cap-disclosure/suite.md) | 隔离本机 Docker lab；纯 MCP；interactive＋integration；P-A 四分区；**一期核心**（rowCap／batchHint／5+1／指导；**0.41 口径**） | [2026-12-10-v041-s5-core](suites/mcp-row-cap-disclosure/runs/2026-12-10-v041-s5-core/report.md) | **PASS WITH FINDINGS**（S5 scoped｜合入后复跑。RCD-R0／01／02／03／04／08 全绿。镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`；`55178`／`57883`。FUP 挂 v0.41.0。≠ 可上线） |
 | `UAT-SUITE-MCP-ROW-CAP-DISCLOSURE-FUP` | **REQ-0221** | [suites/mcp-row-cap-disclosure-fup](suites/mcp-row-cap-disclosure-fup/suite.md) | 同 lab；ksxc；P-C／P-N／P-W／R；基线 B；smoke | [2026-12-10 共用取证](suites/mcp-row-cap-disclosure-fup/runs/2026-12-10-hive-upgrade-shared/report.md) | **BLOCKED**（v0.41.0 同列车非核心跟踪。聚合、指引与旧客户端兼容已取证，复合键、宽行临界与真实 Agent 仍待补） |
 | `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` | **REQ-0218** | [suites/inquiry-question-capture](suites/inquiry-question-capture/suite.md) | 隔离本机 Docker（独立 compose 项目与卷）；真实纯 MCP＋本机真实宿主；挂 UAT-MIP 对比 | — | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |

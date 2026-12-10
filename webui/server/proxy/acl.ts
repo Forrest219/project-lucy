@@ -1,3 +1,4 @@
+import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -148,6 +149,7 @@ export const ABSOLUTE_DENY_TOOLS = [
 
 /** Spec 98 §4.2 DataPlane */
 export const DATA_PLANE_TOOLS = [
+  "lucy_fetch_detail",
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
@@ -4248,6 +4250,9 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     }
     return true;
   }));
+  if (frozenDetailConfigured() && listed.includes("lucy_query") && !policy.denyTools.has("lucy_fetch_detail")) {
+    listed.push("lucy_fetch_detail");
+  }
   return uniqueSorted(listed);
 }
 

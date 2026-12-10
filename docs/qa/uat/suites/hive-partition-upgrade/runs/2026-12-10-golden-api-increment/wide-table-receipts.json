@@ -1,0 +1,134 @@
+[
+  {
+    "id": "API-14",
+    "source": "sdm_ad_all_user_roi_rven_i_d",
+    "pass": true,
+    "rows": 240,
+    "columns": 4,
+    "headers": [
+      "sdm_ad_all_user_roi_rven_i_d.dt",
+      "sdm_ad_all_user_roi_rven_i_d.uid",
+      "sdm_ad_all_user_roi_rven_i_d.bizdate",
+      "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+    ],
+    "partitions": {
+      "2026-12-08": 120,
+      "2026-12-09": 120
+    },
+    "pages": [
+      240
+    ],
+    "complete": true,
+    "ms": 1428,
+    "oracleSha256": "348c461aeaaa7e9ce6a3372e4867945e3fac5172a75d38a5ee85c847e907887f"
+  },
+  {
+    "id": "API-15",
+    "source": "ods_ocpx_register",
+    "pass": true,
+    "rows": 240,
+    "columns": 35,
+    "headers": [
+      "ods_ocpx_register.success",
+      "ods_ocpx_register.clickid",
+      "ods_ocpx_register.adid",
+      "ods_ocpx_register.otherid",
+      "ods_ocpx_register.uid",
+      "ods_ocpx_register.cen",
+      "ods_ocpx_register.registercen",
+      "ods_ocpx_register.mateidenum",
+      "ods_ocpx_register.createtime",
+      "ods_ocpx_register.registertime",
+      "ods_ocpx_register.clickchannel",
+      "ods_ocpx_register.registerchannel",
+      "ods_ocpx_register.customdata",
+      "ods_ocpx_register.platform",
+      "ods_ocpx_register.imei",
+      "ods_ocpx_register.imeimd5",
+      "ods_ocpx_register.oaid",
+      "ods_ocpx_register.oaidmd5",
+      "ods_ocpx_register.androidid",
+      "ods_ocpx_register.androididmd5",
+      "ods_ocpx_register.uaip",
+      "ods_ocpx_register.uaipmd5",
+      "ods_ocpx_register.idfa",
+      "ods_ocpx_register.idfamd5",
+      "ods_ocpx_register.isnew",
+      "ods_ocpx_register.logtime",
+      "ods_ocpx_register.smid",
+      "ods_ocpx_register.devicetype",
+      "ods_ocpx_register.duplicate",
+      "ods_ocpx_register.recall",
+      "ods_ocpx_register.update",
+      "ods_ocpx_register.normal",
+      "ods_ocpx_register.ad_name",
+      "ods_ocpx_register.caid",
+      "ods_ocpx_register.stat_date"
+    ],
+    "partitions": {
+      "2026-12-08": 120,
+      "2026-12-09": 120
+    },
+    "pages": [
+      240
+    ],
+    "complete": true,
+    "ms": 1383,
+    "oracleSha256": "13fc916b3edae94ed62e26bfe675a00e5b061284476057b9e12b1f54ccbaed54"
+  },
+  {
+    "id": "API-16",
+    "source": "ods_ocpx_statistics",
+    "pass": true,
+    "rows": 240,
+    "columns": 36,
+    "headers": [
+      "ods_ocpx_statistics.source_uri",
+      "ods_ocpx_statistics.account_id",
+      "ods_ocpx_statistics.account_name",
+      "ods_ocpx_statistics.campaign_id",
+      "ods_ocpx_statistics.campaign_name",
+      "ods_ocpx_statistics.group_id",
+      "ods_ocpx_statistics.group_name",
+      "ods_ocpx_statistics.creative_id",
+      "ods_ocpx_statistics.creative_name",
+      "ods_ocpx_statistics.word_id",
+      "ods_ocpx_statistics.element_info",
+      "ods_ocpx_statistics.media_type",
+      "ods_ocpx_statistics.placement_type",
+      "ods_ocpx_statistics.app_id",
+      "ods_ocpx_statistics.channel",
+      "ods_ocpx_statistics.click_id",
+      "ods_ocpx_statistics.click_time",
+      "ods_ocpx_statistics.callback",
+      "ods_ocpx_statistics.request_id",
+      "ods_ocpx_statistics.action_type",
+      "ods_ocpx_statistics.ext_info",
+      "ods_ocpx_statistics.deeplink",
+      "ods_ocpx_statistics.oaid",
+      "ods_ocpx_statistics.oaid_md5",
+      "ods_ocpx_statistics.android_id",
+      "ods_ocpx_statistics.androidid_md5",
+      "ods_ocpx_statistics.imei",
+      "ods_ocpx_statistics.imei_md5",
+      "ods_ocpx_statistics.idfa",
+      "ods_ocpx_statistics.idfa_md5",
+      "ods_ocpx_statistics.caid",
+      "ods_ocpx_statistics.ip",
+      "ods_ocpx_statistics.os_type",
+      "ods_ocpx_statistics.os_version",
+      "ods_ocpx_statistics.ua",
+      "ods_ocpx_statistics.stat_date"
+    ],
+    "partitions": {
+      "2026-12-08": 120,
+      "2026-12-09": 120
+    },
+    "pages": [
+      240
+    ],
+    "complete": true,
+    "ms": 1456,
+    "oracleSha256": "f79e7ffe6db25809dd2711585cda649922a7a34af88f076f3c4e87cbb83ae21e"
+  }
+]

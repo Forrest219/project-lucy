@@ -1,5 +1,13 @@
+import { compileCheckedDorisDetail } from "./doris-detail-compile.js";
+import { readDorisDetailRows } from "./detail-fetch-doris.js";
+import { splitCatalogDatabase } from "../catalog-database.js";
+import { detailFetchAudit } from "./detail-fetch-audit.js";
+import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFetchRequest } from "./detail-fetch-mcp.js";
+import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
+import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
+import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import { createHash, randomUUID } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
 import { admitMcpProcessWork, mcpReloadAdmissionError, onMcpWorkSettled, trackMcpResponseCommit, trackMcpUpstreamWork } from "../runtime/mcp-process-work.js";
 import {
@@ -69,6 +77,7 @@ import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { resolveCanonicalSourceKey } from "./acl.js";
 import { parseFilterStringField } from "./caliber-binding.js";
+import { projectDetailResult } from "./detail-result-projection.js";
 import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
 import {
   redactQuestionText,
@@ -88,7 +97,7 @@ import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loa
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
 import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
-import { readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
+import { readConnections, readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
 import {
   buildPartitionScanDisclosure,
   type PartitionScanDisclosure
@@ -108,7 +117,7 @@ import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
 import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
 import {
-  captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain,
+  captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain, publishedPlainDetailCompileSource, publishedPartitionProfile, publishedPartitionKeysVisible,
   type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
 } from "./detail-grain.js";
 import {
@@ -163,7 +172,7 @@ import { extractSqlFromToolResult, mergeIncludeSql } from "../audit/query-artifa
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
-import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
+import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
@@ -1652,6 +1661,7 @@ function localToolBuilders(
     { name: "lucy_certified_route", build: lucyCertifiedRouteTool },
     { name: "lucy_report_template", build: lucyReportTemplateTool }
   ];
+  if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
     builders.push({ name: "lucy_begin_question", build: lucyBeginQuestionTool });
     builders.push({ name: "lucy_continue_question", build: lucyContinueQuestionTool });
@@ -2353,6 +2363,7 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
     toolName === "lucy_catalog" ||
     toolName === "lucy_begin_question" ||
     toolName === "lucy_continue_question" ||
+    toolName === DETAIL_FETCH_TOOL ||
     toolName === "lucy_skill_search" ||
     toolName === "lucy_skill_read" ||
     // L25-16 — 控制面工具的入参形状是 `{ targets: [...] }`，由控制面自己的
@@ -4430,9 +4441,6 @@ async function resolvePartitionScanDisclosure(input: {
 }): Promise<PartitionScanDisclosure | undefined> {
   try {
     const projectRoot = await resolveProjectRoot();
-    const sourceMap = await committedSourceMap();
-    // 已进入成交路径的 sourceRefs 即本请求授权可见来源；分区键名按 Manifest 回显。
-    // 限权仅 status、无 keys 的臂留给字段暴露裁剪（后续收紧），一期不对全量 inventory 做硬门。
     const modeByConn = new Map<string, Awaited<ReturnType<typeof readPartitionGuardMode>>>();
     const sources: Parameters<typeof buildPartitionScanDisclosure>[0]["sources"] = [];
 
@@ -4443,37 +4451,27 @@ async function resolvePartitionScanDisclosure(input: {
       if (!modeByConn.has(connectionId)) {
         modeByConn.set(connectionId, await readPartitionGuardMode(projectRoot, connectionId));
       }
-      const mode = modeByConn.get(connectionId) ?? "off";
-      if (mode !== "warn") continue;
-
-      let entry: (typeof sourceMap.forward extends Map<string, infer V> ? V : never) | undefined;
-      if (sourceName) {
-        for (const candidate of sourceMap.forward.values()) {
-          if (
-            candidate.connectionId === connectionId
-            && candidate.sourceName === sourceName
-          ) {
-            entry = candidate;
-            break;
-          }
+      if (modeByConn.get(connectionId) !== "warn") continue;
+      const view = sourceName ? await captureDetailGrainView(connectionId, sourceName) : null;
+      let profile = view ? await publishedPartitionProfile(view) : { status: "unknown" as const, keys: [] };
+      // Do not disclose names that the serving generation does not expose as query fields.
+      let visibleKeyNames: string[] | null = view ? [] : null;
+      if (view && visibleKeyNames && !await publishedPartitionKeysVisible(view, profile)) visibleKeyNames = null;
+      if (view && visibleKeyNames) {
+        for (const key of profile.keys) {
+          const verdict = await recheckQueryFieldExposureAfterAdaptation(
+            { connectionId, dimensions: [{ field: `${sourceName}.${key.name}` }] },
+            { view, userFilters: [] }
+          );
+          if (verdict.denyReason) { visibleKeyNames = null; break; }
+          visibleKeyNames.push(key.name);
+        }
+        if (!await detailGrainViewIsCurrent(view)) {
+          profile = { status: "unknown", keys: [] };
+          visibleKeyNames = null;
         }
       }
-      if (!entry && ref.physicalTable) {
-        const physical = String(ref.physicalTable);
-        for (const candidate of sourceMap.reverse.values()) {
-          if (
-            candidate.connectionId === connectionId
-            && candidate.physicalTable === physical
-          ) {
-            entry = candidate;
-            break;
-          }
-        }
-      }
-      sources.push({
-        profile: entry?.hivePartition,
-        visibleKeyNames: (entry?.hivePartition?.keys ?? []).map((k) => k.name)
-      });
+      sources.push({ profile, visibleKeyNames });
     }
 
     // 多连接时：任一 warn 才可能产块；build 内部再按 unpartitioned 过滤。
@@ -4964,6 +4962,53 @@ async function writeUpstreamFailureResponse(
   });
 }
 
+/** A bounded fallback only after KTX reports a Doris keyword syntax error.
+ * All inputs come from the already authorized/pinned query path. */
+async function retryDorisKeywordDetail(input: {
+  identity: Identity; view?: DetailGrainView; adaptation?: LucyDetailQueryAdaptation;
+  args: unknown; forced?: ForcedFiltersPayload; body: string; contentType: string;
+  requestId: string | number;
+}): Promise<string | null> {
+  try {
+    if (!input.view || input.adaptation?.mode !== "grain_row_projection" || !isPlainRecord(input.args)) return null;
+    const envelope = input.contentType.includes("text/event-stream") ? decodeSseMessage(input.body, input.requestId) : JSON.parse(input.body);
+    if (!isPlainRecord(envelope) || !isPlainRecord(envelope.result) || envelope.result.isError !== true) return null;
+    const text = JSON.stringify(envelope.result.content ?? []);
+    const keyword = text.match(/encountered:\s*([A-Za-z_][A-Za-z0-9_$]*)/i)?.[1]?.toLowerCase();
+    if (!keyword || !/keyword/i.test(text)
+      || !(input.adaptation.expandedDimensions ?? []).some((field) => field.split(".").at(-1)?.toLowerCase() === keyword)) return null;
+    const { view, adaptation } = input;
+    const barrier = currentBarrierHandle();
+    const current = () => (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
+    if (!current() || !await detailGrainViewIsCurrent(view)) return null;
+    const source = await publishedPlainDetailCompileSource(view);
+    if (!source || !source.columns.some((column) => column.name.toLowerCase() === keyword)) return null;
+    const conn = (await readConnections(view.projectRoot)).find((item) => item.id === view.executionSource.connectionId);
+    const scope = splitCatalogDatabase(conn?.database);
+    if (!conn || conn.driver !== "mysql" || !scope || source.table.split(".")[0]?.toLowerCase() !== scope.database.toLowerCase()
+      || !conn.enabledTables.includes(source.table)) return null;
+    const queryArgs = lucyQueryUpstreamArgs(input.args, input.identity.workloadClass);
+    const query: Record<string, unknown> = {};
+    for (const key of ["measures", "dimensions", "filters", "segments", "order_by", "limit", "include_empty"]) {
+      if (queryArgs[key] !== undefined) query[key] = queryArgs[key];
+    }
+    const expectedColumns = [...(adaptation.expandedDimensions ?? []).map((field) => field.split(".").at(-1)!), adaptation.injectedMeasure.name];
+    const forcedExpressions = input.forced ? compileForcedFiltersToUpstreamFilterExprs(input.forced) : [];
+    const checked = await compileCheckedDorisDetail({ source, query,
+      maxLimit: numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass), expectedColumns,
+      hasForcedPolicy: Boolean(input.forced), requiredPredicates: forcedExpressions.map((expression) => ({ expression, sourceAlias: source.name }))
+    });
+    if (!checked.ok || !current() || !await detailGrainViewIsCurrent(view)) return null;
+    const rows = await readDorisDetailRows(view.projectRoot, conn.id, checked.sql,
+      numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass),
+      { catalog: scope.catalog, expected: { host: conn.host, port: conn.port, database: conn.database, externalCatalogName: scope.catalog }, leaseCurrent: current });
+    if (!("rows" in rows) || rows.rows.some((row) => row.length !== checked.headers.length)
+      || !current() || !await detailGrainViewIsCurrent(view)) return null;
+    const payload = { connectionId: conn.id, headers: checked.headers, rows: rows.rows, totalRows: rows.rows.length, sql: checked.sql, execution_adapter: "lucy_doris_keyword_retry" };
+    return JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: { content: [{ type: "text", text: JSON.stringify(payload) }] } });
+  } catch { return null; }
+}
+
 async function writeLucySemanticResponse(
   identity: Identity,
   upstream: IncomingMessage,
@@ -5145,6 +5190,13 @@ async function writeLucySemanticResponse(
       });
     } else {
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
+    }
+    if (toolName === "lucy_query" && options.detailAdaptation?.mode === "grain_row_projection") {
+      const originalArgs = options.argsBeforeRewrite ?? toolArgs;
+      const dimensions = isPlainRecord(originalArgs) ? originalArgs.dimensions : undefined;
+      const projected = projectDetailResult(body, dimensions);
+      if (projected === null) throw new Error("detail_result_projection_unavailable");
+      body = projected;
     }
   } catch (err) {
     metaFailed = `lucy_result_meta_failed:${err instanceof Error ? err.message : String(err)}`;
@@ -5733,6 +5785,45 @@ function settleInitializeWithoutInstructions(
   }
   if (!res.destroyed && !res.writableEnded) res.destroy();
   return { outcome: "error", errorDetail: "client_disconnected" };
+}
+
+const detailFetchStores = new Map<string, DetailFetchSessions>();
+
+async function handleFrozenDetailCall(identity: Identity, input: unknown) {
+  const request = parseDetailFetchRequest(input);
+  if (!request) {
+    return { isError: true, content: [{ type: "text", text: "取全参数无效。请检查操作、分区过滤和续取凭据。" }] };
+  }
+  if (!(await allowedToolNames(identity)).includes(DETAIL_FETCH_TOOL)) {
+    return detailFetchMcpResult(detailFetchIncomplete("authorization_changed"));
+  }
+  const root = await resolveProjectRoot();
+  const directory = path.join(root, ".ktx-ui");
+  await mkdir(directory, { mode: 0o700, recursive: true });
+  const file = path.join(directory, "detail-fetch.sqlite");
+  let store = detailFetchStores.get(file);
+  if (!store) {
+    store = new DetailFetchSessions(file);
+    detailFetchStores.set(file, store);
+  }
+  const principal = JSON.stringify([identity.userId, identity.tokenLabel, identity.tokenHashPrefix]);
+  const barrier = currentBarrierHandle();
+  const leaseCurrent = () => (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
+  const receipt = await store.run(principal, request, prepareFrozenDorisDetail(async (query) => {
+    if (!leaseCurrent()) return "authorization_changed";
+    const decision = await aclCheck(identity, "lucy_query", query, bindMcpAuthorizationRefs);
+    if (!decision.allowed) return "authorization_changed";
+    const permissions = await effectivePermissions(identity);
+    if (!permissions.ok || !leaseCurrent()) return "authorization_changed";
+    const plan = await planLucyDetailQuery(query, { userFilters: query.filters, forcedFilters: decision.forcedFilters });
+    if (!plan.view || plan.denyReason || !leaseCurrent()) return null;
+    return {
+      view: plan.view, forced: decision.forcedFilters, leaseCurrent,
+      authorization: permissions.permissions.snapshotHash,
+      batchSize: Math.min(1000, resolveQueryLimitPolicy(identity.workloadClass).maxLimit)
+    };
+  }));
+  return detailFetchMcpResult(leaseCurrent() ? receipt : detailFetchIncomplete("authorization_changed"));
 }
 
 async function handlePost(
@@ -6770,6 +6861,23 @@ async function buildDenialRepairPayload(
     }
   };
 }
+
+  if (rpcMethod === "tools/call" && toolName === DETAIL_FETCH_TOOL && frozenDetailConfigured()) {
+    const result = await handleFrozenDetailCall(identity, toolArgs).catch(() => ({
+      isError: true, content: [{ type: "text", text: "本批暂未确认。请使用同一请求重试。" }]
+    }));
+    const body = JSON.stringify({ jsonrpc: "2.0", id: requestId, result });
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+    res.end(body);
+    const audit = detailFetchAudit(result);
+    recordRequestAudit({
+      ts: new Date().toISOString(), userId: identity.userId, client: identity.client, tool: toolName,
+      ...audit, durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(body), requestId, ...requestMeta,
+      ...(await auditMeta(identity, audit.decisionReason).catch(() => ({})))
+    });
+    return;
+  }
 
   // Spec 162 §7.8 — count(*) / count(1) with no source is repaired before the
   // empty-source ACL deny. A named table still reaches aclCheck.
@@ -9886,6 +9994,13 @@ async function buildDenialRepairPayload(
       policySource: "wiki_acl"
     });
     return;
+  }
+
+  if (rpcMethod === "tools/call" && toolName === "lucy_query" && upstream.statusCode === 200) {
+    const fallback = await retryDorisKeywordDetail({ identity, view: detailExecutionView, adaptation: detailQueryAdaptation,
+      args: toolArgs, forced: forcedFiltersForAv as ForcedFiltersPayload | undefined, body: upstreamBody,
+      contentType: String(upstream.headers["content-type"] ?? ""), requestId });
+    if (fallback) { upstreamBody = fallback; upstream.headers["content-type"] = "application/json"; }
   }
 
   if (rpcMethod === "tools/call" && (toolName === "lucy_query" || toolName === "lucy_read_source")) {

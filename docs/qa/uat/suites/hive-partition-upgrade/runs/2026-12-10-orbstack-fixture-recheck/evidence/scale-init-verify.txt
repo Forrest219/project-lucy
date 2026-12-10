@@ -1,0 +1,12 @@
+PASS  H1 partitions=4
+FAIL  H2
+PASS  H3 detail_dt visible
+PASS  H4 columns=21, id/amount/dt types ok
+PASS  H5 2026-12-06=500 2026-12-07=1000 2026-12-08=5000 2026-12-09=20000
+PASS  H6 rows=1000, distinct_dt=1
+PASS  H7 rows=500 (no padding), distinct_dt=1
+PASS  H8 partition=1/4 + dt predicate
+ERR connect ETIMEDOUT
+PASS  H9 rows/dt/sum identical to H6 (1000	1	20261208000500500)
+PASS  H10 scripts present; data manifest sha256 matches
+RESULT: FAIL

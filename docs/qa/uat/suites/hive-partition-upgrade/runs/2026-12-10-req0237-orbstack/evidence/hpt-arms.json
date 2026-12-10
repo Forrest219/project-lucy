@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "label": "HPT-04 composite",
+      "count": 5,
+      "ms": 1268
+    },
+    {
+      "label": "HPT-04 invalid key",
+      "reason": "unsupported"
+    },
+    {
+      "label": "HPT-03 wide shrink concurrent replay",
+      "total": 2,
+      "bytes": 10000000,
+      "sha256": "364c4fef4af35066f1253203a80faf2388e58d4904e455e1476139c0a641097d",
+      "firstMs": 1666,
+      "repeatMs": 2078,
+      "secondMs": 981
+    },
+    {
+      "label": "HPT-03 oversized",
+      "reason": "row_too_wide",
+      "ms": 725
+    }
+  ]
+}

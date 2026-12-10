@@ -1,0 +1,28 @@
+{
+  "warn": {
+    "unfiltered": {
+      "status": "unfiltered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "filtered": {
+      "status": "filtered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "unknown": {
+      "status": "unknown",
+      "keys": [
+        "dt"
+      ]
+    }
+  },
+  "restored": {
+    "status": "unknown"
+  },
+  "offAbsent": true,
+  "legalQueries": 5,
+  "noRestart": true
+}

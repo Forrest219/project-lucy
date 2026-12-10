@@ -1,0 +1,157 @@
+{
+  "doris": "2.0.14",
+  "cases": [
+    {
+      "label": "one-partition",
+      "rows": 20000,
+      "batchSizes": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        0
+      ],
+      "latencies": [
+        788,
+        723,
+        686,
+        765,
+        796,
+        726,
+        740,
+        723,
+        702,
+        729,
+        736,
+        746,
+        739,
+        701,
+        1004,
+        703,
+        742,
+        857,
+        860,
+        1008,
+        884
+      ],
+      "elapsedMs": 16870,
+      "replayChecked": true,
+      "oracleMatch": true,
+      "sha256": "d43e9e80ec58eb64c86fabc3d791db7a99d7e8aff029b070ef79eaa84da740c1"
+    },
+    {
+      "label": "two-partitions",
+      "rows": 20500,
+      "batchSizes": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        500
+      ],
+      "latencies": [
+        1209,
+        1178,
+        1126,
+        1186,
+        1083,
+        1214,
+        1437,
+        1228,
+        1395,
+        1199,
+        1171,
+        1208,
+        1056,
+        1084,
+        1197,
+        1142,
+        1082,
+        1283,
+        1070,
+        1073,
+        1058
+      ],
+      "elapsedMs": 24768,
+      "replayChecked": false,
+      "oracleMatch": true,
+      "sha256": "6301164023793b8feb2879c9b2552052a7be69b42e55de6da01a873d4e95e0f6"
+    },
+    {
+      "label": "full-then-empty",
+      "rows": 1000,
+      "batchSizes": [
+        1000,
+        0
+      ],
+      "latencies": [
+        720,
+        688
+      ],
+      "elapsedMs": 1442,
+      "replayChecked": false,
+      "oracleMatch": true,
+      "sha256": "f4ef3f92392687b5532f443950f5eca58720daafa221788050998a8c7f510729"
+    },
+    {
+      "label": "short",
+      "rows": 500,
+      "batchSizes": [
+        500
+      ],
+      "latencies": [
+        756
+      ],
+      "elapsedMs": 788,
+      "replayChecked": false,
+      "oracleMatch": true,
+      "sha256": "49c48bc923987a3ed258f8c134e4c05ce5a3028c7cb386fef76aefd0d5688e3c"
+    },
+    {
+      "label": "empty",
+      "rows": 0,
+      "batchSizes": [
+        0
+      ],
+      "latencies": [
+        728
+      ],
+      "elapsedMs": 762,
+      "replayChecked": false,
+      "oracleMatch": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

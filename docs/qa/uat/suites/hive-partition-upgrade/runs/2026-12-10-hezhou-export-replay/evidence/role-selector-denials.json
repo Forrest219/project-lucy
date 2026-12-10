@@ -1,0 +1,158 @@
+[
+  {
+    "timestamp": "2026-12-10T12:53:38.189Z",
+    "tool": "tools/list",
+    "outcome": "denied",
+    "reason": "role_resolution_failed:doris_sim_doris_hive_part",
+    "matching": [
+      {
+        "roleId": "doris_sim_doris_hive_part",
+        "ordinal": 0,
+        "status": "failed",
+        "code": "selector_zero_match",
+        "stage": "selector_match",
+        "selectorIndex": 0,
+        "connectionId": "doris-hive-part",
+        "schema": "repro_part",
+        "names": [
+          "detail_dt"
+        ],
+        "matchCount": 0,
+        "unmatchedNames": [
+          "detail_dt"
+        ]
+      }
+    ],
+    "sourceMapVersion": "0eb8b8f1c663005f"
+  },
+  {
+    "timestamp": "2026-12-10T12:53:14.706Z",
+    "tool": "tools/list",
+    "outcome": "denied",
+    "reason": "role_resolution_failed:doris_sim_doris_hive_part",
+    "matching": [
+      {
+        "roleId": "doris_sim_doris_hive_part",
+        "ordinal": 0,
+        "status": "failed",
+        "code": "selector_zero_match",
+        "stage": "selector_match",
+        "selectorIndex": 0,
+        "connectionId": "doris-hive-part",
+        "schema": "repro_part",
+        "names": [
+          "detail_dt"
+        ],
+        "matchCount": 0,
+        "unmatchedNames": [
+          "detail_dt"
+        ]
+      }
+    ],
+    "sourceMapVersion": "0eb8b8f1c663005f"
+  },
+  {
+    "timestamp": "2026-12-10T12:52:45.473Z",
+    "tool": "lucy_query",
+    "outcome": "denied",
+    "reason": "role_resolution_failed:doris_sim_doris_hive_part",
+    "matching": [
+      {
+        "roleId": "doris_sim_doris_hive_part",
+        "ordinal": 0,
+        "status": "failed",
+        "code": "selector_zero_match",
+        "stage": "selector_match",
+        "selectorIndex": 0,
+        "connectionId": "doris-hive-part",
+        "schema": "repro_part",
+        "names": [
+          "detail_dt"
+        ],
+        "matchCount": 0,
+        "unmatchedNames": [
+          "detail_dt"
+        ]
+      }
+    ],
+    "sourceMapVersion": "0eb8b8f1c663005f"
+  },
+  {
+    "timestamp": "2026-12-10T12:52:45.449Z",
+    "tool": "lucy_catalog",
+    "outcome": "denied",
+    "reason": "role_resolution_failed:doris_sim_doris_hive_part",
+    "matching": [
+      {
+        "roleId": "doris_sim_doris_hive_part",
+        "ordinal": 0,
+        "status": "failed",
+        "code": "selector_zero_match",
+        "stage": "selector_match",
+        "selectorIndex": 0,
+        "connectionId": "doris-hive-part",
+        "schema": "repro_part",
+        "names": [
+          "detail_dt"
+        ],
+        "matchCount": 0,
+        "unmatchedNames": [
+          "detail_dt"
+        ]
+      }
+    ],
+    "sourceMapVersion": "0eb8b8f1c663005f"
+  },
+  {
+    "timestamp": "2026-12-10T12:51:21.272Z",
+    "tool": "lucy_query",
+    "outcome": "denied",
+    "reason": "role_resolution_failed:doris_sim_doris_hive_part",
+    "matching": [
+      {
+        "roleId": "doris_sim_doris_hive_part",
+        "ordinal": 0,
+        "status": "failed",
+        "code": "selector_zero_match",
+        "stage": "selector_match",
+        "selectorIndex": 0,
+        "connectionId": "doris-hive-part",
+        "schema": "repro_part",
+        "names": [
+          "detail_dt"
+        ],
+        "matchCount": 0,
+        "unmatchedNames": [
+          "detail_dt"
+        ]
+      }
+    ],
+    "sourceMapVersion": "0eb8b8f1c663005f"
+  },
+  {
+    "timestamp": "2026-12-10T12:51:21.240Z",
+    "tool": "lucy_query",
+    "outcome": "denied",
+    "reason": "role_resolution_failed:doris_sim_doris_hive_part",
+    "matching": [
+      {
+        "roleId": "doris_sim_doris_hive_part",
+        "ordinal": 0,
+        "status": "failed",
+        "code": "selector_zero_match",
+        "stage": "selector_match",
+        "selectorIndex": 0,
+        "connectionId": "doris-hive-part",
+        "schema": "repro_part",
+        "names": [
+          "detail_dt"
+        ],
+        "matchCount": 0,
+        "unmatchedNames": [
+          "detail_dt"
+        ]
+      }
+    ],
+    "sourceMapVersion": "0eb8b8f1c663005f"
+  }
+]

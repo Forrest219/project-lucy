@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "name": "lucy_query",
+      "error": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "Access denied: unknown_or_forbidden_connection:golden-ods 可用连接：golden-frozen。 可用来源：detail_dt。 请改用当前角色已授权的来源：detail_dt。"
+          }
+        ],
+        "data": {
+          "reason": "unknown_or_forbidden_connection:golden-ods",
+          "failureDimension": "权限拒绝",
+          "connections": [
+            "golden-frozen"
+          ],
+          "sources": [
+            "detail_dt"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lucy_fetch_detail",
+      "error": {
+        "content": [
+          {
+            "type": "text",
+            "text": "本次取全已结束，尚未取完。已取得 0 行。"
+          }
+        ],
+        "structuredContent": {
+          "batchId": "05a223e2-e52e-45a7-b8fe-542773c9eab6",
+          "complete": false,
+          "status": "incomplete",
+          "resumeToken": null,
+          "batchRowCount": 0,
+          "cumulativeRowCount": 0,
+          "incompleteReason": "authorization_changed",
+          "rows": []
+        }
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": 5134,
+      "tool": "lucy_fetch_detail",
+      "outcome": "denied",
+      "decisionReason": "detail_fetch_authorization_changed",
+      "authorizationStatus": "denied",
+      "executionStatus": "not_executed",
+      "primaryStatus": "denied"
+    },
+    {
+      "id": 5133,
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decisionReason": "unknown_or_forbidden_connection:golden-ods",
+      "authorizationStatus": "denied",
+      "executionStatus": "not_executed",
+      "primaryStatus": "denied"
+    }
+  ]
+}

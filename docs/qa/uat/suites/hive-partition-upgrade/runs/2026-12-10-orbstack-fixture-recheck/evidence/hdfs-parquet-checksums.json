@@ -1,0 +1,26 @@
+[
+  {
+    "partition": "dt=2026-12-06",
+    "manifestRows": 500,
+    "sha256": "a3a3ffc80b7ca519313e422a1cd9c1d99b4210165bb5d4f254ea84ae737c6136",
+    "matchesFixtureManifest": true
+  },
+  {
+    "partition": "dt=2026-12-07",
+    "manifestRows": 1000,
+    "sha256": "76fb7cae3f3a385b6d404f1da5645e8b6135db4e788280f426552d00a5e48eae",
+    "matchesFixtureManifest": true
+  },
+  {
+    "partition": "dt=2026-12-08",
+    "manifestRows": 5000,
+    "sha256": "0872487b2f58620d42451f9cccae2f2c5827c5b91710cf0df9a3ef2cee5ac6cd",
+    "matchesFixtureManifest": true
+  },
+  {
+    "partition": "dt=2026-12-09",
+    "manifestRows": 20000,
+    "sha256": "1451c50bde96eb71d02d561e10d70268542d3b21cc128fb7bf28cda0db5eca88",
+    "matchesFixtureManifest": true
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "before": [
+    "lucy_catalog",
+    "lucy_read_source",
+    "lucy_query",
+    "lucy_explain_query",
+    "lucy_continue_question"
+  ],
+  "after": [
+    "lucy_catalog",
+    "lucy_read_source",
+    "lucy_query",
+    "lucy_explain_query",
+    "lucy_fetch_detail",
+    "lucy_continue_question"
+  ],
+  "added": [
+    "lucy_fetch_detail"
+  ],
+  "removed": [],
+  "changed": [],
+  "baselineImage": "sha256:eff4b4d2fd5d5c4a97a7dd0998334b2de7daa3ddc69fd1a8a394cc9808d9ed8b",
+  "candidateImage": "sha256:ab6c871b7b83c5dc97b19b5604574e191951f8adf0920e76238b511a545609a5"
+}

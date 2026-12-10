@@ -81,6 +81,11 @@
 - 单作用域重查询并发默认上限为 8。若收到 `question_budget_concurrency_exceeded`（含 `retryable: true` 与 `next_step.action=reduce_concurrency_and_retry`），按 `max_inflight` 缩并发后重试，不要把并发拒绝当成缺数或权限错误。
 - 部分可回答时仍必须回复：逐项给出 `ok` / `no_data` / `unavailable` / `partial`，说明期间、版本/批次、情景、失败影响与 provenance。不得因一个子问题失败而丢弃整轮已取得的结果。
 
+## Hive 分区明细取全
+
+- 用户明确要求取全，且 `tools/list` 中有 `lucy_fetch_detail` 时，使用明确的分区过滤发起取全。按回执的 `resumeToken` 续取，按 `batchId` 去除重放批次。
+- 只有 `complete=true` 表示已取完。收到 `unsupported` 时可用 `lucy_query` 预览，并明确用户当前获得的是预览结果。
+
 ## `lucy_query` 参数形态
 
 - **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 会把 source **grain** 并入 dimensions，并注入技术性 `_lucy_detail_count`，使结果保持行粒度（`detailMode.mode=grain_row_projection`）——这不是业务口径，也不是按用户维聚合的伪明细。仅当运维打开 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 时才回退旧聚合投影。做指标分析时再传真实业务 `measures`。

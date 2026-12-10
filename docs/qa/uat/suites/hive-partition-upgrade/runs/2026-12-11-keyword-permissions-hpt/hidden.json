@@ -1,0 +1,8 @@
+{
+  "hiddenDenied": true,
+  "denialText": "Column 'duplicate' does not exist in source 'ods_ocpx_register'. Available: ad_name, adid, androidid, androididmd5, caid, cen, clickchannel, clickid, createtime, customdata, devicetype, idfa, idfamd5, imei, imeimd5, isnew, logtime, mateidenum, normal, oaid, oaidmd5, otherid, platform, recall, registercen, registerchannel, registertime, smid, stat_date, success, uaip, uaipmd5, uid, update",
+  "safeRows": 10,
+  "safeHeaders": [
+    "success"
+  ]
+}

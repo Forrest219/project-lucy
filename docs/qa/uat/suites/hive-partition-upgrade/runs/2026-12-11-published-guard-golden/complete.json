@@ -1,0 +1,208 @@
+[
+  {
+    "id": "API-04",
+    "source": "app_user_tail_dau_new_i_d",
+    "pass": true,
+    "rows": 1706,
+    "columns": 9,
+    "headers": [
+      "app_user_tail_dau_new_i_d.platform",
+      "app_user_tail_dau_new_i_d.pkg",
+      "app_user_tail_dau_new_i_d.uid1_type",
+      "app_user_tail_dau_new_i_d.uid2_type",
+      "app_user_tail_dau_new_i_d.group_id",
+      "app_user_tail_dau_new_i_d.dau",
+      "app_user_tail_dau_new_i_d.new_dau",
+      "app_user_tail_dau_new_i_d.start_pv",
+      "app_user_tail_dau_new_i_d.dt"
+    ],
+    "partitions": {
+      "2026-11-03": 1706
+    },
+    "pages": [
+      1000,
+      706
+    ],
+    "complete": true,
+    "ms": 1592,
+    "oracleSha256": "9184cea404d8be9c7dbcce5750fa0c4fba38d2cb19cb9422b3d83608485bfca5"
+  },
+  {
+    "id": "API-05",
+    "source": "app_user_tail_dau_new_i_d",
+    "pass": true,
+    "rows": 3411,
+    "columns": 9,
+    "headers": [
+      "app_user_tail_dau_new_i_d.platform",
+      "app_user_tail_dau_new_i_d.pkg",
+      "app_user_tail_dau_new_i_d.uid1_type",
+      "app_user_tail_dau_new_i_d.uid2_type",
+      "app_user_tail_dau_new_i_d.group_id",
+      "app_user_tail_dau_new_i_d.dau",
+      "app_user_tail_dau_new_i_d.new_dau",
+      "app_user_tail_dau_new_i_d.start_pv",
+      "app_user_tail_dau_new_i_d.dt"
+    ],
+    "partitions": {
+      "2026-11-02": 1705,
+      "2026-11-03": 1706
+    },
+    "pages": [
+      1000,
+      1000,
+      1000,
+      411
+    ],
+    "complete": true,
+    "ms": 4403,
+    "oracleSha256": "3fc9ce036a29edb45e6c05617a2ff596fba4c9965171911d7ba644371ae51824"
+  },
+  {
+    "id": "API-07",
+    "source": "app_user_tail_dau_new_i_d",
+    "pass": true,
+    "rows": 205,
+    "columns": 9,
+    "headers": [
+      "app_user_tail_dau_new_i_d.platform",
+      "app_user_tail_dau_new_i_d.pkg",
+      "app_user_tail_dau_new_i_d.uid1_type",
+      "app_user_tail_dau_new_i_d.uid2_type",
+      "app_user_tail_dau_new_i_d.group_id",
+      "app_user_tail_dau_new_i_d.dau",
+      "app_user_tail_dau_new_i_d.new_dau",
+      "app_user_tail_dau_new_i_d.start_pv",
+      "app_user_tail_dau_new_i_d.dt"
+    ],
+    "partitions": {
+      "2026-11-03": 205
+    },
+    "pages": [
+      205
+    ],
+    "complete": true,
+    "ms": 665,
+    "oracleSha256": "822d491fede3e8fb38114c780a855b74f9ba070a12f32b5f509d27a8c72648ed"
+  },
+  {
+    "id": "API-13",
+    "source": "app_ad_feed_ad_word_cloud_i_d",
+    "pass": true,
+    "rows": 14,
+    "columns": 8,
+    "headers": [
+      "app_ad_feed_ad_word_cloud_i_d.type",
+      "app_ad_feed_ad_word_cloud_i_d.tag",
+      "app_ad_feed_ad_word_cloud_i_d.raw_uv",
+      "app_ad_feed_ad_word_cloud_i_d.final_uv",
+      "app_ad_feed_ad_word_cloud_i_d.change_ratio",
+      "app_ad_feed_ad_word_cloud_i_d.keyword_list",
+      "app_ad_feed_ad_word_cloud_i_d.content_preview",
+      "app_ad_feed_ad_word_cloud_i_d.dt"
+    ],
+    "partitions": {
+      "2026-12-08": 7,
+      "2026-12-09": 7
+    },
+    "pages": [
+      14
+    ],
+    "complete": true,
+    "ms": 991,
+    "oracleSha256": "f5e961f318d2b04d9158cfd2f8aa05865ddfb25bb4e41c57c09aa38d67e34bf7"
+  },
+  {
+    "id": "API-19",
+    "source": "app_ad_inner_page_stock_i_d",
+    "pass": true,
+    "rows": 8458,
+    "columns": 16,
+    "headers": [
+      "app_ad_inner_page_stock_i_d.platform",
+      "app_ad_inner_page_stock_i_d.value",
+      "app_ad_inner_page_stock_i_d.app_ver",
+      "app_ad_inner_page_stock_i_d.ad_index",
+      "app_ad_inner_page_stock_i_d.property2",
+      "app_ad_inner_page_stock_i_d.ad_pv",
+      "app_ad_inner_page_stock_i_d.ad_uv",
+      "app_ad_inner_page_stock_i_d.vip_pv",
+      "app_ad_inner_page_stock_i_d.vip_uv",
+      "app_ad_inner_page_stock_i_d.user_pv",
+      "app_ad_inner_page_stock_i_d.user_uv",
+      "app_ad_inner_page_stock_i_d.new_vip_uv",
+      "app_ad_inner_page_stock_i_d.new_vip_pv",
+      "app_ad_inner_page_stock_i_d.effective_pv",
+      "app_ad_inner_page_stock_i_d.effective_uv",
+      "app_ad_inner_page_stock_i_d.dt"
+    ],
+    "partitions": {
+      "2026-12-08": 1635,
+      "2026-12-09": 6823
+    },
+    "pages": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      458
+    ],
+    "complete": true,
+    "ms": 9288,
+    "oracleSha256": "8294a0efefc0ed82f73da8fa208ccc4d0c550e1b917baf53eb2dde4887e9f5d1"
+  },
+  {
+    "id": "API-20",
+    "source": "rpt_feed_ad_video_stock",
+    "pass": true,
+    "rows": 15254,
+    "columns": 16,
+    "headers": [
+      "rpt_feed_ad_video_stock.platform",
+      "rpt_feed_ad_video_stock.value",
+      "rpt_feed_ad_video_stock.app_ver",
+      "rpt_feed_ad_video_stock.ad_index",
+      "rpt_feed_ad_video_stock.property2",
+      "rpt_feed_ad_video_stock.ad_pv",
+      "rpt_feed_ad_video_stock.ad_uv",
+      "rpt_feed_ad_video_stock.vip_pv",
+      "rpt_feed_ad_video_stock.vip_uv",
+      "rpt_feed_ad_video_stock.user_pv",
+      "rpt_feed_ad_video_stock.user_uv",
+      "rpt_feed_ad_video_stock.new_vip_uv",
+      "rpt_feed_ad_video_stock.new_vip_pv",
+      "rpt_feed_ad_video_stock.effective_pv",
+      "rpt_feed_ad_video_stock.effective_uv",
+      "rpt_feed_ad_video_stock.stat_date"
+    ],
+    "partitions": {
+      "2026-12-08": 8430,
+      "2026-12-09": 6824
+    },
+    "pages": [
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      254
+    ],
+    "complete": true,
+    "ms": 17007,
+    "oracleSha256": "bb090de246b0af9dc72cfe7c8ba30e6d0ca8402dbd5738b35f37c9b419016bfb"
+  }
+]

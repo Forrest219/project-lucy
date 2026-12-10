@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "health": {
+    "status": "ok",
+    "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+    "execution": "unknown",
+    "policyHealthy": true,
+    "ktxReady": true
+  },
+  "checks": [
+    {
+      "id": 1,
+      "status": 200
+    },
+    {
+      "status": 202
+    },
+    {
+      "id": 2,
+      "status": 200,
+      "tools": 9
+    },
+    {
+      "id": 3,
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "id": 4,
+      "status": 200,
+      "toolError": true,
+      "reason": "Access denied: unknown_or_forbidden_connection:hive-jd 可用连接：doris-hive-part。 可用来源：detail_dt。 当前没有可用的合法目标：detail_dt（语义模型未完成或校验失败，无法编译）。可用候选：detail_dt。"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "original": {
+    "http": 200,
+    "state": "proven"
+  },
+  "arms": [
+    {
+      "mode": "missing-release",
+      "red": {
+        "http": 200,
+        "state": "unavailable",
+        "reason": "release_missing"
+      },
+      "denied": "field_exposure_unavailable",
+      "detailReason": "definition_or_generation_unavailable",
+      "recovery": {
+        "owner": "governance",
+        "action": "handoff",
+        "phase": "planning",
+        "executionStatus": "not_executed",
+        "traceId": "trace_e1b115d6-7046-4042-816b-2bd5daca74ad"
+      },
+      "audit": {
+        "matched": true,
+        "outcome": "error",
+        "sqlIssued": false
+      },
+      "sqlIssued": false,
+      "repair": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "beforeCleanup": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      },
+      "restored": {
+        "http": 200,
+        "state": "proven"
+      },
+      "green": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      }
+    },
+    {
+      "mode": "missing-execution-confirmation",
+      "red": {
+        "http": 200,
+        "state": "unavailable",
+        "reason": "execution_view_unconfirmed"
+      },
+      "denied": "field_exposure_unavailable",
+      "detailReason": "definition_or_generation_unavailable",
+      "recovery": {
+        "owner": "governance",
+        "action": "handoff",
+        "phase": "planning",
+        "executionStatus": "not_executed",
+        "traceId": "trace_33772726-83d2-4a72-bc2f-7faa43c2f25b"
+      },
+      "audit": {
+        "matched": true,
+        "outcome": "error",
+        "sqlIssued": false
+      },
+      "sqlIssued": false,
+      "repair": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "beforeCleanup": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      },
+      "restored": {
+        "http": 200,
+        "state": "proven"
+      },
+      "green": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      }
+    }
+  ]
+}

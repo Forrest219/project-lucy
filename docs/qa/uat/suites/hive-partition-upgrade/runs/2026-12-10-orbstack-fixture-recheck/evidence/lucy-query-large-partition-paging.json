@@ -1,0 +1,223 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "tool": "lucy_query",
+  "batchLimit": 2500,
+  "method": "client-managed pages on current view; no fixed view or product completion token",
+  "cases": [
+    {
+      "dates": [
+        "2026-12-09"
+      ],
+      "expected": 20000,
+      "oracleBefore": "a0c2f31f1ec1e23d327ada8a377715af55205fb1966b8c77d149278ce0a5f07c",
+      "pages": [
+        {
+          "page": 1,
+          "rows": 2500,
+          "first": 20261209000001,
+          "last": 20261209002500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 2,
+          "rows": 2500,
+          "first": 20261209002501,
+          "last": 20261209005000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 3,
+          "rows": 2500,
+          "first": 20261209005001,
+          "last": 20261209007500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 4,
+          "rows": 2500,
+          "first": 20261209007501,
+          "last": 20261209010000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 5,
+          "rows": 2500,
+          "first": 20261209010001,
+          "last": 20261209012500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 6,
+          "rows": 2500,
+          "first": 20261209012501,
+          "last": 20261209015000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 7,
+          "rows": 2500,
+          "first": 20261209015001,
+          "last": 20261209017500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 8,
+          "rows": 2500,
+          "first": 20261209017501,
+          "last": 20261209020000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 9,
+          "rows": 0,
+          "first": null,
+          "last": null,
+          "mayHaveMore": false,
+          "batchField": null,
+          "matches": true,
+          "retries": []
+        }
+      ],
+      "terminalRows": 0,
+      "rows": 20000,
+      "distinctIds": 20000,
+      "observed": "a0c2f31f1ec1e23d327ada8a377715af55205fb1966b8c77d149278ce0a5f07c",
+      "oracleAfter": "a0c2f31f1ec1e23d327ada8a377715af55205fb1966b8c77d149278ce0a5f07c",
+      "result": "PASS"
+    },
+    {
+      "dates": [
+        "2026-12-06",
+        "2026-12-09"
+      ],
+      "expected": 20500,
+      "oracleBefore": "003bd6cfb70581a0e484298e4998ce7fe49ff2514ff0aee7feab6bef8d201f51",
+      "pages": [
+        {
+          "page": 1,
+          "rows": 2500,
+          "first": 20261206000001,
+          "last": 20261209002000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 2,
+          "rows": 2500,
+          "first": 20261209002001,
+          "last": 20261209004500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 3,
+          "rows": 2500,
+          "first": 20261209004501,
+          "last": 20261209007000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 4,
+          "rows": 2500,
+          "first": 20261209007001,
+          "last": 20261209009500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 5,
+          "rows": 2500,
+          "first": 20261209009501,
+          "last": 20261209012000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 6,
+          "rows": 2500,
+          "first": 20261209012001,
+          "last": 20261209014500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 7,
+          "rows": 2500,
+          "first": 20261209014501,
+          "last": 20261209017000,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 8,
+          "rows": 2500,
+          "first": 20261209017001,
+          "last": 20261209019500,
+          "mayHaveMore": true,
+          "batchField": "detail_dt.id",
+          "matches": true,
+          "retries": []
+        },
+        {
+          "page": 9,
+          "rows": 500,
+          "first": 20261209019501,
+          "last": 20261209020000,
+          "mayHaveMore": false,
+          "batchField": null,
+          "matches": true,
+          "retries": []
+        }
+      ],
+      "terminalRows": 500,
+      "rows": 20500,
+      "distinctIds": 20500,
+      "observed": "003bd6cfb70581a0e484298e4998ce7fe49ff2514ff0aee7feab6bef8d201f51",
+      "oracleAfter": "003bd6cfb70581a0e484298e4998ce7fe49ff2514ff0aee7feab6bef8d201f51",
+      "result": "PASS"
+    }
+  ],
+  "temporaryCredentialRevocation": {
+    "http": 200,
+    "confirmed": true
+  }
+}

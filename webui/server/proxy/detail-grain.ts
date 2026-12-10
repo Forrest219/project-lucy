@@ -1,4 +1,5 @@
 import { parseDocument } from "yaml";
+import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { resolveProjectRoot } from "../project.js";
 import {
   comparePublishAuthority,
@@ -97,6 +98,43 @@ async function publishedYaml(view: DetailGrainView, logicalPath: string): Promis
   return document.toJSON();
 }
 
+/** Read partition evidence from the verified serving generation, not the ACL snapshot. */
+export async function publishedPartitionProfile(view: DetailGrainView): Promise<HivePartitionProfile> {
+  try {
+    const { connectionId, sourceName } = view.executionSource;
+    const source = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap: view.sourceMap });
+    if (!source) return unknownPartitionProfile();
+    const manifest = await publishedYaml(view, `semantic-layer/${source.connectionId}/_schema/${source.schema}.yaml`);
+    if (!record(manifest) || !record(manifest.tables)) return unknownPartitionProfile();
+    const definition = manifest.tables[source.sourceName];
+    if (!record(definition) || typeof definition.table !== "string"
+      || definition.table.toLowerCase() !== source.physicalTable.toLowerCase()) return unknownPartitionProfile();
+    const profile = buildHivePartitionProfile(definition.partition_keys);
+    return profile.ok && await detailGrainViewIsCurrent(view) ? profile.profile : unknownPartitionProfile();
+  } catch {
+    return unknownPartitionProfile();
+  }
+}
+
+/** Semantic overlays may hide fields even without an exposure ledger. */
+export async function publishedPartitionKeysVisible(view: DetailGrainView, profile: HivePartitionProfile): Promise<boolean> {
+  try {
+    const { connectionId, sourceName } = view.executionSource;
+    const overlay = await publishedYaml(view, `semantic-layer/${connectionId}/${sourceName}.yaml`);
+    if (overlay !== undefined && !record(overlay)) return false;
+    if (record(overlay)) {
+      for (const field of ["exclude_columns", "excluded_columns"]) {
+        const excluded = overlay[field];
+        if (excluded == null) continue;
+        if (!Array.isArray(excluded) || excluded.some((x) => typeof x !== "string")) return false;
+        const names = new Set(excluded.map((x: string) => x.trim().toLowerCase()));
+        if (profile.keys.some((key) => names.has(key.name.toLowerCase()))) return false;
+      }
+    }
+    return await detailGrainViewIsCurrent(view);
+  } catch { return false; }
+}
+
 export async function resolvePublishedDetailGrain(
   view: DetailGrainView, connectionId: string, sourceName: string
 ): Promise<DetailGrainResolution> {
@@ -148,4 +186,86 @@ export async function resolvePublishedDetailGrain(
   } catch {
     return unavailable();
   }
+}
+
+/** Physical columns in the already pinned detail source. Calculated columns
+ *  require the semantic query planner and cannot be treated as physical names. */
+export async function publishedPlainDetailColumns(view: DetailGrainView): Promise<Set<string> | null> {
+  const { connectionId, sourceName } = view.executionSource;
+  const source = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap: view.sourceMap });
+  if (!source) return null;
+  const base = `semantic-layer/${source.connectionId}`;
+  const manifest = await publishedYaml(view, `${base}/_schema/${source.schema}.yaml`);
+  const overlay = await publishedYaml(view, `${base}/${source.sourceName}.yaml`);
+  if (!record(manifest) || !record(manifest.tables) || (overlay !== undefined && !record(overlay))) return null;
+  const definition = manifest.tables[source.sourceName];
+  if (!record(definition) || typeof definition.table !== "string"
+    || definition.table.toLowerCase() !== source.physicalTable.toLowerCase() || !Array.isArray(definition.columns)) return null;
+  // Custom source queries or membership filters must be applied by a semantic planner.
+  for (const config of [definition, overlay]) {
+    if (record(config) && ["sql", "filter", "filters", "where", "table"].some((key) =>
+      key !== "table" ? config[key] != null : config[key] != null && config[key] !== definition.table)) return null;
+  }
+  const columns = new Set<string>();
+  for (const raw of definition.columns) {
+    const name = typeof raw === "string" ? raw : record(raw) ? raw.name : null;
+    if (typeof name === "string" && normalizeDetailGrain([name]) && (!record(raw) || raw.expr == null)) {
+      columns.add(name);
+    }
+  }
+  if (record(overlay) && Array.isArray(overlay.columns)) {
+    for (const column of overlay.columns) {
+      if (record(column) && typeof column.name === "string" && column.expr != null
+        && column.expr !== column.name && column.expr !== "`" + column.name + "`") columns.delete(column.name);
+    }
+  }
+  return columns;
+}
+
+/** Compile a single plain source from the verified publication. Complex
+ * sources must remain on the complete semantic planner. */
+export async function publishedPlainDetailCompileSource(view: DetailGrainView): Promise<{
+  name: string; table: string; grain: string[];
+  columns: Array<{ name: string; type: "string" | "number" | "time" | "boolean" }>;
+  joins: []; measures: [];
+} | null> {
+  try {
+    const { connectionId, sourceName } = view.executionSource;
+    const source = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap: view.sourceMap });
+    if (!source) return null;
+    const base = `semantic-layer/${source.connectionId}`;
+    const manifest = await publishedYaml(view, `${base}/_schema/${source.schema}.yaml`);
+    const overlay = await publishedYaml(view, `${base}/${source.sourceName}.yaml`);
+    if (!record(manifest) || !record(manifest.tables) || (overlay !== undefined && !record(overlay))) return null;
+    const definition = manifest.tables[source.sourceName];
+    if (!record(definition) || !Array.isArray(definition.columns)
+      || typeof definition.table !== "string" || definition.table.toLowerCase() !== source.physicalTable.toLowerCase()) return null;
+    for (const config of [definition, overlay]) {
+      if (!record(config)) continue;
+      if (["sql", "filter", "filters", "where"].some((key) => config[key] != null)) return null;
+      if (config.table != null && config.table !== definition.table) return null;
+      if (["joins", "segments", "measures", "columns", "column_overrides", "exclude_columns", "excluded_columns", "disable_joins"]
+        .some((key) => {
+          if (key === "columns" && config === definition) return false;
+          const value = config[key];
+          return value != null && (!Array.isArray(value) || value.length > 0);
+        })) return null;
+    }
+    const columns: Array<{ name: string; type: "string" | "number" | "time" | "boolean" }> = [];
+    for (const raw of definition.columns) {
+      if (!record(raw) || typeof raw.name !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]*$/u.test(raw.name)
+        || typeof raw.type !== "string" || raw.expr != null) return null;
+      const name = raw.name;
+      const type = raw.type.toLowerCase().split("(")[0]!.trim();
+      const group = /^(number|int|integer|bigint|smallint|tinyint|float|double|decimal|numeric|real)$/.test(type) ? "number"
+        : /^(date|datetime|timestamp|time)$/.test(type) ? "time"
+        : /^(boolean|bool)$/.test(type) ? "boolean"
+        : /^(string|varchar|char|text)$/.test(type) ? "string" : null;
+      if (!group || columns.some((column) => column.name.toLowerCase() === name.toLowerCase())) return null;
+      columns.push({ name, type: group });
+    }
+    const grain = await resolvePublishedDetailGrain(view, connectionId, sourceName);
+    if (grain.status !== "ok" || !await detailGrainViewIsCurrent(view)) return null;
+    return { name: sourceName, table: source.physicalTable, grain: grain.columns, columns, joins: [], measures: [] };
+  } catch { return null; }
 }

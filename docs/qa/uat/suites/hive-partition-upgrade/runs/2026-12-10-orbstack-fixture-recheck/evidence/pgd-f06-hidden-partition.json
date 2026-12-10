@@ -1,0 +1,131 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "baseline": {
+    "http": 200,
+    "state": "proven"
+  },
+  "arms": [
+    {
+      "before": {
+        "error": false,
+        "rows": [
+          [
+            1
+          ]
+        ],
+        "carriers": [
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          },
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          },
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          }
+        ],
+        "catalogExposesPartitionKey": true
+      },
+      "fixtureMethod": "temporary exposure exclusion within the existing synthetic Hive UAT stack",
+      "activation": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "hidden": {
+        "error": false,
+        "rows": [
+          [
+            1
+          ]
+        ],
+        "carriers": [
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          },
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          },
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          }
+        ],
+        "catalogExposesPartitionKey": true
+      },
+      "denied": {
+        "error": true,
+        "reason": "field_not_exposed",
+        "recovery": false
+      },
+      "checks": {
+        "statusOnly": false,
+        "catalogKeyHidden": false,
+        "legalQueryStillWorks": true,
+        "explicitHiddenPredicateDenied": true
+      },
+      "cleanup": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "restored": {
+        "error": false,
+        "rows": [
+          [
+            1
+          ]
+        ],
+        "carriers": [
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          },
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          },
+          {
+            "status": "unfiltered",
+            "keys": [
+              "dt"
+            ]
+          }
+        ],
+        "catalogExposesPartitionKey": true
+      },
+      "restorationVerified": true
+    }
+  ],
+  "temporaryCredentialRevocation": {
+    "http": 200,
+    "confirmed": true
+  }
+}

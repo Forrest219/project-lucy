@@ -1,0 +1,9 @@
+{
+  "sameLogicalSource": true,
+  "allowedConnection": "golden-ods",
+  "allowedRows": 10,
+  "adapter": "lucy_doris_keyword_retry",
+  "deniedConnection": "golden-sdm",
+  "denied": true,
+  "reason": "table_forbidden:sdm.ods_ocpx_register_golden"
+}

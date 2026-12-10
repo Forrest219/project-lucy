@@ -1,0 +1,45 @@
+{
+  "sql": "SELECT COUNT(*),COUNT(dt),COUNT(group_id),COUNT(DISTINCT dt,group_id) FROM hive.app.app_user_tail_dau_new_i_d",
+  "proof": [
+    "26830",
+    "26830",
+    "26830",
+    "26830"
+  ],
+  "steps": [
+    {
+      "name": "preview",
+      "http": 200,
+      "ok": true,
+      "files": [
+        {
+          "filePath": "semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml",
+          "diff": "Index: semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml\n===================================================================\n--- semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml\tcurrent\n+++ semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml\tproposed\n@@ -0,0 +1,4 @@\n+name: app_user_tail_dau_new_i_d\n+grain:\n+  - dt\n+  - group_id\n"
+        }
+      ]
+    },
+    {
+      "name": "save",
+      "http": 200,
+      "ok": true,
+      "writtenFiles": [
+        "semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml"
+      ]
+    },
+    {
+      "name": "publish",
+      "http": 200,
+      "ok": true,
+      "reindexOk": true
+    },
+    {
+      "name": "authority",
+      "http": 200,
+      "ok": true,
+      "authority": {
+        "state": "proven",
+        "generation": 54
+      }
+    }
+  ]
+}

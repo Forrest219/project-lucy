@@ -1,0 +1,15 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "phase": "outage",
+  "passed": true,
+  "ms": 20591,
+  "error": true,
+  "message": "errCode = 2, detailMessage = There is no scanNode Backend available.[10002: not alive]",
+  "recovery": {
+    "owner": "operations",
+    "action": "retry_same_request",
+    "phase": "executing",
+    "executionStatus": "failed",
+    "traceId": "trace_9d3ed889-5534-48ea-a706-fec4ac33ebfa"
+  }
+}

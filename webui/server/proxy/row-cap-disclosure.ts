@@ -28,6 +28,7 @@ export const BATCH_HINT_NOTE =
 export type RowCapBatchHintUnavailable =
   | "composite_key"
   | "key_not_declared_primary"
+  | "key_not_in_projection"
   | "identifier_too_long";
 
 export type RowCapBatchHint = {

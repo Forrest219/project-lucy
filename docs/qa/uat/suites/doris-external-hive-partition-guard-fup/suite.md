@@ -8,7 +8,7 @@
 | 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **BLOCKED**（v0.41.0 同列车非核心跟踪。PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
+| 结果 | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
 
 ## 范围
 

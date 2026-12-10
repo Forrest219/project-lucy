@@ -1,0 +1,24 @@
+[
+  {
+    "id": "duplicate-projection",
+    "source": "app_user_tail_dau_new_i_d",
+    "pass": true,
+    "rows": 1706,
+    "columns": 3,
+    "headers": [
+      "app_user_tail_dau_new_i_d.dt",
+      "app_user_tail_dau_new_i_d.pkg",
+      "app_user_tail_dau_new_i_d.dau"
+    ],
+    "partitions": {
+      "2026-11-03": 1706
+    },
+    "pages": [
+      1000,
+      706
+    ],
+    "complete": true,
+    "ms": 1478,
+    "oracleSha256": "ccde9a04392276777ff99749f4b65aed80f2dbc84e5e4bb6f65cf9390416e7f9"
+  }
+]

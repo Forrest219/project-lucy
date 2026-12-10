@@ -1,0 +1,7 @@
+[
+  {
+    "label": "HPT-05 authorization narrowing",
+    "stoppedWithoutReplay": true,
+    "permittedPartitionRows": 500
+  }
+]

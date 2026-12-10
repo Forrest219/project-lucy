@@ -39,3 +39,9 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 关联需求：[REQ-0197](REQ-0197-hive-connection-verified-full-loop.md) · [REQ-0217](REQ-0217-selectdb-hive-kerberos-repro-stack.md) · [REQ-0208](REQ-0208-mcp-workload-source-isolation.md)
 - 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [UAT 核心](../../qa/uat/suites/doris-external-hive-partition-guard/suite.md) · [UAT FUP](../../qa/uat/suites/doris-external-hive-partition-guard-fup/suite.md)
+
+## 2026-12-11 0.41 增量回归发现
+
+OrbStack 最终候选：同一来源通过目录上传并同步索引新增 `partition_keys` 后，连接模式为 `warn` 的合法查询仍不显示 `partitionScan`；重启后同样请求正确显示 `unfiltered`／`filtered`／`unknown`。疑似分区披露使用了旧权限来源快照。需让请求级披露读取同一生效发布代的分区证据，避免重启依赖；证据不可证明时按合同降为 `unknown`，不得把合法查询变成拒绝。关联 REQ-0124／REQ-0237 的 HPT-06 回归。
+
+实现补充：分区提示改用已验证发布代的 Manifest，隐藏列同时检查字段暴露台账及语义 overlay。具体镜像与回归证据以测试台跑次为准；原功能状态行不因局部回归自动变更。

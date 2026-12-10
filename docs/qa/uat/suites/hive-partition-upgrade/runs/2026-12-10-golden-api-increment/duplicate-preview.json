@@ -1,0 +1,40 @@
+[
+  {
+    "oracleCheck": {
+      "matched": true,
+      "missing": 0,
+      "headersMatch": true,
+      "oracleRows": 1706
+    },
+    "id": "API-04",
+    "source": "app_user_tail_dau_new_i_d",
+    "requested": 2000,
+    "allRows": true,
+    "goldenRows": 1706,
+    "goldenColumns": 9,
+    "http": 200,
+    "isError": false,
+    "rows": 1706,
+    "headers": [
+      "dt",
+      "pkg",
+      "dau"
+    ],
+    "fieldCount": 3,
+    "requestedColumns": [
+      "dt",
+      "pkg",
+      "dau"
+    ],
+    "sql": "SELECT app_user_tail_dau_new_i_d.dt AS dt, app_user_tail_dau_new_i_d.group_id AS group_id, app_user_tail_dau_new_i_d.pkg AS pkg, app_user_tail_dau_new_i_d.dau AS dau, COUNT(app_user_tail_dau_new_i_d.dt) AS _lucy_detail_count FROM app.app_user_tail_dau_new_i_d_golden AS app_user_tail_dau_new_i_d WHERE app_user_tail_dau_new_i_d.dt = '2026-11-03' GROUP BY app_user_tail_dau_new_i_d.dt, app_user_tail_dau_new_i_d.group_id, app_user_tail_dau_new_i_d.pkg, app_user_tail_dau_new_i_d.dau ORDER BY 1, 2, 3, 4 LIMIT 2000",
+    "summary": {
+      "requestedLimit": 2000,
+      "effectiveLimit": 2000,
+      "maxLimit": 10000,
+      "workloadClass": "integration",
+      "clamped": false,
+      "returnedRows": 1706,
+      "mayHaveMore": false
+    }
+  }
+]

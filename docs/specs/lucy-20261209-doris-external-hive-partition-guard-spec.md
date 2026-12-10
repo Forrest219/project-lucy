@@ -139,3 +139,7 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
 - None（`partitionGuard`、`partitionScan`、`partition_keys` 为配置与 MCP 响应契约字段名，不是 WebUI 用户可见产品术语；`partitioned`／`unpartitioned`／`unknown` 复用 Hive 直连既有三态）。披露块中面向用户的固定中文文案（如「未带分区谓词」「分区信息未知」）属用户可见文案，开发授权前须逐条对照术语标准并补入。
+
+## 0.41 同代分区披露修正（实施中）
+
+2026-12-11 OrbStack 发现：目录上传并同步索引新增分区元数据后，`warn` 查询在重启前仍省略披露，重启后恢复。查询出口必须按当前已验证的生效发布代读取分区证据，而不能依赖未随发布更新的旧权限来源快照。发布证据不可用或来源身份不一致时降级 `unknown`，保持查询可用；`off` 不产块。新增验收：无需重启，从无元数据更新为分区、改变键及恢复后，纯 MCP 立刻反映 `unfiltered`／`filtered`／`unknown`，并核验字段隐藏与权限拒绝。

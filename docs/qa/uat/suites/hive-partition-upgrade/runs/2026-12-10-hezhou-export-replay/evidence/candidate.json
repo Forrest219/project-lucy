@@ -1,0 +1,9 @@
+{
+  "image": "sha256:a2d490fc3c6b27f6910652df09ce833c3231f89310ec5454c622256b557d2f85",
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "gitDirty": false,
+  "lucyVersion": "0.41.0",
+  "ktx": "0.16.0",
+  "compose": "hezhou-v041-lab",
+  "endpoint": "http://127.0.0.1:57883/mcp"
+}

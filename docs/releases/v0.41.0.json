@@ -47,11 +47,24 @@
       "status": "notExecuted",
       "required": false,
       "reason": "No customer delivery package SHA／digest for 0.41.0."
+    },
+    {
+      "name": "hezhou-dqc-e2e",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Pending 0.41 candidate and verified FDE configuration. Required original hezhou DQC replays and count reconciliation have not run. See v0.41.0-scope.md#hezhou-release-gate."
+    },
+    {
+      "name": "hezhou-detail-e2e",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Pending 0.41 candidate and verified FDE configuration. Original no-measure detail requests and regression controls have not run on the release candidate with the target configuration. See v0.41.0-scope.md#hezhou-release-gate."
     }
   ],
   "notes": [
     "Pre-tag ledger placeholder for VERSION=0.41.0 on branch lucy-v0.41 after v0.40.0 scoped Git release.",
     "Train expectation is lowered versus the earlier v0.45.0 dual-core draft: 0.41 first continues unfinished 0.40 core／closeout items.",
-    "Hotfixes for the prior tagged line branch from tag v0.40.0, not from this product-line tip."
+    "Hotfixes for the prior tagged line branch from tag v0.40.0, not from this product-line tip.",
+    "Release approval requires both hezhou end-to-end gates to pass on the pinned candidate with validated FDE configuration. Any required case failed, unverified, or missing evidence blocks release. See v0.41.0-scope.md#hezhou-release-gate and ../runbooks/v0.41-hezhou-fde-guide.md."
   ]
 }

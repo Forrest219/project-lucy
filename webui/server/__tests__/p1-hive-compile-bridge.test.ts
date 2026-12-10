@@ -11,6 +11,7 @@ import {
   DAEMON_INPUT_REJECTED_EXIT_CODE,
   buildCompileEnv,
   compileHiveQuery,
+  compileMysqlSemanticQuery,
   redactCompileDiagnostic,
   resolveHiveDaemonCommand,
   validateCompileEnvelope,
@@ -121,6 +122,22 @@ const POLICY: HiveServerQueryPolicy = {
 };
 
 const DAEMON = { command: "/opt/ktx/ktx-daemon", args: [] };
+
+describe("MySQL compile-only bridge", () => {
+  it("pins MySQL, enforces the server limit and rejects mismatched dialects", async () => {
+    const mysql = fakeSpawner({ stdout: JSON.stringify({ ...JSON.parse(GOOD_RESPONSE), dialect: "mysql" }) });
+    const result = await compileMysqlSemanticQuery({ sources: [SOURCE], query: { measures: [], limit: 900 }, policy: POLICY, daemon: DAEMON, spawner: mysql.spawner });
+    expect(result.ok).toBe(true);
+    const request = JSON.parse(mysql.calls[0]!.stdin);
+    expect(request.dialect).toBe("mysql");
+    expect(request.query.limit).toBe(500);
+    expect(request.query.predefined_measures_only).toBe(true);
+    const wrong = fakeSpawner({ stdout: GOOD_RESPONSE });
+    const rejected = await compileMysqlSemanticQuery({ sources: [SOURCE], query: {}, policy: POLICY, daemon: DAEMON, spawner: wrong.spawner });
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) expect(rejected.reason).toBe("hive_compile_dialect_mismatch");
+  });
+});
 
 describe("H4 只编译桥", () => {
   it("成功编译：请求经 stdin、响应经 stdout，argv 只带子命令", async () => {

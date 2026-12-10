@@ -1,0 +1,9 @@
+{
+  "adapter": "lucy_doris_keyword_retry",
+  "rows": 120,
+  "columns": 35,
+  "allowedPartition": "2026-12-08",
+  "otherPartitionRows": 0,
+  "rowPolicyDisclosed": true,
+  "sqlHasPolicy": true
+}

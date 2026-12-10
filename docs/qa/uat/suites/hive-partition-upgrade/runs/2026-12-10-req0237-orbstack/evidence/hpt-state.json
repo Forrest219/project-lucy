@@ -1,0 +1,26 @@
+[
+  {
+    "label": "HPT-03 restart replay",
+    "batchCount": 1000,
+    "cumulative": 2000,
+    "rowsDigest": "cf1295baf08a00ac8616719028cc35bc0783d9edbbf82b69ae49c76241b17329"
+  },
+  {
+    "label": "HPT-05 view, cross-identity, binding, expiry",
+    "viewChanged": true,
+    "crossIdentity": true,
+    "bindingChanged": true,
+    "expired": true
+  },
+  {
+    "label": "HPT-07 budget and continued progress",
+    "budget": true,
+    "continuedRows": 2000,
+    "cancelled": true
+  },
+  {
+    "label": "HPT-06 live preview",
+    "unsupported": true,
+    "ordinaryPreviewMs": 1554
+  }
+]

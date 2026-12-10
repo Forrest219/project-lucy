@@ -1,0 +1,103 @@
+{
+  "engine": "Doris 2.0.14",
+  "tableFormat": "Hive external Parquet",
+  "fixedTable": "hive_req0237.lucy_req0237_frozen_v1.detail_exported",
+  "liveTable": "hive_req0237.lucy_req0237_frozen_v1.detail_live",
+  "directSnapshotTable": "hive_req0237.lucy_req0237_frozen_v1.detail_fixed",
+  "directSnapshotPartitionCounts": {},
+  "hdfsReader": "req0237_reader",
+  "frozenFilesAndDirectoriesReadOnlyForReader": true,
+  "frozenExportRoot": "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/frozen/req0237_v1",
+  "snapshot": "req0237_v1",
+  "snapshotRoot": "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/.snapshot/req0237_v1",
+  "hmsPartitionLocations": [
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/dt=2026-12-06",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/dt=2026-12-07",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/dt=2026-12-08",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/dt=2026-12-09",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/frozen/req0237_v1/dt=2026-12-06",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/frozen/req0237_v1/dt=2026-12-07",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/frozen/req0237_v1/dt=2026-12-08",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/frozen/req0237_v1/dt=2026-12-09",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/.snapshot/req0237_v1/dt=2026-12-06",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/.snapshot/req0237_v1/dt=2026-12-07",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/.snapshot/req0237_v1/dt=2026-12-08",
+    "hdfs://hdfs-lab:8020/warehouse/lucy_req0237_frozen_v1/live/.snapshot/req0237_v1/dt=2026-12-09"
+  ],
+  "before": {
+    "detail_exported": {
+      "2026-12-06": 500,
+      "2026-12-07": 1000,
+      "2026-12-08": 5000,
+      "2026-12-09": 20000
+    },
+    "detail_live": {
+      "2026-12-06": 500,
+      "2026-12-07": 1000,
+      "2026-12-08": 5000,
+      "2026-12-09": 20000
+    }
+  },
+  "whileLiveChanged": {
+    "fixed": {
+      "2026-12-06": 500,
+      "2026-12-07": 1000,
+      "2026-12-08": 5000,
+      "2026-12-09": 20000
+    },
+    "live": {
+      "2026-12-06": 500,
+      "2026-12-07": 1000,
+      "2026-12-08": 5000,
+      "2026-12-09": 20500
+    }
+  },
+  "fixedPagesBefore": [
+    {
+      "firstId": 20261209000001,
+      "lastId": 20261209001000,
+      "rows": 1000,
+      "sha256": "2e03713f7a9e6832cc026ad34aaf40513f05fabf2899edb68595f4c9a2043deb"
+    },
+    {
+      "firstId": 20261209001001,
+      "lastId": 20261209002000,
+      "rows": 1000,
+      "sha256": "04b5c0ec092d3d326c5a34accfc60cd8710bd2bb9630ac64d58b75d3d0c7309a"
+    }
+  ],
+  "fixedPagesAfter": [
+    {
+      "firstId": 20261209000001,
+      "lastId": 20261209001000,
+      "rows": 1000,
+      "sha256": "2e03713f7a9e6832cc026ad34aaf40513f05fabf2899edb68595f4c9a2043deb"
+    },
+    {
+      "firstId": 20261209001001,
+      "lastId": 20261209002000,
+      "rows": 1000,
+      "sha256": "04b5c0ec092d3d326c5a34accfc60cd8710bd2bb9630ac64d58b75d3d0c7309a"
+    }
+  ],
+  "liveFirstPageAfter": {
+    "firstId": 20261206000001,
+    "lastId": 20261209000500,
+    "rows": 1000,
+    "sha256": "9226485ef0bab3d86d8e238b0be6d1e92ec30d4fbc88f15a7123dee02d127edd"
+  },
+  "fixedSeedSha256": {
+    "2026-12-06": "a3a3ffc80b7ca519313e422a1cd9c1d99b4210165bb5d4f254ea84ae737c6136",
+    "2026-12-07": "76fb7cae3f3a385b6d404f1da5645e8b6135db4e788280f426552d00a5e48eae",
+    "2026-12-08": "0872487b2f58620d42451f9cccae2f2c5827c5b91710cf0df9a3ef2cee5ac6cd",
+    "2026-12-09": "1451c50bde96eb71d02d561e10d70268542d3b21cc128fb7bf28cda0db5eca88"
+  },
+  "boundLocationsUnchanged": true,
+  "fixedFilesUnchanged": true,
+  "liveAfterRestoration": {
+    "2026-12-06": 500,
+    "2026-12-07": 1000,
+    "2026-12-08": 5000,
+    "2026-12-09": 20000
+  }
+}
