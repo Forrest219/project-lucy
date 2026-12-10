@@ -32,6 +32,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
+import { enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { ensureIngressReconcileSchema } from "./ingress-reconcile.js";
 import {
   MCP_HANDSHAKE_METHODS,
@@ -1383,6 +1384,16 @@ function truncateErrorDetail(value: string): string {
 }
 
 export async function writeLog(entry: AccessLogEntry): Promise<number> {
+  // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
+  const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
+  try {
+    return await writeLogUnfaulted(entry);
+  } finally {
+    settleTestFault();
+  }
+}
+
+async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   const slow = usageSlowMark({
     tool: entry.tool,
     durationMs: entry.durationMs,

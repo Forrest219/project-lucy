@@ -11323,7 +11323,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         .some((value) => value.trim().split(";", 1)[0].toLowerCase() === "text/event-stream");
       if (admitted.route === "mcp" && req.method === "GET" && acceptsSse &&
           subscriptionSessionId && ownsUpstreamSession(subscriptionOwner, subscriptionSessionId)) {
-        const receipt = await ledger.admit(context);
+        const receipt = await ledger.admit(context, "sse");
         if (!receipt.ok) {
           writeAuditUnavailable(res, null);
           recordDirectWriteRow({

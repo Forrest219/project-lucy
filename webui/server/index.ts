@@ -185,6 +185,7 @@ import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
 import { getPolicyRuntimeStatus, isPolicyRuntimeHealthy, runtimeConsistencyForInputs, type DisplayPolicyInputs } from "./proxy/acl.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
+import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
 import { configureReconciliationPorts } from "./admin/reconciliation.js";
 import {
   createProductionAuditCoveragePort,
@@ -4442,6 +4443,8 @@ export function buildServer(options: {
   registerHiveConnectionRoutes(app, undefined, options.hivePublicationRuntime);
   // Lucy v0.25 / L25-02、L25-03 — 审计只读对账视图（三端点）。
   registerAuditReconciliationRoutes(app);
+  // REQ-0219 Wf — mounted only when LUCY_AUDIT_TEST_FAULTS=1.
+  registerAuditTestFaultRoutes(app);
   registerMcpToolsRoutes(app);
   registerMcpPlaygroundRoutes(app);
   registerMcpRuntimeRoutes(app);
