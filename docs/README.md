@@ -463,3 +463,5 @@
 | 文档 | 现值 |
 |---|---|
 | [语义写入期间读取等待 Spec](specs/lucy-20261120-semantic-read-write-settle-spec.md) | P1-70／REQ-030-091；v1.0。Codex CLI终稿确权及代码终审通过；增量开发授权已获得；功能合同收口（本机自动化与真实Docker）；远端CI未执行；30分钟组合结果独立登记；不入核心分母；≠ 整套UAT PASS；≠ 可上线。 |
+
+- [无度量明细限定字段引用止血](specs/lucy-20261210-mcp-qualified-detail-field-spec.md)

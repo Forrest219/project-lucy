@@ -1,0 +1,259 @@
+[
+  {
+    "identity": "a",
+    "sources": [
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_a",
+        "sourceName": "events",
+        "table": "fq_a.events"
+      },
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_a",
+        "sourceName": "no_grain",
+        "table": "fq_a.no_grain"
+      }
+    ],
+    "rowGrant": [
+      {
+        "sourceName": "events",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "no_grain",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "no_grain",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "no_grain",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      }
+    ]
+  },
+  {
+    "identity": "b",
+    "sources": [
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_b",
+        "sourceName": "b_events",
+        "table": "fq_b.events"
+      },
+      {
+        "connectionId": "fq-lab-b",
+        "schema": "fq_b",
+        "sourceName": "events",
+        "table": "fq_b.events"
+      }
+    ],
+    "rowGrant": [
+      {
+        "sourceName": "events",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "b_events",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "b_events",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "b_events",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      }
+    ]
+  },
+  {
+    "identity": "both",
+    "sources": [
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_b",
+        "sourceName": "b_events",
+        "table": "fq_b.events"
+      },
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_a",
+        "sourceName": "events",
+        "table": "fq_a.events"
+      },
+      {
+        "connectionId": "fq-lab-b",
+        "schema": "fq_b",
+        "sourceName": "events",
+        "table": "fq_b.events"
+      }
+    ],
+    "rowGrant": [
+      {
+        "sourceName": "events",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "b_events",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "b_events",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "b_events",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      }
+    ]
+  },
+  {
+    "identity": "neither",
+    "sources": [
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_a",
+        "sourceName": "no_grain",
+        "table": "fq_a.no_grain"
+      }
+    ],
+    "rowGrant": [
+      {
+        "sourceName": "no_grain",
+        "tool": "lucy_explain_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "no_grain",
+        "tool": "lucy_query",
+        "rowGrant": "all"
+      },
+      {
+        "sourceName": "no_grain",
+        "tool": "lucy_read_source",
+        "rowGrant": "all"
+      }
+    ]
+  },
+  {
+    "identity": "row",
+    "sources": [
+      {
+        "connectionId": "fq-lab",
+        "schema": "fq_a",
+        "sourceName": "events",
+        "table": "fq_a.events"
+      }
+    ],
+    "rowGrant": [
+      {
+        "sourceName": "events",
+        "tool": "lucy_explain_query",
+        "rowGrant": {
+          "kind": "scoped",
+          "digest": "e1e2fa1e258b4d63",
+          "predicates": [
+            {
+              "field": "tenant",
+              "sourceName": "events",
+              "op": "eq",
+              "value": "a-open"
+            }
+          ]
+        }
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_query",
+        "rowGrant": {
+          "kind": "scoped",
+          "digest": "e1e2fa1e258b4d63",
+          "predicates": [
+            {
+              "field": "tenant",
+              "sourceName": "events",
+              "op": "eq",
+              "value": "a-open"
+            }
+          ]
+        }
+      },
+      {
+        "sourceName": "events",
+        "tool": "lucy_read_source",
+        "rowGrant": {
+          "kind": "scoped",
+          "digest": "e1e2fa1e258b4d63",
+          "predicates": [
+            {
+              "field": "tenant",
+              "sourceName": "events",
+              "op": "eq",
+              "value": "a-open"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

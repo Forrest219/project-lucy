@@ -1,0 +1,1439 @@
+[
+  {
+    "id": "FQ-01",
+    "arm": "short-query",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 1818,
+    "rows": 50,
+    "count": "2026-11-03",
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_0b214fa7-47fd-4c1f-849b-4db77679e9e7",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-01-short-query",
+    "audit": {
+      "trace_id": "trace_0b214fa7-47fd-4c1f-849b-4db77679e9e7",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 50
+    }
+  },
+  {
+    "id": "FQ-01",
+    "arm": "short-explain",
+    "who": "hive",
+    "tool": "lucy_explain_query",
+    "ok": true,
+    "ms": 53,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_cc799f08-e684-407a-bffa-de9373db931d",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-01-short-explain",
+    "audit": {
+      "trace_id": "trace_cc799f08-e684-407a-bffa-de9373db931d",
+      "tool": "lucy_explain_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 0
+    },
+    "successReceipt": {
+      "sqlIssued": false,
+      "rows": null,
+      "executionMode": "plan_only",
+      "executed": false,
+      "detailPlanning": {
+        "available": true,
+        "mode": "grain_row_projection",
+        "grainOrigin": "governed_overlay",
+        "grainFields": [
+          "app_user_tail_dau_new_i_d.dt",
+          "app_user_tail_dau_new_i_d.group_id"
+        ],
+        "expandedDimensions": [
+          "app_user_tail_dau_new_i_d.dt",
+          "app_user_tail_dau_new_i_d.group_id",
+          "app_user_tail_dau_new_i_d.platform",
+          "app_user_tail_dau_new_i_d.pkg"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-02",
+    "arm": "original-query",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 18,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_0442ccf9-4d7a-4e3f-889a-b11758d6e0d4",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-02-original-query",
+    "audit": {
+      "trace_id": "trace_0442ccf9-4d7a-4e3f-889a-b11758d6e0d4",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_0442ccf9-4d7a-4e3f-889a-b11758d6e0d4"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-02",
+    "arm": "original-explain",
+    "who": "hive",
+    "tool": "lucy_explain_query",
+    "ok": true,
+    "ms": 25,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_explain_query:field_reference_format_unsupported",
+    "traceId": "trace_ecb78984-6c7b-4169-9aa1-db8b7cf9280a",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-02-original-explain",
+    "audit": {
+      "trace_id": "trace_ecb78984-6c7b-4169-9aa1-db8b7cf9280a",
+      "tool": "lucy_explain_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_explain_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_explain_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_explain_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_ecb78984-6c7b-4169-9aa1-db8b7cf9280a"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-02",
+    "arm": "after-fix-input",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 410,
+    "rows": 50,
+    "count": "2026-11-03",
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_c1571112-28cf-4c0b-add9-d03c898c348f",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-02-after-fix-input",
+    "audit": {
+      "trace_id": "trace_c1571112-28cf-4c0b-add9-d03c898c348f",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 50
+    }
+  },
+  {
+    "id": "FQ-03",
+    "arm": "a-authorized",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 421,
+    "rows": 2,
+    "count": 101,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_67179397-34b8-4008-8d70-eb7ac414cd30",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-03-a-authorized",
+    "audit": {
+      "trace_id": "trace_67179397-34b8-4008-8d70-eb7ac414cd30",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 2
+    }
+  },
+  {
+    "id": "FQ-03",
+    "arm": "b-authorized-alias",
+    "who": "b",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 454,
+    "rows": 2,
+    "count": 201,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_6f6504cc-08cc-46f0-a0d4-5bf5be149648",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-03-b-authorized-alias",
+    "audit": {
+      "trace_id": "trace_6f6504cc-08cc-46f0-a0d4-5bf5be149648",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 2
+    }
+  },
+  {
+    "id": "FQ-03",
+    "arm": "a-denied-b",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 58,
+    "outcome": "denied",
+    "reason": "table_forbidden:fq_b.events",
+    "traceId": "trace_fec65cba-9fcc-4f6a-ae86-b01b1213ea6a",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-03-a-denied-b",
+    "audit": {
+      "trace_id": "trace_fec65cba-9fcc-4f6a-ae86-b01b1213ea6a",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:fq_b.events",
+      "error_detail": "table_forbidden:fq_b.events",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: table_forbidden:fq_b.events 可用连接：fq-lab。 可用来源：events、no_grain。 请改用当前角色已授权的来源：events。"
+        }
+      ],
+      "data": {
+        "reason": "table_forbidden:fq_b.events",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "fq-lab"
+        ],
+        "sources": [
+          "events",
+          "no_grain"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-03",
+    "arm": "b-denied-a",
+    "who": "b",
+    "tool": "lucy_explain_query",
+    "ok": true,
+    "ms": 21,
+    "outcome": "denied",
+    "reason": "table_forbidden:fq_a.events",
+    "traceId": "trace_ba45d58a-f4a8-4759-994f-1ad5d2bf93ff",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-03-b-denied-a",
+    "audit": {
+      "trace_id": "trace_ba45d58a-f4a8-4759-994f-1ad5d2bf93ff",
+      "tool": "lucy_explain_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:fq_a.events",
+      "error_detail": "table_forbidden:fq_a.events",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: table_forbidden:fq_a.events"
+        }
+      ]
+    }
+  },
+  {
+    "id": "FQ-03",
+    "arm": "neither-denied",
+    "who": "neither",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 46,
+    "outcome": "denied",
+    "reason": "table_forbidden:fq_a.events",
+    "traceId": "trace_a2c06d18-8dd2-4af9-9fd0-d9cbba442473",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-03-neither-denied",
+    "audit": {
+      "trace_id": "trace_a2c06d18-8dd2-4af9-9fd0-d9cbba442473",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:fq_a.events",
+      "error_detail": "table_forbidden:fq_a.events",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: table_forbidden:fq_a.events 可用连接：fq-lab。 可用来源：no_grain。 当前没有可用的合法目标：no_grain（语义模型未完成或校验失败，无法编译）。可用候选：no_grain。"
+        }
+      ],
+      "data": {
+        "reason": "table_forbidden:fq_a.events",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "fq-lab"
+        ],
+        "sources": [
+          "no_grain"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-04",
+    "arm": "cross-connection-same-logical",
+    "who": "both",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 386,
+    "rows": 2,
+    "count": 201,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_018b78ab-41f8-4e18-984f-bac1ed61ff04",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-04-cross-connection-same-logical",
+    "audit": {
+      "trace_id": "trace_018b78ab-41f8-4e18-984f-bac1ed61ff04",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 2
+    }
+  },
+  {
+    "id": "FQ-04",
+    "arm": "explicit-other-schema",
+    "who": "both",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 15,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_04cd1978-379e-4a2b-90f5-7695b98b267f",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-04-explicit-other-schema",
+    "audit": {
+      "trace_id": "trace_04cd1978-379e-4a2b-90f5-7695b98b267f",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_04cd1978-379e-4a2b-90f5-7695b98b267f"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-04",
+    "arm": "wrong-schema",
+    "who": "both",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 21,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_00c13056-0252-4e86-98c5-b89754e712f8",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-04-wrong-schema",
+    "audit": {
+      "trace_id": "trace_00c13056-0252-4e86-98c5-b89754e712f8",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_00c13056-0252-4e86-98c5-b89754e712f8"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-04",
+    "arm": "physical-name-not-semantic-alias",
+    "who": "b",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 39,
+    "outcome": "denied",
+    "reason": "table_forbidden:fq_a.events",
+    "traceId": "trace_864d7c28-0459-4be5-8ab2-006860139a7f",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-04-physical-name-not-semantic-alias",
+    "audit": {
+      "trace_id": "trace_864d7c28-0459-4be5-8ab2-006860139a7f",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:fq_a.events",
+      "error_detail": "table_forbidden:fq_a.events",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: table_forbidden:fq_a.events 可用连接：fq-lab、fq-lab-b。 可用来源：b_events、events。 请改用当前角色已授权的来源：b_events、events。"
+        }
+      ],
+      "data": {
+        "reason": "table_forbidden:fq_a.events",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "fq-lab",
+          "fq-lab-b"
+        ],
+        "sources": [
+          "b_events",
+          "events"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-04",
+    "arm": "qualified-alias-safe",
+    "who": "both",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 23,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_0aaaaa32-613d-4ef1-8d2b-10c3de4c9a67",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-04-qualified-alias-safe",
+    "audit": {
+      "trace_id": "trace_0aaaaa32-613d-4ef1-8d2b-10c3de4c9a67",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_0aaaaa32-613d-4ef1-8d2b-10c3de4c9a67"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "dimensions",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 17,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_e93815e8-7010-42c8-8a55-8bc75d9041c9",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-dimensions",
+    "audit": {
+      "trace_id": "trace_e93815e8-7010-42c8-8a55-8bc75d9041c9",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_e93815e8-7010-42c8-8a55-8bc75d9041c9"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "structured-filter",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 19,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_22df2143-c18f-477e-9a62-3c3b04447bb7",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-structured-filter",
+    "audit": {
+      "trace_id": "trace_22df2143-c18f-477e-9a62-3c3b04447bb7",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_22df2143-c18f-477e-9a62-3c3b04447bb7"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "string-filter",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 18,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_bf59d7f0-ca59-4d73-9dd7-f50324533984",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-string-filter",
+    "audit": {
+      "trace_id": "trace_bf59d7f0-ca59-4d73-9dd7-f50324533984",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_bf59d7f0-ca59-4d73-9dd7-f50324533984"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "order",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 22,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_30cd8257-6ff2-4df8-a8fb-bb845296597c",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-order",
+    "audit": {
+      "trace_id": "trace_30cd8257-6ff2-4df8-a8fb-bb845296597c",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_30cd8257-6ff2-4df8-a8fb-bb845296597c"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "order-alias",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 20,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_f35ebeb8-c2b9-476d-84ec-726705e4cf38",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-order-alias",
+    "audit": {
+      "trace_id": "trace_f35ebeb8-c2b9-476d-84ec-726705e4cf38",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。 The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool."
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_f35ebeb8-c2b9-476d-84ec-726705e4cf38"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "short-dimensional-filter-order",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 405,
+    "rows": 1,
+    "count": 101,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_05380334-40f1-4c92-b12d-6b30b87b26e3",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-short-dimensional-filter-order",
+    "audit": {
+      "trace_id": "trace_05380334-40f1-4c92-b12d-6b30b87b26e3",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 1
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "conflicting-refs",
+    "who": "both",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 11,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_84034675-c218-4881-95a8-d5244eea8142",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-conflicting-refs",
+    "audit": {
+      "trace_id": "trace_84034675-c218-4881-95a8-d5244eea8142",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。"
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_84034675-c218-4881-95a8-d5244eea8142"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "row-policy",
+    "who": "row",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 414,
+    "rows": 1,
+    "count": 101,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_f68cc89b-1232-4a28-8204-a74a242462a0",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-row-policy",
+    "audit": {
+      "trace_id": "trace_f68cc89b-1232-4a28-8204-a74a242462a0",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 1
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "literal-is-not-reference",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 401,
+    "rows": 0,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_dc340433-7126-4070-8c41-38a9c308fb34",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-literal-is-not-reference",
+    "audit": {
+      "trace_id": "trace_dc340433-7126-4070-8c41-38a9c308fb34",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 0
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "hidden-column-short",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 54,
+    "outcome": "denied",
+    "reason": "field_not_exposed",
+    "traceId": "trace_cc245329-cc83-4866-a3f4-c7d05ed3be76",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-hidden-column-short",
+    "audit": {
+      "trace_id": "trace_cc245329-cc83-4866-a3f4-c7d05ed3be76",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "field_not_exposed",
+      "error_detail": "field_not_exposed",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: field_not_exposed 可用连接：fq-lab。 可用来源：events、no_grain。 请改用当前角色已授权的来源：events。"
+        }
+      ],
+      "data": {
+        "reason": "field_not_exposed",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "fq-lab"
+        ],
+        "sources": [
+          "events",
+          "no_grain"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "hidden-column-qualified",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 52,
+    "outcome": "denied",
+    "reason": "field_exposure_unavailable",
+    "traceId": "trace_6cc56e7d-d78b-474c-86ad-c119296edc2c",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-hidden-column-qualified",
+    "audit": {
+      "trace_id": "trace_6cc56e7d-d78b-474c-86ad-c119296edc2c",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "field_exposure_unavailable",
+      "error_detail": "field_exposure_unavailable",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: field_exposure_unavailable 可用连接：fq-lab。 可用来源：events、no_grain。 请改用当前角色已授权的来源：events。"
+        }
+      ],
+      "data": {
+        "reason": "field_exposure_unavailable",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "fq-lab"
+        ],
+        "sources": [
+          "events",
+          "no_grain"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-05",
+    "arm": "visible-column-control",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 390,
+    "rows": 2,
+    "count": 101,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_114be6a8-e520-41e7-881f-8662f6cee511",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-05-visible-column-control",
+    "audit": {
+      "trace_id": "trace_114be6a8-e520-41e7-881f-8662f6cee511",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 2
+    }
+  },
+  {
+    "id": "FQ-06",
+    "arm": "format",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 18,
+    "outcome": "error",
+    "reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+    "traceId": "trace_7bd6a429-9400-4e2b-9891-fd581f4f09dc",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-06-format",
+    "audit": {
+      "trace_id": "trace_7bd6a429-9400-4e2b-9891-fd581f4f09dc",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。 The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool."
+        }
+      ],
+      "data": {
+        "recovery": {
+          "owner": "asker",
+          "action": "fix_input",
+          "phase": "not_started",
+          "executionStatus": "not_executed",
+          "traceId": "trace_7bd6a429-9400-4e2b-9891-fd581f4f09dc"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-06",
+    "arm": "acl-denial",
+    "who": "neither",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 48,
+    "outcome": "denied",
+    "reason": "table_forbidden:fq_a.events",
+    "traceId": "trace_b3dc3511-7661-44d3-aad8-933bc390c224",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-06-acl-denial",
+    "audit": {
+      "trace_id": "trace_b3dc3511-7661-44d3-aad8-933bc390c224",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:fq_a.events",
+      "error_detail": "table_forbidden:fq_a.events",
+      "authorization_status": "denied",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: table_forbidden:fq_a.events 可用连接：fq-lab。 可用来源：no_grain。 当前没有可用的合法目标：no_grain（语义模型未完成或校验失败，无法编译）。可用候选：no_grain。"
+        }
+      ],
+      "data": {
+        "reason": "table_forbidden:fq_a.events",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "fq-lab"
+        ],
+        "sources": [
+          "no_grain"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-06",
+    "arm": "missing-grain",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 74,
+    "outcome": "error",
+    "reason": "row_identity_unproven",
+    "traceId": "trace_a18852ff-07fe-4e4c-b439-3ac04876a582",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-06-missing-grain",
+    "audit": {
+      "trace_id": "trace_a18852ff-07fe-4e4c-b439-3ac04876a582",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:detail_true_rows_unavailable",
+      "error_detail": "invalid_arguments:lucy_query:detail_true_rows_unavailable",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Invalid arguments: invalid_arguments:lucy_query:detail_true_rows_unavailable. The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed."
+        }
+      ],
+      "data": {
+        "detail_reason": "row_identity_unproven",
+        "next_step": {
+          "action": "diagnose_source",
+          "calls": [
+            {
+              "tool": "lucy_read_source",
+              "arguments": {
+                "connectionId": "fq-lab",
+                "sourceName": "no_grain"
+              }
+            },
+            {
+              "tool": "lucy_explain_query",
+              "arguments": {
+                "connectionId": "fq-lab",
+                "dimensions": [
+                  {
+                    "field": "no_grain.id"
+                  }
+                ],
+                "limit": 10
+              }
+            }
+          ],
+          "message": "The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed.",
+          "retryable": false
+        },
+        "recovery": {
+          "owner": "governance",
+          "action": "handoff",
+          "phase": "planning",
+          "executionStatus": "not_executed",
+          "traceId": "trace_a18852ff-07fe-4e4c-b439-3ac04876a582"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-06",
+    "arm": "release-unavailable",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 46,
+    "outcome": "error",
+    "reason": "definition_or_generation_unavailable",
+    "traceId": "trace_f2449a50-9b7c-4c8c-8eba-e97048b6f925",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-06-release-unavailable",
+    "audit": {
+      "trace_id": "trace_f2449a50-9b7c-4c8c-8eba-e97048b6f925",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "field_exposure_unavailable",
+      "error_detail": "field_exposure_unavailable",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "sqlIssued": 0
+    },
+    "errorReceipt": {
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+        }
+      ],
+      "data": {
+        "detail_reason": "definition_or_generation_unavailable",
+        "next_step": {
+          "action": "diagnose_source",
+          "calls": [
+            {
+              "tool": "lucy_read_source",
+              "arguments": {
+                "connectionId": "fq-lab",
+                "sourceName": "events"
+              }
+            },
+            {
+              "tool": "lucy_explain_query",
+              "arguments": {
+                "connectionId": "fq-lab",
+                "dimensions": [
+                  {
+                    "field": "events.id"
+                  }
+                ],
+                "limit": 10
+              }
+            }
+          ],
+          "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+          "retryable": true
+        },
+        "recovery": {
+          "owner": "governance",
+          "action": "handoff",
+          "phase": "planning",
+          "executionStatus": "not_executed",
+          "traceId": "trace_f2449a50-9b7c-4c8c-8eba-e97048b6f925"
+        }
+      }
+    }
+  },
+  {
+    "id": "FQ-06",
+    "arm": "recovered-original",
+    "who": "a",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 418,
+    "rows": 2,
+    "count": 101,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_391959ea-4cd8-4b79-8192-0dfb20233e60",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-06-recovered-original",
+    "audit": {
+      "trace_id": "trace_391959ea-4cd8-4b79-8192-0dfb20233e60",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 2
+    }
+  },
+  {
+    "id": "FQ-07",
+    "arm": "aggregate",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 475,
+    "rows": 1,
+    "count": 1300,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_903feeaa-862d-4fbc-a0f4-29891da513eb",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-07-aggregate",
+    "audit": {
+      "trace_id": "trace_903feeaa-862d-4fbc-a0f4-29891da513eb",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 1
+    }
+  },
+  {
+    "id": "FQ-07",
+    "arm": "detail",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 387,
+    "rows": 50,
+    "count": "2026-11-03",
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_2efff8b1-ddcf-4845-b5ae-3c65faf16ddb",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-07-detail",
+    "audit": {
+      "trace_id": "trace_2efff8b1-ddcf-4845-b5ae-3c65faf16ddb",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 50
+    }
+  },
+  {
+    "id": "FQ-07",
+    "arm": "read-source",
+    "who": "hive",
+    "tool": "lucy_read_source",
+    "ok": true,
+    "ms": 31,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_9702faa1-e2f1-42a7-9853-8c1767a1179c",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-07-read-source",
+    "audit": {
+      "trace_id": "trace_9702faa1-e2f1-42a7-9853-8c1767a1179c",
+      "tool": "lucy_read_source",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 0
+    },
+    "successReceipt": {
+      "sqlIssued": false,
+      "rows": null
+    }
+  },
+  {
+    "id": "FQ-07",
+    "arm": "explain",
+    "who": "hive",
+    "tool": "lucy_explain_query",
+    "ok": true,
+    "ms": 73,
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_7d5a3a70-6b78-43e5-917b-c986516c5306",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-07-explain",
+    "audit": {
+      "trace_id": "trace_7d5a3a70-6b78-43e5-917b-c986516c5306",
+      "tool": "lucy_explain_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 0
+    },
+    "successReceipt": {
+      "sqlIssued": false,
+      "rows": null,
+      "executionMode": "plan_only",
+      "executed": false,
+      "detailPlanning": {
+        "available": true,
+        "mode": "grain_row_projection",
+        "grainOrigin": "governed_overlay",
+        "grainFields": [
+          "app_user_tail_dau_new_i_d.dt",
+          "app_user_tail_dau_new_i_d.group_id"
+        ],
+        "expandedDimensions": [
+          "app_user_tail_dau_new_i_d.dt",
+          "app_user_tail_dau_new_i_d.group_id",
+          "app_user_tail_dau_new_i_d.platform",
+          "app_user_tail_dau_new_i_d.pkg"
+        ]
+      }
+    }
+  },
+  {
+    "id": "FQ-07",
+    "arm": "LIM-01",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 398,
+    "rows": 1000,
+    "count": "2026-11-03",
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_fc5cda2c-bbb7-470c-b575-33f9ee77ac6a",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-07-LIM-01",
+    "audit": {
+      "trace_id": "trace_fc5cda2c-bbb7-470c-b575-33f9ee77ac6a",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 1000
+    }
+  },
+  {
+    "id": "FQ-07",
+    "arm": "LIM-02",
+    "who": "hive",
+    "tool": "lucy_query",
+    "ok": true,
+    "ms": 440,
+    "rows": 1000,
+    "count": "2026-11-02",
+    "outcome": "ok",
+    "reason": "allowed",
+    "traceId": "trace_cda95f81-0616-48c9-978b-1451b7d94e77",
+    "http": 200,
+    "rpcId": "2c1eb7e8-FQ-07-LIM-02",
+    "audit": {
+      "trace_id": "trace_cda95f81-0616-48c9-978b-1451b7d94e77",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": null,
+      "authorization_status": "allowed",
+      "execution_status": "succeeded",
+      "sqlIssued": 1
+    },
+    "successReceipt": {
+      "sqlIssued": true,
+      "rows": 1000
+    }
+  }
+]

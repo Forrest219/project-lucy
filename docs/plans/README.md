@@ -345,3 +345,5 @@ e Lucy 202608 Enterprise Governance & Observability iteration across Admin, Trac
 | [lucy-20261201-req0145-0141-multi-agent-parallel-plan.md](lucy-20261201-req0145-0141-multi-agent-parallel-plan.md) | v1.0 编排草案。REQ-0145／REQ-0141 双线泳道并行收口至 S5 的编排计划；执行状态以配对功能 Spec 与本批次执行记录为准；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 | [lucy-20261201-s3-nondocker-wave-plan.md](lucy-20261201-s3-nondocker-wave-plan.md) | v1.0。Wave 2 Docker 轨前的非 Docker 开发批次（REQ-0141 注入器扩展／探针 timing 透出／冻结参数断言＋Spec 状态对齐＋全量 lint）＋Coder Review Gate；T1/T2 已完成；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 | [lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-plan.md](lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-plan.md) | v1.0 追溯性补录。REQ-0142 当日确权-实现-UAT-S5 收口未单独落盘 Plan，本文件为 lint 配对形态补录，事实源为 Spec v1.3 与收口记录；S5｜功能合同已收口；≠ 可上线。 |
+
+- [无度量明细限定字段引用止血](lucy-20261210-mcp-qualified-detail-field-plan.md)

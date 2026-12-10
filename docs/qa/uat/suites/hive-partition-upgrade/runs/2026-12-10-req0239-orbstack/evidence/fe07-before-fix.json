@@ -1,0 +1,36 @@
+[
+  {
+    "id": "FE-07",
+    "attempt": 1,
+    "tool": "lucy_query",
+    "group": "FE",
+    "ms": 46,
+    "http": 200,
+    "result": "DENIED_OR_ERROR",
+    "reason": "definition_or_generation_unavailable",
+    "traceId": "trace_fb727227-4860-468f-81d4-408766e52fed"
+  },
+  {
+    "id": "FE-07-SHORT",
+    "attempt": 1,
+    "tool": "lucy_query",
+    "group": "FE",
+    "ms": 396,
+    "http": 200,
+    "result": "PASS",
+    "rows": 50,
+    "expected": 50,
+    "physicalCount": 1300
+  },
+  {
+    "id": "FE-07-EXPLAIN",
+    "attempt": 1,
+    "tool": "lucy_explain_query",
+    "group": "FE",
+    "ms": 43,
+    "http": 200,
+    "result": "DENIED_OR_ERROR",
+    "reason": "definition_or_generation_unavailable",
+    "available": false
+  }
+]

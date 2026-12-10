@@ -125,6 +125,7 @@ Policy / Guardrail 拒绝以 MCP tool result 的 `isError: true` 返回，并写
 | `invalid_arguments:<tool>:<field>` | Lucy 工具参数结构不满足 R1 契约，Proxy 层 fail-closed，且不得转发到上游 |
 | `invalid_arguments:lucy_query:filters_serialized_json_invalid` | JSON 字符串化 filter 无法严格解析；不请求上游 |
 | `invalid_arguments:lucy_query:order_by_conflict` | `order_by` 与兼容别名 `orderBy` 不一致；不静默选边 |
+| `invalid_arguments:<tool>:field_reference_format_unsupported` | 已通过权限检查的无业务度量明细传入带 schema 的字段引用。适用于 `lucy_query` 与 `lucy_explain_query`。使用已授权的 `sourceName.field` 重试，回执为 `fix_input/not_executed` |
 | `raw_query_forbidden` | 参数包含 `query` / `sql` raw string |
 | `table_forbidden:<table>` | 命中未授权表 |
 | `unknown_or_forbidden_connection:<connection>` | 连接不可见或未授权 |

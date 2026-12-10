@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0239 | FE-07 | 事故修复 | P1（不入既有核心分母） | 无度量明细的限定字段引用与错误回执 | S5｜ | v0.41.0（短期） | [正文](entries/REQ-0239-mcp-qualified-detail-field-reference.md) · [Spec](../specs/lucy-20261210-mcp-qualified-detail-field-spec.md) · [Plan](../plans/lucy-20261210-mcp-qualified-detail-field-plan.md) · [测试台](../qa/uat/INDEX.md#req-0239-orbstack)。长期方案待定。 |
 | REQ-0238 | — | 事故修复 | P1（不入既有核心分母） | `/api/version` 只读版本探测端点补齐（治理文档承诺的运维接触面 404） | S5｜ | v0.41.0 | [正文](entries/REQ-0238-api-version-endpoint-contract-fix.md)。2026-12-10 实测 404（文档契约与实现不一致，非回归）；委托人裁定方案 A 补齐实现；工程单测出口，无独立 Spec。 |
 | REQ-0237 | — | 需求 | P1（不入既有核心分母） | Hive 分区明细全量取数（纯 MCP 可续取，宽行可完成） | S2｜ | 待裁定 | [正文](entries/REQ-0237-hive-partition-complete-detail-retrieval.md) · [Spec](../specs/lucy-20261210-hive-partition-complete-detail-retrieval-spec.md) v1.0 · [Plan](../plans/lucy-20261210-hive-partition-complete-detail-retrieval-plan.md) · [UAT](../qa/uat/suites/hive-partition-upgrade/suite.md)。行为合同已冻结；不纳入 v0.41.0；支持形态附录回填前不得开发。 |
 | REQ-0236 | — | 事故修复 | P0（不入既有核心分母） | Hive 分区明细查询恢复（合法用户用原请求拿到首批明细） | S5｜ | v0.41.0 | [正文](entries/REQ-0236-hive-partition-detail-recovery.md) · [Spec](../specs/lucy-20261210-hive-partition-detail-recovery-spec.md) v1.3 · [Plan](../plans/lucy-20261210-hive-partition-detail-recovery-plan.md) · [UAT](../qa/uat/suites/hive-partition-upgrade/suite.md) PASS WITH FINDINGS（scoped）· [收口](../reviews/2026-12-10-req0236-s5-closure-record.md)。`mip exempt`；0237／LUCY-017 不在本条出口；内部故障细分归 REQ-0235 D2。 |

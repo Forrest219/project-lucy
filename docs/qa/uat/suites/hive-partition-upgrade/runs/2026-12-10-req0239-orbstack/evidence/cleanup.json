@@ -1,0 +1,32 @@
+[
+  {
+    "identity": "a",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "identity": "b",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "identity": "both",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "identity": "neither",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "identity": "row",
+    "status": 200,
+    "ok": true
+  },
+  {
+    "identity": "hive",
+    "status": 200,
+    "ok": true
+  }
+]

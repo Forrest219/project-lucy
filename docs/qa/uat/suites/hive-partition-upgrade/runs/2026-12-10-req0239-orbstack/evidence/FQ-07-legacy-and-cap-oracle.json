@@ -1,0 +1,26 @@
+{
+  "commit": "6d73688108015d644316bfc5efbd29744c6d6fc6",
+  "results": [
+    {
+      "name": "FQ-07-detail",
+      "legacyMainpath": 50,
+      "legacyDoris": 50
+    },
+    {
+      "name": "FQ-07-LIM-01",
+      "legacyMainpath": 1000,
+      "legacyDoris": 1000,
+      "oracleRows": 1300
+    },
+    {
+      "name": "FQ-07-LIM-02",
+      "legacyMainpath": 1000,
+      "legacyDoris": 1000,
+      "oracleRows": 1800
+    }
+  ],
+  "legacyErrorEnvelope": {
+    "isError": true,
+    "text": "Invalid arguments: invalid_arguments:lucy_query:field_reference_format_unsupported. 请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+  }
+}

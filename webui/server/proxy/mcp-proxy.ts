@@ -67,6 +67,8 @@ import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversati
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
+import { resolveCanonicalSourceKey } from "./acl.js";
+import { parseFilterStringField } from "./caliber-binding.js";
 import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
 import {
   redactQuestionText,
@@ -2035,6 +2037,39 @@ function semanticFieldRefParts(field: string): { source: string; column: string 
   const column = trimmed.slice(dot + 1).trim();
   if (!source || !column) return null;
   return { source, column };
+}
+
+const DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED = "field_reference_format_unsupported";
+
+async function qualifiedDetailFieldHint(args: unknown): Promise<string | undefined> {
+  if (!isPlainRecord(args) || hasNonEmptyLucyMeasures(args)
+    || !lucyDetailQueryEscapeEnabled() || !isFormedLucyDetailQuery(args)) return undefined;
+  const filters = Array.isArray(args.filters) ? args.filters : [args.filters];
+  const fieldRefs = ["dimensions", "order_by", "orderBy"].flatMap((key) => {
+    const value = args[key];
+    return Array.isArray(value) ? value : [];
+  }).concat(filters).flatMap((item) => {
+    const field = typeof item === "string" ? parseFilterStringField(item, true)
+      : isPlainRecord(item) ? item.field : undefined;
+    const parts = typeof field === "string" ? semanticFieldRefParts(field) : null;
+    return parts ? [parts] : [];
+  });
+  const qualifiedSources = fieldRefs.map(({ source }) => source).filter((source) => source.includes("."));
+  if (qualifiedSources.length === 0) return undefined;
+
+  const generalHint = "明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。";
+  if (typeof args.connectionId !== "string") return generalHint;
+  const [schema, name, extra] = qualifiedSources[0].toLowerCase().split(".");
+  if (extra !== undefined || !name
+    || fieldRefs.some(({ source }) => ![name, `${schema}.${name}`].includes(source.toLowerCase()))) {
+    return generalHint;
+  }
+  const sourceMap = await committedSourceMap().catch(() => null);
+  if (!sourceMap || sourceMap.compileError) return generalHint;
+  const short = await resolveCanonicalSourceKey(args.connectionId, name, { sourceMap });
+  return short?.schema.toLowerCase() === schema
+    ? "请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
+    : generalHint;
 }
 
 function firstDetailAnchorField(record: Record<string, unknown>): string | null {
@@ -6101,6 +6136,7 @@ async function handlePostTraced(
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
+      || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
       ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
       : undefined;
     const payload = recovery ? { ...(data ?? {}), recovery } : data;
@@ -6881,6 +6917,11 @@ async function buildDenialRepairPayload(
     // 既有 guardrails**。偏离 → `caliber_binding_violation`，**不转发上游**。
     // 口径校验基于**注入前**的原始 Agent 入参（行权限谓词不参与）。
     if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+      const formatHint = await qualifiedDetailFieldHint(toolArgs);
+      if (formatHint) {
+        await respondInvalidArguments(`invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`, formatHint);
+        return;
+      }
       const caliberGate = await checkCaliberBindingGate({
         identity,
         identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),

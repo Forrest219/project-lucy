@@ -378,12 +378,15 @@ export function requestedOrderByKeys(
  * 只接受「左操作数是限定字段键」的形式（`source.field`、`source.field = 'x'`）。
  * 其余（计算表达式、无法定位字段的文本）→ **不可解析** → violation（D7 ④）。
  */
-export function parseFilterStringField(text: string): string | null {
+export function parseFilterStringField(text: string, includeSchema = false): string | null {
   const trimmed = text.trim();
-  const match = trimmed.match(/^([A-Za-z_][\w]*\.[A-Za-z_][\w]*)\s*(=|<>|!=|>=|<=|>|<|\bnot\s+in\b|\bin\b|\blike\b)?/i);
+  const field = includeSchema
+    ? /^([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*){1,2})/
+    : /^([A-Za-z_][\w]*\.[A-Za-z_][\w]*)/;
+  const match = trimmed.match(field);
   if (!match) return null;
   const rest = trimmed.slice(match[0].length).trim();
-  if (rest.length > 0 && !match[2]) return null;
+  if (rest.length > 0 && !/^(?:=|<>|!=|>=|<=|>|<|not\s+in\b|in\b|like\b)/i.test(rest)) return null;
   return match[1];
 }
 

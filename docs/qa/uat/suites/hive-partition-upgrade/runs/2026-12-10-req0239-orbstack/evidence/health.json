@@ -1,0 +1,12 @@
+{
+  "gitSha": "cec7fc973d7d88e642f721f5278b7bc6c852b6d2",
+  "gitDirty": true,
+  "lucy": "0.41.0",
+  "ktx": "0.16.0",
+  "globalDegraded": false,
+  "otherLocalDegradedAgents": [
+    "dsim_igr_dorishivepart",
+    "dsim_int_dorishivepart"
+  ],
+  "testDegradedAgents": []
+}
