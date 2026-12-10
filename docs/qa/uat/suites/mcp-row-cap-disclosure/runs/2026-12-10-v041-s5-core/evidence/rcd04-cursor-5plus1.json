@@ -1,0 +1,117 @@
+{
+  "pages": [
+    {
+      "page": 1,
+      "rows": 1000,
+      "first": 20261208000001,
+      "last": 20261208001000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "partitionScan": {
+        "status": "filtered",
+        "mode": "filtered",
+        "keys": [
+          "dt"
+        ]
+      }
+    },
+    {
+      "page": 2,
+      "rows": 1000,
+      "first": 20261208001001,
+      "last": 20261208002000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "partitionScan": {
+        "status": "filtered",
+        "mode": "filtered",
+        "keys": [
+          "dt"
+        ]
+      }
+    },
+    {
+      "page": 3,
+      "rows": 1000,
+      "first": 20261208002001,
+      "last": 20261208003000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "partitionScan": {
+        "status": "filtered",
+        "mode": "filtered",
+        "keys": [
+          "dt"
+        ]
+      }
+    },
+    {
+      "page": 4,
+      "rows": 1000,
+      "first": 20261208003001,
+      "last": 20261208004000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "partitionScan": {
+        "status": "filtered",
+        "mode": "filtered",
+        "keys": [
+          "dt"
+        ]
+      }
+    },
+    {
+      "page": 5,
+      "rows": 1000,
+      "first": 20261208004001,
+      "last": 20261208005000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "partitionScan": {
+        "status": "filtered",
+        "mode": "filtered",
+        "keys": [
+          "dt"
+        ]
+      }
+    },
+    {
+      "page": 6,
+      "rows": 0,
+      "first": null,
+      "last": null,
+      "mayHaveMore": false,
+      "batchHint": null,
+      "partitionScan": {
+        "status": "filtered",
+        "mode": "filtered",
+        "keys": [
+          "dt"
+        ]
+      }
+    }
+  ],
+  "matchOracle": true,
+  "totalIds": 5000,
+  "unique": 5000
+}

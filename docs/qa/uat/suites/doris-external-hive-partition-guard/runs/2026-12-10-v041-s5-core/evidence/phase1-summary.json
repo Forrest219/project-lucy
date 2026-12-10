@@ -1,0 +1,30 @@
+{
+  "cases": {
+    "RCD-R0": "PASS",
+    "PGD-R0": "PASS",
+    "RCD-08": "PASS",
+    "RCD-01-clamp": "PASS",
+    "RCD-01-compliant": "PASS",
+    "RCD-01": "PASS",
+    "RCD-03": "PASS",
+    "RCD-02": "PASS",
+    "RCD-04": "PASS",
+    "PGD-01": "PASS",
+    "PGD-05": "PASS",
+    "PGD-06": "PASS",
+    "PGD-07": "PASS"
+  },
+  "notes": [
+    "PGD-07: empty IN may be rejected by query layer; OR arm is the primary unknown evidence",
+    "MCP compat SKIPPED (LUCY_MCP_COMPAT=0)",
+    "FUP cases NOT RUN (v0.45)"
+  ],
+  "runId": "2026-12-10-v041-s5-core",
+  "health": {
+    "ok": true,
+    "status": "ok",
+    "gitSha": "2cc268e804d7f79477abcda76f8db3eecb43c608",
+    "imageIdHint": null,
+    "ktxReady": true
+  }
+}

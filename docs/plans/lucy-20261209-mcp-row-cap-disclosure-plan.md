@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.4** |
 | 日期 / 功能编号 | 2026-12-09／**REQ-0221**（P1，不入既有核心分母） |
-| 状态 | S3｜v0.4 终稿已确权；开发授权已获得；测试台：**核心 PASS WITH FINDINGS**（0.41）／**FUP NOT RUN**（挂 `v0.45.0`，不作为 0.41 主线；2026-12-10）。**核心 UAT ≠ Spec 全量 SC 关闭；≠ 功能合同收口；≠ 可上线** |
+| 状态 | S5｜v0.4；功能合同已收口（2026-12-10，scoped：核心套件）。测试台核心 PASS WITH FINDINGS（[2026-12-10-v041-s5-core](../qa/uat/suites/mcp-row-cap-disclosure/runs/2026-12-10-v041-s5-core/report.md)）；FUP NOT RUN（挂 `v0.45.0`）。≠ 可上线 |
 | 授权边界 | 委托人 2026-12-09 明示授权开发（KSCC 实施，Cursor 拆解／评审／验收）；终稿确权已具备。仅限本 Plan 任务；未列入的改动须另行授权 |
 | 验收 | Spec `SC-01`–`SC-10` |
 | 关联 | [Spec](../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [需求正文](../backlog/entries/REQ-0221-mcp-row-cap-disclosure-and-batched-fetch.md) · [UAT 核心](../qa/uat/suites/mcp-row-cap-disclosure/suite.md) · [UAT FUP](../qa/uat/suites/mcp-row-cap-disclosure-fup/suite.md) · [REQ-0192](../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md) · [answer-verifiability Spec](../specs/lucy-20261107-answer-verifiability-spec.md) · [Spec 09](../../webui/docs/09-lucy-r1-mcp-tool-contract.md) |

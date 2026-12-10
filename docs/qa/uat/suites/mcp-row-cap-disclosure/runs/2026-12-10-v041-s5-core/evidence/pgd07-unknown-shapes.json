@@ -1,0 +1,20 @@
+[
+  {
+    "name": "string-or",
+    "partitionScan": {
+      "status": "unknown",
+      "mode": "unknown",
+      "keys": [
+        "dt"
+      ]
+    },
+    "isError": false,
+    "rows": 10
+  },
+  {
+    "name": "empty-in",
+    "partitionScan": null,
+    "isError": true,
+    "rows": 0
+  }
+]

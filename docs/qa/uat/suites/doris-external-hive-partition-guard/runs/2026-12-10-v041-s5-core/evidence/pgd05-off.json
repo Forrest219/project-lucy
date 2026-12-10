@@ -1,0 +1,33 @@
+{
+  "api": {
+    "ok": true,
+    "data": {
+      "mode": "off"
+    }
+  },
+  "get": {
+    "ok": true,
+    "data": {
+      "mode": "off"
+    }
+  },
+  "probe": {
+    "hasPartitionScan": false,
+    "rowCap": {
+      "requestedLimit": 5,
+      "effectiveLimit": 5,
+      "clamped": false,
+      "returnedRows": 5,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "partitionScan": null,
+    "rows": 5,
+    "isError": false
+  }
+}

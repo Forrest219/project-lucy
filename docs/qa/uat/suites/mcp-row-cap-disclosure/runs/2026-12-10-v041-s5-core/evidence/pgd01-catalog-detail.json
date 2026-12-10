@@ -1,0 +1,25 @@
+{
+  "detail": {
+    "connectionId": "doris-hive-part",
+    "schema": "repro_part",
+    "sourceName": "detail_dt",
+    "table": "repro_part.detail_dt",
+    "description": null,
+    "descriptionState": "missing",
+    "partitionStatus": "partitioned",
+    "partitionKeys": [
+      {
+        "name": "dt",
+        "position": 0,
+        "type": "string"
+      }
+    ]
+  },
+  "keys": [
+    {
+      "name": "dt",
+      "position": 0,
+      "type": "string"
+    }
+  ]
+}

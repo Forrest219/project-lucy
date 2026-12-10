@@ -6,13 +6,14 @@
 | 文档类型 / 版本 | 产品功能合同（MCP Proxy 响应契约＋数据问答运行时指导）／**v0.4** |
 | 日期 / 目标版本 | 2026-12-09／待委托人裁定 |
 | 功能编号 / 优先级 | **REQ-0221**／**P1（不入既有核心分母）** |
-| 阶段 | S3 |
-| 状态 | S3｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审）；开发授权已获得（委托人 2026-12-09；KSCC 实施，Cursor 拆解／评审／验收）；测试台：**核心套件 PASS WITH FINDINGS**（0.41 口径）／**FUP NOT RUN**（委托人 2026-12-10 批准拆套并授权 FUP 挂 **`v0.45.0`、不作为 0.41 主线**；[核心](../qa/uat/suites/mcp-row-cap-disclosure/suite.md)·[FUP](../qa/uat/suites/mcp-row-cap-disclosure-fup/suite.md)）。**0.41 只认核心 UAT；核心 UAT ≠ Spec 全量 SC-01–10 关闭；≠ 功能合同收口；≠ 可上线** |
+| 阶段 | S5 |
+| 收口范围 | scoped：核心套件 RCD-R0／01／02／03／04／08；不含 FUP（RCD-F03／05／06／07／08／09）、SC 余臂；FUP 挂 v0.45.0 |
+| 状态 | S5｜v0.4；功能合同已收口（2026-12-10，scoped：核心套件）。证据＝合入后跑次 [2026-12-10-v041-s5-core](../qa/uat/suites/mcp-row-cap-disclosure/runs/2026-12-10-v041-s5-core/report.md)（镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`）＋[收口记录](../reviews/2026-12-10-req0221-0222-s5-closure-record.md)。测试台核心 PASS WITH FINDINGS；FUP NOT RUN（挂 `v0.45.0`）。不入核心分母。≠ 可上线 |
 | 需求来源 | 委托人 2026-12-09 授权起草；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md)（客户 `v0.40.0` Q4、lab E6／E8）；[评审记录](../reviews/2026-12-09-rowcap-partition-guard-suite-codex-review.md) |
 | 实施主体 | 预期：`webui/server/proxy/answer-verifiability.ts`、`webui/server/proxy/mcp-proxy.ts`（含 `staticCoreRuleLines`）、`webui/server/proxy/query-limit-policy.ts`、`webui/config/data-qa-instructions.md`、`docs/specs/lucy-20261107-answer-verifiability-spec.md`（增补可选字段）、`webui/docs/09-lucy-r1-mcp-tool-contract.md`、`docs/user-guide/mcp-reference.html`（待开发授权后复核） |
 | 实施计划 | [Plan](../plans/lucy-20261209-mcp-row-cap-disclosure-plan.md) |
 | 需求正文 | [REQ-0221](../backlog/entries/REQ-0221-mcp-row-cap-disclosure-and-batched-fetch.md) |
-| 测试台 | [UAT-SUITE-MCP-ROW-CAP-DISCLOSURE](../qa/uat/suites/mcp-row-cap-disclosure/suite.md)（INDEX **NOT RUN**） |
+| 测试台 | [UAT-SUITE-MCP-ROW-CAP-DISCLOSURE](../qa/uat/suites/mcp-row-cap-disclosure/suite.md)（INDEX 核心 **PASS WITH FINDINGS**；FUP NOT RUN） |
 
 ### Changelog
 

@@ -1,0 +1,7 @@
+{
+  "hasRowCap": true,
+  "hasBatchHint": true,
+  "hasMayHaveMore": true,
+  "hasPartitionScan": false,
+  "length": 11957
+}

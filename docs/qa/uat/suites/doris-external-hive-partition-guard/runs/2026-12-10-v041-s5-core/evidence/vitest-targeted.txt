@@ -1,0 +1,11 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+(node:78791) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [EventEmitter]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  8 passed (8)
+      Tests  180 passed (180)
+   Start at  10:05:15
+   Duration  3.01s (transform 3.38s, setup 1.51s, import 2.79s, tests 3.06s, environment 1ms)
+
