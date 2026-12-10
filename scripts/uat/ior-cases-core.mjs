@@ -17,7 +17,8 @@ export const wideDims = (source) => Array.from({ length: WIDE_DIM_COUNT }, (_, i
 /** Spec 新列（D6／D8／D1／§2.1）；缺任一即 schema 前置 FAIL。 */
 export const REQUIRED_NEW_COLUMNS = [
   "args_exec", "attempts", "sql_text", "sql_sent", "sql_exec", "sql_missing_reason", "error_detail_replaced",
-  "operation_id", "ingress_kind", "direct_write", "av_sources_json", "av_caliber_ref_json", "av_cutoff_status"
+  "operation_id", "ingress_kind", "direct_write", "av_sources_json", "av_caliber_ref_json", "av_cutoff_status",
+  "sql_original_bytes", "sql_sha256", "response_columns_json", "next_step_kind"
 ];
 
 /** Plan 步骤 0 已锁结论（Spec 附录 A，静态）；活体复现由 IOR-03／IOR-05 复核。 */
@@ -216,21 +217,23 @@ export async function ior02(ctx) {
   checks.push(cond("B_dbl_statement_captured", Boolean(actual), "dbl_statement_not_captured", { statements: stmts.length }));
   if (!actual) return caseResult("IOR-02", checks);
   checks.push(cond("B_precondition_sql_over_256KiB", actual.bytes > SQL_MAX_BYTES, "fixture_L_sql_not_over_256KiB", { dblBytes: actual.bytes }));
-  const exp = expectedSql(actual.sql);
+  // Spec D8：`sql_text` 取 KTX `structuredContent.sql`（Agent 收到的 SQL），不取 MySQL general log；DBL 只证明大 SELECT 确实发生。
+  const clientSql = callB.payload.parsed?.sql ?? callB.payload.structured?.sql;
+  checks.push(cond("B_client_received_sql", typeof clientSql === "string" && clientSql.length > 0, "client_sql_absent_in_ktx_response", {}));
+  if (typeof clientSql !== "string" || clientSql.length === 0) return caseResult("IOR-02", checks);
+  const exp = expectedSql(clientSql);
   checks.push(cond("B_sql_text_recorded", typeof rowB?.sql_text === "string" && rowB.sql_text.length > 0, "sql_text_absent", { sql_missing_reason: rowB?.sql_missing_reason, sql_sent: rowB?.sql_sent }));
   if (typeof rowB?.sql_text === "string" && rowB.sql_text.length > 0) {
-    checks.push(cond("B_sql_text_equals_dbl_capped_prefix", rowB.sql_text === exp.stored, "sql_text_differs_from_dbl_statement_cap", { storedBytes: Buffer.byteLength(rowB.sql_text), dblBytes: actual.bytes, capBytes: SQL_MAX_BYTES }));
+    checks.push(cond("B_sql_text_equals_client_sql_capped_prefix", rowB.sql_text === exp.stored, "sql_text_differs_from_client_sql_cap", { storedBytes: Buffer.byteLength(rowB.sql_text), clientBytes: exp.bytes, capBytes: SQL_MAX_BYTES }));
   }
-  const cols = ctx.columns.filter((c) => /sql.*(original|bytes|sha)|(original|bytes|sha).*sql/i.test(c));
-  if (cols.length === 0) {
+  const metaCols = ["sql_original_bytes", "sql_sha256"];
+  if (!metaCols.every((c) => ctx.columns.includes(c))) {
     checks.push(fail("B_original_bytes_sha_recorded", "sql_original_bytes_sha_columns_absent", { want: { bytes: exp.bytes, sha256: exp.sha256 }, note: "Spec D7：截断时另记原始字节数与 SHA-256；access_log 无对应列" }));
   } else {
-    const extra = sqliteRows(cfg.container, "audit", `SELECT ${cols.join(",")} FROM access_log WHERE request_id=?`, [ridB])[0] ?? {};
-    const vals = Object.values(extra).map(String);
-    checks.push(cond("B_original_bytes_sha_recorded", vals.includes(String(exp.bytes)) && vals.includes(exp.sha256), "sql_original_bytes_sha_mismatch", { got: extra, want: { bytes: exp.bytes, sha256: exp.sha256 } }));
+    const extra = sqliteRows(cfg.container, "audit", `SELECT ${metaCols.join(",")} FROM access_log WHERE request_id=?`, [ridB])[0] ?? {};
+    checks.push(cond("B_original_bytes_sha_recorded", Number(extra.sql_original_bytes) === exp.bytes && extra.sql_sha256 === exp.sha256, "sql_original_bytes_sha_mismatch", { got: extra, want: { bytes: exp.bytes, sha256: exp.sha256 } }));
   }
-  const clientSql = callB.payload.parsed?.sql ?? callB.payload.structured?.sql;
-  checks.push(info("B_client_received_sql_sha_vs_dbl", { clientSha: clientSql ? sha256Hex(clientSql) : null, dblSha: actual.sha256, equal: clientSql ? sha256Hex(clientSql) === actual.sha256 : null }));
+  checks.push(info("B_dbl_vs_client_sql", { clientSha: exp.sha256, dblSha: actual.sha256, dblBytes: actual.bytes, equal: exp.sha256 === actual.sha256 }));
   return caseResult("IOR-02", checks, { facts: { argsExpected: { bytes: expA.bytes, sha256: expA.sha256 }, sqlExpected: { bytes: exp.bytes, sha256: exp.sha256 } } });
 }
 

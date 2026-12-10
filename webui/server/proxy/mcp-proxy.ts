@@ -153,6 +153,7 @@ import {
 } from "../trace/evidence.js";
 import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
 import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
+import { extractOutputSummaryFields, extractOutputSummaryFromBody } from "../audit/output-summary.js";
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
@@ -4127,13 +4128,17 @@ async function maybeWriteHiveDivertedResponse(input: {
     )),
     // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
     sqlText: hiveSqlFields.sqlText?.text ?? null,
+    sqlOriginalBytes: hiveSqlFields.sqlText?.originalBytes ?? null,
+    sqlSha256: hiveSqlFields.sqlText?.sha256 ?? null,
     sqlMissingReason: hiveSqlFields.sqlMissingReason,
     sqlSent: hiveSqlFields.sqlSent,
     sqlExec: hiveSqlFields.sqlExec,
     // REQ-0219 §2.1 — 输出摘要白名单
     errorDetailReplaced: hiveErrorDetailReplaced || undefined,
     // REQ-0219 §2.1 — answer_verifiability 逐字段重建（Hive 成功 lucy_query）
-    ...(!hiveOutcomeError && input.toolName === "lucy_query" ? extractAvAuditFields(responseBody) : {})
+    ...(!hiveOutcomeError && input.toolName === "lucy_query" ? extractAvAuditFields(responseBody) : {}),
+    // REQ-0219 D10 — 列名类型、Lucy 自生成 next_step 类型
+    ...(!hiveOutcomeError ? extractOutputSummaryFromBody(responseBody) : {})
   });
   recordMcpTraceForTool({
     traceId: input.traceId,
@@ -5605,13 +5610,17 @@ async function writeLucySemanticResponse(
     ...(await auditMeta(identity, withUpstreamSessionNote(decisionReason, session))),
     // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
     sqlText: sqlFields.sqlText?.text ?? null,
+    sqlOriginalBytes: sqlFields.sqlText?.originalBytes ?? null,
+    sqlSha256: sqlFields.sqlText?.sha256 ?? null,
     sqlMissingReason: sqlFields.sqlMissingReason,
     sqlSent: sqlFields.sqlSent,
     sqlExec: sqlFields.sqlExec,
     // REQ-0219 §2.1 — 输出摘要白名单
     errorDetailReplaced: errorDetailReplaced || undefined,
     // REQ-0219 §2.1 — answer_verifiability 逐字段重建（只在成功 lucy_query 时存在）
-    ...(toolName === "lucy_query" && outcome === "ok" ? extractAvAuditFields(body) : {})
+    ...(toolName === "lucy_query" && outcome === "ok" ? extractAvAuditFields(body) : {}),
+    // REQ-0219 D10 — 列名类型、Lucy 自生成 next_step 类型（取已发给 Agent 的响应）
+    ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
   recordMcpTraceForTool({

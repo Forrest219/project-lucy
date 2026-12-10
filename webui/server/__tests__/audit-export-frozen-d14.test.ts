@@ -144,7 +144,12 @@ describe("REQ-0219 D14 — export unchanged (SC-11)", () => {
       requestId: "new-field-call",
       operationId: "mcp_new_field_op",
       ingressKind: "tools_call",
-      attempts: [{ target: "KTX", via: "direct", result: "sent" }]
+      attempts: [{ target: "KTX", via: "direct", result: "sent" }],
+      sqlText: "SELECT leak_probe_sql",
+      sqlOriginalBytes: 20,
+      sqlSha256: "a".repeat(64),
+      responseColumnsJson: JSON.stringify([{ name: "leak_probe_col", type: "INT" }]),
+      nextStepKind: "empty_result"
     } as Parameters<typeof writeLog>[0]);
     const { buildServer } = await import("../index");
     const app = buildServer();
@@ -155,8 +160,11 @@ describe("REQ-0219 D14 — export unchanged (SC-11)", () => {
         .expect(200);
       const header = response.text.split("\n")[0] ?? "";
       expect(sha(header)).toBe(CALLS_HEADER_SHA);
-      for (const forbidden of ["operation_id", "ingress_kind", "attempts", "args_exec", "sql_text", "sql_sent"]) {
+      for (const forbidden of ["operation_id", "ingress_kind", "attempts", "args_exec", "sql_text", "sql_sent", "sql_original_bytes", "sql_sha256", "response_columns_json", "next_step_kind"]) {
         expect(header.split(",")).not.toContain(forbidden);
+      }
+      for (const probe of ["leak_probe_sql", "leak_probe_col"]) {
+        expect(response.text).not.toContain(probe);
       }
     } finally {
       await app.close();
