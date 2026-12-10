@@ -166,8 +166,15 @@ export function ktxCommands(lucyContainer) {
  */
 export function hiveMountedInContainer(lucyContainer) {
   if (!onHiveNetwork(lucyContainer)) return false;
+  // Hive lives in hive-connections.yaml only — KTX 0.16 rejects driver:hive in ktx.yaml.
   try {
-    docker(["exec", lucyContainer, "sh", "-c", `grep -q '${HIVE_CONN}:' /data/lucy/ktx.yaml`]);
+    docker([
+      "exec",
+      lucyContainer,
+      "sh",
+      "-c",
+      `grep -q '${HIVE_CONN}:' /data/lucy/webui/config/hive-connections.yaml`
+    ]);
     return true;
   } catch {
     return false;
