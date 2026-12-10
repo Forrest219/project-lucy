@@ -8,6 +8,10 @@
 | 夹具 | [共享夹具](fixtures.md) |
 | 判定 | [正式跑次](runs/2026-12-10-formal-hive-upgrade/report.md) **PASS WITH FINDINGS（scoped REQ-0236）**；HPT／REQ-0237 仍 BLOCKED，见[测试台](../../INDEX.md) · [S5 收口](../../../../reviews/2026-12-10-req0236-s5-closure-record.md) |
 
+## 现场历史调用补充取证
+
+委托人指定 hezhou MCP 的[2026-12-10 历史调用复现](runs/2026-12-10-hezhou-history-replay/report.md)：六张真实历史失败原表，同形态补入日期，5 成功、1 Timeout（DQC 抽检 FAIL）；原日期被脱敏，精确原参数重放 BLOCKED。此项独立于下述 HDR/HPT 功能合同验收，不改写既有 scoped 结论。
+
 ## 执行顺序与结果
 
 1. 先跑原请求恢复的 Day-0，记录复现基线、保卷升级候选和同一身份原请求的结果。P0 为「这次 Hive 事故已恢复」的产品验收口径。现场故障归因未确认时，独立记录 LUCY-017 状态。

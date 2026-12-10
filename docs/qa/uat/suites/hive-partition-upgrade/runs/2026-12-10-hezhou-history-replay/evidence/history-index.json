@@ -1,0 +1,931 @@
+{
+  "createdAt": "2026-12-10T21:24:30.356518+08:00",
+  "turn_count": 270,
+  "error_turn_count": 52,
+  "sampled_failed_calls": [
+    {
+      "inquiryNo": "36521",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_206854",
+        "accessLogId": 206856,
+        "ts": "2026-12-09T08:24:49.795Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "ods.ods_ad_system_op_log"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 35868,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(ods_ad_system_op_log.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "ods_ad_system_op_log.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_05ebe58c-5c5b-479c-af98-7fbdd4622e0f"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_36521.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "36750",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_207927",
+        "accessLogId": 207929,
+        "ts": "2026-12-09T11:20:29.317Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "ods.ods_ocpx_register"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 35523,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(ods_ocpx_register.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "ods_ocpx_register.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_079107cd-090c-4c3e-9eaa-586e834cfa2f"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_36750.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "36879",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_208643",
+        "accessLogId": 208644,
+        "ts": "2026-12-09T13:42:05.395Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "ods.commonlog_android"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 35256,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(commonlog_android.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 2,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "commonlog_android.stat_date",
+                "op": "in",
+                "valueCount": 2
+              },
+              {
+                "kind": "structured",
+                "field": "commonlog_android.stat_time",
+                "op": "in",
+                "valueCount": 1
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Cancelled\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_b1a89281-702d-4f40-8e29-8efe252d957f"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_36879.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "36938",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_208855",
+        "accessLogId": 208864,
+        "ts": "2026-12-09T14:21:41.381Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "rpt.rpt_topon_banner_apru_data"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 37752,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(rpt_topon_banner_apru_data.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "rpt_topon_banner_apru_data.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Cancelled\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_0b5e24df-05a8-4f17-840c-bbae6c2f2ee5"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_36938.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "37049",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_209201",
+        "accessLogId": 209206,
+        "ts": "2026-12-09T15:51:21.122Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "ods.ods_ad_contract_daily_income"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 35315,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(ods_ad_contract_daily_income.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "ods_ad_contract_daily_income.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_62641184-4ebe-46e1-a1ae-26bae549049e"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_37049.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "37745",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_211442",
+        "accessLogId": 211443,
+        "ts": "2026-12-10T01:54:05.138Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "ods.ods_ocpx_monitor"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 36208,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(ods_ocpx_monitor.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "ods_ocpx_monitor.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_5095f6ef-0a58-4043-8baa-341e4b791c56"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_37745.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "38023",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_212439",
+        "accessLogId": 212442,
+        "ts": "2026-12-10T04:16:30.093Z",
+        "connectionId": "hive-jd",
+        "tables": [
+          "odm.odm_ocpx_statistics_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 33675,
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "count(odm_ocpx_statistics_i_d.dt)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "odm_ocpx_statistics_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_c10656da-d774-41da-bb4c-801f7ccad916"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_38023.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "38085",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_212697",
+        "accessLogId": 212700,
+        "ts": "2026-12-10T05:09:37.279Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "ods.ods_ocpx_statistics"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 38181,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(ods_ocpx_statistics.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "ods_ocpx_statistics.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_5273ba1a-a572-4145-8924-6ed51671d183"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_38085.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "38552",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_214855",
+        "accessLogId": 214860,
+        "ts": "2026-12-10T06:47:31.313Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "dm.dm_uid_detail_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 36353,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(dm_uid_detail_i_d.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "dm_uid_detail_i_d.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_4604b1a8-0b1a-4973-a8fa-bb3aec881b4d"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_38552.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "38789",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_215784",
+        "accessLogId": 215785,
+        "ts": "2026-12-10T07:10:06.803Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "da_moji.nyt_deeplink_recall_detail_1d"
+        ],
+        "decisionReason": "upstream_unavailable",
+        "durationMs": 2365,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(nyt_deeplink_recall_detail_1d.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "nyt_deeplink_recall_detail_1d.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1,
+          "budgetSettlement": {
+            "clientDisconnected": true,
+            "failedKind": "upstream_disconnect"
+          }
+        },
+        "errorDetail": "upstream_unavailable:aborted",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_cd120f47-e145-4297-94e0-4c8a74a0f54d"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_38789.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39255",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_218101",
+        "accessLogId": 218109,
+        "ts": "2026-12-10T08:07:32.244Z",
+        "connectionId": "marketingapi",
+        "tables": [
+          "jipaas_poc.oppo_ad_detail_data_query1"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 5849,
+        "argsSummary": {
+          "connectionId": "marketingapi",
+          "dimensions": [
+            {
+              "field": "oppo_ad_detail_data_query1.ftime"
+            },
+            {
+              "field": "oppo_ad_detail_data_query1.owner_id"
+            },
+            {
+              "field": "oppo_ad_detail_data_query1.groupByColumn"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 3,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "oppo_ad_detail_data_query1.ftime",
+                "op": "in",
+                "valueCount": 1
+              },
+              {
+                "kind": "structured",
+                "field": "oppo_ad_detail_data_query1.owner_id",
+                "op": "in",
+                "valueCount": 1
+              },
+              {
+                "kind": "structured",
+                "field": "oppo_ad_detail_data_query1.time_level",
+                "op": "eq",
+                "valueCount": 1
+              }
+            ]
+          },
+          "measures": {
+            "kind": "array",
+            "truncated": true,
+            "bytes": 968,
+            "count": 11
+          },
+          "order_by": [
+            {
+              "field": "oppo_ad_detail_data_query1.ftime",
+              "direction": "asc"
+            }
+          ],
+          "limit": 80
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"Table 'jipaas_poc.oppo_ad_detail_data_query1' doesn't exist\"}]",
+        "clientName": "codex-mcp-client",
+        "traceId": "trace_4f0a496b-df52-4bc7-aaa5-df83cdae4a10"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39255.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39281",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_218256",
+        "accessLogId": 218262,
+        "ts": "2026-12-10T08:15:09.619Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "dw.dw_user_register_a_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 38863,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(dw_user_register_a_d.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "dw_user_register_a_d.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_142a4b66-583c-4cf9-938f-c554189f304c"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39281.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39824",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221077",
+        "accessLogId": 221078,
+        "ts": "2026-12-10T09:55:03.948Z",
+        "connectionId": "hive-jd",
+        "tables": [
+          "app.app_ad_feed_ad_word_cloud_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 7052,
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "count(app_ad_feed_ad_word_cloud_i_d.dt)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"Connection lost: The server closed the connection.\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_e0cc497a-4814-4bee-b1f7-6dc7ea44c209"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39824.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39825",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221082",
+        "accessLogId": 221083,
+        "ts": "2026-12-10T09:55:21.054Z",
+        "connectionId": "hive-jd",
+        "tables": [
+          "app.app_ad_feed_ad_word_cloud_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 12937,
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "count(app_ad_feed_ad_word_cloud_i_d.dt)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"connect ETIMEDOUT\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_672faf6f-7146-45fc-bf01-ec737db6a60b"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39825.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39875",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221331",
+        "accessLogId": 221337,
+        "ts": "2026-12-10T10:02:12.068Z",
+        "connectionId": "hive-jd",
+        "tables": [
+          "app.app_ad_inner_page_stock_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 34978,
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "count(app_ad_inner_page_stock_i_d.dt)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_ad_inner_page_stock_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_26dc79a4-35be-454b-a029-fe3e2b562f33"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39875.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39877",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221332",
+        "accessLogId": 221345,
+        "ts": "2026-12-10T10:02:17.670Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "rpt.rpt_feed_ad_video_stock"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 36732,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(rpt_feed_ad_video_stock.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "rpt_feed_ad_video_stock.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_8389480b-f489-4952-b9ed-64d77d55b519"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39877.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39880",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221358",
+        "accessLogId": 221381,
+        "ts": "2026-12-10T10:03:06.607Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "rpt.rpt_feed_ad_video_stock"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 40295,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(rpt_feed_ad_video_stock.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "rpt_feed_ad_video_stock.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_be205c45-d0ac-4fce-b6f2-d870a9091c58"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39880.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39881",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221362",
+        "accessLogId": 221380,
+        "ts": "2026-12-10T10:03:06.439Z",
+        "connectionId": "hive-jd",
+        "tables": [
+          "app.app_ad_inner_page_stock_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 36741,
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "count(app_ad_inner_page_stock_i_d.dt)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_ad_inner_page_stock_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_e4e1313d-79d7-4764-b02e-f4bc9299e5ab"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39881.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39890",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221391",
+        "accessLogId": 221408,
+        "ts": "2026-12-10T10:03:56.349Z",
+        "connectionId": "hive-1",
+        "tables": [
+          "rpt.rpt_feed_ad_video_stock"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 37665,
+        "argsSummary": {
+          "connectionId": "hive-1",
+          "measures": [
+            {
+              "expr": "count(rpt_feed_ad_video_stock.stat_date)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "rpt_feed_ad_video_stock.stat_date",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_8761fb77-1f9a-4e17-a0f3-3e5496781d32"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39890.json",
+      "partition_values_recovered": false
+    },
+    {
+      "inquiryNo": "39974",
+      "agent": "Claudecode-hz",
+      "original_question": null,
+      "original_question_note": "未上报问询原文",
+      "original_call": {
+        "turnId": "inf_Claudecode-hz_221740",
+        "accessLogId": 221757,
+        "ts": "2026-12-10T10:13:51.898Z",
+        "connectionId": "hive-jd",
+        "tables": [
+          "sdm.sdm_ad_all_user_roi_rven_i_d"
+        ],
+        "decisionReason": "upstream_error",
+        "durationMs": 36130,
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "count(sdm_ad_all_user_roi_rven_i_d.dt)",
+              "name": "dqc_partition_row_count"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1
+        },
+        "errorDetail": "[{\"type\":\"text\",\"text\":\"errCode = 2, detailMessage = Timeout\"}]",
+        "clientName": "data-kitchen-qa",
+        "traceId": "trace_db80453d-754e-4554-a8c4-3d97392c1b41"
+      },
+      "raw_turn_file": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turn-details-hz/hz_39974.json",
+      "partition_values_recovered": false
+    }
+  ],
+  "scope_note": "20 笔已取明细的失败抽样，不代表 52 条错误全部；真实问句与日期值不可恢复。",
+  "source_file_sha256": {
+    "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/turns-export-168h.csv": "2953632cc6b8dacb158f05b0a0fc052f764432c2b10a9d3a934da134d0b1cc88",
+    "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/evidence/hezhou-audit/hezhou-upstream-error-calls.json": "7240f0997d092f466081a44c85135e98eeb3ec1fd4439ab105053e3c5426168d"
+  }
+}

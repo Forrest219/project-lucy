@@ -1,0 +1,549 @@
+{
+  "session": "mcp-hezhou (mcp__lucy_hezhou)",
+  "deployedLucyVersion": "not verified",
+  "deployedGitSha": "not verified",
+  "queryDateValues": [
+    "2026-12-08",
+    "2026-12-09"
+  ],
+  "originalDateValuesRecovered": false,
+  "records": [
+    {
+      "id": "HZ-39881",
+      "historicalInquiry": 39881,
+      "historicalAccessLogId": 221380,
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "hive-jd",
+        "measures": [
+          {
+            "expr": "count(app_ad_inner_page_stock_i_d.dt)",
+            "name": "dqc_partition_row_count"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_ad_inner_page_stock_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 1
+      },
+      "comparison": "same_table_shape_with_substituted_dates",
+      "dateValuesOriginal": false,
+      "startedAt": "2026-12-10T13:24:39.483Z",
+      "durationMs": 111305,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"hive-jd\",\"schema\":\"app\",\"sourceName\":\"app_ad_inner_page_stock_i_d\",\"table\":\"app.app_ad_inner_page_stock_i_d\",\"display\":\"hive-jd.app.app_ad_inner_page_stock_i_d\"}],\"caliber\":{\"measures\":[\"dqc_partition_row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"app_ad_inner_page_stock_i_d.dt\",\"op\":\"in\",\"valueRedacted\":true,\"valueLength\":21}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"hive-jd\",\"dialect\":\"mysql\",\"headers\":[\"dqc_partition_row_count\"],\"rows\":[[8458]],\"totalRows\":1,\"sql\":\"SELECT COUNT(app_ad_inner_page_stock_i_d.dt) AS dqc_partition_row_count FROM app.app_ad_inner_page_stock_i_d AS app_ad_inner_page_stock_i_d WHERE app_ad_inner_page_stock_i_d.dt IN ('2026-12-08', '2026-12-09') LIMIT 1\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "hive-jd",
+                "schema": "app",
+                "sourceName": "app_ad_inner_page_stock_i_d",
+                "table": "app.app_ad_inner_page_stock_i_d",
+                "display": "hive-jd.app.app_ad_inner_page_stock_i_d"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "dqc_partition_row_count"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [
+                {
+                  "form": "structured",
+                  "field": "app_ad_inner_page_stock_i_d.dt",
+                  "op": "in",
+                  "valueRedacted": true,
+                  "valueLength": 21
+                }
+              ],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "hive-jd",
+          "dialect": "mysql",
+          "headers": [
+            "dqc_partition_row_count"
+          ],
+          "rows": [
+            [
+              8458
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT COUNT(app_ad_inner_page_stock_i_d.dt) AS dqc_partition_row_count FROM app.app_ad_inner_page_stock_i_d AS app_ad_inner_page_stock_i_d WHERE app_ad_inner_page_stock_i_d.dt IN ('2026-12-08', '2026-12-09') LIMIT 1"
+        }
+      }
+    },
+    {
+      "id": "HZ-39880",
+      "historicalInquiry": 39880,
+      "historicalAccessLogId": 221381,
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "hive-1",
+        "measures": [
+          {
+            "expr": "count(rpt_feed_ad_video_stock.stat_date)",
+            "name": "dqc_partition_row_count"
+          }
+        ],
+        "filters": [
+          {
+            "field": "rpt_feed_ad_video_stock.stat_date",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 1
+      },
+      "comparison": "same_table_shape_with_substituted_dates",
+      "dateValuesOriginal": false,
+      "startedAt": "2026-12-10T13:26:40.150Z",
+      "durationMs": 11819,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"hive-1\",\"schema\":\"rpt\",\"sourceName\":\"rpt_feed_ad_video_stock\",\"table\":\"rpt.rpt_feed_ad_video_stock\",\"display\":\"hive-1.rpt.rpt_feed_ad_video_stock\"}],\"caliber\":{\"measures\":[\"dqc_partition_row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"rpt_feed_ad_video_stock.stat_date\",\"op\":\"in\",\"valueRedacted\":true,\"valueLength\":21}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"hive-1\",\"dialect\":\"mysql\",\"headers\":[\"dqc_partition_row_count\"],\"rows\":[[15254]],\"totalRows\":1,\"sql\":\"SELECT COUNT(rpt_feed_ad_video_stock.stat_date) AS dqc_partition_row_count FROM rpt.rpt_feed_ad_video_stock AS rpt_feed_ad_video_stock WHERE rpt_feed_ad_video_stock.stat_date IN ('2026-12-08', '2026-12-09') LIMIT 1\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "hive-1",
+                "schema": "rpt",
+                "sourceName": "rpt_feed_ad_video_stock",
+                "table": "rpt.rpt_feed_ad_video_stock",
+                "display": "hive-1.rpt.rpt_feed_ad_video_stock"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "dqc_partition_row_count"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [
+                {
+                  "form": "structured",
+                  "field": "rpt_feed_ad_video_stock.stat_date",
+                  "op": "in",
+                  "valueRedacted": true,
+                  "valueLength": 21
+                }
+              ],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "hive-1",
+          "dialect": "mysql",
+          "headers": [
+            "dqc_partition_row_count"
+          ],
+          "rows": [
+            [
+              15254
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT COUNT(rpt_feed_ad_video_stock.stat_date) AS dqc_partition_row_count FROM rpt.rpt_feed_ad_video_stock AS rpt_feed_ad_video_stock WHERE rpt_feed_ad_video_stock.stat_date IN ('2026-12-08', '2026-12-09') LIMIT 1"
+        }
+      }
+    },
+    {
+      "id": "HZ-36750",
+      "historicalInquiry": 36750,
+      "historicalAccessLogId": 207929,
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "hive-1",
+        "measures": [
+          {
+            "expr": "count(ods_ocpx_register.stat_date)",
+            "name": "dqc_partition_row_count"
+          }
+        ],
+        "filters": [
+          {
+            "field": "ods_ocpx_register.stat_date",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 1
+      },
+      "comparison": "same_table_shape_with_substituted_dates",
+      "dateValuesOriginal": false,
+      "startedAt": "2026-12-10T13:26:58.900Z",
+      "durationMs": 14530,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"hive-1\",\"schema\":\"ods\",\"sourceName\":\"ods_ocpx_register\",\"table\":\"ods.ods_ocpx_register\",\"display\":\"hive-1.ods.ods_ocpx_register\"}],\"caliber\":{\"measures\":[\"dqc_partition_row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"ods_ocpx_register.stat_date\",\"op\":\"in\",\"valueRedacted\":true,\"valueLength\":21}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"hive-1\",\"dialect\":\"mysql\",\"headers\":[\"dqc_partition_row_count\"],\"rows\":[[103159]],\"totalRows\":1,\"sql\":\"SELECT COUNT(ods_ocpx_register.stat_date) AS dqc_partition_row_count FROM ods.ods_ocpx_register AS ods_ocpx_register WHERE ods_ocpx_register.stat_date IN ('2026-12-08', '2026-12-09') LIMIT 1\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "hive-1",
+                "schema": "ods",
+                "sourceName": "ods_ocpx_register",
+                "table": "ods.ods_ocpx_register",
+                "display": "hive-1.ods.ods_ocpx_register"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "dqc_partition_row_count"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [
+                {
+                  "form": "structured",
+                  "field": "ods_ocpx_register.stat_date",
+                  "op": "in",
+                  "valueRedacted": true,
+                  "valueLength": 21
+                }
+              ],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "hive-1",
+          "dialect": "mysql",
+          "headers": [
+            "dqc_partition_row_count"
+          ],
+          "rows": [
+            [
+              103159
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT COUNT(ods_ocpx_register.stat_date) AS dqc_partition_row_count FROM ods.ods_ocpx_register AS ods_ocpx_register WHERE ods_ocpx_register.stat_date IN ('2026-12-08', '2026-12-09') LIMIT 1"
+        }
+      }
+    },
+    {
+      "id": "HZ-38085",
+      "historicalInquiry": 38085,
+      "historicalAccessLogId": 212700,
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "hive-1",
+        "measures": [
+          {
+            "expr": "count(ods_ocpx_statistics.stat_date)",
+            "name": "dqc_partition_row_count"
+          }
+        ],
+        "filters": [
+          {
+            "field": "ods_ocpx_statistics.stat_date",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 1
+      },
+      "comparison": "same_table_shape_with_substituted_dates",
+      "dateValuesOriginal": false,
+      "startedAt": "2026-12-10T13:27:20.474Z",
+      "durationMs": 36064,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "errCode = 2, detailMessage = Timeout"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "id": "HZ-39825",
+      "historicalInquiry": 39825,
+      "historicalAccessLogId": 221083,
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "hive-jd",
+        "measures": [
+          {
+            "expr": "count(app_ad_feed_ad_word_cloud_i_d.dt)",
+            "name": "dqc_partition_row_count"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 1
+      },
+      "comparison": "same_table_shape_with_substituted_dates",
+      "dateValuesOriginal": false,
+      "startedAt": "2026-12-10T13:28:07.547Z",
+      "durationMs": 3201,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"hive-jd\",\"schema\":\"app\",\"sourceName\":\"app_ad_feed_ad_word_cloud_i_d\",\"table\":\"app.app_ad_feed_ad_word_cloud_i_d\",\"display\":\"hive-jd.app.app_ad_feed_ad_word_cloud_i_d\"}],\"caliber\":{\"measures\":[\"dqc_partition_row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"app_ad_feed_ad_word_cloud_i_d.dt\",\"op\":\"in\",\"valueRedacted\":true,\"valueLength\":21}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"hive-jd\",\"dialect\":\"mysql\",\"headers\":[\"dqc_partition_row_count\"],\"rows\":[[14]],\"totalRows\":1,\"sql\":\"SELECT COUNT(app_ad_feed_ad_word_cloud_i_d.dt) AS dqc_partition_row_count FROM app.app_ad_feed_ad_word_cloud_i_d AS app_ad_feed_ad_word_cloud_i_d WHERE app_ad_feed_ad_word_cloud_i_d.dt IN ('2026-12-08', '2026-12-09') LIMIT 1\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "hive-jd",
+                "schema": "app",
+                "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+                "table": "app.app_ad_feed_ad_word_cloud_i_d",
+                "display": "hive-jd.app.app_ad_feed_ad_word_cloud_i_d"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "dqc_partition_row_count"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [
+                {
+                  "form": "structured",
+                  "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+                  "op": "in",
+                  "valueRedacted": true,
+                  "valueLength": 21
+                }
+              ],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "hive-jd",
+          "dialect": "mysql",
+          "headers": [
+            "dqc_partition_row_count"
+          ],
+          "rows": [
+            [
+              14
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT COUNT(app_ad_feed_ad_word_cloud_i_d.dt) AS dqc_partition_row_count FROM app.app_ad_feed_ad_word_cloud_i_d AS app_ad_feed_ad_word_cloud_i_d WHERE app_ad_feed_ad_word_cloud_i_d.dt IN ('2026-12-08', '2026-12-09') LIMIT 1"
+        }
+      }
+    },
+    {
+      "id": "HZ-39974",
+      "historicalInquiry": 39974,
+      "historicalAccessLogId": 221757,
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "hive-jd",
+        "measures": [
+          {
+            "expr": "count(sdm_ad_all_user_roi_rven_i_d.dt)",
+            "name": "dqc_partition_row_count"
+          }
+        ],
+        "filters": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 1
+      },
+      "comparison": "same_table_shape_with_substituted_dates",
+      "dateValuesOriginal": false,
+      "startedAt": "2026-12-10T13:28:17.553Z",
+      "durationMs": 14766,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"hive-jd\",\"schema\":\"sdm\",\"sourceName\":\"sdm_ad_all_user_roi_rven_i_d\",\"table\":\"sdm.sdm_ad_all_user_roi_rven_i_d\",\"display\":\"hive-jd.sdm.sdm_ad_all_user_roi_rven_i_d\"}],\"caliber\":{\"measures\":[\"dqc_partition_row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"sdm_ad_all_user_roi_rven_i_d.dt\",\"op\":\"in\",\"valueRedacted\":true,\"valueLength\":21}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"hive-jd\",\"dialect\":\"mysql\",\"headers\":[\"dqc_partition_row_count\"],\"rows\":[[43275289]],\"totalRows\":1,\"sql\":\"SELECT COUNT(sdm_ad_all_user_roi_rven_i_d.dt) AS dqc_partition_row_count FROM sdm.sdm_ad_all_user_roi_rven_i_d AS sdm_ad_all_user_roi_rven_i_d WHERE sdm_ad_all_user_roi_rven_i_d.dt IN ('2026-12-08', '2026-12-09') LIMIT 1\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "hive-jd",
+                "schema": "sdm",
+                "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                "table": "sdm.sdm_ad_all_user_roi_rven_i_d",
+                "display": "hive-jd.sdm.sdm_ad_all_user_roi_rven_i_d"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "dqc_partition_row_count"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [
+                {
+                  "form": "structured",
+                  "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                  "op": "in",
+                  "valueRedacted": true,
+                  "valueLength": 21
+                }
+              ],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "hive-jd",
+          "dialect": "mysql",
+          "headers": [
+            "dqc_partition_row_count"
+          ],
+          "rows": [
+            [
+              43275289
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT COUNT(sdm_ad_all_user_roi_rven_i_d.dt) AS dqc_partition_row_count FROM sdm.sdm_ad_all_user_roi_rven_i_d AS sdm_ad_all_user_roi_rven_i_d WHERE sdm_ad_all_user_roi_rven_i_d.dt IN ('2026-12-08', '2026-12-09') LIMIT 1"
+        }
+      }
+    }
+  ],
+  "diagnostic": {
+    "tool": "lucy_explain_query",
+    "arguments": {
+      "connectionId": "hive-1",
+      "measures": [
+        {
+          "expr": "count(ods_ocpx_statistics.stat_date)",
+          "name": "dqc_partition_row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "ods_ocpx_statistics.stat_date",
+          "op": "in",
+          "value": [
+            "2026-12-08",
+            "2026-12-09"
+          ]
+        }
+      ],
+      "limit": 1
+    },
+    "startedAt": "2026-12-10T13:28:48.386Z",
+    "durationMs": 50350,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"hive-1\",\n      \"sourceName\": \"ods_ocpx_statistics\",\n      \"physicalTable\": \"ods.ods_ocpx_statistics\"\n    }\n  ],\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 1,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [\n      \"lucy_admin\",\n      \"ops\"\n    ],\n    \"connections\": [\n      \"addb-ro\",\n      \"admin_vip-1\",\n      \"adstrm-ro\",\n      \"doris-main\",\n      \"fc-oa\",\n      \"fcd-ro\",\n      \"finance\",\n      \"hive-1\",\n      \"hive-jd\",\n      \"lucy-ops\",\n      \"marketingapi\",\n      \"mcs-ro\",\n      \"tblu\"\n    ],\n    \"sourceMapVersion\": \"bf93e0223fb5f350\",\n    \"permissionSnapshotHash\": \"f41a3d1e4272e2b44e0a78383421f9d6fc7501adb46cd5aaa024035bef6d4a6a\",\n    \"capabilityDigest\": \"32a65724b07638d9\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+        }
+      ]
+    }
+  }
+}
