@@ -101,6 +101,7 @@ export function iorEnv(env = process.env) {
     s2Routed: env.IOR_S2_ROUTED === "1",
     mockPort: Number(env.IOR_MOCK_PORT || 18991),
     mockHost: env.IOR_MOCK_HOST || "127.0.0.1",
+    s2RouteHost: env.IOR_S2_ROUTE_HOST || "host.docker.internal",
     mysqlContainer: env.IOR_MYSQL_CONTAINER || env.IOR_DB_CONTAINER || "lucy-demo-demo-db-1",
     mysqlUser: env.IOR_MYSQL_USER || "root",
     mysqlPassword: env.IOR_MYSQL_PASSWORD ?? env.IOR_DB_ROOT_PASSWORD ?? "lucy_demo_root",
@@ -430,8 +431,28 @@ export async function faultsHandle({ webui, adminId, adminPassword }) {
     cookie: login.cookie,
     get: () => adminFetch(webui, login.cookie, FAULTS_ROUTE).then((r) => r.json),
     put: (config) => adminFetch(webui, login.cookie, FAULTS_ROUTE, { method: "PUT", body: config }).then((r) => r.json),
-    clear: () => adminFetch(webui, login.cookie, FAULTS_ROUTE, { method: "DELETE" }).then((r) => r.json)
+    clear: () => adminFetch(webui, login.cookie, FAULTS_ROUTE, { method: "DELETE" }).then((r) => r.json),
+    /** 清故障配置，并清空 15 分钟写入健康环（避免前序注入把本轮 N 读数污染）。 */
+    resetHealth: () => adminFetch(webui, login.cookie, `${FAULTS_ROUTE}?writeHealth=1`, { method: "DELETE" }).then((r) => r.json),
+    /** 对账一个小时窗口（产品读账本＋两个投影）；nowMs 仅覆盖结算时钟。路由缺失返回 { unavailable }。 */
+    reconcile: (body = {}) => postRoute(webui, login.cookie, `${FAULTS_ROUTE}/reconcile`, body),
+    /** 仅含账本已知字段的元数据回填；`{ operationIds }` 或 `{ windowStartMs }`（该窗已持久化的漏记键）。 */
+    backfill: (body = {}) => postRoute(webui, login.cookie, `${FAULTS_ROUTE}/backfill`, body)
   };
+}
+
+async function postRoute(webui, cookie, route, body) {
+  const res = await adminFetch(webui, cookie, route, { method: "POST", body });
+  if (res.status === 404) return { unavailable: "test_reconcile_route_absent", status: 404 };
+  return { status: res.status, ...(res.json ?? {}) };
+}
+
+/** 杀进程用例授权：IOR_ALLOW_KILL=1 且目标是隔离栈容器（名含 ior、非 lucy-demo*）。 */
+export function killAuthorization(cfg) {
+  if (!cfg.allowKill) return { ok: false, reason: "kill_not_authorized", hint: "隔离栈上设 IOR_ALLOW_KILL=1（会 SIGKILL 目标容器内 Lucy 进程）" };
+  const name = String(cfg.container ?? "");
+  if (!/ior/i.test(name) || /^lucy-demo/.test(name)) return { ok: false, reason: "kill_target_not_isolated", hint: `容器 ${name} 不是隔离栈（须含 ior 且非 lucy-demo*）` };
+  return { ok: true };
 }
 
 export async function readHealth(webui) {

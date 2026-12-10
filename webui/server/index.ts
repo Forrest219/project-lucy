@@ -186,6 +186,7 @@ import { getPolicyRuntimeStatus, isPolicyRuntimeHealthy, runtimeConsistencyForIn
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
+import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
 import { configureReconciliationPorts } from "./admin/reconciliation.js";
 import {
   createProductionAuditCoveragePort,
@@ -4445,6 +4446,7 @@ export function buildServer(options: {
   registerAuditReconciliationRoutes(app);
   // REQ-0219 Wf — mounted only when LUCY_AUDIT_TEST_FAULTS=1.
   registerAuditTestFaultRoutes(app);
+  registerAuditTestReconcileRoutes(app);
   registerMcpToolsRoutes(app);
   registerMcpPlaygroundRoutes(app);
   registerMcpRuntimeRoutes(app);

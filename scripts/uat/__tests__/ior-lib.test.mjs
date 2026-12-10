@@ -4,10 +4,11 @@ import { classifyHits } from "../ior-cases-paths.mjs";
 import { ior12 } from "../ior-cases-core.mjs";
 import {
   EXEC_ARGS_MAX_BYTES, IOR12_SKIP_REASON, PREVIEW_MAX_BYTES, SQL_MAX_BYTES, STATUS, blocked, canonicalJson, caseResult, cond, deriveDelivery,
-  expectedExecArgs, expectedSql, fail, info, maskCredentials, parseMcpBody, pass, reconcileIndependent, renderRunMarkdown, resolveOutBase,
+  expectedExecArgs, expectedSql, fail, info, iorEnv, killAuthorization, maskCredentials, parseMcpBody, pass, reconcileIndependent, renderRunMarkdown, resolveOutBase,
   sameSet, sha256Hex, sqliteRun, suiteVerdict, toolPayload, truncateUtf8, verdictOf
 } from "../ior-lib.mjs";
 import { parseFlags, selectCases } from "../ior-suite-runner.mjs";
+import { envLines, isolationError, s2RouteConfig } from "../ior-s2-route.mjs";
 
 test("canonicalJson 键排序且稳定，掩码只动凭据形态的键", () => {
   const args = { b: 1, a: { token: "t", z: [{ password: "p", ok: "v" }] }, filters: ["x'y", "中文"] };
@@ -141,4 +142,25 @@ test("md 跑次含元数据表、IOR-12 SKIPPED 与非结论声明", () => {
   assert.match(md, /\| 文档名称 \| IOR 全量探针矩阵跑次 \|/);
   assert.match(md, /SKIPPED：委托人指示 optimization-ab 不做/);
   assert.match(md, /不主张整套 PASS/);
+});
+
+test("杀进程授权：须 IOR_ALLOW_KILL=1 且目标是隔离栈容器", () => {
+  const cfg = (env) => iorEnv(env);
+  assert.deepEqual(killAuthorization(cfg({ UAT_LUCY_CONTAINER: "lucy-ior-uat-lucy-1" })).reason, "kill_not_authorized");
+  assert.equal(killAuthorization(cfg({ IOR_ALLOW_KILL: "1", UAT_LUCY_CONTAINER: "lucy-ior-uat-lucy-1" })).ok, true);
+  assert.equal(killAuthorization(cfg({ IOR_ALLOW_KILL: "1", UAT_LUCY_CONTAINER: "lucy-demo-lucy-1" })).reason, "kill_target_not_isolated");
+  assert.equal(killAuthorization(cfg({ IOR_ALLOW_KILL: "1", UAT_LUCY_CONTAINER: "some-stack-lucy-1" })).reason, "kill_target_not_isolated");
+  assert.equal(killAuthorization(cfg({ IOR_ALLOW_KILL: "1", UAT_LUCY_CONTAINER: "lucy-demo-ior-lucy-1" })).reason, "kill_target_not_isolated");
+});
+
+test("S2 路由：默认值、隔离栈守卫与环境变量输出", () => {
+  assert.equal(iorEnv({}).s2RouteHost, "host.docker.internal");
+  assert.equal(iorEnv({ IOR_S2_ROUTE_HOST: "192.168.5.2" }).s2RouteHost, "192.168.5.2");
+  const cfg = s2RouteConfig({});
+  assert.equal(cfg.container, "lucy-ior-uat-lucy-1");
+  assert.equal(cfg.mockPort, 18991);
+  assert.equal(isolationError("lucy-ior-uat-lucy-1"), null);
+  assert.match(isolationError("lucy-demo-lucy-1"), /ior|demo/);
+  assert.match(isolationError("lucy-brr-a-lucy-1"), /ior/);
+  assert.deepEqual(envLines(cfg), ["export IOR_S2_ROUTED=1", "export IOR_S2_ROUTE_HOST=host.docker.internal", "export IOR_MOCK_PORT=18991"]);
 });

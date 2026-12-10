@@ -5,7 +5,7 @@
 import http from "node:http";
 import { spawnSync } from "node:child_process";
 import {
-  adminFetch, blocked, blockedCase, caseResult, cond, deriveDelivery, info, ledgerTerminal, pass, readLedgerReceived,
+  adminFetch, blocked, fail, blockedCase, caseResult, cond, deriveDelivery, info, killAuthorization, ledgerTerminal, pass, readLedgerReceived,
   readOperationFacts, reconcileIndependent, safeJson, sameSet, sleep, sqliteRows, waitReady
 } from "./ior-lib.mjs";
 
@@ -180,20 +180,83 @@ function independentRecon(ctx, opsList) {
   return { rec, facts };
 }
 
-function windowRowCheck(ctx, name, opId, expectMissing) {
+const WINDOW_MS = 3_600_000;
+const SETTLE_GRACE_MS = 900_000;
+
+/**
+ * 经产品对账入口（LUCY_AUDIT_TEST_FAULTS=1 的 test-faults/reconcile）算一个小时窗口，再读审计库行核对持久化。
+ * settle＝true 时把结算时钟推到「窗口结束＋15 分钟」之后（只覆盖时钟，差集仍由产品读账本与两个投影得出）；
+ * settle＝false 用真实时钟（未结束的窗口必为 pending）。
+ */
+async function reconcileWindowOf(ctx, faults, opId, { settle }) {
   const ts = readLedgerReceivedOne(ctx, opId);
-  if (!ts) return blocked(name, "ledger_event_not_found", {});
-  const ws = Math.floor(ts / 3_600_000) * 3_600_000;
-  const rows = sqliteRows(ctx.cfg.container, "audit", "SELECT state, pending_reasons, missing_keys FROM ingress_reconcile_window WHERE window_start_ms=?", [ws]);
-  if (rows.length === 0) return blocked(name, "reconcile_window_not_computed_by_product", { windowStartMs: ws, note: "HEAD 无对账调度／触发入口（runIngressReconcileWindow 无调用方）" });
-  const keys = safeJson(rows[0].missing_keys) ?? [];
-  return rows[0].state === "settled"
-    ? cond(name, expectMissing.every((k) => keys.includes(k)), "window_missing_keys_differ_from_injected", { state: rows[0].state, windowKeys: keys.length, injected: expectMissing })
-    : blocked(name, "reconcile_window_not_settled", { state: rows[0].state, reasons: rows[0].pending_reasons });
+  if (!ts) return { blocked: "ledger_event_not_found", detail: {} };
+  const ws = Math.floor(ts / WINDOW_MS) * WINDOW_MS;
+  const res = await faults.reconcile({ windowStartMs: ws, ...(settle ? { nowMs: ws + WINDOW_MS + SETTLE_GRACE_MS + 1000 } : {}) });
+  if (res.unavailable) return { blocked: "reconcile_window_not_computed_by_product", detail: { windowStartMs: ws, route: res.unavailable } };
+  if (!res.ok) return { blocked: "reconcile_trigger_failed", detail: { windowStartMs: ws, status: res.status, error: res.error } };
+  const rows = sqliteRows(ctx.cfg.container, "audit", "SELECT state, pending_reasons, missing_keys, no_terminal_keys FROM ingress_reconcile_window WHERE window_start_ms=?", [ws]);
+  return { ws, summary: res.data.summary, row: rows[0] ?? null };
+}
+
+async function windowRowCheck(ctx, faults, name, opId, expectMissing) {
+  const w = await reconcileWindowOf(ctx, faults, opId, { settle: true });
+  if (w.blocked) return blocked(name, w.blocked, w.detail);
+  if (!w.row) return fail(name, "reconcile_window_not_persisted", { windowStartMs: w.ws, summary: w.summary?.state });
+  const keys = safeJson(w.row.missing_keys) ?? [];
+  return w.row.state === "settled"
+    ? cond(name, expectMissing.every((k) => keys.includes(k)), "window_missing_keys_differ_from_injected", { state: w.row.state, windowKeys: keys.length, injected: expectMissing })
+    : blocked(name, "reconcile_window_not_settled", { state: w.row.state, reasons: w.row.pending_reasons });
+}
+
+async function windowPendingCheck(ctx, faults, name, opId, reason) {
+  const w = await reconcileWindowOf(ctx, faults, opId, { settle: false });
+  if (w.blocked) return blocked(name, w.blocked, w.detail);
+  const reasons = w.summary?.pendingReasons ?? [];
+  return cond(name, w.summary?.state === "pending" && reasons.includes(reason), "window_not_pending_with_expected_reason", { state: w.summary?.state, reasons });
 }
 
 function readLedgerReceivedOne(ctx, op) {
   return sqliteRows(ctx.cfg.container, "security", "SELECT created_at FROM security_events WHERE operation_id=? AND phase='received'", [op])[0]?.created_at ?? null;
+}
+
+/** A：手动补记注入键 → 再对账：这些键移出漏记并计入「仅补元数据」。 */
+async function backfillCheck(ctx, faults, injected) {
+  const name = "A_manual_backfill_counts_metadata_only";
+  const done = await faults.backfill({ operationIds: injected });
+  if (done.unavailable) return blocked(name, "manual_backfill_trigger_absent", { route: done.unavailable });
+  const items = done.data?.items ?? [];
+  if (!done.ok || items.length !== injected.length || items.some((i) => !i.inserted)) return fail(name, "backfill_not_inserted_for_all_injected", { status: done.status, items });
+  const w = await reconcileWindowOf(ctx, faults, injected[0], { settle: true });
+  if (w.blocked) return blocked(name, w.blocked, w.detail);
+  const missingNow = safeJson(w.row?.missing_keys) ?? [];
+  return cond(name, injected.every((k) => !missingNow.includes(k)) && Number(w.summary?.metadataOnlyCount) >= injected.length,
+    "backfilled_keys_not_counted_metadata_only", { metadataOnlyCount: w.summary?.metadataOnlyCount, stillMissing: injected.filter((k) => missingNow.includes(k)) });
+}
+
+/** D：窗口结算后，终态缺失键计入「缺终态」，交付终态 unknown（no_terminal）。 */
+async function settledNoTerminalCheck(ctx, faults, dOp) {
+  const name = "D_delivery_unknown_no_terminal_after_settle";
+  const w = await reconcileWindowOf(ctx, faults, dOp, { settle: true });
+  if (w.blocked) return blocked(name, w.blocked, w.detail);
+  const noTerminal = safeJson(w.row?.no_terminal_keys) ?? [];
+  const facts = readOperationFacts(ctx.cfg.container, [dOp]);
+  const derived = deriveDelivery({ ledgerEvents: facts.ledger[dOp], sop: facts.sop[dOp], accessRows: facts.access[dOp], sopCursor: facts.cursor, windowSettled: w.row?.state === "settled" });
+  return cond(name, w.row?.state === "settled" && noTerminal.includes(dOp) && derived.state === "unknown" && derived.reason === "no_terminal",
+    "no_terminal_not_counted_or_not_unknown", { state: w.row?.state, inNoTerminalKeys: noTerminal.includes(dOp), derived });
+}
+
+/** G：准入拒绝键补记后，交付终态为 unknown（no_terminal），不还原为 admission_direct_write。 */
+async function backfilledDeliveryCheck(ctx, faults, gOp) {
+  const name = "G_after_backfill_delivery_unknown_no_terminal";
+  const done = await faults.backfill({ operationIds: [gOp] });
+  if (done.unavailable) return blocked(name, "manual_backfill_trigger_absent", { route: done.unavailable });
+  if (!done.ok || !(done.data?.items ?? []).every((i) => i.inserted)) return fail(name, "backfill_not_inserted", { status: done.status, items: done.data?.items });
+  const w = await reconcileWindowOf(ctx, faults, gOp, { settle: true });
+  if (w.blocked) return blocked(name, w.blocked, w.detail);
+  const facts = readOperationFacts(ctx.cfg.container, [gOp]);
+  const derived = deriveDelivery({ ledgerEvents: facts.ledger[gOp], sop: facts.sop[gOp], accessRows: facts.access[gOp], sopCursor: facts.cursor, windowSettled: w.row?.state === "settled" });
+  return cond(name, derived.state === "unknown" && derived.reason === "no_terminal", "backfilled_delivery_not_unknown_no_terminal", { derived, windowState: w.row?.state });
 }
 
 export async function ior07(ctx) {
@@ -203,7 +266,7 @@ export async function ior07(ctx) {
   const checks = [];
   const client = ctx.client("p7");
   if ((await client.init()).status !== 200) return blockedCase("IOR-07", "mcp_initialize_failed");
-  await faults.clear();
+  await faults.resetHealth();
   try {
     // A：投影写入失败 N 次
     const N = 3;
@@ -224,8 +287,8 @@ export async function ior07(ctx) {
     const opsA = opsIn(ctx, t0, Date.now()).map((o) => o.operation_id).filter((op) => (readOperationFacts(cfg.container, [op]).ledger[op] ?? []).length > 0);
     const { rec } = independentRecon(ctx, opsA);
     checks.push(cond("A_missing_keys_equal_injected_list", sameSet(rec.missing, injected), "missing_keys_differ_from_injected", { missing: rec.missing, injected }));
-    checks.push(injected[0] ? windowRowCheck(ctx, "A_product_window_missing_keys", injected[0], injected) : blocked("A_product_window_missing_keys", "no_injected_key", {}));
-    checks.push(blocked("A_manual_backfill_counts_metadata_only", "manual_backfill_trigger_absent", { note: "insertReconstructedIngressRow 无 HTTP／CLI 入口" }));
+    checks.push(injected[0] ? await windowRowCheck(ctx, faults, "A_product_window_missing_keys", injected[0], injected) : blocked("A_product_window_missing_keys", "no_injected_key", {}));
+    checks.push(injected[0] ? await backfillCheck(ctx, faults, injected) : blocked("A_manual_backfill_counts_metadata_only", "no_injected_key", {}));
     // B：暂停投影调度
     await faults.put({ pauseProjectionScheduler: true });
     const bCall = await client.call("lucy_query", queryArgs(cfg), { id: ctx.rid("p7-b") });
@@ -234,7 +297,7 @@ export async function ior07(ctx) {
     const bf = bOp ? readOperationFacts(cfg.container, [bOp]) : null;
     const bDerived = bf ? deriveDelivery({ ledgerEvents: bf.ledger[bOp], sop: bf.sop[bOp], accessRows: bf.access[bOp], sopCursor: bf.cursor }) : null;
     checks.push(cond("B_paused_cursor_lags_and_delivery_pending", bCall.status === 200 && bDerived?.state === "pending" && bDerived?.reason === "cursor_lag", "cursor_not_lagging_while_paused", { derived: bDerived, cursor: bf?.cursor, lastSeq: bf?.lastSeq }));
-    checks.push(bOp ? windowRowCheck(ctx, "B_window_pending_cursor_lag", bOp, []) : blocked("B_window_pending_cursor_lag", "no_op", {}));
+    checks.push(bOp ? await windowPendingCheck(ctx, faults, "B_window_pending_cursor_lag", bOp, "cursor_lag") : blocked("B_window_pending_cursor_lag", "no_op", {}));
     await faults.clear();
     let caughtUp = false;
     for (let i = 0; i < 40 && bOp; i += 1) { const f = readOperationFacts(cfg.container, [bOp]); if (f.cursor >= f.lastSeq && (f.access[bOp] ?? []).length) { caughtUp = true; break; } await sleep(500); }
@@ -248,9 +311,11 @@ export async function ior07(ctx) {
     const dOp = dEv?.operationId;
     const { rec: dRec, facts: dFacts } = dOp ? independentRecon(ctx, [dOp]) : { rec: null, facts: null };
     checks.push(cond("D_injected_no_terminal_key_detected", Boolean(dOp) && dRec?.noTerminal.includes(dOp), "no_terminal_key_not_detected", { dOp, noTerminal: dRec?.noTerminal }));
-    checks.push(cond("D_connection_closed_without_response", !dCall.entry.gotResponse || dCall.status !== 200, "client_received_response_despite_terminal_fault", { status: dCall.status }));
+    // 终态写入故障点在响应交给传输层之后才触发（response-commit.terminal）：客户端照常收到完整响应、连接正常关闭，只是账本没有终态事件。
+    checks.push(cond("D_connection_closed_after_complete_exchange", dCall.status !== 0 && !dCall.error, "connection_not_closed_cleanly", { status: dCall.status }));
+    checks.push(info("D_client_received_response", { gotResponse: dCall.entry.gotResponse, status: dCall.status, note: "终态缺失与客户端是否收到响应无关；客户端清单与交付终态分列" }));
     const dDerived = dOp ? deriveDelivery({ ledgerEvents: dFacts.ledger[dOp], sop: dFacts.sop[dOp], accessRows: dFacts.access[dOp], sopCursor: dFacts.cursor, windowSettled: false }) : null;
-    checks.push(blocked("D_delivery_unknown_no_terminal_after_settle", "window_not_settled_yet", { derivedNow: dDerived, note: "结算需窗口结束后 15 分钟；到点后复核该键", key: dOp }));
+    checks.push(dOp ? await settledNoTerminalCheck(ctx, faults, dOp) : blocked("D_delivery_unknown_no_terminal_after_settle", "no_injected_key", { derivedNow: dDerived }));
     // G：准入拒绝的投影写入失败
     await faults.put({ projectionWriteFailures: 1 });
     const gStart = Date.now();
@@ -261,9 +326,10 @@ export async function ior07(ctx) {
     const gOp = gEv?.operationId ?? opsIn(ctx, gStart, Date.now()).at(-1)?.operation_id;
     const { rec: gRec } = gOp ? independentRecon(ctx, [gOp]) : { rec: null };
     checks.push(cond("G_admission_reject_both_missing_and_no_terminal", Boolean(gOp) && gRec.missing.includes(gOp) && gRec.noTerminal.includes(gOp), "admission_reject_not_in_both_gaps", { gOp, rec: gRec }));
-    checks.push(blocked("G_after_backfill_delivery_unknown_no_terminal", "manual_backfill_trigger_absent", {}));
+    checks.push(gOp ? await backfilledDeliveryCheck(ctx, faults, gOp) : blocked("G_after_backfill_delivery_unknown_no_terminal", "no_injected_key", {}));
     // C：杀进程停点
-    if (!cfg.allowKill) checks.push(blocked("C_kill_at_handoff_stop_point", "kill_not_authorized", { hint: "IOR_ALLOW_KILL=1（会 SIGKILL 目标容器内 Lucy 进程，须隔离栈）" }));
+    const kill = killAuthorization(cfg);
+    if (!kill.ok) checks.push(blocked("C_kill_at_handoff_stop_point", kill.reason, { hint: kill.hint }));
     else {
       await faults.put({ stopAt: ["response_handed_to_transport_before_projection"], stopAction: "exit" });
       const kClient = ctx.client("p7-kill");
@@ -278,8 +344,8 @@ export async function ior07(ctx) {
       ctx.faultsHandle = null;
     }
     // E／F：依赖对账触发或小时窗口
-    checks.push(blocked("E_sse_spans_two_windows_pending_in_flight", "reconcile_trigger_absent_and_hour_boundary_wait", { note: "需对账触发入口＋跨整点长连；HEAD 无触发" }));
-    checks.push(blocked("F_backfilled_inquiry_not_counted_missing", "needs_T_fixture_and_reconcile_trigger", { note: "见 IOR-09 T 夹具；对账读数无触发入口" }));
+    checks.push(blocked("E_sse_spans_two_windows_pending_in_flight", "in_flight_set_not_in_product", { note: "对账触发入口已有；Spec D4 的进程内存活集合（在途）尚无产品实现，且需跨整点长连" }));
+    checks.push(blocked("F_backfilled_inquiry_not_counted_missing", "needs_T_fixture", { note: "见 IOR-09 T 夹具（t-seed／t-backfill＋purge）后再用 test-faults/reconcile 读数" }));
   } finally {
     try { const f = await ctx.faults(true); if (f.available) await f.clear(); } catch { /* 容器可能仍在重启 */ }
   }
@@ -387,7 +453,8 @@ export async function ior08(ctx) {
   const legacy = sqliteRows(cfg.container, "audit", "SELECT request_id FROM access_log WHERE operation_id IS NULL OR operation_id='' LIMIT 1")[0];
   checks.push(legacy ? cond("i_legacy_row_unknown_legacy", deriveDelivery({ ledgerEvents: [], sop: null }).reason === "legacy", "legacy_not_unknown_legacy", { requestId: legacy.request_id }) : blocked("i_legacy_row_unknown_legacy", "no_pre_change_rows_in_audit_db", {}));
   // f 重启前响应 → interrupted；h' 重启后仍 admission_direct_write
-  if (!cfg.allowKill || !faults.available) checks.push(blocked("f_restart_before_response_interrupted", !faults.available ? faults.reason : "kill_not_authorized", { hint: "IOR_ALLOW_KILL=1 + 故障点" }));
+  const kill8 = killAuthorization(cfg);
+  if (!kill8.ok || !faults.available) checks.push(blocked("f_restart_before_response_interrupted", !faults.available ? faults.reason : kill8.reason, { hint: kill8.hint ?? "故障点" }));
   else {
     await faults.put({ stopAt: ["response_before_send"], stopAction: "exit" });
     const kc = ctx.client("p8-kill");

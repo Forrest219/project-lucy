@@ -34,9 +34,9 @@ node scripts/uat/ior-mock-upstream.mjs --mode error-body --port 18991 --log inbo
 
 - 请求级覆盖：`?mode=next-step` 或请求头 `x-ior-mock-mode`，无需重启即可切换两组。
 - `GET /__ior/requests` 取内存请求记录（含请求／响应字节数与 SHA-256），`GET /__ior/health` 取哨兵；`--log` 同步写 JSONL，可作上游响应观测 oracle。
-- 容器内访问：把 UAT 隔离栈里的上游地址指到 `http://host.docker.internal:18991`（或把脚本放进同一 compose 网络并 `--host 0.0.0.0`）。
+- 容器内访问与路由：见下文「隔离栈叠加层与测试控制面」。隔离栈**不**把全局上游改到 mock（否则 ① 与 ④ 的真实查询会失败）；用故障点 `upstreamRoute` 只把「接下来 N 次上游 `tools/call`」发到 `host.docker.internal:18991`，其余请求仍走 KTX。
 - 环境变量：`IOR_MOCK_PORT`（18991）、`IOR_MOCK_HOST`（127.0.0.1）、`IOR_MOCK_MODE`、`IOR_MOCK_SUFFIX`、`IOR_MOCK_LOG`。
-- Lucy 侧开关：本批**不**新增 `webui/server/proxy/ior-mock-upstream.ts`，也不改 `mcp-proxy.ts`；`LUCY_IOR_MOCK_UPSTREAM=1` 目前仅作为 UAT 约定标记，由 UAT 把隔离栈的上游地址配到本进程。若后续必须在 Lucy 内切换，再另开授权。
+- Lucy 侧开关：`LUCY_AUDIT_TEST_FAULTS=1`（与其他故障点同一开关，生产默认不设）下，`mcp-proxy.ts` 的上游转发读取故障点 `upstreamRoute`；未武装或开关关闭时与改前字节一致。发往 mock 的请求不带 KTX 内部令牌。`LUCY_IOR_MOCK_UPSTREAM` 不再使用。
 - IOR-05 判据：S2 的 `<suffix>` 由 UAT 记下；在 §IOR-05 要求的全部位置做不存在断言。
 
 ## DBL 采集
@@ -82,8 +82,8 @@ node scripts/uat/ior-suite-runner.mjs --case IOR-01,IOR-05 --out inbox/ior/run1
 | `IOR_DB_CONTAINER`、`IOR_DB_ROOT_PASSWORD` | W／S1／DE 夹具单元格改写（IOR-05 每次随机 S1，结束还原） |
 | `IOR_DBL=1` 或 `--dbl`；`IOR_MYSQL_CONTAINER`、`IOR_MYSQL_PASSWORD` | 开 general_log 作 IOR-02 SQL 与 IOR-03 的数据库侧 oracle（跑完关闭）；未开记 `dbl_not_enabled` |
 | `IOR_ALLOW_TABLE_RENAME=1` | IOR-03「数据库执行失败」：临时 `RENAME TABLE` 宽表后还原 |
-| `IOR_ALLOW_KILL=1` | IOR-07／08 杀进程停点（会 SIGKILL 容器内 Lucy）；未设记 `kill_not_authorized` |
-| `IOR_S2_ROUTED=1`、`IOR_MOCK_PORT` | IOR-05 ②⑥：运维已把隔离栈上游指到本机 mock 端口；runner 依次以 `error-body`、`next-step` 起 mock |
+| `IOR_ALLOW_KILL=1` | IOR-07／08 杀进程停点（会 SIGKILL 容器内 Lucy）；未设记 `kill_not_authorized`；已设但目标容器名不含 `ior` 或是 `lucy-demo*` 记 `kill_target_not_isolated`（只授权隔离栈） |
+| `IOR_S2_ROUTED=1`、`IOR_MOCK_PORT`、`IOR_S2_ROUTE_HOST` | IOR-05 ②⑥：隔离栈已叠加 `docker-compose.ior-uat.yml`（故障开关＋`host.docker.internal`）。runner 依次以 `error-body`、`next-step` 起 mock，每次先 `PUT test-faults {upstreamRoute:{host:IOR_S2_ROUTE_HOST,port:IOR_MOCK_PORT,calls:1}}` 再发 `lucy_query`，并核对故障事件 `upstream_route` 与 mock 命中；结束清除。路由控制面不可用记 `s2_route_control_unavailable` |
 | `IOR_F_*` 路径钩子 | IOR-03 路径钩子，变量名见 `ior-cases-paths.mjs` 的 `HOOKS`：`IOR_F_CERTIFIED_ROUTE`、`IOR_F_REPORT_TEMPLATE`、`IOR_F_HIVE_DISPATCH`、`IOR_F_HIVE_GATE_REJECT`、`IOR_F_HIVE_EXPLAIN`、`IOR_F_CERTIFIED_HIVE`、`IOR_F_HIVE_DISCONNECT`、`IOR_F_HIVE_USE_FAIL`、`IOR_F_NET_TIMEOUT_AFTER_SEND`、`IOR_F_BUFFER_OVERFLOW`、`IOR_F_SESSION_RECOVER`、`IOR_F_PRE_SEND_FAILURE`、`IOR_F_SOURCE_AMBIGUITY`。值为 JSON：`tool`、`arguments`（含 `{{marker}}`）、`dbl`（mysql／hive／none）、`expect`（`sql_sent`、`sql_exec`、`attemptResult` 的允许值数组）、`preCmd`、`postCmd`。未配记 `fixture_F_<路径>_unconfigured`；Hive 日志容器 `IOR_HIVE_CONTAINER` |
 | `IOR_X_PAUSE_UPSTREAM_CMD`、`IOR_X_RESUME_CMD`、`IOR_X_UPSTREAM_TIMEOUT_MS`、`IOR_SSE_HOLD_MS` | IOR-06 上游超时与 SSE 观察时长 |
 | `UAT_IOR_ISOLATED_CONTAINER`、`IOR_ISOLATED_MCP`、`IOR_ISOLATED_TOKEN`、`IOR_MIGRATION_CONTAINER` | IOR-09／10：编排 `ior-retention-fixture.mjs`、`ior-cap-fixture.mjs`（只写含 `ior` 的隔离栈，拒绝 `lucy-demo*`）；purge 期间并行纯 MCP 问数 |
@@ -91,7 +91,32 @@ node scripts/uat/ior-suite-runner.mjs --case IOR-01,IOR-05 --out inbox/ior/run1
 
 oracle 纪律：期望由脚本独立得出——入参规范 JSON 与 SHA（D6／D7）、SQL 字节与哈希（DBL 实际语句）、漏记／重复／缺终态（账本入口全集对调用流水）、交付终态（§2.3 顺序，由账本事实推导）、哨兵扫描（审计库与 `security.sqlite` 全表全列、两代证据包成员、API／CSV、阶段记录、容器日志）；不从 Lucy 审计 API 复制。
 
-稳定的 BLOCKED 原因码：`fixture_W_not_mounted`、`fixture_L_*`、`fixture_F_*_unconfigured`、`fixture_F_table_rename_not_authorized`、`fixture_X_*`、`fixture_S1_*`、`fixture_DE_*`、`s2_upstream_not_routed`、`dbl_not_enabled`、`test_faults_route_absent`、`admin_credentials_absent`、`kill_not_authorized`、`isolated_stack_absent`、`migration_replica_absent`、`base_fixture_absent`、`reconcile_window_not_computed_by_product`（当前代码无对账调度或触发入口）、`manual_backfill_trigger_absent`、`window_not_settled_yet`、`live_set_readout_absent`、`delivery_terminal_readout_surface_absent`。`IOR-12` 恒 `SKIPPED`（委托人指示 optimization-ab 不做）。
+## 隔离栈叠加层与测试控制面（REQ-0219 test-infra）
+
+只用于 `lucy-ior-uat`；`LUCY_AUDIT_TEST_FAULTS` 未设（生产默认）时下列路由与故障点都不存在。
+
+```bash
+docker compose -p lucy-ior-uat \
+  -f deploy/compose/docker-compose.demo.yml -f deploy/compose/docker-compose.ior-uat.yml up -d lucy
+node scripts/uat/ior-s2-route.mjs check      # 预检：隔离栈守卫、故障开关、管理端登录、容器内能连 host:18991；通过后打印 export 行
+eval "$(node scripts/uat/ior-s2-route.mjs env)"   # IOR_S2_ROUTED=1 IOR_S2_ROUTE_HOST=host.docker.internal IOR_MOCK_PORT=18991
+export IOR_ALLOW_KILL=1 UAT_LUCY_CONTAINER=lucy-ior-uat-lucy-1   # 杀进程用例；仅隔离栈
+node scripts/uat/ior-suite-runner.mjs --case IOR-05,IOR-07 --out inbox/ior/strong
+node scripts/uat/ior-s2-route.mjs arm --calls 1 | disarm        # 手工探测：挂接／清除路由
+```
+
+| 能力 | 入口 | 说明 |
+|---|---|---|
+| S2 上游路由 | 故障点 `upstreamRoute {host,port,calls}`（`PUT /api/admin/audit/test-faults`） | 只改写接下来 `calls` 次 `tools/call` 的目标；host 限主机名字符，port 1–65535 |
+| 对账窗口 | `POST /api/admin/audit/test-faults/reconcile` `{windowStartMs?, nowMs?, liveOperationIds?}` | 产品读账本＋访问投影＋操作投影并持久化 `ingress_reconcile_window`。`nowMs` 只覆盖结算时钟（响应带 `nowMsOverridden`），差集仍是真实读数；不传＝真实时钟，未满 15 分钟的窗口必为 `pending` |
+| 手动补记 | `POST /api/admin/audit/test-faults/backfill` `{operationIds?}` 或 `{windowStartMs}`（该窗已持久化的漏记键） | 调 `insertReconstructedIngressRow`：只写账本已知字段，`reconstructed_from_ledger=1`，无直接写出观察，补后交付终态为 `unknown`（`no_terminal`） |
+| 写入健康复位 | `DELETE /api/admin/audit/test-faults?writeHealth=1` | 另清空进程内 15 分钟最近失败环；IOR-07 开场调用，避免前序注入把 `N` 读数污染（`write_health_not_N`） |
+| KTX 日志哨兵掩码 | 环境变量 `LUCY_UAT_LOG_REDACT_PREFIXES`（叠加层默认 `UAT_IOR_CELL_,UAT_IOR_UPSTREAM_`；需同时 `LUCY_AUDIT_TEST_FAULTS=1`） | 入口脚本把 KTX 守护进程 stdout／stderr 过一道 `sed`，把 `<前缀>[A-Za-z0-9_]*` 换成 `[REDACTED_UAT_SENTINEL]`。**这是缓解，不是产品保证**：KTX 仍会把驱动错误原文（含取值）写入其日志；runner 在该变量生效时于容器日志检查旁记 INFO `container_log_redaction_profile`，证据里可见。置空叠加层变量即可不带缓解复跑 |
+| 问询序号回填标记 | `node scripts/uat/ior-retention-fixture.mjs serial-ensure --compose-project lucy-ior-uat --i-know-this-writes-container` | 夹具（T／Sc 种子）写入负序号行而库里没有产品的 `backfill_complete` 标记时，产品 fail-closed：`/api/admin/audit/turns`（及 CSV）500、`lucy_begin_question` 报 `failed to persist`。`t-seed`／`sc-seed` 现已在播种前补标记；既有坏库用 `serial-ensure` 修复（仍有未编号问询时拒绝，须先让产品回填） |
+
+IOR-07 的 D 检查按 Spec 原文复核：终态写入故障点在响应交给传输层**之后**才触发，客户端照常收到完整响应、连接正常关闭，缺的只是账本终态；故检查「连接干净关闭」并把「客户端是否收到响应」另列 INFO，不再要求客户端收不到响应。E（SSE 跨两个窗口 `in_flight`）仍 BLOCKED：Spec D4 的进程内在途集合尚无产品实现，`liveOperationIds` 仅供单测注入，UAT 不拿它冒充产品行为。
+
+稳定的 BLOCKED 原因码：`fixture_W_not_mounted`、`fixture_L_*`、`fixture_F_*_unconfigured`、`fixture_F_table_rename_not_authorized`、`fixture_X_*`、`fixture_S1_*`、`fixture_DE_*`、`s2_upstream_not_routed`、`s2_route_control_unavailable`、`kill_target_not_isolated`、`reconcile_trigger_failed`、`in_flight_set_not_in_product`、`needs_T_fixture`、`dbl_not_enabled`、`test_faults_route_absent`、`admin_credentials_absent`、`kill_not_authorized`、`isolated_stack_absent`、`migration_replica_absent`、`base_fixture_absent`、`reconcile_window_not_computed_by_product`（对账触发路由缺失，即容器无 `LUCY_AUDIT_TEST_FAULTS=1`）、`manual_backfill_trigger_absent`（补记路由缺失）、`window_not_settled_yet`、`live_set_readout_absent`、`delivery_terminal_readout_surface_absent`。`IOR-12` 恒 `SKIPPED`（委托人指示 optimization-ab 不做）。
 
 ## 验证
 

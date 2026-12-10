@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { collectHiveLogs } from "./ior-hive-log-tail.mjs";
 import { createMockUpstream } from "./ior-mock-upstream.mjs";
 import {
-  blocked, blockedCase, caseResult, cond, fail, info, mysqlExec, pass, safeJson, scanContainerLogs, scanEpSurfaces, scanSqliteSentinel,
+  blocked, blockedCase, caseResult, cond, containerEnv, fail, info, mysqlExec, pass, safeJson, scanContainerLogs, scanEpSurfaces, scanSqliteSentinel,
   sha256Hex, sleep, sqlLit, sqliteRows, waitAuditRows
 } from "./ior-lib.mjs";
 
@@ -266,7 +266,7 @@ export function classifyHits(hits, mode) {
 
 async function scanAll(ctx, { sentinels, mode, sinceIso, rids }) {
   const { cfg } = ctx;
-  const out = { sqlite: [], logs: [], ep: [] };
+  const out = { sqlite: [], logs: [], ep: [], logRedaction: containerEnv(cfg.container, "LUCY_UAT_LOG_REDACT_PREFIXES") };
   for (const s of sentinels) {
     for (const db of ["audit", "security"]) out.sqlite.push(...scanSqliteSentinel(cfg.container, db, s).map((h) => ({ ...h, sentinel: s })));
     out.logs.push({ sentinel: s, ...scanContainerLogs(cfg.container, s, sinceIso) });
@@ -285,6 +285,8 @@ function scanChecks(label, scan, mode) {
   const checks = [];
   checks.push(cond(`${label}:sqlite_${mode}`, scan.sqliteClass.violations.length === 0, "sentinel_in_disallowed_sqlite_column", { violations: scan.sqliteClass.violations.slice(0, 12), allowedInputHits: scan.sqliteClass.allowed.length }));
   checks.push(cond(`${label}:container_logs`, scan.logHits.length === 0, "sentinel_in_container_logs", { hits: scan.logHits }));
+  // 透明度：隔离栈开启 KTX 日志哨兵掩码（LUCY_UAT_LOG_REDACT_PREFIXES）时，日志面 PASS 是缓解后的结果，须在证据里可见。
+  if (scan.out.logRedaction) checks.push(info(`${label}:container_log_redaction_profile`, { LUCY_UAT_LOG_REDACT_PREFIXES: scan.out.logRedaction, note: "KTX 子进程 stdout 经 sed 过滤；产品原生日志仍可能含取值" }));
   if (scan.out.ep === null) checks.push(blocked(`${label}:ep_surfaces`, "admin_credentials_absent", { hint: "LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD" }));
   else {
     // ④（input_only）：EP 面是整文件文本，无法按字段区分输入类，仅列出；字段级判定以 sqlite 列白名单为准。
@@ -341,11 +343,15 @@ export async function ior05(ctx) {
         ? pass("③_driver_error_contains_S1", { note: "Agent 收到的数据库错误文本含 S1" })
         : blocked("③_driver_error_contains_S1", "fixture_DE_driver_error_without_S1", { isError: c3.payload.isError, text: c3.payload.text.slice(0, 160) }));
     }
-    // ②⑥ 模拟上游（需运维把 Lucy 上游指向本机 mock 端口）
+    // ②⑥ 模拟上游：隔离栈经故障点 `upstreamRoute` 把下一次 tools/call 指到本机 mock（IOR_S2_ROUTED=1；scripts/uat/ior-s2-route.mjs）
     const s2 = [];
+    const faults = cfg.s2Routed ? await ctx.faults() : null;
     if (!cfg.s2Routed) {
-      checks.push(blocked("②_S2_upstream_error_body", "s2_upstream_not_routed", { hint: `把隔离栈上游指到 host:${cfg.mockPort} 后设 IOR_S2_ROUTED=1` }));
+      checks.push(blocked("②_S2_upstream_error_body", "s2_upstream_not_routed", { hint: `IOR_S2_ROUTED=1（隔离栈需 LUCY_AUDIT_TEST_FAULTS=1；见 scripts/uat/ior-s2-route.mjs），mock 监听 host:${cfg.mockPort}` }));
       checks.push(blocked("⑥_S2_next_step_and_verifiability", "s2_upstream_not_routed", {}));
+    } else if (!faults.available) {
+      checks.push(blocked("②_S2_upstream_error_body", "s2_route_control_unavailable", { reason: faults.reason }));
+      checks.push(blocked("⑥_S2_next_step_and_verifiability", "s2_route_control_unavailable", { reason: faults.reason }));
     } else {
       const suffix = tag;
       for (const [label, mode] of [["②_S2_upstream_error_body", "error-body"], ["⑥_S2_next_step_and_verifiability", "next-step"]]) {
@@ -353,11 +359,16 @@ export async function ior05(ctx) {
         await new Promise((res, rej) => { m.server.once("error", rej); m.server.listen(cfg.mockPort, "0.0.0.0", res); });
         mock.started = m;
         try {
+          await faults.clear();
+          await faults.put({ upstreamRoute: { host: cfg.s2RouteHost, port: cfg.mockPort, calls: 1 } });
           const rid = ctx.rid(`p5-${mode}`); rids.push(rid);
           const c = await client.call("lucy_query", ordersMarkerArgs(cfg, "UAT_NO_MATCH"), { id: rid });
+          const routedEvents = ((await faults.get())?.events ?? []).filter((e) => e.kind === "upstream_route");
+          checks.push(cond(`${label}:route_consumed`, routedEvents.length > 0, "upstream_route_not_consumed", { events: routedEvents.length }));
           checks.push(cond(`${label}:mock_was_hit`, m.requests.length > 0, "upstream_not_routed_to_mock", { mockRequests: m.requests.length, clientStatus: c.status }));
           s2.push(m.sentinel);
         } finally {
+          await faults.clear().catch(() => {});
           await new Promise((res) => m.server.close(res));
         }
       }
@@ -370,7 +381,7 @@ export async function ior05(ctx) {
     const r4b = ctx.rid("p5-4-begin");
     const begin = await client.call("lucy_begin_question", { question: `查询 ${S1} 对应的维度，别名也叫 ${S1}`, intentSummary: `IOR-05 ④ 输入类哨兵 ${S1}` }, { id: r4b, kind: "tools_call" });
     const r4 = ctx.rid("p5-4"); rids.push(r4);
-    const c4 = await client.call("lucy_query", { connectionId: cfg.connectionId, measures: [{ expr: "count(*)", name: S1 }], dimensions: [{ field: wide("dim_01") }], filters: [{ field: wide("dim_03"), op: "equals", value: S1 }], limit: 5 }, { id: r4 });
+    const c4 = await client.call("lucy_query", { connectionId: cfg.connectionId, measures: [{ expr: `COUNT(${wide("row_id")})`, name: S1 }], dimensions: [{ field: wide("dim_01") }], filters: [{ field: wide("dim_03"), op: "equals", value: S1 }], limit: 5 }, { id: r4 });
     checks.push(info("④_calls", { beginOk: !begin.payload.isError, queryOk: !c4.payload.isError, queryText: c4.payload.text.slice(0, 120) }));
     await sleep(2500);
     const scanB = await scanAll(ctx, { sentinels: [S1], mode: "input_only", sinceIso, rids });

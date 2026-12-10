@@ -8,6 +8,10 @@
  *   GET    /api/admin/audit/test-faults   remaining counters + injected faults
  *   PUT    /api/admin/audit/test-faults   replace the configuration (JSON body)
  *   DELETE /api/admin/audit/test-faults   clear configuration and event log
+ *                                         (`?writeHealth=1` also empties the in-memory 15-minute write-health
+ *                                         ring so a run is not judged against earlier injections)
+ *
+ * Reconcile / backfill controls live in `audit-test-reconcile.ts` (same switch).
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -19,6 +23,7 @@ import {
   resetAuditTestFaultsForTests,
   AUDIT_TEST_FAULTS_ENV
 } from "../../proxy/audit-test-faults.js";
+import { resetAuditRecentFailuresForTests } from "../../proxy/audit-write-health.js";
 import { trustedActorFromRequest } from "../../security/request-actor.js";
 
 export const AUDIT_TEST_FAULTS_ROUTE = "/api/admin/audit/test-faults";
@@ -55,9 +60,10 @@ export function registerAuditTestFaultRoutes(app: FastifyInstance, env: NodeJS.P
     return { ok: true, ...readAuditTestFaultState() };
   });
 
-  app.delete(AUDIT_TEST_FAULTS_ROUTE, async (request, reply) => {
+  app.delete<{ Querystring: { writeHealth?: string } }>(AUDIT_TEST_FAULTS_ROUTE, async (request, reply) => {
     if (!requireAdmin(request, reply)) return { ok: false, error: { code: "ADMIN_REQUIRED" } };
     resetAuditTestFaultsForTests();
+    if (request.query?.writeHealth === "1") resetAuditRecentFailuresForTests();
     return { ok: true, ...readAuditTestFaultState() };
   });
 

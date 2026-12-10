@@ -333,6 +333,14 @@ export function readAuditWriteHealth(): AuditWriteHealthSnapshot {
   };
 }
 
+/**
+ * Test-only: empty only the 15-minute recent-failure ring (REQ-0219 UAT hygiene, behind the
+ * `LUCY_AUDIT_TEST_FAULTS=1` admin route). Counters, streaks and listeners stay intact.
+ */
+export function resetAuditRecentFailuresForTests(): void {
+  auditWriteFailures.length = 0;
+}
+
 /** Test-only reset kept explicit so production callers cannot hide failures. */
 export function resetAuditWriteHealthForTests(): void {
   pendingWrites = 0;
