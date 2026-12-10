@@ -6,6 +6,7 @@ import {
   awaitAuditOrderTurn,
   configureAuditTestFaultsForTests,
   consumeLedgerAdmitFailure,
+  consumeUpstreamRoute,
   enterAuditTestProjectionWrite,
   hitAuditTestStopPoint,
   loadAuditTestFaultsFromEnv,
@@ -70,6 +71,33 @@ describe("REQ-0219 Wf control surface", () => {
     expect(routes).toEqual([]);
     expect(registerAuditTestFaultRoutes(app, { LUCY_AUDIT_TEST_FAULTS: "1" } as NodeJS.ProcessEnv)).toBe(true);
     expect(routes).toHaveLength(3);
+  });
+});
+
+describe("REQ-0219 S2 upstreamRoute fault", () => {
+  it("accepts only a valid host/port/calls triple", () => {
+    expect(normalizeAuditTestFaultConfig({ upstreamRoute: { host: "host.docker.internal", port: 18991, calls: 2 } }))
+      .toEqual({ upstreamRoute: { host: "host.docker.internal", port: 18991, calls: 2 } });
+    for (const bad of [
+      { host: "a b", port: 1, calls: 1 }, { host: "x;y", port: 1, calls: 1 }, { host: "ok", port: 0, calls: 1 },
+      { host: "ok", port: 70_000, calls: 1 }, { host: "ok", port: 1.5, calls: 1 }, { host: "ok", port: 80, calls: 0 },
+      { host: 7, port: 80, calls: 1 }, "x"
+    ]) {
+      expect(normalizeAuditTestFaultConfig({ upstreamRoute: bad })).toEqual({});
+    }
+  });
+
+  it("re-routes exactly the armed number of calls, records them, and is inert in production", () => {
+    expect(consumeUpstreamRoute()).toBeNull();
+    configureAuditTestFaultsForTests({ upstreamRoute: { host: "mock.local", port: 18991, calls: 2 } }, TEST_ENV);
+    expect(consumeUpstreamRoute("op-1")).toEqual({ host: "mock.local", port: 18991 });
+    expect(consumeUpstreamRoute("op-2")).toEqual({ host: "mock.local", port: 18991 });
+    expect(consumeUpstreamRoute("op-3")).toBeNull();
+    expect(readAuditTestFaultState().events.filter((event) => event.kind === "upstream_route").map((event) => event.operationId))
+      .toEqual(["op-1", "op-2"]);
+    resetAuditTestFaultsForTests();
+    expect(configureAuditTestFaultsForTests({ upstreamRoute: { host: "mock.local", port: 1, calls: 1 } }, { NODE_ENV: "production" })).toBe(false);
+    expect(consumeUpstreamRoute()).toBeNull();
   });
 });
 

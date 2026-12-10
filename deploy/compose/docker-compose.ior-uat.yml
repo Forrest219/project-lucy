@@ -1,0 +1,24 @@
+# REQ-0219 IOR UAT — isolation-stack overlay. Use ONLY on the `lucy-ior-uat` compose project; never on lucy-demo.
+#
+#   docker compose -p lucy-ior-uat \
+#     -f deploy/compose/docker-compose.demo.yml -f deploy/compose/docker-compose.ior-uat.yml up -d lucy
+#
+# What it switches on (all inert on any stack that does not include this file):
+#   LUCY_AUDIT_TEST_FAULTS=1        mounts /api/admin/audit/test-faults{,/reconcile,/backfill} and the
+#                                   `upstreamRoute` fault used by IOR-05 S2 (see scripts/uat/ior-s2-route.mjs)
+#   host.docker.internal            lets the container reach the S2 mock the UAT runner opens on the host
+#                                   (default port 18991; Docker Desktop / OrbStack resolve it already,
+#                                   host-gateway makes it explicit on plain Linux Docker)
+#   LUCY_UAT_LOG_REDACT_PREFIXES    SC-05 mitigation: KTX daemon stdout is masked for these literal prefixes
+#                                   (`<prefix>[A-Za-z0-9_]*` -> `[REDACTED_UAT_SENTINEL]`). Needs LUCY_AUDIT_TEST_FAULTS=1.
+#                                   Override with an empty value to run IOR-05 without the mitigation.
+#
+# Then run the suite with:  IOR_S2_ROUTED=1 IOR_ALLOW_KILL=1 UAT_LUCY_CONTAINER=lucy-ior-uat-lucy-1 ...
+services:
+  lucy:
+    environment:
+      LUCY_AUDIT_TEST_FAULTS: "1"
+      LUCY_UAT_LOG_REDACT_PREFIXES: "${LUCY_UAT_LOG_REDACT_PREFIXES-UAT_IOR_CELL_,UAT_IOR_UPSTREAM_}"
+      LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57892/mcp}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

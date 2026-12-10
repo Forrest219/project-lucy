@@ -16,6 +16,8 @@
  *   - `ResponseGate.terminal`             → terminalWriteFailures, order hook
  *   - `ReleaseLedger.admit`               → ledgerAdmitFailures (post | sse)
  *   - `createProjectionScheduler.pass`    → pauseProjectionScheduler
+ *   - `forwardToKtx` (tools/call only)    → upstreamRoute (REQ-0219 fixture S2: next N tool
+ *                                           calls go to a standalone mock upstream instead of KTX)
  */
 
 import type { ServerResponse } from "node:http";
@@ -59,6 +61,8 @@ export type AuditTestFaultConfig = {
   commitGateOversize?: number;
   /** Force the write order for each operation; the late side waits for the early one. */
   order?: AuditTestOrder;
+  /** Send the next `calls` upstream `tools/call` requests to `host:port` (mock upstream) instead of KTX. */
+  upstreamRoute?: { host: string; port: number; calls: number };
   /** Max wait for the early side before the late side proceeds anyway (default 5000). */
   orderWaitMs?: number;
   /** How long a projection write is held while a handoff stop point is armed (default 5000). */
@@ -74,6 +78,7 @@ export type AuditTestFaultKind =
   | "ledger_admit_failure_post"
   | "ledger_admit_failure_sse"
   | "commit_gate_oversize"
+  | "upstream_route"
   | "stop_point"
   | "order_wait";
 
@@ -94,6 +99,7 @@ export class AuditTestFaultError extends Error {
 export const AUDIT_TEST_FAULTS_ENV = "LUCY_AUDIT_TEST_FAULTS";
 export const AUDIT_TEST_FAULTS_CONFIG_ENV = "LUCY_AUDIT_TEST_FAULTS_CONFIG";
 
+const UPSTREAM_ROUTE_HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
 const DEFAULT_ORDER_WAIT_MS = 5_000;
 const DEFAULT_STOP_HOLD_MS = 5_000;
 const EVENT_LIMIT = 500;
@@ -135,6 +141,18 @@ export function normalizeAuditTestFaultConfig(raw: unknown): AuditTestFaultConfi
   if (input.stopAction === "throw" || input.stopAction === "exit") out.stopAction = input.stopAction;
   if (input.order === "terminal_before_projection" || input.order === "projection_before_terminal") {
     out.order = input.order;
+  }
+  const route = input.upstreamRoute;
+  if (route && typeof route === "object" && !Array.isArray(route)) {
+    const { host, port, calls } = route as Record<string, unknown>;
+    const routeCalls = count(calls);
+    if (
+      typeof host === "string" && UPSTREAM_ROUTE_HOST_RE.test(host) &&
+      typeof port === "number" && Number.isInteger(port) && port > 0 && port <= 65_535 &&
+      routeCalls !== undefined
+    ) {
+      out.upstreamRoute = { host, port, calls: routeCalls };
+    }
   }
   const admit = input.ledgerAdmitFailures;
   if (admit && typeof admit === "object" && !Array.isArray(admit)) {
@@ -179,7 +197,8 @@ export function configureAuditTestFaultsForTests(
   envLoaded = true;
   config = {
     ...input,
-    ...(input.ledgerAdmitFailures ? { ledgerAdmitFailures: { ...input.ledgerAdmitFailures } } : {})
+    ...(input.ledgerAdmitFailures ? { ledgerAdmitFailures: { ...input.ledgerAdmitFailures } } : {}),
+    ...(input.upstreamRoute ? { upstreamRoute: { ...input.upstreamRoute } } : {})
   };
   return true;
 }
@@ -254,6 +273,15 @@ export function consumeLedgerAdmitFailure(scope: AuditTestLedgerScope, operation
   admit[scope] = remaining - 1;
   note(scope === "post" ? "ledger_admit_failure_post" : "ledger_admit_failure_sse", operationId);
   return true;
+}
+
+/** REQ-0219 S2: claim one armed upstream `tools/call` re-route; `null` when none is armed. */
+export function consumeUpstreamRoute(operationId?: string): { host: string; port: number } | null {
+  const route = active().upstreamRoute;
+  if (!route || route.calls <= 0) return null;
+  route.calls -= 1;
+  note("upstream_route", operationId, `${route.host}:${route.port}`);
+  return { host: route.host, port: route.port };
 }
 
 export function projectionSchedulerPaused(): boolean {

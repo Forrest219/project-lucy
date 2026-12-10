@@ -29,6 +29,7 @@ import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import path from "node:path";
 import { hashRequestBearer, identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
+import { auditTestFaultsEnabled, consumeUpstreamRoute } from "./audit-test-faults.js";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
   AUTHORIZATION_REVOKED_DETAIL,
@@ -432,8 +433,13 @@ function forwardToKtx(
       }
     }
   }
+  // REQ-0219 S2 (test-only): armed by `LUCY_AUDIT_TEST_FAULTS=1` + `upstreamRoute`; inert otherwise.
+  const routed = method === "POST" && body !== undefined && body.includes('"tools/call"') && auditTestFaultsEnabled()
+    ? consumeUpstreamRoute()
+    : null;
+  // The mock is not KTX: never hand it the internal KTX bearer token.
   const pending = forwardToUpstream(
-    { host: KTX_HOST, port: KTX_PORT },
+    routed ? { ...routed, omitInternalToken: true } : { host: KTX_HOST, port: KTX_PORT },
     method,
     url,
     incomingHeaders,
@@ -502,7 +508,7 @@ async function withUpstreamInitializeSlot<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 function forwardToUpstream(
-  target: { host: string; port: number },
+  target: { host: string; port: number; omitInternalToken?: boolean },
   method: string,
   url: string,
   incomingHeaders: IncomingMessage["headers"],
@@ -535,7 +541,7 @@ function forwardToUpstream(
       headers["mcp-session-id"] = sessionId;
     }
     headers["accept"] = "application/json, text/event-stream";
-    const internalToken = getInternalToken();
+    const internalToken = target.omitInternalToken ? undefined : getInternalToken();
     if (internalToken) headers["authorization"] = `Bearer ${internalToken}`;
     if (body) headers["content-length"] = String(body.byteLength);
 
