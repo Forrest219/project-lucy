@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0143` |
 | 类型 | 事故修复 |
 | 优先级 | P0（建议，不入既有核心分母） |
-| 目标版本 | — |
-| 授权边界 | v1.0 终稿已确权。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。阶段以 Spec 头部为准（S4）。实现已落地，待验收。UAT FAIL（[awl-r2](../../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md)）。≠ 功能合同收口；≠ 可上线。 |
+| 目标版本 | `v0.45.0` |
+| 授权边界 | v1.0 终稿已确权。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。阶段以 Spec 头部为准（S4）。实现已落地，待验收。UAT FAIL（[awl-r2](../../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md)）。2026-12-10 委托人批准改挂 `v0.45.0`，与 `REQ-0171` Wave 4a 余量同车；171-F 不提前于默认 WAL 验收。≠ 功能合同收口；≠ 可上线。 |
 
 ## 来源与背景
 

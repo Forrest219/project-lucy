@@ -21,6 +21,8 @@
 
 来源：[测试台](../qa/uat/INDEX.md) · [0171 缺陷登记](../backlog/entries/REQ-0171-control-data-plane-decoupling.md) · [WRC r2](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-v2-wrc-r2/report.md) · [v3c 收窄取证](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-07-v3c-wrc-bind-narrow-cycle/report.md)。fix4／fix5 数据来自 `fix/control-plane-rss-watermark` 工作树的 `inbox/rss/20261207-gate-a-rerun-report.md` 追加记录。同目录差距笔记用 20/20 统计宽写，报告的 21/21 另含一次小角色无变更写。
 
+2026-12-10 委托人批准节拍对齐：Wave 4a、`REQ-0143` 171-F、`feat/hph-b3-int` 未合入代码与 `fix/control-plane-rss-watermark` 解析复用余量改挂 [`v0.45.0`](../releases/v0.45.0-scope.md)。下文步骤 4 不在 `v0.41.0` 执行。`REQ-0171` scoped §5／§6 已在 `v0.41.0` 收口。
+
 ## 开工前置
 
 1. 核准[分批计划 D1／D2](../roadmap/lucy-20261206-v040-s5-batch-plan.md#6-待委托人裁定)。建议从 `lucy-v0.40@61126d37` 加已授权并审查通过的 fix4（RSS 分支至 `a4fcbcb6`）建干净候选。fix4 已有同批零替换证据，适合先验证水位；`39c2db18` 单独评审、单独对照，再决定是否纳入。该提交只覆盖控制面管理写入口，未原位计数缓存命中，实测内存未下降。合入前核对其归属及授权，确认 D171-06／07 哪些子项已覆盖、哪些仍需立项条目内补齐。冻结候选后，任何进入镜像的变更均须记录新提交和重跑影响项。
