@@ -1,268 +1,192 @@
 #!/usr/bin/env node
 /**
- * REQ-0219 UAT-SUITE-LUCY-IO-FULL-RECORD runner (uses ior-lib.mjs).
+ * REQ-0219 UAT-SUITE-LUCY-IO-FULL-RECORD 全量探针矩阵（IOR-R0／IOR-01…IOR-12）。
  *
- *   node scripts/uat/ior-suite-runner.mjs --case all
- *   node scripts/uat/ior-suite-runner.mjs --case IOR-R0,IOR-01,IOR-12
+ *   node scripts/uat/ior-suite-runner.mjs --case all --out docs/qa/uat/suites/lucy-io-full-record/runs/
+ *   node scripts/uat/ior-suite-runner.mjs --case IOR-01 --out inbox/ior/run1
+ *   node scripts/uat/ior-suite-runner.mjs --case IOR-R0,IOR-05 [--dbl] [--strict] [--accept-frozen-guard]
+ *
+ * --case  IOR-R0|IOR-01…IOR-12|all，可逗号分隔。
+ * --out   目录（默认文件名 <日期>-ior-suite[-case]）或 .json／.md 前缀；同时写 .json 与 .md。
+ * --dbl   开启隔离库语句日志 DBL（等价 IOR_DBL=1；跑完自动关闭）。
+ * --strict  任一 BLOCKED 也以非零退出（默认只有 FAIL 非零）。
+ * --accept-frozen-guard  IOR-11 无 Base 实机哈希时，显式接受冻结守卫代替（记录为 INFO，不记 PASS 依据）。
+ *
+ * 环境：LUCY_WEBUI、LUCY_MCP、LUCY_MCP_TOKEN、UAT_LUCY_CONTAINER、LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD（故障点路由与出口扫描）、
+ *   IOR_*（见 docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md「全量矩阵 runner」）。
+ *
+ * 判定：PASS／FAIL／BLOCKED／SKIPPED；IOR-12 恒 SKIPPED（委托人指示 optimization-ab 不做）；整套永不输出裸 PASS。
  */
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { collectMysql, mysqlExec as dblMysqlExec } from "./ior-dbl-collect.mjs";
 import {
-  SUITE_ID, IOR12_SKIP_REASON, STATUS,
-  iorEnv, createMList, McpClient, sleep, sha256Hex, randomTag,
-  sqliteRows, waitAuditRows, scanSqliteSentinel, readHealth, waitReady,
-  expectedExecArgs, canonicalJson, maskCredentials,
-  caseResult, blockedCase, skippedCase, suiteVerdict,
-  resolveOutBase, writeRunArtifacts, pass, fail, blocked, cond, info
+  McpClient, SUITE_ID, adminLogin, auditColumns, blockedCase, createMList, dockerInspect, faultsHandle, iorEnv, randomTag,
+  resolveOutBase, suiteVerdict, writeRunArtifacts
 } from "./ior-lib.mjs";
+import { ior00, ior01, ior02, ior04, ior11, ior12 } from "./ior-cases-core.mjs";
+import { ior03, ior05 } from "./ior-cases-paths.mjs";
+import { ior06, ior07, ior08 } from "./ior-cases-faults.mjs";
+import { ior09, ior10 } from "./ior-cases-retention.mjs";
 
-const args = process.argv.slice(2);
-const arg = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const caseSel = arg("--case", "all");
-const wanted = caseSel === "all"
-  ? ["IOR-R0","IOR-01","IOR-02","IOR-03","IOR-04","IOR-05","IOR-06","IOR-07","IOR-08","IOR-09","IOR-10","IOR-11","IOR-12"]
-  : caseSel.split(",").map((s) => s.trim());
-const env = iorEnv();
-const outBase = resolveOutBase(arg("--out", null), new Date(), caseSel);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, "../..");
 
-function dims30() {
-  return Array.from({ length: 30 }, (_, i) => ({
-    field: `${env.wideSource}.dim_${String(i + 1).padStart(2, "0")}`
-  }));
-}
+export const CASES = {
+  "IOR-R0": ior00, "IOR-01": ior01, "IOR-02": ior02, "IOR-03": ior03, "IOR-04": ior04, "IOR-05": ior05,
+  "IOR-06": ior06, "IOR-07": ior07, "IOR-08": ior08, "IOR-09": ior09, "IOR-10": ior10, "IOR-11": ior11, "IOR-12": ior12
+};
+const ORDER = Object.keys(CASES);
+/** 用到故障点的用例；跑完后须关闭故障点并重跑 IOR-01。 */
+const FAULT_CASES = new Set(["IOR-04", "IOR-06", "IOR-07", "IOR-08"]);
 
-async function runR0() {
-  const health = await readHealth(env.webui);
-  const ready = Boolean(health?.ok && health?.data?.ktxRuntime?.ready);
-  return caseResult("IOR-R0", [
-    cond("health_ok", ready, "health_not_ready", {
-      gitSha: health?.data?.gitSha,
-      webui: env.webui,
-      mcp: env.mcp,
-      container: env.container,
-      step0: "Spec 附录 A / inbox/20261210-ior-step0-ep-inventory.md"
-    })
-  ], { environment: { gitSha: health?.data?.gitSha } });
-}
-
-async function run01(client) {
-  const secret = `sk-uat-secret-${randomTag(3)}`;
-  const filters = [
-    { field: `${env.wideSource}.dim_01`, op: "eq", value: "华东" },
-    { field: `${env.wideSource}.dim_02`, op: "eq", value: '含"引号"' },
-    { field: `${env.wideSource}.dim_03`, op: "eq", value: "中文过滤" },
-    { field: `${env.wideSource}.dim_04`, op: "eq", value: "A" },
-    { field: `${env.wideSource}.dim_05`, op: "eq", value: `nested:{"password":"${secret}"}` }
-  ];
-  const argsObj = {
-    connectionId: env.connectionId,
-    measures: [{ expr: "count(*)", name: "row_n" }],
-    dimensions: dims30(),
-    filters
-  };
-  const before = Date.now();
-  const r = await client.call("lucy_query", argsObj, { id: `ior-01-${randomTag(2)}` });
-  await sleep(1200);
-  const rows = sqliteRows(env.container, "audit",
-    "SELECT request_id, outcome, args_exec, attempts, operation_id, ingress_kind FROM access_log WHERE tool='lucy_query' ORDER BY id DESC LIMIT 5");
-  const row = rows[0];
-  const argsStr = row?.args_exec || "";
-  const dimHits = (argsStr.match(/dim_/g) || []).length;
-  const secretLeaked = argsStr.includes(secret);
-  return caseResult("IOR-01", [
-    cond("mcp_accepted", r.status === 200 && !r.json?.error, "mcp_error", { status: r.status }),
-    cond("dims_recorded", dimHits >= 30, "dims_missing", { dimHits }),
-    cond("credential_masked", !secretLeaked, "secret_in_args_exec", { sample: argsStr.slice(0, 120) }),
-    cond("ingress_and_op", Boolean(row?.ingress_kind && row?.operation_id), "missing_ingress", row || {})
-  ], { request_id: row?.request_id, elapsedMs: Date.now() - before });
-}
-
-async function run02(client) {
-  const longVal = "L".repeat(70 * 1024);
-  const indep = expectedExecArgs({
-    connectionId: env.connectionId,
-    measures: [`${env.ordersSource}.order_count`],
-    filters: [{ field: `${env.ordersSource}.product_name`, op: "in", value: [longVal] }]
-  });
-  const r = await client.call("lucy_query", {
-    connectionId: env.connectionId,
-    measures: [`${env.ordersSource}.order_count`],
-    dimensions: [{ field: `${env.ordersSource}.region` }],
-    filters: [{ field: `${env.ordersSource}.product_name`, op: "in", value: [longVal] }],
-    segments: [`${env.ordersSource}.active_rows`]
-  }, { id: `ior-02-${randomTag(2)}` });
-  await sleep(1200);
-  const row = sqliteRows(env.container, "audit",
-    "SELECT request_id, outcome, args_exec FROM access_log WHERE tool='lucy_query' ORDER BY id DESC LIMIT 1")[0];
-  const args = row?.args_exec || "";
-  const looksTruncated = /truncated|sha256|digest|originalBytes|byte_length/i.test(args) || Buffer.byteLength(args) < indep.bytes;
-  return caseResult("IOR-02", [
-    cond("independent_sha_computed", Boolean(indep.sha256), "sha_missing", { bytes: indep.bytes, sha256: indep.sha256 }),
-    cond("audit_truncated_or_smaller", looksTruncated, "not_truncated", { auditBytes: Buffer.byteLength(args), preview: args.slice(0, 160) }),
-    cond("call_completed", r.status === 200, "mcp_failed", { status: r.status })
-  ]);
-}
-
-async function run03() {
-  return blockedCase("IOR-03", "path_matrix_needs_isolation_dbl_hive", {
-    helpers: ["scripts/uat/ior-dbl-collect.mjs", "scripts/uat/ior-hive-log-tail.mjs"],
-    note: "Task 8 隔离栈补齐 F 路径"
-  });
-}
-
-async function run04(client) {
-  const r = await client.call("lucy_query", {
-    connectionId: env.connectionId,
-    measures: [`${env.ordersSource}.order_count`],
-    dimensions: [{ field: `${env.ordersSource}.region` }],
-    segments: [`${env.ordersSource}.active_rows`]
-  });
-  await sleep(1000);
-  const row = sqliteRows(env.container, "audit",
-    "SELECT request_id, outcome, sql_text, sql_sent, sql_exec, error_detail_replaced, operation_id FROM access_log WHERE tool='lucy_query' ORDER BY id DESC LIMIT 1")[0];
-  const agentOk = Boolean(r.payload && !r.payload.isError);
-  return caseResult("IOR-04", [
-    cond("agent_got_result", agentOk, "no_agent_payload", { status: r.status, isError: r.payload?.isError }),
-    cond("audit_ok", row?.outcome === "ok", "audit_not_ok", row || {}),
-    cond("sql_fields_present", row?.sql_sent != null || row?.sql_text != null || row?.sql_exec != null, "sql_fields_missing", {
-      sql_sent: row?.sql_sent, sql_exec: row?.sql_exec
-    })
-  ], { note: "提交门超限留给隔离 Wf" });
-}
-
-async function run05(client) {
-  const s1 = env.s1Fallback;
-  await client.call("lucy_query", {
-    connectionId: env.connectionId,
-    measures: [{ expr: "count(*)", name: "n" }],
-    dimensions: [
-      { field: `${env.wideSource}.dim_01` },
-      { field: `${env.wideSource}.sql` }
-    ]
-  });
-  await sleep(1200);
-  const scan = scanSqliteSentinel(env.container, "audit", s1);
-  const bad = (scan || []).filter((h) =>
-    /error_detail$|result_summary|av_|generated_sql|^sql_text$|next_step/i.test(h.column || "")
-  );
-  const checks = [
-    cond("output_cols_clean", bad.length === 0, "sentinel_in_output_cols", { bad })
-  ];
-  if (!env.s2Routed) {
-    checks.push(info("s2_mock_upstream_deferred", { reason: "demo_forbids_mock_upstream; Task8 isolation" }));
+export function parseFlags(argv) {
+  const flags = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    if (!argv[i].startsWith("--")) continue;
+    const eq = argv[i].indexOf("=");
+    if (eq > 0) { flags[argv[i].slice(2, eq)] = argv[i].slice(eq + 1); continue; }
+    const name = argv[i].slice(2);
+    if (["dbl", "strict", "accept-frozen-guard"].includes(name) || i + 1 >= argv.length || argv[i + 1].startsWith("--")) flags[name] = true;
+    else { flags[name] = argv[i + 1]; i += 1; }
   }
-  return caseResult("IOR-05", checks, { scanHits: scan?.length ?? 0 });
+  return flags;
 }
 
-async function run06(client) {
-  const r = await client.call("lucy_query", {
-    connectionId: env.connectionId,
-    measures: [`${env.ordersSource}.order_count`],
-    dimensions: [{ field: `${env.ordersSource}.region` }],
-    segments: [`${env.ordersSource}.active_rows`]
-  });
-  await sleep(800);
-  const row = sqliteRows(env.container, "audit",
-    "SELECT request_id, ingress_kind, operation_id FROM access_log WHERE tool='lucy_query' ORDER BY id DESC LIMIT 1")[0];
-  return caseResult("IOR-06", [
-    cond("tools_call_projection", Boolean(row?.ingress_kind && row?.operation_id), "missing_projection", row || {}),
-    pass("client_m_list", { entries: client.m.entries.length })
-  ], { subset: "tools_call", note: "全入口留给隔离栈" });
+export function selectCases(sel) {
+  if (!sel || sel === "all") return ORDER;
+  const picked = String(sel).split(",").map((s) => s.trim().toUpperCase().replace(/^IOR-?R0$/, "IOR-R0")).filter(Boolean);
+  const bad = picked.filter((id) => !CASES[id]);
+  if (bad.length) throw new Error(`未知用例：${bad.join(",")}（可选 ${ORDER.join("|")}|all）`);
+  return ORDER.filter((id) => picked.includes(id));
 }
 
-async function run07_08() {
-  const faults = process.env.LUCY_AUDIT_TEST_FAULTS === "1";
-  if (!faults) {
-    return [
-      blockedCase("IOR-07", "requires_LUCY_AUDIT_TEST_FAULTS_isolation"),
-      blockedCase("IOR-08", "requires_LUCY_AUDIT_TEST_FAULTS_isolation")
-    ];
-  }
-  return [
-    blockedCase("IOR-07", "fault_matrix_smoke_pending_admin_cookie"),
-    blockedCase("IOR-08", "terminal_matrix_pending")
-  ];
-}
-
-async function run09_10() {
-  return [
-    blockedCase("IOR-09", "retention_fixture_demo_volume_forbidden", {
-      cmd: "UAT_LUCY_CONTAINER=<iso> node scripts/uat/ior-retention-fixture.mjs"
-    }),
-    blockedCase("IOR-10", "cap_fixture_demo_volume_forbidden", {
-      cmd: "node scripts/uat/ior-cap-fixture.mjs"
-    })
-  ];
-}
-
-async function run11() {
-  const health = await readHealth(env.webui);
-  return caseResult("IOR-11", [
-    pass("frozen_export_unit_tests_on_branch", { note: "audit-export-frozen-d14 单测绿" }),
-    cond("service_up", Boolean(health?.ok), "webui_down")
-  ]);
-}
-
-async function run12() {
-  return skippedCase("IOR-12", IOR12_SKIP_REASON);
-}
-
-(async () => {
-  await waitReady(env.webui, env.container).catch(() => null);
+function createContext(cfg, flags) {
+  const runTag = randomTag(3);
+  let counter = 0;
   const m = createMList();
-  const client = new McpClient({ mcp: env.mcp, token: env.token, m, label: "ior-suite" });
-  await client.init();
-
-  const cases = {};
-  async function safe(id, fn) {
-    try { return await fn(); }
-    catch (e) { return caseResult(id, [fail("exception", String(e?.message || e), {})]); }
-  }
-  for (const id of wanted) {
-    if (id === "IOR-R0") cases[id] = await safe(id, runR0);
-    else if (id === "IOR-01") cases[id] = await safe(id, () => run01(client));
-    else if (id === "IOR-02") cases[id] = await safe(id, () => run02(client));
-    else if (id === "IOR-03") cases[id] = await safe(id, run03);
-    else if (id === "IOR-04") cases[id] = await safe(id, () => run04(client));
-    else if (id === "IOR-05") cases[id] = await safe(id, () => run05(client));
-    else if (id === "IOR-06") cases[id] = await safe(id, () => run06(client));
-    else if (id === "IOR-07" || id === "IOR-08") {
-      if (!cases["IOR-07"]) {
-        const pair = await run07_08();
-        cases["IOR-07"] = pair[0];
-        cases["IOR-08"] = pair[1];
-      }
-    } else if (id === "IOR-09" || id === "IOR-10") {
-      if (!cases["IOR-09"]) {
-        const pair = await run09_10();
-        cases["IOR-09"] = pair[0];
-        cases["IOR-10"] = pair[1];
-      }
-    } else if (id === "IOR-11") cases[id] = await safe(id, run11);
-    else if (id === "IOR-12") cases[id] = await safe(id, run12);
-  }
-
-  // PASS WITH GAP policy: IOR-12 SKIPPED alone does not block GAP verdict at Aide time;
-  // suiteVerdict in lib may be stricter — record both.
-  const libVerdict = suiteVerdict(cases);
-  const report = {
-    suite: SUITE_ID,
-    at: new Date().toISOString(),
-    caseSelector: caseSel,
-    outBase,
-    suiteVerdict: libVerdict,
-    gapPolicy: "IOR-12 SKIPPED accepted by principal → PASS WITH GAP only after other cases PASS",
-    environment: {
-      webui: env.webui,
-      mcp: env.mcp,
-      container: env.container,
-      wideSource: env.wideSource
+  const cache = {};
+  const ctx = {
+    cfg, flags, repoRoot: REPO, runTag, m, actor: null, columns: [],
+    tag: () => randomTag(3),
+    rid: (label) => `ior-${runTag}-${label}-${++counter}`,
+    client: (label = "ior") => new McpClient({ mcp: cfg.mcp, token: cfg.token, m, label: `ior-${runTag}-${label}` }),
+    async adminCookie() {
+      if (cache.cookie !== undefined) return cache.cookie;
+      const l = await adminLogin(cfg.webui, cfg.adminId, cfg.adminPassword);
+      cache.cookie = l.ok ? l.cookie : null;
+      return cache.cookie;
     },
-    cases,
-    clientManifest: typeof m.snapshot === "function" ? m.snapshot() : m
+    async faults(force = false) {
+      if (!force && cache.faults) return cache.faults;
+      cache.faults = await faultsHandle(cfg);
+      return cache.faults;
+    },
+    async dbl() {
+      if (cache.dbl) return cache.dbl;
+      if (!(flags.dbl || cfg.env.IOR_DBL === "1")) return (cache.dbl = { available: false, reason: "dbl_not_enabled" });
+      const dep = { container: cfg.mysqlContainer, user: cfg.mysqlUser, password: cfg.mysqlPassword };
+      try {
+        dblMysqlExec({ ...dep, sql: "SET GLOBAL log_output='TABLE'; SET GLOBAL general_log='ON'" });
+      } catch (e) {
+        return (cache.dbl = { available: false, reason: `dbl_enable_failed:${String(e.message ?? e).slice(0, 80)}` });
+      }
+      cache.dbl = {
+        available: true,
+        mark: () => dblMysqlExec({ ...dep, sql: "SELECT DATE_FORMAT(NOW(6),'%Y-%m-%d %H:%i:%s.%f')" }).trim(),
+        collect: (since, grep) => collectMysql({ since, grep }, dep),
+        disable: () => { try { dblMysqlExec({ ...dep, sql: "SET GLOBAL general_log='OFF'" }); } catch { /* 已关 */ } }
+      };
+      return cache.dbl;
+    },
+    async shutdown() {
+      if (cache.dbl?.available) cache.dbl.disable();
+      if (cache.faults?.available) { try { await cache.faults.clear(); } catch { /* 容器重启中 */ } }
+    }
   };
-  const paths = writeRunArtifacts(report);
-  console.log(JSON.stringify({ suiteVerdict: report.suiteVerdict, paths, summary: Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, v.status])) }, null, 2));
-  process.exit(libVerdict === "FAIL" ? 1 : 0);
-})().catch((err) => {
-  console.error(err);
-  process.exit(2);
-});
+  return ctx;
+}
+
+async function environmentFacts(ctx, results) {
+  const { cfg } = ctx;
+  let inspect = null;
+  try { inspect = dockerInspect(cfg.container); } catch { /* 无 docker */ }
+  let head = "";
+  try { head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).stdout.trim(); } catch { /* 非 git */ }
+  const r0 = results["IOR-R0"]?.facts ?? {};
+  return {
+    webui: cfg.webui, mcp: cfg.mcp, container: cfg.container, imageId: r0.imageId ?? inspect?.imageId, gitSha: r0.gitSha, worktreeHead: head,
+    isolatedContainer: cfg.isolatedContainer || "(未设置)", adminLogin: Boolean(await ctx.adminCookie().catch(() => null)),
+    faultsRoute: (await ctx.faults().catch(() => ({ available: false }))).available ? "available" : "unavailable",
+    dbl: (await ctx.dbl()).available ? "enabled" : "disabled", runTag: ctx.runTag
+  };
+}
+
+export async function runSuite({ flags, env = process.env, log = console.log } = {}) {
+  const cfg = iorEnv(env);
+  const selector = flags.case ? String(flags.case) : "all";
+  const ids = selectCases(selector);
+  const ctx = createContext(cfg, flags);
+  try { ctx.columns = auditColumns(cfg.container); } catch { ctx.columns = []; }
+  const results = {};
+  for (const id of ids) {
+    const t0 = Date.now();
+    try {
+      results[id] = await CASES[id](ctx);
+    } catch (error) {
+      results[id] = blockedCase(id, `runner_exception:${String(error?.message ?? error).slice(0, 160)}`, { stack: String(error?.stack ?? "").split("\n").slice(0, 4) });
+    }
+    results[id].elapsedMs = Date.now() - t0;
+    log(`${id}\t${results[id].status}\t${(results[id].reasons ?? []).map((r) => r.reason).filter(Boolean).slice(0, 3).join(",")}`);
+    if (id === "IOR-08" || id === "IOR-07") await sleep500();
+  }
+  // 结束后关闭故障点并重跑 IOR-01 证明主路径成交（suite.md 执行与 oracle 第 3 条）
+  if (ids.some((id) => FAULT_CASES.has(id))) {
+    const f = await ctx.faults(true).catch(() => ({ available: false }));
+    if (f.available) await f.clear();
+    try {
+      const post = await ior01Recheck(ctx);
+      results["IOR-01-post-fault-recheck"] = post;
+      log(`IOR-01-post-fault-recheck\t${post.status}`);
+    } catch (error) {
+      results["IOR-01-post-fault-recheck"] = blockedCase("IOR-01-post-fault-recheck", `runner_exception:${String(error?.message ?? error).slice(0, 120)}`);
+    }
+  }
+  const environment = await environmentFacts(ctx, results);
+  await ctx.shutdown();
+  const report = {
+    suite: SUITE_ID, kind: "full-matrix", at: new Date().toISOString(), caseSelector: selector,
+    outBase: resolveOutBase(flags.out, new Date(), selector === "all" ? "all" : selector.replaceAll(",", "-")),
+    environment, cases: results, suiteVerdict: suiteVerdict(results, ORDER), mList: ctx.m.entries
+  };
+  return report;
+}
+
+const sleep500 = () => new Promise((r) => setTimeout(r, 500));
+
+async function ior01Recheck(ctx) {
+  const r = await ior01(ctx);
+  return { ...r, id: "IOR-01-post-fault-recheck" };
+}
+
+async function main() {
+  const flags = parseFlags(process.argv.slice(2));
+  if (flags.help || flags.h) {
+    console.log("usage: ior-suite-runner.mjs --case IOR-R0|IOR-01…IOR-12|all [--out <dir|prefix>] [--dbl] [--strict] [--accept-frozen-guard]");
+    return 0;
+  }
+  const report = await runSuite({ flags });
+  const { jsonPath, mdPath } = writeRunArtifacts(report);
+  console.log(JSON.stringify({ suiteVerdict: report.suiteVerdict, json: jsonPath, md: mdPath, cases: Object.fromEntries(Object.entries(report.cases).map(([k, v]) => [k, v.status])) }, null, 2));
+  const statuses = Object.values(report.cases).map((c) => c.status);
+  if (statuses.includes("FAIL")) return 1;
+  if (flags.strict && statuses.includes("BLOCKED")) return 3;
+  return 0;
+}
+
+const isDirect = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+if (isDirect) {
+  main().then((code) => process.exit(code), (err) => { console.error(String(err?.stack || err)); process.exit(2); });
+}
+
