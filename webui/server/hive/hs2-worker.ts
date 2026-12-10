@@ -27,8 +27,10 @@ import type {
   HS2ChildColumn,
   HS2ChildExecuteRequest,
   HS2ChildRequest,
-  HS2ChildResponse
+  HS2ChildResponse,
+  HS2ChildTargetStatementEvent
 } from "./hs2-worker-child.js";
+import type { HiveTargetStatementFact } from "./jdbc-worker.js";
 
 // ── connection input (the parent view; secrets travel only in the payload) ──
 
@@ -105,7 +107,8 @@ async function runChildRequest(
   request: HS2ChildRequest,
   dependencies: HS2WorkerDependencies,
   deadlineMs: number,
-  onCancelable?: (cancel: (() => void) | undefined) => void
+  onCancelable?: (cancel: (() => void) | undefined) => void,
+  onTargetStatement?: (fact: HiveTargetStatementFact) => void
 ): Promise<HS2ChildResponse> {
   const spawn = dependencies.spawn ?? defaultHs2Spawn;
   const now = dependencies.now ?? (() => Date.now());
@@ -163,8 +166,18 @@ async function runChildRequest(
     });
 
     child.on("message", (message: unknown) => {
-      const response = message as HS2ChildResponse;
-      if (!message || typeof message !== "object" || response.requestId !== request.requestId) return;
+      if (!message || typeof message !== "object") return;
+      const incoming = message as Partial<HS2ChildTargetStatementEvent> & Partial<HS2ChildResponse>;
+      if (incoming.requestId !== request.requestId) return;
+      if (incoming.event === "target_statement") {
+        onTargetStatement?.({
+          state: incoming.state as HiveTargetStatementFact["state"],
+          ...(incoming.sentAt ? { sentAt: incoming.sentAt } : {}),
+          ...(incoming.reason ? { reason: incoming.reason } : {})
+        });
+        return;
+      }
+      const response = incoming as HS2ChildResponse;
       finish(response);
     });
     child.once("close", (code) => {
@@ -277,21 +290,38 @@ async function executeViaChild(
       failure: { reason: "hive_jdbc_timeout", detail: "Deadline already exhausted", terminalState: "timeout" }
     };
   }
-  const response = await runChildRequest(request, dependencies, deadlineMs, onCancelable);
+  let observedTarget: HiveTargetStatementFact | undefined;
+  const response = await runChildRequest(
+    request,
+    dependencies,
+    deadlineMs,
+    onCancelable,
+    (fact) => { observedTarget = fact; }
+  );
+  const finalTarget = response.targetStatement
+    ?? (response.ok && response.value.op === "execute" ? response.value.targetStatement : undefined)
+    ?? observedTarget
+    ?? { state: "not_sent" as const, reason: "before_target_statement" };
   if (!response.ok) {
     return {
       ok: false,
       failure: {
         reason: FAILURE_CATEGORY_TO_REASON[response.failure.category] ?? "hive_jdbc_internal",
         detail: response.failure.detail,
-        terminalState: failureTerminalState(response.failure.category)
+        terminalState: failureTerminalState(response.failure.category),
+        targetStatement: finalTarget
       }
     };
   }
   if (response.value.op !== "execute") {
     return {
       ok: false,
-      failure: { reason: "hive_jdbc_internal", detail: "unexpected hs2 execute response shape", terminalState: "failed" }
+      failure: {
+        reason: "hive_jdbc_internal",
+        detail: "unexpected hs2 execute response shape",
+        terminalState: "failed",
+        targetStatement: finalTarget
+      }
     };
   }
   const columns: HiveJdbcColumn[] = response.value.execute.columns.map((column) => ({
@@ -305,7 +335,8 @@ async function executeViaChild(
       rows: toJdbcRows(response.value.execute.columns, response.value.execute.rows),
       truncated: response.value.execute.truncated,
       canceled: false,
-      terminalState: "completed"
+      terminalState: "completed",
+      targetStatement: finalTarget
     }
   };
 }

@@ -1,0 +1,313 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "at": "2026-12-10T02:44:20.666Z",
+  "caseSelector": "IOR-R0,IOR-01,IOR-02,IOR-04,IOR-05,IOR-06,IOR-11,IOR-12",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-live/2026-12-10-ior-suite-ior-r0,ior-01,ior-02,ior-04,ior-05,ior-06,ior-11,ior-12",
+  "suiteVerdict": "SUITE_PASS_EXCEPT_SKIPPED（≠ 整套 PASS）",
+  "gapPolicy": "IOR-12 SKIPPED accepted by principal → PASS WITH GAP only after other cases PASS",
+  "environment": {
+    "webui": "http://127.0.0.1:55176",
+    "mcp": "http://127.0.0.1:57882/mcp",
+    "container": "lucy-demo-lucy-1",
+    "wideSource": "superstore_wide_30d"
+  },
+  "cases": {
+    "IOR-R0": {
+      "id": "IOR-R0",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "health_ok",
+          "status": "PASS",
+          "detail": {
+            "gitSha": "9d62207a2e68cd0ea916e317e1905f5c1a4832f3",
+            "webui": "http://127.0.0.1:55176",
+            "mcp": "http://127.0.0.1:57882/mcp",
+            "container": "lucy-demo-lucy-1",
+            "step0": "Spec 附录 A / inbox/20261210-ior-step0-ep-inventory.md"
+          }
+        }
+      ],
+      "reasons": [],
+      "environment": {
+        "gitSha": "9d62207a2e68cd0ea916e317e1905f5c1a4832f3"
+      }
+    },
+    "IOR-01": {
+      "id": "IOR-01",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "mcp_accepted",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "dims_recorded",
+          "status": "PASS",
+          "detail": {
+            "dimHits": 35
+          }
+        },
+        {
+          "name": "credential_masked",
+          "status": "PASS",
+          "detail": {
+            "sample": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_wide_30d.dim_01\"},{\"field\":\"superstore_wide_30d.dim_02\"}"
+          }
+        },
+        {
+          "name": "ingress_and_op",
+          "status": "PASS",
+          "detail": {
+            "request_id": "ior-01-9904",
+            "outcome": "error",
+            "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_wide_30d.dim_01\"},{\"field\":\"superstore_wide_30d.dim_02\"},{\"field\":\"superstore_wide_30d.dim_03\"},{\"field\":\"superstore_wide_30d.dim_04\"},{\"field\":\"superstore_wide_30d.dim_05\"},{\"field\":\"superstore_wide_30d.dim_06\"},{\"field\":\"superstore_wide_30d.dim_07\"},{\"field\":\"superstore_wide_30d.dim_08\"},{\"field\":\"superstore_wide_30d.dim_09\"},{\"field\":\"superstore_wide_30d.dim_10\"},{\"field\":\"superstore_wide_30d.dim_11\"},{\"field\":\"superstore_wide_30d.dim_12\"},{\"field\":\"superstore_wide_30d.dim_13\"},{\"field\":\"superstore_wide_30d.dim_14\"},{\"field\":\"superstore_wide_30d.dim_15\"},{\"field\":\"superstore_wide_30d.dim_16\"},{\"field\":\"superstore_wide_30d.dim_17\"},{\"field\":\"superstore_wide_30d.dim_18\"},{\"field\":\"superstore_wide_30d.dim_19\"},{\"field\":\"superstore_wide_30d.dim_20\"},{\"field\":\"superstore_wide_30d.dim_21\"},{\"field\":\"superstore_wide_30d.dim_22\"},{\"field\":\"superstore_wide_30d.dim_23\"},{\"field\":\"superstore_wide_30d.dim_24\"},{\"field\":\"superstore_wide_30d.dim_25\"},{\"field\":\"superstore_wide_30d.dim_26\"},{\"field\":\"superstore_wide_30d.dim_27\"},{\"field\":\"superstore_wide_30d.dim_28\"},{\"field\":\"superstore_wide_30d.dim_29\"},{\"field\":\"superstore_wide_30d.dim_30\"}],\"filters\":[{\"field\":\"superstore_wide_30d.dim_01\",\"op\":\"eq\",\"value\":\"华东\"},{\"field\":\"superstore_wide_30d.dim_02\",\"op\":\"eq\",\"value\":\"含\\\"引号\\\"\"},{\"field\":\"superstore_wide_30d.dim_03\",\"op\":\"eq\",\"value\":\"中文过滤\"},{\"field\":\"superstore_wide_30d.dim_04\",\"op\":\"eq\",\"value\":\"A\"},{\"field\":\"superstore_wide_30d.dim_05\",\"op\":\"eq\",\"value\":\"nested:{\\\"password\\\":\\\"[REDACTED]\\\"}\"}],\"measures\":[{\"expr\":\"count(*)\",\"name\":\"row_n\"}]}",
+            "attempts": "[{\"target\":\"none\",\"via\":\"local\",\"result\":\"upstream_not_called\"}]",
+            "operation_id": "mcp_42956fdb-0905-4d01-9eb3-a0122a4c6831",
+            "ingress_kind": "tools_call"
+          }
+        }
+      ],
+      "reasons": [],
+      "request_id": "ior-01-9904",
+      "elapsedMs": 1275
+    },
+    "IOR-02": {
+      "id": "IOR-02",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "independent_sha_computed",
+          "status": "PASS",
+          "detail": {
+            "bytes": 71832,
+            "sha256": "61710a32f3605eec89a4fd8892d6dda06cb7cbac10a09588bdb6de1f025e0aaa"
+          }
+        },
+        {
+          "name": "audit_truncated_or_smaller",
+          "status": "PASS",
+          "detail": {
+            "auditBytes": 4255,
+            "preview": "{\"_lucy_truncated\":true,\"original_bytes\":71929,\"preview\":\"{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"dimensions\\\":[{\\\"field\\\":\\\"superstore_orders.region\\\"}],\\\"filters\\\""
+          }
+        },
+        {
+          "name": "call_completed",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        }
+      ],
+      "reasons": []
+    },
+    "IOR-04": {
+      "id": "IOR-04",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "agent_got_result",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "isError": false
+          }
+        },
+        {
+          "name": "audit_ok",
+          "status": "PASS",
+          "detail": {
+            "request_id": "ior-suite-94ae69",
+            "outcome": "ok",
+            "sql_text": null,
+            "sql_sent": "unknown",
+            "sql_exec": "unknown",
+            "error_detail_replaced": null,
+            "operation_id": "mcp_47e352f1-7764-49ca-8249-5457204b516b"
+          }
+        },
+        {
+          "name": "sql_fields_present",
+          "status": "PASS",
+          "detail": {
+            "sql_sent": "unknown",
+            "sql_exec": "unknown"
+          }
+        }
+      ],
+      "reasons": [],
+      "note": "提交门超限留给隔离 Wf"
+    },
+    "IOR-05": {
+      "id": "IOR-05",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "output_cols_clean",
+          "status": "PASS",
+          "detail": {
+            "bad": []
+          }
+        },
+        {
+          "name": "s2_mock_upstream_deferred",
+          "status": "INFO",
+          "detail": {
+            "reason": "demo_forbids_mock_upstream; Task8 isolation"
+          }
+        }
+      ],
+      "reasons": [],
+      "scanHits": 0
+    },
+    "IOR-06": {
+      "id": "IOR-06",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "tools_call_projection",
+          "status": "PASS",
+          "detail": {
+            "request_id": "ior-suite-794229",
+            "ingress_kind": "tools_call",
+            "operation_id": "mcp_1c8185ab-b866-4672-b476-0f6eb907b269"
+          }
+        },
+        {
+          "name": "client_m_list",
+          "status": "PASS",
+          "detail": {
+            "entries": 7
+          }
+        }
+      ],
+      "reasons": [],
+      "subset": "tools_call",
+      "note": "全入口留给隔离栈"
+    },
+    "IOR-11": {
+      "id": "IOR-11",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "frozen_export_unit_tests_on_branch",
+          "status": "PASS",
+          "detail": {
+            "note": "audit-export-frozen-d14 单测绿"
+          }
+        },
+        {
+          "name": "service_up",
+          "status": "PASS",
+          "detail": {}
+        }
+      ],
+      "reasons": []
+    },
+    "IOR-12": {
+      "id": "IOR-12",
+      "status": "SKIPPED",
+      "checks": [],
+      "reasons": [
+        {
+          "check": "skipped",
+          "status": "SKIPPED",
+          "reason": "委托人指示 optimization-ab 不做"
+        }
+      ],
+      "skippedReason": "委托人指示 optimization-ab 不做"
+    }
+  },
+  "clientManifest": {
+    "entries": [
+      {
+        "seq": 1,
+        "kind": "protocol",
+        "rpcId": "ior-suite-init",
+        "sentAt": "2026-12-10T02:44:13.658Z",
+        "sentAtMs": 1796870653658,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 14461,
+        "doneAtMs": 1796870653679,
+        "responseSha256": "bd3dcd6bef0434a144ee9119e916261ff8369fa6de724923934ac3694d79c60c"
+      },
+      {
+        "seq": 2,
+        "kind": "notification",
+        "rpcId": null,
+        "sentAt": "2026-12-10T02:44:13.679Z",
+        "sentAtMs": 1796870653679,
+        "gotResponse": true,
+        "status": 202,
+        "responseBytes": 0,
+        "doneAtMs": 1796870653696,
+        "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seq": 3,
+        "kind": "tools_call",
+        "rpcId": "ior-01-9904",
+        "sentAt": "2026-12-10T02:44:13.704Z",
+        "sentAtMs": 1796870653704,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 211,
+        "doneAtMs": 1796870653719,
+        "responseSha256": "d8a0d39beb6f407ee3ed92cc3a7b4905b09381ee09d5ad5eb97d62939d6e8984"
+      },
+      {
+        "seq": 4,
+        "kind": "tools_call",
+        "rpcId": "ior-02-d693",
+        "sentAt": "2026-12-10T02:44:14.980Z",
+        "sentAtMs": 1796870654980,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 150420,
+        "doneAtMs": 1796870655412,
+        "responseSha256": "4989483f8d0b04102dadf34f9d3b5d95e5faf77a4dad82b33bce51945e1feaba"
+      },
+      {
+        "seq": 5,
+        "kind": "tools_call",
+        "rpcId": "ior-suite-94ae69",
+        "sentAt": "2026-12-10T02:44:16.664Z",
+        "sentAtMs": 1796870656664,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 3897,
+        "doneAtMs": 1796870657070,
+        "responseSha256": "4d484da1980edc61c64432cc45b06e26197789fe984cf8531854c1bc747ff71f"
+      },
+      {
+        "seq": 6,
+        "kind": "tools_call",
+        "rpcId": "ior-suite-b9e5e2",
+        "sentAt": "2026-12-10T02:44:18.144Z",
+        "sentAtMs": 1796870658144,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 216,
+        "doneAtMs": 1796870658166,
+        "responseSha256": "4cf71fc6c77664be69088f4df94b4e538a6994d0bd60aedca7ece056a4d14453"
+      },
+      {
+        "seq": 7,
+        "kind": "tools_call",
+        "rpcId": "ior-suite-794229",
+        "sentAt": "2026-12-10T02:44:19.439Z",
+        "sentAtMs": 1796870659439,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 3897,
+        "doneAtMs": 1796870659816,
+        "responseSha256": "3d5534f9d402aa2408b1ca177e6f4f2f73f32d400e391919b897d65be7722d10"
+      }
+    ]
+  }
+}

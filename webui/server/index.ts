@@ -187,6 +187,8 @@ import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
 import { getPolicyRuntimeStatus, isPolicyRuntimeHealthy, runtimeConsistencyForInputs, type DisplayPolicyInputs } from "./proxy/acl.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
+import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
+import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
 import { configureReconciliationPorts } from "./admin/reconciliation.js";
 import {
   createProductionAuditCoveragePort,
@@ -4524,6 +4526,9 @@ export function buildServer(options: {
   registerHiveConnectionRoutes(app, undefined, options.hivePublicationRuntime);
   // Lucy v0.25 / L25-02、L25-03 — 审计只读对账视图（三端点）。
   registerAuditReconciliationRoutes(app);
+  // REQ-0219 Wf — mounted only when LUCY_AUDIT_TEST_FAULTS=1.
+  registerAuditTestFaultRoutes(app);
+  registerAuditTestReconcileRoutes(app);
   registerMcpToolsRoutes(app);
   registerMcpPlaygroundRoutes(app);
   registerMcpRuntimeRoutes(app);
@@ -4737,6 +4742,8 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
+  registerIorUatFixtures();
   await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();
 

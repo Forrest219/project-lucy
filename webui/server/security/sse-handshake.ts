@@ -43,7 +43,7 @@ export async function openDurableSseHandshake(res: ServerResponse, input: SseHan
   const { ledger, context, isCurrent } = input;
 
   if (!input.admitted) {
-    const admitted = await ledger.admit(context);
+    const admitted = await ledger.admit(context, "sse");
     if (!admitted.ok) {
       writeAuditUnavailable(res, input.requestId);
       return false;

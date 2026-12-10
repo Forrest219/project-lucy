@@ -1,0 +1,16 @@
+name: ior_uat_hive_orders_part
+
+grain:
+  - order_id
+
+# Partition key `dt` is declared only in the schema fragment (partition: true).
+# Do not re-list it under columns — KTX rejects "column already exists on manifest".
+
+measures:
+  - name: order_count
+    expr: count(order_id)
+    description: 行数。IOR-03 Hive 夹具，无业务口径。
+
+  - name: total_amount
+    expr: sum(amount)
+    description: 金额合计。IOR 夹具。

@@ -96,4 +96,29 @@ describe("data QA fallback instructions contract", () => {
     expect(text).toContain("不以聚合表达式冒充明细");
     expect(text).toContain("lucy_continue_question");
   });
+
+  // REQ-0218 D17 — 按参与度分流：begin 或 question 参数；只在采集上等价。
+  it("documents participation-aware question capture and next_step budget stops", async () => {
+    const text = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+
+    expect(text).toContain("`active` 身份仍以 `lucy_begin_question` 开题");
+    expect(text).toContain("其余身份在每个新问题的第一次数据工具调用上带 `question`");
+    expect(text).toContain("只在「采集原话」上等价");
+    expect(text).toContain("在同一次数据工具调用上传 `followUp=true`");
+    expect(text).toContain("不得仅因 `lucy_begin_question` 可见就重开预算");
+    expect(text).toContain("按返回的结构化 `next_step` 执行");
+  });
+
+  // REQ-0218 §Terminology Compliance — 术语标准同批登记新概念。
+  it("registers the REQ-0218 inquiry terms in the product terminology standard", async () => {
+    const standard = await readFile(
+      path.join(process.cwd(), "docs", "00-product-terminology-standard.md"),
+      "utf8"
+    );
+
+    expect(standard).toContain("| Follow-up Inquiry | 追问 |");
+    expect(standard).toContain("| Unspecified Relation | 关系未声明 |");
+    expect(standard).toContain("| Access Class | 接入类别 |");
+    expect(standard).toContain("| Capture Path | 采集路径 |");
+  });
 });

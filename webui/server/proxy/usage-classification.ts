@@ -119,8 +119,56 @@ export function isEvalProbeCall(input: {
   return false;
 }
 
+/** REQ-0218 D15 — exclusive access class of one call or inquiry. */
+export type AccessClass = "interactive" | "integration" | "probe";
+
+/**
+ * REQ-0218 D15 — the single call-level access-class fact source.
+ *
+ * The probe rule is the existing eval-probe rule (`isEvalProbeCall`): the
+ * Token must carry an explicit eval mark AND a resolved source / argument
+ * must look like a probe. A name-only match is not a probe. Without that
+ * rule the class follows the identity's `workloadClass`; a missing or
+ * unknown class is interactive, exactly as `resolveWorkloadClass`.
+ *
+ * Protocol calls, begin calls, denied calls and early-exit calls all reach
+ * this function with no resolved sources. Client self-reported names never
+ * participate.
+ */
+export function classifyAccessClass(input: {
+  evalMark?: boolean | null;
+  workloadClass?: "interactive" | "integration" | null;
+  args?: Record<string, unknown> | null;
+  sourceNames?: readonly (string | null | undefined)[] | null;
+}): AccessClass {
+  if (input.evalMark) {
+    for (const sourceName of input.sourceNames ?? []) {
+      if (isEvalProbeCall({ evalMark: true, connectionName: sourceName })) return "probe";
+    }
+    if (isEvalProbeCall({ evalMark: true, args: input.args })) return "probe";
+  }
+  return input.workloadClass === "integration" ? "integration" : "interactive";
+}
+
 /** The exclusive usage class of one record (Spec 189 §4). */
 export type UsageClass = "protocol" | "eval_probe" | "default_usage";
+
+/**
+ * REQ-0218 D15 — the small probe-shaped feature set derived from canonical
+ * execution arguments. Only string values under connection/source/table-ish
+ * keys participate; the result is never persisted.
+ */
+export function probeArgsFeature(
+  args: Record<string, unknown> | null | undefined
+): Record<string, string> | undefined {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
+  const feature: Record<string, string> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (!PROBE_NAME_KEY_PATTERN.test(key)) continue;
+    if (typeof value === "string" && value.length > 0) feature[key] = value;
+  }
+  return Object.keys(feature).length > 0 ? feature : undefined;
+}
 
 /**
  * Classify one row.

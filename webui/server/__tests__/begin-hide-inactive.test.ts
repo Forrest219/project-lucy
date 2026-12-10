@@ -1,18 +1,19 @@
 /**
- * P1-60 / REQ-030-081 — 可信 inactive 下隐藏 begin + 无副作用拒绝（D1–D2）。
+ * P1-60 / REQ-030-081 + REQ-0218 D2 — inactive 下 begin 的列出／仅登记与无预算副作用。
  * Wave A TDD：**先红**（实现前），Wave C 实现后转绿。
  *
- * 覆盖（Spec §3 D1–D6；SC-01/02/04/09）：
- *   SC-01  inactive 的 tools/list 无 lucy_begin_question；
- *          initialize 指导无「每题 begin」推荐语。
- *   SC-02  inactive 合法强制 call → isError=true、reason=begin_not_available；
- *          无 turn / BindingSession / registry 副作用。
- *   D4     inactive 下 D2 不推进预算；lucy_continue_question 仍可见（预算开启时）。
- *   SC-09  D2 call 后，后续合规 query 正常到达上游（不因 D2 加门禁）。
+ * 覆盖（REQ-0218 Plan 步骤 2；SC-01/02/04/09）：
+ *   SC-01  inactive 且「可登记」时 tools/list 列出 lucy_begin_question；
+ *          initialize 指导仍不推荐 begin（instructions 归 Plan 步骤 7）。
+ *   SC-02  inactive 合法 call → isError=false，仅登记；无 beginQuestion／预算／
+ *          BindingSession／registry 副作用。
+ *   D4     inactive 下不推进预算；lucy_continue_question 仍可见（预算开启时）。
+ *   SC-09  仅登记 call 后，后续合规 query 正常到达上游。
  *
  * 实现依赖：Wave C（T3 mcp-proxy 隐藏逻辑）。
  * 禁止：用 LUCY_ENABLE_QUESTION_TOOL=false（联合隐藏 begin＋continue）实现 D1。
  */
+import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -46,9 +47,11 @@ vi.mock("../proxy/audit.js", async () => {
 // ─── 常量 ────────────────────────────────────────────────────────────────────
 
 const TOKEN = "begin-hide-inactive-token";
+const TOKEN_NO_BEGIN_GRANT = "begin-hide-no-begin-grant-token";
 const CONNECTION = "mysql-aliyun";
 const SESSION_ID = "begin-hide-session-1";
 const USER_ID = "begin_hide_agent";
+const USER_NO_BEGIN_GRANT = "begin_hide_no_begin_grant_agent";
 
 function tokenHash(token: string): string {
   return "sha256:" + createHash("sha256").update(token).digest("hex");
@@ -73,6 +76,20 @@ const ACCESS_YAML = `users:
         - lucy_continue_question
         - lucy_read_source
         - lucy_catalog
+  - id: ${USER_NO_BEGIN_GRANT}
+    name: Begin Hide No Grant Agent
+    enabled: true
+    tokens:
+      - hash: "${tokenHash(TOKEN_NO_BEGIN_GRANT)}"
+        label: begin-hide-no-grant-test
+        created: 2026-12-09
+    allow:
+      tables:
+        - ${CONNECTION}.superstore_orders
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - lucy_catalog
 defaults:
   deny_tools: []
 `;
@@ -81,6 +98,11 @@ const SCHEMA_YAML = `tables:
   superstore_orders:
     table: ${CONNECTION}.superstore_orders
 `;
+
+const GLOBAL_DENY_ACCESS_YAML = ACCESS_YAML.replace(
+  "defaults:\n  deny_tools: []",
+  "defaults:\n  deny_tools:\n    - lucy_begin_question"
+);
 
 // ─── 临时目录与环境 ───────────────────────────────────────────────────────────
 
@@ -93,6 +115,8 @@ let previousContentRoot: string | undefined;
 let previousUpstreamPort: string | undefined;
 let previousBudget: string | undefined;
 let previousEnableQuestionTool: string | undefined;
+let previousAuditDb: string | undefined;
+let auditDbPath: string;
 
 /**
  * 智能上游：区分 initialize / tools/list / tools/call，
@@ -174,6 +198,9 @@ beforeEach(async () => {
   previousBudget = process.env.LUCY_QUESTION_BUDGET;
   // 预算开启：确保 continue 有机会出现在 list；测 D4 要求其可见。
   process.env.LUCY_QUESTION_BUDGET = "on";
+  previousAuditDb = process.env.LUCY_AUDIT_DB;
+  auditDbPath = path.join(projectRoot, "audit.sqlite");
+  process.env.LUCY_AUDIT_DB = auditDbPath;
   previousEnableQuestionTool = process.env.LUCY_ENABLE_QUESTION_TOOL;
   // 注意：禁止用 LUCY_ENABLE_QUESTION_TOOL=false 实现隐藏（Spec OQ-4 / Plan T3 约束）。
   // 这里明确 unset，不设该开关，让实现通过参与态分类控制。
@@ -189,6 +216,12 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await new Promise<void>((resolve) => upstream.close(() => resolve()));
+  try {
+    const audit = await import("../proxy/audit");
+    audit.closeAuditDb();
+  } catch {
+    // ignore close failures in teardown
+  }
   if (previousProjectRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousProjectRoot;
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -197,6 +230,8 @@ afterEach(async () => {
   else process.env.LUCY_PROXY_UPSTREAM_PORT = previousUpstreamPort;
   if (previousBudget === undefined) delete process.env.LUCY_QUESTION_BUDGET;
   else process.env.LUCY_QUESTION_BUDGET = previousBudget;
+  if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+  else process.env.LUCY_AUDIT_DB = previousAuditDb;
   if (previousEnableQuestionTool === undefined) delete process.env.LUCY_ENABLE_QUESTION_TOOL;
   else process.env.LUCY_ENABLE_QUESTION_TOOL = previousEnableQuestionTool;
   await rm(projectRoot, { recursive: true, force: true });
@@ -239,24 +274,41 @@ async function withProxyInactive(
 
 // ─── 通用请求辅助 ─────────────────────────────────────────────────────────────
 
-function proxyHeaders(): Record<string, string> {
+function proxyHeaders(
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Record<string, string> {
   return {
     "content-type": "application/json",
-    authorization: `Bearer ${TOKEN}`,
-    "x-lucy-session-id": SESSION_ID
+    authorization: `Bearer ${token}`,
+    "x-lucy-session-id": SESSION_ID,
+    ...extraHeaders
   };
 }
 
-async function listTools(port: number): Promise<string[]> {
+async function listTools(
+  port: number,
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Promise<string[]> {
+  const tools = await listToolObjects(port, token, extraHeaders);
+  return tools
+    .map((tool) => (typeof tool.name === "string" ? tool.name : ""))
+    .filter(Boolean);
+}
+
+async function listToolObjects(
+  port: number,
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Promise<Array<Record<string, unknown>>> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: proxyHeaders(),
+    headers: proxyHeaders(token, extraHeaders),
     body: JSON.stringify({ jsonrpc: "2.0", id: "list-1", method: "tools/list", params: {} })
   });
-  const body = (await res.json()) as { result?: { tools?: Array<{ name?: string }> } };
-  return (body.result?.tools ?? [])
-    .map((t) => t.name ?? "")
-    .filter(Boolean);
+  const body = (await res.json()) as { result?: { tools?: Array<Record<string, unknown>> } };
+  return body.result?.tools ?? [];
 }
 
 async function getInitializeInstructions(port: number): Promise<string> {
@@ -274,7 +326,13 @@ async function getInitializeInstructions(port: number): Promise<string> {
   return body.result?.instructions ?? "";
 }
 
-async function callBegin(port: number, intentSummary = "查一下数据"): Promise<{
+async function callBegin(
+  port: number,
+  intentSummary = "查一下数据",
+  extra: Record<string, unknown> = {},
+  token = TOKEN,
+  extraHeaders: Record<string, string> = {}
+): Promise<{
   status: number;
   isError: boolean;
   text: string;
@@ -282,12 +340,12 @@ async function callBegin(port: number, intentSummary = "查一下数据"): Promi
 }> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: proxyHeaders(),
+    headers: proxyHeaders(token, extraHeaders),
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: "begin-1",
       method: "tools/call",
-      params: { name: "lucy_begin_question", arguments: { intentSummary } }
+      params: { name: "lucy_begin_question", arguments: { intentSummary, ...extra } }
     })
   });
   const body = (await res.json()) as {
@@ -325,17 +383,61 @@ async function callQuery(
   };
 }
 
+async function callQueryRaw(
+  port: number,
+  args: Record<string, unknown> = { connectionId: CONNECTION, measures: [`${CONNECTION}.superstore_orders.count`] }
+): Promise<{ status: number; isError: boolean; text: string }> {
+  const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+    method: "POST",
+    headers: proxyHeaders(),
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: "query-raw-1",
+      method: "tools/call",
+      params: { name: "lucy_query", arguments: args }
+    })
+  });
+  const body = (await res.json()) as {
+    result?: { isError?: boolean; content?: Array<{ text?: string }> };
+  };
+  return {
+    status: res.status,
+    isError: body.result?.isError === true,
+    text: body.result?.content?.[0]?.text ?? ""
+  };
+}
+
+function pickBudgetState(state: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  if (!state) return null;
+  return {
+    round: state.round,
+    windowId: state.windowId,
+    turnId: state.turnId,
+    calls: state.calls,
+    busyMs: state.busyMs,
+    metaCalls: state.metaCalls,
+    continuations: state.continuations,
+    inflight: state.inflight,
+    currentConcurrency: state.currentConcurrency,
+    peakConcurrency: state.peakConcurrency,
+    pendingToken: state.pendingToken,
+    presentedToken: state.presentedToken,
+    continuationPolicy: state.continuationPolicy,
+    generation: state.generation
+  };
+}
+
 // ─── SC-01 (D1) — tools/list 无 begin，initialize 指导无 begin 推荐 ───────────
 
-describe("SC-01 (D1) — inactive 下 tools/list 和 initialize 均不曝光 begin", () => {
+describe("SC-01 (D2) — inactive 且可登记时 tools/list 列出 begin，initialize 仍不推荐", () => {
   /**
-   * RED 预期：当前 tools/list 包含 lucy_begin_question（LUCY_ENABLE_QUESTION_TOOL 未禁用且 ACL 授权）。
-   * GREEN 预期（Wave C 后）：inactive 状态下 tools/list 不含 lucy_begin_question。
+   * REQ-0218 D2：可信 inactive 且作用域续查策略不是 active、ACL 仅为角色授予拒绝
+   * 或允许 → tools/list 列出 begin。
    */
-  it("tools/list 无 lucy_begin_question（D1）", async () => {
+  it("tools/list 含 lucy_begin_question（D2）", async () => {
     await withProxyInactive(async (port) => {
       const tools = await listTools(port);
-      expect(tools, "inactive 下 tools/list 不应含 lucy_begin_question").not.toContain(
+      expect(tools, "inactive 且可登记时 tools/list 应含 lucy_begin_question").toContain(
         "lucy_begin_question"
       );
     });
@@ -343,7 +445,7 @@ describe("SC-01 (D1) — inactive 下 tools/list 和 initialize 均不曝光 beg
 
   /**
    * RED 预期：当前 initialize 指导在 lucy_begin_question 有 ACL 授权时含 begin 推荐语。
-   * GREEN 预期（Wave C 后）：inactive 状态下指导不含「每题 begin」推荐。
+   * GREEN 预期：inactive 状态下指导不含「每题 begin」推荐（参数路径引导归 Plan 步骤 7）。
    * Spec D1：「initialize 与角色指导均不含 begin」。
    */
   it("initialize 指导不含「Recommended ... lucy_begin_question」（D1）", async () => {
@@ -362,18 +464,46 @@ describe("SC-01 (D1) — inactive 下 tools/list 和 initialize 均不曝光 beg
 
 // ─── SC-02 (D2) — inactive 合法强制 call 返回 begin_not_available ─────────────
 
-describe("SC-02 (D2) — inactive 合法强制 call 返回 begin_not_available", () => {
+describe("SC-02 (D1/D2) — inactive 合法 call 走仅登记分支", () => {
   /**
-   * RED 预期：当前 begin 在 inactive 下走正常流程（命中触发词/unresolved），不返回 begin_not_available。
-   * GREEN 预期（Wave C 后）：isError=true，data.reason=begin_not_available。
-   * Spec D2：「在生成 ID、校验业务参数、写 turn/预算/BindingSession 或加载注册表之前结束」。
+   * REQ-0218 D1：仅登记分支不调用 beginQuestion／不开预算窗口；返回 correlationKey。
    */
-  it("强制 call begin → isError=true，reason=begin_not_available（D2）", async () => {
+  it("强制 call begin → isError=false，返回 lucy_rec_ 关联键（D1/D2）", async () => {
     await withProxyInactive(async (port) => {
-      const result = await callBegin(port);
-      expect(result.status).toBe(200);
-      expect(result.isError, "isError 须为 true").toBe(true);
-      expect(result.data?.reason, "reason 须为 begin_not_available").toBe("begin_not_available");
+      const qe = await import("../proxy/question-experience");
+      const beginSpy = vi.spyOn(qe.questionBudget, "beginQuestion");
+      try {
+        const identityKey = `${USER_ID}|${tokenHash(TOKEN).slice(0, 19)}`;
+        const scopeKey = qe.budgetScopeKey(identityKey, SESSION_ID);
+        expect(await listTools(port)).toContain("lucy_begin_question");
+        const before = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+
+        const result = await callBegin(port);
+        expect(result.status).toBe(200);
+        expect(result.isError, "仅登记成功时 isError 须为 false").toBe(false);
+        const parsed = JSON.parse(result.text) as { ok?: boolean; correlationKey?: string; capturePath?: string };
+        expect(parsed.ok).toBe(true);
+        expect(parsed.capturePath).toBe("begin");
+        expect(parsed.correlationKey).toMatch(/^lucy_rec_/);
+        expect(beginSpy).not.toHaveBeenCalled();
+
+        const after = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+        // T02b P2：只读「可登记」判定不得把预算探测改写成预算事实。
+        // 调用前的列表探测可以保持空；调用路径允许 preload 建立零状态，
+        // 但不得出现轮次／计数／耗时／策略变化。
+        expect(after).toMatchObject({
+          round: 0,
+          windowId: 0,
+          calls: 0,
+          busyMs: 0,
+          continuations: 0,
+          continuationPolicy: "inactive",
+          generation: 0
+        });
+        expect(before).toBeNull();
+      } finally {
+        beginSpy.mockRestore();
+      }
     });
   });
 
@@ -393,11 +523,11 @@ describe("SC-02 (D2) — inactive 合法强制 call 返回 begin_not_available",
   });
 
   /**
-   * RED 预期（副作用测试）：当前 begin 在无活跃绑定时仍会调用 writeConversationTurn（begun_no_hit）。
-   * GREEN 预期（Wave C 后）：D2 在写入前返回，writeConversationTurn 不被调用。
+   * REQ-0218 D1：仅登记分支不写 active begin 的执行 turn（writeConversationTurn）。
+   * 仅登记行走独立的显式 INSERT。
    * Spec D2：「在生成 ID、业务参数、存储、注册表副作用之前」结束。
    */
-  it("D2 不调用 writeConversationTurn（无 turn 写入，D2）", async () => {
+  it("仅登记分支不调用 writeConversationTurn（D1）", async () => {
     await withProxyInactive(async (port) => {
       testState.writeConversationTurnMock.mockClear();
       await callBegin(port);
@@ -409,17 +539,14 @@ describe("SC-02 (D2) — inactive 合法强制 call 返回 begin_not_available",
   });
 
   /**
-   * RED 预期：当前 begin 在 inactive 下走正常流程，调用 beginBindingSessionPreparation +
-   *           commitBindingSession，BindingSession 变为 begun_no_hit。
-   * GREEN 预期（Wave C 后）：D2 在写入前返回，BindingSession 保持 never_begun。
-   * Spec D2：「不新增注册表依赖、状态写入」。
+   * REQ-0218 D1：仅登记不写口径绑定／BindingSession，保持 never_begun。
    *
    * scope key 计算与 proxy 内部逻辑一致：
    *   tokenHashPrefix = fullHash.slice(0, 19)
    *   identityKey = "${userId}|${tokenHashPrefix}"
    *   scopeKey = bindingScopeKey(identityKey, sessionId)
    */
-  it("D2 不创建 BindingSession（BindingSession 须保持 never_begun，D2）", async () => {
+  it("仅登记不创建 BindingSession（须保持 never_begun，D1）", async () => {
     await withProxyInactive(async (port, mods) => {
       const fullHash = tokenHash(TOKEN); // "sha256:hexhash"
       const prefix = fullHash.slice(0, 19);
@@ -455,13 +582,12 @@ describe("D4 — inactive 下 lucy_continue_question 仍可见，预算不推进
   });
 
   /**
-   * RED 预期（D4 双断言）：begin 隐藏后 continue 仍在，但 begin 不在。
-   * 验证两者可见性已被分离（禁止 LUCY_ENABLE_QUESTION_TOOL=false 联合隐藏）。
+   * REQ-0218 D2：仅登记 begin 与预算逃生 continue 同时可见。
    */
-  it("tools/list：begin 隐藏且 continue 可见，确认可见性已分离（D4）", async () => {
+  it("tools/list：begin 与 continue 同时可见，确认可见性已分离（D2/D4）", async () => {
     await withProxyInactive(async (port) => {
       const tools = await listTools(port);
-      expect(tools, "inactive 下 begin 须隐藏").not.toContain("lucy_begin_question");
+      expect(tools, "inactive 且可登记时 begin 可见").toContain("lucy_begin_question");
       expect(tools, "inactive 下 continue 须仍可见").toContain("lucy_continue_question");
     });
   });
@@ -475,12 +601,12 @@ describe("SC-09 (D6) — D2 call 后后续 query 正常到达上游", () => {
    *          「D2 不污染后续 query／read_source／explain」。
    * 验证 D2 返回后不为 inactive query 加入额外门禁。
    */
-  it("D2 call 后 lucy_query 正常到达上游（SC-09）", async () => {
+  it("仅登记 call 后 lucy_query 正常到达上游（SC-09）", async () => {
     await withProxyInactive(async (port) => {
-      // 1. 强制 call begin → 获得 D2 响应。
+      // 1. 强制 call begin → 仅登记成功。
       const beginResult = await callBegin(port);
-      expect(beginResult.isError).toBe(true);
-      expect(beginResult.data?.reason).toBe("begin_not_available");
+      expect(beginResult.isError).toBe(false);
+      expect(JSON.parse(beginResult.text).correlationKey).toMatch(/^lucy_rec_/);
 
       // 2. 后续 lucy_query 不受 D2 新增门禁，到达上游（upstreamHits 增加）。
       const queryResult = await callQuery(port);
@@ -506,7 +632,7 @@ describe("SC-09 (D6) — D2 call 后后续 query 正常到达上游", () => {
   });
 
   /**
-   * D6 完整路径：先 N 路径查询一次，再强制 call D2，再查询一次；
+   * 完整路径：先 N 路径查询一次，再仅登记 begin，再查询一次；
    * 两次查询均到达上游，D2 中间段不阻断任何一次。
    */
   it("N → D2 → N 全程查询均到达上游（D6 完整路径）", async () => {
@@ -515,10 +641,9 @@ describe("SC-09 (D6) — D2 call 后后续 query 正常到达上游", () => {
       const q1 = await callQuery(port);
       expect(q1.upstreamHitsAfter).toBeGreaterThan(q1.upstreamHitsBefore);
 
-      // D2 call。
+      // 仅登记 call。
       const beginResult = await callBegin(port);
-      expect(beginResult.isError).toBe(true);
-      expect(beginResult.data?.reason).toBe("begin_not_available");
+      expect(beginResult.isError).toBe(false);
 
       // 第二次查询（D2 后）。
       const q2 = await callQuery(port);
@@ -540,11 +665,11 @@ describe("P1-60 final-review regressions", () => {
       } finally { spy.mockRestore(); }
     });
   });
-  it.each(["", "   "])("R-04 inactive missing intent %j returns D2 before business validation", async (intent) => {
+  it.each(["", "   "])("R-04 inactive missing intent %j returns the existing parameter error", async (intent) => {
     await withProxyInactive(async (port) => {
       const result = await callBegin(port, intent);
       expect(result.isError).toBe(true);
-      expect(result.data?.reason).toBe("begin_not_available");
+      expect(result.text).toContain("lucy_begin_question requires intentSummary");
       expect(testState.writeConversationTurnMock).not.toHaveBeenCalled();
       const query = await callQuery(port);
       expect(query.isError).toBe(false);
@@ -570,13 +695,13 @@ describe("P1-60 final-review regressions", () => {
 
 
 describe("SC-10 actual registry call counters", () => {
-  it("D2 does not load or commit a registry (with positive controls)", async () => {
+  it("register-only begin does not load or commit a registry (with positive controls)", async () => {
     await withProxyInactive(async (port, mods) => {
       const load = vi.spyOn(mods.registry, "loadCaliberBindingCandidate");
       const commit = vi.spyOn(mods.registry, "commitCaliberBindingRegistry");
       try {
         const result = await callBegin(port);
-        expect(result.data?.reason).toBe("begin_not_available");
+        expect(result.isError).toBe(false);
         expect(load).toHaveBeenCalledTimes(0);
         expect(commit).toHaveBeenCalledTimes(0);
         const candidate = await mods.registry.loadCaliberBindingCandidate();
@@ -606,12 +731,274 @@ describe("R-01 complete proxy chain for legacy L0", () => {
         turnId: "old-optional", registryGeneration: 1,
         bindingId: null, boundKey: null, caliberSnapshot: null
       });
-      expect((await callBegin(port)).data?.reason).toBe("begin_not_available");
+      expect((await callBegin(port)).isError).toBe(false);
       const result = await callQuery(port);
       expect(result.status).toBe(200);
       expect(result.isError).toBe(false);
       expect(result.upstreamHitsAfter).toBeGreaterThan(result.upstreamHitsBefore);
       expect((await mods.session.readBindingSession(scope)).optionalPreparing).toBe(true);
+    });
+  });
+});
+
+// ─── REQ-0218 T02 — §2.1 矩阵、schema、截断与预算作用域 ──────────────────────
+
+describe("REQ-0218 T02 — begin schema 8,000 码点与 followUp", () => {
+  it("仅登记 begin schema：question.maxLength=8000，followUp 可选布尔", async () => {
+    await withProxyInactive(async (port) => {
+      const tools = await listToolObjects(port);
+      const begin = tools.find((tool) => tool.name === "lucy_begin_question");
+      expect(begin).toBeDefined();
+      const schema = begin?.inputSchema as {
+        properties?: Record<string, Record<string, unknown>>;
+        required?: string[];
+      } | undefined;
+      expect(schema?.properties?.question?.maxLength).toBe(8000);
+      expect(schema?.properties?.followUp?.type).toBe("boolean");
+      expect(schema?.required).toEqual(["intentSummary"]);
+    });
+  });
+});
+
+describe("REQ-0218 T02 — §2.1 矩阵交叉情形", () => {
+  it("inactive 且角色未授予 begin：仍列出，调用经 tool_grant 阶段放行走仅登记", async () => {
+    await withProxyInactive(async (port) => {
+      expect(await listTools(port, TOKEN_NO_BEGIN_GRANT)).toContain("lucy_begin_question");
+      const result = await callBegin(port, "未授予 begin 的问数身份", {}, TOKEN_NO_BEGIN_GRANT);
+      expect(result.isError).toBe(false);
+      const key = (JSON.parse(result.text) as { correlationKey: string }).correlationKey;
+      const db = new Database(auditDbPath, { readonly: true });
+      try {
+        expect(db.prepare("SELECT user_id, capture_path FROM conversation_turns WHERE turn_id = ?").get(key))
+          .toEqual({ user_id: USER_NO_BEGIN_GRANT, capture_path: "begin" });
+      } finally {
+        db.close();
+      }
+    });
+  });
+
+  it("begin 被全局禁用：不列出，调用返回原 tool_forbidden_global 且不登记", async () => {
+    await writeContent("webui/config/access.yaml", GLOBAL_DENY_ACCESS_YAML);
+    await withProxyInactive(async (port) => {
+      expect(await listTools(port)).not.toContain("lucy_begin_question");
+      const result = await callBegin(port);
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain("Access denied: tool_forbidden_global");
+      const db = new Database(auditDbPath, { readonly: true });
+      try {
+        expect(db.prepare("SELECT COUNT(*) AS n FROM conversation_turns").get()).toEqual({ n: 0 });
+      } finally {
+        db.close();
+      }
+    });
+  });
+});
+
+describe("REQ-0218 T02 — 服务端超长截断元数据", () => {
+  it("8,001 码点原文不拒绝调用，记录原始长度与截断标记；短原文不标截断", async () => {
+    await withProxyInactive(async (port) => {
+      const longQuestion = "测".repeat(8001);
+      const longResult = await callBegin(port, "长问题", { question: longQuestion });
+      expect(longResult.isError).toBe(false);
+      const longKey = (JSON.parse(longResult.text) as { correlationKey: string }).correlationKey;
+
+      const shortResult = await callBegin(port, "短问题", { question: "三个字" });
+      expect(shortResult.isError).toBe(false);
+      const shortKey = (JSON.parse(shortResult.text) as { correlationKey: string }).correlationKey;
+
+      const noQuestion = await callBegin(port, "无原文");
+      expect(noQuestion.isError).toBe(false);
+      const noQuestionKey = (JSON.parse(noQuestion.text) as { correlationKey: string }).correlationKey;
+
+      const db = new Database(auditDbPath, { readonly: true });
+      try {
+        const read = (turnId: string) => db.prepare(`
+          SELECT capture_path, question_source, question_summary,
+                 question_original_length, question_truncated, question_text
+          FROM conversation_turns WHERE turn_id = ?
+        `).get(turnId) as Record<string, unknown>;
+
+        expect(read(longKey)).toMatchObject({
+          capture_path: "begin",
+          question_source: "reported",
+          question_summary: "长问题",
+          question_original_length: 8001,
+          question_truncated: 1,
+          question_text: "测".repeat(8000)
+        });
+        expect(read(shortKey)).toMatchObject({
+          question_original_length: 3,
+          question_truncated: 0,
+          question_text: "三个字"
+        });
+        expect(read(noQuestionKey)).toMatchObject({
+          question_original_length: null,
+          question_truncated: null,
+          question_text: null
+        });
+      } finally {
+        db.close();
+      }
+    });
+  });
+});
+
+describe("REQ-0218 T02 — 预算作用域续查策略", () => {
+  it("作用域已真正开窗后：不列出 begin，调用维持 begin_not_available，预算状态不变", async () => {
+    await withProxyInactive(async (port) => {
+      const qe = await import("../proxy/question-experience");
+      const identityKey = `${USER_ID}|${tokenHash(TOKEN).slice(0, 19)}`;
+      const turnId = "seed-active-window";
+      const scopeKey = qe.budgetScopeKey(identityKey, SESSION_ID);
+      expect((await qe.questionBudget.beginQuestion({ identityKey, sessionId: SESSION_ID, turnId })).ok).toBe(true);
+      const before = qe.questionBudget.snapshotScope(scopeKey);
+      expect(before?.continuationPolicy).toBe("active");
+
+      expect(await listTools(port)).not.toContain("lucy_begin_question");
+      const result = await callBegin(port);
+      expect(result.isError).toBe(true);
+      expect(result.data?.reason).toBe("begin_not_available");
+
+      const after = qe.questionBudget.snapshotScope(scopeKey);
+      expect(after?.round).toBe(before?.round);
+      expect(after?.calls).toBe(before?.calls);
+      expect(after?.busyMs).toBe(before?.busyMs);
+      expect(after?.continuationPolicy).toBe("active");
+
+      // Q-15 存量行为不恶化：该作用域预算停止提示仍指向 begin（与改前一致）。
+      const previousAutoEscape = process.env.LUCY_BUDGET_AUTO_ESCAPE;
+      process.env.LUCY_BUDGET_AUTO_ESCAPE = "off";
+      try {
+        const state = qe.questionBudget.snapshotScope(scopeKey);
+        expect(state).toBeDefined();
+        if (state) {
+          state.calls = qe.QUESTION_BUDGET_MAX_CALLS;
+          state.continuations = qe.questionBudgetActiveMaxContinuations();
+        }
+        const stopped = await callQueryRaw(port);
+        const payload = JSON.parse(stopped.text) as {
+          reason?: string;
+          next_step?: Record<string, unknown>;
+        };
+        expect(payload.reason).toBe("question_budget_exhausted");
+        expect(payload.next_step).toEqual({ action: "lucy_begin_question", then: "retry_data_tool" });
+      } finally {
+        if (previousAutoEscape === undefined) delete process.env.LUCY_BUDGET_AUTO_ESCAPE;
+        else process.env.LUCY_BUDGET_AUTO_ESCAPE = previousAutoEscape;
+      }
+    });
+  });
+
+  it("预算整体关闭：不读预算状态，仍列出并允许仅登记", async () => {
+    process.env.LUCY_QUESTION_BUDGET = "off";
+    await withProxyInactive(async (port) => {
+      const qe = await import("../proxy/question-experience");
+      const read = vi.spyOn(qe.questionBudget, "readContinuationPolicy");
+      try {
+        expect(await listTools(port)).toContain("lucy_begin_question");
+        const result = await callBegin(port);
+        expect(result.isError).toBe(false);
+        expect(read).not.toHaveBeenCalled();
+      } finally {
+        read.mockRestore();
+      }
+    });
+  });
+
+  it("预算开启但状态不可读：不列出仅登记 begin，调用维持现有拒绝", async () => {
+    await withProxyInactive(async (port) => {
+      const qe = await import("../proxy/question-experience");
+      qe.installBudgetPersistence({
+        load: async () => { throw new Error("budget-store-unavailable"); },
+        save: async () => undefined,
+        listScopes: async () => []
+      });
+      try {
+        expect(await listTools(port)).not.toContain("lucy_begin_question");
+        const result = await callBegin(port);
+        expect(result.isError).toBe(true);
+        expect(result.data?.reason).toBe("begin_not_available");
+      } finally {
+        qe.installBudgetPersistence(null);
+        qe.questionBudget.resetForTests();
+      }
+    });
+  });
+
+  it("legacy 作用域（无执行 turn）：兜底作用域不是 active，仍可仅登记", async () => {
+    process.env.LUCY_QUESTION_BUDGET_SCOPE = "legacy";
+    try {
+      await withProxyInactive(async (port) => {
+        expect(await listTools(port)).toContain("lucy_begin_question");
+        const result = await callBegin(port);
+        expect(result.isError).toBe(false);
+        expect(JSON.parse(result.text).correlationKey).toMatch(/^lucy_rec_/);
+      });
+    } finally {
+      delete process.env.LUCY_QUESTION_BUDGET_SCOPE;
+    }
+  });
+
+  it("legacy 作用域 + x-lucy-turn-id 已开窗：不列出 begin，调用维持 begin_not_available 且预算不变", async () => {
+    process.env.LUCY_QUESTION_BUDGET_SCOPE = "legacy";
+    try {
+      await withProxyInactive(async (port) => {
+        const qe = await import("../proxy/question-experience");
+        const identityKey = `${USER_ID}|${tokenHash(TOKEN).slice(0, 19)}`;
+        const turnId = "header-active-window";
+        expect(
+          (await qe.questionBudget.beginQuestion({ identityKey, sessionId: SESSION_ID, turnId })).ok
+        ).toBe(true);
+        const headers = { "x-lucy-turn-id": turnId };
+        const scopeKey = `turn:${turnId}`;
+        const before = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+        expect(before?.continuationPolicy).toBe("active");
+
+        expect(await listTools(port, TOKEN, headers)).not.toContain("lucy_begin_question");
+        const result = await callBegin(port, "头部已开窗问询", {}, TOKEN, headers);
+        expect(result.isError).toBe(true);
+        expect(result.data?.reason).toBe("begin_not_available");
+
+        const after = pickBudgetState(qe.questionBudget.snapshotScope(scopeKey));
+        expect(after).toEqual(before);
+      });
+    } finally {
+      delete process.env.LUCY_QUESTION_BUDGET_SCOPE;
+    }
+  });
+});
+
+describe("REQ-0218 T02 — active 与 unknown 维持改前路径", () => {
+  it("active 身份仍走现有 begin（调用 beginQuestion + writeConversationTurn）", async () => {
+    await withProxyInactive(async (port, mods) => {
+      const qe = await import("../proxy/question-experience");
+      const spy = vi.spyOn(mods.registry, "classifyCaliberParticipation").mockResolvedValue("active");
+      const begin = vi.spyOn(qe.questionBudget, "beginQuestion");
+      try {
+        expect(await listTools(port)).toContain("lucy_begin_question");
+        const result = await callBegin(port);
+        expect(result.isError).toBe(false);
+        expect(JSON.parse(result.text).turnId).toMatch(/^lucy_/);
+        expect(begin).toHaveBeenCalledTimes(1);
+        expect(testState.writeConversationTurnMock).toHaveBeenCalledTimes(1);
+      } finally {
+        begin.mockRestore();
+        spy.mockRestore();
+      }
+    });
+  });
+
+  it("参与度分类异常仍隐藏 begin，调用返回 caliber_binding_unresolved", async () => {
+    await withProxyInactive(async (port, mods) => {
+      const spy = vi.spyOn(mods.registry, "classifyCaliberParticipation").mockRejectedValue(new Error("read-failed"));
+      try {
+        expect(await listTools(port)).not.toContain("lucy_begin_question");
+        const result = await callBegin(port);
+        expect(result.isError).toBe(true);
+        expect(result.data?.reason).toBe("caliber_binding_unresolved");
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 });

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { recordLedgerAppend } from "../proxy/audit-write-health.js";
+import { consumeLedgerAdmitFailure, type AuditTestLedgerScope } from "../proxy/audit-test-faults.js";
 import { getSecurityStore } from "./instance.js";
 import type { SecurityStore } from "./store.js";
 import type { SecurityEvent, SecurityEventInput, SecurityResult } from "./types.js";
@@ -136,7 +137,16 @@ export class ReleaseLedger {
   }
 
   /** Must succeed before any upstream work starts. */
-  admit(ctx: ReleaseOperationContext): Promise<SecurityResult<SecurityEvent>> {
+  admit(ctx: ReleaseOperationContext, scope: AuditTestLedgerScope = "post"): Promise<SecurityResult<SecurityEvent>> {
+    // REQ-0219 Wf — test-only fault point; inert unless the fault switch is on.
+    if (consumeLedgerAdmitFailure(scope, ctx.operationId)) {
+      return Promise.resolve({
+        ok: false,
+        code: "SECURITY_STORE_UNAVAILABLE",
+        reason: "io_error",
+        message: "audit test fault: ledger.admit"
+      });
+    }
     return this.append(ctx, "request_admitted", "admitted", describe(ctx));
   }
 

@@ -1,5 +1,15 @@
 import type { ServerResponse } from "node:http";
 import {
+  AuditTestFaultError,
+  awaitAuditOrderTurn,
+  consumeCommitGateOversize,
+  consumeResponsePrepareFailure,
+  consumeResponseWriteFailure,
+  consumeTerminalWriteFailure,
+  hitAuditTestStopPoint,
+  noteAuditOrderDone
+} from "../proxy/audit-test-faults.js";
+import {
   digestBody,
   type PreparedResponseSummary,
   type ReleaseLedger,
@@ -240,7 +250,9 @@ class ResponseGate {
   }
 
   private append(chunk: Buffer): void {
-    if (this.bytes + chunk.byteLength > this.config.maxBufferBytes) {
+    // REQ-0219 Wf — forced commit-gate overflow takes the real error path.
+    if (consumeCommitGateOversize(this.input.context.operationId) ||
+        this.bytes + chunk.byteLength > this.config.maxBufferBytes) {
       this.fail("response_too_large", 502, errorBody(
         this.input.requestId,
         -32005,
@@ -304,7 +316,9 @@ class ResponseGate {
       return;
     }
 
-    const prepared = await this.input.ledger.prepare(this.input.context, summary);
+    const prepared = consumeResponsePrepareFailure(this.input.context.operationId)
+      ? { ok: false as const, code: "SECURITY_STORE_UNAVAILABLE" as const }
+      : await this.input.ledger.prepare(this.input.context, summary);
     if (this.settled) return; // closed while the record was being written
     this.settled = true;
     if (!prepared.ok) {
@@ -320,6 +334,7 @@ class ResponseGate {
       return;
     }
 
+    if (this.stopForTest("response_before_send")) return;
     // Synchronous from here: recheck, then flush, with nothing in between.
     if (this.res.destroyed || this.res.writableEnded) {
       this.discard();
@@ -338,9 +353,36 @@ class ResponseGate {
       return;
     }
     this.watchDelivery();
+    if (consumeResponseWriteFailure(this.input.context.operationId)) {
+      // REQ-0219 Wf — transport write failure: nothing is sent, the connection drops.
+      this.discard();
+      this.res.destroy();
+      return;
+    }
     if (head) this.send.writeHead(...head);
     this.send.end(body);
     this.discard();
+    this.stopForTest("response_handed_to_transport_before_projection");
+  }
+
+  /**
+   * REQ-0219 Wf — test-only stop point. In `throw` mode this simulates a crash:
+   * the connection is dropped and no terminal is written, so the operation is
+   * left open exactly like a killed process (`exit` mode really kills it).
+   */
+  private stopForTest(point: Parameters<typeof hitAuditTestStopPoint>[0]): boolean {
+    try {
+      hitAuditTestStopPoint(point, { operationId: this.input.context.operationId, res: this.res });
+      return false;
+    } catch (error) {
+      if (!(error instanceof AuditTestFaultError)) throw error;
+      this.discard();
+      this.terminalWritten = true;
+      this.terminalFinished = true;
+      this.finishActualWork();
+      if (!this.res.destroyed && point === "response_before_send") this.res.destroy();
+      return true;
+    }
   }
 
   /** `finish` = fully handed to the transport. Not a client acknowledgement. */
@@ -369,7 +411,14 @@ class ResponseGate {
   private async terminal(kind: "delivered" | "failed", reason?: string): Promise<void> {
     if (this.terminalWritten) return;
     this.terminalWritten = true;
+    const operationId = this.input.context.operationId;
     try {
+      await awaitAuditOrderTurn("terminal", operationId);
+      if (consumeTerminalWriteFailure(operationId)) {
+        // REQ-0219 Wf — injected terminal write failure: the operation is left without a terminal.
+        console.error(`[lucy-proxy] audit terminal not recorded op=${operationId} reason=test_fault`);
+        return;
+      }
       const result = kind === "delivered"
         ? await this.input.ledger.delivered(this.input.context)
         : await this.input.ledger.failed(this.input.context, reason ?? "failed");
@@ -378,6 +427,7 @@ class ResponseGate {
     } catch (error) {
       console.error("[lucy-proxy] audit terminal threw", error instanceof Error ? error.message : "unknown");
     } finally {
+      noteAuditOrderDone("terminal", operationId);
       this.terminalFinished = true;
       this.finishActualWork();
       this.input.onSettled?.();

@@ -1,12 +1,21 @@
 import Database from "better-sqlite3";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { resolveProjectRoot } from "../project.js";
 import { redactStorageDetail } from "../security/redaction.js";
 import { AUDIT_WAL_AUTOCHECKPOINT_PAGES, prepareTraceDatabase } from "../trace/evidence.js";
 import { resolveSourceRefsForTables } from "./acl.js";
-import { scrubArgsSummaryJson } from "./audit-privacy.js";
+import {
+  buildStoredInquiryQuestion,
+  containsExternalTextPlaceholder,
+  INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS,
+  sanitizeAuditDiagnosticText,
+  type SanitizedDiagnosticResult,
+  sanitizeAttemptReasons,
+  scrubArgsSummaryJson,
+  storeQuestionPreviewEnabled
+} from "./audit-privacy.js";
 import {
   classifyAuditEvent,
   CLASSIFICATION_VERSION_V2P5,
@@ -23,10 +32,13 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
+import { enterAuditTestProjectionWrite } from "./audit-test-faults.js";
+import { ensureIngressReconcileSchema } from "./ingress-reconcile.js";
 import {
   MCP_HANDSHAKE_METHODS,
   MCP_PROBE_METHODS,
   MCP_SERVER_METHODS,
+  classifyAccessClass,
   classifyUsage,
   defaultUsageConditionSql,
   isMcpProtocolMethod,
@@ -88,7 +100,7 @@ export interface AccessLogEntry {
   lucyTurnId?: string;
   turnAttributionMode?: "explicit" | "session_bound" | "identity_inferred" | "unassigned";
   turnAttributionConfidence?: "high" | "low" | "none";
-  turnAttributionReason?: "turn_attribution_rejected" | "attribution_evidence_conflict";
+  turnAttributionReason?: "turn_attribution_rejected" | "attribution_evidence_conflict" | "session_missing";
   /**
    * Spec 173 v0.3 / 2026-10-19 audit-trust:正交于 turn_attribution_mode 的关联质量判定。
    * 由准入路径冻结；不允许在 prepared / delivered 阶段改写。
@@ -135,6 +147,13 @@ export interface AccessLogEntry {
   tool: string;
   tables?: string[];
   argsSummary?: Record<string, unknown>;
+  /**
+   * REQ-0219 D6/D7 — 规范化后的执行参数（已掩码、规范 JSON、超限包装）。
+   * 由写入方编码为字符串，避免审计层二次改写输入。
+   */
+  argsExec?: string;
+  /** REQ-0219 D6 — 每次传输边界尝试；按操作 ID 与入口行一起幂等写入。 */
+  attempts?: AuditAttemptRecord[];
   queryHash?: string;
   queryLength?: number;
   queryOperation?: string;
@@ -155,6 +174,18 @@ export interface AccessLogEntry {
   wikiVersions?: string[];
   /** Spec 162 §7.6 — Token's explicit `eval_mark`, mirrored onto the call row. */
   evalMark?: boolean;
+  /** REQ-0218 D15 — identity workload class used for call-level access class. */
+  workloadClass?: "interactive" | "integration";
+  /**
+   * REQ-0218 D15 — resolved source names used only to compute the call-level
+   * access class. They are not persisted and never enter the audit row.
+   */
+  accessSourceNames?: string[];
+  /**
+   * REQ-0218 D15 — probe-shaped features from canonical execution args.
+   * Used only for call-level classification; never persisted.
+   */
+  accessClassificationArgs?: Record<string, unknown>;
   /** Spec 162 §8 / SC-20 — slow mark under the new definition. */
   isSlowCall?: boolean;
   slowBasis?: "call_duration" | "turn_wall_clock";
@@ -206,6 +237,12 @@ export interface AccessLogEntry {
   executionEvidence?: ExecutionEvidence;
   /** 入口事件 ID（= 已提交 received 事件的 event_id）。 */
   ingressEventId?: string;
+  /** Lucy 内部操作 ID（入口账本 `operation_id`）；调用流水投影按此幂等。 */
+  operationId?: string;
+  /** 入口类别：tools/call、协议、通知、流、准入拒绝；SSE 帧不单独成行。 */
+  ingressKind?: IngressKind;
+  /** D1 直接写出观察点：在提交门之前已直接写响应（准入拒绝等）。 */
+  directWrite?: boolean;
   /** 逻辑入口标识（mcp-http / admin-http / agent-audit-ingest）。 */
   endpointId?: string;
   /** 账本提交序号（as-of S 视图用）。 */
@@ -235,13 +272,99 @@ export interface AccessLogEntry {
   previewTruncated?: boolean;
   /** REQ-0219 v1.2/v1.3：有界超时与上游证据诊断 JSON（历史行 NULL）。 */
   timeoutDiagnosticsJson?: string | null;
+  // ─── REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）────────────────────────────
+  /** `sql_text`：KTX 编译观测点 SQL 文本（UTF-8 原文，超限截断）；null 表示不可得。*/
+  sqlText?: string | null;
+  /** `sql_text` 缺失原因。 */
+  sqlMissingReason?: string;
+  /** D7：SQL 原始 UTF-8 字节数（截断与否都记；`sqlText` 缺失时为空）。 */
+  sqlOriginalBytes?: number | null;
+  /** D7：SQL 原文 SHA-256（hex）。 */
+  sqlSha256?: string | null;
+  /** `sql_sent`：SQL 是否已到达数据库（§2.2 观测点，不由请求已发出推断）。 */
+  sqlSent?: string;
+  /** `sql_exec`：SQL 执行结果。 */
+  sqlExec?: string;
+  // ─── REQ-0219 §2.1 — 输出摘要白名单 ──────────────────────────────────────
+  /** error_detail 是否经过外部文本替换（`[external_text bytes=N sha256=H]`）。 */
+  errorDetailReplaced?: boolean;
+  // ─── REQ-0219 §2.1 — answer_verifiability 逐字段重建（不进 CSV）────────────
+  /** AV 来源标识 JSON 数组（connectionId、sourceName、table；无自由文本）。*/
+  avSourcesJson?: string;
+  /** AV 口径绑定引用 JSON（none 或 activated_snapshot 结构）。 */
+  avCaliberRefJson?: string;
+  /** AV 截止状态枚举（"not_checked"）。 */
+  avCutoffStatus?: string;
+  // ─── REQ-0219 D10 — 输出摘要：列名类型与 Lucy 自生成 next_step 类型（不进 CSV）──
+  /** 返回列名与类型 JSON（`[{name,type}]`；超 500 列为 `columns_truncated` 包装）。 */
+  responseColumnsJson?: string;
+  /** 仅 Lucy 自己生成的 `next_step.kind`；上游自带的不记原文。 */
+  nextStepKind?: string;
 }
+
+/** REQ-0219 D6 — 一次传输边界尝试的持久形状。 */
+export type AuditAttemptRecord = {
+  target: "KTX" | "Hive" | "none";
+  via: "direct" | "internal_route" | "local";
+  sent_at?: string;
+  args?: unknown;
+  result: "sent" | "unknown" | "not_sent" | "failed_before_send" | "upstream_not_called";
+  reason?: string;
+  upstream_not_called?: boolean;
+};
 
 export type AuthFailureReason =
   | "missing_bearer"
   | "token_unrecognized"
   | "token_revoked"
   | "token_expired";
+
+/**
+ * REQ-0219 D1 — one row per HTTP ingress. SSE frames are sub-operations of the
+ * owning GET, never standalone rows.
+ */
+export type IngressKind =
+  | "tools_call"
+  | "protocol"
+  | "notification"
+  | "stream"
+  | "admission_reject";
+
+/**
+ * REQ-0219 D4 — process-memory in-flight ingress set. It is deliberately not
+ * persisted: after a restart the ledger recovery scan closes old operations and
+ * nothing is considered in-flight anymore.
+ */
+const LIVE_INGRESS_KEY = Symbol.for("lucy.ingress.live");
+
+function liveIngress(): Map<string, number> {
+  const host = globalThis as typeof globalThis & { [LIVE_INGRESS_KEY]?: Map<string, number> };
+  host[LIVE_INGRESS_KEY] ??= new Map<string, number>();
+  return host[LIVE_INGRESS_KEY];
+}
+
+export function markIngressLive(operationId: string, receivedAt: number = Date.now()): void {
+  liveIngress().set(operationId, receivedAt);
+}
+
+export function markIngressSettled(operationId: string): void {
+  liveIngress().delete(operationId);
+}
+
+export function isIngressLive(operationId: string): boolean {
+  return liveIngress().has(operationId);
+}
+
+export function listLiveIngress(): Array<{ operationId: string; receivedAt: number }> {
+  return [...liveIngress().entries()]
+    .map(([operationId, receivedAt]) => ({ operationId, receivedAt }))
+    .sort((a, b) => a.receivedAt - b.receivedAt);
+}
+
+/** Test hook: the live set is process memory and must not leak across suites. */
+export function resetLiveIngressForTests(): void {
+  liveIngress().clear();
+}
 
 /**
  * Lucy v0.25 / L25-09 B22（D2）—— **身份建立之前**就被入口拒绝的请求。
@@ -280,6 +403,7 @@ export interface AccessLogSourceRecord {
 
 let db: Database.Database | null = null;
 let spanInsertStmt: Database.Statement | null = null;
+let inquiryAccessClassStmt: Database.Statement | null = null;
 
 /**
  * audit-trust-2026-10-19-r1 / T03a: audit.sqlite schema version (independent
@@ -303,6 +427,9 @@ export const ACCESS_LOG_COLUMNS = [
   ["outcome", "TEXT"],
   ["tables", "TEXT"],
   ["args_summary", "TEXT"],
+  // REQ-0219 D6/D7：Lucy 规范化后的执行参数与传输边界各次尝试（合法 JSON）。
+  ["args_exec", "TEXT"],
+  ["attempts", "TEXT"],
   ["role_ids", "TEXT"],
   ["permission_snapshot_hash", "TEXT"],
   ["effective_tables_count", "INTEGER"],
@@ -401,6 +528,11 @@ export const ACCESS_LOG_COLUMNS = [
   ["preview_version", "TEXT"],
   // 入口事件 ID（= 已提交 received 事件的 event_id）。
   ["ingress_event_id", "TEXT"],
+  // REQ-0219 D1：入口操作 ID（调用流水投影的幂等键）与入口类别。
+  ["operation_id", "TEXT"],
+  ["ingress_kind", "TEXT"],
+  // REQ-0219 D1：提交门之前已直接写响应的观察点。
+  ["direct_write", "INTEGER"],
   ["endpoint_id", "TEXT"],
   // 账本提交序号（as-of S 视图用）。
   ["ledger_seq", "INTEGER"],
@@ -424,10 +556,85 @@ export const ACCESS_LOG_COLUMNS = [
   ["ip_source", "TEXT"],
   ["rejection_fingerprint", "TEXT"],
   ["trusted_source", "TEXT"],
+  // REQ-0218 D15：调用级接入类别（interactive / integration / probe；历史行 NULL＝未分类）。
+  ["call_access_class", "TEXT"],
+  // REQ-0219 D4：人工补记行标记（只含账本已知字段；不计完整）。
+  ["reconstructed_from_ledger", "INTEGER"],
+  // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV；步骤 6 由别人做）。
+  ["sql_text", "TEXT"],
+  ["sql_missing_reason", "TEXT"],
+  ["sql_sent", "TEXT"],
+  ["sql_exec", "TEXT"],
+  // REQ-0219 §2.1 — 输出摘要白名单：error_detail 是否经过外部文本替换。
+  ["error_detail_replaced", "INTEGER"],
+  // REQ-0219 §2.1 — answer_verifiability 逐字段重建（不进 CSV）。
+  ["av_sources_json", "TEXT"],
+  ["av_caliber_ref_json", "TEXT"],
+  ["av_cutoff_status", "TEXT"],
+  // REQ-0219 D7 — SQL 截断元数据（不进 CSV）。
+  ["sql_original_bytes", "INTEGER"],
+  ["sql_sha256", "TEXT"],
+  // REQ-0219 D10 — 输出摘要：列名类型、Lucy 自生成 next_step 类型（不进 CSV）。
+  ["response_columns_json", "TEXT"],
+  ["next_step_kind", "TEXT"],
   // REQ-0219 v1.2/v1.3：有界超时与上游证据诊断投影列（历史行 NULL）。
   ["timeout_diagnostics_json", "TEXT"]
 ] as const;
 export type AccessLogColumnName = (typeof ACCESS_LOG_COLUMNS)[number][0];
+
+/**
+ * REQ-0218 D1/D8/D9/D12/D13/D15 — conversation_turns 的问询采集列。
+ *
+ * 全部 additive：历史行保持 NULL（改造前记录）。新列只在已上报问询的写入路径填充。
+ */
+export const CONVERSATION_TURN_CAPTURE_COLUMNS = [
+  ["capture_path", "TEXT"],
+  ["question_text", "TEXT"],
+  ["question_truncated", "INTEGER"],
+  ["question_original_length", "INTEGER"],
+  ["question_scrub_hits", "INTEGER"],
+  ["question_text_suppressed", "INTEGER"],
+  ["compare_key", "TEXT"],
+  ["prev_inquiry_id", "TEXT"],
+  ["prev_inquiry_no", "INTEGER"],
+  ["relation", "TEXT"],
+  ["follow_up_of", "TEXT"],
+  ["inquiry_access_class", "TEXT"]
+] as const;
+
+/**
+ * REQ-0218 D8 — 登记请求记录（每次登记含归并都写一条；有效 30 分钟）。
+ *
+ * 同会话同 JSON-RPC 请求 ID 由主键去重；同键不同签名视为请求 ID 复用，由写入路径覆盖。
+ *
+ * 活动时间热路径按 `result_inquiry_id` 读最近登记时间，故需要
+ * `(result_inquiry_id, created_at)` 索引；`created_at` 单列索引保留给过期清理。
+ */
+export const INQUIRY_REGISTRATION_REQUESTS_DDL = `
+  CREATE TABLE IF NOT EXISTS inquiry_registration_requests (
+    session_key        TEXT NOT NULL,
+    request_id         TEXT NOT NULL,
+    request_signature  TEXT NOT NULL,
+    result_inquiry_id  TEXT NOT NULL,
+    created_at         TEXT NOT NULL,
+    PRIMARY KEY(session_key, request_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_irr_created_at ON inquiry_registration_requests(created_at);
+  CREATE INDEX IF NOT EXISTS idx_irr_result_inquiry
+    ON inquiry_registration_requests(result_inquiry_id, created_at);
+`;
+
+/**
+ * REQ-0218 迁移入口：只加列与新建登记请求记录表，可重复执行。
+ * 两个审计库启动路径（proxy / admin）共用，避免结构漂移。
+ */
+export function ensureInquiryCaptureSchema(database: Database.Database): void {
+  database.exec(INQUIRY_REGISTRATION_REQUESTS_DDL);
+  for (const [column, definition] of CONVERSATION_TURN_CAPTURE_COLUMNS) {
+    ensureColumn(database, "conversation_turns", column, definition);
+  }
+}
+
 const PERMISSION_SNAPSHOT_COLUMNS = [
   ["capability_digest", "TEXT"],
   ["tool_classification_version", "TEXT"]
@@ -542,7 +749,9 @@ export function closeAuditDb(): void {
     } catch {}
     db = null;
     insertStmt = null;
+    operationIdStmt = null;
     spanInsertStmt = null;
+    inquiryAccessClassStmt = null;
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
@@ -672,6 +881,17 @@ function hasAttributionMutationTable(database: Database.Database): boolean {
 export async function openProxyAuditDb(): Promise<void> {
   await getDb();
 }
+
+/**
+ * REQ-0219 D13: manual retention maintenance reads the same proxy audit
+ * connection (schema and migrations already applied by `getDb`).
+ */
+export async function getAuditDatabase(): Promise<Database.Database> {
+  return getDb();
+}
+
+/** REQ-0219 D13: manual retention entry (tests / reconciliation; no HTTP route). */
+export { runAuditRetention } from "./audit-retention.js";
 
 /**
  * REQ-0171 T03 — the PURE audit-db file resolution shared by every carrier.
@@ -928,6 +1148,7 @@ async function getDb(): Promise<Database.Database> {
   ensureColumn(db, "access_log_sources", "ledger_seq", "INTEGER");
   ensureColumn(db, "conversation_turns", "session_id", "TEXT");
   ensureColumn(db, "conversation_turns", "association_status", "TEXT");
+  ensureInquiryCaptureSchema(db);
   ensureColumn(db, "inferred_turns", "client", "TEXT");
   ensureColumn(db, "inferred_turns", "session_id", "TEXT");
   ensureInquirySerialSchema(db);
@@ -955,7 +1176,10 @@ async function getDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_al_duration ON access_log(duration_ms);
     -- P1-36：仅约束新版本（v2p5-2）行；旧行 trace_id 可空或重复，不受约束。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_trace_v2p5_2 ON access_log(trace_id) WHERE derivation_version = '${SPAN_DERIVATION_VERSION}';
+    -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
+  ensureIngressReconcileSchema(db);
   enableForeignKeysWithInventory(db);
   // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。
   await ensureAsOfBaseline(db);
@@ -1147,6 +1371,7 @@ export function assertOpsEvidenceViewsSafe(database: Database.Database): void {
 }
 
 let insertStmt: Database.Statement | null = null;
+let operationIdStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
 
 // ─── B25：账本提交序号（as-of S 视图）───────────────────────────────────────
@@ -1178,6 +1403,16 @@ function truncateErrorDetail(value: string): string {
 }
 
 export async function writeLog(entry: AccessLogEntry): Promise<number> {
+  // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
+  const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
+  try {
+    return await writeLogUnfaulted(entry);
+  } finally {
+    settleTestFault();
+  }
+}
+
+async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   const slow = usageSlowMark({
     tool: entry.tool,
     durationMs: entry.durationMs,
@@ -1190,6 +1425,12 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     slowBasis: slow.slowBasis ?? undefined
   };
   const database = await getDb();
+  // REQ-0219 D1 — replaying the same ingress must not add a second row.
+  if (entry.operationId) {
+    operationIdStmt ??= database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
+    const existing = operationIdStmt.get(entry.operationId) as { id: number } | undefined;
+    if (existing) return Number(existing.id);
+  }
   if (entry.permissionSnapshot) {
     if (!snapshotStmt) {
       snapshotStmt = database.prepare(`
@@ -1217,9 +1458,10 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     // B18: 四轴分类结果与主状态由**同一个**分类函数产出（写路径与读路径共用）。
     insertStmt = database.prepare(`
       INSERT INTO access_log
-        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, timeout_diagnostics_json)
+        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, args_exec, attempts, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, operation_id, ingress_kind, direct_write, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, call_access_class, sql_text, sql_missing_reason, sql_sent, sql_exec, error_detail_replaced, av_sources_json, av_caliber_ref_json, av_cutoff_status, sql_original_bytes, sql_sha256, response_columns_json, next_step_kind, timeout_diagnostics_json)
       VALUES
-        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @timeoutDiagnosticsJson)
+        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @argsExec, @attempts, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @operationId, @ingressKind, @directWrite, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @callAccessClass, @sqlText, @sqlMissingReason, @sqlSent, @sqlExec, @errorDetailReplaced, @avSourcesJson, @avCaliberRefJson, @avCutoffStatus, @sqlOriginalBytes, @sqlSha256, @responseColumnsJson, @nextStepKind, @timeoutDiagnosticsJson)
+      ON CONFLICT(operation_id) DO NOTHING
     `);
   }
   // B18: 生产写路径接入 v2p5-1 分类（读路径共用同一函数）。
@@ -1236,6 +1478,42 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     evidence: entry.executionEvidence
   });
   const resolvedLedgerSeq = entry.ledgerSeq ?? (await resolveLedgerSeq());
+  // REQ-0218 D15 — the single call-level access-class write point.
+  const callAccessClass = classifyAccessClass({
+    evalMark: entry.evalMark === true,
+    workloadClass: entry.workloadClass,
+    args: entry.accessClassificationArgs,
+    sourceNames: entry.accessSourceNames
+  });
+  // REQ-0219 §2.1 兜底 — 最后一道关：对诊断文本列统一过滤。
+  // 只放行「Lucy 固定码」形态；其余替换为受控占位并置 error_detail_replaced=1。
+  // 拒绝路径里 error_detail 与 decision_reason 是同一条 Lucy 内部原因（含策略编译全文、角色标识）；
+  // 仅当两列逐字相同才豁免。上游文本从不写入 decision_reason，故不会借此绕过。
+  const errorDetailIsLucyDecision = typeof entry.errorDetail === "string"
+    && entry.errorDetail !== ""
+    && entry.errorDetail === entry.decisionReason;
+  const sanitizedErrorDetail: SanitizedDiagnosticResult = errorDetailIsLucyDecision
+    ? { text: entry.errorDetail, replaced: false }
+    : sanitizeAuditDiagnosticText(entry.errorDetail);
+  // decision_reason／compiler_reason 由 Lucy 内部路径生成（含策略编译全文，Spec 178 契约），不是外部文本，不走外部文本闸门。
+  const sanitizedDecisionReason: SanitizedDiagnosticResult = { text: entry.decisionReason, replaced: false };
+  const sanitizedCompilerReason: SanitizedDiagnosticResult = { text: entry.compilerReason, replaced: false };
+  const sanitizedSqlMissingReason = sanitizeAuditDiagnosticText(entry.sqlMissingReason);
+  const rawAttempts = entry.attempts ?? [];
+  const sanitizedAttempts = rawAttempts.length > 0
+    ? sanitizeAttemptReasons(rawAttempts as Array<Record<string, unknown>>)
+    : { attempts: rawAttempts, replaced: false };
+  // Also flag if the source already called formatExternalAuditText/formatAuditErrorWithExternal.
+  const sourceAlreadyReplaced =
+    containsExternalTextPlaceholder(entry.errorDetail) ||
+    containsExternalTextPlaceholder(entry.decisionReason);
+  const anyReplaced = entry.errorDetailReplaced === true
+    || sanitizedErrorDetail.replaced
+    || sanitizedDecisionReason.replaced
+    || sanitizedCompilerReason.replaced
+    || sanitizedSqlMissingReason.replaced
+    || sanitizedAttempts.replaced
+    || sourceAlreadyReplaced;
   const rowParams = {
     ts: entry.ts,
     userId: entry.userId,
@@ -1269,6 +1547,8 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     tool: entry.tool,
     tables: entry.tables ? JSON.stringify(entry.tables) : null,
     argsSummary: entry.argsSummary ? JSON.stringify(entry.argsSummary) : null,
+    argsExec: entry.argsExec ?? null,
+    attempts: sanitizedAttempts.attempts.length > 0 ? JSON.stringify(sanitizedAttempts.attempts) : null,
     queryHash: entry.queryHash ?? null,
     queryLength: entry.queryLength ?? null,
     queryOperation: entry.queryOperation ?? null,
@@ -1276,7 +1556,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     queryArtifactRef: entry.queryArtifactRef ?? null,
     generatedSql: entry.generatedSql ?? null,
     outcome: entry.outcome,
-    errorDetail: entry.errorDetail ? truncateErrorDetail(redactStorageDetail(entry.errorDetail)) : null,
+    errorDetail: sanitizedErrorDetail.text ? truncateErrorDetail(redactStorageDetail(sanitizedErrorDetail.text)) : null,
     durationMs: entry.durationMs,
     responseBytes: entry.responseBytes ?? null,
     responseRowCount: entry.responseRowCount ?? null,
@@ -1287,7 +1567,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     roleIds: entry.roleIds ? JSON.stringify(entry.roleIds) : null,
     permissionSnapshotHash: entry.permissionSnapshotHash ?? entry.permissionSnapshot?.hash ?? null,
     effectiveTablesCount: entry.effectiveTablesCount ?? null,
-    decisionReason: entry.decisionReason ?? null,
+    decisionReason: sanitizedDecisionReason.text ?? null,
     policyVersion: entry.policyVersion ?? null,
     capabilityDigest: entry.capabilityDigest
       ?? entry.permissionSnapshot?.capabilityDigest
@@ -1298,7 +1578,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     skillAction: entry.skillAction ?? null,
     skillRolesAllowed: entry.skillRolesAllowed ? JSON.stringify(entry.skillRolesAllowed) : null,
     matchedRoleId: entry.matchedRoleId ?? null,
-    compilerReason: entry.compilerReason ?? null,
+    compilerReason: sanitizedCompilerReason.text ?? null,
     failureDimension: entry.failureDimension ?? null,
     appliedVersion: entry.appliedVersion ?? null,
     appliedBusinessDate: entry.appliedBusinessDate ?? null,
@@ -1335,12 +1615,16 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     ipSource: entry.ipSource ?? null,
     trustedSource: entry.trustedSource ?? null,
     rejectionFingerprint: entry.rejectionFingerprint ?? null,
+    callAccessClass,
     // ─── U11：摘要 / 预览版本 ────────────────────────────────────────────
     digestKind: entry.digestKind ?? null,
     digestVersion: entry.digestVersion ?? (entry.digestKind ? DIGEST_VERSION_V2P5 : null),
     previewVersion: entry.previewVersion ?? null,
     // ─── S02 / S03：入口与标识 ───────────────────────────────────────────
     ingressEventId: entry.ingressEventId ?? null,
+    operationId: entry.operationId ?? null,
+    ingressKind: entry.ingressKind ?? null,
+    directWrite: entry.directWrite === true ? 1 : null,
     endpointId: entry.endpointId ?? null,
     ledgerSeq: resolvedLedgerSeq,
     clientCallId: entry.clientCallId ?? null,
@@ -1356,18 +1640,60 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     inferenceMethod: entry.inferenceMethod ?? null,
     inferenceConfidence: entry.inferenceConfidence ?? null,
     inferenceRuleVersion: entry.inferenceRuleVersion ?? null,
+    // ─── REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）────────────────────────
+    sqlText: entry.sqlText ?? null,
+    sqlMissingReason: sanitizedSqlMissingReason.text ?? null,
+    sqlSent: entry.sqlSent ?? null,
+    sqlExec: entry.sqlExec ?? null,
+    // ─── REQ-0219 §2.1 — 输出摘要白名单（兜底保证一致）─────────────────
+    errorDetailReplaced: anyReplaced ? 1 : null,
+    // ─── REQ-0219 §2.1 — answer_verifiability 逐字段重建（不进 CSV）─────
+    avSourcesJson: entry.avSourcesJson ?? null,
+    avCaliberRefJson: entry.avCaliberRefJson ?? null,
+    avCutoffStatus: entry.avCutoffStatus ?? null,
+    sqlOriginalBytes: entry.sqlText != null ? entry.sqlOriginalBytes ?? null : null,
+    sqlSha256: entry.sqlText != null ? entry.sqlSha256 ?? null : null,
+    responseColumnsJson: entry.responseColumnsJson ?? null,
+    nextStepKind: entry.nextStepKind ?? null,
     timeoutDiagnosticsJson: entry.timeoutDiagnosticsJson ?? null
   };
+  const inquiryTurnId = typeof entry.lucyTurnId === "string" && entry.lucyTurnId.trim()
+    ? entry.lucyTurnId.trim()
+    : null;
   const spans = entry.spans ?? [];
-  if (spans.length === 0) {
-    return Number(insertStmt.run(rowParams).lastInsertRowid);
+  if (spans.length === 0 && !inquiryTurnId) {
+    const inserted = insertStmt.run(rowParams);
+    if (inserted.changes === 0 && entry.operationId) {
+      const existing = operationIdStmt!.get(entry.operationId) as { id: number } | undefined;
+      if (existing) return Number(existing.id);
+    }
+    return Number(inserted.lastInsertRowid);
   }
   // P1-36 D4：行与全部 span 同一事务提交；任一失败整笔回滚（无孤儿行 / 孤儿 span）。
+  // REQ-0218 D15：问询级接入类别与调用行在同一事务更新（probe 只升不降）。
   const stmt = insertStmt;
-  const spanStmt = (spanInsertStmt ??= database.prepare(SPAN_INSERT_SQL));
+  const spanStmt = spans.length > 0 ? (spanInsertStmt ??= database.prepare(SPAN_INSERT_SQL)) : null;
+  const inquiryStmt = inquiryTurnId
+    ? (inquiryAccessClassStmt ??= database.prepare(`
+        UPDATE conversation_turns
+        SET inquiry_access_class = CASE
+          WHEN @accessClass = 'probe' THEN 'probe'
+          WHEN inquiry_access_class IS NULL THEN @accessClass
+          ELSE inquiry_access_class
+        END
+        WHERE turn_id = @turnId
+      `))
+    : null;
   const writeAll = database.transaction((): number => {
-    const accessLogId = Number(stmt.run(rowParams).lastInsertRowid);
-    for (const span of spans) spanStmt.run({ ...span, accessLogId });
+    const inserted = stmt.run(rowParams);
+    const accessLogId = inserted.changes === 0 && entry.operationId
+      ? Number((operationIdStmt!.get(entry.operationId) as { id: number } | undefined)?.id ?? 0)
+      : Number(inserted.lastInsertRowid);
+    if (accessLogId === 0) return 0;
+    for (const span of spans) spanStmt!.run({ ...span, accessLogId });
+    if (inquiryStmt && inquiryTurnId) {
+      inquiryStmt.run({ accessClass: callAccessClass, turnId: inquiryTurnId });
+    }
     return accessLogId;
   });
   return writeAll.immediate();
@@ -2428,21 +2754,191 @@ export interface ConversationTurnRecord {
   questionSummary?: string;
   questionSource: string;
   redactionVersion?: string;
+  /** REQ-0218 D1 — 采集路径；`active` begin 的行由同一插入写入。 */
+  capturePath?: "begin" | "param";
+  /** REQ-0218 D9 — 宿主显式追问标记；`undefined` 表示未声明。 */
+  followUp?: boolean;
+  /** REQ-0218 D12 — 清洗截断后的原文；隐私开关关闭时为 null。 */
+  questionText?: string | null;
+  /** REQ-0218 D12 — 凭据清洗命中次数；隐私开关关闭时为 null。 */
+  questionScrubHits?: number | null;
+  /** REQ-0218 D13 — 隐私开关关闭标记（1）；打开时为 null。 */
+  questionTextSuppressed?: number | null;
+  /** REQ-0218 D8 — 比较键；隐私开关关闭时不落库。 */
+  compareKey?: string | null;
+  /** REQ-0218 D12 — 原文码点长度（原文存储由 Plan 步骤 5 落地）。 */
+  questionOriginalLength?: number;
+  questionTruncated?: boolean;
 }
 
 let conversationTurnInsertStmt: Database.Statement | null = null;
+
+const REPORTED_QUESTION_SOURCES_SQL = "('reported', 'reported_tool')";
+const INQUIRY_ACTIVE_WINDOW_MS = 30 * 60 * 1000;
+const INQUIRY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const INQUIRY_QUESTION_MAX_CODEPOINTS =
+  INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS;
+
+export interface ConversationTurnLookup {
+  turnId: string;
+  userId: string;
+  tokenHashPrefix: string;
+  sessionId: string | null;
+  questionSource: string;
+  capturePath: string | null;
+  compareKey: string | null;
+  inquiryNo: number | null;
+  createdAt: string;
+  lastActivityAt: string;
+}
+
+type ConversationTurnLookupDbRow = {
+  turn_id: string;
+  user_id: string;
+  token_hash_prefix: string | null;
+  session_id: string | null;
+  question_source: string;
+  capture_path: string | null;
+  compare_key: string | null;
+  inquiry_no: number | null;
+  created_at: string;
+  last_call_ts: string | null;
+  last_registration_ts: string | null;
+};
+
+const CONVERSATION_TURN_LOOKUP_SELECT = `
+  SELECT t.turn_id, t.user_id, IFNULL(t.token_hash_prefix, '') AS token_hash_prefix,
+         t.session_id, t.question_source, t.capture_path, t.compare_key, t.inquiry_no, t.created_at,
+         (SELECT MAX(a.ts) FROM access_log a WHERE a.lucy_turn_id = t.turn_id) AS last_call_ts,
+         (SELECT MAX(r.created_at) FROM inquiry_registration_requests r
+          WHERE r.result_inquiry_id = t.turn_id) AS last_registration_ts
+  FROM conversation_turns t
+`;
+
+function newerIso(left: string | null, right: string | null): string {
+  if (!left) return right ?? "";
+  if (!right) return left;
+  return left >= right ? left : right;
+}
+
+function toConversationTurnLookup(row: ConversationTurnLookupDbRow): ConversationTurnLookup {
+  return {
+    turnId: row.turn_id,
+    userId: row.user_id,
+    tokenHashPrefix: row.token_hash_prefix ?? "",
+    sessionId: row.session_id,
+    questionSource: row.question_source,
+    capturePath: row.capture_path,
+    compareKey: row.compare_key,
+    inquiryNo: row.inquiry_no,
+    createdAt: row.created_at,
+    lastActivityAt: newerIso(
+      newerIso(row.created_at, row.last_call_ts),
+      row.last_registration_ts
+    )
+  };
+}
+
+/** REQ-0218 D7 — 当前问询：30 分钟活动窗口 + 24 小时创建上界。 */
+export function isConversationTurnCurrent(row: ConversationTurnLookup, now = Date.now()): boolean {
+  const created = Date.parse(row.createdAt);
+  const activity = Date.parse(row.lastActivityAt);
+  if (!Number.isFinite(created) || !Number.isFinite(activity)) return false;
+  return now - created <= INQUIRY_MAX_AGE_MS && now - activity <= INQUIRY_ACTIVE_WINDOW_MS;
+}
+
+function latestReportedTurnRow(
+  database: Database.Database,
+  input: { userId: string; tokenHashPrefix: string; sessionId?: string | null }
+): ConversationTurnLookup | null {
+  if (!input.sessionId) return null;
+  const row = database.prepare(`
+    ${CONVERSATION_TURN_LOOKUP_SELECT}
+    WHERE t.user_id = ?
+      AND IFNULL(t.token_hash_prefix, '') = ?
+      AND t.session_id = ?
+      AND t.question_source IN ${REPORTED_QUESTION_SOURCES_SQL}
+    ORDER BY t.created_at DESC, t.rowid DESC
+    LIMIT 1
+  `).get(input.userId, input.tokenHashPrefix, input.sessionId) as ConversationTurnLookupDbRow | undefined;
+  return row ? toConversationTurnLookup(row) : null;
+}
+
+/** REQ-0218 D6/D7 — 同身份同留痕会话的最近一条已上报问询（含过期判定）。 */
+export async function findCurrentConversationTurn(input: {
+  userId: string;
+  tokenHashPrefix: string;
+  sessionId?: string | null;
+  now?: number;
+}): Promise<ConversationTurnLookup | null> {
+  const database = await getDb();
+  const row = latestReportedTurnRow(database, input);
+  return row && isConversationTurnCurrent(row, input.now ?? Date.now()) ? row : null;
+}
+
+/** REQ-0218 D6 — 按关联键读取留痕问询行（调用方负责身份／会话／窗口校验）。 */
+export async function findConversationTurnByKey(turnId: string): Promise<ConversationTurnLookup | null> {
+  const database = await getDb();
+  const row = database.prepare(`
+    ${CONVERSATION_TURN_LOOKUP_SELECT}
+    WHERE t.turn_id = ?
+  `).get(turnId) as ConversationTurnLookupDbRow | undefined;
+  return row ? toConversationTurnLookup(row) : null;
+}
+
+export type InquiryRelation = "new" | "follow_up" | "unspecified";
+
+export function deriveInquiryRelation(
+  prev: Pick<ConversationTurnLookup, "turnId" | "inquiryNo"> | null,
+  followUp: boolean | undefined
+): {
+  relation: InquiryRelation;
+  prevInquiryId: string | null;
+  prevInquiryNo: number | null;
+  followUpOf: string | null;
+} {
+  if (!prev) {
+    return { relation: "new", prevInquiryId: null, prevInquiryNo: null, followUpOf: null };
+  }
+  // 显式 `followUp=false` 仍是新问询，但前序快照照常写入（Spec D9）。
+  if (followUp === false) {
+    return {
+      relation: "new",
+      prevInquiryId: prev.turnId,
+      prevInquiryNo: prev.inquiryNo,
+      followUpOf: null
+    };
+  }
+  const relation: InquiryRelation = followUp === true ? "follow_up" : "unspecified";
+  return {
+    relation,
+    prevInquiryId: prev.turnId,
+    prevInquiryNo: prev.inquiryNo,
+    followUpOf: relation === "follow_up" ? prev.turnId : null
+  };
+}
 
 export async function writeConversationTurn(record: ConversationTurnRecord): Promise<void> {
   const database = await getDb();
   if (!conversationTurnInsertStmt) {
     conversationTurnInsertStmt = database.prepare(`
       INSERT INTO conversation_turns
-        (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no)
+        (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no,
+         capture_path, prev_inquiry_id, prev_inquiry_no, relation, follow_up_of, question_original_length, question_truncated,
+         question_text, question_scrub_hits, question_text_suppressed, compare_key)
       VALUES
-        (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo)
+        (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo,
+         @capturePath, @prevInquiryId, @prevInquiryNo, @relation, @followUpOf, @questionOriginalLength, @questionTruncated,
+         @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey)
     `);
   }
   const persist = database.transaction(() => {
+    const prev = latestReportedTurnRow(database, {
+      userId: record.userId,
+      tokenHashPrefix: record.tokenHashPrefix ?? "",
+      sessionId: record.sessionId
+    });
+    const relation = deriveInquiryRelation(prev, record.followUp);
     const row = withAllocatedInquiryNo(database, record.turnId, {
       turnId: record.turnId,
       sessionId: record.sessionId ?? null,
@@ -2455,11 +2951,456 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       questionSummary: record.questionSummary ?? null,
       questionSource: record.questionSource,
       redactionVersion: record.redactionVersion ?? null,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      capturePath: record.capturePath ?? null,
+      prevInquiryId: relation.prevInquiryId,
+      prevInquiryNo: relation.prevInquiryNo,
+      relation: relation.relation,
+      followUpOf: relation.followUpOf,
+      questionOriginalLength: record.questionOriginalLength ?? null,
+      questionTruncated: record.questionTruncated == null ? null : (record.questionTruncated ? 1 : 0),
+      questionText: record.questionText ?? null,
+      questionScrubHits: record.questionScrubHits ?? null,
+      questionTextSuppressed: record.questionTextSuppressed ?? null,
+      compareKey: record.compareKey ?? null
     });
     conversationTurnInsertStmt!.run(row);
   });
   persist();
+}
+
+export interface RegisteredInquiryTurnRecord {
+  turnId: string;
+  sessionId?: string;
+  userId: string;
+  tokenHashPrefix?: string;
+  platform?: string;
+  client?: string;
+  intentSummary?: string;
+  capturePath: "begin" | "param";
+  /** REQ-0218 D9 — 未声明为 `undefined`；显式 true/false 总是新开一条。 */
+  followUp?: boolean;
+  /** REQ-0218 D8 — 原文只用于比较键与请求签名，本步不落库（原文存储见 Plan 步骤 5）。 */
+  captureText?: string;
+  /** REQ-0218 D8 — JSON-RPC 请求 ID，用于登记请求记录的宿主重试幂等。 */
+  rpcRequestId?: string | number | null;
+  /** REQ-0218 D8 — 请求签名中的工具名。 */
+  tool?: string;
+  questionOriginalLength?: number;
+  questionTruncated?: boolean;
+}
+
+/** REQ-0218 D8 — 登记请求记录的有效期。 */
+export const INQUIRY_REGISTRATION_WINDOW_MS = 30 * 60 * 1000;
+
+/**
+ * REQ-0218 D8 — 比较键：NFC → 去首尾空白 → 连续空白合并为单空格 → 哈希。
+ * 只用于比较，不用于存储原文。
+ */
+export function inquiryCompareKey(text: string): string {
+  const normalized = text.normalize("NFC").trim().replace(/\s+/g, " ");
+  return createHash("sha256").update(normalized).digest("hex");
+}
+
+/** REQ-0218 D7 — 会话键含身份键；携带他人的会话 ID 只能命中本身份的问询。 */
+export function inquirySessionKey(input: {
+  userId: string;
+  tokenHashPrefix?: string | null;
+  sessionId?: string | null;
+}): string {
+  return JSON.stringify([input.userId, input.tokenHashPrefix ?? "", input.sessionId ?? ""]);
+}
+
+function normalizeInquiryRequestId(value: string | number | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const text = String(value);
+  return text.length > 0 ? text : null;
+}
+
+/**
+ * REQ-0218 D8/D13 — 请求签名：
+ * - 隐私开关打开：工具、采集路径、比较键与 `followUp` 的哈希；
+ * - 关闭：工具、采集路径、`followUp` 与原文码点长度的哈希（接受同长度原文视为重试）；
+ * - 无原文时（如仅登记 begin）签名纳入 `intentSummary`，避免宿主复用请求 ID 时被误判为重试。
+ */
+function inquiryRequestSignature(input: {
+  tool: string;
+  capturePath: "begin" | "param";
+  text?: string;
+  intentSummary?: string;
+  followUp?: boolean;
+  previewEnabled: boolean;
+}): string {
+  const followKey = input.followUp === undefined ? null : input.followUp;
+  const intentKey = input.text === undefined
+    ? (typeof input.intentSummary === "string" ? input.intentSummary.trim() : null)
+    : null;
+  const textKey = input.text === undefined
+    ? { kind: "none", value: null }
+    : input.previewEnabled
+      ? { kind: "compare", value: inquiryCompareKey(input.text) }
+      : { kind: "length", value: Array.from(input.text).length };
+  const canonical = {
+    format: "inq-sig-v1",
+    tool: input.tool,
+    capturePath: input.capturePath,
+    text: textKey,
+    followUp: followKey,
+    intentSummary: intentKey
+  };
+  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+function saveInquiryRequestRecord(
+  database: Database.Database,
+  input: {
+    sessionKey: string;
+    requestId: string;
+    signature: string;
+    resultInquiryId: string;
+    createdAt: string;
+  }
+): void {
+  database.prepare(`
+    INSERT INTO inquiry_registration_requests
+      (session_key, request_id, request_signature, result_inquiry_id, created_at)
+    VALUES
+      (@sessionKey, @requestId, @signature, @resultInquiryId, @createdAt)
+    ON CONFLICT(session_key, request_id) DO UPDATE SET
+      request_signature = excluded.request_signature,
+      result_inquiry_id  = excluded.result_inquiry_id,
+      created_at         = excluded.created_at
+  `).run(input);
+}
+
+function findRegisteredTurnRow(
+  database: Database.Database,
+  turnId: string
+): ConversationTurnLookup | null {
+  const row = database.prepare(`
+    ${CONVERSATION_TURN_LOOKUP_SELECT}
+    WHERE t.turn_id = ?
+  `).get(turnId) as ConversationTurnLookupDbRow | undefined;
+  return row ? toConversationTurnLookup(row) : null;
+}
+
+export interface RegisterInquiryInput {
+  userId: string;
+  tokenHashPrefix?: string | null;
+  sessionId?: string | null;
+  platform?: string;
+  client?: string;
+  intentSummary?: string;
+  capturePath: "begin" | "param";
+  tool: string;
+  text?: string;
+  followUp?: boolean;
+  rpcRequestId?: string | number | null;
+  correlationKey?: string;
+  now?: number;
+  questionOriginalLength?: number;
+  questionTruncated?: boolean;
+}
+
+export interface RegisterInquiryResult {
+  inquiry: ConversationTurnLookup;
+  /** 本次登记归并到了当前问询。 */
+  merged: boolean;
+  /** 无留痕会话值：单次登记。 */
+  sessionMissing: boolean;
+  /** 同会话同请求 ID 同签名重试，直接返回原结果。 */
+  replayed: boolean;
+}
+
+/**
+ * REQ-0218 D8 — 登记一条问询（参数路径与「仅登记」begin 共用）。
+ *
+ * 「读请求记录与当前问询 → 判定 → 写入」在同一个 `BEGIN IMMEDIATE` 写事务内完成：
+ * 1. 同会话同 JSON-RPC 请求 ID 同签名 → 返回原结果（宿主重试幂等）；
+ * 2. 未声明 `followUp` 且比较键与当前问询相同 → 归并到当前问询（显式声明总是新开）；
+ * 3. 否则新开一条，追问关系按 D9 在同一事务内读前序后写入。
+ *
+ * 每次登记（含归并）都写一条有效 30 分钟的请求记录。隐私开关关闭时没有
+ * 比较键、不按文本归并，请求签名改用原文码点长度。
+ */
+export async function registerInquiry(input: RegisterInquiryInput): Promise<RegisterInquiryResult> {
+  const database = await getDb();
+  const now = input.now ?? Date.now();
+  const sessionId = typeof input.sessionId === "string" && input.sessionId.trim()
+    ? input.sessionId.trim()
+    : null;
+  const tokenHashPrefix = input.tokenHashPrefix ?? "";
+  const previewEnabled = storeQuestionPreviewEnabled();
+  const compareKey = previewEnabled && input.text !== undefined
+    ? inquiryCompareKey(input.text)
+    : null;
+  const storedQuestion = previewEnabled && input.text !== undefined
+    ? buildStoredInquiryQuestion(input.text)
+    : null;
+  const requestId = normalizeInquiryRequestId(input.rpcRequestId);
+  const signature = inquiryRequestSignature({
+    tool: input.tool,
+    capturePath: input.capturePath,
+    text: input.text,
+    intentSummary: input.intentSummary,
+    followUp: input.followUp,
+    previewEnabled
+  });
+  const createdIso = new Date(now).toISOString();
+  const codePointLength = input.text === undefined ? null : Array.from(input.text).length;
+  const questionOriginalLength =
+    storedQuestion?.originalLength ?? codePointLength ?? input.questionOriginalLength ?? null;
+  const questionTruncated = storedQuestion
+    ? (storedQuestion.truncated ? 1 : 0)
+    : codePointLength === null
+      ? (input.questionTruncated == null ? null : (input.questionTruncated ? 1 : 0))
+      : (codePointLength > INQUIRY_QUESTION_MAX_CODEPOINTS ? 1 : 0);
+  const questionText = storedQuestion?.text ?? null;
+  const questionScrubHits = storedQuestion?.scrubHits ?? null;
+  const questionTextSuppressed = !previewEnabled && input.text !== undefined ? 1 : null;
+
+  const insert = (): ConversationTurnLookup => {
+    const prev = latestReportedTurnRow(database, {
+      userId: input.userId,
+      tokenHashPrefix,
+      sessionId
+    });
+    const relation = deriveInquiryRelation(prev, input.followUp);
+    const turnId = input.correlationKey ?? `lucy_rec_${randomUUID()}`;
+    const row = withAllocatedInquiryNo(database, turnId, {
+      turnId,
+      sessionId,
+      userId: input.userId,
+      tokenHashPrefix: tokenHashPrefix || null,
+      platform: input.platform ?? null,
+      client: input.client ?? null,
+      intentSummary: input.intentSummary ?? null,
+      capturePath: input.capturePath,
+      compareKey,
+      questionText,
+      questionScrubHits,
+      questionTextSuppressed,
+      questionOriginalLength,
+      questionTruncated,
+      createdAt: createdIso,
+      prevInquiryId: relation.prevInquiryId,
+      prevInquiryNo: relation.prevInquiryNo,
+      relation: relation.relation,
+      followUpOf: relation.followUpOf
+    });
+    database.prepare(`
+      INSERT INTO conversation_turns
+        (turn_id, session_id, user_id, token_hash_prefix, platform, client,
+         question_summary, question_source, capture_path, compare_key,
+         question_text, question_scrub_hits, question_text_suppressed,
+         question_original_length, question_truncated, created_at, inquiry_no,
+         prev_inquiry_id, prev_inquiry_no, relation, follow_up_of)
+      VALUES
+        (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client,
+         @intentSummary, 'reported', @capturePath, @compareKey,
+         @questionText, @questionScrubHits, @questionTextSuppressed,
+         @questionOriginalLength, @questionTruncated, @createdAt, @inquiryNo,
+         @prevInquiryId, @prevInquiryNo, @relation, @followUpOf)
+    `).run(row);
+    return {
+      turnId,
+      userId: input.userId,
+      tokenHashPrefix,
+      sessionId,
+      questionSource: "reported",
+      capturePath: input.capturePath,
+      compareKey,
+      inquiryNo: row.inquiryNo,
+      createdAt: createdIso,
+      lastActivityAt: createdIso
+    };
+  };
+
+  if (!sessionId) {
+    // 无会话没有归并判定，但序号分配与插入仍须同一写事务提交。
+    const single = database.transaction((): RegisterInquiryResult => ({
+      inquiry: insert(),
+      merged: false,
+      sessionMissing: true,
+      replayed: false
+    }));
+    return single.immediate();
+  }
+
+  const sessionKey = inquirySessionKey({ userId: input.userId, tokenHashPrefix, sessionId });
+  const saveRegistration = (resultInquiryId: string): void => {
+    // 无 JSON-RPC 请求 ID 时仍要写活动记录；用固定合成键避免污染宿主请求 ID 空间。
+    saveInquiryRequestRecord(database, {
+      sessionKey,
+      requestId: requestId ?? `~activity~:${resultInquiryId}`,
+      signature,
+      resultInquiryId,
+      createdAt: createdIso
+    });
+  };
+  const decide = database.transaction((): RegisterInquiryResult => {
+    if (requestId) {
+      const record = database.prepare(`
+        SELECT request_signature, result_inquiry_id, created_at
+        FROM inquiry_registration_requests
+        WHERE session_key = ? AND request_id = ?
+      `).get(sessionKey, requestId) as {
+        request_signature: string;
+        result_inquiry_id: string;
+        created_at: string;
+      } | undefined;
+      if (record && now - Date.parse(record.created_at) <= INQUIRY_REGISTRATION_WINDOW_MS) {
+        if (record.request_signature === signature) {
+          const original = findRegisteredTurnRow(database, record.result_inquiry_id);
+          if (original) {
+            return { inquiry: original, merged: false, sessionMissing: false, replayed: true };
+          }
+        }
+        // 同请求 ID 不同签名＝请求 ID 复用，按新请求处理（下面覆盖请求记录）。
+      }
+    }
+
+    const latest = latestReportedTurnRow(database, {
+      userId: input.userId,
+      tokenHashPrefix,
+      sessionId
+    });
+    const current = latest && isConversationTurnCurrent(latest, now) ? latest : null;
+    if (
+      input.followUp === undefined
+      && current
+      && compareKey !== null
+      && current.compareKey === compareKey
+    ) {
+      let inquiry = current;
+      saveRegistration(current.turnId);
+      // 请求记录也是活动时间；返回值与库内 MAX(created_at) 现值保持一致。
+      inquiry = { ...current, lastActivityAt: newerIso(current.lastActivityAt, createdIso) };
+      return { inquiry, merged: true, sessionMissing: false, replayed: false };
+    }
+
+    const inquiry = insert();
+    saveRegistration(inquiry.turnId);
+    return { inquiry, merged: false, sessionMissing: false, replayed: false };
+  });
+  return decide.immediate();
+}
+
+/**
+ * REQ-0218 D1 — 「仅登记」问询行。
+ *
+ * 与 `active` begin 的现有插入分离：不写执行注册表、不写口径绑定、不写选表旅程。
+ * 本函数是 `registerInquiry` 的兼容包装，保留 T03 的返回形状。
+ *
+ * 写入使用**显式 INSERT**（T01 审查 P2），不复用 `conversationTurnInsertStmt`。
+ */
+export async function writeRegisteredInquiryTurn(
+  record: RegisteredInquiryTurnRecord
+): Promise<{ inquiryNo: number }> {
+  const { inquiry } = await registerInquiry({
+    userId: record.userId,
+    tokenHashPrefix: record.tokenHashPrefix,
+    sessionId: record.sessionId,
+    platform: record.platform,
+    client: record.client,
+    intentSummary: record.intentSummary,
+    capturePath: record.capturePath,
+    tool: record.tool ?? "lucy_begin_question",
+    text: record.captureText,
+    followUp: record.followUp,
+    rpcRequestId: record.rpcRequestId,
+    correlationKey: record.turnId,
+    questionOriginalLength: record.questionOriginalLength,
+    questionTruncated: record.questionTruncated
+  });
+  return { inquiryNo: inquiry.inquiryNo ?? 0 };
+}
+
+export type InquiryCaptureAttribution =
+  | { kind: "registered"; inquiry: ConversationTurnLookup; sessionMissing: boolean }
+  | { kind: "linked"; inquiry: ConversationTurnLookup; mode: "explicit" | "session_bound" }
+  | { kind: "conflict" }
+  | { kind: "session_missing" }
+  | { kind: "none" };
+
+/**
+ * REQ-0218 D6 — 本次调用的问询归属。
+ *
+ * 1. 本次原话优先：登记新行（无会话时单次登记并标记 `session_missing`）。
+ * 2. 请求头关联键：`lucy_` / `lucy_rec_` 同一严格校验（身份键 + `mcp-session-id`）。
+ * 3. 否则归到同会话当前问询（`session_bound`）。
+ *
+ * D8 的比较键归并、宿主重试幂等与登记请求记录由 `registerInquiry` 在
+ * `BEGIN IMMEDIATE` 事务内完成。
+ */
+export async function attributeInquiryCall(input: {
+  userId: string;
+  tokenHashPrefix: string;
+  sessionId?: string | null;
+  platform?: string;
+  client?: string;
+  capture?: { text?: string; followUp?: boolean };
+  headerKey?: string;
+  correlationKey?: string;
+  /** JSON-RPC 请求 ID，用于登记请求记录幂等。 */
+  rpcRequestId?: string | number | null;
+  /** 承载工具名，用于请求签名。 */
+  tool?: string;
+  now?: number;
+}): Promise<InquiryCaptureAttribution> {
+  const now = input.now ?? Date.now();
+  const sessionId = typeof input.sessionId === "string" && input.sessionId.trim()
+    ? input.sessionId.trim()
+    : null;
+  const captureText = input.capture?.text && input.capture.text.length > 0
+    ? input.capture.text
+    : undefined;
+  if (captureText) {
+    const registered = await registerInquiry({
+      userId: input.userId,
+      tokenHashPrefix: input.tokenHashPrefix,
+      sessionId,
+      platform: input.platform,
+      client: input.client,
+      capturePath: "param",
+      tool: input.tool ?? "lucy_query",
+      text: captureText,
+      followUp: input.capture?.followUp,
+      rpcRequestId: input.rpcRequestId,
+      correlationKey: input.correlationKey,
+      now
+    });
+    return {
+      kind: "registered",
+      sessionMissing: registered.sessionMissing,
+      inquiry: registered.inquiry
+    };
+  }
+
+  const headerKey = input.headerKey?.trim();
+  if (headerKey) {
+    if (!sessionId) return { kind: "session_missing" };
+    const row = await findConversationTurnByKey(headerKey);
+    if (
+      row
+      && row.userId === input.userId
+      && row.tokenHashPrefix === input.tokenHashPrefix
+      && row.sessionId === sessionId
+      && isConversationTurnCurrent(row, now)
+    ) {
+      return { kind: "linked", inquiry: row, mode: "explicit" };
+    }
+    return { kind: "conflict" };
+  }
+
+  if (!sessionId) return { kind: "none" };
+  const current = await findCurrentConversationTurn({
+    userId: input.userId,
+    tokenHashPrefix: input.tokenHashPrefix,
+    sessionId,
+    now
+  });
+  return current ? { kind: "linked", inquiry: current, mode: "session_bound" } : { kind: "none" };
 }
 
 export async function purgeExpiredConversationTurns(
@@ -3133,6 +4074,12 @@ export async function bindPriorSessionCalls(input: {
   const database = await getDb();
   const tokenHash = input.tokenHashPrefix ?? "";
   const protocolList = protocolMethodSqlList();
+  // REQ-0218 D7：握手行回填加 24 小时下界，与当前问询的 24 小时上界一致；
+  // 匹配键（身份 + 隐私留痕前的现有审计会话值 + token + 协议握手工具）不变。
+  const atMs = Date.parse(input.at);
+  const lowerBound = Number.isFinite(atMs)
+    ? new Date(atMs - INQUIRY_MAX_AGE_MS).toISOString()
+    : new Date(Date.now() - INQUIRY_MAX_AGE_MS).toISOString();
 
   // F-02：归属就地改写必须留下**前像**与账本序号，否则「归属有效值是否可按
   // S 精确重建」不可证明（Spec §18.10 F-02）。改写与登记在同一事务内：
@@ -3151,9 +4098,10 @@ export async function bindPriorSessionCalls(input: {
         AND lucy_session_id = ?
         AND IFNULL(token_hash_prefix, '') = ?
         AND tool IN (${protocolList})
+        AND ts >= ?
         AND (lucy_turn_id IS NULL OR lucy_turn_id = '')
       ORDER BY ts ASC, id ASC
-    `).all(input.userId, input.sessionId, tokenHash) as Array<{ id: number; tool: string }>;
+    `).all(input.userId, input.sessionId, tokenHash, lowerBound) as Array<{ id: number; tool: string }>;
     const seen = new Set<string>();
     const handshakeIds: number[] = [];
     for (const row of handshakeRows) {

@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-LUCY-IO-FULL-RECORD` |
 | 总账 | REQ-0219 |
-| 合同版本 | Spec／Plan v1.3（终稿已确权）；保留 v1.1 原范围 S3；增补实施授权未另发；目标列车 v0.45.0 |
+| 合同版本 | Spec／Plan v1.3（0.41 功能合同已 S5；v1.3 超时自查增补已授权合入 `lucy-v0.41`；剩余 SC 定版 v0.45.0） |
 | 关联 | [Spec](../../../../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../../../../plans/lucy-20261209-lucy-io-full-record-plan.md) · [正文](../../../../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，含自有隔离数据库与可开启的语句日志；模拟上游只在该栈内使用）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋只读审计库探查；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp, api]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-12 主张 `lucy_query` 工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN**（S3｜v1.1 原范围授权保留；v1.3 终稿已确权（2026-12-11）；增补实施授权未另发；目标列车 v0.45.0。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS WITH FINDINGS（0.41 功能范围；S5）**。证据 [2026-12-10 缩小范围 narrow-2](./runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md)：IOR-R0、01、04、08、10、11 与故障后 IOR-01 通过。v1.3 增补 IOR-13–IOR-22 已登记且代码已合入 `lucy-v0.41`（隔离 UAT 待跑）。SC-02／03／05／06／07／09／12 定版 v0.45.0 实现，不阻断本收口。历史整套 [strong-final2](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md) 为 FAIL，保留为 0.45 项的基线。≠ 可上线 |
 
 ## 夹具与执行前置
 
@@ -79,6 +79,14 @@
 5. v1.3 已终稿确权；**获增补实施授权后**，先 IOR-13／14／17 作为超时自查 Day-0，再补 IOR-15／16／18。每臂报告分列数据库实际事实、Lucy 已观测事实和应存字段；“应为 unknown”是信息边界验收，不把独立 oracle 值抄成 Lucy 观测。客户侧缺 Query ID 不阻断产品合同，隔离夹具可暴露编号的路径仍须真验关联。
 6. 同样在获增补实施授权后跑 IOR-19／20／21（缺证回退 Day-0），不能以只验 JSON 或阅读文档替代。UC／CA／FB 真实构造后，保存生成的本地摘要、检索单、操作说明版本、实际执行回执及六项最终结论。IOR-21 默认 10 分钟截止臂须真实计时，不回拨宿主时钟；日志延迟可跨轮追加，不伪装首次可得。按 Spec O6：生产面不验收上传闭环；`obtained` 只跑隔离注入正控。IOR-22 用独立正常授权表验合法路径，不把故障目标表强行宣称应成功。
 
+## 0.41 收口与 0.45 定版（2026-12-10 委托人）
+
+0.41 功能 UAT 通过即本条 S5。收口必做：`IOR-R0`、`IOR-01`、`IOR-04`、`IOR-08`、`IOR-10`、`IOR-11`。证据：[narrow-2](./runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**。
+
+定版 v0.45.0 实现，不进入本收口裁决：`IOR-02`、`IOR-03`、`IOR-05`、`IOR-06`、`IOR-07`、`IOR-09`、`IOR-12`。`IOR-05` 未验，本条不得声称敏感值不落库。
+
+入口：`node scripts/uat/ior-iso-env.mjs run -- --profile narrow --accept-frozen-guard --out docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2`
+
 ## 判定纪律
 
 - 修前基线可记 FAIL；Code Review 或单测不得写成 PASS。
@@ -86,8 +94,16 @@
 - IOR-03 若 KTX 失败不返回 SQL，按缺失原因判，不得由 Lucy 另行编译补造后记 PASS；无 DBL 证据时 `sql_sent` 只能为 `unknown`。
 - 基建夹具未获授权或未就绪时，对应用例记 BLOCKED，不得改为可选。
 - IOR-19–IOR-22 的上游不可得是待测故障条件：必须在隔离栈真实构造并检验 Fallback，不能把“现场没日志”当整条产品合同的 BLOCKED；只有所需隔离夹具未就绪才 BLOCKED。候选越界确认为原查询、无实际回执却标取得、缺证回退阻断正常问数、把隔离注入当成生产上传合同，任一出现即 FAIL。
-- 任一必做 FAIL／BLOCKED 保留，整套不得 PASS／PASS WITH GAP。
+- 0.41 收口必做（IOR-R0／01／04／08／10／11）任一 FAIL／BLOCKED，本收口不得 PASS。
+- 定版 v0.45.0 的 IOR-02／03／05／06／07／09／12 不阻断本收口。到 0.45 重开时，这些用例仍按原判据，FAIL／BLOCKED 不得改成可选。
 
 ## 跑次
 
-尚无。2026-12-10／11 更新 Spec／Plan／本套件至 v1.3 终稿（含 IOR-13–IOR-22 与 O6）；增补实施授权未另发；未执行运行代码、UAT 或现场恢复。
+- [2026-12-10 缩小范围（NARROW_PASS）](./runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md)（普通问数留痕；≠ 整套 PASS）
+- [2026-12-10 全量强套件（权威 FAIL）](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)（`lucy-ior-uat`；gitSha `a2b44ad8`）
+- [2026-12-10 IOR-04 单列复跑](./runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04.md)（子集 PASS；≠ 整套 PASS）
+- [2026-12-10 强套件初跑](./runs/2026-12-10-ior-strong-final/2026-12-10-ior-suite.md)
+- [2026-12-10 sqlfix 子集](./runs/2026-12-10-ior-sqlfix/2026-12-10-ior-suite-ior-r0-ior-01-ior-02-ior-04-ior-11-ior-12.md)（过程跑次；以 strong-final2 为准）
+- [2026-12-10 Day-0](./runs/2026-12-10-ior-day0.md)（探针 PASS WITH BLOCKED）
+- [2026-12-10 核心探针](./runs/2026-12-10-ior-core.md)（SC-12 SKIPPED）
+- v1.3 增补用例（IOR-13–IOR-22）：隔离栈 UAT 尚待执行（单元测试已通过）。

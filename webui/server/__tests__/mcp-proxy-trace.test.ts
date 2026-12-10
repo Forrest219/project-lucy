@@ -32,7 +32,9 @@ const testState = vi.hoisted(() => ({
 vi.mock("../proxy/audit.js", () => ({
   isTokenRevoked: testState.isTokenRevokedMock,
   writeLog: testState.writeLogMock,
-  writeAccessLogSources: testState.writeAccessLogSourcesMock
+  writeAccessLogSources: testState.writeAccessLogSourcesMock,
+  markIngressLive: vi.fn(),
+  markIngressSettled: vi.fn()
 }));
 
 // Replace the kernel helpers so we can assert what the proxy asked for

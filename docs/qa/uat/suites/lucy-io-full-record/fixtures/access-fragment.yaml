@@ -1,0 +1,11 @@
+# REQ-0219 IOR-01 夹具 W：并入 webui/config/access.yaml 的
+# roles.demo_readonly.allow.tableSelectors[connection=demo-mysql, schema=dataforai].names
+# 同步：ktx.yaml connections.demo-mysql.enabled_tables 追加 dataforai.superstore_wide_30d
+roles:
+  demo_readonly:
+    allow:
+      tableSelectors:
+        - connection: demo-mysql
+          schema: dataforai
+          names:
+            - superstore_wide_30d

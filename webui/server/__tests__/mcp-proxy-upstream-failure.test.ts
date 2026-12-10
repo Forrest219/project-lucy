@@ -251,8 +251,11 @@ describe("P0 — upstream transport failures are surfaced as JSON-RPC and audite
       const audit = await waitForAuditRow("p0-session-required");
       expect(audit.outcome).toBe("error");
       expect(audit.decision_reason).toBe("upstream_session_required");
+      // REQ-0219 §2.1: upstream body text replaced with [external_text placeholder].
+      // Lucy fixed code prefix and upstream_status are preserved; raw body is not.
       expect(String(audit.error_detail)).toContain("upstream_status=400");
-      expect(String(audit.error_detail)).toContain("initialize request is required");
+      expect(String(audit.error_detail)).toContain("[external_text bytes=");
+      expect(String(audit.error_detail)).not.toContain("initialize request is required");
     } finally {
       await closeAll(upstream, server);
     }

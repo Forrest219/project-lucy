@@ -108,7 +108,9 @@ describe("proxy audit log", () => {
         "skill_file_version",
         "skill_action",
         "skill_roles_allowed",
-        "matched_role_id"
+        "matched_role_id",
+        "args_exec",
+        "attempts"
       ]));
       const turnColumns = migratedDb.prepare("PRAGMA table_info(conversation_turns)").all() as Array<{ name: string }>;
       expect(turnColumns.map((column) => column.name)).toContain("session_id");
@@ -135,6 +137,178 @@ describe("proxy audit log", () => {
     } finally {
       migratedDb.close();
     }
+  });
+
+  it("creates the REQ-0218 inquiry capture schema on a fresh audit db and is idempotent", async () => {
+    const captureColumns = [
+      "capture_path",
+      "question_text",
+      "question_truncated",
+      "question_original_length",
+      "question_scrub_hits",
+      "question_text_suppressed",
+      "compare_key",
+      "prev_inquiry_id",
+      "prev_inquiry_no",
+      "relation",
+      "follow_up_of",
+      "inquiry_access_class"
+    ];
+    const registrationColumns = ["session_key", "request_id", "request_signature", "result_inquiry_id", "created_at"];
+    const { writeLog, writeConversationTurn, closeAuditDb, openProxyAuditDb } = await import("../proxy/audit");
+
+    await openProxyAuditDb();
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "req0218-fresh",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "req0218-fresh-call"
+    });
+    await writeConversationTurn({
+      turnId: "lucy_rec_schema_fresh",
+      userId: "req0218-fresh",
+      questionSource: "reported"
+    });
+
+    const inspect = () => {
+      const database = new Database(auditDbPath, { readonly: true });
+      try {
+        const turnColumns = database.prepare("PRAGMA table_info(conversation_turns)").all() as Array<{ name: string }>;
+        expect(turnColumns.map((column) => column.name)).toEqual(expect.arrayContaining(captureColumns));
+
+        const callColumns = database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>;
+        expect(callColumns.map((column) => column.name)).toContain("call_access_class");
+
+        const registrationTable = database
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_registration_requests'")
+          .all();
+        expect(registrationTable).toHaveLength(1);
+        const registrationTableColumns = database.prepare("PRAGMA table_info(inquiry_registration_requests)").all() as Array<{ name: string }>;
+        expect(registrationTableColumns.map((column) => column.name)).toEqual(registrationColumns);
+        const registrationIndexes = database
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'inquiry_registration_requests'")
+          .all() as Array<{ name: string }>;
+        expect(registrationIndexes.map((index) => index.name)).toContain("idx_irr_created_at");
+        expect(registrationIndexes.map((index) => index.name)).toContain("idx_irr_result_inquiry");
+
+        const freshTurn = database.prepare(`
+          SELECT capture_path, question_text, inquiry_access_class
+          FROM conversation_turns WHERE turn_id = ?
+        `).get("lucy_rec_schema_fresh");
+        expect(freshTurn).toEqual({ capture_path: null, question_text: null, inquiry_access_class: null });
+
+        const freshCall = database.prepare("SELECT call_access_class FROM access_log WHERE request_id = ?").get("req0218-fresh-call");
+        // REQ-0218 D15 — new writes are classified; only legacy rows stay NULL.
+        expect(freshCall).toEqual({ call_access_class: "interactive" });
+      } finally {
+        database.close();
+      }
+    };
+
+    inspect();
+    closeAuditDb();
+    vi.resetModules();
+
+    const reopened = await import("../proxy/audit");
+    await reopened.openProxyAuditDb();
+    inspect();
+  });
+
+  it("upgrades a legacy audit db by only adding REQ-0218 columns and the registration table", async () => {
+    const legacyDb = new Database(auditDbPath);
+    try {
+      legacyDb.exec(`
+        CREATE TABLE access_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ts TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          client TEXT,
+          tool TEXT NOT NULL,
+          outcome TEXT NOT NULL,
+          error_detail TEXT,
+          duration_ms INTEGER NOT NULL,
+          request_id TEXT NOT NULL
+        );
+        CREATE TABLE conversation_turns (
+          turn_id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          token_hash_prefix TEXT,
+          platform TEXT,
+          client TEXT,
+          question_hash TEXT,
+          question_preview TEXT,
+          question_summary TEXT,
+          question_source TEXT NOT NULL,
+          redaction_version TEXT,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO conversation_turns (turn_id, user_id, question_source, created_at)
+        VALUES ('legacy-turn-req0218', 'legacy-req0218', 'reported', '2026-01-01T00:00:00.000Z');
+      `);
+    } finally {
+      legacyDb.close();
+    }
+
+    const { writeLog, writeConversationTurn, closeAuditDb, openProxyAuditDb } = await import("../proxy/audit");
+    await openProxyAuditDb();
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "legacy-req0218",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "legacy-req0218-call"
+    });
+    await writeConversationTurn({
+      turnId: "lucy_rec_schema_legacy",
+      userId: "legacy-req0218",
+      questionSource: "reported"
+    });
+
+    const assertLegacyUpgrade = () => {
+      const database = new Database(auditDbPath, { readonly: true });
+      try {
+        const turnColumns = database.prepare("PRAGMA table_info(conversation_turns)").all() as Array<{ name: string }>;
+        expect(turnColumns.map((column) => column.name)).toEqual(expect.arrayContaining([
+          "capture_path",
+          "question_text",
+          "question_truncated",
+          "question_original_length",
+          "question_scrub_hits",
+          "question_text_suppressed",
+          "compare_key",
+          "prev_inquiry_id",
+          "prev_inquiry_no",
+          "relation",
+          "follow_up_of",
+          "inquiry_access_class"
+        ]));
+        const callColumns = database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>;
+        expect(callColumns.map((column) => column.name)).toContain("call_access_class");
+        expect(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_registration_requests'").all()).toHaveLength(1);
+
+        const legacyRow = database.prepare(`
+          SELECT capture_path, question_text, inquiry_access_class
+          FROM conversation_turns WHERE turn_id = 'legacy-turn-req0218'
+        `).get();
+        expect(legacyRow).toEqual({ capture_path: null, question_text: null, inquiry_access_class: null });
+        const rowCount = database.prepare("SELECT COUNT(*) AS n FROM conversation_turns").get() as { n: number };
+        expect(rowCount.n).toBe(2);
+        const newRow = database.prepare("SELECT question_source FROM conversation_turns WHERE turn_id = 'lucy_rec_schema_legacy'").get();
+        expect(newRow).toEqual({ question_source: "reported" });
+      } finally {
+        database.close();
+      }
+    };
+
+    assertLegacyUpgrade();
+    closeAuditDb();
+    vi.resetModules();
+    const reopened = await import("../proxy/audit");
+    await reopened.openProxyAuditDb();
+    assertLegacyUpgrade();
   });
 
   it("persists Skill authorization evidence", async () => {
@@ -176,9 +350,11 @@ describe("proxy audit log", () => {
     }
   });
 
-  it("marks truncated long error details with a hash", async () => {
+  it("REQ-0219 A3c: external text in errorDetail gets replaced by gatekeeper", async () => {
+    // After REQ-0219 A3c, unknown/external errorDetail is replaced by sanitizeAuditDiagnosticText
+    // before truncateErrorDetail runs. The test reflects the new behavior.
     const { writeLog } = await import("../proxy/audit");
-    const longDetail = "x".repeat(800);
+    const longDetail = "x".repeat(800); // No registered Lucy prefix → gatekeeper replaces it
 
     await writeLog({
       ts: new Date().toISOString(),
@@ -194,11 +370,58 @@ describe("proxy audit log", () => {
 
     const db = new Database(auditDbPath, { readonly: true });
     try {
-      const row = db.prepare("SELECT error_detail, token_label, token_hash_prefix FROM access_log WHERE request_id = ?").get("audit-long-error") as { error_detail: string; token_label: string; token_hash_prefix: string };
-      expect(row.error_detail.length).toBeLessThanOrEqual(500);
-      expect(row.error_detail).toContain("<truncated sha256:");
+      const row = db.prepare("SELECT error_detail, error_detail_replaced, token_label, token_hash_prefix FROM access_log WHERE request_id = ?").get("audit-long-error") as { error_detail: string; error_detail_replaced: number | null; token_label: string; token_hash_prefix: string };
+      // Gatekeeper replaces with [external_text bytes=N sha256=H]
+      expect(row.error_detail).toMatch(/^\[external_text bytes=800 sha256=[0-9a-f]{64}\]$/);
+      expect(row.error_detail_replaced).toBe(1);
       expect(row.token_label).toBe("hermes-laptop");
       expect(row.token_hash_prefix).toBe("sha256:abc123def");
+      // Also test that a valid Lucy code longer than 500 chars still gets truncated
+      // (this exercises the truncateErrorDetail path after gatekeeper passes it)
+    } finally {
+      db.close();
+    }
+  });
+
+  it("replaces over-long diagnostic text even when every token is a registered code", async () => {
+    // 闭集语法限制总长 ≤512 与词数 ≤12：超限整体替换，不再走截断路径。
+    const { writeLog } = await import("../proxy/audit");
+    const longDetail = "policy_scope_unverified;" + "allowed;".repeat(80);
+    await writeLog({
+      ts: new Date().toISOString(),
+      userId: "audit-test",
+      tool: "sl_query",
+      outcome: "denied",
+      errorDetail: longDetail,
+      durationMs: 1,
+      requestId: "audit-long-valid-error"
+    });
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db
+        .prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?")
+        .get("audit-long-valid-error") as { error_detail: string; error_detail_replaced: number };
+      expect(row.error_detail).toMatch(/^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+      expect(row.error_detail_replaced).toBe(1);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("REQ-0219 A3d: error_detail 与 decision_reason 逐字相同才豁免；不同则外部文本仍被替换", async () => {
+    const { writeLog } = await import("../proxy/audit");
+    const external = "driver exploded: SENTINEL_EXEMPT_abc123";
+    const base = { ts: new Date().toISOString(), userId: "u", tool: "lucy_query", outcome: "denied", durationMs: 1 } as const;
+    await writeLog({ ...base, requestId: "exempt-same", decisionReason: external, errorDetail: external } as Parameters<typeof writeLog>[0]);
+    await writeLog({ ...base, requestId: "exempt-diff", decisionReason: "agent_disabled", errorDetail: external } as Parameters<typeof writeLog>[0]);
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const same = db.prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?").get("exempt-same") as { error_detail: string; error_detail_replaced: number };
+      const diff = db.prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?").get("exempt-diff") as { error_detail: string; error_detail_replaced: number };
+      expect(same.error_detail).toBe(external);
+      expect(same.error_detail_replaced ?? 0).toBe(0);
+      expect(diff.error_detail).toMatch(/^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+      expect(diff.error_detail_replaced).toBe(1);
     } finally {
       db.close();
     }
@@ -1132,5 +1355,62 @@ describe("proxy audit log", () => {
     } finally {
       db.close();
     }
+  });
+});
+
+describe("REQ-0219 A1 — ingress projection", () => {
+  it("同一操作 ID 重复写入只保留一条投影行", async () => {
+    const { writeLog } = await import("../proxy/audit");
+    const first = await writeLog({
+      ts: new Date().toISOString(),
+      userId: "operation-id-user",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "op-idempotent",
+      operationId: "mcp_op_idempotent",
+      ingressEventId: "mcp_op_idempotent:received",
+      endpointId: "mcp-http",
+      ingressKind: "tools_call"
+    });
+    const second = await writeLog({
+      ts: new Date().toISOString(),
+      userId: "operation-id-user",
+      tool: "lucy_query",
+      outcome: "ok",
+      durationMs: 1,
+      requestId: "op-idempotent",
+      operationId: "mcp_op_idempotent",
+      ingressEventId: "mcp_op_idempotent:received",
+      endpointId: "mcp-http",
+      ingressKind: "tools_call",
+      directWrite: true
+    });
+    expect(second).toBe(first);
+
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db.prepare(
+        "SELECT COUNT(*) AS n, MAX(direct_write) AS direct_write FROM access_log WHERE operation_id = ?"
+      ).get("mcp_op_idempotent") as { n: number; direct_write: number | null };
+      expect(row.n).toBe(1);
+      expect(row.direct_write).toBeNull();
+    } finally {
+      db.close();
+    }
+  });
+
+  it("进程内存活集合按操作 ID 加入与移出，不写库", async () => {
+    const { isIngressLive, listLiveIngress, markIngressLive, markIngressSettled, resetLiveIngressForTests } =
+      await import("../proxy/audit");
+    resetLiveIngressForTests();
+    markIngressLive("mcp_live_a", 1000);
+    markIngressLive("mcp_live_b", 2000);
+    expect(isIngressLive("mcp_live_a")).toBe(true);
+    expect(listLiveIngress().map((item) => item.operationId)).toEqual(["mcp_live_a", "mcp_live_b"]);
+    markIngressSettled("mcp_live_a");
+    expect(isIngressLive("mcp_live_a")).toBe(false);
+    expect(listLiveIngress().map((item) => item.operationId)).toEqual(["mcp_live_b"]);
+    resetLiveIngressForTests();
   });
 });

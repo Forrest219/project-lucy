@@ -15,19 +15,19 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.1 原范围开发授权保留；v1.3 终稿已确权（委托人 2026-12-11 明示；替代 Codex 终审，含 O6）。增补实施授权未另发，未启动增补运行代码；目标版本列车 v0.45.0；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5（0.41 功能范围）／S3（v1.3 增补） |
+| 状态 | S5（0.41 功能范围，2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](../reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。SC-02／03／05／06／07／09／12 定版 v0.45.0 实现。≠ 可上线 |
 | 关联需求 | [REQ-0219](../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-lucy-io-full-record-plan.md) |
 | 测试台 | [UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) |
-| 目标版本 | `v0.45.0`（拟，见 [v0.45.0 范围单](../releases/v0.45.0-scope.md)） |
+| 目标版本 | `v0.41.0` 功能合同已收口；剩余 SC 定版 `v0.45.0` 实现（见 [v0.45.0 范围单](../releases/v0.45.0-scope.md)） |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：每个写入入口账本的请求恰好有一条调用流水投影；投影按「不留数」字段边界记录 Lucy 的入参、实际发往上游的参数与各次尝试、SQL 的可得性、发送与执行情况、返回给 Agent 的输出摘要；交付终态在读取时由现有入口账本与安全操作投影得出；漏记、重复、迟到、缺终态与仅补元数据可按入口事件逐项对账；承担 365 天义务的记录不因容量上限提前淘汰，辅助记录提前淘汰时披露淘汰区间与条数；清理以问询为单位一致执行且可续。v1.2／v1.3 增补：按调用链路 ID 取得超时触发、取消观测、数据库终态、有效时间限制、尝试关联与运行时快照，以及上游取证能力／候选关联／缺证回退；不能观测的事实明确披露缺失，不以推测归责；首版不承诺生产态补证 `obtained`（O6）。
-- 本条出口：SC-01–SC-22；测试台 `UAT-SUITE-LUCY-IO-FULL-RECORD`。SC-13–SC-22 为 v1.3 已确权合同，不回写为已实现或已验收；增补落地须另获实施授权。
-- 不在本条出口：用户原始问题与追问的采集（归 REQ-0218）；页面上的完整性、导出续页与字段展示（归 REQ-0220）；结果数据值的任何存储；认证失败与来源校验拒绝的请求（未进入入口账本，仍由现有拒绝记录记录）；SSE 单帧的逐帧留痕；批量 JSON-RPC 的逐消息留痕（现状直接拒绝）；审计同步写入；进程崩溃时未投影内容的补回；热冷分层（归 REQ-0136）；导出格式改动；修改 KTX 上游源码；可上线。
+- 本条出口：0.41 功能 UAT 已收口 SC-01、SC-04、SC-08、SC-10、SC-11（IOR-R0／01／04／08／10／11）；v1.3 增补 SC-13–SC-22 已授权合入 `lucy-v0.41`（隔离 UAT 待执行）；测试台 `UAT-SUITE-LUCY-IO-FULL-RECORD`。
+- 不在本条出口：SC-02 超长 SQL、SC-03 全路径 SQL、SC-05 不留数、SC-06 入口故障、SC-07 在途与小时结算、SC-09 迁移、SC-12 性能（2026-12-10 委托人定版 **v0.45.0 实现**，不阻塞本条 S5）。另：用户原始问题与追问的采集（归 REQ-0218）；页面上的完整性、导出续页与字段展示（归 REQ-0220）；结果数据值的任何存储；认证失败与来源校验拒绝的请求（未进入入口账本，仍由现有拒绝记录记录）；SSE 单帧的逐帧留痕；批量 JSON-RPC 的逐消息留痕（现状直接拒绝）；审计同步写入；进程崩溃时未投影内容的补回；热冷分层（归 REQ-0136）；导出格式改动；修改 KTX 上游源码；可上线。SC-10 的约 2,900 次/日峰值与 SC-11 的 Base 实机全文哈希不在本条出口，随 v0.45.0 剩余项再验。
 - 上线关系：本条收口不表示可上线
 
 ### v1.2／v1.3 增补授权与范围
@@ -148,8 +148,18 @@ v1.2 起因：[hezhou 六张历史失败原表的只读复现](../qa/uat/suites/
 | 对账结果、维护日志（审计库） | 窗口 | 窗口结束早于 365 天 | — |
 | `trace_events`、`evidence_events` | 辅助记录 | 按现有容量策略（D12） | 提前淘汰写维护日志 |
 | 选表旅程文件 | 问询 | 按 REQ-0218 D12a | — |
+| 会话访问（`access_log` 中以会话访问摘要前缀标记的行） | 调用 | 随调用行，规则同 `access_log` | 不是独立表；不因所在问询被删而单独保留 |
+| `access_log_asof_meta`、`audit_meta`、`inferred_rebuild_state`、`security_projection_cursor`（审计库） | 全局状态 | 永不删除 | 单行元数据、重建状态与投影游标；删除调用行与问询整组不改这些行。`inferred_rebuild_state` 的重建记账与清理互不依赖 |
+| `audit_maintenance_log`（审计库） | 窗口 | 记录时间早于 365 天 | 即上表「维护日志」的实际表名；`inquiry_registration_requests` 即上表「登记请求记录表」的实际表名，按其 `created_at` 索引清理 |
+| `auth_failure_log`（审计库） | 事件 | 本版本保持现状（不新增到期）；登记后续项 | 准入拒绝（404／405／Origin／401）现在仍只落此表；D1 的入口事件投影不替代它。是否按 365 天清理另立项，不夹带在本条 |
+| `discovery_audit_log`、`ui_page_views`、`ui_catalog_navigation_events`（审计库） | 非问询 | 保持现状，不新增到期；登记后续项 | 与问询无关联键，不适用「以问询为单位」；不影响 365 天承诺范围 |
+| `notification_outbox`（审计库） | 自带策略 | 保持现状 | 已有 TTL（待发 7 天、sent 保留 7 天、dead 保留 30 天）与容量上限，清理另走该模块 |
+| `ops_operations`、`ops_targets`、`ops_plans`（审计库） | 运维幂等 | 保持现状，不新增到期；登记后续项 | 运维操作幂等记录，非问询、非调用 |
+| `ops_agents`、`ops_tokens`、`ops_agent_activity`、`ops_question_kpi_agents`、`ops_grant_paths`、`ops_access_paths`、`ops_edge_signals`、`ops_map_nodes`、`ops_map_meta`、`ops_table_adoption`（审计库） | 治理快照 | 保持现状 | 快照自带 TTL（按 snapshot_id 删除），不在本条清理 |
+| `revoked_tokens`、`config_change_log`、`question_budget_state`、`question_budget_idempotency`（审计库） | 其他 | 保持现状 | 令牌、配置变更与预算状态不属问询记录；本条不改其保留 |
 | `security.sqlite` 全部表 | 账本 | 不在本条清理范围，保留现状 | 对账只读截止之后的入口 |
-| 预算状态、认证失败、配置变更、会话与令牌等其他表 | — | 不在本条范围，保持现状 | — |
+
+**覆盖声明**：审计库现有 43 张表（另 2 个视图 `ops_calls`、`ops_call_tables` 无独立存储）全部在本矩阵出现；凡标「保持现状」的表，实现一律不得删除其行，新增审计表须在同批改动补入本矩阵，否则清理单测按「未登记表被触碰」失败。「保持现状」不等于已有 365 天承诺：`auth_failure_log` 等表是否到期另立后续项，由委托人另行确定。
 
 ### 2.5 超时自查合同（D15–D20，v1.2；纳入 v1.3）
 
@@ -411,7 +421,49 @@ New terms:
 | v1.0 | 2026-12-09 | 定稿（S2，委托人明示确认，授权代理定义第 4 轮 P0 修法）：准入拒绝在直接写响应处带操作 ID，交付终态 `unknown`（`admission_direct_write`），不改提交门位置（R4-03）；`sql_text` 只取 KTX 编译回显的固定位置，`next_step` 只记 Lucy 生成的结构，可核对块逐字段重建，各出口按 Plan 步骤 0 盘点，旧行保持现状（R4-04）；在途只认新增的进程内存活集合，缺终态记 `unknown`（`no_terminal`），未结算窗口记原因（R3-07、R4-08）；保留截止逐入口判断（R4-06）；Hive 以 `ExecuteStatement` 应答判发库（R4-07）；交付终态原因码取实际值（R4-07）；SC-03 分列三项判据（R4-11）；O3、O4 定稿 |
 | v1.1 | 2026-12-09 | 按提交 `ca2f9cd0` 后对抗审阅的核实结论修订（待委托人重新确认）：直接写出分支补 `ledger.admit` 失败与请求体超限，写明投影丢失时的降级口径，不在 `security.sqlite` 新增写入（审阅 P0-3）；新增 §2.4 逐表保留矩阵，`inquiry_serial_meta` 永不删除，`security.sqlite` 不在清理范围（P0-4）；Hive 上报只针对目标语句并按 Thrift 服务端状态判定（P1-1）；输出摘要为准备的响应，以交付终态为准（P1-2）；SQL 观察点按工具锁定（P1-3） |
 | v1.1-S3 | 2026-12-09 | 委托人明示定稿并授权进入 S3（目标列车 v0.45.0）；合同正文仍为 v1.1 |
-| v1.2-draft | 2026-12-10 | 委托人授权修订 Spec 补齐超时自查。基于 hezhou 真实历史调用复现，新增 D15–D20、§2.5 与 SC-13–SC-18：触发／取消／数据库终态分轴、有效时间限制与单调耗时、尝试及数据库编号关联、同参指纹、运行时与证据缺口、既有详情读口及有界异步留存。保留 v1.1 S3 与目标 v0.45.0；增补待终审确权，本轮仅文档、不启动运行代码、不改导航或公开 MCP 错误合同。 |
-| v1.3-draft | 2026-12-10 | 按委托人授权落实两条评审意见：上游缺证出口与无编号关联回退。新增 D21–D23、§2.5.6–§2.5.8、SC-19–SC-22：逐路径取证能力、候选关联状态及停止条件、F0–F3 分级回退、补证执行方／检索单／期限／实际回执。上游不可用仍交付本地事实，不以候选替代直接证据；不增加远程采集器或公共接口，不改变业务超时／重试／取消策略。同步 Plan、UAT 与台账，保留 v1.1 原范围 S3、目标 v0.45.0；增补待终审，本轮仅文档。 |
+| v1.2-draft | 2026-12-10 | 委托人授权修订 Spec 补齐超时自查。基于 hezhou 真实历史调用复现，新增 D15–D20、§2.5 与 SC-13–SC-18：触发／取消／数据库终态分轴、有效时间限制与单调耗时、尝试及数据库编号关联、同参指纹、运行时与证据缺口、既有详情读口及有界异步留存。 |
+| v1.3-draft | 2026-12-10 | 按委托人授权落实两条评审意见：上游缺证出口与无编号关联回退。新增 D21–D23、§2.5.6–§2.5.8、SC-19–SC-22：逐路径取证能力、候选关联状态及停止条件、F0–F3 分级回退、补证执行方／检索单／期限／实际回执。 |
 | v1.3-draft | 2026-12-11 | 终审替代审阅 P0 闭合（委托人选方案 1／O6）：首版不承诺生产态 `obtained`；详情只生成检索单；无回执 → `not_observed`；`obtained` 正控仅隔离注入。 |
-| v1.3 | 2026-12-11 | **终稿确权**（委托人明示；替代 Codex 终审）。合同正文含 v1.2／v1.3 增补与 O6；增补实施授权未另发；阶段保持 S3（v1.1 原范围授权保留）。 |
+| v1.3 | 2026-12-11 | **终稿确权并授权合入 `lucy-v0.41`**（委托人明示；替代 Codex 终审）。合同正文含 v1.2／v1.3 增补与 O6，并与 `feat/0.45-inquiry-trace` 合入 `lucy-v0.41`。 |
+| v1.2 | 2026-12-09 | 开发期静态盘点（Plan 步骤 0 ④，`inbox/20261209-r19-static-audit-inventory.md`）发现 §2.4 逐表矩阵漏列审计库 21 张表；委托人授权补矩阵。补齐会话访问、全局状态单行表、实际表名、`auth_failure_log`、非问询表、`notification_outbox`、`ops_*` 与其他表，新增覆盖声明（43 张全部出现，「保持现状」表不得被清理触碰）；不新增任何到期承诺。未经 Codex 复审 |
+| v1.2-A | 2026-12-10 | 新增附录 A：锁定 Plan 步骤 0 ⑥（EP 出口清单）与步骤 0 ①②（KTX 0.16.0 失败回显与 SQL 观察点）的静态结论。**只增附录，不改合同条款、状态行与验收**；活体复现 NOT RUN；未经 Codex 复审。证据：[`inbox/20261210-ior-step0-ep-inventory.md`](../../inbox/20261210-ior-step0-ep-inventory.md) |
+| v1.2-S5 | 2026-12-10 | 委托人裁决：0.41 功能 UAT 通过即 S5。出口收为 SC-01／04／08／10／11。SC-02／03／05／06／07／09／12 定版 v0.45.0 实现。证据为缩小范围跑次 narrow-2。≠ 可上线 |
+
+## 附录 A：Plan 步骤 0 锁定结论（EP 与 SC-03）
+
+> 状态：静态盘点结论，基于 HEAD `fb3206ad` 读出面源码与镜像内 `@kaelio/ktx@0.16.0` 源码；隔离栈活体复现 **NOT RUN**，由 UAT `IOR-03`／`IOR-05` 复核。与 Plan 步骤 0 ①②⑥ 对应；不改动 D1–D14、§2.1–§2.4 与 SC-01–SC-12。
+
+### A.1 EP：读出面与可带出结果值的成员（IOR-05 断言对象）
+
+| 读出面 | 实际成员中的自由文本类字段 |
+|---|---|
+| 列表 API `GET /api/admin/audit`（显式映射，非整行透传） | `errorDetail`、`decisionReason`、`generatedSql`、`queryPreview`、`argsSummary` |
+| 问询详情 API `…/turns/:turnId`（显式列清单） | `errorDetail`、`generatedSql`、`argsSummary`、`decisionReason` |
+| v1 调用 CSV（`/export`、问询包 `calls.csv`、v1 证据包 `access_log.csv`，66 列） | `error_detail`、`call_result_summary`（读取时由 `error_detail`／`decision_reason` 派生）、`generated_sql`、`decision_reason`、`query_preview`、`args_summary` |
+| v2 调用 CSV（`/export-v2`、v2 证据包 `calls-v2.csv`，约 48 列，**不含** `generated_sql`／`error_detail`） | `decision_reason`、`null_reason`、`error_category`、`rejection_fingerprint`（HMAC） |
+| v1 证据包（`export-pack`） | v1 调用 CSV 全部＋`audit_maintenance_log.reason`（人工填写原因） |
+| v2 证据包（`export-pack-v2`） | v2 调用 CSV＋`turns.csv` 的 `问询摘要`（输入派生）＋`spans.csv` 的 `reason_param`；其余文件为结构、哈希、计数 |
+| 阶段记录（`spans.csv`；`GET /api/admin/trace/events`） | `reason_param`、`session_recover.reason`（固定码）；`trace_events.metadata_json`（入参摘要，输入类）、`policy_decision_json.reason`（≤256 字符，Lucy 授权原因）、`evidence_events.metadata_json`（Lucy 原因、物理表名、行列计数） |
+
+分档：**A 档（外部文本，须写入闸门）**＝`error_detail` 与其读取时派生的 `call_result_summary`；**B 档（Lucy 自有，须哨兵验证未被上游文本污染）**＝`decision_reason`、`compiler_reason`、`reason_param`、`policy_decision_json.reason`、`null_reason`、`error_category`；**C 档（输入类，§2.1 原样保留，不是泄漏）**＝`generated_sql`、`query_preview`、`args_summary`、`问询摘要`、`trace_events.metadata_json`。结果行单元格没有任何读出面存储或输出。
+
+要点：
+
+1. 本条新增列（`args_exec`、`attempts`、`sql_text`、`sql_*`、`av_*` 等）**当前没有任何读出面输出**；REQ-0220 在 API、页面或导出中输出它们时，必须同批回补本表并扩 IOR-05 的 EP 清单。
+2. 改造前旧行不回写，上表 A 档字段在旧行保持原文（仅凭据掩码），按 D11 在页面标注「改造前记录」；IOR-05 对新行断言替换，对旧行只断言不扩散。
+3. 阶段记录的 `access_trace_span.attrs_json` 经白名单（`local_handler` 不含 `detail`），不构成外部文本出口。
+4. 登记既有不一致（不在本条修）：`GET …/v2/export-metadata` 声明列含 `generated_sql`／`error_detail`，与实际 v2 导出列不一致；EP 以实际导出列为准。对账视图（`admin/reconciliation.ts`）是否整体带出 `errorDetail` 待 Plan 步骤 4 核实并补哨兵。
+
+### A.2 `sql_text` 观察点（D8，步骤 0 ②）
+
+- KTX 版本前缀 `0.16.`，`lucy_query`、`lucy_certified_route`、`lucy_report_template`（KTX 路径）：锁定 `result.structuredContent.sql`，取 KTX 原始响应；`result.sql` 在该版本不产生，文本块 `.sql` 仅是同值副本，不作取值位置。结果行为 `rows: unknown[][]`，名为 `sql` 的数据列不会形成顶层 `sql` 键。
+- `lucy_explain_query`：由 Lucy 本地服务（权限与行权限诊断），**不经 KTX 编译**，非 Hive 路径无 `sql_text`，记缺失原因；§2.2 表中该行「KTX 编译结果」与此不符，以本附录为准（待委托人择机订正正文）。
+- 其他 KTX 版本：未锁定，须重做并扩 `KTX_SQL_POSITION_TABLE`。
+
+### A.3 SC-03 数据库执行失败：KTX 是否返回 SQL
+
+**结论：否（KTX 0.16.0，静态源码证据）。** 执行失败时 `queryExecutor.execute` 抛错，经 `throwClassifiedQueryError` 统一为 `KtxQueryError(message)`，再由 `registerParsedTool` 转成 `{content:[{type:"text",text:<错误信息>}], isError:true}`，**无 `structuredContent`、无 `sql` 键**。故该例 `sql_text` 为空，缺失原因记 `upstream_no_sql`，不由 Lucy 补造（符合 D8 与 Plan 风险表）。
+
+连带结论：编译期输入拒绝与数据库执行失败在 0.16.0 下同为 `isError` 加纯文本，**没有机器可读的数据库错误判别位**；生产路径在无 DBL 证据时 `sql_sent`、`sql_exec` 取 `unknown`（与 D8「没有数据库侧证据时取 `unknown`」一致），仅隔离栈以数据库语句日志为 oracle 核对。驱动错误文本是否内嵌 SQL 因驱动而异，一律按外部文本替换，不作 SQL 来源。活体复现一例须在 IOR-03 隔离栈完成。
+
+详见 [`inbox/20261210-ior-step0-ep-inventory.md`](../../inbox/20261210-ior-step0-ep-inventory.md)（含逐面行号与对 R19 静态盘点的三处更正）。

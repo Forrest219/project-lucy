@@ -1,0 +1,21 @@
+# REQ-0219 IOR-03 — merge into webui/config/access.yaml roles.demo_readonly.allow
+# Table names must match the compiled source map after Hive sync-metadata
+# (logical source id `ior_uat_hive_orders_part`, not the physical short name).
+# Do NOT add lucy_certified_route / lucy_report_template to allow.tools.
+roles:
+  demo_readonly:
+    allow:
+      connections:
+        - ior-uat-hive
+        - ior-uat-hive-baduse
+      tableSelectors:
+        - connection: ior-uat-hive
+          schema: ior_uat_hive
+          names:
+            - ior_uat_hive_orders_part
+            - orders_part
+        - connection: ior-uat-hive-baduse
+          schema: ior_uat_hive
+          names:
+            - ior_uat_hive_orders_part
+            - orders_part

@@ -42,6 +42,8 @@ import {
   NEVER_BEGUN_GENERATION_SENTINEL,
   persistAmbiguityCandidateSnapshot,
   readSourceAmbiguityJourneyResult,
+  resetSourceAmbiguityJourneyMemoryForTests,
+  resolveJourneyQuestionForGate,
   verifyUserParticipationEvidence,
   type DescriptionReadHealth,
   type DescriptionState,
@@ -68,6 +70,8 @@ export {
   persistAmbiguityCandidateSnapshot,
   readSourceAmbiguityJourney,
   readSourceAmbiguityJourneyResult,
+  resetSourceAmbiguityJourneyMemoryForTests,
+  resolveJourneyQuestionForGate,
   setSourceAmbiguityStateDir,
   upsertJourneyOnBegin,
   verifyUserParticipationEvidence
@@ -842,10 +846,14 @@ export async function checkSourceAmbiguityGate(
       denial: denialPayload([], emptyRepair, journeyRead.reason, input.fieldAmbiguity)
     };
   }
-  const journey = journeyRead.journey;
   const generation = state === "never_begun"
     ? NEVER_BEGUN_GENERATION_SENTINEL
-    : session.record?.generation ?? journey.generation;
+    : session.record?.generation ?? journeyRead.journey.generation;
+  const journey: SourceAmbiguityJourney = {
+    ...journeyRead.journey,
+    // D12a：隐私开关两态读取同一存储值；关闭态重启后只回落到意图摘要。
+    question: resolveJourneyQuestionForGate(journeyRead.journey, generation)
+  };
 
   const sources =
     input.matchableSources

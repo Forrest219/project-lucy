@@ -697,6 +697,42 @@ export class QuestionBudget {
   }
 
   /**
+   * REQ-0218 D2 ② — 只读本次请求预算作用域的续查策略。
+   *
+   * 作用域与现有 `beginQuestion` / `consumePersisted` 同一解析规则：
+   * - `stable`：身份键＋`lucySessionId`；
+   * - `legacy`：请求头执行 turn 键，无 turn 时为兜底作用域。
+   *
+   * 读取失败或持久态不可用（`processUnavailable` / `commitUnverified`）返回
+   * `readable: false`；调用方据此拒绝「仅登记」，与预算可见性异常时隐藏的方向一致。
+   */
+  async readContinuationPolicy(input: {
+    identityKey?: string;
+    sessionId?: string | null;
+    turnId?: string;
+    fallbackScope?: string;
+    now?: number;
+  }): Promise<
+    | { readable: true; continuationPolicy: "active" | "inactive" }
+    | { readable: false; reason: "question_budget_unavailable" }
+  > {
+    const scopeKey = this.resolveScopeKey(
+      input.turnId,
+      input.fallbackScope,
+      input.identityKey ? { identityKey: input.identityKey, sessionId: input.sessionId } : undefined
+    );
+    // 只读判定：不得把本次探测写进进程预算缓存（T02b 复审 P2）。
+    const state = await this.loadState(scopeKey, input.now ?? Date.now(), false);
+    if (state.processUnavailable || state.commitUnverified) {
+      return { readable: false, reason: "question_budget_unavailable" };
+    }
+    return {
+      readable: true,
+      continuationPolicy: state.continuationPolicy === "active" ? "active" : "inactive"
+    };
+  }
+
+  /**
    * P1-74 —— `lucy_continue_question` 两段式声明（永不直接换窗／消费）。
    *
    * `mode=continue`（默认）：同一问询续查。旧客户端只传 token 即走此分支。
@@ -1316,7 +1352,35 @@ export class QuestionBudget {
     };
   }
 
-  private async loadState(scopeKey: string, now: number): Promise<BudgetState> {
+  private async loadState(scopeKey: string, now: number, store = true): Promise<BudgetState> {
+    if (!store) {
+      const existing = this.turns.get(scopeKey);
+      if (existing) return existing;
+      let state = this.freshState(scopeKey, now);
+      if (this.persistence) {
+        let loaded: BudgetLoadResult;
+        try {
+          loaded = await this.persistence.load(scopeKey);
+        } catch {
+          state.processUnavailable = true;
+          return state;
+        }
+        const normalized = this.normalizeLoad(loaded);
+        if (normalized.row) {
+          state = this.cloneState({ ...this.freshState(scopeKey, now), ...normalized.row, scopeKey });
+          if (normalized.row.continuationPolicy !== "active" && normalized.row.continuationPolicy !== "inactive") {
+            state.continuationPolicy = state.turnId != null ? "active" : "inactive";
+          }
+          state.generation = normalized.row.generation ?? 0;
+          if (normalized.row.pendingReopen === undefined) state.pendingReopen = null;
+        }
+        state.loaded = true;
+        state.processUnavailable = false;
+        state.commitUnverified = false;
+        state.unverifiedKey = null;
+      }
+      return state;
+    }
     let state = this.turns.get(scopeKey);
     if (!state) {
       state = this.freshState(scopeKey, now);

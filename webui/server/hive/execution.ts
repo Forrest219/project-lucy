@@ -18,7 +18,8 @@ import {
 import {
   type HiveJdbcExecuteResult,
   type HiveJdbcExecuteSuccess,
-  type HiveJdbcWorker
+  type HiveJdbcWorker,
+  type HiveTargetStatementFact
 } from "./jdbc-worker.js";
 
 export type HiveExecutionTool = "lucy_query" | "lucy_explain_query" | "lucy_read_source";
@@ -47,6 +48,8 @@ export type HiveExecutionSuccess = {
   terminalState: HiveJdbcExecuteSuccess["terminalState"];
   /** Always 0 for explain / gate denial; 1 on successful or failed JDBC attempt. */
   jdbcInvokeCount: number;
+  /** REQ-0219 D8 — target ExecuteStatement boundary fact. */
+  targetStatement?: HiveTargetStatementFact;
   gate: { ok: true };
   explainOnly: boolean;
 };
@@ -57,6 +60,8 @@ export type HiveExecutionFailure = {
   detail?: string;
   jdbcInvokeCount: number;
   upstreamMayHaveExecuted: boolean;
+  /** REQ-0219 D8 — target ExecuteStatement boundary fact. */
+  targetStatement?: HiveTargetStatementFact;
 };
 
 export type HiveExecutionResult =
@@ -75,6 +80,7 @@ function gateClassification(reason: HivePartitionGateReason): "partition_status_
  */
 export async function runHiveExecution(input: HiveExecutionInput): Promise<HiveExecutionResult> {
   let jdbcInvokeCount = 0;
+  let jdbcTargetStatement: HiveTargetStatementFact | undefined;
   const explainOnly = input.explainOnly === true || input.tool === "lucy_explain_query";
 
   const steps: HivePipelineStep<HiveExecutionSuccess>[] = [
@@ -136,6 +142,7 @@ export async function runHiveExecution(input: HiveExecutionInput): Promise<HiveE
           correlationId: input.correlationId
         });
         if (!result.ok) {
+          jdbcTargetStatement = result.failure.targetStatement;
           return {
             ok: false,
             classification: "jdbc_failed",
@@ -143,6 +150,7 @@ export async function runHiveExecution(input: HiveExecutionInput): Promise<HiveE
             detail: result.failure.detail
           };
         }
+        jdbcTargetStatement = result.value.targetStatement;
         return {
           ok: true,
           value: {
@@ -152,6 +160,7 @@ export async function runHiveExecution(input: HiveExecutionInput): Promise<HiveE
             canceled: result.value.canceled,
             terminalState: result.value.terminalState,
             jdbcInvokeCount,
+            targetStatement: result.value.targetStatement,
             gate: { ok: true as const },
             explainOnly: false
           }
@@ -186,7 +195,8 @@ export async function runHiveExecution(input: HiveExecutionInput): Promise<HiveE
         reason: result.failure.reason,
         detail: result.failure.detail,
         jdbcInvokeCount,
-        upstreamMayHaveExecuted: result.failure.upstreamMayHaveExecuted
+        upstreamMayHaveExecuted: result.failure.upstreamMayHaveExecuted,
+        targetStatement: jdbcTargetStatement
       },
       executedStages: result.executedStages
     };

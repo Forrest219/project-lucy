@@ -131,7 +131,7 @@ afterEach(async () => {
     if (savedEnv[key] === undefined) delete process.env[key];
     else process.env[key] = savedEnv[key];
   }
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
 });
 
 /** Spin up a mock KTX upstream + a Lucy proxy on a fresh pair of ports. */
@@ -464,6 +464,9 @@ describe("P2 — non-conformance is measurable, diagnosable, and cannot split th
       const audit = await waitForAuditRow("p2-recovered-query");
       expect(audit.outcome).toBe("ok");
       expect(audit.decision_reason).toBe("upstream_session_recovered");
+      const attempts = JSON.parse(String(audit.attempts)) as Array<Record<string, unknown>>;
+      expect(attempts).toHaveLength(2);
+      expect(attempts.every((attempt) => attempt.result === "sent")).toBe(true);
     } finally {
       await closeAll(upstream, server);
     }

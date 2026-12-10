@@ -1,0 +1,98 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "at": "2026-12-10T02:46:38.724Z",
+  "caseSelector": "IOR-01",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-iso-postfault/2026-12-10-ior-suite-ior-01",
+  "suiteVerdict": "SUITE_ALL_REQUIRED_PASS",
+  "gapPolicy": "IOR-12 SKIPPED accepted by principal → PASS WITH GAP only after other cases PASS",
+  "environment": {
+    "webui": "http://127.0.0.1:55186",
+    "mcp": "http://127.0.0.1:57892/mcp",
+    "container": "lucy-ior-uat-lucy-1",
+    "wideSource": "superstore_wide_30d"
+  },
+  "cases": {
+    "IOR-01": {
+      "id": "IOR-01",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "mcp_accepted",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "dims_recorded",
+          "status": "PASS",
+          "detail": {
+            "dimHits": 35
+          }
+        },
+        {
+          "name": "credential_masked",
+          "status": "PASS",
+          "detail": {
+            "sample": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_wide_30d.dim_01\"},{\"field\":\"superstore_wide_30d.dim_02\"}"
+          }
+        },
+        {
+          "name": "ingress_and_op",
+          "status": "PASS",
+          "detail": {
+            "request_id": "ior-01-d242",
+            "outcome": "error",
+            "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_wide_30d.dim_01\"},{\"field\":\"superstore_wide_30d.dim_02\"},{\"field\":\"superstore_wide_30d.dim_03\"},{\"field\":\"superstore_wide_30d.dim_04\"},{\"field\":\"superstore_wide_30d.dim_05\"},{\"field\":\"superstore_wide_30d.dim_06\"},{\"field\":\"superstore_wide_30d.dim_07\"},{\"field\":\"superstore_wide_30d.dim_08\"},{\"field\":\"superstore_wide_30d.dim_09\"},{\"field\":\"superstore_wide_30d.dim_10\"},{\"field\":\"superstore_wide_30d.dim_11\"},{\"field\":\"superstore_wide_30d.dim_12\"},{\"field\":\"superstore_wide_30d.dim_13\"},{\"field\":\"superstore_wide_30d.dim_14\"},{\"field\":\"superstore_wide_30d.dim_15\"},{\"field\":\"superstore_wide_30d.dim_16\"},{\"field\":\"superstore_wide_30d.dim_17\"},{\"field\":\"superstore_wide_30d.dim_18\"},{\"field\":\"superstore_wide_30d.dim_19\"},{\"field\":\"superstore_wide_30d.dim_20\"},{\"field\":\"superstore_wide_30d.dim_21\"},{\"field\":\"superstore_wide_30d.dim_22\"},{\"field\":\"superstore_wide_30d.dim_23\"},{\"field\":\"superstore_wide_30d.dim_24\"},{\"field\":\"superstore_wide_30d.dim_25\"},{\"field\":\"superstore_wide_30d.dim_26\"},{\"field\":\"superstore_wide_30d.dim_27\"},{\"field\":\"superstore_wide_30d.dim_28\"},{\"field\":\"superstore_wide_30d.dim_29\"},{\"field\":\"superstore_wide_30d.dim_30\"}],\"filters\":[{\"field\":\"superstore_wide_30d.dim_01\",\"op\":\"eq\",\"value\":\"华东\"},{\"field\":\"superstore_wide_30d.dim_02\",\"op\":\"eq\",\"value\":\"含\\\"引号\\\"\"},{\"field\":\"superstore_wide_30d.dim_03\",\"op\":\"eq\",\"value\":\"中文过滤\"},{\"field\":\"superstore_wide_30d.dim_04\",\"op\":\"eq\",\"value\":\"A\"},{\"field\":\"superstore_wide_30d.dim_05\",\"op\":\"eq\",\"value\":\"nested:{\\\"password\\\":\\\"[REDACTED]\\\"}\"}],\"measures\":[{\"expr\":\"count(*)\",\"name\":\"row_n\"}]}",
+            "attempts": "[{\"target\":\"none\",\"via\":\"local\",\"result\":\"upstream_not_called\"}]",
+            "operation_id": "mcp_f5a6751a-0901-4d09-a743-8f311d6f8abd",
+            "ingress_kind": "tools_call"
+          }
+        }
+      ],
+      "reasons": [],
+      "request_id": "ior-01-d242",
+      "elapsedMs": 1286
+    }
+  },
+  "clientManifest": {
+    "entries": [
+      {
+        "seq": 1,
+        "kind": "protocol",
+        "rpcId": "ior-suite-init",
+        "sentAt": "2026-12-10T02:46:37.397Z",
+        "sentAtMs": 1796870797397,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 14461,
+        "doneAtMs": 1796870797418,
+        "responseSha256": "bd3dcd6bef0434a144ee9119e916261ff8369fa6de724923934ac3694d79c60c"
+      },
+      {
+        "seq": 2,
+        "kind": "notification",
+        "rpcId": null,
+        "sentAt": "2026-12-10T02:46:37.419Z",
+        "sentAtMs": 1796870797419,
+        "gotResponse": true,
+        "status": 202,
+        "responseBytes": 0,
+        "doneAtMs": 1796870797438,
+        "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "seq": 3,
+        "kind": "tools_call",
+        "rpcId": "ior-01-d242",
+        "sentAt": "2026-12-10T02:46:37.438Z",
+        "sentAtMs": 1796870797438,
+        "gotResponse": true,
+        "status": 200,
+        "responseBytes": 211,
+        "doneAtMs": 1796870797463,
+        "responseSha256": "f98e465109bfc0aa4596b5db27b183e272cec306ade281836e1e47323f72be64"
+      }
+    ]
+  }
+}

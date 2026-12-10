@@ -480,7 +480,8 @@ function createRealDeps(env = process.env) {
     runAuditSeed() {
       const r = spawnSync(
         process.execPath,
-        [path.join(ROOT, "scripts/uat/seed-scale-audit-rows.mjs")],
+        [path.join(ROOT, "scripts/uat/seed-scale-audit-rows.mjs"),
+          "--container", LUCY, "--i-know-this-writes-container"],
         {
           cwd: ROOT,
           env: { ...process.env, ...env, UAT_LUCY_CONTAINER: LUCY },

@@ -28,7 +28,9 @@ vi.mock("../proxy/audit.js", () => ({
   isTokenRevoked: testState.isTokenRevokedMock,
   writeLog: testState.writeLogMock,
   writeAccessLogSources: testState.writeAccessLogSourcesMock,
-  writeAuthFailureLog: vi.fn(() => Promise.resolve())
+  writeAuthFailureLog: vi.fn(() => Promise.resolve()),
+  markIngressLive: vi.fn(),
+  markIngressSettled: vi.fn()
 }));
 
 vi.mock("../admin/audit.js", () => ({
@@ -403,14 +405,24 @@ describe("MCP proxy ACL enforcement", () => {
         expect(visible).toContain(`Access denied: ${input.reason}`);
       }
     }
-    expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining({
+    const expected = {
       userId: input.userId ?? "superstore_agent",
       tool: input.name,
       ...(input.argsSummary ? { argsSummary: input.argsSummary } : {}),
       outcome: "denied",
       errorDetail: input.reason,
       requestId: input.id
-    }));
+    };
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (testState.writeLogMock.mock.calls.some(([entry]) =>
+        Object.entries(expected).every(([key, value]) =>
+          key === "argsSummary"
+            ? JSON.stringify((entry as { argsSummary?: unknown }).argsSummary) === JSON.stringify(value)
+            : (entry as Record<string, unknown>)[key] === value
+        ))) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining(expected));
   }
 
   it("uses localhost as the default proxy bind host", async () => {
@@ -779,7 +791,12 @@ describe("MCP proxy ACL enforcement", () => {
       });
       expect(res.status).toBe(401);
       expect(await res.json()).toMatchObject({ error: { message: "Unauthorized" } });
-      expect(testState.writeLogMock).not.toHaveBeenCalled();
+      expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining({
+        outcome: "denied",
+        errorDetail: "token_revoked",
+        directWrite: true,
+        operationId: expect.stringMatching(/^mcp_/)
+      }));
     });
   });
 

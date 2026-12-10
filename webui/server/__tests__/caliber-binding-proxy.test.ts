@@ -14,6 +14,11 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildStoredInquiryQuestion } from "../proxy/audit-privacy";
+import {
+  ambiguityScopeKey,
+  readSourceAmbiguityJourney
+} from "../proxy/source-ambiguity-journey";
 
 const testState = vi.hoisted(() => ({
   writeLogMock: vi.fn(() => Promise.resolve()),
@@ -244,6 +249,97 @@ describe("P0-1 Proxy 口径绑定门禁", () => {
       });
       expect(begun.isError).toBe(false);
       expect(begun.text).toContain("asset_count");
+    });
+  });
+
+  it("T03b：active begin 的留痕会话取 mcp-session-id，无 mcp 会话标 session_missing", async () => {
+    await withProxy(async (port) => {
+      testState.writeConversationTurnMock.mockClear();
+      const withSession = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${TOKEN}`,
+          "x-lucy-session-id": "forged-x-lucy",
+          "mcp-session-id": "mcp-active-session"
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "t03b-active-begin",
+          method: "tools/call",
+          params: {
+            name: "lucy_begin_question",
+            arguments: { intentSummary: "查一下资产台数", question: "现在有多少台资产" }
+          }
+        })
+      });
+      expect(withSession.status).toBe(200);
+      await withSession.text();
+      const withSessionCalls = testState.writeConversationTurnMock.mock.calls as unknown as
+        Array<[Record<string, unknown>]>;
+      const withSessionWrite = withSessionCalls[0]?.[0];
+      expect(withSessionWrite).toMatchObject({ sessionId: "mcp-active-session" });
+
+      const withoutSession = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${TOKEN}`
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "t03b-active-begin-no-session",
+          method: "tools/call",
+          params: {
+            name: "lucy_begin_question",
+            arguments: { intentSummary: "无会话开题", question: "无会话问题" }
+          }
+        })
+      });
+      expect(withoutSession.status).toBe(200);
+      await withoutSession.text();
+      const withoutSessionWrite = withSessionCalls[1]?.[0];
+      expect(withoutSessionWrite?.sessionId).toBeUndefined();
+      const auditCalls = testState.writeLogMock.mock.calls as unknown as
+        Array<[Record<string, unknown>]>;
+      const noSessionAudit = auditCalls
+        .map(([entry]) => entry as Record<string, unknown>)
+        .find((entry) => entry.requestId === "t03b-active-begin-no-session");
+      expect(noSessionAudit?.turnAttributionReason).toBe("session_missing");
+    });
+  });
+
+  it("T05：active begin 将清洗截断后的原文写入问询行与选表旅程", async () => {
+    await withProxy(async (port) => {
+      testState.writeConversationTurnMock.mockClear();
+      const rawQuestion = "华东区销售额\n保留   空格 token=secret123 alice@example.com";
+      const stored = buildStoredInquiryQuestion(rawQuestion);
+      const begun = await callToolText(port, "lucy_begin_question", {
+        intentSummary: "查一下资产台数",
+        question: rawQuestion
+      }, "t05-active-begin");
+      expect(begun.isError).toBe(false);
+
+      const writes = testState.writeConversationTurnMock.mock.calls as unknown as
+        Array<[Record<string, unknown>]>;
+      expect(writes[0]?.[0]).toMatchObject({
+        capturePath: "begin",
+        questionText: stored.text,
+        questionOriginalLength: stored.originalLength,
+        questionTruncated: stored.truncated,
+        questionScrubHits: stored.scrubHits,
+        questionTextSuppressed: null
+      });
+      expect(stored.text).toContain("华东区销售额\n保留   空格");
+      expect(stored.text).not.toContain("secret123");
+      expect(stored.text).toContain("alice@example.com");
+
+      const identityKey = `asset_agent|${tokenHash(TOKEN).slice(0, 19)}`;
+      const journey = await readSourceAmbiguityJourney(
+        ambiguityScopeKey(identityKey, SESSION_ID)
+      );
+      expect(journey.question).toBe(stored.text);
+      expect(journey.questionWrittenAt).toBeTruthy();
     });
   });
 

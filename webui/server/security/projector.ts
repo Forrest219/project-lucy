@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { projectionSchedulerPaused } from "../proxy/audit-test-faults.js";
 import type { SecurityStore } from "./store.js";
 import type { SecurityEvent, SecurityResult } from "./types.js";
 
@@ -373,6 +374,8 @@ export function createProjectionScheduler(deps: ProjectionSchedulerDeps): Projec
   let poll: NodeJS.Timeout | undefined;
 
   const pass = async (): Promise<void> => {
+    // REQ-0219 Wf — test-only pause so the cursor lags; inert unless the fault switch is on.
+    if (projectionSchedulerPaused()) return;
     try {
       const store = await deps.getStore();
       if (!store.ok) {

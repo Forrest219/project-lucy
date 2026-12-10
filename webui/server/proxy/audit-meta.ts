@@ -18,7 +18,10 @@ export async function buildAccessLogAuditMeta(
     policyVersion: runtimePv,
     // Spec 162 §7.6 — the Token's explicit eval mark travels with every row.
     // Absent stays unmarked; it is never derived from User-Agent or token_label.
-    evalMark: identity.evalMark === true
+    evalMark: identity.evalMark === true,
+    // REQ-0218 D15 — call-level access class follows the identity workload
+    // class unless the eval-probe rule applies at the projection write point.
+    workloadClass: identity.workloadClass === "integration" ? "integration" : "interactive"
   };
   if (!snapshot) return tokenMeta;
   return {

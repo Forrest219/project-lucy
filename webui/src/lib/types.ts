@@ -1844,7 +1844,7 @@ export type AuditLogEntry = {
   accessGrade?: "connect" | "browse" | "prepare" | "ask" | "query" | "control" | "unclassified";
   turnAttributionMode?: "explicit" | "session_bound" | "identity_inferred" | "unassigned";
   turnAttributionConfidence?: "high" | "low" | "none";
-  turnAttributionReason?: "turn_attribution_rejected";
+  turnAttributionReason?: "turn_attribution_rejected" | "attribution_evidence_conflict" | "session_missing";
   lucyPlatform?: string;
   client?: string;
   clientVersion?: string;

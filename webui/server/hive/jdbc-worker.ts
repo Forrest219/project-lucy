@@ -24,6 +24,17 @@ export type HiveJdbcExecuteRequest = {
   correlationId?: string;
 };
 
+/**
+ * REQ-0219 D8 — 目标语句 `ExecuteStatement` 在 HS2 传输边界的事实。
+ * 与 SQL 文本／`sql_sent` 三字段分开承载；`unknown` 表示 RPC 已发出但
+ * 网络／超时使到达与否不可判定。
+ */
+export type HiveTargetStatementFact = {
+  state: "sent" | "unknown" | "not_sent";
+  sentAt?: string;
+  reason?: string;
+};
+
 export type HiveJdbcExecuteSuccess = {
   columns: HiveJdbcColumn[];
   rows: HiveJdbcRow[];
@@ -31,6 +42,8 @@ export type HiveJdbcExecuteSuccess = {
   canceled: boolean;
   /** Present when the worker observed a cancel/timeout path. */
   terminalState: "completed" | "canceled" | "timeout" | "unknown";
+  /** REQ-0219 D8 — target ExecuteStatement transport boundary fact. */
+  targetStatement?: HiveTargetStatementFact;
 };
 
 export type HiveJdbcExecuteFailure = {
@@ -42,6 +55,8 @@ export type HiveJdbcExecuteFailure = {
     | "hive_jdbc_internal";
   detail: string;
   terminalState: "canceled" | "timeout" | "unknown" | "failed";
+  /** REQ-0219 D8 — target ExecuteStatement transport boundary fact. */
+  targetStatement?: HiveTargetStatementFact;
 };
 
 export type HiveJdbcExecuteResult =

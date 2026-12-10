@@ -1,0 +1,107 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "kind": "day0-probe",
+  "at": "2026-12-10T02:04:15.003Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57882/mcp",
+  "container": "lucy-demo-lucy-1",
+  "cases": {
+    "IOR-R0": {
+      "status": "PASS",
+      "detail": {
+        "gitSha": "ba9c5633ca26d9f92809a4519be5d5f0d98b7361",
+        "lucyVersion": "0.41.0",
+        "imageId": "sha256:c3a7b4a1135a52c5e9f419d76266386c498000541a1aaf25de98a172b9ca6af1",
+        "healthStatus": "healthy",
+        "volume": "lucy-demo_lucy-demo-data",
+        "mcp": "http://127.0.0.1:57882/mcp",
+        "webui": "http://127.0.0.1:55176"
+      }
+    },
+    "IOR-DAY0-MAINPATH": {
+      "status": "PASS",
+      "detail": {
+        "httpStatus": 200,
+        "hasResult": true,
+        "audit": {
+          "request_id": "ior-day0-query-1796868255159",
+          "outcome": "ok",
+          "has_args_exec": true,
+          "has_attempts": true,
+          "sql_sent": "unknown",
+          "sql_exec": "unknown",
+          "sql_missing_reason": "position_not_verified",
+          "operation_id": "mcp_b2fa2a71-69c9-48bd-b789-e1e4f9ac11a0",
+          "ingress_kind": "tools_call",
+          "error_detail_replaced": null
+        }
+      }
+    },
+    "IOR-DAY0-SEED": {
+      "status": "PASS",
+      "detail": {
+        "long": {
+          "args_exec": "{\"_lucy_truncated\":true,\"original_bytes\":73242,\"sha256\":\"e306640e7ad540aca2b6678550f57465ddbd7105369e0ac85d4e7235696ecbfe\",\"preview\":\"{\\\"dimensions\\\":[{\\\"name\\\":\\\"dim_01\\\",\\\"values\\\":[\\\"v_dim_01\\\"]},{\\\"name\\\":\\\"dim_02\\\",\\\"values\\\":[\\\"v_dim_02\\\"]},{\\\"name\\\":\\\"dim_03\\\",\\\"values\\\":[\\\"v_dim_03\\\"]},{\\\"name\\\":\\\"dim_04\\\",\\\"values\\\":[\\\"v_dim_04\\\"]},{\\\"name\\\":\\\"dim_05\\\",\\\"values\\\":[\\\"v_dim_05\\\"]},{\\\"name\\\":\\\"dim_06\\\",\\\"values\\\":[\\\"v_dim_06\\\"]},{\"}",
+          "sql_sent": "unknown"
+        },
+        "obl": 3,
+        "win": 3
+      }
+    }
+  },
+  "blocked": [
+    {
+      "id": "IOR-01",
+      "reason": "缺宽表来源夹具 W（superstore_wide_30d 未进 demo MySQL）与完整期望记录脚本"
+    },
+    {
+      "id": "IOR-02",
+      "reason": "缺超大入参实时调用夹具 L／DBL oracle"
+    },
+    {
+      "id": "IOR-03",
+      "reason": "缺路径矩阵 F／Hive／DBL；步骤 0 隔离实测此前 SKIPPED"
+    },
+    {
+      "id": "IOR-04",
+      "reason": "缺提交门超限故障点 Wf"
+    },
+    {
+      "id": "IOR-05",
+      "reason": "缺哨兵库单元格 S1／模拟上游 S2／驱动错误 DE／出口清单 EP"
+    },
+    {
+      "id": "IOR-06",
+      "reason": "缺入口类别全矩阵 X／ledger.admit 故障点"
+    },
+    {
+      "id": "IOR-07",
+      "reason": "缺投影写入／终态故障点与调度暂停开关（基建）"
+    },
+    {
+      "id": "IOR-08",
+      "reason": "缺交付终态矩阵夹具与进程停点"
+    },
+    {
+      "id": "IOR-09",
+      "reason": "缺时间列回填手动清理触发与 30 天迁移计时副本"
+    },
+    {
+      "id": "IOR-10",
+      "reason": "缺 Cap 上限夹具；完整 365 天义务造数未在本 Day-0 灌满"
+    },
+    {
+      "id": "IOR-11",
+      "reason": "导出冻结守卫已在单测覆盖；本 Docker 跑次未重放 Base 导出哈希"
+    },
+    {
+      "id": "IOR-12",
+      "reason": "缺改前 MIP optimization-ab 基线与产品专项工具测程 runner"
+    }
+  ],
+  "notes": [
+    "使用 LUCY_MCP_TOKEN，跳过管理员登录签发",
+    "完整套件不得因 Day-0 记 PASS；必做用例缺基建一律 BLOCKED。"
+  ],
+  "verdict": "DAY0_PASS_WITH_BLOCKED_SUITE"
+}

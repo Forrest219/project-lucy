@@ -210,7 +210,9 @@ npm run uat:scale-baseline:ensure:target-10k  # REQ-0186：ensure §1.4（断言
 ```bash
 node scripts/uat/seed-scale-access.mjs        # ① access.yaml：200 角色／500 Agent×3 凭据（停→备份→写→启）
 node scripts/uat/seed-scale-wiki-skills.mjs   # ② Wiki 300 页＋Skill 100 个（停→写→启，KTX 重启索引）
-node scripts/uat/seed-scale-audit-rows.mjs    # ③ 审计行：窗内 20 万＋余量／全历史 100 万（不停机，VACUUM INTO 备份＋WAL 灌库）
+# ③ 审计行：窗内 20 万＋余量／全历史 100 万（不停机，VACUUM INTO 备份＋WAL 灌库）
+# 默认拒绝写入；需显式目标（示例为隔离 UAT 栈容器）
+node scripts/uat/seed-scale-audit-rows.mjs --container "$UAT_LUCY_CONTAINER" --i-know-this-writes-container
 ```
 
 - ①② 改配置/Wiki 需重启生效（`ensurePolicyRuntime` 与 KTX 索引均在启动时重建）；③ 走 `access_log` 主表，视图即时可见，无需重启。
