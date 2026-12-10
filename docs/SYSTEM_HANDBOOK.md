@@ -3831,12 +3831,19 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_concept_scan` | 控制面·概念写入 | 预览→提交扫描 semantic／wiki，写集仅 `concepts/*.yaml`；整批全成或全拒；实例级 |
 | `lucy_ops_concept_set_canonical` | 控制面·概念写入 | 预览→提交将 binding 升为 canonical（需 summary）；实例级 |
 | `lucy_ops_concept_reject` | 控制面·概念写入 | 预览→提交将 binding 标为 rejected；实例级 |
+| `lucy_ops_runtime_status` | 控制面·可观测探针 | 只读实例就绪、版本、执行层 activation／verification 等活态（ODC 披露）；不探测 KTX、不访问客户库 |
+| `lucy_ops_publish_status` | 控制面·可观测探针 | 只读发布权威、同步待办与最近 catalog reload 结果（ODC）；不触发发布／reindex／reload |
+| `lucy_ops_connection_status` | 控制面·可观测探针 | 只读连接清单、启用／发现表计数与已存连通／列漂移缓存（ODC）；不触发连通测试 |
+| `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
+| `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
+| `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
+| `lucy_ops_diagnose` | 控制面·可观测探针 | 只读按 request_id 或有界 time_window 查因果诊断记录（ODC）；无记录披露 coverage unknown |
 
 > **这张表是机器校验的。** 运行时新增或下线工具而本表未同步，`npm run lint:handbook-tool-surface` 会失败。事实源是 `webui/server/proxy/acl.ts` 的 `DATA_PLANE_TOOLS` / `META_TOOLS` / `CONTEXT_TOOLS` 与 `webui/server/ops/control-plane.ts` 的 `CONTROL_PLANE_TOOLS`。
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 27 个全开。三个最容易踩的点：
+不要一上来就把 34 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read` 不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。
