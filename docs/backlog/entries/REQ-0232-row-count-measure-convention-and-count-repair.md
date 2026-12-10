@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0232` |
 | 类型 | `需求` |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S2`（委托人 2026-12-09 20:58 明示「A 和 B 我们都要实现，且都要做 B 的真实性测试」，按开发授权记录；未建独立 Spec，现行合同写在本条与 [Spec 162](../../../webui/docs/162-customer-query-experience-and-usage-evidence-spec.md) SC-15 修订） |
+| 阶段 | `S4`（2026-12-09 委托人明示实现 A、B 并做 B 真实性测试，代码与真实客户端验证已于 `adc5bbbc` 落地，待测试台登记／收口；未建独立 Spec，现行合同写在本条与 [Spec 162](../../../webui/docs/162-customer-query-experience-and-usage-evidence-spec.md) SC-15 修订） |
 | 目标版本 | 待委托人裁定 |
 | 授权边界 | 登记≠终稿确权；开发授权来自委托人上述明示，范围限 A、B 两项 |
 

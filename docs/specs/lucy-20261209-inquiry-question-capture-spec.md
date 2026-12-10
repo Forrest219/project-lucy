@@ -15,8 +15,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.2 终稿已确权；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」）。目标版本列车 v0.45.0；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4 |
+| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。目标版本列车 v0.45.0；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0218](../backlog/entries/REQ-0218-inquiry-question-capture.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-inquiry-question-capture-plan.md) |
 | 测试台 | [UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |
