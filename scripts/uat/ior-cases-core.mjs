@@ -263,7 +263,10 @@ export async function ior04(ctx) {
     checks.push(cond("ok_column_count_equals_client", Number(rOk.response_column_count) === headers.length, "column_count_mismatch", { audit: rOk.response_column_count, client: headers.length }));
     checks.push(cond("ok_response_bytes_equals_client_body", Number(rOk.response_bytes) === okCall.bytes, "response_bytes_mismatch", { audit: rOk.response_bytes, clientBody: okCall.bytes }));
     checks.push(cond("ok_truncated_flag_equals_client", Boolean(Number(rOk.response_truncated)) === Boolean(parsed.truncated ?? false), "truncated_flag_mismatch", { audit: rOk.response_truncated, client: parsed.truncated ?? false }));
-    const colField = cols.find((c) => /(output|result|response).*(columns?|schema)|columns_json|out_columns/i.test(c));
+    // Prefer response_columns_json (D10) over response_column_count (integer only).
+    const colField =
+      cols.find((c) => /^(response_columns_json|output_columns_json|columns_json)$/i.test(c)) ??
+      cols.find((c) => /(output|result|response).*(columns?_json|schema)|columns_json|out_columns/i.test(c));
     if (!colField) checks.push(fail("ok_column_names_and_types_recorded", "output_columns_not_recorded_field_absent_in_schema", { clientHeaders: headers }));
     else {
       const stored = JSON.stringify(sqliteRows(cfg.container, "audit", `SELECT ${colField} v FROM access_log WHERE request_id=?`, [ok])[0]?.v ?? "");
