@@ -17,6 +17,14 @@
  *   本地临时库：AUDIT_DB=/tmp/audit.sqlite node scripts/uat/seed-scale-audit-rows.mjs --local
  *   指定容器：node scripts/uat/seed-scale-audit-rows.mjs --container <name> --i-know-this-writes-container
  * 覆盖：UAT_WINDOW_ROWS（200000）、UAT_HISTORY_ROWS（800000）、LUCY_DEMO_WEBUI_HOST_PORT（55176）
+ *
+ * REQ-0219 IOR-09／IOR-10 档位（`--profile`，显式环境变量仍优先）：
+ *   obligation-365d：窗内 2000／历史 0／义务表 365 天，每天义务调用数取 UAT_OBLIGATION_CALLS_PER_DAY（默认 20，
+ *                    应改为样本峰值日速率）；对应夹具 Sc。
+ *   migration-30d  ：窗内 20 万／历史 0／义务表 30 天；30 天规模副本，仅用于迁移计时。
+ * IOR 档位只允许写 IOR 隔离栈：目标须由 --container／UAT_LUCY_CONTAINER／--compose-project 显式给出，
+ * 名称须含 ior，且拒绝 lucy-demo*（除非 UAT_IOR_ALLOW_CONTAINER=<同名容器>）。
+ * 健康检查地址可用 UAT_HEALTH_URL 覆盖（隔离栈端口与 demo 不同）。
  */
 import { execFileSync } from "node:child_process";
 import Database from "better-sqlite3";
@@ -33,13 +41,28 @@ const USAGE = [
   `  指定容器：node scripts/uat/seed-scale-audit-rows.mjs --container <name> ${CONTAINER_WRITE_CONFIRM}`,
   "默认拒绝写入：缺少显式目标时不会执行任何写操作。"
 ].join("\n");
-const WINDOW_ROWS = Number(process.env.UAT_WINDOW_ROWS || 200_000);
-const HISTORY_ROWS = Number(process.env.UAT_HISTORY_ROWS || 800_000);
-const OBLIGATION_DAYS = Number(process.env.UAT_OBLIGATION_DAYS || 365);
+const PROFILES = {
+  "obligation-365d": { windowRows: 2_000, historyRows: 0, obligationDays: 365, callsPerDay: 20 },
+  "migration-30d": { windowRows: 200_000, historyRows: 0, obligationDays: 30, callsPerDay: 1 }
+};
+const PROFILE_INDEX = process.argv.indexOf("--profile");
+const PROFILE_NAME = PROFILE_INDEX >= 0 ? String(process.argv[PROFILE_INDEX + 1] || "") : "";
+if (PROFILE_NAME && !PROFILES[PROFILE_NAME]) {
+  console.error(`未知 --profile：${PROFILE_NAME}（可选 ${Object.keys(PROFILES).join("／")}）`);
+  process.exit(1);
+}
+const PROFILE = PROFILES[PROFILE_NAME] || {};
+const envOr = (name, fallback) => (process.env[name] === undefined || process.env[name] === "" ? fallback : Number(process.env[name]));
+const WINDOW_ROWS = envOr("UAT_WINDOW_ROWS", PROFILE.windowRows ?? 200_000);
+const HISTORY_ROWS = envOr("UAT_HISTORY_ROWS", PROFILE.historyRows ?? 800_000);
+const OBLIGATION_DAYS = envOr("UAT_OBLIGATION_DAYS", PROFILE.obligationDays ?? 365);
+// 每天义务调用数（报表调用）：1＝历史行为；IOR Sc 按样本峰值日速率调高。另有每天 1 条推断问询调用。
+const OBLIGATION_CALLS_PER_DAY = Math.max(1, Math.floor(envOr("UAT_OBLIGATION_CALLS_PER_DAY", PROFILE.callsPerDay ?? 1)));
 // 窗内多灌 500 行余量：任何晚于灌库时刻的校验（now-30d 切边）都会掉几十行，
 // 余量保证视图口径计数仍 ≥ 基线 20 万
 const WINDOW_HEADROOM = Number(process.env.UAT_WINDOW_HEADROOM || 500);
-const HEALTH_URL = `http://127.0.0.1:${process.env.LUCY_DEMO_WEBUI_HOST_PORT || 55176}/api/health`;
+const HEALTH_URL = process.env.UAT_HEALTH_URL
+  || `http://127.0.0.1:${process.env.LUCY_DEMO_WEBUI_HOST_PORT || 55176}/api/health`;
 const SEED = 20261123;
 const MS_DAY = 86_400_000;
 
@@ -183,6 +206,7 @@ const WINDOW_ROWS = ${WINDOW_ROWS};
 const HISTORY_ROWS = ${HISTORY_ROWS};
 const WINDOW_HEADROOM = ${WINDOW_HEADROOM};
 const OBLIGATION_DAYS = ${OBLIGATION_DAYS};
+const OBLIGATION_CALLS_PER_DAY = ${OBLIGATION_CALLS_PER_DAY};
 const MS_DAY = 86400000;
 const OBLIGATION_DDL = ${JSON.stringify(OBLIGATION_DDL)};
 
@@ -463,6 +487,16 @@ function seedObligationRows() {
       const reportId = Number(reportCall.lastInsertRowid);
       const inferredId = Number(inferredCall.lastInsertRowid);
       insInferredLink.run(infKey, inferredId);
+      // 峰值日速率：同一问询下追加报表调用，各带一条来源行
+      for (let k = 2; k <= OBLIGATION_CALLS_PER_DAY; k += 1) {
+        const extra = insCallFull.run(
+          ts, turnKey, turnKey, turnKey, args, "SELECT region, category FROM dataforai.superstore_orders",
+          "uat-scale-obl-extra-" + tag + "-" + String(k).padStart(4, "0"), permHash
+        );
+        insSource.run(
+          Number(extra.lastInsertRowid), ts, "superstore_orders", "dataforai.superstore_orders", ts
+        );
+      }
 
       insSource.run(
         reportId, ts,
@@ -685,12 +719,36 @@ function localVerify(auditDb) {
   }
 }
 
+/** IOR 档位只写隔离栈：拒绝 lucy-demo*，名称须含 ior（可用 UAT_IOR_ALLOW_CONTAINER 精确放行）。 */
+export function assertIorIsolationTarget(container) {
+  if (/^lucy-demo(-|$)/.test(container)) {
+    throw new Error(`拒绝写入 demo 容器：${container}。IOR 夹具只允许隔离栈（如 lucy-ior-uat）。`);
+  }
+  if (process.env.UAT_IOR_ALLOW_CONTAINER === container) return;
+  if (!/ior/i.test(container)) {
+    throw new Error(`目标容器名未含 ior：${container}。IOR 夹具只允许隔离栈；确需放行请设 UAT_IOR_ALLOW_CONTAINER=${container}。`);
+  }
+}
+
 function resolveTarget() {
   const args = process.argv.slice(2);
   const local = args.includes("--local");
   const confirmContainer = args.includes(CONTAINER_WRITE_CONFIRM);
   const containerIndex = args.indexOf("--container");
-  const container = containerIndex >= 0 ? String(args[containerIndex + 1] || "") : "";
+  const projectIndex = args.indexOf("--compose-project");
+  const composeProject = projectIndex >= 0
+    ? String(args[projectIndex + 1] || "")
+    : (PROFILE_NAME ? String(process.env.UAT_LUCY_COMPOSE_PROJECT || "") : "");
+  let container = containerIndex >= 0 ? String(args[containerIndex + 1] || "") : "";
+  if (PROFILE_NAME && !local) {
+    // IOR 档位：目标必须显式（--container／UAT_LUCY_CONTAINER／--compose-project），且只允许 IOR 隔离栈
+    if (!container) container = String(process.env.UAT_LUCY_CONTAINER || "");
+    if (!container && composeProject) container = `${composeProject}-lucy-1`;
+    if (!container) {
+      throw new Error(`--profile ${PROFILE_NAME} 必须显式给出 --container／UAT_LUCY_CONTAINER／--compose-project（隔离栈 lucy-ior-uat）。\n${USAGE}`);
+    }
+    assertIorIsolationTarget(container);
+  }
   if (local) {
     if (confirmContainer || container) {
       throw new Error(`--local 与容器模式互斥。\n${USAGE}`);
