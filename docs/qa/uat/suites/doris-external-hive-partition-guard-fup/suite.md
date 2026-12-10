@@ -4,17 +4,17 @@
 |---|---|
 | Suite ID | `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD-FUP` |
 | 总账 | REQ-0222（后续；不另开 REQ；仍不含二期 `require`） |
-| 合同版本 | Spec／Plan v0.4 外延 SC；委托人 2026-12-10 批准自核心套件拆出；**目标列车 `v0.45.0`（2026-12-10 委托人授权：不作为 0.41 主线）** |
-| 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.45 范围](../../../../releases/v0.45.0-scope.md) |
+| 合同版本 | Spec／Plan v0.4 外延 SC；委托人 2026-12-10 批准自核心套件拆出；**目标列车 `v0.41.0`（2026-12-10 委托人裁定自 v0.45.0 改挂回 v0.41.0 同列车非核心跟踪）** |
+| 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **NOT RUN**（挂 `v0.45.0`；**不阻断 0.41**。≠ 核心套件结果；≠ 功能合同收口） |
+| 结果 | **NOT RUN**（挂 `v0.41.0` 同列车非核心跟踪；仍不含二期 `require`。≠ 核心套件结果；≠ 功能合同收口） |
 
 ## 范围
 
 承接 Spec **SC-01 余臂、SC-02–SC-04、SC-05 相对 B、SC-06 余臂（ID-V／D10／T-0）、SC-07 余臂、SC-08–SC-10**。核心已证项不重复作为通过条件。二期 `require` 仍不在本套件。
 
-**列车归属：** 本 FUP **不是** `v0.41.0` 主线／阻断项；随 `v0.45.0` 跟踪。0.41 只认核心套件口径。
+**列车归属：** 2026-12-10 委托人裁定自 `v0.45.0` 改挂回 `v0.41.0`（同列车非核心跟踪，不入五道闸分母，仍不含二期 `require`）；仍须与核心套件分开记账。
 
 ## 夹具与执行前置
 

@@ -4,17 +4,17 @@
 |---|---|
 | Suite ID | `UAT-SUITE-MCP-ROW-CAP-DISCLOSURE-FUP` |
 | 总账 | REQ-0221（后续；不另开 REQ） |
-| 合同版本 | Spec／Plan v0.4 外延 SC；委托人 2026-12-10 批准自核心套件拆出；**目标列车 `v0.45.0`（2026-12-10 委托人授权：不作为 0.41 主线）** |
-| 关联 | [核心套件](../mcp-row-cap-disclosure/suite.md) · [Spec](../../../../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.45 范围](../../../../releases/v0.45.0-scope.md) |
+| 合同版本 | Spec／Plan v0.4 外延 SC；委托人 2026-12-10 批准自核心套件拆出；**目标列车 `v0.41.0`（2026-12-10 委托人裁定自 v0.45.0 改挂回 v0.41.0 同列车非核心跟踪）** |
+| 关联 | [核心套件](../mcp-row-cap-disclosure/suite.md) · [Spec](../../../../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP；ksxc 行为臂需 H |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **NOT RUN**（挂 `v0.45.0`；**不阻断 0.41**。≠ 核心套件结果；≠ 功能合同收口） |
+| 结果 | **NOT RUN**（挂 `v0.41.0` 同列车非核心跟踪。≠ 核心套件结果；≠ 功能合同收口） |
 
 ## 范围
 
 承接 Spec **SC-03 剩余臂、SC-05、SC-06、SC-07、SC-08 文档全量勾对、SC-09**。核心套件已证项不再重复作为本套件通过条件。
 
-**列车归属：** 本 FUP **不是** `v0.41.0` 主线／阻断项；随 `v0.45.0` 跟踪。0.41 只认核心套件口径。
+**列车归属：** 2026-12-10 委托人裁定自 `v0.45.0` 改挂回 `v0.41.0`（同列车非核心跟踪，不入五道闸分母）；仍须与核心套件分开记账。
 
 ## 夹具与执行前置
 

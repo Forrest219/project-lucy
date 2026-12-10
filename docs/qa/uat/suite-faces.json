@@ -45,7 +45,7 @@
       "tier": "strict",
       "mip": {
         "status": "exempt",
-        "reason": "REQ-0221 外延：ksxc／负控／背压／基线差分；目标列车 v0.45.0（不作为 0.41 主线）；不含问数暖态时延基线。"
+        "reason": "REQ-0221 外延：ksxc／负控／背压／基线差分；目标列车 v0.41.0（同列车非核心跟踪）；不含问数暖态时延基线。"
       }
     },
     "UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD": {
@@ -67,7 +67,7 @@
       "tier": "strict",
       "mip": {
         "status": "exempt",
-        "reason": "REQ-0222 外延：表形态矩阵／T-H／B＋L／D10；目标列车 v0.45.0（不作为 0.41 主线）；不含二期 require；不含问数暖态时延基线。"
+        "reason": "REQ-0222 外延：表形态矩阵／T-H／B＋L／D10；目标列车 v0.41.0（同列车非核心跟踪）；不含二期 require；不含问数暖态时延基线。"
       }
     },
     "UAT-SUITE-INQUIRY-QUESTION-CAPTURE": {

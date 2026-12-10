@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-12-09／待委托人裁定 |
 | 功能编号 / 优先级 | **REQ-0222**／**P1（不入既有核心分母）** |
 | 阶段 | S5 |
-| 收口范围 | scoped：核心套件 PGD-R0／01／05／06／07；不含 FUP（PGD-F01–F10）、SC 余臂、二期 `require`；FUP 挂 v0.45.0 |
-| 状态 | S5｜v0.4；功能合同已收口（2026-12-10，scoped：核心套件；一期仅 `off`／`warn`）。证据＝合入后跑次 [2026-12-10-v041-s5-core](../qa/uat/suites/doris-external-hive-partition-guard/runs/2026-12-10-v041-s5-core/report.md)（镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`）＋[收口记录](../reviews/2026-12-10-req0221-0222-s5-closure-record.md)。测试台核心 PASS WITH FINDINGS；FUP NOT RUN（挂 `v0.45.0`）。不入核心分母。≠ 可上线 |
+| 收口范围 | scoped：核心套件 PGD-R0／01／05／06／07；不含 FUP（PGD-F01–F10）、SC 余臂、二期 `require`；FUP 挂 v0.41.0 |
+| 状态 | S5｜v0.4；功能合同已收口（2026-12-10，scoped：核心套件；一期仅 `off`／`warn`）。证据＝合入后跑次 [2026-12-10-v041-s5-core](../qa/uat/suites/doris-external-hive-partition-guard/runs/2026-12-10-v041-s5-core/report.md)（镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`）＋[收口记录](../reviews/2026-12-10-req0221-0222-s5-closure-record.md)。测试台核心 PASS WITH FINDINGS；FUP NOT RUN（挂 `v0.41.0`）。不入核心分母。≠ 可上线 |
 | 需求来源 | 委托人 2026-12-09 授权起草；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md) E7；承接 [2026-11-26 外部目录分区边界 Spike 证据评审](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md)；[评审记录](../reviews/2026-12-09-rowcap-partition-guard-suite-codex-review.md) |
 | 实施主体 | 预期：`webui/server/catalog-show.ts`（白名单）、`webui/server/catalog-database.ts`、`webui/server/schema-structure-batch.ts`、`webui/server/hive/partition-profile.ts`（复用三态）、`webui/server/proxy/mcp-proxy.ts`（`tools/call` 处理器内注入前快照挂载点）、`webui/server/proxy/answer-verifiability.ts`、`docs/specs/lucy-20261107-answer-verifiability-spec.md`（增补可选字段）（待开发授权后复核） |
 | 实施计划 | [Plan](../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) |

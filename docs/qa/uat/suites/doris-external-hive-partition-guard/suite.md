@@ -8,7 +8,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [正文](../../../../backlog/entries/REQ-0222-doris-external-catalog-hive-partition-guard.md) · [FUP](../doris-external-hive-partition-guard-fup/suite.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) |
 | 环境 | 隔离本机 Docker lab（Doris 外部 Catalog＋Hive 外表）；真实纯 MCP；无浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | 见 INDEX；核心 PASS WITH FINDINGS 支撑 S5 scoped；FUP 挂 v0.45.0；≠ 可上线 |
+| 结果 | 见 INDEX；核心 PASS WITH FINDINGS 支撑 S5 scoped；FUP 挂 v0.41.0；≠ 可上线 |
 
 ## 范围
 
