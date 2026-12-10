@@ -9,9 +9,12 @@ import {
   createMetricApi,
   deleteMetricApi,
   fetchMetricBindingOptions,
+  fetchMetricHealth,
   fetchMetrics,
   updateMetricApi,
   type MetricBindingOptions,
+  type MetricHealthIssue,
+  type MetricHealthReport,
   type MetricListResponse,
   type MetricUpsertPayload
 } from "../lib/metrics-api";
@@ -49,6 +52,7 @@ export function Metrics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bindingOptions, setBindingOptions] = useState<MetricBindingOptions | null>(null);
+  const [health, setHealth] = useState<MetricHealthReport | null>(null);
 
   // Local filter draft state (IME-safe, avoids URL-driven input lag)
   const [domainFilter, setDomainFilter] = useState("");
@@ -66,16 +70,18 @@ export function Metrics() {
     setLoading(true);
     setError(null);
     try {
-      const [listRes, bindRes] = await Promise.all([
+      const [listRes, bindRes, healthRes] = await Promise.all([
         fetchMetrics(),
         fetchMetricBindingOptions().catch(() => ({
           connections: [],
           degraded: true,
           message: "语义层候选项暂不可用，仍可保存纯口径草稿。"
-        }))
+        })),
+        fetchMetricHealth().catch(() => null)
       ]);
       setData(listRes);
       setBindingOptions(bindRes);
+      setHealth(healthRes);
     } catch (err) {
       setError(userFacingApiErrorMessage(err));
     } finally {
@@ -153,6 +159,16 @@ export function Metrics() {
     [data]
   );
 
+  const issuesByMetricId = useMemo(() => {
+    const map = new Map<string, MetricHealthIssue[]>();
+    for (const issue of health?.issues ?? []) {
+      const list = map.get(issue.metricId) ?? [];
+      list.push(issue);
+      map.set(issue.metricId, list);
+    }
+    return map;
+  }, [health]);
+
   const regionStatus: "pending" | "error" | "success" =
     loading && !data ? "pending" : error && !data ? "error" : "success";
 
@@ -174,6 +190,11 @@ export function Metrics() {
               <StatusPill tone="info" data-testid="metrics-count-bound">
                 已绑定 {data.counts.bound} 条
               </StatusPill>
+              {health && health.issues.length > 0 ? (
+                <StatusPill tone="warning" data-testid="metrics-health-warnings">
+                  引用健康告警 {health.issues.length} 项
+                </StatusPill>
+              ) : null}
             </>
           ) : undefined
         }
@@ -361,6 +382,9 @@ export function Metrics() {
                 {filteredItems.map((item) => {
                   const gov = GOVERNANCE_META[item.governance.status];
                   const bind = BINDING_META[item.binding.status];
+                  const rowIssues = issuesByMetricId.get(item.id) ?? [];
+                  const hasBrokenLink = rowIssues.some((i) => i.code !== "METRIC_SYNONYM_CONFLICT");
+                  const hasSynonymConflict = rowIssues.some((i) => i.code === "METRIC_SYNONYM_CONFLICT");
                   return (
                     <tr
                       key={item.id}
@@ -397,9 +421,37 @@ export function Metrics() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1">
-                          <StatusPill tone={bind.tone} size="xs">
-                            {bind.label}
-                          </StatusPill>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusPill tone={bind.tone} size="xs">
+                              {bind.label}
+                            </StatusPill>
+                            {hasBrokenLink ? (
+                              <StatusPill
+                                tone="warning"
+                                size="xs"
+                                title={rowIssues
+                                  .filter((i) => i.code !== "METRIC_SYNONYM_CONFLICT")
+                                  .map((i) => i.message)
+                                  .join("；")}
+                                data-testid={`metric-broken-link-${item.id}`}
+                              >
+                                引用异常
+                              </StatusPill>
+                            ) : null}
+                            {hasSynonymConflict ? (
+                              <StatusPill
+                                tone="warning"
+                                size="xs"
+                                title={rowIssues
+                                  .filter((i) => i.code === "METRIC_SYNONYM_CONFLICT")
+                                  .map((i) => i.message)
+                                  .join("；")}
+                                data-testid={`metric-synonym-conflict-${item.id}`}
+                              >
+                                同义词冲突
+                              </StatusPill>
+                            ) : null}
+                          </div>
                           {item.binding.source ? (
                             <span className="font-mono text-xs text-fg-muted" translate="no">
                               {item.binding.source}

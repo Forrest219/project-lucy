@@ -7,8 +7,8 @@
 | 版本 | v0.1-draft |
 | 撰写日期 | 2026-12-11 |
 | 基于材料 | [Spec 03](../specs/lucy-20261211-metric-binding-mcp-spec.md) v0.2-draft · [需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md) |
-| 状态 | S1｜v0.1-draft 实施计划已落盘（划入 Wave 2a 断链巡检 ＋ Wave 2b MCP 旁路工具，待 Wave 1 01+02 跑顺后再推进 S2）；未获开发授权；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 当前仅授权起草 Spec 与 Plan 文档；划入 Wave 2a/2b 后置，后续实施须在独立开发分支验证、禁止合入 `lucy-v0.41`。未获终稿确权（S2）与开发授权（S3）前禁止修改运行代码；不改 `lucy_query` 执行引擎与 KTX 上游源码，不阻断 `semantic-layer/` 发布 |
+| 状态 | S3｜Wave 2a（非阻断静态健康巡检）与 Wave 2b（MCP 旁路只读发现工具）已在独立分支 `feat/v0.50-metric-catalog` 实现并通过单测与静态门禁；尚未执行真机 Docker/Playwright UAT，≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 委托人于 2026-12-11 批准在独立开发分支 `feat/v0.50-metric-catalog` 实施 Wave 2，禁止合入 `lucy-v0.41`；不改 `lucy_query` 执行引擎与 KTX 上游源码，不阻断 `semantic-layer/` 发布 |
 | 验收 | Spec 03 SC-01–SC-12（巡检单测＋MCP Proxy 开关/ACL/预算/主路径集成测试＋门禁） |
 
 ## 目标

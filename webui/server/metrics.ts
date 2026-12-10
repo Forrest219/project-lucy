@@ -9,6 +9,7 @@ import {
 } from "../shared/metric-schema.js";
 import { actorIdFromRequest, requireOwnerForOps } from "./auth/guard.js";
 import { readCatalogYaml } from "./catalog-yaml-cache.js";
+import { checkMetricCatalogHealth, clearMetricChecksCache } from "./metric-checks.js";
 import {
   bulkUpsertDraftMetrics,
   createMetric,
@@ -466,6 +467,17 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     return reply.send({ ok: true, data });
   });
 
+  // 2b. GET /api/metrics/health — non-blocking static link & synonym health check (Admin & Ops read)
+  app.get("/api/metrics/health", async (_request, reply) => {
+    try {
+      const projectRoot = await resolveProjectRoot();
+      const data = await checkMetricCatalogHealth(projectRoot);
+      return reply.send({ ok: true, data });
+    } catch (error) {
+      return sendMetricError(reply, error);
+    }
+  });
+
   // 3. GET /api/metrics/:id — single metric detail (Admin & Ops read)
   app.get<{ Params: { id: string } }>("/api/metrics/:id", async (request, reply) => {
     try {
@@ -498,6 +510,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
         domainDisplayName: domain_display_name,
         actor: actorIdFromRequest(request)
       });
+      clearMetricChecksCache();
       return reply.status(201).send({ ok: true, data: { item } });
     } catch (error) {
       return sendMetricError(reply, error);
@@ -517,6 +530,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
         domainDisplayName: domain_display_name,
         actor: actorIdFromRequest(request)
       });
+      clearMetricChecksCache();
       return reply.send({ ok: true, data: { item } });
     } catch (error) {
       return sendMetricError(reply, error);
@@ -529,6 +543,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     try {
       const projectRoot = await resolveProjectRoot();
       const result = await deleteMetric(projectRoot, request.params.id);
+      clearMetricChecksCache();
       return reply.send({ ok: true, data: result });
     } catch (error) {
       return sendMetricError(reply, error);
@@ -581,6 +596,9 @@ export function registerMetricRoutes(app: FastifyInstance): void {
           conflictPolicy,
           actor: actorIdFromRequest(request)
         });
+        if (!dryRun) {
+          clearMetricChecksCache();
+        }
 
         return reply.send({ ok: true, data: result });
       } catch (error) {

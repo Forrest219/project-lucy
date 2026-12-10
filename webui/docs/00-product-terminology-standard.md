@@ -1119,15 +1119,17 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`conceptId`、`b
 
 Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`、`Explorer`、`Agent`、`Role`、`Token`、`Platform Explorer`、上述机器 ID、工具 ID、路径与 URL。
 
-### 4.18 指标清单（Metric Catalog / REQ-0240 & REQ-0241）
+### 4.18 指标清单（Metric Catalog / REQ-0240, REQ-0241 & REQ-0242）
 
 | 概念 / 英文 | 推荐中文（UI 可见） | 避免 / 禁用写法 | 说明 |
 |---|---|---|---|
 | Metric Catalog | 指标清单 | 指标库、指标中心、指标目录 | 侧栏「业务上下文」下的独立入口（`/metrics`） |
 | Status (`draft` / `certified` / `deprecated`) | 草稿 / 已认证 / 已弃用 | 未审核、正式版、下线 | 指标治理生命周期状态 |
 | Binding State (`unbound` / `bound` / `invalid`) | 待绑定 / 已绑定 / 无效绑定 | 未关联、已挂载、损坏 | 指标与底层数据/语义层度量的绑定状态 |
+| Metric Link Health | 指标引用健康度 | 断链阻断、语义层校验失败 | 只读静态巡检指标软引用（源表/量度/过滤段/维度）与同义词冲突，仅输出非阻断告警 |
+| Metric Sidecar Discovery | 指标旁路发现 | 指标执行引擎、强制口径路由 | 受 `LUCY_METRICS_MCP_ENABLED` 与既有 ACL 门控的只读 MCP 工具（`lucy_metric_search` / `lucy_metric_read`），仅服务已认证指标发现，不改查数主路径 |
 
-- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`。
+- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`、`lucy_metric_search`、`lucy_metric_read`、`LUCY_METRICS_MCP_ENABLED`。
 
 ## 5. 新术语登记流程
 

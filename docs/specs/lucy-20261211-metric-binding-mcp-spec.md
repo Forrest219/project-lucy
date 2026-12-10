@@ -6,13 +6,13 @@
 | 稳定 ID | REQ-0242（[需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md)） |
 | 版本 | v0.2-draft |
 | 日期 | 2026-12-11 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft 完整草案与配对 Plan 已落盘，待评审与委托人确权；未获开发授权；≠ 可上线 |
+| 阶段 | S3 |
+| 状态 | S3｜Wave 2a（非阻断静态健康巡检）与 Wave 2b（MCP 旁路只读发现工具）已在独立分支 `feat/v0.50-metric-catalog` 实现并通过单测与静态门禁；尚未执行真机 Docker/Playwright UAT，≠ 功能合同收口；≠ 可上线 |
 | 目标版本 | v0.50.0（P1 渐进能力，受 Feature Flag 控制） |
 | 配对 Plan | [`lucy-20261211-metric-binding-mcp-plan.md`](../plans/lucy-20261211-metric-binding-mcp-plan.md) |
 | 前置依赖 | REQ-0240 / Spec 01（[`lucy-20261211-metric-catalog-schema-spec.md`](lucy-20261211-metric-catalog-schema-spec.md)）、REQ-0241 / Spec 02（[`lucy-20261211-metric-webui-form-spec.md`](lucy-20261211-metric-webui-form-spec.md)） |
 | 实施主体 | Lucy：独立只读静态巡检器 `webui/server/metric-checks.ts` + `webui/server/proxy/` 旁路只读工具（`lucy_metric_search` / `lucy_metric_read`）。不改 `lucy_query` 协议与 KTX 源码 |
-| 授权边界 | 2026-12-11 委托人授权起草完整 Spec 与配对 Plan；未获终稿确权（S2）与开发授权（S3）前禁止修改运行代码 |
+| 授权边界 | 2026-12-11 委托人授权启动 Wave 2 落地开发（S3），在独立分支 `feat/v0.50-metric-catalog` 实施验证、禁止合入 `lucy-v0.41` |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「第一性原理：主路径可用性优先」；[`webui/config/data-qa-instructions.md`](../../webui/config/data-qa-instructions.md) `[C1a]/[C4]` |
 
 ## 闭口层级

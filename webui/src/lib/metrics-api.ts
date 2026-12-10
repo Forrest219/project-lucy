@@ -111,8 +111,40 @@ export function deleteMetricApi(id: string): Promise<{ deleted: true; id: string
   return apiDelete<{ deleted: true; id: string }>(`/api/metrics/${encodeURIComponent(id)}`);
 }
 
+export type MetricHealthCode =
+  | "METRIC_SOURCE_MISSING"
+  | "METRIC_MEASURE_REF_BROKEN"
+  | "METRIC_SEGMENT_BROKEN"
+  | "METRIC_DIMENSION_BROKEN"
+  | "METRIC_SYNONYM_CONFLICT";
+
+export type MetricHealthIssue = {
+  metricId: string;
+  code: MetricHealthCode;
+  severity: "warning";
+  message: string;
+  target?: string;
+};
+
+export type MetricHealthReport = {
+  checkedAt: string;
+  summary: {
+    total: number;
+    certified: number;
+    bound: number;
+    healthy: number;
+    brokenLink: number;
+    synonymConflict: number;
+  };
+  issues: MetricHealthIssue[];
+};
+
 export function fetchMetricBindingOptions(): Promise<MetricBindingOptions> {
   return apiGet<MetricBindingOptions>("/api/metrics/binding-options");
+}
+
+export function fetchMetricHealth(): Promise<MetricHealthReport> {
+  return apiGet<MetricHealthReport>("/api/metrics/health");
 }
 
 export function importMetricsCsvApi(payload: {
