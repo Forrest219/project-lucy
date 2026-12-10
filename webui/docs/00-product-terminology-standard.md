@@ -168,7 +168,7 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Enabled Tables | 启用表范围 | 启用的表 | 表白名单（主导航禁用）、白表、表白 | 控制进入语义层的表范围 |
 | Semantic Layer | 语义层 | semantic-layer | 语义图层 | 表、指标、维度、业务语义定义层 |
 | Semantic Modeling | 语义建模 | 语义模型 | 语义层维护 + 业务文档作为两个分组 | 建模活动概念词；涵盖结构化语义（YAML Overlay）与非结构化业务文档（Markdown Wiki）；原侧栏组名，2026-09-23 起组名改为「业务上下文」（Spec 144 v1.1） |
-| Business Context | 业务上下文 | 上下文中心、业务知识库（作导航组名） | 侧栏分组；下辖 语义资产 / 业务 Wiki / 业务 Skill（Spec 144 v1.1，原「语义建模」组更名） |
+| Business Context | 业务上下文 | 上下文中心、业务知识库（作导航组名） | 侧栏分组；下辖 语义资产 / 业务 Wiki / 业务 Skill / 指标清单（Spec 144 v1.1，原「语义建模」组更名；指标清单见 REQ-0240/0241） |
 | Semantic Asset | 语义资产 | 表语义资产、结构化 YAML 模型 | 表目录（主导航 / PageHeader 禁用） | 语义建模下的结构化 YAML 模型维护入口 |
 | Semantic Coverage | 语义覆盖 | 完成度（作 overview 主标签） | 分母 = 已启用 ∩ Manifest（`SourceSummary.enabled`）；不含未启用 Manifest 表（Spec 104） |
 | Enabled Scope Filter | 启用范围 | 白名单筛选 | Catalog 工具栏：已启用 / 全部 / 未启用 |
@@ -1118,6 +1118,16 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`conceptId`、`b
 **兼容边界：** `lucy_admin`、`lucy_ops_reader`、`lucy-ops`、`allow.ops`、`lucy_config` 现有机器标识保留；`lucy_all_enabled`、`lucy_usage_analysis`、`lucy-usage` 仅为架构 D4 的迁移方向，须另获实施授权并完成别名窗及升级预检。W-C 首次出口后，模板／种子／帮助／Agent 绑定区对外主称统一「全启用表」，Platform Explorer／平台探索为兼容旧称；存量客户已落盘 formal Role 的 `description` 不由 ensure 静默改写。
 
 Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`、`Explorer`、`Agent`、`Role`、`Token`、`Platform Explorer`、上述机器 ID、工具 ID、路径与 URL。
+
+### 4.18 指标清单（Metric Catalog / REQ-0240 & REQ-0241）
+
+| 概念 / 英文 | 推荐中文（UI 可见） | 避免 / 禁用写法 | 说明 |
+|---|---|---|---|
+| Metric Catalog | 指标清单 | 指标库、指标中心、指标目录 | 侧栏「业务上下文」下的独立入口（`/metrics`） |
+| Status (`draft` / `certified` / `deprecated`) | 草稿 / 已认证 / 已弃用 | 未审核、正式版、下线 | 指标治理生命周期状态 |
+| Binding State (`unbound` / `bound` / `invalid`) | 待绑定 / 已绑定 / 无效绑定 | 未关联、已挂载、损坏 | 指标与底层数据/语义层度量的绑定状态 |
+
+- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`。
 
 ## 5. 新术语登记流程
 

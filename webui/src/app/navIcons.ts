@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Sparkles,
   TableProperties,
+  Target,
   Terminal,
   Users,
   type LucideIcon
@@ -38,6 +39,7 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   catalog: Boxes,
   wiki: BookOpen,
   skills: Sparkles,
+  metrics: Target,
   publish: Rocket,
   history: History,
   evalCases: ClipboardList,
