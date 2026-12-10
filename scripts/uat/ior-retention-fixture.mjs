@@ -18,6 +18,8 @@
  *   t-verify     判定 T 夹具各行存亡与 Spec §2.4：序号表不变、security.sqlite 与保持现状表行数不减、
  *                悬挂追问保留。可加 --expect-new-inquiry（清理后已发新问询，检查序号高于原高水位）。
  *   t-clean      删除 T 夹具行与快照。
+ *   serial-ensure 补写问询序号回填标记（backfill_complete）：修复「负序号种子行在、标记缺失」导致的
+ *                /api/admin/audit/turns 500；t-seed／sc-seed 已自动调用，既有库可单独执行。
  *   sc-seed      Sc 规模种子：委托 seed-scale-audit-rows.mjs，默认 --profile obligation-365d；
  *                --migration-30d 改用 30 天规模副本（迁移计时；须用另一隔离栈，勿与 365d 同库）。
  *   sc-verify    Sc 判定：义务表每表行数＝期望（无一行被提前删除）、最旧义务日覆盖 ≥364 天、义务字段完整。
@@ -312,6 +314,34 @@ function positiveHighWater(db) {
   return max;
 }
 
+/**
+ * 产品 `backfillInquirySerials` 在「已有序号却无 backfill_complete 标记」时 fail-closed，
+ * 管理端 /api/admin/audit/turns（及 CSV）与新问询写入都会 500。本夹具的负序号种子行（不占高水位）
+ * 恰会触发该状态，故播种前把「回填已完成」的事实落成与产品一致的标记：
+ *   - 已有标记：不动；
+ *   - 无标记且仍有未编号问询（inquiry_no IS NULL）：拒绝，须先让产品完成一次回填（读一次问询列表或写一条问询）；
+ *   - 其余（空库／全部已编号）：高水位＝现有最大正序号，写入 backfill_complete=1。
+ */
+export function ensureSerialBackfillMarker(db) {
+  if (!hasTable(db, "inquiry_serial_meta")) return { changed: false, reason: "no_meta_table" };
+  const marked = db.prepare("SELECT 1 FROM inquiry_serial_meta WHERE key = 'backfill_complete'").get();
+  if (marked) return { changed: false, reason: "marker_present" };
+  for (const table of ["conversation_turns", "inferred_turns"]) {
+    if (!hasColumn(db, table, "inquiry_no")) continue;
+    const loose = db.prepare(`SELECT COUNT(*) c FROM ${table} WHERE inquiry_no IS NULL`).get().c;
+    if (loose > 0) {
+      throw new Error(`${table} 有 ${loose} 行未编号且产品回填标记缺失；先让产品完成一次回填（GET /api/admin/audit/turns 或写一条问询）再播种。`);
+    }
+  }
+  const highWater = positiveHighWater(db);
+  db.transaction(() => {
+    const put = db.prepare("INSERT INTO inquiry_serial_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+    put.run("high_water", String(highWater));
+    put.run("backfill_complete", "1");
+  })();
+  return { changed: true, highWater };
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const num = (v, d) => (v === undefined || v === true ? d : Number(v));
 
@@ -576,6 +606,7 @@ async function cmdTSeed(ctx) {
   const anchorMs = ctx.flags["anchor-ms"] ? Number(ctx.flags["anchor-ms"]) : Date.now();
   const margin = num(ctx.flags["margin-minutes"], 30);
   cleanTFixture(db);
+  ensureSerialBackfillMarker(db);
   const specs = [];
   db.transaction(() => buildTFixture(dbRecorder(db, specs), anchorMs, margin))();
   const snapshot = {
@@ -595,6 +626,12 @@ async function cmdTSeed(ctx) {
     anchor: iso(anchorMs), note: "364 天行在播种后约 23 小时内有效；其后请重新 t-seed",
     highWater: snapshot.highWater
   }));
+  return 0;
+}
+
+async function cmdSerialEnsure(ctx) {
+  const result = ensureSerialBackfillMarker(ctx.db);
+  console.log(JSON.stringify({ command: "serial-ensure", ok: true, ...result }));
   return 0;
 }
 
@@ -810,7 +847,7 @@ async function cmdScVerify(ctx) {
 export const USAGE = [
   "用法：node scripts/uat/ior-retention-fixture.mjs <命令> <目标> [参数]",
   `目标（必须显式，仅 IOR 隔离栈）：--compose-project ${DEFAULT_COMPOSE_PROJECT}｜--container <名>｜UAT_LUCY_CONTAINER｜UAT_LUCY_COMPOSE_PROJECT；写命令加 ${WRITE_CONFIRM}`,
-  "命令：t-seed｜t-backfill｜purge｜t-verify｜t-clean｜sc-seed｜sc-verify（详见文件头注释）"
+  "命令：t-seed｜t-backfill｜purge｜t-verify｜t-clean｜serial-ensure｜sc-seed｜sc-verify（详见文件头注释）"
 ].join("\n");
 
 export const COMMANDS = {
@@ -819,6 +856,7 @@ export const COMMANDS = {
   purge: { write: true, inside: cmdPurge },
   "t-verify": { write: false, inside: cmdTVerify },
   "t-clean": { write: true, inside: cmdTClean },
+  "serial-ensure": { write: true, inside: cmdSerialEnsure },
   "sc-seed": { write: true, host: seedScaleHost },
   "sc-verify": { write: false, inside: cmdScVerify }
 };

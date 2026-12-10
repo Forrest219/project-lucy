@@ -170,6 +170,7 @@ test("Sc＋Cap：义务表在默认上限下不被删；调低 trace 上限后�
   assert.match(r.stdout, /protected-old-traces-readable/);
 
   const conn = new Database(db, { readonly: true });
+  assert.equal(conn.prepare("SELECT value FROM inquiry_serial_meta WHERE key='backfill_complete'").get()?.value, "1", "sc-seed 须补回填标记");
   assert.equal(conn.prepare("SELECT COUNT(*) c FROM trace_events WHERE trace_id LIKE 'uat-scale-trace-%'").get().c, 365);
   assert.equal(conn.prepare("SELECT COUNT(*) c FROM trace_events WHERE trace_id LIKE 'uat-ior-cap-0%'").get().c, 30 * 2);
   assert.equal(conn.prepare("SELECT COUNT(*) c FROM trace_events WHERE trace_id LIKE 'uat-ior-cap-prot-%'").get().c, 3 * 2);
@@ -179,4 +180,35 @@ test("Sc＋Cap：义务表在默认上限下不被删；调低 trace 上限后�
   r = run(RETENTION, ["sc-verify", "--calls-per-day", "3"], db);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(run(CAP, ["cap-clean"], db).status, 0);
+}));
+
+test("序号标记：t-seed 后产品回填不再 fail-closed；serial-ensure 修复既有库；未编号问询时拒绝", { skip: !hasTsx }, () => withDb((db) => {
+  const productBackfill = (file) => spawnSync(process.execPath, ["--import", pathToFileURL(TSX).href, "--input-type=module", "-e",
+    `import Database from "better-sqlite3"; const { backfillInquirySerials } = await import(${JSON.stringify(SERVER + "admin/audit-inquiry-serial.ts")}); const d = new Database(${JSON.stringify(file)}); backfillInquirySerials(d); d.close();`
+  ], { cwd: WEBUI, encoding: "utf8" });
+  let r = run(RETENTION, ["t-seed"], db);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  let p = productBackfill(db);
+  assert.equal(p.status, 0, `产品回填不应 fail-closed：${p.stderr}`);
+  const conn = new Database(db);
+  assert.equal(conn.prepare("SELECT value FROM inquiry_serial_meta WHERE key='backfill_complete'").get()?.value, "1");
+
+  // 既有坏库：有序号、无标记 → 产品 fail-closed；serial-ensure 之后恢复
+  conn.prepare("DELETE FROM inquiry_serial_meta").run();
+  conn.close();
+  p = productBackfill(db);
+  assert.notEqual(p.status, 0);
+  assert.match(p.stderr, /backfill failed closed/);
+  r = run(RETENTION, ["serial-ensure"], db);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.equal(productBackfill(db).status, 0);
+
+  // 仍有未编号问询：拒绝补标记
+  const c2 = new Database(db);
+  c2.prepare("DELETE FROM inquiry_serial_meta").run();
+  c2.prepare("INSERT INTO conversation_turns (turn_id, session_id, user_id, question_summary, question_source, created_at) VALUES ('loose-1','s','u','q','reported_tool',?)").run(new Date().toISOString());
+  c2.close();
+  r = run(RETENTION, ["serial-ensure"], db);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, /未编号/);
 }));

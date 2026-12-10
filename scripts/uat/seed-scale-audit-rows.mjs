@@ -415,8 +415,28 @@ console.log("[inserter] 边界用例行已写入");
 // ---- 365 天义务表：按表回填各自的时间列（UAT-only，负序号不占高水位） ----------
 function padDay(day) { return String(day).padStart(4, "0"); }
 
+// 产品在「已有序号却无 backfill_complete 标记」时 fail-closed（问询列表／CSV 500、新问询写入失败）。
+// 负序号种子行会触发该状态，播种前按产品语义补写标记；仍有未编号问询时拒绝，须先让产品回填。
+function ensureSerialBackfillMarker() {
+  if (!hasTable("inquiry_serial_meta")) return;
+  if (db.prepare("SELECT 1 FROM inquiry_serial_meta WHERE key = 'backfill_complete'").get()) return;
+  let highWater = 0;
+  for (const table of ["conversation_turns", "inferred_turns"]) {
+    if (!hasTable(table)) continue;
+    const loose = db.prepare("SELECT COUNT(*) c FROM " + table + " WHERE inquiry_no IS NULL").get().c;
+    if (loose > 0) throw new Error(table + " 有 " + loose + " 行未编号且产品回填标记缺失；先让产品完成一次回填再播种。");
+    highWater = Math.max(highWater, Number(db.prepare("SELECT MAX(inquiry_no) m FROM " + table + " WHERE inquiry_no > 0").get().m || 0));
+  }
+  if (hasTable("inquiry_correlation_serial")) {
+    highWater = Math.max(highWater, Number(db.prepare("SELECT MAX(inquiry_no) m FROM inquiry_correlation_serial WHERE inquiry_no > 0").get().m || 0));
+  }
+  const put = db.prepare("INSERT INTO inquiry_serial_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+  db.transaction(() => { put.run("high_water", String(highWater)); put.run("backfill_complete", "1"); })();
+}
+
 function seedObligationRows() {
   if (OBLIGATION_DAYS <= 0) return;
+  ensureSerialBackfillMarker();
   const insTurn = db.prepare(
     "INSERT INTO conversation_turns (turn_id, session_id, user_id, platform, client, question_summary, question_source, created_at, follow_up_of, inquiry_no) "
     + "VALUES (?, ?, 'uat_agent_001', 'mcp', 'uat-seed', '义务表问询', 'reported_tool', ?, NULL, ?)");
