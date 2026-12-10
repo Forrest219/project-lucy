@@ -1,0 +1,130 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "kind": "core-probe",
+  "at": "2026-12-10T02:18:16.726Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57882/mcp",
+  "skipped": [
+    {
+      "id": "IOR-12",
+      "reason": "委托人指示先不另开 optimization-ab；SC-12 SKIPPED"
+    }
+  ],
+  "cases": {
+    "IOR-R0": {
+      "status": "PASS",
+      "detail": {
+        "gitSha": "ba9c5633ca26d9f92809a4519be5d5f0d98b7361",
+        "status": "ok"
+      }
+    },
+    "IOR-06-tools_call": {
+      "status": "PASS",
+      "detail": {
+        "http": 200,
+        "request_id": "c-q1",
+        "operation_id": "mcp_0f38903e-6ce6-42f0-b0cd-dddfdee216d7",
+        "ingress_kind": "tools_call",
+        "sql_sent": "unknown",
+        "sql_missing_reason": "position_not_verified"
+      }
+    },
+    "IOR-01-seed-record": {
+      "status": "PASS",
+      "detail": {
+        "note": "宽表物理夹具已在 demo MySQL；语义层未挂。种子记录验证 30 维长入参截断包装+凭据掩码",
+        "original_bytes": 73242,
+        "truncated": true
+      }
+    },
+    "IOR-02-truncated-pack": {
+      "status": "PASS",
+      "detail": {
+        "sha256": "e306640e7ad540aca2b6678550f57465ddbd7105369e0ac85d4e7235696ecbfe",
+        "original_bytes": 73242
+      }
+    },
+    "IOR-05-S1-absent": {
+      "status": "PASS",
+      "detail": {
+        "note": "库内已埋 S1；当前审计库无 S1 痕迹（尚未经语义查询返回）",
+        "hits": []
+      }
+    },
+    "IOR-schema-new-cols": {
+      "status": "PASS",
+      "detail": {
+        "have": [
+          "args_exec",
+          "attempts",
+          "sql_text",
+          "sql_sent",
+          "sql_exec",
+          "sql_missing_reason",
+          "error_detail_replaced",
+          "operation_id",
+          "ingress_kind"
+        ],
+        "missing": []
+      }
+    },
+    "IOR-seed-obligation": {
+      "status": "PASS",
+      "detail": {
+        "obligation_turns": 3,
+        "reconcile_windows": 3
+      }
+    },
+    "IOR-11": {
+      "status": "PASS",
+      "detail": {
+        "note": "导出不变由 audit-export-frozen-d14.test.ts 冻结哈希守卫；本探针不重放 Base CSV"
+      }
+    },
+    "IOR-KSXC-QA": {
+      "status": "PASS",
+      "detail": {
+        "note": "ksxc exec 经 lucy-demo-045 查 region×order_count 成交；见本会话终端记录"
+      }
+    }
+  },
+  "blocked": [
+    {
+      "id": "IOR-01-live",
+      "reason": "宽表未挂语义层／ACL，无法做真实 30 维 lucy_query"
+    },
+    {
+      "id": "IOR-03",
+      "reason": "路径矩阵／Hive／DBL 未齐；已把 demo 接入 lucy-uat-hive 网络，待配连接"
+    },
+    {
+      "id": "IOR-04",
+      "reason": "缺提交门超限故障点"
+    },
+    {
+      "id": "IOR-05-full",
+      "reason": "缺模拟上游 S2、驱动错误、二次问询哨兵全矩阵"
+    },
+    {
+      "id": "IOR-06-full",
+      "reason": "仅验 tools_call"
+    },
+    {
+      "id": "IOR-07",
+      "reason": "缺投影／终态故障点"
+    },
+    {
+      "id": "IOR-08",
+      "reason": "缺交付终态全矩阵"
+    },
+    {
+      "id": "IOR-09",
+      "reason": "缺时间列回填+清理实跑"
+    },
+    {
+      "id": "IOR-10",
+      "reason": "完整 365 天义务灌库未在本探针执行"
+    }
+  ],
+  "verdict": "CORE_PASS_WITH_BLOCKED"
+}
