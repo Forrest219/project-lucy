@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  FIXTURE_ENV, ISO_PROJECT, assertIsoProject, buildPathHooks, fixtureOverrideYaml, hashAdminPassword, isoNames, killAllowed, ktxCommands,
+  FIXTURE_ENV, ISO_PROJECT, assertIsoProject, buildHivePathHooks, buildPathHooks, fixtureOverrideYaml, hashAdminPassword, isoNames, killAllowed, ktxCommands,
   parseEnvFile, parseHostPort, renderExports, replaceAdminHash, shellQuote, unavailableHooks
 } from "../ior-iso-env.mjs";
 import { scryptSync, timingSafeEqual } from "node:crypto";
@@ -84,6 +84,10 @@ test("钩子 JSON：可配置项带真实 pre/post 命令；缓冲上限未生�
   assert.ok(Buffer.byteLength(JSON.stringify(overflow)) * 2 > Number(FIXTURE_ENV.LUCY_MCP_UPSTREAM_BODY_MAX_BYTES), "两份 SQL 的响应须超过缓冲上限");
   assert.equal(JSON.parse(hooks.IOR_F_SOURCE_AMBIGUITY).expectText, "ambiguous_field");
   assert.equal(Object.keys(unavailableHooks({ bufferCapApplied: true })).some((k) => k.includes("BUFFER")), false);
+  const hiveHooks = buildHivePathHooks({});
+  assert.equal(Object.keys(hiveHooks).length, 6);
+  assert.ok(!unavailableHooks({ bufferCapApplied: true, hiveReady: true, iorFixtures: true }).IOR_F_HIVE_DISPATCH_UNAVAILABLE);
+  assert.ok(unavailableHooks({ bufferCapApplied: true, hiveReady: true, iorFixtures: true }).IOR_F_CERTIFIED_ROUTE_UNAVAILABLE.includes("dbl_marker"));
 });
 
 test("ktxCommands 只作用于传入容器", () => {
@@ -98,6 +102,7 @@ test("fixtureOverrideYaml：钉镜像、开故障点、带夹具上限", () => {
   const y = fixtureOverrideYaml({ image: "sha256:abc", publicMcpUrl: "http://127.0.0.1:57892/mcp" });
   assert.match(y, /image: sha256:abc/);
   assert.match(y, /LUCY_AUDIT_TEST_FAULTS: "1"/);
+  assert.match(y, /LUCY_IOR_UAT_FIXTURES: "1"/);
   assert.match(y, /LUCY_MCP_UPSTREAM_BODY_MAX_BYTES: "1048576"/);
   assert.match(y, /LUCY_PROXY_UPSTREAM_TIMEOUT_MS: "30000"/);
   assert.match(y, /LUCY_BUDGET_AUTO_ESCAPE: "0"/);

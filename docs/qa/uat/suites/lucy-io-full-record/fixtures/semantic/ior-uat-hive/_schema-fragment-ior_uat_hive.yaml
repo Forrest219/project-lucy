@@ -1,0 +1,18 @@
+tables:
+  orders_part:
+    table: ior_uat_hive.orders_part
+    columns:
+      - name: order_id
+        type: number
+        pk: true
+        nullable: false
+      - name: region
+        type: string
+        nullable: false
+      - name: amount
+        type: number
+        nullable: true
+      - name: dt
+        type: string
+        nullable: false
+        partition: true

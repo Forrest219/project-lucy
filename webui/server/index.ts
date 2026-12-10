@@ -4660,6 +4660,8 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
+  registerIorUatFixtures();
   await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();
 

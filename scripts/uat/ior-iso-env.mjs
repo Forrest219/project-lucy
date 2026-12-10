@@ -29,6 +29,9 @@ import { randomBytes, scrypt } from "node:crypto";
 import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  HIVE_BADUSE, HIVE_CONN, HIVE_NET, HS2, onHiveNetwork, PART_DT, PHYSICAL, SOURCE
+} from "./ior-hive-fixture.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, "../..");
@@ -161,7 +164,76 @@ export function ktxCommands(lucyContainer) {
  * 可真实配置的：发送前失败、会话恢复重发、缓冲读取超限（需 stack-apply 的 1 MiB 上限）、发出后超时、选表歧义（字段级降级，见 note）。
  * 本栈无法配置的（认证路由、报表模板、Hive 系列）不出 JSON，而由 `unavailableHooks` 给出原因码。
  */
-export function buildPathHooks({ lucyContainer, bufferCapApplied = false, connectionId = "demo-mysql", ordersSource = "superstore_orders" } = {}) {
+export function hiveMountedInContainer(lucyContainer) {
+  if (!onHiveNetwork(lucyContainer)) return false;
+  try {
+    docker(["exec", lucyContainer, "sh", "-c", `grep -q '${HIVE_CONN}:' /data/lucy/ktx.yaml`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** IOR-03 Hive F-matrix（需 HS2 + mount 完成）。 */
+export function buildHivePathHooks({ hs2Container = HS2 } = {}) {
+  const pauseHs2 = `(sleep 1 && docker pause ${hs2Container}) &`;
+  const unpauseHs2 = `docker unpause ${hs2Container} 2>/dev/null; true`;
+  const queryArgs = (connectionId, withPartition) => ({
+    connectionId,
+    measures: [`${SOURCE}.order_count`],
+    filters: [
+      ...(withPartition ? [{ field: `${SOURCE}.dt`, op: "equals", value: PART_DT }] : []),
+      { field: `${SOURCE}.region`, op: "equals", value: "{{marker}}" }
+    ],
+    limit: 5
+  });
+  return {
+    IOR_F_HIVE_DISPATCH: {
+      tool: "lucy_query",
+      arguments: queryArgs(HIVE_CONN, true),
+      dbl: "hive",
+      expect: { sql_sent: ["yes"], sql_exec: ["ok"] }
+    },
+    IOR_F_HIVE_GATE_REJECT: {
+      tool: "lucy_query",
+      arguments: queryArgs(HIVE_CONN, false),
+      dbl: "hive",
+      expectText: "hive_partition_predicate_required",
+      expect: { sql_sent: ["no"], sql_exec: ["not_executed"] }
+    },
+    IOR_F_HIVE_EXPLAIN: {
+      tool: "lucy_explain_query",
+      arguments: queryArgs(HIVE_CONN, true),
+      dbl: "hive",
+      expect: { sql_sent: ["no"], sql_exec: ["not_executed"] }
+    },
+    IOR_F_HIVE_DISCONNECT: {
+      tool: "lucy_query",
+      arguments: queryArgs(HIVE_CONN, true),
+      dbl: "hive",
+      preCmd: pauseHs2,
+      postCmd: unpauseHs2,
+      note: "pause HS2 约 1s 后触发发出 ExecuteStatement 后断连类失败",
+      expect: { sql_sent: ["unknown", "yes"], sql_exec: ["unknown", "failed"] }
+    },
+    IOR_F_HIVE_USE_FAIL: {
+      tool: "lucy_query",
+      arguments: queryArgs(HIVE_BADUSE, true),
+      dbl: "hive",
+      expect: { sql_sent: ["no"], sql_exec: ["not_executed"] },
+      note: "default_database=ior_uat_hive_no_such_db；USE 失败，不发目标语句"
+    },
+    IOR_F_CERTIFIED_HIVE: {
+      tool: "lucy_certified_route",
+      arguments: { routeId: "ior_uat_hive_orders" },
+      dbl: "hive",
+      expect: { sql_sent: ["yes"], sql_exec: ["ok"] },
+      note: "需 LUCY_IOR_UAT_FIXTURES=1 启动路径注册；静态 route 无 {{marker}}，HS2 日志 oracle 用 route 表名"
+    }
+  };
+}
+
+export function buildPathHooks({ lucyContainer, bufferCapApplied = false, hiveReady = false, connectionId = "demo-mysql", ordersSource = "superstore_orders" } = {}) {
   const k = ktxCommands(lucyContainer);
   const base = { connectionId, measures: [`${ordersSource}.order_count`], limit: 5 };
   const ambiguousField = { ...base, dimensions: [{ field: "region" }] };
@@ -201,6 +273,7 @@ export function buildPathHooks({ lucyContainer, bufferCapApplied = false, connec
       note: "字段级歧义（region 同时在 orders 与 people）。表级 source_ambiguity_gate 在 demo 角色下被 ACL explicit_table_required 先拦，本栈不可达；故此例只证明「歧义被拒且不发库」"
     }
   };
+  if (hiveReady) Object.assign(hooks, buildHivePathHooks({}));
   if (bufferCapApplied) {
     hooks.IOR_F_BUFFER_OVERFLOW = {
       tool: "lucy_query",
@@ -214,22 +287,30 @@ export function buildPathHooks({ lucyContainer, bufferCapApplied = false, connec
 }
 
 /** 本栈无法真实配置的钩子与原因（runner 以 `<IOR_F_*>_UNAVAILABLE` 读取，记 BLOCKED 并写明原因）。 */
-export function unavailableHooks({ bufferCapApplied = false } = {}) {
-  const noRoute = "no_certified_route_registered:产品未在启动路径调用 registerCertifiedRoute，demo_agent 角色亦不可见该工具（tools/list 无 lucy_certified_route）";
-  const noTemplate = "no_report_template_registered:产品未在启动路径调用 registerReportTemplate，tools/list 无 lucy_report_template";
-  const noHive = "no_hiveserver2_in_isolated_stack:隔离栈只有 demo-mysql，无 HiveServer2 连接（lucy-uat-hive-hs2 是独立栈，未接入 lucy-ior-uat 的 ktx.yaml）";
+export function unavailableHooks({ bufferCapApplied = false, hiveReady = false, iorFixtures = false } = {}) {
+  const noRoute = iorFixtures
+    ? "certified_route_dbl_marker:已用 LUCY_IOR_UAT_FIXTURES=1 注册路由，但认证/模板 query 为静态，无法嵌入 IOR-03 的 {{marker}} 供 DBL grep"
+    : "no_certified_route_registered:未设 LUCY_IOR_UAT_FIXTURES=1；启动路径无 registerCertifiedRoute";
+  const noTemplate = iorFixtures
+    ? "certified_route_dbl_marker:同认证路由（静态 template query）"
+    : "no_report_template_registered:未设 LUCY_IOR_UAT_FIXTURES=1；tools/list 无 lucy_report_template";
+  const noHive = hiveReady
+    ? ""
+    : "no_hiveserver2_in_isolated_stack:跑 `node scripts/uat/ior-iso-env.mjs hive-attach`（接入 lucy-uat-hive 网络、bootstrap、mount）";
   const out = {
     IOR_F_CERTIFIED_ROUTE_UNAVAILABLE: noRoute,
-    IOR_F_REPORT_TEMPLATE_UNAVAILABLE: noTemplate,
-    IOR_F_HIVE_DISPATCH_UNAVAILABLE: noHive,
-    IOR_F_HIVE_GATE_REJECT_UNAVAILABLE: noHive,
-    IOR_F_HIVE_EXPLAIN_UNAVAILABLE: noHive,
-    IOR_F_CERTIFIED_HIVE_UNAVAILABLE: `${noRoute}；${noHive}`,
-    IOR_F_HIVE_DISCONNECT_UNAVAILABLE: noHive,
-    IOR_F_HIVE_USE_FAIL_UNAVAILABLE: noHive
+    IOR_F_REPORT_TEMPLATE_UNAVAILABLE: noTemplate
   };
+  if (!hiveReady) {
+    out.IOR_F_HIVE_DISPATCH_UNAVAILABLE = noHive;
+    out.IOR_F_HIVE_GATE_REJECT_UNAVAILABLE = noHive;
+    out.IOR_F_HIVE_EXPLAIN_UNAVAILABLE = noHive;
+    out.IOR_F_CERTIFIED_HIVE_UNAVAILABLE = iorFixtures ? noHive : `no_certified_route_registered；${noHive}`;
+    out.IOR_F_HIVE_DISCONNECT_UNAVAILABLE = noHive;
+    out.IOR_F_HIVE_USE_FAIL_UNAVAILABLE = noHive;
+  }
   if (!bufferCapApplied) out.IOR_F_BUFFER_OVERFLOW_UNAVAILABLE = "buffer_cap_not_applied:先执行 `node scripts/uat/ior-iso-env.mjs stack-apply`";
-  return out;
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
 }
 
 export function fixtureOverrideYaml({ image, publicMcpUrl, env = FIXTURE_ENV }) {
@@ -238,6 +319,7 @@ export function fixtureOverrideYaml({ image, publicMcpUrl, env = FIXTURE_ENV }) 
   lines.push("    environment:");
   if (publicMcpUrl) lines.push(`      LUCY_PUBLIC_MCP_URL: ${JSON.stringify(publicMcpUrl)}`);
   lines.push('      LUCY_AUDIT_TEST_FAULTS: "1"');
+  lines.push('      LUCY_IOR_UAT_FIXTURES: "1"');
   for (const [k, v] of Object.entries(env)) lines.push(`      ${k}: ${JSON.stringify(v)}`);
   return `${lines.join("\n")}\n`;
 }
@@ -319,6 +401,8 @@ export async function buildEnv({ project = ISO_PROJECT, withAdmin = true } = {})
   const stack = inspectStack(project);
   if (!stack.present) throw new Error(`隔离栈 ${project} 未运行（或容器项目标签不符）；先按 inbox/ior-s5-rebuild/iso-up.log 的方式起栈`);
   const cap = bufferCapApplied(stack);
+  const hiveReady = hiveMountedInContainer(stack.lucy);
+  const iorFixtures = stack.env.LUCY_IOR_UAT_FIXTURES === "1";
   const mig = migrationStatus();
   const vars = {
     LUCY_WEBUI: `http://127.0.0.1:${stack.webuiPort}`,
@@ -341,7 +425,12 @@ export async function buildEnv({ project = ISO_PROJECT, withAdmin = true } = {})
     IOR_SSE_HOLD_MS: "55000",
     IOR_X_UPSTREAM_TIMEOUT_MS: "120000",
     IOR_MIGRATION_CONTAINER: mig.present && mig.status === "running" ? mig.lucy : "",
-    IOR_MIGRATION_MCP: mig.present && mig.status === "running" ? `http://127.0.0.1:${MIGRATION_PORTS.mcp}/mcp` : ""
+    IOR_MIGRATION_MCP: mig.present && mig.status === "running" ? `http://127.0.0.1:${MIGRATION_PORTS.mcp}/mcp` : "",
+    IOR_HIVE_CONTAINER: HS2,
+    IOR_HIVE_NET: HIVE_NET,
+    IOR_HIVE_CONNECTION: HIVE_CONN,
+    IOR_HIVE_SOURCE: SOURCE,
+    IOR_HIVE_PHYSICAL: PHYSICAL
   };
   // IOR-05 ②⑥：叠加层 docker-compose.ior-uat.yml 给容器加了 host.docker.internal 主机别名＝S2 路由可用（镜像还须含 upstreamRoute 故障点，见 check）
   if (stack.extraHosts.includes("host.docker.internal")) {
@@ -354,13 +443,17 @@ export async function buildEnv({ project = ISO_PROJECT, withAdmin = true } = {})
   const k = ktxCommands(stack.lucy);
   vars.IOR_X_PAUSE_UPSTREAM_CMD = k.pause;
   vars.IOR_X_RESUME_CMD = k.resume;
-  Object.assign(vars, buildPathHooks({ lucyContainer: stack.lucy, bufferCapApplied: cap }), unavailableHooks({ bufferCapApplied: cap }));
+  Object.assign(
+    vars,
+    buildPathHooks({ lucyContainer: stack.lucy, bufferCapApplied: cap, hiveReady }),
+    unavailableHooks({ bufferCapApplied: cap, hiveReady, iorFixtures })
+  );
   const notes = [];
   if (withAdmin) {
     const admin = await ensureAdmin(stack).catch((e) => { notes.push(`admin:${e.message}`); return null; });
     if (admin) { vars.LUCY_ADMIN_ID = admin.id; vars.LUCY_ADMIN_PASSWORD = admin.password; }
   }
-  return { vars, stack, notes, bufferCapApplied: cap, migration: mig };
+  return { vars, stack, notes, bufferCapApplied: cap, hiveReady, iorFixtures, migration: mig };
 }
 
 // ── 子命令 ──────────────────────────────────────────────────────────────────
@@ -418,8 +511,28 @@ function cmdMigrationDown() {
   return r.status ?? 1;
 }
 
+async function cmdHiveAttach() {
+  const stack = inspectStack(ISO_PROJECT);
+  if (!stack.present) throw new Error("隔离栈未运行");
+  assertIsoProject(stack.project);
+  const admin = await ensureAdmin(stack).catch(() => null);
+  const env = {
+    ...process.env,
+    IOR_LUCY_CONTAINER: stack.lucy,
+    LUCY_WEBUI: `http://127.0.0.1:${stack.webuiPort}`,
+    ...(admin ? { LUCY_ADMIN_ID: admin.id, LUCY_ADMIN_PASSWORD: admin.password } : {})
+  };
+  const run = (args) => spawnSync(process.execPath, [path.join(HERE, "ior-hive-fixture.mjs"), ...args], { stdio: "inherit", env });
+  run(["network-join"]);
+  run(["bootstrap"]);
+  const m = run(["mount"]);
+  if (m.status !== 0) throw new Error("ior-hive-fixture mount 失败");
+  console.error(`[ior-iso-env] hive-attach 完成：${PHYSICAL} @ ${HIVE_CONN}（HS2 ${HS2}）`);
+  return 0;
+}
+
 async function cmdCheck() {
-  const { vars, stack, notes, bufferCapApplied: cap, migration } = await buildEnv({});
+  const { vars, stack, notes, bufferCapApplied: cap, hiveReady, migration } = await buildEnv({});
   const rows = [];
   const add = (name, ok, detail) => rows.push({ name, ok, detail });
   add("stack_healthy", stack.health === "healthy", stack.health);
@@ -436,9 +549,14 @@ async function cmdCheck() {
   add("s2_route_overlay", vars.IOR_S2_ROUTED === "1", vars.IOR_S2_ROUTED === "1" ? "host.docker.internal 已挂；镜像须含 upstreamRoute 故障点（跑 ior-s2-route.mjs check 复核）" : "容器无 host.docker.internal 别名；跑 stack-apply（叠加 docker-compose.ior-uat.yml）");
   add("allow_kill_authorized", vars.IOR_ALLOW_KILL === "1", vars.IOR_ALLOW_KILL ?? "no");
   add("migration_replica", Boolean(vars.IOR_MIGRATION_CONTAINER), migration.present ? migration.status : "absent；跑 migration-up");
+  add("hive_network", onHiveNetwork(stack.lucy), onHiveNetwork(stack.lucy) ? HIVE_NET : `缺 ${HIVE_NET}；stack-apply 或 hive-attach`);
+  add("hive_fixture_mounted", hiveReady, hiveReady ? `${HIVE_CONN}→${PHYSICAL}` : "跑 hive-attach");
+  add("ior_uat_fixtures_env", stack.env.LUCY_IOR_UAT_FIXTURES === "1", stack.env.LUCY_IOR_UAT_FIXTURES ?? "(unset)；stack-apply");
   for (const row of rows) console.log(`${row.ok ? "OK  " : "MISS"}  ${row.name}  ${row.detail}`);
   console.log("UNAVAILABLE（本栈无法真实配置，runner 记 BLOCKED 并写原因）：");
-  for (const [k, v] of Object.entries(unavailableHooks({ bufferCapApplied: cap }))) console.log(`  ${k.replace(/_UNAVAILABLE$/, "")}  ${v}`);
+  for (const [k, v] of Object.entries(unavailableHooks({ bufferCapApplied: cap, hiveReady, iorFixtures: stack.env.LUCY_IOR_UAT_FIXTURES === "1" }))) {
+    console.log(`  ${k.replace(/_UNAVAILABLE$/, "")}  ${v}`);
+  }
   return rows.every((r) => r.ok) ? 0 : 1;
 }
 
@@ -479,11 +597,12 @@ export async function main(argv) {
     return 0;
   }
   if (cmd === "stack-apply") return cmdStackApply();
+  if (cmd === "hive-attach") return cmdHiveAttach();
   if (cmd === "restart") return cmdRestart();
   if (cmd === "migration-up") return cmdMigrationUp();
   if (cmd === "migration-down") return cmdMigrationDown();
   if (cmd === "run") return cmdRun(rest);
-  console.error("usage: ior-iso-env.mjs [print|check|admin|stack-apply|restart|migration-up|migration-down|run -- <runner args>]");
+  console.error("usage: ior-iso-env.mjs [print|check|admin|stack-apply|hive-attach|restart|migration-up|migration-down|run -- <runner args>]");
   return 2;
 }
 

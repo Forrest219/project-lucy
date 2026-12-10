@@ -1,0 +1,19 @@
+# REQ-0219 IOR-03 — merge into webui/config/access.yaml roles.demo_readonly.allow
+roles:
+  demo_readonly:
+    allow:
+      connections:
+        - ior-uat-hive
+        - ior-uat-hive-baduse
+      tableSelectors:
+        - connection: ior-uat-hive
+          schema: ior_uat_hive
+          names:
+            - orders_part
+        - connection: ior-uat-hive-baduse
+          schema: ior_uat_hive
+          names:
+            - orders_part
+      tools:
+        - lucy_certified_route
+        - lucy_report_template

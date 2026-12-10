@@ -1,0 +1,20 @@
+name: ior_uat_hive_orders_part
+
+grain:
+  - order_id
+
+columns:
+  - name: dt
+    type: string
+    descriptions:
+      db: 分区键 dt
+      ai: Hive partition key (string), required for partition gate.
+
+measures:
+  - name: order_count
+    expr: count(order_id)
+    description: 行数。IOR-03 Hive 夹具，无业务口径。
+
+  - name: total_amount
+    expr: sum(amount)
+    description: 金额合计。IOR 夹具。

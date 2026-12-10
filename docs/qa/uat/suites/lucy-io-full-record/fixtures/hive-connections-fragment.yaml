@@ -1,0 +1,26 @@
+# REQ-0219 IOR-03 — merge into webui/config/hive-connections.yaml (connections map only).
+# Host must resolve from the isolation Lucy container on network `lucy-uat-hive`.
+version: 1
+connections:
+  ior-uat-hive:
+    host: lucy-uat-hive-hs2
+    port: 10000
+    transport: tcp
+    auth:
+      kind: none
+    default_database: ior_uat_hive
+    allowed_databases:
+      - ior_uat_hive
+    enabled_tables:
+      - ior_uat_hive.orders_part
+  ior-uat-hive-baduse:
+    host: lucy-uat-hive-hs2
+    port: 10000
+    transport: tcp
+    auth:
+      kind: none
+    default_database: ior_uat_hive_no_such_db
+    allowed_databases:
+      - ior_uat_hive
+    enabled_tables:
+      - ior_uat_hive.orders_part

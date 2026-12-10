@@ -12,6 +12,7 @@
 #   LUCY_UAT_LOG_REDACT_PREFIXES    SC-05 mitigation: KTX daemon stdout is masked for these literal prefixes
 #                                   (`<prefix>[A-Za-z0-9_]*` -> `[REDACTED_UAT_SENTINEL]`). Needs LUCY_AUDIT_TEST_FAULTS=1.
 #                                   Override with an empty value to run IOR-05 without the mitigation.
+#   lucy-uat-hive network           attaches Lucy to the shared local HiveServer2 stack (lucy-uat-hive-hs2).
 #
 # Then run the suite with:  IOR_S2_ROUTED=1 IOR_ALLOW_KILL=1 UAT_LUCY_CONTAINER=lucy-ior-uat-lucy-1 ...
 services:
@@ -22,3 +23,11 @@ services:
       LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57892/mcp}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - lucy-uat-hive
+
+networks:
+  lucy-uat-hive:
+    external: true
+    name: lucy-uat-hive
