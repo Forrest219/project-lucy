@@ -48,22 +48,47 @@ describe("REQ-0219 A3 §2.2 — SQL 三字段路径矩阵", () => {
     expect(fields.sqlExec).toBe("not_applicable");
   });
 
-  it("lucy_query（KTX 路径）: sql_text 位置未验证、sql_sent=unknown、sql_exec=unknown", () => {
-    // 步骤 0 未做 → KTX_SQL_POSITION_TABLE 为空 → position_not_verified
-    // §2.2 KTX 行：无数据库侧证据 → sql_sent/sql_exec 一律 unknown（P1-1）
-    expect(KTX_SQL_POSITION_TABLE["lucy_query"]).toBeUndefined();
-    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok" });
-    expect(fields.sqlText).toBeNull();
-    expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
-    // KTX 路径无数据库侧证据，不得由 outcome 推断
+  const KTX_OK = (sql: unknown) => ({
+    jsonrpc: "2.0",
+    id: 1,
+    result: { isError: false, content: [{ type: "text", text: "{}" }], structuredContent: { sql, rows: [[1]] } }
+  });
+
+  it("lucy_query（KTX 0.16.0 成功）: sql_text 取 result.structuredContent.sql；sql_sent/sql_exec 仍 unknown", () => {
+    // 附录 A.2：位置锁定；KTX 路径无数据库侧证据（P1-1）
+    expect(KTX_SQL_POSITION_TABLE["lucy_query"]?.["0.16."]).toBe("structuredContent.sql");
+    const sql = "SELECT 1 AS n";
+    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok", ktxVersion: "0.16.0", ktxResponse: KTX_OK(sql) });
+    expect(fields.sqlText?.text).toBe(sql);
+    expect(fields.sqlMissingReason).toBeUndefined();
     expect(fields.sqlSent).toBe("unknown");
     expect(fields.sqlExec).toBe("unknown");
   });
 
-  it("lucy_query 失败（KTX 路径）: sql_sent=unknown、sql_exec=unknown（无数据库侧证据）", () => {
-    // §2.2 KTX 行：outcome=error、isDbError 均不构成数据库侧证据
-    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "error" });
-    expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
+  it("lucy_query 位置锁定后不回退：result.sql／文本块 sql 不作取值位置", () => {
+    const decoy = {
+      jsonrpc: "2.0", id: 1,
+      result: { sql: "SELECT decoy", content: [{ type: "text", text: JSON.stringify({ sql: "SELECT decoy2" }) }], structuredContent: { rows: [["sql"]] } }
+    };
+    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok", ktxVersion: "0.16.0", ktxResponse: decoy });
+    expect(fields.sqlText).toBeNull();
+    expect(fields.sqlMissingReason).toBe<SqlMissingReason>("upstream_no_sql");
+  });
+
+  it("lucy_query 其他 KTX 版本／版本未知: position_not_verified（不猜位置）", () => {
+    for (const ktxVersion of ["0.17.0", "unknown", ""]) {
+      const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok", ktxVersion, ktxResponse: KTX_OK("SELECT 1") });
+      expect(fields.sqlText).toBeNull();
+      expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
+    }
+  });
+
+  it("lucy_query 失败（KTX 0.16.0，无 structuredContent）: upstream_no_sql、sql_sent/sql_exec=unknown", () => {
+    // 附录 A.3：isError 加纯文本，无 sql；outcome=error 不构成数据库侧证据
+    const errBody = { jsonrpc: "2.0", id: 1, result: { isError: true, content: [{ type: "text", text: "boom" }] } };
+    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "error", ktxVersion: "0.16.0", ktxResponse: errBody });
+    expect(fields.sqlText).toBeNull();
+    expect(fields.sqlMissingReason).toBe<SqlMissingReason>("upstream_no_sql");
     expect(fields.sqlSent).toBe("unknown");
     expect(fields.sqlExec).toBe("unknown");
   });
@@ -173,13 +198,14 @@ describe("REQ-0219 A3 §2.2 — SQL 三字段路径矩阵", () => {
     expect(Buffer.byteLength(fields.sqlText!.text, "utf8")).toBeLessThanOrEqual(AUDIT_SQL_MAX_BYTES);
   });
 
-  it("内部路由（forwardAuthorizedLucyQuery 走 KTX）: sql_sent=unknown（无数据库侧证据）", () => {
-    // lucy_certified_route / lucy_report_template 走 forwardAuthorizedLucyQuery
-    // 实际目标 KTX → 按 KTX 路径规则（无数据库侧证据，一律 unknown）
-    const fields = observeSqlFields({ toolName: "lucy_certified_route", outcome: "ok" });
-    expect(fields.sqlMissingReason).toBe<SqlMissingReason>("position_not_verified");
-    expect(fields.sqlSent).toBe("unknown");
-    expect(fields.sqlExec).toBe("unknown");
+  it("内部路由（forwardAuthorizedLucyQuery 走 KTX）: 同样取 structuredContent.sql，sql_sent=unknown", () => {
+    // lucy_certified_route / lucy_report_template 走 forwardAuthorizedLucyQuery → 按 KTX 路径规则
+    for (const toolName of ["lucy_certified_route", "lucy_report_template"]) {
+      const fields = observeSqlFields({ toolName, outcome: "ok", ktxVersion: "0.16.0", ktxResponse: KTX_OK("SELECT 2") });
+      expect(fields.sqlText?.text).toBe("SELECT 2");
+      expect(fields.sqlSent).toBe("unknown");
+      expect(fields.sqlExec).toBe("unknown");
+    }
   });
 
   it("lucy_read_source 被拒（denied）: not_applicable（工具本身无 SQL）", () => {
@@ -416,24 +442,19 @@ describe("REQ-0219 A3 §2.1 — answer_verifiability 逐字段重建（extractAv
 
 // ─── KTX_SQL_POSITION_TABLE 可配置性验证 ──────────────────────────────────────
 
-describe("REQ-0219 A3 — KTX SQL 位置表（步骤 0 实测后填写）", () => {
+describe("REQ-0219 A3 — KTX SQL 位置表（附录 A.2 已锁定 0.16.）", () => {
 
-  it("步骤 0 未做：所有已知 SQL 工具默认 position_not_verified", () => {
-    for (const tool of ["lucy_query", "lucy_explain_query", "lucy_certified_route", "lucy_report_template"]) {
-      const entry = (KTX_SQL_POSITION_TABLE[tool] ?? {})[""] ?? "unavailable";
-      expect(entry).toBe("unavailable");
+  it("0.16. 锁定 lucy_query／lucy_certified_route／lucy_report_template；lucy_explain_query 不入表", () => {
+    for (const tool of ["lucy_query", "lucy_certified_route", "lucy_report_template"]) {
+      expect(KTX_SQL_POSITION_TABLE[tool]?.["0.16."]).toBe("structuredContent.sql");
     }
+    expect(KTX_SQL_POSITION_TABLE["lucy_explain_query"]).toBeUndefined();
   });
 
-  it("位置表为空：不回退到任意 sql 键（sql_text 明确为 null）", () => {
-    // D8：未锁定位置的工具记缺失原因，不回退到任意 sql 键
-    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok" });
-    // sql_text 一定为 null（不猜测位置）
+  it("未提供 ktxResponse：sql_text 为 null（不猜测）", () => {
+    const fields = observeSqlFields({ toolName: "lucy_query", outcome: "ok", ktxVersion: "0.16.0" });
     expect(fields.sqlText).toBeNull();
-    // 缺失原因明确
-    expect(fields.sqlMissingReason).toBeDefined();
-    expect(["position_not_verified", "tool_not_applicable", "denied_before_upstream", "upstream_no_sql", "buffer_overflow", "hive_sql_from_args"])
-      .toContain(fields.sqlMissingReason);
+    expect(fields.sqlMissingReason).toBe<SqlMissingReason>("upstream_no_sql");
   });
 });
 

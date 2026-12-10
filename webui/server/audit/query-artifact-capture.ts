@@ -117,24 +117,45 @@ export function captureQueryPayload(options: {
 /**
  * REQ-0219 D8 — `sql_text` 只取 KTX 编译回显的固定位置。
  *
- * 步骤 0（Docker 实测）尚未完成，所有工具默认 `position_not_verified`。
- * 实测后按工具 + KTX 版本范围补充此表，不再是 `unavailable`。
+ * 位置按 Spec 附录 A.2 锁定（静态源码证据，KTX 0.16.0）：`result.structuredContent.sql`，
+ * 取 KTX **原始**响应（Lucy 改写／AV 装配之前）。不回退到 `result.sql`、文本块 `.sql`
+ * 或任意 `sql` 键。其他 KTX 版本未锁定，须重做步骤 0 并扩此表。
+ * `lucy_explain_query` 由 Lucy 本地服务、不经 KTX 编译（附录 A.2），故不入表。
  *
- * 表结构：toolName → KTX 版本前缀（"" 表示任意） → 提取路径标识
- * 提取路径标识仅供调试，实际提取由 `extractKtxSqlAtPosition` 执行。
+ * 表结构：toolName → KTX 版本前缀（"" 表示任意） → 提取路径标识。
  */
 export const KTX_SQL_POSITION_TABLE: Readonly<
   Record<string, Record<string, "structuredContent.sql" | "unavailable">>
 > = {
-  // After Docker step-0 verification, fill entries like:
-  // lucy_query: { "": "structuredContent.sql" }
-  // lucy_explain_query: { "": "structuredContent.sql" }
-  // etc.
+  lucy_query: { "0.16.": "structuredContent.sql" },
+  lucy_certified_route: { "0.16.": "structuredContent.sql" },
+  lucy_report_template: { "0.16.": "structuredContent.sql" }
 };
+
+/** 按工具与 KTX 版本查位置表；版本未知／未锁定 → "unavailable"。 */
+function lookupKtxSqlPosition(toolName: string, ktxVersion: string | undefined): "structuredContent.sql" | "unavailable" {
+  const entries = Object.hasOwn(KTX_SQL_POSITION_TABLE, toolName) ? KTX_SQL_POSITION_TABLE[toolName] : undefined;
+  if (!entries) return "unavailable";
+  if (entries[""]) return entries[""];
+  const version = ktxVersion?.trim();
+  if (!version) return "unavailable";
+  for (const [prefix, position] of Object.entries(entries)) {
+    if (prefix && version.startsWith(prefix)) return position;
+  }
+  return "unavailable";
+}
+
+/** 只读 `result.structuredContent.sql`（附录 A.2），不做任何回退。 */
+function extractKtxSqlAtPosition(ktxResponse: unknown): string | undefined {
+  const root = asRecord(ktxResponse);
+  const structured = asRecord(asRecord(root?.result)?.structuredContent);
+  const sql = structured?.sql;
+  return typeof sql === "string" && sql.trim() ? sql : undefined;
+}
 
 /** REQ-0219 D8 — `sql_text` 缺失原因。 */
 export type SqlMissingReason =
-  | "position_not_verified"    // 步骤 0 未做，不可得
+  | "position_not_verified"    // 该工具／KTX 版本的位置未锁定，不可得
   | "tool_not_applicable"      // 无 SQL 工具（read_source、catalog 等）
   | "denied_before_upstream"   // 请求被拒，未到达上游
   | "upstream_no_sql"          // 上游响应存在但未携带 SQL
@@ -187,6 +208,10 @@ export function observeSqlFields(options: {
   hiveTargetStatementState?: "sent" | "not_sent" | "unknown";
   hiveSql?: string;
   bufferOverflow?: boolean;
+  /** KTX 原始 JSON-RPC 响应（解析后，Lucy 改写之前）；KTX 路径 `sql_text` 唯一来源。 */
+  ktxResponse?: unknown;
+  /** 内置 KTX 版本；缺省取 `LUCY_BUNDLED_KTX_VERSION`。 */
+  ktxVersion?: string;
 }): ObservedSqlFields {
   try {
     return observeSqlFieldsInner(options);
@@ -202,8 +227,13 @@ function observeSqlFieldsInner(options: {
   hiveTargetStatementState?: "sent" | "not_sent" | "unknown";
   hiveSql?: string;
   bufferOverflow?: boolean;
+  /** KTX 原始 JSON-RPC 响应（解析后，Lucy 改写之前）；KTX 路径 `sql_text` 唯一来源。 */
+  ktxResponse?: unknown;
+  /** 内置 KTX 版本；缺省取 `LUCY_BUNDLED_KTX_VERSION`。 */
+  ktxVersion?: string;
 }): ObservedSqlFields {
-  const { toolName, outcome, hiveTargetStatementState, hiveSql, bufferOverflow } = options;
+  const { toolName, outcome, hiveTargetStatementState, hiveSql, bufferOverflow, ktxResponse } = options;
+  const ktxVersion = options.ktxVersion ?? process.env.LUCY_BUNDLED_KTX_VERSION;
 
   // ── 无 SQL 工具（lucy_read_source、lucy_catalog 等）────────────────────────
   const NO_SQL_TOOLS = new Set([
@@ -254,14 +284,17 @@ function observeSqlFieldsInner(options: {
   }
 
   // ── KTX 路径（lucy_query、lucy_certified_route、lucy_report_template）──────
-  // §2.2 KTX 行：没有数据库侧证据（只有 KTX 侧 HTTP 状态/响应形状）→ 一律 unknown。
+  // §2.2 KTX 行：没有数据库侧证据（只有 KTX 侧 HTTP 状态/响应形状）→ sql_sent／sql_exec 一律 unknown。
   // outcome==="ok" / isDbError 均不构成数据库侧证据（见 D8，只认 §2.2 观测点）。
-  return {
-    sqlText: null,
-    sqlMissingReason: "position_not_verified",
-    sqlSent: "unknown",
-    sqlExec: "unknown"
-  };
+  if (lookupKtxSqlPosition(toolName, ktxVersion) === "unavailable") {
+    return { sqlText: null, sqlMissingReason: "position_not_verified", sqlSent: "unknown", sqlExec: "unknown" };
+  }
+  // 位置已锁定：失败响应无 structuredContent（附录 A.3）→ upstream_no_sql，不由 Lucy 补造。
+  const ktxSql = outcome === "ok" ? extractKtxSqlAtPosition(ktxResponse) : undefined;
+  if (!ktxSql) {
+    return { sqlText: null, sqlMissingReason: "upstream_no_sql", sqlSent: "unknown", sqlExec: "unknown" };
+  }
+  return { sqlText: encodeAuditSqlText(ktxSql), sqlMissingReason: undefined, sqlSent: "unknown", sqlExec: "unknown" };
 }
 
 /** §2.2 Hive 行 — `sql_sent` 由 ExecuteStatement 应答判定。 */

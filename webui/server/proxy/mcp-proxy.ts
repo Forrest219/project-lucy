@@ -5562,10 +5562,20 @@ async function writeLucySemanticResponse(
       options.budgetTicket.failedKind = "no_data";
     }
   }
-  // REQ-0219 D8 §2.2 — SQL 三字段：KTX 路径无数据库侧证据，一律 unknown。
+  // REQ-0219 D8 §2.2 — SQL 三字段：KTX 路径无数据库侧证据，sql_sent／sql_exec 一律 unknown；
+  // sql_text 取 KTX 原始响应的锁定位置（附录 A.2：result.structuredContent.sql）。
+  let ktxRawResponse: unknown;
+  try {
+    ktxRawResponse = contentType.includes("text/event-stream")
+      ? decodeSseMessage(originalBody, requestId)
+      : JSON.parse(originalBody);
+  } catch {
+    ktxRawResponse = undefined;
+  }
   const sqlFields = observeSqlFields({
     toolName,
-    outcome: compilerReason ? "denied" : outcome
+    outcome: compilerReason ? "denied" : outcome,
+    ktxResponse: ktxRawResponse
   });
   const baseEntry: Parameters<typeof writeLog>[0] = {
     ts: new Date().toISOString(),
