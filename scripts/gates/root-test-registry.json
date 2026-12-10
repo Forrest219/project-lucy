@@ -1884,6 +1884,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/ior-fixtures.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "binds a loopback HTTP port 0 for the mock upstream and closes it; writes nothing",
+      "command": "node --test scripts/uat/__tests__/ior-fixtures.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/uat-read-res-10-boundary.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
