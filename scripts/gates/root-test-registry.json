@@ -1782,6 +1782,36 @@
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
+    },
+    {
+      "path": "scripts/uat/attachment-fetch.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "spawns a local mock gateway and writes downloads only under a temporary directory",
+      "command": "node --test scripts/uat/attachment-fetch.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/attachment-ref-contract-check.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the tracked attachment fixture database",
+      "command": "node --test scripts/uat/attachment-ref-contract-check.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/attachment-ref-gateway.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "binds a local mock gateway on an ephemeral port",
+      "command": "node --test scripts/uat/attachment-ref-gateway.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     }
   ]
 }
