@@ -52,8 +52,10 @@ export const OBLIGATION_DDL = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL, user_id TEXT NOT NULL, token_label TEXT, token_hash_prefix TEXT,
     lucy_session_id TEXT, lucy_turn_id TEXT, effective_turn_id TEXT, original_turn_id TEXT,
-    tool TEXT NOT NULL, tables TEXT, args_summary TEXT, query_hash TEXT, query_length INTEGER,
-    query_preview TEXT, generated_sql TEXT, outcome TEXT NOT NULL, error_detail TEXT,
+    tool TEXT NOT NULL, tables TEXT, args_summary TEXT, args_exec TEXT, attempts TEXT,
+    query_hash TEXT, query_length INTEGER,
+    query_preview TEXT, generated_sql TEXT, sql_text TEXT, sql_missing_reason TEXT,
+    sql_sent TEXT, sql_exec TEXT, outcome TEXT NOT NULL, error_detail TEXT, error_detail_replaced INTEGER,
     duration_ms INTEGER NOT NULL, response_bytes INTEGER, response_row_count INTEGER,
     response_column_count INTEGER, response_truncated INTEGER, request_id TEXT NOT NULL,
     trace_id TEXT, role_ids TEXT, permission_snapshot_hash TEXT, eval_mark INTEGER
@@ -155,6 +157,17 @@ export const OBLIGATION_DDL = `
     evidence_kind TEXT NOT NULL, evidence_ref TEXT NOT NULL, evidence_version TEXT,
     evidence_hash TEXT, relation TEXT NOT NULL, reviewer_json TEXT,
     metadata_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ingress_reconcile_window (
+    window_start_ms INTEGER PRIMARY KEY, window_end_ms INTEGER NOT NULL,
+    state TEXT NOT NULL, pending_reasons TEXT NOT NULL DEFAULT '[]',
+    oldest_live_at_ms INTEGER, ingress_count INTEGER NOT NULL DEFAULT 0,
+    missing_count INTEGER NOT NULL DEFAULT 0, duplicate_count INTEGER NOT NULL DEFAULT 0,
+    no_terminal_count INTEGER NOT NULL DEFAULT 0,
+    missing_keys TEXT NOT NULL DEFAULT '[]', duplicate_keys TEXT NOT NULL DEFAULT '[]',
+    no_terminal_keys TEXT NOT NULL DEFAULT '[]', late_count INTEGER NOT NULL DEFAULT 0,
+    metadata_only_count INTEGER NOT NULL DEFAULT 0, settled_at_ms INTEGER,
+    updated_at_ms INTEGER NOT NULL, resume_stage TEXT
   );
 `;
 
@@ -272,6 +285,9 @@ function cleanupSeededRows() {
     }
     if (hasTable("inquiry_correlation_serial")) {
       db.prepare("DELETE FROM inquiry_correlation_serial WHERE correlation_key LIKE 'uat-scale-%'").run();
+    }
+    if (hasTable("ingress_reconcile_window")) {
+      db.prepare("DELETE FROM ingress_reconcile_window WHERE resume_stage = 'uat-scale-seed'").run();
     }
     db.prepare("DELETE FROM access_log WHERE request_id LIKE 'uat-scale-%'").run();
   })();
@@ -475,28 +491,124 @@ function seedObligationRows() {
 
 seedObligationRows();
 
-// ---- 宽表来源与长入参 -------------------------------------------------------
+// ---- 宽表来源、长入参（D7 截断包装）与对账窗口 ------------------------------
+const crypto = require("crypto");
+const hasColumn = (table, column) => {
+  if (!hasTable(table)) return false;
+  return db.prepare("PRAGMA table_info(" + table + ")").all().some((c) => c.name === column);
+};
+const sha256hex = (text) => crypto.createHash("sha256").update(text).digest("hex");
+function maskCredentials(value) {
+  if (Array.isArray(value)) return value.map(maskCredentials);
+  if (!value || typeof value !== "object") return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (/(?:password|passwd|pwd|token|secret|api[-_]?key|authorization|credential|bearer|session)|(?:^|[-_])key$/i.test(k)
+      && typeof v === "string") {
+      out[k] = "[REDACTED]";
+    } else {
+      out[k] = maskCredentials(v);
+    }
+  }
+  return out;
+}
+function encodeExecArgs(value) {
+  const masked = maskCredentials(value);
+  const canonical = JSON.stringify(masked);
+  const originalBytes = Buffer.byteLength(canonical, "utf8");
+  const digest = sha256hex(canonical);
+  if (originalBytes <= 64 * 1024) {
+    return { json: canonical, originalBytes, sha256: digest, truncated: false };
+  }
+  return {
+    json: JSON.stringify({
+      _lucy_truncated: true,
+      original_bytes: originalBytes,
+      sha256: digest,
+      preview: canonical.slice(0, 256)
+    }),
+    originalBytes,
+    sha256: digest,
+    truncated: true
+  };
+}
+function encodeSqlText(sql) {
+  const originalBytes = Buffer.byteLength(sql, "utf8");
+  const digest = sha256hex(sql);
+  if (originalBytes <= 256 * 1024) {
+    return { text: sql, originalBytes, sha256: digest, truncated: false };
+  }
+  let end = 256 * 1024;
+  while (end > 0 && (sql.charCodeAt(end) & 0xc0) === 0x80) end -= 1;
+  return { text: sql.slice(0, end), originalBytes, sha256: digest, truncated: true };
+}
+
 const WIDE_TABLE = "dataforai.superstore_wide_30d";
 const longDimensions = Array.from({ length: 30 }, (_, i) => "dim_" + String(i + 1).padStart(2, "0"));
-const longArgs = JSON.stringify({
+const longArgsObject = {
   dimensions: longDimensions.map((name) => ({ name, values: ["v_" + name] })),
   filters: Array.from({ length: 5 }, (_, i) => ({ field: "dim_" + (i + 1), values: ["值\"" + i, "带引号'"] })),
   nestedCredential: { password: "uat-synthetic-password", token: "uat-synthetic-token" },
   padding: "x".repeat(70 * 1024)
-});
-const longSql = "SELECT " + longDimensions.join(", ")
-  + " FROM " + WIDE_TABLE + " WHERE " + "col = 'wide' AND ".repeat(1) + "x".repeat(260 * 1024);
+};
+const encodedArgs = encodeExecArgs(longArgsObject);
+const longSqlRaw = "SELECT " + longDimensions.join(", ")
+  + " FROM " + WIDE_TABLE + " WHERE col = 'wide' AND " + "x".repeat(260 * 1024);
+const encodedSql = encodeSqlText(longSqlRaw);
+const attemptsJson = JSON.stringify([{
+  target: "KTX", via: "direct", result: "sent",
+  at: iso(DAY_START(2)), reason: "allowed"
+}]);
+
 db.transaction(() => {
+  const cols = ["ts", "user_id", "tool", "args_summary", "generated_sql", "query_preview",
+    "outcome", "duration_ms", "request_id", "response_row_count", "role_ids", "eval_mark"];
+  const vals = [iso(DAY_START(2)), "uat_agent_001", "lucy_query",
+    JSON.stringify({ note: "wide-30d-long-input", dims: 30 }),
+    encodedSql.truncated ? null : encodedSql.text,
+    "SELECT 30 dimensions FROM " + WIDE_TABLE, "ok", 250, "uat-scale-long-input", 1,
+    '["uat_role_001"]', 0];
+  if (hasColumn("access_log", "args_exec")) { cols.push("args_exec"); vals.push(encodedArgs.json); }
+  if (hasColumn("access_log", "attempts")) { cols.push("attempts"); vals.push(attemptsJson); }
+  if (hasColumn("access_log", "sql_text")) { cols.push("sql_text"); vals.push(encodedSql.text); }
+  if (hasColumn("access_log", "sql_missing_reason")) { cols.push("sql_missing_reason"); vals.push(null); }
+  if (hasColumn("access_log", "sql_sent")) { cols.push("sql_sent"); vals.push("unknown"); }
+  if (hasColumn("access_log", "sql_exec")) { cols.push("sql_exec"); vals.push("unknown"); }
+  if (hasColumn("access_log", "error_detail_replaced")) { cols.push("error_detail_replaced"); vals.push(0); }
+  const placeholders = cols.map(() => "?").join(", ");
   const wideInfo = db.prepare(
-    "INSERT INTO access_log (ts, user_id, tool, args_summary, generated_sql, query_preview, outcome, duration_ms, request_id, response_row_count, role_ids, eval_mark) "
-    + "VALUES (?, 'uat_agent_001', 'lucy_query', ?, ?, ?, 'ok', 250, 'uat-scale-long-input', 1, '[\"uat_role_001\"]', 0)")
-    .run(iso(DAY_START(2)), longArgs, longSql, "SELECT 30 dimensions FROM " + WIDE_TABLE);
+    "INSERT INTO access_log (" + cols.join(", ") + ") VALUES (" + placeholders + ")"
+  ).run(...vals);
   db.prepare(
     "INSERT INTO access_log_sources (access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, created_at) "
     + "VALUES (?, ?, 'uat_agent_001', 'lucy_query', 'demo-mysql', 'dataforai', 'superstore_wide_30d', ?, 'parser', 'high', ?)")
     .run(Number(wideInfo.lastInsertRowid), iso(DAY_START(2)), WIDE_TABLE, iso(DAY_START(2)));
 })();
-console.log("[inserter] 义务表与宽表/长入参已写入");
+
+if (hasTable("ingress_reconcile_window")) {
+  const insWin = db.prepare(
+    "INSERT INTO ingress_reconcile_window (window_start_ms, window_end_ms, state, pending_reasons, ingress_count, missing_count, duplicate_count, no_terminal_count, missing_keys, duplicate_keys, no_terminal_keys, late_count, metadata_only_count, settled_at_ms, updated_at_ms, resume_stage) "
+    + "VALUES (?, ?, 'settled', '[]', 1, 0, 0, 0, '[]', '[]', '[]', 0, 0, ?, ?, 'uat-scale-seed')");
+  db.transaction(() => {
+    for (let d = 0; d < OBLIGATION_DAYS; d += 1) {
+      const start = DAY_START(d);
+      const end = start + 3_600_000;
+      insWin.run(start, end, end + 60_000, end + 60_000);
+    }
+  })();
+}
+// 义务行补齐 A3 列
+if (hasColumn("access_log", "args_exec")) {
+  const oblArgs = encodeExecArgs({
+    dimensions: Array.from({ length: 30 }, (_, i) => ({ name: "dim_" + (i + 1), values: ["v"] })),
+    filters: [{ field: "region", values: ["华东"] }]
+  });
+  db.prepare(
+    "UPDATE access_log SET args_exec = ?, attempts = ?, sql_text = COALESCE(sql_text, generated_sql), sql_sent = COALESCE(sql_sent, 'unknown'), sql_exec = COALESCE(sql_exec, 'unknown') "
+    + "WHERE request_id LIKE 'uat-scale-obl-%'"
+  ).run(oblArgs.json, JSON.stringify([{ target: "KTX", via: "direct", result: "sent" }]));
+}
+console.log("[inserter] 义务表与宽表/长入参/对账窗口已写入");
 
 const total = db.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%'").get().c;
 const win = db.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%' AND ts >= ?").get(iso(new Date(cutoffTs)));
@@ -549,13 +661,25 @@ function localVerify(auditDb) {
     const obligation = database
       .prepare("SELECT COUNT(*) c FROM conversation_turns WHERE turn_id LIKE 'uat-scale-%'")
       .get().c;
-    const longInputBytes = database
-      .prepare("SELECT MAX(LENGTH(args_summary)) c FROM access_log WHERE request_id = 'uat-scale-long-input'")
-      .get().c;
+    const hasArgsExec = database.prepare("PRAGMA table_info(access_log)").all().some((c) => c.name === "args_exec");
+    const longRow = database
+      .prepare("SELECT args_summary, " + (hasArgsExec ? "args_exec" : "NULL AS args_exec") + ", generated_sql, sql_text FROM access_log WHERE request_id = 'uat-scale-long-input'")
+      .get() || {};
+    let longOriginalBytes = 0;
+    if (typeof longRow.args_exec === "string" && longRow.args_exec.includes("_lucy_truncated")) {
+      try { longOriginalBytes = JSON.parse(longRow.args_exec).original_bytes || 0; } catch { longOriginalBytes = 0; }
+    } else {
+      longOriginalBytes = Buffer.byteLength(String(longRow.args_summary || ""), "utf8");
+    }
     const wideSources = database
       .prepare("SELECT COUNT(*) c FROM access_log_sources WHERE physical_table = 'dataforai.superstore_wide_30d'")
       .get().c;
-    return { total, obligation, longInputBytes: longInputBytes ?? 0, wideSources };
+    const reconcile = database.prepare(
+      "SELECT COUNT(*) c FROM sqlite_master WHERE type='table' AND name='ingress_reconcile_window'"
+    ).get().c
+      ? database.prepare("SELECT COUNT(*) c FROM ingress_reconcile_window WHERE resume_stage = 'uat-scale-seed'").get().c
+      : 0;
+    return { total, obligation, longOriginalBytes, wideSources, reconcile };
   } finally {
     database.close();
   }
@@ -608,7 +732,7 @@ function main() {
       stdio: ["pipe", "pipe", "pipe"]
     });
     const r = localVerify(target.auditDb);
-    console.log(`[seed-audit] 本地复核：调用行 ${r.total}／义务问询 ${r.obligation}／长入参 ${r.longInputBytes} 字节／宽表来源 ${r.wideSources}`);
+    console.log(`[seed-audit] 本地复核：调用行 ${r.total}／义务问询 ${r.obligation}／长入参原始 ${r.longOriginalBytes} 字节／宽表来源 ${r.wideSources}／对账窗口 ${r.reconcile}`);
     process.exit(0);
   }
 
@@ -647,14 +771,17 @@ function main() {
     'const agents=db.prepare("SELECT COUNT(DISTINCT agent_id) c FROM ops_calls WHERE ts>=?").get(cutoff).c;',
     'const hot=db.prepare("SELECT COUNT(*) c FROM ops_calls WHERE agent_id=\'uat_agent_001\' AND ts>=?").get(cutoff).c;',
     'const obligation=db.prepare("SELECT COUNT(*) c FROM conversation_turns WHERE turn_id LIKE \'uat-scale-%\'").get().c;',
-    'const longInput=db.prepare("SELECT MAX(LENGTH(args_summary)) c FROM access_log WHERE request_id=\'uat-scale-long-input\'").get().c||0;',
+    'const hasArgsExec=db.prepare("PRAGMA table_info(access_log)").all().some(c=>c.name==="args_exec");',
+    'const longRow=db.prepare("SELECT args_summary,"+(hasArgsExec?"args_exec":"NULL AS args_exec")+" FROM access_log WHERE request_id=\'uat-scale-long-input\'").get()||{};',
+    'let longInput=0; try{const p=JSON.parse(String(longRow.args_exec||"")); longInput=p&&p.original_bytes||0;}catch{longInput=Buffer.byteLength(String(longRow.args_summary||""),"utf8");}',
     'const wide=db.prepare("SELECT COUNT(*) c FROM access_log_sources WHERE physical_table=\'dataforai.superstore_wide_30d\'").get().c;',
-    "console.log(JSON.stringify({total,window30:win,activeAgents30d:agents,hottest30:hot,obligation,longInput,wide}));",
+    'const reconcile=db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type=\'table\' AND name=\'ingress_reconcile_window\'").get().c?db.prepare("SELECT COUNT(*) c FROM ingress_reconcile_window WHERE resume_stage=\'uat-scale-seed\'").get().c:0;',
+    "console.log(JSON.stringify({total,window30:win,activeAgents30d:agents,hottest30:hot,obligation,longInput,wide,reconcile}));",
     "db.close();",
   ].join("");
   const r = JSON.parse(execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container,
     "node", "-e", verifyJs], { stdio: ["pipe", "pipe", "pipe"] }).toString());
-  console.log(`[seed-audit] 复核（视图口径）：窗内 ${r.window30}／全历史 ${r.total}／30天活跃 Agent ${r.activeAgents30d}／最热 Agent ${r.hottest30}／义务问询 ${r.obligation}／长入参 ${r.longInput} 字节／宽表来源 ${r.wide}`);
+  console.log(`[seed-audit] 复核（视图口径）：窗内 ${r.window30}／全历史 ${r.total}／30天活跃 Agent ${r.activeAgents30d}／最热 Agent ${r.hottest30}／义务问询 ${r.obligation}／长入参原始 ${r.longInput} 字节／宽表来源 ${r.wide}／对账窗口 ${r.reconcile}`);
   const ok = r.window30 >= WINDOW_ROWS && r.total >= WINDOW_ROWS + HISTORY_ROWS && r.activeAgents30d >= 100;
   console.log(ok ? "[seed-audit] 完成，基线达标" : "[seed-audit] 复核未达标");
   process.exit(ok ? 0 : 1);

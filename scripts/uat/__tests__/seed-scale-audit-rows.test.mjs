@@ -61,6 +61,9 @@ test("缺少显式目标时拒绝执行且不触碰非 uat-scale- 行", () => {
 
 function counts(db) {
   const read = (sql) => db.prepare(sql).get().c;
+  const hasReconcile = db.prepare(
+    "SELECT COUNT(*) c FROM sqlite_master WHERE type='table' AND name='ingress_reconcile_window'"
+  ).get().c > 0;
   return {
     access: read("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%'"),
     inquiries: read("SELECT COUNT(*) c FROM conversation_turns WHERE turn_id LIKE 'uat-scale-%'"),
@@ -72,7 +75,10 @@ function counts(db) {
     registrations: read("SELECT COUNT(*) c FROM inquiry_registration_requests"),
     projections: read("SELECT COUNT(*) c FROM security_operation_projection"),
     maintenance: read("SELECT COUNT(*) c FROM audit_maintenance_log"),
-    traces: read("SELECT COUNT(*) c FROM trace_events")
+    traces: read("SELECT COUNT(*) c FROM trace_events"),
+    reconcile: hasReconcile
+      ? read("SELECT COUNT(*) c FROM ingress_reconcile_window WHERE resume_stage = 'uat-scale-seed'")
+      : 0
   };
 }
 
@@ -87,12 +93,15 @@ test("规模种子可重复、覆盖义务表/宽表/长入参且可清理", () 
     runSeed(dbPath, { UAT_SEED_CREATE_SCHEMA: "1" });
     const first = new Database(dbPath, { readonly: true });
     const firstCounts = counts(first);
-    const longBytes = first
-      .prepare("SELECT LENGTH(args_summary) c FROM access_log WHERE request_id = 'uat-scale-long-input'")
-      .get().c;
+    const longRow = first
+      .prepare("SELECT args_exec, sql_text, sql_sent, sql_exec, attempts FROM access_log WHERE request_id = 'uat-scale-long-input'")
+      .get();
     const wideSources = first
       .prepare("SELECT COUNT(*) c FROM access_log_sources WHERE physical_table = 'dataforai.superstore_wide_30d'")
       .get().c;
+    const oblArgs = first
+      .prepare("SELECT args_exec, attempts FROM access_log WHERE request_id LIKE 'uat-scale-obl-report-%' LIMIT 1")
+      .get();
     first.close();
 
     assert.equal(firstCounts.inquiries, 3);
@@ -105,7 +114,18 @@ test("规模种子可重复、覆盖义务表/宽表/长入参且可清理", () 
     assert.ok(firstCounts.projections >= 3);
     assert.ok(firstCounts.maintenance >= 3);
     assert.ok(firstCounts.traces >= 3);
-    assert.ok(longBytes > 64 * 1024, `长入参应超过 64 KiB，实际 ${longBytes}`);
+    assert.equal(firstCounts.reconcile, 3);
+    const packed = JSON.parse(String(longRow.args_exec));
+    assert.equal(packed._lucy_truncated, true);
+    assert.ok(packed.original_bytes > 64 * 1024, `长入参原始应超过 64 KiB，实际 ${packed.original_bytes}`);
+    assert.match(String(packed.sha256), /^[0-9a-f]{64}$/);
+    assert.ok(!String(longRow.args_exec).includes("uat-synthetic-password"), "凭据应被掩码");
+    assert.ok(String(longRow.sql_text).length > 0);
+    assert.equal(longRow.sql_sent, "unknown");
+    assert.equal(longRow.sql_exec, "unknown");
+    assert.ok(String(longRow.attempts).includes('"result":"sent"'));
+    assert.ok(String(oblArgs.args_exec).length > 0);
+    assert.ok(String(oblArgs.attempts).includes("KTX"));
     assert.ok(wideSources >= 1);
 
     runSeed(dbPath);
