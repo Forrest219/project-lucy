@@ -165,7 +165,7 @@ export function prepareFrozenDorisDetail(
         }
       };
       const sourceProof = await verifyFrozenPartitionView({ reader: config.reader, source, partitions, probe, format: config.format });
-      if (!sourceProof || !await detailGrainViewIsCurrent(view)) return invalid;
+      if (!sourceProof || (await detailGrainViewIsCurrent(view)) !== "current") return invalid;
 
       const desc = await read(`DESC ${physical}`, 4096);
       if (!("rows" in desc)) return invalid;
