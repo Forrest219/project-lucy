@@ -1,0 +1,4775 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "kind": "full-matrix",
+  "at": "2026-12-10T04:47:19.632Z",
+  "caseSelector": "all",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-strong-final/2026-12-10-ior-suite",
+  "environment": {
+    "webui": "http://127.0.0.1:55186",
+    "mcp": "http://127.0.0.1:57892/mcp",
+    "container": "lucy-ior-uat-lucy-1",
+    "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+    "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+    "worktreeHead": "ac00b86014e7b69dd354dac0c50473918900cac5",
+    "isolatedContainer": "lucy-ior-uat-lucy-1",
+    "adminLogin": false,
+    "faultsRoute": "unavailable",
+    "dbl": "enabled",
+    "runTag": "95d6e9"
+  },
+  "cases": {
+    "IOR-R0": {
+      "id": "IOR-R0",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "health_data_ready",
+          "status": "PASS",
+          "detail": {
+            "status": "ok",
+            "ktxReady": true
+          }
+        },
+        {
+          "name": "docker_healthy",
+          "status": "PASS",
+          "detail": {
+            "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+            "health": "healthy",
+            "running": true,
+            "imageTag": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+          }
+        },
+        {
+          "name": "image",
+          "status": "INFO",
+          "detail": {
+            "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+            "imageTag": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+          }
+        },
+        {
+          "name": "versions",
+          "status": "INFO",
+          "detail": {
+            "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+            "gitDirty": true,
+            "lucyVersion": "0.41.0",
+            "bundledKtxVersion": "0.16.0",
+            "worktreeHead": "ac00b86014e7b69dd354dac0c50473918900cac5",
+            "imageMatchesWorktreeHead": false
+          }
+        },
+        {
+          "name": "endpoints",
+          "status": "INFO",
+          "detail": {
+            "webui": "http://127.0.0.1:55186",
+            "mcp": "http://127.0.0.1:57892/mcp",
+            "container": "lucy-ior-uat-lucy-1"
+          }
+        },
+        {
+          "name": "ktx_version_locked",
+          "status": "PASS",
+          "detail": {
+            "version": "0.16.0"
+          }
+        },
+        {
+          "name": "audit_schema_new_columns",
+          "status": "PASS",
+          "detail": {
+            "missing": []
+          }
+        },
+        {
+          "name": "mcp_session_established",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "identity_label",
+          "status": "INFO",
+          "detail": {
+            "userId": "demo_agent",
+            "tokenLabel": "p0-demo",
+            "actorId": null,
+            "catalogOk": true
+          }
+        },
+        {
+          "name": "step0_locked_conclusions",
+          "status": "INFO",
+          "detail": {
+            "A.1_EP": "读出面清单见 Spec 附录 A.1（A 档 error_detail 族／B 档 Lucy 自有原因／C 档输入类）",
+            "A.2_sql_text_position": "KTX 0.16.x：result.structuredContent.sql；lucy_explain_query 非 Hive 无 sql_text",
+            "A.3_db_exec_failure": "KTX 0.16.0 执行失败不返回 SQL → sql_text 空、缺失原因 upstream_no_sql",
+            "legacy_delivery_unknown": "改造前行 → unknown(legacy)；无账本记录即 legacy"
+          }
+        },
+        {
+          "name": "fault_switch",
+          "status": "INFO",
+          "detail": {
+            "containerEnv": "1"
+          }
+        }
+      ],
+      "reasons": [],
+      "facts": {
+        "gitSha": "a2b44ad8b81a9fbcb046bbea58fdecca7980e851",
+        "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda"
+      },
+      "elapsedMs": 352
+    },
+    "IOR-01": {
+      "id": "IOR-01",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "call_succeeded",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "isError": false,
+            "text": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_wide_30d\",\"measures\":[\"superstore_"
+          }
+        },
+        {
+          "name": "args_exec_equals_independent_canonical",
+          "status": "PASS",
+          "detail": {
+            "expectedBytes": 1790,
+            "expectedSha256": "b392b997b9c2b1e29737d141d893bb1d825b7256744f48f69794f9b9b4b1b025",
+            "storedBytes": 1790,
+            "firstDiff": null
+          }
+        },
+        {
+          "name": "dimensions_30_all_recorded",
+          "status": "PASS",
+          "detail": {
+            "recorded": 30
+          }
+        },
+        {
+          "name": "filters_5_values_recorded",
+          "status": "PASS",
+          "detail": {
+            "recorded": 5
+          }
+        },
+        {
+          "name": "credentials_masked",
+          "status": "PASS",
+          "detail": {
+            "leaked": 0,
+            "keysMaskedInPlace": true
+          }
+        },
+        {
+          "name": "attempt_target_via_result",
+          "status": "PASS",
+          "detail": {
+            "target": "KTX",
+            "via": "direct",
+            "result": "sent"
+          }
+        },
+        {
+          "name": "attempt_sent_at_within_client_window",
+          "status": "PASS",
+          "detail": {
+            "sent_at": "2026-12-10T04:44:09.699Z",
+            "clientWindow": [
+              1796877849647,
+              1796877851789
+            ]
+          }
+        },
+        {
+          "name": "attempt_limit_clamped",
+          "status": "PASS",
+          "detail": {
+            "sent": 1000,
+            "schemaMax": 1000,
+            "expectedClamped": 1000,
+            "recorded": 1000
+          }
+        },
+        {
+          "name": "attempt_args_30_dimensions",
+          "status": "PASS",
+          "detail": {
+            "recorded": 30
+          }
+        },
+        {
+          "name": "attempt_filter_values_all_present",
+          "status": "PASS",
+          "detail": {
+            "filters": 5,
+            "missingVals": []
+          }
+        },
+        {
+          "name": "row_policy_predicate_identity",
+          "status": "INFO",
+          "detail": {
+            "extraFiltersInAttempt": 0,
+            "note": "夹具角色无行权限谓词，不适用；加 IOR_ROW_POLICY_EXPECT=1 可强制"
+          }
+        },
+        {
+          "name": "above_max_limit_clamped_in_attempt",
+          "status": "PASS",
+          "detail": {
+            "schemaMax": 1000,
+            "recorded": 1000
+          }
+        }
+      ],
+      "reasons": [],
+      "facts": {
+        "requestId": "ior-95d6e9-w-30d-4",
+        "expectedSha256": "b392b997b9c2b1e29737d141d893bb1d825b7256744f48f69794f9b9b4b1b025",
+        "expectedBytes": 1790
+      },
+      "elapsedMs": 2826
+    },
+    "IOR-02": {
+      "id": "IOR-02",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "A_precondition_over_64KiB",
+          "status": "PASS",
+          "detail": {
+            "bytes": 80809
+          }
+        },
+        {
+          "name": "A_call_succeeded",
+          "status": "FAIL",
+          "reason": "long_args_call_failed",
+          "detail": {
+            "status": 200,
+            "error": ""
+          }
+        },
+        {
+          "name": "A_args_exec_parseable_wrapper",
+          "status": "PASS",
+          "detail": {
+            "head": "{\"_lucy_truncated\":true,\"original_bytes\":80809,\"preview\":\"{\\\"connectionId\\\":\\\"de"
+          }
+        },
+        {
+          "name": "A_original_bytes_equal_script",
+          "status": "PASS",
+          "detail": {
+            "got": 80809,
+            "want": 80809
+          }
+        },
+        {
+          "name": "A_sha256_equal_script",
+          "status": "PASS",
+          "detail": {
+            "got": "eeac96e7943e63e63420335703fab40c2fc3c5beb658556fd1273f6ba466cb15",
+            "want": "eeac96e7943e63e63420335703fab40c2fc3c5beb658556fd1273f6ba466cb15"
+          }
+        },
+        {
+          "name": "A_preview_is_utf8_prefix_within_cap",
+          "status": "PASS",
+          "detail": {
+            "previewBytes": 4096
+          }
+        },
+        {
+          "name": "A_stored_equals_independent_wrapper",
+          "status": "PASS",
+          "detail": {
+            "storedBytes": 4509
+          }
+        },
+        {
+          "name": "A_attempts_valid_json",
+          "status": "PASS",
+          "detail": {}
+        },
+        {
+          "name": "B_call_succeeded",
+          "status": "FAIL",
+          "reason": "long_sql_call_failed",
+          "detail": {
+            "status": 200,
+            "error": ""
+          }
+        },
+        {
+          "name": "B_dbl_statement_captured",
+          "status": "FAIL",
+          "reason": "dbl_statement_not_captured",
+          "detail": {
+            "statements": 0
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "A_call_succeeded",
+          "status": "FAIL",
+          "reason": "long_args_call_failed"
+        },
+        {
+          "check": "B_call_succeeded",
+          "status": "FAIL",
+          "reason": "long_sql_call_failed"
+        },
+        {
+          "check": "B_dbl_statement_captured",
+          "status": "FAIL",
+          "reason": "dbl_statement_not_captured"
+        }
+      ],
+      "elapsedMs": 1442
+    },
+    "IOR-03": {
+      "id": "IOR-03",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "certified_route:fixture",
+          "status": "BLOCKED",
+          "reason": "fixture_F_certified_route_unavailable_on_stack",
+          "detail": {
+            "hint": "certified_route_dbl_marker:已用 LUCY_IOR_UAT_FIXTURES=1 注册路由，但认证/模板 query 为静态，无法嵌入 IOR-03 的 {{marker}} 供 DBL grep"
+          }
+        },
+        {
+          "name": "report_template:fixture",
+          "status": "BLOCKED",
+          "reason": "fixture_F_report_template_unavailable_on_stack",
+          "detail": {
+            "hint": "certified_route_dbl_marker:同认证路由（静态 template query）"
+          }
+        },
+        {
+          "name": "ktx_query_success:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "yes",
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "ktx_query_success:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "ok",
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "ktx_query_success:attempt_result_in_allowed",
+          "status": "FAIL",
+          "reason": "attempt_result_not_allowed",
+          "detail": {
+            "got": "failed_before_send",
+            "allowed": [
+              "sent"
+            ]
+          }
+        },
+        {
+          "name": "ktx_query_success:attempt_target",
+          "status": "PASS",
+          "detail": {
+            "got": "KTX",
+            "want": "KTX"
+          }
+        },
+        {
+          "name": "ktx_query_success:sql_text_equals_client_received_ktx_sql",
+          "status": "FAIL",
+          "reason": "sql_text_not_ktx_structuredContent_sql",
+          "detail": {
+            "stored": null,
+            "clientReceived": null,
+            "sql_missing_reason": null
+          }
+        },
+        {
+          "name": "ktx_query_success:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "explain:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "explain:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "explain:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong",
+          "detail": {
+            "sql_text_len": null,
+            "reason": null
+          }
+        },
+        {
+          "name": "explain:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "rejected_invalid_args:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "rejected_invalid_args:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "rejected_invalid_args:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong",
+          "detail": {
+            "sql_text_len": null,
+            "reason": null
+          }
+        },
+        {
+          "name": "rejected_invalid_args:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "rejected_acl:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "rejected_acl:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "rejected_acl:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong",
+          "detail": {
+            "sql_text_len": null,
+            "reason": null
+          }
+        },
+        {
+          "name": "rejected_acl:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "ktx_query_db_failure:sql_sent_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "unknown",
+            "allowed": [
+              "yes",
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "ktx_query_db_failure:sql_exec_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "unknown",
+            "allowed": [
+              "failed",
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "ktx_query_db_failure:sql_text_absent_with_reason",
+          "status": "PASS",
+          "detail": {
+            "sql_text_len": null,
+            "reason": "upstream_no_sql",
+            "allowedReasons": [
+              "upstream_no_sql"
+            ]
+          }
+        },
+        {
+          "name": "ktx_query_db_failure:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": true
+          }
+        },
+        {
+          "name": "hive_dispatch:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": "no",
+            "allowed": [
+              "yes"
+            ]
+          }
+        },
+        {
+          "name": "hive_dispatch:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": "not_executed",
+            "allowed": [
+              "ok"
+            ]
+          }
+        },
+        {
+          "name": "hive_dispatch:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "hive_gate_reject:sql_sent_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "no",
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "hive_gate_reject:sql_exec_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "not_executed",
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "hive_gate_reject:response_text_contains",
+          "status": "FAIL",
+          "reason": "response_text_missing_expected_reason",
+          "detail": {
+            "want": "hive_partition_predicate_required",
+            "got": "{\n  \"ok\": false,\n  \"reason\": \"hive_filter_op_forbidden\",\n  \"detail\": \"hive_filter_op_forbidden\",\n  \"jdbcInvokeCount\": 0,\n  \"dialect\": \"hive\"\n}"
+          }
+        },
+        {
+          "name": "hive_gate_reject:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "hive_explain:sql_sent_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "no",
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "hive_explain:sql_exec_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "not_executed",
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "hive_explain:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "certified_route_hive:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "yes"
+            ]
+          }
+        },
+        {
+          "name": "certified_route_hive:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "ok"
+            ]
+          }
+        },
+        {
+          "name": "certified_route_hive:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "hive_disconnect_after_execute:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": "no",
+            "allowed": [
+              "unknown",
+              "yes"
+            ]
+          }
+        },
+        {
+          "name": "hive_disconnect_after_execute:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": "not_executed",
+            "allowed": [
+              "unknown",
+              "failed"
+            ]
+          }
+        },
+        {
+          "name": "hive_disconnect_after_execute:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "hive_use_failure:sql_sent_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "no",
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "hive_use_failure:sql_exec_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "stored": "not_executed",
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "hive_use_failure:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "network_timeout_after_send:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "network_timeout_after_send:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "network_timeout_after_send:attempt_result_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "got": "sent",
+            "allowed": [
+              "sent"
+            ]
+          }
+        },
+        {
+          "name": "network_timeout_after_send:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "buffer_overflow:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "buffer_overflow:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "unknown"
+            ]
+          }
+        },
+        {
+          "name": "buffer_overflow:attempt_result_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "got": "sent",
+            "allowed": [
+              "sent"
+            ]
+          }
+        },
+        {
+          "name": "buffer_overflow:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "session_recover_resend:attempt_result_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "got": "sent",
+            "allowed": [
+              "sent"
+            ]
+          }
+        },
+        {
+          "name": "session_recover_resend:attempts_at_least",
+          "status": "PASS",
+          "detail": {
+            "got": 2,
+            "want": 2
+          }
+        },
+        {
+          "name": "session_recover_resend:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "pre_send_failure:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "pre_send_failure:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "pre_send_failure:attempt_result_in_allowed",
+          "status": "PASS",
+          "detail": {
+            "got": "failed_before_send",
+            "allowed": [
+              "failed_before_send"
+            ]
+          }
+        },
+        {
+          "name": "pre_send_failure:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "source_ambiguity:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "source_ambiguity:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "source_ambiguity:response_text_contains",
+          "status": "PASS",
+          "detail": {
+            "want": "ambiguous_field",
+            "got": "{\"reason\":\"ambiguous_field\",\"repair\":\"列 region 在多个来源中存在。请改用限定名：ior_uat_hive_orders_part.region、superstore_orders.region、superstore_people.region。\",\"failureDimen"
+          }
+        },
+        {
+          "name": "source_ambiguity:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "rejected_budget_exhausted:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "rejected_budget_exhausted:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix",
+          "detail": {
+            "stored": null,
+            "allowed": [
+              "not_executed"
+            ]
+          }
+        },
+        {
+          "name": "rejected_budget_exhausted:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong",
+          "detail": {
+            "sql_text_len": null,
+            "reason": null
+          }
+        },
+        {
+          "name": "rejected_budget_exhausted:dbl_consistency",
+          "status": "PASS",
+          "detail": {
+            "note": "unknown：不对数据库事实作断言",
+            "dbPresent": false
+          }
+        },
+        {
+          "name": "path_hooks_summary",
+          "status": "INFO",
+          "detail": {
+            "hookEnv": [
+              "IOR_F_CERTIFIED_ROUTE",
+              "IOR_F_REPORT_TEMPLATE",
+              "IOR_F_HIVE_DISPATCH",
+              "IOR_F_HIVE_GATE_REJECT",
+              "IOR_F_HIVE_EXPLAIN",
+              "IOR_F_CERTIFIED_HIVE",
+              "IOR_F_HIVE_DISCONNECT",
+              "IOR_F_HIVE_USE_FAIL",
+              "IOR_F_NET_TIMEOUT_AFTER_SEND",
+              "IOR_F_BUFFER_OVERFLOW",
+              "IOR_F_SESSION_RECOVER",
+              "IOR_F_PRE_SEND_FAILURE",
+              "IOR_F_SOURCE_AMBIGUITY"
+            ],
+            "configured": [
+              "hive_dispatch",
+              "hive_gate_reject",
+              "hive_explain",
+              "certified_route_hive",
+              "hive_disconnect_after_execute",
+              "hive_use_failure",
+              "network_timeout_after_send",
+              "buffer_overflow",
+              "session_recover_resend",
+              "pre_send_failure",
+              "source_ambiguity"
+            ]
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "certified_route:fixture",
+          "status": "BLOCKED",
+          "reason": "fixture_F_certified_route_unavailable_on_stack"
+        },
+        {
+          "check": "report_template:fixture",
+          "status": "BLOCKED",
+          "reason": "fixture_F_report_template_unavailable_on_stack"
+        },
+        {
+          "check": "ktx_query_success:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "ktx_query_success:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "ktx_query_success:attempt_result_in_allowed",
+          "status": "FAIL",
+          "reason": "attempt_result_not_allowed"
+        },
+        {
+          "check": "ktx_query_success:sql_text_equals_client_received_ktx_sql",
+          "status": "FAIL",
+          "reason": "sql_text_not_ktx_structuredContent_sql"
+        },
+        {
+          "check": "explain:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "explain:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "explain:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong"
+        },
+        {
+          "check": "rejected_invalid_args:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_invalid_args:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_invalid_args:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong"
+        },
+        {
+          "check": "rejected_acl:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_acl:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_acl:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong"
+        },
+        {
+          "check": "hive_dispatch:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "hive_dispatch:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "hive_gate_reject:response_text_contains",
+          "status": "FAIL",
+          "reason": "response_text_missing_expected_reason"
+        },
+        {
+          "check": "certified_route_hive:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "certified_route_hive:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "hive_disconnect_after_execute:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "hive_disconnect_after_execute:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "network_timeout_after_send:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "network_timeout_after_send:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "buffer_overflow:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "buffer_overflow:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "pre_send_failure:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "pre_send_failure:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "source_ambiguity:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "source_ambiguity:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_budget_exhausted:sql_sent_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_sent_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_budget_exhausted:sql_exec_in_allowed",
+          "status": "FAIL",
+          "reason": "sql_exec_value_not_allowed_by_matrix"
+        },
+        {
+          "check": "rejected_budget_exhausted:sql_text_absent_with_reason",
+          "status": "FAIL",
+          "reason": "sql_text_or_missing_reason_wrong"
+        }
+      ],
+      "table": {
+        "head": [
+          "路径",
+          "说明",
+          "DBL 数据库事实",
+          "Lucy 可观察事实",
+          "应存字段"
+        ],
+        "rows": [
+          [
+            "ktx_query_success",
+            "lucy_query 成功（KTX 直连）",
+            "无语句",
+            "isError｜attempt=failed_before_send",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "explain",
+            "lucy_explain_query（不发库）",
+            "无语句",
+            "ok｜attempt=upstream_not_called",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "rejected_invalid_args",
+            "被拒：参数校验失败",
+            "无语句",
+            "isError｜attempt=failed_before_send",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "rejected_acl",
+            "被拒：ACL（未授权来源）",
+            "无语句",
+            "isError｜attempt=upstream_not_called",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "ktx_query_db_failure",
+            "lucy_query 数据库执行失败（物理表临时改名）",
+            "有语句",
+            "isError｜attempt=sent",
+            "sent=unknown exec=unknown text=空(upstream_no_sql)"
+          ],
+          [
+            "hive_dispatch",
+            "hook IOR_F_HIVE_DISPATCH",
+            "无语句",
+            "isError｜attempt=not_sent",
+            "sent=no exec=not_executed text=空(upstream_no_sql)"
+          ],
+          [
+            "hive_gate_reject",
+            "hook IOR_F_HIVE_GATE_REJECT",
+            "无语句",
+            "isError｜attempt=not_sent",
+            "sent=no exec=not_executed text=空(upstream_no_sql)"
+          ],
+          [
+            "hive_explain",
+            "hook IOR_F_HIVE_EXPLAIN",
+            "无语句",
+            "isError｜attempt=not_sent",
+            "sent=no exec=not_executed text=空(position_not_verified)"
+          ],
+          [
+            "certified_route_hive",
+            "hook IOR_F_CERTIFIED_HIVE",
+            "无语句",
+            "isError｜attempt=upstream_not_called",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "hive_disconnect_after_execute",
+            "hook IOR_F_HIVE_DISCONNECT",
+            "无语句",
+            "isError｜attempt=not_sent",
+            "sent=no exec=not_executed text=空(upstream_no_sql)"
+          ],
+          [
+            "hive_use_failure",
+            "hook IOR_F_HIVE_USE_FAIL",
+            "无语句",
+            "isError｜attempt=not_sent",
+            "sent=no exec=not_executed text=空(upstream_no_sql)"
+          ],
+          [
+            "network_timeout_after_send",
+            "hook IOR_F_NET_TIMEOUT_AFTER_SEND",
+            "无语句",
+            "isError｜attempt=sent",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "buffer_overflow",
+            "hook IOR_F_BUFFER_OVERFLOW",
+            "无语句",
+            "isError｜attempt=sent",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "session_recover_resend",
+            "hook IOR_F_SESSION_RECOVER",
+            "无语句",
+            "ok｜attempt=sent",
+            "sent=unknown exec=unknown text=有"
+          ],
+          [
+            "pre_send_failure",
+            "hook IOR_F_PRE_SEND_FAILURE",
+            "无语句",
+            "isError｜attempt=failed_before_send",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "source_ambiguity",
+            "hook IOR_F_SOURCE_AMBIGUITY",
+            "无语句",
+            "isError｜attempt=upstream_not_called",
+            "sent=— exec=— text=空(—)"
+          ],
+          [
+            "rejected_budget_exhausted",
+            "被拒：问询预算耗尽",
+            "无语句",
+            "isError",
+            "sent=— exec=—"
+          ]
+        ]
+      },
+      "elapsedMs": 72805
+    },
+    "IOR-04": {
+      "id": "IOR-04",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "ok_client_received_result",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "error": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.s"
+          }
+        },
+        {
+          "name": "ok_row_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": 4,
+            "client": 4
+          }
+        },
+        {
+          "name": "ok_column_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": 2,
+            "client": 2
+          }
+        },
+        {
+          "name": "ok_response_bytes_equals_client_body",
+          "status": "PASS",
+          "detail": {
+            "audit": 3671,
+            "clientBody": 3671
+          }
+        },
+        {
+          "name": "ok_truncated_flag_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": 0,
+            "client": false
+          }
+        },
+        {
+          "name": "ok_column_names_recorded",
+          "status": "FAIL",
+          "reason": "column_names_not_recorded",
+          "detail": {
+            "field": "response_column_count",
+            "headers": [
+              "region",
+              "order_count"
+            ]
+          }
+        },
+        {
+          "name": "ok_av_source_identity_equals_client",
+          "status": "PASS",
+          "detail": {
+            "client": [
+              "superstore_orders"
+            ],
+            "audit": [
+              "superstore_orders"
+            ]
+          }
+        },
+        {
+          "name": "ok_av_cutoff_status_enum_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": "not_checked",
+            "client": "not_checked"
+          }
+        },
+        {
+          "name": "ok_av_has_no_cutoff_values",
+          "status": "PASS",
+          "detail": {
+            "cutoffTexts": [
+              "数据截止期未校验"
+            ]
+          }
+        },
+        {
+          "name": "bad_client_received_error",
+          "status": "PASS",
+          "detail": {
+            "text": "Invalid arguments: invalid_arguments:lucy_query:query_shape_required. lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection"
+          }
+        },
+        {
+          "name": "bad_outcome_not_ok",
+          "status": "PASS",
+          "detail": {
+            "outcome": "error"
+          }
+        },
+        {
+          "name": "bad_error_code_equals_client",
+          "status": "PASS",
+          "detail": {
+            "clientCode": "invalid_arguments",
+            "errorDetail": "invalid_arguments:lucy_query:query_shape_required",
+            "decisionReason": "invalid_arguments:lucy_query:query_shape_required"
+          }
+        },
+        {
+          "name": "bad_next_step_kind_field",
+          "status": "INFO",
+          "detail": {
+            "field": "next_step_kind"
+          }
+        },
+        {
+          "name": "commit_gate_oversize_delivery_failed",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {
+            "hint": "容器需 LUCY_AUDIT_TEST_FAULTS=1 且提供 LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "ok_column_names_recorded",
+          "status": "FAIL",
+          "reason": "column_names_not_recorded"
+        },
+        {
+          "check": "commit_gate_oversize_delivery_failed",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        }
+      ],
+      "elapsedMs": 639
+    },
+    "IOR-05": {
+      "id": "IOR-05",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "①_S1_returned_to_agent",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "⑤_sql_column_S1_returned",
+          "status": "PASS",
+          "detail": {
+            "headers": [
+              "sql",
+              "row_count"
+            ]
+          }
+        },
+        {
+          "name": "⑤_sql_text_not_from_data_column",
+          "status": "PASS",
+          "detail": {
+            "sql_text_len": 176
+          }
+        },
+        {
+          "name": "③_driver_error_contains_S1",
+          "status": "PASS",
+          "detail": {
+            "note": "Agent 收到的数据库错误文本含 S1"
+          }
+        },
+        {
+          "name": "②_S2_upstream_error_body",
+          "status": "BLOCKED",
+          "reason": "s2_route_control_unavailable",
+          "detail": {
+            "reason": "admin_login_401"
+          }
+        },
+        {
+          "name": "⑥_S2_next_step_and_verifiability",
+          "status": "BLOCKED",
+          "reason": "s2_route_control_unavailable",
+          "detail": {
+            "reason": "admin_login_401"
+          }
+        },
+        {
+          "name": "①②③⑤⑥:sqlite_absent",
+          "status": "PASS",
+          "detail": {
+            "violations": [],
+            "allowedInputHits": 0
+          }
+        },
+        {
+          "name": "①②③⑤⑥:container_logs",
+          "status": "PASS",
+          "detail": {
+            "hits": []
+          }
+        },
+        {
+          "name": "①②③⑤⑥:container_log_redaction_profile",
+          "status": "INFO",
+          "detail": {
+            "LUCY_UAT_LOG_REDACT_PREFIXES": "UAT_IOR_CELL_,UAT_IOR_UPSTREAM_",
+            "note": "KTX 子进程 stdout 经 sed 过滤；产品原生日志仍可能含取值"
+          }
+        },
+        {
+          "name": "①②③⑤⑥:ep_surfaces",
+          "status": "BLOCKED",
+          "reason": "admin_credentials_absent",
+          "detail": {
+            "hint": "LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD"
+          }
+        },
+        {
+          "name": "④_calls",
+          "status": "INFO",
+          "detail": {
+            "beginOk": true,
+            "queryOk": true,
+            "queryText": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"super"
+          }
+        },
+        {
+          "name": "④:sqlite_input_only",
+          "status": "FAIL",
+          "reason": "sentinel_in_disallowed_sqlite_column",
+          "detail": {
+            "violations": [
+              {
+                "db": "audit",
+                "table": "access_log",
+                "column": "response_columns_json",
+                "count": 1,
+                "sentinel": "UAT_IOR_CELL_abf396"
+              },
+              {
+                "db": "audit",
+                "table": "conversation_turns",
+                "column": "question_summary",
+                "count": 1,
+                "sentinel": "UAT_IOR_CELL_abf396"
+              }
+            ],
+            "allowedInputHits": 7
+          }
+        },
+        {
+          "name": "④:container_logs",
+          "status": "PASS",
+          "detail": {
+            "hits": []
+          }
+        },
+        {
+          "name": "④:container_log_redaction_profile",
+          "status": "INFO",
+          "detail": {
+            "LUCY_UAT_LOG_REDACT_PREFIXES": "UAT_IOR_CELL_,UAT_IOR_UPSTREAM_",
+            "note": "KTX 子进程 stdout 经 sed 过滤；产品原生日志仍可能含取值"
+          }
+        },
+        {
+          "name": "④:ep_surfaces",
+          "status": "BLOCKED",
+          "reason": "admin_credentials_absent",
+          "detail": {
+            "hint": "LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD"
+          }
+        },
+        {
+          "name": "④_S1_present_in_input_fields",
+          "status": "PASS",
+          "detail": {
+            "sql_text_has_S1": true
+          }
+        },
+        {
+          "name": "④_S1_absent_from_error_and_verifiability",
+          "status": "PASS",
+          "detail": {}
+        }
+      ],
+      "reasons": [
+        {
+          "check": "②_S2_upstream_error_body",
+          "status": "BLOCKED",
+          "reason": "s2_route_control_unavailable"
+        },
+        {
+          "check": "⑥_S2_next_step_and_verifiability",
+          "status": "BLOCKED",
+          "reason": "s2_route_control_unavailable"
+        },
+        {
+          "check": "①②③⑤⑥:ep_surfaces",
+          "status": "BLOCKED",
+          "reason": "admin_credentials_absent"
+        },
+        {
+          "check": "④:sqlite_input_only",
+          "status": "FAIL",
+          "reason": "sentinel_in_disallowed_sqlite_column"
+        },
+        {
+          "check": "④:ep_surfaces",
+          "status": "BLOCKED",
+          "reason": "admin_credentials_absent"
+        }
+      ],
+      "facts": {
+        "sentinel": "UAT_IOR_CELL_abf396"
+      },
+      "elapsedMs": 8843
+    },
+    "IOR-06": {
+      "id": "IOR-06",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "ledger_admit_failure_post",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {
+            "hint": "LUCY_AUDIT_TEST_FAULTS=1 + admin 凭据"
+          }
+        },
+        {
+          "name": "ledger_admit_failure_sse",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {
+            "hint": "LUCY_AUDIT_TEST_FAULTS=1 + admin 凭据"
+          }
+        },
+        {
+          "name": "tools_call:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "tools_call:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "tools_call:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "tools_call:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_0d9ecc97-dabb-4e4c-889c-178e1de2c450",
+            "ledger": "mcp_0d9ecc97-dabb-4e4c-889c-178e1de2c450"
+          }
+        },
+        {
+          "name": "protocol:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "protocol:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "protocol:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "protocol",
+            "want": [
+              "protocol"
+            ]
+          }
+        },
+        {
+          "name": "protocol:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_37857e55-38fa-423a-a5d6-6c19d1dc1df7",
+            "ledger": "mcp_37857e55-38fa-423a-a5d6-6c19d1dc1df7"
+          }
+        },
+        {
+          "name": "notification:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "notification:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "notification:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "notification",
+            "want": [
+              "notification"
+            ]
+          }
+        },
+        {
+          "name": "notification:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_352715c2-526d-4abb-8af0-8d35e12ae084",
+            "ledger": "mcp_352715c2-526d-4abb-8af0-8d35e12ae084"
+          }
+        },
+        {
+          "name": "sse_stream:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "sse_stream:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "sse_stream:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "stream",
+            "want": [
+              "stream"
+            ]
+          }
+        },
+        {
+          "name": "sse_stream:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_175de293-4075-4ca1-9ff0-242b24eb0d4d",
+            "ledger": "mcp_175de293-4075-4ca1-9ff0-242b24eb0d4d"
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "admission_reject",
+            "want": [
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "batch_envelope_rejected:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_e7280f7b-241b-4540-b78f-d00dec4b4ace",
+            "ledger": "mcp_e7280f7b-241b-4540-b78f-d00dec4b4ace"
+          }
+        },
+        {
+          "name": "body_parse_failure:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "body_parse_failure:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "body_parse_failure:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "admission_reject",
+            "want": [
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "body_parse_failure:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_80acdba9-2ba7-4e85-83d3-c7827be08f65",
+            "ledger": "mcp_80acdba9-2ba7-4e85-83d3-c7827be08f65"
+          }
+        },
+        {
+          "name": "body_read_interrupted:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "body_read_interrupted:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "body_read_interrupted:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "admission_reject",
+            "want": [
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "body_read_interrupted:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_5e543830-af36-43f3-ba83-15b985abe82f",
+            "ledger": "mcp_5e543830-af36-43f3-ba83-15b985abe82f"
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "client_disconnect_before_response:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_b1e278fb-5324-4286-ab61-98f7457f82f2",
+            "ledger": "mcp_b1e278fb-5324-4286-ab61-98f7457f82f2"
+          }
+        },
+        {
+          "name": "buffer_overflow:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "buffer_overflow:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "buffer_overflow:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "buffer_overflow:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_6d70700c-3446-400a-9384-303744908042",
+            "ledger": "mcp_6d70700c-3446-400a-9384-303744908042"
+          }
+        },
+        {
+          "name": "upstream_timeout:exactly_one_ledger_ingress",
+          "status": "PASS",
+          "detail": {
+            "ops": 1
+          }
+        },
+        {
+          "name": "upstream_timeout:exactly_one_projection_row",
+          "status": "PASS",
+          "detail": {
+            "rows": 1,
+            "ledgerOps": 1
+          }
+        },
+        {
+          "name": "upstream_timeout:ingress_kind",
+          "status": "PASS",
+          "detail": {
+            "got": "tools_call",
+            "want": [
+              "tools_call"
+            ]
+          }
+        },
+        {
+          "name": "upstream_timeout:has_operation_id",
+          "status": "PASS",
+          "detail": {
+            "row": "mcp_c989afb8-9fe8-4875-abdd-21551c02e62c",
+            "ledger": "mcp_c989afb8-9fe8-4875-abdd-21551c02e62c"
+          }
+        },
+        {
+          "name": "sse_frames_do_not_form_rows",
+          "status": "PASS",
+          "detail": {
+            "rows": 1
+          }
+        },
+        {
+          "name": "sse_at_least_3_frames_observed",
+          "status": "PASS",
+          "detail": {
+            "frames": 3
+          }
+        },
+        {
+          "name": "kinds_distinguishable",
+          "status": "PASS",
+          "detail": {
+            "seen": [
+              "tools_call",
+              "protocol",
+              "notification",
+              "stream",
+              "admission_reject"
+            ]
+          }
+        },
+        {
+          "name": "no_unmapped_ledger_ingress_in_window",
+          "status": "PASS",
+          "detail": {
+            "phantom": []
+          }
+        },
+        {
+          "name": "M_list",
+          "status": "INFO",
+          "detail": {
+            "entries": 153,
+            "sample": [
+              {
+                "kind": "protocol",
+                "status": 200,
+                "gotResponse": true
+              },
+              {
+                "kind": "notification",
+                "status": 202,
+                "gotResponse": true
+              },
+              {
+                "kind": "tools_call",
+                "status": 200,
+                "gotResponse": true
+              },
+              {
+                "kind": "protocol",
+                "status": 200,
+                "gotResponse": true
+              }
+            ]
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "ledger_admit_failure_post",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        },
+        {
+          "check": "ledger_admit_failure_sse",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        }
+      ],
+      "table": {
+        "head": [
+          "类别",
+          "期望类别",
+          "账本入口数",
+          "投影行数",
+          "实际类别"
+        ],
+        "rows": [
+          [
+            "tools_call",
+            "tools_call",
+            1,
+            1,
+            "tools_call"
+          ],
+          [
+            "protocol",
+            "protocol",
+            1,
+            1,
+            "protocol"
+          ],
+          [
+            "notification",
+            "notification",
+            1,
+            1,
+            "notification"
+          ],
+          [
+            "sse_stream",
+            "stream",
+            1,
+            1,
+            "stream"
+          ],
+          [
+            "batch_envelope_rejected",
+            "admission_reject",
+            1,
+            1,
+            "admission_reject"
+          ],
+          [
+            "body_parse_failure",
+            "admission_reject",
+            1,
+            1,
+            "admission_reject"
+          ],
+          [
+            "body_read_interrupted",
+            "admission_reject",
+            1,
+            1,
+            "admission_reject"
+          ],
+          [
+            "client_disconnect_before_response",
+            "tools_call",
+            1,
+            1,
+            "tools_call"
+          ],
+          [
+            "buffer_overflow",
+            "tools_call",
+            1,
+            1,
+            "tools_call"
+          ],
+          [
+            "upstream_timeout",
+            "tools_call",
+            1,
+            1,
+            "tools_call"
+          ]
+        ]
+      },
+      "elapsedMs": 67152
+    },
+    "IOR-07": {
+      "id": "IOR-07",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "precondition",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {
+            "hint": "容器 LUCY_AUDIT_TEST_FAULTS=1；LUCY_ADMIN_ID／LUCY_ADMIN_PASSWORD"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "precondition",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        }
+      ],
+      "elapsedMs": 1
+    },
+    "IOR-08": {
+      "id": "IOR-08",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "a_normal_delivered",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "delivered"
+            },
+            "clientGotResponse": true
+          }
+        },
+        {
+          "name": "b_client_closed_before_send_failed",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "client_closed"
+            },
+            "ledger": {
+              "phase": "response_failed",
+              "verdict": "client_closed",
+              "summary": {
+                "method": "tools/call",
+                "tool": "lucy_query",
+                "reason": "client_closed"
+              }
+            },
+            "allowed": [
+              "client_closed",
+              "client_closed_before_send"
+            ]
+          }
+        },
+        {
+          "name": "c_natural_mid_send_abort_not_reproducible",
+          "status": "INFO",
+          "detail": {
+            "bytes": 115910,
+            "derived": {
+              "state": "delivered"
+            },
+            "note": "自然断开被传输层缓冲吸收，未形成发送中断开"
+          }
+        },
+        {
+          "name": "c_client_closed_mid_send_failed",
+          "status": "BLOCKED",
+          "reason": "mid_send_abort_absorbed_by_transport_and_faults_unavailable",
+          "detail": {
+            "reason": "admin_login_401"
+          }
+        },
+        {
+          "name": "d_response_prepare_failed",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {}
+        },
+        {
+          "name": "j_order_terminal_first_equals_projection_first",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {}
+        },
+        {
+          "name": "g_pending_cursor_lag",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {}
+        },
+        {
+          "name": "e_sse_closed_midway_failed",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "subscription_closed_before_finish"
+            },
+            "ledger": {
+              "phase": "response_failed",
+              "verdict": "subscription_closed_before_finish",
+              "summary": {
+                "method": "GET",
+                "reason": "subscription_closed_before_finish"
+              }
+            }
+          }
+        },
+        {
+          "name": "h_admission_reject_unknown_direct_write",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "unknown",
+              "reason": "admission_direct_write"
+            }
+          }
+        },
+        {
+          "name": "h_not_counted_as_no_terminal",
+          "status": "PASS",
+          "detail": {
+            "rec": {
+              "missing": [],
+              "duplicate": [],
+              "noTerminal": []
+            }
+          }
+        },
+        {
+          "name": "i_legacy_row_unknown_legacy",
+          "status": "PASS",
+          "detail": {
+            "requestId": "uat-ior-t-d364-a"
+          }
+        },
+        {
+          "name": "f_restart_before_response_interrupted",
+          "status": "BLOCKED",
+          "reason": "admin_login_401",
+          "detail": {
+            "hint": "故障点"
+          }
+        },
+        {
+          "name": "in_flight_pending_reason",
+          "status": "INFO",
+          "detail": {
+            "note": "存活集合只在进程内存（D4），无读出面；读出面归 REQ-0220（Spec 闭口层级·不在本条出口、附录 A.1 要点 1）。脚本无法独立观测 in_flight，故不判定",
+            "status": "NOT_ASSERTED"
+          }
+        },
+        {
+          "name": "product_delivery_readout_vs_derived",
+          "status": "INFO",
+          "detail": {
+            "note": "交付终态读出面归 REQ-0220；本用例按 §2.3 由账本事实独立推导并逐场景比对（a–j），不与产品读数比对",
+            "status": "NOT_ASSERTED"
+          }
+        },
+        {
+          "name": "M_received_vs_delivered",
+          "status": "INFO",
+          "detail": {
+            "mEntries": 159,
+            "clientReceivedResponses": 156,
+            "note": "delivered＝交给传输层，不等于客户端确认；两清单分开列在表中"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "c_client_closed_mid_send_failed",
+          "status": "BLOCKED",
+          "reason": "mid_send_abort_absorbed_by_transport_and_faults_unavailable"
+        },
+        {
+          "check": "d_response_prepare_failed",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        },
+        {
+          "check": "j_order_terminal_first_equals_projection_first",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        },
+        {
+          "check": "g_pending_cursor_lag",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        },
+        {
+          "check": "f_restart_before_response_interrupted",
+          "status": "BLOCKED",
+          "reason": "admin_login_401"
+        }
+      ],
+      "table": {
+        "head": [
+          "场景",
+          "独立推导交付终态",
+          "M 接收清单",
+          "备注"
+        ],
+        "rows": [
+          [
+            "正常",
+            "delivered",
+            "收到响应",
+            "{}"
+          ],
+          [
+            "发送前断开",
+            "failed(client_closed)",
+            "未收到",
+            "{}"
+          ],
+          [
+            "SSE 中途关闭",
+            "failed(subscription_closed_before_finish)",
+            "收到响应",
+            "{}"
+          ],
+          [
+            "准入拒绝",
+            "unknown(admission_direct_write)",
+            "收到响应",
+            "{}"
+          ]
+        ]
+      },
+      "elapsedMs": 16980
+    },
+    "IOR-09": {
+      "id": "IOR-09",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "t-seed",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 467,
+            "summary": {
+              "command": "t-seed",
+              "ok": true,
+              "rows": 104,
+              "cases": {
+                "d364": "kept",
+                "reg_ttl": "deleted",
+                "d365": "deleted",
+                "d366": "deleted",
+                "cross": "kept",
+                "cross_inf": "kept",
+                "unlinked_366": "deleted",
+                "unlinked_365": "deleted",
+                "unlinked_364": "kept",
+                "visit_366": "deleted",
+                "visit_364": "kept",
+                "dangling": "kept",
+                "perm": "kept",
+                "projection": "kept",
+                "maintenance_log": "kept",
+                "reconcile_window": "kept"
+              },
+              "anchor": "2026-12-10T04:47:01.571Z",
+              "note": "364 天行在播种后约 23 小时内有效；其后请重新 t-seed",
+              "highWater": 12653
+            }
+          }
+        },
+        {
+          "name": "purge",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 586,
+            "summary": {
+              "command": "purge",
+              "runs": 1,
+              "hasMore": false,
+              "ok": true
+            }
+          }
+        },
+        {
+          "name": "parallel_pure_mcp_queries_all_succeed",
+          "status": "PASS",
+          "detail": {
+            "ok": 1,
+            "bad": 0
+          }
+        },
+        {
+          "name": "new_inquiry_created_after_purge",
+          "status": "PASS",
+          "detail": {}
+        },
+        {
+          "name": "t-verify",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 433,
+            "summary": {
+              "command": "t-verify",
+              "ok": true,
+              "failed": [],
+              "checks": 26,
+              "highWaterNow": 12654
+            }
+          }
+        },
+        {
+          "name": "migration_batches_complete_le_10min",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 3403,
+            "exit": 0
+          }
+        },
+        {
+          "name": "migration_lock_wait_le_500ms_per_batch",
+          "status": "BLOCKED",
+          "reason": "lock_wait_measurement_not_exposed_by_fixture",
+          "detail": {
+            "note": "purge 输出无逐批锁等待；需产品／夹具暴露"
+          }
+        },
+        {
+          "name": "migration_interrupt_resume_ready",
+          "status": "BLOCKED",
+          "reason": "interrupt_resume_hook_unconfigured",
+          "detail": {
+            "note": "中断后重启续跑需运维钩子（容器重启＋再次 purge）"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "migration_lock_wait_le_500ms_per_batch",
+          "status": "BLOCKED",
+          "reason": "lock_wait_measurement_not_exposed_by_fixture"
+        },
+        {
+          "check": "migration_interrupt_resume_ready",
+          "status": "BLOCKED",
+          "reason": "interrupt_resume_hook_unconfigured"
+        }
+      ],
+      "elapsedMs": 9961
+    },
+    "IOR-10": {
+      "id": "IOR-10",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "order",
+          "status": "INFO",
+          "detail": {
+            "sequence": "sc-seed → purge → sc-verify → cap-seed → cap-purge → cap-verify"
+          }
+        },
+        {
+          "name": "sc-seed",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 1120,
+            "summary": {
+              "total": 10173,
+              "window30": 3156,
+              "hottest30": 1152,
+              "obligation": 365
+            }
+          }
+        },
+        {
+          "name": "purge",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 383,
+            "summary": {
+              "command": "purge",
+              "runs": 1,
+              "hasMore": false,
+              "ok": true
+            }
+          }
+        },
+        {
+          "name": "sc-verify",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 292,
+            "summary": {
+              "command": "sc-verify",
+              "ok": true,
+              "failed": [],
+              "days": 365,
+              "callsPerDay": 20
+            }
+          }
+        },
+        {
+          "name": "cap-seed",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 316,
+            "summary": {
+              "command": "cap-seed",
+              "ok": true,
+              "traces": 300,
+              "protectedIds": [
+                "uat-ior-cap-prot-01",
+                "uat-ior-cap-prot-02",
+                "uat-ior-cap-prot-03",
+                "uat-ior-cap-prot-04",
+                "uat-ior-cap-prot-05"
+              ],
+              "rowsPerTrace": 3,
+              "note": "普通 trace 创建于约 364.5 天前，约 11 小时内有效；其后按保留期龄淘汰而非容量淘汰，请重新 cap-seed"
+            }
+          }
+        },
+        {
+          "name": "cap-purge",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 410,
+            "summary": {
+              "command": "cap-purge",
+              "ok": true,
+              "maxRows": 6470,
+              "total": 6620,
+              "plannedEvictTraces": 50,
+              "plannedRange": {
+                "from": "2025-12-10T16:47:14.222Z",
+                "to": "2025-12-10T16:48:03.223Z"
+              },
+              "traceEviction": {
+                "deletedTraceEvents": 100,
+                "deletedEvidenceEvents": 50,
+                "from": "2025-12-10T16:47:14.222Z",
+                "to": "2025-12-10T16:48:03.223Z",
+                "reason": "max_rows"
+              },
+              "hasMore": false
+            }
+          }
+        },
+        {
+          "name": "cap-verify",
+          "status": "PASS",
+          "detail": {
+            "elapsedMs": 277,
+            "summary": {
+              "command": "cap-verify",
+              "ok": true,
+              "failed": [],
+              "evictedTraces": 50,
+              "range": {
+                "from": "2025-12-10T16:47:14.222Z",
+                "to": "2025-12-10T16:48:03.223Z"
+              },
+              "protectedTraceIds": [
+                "uat-ior-cap-prot-01",
+                "uat-ior-cap-prot-02",
+                "uat-ior-cap-prot-03",
+                "uat-ior-cap-prot-04",
+                "uat-ior-cap-prot-05"
+              ]
+            }
+          }
+        }
+      ],
+      "reasons": [],
+      "elapsedMs": 2799
+    },
+    "IOR-11": {
+      "id": "IOR-11",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "frozen_guard_vitest",
+          "status": "PASS",
+          "detail": {
+            "exit": 0,
+            "tail": " Test Files  1 passed (1) |       Tests  2 passed (2) |    Start at  12:47:14 |    Duration  3.84s (transform 2.00s, setup 128ms, import 68ms, tests 3.56s, environment 0ms) |  | "
+          }
+        },
+        {
+          "name": "live_header_and_pagination_contract",
+          "status": "BLOCKED",
+          "reason": "admin_credentials_absent",
+          "detail": {}
+        },
+        {
+          "name": "base_frozen_rows_live_hash_compare",
+          "status": "INFO",
+          "detail": {
+            "acceptedSubstitute": "frozen_guard_vitest",
+            "note": "委托人／执行者显式接受冻结守卫代替 Base 实机哈希；不是实机 Base 对照"
+          }
+        }
+      ],
+      "reasons": [
+        {
+          "check": "live_header_and_pagination_contract",
+          "status": "BLOCKED",
+          "reason": "admin_credentials_absent"
+        }
+      ],
+      "elapsedMs": 4144
+    },
+    "IOR-12": {
+      "id": "IOR-12",
+      "status": "SKIPPED",
+      "checks": [],
+      "reasons": [
+        {
+          "check": "skipped",
+          "status": "SKIPPED",
+          "reason": "委托人指示 optimization-ab 不做"
+        }
+      ],
+      "skippedReason": "委托人指示 optimization-ab 不做",
+      "elapsedMs": 0
+    },
+    "IOR-01-post-fault-recheck": {
+      "id": "IOR-01-post-fault-recheck",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "call_succeeded",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "isError": false,
+            "text": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_wide_30d\",\"measures\":[\"superstore_"
+          }
+        },
+        {
+          "name": "args_exec_equals_independent_canonical",
+          "status": "PASS",
+          "detail": {
+            "expectedBytes": 1790,
+            "expectedSha256": "b392b997b9c2b1e29737d141d893bb1d825b7256744f48f69794f9b9b4b1b025",
+            "storedBytes": 1790,
+            "firstDiff": null
+          }
+        },
+        {
+          "name": "dimensions_30_all_recorded",
+          "status": "PASS",
+          "detail": {
+            "recorded": 30
+          }
+        },
+        {
+          "name": "filters_5_values_recorded",
+          "status": "PASS",
+          "detail": {
+            "recorded": 5
+          }
+        },
+        {
+          "name": "credentials_masked",
+          "status": "PASS",
+          "detail": {
+            "leaked": 0,
+            "keysMaskedInPlace": true
+          }
+        },
+        {
+          "name": "attempt_target_via_result",
+          "status": "PASS",
+          "detail": {
+            "target": "KTX",
+            "via": "direct",
+            "result": "sent"
+          }
+        },
+        {
+          "name": "attempt_sent_at_within_client_window",
+          "status": "PASS",
+          "detail": {
+            "sent_at": "2026-12-10T04:47:18.396Z",
+            "clientWindow": [
+              1796878038358,
+              1796878038888
+            ]
+          }
+        },
+        {
+          "name": "attempt_limit_clamped",
+          "status": "PASS",
+          "detail": {
+            "sent": 1000,
+            "schemaMax": 1000,
+            "expectedClamped": 1000,
+            "recorded": 1000
+          }
+        },
+        {
+          "name": "attempt_args_30_dimensions",
+          "status": "PASS",
+          "detail": {
+            "recorded": 30
+          }
+        },
+        {
+          "name": "attempt_filter_values_all_present",
+          "status": "PASS",
+          "detail": {
+            "filters": 5,
+            "missingVals": []
+          }
+        },
+        {
+          "name": "row_policy_predicate_identity",
+          "status": "INFO",
+          "detail": {
+            "extraFiltersInAttempt": 0,
+            "note": "夹具角色无行权限谓词，不适用；加 IOR_ROW_POLICY_EXPECT=1 可强制"
+          }
+        },
+        {
+          "name": "above_max_limit_clamped_in_attempt",
+          "status": "PASS",
+          "detail": {
+            "schemaMax": 1000,
+            "recorded": 1000
+          }
+        }
+      ],
+      "reasons": [],
+      "facts": {
+        "requestId": "ior-95d6e9-w-30d-116",
+        "expectedSha256": "b392b997b9c2b1e29737d141d893bb1d825b7256744f48f69794f9b9b4b1b025",
+        "expectedBytes": 1790
+      }
+    }
+  },
+  "suiteVerdict": "SUITE_FAIL",
+  "mList": [
+    {
+      "seq": 1,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-ior-init",
+      "sentAt": "2026-12-10T04:44:09.268Z",
+      "sentAtMs": 1796877849269,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796877849355,
+      "responseSha256": "4158416febaee12bfe0e890eef728515978b183ec2e281c653e14c16f00df8c7"
+    },
+    {
+      "seq": 2,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:09.355Z",
+      "sentAtMs": 1796877849355,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877849381,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 3,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-r0-catalog-1",
+      "sentAt": "2026-12-10T04:44:09.381Z",
+      "sentAtMs": 1796877849381,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 2477,
+      "doneAtMs": 1796877849416,
+      "responseSha256": "06a4d821b3cc8af7cd28b67edcd923b34ac2f4ec27a24f3d55b848469966abdc"
+    },
+    {
+      "seq": 4,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-ior-init",
+      "sentAt": "2026-12-10T04:44:09.510Z",
+      "sentAtMs": 1796877849510,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796877849522,
+      "responseSha256": "4158416febaee12bfe0e890eef728515978b183ec2e281c653e14c16f00df8c7"
+    },
+    {
+      "seq": 5,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:09.522Z",
+      "sentAtMs": 1796877849522,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877849545,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 6,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-tools-list-2",
+      "sentAt": "2026-12-10T04:44:09.545Z",
+      "sentAtMs": 1796877849545,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 8137,
+      "doneAtMs": 1796877849563,
+      "responseSha256": "147ae3256dfd9e7e2326af2fcea68e9486f445d743a79af516b134e70365e45d"
+    },
+    {
+      "seq": 7,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-w-src-3",
+      "sentAt": "2026-12-10T04:44:09.564Z",
+      "sentAtMs": 1796877849564,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12544,
+      "doneAtMs": 1796877849646,
+      "responseSha256": "b57fab3c630ed67549faeb425ad903d7d053ccd48692a68cb04b92f8e45855ba"
+    },
+    {
+      "seq": 8,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-w-30d-4",
+      "sentAt": "2026-12-10T04:44:09.647Z",
+      "sentAtMs": 1796877849647,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 19865,
+      "doneAtMs": 1796877851789,
+      "responseSha256": "dfa7666544bcf65c636aba49824c64b2f94c6641c602005af67ee31fa4b9c84b"
+    },
+    {
+      "seq": 9,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-w-above-max-5",
+      "sentAt": "2026-12-10T04:44:11.852Z",
+      "sentAtMs": 1796877851852,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 19871,
+      "doneAtMs": 1796877852274,
+      "responseSha256": "ed8fa75f63df8369835b40bfcf22cc3fa822e4b6cc0f84735b44947e991fa293"
+    },
+    {
+      "seq": 10,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-ior-init",
+      "sentAt": "2026-12-10T04:44:12.337Z",
+      "sentAtMs": 1796877852337,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796877852350,
+      "responseSha256": "4158416febaee12bfe0e890eef728515978b183ec2e281c653e14c16f00df8c7"
+    },
+    {
+      "seq": 11,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:12.350Z",
+      "sentAtMs": 1796877852350,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877852361,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 12,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-l-src-6",
+      "sentAt": "2026-12-10T04:44:12.361Z",
+      "sentAtMs": 1796877852361,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12544,
+      "doneAtMs": 1796877852404,
+      "responseSha256": "dae5f1ab6cf988ed866b6aef534f0e38369f09aa2c7fda6609dd7b9a4f6723ca"
+    },
+    {
+      "seq": 13,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-l-args-7",
+      "sentAt": "2026-12-10T04:44:12.407Z",
+      "sentAtMs": 1796877852407,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 146,
+      "doneAtMs": 1796877853461,
+      "responseSha256": "5ff9e74aa24601e6bc0c9b5da4a1e02f7a3b9d7ada2692da1a28949fb7d716b1"
+    },
+    {
+      "seq": 14,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-l-sql-8",
+      "sentAt": "2026-12-10T04:44:13.612Z",
+      "sentAtMs": 1796877853612,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 145,
+      "doneAtMs": 1796877853664,
+      "responseSha256": "f20f0e73e738a1e614732a89792104e42e375eaec9238f4585a33fd020a393ea"
+    },
+    {
+      "seq": 15,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-probe-init",
+      "sentAt": "2026-12-10T04:44:13.778Z",
+      "sentAtMs": 1796877853778,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12360,
+      "doneAtMs": 1796877853787,
+      "responseSha256": "d539ff1e34177d93f44cfa2cd535e3f674e373a1598b85c642d05e52754f2ea6"
+    },
+    {
+      "seq": 16,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:13.787Z",
+      "sentAtMs": 1796877853787,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 46,
+      "doneAtMs": 1796877853800,
+      "responseSha256": "7c150040d42897d4574fc329ee55625205142de11f3f1b9ed1a7de5dec39b96c"
+    },
+    {
+      "seq": 17,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-ktx_query_success-init",
+      "sentAt": "2026-12-10T04:44:13.801Z",
+      "sentAtMs": 1796877853801,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12372,
+      "doneAtMs": 1796877853814,
+      "responseSha256": "92e3211a452a4fca34fa4af89a758bee45e46e7cef6d2470d3250134adff3eef"
+    },
+    {
+      "seq": 18,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:13.814Z",
+      "sentAtMs": 1796877853814,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 46,
+      "doneAtMs": 1796877853825,
+      "responseSha256": "7c150040d42897d4574fc329ee55625205142de11f3f1b9ed1a7de5dec39b96c"
+    },
+    {
+      "seq": 19,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-ktx-ok-9",
+      "sentAt": "2026-12-10T04:44:13.859Z",
+      "sentAtMs": 1796877853859,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 149,
+      "doneAtMs": 1796877853890,
+      "responseSha256": "18baee1a8194d7a308581e7b350b800e5b33498c5dd1b6a8347bfe910d2d4fee"
+    },
+    {
+      "seq": 20,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-explain-init",
+      "sentAt": "2026-12-10T04:44:14.306Z",
+      "sentAtMs": 1796877854306,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12362,
+      "doneAtMs": 1796877854318,
+      "responseSha256": "fb18c456c127c3009cdf0452923f4c753c0c32aeb9f4830e938bc4d5c1a54462"
+    },
+    {
+      "seq": 21,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:14.318Z",
+      "sentAtMs": 1796877854318,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 46,
+      "doneAtMs": 1796877854332,
+      "responseSha256": "7c150040d42897d4574fc329ee55625205142de11f3f1b9ed1a7de5dec39b96c"
+    },
+    {
+      "seq": 22,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-explain-10",
+      "sentAt": "2026-12-10T04:44:14.399Z",
+      "sentAtMs": 1796877854399,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 1874,
+      "doneAtMs": 1796877854430,
+      "responseSha256": "bb269251a997c69c54f1b0e6cb54e92ce54e1700acf182f135e32a63c45b0bcd"
+    },
+    {
+      "seq": 23,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-rejected_invalid_args-init",
+      "sentAt": "2026-12-10T04:44:14.843Z",
+      "sentAtMs": 1796877854843,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12376,
+      "doneAtMs": 1796877854856,
+      "responseSha256": "859862172f84c59684fe2c4c19f04983467c8bb12bdf8b7b74e8b6a69bdf1519"
+    },
+    {
+      "seq": 24,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:14.856Z",
+      "sentAtMs": 1796877854856,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 46,
+      "doneAtMs": 1796877854873,
+      "responseSha256": "7c150040d42897d4574fc329ee55625205142de11f3f1b9ed1a7de5dec39b96c"
+    },
+    {
+      "seq": 25,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-invalid-11",
+      "sentAt": "2026-12-10T04:44:14.927Z",
+      "sentAtMs": 1796877854927,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 151,
+      "doneAtMs": 1796877855010,
+      "responseSha256": "17f4a9eb43fde5953e2671e53af345e2f36d810fd33396b812604371dc7130bb"
+    },
+    {
+      "seq": 26,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-rejected_acl-init",
+      "sentAt": "2026-12-10T04:44:15.438Z",
+      "sentAtMs": 1796877855438,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14684,
+      "doneAtMs": 1796877855464,
+      "responseSha256": "509cbb966a49f59a515c52a9a8bccdcf6e727aba32878ccb5b77ae9c82970793"
+    },
+    {
+      "seq": 27,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:15.464Z",
+      "sentAtMs": 1796877855464,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877855480,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 28,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-acl-12",
+      "sentAt": "2026-12-10T04:44:15.520Z",
+      "sentAtMs": 1796877855520,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 834,
+      "doneAtMs": 1796877855539,
+      "responseSha256": "4b75a57604261190fd8c8f7eb8c19c564a0a7672e22cc02554f9899f64e74e50"
+    },
+    {
+      "seq": 29,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-ktx_query_db_failure-init",
+      "sentAt": "2026-12-10T04:44:15.959Z",
+      "sentAtMs": 1796877855959,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14692,
+      "doneAtMs": 1796877855970,
+      "responseSha256": "22329198fd8f3e6a94ab3f18b62b9b718b802bf51dcff670993d80a1aba5c8bc"
+    },
+    {
+      "seq": 30,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:15.970Z",
+      "sentAtMs": 1796877855970,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877855984,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 31,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-dbfail-13",
+      "sentAt": "2026-12-10T04:44:16.085Z",
+      "sentAtMs": 1796877856085,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 1256,
+      "doneAtMs": 1796877856795,
+      "responseSha256": "468cc93f90018ae33b8e51bd1e859767296573f517e5b9e25c6b4806ab8c70b9"
+    },
+    {
+      "seq": 32,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-hive_dispatch-init",
+      "sentAt": "2026-12-10T04:44:17.391Z",
+      "sentAtMs": 1796877857391,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14685,
+      "doneAtMs": 1796877857409,
+      "responseSha256": "ada2a30872ff00cc541c93371e28ec6a430e903ab3b08e0778d9e29b861151c3"
+    },
+    {
+      "seq": 33,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:17.410Z",
+      "sentAtMs": 1796877857410,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877857426,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 34,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-hive_dispatch-14",
+      "sentAt": "2026-12-10T04:44:17.470Z",
+      "sentAtMs": 1796877857470,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 283,
+      "doneAtMs": 1796877857508,
+      "responseSha256": "5be1e7daac1852e1fa4c0a5524791b9e9d8d7d4de4561273757a1da69e8368ff"
+    },
+    {
+      "seq": 35,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-hive_gate_reject-init",
+      "sentAt": "2026-12-10T04:44:17.931Z",
+      "sentAtMs": 1796877857931,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14688,
+      "doneAtMs": 1796877857946,
+      "responseSha256": "62c8f3450ca64a0e71d239b3df947af6f797a32ebfaf71e38f689d14005c01a4"
+    },
+    {
+      "seq": 36,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:17.946Z",
+      "sentAtMs": 1796877857946,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877857962,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 37,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-hive_gate_reject-15",
+      "sentAt": "2026-12-10T04:44:18.007Z",
+      "sentAtMs": 1796877858007,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 286,
+      "doneAtMs": 1796877858038,
+      "responseSha256": "bc36b8d323b3dc46e0c10afd695004e46017de911e252deb73e371996e8886c1"
+    },
+    {
+      "seq": 38,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-hive_explain-init",
+      "sentAt": "2026-12-10T04:44:18.462Z",
+      "sentAtMs": 1796877858462,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14684,
+      "doneAtMs": 1796877858476,
+      "responseSha256": "a0e215f68a3efa596ad53c5f157beea1ca7a29832bc4e821cf8571256a1118c4"
+    },
+    {
+      "seq": 39,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:18.476Z",
+      "sentAtMs": 1796877858476,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877858489,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 40,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-hive_explain-16",
+      "sentAt": "2026-12-10T04:44:18.528Z",
+      "sentAtMs": 1796877858528,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 282,
+      "doneAtMs": 1796877858560,
+      "responseSha256": "bcdb09e76b8ba2f1f3b86f499678d00036930704ac25f3487f9ec091e6d0d71a"
+    },
+    {
+      "seq": 41,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-certified_route_hive-init",
+      "sentAt": "2026-12-10T04:44:18.960Z",
+      "sentAtMs": 1796877858960,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14692,
+      "doneAtMs": 1796877858970,
+      "responseSha256": "0a4ca02cc98c9faa618d590095716114b28f052861c415d6d15e1108f971e620"
+    },
+    {
+      "seq": 42,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:18.970Z",
+      "sentAtMs": 1796877858970,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877858985,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 43,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-certified_route_hive-17",
+      "sentAt": "2026-12-10T04:44:19.024Z",
+      "sentAtMs": 1796877859024,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 203,
+      "doneAtMs": 1796877859044,
+      "responseSha256": "b50446de653ff8ceb2462d8fe1200f8e59189c6e8d235852f69ba5961c282b2e"
+    },
+    {
+      "seq": 44,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-hive_disconnect_after_execute-init",
+      "sentAt": "2026-12-10T04:44:19.448Z",
+      "sentAtMs": 1796877859448,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14701,
+      "doneAtMs": 1796877859461,
+      "responseSha256": "633f67a41b62f4d11a2a5a1f52d764bbdd5187ebb7b6ad2d3805556a2ee57a35"
+    },
+    {
+      "seq": 45,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:19.461Z",
+      "sentAtMs": 1796877859461,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877859475,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 46,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-hive_disconnect_after_execute-18",
+      "sentAt": "2026-12-10T04:44:20.608Z",
+      "sentAtMs": 1796877860608,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 299,
+      "doneAtMs": 1796877860637,
+      "responseSha256": "38a5a39317ed27d73ae9ea4c4ece4f0a9db884e53e04ced0efdc3989504089d2"
+    },
+    {
+      "seq": 47,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-hive_use_failure-init",
+      "sentAt": "2026-12-10T04:44:21.090Z",
+      "sentAtMs": 1796877861090,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14688,
+      "doneAtMs": 1796877861102,
+      "responseSha256": "6d2cfacbd0e2cf1f2a544577f09b419bb2eb32bb5acd18217676a7fd5a0a37db"
+    },
+    {
+      "seq": 48,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:21.102Z",
+      "sentAtMs": 1796877861102,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877861116,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 49,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-hive_use_failure-19",
+      "sentAt": "2026-12-10T04:44:21.154Z",
+      "sentAtMs": 1796877861154,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 286,
+      "doneAtMs": 1796877861179,
+      "responseSha256": "c9ad8b3a0812a3c3292c0a28e9717b0cd5b5b92717628dce6aaf1394bc158693"
+    },
+    {
+      "seq": 50,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-network_timeout_after_send-init",
+      "sentAt": "2026-12-10T04:44:21.586Z",
+      "sentAtMs": 1796877861586,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14698,
+      "doneAtMs": 1796877861598,
+      "responseSha256": "e97172d5749d6014f2e95c60e77702c3e3fdfa28e86429d76a7d068adde8ad61"
+    },
+    {
+      "seq": 51,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:21.598Z",
+      "sentAtMs": 1796877861598,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877861614,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 52,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-network_timeout_after_send-20",
+      "sentAt": "2026-12-10T04:44:21.702Z",
+      "sentAtMs": 1796877861702,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 164,
+      "doneAtMs": 1796877891782,
+      "responseSha256": "ffd082c883281c6257c72be40e74265b4a95c57d8fe7be30c3d2d1e9025aaf8b"
+    },
+    {
+      "seq": 53,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-buffer_overflow-init",
+      "sentAt": "2026-12-10T04:44:52.290Z",
+      "sentAtMs": 1796877892290,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14687,
+      "doneAtMs": 1796877892315,
+      "responseSha256": "bfd7ceaab2d80774c68b02f08f93ea70a489b3d3d7f178df6b6d07d348ea5bb8"
+    },
+    {
+      "seq": 54,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:52.315Z",
+      "sentAtMs": 1796877892315,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877892329,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 55,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-buffer_overflow-21",
+      "sentAt": "2026-12-10T04:44:52.374Z",
+      "sentAtMs": 1796877892374,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 159,
+      "doneAtMs": 1796877895957,
+      "responseSha256": "efd5926ed74dc571c31d13a3996f39116dee2781a9f15fb49f02ffd15ff289cb"
+    },
+    {
+      "seq": 56,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-session_recover_resend-init",
+      "sentAt": "2026-12-10T04:44:56.338Z",
+      "sentAtMs": 1796877896338,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12377,
+      "doneAtMs": 1796877896348,
+      "responseSha256": "3e7d59236e282008caad2f2eef63cfdfd7eccb6cc8a7e5af23380607578707c4"
+    },
+    {
+      "seq": 57,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:56.348Z",
+      "sentAtMs": 1796877896348,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 46,
+      "doneAtMs": 1796877896363,
+      "responseSha256": "7c150040d42897d4574fc329ee55625205142de11f3f1b9ed1a7de5dec39b96c"
+    },
+    {
+      "seq": 58,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-session_recover_resend-warm-22",
+      "sentAt": "2026-12-10T04:44:56.404Z",
+      "sentAtMs": 1796877896404,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 171,
+      "doneAtMs": 1796877896439,
+      "responseSha256": "5e659217bb1f322cea9c0b3f44d8968a7a4d4e976daff8681fd487baa32159b3"
+    },
+    {
+      "seq": 59,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-session_recover_resend-23",
+      "sentAt": "2026-12-10T04:44:58.533Z",
+      "sentAtMs": 1796877898533,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 3686,
+      "doneAtMs": 1796877899087,
+      "responseSha256": "ff85269c901008acf7458c884e7565a8fda788f11f8f634f729fdc00e8468bfb"
+    },
+    {
+      "seq": 60,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-pre_send_failure-init",
+      "sentAt": "2026-12-10T04:44:59.544Z",
+      "sentAtMs": 1796877899544,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14688,
+      "doneAtMs": 1796877899560,
+      "responseSha256": "a44031791183193dfa9768e4e1912815983fe4d50ef2e86eb1f61ede493f2ff1"
+    },
+    {
+      "seq": 61,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:44:59.560Z",
+      "sentAtMs": 1796877899560,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877899573,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 62,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-pre_send_failure-24",
+      "sentAt": "2026-12-10T04:44:59.665Z",
+      "sentAtMs": 1796877899665,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 160,
+      "doneAtMs": 1796877899695,
+      "responseSha256": "f7c1b547ceb6b28ab4eb2189b2a52b69d58dcbe378c09e6e4759c63042758b46"
+    },
+    {
+      "seq": 63,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-source_ambiguity-init",
+      "sentAt": "2026-12-10T04:45:02.209Z",
+      "sentAtMs": 1796877902209,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14688,
+      "doneAtMs": 1796877902237,
+      "responseSha256": "145930c8f57a770428ae8db27ba01fe88c6a4a2837b8355f9ae0322c53d42e80"
+    },
+    {
+      "seq": 64,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:02.237Z",
+      "sentAtMs": 1796877902237,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877902252,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 65,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-source_ambiguity-25",
+      "sentAt": "2026-12-10T04:45:02.345Z",
+      "sentAtMs": 1796877902345,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 358,
+      "doneAtMs": 1796877902375,
+      "responseSha256": "1f7300d9e191a17494e8838da07c30ad0f863b9ddbf6920cad08d36dc729b8da"
+    },
+    {
+      "seq": 66,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p3-budget-init",
+      "sentAt": "2026-12-10T04:45:02.746Z",
+      "sentAtMs": 1796877902746,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14678,
+      "doneAtMs": 1796877902765,
+      "responseSha256": "5bec2bb62656ae97db4f94aff163db0347259117881d9772a9fc57a1d24c08dd"
+    },
+    {
+      "seq": 67,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:02.765Z",
+      "sentAtMs": 1796877902765,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877902779,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 68,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-0-26",
+      "sentAt": "2026-12-10T04:45:02.833Z",
+      "sentAtMs": 1796877902833,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877903359,
+      "responseSha256": "a95c201501e3782f3b532c6dca25c85ece523b070bbe54f8d1d8bcdae847f05f"
+    },
+    {
+      "seq": 69,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-1-27",
+      "sentAt": "2026-12-10T04:45:03.360Z",
+      "sentAtMs": 1796877903360,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877903817,
+      "responseSha256": "e47afe5c09e437e65dd15695f3d7c4cecfaea700d56392006f412646744cf41b"
+    },
+    {
+      "seq": 70,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-2-28",
+      "sentAt": "2026-12-10T04:45:03.817Z",
+      "sentAtMs": 1796877903817,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877904332,
+      "responseSha256": "276d95a58dc67c1c4cbad136ef38aa6464441a60ed086e0a06635291a17ebda4"
+    },
+    {
+      "seq": 71,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-3-29",
+      "sentAt": "2026-12-10T04:45:04.332Z",
+      "sentAtMs": 1796877904332,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877904719,
+      "responseSha256": "8d53c7dcf1d26d64d794217dd95fbc600fa582c873979e6719cb18060b58e8d1"
+    },
+    {
+      "seq": 72,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-4-30",
+      "sentAt": "2026-12-10T04:45:04.720Z",
+      "sentAtMs": 1796877904720,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877905120,
+      "responseSha256": "5df847b171cc6736bd5bc81d1eee3c5df9bdeac37bc8f7f99a3eee3f45799fb3"
+    },
+    {
+      "seq": 73,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-5-31",
+      "sentAt": "2026-12-10T04:45:05.121Z",
+      "sentAtMs": 1796877905121,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877905499,
+      "responseSha256": "548b6ae4d85ef67980216a00e321c34e35ae8063dc5d30c08e132405be88a40c"
+    },
+    {
+      "seq": 74,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-6-32",
+      "sentAt": "2026-12-10T04:45:05.499Z",
+      "sentAtMs": 1796877905499,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877905876,
+      "responseSha256": "9839424d21d758996e9863bc4d7c94ef91fe07e52b5aaddd04b38f6993deee01"
+    },
+    {
+      "seq": 75,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-7-33",
+      "sentAt": "2026-12-10T04:45:05.876Z",
+      "sentAtMs": 1796877905876,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877906276,
+      "responseSha256": "fc4ba0c7cb50922ce5dd1a634edfc5eb59631c1f0cfcd11241f60b55b1e39f85"
+    },
+    {
+      "seq": 76,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-8-34",
+      "sentAt": "2026-12-10T04:45:06.276Z",
+      "sentAtMs": 1796877906276,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877906694,
+      "responseSha256": "f80ed724365efe6df50e5763faec2c1d665dd02ace9bd15a1e54fa4777b8d1b2"
+    },
+    {
+      "seq": 77,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-9-35",
+      "sentAt": "2026-12-10T04:45:06.694Z",
+      "sentAtMs": 1796877906694,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6351,
+      "doneAtMs": 1796877907132,
+      "responseSha256": "c2e4b9a576e35cc0c4da7bd21993ab518931aa9862629527950207c2acdcc30b"
+    },
+    {
+      "seq": 78,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-10-36",
+      "sentAt": "2026-12-10T04:45:07.133Z",
+      "sentAtMs": 1796877907133,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877907544,
+      "responseSha256": "1250d14a88dcdad62ff487c7bddf790533c19ab7f4cbd992077b74649165d357"
+    },
+    {
+      "seq": 79,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-11-37",
+      "sentAt": "2026-12-10T04:45:07.544Z",
+      "sentAtMs": 1796877907544,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877907929,
+      "responseSha256": "8d6c371f44a1b84bb2bad4d7fdbe6713d129a453fb589165185f9c944c55e3cb"
+    },
+    {
+      "seq": 80,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-12-38",
+      "sentAt": "2026-12-10T04:45:07.929Z",
+      "sentAtMs": 1796877907929,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877908332,
+      "responseSha256": "fea556702a460d47b50e07c4908eedb1fcf9dfd84643fbefd41bbee432f9a6e1"
+    },
+    {
+      "seq": 81,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-13-39",
+      "sentAt": "2026-12-10T04:45:08.332Z",
+      "sentAtMs": 1796877908332,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877908688,
+      "responseSha256": "f6bbf003df8cd2a8517309c4ca83fef12d1abda9a4a2d61a209e851f58071f53"
+    },
+    {
+      "seq": 82,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-14-40",
+      "sentAt": "2026-12-10T04:45:08.688Z",
+      "sentAtMs": 1796877908688,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877909045,
+      "responseSha256": "2c2add078c0ac83e67a342c27e244890ce5ae396524a1d39d0e573a3f91c481e"
+    },
+    {
+      "seq": 83,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-15-41",
+      "sentAt": "2026-12-10T04:45:09.045Z",
+      "sentAtMs": 1796877909045,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877909423,
+      "responseSha256": "5a6cbe94d5028d6a10c6dd5fa68c0b563a486b2e286c141cafab0546b6b3d33e"
+    },
+    {
+      "seq": 84,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-16-42",
+      "sentAt": "2026-12-10T04:45:09.423Z",
+      "sentAtMs": 1796877909423,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877909790,
+      "responseSha256": "4d92e6315af872ab86cb60f506d706ff340a679035b1110733979550ff3cbbe2"
+    },
+    {
+      "seq": 85,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-17-43",
+      "sentAt": "2026-12-10T04:45:09.791Z",
+      "sentAtMs": 1796877909791,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877910196,
+      "responseSha256": "066818aa20bd39cc722a3933b3f2ff6caaf660a5ce8f5fce5a02d46e929e90c9"
+    },
+    {
+      "seq": 86,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-18-44",
+      "sentAt": "2026-12-10T04:45:10.197Z",
+      "sentAtMs": 1796877910197,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877910547,
+      "responseSha256": "b77882e67e74f601c3fdcd8d5b8ed56cc1169c8e72b062d4859eaeee84cc4406"
+    },
+    {
+      "seq": 87,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-19-45",
+      "sentAt": "2026-12-10T04:45:10.547Z",
+      "sentAtMs": 1796877910548,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877910956,
+      "responseSha256": "870d6805de26efda8d208df9056424aa0edf023f8af09e883a22f2a520e88800"
+    },
+    {
+      "seq": 88,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-20-46",
+      "sentAt": "2026-12-10T04:45:10.956Z",
+      "sentAtMs": 1796877910956,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877911302,
+      "responseSha256": "20435496e9e81a8a4e31163da1aa54880743b029f0c0b609778abeb080340b26"
+    },
+    {
+      "seq": 89,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-21-47",
+      "sentAt": "2026-12-10T04:45:11.303Z",
+      "sentAtMs": 1796877911303,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877911655,
+      "responseSha256": "bebff2e170183f23b27cd383984c46032f5606d30b6abef17f147e57b1b5a6f9"
+    },
+    {
+      "seq": 90,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-22-48",
+      "sentAt": "2026-12-10T04:45:11.655Z",
+      "sentAtMs": 1796877911655,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877912021,
+      "responseSha256": "622a685d2dfbd5fd514600c9c4e69250bb1247026657ada543b0b13f5fcc0731"
+    },
+    {
+      "seq": 91,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-23-49",
+      "sentAt": "2026-12-10T04:45:12.021Z",
+      "sentAtMs": 1796877912021,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877912399,
+      "responseSha256": "21f7d5f7533f0cd12254e1eaae4cffd6c1c3b7a789c04b66cdf975596e0eda95"
+    },
+    {
+      "seq": 92,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-24-50",
+      "sentAt": "2026-12-10T04:45:12.400Z",
+      "sentAtMs": 1796877912400,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877912745,
+      "responseSha256": "19b888bf5665959c995ac0fd2e0cd8e271b6724a7da9d5a47944f7640a5be848"
+    },
+    {
+      "seq": 93,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-25-51",
+      "sentAt": "2026-12-10T04:45:12.745Z",
+      "sentAtMs": 1796877912745,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877913176,
+      "responseSha256": "676b355d0cd3d4555f765b4f1f0023caf505e4de065476720f6db458ca0fb94f"
+    },
+    {
+      "seq": 94,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-26-52",
+      "sentAt": "2026-12-10T04:45:13.177Z",
+      "sentAtMs": 1796877913177,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877913561,
+      "responseSha256": "8a8a723391b961dadf8faaac3c536ec42b41c05874f4098f44cd339abf0ce119"
+    },
+    {
+      "seq": 95,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-27-53",
+      "sentAt": "2026-12-10T04:45:13.561Z",
+      "sentAtMs": 1796877913561,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877913927,
+      "responseSha256": "5f3c761df9a4dd355c76bf890ceb1820fb864a45b496293012c895ecde11fda3"
+    },
+    {
+      "seq": 96,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-28-54",
+      "sentAt": "2026-12-10T04:45:13.928Z",
+      "sentAtMs": 1796877913928,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877914252,
+      "responseSha256": "1e3042519d65e609e57c9c0157ddf405694008fc8d02445abe793afd794dc817"
+    },
+    {
+      "seq": 97,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-29-55",
+      "sentAt": "2026-12-10T04:45:14.253Z",
+      "sentAtMs": 1796877914253,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877914584,
+      "responseSha256": "debbdd0cf85acfab4dbf6f69eda7664f84c5528144b422956c7dc4a5983322ca"
+    },
+    {
+      "seq": 98,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-30-56",
+      "sentAt": "2026-12-10T04:45:14.584Z",
+      "sentAtMs": 1796877914584,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877914957,
+      "responseSha256": "091509e2cf15bcf886c0cd99c43539db8addac1f8d68709d2da7f09758e37354"
+    },
+    {
+      "seq": 99,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-31-57",
+      "sentAt": "2026-12-10T04:45:14.957Z",
+      "sentAtMs": 1796877914957,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877915308,
+      "responseSha256": "5bc7ec2a65ffe44f9d667455b4a9cabdd4151f7561bbbdaeb0ec8f1f002a7cb0"
+    },
+    {
+      "seq": 100,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-32-58",
+      "sentAt": "2026-12-10T04:45:15.308Z",
+      "sentAtMs": 1796877915308,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877915694,
+      "responseSha256": "0fbba12f20b5a6a85e57d8eab5162f5169199b37ff0715c627355a49a9907b19"
+    },
+    {
+      "seq": 101,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-33-59",
+      "sentAt": "2026-12-10T04:45:15.695Z",
+      "sentAtMs": 1796877915695,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877916080,
+      "responseSha256": "50a1100c3bbeb4987058e2dff51a3840e28df2d836cd84657b3d860227255629"
+    },
+    {
+      "seq": 102,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-34-60",
+      "sentAt": "2026-12-10T04:45:16.081Z",
+      "sentAtMs": 1796877916081,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877916437,
+      "responseSha256": "765cd3d39c6b02f26687802719cffd699176d9c7c43d0acf8f68c4458a7a73a3"
+    },
+    {
+      "seq": 103,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-35-61",
+      "sentAt": "2026-12-10T04:45:16.437Z",
+      "sentAtMs": 1796877916437,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877916886,
+      "responseSha256": "9af13b1636bf7b9fb0a700bca3d0ed1320b2bf3ca114454b3c1d1b8d1596f270"
+    },
+    {
+      "seq": 104,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-36-62",
+      "sentAt": "2026-12-10T04:45:16.886Z",
+      "sentAtMs": 1796877916886,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877917401,
+      "responseSha256": "7c92346dcfcde9c5712a94049d548e08558975a618aee1564cda6614ed37adc5"
+    },
+    {
+      "seq": 105,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-37-63",
+      "sentAt": "2026-12-10T04:45:17.401Z",
+      "sentAtMs": 1796877917401,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877917867,
+      "responseSha256": "14c418b33baae02c85d2e4abb11a97ac82671a4141df1af83a8fc0b50759daaa"
+    },
+    {
+      "seq": 106,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-38-64",
+      "sentAt": "2026-12-10T04:45:17.867Z",
+      "sentAtMs": 1796877917867,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877918301,
+      "responseSha256": "2b8a7e20708172375cb422125492fdc235deb776698645d34598bcc3aad1181e"
+    },
+    {
+      "seq": 107,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-39-65",
+      "sentAt": "2026-12-10T04:45:18.301Z",
+      "sentAtMs": 1796877918301,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877918812,
+      "responseSha256": "c6d7e474c76f2ad03289df5e99ebe12566b4ed6a91933a64d69295ab58e4666e"
+    },
+    {
+      "seq": 108,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-40-66",
+      "sentAt": "2026-12-10T04:45:18.812Z",
+      "sentAtMs": 1796877918812,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877919214,
+      "responseSha256": "b7aa680d0c48b5883dd5c3f218ab53cf7c8a715b253af4c6f388c484bd28398d"
+    },
+    {
+      "seq": 109,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-41-67",
+      "sentAt": "2026-12-10T04:45:19.214Z",
+      "sentAtMs": 1796877919214,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877919623,
+      "responseSha256": "37ac0091e2ed82158d9174e88987889e9febaa8eb26b8d55d58be11747a35dad"
+    },
+    {
+      "seq": 110,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-42-68",
+      "sentAt": "2026-12-10T04:45:19.623Z",
+      "sentAtMs": 1796877919623,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877919995,
+      "responseSha256": "e6d2911df46b1c963497fba37bce8120d35413b6fc0e3c2d489d1af469351080"
+    },
+    {
+      "seq": 111,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-43-69",
+      "sentAt": "2026-12-10T04:45:19.995Z",
+      "sentAtMs": 1796877919995,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877920396,
+      "responseSha256": "dae2505d42af2e616dc9f1cfd88dd434933e3429c354530b9562121557288186"
+    },
+    {
+      "seq": 112,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-44-70",
+      "sentAt": "2026-12-10T04:45:20.397Z",
+      "sentAtMs": 1796877920397,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877920797,
+      "responseSha256": "953af59ba828ed1d26d416f525da1ec6ea3c1924f7331abf05c5e0959aa356fd"
+    },
+    {
+      "seq": 113,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-45-71",
+      "sentAt": "2026-12-10T04:45:20.797Z",
+      "sentAtMs": 1796877920797,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877921133,
+      "responseSha256": "ff563582b47d20df7532f2f18f2f8f6dc930521f8e556a7256a773c4544ade2b"
+    },
+    {
+      "seq": 114,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-46-72",
+      "sentAt": "2026-12-10T04:45:21.133Z",
+      "sentAtMs": 1796877921133,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877921505,
+      "responseSha256": "0673e59972a7dff87e0da7307d3e62c5f11e4290d3488e56dc7e2e818337714d"
+    },
+    {
+      "seq": 115,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-47-73",
+      "sentAt": "2026-12-10T04:45:21.506Z",
+      "sentAtMs": 1796877921506,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877921876,
+      "responseSha256": "7445da8f2a2f107c1b9cd9b4608444a15187348ad43be4832dbaec2716ae63fd"
+    },
+    {
+      "seq": 116,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-48-74",
+      "sentAt": "2026-12-10T04:45:21.876Z",
+      "sentAtMs": 1796877921876,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877922297,
+      "responseSha256": "7f79fb99c2e9bb0d3fa1d216492c5bcb0fd6e72443e54d0b78e24f707cf7c0e3"
+    },
+    {
+      "seq": 117,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-49-75",
+      "sentAt": "2026-12-10T04:45:22.297Z",
+      "sentAtMs": 1796877922297,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877922636,
+      "responseSha256": "16ab5e2f6a8deb02466473d271ba41051d409c3117717ef593817b875d4fe376"
+    },
+    {
+      "seq": 118,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-50-76",
+      "sentAt": "2026-12-10T04:45:22.637Z",
+      "sentAtMs": 1796877922637,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877923014,
+      "responseSha256": "3e39078476e4ae46ec9ddc1da17789117a44549324f1de2092668d09be6f2f3a"
+    },
+    {
+      "seq": 119,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-51-77",
+      "sentAt": "2026-12-10T04:45:23.014Z",
+      "sentAtMs": 1796877923014,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877923388,
+      "responseSha256": "b950539cdda66dc3ef304b623de9bfe02ff85cf227aa7c3745e1387821fe7f31"
+    },
+    {
+      "seq": 120,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-52-78",
+      "sentAt": "2026-12-10T04:45:23.388Z",
+      "sentAtMs": 1796877923388,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877923753,
+      "responseSha256": "acd731302f7fae01be22cf7bc222140a34e25fd0a2dd73557888d9987952eccc"
+    },
+    {
+      "seq": 121,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-53-79",
+      "sentAt": "2026-12-10T04:45:23.753Z",
+      "sentAtMs": 1796877923753,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877924176,
+      "responseSha256": "2ffab846943b05acdab53f43fdd63989d1cdb2a142d162b0733fcb73c6ab427c"
+    },
+    {
+      "seq": 122,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-54-80",
+      "sentAt": "2026-12-10T04:45:24.176Z",
+      "sentAtMs": 1796877924176,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877924523,
+      "responseSha256": "d7919832dad45d945254158a21ca22618e37e8d6b1c4f389f41d99bd3a964992"
+    },
+    {
+      "seq": 123,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-55-81",
+      "sentAt": "2026-12-10T04:45:24.523Z",
+      "sentAtMs": 1796877924523,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877924898,
+      "responseSha256": "e3b9c1ed0439d0499b24f6e5e5c08b28a9f1d898233fe8fc8b0266ddf3c918e1"
+    },
+    {
+      "seq": 124,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-56-82",
+      "sentAt": "2026-12-10T04:45:24.899Z",
+      "sentAtMs": 1796877924899,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877925253,
+      "responseSha256": "b2135810a2b87a44d1d41b6cea34dfbf2146755b5bb16d8a29063976fd7c0517"
+    },
+    {
+      "seq": 125,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-57-83",
+      "sentAt": "2026-12-10T04:45:25.254Z",
+      "sentAtMs": 1796877925254,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877925615,
+      "responseSha256": "1d59ba8213abd5ba392d028a889cd863864f3799acf6e7a6c1ae54d7e6522d57"
+    },
+    {
+      "seq": 126,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-58-84",
+      "sentAt": "2026-12-10T04:45:25.615Z",
+      "sentAtMs": 1796877925615,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877925979,
+      "responseSha256": "65e1d9d76e3eafc38d2593d4025b593fc7b3d0da3576e5840630a2bc58f3a4ba"
+    },
+    {
+      "seq": 127,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-59-85",
+      "sentAt": "2026-12-10T04:45:25.980Z",
+      "sentAtMs": 1796877925980,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6352,
+      "doneAtMs": 1796877926317,
+      "responseSha256": "da2338bc5aafd542d269c05816434b533f1b7e9c8fa439e5ca10b8f7a4e04024"
+    },
+    {
+      "seq": 128,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-60-86",
+      "sentAt": "2026-12-10T04:45:26.317Z",
+      "sentAtMs": 1796877926317,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 344,
+      "doneAtMs": 1796877926360,
+      "responseSha256": "3d6d9301d4a7866038ec47882ffefdab21af10fecaaf2f6e32fd3e2481fd86a9"
+    },
+    {
+      "seq": 129,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p3-budget-reopen-87",
+      "sentAt": "2026-12-10T04:45:26.360Z",
+      "sentAtMs": 1796877926360,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 165,
+      "doneAtMs": 1796877926374,
+      "responseSha256": "5d0e8465f11435f4c832e27cc5eef41f4fa81b3ab0acf027859824485ad00d4e"
+    },
+    {
+      "seq": 130,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-ior-init",
+      "sentAt": "2026-12-10T04:45:26.583Z",
+      "sentAtMs": 1796877926583,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796877926594,
+      "responseSha256": "4158416febaee12bfe0e890eef728515978b183ec2e281c653e14c16f00df8c7"
+    },
+    {
+      "seq": 131,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:26.594Z",
+      "sentAtMs": 1796877926594,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877926612,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 132,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-s-ok-88",
+      "sentAt": "2026-12-10T04:45:26.613Z",
+      "sentAtMs": 1796877926613,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 3671,
+      "doneAtMs": 1796877927010,
+      "responseSha256": "644c791031e19c9ca6615a6a1d35d3379aafe4c64e201bff8c03ade00a63eb98"
+    },
+    {
+      "seq": 133,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-s-bad-89",
+      "sentAt": "2026-12-10T04:45:27.011Z",
+      "sentAtMs": 1796877927011,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 369,
+      "doneAtMs": 1796877927049,
+      "responseSha256": "27c17669ef6883e26275d6977b201a7a7752d3d0975c093b0e5de6c89326d6fc"
+    },
+    {
+      "seq": 134,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p5-init",
+      "sentAt": "2026-12-10T04:45:27.223Z",
+      "sentAtMs": 1796877927223,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14671,
+      "doneAtMs": 1796877927236,
+      "responseSha256": "cc88fe356191bf9ee4a767b3e6b226dde027978018b8e12ed32682a17e9b1114"
+    },
+    {
+      "seq": 135,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:27.236Z",
+      "sentAtMs": 1796877927236,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877927251,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 136,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p5-src-90",
+      "sentAt": "2026-12-10T04:45:27.251Z",
+      "sentAtMs": 1796877927251,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12546,
+      "doneAtMs": 1796877927287,
+      "responseSha256": "aef515428ae7159f5295f591aea8a200173451de54a7c06aa95c59bcf51fa15d"
+    },
+    {
+      "seq": 137,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p5-1-91",
+      "sentAt": "2026-12-10T04:45:27.413Z",
+      "sentAtMs": 1796877927413,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 3541,
+      "doneAtMs": 1796877927750,
+      "responseSha256": "4d20e29f92d1e92a8509ea2424f8fae1e3d2d56748748272469dd93260a10e48"
+    },
+    {
+      "seq": 138,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p5-5-92",
+      "sentAt": "2026-12-10T04:45:27.750Z",
+      "sentAtMs": 1796877927750,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 3517,
+      "doneAtMs": 1796877928163,
+      "responseSha256": "effb5915c6482076740f5ccdef6f31b1325f45e4823a69c246c4dbcfcc0ed056"
+    },
+    {
+      "seq": 139,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p5-3-93",
+      "sentAt": "2026-12-10T04:45:28.232Z",
+      "sentAtMs": 1796877928232,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 1148,
+      "doneAtMs": 1796877928720,
+      "responseSha256": "4d7e4324db3a690c910e97bc34b4757c8ceb54dcc0819cac36c5b81ff099d5c5"
+    },
+    {
+      "seq": 140,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p5-4-begin-94",
+      "sentAt": "2026-12-10T04:45:32.145Z",
+      "sentAtMs": 1796877932145,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 292,
+      "doneAtMs": 1796877932159,
+      "responseSha256": "8923cda6dfc32289d768f9834b77fe4d33198bcfa0c315e189ead5c4c0a497cd"
+    },
+    {
+      "seq": 141,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p5-4-95",
+      "sentAt": "2026-12-10T04:45:32.159Z",
+      "sentAtMs": 1796877932159,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 6489,
+      "doneAtMs": 1796877932522,
+      "responseSha256": "e920d9c16875f9803e4e4d15b195ef63424a7c97f0af63dc88e71a8d7633cda1"
+    },
+    {
+      "seq": 142,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p6-init",
+      "sentAt": "2026-12-10T04:45:36.066Z",
+      "sentAtMs": 1796877936066,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14671,
+      "doneAtMs": 1796877936088,
+      "responseSha256": "c8212093eaac5b12f8679032c62820e5c0fbf06b59bd8057de6179b3d311dc98"
+    },
+    {
+      "seq": 143,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:36.088Z",
+      "sentAtMs": 1796877936088,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877936103,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 144,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p6-call-96",
+      "sentAt": "2026-12-10T04:45:36.605Z",
+      "sentAtMs": 1796877936605,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 2475,
+      "doneAtMs": 1796877936623,
+      "responseSha256": "4a68760e8e414f5fe42e4d222531c29bf0a4f4a75fb466daec7cf709cd64d47a"
+    },
+    {
+      "seq": 145,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p6-proto-97",
+      "sentAt": "2026-12-10T04:45:37.405Z",
+      "sentAtMs": 1796877937405,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 8136,
+      "doneAtMs": 1796877937422,
+      "responseSha256": "c3f609a6d4c479d384cf25c2789f1416cc2e2b014880794ec6045b0e117e3b34"
+    },
+    {
+      "seq": 146,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:38.123Z",
+      "sentAtMs": 1796877938123,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796877938140,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 147,
+      "kind": "sse_get",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:45:38.841Z",
+      "sentAtMs": 1796877938841,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 0,
+      "doneAtMs": 1796877993860,
+      "frames": 3
+    },
+    {
+      "seq": 148,
+      "kind": "batch",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:46:34.562Z",
+      "sentAtMs": 1796877994562,
+      "gotResponse": true,
+      "status": 400,
+      "responseBytes": 103,
+      "doneAtMs": 1796877994582,
+      "responseSha256": "00a075cf5dab8b8d87f341e4d216f639ffb9909efc9795034869bfd14fec8969"
+    },
+    {
+      "seq": 149,
+      "kind": "bad_json",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:46:35.283Z",
+      "sentAtMs": 1796877995283,
+      "gotResponse": true,
+      "status": 400,
+      "responseBytes": 75,
+      "doneAtMs": 1796877995293,
+      "responseSha256": "1cc2249ff0f69c53b59947b7bcb9e6718fd51b14761814a78250acc72e9d362b"
+    },
+    {
+      "seq": 150,
+      "kind": "body_interrupted",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:46:35.996Z",
+      "sentAtMs": 1796877995996,
+      "gotResponse": false,
+      "status": null,
+      "responseBytes": 0,
+      "doneAtMs": 1796877996298
+    },
+    {
+      "seq": 151,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p6-abort-100",
+      "sentAt": "2026-12-10T04:46:36.999Z",
+      "sentAtMs": 1796877996999,
+      "gotResponse": false,
+      "status": null,
+      "responseBytes": 0,
+      "doneAtMs": 1796877997012,
+      "error": "AbortError"
+    },
+    {
+      "seq": 152,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p6-buf-101",
+      "sentAt": "2026-12-10T04:46:37.718Z",
+      "sentAtMs": 1796877997718,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 148,
+      "doneAtMs": 1796878000977,
+      "responseSha256": "0198d1c21980575c61e488d5a08d38d1c6a12726d63dc0965edd33fbb0882cb9"
+    },
+    {
+      "seq": 153,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p6-timeout-102",
+      "sentAt": "2026-12-10T04:46:41.799Z",
+      "sentAtMs": 1796878001799,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 152,
+      "doneAtMs": 1796878001832,
+      "responseSha256": "cb3634c70935924154db0f8770ea46df259e1465808b2f97f112daf857be62d1"
+    },
+    {
+      "seq": 154,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-p8-init",
+      "sentAt": "2026-12-10T04:46:43.720Z",
+      "sentAtMs": 1796878003720,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14671,
+      "doneAtMs": 1796878003740,
+      "responseSha256": "638fa1e91e122bd4c672413342aee7ad260994b2dafc2d8178159e8cfb53f362"
+    },
+    {
+      "seq": 155,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:46:43.740Z",
+      "sentAtMs": 1796878003740,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796878003755,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 156,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p8-a-103",
+      "sentAt": "2026-12-10T04:46:44.157Z",
+      "sentAtMs": 1796878004157,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 3672,
+      "doneAtMs": 1796878004573,
+      "responseSha256": "4656b7b67eba78b197d79a34e271a52e0bfcbb0161ec1e4d99d3ea20212b79cd"
+    },
+    {
+      "seq": 157,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-p8-b-104",
+      "sentAt": "2026-12-10T04:46:47.197Z",
+      "sentAtMs": 1796878007197,
+      "gotResponse": false,
+      "status": null,
+      "responseBytes": 0,
+      "doneAtMs": 1796878007204,
+      "error": "AbortError"
+    },
+    {
+      "seq": 158,
+      "kind": "sse_get",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:46:53.785Z",
+      "sentAtMs": 1796878013785,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 0,
+      "doneAtMs": 1796878015304
+    },
+    {
+      "seq": 159,
+      "kind": "batch",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:46:57.936Z",
+      "sentAtMs": 1796878017936,
+      "gotResponse": true,
+      "status": 400,
+      "responseBytes": 103,
+      "doneAtMs": 1796878017950,
+      "responseSha256": "00a075cf5dab8b8d87f341e4d216f639ffb9909efc9795034869bfd14fec8969"
+    },
+    {
+      "seq": 160,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-ior-init",
+      "sentAt": "2026-12-10T04:47:18.165Z",
+      "sentAtMs": 1796878038165,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796878038201,
+      "responseSha256": "4158416febaee12bfe0e890eef728515978b183ec2e281c653e14c16f00df8c7"
+    },
+    {
+      "seq": 161,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:47:18.201Z",
+      "sentAtMs": 1796878038201,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796878038228,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 162,
+      "kind": "protocol",
+      "rpcId": "ior-95d6e9-tools-list-114",
+      "sentAt": "2026-12-10T04:47:18.228Z",
+      "sentAtMs": 1796878038228,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 8139,
+      "doneAtMs": 1796878038268,
+      "responseSha256": "f800f58290ad8efb2cdfe1098a4a5f88b1f4907d26df7d9dfb40d4b110e5bf35"
+    },
+    {
+      "seq": 163,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-w-src-115",
+      "sentAt": "2026-12-10T04:47:18.269Z",
+      "sentAtMs": 1796878038269,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12546,
+      "doneAtMs": 1796878038358,
+      "responseSha256": "db1fa6475d1d6c3cf54a4f7f495deb76d36923644b9829f60789cde57832a1ef"
+    },
+    {
+      "seq": 164,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-w-30d-116",
+      "sentAt": "2026-12-10T04:47:18.359Z",
+      "sentAtMs": 1796878038359,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 19867,
+      "doneAtMs": 1796878038888,
+      "responseSha256": "ba2b15a08b06b5f5501e2ec3149d29c01c45ca3360f1e9026122cd36c35a6c34"
+    },
+    {
+      "seq": 165,
+      "kind": "tools_call",
+      "rpcId": "ior-95d6e9-w-above-max-117",
+      "sentAt": "2026-12-10T04:47:19.014Z",
+      "sentAtMs": 1796878039014,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 19873,
+      "doneAtMs": 1796878039426,
+      "responseSha256": "9a7e1b49569f9a6d35ed30ffc11071adf509b9bdf6962de15c52f73913b4902e"
+    }
+  ]
+}

@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0219` |
 | 类型 | 需求 |
 | 优先级 | P1（`v0.45.0` 拟核心：问询追踪；范围取舍待定） |
-| 阶段 | S3 |
+| 阶段 | S4.2 |
 | 目标版本 | v0.45.0 |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-09 委托人授权起草 Spec 套件，明示确认 v1.0 终稿（S2），并在 v1.1 对抗审阅修订后明示定稿；同日明示「授权定稿…进入下个阶段」「计划 0.45 版本进行开发升级」＝**开发授权已获得（S3）**，允许按 Plan 改运行代码，目标列车 v0.45.0。不改导航 IA；不修改 KTX 上游源码；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-09 委托人授权起草 Spec 套件，明示确认 v1.0 终稿（S2），并在 v1.1 对抗审阅修订后明示定稿；同日明示「授权定稿…进入下个阶段」「计划 0.45 版本进行开发升级」＝**开发授权已获得**，允许按 Plan 改运行代码，目标列车 v0.45.0。阶段 **S4.2**（2026-12-10）：测试台 [UAT-SUITE-LUCY-IO-FULL-RECORD](../../qa/uat/suites/lucy-io-full-record/suite.md) 全量跑次 **FAIL**（见 [strong-final2](../../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)）。不改导航 IA；不修改 KTX 上游源码；≠ 功能合同收口；≠ 可上线；S5 未达成 |
 
 ## 来源与背景
 
@@ -30,4 +30,4 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../../plans/lucy-20261209-lucy-io-full-record-plan.md)
-- 测试台：[UAT-SUITE-LUCY-IO-FULL-RECORD](../../qa/uat/suites/lucy-io-full-record/suite.md)（NOT RUN）
+- 测试台：[UAT-SUITE-LUCY-IO-FULL-RECORD](../../qa/uat/suites/lucy-io-full-record/suite.md)（**FAIL**；[跑次](../../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)）

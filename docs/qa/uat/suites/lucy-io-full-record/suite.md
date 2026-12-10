@@ -9,7 +9,7 @@
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，含自有隔离数据库与可开启的语句日志；模拟上游只在该栈内使用）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋只读审计库探查；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp, api]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-12 主张 `lucy_query` 工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN（整套）**／Day-0 探针 **PASS WITH BLOCKED**（[2026-12-10-ior-day0](./runs/2026-12-10-ior-day0.md)；IOR-01–12 缺基建 BLOCKED）。≠ 整套 PASS；≠ 功能合同收口；≠ 可上线） |
+| 结果 | **FAIL（整套；SUITE_FAIL）**（权威跑次 [2026-12-10-ior-strong-final2](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)）。PASS：IOR-R0、01、08、10、11；FAIL：02、03、05（IOR-04 在同跑次 FAIL，单列复跑 [2026-12-10-ior-04-recheck](./runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04.md) PASS，不改写整套 FAIL）；BLOCKED：06、07、09；SKIPPED：12（SC-12，委托人指示 optimization-ab 不做）。**不得**主张 PASS WITH GAP（SKIPPED 12 仍阻断）。≠ 功能合同收口；≠ 可上线；S5 未达成 |
 
 ## 夹具与执行前置
 
@@ -69,5 +69,9 @@
 
 ## 跑次
 
-- [2026-12-10 Day-0](./runs/2026-12-10-ior-day0.md)
+- [2026-12-10 全量强套件（权威 FAIL）](./runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)（`lucy-ior-uat`；gitSha `a2b44ad8`）
+- [2026-12-10 IOR-04 单列复跑](./runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04.md)（子集 PASS；≠ 整套 PASS）
+- [2026-12-10 强套件初跑](./runs/2026-12-10-ior-strong-final/2026-12-10-ior-suite.md)
+- [2026-12-10 sqlfix 子集](./runs/2026-12-10-ior-sqlfix/2026-12-10-ior-suite-ior-r0-ior-01-ior-02-ior-04-ior-11-ior-12.md)（过程跑次；以 strong-final2 为准）
+- [2026-12-10 Day-0](./runs/2026-12-10-ior-day0.md)（探针 PASS WITH BLOCKED）
 - [2026-12-10 核心探针](./runs/2026-12-10-ior-core.md)（SC-12 SKIPPED）

@@ -15,8 +15,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.2 终稿已确权（v1.2 仅补 §2.4 逐表矩阵，委托人 2026-12-09 授权）；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」）。目标版本列车 v0.45.0；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜UAT FAIL 返工（2026-12-10）。v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）。测试台 `UAT-SUITE-LUCY-IO-FULL-RECORD` 在 [strong-final2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md) 实测 **FAIL（SUITE_FAIL）**：PASS IOR-R0／01／08／10／11；FAIL 02／03／05；BLOCKED 06／07／09；SKIPPED 12（委托人指示 SC-12 不做，不得主张 PASS WITH GAP）。IOR-04 单列复跑 PASS 见 [04-recheck](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04.md)。≠ 功能合同收口；≠ 可上线；S5 未达成 |
 | 关联需求 | [REQ-0219](../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-lucy-io-full-record-plan.md) |
 | 测试台 | [UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) |

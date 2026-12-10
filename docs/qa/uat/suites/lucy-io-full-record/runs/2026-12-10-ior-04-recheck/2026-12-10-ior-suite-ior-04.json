@@ -1,0 +1,430 @@
+{
+  "suite": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "kind": "full-matrix",
+  "at": "2026-12-10T04:50:10.495Z",
+  "caseSelector": "IOR-04",
+  "outBase": "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-04-recheck/2026-12-10-ior-suite-ior-04",
+  "environment": {
+    "webui": "http://127.0.0.1:55186",
+    "mcp": "http://127.0.0.1:57892/mcp",
+    "container": "lucy-ior-uat-lucy-1",
+    "imageId": "sha256:5970a50486463668899fb5d005c907695273a04d456e2d1cedd1c38c27f78eda",
+    "worktreeHead": "1d5d2e87d4dc45e32b7d311d33324af218bd445f",
+    "isolatedContainer": "lucy-ior-uat-lucy-1",
+    "adminLogin": true,
+    "faultsRoute": "available",
+    "dbl": "enabled",
+    "runTag": "f9c264"
+  },
+  "cases": {
+    "IOR-04": {
+      "id": "IOR-04",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "ok_client_received_result",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "error": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.s"
+          }
+        },
+        {
+          "name": "ok_row_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": 4,
+            "client": 4
+          }
+        },
+        {
+          "name": "ok_column_count_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": 2,
+            "client": 2
+          }
+        },
+        {
+          "name": "ok_response_bytes_equals_client_body",
+          "status": "PASS",
+          "detail": {
+            "audit": 3670,
+            "clientBody": 3670
+          }
+        },
+        {
+          "name": "ok_truncated_flag_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": 0,
+            "client": false
+          }
+        },
+        {
+          "name": "ok_column_names_recorded",
+          "status": "PASS",
+          "detail": {
+            "field": "response_columns_json",
+            "headers": [
+              "region",
+              "order_count"
+            ]
+          }
+        },
+        {
+          "name": "ok_av_source_identity_equals_client",
+          "status": "PASS",
+          "detail": {
+            "client": [
+              "superstore_orders"
+            ],
+            "audit": [
+              "superstore_orders"
+            ]
+          }
+        },
+        {
+          "name": "ok_av_cutoff_status_enum_equals_client",
+          "status": "PASS",
+          "detail": {
+            "audit": "not_checked",
+            "client": "not_checked"
+          }
+        },
+        {
+          "name": "ok_av_has_no_cutoff_values",
+          "status": "PASS",
+          "detail": {
+            "cutoffTexts": [
+              "数据截止期未校验"
+            ]
+          }
+        },
+        {
+          "name": "bad_client_received_error",
+          "status": "PASS",
+          "detail": {
+            "text": "Invalid arguments: invalid_arguments:lucy_query:query_shape_required. lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection"
+          }
+        },
+        {
+          "name": "bad_outcome_not_ok",
+          "status": "PASS",
+          "detail": {
+            "outcome": "error"
+          }
+        },
+        {
+          "name": "bad_error_code_equals_client",
+          "status": "PASS",
+          "detail": {
+            "clientCode": "invalid_arguments",
+            "errorDetail": "invalid_arguments:lucy_query:query_shape_required",
+            "decisionReason": "invalid_arguments:lucy_query:query_shape_required"
+          }
+        },
+        {
+          "name": "bad_next_step_kind_field",
+          "status": "INFO",
+          "detail": {
+            "field": "next_step_kind"
+          }
+        },
+        {
+          "name": "oversize_fault_injected",
+          "status": "PASS",
+          "detail": {
+            "events": 1
+          }
+        },
+        {
+          "name": "oversize_client_got_error_not_prepared_content",
+          "status": "PASS",
+          "detail": {
+            "text": ""
+          }
+        },
+        {
+          "name": "oversize_summary_keeps_prepared_content",
+          "status": "PASS",
+          "detail": {
+            "auditRows": 4,
+            "expectedRows": 4
+          }
+        },
+        {
+          "name": "oversize_delivery_terminal_failed_with_actual_reason",
+          "status": "PASS",
+          "detail": {
+            "derived": {
+              "state": "failed",
+              "reason": "response_too_large"
+            },
+            "ledgerTerminal": {
+              "phase": "response_failed",
+              "verdict": "response_too_large",
+              "summary": {
+                "method": "tools/call",
+                "tool": "lucy_query",
+                "reason": "response_too_large"
+              }
+            },
+            "clientError": ""
+          }
+        }
+      ],
+      "reasons": [],
+      "elapsedMs": 2887
+    },
+    "IOR-01-post-fault-recheck": {
+      "id": "IOR-01-post-fault-recheck",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "call_succeeded",
+          "status": "PASS",
+          "detail": {
+            "status": 200,
+            "isError": false,
+            "text": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_wide_30d\",\"measures\":[\"superstore_"
+          }
+        },
+        {
+          "name": "args_exec_equals_independent_canonical",
+          "status": "PASS",
+          "detail": {
+            "expectedBytes": 1790,
+            "expectedSha256": "b392b997b9c2b1e29737d141d893bb1d825b7256744f48f69794f9b9b4b1b025",
+            "storedBytes": 1790,
+            "firstDiff": null
+          }
+        },
+        {
+          "name": "dimensions_30_all_recorded",
+          "status": "PASS",
+          "detail": {
+            "recorded": 30
+          }
+        },
+        {
+          "name": "filters_5_values_recorded",
+          "status": "PASS",
+          "detail": {
+            "recorded": 5
+          }
+        },
+        {
+          "name": "credentials_masked",
+          "status": "PASS",
+          "detail": {
+            "leaked": 0,
+            "keysMaskedInPlace": true
+          }
+        },
+        {
+          "name": "attempt_target_via_result",
+          "status": "PASS",
+          "detail": {
+            "target": "KTX",
+            "via": "direct",
+            "result": "sent"
+          }
+        },
+        {
+          "name": "attempt_sent_at_within_client_window",
+          "status": "PASS",
+          "detail": {
+            "sent_at": "2026-12-10T04:50:09.385Z",
+            "clientWindow": [
+              1796878209357,
+              1796878209702
+            ]
+          }
+        },
+        {
+          "name": "attempt_limit_clamped",
+          "status": "PASS",
+          "detail": {
+            "sent": 1000,
+            "schemaMax": 1000,
+            "expectedClamped": 1000,
+            "recorded": 1000
+          }
+        },
+        {
+          "name": "attempt_args_30_dimensions",
+          "status": "PASS",
+          "detail": {
+            "recorded": 30
+          }
+        },
+        {
+          "name": "attempt_filter_values_all_present",
+          "status": "PASS",
+          "detail": {
+            "filters": 5,
+            "missingVals": []
+          }
+        },
+        {
+          "name": "row_policy_predicate_identity",
+          "status": "INFO",
+          "detail": {
+            "extraFiltersInAttempt": 0,
+            "note": "夹具角色无行权限谓词，不适用；加 IOR_ROW_POLICY_EXPECT=1 可强制"
+          }
+        },
+        {
+          "name": "above_max_limit_clamped_in_attempt",
+          "status": "PASS",
+          "detail": {
+            "schemaMax": 1000,
+            "recorded": 1000
+          }
+        }
+      ],
+      "reasons": [],
+      "facts": {
+        "requestId": "ior-f9c264-w-30d-6",
+        "expectedSha256": "b392b997b9c2b1e29737d141d893bb1d825b7256744f48f69794f9b9b4b1b025",
+        "expectedBytes": 1790
+      }
+    }
+  },
+  "suiteVerdict": "SUBSET_RUN_PASS（未跑 IOR-R0、IOR-01、IOR-02、IOR-03、IOR-05、IOR-06、IOR-07、IOR-08、IOR-09、IOR-10、IOR-11、IOR-12；≠ 整套结论）",
+  "mList": [
+    {
+      "seq": 1,
+      "kind": "protocol",
+      "rpcId": "ior-f9c264-ior-init",
+      "sentAt": "2026-12-10T04:50:06.333Z",
+      "sentAtMs": 1796878206333,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796878206391,
+      "responseSha256": "ce122fb7ccdd8d4a01683d7db9c52453a87cea69af8c4081c1a9bb6da2f640b7"
+    },
+    {
+      "seq": 2,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:50:06.391Z",
+      "sentAtMs": 1796878206391,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796878206408,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 3,
+      "kind": "tools_call",
+      "rpcId": "ior-f9c264-s-ok-1",
+      "sentAt": "2026-12-10T04:50:06.408Z",
+      "sentAtMs": 1796878206408,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 3670,
+      "doneAtMs": 1796878206899,
+      "responseSha256": "47f4403b611ff113bec60b02d9fe5d96ec7b2c44d8b19582a0ad7bf1db0f76e9"
+    },
+    {
+      "seq": 4,
+      "kind": "tools_call",
+      "rpcId": "ior-f9c264-s-bad-2",
+      "sentAt": "2026-12-10T04:50:06.899Z",
+      "sentAtMs": 1796878206899,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 368,
+      "doneAtMs": 1796878206921,
+      "responseSha256": "53a19b7e182e7a485cc1d6adacd20d4b5124e6301a550e750c480b800d2aa2fe"
+    },
+    {
+      "seq": 5,
+      "kind": "tools_call",
+      "rpcId": "ior-f9c264-s-oversize-3",
+      "sentAt": "2026-12-10T04:50:07.141Z",
+      "sentAtMs": 1796878207141,
+      "gotResponse": true,
+      "status": 502,
+      "responseBytes": 180,
+      "doneAtMs": 1796878207561,
+      "responseSha256": "fd87fd0d3f1b2a63e7717e4df11f8b9d9aa386d64fa53b73340bc21e2b2b2382"
+    },
+    {
+      "seq": 6,
+      "kind": "protocol",
+      "rpcId": "ior-f9c264-ior-init",
+      "sentAt": "2026-12-10T04:50:09.266Z",
+      "sentAtMs": 1796878209266,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 14672,
+      "doneAtMs": 1796878209277,
+      "responseSha256": "ce122fb7ccdd8d4a01683d7db9c52453a87cea69af8c4081c1a9bb6da2f640b7"
+    },
+    {
+      "seq": 7,
+      "kind": "notification",
+      "rpcId": null,
+      "sentAt": "2026-12-10T04:50:09.277Z",
+      "sentAtMs": 1796878209277,
+      "gotResponse": true,
+      "status": 202,
+      "responseBytes": 0,
+      "doneAtMs": 1796878209293,
+      "responseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "seq": 8,
+      "kind": "protocol",
+      "rpcId": "ior-f9c264-tools-list-4",
+      "sentAt": "2026-12-10T04:50:09.293Z",
+      "sentAtMs": 1796878209293,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 8137,
+      "doneAtMs": 1796878209314,
+      "responseSha256": "ed40d76cd60b4b2afd6f6e138d6267b87e9687fcc961b15dd3a2543b5f081aca"
+    },
+    {
+      "seq": 9,
+      "kind": "tools_call",
+      "rpcId": "ior-f9c264-w-src-5",
+      "sentAt": "2026-12-10T04:50:09.314Z",
+      "sentAtMs": 1796878209314,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 12544,
+      "doneAtMs": 1796878209357,
+      "responseSha256": "c2a4f722678a66aa4829a2b6d321a1a1abf6262a849a965d4199df27ac70d1b0"
+    },
+    {
+      "seq": 10,
+      "kind": "tools_call",
+      "rpcId": "ior-f9c264-w-30d-6",
+      "sentAt": "2026-12-10T04:50:09.357Z",
+      "sentAtMs": 1796878209357,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 19865,
+      "doneAtMs": 1796878209702,
+      "responseSha256": "289d5d4e8f6860a0253f73263e3bf531644639cd4422b2d0a8dae697d939b023"
+    },
+    {
+      "seq": 11,
+      "kind": "tools_call",
+      "rpcId": "ior-f9c264-w-above-max-7",
+      "sentAt": "2026-12-10T04:50:09.797Z",
+      "sentAtMs": 1796878209797,
+      "gotResponse": true,
+      "status": 200,
+      "responseBytes": 19871,
+      "doneAtMs": 1796878210263,
+      "responseSha256": "a0d7e372b2dfc3c884e6e212e457fd5e46178121bc36fd5879f8e03917543541"
+    }
+  ]
+}

@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec（REQ-0219）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261209-lucy-io-full-record-plan.md` |
 | 稳定 ID | REQ-0219 |
-| 状态 | S3｜v1.1 终稿已确权；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」）。目标版本列车 v0.45.0；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4.2｜UAT FAIL 返工（2026-12-10）。v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）。测试台 `UAT-SUITE-LUCY-IO-FULL-RECORD` 实测 **FAIL（SUITE_FAIL）**（跑次 [strong-final2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-strong-final2/2026-12-10-ior-suite.md)）。≠ 功能合同收口；≠ 可上线；S5 未达成 |
 | 授权边界 | 当前只授权起草文档。未获终稿确权（S2）与开发授权（S3）前禁止改运行代码；`0.40` 核心五道闸锁仓前不启动 `0.45` 运行代码；不改导航 IA；不修改 KTX 上游源码。步骤 0 只在独立 compose 项目与卷上实测，不触碰本机 demo 的数据卷，不改仓库运行代码 |
 | 验收 | SC-01–SC-12；[UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) |
 
