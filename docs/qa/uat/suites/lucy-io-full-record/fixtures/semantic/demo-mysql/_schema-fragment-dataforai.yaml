@@ -1,0 +1,201 @@
+# REQ-0219 IOR-01 夹具 W：并入 semantic-layer/demo-mysql/_schema/dataforai.yaml 的 `tables:` 段
+tables:
+  superstore_wide_30d:
+    table: dataforai.superstore_wide_30d
+    columns:
+      - name: row_id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 行 ID
+          ai: Surrogate integer key of the wide fixture row.
+      - name: dim_01
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 01
+          ai: Synthetic string dimension 1 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_02
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 02
+          ai: Synthetic string dimension 2 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_03
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 03
+          ai: Synthetic string dimension 3 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_04
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 04
+          ai: Synthetic string dimension 4 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_05
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 05
+          ai: Synthetic string dimension 5 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_06
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 06
+          ai: Synthetic string dimension 6 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_07
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 07
+          ai: Synthetic string dimension 7 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_08
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 08
+          ai: Synthetic string dimension 8 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_09
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 09
+          ai: Synthetic string dimension 9 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_10
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 10
+          ai: Synthetic string dimension 10 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_11
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 11
+          ai: Synthetic string dimension 11 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_12
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 12
+          ai: Synthetic string dimension 12 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_13
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 13
+          ai: Synthetic string dimension 13 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_14
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 14
+          ai: Synthetic string dimension 14 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_15
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 15
+          ai: Synthetic string dimension 15 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_16
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 16
+          ai: Synthetic string dimension 16 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_17
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 17
+          ai: Synthetic string dimension 17 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_18
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 18
+          ai: Synthetic string dimension 18 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_19
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 19
+          ai: Synthetic string dimension 19 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_20
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 20
+          ai: Synthetic string dimension 20 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_21
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 21
+          ai: Synthetic string dimension 21 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_22
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 22
+          ai: Synthetic string dimension 22 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_23
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 23
+          ai: Synthetic string dimension 23 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_24
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 24
+          ai: Synthetic string dimension 24 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_25
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 25
+          ai: Synthetic string dimension 25 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_26
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 26
+          ai: Synthetic string dimension 26 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_27
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 27
+          ai: Synthetic string dimension 27 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_28
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 28
+          ai: Synthetic string dimension 28 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_29
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 29
+          ai: Synthetic string dimension 29 of 30 for the IOR-01 wide-table audit fixture.
+      - name: dim_30
+        type: string
+        nullable: true
+        descriptions:
+          db: 维度 30
+          ai: Synthetic string dimension 30 of 30 for the IOR-01 wide-table audit fixture.
+      - name: sql
+        type: string
+        nullable: true
+        descriptions:
+          db: 哨兵列（S1c）
+          ai: Column literally named sql; holds the UAT_IOR_CELL sentinel for IOR-05.
+    descriptions:
+      db: UAT 宽表夹具（30 个维度列）
+      ai: Wide fixture with 30 string dimensions for lucy_query full-record audit (REQ-0219 IOR-01).

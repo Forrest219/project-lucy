@@ -1,0 +1,9 @@
+name: superstore_wide_30d
+
+grain:
+  - row_id
+
+measures:
+  - name: row_count
+    expr: count(*)
+    description: 行数。宽表夹具只用于入参留痕验收，无业务口径。
