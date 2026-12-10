@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec（REQ-0219）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261209-lucy-io-full-record-plan.md` |
 | 稳定 ID | REQ-0219 |
-| 状态 | S5（0.41 功能范围，2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**）／v1.3 增补（SC-13–SC-22／O6）已授权合入 `lucy-v0.41`（隔离 UAT 待跑）；SC-02／03／05／06／07／09／12 定版 v0.45.0 实现；≠ 可上线 |
+| 状态 | S5｜0.41 功能范围（2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**）／v1.3 增补（SC-13–SC-22／O6）已授权合入 `lucy-v0.41`（隔离 UAT 待跑）；SC-02／03／05／06／07／09／12 定版 v0.45.0 实现；≠ 可上线 |
 | 授权边界 | 0.41 功能范围已 S5 收口；2026-12-11 委托人明示 v1.3 终稿确权并授权将超时自查与上游缺证回退开发合入 `lucy-v0.41`。不改导航 IA、不修改 KTX 上游源码、不改变超时／重试／取消策略。步骤 0 只在独立 compose 项目与卷上实测，不触碰本机 demo 的数据卷 |
 | 验收 | 0.41 出口：SC-01、SC-04、SC-08、SC-10、SC-11（已 S5）＋ SC-13–SC-22（v1.3 增补，隔离 UAT 待跑）；[UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md)；SC-02／03／05／06／07／09／12 定版 v0.45.0 |
 

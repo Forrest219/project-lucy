@@ -15,7 +15,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S5（0.41 功能范围）／S3（v1.3 增补） |
+| 阶段 | S5 |
 | 状态 | S5（0.41 功能范围，2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](../reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。SC-02／03／05／06／07／09／12 定版 v0.45.0 实现。≠ 可上线 |
 | 关联需求 | [REQ-0219](../backlog/entries/REQ-0219-lucy-io-full-record.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-lucy-io-full-record-plan.md) |
