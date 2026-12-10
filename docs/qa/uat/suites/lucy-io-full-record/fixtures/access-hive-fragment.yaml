@@ -1,4 +1,6 @@
 # REQ-0219 IOR-03 — merge into webui/config/access.yaml roles.demo_readonly.allow
+# Do NOT add lucy_certified_route / lucy_report_template to allow.tools —
+# those are control-plane tools and make role_resolution_failed.
 roles:
   demo_readonly:
     allow:
@@ -14,6 +16,3 @@ roles:
           schema: ior_uat_hive
           names:
             - orders_part
-      tools:
-        - lucy_certified_route
-        - lucy_report_template
