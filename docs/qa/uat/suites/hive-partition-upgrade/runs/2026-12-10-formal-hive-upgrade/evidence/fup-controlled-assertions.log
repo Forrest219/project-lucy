@@ -1,0 +1,64 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-01：请求值披露与下调 > requestedLimit=5000 原样披露（不取整不钳制），effectiveLimit=1000，clamped=true 2ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-01：请求值披露与下调 > 合规 limit=1000：clamped=false，满页 mayHaveMore=true 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-01：请求值披露与下调 > requestedLimit 非数值（缺省／字符串／NaN）为 null，不取整 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-01：请求值披露与下调 > 非整数数值请求（250.9）原样披露，effectiveLimit=250 时 clamped=true 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-02：integration 触顶与未触顶 > integration limit=2500 返回 2500：clamped=false、mayHaveMore=true 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-02：integration 触顶与未触顶 > integration limit=10000 但只有 5000 行：returnedRows=5000、mayHaveMore=false 1ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 500 行请求 1000：returned=500、clamped=false、mayHaveMore=false 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 上游明确标记 truncated=true 且行数小于生效上限 → mayHaveMore=true 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 上游标记 truncated=true 且行数未知（无 rows）→ mayHaveMore=true 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 无截断标志且无法得到返回行数 → returnedRows=null、mayHaveMore=null 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > D2：不用 totalRows 替代真实数组——只有 totalRows 时 returnedRows=null 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 嵌套容器：一层嵌套内的 rows 数组可取到 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > content[0].text 非 JSON 时回落 structuredContent 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 注入失败：请求仍算出最小载荷 { mayHaveMore: null }（全函数降级） 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > wire 不可解析 → 行数未知：returnedRows=null、mayHaveMore=null，限额字段仍披露 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-03：未触顶、截断标志、行数未知与失败降级 > 无 batchContext 时载荷不含 batchHint／batchHintUnavailable 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > manifest_pk 单列且可过滤：给出 batchHint（无数据值；从首屏升序重启） 1ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 数组行＋headers：末行取值可得才给 hint 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 治理 overlay grain 即使单列 → key_not_declared_primary 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > catalog_governed 单列 → key_not_declared_primary 1ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > manifest_pk 复合键 → composite_key 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 标识符 UTF-8 >128 → identifier_too_long 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 不可过滤／不可见：不给 hint、不回显字段名 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 聚合（非 grain_row_projection）触顶：有 rowCap、无分页指令 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > mayHaveMore=false：无 batchHint 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 上游 truncated 且行数小于上限：mayHaveMore=true 但不给游标 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 末行键值为 null：不给游标 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-04／SC-06：batchHint 资格（Task 2） > 含 batchHint 时单载体仍 ≤600 UTF-8 字节 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-07：体积上限 > 单载体 rowCap 序列化 ≤600 UTF-8 字节（含奇异非数值请求降级） 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-07：逻辑字段体积上限 > 单载体 rowCap UTF-8 ≤600；三载体合计 ≤1800 0ms
+ ✓ server/__tests__/row-cap-disclosure.test.ts > rowCap SC-07：逻辑字段体积上限 > requestedLimit 奇异非数值 → null，体积仍不超限 0ms
+ ✓ server/__tests__/partition-guard.test.ts > parsePartitionGuardMode > 缺省／非法 → off；仅 warn 生效 1ms
+ ✓ server/__tests__/partition-guard.test.ts > judgePartitionFilters（SC-07 保守） > 无 filters → unfiltered 0ms
+ ✓ server/__tests__/partition-guard.test.ts > judgePartitionFilters（SC-07 保守） > 结构化合取命中分区键 → filtered 0ms
+ ✓ server/__tests__/partition-guard.test.ts > judgePartitionFilters（SC-07 保守） > 结构化合取但无分区键 → unfiltered 0ms
+ ✓ server/__tests__/partition-guard.test.ts > judgePartitionFilters（SC-07 保守） > 字符串 filter／空 IN／不支持 op／segments → unknown 0ms
+ ✓ server/__tests__/partition-guard.test.ts > judgePartitionFilters（SC-07 保守） > 多级分区一期一律 unknown 0ms
+ ✓ server/__tests__/partition-guard.test.ts > buildPartitionScanDisclosure > off 不加块 0ms
+ ✓ server/__tests__/partition-guard.test.ts > buildPartitionScanDisclosure > unpartitioned 不参与；无参与来源 → null 0ms
+ ✓ server/__tests__/partition-guard.test.ts > buildPartitionScanDisclosure > warn + partitioned + 无谓词 → unfiltered 并回显可见键 0ms
+ ✓ server/__tests__/partition-guard.test.ts > buildPartitionScanDisclosure > profile unknown → status unknown 0ms
+ ✓ server/__tests__/partition-guard.test.ts > buildPartitionScanDisclosure > 限权：visibleKeyNames=null 时只给 status 0ms
+ ✓ server/__tests__/partition-guard.test.ts > buildPartitionScanDisclosure > 计算异常降级为 {status:unknown} 0ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-01 interactive limit=5000 → 钳制到 1000，三载体一致披露触顶（JSON） 3563ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-01 SSE 路径同一合同 460ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-01 合规 limit=1000 → clamped=false、mayHaveMore=true 257ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-02 integration limit=2500 → clamped=false、触顶 215ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-02 integration limit=10000、仅 5000 行 → mayHaveMore=false（SSE） 162ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-03 limit=1000、500 行 → 未触顶，无 batchHint 195ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-03 limit=5000 但授权视图仅 500 行 → clamped=true、mayHaveMore=false 203ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-03 聚合查询带 rowCap、无 batchHint；聚合触顶 mayHaveMore=true 178ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-03 上游标记截断但行数少于生效上限 → mayHaveMore=true 163ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-03 无截断标志且无 rows 数组 → returnedRows=null、mayHaveMore=null；未传 limit → requestedLimit=null 205ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > SC-03 rowCap 计算注入失败 → 请求仍成交，块内为最小载荷，无装配失败 255ms
+ ✓ server/__tests__/mcp-proxy-row-cap.test.ts > REQ-0221 rowCap via MCP proxy (KTX path) > D1 上游 isError → 不产块、不产 rowCap 299ms
+
+ Test Files  3 passed (3)
+      Tests  55 passed (55)
+   Start at  14:43:52
+   Duration  6.51s (transform 2.61s, setup 443ms, import 100ms, tests 6.17s, environment 0ms)
+

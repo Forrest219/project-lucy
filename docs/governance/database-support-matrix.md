@@ -125,6 +125,8 @@ grep -c "lucy-starrocks-max-execution-compat" \
 
 `default_init_catalog` 依赖 SelectDB / Doris 版本能力；外部目录上的表一般只可查、不可写。详见 `docs/reviews/2026-10-20-selectdb-hive-catalog-review.md` §7。客户现场 Doris 升级／扩容后版本备忘为 **2.0.14**（当代主线参照 **4.x**，现网勿默认已在 4.x）；见 [数据架构调研分析 §1.1](../reviews/2026-11-13-data-architecture-survey-analysis.md)。能力是否具备仍须在该版本上做现场三条验证，不得用 4.x 文档直接代替。
 
+REQ-0222 一期承接 11 月验证的只读 `SHOW CREATE TABLE` 分区识别。在已测 Doris 2.0.14 外部 Hive 表上，连接配置 `partition_guard: warn` 可披露请求是否带有可识别的分区条件。连接默认 `off`，两种模式均沿用原查询准入规则。拒绝模式 `require` 留待二期取证和授权。Doris 与 Hive 的组合支持等级仍按本矩阵各项验证记录判定。 [11 月取证](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md) · [REQ-0222](../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md)
+
 ### 4.3 Oracle Instant Client
 
 用户手册记载 Oracle 需额外安装 Oracle Instant Client。**该说明尚未经实机验证**（Oracle 状态为 `roadmap`），接入前先做协议兼容 spike。

@@ -189,6 +189,11 @@ answer_verifiability: {
 }
 ```
 
+成功的 KTX `lucy_query` 回执可以附带 `rowCap` 和 `partitionScan`。两者随本块投影到既有三载体，`schema_version` 保持 `"1"`。
+
+- `rowCap` 披露请求、实际生效和最大行数上限，以及返回行数、是否调低请求和 `mayHaveMore`。可证明单列已发布主键的明细可获得 `batchHint`，游标取自上一批返回行的原值。 [行数披露合同](lucy-20261209-mcp-row-cap-disclosure-spec.md)
+- `partitionScan` 在适用的 Doris 外部 Hive 连接使用 `warn` 时披露 `status`，其值为 `filtered`、`unfiltered` 或 `unknown`。可选 `keys` 只展示当前身份可见且可过滤的键名。默认 `off` 及非分区表省略本字段。该字段依据用户提交的条件判断，查询沿用原准入规则。 [分区披露合同](lucy-20261209-doris-external-hive-partition-guard-spec.md)
+
 #### 5.1.1 SourceIdentity
 
 ```text

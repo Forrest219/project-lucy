@@ -1,0 +1,56 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "baseline": {
+    "http": 200,
+    "state": "proven"
+  },
+  "arms": [
+    {
+      "mode": "unproven-identity",
+      "publish": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "probe": {
+        "id": "hdr04-59283-1796883400495",
+        "error": true,
+        "detailReason": "row_identity_unproven",
+        "recovery": {
+          "owner": "governance",
+          "action": "handoff",
+          "phase": "planning",
+          "executionStatus": "not_executed",
+          "traceId": "trace_34c480b9-ad42-4549-8ecf-3c55bd8362d3"
+        },
+        "sqlIssued": false,
+        "message": "Invalid arguments: invalid_arguments:lucy_query:detail_true_rows_unavailable. The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed.",
+        "audit": {
+          "matched": true,
+          "outcome": "error",
+          "sqlIssued": false
+        }
+      },
+      "cleanup": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      }
+    }
+  ],
+  "restored": {
+    "authority": {
+      "http": 200,
+      "state": "proven"
+    },
+    "rows": 1,
+    "error": false,
+    "sqlIssued": true
+  }
+}

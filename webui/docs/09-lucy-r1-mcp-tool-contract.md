@@ -233,6 +233,10 @@ Guardrail：
 - `batchHint` 不含数据值；游标值取自上一批返回行原值。逻辑字段单载体 ≤600 UTF-8 字节、三载体合计 ≤1800。
 - `_meta.lucy.guardrails` 与 `_meta.lucy.result` 合同不变；`rowCap` 不进入 REQ-0119 上游 body 背压闸。
 
+### `answer_verifiability.partitionScan`（REQ-0222）
+
+适用的 Doris 外部 Hive 连接显式设为 `partition_guard: warn` 后，KTX 路径的成功查询可在三载体内附带 `partitionScan`。`status` 为 `filtered`、`unfiltered` 或 `unknown`，依据请求显式提交的分区条件判断。可选 `keys` 仅包含当前身份可见且可过滤的键名。禁用模式 `off` 为默认，非分区表也省略此字段。两种模式均沿用原查询准入规则，`schema_version` 仍为 `"1"`。 [判定合同](../../docs/specs/lucy-20261209-doris-external-hive-partition-guard-spec.md)
+
 ### `lucy_freshness`
 
 输入：

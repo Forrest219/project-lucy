@@ -1,0 +1,54 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "baseline": {
+    "http": 200,
+    "state": "proven"
+  },
+  "arms": [
+    {
+      "fixtureMethod": "controlled active serving exposure ledger via lab runtime record",
+      "activation": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "restricted": {
+        "id": "hdr04-60488-1796883509402",
+        "error": true,
+        "hasRecovery": false,
+        "sqlInResponse": false,
+        "message": "Access denied: field_not_exposed 可用连接：doris-hive-part。 可用来源：detail_dt。 当前没有可用的合法目标：detail_dt（语义模型未完成或校验失败，无法编译）。可用候选：detail_dt。",
+        "audit": {
+          "matched": true,
+          "outcome": "denied",
+          "sqlIssued": false
+        }
+      },
+      "allowed": {
+        "error": false,
+        "rows": 1,
+        "sqlIssued": true
+      },
+      "cleanup": {
+        "http": 200,
+        "ok": true,
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        }
+      },
+      "restored": {
+        "authority": {
+          "http": 200,
+          "state": "proven"
+        },
+        "error": false,
+        "rows": 1,
+        "sqlIssued": true
+      }
+    }
+  ]
+}

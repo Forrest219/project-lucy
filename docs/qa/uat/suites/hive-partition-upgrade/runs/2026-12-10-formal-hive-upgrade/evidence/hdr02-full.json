@@ -1,0 +1,73 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "original": {
+    "http": 200,
+    "state": "proven"
+  },
+  "arms": [
+    {
+      "mode": "missing-release",
+      "red": {
+        "http": 200,
+        "state": "unavailable",
+        "reason": "release_missing"
+      },
+      "denied": "field_exposure_unavailable",
+      "detailReason": "definition_or_generation_unavailable",
+      "recovery": {
+        "owner": "governance",
+        "action": "handoff",
+        "phase": "planning",
+        "executionStatus": "not_executed",
+        "traceId": "trace_5da0dba6-9333-4152-bffe-5361a257f3d8"
+      },
+      "audit": {
+        "matched": true,
+        "outcome": "error",
+        "sqlIssued": false
+      },
+      "sqlIssued": false,
+      "restored": {
+        "http": 200,
+        "state": "proven"
+      },
+      "green": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      }
+    },
+    {
+      "mode": "missing-execution-confirmation",
+      "red": {
+        "http": 200,
+        "state": "unavailable",
+        "reason": "execution_view_unconfirmed"
+      },
+      "denied": "field_exposure_unavailable",
+      "detailReason": "definition_or_generation_unavailable",
+      "recovery": {
+        "owner": "governance",
+        "action": "handoff",
+        "phase": "planning",
+        "executionStatus": "not_executed",
+        "traceId": "trace_50690e58-db86-4ecb-8f93-4c9be6ffc666"
+      },
+      "audit": {
+        "matched": true,
+        "outcome": "error",
+        "sqlIssued": false
+      },
+      "sqlIssued": false,
+      "restored": {
+        "http": 200,
+        "state": "proven"
+      },
+      "green": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      }
+    }
+  ]
+}

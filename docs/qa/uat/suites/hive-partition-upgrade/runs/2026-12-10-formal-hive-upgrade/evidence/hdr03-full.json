@@ -1,0 +1,58 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "wrongSource": {
+    "status": 200,
+    "error": true,
+    "denied": "unknown_or_forbidden_connection",
+    "rows": null,
+    "sql": null,
+    "message": "Access denied: unknown_or_forbidden_connection:doris-hive-part 可用连接：rehearsal。 可用来源：dw_sim_001_i_h。 当前没有可用的合法目标：dw_sim_001_i_h（语义模型未完成或校验失败，无法编译）。可用候选：dw_sim_001_i_h。"
+  },
+  "valid": {
+    "status": 200,
+    "error": false,
+    "denied": null,
+    "rows": 2,
+    "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE detail_dt.dt = '2026-12-07' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 2",
+    "partitionIds": [
+      20261207000001,
+      20261207000002
+    ]
+  },
+  "preview": {
+    "status": 200,
+    "confirmed": true,
+    "failure": [
+      {}
+    ]
+  },
+  "scopedAllowed": {
+    "status": 200,
+    "error": false,
+    "denied": null,
+    "rows": 2,
+    "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE (detail_dt.dt = '2026-12-06') AND detail_dt.dt = '2026-12-06' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 2",
+    "partitionIds": [
+      20261206000001,
+      20261206000002
+    ]
+  },
+  "scopedDenied": {
+    "status": 200,
+    "error": false,
+    "denied": null,
+    "rows": 0,
+    "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE (detail_dt.dt = '2026-12-06') AND detail_dt.dt = '2026-12-07' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 2",
+    "partitionIds": []
+  },
+  "nonexistentField": {
+    "status": 200,
+    "error": true,
+    "denied": null,
+    "rows": null,
+    "sql": null,
+    "message": "Column 'nonexistent_hdr_field' does not exist in source 'detail_dt'. Available: amount, big_seq, biz_date, channel, chinese_addr, chinese_name, city, created_at, device, discount, dt, flag, id, int_qty, long_text, rate, remark, row_count, s"
+  },
+  "deleteAgent": 200,
+  "deleteRole": 200
+}

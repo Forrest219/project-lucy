@@ -1,0 +1,27 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "steps": [
+    {
+      "name": "reindex",
+      "http": 200,
+      "ok": true,
+      "state": "proven",
+      "query": {
+        "rows": 1,
+        "sqlIssued": true,
+        "error": false
+      }
+    },
+    {
+      "name": "reload",
+      "http": 200,
+      "ok": true,
+      "state": "proven",
+      "query": {
+        "rows": 1,
+        "sqlIssued": true,
+        "error": false
+      }
+    }
+  ]
+}

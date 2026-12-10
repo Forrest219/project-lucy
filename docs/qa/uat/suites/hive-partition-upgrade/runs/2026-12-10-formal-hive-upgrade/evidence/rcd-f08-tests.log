@@ -1,0 +1,9 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed | 26 skipped (33)
+   Start at  14:34:30
+   Duration  3.78s (transform 1.85s, setup 204ms, import 149ms, tests 3.27s, environment 0ms)
+

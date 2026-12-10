@@ -1,0 +1,28 @@
+{
+  "legacyCommit": "6d73688108015d644316bfc5efbd29744c6d6fc6",
+  "candidateGitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "extractors": [
+    "p0-mcp-mainpath-smoke.extractToolPayload",
+    "lucy-r1-doris-smoke.firstJsonValue/rowsFromJson/hasResultSummary"
+  ],
+  "results": [
+    {
+      "queryLimit": 1,
+      "legacyMainpathRows": 1,
+      "legacyDorisRows": 1,
+      "rowCapPresent": true,
+      "partitionScanPresent": true,
+      "legacyRowValuesPreserved": true,
+      "legacyResultSummary": true
+    },
+    {
+      "queryLimit": 1000,
+      "legacyMainpathRows": 1000,
+      "legacyDorisRows": 1000,
+      "rowCapPresent": true,
+      "partitionScanPresent": true,
+      "legacyRowValuesPreserved": true,
+      "legacyResultSummary": true
+    }
+  ]
+}

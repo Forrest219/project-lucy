@@ -8,7 +8,7 @@
 | 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **NOT RUN**（挂 `v0.41.0` 同列车非核心跟踪；仍不含二期 `require`。≠ 核心套件结果；≠ 功能合同收口） |
+| 结果 | **BLOCKED**（v0.41.0 同列车非核心跟踪。PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
 
 ## 范围
 
@@ -44,9 +44,12 @@
 
 ## 判定纪律
 
+- Hive 升级的分区和权限证据复用，见[升级 UAT](../hive-partition-upgrade/suite.md#共用取证与责任)。本 FUP 的原用例 ID 和判据继续适用。
 - T-H 缺失只 BLOCKED 该臂，不得用少量分区冒充。
 - 核心套件已 PASS 不自动导出本套件任何用例 PASS。
 
 ## 跑次
 
-尚无（`2026-12-10-phase1-core` 仅覆盖核心套件）。
+已执行用例使用同一 Hive 正式跑次，仍按本套件判据分别验收。
+
+Hive 正式跑次补采 `PGD-F05` 的 `off`／`warn` 改前对照、`PGD-F07` 的行策略臂，并完成 `PGD-F09` 文档核对和 `PGD-F10` 静态检查，其余 FUP 用例仍按本套件门槛推进。 [分用例跑次](runs/2026-12-10-hive-upgrade-shared/report.md)

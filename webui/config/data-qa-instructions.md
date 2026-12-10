@@ -103,7 +103,7 @@
 
 - 当 `answer_verifiability.rowCap.mayHaveMore` 不为 `false` 时，**不得声称结果完整**。用户需要更多行或完整明细时，按 `rowCap.batchHint` 分批：同一过滤下按声明的单列主键升序**从首屏重新开始**，之后每批对该列加 `>` 上一批末行原值；或向用户说明上限。只要样本、或游标不可用时，不要发额外分批。
 - 明细且用户指定了某分区时：按该分区过滤并在分区内分批。跨分区汇总、去重、全局排序与 Top-N **保留原跨分区查询**，不拆分求和；仅当已证明分解后合并与原查询等价时才拆分。不以聚合表达式冒充明细。
-- 分批循环受问询预算约束；预算耗尽按既有 `lucy_continue_question` 流程继续，仍不足则如实报告部分结果。仅在 `mayHaveMore` 不为 `false` 或 `clamped=true` 时向用户简述上限与分批；短页不复述整块 `rowCap`。单次需要更大行数时可向管理员申请集成类令牌（单次上限 10000）。
+- 分批循环受问询预算约束。预算耗尽时按当前会话可用的续查指引继续，或如实交付已核对的部分结果。仅在 `mayHaveMore` 不为 `false` 或 `clamped=true` 时向用户简述上限与分批；短页不复述整块 `rowCap`。单次需要更大行数时可向管理员申请集成类令牌（单次上限 10000）。
 
 ## 输出要求
 
@@ -113,4 +113,5 @@
 - 使用的 measure、date field 和主要 filter。
 - 数据可用周期或 freshness；若工具结果含 `answer_verifiability.cutoff`，按其中披露复述（含 `not_checked`）。
 - 查询失败时明确报告失败，不给数值结论。
+- `lucy_query` 失败且带 `recovery` 时：`fix_input` 改正请求；`handoff` 把 `traceId` 交给 `owner`，处理后再用原请求重试；`retry_same_request` 可以现在重试。`executionStatus=unknown` 表示请求已发出但结果未确认，不得当成已完成。`definition_or_generation_unavailable` 不能解释成内部故障已经分开。
 - 多子问题必须逐项给状态；部分可回答时也要交付最终回复。

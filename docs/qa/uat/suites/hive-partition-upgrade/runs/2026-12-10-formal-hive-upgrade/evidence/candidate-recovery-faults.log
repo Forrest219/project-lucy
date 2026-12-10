@@ -1,0 +1,19 @@
+
+ RUN  v4.1.9 /app/webui
+
+ ✓ server/__tests__/mcp-proxy-ux-resilience.test.ts (29 tests | 21 skipped) 7019ms
+     ✓ marks 'drop' as 'unknown' using upstream observations  3992ms
+     ✓ marks 'truncated' as 'unknown' using upstream observations  668ms
+     ✓ marks 'null' as 'unknown' using upstream observations  435ms
+     ✓ marks 'status504' as 'unknown' using upstream observations  418ms
+     ✓ marks 'refused' as 'not_executed' using upstream observations  303ms
+     ✓ keeps a legacy scalar error data value in the wire response  326ms
+     ✓ marks a parsed upstream rejection as failed  328ms
+     ✓ marks an upstream timeout as unknown  546ms
+ ✓ server/__tests__/detail-recovery.test.ts (14 tests) 5ms
+
+ Test Files  2 passed (2)
+      Tests  22 passed | 21 skipped (43)
+   Start at  06:11:33
+   Duration  7.49s (transform 3.35s, setup 147ms, import 189ms, tests 7.02s, environment 0ms)
+

@@ -109,6 +109,12 @@ import {
   captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain,
   type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
 } from "./detail-grain.js";
+import {
+  recoveryForDispatchFailure,
+  recoveryForPlanningDenial,
+  recoveryForUpstreamResponse,
+  withRecovery
+} from "./detail-recovery.js";
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
   firstConnectionIdFromArgs,
@@ -2827,6 +2833,7 @@ export function staticCoreRuleLines(options: {
     "- revenue/quantity or revenue/bandwidth is realized unit price and includes mix effects. Do not claim pure price, volume, or mix contribution without a governed decomposition formula and the required grain.",
     "- Distinguish no fact row, NULL/blank source field, and values inferred from cumulative deltas. Do not collapse all three states into `—`.",
     "- If a key data tool call fails, the final answer must say whether a retry succeeded, whether the failure affects the conclusion, and which values remain uncertain. Do not give numeric conclusions when no successful fact data was returned.",
+    "- When `lucy_query` fails with `recovery`: `fix_input` means correct the request; `handoff` means pass `traceId` to `owner` and retry the same request after they act; `retry_same_request` may be retried now. `executionStatus=unknown` means the request was sent and the result is unconfirmed, so do not treat it as complete. `definition_or_generation_unavailable` does not mean an internal fault was distinguished.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
     // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
     `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls (\`lucy_query\` / \`lucy_certified_route\` / \`lucy_report_template\`) or ${questionBudgetMaxBusyMs() / 1000} seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
@@ -4534,7 +4541,11 @@ function applyLucyQueryAnswerVerifiabilityOrFailClosed(input: {
 
   const enriched = input.enriched;
   if (enriched && typeof enriched === "object" && !Array.isArray(enriched)) {
-    const result = (enriched as Record<string, unknown>).result;
+    const envelope = enriched as Record<string, unknown>;
+    if (isPlainRecord(envelope.error) && typeof envelope.error.code === "number" && typeof envelope.error.message === "string") {
+      return input.currentBody; // An actual RPC error has no successful data to verify.
+    }
+    const result = envelope.result;
     if (
       result
       && typeof result === "object"
@@ -4859,12 +4870,24 @@ async function writeUpstreamFailureResponse(
     traceId: string;
   }
 ): Promise<void> {
-  const responseBytes = Buffer.byteLength(failure.responseBody);
+  const contentType = String(context.upstream.headers["content-type"] ?? "");
+  const recovery = context.toolName === "lucy_query" && failure.reason !== "upstream_session_required"
+    ? recoveryForUpstreamResponse({
+      // A normalized error for an unreadable JSON/SSE reply is not upstream execution evidence.
+      payload: contentType.includes("application/json") || contentType.includes("text/event-stream")
+        ? undefined : JSON.parse(failure.responseBody),
+      upstreamStatus: failure.upstreamStatus,
+      notExecuted: false,
+      traceId: context.traceId
+    })
+    : undefined;
+  const responseBody = recovery ? withRecovery(failure.responseBody, recovery) : failure.responseBody;
+  const responseBytes = Buffer.byteLength(responseBody);
   context.res.writeHead(200, {
     ...bufferedJsonHeaders(context.upstream),
     "content-length": responseBytes
   });
-  context.res.end(failure.responseBody);
+  context.res.end(responseBody);
   // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
   // No re-resolution at write time; effective_* and original_* must already be set on requestMeta.
   // bindOpenSessionTurn(...) removed; the binding helpers (bindPriorSessionCalls + the
@@ -4879,6 +4902,9 @@ async function writeUpstreamFailureResponse(
     argsSummary: context.argsSummary,
     ...context.queryMeta,
     outcome: "error",
+    ...(recovery && { executionEvidence: executionEvidenceFromObservation({
+      authorizationAllowed: true, failed: recovery.executionStatus === "failed"
+    }) }),
     errorDetail: failure.errorDetail,
     durationMs: Date.now() - context.start,
     responseBytes,
@@ -4962,6 +4988,7 @@ async function writeLucySemanticResponse(
   let body = originalBody;
   let metaFailed: string | undefined;
   let compilerReason: string | undefined;
+  let observedUpstreamPayload: unknown;
   let preservedGeneratedSql: string | undefined;
   // Buffered tools/call responses are always normalized to application/json when
   // rewrite succeeds. Re-emitting a finite SSE frame with Content-Length +
@@ -4983,6 +5010,14 @@ async function writeLucySemanticResponse(
 
   try {
     const enrichWithNextStep = async (payload: unknown): Promise<unknown> => {
+      if (toolName === "lucy_query") {
+        if (!isJsonRpcShaped(payload)) throw new Error("missing JSON-RPC result or error");
+        const envelope = payload as Record<string, unknown>;
+        if (![envelope.result, envelope.error].some((value) => value && typeof value === "object" && !Array.isArray(value))) {
+          throw new Error("invalid JSON-RPC result or error");
+        }
+        observedUpstreamPayload = payload;
+      }
       const enveloped = ensureJsonRpcEnvelope(payload, requestId);
       const resultRecord =
         enveloped
@@ -5200,6 +5235,20 @@ async function writeLucySemanticResponse(
     forceJson = true;
   }
 
+  const recovery = toolName === "lucy_query" ? recoveryForUpstreamResponse({
+    payload: observedUpstreamPayload,
+    upstreamStatus: upstreamHttpStatus,
+    notExecuted: Boolean(compilerReason),
+    traceId
+  }) : undefined;
+  if (recovery) {
+    const rewritten = withRecovery(body, recovery);
+    if (rewritten !== body) {
+      body = rewritten;
+      forceJson = true;
+    }
+  }
+
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
   headers["content-length"] = responseBytes;
@@ -5265,7 +5314,9 @@ async function writeLucySemanticResponse(
   const upstreamExecutionEvidence = executionEvidenceFromObservation(
     compilerReason
       ? { notExecuted: true, authorizationAllowed: true }
-      : outcome === "ok"
+      : recovery?.executionStatus === "unknown"
+        ? { authorizationAllowed: true }
+        : outcome === "ok"
         ? { executed: true, authorizationAllowed: true }
         : { failed: true, authorizationAllowed: true }
   );
@@ -5717,6 +5768,7 @@ async function handlePostTraced(
   // Spec 162 §6.2 / SC-13：在途上游请求句柄。客户端断开时据此取消上游。
   // 结算发生在取消确认（上游 close）或绝对执行时限，不发生在 res.close。
   let upstreamRequestHandle: ClientRequest | null = null;
+  let wasUpstreamRequestSent = () => false;
   let cancelUpstreamOnCapture = false;
   /** REQ-0122 D4：问询预算票据；响应落成时写入 failedKind 供 settle 封顶。 */
   let activeBudgetTicket: BudgetTicket | undefined;
@@ -5724,6 +5776,16 @@ async function handlePostTraced(
   let budgetAutoEscapes: BudgetAutoEscapeRound[] = [];
   const captureUpstreamRequest = (request: ClientRequest): void => {
     upstreamRequestHandle = request;
+    wasUpstreamRequestSent = () => false;
+    if (toolName === "lucy_query") {
+      request.once("socket", (socket) => {
+        const bytesBeforeRequest = socket.bytesWritten;
+        let connected = !socket.connecting;
+        if (!connected) socket.once("connect", () => { connected = true; });
+        // bytesWritten can include buffered bytes even before a connection succeeds.
+        wasUpstreamRequestSent = () => connected && socket.bytesWritten > bytesBeforeRequest;
+      });
+    }
     const stopping = ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
     const originalBudgetExpired = (readWait.budgetDeadlineMonoMs !== undefined
       && questionBudget.monoNow() >= readWait.budgetDeadlineMonoMs) || readWait.budgetCurrent?.() === false;
@@ -6037,8 +6099,13 @@ async function handlePostTraced(
     const tracked = await trackRejection(traceContext, invalidArgumentsReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
-    const responseBody = data
-      ? JSON.stringify({ jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data } })
+    const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
+    const recovery = toolName === "lucy_query"
+      ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
+      : undefined;
+    const payload = recovery ? { ...(data ?? {}), recovery } : data;
+    const responseBody = payload
+      ? JSON.stringify({ jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data: payload } })
       : jsonRpcToolResult(requestId, text, { isError: true });
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -6062,6 +6129,7 @@ async function handlePostTraced(
       durationMs: Date.now() - start,
       responseBytes: Buffer.byteLength(responseBody),
       requestId,
+      traceId,
       ...requestMeta,
       ...(await auditMeta(identity, invalidArgumentsReason)),
     });
@@ -7632,15 +7700,15 @@ async function buildDenialRepairPayload(
         return;
       }
       // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
-      if (toolName === "lucy_catalog" || toolName === "kx_catalog") {
-        data = await trimCatalogPartitionProjection(identity, data);
-      }
+      const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
+        ? await trimCatalogPartitionProjection(identity, data)
+        : data;
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
         result: {
-          content: [{ type: "text", text: JSON.stringify(data, null, 2) }]
+          content: [{ type: "text", text: JSON.stringify(projectedData, null, 2) }]
         }
       });
       handler.end({
@@ -9455,9 +9523,13 @@ async function buildDenialRepairPayload(
     if (rpcMethod === "tools/call") {
       const draining = readWait.waited && ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
       const reason = draining ? SERVICE_DRAINING : upstreamFailureReason(err);
-      const responseBody = draining
+      let responseBody = draining
         ? JSON.stringify({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } })
         : JSON.stringify(rpcErrorResponse(requestId, "KTX upstream unavailable", upstreamFailureReason(err)));
+      const recovery = !draining && toolName === "lucy_query" && !(err instanceof AuthorizationRevokedError)
+        ? recoveryForDispatchFailure({ requestSent: wasUpstreamRequestSent(), traceId })
+        : undefined;
+      if (recovery) responseBody = withRecovery(responseBody, recovery);
       res.writeHead(draining ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
 
@@ -9478,11 +9550,15 @@ async function buildDenialRepairPayload(
         argsSummary,
         ...queryMeta,
         outcome: "error",
+        ...(recovery && { executionEvidence: executionEvidenceFromObservation({
+          authorizationAllowed: true, notExecuted: recovery.executionStatus === "not_executed"
+        }) }),
         ...(draining ? { decisionReason: SERVICE_DRAINING } : {}),
         errorDetail: `${reason}:${err instanceof Error ? err.message : String(err)}`,
         durationMs: Date.now() - start,
         responseBytes: Buffer.byteLength(responseBody),
         requestId,
+        traceId,
         ...requestMeta,
         ...(await auditMeta(identity, reason)),
       }, sourceRefs);

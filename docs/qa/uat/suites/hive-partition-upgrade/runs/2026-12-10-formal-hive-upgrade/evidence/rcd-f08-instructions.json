@@ -1,0 +1,80 @@
+{
+  "candidateGitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "controlledTest": "mcp-proxy-instructions.test.ts -t 'B1 / SC-08'",
+  "liveHttp": 200,
+  "samples": [
+    {
+      "name": "live-ordinary",
+      "checks": {
+        "rowCap": true,
+        "batchHint": true,
+        "partialAfterBudget": true,
+        "scope": false
+      },
+      "bytes": 13836,
+      "textDigest": "954d2c3304f0d02213a46af4754d257c357effcf1569dc7251d901a3a926f080"
+    },
+    {
+      "name": "full-dynamic",
+      "checks": {
+        "rowCap": true,
+        "batchHint": true,
+        "partialAfterBudget": true,
+        "scope": true
+      },
+      "bytes": 13411,
+      "textDigest": "0c05b5699c7679a51ec83a62eeb12c59e8b423d9a1f48bb3256c0472a86c3f0c"
+    },
+    {
+      "name": "basic-deadline",
+      "checks": {
+        "rowCap": true,
+        "batchHint": true,
+        "partialAfterBudget": true,
+        "scope": false
+      },
+      "bytes": 13837,
+      "textDigest": "cad8f42d1a75d021834efa8787bf686adb7559208d8a805ad7f65bf7e8c6d050"
+    },
+    {
+      "name": "basic-empty-catalog-md-fallback",
+      "checks": {
+        "rowCap": true,
+        "batchHint": true,
+        "partialAfterBudget": true,
+        "scope": false
+      },
+      "bytes": 15448,
+      "textDigest": "10c5b60d358d4d9cd2ec7b562b979573fd2c98bc02e870a481461c012882a4e3"
+    },
+    {
+      "name": "basic-capacity-full",
+      "checks": {
+        "rowCap": true,
+        "batchHint": true,
+        "partialAfterBudget": true,
+        "scope": false
+      },
+      "bytes": 13837,
+      "textDigest": "cad8f42d1a75d021834efa8787bf686adb7559208d8a805ad7f65bf7e8c6d050"
+    },
+    {
+      "name": "basic-local-protocol-fallback",
+      "checks": {
+        "rowCap": true,
+        "batchHint": true,
+        "partialAfterBudget": true,
+        "scope": false
+      },
+      "bytes": 13837,
+      "textDigest": "cad8f42d1a75d021834efa8787bf686adb7559208d8a805ad7f65bf7e8c6d050"
+    }
+  ],
+  "documentChecks": {
+    "webui/config/data-qa-instructions.md": true,
+    "webui/docs/09-lucy-r1-mcp-tool-contract.md": true,
+    "docs/user-guide/mcp-reference.html": true,
+    "docs/specs/lucy-20261107-answer-verifiability-spec.md": true,
+    "CLAUDE.md": true
+  }
+}

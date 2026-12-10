@@ -1,0 +1,49 @@
+{
+  "gitSha": "2cc268e804d7f79477abcda76f8db3eecb43c608",
+  "original": {
+    "http": 200,
+    "state": "proven"
+  },
+  "arms": [
+    {
+      "mode": "missing-release",
+      "red": {
+        "http": 200,
+        "state": "unavailable",
+        "reason": "release_missing"
+      },
+      "denied": "field_exposure_unavailable",
+      "sqlIssued": false,
+      "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+      "restored": {
+        "http": 200,
+        "state": "proven"
+      },
+      "green": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      }
+    },
+    {
+      "mode": "missing-execution-confirmation",
+      "red": {
+        "http": 200,
+        "state": "unavailable",
+        "reason": "execution_view_unconfirmed"
+      },
+      "denied": "field_exposure_unavailable",
+      "sqlIssued": false,
+      "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+      "restored": {
+        "http": 200,
+        "state": "proven"
+      },
+      "green": {
+        "rows": 1,
+        "sqlIssued": true,
+        "isError": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "method": "isolated Lucy clone forwarded normally to real Doris, then its forwarding port was closed",
+  "before": {
+    "error": false,
+    "rows": 1,
+    "sqlIssued": true
+  },
+  "outage": {
+    "error": true,
+    "recovery": {
+      "owner": "operations",
+      "action": "retry_same_request",
+      "phase": "executing",
+      "executionStatus": "failed",
+      "traceId": "trace_7b59e18c-7c6d-4982-8670-6e963810d6f7"
+    },
+    "message": "connect ECONNREFUSED [lab-address]:19030",
+    "audit": {
+      "matched": true,
+      "outcome": "error",
+      "sqlRecorded": false
+    }
+  },
+  "after": {
+    "error": false,
+    "rows": 1,
+    "sqlIssued": true
+  }
+}

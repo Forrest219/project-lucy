@@ -1,0 +1,18 @@
+{
+  "dorisOomObservation": {
+    "state": "exited",
+    "oomKilled": true,
+    "finishedAt": "2026-12-10T06:49:03.909534645Z",
+    "dockerEventUtcEpochSeconds": 1796885344
+  },
+  "lastObserved": {
+    "state": "running",
+    "oomKilled": false,
+    "finishedAt": "2026-12-10T06:49:03.909534645Z",
+    "startedAt": "2026-12-10T06:50:13.208146276Z"
+  },
+  "queryProbe": {
+    "errorCode": 1105,
+    "message": "No available backends"
+  }
+}

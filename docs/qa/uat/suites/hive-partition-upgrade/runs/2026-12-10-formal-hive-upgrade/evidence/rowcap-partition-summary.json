@@ -1,0 +1,78 @@
+{
+  "runId": "hive-formal-candidate-core",
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "guardModeBefore": "warn",
+  "results": [
+    {
+      "id": "T1",
+      "name": "不传 limit 查指定分区",
+      "scenario": "默认 100 行；requestedLimit=null、clamped=false、mayHaveMore=true",
+      "verdict": "PASS",
+      "evidence": "t01-default-limit.json"
+    },
+    {
+      "id": "T2",
+      "name": "limit 调大超出分区实际行数",
+      "scenario": "dt=2026-12-06 共 500 行；limit=1000 如实返回 500 行且 mayHaveMore=false、无 batchHint（另存 limit=500 边界观察）",
+      "verdict": "PASS",
+      "evidence": "t02-short-page.json"
+    },
+    {
+      "id": "T3",
+      "name": "limit 调到上限 1000",
+      "scenario": "请求 1000 恰好等于交互上限；触顶且给 batchHint 游标",
+      "verdict": "PASS",
+      "evidence": "t03-cap-1000.json"
+    },
+    {
+      "id": "T4",
+      "name": "请求 2000 超上限",
+      "scenario": "生效 1000、clamped=true、返回 1000 行；rowCap 在三载体一致披露",
+      "verdict": "PASS",
+      "evidence": "t04-clamp-2000.json"
+    },
+    {
+      "id": "T5",
+      "name": "集成身份请求 2500",
+      "scenario": "dt=2026-12-09（20000 行）；集成身份 2500 行透传，未下调",
+      "verdict": "PASS",
+      "evidence": "t05-integration-2500.json"
+    },
+    {
+      "id": "T6",
+      "name": "batchHint 游标分批取完分区",
+      "scenario": "dt=2026-12-08 共 5000 行；5×1000 + 1 空页，无重复无遗漏，逐页对账通过",
+      "verdict": "PASS",
+      "evidence": "t06-cursor-batch-5000.json"
+    },
+    {
+      "id": "T7",
+      "name": "两分区同查 limit=2000",
+      "scenario": "全局 1000：500(12-06)+500(12-07)，非每分区 1000；partitionScan=filtered",
+      "verdict": "PASS",
+      "evidence": "t07-two-partitions.json"
+    },
+    {
+      "id": "T8",
+      "name": "漏分区过滤 warn 披露",
+      "scenario": "未带 dt 过滤仍成交；partitionScan=unfiltered 且提示 keys=[dt]",
+      "verdict": "PASS",
+      "evidence": "t08-unfiltered-warn.json"
+    },
+    {
+      "id": "T9",
+      "name": "降序取数游标安全",
+      "scenario": "desc 首页只作预览；batchHint.restart=from_first_page_asc",
+      "verdict": "PASS",
+      "evidence": "t09-desc-restart.json"
+    },
+    {
+      "id": "T10",
+      "name": "守卫 off 对照",
+      "scenario": "off 模式无 partitionScan 披露且查询成交；已恢复 warn",
+      "verdict": "PASS",
+      "evidence": "t10-guard-off.json"
+    }
+  ],
+  "failed": []
+}

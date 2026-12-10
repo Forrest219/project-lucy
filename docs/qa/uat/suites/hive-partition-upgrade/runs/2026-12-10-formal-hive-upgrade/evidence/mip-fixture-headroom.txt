@@ -1,0 +1,78 @@
+[seed-audit] 目标：窗内 200000／全历史 800000＋边界行
+[seed-audit] 已备份 /data/lucy/.ktx-ui/audit.sqlite.bak-202612100633
+[seed-audit] 开始灌库（约 1–3 分钟）…
+[inserter] 全历史累计 750750
+[inserter] 全历史累计 800750
+[inserter] 全历史累计 850750
+[inserter] 全历史累计 900750
+[inserter] 全历史累计 950750
+[inserter] 全历史累计 1000750
+[inserter] 边界用例行已写入
+{"total":1000757,"window30":200754,"hottest30":40150}
+[seed-audit] 复核（视图口径）：窗内 200729／全历史 1000757／30天活跃 Agent 549／最热 Agent 40150
+[seed-audit] 完成，基线达标
+checkpoint: 0
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 1201 | PASS | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行
+Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上
+正式角色数 | >=200 | 215 | PASS | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 564 | PASS | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 503 | PASS | 总凭据 1570
+凭据总量 | >=1500 | 1570 | PASS |
+Wiki 页数 | >=300 | 301 | PASS |
+Skill 数 | >=100 | 108 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 1000811 | PASS | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 200783 | PASS |
+30 天活跃 Agent | >=100 | 549 | PASS | ops_calls 视图 distinct agent_id
+
+[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 1201 | PASS | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行
+Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上
+正式角色数 | >=200 | 215 | PASS | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 564 | PASS | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 503 | PASS | 总凭据 1570
+凭据总量 | >=1500 | 1570 | PASS |
+Wiki 页数 | >=300 | 301 | PASS |
+Skill 数 | >=100 | 108 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 1000811 | PASS | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 200783 | PASS |
+30 天活跃 Agent | >=100 | 549 | PASS | ops_calls 视图 distinct agent_id
+MCP-PERF 压测 Agent 身份数 | >=50 | 50 | PASS | 前缀 uat_perf_*；具名+启用+自有凭据+绑定角色
+MCP-PERF 身份互异（自有 Token） | 50 身份凭据两两不同 | 50 身份 / 50 互异凭据 | PASS | 不同身份不同 Token
+MCP-PERF lucy_admin 绑定身份 | >=2 | 2 | PASS | 绑定：uat_perf_001,uat_perf_002
+MCP-PERF 受限角色分组 | >=2 个受限角色组 | 3 | PASS | uat_perf_role_a×24，uat_perf_role_b×23，lucy_ops_reader×1
+MCP-PERF 正式角色构成 | >=200 含 lucy_admin 全局＋受限 | 215 角色 / lucy_admin 全局 / 受限 174 | PASS | access.yaml roles；运行时生效绑定见「运行时角色绑定」行
+MCP-PERF 审计调用行（全历史） | >=1000507 | 1000811 | PASS | ops_calls 视图实测
+MCP-PERF 审计调用行（30 天） | >=200498 | 200783 | PASS | 含边界行余量吸收切边漂移
+MCP-PERF 30 天活跃 Agent | >=499 | 549 | PASS | ops_calls 视图 distinct agent_id（默认用量∧自追问排除口径）
+MCP-PERF 最热单 Agent（窗内） | >=40100 | 40150 | PASS | uat_agent_001 占窗内 20.0%（按 agent_id 聚合窗内行数）
+MCP-PERF 80/20 集中 | top 20% Agent ≥80% 窗内行 | 84.4% | PASS | top 110/549 Agent 占 169369/200783 行
+MCP-PERF 窗边界前后各一条 | t−1/t/t+1 三连＋归属 | 3 | PASS | 三连归属 uat_agent_002/uat_agent_003/uat_agent_004（期望 uat_agent_002/uat_agent_003/uat_agent_004）；切边漂移后绝对位置不属判定
+MCP-PERF 同毫秒不同 id | 同 ts ≥2 行不同 request_id | 2 | PASS | 2 行候选
+MCP-PERF 无历史 Agent | 在册且全历史 0 行 | uat_agent_498 0 行 | PASS | access.yaml 在册
+MCP-PERF 仅 90 天前活跃 Agent | 窗内 0 行且历史 ≥1 行（最晚 ≤now−60d） | 窗内 0 / 全历史 2 / 最晚 2026-09-11T06:34:17.800Z | PASS | uat_agent_497；60d 阈值为「仅很久以前活跃」的稳定判据
+MCP-PERF KTX Wiki 索引覆盖 | knowledge_pages ≥ Wiki 文件数（≥300） | 索引 301 / 文件 301 | PASS | /data/lucy/.ktx/db.sqlite knowledge_pages；global scope 口径（未就绪连接 scope 页不计，lucy-ops 未就绪属设计）
+MCP-PERF wiki_search 合成标记命中 | 命中 global/uat-wiki-001.md | fetch failed | FAIL | 身份 uat_perf_001 实查（allowed_roles×wiki_search 工具交集）
+MCP-PERF lucy_skill_read 实读 | 读到 uat-skill-001 且含标记 | fetch failed | FAIL | lucy_admin 身份实读
+MCP-PERF 运行时身份核对 | 50 Token→50 distinct user_id | 0/50 身份对账 | FAIL | 调用失败：uat_perf_001,uat_perf_002,uat_perf_003,uat_perf_004,uat_perf_005；审计无轨迹：uat_perf_001,uat_perf_002,uat_perf_003,uat_perf_004,uat_perf_005
+MCP-PERF 运行时角色绑定 | 审计 role_ids∋配置角色 ∧ 连接可见性一致 | 0/50 身份一致 | FAIL | 不符：uat_perf_001(role_ids),uat_perf_002(role_ids),uat_perf_003(role_ids),uat_perf_004(role_ids),uat_perf_005(role_ids)
+MCP-PERF 全局 Source 集合 | lucy_admin 可见 ⊇ 全局连接集 | N/A | FAIL | 缺：demo-mysql；lucy-ops 未列出（未就绪或缺失，见跨连接查询行）
+MCP-PERF 跨连接正确查询 | ≥2 业务连接 oracle 值正确 | demo-mysql ✗(fetch failed)，lucy-ops ✗(fetch failed) | FAIL | demo-mysql 对 _baseline.json；lucy-ops 对直读 COUNT 夹逼
+MCP-PERF 表合计（跨夹具） | >=2000（§1.1） | 1201+Hive SKIPPED | WARN | Hive 未灌，合计不可得；§2 口径归 P1-34；两库下限合计 1800（+宽表），≥2000 需 MySQL XL 档（UAT_SCALE_MYSQL_XL_TABLES）
+
+[scale-baseline] 6 项低于基线 → FAIL（退出码 1）

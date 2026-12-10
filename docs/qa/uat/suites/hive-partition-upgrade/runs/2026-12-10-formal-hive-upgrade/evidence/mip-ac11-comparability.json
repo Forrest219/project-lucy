@@ -1,0 +1,11 @@
+{
+  "reference": "docs/qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-07-e59f9994-s5-full/evidence/ac11/baselines/LATEST.json",
+  "referenceStatus": "PASS",
+  "acceptedAt": "2026-12-07T06:00:47.839Z",
+  "referenceBudgetDigests": [
+    "sha256:3e17eb23dc4496412148b1690308c14d77509b1cf426bb3d977a3585e584ed92"
+  ],
+  "currentBudgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+  "relativeComparability": "BLOCKED",
+  "reason": "budgetDigest differs"
+}

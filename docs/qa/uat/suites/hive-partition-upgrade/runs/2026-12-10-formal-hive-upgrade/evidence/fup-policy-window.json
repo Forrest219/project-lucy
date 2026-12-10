@@ -1,0 +1,69 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "preview": {
+    "status": 200,
+    "confirmed": true,
+    "failure": [
+      {}
+    ]
+  },
+  "scopedWindow": {
+    "request": {
+      "connectionId": "doris-hive-part",
+      "sourceName": "detail_dt",
+      "dimensions": [
+        {
+          "field": "detail_dt.id"
+        },
+        {
+          "field": "detail_dt.city"
+        },
+        {
+          "field": "detail_dt.amount"
+        }
+      ],
+      "filters": [],
+      "limit": 5000,
+      "order_by": [
+        {
+          "field": "detail_dt.id",
+          "direction": "asc"
+        }
+      ]
+    },
+    "rows": 500,
+    "error": false,
+    "cap": {
+      "requestedLimit": 5000,
+      "effectiveLimit": 1000,
+      "maxLimit": 1000,
+      "workloadClass": "interactive",
+      "clamped": true,
+      "returnedRows": 500,
+      "mayHaveMore": false
+    },
+    "partitionScan": {
+      "status": "unfiltered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "checks": {
+      "fullAuthorizedPartition": true,
+      "clampedTo1000": true,
+      "shortAuthorizedResult": true,
+      "rowPolicyDidNotCountAsUserFilter": true,
+      "sqlContainsInjectedPartition": true
+    }
+  },
+  "explicitOtherPartition": {
+    "status": 200,
+    "error": false,
+    "denied": null,
+    "rows": 0,
+    "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE (detail_dt.dt = '2026-12-06') AND detail_dt.dt = '2026-12-07' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 2",
+    "partitionIds": []
+  },
+  "deleteAgent": 200,
+  "deleteRole": 200
+}

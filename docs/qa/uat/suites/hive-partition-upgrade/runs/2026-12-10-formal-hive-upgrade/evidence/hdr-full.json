@@ -1,0 +1,82 @@
+{
+  "runMode": "candidate",
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "gitDirty": false,
+  "arms": [
+    {
+      "dt": "2026-12-07",
+      "limit": 1,
+      "http": 200,
+      "isError": false,
+      "ms": 6017,
+      "columns": [
+        "id",
+        "city",
+        "amount",
+        "dt",
+        "_lucy_detail_count"
+      ],
+      "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE detail_dt.dt = '2026-12-07' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 1",
+      "rows": 1,
+      "oracleRows": 1000,
+      "resultSha256": "e2283d1976ec9defdd5de112c10ea2a08ffc0692b753116a108baed579a926df",
+      "matchedOracleSha256": "e2283d1976ec9defdd5de112c10ea2a08ffc0692b753116a108baed579a926df",
+      "differenceCounts": [
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "dt": "2026-12-07",
+      "limit": 1000,
+      "http": 200,
+      "isError": false,
+      "ms": 956,
+      "columns": [
+        "id",
+        "city",
+        "amount",
+        "dt",
+        "_lucy_detail_count"
+      ],
+      "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE detail_dt.dt = '2026-12-07' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 1000",
+      "rows": 1000,
+      "oracleRows": 1000,
+      "resultSha256": "b8295eb6e80f320b117f83a33a5ffdc5b18d0b41025cee5be0cfd5f2dd080267",
+      "matchedOracleSha256": "b8295eb6e80f320b117f83a33a5ffdc5b18d0b41025cee5be0cfd5f2dd080267",
+      "differenceCounts": [
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "dt": "2026-12-06",
+      "limit": 500,
+      "http": 200,
+      "isError": false,
+      "ms": 448,
+      "columns": [
+        "id",
+        "city",
+        "amount",
+        "dt",
+        "_lucy_detail_count"
+      ],
+      "sql": "SELECT detail_dt.id AS id, detail_dt.city AS city, detail_dt.amount AS amount, detail_dt.dt AS dt, COUNT(detail_dt.id) AS _lucy_detail_count FROM repro_part.detail_dt AS detail_dt WHERE detail_dt.dt = '2026-12-06' GROUP BY detail_dt.id, detail_dt.city, detail_dt.amount, detail_dt.dt ORDER BY 1, 2, 3, 4 LIMIT 500",
+      "rows": 500,
+      "oracleRows": 500,
+      "resultSha256": "6a47095c52a4bd2eac2c428dc0b670a9927070f034c801f358ff0a3a78d2e19a",
+      "matchedOracleSha256": "6a47095c52a4bd2eac2c428dc0b670a9927070f034c801f358ff0a3a78d2e19a",
+      "differenceCounts": [
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    }
+  ]
+}

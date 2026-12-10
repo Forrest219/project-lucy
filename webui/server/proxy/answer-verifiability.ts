@@ -1174,7 +1174,7 @@ export const ANSWER_VERIFIABILITY_INSTRUCTION_LINES = [
   // REQ-0221 D5：行数围栏与分批（与 data-qa-instructions.md 同批）。
   "- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.",
   "- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.",
-  "- Batching stays inside the question budget (`lucy_continue_question` when exhausted). Restate `rowCap` to the user only when `mayHaveMore` is not `false` or `clamped=true`; do not dump the whole block on short pages. Prefer an integration token (max 10000) when a single larger page is needed."
+  "- Batching stays inside the question budget. If it is exhausted, use the continuation guidance available to this session or deliver the verified partial results. Restate `rowCap` to the user only when `mayHaveMore` is not `false` or `clamped=true`; do not dump the whole block on short pages. Prefer an integration token (max 10000) when a single larger page is needed."
 ] as const;
 
 /**

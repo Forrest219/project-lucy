@@ -1,0 +1,131 @@
+{
+  "baseline": {
+    "gitSha": "6d73688108015d644316bfc5efbd29744c6d6fc6",
+    "gitDirty": false,
+    "query": {
+      "ok": true,
+      "rows": 1
+    },
+    "tools": [
+      {
+        "name": "connection_list",
+        "definitionDigest": "0be631b69a7253cc58d4ff279cf7a973b3dcdc3821ea3414eab46f850bb61c53",
+        "inputSchemaDigest": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_catalog",
+        "definitionDigest": "4d468ba1acdbfb3e4932781cb0d8a481caed443a4950433078c5981e63ec8c6e",
+        "inputSchemaDigest": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_continue_question",
+        "definitionDigest": "4fe92bfe13621bfa9a370d28a95a75b6f78168a38b78de34df97b3b2ddc7d28b",
+        "inputSchemaDigest": "3d77afb756fcd952cbe2e863a93a3313d9f5c0208ab4de3b8169b998bb8fb1a9",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_explain_query",
+        "definitionDigest": "1f0969092f3c5076dca9e136d9e4a891668927c478f5957d13b04c339c777819",
+        "inputSchemaDigest": "43face5160cbc0445cae8be81b8ee37f077308b4d2fdbc96f595230b301d6517",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_freshness",
+        "definitionDigest": "36d99e07e8ccb1e3c8295c4a8ea6566dd587906a3c328c438cd7e0df596b08bd",
+        "inputSchemaDigest": "dca9f9d61b8e1c5ee0dd9f781d35914460b63d86e0928977c0fc7d60bfc722bc",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_query",
+        "definitionDigest": "9fe3c41f2c36e5c957a6748bd48d3c66c3df944956fd39d94770b5fe8ee9bd0f",
+        "inputSchemaDigest": "43face5160cbc0445cae8be81b8ee37f077308b4d2fdbc96f595230b301d6517",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_read_source",
+        "definitionDigest": "21c7680eef0f5f35595325b6189ac9af83e352b1487a8b7c894248b1fd342525",
+        "inputSchemaDigest": "b9cf0fbff48f6d6c074b4265344375891b7b622c30c55f14d7d75d1be0337e97",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "wiki_read",
+        "definitionDigest": "b95e14e53fec0b45e2504f7b0d96a980006e11388b84c01710e2dfa42f10cb28",
+        "inputSchemaDigest": "8ce20bf9cdfb0d0afed11d05fa588bbcdc961d13856a52917190aac2d312e3e0",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "wiki_search",
+        "definitionDigest": "273695a547a148a0f8a5ad030a87a3ae0c93890df38fae298279de1e154dff98",
+        "inputSchemaDigest": "e09b464a5cad6a610af6de36e350dd683ec7acc543ff1374647bb0daa2394bef",
+        "outputSchemaDigest": null
+      }
+    ]
+  },
+  "candidate": {
+    "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+    "gitDirty": false,
+    "query": {
+      "ok": true,
+      "rows": 1
+    },
+    "tools": [
+      {
+        "name": "connection_list",
+        "definitionDigest": "0be631b69a7253cc58d4ff279cf7a973b3dcdc3821ea3414eab46f850bb61c53",
+        "inputSchemaDigest": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_catalog",
+        "definitionDigest": "4d468ba1acdbfb3e4932781cb0d8a481caed443a4950433078c5981e63ec8c6e",
+        "inputSchemaDigest": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_continue_question",
+        "definitionDigest": "4fe92bfe13621bfa9a370d28a95a75b6f78168a38b78de34df97b3b2ddc7d28b",
+        "inputSchemaDigest": "3d77afb756fcd952cbe2e863a93a3313d9f5c0208ab4de3b8169b998bb8fb1a9",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_explain_query",
+        "definitionDigest": "1f0969092f3c5076dca9e136d9e4a891668927c478f5957d13b04c339c777819",
+        "inputSchemaDigest": "43face5160cbc0445cae8be81b8ee37f077308b4d2fdbc96f595230b301d6517",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_freshness",
+        "definitionDigest": "36d99e07e8ccb1e3c8295c4a8ea6566dd587906a3c328c438cd7e0df596b08bd",
+        "inputSchemaDigest": "dca9f9d61b8e1c5ee0dd9f781d35914460b63d86e0928977c0fc7d60bfc722bc",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_query",
+        "definitionDigest": "9fe3c41f2c36e5c957a6748bd48d3c66c3df944956fd39d94770b5fe8ee9bd0f",
+        "inputSchemaDigest": "43face5160cbc0445cae8be81b8ee37f077308b4d2fdbc96f595230b301d6517",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "lucy_read_source",
+        "definitionDigest": "21c7680eef0f5f35595325b6189ac9af83e352b1487a8b7c894248b1fd342525",
+        "inputSchemaDigest": "b9cf0fbff48f6d6c074b4265344375891b7b622c30c55f14d7d75d1be0337e97",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "wiki_read",
+        "definitionDigest": "b95e14e53fec0b45e2504f7b0d96a980006e11388b84c01710e2dfa42f10cb28",
+        "inputSchemaDigest": "8ce20bf9cdfb0d0afed11d05fa588bbcdc961d13856a52917190aac2d312e3e0",
+        "outputSchemaDigest": null
+      },
+      {
+        "name": "wiki_search",
+        "definitionDigest": "273695a547a148a0f8a5ad030a87a3ae0c93890df38fae298279de1e154dff98",
+        "inputSchemaDigest": "e09b464a5cad6a610af6de36e350dd683ec7acc543ff1374647bb0daa2394bef",
+        "outputSchemaDigest": null
+      }
+    ]
+  },
+  "differences": []
+}

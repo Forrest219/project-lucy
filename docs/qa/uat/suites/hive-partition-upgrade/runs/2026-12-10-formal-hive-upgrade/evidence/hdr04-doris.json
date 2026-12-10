@@ -1,0 +1,48 @@
+{
+  "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+  "arms": [
+    {
+      "field": "biz_date",
+      "value": "2026-13-99",
+      "id": "hdr04-60257-1796883482226",
+      "error": true,
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_d2072b2e-0bad-46cb-9f8a-31942b30c490"
+      },
+      "message": "errCode = 2, detailMessage = Incorrect datetime value: CAST('2026-13-99' AS datetimev2(0)) in expression: CAST(`detail_dt`.`biz_date` AS datetimev2(0)) = CAST('2026-13-99' AS datetimev2(0))",
+      "audit": {
+        "matched": true,
+        "outcome": "error",
+        "sqlRecorded": false
+      }
+    },
+    {
+      "field": "created_at",
+      "value": "bad",
+      "id": "hdr04-60257-1796883484428",
+      "error": true,
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_c41ebcfc-9f28-474b-9d5d-b7bdc6a82805"
+      },
+      "message": "errCode = 2, detailMessage = Incorrect datetime value: CAST('bad' AS datetimev2(6)) in expression: `detail_dt`.`created_at` = CAST('bad' AS datetimev2(6))",
+      "audit": {
+        "matched": true,
+        "outcome": "error",
+        "sqlRecorded": false
+      }
+    }
+  ],
+  "green": {
+    "error": false,
+    "rows": 1,
+    "sqlIssued": true
+  }
+}

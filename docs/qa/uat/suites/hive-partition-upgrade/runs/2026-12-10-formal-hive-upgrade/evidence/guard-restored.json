@@ -1,0 +1,14 @@
+{
+  "offApi": {
+    "ok": true,
+    "data": {
+      "mode": "off"
+    }
+  },
+  "probe": {
+    "hasPartitionScan": false,
+    "rows": 5,
+    "isError": false
+  },
+  "restoredTo": "warn"
+}

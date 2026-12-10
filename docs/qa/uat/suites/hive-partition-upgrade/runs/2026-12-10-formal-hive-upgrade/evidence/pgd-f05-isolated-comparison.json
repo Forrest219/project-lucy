@@ -1,0 +1,475 @@
+{
+  "scope": "same source, isolated copies of the Lucy volume; result rows, headers, SQL and guardrails compared by SHA-256",
+  "firstBaselineUngroupedAggregate": {
+    "returnedToolError": true,
+    "repeatedSameRequestSucceeded": true,
+    "originalReasonCaptured": false
+  },
+  "firstCandidateWarnFiltered": {
+    "dorisCode": "MEM_LIMIT_EXCEEDED",
+    "repeatedSameRequestSucceeded": true
+  },
+  "comparison": {
+    "offPass": true,
+    "warnPass": true
+  },
+  "baseline": {
+    "config": {
+      "image": "project-lucy:day0-0221-0222",
+      "gitSha": "6d73688108015d644316bfc5efbd29744c6d6fc6",
+      "gitDirty": false,
+      "seedGuardKeyAbsent": true
+    },
+    "defaultOrBaseline": {
+      "filtered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:6f41dabd7859b420685d1a66e6a1690dea3fe52ad2ca92c1c91385d747680450",
+        "headersDigest": "sha256:0d844d5f99918047064c0d0b249a50ebd9a9c5d4b912cc805340f6a44917340a",
+        "sqlDigest": "sha256:7d98c481db0810691b859fba05d6255e43c379bc9e1ee11bb7ad21462c9a23ab",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "unfiltered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:91db89d5f43c48d553ec870b9d30951013794d2546dcb4d5aa86c5cd914acc58",
+        "headersDigest": "sha256:3f0fbb9e7ca760376894721cd4b11fdf37e8adf978935de4e2eccdf5f572d156",
+        "sqlDigest": "sha256:8a7c0310d82c894cbb8254d337ffa42d693533ee27e04e0bdd447d3fee90607e",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "aggregate": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 1,
+        "rowsDigest": "sha256:6d150f70b526ea58d20595bb007abe5e8f8e28da44959e1207ff84188b8c9f5d",
+        "headersDigest": "sha256:64d6f2df4e1913033f7bfbfc9daa9be4ea5ce03e95e5d0583ea21fe4c8e2e521",
+        "sqlDigest": "sha256:b398b78024ce51c2e0d7463933dc736c37216e462ebb23e505f5ac84b249139d",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "aggregateGrouped": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 7,
+        "rowsDigest": "sha256:941b259cad8c5472e72976dbbb6ea3c7f6c6f6ebdef1e7612dd3a497209d4207",
+        "headersDigest": "sha256:d891dbb6d58b35f2f8cc7a23283373a5b4e64d3e31636c2a5bee6e98b0d943fa",
+        "sqlDigest": "sha256:210b834aab21f3e1dfec22eb3ae8c1ad9c398bdf0fe7112113aecf6bd2c584ce",
+        "guardrailsDigest": "sha256:96e0ef20a3e0ead49587da9c1a8fa8807cc86192c781c422520773a261cfb3d8",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "denied": {
+        "status": 200,
+        "isError": true,
+        "errorCode": null,
+        "errorText": "Access denied: unknown_or_forbidden_connection:doris-hive-part \u53ef\u7528\u8fde\u63a5\uff1arehearsal\u3002 \u53ef\u7528\u6765\u6e90\uff1adw_sim_001_i_h\u3002 \u5f53\u524d\u6ca1\u6709\u53ef\u7528\u7684\u5408\u6cd5\u76ee\u6807\uff1adw_sim_001_i_h\uff08\u8bed\u4e49\u6a21\u578b\u672a\u5b8c\u6210\u6216\u6821\u9a8c\u5931\u8d25\uff0c\u65e0\u6cd5\u7f16\u8bd1\uff09\u3002\u53ef\u7528\u5019\u9009\uff1adw_sim_001_i_h\u3002",
+        "denyReason": "unknown_or_forbidden_connection",
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "catalog": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ],
+        "catalogKeys": false
+      }
+    }
+  },
+  "candidate": {
+    "config": {
+      "image": "project-lucy:uat-0236-hive-candidate",
+      "gitSha": "3445b52b30f276755dd69239c9cc8fb1755a727e",
+      "gitDirty": false,
+      "seedGuardKeyAbsent": true,
+      "default": "off"
+    },
+    "defaultOrBaseline": {
+      "filtered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:6f41dabd7859b420685d1a66e6a1690dea3fe52ad2ca92c1c91385d747680450",
+        "headersDigest": "sha256:0d844d5f99918047064c0d0b249a50ebd9a9c5d4b912cc805340f6a44917340a",
+        "sqlDigest": "sha256:7d98c481db0810691b859fba05d6255e43c379bc9e1ee11bb7ad21462c9a23ab",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "unfiltered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:91db89d5f43c48d553ec870b9d30951013794d2546dcb4d5aa86c5cd914acc58",
+        "headersDigest": "sha256:3f0fbb9e7ca760376894721cd4b11fdf37e8adf978935de4e2eccdf5f572d156",
+        "sqlDigest": "sha256:8a7c0310d82c894cbb8254d337ffa42d693533ee27e04e0bdd447d3fee90607e",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "aggregate": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 1,
+        "rowsDigest": "sha256:6d150f70b526ea58d20595bb007abe5e8f8e28da44959e1207ff84188b8c9f5d",
+        "headersDigest": "sha256:64d6f2df4e1913033f7bfbfc9daa9be4ea5ce03e95e5d0583ea21fe4c8e2e521",
+        "sqlDigest": "sha256:b398b78024ce51c2e0d7463933dc736c37216e462ebb23e505f5ac84b249139d",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "aggregateGrouped": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 7,
+        "rowsDigest": "sha256:941b259cad8c5472e72976dbbb6ea3c7f6c6f6ebdef1e7612dd3a497209d4207",
+        "headersDigest": "sha256:d891dbb6d58b35f2f8cc7a23283373a5b4e64d3e31636c2a5bee6e98b0d943fa",
+        "sqlDigest": "sha256:210b834aab21f3e1dfec22eb3ae8c1ad9c398bdf0fe7112113aecf6bd2c584ce",
+        "guardrailsDigest": "sha256:96e0ef20a3e0ead49587da9c1a8fa8807cc86192c781c422520773a261cfb3d8",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "denied": {
+        "status": 200,
+        "isError": true,
+        "errorCode": null,
+        "errorText": "Access denied: unknown_or_forbidden_connection:doris-hive-part \u53ef\u7528\u8fde\u63a5\uff1arehearsal\u3002 \u53ef\u7528\u6765\u6e90\uff1adw_sim_001_i_h\u3002 \u5f53\u524d\u6ca1\u6709\u53ef\u7528\u7684\u5408\u6cd5\u76ee\u6807\uff1adw_sim_001_i_h\uff08\u8bed\u4e49\u6a21\u578b\u672a\u5b8c\u6210\u6216\u6821\u9a8c\u5931\u8d25\uff0c\u65e0\u6cd5\u7f16\u8bd1\uff09\u3002\u53ef\u7528\u5019\u9009\uff1adw_sim_001_i_h\u3002",
+        "denyReason": "unknown_or_forbidden_connection",
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "catalog": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ],
+        "catalogKeys": false
+      }
+    },
+    "off": {
+      "filtered": {
+        "status": 200,
+        "transientErrors": [
+          "Doris MEM_LIMIT_EXCEEDED"
+        ],
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:6f41dabd7859b420685d1a66e6a1690dea3fe52ad2ca92c1c91385d747680450",
+        "headersDigest": "sha256:0d844d5f99918047064c0d0b249a50ebd9a9c5d4b912cc805340f6a44917340a",
+        "sqlDigest": "sha256:7d98c481db0810691b859fba05d6255e43c379bc9e1ee11bb7ad21462c9a23ab",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "unfiltered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:91db89d5f43c48d553ec870b9d30951013794d2546dcb4d5aa86c5cd914acc58",
+        "headersDigest": "sha256:3f0fbb9e7ca760376894721cd4b11fdf37e8adf978935de4e2eccdf5f572d156",
+        "sqlDigest": "sha256:8a7c0310d82c894cbb8254d337ffa42d693533ee27e04e0bdd447d3fee90607e",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "aggregate": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 1,
+        "rowsDigest": "sha256:6d150f70b526ea58d20595bb007abe5e8f8e28da44959e1207ff84188b8c9f5d",
+        "headersDigest": "sha256:64d6f2df4e1913033f7bfbfc9daa9be4ea5ce03e95e5d0583ea21fe4c8e2e521",
+        "sqlDigest": "sha256:b398b78024ce51c2e0d7463933dc736c37216e462ebb23e505f5ac84b249139d",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "aggregateGrouped": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 7,
+        "rowsDigest": "sha256:941b259cad8c5472e72976dbbb6ea3c7f6c6f6ebdef1e7612dd3a497209d4207",
+        "headersDigest": "sha256:d891dbb6d58b35f2f8cc7a23283373a5b4e64d3e31636c2a5bee6e98b0d943fa",
+        "sqlDigest": "sha256:210b834aab21f3e1dfec22eb3ae8c1ad9c398bdf0fe7112113aecf6bd2c584ce",
+        "guardrailsDigest": "sha256:96e0ef20a3e0ead49587da9c1a8fa8807cc86192c781c422520773a261cfb3d8",
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "denied": {
+        "status": 200,
+        "isError": true,
+        "errorCode": null,
+        "errorText": "Access denied: unknown_or_forbidden_connection:doris-hive-part \u53ef\u7528\u8fde\u63a5\uff1arehearsal\u3002 \u53ef\u7528\u6765\u6e90\uff1adw_sim_001_i_h\u3002 \u5f53\u524d\u6ca1\u6709\u53ef\u7528\u7684\u5408\u6cd5\u76ee\u6807\uff1adw_sim_001_i_h\uff08\u8bed\u4e49\u6a21\u578b\u672a\u5b8c\u6210\u6216\u6821\u9a8c\u5931\u8d25\uff0c\u65e0\u6cd5\u7f16\u8bd1\uff09\u3002\u53ef\u7528\u5019\u9009\uff1adw_sim_001_i_h\u3002",
+        "denyReason": "unknown_or_forbidden_connection",
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "catalog": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ],
+        "catalogKeys": false
+      }
+    },
+    "warn": {
+      "filtered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:6f41dabd7859b420685d1a66e6a1690dea3fe52ad2ca92c1c91385d747680450",
+        "headersDigest": "sha256:0d844d5f99918047064c0d0b249a50ebd9a9c5d4b912cc805340f6a44917340a",
+        "sqlDigest": "sha256:7d98c481db0810691b859fba05d6255e43c379bc9e1ee11bb7ad21462c9a23ab",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          "filtered",
+          "filtered",
+          "filtered"
+        ]
+      },
+      "unfiltered": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 5,
+        "rowsDigest": "sha256:91db89d5f43c48d553ec870b9d30951013794d2546dcb4d5aa86c5cd914acc58",
+        "headersDigest": "sha256:3f0fbb9e7ca760376894721cd4b11fdf37e8adf978935de4e2eccdf5f572d156",
+        "sqlDigest": "sha256:8a7c0310d82c894cbb8254d337ffa42d693533ee27e04e0bdd447d3fee90607e",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          "unfiltered",
+          "unfiltered",
+          "unfiltered"
+        ]
+      },
+      "aggregate": {
+        "status": 200,
+        "transientErrors": [
+          "Doris MEM_LIMIT_EXCEEDED"
+        ],
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 1,
+        "rowsDigest": "sha256:6d150f70b526ea58d20595bb007abe5e8f8e28da44959e1207ff84188b8c9f5d",
+        "headersDigest": "sha256:64d6f2df4e1913033f7bfbfc9daa9be4ea5ce03e95e5d0583ea21fe4c8e2e521",
+        "sqlDigest": "sha256:b398b78024ce51c2e0d7463933dc736c37216e462ebb23e505f5ac84b249139d",
+        "guardrailsDigest": "sha256:4f3f43acaea5b1b5d64604999b65a49c22a349cbd8fee95b59039e2e2e0f0756",
+        "partitionScan": [
+          "filtered",
+          "filtered",
+          "filtered"
+        ]
+      },
+      "aggregateGrouped": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": 7,
+        "rowsDigest": "sha256:941b259cad8c5472e72976dbbb6ea3c7f6c6f6ebdef1e7612dd3a497209d4207",
+        "headersDigest": "sha256:d891dbb6d58b35f2f8cc7a23283373a5b4e64d3e31636c2a5bee6e98b0d943fa",
+        "sqlDigest": "sha256:210b834aab21f3e1dfec22eb3ae8c1ad9c398bdf0fe7112113aecf6bd2c584ce",
+        "guardrailsDigest": "sha256:96e0ef20a3e0ead49587da9c1a8fa8807cc86192c781c422520773a261cfb3d8",
+        "partitionScan": [
+          "filtered",
+          "filtered",
+          "filtered"
+        ]
+      },
+      "denied": {
+        "status": 200,
+        "isError": true,
+        "errorCode": null,
+        "errorText": "Access denied: unknown_or_forbidden_connection:doris-hive-part \u53ef\u7528\u8fde\u63a5\uff1arehearsal\u3002 \u53ef\u7528\u6765\u6e90\uff1adw_sim_001_i_h\u3002 \u5f53\u524d\u6ca1\u6709\u53ef\u7528\u7684\u5408\u6cd5\u76ee\u6807\uff1adw_sim_001_i_h\uff08\u8bed\u4e49\u6a21\u578b\u672a\u5b8c\u6210\u6216\u6821\u9a8c\u5931\u8d25\uff0c\u65e0\u6cd5\u7f16\u8bd1\uff09\u3002\u53ef\u7528\u5019\u9009\uff1adw_sim_001_i_h\u3002",
+        "denyReason": "unknown_or_forbidden_connection",
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ]
+      },
+      "catalog": {
+        "status": 200,
+        "isError": false,
+        "errorCode": null,
+        "denyReason": null,
+        "rows": null,
+        "rowsDigest": null,
+        "headersDigest": null,
+        "sqlDigest": null,
+        "guardrailsDigest": null,
+        "partitionScan": [
+          null,
+          null,
+          null
+        ],
+        "catalogKeys": true
+      }
+    }
+  },
+  "differencesFromBaseline": {
+    "defaultOrBaseline": {
+      "filtered": [],
+      "unfiltered": [],
+      "aggregate": [],
+      "aggregateGrouped": [],
+      "denied": [],
+      "catalog": []
+    },
+    "off": {
+      "filtered": [],
+      "unfiltered": [],
+      "aggregate": [],
+      "aggregateGrouped": [],
+      "denied": [],
+      "catalog": []
+    },
+    "warn": {
+      "filtered": [
+        "partitionScan"
+      ],
+      "unfiltered": [
+        "partitionScan"
+      ],
+      "aggregate": [
+        "partitionScan"
+      ],
+      "aggregateGrouped": [
+        "partitionScan"
+      ],
+      "denied": [],
+      "catalog": [
+        "catalogKeys"
+      ]
+    }
+  }
+}

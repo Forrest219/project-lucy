@@ -1,0 +1,11 @@
+
+> project-lucy-eval@0.41.0 lint:spec-docs
+> node scripts/lint-spec-docs.mjs
+
+Spec/Plan doc lint passed (831 files scanned, 1034 baseline exemptions).
+
+> project-lucy-eval@0.41.0 lint:terminology
+> node webui/scripts/lint-terminology.mjs
+
+Terminology lint passed (1367 files scanned).
+WebUI TypeScript and git diff --check passed.

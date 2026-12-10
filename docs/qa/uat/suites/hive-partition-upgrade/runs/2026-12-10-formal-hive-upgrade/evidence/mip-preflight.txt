@@ -1,0 +1,44 @@
+MCP inquiry performance — DRY RUN
+trigger: optimization-ab
+tier: formal
+scenarios: 23
+  - SIMPLE_WARM [simple/warm/single] question=QB-BIZ-01 oracle=baseline:demo-mysql.superstore_orders.gold expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - FILTER_GROUP_WARM [simple/warm/single] question=QB-BIZ-02a oracle=sql:demo-mysql.region_order_count_profit_margin expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - FILTER_TIME_WARM [simple/warm/single] question=QB-BIZ-02c oracle=sql:demo-mysql.superstore_orders.sales_by_year_2025 expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - FILTER_VALUE_WARM [simple/warm/single] question=QB-BIZ-02d oracle=sql:demo-mysql.superstore_orders.order_count_category_Furniture expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - FOLLOW_WARM [simple/warm/single] question=QB-FOLLOW-01 oracle=sql:demo-mysql.superstore_orders.sales_2025_11_12_mom expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - FOLLOW_REGION_WARM [simple/warm/single] question=QB-FOLLOW-02 oracle=sql:demo-mysql.superstore_orders.sales_2025_11_by_region_margin expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - FOLLOW_JOIN_WARM [complex/warm/single] question=QB-FOLLOW-03 oracle=sql:demo-mysql.superstore_declared_joins_path expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - JOIN_WARM [complex/warm/single] question=QB-JOIN-01 oracle=sql:demo-mysql.superstore_orders_people_by_region expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - MULTI_DB_WARM [complex/warm/single] question=QB-DB-01 oracle=sql:dual-conn.demo-mysql-and-lucy-ops-separate expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - DENIAL_NO_QUERY_WARM [denial/warm/single] question=QB-ACL-01 oracle=deny:tool-forbidden-paired-allow expect=deny lanes=1 waves=1 legalControl=QB-BIZ-01 sampleFloorMcp=100
+  - DENIAL_READONLY_OPS_WARM [denial/warm/single] question=QB-ACL-02a oracle=deny:demo-readonly-vs-lucy-ops expect=deny lanes=1 waves=1 legalControl=QB-OPS-01 sampleFloorMcp=100
+  - DENIAL_OPS_SUPERSTORE_WARM [denial/warm/single] question=QB-ACL-02b oracle=deny:demo-ops-vs-superstore expect=deny lanes=1 waves=1 legalControl=QB-BIZ-01 sampleFloorMcp=100
+  - DENIAL_FROZEN_W0_WARM [denial/warm/single] question=QB-ACL-02c oracle=deny:frozen-w0-ops-agents expect=deny lanes=1 waves=1 legalControl=QB-OPS-06 sampleFloorMcp=100
+  - DENIAL_UNKNOWN_JOIN_WARM [denial/warm/single] question=QB-JOIN-02 oracle=deny:unknown-join-reference expect=deny lanes=1 waves=1 legalControl=QB-BIZ-01 sampleFloorMcp=100
+  - DENIAL_CROSS_CONN_WARM [denial/warm/single] question=QB-DB-02 oracle=deny:cross-connection-join expect=deny lanes=1 waves=1 legalControl=QB-DB-01 sampleFloorMcp=100
+  - COLD_SIMPLE [simple/cold/single] question=QB-BIZ-01 oracle=baseline:demo-mysql.superstore_orders.gold expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - COLD_COMPLEX [complex/cold/single] question=QB-JOIN-01 oracle=sql:demo-mysql.superstore_orders_people_by_region expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - WIDE_SIMPLE [simple/warm/single] question=QB-BIZ-01 oracle=baseline:demo-mysql.superstore_orders.gold expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - WIDE_COMPLEX [complex/warm/single] question=QB-JOIN-01 oracle=sql:demo-mysql.superstore_orders_people_by_region expect=allow lanes=1 waves=1 legalControl=none sampleFloorMcp=100
+  - CONCURRENT_C20_SIMPLE [simple/warm/c20] question=QB-BIZ-01 oracle=baseline:demo-mysql.superstore_orders.gold expect=allow lanes=20 waves=3 legalControl=none sampleFloorMcp=100
+  - CONCURRENT_C20_COMPLEX [complex/warm/c20] question=QB-JOIN-01 oracle=sql:demo-mysql.superstore_orders_people_by_region expect=allow lanes=20 waves=3 legalControl=none sampleFloorMcp=100
+  - CONCURRENT_C50_SIMPLE [simple/warm/c50] question=QB-BIZ-01 oracle=baseline:demo-mysql.superstore_orders.gold expect=allow lanes=50 waves=3 legalControl=none sampleFloorMcp=100
+  - CONCURRENT_C50_COMPLEX [complex/warm/c50] question=QB-JOIN-01 oracle=sql:demo-mysql.superstore_orders_people_by_region expect=allow lanes=50 waves=3 legalControl=none sampleFloorMcp=100
+fingerprints:
+  contractDigest: sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b
+  questionSetDigest: sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454
+  configDigest: sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053
+  budgetDigest: sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6
+  fixtureDigest: (none)
+  candidateFingerprint: git:eb1461a843749db0cd0922567b24ad7dc694a84c+dirty
+  environmentFingerprint: (none)
+baseline: absent
+evidence written: no
+baseline written: no
+problems:
+  - WIDE_SIMPLE: requires the scale-baseline MCP-PERF profile (mcp-perf); the profile assertions are not effective yet — blocked, no private numbers
+  - WIDE_COMPLEX: requires the scale-baseline MCP-PERF profile (mcp-perf); the profile assertions are not effective yet — blocked, no private numbers
+  - optimization-ab requires an accepted baseline (--baseline)
+releaseReady: false
+STATUS: NOT RUN

@@ -1,0 +1,92 @@
+{
+  "checkedAt": "2026-12-10T06:12:18.920Z",
+  "contract": "lucy-r1-controlled-data-service",
+  "connectionId": "doris-hive-part",
+  "sourceName": "detail_dt",
+  "checks": {
+    "initialize": "pass",
+    "toolSurface": "fail",
+    "upstreamSemanticToolsHidden": "pass",
+    "toolSchemas": "fail",
+    "negativeSamples": "pass",
+    "deniedToolsHidden": "pass",
+    "forbiddenToolRejected": "pass",
+    "catalog": "pass",
+    "forbiddenTableRejected": "pass",
+    "explainQuery": "pass",
+    "concurrencyGuardrail": "pass",
+    "freshness": "pass",
+    "beginQuestion": "fail",
+    "rawSqlRejected": "pass",
+    "runtimeArgumentValidation": "pass",
+    "queryArgumentNormalization": "pass",
+    "limitCapped": "pass",
+    "readSourceMetadata": "pass",
+    "lucyMetadata": "pass"
+  },
+  "checkDetails": {
+    "toolSurface": {
+      "tools": [
+        "connection_list",
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_explain_query",
+        "lucy_freshness",
+        "lucy_query",
+        "lucy_read_source",
+        "wiki_read",
+        "wiki_search"
+      ],
+      "expectedTools": [
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_freshness",
+        "lucy_begin_question"
+      ],
+      "missingTools": [
+        "lucy_begin_question"
+      ],
+      "extraTools": [
+        "connection_list",
+        "lucy_continue_question",
+        "wiki_read",
+        "wiki_search"
+      ],
+      "status": "fail"
+    },
+    "toolSchemas": {
+      "schemaMissing": [
+        "lucy_begin_question"
+      ],
+      "invalidSchemas": [],
+      "expectedRequired": {
+        "lucy_catalog": [],
+        "lucy_read_source": [
+          "connectionId",
+          "sourceName"
+        ],
+        "lucy_query": [
+          "connectionId"
+        ],
+        "lucy_explain_query": [
+          "connectionId"
+        ],
+        "lucy_freshness": [
+          "connectionId",
+          "sourceName"
+        ],
+        "lucy_begin_question": [
+          "intentSummary"
+        ]
+      },
+      "status": "fail"
+    },
+    "beginQuestion": {
+      "httpStatus": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"当前未启用问询上报，可直接按现有权限查询。\"}],\"data\":{\"reason\":\"begin_not_available\",\"trace\":\"trace_4a173cef-28e1-406f-8126-9ae4772b170f\"}}}",
+      "status": "fail"
+    }
+  }
+}

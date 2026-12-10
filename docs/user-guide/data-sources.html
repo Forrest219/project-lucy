@@ -85,6 +85,7 @@
         </table>
       </div>
       <p>StarRocks 与 Apache Doris 在 WebUI 中也作为可选数据库类型提供，但它们复用 <code class="notranslate" translate="no">mysql</code> driver、走 MySQL 协议，因此不单列为 driver。</p>
+      <p>通过 Doris 外部目录查询已发布的 Hive 分区表时，可以显式开启连接配置 <code class="notranslate" translate="no">partition_guard: warn</code>。Lucy 会提示请求已带分区条件、未带分区条件，或暂时无法判定。默认关闭提示，查询沿用原准入规则。存量连接可由管理员重新读取表结构并发布，以补充分区元数据。</p>
     </section>
 
     <section>

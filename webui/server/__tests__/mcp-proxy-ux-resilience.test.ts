@@ -118,7 +118,9 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 type Seen = { rpcMethod?: string; toolName?: string; args?: unknown };
 
-async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledgers?: Record<string, string> } = {}): Promise<{ close: () => Promise<void>; port: number }> {
+type UpstreamMode = "ok" | "status500" | "hang" | "drop" | "truncated" | "null" | "status504" | "legacy-error" | "refused";
+
+async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledgers?: Record<string, string>; upstreamMode?: UpstreamMode } = {}): Promise<{ close: () => Promise<void>; port: number }> {
   if (options.publish !== false) await publishDetailFixture(projectRoot, options.ledgers);
   const upstream: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const raw = await readBody(req);
@@ -140,6 +142,30 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
       ] } }));
       return;
     }
+    if (params?.name === "sl_query" && options.upstreamMode === "hang") return;
+    if (params?.name === "sl_query" && options.upstreamMode === "status500") {
+      res.writeHead(500, { "content-type": "text/plain" });
+      res.end("connection refused");
+      return;
+    }
+    if (params?.name === "sl_query" && options.upstreamMode === "drop") {
+      req.socket.destroy();
+      return;
+    }
+    if (params?.name === "sl_query" && (options.upstreamMode === "truncated" || options.upstreamMode === "null")) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(options.upstreamMode === "null" ? "null" : '{"jsonrpc":"2.0","result":');
+      return;
+    }
+    if (params?.name === "sl_query" && (options.upstreamMode === "legacy-error" || options.upstreamMode === "status504")) {
+      const legacy = options.upstreamMode === "legacy-error";
+      res.writeHead(legacy ? 200 : 504, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body?.id, error: {
+        code: -32000, message: legacy ? "Doris error" : "gateway timeout",
+        data: legacy ? "legacy diagnostic" : { reason: "gateway_timeout" }
+      } }));
+      return;
+    }
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({
       jsonrpc: "2.0", id: body?.id,
@@ -149,6 +175,8 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
   await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
   process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
   process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+  const closeUpstream = () => new Promise<void>((resolve) => upstream.close(() => resolve()));
+  if (options.upstreamMode === "refused") await closeUpstream();
   const { buildProxy } = await import("../proxy/mcp-proxy");
   const { server, host } = buildProxy();
   await new Promise<void>((resolve) => server.listen(0, host, resolve));
@@ -156,7 +184,7 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
     port: (server.address() as AddressInfo).port,
     close: async () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
-      await new Promise<void>((resolve) => upstream.close(() => resolve()));
+      if (upstream.listening) await closeUpstream();
     }
   };
 }
@@ -272,6 +300,11 @@ describe("REQ-0183 review regressions", () => {
     try {
       const out = await call(proxy.port, TOKEN_A, "missing-proof", "lucy_query", detailArgs);
       expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      expect(out.data?.recovery).toMatchObject({
+        owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
+      });
+      const row = await auditRow("missing-proof");
+      expect((out.data?.recovery as { traceId: string }).traceId).toBe(row.trace_id);
       const next = out.data?.next_step as { calls: Array<{ tool: string }> };
       expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
       expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
@@ -286,6 +319,7 @@ describe("REQ-0183 review regressions", () => {
     try {
       const out = await call(proxy.port, TOKEN_A, "hidden-grain", "lucy_query", detailArgs);
       expect(out.data?.detail_reason).toBe("grain_not_exposed");
+      expect(out.data?.recovery).toBeUndefined();
       expect(JSON.stringify(out)).not.toContain("secret");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally { await proxy.close(); }
@@ -438,6 +472,9 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       );
       expect(out.text).toContain("detail_true_rows_unavailable");
       expect(out.data?.detail_reason).toBe("no_grain");
+      expect(out.data?.recovery).toMatchObject({
+        owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
+      });
       const next = out.data?.next_step as { calls: Array<{ tool: string }> };
       expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
       expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
@@ -651,4 +688,78 @@ describe("SC-06 重复被拒与指纹", () => {
       await proxy.close();
     }
   });
+});
+
+describe("REQ-0236 execution recovery", () => {
+  const detailArgs = { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }], limit: 10 };
+
+  async function callForRecovery(port: number, id: string) {
+    const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN_A}`, "mcp-session-id": "sess-1" },
+      body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "lucy_query", arguments: detailArgs } })
+    });
+    type FailureData = { reason?: string; recovery?: { executionStatus: string; traceId: string } } | string;
+    return await res.json() as { error?: { data?: FailureData }; result?: { data?: FailureData } };
+  }
+
+  it.each([
+    { mode: "drop", expected: "unknown" },
+    { mode: "truncated", expected: "unknown" },
+    { mode: "null", expected: "unknown" },
+    { mode: "status504", expected: "unknown" },
+    { mode: "refused", expected: "not_executed" }
+  ] as const)("marks $mode as $expected using upstream observations", async ({ mode, expected }) => {
+    const proxy = await startProxy([], { upstreamMode: mode });
+    try {
+      const id = `upstream-${mode}`;
+      const rpc = await callForRecovery(proxy.port, id);
+      const data = rpc.error?.data ?? rpc.result?.data;
+      const row = await auditRow(id);
+      expect(data).toMatchObject({ recovery: { executionStatus: expected, traceId: row.trace_id } });
+    } finally { await proxy.close(); }
+  });
+
+  it("keeps a legacy scalar error data value in the wire response", async () => {
+    const proxy = await startProxy([], { upstreamMode: "legacy-error" });
+    try {
+      const rpc = await callForRecovery(proxy.port, "upstream-legacy-error");
+      expect(rpc.error?.data).toBe("legacy diagnostic");
+    } finally { await proxy.close(); }
+  });
+
+  it("marks a parsed upstream rejection as failed", async () => {
+    const proxy = await startProxy([], { upstreamMode: "status500" });
+    try {
+      const res = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN_A}`, "mcp-session-id": "sess-1" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "upstream-500", method: "tools/call", params: { name: "lucy_query", arguments: detailArgs } })
+      });
+      const body = await res.json() as { error?: { data?: { recovery?: { executionStatus: string; traceId: string } } } };
+      expect(body.error?.data?.recovery).toMatchObject({
+        owner: "operations", action: "retry_same_request", phase: "executing", executionStatus: "failed"
+      });
+      const row = await auditRow("upstream-500");
+      expect(body.error?.data?.recovery?.traceId).toBe(row.trace_id);
+    } finally { await proxy.close(); }
+  });
+
+  it("marks an upstream timeout as unknown", async () => {
+    process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS = "200";
+    const proxy = await startProxy([], { upstreamMode: "hang" });
+    try {
+      const res = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN_A}`, "mcp-session-id": "sess-1" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "upstream-hang", method: "tools/call", params: { name: "lucy_query", arguments: detailArgs } })
+      });
+      const body = await res.json() as { error?: { data?: { reason?: string; recovery?: { executionStatus: string } } } };
+      expect(body.error?.data?.reason).toBe("source_timeout");
+      expect(body.error?.data?.recovery).toMatchObject({ executionStatus: "unknown", phase: "executing" });
+    } finally {
+      delete process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS;
+      await proxy.close();
+    }
+  }, 10000);
 });
