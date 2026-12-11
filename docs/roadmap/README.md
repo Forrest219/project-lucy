@@ -16,7 +16,7 @@
 
 | 文档 | 说明 |
 |---|---|
-| [Lucy v0.50 指标管理模块架构共识与演进 Roadmap](lucy-20261211-metric-catalog-roadmap-and-architecture-alignment.md) | **v0.1（2026-12-11，S1 方向与路线图对齐）**：沉淀 `metric_table_index.yaml`（Bottom-Up）与 Lucy 指标模块（Top-Down）对标分析、双向起跑合流于「业务口径 + 语义绑表 + `certified` + 巡检」共识、当前现状盘点（Wave 1/2 已落代码，Wave 2.5 `REQ-0246` 草案已立）与分波轻量路线图。≠ 开发授权；≠ 可上线。 |
+| [Lucy v0.50 指标管理模块架构共识与演进 Roadmap](lucy-20261211-metric-catalog-roadmap-and-architecture-alignment.md) | **v0.1（2026-12-11，S1 方向与路线图对齐）**：沉淀 `metric_table_index.yaml`（Bottom-Up）与 Lucy 指标模块（Top-Down）对标分析、双向起跑合流于「业务口径 + 语义绑表 + `certified` + 巡检」共识、当前现状盘点（Wave 1/2 已落代码，Wave 2.5 `REQ-0251` 草案已立，原 `REQ-0246` 顺延）与分波轻量路线图。≠ 开发授权；≠ 可上线。 |
 | [平台运维可问题库（lucy-ops 升级盘点）](lucy-20261209-platform-ops-askable-question-bank.md) | **v1.2（2026-12-09）**：102 条；本流只做**数据统计**可问（保留 N-10／N-11）；能力探查／reindex 操作不管。Codex R1–R3。≠ Spec／开发授权。 |
 | [lucy-ops SQLite 缺陷／gap／优化计划](lucy-20261209-platform-ops-sqlite-gap-upgrade.md) | **v1.0（2026-12-09）**：对照定稿 100 问盘点 audit.sqlite 中 `ops_*` 与 `config_change_log`；缺陷／缺口矩阵／波次优化。≠ 开发授权。 |
 | [治理面统一架构合同（Agent／角色／令牌三页）](lucy-20261209-governance-plane-unified-architecture.md) | **v1.1（合同层 2026-12-09 Codex CLI 终审 r14 `READY WITH NITS`；v1.1 记 D5-F 执行）**：REQ-0171／0172／0173／0143 的共同上位约束——唯一所有者矩阵、差集登记表、统一准入、读写模型与反笛卡尔积规则、波次门禁；§12 设计附录待 W2／W3 开发授权前另行终审；承接项 D5-F 已执行。≠ 开发授权；≠ 可上线。 |

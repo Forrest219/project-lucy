@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 功能 Spec（v0.50 指标清单增强·Wave 2.5） |
-| 稳定 ID | REQ-0246（[需求正文](../backlog/entries/REQ-0246-metric-bottom-up-discovery-and-readiness.md)） |
+| 稳定 ID | REQ-0251（[需求正文](../backlog/entries/REQ-0251-metric-bottom-up-discovery-and-readiness.md)） |
 | 版本 | v0.1-draft |
 | 日期 | 2026-12-11 |
 | 阶段 | S1 |
@@ -226,4 +226,5 @@ function computeMetricReadiness(metric, isBrokenLink):
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.1-draft | 2026-12-11 | 初版草案落盘：承接双向起跑（Top-Down + Bottom-Up）与认证就绪态共识，定义轻量 Wave 2.5 契约（`REQ-0246`），对齐既有 `metric-schema.ts` 与 `metric-tools.ts` |
+| v0.1-draft | 2026-12-11 | 初版草案落盘：承接双向起跑（Top-Down + Bottom-Up）与认证就绪态共识，定义轻量 Wave 2.5 契约（`REQ-0251`），对齐既有 `metric-schema.ts` 与 `metric-tools.ts` |
+| v0.1-draft-r2 | 2026-12-11 | 编号由 `REQ-0246` 顺延为 `REQ-0251`，规避与 `lucy-v0.42` 多引擎需求稳定 ID 冲突；内容不变 |

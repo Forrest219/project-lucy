@@ -7,7 +7,7 @@
 | 状态 | S1｜v0.1 讨论共识落盘稿（2026-12-11 整理自 `metric_table_index.yaml` 对标分析与双向起跑架构讨论；仅作方向与路线图对齐；**≠ 终稿确权；≠ 开发授权；≠ 功能合同收口；≠ 可上线**） |
 | 授权边界 | 本文件沉淀指标管理模块的双向起跑共识、当前进度定位与分波 Roadmap，仅在独立分支 `feat/v0.50-metric-catalog` 维护，禁止合入 `lucy-v0.41`。任何单条能力进入实现前，仍须按常青池挂号、独立 Spec/Plan 评审、终稿确权（S2）与开发授权（S3）推进 |
 | 目标产品线 | `v0.50.0`（指标清单与治理模块，分支 `feat/v0.50-metric-catalog`） |
-| 关联文档 | [REQ-0240 Spec 01（数据契约与目录）](../specs/lucy-20261211-metric-catalog-schema-spec.md) · [REQ-0241 Spec 02（WebUI 轻量清单）](../specs/lucy-20261211-metric-webui-form-spec.md) · [REQ-0242 Spec 03（断链巡检与只读 MCP）](../specs/lucy-20261211-metric-binding-mcp-spec.md) · [REQ-0246 Spec 03.5（Wave 2.5 轻量双向起跑与就绪态）](../specs/lucy-20261211-metric-bottom-up-discovery-and-readiness-spec.md) · [REQ-0243 Spec 04（Evals 与数据飞轮）](../specs/lucy-20261211-metric-flywheel-evals-spec.md) · [常青需求池](../backlog/README.md) |
+| 关联文档 | [REQ-0240 Spec 01（数据契约与目录）](../specs/lucy-20261211-metric-catalog-schema-spec.md) · [REQ-0241 Spec 02（WebUI 轻量清单）](../specs/lucy-20261211-metric-webui-form-spec.md) · [REQ-0242 Spec 03（断链巡检与只读 MCP）](../specs/lucy-20261211-metric-binding-mcp-spec.md) · [REQ-0251 Spec 03.5（Wave 2.5 轻量双向起跑与就绪态）](../specs/lucy-20261211-metric-bottom-up-discovery-and-readiness-spec.md) · [REQ-0243 Spec 04（Evals 与数据飞轮）](../specs/lucy-20261211-metric-flywheel-evals-spec.md) · [常青需求池](../backlog/README.md) |
 
 ## 1. 背景与对标分析：Table-Centric YAML vs. Lucy 指标模块
 
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | **Wave 1：底座与轻量管理面** | `REQ-0240`、`REQ-0241` | `S3`（代码已落地，待后续 UAT 收口） | 提交 `817ff773` 已落地 `webui/shared/metric-schema.ts`、`config/metrics/` 独立目录存储、REST API、`/metrics` 列表与三区渐进抽屉、CSV/Excel 批量导入 |
 | **Wave 2：断链巡检与只读 MCP** | `REQ-0242` | `S3`（代码已落地，待后续 UAT 收口） | 提交 `8b0917d4`、`4405f686` 已落地语义层软引用断链巡检，以及受 `LUCY_METRICS_MCP_ENABLED` 与对象级 ACL 保护的 `lucy_metric_search` / `lucy_metric_read` |
-| **Wave 2.5：双向起跑与就绪态（本次新增）** | `REQ-0246` | `S1`（v0.1-draft 草案已落盘提交） | 提交 `dee45255` 已落盘 Backlog / Spec / Plan 套件，补齐 Bottom-Up 语义层发现、MCP 实时 `readiness` 派生、`granularity`/`scope` 路由提示与已认证变更非阻断提醒 |
+| **Wave 2.5：双向起跑与就绪态（本次新增）** | `REQ-0251` | `S1`（v0.1-draft 草案已落盘提交） | 提交 `dee45255` 已落盘 Backlog / Spec / Plan 套件，补齐 Bottom-Up 语义层发现、MCP 实时 `readiness` 派生、`granularity`/`scope` 路由提示与已认证变更非阻断提醒（原 `REQ-0246` 因编号冲突顺延） |
 | **Wave 3：Evals 与飞轮闭环** | `REQ-0243` | `S1`（Spec 草案，配对 Plan 待起草） | 规划指标与 Evals 金标校验联动、线上查询日志回流与口径准确度闭环 |
 
 **当前结构性缺口（Wave 2.5 切入点）**：
@@ -55,7 +55,7 @@
 ```text
 Wave 1（已落地 S3）          Wave 2（已落地 S3）          Wave 2.5（草案 S1·轻量补齐）       Wave 3（草案 S1）            Wave 4（远期候选项）
 Top-Down 口径与清单底座  ──▶  软引用巡检 + 只读 MCP   ──▶  Bottom-Up 发现 + Agent 就绪态  ──▶  Evals 校验与日志回流飞轮 ──▶  跨表复合指标 / 治理协同
-(REQ-0240 / REQ-0241)        (REQ-0242)                   (REQ-0246 · 轻量不加重架构)        (REQ-0243)                   (按真实客户诉求触发)
+(REQ-0240 / REQ-0241)        (REQ-0242)                   (REQ-0251 · 轻量不加重架构)        (REQ-0243)                   (按真实客户诉求触发)
 ```
 
 ### Wave 1：业务口径清单与轻量录入底座（`REQ-0240`、`REQ-0241`）
@@ -66,7 +66,7 @@ Top-Down 口径与清单底座  ──▶  软引用巡检 + 只读 MCP   ──
 - **定位**：让指标与语义层表/度量建立软引用并具备断链感知；通过只读 MCP 工具（`lucy_metric_search` / `lucy_metric_read`）在严格对象级 ACL 下向 Agent 暴露已认证指标。
 - **状态**：代码已落地于 `feat/v0.50-metric-catalog`，保持 `S3` 待统一 UAT 收口。
 
-### Wave 2.5：双向起跑、Agent 就绪态与变更轻量提示（`REQ-0246` · 当前优先推进）
+### Wave 2.5：双向起跑、Agent 就绪态与变更轻量提示（`REQ-0251` · 当前优先推进）
 - **定位**：以最小改动弥合 Top-Down 与 Bottom-Up 的断层，让已建设语义层的项目可快速冷启动指标清单，并让 Agent 一眼识别哪些指标真正“可查数”。
 - **三项轻量增量**：
   1. **Bottom-Up 只读发现与批量导入草稿**：`GET /api/metrics/discover` + `POST /api/metrics/discover/import` + `/metrics` 页头次按钮与发现弹窗，固定导入为 `draft + bound`，冲突跳过保护 `certified`。
@@ -83,7 +83,7 @@ Top-Down 口径与清单底座  ──▶  软引用巡检 + 只读 MCP   ──
 
 ## 5. 下一步推进建议
 
-1. **拍板 Wave 2.5（`REQ-0246`）两项开放裁定项**：
+1. **拍板 Wave 2.5（`REQ-0251`）两项开放裁定项**：
    - `O1`：修改 `certified` 指标核心字段时，「保存时降级为草稿（`draft`）」复选框默认不勾选（倾向 A，轻量不打扰）还是默认勾选（倾向 B，偏严治理）；
    - `O2`：`GET /api/metrics/discover` 是否允许重新发现已被 `deprecated` 指标引用的 measure（倾向 A，不永久锁死）。
-2. 完成 `REQ-0246` Spec 交互评审（Q1–Q6）与 S2 终稿确权后，再视带宽发放 S3 开发授权，并在 `feat/v0.50-metric-catalog` 统一完成 Wave 1 + Wave 2 + Wave 2.5 隔离环境浏览器与 MCP 端到端验证。
+2. 完成 `REQ-0251` Spec 交互评审（Q1–Q6）与 S2 终稿确权后，再视带宽发放 S3 开发授权，并在 `feat/v0.50-metric-catalog` 统一完成 Wave 1 + Wave 2 + Wave 2.5 隔离环境浏览器与 MCP 端到端验证。

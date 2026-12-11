@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 实施 Plan（配对 Spec 03.5 / Wave 2.5） |
-| 稳定 ID | REQ-0246（[需求正文](../backlog/entries/REQ-0246-metric-bottom-up-discovery-and-readiness.md)） |
+| 稳定 ID | REQ-0251（[需求正文](../backlog/entries/REQ-0251-metric-bottom-up-discovery-and-readiness.md)） |
 | 版本 | v0.1-draft |
 | 日期 | 2026-12-11 |
 | 阶段 | S1 |
