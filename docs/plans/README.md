@@ -6,6 +6,9 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [Moz 集成 I1：问数现场源表上下文移交（Handoff Export） Plan](lucy-20261211-moz-handoff-export-plan.md) | REQ-0248（P1，`v0.45.0` 拟，待开线授权）。S0｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-moz-handoff-export-spec.md) · [正文](../backlog/entries/REQ-0248-moz-handoff-export.md) |
+| [Moz 集成 I2：Moz 成品暂存入驻与血缘权限预填 Plan](lucy-20261211-moz-publish-staging-and-acl-prefill-plan.md) | REQ-0249（P1，`v0.45.0` 拟，待开线授权）。S0｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [正文](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) |
+| [Moz 集成 I3：物理新鲜度／血缘透传与孪生统一体验 Plan](lucy-20261211-moz-freshness-and-unified-journey-plan.md) | REQ-0250（P1，`v0.45.0` 拟，待开线授权）。S0｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-moz-freshness-and-unified-journey-spec.md) · [正文](../backlog/entries/REQ-0250-moz-freshness-and-unified-journey.md) |
 | [明细补丁发布实施计划](lucy-20261211-detail-patch-release-plan.md) | S5｜v0.41.1 已发布；Docker／前台验收与 main/tag 通用门禁通过。 |
 | [hezhou 明细查询产品、语义与 UAT 三线补齐计划](lucy-20261211-hezhou-detail-gap-closure-plan.md) | S5｜v0.4 本机步骤1–4完成。REQ-0244同一候选20题＋六类取全及拒绝/恢复对照PASS；可进入正式镜像产出门禁，非客户已升级。 |
 | [语义执行门禁逃生与 Schema Manifest 度量边界 Plan](lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md) | REQ-0149（P0，`v0.42.0` 核心止血）。S1｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md) · [正文](../backlog/entries/REQ-0149-manifest-measures-execution-boundary.md) |

@@ -24,6 +24,9 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0250 | — | 需求 | P1（Lucy × Moz 孪生闭环集成 I3） | 物理新鲜度／血缘透传与孪生统一体验 | S0｜ | v0.45.0 | [正文](entries/REQ-0250-moz-freshness-and-unified-journey.md) · [Spec](../specs/lucy-20261211-moz-freshness-and-unified-journey-spec.md) · [Plan](../plans/lucy-20261211-moz-freshness-and-unified-journey-plan.md)；对侧 `project-moz` `SPEC-006`；待开线授权；≠ 可上线 |
+| REQ-0249 | — | 需求 | P1（Lucy × Moz 孪生闭环集成 I2） | Moz 成品暂存入驻与血缘权限预填 | S0｜ | v0.45.0 | [正文](entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) · [Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [Plan](../plans/lucy-20261211-moz-publish-staging-and-acl-prefill-plan.md)；对侧 `project-moz` `SPEC-005`；待开线授权；≠ 可上线 |
+| REQ-0248 | — | 需求 | P1（Lucy × Moz 孪生闭环集成 I1） | 问数现场源表上下文移交（Handoff Export） | S0｜ | v0.45.0 | [正文](entries/REQ-0248-moz-handoff-export.md) · [Spec](../specs/lucy-20261211-moz-handoff-export-spec.md) · [Plan](../plans/lucy-20261211-moz-handoff-export-plan.md)；对侧 `project-moz` `SPEC-004`；待开线授权；≠ 可上线 |
 | REQ-0245 | — | 工程门禁修复 | P0（发布前） | Required CI 历史回归修复 | S5｜ | v0.41.1 | [正文](entries/REQ-0245-required-ci-regression-repair.md) · [Plan](../plans/lucy-20261211-detail-patch-release-plan.md)；委托人明确授权先清零 Required 失败后发布，不绕过合并保护。 |
 | REQ-0244 | — | 需求与修复 | P0（升级前验收） | ORC 明细重复保留与稳定取全增量 | S5｜ | v0.41.1 | [正文](entries/REQ-0244-orc-detail-gap-closure.md) · [Spec](../specs/lucy-20261211-hezhou-detail-gap-closure-spec.md) · [Plan](../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md) · [UAT](../qa/uat/suites/hive-partition-upgrade/suite.md)；本机步骤1–4已完成，20题＋六类取全PASS；进入正式镜像产出门禁，客户升级另行。 |
 | REQ-0247 | — | 事故修复 | P0（`v0.42.0` 生产止血，不占独立 Spec 槽位） | KTX 内部探测列 `__probe__` 泄漏至问数编译路径修复（工单 P1-1） | S0｜ | v0.42.0 | [正文](entries/REQ-0247-ktx-probe-column-compiler-leak-fix.md) · [范围单](../releases/v0.42.0-scope.md)。轻量事故修复：现网取证＋联动 KTX 上游升级＋代理层脱敏归因；未获开发授权；≠ 可上线 |
