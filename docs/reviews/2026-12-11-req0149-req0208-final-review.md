@@ -4,11 +4,11 @@
 |---|---|
 | 文档名称 | REQ-0149／REQ-0208 终稿确权评审记录 |
 | 文档类型 | Review（终稿确权评审，非收口记录） |
-| 版本 | v1.2（含 Codex CLI 第 1–2 轮对抗性评审 R1–R14、N1–N7） |
+| 版本 | v1.4（含 Codex CLI 第 1–4 轮对抗性评审 R1–R14、N1–N7） |
 | 撰写日期 | 2026-12-11 |
 | 撰写人 | KSXC CLI（交叉评审整理）；Codex CLI 1.10.1（对抗性评审执行） |
 | 委托人 | xingchen |
-| 评审对象 | [REQ-0149 Spec v0.1→v0.3](../specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md) · [Plan v0.1→v0.3](../plans/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md) · [REQ-0208 Spec v0.1→v0.3](../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan v0.1→v0.3](../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) |
+| 评审对象 | [REQ-0149 Spec v0.1→v0.4](../specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md) · [Plan v0.1→v0.4](../plans/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md) · [REQ-0208 Spec v0.1→v0.4](../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan v0.1→v0.4](../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) |
 | 证据等级 | 静态只读代码核对（未跑 Docker、未跑真实 MCP、未执行 UAT）。本记录不把静态结论冒充运行时证据。 |
 | 输出位置 | `docs/reviews/2026-12-11-req0149-req0208-final-review.md` |
 
@@ -16,8 +16,8 @@
 
 | 需求 | v0.1 结论 | v0.2 处置 | 当前阶段建议 |
 |---|---|---|---|
-| `REQ-0149` | **BLOCK**（静态交叉评审）：D1 覆盖面不足、D2 数据来源不存在、D3 字段与真实合同不符、D4 鉴权与审计语义不可实现 | F1–F7 回写 v0.2；Codex CLI 第 1 轮再抓 R1–R4 等 HIGH，已回写 v0.3-draft | **S1｜v0.3-draft 终稿待确权**；未获开发授权 |
-| `REQ-0208` | **BLOCK**（静态交叉评审）：D3 与既有 P1-82 按连接容量重复、D1 配置落点未验证、D4 状态无界 | G1–G7 回写 v0.2；Codex CLI 第 1 轮再抓 R5–R6 等 HIGH，已回写 v0.3-draft | **S1｜v0.3-draft 终稿待确权**；未获开发授权 |
+| `REQ-0149` | **BLOCK**（静态交叉评审）：D1 覆盖面不足、D2 数据来源不存在、D3 字段与真实合同不符、D4 鉴权与审计语义不可实现 | F1–F7 回写 v0.2；R1–R4 回写 v0.3；N1–N7 回写 v0.4；第 4 轮定向复核通过 | **S2｜v1.0 终稿已确权**（2026-12-12）；未获开发授权 |
+| `REQ-0208` | **BLOCK**（静态交叉评审）：D3 与既有 P1-82 按连接容量重复、D1 配置落点未验证、D4 状态无界 | G1–G7 回写 v0.2；R5–R6 回写 v0.3；N1–N7 回写 v0.4；第 4 轮定向复核通过 | **S2｜v1.0 终稿已确权**（2026-12-12）；未获开发授权 |
 
 **本记录不自行构成终稿确权。** 按 [DEVELOPMENT.md「功能闭口与发布取证」](../governance/DEVELOPMENT.md#功能闭口与发布取证)，终稿确权＝Codex CLI 终审，或无 Codex 时委托人明示确权。本轮由 KSXC CLI 做静态交叉评审；委托人确认后，才可把 Spec／Plan 阶段推进到 `S2`，再按 [开发授权申请](2026-12-11-req0149-req0208-authorization-request.md) 推进 `S3`。
 
@@ -142,4 +142,23 @@
 
 ### 8.4 第 3 轮复核
 
-待执行：对 v0.4-draft 做最后一轮增量复核（重点 N1–N3 与 UAT 可执行性）。第 3 轮通过后，本记录才可给出「可终稿确权」结论；在此之前保持 **S1｜v0.4-draft**。
+第 3 轮对 v0.4-draft 做最后一轮增量复核，裁决 **CONDITIONAL PASS**：N2–N7 全部 CLOSED；N1 **未闭合（HIGH）**——v0.4 把 connection-scope 探测仍派给 A1，而 A1 在 `agent=1` 下已占满自身 agent 槽，`tryAcquire` 按 token→agent→connection→global 顺序返回首个饱和作用域，A1 的探测必然得到 `capacityScope=agent`，断言 `capacityScope=connection` 数学上不可达；探测必须由具备 agent 余量的 A3 发出。
+
+### 8.5 第 3 轮后订正（已由第 4 轮定向复核确认）
+
+因 3 轮授权已用尽，未再启动第 4 轮。已按第 3 轮给出的最小事实订正回写：
+
+- `REQ-0208` SC-04 与 UAT LTG-04：探测改由 **A3** 发出（A3 的 agent 槽尚未占用），A1／A2 只负责占满 connection=2；后续 A3 向源 B 的合法查询不受影响（被拒探测不占槽）。
+- Plan Task 2 的旧顺序表述与退账函数名同步为「guard → 熔断 → 单次 `tryAcquire` → 单租约释放」与 `refundQueryAdmission`（`lucy_query` 主池）。
+
+该订正已由委托人授权的第 4 轮定向复核确认（见 §8.6），两条已于 2026-12-12 推进到 **S2｜v1.0 终稿已确权**；开发授权（S3）仍未获得。
+
+### 8.6 第 4 轮定向复核（N1 闭合）
+
+| 项 | 内容 |
+|---|---|
+| 执行器 | KSXC standalone Codex CLI 1.10.1（`codex exec`，只读沙箱） |
+| 模型 / 会话 | `glm-5.3-flash`；session `01a265ee-1852-74a0-852a-04a6a5ba6f0e` |
+| 输入 | REQ-0208 SC-04、LTG-04、`mcp-execution-capacity.ts`、`mcp-proxy.ts` |
+| 裁决 | **PASS**：N1 CLOSED；无 BLOCKER/HIGH；**可终稿确权** |
+| 证据 | `tryAcquire` 按 token→agent→connection→global 返回首个饱和作用域；agent 计数按 `request.agentId` 独立（`mcp-execution-capacity.ts`）；代理以 `identity.userId` 作 agentId（`mcp-proxy.ts:10438-10443`）。A1／A2 各占自身 agent 槽（1≥1）→ 其探测命中 `capacityScope=agent`；A3 agent active=0<1 通过 agent 检查，源 A 连接计数=2≥覆写限值 2 → 返回 `capacityScope=connection`，经 `_meta.lucy.capacityScope` 透出。被拒探测不 bump 任何计数，A3 随后向源 B 的查询可正常放行。断言可达，文档自洽。 |

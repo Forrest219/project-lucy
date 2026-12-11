@@ -35,6 +35,11 @@ import {
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock";
 import { withPublishCoordinator } from "./publish-coordinator.js";
 import { openPromotingContentRelease, closeContentBatch, failContentBatch } from "./semantic-assets.js";
+import {
+  assertProposedSourceGates,
+  runSourceWriteGates,
+  type TableIdentityWarning
+} from "./semantic-table-name";
 import { readOrCreateSemanticInstanceId } from "./semantic-release-snapshots.js";
 import {
   createRecoveryJournal,
@@ -752,7 +757,7 @@ export async function readSource(
   };
 }
 
-async function readYamlRecordIfPresent(
+export async function readYamlRecordIfPresent(
   projectRoot: string,
   relPath: string
 ): Promise<Record<string, unknown> | null> {
@@ -842,7 +847,18 @@ export type SourceImportWarning = {
   /** 被丢弃的 schema 键（descriptions/columns/joins 子集）。 */
   keys: string[];
   hint: string;
+  /** REQ-0246 — 语义写入门禁告警（如 SQLSERVER_AMBIGUOUS_TWO_PART）的人类可读说明。 */
+  message?: string;
 };
+
+function tableIdentityWarningToSourceImportWarning(warning: TableIdentityWarning): SourceImportWarning {
+  return {
+    code: warning.code,
+    keys: warning.keys,
+    hint: warning.hint,
+    message: warning.message
+  };
+}
 
 export type SourcePreview = {
   diff: string;
@@ -898,10 +914,30 @@ export async function buildSourcePatchPreview(
     });
   }
 
+  // REQ-0246 D1/D4 — 发布前门禁：SQL Server 两段名缺 schema 段拒绝，
+  // StarRocks 未闭合反引号拒绝。运行在 build/preview 阶段（写路径的
+  // publish 临界区内），且先于任何 promoting/recovery journal。
+  const overlayPath = path.posix.join("semantic-layer", conn, `${table}.yaml`);
+  const overlayRecord = overlayPreview
+    ? valueAsRecord(parseYaml(overlayPreview.proposedText, overlayPreview.relPath).toJSON())
+    : await readYamlRecordIfPresent(projectRoot, overlayPath);
+  const gateWarnings = (
+    await runSourceWriteGates({
+      projectRoot,
+      connectionId: conn,
+      sourceName: table,
+      manifestTable: valueAsRecord(valueAsRecord(doc.toJSON()).tables)[table],
+      overlay: overlayRecord
+    })
+  ).warnings;
+
   return {
     diff: files.map((file) => file.diff).filter(Boolean).join("\n"),
     proposedYaml: files.map((file) => `# ${file.filePath}\n${file.proposedYaml}`).join("\n"),
-    files
+    files,
+    ...(gateWarnings.length > 0
+      ? { warnings: gateWarnings.map(tableIdentityWarningToSourceImportWarning) }
+      : {})
   };
 }
 
@@ -1011,7 +1047,13 @@ export async function writeSourcePatch(
               source: "semantic_layer_patch_api",
               targetId: `${conn}:${schema}:${table}`,
               operation: "save_terminal",
-              newSummary: { connectionId: conn, schema, table, fileCount: preview.files.length }
+              newSummary: {
+                connectionId: conn,
+                schema,
+                table,
+                fileCount: preview.files.length,
+                warningCodes: (preview.warnings ?? []).map((warning) => warning.code)
+              }
             });
           } catch (error) {
             // Spec 174 §3.2 / IM-02: a partial failure after touching disk
@@ -1350,11 +1392,38 @@ export async function previewSourceYamlImport(
       });
     }
   }
+
+  // REQ-0246 D1/D4 — 发布前门禁。import 的 overlay 仅携带 grain/measures/segments，
+  // 扫描表达式载体时需合并既有 overlay 的 columns/joins，确保未改动脏文件重复发布仍拒绝。
+  const overlayPath = path.posix.join("semantic-layer", conn, `${table}.yaml`);
+  const existingOverlay = await readYamlRecordIfPresent(projectRoot, overlayPath);
+  const overlayRecord = delta.overlay
+    ? {
+        ...(existingOverlay ?? {}),
+        grain: delta.overlay.grain,
+        measures: delta.overlay.measures,
+        segments: delta.overlay.segments
+      }
+    : existingOverlay;
+  const gateWarnings = (
+    await runSourceWriteGates({
+      projectRoot,
+      connectionId: conn,
+      sourceName: table,
+      manifestTable: valueAsRecord(delta.manifest?.merged ?? existingTables[table]),
+      overlay: overlayRecord
+    })
+  ).warnings;
+  const warnings: SourceImportWarning[] = [
+    ...(delta.warnings ?? []),
+    ...gateWarnings.map(tableIdentityWarningToSourceImportWarning)
+  ];
+
   return {
     diff: files.map((file) => file.diff).filter(Boolean).join("\n"),
     proposedYaml: files.map((file) => `# ${file.filePath}\n${file.proposedYaml}`).join("\n"),
     files,
-    warnings: delta.warnings
+    warnings
   };
 }
 
@@ -1378,6 +1447,14 @@ export async function writeSourceYamlImport(
         "semantic_table_save",
         async () => {
           if (preview.files.length === 0) return;
+          // REQ-0246 — 在发布互斥临界区内对拟写入内容二次执行同一门禁，
+          // 保证 preview 与写入之间无窗口可绕过（先于 promoting/journal）。
+          await assertProposedSourceGates({
+            projectRoot,
+            connectionId: conn,
+            sourceName: table,
+            files: preview.files
+          });
           const opened = await openPromotingContentRelease({
             projectRoot,
             actor: actor?.actorId ?? "local-admin",
@@ -1422,7 +1499,13 @@ export async function writeSourceYamlImport(
               source: "semantic_layer_import_api",
               targetId: `${conn}:${schema}:${table}`,
               operation: "import_terminal",
-              newSummary: { connectionId: conn, schema, table, fileCount: preview.files.length }
+              newSummary: {
+                connectionId: conn,
+                schema,
+                table,
+                fileCount: preview.files.length,
+                warningCodes: (preview.warnings ?? []).map((warning) => warning.code)
+              }
             });
           } catch (error) {
             // Spec 174 §3.2 / IM-02: a partial failure after touching disk

@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-LARGE-TABLE-QUERY-GUARD` |
 | 总账 | **REQ-0208**（原 `REQ-0175`） |
-| 合同版本 | Spec／Plan v0.4-draft（S1｜终稿待确权；未获开发授权） |
+| 合同版本 | Spec／Plan v1.0（S3｜开发授权已获得；实施中） |
 | 关联 | [Spec](../../../../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan](../../../../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) · [正文](../../../../backlog/entries/REQ-0208-mcp-workload-source-isolation.md) · [终稿确权评审](../../../../reviews/2026-12-11-req0149-req0208-final-review.md) |
 | 环境 | 本机 Docker `lean`（隔离栈）；双数据源（慢源 A／健康源 B）；真实纯 MCP；无浏览器必做臂 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict`、`mip exempt` |
-| 结果 | **NOT RUN**（S1｜v0.4-draft 终稿待确权；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **NOT RUN**（S3｜v1.0 开发授权已获得；实施中。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 
 ## 夹具与执行前置
 

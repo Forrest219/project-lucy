@@ -78,9 +78,11 @@ export type SemanticSettleFault = {
 };
 
 let staleCache: StaleStore | null = null;
+/** After a corrupt/unreadable gate file, retry the disk read at most once per 5s. */
+let staleRetryAt = 0;
 
 async function readStaleStore(projectRoot: string): Promise<StaleStore> {
-  if (staleCache) return staleCache;
+  if (staleCache && Date.now() < staleRetryAt) return staleCache;
   try {
     const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
     const parsed = JSON.parse(text) as StaleStore;
@@ -88,10 +90,48 @@ async function readStaleStore(projectRoot: string): Promise<StaleStore> {
       version: 1,
       sources: parsed.sources && typeof parsed.sources === "object" ? parsed.sources : {}
     };
+    staleRetryAt = 0;
   } catch {
-    staleCache = { version: 1, sources: {} };
+    // Never replace a known non-empty snapshot with an empty one just because
+    // the file is temporarily unreadable: that would silently fail open.
+    if (!staleCache) staleCache = { version: 1, sources: {} };
+    staleRetryAt = Date.now() + 5_000;
   }
   return staleCache;
+}
+
+export type StaleFileSource = { releaseId: string; armedAt: string };
+export type StaleFileRead = {
+  unreadable: boolean;
+  sources: Record<string, StaleFileSource>;
+  hasLastKnownSnapshot: boolean;
+};
+
+/**
+ * REQ-0149 D2 — strict, read-only view of the gate file for the diagnostic API.
+ * It never writes the cache and never turns an unreadable file into "0 stale".
+ */
+export async function readStaleFileStrict(projectRoot: string): Promise<StaleFileRead> {
+  try {
+    const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
+    const parsed = JSON.parse(text) as StaleStore;
+    return {
+      unreadable: false,
+      sources: parsed.sources && typeof parsed.sources === "object" ? parsed.sources : {},
+      hasLastKnownSnapshot: true
+    };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { unreadable: false, sources: {}, hasLastKnownSnapshot: true };
+    }
+    const last = staleCache?.sources;
+    const hasLastKnownSnapshot = Boolean(last && Object.keys(last).length > 0);
+    return {
+      unreadable: true,
+      sources: hasLastKnownSnapshot ? { ...last } : {},
+      hasLastKnownSnapshot
+    };
+  }
 }
 
 async function writeStaleStore(projectRoot: string, store: StaleStore): Promise<void> {
@@ -165,6 +205,7 @@ export async function semanticExecutionProjectRoot(): Promise<string> {
 /** 测试缝：清空进程内缓存（不删文件）并解除装载钩子／在途标记。 */
 export function resetSemanticExecutionGateForTests(): void {
   staleCache = null;
+  staleRetryAt = 0;
   settleTestHooks = null;
   settlementInFlight = false;
 }
@@ -326,9 +367,14 @@ export async function settleSemanticExecution(
     };
   }
   settlementInFlight = true;
-  await input.updateReleaseRecord(projectRoot, releaseId, {
-    semanticExecutionStatus: "unconfirmed"
-  });
+  try {
+    await input.updateReleaseRecord(projectRoot, releaseId, {
+      semanticExecutionStatus: "unconfirmed"
+    });
+  } catch (error) {
+    settlementInFlight = false;
+    throw error;
+  }
   let lease: McpReloadLease | undefined;
   let status: "confirmed" | "failed" = "failed";
   let detail: string | undefined;

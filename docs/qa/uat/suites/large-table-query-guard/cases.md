@@ -33,8 +33,8 @@
 
 1. 显式设置 `LUCY_MCP_AGENT_MAX_INFLIGHT=1`，为慢源 A 配置 `mcp_capacity.max_inflight=2`（满足 `agent < connectionLimit`）；另试 `max_inflight=1` 确认保存被拒绝。
 2. 准备 3 个独立 MCP 身份 A1／A2／A3；A1、A2 各向源 A 发 1 条查询占满 connection=2。
-3. 由 A1 再向源 A 发第 3 条查询，确认快速返回 `question_budget_concurrency_exceeded`，`capacityScope=connection`、`sourceConnectionId=A`（单身份并发只会在 agent scope 饱和，不得用于本条断言）。
-4. 同窗由 A3 向源 B 发合法查询，确认 100% 成功、p95 无显著劣化。
+3. 由 **A3** 再向源 A 发第 3 条查询（A3 的 agent 槽尚未占用），确认快速返回 `question_budget_concurrency_exceeded`，`capacityScope=connection`、`sourceConnectionId=A`（由 A1／A2 发探测只会命中 agent scope，不得用于本条断言）。
+4. 随后由 A3 向源 B 发合法查询（被拒探测不占槽），确认 100% 成功、p95 无显著劣化。
 5. 写配置后等待 ≤5s，确认覆写生效；源 A 结束后确认计数回 0；通过既有 capacity snapshot 断言没有第二套计数。
 
 ## LTG-05 连接级熔断

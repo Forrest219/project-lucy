@@ -36,6 +36,12 @@ import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import { TimeoutDiagnosticsRecorder } from "./timeout-diagnostics.js";
+import { evaluateQueryGuard, type QueryGuardWarning } from "./query-guard.js";
+import {
+  getConnectionCircuitBreaker,
+  isConnectionCircuitFailure
+} from "./connection-circuit-breaker.js";
+import { startConnectionCapacityWatcher } from "../runtime/connection-capacity-config.js";
 import path from "node:path";
 
 /** REQ-0219 v1.2: links ResponseGate diagnostic callbacks to the request's TimeoutDiagnosticsRecorder without leaking memory. */
@@ -5331,7 +5337,8 @@ function withLucyResultMeta(
   upstreamHttpStatus: number,
   detailAdaptation?: LucyDetailQueryAdaptation,
   budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] },
-  workloadClass?: unknown
+  workloadClass?: unknown,
+  queryGuardWarning?: QueryGuardWarning
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -5460,6 +5467,25 @@ function withLucyResultMeta(
     }
   }
 
+  if (queryGuardWarning) {
+    const dataRecord =
+      resultRecord.data && typeof resultRecord.data === "object" && !Array.isArray(resultRecord.data)
+        ? { ...(resultRecord.data as Record<string, unknown>) }
+        : {};
+    if (!Object.prototype.hasOwnProperty.call(dataRecord, "next_step")) {
+      dataRecord.next_step = {
+        action: "add_required_filter",
+        source: queryGuardWarning.source,
+        requiredFilterColumns: queryGuardWarning.requiredFilterColumns,
+        ...(queryGuardWarning.recommendedWindowHint
+          ? { recommendedWindowHint: queryGuardWarning.recommendedWindowHint }
+          : {})
+      };
+    }
+    dataRecord.queryGuard = queryGuardWarning;
+    resultRecord.data = dataRecord;
+  }
+
   return {
     ...record,
     result: {
@@ -5513,6 +5539,7 @@ function withLucyResultMeta(
           ...(budgetAutoEscape && budgetAutoEscape.rounds.length > 0
             ? { budgetAutoEscape }
             : {}),
+          ...(queryGuardWarning ? { queryGuard: queryGuardWarning } : {}),
           provenance
         }
       }
@@ -5719,6 +5746,8 @@ async function writeLucySemanticResponse(
     budgetTicket?: BudgetTicket;
     /** REQ-0125／D5：自动续窗披露，写入 `_meta.lucy.budgetAutoEscape`。 */
     budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] };
+    queryGuardWarning?: QueryGuardWarning;
+    connectionId?: string;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -5732,6 +5761,13 @@ async function writeLucySemanticResponse(
       ? rawUpstreamStatus
       : Number.NaN;
   const upstreamFailure = classifyUpstreamFailure(upstream.statusCode, contentType, originalBody, requestId, session);
+  if (options.connectionId) {
+    if (upstreamFailure && isConnectionCircuitFailure(upstreamFailure.reason, originalBody)) {
+      getConnectionCircuitBreaker().recordFailure(options.connectionId);
+    } else if (!upstreamFailure) {
+      getConnectionCircuitBreaker().recordSuccess(options.connectionId);
+    }
+  }
   if (upstreamFailure) {
     await writeUpstreamFailureResponse(upstreamFailure, {
       identity,
@@ -5817,7 +5853,8 @@ async function writeLucySemanticResponse(
         upstreamHttpStatus,
         options.detailAdaptation,
         options.budgetAutoEscape,
-        identity.workloadClass
+        identity.workloadClass,
+        options.queryGuardWarning
       );
     };
 
@@ -6652,6 +6689,8 @@ async function handlePostTraced(
   // Spec 20261107 D6 —— 行策略谓词会在下面被前插进 filters。先快照**原始用户
   // filter**，next_step 只回显它（且去值），策略谓词与强制表达式一律不出现。
   let originalUserFilters: unknown;
+  let queryGuardWarning: QueryGuardWarning | undefined;
+  let guardConnectionIdForCircuit = "";
   // P0-4 —— 改写前完整口径快照＋门禁当拍 pin 证据（随请求携带，禁止响应期重读）。
   let argsBeforeRewrite: Record<string, unknown> | undefined;
   let requestPinnedCaliber: RequestPinnedCaliberEvidence | undefined;
@@ -10371,6 +10410,157 @@ async function buildDenialRepairPayload(
     const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) ? toolArgs as Record<string, unknown> : {};
     const useMetaPool = toolName === "lucy_read_source";
     const workloadClass = resolveWorkloadClass(identity.workloadClass);
+    const guardRefs = toolName === "lucy_query"
+      ? await extractSourceRefs(toolName, toolArgs).catch(() => [] as SourceRef[])
+      : [];
+    const guardConnectionId =
+      guardRefs[0]?.connectionId ??
+      (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "");
+    guardConnectionIdForCircuit = guardConnectionId;
+    if (toolName === "lucy_query") {
+      const guardDecision = await evaluateQueryGuard({
+        projectRoot: await resolveProjectRoot(),
+        refs: guardRefs,
+        filters: originalUserFilters
+      });
+      if (guardDecision.action === "deny") {
+        if (activeBudgetTicket) {
+          await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
+        }
+        const reason = "missing_required_filter";
+        const responseBody = JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            isError: true,
+            content: [{
+              type: "text",
+              text: `Access denied: ${reason}; source=${guardDecision.source}; required=${guardDecision.requiredFilterColumns.join(",")}${guardDecision.recommendedWindowHint ? `; hint=${guardDecision.recommendedWindowHint}` : ""}`
+            }],
+            data: {
+              reason,
+              retryable: true,
+              source: guardDecision.source,
+              requiredFilterColumns: guardDecision.requiredFilterColumns,
+              ...(guardDecision.recommendedWindowHint
+                ? { recommendedWindowHint: guardDecision.recommendedWindowHint }
+                : {})
+            },
+            _meta: {
+              lucy: {
+                reason,
+                retryable: true,
+                source: guardDecision.source,
+                requiredFilterColumns: guardDecision.requiredFilterColumns,
+                ...(guardDecision.recommendedWindowHint
+                  ? { recommendedWindowHint: guardDecision.recommendedWindowHint }
+                  : {})
+              }
+            }
+          }
+        });
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        if (!requestAuditWritten) {
+          recordRequestAudit({
+            ts: new Date().toISOString(),
+            userId: identity.userId,
+            client: identity.client,
+            tool: toolName,
+            tables: queryTables.length > 0 ? queryTables : undefined,
+            argsSummary,
+            ...queryMeta,
+            outcome: "denied",
+            decisionReason: reason,
+            errorDetail: `${reason}:source=${guardDecision.source}`,
+            durationMs: Date.now() - start,
+            responseBytes: Buffer.byteLength(responseBody),
+            requestId,
+            ...requestMeta,
+            ...(await auditMeta(identity, reason))
+          }, guardRefs);
+        }
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason,
+          policySource: "other"
+        });
+        return;
+      }
+      if (guardDecision.warning) queryGuardWarning = guardDecision.warning;
+    }
+    if (guardConnectionId) {
+      const circuit = getConnectionCircuitBreaker().allowRequest(guardConnectionId);
+      if (!circuit.allowed) {
+        if (activeBudgetTicket) {
+          await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
+        }
+        const reason = "source_circuit_open";
+        const responseBody = JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            isError: true,
+            content: [{ type: "text", text: `Access denied: ${reason}; connection=${guardConnectionId}; retry_after_ms=${circuit.retryAfterMs}` }],
+            data: { reason, retryable: true, retryAfterMs: circuit.retryAfterMs, sourceConnectionId: guardConnectionId },
+            _meta: {
+              lucy: {
+                reason,
+                retryable: true,
+                retryAfterMs: circuit.retryAfterMs,
+                capacityScope: "connection",
+                sourceConnectionId: guardConnectionId
+              }
+            }
+          }
+        });
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        if (!requestAuditWritten) {
+          recordRequestAudit({
+            ts: new Date().toISOString(),
+            userId: identity.userId,
+            client: identity.client,
+            tool: toolName,
+            tables: queryTables.length > 0 ? queryTables : undefined,
+            argsSummary,
+            ...queryMeta,
+            outcome: "denied",
+            decisionReason: reason,
+            errorDetail: `${reason}:connection=${guardConnectionId}`,
+            durationMs: Date.now() - start,
+            responseBytes: Buffer.byteLength(responseBody),
+            requestId,
+            ...requestMeta,
+            ...(await auditMeta(identity, reason))
+          }, guardRefs);
+        }
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason,
+          policySource: "rate_limit"
+        });
+        return;
+      }
+    }
     const workloadGate = useMetaPool
       ? getMcpExecutionCapacity().tryAcquireIntegrationBorrow({ agentId: identity.userId, workloadClass })
       : null;
@@ -11233,7 +11423,9 @@ async function buildDenialRepairPayload(
         budgetTicket: activeBudgetTicket,
         budgetAutoEscape: budgetAutoEscapes.length > 0
           ? { applied: true, rounds: budgetAutoEscapes }
-          : undefined
+          : undefined,
+        queryGuardWarning,
+        connectionId: guardConnectionIdForCircuit
       }
     );
     return;
@@ -11834,6 +12026,19 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   );
   getMcpMetaExecutionCapacity().configure(resolveMetaCapacityLimits());
   getUpstreamBodyBudget().configure(resolveUpstreamBodyCaps());
+  let stopCapacityWatcher: (() => void) | undefined;
+  if (process.env.NODE_ENV !== "test") {
+    void resolveProjectRoot()
+      .then((root) => {
+        stopCapacityWatcher = startConnectionCapacityWatcher(root);
+      })
+      .catch((error) => {
+        console.warn(
+          "[mcp-capacity] failed to start per-connection capacity watcher:",
+          error instanceof Error ? error.message : error
+        );
+      });
+  }
   buildBasicInstructions(); // 预热进程级基础指引：降级路径只同步取值。
   const ledger = options.ledger ?? new ReleaseLedger();
   const skillsPassthroughEnabled = skillsPassthroughRequested();
@@ -12285,6 +12490,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
   });
 
+  server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };
 }
 

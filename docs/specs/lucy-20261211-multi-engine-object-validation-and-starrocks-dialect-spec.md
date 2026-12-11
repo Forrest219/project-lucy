@@ -3,18 +3,27 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0246 多引擎对象名校验与 StarRocks 方言兼容加固 Spec |
-| 文档类型 / 版本 | 产品功能合同（多引擎兼容与发布校验加固）／**v0.3-draft** |
+| 文档类型 / 版本 | 产品功能合同（多引擎兼容与发布校验加固）／**v1.0（终稿）** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心止血） |
 | 功能编号 / 优先级 | **REQ-0246**／**P1** |
-| 阶段 | S1 |
-| 状态 | S1｜v0.3-draft 草案（2026-12-11 第 1、2 轮对抗性评审后修订；R1 3 P0／9 P1／8 P2 与 R2 2 P0／5 P1／10 P2 已回写；终稿未确权；未获开发授权；禁止改运行代码；目标列车 v0.42.0） |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0 开发中（2026-12-12 委托人明示授权多 Agent 开发、Docker 构建与测试、目标 S5；授权记录 [2026-12-12-req0246-s3-development-authorization](../reviews/2026-12-12-req0246-s3-development-authorization.md)；两项硬前置转为 S5 收口证据；S5 未收口；≠ 可上线） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P2-1 SQL Server 缺 `dbo` 30 次；P2-2 StarRocks 中文列名与括号语法报错 37 + 26 次） |
 | 关联合同 | [SQL Server 表身份对齐](lucy-20261030-sqlserver-table-identity-spec.md) · [SQL Server 通用连接认证](lucy-20261206-sqlserver-connection-full-loop-spec.md) · [StarRocks R1 支持计划](starrocks-r1-support-plan.md) · [语义源字段暴露](lucy-20261107-semantic-source-field-exposure-spec.md) |
 | 需求正文 | [REQ-0246](../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) |
 | 配套 Plan | [lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md](../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) |
-| 对抗性评审 | [R1（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r2.md) |
+| 对抗性评审 | [R1（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3（2026-12-11，只读·终局）](../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../reviews/2026-12-12-req0246-s3-development-authorization.md) |
 
-## 评审后修订摘要（v0.1 → v0.3）
+## 终稿确权
+
+- 确权记录：[2026-12-12-req0246-s2-final-confirmation.md](../reviews/2026-12-12-req0246-s2-final-confirmation.md)。
+- 确权范围：本 Spec v1.0 全文与配对 Plan v1.0；不包含任何运行代码、KTX 源码或存量语义 YAML 的自动改写。
+- 证据等级：三轮 Codex CLI 只读对抗性评审（R1 BLOCK 3 P0／9 P1／8 P2；R2 BLOCK 2 P0／5 P1／10 P2；R3 PASS WITH FINDINGS 0 P0／1 P1／12 P2）＋静态源码可行性核对；不含运行时 Docker／UAT 证据。
+- **S3 生效条件（两项硬前置，未完成不得开发授权）**：① 样本补采回填 D2/D4 词表（StarRocks `Unexpected input '('` 3–5 条、SQL Server 中文 lcid 208 原文、KTX MCP 错误信封样本）；② KTX `known_schemas` 连接级未知键容错实查（不可容忍时回退 `config/known-schemas.yaml`）。若采样推翻现有词表，按变更流程修订本 Spec D2/D4 后再进入开发。
+- 开发授权（S3）仍需委托人单独发放；本确权不构成开发授权，也不构成上线放行。
+- 开发授权：2026-12-12 委托人明示授权 S3（多 Agent 开发、Docker 构建镜像、完成测试、推进 S5）；授权记录 [2026-12-12-req0246-s3-development-authorization](../reviews/2026-12-12-req0246-s3-development-authorization.md)。两项硬前置作为 S5 收口证据，不阻塞开发启动。
+
+## 评审后修订摘要（v0.1 → v0.4）
 
 v0.3 不改变两个刚性功能的范围，只把两轮红队评审暴露的合同漏洞补成可执行、可验收的条文：
 
@@ -36,6 +45,11 @@ v0.3 不改变两个刚性功能的范围，只把两轮红队评审暴露的合
 - **R2-6（P1）** 结构化错误码通道升级为开工前置实查；无结构化码时按采样受控词表或显式不归因，SC-02 措辞消歧。
 - **R2-7（P1）** 写死方言命中的 `recovery.action`（D2=handoff、D4=fix_input）与 `withRecovery` 合并规则，保留 traceId 与 `_meta.lucy.recovery.hint` 镜像。
 - **R2-8–R2-17（P2）** 统一引擎解析、`failureDimension` 一致性、warning 投放通道、反引号载体补全、信封锚点、内置 schema 常量、探针预算/缓存、回滚开关、`mssql` 认定、指令口径。
+
+### v0.3 → v0.4（R3）
+
+- **R3-1（P1）** D2 归因增加与 D1 同源的 `knownSchemas`／段数交叉核对：三段名、或首段∈`knownSchemas` 的两段名一律不命中 `sqlserver_missing_schema`；结构化 208 仅在“无文本形态反证”时归因；SC-02 增加两个反例并消歧“无论文本语言”。
+- **R3-2–R3-12（P2）** 五入口窗口改述为“各入口发布互斥临界区”；`resolveConnectionEngine` 的 mssql 归一表述与 L1 签名；错误指纹定义与按键串行化；warning 项形状；StarRocks 回滚开关；SC-10 代码镜像行；标识符字符集；错误信封路径；单次发布聚合预算；guidance 文案与过滤词取齐。
 
 ## 交互合同豁免
 
@@ -98,7 +112,7 @@ New terms:
 
 **统一引擎解析（R2-8）**
 
-- 新增单一纯函数 `resolveConnectionEngine(conn)`（建议 `webui/server/semantic-table-name.ts`），语义与 `connectionEngine` 一致：显式 `engine`／`dialect`／`database_engine` 优先；否则按 `driver` 子串归一（`sqlserver`／`mssql` → `sqlserver`，`starrocks`／`starrocks-mysql` → `starrocks`，`doris`／`apache-doris` → `doris`）。
+- 新增单一纯函数 `resolveConnectionEngine(conn)`（建议 `webui/server/semantic-table-name.ts`）：显式 `engine`／`dialect`／`database_engine` 优先；否则按 `driver` 子串归一（`sqlserver`／`mssql` → `sqlserver`，`starrocks`／`starrocks-mysql` → `starrocks`，`doris`／`apache-doris` → `doris`）。除 `driver: mssql` 归一为 `sqlserver` 外，其余语义与 `connectionEngine` 一致；`detectL1QueryBindWarnings` 入参改为 `conn`（或解析后的 engine），不得只传 `driver`。
 - D1、`detectL1QueryBindWarnings`、D3、D4 必须共用该函数；不得各自用 driver 子串另立判定。`isSqlServerDriver` 仅保留给 REQ-0196 展示对齐，不参与本条门禁。
 
 **对象名形态矩阵**
@@ -132,7 +146,7 @@ New terms:
 
 **五个发布/写入入口（R2-1）**
 
-校验必须在各入口的 `withPublishCoordinator` 窗口内、`openPromotingContentRelease` 之前（preview/build 阶段）执行；被拒绝的发布不得留下 `promoting` 残留或 recovery journal：
+校验必须在各入口的发布互斥临界区内执行（`writeSourcePatch`／`writeSourceYamlImport`／`writeSchemaManifestAppend` 的 `withPublishCoordinator`；`semantic-assets` 的 publish-workbench lock；batch staging 预检＋经 assets 发布），且必须先于 `openPromotingContentRelease`／`createRecoveryJournal`（preview/build 阶段）；被拒绝的发布不得留下 `promoting` 残留或 recovery journal：
 
 1. `writeSourcePatch`（单表保存，`webui/server/semantic-layer.ts:961-976`）。
 2. `writeSourceYamlImport`（源表导入，`webui/server/semantic-layer.ts:1371-1385`）。
@@ -142,19 +156,20 @@ New terms:
 
 - **不可越权（R2-4）**：D1 拒绝由窗口门禁**无条件**执行；`acknowledgeQueryBindRisk` 只作用于 query-bind warning 族，不得放行 `SQLSERVER_SCHEMA_SEGMENT_MISSING`／`SQLSERVER_PHYSICAL_TABLE_REQUIRED`／`SQLSERVER_SCHEMA_VERIFICATION_UNAVAILABLE`。`SQLSERVER_SCHEMA_SEGMENT_MISSING` 不得加入 `QUERY_BIND_WARNING_CODES`。
 - **幂等**：对已落盘的未改动脏文件重复发布仍拒绝，禁止“重发即洗白”。
-- **回滚开关（R2-15）**：`LUCY_SQLSERVER_TABLE_IDENTITY_GATE` 默认开启；仅用于紧急回滚，关闭时审计记录 `gate_disabled` 并在发版说明登记。
+- **回滚开关（R2-15）**：`LUCY_SQLSERVER_TABLE_IDENTITY_GATE` 默认开启；仅用于紧急回滚，关闭时审计记录 `gate_disabled` 并在发版说明登记。StarRocks 静态门禁与运行时提示对称使用 `LUCY_STARROCKS_DIALECT_GATE`（默认开启，关闭审计 `starrocks_gate_disabled`）；提示类字段本身不设逐条开关。
 
 **与 REQ-0126 的组合输出（F-01）**
 
 - 改写 `webui/server/semantic-query-bind.ts:222-228` 的 SQL Server 分支：两段名首段 ∈ `knownSchemas` → 不产生“期望两段”warning；两段名首段 ∉ `knownSchemas` → 不产生该 warning（拒绝由 D1 窗口门禁执行，见 R2-4）；三段名 → 不产生反向 warning。
 - Doris 分支（`engine === "doris"`）保持独立，不因本条改变。
-- warning 投放通道（R2-10）：各入口响应新增 `data.warnings: Array<{ code, message }>`；配置审计 `newSummary.warningCodes: string[]` 记录同一批 warning code。`SQLSERVER_AMBIGUOUS_TWO_PART` 必须在这两处可检索。
+- warning 投放通道（R2-10）：各入口响应新增 `data.warnings: Array<{ code, message }>`；append 路由既有 `{ code, file, hint }` 项与本项并存（混合形状，不重命名既有键）；配置审计 `newSummary.warningCodes: string[]` 记录同一批 warning code。`SQLSERVER_AMBIGUOUS_TWO_PART` 必须在这两处可检索。
 
 ### D2 SQL Server 运行时 `Invalid object name` 诊断归因
 
-- **结构化码优先（R2-6）**：新增 `extractUpstreamSqlServerErrorNumber(payload)`，依次检查 `result.error.data.errorNumber`／`number`／`sqlState`、`result.structuredContent.*`、`result.content[].text` 的 JSON。开工前置必须实查 KTX MCP 错误信封是否透出驱动级错误号；结论回填后方可 S2 终稿确权。
+- **结构化码优先（R2-6）**：新增 `extractUpstreamSqlServerErrorNumber(payload)`，依次检查 envelope `error.data.errorNumber`／`number`／`sqlState`、`result.structuredContent.*`、`result.content[].text` 的 JSON（JSON-RPC `result` 无 `error` 键，不得按 `result.error.*` 探测）。开工前置必须实查 KTX MCP 错误信封是否透出驱动级错误号；结论回填后方可发放 S3 开发授权（本 Spec 已 S2 终稿确权）。
+- **与 D1 的交叉核对（R3-1）**：命中 208 或文本兜底前，若能从错误文本提取对象名，则按 D1 同源 `knownSchemas` 缓存核对——三段名、或首段∈`knownSchemas` 的两段名，一律**不**打 `sqlserver_missing_schema`（退回泛化 `upstream_error`）；结构化 208 仅在“无文本形态反证”时归因。
 - 文本兜底：仅当无结构化码时启用；解析引号内对象名并确认**恰好两段**，且排除含方括号的段形态；三段名报错（如 `Invalid object name 'db.schema.t'`）不得命中 `sqlserver_missing_schema`。
-- 本地化：若结构化码为 208，则无论文本语言均归因；若既无结构化码、文本又不命中采样得到的受控中文 208 形态，则退回泛化 `upstream_error`，不猜测。P4 判据仅对“可归因样本”成立。
+- 本地化：若结构化码为 208，则无论文本**语言**均归因（语言维度；形态维度仍受 R3-1 交叉核对约束）；若既无结构化码、文本又不命中采样得到的受控中文 208 形态，则退回泛化 `upstream_error`，不猜测。P4 判据仅对“可归因样本”成立。
 - **recovery 形状（R2-7）**：命中后保持 `ok: false`，不静默重试改表；`data.recovery` 为 `{ owner: "governance", action: "handoff", phase: "executing", executionStatus: "failed", traceId, hint }`；`data.retryable = false`；镜像 `_meta.lucy.recovery.hint` 与 `_meta.lucy.retryable`。
 - `withRecovery` 合并规则：若方言处理器先写入 `data.recovery`，`withRecovery` 必须保留既有 recovery 并仅补缺省字段，不得整体覆盖；若未写入，则先构建完整 recovery 再附加 hint。`traceId` 必须保留。
 - 审计：`decision_reason`／`reason_param` 固定为 `upstream_dialect_error:sqlserver_missing_schema`；`reason_code=upstream_error`；`error_category=upstream_failed`；`failureDimension` 固定为“用法与语义”（R2-9，方言标签优先于 `isFilterPushdownText` 文本复测）。
@@ -179,7 +194,7 @@ New terms:
 }
 ```
 
-- **边界（R2-10）**：`nonAsciiColumns` 最多 50 项、序列化后 ≤ 4 KiB；`guidance` ≤ 512 字节；超限按稳定顺序截断并保留计数（`truncated: true`，可选）。
+- **边界（R2-10）**：`nonAsciiColumns` 最多 50 项、序列化后 ≤ 4 KiB；`guidance` ≤ 512 字节；超限按稳定顺序截断并保留计数（`truncated: true`，可选）。`guidance` 文案与过滤词取齐：仅声称“非 ASCII/空白/特殊符号列名”，不声称覆盖 ASCII 保留字或含点列名。
 - 注入点必须在 trim 之后；trimmed 载荷仍含 hint；fail-closed `FIELD_EXPOSURE_UNAVAILABLE` 形态在 `result.detail.dialectHint` 保留固定提示（不含列名清单），并新增该 additive `detail` 键。
 - 纯 MySQL 连接不得出现任何 `dialect`／`dialectHint` 键；与 REQ-030-012 的字段暴露合同衔接，SC-03 必须覆盖该反例。
 
@@ -198,10 +213,10 @@ New terms:
 - `Unexpected input '('` → `upstream_dialect_error:starrocks_unexpected_paren`，`retryable: true`，hint 提示“检查括号/函数写法，改用简单单层聚合或 StarRocks 标准函数”。
 - 标识符词法错 → `upstream_dialect_error:starrocks_identifier_quote`，`retryable: true`，hint 提示“中文列名请用反引号包裹”。
 - 执行顺序：D4 分类先于/独立于过滤下推守卫（`webui/server/proxy/question-experience.ts:1546-1552`、`mcp-proxy.ts:5963-6010`）；命中方言错误时不得替换为“过滤条件下推”hint；`classifyFailure` 必须优先识别 `upstream_dialect_error:*` 并返回“用法与语义”。
-- **重试收敛（R2-5）**：按问询作用域计数，键为 `identityId + turnScope + connectionId + sourceName + 归一化错误指纹`：
+- **重试收敛（R2-5）**：按问询作用域计数，键为 `identityId + turnScope + connectionId + sourceName + 方言 subtype 指纹`（指纹＝`sqlserver_missing_schema`／`starrocks_unexpected_paren`／`starrocks_identifier_quote` 之一；同 subtype 同 turn 合并计数）：
   - 有 `turnId` → `turn:<turnId>`；无 `turnId` → `scope:<credential/session>`（与 `QuestionBudget.scopeKeyFor` 同语义，`webui/server/proxy/question-experience.ts:559-563`）；
   - 每键最多注入 2 次完整 hint；第 3 次返回 `retryable: false` 与固定治理方提示；
-  - 进程内 LRU（≤1024 键）、TTL 30 分钟；单实例假设与 QuestionBudget D-24 一致；跨身份隔离；
+  - 进程内 LRU（≤1024 键）、TTL 30 分钟；单实例假设与 QuestionBudget D-24 一致；跨身份隔离；同键计数按 `QuestionBudget` D-24 口径串行化（并发下不得出现第 3 次仍返回完整 hint 的越界）；
   - 命中后 `data.recovery` 形状为 `{ owner: "asker", action: "fix_input", phase: "executing", executionStatus: "failed", traceId, hint }`；`data.retryable` 与 `_meta.lucy.retryable` 同步；`_meta.lucy.recovery.hint` 镜像。
 - 不在代理层用正则改写用户 SQL；若确认是 KTX 编译器缺陷，归档样本并转 KTX 上游 Issue，代理层只做提示止血。
 
@@ -296,20 +311,20 @@ function dialectHintFor(identity, turnId, credentialScope, connId, sourceName, f
 | 编号 | 验收条款 | 验证方式 |
 |---|---|---|
 | **SC-01** | SQL Server 对象名矩阵：两段脏名（`BIDM.dm_app_test_voucher_sum`）拒绝并返回 `SQLSERVER_SCHEMA_SEGMENT_MISSING`＋三段名建议；两段已知 schema（`dbo.orders`）放行并在 `data.warnings` 与 `newSummary.warningCodes` 返回 `SQLSERVER_AMBIGUOUS_TWO_PART`；三段点分名（`BIDM.dbo.t`）放行；单段/四段/临时表/方括号名返回 `SQLSERVER_OBJECT_NAME_INVALID`；`acknowledgeQueryBindRisk:true` 不得放行脏名；修正为三段名后同一响应**不得**出现“期望两段”反向 warning。 | 单测＋集成测试 |
-| **SC-02** | SQL Server 运行时归因：模拟 208／`Invalid object name 'BIODS.uss_instance_info'`，`lucy_query` 保持失败并给出固定 hint；`data.recovery` 同时含 `action="handoff"`、`traceId`、`hint`，`data.retryable=false`，`_meta.lucy.recovery.hint` 与 `_meta.lucy.retryable` 镜像；审计 `decision_reason=upstream_dialect_error:sqlserver_missing_schema`、`reason_code=upstream_error`、`error_category=upstream_failed`、`failureDimension=用法与语义`；三段名报错不得命中；无结构化码且不命中受控中文形态时退回泛化 `upstream_error`。 | 单测 |
+| **SC-02** | SQL Server 运行时归因：模拟 208／`Invalid object name 'BIODS.uss_instance_info'`，`lucy_query` 保持失败并给出固定 hint；`data.recovery` 同时含 `action="handoff"`、`traceId`、`hint`，`data.retryable=false`，`_meta.lucy.recovery.hint` 与 `_meta.lucy.retryable` 镜像；审计 `decision_reason=upstream_dialect_error:sqlserver_missing_schema`、`reason_code=upstream_error`、`error_category=upstream_failed`、`failureDimension=用法与语义`；三段名报错不得命中；**三段名＋208 不得命中**；**首段∈`knownSchemas` 的合法两段名＋208 不得命中**（退回泛化 `upstream_error`）；无结构化码且不命中受控中文形态时退回泛化 `upstream_error`。 | 单测 |
 | **SC-03** | StarRocks 方言提示：`starrocks`／`starrocks-mysql` 源返回 `dialect` 与 `dialectHint.nonAsciiColumns`；**被字段暴露裁剪的中文列不得出现在任何形态的 hint 中**（成功、trimmed、fail-closed 三形态）；纯 MySQL 源无任何 dialect 键；`nonAsciiColumns` ≤50 项且 ≤4 KiB；fail-closed 在 `result.detail.dialectHint` 给固定提示且无列名清单。 | 单测＋集成测试 |
 | **SC-04** | StarRocks 运行时分类：`Unexpected input '('` 与标识符词法错返回 `retryable:true`＋对应 hint；`data.recovery.action="fix_input"` 且保留 traceId；同错误指纹第 3 次返回 `retryable:false`＋治理方提示；跨问询计数重置、跨身份隔离、无 turnId 走声明的回退作用域；报错文本同时满足 `AS field`＋`STRUCT(` 时仍返回方言归因而非过滤下推 hint；审计 `failureDimension` 不为“过滤条件下推”。 | 单测＋集成测试 |
 | **SC-05** | StarRocks 静态反引号：覆盖 Manifest `columns[].expr`、overlay `columns[].expr`、`measures[].expr`、`segments[].expr`、`joins[].on`、`joins[].expr`；合法 ` `` ` 转义放行；未闭合拒绝 `STARROCKS_IDENTIFIER_QUOTE_UNCLOSED` 并指明 sourceName＋字段名。 | 单测 |
 | **SC-06** | `knownSchemas` 自污染反例：`enabled_tables` 含 `BIDM.dm_x`、live `sys.schemas` 不含 `BIDM` 时，仍拒绝且断言 `knownSchemas` 不含 `bidm`；枚举失败且无显式白名单时返回 `SQLSERVER_SCHEMA_VERIFICATION_UNAVAILABLE`；`known_schemas`（或回退 `config/known-schemas.yaml`）显式白名单可放行；含该键的 ktx.yaml 被 KTX 正常加载；探针悬挂时在 10s 预算内拒绝且锁及时释放。 | 单测＋集成测试 |
 | **SC-07** | SQL Server 缺省 `table:`：新建表追加（`POST /api/schema-manifests/:conn/:schema/tables`）未填 `table:` 时返回 `SQLSERVER_PHYSICAL_TABLE_REQUIRED`（dryRun 与正式写入同拒），不得静默生成 `${schema}.${table}`；三段名追加放行并与启用表闭环。 | 单测＋集成测试 |
-| **SC-08** | 五入口一致性：`writeSourcePatch`、`writeSourceYamlImport`、`writeSchemaManifestAppend`、`semantic-batch-service` staging/publish、`semantic-assets` 上传/发布对同一脏名全部拦截、同一错误码；被拒发布无 `promoting` 残留、无 journal；并发双发均拒绝；未改动脏文件重复发布仍拒绝；`LUCY_SQLSERVER_TABLE_IDENTITY_GATE=0` 时审计记录 `gate_disabled`。 | 集成测试 |
+| **SC-08** | 五入口一致性：`writeSourcePatch`、`writeSourceYamlImport`、`writeSchemaManifestAppend`、`semantic-batch-service` staging/publish、`semantic-assets` 上传/发布对同一脏名全部拦截、同一错误码；被拒发布无 `promoting` 残留、无 journal；并发双发均拒绝；未改动脏文件重复发布仍拒绝；`LUCY_SQLSERVER_TABLE_IDENTITY_GATE=0` 时审计记录 `gate_disabled`；`LUCY_STARROCKS_DIALECT_GATE=0` 时审计记录 `starrocks_gate_disabled`；多连接冷缓存批量发布在声明的单次发布聚合预算内完成或拒绝。 | 集成测试 |
 | **SC-09** | 审计与提示安全：hint 为固定模板；`reason_param` 过 `redactAuditText` 且 ≤128 字节；`nonAsciiColumns`/`guidance` 不超上限；无凭据、堆栈、原始 SQL 或未脱敏中文列名回显。 | 单测 |
-| **SC-10** | 显式回归：`enabled-table-identity.test.ts`、`semantic-query-bind-guard.test.ts`、`mcp-proxy-audit-meta.test.ts`、`api.semantic-assets.publish.test.ts`、REQ-0196 `sqlserver-connection-full-loop` 套件全绿；`QUERY_BIND_DIALECT_HINT` 旧断言已按 D1 新语义改写并有 diff 清单；`data-qa-instructions.md` 重试口径与 D4 收敛一致。 | 既有 vitest＋UAT |
+| **SC-10** | 显式回归：`enabled-table-identity.test.ts`、`semantic-query-bind-guard.test.ts`、`mcp-proxy-audit-meta.test.ts`、`api.semantic-assets.publish.test.ts`、REQ-0196 `sqlserver-connection-full-loop` 套件全绿；`QUERY_BIND_DIALECT_HINT` 旧断言已按 D1 新语义改写并有 diff 清单；`data-qa-instructions.md` 重试口径与 D4 收敛一致，且 `mcp-proxy.ts` `staticCoreRuleLines` 内联镜像行同步更新（双载体 diff 清单）。 | 既有 vitest＋UAT |
 
 ## 5. 夹具档位声明
 
 - 最小充分档位：**`lean`**（本条涉及语义校验规则、元数据透出与错误分类，隔离 Docker `lean` 栈＋模拟/实机 SQL Server 与 StarRocks 错误样本即可完成全链路验收）。
-- 样本补采（硬前置）：至少 3–5 条 StarRocks `Unexpected input '('` 原始入参与 KTX 编译 SQL；至少 1 条 SQL Server 中文 lcid 下的 208 报错原文；至少 1 份 KTX MCP 错误信封样本（用于验证结构化错误号可达性）。采样结论回填 D2/D4 词表后才允许 S2 终稿确权。
+- 样本补采（S3 硬前置）：至少 3–5 条 StarRocks `Unexpected input '('` 原始入参与 KTX 编译 SQL；至少 1 条 SQL Server 中文 lcid 下的 208 报错原文；至少 1 份 KTX MCP 错误信封样本（用于验证结构化错误号可达性）。采样结论必须在 S3 开发授权前回填 D2/D4 词表；未回填不得开发，若采样推翻词表则按变更流程修订后再确权。
 
 ## 6. 边界与不做
 
@@ -352,3 +367,5 @@ function dialectHintFor(identity, turnId, credentialScope, connId, sourceName, f
 | v0.1-draft | 2026-12-11 初稿：承接生产工单 P2-1（SQL Server 缺 `dbo` 30 次）与 P2-2（StarRocks 中文列名与括号语法报错 63 次），定档 `v0.42.0`。 |
 | v0.2-draft | 2026-12-11 第 1 轮对抗性评审后修订：修复 3 P0、9 P1、8 P2；验收扩展为 SC-01–SC-10。 |
 | v0.3-draft | 2026-12-11 第 2 轮对抗性评审后修订：补齐第五发布入口（append）、`nonAsciiColumns` 与字段暴露求交、`known_schemas` KTX 键名实查、D1 不可 ack 越权、重试收敛作用域/键/回退、结构化错误码可达性、recovery.action 合并与 `_meta` 镜像；补 R2-8–R2-17 的 P2 条款。 |
+| v0.4-draft | 2026-12-11 第 3 轮（终局）对抗性评审后修订：R3-1 的 D2 交叉核对与 SC-02 双反例；五入口窗口改述、mssql 归一表述与 L1 签名、指纹/串行化、warning 形状、StarRocks 回滚开关、SC-10 代码镜像、标识符字符集、错误信封路径、单次发布聚合预算、guidance 文案取齐。 |
+| v1.0 | 2026-12-12 终稿定稿：冻结 R1–R3 全部裁决与 SC-01–SC-10；登记 S2 终稿确权记录与两项 S3 硬前置；不改变 v0.4 合同内容。 |

@@ -3,16 +3,16 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0208 大表查询护栏与按数据源故障隔离 Spec（Phase 1） |
-| 文档类型 / 版本 | 产品功能合同（稳定性与隔离加固）／**v0.4-draft** |
+| 文档类型 / 版本 | 产品功能合同（稳定性与隔离加固）／**v1.0** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心稳定性） |
 | 功能编号 / 优先级 | **REQ-0208**（原 `REQ-0175`）／**P0** |
-| 阶段 | S1 |
-| 状态 | S1｜v0.4-draft 草案（2026-12-11 Codex CLI 第 2 轮复核后修订；终稿待确权；未获开发授权；禁止改运行代码；目标列车 v0.42.0） |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0 开发授权已获得（2026-12-12 委托人授权多 Agent 开发、Docker 构建与 UAT；实施中；目标列车 v0.42.0） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P1-3 大表超时 129 次、P2-3 上游连接 `aborted` 81 次）＋ 2026-12-03 架构盘点 |
 | 关联合同 | [P1-82 MCP 数据面执行舱壁](lucy-20261124-mcp-data-plane-isolation-ha-spec.md) · [REQ-0119 交互保留槽与明细背压](lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [REQ-0222 Doris 外部 Hive 分区披露](lucy-20261209-doris-external-hive-partition-guard-spec.md) |
 | 需求正文 | [REQ-0208](../backlog/entries/REQ-0208-mcp-workload-source-isolation.md) |
 | 配套 Plan | [lucy-20261211-large-table-query-guard-and-source-isolation-plan.md](../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) |
-| 评审记录 | [2026-12-11 REQ-0149／REQ-0208 终稿确权评审](../reviews/2026-12-11-req0149-req0208-final-review.md)（含 Codex CLI 第 1 轮 R1–R14） · [开发授权申请](../reviews/2026-12-11-req0149-req0208-authorization-request.md) |
+| 评审记录 | [2026-12-11 REQ-0149／REQ-0208 终稿确权评审](../reviews/2026-12-11-req0149-req0208-final-review.md)（含 Codex CLI 第 1–3 轮 R1–R14／N1–N7；第 3 轮后订正未经复核） · [开发授权申请](../reviews/2026-12-11-req0149-req0208-authorization-request.md) |
 
 ## 交互合同豁免
 
@@ -134,7 +134,7 @@ function executeWithSourceIsolation(connectionName, fn):
 | **SC-01** | `query_guard` 元数据透出：在 `ktx.yaml` 连接级与源级配置 `query_guard` 的表经 `lucy_read_source` 返回 `queryGuard: {mode, requiredFilterColumns, recommendedWindowHint?}`（源级覆盖连接级）；未配置的表默认 `off` 且既有字段与响应快照兼容；非法配置（`mode` 非法、`required_filter_columns` 非字符串数组、负上限、`connectionLimit <= agent`）保存时 fail-closed 拒绝。 | 单测 |
 | **SC-02** | `require` 模式零上游拦截：对 `mode: require` 且声明 `required_filter_columns: ["dt", "cost_month"]` 的表发起无过滤 `lucy_query`，代理在 guard 阶段直接返回 `missing_required_filter`、`retryable: true`、`source` 与提示，上游 KTX 调用次数 = 0、连接／全局槽位计数不增加、问询预算不扣；补上 `dt` 过滤后正常执行；字符串／不可解析 filters 按保守拒绝处理；guard 拒绝不触发熔断。 | 单测＋隔离 Docker 实测 |
 | **SC-03** | `warn` 模式非阻断：`mode: warn` 下无过滤查询正常放行，只在 `_meta.lucy.queryGuard` 与 `data.next_step` 返回提示，结果数据与既有快照逐字节一致。 | 单测 |
-| **SC-04** | 按连接并发舱壁隔离（源 A 慢不拖垮源 B）：显式设置 `LUCY_MCP_AGENT_MAX_INFLIGHT=1` 且源 A `mcp_capacity.max_inflight=2`（满足 `agent < connectionLimit`）；使用 **3 个独立 MCP 身份** A1／A2／A3：A1、A2 各向源 A 发 1 条查询占满 connection=2，再由 A1 发第 3 条，确认快速返回既有 `question_budget_concurrency_exceeded` 且 `capacityScope=connection`／`sourceConnectionId=A` 正确；与此同时由 A3 向健康源 B 发送合法查询，100% 成功且 p95 延迟无显著劣化；源 A 结束后槽位 100% 归还（计数回 0）；写配置后 ≤5s 内覆写生效；`max_inflight <= agent` 时保存被拒绝；不得出现第二套连接计数或重复扣减。**单身份并发不得用于断言 connection scope**：`agent < connection` 不变量下，同一身份的 agent 检查必然先于 connection 饱和。 | 并发集成测试＋隔离 Docker 实测 |
+| **SC-04** | 按连接并发舱壁隔离（源 A 慢不拖垮源 B）：显式设置 `LUCY_MCP_AGENT_MAX_INFLIGHT=1` 且源 A `mcp_capacity.max_inflight=2`（满足 `agent < connectionLimit`）；使用 **3 个独立 MCP 身份** A1／A2／A3：A1、A2 各向源 A 发 1 条查询占满 connection=2，再由 **A3** 发第 3 条（A3 的 agent 槽尚未占用），确认快速返回既有 `question_budget_concurrency_exceeded` 且 `capacityScope=connection`／`sourceConnectionId=A` 正确；随后 A3 向健康源 B 发送合法查询（被拒探测不占槽），100% 成功且 p95 延迟无显著劣化；源 A 结束后槽位 100% 归还（计数回 0）；写配置后 ≤5s 内覆写生效；`max_inflight <= agent` 时保存被拒绝；不得出现第二套连接计数或重复扣减。**探测必须由具备 agent 余量的身份发出**：`agent < connection` 不变量下，A1／A2 已各自占满 agent 槽，由它们发第 3 条只会命中 `capacityScope=agent`，不可能命中 connection。 | 并发集成测试＋隔离 Docker 实测 |
 | **SC-05** | 按连接短期熔断与半开恢复：源 A 连续 5 次触发超时/连接 `aborted` 后进入 `source_circuit_open`（第 6 次毫秒级拒绝、不打上游）；同窗源 B 不受影响；冷却期满后同一连接只放行 1 个探测请求，收到完整上游响应即恢复正常；参数错误/ACL 拒绝/`missing_required_filter` 不得触发熔断；随机 `connectionId` 洪泛下状态表有界；错误分类矩阵五类（timeout／aborted／业务错／ACL／护栏拒绝）单测全绿。 | 单测＋集成测试 |
 | **SC-06** | 既有 `P1-82`、`REQ-0119`、`REQ-0222` 回归测试全绿，审计原因码正确归类。 | 既有 vitest 回归 |
 
@@ -146,6 +146,8 @@ function executeWithSourceIsolation(connectionName, fn):
 
 | 版本 | 变更 |
 |---|---|
+| v1.0 | 2026-12-12 终稿确权：Codex CLI 第 4 轮定向复核通过（N1 CLOSED，无 BLOCKER/HIGH），阶段 S1 → S2。未获开发授权。 |
+| v0.4-draft | 2026-12-11 Codex CLI 第 2 轮复核修订（N1–N7）：SC-04 的 connection-scope 探测改由具备 agent 余量的 A3 发出（A1／A2 已占满 agent 槽，探测只能命中 agent scope）；D2 统一 guard→熔断→单次 `tryAcquire` 与 `refundQueryAdmission` 退账；D3 写死刷新机制；D4 修正 open 模式鉴权与 `not_failed → still_gated` 依赖链；UAT 同步 3 身份编舞与 7 类现场。终稿待确权；未获开发授权。 |
 | v0.3-draft | 2026-12-11 Codex CLI 第 1 轮对抗性评审修订（R5–R14）：D1 明确 `queryGuard` 字段结构与非法配置 fail-closed；D2 固定 guard→熔断→舱壁顺序、拒绝路径预算退账；D3 写死 `fs.watch`＋5s TTL stat 刷新机制与 `max_inflight > agent` 约束；D4 收敛单一错误分类函数、定义半开成功判据；SC-01–SC-05 与 UAT LTG-04 同步。终稿待确权；未获开发授权。 |
 | v0.2-draft | 2026-12-11 终稿确权评审修订：D1 护栏配置从语义 overlay 移到 `ktx.yaml` 连接级（规避 KTX 未知键兼容风险）；D2 明确原始用户 filters 口径与保守解析；D3 改为复用既有 `McpExecutionCapacity` 的 `connection` 作用域，不新增第二套舱壁／环境变量／错误码；D4 增加有界状态与单飞半开；SC-01–SC-05 同步。终稿待委托人确权；未获开发授权。 |
 | v0.1-draft | 2026-12-11 初稿：将原 S0 概念条目 REQ-0208 具象化为 Phase 1 功能合同，承接生产工单 P1-3（大表超时护栏）与 P2-3（上游 `aborted` 按源隔离与熔断），定档 `v0.42.0`。 |

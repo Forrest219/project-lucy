@@ -4,24 +4,24 @@
 |---|---|
 | 文档名称 | REQ-0149／REQ-0208 开发授权申请 |
 | 文档类型 | Review（授权申请，待委托人明示） |
-| 版本 | v1.1 |
+| 版本 | v1.2 |
 | 日期 | 2026-12-11 |
 | 申请人 | KSXC CLI |
 | 委托人 | xingchen |
 | 依据 | [终稿确权评审记录](2026-12-11-req0149-req0208-final-review.md) · [REQ-0149 Spec v0.4-draft](../specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md) · [REQ-0208 Spec v0.4-draft](../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) |
-| 当前阶段 | 两条均为 **S1｜v0.4-draft 草案；终稿待确权；未获开发授权** |
+| 当前阶段 | 两条均为 **S2｜v1.0 终稿已确权（2026-12-12 Codex CLI 第 4 轮定向复核通过）；未获开发授权** |
 | 申请目标 | **S1 → S2（终稿确权）→ S3（开发授权已获得）** |
 
 ## 1. 申请事项
 
 请委托人针对本批两个 P0 分别给出两项明示：
 
-1. **终稿确权（S1 → S2）**：确认 v0.4-draft 的 Spec／Plan 为定稿，评审发现 R1–R14（含第 2 轮 N1–N7）的处置可接受。
-2. **开发授权（S2 → S3）**：授权按 v0.4-draft 的 Plan 修改运行代码，并执行隔离 Docker `lean` 的 Day-0 验证。
+1. **终稿确权（S1 → S2）**：已完成（Codex CLI 第 4 轮定向复核通过，v1.0 终稿已确权）。
+2. **开发授权（S2 → S3）**：授权按 v1.0 的 Plan 修改运行代码，并执行隔离 Docker `lean` 的 Day-0 验证。
 
 可直接回复（示例）：
 
-> 确认 REQ-0149、REQ-0208 的 v0.4-draft 定稿；授权开发，按 Plan 落地并跑 UAT Day-0。
+> 授权 REQ-0149、REQ-0208 开发，按 v1.0 Plan 落地并跑 UAT Day-0。
 
 未收到上述明示前，两条保持 `S1`，不得修改运行代码。
 

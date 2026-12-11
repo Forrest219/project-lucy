@@ -104,6 +104,34 @@ afterEach(async () => {
 });
 
 describe("validate gate + staging GC", () => {
+  it("rejects overlay-only business fields inside tables[*] entries", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const app = await buildFreshServer();
+    await app.ready();
+    const manifestWithMeasures = `tables:
+  international_country_metrics:
+    table: chatbi.ai_metric_international_country_daily
+    measures:
+      - name: dau
+        expr: sum(dau)
+    columns:
+      - name: date
+        type: time
+`;
+    const response = await request(app.server)
+      .post("/api/semantic-assets/validate")
+      .send({ files: [{ filename: "chatbi.yaml", content: manifestWithMeasures }] })
+      .expect(200);
+    expect(response.body.data.valid).toBe(false);
+    expect(response.body.data.errors.map((error: { code: string }) => error.code)).toContain(
+      "OVERLAY_FIELD_IN_MANIFEST"
+    );
+    expect(response.body.data.errors[0].message).toContain("international_country_metrics");
+    await app.close();
+  });
+
   it("builds a staging project under .ktx-ui/staging/semantic-publish/<id>/ without copying .ktx/secrets/**", async () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;

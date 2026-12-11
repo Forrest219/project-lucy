@@ -15,6 +15,7 @@ import type { readLiveTables as readLiveTablesFn } from "./live-tables";
 import type { readSchemaColumns as readSchemaColumnsFn } from "./schema-structure";
 import type { readConnections as readConnectionsFn } from "./project";
 import type { SemanticTableIdentity } from "./semantic-identity";
+import { resolveConnectionEngine, type ConnectionEngineSource } from "./semantic-table-name";
 
 export const QUERY_BIND_WARNING_CODES = [
   "QUERY_BIND_REF_UNKNOWN",
@@ -171,17 +172,39 @@ function resolvePhysicalTableRef(
   return { schema, tableName, qualified: tableRef, segments: parts.length };
 }
 
-function engineToken(driver: string | undefined): string {
-  const d = (driver ?? "").toLowerCase();
-  if (d.includes("sqlserver") || d.includes("mssql")) return "sqlserver";
-  if (d.includes("doris")) return "doris";
-  return d;
+/**
+ * REQ-0246 D1 — `QUERY_BIND_DIALECT_HINT` 新语义。
+ *
+ * SQL Server 的「两段/三段」期望提示已由 D1 发布窗口门禁接管：
+ * - 两段名首段 ∈ knownSchemas：放行（D1 产生 `SQLSERVER_AMBIGUOUS_TWO_PART` warning）；
+ * - 两段名首段 ∉ knownSchemas：由 D1 门禁拒绝（`SQLSERVER_SCHEMA_SEGMENT_MISSING`）；
+ * - 三段名：放行。
+ * 因此 SQL Server 分支不再产生任何「期望两段」的 `QUERY_BIND_DIALECT_HINT`，
+ * 避免与 D1 语义相反的误导。Doris 分支保持独立不变。
+ *
+ * 引擎解析统一走 `resolveConnectionEngine`（入参优先 `conn`／`engine`，
+ * `driver` 仅作向后兼容回退）。
+ */
+function resolveQueryBindEngine(input: {
+  conn?: ConnectionEngineSource | null;
+  engine?: string;
+  driver?: string;
+}): string | undefined {
+  if (input.engine) return input.engine.trim().toLowerCase();
+  if (input.conn) return resolveConnectionEngine(input.conn);
+  if (input.driver) return resolveConnectionEngine({ driver: input.driver });
+  return undefined;
 }
 
 export function detectL1QueryBindWarnings(input: {
   identity: SemanticTableIdentity;
   manifestTable: Record<string, unknown>;
   overlay: Record<string, unknown> | null;
+  /** REQ-0246 — 连接配置（优先）；用于统一引擎解析。 */
+  conn?: ConnectionEngineSource | null;
+  /** REQ-0246 — 已解析引擎（与 `conn` 二选一）。 */
+  engine?: string;
+  /** 兼容既有调用：仅传 driver 时按 `resolveConnectionEngine` 归一。 */
   driver?: string;
   importDroppedKeys?: string[];
 }): QueryBindCheckReason[] {
@@ -217,15 +240,10 @@ export function detectL1QueryBindWarnings(input: {
   }
 
   const physical = resolvePhysicalTableRef(input.overlay, input.manifestTable, input.identity);
-  const engine = engineToken(input.driver);
+  const engine = resolveQueryBindEngine(input);
   if (physical) {
-    if (engine === "sqlserver" && physical.segments !== 2) {
-      reasons.push({
-        code: "QUERY_BIND_DIALECT_HINT",
-        message: `SQL Server 连接期望两段物理表名（schema.table），当前为 ${physical.segments} 段：${physical.qualified}`,
-        severity: "warning"
-      });
-    }
+    // REQ-0246 D1：SQL Server 的段数提示移至发布窗口门禁（不可被 ack 越过），
+    // 本处不再产生与 D1 语义相反的「期望两段」warning。
     if (engine === "doris" && physical.segments === 2) {
       reasons.push({
         code: "QUERY_BIND_DIALECT_HINT",
