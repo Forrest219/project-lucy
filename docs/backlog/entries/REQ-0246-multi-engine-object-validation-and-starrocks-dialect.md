@@ -8,7 +8,7 @@
 | 优先级 | P1（`v0.42.0` 生产止血与多引擎兼容核心） |
 | 阶段 | S1（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.42.0` |
-| 关联制品 | [Spec](../../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [Plan](../../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) |
+| 关联制品 | [Spec](../../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [Plan](../../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) · [R1](../../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2](../../reviews/2026-12-11-req0246-adversarial-review-r2.md) |
 | 授权边界 | 入池与起草 Spec 不等于终稿确权，不等于开发授权。未获开发授权前禁止改运行代码 |
 
 ## 来源与背景

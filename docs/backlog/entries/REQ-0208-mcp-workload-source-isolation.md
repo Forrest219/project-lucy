@@ -9,7 +9,7 @@
 | 优先级 | P0（`v0.42.0` 生产稳定性核心；原 P1 架构盘点建议，2026-12-11 结合生产工单 P1-3／P2-3 提级并具象化 Phase 1） |
 | 阶段 | S1（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.42.0` |
-| 关联制品 | [Spec](../../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan](../../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) |
+| 关联制品 | [Spec v0.4-draft](../../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan v0.4-draft](../../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) · [终稿确权评审](../../reviews/2026-12-11-req0149-req0208-final-review.md) · [UAT 套件](../../qa/uat/suites/large-table-query-guard/suite.md) |
 | 授权边界 | 入池与起草 Spec 不等于终稿确权，不等于开发授权。未获开发授权前禁止改运行代码 |
 
 ## 来源与背景
