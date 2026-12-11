@@ -1,18 +1,18 @@
-# Lucy v0.50 WebUI 轻量指标清单与 Excel 迁移 Spec（Spec 02）
+# Lucy v0.43 WebUI 轻量指标清单与 Excel 迁移 Spec（Spec 02）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | 功能 Spec（v0.50 指标清单套件 2/4） |
+| 文档类型 | 功能 Spec（v0.43 指标清单第一批 2/4） |
 | 稳定 ID | REQ-0241（[需求正文](../backlog/entries/REQ-0241-metric-catalog-webui-and-csv-import.md)） |
 | 版本 | v1.0 |
 | 日期 | 2026-12-11 |
 | 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-11 委托人授权 Wave 1 在独立分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`；`/metrics` 导航 IA 已独立确认，Q1–Q6 已通过）；≠ 功能合同收口；≠ 可上线 |
-| 目标版本 | v0.50.0（P0 核心能力·Wave 1） |
+| 状态 | S3｜开发授权已获得（2026-12-12 委托人定档：Wave 1 随 0.43 第一批发布；在独立分支 `feat/0.43-metric-catalog` 实施与验证，禁止合入 `lucy-v0.42`；`/metrics` 导航 IA 已独立确认，Q1–Q6 已通过）；≠ 功能合同收口；≠ 可上线 |
+| 目标版本 | v0.43.0（P0 核心能力·Wave 1，第一批） |
 | 配对 Plan | [`lucy-20261211-metric-webui-form-plan.md`](../plans/lucy-20261211-metric-webui-form-plan.md) |
 | 前置依赖 | REQ-0240 / [`lucy-20261211-metric-catalog-schema-spec.md`](lucy-20261211-metric-catalog-schema-spec.md)（Spec 01） |
 | 实施主体 | Lucy：`webui/server/metrics.ts` 独立 Fastify 路由 + `webui/src/pages/Metrics.tsx` 独立指标清单页。不接入 `publish-coordinator.ts` 重发布链路 |
-| 授权边界 | 2026-12-11 委托人已独立确认新增 `/metrics` 侧边栏入口并发放 Wave 1 开发授权（S3），在独立分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41` |
+| 授权边界 | 2026-12-11 委托人已独立确认新增 `/metrics` 侧边栏入口并发放 Wave 1 开发授权（S3）；2026-12-12 定档随 0.43 第一批发布，在独立分支 `feat/0.43-metric-catalog` 实施与验证，禁止合入 `lucy-v0.42` |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「导航信息架构变更：委托人独立确认」「WebUI 新建／改版页」 |
 
 ## 闭口层级

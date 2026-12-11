@@ -1,17 +1,17 @@
-# Lucy v0.50 指标清单核心数据模型与存储契约 Spec（Spec 01）
+# Lucy v0.43 指标清单核心数据模型与存储契约 Spec（Spec 01）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | 功能 Spec（v0.50 指标清单套件 1/4） |
+| 文档类型 | 功能 Spec（v0.43 指标清单第一批 1/4） |
 | 稳定 ID | REQ-0240（[需求正文](../backlog/entries/REQ-0240-metric-catalog-schema-and-storage.md)） |
 | 版本 | v1.0 |
 | 日期 | 2026-12-11 |
 | 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-11 委托人授权 Wave 1 在独立分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`）；≠ 功能合同收口；≠ 可上线 |
-| 目标版本 | v0.50.0（P0 核心能力·Wave 1） |
+| 状态 | S3｜开发授权已获得（2026-12-12 委托人定档：Wave 1 随 0.43 第一批发布；在独立分支 `feat/0.43-metric-catalog` 实施与验证，禁止合入 `lucy-v0.42`）；≠ 功能合同收口；≠ 可上线 |
+| 目标版本 | v0.43.0（P0 核心能力·Wave 1，第一批） |
 | 配对 Plan | [`lucy-20261211-metric-catalog-schema-plan.md`](../plans/lucy-20261211-metric-catalog-schema-plan.md) |
 | 实施主体 | Lucy：内容根 `metrics/` 可选目录 + `webui/shared/metric-schema.ts` 共享契约 + `webui/server/metric-store.ts` 原子存储层。不改 KTX 源码，不写入 `semantic-layer/` |
-| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3），并明确要求在独立分支 `feat/v0.50-metric-catalog` 实施与验证、禁止合入 `lucy-v0.41` |
+| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）；2026-12-12 定档随 0.43 第一批发布，在独立分支 `feat/0.43-metric-catalog` 实施与验证、禁止合入 `lucy-v0.42` |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」「第一性原理：主路径可用性优先」 |
 | 与既有 Spec 的关系 | **串联解耦，不吞并、不替代。** 与 `lucy-20261107-question-type-caliber-binding-spec.md`（问法→固定口径路由门禁）正交；继承 `lucy-20261108-concept-registry-ontology-lite-spec.md`（S5.wont）中“不做形式化 KG/OWL、不造第二公式源”的经验，转为面向业务字典与渐进绑表的指标清单资产 |
 

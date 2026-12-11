@@ -1,14 +1,14 @@
-# Lucy v0.50 指标清单核心数据模型与存储契约 Plan（Spec 01）
+# Lucy v0.43 指标清单核心数据模型与存储契约 Plan（Spec 01）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | Plan（v0.50 指标清单套件 1/4） |
+| 文档类型 | Plan（v0.43 指标清单第一批 1/4） |
 | 稳定 ID | REQ-0240 |
 | 版本 | v1.0 |
 | 撰写日期 | 2026-12-11 |
 | 基于材料 | [Spec 01](../specs/lucy-20261211-metric-catalog-schema-spec.md) v1.0 · [需求正文](../backlog/entries/REQ-0240-metric-catalog-schema-and-storage.md) |
-| 状态 | S3｜开发授权已获得（Wave 1 零运行时风险管理面，独立分支 `feat/v0.50-metric-catalog` 实施中）；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3），明确要求**在独立开发分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`**；不改动 `CONTENT_DIR_NAMES` 既有 4 目录，不修改 `semantic-layer/` 与 KTX 上游源码 |
+| 状态 | S3｜开发授权已获得（Wave 1 零运行时风险管理面，独立分支 `feat/0.43-metric-catalog` 实施中；2026-12-12 定档随 0.43 第一批发布）；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）；2026-12-12 定档随 0.43 第一批发布，明确要求**在独立开发分支 `feat/0.43-metric-catalog` 实施与验证，禁止合入 `lucy-v0.42`**；不改动 `CONTENT_DIR_NAMES` 既有 4 目录，不修改 `semantic-layer/` 与 KTX 上游源码 |
 | 验收 | Spec 01 SC-01–SC-10（后端 Vitest 单测＋确定性序列化与原子写夹具＋门禁） |
 
 ## 目标

@@ -1,14 +1,14 @@
-# Lucy v0.50 WebUI 轻量指标清单与 Excel 迁移 Plan（Spec 02）
+# Lucy v0.43 WebUI 轻量指标清单与 Excel 迁移 Plan（Spec 02）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | Plan（v0.50 指标清单套件 2/4） |
+| 文档类型 | Plan（v0.43 指标清单第一批 2/4） |
 | 稳定 ID | REQ-0241 |
 | 版本 | v1.0 |
 | 撰写日期 | 2026-12-11 |
 | 基于材料 | [Spec 02](../specs/lucy-20261211-metric-webui-form-spec.md) v1.0 · [需求正文](../backlog/entries/REQ-0241-metric-catalog-webui-and-csv-import.md) |
-| 状态 | S3｜开发授权已获得（Wave 1 零运行时风险管理面，独立分支 `feat/v0.50-metric-catalog` 实施中；`/metrics` 导航 IA 已独立确认，Q1–Q6 已通过）；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）并已独立确认新增 `/metrics` 入口，明确要求**在独立开发分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`**；不接入 `publish-coordinator.ts` 与 KTX 重载流 |
+| 状态 | S3｜开发授权已获得（Wave 1 零运行时风险管理面，独立分支 `feat/0.43-metric-catalog` 实施中；2026-12-12 定档随 0.43 第一批发布；`/metrics` 导航 IA 已独立确认，Q1–Q6 已通过）；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）并已独立确认新增 `/metrics` 入口；2026-12-12 定档随 0.43 第一批发布，明确要求**在独立开发分支 `feat/0.43-metric-catalog` 实施与验证，禁止合入 `lucy-v0.42`**；不接入 `publish-coordinator.ts` 与 KTX 重载流 |
 | 验收 | Spec 02 SC-01–SC-12（后端 API 单测＋Playwright 真实前台 1920×1080 浏览器验证 E1–E9＋设计系统门禁） |
 
 ## 目标

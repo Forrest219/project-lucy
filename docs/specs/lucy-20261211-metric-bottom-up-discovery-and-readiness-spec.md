@@ -1,18 +1,18 @@
-# Lucy v0.50 指标双向起跑、Agent 就绪态与变更轻量提示 Spec（Spec 03.5 / Wave 2.5）
+# Lucy v0.43 指标双向起跑、Agent 就绪态与变更轻量提示 Spec（Spec 03.5 / Wave 2.5）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | 功能 Spec（v0.50 指标清单增强·Wave 2.5） |
+| 文档类型 | 功能 Spec（v0.43 指标清单第一批·Wave 2.5） |
 | 稳定 ID | REQ-0251（[需求正文](../backlog/entries/REQ-0251-metric-bottom-up-discovery-and-readiness.md)） |
 | 版本 | v0.1-draft |
 | 日期 | 2026-12-11 |
 | 阶段 | S1 |
-| 状态 | S1｜v0.1-draft 草案（2026-12-11 委托人批准起草轻量 Wave 2.5 Spec 套件并落盘提交；终稿未确权；未获开发授权；禁止改运行代码；仅限独立分支 `feat/v0.50-metric-catalog`，禁止合入 `lucy-v0.41`）；≠ 功能合同收口；≠ 可上线 |
-| 目标版本 | v0.50.0（P1 轻量增强·Wave 2.5） |
+| 状态 | S1｜v0.1-draft 草案（2026-12-11 委托人批准起草轻量 Wave 2.5 Spec 套件并落盘提交；2026-12-12 定档随 0.43 第一批发布；终稿未确权；未获开发授权；禁止改运行代码；仅限独立分支 `feat/0.43-metric-catalog`，禁止合入 `lucy-v0.42`）；≠ 功能合同收口；≠ 可上线 |
+| 目标版本 | v0.43.0（P1 轻量增强·Wave 2.5，第一批） |
 | 配对 Plan | [`lucy-20261211-metric-bottom-up-discovery-and-readiness-plan.md`](../plans/lucy-20261211-metric-bottom-up-discovery-and-readiness-plan.md) |
 | 前置依赖 | REQ-0240（[Spec 01](lucy-20261211-metric-catalog-schema-spec.md)）、REQ-0241（[Spec 02](lucy-20261211-metric-webui-form-spec.md)）、REQ-0242（[Spec 03](lucy-20261211-metric-binding-mcp-spec.md)） |
 | 实施主体 | Lucy：`webui/shared/metric-schema.ts` + `webui/server/metrics.ts` + `webui/server/proxy/metric-tools.ts` + `webui/src/pages/Metrics.tsx` / `MetricDrawer.tsx` / `MetricDiscoverModal.tsx`。不改 `lucy_query` 执行引擎、不接入 `publish-coordinator.ts`、不改 `semantic-layer/` |
-| 授权边界 | 2026-12-11 委托人仅批准起草并提交本 Spec 套件；终稿确权（S2）与开发授权（S3）另行发放；未获授权前严禁修改运行代码 |
+| 授权边界 | 2026-12-11 委托人仅批准起草并提交本 Spec 套件；2026-12-12 定档随 0.43 第一批发布；终稿确权（S2）与开发授权（S3）另行发放；未获授权前严禁修改运行代码 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位与内容规格」「WebUI 新建／改版页」 |
 
 ## 闭口层级

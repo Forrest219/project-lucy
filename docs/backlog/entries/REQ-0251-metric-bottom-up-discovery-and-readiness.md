@@ -6,13 +6,13 @@
 | 历史别名 | — |
 | 编号说明 | 2026-12-11 由 `REQ-0246` 顺延为 `REQ-0251`：原编号与 `lucy-v0.42` 多引擎对象名/StarRocks 方言需求冲突，避免稳定 ID 复用。 |
 | 类型 | 需求 |
-| 优先级 | `P1`（`v0.50.0` 指标清单增强·Wave 2.5） |
+| 优先级 | `P1`（`v0.43.0` 第一批·Wave 2.5） |
 | 漏斗阶段 | `S1｜`（以 Spec 头部为唯一事实源） |
-| 目标版本 | `v0.50.0` |
+| 目标版本 | `v0.43.0`（第一批） |
 | 关联 Spec | [`lucy-20261211-metric-bottom-up-discovery-and-readiness-spec.md`](../../specs/lucy-20261211-metric-bottom-up-discovery-and-readiness-spec.md)（Spec 03.5，v0.1-draft） |
 | 关联 Plan | [`lucy-20261211-metric-bottom-up-discovery-and-readiness-plan.md`](../../plans/lucy-20261211-metric-bottom-up-discovery-and-readiness-plan.md)（v0.1-draft） |
 | 前置依赖 | `REQ-0240`（Spec 01）、`REQ-0241`（Spec 02）、`REQ-0242`（Spec 03） |
-| 授权边界 | 2026-12-11 委托人批准起草 Wave 2.5 轻量 Spec 套件并落盘提交；**未获终稿确权（S2）与开发授权（S3）**；未授权前禁止修改运行代码；仅在独立分支 `feat/v0.50-metric-catalog` 维护，禁止合入 `lucy-v0.41`；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 2026-12-11 委托人批准起草 Wave 2.5 轻量 Spec 套件并落盘提交；2026-12-12 定档随 0.43 第一批发布；**未获终稿确权（S2）与开发授权（S3）**；未授权前禁止修改运行代码；仅在独立分支 `feat/0.43-metric-catalog` 维护，禁止合入 `lucy-v0.42`；≠ 功能合同收口；≠ 可上线 |
 
 ## 背景与问题
 
