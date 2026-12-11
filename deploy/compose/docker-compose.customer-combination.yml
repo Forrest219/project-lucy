@@ -1,0 +1,5 @@
+# Explicit project: -p lucy-orc-uat. Reuses ORC volumes; do not add the base wrapper twice.
+include:
+  - path:
+      - ${LUCY_ORC_FIXTURE_ROOT:?Set persistent ORC target}/compose/compose.yml
+      - ${LUCY_COMBINATION_ROOT:?Set persistent combination target}/compose/overlay.yml

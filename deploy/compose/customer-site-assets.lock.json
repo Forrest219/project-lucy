@@ -1,0 +1,44 @@
+{
+  "formatVersion": 1,
+  "assetWorkspace": "lucy-scale-init (Nutstore sync directory; separate from this Git repository)",
+  "run": "targets/orbstack-customer-combination/runs/20261211-customer-baseline",
+  "maintenanceEntry": "CUSTOMER-ALIGNMENT.md",
+  "targetEntry": "targets/orbstack-customer-combination/SITE-README.md",
+  "sourceObservedDate": "2026-12-11",
+  "generation": "dded99ed8f7e6468",
+  "indexedFiles": 180,
+  "materializedObjects": 3034,
+  "productUat": "NOT RUN",
+  "cloudUploadVerified": false,
+  "files": [
+    {
+      "path": "targets/orbstack-customer-combination/runs/20261211-customer-baseline/files.sha256.json",
+      "sha256": "cf16da36085f1ed8e373830a504a10d0d99d65a72b689188a7783cd283db6d1a"
+    },
+    {
+      "path": "targets/orbstack-customer-combination/runs/20261211-customer-baseline/assets-maintained.tar.gz",
+      "sha256": "47bd74235351a9cdec8de8d598933c1d0d4b83bff7c61416b11a57e143aad06a"
+    },
+    {
+      "path": "targets/orbstack-customer-combination/runs/20261211-customer-baseline/assets-before-audit.tar.gz",
+      "sha256": "d7746a2f8cd43b00de18567322553460de6e34f2e01c94c5d4e7c3f44b8b3196"
+    },
+    {
+      "path": "targets/orbstack-customer-combination/runs/20261211-customer-baseline/seed-v4.tar.gz",
+      "sha256": "00e5afc6b6b58946bce93e256f11323abecfcb7e372e15a6a9009361350c5e19"
+    },
+    {
+      "path": "targets/orbstack-customer-combination/runs/20261211-customer-baseline/seed-v2.tar.gz",
+      "sha256": "ef0c381019ebb30fe5b14058b19a00930f0fe9b43d4cc29ee77e8bc0054c8825"
+    },
+    {
+      "path": "targets/orbstack-customer-combination/runs/20261211-customer-baseline/base-orc-seed.tar.gz",
+      "sha256": "f623666555f4f2cad578da34c53539c5c1430d83075bd108c5677b959fccd805"
+    },
+    {
+      "path": "targets/orbstack-customer-combination/CURRENT.json",
+      "sha256": "463f3156d9b49ca983afbb4d6dd9962a624f7ff70c873dcd1193427cc815bf68"
+    }
+  ],
+  "refreshPolicy": "Create a new run and retain historical evidence; verify the new external index before updating this lock. Never copy credentials or raw source DDL into Git."
+}

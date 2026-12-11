@@ -5,14 +5,16 @@
 | 文档名称 | SelectDB + hive / hive_jd（Kerberos）组合复现栈固化设计草案 |
 | 文档类型 | Plan（设计草案，未立项） |
 | 版本 | v0.2-draft |
-| 状态 | 草稿；未终稿确权；未获开发授权 |
+| 状态 | 原草案；§12–13 本机夹具增量已获委托人 2026-12-11 实施授权；其余范围未授权 |
 | 撰写日期 | 2026-12-09 |
 | 关联需求 | [REQ-0217](../backlog/entries/REQ-0217-selectdb-hive-kerberos-repro-stack.md)（S0，未获开发授权） |
 | 基于材料 | `inbox/doris-lab/`（compose.doris-2.0.14.yml、krb-lab/、seed-hive-jd-sim.sql、seed-hive-jd-shapes.sql、repro-hive-jd.mjs、krb-fingerprint.mjs、evidence/）、`deploy/compose/docker-compose.uat-hive-local.yml`、`scripts/uat/seed-large-schema-fixtures.sh`、2026-11-18 两份错题登记与指纹字典 |
-| 授权边界 | 本草案只做落位设计；**未获开发授权前不迁移文件、不写正式 compose** |
+| 授权边界 | 当前只执行 §12–13 的 lucy-scale-init 夹具增量；原 examples/ 迁移及 Lucy 产品运行代码不在授权内 |
 | 验收 | 见 §4 S0 基线 V1–V5；2026-12-09 V1–V4 PASS、V5 未执行 |
 
 ## 1. 目标与非目标
+
+> 2026-12-11 当前执行增量见 §12–13：委托人已授权在持久 lucy-scale-init 中补连接/数据脚本并初始化 OrbStack。上方元数据与 §2–§11 是原草案历史范围；本次不执行向 examples/ 迁移，也不声称原草案全量完成。
 
 目标：把 2026-11-18 的临时实验栈固化为仓库正式资产，使任何开发者在 Apple Silicon Mac（OrbStack / Docker Desktop）上通过少量命令重建客户现场同形组合：Doris（SelectDB 组织镜像 2.0.14）+ 外部目录 `hive`（非 Kerberos HMS）+ 外部目录 `hive_jd`（Kerberos HMS）。
 
@@ -136,3 +138,25 @@ docs/runbooks/doris-kerberos-lab.md      # 使用说明 + 故障注入指南（�
 |---|---|---|
 | v0.2-draft | 2026-12-09 | 补入实施预演发现（BE 门槛、FE 重建副作用、hosts 热恢复、SELECT 限制、S5 阻塞、Lucy 前置、Hive 4 shape 命名限制）；V2 基线更新为 175 |
 | v0.1-draft | 2026-12-09 | 初稿：基于 2026-12-09 OrbStack 复现评估与 2026-11-18 实验资产清点形成落位设计 |
+
+## 12. 2026-12-11 已授权本机夹具增量
+
+委托人明示「在 lucy scale init 补充这些链接和数据脚本，并初始化到 orbstack」。本次按前轮已提出的组合提案执行：
+
+1. 持久目录新增组合 target 与仓库 Compose wrapper，复用已有 ORC target、镜像和 named volume，先 check，数据不符停止而非覆盖。
+2. 同一 Doris FE 下普通 HMS 和 SASL HMS 都须实际 SELECT ORC；SASL 元数据认证与 HDFS simple 文件读取分别披露，不冒称安全 HDFS 已验。
+3. 补本地只读 Doris/MySQL 账号、合成多连接/Schema/同名表数据及可消费连接映射；运行时口令/keytab 只在本机私有 runtime 或 named volume，不进同步目录。
+4. 增加 check/setup/verify/down 入口，验证同一原始行多重集、NULL、重复、拒写和重启复用；默认 lean，不灌万表，不改现有 demo。
+5. 全部经显式项目名 Compose；会话结束 down 保卷并恢复内核参数。源文件留持久目录，初始化/验证证据落 target notes，原始过程日志落 inbox。
+
+这次授权不包含客户配置写入、客户凭据提取、产品运行代码或原草案全部故障注入矩阵。未知的现场 SelectDB/Hive/HDFS 版本和安全配置继续标 unknown。夹具初始化不改变 REQ-0217 S0，不登记产品 UAT PASS。浏览器不适用（配置/脚本任务，无页面验收）。
+
+## 13. 2026-12-11 高仿真增量（本次已授权）
+
+委托人指出小夹具不足以覆盖现场，要求探查当前表 DDL、控制压力、以少量 seed 覆盖空表/分区等特殊形态，并把 README/脚本固化为可持续更新的 lucy-scale-init。随后明确授权使用已有凭据只读采集（不打印/保存口令、不写现场）。本节取代 §12 对本次新增取证的凭据限制，不扩大到客户系统写入。
+
+执行顺序：冻结当前目录和连接清单 → 单并发/默认不超过2次每秒采集元数据（超时/退避/预算/检查点）→ 编译逐表结构与类型/分区/格式差异 → 以真实列结构生成少量确定性合成 seed → 本机增量建表/初始化并验证 → down 保卷。原始 DDL/私有来源记录仅保存在同步区外的私有目录；持久资产保存脱敏结构、生成器、适配差异和覆盖状态。不能取得真实 DDL 的表必须标成 snapshot_only/pending，不冒充物理结构已核实。真实行不默认持久化；采样须限定表数、列与行数，优先只提炼结构/NULL/重复分布。
+
+复用已有 Compose/ORC 卷与本机测试账号，不默认灌万表、不覆盖 demo 连接。提供 inventory/collect/compile/seed/verify/diff/refresh 的可续跑入口；源端变动产生增删改差异，不默认删除本机表或清卷。不修改 Lucy 产品运行代码，不主张产品 UAT PASS。
+
+本轮实际构建：目录3287项中2247真实DDL、787快照结构，共3034对象已在OrbStack初始化；253项本次入口不可见，保留缺失语义。seed合成8208行、298空表、1913分区表，非大体量复制。持久入口为 `orbstack-customer-combination/SITE-README.md`、`scripts/02-site.sh` 和仓库 `deploy/compose/docker-compose.customer-site.yml`；执行及验证证据见target `notes/2026-12-11-site-replica.md`。本节工程授权不改变原草案S0及产品验收边界。
