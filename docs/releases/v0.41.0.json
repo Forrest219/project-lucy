@@ -1,7 +1,7 @@
 {
   "productVersion": "0.41.0",
   "releaseTag": "v0.41.0",
-  "commit": "PENDING",
+  "commit": "ddfa1566da49406b8c936659bc7507e63fb44a40",
   "releasedAt": "2026-12-11",
   "deliveryPackage": {
     "name": "lucy-k8s-integration-delivery-20261211-r1.tar.gz",
@@ -21,14 +21,14 @@
   },
   "runs": [
     {
-      "id": "pending-main-ff",
-      "trigger": "push to main at formal v0.41.0 tip (fast-forward of lucy-v0.41)",
-      "note": "Placeholder until main FF completes; replace with GitHub Actions run id and do not claim Required main checks passed until green."
+      "id": "48734132229",
+      "trigger": "push to main at ddfa1566da49406b8c936659bc7507e63fb44a40 (fast-forward of lucy-v0.41 tip)",
+      "note": "Authoritative Required-check evidence for this commit once concluded. Recorded while in progress; backfill gate statuses after the run finishes. Do not claim Required main checks passed until this run's four Required jobs are green."
     },
     {
-      "id": "pending-tag",
-      "trigger": "push of the v0.41.0 tag",
-      "note": "Placeholder until tag push completes; replace with tag-run id."
+      "id": "48734197071",
+      "trigger": "push of the v0.41.0 tag at commit ddfa1566da49406b8c936659bc7507e63fb44a40",
+      "note": "Lucy release gates tag run. Recorded while in progress. Do not claim Required tag checks passed until the release workflow Required-named jobs succeed."
     }
   ],
   "gates": [
@@ -36,13 +36,13 @@
       "name": "Required main checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "Main FF／tag not yet pushed at ledger write. Backfill after push; do not claim passed until the four Required jobs are green."
+      "reason": "Main push run 48734132229 was still in progress at ledger run-id backfill. Backfill to passed only if the four Required checks (spec-and-webui, docker-smoke, k8s-static, k8s-upgrade-gate) succeed on that run."
     },
     {
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "v0.41.0 tag not yet pushed at ledger write."
+      "reason": "Tag run 48734197071 was still in progress at ledger run-id backfill. Do not claim Required tag checks passed until the release workflow Required-named jobs succeed."
     },
     {
       "name": "customer-amd64-native",
@@ -91,6 +91,7 @@
     "Scoped Git Latest release v0.41.0. Tag tip includes handbook tool-surface fix for lucy_fetch_detail and ledger backfill above package revision 7ac49f8a.",
     "Customer package 20261211-r1 builtFromCommit=7ac49f8a; builtFromDiffersFromReleaseCommit=true; productionReady=false.",
     "hezhou-dqc-e2e and hezhou-detail-e2e remain required and notExecuted.",
-    "Hotfixes for 0.41.0 branch from tag v0.41.0."
+    "Hotfixes for 0.41.0 branch from tag v0.41.0.",
+    "Main／tag CI run IDs 48734132229／48734197071 recorded while in progress; refresh gate statuses after conclusion."
   ]
 }
