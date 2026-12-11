@@ -225,6 +225,7 @@ KTX CLI / MCP daemon
 | 业务上下文 | 语义资产 | `/catalog` | 管理表、字段、指标、分群与关联等结构化语义资产。 |
 | 业务上下文 | 业务 Wiki | `/wiki` | 管理业务口径、指标说明与分析指引等业务文档。 |
 | 业务上下文 | 业务 Skill | `/skills` | 查看受治理的业务 `Skill` 资产及其发布状态与角色授权。 |
+| 业务上下文 | 指标清单 | `/metrics` | 管理业务指标定义、计算口径、数据绑定与认证状态。 |
 | 语义发布 | 发布工作台 | `/publish/workbench` | 审阅并校验语义与 `Wiki` 变更，同步索引后使其对 `Agent` 生效。 |
 | 语义发布 | 发布记录 | `/publish/history` | 查看历次语义发布的变更范围、执行结果与操作记录。 |
 | 质量评测 | 评测用例 | `/eval/cases` | 管理数据问答与语义质量的评测用例及预期结果。 |
@@ -3696,6 +3697,16 @@ Skill 状态（草稿 / 已发布 / 已停用）只是 frontmatter 字段，**�
 | 校验 overlay 是否真的合并进 source | `ktx sl read <source> --connection-id <conn>` | 工作台不做这一步，属于发布之后的运行时验收 |
 | 查历史、导出、做恢复 | `/publish/history` | 工作台右栏只给最近 5 条摘要 |
 
+### 3.14 业务上下文 · 指标清单
+
+入口：`/metrics`。用于统一维护业务指标定义、计算口径、认证状态与数据绑定（Metric Catalog，REQ-0240 / REQ-0241）。
+
+- **存储结构**：指标按业务域落盘为 `<contentRoot>/metrics/<domain>.yaml`（可选目录；目录不存在时页面展示空态而不报错）。
+- **渐进式编辑**：新建与编辑抽屉分三段——「基础定义（业务域、指标标识、展示名、中文业务定义、认证状态）」「计算与口径（自然语言口径、适用维度、同义词、责任人）」与「数据绑定（`measure_ref` 绑定语义层度量或 `expression` SQL 片段，允许留空待绑定）」。
+- **CSV 批量导入**：支持下载 UTF-8 BOM 模板，单次最多 500 行 / 2 MiB，支持预检（`dryRun`）；导入自动保护已有 `certified` / `deprecated` 状态指标，仅跳过覆盖并报告明细。
+- **角色权限**：所有者（`owner` 或开放模式）具备完整读写与导入权限；运维（`operator`）为只读浏览态，写操作接口返回 `403 OWNER_REQUIRED`。
+- **Wave 1 运行边界**：当前阶段为纯管理面能力，不改动 MCP Proxy、不修改 `semantic-layer/` 目录，也不影响发布工作台与运行态查询链路。
+
 ## 4. Agent / 客户端接入指南
 
 本章只讲**接入方**做的事：拿到地址、拿到 token、配好客户端、决定暴露哪些工具、连上之后验一遍。
@@ -3793,7 +3804,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（27 个），按类别分组。
+下表是运行时**可授予**的全部工具（37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
@@ -3806,6 +3817,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 | 工具 | 类别 | 用途 |
 | --- | --- | --- |
+| `lucy_fetch_detail` | 数据面 | 对支持的 Hive 分区范围连续取全明细（可续页）；与 `lucy_query` 同 ACL，不替代普通预览查询 |
 | `lucy_query` | 数据面 | 运行授权语义查询；上游内部工具名为 `sl_query`，禁止原始 `SQL` |
 | `lucy_fetch_detail` | 数据面 | 在已授权语义源上取无业务度量的分区／明细行（受治理的明细取数合同）；不是原始 `SQL` 旁路 |
 | `lucy_read_source` | 数据面 | 读取一个已授权 `semantic source` 的字段、指标与限制；上游内部工具名为 `sl_read_source` |
@@ -3824,6 +3836,8 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `wiki_read` | 上下文面 | 读取一篇业务 wiki 页面；需角色显式授予 |
 | `lucy_skill_search` | 上下文面 | 检索受治理的业务 `Skill`；需角色显式授予 |
 | `lucy_skill_read` | 上下文面 | 读取一篇业务 `Skill` 正文；需角色显式授予 |
+| `lucy_metric_search` | 元信息面 | 检索已认证指标清单（Feature Flag `LUCY_METRICS_MCP_ENABLED`；旁路只读，不改 `lucy_query`） |
+| `lucy_metric_read` | 元信息面 | 读取单个已认证指标定义与健康态（同上 Flag；旁路只读） |
 | `lucy_certified_route` | 认证路线 | 运行一条已发布的认证路线，产出与审计；其取数仍走 `lucy_query` 的授权 |
 | `lucy_report_template` | 认证路线 | 按已发布的报告模板产出报告；其取数仍走 `lucy_query` 的授权 |
 | `lucy_ops_connection_tables` | 控制面·连接配置 | 批量维护连接的启用表范围 / 移除 Schema；整批全成或全拒；`allow.ops`＋精确连接 |

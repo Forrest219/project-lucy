@@ -81,6 +81,7 @@ import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidenc
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { executeMetricRead, executeMetricSearch, lucyMetricReadToolDescriptor, lucyMetricSearchToolDescriptor, METRIC_READ_TOOL, METRIC_SEARCH_TOOL } from "./metric-tools.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { resolveCanonicalSourceKey } from "./acl.js";
 import { parseFilterStringField } from "./caliber-binding.js";
@@ -2027,6 +2028,8 @@ function localToolBuilders(
     { name: "wiki_read", build: wikiReadTool },
     { name: "lucy_skill_search", build: lucySkillSearchTool },
     { name: "lucy_skill_read", build: lucySkillReadTool },
+    { name: METRIC_SEARCH_TOOL, build: lucyMetricSearchToolDescriptor },
+    { name: METRIC_READ_TOOL, build: lucyMetricReadToolDescriptor },
     { name: "lucy_certified_route", build: lucyCertifiedRouteTool },
     { name: "lucy_report_template", build: lucyReportTemplateTool }
   ];
@@ -2899,6 +2902,8 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
     toolName === DETAIL_FETCH_TOOL ||
     toolName === "lucy_skill_search" ||
     toolName === "lucy_skill_read" ||
+    toolName === METRIC_SEARCH_TOOL ||
+    toolName === METRIC_READ_TOOL ||
     // L25-16 — 控制面工具的入参形状是 `{ targets: [...] }`，由控制面自己的
     // 适配器校验（`parseTargets`）；数据面的 `connectionId` 规则不适用。
     //
@@ -3446,6 +3451,7 @@ export const BASIC_INSTRUCTIONS_DISCOVERY_LINES: readonly string[] = [
   "- This handshake carries no connection, source or skill lists. Discover what you may use through the tools actually listed by `tools/list`.",
   "- Use the catalog tool listed there (`lucy_catalog` where visible) to see the connections and sources you may query, and `lucy_read_source` to inspect a source's grain, fields and measures before querying.",
   "- Where `lucy_skill_search` / `lucy_skill_read` are listed, search and read governed domain SOPs on demand for the business domain of the question; where `wiki_search` / `wiki_read` are listed, use them for business definitions.",
+  "- Where `lucy_metric_search` / `lucy_metric_read` are listed and the user uses business metric jargon, you may optionally look up certified metric definitions; do not force metric lookups before simple direct queries.",
   "- Authorization can change at any time. Re-run discovery instead of relying on remembered connection, source or tool names."
 ];
 
@@ -10142,6 +10148,138 @@ async function buildDenialRepairPayload(
       argsSummary,
       allowed: true,
       reason: "allowed",
+      policySource: "access_policy"
+    });
+    return;
+  }
+
+  if (rpcMethod === "tools/call" && toolName === METRIC_SEARCH_TOOL) {
+    const rawArgs = toolArgs as Record<string, unknown> | undefined;
+    const resolvedPermissions = await effectivePermissions(identity).catch(() => null);
+    if (!resolvedPermissions?.ok) {
+      const errPayload = JSON.stringify({ error: "metric_not_found", message: "未找到可见的已认证指标" });
+      const responseBody = jsonRpcToolResult(requestId, errPayload, { isError: true });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        argsSummary,
+        outcome: "denied",
+        errorDetail: resolvedPermissions?.reason ?? "permissions_unavailable",
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, resolvedPermissions?.reason ?? "permissions_unavailable"))
+      });
+      return;
+    }
+    const result = await executeMetricSearch(rawArgs, resolvedPermissions.permissions);
+    const payloadText = result.ok
+      ? JSON.stringify(result.data, null, 2)
+      : JSON.stringify({ error: result.error, message: result.message });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true });
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName,
+      argsSummary,
+      outcome: result.ok ? "ok" : "error",
+      ...(result.ok ? {} : { errorDetail: result.error }),
+      executionEvidence: executionEvidenceFromObservation({
+        executed: true,
+        authorizationAllowed: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, result.ok ? "allowed" : result.error))
+    });
+    recordMcpTraceForTool({
+      traceId,
+      identity,
+      toolName,
+      status: result.ok ? "ok" : "error",
+      startedAt: new Date(start).toISOString(),
+      turnId: requestMeta.lucyTurnId ?? null,
+      sessionId: requestMeta.lucySessionId ?? null,
+      requestId,
+      argsSummary,
+      allowed: true,
+      reason: result.ok ? "allowed" : result.error,
+      policySource: "access_policy"
+    });
+    return;
+  }
+
+  if (rpcMethod === "tools/call" && toolName === METRIC_READ_TOOL) {
+    const rawArgs = toolArgs as Record<string, unknown> | undefined;
+    const resolvedPermissions = await effectivePermissions(identity).catch(() => null);
+    if (!resolvedPermissions?.ok) {
+      const errPayload = JSON.stringify({ error: "metric_not_found", message: "未找到可见的已认证指标" });
+      const responseBody = jsonRpcToolResult(requestId, errPayload, { isError: true });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        argsSummary,
+        outcome: "denied",
+        errorDetail: resolvedPermissions?.reason ?? "permissions_unavailable",
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, resolvedPermissions?.reason ?? "permissions_unavailable"))
+      });
+      return;
+    }
+    const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
+    const payloadText = result.ok
+      ? JSON.stringify(result.data, null, 2)
+      : JSON.stringify({ error: result.error, message: result.message });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true });
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName,
+      argsSummary,
+      outcome: result.ok ? "ok" : "error",
+      ...(result.ok ? {} : { errorDetail: result.error }),
+      executionEvidence: executionEvidenceFromObservation({
+        executed: true,
+        authorizationAllowed: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, result.ok ? "allowed" : result.error))
+    });
+    recordMcpTraceForTool({
+      traceId,
+      identity,
+      toolName,
+      status: result.ok ? "ok" : "error",
+      startedAt: new Date(start).toISOString(),
+      turnId: requestMeta.lucyTurnId ?? null,
+      sessionId: requestMeta.lucySessionId ?? null,
+      requestId,
+      argsSummary,
+      allowed: true,
+      reason: result.ok ? "allowed" : result.error,
       policySource: "access_policy"
     });
     return;

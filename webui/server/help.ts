@@ -134,6 +134,7 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["访问治理 · 行级策略", "row-level-policy"],
   ["访问治理 · MCP 会话与上游连接", "mcp-session-upstream"],
   ["业务上下文 · 业务 Skill", "business-skill"],
+  ["业务上下文 · 指标清单", "metric-catalog"],
   ["语义发布 · 发布工作台与发布记录", "semantic-publish"],
   ["接入地址", "mcp-endpoint"],
   ["客户端配置", "client-configuration"],

@@ -57,6 +57,7 @@ export type NavIconKey =
   | "catalog"
   | "wiki"
   | "skills"
+  | "metrics"
   | "publish"
   | "history"
   | "evalCases"
@@ -204,6 +205,16 @@ export const navGroups: Array<{
         active: (path) => path === "/skills" || path.startsWith("/skills/"),
         description: "查看受治理的业务 Skill 资产及其发布状态与角色授权。",
         keywords: ["Skill", "SOP", "业务 Skill"]
+      },
+      {
+        id: "semantic-metrics",
+        label: "指标清单",
+        to: "/metrics",
+        handbookSection: "metric-catalog",
+        iconKey: "metrics",
+        active: (path) => path === "/metrics" || path.startsWith("/metrics/"),
+        description: "管理业务指标定义、计算口径、数据绑定与认证状态。",
+        keywords: ["指标", "Metric", "口径", "指标清单"]
       }
     ]
   },

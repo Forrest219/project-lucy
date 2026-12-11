@@ -1972,6 +1972,26 @@
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/ior-retention-fixture.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; may spawn local tsx against a temp audit sqlite",
+      "command": "node --test scripts/uat/__tests__/ior-retention-fixture.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/seed-scale-audit-rows.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory via local AUDIT_DB seed runs",
+      "command": "node --test scripts/uat/__tests__/seed-scale-audit-rows.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     }
   ]
 }

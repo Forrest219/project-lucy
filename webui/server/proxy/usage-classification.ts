@@ -310,7 +310,8 @@ export const ACCESS_BROWSE_TOOLS = [
   "kx_catalog",
   "dictionary_search",
   "discover_data",
-  "lucy_skill_search"
+  "lucy_skill_search",
+  "lucy_metric_search"
 ] as const;
 
 /** Prepare: read context or a source, still not a question and not a query. */
@@ -318,6 +319,7 @@ export const ACCESS_PREPARE_TOOLS = [
   "wiki_search",
   "wiki_read",
   "lucy_skill_read",
+  "lucy_metric_read",
   "lucy_read_source",
   "lucy_freshness",
   "entity_details",
