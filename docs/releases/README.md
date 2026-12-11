@@ -17,7 +17,7 @@
 
 ## 同一版本线按数值递增
 
-同一产品版本线必须保持数值递增。当前补丁产品版本为 `0.41.1`（分支 `lucy-v0.41`；已有预 tag 台账 `v0.41.0.json`，`commit=PENDING`）。已 tag 的 `0.x` 线为 `0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。`0.40.0` 是当前已 tag 产品版本（scoped Git；客户包 `20261208-r1`，`productionReady=false`）；`0.35.0` 是上一已 tag 产品版本；`0.30.0` 再前；`0.25.0` 再前；`0.20.0` 再前一已发布版本，接替了短命的 `0.2.0`。错误的 `2.0.0` 切线已废止，其 tag 与 Release 仅作为历史事实保留，不作为当前 `0.x` 版本线的承接基准。
+同一产品版本线必须保持数值递增。当前已发布补丁产品版本为 `0.41.1`，承接已发布的 `0.41.0`；正式 tag 与 Release 身份及门禁见 `v0.41.1.json`。`v0.41.0.json` 仍保留当时 `commit=PENDING` 的历史占位，不代表该版本未发布。更早的 `0.x` 版本依次为 `0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。错误的 `2.0.0` 切线已废止，其 tag 与 Release 仅作为历史事实保留。
 
 判断客户运行的是哪一个具体构建，使用**构建提交**（40 位 commit）。完整提交看 `/api/health.data.gitSha`、镜像内 `/app/BUILD_REVISION`，或 WebUI「系统设置 / 版本信息」页的复制内容；该页可见文本是前 12 位。构建提交是对产品版本的补充，不能用来允许当前版本线倒退。
 
@@ -25,12 +25,12 @@
 
 ## 文件
 
-- `v0.41.1.json`／`v0.41.1-scope.md` — REQ-0244 补丁；基于已发布 v0.41.0，委托人已授权发布；具体跑次与提交以台账为准。
+- `v0.41.1.json`／`v0.41.1-scope.md` — 当前已发布 REQ-0244／REQ-0245 补丁；基于已发布 v0.41.0；具体跑次与提交以台账为准。
 
-- `v0.41.0.json` — **预 tag 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。满足 `lint:release-ledger` 对当前 `VERSION=0.41.0` 的可追溯要求，**不**表示已发布或可上线。
-- `v0.41.0-scope.md` — **现行发版范围单**（拉取制）。优先延续 0.40 未完成核心／收口项；**不**自动并入原 0.45 双核心。挑入 ≠ 开发授权；**≠** 可上线。
+- `v0.41.0.json` — 上一已发布版本的历史台账占位（`commit=PENDING`，`deliveryPackage=null`）；正式 tag／Release 已存在，旧台账待独立回填，不据此推定其门禁通过。
+- `v0.41.0-scope.md` — **上一发版范围单**（拉取制）。优先延续 0.40 未完成核心／收口项；**不**自动并入原 0.45 双核心。挑入 ≠ 开发授权；**≠** 可上线。
 - `v0.45.0-scope.md` — **更远列车范围预案**（`v0.45.0`）。双核心：`REQ-0214` UX/UI 全量统一与体验升档 + 既有 AI 准确率飞轮；默认不在 `0.41` 启动。**≠ 开发授权；≠ 可上线；≠ productionReady**。
-- `v0.40.0.json` — 当前已 tag 产品版本（scoped Git）。annotated tag `v0.40.0` 与正式 GitHub Release 指向 `c74a61a6…`；客户包 `20261208-r1`（`productionReady=false`）；main／tag CI 跑批见台账 `runs[]`（首次落盘时仍在进行，闸状态以回填为准）。**≠** 0.40 核心完成；**≠** 可上线。
+- `v0.40.0.json` — 历史已 tag 产品版本（scoped Git）。annotated tag `v0.40.0` 与正式 GitHub Release 指向 `c74a61a6…`；客户包 `20261208-r1`（`productionReady=false`）；main／tag CI 跑批见台账 `runs[]`（首次落盘时仍在进行，闸状态以回填为准）。**≠** 0.40 核心完成；**≠** 可上线。
 - `v0.40.0-scope.md` — 上一发版范围单（列车已 tag；未完成项改挂 `v0.41.0`）。
 - `v0.40.0-user-facing.md`／`v0.40.0-release-notes.md` — 对外叙事与工程说明。
 - `v0.35.0.json` — 上一已 tag 产品版本（scoped Git）。annotated tag `v0.35.0` 与正式 GitHub Release 已指向 merge commit `731bfa00`（PR #68）；main 跑批 `46952265840` 四项 Required checks 通过（整体因非 Required MCP／WebUI smoke／demo 冒烟失败而红）；tag 跑批 `46952419679` 总体失败（`release/spec-and-webui` npm test 红灯、`customer-amd64-native` G8 失败，`real-e2e`／`release-package` 等跳过），**不**宣称 Required tag checks 通过，也**没有**客户交付包或 `productionReady`。
