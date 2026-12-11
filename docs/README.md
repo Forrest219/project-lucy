@@ -1,5 +1,8 @@
 # docs/ 文档地图
 
+- [语义执行门禁逃生与 Schema Manifest 度量边界 Spec](specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md)：REQ-0149（P0，`v0.42.0` 核心止血），**S1**｜v0.1-draft 草案（2026-12-11）。拦截 Schema Manifest 内业务语义字段、`semantic_execution_stale` 只读诊断、reload 联动重核与管理员受控逃生；终稿未确权；未获开发授权；[正文](backlog/entries/REQ-0149-manifest-measures-execution-boundary.md) · [Plan](plans/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md)。≠ 功能合同收口；≠ 可上线。
+- [大表查询护栏与按数据源故障隔离 Spec（Phase 1）](specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md)：REQ-0208（P0，`v0.42.0` 核心稳定性），**S1**｜v0.1-draft 草案（2026-12-11）。通用大表必选过滤列前置护栏（`warn`/`require`）＋按数据连接并发舱壁与短期熔断隔离；终稿未确权；未获开发授权；[正文](backlog/entries/REQ-0208-mcp-workload-source-isolation.md) · [Plan](plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md)。≠ 功能合同收口；≠ 可上线。
+- [多引擎对象名校验与 StarRocks 方言兼容加固 Spec](specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md)：REQ-0246（P1，`v0.42.0` 核心多引擎），**S1**｜v0.1-draft 草案（2026-12-11）。SQL Server 两段名缺 `dbo` 发布拦截与运行时归因＋StarRocks 方言提示、中文列名反引号校验与语法报错自愈指引；终稿未确权；未获开发授权；[正文](backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) · [Plan](plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md)。≠ 功能合同收口；≠ 可上线。
 - [Lucy v0.50 指标清单核心数据模型与存储契约 Spec（Spec 01）](specs/lucy-20261211-metric-catalog-schema-spec.md)：v0.50.0 P0 核心能力，**S1**｜v0.1-draft 草案（2026-12-11）。独立 `config/metrics/<domain>.yaml`、双状态机与渐进绑表契约；未获终稿确权与开发授权。≠ 可上线。
 - [Lucy v0.50 WebUI 轻量指标清单与 Excel 迁移 Spec（Spec 02）](specs/lucy-20261211-metric-webui-form-spec.md)：v0.50.0 P0 核心能力，**S1**｜v0.1-draft 草案（2026-12-11）。独立 Fastify CRUD、三区渐进表单与 CSV 导入；含导航 IA 变更提案（待独立确认）；未获开发授权。≠ 可上线。
 - [Lucy v0.50 指标断链巡检与 MCP 旁路只读接入 Spec（Spec 03）](specs/lucy-20261211-metric-binding-mcp-spec.md)：v0.50.0 P1 渐进能力，**S1**｜v0.1-draft 草案（2026-12-11）。非阻断断链/同义词巡检 + Feature Flag 控制的 `lucy_metric_*` 旁路只读发现；未获开发授权。≠ 可上线。
@@ -68,7 +71,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.40.0-scope.md`](releases/v0.40.0-scope.md)（上一列车 [`releases/v0.35.0-scope.md`](releases/v0.35.0-scope.md)） |
+| [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.42.0-scope.md`](releases/v0.42.0-scope.md)（上一已 tag／hotfix [`releases/v0.41.0-scope.md`](releases/v0.41.0-scope.md)） |
 | `governance/DEVELOPMENT.md` | 开发治理总纲：Plan Mode 强制场景、红线、Spec 落位与内容规格（重要功能伪代码）、术语合规 |
 | `governance/project-overview.md` | 项目总览：onboarding、模块索引、当前能力边界（v1.4，持续更新） |
 | `governance/vision.md` | Lucy 产品愿景 |

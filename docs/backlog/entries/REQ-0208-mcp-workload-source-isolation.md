@@ -1,26 +1,38 @@
-# REQ-0208 MCP 工作负载与数据源故障隔离
+# REQ-0208 大表查询护栏与按数据源故障隔离（MCP 工作负载隔离 Phase 1）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | 常青需求池概念条目 |
+| 文档类型 | 常青需求池单条正文（一需一档）。不是功能 Spec，不构成开发授权 |
 | 稳定 ID | `REQ-0208` |
 | 原编号 | `REQ-0175`（与配置助手 C1a `REQ-0175` 撞号；2026-12-06 委托人批准改号。改号前的历史记录保留原号） |
-| 类型 | 概念 |
-| 优先级 | P1（0.40 架构盘点建议） |
-| 阶段 | S0（无独立 Spec，按 v1.5 字典记 S0） |
-| 目标版本 | — |
-| 授权边界 | 候选登记，待立项评审 |
+| 类型 | 需求 |
+| 优先级 | P0（`v0.42.0` 生产稳定性核心；原 P1 架构盘点建议，2026-12-11 结合生产工单 P1-3／P2-3 提级并具象化 Phase 1） |
+| 阶段 | S1（以配对 Spec 头部「阶段」格为唯一事实源） |
+| 目标版本 | `v0.42.0` |
+| 关联制品 | [Spec](../../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan](../../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) |
+| 授权边界 | 入池与起草 Spec 不等于终稿确权，不等于开发授权。未获开发授权前禁止改运行代码 |
 
-## 背景与方向
+## 来源与背景
 
-2026-12-03，Lucy 0.40 企业级数据服务架构盘点。
+1. **架构盘点（2026-12-03）**：P1-82 已定义四层容量，REQ-0119 已收口交互保留槽与明细背压，但企业级多源场景仍缺按数据源维度的并发舱壁与慢源故障隔离，慢源或故障源可能通过共享执行槽位连带影响健康数据源。
+2. **2026-12-11 生产工单 P1-3 与 P2-3**：
+   - **P1-3（大表超时 129 次）**：AI 在无时间/分区过滤条件下直接扫大明细表（Top 1：`bidw.hs_order_item_dtl_all` 74 次超时），触发上游超时与 `budget_stop` 连锁消耗（全库 `budget_stop` 达 1,054 次）。
+   - **P2-3（上游连接中断 `aborted` 81 次）**：SQL Server 上游连接频繁 `aborted`（Top 1：`hs_gpu_model_bill_income_dtl` 44 次），在缺乏按连接并发限流与熔断退避时反复重试拖垮同源与共享槽位。
 
-P1-82 已定义四层容量。REQ-0119 已收口交互保留槽与明细背压。企业规模仍需确认慢源、源库故障和集成突发是否通过共享执行资源连带影响健康连接。
+## 期望方向（Phase 1，定档 `v0.42.0`）
 
-- 对照验证连接组的实际执行占用、端到端截止、突发速率与取消回收。根据实测决定是否需要独立工作进程，计入额外的连接和内存开销。
-- 在源 A 慢或不可用且集成突发的同窗，验证源 B 合法交互查询的正确性与延迟，源 A 有明确重试路径，并核对真实执行资源归还。未确认停止的上游工作继续计入占用或被隔离。
-- 单实例故障隔离在本条评估。跨副本扩容与接管归 REQ-0139。
+1. **大表无过滤条件前置护栏**：在 `REQ-0222` 一期（仅 Doris 外部 Hive 分区披露）之上，扩展通用的大表查询护栏元数据与运行时校验。支持为高危大表声明必选过滤列（时间列或分区列）及最大时间跨度提示；默认采用「披露＋引导」，支持按表/连接切换为「前置硬拦截」（零上游执行，返回结构化 `missing_required_filter` 机器码与推荐过滤条件，帮助 Agent 一次收敛）。
+2. **单实例按数据源并发舱壁与超时/熔断隔离**：为每个数据连接维护独立的在途并发上限（per-connection bulkhead）、查询硬超时与取消回收机制；当源 A 连续发生超时或 `aborted` 达到阈值时，对该源进入有界短期熔断/退避并返回可重试诊断，确保源 B 的合法交互查询零受牵连。
 
-[REQ-0119](REQ-0119-integration-mcp-capacity-backpressure.md) · [P1-82](../../specs/lucy-20261124-mcp-data-plane-isolation-ha-spec.md) · [REQ-0139](REQ-0139-state-externalization-and-multi-replica-ha.md)
+## 边界
 
-[常青需求池](../README.md)
+- 单实例数据源舱壁与大表护栏在本条 Phase 1 收口；独立工作进程拆分（如需要）按实测留待 Phase 2；跨副本扩容与接管归 [REQ-0139](REQ-0139-state-externalization-and-multi-replica-ha.md)。
+- 不替代 [P1-82](../../specs/lucy-20261124-mcp-data-plane-isolation-ha-spec.md) 的跨 Agent 舱壁与 [REQ-0119](REQ-0119-integration-mcp-capacity-backpressure.md) 的交互保留槽；本条在其下方增加「按连接维度」二级隔离与「查前大表过滤守卫」。
+- 不改 WebUI 导航 IA。
+
+## 关联
+
+- 常青需求池：[docs/backlog/README.md](../README.md)
+- 目标版本范围单：[docs/releases/v0.42.0-scope.md](../../releases/v0.42.0-scope.md)
+- 现场工单：`20-现场故障与取证/20261211-ops 问题/Lucy平台问题工单-20261211.md`（P1-3、P2-3）
+- 关联条目：[REQ-0119](REQ-0119-integration-mcp-capacity-backpressure.md) · [REQ-0222](REQ-0222-doris-external-catalog-hive-partition-guard.md) · [REQ-0139](REQ-0139-state-externalization-and-multi-replica-ha.md)

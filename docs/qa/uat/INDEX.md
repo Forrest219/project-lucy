@@ -19,6 +19,8 @@
 | `hezhou-dqc-e2e` | LUCY-019／REQ-0222 相关路径 | WIP 原始审计与 repro2／1829 已记录旧版超时及取消；[本地 Docker 同形对照](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-local/report.md) 提供计数及拒绝回执旁证 | **NOT RUN**（阻断发布；待候选与目标配置联合复验） |
 | `hezhou-detail-e2e` | LUCY-017／REQ-0225、REQ-0236 | WIP 旧版失败；[本地 Docker 同形对照与恢复](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-local/report.md) 提供已知恢复路径旁证 | **NOT RUN**（阻断发布；待候选与 FDE 恢复后重放原请求） |
 
+> **架构风险接受（2026-12-11）**：委托人接受以本机 `linux/arm64` 候选代表客户 `linux/amd64` 镜像做功能 UAT。该接受只覆盖架构差异，不改变两条发布门禁的 **NOT RUN** 状态，也不声明 `amd64` 原生验证通过；ORC 原表、真实键/NULL、两级分区与发布权威/执行代绑定仍需单独验收。
+
 [OrbStack 现场语义导出回放](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-export-replay/report.md) 使用三连接、12 张合成数据表和两组原 MCP 题。记录 27 题逐题对账、补粒度前后差异、FE-07 的限定名规划问题及 DQC 复跑时延。此跑次提供本地功能证据。
 
 <a id="req-0239-orbstack"></a>
