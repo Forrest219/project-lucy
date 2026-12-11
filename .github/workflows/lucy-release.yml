@@ -292,6 +292,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run smoke:p0:demo
+        env:
+          LUCY_GIT_SHA: ${{ github.sha }}
+          LUCY_GIT_DIRTY: "0"
 
   postgres-demo-db-smoke:
     # Runs smoke:p0:postgres-demo (database/demo smoke). It is NOT the real-user E2E gate.
@@ -309,6 +312,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run smoke:p0:postgres-demo
+        env:
+          LUCY_GIT_SHA: ${{ github.sha }}
+          LUCY_GIT_DIRTY: "0"
 
   ktx-upgrade-compat:
     # Compatibility verification only. It never mints a customer image or package.
