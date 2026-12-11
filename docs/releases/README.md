@@ -25,7 +25,7 @@
 
 ## 文件
 
-- `v0.41.1.json`／`v0.41.1-scope.md` — **现行补丁产品版本**（`VERSION=0.41.1` on `lucy-v0.41`）。REQ-0244／REQ-0245；基于已发布 `v0.41.0`；委托人已授权 scoped Git 发布；`commit=PENDING` 至正式 tag。**≠** productionReady；**≠** 可上线。
+- `v0.41.1.json`／`v0.41.1-scope.md` — **现行补丁产品版本**（`VERSION=0.41.1` on `lucy-v0.41`）。REQ-0244／REQ-0245；客户包 `20261211-r2`（`builtFromCommit=f065dbd4`，`productionReady=false`）；`commit=PENDING` 至正式产品 tag。**≠** 可上线；Latest 产品 tag 仍为 `v0.41.0`。
 - `v0.41.0.json` — 当前已 tag／**Latest** 产品版本（scoped Git）。annotated tag `v0.41.0`；客户包 `20261211-r1`（`productionReady=false`）。**≠** 可上线。
 - `v0.41.0-scope.md` — 基线发版范围单（列车已 tag；补丁增量见 `v0.41.1-scope.md`）。
 - `v0.41.0-user-facing.md`／`v0.41.0-release-notes.md` — 基线对外叙事与工程说明。
