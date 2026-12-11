@@ -1,0 +1,15 @@
+{
+  "mcp-results.json": "6213d5e24ee4a1dcef6f0ea25cfbf5bed90d21c633584b37d73f94ba71450692",
+  "oracles-final.json": "51c399c8dfc38d3ac13ae95b5fee5ef83330a774ad305818508ad7506541d7f8",
+  "setup.json": "f57e8dc647a3a46b185b75e4bec221ef4e21886f261e9d3196dba8d221d7fe88",
+  "provenance.json": "6688d2c56558087d5ce6e9eabc98ef0d5959ff4fa91620e32b85f17ada9f3b67",
+  "http20-diagnostic.json": "8defe0efffea3146a185ab31e23127ff931133f76eb6fa01e279fd2ef9a6996d",
+  "oracle-API-20-attempt1.json": "d6f8815bca6a8a6cb3b29496d17bfd8d84037641b374fdcc97719b575724b97f",
+  "setup-mysql-timeout.json": "e0a127464927ab35980192b4d0e2c618ea8f78ea2f603b648d7c5839df44c94d",
+  "cleanup.json": "5f27e60f1549618b808f3303cbcf865dfd176f214a119532ba3331d246c10478",
+  "setup-initial-failed.json": "143ca018dea69dffeb5198ba89ba34bcdbddb0f94f5aeb0180aefd96768e4bf4",
+  "cases.json": "00a2a3eb2ab91b0cc50a45924322b4f8f2c5790595b6dc3f2e244bcca77f72d6",
+  "oracle-API-20-attempt2.json": "9f281b04e4bdae54298ce1258fe7892a637bc55c25d76be6e78bc374a52da434",
+  "oracle-API-01-attempt1.json": "dd8fb1fb81fd9306f34218afbb2bad8a9fccb616f6889102c08840d4de67b82e",
+  "oracle-API-02-attempt1.json": "04d6fbe03d33ad0b0af38af86de276bb501f51058d000b283be223d52aa93728"
+}

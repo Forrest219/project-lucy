@@ -14,6 +14,8 @@
 
 2026-12-11 [客户更新后只读探查](suites/hive-partition-upgrade/runs/2026-12-11-hezhou-customer-update-probe/report.md)：**FAIL（当前路径 20 道明细目标）**。管理入口 0.41.0／`7ac49f8a…`；18 道明细仍 FE，2 道聚合仍 1000×9；rowCap 披露已改善。新会话首笔亦失败，主测同窗 Doris 黄金 1706×9／3411×9 未变。完整证据追加 WIP；MCP 构建与配置绑定尚未独立确认，未执行下表原 DQC 稳定性门禁，不替代本地功能合同跑次。
 
+2026-12-11 [0.41.1 镜像连接真实 SelectDB 只读重放](suites/hive-partition-upgrade/runs/2026-12-11-0411-real-selectdb-readonly/report.md)：**FAIL（本次路径）；逐值对账 BLOCKED**。镜像 `6cd1d9cb…`／`03b782f7`；原 20 题×两身份共40次均失败，真实 HTTP 直查20题最终取得对照；宿主及容器8030可达、9030超时，另有ODS来源装载拒绝。无MCP结果，不声称取全或值一致；不改写既有 scoped 功能状态。
+
 | 发布门禁 | 关联场景 | 脱敏基线与已有证据 | 候选结果 |
 |---|---|---|---|
 | `hezhou-dqc-e2e` | LUCY-019／REQ-0222 相关路径 | WIP 原始审计与 repro2／1829 已记录旧版超时及取消；[本地 Docker 同形对照](suites/hive-partition-upgrade/runs/2026-12-10-hezhou-local/report.md) 提供计数及拒绝回执旁证 | **NOT RUN**（阻断发布；待候选与目标配置联合复验） |

@@ -1,0 +1,81 @@
+{
+  "at": "2026-12-11T12:02:14.331904+00:00",
+  "imageId": "sha256:6cd1d9cb89838479da875d074e48d940cb3fab5131dbc0795bc2696118a9a58e",
+  "imageTag": "project-lucy:uat-0.41.1-expanded",
+  "mounts": [
+    {
+      "type": "volume",
+      "name": "lucy-0411-selectdb-readonly_test-data",
+      "destination": "/data/lucy"
+    }
+  ],
+  "version": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.41.1",
+        "gitSha": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 2.19
+  },
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "unavailable",
+        "reason": "execution_gate_armed",
+        "observedGeneration": 38,
+        "action": "run_sync_index",
+        "hint": "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
+      }
+    },
+    "ms": 5.63
+  },
+  "hostTcp": [
+    {
+      "host": "172.16.19.21",
+      "port": 8030,
+      "result": "connected",
+      "ms": 5
+    },
+    {
+      "host": "172.16.19.21",
+      "port": 9030,
+      "result": "timeout",
+      "ms": 4002
+    }
+  ],
+  "containerTcp": [
+    {
+      "port": 8030,
+      "reachable": true
+    },
+    {
+      "port": 9030,
+      "reachable": false,
+      "reason": "timeout"
+    }
+  ],
+  "configuration": {
+    "files": [
+      {
+        "path": "/data/lucy/ktx.yaml",
+        "sha256": "51612611c99dff92fdc2a5d87c615c6dbf1e511c384faa7a03d25d582dc2f76f"
+      },
+      {
+        "path": "/data/lucy/webui/config/access.yaml",
+        "sha256": "47692cd8886dc43cc5588f67eae7e80e9e81a17334b93cd328f4394bbf2bb980"
+      }
+    ],
+    "frozenConfigEnvironment": null
+  },
+  "inputSha256": {
+    "cases.json": "00a2a3eb2ab91b0cc50a45924322b4f8f2c5790595b6dc3f2e244bcca77f72d6",
+    "definitions.json": "cef2d832b191095d608a3421cb5c9c46f637c0542f17f3c294513735f2d4281c"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-11T12:04:39.974366+00:00",
+  "composeProject": "lucy-0411-selectdb-readonly",
+  "downCompleted": true,
+  "remainingProjectContainers": [],
+  "namedVolumeRetained": true,
+  "existingDemoNotStopped": true,
+  "remoteDatabaseWrites": false,
+  "remoteLucyChanges": false
+}
