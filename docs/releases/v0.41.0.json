@@ -1,70 +1,96 @@
 {
   "productVersion": "0.41.0",
   "releaseTag": "v0.41.0",
-  "commit": "PENDING",
-  "releasedAt": "2026-12-08",
-  "deliveryPackage": null,
-  "noDeliveryReason": "0.41.0 product line opened on branch lucy-v0.41 after scoped Git release of v0.40.0. No formal tag yet; no customer amd64 image／Helm delivery package. Placeholder only; ≠ productionReady; ≠ 可上线.",
+  "commit": "6a2f55ab85a68dc71e7eb0152ac8f28caaddd99b",
+  "releasedAt": "2026-12-11",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261211-r1.tar.gz",
+    "sha256": "9527465916807c81ed891c0979e4e459bad66bd544ac5e19085176d66e34d2bb",
+    "builtFromCommit": "7ac49f8afc90381a61e4646ebb56d41ec56d22d1",
+    "builtFromDiffersFromReleaseCommit": true,
+    "builtFromDiffNote": "Customer package 20261211-r1 was built at 7ac49f8a. Formal tag tip adds handbook lucy_fetch_detail row (main pre-push) plus this ledger backfill; package not rebuilt.",
+    "productionReady": false,
+    "imageTag": "project-lucy:customer-amd64-0.41.0-20261211-7ac49f8a",
+    "imageIndexDigest": "sha256:5c8db0da2e1bae47b5ba8cb1f4325c2226a96b55e7aa97c75496ad11429a86a1",
+    "imageConfigId": "sha256:6c6f7a03fd23c3cce931751db0bca94a211fc72cddd22a6984fe447596048e5a",
+    "helmPackage": "lucy-helm-v261211-r1.tgz",
+    "helmSha256": "906816417d1d351714d368ff28f5c14ec2cb4b1370864cc68c29d4b8757744eb",
+    "customerDeliveryShortLink": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261211-r1",
+    "customerDeliveryArchive": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261211-r1",
+    "note": "productionReady=false; ≠ 0.41/0.40 core complete; ≠ 可上线; hezhou gates notExecuted."
+  },
+  "runs": [
+    {
+      "id": "pending-main-ff",
+      "trigger": "push to main at formal v0.41.0 tip (fast-forward of lucy-v0.41)",
+      "note": "Placeholder until main FF completes; replace with GitHub Actions run id and do not claim Required main checks passed until green."
+    },
+    {
+      "id": "pending-tag",
+      "trigger": "push of the v0.41.0 tag",
+      "note": "Placeholder until tag push completes; replace with tag-run id."
+    }
+  ],
   "gates": [
     {
       "name": "Required main checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "No formal release commit yet (commit=PENDING)."
+      "reason": "Main FF／tag not yet pushed at ledger write. Backfill after push; do not claim passed until the four Required jobs are green."
     },
     {
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "v0.41.0 tag not cut; tag-run gates not executed."
+      "reason": "v0.41.0 tag not yet pushed at ledger write."
     },
     {
       "name": "customer-amd64-native",
       "status": "notExecuted",
       "required": false,
-      "reason": "No locked 0.41.0 release commit."
+      "reason": "Customer package 20261211-r1 gated locally; GHCR native job recorded when tag run finishes."
     },
     {
       "name": "real-e2e",
       "status": "notExecuted",
       "required": false,
-      "reason": "Blocked until a candidate digest exists."
+      "reason": "Not claimed for this scoped Git release."
     },
     {
       "name": "customer-release-readiness",
       "status": "notExecuted",
       "required": false,
-      "reason": "No delivery package identity yet."
+      "reason": "Public customer package productionReady=false."
     },
     {
       "name": "release-package",
       "status": "notExecuted",
       "required": false,
-      "reason": "No GitHub release-package chain for 0.41.0."
+      "reason": "Identity is manually verified 20261211-r1, not a release-package job product."
     },
     {
       "name": "customer delivery gates",
       "status": "notExecuted",
       "required": false,
-      "reason": "No customer delivery package SHA／digest for 0.41.0."
+      "reason": "Local K6／G gates passed for 20261211-r1; productionReady=false."
     },
     {
       "name": "hezhou-dqc-e2e",
       "status": "notExecuted",
       "required": true,
-      "reason": "Pending 0.41 candidate and verified FDE configuration. Required original hezhou DQC replays and count reconciliation have not run. See v0.41.0-scope.md#hezhou-release-gate."
+      "reason": "NOT RUN. Scoped Git tag does not claim this gate. See v0.41.0-scope.md#hezhou-release-gate."
     },
     {
       "name": "hezhou-detail-e2e",
       "status": "notExecuted",
       "required": true,
-      "reason": "Pending 0.41 candidate and verified FDE configuration. Original no-measure detail requests and regression controls have not run on the release candidate with the target configuration. See v0.41.0-scope.md#hezhou-release-gate."
+      "reason": "NOT RUN. Scoped Git tag does not claim this gate. See v0.41.0-scope.md#hezhou-release-gate."
     }
   ],
   "notes": [
-    "Pre-tag ledger placeholder for VERSION=0.41.0 on branch lucy-v0.41 after v0.40.0 scoped Git release.",
-    "Train expectation is lowered versus the earlier v0.45.0 dual-core draft: 0.41 first continues unfinished 0.40 core／closeout items.",
-    "Hotfixes for the prior tagged line branch from tag v0.40.0, not from this product-line tip.",
-    "Release approval requires both hezhou end-to-end gates to pass on the pinned candidate with validated FDE configuration. Any required case failed, unverified, or missing evidence blocks release. See v0.41.0-scope.md#hezhou-release-gate and ../runbooks/v0.41-hezhou-fde-guide.md."
+    "Scoped Git Latest release v0.41.0. Tag tip includes handbook tool-surface fix for lucy_fetch_detail and ledger backfill above package revision 7ac49f8a.",
+    "Customer package 20261211-r1 builtFromCommit=7ac49f8a; builtFromDiffersFromReleaseCommit=true; productionReady=false.",
+    "hezhou-dqc-e2e and hezhou-detail-e2e remain required and notExecuted.",
+    "Hotfixes for 0.41.0 branch from tag v0.41.0."
   ]
 }

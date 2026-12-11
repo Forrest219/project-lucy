@@ -3805,6 +3805,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | 工具 | 类别 | 用途 |
 | --- | --- | --- |
 | `lucy_query` | 数据面 | 运行授权语义查询；上游内部工具名为 `sl_query`，禁止原始 `SQL` |
+| `lucy_fetch_detail` | 数据面 | 在已授权语义源上取无业务度量的分区／明细行（受治理的明细取数合同）；不是原始 `SQL` 旁路 |
 | `lucy_read_source` | 数据面 | 读取一个已授权 `semantic source` 的字段、指标与限制；上游内部工具名为 `sl_read_source` |
 | `lucy_explain_query` | 数据面 | 解释同一组参数会如何被授权与限流，**不执行查询**；排障用，不是常规 dry-run |
 | `lucy_freshness` | 数据面 | 返回 `source` 的语义层更新时间与物理数据 freshness 可用性 |
