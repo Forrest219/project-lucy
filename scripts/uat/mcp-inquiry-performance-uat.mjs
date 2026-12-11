@@ -32,7 +32,7 @@ import {
 } from "./lib/mcp-inquiry-performance-docker.mjs";
 import { startSoakSentinel } from "./lib/soak-sentinel-companion.mjs";
 import {
-  defaultMipAdminPaths,
+  prepareMipAdminPaths,
   ensureMipAdmin,
   generateMipAdminPassword,
   MIP_ADMIN_ID,
@@ -195,6 +195,7 @@ async function seed(options) {
   const db = dbContainer(stack);
   const env = seedEnv(stack, { UAT_MCP_PERF_TOKEN_FILE: tokenFile });
 
+  const adminPaths = await prepareMipAdminPaths(REPO_ROOT, process.env);
   console.log(`[mip-uat] 隔离栈 project=${stack.project} lucy=${lucy} db=${db}`);
   if (!stackRunning(stack)) {
     startStack(stack, console.log);
@@ -204,7 +205,6 @@ async function seed(options) {
   await waitHealthy(stack, { log: console.log });
 
   // 1.5) 管理员引导：必须在哨兵启动与任何探活之前完成。
-  const adminPaths = defaultMipAdminPaths(REPO_ROOT, process.env);
   const mipAdmin = await ensureMipStackAdmin(stack, adminPaths);
 
   // 2) 夹具装载。--lite（PR 档）：PR 家族不含 WIDE／SOAK／LONG_FOLLOW，无规模档

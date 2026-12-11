@@ -5,6 +5,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import {
   defaultMipAdminPaths,
+  prepareMipAdminPaths,
   ensureMipAdmin,
   generateMipAdminPassword,
   persistMipAdminCredentials,
@@ -25,6 +26,9 @@ function jsonResponse(status, body = {}) {
 }
 
 describe("defaultMipAdminPaths", () => {
+  it("resolves relative overrides from the Compose file directory", () => {
+    assert.equal(defaultMipAdminPaths("/repo", { LUCY_DEMO_SECRET_DIR: "./private" }).bootstrapTokenFile, "/repo/deploy/compose/private/webui-bootstrap-token");
+  });
   it("resolves repo-external secret paths with LUCY_DEMO_SECRET_DIR override", () => {
     const paths = defaultMipAdminPaths("/repo", { LUCY_DEMO_SECRET_DIR: "/custom-secrets" });
     assert.equal(paths.bootstrapTokenFile, "/custom-secrets/webui-bootstrap-token");
@@ -146,5 +150,34 @@ describe("file permissions regression", () => {
     });
     chmodSync(file, 0o600);
     assert.equal(statSync(file).mode & 0o777, 0o600);
+  });
+});
+
+
+describe("isolated stack startup prerequisites", () => {
+  it("provisions the mounted bootstrap token on a clean checkout and preserves it on retry", async () => {
+    const root = makeTmp();
+    const paths = await prepareMipAdminPaths(root, {});
+    assert.equal(paths.bootstrapTokenFile, path.join(root, "deploy/compose/secrets/webui-bootstrap-token"));
+    const token = readFileSync(paths.bootstrapTokenFile, "utf8");
+    assert.match(token.trim(), /^[a-f0-9]{64}$/);
+    assert.equal(statSync(path.dirname(paths.bootstrapTokenFile)).mode & 0o777, 0o700);
+    await prepareMipAdminPaths(root, {});
+    assert.equal(readFileSync(paths.bootstrapTokenFile, "utf8"), token);
+  });
+
+  it("waits for the execution process rather than accepting a version-only HTTP 200", async () => {
+    const { waitHealthy, DEFAULT_STACK } = await import("../lib/mcp-inquiry-performance-docker.mjs");
+    const original = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => ({ ok: true, json: async () => (++calls < 3
+      ? { ok: true, data: { gitSha: "candidate", ktxRuntime: { ready: false } } }
+      : { ok: true, data: { gitSha: "candidate", ktxRuntime: { ready: true } } }) });
+    try {
+      await waitHealthy(DEFAULT_STACK, { timeoutMs: 1000, pollIntervalMs: 1 });
+      assert.equal(calls, 3);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });
