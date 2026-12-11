@@ -16,6 +16,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [GitHub Releases 正式版+预览双通道（仅委托人可打）](lucy-20261211-github-releases-dual-channel.md) | **v0.1（2026-12-11）**：Latest=`vX.Y.Z`＋Pre-release=`vX.Y.Z-rc.N`；正式正文 Features／Fixes／Changelog；**只有 xingchen 可打**。≠ 开发授权；≠ 可上线；不代替 P1-51。 |
 | [平台运维可问题库（lucy-ops 升级盘点）](lucy-20261209-platform-ops-askable-question-bank.md) | **v1.2（2026-12-09）**：102 条；本流只做**数据统计**可问（保留 N-10／N-11）；能力探查／reindex 操作不管。Codex R1–R3。≠ Spec／开发授权。 |
 | [lucy-ops SQLite 缺陷／gap／优化计划](lucy-20261209-platform-ops-sqlite-gap-upgrade.md) | **v1.0（2026-12-09）**：对照定稿 100 问盘点 audit.sqlite 中 `ops_*` 与 `config_change_log`；缺陷／缺口矩阵／波次优化。≠ 开发授权。 |
 | [治理面统一架构合同（Agent／角色／令牌三页）](lucy-20261209-governance-plane-unified-architecture.md) | **v1.1（合同层 2026-12-09 Codex CLI 终审 r14 `READY WITH NITS`；v1.1 记 D5-F 执行）**：REQ-0171／0172／0173／0143 的共同上位约束——唯一所有者矩阵、差集登记表、统一准入、读写模型与反笛卡尔积规则、波次门禁；§12 设计附录待 W2／W3 开发授权前另行终审；承接项 D5-F 已执行。≠ 开发授权；≠ 可上线。 |
