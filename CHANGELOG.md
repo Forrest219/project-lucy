@@ -16,6 +16,8 @@ All notable user-visible changes to Lucy ship here. Versions follow `<major>.<mi
 
 - Doris 普通单源明细查询保留原始重复行，避免技术聚合改变明细数量。
 - 保持旧 Parquet 配置与跨镜像续取绑定兼容。
+- 并发凭据和权限写保持有界等待，减少过早拒绝。
+- 复用同一 Manifest 的语法解析，保留不同投影的类型隔离。
 
 发布身份及验证边界见 `docs/releases/v0.41.1.json`。
 

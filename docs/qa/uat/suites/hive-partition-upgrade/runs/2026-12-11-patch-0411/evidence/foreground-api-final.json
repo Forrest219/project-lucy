@@ -1,0 +1,10 @@
+{
+  "pass": true,
+  "apiSaveHttp": 200,
+  "apiSaveMs": 3459.67,
+  "runtimeAck": true,
+  "readbackHttp": 200,
+  "readbackMs": 276.5,
+  "originalEmptyNoteRestored": true,
+  "credentialsPrinted": false
+}

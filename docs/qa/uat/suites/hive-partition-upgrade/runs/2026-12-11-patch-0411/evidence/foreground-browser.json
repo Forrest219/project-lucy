@@ -1,0 +1,28 @@
+{
+  "pass": true,
+  "foreground": true,
+  "browser": "in-app browser",
+  "viewport": {
+    "width": 474,
+    "height": 799
+  },
+  "imageRuntimeCommit": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
+  "agentSearchAfterFixtureRepair": "passed",
+  "noteSavePersistedAfterReload": true,
+  "originalEmptyNoteRestoredAfterReload": true,
+  "timings": [
+    {
+      "action": "save note",
+      "startedAt": "2026-12-11T10:19:42.150Z",
+      "uiMs": 5440
+    },
+    {
+      "action": "restore original empty note",
+      "startedAt": "2026-12-11T10:20:20.393Z",
+      "uiMs": 5460
+    }
+  ],
+  "timingCriterion": "click to disappearance of unsaved change bar, includes automation roundtrip",
+  "methodCorrection": "initial exact toast selector omitted policyVersion; discarded that timing",
+  "credentialsPrinted": false
+}

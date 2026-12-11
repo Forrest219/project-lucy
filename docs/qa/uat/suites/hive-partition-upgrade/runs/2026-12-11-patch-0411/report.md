@@ -21,4 +21,4 @@
 
 证据按动作保存在 evidence/；golden-final.json 为最终黄金，state-before/after.json 为升级摘要，upgrade-start/resume.json 为旧任务续传，boundary-*.json 为拒绝与恢复。计时见 boundary-timing.json，为本机小样本，未据此建立规模性能结论。证据摘要在 SHA256SUMS。
 
-REQ-0245 补充的 [真实并发写](evidence/concurrent-token-write.json) 与 [原 MCP 查询恢复](evidence/post-concurrent-query.json) 通过；首轮测试驱动的到期字段/DELETE 请求体不合同已保留红证后修正。环境关闭和前台浏览器验证待独立记录。发布决定仍须完整 Required CI 通过。
+REQ-0245 补充的 [真实并发写](evidence/concurrent-token-write.json) 与 [原 MCP 查询恢复](evidence/post-concurrent-query.json) 通过；首轮测试驱动的到期字段/DELETE 请求体不合同已保留红证后修正。前台 Agent 搜索、保存、刷新读回和备注恢复通过，有效页面保存计时 5440/5460ms，独立 API 保存 3459.67ms（不同动作，分列记录）。夹具漏 name 的搜索红证修正后复验通过；详见 foreground-browser.json、foreground-api-final.json 与 fixture-agent-names.json。会话 Compose down 已完成，保留5卷、无会话容器并恢复内核；见 cleanup-final.json。发布决定仍须完整 Required CI 通过。

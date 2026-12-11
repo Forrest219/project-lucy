@@ -1,0 +1,17 @@
+{
+  "run": 48758651621,
+  "job": 149893043105,
+  "url": "https://github.com/Forrest219/project-lucy/actions/runs/48758651621/job/149893043105",
+  "conclusion": "cancelled at 20-minute job capacity",
+  "observedFailures": [
+    "manual refresh T05 async precondition",
+    "semantic batch parse count includes project config",
+    "journal lifecycle external metadata fixture",
+    "shared manifest parse observer used old entrypoint"
+  ],
+  "followup": {
+    "fiveFilesPassedTests": 117,
+    "parseObserverFilesPassedTests": 64
+  },
+  "requiredChecksStillPending": true
+}

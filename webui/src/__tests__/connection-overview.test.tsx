@@ -2407,6 +2407,8 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     fireEvent.click(within(more).getByText("更多"));
     const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
     await waitFor(() => expect(button).toBeEnabled());
+    // Finish the deferred automatic probe before advancing the manual deadline.
+    await screen.findByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
     vi.useFakeTimers();
     try {
       fireEvent.click(button);

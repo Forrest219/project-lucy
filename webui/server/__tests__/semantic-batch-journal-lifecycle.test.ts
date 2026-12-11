@@ -31,6 +31,22 @@ import {
   recoverPendingRecoveryJournals
 } from "../semantic-recovery-journal";
 
+// This suite tests journal/activation ordering, with a synthetic physical table.
+// Keep upstream metadata deterministic alongside the existing mocked KTX validator.
+// Live query-bind behavior is covered by semantic-query-bind-guard.test.ts.
+vi.mock("../live-tables", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../live-tables")>(),
+  readLiveTables: vi.fn(async (_root: string, connectionId: string, schema: string) => ({
+    status: "ok", connectionId, schema,
+    tables: [{ table: "orders", tableType: "BASE TABLE", columnCount: 1 }],
+    fetchedAt: new Date().toISOString(), cached: false, wireProtocol: "postgres"
+  }))
+}));
+vi.mock("../schema-structure", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../schema-structure")>(),
+  readSchemaColumns: vi.fn(async () => ({ status: "ok", columns: [{ table: "orders", column: "id", dataType: "int" }] }))
+}));
+
 let projectRoot: string;
 let previousContentRoot: string | undefined;
 let previousKtxRoot: string | undefined;

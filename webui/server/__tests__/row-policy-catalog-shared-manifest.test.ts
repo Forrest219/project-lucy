@@ -8,9 +8,9 @@ vi.mock("yaml", async (importOriginal) => {
   const orig = await importOriginal<typeof import("yaml")>();
   return {
     ...orig,
-    parse: vi.fn((...args: Parameters<typeof orig.parse>) => {
+    parseDocument: vi.fn((...args: Parameters<typeof orig.parseDocument>) => {
       if (typeof args[0] === "string" && args[0].startsWith("tables:\n")) manifestParses.count += 1;
-      return orig.parse(...args);
+      return orig.parseDocument(...args);
     })
   };
 });

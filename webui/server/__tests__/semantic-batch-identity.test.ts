@@ -649,7 +649,9 @@ describe("SC-02 (REQ-0173) per-phase semantic read deduplication", () => {
     expect(readAttempts("semantic-layer/shop-db/t000.yaml")).toBe(1);
     expect(readAttempts("semantic-layer/shop-db/t001.yaml")).toBe(1);
     expect(readAttempts("semantic-layer/shop-db/t002.yaml")).toBe(1);
-    expect(phaseCounters.parseAttempts).toBe(4);
+    // Scope resolution also loads ktx.yaml through the shared document parser.
+    // Four semantic files plus that project config are each parsed once.
+    expect(phaseCounters.parseAttempts).toBe(5);
   });
 });
 
