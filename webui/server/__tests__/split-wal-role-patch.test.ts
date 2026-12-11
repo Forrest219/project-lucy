@@ -371,7 +371,7 @@ describe("REQ-0171 T09 split-WAL description-only Role PATCH (route level)", () 
         patchRole(app, "analyst", { dryRun: false, version: nextVersion, operationId: "44444444-5555-4333-8444-888888888888", patch: { description: "Second" } })
       ]) {
         const fenced = await next;
-        expect(fenced.statusCode).toBe(503);
+        expect(fenced.statusCode, JSON.stringify(fenced.json().error)).toBe(503);
         expect(fenced.json().error.code).toBe("RUNTIME_CONFIRMATION_PENDING");
       }
 

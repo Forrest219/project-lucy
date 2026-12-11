@@ -21,3 +21,40 @@ describe("checked Doris detail compilation", () => {
     expect((await compileCheckedDorisDetail({ ...base, hasForcedPolicy: true, compile: compiler("SELECT t.id AS id, t.duplicate AS duplicate FROM app.orders AS t LIMIT 10") })).ok).toBe(false);
   });
 });
+
+describe("raw Doris detail multiset preservation", () => {
+  const detail = {
+    ...base, expectedColumns: ["id", "duplicate", "_lucy_detail_count"],
+    rawDetailCountAlias: "_lucy_detail_count"
+  };
+  const sql = "SELECT t.id AS id, t.duplicate AS duplicate, COUNT(t.id) AS _lucy_detail_count FROM app.orders AS t WHERE t.id = 42 GROUP BY t.id, t.duplicate ORDER BY 1, 2 LIMIT 10";
+  it("removes grouping while retaining the enforced predicate, projection, order and limit", async () => {
+    const result = await compileCheckedDorisDetail({ ...detail, hasForcedPolicy: true,
+      requiredPredicates: [{ expression: "t.id = 42", sourceAlias: "t" }], compile: compiler(sql) });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.sql).not.toMatch(/GROUP BY|COUNT\(/i);
+      expect(result.sql).toContain("1 AS `_lucy_detail_count`");
+      expect(result.sql).toContain("WHERE t.`id` = 42");
+      expect(result.sql).toContain("ORDER BY 1, 2 LIMIT 10");
+      expect(result.headers).toEqual(detail.expectedColumns);
+    }
+  });
+  it("cannot convert business aggregates, distinct, having, expressions or missing policy", async () => {
+    for (const invalid of [
+      sql.replace("COUNT(t.id)", "MAX(t.id)"),
+      sql.replace("SELECT ", "SELECT DISTINCT "),
+      sql.replace(" ORDER BY", " HAVING COUNT(t.id) > 1 ORDER BY"),
+      sql.replace("t.id AS id", "t.id + 1 AS id"),
+      sql.replace("GROUP BY t.id, t.duplicate", "GROUP BY t.id")
+    ]) expect((await compileCheckedDorisDetail({ ...detail, compile: compiler(invalid) })).ok).toBe(false);
+    expect((await compileCheckedDorisDetail({ ...detail, hasForcedPolicy: true,
+      requiredPredicates: [{ expression: "t.id = 43", sourceAlias: "t" }], compile: compiler(sql) })).ok).toBe(false);
+  });
+  it("does not alter keywords inside filter literals", async () => {
+    const result = await compileCheckedDorisDetail({ ...detail,
+      compile: compiler(sql.replace("t.id = 42", "t.duplicate = 'GROUP BY ORDER BY, FROM'")) });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.sql).toContain("'GROUP BY ORDER BY, FROM'");
+  });
+});

@@ -91,7 +91,7 @@ const STALE_DENY_YAML = "roles: {}\nusers: []\n";
 
 const KTX_YAML = `connections:
   conn_a:
-    driver: duckdb
+    driver: postgres
     schemas:
       - s1
     enabled_tables:

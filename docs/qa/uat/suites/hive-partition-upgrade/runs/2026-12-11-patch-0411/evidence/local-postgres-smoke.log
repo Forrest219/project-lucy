@@ -1,0 +1,144 @@
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg up -d --no-build
+ Network lucy-patch-0411-db-pg_default Creating 
+ Network lucy-patch-0411-db-pg_default Created 
+ Volume lucy-patch-0411-db-pg_lucy-postgres-demo-data Creating 
+ Volume lucy-patch-0411-db-pg_lucy-postgres-demo-data Created 
+ Container lucy-patch-0411-db-pg-postgres-db-1 Creating 
+ Container lucy-patch-0411-db-pg-lucy-data-init-1 Creating 
+ Container lucy-patch-0411-db-pg-lucy-data-init-1 Created 
+ Container lucy-patch-0411-db-pg-postgres-db-1 Created 
+ Container lucy-patch-0411-db-pg-lucy-1 Creating 
+ Container lucy-patch-0411-db-pg-lucy-1 Created 
+ Container lucy-patch-0411-db-pg-lucy-data-init-1 Starting 
+ Container lucy-patch-0411-db-pg-postgres-db-1 Starting 
+ Container lucy-patch-0411-db-pg-postgres-db-1 Started 
+ Container lucy-patch-0411-db-pg-lucy-data-init-1 Started 
+ Container lucy-patch-0411-db-pg-lucy-data-init-1 Waiting 
+ Container lucy-patch-0411-db-pg-postgres-db-1 Waiting 
+ Container lucy-patch-0411-db-pg-lucy-data-init-1 Exited 
+ Container lucy-patch-0411-db-pg-postgres-db-1 Healthy 
+ Container lucy-patch-0411-db-pg-lucy-1 Starting 
+ Container lucy-patch-0411-db-pg-lucy-1 Started 
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg exec -T lucy ktx --project-dir /data/lucy connection test demo-postgres
+Project: /data/lucy
+Connection test passed: demo-postgres
+Driver: postgres
+Status: ok
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg exec -T lucy ktx --project-dir /data/lucy admin reindex --force --output json
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg exec -T lucy ktx --project-dir /data/lucy sl validate superstore_orders --connection-id demo-postgres
+Project: /data/lucy
+Valid semantic-layer source: demo-postgres/superstore_orders
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg exec -T lucy ktx --project-dir /data/lucy sl --connection-id demo-postgres query --measure superstore_orders.total_sales --dimension superstore_orders.region --segment superstore_orders.active_rows --limit 5 --execute --max-rows 5
+{
+  "connectionId": "demo-postgres",
+  "dialect": "postgres",
+  "sql": "SELECT\n  superstore_orders.region AS region,\n  SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales\nFROM dataforai.superstore_orders AS superstore_orders\nGROUP BY superstore_orders.region\nORDER BY 1\nLIMIT 1000",
+  "headers": [
+    "region",
+    "total_sales"
+  ],
+  "rows": [
+    [
+      "Central South",
+      "363958.9831"
+    ],
+    [
+      "East",
+      "550670.8159"
+    ],
+    [
+      "Northeast",
+      "302200.0925"
+    ],
+    [
+      "Southwest",
+      "242646.2038"
+    ]
+  ],
+  "totalRows": 4,
+  "plan": {
+    "sources_used": [
+      "superstore_orders"
+    ],
+    "join_paths": [],
+    "joins": [],
+    "anchor_source": "superstore_orders",
+    "anchor_grain": [
+      "superstore_orders.region"
+    ],
+    "fan_out_description": "No fanout",
+    "has_fan_out": false,
+    "measure_groups": [],
+    "aggregate_locality": [],
+    "where_filters": [],
+    "having_filters": [],
+    "columns": [
+      {
+        "name": "region",
+        "provenance": "dimension",
+        "expr": "superstore_orders.region",
+        "description": null,
+        "granularity": null
+      },
+      {
+        "name": "total_sales",
+        "provenance": "verified",
+        "expr": "SUM(superstore_orders.sales)",
+        "description": "销售总额（折扣后实收金额）。",
+        "granularity": null
+      }
+    ],
+    "measures": [
+      {
+        "name": "total_sales",
+        "expr": "SUM(superstore_orders.sales)",
+        "source_name": "superstore_orders",
+        "original_name": "total_sales",
+        "qualified_ref": "superstore_orders.total_sales",
+        "filter": "superstore_orders.is_deleted = 0",
+        "provenance": "verified",
+        "is_derived": false,
+        "depends_on": [],
+        "description": "销售总额（折扣后实收金额）。"
+      }
+    ],
+    "dimensions": [
+      {
+        "field": "superstore_orders.region",
+        "granularity": null
+      }
+    ],
+    "order_by": [],
+    "limit": 1000,
+    "include_empty": true,
+    "execution": {
+      "mode": "executed",
+      "driver": "postgres",
+      "maxRows": 5,
+      "rowCount": 4
+    }
+  }
+}
+[p0-postgres-demo-smoke] proxy tools: connection_list, lucy_begin_question, lucy_catalog, lucy_continue_question, lucy_explain_query, lucy_query, lucy_read_source, wiki_read, wiki_search
+[p0-postgres-demo-smoke] proxy lucy_read_source returned demo semantic layer content
+[p0-postgres-demo-smoke] proxy lucy_query returned 4 rows
+[p0-postgres-demo-smoke] authorized role can wiki_read the template page
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg exec -T -e SMOKE_ACL_PAGE lucy sh -c mkdir -p /data/lucy/config/wiki/global && printf '%s\n' "$SMOKE_ACL_PAGE" > /data/lucy/config/wiki/global/smoke-acl-denied.md
+[p0-postgres-demo-smoke] unauthorized role gets context_not_available (same as unknown key)
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg exec -T lucy rm -f /data/lucy/config/wiki/global/smoke-acl-denied.md
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg ps
+NAME                                  IMAGE                              COMMAND                  SERVICE       CREATED          STATUS                    PORTS
+lucy-patch-0411-db-pg-lucy-1          project-lucy:uat-0.41.1-expanded   "/app/scripts/runtim…"   lucy          21 seconds ago   Up 14 seconds (healthy)   0.0.0.0:55191->5174/tcp, [::]:55191->5174/tcp, 0.0.0.0:57896->7879/tcp, [::]:57896->7879/tcp
+lucy-patch-0411-db-pg-postgres-db-1   postgres:16-alpine                 "docker-entrypoint.s…"   postgres-db   21 seconds ago   Up 20 seconds (healthy)   0.0.0.0:55436->5432/tcp, [::]:55436->5432/tcp
+
+[p0-postgres-demo-smoke] PASS
+
+[p0-postgres-demo-smoke] $ docker compose -f deploy/compose/docker-compose.postgres-demo.yml -f inbox/patch-0411/local-db/postgres.yml -p lucy-patch-0411-db-pg down -v

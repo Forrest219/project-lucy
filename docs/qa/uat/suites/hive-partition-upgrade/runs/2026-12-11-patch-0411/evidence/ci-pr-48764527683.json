@@ -1,0 +1,121 @@
+{
+  "run": 48764527683,
+  "headSha": "4d1056effeeea4c5005c93ee8e9d35ec1b801051",
+  "gateKind": "daily",
+  "pass": false,
+  "missing": [],
+  "pending": [],
+  "failed": [
+    "demo-db-smoke",
+    "postgres-demo-db-smoke",
+    "ci-required"
+  ],
+  "requiredJobs": [
+    {
+      "name": "spec-and-webui",
+      "databaseId": 149912718200,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912718200",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "webui-typecheck",
+      "databaseId": 149912718683,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912718683",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "event-loop-gate",
+      "databaseId": 149912718241,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912718241",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "webui-pr-smoke",
+      "databaseId": 149912718385,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912718385",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "workflow-contracts",
+      "databaseId": 149912719044,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912719044",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "k8s-static",
+      "databaseId": 149912718460,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912718460",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "docker-smoke",
+      "databaseId": 149923189371,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149923189371",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "k8s-upgrade-gate",
+      "databaseId": 149912720804,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912720804",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "business-eval-catalog",
+      "databaseId": 149912719220,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912719220",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "headless-config",
+      "databaseId": 149912717935,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912717935",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "ktx-diff-audit",
+      "databaseId": 149912718392,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912718392",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "demo-db-smoke",
+      "databaseId": 149925338095,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149925338095",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "name": "postgres-demo-db-smoke",
+      "databaseId": 149925338099,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149925338099",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "name": "mcp-inquiry-performance-pr",
+      "databaseId": 149912719232,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149912719232",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "ci-required",
+      "databaseId": 149926163305,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48764527683/job/149926163305",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "otherJobs": []
+}

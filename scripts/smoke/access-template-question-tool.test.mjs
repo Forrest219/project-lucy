@@ -43,3 +43,13 @@ for (const relativePath of PUBLISHED_ACCESS_TEMPLATES) {
     }
   });
 }
+
+// tools/list always exposes the paired budget escape for a data role. The
+// PostgreSQL smoke compares the actual tools to this explicit template policy.
+test("PostgreSQL demo declares its effective question continuation tool", async () => {
+  const relativePath = "examples/postgres-demo/project-template/webui/config/access.yaml";
+  const config = parseYaml(await readFile(path.join(ROOT, relativePath), "utf8"));
+  assert.ok(config.defaults.known_tools.includes("lucy_continue_question"));
+  assert.ok(!config.defaults.table_touching_tools.includes("lucy_continue_question"));
+  assert.ok(config.roles.demo_readonly.allow.tools.includes("lucy_continue_question"));
+});

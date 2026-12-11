@@ -354,7 +354,7 @@ describe("proxy call order", () => {
   it("runs the guard before lucy_query is rewritten for forwarding", async () => {
     const source = await readFile(new URL("../proxy/mcp-proxy.ts", import.meta.url), "utf8");
     const guardAt = source.indexOf("applyLucyCallGuard({");
-    const forwardAt = source.indexOf("lucyQueryUpstreamArgs(toolArgs)");
+    const forwardAt = source.indexOf("lucyQueryUpstreamArgs(toolArgs, identity.workloadClass)");
     const budgetAt = source.indexOf("questionBudget.consumePersisted(");
     // P1-74 / D7：逃生工具可达时代理跳过 aclCheck（三元分支），锚点保持「调用本身」。
     const aclAt = source.indexOf("await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs)");

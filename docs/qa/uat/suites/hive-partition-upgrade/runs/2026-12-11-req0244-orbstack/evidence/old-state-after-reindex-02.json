@@ -1,0 +1,473 @@
+{
+  "at": "2026-12-11T15:50:41+0800",
+  "health": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "status": "degraded",
+        "lucyVersion": "0.41.0",
+        "gitSha": "640bf8f52893f293c6dcef72255123067310edf6",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready",
+          "detail": "status: ready"
+        },
+        "policy": {
+          "policyVersion": "ea22ce09531e5e97d1942263c0d669ac46f3823644d8671aa9495b173a7bdbe7",
+          "degradedGlobal": false,
+          "degradedAgents": [
+            "orc-uat-denied"
+          ],
+          "healthy": false
+        },
+        "execution": {
+          "status": "ok",
+          "lastCheckedAt": "2026-12-11T07:50:28.251Z",
+          "loadedConnectionIds": [
+            "demo-mysql",
+            "lucy-ops",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "timing": {
+            "localCongestion": false,
+            "scheduleLagMs": 5,
+            "phase": "done",
+            "elapsedMs": 9
+          },
+          "activation": "current",
+          "reload": {
+            "state": "succeeded",
+            "requestId": "6601ba62-654c-4bb9-818f-330637e3c999",
+            "digest": "8b0c721c7ee335f110b5cf842685be34171951b683262fb1ff00bac6e6e02ca6",
+            "startedAt": "2026-12-11T07:49:47.202Z",
+            "finishedAt": "2026-12-11T07:49:48.000Z"
+          },
+          "verification": {
+            "state": "verified",
+            "digest": "8b0c721c7ee335f110b5cf842685be34171951b683262fb1ff00bac6e6e02ca6",
+            "checkedAt": "2026-12-11T07:49:48.000Z",
+            "detail": "执行层已加载 7 个连接"
+          }
+        },
+        "dataQaInstructions": {
+          "source": "missing",
+          "length": 0,
+          "lastError": null,
+          "loadedAt": null
+        },
+        "contentLayout": {
+          "contentRoot": "/data/lucy/config",
+          "contentRootSource": "env",
+          "authoring": {
+            "semanticLayer": "/data/lucy/config/semantic-layer",
+            "wiki": "/data/lucy/config/wiki",
+            "evals": "/data/lucy/config/evals",
+            "skills": "/data/lucy/config/skills"
+          },
+          "mirror": {
+            "semanticLayer": "/data/lucy/semantic-layer",
+            "wiki": "/data/lucy/wiki",
+            "evals": "/data/lucy/evals",
+            "skills": "/data/lucy/skills"
+          },
+          "mirrorActive": true,
+          "drift": [
+            {
+              "dir": "wiki",
+              "relPath": ".lucy-history/index.json",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": ".lucy-history/snapshots/1d60dd5615b9c7a5/20261005T162847912Z-03874acb.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": "global/chatbi_intl-playbook.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "analysis/discount-analysis.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "analysis/profit-decomposition.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "domains/kx_financial/dupont-analysis.skill.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "reviewer/SKILL.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "warehouse/SKILL.md",
+              "kind": "mirror_only"
+            }
+          ],
+          "driftTruncated": false
+        },
+        "uptimeS": 2142,
+        "eventLoop": {
+          "p99Ms": 30.278,
+          "maxMs": 88.605,
+          "windowSeconds": 60
+        },
+        "displayBusy": {
+          "busy": 0,
+          "graceServes": 0,
+          "staleServes": 0,
+          "pendingServes": 0,
+          "prolongedServes": 0,
+          "reconciliationFailed": 0,
+          "byReason": {},
+          "recent": []
+        },
+        "selfHeal": {
+          "enabled": true,
+          "phase": "normal",
+          "since": null,
+          "failingForMs": 0,
+          "lastProbe": {
+            "display": {
+              "ok": true,
+              "ms": 0
+            },
+            "mcp": {
+              "ok": true,
+              "ms": 0
+            },
+            "at": "2026-12-11T07:50:33.100Z"
+          },
+          "lastEvent": null,
+          "restartSuppressed": false,
+          "stuckDomain": null
+        },
+        "mcpCapacity": {
+          "limits": {
+            "token": 8,
+            "agent": 16,
+            "connection": 32,
+            "global": 48
+          },
+          "borrowMax": 12,
+          "reserveR": 36,
+          "global": {
+            "active": 0,
+            "peak": 1
+          },
+          "integrationActive": 0,
+          "activeAgents": 0,
+          "activeConnections": 0,
+          "rejectedByScope": {
+            "token": 0,
+            "agent": 0,
+            "connection": 0,
+            "global": 0,
+            "workload": 0
+          },
+          "acquired": 2,
+          "released": 2,
+          "budgetShadowRejected": 0,
+          "upstreamBody": {
+            "caps": {
+              "perResponse": 67108864,
+              "globalBudget": 419430400
+            },
+            "globalInflight": 0,
+            "peakInflight": 23124,
+            "tripped": {
+              "perResponse": 0,
+              "globalBudget": 0,
+              "heavyTools": 0,
+              "metaTools": 0
+            }
+          },
+          "agentUsageTopN": [
+            {
+              "agentId": "orc-uat-integration",
+              "workloadClass": "integration",
+              "calls": 2,
+              "totalDurationMs": 181,
+              "peakConcurrent": 1,
+              "sc06TripsHeavy": 0,
+              "sc06TripsMeta": 0
+            }
+          ],
+          "misTagProxyTopN": []
+        },
+        "publicEntryHeavyWork": {
+          "mcpUpstreamAttempts": 0,
+          "displayFullBuilds": 0,
+          "heavyAuditScans": 0
+        }
+      },
+      "diagnostics": {
+        "observedAt": "2026-12-11T07:50:31.792Z",
+        "ageMs": 9851,
+        "freshness": "fresh"
+      }
+    },
+    "ms": 4.14
+  },
+  "version": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.41.0",
+        "gitSha": "640bf8f52893f293c6dcef72255123067310edf6",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 2.65
+  },
+  "tools": [
+    {
+      "name": "lucy_catalog",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_read_source",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_query",
+      "limitMaximum": 10000
+    },
+    {
+      "name": "lucy_explain_query",
+      "limitMaximum": 10000
+    },
+    {
+      "name": "lucy_freshness",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_fetch_detail",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_begin_question",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_continue_question",
+      "limitMaximum": null
+    }
+  ],
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 36
+      }
+    },
+    "ms": 13.58
+  },
+  "explain": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"orc-fixed\",\n      \"sourceName\": \"app_user_tail_dau_new_i_d\",\n      \"physicalTable\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": true,\n    \"mode\": \"grain_row_projection\",\n    \"grainOrigin\": \"catalog_governed\",\n    \"grainFields\": [\n      \"app_user_tail_dau_new_i_d.platform\",\n      \"app_user_tail_dau_new_i_d.pkg\",\n      \"app_user_tail_dau_new_i_d.uid1_type\",\n      \"app_user_tail_dau_new_i_d.uid2_type\",\n      \"app_user_tail_dau_new_i_d.group_id\",\n      \"app_user_tail_dau_new_i_d.dau\",\n      \"app_user_tail_dau_new_i_d.new_dau\",\n      \"app_user_tail_dau_new_i_d.start_pv\",\n      \"app_user_tail_dau_new_i_d.dt\"\n    ],\n    \"expandedDimensions\": [\n      \"app_user_tail_dau_new_i_d.platform\",\n      \"app_user_tail_dau_new_i_d.pkg\",\n      \"app_user_tail_dau_new_i_d.uid1_type\",\n      \"app_user_tail_dau_new_i_d.uid2_type\",\n      \"app_user_tail_dau_new_i_d.group_id\",\n      \"app_user_tail_dau_new_i_d.dau\",\n      \"app_user_tail_dau_new_i_d.new_dau\",\n      \"app_user_tail_dau_new_i_d.start_pv\",\n      \"app_user_tail_dau_new_i_d.dt\"\n    ]\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 10000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 1,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [\n      \"orc_uat_full\"\n    ],\n    \"connections\": [\n      \"orc-fixed\",\n      \"orc-live\"\n    ],\n    \"sourceMapVersion\": \"e8ce522a0bfdf6c2\",\n    \"permissionSnapshotHash\": \"804e3ef39d1ef72aff60fc6d6fe65fc3a338996b3ba488ce977cebb0c8867329\",\n    \"capabilityDigest\": \"aff40e3c8fe7b014\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+          }
+        ]
+      }
+    },
+    "ms": 178.44
+  },
+  "query": {
+    "http": 200,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "errCode = 2, detailMessage = No available backends"
+          }
+        ],
+        "isError": true,
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "orc-fixed",
+                "schema": "hezhou_orc_fixed_v1",
+                "sourceName": "app_user_tail_dau_new_i_d",
+                "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 10000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 1
+            },
+            "result": {
+              "rowCount": null,
+              "columnCount": null,
+              "truncated": false
+            },
+            "detailMode": {
+              "adapted": true,
+              "mode": "grain_row_projection",
+              "reason": "ktx_requires_non_empty_measures",
+              "anchorField": "app_user_tail_dau_new_i_d.platform",
+              "injectedMeasure": {
+                "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                "name": "_lucy_detail_count"
+              },
+              "grainFields": [
+                "app_user_tail_dau_new_i_d.platform",
+                "app_user_tail_dau_new_i_d.pkg",
+                "app_user_tail_dau_new_i_d.uid1_type",
+                "app_user_tail_dau_new_i_d.uid2_type",
+                "app_user_tail_dau_new_i_d.group_id",
+                "app_user_tail_dau_new_i_d.dau",
+                "app_user_tail_dau_new_i_d.new_dau",
+                "app_user_tail_dau_new_i_d.start_pv",
+                "app_user_tail_dau_new_i_d.dt"
+              ],
+              "expandedDimensions": [
+                "app_user_tail_dau_new_i_d.platform",
+                "app_user_tail_dau_new_i_d.pkg",
+                "app_user_tail_dau_new_i_d.uid1_type",
+                "app_user_tail_dau_new_i_d.uid2_type",
+                "app_user_tail_dau_new_i_d.group_id",
+                "app_user_tail_dau_new_i_d.dau",
+                "app_user_tail_dau_new_i_d.new_dau",
+                "app_user_tail_dau_new_i_d.start_pv",
+                "app_user_tail_dau_new_i_d.dt"
+              ],
+              "grainOrigin": "catalog_governed",
+              "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+            },
+            "provenance": {
+              "connectionId": "orc-fixed",
+              "sourceName": "app_user_tail_dau_new_i_d",
+              "measures": null,
+              "dimensions": [
+                {
+                  "field": "app_user_tail_dau_new_i_d.platform"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.pkg"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.uid1_type"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.uid2_type"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.group_id"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.dau"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.new_dau"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.start_pv"
+                },
+                {
+                  "field": "app_user_tail_dau_new_i_d.dt"
+                }
+              ],
+              "filters": [
+                {
+                  "field": "app_user_tail_dau_new_i_d.dt",
+                  "op": "eq",
+                  "value": "2026-11-03"
+                }
+              ],
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            }
+          }
+        },
+        "data": {
+          "recovery": {
+            "owner": "operations",
+            "action": "retry_same_request",
+            "phase": "executing",
+            "executionStatus": "failed",
+            "traceId": "trace_e687573a-7161-4a5f-b029-7c6f85f9862a"
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 5
+    },
+    "ms": 5088.97
+  },
+  "provenance": {
+    "imageId": "sha256:f8fb50822340efc73beeeb902f51186fb674e727e8c5c765c11767ead2409d3e",
+    "imageTag": "project-lucy:0.41.0-pre-release-640bf8f5",
+    "mounts": [
+      {
+        "type": "volume",
+        "destination": "/data/lucy",
+        "name": "lucy-orc-uat_lucy-data"
+      }
+    ],
+    "fixtureSourceSha256": {
+      "scripts/04-uat.py": "7799ffbeaab0d6820cdc53af36795832996d76255e005506d1a7a8d5107161ca",
+      "scripts/requirements.txt": "0bbd7856f6ec73eebf6f4e98df031a4ac802d738d12735cceaa113b00ab48c19",
+      "scripts/03-lucy-config.cjs": "79919255e04354c1ce079b9b36bf905780fa891358e0a0263904b567604a76c3",
+      "scripts/clone-baseline.cjs": "33c8461ba5c980ac4a0fa5ad238e612d2259f08ae64bed8bd168f0e25fc4e472",
+      "scripts/01-environment.sh": "f8e696ccf428ba43d1f8abbff3c1e3bf1f3efb3100fdc6ec1a5eb165161174de",
+      "scripts/doris-query.cjs": "b97d5223989ee7d809f17b8fb900243dd6506c50faea0a455df8da8e12e1e01b",
+      "scripts/02-seed.py": "53b0a53f79006c145a5d6cd1cc54cf68dedb5d55709b720e2226ad5138a0618f",
+      "scripts/generate-data.py": "7a18307d67f53e312d77393381d1fb734a55504e935fe2921c158b309a9c3b5b",
+      "manifest/tables.json": "10641ba9a0dfbfd12c01b0be23e93e177cad825514a26ec447a54fd7dc2f4862",
+      "manifest/cases.json": "456a2156c66b9c1ba15a75449fc8fbfc3d8d4c5f828801f807cc59afa7edcf8a",
+      "compose/lucy.yml": "5547b38a67ab881e79289eb8a08e19bf5714de297dba777f8329330834fc7604",
+      "compose/compose.yml": "3bf08fb91f7492abfbc0001e6ca334237b1e51ced5ef1e04db8e43727758db6c",
+      "config/hive-site.xml": "eb319645ed2d93831f41455879c3fbc3f9fa2a606640b229bbf7a0625c078eeb",
+      "config/hdfs-entrypoint.sh": "15dac3a86e421fba8864f1a190b195e7a5188b9a6c4bbe979c0e34aeb206a0b0",
+      "config/hdfs-site.xml": "40cbb928901ce0c8a5bbcd0b0e1fbe094b93453676014700a95bccaa407ca41d",
+      "config/core-site.xml": "e5c340a766e28c0b39869ee8aad7e4f99475a5180c3b7012e3ec70148511e179",
+      "config/hs2-entrypoint.sh": "8610f2e2e1d0c73e25d3ea9512d454bdddf4ae4c577131700e60bd6a846653fb",
+      "config/swapon": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb",
+      "config/log4j.properties": "c84054c667299a2f941c11e63f0388c74d6f118907fdc2918550efade9d33913"
+    }
+  }
+}

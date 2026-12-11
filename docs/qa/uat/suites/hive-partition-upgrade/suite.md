@@ -10,6 +10,12 @@
 
 ## 现场历史调用补充取证
 
+后续编排见[产品、语义与 UAT 三线补齐计划](../../../../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md)。新增 ORC／真实键／NULL／保留状态升级夹具已完成REQ-0244本机验收；既有结果仍按各自候选与范围读取。
+
+2026-12-11 [本地测试与客户现场三类差距](runs/2026-12-11-hezhou-customer-update-probe/gap-analysis.md)：已确认 integration／interactive 限额不同、客户黄金题原表均 ORC（本地取全绿证为 Parquet 固定视图）、真实主测组合键不唯一且含 NULL。制品与生效配置尚未同一绑定；不将这些差距冒充当前 FE 的单一根因。此分析不改变原限定范围的功能合同判定。
+
+2026-12-11 [客户更新后只读探查](runs/2026-12-11-hezhou-customer-update-probe/report.md)：公开管理版本 0.41.0／`7ac49f8a…`，20 道黄金场景的当前明细目标 **FAIL**（18 FE、2 聚合只返回 1000×9）。新 rowCap 限制披露有效；Doris 主测黄金复核未变。完整题集与证据按委托人要求追加 WIP，仓库仅摘要和校验引用。新会话首笔也失败；MCP 构建与配置仍须绑定，原 hezhou DQC 稳定性门禁未执行。
+
 委托人指定 hezhou MCP 的[2026-12-10 历史调用复现](runs/2026-12-10-hezhou-history-replay/report.md)：六张真实历史失败原表，同形态补入日期，5 成功、1 Timeout（DQC 抽检 FAIL）；原日期被脱敏，精确原参数重放 BLOCKED。此项独立于下述 HDR/HPT 功能合同验收，不改写既有 scoped 结论。
 
 ## 执行顺序与结果
@@ -55,3 +61,7 @@
 | HPT-08 | SC-08 | 取全首批、页时与完成时间自记。不因本套件 P0 挂载 UAT-MIP；若主张问询热路径性能另挂。 |
 
 跑次记录各臂 Git SHA、夹具档、配置、原请求、独立真值、脱敏结果和环境恢复。兼容候选与取全候选不同的，分开记载。缺少稳定读视图的必做用例记 BLOCKED。
+
+## REQ-0244 ORC 增量验收
+
+[Spec](../../../../specs/lucy-20261211-hezhou-detail-gap-closure-spec.md) 的 SC-01–08 为本批新增矩阵：原始重复行、真实ORC、20题、六类取全、身份/授权/视图变化、中断恢复、保状态升级与同候选取证。执行状态：**PASS（REQ-0244 SC-01–08）**，见[同一候选跑次](runs/2026-12-11-req0244-orbstack/report.md)；不得引用原Parquet跑次代替。夹具初始化统一走 lucy-scale-init 持久target，详见 [fixtures](fixtures.md#req-0244-orc-持久夹具)。

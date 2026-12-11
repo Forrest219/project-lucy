@@ -26,7 +26,12 @@
 2. 对 1,000 行恰好满批、宽结果触发响应体积边界、组合键排序、一次中途中断，用户均可继续到终态。记录已交付行数和可用恢复位置。数据变动和授权收窄分别覆盖。
 3. 同一表的「看 100 行」与「取全部」均可从纯 MCP 完成。预览披露本批与是否还有更多，取全在确认读尽前持续显示未完成。
 
+## 客户真实形态差距（2026-12-11，只读取证）
+
+[本地测试与客户现场差距分析](../../qa/uat/suites/hive-partition-upgrade/runs/2026-12-11-hezhou-customer-update-probe/gap-analysis.md)：黄金题涉及的七张客户原表当前 DDL 均为 ORC，本条已验证取全范围为 Parquet 固定视图；主测真实分区 1706 行仅 25 个 `(dt,group_id)` 组合，另有 205 行 pkg=NULL，不能照搬合成表的唯一粒度。客户当前身份为 interactive／1000 行，新会话未发现取全工具。此处登记实际支持范围和配置资格差距，不否定原限定范围 S5，也不把 ORC、配置或键中的单一项冒称当前 FE 根因；真实 ORC 支持扩展仍需明确合同及授权。
+
 ## 关联
 
+- [产品、语义与 UAT 三线补齐计划](../../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md)：当前客户 ORC 范围与真实键资格的后续任务草案，不替代原限定范围合同或扩大开发授权。
 - [常青需求池](../README.md) · [REQ-0236 明细查询恢复](REQ-0236-hive-partition-detail-recovery.md) · [REQ-0222 分区守卫](REQ-0222-doris-external-catalog-hive-partition-guard.md)
 - [Spec](../../specs/lucy-20261210-hive-partition-complete-detail-retrieval-spec.md) · [Plan](../../plans/lucy-20261210-hive-partition-complete-detail-retrieval-plan.md) · [UAT](../../qa/uat/suites/hive-partition-upgrade/suite.md)

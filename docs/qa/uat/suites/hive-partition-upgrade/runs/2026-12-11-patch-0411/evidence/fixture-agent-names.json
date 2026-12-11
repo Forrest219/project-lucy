@@ -1,0 +1,39 @@
+{
+  "pass": true,
+  "cause": "Fixture bypassed required Agent name field when writing access.yaml directly",
+  "redSearchHttp": 500,
+  "repairs": [
+    {
+      "id": "orc-uat-interactive",
+      "nameWasMissing": true,
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 3177.87
+    },
+    {
+      "id": "orc-uat-integration",
+      "nameWasMissing": true,
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 2776.47
+    },
+    {
+      "id": "orc-uat-denied",
+      "nameWasMissing": true,
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 2751.83
+    },
+    {
+      "id": "orc-uat-scoped",
+      "nameWasMissing": true,
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 2996.39
+    }
+  ],
+  "greenSearchHttp": 200,
+  "greenSearchMs": 378.79,
+  "apiContract": "webui/server/admin/agents.ts:2371; agent.id and agent.name are required",
+  "credentialOutput": false
+}

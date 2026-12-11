@@ -1,8 +1,25 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current development line is `0.40.0` (`lucy-v0.40`); prior tagged release is `v0.35.0`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.41.1`; its base release is `v0.41.0`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## 0.41.1
+
+### Added
+
+- REQ-0244：固定只读 ORC 视图分批取全，保留 NULL 与完全重复行；增加配置静态检查。
+
+### Fixed
+
+- Doris 普通单源明细查询保留原始重复行，避免技术聚合改变明细数量。
+- 保持旧 Parquet 配置与跨镜像续取绑定兼容。
+- 并发凭据和权限写保持有界等待，减少过早拒绝。
+- 复用同一 Manifest 的语法解析，保留不同投影的类型隔离。
+
+发布身份及验证边界见 `docs/releases/v0.41.1.json`。
 
 ---
 

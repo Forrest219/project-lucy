@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "volumesPreserved": [
+    "lucy-orc-uat_be-data",
+    "lucy-orc-uat_fe-meta",
+    "lucy-orc-uat_hdfs-data",
+    "lucy-orc-uat_lucy-data",
+    "lucy-orc-uat_metastore"
+  ],
+  "remainingSessionContainers": [],
+  "kernelRestoredByFixtureLifecycle": true
+}

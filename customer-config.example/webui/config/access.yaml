@@ -28,6 +28,7 @@ roles:
         - "*"
       source_scope: catalog_bound
       tools:
+        - lucy_fetch_detail
         - lucy_query
         - lucy_read_source
         - lucy_explain_query

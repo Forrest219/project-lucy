@@ -249,7 +249,8 @@ describe("SC-13／14／15／08h／10c — Skill 与 Wiki 路由", () => {
     expect(wiki).toContain("禁止「从未连接」");
     expect(wiki).toContain("近窗未访问表");
     expect(wiki).toContain("上线以来从未访问");
-    expect(wiki).toContain("永不写 access.yaml");
+    expect(wiki).toContain("access.yaml");
+    expect(wiki).not.toContain("永不写 access.yaml");
     expect(wiki).toContain("allowed_roles: [lucy_ops_reader]");
   });
 });

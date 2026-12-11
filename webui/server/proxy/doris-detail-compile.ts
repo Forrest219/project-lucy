@@ -1,4 +1,4 @@
-import { checkHiveSql, type HiveRequiredPredicate } from "../hive/ast-check.js";
+import { checkHiveSql, hiveExprEqual, parseHiveSql, tokenizeHiveSql, type HiveRequiredPredicate } from "../hive/ast-check.js";
 import { compileMysqlSemanticQuery, type HiveCompileResult } from "../hive/compile-bridge.js";
 import { quoteDorisCompiledIdentifiers } from "./doris-identifier-quoting.js";
 
@@ -15,6 +15,8 @@ export async function compileCheckedDorisDetail(input: {
   /** Supplied by server policy, never by the calling agent. */
   requiredPredicates: readonly HiveRequiredPredicate[];
   hasForcedPolicy: boolean;
+  /** Server-only: preserve the source multiset instead of grouping detail rows. */
+  rawDetailCountAlias?: string;
   compile?: Compile;
 }): Promise<{ ok: true; sql: string; headers: string[] } | { ok: false }> {
   const fail = { ok: false as const };
@@ -26,8 +28,12 @@ export async function compileCheckedDorisDetail(input: {
     policy: { predefinedMeasuresOnly: false, maxLimit: input.maxLimit }
   });
   if (!result.ok || result.dialect !== "mysql") return fail;
-  const sql = quoteDorisCompiledIdentifiers(result.sql, aliases);
+  let sql = quoteDorisCompiledIdentifiers(result.sql, aliases);
   if (!sql) return fail;
+  if (input.rawDetailCountAlias) {
+    sql = preserveDorisDetailRows(sql, input.rawDetailCountAlias);
+    if (!sql) return fail;
+  }
   const checked = checkHiveSql({
     sql, allowedPhysicalTables: [input.source.table], sourceAliasToPhysical: new Map([[input.source.name, input.source.table]]),
     maxLimit: input.maxLimit, requiredPredicates: input.requiredPredicates
@@ -36,4 +42,44 @@ export async function compileCheckedDorisDetail(input: {
     || checked.outputColumns.length !== input.expectedColumns.length
     || checked.outputColumns.some((column, i) => column !== input.expectedColumns[i])) return fail;
   return { ok: true, sql, headers: checked.outputColumns };
+}
+
+/** Rewrite only the exact compiler-produced single-source detail adaptation.
+ * Parse first, retain predicate/order/limit bytes, then recheck the final AST.
+ * Business aggregates and arbitrary SQL never enter this conversion. */
+export function preserveDorisDetailRows(sql: string, countAlias: string): string | null {
+  const parsed = parseHiveSql(sql);
+  const tokenized = tokenizeHiveSql(sql);
+  if (!parsed.ok || !tokenized.ok) return null;
+  const query = parsed.statement.query;
+  const dimensions = query.select.slice(0, -1);
+  const technical = query.select.at(-1);
+  if (query.ctes.length || query.distinct || query.joins.length || query.having
+    || query.from.kind !== "table" || !dimensions.length || !query.limit
+    || dimensions.some(({ expr }) => expr.kind !== "column")
+    || technical?.alias !== countAlias || technical.expr.kind !== "function"
+    || technical.expr.name.toLowerCase() !== "count" || technical.expr.distinct
+    || technical.expr.args.length !== 1 || technical.expr.args[0]?.kind !== "column"
+    || !query.groupBy || query.groupBy.length !== dimensions.length
+    || dimensions.some(({ expr }, i) => !hiveExprEqual(expr, query.groupBy![i]!))) return null;
+  // Top-level spans come from the tokenizer, never regex/string search across literals.
+  let depth = 0;
+  let lastComma = -1;
+  let from = -1;
+  let group = -1;
+  let tail = -1;
+  for (const token of tokenized.tokens) {
+    if (token.text === "(") depth += 1;
+    else if (token.text === ")") depth -= 1;
+    if (depth !== 0) continue;
+    if (from < 0 && token.text === ",") lastComma = token.start;
+    if (token.kind !== "keyword") continue;
+    if (token.value === "from" && from < 0) from = token.start;
+    if (token.value === "group") group = token.start;
+    if (group >= 0 && (token.value === "order" || token.value === "limit") && tail < 0) tail = token.start;
+  }
+  if (lastComma < 0 || from < lastComma || group < from || tail < group
+    || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(countAlias)) return null;
+  return sql.slice(0, lastComma) + `, 1 AS \`${countAlias}\` `
+    + sql.slice(from, group) + sql.slice(tail);
 }

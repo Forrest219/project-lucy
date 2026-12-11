@@ -2403,17 +2403,21 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     vi.mocked(toast.error).mockClear();
     stubHangingRefreshFetch();
     renderOverview();
+    const more = await screen.findByTestId("connection-more-mysql-aliyun");
+    fireEvent.click(within(more).getByText("更多"));
     const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
     await waitFor(() => expect(button).toBeEnabled());
+    // Finish the deferred automatic probe before advancing the manual deadline.
+    await screen.findByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
     vi.useFakeTimers();
     try {
       fireEvent.click(button);
-      expect(screen.getByRole("button", { name: "拉取库内目录..." })).toBeDisabled();
+      expect(screen.getByTestId("refresh-live-catalog-mysql-aliyun")).toBeDisabled();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(185_000);
       });
       expect(vi.mocked(toast.error)).toHaveBeenCalledWith("重新拉取库内目录超时，请稍后重试。");
-      expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeEnabled();
+      expect(screen.getByTestId("refresh-live-catalog-mysql-aliyun")).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }

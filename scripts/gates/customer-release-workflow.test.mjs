@@ -71,6 +71,16 @@ describe("release workflow cannot produce a customer release without customer-re
     assert.ok(!/"demo-e2e"|"postgres-demo-e2e"/.test(readiness));
   });
 
+  it("stamps build provenance for both database smoke builds on daily and tag workflows", () => {
+    for (const workflowJobs of [dailyJobs, jobs]) {
+      for (const [job, command] of [["demo-db-smoke", "npm run smoke:p0:demo"], ["postgres-demo-db-smoke", "npm run smoke:p0:postgres-demo"]]) {
+        const step = workflowJobs[job].steps.find((candidate) => candidate.run === command);
+        assert.equal(step?.env?.LUCY_GIT_SHA, "${{ github.sha }}", `${job} must stamp the checked-out commit`);
+        assert.equal(String(step?.env?.LUCY_GIT_DIRTY), "0", `${job} must stamp the clean checkout`);
+      }
+    }
+  });
+
   it("customer-release-readiness is a job and release-package transitively depends on it", () => {
     assert.ok(jobs["customer-release-readiness"]);
     assert.ok(needsOf("release-package").includes("customer-release-readiness"));

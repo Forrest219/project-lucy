@@ -1,0 +1,4 @@
+# State-preserving Lucy UAT carrier; use alongside the data-stack compose file.
+# No source bind mounts or credentials in this tracked wrapper.
+include:
+  - path: ${LUCY_ORC_FIXTURE_ROOT:?Set the persistent lucy-scale-init ORC target}/compose/lucy.yml

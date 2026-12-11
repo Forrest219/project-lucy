@@ -1,0 +1,12 @@
+{
+  "mysql": "passed",
+  "postgresInitial": "failed: template omitted effective lucy_continue_question",
+  "postgresRetest": "passed",
+  "templateTests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "remainingSessionContainers": [],
+  "scope": "local functionality with reused candidate; not a substitute for CI fresh image builds",
+  "imageRuntimeCommit": "03b782f7fd857f39682b785d920e71a18d8a2b2f"
+}

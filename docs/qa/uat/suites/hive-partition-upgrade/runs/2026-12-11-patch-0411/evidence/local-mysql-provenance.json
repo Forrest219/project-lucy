@@ -1,0 +1,12 @@
+{
+  "source": "scripts/smoke/p0-demo-docker-smoke.mjs",
+  "sourceSha256": "0a0e7e3771bfa3dd85d088ac7dd3221bfe99c684cf99d3c65012367491b758aa",
+  "adaptations": [
+    "absolute helper imports",
+    "second Compose image override",
+    "reuse already-built candidate via --no-build"
+  ],
+  "runtimeImage": "project-lucy:uat-0.41.1-expanded",
+  "runtimeCommit": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
+  "scope": "local database functionality only; CI still performs real builds"
+}

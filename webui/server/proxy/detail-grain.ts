@@ -224,6 +224,14 @@ export async function publishedPlainDetailColumns(view: DetailGrainView): Promis
 
 /** Compile a single plain source from the verified publication. Complex
  * sources must remain on the complete semantic planner. */
+function plainDetailType(raw: string): "string" | "number" | "time" | "boolean" | null {
+  const type = raw.toLowerCase().split("(")[0]!.trim();
+  return /^(number|int|integer|bigint|smallint|tinyint|float|double|decimal|numeric|real)$/.test(type) ? "number"
+    : /^(date|datetime|timestamp|time)$/.test(type) ? "time"
+    : /^(boolean|bool)$/.test(type) ? "boolean"
+    : /^(string|varchar|char|text)$/.test(type) ? "string" : null;
+}
+
 export async function publishedPlainDetailCompileSource(view: DetailGrainView): Promise<{
   name: string; table: string; grain: string[];
   columns: Array<{ name: string; type: "string" | "number" | "time" | "boolean" }>;
@@ -244,9 +252,12 @@ export async function publishedPlainDetailCompileSource(view: DetailGrainView): 
       if (!record(config)) continue;
       if (["sql", "filter", "filters", "where"].some((key) => config[key] != null)) return null;
       if (config.table != null && config.table !== definition.table) return null;
-      if (["joins", "segments", "measures", "columns", "column_overrides", "exclude_columns", "excluded_columns", "disable_joins"]
+      // Unrequested business measures and identity-only column annotations do
+      // not change source membership. They must not force raw rows back into
+      // the upstream GROUP BY adaptation.
+      if (config.measures != null && !Array.isArray(config.measures)) return null;
+      if (["joins", "segments", "exclude_columns", "excluded_columns", "disable_joins"]
         .some((key) => {
-          if (key === "columns" && config === definition) return false;
           const value = config[key];
           return value != null && (!Array.isArray(value) || value.length > 0);
         })) return null;
@@ -256,13 +267,35 @@ export async function publishedPlainDetailCompileSource(view: DetailGrainView): 
       if (!record(raw) || typeof raw.name !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]*$/u.test(raw.name)
         || typeof raw.type !== "string" || raw.expr != null) return null;
       const name = raw.name;
-      const type = raw.type.toLowerCase().split("(")[0]!.trim();
-      const group = /^(number|int|integer|bigint|smallint|tinyint|float|double|decimal|numeric|real)$/.test(type) ? "number"
-        : /^(date|datetime|timestamp|time)$/.test(type) ? "time"
-        : /^(boolean|bool)$/.test(type) ? "boolean"
-        : /^(string|varchar|char|text)$/.test(type) ? "string" : null;
+      const group = plainDetailType(raw.type);
       if (!group || columns.some((column) => column.name.toLowerCase() === name.toLowerCase())) return null;
       columns.push({ name, type: group });
+    }
+    if (record(overlay) && overlay.column_overrides != null) {
+      if (!Array.isArray(overlay.column_overrides)) return null;
+      const seen = new Set<string>();
+      for (const annotation of overlay.column_overrides) {
+        // Visibility/roles are semantic changes, not just descriptions. Keep
+        // those sources on the full planner; never ignore a hidden field.
+        if (!record(annotation) || typeof annotation.name !== "string"
+          || Object.keys(annotation).some((key) => !["name", "descriptions"].includes(key))
+          || !columns.some(({ name }) => name === annotation.name) || seen.has(annotation.name)) return null;
+        seen.add(annotation.name);
+      }
+    }
+    if (record(overlay) && overlay.columns != null) {
+      if (!Array.isArray(overlay.columns)) return null;
+      const seen = new Set<string>();
+      for (const annotation of overlay.columns) {
+        if (!record(annotation) || typeof annotation.name !== "string") return null;
+        const column = columns.find(({ name }) => name === annotation.name);
+        if (!column || seen.has(column.name)) return null;
+        seen.add(column.name);
+        if (annotation.expr != null && annotation.expr !== column.name
+          && annotation.expr !== "`" + column.name + "`") return null;
+        if (annotation.type != null && (typeof annotation.type !== "string"
+          || plainDetailType(annotation.type) !== column.type)) return null;
+      }
     }
     const grain = await resolvePublishedDetailGrain(view, connectionId, sourceName);
     if (grain.status !== "ok" || !await detailGrainViewIsCurrent(view)) return null;

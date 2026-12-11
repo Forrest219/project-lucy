@@ -1,0 +1,12 @@
+{
+  "source": "scripts/smoke/p0-postgres-demo-smoke.mjs",
+  "sourceSha256": "2ed5b4af3c6eaa9ca993b7ec6469e03aab0e3712a0de8a98e897339f9f3d9d4f",
+  "adaptations": [
+    "absolute helper imports",
+    "second Compose image override",
+    "reuse already-built candidate via --no-build"
+  ],
+  "runtimeImage": "project-lucy:uat-0.41.1-expanded",
+  "runtimeCommit": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
+  "scope": "local database functionality only; CI still performs real builds"
+}

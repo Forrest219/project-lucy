@@ -1,0 +1,20 @@
+{
+  "pass": true,
+  "composeProject": "lucy-orc-uat",
+  "remainingContainers": [],
+  "retainedVolumes": [
+    "lucy-orc-uat_be-data",
+    "lucy-orc-uat_fe-meta",
+    "lucy-orc-uat_hdfs-data",
+    "lucy-orc-uat_lucy-data",
+    "lucy-orc-uat_metastore"
+  ],
+  "originalProjectStillRunning": [
+    "project-lucy-lucy-1",
+    "project-lucy-demo-db-1"
+  ],
+  "restoredVmMaxMapCount": 262144,
+  "remainingOwnedNetworks": [],
+  "downVUsed": false,
+  "allProfilesDown": true
+}

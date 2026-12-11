@@ -67,7 +67,9 @@ async function waitForJson(url, timeoutMs = 120_000) {
   let lastError;
   while (Date.now() - started < timeoutMs) {
     try {
-      return await fetchJson(url);
+      const body = await fetchJson(url);
+      if (body?.data?.ktxRuntime?.ready !== true) throw new Error("Lucy execution runtime is not ready");
+      return body;
     } catch (error) {
       lastError = error;
       await new Promise((resolve) => setTimeout(resolve, 1_000));

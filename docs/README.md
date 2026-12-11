@@ -469,3 +469,5 @@
 | [语义写入期间读取等待 Spec](specs/lucy-20261120-semantic-read-write-settle-spec.md) | P1-70／REQ-030-091；v1.0。Codex CLI终稿确权及代码终审通过；增量开发授权已获得；功能合同收口（本机自动化与真实Docker）；远端CI未执行；30分钟组合结果独立登记；不入核心分母；≠ 整套UAT PASS；≠ 可上线。 |
 
 - [无度量明细限定字段引用止血](specs/lucy-20261210-mcp-qualified-detail-field-spec.md)
+
+- [ORC 明细重复保留与稳定取全增量（REQ-0244）](specs/lucy-20261211-hezhou-detail-gap-closure-spec.md)：S5，20题＋六类取全及SC-01–08本机PASS，可进入正式镜像产出门禁。[跑次](qa/uat/suites/hive-partition-upgrade/runs/2026-12-11-req0244-orbstack/report.md) · [配置说明](runbooks/frozen-detail-config.md)

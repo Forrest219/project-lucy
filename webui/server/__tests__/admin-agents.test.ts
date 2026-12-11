@@ -2011,7 +2011,7 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     };
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "第一次" } }).expect(200);
     const secondRes = (await second) as { status: number; body: { error?: { code: string } } };
-    expect(secondRes.status).toBe(200);
+    expect(secondRes.status, JSON.stringify(secondRes.body.error)).toBe(200);
     expect(secondRes.body.error?.code).toBeUndefined();
     expect(noteOf((await request(app.server).get(ROSTER).expect(200)).body)).toBe("第二次");
     expect(activeCommittedView("agent-permissions")).toBeNull();

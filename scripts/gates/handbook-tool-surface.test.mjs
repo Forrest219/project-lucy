@@ -72,11 +72,12 @@ test("extractObjectArrayNames reads the name field of tool-spec objects", () => 
   );
 });
 
-test("readRuntimeToolNames resolves the real repo registry to 34 grantable tools", () => {
+test("readRuntimeToolNames resolves the real repo registry to 35 grantable tools", () => {
   const names = readRuntimeToolNames(ROOT);
-  assert.equal(names.size, 34);
+  assert.equal(names.size, 35);
   for (const expected of [
     "lucy_query",
+    "lucy_fetch_detail",
     "lucy_read_source",
     "lucy_explain_query",
     "lucy_freshness",
@@ -230,5 +231,5 @@ test("assertToolSurfaceParity reports tools documented but not registered", () =
 
 test("runToolSurfaceCheck passes on the real repo", () => {
   const result = runToolSurfaceCheck(ROOT);
-  assert.equal(result.count, 34);
+  assert.equal(result.count, 35);
 });

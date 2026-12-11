@@ -1,0 +1,35 @@
+{
+  "issue": [
+    {
+      "label": "patch0411-concurrent-a",
+      "http": 400,
+      "runtimeAck": null,
+      "ms": 7.76,
+      "code": "EXPIRES_IN_INVALID"
+    },
+    {
+      "label": "patch0411-concurrent-b",
+      "http": 400,
+      "runtimeAck": null,
+      "ms": 12.14,
+      "code": "EXPIRES_IN_INVALID"
+    }
+  ],
+  "revoke": [
+    {
+      "label": "patch0411-concurrent-a",
+      "http": 400,
+      "runtimeAck": null,
+      "ms": 6.2,
+      "code": "FST_ERR_CTP_EMPTY_JSON_BODY"
+    },
+    {
+      "label": "patch0411-concurrent-b",
+      "http": 400,
+      "runtimeAck": null,
+      "ms": 5.7,
+      "code": "FST_ERR_CTP_EMPTY_JSON_BODY"
+    }
+  ],
+  "pass": false
+}

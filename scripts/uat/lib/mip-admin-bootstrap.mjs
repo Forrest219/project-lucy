@@ -13,19 +13,27 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { ensureWebuiBootstrapToken } from "../../smoke/ensure-webui-bootstrap-token.mjs";
 
 export const MIP_ADMIN_ID = "mip_uat_admin";
 
 export function defaultMipAdminPaths(repoRoot, env = process.env) {
   const demoSecretDir = (env.LUCY_DEMO_SECRET_DIR || "").trim();
   const composeSecretDir = demoSecretDir
-    ? demoSecretDir
+    ? path.resolve(repoRoot, "deploy", "compose", demoSecretDir)
     : path.join(repoRoot, "deploy", "compose", "secrets");
   return {
     bootstrapTokenFile: path.join(composeSecretDir, "webui-bootstrap-token"),
     adminFile: path.resolve(repoRoot, "..", ".lucy-secrets", "mip-uat-admin.json"),
     sentinelPasswordFile: path.resolve(repoRoot, "..", ".lucy-secrets", "mip-sentinel-password.txt"),
   };
+}
+
+/** Provision the same file Compose will mount before creating the container. */
+export async function prepareMipAdminPaths(repoRoot, env = process.env) {
+  const paths = defaultMipAdminPaths(repoRoot, env);
+  await ensureWebuiBootstrapToken(path.dirname(paths.bootstrapTokenFile));
+  return paths;
 }
 
 export function generateMipAdminPassword() {
