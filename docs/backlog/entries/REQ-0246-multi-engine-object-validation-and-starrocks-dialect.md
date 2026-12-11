@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0246` |
 | 类型 | 需求 |
 | 优先级 | P1（`v0.42.0` 生产止血与多引擎兼容核心） |
-| 阶段 | S1（以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | S3（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.42.0` |
-| 关联制品 | [Spec](../../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [Plan](../../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) · [R1](../../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2](../../reviews/2026-12-11-req0246-adversarial-review-r2.md) |
-| 授权边界 | 入池与起草 Spec 不等于终稿确权，不等于开发授权。未获开发授权前禁止改运行代码 |
+| 关联制品 | [Spec](../../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [Plan](../../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) · [R1](../../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2](../../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3](../../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../../reviews/2026-12-12-req0246-s3-development-authorization.md) |
+| 授权边界 | 2026-12-12 委托人明示授权 S3 开发（多 Agent、Docker 构建与测试、目标 S5）；两项硬前置（样本回填、KTX 键名实查）转为 S5 收口证据；S5 未收口；≠ 可上线 |
 
 ## 来源与背景
 

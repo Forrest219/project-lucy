@@ -3,16 +3,16 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0149 语义执行门禁逃生与 Schema Manifest 度量边界 Spec |
-| 文档类型 / 版本 | 产品功能合同（事故修复＋生产止血）／**v0.4-draft** |
+| 文档类型 / 版本 | 产品功能合同（事故修复＋生产止血）／**v1.0** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心止血） |
 | 功能编号 / 优先级 | **REQ-0149**／**P0** |
-| 阶段 | S1 |
-| 状态 | S1｜v0.4-draft 草案（2026-12-11 Codex CLI 第 2 轮复核后修订；终稿待确权；未获开发授权；禁止改运行代码；目标列车 v0.42.0） |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0 开发授权已获得（2026-12-12 委托人授权多 Agent 开发、Docker 构建与 UAT；实施中；目标列车 v0.42.0） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P0-1：`semantic_execution_stale` 永久锁死 2 张核心表）＋ 2026-12-01 ksc 现场取证（Manifest 内度量不入编译） |
 | 关联合同 | [REQ-0148 语义正式发布后问数面装载新口径](lucy-20261201-semantic-publish-execution-reload-spec.md) · [REQ-0225 发布权威可观测与恢复](lucy-20261209-publish-authority-observability-and-recovery-spec.md) · [REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) |
 | 需求正文 | [REQ-0149](../backlog/entries/REQ-0149-manifest-measures-execution-boundary.md) |
 | 配套 Plan | [lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md](../plans/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md) |
-| 评审记录 | [2026-12-11 REQ-0149／REQ-0208 终稿确权评审](../reviews/2026-12-11-req0149-req0208-final-review.md)（含 Codex CLI 第 1 轮 R1–R14） · [开发授权申请](../reviews/2026-12-11-req0149-req0208-authorization-request.md) |
+| 评审记录 | [2026-12-11 REQ-0149／REQ-0208 终稿确权评审](../reviews/2026-12-11-req0149-req0208-final-review.md)（含 Codex CLI 第 1–3 轮 R1–R14／N1–N7；第 3 轮后订正未经复核） · [开发授权申请](../reviews/2026-12-11-req0149-req0208-authorization-request.md) |
 
 ## 交互合同豁免
 
@@ -214,6 +214,7 @@ function recoverSemanticExecution(actor, req):
 
 | 版本 | 变更 |
 |---|---|
+| v1.0 | 2026-12-12 终稿确权：Codex CLI 第 4 轮定向复核通过（N1 CLOSED，无 BLOCKER/HIGH），阶段 S1 → S2。未获开发授权。 |
 | v0.4-draft | 2026-12-11 Codex CLI 第 2 轮复核修订（N1–N7）：D2 reasonCode 扩为 7 个并固定优先级（新增 `stale_clear_failed`，修正 `reload_unverified` 与 `ktx_config_digest_lag` 的映射倒置）；degraded 审计增加节流去重；D4 修正 open 模式鉴权表述、补 `not_failed → still_gated` 与「release 非 failed 仅 force_clear 兜底」依赖链；D1 伪代码改为内容分类；UAT 同步 7 类现场。终稿待确权；未获开发授权。 |
 | v0.3-draft | 2026-12-11 Codex CLI 第 1 轮对抗性评审修订（R1–R14）：D2 改为真实出参口径（`verification.digest`／`verification.checkedAt`，不再虚构 `verifiedDigest`／`configUpdatedAt`），新增门禁文件损坏时热路径 fail-closed 裁决；D3 改为仅异步触发＋reload 响应 linkage 标记＋异常吞噬＋`settlementInFlight` 置位纳入 try/finally；D4 增加 stale store 模块级互斥、审计 pending→终态、逐源 outcome；D1 修正文件/函数归属、扩 `SemanticAssetErrorCode`、以内容分类判定；SC-01–SC-05 同步。终稿待确权；未获开发授权。 |
 | v0.2-draft | 2026-12-11 终稿确权评审修订：D1 明确条目级 `tables[*]` 检查并与上传路径共用 helper；D2 写死门禁文件／release 记录／digest 的真实数据来源并新增 `stale_store_unreadable`；D3 改用 `reloadStatus`／`configVerification`／`actualDigest` 真实合同；D4 收紧为 Owner 并定义审计两阶段；SC-01–SC-05 同步。终稿待委托人确权；未获开发授权。 |

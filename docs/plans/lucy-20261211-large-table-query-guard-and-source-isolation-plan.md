@@ -2,10 +2,10 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v0.4-draft** |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-11／**REQ-0208**（P0，目标列车 **`v0.42.0`**） |
-| 状态 | S1｜v0.4-draft 草案（2026-12-11 Codex CLI 第 2 轮复核后修订；终稿待确权；未获开发授权） |
-| 授权边界 | **未获开发授权**。起草 Plan ≠ 终稿确权 ≠ 开工授权；未获开发授权前不得修改运行代码 |
+| 状态 | S3｜v1.0 开发授权已获得（2026-12-12 委托人授权多 Agent 开发、Docker 构建与 UAT；实施中） |
+| 授权边界 | **开发授权已获得**（2026-12-12）。按本 Plan 实施；`S3` ≠ 功能合同收口 ≠ 可上线 |
 | 验收 | Spec `SC-01`–`SC-06`（最小充分夹具档位：`lean`） |
 | 关联 | [Spec](../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [需求正文](../backlog/entries/REQ-0208-mcp-workload-source-isolation.md) · [v0.42.0 范围单](../releases/v0.42.0-scope.md) · [终稿确权评审](../reviews/2026-12-11-req0149-req0208-final-review.md) · [开发授权申请](../reviews/2026-12-11-req0149-req0208-authorization-request.md) |
 
@@ -30,7 +30,7 @@
 ### Task 2：`lucy_query` 前置过滤拦截与审计（D2）— 映射 `SC-02`／`SC-03`
 
 - 文件：`webui/server/proxy/mcp-proxy.ts`、`webui/server/proxy/partition-guard.ts`、`webui/server/proxy/audit-trace-span.ts`。
-- 改动：在转发 KTX 编译前，对**原始用户 filters**（行策略／明细改写之前）做归一化列提取（复用 `partition-guard` 的 `field/op/value(s)` 解析）。执行顺序固定为 **guard → 连接熔断 → 连接舱壁 → 全局/Agent 舱壁**；`require` 未命中时零上游执行、零槽位消耗并返回 `missing_required_filter`，同时对称退账问询预算（复用 `refundMetaAdmission` 模式）；`warn` 只写 `_meta.lucy.queryGuard`／`data.next_step`，不改结果；登记审计原因码；不可解析 filters 保守拒绝。
+- 改动：在转发 KTX 编译前，对**原始用户 filters**（行策略／明细改写之前）做归一化列提取（复用 `partition-guard` 的 `field/op/value(s)` 解析）。执行顺序固定为 **guard → 连接熔断 → 单次 `McpExecutionCapacity.tryAcquire`（内部 token→agent→connection→global 原子检查，单租约一次性获取／释放）**；`require` 未命中时零上游执行、零槽位消耗并返回 `missing_required_filter`，同时对称退账问询预算——`lucy_query` 主池用 `refundQueryAdmission(activeBudgetTicket)`，仅 `lucy_read_source` 元数据池用 `refundMetaAdmission`；`warn` 只写 `_meta.lucy.queryGuard`／`data.next_step`，不改结果；登记审计原因码；不可解析 filters 保守拒绝。
 - 单测：覆盖 `require` 零上游调用、零槽位、预算不扣、带过滤放行、`warn` 结果逐字节不变、字符串／表达式保守拒绝、guard 拒绝不触发熔断与审计字段。
 
 ### Task 3：连接级容量覆写与短期熔断器（D3–D4）— 映射 `SC-04`／`SC-05`

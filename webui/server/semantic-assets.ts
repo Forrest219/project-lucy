@@ -42,6 +42,7 @@ import { createTwoFilesPatch } from "diff";
 type YamlDocument = ReturnType<typeof parseDocument>;
 import { readProject } from "./project";
 import { assertSafeTarget } from "./catalog-assets";
+import { findManifestOverlayField, manifestOverlayMessage } from "./semantic-manifest-guard.js";
 import {
   PUBLISH_COORDINATOR_LOCK_REL,
   acquirePublishCoordinatorLock,
@@ -182,6 +183,7 @@ export type SemanticAssetErrorCode =
   | "UNSAFE_SOURCE_NAME"
   | "OVERLAY_MISSING_TABLE"
   | "UNKNOWN_SHAPE"
+  | "OVERLAY_FIELD_IN_MANIFEST"
   | "PATH_NOT_ALLOWED"
   | "VALIDATION_SNAPSHOT_NOT_FOUND"
   | "VALIDATION_GATE_FAILED"
@@ -780,6 +782,14 @@ function classifyYaml(
 
   // Schema manifest: top-level `tables: { ... }`.
   if (record.tables && typeof record.tables === "object" && !Array.isArray(record.tables)) {
+    const overlayViolation = findManifestOverlayField(record);
+    if (overlayViolation) {
+      return {
+        ok: false,
+        code: "OVERLAY_FIELD_IN_MANIFEST",
+        message: manifestOverlayMessage(overlayViolation)
+      };
+    }
     const tablesRecord = record.tables as Record<string, unknown>;
     const tableNames = Object.keys(tablesRecord);
     if (tableNames.length === 0) {

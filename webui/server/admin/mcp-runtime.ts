@@ -15,8 +15,15 @@ import {
   reloadExecutionRuntime,
   type McpRuntimeReloadResult
 } from "./mcp-runtime-reload.js";
-import { requireOwner } from "../auth/guard.js";
+import { requireOwner, requireOwnerForOps } from "../auth/guard.js";
 import { resolveAuthMode } from "../auth/admins-store.js";
+import { getSemanticExecutionStatus } from "../semantic-execution-status.js";
+import {
+  recoverSemanticExecution,
+  SemanticExecutionRecoverError,
+  type SemanticExecutionRecoverMode
+} from "../semantic-execution-recover.js";
+import { triggerSemanticExecutionLinkage } from "../semantic-execution-linkage.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
@@ -740,7 +747,61 @@ export function registerMcpRuntimeRoutes(
         result,
         ...(previousActivation ? { previousActivation } : {})
       });
-      return { ok: true, data: result };
+      const projectRoot = await resolveProjectRoot();
+      const linkage = await triggerSemanticExecutionLinkage(
+        projectRoot,
+        result,
+        trustedActorFromRequest(request).actorId
+      ).catch(() => undefined);
+      return {
+        ok: true,
+        data: linkage ? { ...result, semanticExecutionLinkage: linkage } : result
+      };
     }
   );
+
+  app.get("/api/admin/semantic-execution/status", async (request, reply) => {
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可查看语义执行门禁状态"))) return;
+    const projectRoot = await resolveProjectRoot();
+    return { ok: true, data: await getSemanticExecutionStatus(projectRoot) };
+  });
+
+  app.post<{
+    Body: {
+      mode?: string;
+      sources?: string[];
+      reason?: string;
+      acknowledgeRisk?: boolean;
+    };
+  }>("/api/admin/semantic-execution/recover", async (request, reply) => {
+    if ((await resolveAuthMode()) !== "required") {
+      return reply.status(400).send({
+        ok: false,
+        error: { code: "AUTH_NOT_CONFIGURED", message: "请先完成管理员引导" }
+      });
+    }
+    if (!(await requireOwner(request, reply, "仅所有者可执行语义门禁恢复"))) return;
+    try {
+      const projectRoot = await resolveProjectRoot();
+      const data = await recoverSemanticExecution(
+        projectRoot,
+        trustedActorFromRequest(request).actorId,
+        {
+          ...(typeof request.body?.mode === "string"
+            ? { mode: request.body.mode as SemanticExecutionRecoverMode }
+            : {}),
+          ...(Array.isArray(request.body?.sources) ? { sources: request.body.sources } : {}),
+          ...(typeof request.body?.reason === "string" ? { reason: request.body.reason } : {}),
+          acknowledgeRisk: request.body?.acknowledgeRisk === true
+        }
+      );
+      return { ok: true, data };
+    } catch (error) {
+      if (error instanceof SemanticExecutionRecoverError) {
+        reply.status(error.statusCode);
+        return reply.send({ ok: false, error: { code: error.code, message: error.message } });
+      }
+      throw error;
+    }
+  });
 }
