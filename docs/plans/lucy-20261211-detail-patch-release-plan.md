@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | 批次实施 Plan |
 | 版本 | v0.1 / 2026-12-11 |
-| 状态 | S4｜已获执行与发布授权，候选验证进行中 |
+| 状态 | S5｜Docker 与前台验收、main/tag 通用门禁通过，v0.41.1 已发布 |
 | 授权边界 | 2026-12-11 委托人批准探查形成的五步计划，明确授权发布 v0.41.1；发布 notes 不得包含个人、用户或客户标识。允许隔离工作树移植、版本同步、Docker 验证、PR 合并和正式 tag／GitHub Release。客户系统升级及客户部署包不在本次执行。 |
 | 验收 | REQ-0244 工程回归、最终 Docker 候选 Day-0／20题／六类取全／边界对照／保状态升级，适用 CI；测试台登记实际结果 |
 | 目标版本 | v0.41.1 |
@@ -73,3 +73,7 @@ CI 跑次48758651621在整套串行回归20分钟上限取消，保留4项失败
 跑次48764527683的整库797文件/9921项通过（既有1文件/5项跳过）、构建与四项分支 Required 均通过；两项后置数据库冒烟因未传 LUCY_GIT_SHA，在 BUILD_REVISION 门禁拒绝构建，ci-required 因此失败。main/tag 两条工作流的 MySQL/PostgreSQL 冒烟现显式传 github.sha 与 clean 标志；健康等待要求执行层 ready。工作流合同新增双入口身份回归，87项通过；继续以新候选完整 CI 为发布前置。
 
 本机数据库预检复用已验收原生镜像，在独立 Compose 项目/端口运行原有断言（仅适配镜像标签、导入路径和 --no-build，远端 CI 仍真实构建）。MySQL 通过；PostgreSQL 首轮工具清单发现模板遗漏运行时自动配对的 lucy_continue_question，已补齐角色与 known_tools 的显式声明，未放宽断言；复测通过，模板回归5项通过。专用数据库会话均已关闭，未变更原 demo 或其镜像标签。
+
+## 发布闭口
+
+最终 PR #72 的15项日常检查全部通过；整库797文件、9921项通过，保留既有1文件、5项跳过。合并提交 `7597e31a0d62c01178bbbbb567631e3f8c03eaa9` 的 [main 跑次48775124696](https://github.com/Forrest219/project-lucy/actions/runs/48775124696) 15项全部通过；同提交的 [tag 跑次48779053944](https://github.com/Forrest219/project-lucy/actions/runs/48779053944) 九项通用门禁全部通过。annotated tag 与 [正式 Release](https://github.com/Forrest219/project-lucy/releases/tag/v0.41.1) 已发布。Docker、前台计时、数据库冒烟及 CI 证据见测试台跑次与机器台账。客户制品链结果独立登记，不由 scoped Git 发布推导生产就绪。

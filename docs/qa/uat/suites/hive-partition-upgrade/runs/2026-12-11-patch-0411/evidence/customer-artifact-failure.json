@@ -1,0 +1,12 @@
+{
+  "run": 48779053944,
+  "headSha": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9",
+  "job": 149962363121,
+  "name": "customer-amd64-native",
+  "status": "failed",
+  "failedStep": "Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest",
+  "observedFailure": "G8-1 empty volume git init: host cleanup rm cannot remove container-created config files (Permission denied).",
+  "customerPackage": "not published; dependent jobs skipped",
+  "scope": "Outside scoped Git patch; no customer artifact readiness claim",
+  "logUrl": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149962363121"
+}

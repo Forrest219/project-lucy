@@ -8,5 +8,29 @@
   "catalogRegression": 12,
   "rootStaticRegression": 47,
   "mipStartupRegression": 15,
-  "fullRequired": "pending latest PR CI"
+  "fullRequired": {
+    "pr": {
+      "run": 48770298676,
+      "status": "passed",
+      "jobs": 15
+    },
+    "main": {
+      "run": 48775124696,
+      "headSha": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9",
+      "status": "passed",
+      "jobs": 15
+    },
+    "tag": {
+      "run": 48779053944,
+      "status": "passed",
+      "commonJobs": 9
+    }
+  },
+  "fullVitest": {
+    "filesPassed": 797,
+    "filesSkipped": 1,
+    "testsPassed": 9921,
+    "testsSkipped": 5,
+    "evidence": "full-spec-final-summary.json"
+  }
 }

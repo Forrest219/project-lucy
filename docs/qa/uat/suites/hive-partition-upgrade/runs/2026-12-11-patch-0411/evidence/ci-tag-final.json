@@ -1,0 +1,106 @@
+{
+  "run": 48779053944,
+  "headSha": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9",
+  "gateKind": "release",
+  "pass": true,
+  "missing": [],
+  "pending": [],
+  "failed": [],
+  "requiredJobs": [
+    {
+      "name": "release / spec-and-webui",
+      "databaseId": 149962362721,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149962362721",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / business-eval-catalog",
+      "databaseId": 149973067194,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149973067194",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / ktx-diff-audit",
+      "databaseId": 149973067070,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149973067070",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / docker-smoke",
+      "databaseId": 149973067031,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149973067031",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / k8s-static",
+      "databaseId": 149962363080,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149962363080",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / k8s-upgrade-gate",
+      "databaseId": 149962363050,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149962363050",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / headless-config",
+      "databaseId": 149973066934,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149973066934",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / demo-db-smoke",
+      "databaseId": 149974866924,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149974866924",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "release / postgres-demo-db-smoke",
+      "databaseId": 149974866874,
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944/job/149974866874",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "otherJobs": [
+    {
+      "name": "customer-amd64-native",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "name": "mcp-inquiry-performance-release",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "real-e2e",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "release / ktx-upgrade-compat",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "release-package",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ]
+}

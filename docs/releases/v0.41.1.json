@@ -1,22 +1,24 @@
 {
   "productVersion": "0.41.1",
   "releaseTag": "v0.41.1",
-  "commit": "PENDING",
+  "commit": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9",
   "releasedAt": "2026-12-11",
   "deliveryPackage": null,
   "noDeliveryReason": "Scoped Git patch release only. No new customer deployment package or published Chart. Local Docker evidence does not establish production readiness.",
   "gates": [
     {
       "name": "Required main checks",
-      "status": "notExecuted",
+      "status": "passed",
       "required": true,
-      "reason": "Pending final main candidate CI."
+      "reason": "All 14 daily verification jobs and ci-required succeeded on the release commit.",
+      "run": "48775124696"
     },
     {
       "name": "Required tag checks",
-      "status": "notExecuted",
+      "status": "passed",
       "required": true,
-      "reason": "Pending v0.41.1 tag CI."
+      "reason": "All nine common verification jobs succeeded. Customer artifact readiness is outside this scoped Git release.",
+      "run": "48779053944"
     },
     {
       "name": "global-uat-mip",
@@ -35,11 +37,27 @@
       "status": "notExecuted",
       "required": false,
       "reason": "Target environment acceptance is outside this scoped Git release; no production readiness claim."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "failed",
+      "required": false,
+      "run": "48779053944",
+      "reason": "G8-1 temporary config cleanup failed with Permission denied on container-created files; no customer package was published. See customer-artifact-failure.json in the UAT run."
+    },
+    {
+      "name": "webui-ux-review",
+      "status": "passed",
+      "required": false,
+      "manual": true,
+      "evidence": "docs/releases/ux/0.41.1.md",
+      "reason": "Scoped affected Agent surface; no full-page or production readiness claim."
     }
   ],
   "notes": [
-    "Authorized scoped Git patch for REQ-0244, based on v0.41.0.",
-    "No customer or personal identifiers are included in release notes."
+    "Scoped Git patch for REQ-0244 and REQ-0245, based on v0.41.0.",
+    "No new customer deployment package or Chart was published by this scoped release.",
+    "Local Docker and foreground evidence is recorded separately from actual main and tag CI runs."
   ],
   "localVerification": {
     "status": "passed",
@@ -47,5 +65,20 @@
     "evidence": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-11-patch-0411/report.md",
     "runtimeCommit": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
     "imageDigest": "sha256:6cd1d9cb89838479da875d074e48d940cb3fab5131dbc0795bc2696118a9a58e"
-  }
+  },
+  "runs": [
+    {
+      "id": "48775124696",
+      "trigger": "push to main at the release commit",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48775124696",
+      "headSha": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9"
+    },
+    {
+      "id": "48779053944",
+      "trigger": "push of annotated v0.41.1",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/48779053944",
+      "headSha": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9"
+    }
+  ],
+  "releaseUrl": "https://github.com/Forrest219/project-lucy/releases/tag/v0.41.1"
 }

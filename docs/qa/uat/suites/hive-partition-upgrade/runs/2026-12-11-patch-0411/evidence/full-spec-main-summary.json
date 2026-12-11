@@ -1,0 +1,12 @@
+{
+  "run": 48775124696,
+  "job": 149948931741,
+  "headSha": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9",
+  "summaryLines": [
+    "2026-12-11T11:56:13.4052060Z  Test Files  797 passed | 1 skipped (798)",
+    "2026-12-11T11:56:13.4117206Z       Tests  9921 passed | 5 skipped (9926)",
+    "2026-12-11T11:56:13.4125612Z    Duration  942.58s (transform 19.25s, setup 54.48s, import 127.22s, tests 644.36s, environment 48.68s)",
+    "2026-12-11T11:56:14.7567160Z ✓ built in 949ms"
+  ],
+  "buildAndJob": "success"
+}
