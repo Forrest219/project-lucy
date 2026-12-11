@@ -1,0 +1,41 @@
+{
+  "gitBase": "640bf8f52893f293c6dcef72255123067310edf6",
+  "runtimeUnchangedSinceCandidateV3": true,
+  "vitest": {
+    "files": 13,
+    "tests": 89,
+    "passed": true,
+    "log": "evidence/unit-regression-v3.log"
+  },
+  "typescript": {
+    "passed": true,
+    "observedToolSession": 97725,
+    "note": "Completed before runtime acceptance; no runtime code edits followed."
+  },
+  "specLint": {
+    "spec": true,
+    "plan": true
+  },
+  "inventoryStage": {
+    "passed": true,
+    "scanned": 835
+  },
+  "uatVerdict": {
+    "passed": true,
+    "suiteRows": 129,
+    "strictViolations": 0,
+    "legacyWarnings": 37,
+    "note": "Legacy warnings belong to other existing suites."
+  },
+  "e2eLedger": {
+    "passed": true,
+    "rows": 151,
+    "violations": 0
+  },
+  "gitDiffCheck": true,
+  "browserRequired": false,
+  "browserClaimed": false,
+  "fullGlobalUatMipClaimed": false,
+  "customerAmd64PackageClaimed": false,
+  "committedLogNormalization": "Removed trailing whitespace and extra terminal blank lines from Compose and Vitest logs; raw originals remain in ignored inbox. No observations changed; artifact hashes updated."
+}

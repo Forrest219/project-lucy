@@ -30,5 +30,6 @@
 
 ## 关联
 
+- [产品、语义与 UAT 三线补齐计划](../../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md)：优先定位客户取 1 行仍 FE 的断点，再独立推进 ORC 取全；不改变本条 scoped 收口状态。
 - [常青需求池](../README.md) · [REQ-0225](REQ-0225-publish-authority-observability-and-recovery.md) · [REQ-0237 全量取数](REQ-0237-hive-partition-complete-detail-retrieval.md)
 - [Spec](../../specs/lucy-20261210-hive-partition-detail-recovery-spec.md) · [Plan](../../plans/lucy-20261210-hive-partition-detail-recovery-plan.md) · [UAT](../../qa/uat/suites/hive-partition-upgrade/suite.md)

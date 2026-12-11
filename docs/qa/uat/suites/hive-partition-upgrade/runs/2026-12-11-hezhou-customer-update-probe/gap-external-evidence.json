@@ -1,0 +1,18 @@
+{
+  "externalDirectory": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261210-zhangxingchen-hezhou用户LUCY017复现/明细API黄金题集/复测/20261211-1331-0.41升级后探查/差距分析",
+  "fileSha256": {
+    "customer-main-key-profile.json": "8621251b64be3aed17b48cf71ab892b3d3dc67d3f202f2a62ddea8fc4e34a5cb",
+    "customer-source-shapes.json": "32ea71a268665c0e4e9a84af44fea4d9f431268cfed7e22d9d6ac534179130e5",
+    "local-customer-matrix.json": "812822bd8571042b9ad85f974c9736f8aabd2676433def732634aefc7de69a88",
+    "report.md": "17731a17a1faf3d9fe6f872fa6aef682736c3f2c8ccdb2b15e24723140346c9b",
+    "retain-semantic-outline.json": "101b48e8811dc2770d62e4358f2792f22a8c4bbad723f5462796ba9bea0e6b7e"
+  },
+  "confirmed": {
+    "goldenSourceTablesORC": 7,
+    "otherHistoricalTableORC": 1,
+    "mainPartitionRows": 1706,
+    "candidateKeyDistinct": 25,
+    "nullPkgRows": 205
+  },
+  "evidenceBoundary": "FE internal cause not uniquely proven; current repository Parquet capability is not a verified customer binary binding."
+}

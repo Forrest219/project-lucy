@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0244 | — | 需求与修复 | P0（升级前验收） | ORC 明细重复保留与稳定取全增量 | S5｜ | v0.41.0 | [正文](entries/REQ-0244-orc-detail-gap-closure.md) · [Spec](../specs/lucy-20261211-hezhou-detail-gap-closure-spec.md) · [Plan](../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md) · [UAT](../qa/uat/suites/hive-partition-upgrade/suite.md)；本机步骤1–4已完成，20题＋六类取全PASS；进入正式镜像产出门禁，客户升级另行。 |
 | REQ-0243 | — | 需求 | P1（`v0.50.0` 核心：指标清单 4/4） | 指标与 Evals 校验联动、查询日志回流与数据飞轮闭环 | S1｜ | v0.50.0 | 正文／Spec／Plan 仅在独立分支 `feat/v0.50-metric-catalog`（本列车不合入）。2026-12-11 拆分为 4 条独立 REQ 登记（同套件 REQ-0240–0243）；配对 Plan 待起草；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0242 | — | 需求 | P1（`v0.50.0` 核心：指标清单 3/4·Wave 2） | 指标语义层软引用断链巡检与只读 MCP 运行时工具 | S1｜ | v0.50.0 | 正文／Spec／Plan 仅在独立分支 `feat/v0.50-metric-catalog`（本列车不合入）。划入 Wave 2a（巡检）＋Wave 2b（MCP），待 Wave 1 跑顺后推进 S2；未获开发授权；≠ 可上线 |
 | REQ-0241 | — | 需求 | P0（`v0.50.0` 核心：指标清单 2/4·Wave 1） | WebUI 轻量指标清单（`/metrics`）、三区渐进表单与 CSV/Excel 批量导入 | S2｜ | v0.50.0 | 正文／Spec／Plan 仅在独立分支 `feat/v0.50-metric-catalog`（本列车不合入）。2026-12-11 委托人批准 Wave 1（01+02）零运行时风险管理面终稿确权（S2）并独立确认新增 `/metrics` 入口；待独立分支开发授权（S3）；≠ 可上线 |

@@ -9,3 +9,7 @@
 - **REQ-0237 固定视图夹具**：复用坚果云 `lucy-scale-init/targets/orbstack-doris-hive-frozen` 的 `scripts/fixture.py setup` 和 `verify`。专用 Catalog 中的 `detail_exported` 提供四个静态分区，`detail_live` 用于活动变化对照，`detail_fixed` 记录直接读取 HDFS 快照路径的负例。HPT 的 Lucy 工具路径与验收状态由测试台登记。 [夹具验证](../../../../reviews/2026-12-10-req0237-hive-support-shape-spike.md#orbstack-固定读视图夹具)
 
 - **REQ-0239 FQ-01–07**：OrbStack Docker lean。复用 Hive 合成明细及本地卷，补建同名物理表与跨连接逻辑短名的最小 Doris 哨兵夹具，按表、行、列拆分授权对照。 [正式跑次](runs/2026-12-10-req0239-orbstack/report.md)
+
+## REQ-0244 ORC 持久夹具
+
+设计与初始化来源：[lucy-scale-init target](</Users/forrest/Nutstore Files/WIP@坚果云/lucy-scale-init/targets/orbstack-hezhou-orc-detail/README.md>)。入口为 `deploy/compose/docker-compose.hezhou-orc-uat.yml`，项目名 `lucy-orc-uat`，lean。主表含非唯一键/205 NULL/完全重复行，库存分区8458与15254总量；35/36列、两级分区、Parquet正控。每批记录生成器与文件指纹，独立Doris真值；旧状态红证与升级后绿证分列。

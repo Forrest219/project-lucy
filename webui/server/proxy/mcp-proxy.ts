@@ -5644,31 +5644,32 @@ async function writeUpstreamFailureResponse(
   });
 }
 
-/** A bounded fallback only after KTX reports a Doris keyword syntax error.
- * All inputs come from the already authorized/pinned query path. */
-async function retryDorisKeywordDetail(input: {
+/** Preserve raw rows for the verified plain Doris source. The upstream detail
+ * adaptation groups rows and cannot be used as a fallback once this path owns
+ * the request. All policy inputs come from the authorized/pinned query path. */
+async function readPublishedDorisDetail(input: {
   identity: Identity; view?: DetailGrainView; adaptation?: LucyDetailQueryAdaptation;
   args: unknown; forced?: ForcedFiltersPayload; body: string; contentType: string;
   requestId: string | number;
 }): Promise<string | null> {
+  let ownsRequest = false;
+  const failed = () => JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: {
+    isError: true, content: [{ type: "text", text: "Raw detail execution is unavailable. This request has not completed; retry after the source is ready." }],
+    data: { reason: "raw_detail_execution_unavailable" }
+  } });
   try {
     if (!input.view || input.adaptation?.mode !== "grain_row_projection" || !isPlainRecord(input.args)) return null;
-    const envelope = input.contentType.includes("text/event-stream") ? decodeSseMessage(input.body, input.requestId) : JSON.parse(input.body);
-    if (!isPlainRecord(envelope) || !isPlainRecord(envelope.result) || envelope.result.isError !== true) return null;
-    const text = JSON.stringify(envelope.result.content ?? []);
-    const keyword = text.match(/encountered:\s*([A-Za-z_][A-Za-z0-9_$]*)/i)?.[1]?.toLowerCase();
-    if (!keyword || !/keyword/i.test(text)
-      || !(input.adaptation.expandedDimensions ?? []).some((field) => field.split(".").at(-1)?.toLowerCase() === keyword)) return null;
     const { view, adaptation } = input;
     const barrier = currentBarrierHandle();
     const current = () => (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
     if (!current() || !await detailGrainViewIsCurrent(view)) return null;
     const source = await publishedPlainDetailCompileSource(view);
-    if (!source || !source.columns.some((column) => column.name.toLowerCase() === keyword)) return null;
+    if (!source) return null;
     const conn = (await readConnections(view.projectRoot)).find((item) => item.id === view.executionSource.connectionId);
     const scope = splitCatalogDatabase(conn?.database);
     if (!conn || conn.driver !== "mysql" || !scope || source.table.split(".")[0]?.toLowerCase() !== scope.database.toLowerCase()
       || !conn.enabledTables.includes(source.table)) return null;
+    ownsRequest = true;
     const queryArgs = lucyQueryUpstreamArgs(input.args, input.identity.workloadClass);
     const query: Record<string, unknown> = {};
     for (const key of ["measures", "dimensions", "filters", "segments", "order_by", "limit", "include_empty"]) {
@@ -5678,17 +5679,18 @@ async function retryDorisKeywordDetail(input: {
     const forcedExpressions = input.forced ? compileForcedFiltersToUpstreamFilterExprs(input.forced) : [];
     const checked = await compileCheckedDorisDetail({ source, query,
       maxLimit: numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass), expectedColumns,
+      rawDetailCountAlias: adaptation.injectedMeasure.name,
       hasForcedPolicy: Boolean(input.forced), requiredPredicates: forcedExpressions.map((expression) => ({ expression, sourceAlias: source.name }))
     });
-    if (!checked.ok || !current() || !await detailGrainViewIsCurrent(view)) return null;
+    if (!checked.ok || !current() || !await detailGrainViewIsCurrent(view)) return failed();
     const rows = await readDorisDetailRows(view.projectRoot, conn.id, checked.sql,
       numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass),
       { catalog: scope.catalog, expected: { host: conn.host, port: conn.port, database: conn.database, externalCatalogName: scope.catalog }, leaseCurrent: current });
     if (!("rows" in rows) || rows.rows.some((row) => row.length !== checked.headers.length)
-      || !current() || !await detailGrainViewIsCurrent(view)) return null;
-    const payload = { connectionId: conn.id, headers: checked.headers, rows: rows.rows, totalRows: rows.rows.length, sql: checked.sql, execution_adapter: "lucy_doris_keyword_retry" };
+      || !current() || !await detailGrainViewIsCurrent(view)) return failed();
+    const payload = { connectionId: conn.id, headers: checked.headers, rows: rows.rows, totalRows: rows.rows.length, sql: checked.sql, execution_adapter: "lucy_doris_raw_detail" };
     return JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: { content: [{ type: "text", text: JSON.stringify(payload) }] } });
-  } catch { return null; }
+  } catch { return ownsRequest ? failed() : null; }
 }
 
 async function writeLucySemanticResponse(
@@ -11198,7 +11200,7 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/call" && toolName === "lucy_query" && upstream.statusCode === 200) {
-    const fallback = await retryDorisKeywordDetail({ identity, view: detailExecutionView, adaptation: detailQueryAdaptation,
+    const fallback = await readPublishedDorisDetail({ identity, view: detailExecutionView, adaptation: detailQueryAdaptation,
       args: toolArgs, forced: forcedFiltersForAv as ForcedFiltersPayload | undefined, body: upstreamBody,
       contentType: String(upstream.headers["content-type"] ?? ""), requestId });
     if (fallback) { upstreamBody = fallback; upstream.headers["content-type"] = "application/json"; }
