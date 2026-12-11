@@ -1,0 +1,73 @@
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql up -d --no-build
+ Network lucy-patch-0411-db-mysql_default Creating 
+ Network lucy-patch-0411-db-mysql_default Created 
+ Volume lucy-patch-0411-db-mysql_lucy-demo-data Creating 
+ Volume lucy-patch-0411-db-mysql_lucy-demo-data Created 
+ Container lucy-patch-0411-db-mysql-demo-db-1 Creating 
+ Container lucy-patch-0411-db-mysql-lucy-data-init-1 Creating 
+ Container lucy-patch-0411-db-mysql-demo-db-1 Created 
+ Container lucy-patch-0411-db-mysql-lucy-data-init-1 Created 
+ Container lucy-patch-0411-db-mysql-lucy-1 Creating 
+ Container lucy-patch-0411-db-mysql-lucy-1 Created 
+ Container lucy-patch-0411-db-mysql-demo-db-1 Starting 
+ Container lucy-patch-0411-db-mysql-lucy-data-init-1 Starting 
+ Container lucy-patch-0411-db-mysql-demo-db-1 Started 
+ Container lucy-patch-0411-db-mysql-lucy-data-init-1 Started 
+ Container lucy-patch-0411-db-mysql-demo-db-1 Waiting 
+ Container lucy-patch-0411-db-mysql-lucy-data-init-1 Waiting 
+ Container lucy-patch-0411-db-mysql-lucy-data-init-1 Exited 
+ Container lucy-patch-0411-db-mysql-demo-db-1 Healthy 
+ Container lucy-patch-0411-db-mysql-lucy-1 Starting 
+ Container lucy-patch-0411-db-mysql-lucy-1 Started 
+[p0-demo-smoke] bootstrapped WebUI owner ci-demo
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T demo-db mysql -u lucy -plucy_demo -N -B dataforai -e SELECT 'orders', COUNT(*) FROM superstore_orders UNION ALL SELECT 'people', COUNT(*) FROM superstore_people UNION ALL SELECT 'returns', COUNT(*) FROM superstore_returns
+[p0-demo-smoke] demo counts match baseline: orders=1000, people=4, returns=60
+[p0-demo-smoke] advertised MCP endpoint matches host publish: http://127.0.0.1:57895/mcp
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy ktx --project-dir /data/lucy connection test demo-mysql
+Project: /data/lucy
+Connection test passed: demo-mysql
+Driver: mysql
+Status: ok
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy node --input-type=module
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy ktx --project-dir /tmp/lucy-sqlite-smoke/project connection test smoke-sqlite
+Project: /tmp/lucy-sqlite-smoke/project
+Connection test passed: smoke-sqlite
+Driver: sqlite
+Status: ok
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy ktx --project-dir /tmp/lucy-sqlite-smoke/project sql --connection smoke-sqlite --json SELECT label FROM smoke_probe
+[p0-demo-smoke] sqlite file connection test and sql query passed
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy ktx --project-dir /data/lucy admin reindex --force --output json
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy ktx --project-dir /data/lucy sl validate superstore_orders --connection-id demo-mysql
+Project: /data/lucy
+Valid semantic-layer source: demo-mysql/superstore_orders
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy ktx --project-dir /data/lucy sl --connection-id demo-mysql query --measure superstore_orders.total_sales --dimension superstore_orders.region --segment superstore_orders.active_rows --limit 5 --execute --max-rows 5 --format json
+[p0-demo-smoke] cli sl query region totals match baseline
+[p0-demo-smoke] proxy tools: connection_list, lucy_begin_question, lucy_catalog, lucy_continue_question, lucy_explain_query, lucy_query, lucy_read_source, lucy_skill_read, lucy_skill_search, wiki_read, wiki_search
+[p0-demo-smoke] proxy lucy_read_source returned demo semantic layer content
+[p0-demo-smoke] proxy lucy_query returned 4 baseline-matched rows
+[p0-demo-smoke] authorized role can wiki_read the template page
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T -e SMOKE_ACL_PAGE lucy sh -c mkdir -p /data/lucy/config/wiki/global && printf '%s\n' "$SMOKE_ACL_PAGE" > /data/lucy/config/wiki/global/smoke-acl-denied.md
+[p0-demo-smoke] unauthorized role gets context_not_available (same as unknown key)
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql exec -T lucy rm -f /data/lucy/config/wiki/global/smoke-acl-denied.md
+[p0-demo-smoke] MCP main-path gate PASS: checks=5 handshakeP50=93ms catalog=31ms
+[p0-demo-smoke] ops demo agent sees lucy-ops: false (connections: )
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql ps
+NAME                                 IMAGE                              COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+lucy-patch-0411-db-mysql-demo-db-1   mysql:8.4                          "docker-entrypoint.s…"   demo-db   33 seconds ago   Up 32 seconds (healthy)   33060/tcp, 0.0.0.0:53310->3306/tcp, [::]:53310->3306/tcp
+lucy-patch-0411-db-mysql-lucy-1      project-lucy:uat-0.41.1-expanded   "/app/scripts/runtim…"   lucy      33 seconds ago   Up 21 seconds (healthy)   0.0.0.0:55190->5174/tcp, [::]:55190->5174/tcp, 0.0.0.0:57895->7879/tcp, [::]:57895->7879/tcp
+
+[p0-demo-smoke] PASS
+
+[p0-demo-smoke] $ docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/patch-0411/local-db/mysql.yml -p lucy-patch-0411-db-mysql down -v
