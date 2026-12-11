@@ -1,0 +1,16 @@
+{
+  "run": 48757006238,
+  "job": 149887389615,
+  "url": "https://github.com/Forrest219/project-lucy/actions/runs/48757006238/job/149887389615",
+  "jobConclusion": "success",
+  "r0SelfCheck": "passed",
+  "performanceStatus": "SEED_ONLY",
+  "reasons": [],
+  "attemptCount": 340,
+  "sentinel": {
+    "verdict": "PASS",
+    "samples": 9,
+    "violations": 0
+  },
+  "fullRequired": "not yet complete"
+}

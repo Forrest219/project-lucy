@@ -1,0 +1,12 @@
+{
+  "targetedVitest": {
+    "files": 19,
+    "passed": 509,
+    "failed": 0
+  },
+  "writeFenceRegression": 66,
+  "catalogRegression": 12,
+  "rootStaticRegression": 47,
+  "mipStartupRegression": 15,
+  "fullRequired": "pending latest PR CI"
+}

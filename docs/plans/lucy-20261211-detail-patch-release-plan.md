@@ -27,7 +27,7 @@
 
 ## 验收
 
-复用 UAT-SUITE-HIVE-PARTITION-UPGRADE；新跑次单独落盘，绑定源代码、镜像和实际容器。必须同时证明约束生效及合法纯 MCP 主路径成交。无页面或导航改动；浏览器验证不适用，不主张 WebUI 验收通过。发布 notes 使用 New Features／Bug Fixes／Changelog，人工核对和词项检查去除用户标识。
+复用 UAT-SUITE-HIVE-PARTITION-UPGRADE；新跑次单独落盘，绑定源代码、镜像和实际容器。必须同时证明约束生效及合法纯 MCP 主路径成交。REQ-0244 无页面或导航改动；追加 REQ-0245 并发写修复须补前台浏览器与计时，纯 MCP 结果不代替 WebUI 验收。发布 notes 使用 New Features／Bug Fixes／Changelog，人工核对和词项检查去除用户标识。
 
 ## 完成定义
 
@@ -54,4 +54,10 @@
 
 ### ci-required 隔离栈启动修复
 
-CI 汇总还包含问询性能门禁。其干净 checkout 缺少 Compose 实际挂载的引导文件，导致容器创建前失败。现在先幂等准备同一路径的文件，再启动栈；健康检查要求 data.ktxRuntime.ready=true。新增启动前置及既有引导回归14项通过，不改变正式性能阈值或夹具档。
+CI 汇总还包含问询性能门禁。其干净 checkout 缺少 Compose 实际挂载的引导文件，导致容器创建前失败。现在先幂等准备同一路径的文件，再启动栈；健康检查要求 data.ktxRuntime.ready=true。新增启动前置及既有引导回归15项通过，不改变正式性能阈值或夹具档。
+
+### 最终运行候选复验
+
+03b782f7 运行源码的标准 Docker 镜像完成 Day-0、20 题黄金、六类完整交付、全部拒绝/恢复边界及正式 v0.41.0 保状态升级；Parquet 1000+706 续取多重集一致。新增运行修复文件与容器指纹匹配。并发签发/撤销各两笔均 HTTP 200、runtimeAck=true，清理后原 MCP 查询成功。证据登记 [0.41.1 跑次](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-11-patch-0411/report.md)。前台浏览器登录及整套 Required CI 仍待完成。
+
+PR 轻量档遗漏自检必需的性能身份池，已补齐必要身份与角色，仍跳过大 Schema、审计规模数据与 Wiki/Skill 灌库；自检前重新等待执行层 ready，不改变性能阈值。

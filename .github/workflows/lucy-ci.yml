@@ -442,7 +442,7 @@ jobs:
     # blocks on §5 absolute lines: absolute FAIL/BLOCKED fail the job; absolute PASS
     # without an accepted baseline (SEED_ONLY) is report-only and exits 0.
     # Lite fixtures: the PR family has no WIDE/SOAK/LONG_FOLLOW, so no scale-gate
-    # precondition — compat identities only; the formal tiers always run the full seed.
+    # precondition — perf/compat identities only; formal tiers always run the full seed.
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:

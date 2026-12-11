@@ -19,12 +19,6 @@
       "reason": "Pending v0.41.1 tag CI."
     },
     {
-      "name": "local-docker-detail-regression",
-      "status": "notExecuted",
-      "required": false,
-      "reason": "Pending final patch candidate verification."
-    },
-    {
       "name": "global-uat-mip",
       "status": "notExecuted",
       "required": false,
@@ -46,5 +40,12 @@
   "notes": [
     "Authorized scoped Git patch for REQ-0244, based on v0.41.0.",
     "No customer or personal identifiers are included in release notes."
-  ]
+  ],
+  "localVerification": {
+    "status": "passed",
+    "scope": "REQ-0244 synthetic native arm64 Docker regression; REQ-0245 concurrent credential writes",
+    "evidence": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-11-patch-0411/report.md",
+    "runtimeCommit": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
+    "imageDigest": "sha256:6cd1d9cb89838479da875d074e48d940cb3fab5131dbc0795bc2696118a9a58e"
+  }
 }
