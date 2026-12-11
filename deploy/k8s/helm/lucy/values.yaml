@@ -52,7 +52,7 @@ image:
   repository: project-lucy
   # Lucy product version (see repo-root VERSION). Override with immutable
   # customer tag e.g. customer-amd64-0.40.0-YYYYMMDD-<sha>.
-  tag: "0.41.0"
+  tag: "0.41.1"
   # Optional immutable digest (sha256:…). When set, the chart pins the image
   # by digest and ignores tag for the rendered image reference.
   digest: ""
@@ -402,7 +402,7 @@ lucy:
   # Proxy env block (used by templates to keep parity with Compose).
   enabled: true
   # Customer-facing Lucy product version — must match Chart.appVersion / VERSION.
-  version: "0.41.0"
+  version: "0.41.1"
   # Bundled KTX version baked into the image — must match the Dockerfile ARG.
   # Independent of lucy.version; only change when upgrading @kaelio/ktx.
   bundledKtxVersion: "0.16.0"

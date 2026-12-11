@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [明细补丁发布实施计划](lucy-20261211-detail-patch-release-plan.md) | S4｜v0.41.1 已获执行与发布授权，最终候选验证进行中。 |
 | [hezhou 明细查询产品、语义与 UAT 三线补齐计划](lucy-20261211-hezhou-detail-gap-closure-plan.md) | S5｜v0.4 本机步骤1–4完成。REQ-0244同一候选20题＋六类取全及拒绝/恢复对照PASS；可进入正式镜像产出门禁，非客户已升级。 |
 | [Lucy v0.50 指标断链巡检与 MCP 旁路只读接入 Plan（Spec 03）](lucy-20261211-metric-binding-mcp-plan.md) | REQ-0242（P1，`v0.50.0` 核心·Wave 2）。S1｜v0.1-draft 草案（Wave 2a 巡检＋Wave 2b MCP 后置）；独立分支验证不合入 `lucy-v0.41`；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-metric-binding-mcp-spec.md) · [正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md) |
 | [Lucy v0.50 WebUI 轻量指标清单与 Excel 迁移 Plan（Spec 02）](lucy-20261211-metric-webui-form-plan.md) | REQ-0241（P0，`v0.50.0` 核心·Wave 1）。S2｜v1.0 终稿已确权（2026-12-11）；`/metrics` 导航 IA 入口新增已独立确认；须独立分支开发验证、不合入 `lucy-v0.41`；待 Q1–Q6 评审与开发授权（S3）；浏览器验证未执行；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-metric-webui-form-spec.md) · [正文](../backlog/entries/REQ-0241-metric-catalog-webui-and-csv-import.md) |

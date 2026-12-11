@@ -6,7 +6,7 @@
 | 版本 | v1.1 / 2026-12-11 |
 | 阶段 | S5 |
 | 状态 | S5｜功能合同已收口。2026-12-11 本机 SC-01–08 通过，20题与六类取全完成；可进入正式镜像产出门禁，非客户制品发布或客户升级完成。 |
-| 需求 | [REQ-0244](../backlog/entries/REQ-0244-orc-detail-gap-closure.md)；v0.41.0 |
+| 需求 | [REQ-0244](../backlog/entries/REQ-0244-orc-detail-gap-closure.md)；v0.41.1 |
 | 授权边界 | 2026-12-11 委托人批准“推进完成 1-4，达到产出镜像的标准”。承接已批准计划的普通明细修复、ORC 支持增量及本机验证；不改客户配置，不执行客户升级，不扩大 REQ-0235 的冻结诊断范围。 |
 | 配对 Plan | [三线实施计划](../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md) |
 | 验收 | [UAT-SUITE-HIVE-PARTITION-UPGRADE](../qa/uat/suites/hive-partition-upgrade/suite.md)，新增 ORC 分组；最低充分档 lean |

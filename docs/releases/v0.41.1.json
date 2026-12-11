@@ -1,0 +1,50 @@
+{
+  "productVersion": "0.41.1",
+  "releaseTag": "v0.41.1",
+  "commit": "PENDING",
+  "releasedAt": "2026-12-11",
+  "deliveryPackage": null,
+  "noDeliveryReason": "Scoped Git patch release only. No new customer deployment package or published Chart. Local Docker evidence does not establish production readiness.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Pending final main candidate CI."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Pending v0.41.1 tag CI."
+    },
+    {
+      "name": "local-docker-detail-regression",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Pending final patch candidate verification."
+    },
+    {
+      "name": "global-uat-mip",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Not claimed by this scoped Git patch."
+    },
+    {
+      "name": "source-dqc-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Target environment acceptance is outside this scoped Git release; no production readiness claim."
+    },
+    {
+      "name": "source-detail-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Target environment acceptance is outside this scoped Git release; no production readiness claim."
+    }
+  ],
+  "notes": [
+    "Authorized scoped Git patch for REQ-0244, based on v0.41.0.",
+    "No customer or personal identifiers are included in release notes."
+  ]
+}
