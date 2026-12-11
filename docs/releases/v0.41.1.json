@@ -3,8 +3,23 @@
   "releaseTag": "v0.41.1",
   "commit": "7597e31a0d62c01178bbbbb567631e3f8c03eaa9",
   "releasedAt": "2026-12-11",
-  "deliveryPackage": null,
-  "noDeliveryReason": "Scoped Git patch release only. No new customer deployment package or published Chart. Local Docker evidence does not establish production readiness.",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261211-r2.tar.gz",
+    "sha256": "199c469aadcf8dfb07cdeefb3db433cb6d889c980ce0ac3021bf24955bc66fc0",
+    "builtFromCommit": "f065dbd4bdadd730f2a281ab1c99b1045325df0e",
+    "builtFromDiffersFromReleaseCommit": true,
+    "builtFromDiffNote": "Package 20261211-r2 was built at f065dbd4 (branch tip before the scoped v0.41.1 release merge 7597e31a); not rebuilt at the release commit.",
+    "productionReady": false,
+    "imageTag": "project-lucy:customer-amd64-0.41.1-20261211-f065dbd4",
+    "imageIndexDigest": "sha256:2ee557cdc1082c98746ed92da4c1fc3ce839594211fd816bf038dbf5092ff655",
+    "imageConfigId": "sha256:63e18848f4637bb4c1354317c2cf9891ee1f809b59f2b00dd50ab04842471efe",
+    "platformManifestDigest": "sha256:301ff811a6bc73e1b19b9b4b97c477cb99be6e0014198240e9b10409e3ad8e88",
+    "helmPackage": "lucy-helm-v261211-r2.tgz",
+    "helmSha256": "62f62d783a252c88a8741b5bbc6a61c298067baa52bae607877501964f94da97",
+    "customerDeliveryShortLink": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261211-r2",
+    "customerDeliveryArchive": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261211-r2",
+    "note": "productionReady=false; customer delivery tracked on Forrest219/lucy-customer-delivery; not the formal product artifact; ≠ 可上线."
+  },
   "gates": [
     {
       "name": "Required main checks",
@@ -43,7 +58,7 @@
       "status": "failed",
       "required": false,
       "run": "48779053944",
-      "reason": "G8-1 temporary config cleanup failed with Permission denied on container-created files; no customer package was published. See customer-artifact-failure.json in the UAT run."
+      "reason": "G8-1 temporary config cleanup failed with Permission denied on container-created files; the GH Actions native amd64 job did not publish a package. The customer delivery package 20261211-r2 recorded above was built locally on an arm64 host and is tracked separately. See customer-artifact-failure.json in the UAT run."
     },
     {
       "name": "webui-ux-review",
@@ -57,7 +72,8 @@
   "notes": [
     "Scoped Git patch for REQ-0244 and REQ-0245, based on v0.41.0.",
     "No new customer deployment package or Chart was published by this scoped release.",
-    "Local Docker and foreground evidence is recorded separately from actual main and tag CI runs."
+    "Local Docker and foreground evidence is recorded separately from actual main and tag CI runs.",
+    "Customer delivery package 20261211-r2 recorded from a local arm64 build (builtFromCommit f065dbd4); productionReady=false; tracked on Forrest219/lucy-customer-delivery."
   ],
   "localVerification": {
     "status": "passed",
