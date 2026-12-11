@@ -32,7 +32,7 @@ import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { withPublishCoordinator, PublishCoordinatorBusyError, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
+import { withPublishCoordinator, PublishCoordinatorBusyError, publishWaitConfigFromEnv, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
 import { withConnectionCapabilityFence } from "./connection-capability-fence.js";
 import { prepareAccessCandidateOutsideLock } from "../proxy/acl.js";
 import {
@@ -293,6 +293,49 @@ export function releaseRolesAgentInFlightClaim(operationId: string | undefined):
   releaseInFlight(operationId.trim());
 }
 
+let connectionFenceWaiters = 0;
+const connectionFenceBusy = Symbol("roles-agent-connection-fence-busy");
+
+/** Preserve REQ-0117 bounded admission before the outer capability mutex. */
+async function withRolesAgentConnectionFence<T>(
+  kind: PublishEntryKind,
+  fn: (waitDeadline?: number) => Promise<T>,
+  deadlineAt?: number
+): Promise<T> {
+  const wait = publishWaitConfigFromEnv();
+  const deadline = Math.min(deadlineAt ?? Infinity, performance.now() + wait.budgetMs);
+  let waiting = false;
+  try {
+    for (;;) {
+      if (waiting && performance.now() >= deadline) throw new PublishCoordinatorBusyError(null, kind, wait.retryAfterSeconds);
+      try {
+        return await withConnectionCapabilityFence(() => {
+          const waitDeadline = waiting ? deadline : deadlineAt;
+          if (waiting) {
+            connectionFenceWaiters -= 1;
+            waiting = false;
+          }
+          return fn(waitDeadline);
+        }, {
+          ifBusy: () => { throw connectionFenceBusy; }
+        });
+      } catch (error) {
+        if (error !== connectionFenceBusy) throw error;
+      }
+      if (!waiting) {
+        if (connectionFenceWaiters >= wait.maxWaiters) throw new PublishCoordinatorBusyError(null, kind, wait.retryAfterSeconds);
+        connectionFenceWaiters += 1;
+        waiting = true;
+      }
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) throw new PublishCoordinatorBusyError(null, kind, wait.retryAfterSeconds);
+      await new Promise<void>((resolve) => setTimeout(resolve, Math.min(wait.pollIntervalMs, remaining)));
+    }
+  } finally {
+    if (waiting) connectionFenceWaiters -= 1;
+  }
+}
+
 export async function runRolesAgentPublishWindow<T>(
   kind: PublishEntryKind, projectRoot: string, reply: FastifyReply,
   fn: (deferredReply: FastifyReply) => Promise<T>,
@@ -314,11 +357,11 @@ export async function runRolesAgentPublishWindow<T>(
   });
   let result: T;
   try {
-    result = await withConnectionCapabilityFence(() => withPublishCoordinator(kind, () => fn(facade), {
+    result = await withRolesAgentConnectionFence(kind, (waitDeadline) => withPublishCoordinator(kind, () => fn(facade), {
       projectRoot,
-      deadlineAt: options?.deadlineAt,
+      deadlineAt: waitDeadline,
       ...(options?.deadlineAt === undefined ? {} : { wait: { maxWaiters: 1, retryAfterSeconds: 5 } })
-    }), { ifBusy: () => { throw new PublishCoordinatorBusyError(null, kind, 5); } });
+    }), options?.deadlineAt);
   }
   catch (error) {
     if ((error as { code?: string }).code !== "PUBLISH_COORDINATOR_BUSY") throw error;

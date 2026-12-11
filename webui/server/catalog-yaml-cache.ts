@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
-import { parse, parseDocument } from "yaml";
+import { parseDocument } from "yaml";
 import { currentRevisionLedger, metaSignature } from "./display-revisions";
 import { createLatestCoalescer } from "./runtime/latest-coalescer";
 import { countEntryPerf } from "./entry-performance-timing";
@@ -71,7 +71,7 @@ async function parseFileAsync(
   text: string,
   json = false,
   compiled = false
-): Promise<{ value: unknown; compiledPayload?: string }> {
+): Promise<{ value: unknown; compiledPayload?: string; otherModeValue?: unknown }> {
   const started = performance.now();
   try {
     countEntryPerf("catalogYamlParses");
@@ -81,26 +81,29 @@ async function parseFileAsync(
         ? await parseYamlOffMainThreadCompiled(text, { json, maxBytes: compiledManifestStoreLimits.maxFileBytes })
         : { value: await parseYamlOffMainThread(text, { json }) };
     }
-    if (!json) return { value: parse(text) };
     const document = parseDocument(text, { prettyErrors: true });
     if (document.errors.length > 0) throw document.errors[0];
-    return { value: document.toJSON() };
+    // One syntax parse supplies both read-only projections. Explicit timestamp
+    // tags still keep Date in plain mode and ISO text in JSON mode.
+    const plain = document.toJS();
+    const jsonValue = document.toJSON();
+    return { value: json ? jsonValue : plain, otherModeValue: json ? plain : jsonValue };
   } finally {
     parseMsTotal += performance.now() - started;
   }
 }
 
-async function parseWithCompiledManifest(file: string, text: string, digest: string, json: boolean): Promise<unknown> {
-  if (!file.includes("/_schema/") || !compiledManifestStoreEnabled()) return (await parseFileAsync(file, text, json)).value;
+async function parseWithCompiledManifest(file: string, text: string, digest: string, json: boolean): Promise<{ value: unknown; otherModeValue?: unknown }> {
+  if (!file.includes("/_schema/") || !compiledManifestStoreEnabled()) return parseFileAsync(file, text, json);
   const compiled = await loadCompiledManifest(digest, json);
   if (compiled !== undefined) {
     countEntryPerf("compiledManifestHits");
-    return compiled;
+    return { value: compiled };
   }
-  const { value, compiledPayload } = await parseFileAsync(file, text, json, true);
+  const { value, compiledPayload, otherModeValue } = await parseFileAsync(file, text, json, true);
   if (compiledPayload !== undefined) await storeCompiledPayload(digest, json, compiledPayload);
   else if (!shouldOffloadYamlParse(text)) await storeCompiledManifest(digest, json, value);
-  return value;
+  return { value, ...(otherModeValue !== undefined ? { otherModeValue } : {}) };
 }
 
 async function parseStableFile(file: string, meta: string, json = false): Promise<FileRead | null> {
@@ -108,7 +111,11 @@ async function parseStableFile(file: string, meta: string, json = false): Promis
   if (metaSignature(await stat(file)) !== meta) return null;
   const text = content.toString("utf8");
   const digest = createHash("sha256").update(content).digest("hex");
-  const value = await parseWithCompiledManifest(file, text, digest, json);
+  const parsed = await parseWithCompiledManifest(file, text, digest, json);
+  const { value } = parsed;
+  if (Object.hasOwn(parsed, "otherModeValue") && freezeValue(parsed.otherModeValue)) {
+    remember(residentKey(file, !json), { meta, digest, bytes: content.length, value: parsed.otherModeValue });
+  }
   // YAML 1.1 tags can construct mutable Date, Set and binary objects.
   // Fresh conversion preserves their types without sharing mutable state.
   if (!freezeValue(value)) return { unsharedText: text };

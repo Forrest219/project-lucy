@@ -167,9 +167,8 @@ describe("REQ-0133 Phase A — snapshot startup mode", () => {
     delete process.env.LUCY_POLICY_SNAPSHOT;
     const eager = await loadModules();
     await eager.acl.commitEffectivePolicy();
-    const eagerByUserId = eager.acl.policyRuntimeByUserIdForTests();
-    const eagerOk = eagerByUserId?.get("ok_agent");
-    const eagerBad = eagerByUserId?.get("bad_agent");
+    const eagerOk = await eager.acl.effectivePermissions(identity("ok_agent"));
+    const eagerBad = await eager.acl.effectivePermissions(identity("bad_agent"));
     expect(eagerOk?.ok).toBe(true);
     expect(eagerBad?.ok).toBe(false);
 
@@ -177,9 +176,8 @@ describe("REQ-0133 Phase A — snapshot startup mode", () => {
     const lazy = await loadModules();
     await lazy.acl.commitEffectivePolicy();
     await expect(lazy.warmup.ensureAgentCompiled("bad_agent")).resolves.toBe(true);
-    const lazyByUserId = lazy.acl.policyRuntimeByUserIdForTests();
-    const lazyOk = lazyByUserId?.get("ok_agent");
-    const lazyBad = lazyByUserId?.get("bad_agent");
+    const lazyOk = await lazy.acl.effectivePermissions(identity("ok_agent"));
+    const lazyBad = await lazy.acl.effectivePermissions(identity("bad_agent"));
     expect(lazyOk?.ok).toBe(true);
     expect(lazyBad?.ok).toBe(false);
     if (lazyOk && eagerOk && lazyOk.ok && eagerOk.ok) {

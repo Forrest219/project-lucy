@@ -588,12 +588,13 @@ describe("v0.25 ACM — access relation sankey", () => {
 });
 
 describe("v0.25 CON25 — database-type and access-failure matrix", () => {
-  it("covers exactly the 8 DATABASE_TYPES keys, in the manifest's order", () => {
+  it("covers the historical 8 database types in UI order and identifies later additions", () => {
     const uiTypes = readDatabaseTypes();
-    assert.equal(uiTypes.length, 8, "DATABASE_TYPES has 8 selectable types");
-    assert.deepEqual([...DATABASE_TYPE_ORDER], uiTypes, "the descriptor order differs from the UI source of truth");
+    const historicalTypes = uiTypes.filter((key) => DATABASE_TYPE_ORDER.includes(key));
+    assert.deepEqual([...DATABASE_TYPE_ORDER], historicalTypes, "the historical descriptor order differs from the UI source of truth");
+    assert.deepEqual(uiTypes.filter((key) => !DATABASE_TYPE_ORDER.includes(key)), ["clickhouse", "duckdb", "hive"], "later types require their own coverage; they do not change the frozen CON25 matrix");
     const covered = CON25_EXECUTION_IDS.slice(0, 8).map((id) => con25DatabaseType(id));
-    assert.deepEqual(covered, uiTypes, "CON25-01..08 do not cover the 8 types in order");
+    assert.deepEqual(covered, historicalTypes, "CON25-01..08 do not cover the historical 8 types in order");
     assert.deepEqual(CON25_EXECUTION_IDS.slice(8), ["CON25-09", "CON25-10", "CON25-11", "CON25-12"]);
     // the manifest's own titles name the same 8 types
     const titles = CON25_EXECUTION_IDS.slice(0, 8).map((id) => manifestById.get(id).title);

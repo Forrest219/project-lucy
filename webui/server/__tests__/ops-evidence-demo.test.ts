@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { OPS_EVIDENCE_SOURCE_NAMES } from "../ops-evidence/contract";
 import { ROLE_TEMPLATES } from "../admin/role-templates";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -51,9 +52,9 @@ describe("Spec 149 §6.1 — Docker demo 模板", () => {
     expect(opsRole.allow?.tableSelectors).toHaveLength(1);
     expect(opsRole.allow?.tableSelectors?.[0].connection).toBe("lucy-ops");
     expect(opsRole.allow?.tableSelectors?.[0].schema).toBe("main");
-    // SC-17c：demo 正式 Role 故意只留 W0，供未扩权 deny 夹具；模板另列全部源。
-    expect(opsRole.allow?.tableSelectors?.[0].names).toEqual(["ops_calls", "ops_call_tables"]);
-    expect(opsRole.allow?.tableSelectors?.[0].names).not.toContain("ops_agents");
+    // 当前 demo 包含已交付 W0/W1/W2；旧 W0 deny 场景由独立夹具覆盖。
+    expect(opsRole.allow?.tableSelectors?.[0].names).toEqual([...OPS_EVIDENCE_SOURCE_NAMES]);
+    expect(opsRole.allow?.tableSelectors?.[0].names).toContain("ops_agents");
     // 四个只读通道工具。
     for (const tool of ["wiki_search", "wiki_read", "lucy_skill_search", "lucy_skill_read"]) {
       expect(opsRole.allow?.tools, tool).toContain(tool);
