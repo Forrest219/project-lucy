@@ -4,7 +4,7 @@
   "commit": "PENDING",
   "releasedAt": "2026-12-11",
   "deliveryPackage": null,
-  "noDeliveryReason": "0.42.0 product line opened on branch lucy-v0.42 after scoped Git Latest release of v0.41.0. No formal tag yet; no customer amd64 image／Helm delivery package. Placeholder only; ≠ productionReady; ≠ 可上线.",
+  "noDeliveryReason": "0.42.0 product line opened on branch lucy-v0.42 after scoped Git Latest release of v0.41.1. No formal tag yet; no customer amd64 image／Helm delivery package. Placeholder only; ≠ productionReady; ≠ 可上线.",
   "gates": [
     {
       "name": "Required main checks",
@@ -50,8 +50,8 @@
     }
   ],
   "notes": [
-    "Pre-tag ledger placeholder for VERSION=0.42.0 on branch lucy-v0.42 after v0.41.0 scoped Git Latest release.",
+    "Pre-tag ledger placeholder for VERSION=0.42.0 on branch lucy-v0.42 after v0.41.1 scoped Git Latest release.",
     "Train is a production-stopgap express per v0.42.0-scope.md (REQ-0149／0208／0244＋accident REQ-0247); does not wholesale retarget unfinished 0.41 five-gate core.",
-    "Hotfixes for the prior tagged line branch from tag v0.41.0, not from this product-line tip. Latest remains v0.41.0 until dual-channel cutover is separately authorized."
+    "Hotfixes for the prior tagged line branch from tag v0.41.1, not from this product-line tip. Latest remains v0.41.1 until dual-channel cutover is separately authorized."
   ]
 }
