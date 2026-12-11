@@ -17,7 +17,10 @@ type FrozenProbe = {
   checkAccess(file: string, action: "read" | "write"): Promise<boolean>;
 };
 
-const fileName = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.parquet$/i;
+const fileNames = {
+  parquet: /^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.parquet$/i,
+  orc: /^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.orc$/i
+};
 const fingerprint = /^[a-f0-9]{64}$/;
 
 function parentDirectories(path: string): string[] {
@@ -32,6 +35,7 @@ export async function verifyFrozenPartitionView(input: {
   source: readonly [string, string, string];
   partitions: readonly FrozenPartition[];
   probe: FrozenProbe;
+  format?: "parquet" | "orc";
 }): Promise<string | null> {
   const { reader, source, probe } = input;
   if (!input.partitions.length || !reader) return null;
@@ -46,7 +50,7 @@ export async function verifyFrozenPartitionView(input: {
     found.add(value);
     if (await probe.location(value) !== location) return null;
     const names = Object.keys(files).sort();
-    if (!names.length || names.some((name) => !fileName.test(name) || !fingerprint.test(files[name]))) return null;
+    if (!names.length || names.some((name) => !fileNames[input.format ?? "parquet"].test(name) || !fingerprint.test(files[name]))) return null;
     const exported = (await probe.list(location)).sort((a, b) => a.name.localeCompare(b.name));
     const snapshot = (await probe.list(snapshotLocation)).sort((a, b) => a.name.localeCompare(b.name));
     const hasSameNames = (entries: FrozenFile[]) =>

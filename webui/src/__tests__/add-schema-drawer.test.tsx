@@ -569,13 +569,13 @@ describe("AddSchemaDrawer", () => {
 
   it("SC-2: a database that cannot be read offers upload as the only next step", async () => {
     stubFetch({
-      "POST /api/connections/sqlite-main/schemas": schemaWriteResponse("analytics")
+      "POST /api/connections/oracle-main/schemas": schemaWriteResponse("analytics")
     });
     renderDrawer(makeConn({
-      id: "sqlite-main",
-      driver: "sqlite",
-      engine: "sqlite",
-      wireProtocol: "sqlite" as ConnectionInfo["wireProtocol"]
+      id: "oracle-main",
+      driver: "oracle",
+      engine: "oracle",
+      wireProtocol: "oracle" as ConnectionInfo["wireProtocol"]
     }));
     await confirmAddedSchema("analytics");
     expect(screen.getByRole("button", { name: "上传 Schema Manifest" })).toHaveClass("pl-btn--primary");

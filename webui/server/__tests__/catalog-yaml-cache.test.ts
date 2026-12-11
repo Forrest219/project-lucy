@@ -44,6 +44,15 @@ describe("catalog file revision cache", () => {
     expect(await readCatalogYaml(file, { json: true })).toBe(json);
   });
 
+  it("parses a Manifest once when listing and authorization request different projections", async () => {
+    await writeFile(file, "tables:\n  orders: {table: s.orders}\n");
+    const json = await readCatalogYaml(file, { json: true });
+    const plain = await readCatalogYaml(file);
+    expect(plain).toEqual(json);
+    expect(Object.isFrozen(plain)).toBe(true);
+    expect(readEntryPerfCounters().catalogYamlParses).toBe(1);
+  });
+
   it("refreshes same-size replacements even with the same mtime and exposes errors until recovery", async () => {
     await writeFile(file, "table: old\n");
     const original = await stat(file);

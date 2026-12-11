@@ -11,6 +11,19 @@ describe("published plain source compile input", () => {
   it("uses verified publication bytes and complete grain", async () => {
     expect(await publishedPlainDetailCompileSource(view)).toEqual({ name: "t", table: "s.t", grain: ["id"], columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }], joins: [], measures: [] });
   });
+  it("keeps physical rows available with unrequested measures and identity column annotations", async () => {
+    state.files[overlayPath] = { grain: ["id"],
+      column_overrides: [{ name: "id", descriptions: { db: "identifier" } }, { name: "duplicate", descriptions: { ai: "physical value" } }],
+      measures: Array.from({ length: 29 }, (_, i) => ({ name: `count_${i}`, expr: "count(id)" })) };
+    expect(await publishedPlainDetailCompileSource(view)).toMatchObject({ grain: ["id"], measures: [],
+      columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }] });
+    state.files[overlayPath] = { columns: [{ name: "id", type: "time" }] };
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+    state.files[overlayPath] = { columns: [{ name: "duplicate" }, { name: "duplicate" }] };
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+    state.files[overlayPath] = { column_overrides: [{ name: "duplicate", visibility: "hidden" }] };
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+  });
   it("rejects calculated or hidden overlay, source SQL, invalid type and a changed generation", async () => {
     state.files[overlayPath] = { columns: [{ name: "duplicate", expr: "other" }] }; expect(await publishedPlainDetailCompileSource(view)).toBeNull();
     state.files[overlayPath] = { exclude_columns: ["duplicate"] }; expect(await publishedPlainDetailCompileSource(view)).toBeNull();

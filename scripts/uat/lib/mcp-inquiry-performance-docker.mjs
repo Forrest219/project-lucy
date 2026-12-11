@@ -93,21 +93,21 @@ export function startStack(stack, log = () => {}) {
   compose(stack, ["up", "-d", "demo-db", "lucy"]);
 }
 
-/** 等待 WebUI /api/health 报告 gitSha（与既有 seed 脚本同判据）。 */
-export async function waitHealthy(stack, { timeoutMs = 300_000, log = () => {} } = {}) {
+/** 等待 WebUI /api/health 明确报告执行层 ready=true。 */
+export async function waitHealthy(stack, { timeoutMs = 300_000, pollIntervalMs = 3000, log = () => {} } = {}) {
   const url = `http://127.0.0.1:${stack.webuiPort}/api/health`;
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-      const text = await res.text();
-      if (res.ok && (text.includes("gitSha") || text.includes("\"ok\""))) {
+      const body = await res.json();
+      if (res.ok && body?.data?.ktxRuntime?.ready === true) {
         log(`[mip-docker] 健康检查通过 ${url}`);
         return;
       }
     } catch { /* retry */ }
     if (Date.now() >= deadline) throw new Error(`隔离栈健康检查超时：${url}`);
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, Math.max(0, deadline - Date.now()))));
   }
 }
 

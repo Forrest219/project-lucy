@@ -111,7 +111,7 @@ describe("security runner semantics (Spec §6.4, §8.2)", () => {
     assert.deepEqual(scanText("clean text", { secrets: ["super-secret-value"] }), []);
   });
 
-  it("the product exposes no fault-injection route or switch (hooks live only in the test control plane)", () => {
+  it("fault controls stay limited to the explicitly gated audit test surface", () => {
     const serverDir = path.join(REPO_ROOT, "webui", "server");
     const files = [];
     const walk = (dir) => {
@@ -119,12 +119,29 @@ describe("security runner semantics (Spec §6.4, §8.2)", () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           if (entry.name !== "__tests__") walk(full);
-        } else if (/\.(ts|mjs|js)$/.test(entry.name)) files.push(full);
+        } else if (/\.(ts|mjs|js)$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) files.push(full);
       }
     };
     walk(serverDir);
-    const offenders = files.filter((file) => /fault[-_ ]?inject|__fault|\/api\/[a-z/-]*fault|LUCY_FAULT|LUCY_INJECT|chaos/i.test(readFileSync(file, "utf8")));
-    assert.deepEqual(offenders.map((f) => path.relative(REPO_ROOT, f)), []);
+    const auditControls = [
+      "webui/server/admin/routes/audit-test-faults.ts",
+      "webui/server/admin/routes/audit-test-reconcile.ts",
+      "webui/server/proxy/audit-test-faults.ts"
+    ];
+    const codeOnly = (file) => readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const offenders = files.filter((file) => /fault[-_ ]?inject|__fault|\/api\/[a-z/-]*fault|LUCY_FAULT|LUCY_INJECT|chaos/i.test(codeOnly(file)));
+    assert.deepEqual(offenders.map((f) => path.relative(REPO_ROOT, f)).sort(), auditControls.slice(0, 2).sort());
+    for (const route of auditControls.slice(0, 2)) {
+      const source = readFileSync(path.join(REPO_ROOT, route), "utf8");
+      assert.match(source, /trustedActorFromRequest\(request\)/, "test controls still require an authenticated administrator");
+      assert.match(source, /AUDIT_TEST_FAULTS_ENV/, "test controls must use the explicit audit opt-in switch");
+    }
+    const faults = readFileSync(path.join(REPO_ROOT, auditControls[0]), "utf8");
+    assert.match(faults, /env\[AUDIT_TEST_FAULTS_ENV\] === "1"/);
+    assert.match(faults, /if \(!auditTestFaultRouteEnabled\(env\)\) return false/);
+    const reconcile = readFileSync(path.join(REPO_ROOT, auditControls[1]), "utf8");
+    assert.match(reconcile, /env\[AUDIT_TEST_FAULTS_ENV\] === "1"/);
+    assert.match(reconcile, /if \(!auditTestReconcileRouteEnabled\(env\)\) return false/);
     const chart = readFileSync(path.join(REPO_ROOT, "deploy/k8s/helm/lucy/templates/_helpers.tpl"), "utf8");
     assert.ok(!/fault[-_]?inject|failpoint|LUCY_FAULT|LUCY_INJECT|chaos/i.test(chart), "the customer Chart must not carry fault switches");
   });

@@ -1,0 +1,57 @@
+{
+  "buildx.build.provenance": {
+    "builder": {
+      "id": ""
+    },
+    "buildType": "https://mobyproject.org/buildkit@v1",
+    "materials": [
+      {
+        "uri": "pkg:docker/registry-1.docker.io/library/debian@bookworm-slim?digest=sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\u0026platform=linux%2Farm64",
+        "digest": {
+          "sha256": "e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
+        }
+      },
+      {
+        "uri": "pkg:docker/registry-1.docker.io/library/node@22-bookworm-slim?digest=sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb\u0026platform=linux%2Farm64",
+        "digest": {
+          "sha256": "be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+        }
+      }
+    ],
+    "invocation": {
+      "configSource": {
+        "entryPoint": "Dockerfile"
+      },
+      "parameters": {
+        "frontend": "dockerfile.v0",
+        "args": {
+          "build-arg:LUCY_GIT_DIRTY": "0",
+          "build-arg:LUCY_GIT_SHA": "03b782f7fd857f39682b785d920e71a18d8a2b2f",
+          "build-arg:NPM_REGISTRY": "registry.npmjs.org/",
+          "build-arg:TARGETARCH": "arm64",
+          "build-arg:TARGETPLATFORM": "linux/arm64",
+          "build-arg:UV_INDEX_URL": "https://mirrors.aliyun.com/pypi/simple"
+        },
+        "locals": [
+          {
+            "name": "context"
+          },
+          {
+            "name": "dockerfile"
+          }
+        ]
+      },
+      "environment": {
+        "platform": "linux/arm64"
+      }
+    }
+  },
+  "buildx.build.ref": "orbstack/orbstack/o2t9msylxr4ozndld2gnhlcib",
+  "containerimage.descriptor": {
+    "mediaType": "application/vnd.oci.image.index.v1+json",
+    "digest": "sha256:6cd1d9cb89838479da875d074e48d940cb3fab5131dbc0795bc2696118a9a58e",
+    "size": 856
+  },
+  "containerimage.digest": "sha256:6cd1d9cb89838479da875d074e48d940cb3fab5131dbc0795bc2696118a9a58e",
+  "image.name": "docker.io/library/project-lucy:uat-0.41.1-expanded"
+}

@@ -261,8 +261,8 @@ describe("POST /api/admin/agents/:userId/tokens", () => {
       request(app.server).post("/api/admin/agents/zhangsan/tokens").send({ label: "concurrent-b", expires_at: expiryInDays(30) })
     ]);
 
-    expect(resA.status).toBe(200);
-    expect(resB.status).toBe(200);
+    expect(resA.status, JSON.stringify(resA.body.error)).toBe(200);
+    expect(resB.status, JSON.stringify(resB.body.error)).toBe(200);
     expect(resA.body.ok).toBe(true);
     expect(resB.body.ok).toBe(true);
 
@@ -312,7 +312,7 @@ describe("POST /api/admin/agents/:userId/tokens", () => {
       request(app.server).delete("/api/admin/agents/zhangsan/tokens/hermes-laptop")
     ]);
 
-    expect(created.status).toBe(200);
+    expect(created.status, JSON.stringify(created.body.error)).toBe(200);
     expect(revoked.status).toBe(200);
     const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
     expect(yaml).toContain("label: concurrent-create");
@@ -386,8 +386,8 @@ defaults:
       request(app.server).delete("/api/admin/agents/zhangsan/tokens/cursor-desk")
     ]);
 
-    expect(resA.status).toBe(200);
-    expect(resB.status).toBe(200);
+    expect(resA.status, JSON.stringify(resA.body.error)).toBe(200);
+    expect(resB.status, JSON.stringify(resB.body.error)).toBe(200);
     expect(resA.body.ok).toBe(true);
     expect(resB.body.ok).toBe(true);
 

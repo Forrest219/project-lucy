@@ -1,0 +1,5 @@
+# Fixture source of truth and generated data live in lucy-scale-init.
+# Explicit project: docker compose -p lucy-orc-uat -f <this file> ...
+# Set LUCY_ORC_FIXTURE_ROOT to targets/orbstack-hezhou-orc-detail.
+include:
+  - path: ${LUCY_ORC_FIXTURE_ROOT:?Set the persistent lucy-scale-init ORC target}/compose/compose.yml

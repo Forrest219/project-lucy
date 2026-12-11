@@ -8,9 +8,9 @@ vi.mock("yaml", async (importOriginal) => {
   const orig = await importOriginal<typeof import("yaml")>();
   return {
     ...orig,
-    parse: vi.fn((...args: Parameters<typeof orig.parse>) => {
+    parseDocument: vi.fn((...args: Parameters<typeof orig.parseDocument>) => {
       if (typeof args[0] === "string" && args[0].startsWith("tables:\n")) manifestParses.count += 1;
-      return orig.parse(...args);
+      return orig.parseDocument(...args);
     })
   };
 });
@@ -110,6 +110,7 @@ describe("REQ-0172 v1.2 T5 — Agent preview of a wide Role", () => {
     const scoped = result.permissions.capabilities.filter((capability) => capability.rowGrant.kind === "scoped");
     expect(new Set(scoped.map((capability) => capability.sourceName))).toEqual(new Set(SCOPED));
     // Source map build + one read per resolved manifest file in the request phase.
+    expect(manifestParses.count).toBeGreaterThan(0);
     expect(manifestParses.count).toBeLessThanOrEqual(3);
   });
 
@@ -120,6 +121,7 @@ describe("REQ-0172 v1.2 T5 — Agent preview of a wide Role", () => {
     if (!result.ok) return;
     const scoped = result.permissions.capabilities.filter((capability) => capability.rowGrant.kind === "scoped");
     expect(new Set(scoped.map((capability) => capability.sourceName))).toEqual(new Set(SCOPED));
+    expect(manifestParses.count).toBeGreaterThan(0);
     expect(manifestParses.count).toBeLessThanOrEqual(3);
   });
 

@@ -1,0 +1,35 @@
+{
+  "issue": [
+    {
+      "label": "patch0411-concurrent-a",
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 787.81,
+      "code": null
+    },
+    {
+      "label": "patch0411-concurrent-b",
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 1435.75,
+      "code": null
+    }
+  ],
+  "revoke": [
+    {
+      "label": "patch0411-concurrent-a",
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 610.54,
+      "code": null
+    },
+    {
+      "label": "patch0411-concurrent-b",
+      "http": 200,
+      "runtimeAck": true,
+      "ms": 1242.6,
+      "code": null
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "qualification": "static_only",
+  "sources": [
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "app_user_tail_dau_new_i_d",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "app_ad_inner_page_stock_i_d",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "rpt_feed_ad_video_stock",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "ods_ocpx_register",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "ods_ocpx_statistics",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 2
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "wide_bytes",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 1
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "single_row_too_wide",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 1
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "typed_values",
+      "format": "orc",
+      "pagingMode": "frozen_ordinal",
+      "partitions": 1
+    },
+    {
+      "connectionId": "orc-fixed",
+      "sourceName": "parquet_control",
+      "format": "parquet",
+      "pagingMode": "keyset",
+      "partitions": 1
+    }
+  ],
+  "nextStep": "Verify tools/list and fetch start/continue using the actual authorized MCP identity; static validation does not prove a readable fixed view."
+}

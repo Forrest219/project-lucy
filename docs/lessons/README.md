@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-11 | 明细测试使用唯一键健康表，GROUP BY丢失重复行仍被当成查询正确；ORC/NULL/真实身份与发布覆盖缺少同候选组合验收 | `gate-gap` `data-trust` `contract-stack` `sev-med` | [2026-12-11-detail-grouping-and-healthy-fixture-blindspot.md](2026-12-11-detail-grouping-and-healthy-fixture-blindspot.md) |
 | 2026-12-09 | 无度量明细 `field_exposure_unavailable` 12-06 UAT 就见过：诊断完整却被裁为「既有设计」，只登记 REQ-0212 S0（无负责人／出口条件），UAT 补一步绕过；v0.40.0 出 tag 次日客户现场同症状全连接再现，现场成因待确认 | `gate-gap` `ux-regression` `contract-stack` `sev-med` | [2026-12-09-symptom-seen-classified-as-design-no-followup.md](2026-12-09-symptom-seen-classified-as-design-no-followup.md) |
 | 2026-12-09 | 为 ops 窗口提速的 size／mtime 复用落到全部「现取」调用方：同长度改写且 mtime 被保留时，Role 预览与策略快照读到旧来源映射；测试缺「内容变而判据不变」反例 | `contract-stack` `gate-gap` `sev-med` | [2026-12-09-source-map-size-mtime-reuse.md](2026-12-09-source-map-size-mtime-reuse.md) |
 | 2026-12-06 | 并行分支各自分配稳定 ID，合并时池表只取一边：5 处撞号、7 份正文无池行，`inventory-stage` 只查池行不反查正文 | `gate-gap` `sev-med` | [2026-12-06-backlog-id-collision-and-merge-row-loss.md](2026-12-06-backlog-id-collision-and-merge-row-loss.md) |

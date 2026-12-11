@@ -12,6 +12,7 @@ import { bindFrozenDetailFilters } from "./detail-fetch-filters.js";
 import { verifyFrozenPartitionView } from "./detail-fetch-frozen-view.js";
 import type { DetailOrderColumn } from "./detail-fetch-order.js";
 import { buildDetailPageReader } from "./detail-fetch-page.js";
+import { buildFrozenOrdinalPageReader } from "./detail-fetch-ordinal.js";
 import { acceptQualifiedDetailKey, qualifyFrozenDetailKey, type DetailKeyQualification } from "./detail-fetch-qualification.js";
 import type { DetailFetchPrepare } from "./detail-fetch-session.js";
 import { createFrozenWebHdfs } from "./detail-fetch-webhdfs.js";
@@ -80,7 +81,10 @@ export function prepareFrozenDorisDetail(
         || property(catalog, "file.meta.cache.ttl-second") !== "0"
         || !("rows" in tableData) || tableData.rows.length !== 1) return invalid;
       const ddl = tableData.rows[0].find((field) => typeof field === "string" && field.includes("CREATE"));
-      if (typeof ddl !== "string" || !/ParquetHiveSerDe/i.test(ddl)) return invalid;
+      const formatClasses = config.format === "orc"
+        ? [/OrcSerde/i, /OrcInputFormat/i, /OrcOutputFormat/i]
+        : [/ParquetHiveSerDe/i, /MapredParquetInputFormat/i, /MapredParquetOutputFormat/i];
+      if (typeof ddl !== "string" || !formatClasses.every((pattern) => pattern.test(ddl))) return invalid;
       const profile = parseDorisDdlPartitionProfile(ddl);
       if (profile.status !== "partitioned" || profile.keys.length !== 1 || profile.keys[0].name !== config.partitionKey) return invalid;
 
@@ -96,8 +100,19 @@ export function prepareFrozenDorisDetail(
         responseField: field,
         name: field.startsWith(`${sourceName}.`) ? field.slice(sourceName.length + 1) : ""
       }));
-      const orderFields = [...new Set([config.partitionKey, ...grain.columns])];
+      const orderFields = config.pagingMode === "frozen_ordinal"
+        ? [...columns] : [...new Set([config.partitionKey, ...grain.columns])];
       if (selection.some(({ name }) => !columns.has(name)) || orderFields.some((name) => !columns.has(name))) return invalid;
+      if (config.pagingMode === "frozen_ordinal") {
+        // Ordering by hidden values is not an authorization escape. Require
+        // the same principal's field/exposure checks for the entire row.
+        const completeRow = await authorize({ ...query,
+          dimensions: orderFields.map((name) => ({ field: `${sourceName}.${name}` })) });
+        if (!completeRow || completeRow === "authorization_changed"
+          || completeRow.authorization !== authorized.authorization
+          || completeRow.view.proof.servingGenerationId !== view.proof.servingGenerationId
+          || !completeRow.leaseCurrent()) return { ok: false, reason: "authorization_changed" };
+      }
 
       const hs = await readHiveConnections(view.projectRoot);
       const metadata = hs.ok && hs.value.connections.find(({ id }) => id === config.hs2ConnectionId);
@@ -124,7 +139,7 @@ export function prepareFrozenDorisDetail(
           return rows.length === 1 && typeof rows[0][1] === "string" ? rows[0][1].trim() : null;
         }
       };
-      const sourceProof = await verifyFrozenPartitionView({ reader: config.reader, source, partitions, probe });
+      const sourceProof = await verifyFrozenPartitionView({ reader: config.reader, source, partitions, probe, format: config.format });
       if (!sourceProof || !await detailGrainViewIsCurrent(view)) return invalid;
 
       const desc = await read(`DESC ${physical}`, 4096);
@@ -136,8 +151,17 @@ export function prepareFrozenDorisDetail(
         typedColumns.push({ name, type: row[1], nullable: row[2].toLowerCase() !== "no" });
       }
       const version = createHash("sha256").update(stableJson([sourceProof, tableData.rows, catalog,
-        view.proof.servingGenerationId, typedColumns])).digest("hex");
+        view.proof.servingGenerationId, typedColumns,
+        // Preserve existing Parquet/keyset bindings across an image upgrade.
+        ...(config.pagingMode === "frozen_ordinal" ? [{ pagingMode: config.pagingMode }] : [])])).digest("hex");
       if (previous && previous.view !== version) return invalid;
+      if (config.pagingMode === "frozen_ordinal") {
+        const page = buildFrozenOrdinalPageReader({ source, predicate: filters.predicate, selection, orderColumns: typedColumns, query: read });
+        if (!page || !authorized.leaseCurrent()) return invalid;
+        return { ok: true, prepared: {
+          authorization: authorized.authorization, view: version, batchSize: authorized.batchSize, read: page
+        } };
+      }
       const scope = filters.partitionPredicate;
       const cacheKey = stableJson([version, scope]);
       let qualification = qualificationCache.get(cacheKey) ?? null;

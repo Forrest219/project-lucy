@@ -1141,7 +1141,7 @@ describe("P0-3 source ambiguity gate", () => {
   it("SC-23: mcp-proxy inserts gate before local explain success body", async () => {
     const source = await readFile(path.join(process.cwd(), "server", "proxy", "mcp-proxy.ts"), "utf8");
     const gateAt = source.indexOf("checkSourceAmbiguityGate");
-    const explainBodyAt = source.indexOf("await lucyExplainQuery(identity, toolArgs)");
+    const explainBodyAt = source.indexOf("await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)");
     expect(gateAt).toBeGreaterThan(0);
     expect(explainBodyAt).toBeGreaterThan(0);
     expect(gateAt).toBeLessThan(explainBodyAt);

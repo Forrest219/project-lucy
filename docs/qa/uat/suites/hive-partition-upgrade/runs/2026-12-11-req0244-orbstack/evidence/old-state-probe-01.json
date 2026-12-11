@@ -1,0 +1,375 @@
+{
+  "at": "2026-12-11T15:27:47+0800",
+  "health": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "status": "degraded",
+        "lucyVersion": "0.41.0",
+        "gitSha": "640bf8f52893f293c6dcef72255123067310edf6",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready",
+          "detail": "status: ready"
+        },
+        "policy": {
+          "policyVersion": "ea22ce09531e5e97d1942263c0d669ac46f3823644d8671aa9495b173a7bdbe7",
+          "degradedGlobal": false,
+          "degradedAgents": [
+            "orc-uat-denied"
+          ],
+          "healthy": false
+        },
+        "execution": {
+          "status": "unknown",
+          "lastCheckedAt": "2026-12-11T07:27:37.785Z",
+          "unknownConnections": [
+            "demo-mysql",
+            "lucy-ops",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "timing": {
+            "localCongestion": false,
+            "scheduleLagMs": 1,
+            "phase": "done",
+            "elapsedMs": 11
+          },
+          "activation": "reload_required",
+          "reload": {
+            "state": "succeeded",
+            "requestId": "c3b1d3bc-aa77-47ec-9941-ed06a37ebba5",
+            "digest": "dd5f28611c2f132d01a3a919e00d9ff98bf224e79b98fa3201e945a7ef3c4741",
+            "startedAt": "2026-11-28T11:18:30.520Z",
+            "finishedAt": "2026-11-28T11:18:32.000Z"
+          },
+          "verification": {
+            "state": "verified",
+            "digest": "dd5f28611c2f132d01a3a919e00d9ff98bf224e79b98fa3201e945a7ef3c4741",
+            "checkedAt": "2026-11-28T11:18:32.000Z",
+            "detail": "执行层已加载 5 个连接"
+          }
+        },
+        "dataQaInstructions": {
+          "source": "missing",
+          "length": 0,
+          "lastError": null,
+          "loadedAt": null
+        },
+        "contentLayout": {
+          "contentRoot": "/data/lucy/config",
+          "contentRootSource": "env",
+          "authoring": {
+            "semanticLayer": "/data/lucy/config/semantic-layer",
+            "wiki": "/data/lucy/config/wiki",
+            "evals": "/data/lucy/config/evals",
+            "skills": "/data/lucy/config/skills"
+          },
+          "mirror": {
+            "semanticLayer": "/data/lucy/semantic-layer",
+            "wiki": "/data/lucy/wiki",
+            "evals": "/data/lucy/evals",
+            "skills": "/data/lucy/skills"
+          },
+          "mirrorActive": true,
+          "drift": [
+            {
+              "dir": "wiki",
+              "relPath": ".lucy-history/index.json",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": ".lucy-history/snapshots/1d60dd5615b9c7a5/20261005T162847912Z-03874acb.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": "global/chatbi_intl-playbook.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "analysis/discount-analysis.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "analysis/profit-decomposition.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "domains/kx_financial/dupont-analysis.skill.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "reviewer/SKILL.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "warehouse/SKILL.md",
+              "kind": "mirror_only"
+            }
+          ],
+          "driftTruncated": false
+        },
+        "uptimeS": 769,
+        "eventLoop": {
+          "p99Ms": 28.672,
+          "maxMs": 181.666,
+          "windowSeconds": 60
+        },
+        "displayBusy": {
+          "busy": 0,
+          "graceServes": 0,
+          "staleServes": 0,
+          "pendingServes": 0,
+          "prolongedServes": 0,
+          "reconciliationFailed": 0,
+          "byReason": {},
+          "recent": []
+        },
+        "selfHeal": {
+          "enabled": true,
+          "phase": "normal",
+          "since": null,
+          "failingForMs": 0,
+          "lastProbe": {
+            "display": {
+              "ok": true,
+              "ms": 0
+            },
+            "mcp": {
+              "ok": true,
+              "ms": 0
+            },
+            "at": "2026-12-11T07:27:42.863Z"
+          },
+          "lastEvent": null,
+          "restartSuppressed": false,
+          "stuckDomain": null
+        },
+        "mcpCapacity": {
+          "limits": {
+            "token": 8,
+            "agent": 16,
+            "connection": 32,
+            "global": 48
+          },
+          "borrowMax": 12,
+          "reserveR": 36,
+          "global": {
+            "active": 0,
+            "peak": 0
+          },
+          "integrationActive": 0,
+          "activeAgents": 0,
+          "activeConnections": 0,
+          "rejectedByScope": {
+            "token": 0,
+            "agent": 0,
+            "connection": 0,
+            "global": 0,
+            "workload": 0
+          },
+          "acquired": 0,
+          "released": 0,
+          "budgetShadowRejected": 0,
+          "upstreamBody": {
+            "caps": {
+              "perResponse": 67108864,
+              "globalBudget": 419430400
+            },
+            "globalInflight": 0,
+            "peakInflight": 182,
+            "tripped": {
+              "perResponse": 0,
+              "globalBudget": 0,
+              "heavyTools": 0,
+              "metaTools": 0
+            }
+          },
+          "agentUsageTopN": [],
+          "misTagProxyTopN": []
+        },
+        "publicEntryHeavyWork": {
+          "mcpUpstreamAttempts": 0,
+          "displayFullBuilds": 0,
+          "heavyAuditScans": 0
+        }
+      },
+      "diagnostics": {
+        "observedAt": "2026-12-11T07:27:41.556Z",
+        "ageMs": 6251,
+        "freshness": "fresh"
+      }
+    },
+    "ms": 2.5
+  },
+  "version": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.41.0",
+        "gitSha": "640bf8f52893f293c6dcef72255123067310edf6",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 1.58
+  },
+  "tools": [
+    {
+      "name": "lucy_catalog",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_read_source",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_query",
+      "limitMaximum": 10000
+    },
+    {
+      "name": "lucy_explain_query",
+      "limitMaximum": 10000
+    },
+    {
+      "name": "lucy_freshness",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_fetch_detail",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_begin_question",
+      "limitMaximum": null
+    },
+    {
+      "name": "lucy_continue_question",
+      "limitMaximum": null
+    }
+  ],
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 35
+      }
+    },
+    "ms": 28.93
+  },
+  "explain": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"orc-fixed\",\n      \"sourceName\": \"app_user_tail_dau_new_i_d\",\n      \"physicalTable\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": false,\n    \"denyReason\": \"field_exposure_unavailable\",\n    \"detail_reason\": \"definition_or_generation_unavailable\",\n    \"next_step\": {\n      \"action\": \"diagnose_source\",\n      \"calls\": [\n        {\n          \"tool\": \"lucy_read_source\",\n          \"arguments\": {\n            \"connectionId\": \"orc-fixed\",\n            \"sourceName\": \"app_user_tail_dau_new_i_d\"\n          }\n        },\n        {\n          \"tool\": \"lucy_explain_query\",\n          \"arguments\": {\n            \"connectionId\": \"orc-fixed\",\n            \"dimensions\": [\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.platform\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.pkg\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.uid1_type\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.uid2_type\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.group_id\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.dau\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.new_dau\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.start_pv\"\n              },\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.dt\"\n              }\n            ],\n            \"filters\": [\n              {\n                \"field\": \"app_user_tail_dau_new_i_d.dt\",\n                \"op\": \"eq\",\n                \"value\": \"2026-11-03\"\n              }\n            ],\n            \"limit\": 1\n          }\n        }\n      ],\n      \"message\": \"The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.\",\n      \"retryable\": true\n    }\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 10000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 1,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [\n      \"orc_uat_full\"\n    ],\n    \"connections\": [\n      \"orc-fixed\",\n      \"orc-live\"\n    ],\n    \"sourceMapVersion\": \"e8ce522a0bfdf6c2\",\n    \"permissionSnapshotHash\": \"804e3ef39d1ef72aff60fc6d6fe65fc3a338996b3ba488ce977cebb0c8867329\",\n    \"capabilityDigest\": \"aff40e3c8fe7b014\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+          }
+        ]
+      }
+    },
+    "ms": 106.73
+  },
+  "query": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+          }
+        ],
+        "data": {
+          "detail_reason": "definition_or_generation_unavailable",
+          "next_step": {
+            "action": "diagnose_source",
+            "calls": [
+              {
+                "tool": "lucy_read_source",
+                "arguments": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d"
+                }
+              },
+              {
+                "tool": "lucy_explain_query",
+                "arguments": {
+                  "connectionId": "orc-fixed",
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "limit": 1
+                }
+              }
+            ],
+            "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+            "retryable": true
+          },
+          "recovery": {
+            "owner": "governance",
+            "action": "handoff",
+            "phase": "planning",
+            "executionStatus": "not_executed",
+            "traceId": "trace_33c90b5f-e0b6-43a1-8d14-699b8d31fb10"
+          }
+        }
+      }
+    },
+    "ms": 101.99
+  }
+}

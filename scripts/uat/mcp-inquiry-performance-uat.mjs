@@ -32,7 +32,7 @@ import {
 } from "./lib/mcp-inquiry-performance-docker.mjs";
 import { startSoakSentinel } from "./lib/soak-sentinel-companion.mjs";
 import {
-  defaultMipAdminPaths,
+  prepareMipAdminPaths,
   ensureMipAdmin,
   generateMipAdminPassword,
   MIP_ADMIN_ID,
@@ -195,6 +195,7 @@ async function seed(options) {
   const db = dbContainer(stack);
   const env = seedEnv(stack, { UAT_MCP_PERF_TOKEN_FILE: tokenFile });
 
+  const adminPaths = await prepareMipAdminPaths(REPO_ROOT, process.env);
   console.log(`[mip-uat] 隔离栈 project=${stack.project} lucy=${lucy} db=${db}`);
   if (!stackRunning(stack)) {
     startStack(stack, console.log);
@@ -204,13 +205,15 @@ async function seed(options) {
   await waitHealthy(stack, { log: console.log });
 
   // 1.5) 管理员引导：必须在哨兵启动与任何探活之前完成。
-  const adminPaths = defaultMipAdminPaths(REPO_ROOT, process.env);
   const mipAdmin = await ensureMipStackAdmin(stack, adminPaths);
 
   // 2) 夹具装载。--lite（PR 档）：PR 家族不含 WIDE／SOAK／LONG_FOLLOW，无规模档
-  // 前置——只造 compat 专用身份，跳过大 Schema／access 规模人口／MCP-PERF 身份／
+  // 前置——只造 compat 专用身份，跳过大 Schema／access 规模人口／
   // Wiki／Skill／审计行与两档断言（不缩正式档规模：正式档仍走全量 seed）。
   if (options.lite) {
+    // PR still needs the perf token pool and shared roles; omit only bulk data.
+    runStep("MCP-PERF identities (lite)",
+      "node", ["scripts/uat/seed-scale-mcp-perf-identities.mjs"], env);
     runStep("compat 专用身份（lite）",
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
@@ -248,6 +251,8 @@ async function seed(options) {
   }
 
   // 4) R0 自检
+  // Identity seed scripts restart the service; HTTP 200 alone is insufficient.
+  await waitHealthy(stack, { log: console.log });
   await r0SelfCheck(stack, tokenFile);
 
   // 5) baseline-seed 跑次

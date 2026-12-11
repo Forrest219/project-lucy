@@ -1,0 +1,243 @@
+{
+  "version": "hezhou-orc-detail-v1",
+  "results": [
+    {
+      "database": "hezhou_orc_v1",
+      "table": "app_user_tail_dau_new_i_d",
+      "rows": 3411,
+      "columns": 9,
+      "partitionCounts": {
+        "2026-11-02": 1705,
+        "2026-11-03": 1706
+      },
+      "multisetSha256": "ec0d50b2cc8495d84c6f007562773943f7d1d1cf2a3dbefc1677342a8484991c"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "app_user_tail_dau_new_i_d",
+      "rows": 3411,
+      "columns": 9,
+      "partitionCounts": {
+        "2026-11-02": 1705,
+        "2026-11-03": 1706
+      },
+      "multisetSha256": "ec0d50b2cc8495d84c6f007562773943f7d1d1cf2a3dbefc1677342a8484991c"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "app_ad_inner_page_stock_i_d",
+      "rows": 8458,
+      "columns": 16,
+      "partitionCounts": {
+        "2026-12-09": 6823,
+        "2026-12-08": 1635
+      },
+      "multisetSha256": "e5ef7222308513201a956b5a9e044687f3366c2acecc860daf2a708b67999008"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "app_ad_inner_page_stock_i_d",
+      "rows": 8458,
+      "columns": 16,
+      "partitionCounts": {
+        "2026-12-08": 1635,
+        "2026-12-09": 6823
+      },
+      "multisetSha256": "e5ef7222308513201a956b5a9e044687f3366c2acecc860daf2a708b67999008"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "rpt_feed_ad_video_stock",
+      "rows": 15254,
+      "columns": 16,
+      "partitionCounts": {
+        "2026-12-09": 6824,
+        "2026-12-08": 8430
+      },
+      "multisetSha256": "cd75d149255c24882b719680da5dcdd906e95cc28bfd1c5ed8f2caf75cae5ec1"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "rpt_feed_ad_video_stock",
+      "rows": 15254,
+      "columns": 16,
+      "partitionCounts": {
+        "2026-12-08": 8430,
+        "2026-12-09": 6824
+      },
+      "multisetSha256": "cd75d149255c24882b719680da5dcdd906e95cc28bfd1c5ed8f2caf75cae5ec1"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "app_ad_feed_ad_word_cloud_i_d",
+      "rows": 14,
+      "columns": 8,
+      "partitionCounts": {
+        "2026-12-09": 7,
+        "2026-12-08": 7
+      },
+      "multisetSha256": "45c6b54eb4e9a20b6977bf4b76983076da77a20167b6e8d727375d0db89d08df"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "app_ad_feed_ad_word_cloud_i_d",
+      "rows": 14,
+      "columns": 8,
+      "partitionCounts": {
+        "2026-12-09": 7,
+        "2026-12-08": 7
+      },
+      "multisetSha256": "45c6b54eb4e9a20b6977bf4b76983076da77a20167b6e8d727375d0db89d08df"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "sdm_ad_all_user_roi_rven_i_d",
+      "rows": 240,
+      "columns": 19,
+      "partitionCounts": {
+        "2026-12-09": 120,
+        "2026-12-08": 120
+      },
+      "multisetSha256": "94ed9a1ca012b33cd092b5f54446174df851827bcc3a613083ba41a72aeb17e3"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "sdm_ad_all_user_roi_rven_i_d",
+      "rows": 240,
+      "columns": 19,
+      "partitionCounts": {
+        "2026-12-09": 120,
+        "2026-12-08": 120
+      },
+      "multisetSha256": "94ed9a1ca012b33cd092b5f54446174df851827bcc3a613083ba41a72aeb17e3"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "ods_ocpx_register",
+      "rows": 240,
+      "columns": 35,
+      "partitionCounts": {
+        "2026-12-09": 120,
+        "2026-12-08": 120
+      },
+      "multisetSha256": "17985950d3f849c09f24d1283246ec51b13169572ea75e2cac750a422cc47e50"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "ods_ocpx_register",
+      "rows": 240,
+      "columns": 35,
+      "partitionCounts": {
+        "2026-12-08": 120,
+        "2026-12-09": 120
+      },
+      "multisetSha256": "17985950d3f849c09f24d1283246ec51b13169572ea75e2cac750a422cc47e50"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "ods_ocpx_statistics",
+      "rows": 240,
+      "columns": 36,
+      "partitionCounts": {
+        "2026-12-09": 120,
+        "2026-12-08": 120
+      },
+      "multisetSha256": "f75be018807c90f1d01ad1d8363145901b6f3c3c39ed5583851d95674b4abb86"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "ods_ocpx_statistics",
+      "rows": 240,
+      "columns": 36,
+      "partitionCounts": {
+        "2026-12-08": 120,
+        "2026-12-09": 120
+      },
+      "multisetSha256": "f75be018807c90f1d01ad1d8363145901b6f3c3c39ed5583851d95674b4abb86"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "dm_user_register_retain_d",
+      "rows": 59,
+      "columns": 8,
+      "partitionCounts": {
+        "2026-12-09/1": 23,
+        "2026-12-08/7": 19,
+        "2026-12-08/1": 17
+      },
+      "multisetSha256": "abd14c4f8de51daf272848b1dd831c3564df2cfc8b9e82c269018a0dc0faf34e"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "dm_user_register_retain_d",
+      "rows": 59,
+      "columns": 8,
+      "partitionCounts": {
+        "2026-12-08/7": 19,
+        "2026-12-09/1": 23,
+        "2026-12-08/1": 17
+      },
+      "multisetSha256": "abd14c4f8de51daf272848b1dd831c3564df2cfc8b9e82c269018a0dc0faf34e"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "wide_bytes",
+      "rows": 72,
+      "columns": 3,
+      "partitionCounts": {
+        "2026-12-08": 72
+      },
+      "multisetSha256": "66327dfe8517e2420e4dd0ec00ea3e95400ec3fdd494f0b45cca4410c99617b0"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "wide_bytes",
+      "rows": 72,
+      "columns": 3,
+      "partitionCounts": {
+        "2026-12-08": 72
+      },
+      "multisetSha256": "66327dfe8517e2420e4dd0ec00ea3e95400ec3fdd494f0b45cca4410c99617b0"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "single_row_too_wide",
+      "rows": 1,
+      "columns": 3,
+      "partitionCounts": {
+        "2026-12-08": 1
+      },
+      "multisetSha256": "f262717648ae1c49b2265a6d4c2d7a0f95646f2bbf977f219cf03b2d6864528a"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "single_row_too_wide",
+      "rows": 1,
+      "columns": 3,
+      "partitionCounts": {
+        "2026-12-08": 1
+      },
+      "multisetSha256": "f262717648ae1c49b2265a6d4c2d7a0f95646f2bbf977f219cf03b2d6864528a"
+    },
+    {
+      "database": "hezhou_orc_v1",
+      "table": "typed_values",
+      "rows": 17,
+      "columns": 5,
+      "partitionCounts": {
+        "2026-12-08": 17
+      },
+      "multisetSha256": "0943249f749c531e1c00cb85d048172aff5a5d96daaaeda6b2e893d0eb5c8225"
+    },
+    {
+      "database": "hezhou_orc_fixed_v1",
+      "table": "typed_values",
+      "rows": 17,
+      "columns": 5,
+      "partitionCounts": {
+        "2026-12-08": 17
+      },
+      "multisetSha256": "0943249f749c531e1c00cb85d048172aff5a5d96daaaeda6b2e893d0eb5c8225"
+    }
+  ]
+}

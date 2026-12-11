@@ -1,0 +1,57 @@
+{
+  "buildx.build.provenance": {
+    "builder": {
+      "id": ""
+    },
+    "buildType": "https://mobyproject.org/buildkit@v1",
+    "materials": [
+      {
+        "uri": "pkg:docker/registry-1.docker.io/library/debian@bookworm-slim?digest=sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e\u0026platform=linux%2Farm64",
+        "digest": {
+          "sha256": "e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
+        }
+      },
+      {
+        "uri": "pkg:docker/registry-1.docker.io/library/node@22-bookworm-slim?digest=sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb\u0026platform=linux%2Farm64",
+        "digest": {
+          "sha256": "be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+        }
+      }
+    ],
+    "invocation": {
+      "configSource": {
+        "entryPoint": "Dockerfile"
+      },
+      "parameters": {
+        "frontend": "dockerfile.v0",
+        "args": {
+          "build-arg:LUCY_GIT_DIRTY": "true",
+          "build-arg:LUCY_GIT_SHA": "640bf8f52893f293c6dcef72255123067310edf6",
+          "build-arg:NPM_REGISTRY": "registry.npmjs.org",
+          "build-arg:TARGETARCH": "arm64",
+          "build-arg:TARGETPLATFORM": "linux/arm64",
+          "build-arg:UV_INDEX_URL": "https://mirrors.aliyun.com/pypi/simple"
+        },
+        "locals": [
+          {
+            "name": "context"
+          },
+          {
+            "name": "dockerfile"
+          }
+        ]
+      },
+      "environment": {
+        "platform": "linux/arm64"
+      }
+    }
+  },
+  "buildx.build.ref": "orbstack/orbstack/1is4yvcmfokqozret6mntsrqt",
+  "containerimage.descriptor": {
+    "mediaType": "application/vnd.oci.image.index.v1+json",
+    "digest": "sha256:63b5f064ea16084741731edaab9c0fd9272c4e498ffcbc9dd9a904d15ebc2192",
+    "size": 856
+  },
+  "containerimage.digest": "sha256:63b5f064ea16084741731edaab9c0fd9272c4e498ffcbc9dd9a904d15ebc2192",
+  "image.name": "docker.io/library/project-lucy:uat-hezhou-orc-v3"
+}

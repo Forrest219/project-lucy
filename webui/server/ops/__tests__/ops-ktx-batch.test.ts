@@ -64,13 +64,13 @@ const GRANTS: OpsGrant[] = [
 
 const KTX_YAML = `connections:
   conn_a:
-    driver: duckdb
+    driver: postgres
     schemas:
       - s1
     enabled_tables:
       - s1.orders
   conn_b:
-    driver: duckdb
+    driver: postgres
     schemas:
       - s1
     enabled_tables:
@@ -226,8 +226,8 @@ describe("L25-16 S3 连接表整批全成或全拒", () => {
 
     // 外部修改：在预览之后改了 conn_a 的 enabled_tables。
     const externallyModified = KTX_YAML.replace(
-      "  conn_a:\n    driver: duckdb\n    schemas:\n      - s1\n    enabled_tables:\n      - s1.orders\n",
-      "  conn_a:\n    driver: duckdb\n    schemas:\n      - s1\n    enabled_tables:\n      - s1.orders\n      - s1.externally_added\n"
+      "  conn_a:\n    driver: postgres\n    schemas:\n      - s1\n    enabled_tables:\n      - s1.orders\n",
+      "  conn_a:\n    driver: postgres\n    schemas:\n      - s1\n    enabled_tables:\n      - s1.orders\n      - s1.externally_added\n"
     );
     await writeFile(ktxPath, externallyModified, "utf8");
 
@@ -343,14 +343,14 @@ const DEFAULT_ACCESS_YAML = "roles: {}\nusers: []\n";
 
 const GUARD_KTX_YAML = `connections:
   conn_a:
-    driver: duckdb
+    driver: postgres
     schemas:
       - s1
     enabled_tables:
       - s1.orders
       - s1.returns
   conn_b:
-    driver: duckdb
+    driver: postgres
     schemas:
       - s1
     enabled_tables:
@@ -855,14 +855,14 @@ describe("REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入"
     const commentedKtx = `# 交付配置（顶级注释必须保留）
 connections:
   conn_a:
-    driver: duckdb
+    driver: postgres
     password: keep-me
     schemas:
       - s1
     enabled_tables:
       - s1.orders
   conn_b:
-    driver: duckdb
+    driver: postgres
     schemas:
       - s1
     enabled_tables:
@@ -1699,8 +1699,8 @@ describe("REQ-0173 T07 / SC-07 授权门禁、多目标漂移、幂等重放与�
 
     // 预览后仅外部修改 conn_b 的 schemas（conn_a 未漂移）。
     const drifted = KTX_YAML.replace(
-      "  conn_b:\n    driver: duckdb\n    schemas:\n      - s1\n",
-      "  conn_b:\n    driver: duckdb\n    schemas:\n      - s1\n      - s2\n"
+      "  conn_b:\n    driver: postgres\n    schemas:\n      - s1\n",
+      "  conn_b:\n    driver: postgres\n    schemas:\n      - s1\n      - s2\n"
     );
     await writeFile(ktxPath, drifted, "utf8");
 

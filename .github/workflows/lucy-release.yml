@@ -60,7 +60,8 @@ jobs:
   spec-and-webui:
     name: release / spec-and-webui
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The serial ~10k-test suite exceeded 20 minutes; retain all test assertions.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

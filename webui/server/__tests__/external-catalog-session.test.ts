@@ -294,7 +294,7 @@ describe("REQ-0173 T05 external catalog single-connection probe", () => {
       "SELECT * FROM `hive`.`dw`.`t`",
       "DROP TABLE `hive`.`dw`.`t`",
       "SHOW TABLES FROM `hive`.IF(1,SLEEP(1),0)",
-      "SHOW CREATE TABLE `hive`.`dw`.`t`"
+      "SHOW CREATE TABLE `hive`.`dw`.`t`; DROP TABLE `hive`.`dw`.`t`"
     ]) {
       const refused = await session.run(sql);
       expect(refused.ok).toBe(false);

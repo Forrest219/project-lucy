@@ -491,7 +491,7 @@ test("entrypoint ensures lucy_admin for every template instead of the demo-only 
 
 test("entrypoint appends missing lucy_admin tools without rewriting an existing role", async () => {
   const root = await makeRoot("lucy-entrypoint-admin-continue-");
-  const templateRoot = path.join(root, "examples/docker-demo/project-template");
+  const templateRoot = path.join(root, "template");
   const projectRoot = path.join(root, "project");
   await mkdir(path.join(templateRoot, "semantic-layer/mysql-aliyun/_schema"), { recursive: true });
   await mkdir(path.join(projectRoot, "webui/config"), { recursive: true });

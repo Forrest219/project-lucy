@@ -33,7 +33,22 @@ async function withRoot(run: (root: string) => Promise<void>) {
   const base = await mkdtemp(path.join(tmpdir(), "lucy-wal-sc04-"));
   const root = path.join(base, "wal");
   await mkdir(root, { recursive: true, mode: 0o700 });
-  try { await run(root); } finally { await rm(base, { recursive: true, force: true }); }
+  const priorAuditDb = process.env.LUCY_AUDIT_DB;
+  const priorRoot = process.env.KTX_PROJECT_ROOT;
+  const priorContentRoot = process.env.LUCY_CONTENT_ROOT;
+  process.env.KTX_PROJECT_ROOT = root;
+  process.env.LUCY_CONTENT_ROOT = ".";
+  await writeFile(path.join(root, "ktx.yaml"), "connections: {}\n");
+  process.env.LUCY_AUDIT_DB = path.join(root, ".ktx-ui", "audit.sqlite");
+  try { await run(root); } finally {
+    if (priorAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+    else process.env.LUCY_AUDIT_DB = priorAuditDb;
+    if (priorRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+    else process.env.KTX_PROJECT_ROOT = priorRoot;
+    if (priorContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+    else process.env.LUCY_CONTENT_ROOT = priorContentRoot;
+    await rm(base, { recursive: true, force: true });
+  }
 }
 
 async function seedWal(root: string): Promise<WalConnection> {
