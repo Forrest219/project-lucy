@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-11／**REQ-0149**（P0，目标列车 **`v0.42.0`**） |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-12 委托人授权多 Agent 开发、Docker 构建与 UAT；实施中） |
-| 授权边界 | **开发授权已获得**（2026-12-12）。按本 Plan 实施；`S3` ≠ 功能合同收口 ≠ 可上线 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-12；[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-12-ksxc-uat/report.md) · [收口记录](../reviews/2026-12-12-req0149-req0208-s5-closure-record.md)） |
+| 授权边界 | 开发授权已获得（2026-12-12），实现与 UAT 已收口；`S5` ≠ 可上线 ≠ 发布取证 |
 | 验收 | Spec `SC-01`–`SC-06`（最小充分夹具档位：`lean`） |
 | 关联 | [Spec](../specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md) · [需求正文](../backlog/entries/REQ-0149-manifest-measures-execution-boundary.md) · [v0.42.0 范围单](../releases/v0.42.0-scope.md) · [终稿确权评审](../reviews/2026-12-11-req0149-req0208-final-review.md) · [开发授权申请](../reviews/2026-12-11-req0149-req0208-authorization-request.md) |
 

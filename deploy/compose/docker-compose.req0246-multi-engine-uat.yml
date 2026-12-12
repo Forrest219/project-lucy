@@ -1,0 +1,194 @@
+# REQ-0246 — isolated lean UAT stack for multi-engine object-name validation and
+# StarRocks dialect compatibility.
+#
+# Contents:
+#   - SQL Server 2022 (linux/amd64) with the frozen `lucy_ro` fixture, plus
+#     cross-database `BIDM`/`BIODS` samples and an unreachable blackhole.
+#   - StarRocks all-in-one (linux/amd64) with Chinese column names.
+#   - Lucy image built from this checkout, seeded from
+#     scripts/uat/req0246-multi-engine/project-template.
+#
+# Everything here is UAT-only. Passwords are local demo values and must never be
+# reused outside this isolated stack.
+#
+# Usage (repo root):
+#   node scripts/uat/req0246-multi-engine/run-uat.mjs
+#
+# Manual equivalent:
+#   docker compose -f deploy/compose/docker-compose.req0246-multi-engine-uat.yml \
+#     -p lucy-req0246-uat up -d --build --wait
+
+x-lucy-build: &lucy-build
+  context: ../..
+  args:
+    KTX_VERSION: "${KTX_VERSION:-0.16.0}"
+    LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
+    TARGETPLATFORM: "${TARGETPLATFORM:-linux/arm64}"
+    TARGETARCH: "${TARGETARCH:-arm64}"
+    LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
+    LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
+
+services:
+  mssql-db:
+    image: "${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}"
+    platform: linux/amd64
+    mem_limit: 2g
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${LUCY_REQ0246_SA_PASSWORD:-LucySa!Req0246Uat9}"
+    ports:
+      - "${LUCY_REQ0246_MSSQL_HOST_PORT:-51437}:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+
+  # Accepts TCP connections and never replies: forces the knownSchemas probe to
+  # burn its 10s budget (SC-06 lock-release / fail-closed case).
+  mssql-blackhole:
+    image: "${BLACKHOLE_IMAGE:-busybox:1.36}"
+    command: ["sh", "-c", "while true; do nc -l -p 1433; done"]
+    healthcheck:
+      disable: true
+
+  mssql-init:
+    image: "${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}"
+    platform: linux/amd64
+    user: "0"
+    environment:
+      MSSQL_SA_PASSWORD: "${LUCY_REQ0246_SA_PASSWORD:-LucySa!Req0246Uat9}"
+      LUCY_RO_PASSWORD: "${LUCY_REQ0246_RO_PASSWORD:-LucyRo!Req0246Uat9}"
+    volumes:
+      - ../../examples/sqlserver-demo/sqlserver:/init:ro
+      - ../../scripts/uat/req0246-multi-engine/sqlserver:/init-req0246:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        /opt/mssql-tools18/bin/sqlcmd -C -S mssql-db -U sa -P "$$MSSQL_SA_PASSWORD" -b -v LUCY_RO_PASSWORD="$$LUCY_RO_PASSWORD" -i /init/01-init.sql
+        /opt/mssql-tools18/bin/sqlcmd -C -S mssql-db -U sa -P "$$MSSQL_SA_PASSWORD" -b -i /init-req0246/02-req0246-fixtures.sql
+    depends_on:
+      mssql-db:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  starrocks:
+    image: "${STARROCKS_IMAGE:-docker.m.daocloud.io/starrocks/allin1-ubuntu:3.3.3}"
+    platform: linux/amd64
+    hostname: starrocks
+    working_dir: /data/deploy
+    ports:
+      - "${LUCY_REQ0246_STARROCKS_MYSQL_HOST_PORT:-59030}:9030"
+      - "${LUCY_REQ0246_STARROCKS_HTTP_HOST_PORT:-58030}:8030"
+      - "${LUCY_REQ0246_STARROCKS_BE_HTTP_HOST_PORT:-58040}:8040"
+    volumes:
+      - starrocks-fe-meta:/data/deploy/starrocks/fe/meta
+      - starrocks-be-storage:/data/deploy/starrocks/be/storage
+    healthcheck:
+      test: ["CMD-SHELL", "./health_check.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 120s
+
+  starrocks-init:
+    image: "${STARROCKS_IMAGE:-docker.m.daocloud.io/starrocks/allin1-ubuntu:3.3.3}"
+    platform: linux/amd64
+    # Share the StarRocks network namespace so the fixture bootstrap can use the
+    # localhost-only root account.
+    network_mode: "service:starrocks"
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        for _ in $$(seq 1 120); do
+          mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot -e "SELECT 1" >/dev/null 2>&1 && break
+          sleep 2
+        done
+        mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot < /init/01-req0246-fixtures.sql
+        mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot -e "SELECT COUNT(*) FROM lucy_demo.orders" >/dev/null
+    volumes:
+      - ../../scripts/uat/req0246-multi-engine/starrocks:/init:ro
+    depends_on:
+      starrocks:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy-data-init:
+    build: *lucy-build
+    image: "${LUCY_IMAGE:-project-lucy:req0246-multi-engine-uat}"
+    user: "0"
+    environment:
+      LUCY_RO_PASSWORD: "${LUCY_REQ0246_RO_PASSWORD:-LucyRo!Req0246Uat9}"
+      STARROCKS_RO_PASSWORD: "${LUCY_REQ0246_STARROCKS_RO_PASSWORD:-LucySr!Req0246Uat9}"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx/secrets /data/lucy/.ktx-ui
+        printf '%s\n' "$$LUCY_RO_PASSWORD" > /data/lucy/.ktx/secrets/mssql-ro-password
+        printf '%s\n' "$$STARROCKS_RO_PASSWORD" > /data/lucy/.ktx/secrets/starrocks-ro-password
+        chmod 600 /data/lucy/.ktx/secrets/mssql-ro-password /data/lucy/.ktx/secrets/starrocks-ro-password
+        chown -R 10001:10001 /data/lucy
+    volumes:
+      - lucy-req0246-data:/data/lucy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy:
+    build: *lucy-build
+    image: "${LUCY_IMAGE:-project-lucy:req0246-multi-engine-uat}"
+    stop_grace_period: 45s
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /opt/req0246/project-template
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      # MEV-04 controlled-payload arm overrides these to host.docker.internal
+      # and the host-side mock (scripts/uat/req0246-multi-engine/mock-upstream.mjs).
+      LUCY_PROXY_UPSTREAM_HOST: "${LUCY_REQ0246_UPSTREAM_HOST:-127.0.0.1}"
+      LUCY_PROXY_UPSTREAM_PORT: "${LUCY_REQ0246_UPSTREAM_PORT:-7878}"
+      LUCY_CONTENT_ROOT: /data/lucy/config
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      LUCY_PUBLIC_MCP_URL: "${LUCY_REQ0246_PUBLIC_MCP_URL:-http://127.0.0.1:57946/mcp}"
+      LUCY_SQLSERVER_TABLE_IDENTITY_GATE: "${LUCY_SQLSERVER_TABLE_IDENTITY_GATE:-1}"
+      LUCY_STARROCKS_DIALECT_GATE: "${LUCY_STARROCKS_DIALECT_GATE:-1}"
+      POSTHOG_DISABLED: "1"
+    ports:
+      - "${LUCY_REQ0246_WEBUI_HOST_PORT:-55246}:5174"
+      - "${LUCY_REQ0246_PROXY_HOST_PORT:-57946}:7879"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - lucy-req0246-data:/data/lucy
+      - ../../scripts/uat/req0246-multi-engine/project-template:/opt/req0246/project-template:ro
+    secrets:
+      - webui_bootstrap_token
+    depends_on:
+      lucy-data-init:
+        condition: service_completed_successfully
+      mssql-init:
+        condition: service_completed_successfully
+      starrocks-init:
+        condition: service_completed_successfully
+      mssql-blackhole:
+        condition: service_started
+
+volumes:
+  lucy-req0246-data:
+  starrocks-fe-meta:
+  starrocks-be-storage:
+
+secrets:
+  webui_bootstrap_token:
+    file: ${LUCY_REQ0246_SECRET_DIR:-./secrets}/webui-bootstrap-token

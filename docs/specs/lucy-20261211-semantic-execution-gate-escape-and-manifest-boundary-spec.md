@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | 产品功能合同（事故修复＋生产止血）／**v1.0** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心止血） |
 | 功能编号 / 优先级 | **REQ-0149**／**P0** |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-12 委托人授权多 Agent 开发、Docker 构建与 UAT；实施中；目标列车 v0.42.0） |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-12；[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-12-ksxc-uat/report.md) · [收口记录](../reviews/2026-12-12-req0149-req0208-s5-closure-record.md)；目标列车 v0.42.0。≠ 可上线） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P0-1：`semantic_execution_stale` 永久锁死 2 张核心表）＋ 2026-12-01 ksc 现场取证（Manifest 内度量不入编译） |
 | 关联合同 | [REQ-0148 语义正式发布后问数面装载新口径](lucy-20261201-semantic-publish-execution-reload-spec.md) · [REQ-0225 发布权威可观测与恢复](lucy-20261209-publish-authority-observability-and-recovery-spec.md) · [REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) |
 | 需求正文 | [REQ-0149](../backlog/entries/REQ-0149-manifest-measures-execution-boundary.md) |

@@ -1,0 +1,10 @@
+name: orders
+grain:
+  - order_id
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: Frozen SQL Server order amount total.
+  - name: row_count
+    expr: count(distinct order_id)
+    description: Frozen SQL Server order row count.

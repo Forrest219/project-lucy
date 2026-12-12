@@ -446,9 +446,13 @@ export async function runSourceWriteGates(input: SourceWriteGateInput): Promise<
     if (!sqlServerTableIdentityGateEnabled()) {
       await recordGateDisabled(input.projectRoot, "LUCY_SQLSERVER_TABLE_IDENTITY_GATE");
     } else {
-      const physical =
-        typeof input.manifestTable?.table === "string" ? input.manifestTable.table.trim() : "";
-      if (!physical) {
+      // 物理 `table` 可落在 Manifest 表节点或独立 per-table overlay 上（R3 复核）。
+      const physicalCandidates = new Set<string>();
+      for (const node of [input.manifestTable, input.overlay]) {
+        const value = node?.table;
+        if (typeof value === "string" && value.trim()) physicalCandidates.add(value.trim());
+      }
+      if (physicalCandidates.size === 0) {
         throw new SqlServerTableIdentityError(
           SQLSERVER_PHYSICAL_TABLE_REQUIRED,
           `SQL Server 连接的语义源「${input.sourceName}」缺少显式 table: 物理名；请显式填写三段物理名（database.schema.table）或确认默认库/schema，系统不会静默生成 ${input.sourceName} 物理名。`,
@@ -459,11 +463,15 @@ export async function runSourceWriteGates(input: SourceWriteGateInput): Promise<
         );
       }
       const known = await resolveKnownSchemas(input.projectRoot, input.connectionId, deps);
-      const verdict = validateSqlServerTableIdentity(physical, known);
-      if (!verdict.ok) {
-        throw new SqlServerTableIdentityError(verdict.code, verdict.message, verdict.nextSteps);
+      for (const physical of physicalCandidates) {
+        const verdict = validateSqlServerTableIdentity(physical, known);
+        if (!verdict.ok) {
+          throw new SqlServerTableIdentityError(verdict.code, verdict.message, verdict.nextSteps);
+        }
+        if (verdict.warning && !warnings.some((warning) => warning.message === verdict.warning!.message)) {
+          warnings.push(verdict.warning);
+        }
       }
-      if (verdict.warning) warnings.push(verdict.warning);
     }
   }
 

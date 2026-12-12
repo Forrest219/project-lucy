@@ -1,0 +1,41 @@
+tables:
+  orders:
+    table: lucy_demo.orders
+    columns:
+      - name: id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 订单 ID
+          ai: StarRocks order identifier.
+      - name: region
+        type: string
+        nullable: false
+        descriptions:
+          db: 区域
+          ai: StarRocks region.
+      - name: amount
+        type: number
+        nullable: false
+        descriptions:
+          db: 金额
+          ai: StarRocks amount.
+      - name: 中文列名
+        type: string
+        nullable: true
+        descriptions:
+          db: 中文列名
+          ai: Non-ASCII column used by the dialect hint.
+      - name: 含 空格列
+        type: string
+        nullable: true
+        descriptions:
+          db: 含空格列
+          ai: Whitespace column used by the dialect hint.
+      - name: 身份证号
+        type: string
+        nullable: true
+        descriptions:
+          db: 身份证号
+          ai: Sensitive column excluded by the field-exposure ledger.

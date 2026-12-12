@@ -926,7 +926,7 @@ export async function buildSourcePatchPreview(
       projectRoot,
       connectionId: conn,
       sourceName: table,
-      manifestTable: valueAsRecord(valueAsRecord(doc.toJSON()).tables)[table],
+      manifestTable: valueAsRecord(valueAsRecord(valueAsRecord(doc.toJSON()).tables)[table]),
       overlay: overlayRecord
     })
   ).warnings;

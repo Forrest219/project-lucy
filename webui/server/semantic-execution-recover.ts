@@ -209,6 +209,15 @@ export async function recoverSemanticExecution(
   }
   const stale = await readStaleFileStrict(projectRoot);
   const requested = Array.isArray(request.sources) ? request.sources.filter(Boolean) : [];
+  if (mode === "force_clear" && requested.length === 0) {
+    // Spec D4／SC-05: force_clear must name sources explicitly. Falling back to
+    // "all gated sources" here would be a fail-open one-shot clear of the gate.
+    throw new SemanticExecutionRecoverError(
+      400,
+      "INVALID_RECOVER_REQUEST",
+      "force_clear 必须显式指定 sources[]"
+    );
+  }
   const sourceKeys = requested.length > 0 ? requested : Object.keys(stale.sources);
   if (mode === "reverify" && sourceKeys.length === 0) {
     return { mode, results: [] };

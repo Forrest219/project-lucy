@@ -237,6 +237,22 @@ function resolveForSource(
 }
 
 /**
+ * REQ-0208 SC-01 — expose the resolved guard config on `lucy_read_source`.
+ * Returns `null` when the source is `off` so unconfigured tables keep the
+ * baseline response shape (no `queryGuard` field).
+ */
+export async function resolveQueryGuardForSource(
+  projectRoot: string,
+  connectionId: string,
+  sourceName: string
+): Promise<QueryGuardConfig | null> {
+  if (!connectionId || !sourceName) return null;
+  const document = await readQueryGuardDocument(projectRoot, connectionId);
+  const guard = resolveForSource(document, sourceName);
+  return guard.mode === "off" ? null : guard;
+}
+
+/**
  * Evaluate the guard for one `lucy_query`. First deny wins; otherwise the first
  * warning is returned. A guard with no required columns is `off` in practice.
  */

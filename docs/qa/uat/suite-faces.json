@@ -1331,6 +1331,18 @@
         "status": "exempt",
         "reason": "本套件验证 REQ-0228 运维只读探针 MCP 成交与授权臂；范围不含问数暖态时延基线主张，问询热路径性能归 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-REQ0246-MULTI-ENGINE-VALIDATION": {
+      "dir": "req0246-multi-engine",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证 REQ-0246 的多引擎对象名发布门禁、StarRocks 方言提示与静态反引号校验、运行时错误归类与重试收敛；不含问数暖态时延基线主张，问询热路径性能归 UAT-MIP。"
+      }
     }
   }
 }

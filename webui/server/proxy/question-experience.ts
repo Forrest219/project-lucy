@@ -1560,6 +1560,9 @@ export function classifyFailure(input: {
 }): FailureDimension {
   const reason = input.decisionReason ?? "";
   const text = input.errorDetail ?? "";
+  // REQ-0246 D2/D4 — 方言标签优先于过滤下推文本复测；即使错误文本同时
+  // 满足 `AS field` + `STRUCT(`，也归“用法与语义”而不是“过滤条件下推”。
+  if (reason.startsWith("upstream_dialect_error:")) return "用法与语义";
   if (input.outcome === "budget_stop" || reason === "question_budget_exhausted") return "";
   if (reason === "wiki_not_found" || reason === "explicit_table_required:<empty>") return "用法与语义";
   if (reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>") return "权限拒绝";

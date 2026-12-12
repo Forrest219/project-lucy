@@ -1,0 +1,13 @@
+name: orders
+grain:
+  - id
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: StarRocks amount total.
+  - name: row_count
+    expr: count(distinct id)
+    description: StarRocks row count.
+  - name: cn_column_count
+    expr: count(distinct `中文列名`)
+    description: Backtick-quoted non-ASCII column count.

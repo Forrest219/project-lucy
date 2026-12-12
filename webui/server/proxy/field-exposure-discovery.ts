@@ -13,6 +13,13 @@ import {
   type ActivatedSnapshot,
   type SourceRef
 } from "./field-exposure.js";
+import { readConnections, resolveProjectRoot } from "../project.js";
+import { resolveConnectionEngine } from "../semantic-table-name.js";
+import {
+  enrichPayloadWithStarRocksDialect,
+  starRocksFailClosedDialectHint,
+  type StarRocksFailClosedDialectHint
+} from "./upstream-dialect.js";
 
 export type DiscoveryAdmitResult =
   | { allow: true; snapshot: ActivatedSnapshot; source: SourceRef }
@@ -65,10 +72,18 @@ export async function trimDiscoveryPayload(options: {
   schema?: string;
   sourceName?: string;
   carrierKind?: "read_source_columns" | "hive_columns";
+  /** 连接引擎；缺省时按 connectionId 从 ktx.yaml 解析（D3）。 */
+  engine?: string | null;
 }): Promise<
   | { ok: true; payload: unknown; exposureDigest: string | null }
-  | { ok: false; reason: typeof FIELD_EXPOSURE_UNAVAILABLE }
+  | {
+      ok: false;
+      reason: typeof FIELD_EXPOSURE_UNAVAILABLE;
+      /** D3 fail-closed：StarRocks 源固定提示，不含列名清单。 */
+      dialectHint?: StarRocksFailClosedDialectHint;
+    }
 > {
+  const engine = await resolveDialectEngine(options.connectionId, options.engine);
   const snapshot = await loadServingGeneration();
   const connectionId = options.connectionId?.trim() ?? "";
   const schema = options.schema?.trim() ?? "";
@@ -77,9 +92,13 @@ export async function trimDiscoveryPayload(options: {
     // Incomplete identity: fail-closed when instance has trimmed／期望故障（D22／SC-21）。
     const { snapshotHasAnyTrimmedOrExpectedFault } = await import("./field-exposure.js");
     if (snapshotHasAnyTrimmedOrExpectedFault(snapshot)) {
-      return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
+      return {
+        ok: false,
+        reason: FIELD_EXPOSURE_UNAVAILABLE,
+        ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
+      };
     }
-    return { ok: true, payload: options.payload, exposureDigest: null };
+    return enrichSuccess(options.payload, engine, null);
   }
   const admitted = admitSourceForDiscovery(
     { connectionId, schema: schema || "_", sourceName },
@@ -87,14 +106,14 @@ export async function trimDiscoveryPayload(options: {
     options.toolName
   );
   if (!admitted.allow) {
-    return { ok: false, reason: admitted.reason };
+    return {
+      ok: false,
+      reason: admitted.reason,
+      ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
+    };
   }
   if (admitted.decision.fullInventory) {
-    return {
-      ok: true,
-      payload: options.payload,
-      exposureDigest: admitted.exposure.digest
-    };
+    return enrichSuccess(options.payload, engine, admitted.exposure.digest);
   }
   const trimmed = applyDiscoveryTrim(
     options.payload,
@@ -102,13 +121,38 @@ export async function trimDiscoveryPayload(options: {
     options.carrierKind ?? "read_source_columns"
   );
   if (!trimmed.ok) {
-    return { ok: false, reason: trimmed.reason };
+    return {
+      ok: false,
+      reason: trimmed.reason,
+      ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
+    };
   }
-  return {
-    ok: true,
-    payload: trimmed.payload,
-    exposureDigest: admitted.exposure.digest
-  };
+  return enrichSuccess(trimmed.payload, engine, admitted.exposure.digest);
+}
+
+function enrichSuccess(
+  payload: unknown,
+  engine: string | undefined,
+  exposureDigest: string | null
+): { ok: true; payload: unknown; exposureDigest: string | null } {
+  const enriched = enrichPayloadWithStarRocksDialect(payload, engine);
+  return { ok: true, payload: enriched.payload, exposureDigest };
+}
+
+async function resolveDialectEngine(
+  connectionId: string | undefined,
+  explicitEngine: string | null | undefined
+): Promise<string | undefined> {
+  if (explicitEngine) return resolveConnectionEngine({ engine: explicitEngine });
+  const id = connectionId?.trim();
+  if (!id) return undefined;
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const connections = await readConnections(projectRoot);
+    return resolveConnectionEngine(connections.find((connection) => connection.id === id) ?? undefined);
+  } catch {
+    return undefined;
+  }
 }
 
 export async function rewriteCatalogExamplesForExposure(

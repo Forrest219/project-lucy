@@ -371,6 +371,8 @@ import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from
 import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
 import { registerSemanticBatchRoutes } from "./semantic-batch-routes.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
+import { SqlServerTableIdentityError } from "./semantic-table-name";
+import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import {
   assertSemanticHttpBodySize,
   exportSemanticMaintenancePackage,
@@ -1565,7 +1567,8 @@ export function buildServer(options: {
         writtenFiles: preview.files.map((file) => file.filePath),
         validation,
         changedFiles: files,
-        version
+        version,
+        warnings: preview.warnings ?? []
       }
     });
   });
@@ -3668,7 +3671,7 @@ export function buildServer(options: {
             })),
             changedSources: staged.changedSources,
             diff: staged.diff,
-            warnings: [],
+            warnings: staged.warnings,
             errors: [],
             ...(batchQueryBind.queryBindRisks.length > 0
               ? {
@@ -3685,6 +3688,19 @@ export function buildServer(options: {
             ok: false,
             error: { code: error.code, message: error.message },
             data: { errors: error.errors }
+          });
+        }
+        // REQ-0246 D1/D4 — staging 预检复用共享发布门禁；拒绝时透传稳定
+        // 错误码与定向 nextSteps，而不是退化成 500。
+        if (
+          error instanceof SqlServerTableIdentityError ||
+          error instanceof StarRocksIdentifierQuoteError
+        ) {
+          reply.status(422);
+          return reply.send({
+            ok: false,
+            error: { code: error.code, message: error.message },
+            data: { ...(error.data ?? {}) }
           });
         }
         throw error;

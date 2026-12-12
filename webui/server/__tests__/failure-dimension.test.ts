@@ -136,4 +136,17 @@ describe("failure dimension sampling (SC-17)", () => {
       decisionReason: "unknown_or_forbidden_connection:sql_server"
     })).toBe("权限拒绝");
   });
+
+  it("prioritizes upstream_dialect_error over filter-pushdown text", () => {
+    expect(classifyFailure({
+      outcome: "error",
+      decisionReason: "upstream_dialect_error:starrocks_unexpected_paren",
+      errorDetail: "Unexpected input '(' with AS field STRUCT("
+    })).toBe("用法与语义");
+    expect(classifyFailure({
+      outcome: "error",
+      decisionReason: "upstream_dialect_error:sqlserver_missing_schema",
+      errorDetail: "Invalid object name 'BIDM.dm_app_test_voucher_sum'."
+    })).toBe("用法与语义");
+  });
 });

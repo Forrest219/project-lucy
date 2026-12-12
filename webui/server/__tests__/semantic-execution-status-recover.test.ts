@@ -129,4 +129,21 @@ describe("REQ-0149 D2/D4 status and recover", () => {
     });
     expect(result.results[0]).toMatchObject({ outcome: "denied" });
   });
+
+  it("force_clear refuses an empty sources[] instead of clearing every gated source", async () => {
+    const root = await projectWith({ stale, release: failedRelease });
+    await expect(
+      recoverSemanticExecution(root, "owner", {
+        mode: "force_clear",
+        sources: [],
+        reason: "owner verified the manifest repair",
+        acknowledgeRisk: true
+      })
+    ).rejects.toMatchObject({ statusCode: 400, code: "INVALID_RECOVER_REQUEST" });
+    // Gate file must be untouched: the fail-open path never runs.
+    const gate = JSON.parse(
+      await readFile(path.join(root, ".ktx-ui", "semantic-execution-stale.json"), "utf8")
+    ) as { sources: Record<string, unknown> };
+    expect(Object.keys(gate.sources)).toEqual(["conn/source"]);
+  });
 });
