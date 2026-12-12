@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("../project.js", () => ({ readConnections: vi.fn(async () => [state.connection]) }));
 vi.mock("./detail-grain.js", () => ({
-  detailGrainViewIsCurrent: vi.fn(async () => state.current),
+  detailGrainViewIsCurrent: vi.fn(async () => state.current ? "current" : "stale"),
   publishedPlainDetailCompileSource: vi.fn(async () => state.sourcePresent ? state.source : null)
 }));
 vi.mock("../hive/compile-bridge.js", () => ({
