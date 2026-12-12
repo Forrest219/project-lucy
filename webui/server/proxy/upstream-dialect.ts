@@ -127,75 +127,71 @@ function contentTexts(result: Record<string, unknown> | undefined): string[] {
   return out;
 }
 
-function collectStrings(value: unknown, out: string[], depth = 0): void {
-  if (out.length >= 100 || depth > 8) return;
-  if (typeof value === "string") {
-    out.push(value);
-    const parsed = tryParseJson(value);
-    if (parsed !== undefined) collectStrings(parsed, out, depth + 1);
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) collectStrings(item, out, depth + 1);
-    return;
-  }
-  if (!value || typeof value !== "object") return;
-  for (const nested of Object.values(value as Record<string, unknown>)) {
-    collectStrings(nested, out, depth + 1);
-  }
-}
+type DialectErrorDiagnostics = { texts: string[]; numbers: number[] };
+const ERROR_TEXT_KEYS = ["message", "error", "errorMessage", "error_message", "reason", "detail", "details"] as const;
 
-function numberFromStructured(record: Record<string, unknown> | undefined): number | undefined {
-  if (!record) return undefined;
-  return (
-    errorNumberFromRecord(record)
-    ?? errorNumberFromRecord(asRecord(record.error))
-    ?? errorNumberFromRecord(asRecord(asRecord(record.error)?.data))
-  );
+/**
+ * Only inspect confirmed failures and their diagnostic carriers. Query rows,
+ * column metadata, SQL and arbitrary object properties can contain error-like
+ * text (or an `errorNumber` column) without reporting an upstream failure.
+ */
+function dialectErrorDiagnostics(payload: unknown): DialectErrorDiagnostics {
+  const diagnostics: DialectErrorDiagnostics = { texts: [], numbers: [] };
+  const visit = (value: unknown, confirmedFailure: boolean, depth: number, plainError = false): void => {
+    const record = asRecord(value);
+    if (!record || depth > 8 || diagnostics.texts.length >= 100) return;
+    // An explicitly successful carrier must not inherit failure from a partial
+    // response. Its rows/content remain data even when another carrier failed.
+    if (record.isError === false || record.ok === true || record.success === true) return;
+    const error = asRecord(record.error);
+    const failed = confirmedFailure || record.isError === true || record.ok === false
+      || record.success === false || Boolean(error) || value instanceof Error || plainError;
+    if (failed) {
+      // Keep error.data ahead of error.* for the existing driver-code priority.
+      const data = asRecord(record.data);
+      const dataNumber = data && data.isError !== false && data.ok !== true && data.success !== true
+        ? errorNumberFromRecord(data) : undefined;
+      const number = dataNumber ?? errorNumberFromRecord(record);
+      if (number !== undefined) diagnostics.numbers.push(number);
+      for (const key of ERROR_TEXT_KEYS) {
+        const text = record[key];
+        if (typeof text !== "string") continue;
+        const parsed = tryParseJson(text);
+        if (parsed === undefined) diagnostics.texts.push(text);
+        else visit(parsed, true, depth + 1);
+      }
+    }
+    if (error) visit(error, true, depth + 1);
+    if (failed) visit(record.data, true, depth + 1);
+    visit(record.result, failed, depth + 1);
+    visit(record.structuredContent, failed, depth + 1);
+    for (const text of contentTexts(record)) {
+      const parsed = tryParseJson(text);
+      if (parsed !== undefined) visit(parsed, failed, depth + 1);
+      else if (failed) diagnostics.texts.push(text);
+    }
+  };
+  const root = asRecord(payload);
+  // The exported helper also accepts a bare driver error, rather than only
+  // JSON-RPC envelopes. A tabular result is never a bare error object.
+  const plainError = Boolean(root && typeof root.message === "string"
+    && !root.result && !root.content && !root.structuredContent
+    && !Array.isArray(root.rows) && !Array.isArray(root.columns));
+  visit(payload, false, 0, plainError);
+  return diagnostics;
 }
 
 /**
  * D2 — 从 KTX MCP 错误信封提取 SQL Server 驱动级错误号。
  *
- * 检查顺序（首命中即返回）：
+ * 仅检查明确失败的错误载体，成功数据不参与归因。检查顺序：
  * 1. `envelope.error.data.errorNumber` / `number` / `sqlState`；
  * 2. `envelope.error.*`；
  * 3. `result.structuredContent.*`（含嵌套 `error.data`）；
- * 4. `result.content[].text` 的 JSON 文本（JSON-RPC `result` 没有 `error` 键，
- *    因此不得按 `result.error.*` 探测）。
+ * 4. `result.content[].text` 中的错误 JSON（含内层 JSON-RPC 信封）。
  */
 export function extractUpstreamSqlServerErrorNumber(payload: unknown): number | undefined {
-  const root = asRecord(payload);
-  if (!root) return undefined;
-
-  const error = asRecord(root.error);
-  const errorData = asRecord(error?.data);
-  const direct = errorNumberFromRecord(errorData) ?? errorNumberFromRecord(error);
-  if (direct !== undefined) return direct;
-
-  const result = asRecord(root.result);
-  const structured = asRecord(result?.structuredContent);
-  const fromStructured = numberFromStructured(structured);
-  if (fromStructured !== undefined) return fromStructured;
-
-  for (const text of contentTexts(result)) {
-    const parsed = tryParseJson(text);
-    if (parsed === undefined) continue;
-    const parsedRecord = asRecord(parsed);
-    if (!parsedRecord) continue;
-    const parsedError = asRecord(parsedRecord.error);
-    const parsedErrorData = asRecord(parsedError?.data);
-    const parsedResult = asRecord(parsedRecord.result);
-    const parsedStructured = asRecord(parsedResult?.structuredContent);
-    const nested =
-      errorNumberFromRecord(parsedErrorData)
-      ?? errorNumberFromRecord(parsedError)
-      ?? errorNumberFromRecord(parsedRecord)
-      ?? numberFromStructured(parsedStructured)
-      ?? numberFromStructured(parsedResult);
-    if (nested !== undefined) return nested;
-  }
-  return undefined;
+  return dialectErrorDiagnostics(payload).numbers[0];
 }
 
 const INVALID_OBJECT_NAME_PATTERNS = [
@@ -204,9 +200,7 @@ const INVALID_OBJECT_NAME_PATTERNS = [
   /对象名\s*['"`]([^'"`\r\n]+)['"`]/i
 ];
 
-function extractInvalidObjectName(payload: unknown): string | undefined {
-  const texts: string[] = [];
-  collectStrings(payload, texts);
+function extractInvalidObjectName(texts: readonly string[]): string | undefined {
   for (const text of texts) {
     for (const pattern of INVALID_OBJECT_NAME_PATTERNS) {
       const match = pattern.exec(text);
@@ -247,8 +241,8 @@ function hasKnownSchema(knownSchemas: ReadonlySet<string> | undefined, first: st
  * 代理层只在信号存在时才解析 `knownSchemas`，避免普通查询触发额外 IO。
  */
 export function hasSqlServerDialectSignal(payload: unknown): boolean {
-  if (extractUpstreamSqlServerErrorNumber(payload) === 208) return true;
-  return extractInvalidObjectName(payload) !== undefined;
+  const diagnostics = dialectErrorDiagnostics(payload);
+  return diagnostics.numbers[0] === 208 || extractInvalidObjectName(diagnostics.texts) !== undefined;
 }
 
 function sqlServerClassification(): DialectClassification {
@@ -291,9 +285,10 @@ export function classifyUpstreamDialectError(input: {
   knownSchemas?: ReadonlySet<string>;
 }): DialectClassification | null {
   const engine = normalizeEngine(input.engine);
+  const diagnostics = dialectErrorDiagnostics(input.payload);
   if (engine === "sqlserver") {
-    const code = extractUpstreamSqlServerErrorNumber(input.payload);
-    const objectName = extractInvalidObjectName(input.payload);
+    const code = diagnostics.numbers[0];
+    const objectName = extractInvalidObjectName(diagnostics.texts);
     const shape = objectName ? parseObjectNameShape(objectName) : undefined;
 
     // R3-1：三段名、首段已知的两段名、以及任何非两段形态都是“文本形态反证”。
@@ -309,9 +304,7 @@ export function classifyUpstreamDialectError(input: {
   }
 
   if (engine === "starrocks") {
-    const texts: string[] = [];
-    collectStrings(input.payload, texts);
-    const text = texts.join("\n");
+    const text = diagnostics.texts.join("\n");
     if (/Unexpected\s+input\s*['"]?\(/i.test(text)) return starRocksClassification("starrocks_unexpected_paren");
     if (/(?:mismatched\s+input|extraneous\s+input|unexpected\s+input)/i.test(text)) {
       return starRocksClassification("starrocks_identifier_quote");

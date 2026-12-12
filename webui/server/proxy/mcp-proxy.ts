@@ -39,7 +39,8 @@ import { TimeoutDiagnosticsRecorder } from "./timeout-diagnostics.js";
 import { evaluateQueryGuard, resolveQueryGuardForSource, type QueryGuardConfig, type QueryGuardWarning } from "./query-guard.js";
 import {
   getConnectionCircuitBreaker,
-  isConnectionCircuitFailure
+  isConnectionCircuitFailure,
+  type ConnectionCircuitPermit
 } from "./connection-circuit-breaker.js";
 import { startConnectionCapacityWatcher } from "../runtime/connection-capacity-config.js";
 import path from "node:path";
@@ -4159,6 +4160,7 @@ async function maybeWriteHiveDivertedResponse(input: {
   requestPinnedCaliber?: RequestPinnedCaliberEvidence;
   sourceSelection?: SourceSelectionDisclosure;
   forcedFilters?: unknown;
+  circuitPermit?: ConnectionCircuitPermit;
   /**
    * 审计写入回调 —— 由 `handlePost` 传入。
    *
@@ -4240,6 +4242,13 @@ async function maybeWriteHiveDivertedResponse(input: {
           dialect: "hive"
         }
       : hiveBridgePayload(decision.response);
+
+  // A bridge pre-dispatch refusal did not test the source. A completed Hive
+  // response (including JDBC timeout/business errors) settles the same permit
+  // as the KTX path, before local response projections can change its meaning.
+  if (decision.action === "error" || clientGone.signal.aborted || input.res.destroyed
+    || payload.jdbcInvokeCount === 0 || payload.reason === "hive_jdbc_canceled") input.circuitPermit?.cancel();
+  else input.circuitPermit?.complete(isConnectionCircuitFailure({ payload }));
 
   try {
     if (diag) {
@@ -5807,13 +5816,6 @@ async function writeLucySemanticResponse(
       ? rawUpstreamStatus
       : Number.NaN;
   const upstreamFailure = classifyUpstreamFailure(upstream.statusCode, contentType, originalBody, requestId, session);
-  if (options.connectionId) {
-    if (upstreamFailure && isConnectionCircuitFailure(upstreamFailure.reason, originalBody)) {
-      getConnectionCircuitBreaker().recordFailure(options.connectionId);
-    } else if (!upstreamFailure) {
-      getConnectionCircuitBreaker().recordSuccess(options.connectionId);
-    }
-  }
   if (upstreamFailure) {
     await writeUpstreamFailureResponse(upstreamFailure, {
       identity,
@@ -6765,17 +6767,24 @@ async function handlePost(
   traceContext.ipSource = evidence.ipSource;
   traceContext.trustedSource = evidence.trustedSource;
   traceContext.instrumentResponse(res);
-  await runWithTrace(traceContext, async () => {
-    try {
-      await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool);
-    } catch (err) {
-      if (err && typeof err === "object") {
-        (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] =
-          auditCaptureByContext.get(traceContext);
+  const circuitAttempt: { permit?: ConnectionCircuitPermit } = {};
+  try {
+    await runWithTrace(traceContext, async () => {
+      try {
+        await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool, circuitAttempt);
+      } catch (err) {
+        if (err && typeof err === "object") {
+          (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] =
+            auditCaptureByContext.get(traceContext);
+        }
+        throw err;
       }
-      throw err;
-    }
-  });
+    });
+  } finally {
+    // Includes every local denial, planning exception, body-limit exit and
+    // client cancellation. Already completed upstream permits are a no-op.
+    circuitAttempt.permit?.cancel();
+  }
 }
 
 async function handlePostTraced(
@@ -6785,7 +6794,8 @@ async function handlePostTraced(
   trace: TraceRecorder,
   traceContext: TraceRequestContext,
   readWait: SemanticReadWaitContext,
-  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>,
+  circuitAttempt: { permit?: ConnectionCircuitPermit }
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
@@ -7291,6 +7301,7 @@ async function handlePostTraced(
       : undefined
   );
   const respondInvalidArguments = async (invalidArgumentsReason: string, baseHint?: string, data?: Record<string, unknown>): Promise<void> => {
+    circuitAttempt.permit?.cancel();
     const tracked = await trackRejection(traceContext, invalidArgumentsReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
@@ -10682,11 +10693,13 @@ async function buildDenialRepairPayload(
         });
         return;
       }
+      circuitAttempt.permit = circuit.permit;
     }
     const workloadGate = useMetaPool
       ? getMcpExecutionCapacity().tryAcquireIntegrationBorrow({ agentId: identity.userId, workloadClass })
       : null;
     if (workloadGate && !workloadGate.allowed) {
+      circuitAttempt.permit?.cancel();
       getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
       const reason = "query_concurrency_exceeded";
       const capacityDetail = `scope=${workloadGate.scope}; retry_after_ms=${workloadGate.retryAfterMs}`;
@@ -10755,6 +10768,7 @@ async function buildDenialRepairPayload(
           workloadClass
         });
     if (!slot.allowed) {
+      circuitAttempt.permit?.cancel();
       if (workloadGate?.allowed) workloadGate.lease.release();
       getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
       // REQ-0122／UAT F3：query 池拒绝 reason 与 Spec D2／D7 指引统一为
@@ -10886,6 +10900,7 @@ async function buildDenialRepairPayload(
       requestPinnedCaliber,
       sourceSelection: sourceSelectionForAv,
       forcedFilters: forcedFiltersForAv,
+      circuitPermit: circuitAttempt.permit,
       recordAuditEntry: recordRequestAudit
     });
     if (hiveHandled) return;
@@ -11160,11 +11175,10 @@ async function buildDenialRepairPayload(
       // REQ-0208 SC-05 — fetch 超时／连接中断（无 HTTP 5xx 响应）同样要计入连接
       // 熔断；否则连续 aborted／timeout 永远不会打开 `source_circuit_open`。
       if (
-        !draining
-        && guardConnectionIdForCircuit
-        && isConnectionCircuitFailure(reason, err instanceof Error ? err.message : String(err))
+        !draining && !readWait.signal.aborted && !res.destroyed
+        && !(err instanceof AuthorizationRevokedError)
       ) {
-        getConnectionCircuitBreaker().recordFailure(guardConnectionIdForCircuit);
+        if (isConnectionCircuitFailure({ reason, transportError: err })) circuitAttempt.permit?.complete(true);
       }
       let responseBody = draining
         ? JSON.stringify({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } })
@@ -11244,6 +11258,16 @@ async function buildDenialRepairPayload(
   } finally {
     if (trackKtxUpstream) trackUpstreamSemanticLeave();
   }
+
+  // Classify the complete, original upstream response exactly once. JSON-RPC
+  // and tool error envelopes (JSON or SSE) can carry a timeout even under HTTP
+  // 200; successful data containing those words must not trip the circuit.
+  const circuitPayload = decodeUpstreamPayload(upstreamBody, String(upstream.headers["content-type"] ?? ""), requestId);
+  circuitAttempt.permit?.complete(isConnectionCircuitFailure({
+    upstreamStatus: upstream.statusCode,
+    payload: circuitPayload,
+    ...(circuitPayload === undefined && (upstream.statusCode ?? 200) >= 400 ? { detail: upstreamBody } : {})
+  }));
 
   if (upstreamSession?.recovered) {
     console.warn(`[lucy-proxy] re-established KTX upstream session user=${identity.userId} tool=${toolName ?? rpcMethod}`);
