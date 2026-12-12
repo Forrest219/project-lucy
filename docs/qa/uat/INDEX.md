@@ -6,6 +6,14 @@
 
 > **P0 问数六套件（2026-11-14 升级后复跑）**：本机 Mac mini／demo 已 `demo:upgrade`（容器 `gitSha=9d59337d`；≠ 上午 Wave A 的 `3aa402c9`）；新增必做 `UAT-R0-UPGRADE`；Plan [`lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md`](../../plans/lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md)。上午 Wave A 跑次仍保留作对照。**≠ 可上线**。
 
+<a id="v042-hive-hezhou-release-verification"></a>
+
+## v0.42 Hive／hezhou 三批发布验收
+
+[必需 checklist](../../releases/v0.42.0-hezhou-regression-checklist.md) · [本轮报告](suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md) · [47题矩阵](suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/case-matrix.md) · [20项横向](suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/cross-check-matrix.md)。
+
+**FAIL**（2026-12-12；已授权镜像 `6e33382768b8…`／运行 Git `6bd7d09e…`，dirty=true）。原题查询／规划／读源最新62/67臂PASS；完整任务合并47槽为36PASS／11FAIL，横向4PASS／6FAIL／10BLOCKED。已证实重复丢失和保留字错误，原来源六类取全未完成；DQC同形12次成功不证明旧Timeout修复。无例外审批，未达到0.42发布标准；已down保卷。复用既有Hive套件，历史scoped功能结果不改写。
+
 <a id="v041-hezhou-release-verification"></a>
 
 ## v0.41 hezhou 发布取证

@@ -1,0 +1,354 @@
+{
+  "case": "detail-api-golden/API-16",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:25.174446+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "e9899a77a4c22ee4f28696d263ba9688d9f39e6068f19adbc740d36aa2dcee62",
+  "physicalParts": [
+    "hive",
+    "ods",
+    "ods_ocpx_statistics"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-1",
+    "physicalParts": [
+      "hive",
+      "ods",
+      "ods_ocpx_statistics"
+    ],
+    "schema": "ods",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "source_uri": "string",
+      "account_id": "string",
+      "account_name": "string",
+      "campaign_id": "string",
+      "campaign_name": "string",
+      "group_id": "string",
+      "group_name": "string",
+      "creative_id": "string",
+      "creative_name": "string",
+      "word_id": "string",
+      "element_info": "string",
+      "media_type": "string",
+      "placement_type": "string",
+      "app_id": "string",
+      "channel": "string",
+      "click_id": "string",
+      "click_time": "string",
+      "callback": "string",
+      "request_id": "string",
+      "action_type": "string",
+      "ext_info": "string",
+      "deeplink": "string",
+      "oaid": "string",
+      "oaid_md5": "string",
+      "android_id": "string",
+      "androidid_md5": "string",
+      "imei": "string",
+      "imei_md5": "string",
+      "idfa": "string",
+      "idfa_md5": "string",
+      "caid": "string",
+      "ip": "string",
+      "os_type": "string",
+      "os_version": "string",
+      "ua": "string",
+      "stat_date": "string"
+    },
+    "partitionKeys": [
+      "stat_date"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `source_uri`, `account_id`, `account_name`, `campaign_id`, `campaign_name`, `group_id`, `group_name`, `creative_id`, `creative_name`, `word_id`, `element_info`, `media_type`, `placement_type`, `app_id`, `channel`, `click_id`, `click_time`, `callback`, `request_id`, `action_type`, `ext_info`, `deeplink`, `oaid`, `oaid_md5`, `android_id`, `androidid_md5`, `imei`, `imei_md5`, `idfa`, `idfa_md5`, `caid`, `ip`, `os_type`, `os_version`, `ua`, `stat_date` FROM `hive`.`ods`.`ods_ocpx_statistics` WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 100001",
+  "sqlSha256": "03bc20786dacbc8260a494e56739aa942b36811976d2bf1ba388787b9147593a",
+  "guardLimit": 100001,
+  "originalRequestLimit": 10,
+  "aggregateDiagnostic": false,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:25.174463+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 92.18,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "source_uri",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "account_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "account_name",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "campaign_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "campaign_name",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "group_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "group_name",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "creative_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "creative_name",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "word_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "element_info",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "media_type",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "placement_type",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "app_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "channel",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "click_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "click_time",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "callback",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "request_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "action_type",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "ext_info",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "deeplink",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "oaid",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "oaid_md5",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "android_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "androidid_md5",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "imei",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "imei_md5",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "idfa",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "idfa_md5",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "caid",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "ip",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "os_type",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "os_version",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "ua",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "stat_date",
+      "type": 254,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 0,
+    "columnCount": 36,
+    "headers": [
+      "source_uri",
+      "account_id",
+      "account_name",
+      "campaign_id",
+      "campaign_name",
+      "group_id",
+      "group_name",
+      "creative_id",
+      "creative_name",
+      "word_id",
+      "element_info",
+      "media_type",
+      "placement_type",
+      "app_id",
+      "channel",
+      "click_id",
+      "click_time",
+      "callback",
+      "request_id",
+      "action_type",
+      "ext_info",
+      "deeplink",
+      "oaid",
+      "oaid_md5",
+      "android_id",
+      "androidid_md5",
+      "imei",
+      "imei_md5",
+      "idfa",
+      "idfa_md5",
+      "caid",
+      "ip",
+      "os_type",
+      "os_version",
+      "ua",
+      "stat_date"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "duplicateRows": 0,
+    "nullCounts": {
+      "source_uri": 0,
+      "account_id": 0,
+      "account_name": 0,
+      "campaign_id": 0,
+      "campaign_name": 0,
+      "group_id": 0,
+      "group_name": 0,
+      "creative_id": 0,
+      "creative_name": 0,
+      "word_id": 0,
+      "element_info": 0,
+      "media_type": 0,
+      "placement_type": 0,
+      "app_id": 0,
+      "channel": 0,
+      "click_id": 0,
+      "click_time": 0,
+      "callback": 0,
+      "request_id": 0,
+      "action_type": 0,
+      "ext_info": 0,
+      "deeplink": 0,
+      "oaid": 0,
+      "oaid_md5": 0,
+      "android_id": 0,
+      "androidid_md5": 0,
+      "imei": 0,
+      "imei_md5": 0,
+      "idfa": 0,
+      "idfa_md5": 0,
+      "caid": 0,
+      "ip": 0,
+      "os_type": 0,
+      "os_version": 0,
+      "ua": 0,
+      "stat_date": 0
+    },
+    "partitionCounts": {},
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:25.266800+00:00",
+  "executedDirectly": true
+}

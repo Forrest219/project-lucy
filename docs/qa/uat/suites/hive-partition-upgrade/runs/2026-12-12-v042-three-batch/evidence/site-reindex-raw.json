@@ -1,0 +1,52 @@
+{
+  "receipts": [
+    {
+      "http": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "id": "idx_20261212_014545_055_932b880a",
+          "force": true,
+          "startedAt": "2026-12-12T01:45:33.643Z",
+          "finishedAt": "2026-12-12T01:45:44.986Z",
+          "reindex": {
+            "ok": true,
+            "exitCode": 0,
+            "stdout": "reindex\tscopes=18\tscanned=3586\trebuilt=3586\tdeleted=0\tembeddings=-\tduration_ms=6168\n",
+            "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=302\trebuilt=302\tdeleted=0\tembeddings=-\tduration_ms=279\nsl/addb-ro\tscanned=357\trebuilt=357\tdeleted=0\tembeddings=-\tduration_ms=594\nsl/admin_vip-1\tscanned=2\trebuilt=2\tdeleted=0\tembeddings=-\tduration_ms=8\nsl/adstrm-ro\tscanned=13\trebuilt=13\tdeleted=0\tembeddings=-\tduration_ms=18\nsl/demo-mysql\tscanned=3\trebuilt=3\tdeleted=0\tembeddings=-\tduration_ms=13\nsl/doris-main\tscanned=62\trebuilt=62\tdeleted=0\tembeddings=-\tduration_ms=150\nsl/fc-oa\tscanned=1\trebuilt=1\tdeleted=0\tembeddings=-\tduration_ms=3\nsl/fcd-ro\tscanned=13\trebuilt=13\tdeleted=0\tembeddings=-\tduration_ms=19\nsl/finance\tscanned=52\trebuilt=52\tdeleted=0\tembeddings=-\tduration_ms=181\nsl/hive-1\tscanned=1916\trebuilt=1916\tdeleted=0\tembeddings=-\tduration_ms=2923\nsl/hive-jd\tscanned=509\trebuilt=509\tdeleted=0\tembeddings=-\tduration_ms=929\nsl/lucy-ops\tscanned=12\trebuilt=12\tdeleted=0\tembeddings=-\tduration_ms=36\nsl/marketingapi\tscanned=173\trebuilt=173\tdeleted=0\tembeddings=-\tduration_ms=720\nsl/mcs-ro\tscanned=132\trebuilt=132\tdeleted=0\tembeddings=-\tduration_ms=198\nsl/orc-fixed\tscanned=12\trebuilt=12\tdeleted=0\tembeddings=-\tduration_ms=27\nsl/orc-live\tscanned=12\trebuilt=12\tdeleted=0\tembeddings=-\tduration_ms=27\nsl/slow-mysql\tscanned=4\trebuilt=4\tdeleted=0\tembeddings=-\tduration_ms=7\nsl/tblu\tscanned=11\trebuilt=11\tdeleted=0\tembeddings=-\tduration_ms=15\n"
+          },
+          "pendingDigest": "053afdba395fda5708c883322ec73a74663e28d6c7c4348971e5fca080964f6b",
+          "baselineState": "ready",
+          "baselineGeneration": 50
+        }
+      },
+      "ms": 45183.13
+    }
+  ],
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 50
+      }
+    },
+    "ms": 10.55
+  },
+  "execution": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "summary": {
+          "staleCount": 0,
+          "degraded": false,
+          "usingLastKnownSnapshot": false
+        },
+        "staleSources": []
+      }
+    },
+    "ms": 4.61
+  }
+}

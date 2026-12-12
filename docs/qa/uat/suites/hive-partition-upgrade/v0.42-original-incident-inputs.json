@@ -1,0 +1,432 @@
+{
+  "schemaVersion": 1,
+  "purpose": "冻结第三批原始事件的补充诊断输入，关联RG42-19/20；仅输入、来源及哈希，不是本次测试结果，不计入47个题目槽位。",
+  "capturedAt": "2026-12-12",
+  "incidentSources": [
+    {
+      "sourceRelativePath": "20261209-Hive分区明细与行数上限/README.md",
+      "sourceSha256": "9ef3ab4aa9a4d536ed5e8c3f030c60ef1b66cb35c8e6fb2a7f6564bc24881aed"
+    },
+    {
+      "sourceRelativePath": "20261209-Hive分区明细与行数上限/20261209-Hive分区明细与行数上限-功能复盘分析报告.md",
+      "sourceSha256": "3a5f271325873374d8bf527e423c5a7d1e1142298f8325bfe21898c6636d0c8d"
+    },
+    {
+      "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/FORENSICS-A1-A6.md",
+      "sourceSha256": "7798601735b0627eda0afae1fa0bbbcd486fc4588944619ebbd8a9b941effb72"
+    }
+  ],
+  "limitMatrix": {
+    "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/turn-inf_test-fc_206503.json",
+    "sourceSha256": "da13dec353eb3890601f1fddf8f04527354c0aa7e906ceb4d9cf4c873d72c7a0",
+    "checklistItem": "RG42-19",
+    "arms": [
+      {
+        "auditId": "206503",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.dau)",
+              "name": "dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+              "name": "new_dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.start_pv)",
+              "name": "start_pv_val"
+            }
+          ],
+          "dimensions": [
+            {
+              "field": "app_user_tail_dau_new_i_d.dt"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.platform"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.pkg"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid1_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid2_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.group_id"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "valueCount": 1
+              }
+            ]
+          }
+        },
+        "filterDatesFromGeneratedSql": [
+          "2026-11-03"
+        ],
+        "inputEvidence": "原argsSummary保留；其中filters为摘要结构。日期由同条generatedSql提取，非原始完整args；执行时须记录重建和映射，不能声称精确原参数重放。"
+      },
+      {
+        "auditId": "206504",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.dau)",
+              "name": "dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+              "name": "new_dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.start_pv)",
+              "name": "start_pv_val"
+            }
+          ],
+          "dimensions": [
+            {
+              "field": "app_user_tail_dau_new_i_d.dt"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.platform"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.pkg"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid1_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid2_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.group_id"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "valueCount": 1
+              }
+            ]
+          },
+          "limit": 1000
+        },
+        "filterDatesFromGeneratedSql": [
+          "2026-11-03"
+        ],
+        "inputEvidence": "原argsSummary保留；其中filters为摘要结构。日期由同条generatedSql提取，非原始完整args；执行时须记录重建和映射，不能声称精确原参数重放。"
+      },
+      {
+        "auditId": "206505",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.dau)",
+              "name": "dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+              "name": "new_dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.start_pv)",
+              "name": "start_pv_val"
+            }
+          ],
+          "dimensions": [
+            {
+              "field": "app_user_tail_dau_new_i_d.dt"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.platform"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.pkg"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid1_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid2_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.group_id"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 1000
+        },
+        "filterDatesFromGeneratedSql": [
+          "2026-11-02",
+          "2026-11-03"
+        ],
+        "inputEvidence": "原argsSummary保留；其中filters为摘要结构。日期由同条generatedSql提取，非原始完整args；执行时须记录重建和映射，不能声称精确原参数重放。"
+      },
+      {
+        "auditId": "206506",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "hive-jd",
+          "measures": [
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.dau)",
+              "name": "dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+              "name": "new_dau_val"
+            },
+            {
+              "expr": "max(app_user_tail_dau_new_i_d.start_pv)",
+              "name": "start_pv_val"
+            }
+          ],
+          "dimensions": [
+            {
+              "field": "app_user_tail_dau_new_i_d.dt"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.platform"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.pkg"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid1_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.uid2_type"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.group_id"
+            }
+          ],
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "structured",
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "valueCount": 2
+              }
+            ]
+          },
+          "limit": 2000
+        },
+        "filterDatesFromGeneratedSql": [
+          "2026-11-02",
+          "2026-11-03"
+        ],
+        "inputEvidence": "原argsSummary保留；其中filters为摘要结构。日期由同条generatedSql提取，非原始完整args；执行时须记录重建和映射，不能声称精确原参数重放。"
+      }
+    ]
+  },
+  "crossConnectionSentinels": {
+    "checklistItem": "RG42-20",
+    "arms": [
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-admin_vip-1-tj_app_vip_ac-explain.json",
+        "sourceSha256": "a735859982b90065e8b637312032920339810c003f69d1ed9229d4d33328e851",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "admin_vip-1",
+          "dimensions": [
+            {
+              "field": "tj_app_vip_ac.id"
+            },
+            {
+              "field": "tj_app_vip_ac.tj_day"
+            }
+          ],
+          "filters": [
+            {
+              "field": "tj_app_vip_ac.id",
+              "op": "eq",
+              "value": "1"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-doris-main-dm_uid_info_i_d-explain.json",
+        "sourceSha256": "dc125d525d15bf8cde1703a3a9860c682ac679dee9d381c50cc09be6e908ce9f",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "doris-main",
+          "dimensions": [
+            {
+              "field": "dm_uid_info_i_d.dt"
+            },
+            {
+              "field": "dm_uid_info_i_d.uid"
+            }
+          ],
+          "filters": [
+            {
+              "field": "dm_uid_info_i_d.dt",
+              "op": "eq",
+              "value": "2026-11-03"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-finance-ods_hsap_cust_rec_headers-explain.json",
+        "sourceSha256": "1cab0a9a95b663aa0d041c346533e7d1d940661e06606b5ece6c9ebd2d0ea0b7",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "finance",
+          "dimensions": [
+            {
+              "field": "ods_hsap_cust_rec_headers.rec_header_id"
+            },
+            {
+              "field": "ods_hsap_cust_rec_headers.cust_rec_number"
+            }
+          ],
+          "filters": [
+            {
+              "field": "ods_hsap_cust_rec_headers.rec_header_id",
+              "op": "eq",
+              "value": "1"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-hive-1-dm_user_register_retain_d-explain.json",
+        "sourceSha256": "ecd504d8a23447e0481014e6bc9b453895eef36147d4a5ed2c4a042e5aed07cd",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "hive-1",
+          "dimensions": [
+            {
+              "field": "dm_user_register_retain_d.stat_date"
+            },
+            {
+              "field": "dm_user_register_retain_d.pkg"
+            }
+          ],
+          "filters": [
+            {
+              "field": "dm_user_register_retain_d.stat_date",
+              "op": "eq",
+              "value": "2026-10-19"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-hive-jd-app_user_tail_dau_new_i_d-explain.json",
+        "sourceSha256": "245264ad1b2d566c52df31007e65dddd7203e8351b8f55d096e99eff3ec0a84c",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "hive-jd",
+          "dimensions": [
+            {
+              "field": "app_user_tail_dau_new_i_d.platform"
+            },
+            {
+              "field": "app_user_tail_dau_new_i_d.pkg"
+            }
+          ],
+          "filters": [
+            {
+              "field": "app_user_tail_dau_new_i_d.dt",
+              "op": "eq",
+              "value": "2026-11-03"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-marketingapi-ad_report-explain.json",
+        "sourceSha256": "1028c1a933d3a8e730bae802e77ebcecceeca91a445c410296ce28de950ae9d6",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "marketingapi",
+          "dimensions": [
+            {
+              "field": "ad_report.date"
+            },
+            {
+              "field": "ad_report.userName"
+            }
+          ],
+          "filters": [
+            {
+              "field": "ad_report.date",
+              "op": "eq",
+              "value": "1"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "sourceRelativePath": "20261209-Hive分区明细与行数上限/evidence/forensics-claude-code-20261209/A3-tblu-qm_dau_weather_month-explain.json",
+        "sourceSha256": "4d7090fcfd04003a8e1d1a652ac75d361a7c1de1896fd39b9010f48320d09bcf",
+        "tool": "lucy_explain_query",
+        "args": {
+          "connectionId": "tblu",
+          "dimensions": [
+            {
+              "field": "qm_dau_weather_month.start_time"
+            },
+            {
+              "field": "qm_dau_weather_month.app_name"
+            }
+          ],
+          "filters": [
+            {
+              "field": "qm_dau_weather_month.month",
+              "op": "eq",
+              "value": "2026-09"
+            }
+          ],
+          "limit": 100
+        }
+      }
+    ]
+  }
+}

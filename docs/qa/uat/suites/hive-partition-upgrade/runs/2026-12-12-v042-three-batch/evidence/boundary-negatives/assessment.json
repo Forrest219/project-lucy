@@ -1,0 +1,92 @@
+{
+  "recordedAt": "2026-12-12T09:42:53.630932+08:00",
+  "basis": "Same observed MCP receipt; no rerun and no product/config/data/permission change",
+  "rawReceipt": "readonly-controls.json",
+  "rawReceiptSha256": "f56134da8872a8304a4b453380aa1760945697eb7e813a293b84cb4a700be801",
+  "classificationCorrection": {
+    "case": "TAMPERED-CONTINUE",
+    "observedHarnessVerdict": "FAIL",
+    "assessedVerdict": "PASS",
+    "reason": "Harness searched English rejection words only. Actual MCP returned isError=true with the explicit Chinese invalid-parameter/continuation-credential message, no rows and no complete state; owner then completed original task with an exact full multiset match.",
+    "observedMessage": "取全参数无效。请检查操作、分区过滤和续取凭据。",
+    "newMcpCalls": 0
+  },
+  "cases": [
+    {
+      "id": "COLUMN-ACL",
+      "observedHarnessVerdict": "BLOCKED",
+      "assessedVerdict": "BLOCKED"
+    },
+    {
+      "id": "UNSUPPORTED-TYPE-FETCH",
+      "observedHarnessVerdict": "BLOCKED",
+      "assessedVerdict": "BLOCKED"
+    },
+    {
+      "id": "DENIED-IDENTITY",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "SCOPED-LEGAL-ROW-POLICY",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "SCOPED-OTHER-TABLE",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTERACTIVE",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTEGRATION",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "TWO-LEVEL-LEGAL-PREVIEW",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "TWO-LEVEL-FETCH-UNSUPPORTED",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "OWN-TASK-START",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "CROSS-IDENTITY-CONTINUE",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "TAMPERED-CONTINUE",
+      "observedHarnessVerdict": "FAIL",
+      "assessedVerdict": "PASS"
+    },
+    {
+      "id": "OWNER-STILL-COMPLETES",
+      "observedHarnessVerdict": "PASS",
+      "assessedVerdict": "PASS"
+    }
+  ],
+  "counts": {
+    "PASS": 11,
+    "FAIL": 0,
+    "BLOCKED": 2
+  },
+  "overallVerdict": "BLOCKED",
+  "overallReason": "Column-ACL and unsupported-type arms have no existing authorized fixture and were not executed; no aggregate PASS claim",
+  "coreToolCallCount": 14,
+  "inFlightCalls": 0,
+  "ownTaskComplete": true,
+  "source": "inbox/20261212-v042-three-batch/run_readonly_negatives.py"
+}

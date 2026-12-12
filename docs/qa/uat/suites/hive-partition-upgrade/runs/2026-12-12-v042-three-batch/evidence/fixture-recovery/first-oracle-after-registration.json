@@ -1,0 +1,93 @@
+{
+  "case": "detail-api-golden/API-01",
+  "profile": "boundary",
+  "scope": "full",
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+  "localEndpoint": "127.0.0.1:19130",
+  "elapsedMs": 604.67,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "platform",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "pkg",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "uid1_type",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "uid2_type",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "group_id",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "dau",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "new_dau",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "start_pv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "dt",
+      "type": 254,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 1706,
+    "columnCount": 9,
+    "headers": [
+      "platform",
+      "pkg",
+      "uid1_type",
+      "uid2_type",
+      "group_id",
+      "dau",
+      "new_dau",
+      "start_pv",
+      "dt"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+    "duplicateRows": 1,
+    "nullCounts": {
+      "platform": 0,
+      "pkg": 205,
+      "uid1_type": 0,
+      "uid2_type": 0,
+      "group_id": 0,
+      "dau": 0,
+      "new_dau": 0,
+      "start_pv": 0,
+      "dt": 0
+    },
+    "partitionCounts": {
+      "2026-11-03": 1706
+    },
+    "rawRowsPersisted": false
+  },
+  "testVerdict": "NOT_EVALUATED",
+  "mcpExecuted": false
+}

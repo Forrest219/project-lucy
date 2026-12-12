@@ -1,0 +1,91 @@
+{
+  "case": "hive-regression/FE-09",
+  "originalTool": "lucy_explain_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:20.624140+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "5026c85b34c962fd67cd863e8b1cea19fd49a2d9c191dfb22a5b3d97eb702ddc",
+  "physicalParts": [
+    "dm",
+    "dm_uid_info_i_d"
+  ],
+  "sourceShape": {
+    "connectionId": "doris-main",
+    "physicalParts": [
+      "dm",
+      "dm_uid_info_i_d"
+    ],
+    "schema": "dm",
+    "format": null,
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "dt": "date",
+      "uid": "bigint",
+      "platform": "text",
+      "pkg": "text",
+      "click_pid": "text",
+      "pid_name": "text",
+      "pid_classify": "text",
+      "instl_pid": "text",
+      "channel_name": "text",
+      "resource_type": "text",
+      "traffic_scenario": "text",
+      "agent_name": "text",
+      "user_type": "text",
+      "consumption": "double",
+      "avg_ltv_5y": "double"
+    },
+    "partitionKeys": [],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `dt`, `uid` FROM `dm`.`dm_uid_info_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+  "sqlSha256": "f47abcd7278f9ae8b1dfad584e9a862c4c97cc567805d012a1bc8511c388a48c",
+  "guardLimit": 100001,
+  "originalRequestLimit": 100,
+  "aggregateDiagnostic": false,
+  "oraclePurpose": "Separate local actual-query companion; original explain must remain plan-only",
+  "queryStartedAt": "2026-12-12T01:34:20.624176+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 154.73,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "dt",
+      "type": 10,
+      "decimals": 0
+    },
+    {
+      "name": "uid",
+      "type": 8,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 2,
+    "columnCount": 2,
+    "headers": [
+      "dt",
+      "uid"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "c6caa546c8264412607dcac71afe57ac7e282280112cbc04b99b10e91606d80f",
+    "duplicateRows": 1,
+    "nullCounts": {
+      "dt": 0,
+      "uid": 0
+    },
+    "partitionCounts": null,
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:20.779075+00:00",
+  "executedDirectly": true
+}

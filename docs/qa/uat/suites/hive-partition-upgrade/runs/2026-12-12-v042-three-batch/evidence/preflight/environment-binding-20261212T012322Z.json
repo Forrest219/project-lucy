@@ -1,0 +1,282 @@
+{
+  "capturedAt": "2026-12-12T01:23:22.073999+00:00",
+  "scope": "Read-only existing user-started Docker services; no lifecycle/config mutation",
+  "secretHandling": "Only whitelisted identity/routing/status metadata; no credential contents",
+  "containers": [
+    {
+      "Names": "project-lucy-lucy-1",
+      "Image": "project-lucy:0.42.0-pre-release-6bd7d09e",
+      "Status": "Up 5 minutes (healthy)",
+      "Ports": "0.0.0.0:55176->5174/tcp, [::]:55176->5174/tcp, 0.0.0.0:57881->7879/tcp, [::]:57881->7879/tcp"
+    },
+    {
+      "Names": "project-lucy-lucy-data-init-1",
+      "Image": "project-lucy:demo",
+      "Status": "Exited (0) 34 hours ago",
+      "Ports": ""
+    },
+    {
+      "Names": "project-lucy-demo-db-1",
+      "Image": "mysql:8.4",
+      "Status": "Up 2 minutes (healthy)",
+      "Ports": "33060/tcp, 0.0.0.0:53306->3306/tcp, [::]:53306->3306/tcp"
+    }
+  ],
+  "lucy": {
+    "container": "project-lucy-lucy-1",
+    "imageId": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+    "imageTag": "project-lucy:0.42.0-pre-release-6bd7d09e",
+    "created": "2026-12-12T01:17:23.65004102Z",
+    "state": {
+      "Status": "running",
+      "Running": true,
+      "StartedAt": "2026-12-12T01:17:25.040201461Z"
+    },
+    "healthStatus": "healthy",
+    "labels": {
+      "com.docker.compose.project": "project-lucy",
+      "com.docker.compose.project.config_files": "/Users/forrest/GitHub/project-lucy/deploy/compose/docker-compose.demo.yml,/Users/forrest/GitHub/project-lucy/inbox/orbstack-6bd7d09e-prerelease/compose.override.yml",
+      "lucy.release.channel": "pre-release",
+      "lucy.release.status": "Pre-release",
+      "org.opencontainers.image.revision": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+      "org.opencontainers.image.version": "0.42.0-pre-release-6bd7d09e"
+    },
+    "networks": [
+      "project-lucy_default"
+    ],
+    "mounts": [
+      {
+        "type": "volume",
+        "name": "project-lucy_lucy-demo-data",
+        "source": "/var/lib/docker/volumes/project-lucy_lucy-demo-data/_data",
+        "destination": "/data/lucy",
+        "rw": true
+      },
+      {
+        "type": "bind",
+        "name": null,
+        "source": "/Users/forrest/GitHub/project-lucy/examples/docker-demo/project-template/evals",
+        "destination": "/data/lucy/config/evals",
+        "rw": false
+      },
+      {
+        "type": "bind",
+        "name": null,
+        "source": "[bootstrap credential bind path]",
+        "destination": "/run/secrets/webui_bootstrap_token",
+        "rw": false
+      }
+    ],
+    "resourceLimits": {
+      "Memory": 0,
+      "NanoCpus": 0
+    }
+  },
+  "lucyRuntimeConfig": {
+    "configPath": "/data/lucy/ktx.yaml",
+    "configSha256": "d0429de533c8ef43e5995433981127346b73fd8d771c24346dffa29b1f67f450",
+    "connections": [
+      {
+        "id": "demo-mysql",
+        "host": "demo-db",
+        "port": 3306,
+        "database": "dataforai",
+        "schemas": [
+          "dataforai"
+        ],
+        "enabledTablesCount": 3,
+        "passwordReferenceIsFile": true
+      },
+      {
+        "id": "mysql-aliyun",
+        "engine": "mysql",
+        "wire_protocol": "mysql",
+        "host": "[external endpoint redacted]",
+        "port": 3306,
+        "database": "chatbi",
+        "schemas": [
+          "chatbi"
+        ],
+        "enabledTablesCount": 4,
+        "passwordReferenceIsFile": true
+      },
+      {
+        "id": "lucy-ops",
+        "database": "/data/lucy/.ktx-ui/audit.sqlite",
+        "schemas": [
+          "main"
+        ],
+        "enabledTablesCount": 12,
+        "passwordReferenceIsFile": false
+      },
+      {
+        "id": "slow-mysql",
+        "host": "demo-db",
+        "port": 3306,
+        "database": "slow_gauge",
+        "schemas": [
+          "slow_gauge"
+        ],
+        "enabledTablesCount": 4,
+        "passwordReferenceIsFile": true
+      }
+    ],
+    "buildRevision": "6bd7d09e505c31261386d3fa42e22458cabb9227-dirty",
+    "fileExistence": [
+      {
+        "path": "/app/BUILD_REVISION",
+        "exists": true
+      },
+      {
+        "path": "/data/lucy/.ktx-ui/orc-uat-credentials.json",
+        "exists": false
+      },
+      {
+        "path": "/data/lucy/.ktx-ui/orc-frozen-config.json",
+        "exists": false
+      }
+    ]
+  },
+  "probes": {
+    "version": {
+      "url": "http://127.0.0.1:55176/api/version",
+      "startedAt": "2026-12-12T01:23:22.315104+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "elapsedMs": 33.0
+    },
+    "livez": {
+      "url": "http://127.0.0.1:55176/api/livez",
+      "startedAt": "2026-12-12T01:23:22.348118+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "data": {},
+      "elapsedMs": 1.49
+    },
+    "readyz": {
+      "url": "http://127.0.0.1:55176/api/readyz",
+      "startedAt": "2026-12-12T01:23:22.349612+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "data": {
+        "status": "ok",
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0",
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready"
+        },
+        "execution": {
+          "status": "unknown",
+          "lastCheckedAt": "2026-12-12T01:23:10.486Z"
+        }
+      },
+      "elapsedMs": 1.65
+    },
+    "health": {
+      "url": "http://127.0.0.1:55176/api/health",
+      "startedAt": "2026-12-12T01:23:22.351271+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "data": {
+        "status": "ok",
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0",
+        "uptimeS": 343,
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready"
+        },
+        "execution": {
+          "status": "unknown",
+          "lastCheckedAt": "2026-12-12T01:23:10.486Z"
+        },
+        "selfHeal": {
+          "phase": "normal"
+        }
+      },
+      "elapsedMs": 2.26
+    }
+  },
+  "networkNames": [
+    "bridge",
+    "doris-hive-mysql-lab",
+    "host",
+    "none",
+    "project-lucy_default"
+  ],
+  "fixtureVolumeNames": [
+    "doris-be-data",
+    "doris-fe-meta",
+    "hdfs-data",
+    "hive-metastore",
+    "hive-metastore-krb",
+    "kerberos-kdc",
+    "kerberos-keytabs",
+    "lucy-config-export",
+    "lucy-data",
+    "lucy-orc-uat_be-data",
+    "lucy-orc-uat_combination-kdc",
+    "lucy-orc-uat_combination-keytabs",
+    "lucy-orc-uat_combination-lucy-config",
+    "lucy-orc-uat_combination-metastore",
+    "lucy-orc-uat_combination-mysql",
+    "lucy-orc-uat_fe-meta",
+    "lucy-orc-uat_hdfs-data",
+    "lucy-orc-uat_lucy-data",
+    "lucy-orc-uat_metastore",
+    "mysql-data"
+  ],
+  "fixturePrivatePaths": [
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/doris-reader",
+      "exists": true,
+      "mode": "0o600"
+    },
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/mysql-reader",
+      "exists": true,
+      "mode": "0o600"
+    },
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/connections.json",
+      "exists": true,
+      "mode": "0o600"
+    },
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/site-ktx.host.yaml",
+      "exists": true,
+      "mode": "0o600"
+    },
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/site-ktx.container.yaml",
+      "exists": true,
+      "mode": "0o600"
+    },
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/site-semantic-layer",
+      "exists": true,
+      "mode": "0o700"
+    },
+    {
+      "path": "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/site-audit-synthetic.sqlite",
+      "exists": true,
+      "mode": "0o644"
+    }
+  ],
+  "findings": [
+    "Candidate runtime BUILD_REVISION must be read with dirty suffix; labels alone omit this fact.",
+    "Current demo has no hive-1/hive-jd/doris-main connections and is not a site-configured candidate.",
+    "Fixture lucy-data/config-export volumes are not mounted to this demo; their inside paths need verification during authorized isolated clone preparation."
+  ]
+}

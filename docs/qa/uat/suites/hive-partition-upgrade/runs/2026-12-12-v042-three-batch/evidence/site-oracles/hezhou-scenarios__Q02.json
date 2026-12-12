@@ -1,0 +1,84 @@
+{
+  "case": "hezhou-scenarios/Q02",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:21.215360+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "08eb43e624ec8bbe926769f023de78d10e86f2c108f05d9b1dd2c5d2feea6eba",
+  "physicalParts": [
+    "hive_jd",
+    "app",
+    "app_user_tail_dau_new_i_d"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-jd",
+    "physicalParts": [
+      "hive_jd",
+      "app",
+      "app_user_tail_dau_new_i_d"
+    ],
+    "schema": "app",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "platform": "string",
+      "pkg": "string",
+      "uid1_type": "string",
+      "uid2_type": "string",
+      "group_id": "bigint",
+      "dau": "bigint",
+      "new_dau": "bigint",
+      "start_pv": "bigint",
+      "dt": "string"
+    },
+    "partitionKeys": [
+      "dt"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `dt` FROM `hive_jd`.`app`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+  "sqlSha256": "5f7c487944d3ee73d87d9df81eadc6a54c221b5e11968a05bc72af74b755222a",
+  "guardLimit": 100001,
+  "originalRequestLimit": 5,
+  "aggregateDiagnostic": false,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:21.215385+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 102.95,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "dt",
+      "type": 254,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 3,
+    "columnCount": 1,
+    "headers": [
+      "dt"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "00a07959db525e8f5a62c81351815c695853c13eca56490153754981965de81b",
+    "duplicateRows": 2,
+    "nullCounts": {
+      "dt": 0
+    },
+    "partitionCounts": {
+      "2026-11-03": 3
+    },
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:21.318521+00:00",
+  "executedDirectly": true
+}

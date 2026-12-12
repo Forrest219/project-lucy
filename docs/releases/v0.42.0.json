@@ -7,6 +7,31 @@
   "noDeliveryReason": "0.42.0 product line opened on branch lucy-v0.42 after scoped Git Latest release of v0.41.1. No formal tag yet; no customer amd64 image／Helm delivery package. Placeholder only; ≠ productionReady; ≠ 可上线.",
   "gates": [
     {
+      "name": "v042-hive-hezhou-regression",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Formal release commit remains PENDING and no formal CI run exists. Local candidate UAT WAS executed on 2026-12-12 and FAILED; not release-ready. Original source full retrieval and mandatory cross-check gaps remain, with zero owner exceptions. See localVerification and mandatory checklist.",
+      "evidence": "docs/releases/v0.42.0-hezhou-regression-checklist.md",
+      "localVerification": {
+        "status": "failed",
+        "executedAt": "2026-12-12",
+        "evidence": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md",
+        "imageDigest": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+        "runtimeCommit": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "originalCaseSlots": 47,
+        "originalCombinedPass": 36,
+        "originalCombinedFail": 11,
+        "crossChecks": {
+          "passed": 4,
+          "failed": 6,
+          "blocked": 10
+        },
+        "ownerExceptions": 0,
+        "releaseReady": false
+      }
+    },
+    {
       "name": "Required main checks",
       "status": "notExecuted",
       "required": true,

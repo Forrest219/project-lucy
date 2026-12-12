@@ -1,0 +1,1502 @@
+{
+  "profile": "site",
+  "at": "2026-12-12T09:58:12+0800",
+  "cases": [
+    {
+      "key": "detail-api-golden/API-04",
+      "profile": "site",
+      "identity": "integration",
+      "pages": [
+        {
+          "ms": 415.31,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "eec28e9b-5799-4c46-8245-f56198f8f4ab",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 415.31
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-04-integration-1797040692474373000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "eec28e9b-5799-4c46-8245-f56198f8f4ab",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 415.31
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 353.7
+    },
+    {
+      "key": "detail-api-golden/API-04",
+      "profile": "site",
+      "identity": "interactive",
+      "pages": [
+        {
+          "ms": 232.99,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "2e323349-dc91-4997-9699-feee9cac990b",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 232.99
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-04-interactive-1797040693385117000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "2e323349-dc91-4997-9699-feee9cac990b",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 232.99
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 234.05
+    },
+    {
+      "key": "detail-api-golden/API-05",
+      "profile": "site",
+      "identity": "integration",
+      "pages": [
+        {
+          "ms": 254.45,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "908489ff-8cf3-4dee-ac2c-9c26653e101f",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 254.45
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-05-integration-1797040693967856000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-11-02",
+              "2026-11-03"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "908489ff-8cf3-4dee-ac2c-9c26653e101f",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 254.45
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 317.42
+    },
+    {
+      "key": "detail-api-golden/API-05",
+      "profile": "site",
+      "identity": "interactive",
+      "pages": [
+        {
+          "ms": 498.22,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "9f33a93a-657a-460c-9329-57ad03b4358b",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 498.22
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-05-interactive-1797040694675559000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-11-02",
+              "2026-11-03"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "9f33a93a-657a-460c-9329-57ad03b4358b",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 498.22
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 344.95
+    },
+    {
+      "key": "detail-api-golden/API-07",
+      "profile": "site",
+      "identity": "integration",
+      "pages": [
+        {
+          "ms": 617.41,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "1a66d666-bbff-44f9-a3e7-b2f0ce33a8e8",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 617.41
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-07-integration-1797040695880784000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          },
+          "app_user_tail_dau_new_i_d.pkg IS NULL"
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "1a66d666-bbff-44f9-a3e7-b2f0ce33a8e8",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 617.41
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 428.11
+    },
+    {
+      "key": "detail-api-golden/API-07",
+      "profile": "site",
+      "identity": "interactive",
+      "pages": [
+        {
+          "ms": 610.23,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "9003cc42-d481-4729-86b5-997aa306e786",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 610.23
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-07-interactive-1797040697656546000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          },
+          "app_user_tail_dau_new_i_d.pkg IS NULL"
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "9003cc42-d481-4729-86b5-997aa306e786",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 610.23
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 423.99
+    },
+    {
+      "key": "detail-api-golden/API-13",
+      "profile": "site",
+      "identity": "integration",
+      "pages": [
+        {
+          "ms": 386.7,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "9922b320-7d9d-434a-b9e1-ccb52a7b05d7",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 386.7
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-13-integration-1797040699650880000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.type"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.tag"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.raw_uv"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.final_uv"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.change_ratio"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.keyword_list"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.content_preview"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "9922b320-7d9d-434a-b9e1-ccb52a7b05d7",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 386.7
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 379.9
+    },
+    {
+      "key": "detail-api-golden/API-13",
+      "profile": "site",
+      "identity": "interactive",
+      "pages": [
+        {
+          "ms": 658.35,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "d4f0074c-38cf-4702-b6ba-4330b7bc8c53",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 658.35
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-13-interactive-1797040700731569000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.type"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.tag"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.raw_uv"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.final_uv"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.change_ratio"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.keyword_list"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.content_preview"
+          },
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "d4f0074c-38cf-4702-b6ba-4330b7bc8c53",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 658.35
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 571.12
+    },
+    {
+      "key": "detail-api-golden/API-19",
+      "profile": "site",
+      "identity": "integration",
+      "pages": [
+        {
+          "ms": 702.76,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "f3527527-91b0-4244-897e-ef3b9006fba9",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 702.76
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-19-integration-1797040702489729000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_ad_inner_page_stock_i_d.platform"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.value"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.app_ver"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.ad_index"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.property2"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.ad_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.ad_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.vip_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.vip_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.user_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.user_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.new_vip_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.new_vip_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.effective_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.effective_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_ad_inner_page_stock_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "f3527527-91b0-4244-897e-ef3b9006fba9",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 702.76
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 345.32
+    },
+    {
+      "key": "detail-api-golden/API-19",
+      "profile": "site",
+      "identity": "interactive",
+      "pages": [
+        {
+          "ms": 310.5,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "bfd7f12b-7d8b-4481-bcfa-16d8f2e9b373",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 310.5
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-19-interactive-1797040703790604000",
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_ad_inner_page_stock_i_d.platform"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.value"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.app_ver"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.ad_index"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.property2"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.ad_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.ad_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.vip_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.vip_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.user_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.user_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.new_vip_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.new_vip_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.effective_pv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.effective_uv"
+          },
+          {
+            "field": "app_ad_inner_page_stock_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_ad_inner_page_stock_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "bfd7f12b-7d8b-4481-bcfa-16d8f2e9b373",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 310.5
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 334.89
+    },
+    {
+      "key": "detail-api-golden/API-20",
+      "profile": "site",
+      "identity": "integration",
+      "pages": [
+        {
+          "ms": 738.71,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "ad881ff7-1ecd-4e18-93ba-11f0823f099b",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 738.71
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-20-integration-1797040705382181000",
+        "connectionId": "hive-1",
+        "dimensions": [
+          {
+            "field": "rpt_feed_ad_video_stock.platform"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.value"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.app_ver"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.ad_index"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.property2"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.ad_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.ad_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.vip_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.vip_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.user_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.user_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.new_vip_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.new_vip_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.effective_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.effective_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.stat_date"
+          }
+        ],
+        "filters": [
+          {
+            "field": "rpt_feed_ad_video_stock.stat_date",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "ad881ff7-1ecd-4e18-93ba-11f0823f099b",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 738.71
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 369.18
+    },
+    {
+      "key": "detail-api-golden/API-20",
+      "profile": "site",
+      "identity": "interactive",
+      "pages": [
+        {
+          "ms": 365.69,
+          "rows": 0,
+          "complete": false,
+          "status": "incomplete",
+          "response": {
+            "http": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 5,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+                  }
+                ],
+                "structuredContent": {
+                  "batchId": "d25117c9-b8a4-4647-8a04-56f7b6174a91",
+                  "complete": false,
+                  "status": "incomplete",
+                  "resumeTokenSha256": null,
+                  "batchRowCount": 0,
+                  "cumulativeRowCount": 0,
+                  "incompleteReason": "unsupported",
+                  "rowsSummary": {
+                    "count": 0,
+                    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+                  }
+                }
+              }
+            },
+            "ms": 365.69
+          }
+        }
+      ],
+      "verdict": "FAIL",
+      "request": {
+        "action": "start",
+        "clientRequestId": "v042-API-20-interactive-1797040706676731000",
+        "connectionId": "hive-1",
+        "dimensions": [
+          {
+            "field": "rpt_feed_ad_video_stock.platform"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.value"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.app_ver"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.ad_index"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.property2"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.ad_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.ad_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.vip_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.vip_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.user_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.user_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.new_vip_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.new_vip_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.effective_pv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.effective_uv"
+          },
+          {
+            "field": "rpt_feed_ad_video_stock.stat_date"
+          }
+        ],
+        "filters": [
+          {
+            "field": "rpt_feed_ad_video_stock.stat_date",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ]
+      },
+      "initialResponse": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "d25117c9-b8a4-4647-8a04-56f7b6174a91",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 365.69
+      },
+      "replaySameBatch": false,
+      "error": "RuntimeError: No continuation token before completion",
+      "totalMs": 490.43
+    }
+  ]
+}

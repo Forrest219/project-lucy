@@ -1,0 +1,284 @@
+{
+  "capturedAt": "2026-12-12T09:36:21.367025+08:00",
+  "scope": "local synthetic fixed ORC view independent SQL only",
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "results": [
+    {
+      "case": "detail-api-golden/API-04",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+      "elapsedMs": 333.46,
+      "guardLimitReached": false,
+      "headersMatch": true,
+      "summary": {
+        "rowCount": 1706,
+        "columnCount": 9,
+        "headers": [
+          "platform",
+          "pkg",
+          "uid1_type",
+          "uid2_type",
+          "group_id",
+          "dau",
+          "new_dau",
+          "start_pv",
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+        "duplicateRows": 1,
+        "nullCounts": {
+          "platform": 0,
+          "pkg": 205,
+          "uid1_type": 0,
+          "uid2_type": 0,
+          "group_id": 0,
+          "dau": 0,
+          "new_dau": 0,
+          "start_pv": 0,
+          "dt": 0
+        },
+        "partitionCounts": {
+          "2026-11-03": 1706
+        },
+        "rawRowsPersisted": false
+      }
+    },
+    {
+      "case": "detail-api-golden/API-05",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` IN ('2026-11-02', '2026-11-03') LIMIT 100001",
+      "elapsedMs": 215.42,
+      "guardLimitReached": false,
+      "headersMatch": true,
+      "summary": {
+        "rowCount": 3411,
+        "columnCount": 9,
+        "headers": [
+          "platform",
+          "pkg",
+          "uid1_type",
+          "uid2_type",
+          "group_id",
+          "dau",
+          "new_dau",
+          "start_pv",
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "a1656b8a028c1601def10fc209262326c394db16215e1d29ec74693671ee12ca",
+        "duplicateRows": 2,
+        "nullCounts": {
+          "platform": 0,
+          "pkg": 410,
+          "uid1_type": 0,
+          "uid2_type": 0,
+          "group_id": 0,
+          "dau": 0,
+          "new_dau": 0,
+          "start_pv": 0,
+          "dt": 0
+        },
+        "partitionCounts": {
+          "2026-11-02": 1705,
+          "2026-11-03": 1706
+        },
+        "rawRowsPersisted": false
+      }
+    },
+    {
+      "case": "detail-api-golden/API-07",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' AND `pkg` IS NULL LIMIT 100001",
+      "elapsedMs": 124.1,
+      "guardLimitReached": false,
+      "headersMatch": true,
+      "summary": {
+        "rowCount": 205,
+        "columnCount": 9,
+        "headers": [
+          "platform",
+          "pkg",
+          "uid1_type",
+          "uid2_type",
+          "group_id",
+          "dau",
+          "new_dau",
+          "start_pv",
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "8699e8f5984b8574df468e0aba3187886b87a8121b161f7121bf648e648c7a4e",
+        "duplicateRows": 0,
+        "nullCounts": {
+          "platform": 0,
+          "pkg": 205,
+          "uid1_type": 0,
+          "uid2_type": 0,
+          "group_id": 0,
+          "dau": 0,
+          "new_dau": 0,
+          "start_pv": 0,
+          "dt": 0
+        },
+        "partitionCounts": {
+          "2026-11-03": 205
+        },
+        "rawRowsPersisted": false
+      }
+    },
+    {
+      "case": "detail-api-golden/API-13",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `type`, `tag`, `raw_uv`, `final_uv`, `change_ratio`, `keyword_list`, `content_preview`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_ad_feed_ad_word_cloud_i_d` WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 100001",
+      "elapsedMs": 241.06,
+      "guardLimitReached": false,
+      "headersMatch": true,
+      "summary": {
+        "rowCount": 14,
+        "columnCount": 8,
+        "headers": [
+          "type",
+          "tag",
+          "raw_uv",
+          "final_uv",
+          "change_ratio",
+          "keyword_list",
+          "content_preview",
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "ef2dfb1d4a32bb105dcca5c39b52dcb98221171557bfa09b93469454e6d57c9b",
+        "duplicateRows": 0,
+        "nullCounts": {
+          "type": 0,
+          "tag": 0,
+          "raw_uv": 0,
+          "final_uv": 0,
+          "change_ratio": 0,
+          "keyword_list": 0,
+          "content_preview": 0,
+          "dt": 0
+        },
+        "partitionCounts": {
+          "2026-12-09": 7,
+          "2026-12-08": 7
+        },
+        "rawRowsPersisted": false
+      }
+    },
+    {
+      "case": "detail-api-golden/API-19",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_ad_inner_page_stock_i_d` WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 100001",
+      "elapsedMs": 507.72,
+      "guardLimitReached": false,
+      "headersMatch": true,
+      "summary": {
+        "rowCount": 8458,
+        "columnCount": 16,
+        "headers": [
+          "platform",
+          "value",
+          "app_ver",
+          "ad_index",
+          "property2",
+          "ad_pv",
+          "ad_uv",
+          "vip_pv",
+          "vip_uv",
+          "user_pv",
+          "user_uv",
+          "new_vip_uv",
+          "new_vip_pv",
+          "effective_pv",
+          "effective_uv",
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "0c68ba3630f628f4b35fa8752b2dfd456ea592498fb200dd765880bfa1a86e2d",
+        "duplicateRows": 0,
+        "nullCounts": {
+          "platform": 0,
+          "value": 0,
+          "app_ver": 0,
+          "ad_index": 0,
+          "property2": 0,
+          "ad_pv": 0,
+          "ad_uv": 0,
+          "vip_pv": 0,
+          "vip_uv": 0,
+          "user_pv": 0,
+          "user_uv": 0,
+          "new_vip_uv": 0,
+          "new_vip_pv": 0,
+          "effective_pv": 0,
+          "effective_uv": 0,
+          "dt": 0
+        },
+        "partitionCounts": {
+          "2026-12-09": 6823,
+          "2026-12-08": 1635
+        },
+        "rawRowsPersisted": false
+      }
+    },
+    {
+      "case": "detail-api-golden/API-20",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `stat_date` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`rpt_feed_ad_video_stock` WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 100001",
+      "elapsedMs": 630.21,
+      "guardLimitReached": false,
+      "headersMatch": true,
+      "summary": {
+        "rowCount": 15254,
+        "columnCount": 16,
+        "headers": [
+          "platform",
+          "value",
+          "app_ver",
+          "ad_index",
+          "property2",
+          "ad_pv",
+          "ad_uv",
+          "vip_pv",
+          "vip_uv",
+          "user_pv",
+          "user_uv",
+          "new_vip_uv",
+          "new_vip_pv",
+          "effective_pv",
+          "effective_uv",
+          "stat_date"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "ca3e86097e1da55a808011ac931c5bd2c2768e60949066c97154fdd92bfdae25",
+        "duplicateRows": 0,
+        "nullCounts": {
+          "platform": 0,
+          "value": 0,
+          "app_ver": 0,
+          "ad_index": 0,
+          "property2": 0,
+          "ad_pv": 0,
+          "ad_uv": 0,
+          "vip_pv": 0,
+          "vip_uv": 0,
+          "user_pv": 0,
+          "user_uv": 0,
+          "new_vip_uv": 0,
+          "new_vip_pv": 0,
+          "effective_pv": 0,
+          "effective_uv": 0,
+          "stat_date": 0
+        },
+        "partitionCounts": {
+          "2026-12-09": 6824,
+          "2026-12-08": 8430
+        },
+        "rawRowsPersisted": false
+      }
+    }
+  ]
+}

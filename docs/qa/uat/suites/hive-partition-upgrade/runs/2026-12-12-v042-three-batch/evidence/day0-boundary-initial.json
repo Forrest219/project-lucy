@@ -1,0 +1,1352 @@
+{
+  "scope": "ORC boundary diagnostic; original connection differs",
+  "version": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 27.97
+  },
+  "health": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "status": "degraded",
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0",
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready",
+          "detail": "status: ready"
+        },
+        "policy": {
+          "policyVersion": "92e33fb09c20f1d0f1a1598a68b55c7aebcfd04517c79ac8dc8b0842ce62ca83",
+          "degradedGlobal": false,
+          "degradedAgents": [
+            "orc-uat-denied"
+          ],
+          "healthy": false
+        },
+        "execution": {
+          "status": "unknown",
+          "lastCheckedAt": "2026-12-12T01:27:47.943Z",
+          "unknownConnections": [
+            "demo-mysql",
+            "lucy-ops",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "timing": {
+            "localCongestion": false,
+            "scheduleLagMs": 0,
+            "phase": "done",
+            "elapsedMs": 35
+          },
+          "activation": "reload_required",
+          "reload": {
+            "state": "succeeded",
+            "requestId": "6601ba62-654c-4bb9-818f-330637e3c999",
+            "digest": "8b0c721c7ee335f110b5cf842685be34171951b683262fb1ff00bac6e6e02ca6",
+            "startedAt": "2026-12-11T07:49:47.202Z",
+            "finishedAt": "2026-12-11T07:49:48.000Z"
+          },
+          "verification": {
+            "state": "verified",
+            "digest": "8b0c721c7ee335f110b5cf842685be34171951b683262fb1ff00bac6e6e02ca6",
+            "checkedAt": "2026-12-11T07:49:48.000Z",
+            "detail": "执行层已加载 7 个连接"
+          }
+        },
+        "dataQaInstructions": {
+          "source": "missing",
+          "length": 0,
+          "lastError": null,
+          "loadedAt": null
+        },
+        "contentLayout": {
+          "contentRoot": "/data/lucy/config",
+          "contentRootSource": "env",
+          "authoring": {
+            "semanticLayer": "/data/lucy/config/semantic-layer",
+            "wiki": "/data/lucy/config/wiki",
+            "evals": "/data/lucy/config/evals",
+            "skills": "/data/lucy/config/skills"
+          },
+          "mirror": {
+            "semanticLayer": "/data/lucy/semantic-layer",
+            "wiki": "/data/lucy/wiki",
+            "evals": "/data/lucy/evals",
+            "skills": "/data/lucy/skills"
+          },
+          "mirrorActive": true,
+          "drift": [
+            {
+              "dir": "semantic-layer",
+              "relPath": "orc-fixed/_exposure/parquet_control.yaml",
+              "kind": "authoring_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": ".lucy-history/index.json",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": ".lucy-history/snapshots/1d60dd5615b9c7a5/20261005T162847912Z-03874acb.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "wiki",
+              "relPath": "global/chatbi_intl-playbook.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "analysis/discount-analysis.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "analysis/profit-decomposition.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "domains/kx_financial/dupont-analysis.skill.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "reviewer/SKILL.md",
+              "kind": "mirror_only"
+            },
+            {
+              "dir": "skills",
+              "relPath": "warehouse/SKILL.md",
+              "kind": "mirror_only"
+            }
+          ],
+          "driftTruncated": false
+        },
+        "uptimeS": 57,
+        "eventLoop": {
+          "p99Ms": 35.422,
+          "maxMs": 252.445,
+          "windowSeconds": 60
+        },
+        "displayBusy": {
+          "busy": 0,
+          "graceServes": 0,
+          "staleServes": 0,
+          "pendingServes": 0,
+          "prolongedServes": 0,
+          "reconciliationFailed": 0,
+          "byReason": {},
+          "recent": []
+        },
+        "selfHeal": {
+          "enabled": true,
+          "phase": "normal",
+          "since": null,
+          "failingForMs": 0,
+          "lastProbe": {
+            "display": {
+              "ok": true,
+              "ms": 0
+            },
+            "mcp": {
+              "ok": true,
+              "ms": 0
+            },
+            "at": "2026-12-12T01:27:53.045Z"
+          },
+          "lastEvent": null,
+          "restartSuppressed": false,
+          "stuckDomain": null
+        },
+        "mcpCapacity": {
+          "limits": {
+            "tokenSha256": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3",
+            "agent": 16,
+            "connection": 32,
+            "global": 48
+          },
+          "borrowMax": 12,
+          "reserveR": 36,
+          "global": {
+            "active": 0,
+            "peak": 0
+          },
+          "integrationActive": 0,
+          "activeAgents": 0,
+          "activeConnections": 0,
+          "rejectedByScope": {
+            "tokenSha256": null,
+            "agent": 0,
+            "connection": 0,
+            "global": 0,
+            "workload": 0
+          },
+          "acquired": 0,
+          "released": 0,
+          "budgetShadowRejected": 0,
+          "upstreamBody": {
+            "caps": {
+              "perResponse": 67108864,
+              "globalBudget": 419430400
+            },
+            "globalInflight": 0,
+            "peakInflight": 0,
+            "tripped": {
+              "perResponse": 0,
+              "globalBudget": 0,
+              "heavyTools": 0,
+              "metaTools": 0
+            }
+          },
+          "agentUsageTopN": [],
+          "misTagProxyTopN": []
+        },
+        "publicEntryHeavyWork": {
+          "mcpUpstreamAttempts": 0,
+          "displayFullBuilds": 0,
+          "heavyAuditScans": 0
+        }
+      },
+      "diagnostics": {
+        "observedAt": "2026-12-12T01:27:52.077Z",
+        "ageMs": 3927,
+        "freshness": "fresh"
+      }
+    },
+    "ms": 2.04
+  },
+  "tools": [
+    "lucy_catalog",
+    "lucy_read_source",
+    "lucy_query",
+    "lucy_explain_query",
+    "lucy_freshness",
+    "lucy_fetch_detail",
+    "lucy_begin_question",
+    "lucy_continue_question"
+  ],
+  "catalog": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"connections\": [\"orc-fixed\", \"orc-live\"], \"sources\": [{\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"hezhou_orc_v1.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"hezhou_orc_v1.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_v1.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_fixed_v1.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_v1.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"hezhou_orc_fixed_v1.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"hezhou_orc_v1.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"hezhou_orc_fixed_v1.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"hezhou_orc_v1.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"parquet_control\", \"table\": \"hezhou_orc_fixed_v1.parquet_control\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"parquet_control\", \"table\": \"hezhou_orc_v1.parquet_control\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"hezhou_orc_fixed_v1.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"hezhou_orc_v1.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"hezhou_orc_fixed_v1.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"hezhou_orc_v1.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"single_row_too_wide\", \"table\": \"hezhou_orc_fixed_v1.single_row_too_wide\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"single_row_too_wide\", \"table\": \"hezhou_orc_v1.single_row_too_wide\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"typed_values\", \"table\": \"hezhou_orc_fixed_v1.typed_values\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"typed_values\", \"table\": \"hezhou_orc_v1.typed_values\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"wide_bytes\", \"table\": \"hezhou_orc_fixed_v1.wide_bytes\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"wide_bytes\", \"table\": \"hezhou_orc_v1.wide_bytes\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"orc-fixed\\\",\\\"sourceName\\\":\\\"app_ad_feed_ad_word_cloud_i_d\\\"} before choosing fields.\"]}"
+          }
+        ]
+      }
+    },
+    "ms": 58.74
+  },
+  "cases": [
+    {
+      "id": "API-01",
+      "profile": "boundary",
+      "identity": "integration",
+      "request": {
+        "connectionId": "orc-fixed",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 1
+      },
+      "originalRequestPreservedSeparately": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 1
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_afee3145-b13e-4bfa-8a23-d9fabfd3d0cb"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 1
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 3739.06
+      },
+      "oracleError": "RuntimeError: Local oracle failed; transport return code 1",
+      "verdict": "FAIL"
+    },
+    {
+      "id": "API-03",
+      "profile": "boundary",
+      "identity": "integration",
+      "request": {
+        "connectionId": "orc-fixed",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 1000
+      },
+      "originalRequestPreservedSeparately": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 1000
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_cb147a72-046f-4edf-a441-9c763e03a559"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 1000
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 1620.08
+      },
+      "oracleError": "RuntimeError: Local oracle failed; transport return code 1",
+      "verdict": "FAIL"
+    },
+    {
+      "id": "API-06",
+      "profile": "boundary",
+      "identity": "integration",
+      "request": {
+        "connectionId": "orc-fixed",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 10
+      },
+      "originalRequestPreservedSeparately": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 10
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_e2e405c1-de53-44fc-b1e8-f5794b211fdc"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 10
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 1722.07
+      },
+      "oracleError": "RuntimeError: Local oracle failed; transport return code 1",
+      "verdict": "FAIL"
+    },
+    {
+      "id": "API-07",
+      "profile": "boundary",
+      "identity": "integration",
+      "request": {
+        "connectionId": "orc-fixed",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          },
+          "app_user_tail_dau_new_i_d.pkg IS NULL"
+        ],
+        "limit": 1000
+      },
+      "originalRequestPreservedSeparately": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          },
+          "app_user_tail_dau_new_i_d.pkg IS NULL"
+        ],
+        "limit": 1000
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_aa128d2c-45d7-4621-bcdf-7771be2c9bd6"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 1000
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    },
+                    "app_user_tail_dau_new_i_d.pkg IS NULL"
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 1713.13
+      },
+      "oracleError": "RuntimeError: Local oracle failed; transport return code 1",
+      "verdict": "FAIL"
+    },
+    {
+      "id": "API-08",
+      "profile": "boundary",
+      "identity": "integration",
+      "request": {
+        "connectionId": "orc-fixed",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "1900-01-01"
+          }
+        ],
+        "limit": 100
+      },
+      "originalRequestPreservedSeparately": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "1900-01-01"
+          }
+        ],
+        "limit": 100
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_2b4ec0ff-05d3-486e-a8a8-4cb97e4e17f0"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 100
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "1900-01-01"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 1715.62
+      },
+      "oracleError": "RuntimeError: Local oracle failed; transport return code 1",
+      "verdict": "FAIL"
+    }
+  ]
+}

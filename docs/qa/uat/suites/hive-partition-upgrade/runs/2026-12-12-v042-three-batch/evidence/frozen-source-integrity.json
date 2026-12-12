@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-12T02:18:32.806302+00:00",
+  "sources": [
+    {
+      "group": "hive-regression",
+      "sourceRelativePath": "20261210-zhangxingchen-Hive分区无度量明细回归题集/cases.jsonl",
+      "sha256": "6e7b579c2c18db381858a18390b47577e5d8e3065107c413b0da4f58a2054b6f",
+      "shaMatches": true,
+      "originalCount": 13,
+      "frozenCount": 13,
+      "objectsAndOrderMatch": true
+    },
+    {
+      "group": "hezhou-scenarios",
+      "sourceRelativePath": "20261210-zhangxingchen-hezhou用户LUCY017复现/cases/scenarios.jsonl",
+      "sha256": "6f73c9c0e46c7cadec2ba6b906c0e6c2c3f87473100a0bed52bf9072a59dc337",
+      "shaMatches": true,
+      "originalCount": 14,
+      "frozenCount": 14,
+      "objectsAndOrderMatch": true
+    },
+    {
+      "group": "detail-api-golden",
+      "sourceRelativePath": "20261210-zhangxingchen-hezhou用户LUCY017复现/明细API黄金题集/原始归档/cases.json",
+      "sha256": "00a2a3eb2ab91b0cc50a45924322b4f8f2c5790595b6dc3f2e244bcca77f72d6",
+      "shaMatches": true,
+      "originalCount": 20,
+      "frozenCount": 20,
+      "objectsAndOrderMatch": true
+    }
+  ],
+  "verdict": "PASS"
+}

@@ -404,6 +404,8 @@
 |---|---|
 | `governance/release-ci.md` | Release CI 与 KTX 升级 gate |
 | `governance/version-matrix.md` | 支持的运行时与兼容性矩阵 |
+| [0.42客户Skill与语义规范探查](reviews/2026-12-12-v042-customer-skill-semantic-audit.md) | 作者包资产、分区明细指导差距与联合复验建议；静态探查不替代运行UAT |
+| [0.42 Hive／hezhou checklist](releases/v0.42.0-hezhou-regression-checklist.md) | 发布必需47题＋20检查，全部通过或逐项委托人审批；结果以测试台及跑次为准 |
 | `releases/README.md` | **发版台账**：逐版本机器可读记录（版本 → tag → 提交 → 交付物 → 门禁执行情况与未执行原因）；判断客户是否在跑新版本以构建提交为准，不比较产品版本号 |
 | `governance/database-support-matrix.md` | 数据库支持矩阵：各数据库类型的支持状态、判定证据、已知协议差异与更新规则（状态唯一真源） |
 | `governance/test-layers-and-release-gates.md` | Runtime/platform/business eval gate 分层；索引 E2E 测试集 |

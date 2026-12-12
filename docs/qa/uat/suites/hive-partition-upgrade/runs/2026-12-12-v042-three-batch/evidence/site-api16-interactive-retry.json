@@ -1,0 +1,774 @@
+{
+  "key": "detail-api-golden/API-16",
+  "identity": "interactive",
+  "retryOf": "site-canonical-binding-67.json#detail-api-golden/API-16/interactive",
+  "reasonForRetry": "Independent oracle was rejected by Doris system memory low watermark; no data/config/image/resource settings changed",
+  "response": {
+    "http": 200,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"next_step\": {\"kind\": \"empty_result\", \"summary\": \"本次查询返回 0 行事实数据。\", \"query\": {\"connectionId\": \"hive-1\", \"sourceName\": \"ods_ocpx_statistics\", \"dimensions\": [{\"field\": \"ods_ocpx_statistics.source_uri\"}, {\"field\": \"ods_ocpx_statistics.account_id\"}, {\"field\": \"ods_ocpx_statistics.account_name\"}, {\"field\": \"ods_ocpx_statistics.campaign_id\"}, {\"field\": \"ods_ocpx_statistics.campaign_name\"}, {\"field\": \"ods_ocpx_statistics.group_id\"}, {\"field\": \"ods_ocpx_statistics.group_name\"}, {\"field\": \"ods_ocpx_statistics.creative_id\"}, {\"field\": \"ods_ocpx_statistics.creative_name\"}, {\"field\": \"ods_ocpx_statistics.word_id\"}, {\"field\": \"ods_ocpx_statistics.element_info\"}, {\"field\": \"ods_ocpx_statistics.media_type\"}, {\"field\": \"ods_ocpx_statistics.placement_type\"}, {\"field\": \"ods_ocpx_statistics.app_id\"}, {\"field\": \"ods_ocpx_statistics.channel\"}, {\"field\": \"ods_ocpx_statistics.click_id\"}, {\"field\": \"ods_ocpx_statistics.click_time\"}, {\"field\": \"ods_ocpx_statistics.callback\"}, {\"field\": \"ods_ocpx_statistics.request_id\"}, {\"field\": \"ods_ocpx_statistics.action_type\"}], \"filters\": {\"kind\": \"list\", \"count\": 1, \"items\": [{\"kind\": \"structured\", \"field\": \"ods_ocpx_statistics.stat_date\", \"op\": \"in\", \"valueCount\": 1}]}}, \"suggestions\": [\"放宽过滤条件（公司 / 产品线 / 时间范围）后重查\", \"确认目标期间落在该 source 的数据可用周期内\", \"确认问题的时间粒度与该 source 的粒度一致\"], \"next_tools\": [\"lucy_read_source\", \"lucy_freshness\"], \"hint\": \"在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。\"}, \"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"ods.ods_ocpx_statistics\", \"display\": \"hive-1.ods.ods_ocpx_statistics\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"ods_ocpx_statistics.source_uri\", \"ods_ocpx_statistics.account_id\", \"ods_ocpx_statistics.account_name\", \"ods_ocpx_statistics.campaign_id\", \"ods_ocpx_statistics.campaign_name\", \"ods_ocpx_statistics.group_id\", \"ods_ocpx_statistics.group_name\", \"ods_ocpx_statistics.creative_id\", \"ods_ocpx_statistics.creative_name\", \"ods_ocpx_statistics.word_id\", \"ods_ocpx_statistics.element_info\", \"ods_ocpx_statistics.media_type\", \"ods_ocpx_statistics.placement_type\", \"ods_ocpx_statistics.app_id\", \"ods_ocpx_statistics.channel\", \"ods_ocpx_statistics.click_id\", \"ods_ocpx_statistics.click_time\", \"ods_ocpx_statistics.callback\", \"ods_ocpx_statistics.request_id\", \"ods_ocpx_statistics.action_type\", \"ods_ocpx_statistics.ext_info\", \"ods_ocpx_statistics.deeplink\", \"ods_ocpx_statistics.oaid\", \"ods_ocpx_statistics.oaid_md5\", \"ods_ocpx_statistics.android_id\", \"ods_ocpx_statistics.androidid_md5\", \"ods_ocpx_statistics.imei\", \"ods_ocpx_statistics.imei_md5\", \"ods_ocpx_statistics.idfa\", \"ods_ocpx_statistics.idfa_md5\", \"ods_ocpx_statistics.caid\", \"ods_ocpx_statistics.ip\", \"ods_ocpx_statistics.os_type\", \"ods_ocpx_statistics.os_version\", \"ods_ocpx_statistics.ua\", \"ods_ocpx_statistics.stat_date\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"ods_ocpx_statistics.stat_date\", \"op\": \"in\", \"valueRedacted\": true, \"valueLength\": 21}], \"systemConstraints\": [], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 10, \"effectiveLimit\": 10, \"maxLimit\": 1000, \"workloadClass\": \"interactive\", \"clamped\": false, \"returnedRows\": 0, \"mayHaveMore\": false}, \"carriers\": {\"structuredContent\": \"projected\"}}, \"connectionId\": \"hive-1\", \"dialect\": \"mysql\", \"headers\": [\"source_uri\", \"account_id\", \"account_name\", \"campaign_id\", \"campaign_name\", \"group_id\", \"group_name\", \"creative_id\", \"creative_name\", \"word_id\", \"element_info\", \"media_type\", \"placement_type\", \"app_id\", \"channel\", \"click_id\", \"click_time\", \"callback\", \"request_id\", \"action_type\", \"ext_info\", \"deeplink\", \"oaid\", \"oaid_md5\", \"android_id\", \"androidid_md5\", \"imei\", \"imei_md5\", \"idfa\", \"idfa_md5\", \"caid\", \"ip\", \"os_type\", \"os_version\", \"ua\", \"stat_date\"], \"rowsSummary\": {\"count\": 0, \"sha256\": \"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\"}, \"totalRows\": 0, \"sql\": \"SELECT ods_ocpx_statistics.stat_date AS stat_date, ods_ocpx_statistics.click_id AS click_id, ods_ocpx_statistics.request_id AS request_id, ods_ocpx_statistics.source_uri AS source_uri, ods_ocpx_statistics.account_id AS account_id, ods_ocpx_statistics.account_name AS account_name, ods_ocpx_statistics.campaign_id AS campaign_id, ods_ocpx_statistics.campaign_name AS campaign_name, ods_ocpx_statistics.group_id AS group_id, ods_ocpx_statistics.group_name AS group_name, ods_ocpx_statistics.creative_id AS creative_id, ods_ocpx_statistics.creative_name AS creative_name, ods_ocpx_statistics.word_id AS word_id, ods_ocpx_statistics.element_info AS element_info, ods_ocpx_statistics.media_type AS media_type, ods_ocpx_statistics.placement_type AS placement_type, ods_ocpx_statistics.app_id AS app_id, ods_ocpx_statistics.channel AS channel, ods_ocpx_statistics.click_time AS click_time, ods_ocpx_statistics.callback AS callback, ods_ocpx_statistics.action_type AS action_type, ods_ocpx_statistics.ext_info AS ext_info, ods_ocpx_statistics.deeplink AS deeplink, ods_ocpx_statistics.oaid AS oaid, ods_ocpx_statistics.oaid_md5 AS oaid_md5, ods_ocpx_statistics.android_id AS android_id, ods_ocpx_statistics.androidid_md5 AS androidid_md5, ods_ocpx_statistics.imei AS imei, ods_ocpx_statistics.imei_md5 AS imei_md5, ods_ocpx_statistics.idfa AS idfa, ods_ocpx_statistics.idfa_md5 AS idfa_md5, ods_ocpx_statistics.caid AS caid, ods_ocpx_statistics.ip AS ip, ods_ocpx_statistics.os_type AS os_type, ods_ocpx_statistics.os_version AS os_version, ods_ocpx_statistics.ua AS ua, COUNT(ods_ocpx_statistics.stat_date) AS _lucy_detail_count FROM ods.ods_ocpx_statistics AS ods_ocpx_statistics WHERE ods_ocpx_statistics.stat_date IN ('2026-12-08', '2026-12-09') GROUP BY ods_ocpx_statistics.stat_date, ods_ocpx_statistics.click_id, ods_ocpx_statistics.request_id, ods_ocpx_statistics.source_uri, ods_ocpx_statistics.account_id, ods_ocpx_statistics.account_name, ods_ocpx_statistics.campaign_id, ods_ocpx_statistics.campaign_name, ods_ocpx_statistics.group_id, ods_ocpx_statistics.group_name, ods_ocpx_statistics.creative_id, ods_ocpx_statistics.creative_name, ods_ocpx_statistics.word_id, ods_ocpx_statistics.element_info, ods_ocpx_statistics.media_type, ods_ocpx_statistics.placement_type, ods_ocpx_statistics.app_id, ods_ocpx_statistics.channel, ods_ocpx_statistics.click_time, ods_ocpx_statistics.callback, ods_ocpx_statistics.action_type, ods_ocpx_statistics.ext_info, ods_ocpx_statistics.deeplink, ods_ocpx_statistics.oaid, ods_ocpx_statistics.oaid_md5, ods_ocpx_statistics.android_id, ods_ocpx_statistics.androidid_md5, ods_ocpx_statistics.imei, ods_ocpx_statistics.imei_md5, ods_ocpx_statistics.idfa, ods_ocpx_statistics.idfa_md5, ods_ocpx_statistics.caid, ods_ocpx_statistics.ip, ods_ocpx_statistics.os_type, ods_ocpx_statistics.os_version, ods_ocpx_statistics.ua ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 LIMIT 10\"}"
+          }
+        ],
+        "structuredContent": {
+          "next_step": {
+            "kind": "empty_result",
+            "summary": "本次查询返回 0 行事实数据。",
+            "query": {
+              "connectionId": "hive-1",
+              "sourceName": "ods_ocpx_statistics",
+              "dimensions": [
+                {
+                  "field": "ods_ocpx_statistics.source_uri"
+                },
+                {
+                  "field": "ods_ocpx_statistics.account_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.account_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.campaign_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.campaign_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.group_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.group_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.creative_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.creative_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.word_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.element_info"
+                },
+                {
+                  "field": "ods_ocpx_statistics.media_type"
+                },
+                {
+                  "field": "ods_ocpx_statistics.placement_type"
+                },
+                {
+                  "field": "ods_ocpx_statistics.app_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.channel"
+                },
+                {
+                  "field": "ods_ocpx_statistics.click_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.click_time"
+                },
+                {
+                  "field": "ods_ocpx_statistics.callback"
+                },
+                {
+                  "field": "ods_ocpx_statistics.request_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.action_type"
+                }
+              ],
+              "filters": {
+                "kind": "list",
+                "count": 1,
+                "items": [
+                  {
+                    "kind": "structured",
+                    "field": "ods_ocpx_statistics.stat_date",
+                    "op": "in",
+                    "valueCount": 1
+                  }
+                ]
+              }
+            },
+            "suggestions": [
+              "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+              "确认目标期间落在该 source 的数据可用周期内",
+              "确认问题的时间粒度与该 source 的粒度一致"
+            ],
+            "next_tools": [
+              "lucy_read_source",
+              "lucy_freshness"
+            ],
+            "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+          },
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "hive-1",
+                "schema": "ods",
+                "sourceName": "ods_ocpx_statistics",
+                "table": "ods.ods_ocpx_statistics",
+                "display": "hive-1.ods.ods_ocpx_statistics"
+              }
+            ],
+            "caliber": {
+              "measures": [],
+              "dimensions": [
+                "ods_ocpx_statistics.source_uri",
+                "ods_ocpx_statistics.account_id",
+                "ods_ocpx_statistics.account_name",
+                "ods_ocpx_statistics.campaign_id",
+                "ods_ocpx_statistics.campaign_name",
+                "ods_ocpx_statistics.group_id",
+                "ods_ocpx_statistics.group_name",
+                "ods_ocpx_statistics.creative_id",
+                "ods_ocpx_statistics.creative_name",
+                "ods_ocpx_statistics.word_id",
+                "ods_ocpx_statistics.element_info",
+                "ods_ocpx_statistics.media_type",
+                "ods_ocpx_statistics.placement_type",
+                "ods_ocpx_statistics.app_id",
+                "ods_ocpx_statistics.channel",
+                "ods_ocpx_statistics.click_id",
+                "ods_ocpx_statistics.click_time",
+                "ods_ocpx_statistics.callback",
+                "ods_ocpx_statistics.request_id",
+                "ods_ocpx_statistics.action_type",
+                "ods_ocpx_statistics.ext_info",
+                "ods_ocpx_statistics.deeplink",
+                "ods_ocpx_statistics.oaid",
+                "ods_ocpx_statistics.oaid_md5",
+                "ods_ocpx_statistics.android_id",
+                "ods_ocpx_statistics.androidid_md5",
+                "ods_ocpx_statistics.imei",
+                "ods_ocpx_statistics.imei_md5",
+                "ods_ocpx_statistics.idfa",
+                "ods_ocpx_statistics.idfa_md5",
+                "ods_ocpx_statistics.caid",
+                "ods_ocpx_statistics.ip",
+                "ods_ocpx_statistics.os_type",
+                "ods_ocpx_statistics.os_version",
+                "ods_ocpx_statistics.ua",
+                "ods_ocpx_statistics.stat_date"
+              ],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [
+                {
+                  "form": "structured",
+                  "field": "ods_ocpx_statistics.stat_date",
+                  "op": "in",
+                  "valueRedacted": true,
+                  "valueLength": 21
+                }
+              ],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "rowCap": {
+              "requestedLimit": 10,
+              "effectiveLimit": 10,
+              "maxLimit": 1000,
+              "workloadClass": "interactive",
+              "clamped": false,
+              "returnedRows": 0,
+              "mayHaveMore": false
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "hive-1",
+          "dialect": "mysql",
+          "headers": [
+            "source_uri",
+            "account_id",
+            "account_name",
+            "campaign_id",
+            "campaign_name",
+            "group_id",
+            "group_name",
+            "creative_id",
+            "creative_name",
+            "word_id",
+            "element_info",
+            "media_type",
+            "placement_type",
+            "app_id",
+            "channel",
+            "click_id",
+            "click_time",
+            "callback",
+            "request_id",
+            "action_type",
+            "ext_info",
+            "deeplink",
+            "oaid",
+            "oaid_md5",
+            "android_id",
+            "androidid_md5",
+            "imei",
+            "imei_md5",
+            "idfa",
+            "idfa_md5",
+            "caid",
+            "ip",
+            "os_type",
+            "os_version",
+            "ua",
+            "stat_date"
+          ],
+          "rowsSummary": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          "totalRows": 0,
+          "sql": "SELECT ods_ocpx_statistics.stat_date AS stat_date, ods_ocpx_statistics.click_id AS click_id, ods_ocpx_statistics.request_id AS request_id, ods_ocpx_statistics.source_uri AS source_uri, ods_ocpx_statistics.account_id AS account_id, ods_ocpx_statistics.account_name AS account_name, ods_ocpx_statistics.campaign_id AS campaign_id, ods_ocpx_statistics.campaign_name AS campaign_name, ods_ocpx_statistics.group_id AS group_id, ods_ocpx_statistics.group_name AS group_name, ods_ocpx_statistics.creative_id AS creative_id, ods_ocpx_statistics.creative_name AS creative_name, ods_ocpx_statistics.word_id AS word_id, ods_ocpx_statistics.element_info AS element_info, ods_ocpx_statistics.media_type AS media_type, ods_ocpx_statistics.placement_type AS placement_type, ods_ocpx_statistics.app_id AS app_id, ods_ocpx_statistics.channel AS channel, ods_ocpx_statistics.click_time AS click_time, ods_ocpx_statistics.callback AS callback, ods_ocpx_statistics.action_type AS action_type, ods_ocpx_statistics.ext_info AS ext_info, ods_ocpx_statistics.deeplink AS deeplink, ods_ocpx_statistics.oaid AS oaid, ods_ocpx_statistics.oaid_md5 AS oaid_md5, ods_ocpx_statistics.android_id AS android_id, ods_ocpx_statistics.androidid_md5 AS androidid_md5, ods_ocpx_statistics.imei AS imei, ods_ocpx_statistics.imei_md5 AS imei_md5, ods_ocpx_statistics.idfa AS idfa, ods_ocpx_statistics.idfa_md5 AS idfa_md5, ods_ocpx_statistics.caid AS caid, ods_ocpx_statistics.ip AS ip, ods_ocpx_statistics.os_type AS os_type, ods_ocpx_statistics.os_version AS os_version, ods_ocpx_statistics.ua AS ua, COUNT(ods_ocpx_statistics.stat_date) AS _lucy_detail_count FROM ods.ods_ocpx_statistics AS ods_ocpx_statistics WHERE ods_ocpx_statistics.stat_date IN ('2026-12-08', '2026-12-09') GROUP BY ods_ocpx_statistics.stat_date, ods_ocpx_statistics.click_id, ods_ocpx_statistics.request_id, ods_ocpx_statistics.source_uri, ods_ocpx_statistics.account_id, ods_ocpx_statistics.account_name, ods_ocpx_statistics.campaign_id, ods_ocpx_statistics.campaign_name, ods_ocpx_statistics.group_id, ods_ocpx_statistics.group_name, ods_ocpx_statistics.creative_id, ods_ocpx_statistics.creative_name, ods_ocpx_statistics.word_id, ods_ocpx_statistics.element_info, ods_ocpx_statistics.media_type, ods_ocpx_statistics.placement_type, ods_ocpx_statistics.app_id, ods_ocpx_statistics.channel, ods_ocpx_statistics.click_time, ods_ocpx_statistics.callback, ods_ocpx_statistics.action_type, ods_ocpx_statistics.ext_info, ods_ocpx_statistics.deeplink, ods_ocpx_statistics.oaid, ods_ocpx_statistics.oaid_md5, ods_ocpx_statistics.android_id, ods_ocpx_statistics.androidid_md5, ods_ocpx_statistics.imei, ods_ocpx_statistics.imei_md5, ods_ocpx_statistics.idfa, ods_ocpx_statistics.idfa_md5, ods_ocpx_statistics.caid, ods_ocpx_statistics.ip, ods_ocpx_statistics.os_type, ods_ocpx_statistics.os_version, ods_ocpx_statistics.ua ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 LIMIT 10"
+        },
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "hive-1",
+                "schema": "ods",
+                "sourceName": "ods_ocpx_statistics",
+                "physicalTable": "ods.ods_ocpx_statistics",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 10
+            },
+            "result": {
+              "rowCount": 0,
+              "columnCount": 36,
+              "truncated": false
+            },
+            "next_step": {
+              "kind": "empty_result",
+              "summary": "本次查询返回 0 行事实数据。",
+              "query": {
+                "connectionId": "hive-1",
+                "sourceName": "ods_ocpx_statistics",
+                "dimensions": [
+                  {
+                    "field": "ods_ocpx_statistics.source_uri"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.account_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.account_name"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.campaign_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.campaign_name"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.group_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.group_name"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.creative_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.creative_name"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.word_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.element_info"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.media_type"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.placement_type"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.app_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.channel"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.click_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.click_time"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.callback"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.request_id"
+                  },
+                  {
+                    "field": "ods_ocpx_statistics.action_type"
+                  }
+                ],
+                "filters": {
+                  "kind": "list",
+                  "count": 1,
+                  "items": [
+                    {
+                      "kind": "structured",
+                      "field": "ods_ocpx_statistics.stat_date",
+                      "op": "in",
+                      "valueCount": 1
+                    }
+                  ]
+                }
+              },
+              "suggestions": [
+                "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                "确认目标期间落在该 source 的数据可用周期内",
+                "确认问题的时间粒度与该 source 的粒度一致"
+              ],
+              "next_tools": [
+                "lucy_read_source",
+                "lucy_freshness"
+              ],
+              "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+            },
+            "detailMode": {
+              "adapted": true,
+              "mode": "grain_row_projection",
+              "reason": "ktx_requires_non_empty_measures",
+              "anchorField": "ods_ocpx_statistics.stat_date",
+              "injectedMeasure": {
+                "expr": "count(ods_ocpx_statistics.stat_date)",
+                "name": "_lucy_detail_count"
+              },
+              "grainFields": [
+                "ods_ocpx_statistics.stat_date",
+                "ods_ocpx_statistics.click_id",
+                "ods_ocpx_statistics.request_id"
+              ],
+              "expandedDimensions": [
+                "ods_ocpx_statistics.stat_date",
+                "ods_ocpx_statistics.click_id",
+                "ods_ocpx_statistics.request_id",
+                "ods_ocpx_statistics.source_uri",
+                "ods_ocpx_statistics.account_id",
+                "ods_ocpx_statistics.account_name",
+                "ods_ocpx_statistics.campaign_id",
+                "ods_ocpx_statistics.campaign_name",
+                "ods_ocpx_statistics.group_id",
+                "ods_ocpx_statistics.group_name",
+                "ods_ocpx_statistics.creative_id",
+                "ods_ocpx_statistics.creative_name",
+                "ods_ocpx_statistics.word_id",
+                "ods_ocpx_statistics.element_info",
+                "ods_ocpx_statistics.media_type",
+                "ods_ocpx_statistics.placement_type",
+                "ods_ocpx_statistics.app_id",
+                "ods_ocpx_statistics.channel",
+                "ods_ocpx_statistics.click_time",
+                "ods_ocpx_statistics.callback",
+                "ods_ocpx_statistics.action_type",
+                "ods_ocpx_statistics.ext_info",
+                "ods_ocpx_statistics.deeplink",
+                "ods_ocpx_statistics.oaid",
+                "ods_ocpx_statistics.oaid_md5",
+                "ods_ocpx_statistics.android_id",
+                "ods_ocpx_statistics.androidid_md5",
+                "ods_ocpx_statistics.imei",
+                "ods_ocpx_statistics.imei_md5",
+                "ods_ocpx_statistics.idfa",
+                "ods_ocpx_statistics.idfa_md5",
+                "ods_ocpx_statistics.caid",
+                "ods_ocpx_statistics.ip",
+                "ods_ocpx_statistics.os_type",
+                "ods_ocpx_statistics.os_version",
+                "ods_ocpx_statistics.ua"
+              ],
+              "grainOrigin": "governed_overlay",
+              "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+            },
+            "provenance": {
+              "connectionId": "hive-1",
+              "sourceName": "ods_ocpx_statistics",
+              "measures": null,
+              "dimensions": [
+                {
+                  "field": "ods_ocpx_statistics.source_uri"
+                },
+                {
+                  "field": "ods_ocpx_statistics.account_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.account_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.campaign_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.campaign_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.group_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.group_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.creative_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.creative_name"
+                },
+                {
+                  "field": "ods_ocpx_statistics.word_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.element_info"
+                },
+                {
+                  "field": "ods_ocpx_statistics.media_type"
+                },
+                {
+                  "field": "ods_ocpx_statistics.placement_type"
+                },
+                {
+                  "field": "ods_ocpx_statistics.app_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.channel"
+                },
+                {
+                  "field": "ods_ocpx_statistics.click_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.click_time"
+                },
+                {
+                  "field": "ods_ocpx_statistics.callback"
+                },
+                {
+                  "field": "ods_ocpx_statistics.request_id"
+                },
+                {
+                  "field": "ods_ocpx_statistics.action_type"
+                }
+              ],
+              "filters": [
+                {
+                  "field": "ods_ocpx_statistics.stat_date",
+                  "op": "in",
+                  "value": [
+                    "2026-12-08",
+                    "2026-12-09"
+                  ]
+                }
+              ],
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "hive-1",
+                  "schema": "ods",
+                  "sourceName": "ods_ocpx_statistics",
+                  "table": "ods.ods_ocpx_statistics",
+                  "display": "hive-1.ods.ods_ocpx_statistics"
+                }
+              ],
+              "caliber": {
+                "measures": [],
+                "dimensions": [
+                  "ods_ocpx_statistics.source_uri",
+                  "ods_ocpx_statistics.account_id",
+                  "ods_ocpx_statistics.account_name",
+                  "ods_ocpx_statistics.campaign_id",
+                  "ods_ocpx_statistics.campaign_name",
+                  "ods_ocpx_statistics.group_id",
+                  "ods_ocpx_statistics.group_name",
+                  "ods_ocpx_statistics.creative_id",
+                  "ods_ocpx_statistics.creative_name",
+                  "ods_ocpx_statistics.word_id",
+                  "ods_ocpx_statistics.element_info",
+                  "ods_ocpx_statistics.media_type",
+                  "ods_ocpx_statistics.placement_type",
+                  "ods_ocpx_statistics.app_id",
+                  "ods_ocpx_statistics.channel",
+                  "ods_ocpx_statistics.click_id",
+                  "ods_ocpx_statistics.click_time",
+                  "ods_ocpx_statistics.callback",
+                  "ods_ocpx_statistics.request_id",
+                  "ods_ocpx_statistics.action_type",
+                  "ods_ocpx_statistics.ext_info",
+                  "ods_ocpx_statistics.deeplink",
+                  "ods_ocpx_statistics.oaid",
+                  "ods_ocpx_statistics.oaid_md5",
+                  "ods_ocpx_statistics.android_id",
+                  "ods_ocpx_statistics.androidid_md5",
+                  "ods_ocpx_statistics.imei",
+                  "ods_ocpx_statistics.imei_md5",
+                  "ods_ocpx_statistics.idfa",
+                  "ods_ocpx_statistics.idfa_md5",
+                  "ods_ocpx_statistics.caid",
+                  "ods_ocpx_statistics.ip",
+                  "ods_ocpx_statistics.os_type",
+                  "ods_ocpx_statistics.os_version",
+                  "ods_ocpx_statistics.ua",
+                  "ods_ocpx_statistics.stat_date"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [
+                  {
+                    "form": "structured",
+                    "field": "ods_ocpx_statistics.stat_date",
+                    "op": "in",
+                    "valueRedacted": true,
+                    "valueLength": 21
+                  }
+                ],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "rowCap": {
+                "requestedLimit": 10,
+                "effectiveLimit": 10,
+                "maxLimit": 1000,
+                "workloadClass": "interactive",
+                "clamped": false,
+                "returnedRows": 0,
+                "mayHaveMore": false
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 4
+    },
+    "ms": 7143.58
+  },
+  "verdict": "PASS",
+  "comparison": {
+    "headersMatch": true,
+    "actualIsOracleMultisetSubset": true,
+    "fullMultisetEqual": true,
+    "actualSummary": {
+      "rowCount": 0,
+      "columnCount": 36,
+      "headers": [
+        "source_uri",
+        "account_id",
+        "account_name",
+        "campaign_id",
+        "campaign_name",
+        "group_id",
+        "group_name",
+        "creative_id",
+        "creative_name",
+        "word_id",
+        "element_info",
+        "media_type",
+        "placement_type",
+        "app_id",
+        "channel",
+        "click_id",
+        "click_time",
+        "callback",
+        "request_id",
+        "action_type",
+        "ext_info",
+        "deeplink",
+        "oaid",
+        "oaid_md5",
+        "android_id",
+        "androidid_md5",
+        "imei",
+        "imei_md5",
+        "idfa",
+        "idfa_md5",
+        "caid",
+        "ip",
+        "os_type",
+        "os_version",
+        "ua",
+        "stat_date"
+      ],
+      "rowWidthsValid": true,
+      "canonicalization": "typed-cell-v2/date-wire-normalized/null-distinct/duplicate-preserving",
+      "multisetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duplicateRows": 0,
+      "nullCounts": {
+        "source_uri": 0,
+        "account_id": 0,
+        "account_name": 0,
+        "campaign_id": 0,
+        "campaign_name": 0,
+        "group_id": 0,
+        "group_name": 0,
+        "creative_id": 0,
+        "creative_name": 0,
+        "word_id": 0,
+        "element_info": 0,
+        "media_type": 0,
+        "placement_type": 0,
+        "app_id": 0,
+        "channel": 0,
+        "click_id": 0,
+        "click_time": 0,
+        "callback": 0,
+        "request_id": 0,
+        "action_type": 0,
+        "ext_info": 0,
+        "deeplink": 0,
+        "oaid": 0,
+        "oaid_md5": 0,
+        "android_id": 0,
+        "androidid_md5": 0,
+        "imei": 0,
+        "imei_md5": 0,
+        "idfa": 0,
+        "idfa_md5": 0,
+        "caid": 0,
+        "ip": 0,
+        "os_type": 0,
+        "os_version": 0,
+        "ua": 0,
+        "stat_date": 0
+      },
+      "partitionCounts": {},
+      "rawRowsPersisted": false
+    },
+    "oracleSummary": {
+      "rowCount": 0,
+      "columnCount": 36,
+      "headers": [
+        "source_uri",
+        "account_id",
+        "account_name",
+        "campaign_id",
+        "campaign_name",
+        "group_id",
+        "group_name",
+        "creative_id",
+        "creative_name",
+        "word_id",
+        "element_info",
+        "media_type",
+        "placement_type",
+        "app_id",
+        "channel",
+        "click_id",
+        "click_time",
+        "callback",
+        "request_id",
+        "action_type",
+        "ext_info",
+        "deeplink",
+        "oaid",
+        "oaid_md5",
+        "android_id",
+        "androidid_md5",
+        "imei",
+        "imei_md5",
+        "idfa",
+        "idfa_md5",
+        "caid",
+        "ip",
+        "os_type",
+        "os_version",
+        "ua",
+        "stat_date"
+      ],
+      "rowWidthsValid": true,
+      "canonicalization": "typed-cell-v2/date-wire-normalized/null-distinct/duplicate-preserving",
+      "multisetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "duplicateRows": 0,
+      "nullCounts": {
+        "source_uri": 0,
+        "account_id": 0,
+        "account_name": 0,
+        "campaign_id": 0,
+        "campaign_name": 0,
+        "group_id": 0,
+        "group_name": 0,
+        "creative_id": 0,
+        "creative_name": 0,
+        "word_id": 0,
+        "element_info": 0,
+        "media_type": 0,
+        "placement_type": 0,
+        "app_id": 0,
+        "channel": 0,
+        "click_id": 0,
+        "click_time": 0,
+        "callback": 0,
+        "request_id": 0,
+        "action_type": 0,
+        "ext_info": 0,
+        "deeplink": 0,
+        "oaid": 0,
+        "oaid_md5": 0,
+        "android_id": 0,
+        "androidid_md5": 0,
+        "imei": 0,
+        "imei_md5": 0,
+        "idfa": 0,
+        "idfa_md5": 0,
+        "caid": 0,
+        "ip": 0,
+        "os_type": 0,
+        "os_version": 0,
+        "ua": 0,
+        "stat_date": 0
+      },
+      "partitionCounts": {},
+      "rawRowsPersisted": false
+    }
+  },
+  "oracleMs": 134.8
+}

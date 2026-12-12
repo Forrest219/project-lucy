@@ -1,0 +1,70 @@
+{
+  "recordedAt": "2026-12-12",
+  "scope": "Documentation and ledger verification; does not change functional UAT FAIL",
+  "checks": [
+    {
+      "name": "release-ledger",
+      "cmd": "npm run lint:release-ledger",
+      "chunk_id": "69fe90",
+      "wall_time_seconds": 0.609663208,
+      "exit_code": 0,
+      "original_token_count": 41,
+      "output": "\n> project-lucy-eval@0.42.0 lint:release-ledger\n> node scripts/release/release-ledger.mjs\n\n[release-ledger] OK every released product version has a traceable entry\n"
+    },
+    {
+      "name": "e2e-ledger",
+      "cmd": "npm run lint:e2e-ledger",
+      "chunk_id": "85f225",
+      "wall_time_seconds": 0.297233292,
+      "exit_code": 0,
+      "original_token_count": 31,
+      "output": "\n> project-lucy-eval@0.42.0 lint:e2e-ledger\n> node scripts/uat/check-e2e-ledger.mjs\n\n[e2e-ledger] 勾连行 159；违规 0\n"
+    },
+    {
+      "name": "uat-verdict",
+      "cmd": "npm run lint:uat-verdict",
+      "chunk_id": "7c528e",
+      "wall_time_seconds": 0.295587208,
+      "exit_code": 0,
+      "original_token_count": 1488,
+      "output": "\n> project-lucy-eval@0.42.0 lint:uat-verdict\n> node scripts/lint/uat-verdict-gate.mjs\n\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY-AUTO — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-AGENT-ROSTER-SUMMARY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BEGIN-ZERO-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UPGRADE-COMPATIBILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CALIBER-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-FIELD-EXPOSURE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ANSWER-VERIFIABILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-EMPTY-NEXT-STEP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CATALOG-SEMANTICS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-CATALOG-SCAN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ACCESS-MAP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-PERF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-EVENT-LOOP-RELIEF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-COPY-FAKE-SUCCESS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUTTON-FEEDBACK — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP-SANKEY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CONTEXT-CONTENT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-OPS-CONCEPTS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-OPS-CONCEPTS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROW-POLICY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-SWEEP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-LARGE-SCHEMA — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-QUESTION-BUDGET — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BUDGET-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUDGET-AUDIT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UX-RESILIENCE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-OPEN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-READYZ-MCP-LISTEN — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict] 套件行 134；strict 违规 0；legacy 告警 37 — 通过\n"
+    },
+    {
+      "name": "spec-docs",
+      "cmd": "npm run lint:spec-docs",
+      "chunk_id": "37742e",
+      "wall_time_seconds": 0.800349042,
+      "exit_code": 1,
+      "original_token_count": 255,
+      "output": "\n> project-lucy-eval@0.42.0 lint:spec-docs\n> node scripts/lint-spec-docs.mjs\n\nSpec/Plan doc lint FAILED — 以下为新增形态违规（基线外）：\n  docs/backlog/README.md [inventory-stage] REQ-0252 主 Spec 缺失：docs/specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md\n  docs/backlog/README.md [inventory-stage] REQ-0253 主 Spec 缺失：docs/specs/lucy-20261212-delegated-metric-maintenance-spec.md\n\n修法：见 docs/governance/DEVELOPMENT.md「新增 Spec / Plan 的落盘清单」。\n若确认某项为存量豁免而非遗漏，请把它写进 docs/governance/spec-plan-doc-baseline.json 并说明理由 —— 基线只减不增。\n\nWARN — 以下文件尚未被 git 跟踪（未 git add），形态违规不阻塞本工作树；一旦 git add 或提交即转为阻塞项：\n  docs/specs/lucy-20261212-ops-duty-separation-spec.md [index] Spec 未被 docs/README.md 索引登记\n  docs/plans/lucy-20261212-ops-duty-separation-plan.md [index] Plan 未被 docs/plans/README.md 索引登记\n"
+    },
+    {
+      "name": "terminology",
+      "cmd": "npm run lint:terminology",
+      "chunk_id": "c1bf58",
+      "wall_time_seconds": 0.693602334,
+      "exit_code": 0,
+      "original_token_count": 34,
+      "output": "\n> project-lucy-eval@0.42.0 lint:terminology\n> node webui/scripts/lint-terminology.mjs\n\nTerminology lint passed (1414 files scanned).\n"
+    },
+    {
+      "name": "diff-global",
+      "cmd": "git diff --check",
+      "chunk_id": "7a9ff3",
+      "wall_time_seconds": 0.000014709,
+      "exit_code": 2,
+      "original_token_count": 190,
+      "output": "docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md:54: trailing whitespace.\n+1. 复用 [L25-11 现行已关闭功能合同](lucy-20261020-v2p5-semantic-batch-operations-spec.md) 的 FC-01–FC-32；其 G30 已收口为「校验只产报告，不产可发布计划」，**不打开 W-B**。旧审阅退回不是现值，不能据此重开已关闭的 L25-11；须另证明本 MCP 消费路径具备合法 staged 批次与计划，禁止从 check 报告虚构 `validationId`；  \ndocs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md:55: trailing whitespace.\n+2. W-B 与 G31 及其发布消费边界仍按 L25-16 现行定义逐项提交关闭证据；L25-11 的 G30 收口不代替该检查，也不自动解锁 W-B；  \n"
+    },
+    {
+      "name": "diff-task-paths",
+      "cmd": "git diff --check -- docs/README.md docs/backlog/README.md docs/governance/e2e-ledger.md docs/qa/uat/INDEX.md docs/qa/uat/suites/hive-partition-upgrade/suite.md docs/releases/README.md docs/releases/v0.42.0-scope.md docs/releases/v0.42.0.json",
+      "chunk_id": "39a416",
+      "wall_time_seconds": 0.000014917,
+      "exit_code": 0,
+      "original_token_count": 0,
+      "output": ""
+    }
+  ],
+  "unrelatedFailures": "Whole-workspace spec-docs has incomplete REQ-0251/0252/0253 main Spec references; global diff has trailing spaces in an unrelated existing Spec. This task does not modify those other-session files."
+}

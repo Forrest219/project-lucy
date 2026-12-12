@@ -1,0 +1,53 @@
+{
+  "startedAt": "2026-12-12T02:11:58.087720+00:00",
+  "kernelSavedBefore": 262144,
+  "actions": [
+    {
+      "argv": [
+        "docker",
+        "compose",
+        "-p",
+        "lucy-v042-three-batch",
+        "-f",
+        "deploy/compose/docker-compose.v042-three-batch-uat.yml",
+        "--profile",
+        "*",
+        "down",
+        "--remove-orphans"
+      ],
+      "exitCode": 0,
+      "output": " Container lucy-v042-three-batch-lucy-1 Stopping \n Container lucy-v042-three-batch-lucy-1 Stopped \n Container lucy-v042-three-batch-lucy-1 Removing \n Container lucy-v042-three-batch-lucy-1 Removed \n Network lucy-v042-three-batch_default Removing \n Network lucy-v042-three-batch_default Removed \n"
+    },
+    {
+      "argv": [
+        "bash",
+        "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/multi-connection-combination/scripts/02-site.sh",
+        "down"
+      ],
+      "exitCode": 0,
+      "output": ""
+    }
+  ],
+  "volumesRemoved": false,
+  "kernelAfter": 262144,
+  "kernelProbeExitCode": 0,
+  "kernelStateFileRemoved": true,
+  "remainingOwnContainers": [],
+  "userDemoPreserved": true,
+  "userDemoHealthHttp": 200,
+  "retainedVolumes": {
+    "hdfs-data": true,
+    "hive-metastore": true,
+    "hive-metastore-krb": true,
+    "doris-fe-meta": true,
+    "doris-be-data": true,
+    "kerberos-kdc": true,
+    "kerberos-keytabs": true,
+    "mysql-data": true,
+    "lucy-data": true,
+    "lucy-config-export": true,
+    "lucy-v042-three-batch-state-r2": true
+  },
+  "finishedAt": "2026-12-12T02:12:15.699252+00:00",
+  "verdict": "PASS"
+}

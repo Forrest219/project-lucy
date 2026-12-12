@@ -25,6 +25,8 @@
 
 ## 文件
 
+- [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
+
 - `v0.42.0.json` — **预 tag 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。满足 `lint:release-ledger` 对当前 `VERSION=0.42.0` 的可追溯要求，**不**表示已发布或可上线。
 - `v0.42.0-scope.md` — **现行发版范围单**（拉取制）。生产止血快车：`REQ-0149`／`0208`／`0246`＋事故 `0247`；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线；Latest 仍为 `v0.41.1`。
 - `v0.41.1.json`／`v0.41.1-scope.md` — 当前已发布 REQ-0244／REQ-0245 补丁；基于已发布 v0.41.0；具体跑次与提交以台账为准。

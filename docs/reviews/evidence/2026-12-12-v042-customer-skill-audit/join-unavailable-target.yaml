@@ -1,0 +1,36 @@
+{
+  "name": "audit_detail",
+  "table": "audit.audit_detail",
+  "grain": [
+    "dt",
+    "id"
+  ],
+  "columns": [
+    {
+      "name": "dt",
+      "type": "time"
+    },
+    {
+      "name": "id",
+      "type": "number"
+    },
+    {
+      "name": "payload",
+      "type": "string"
+    }
+  ],
+  "measures": [
+    {
+      "name": "row_count",
+      "expr": "count(1)",
+      "description": "行数：表记录数；分区表必须过滤。"
+    }
+  ],
+  "joins": [
+    {
+      "to": "not_present_source",
+      "on": "audit_detail.id = not_present_source.id",
+      "relationship": "many_to_one"
+    }
+  ]
+}

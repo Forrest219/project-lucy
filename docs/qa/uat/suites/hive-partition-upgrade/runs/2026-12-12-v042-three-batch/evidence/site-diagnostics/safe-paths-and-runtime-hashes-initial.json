@@ -1,0 +1,149 @@
+{
+  "capturedAt": "2026-12-12T01:50:11.744Z",
+  "projectRoot": "/data/lucy",
+  "diagnosticKind": "Runtime pure whitelist and guaranteed-rejected direct-function probes; no password file opens",
+  "passwordContentsRead": false,
+  "connections": [
+    {
+      "id": "orc-fixed",
+      "exists": true,
+      "driver": "mysql",
+      "database": "orc_fixture.hezhou_orc_fixed_v1",
+      "catalogScope": {
+        "catalog": "orc_fixture",
+        "database": "hezhou_orc_fixed_v1"
+      },
+      "secretBytesReadByDiagnostic": false,
+      "passwordReferencePath": "/data/lucy/.ktx/secrets/orc-uat-empty-password",
+      "relativePasswordReference": ".ktx/secrets/orc-uat-empty-password",
+      "whitelistedRelativePath": ".ktx/secrets/orc-uat-empty-password",
+      "whitelistAccepted": true,
+      "directConfigFunction": "Not called for accepted paths, to avoid secret-byte reads"
+    },
+    {
+      "id": "hive-jd",
+      "exists": true,
+      "driver": "mysql",
+      "database": "hive_jd.app",
+      "catalogScope": {
+        "catalog": "hive_jd",
+        "database": "app"
+      },
+      "secretBytesReadByDiagnostic": false,
+      "passwordReferencePath": "/fixture-runtime/doris-reader",
+      "relativePasswordReference": "../../fixture-runtime/doris-reader",
+      "whitelistAccepted": false,
+      "whitelistError": {
+        "name": "ForbiddenPathError",
+        "code": "FORBIDDEN_PATH",
+        "message": "Path traversal is not allowed"
+      },
+      "directConfigFunctionError": {
+        "name": "ForbiddenPathError",
+        "code": "FORBIDDEN_PATH",
+        "message": "Path traversal is not allowed"
+      }
+    },
+    {
+      "id": "hive-1",
+      "exists": true,
+      "driver": "mysql",
+      "database": "hive.dw",
+      "catalogScope": {
+        "catalog": "hive",
+        "database": "dw"
+      },
+      "secretBytesReadByDiagnostic": false,
+      "passwordReferencePath": "/fixture-runtime/doris-reader",
+      "relativePasswordReference": "../../fixture-runtime/doris-reader",
+      "whitelistAccepted": false,
+      "whitelistError": {
+        "name": "ForbiddenPathError",
+        "code": "FORBIDDEN_PATH",
+        "message": "Path traversal is not allowed"
+      },
+      "directConfigFunctionError": {
+        "name": "ForbiddenPathError",
+        "code": "FORBIDDEN_PATH",
+        "message": "Path traversal is not allowed"
+      }
+    },
+    {
+      "id": "doris-main",
+      "exists": true,
+      "driver": "mysql",
+      "database": "chatbi",
+      "catalogScope": null,
+      "secretBytesReadByDiagnostic": false,
+      "passwordReferencePath": "/fixture-runtime/doris-reader",
+      "relativePasswordReference": "../../fixture-runtime/doris-reader",
+      "whitelistAccepted": false,
+      "whitelistError": {
+        "name": "ForbiddenPathError",
+        "code": "FORBIDDEN_PATH",
+        "message": "Path traversal is not allowed"
+      },
+      "directConfigFunctionError": {
+        "name": "ForbiddenPathError",
+        "code": "FORBIDDEN_PATH",
+        "message": "Path traversal is not allowed"
+      }
+    }
+  ],
+  "primaryRuntimeFiles": [
+    "webui/server/proxy/detail-fetch-ordinal.ts",
+    "webui/server/proxy/detail-fetch-source.ts",
+    "webui/server/proxy/detail-fetch-source-config.ts",
+    "webui/server/proxy/detail-fetch-frozen-view.ts",
+    "webui/server/proxy/detail-grain.ts",
+    "webui/server/proxy/doris-detail-compile.ts",
+    "webui/server/proxy/mcp-proxy.ts"
+  ],
+  "supportingRuntimeFiles": [
+    "webui/server/fs-safe.ts",
+    "webui/server/catalog-show.ts",
+    "webui/server/catalog-database.ts",
+    "webui/server/proxy/detail-fetch-doris.ts"
+  ],
+  "runtimeSha256": {
+    "webui/server/proxy/detail-fetch-ordinal.ts": "9a21df9234f6fae7c4149f8d7736b68eb502ad0bbe589ed2adb825435a408d2a",
+    "webui/server/proxy/detail-fetch-source.ts": "aae7e2c1f5c881edc0c4f928749b79ea6a9b24e8ffee8a53734b3fd0175d259a",
+    "webui/server/proxy/detail-fetch-source-config.ts": "21ee5b183bd7a868eb201bb03755f7d2b9ec293c9c9d0499484c4243a6793e55",
+    "webui/server/proxy/detail-fetch-frozen-view.ts": "bdc408eb4de4041b84aed306be0973b977c8eceb080d50397f024f0bc38ad4ea",
+    "webui/server/proxy/detail-grain.ts": "6ecb096b2123997a1a24f1a2ab901a10697105274253ea67034f7ff1c5514e55",
+    "webui/server/proxy/doris-detail-compile.ts": "c2b62d0d7e4bbf72e7699a33ae3640a67878a04e3e7e46708e88626c00f513a4",
+    "webui/server/proxy/mcp-proxy.ts": "f9501643d3f4960449903ac3fedb7e1b70d1f1308c816c2be6f35c841b460b6b",
+    "webui/server/fs-safe.ts": "856dcee1e7aaf42f7cf0ea40d671996496c4486f2a35aa7712cb5a6cb7f15aa9",
+    "webui/server/catalog-show.ts": "5db76ca709921a03be64118647978451b09c8fad2f59fc7d26cb180a13a744af",
+    "webui/server/catalog-database.ts": "0e28c7c9df1d909a9778d03d83c8cb269224fa25b0891572d3947499107b4a98",
+    "webui/server/proxy/detail-fetch-doris.ts": "46ab48e35c48368f58b34978d2f2683973ecdec852fc70a26fa8c032523f4ded"
+  },
+  "hostSha256": {
+    "webui/server/proxy/detail-fetch-ordinal.ts": "9a21df9234f6fae7c4149f8d7736b68eb502ad0bbe589ed2adb825435a408d2a",
+    "webui/server/proxy/detail-fetch-source.ts": "aae7e2c1f5c881edc0c4f928749b79ea6a9b24e8ffee8a53734b3fd0175d259a",
+    "webui/server/proxy/detail-fetch-source-config.ts": "21ee5b183bd7a868eb201bb03755f7d2b9ec293c9c9d0499484c4243a6793e55",
+    "webui/server/proxy/detail-fetch-frozen-view.ts": "bdc408eb4de4041b84aed306be0973b977c8eceb080d50397f024f0bc38ad4ea",
+    "webui/server/proxy/detail-grain.ts": "6ecb096b2123997a1a24f1a2ab901a10697105274253ea67034f7ff1c5514e55",
+    "webui/server/proxy/doris-detail-compile.ts": "c2b62d0d7e4bbf72e7699a33ae3640a67878a04e3e7e46708e88626c00f513a4",
+    "webui/server/proxy/mcp-proxy.ts": "ed9110c4214d4a235ab838bd200e33dee8d2513cda28ca37d0720da8008a3381",
+    "webui/server/fs-safe.ts": "856dcee1e7aaf42f7cf0ea40d671996496c4486f2a35aa7712cb5a6cb7f15aa9",
+    "webui/server/catalog-show.ts": "5db76ca709921a03be64118647978451b09c8fad2f59fc7d26cb180a13a744af",
+    "webui/server/catalog-database.ts": "0e28c7c9df1d909a9778d03d83c8cb269224fa25b0891572d3947499107b4a98",
+    "webui/server/proxy/detail-fetch-doris.ts": "46ab48e35c48368f58b34978d2f2683973ecdec852fc70a26fa8c032523f4ded"
+  },
+  "runtimeMatchesAnalyzedHost": {
+    "webui/server/proxy/detail-fetch-ordinal.ts": true,
+    "webui/server/proxy/detail-fetch-source.ts": true,
+    "webui/server/proxy/detail-fetch-source-config.ts": true,
+    "webui/server/proxy/detail-fetch-frozen-view.ts": true,
+    "webui/server/proxy/detail-grain.ts": true,
+    "webui/server/proxy/doris-detail-compile.ts": true,
+    "webui/server/proxy/mcp-proxy.ts": false,
+    "webui/server/fs-safe.ts": true,
+    "webui/server/catalog-show.ts": true,
+    "webui/server/catalog-database.ts": true,
+    "webui/server/proxy/detail-fetch-doris.ts": true
+  },
+  "imageId": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+  "imageTag": "project-lucy:0.42.0-pre-release-6bd7d09e"
+}

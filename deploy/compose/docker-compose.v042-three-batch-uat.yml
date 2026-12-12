@@ -1,0 +1,66 @@
+# Isolated Lucy candidate; retained database stack and source volume stay untouched.
+name: lucy-v042-three-batch
+services:
+  clone:
+    image: project-lucy@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87
+    pull_policy: never
+    user: root
+    entrypoint: [node, /test-scripts/clone-offline.cjs]
+    volumes:
+      - ../../docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/driver:/test-scripts:ro
+      - baseline:/baseline:ro
+      - state:/data/lucy
+    healthcheck:
+      disable: true
+    profiles: [clone]
+  configure:
+    image: project-lucy@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87
+    pull_policy: never
+    user: root
+    entrypoint: [node, /test-scripts/configure-site.cjs, --cases, /test-input/cases.json, --incident-inputs, /test-input/incidents.json, --semantic-export, /original-semantic-export]
+    volumes:
+      - state:/data/lucy
+      - fixture-export:/fixture-runtime:ro
+      - ../../docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/driver:/test-scripts:ro
+      - ../../docs/qa/uat/suites/hive-partition-upgrade/v0.42-frozen-cases.json:/test-input/cases.json:ro
+      - ../../docs/qa/uat/suites/hive-partition-upgrade/v0.42-original-incident-inputs.json:/test-input/incidents.json:ro
+      - ${LUCY_V042_SEMANTIC_EXPORT:?Set original frozen semantic export root}:/original-semantic-export:ro
+    healthcheck:
+      disable: true
+    profiles: [configure]
+    networks: [database-lab]
+  lucy:
+    image: project-lucy@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87
+    pull_policy: never
+    stop_grace_period: 45s
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_CONTENT_ROOT: /data/lucy/config
+      LUCY_TEMPLATE_ROOT: /app/examples/docker-demo/project-template
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      LUCY_PUBLIC_MCP_URL: http://127.0.0.1:57921/mcp
+      LUCY_FROZEN_DETAIL_CONFIG: /data/lucy/.ktx-ui/orc-frozen-config.json
+      KTX_TELEMETRY_DISABLED: "1"
+    ports: ["127.0.0.1:55206:5174", "127.0.0.1:57921:7879"]
+    volumes:
+      - state:/data/lucy
+      - fixture-export:/fixture-runtime:ro
+    networks: [database-lab]
+networks:
+  database-lab:
+    external: true
+    name: doris-hive-mysql-lab
+volumes:
+  baseline:
+    external: true
+    name: lucy-data
+  fixture-export:
+    external: true
+    name: lucy-config-export
+  state:
+    name: lucy-v042-three-batch-state-r2

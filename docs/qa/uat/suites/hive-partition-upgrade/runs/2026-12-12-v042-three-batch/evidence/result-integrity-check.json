@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-12-12T02:18:05.218382+00:00",
+  "frozenOriginalSlots": 47,
+  "matrixUniqueSlots": 47,
+  "allFrozenSlotsPreserved": true,
+  "frozenSha256": "0d78af94029a38747b063626960c6447be551d4fa9f96a3aceef7a14bc3644ce",
+  "crossCheckCount": 20,
+  "crossCheckUniqueIds": 20,
+  "jsonParseFailures": [],
+  "verdict": "PASS"
+}

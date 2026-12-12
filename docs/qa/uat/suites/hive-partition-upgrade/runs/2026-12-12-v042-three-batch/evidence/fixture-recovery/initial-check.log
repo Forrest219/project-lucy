@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/fixture-recovery/restricted-seed-wrapper.py", line 100, in <module>
+    main()
+  File "/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/fixture-recovery/restricted-seed-wrapper.py", line 92, in main
+    module.main()
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 126, in main
+    assert checksum(root+'/'+entry['file'])==entry['sha256'], 'File mismatch'
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 43, in checksum
+    def checksum(path): return hashlib.sha256(hdfs('dfs','-cat',path).stdout).hexdigest()
+  File "/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/fixture-recovery/restricted-seed-wrapper.py", line 68, in restricted_hdfs
+    return original_hdfs(*values, user=user, allowed=allowed)
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 33, in hdfs
+    return run(COMPOSE + ['exec','-T','-e','HADOOP_CONF_DIR=/fixture-conf','-e','HADOOP_HEAPSIZE_MAX=128','-e','HADOOP_USER_NAME='+user,'hdfs','/opt/hadoop/bin/hdfs',*args],allowed=allowed)
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 29, in run
+    raise RuntimeError(str(args[:5]) + ': ' + r.stderr.decode(errors='replace')[-2000:])
+RuntimeError: ['docker', 'compose', '-p', 'lucy-orc-uat', '-f']: 2026-12-12 01:32:12,123 WARN [org.apache.hadoop.util.NativeCodeLoader] - Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+cat: `/fixtures/hezhou-orc-v1/live/app_user_tail_dau_new_i_d/dt=2026-11-02/part-00000.orc': No such file or directory
+

@@ -1,0 +1,22 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "README.md": "1eec8d18127d60c9566c5a6aa329bdc9438d386e9648531d70bcb57099109845",
+    "first-oracle-after-registration.json": "82d095eb8672bdc7dbe1b6e80a9dc79765ff26463e865147a1a328d2218cff32",
+    "hdfs-proof.json": "97341e59c223e659ff56f9d8b77540b0b234d87aa1d320902b9f427492494e30",
+    "initial-check.log": "686c59dd3edde434a79a64b40db506ab5f2a8b2bb34f5eda93d339b43d542255",
+    "initial-check.operations.jsonl": "a181aac8c50c77c9e6fb5554d1354928c2a8b7c936ec82a833a366764cbe4e9b",
+    "recovery-summary.json": "2af335f3475cb5919c5a6936d91ff0ad2e57bd8b7f0ee756a25baaafde6301e6",
+    "restricted-seed-wrapper-v1.py": "fc3d8e9372bcb14123c061c72159bc33d91412212bc4ad07be465a57ee39e901",
+    "restricted-seed-wrapper.py": "6d8c48ae20fac4ad58787c2967b22a59d8432685d18f209b235f05ea7ff42fa5",
+    "setup-retry.log": "8b03e7977e9e04b40aab7c9a90599584fae66d1888935bce68f5517c3f2f66f4",
+    "setup-retry.operations.jsonl": "3226ea36ecefe3fc0edb53b89e4cf0b4f4689ef60b388975159bdd15357358fb",
+    "setup.log": "449f176415831873aee3fdd18929d2b2adc5d35ed4c80b5187a2340e265403b0",
+    "setup.operations.jsonl": "7527d05d88a65bd0940ac4d6064c3b675800734ae300f8143a725cba4234f847",
+    "site-after.json": "4b33d97a9b0a0b07dcc87f6056f6d3daef23eb434f492c9198abbc40f9b4cf27",
+    "site-before.json": "9ff105ce8cd80e52a048844342c24129dca74e1a081c03d5d09318b0fbc588fb",
+    "site-preservation.cjs": "c27d56465415c1d4a5d0555c70409c153f9987e83d8540d690c9e1a81e5967c7",
+    "six-full-oracles.json": "f7c2066b0ef453ffd334c386c239f757502f0eaa97ebe0c663f3bf498b8b10a9",
+    "volume-fingerprint.json": "7a4533679ded4608e595f159a2e628a165224c2c417c1cd05aa949505682a7fd"
+  }
+}

@@ -8,6 +8,14 @@
 | 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[`docs/releases/v0.42.0-scope.md`](../releases/v0.42.0-scope.md)（上一已 tag／hotfix [`v0.41.0-scope.md`](../releases/v0.41.0-scope.md)；更远预案 [`v0.45.0-scope.md`](../releases/v0.45.0-scope.md)）；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档。**版本列车 Spec 容量**（切片挂车有独立 Spec ≤5／全局 S4.* ≤3，只警报不阻断）见 [DEVELOPMENT「版本列车 Spec 容量」](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断) |
 
+<a id="042-发布总门禁登记"></a>
+
+## 0.42 发布总门禁登记
+
+补充依据：[0.42客户Skill与语义规范探查](../reviews/2026-12-12-v042-customer-skill-semantic-audit.md)。后续作者包更新先对齐REQ-0180／0181并与原来源联合复验；本次不自动调入其完整未来范围，不改变Spec阶段。
+
+`v042-hive-hezhou-regression`（Release Gate，独立于单需求漏斗）：委托人指定三批Hive／hezhou问题为0.42必需[checklist](../releases/v0.42.0-hezhou-regression-checklist.md)，47原题＋20横向检查。只有全部通过或对全部未通过臂逐项明确审批才放行；关联REQ-0221／0222／0225／0236／0237／0239／0244，既有Spec阶段不变。[测试台](../qa/uat/INDEX.md#v042-hive-hezhou-release-verification)维护实测结果，[分解依据](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/findings.md)供后续需求去重与Spec计划，不自动授权运行代码修复。
+
 ## 收口分列（`S0 → S1 → S2 → S3 → S4.1 ↔ S4.2 → S5`）
 
 | 桶 | 阶段码 | 含义 | 统计口径 |

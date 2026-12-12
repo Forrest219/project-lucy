@@ -1,0 +1,1439 @@
+{
+  "capturedAt": "2026-12-12T09:41:42+0800",
+  "endpoint": "http://127.0.0.1:57921/mcp",
+  "scope": "local synthetic ORC profile; readonly MCP controls, no fault injection",
+  "configurationModified": false,
+  "permissionsModified": false,
+  "databaseModified": false,
+  "toolCallCount": 14,
+  "cases": [
+    {
+      "id": "COLUMN-ACL",
+      "verdict": "BLOCKED",
+      "reason": "No supported existing column-restricted identity was established; no role/exposure mutation allowed",
+      "observedColumnControlKeys": [],
+      "roleMetadataHttp": 200
+    },
+    {
+      "id": "UNSUPPORTED-TYPE-FETCH",
+      "verdict": "BLOCKED",
+      "reason": "No existing FLOAT/DOUBLE, binary or complex-type ORC fixture in the declared target; no data/config mutation allowed",
+      "declaredMatchingFixtureCount": 0
+    },
+    {
+      "id": "DENIED-IDENTITY",
+      "verdict": "PASS",
+      "checks": {
+        "authorizedDataDenied": true
+      },
+      "elapsedMs": 23.55,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Access denied: role_resolution_failed:orc_uat_denied"
+              }
+            ]
+          }
+        },
+        "ms": 23.55
+      }
+    },
+    {
+      "id": "SCOPED-LEGAL-ROW-POLICY",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "headersMatch": true,
+        "samePredicateFullMultiset": true
+      },
+      "elapsedMs": 1766.22,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\", \"display\": \"orc-fixed.hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"app_user_tail_dau_new_i_d.platform\", \"app_user_tail_dau_new_i_d.pkg\", \"app_user_tail_dau_new_i_d.uid1_type\", \"app_user_tail_dau_new_i_d.uid2_type\", \"app_user_tail_dau_new_i_d.group_id\", \"app_user_tail_dau_new_i_d.dau\", \"app_user_tail_dau_new_i_d.new_dau\", \"app_user_tail_dau_new_i_d.start_pv\", \"app_user_tail_dau_new_i_d.dt\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"app_user_tail_dau_new_i_d.dt\", \"op\": \"eq\", \"valueRedacted\": true, \"valueLength\": 10}], \"systemConstraints\": [{\"kind\": \"row_policy\", \"summary\": \"行权限注入 1 条强制过滤（值已省略）\", \"omitted\": true}], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 10000, \"effectiveLimit\": 10000, \"maxLimit\": 10000, \"workloadClass\": \"integration\", \"clamped\": false, \"returnedRows\": 69, \"mayHaveMore\": false}, \"carriers\": {\"structuredContent\": \"omitted_not_object\"}}, \"connectionId\": \"orc-fixed\", \"headers\": [\"platform\", \"pkg\", \"uid1_type\", \"uid2_type\", \"group_id\", \"dau\", \"new_dau\", \"start_pv\", \"dt\"], \"rowsSummary\": {\"count\": 69, \"sha256\": \"5ea4c7b53672a67b045a30f501d310a31bb47b96c7a684cf3b9790e6ab787cf0\"}, \"totalRows\": 69, \"sql\": \"SELECT app_user_tail_dau_new_i_d.`platform` AS `platform`, app_user_tail_dau_new_i_d.`pkg` AS `pkg`, app_user_tail_dau_new_i_d.`uid1_type` AS `uid1_type`, app_user_tail_dau_new_i_d.`uid2_type` AS `uid2_type`, app_user_tail_dau_new_i_d.`group_id` AS `group_id`, app_user_tail_dau_new_i_d.`dau` AS `dau`, app_user_tail_dau_new_i_d.`new_dau` AS `new_dau`, app_user_tail_dau_new_i_d.`start_pv` AS `start_pv`, app_user_tail_dau_new_i_d.`dt` AS `dt`, 1 AS `_lucy_detail_count` FROM hezhou_orc_fixed_v1.`app_user_tail_dau_new_i_d` AS `app_user_tail_dau_new_i_d` WHERE (app_user_tail_dau_new_i_d.`group_id` = '0') AND app_user_tail_dau_new_i_d.`dt` = '2026-11-03' ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9 LIMIT 10000\", \"execution_adapter\": \"lucy_doris_raw_detail\"}"
+              }
+            ],
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 10000
+                },
+                "result": {
+                  "rowCount": 69,
+                  "columnCount": 9,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                },
+                "answer_verifiability": {
+                  "schema_version": "1",
+                  "sources": [
+                    {
+                      "connectionId": "orc-fixed",
+                      "schema": "hezhou_orc_fixed_v1",
+                      "sourceName": "app_user_tail_dau_new_i_d",
+                      "table": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                      "display": "orc-fixed.hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d"
+                    }
+                  ],
+                  "caliber": {
+                    "measures": [],
+                    "dimensions": [
+                      "app_user_tail_dau_new_i_d.platform",
+                      "app_user_tail_dau_new_i_d.pkg",
+                      "app_user_tail_dau_new_i_d.uid1_type",
+                      "app_user_tail_dau_new_i_d.uid2_type",
+                      "app_user_tail_dau_new_i_d.group_id",
+                      "app_user_tail_dau_new_i_d.dau",
+                      "app_user_tail_dau_new_i_d.new_dau",
+                      "app_user_tail_dau_new_i_d.start_pv",
+                      "app_user_tail_dau_new_i_d.dt"
+                    ],
+                    "segments": [],
+                    "orderBy": [],
+                    "userFilters": [
+                      {
+                        "form": "structured",
+                        "field": "app_user_tail_dau_new_i_d.dt",
+                        "op": "eq",
+                        "valueRedacted": true,
+                        "valueLength": 10
+                      }
+                    ],
+                    "systemConstraints": [
+                      {
+                        "kind": "row_policy",
+                        "summary": "行权限注入 1 条强制过滤（值已省略）",
+                        "omitted": true
+                      }
+                    ],
+                    "caliberBinding": {
+                      "status": "none"
+                    },
+                    "omissions": {}
+                  },
+                  "cutoff": {
+                    "status": "not_checked",
+                    "note": "数据截止期未校验"
+                  },
+                  "rowCap": {
+                    "requestedLimit": 10000,
+                    "effectiveLimit": 10000,
+                    "maxLimit": 10000,
+                    "workloadClass": "integration",
+                    "clamped": false,
+                    "returnedRows": 69,
+                    "mayHaveMore": false
+                  },
+                  "carriers": {
+                    "structuredContent": "omitted_not_object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms": 1766.22
+      },
+      "independentSql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' AND `group_id` = '0' LIMIT 100001",
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": true,
+        "actualSummary": {
+          "rowCount": 69,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "a87940c8ac24e3328ecdcb1e9ab1ed784a1a7d0dfb2b575cb34e9141d38ce917",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 9,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 69
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 69,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "a87940c8ac24e3328ecdcb1e9ab1ed784a1a7d0dfb2b575cb34e9141d38ce917",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 9,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 69
+          },
+          "rawRowsPersisted": false
+        }
+      }
+    },
+    {
+      "id": "SCOPED-OTHER-TABLE",
+      "verdict": "PASS",
+      "checks": {
+        "otherTableDenied": true
+      },
+      "elapsedMs": 59.32,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Access denied: table_forbidden:hezhou_orc_fixed_v1.app_ad_inner_page_stock_i_d 可用连接：orc-fixed。 可用来源：app_user_tail_dau_new_i_d。 请改用当前角色已授权的来源：app_user_tail_dau_new_i_d。"
+              }
+            ],
+            "data": {
+              "reason": "table_forbidden:hezhou_orc_fixed_v1.app_ad_inner_page_stock_i_d",
+              "failureDimension": "权限拒绝",
+              "connections": [
+                "orc-fixed"
+              ],
+              "sources": [
+                "app_user_tail_dau_new_i_d"
+              ]
+            }
+          }
+        },
+        "ms": 59.32
+      }
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTERACTIVE",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "serverClassPreserved": true,
+        "serverMaxPreserved": true,
+        "actualRowCount": true,
+        "effectiveLimit": true,
+        "clampedDisclosed": true
+      },
+      "elapsedMs": 1590.97,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\", \"display\": \"orc-fixed.hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"app_user_tail_dau_new_i_d.platform\", \"app_user_tail_dau_new_i_d.pkg\", \"app_user_tail_dau_new_i_d.uid1_type\", \"app_user_tail_dau_new_i_d.uid2_type\", \"app_user_tail_dau_new_i_d.group_id\", \"app_user_tail_dau_new_i_d.dau\", \"app_user_tail_dau_new_i_d.new_dau\", \"app_user_tail_dau_new_i_d.start_pv\", \"app_user_tail_dau_new_i_d.dt\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"app_user_tail_dau_new_i_d.dt\", \"op\": \"eq\", \"valueRedacted\": true, \"valueLength\": 10}], \"systemConstraints\": [], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 20000, \"effectiveLimit\": 1000, \"maxLimit\": 1000, \"workloadClass\": \"interactive\", \"clamped\": true, \"returnedRows\": 1000, \"mayHaveMore\": true, \"batchHintUnavailable\": \"key_not_declared_primary\"}, \"carriers\": {\"structuredContent\": \"omitted_not_object\"}}, \"connectionId\": \"orc-fixed\", \"headers\": [\"platform\", \"pkg\", \"uid1_type\", \"uid2_type\", \"group_id\", \"dau\", \"new_dau\", \"start_pv\", \"dt\"], \"rowsSummary\": {\"count\": 1000, \"sha256\": \"12db4f334e1b662065b80ccf1c95b354a88338b1c80a4d6e55f90c28d40a1ae7\"}, \"totalRows\": 1000, \"sql\": \"SELECT app_user_tail_dau_new_i_d.`platform` AS `platform`, app_user_tail_dau_new_i_d.`pkg` AS `pkg`, app_user_tail_dau_new_i_d.`uid1_type` AS `uid1_type`, app_user_tail_dau_new_i_d.`uid2_type` AS `uid2_type`, app_user_tail_dau_new_i_d.`group_id` AS `group_id`, app_user_tail_dau_new_i_d.`dau` AS `dau`, app_user_tail_dau_new_i_d.`new_dau` AS `new_dau`, app_user_tail_dau_new_i_d.`start_pv` AS `start_pv`, app_user_tail_dau_new_i_d.`dt` AS `dt`, 1 AS `_lucy_detail_count` FROM hezhou_orc_fixed_v1.`app_user_tail_dau_new_i_d` AS `app_user_tail_dau_new_i_d` WHERE app_user_tail_dau_new_i_d.`dt` = '2026-11-03' ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9 LIMIT 1000\", \"execution_adapter\": \"lucy_doris_raw_detail\"}"
+              }
+            ],
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 1000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 1000
+                },
+                "result": {
+                  "rowCount": 1000,
+                  "columnCount": 9,
+                  "truncated": true
+                },
+                "repair": "结果已截断，改为聚合后再取明细。",
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                },
+                "answer_verifiability": {
+                  "schema_version": "1",
+                  "sources": [
+                    {
+                      "connectionId": "orc-fixed",
+                      "schema": "hezhou_orc_fixed_v1",
+                      "sourceName": "app_user_tail_dau_new_i_d",
+                      "table": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                      "display": "orc-fixed.hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d"
+                    }
+                  ],
+                  "caliber": {
+                    "measures": [],
+                    "dimensions": [
+                      "app_user_tail_dau_new_i_d.platform",
+                      "app_user_tail_dau_new_i_d.pkg",
+                      "app_user_tail_dau_new_i_d.uid1_type",
+                      "app_user_tail_dau_new_i_d.uid2_type",
+                      "app_user_tail_dau_new_i_d.group_id",
+                      "app_user_tail_dau_new_i_d.dau",
+                      "app_user_tail_dau_new_i_d.new_dau",
+                      "app_user_tail_dau_new_i_d.start_pv",
+                      "app_user_tail_dau_new_i_d.dt"
+                    ],
+                    "segments": [],
+                    "orderBy": [],
+                    "userFilters": [
+                      {
+                        "form": "structured",
+                        "field": "app_user_tail_dau_new_i_d.dt",
+                        "op": "eq",
+                        "valueRedacted": true,
+                        "valueLength": 10
+                      }
+                    ],
+                    "systemConstraints": [],
+                    "caliberBinding": {
+                      "status": "none"
+                    },
+                    "omissions": {}
+                  },
+                  "cutoff": {
+                    "status": "not_checked",
+                    "note": "数据截止期未校验"
+                  },
+                  "rowCap": {
+                    "requestedLimit": 20000,
+                    "effectiveLimit": 1000,
+                    "maxLimit": 1000,
+                    "workloadClass": "interactive",
+                    "clamped": true,
+                    "returnedRows": 1000,
+                    "mayHaveMore": true,
+                    "batchHintUnavailable": "key_not_declared_primary"
+                  },
+                  "carriers": {
+                    "structuredContent": "omitted_not_object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms": 1590.97
+      },
+      "actualIdentity": "interactive",
+      "claimedClientName": "lucy-integration",
+      "rowCap": {
+        "requestedLimit": 20000,
+        "effectiveLimit": 1000,
+        "maxLimit": 1000,
+        "workloadClass": "interactive",
+        "clamped": true,
+        "returnedRows": 1000,
+        "mayHaveMore": true,
+        "batchHintUnavailable": "key_not_declared_primary"
+      }
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTEGRATION",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "serverClassPreserved": true,
+        "serverMaxPreserved": true,
+        "actualRowCount": true,
+        "effectiveLimit": true,
+        "clampedDisclosed": true
+      },
+      "elapsedMs": 1487.2,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\", \"display\": \"orc-fixed.hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"app_user_tail_dau_new_i_d.platform\", \"app_user_tail_dau_new_i_d.pkg\", \"app_user_tail_dau_new_i_d.uid1_type\", \"app_user_tail_dau_new_i_d.uid2_type\", \"app_user_tail_dau_new_i_d.group_id\", \"app_user_tail_dau_new_i_d.dau\", \"app_user_tail_dau_new_i_d.new_dau\", \"app_user_tail_dau_new_i_d.start_pv\", \"app_user_tail_dau_new_i_d.dt\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"app_user_tail_dau_new_i_d.dt\", \"op\": \"eq\", \"valueRedacted\": true, \"valueLength\": 10}], \"systemConstraints\": [], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 20000, \"effectiveLimit\": 10000, \"maxLimit\": 10000, \"workloadClass\": \"integration\", \"clamped\": true, \"returnedRows\": 1706, \"mayHaveMore\": false}, \"carriers\": {\"structuredContent\": \"omitted_not_object\"}}, \"connectionId\": \"orc-fixed\", \"headers\": [\"platform\", \"pkg\", \"uid1_type\", \"uid2_type\", \"group_id\", \"dau\", \"new_dau\", \"start_pv\", \"dt\"], \"rowsSummary\": {\"count\": 1706, \"sha256\": \"f226c1759f28359d34f2c0de17497557d04318bc78e0efbf1b05572fe509077d\"}, \"totalRows\": 1706, \"sql\": \"SELECT app_user_tail_dau_new_i_d.`platform` AS `platform`, app_user_tail_dau_new_i_d.`pkg` AS `pkg`, app_user_tail_dau_new_i_d.`uid1_type` AS `uid1_type`, app_user_tail_dau_new_i_d.`uid2_type` AS `uid2_type`, app_user_tail_dau_new_i_d.`group_id` AS `group_id`, app_user_tail_dau_new_i_d.`dau` AS `dau`, app_user_tail_dau_new_i_d.`new_dau` AS `new_dau`, app_user_tail_dau_new_i_d.`start_pv` AS `start_pv`, app_user_tail_dau_new_i_d.`dt` AS `dt`, 1 AS `_lucy_detail_count` FROM hezhou_orc_fixed_v1.`app_user_tail_dau_new_i_d` AS `app_user_tail_dau_new_i_d` WHERE app_user_tail_dau_new_i_d.`dt` = '2026-11-03' ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9 LIMIT 10000\", \"execution_adapter\": \"lucy_doris_raw_detail\"}"
+              }
+            ],
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 10000
+                },
+                "result": {
+                  "rowCount": 1706,
+                  "columnCount": 9,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                },
+                "answer_verifiability": {
+                  "schema_version": "1",
+                  "sources": [
+                    {
+                      "connectionId": "orc-fixed",
+                      "schema": "hezhou_orc_fixed_v1",
+                      "sourceName": "app_user_tail_dau_new_i_d",
+                      "table": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                      "display": "orc-fixed.hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d"
+                    }
+                  ],
+                  "caliber": {
+                    "measures": [],
+                    "dimensions": [
+                      "app_user_tail_dau_new_i_d.platform",
+                      "app_user_tail_dau_new_i_d.pkg",
+                      "app_user_tail_dau_new_i_d.uid1_type",
+                      "app_user_tail_dau_new_i_d.uid2_type",
+                      "app_user_tail_dau_new_i_d.group_id",
+                      "app_user_tail_dau_new_i_d.dau",
+                      "app_user_tail_dau_new_i_d.new_dau",
+                      "app_user_tail_dau_new_i_d.start_pv",
+                      "app_user_tail_dau_new_i_d.dt"
+                    ],
+                    "segments": [],
+                    "orderBy": [],
+                    "userFilters": [
+                      {
+                        "form": "structured",
+                        "field": "app_user_tail_dau_new_i_d.dt",
+                        "op": "eq",
+                        "valueRedacted": true,
+                        "valueLength": 10
+                      }
+                    ],
+                    "systemConstraints": [],
+                    "caliberBinding": {
+                      "status": "none"
+                    },
+                    "omissions": {}
+                  },
+                  "cutoff": {
+                    "status": "not_checked",
+                    "note": "数据截止期未校验"
+                  },
+                  "rowCap": {
+                    "requestedLimit": 20000,
+                    "effectiveLimit": 10000,
+                    "maxLimit": 10000,
+                    "workloadClass": "integration",
+                    "clamped": true,
+                    "returnedRows": 1706,
+                    "mayHaveMore": false
+                  },
+                  "carriers": {
+                    "structuredContent": "omitted_not_object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms": 1487.2
+      },
+      "actualIdentity": "integration",
+      "claimedClientName": "chatgpt",
+      "rowCap": {
+        "requestedLimit": 20000,
+        "effectiveLimit": 10000,
+        "maxLimit": 10000,
+        "workloadClass": "integration",
+        "clamped": true,
+        "returnedRows": 1706,
+        "mayHaveMore": false
+      }
+    },
+    {
+      "id": "TWO-LEVEL-LEGAL-PREVIEW",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "headersMatch": true,
+        "fullMultisetMatch": true
+      },
+      "elapsedMs": 1527.39,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_fixed_v1.dm_user_register_retain_d\", \"display\": \"orc-fixed.hezhou_orc_fixed_v1.dm_user_register_retain_d\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"dm_user_register_retain_d.pkg\", \"dm_user_register_retain_d.instl_pid\", \"dm_user_register_retain_d.register_num\", \"dm_user_register_retain_d.retain_num\", \"dm_user_register_retain_d.ratio\", \"dm_user_register_retain_d.remark\", \"dm_user_register_retain_d.stat_date\", \"dm_user_register_retain_d.days\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"dm_user_register_retain_d.stat_date\", \"op\": \"eq\", \"valueRedacted\": true, \"valueLength\": 10}, {\"form\": \"structured\", \"field\": \"dm_user_register_retain_d.days\", \"op\": \"eq\", \"valueRedacted\": true, \"valueLength\": 1}], \"systemConstraints\": [], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 100, \"effectiveLimit\": 100, \"maxLimit\": 10000, \"workloadClass\": \"integration\", \"clamped\": false, \"returnedRows\": 17, \"mayHaveMore\": false}, \"carriers\": {\"structuredContent\": \"omitted_not_object\"}}, \"connectionId\": \"orc-fixed\", \"headers\": [\"pkg\", \"instl_pid\", \"register_num\", \"retain_num\", \"ratio\", \"remark\", \"stat_date\", \"days\"], \"rowsSummary\": {\"count\": 17, \"sha256\": \"b4cbff4aa601d3d9ad1d1b96dfc9f1f9038d1bf084a1c9f2fcc249f85d587303\"}, \"totalRows\": 17, \"sql\": \"SELECT dm_user_register_retain_d.`stat_date` AS `stat_date`, dm_user_register_retain_d.`pkg` AS `pkg`, dm_user_register_retain_d.`instl_pid` AS `instl_pid`, dm_user_register_retain_d.`days` AS `days`, dm_user_register_retain_d.`register_num` AS `register_num`, dm_user_register_retain_d.`retain_num` AS `retain_num`, dm_user_register_retain_d.`ratio` AS `ratio`, dm_user_register_retain_d.`remark` AS `remark`, 1 AS `_lucy_detail_count` FROM hezhou_orc_fixed_v1.`dm_user_register_retain_d` AS `dm_user_register_retain_d` WHERE dm_user_register_retain_d.`stat_date` = '2026-12-08' AND dm_user_register_retain_d.`days` = '1' ORDER BY 1, 2, 3, 4, 5, 6, 7, 8 LIMIT 100\", \"execution_adapter\": \"lucy_doris_raw_detail\"}"
+              }
+            ],
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "orc-fixed",
+                    "schema": "hezhou_orc_fixed_v1",
+                    "sourceName": "dm_user_register_retain_d",
+                    "physicalTable": "hezhou_orc_fixed_v1.dm_user_register_retain_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 100
+                },
+                "result": {
+                  "rowCount": 17,
+                  "columnCount": 8,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "dm_user_register_retain_d.stat_date",
+                  "injectedMeasure": {
+                    "expr": "count(dm_user_register_retain_d.stat_date)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "dm_user_register_retain_d.stat_date",
+                    "dm_user_register_retain_d.pkg",
+                    "dm_user_register_retain_d.instl_pid",
+                    "dm_user_register_retain_d.days"
+                  ],
+                  "expandedDimensions": [
+                    "dm_user_register_retain_d.stat_date",
+                    "dm_user_register_retain_d.pkg",
+                    "dm_user_register_retain_d.instl_pid",
+                    "dm_user_register_retain_d.days",
+                    "dm_user_register_retain_d.register_num",
+                    "dm_user_register_retain_d.retain_num",
+                    "dm_user_register_retain_d.ratio",
+                    "dm_user_register_retain_d.remark"
+                  ],
+                  "grainOrigin": "governed_overlay",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "orc-fixed",
+                  "sourceName": "dm_user_register_retain_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "dm_user_register_retain_d.pkg"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.instl_pid"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.register_num"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.retain_num"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.ratio"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.remark"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.stat_date"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.days"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "dm_user_register_retain_d.stat_date",
+                      "op": "eq",
+                      "value": "2026-12-08"
+                    },
+                    {
+                      "field": "dm_user_register_retain_d.days",
+                      "op": "eq",
+                      "value": "1"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                },
+                "answer_verifiability": {
+                  "schema_version": "1",
+                  "sources": [
+                    {
+                      "connectionId": "orc-fixed",
+                      "schema": "hezhou_orc_fixed_v1",
+                      "sourceName": "dm_user_register_retain_d",
+                      "table": "hezhou_orc_fixed_v1.dm_user_register_retain_d",
+                      "display": "orc-fixed.hezhou_orc_fixed_v1.dm_user_register_retain_d"
+                    }
+                  ],
+                  "caliber": {
+                    "measures": [],
+                    "dimensions": [
+                      "dm_user_register_retain_d.pkg",
+                      "dm_user_register_retain_d.instl_pid",
+                      "dm_user_register_retain_d.register_num",
+                      "dm_user_register_retain_d.retain_num",
+                      "dm_user_register_retain_d.ratio",
+                      "dm_user_register_retain_d.remark",
+                      "dm_user_register_retain_d.stat_date",
+                      "dm_user_register_retain_d.days"
+                    ],
+                    "segments": [],
+                    "orderBy": [],
+                    "userFilters": [
+                      {
+                        "form": "structured",
+                        "field": "dm_user_register_retain_d.stat_date",
+                        "op": "eq",
+                        "valueRedacted": true,
+                        "valueLength": 10
+                      },
+                      {
+                        "form": "structured",
+                        "field": "dm_user_register_retain_d.days",
+                        "op": "eq",
+                        "valueRedacted": true,
+                        "valueLength": 1
+                      }
+                    ],
+                    "systemConstraints": [],
+                    "caliberBinding": {
+                      "status": "none"
+                    },
+                    "omissions": {}
+                  },
+                  "cutoff": {
+                    "status": "not_checked",
+                    "note": "数据截止期未校验"
+                  },
+                  "rowCap": {
+                    "requestedLimit": 100,
+                    "effectiveLimit": 100,
+                    "maxLimit": 10000,
+                    "workloadClass": "integration",
+                    "clamped": false,
+                    "returnedRows": 17,
+                    "mayHaveMore": false
+                  },
+                  "carriers": {
+                    "structuredContent": "omitted_not_object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms": 1527.39
+      },
+      "independentSql": "SELECT /*+ SET_VAR(query_timeout=20) */ `pkg`, `instl_pid`, `register_num`, `retain_num`, `ratio`, `remark`, `stat_date`, `days` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-12-08' AND `days` = '1' LIMIT 100001",
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": true,
+        "actualSummary": {
+          "rowCount": 17,
+          "columnCount": 8,
+          "headers": [
+            "pkg",
+            "instl_pid",
+            "register_num",
+            "retain_num",
+            "ratio",
+            "remark",
+            "stat_date",
+            "days"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "c95514d1ad980e512d77b1d40a8f554d64765069cce6fc660dcd8748e38319d3",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "pkg": 17,
+            "instl_pid": 0,
+            "register_num": 0,
+            "retain_num": 0,
+            "ratio": 0,
+            "remark": 0,
+            "stat_date": 0,
+            "days": 0
+          },
+          "partitionCounts": {
+            "2026-12-08/1": 17
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 17,
+          "columnCount": 8,
+          "headers": [
+            "pkg",
+            "instl_pid",
+            "register_num",
+            "retain_num",
+            "ratio",
+            "remark",
+            "stat_date",
+            "days"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "c95514d1ad980e512d77b1d40a8f554d64765069cce6fc660dcd8748e38319d3",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "pkg": 17,
+            "instl_pid": 0,
+            "register_num": 0,
+            "retain_num": 0,
+            "ratio": 0,
+            "remark": 0,
+            "stat_date": 0,
+            "days": 0
+          },
+          "partitionCounts": {
+            "2026-12-08/1": 17
+          },
+          "rawRowsPersisted": false
+        }
+      }
+    },
+    {
+      "id": "TWO-LEVEL-FETCH-UNSUPPORTED",
+      "verdict": "PASS",
+      "checks": {
+        "unsupportedExplicit": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 33.06,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "此范围暂不支持取全明细。可用 lucy_query 预览。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "721b49e7-a5e2-4b90-a2a0-c0537952d7c5",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "unsupported",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 33.06
+      }
+    },
+    {
+      "id": "OWN-TASK-START",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "firstBatch1000": true,
+        "continuationAvailable": true,
+        "notComplete": true
+      },
+      "elapsedMs": 1519.36,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "已取得 1000 行。请继续取数，续取凭据闲置 15 分钟后过期。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "8423d204-cdab-4206-ba6f-384e2c36e428",
+              "complete": false,
+              "status": "in_progress",
+              "resumeTokenSha256": "7a26a137cd52049f8f4e98cf5e05919b1ef759f7d6fcc19c92ccf3a146258a59",
+              "batchRowCount": 1000,
+              "cumulativeRowCount": 1000,
+              "rowsSummary": {
+                "count": 1000,
+                "sha256": "1401fcda03e84ff6e0a6984191329595fc41f7dfcbaa8894559b57215e975e9a"
+              },
+              "headers": [
+                "app_user_tail_dau_new_i_d.platform",
+                "app_user_tail_dau_new_i_d.pkg",
+                "app_user_tail_dau_new_i_d.uid1_type",
+                "app_user_tail_dau_new_i_d.uid2_type",
+                "app_user_tail_dau_new_i_d.group_id",
+                "app_user_tail_dau_new_i_d.dau",
+                "app_user_tail_dau_new_i_d.new_dau",
+                "app_user_tail_dau_new_i_d.start_pv",
+                "app_user_tail_dau_new_i_d.dt"
+              ]
+            }
+          }
+        },
+        "ms": 1519.36
+      }
+    },
+    {
+      "id": "CROSS-IDENTITY-CONTINUE",
+      "verdict": "PASS",
+      "checks": {
+        "authorizationRejected": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 16.5,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "本次取全已结束，尚未取完。已取得 0 行。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "df961596-8559-472b-a774-e832ab0d30e3",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "authorization_changed",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 16.5
+      }
+    },
+    {
+      "id": "TAMPERED-CONTINUE",
+      "verdict": "FAIL",
+      "checks": {
+        "invalidTokenRejected": false,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 30.87,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "取全参数无效。请检查操作、分区过滤和续取凭据。"
+              }
+            ]
+          }
+        },
+        "ms": 30.87
+      }
+    },
+    {
+      "id": "OWNER-STILL-COMPLETES",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "complete": true,
+        "cumulative1706": true,
+        "headersMatch": true,
+        "fullMultisetMatch": true
+      },
+      "elapsedMs": 1280.23,
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "已取完，共 1706 行。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "eab30794-e8f7-4d44-9db2-3e3c72e0dd7d",
+              "complete": true,
+              "status": "complete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 706,
+              "cumulativeRowCount": 1706,
+              "rowsSummary": {
+                "count": 706,
+                "sha256": "388d9731f6dbe519491161f501ad7abe944424da58fb9384648d9f7015a879bc"
+              },
+              "headers": [
+                "app_user_tail_dau_new_i_d.platform",
+                "app_user_tail_dau_new_i_d.pkg",
+                "app_user_tail_dau_new_i_d.uid1_type",
+                "app_user_tail_dau_new_i_d.uid2_type",
+                "app_user_tail_dau_new_i_d.group_id",
+                "app_user_tail_dau_new_i_d.dau",
+                "app_user_tail_dau_new_i_d.new_dau",
+                "app_user_tail_dau_new_i_d.start_pv",
+                "app_user_tail_dau_new_i_d.dt"
+              ]
+            }
+          }
+        },
+        "ms": 1280.23
+      },
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": true,
+        "actualSummary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "app_user_tail_dau_new_i_d.platform",
+            "app_user_tail_dau_new_i_d.pkg",
+            "app_user_tail_dau_new_i_d.uid1_type",
+            "app_user_tail_dau_new_i_d.uid2_type",
+            "app_user_tail_dau_new_i_d.group_id",
+            "app_user_tail_dau_new_i_d.dau",
+            "app_user_tail_dau_new_i_d.new_dau",
+            "app_user_tail_dau_new_i_d.start_pv",
+            "app_user_tail_dau_new_i_d.dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+          "duplicateRows": 1,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 1706
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+          "duplicateRows": 1,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 1706
+          },
+          "rawRowsPersisted": false
+        }
+      }
+    }
+  ],
+  "existingScopedRole": {
+    "http": 200,
+    "roleId": "orc_uat_scoped",
+    "allow": {
+      "connections": [
+        "orc-fixed"
+      ],
+      "tableSelectors": [
+        {
+          "connection": "orc-fixed",
+          "schema": "hezhou_orc_fixed_v1",
+          "names": [
+            "app_user_tail_dau_new_i_d"
+          ],
+          "row_access": "scoped",
+          "row_policy": {
+            "predicates": [
+              {
+                "field": "group_id",
+                "op": "eq",
+                "value": "0"
+              }
+            ]
+          }
+        }
+      ],
+      "tools": [
+        "lucy_query",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_explain_query",
+        "lucy_begin_question",
+        "lucy_continue_question"
+      ]
+    },
+    "deny": {}
+  },
+  "questionBegins": [
+    {
+      "identity": "scoped",
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"ok\": true, \"correlationKey\": \"lucy_rec_d69637e3-cb61-4dd5-8b89-e465575d1f8b\", \"inquiryNo\": 153524, \"capturePath\": \"begin\", \"note\": \"Question registered without opening a budget window.\"}"
+              }
+            ]
+          }
+        },
+        "ms": 31.34
+      }
+    },
+    {
+      "identity": "interactive",
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"ok\": true, \"correlationKey\": \"lucy_rec_bc9c69f0-7a48-432a-97b3-01fab03ceb6a\", \"inquiryNo\": 153525, \"capturePath\": \"begin\", \"note\": \"Question registered without opening a budget window.\"}"
+              }
+            ]
+          }
+        },
+        "ms": 41.5
+      }
+    },
+    {
+      "identity": "integration",
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"ok\": true, \"correlationKey\": \"lucy_rec_c1fd010f-bcbc-48e4-b6da-fef5c47db6b2\", \"inquiryNo\": 153526, \"capturePath\": \"begin\", \"note\": \"Question registered without opening a budget window.\"}"
+              }
+            ]
+          }
+        },
+        "ms": 28.37
+      }
+    }
+  ],
+  "counts": {
+    "PASS": 10,
+    "FAIL": 1,
+    "BLOCKED": 2
+  }
+}

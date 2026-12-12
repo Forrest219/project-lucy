@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-12-12T02:16:23.666419+00:00",
+  "newMarkdownFilesChecked": 17,
+  "missingLocalLinks": [],
+  "explicitAnchors": [
+    {
+      "file": "docs/backlog/README.md",
+      "anchor": "042-发布总门禁登记",
+      "present": true
+    },
+    {
+      "file": "docs/qa/uat/INDEX.md",
+      "anchor": "v042-hive-hezhou-release-verification",
+      "present": true
+    },
+    {
+      "file": "docs/releases/v0.42.0-scope.md",
+      "anchor": "hive-hezhou-release-gate",
+      "present": true
+    }
+  ],
+  "verdict": "PASS",
+  "localLinksChecked": 229
+}

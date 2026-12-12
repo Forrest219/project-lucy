@@ -1,0 +1,65 @@
+{
+  "recordedAt": "2026-12-12T02:20:23.040198+00:00",
+  "kind": "existing static validator probe, not runtime UAT",
+  "productRuntimeModified": false,
+  "skillModified": false,
+  "fixtureData": "invented schema/column names; no business rows or credentials",
+  "script": ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py",
+  "scriptSha256": "4f359485fa74bededb5c25a530d7eba5a01b87d3fd56b9ab4af60707f1ef5467",
+  "cases": [
+    {
+      "id": "baseline",
+      "scope": "有限语法正控；不主张对应真实DDL或运行可用",
+      "input": "baseline.yaml",
+      "inputSha256": "37e58962948a29aab66d5f952ae0689a9557c10ed6a3fac03683d23471a5a5c7",
+      "exitCode": 0,
+      "stdout": "lint-semantic-yaml: OK (1 file(s))\n",
+      "stderr": ""
+    },
+    {
+      "id": "unknown-grain-column",
+      "scope": "检查现有列引用负控是否拦截",
+      "input": "unknown-grain-column.yaml",
+      "inputSha256": "546442c9836f4663928d7e46c2f662fcbe5a74e5c8ed33aa4b449f872534dee6",
+      "exitCode": 1,
+      "stdout": "lint-semantic-yaml: FAIL (1 issue(s))\n  - /Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-v042-customer-skill-audit/unknown-grain-column.yaml: grain 'missing' not present in columns (standalone sources do not inherit Manifest columns)\n",
+      "stderr": ""
+    },
+    {
+      "id": "missing-grain",
+      "scope": "观察lint是否要求grain；无grain是否可查询需另验，不能仅凭lint判定非法",
+      "input": "missing-grain.yaml",
+      "inputSha256": "bed126e78206ed8fdfccbc77a4122680f78d38b105a736d9a92421b53b6e4a20",
+      "exitCode": 0,
+      "stdout": "lint-semantic-yaml: OK (1 file(s))\n",
+      "stderr": ""
+    },
+    {
+      "id": "no-partition-metadata",
+      "scope": "观察lint是否校验物理分区证明；不推断dt天然为分区",
+      "input": "no-partition-metadata.yaml",
+      "inputSha256": "e545ee2a2ca366056d073b46f964a3ca392b5857295658a0394afc0b10ef9a6d",
+      "exitCode": 0,
+      "stdout": "lint-semantic-yaml: OK (1 file(s))\n",
+      "stderr": ""
+    },
+    {
+      "id": "row-count-nullable-column",
+      "scope": "指导要求count(1)，但当前脚本仅检索count(，是否接受可能排除NULL的计数",
+      "input": "row-count-nullable-column.yaml",
+      "inputSha256": "1aec3eb7fb1db274a7e43ee3d195792ac4c50a49121795f8e6717b7d1a8ac3f3",
+      "exitCode": 0,
+      "stdout": "lint-semantic-yaml: OK (1 file(s))\n",
+      "stderr": ""
+    },
+    {
+      "id": "join-unavailable-target",
+      "scope": "检查引用目标存在性；单文件不提供该目标，仅有限枚举检查不等于完整引用闭合",
+      "input": "join-unavailable-target.yaml",
+      "inputSha256": "7d47dc6000397a0b448eb2050f47393afbb115ff45a8249d630e187fd565528f",
+      "exitCode": 0,
+      "stdout": "lint-semantic-yaml: OK (1 file(s))\n",
+      "stderr": ""
+    }
+  ]
+}

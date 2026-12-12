@@ -199,6 +199,10 @@ P0-6／7／B（REQ-030-025／026／028）列为草案或冻结，未授权实现
 | `n/a` | 明确不要求客户场景 UAT（冻结未实现、纯工程向且叙事已标工程向） |
 
 
+## 0.42 三批问题发布门禁勾连
+
+`v042-hive-hezhou-regression` 属Release Gate，不进入单需求S5分子：[需求台登记](../backlog/README.md#042-发布总门禁登记) → [发布checklist](../releases/v0.42.0-hezhou-regression-checklist.md) → [测试台](../qa/uat/INDEX.md#v042-hive-hezhou-release-verification) → [本次跑次](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。关联REQ-0221／0222／0225／0236／0237／0239／0244，既有scoped合同阶段不被此发布验收改写。后续新Spec先消费[差距分解依据](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/findings.md)，按需求池去重登记。
+
 ## 核心可用性新增缺口（2026-11-19）
 
 | GAP | 归属 | 当前缺口 / 关闭条件 |

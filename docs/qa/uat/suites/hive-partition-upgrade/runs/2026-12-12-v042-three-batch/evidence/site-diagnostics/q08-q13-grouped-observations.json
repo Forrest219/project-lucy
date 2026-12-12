@@ -1,0 +1,224 @@
+{
+  "capturedAt": "2026-12-12T09:51:20.693393+08:00",
+  "rawSiteRunRelativePath": "../site-original-67.json",
+  "rawSiteRunSha256": "8e8977b7756dacc159b5326454afb2d3d2261da291e4c73041e910a23654f5eb",
+  "sourceFunctionBinding": "runtime-function-binding.json",
+  "observedCases": [
+    {
+      "key": "hezhou-scenarios/Q08",
+      "evidenceKind": "Actual prior MCP receipt and actual independent local SQL receipt; no new MCP invocation",
+      "input": {
+        "connectionId": "hive-1",
+        "dimensions": [
+          {
+            "field": "dm_user_register_retain_d.stat_date"
+          }
+        ],
+        "filters": [
+          {
+            "field": "dm_user_register_retain_d.stat_date",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 5
+      },
+      "responseSql": "SELECT dm_user_register_retain_d.stat_date AS stat_date, dm_user_register_retain_d.pkg AS pkg, dm_user_register_retain_d.instl_pid AS instl_pid, dm_user_register_retain_d.days AS days, COUNT(dm_user_register_retain_d.stat_date) AS _lucy_detail_count FROM dm.dm_user_register_retain_d AS dm_user_register_retain_d WHERE dm_user_register_retain_d.stat_date = '2026-11-03' GROUP BY dm_user_register_retain_d.stat_date, dm_user_register_retain_d.pkg, dm_user_register_retain_d.instl_pid, dm_user_register_retain_d.days ORDER BY 1, 2, 3, 4 LIMIT 5",
+      "responseSqlHasGroupBy": true,
+      "responseSqlHasTechnicalCount": true,
+      "detailMode": {
+        "adapted": true,
+        "mode": "grain_row_projection",
+        "reason": "ktx_requires_non_empty_measures",
+        "anchorField": "dm_user_register_retain_d.stat_date",
+        "injectedMeasure": {
+          "expr": "count(dm_user_register_retain_d.stat_date)",
+          "name": "_lucy_detail_count"
+        },
+        "grainFields": [
+          "dm_user_register_retain_d.stat_date",
+          "dm_user_register_retain_d.pkg",
+          "dm_user_register_retain_d.instl_pid",
+          "dm_user_register_retain_d.days"
+        ],
+        "expandedDimensions": [
+          "dm_user_register_retain_d.stat_date",
+          "dm_user_register_retain_d.pkg",
+          "dm_user_register_retain_d.instl_pid",
+          "dm_user_register_retain_d.days"
+        ],
+        "grainOrigin": "governed_overlay",
+        "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+      },
+      "responseRowCap": {
+        "requestedLimit": 5,
+        "effectiveLimit": 5,
+        "maxLimit": 1000,
+        "workloadClass": "interactive",
+        "clamped": false,
+        "returnedRows": 2,
+        "mayHaveMore": false
+      },
+      "actualSummary": {
+        "rowCount": 2,
+        "columnCount": 1,
+        "headers": [
+          "stat_date"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "99c7c9f8122b1f72378a53ab59792d50b92846765190994973a0e1bd4bb594f9",
+        "duplicateRows": 1,
+        "nullCounts": {
+          "stat_date": 0
+        },
+        "partitionCounts": {
+          "2026-11-03": 2
+        },
+        "rawRowsPersisted": false
+      },
+      "independentSql": "SELECT /*+ SET_VAR(query_timeout=20) */ `stat_date` FROM `hive`.`dm`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-11-03' LIMIT 100001",
+      "independentSummary": {
+        "rowCount": 3,
+        "columnCount": 1,
+        "headers": [
+          "stat_date"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "00a07959db525e8f5a62c81351815c695853c13eca56490153754981965de81b",
+        "duplicateRows": 2,
+        "nullCounts": {
+          "stat_date": 0
+        },
+        "partitionCounts": {
+          "2026-11-03": 3
+        },
+        "rawRowsPersisted": false
+      },
+      "expectedPreviewRows": 3,
+      "caseVerdict": "FAIL",
+      "originalCaseReceiptSha256": "083b91f60e32443dde54a9ab76aeb68c140cd8adcf398663fbe289723afe46c7",
+      "oracleReceiptRelativePath": "../site-oracles/hezhou-scenarios__Q08.json",
+      "oracleReceiptSha256": "e4ff3b02f88c43ba3a6d36ecd902d65a7fcee30c9f7ff401fd1334c12a77f28e",
+      "necessaryRouteGuardModel": {
+        "evidenceKind": "Source inference from candidate function plus captured config metadata; private function not directly executed",
+        "connectionDatabase": "hive.dw",
+        "splitCatalogDatabase": {
+          "catalog": "hive",
+          "database": "dw"
+        },
+        "sourcePhysicalTable": "dm.dm_user_register_retain_d",
+        "sourceSchemaFirstPart": "dm",
+        "requiresNonNullCatalogScope": true,
+        "catalogScopePresent": true,
+        "sourceSchemaMatchesDefaultSchema": false,
+        "rawAdapterOwnershipExcludedByNecessaryCondition": true,
+        "candidateFunctionSha256": "81f3558e50f7c855f0d2bdff06ac9ccee470406b3399f635896c4ecb39400449"
+      }
+    },
+    {
+      "key": "hezhou-scenarios/Q13",
+      "evidenceKind": "Actual prior MCP receipt and actual independent local SQL receipt; no new MCP invocation",
+      "input": {
+        "connectionId": "doris-main",
+        "dimensions": [
+          {
+            "field": "dm_uid_info_i_d.dt"
+          }
+        ],
+        "filters": [
+          {
+            "field": "dm_uid_info_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 5
+      },
+      "responseSql": "SELECT dm_uid_info_i_d.dt AS dt, dm_uid_info_i_d.uid AS uid, COUNT(dm_uid_info_i_d.dt) AS _lucy_detail_count FROM dm.dm_uid_info_i_d AS dm_uid_info_i_d WHERE dm_uid_info_i_d.dt = '2026-11-03' GROUP BY dm_uid_info_i_d.dt, dm_uid_info_i_d.uid ORDER BY 1, 2 LIMIT 5",
+      "responseSqlHasGroupBy": true,
+      "responseSqlHasTechnicalCount": true,
+      "detailMode": {
+        "adapted": true,
+        "mode": "grain_row_projection",
+        "reason": "ktx_requires_non_empty_measures",
+        "anchorField": "dm_uid_info_i_d.dt",
+        "injectedMeasure": {
+          "expr": "count(dm_uid_info_i_d.dt)",
+          "name": "_lucy_detail_count"
+        },
+        "grainFields": [
+          "dm_uid_info_i_d.dt",
+          "dm_uid_info_i_d.uid"
+        ],
+        "expandedDimensions": [
+          "dm_uid_info_i_d.dt",
+          "dm_uid_info_i_d.uid"
+        ],
+        "grainOrigin": "governed_overlay",
+        "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+      },
+      "responseRowCap": {
+        "requestedLimit": 5,
+        "effectiveLimit": 5,
+        "maxLimit": 1000,
+        "workloadClass": "interactive",
+        "clamped": false,
+        "returnedRows": 1,
+        "mayHaveMore": false
+      },
+      "actualSummary": {
+        "rowCount": 1,
+        "columnCount": 1,
+        "headers": [
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "8b0da92284abd50aa6ab63226428d4fe1eaf298b799a31244d2bf6f9ddc36d29",
+        "duplicateRows": 0,
+        "nullCounts": {
+          "dt": 0
+        },
+        "partitionCounts": null,
+        "rawRowsPersisted": false
+      },
+      "independentSql": "SELECT /*+ SET_VAR(query_timeout=20) */ `dt` FROM `dm`.`dm_uid_info_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+      "independentSummary": {
+        "rowCount": 2,
+        "columnCount": 1,
+        "headers": [
+          "dt"
+        ],
+        "rowWidthsValid": true,
+        "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+        "multisetSha256": "99c7c9f8122b1f72378a53ab59792d50b92846765190994973a0e1bd4bb594f9",
+        "duplicateRows": 1,
+        "nullCounts": {
+          "dt": 0
+        },
+        "partitionCounts": null,
+        "rawRowsPersisted": false
+      },
+      "expectedPreviewRows": 2,
+      "caseVerdict": "FAIL",
+      "originalCaseReceiptSha256": "4ff48c4517923d0a4c111805dbcfa3fd47795f2de9295035998ac82b0c15754d",
+      "oracleReceiptRelativePath": "../site-oracles/hezhou-scenarios__Q13.json",
+      "oracleReceiptSha256": "5ec042b9525195a9bed053a82c7be22bdcbfc6499110a6b8450e2558eca4b17c",
+      "necessaryRouteGuardModel": {
+        "evidenceKind": "Source inference from candidate function plus captured config metadata; private function not directly executed",
+        "connectionDatabase": "chatbi",
+        "splitCatalogDatabase": null,
+        "sourcePhysicalTable": "dm.dm_uid_info_i_d",
+        "sourceSchemaFirstPart": "dm",
+        "requiresNonNullCatalogScope": true,
+        "catalogScopePresent": false,
+        "sourceSchemaMatchesDefaultSchema": null,
+        "rawAdapterOwnershipExcludedByNecessaryCondition": true,
+        "candidateFunctionSha256": "81f3558e50f7c855f0d2bdff06ac9ccee470406b3399f635896c4ecb39400449"
+      }
+    }
+  ],
+  "valueComparisonLimit": "Q13 typed-value representation was not independently isolated from these redacted receipts. The 1-versus-2 row mismatch and explicit GROUP BY already prove raw multiplicity is not preserved; no wrong-value attribution is made from hashes alone."
+}

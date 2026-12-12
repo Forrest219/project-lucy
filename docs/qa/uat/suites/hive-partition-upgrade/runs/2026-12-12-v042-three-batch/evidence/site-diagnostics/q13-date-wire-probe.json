@@ -1,0 +1,71 @@
+{
+  "capturedAt": "2026-12-12T09:59:52.646749+08:00",
+  "case": "hezhou-scenarios/Q13",
+  "endpoint": "http://127.0.0.1:57921/mcp",
+  "identity": "interactive",
+  "frozenCaseSha256": "1f6942c058cacc61c4362e8fb2e28d3420773739ac47fb380f0d5093924683ee",
+  "sameOriginalRequest": true,
+  "declaredPhysicalType": "date",
+  "http": 200,
+  "toolIsError": false,
+  "mcpElapsedMs": 6326.53,
+  "actualRowCount": 1,
+  "oracleRowCount": 2,
+  "originalLimit": 5,
+  "rowCountMatchesRawOracle": false,
+  "responseHasGroupBy": true,
+  "responseHasTechnicalCount": true,
+  "responseSqlSha256": "89b6f8812375c0aaa79c4a5c5e612627910988b576f9e1f928207aa18c8b8e0c",
+  "oracleSqlSha256": "898a047a3dc0e656fe3ffd94ee022c7e56af891418ce1746afc910afcc0460fe",
+  "detailMode": "grain_row_projection",
+  "actualCellCharacterizations": [
+    {
+      "pythonType": "str",
+      "isNull": false,
+      "style": "iso-timestamp-with-zone",
+      "literalEqualsRequestedDay": false,
+      "datePrefixMatchesRequestedDay": true,
+      "calendarDayDelta": 0,
+      "normalizedDateMatchesRequested": true,
+      "carriesZone": true,
+      "explicitOffsetHours": 0.0,
+      "utcDeltaFromRequestedMidnightHours": 0.0,
+      "utcCalendarDayDelta": 0,
+      "utcDayMatchesRequested": true,
+      "asiaShanghaiDayMatchesRequested": true,
+      "asiaShanghaiCalendarDayDelta": 0,
+      "isUtcMidnight": true
+    }
+  ],
+  "oracleCellCharacterizations": [
+    {
+      "pythonType": "str",
+      "isNull": false,
+      "style": "date-literal",
+      "literalEqualsRequestedDay": true,
+      "datePrefixMatchesRequestedDay": true,
+      "calendarDayDelta": 0,
+      "normalizedDateMatchesRequested": true
+    },
+    {
+      "pythonType": "str",
+      "isNull": false,
+      "style": "date-literal",
+      "literalEqualsRequestedDay": true,
+      "datePrefixMatchesRequestedDay": true,
+      "calendarDayDelta": 0,
+      "normalizedDateMatchesRequested": true
+    }
+  ],
+  "allActualCellsNormalizeToRequestedDate": true,
+  "actualDateHasUtcPreviousDay": false,
+  "anyActualNonzeroUtcDeltaFromRequestedMidnight": false,
+  "cellNormalizedValuesMatchOracle": true,
+  "rawCellValuesPersisted": false,
+  "credentialsPersisted": false,
+  "configurationModified": false,
+  "mcpQueryCalls": 1,
+  "oracleSelectCalls": 1,
+  "interpretationBoundary": "Cell encoding compatibility is separate from the already observed row/duplicate loss; no full-result PASS is inferred",
+  "driverSha256": "edca288417bfd7a2565981de44c6d52fbc1600f1a9fed27ee2c58db8fc9b3a0e"
+}

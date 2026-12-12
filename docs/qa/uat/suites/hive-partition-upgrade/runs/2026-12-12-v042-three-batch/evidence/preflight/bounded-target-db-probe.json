@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-12-12T01:24:21.089Z",
+  "endpoint": "127.0.0.1:19130",
+  "accountClass": "local fixture reader",
+  "scope": "One connection attempt and at most one partition-filtered COUNT per original golden table; no writes or customer endpoint",
+  "results": [],
+  "connected": false,
+  "error": {
+    "code": "ECONNREFUSED",
+    "errno": -61
+  },
+  "elapsedMs": 4
+}

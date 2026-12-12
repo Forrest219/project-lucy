@@ -8,6 +8,10 @@
 | 夹具 | [共享夹具](fixtures.md) |
 | 判定 | [正式跑次](runs/2026-12-10-formal-hive-upgrade/report.md) **PASS WITH FINDINGS（scoped REQ-0236）**；[REQ-0237 HPT 跑次](runs/2026-12-10-req0237-orbstack/report.md) **PASS WITH FINDINGS**（功能 S5），见[测试台](../../INDEX.md) · [S5 收口](../../../../reviews/2026-12-10-req0236-s5-closure-record.md) |
 
+## 0.42 三批发布验收
+
+[发布 checklist](../../../../releases/v0.42.0-hezhou-regression-checklist.md) · [47题冻结输入](v0.42-frozen-cases.json) · [原事件补充输入](v0.42-original-incident-inputs.json)。2026-12-12 [授权候选跑次](runs/2026-12-12-v042-three-batch/report.md) **FAIL**：完整任务合并36PASS／11FAIL，20项横向4PASS／6FAIL／10BLOCKED，原来源取全及代表性等差距未闭合。仅纯MCP实测，不主张WebUI或UAT-MIP通过；既有功能合同范围的历史结论保留。
+
 ## 现场历史调用补充取证
 
 后续编排见[产品、语义与 UAT 三线补齐计划](../../../../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md)。新增 ORC／真实键／NULL／保留状态升级夹具已完成REQ-0244本机验收；既有结果仍按各自候选与范围读取。

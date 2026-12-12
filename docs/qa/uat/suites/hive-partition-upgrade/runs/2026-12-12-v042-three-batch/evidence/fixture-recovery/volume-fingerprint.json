@@ -1,0 +1,89 @@
+{
+  "recordedAt": "2026-12-12T09:33:37.750552+08:00",
+  "currentContainers": {
+    "lucy-orc-uat-fe-1": {
+      "mounts": [
+        {
+          "type": "volume",
+          "volumeName": "kerberos-keytabs",
+          "destination": "/opt/keytabs"
+        },
+        {
+          "type": "volume",
+          "volumeName": "doris-fe-meta",
+          "destination": "/opt/apache-doris/fe/doris-meta"
+        },
+        {
+          "type": "bind",
+          "volumeName": null,
+          "destination": "/etc/krb5.conf"
+        }
+      ],
+      "networks": [
+        "doris-hive-mysql-lab"
+      ]
+    },
+    "lucy-orc-uat-hms-1": {
+      "mounts": [
+        {
+          "type": "volume",
+          "volumeName": "hive-metastore",
+          "destination": "/metastore"
+        },
+        {
+          "type": "bind",
+          "volumeName": null,
+          "destination": "/fixture-conf"
+        }
+      ],
+      "networks": [
+        "doris-hive-mysql-lab"
+      ]
+    },
+    "lucy-orc-uat-hdfs-1": {
+      "mounts": [
+        {
+          "type": "bind",
+          "volumeName": null,
+          "destination": "/fixture-conf"
+        },
+        {
+          "type": "volume",
+          "volumeName": "hdfs-data",
+          "destination": "/hdfs"
+        }
+      ],
+      "networks": [
+        "doris-hive-mysql-lab"
+      ]
+    }
+  },
+  "retainedVolumes": [
+    {
+      "name": "doris-fe-meta",
+      "createdAt": "2026-12-12T01:16:44+08:00"
+    },
+    {
+      "name": "hdfs-data",
+      "createdAt": "2026-12-12T01:16:40+08:00"
+    },
+    {
+      "name": "hive-metastore",
+      "createdAt": "2026-12-12T01:16:42+08:00"
+    },
+    {
+      "name": "lucy-orc-uat_fe-meta",
+      "createdAt": "2026-12-11T15:02:48+08:00"
+    },
+    {
+      "name": "lucy-orc-uat_hdfs-data",
+      "createdAt": "2026-12-11T14:55:32+08:00"
+    },
+    {
+      "name": "lucy-orc-uat_metastore",
+      "createdAt": "2026-12-11T14:55:32+08:00"
+    }
+  ],
+  "retainedOldVolumeContentsVerified": false,
+  "restorationUsesCurrentBareNamedVolumes": true
+}
