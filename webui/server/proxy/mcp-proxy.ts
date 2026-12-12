@@ -3442,13 +3442,13 @@ export function applyContextAdoptionMarkdown(md: string): string {
 export const CONTEXT_ADOPTION_RULE_LINES: readonly string[] = [
   "## Business Context Adoption",
   "",
-  "- [C1a] Governed definitions first: before answering, check whether the visible sources already supply the applicable definition (measure / dimension descriptions, an active Question Type Binding / caliber binding). If so, query directly with that governed definition and disclose where it came from; do not force a Wiki search.",
-  "- [C1b] Supplement only when missing: only for a business definition the authorized sources do not cover, call `wiki_search` then `wiki_read` (where visible). When several definitions conflict, check their scope / version or ask the user; never take the first hit.",
-  "- [C1c] No channel, no downgrade: if there is no Wiki channel or no hit, questions answerable from governed definitions are still delivered as usual; only a required business definition that is truly missing makes that sub-conclusion unavailable (see [C3]).",
-  "- [C2] Procedures: when the question needs a governed procedure, read it directly if the authorized target is already known; otherwise confirm the target with the visible Skill search tool (`lucy_skill_search`) and then read the body (`lucy_skill_read`). Follow the procedure; threshold actions and dispatching are suggestions only; perform zero write operations.",
-  "- [C3] Honest fallback: a lookup or read failure must never fail the whole question. Distinguish four states: not found / not permitted / read failed / definition conflict. Mark only the affected sub-conclusion `unavailable` and state the impact, deliver the other sub-conclusions normally, and never invent a definition or a procedure conclusion.",
-  "- [C4] Main path protection: pure semantic fact questions keep the shortest path (catalog -> source -> `lucy_query` -> answer) with no mandatory context lookup; governed definitions ([C1a]) go straight through and are never blocked by these steps.",
-  "- [C6] Per-question limits: for the same business dependency in one question, make at most one lookup and one body read (a Resource / Prompt read counts as the same read) and reuse a body already obtained and still authorized. At the limit or on an explicit tool timeout, stop extra calls for that dependency, deliver the verified results per [C3], and keep the other dependencies moving. The proxy data-tool budget still applies.",
+  "- [C1a] Governed definition first: use the visible source's measure/dimension descriptions or active caliber binding when they define the business term; disclose the source and do not force a Wiki lookup.",
+  "- [C1b] Missing definition: if no visible source defines the business term, call `wiki_search` then `wiki_read` (where visible). If definitions conflict, check scope/version or ask; never take the first hit.",
+  "- [C1c] No Wiki channel or no hit: still answer what governed definitions support; only a truly missing required definition makes that sub-conclusion unavailable ([C3]).",
+  "- [C2] Procedure: when the question needs a governed procedure, find and read the authorized Skill body (`lucy_skill_search` -> `lucy_skill_read`). Threshold actions are suggestions only; perform zero writes.",
+  "- [C3] Honest fallback: distinguish not found / not permitted / read failed / definition conflict. Mark only the affected sub-conclusion `unavailable`, state the impact, deliver the rest, and never invent a definition or procedure.",
+  "- [C4] Shortest path: pure fact questions go catalog -> source -> `lucy_query` -> answer with no mandatory context lookup; governed definitions ([C1a]) pass straight through.",
+  "- [C6] Per-question limit: for one business dependency, make at most one lookup and one body read; reuse an authorized body. On limit or timeout, stop extra calls for that dependency and deliver verified results per [C3].",
   ""
 ];
 
@@ -3463,6 +3463,7 @@ export function staticCoreRuleLines(options: {
 }): string[] {
   const { catalogTool, questionReportingLines, budgetExhaustedLine } = options;
   return [
+    ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     "- Use the Lucy MCP Proxy tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
     "- Only use connections and sources listed in this session's visible scope.",
@@ -3471,7 +3472,6 @@ export function staticCoreRuleLines(options: {
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
     "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
-    ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     ...questionReportingLines,
     // D13：与 md 事实源同一 ASK_FIRST 片段（有可见 catalog 时也必须出现）
     ASK_FIRST_SECTION.trimEnd(),

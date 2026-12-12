@@ -1210,12 +1210,12 @@ const CONTEXT_MARKERS = ["[C1a]", "[C1b]", "[C1c]", "[C2]", "[C3]", "[C4]", "[C6
 /** 代码侧（完整＋基础指引）的英文关键片段。 */
 const CONTEXT_PHRASES_EN = [
   "## Business Context Adoption",
-  "Governed definitions first",
+  "Governed definition first",
   "never take the first hit",
-  "No channel, no downgrade",
-  "perform zero write operations",
+  "No Wiki channel or no hit",
+  "perform zero writes",
   "not found / not permitted / read failed / definition conflict",
-  "Main path protection",
+  "Shortest path",
   "at most one lookup and one body read"
 ];
 

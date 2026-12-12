@@ -45,7 +45,7 @@ export const CASE_PROMPTS = Object.freeze({
   "03E": "北辰区 2026 年 11 月 9 日至 15 日的积压晨检结论是什么？ 请按已授权的业务 Skill 完成积压晨检。",
   "04": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？",
   "04E": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？ 请按已授权的业务 Skill 完成履约晨报，并用业务 Wiki 核对有效订单口径。",
-  "05": "（05 为分身份用例：无 Wiki 通道、语义度量已定义有效订单口径）有效订单有多少笔？",
+  "05": "北辰区 2026 年 11 月 9 日至 15 日有多少笔有效订单？",
   "06a": "北辰区 2026 年 11 月 9 日至 15 日的退货率是多少？另外待处理订单有多少笔？",
   "06b": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
   "06c": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
@@ -256,7 +256,7 @@ export function convertDir({ dir, host, cases, offline = true }) {
 // ---------- run：正式在线采集（精简实现） ----------
 
 const AUDIT_DB = "/data/lucy/.ktx-ui/audit.sqlite";
-const RECONCILE_RULE = "tool + user_id + 用例时间窗；多候选时 args_summary 含 needle（sourceName/key/skill_name）优先，否则按 tool 内顺序配对；未匹配的 call 记入 unmatched（auditRef 缺失不阻塞判定，由跑次报告披露）";
+export const RECONCILE_RULE = "tool + user_id + 用例时间窗；多候选时 args_summary 含 needle（sourceName/key/skill_name）优先，否则按 tool 内顺序配对；未匹配的 call 记入 unmatched（auditRef 缺失不阻塞判定，由跑次报告披露）";
 
 function queryAuditRows(container, agentId, tool, isoStart, isoEnd) {
   const script = "const db=require('/app/node_modules/better-sqlite3')(process.env.AUDIT_DB,{readonly:true});" +
@@ -275,7 +275,7 @@ function needleFor(call, ev) {
   return null;
 }
 
-function reconcileCalls(calls, { container, agentId, windowStart, windowEnd, ev }) {
+export function reconcileCalls(calls, { container, agentId, windowStart, windowEnd, ev }) {
   const rowsByTool = new Map();
   const cursors = new Map();
   const unmatched = [];

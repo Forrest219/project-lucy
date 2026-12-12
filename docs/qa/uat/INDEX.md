@@ -195,7 +195,7 @@
 
 | Suite | 总账 ID | 用例 | 环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [`UAT-CTX-DEFAULT-*`](suites/context-content/cases.md#默认使用业务上下文) · [PERF](suites/context-content/cases.md#uat-ctx-default-perf)（[MIX](suites/context-content/cases.md#uat-ctx-default-mix) 豁免） | 隔离 Docker `lean`＋单验证原生 MCP 宿主（默认 `kscc`，第二宿主可选） | 改前诊断 [KSCC](suites/context-content/runs/2026-11-23-kscc-ctx-default.md)／[Kimi](suites/context-content/runs/2026-11-23-kimi-ctx-default.md)（2026-11-23，`322438a2`）；P0 工程证据 [2026-12-08-artifacts](suites/context-content/runs/2026-12-08-artifacts/README.md)；宿主冻结 [2026-12-08-098-host-freeze](suites/context-content/runs/2026-12-08-098-host-freeze.md) | **NOT RUN**（2026-12-13 委托人授权瘦身至 5–30 分钟／约 25–35 次 LLM 调用：`lean`＋单宿主 `kscc`＋精简 PERF，MIX 豁免；本地 48 项单测与校准通过。正式 live／PERF 仍未执行，旧诊断与本地测试不替代本组实测。） |
+| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [`UAT-CTX-DEFAULT-*`](suites/context-content/cases.md#默认使用业务上下文) · [PERF](suites/context-content/cases.md#uat-ctx-default-perf)（[MIX](suites/context-content/cases.md#uat-ctx-default-mix) 豁免） | 隔离 Docker `lean`＋单验证原生 MCP 宿主（默认 `kscc`，第二宿主可选） | [2026-12-13 正式跑次](suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md)（kscc 1.3.8／`glm-5.3-flash`；镜像 `uat-098-fix`＝`70f2303a`，`gitSha=dfc13243`、`gitDirty=false`；夹具 nonce 指纹 `cec4f90e`） | **FAIL／S4.2**（2026-12-13）。R0 独立 SQL 7／2／3、05 源 2、06a 待处理 3；`initialize` A/B 各 12 次 `ΔP95=-2.03ms`（C1b 已前移至 274B）。13 题均未达合同：首尝试查询失败／重试、02E 仅片段未读正文、03 误选 Wiki 依赖、04 有效订单误算、06b／06e 规则词缺失。判定 JSON `inbox/uat-ctx-default-2026-12-13/judge-r3/verdict.json`；[差异分析](../../../inbox/uat-ctx-default-2026-12-13/analysis/req030-098-gap-and-diff-analysis.md)。≠ PASS；≠ S5；≠ 可上线 |
 
 ## 一键入口（本机）
 
