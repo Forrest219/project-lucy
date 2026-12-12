@@ -1,0 +1,56 @@
+[
+  {
+    "i": 0,
+    "status": 200,
+    "isError": null,
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore",
+    "category": null,
+    "reason": null,
+    "maxInflight": null
+  },
+  {
+    "i": 1,
+    "status": 200,
+    "isError": true,
+    "text": "{\"reason\":\"question_budget_concurrency_exceeded\",\"partial\":true,\"retryable\":true,\"retryAfterMs\":1000,\"next_step\":{\"action\":\"reduce_concurrency_and_retry\",\"max_inflight\":1},\"userMessage\":\"本次问询触发了问询预算限制。\",\"impact\":\"本次问询受问询",
+    "category": "budget",
+    "reason": null,
+    "maxInflight": null
+  },
+  {
+    "i": 2,
+    "status": 200,
+    "isError": true,
+    "text": "{\"reason\":\"question_budget_concurrency_exceeded\",\"partial\":true,\"retryable\":true,\"retryAfterMs\":1000,\"next_step\":{\"action\":\"reduce_concurrency_and_retry\",\"max_inflight\":1},\"userMessage\":\"本次问询触发了问询预算限制。\",\"impact\":\"本次问询受问询",
+    "category": "budget",
+    "reason": null,
+    "maxInflight": null
+  },
+  {
+    "i": 3,
+    "status": 200,
+    "isError": true,
+    "text": "{\"reason\":\"question_budget_concurrency_exceeded\",\"partial\":true,\"retryable\":true,\"retryAfterMs\":1000,\"next_step\":{\"action\":\"reduce_concurrency_and_retry\",\"max_inflight\":1},\"userMessage\":\"本次问询触发了问询预算限制。\",\"impact\":\"本次问询受问询",
+    "category": "budget",
+    "reason": null,
+    "maxInflight": null
+  },
+  {
+    "i": 4,
+    "status": 200,
+    "isError": true,
+    "text": "{\"reason\":\"question_budget_concurrency_exceeded\",\"partial\":true,\"retryable\":true,\"retryAfterMs\":1000,\"next_step\":{\"action\":\"reduce_concurrency_and_retry\",\"max_inflight\":1},\"userMessage\":\"本次问询触发了问询预算限制。\",\"impact\":\"本次问询受问询",
+    "category": "budget",
+    "reason": null,
+    "maxInflight": null
+  },
+  {
+    "i": 5,
+    "status": 200,
+    "isError": true,
+    "text": "{\"reason\":\"question_budget_concurrency_exceeded\",\"partial\":true,\"retryable\":true,\"retryAfterMs\":1000,\"next_step\":{\"action\":\"reduce_concurrency_and_retry\",\"max_inflight\":1},\"userMessage\":\"本次问询触发了问询预算限制。\",\"impact\":\"本次问询受问询",
+    "category": "budget",
+    "reason": null,
+    "maxInflight": null
+  }
+]

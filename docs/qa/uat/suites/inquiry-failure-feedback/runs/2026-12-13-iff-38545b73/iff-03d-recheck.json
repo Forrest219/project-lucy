@@ -1,0 +1,14 @@
+{
+ "disableAtMs": 11,
+ "queryAtMs": 382,
+ "postRevoke": {
+  "http": 200,
+  "goldenLeak": true,
+  "isError": null,
+  "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":"
+ },
+ "recovered": {
+  "http": 200,
+  "golden": true
+ }
+}

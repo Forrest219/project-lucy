@@ -1,0 +1,5 @@
+{
+  "status": 200,
+  "golden": true,
+  "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":"
+}

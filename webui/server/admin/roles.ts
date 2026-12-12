@@ -5027,7 +5027,15 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         });
       }
 
-      settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
+      // B4: rolled_back is proven not-committed; recovery_required is
+      // uncertain. Neither may be treated as a saved role.
+      settleRowPolicyProof?.(
+        writeResult.status === "rolled_back"
+          ? "confirmed_not_committed"
+          : writeResult.status === "committed"
+            ? "committed"
+            : "uncertain"
+      );
 
       const commitDoneAt = performance.now();
       recordCausalDiagnostic({

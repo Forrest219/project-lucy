@@ -8,6 +8,7 @@
 | 当前基线 | 指标代码与上次 UAT 冻结候选 22/22 文件 SHA256 一致；上次判定 FAIL |
 | 当前结果 | 3 PASS / 8 FAIL / 12 NOT RUN / 3 BLOCKED；不可上线 |
 | 执行约束 | 先落盘与任务拆解，再实现；完成 CR review 后进入隔离 Docker UAT；Docker 最多两轮，结束后终止并汇报 |
+| 架构对齐 | MCP §2.2 · MCP §6.1 · AUTH-02 · AR-04 · ADJ-001 |
 
 ## 1. 失败归因
 

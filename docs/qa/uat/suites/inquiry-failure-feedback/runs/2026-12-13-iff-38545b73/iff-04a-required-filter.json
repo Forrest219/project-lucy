@@ -1,0 +1,44 @@
+{
+  "case": "IFF-04A",
+  "request": {
+    "connectionId": "demo-mysql",
+    "measures": [
+      "superstore_orders.total_sales"
+    ],
+    "segments": [
+      "superstore_orders.active_rows"
+    ]
+  },
+  "noFilter": {
+    "http": 200,
+    "isError": true,
+    "code": null,
+    "chinese": true,
+    "missingRequiredFilter": false,
+    "requiredField": true,
+    "hint": true,
+    "head": "缺少必需过滤条件：source=superstore_orders; required=order_date; hint=请限定 order_date 起止范围\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。"
+  },
+  "fixedRequest": {
+    "connectionId": "demo-mysql",
+    "measures": [
+      "superstore_orders.total_sales"
+    ],
+    "segments": [
+      "superstore_orders.active_rows"
+    ],
+    "filters": [
+      {
+        "field": "superstore_orders.order_date",
+        "op": ">=",
+        "value": "2020-01-01"
+      }
+    ]
+  },
+  "fixed": {
+    "http": 200,
+    "golden": true,
+    "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":"
+  },
+  "elapsedMs": 51
+}

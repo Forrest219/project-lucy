@@ -1,0 +1,74 @@
+{
+  "initialize": {
+    "http": 200,
+    "hasInstructions": true,
+    "instructionsLen": 14198,
+    "mentionsFeedback": true,
+    "mentionsSkillRequirement": false
+  },
+  "toolsList": {
+    "http": 200,
+    "count": 11,
+    "names": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ]
+  },
+  "normal": {
+    "http": 200,
+    "isError": null,
+    "golden": true,
+    "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"data"
+  },
+  "empty": {
+    "http": 200,
+    "isError": null,
+    "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore"
+  },
+  "unknownMeasure": {
+    "http": 200,
+    "isError": true,
+    "rpcCode": null,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_55922d59-f31e-4b95-b088-4bf91cc4d0a9）",
+    "data": null
+  },
+  "preview": {
+    "http": 200,
+    "isError": null,
+    "head": "{\"sourceName\":\"superstore_orders\",\"yaml\":\"name: superstore_orders\\ntable: dataforai.superstore_orders\\ndescriptions:\\n  db: Demo 超市订单 ODS 明细表\\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\\ngrain:\\n  - row_id\\ncolumns:",
+    "hasRows": true
+  },
+  "sseUnknownTool": {
+    "http": 200,
+    "contentType": "application/json",
+    "contentLength": null,
+    "transferEncoding": "chunked",
+    "isSse": false,
+    "chinese": true,
+    "head": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。\\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。\"}],\"data\":{\"reason\":\"tool_unclassified\",\"availableTools\":[\"connection_list\","
+  },
+  "sseUnknownMeasure": {
+    "http": 200,
+    "contentType": "application/json",
+    "contentLength": "1009",
+    "transferEncoding": null,
+    "isSse": false,
+    "chinese": true,
+    "head": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_24015538-76c1-4363-b082-d6012ea5cf50）\"}],\"isError\":true,\"data\":{\"feedback\":{\"version\":1,\"category\":\"unknown\",\"userMessage\":\"本次问询未能完成，失败原因尚未确认。\",\"impact\":\"本次问询已执行，"
+  },
+  "multi": {
+    "http": 200,
+    "isError": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_62a5626a-222f-4599-9d04-00c1e163b29d）"
+  }
+}

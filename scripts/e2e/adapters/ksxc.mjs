@@ -1,6 +1,15 @@
 // KSXC CLI adapter (Codex-compatible CLI; transport=cli).
-// Native config: <workDir>/codex-home/config.toml with an MCP server that reads its Bearer token from an
+// Native config: <workDir>/ksxc-home/config.toml with an MCP server that reads its Bearer token from an
 // environment variable (bearer_token_env_var). Non-interactive run: `ksxc exec`.
+//
+// The invocation passes the server as `-c` overrides together with
+// `--ignore-user-config`. A bare `CODEX_HOME` is not enough on ksxc 1.10.1:
+// the CLI still layers the operator's global MCP servers, so the run can
+// silently talk to a different Lucy instance (different identity / empty
+// catalog) instead of the per-run endpoint. Non-interactive exec also rejects
+// MCP tool calls that ask for approval, which looked like an empty catalog
+// because no tool result was ever produced. `--dangerously-bypass-approvals-and-sandbox`
+// keeps the run non-interactive and lets the MCP read tools execute.
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -43,6 +52,7 @@ export function prepare({ workDir, mcpUrl }) {
   ].join("\n");
   writeFileSync(path.join(home, "config.toml"), toml);
   return {
+    mcpUrl,
     env: { CODEX_HOME: home },
     files: [path.join(home, "config.toml")],
     lastMessageFile: path.join(workDir, "ksxc-last-message.txt")
@@ -50,6 +60,15 @@ export function prepare({ workDir, mcpUrl }) {
 }
 
 export const supportsContinuation = true;
+
+function mcpServerOverrides(mcpUrl) {
+  return [
+    "-c", `mcp_servers.lucy.url=${JSON.stringify(mcpUrl)}`,
+    "-c", `mcp_servers.lucy.bearer_token_env_var=${JSON.stringify(TOKEN_ENV)}`,
+    "-c", "mcp_servers.lucy.startup_timeout_sec=30",
+    "-c", "mcp_servers.lucy.tool_timeout_sec=120"
+  ];
+}
 
 export function buildInvocation({
   binaryPath,
@@ -61,34 +80,21 @@ export function buildInvocation({
   sessionId = null,
   continueSession = false
 }) {
-  const args =
-    (continueSession || sessionId) && sessionId
-      ? [
-          "exec",
-          "resume",
-          String(sessionId),
-          "--skip-git-repo-check",
-          "--json",
-          "--sandbox",
-          "read-only",
-          "--cd",
-          workDir,
-          "--output-last-message",
-          prepared.lastMessageFile,
-          question
-        ]
-      : [
-          "exec",
-          "--skip-git-repo-check",
-          "--json",
-          "--sandbox",
-          "read-only",
-          "--cd",
-          workDir,
-          "--output-last-message",
-          prepared.lastMessageFile,
-          question
-        ];
+  const resumeId = (continueSession || sessionId) && sessionId ? String(sessionId) : null;
+  const args = [
+    "exec",
+    ...(resumeId ? ["resume", resumeId] : []),
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--dangerously-bypass-approvals-and-sandbox",
+    "--cd",
+    workDir,
+    "--output-last-message",
+    prepared.lastMessageFile,
+    ...mcpServerOverrides(prepared.mcpUrl),
+    question
+  ];
   assertNoSecretInArgv(args, secrets);
   const model = env.LUCY_E2E_KSXC_MODEL ?? "";
   if (model) args.push("-m", model);

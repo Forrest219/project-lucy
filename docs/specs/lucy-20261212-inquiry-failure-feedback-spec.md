@@ -7,7 +7,7 @@
 | 稳定 ID / 台账号 | REQ-0259 / 无 |
 | 优先级 / 目标版本 | P1（同列车非核心）/ v0.43.0 |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 已定稿且开发授权已获得；Claude Code 已交付实现，Codex 代码审查与本机工程回归通过；目标 v0.43.0，暂不重建 Docker；Docker Day-0／正式 UAT／真实宿主三臂待测（NOT RUN） |
+| 状态 | S4.1｜UAT 进行中（2026-12-13 部分执行，候选 `38545b73`／`uat-0259`）：R0／IFF-01／02／03A·B·C·D／04A·B·C·D PASS，中文失败反馈与恢复指引按合同生效。**IFF-03D 的“产品缺陷”已证伪**：原脚本发 `{enabled:false}` 被接口当作 dry-run 预览，Agent 从未停用；按 `{dryRun:false,version,patch:{enabled:false}}` 复跑，撤权 83ms 生效、旧 token 403 且无 golden 泄漏、恢复后查询成交（[03D 证据](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-03d-fixed.json)）。IFF-04A 以 `query_guard require` 夹具通过（[证据](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-04a-required-filter.json)）。IFF-06A/C 预算、IFF-07A 容量、IFF-08B 超时、IFF-13/14 主路径已有实测证据；**IFF-05B／06B／07B／08C·D·E／09A·B／10／11C·D／12B–F／15A–C／16 仍 NOT RUN 或 BLOCKED**，未达 S5。[缺口记录](../reviews/2026-12-13-req0259-s4-gap-record.md)。≠ 功能合同收口；≠ 可上线 |
 | 授权依据 | 委托人 2026-12-12 明示：“本次 spec 不用终审，授权定稿交付Claude Code 的开发，计划放在 0.43 版本上线，登记一下 spec”；据此完成委托人终稿确权并沿用开发授权，豁免本次 CLI 终审。实施者 Claude Code，代码审查由 Codex 负责 |
 | 需求 / 计划 | [需求正文](../backlog/entries/REQ-0259-inquiry-failure-explanation-and-recovery.md) · [Plan](../plans/lucy-20261212-inquiry-failure-feedback-plan.md) |
 | 测试台 | [UAT-SUITE-INQUIRY-FAILURE-FEEDBACK](../qa/uat/suites/inquiry-failure-feedback/suite.md)，NOT RUN |

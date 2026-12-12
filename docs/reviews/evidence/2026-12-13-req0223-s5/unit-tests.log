@@ -1,0 +1,25 @@
+✔ kscc adapter satisfies contract and probes (0.706834ms)
+✔ ksxc adapter satisfies contract and probes (0.126542ms)
+✔ kscc prepare/buildInvocation keep token out of argv and files (0.631542ms)
+✔ ksxc prepare/buildInvocation keep token out of argv and files (0.60425ms)
+✔ kscc/ksxc parseResult extract the final answer (0.14ms)
+✔ classifyStep：授权拒绝、体积上限、上游、用法错误、成功 (0.82975ms)
+✔ stepsFromStdout：成功/失败/客户端截断（只剩 totalRows）/双层包装 (0.614666ms)
+✔ stepsFromStdout：kscc stream-json 的 tool_use/tool_result 成对还原 (0.147541ms)
+✔ rowsPerPartition：不把聚合/抽样校验重复相加；相同参数只算一次 (0.1085ms)
+✔ judgeAgent partition_fetch：行数以工具实际返回为准，回答复述上限不算补行 (0.203584ms)
+✔ judgeAgent capped_honest：如实说明上限=PASS，声称取满=FAIL，分页取满=PASS (8.719292ms)
+✔ judgeAgent aggregate_numbers / multi_partition_each / need_met_any_path (0.270708ms)
+✔ flagRun：被拒后恢复、被拒未恢复、绕行、重试代价 (0.175292ms)
+✔ summarizeCases / rejectionFindings：聚合通过率、拒绝码、是否已知登记 (0.272625ms)
+✔ compareWithBaseline：通过率大幅下降/新拒绝码=退化；单次波动=关注；基线缺失不报错 (0.86125ms)
+✔ makeRedactor：token/口令不会落盘；过短的值不参与替换 (0.098875ms)
+✔ loadTruth：无对照库口令时回退静态值；两者都没有时明确报错 (0.222167ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.707458

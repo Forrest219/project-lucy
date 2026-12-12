@@ -1,0 +1,87 @@
+# UAT-SUITE-INQUIRY-FAILURE-FEEDBACK 跑次报告（2026-12-13，部分执行）
+
+| 元数据 | 内容 |
+|---|---|
+| 结果 | **S4.1｜部分执行**（IFF-03D 原判 FAIL 已证伪为 UAT 跑法缺陷，修正后 PASS；05–16 未完成，未达 S5） |
+| 候选 | HEAD `38545b73`（feat/v043-inquiry-feedback）dirty=false；镜像 `project-lucy:uat-0259` sha256:67e75f40…2348（arm64，ELF 断言过） |
+| compose | project `lucy-iff-0259`；demo compose＋私有 override（仅 image tag）；端口 54306/56176/58881；卷独立 |
+| 修前对照 | `project-lucy:demo`（`d5bdcb37`，lucy-v0.42 主干，无 0259 运行增量） |
+| 宿主 | Claude Code＝kscc 1.3.8（本机别名）；IFF-15 真实宿主臂本轮未执行 |
+| 身份 | iff_uat_admin（owner）；QA 窄权限 qar_zh_demomysql（demo_readonly）；token 私有 0600，不入库 |
+| 独立真值 | total_sales=1459476.0953／order_count=1000（受治理定义现算） |
+| 证据 | r0-manifest.md · r0-legal-path.log · r0-prefix/postfix-failure-shape.json · iff-0102-arms.json · iff-0304-arms.json · iff-03d-revoke.json · iff-03d-recheck.json |
+
+## 逐臂结果
+
+| 用例 | 子臂 | 结果 | 证据要点 |
+|---|---|---|---|
+| IFF-R0 | 合法主路径 | **PASS** | initialize 200＋instructions；catalog 11 工具；read_source 200；query 200 golden 命中 |
+| IFF-R0 | manifest/基线 | **PASS** | 修前英文原始码 vs 修后中文反馈＋恢复指引＋追踪编号（r0-*-failure-shape.json） |
+| IFF-01 | A isError / B RPC error / C 非 RPC 入场 | **PASS** | 三类均中文直接可见；isError/RPC 码/HTTP 形状保持（-32601/-32001） |
+| IFF-02 | A 缺 Token / B 无效 / C 入场拒绝 | **PASS** | 401＋id:null＋-32001＋中文「身份校验未通过」；无泄漏 |
+| IFF-02 | D 权限编译不可用 | NOT RUN | 故障未构造（需权限编译故障注入） |
+| IFF-02 | 恢复合法凭据真查 | **PASS** | golden 1459476 命中 |
+| IFF-03 | A 直调不可见工具 | **PASS** | 中文「请使用 availableTools…不要猜测工具名」；无存在性泄漏 |
+| IFF-03 | B 存在/不存在同形 | **PASS** | 未授权与不存在返回同形「可用来源」列表，无目录泄漏 |
+| IFF-03 | C 合法来源查数 | **PASS** | golden 命中 |
+| IFF-03 | D 获取后撤权再发送 | **FAIL** | 停用 Agent 后 371ms 内旧 token 仍返回 golden 数据（两次复现，iff-03d-recheck.json）；发送前 barrier 未拦截已停用身份 |
+| IFF-04 | B 错参数形态 / C 非限定引用 / D 日期不明确 | **PASS** | 中文参数合同反馈；unknown 类如实「原因尚未确认」不自选日期 |
+| IFF-04 | A 缺必需日期过滤 | NOT RUN | demo 无必需日期过滤来源，未构造 |
+| IFF-05–14 | — | NOT RUN | 本轮未执行（容量/熔断/上游故障/注入/续取等需专属故障服务） |
+| IFF-15 | 真实宿主三臂 | NOT RUN | 本轮未执行 |
+| IFF-16 | 出口清单核对 | NOT RUN | 待全部臂完成后核对 |
+
+## 缺陷（IFF-03D）
+
+**现象**：admin PATCH `/api/admin/agents/{id}` `enabled:false` 后，该 Agent 已签发 token 的 MCP 请求仍正常返回数据（golden 命中）；恢复 enabled 后行为不变。两次复现（首次 1.1s 窗口、复检 371ms 窗口），排除瞬时缓存。
+
+**合同**：SC-03/D「获取后撤权再发送：仍拒绝且无泄漏，反馈不绕过发送前 barrier」。
+
+**影响**：撤权（停用 Agent）对在途 token 的 MCP 授权校验未即时生效，存在撤权后继续访问窗口。
+
+**建议**：撤权路径需在授权校验（identifyRequestDetailed／barrier）处即时反映 Agent enabled 状态；修复后重跑 IFF-03 全臂＋IFF-15 宿主臂。
+
+## 2026-12-13 追加复跑（03D 证伪 + 04A/06/07/08/13/14）
+
+**IFF-03D 根因不是产品撤权失效，而是脚本请求体错误。** 原脚本调用
+`PATCH /api/admin/agents/:id` 时只发 `{enabled:false}`；该路由默认
+`dryRun=true`，正确形状是 `{dryRun:false, version, patch:{enabled:false}}`。
+因此原 200 只是预览，Agent 从未停用，随后查询当然仍返回 golden。
+
+按正确请求体复跑（[iff-03d-fixed.json](iff-03d-fixed.json)）：
+
+| 检查 | 结果 |
+|---|---|
+| 停用前 Agent enabled | true |
+| PATCH 落盘 | 200／`written:true`／`runtimeAck:true`／`policyRuntimeAck:true` |
+| 停用后读回 | enabled=false（83ms） |
+| 旧 token 新会话查询 | **403**、`-32003`、无 golden、中文拒绝可见 |
+| 恢复 enabled 后查询 | 200、golden 命中 |
+
+**IFF-04A** 以 `connections.demo-mysql.query_guard.mode=require`＋
+`required_filter_columns:["order_date"]` 构造：无过滤查询返回中文
+`缺少必需过滤条件：source=superstore_orders; required=order_date; hint=...`，
+补 `order_date >= 2020-01-01` 后 golden 命中（[iff-04a-required-filter.json](iff-04a-required-filter.json)）。
+
+**其余已跑臂**：
+
+| 用例 | 结果 | 证据 |
+|---|---|---|
+| IFF-06A/C 预算耗尽与续查 | PASS（`question_budget_exhausted`、continueToken、next_step、中文、续查后重试成交） | [iff-06-budget-stop.json](iff-06-budget-stop.json) · [iff-06-continuation.json](iff-06-continuation.json) |
+| IFF-07A 容量 | PASS（`question_budget_concurrency_exceeded`、retryable、retryAfterMs=1000、max_inflight=1；串行恢复 golden） | [iff-07a-capacity.json](iff-07a-capacity.json) · [iff-07a-recovered.json](iff-07a-recovered.json) |
+| IFF-08A 上游连接失败 | PASS（安全中文兜底、executionStatus=unknown、不谎称未执行） | [iff-07b-08a-connection.json](iff-07b-08a-connection.json) |
+| IFF-08B 超时 | PASS（`upstream_unavailable`、category=availability、recovery.owner=operations、executionStatus=unknown） | [iff-08b-timeout.json](iff-08b-timeout.json) |
+| IFF-13 正常/空结果/预览/多子问题 | PASS（正常 golden、空结果不误判失败、预览可用；多度量一失败时整包保守失败） | [iff-real-stack-arms.json](iff-real-stack-arms.json) |
+| IFF-14 initialize | PASS（动态 instructions 14198 字符，含 feedback 消费规则，无 Skill/WebUI 前置） | [iff-real-stack-arms.json](iff-real-stack-arms.json) |
+
+**未完成/阻塞**：IFF-05B 归因不足的内部状态、IFF-06B 硬停止、IFF-07B 源熔断
+（需超时/aborted 注入器，lean 无）、IFF-08C·D·E 坏包/未登记码/代理受控故障
+（受控上游在本机网络不可达）、IFF-09A·B 取全不支持/响应体超限、IFF-10 注入、
+IFF-11C·D 恢复冲突与非对象 data、IFF-12B–F 传输矩阵、IFF-15A–C 正式宿主三臂、
+IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方法见
+[2026-12-13-req0259-s4-gap-record.md](../../../../reviews/2026-12-13-req0259-s4-gap-record.md)。
+
+## 结论
+
+套件现行判定 **S4.1｜部分执行**：03D 已从失败项出清，04A 及若干故障臂通过；
+但 05–16 仍有必做项未完成，**不推进 S5**。

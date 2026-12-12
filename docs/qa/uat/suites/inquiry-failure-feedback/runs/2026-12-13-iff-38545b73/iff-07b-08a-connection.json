@@ -1,0 +1,138 @@
+[
+  {
+    "i": 2,
+    "http": 200,
+    "ms": 1701,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_23939257-016c-4eac-9471-d7f023f2fd85）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_23939257-016c-4eac-9471-d7f023f2fd85）",
+      "traceId": "trace_23939257-016c-4eac-9471-d7f023f2fd85"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 3,
+    "http": 200,
+    "ms": 508,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_6a2abce5-0a0b-49e3-b078-3805c77eddd6）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_6a2abce5-0a0b-49e3-b078-3805c77eddd6）",
+      "traceId": "trace_6a2abce5-0a0b-49e3-b078-3805c77eddd6"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 4,
+    "http": 200,
+    "ms": 473,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_b885e74f-54a5-435a-9f37-dcec7ac94827）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_b885e74f-54a5-435a-9f37-dcec7ac94827）",
+      "traceId": "trace_b885e74f-54a5-435a-9f37-dcec7ac94827"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 5,
+    "http": 200,
+    "ms": 566,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_cd7488b4-bd5a-4736-9af5-654aaacff495）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_cd7488b4-bd5a-4736-9af5-654aaacff495）",
+      "traceId": "trace_cd7488b4-bd5a-4736-9af5-654aaacff495"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 6,
+    "http": 200,
+    "ms": 528,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_42844121-fa88-463c-b974-417b550d69d3）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_42844121-fa88-463c-b974-417b550d69d3）",
+      "traceId": "trace_42844121-fa88-463c-b974-417b550d69d3"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 7,
+    "http": 200,
+    "ms": 485,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_965faffa-e521-4d87-94f5-6fae5657d820）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_965faffa-e521-4d87-94f5-6fae5657d820）",
+      "traceId": "trace_965faffa-e521-4d87-94f5-6fae5657d820"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 8,
+    "http": 200,
+    "ms": 487,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_b41ff9bb-fc14-44f3-8ee2-3edfc538623f）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_b41ff9bb-fc14-44f3-8ee2-3edfc538623f）",
+      "traceId": "trace_b41ff9bb-fc14-44f3-8ee2-3edfc538623f"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  },
+  {
+    "i": 9,
+    "http": 200,
+    "ms": 440,
+    "isError": true,
+    "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_592e10db-8234-4ee0-a496-a3429a0fbfba）",
+    "feedback": {
+      "version": 1,
+      "category": "unknown",
+      "userMessage": "本次问询未能完成，失败原因尚未确认。",
+      "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+      "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_592e10db-8234-4ee0-a496-a3429a0fbfba）",
+      "traceId": "trace_592e10db-8234-4ee0-a496-a3429a0fbfba"
+    },
+    "reason": null,
+    "retryAfterMs": null
+  }
+]
