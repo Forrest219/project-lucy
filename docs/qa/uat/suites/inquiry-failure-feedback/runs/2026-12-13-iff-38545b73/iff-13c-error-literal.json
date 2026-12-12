@@ -1,22 +1,8 @@
 {
-  "errorColumn": {
-    "http": 200,
-    "isError": true,
-    "golden": false,
-    "hasErrorLiteral": false,
-    "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
-  },
-  "errorValue": {
-    "http": 200,
-    "isError": true,
-    "golden": false,
-    "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
-  },
-  "readSource": {
-    "http": 200,
-    "isError": true,
-    "hasErrorLiteral": false,
-    "hasAmount": false,
-    "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
-  }
+  "http": 200,
+  "isError": null,
+  "golden": true,
+  "hasErrorLiteral": true,
+  "noFailure": true,
+  "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.segment\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.segment\",\"op\":\"=\",\"valueRedacted\":true,\"valueLength\":5}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive"
 }

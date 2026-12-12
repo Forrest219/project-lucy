@@ -102,9 +102,9 @@ IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方�
 | IFF-15B 权限拒绝 | PASS WITH FINDING：停用 QA Agent 后 kscc initialize 被拒，宿主中文说明“无可用 Lucy 入口”、不编造数字；未见未授权数据 | [iff-15b-permission.json](iff-15b-permission.json) |
 | IFF-15C 部分成功 | PASS：字符串度量查询返回 1,459,476.0953 并保留来源；不存在度量返回中文原因/影响/追踪编号，成功值未丢 | [iff-15c-partial.json](iff-15c-partial.json) |
 | IFF-14B 动态指引失败回退 | PASS（上游 initialize 传输故障→本地协议回退；14,203 字符基础指引含 feedback/部分成功/未知状态，不要求 Skill） | [iff-14b-fallback.json](iff-14b-fallback.json) |
-| IFF-02D 权限编译不可用 | BLOCKED：新增不存在表/角色 selector 未触发 `source_map_compile_failed`，tools/list 仍正常；需真正的 source-map 编译故障注入 | [iff-02d-compile-failure.json](iff-02d-compile-failure.json) |
-| IFF-13C 数据列名/值含 error | BLOCKED：KTX 直连 SQL 可查 `error_probe`，但 Lucy 的目录/source map 未暴露该源（catalog 仍 3 源）；需刷新连接目录或换用已暴露源 | [iff-13c-error-literal.json](iff-13c-error-literal.json) |
-| IFF-16 出口清单 | PASS：逐行核对完成，未说明漏项；必做仍缺 02D／13C | [iff-16-exit-checklist.md](iff-16-exit-checklist.md) |
+| IFF-02D 权限编译不可用 | BLOCKED：新增不存在表/角色 selector/坏 YAML 均未触发 `source_map_compile_failed`，tools/list 仍正常；需真正的 source-map 编译故障注入 | [iff-02d-compile-failure.json](iff-02d-compile-failure.json) |
+| IFF-13C 数据列名/值含 error | PASS：把已暴露源的 `segment` 更新为合法值 `error`，查询成功、golden 3339.5657、包含 `error` 字面量且未误判失败；跑后已还原 | [iff-13c-error-literal.json](iff-13c-error-literal.json) |
+| IFF-16 出口清单 | PASS：逐行核对完成，未说明漏项；必做仍缺 02D | [iff-16-exit-checklist.md](iff-16-exit-checklist.md) |
 
 **KTX 互操作 Finding**：`lucy_query.measures` 使用字符串
 `"superstore_orders.total_sales"` 成功；使用对象
