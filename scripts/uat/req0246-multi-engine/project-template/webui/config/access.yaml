@@ -1,0 +1,214 @@
+# REQ-0246 UAT roles/tokens. UAT-only; tokens are fixed demo values whose
+# SHA-256 is listed in fixtures.md so a run record never needs the plaintext.
+roles:
+  mssql_full:
+    description: REQ-0246 SQL Server full-access agent (clean + runtime inverse samples)
+    permission_model_version: 2
+    allow:
+      connections:
+        - mssql-clean
+        - mssql-dirty
+        - mssql-knownschema
+        - mssql-threepart
+        - mssql-noknown
+      tableSelectors:
+        - connection: mssql-clean
+          schema: dbo
+          row_access: all
+          names:
+            - orders
+            - people
+        - connection: mssql-dirty
+          schema: dbo
+          row_access: all
+          names:
+            - dm_app_test_voucher_sum
+        - connection: mssql-knownschema
+          schema: dbo
+          row_access: all
+          names:
+            - no_such_table
+        - connection: mssql-threepart
+          schema: dbo
+          row_access: all
+          names:
+            - no_such_table
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_freshness
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  mssql_east:
+    description: REQ-0246 SQL Server row-policy agent (region = East only)
+    permission_model_version: 2
+    allow:
+      connections:
+        - mssql-clean
+      tableSelectors:
+        - connection: mssql-clean
+          schema: dbo
+          names:
+            - orders
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: mssql-clean
+          schema: dbo
+          row_access: all
+          names:
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - connection_list
+
+  starrocks_full:
+    description: REQ-0246 StarRocks dialect + Chinese column agent
+    permission_model_version: 2
+    allow:
+      connections:
+        - starrocks-req0246
+        - starrocks-mysql-req0246
+        - mysql-plain-req0246
+      tableSelectors:
+        - connection: starrocks-req0246
+          schema: lucy_demo
+          row_access: all
+          names:
+            - orders
+        - connection: starrocks-mysql-req0246
+          schema: lucy_demo
+          row_access: all
+          names:
+            - orders
+        - connection: mysql-plain-req0246
+          schema: lucy_demo
+          row_access: all
+          names:
+            - orders
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_freshness
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  none:
+    description: REQ-0246 overreach probe (no data tables)
+    permission_model_version: 2
+    allow:
+      connections: []
+      tableSelectors: []
+      tools:
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+users:
+  - id: req0246_mssql_full
+    name: REQ-0246 SQL Server Full Agent
+    enabled: true
+    note: "REQ-0246 UAT SQL Server full-access agent. UAT-only."
+    tokens:
+      - hash: "sha256:e1aa541e843e992ee1690440e3434d712c4235b096bf40e7e01ae8cbc7189ee3"
+        label: lucy-req0246-mssql-full-token
+        created: 2026-12-12
+    role: mssql_full
+
+  - id: req0246_mssql_east
+    name: REQ-0246 SQL Server East Agent
+    enabled: true
+    note: "REQ-0246 UAT SQL Server row-policy agent (region = East). UAT-only."
+    tokens:
+      - hash: "sha256:705fe3e712122824703050367d50a19ad36aca568cc718ae4c49f9cca3f7d8e2"
+        label: lucy-req0246-mssql-east-token
+        created: 2026-12-12
+    role: mssql_east
+
+  - id: req0246_mssql_none
+    name: REQ-0246 SQL Server Overreach Probe
+    enabled: true
+    note: "REQ-0246 UAT overreach probe. UAT-only."
+    tokens:
+      - hash: "sha256:298f24a663497fcfc885e1739436cb49ff8785130af5c385a654bee3739c23c5"
+        label: lucy-req0246-mssql-none-token
+        created: 2026-12-12
+    role: none
+
+  - id: req0246_starrocks_full
+    name: REQ-0246 StarRocks Full Agent
+    enabled: true
+    note: "REQ-0246 UAT StarRocks dialect agent. UAT-only."
+    tokens:
+      - hash: "sha256:a48e9ebcf32ebb03b7d6ccdb4fcd7a9d3eae91f12a184bbdf81fd210ed173413"
+        label: lucy-req0246-starrocks-full-token
+        created: 2026-12-12
+    role: starrocks_full
+
+  - id: req0246_starrocks_none
+    name: REQ-0246 StarRocks Overreach Probe
+    enabled: true
+    note: "REQ-0246 UAT StarRocks overreach probe. UAT-only."
+    tokens:
+      - hash: "sha256:42e070eb7cd86a7c45680b006ae0be38d53753b6d426721b9af948715a5fc34c"
+        label: lucy-req0246-starrocks-none-token
+        created: 2026-12-12
+    role: none
+
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+    - sl_query
+    - sl_read_source
+  known_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_catalog
+    - lucy_freshness
+    - lucy_begin_question
+    - wiki_search
+    - wiki_read
+    - entity_details
+    - dictionary_search
+    - discover_data
+    - connection_list
+    - kx_catalog
+    - sl_query
+    - sl_read_source
+    - sl_validate
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+  table_touching_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_freshness
+    - entity_details
+    - sl_validate
+    - sl_query
+    - sl_read_source
+  sensitive_metadata_tools:
+    - dictionary_search
+    - discover_data
+  sensitive_table_prefixes: []

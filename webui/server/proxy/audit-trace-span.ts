@@ -179,6 +179,9 @@ export function redactReasonParam(raw: string | null | undefined): string | null
 
 function matchReasonCode(reason: string, outcome: string, errorDetail: string): ReasonCode | null {
   if (reason === "upstream_session_recovered") return "upstream_session_recovered";
+  // REQ-0246 D2/D4 — 方言细分标签只落 `reason_param`；`reason_code` 仍是
+  // `upstream_error`、`error_category` 仍是 `upstream_failed`。
+  if (reason.startsWith("upstream_dialect_error:")) return "upstream_error";
   // REQ-0122／F3：capacity 层并发拒绝（outcome=denied）也用
   // question_budget_concurrency_exceeded 命名；budget_stopped 语义只属于
   // 预算终止（outcome=budget_stop），denied 行须落到下方 timeout 桶。

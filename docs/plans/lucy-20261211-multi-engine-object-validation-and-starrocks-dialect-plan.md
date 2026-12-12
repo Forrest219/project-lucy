@@ -4,11 +4,11 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0（终稿）** |
 | 日期 / 功能编号 | 2026-12-11／**REQ-0246**（P1，目标列车 **`v0.42.0`**） |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发中（2026-12-12 委托人授权多 Agent 开发；授权记录 [2026-12-12-req0246-s3-development-authorization](../reviews/2026-12-12-req0246-s3-development-authorization.md)；目标 S5） |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同收口（scoped：21 文件／284 测试通过；委托人豁免 AMD 部署；[S5 收口记录](../reviews/2026-12-12-req0246-s5-closure-record.md)；两项硬前置为发布前事项；≠ 可上线） |
 | 授权边界 | **未获开发授权**。起草 Plan ≠ 终稿确权 ≠ 开工授权；未获开发授权前不得修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-10`（最小充分夹具档位：`lean`） |
-| 关联 | [Spec](../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [需求正文](../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) · [v0.42.0 范围单](../releases/v0.42.0-scope.md) · [R1](../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2](../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3](../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../reviews/2026-12-12-req0246-s3-development-authorization.md) |
+| 关联 | [Spec](../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [需求正文](../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) · [v0.42.0 范围单](../releases/v0.42.0-scope.md) · [R1](../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2](../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3](../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../reviews/2026-12-12-req0246-s3-development-authorization.md) · [S5 收口](../reviews/2026-12-12-req0246-s5-closure-record.md) · [S5 缺口（历史）](../reviews/2026-12-12-req0246-s5-gap-record.md) |
 
 ## 目标
 
@@ -105,6 +105,8 @@
 | R3（2026-12-11，终局） | **PASS WITH FINDINGS**（0 P0／1 P1／12 P2） | 已回写 Spec/Plan v0.4：D2 与 D1 的 `knownSchemas` 交叉核对＋SC-02 双反例；五入口窗口改述、mssql 归一表述与 L1 签名、指纹/串行化、warning 形状、StarRocks 回滚开关、SC-10 代码镜像、标识符字符集、错误信封路径、单次发布聚合预算、guidance 文案取齐。R2 的 2 P0／5 P1 均经源码级验证真实闭合 |
 | S2（2026-12-12） | **终稿确权** | Spec/Plan v1.0 定稿；R1–R3 全部裁决冻结；两项 S3 硬前置（样本回填、KTX 键名实查）登记为开发授权生效条件；开发授权（S3）未发 |
 | S3（2026-12-12） | **开发中** | 委托人明示授权多 Agent 开发、Docker 构建与测试、推进 S5；两项硬前置转为 S5 收口证据；按文件域拆分 Agent A–D |
+| S4.1（2026-12-12） | **UAT 阻塞** | 代码落地、镜像构建 PASS、全量静态回归 10023 passed；隔离 Docker UAT 因 SQL Server 镜像拉取超时／StarRocks amd64 宿主限制未执行；S5 未收口 |
+| S5（2026-12-12） | **功能合同收口（scoped）** | 委托人明示不要求 AMD 部署、以自动化测试通过收口 S5；21 文件／284 测试通过（exit 0）；UAT 跑次 BLOCKED 保留为历史；两项硬前置为发布前事项；≠ 可上线 |
 
 ## 风险
 

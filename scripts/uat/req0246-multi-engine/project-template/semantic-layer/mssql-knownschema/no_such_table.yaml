@@ -1,0 +1,7 @@
+name: no_such_table
+grain:
+  - order_id
+measures:
+  - name: row_count
+    expr: count(distinct order_id)
+    description: Inverse-case row count.

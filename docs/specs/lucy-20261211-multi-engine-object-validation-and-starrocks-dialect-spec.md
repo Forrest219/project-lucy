@@ -6,13 +6,13 @@
 | 文档类型 / 版本 | 产品功能合同（多引擎兼容与发布校验加固）／**v1.0（终稿）** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心止血） |
 | 功能编号 / 优先级 | **REQ-0246**／**P1** |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发中（2026-12-12 委托人明示授权多 Agent 开发、Docker 构建与测试、目标 S5；授权记录 [2026-12-12-req0246-s3-development-authorization](../reviews/2026-12-12-req0246-s3-development-authorization.md)；两项硬前置转为 S5 收口证据；S5 未收口；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同收口（scoped：2026-12-12 自动化测试 21 文件／284 通过；委托人明示不要求 AMD 部署、以测试通过收口 S5；UAT 跑次 BLOCKED 保留为历史；[S5 收口记录](../reviews/2026-12-12-req0246-s5-closure-record.md)；两项硬前置为发布前事项；≠ 可上线） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P2-1 SQL Server 缺 `dbo` 30 次；P2-2 StarRocks 中文列名与括号语法报错 37 + 26 次） |
 | 关联合同 | [SQL Server 表身份对齐](lucy-20261030-sqlserver-table-identity-spec.md) · [SQL Server 通用连接认证](lucy-20261206-sqlserver-connection-full-loop-spec.md) · [StarRocks R1 支持计划](starrocks-r1-support-plan.md) · [语义源字段暴露](lucy-20261107-semantic-source-field-exposure-spec.md) |
 | 需求正文 | [REQ-0246](../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) |
 | 配套 Plan | [lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md](../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) |
-| 对抗性评审 | [R1（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3（2026-12-11，只读·终局）](../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../reviews/2026-12-12-req0246-s3-development-authorization.md) |
+| 对抗性评审 | [R1（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2（2026-12-11，只读）](../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3（2026-12-11，只读·终局）](../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../reviews/2026-12-12-req0246-s3-development-authorization.md) · [S5 收口](../reviews/2026-12-12-req0246-s5-closure-record.md) · [S5 缺口（历史）](../reviews/2026-12-12-req0246-s5-gap-record.md) |
 
 ## 终稿确权
 

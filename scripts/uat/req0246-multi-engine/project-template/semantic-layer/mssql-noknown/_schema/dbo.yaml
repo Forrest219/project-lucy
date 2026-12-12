@@ -1,0 +1,4 @@
+# Empty manifest for the blackhole connection. MEV-06 appends a two-part
+# candidate to force the knownSchemas probe to fail closed; the gate must
+# reject before this file is written.
+tables: {}

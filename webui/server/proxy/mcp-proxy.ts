@@ -143,6 +143,17 @@ import {
   recoveryForUpstreamResponse,
   withRecovery
 } from "./detail-recovery.js";
+import { resolveConnectionEngine, resolveKnownSchemas } from "../semantic-table-name.js";
+import {
+  applyDialectRecovery,
+  classifyUpstreamDialectError,
+  consumeDialectHint,
+  dialectConvergenceKey,
+  dialectTurnScope,
+  hasSqlServerDialectSignal,
+  starRocksFailClosedDialectHint,
+  type DialectClassification
+} from "./upstream-dialect.js";
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
   firstConnectionIdFromArgs,
@@ -3428,6 +3439,7 @@ export function staticCoreRuleLines(options: {
     "- Distinguish no fact row, NULL/blank source field, and values inferred from cumulative deltas. Do not collapse all three states into `—`.",
     "- If a key data tool call fails, the final answer must say whether a retry succeeded, whether the failure affects the conclusion, and which values remain uncertain. Do not give numeric conclusions when no successful fact data was returned.",
     "- When `lucy_query` fails with `recovery`: `fix_input` means correct the request; `handoff` means pass `traceId` to `owner` and retry the same request after they act; `retry_same_request` may be retried now. `executionStatus=unknown` means the request was sent and the result is unconfirmed, so do not treat it as complete. `definition_or_generation_unavailable` does not mean an internal fault was distinguished.",
+    "- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
     // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
     `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls (\`lucy_query\` / \`lucy_certified_route\` / \`lucy_report_template\`) or ${questionBudgetMaxBusyMs() / 1000} seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
@@ -4653,6 +4665,19 @@ function toolConnectionId(args: unknown): string | undefined {
   return firstStringField(args as Record<string, unknown>, ["connectionId", "connection_id", "connection"]);
 }
 
+/** REQ-0246 D2/D3/D4 — 统一引擎解析；连接缺失或读取失败时返回 undefined。 */
+async function resolveToolConnectionEngine(connectionId: string | undefined): Promise<string | undefined> {
+  const id = connectionId?.trim();
+  if (!id) return undefined;
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const connections = await readConnections(projectRoot);
+    return resolveConnectionEngine(connections.find((connection) => connection.id === id));
+  } catch {
+    return undefined;
+  }
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -5753,6 +5778,9 @@ async function writeLucySemanticResponse(
   const originalBody = upstreamBody;
   const contentType = String(upstream.headers["content-type"] ?? "");
   const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
+  const dialectConnectionId =
+    options.connectionId || toolConnectionId(toolArgs) || sourceRefs[0]?.connectionId;
+  const dialectEngine = await resolveToolConnectionEngine(dialectConnectionId);
   // Spec 20261107 D13／R3／N1 — 实际上游 HTTP；必为 number；禁止 ?? 200。
   // status 缺失／非有限 → NaN，使 isEmptyResultNextStepEligible 失败（不得冒充 200）。
   const rawUpstreamStatus = upstream.statusCode;
@@ -5789,6 +5817,7 @@ async function writeLucySemanticResponse(
   let body = originalBody;
   let metaFailed: string | undefined;
   let compilerReason: string | undefined;
+  let dialectClassification: DialectClassification | undefined;
   let observedUpstreamPayload: unknown;
   let preservedGeneratedSql: string | undefined;
   // Buffered tools/call responses are always normalized to application/json when
@@ -5930,7 +5959,10 @@ async function writeLucySemanticResponse(
         id: requestId,
         result: {
           isError: true,
-          content: [{ type: "text", text: "field_exposure_unavailable" }]
+          content: [{ type: "text", text: "field_exposure_unavailable" }],
+          ...(dialectEngine === "starrocks"
+            ? { detail: { dialectHint: starRocksFailClosedDialectHint() } }
+            : {})
         }
       });
       forceJson = true;
@@ -5969,7 +6001,8 @@ async function writeLucySemanticResponse(
             : typeof argsRecord.source === "string"
               ? argsRecord.source
               : undefined) ?? primary?.sourceName,
-        carrierKind: "read_source_columns"
+        carrierKind: "read_source_columns",
+        engine: dialectEngine
       });
       if (!trimmed.ok) {
         body = JSON.stringify({
@@ -5977,7 +6010,8 @@ async function writeLucySemanticResponse(
           id: requestId,
           result: {
             isError: true,
-            content: [{ type: "text", text: trimmed.reason }]
+            content: [{ type: "text", text: trimmed.reason }],
+            ...(trimmed.dialectHint ? { detail: { dialectHint: trimmed.dialectHint } } : {})
           }
         });
         forceJson = true;
@@ -5991,14 +6025,79 @@ async function writeLucySemanticResponse(
         id: requestId,
         result: {
           isError: true,
-          content: [{ type: "text", text: "field_exposure_unavailable" }]
+          content: [{ type: "text", text: "field_exposure_unavailable" }],
+          ...(dialectEngine === "starrocks"
+            ? { detail: { dialectHint: starRocksFailClosedDialectHint() } }
+            : {})
         }
       });
       forceJson = true;
     }
   }
 
-  if (toolName === "lucy_query" && filterPushdownGuardEnabled() && isFilterPushdownText(body)) {
+  // REQ-0246 D2/D4 — 方言归因必须先于过滤下推守卫。命中方言错误时不得
+  // 替换为“过滤条件下推”hint；D4 的每问询收敛也只在这里计数。
+  if (toolName === "lucy_query" && (dialectEngine === "sqlserver" || dialectEngine === "starrocks")) {
+    let dialectPayload = observedUpstreamPayload;
+    if (dialectPayload === undefined) {
+      try {
+        dialectPayload = JSON.parse(originalBody) as unknown;
+      } catch {
+        dialectPayload = undefined;
+      }
+    }
+    if (dialectPayload !== undefined) {
+      let knownSchemas: ReadonlySet<string> | undefined;
+      if (dialectEngine === "sqlserver" && hasSqlServerDialectSignal(dialectPayload) && dialectConnectionId) {
+        try {
+          const projectRoot = await resolveProjectRoot();
+          knownSchemas = (await resolveKnownSchemas(projectRoot, dialectConnectionId)).schemas;
+        } catch {
+          knownSchemas = undefined;
+        }
+      }
+      dialectClassification = classifyUpstreamDialectError({
+        engine: dialectEngine,
+        payload: dialectPayload,
+        knownSchemas
+      }) ?? undefined;
+    }
+
+    if (dialectClassification) {
+      let retryable = dialectClassification.retryable;
+      let hint = dialectClassification.hint;
+      if (dialectClassification.engine === "starrocks") {
+        const sourceName = sourceRefs[0]?.sourceName
+          ?? (toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+            ? firstStringField(toolArgs as Record<string, unknown>, ["sourceName", "source"])
+            : undefined)
+          ?? "-";
+        const decision = await consumeDialectHint(
+          dialectConvergenceKey({
+            identityId: identity.userId,
+            turnScope: dialectTurnScope({
+              turnId: requestMeta.lucyTurnId,
+              credential: identity.tokenHashPrefix ?? identity.userId,
+              sessionId: requestMeta.lucySessionId
+            }),
+            connectionId: dialectConnectionId ?? "-",
+            sourceName,
+            subtype: dialectClassification.subtype
+          }),
+          dialectClassification.hint
+        );
+        retryable = decision.retryable;
+        hint = decision.hint;
+      }
+      const applied = applyDialectRecovery(body, dialectClassification, { traceId, retryable, hint });
+      if (applied.changed) {
+        body = applied.body;
+        forceJson = true;
+      }
+    }
+  }
+
+  if (toolName === "lucy_query" && !dialectClassification && filterPushdownGuardEnabled() && isFilterPushdownText(body)) {
     let originalParsed: unknown;
     try {
       originalParsed = JSON.parse(originalBody);
@@ -6104,22 +6203,26 @@ async function writeLucySemanticResponse(
     toolName,
     rowCap: effectiveRowCap
   });
-  const decisionReason = compilerReason
-    ? "filter_pushdown"
-    : outcome === "ok"
-      ? (metaFailed
-        ? "lucy_result_meta_failed"
-        : (options.scopeIntersectionEmpty ? "scope_intersection_empty" : "allowed"))
-      : await classifyUpstreamToolError(originalBody, toolArgs);
+  const decisionReason = dialectClassification
+    ? dialectClassification.tag
+    : compilerReason
+      ? "filter_pushdown"
+      : outcome === "ok"
+        ? (metaFailed
+          ? "lucy_result_meta_failed"
+          : (options.scopeIntersectionEmpty ? "scope_intersection_empty" : "allowed"))
+        : await classifyUpstreamToolError(originalBody, toolArgs);
   if (outcome === "ok" && !compilerReason) {
     await recordSuccessfulQueryObservation(toolName, toolArgs);
   }
   // Spec 173 v0.3: attribution frozen at admission; no re-resolution at write time.
   const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) ? toolArgs as Record<string, unknown> : {};
   const applied = compilerReason ? undefined : appliedLucyVersion(toolName, argsRecord, sourceRefs);
-  const failureDimension = compilerReason
-    ? "过滤条件下推"
-    : classifyFailure({ outcome, decisionReason, errorDetail });
+  const failureDimension = dialectClassification
+    ? "用法与语义"
+    : compilerReason
+      ? "过滤条件下推"
+      : classifyFailure({ outcome, decisionReason, errorDetail });
   // ─── 执行凭据（D1 / L25-09 §4.3(a) 第 9 行）─────────────────────────────
   // 上游响应**已被真实读取并解析**（上面的 JSON.parse / decodeSseMessage 已
   // 判定 `outcome`），因此这里登记的是观测到的事实，不是由 outcome 反推的

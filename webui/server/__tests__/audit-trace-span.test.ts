@@ -38,6 +38,8 @@ describe("mapReasonCode（§5.4 全函数）", () => {
     ["audit_unavailable", "error", "audit_unavailable", "upstream_failed"],
     ["execution_runtime_unavailable", "error", "execution_unavailable", "upstream_failed"],
     ["upstream_error", "error", "upstream_error", "upstream_failed"],
+    ["upstream_dialect_error:starrocks_unexpected_paren", "error", "upstream_error", "upstream_failed"],
+    ["upstream_dialect_error:sqlserver_missing_schema", "error", "upstream_error", "upstream_failed"],
     ["allowed", "error", "upstream_error", "upstream_failed"],
     ["session_lost", "error", "session_lost", "upstream_failed"],
     ["session_shortcircuit", "error", "session_shortcircuit", "upstream_failed"],

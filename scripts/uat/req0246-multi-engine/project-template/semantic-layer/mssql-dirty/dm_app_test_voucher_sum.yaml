@@ -1,0 +1,10 @@
+name: dm_app_test_voucher_sum
+grain:
+  - voucher_id
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: Production sample amount total.
+  - name: row_count
+    expr: count(distinct voucher_id)
+    description: Production sample row count.

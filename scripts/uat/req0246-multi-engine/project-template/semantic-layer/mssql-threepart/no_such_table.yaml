@@ -1,0 +1,7 @@
+name: no_such_table
+grain:
+  - voucher_id
+measures:
+  - name: row_count
+    expr: count(distinct voucher_id)
+    description: Three-part inverse-case row count.

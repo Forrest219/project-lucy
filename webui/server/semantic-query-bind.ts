@@ -190,7 +190,7 @@ function resolveQueryBindEngine(input: {
   engine?: string;
   driver?: string;
 }): string | undefined {
-  if (input.engine) return input.engine.trim().toLowerCase();
+  if (input.engine) return resolveConnectionEngine({ engine: input.engine });
   if (input.conn) return resolveConnectionEngine(input.conn);
   if (input.driver) return resolveConnectionEngine({ driver: input.driver });
   return undefined;

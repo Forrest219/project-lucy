@@ -11,6 +11,8 @@ export type DetailRecovery = {
   phase: RecoveryPhase;
   executionStatus: RecoveryExecutionStatus;
   traceId: string;
+  /** REQ-0246 D2/D4 — 固定模板提示；旧 recovery 不携带该键。 */
+  hint?: string;
 };
 
 const HANDOFF_REASONS = new Set([
@@ -89,17 +91,74 @@ export function recoveryForUpstreamResponse(input: {
 }
 
 export function withRecovery(body: string, recoveryFields: DetailRecovery): string {
+  return withRecoveryOptions(body, recoveryFields, {});
+}
+
+export type RecoveryMergeOptions = {
+  /** 方言归因需要同步 `data.retryable` 与 `_meta.lucy.retryable`。 */
+  retryable?: boolean;
+  /** 方言归因保持 `ok:false`。 */
+  ok?: boolean;
+  /** 仅方言归因镜像 `_meta.lucy.recovery.hint`。 */
+  mirrorDialect?: boolean;
+};
+
+/**
+ * REQ-0236 recovery 投影 + REQ-0246 R2-7 合并规则。
+ *
+ * 若目标节点已有 `data.recovery`，**保留既有字段**并只补缺省字段；不得整体
+ * 覆盖，尤其不得丢失 `traceId`。方言处理器可先写入完整 recovery，随后
+ * `recoveryForUpstreamResponse` 再调用本函数时只补空位。
+ */
+export function withRecoveryOptions(
+  body: string,
+  recoveryFields: DetailRecovery,
+  options: RecoveryMergeOptions
+): string {
   let parsed: Record<string, unknown> | undefined;
   try {
-    parsed = carrier(JSON.parse(body));
+    const candidate = carrier(JSON.parse(body));
+    if (!candidate) return body;
+    parsed = candidate;
   } catch {
     return body;
   }
   const target = carrier(parsed?.result) ?? carrier(parsed?.error);
   if (!target) return body;
   const data = carrier(target.data);
-  if (("data" in target && !data) || (data && "recovery" in data)) return body;
-  target.data = { ...data, recovery: recoveryFields };
+  if ("data" in target && !data) return body;
+  const existingRecovery = carrier(data?.recovery);
+  const mergedRecovery: DetailRecovery = existingRecovery
+    ? {
+        ...recoveryFields,
+        ...existingRecovery,
+        traceId: typeof existingRecovery.traceId === "string" && existingRecovery.traceId
+          ? existingRecovery.traceId
+          : recoveryFields.traceId,
+        hint: typeof existingRecovery.hint === "string" && existingRecovery.hint
+          ? existingRecovery.hint
+          : recoveryFields.hint
+      }
+    : recoveryFields;
+  const nextData: Record<string, unknown> = {
+    ...(data ?? {}),
+    recovery: mergedRecovery
+  };
+  if (options.ok !== undefined) nextData.ok = options.ok;
+  if (options.retryable !== undefined) nextData.retryable = options.retryable;
+  target.data = nextData;
+
+  if (options.mirrorDialect && (options.retryable !== undefined || mergedRecovery.hint)) {
+    const meta = carrier(parsed._meta) ?? {};
+    const lucy = carrier(meta.lucy) ?? {};
+    if (options.retryable !== undefined) lucy.retryable = options.retryable;
+    if (mergedRecovery.hint) {
+      const metaRecovery = carrier(lucy.recovery) ?? {};
+      lucy.recovery = { ...metaRecovery, hint: mergedRecovery.hint };
+    }
+    meta.lucy = lucy;
+    parsed._meta = meta;
+  }
   return JSON.stringify(parsed);
 }
 

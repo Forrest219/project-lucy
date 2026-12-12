@@ -18,8 +18,9 @@
 //      ZERO formal writes, ZERO mirror writes and ZERO index effects.
 
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { parseDocument } from "yaml";
 import {
   buildExportBaseline,
   buildMaintenancePackage,
@@ -57,6 +58,10 @@ import {
   type SemanticScopeRecord
 } from "./semantic-scopes.js";
 import { runSemanticTableCheck } from "./semantic-checks.js";
+import {
+  runSourceWriteGates,
+  type TableIdentityWarning
+} from "./semantic-table-name";
 import { resolveLucyVersion } from "./lucy-version.js";
 import { loadRuntimeRevision } from "./lucy-revision.js";
 
@@ -493,6 +498,8 @@ export interface SemanticStagedImportResult {
   readonlyEntries: Array<{ packagePath: string; identity: SemanticTableIdentity }>;
   changedSources: Array<{ connectionId: string; sourceName: string }>;
   diff: string;
+  /** REQ-0246 D1 — 导入预检复跑发布门禁产生的非阻断 warning。 */
+  warnings: TableIdentityWarning[];
 }
 
 /**
@@ -577,6 +584,7 @@ export async function stageSemanticMaintenanceImport(
   const index = await buildSemanticModelIndex(projectRoot);
   const candidates = await resolveCandidates(projectRoot, index, unpacked);
   await assertCandidatesLegal(projectRoot, index, candidates);
+  const gateWarnings = await assertStagedCandidateWriteGates(projectRoot, index, candidates);
 
   const targetDigests: Array<{ path: string; digest: string | null }> = [];
   for (const candidate of candidates) {
@@ -633,7 +641,8 @@ export async function stageSemanticMaintenanceImport(
       dependencies: scope.dependencies,
       readonlyEntries,
       changedSources: [],
-      diff: ""
+      diff: "",
+      warnings: []
     };
   }
 
@@ -652,7 +661,8 @@ export async function stageSemanticMaintenanceImport(
     dependencies: scope.dependencies,
     readonlyEntries,
     changedSources,
-    diff: await buildCandidateDiff(projectRoot, candidates)
+    diff: await buildCandidateDiff(projectRoot, candidates),
+    warnings: gateWarnings
   };
 }
 
@@ -698,6 +708,65 @@ async function assertCandidatesLegal(
       { statusCode: 400 }
     );
   }
+}
+
+function asBatchRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+async function readManifestTableNode(
+  projectRoot: string,
+  manifestRelPath: string,
+  sourceName: string
+): Promise<Record<string, unknown> | null> {
+  try {
+    const text = await readFile(path.resolve(projectRoot, manifestRelPath), "utf8");
+    const root = asBatchRecord(parseDocument(text).toJSON());
+    const node = asBatchRecord(root.tables)[sourceName];
+    return node && typeof node === "object" && !Array.isArray(node)
+      ? (node as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * REQ-0246 D1/D4 — staging 预检复用共享发布门禁。
+ *
+ * 维护包的候选是 per-table overlay；物理 `table` 可能声明在 overlay 自身，
+ * 也可能只声明在同名 Manifest 条目上。两者都送入同一门禁，确保 staging
+ * 与正式发布入口对同一脏名返回同一错误码。
+ */
+async function assertStagedCandidateWriteGates(
+  projectRoot: string,
+  index: SemanticModelIndex,
+  candidates: readonly SemanticStagedCandidate[]
+): Promise<TableIdentityWarning[]> {
+  const warnings: TableIdentityWarning[] = [];
+  for (const candidate of candidates) {
+    let overlay: Record<string, unknown> | null = null;
+    try {
+      overlay = asBatchRecord(parseDocument(candidate.content).toJSON());
+    } catch {
+      overlay = null;
+    }
+    const modelEntry = index.byKey.get(semanticIdentityKey(candidate.identity));
+    const manifestTable = modelEntry
+      ? await readManifestTableNode(projectRoot, modelEntry.manifestRelPath, modelEntry.sourceName)
+      : null;
+    const result = await runSourceWriteGates({
+      projectRoot,
+      connectionId: candidate.identity.connectionId,
+      sourceName: candidate.identity.table,
+      manifestTable,
+      overlay
+    });
+    warnings.push(...result.warnings);
+  }
+  return warnings;
 }
 
 async function resolveCandidates(
