@@ -2,7 +2,8 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.1-draft |
+| 文档类型 / 版本 | 功能 Spec / v0.2-draft |
+| 架构对齐 | MCP §2.2 · MCP §6.1 · AR-04 · ADJ-001 · ADJ-003 |
 | 稳定 ID | REQ-0262 |
 | 日期 | 2026-12-12 |
 | 目标版本 | v0.45.0 |
@@ -32,9 +33,9 @@
 
 | 优先级波次 | 可见性判据 | 覆盖契约域与现行代号 | 目标领域中性标识 | 演进与兼容策略 |
 |---|---|---|---|---|
-| **Wave P0**<br>*(显性可见面，最高优)* | **Agent 或人类治理者直接读写／可见**：Agent 在 `catalog`、工具入参、错误回执与 `Current Identity` 中显性看到；治理者在 WebUI 角色连接页与 Eval YAML 中显性看到 | 1. **内置角色与遥测连接 ID**：`lucy_admin`、`lucy_ops_reader`、`lucy_config`、`lucy_ops_probe_reader`；连接／目录 `lucy-ops`<br>2. **MCP 工具错误回执层标识**：`originLayer: "lucy_proxy"`、`kind: "lucy_inactivity_timeout"`／`"lucy_hard_deadline"`<br>3. **Eval YAML 显性协议键**：`lucy_eval_schema_version`、`kind: lucy_eval_suite`、`lucy_eval_result_version`、`lucy_offline_batch` | 1. `system_catalog_explorer`、`system_usage_analyst`、`template_config_operator`、`template_ops_observer`；连接 `platform-telemetry`<br>2. `originLayer: "mcp_gateway"`、`kind: "gateway_inactivity_timeout"`／`"gateway_hard_deadline"`<br>3. `eval_schema_version`、`kind: eval_suite`、`eval_result_version`、`offline_batch` | **优先交付**：`access.yaml` v2→v3 预检原子迁移＋运行时双 ID 同权映射；错误信封切换中性枚举；Eval 双读单写＋冲突 400 拒绝 |
+| **Wave P0**<br>*(显性可见面，最高优)* | **Agent 或人类治理者直接读写／可见**：Agent 在 `catalog`、工具入参、错误回执与 `Current Identity` 中显性看到；治理者在 WebUI 角色连接页与 Eval YAML 中显性看到 | 1. **内置角色与遥测连接 ID**：`lucy_admin`、`lucy_ops_reader`、`lucy_config`、`lucy_ops_probe_reader`；连接／目录 `lucy-ops`<br>2. **MCP 工具错误回执层标识**：`originLayer: "lucy_proxy"`、`kind: "lucy_inactivity_timeout"`／`"lucy_hard_deadline"`<br>3. **Eval YAML 显性协议键**：`lucy_eval_schema_version`、`kind: lucy_eval_suite`、`lucy_eval_result_version`、`lucy_offline_batch`<br>4. **客户端接入包身份**：`client-skills/lucy-connect` 包身份名（`release.json` `name`）与安装目录名（REQ-0254 SC-21 登记的残留面；状态目录归 Wave P2） | 1. `system_catalog_explorer`、`system_usage_analyst`、`template_config_operator`、`template_ops_observer`；连接 `platform-telemetry`<br>2. `originLayer: "mcp_gateway"`、`kind: "gateway_inactivity_timeout"`／`"gateway_hard_deadline"`<br>3. `eval_schema_version`、`kind: eval_suite`、`eval_result_version`、`offline_batch`<br>4. 中性包身份（具体命名随 `REQ-0261` `brandSlug` 与 REQ-0254 公开发布窗口统一裁定，迁移期保留旧身份双读） | **优先交付**：`access.yaml` v2→v3 预检原子迁移＋运行时双 ID 同权映射；错误信封切换中性枚举；Eval 双读单写＋冲突 400 拒绝；客户端包身份随 REQ-0254 公开发布窗口迁移，存量安装凭 `manifestSha256` 归属校验平滑升级 |
 | **Wave P1**<br>*(隐性传输与编译面，次优)* | **WebUI 界面与 Agent 上下文不可见**，仅出现在 HTTP 网络头、Cookie、运维探测 JSON 键或已剥离的 SQL 编译中间列 | 1. **HTTP 头与 Cookie**：`X-Lucy-Bootstrap-Token`、`X-Lucy-Display-*`、`X-Lucy-Busy-Reason`、`X-Lucy-Turn-Id`、`X-Lucy-Host-Attestation`、`X-Lucy-Runner-Command`；`lucy_admin_session`／`lucy_oidc_transaction`<br>2. **版本探测 JSON 键**：`lucyVersion`<br>3. **编译内部剥离列**：`_lucy_detail_count` | 1. `X-Gateway-*`、`X-Console-Display-*`、`X-Eval-Runner-Command`；`console_admin_session`／`console_oidc_transaction`<br>2. `productVersion`（与 `lucyVersion` 双写）<br>3. `_detail_row_count` | **排在 Wave P0 之后交付**：入站双读（异值冲突 400）、出站双写过渡；Cookie 升级无感续接＋**登出双清**；编译列投影层剥离 |
-| **Wave P2**<br>*(纯内部存储与代码面，低优后置)* | **外部完全不可见**的本地物理存储列与内部代码符号（典型如 SQLite） | 1. **SQLite 物理表列名**：`access_log` 表 `lucy_session_id`／`lucy_turn_id`／`lucy_platform`；`eval` 表 `lucy_meta_raw`<br>2. **内部进程状态文件与代码符号**：`lucy-mcp-proxy.state.json`、TS 内部类型如 `LucySpanTypeView` | 1. `session_id`／`turn_id`／`client_platform`／`engine_meta_raw`（随未来存储新表／归档视图演进）<br>2. 随模块重构自然收敛 | **低优 Backlog（不阻塞 `0.45` P0／P1 收口）**：严禁为改内部列名对存量生产 SQLite 大表强跑锁表 `ALTER TABLE`；仅在未来大版本存储 schema 轮转时通过兼容视图或新分表自然演进 |
+| **Wave P2**<br>*(纯内部存储与代码面，低优后置)* | **外部完全不可见**的本地物理存储列与内部代码符号（典型如 SQLite） | 1. **SQLite 物理表列名**：`access_log` 表 `lucy_session_id`／`lucy_turn_id`／`lucy_platform`；`eval` 表 `lucy_meta_raw`<br>2. **内部进程状态文件与代码符号**：`lucy-mcp-proxy.state.json`、TS 内部类型如 `LucySpanTypeView`、`~/.config/lucy-connect` 客户端私有状态目录（REQ-0254 SC-21 残留面） | 1. `session_id`／`turn_id`／`client_platform`／`engine_meta_raw`（随未来存储新表／归档视图演进）<br>2. 状态目录改中性名（随 REQ-0261 定名与 REQ-0254 发布窗口自然演进）；TS 内部类型随模块重构自然收敛 | **低优 Backlog（不阻塞 `0.45` P0／P1 收口）**：严禁为改内部列名对存量生产 SQLite 大表强跑锁表 `ALTER TABLE`；仅在未来大版本存储 schema 轮转时通过兼容视图或新分表自然演进 |
 
 > **附：宿主机运维环境变量 `LUCY_*`（P1，待正式产品定名触发）**：环境变量与镜像／Chart 名属于正式商业产品命名空间（不宜改成易撞名的泛化 `APP_*`），待正式产品名称确定后按 **P1** 增加新前缀优先、旧 `LUCY_*` 回退的双读兼容层。
 
@@ -168,4 +169,5 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-12 | 联动 REQ-0260／REQ-0254 套件审阅修订并按架构 v0.7 §2.2 可见性分级归位：Wave P0 补「客户端接入包身份」（`lucy-connect` 包名与安装目录），`~/.config/lucy-connect` 状态目录归 Wave P2；目标与兼容策略同步；仅文档修订，不改运行代码、未执行 UAT |
 | v0.1-draft | 2026-12-12 | 承接委托人批准的 `v0.45.0` 长期演进方案起草非 MCP 系统功能契约与内置标识去代号 Spec（与 REQ-0252 构成双姊妹闭环）；仅文档落盘，未改运行代码、未执行 UAT |
