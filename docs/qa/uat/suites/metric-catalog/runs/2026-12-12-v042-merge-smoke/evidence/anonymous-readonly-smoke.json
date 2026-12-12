@@ -1,0 +1,251 @@
+{
+  "scope": "anonymous API/static observations; no protected feature or browser PASS",
+  "observedAt": "2026-12-12T01:58:42.465Z",
+  "records": [
+    {
+      "method": "GET",
+      "route": "/api/health",
+      "status": 200,
+      "apiMs": 41.15,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "insecureTestProfile": true,
+          "lucyVersion": "0.42.0",
+          "gitSha": "76d374832689bca3795f19d561f974990cb1973d",
+          "gitDirty": true,
+          "bundledKtxVersion": "0.16.0",
+          "ktxRuntime": {
+            "ready": true,
+            "status": "ready",
+            "detail": "status: ready"
+          },
+          "policy": {
+            "policyVersion": "929ab5a70ed09177bcf2f90e5d0fb845f84e556d82e5b4bc0d7611383f55e313",
+            "degradedGlobal": false,
+            "degradedAgents": [],
+            "healthy": true
+          },
+          "execution": {
+            "status": "unknown",
+            "lastCheckedAt": "2026-12-12T01:58:30.213Z",
+            "unknownConnections": [
+              "demo-mysql",
+              "lucy-ops"
+            ],
+            "timing": {
+              "localCongestion": false,
+              "scheduleLagMs": 0,
+              "phase": "done",
+              "elapsedMs": 90
+            },
+            "activation": "unknown",
+            "reload": {
+              "state": "idle"
+            },
+            "verification": {
+              "state": "unverified"
+            }
+          },
+          "dataQaInstructions": {
+            "source": "missing",
+            "length": 0,
+            "lastError": null,
+            "loadedAt": null
+          },
+          "contentLayout": {
+            "contentRoot": "/data/lucy/config",
+            "contentRootSource": "env",
+            "authoring": {
+              "semanticLayer": "/data/lucy/config/semantic-layer",
+              "wiki": "/data/lucy/config/wiki",
+              "evals": "/data/lucy/config/evals",
+              "skills": "/data/lucy/config/skills"
+            },
+            "mirror": {
+              "semanticLayer": "/data/lucy/semantic-layer",
+              "wiki": "/data/lucy/wiki",
+              "evals": "/data/lucy/evals",
+              "skills": "/data/lucy/skills"
+            },
+            "mirrorActive": true,
+            "drift": [],
+            "driftTruncated": false
+          },
+          "uptimeS": 49,
+          "eventLoop": {
+            "p99Ms": 34.57,
+            "maxMs": 206.045,
+            "windowSeconds": 60
+          },
+          "displayBusy": {
+            "busy": 0,
+            "graceServes": 0,
+            "staleServes": 0,
+            "pendingServes": 0,
+            "prolongedServes": 0,
+            "reconciliationFailed": 0,
+            "byReason": {},
+            "recent": []
+          },
+          "selfHeal": {
+            "enabled": true,
+            "phase": "normal",
+            "since": null,
+            "failingForMs": 0,
+            "lastProbe": {
+              "display": {
+                "ok": true,
+                "ms": 0
+              },
+              "mcp": {
+                "ok": true,
+                "ms": 3
+              },
+              "at": "2026-12-12T01:58:35.257Z"
+            },
+            "lastEvent": null,
+            "restartSuppressed": false,
+            "stuckDomain": null
+          },
+          "mcpCapacity": {
+            "limits": {
+              "token": 8,
+              "agent": 16,
+              "connection": 32,
+              "global": 48
+            },
+            "borrowMax": 12,
+            "reserveR": 36,
+            "global": {
+              "active": 0,
+              "peak": 0
+            },
+            "integrationActive": 0,
+            "activeAgents": 0,
+            "activeConnections": 0,
+            "rejectedByScope": {
+              "token": 0,
+              "agent": 0,
+              "connection": 0,
+              "global": 0,
+              "workload": 0
+            },
+            "acquired": 0,
+            "released": 0,
+            "budgetShadowRejected": 0,
+            "upstreamBody": {
+              "caps": {
+                "perResponse": 67108864,
+                "globalBudget": 419430400
+              },
+              "globalInflight": 0,
+              "peakInflight": 0,
+              "tripped": {
+                "perResponse": 0,
+                "globalBudget": 0,
+                "heavyTools": 0,
+                "metaTools": 0
+              }
+            },
+            "agentUsageTopN": [],
+            "misTagProxyTopN": []
+          },
+          "publicEntryHeavyWork": {
+            "mcpUpstreamAttempts": 0,
+            "displayFullBuilds": 0,
+            "heavyAuditScans": 0
+          }
+        },
+        "diagnostics": {
+          "observedAt": "2026-12-12T01:58:36.782Z",
+          "ageMs": 5591,
+          "freshness": "fresh"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/version",
+      "status": 200,
+      "apiMs": 11.76,
+      "body": {
+        "ok": true,
+        "data": {
+          "lucyVersion": "0.42.0",
+          "gitSha": "76d374832689bca3795f19d561f974990cb1973d",
+          "gitDirty": true,
+          "bundledKtxVersion": "0.16.0"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/auth/status",
+      "status": 200,
+      "apiMs": 25.59,
+      "body": {
+        "ok": true,
+        "data": {
+          "mode": "bootstrap",
+          "me": null,
+          "authEnabled": true,
+          "methods": [
+            "local"
+          ]
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/metrics",
+      "status": 200,
+      "apiMs": 17.59,
+      "body": {
+        "nonJson": true,
+        "bytes": 792,
+        "containsHtml": true
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/metrics",
+      "status": 401,
+      "apiMs": 6.75,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "AUTH_BOOTSTRAP_REQUIRED",
+          "message": "需要先创建首个所有者管理员"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/metrics/health",
+      "status": 401,
+      "apiMs": 11.28,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "AUTH_BOOTSTRAP_REQUIRED",
+          "message": "需要先创建首个所有者管理员"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/metrics/binding-options",
+      "status": 401,
+      "apiMs": 12.56,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "AUTH_BOOTSTRAP_REQUIRED",
+          "message": "需要先创建首个所有者管理员"
+        }
+      }
+    }
+  ]
+}

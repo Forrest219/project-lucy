@@ -51,7 +51,7 @@
   ],
   "notes": [
     "Pre-tag ledger placeholder for VERSION=0.42.0 on branch lucy-v0.42 after v0.41.1 scoped Git Latest release.",
-    "Train is a production-stopgap express per v0.42.0-scope.md (REQ-0149／0208／0244＋accident REQ-0247); does not wholesale retarget unfinished 0.41 five-gate core.",
+    "Train covers production stability (REQ-0149／0208／0246) and metric catalog (REQ-0240／0241／0242), plus accident REQ-0247, per v0.42.0-scope.md. Metric contracts retargeted and base runtime integrated on 2026-12-12; native Excel and full UAT remain pending, with foreground browser blocked by the locked Mac. REQ-0243 stays on v0.50.0; unfinished 0.41 five-gate core is not wholesale retargeted.",
     "Hotfixes for the prior tagged line branch from tag v0.41.1, not from this product-line tip. Latest remains v0.41.1 until dual-channel cutover is separately authorized."
   ]
 }

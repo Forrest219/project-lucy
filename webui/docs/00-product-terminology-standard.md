@@ -168,7 +168,7 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Enabled Tables | 启用表范围 | 启用的表 | 表白名单（主导航禁用）、白表、表白 | 控制进入语义层的表范围 |
 | Semantic Layer | 语义层 | semantic-layer | 语义图层 | 表、指标、维度、业务语义定义层 |
 | Semantic Modeling | 语义建模 | 语义模型 | 语义层维护 + 业务文档作为两个分组 | 建模活动概念词；涵盖结构化语义（YAML Overlay）与非结构化业务文档（Markdown Wiki）；原侧栏组名，2026-09-23 起组名改为「业务上下文」（Spec 144 v1.1） |
-| Business Context | 业务上下文 | 上下文中心、业务知识库（作导航组名） | 侧栏分组；下辖 语义资产 / 业务 Wiki / 业务 Skill（Spec 144 v1.1，原「语义建模」组更名） |
+| Business Context | 业务上下文 | 上下文中心、业务知识库（作导航组名） | 侧栏分组；下辖 语义资产 / 业务 Wiki / 业务 Skill / 指标清单（Spec 144 v1.1，原「语义建模」组更名；指标清单见 REQ-0240/0241） |
 | Semantic Asset | 语义资产 | 表语义资产、结构化 YAML 模型 | 表目录（主导航 / PageHeader 禁用） | 语义建模下的结构化 YAML 模型维护入口 |
 | Semantic Coverage | 语义覆盖 | 完成度（作 overview 主标签） | 分母 = 已启用 ∩ Manifest（`SourceSummary.enabled`）；不含未启用 Manifest 表（Spec 104） |
 | Enabled Scope Filter | 启用范围 | 白名单筛选 | Catalog 工具栏：已启用 / 全部 / 未启用 |
@@ -1118,6 +1118,22 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`conceptId`、`b
 **兼容边界：** `lucy_admin`、`lucy_ops_reader`、`lucy-ops`、`allow.ops`、`lucy_config` 现有机器标识保留；`lucy_all_enabled`、`lucy_usage_analysis`、`lucy-usage` 仅为架构 D4 的迁移方向，须另获实施授权并完成别名窗及升级预检。W-C 首次出口后，模板／种子／帮助／Agent 绑定区对外主称统一「全启用表」，Platform Explorer／平台探索为兼容旧称；存量客户已落盘 formal Role 的 `description` 不由 ensure 静默改写。
 
 Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`、`Explorer`、`Agent`、`Role`、`Token`、`Platform Explorer`、上述机器 ID、工具 ID、路径与 URL。
+
+### 4.18 指标清单（Metric Catalog / REQ-0240, REQ-0241 & REQ-0242）
+
+| 概念 / 英文 | 推荐中文（UI 可见） | 避免 / 禁用写法 | 说明 |
+|---|---|---|---|
+| Metric Catalog | 指标清单 | 指标库、指标中心、指标目录 | 侧栏「业务上下文」下的独立入口（`/metrics`） |
+| Metric Governance Status (`draft` / `certified` / `deprecated`) | 草稿 / 已认证 / 已废弃 | 未审核、正式版、下线、已弃用（指标状态） | 指标治理生命周期状态；与绑表进度独立 |
+| Metric Binding State (`unbound` / `partial` / `bound`) | 绑表进度：未绑表 / 部分绑定 / 已绑表 | 待绑定、无效绑定、未关联、已挂载、损坏 | 渐进式表绑定状态；引用断链由指标引用健康度披露，不另造 `invalid` 绑表状态 |
+| Progressive Metric Form | 基础口径 / 表与语义绑定（可选） / Agent 避坑与校验（可选） | 基础定义 / 计算与口径 / 数据绑定（作为本表单三区标题） | 指标编辑抽屉的三个固定分区；基础口径默认展开，其余按需展开 |
+| Excel Metric Template | Excel 指标模板 | Excel 自动认证、上传即发布 | 规范 `.xlsx` 工作簿；原生 Excel 导入与格式校验见 REQ-0241 功能合同，尚待实现 |
+| Import Preflight | 导入预检 | 导入成功（尚未写盘时） | 写盘前核对工作表、表头映射、逐行问题与拟执行动作；预检不写盘 |
+| Import Valid Rows Only | 仅导入有效行 | 自动忽略错误、默认丢弃错误行 | 用户查看行错误后显式选择的部分导入策略；原生导入合同要求，尚待实现 |
+| Metric Link Health | 指标引用健康度 | 断链阻断、语义层校验失败 | 只读静态巡检指标软引用（源表/量度/过滤段/维度）与同义词冲突，仅输出非阻断告警 |
+| Metric Sidecar Discovery | 指标旁路发现 | 指标执行引擎、强制口径路由 | 受 `LUCY_METRICS_MCP_ENABLED` 与既有 ACL 门控的只读 MCP 工具（`lucy_metric_search` / `lucy_metric_read`），仅服务已认证指标发现，不改查数主路径 |
+
+- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`.xlsx`、工作表名、单元格地址、文件名、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`、`allowPartial`、`lucy_metric_search`、`lucy_metric_read`、`LUCY_METRICS_MCP_ENABLED`。
 
 ## 5. 新术语登记流程
 

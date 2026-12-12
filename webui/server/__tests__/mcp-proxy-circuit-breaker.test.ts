@@ -12,6 +12,8 @@ const ENV_KEYS = ["KTX_PROJECT_ROOT", "LUCY_AUDIT_DB", "KTX_INTERNAL_TOKEN", "LU
   "LUCY_PROXY_UPSTREAM_HOST", "LUCY_PROXY_UPSTREAM_PORT", "LUCY_QUESTION_BUDGET"] as const;
 let saved: Record<string, string | undefined>;
 let root: string;
+let activeFixture: Awaited<ReturnType<typeof startFixture>> | undefined;
+let fixtureAnswer: () => MockResult;
 
 beforeEach(async () => {
   vi.resetModules();
@@ -42,9 +44,16 @@ defaults:
 `);
   await writeFile(path.join(root, "semantic-layer/mysql-aliyun/_schema/dataforai.yaml"),
     "tables:\n  superstore_orders:\n    table: dataforai.superstore_orders\n");
-});
+  fixtureAnswer = () => ({ status: 200, payload: successResult() });
+  // The proxy captures the upstream endpoint during import. Keep each fresh
+  // module graph after resetModules, but pay cold transformation/startup in
+  // fixture setup, outside the unchanged 5s behavioral test deadline.
+  activeFixture = await startFixture(() => fixtureAnswer());
+}, 20_000);
 
 afterEach(async () => {
+  await activeFixture?.close();
+  activeFixture = undefined;
   vi.restoreAllMocks();
   for (const key of ENV_KEYS) {
     if (saved[key] === undefined) delete process.env[key];
@@ -55,6 +64,12 @@ afterEach(async () => {
 
 type MockResult = { status: number; payload: Record<string, unknown>; sse?: boolean };
 async function fixture(answer: () => MockResult) {
+  if (!activeFixture) throw new Error("circuit fixture setup did not complete");
+  fixtureAnswer = answer;
+  return activeFixture;
+}
+
+async function startFixture(answer: () => MockResult) {
   let hits = 0;
   const upstream = createServer(async (req, res) => {
     let raw = "";
@@ -82,6 +97,7 @@ async function fixture(answer: () => MockResult) {
   await new Promise<void>((resolve) => server.listen(0, host, resolve));
   const port = (server.address() as AddressInfo).port;
   const close = (value: Server) => new Promise<void>((resolve) => value.close(() => resolve()));
+  let closed = false;
   return {
     hits: () => hits,
     query: async (id: string): Promise<any> => {
@@ -94,7 +110,12 @@ async function fixture(answer: () => MockResult) {
       });
       return response.json();
     },
-    close: async () => { await close(server); await close(upstream); }
+    close: async () => {
+      if (closed) return;
+      closed = true;
+      await close(server);
+      await close(upstream);
+    }
   };
 }
 

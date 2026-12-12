@@ -1,0 +1,1 @@
+"lucy-metric-v042-uat-data" {"com.docker.compose.config-hash":"16b2e92ce631713e44aa8df8c05cb4ed0ccb73c3511b6f52aa06021160630394","com.docker.compose.project":"lucy-metric-v042-uat","com.docker.compose.version":"5.1.2","com.docker.compose.volume":"lucy-demo-data"}

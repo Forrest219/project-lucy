@@ -1,0 +1,43 @@
+services:
+  demo-db:
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:53346:3306"
+  lucy-data-init:
+    build: !reset null
+    image: project-lucy:0.42.0-pre-release-6bd7d09e
+    pull_policy: never
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+        chown 10001:10001 /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+        cp /run/secrets/webui_bootstrap_token /data/lucy/.uat-bootstrap-token
+        chown 10001:10001 /data/lucy/.uat-bootstrap-token
+        chmod 0600 /data/lucy/.uat-bootstrap-token
+    secrets:
+      - webui_bootstrap_token
+  lucy:
+    build: !reset null
+    image: project-lucy:0.42.0-pre-release-6bd7d09e
+    pull_policy: never
+    environment:
+      LUCY_VERSION: "0.42.0"
+      LUCY_PUBLIC_MCP_URL: "http://127.0.0.1:57846/mcp"
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /data/lucy/.uat-bootstrap-token
+      LUCY_METRICS_MCP_ENABLED: "0"
+    ports: !override
+      - "127.0.0.1:55246:5174"
+      - "127.0.0.1:57846:7879"
+    volumes:
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/server:/app/webui/server:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/shared:/app/webui/shared:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/src:/app/webui/src:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/dist:/app/webui/dist:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/config:/app/webui/config:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/docs:/app/webui/docs:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/docs/SYSTEM_HANDBOOK.md:/app/docs/SYSTEM_HANDBOOK.md:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/BUILD_REVISION:/app/BUILD_REVISION:ro
+      - /private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/VERSION:/app/VERSION:ro
+volumes:
+  lucy-demo-data:
+    name: lucy-metric-v042-uat-data

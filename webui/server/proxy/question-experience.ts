@@ -176,13 +176,15 @@ const QUERY_TIER_TOOLS = new Set([
   "lucy_report_template",
 ]);
 
-/** D1：轻元数据／Wiki 独立窗计数（不占 calls／busy／query inflight）。 */
+/** D1：轻元数据／Wiki／Metric 独立窗计数（不占 calls／busy／query inflight）。 */
 const METADATA_TIER_TOOLS = new Set([
   "lucy_read_source",
   "lucy_freshness",
   "lucy_explain_query",
   "wiki_search",
   "wiki_read",
+  "lucy_metric_search",
+  "lucy_metric_read",
 ]);
 
 /**

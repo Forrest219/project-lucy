@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-12-12T01:59:18.904580+00:00",
+  "source": "exec_command automatic approval review",
+  "action": "Run bootstrap.mjs against isolated http://127.0.0.1:55246 to create a dedicated UAT owner and session",
+  "decision": "rejected before process creation",
+  "reason": "Creating/granting a dedicated administrator and session is an access change. The user explicitly requested merging the feature but had not explicitly authorized creating this administrator; local isolation does not replace specific authorization.",
+  "accountCreated": false,
+  "bootstrapRequestSent": false,
+  "retriedOrBypassed": false,
+  "specificUserApproval": "User explicitly chose no account creation; this turn only merge plus checks that require no login."
+}
