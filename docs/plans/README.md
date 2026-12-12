@@ -6,10 +6,11 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [数据问询失败解释与恢复指引 Plan](lucy-20261212-inquiry-failure-feedback-plan.md) | REQ-0259，S4.1｜v1.0 委托人已确权定稿、豁免本次终审；v0.43.0，开发授权已获得；Claude Code 实施、Codex 代码审查，工程实现与 Codex CR 已通过，S4.1 待 UAT；独立工作树 feat/v043-inquiry-feedback，暂不重建 Docker，UAT 未执行。[Spec](../specs/lucy-20261212-inquiry-failure-feedback-spec.md)。 |
+| [企业Agent数据消费采集底座 Plan](lucy-20261212-question-cost-capture-foundation-plan.md) | REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。 |
 | [原始明细来源路由修复 Plan](lucy-20261212-plain-detail-source-routing-plan.md) | REQ-0255；三线授权实施，工程验证与统一运行UAT分列。 |
 | [分区明细配置作者兼容 Plan](lucy-20261212-partition-detail-authoring-compatibility-plan.md) | REQ-0256；四作者最小兼容维护，客户配置应用和真实消费后置。 |
 | [分区明细三线优化与统一复验准备计划](lucy-20261212-partition-detail-three-track-remediation-plan.md) | S4.1｜三线实现、15来源物化与四视图物理资格留证，[续轮交接](../reviews/2026-12-12-h42-optimization-round2.md)分列已做与缺口；统一镜像升级及运行复验后置。 |
-| [企业Agent数据消费采集底座 Plan](lucy-20261212-question-cost-capture-foundation-plan.md) | REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。 |
 | [Trace 0.43 开发交接与验收执行计划](lucy-20261212-trace-development-handoff-plan.md) | 批次实施Plan v1.2；原五条终审/阶段/授权保留，0257补企业Agent数据消费元数据与独立SC01–13；仅采集/埋点/轻加工，无报告看板。CLI确权待授权；原43文件包→最新采集包，不叠旧0257草案；未实施运行代码/UAT。 |
 | [Lucy 接入 Skill 与首次问数体验 Plan](lucy-20261212-lucy-connect-skill-onboarding-plan.md) | REQ-0254，S4.1 实现及CR已完成，待验；v0.42.0 升级目标；已执行授权修复、Claude Code协作及隔离Docker／两宿主复验；106项工程测试通过，完整UAT BLOCKED。[Spec](../specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md) · [UAT](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md) BLOCKED。 |
 | [系统运维与数据治理职责分授 Plan](lucy-20261212-ops-duty-separation-plan.md) | REQ-0251，S1 草案；v0.45.0 计划标签；仅文档优化，终稿未确权，未获运行开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-ops-duty-separation-spec.md) |

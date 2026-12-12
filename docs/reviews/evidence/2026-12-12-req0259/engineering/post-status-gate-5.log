@@ -1,0 +1,5 @@
+
+> project-lucy-eval@0.42.0 lint:inventory-stage
+> node scripts/lint-spec-docs.mjs --rule=inventory-stage
+
+Spec/Plan doc lint passed (877 files scanned, 1034 baseline exemptions).

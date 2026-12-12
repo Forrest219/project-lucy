@@ -1,0 +1,68 @@
+[
+  {
+    "command": [
+      "node",
+      "scripts/lint-spec-docs.mjs",
+      "--file",
+      "docs/specs/lucy-20261212-inquiry-failure-feedback-spec.md"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "node",
+      "scripts/lint-spec-docs.mjs",
+      "--file",
+      "docs/plans/lucy-20261212-inquiry-failure-feedback-plan.md"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "lint:spec"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "lint:terminology"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "lint:ia-boundary"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "lint:inventory-stage"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "lint:e2e-ledger"
+    ],
+    "exit": 0
+  },
+  {
+    "command": [
+      "npm",
+      "run",
+      "lint:uat-verdict"
+    ],
+    "exit": 0
+  }
+]

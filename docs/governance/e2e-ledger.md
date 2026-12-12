@@ -29,9 +29,10 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0259 | REQ-0259 | [Spec](../specs/lucy-20261212-inquiry-failure-feedback-spec.md) · [Plan](../plans/lucy-20261212-inquiry-failure-feedback-plan.md) | [UAT-SUITE-INQUIRY-FAILURE-FEEDBACK](../qa/uat/suites/inquiry-failure-feedback/suite.md) | [INDEX](../qa/uat/INDEX.md) NOT RUN | v0.43.0；v1.0 委托人已确权定稿、豁免本次终审，开发授权已获得；Claude Code 实施、Codex CR；工程实现与 Codex CR 已通过，S4.1 待 UAT；暂不重建 Docker，UAT 未执行。 |
+| REQ-0257 | REQ-0257 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md) | [INDEX](../qa/uat/INDEX.md) QCF-v043 NOT RUN | 2026-12-12按企业Agent数据消费报告目标补v0.2底座，原SC01–10+新11–13；仅消费者/资产/动作/版本/覆盖采集与轻加工，不做报告看板。保持S1，CLI披露审批未获批；内部复核/运行/UAT分列。 |
 | REQ-0255 | REQ-0255 | [Spec](../specs/lucy-20261212-plain-detail-source-routing-spec.md) · [Plan](../plans/lucy-20261212-plain-detail-source-routing-plan.md) | [UAT-SUITE-PARTITION-DETAIL-THREE-TRACK](../qa/uat/suites/partition-detail-three-track/suite.md) | [INDEX](../qa/uat/INDEX.md) | 2026-12-12三线续轮实现与15来源数据资格见[交接](../reviews/2026-12-12-h42-optimization-round2.md)；镜像与实际UAT后置，工程检查不代填结果。 |
 | REQ-0256 | REQ-0256 | [Spec](../specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md) · [Plan](../plans/lucy-20261212-partition-detail-authoring-compatibility-plan.md) | [UAT-SUITE-PARTITION-DETAIL-THREE-TRACK](../qa/uat/suites/partition-detail-three-track/suite.md) | [INDEX](../qa/uat/INDEX.md) | 2026-12-12三线续轮实现与15来源数据资格见[交接](../reviews/2026-12-12-h42-optimization-round2.md)；镜像与实际UAT后置，工程检查不代填结果。 |
-| REQ-0257 | REQ-0257 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md) | [INDEX](../qa/uat/INDEX.md) QCF-v043 NOT RUN | 2026-12-12按企业Agent数据消费报告目标补v0.2底座，原SC01–10+新11–13；仅消费者/资产/动作/版本/覆盖采集与轻加工，不做报告看板。保持S1，CLI披露审批未获批；内部复核/运行/UAT分列。 |
 | REQ-0254 | REQ-0254 | [Spec](../specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md) · [Plan](../plans/lucy-20261212-lucy-connect-skill-onboarding-plan.md) | [UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md) | [INDEX](../qa/uat/INDEX.md) | 2026-12-12 授权起草并挂入 v0.42.0；合同进度只见 Spec，测试结果只见 INDEX。已追加授权并执行隔离Docker＋Claude Code／Codex功能验证；授权修复复验后整套BLOCKED（矩阵／审计／MIP未齐），历史FAIL保留，现值及修复证据见测试台；不公开分发。 |
 | REQ-0240 | REQ-0240 | [Spec](../specs/lucy-20261211-metric-catalog-schema-spec.md) · [Plan](../plans/lucy-20261211-metric-catalog-schema-plan.md) | [UAT-SUITE-METRIC-CATALOG](../qa/uat/suites/metric-catalog/suite.md) | [INDEX](../qa/uat/INDEX.md) | S4.2｜2026-12-12 调入 v0.42.0；基础代码已合流，当前实测问题返工；规范 YAML／nullable 输入、完整字段往返及跨域移动第二次 rename 恢复实测失败，待修复复验。合同现值见 Spec，测试判定见 [INDEX](../qa/uat/INDEX.md) 与[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；[完整性复核](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)。 |
 | REQ-0241 | REQ-0241 | [Spec](../specs/lucy-20261211-metric-webui-form-spec.md) · [Plan](../plans/lucy-20261211-metric-webui-form-plan.md) | [UAT-SUITE-METRIC-CATALOG](../qa/uat/suites/metric-catalog/suite.md) | [INDEX](../qa/uat/INDEX.md) | S4.2｜2026-12-12 调入 v0.42.0；基础代码已合流，当前实测问题返工；原生 Excel／CSV 已实现，真实前台各 100 行导入成功；继承 Schema 与跨域失败恢复缺口，完整矩阵尚待验。合同现值见 Spec，测试判定见 [INDEX](../qa/uat/INDEX.md) 与[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；[完整性复核](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)。 |
@@ -303,6 +304,10 @@ npm run lint:e2e-ledger
 4. 明确发布取证与测试台的边界句（仍禁止混写可上线）。
 
 ## 5. 变更
+
+- 2026-12-12：按委托人授权补齐0.43 trace开发交接文档，冻结共享读模型/任务状态、严格profile与配套门；INDEX原Suite行的当前结果切换为本版NOT RUN槽，历史0.41窄通过和scoped收口保留，未执行新UAT。见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)。
+
+- 2026-12-12：委托人将 trace 主套件 REQ-0218／0219 未完成范围／0220 从 0.45 调入 [0.43](../releases/v0.43.0-scope.md)，登记 REQ-0133 与 P1-36 配套复核及 0.42 并行安排；保留 0.41 限定收口和历史跑次，未改阶段、授权或测试结论。
 
 - 2026-12-12：委托人明确将 REQ-0240／0241／0242 调入 v0.42.0；补齐三条开发台与指标 UAT 指针，沿用独立分支真实阶段，未主张测试通过；REQ-0243 仍后置。
 
