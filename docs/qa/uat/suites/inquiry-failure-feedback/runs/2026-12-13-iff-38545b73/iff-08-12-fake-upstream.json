@@ -1,0 +1,210 @@
+{
+  "2": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1018",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_f6309c25-7300-4f22-86ef-7228ab5b57df）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_f6309c25-7300-4f22-86ef-7228ab5b57df）",
+        "traceId": "trace_f6309c25-7300-4f22-86ef-7228ab5b57df"
+      }
+    }
+  },
+  "3": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1018",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_f2bc6ccd-c815-4a87-9056-0af2047594c0）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_f2bc6ccd-c815-4a87-9056-0af2047594c0）",
+        "traceId": "trace_f2bc6ccd-c815-4a87-9056-0af2047594c0"
+      }
+    }
+  },
+  "4": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1024",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_b458f360-f6e4-4fa1-88a2-f22ff1e7ea48）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_b458f360-f6e4-4fa1-88a2-f22ff1e7ea48）",
+        "traceId": "trace_b458f360-f6e4-4fa1-88a2-f22ff1e7ea48"
+      }
+    }
+  },
+  "5": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1026",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_7178c14c-cc62-44ee-81d3-a901ee701a5b）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_7178c14c-cc62-44ee-81d3-a901ee701a5b）",
+        "traceId": "trace_7178c14c-cc62-44ee-81d3-a901ee701a5b"
+      }
+    }
+  },
+  "6": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1020",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_a026544e-a404-4064-b82f-a89794c3b4bc）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_a026544e-a404-4064-b82f-a89794c3b4bc）",
+        "traceId": "trace_a026544e-a404-4064-b82f-a89794c3b4bc"
+      }
+    }
+  },
+  "7": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1012",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_9d85ff74-c5d8-45e8-ae0a-c5b68c1e15c4）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_9d85ff74-c5d8-45e8-ae0a-c5b68c1e15c4）",
+        "traceId": "trace_9d85ff74-c5d8-45e8-ae0a-c5b68c1e15c4"
+      }
+    }
+  },
+  "8": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1013",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_15b078e1-4fcf-4523-86c2-ebf9b0d75cbe）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_15b078e1-4fcf-4523-86c2-ebf9b0d75cbe）",
+        "traceId": "trace_15b078e1-4fcf-4523-86c2-ebf9b0d75cbe"
+      }
+    }
+  },
+  "9": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1016",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_1e242433-95c0-49cd-b8a6-370ba96b58fa）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_1e242433-95c0-49cd-b8a6-370ba96b58fa）",
+        "traceId": "trace_1e242433-95c0-49cd-b8a6-370ba96b58fa"
+      }
+    }
+  }
+}
