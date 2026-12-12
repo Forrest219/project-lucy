@@ -139,3 +139,38 @@ test("online parsing without line timestamps never fabricates capture timing", (
   assert.equal(journey.calls[0].clientDoneMs, null);
   assert.deepEqual(journey.timing, { submitMs: null, firstCorrectQueryMs: null, finalAnswerMs: null });
 });
+
+test("parallel calls that reuse one tool_use.id stay uniquely correlated and pair results in order", () => {
+  const trace = [
+    { message: { content: [
+      { type: "tool_use", id: "dup", name: "mcp__lucy__lucy_query", input: { filters: [{ field: "region", op: "=", value: "北辰区" }] } },
+      { type: "tool_use", id: "dup", name: "mcp__lucy__lucy_query", input: { filters: [{ field: "status", op: "=", value: "待处理" }] } }
+    ] } },
+    { message: { content: [
+      { type: "tool_result", tool_use_id: "dup", content: '{"rows":[[7]]}' },
+      { type: "tool_result", tool_use_id: "dup", content: '{"rows":[[3]]}' }
+    ] } },
+    { type: "result", result: "7 与 3" }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(trace, { host: "kscc", caseId: "01", offline: false });
+  assert.equal(journey.calls.length, 2);
+  assert.equal(new Set(journey.calls.map((c) => c.id)).size, 2);
+  assert.deepEqual(journey.calls.map((c) => c.result?.sqlValue), [7, 3]);
+  const judged = judgeAdoption({ plan: { scope: ["host"], requiredCases: ["01"] }, journeys: [journey] });
+  assert.ok(!judged.codes.includes("duplicate_correlation_id"), JSON.stringify(judged.findings));
+});
+
+test("interleaved item lifecycle with a reused id still never reissues the receipt id", () => {
+  const trace = [
+    { type: "item.started", item: { type: "mcp_tool_call", id: "dup", tool: "mcp__lucy__lucy_query", arguments: { filters: [{ field: "region", op: "=", value: "北辰区" }] } } },
+    { type: "item.completed", item: { type: "mcp_tool_call", id: "dup", tool: "mcp__lucy__lucy_query", result: { content: [{ text: '{"rows":[[7]]}' }] } } },
+    { type: "item.started", item: { type: "mcp_tool_call", id: "dup", tool: "mcp__lucy__lucy_query", arguments: { filters: [{ field: "status", op: "=", value: "待处理" }] } } },
+    { type: "item.completed", item: { type: "mcp_tool_call", id: "dup", tool: "mcp__lucy__lucy_query", result: { content: [{ text: '{"rows":[[3]]}' }] } } },
+    { type: "item.completed", item: { type: "agent_message", text: "7 与 3" } }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(trace, { host: "kscc", caseId: "01", offline: false });
+  assert.equal(journey.calls.length, 2);
+  assert.equal(new Set(journey.calls.map((c) => c.id)).size, 2);
+  assert.deepEqual(journey.calls.map((c) => c.result?.sqlValue), [7, 3]);
+  assert.ok(!judgeAdoption({ plan: { scope: ["host"], requiredCases: ["01"] }, journeys: [journey] }).codes.includes("duplicate_correlation_id"));
+});

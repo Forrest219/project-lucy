@@ -145,7 +145,27 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
   // first output would erase host startup time from first-correct-result latency.
   const base = offline && lineTs.length ? lineTs[0] : 0;
   const relTs = (i) => (lineTs[i] != null ? Math.max(0, Math.round(lineTs[i] - base)) : null);
+  // Original tool_use.id → FIFO of uses. kscc occasionally reuses one id for
+  // parallel calls; keep the result correlation on the original id but give the
+  // receipt a unique id so `duplicate_correlation_id` only fires on真重复.
   const useById = new Map();
+  const idSeq = new Map(); // monotonic per original id: shifting must never reissue an id
+  const pushUse = (originalId, use) => {
+    const list = useById.get(originalId) ?? [];
+    const n = (idSeq.get(originalId) ?? 0) + 1;
+    idSeq.set(originalId, n);
+    const uniqueId = n === 1 ? originalId : `${originalId}#${n}`;
+    const entry = { ...use, id: uniqueId };
+    list.push(entry);
+    useById.set(originalId, list);
+    order.push(uniqueId);
+    return entry;
+  };
+  const shiftUse = (originalId) => {
+    const list = useById.get(originalId);
+    if (!list?.length) return undefined;
+    return list.shift();
+  };
   const order = [];
   const calls = [];
   let answer = "";
@@ -164,17 +184,16 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
       const tool = stripToolPrefix(item.tool ?? item.name);
       const args = item.arguments ?? item.input ?? {};
       if (event.type === "item.started" && id) {
-        useById.set(id, { id, tool, args, sentTs: relTs(lineIndex) });
-        order.push(id);
+        pushUse(id, { tool, args, sentTs: relTs(lineIndex) });
       } else if (event.type === "item.completed") {
-        const started = useById.get(id);
-        const use = { id, tool: tool || started?.tool, args: item.arguments ?? item.input ?? started?.args ?? {}, sentTs: started?.sentTs ?? null };
-        if (!order.includes(id)) order.push(id);
+        const started = shiftUse(id);
+        const use = started ?? { id, tool, args: item.arguments ?? item.input ?? {}, sentTs: null };
+        if (!started) order.push(use.id);
         const result = item.result;
         const text = Array.isArray(result?.content) ? result.content.map((c) => c.text ?? "").join("\n")
           : typeof result === "string" ? result : result?.text ?? JSON.stringify(result ?? "");
         const call = toCall({ id: use.id, tool: use.tool, args: use.args, resultText: text, offline, caseId,
-          seq: order.indexOf(id) + 1, inheritedSkillDependency: lastSkillDependency,
+          seq: order.indexOf(use.id) + 1, inheritedSkillDependency: lastSkillDependency,
           sentMs: use.sentTs, clientDoneMs: relTs(lineIndex) });
         if (item.status === "failed" || item.error || result?.isError) { call.rpcError = "tool_result_error"; call.httpStatus = null; }
         calls.push(call);
@@ -192,10 +211,9 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
           const args = block.input ?? {};
           const dependency = resolveSkillDependency(tool, inferDependency(tool, args), lastSkillDependency);
           if (/skill/.test(tool) && dependency && dependency !== "skill:unknown") lastSkillDependency = dependency;
-          useById.set(block.id, { id: block.id, tool, args, dependency, sentTs: relTs(lineIndex) });
-          order.push(block.id);
+          pushUse(block.id, { tool, args, dependency, sentTs: relTs(lineIndex) });
         } else if (block.type === "tool_result") {
-          const use = useById.get(block.tool_use_id);
+          const use = shiftUse(block.tool_use_id);
           if (!use) continue;
           const resultText = typeof block.content === "string"
             ? block.content
