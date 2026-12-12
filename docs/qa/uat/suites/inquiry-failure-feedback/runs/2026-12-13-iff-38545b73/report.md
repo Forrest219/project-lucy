@@ -79,7 +79,7 @@
 （受控上游在本机网络不可达）、IFF-09A·B 取全不支持/响应体超限、IFF-10 注入、
 IFF-11C·D 恢复冲突与非对象 data、IFF-12B–F 传输矩阵、IFF-15A–C 正式宿主三臂、
 IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方法见
-[2026-12-13-req0259-s4-gap-record.md](../../../../reviews/2026-12-13-req0259-s4-gap-record.md)。
+[2026-12-13-req0259-s4-gap-record.md](../../../../../reviews/2026-12-13-req0259-s4-gap-record.md)。
 
 ## 2026-12-13 第二轮补跑（06B/09/15）
 
@@ -101,8 +101,9 @@ IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方�
 | IFF-15A 容量恢复 | PASS WITH FINDING：6 个真实 kscc 并发跑次中 5 个直接 golden；1 个命中 `active=1/max=1`、按 `retry_after_ms=1000` 重试后仍失败并交出追踪编号；另 1 个恢复 golden。宿主确实消费了容量反馈 | [iff-15a-burst/](iff-15a-burst/) |
 | IFF-15B 权限拒绝 | PASS WITH FINDING：停用 QA Agent 后 kscc initialize 被拒，宿主中文说明“无可用 Lucy 入口”、不编造数字；未见未授权数据 | [iff-15b-permission.json](iff-15b-permission.json) |
 | IFF-15C 部分成功 | PASS：字符串度量查询返回 1,459,476.0953 并保留来源；不存在度量返回中文原因/影响/追踪编号，成功值未丢 | [iff-15c-partial.json](iff-15c-partial.json) |
-| IFF-14B fallback instructions | **FAIL/FINDING**：`LUCY_ENABLE_INSTRUCTIONS_INJECTION=false` 时 initialize 的 `instructions` 为空，未带 feedback 消费规则；需补 fallback 同义规则 | [iff-14b-fallback.json](iff-14b-fallback.json) |
-| IFF-02D／12F／13C／16 | 仍 NOT RUN/BLOCKED：02D 权限编译不可用未构造；12F 通知/长流/已断开未执行；13C 数据列名/值含 error 未构造；16 待上述项完成 | — |
+| IFF-14B 动态指引失败回退 | NOT RUN：`LUCY_ENABLE_INSTRUCTIONS_INJECTION=false` 是 kill-switch（绕过注入），不是动态指引失败回退；该跑次 instructions 为空属预期。真正的 fallback 需强制 `decideInitializeInstructions` 失败后再测 | [iff-14b-fallback.json](iff-14b-fallback.json) |
+| IFF-02D／12F／13C／14B | 仍 NOT RUN：02D 权限编译不可用未构造；12F 通知/长流/已断开未执行；13C 数据列名/值含 error 未构造；14B 动态指引失败回退未构造 | — |
+| IFF-16 出口清单 | PASS：逐行核对完成，未说明漏项；必做仍缺 02D／12F／13C／14B | [iff-16-exit-checklist.md](iff-16-exit-checklist.md) |
 
 **KTX 互操作 Finding**：`lucy_query.measures` 使用字符串
 `"superstore_orders.total_sales"` 成功；使用对象
