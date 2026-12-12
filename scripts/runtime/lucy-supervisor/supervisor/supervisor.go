@@ -463,7 +463,27 @@ func (s *Supervisor) handleExit(ev exitEvent, now time.Time) {
 			rt.st.NextStartAt = utcMillis(now)
 			s.persist(rt)
 			return
-		case PhaseDraining, PhaseStopping:
+		case PhaseStopping:
+			// failAttempt already charged this startup failure before TERM.
+			// Unlike an intentional drain, its reaped child still needs the
+			// existing recovery backoff (or the circuit that failure opened).
+			// Do not charge the same failure again when the exit arrives.
+			if !s.drain.active && (reason == "startup-timeout" || reason == "budget-verify-failed") {
+				if rt.st.Circuit.Open {
+					rt.st.Phase = PhaseCircuitOpen
+				} else {
+					rt.st.Phase = PhaseBackoff
+					rt.nextStartAt = now.Add(rt.backoff())
+					rt.backoffLevel++
+					rt.st.NextStartAt = utcMillis(rt.nextStartAt)
+				}
+				s.persist(rt)
+				return
+			}
+			rt.st.Phase = PhaseStopped
+			s.persist(rt)
+			return
+		case PhaseDraining:
 			rt.st.Phase = PhaseStopped
 			s.persist(rt)
 			return

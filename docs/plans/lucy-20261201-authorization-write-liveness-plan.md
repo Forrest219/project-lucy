@@ -4,16 +4,21 @@
 |---|---|
 | 文档名称 | 授权写入不拖死进程 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.0 |
-| 撰写日期 | 2026-12-01，2026-12-02 修订 |
+| 版本 | v1.2.1 |
+| 撰写日期 | 2026-12-01，2026-12-02 修订，2026-12-12 套件维护 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) v1.0 与两轮交叉评审 |
+| 基于材料 | [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) v1.2.1、[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10 与 [awl-r2](../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md) |
 | 适用范围 | 实施与验收计划。运行代码须另获开发授权 |
 | 输出位置 | docs/plans/lucy-20261201-authorization-write-liveness-plan.md |
 | 稳定 ID | REQ-0143 |
-| 状态 | S4｜v1.0。配对 Spec 终稿已确权。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。实现已落地，待验收。UAT FAIL（[awl-r2](../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md)）。≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 委托人 2026-12-02 明示「授权开发」。运行代码按 v1.0 合同实施。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S4｜v1.2.1 实现窄修已落地（2026-12-12；开发授权已获得）：监督器探针完成时刻、启动剩余预算、恢复状态落盘及故障退出退避／熔断已修。10 个 Go 回归（含子用例 14 项）通过，全套仅保留与基线相同的 macOS TestThreeChildBringUp 失败，Linux/amd64 测试包交叉编译通过。未做镜像或 UAT；awl-r2 历史 FAIL 与 171-F 联判顺序保留，不主张规模稳定性已修或功能收口。 |
+| 授权边界 | 2026-12-02 开发授权仅覆盖 v1.0。2026-12-12 委托人授权优化 Spec 套件并做 CR、不做镜像，前轮 v1.2 仅文档修订；该前轮授权不新增运行代码、注入实现、正式跑次授权。v1.1 守卫 v2 等增量仍待独立授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 后续实现授权 | 2026-12-12 委托人后续明确授权「实现落地」，覆盖本轮发现的 监督器探针／启动／恢复计时、恢复状态落盘及故障退出重试回归；不启动 WAL 迁移或守卫 v2。本轮执行代码修复、独立代码 CR 与本地测试，不做镜像验证；此前「仅文档」描述前轮套件维护。详 [实现修复记录](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md)。 |
+
+## 本次实现窄修（v1.2.1）
+
+已完成的范围与本地证据以 [Spec「v1.2.1 实现窄修与本地证据」](../specs/lucy-20261201-authorization-write-liveness-spec.md#v121-实现窄修与本地证据) 为准：探针与预算时间、恢复状态落盘、启动失败退出的退避／熔断及主动 drain 分流。Go 新回归与 Linux/amd64 测试包交叉编译通过；macOS 全套仅保留同基线的 launcher 平台断言失败。后续正式候选仍需重新冻结并执行 AWL-R0／05／10，不因本地测试改变历史 FAIL 或视为规模主路径已验。
 
 ## 目标
 
@@ -23,13 +28,24 @@
 
 - 按配对 Spec 核对终稿确权及独立开发授权。文档定稿与 S3 开工分别登记。
 - 在 2C/2Gi 校准候选内存计量，记录候选结构规模及分配估算、同阶段 `heapUsed` 增量、WebUI RSS、容器内存峰值及 OOM 事件。用多轮数据识别 GC 波动。128 MiB 看候选可归因预算，不能用一次进程堆变化直接拒绝正常写入。2 秒反馈、90 秒及分段时限按表取证。目标超出记验收失败或通过合同修订调整。
-- 确认隔离 Docker 2C/2Gi 规模夹具可用，至少 500 个 Agent 引用同一个被编辑角色，至少 1400 张已启用表。已有 `target-3m` 时用更严档。
-- 准备 AWL-05 和 AWL-10 的隔离 Docker 故障夹具，覆盖主循环假死、健康检查仍为 200 的业务停滞、以及重复故障耗尽断路器。故障应持续到自动恢复路径实际接管旧执行者或取消受影响工作。
+- 资源档分开登记：现行通用 UAT／awl-r2 对照是隔离 Docker `2C/4Gi`；`2C/2Gi` 为 Spec 保留的历史合同及候选预算校准分项，不由前者推定通过。规模至少 500 个 Agent 引用同一个被编辑角色、至少 1400 张已启用表；已有 `target-3m` 时复用更严档，先 check，资源限额不足只调整限额并保留卷，不因此重灌数据。详 [fixtures](../qa/uat/suites/authorization-write-liveness/fixtures.md)。
+- 依 fixtures 填完 AWL-05／10 注入能力清单：主循环假死、健康 200 业务停滞及反向对照须分别有真实入口、作用进程／写代次与退出机制；未提供的能力记 `BLOCKED`，不可假设某个镜像、脚本或路由已经存在。故障持续到自动恢复路径实际接管旧执行者或取消受影响工作；手工解除后恢复不能通过。
+- 正式执行时先过 AWL-R0：水位、稳定双端真实业务和 Day-0 授权写。awl-r2 的替换风暴发生在授权写矩阵之前，仅证明该冻结候选失稳；新候选必须单独冻结并重新取证，不能据此直接归因写逻辑或宣布当前 HEAD 已修复。
 - 工作区里按用户让出的切片只作为候选。开工时先对照「同角色只编译一次」和 100 毫秒切片，标出它没覆盖的部分。
 
 ## 实施顺序
 
-以下实施顺序在取得独立开发授权后执行。2026-12-02 已授权。执行调整只改落地顺序，不改范围：跨模块协议先冻结在 `webui/server/runtime/authorization-write-liveness.ts`（Worker 只调用、不改签名）；四个实现面按文件所有权并行；跨文件集成与规模档验收仍在单测之后。UAT 未跑前不得写 PASS。
+### 现行联验与退场顺序
+
+后续获授权执行时，先按 [fixtures](../qa/uat/suites/authorization-write-liveness/fixtures.md#awl-r0-开跑记录) 过 AWL-R0 与 Day-0，再严格按 [Spec「旧保护退场次序」](../specs/lucy-20261201-authorization-write-liveness-spec.md#旧保护退场次序v11沿用任务板-tb-171-f-硬序) 的六步执行；本轮不实施该迁移／退场顺序、不构建镜像、不产生 AWL 跑次；已授权的监督器窄修另见上节。步骤正文只在 Spec，Plan 不另设第二套硬序。
+
+- 切源后完整 **REQ-0171 SC-04** 的证据归父 Suite；本条 SC-04／AWL-04 只验证编译与候选内存，二者分别回链。
+- 171-F 联合跑次按 [fixtures 证据清单](../qa/uat/suites/authorization-write-liveness/fixtures.md#证据清单) 映射 AWL-01–10；只复用同一候选／切源状态的原始证据，缺项不能以「零额外复跑」豁免。
+- 获独立增量授权并在 WAL 上启用守卫 v2 后才触发 SC-09／AWL-11；启用前后各做 SC-03 正反对照，此条件用例不扩大旧 SC-01–08 的出口。
+
+### v1.0 实现任务记录
+
+以下是 2026-12-02 已获授权的 v1.0 实现任务，保留供实现差集和验收定位；不视为 v1.1 增量或本轮重新开发授权。跨模块协议冻结在 `webui/server/runtime/authorization-write-liveness.ts`（Worker 只调用、不改签名）；跨文件集成与规模档验收仍在单测之后。UAT 未跑前不得写 PASS。
 
 1. 由两个编辑 PATCH 路由显式选择新忙映射，共用包装器的默认行为维持旧合同。独立验证 Role／Agent 创建和 Role 复制的忙回包。前台兼容旧码，按需对照 REQ-0144 的 429。将 RACS 持久记录检查、进程内认领及回包接到占槽前，查询与补写按可信账号授权。
 2. 在 `runRolesAgentMutationRequest` 持槽前完成不可变输入和目标角色编译，共享唯一等待名额及截止时间。建立无需同步再编译角色的依赖复核。在最新配置合并补丁，复核提交者、预览和治理门禁，重算受影响主体的合并权限和撤权差分。测量编译内部切片、去重、候选内存以及三类策略启动路径。
@@ -41,6 +57,8 @@
 ## 验收
 
 对照 Spec SC-01 至 SC-08 与 [UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS](../qa/uat/suites/authorization-write-liveness/suite.md)。环境是本机 Docker 规模档。浏览器耗时与接口耗时分列。连接页的证据必须打在 `sources` 读路径上。
+
+后续报告按候选分别列 `PASS / FAIL / BLOCKED / NOT RUN`：已观测合同违例是 `FAIL`；必要环境／注入／浏览器证据缺失是对应臂 `BLOCKED`；未执行动作是 `NOT RUN`。同候选存在 FAIL 时不因其余臂被阻塞而降写为仅 BLOCKED。SC-09／AWL-11 未满足启用条件时记 `NOT RUN（条件未触发）`，不得声称守卫 v2 通过。
 
 [2026-12-02 规模跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-02-codex-review-fix.md) 记录角色、Agent、连接主路径与已执行故障臂。E1–E30 的完整验证尚未执行。
 
@@ -54,6 +72,10 @@
 ## 完成定义
 
 SC-01 至 SC-08 都有规模档跑次。AWL-05 含假死注入和断路器打满，AWL-07 含撤权正反对照，AWL-08/09 有真实前台反馈、同 ID 恢复和持久终态证据。AWL-10 的两种整站停滞均需证明自动恢复后前台可操作、既有合法 MCP 成交、原操作可核对及下一笔可保存。浏览器证据覆盖 E1 至 E30。
+
+`2C/2Gi` 历史合同分项缺证时不得主张该档通过；若仅按 `2C/4Gi` 范围收口，须委托人明确裁定收口范围并保留 `2C/2Gi` 缺口，不能默认跳过历史合同。
+
+前轮套件维护的完成定义仅为文档映射可核对、前置和判定可执行、CR 问题已回写；不据此满足上述产品完成定义。新跑次须逐一填 [fixtures 的证据清单](../qa/uat/suites/authorization-write-liveness/fixtures.md#证据清单)，分别保留资源档与候选身份。守卫 v2 的完成定义另由条件用例 AWL-11 触发。
 
 ## 风险
 

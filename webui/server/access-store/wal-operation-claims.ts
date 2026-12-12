@@ -36,6 +36,7 @@
  */
 
 import type { WalConnection } from "./wal-schema.js";
+import { markWalPublishDurableBoundary } from "../runtime/publish-verification-timing.js";
 
 /** `idempotency_keys.status` domain, mirroring the DDL CHECK exactly. */
 export type OperationStatus = "claimed" | "committed" | "not_committed" | "recovery_required";
@@ -256,6 +257,7 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
     const row = selectOperation.get(input.operationId) as IdempotencyRow | undefined;
     if (row === undefined) {
       const now = nowIso();
+      markWalPublishDurableBoundary(conn.dbPath);
       insertClaim.run(input.operationId, input.actor, input.requestDigest, now, now);
       return { status: "claimed" };
     }

@@ -11,6 +11,7 @@ import {
 } from "./config-audit-intents.js";
 import { withPublishCoordinator, type PublishEntryKind } from "../publish-coordinator.js";
 import { safeRemove, safeWriteAtomic } from "../fs-safe.js";
+import { markPublishDurableBoundary } from "../runtime/publish-verification-timing.js";
 import { loadContentPaths } from "../paths.js";
 import {
   AccessRecoveryRequiredError,
@@ -80,11 +81,13 @@ async function persistAccessWriteRecoveryPoint(
   const file = accessWriteRecoveryPath(projectRoot);
   const id = randomUUID();
   const temporary = `${file}.${id}.tmp`;
+  const content = JSON.stringify({
+    id, previous: previous ?? null, previousDigest: bytesDigest(previous), nextDigest: bytesDigest(next)
+  });
   await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   try {
-    await writeFile(temporary, JSON.stringify({
-      id, previous: previous ?? null, previousDigest: bytesDigest(previous), nextDigest: bytesDigest(next)
-    }), { mode: 0o600, flag: "wx", flush: true });
+    markPublishDurableBoundary(projectRoot, "access_recovery_point");
+    await writeFile(temporary, content, { mode: 0o600, flag: "wx", flush: true });
     await rename(temporary, file);
   } finally {
     await rm(temporary, { force: true });
@@ -682,6 +685,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
   let intentId: number | undefined;
   if (effectiveAudit?.enabled) {
     requirePermit();
+    markPublishDurableBoundary(projectRoot, "access_audit_intent");
     const intent = await beginConfigAuditIntent(
       projectRoot,
       relPath,
@@ -944,6 +948,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
         if (!evaluateRuntimeAck(candidateStatus, expectedDigest)) {
           throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
         }
+        markPublishDurableBoundary(projectRoot, "access_file_write");
         await auditedWriteFile(
           projectRoot,
           relPath,

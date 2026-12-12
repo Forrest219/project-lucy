@@ -317,3 +317,135 @@ test("CLI: calibrate exits 0; judge exit codes follow verdict", () => {
   assert.equal(spawnSync("node", [SCRIPT, "judge", badPath]).status, 1);
   assert.equal(spawnSync("node", [SCRIPT]).status, 64);
 });
+
+test("MIX reports raw FAIL and a separate adoption result for proven common absolute timing gaps", () => {
+  const run = buildFakeRun();
+  for (const side of ["A", "B"]) {
+    const receipt = run.mix.windows[0].sides[side].base.receipts.find((r) => r.id === "S1-3");
+    receipt.clientDoneMs = receipt.sentMs + 10_500;
+  }
+  const before = JSON.stringify(run);
+  const result = judgeAdoption(run);
+  assert.equal(result.verdict, "FAIL");
+  assert.equal(result.stats.mix.raw.verdict, "FAIL");
+  assert.equal(result.stats.mix.base.verdict, "FAIL");
+  assert.equal(result.stats.mix.adoption.verdict, "PASS");
+  assert.equal(result.stats.mix.attributedBaseFindings.length, 2);
+  assert.equal(has(result, "late_200").length, 2, "raw findings must not be removed");
+  assert.equal(JSON.stringify(run), before, "judging must not rewrite original receipts");
+});
+
+test("MIX does not attribute missing freeze, changed freeze, B-only failures or B base timing regressions", () => {
+  for (const scenario of ["missing-freeze", "changed-freeze", "b-only", "base-regression"]) {
+    const run = buildFakeRun();
+    const window = run.mix.windows[0];
+    for (const side of scenario === "b-only" ? ["B"] : ["A", "B"]) {
+      const r = window.sides[side].base.receipts.find((r) => r.id === "S1-3");
+      r.clientDoneMs = r.sentMs + (scenario === "base-regression" && side === "B" ? 11_000 : 10_500);
+    }
+    if (scenario === "missing-freeze") delete window.comparison;
+    if (scenario === "changed-freeze") window.comparison.B.fixtureHash = "other-fixture";
+    const result = judgeAdoption(run);
+    assert.equal(result.stats.mix.adoption.verdict, "FAIL", scenario);
+    assert.equal(result.stats.mix.attributedBaseFindings.length, 0, scenario);
+  }
+});
+
+test("MIX never exempts base wrong data, permission failures, missing evidence or timeout", () => {
+  for (const scenario of ["wrong-data", "permission", "missing-evidence", "timeout"]) {
+    const run = buildFakeRun();
+    for (const side of ["A", "B"]) {
+      const r = run.mix.windows[0].sides[side].base.receipts.find((r) => r.id === "S2-9");
+      if (scenario === "wrong-data") r.observed.sqlValue = 999;
+      if (scenario === "permission") { r.httpStatus = 403; r.observed = { allowed: false }; }
+      if (scenario === "missing-evidence") delete r.auditRef;
+      if (scenario === "timeout") { r.timedOut = true; r.httpStatus = null; }
+    }
+    const result = judgeAdoption(run);
+    assert.equal(result.stats.mix.adoption.verdict, scenario === "missing-evidence" ? "BLOCKED" : "FAIL", scenario);
+    assert.equal(result.stats.mix.attributedBaseFindings.length, 0, scenario);
+  }
+});
+
+test("MIX compares first result and terminal P95/max by window and journey kind", () => {
+  for (const [field, metric] of [["firstCorrectQueryMs", "first_correct_query"], ["finalAnswerMs", "final_answer"]]) {
+    const run = buildFakeRun();
+    run.mix.windows[1].sides.B.extra.journeys[5].timing[field] += 10;
+    const result = judgeAdoption(run);
+    const regressions = has(result, "mix_relative_regression");
+    assert.equal(result.verdict, "FAIL");
+    assert.deepEqual(regressions.map((f) => [f.window, f.kind, f.metric, f.percentile]), [
+      ["W2", "skill", metric, "p95"], ["W2", "skill", metric, "max"]
+    ]);
+  }
+});
+
+test("MIX requires four comparable first attempts per kind and never pools windows", () => {
+  const missing = buildFakeRun();
+  delete missing.mix.windows[1].sides.A.extra.journeys[4].timing;
+  assert.equal(judgeAdoption(missing).verdict, "BLOCKED");
+  const retry = buildFakeRun();
+  retry.mix.windows[0].sides.B.extra.journeys[0].firstAttempt = false;
+  assert.equal(judgeAdoption(retry).verdict, "FAIL");
+  const duplicates = buildFakeRun();
+  duplicates.mix.windows[2].window = "W1";
+  assert.equal(judgeAdoption(duplicates).verdict, "BLOCKED");
+  const reduced = buildFakeRun();
+  reduced.plan.mixWindows = 1;
+  reduced.mix.windows.splice(1);
+  assert.equal(judgeAdoption(reduced).verdict, "BLOCKED");
+});
+
+test("an incomplete host capture cannot be treated as a successful host journey", () => {
+  const run = buildFakeRun();
+  run.journeys[0].capture = { timedOut: true, exitCode: null, signal: "SIGKILL", processWallMs: 240_000 };
+  const result = judgeAdoption(run);
+  assert.equal(result.verdict, "BLOCKED");
+  assert.equal(has(result, "host_capture_incomplete").length, 1);
+});
+
+test("native MCP evidence cannot be replaced with command or repository access", () => {
+  const run = buildFakeRun();
+  run.journeys[0].nativeMcpBypass = ["command_execution"];
+  assert.equal(judgeAdoption(run).verdict, "FAIL");
+  assert.equal(has(judgeAdoption(run), "non_native_mcp_access").length, 1);
+});
+
+test("MIX peak plateau uses half-open time intervals at simultaneous arrivals/departures", () => {
+  const result = peakPlateaus([
+    { agentId: "a", start: 0, end: 10 },
+    { agentId: "b", start: 10, end: 20 },
+    { agentId: "ignored", start: 10, end: 10 }
+  ]);
+  assert.equal(result.peak, 1);
+  assert.deepEqual(result.segments, [{ start: 0, end: 10 }, { start: 10, end: 20 }]);
+});
+
+test("MIX mandatory W2 write window cannot be relabeled or bypassed by hasWrites", () => {
+  for (const mutate of [
+    (run) => { for (const w of run.mix.windows) { w.hasWrites = false; delete w.sides.A.writeEvidence; delete w.sides.B.writeEvidence; } },
+    (run) => { run.mix.windows[1].window = "read-only-replacement"; },
+    (run) => { delete run.mix.windows[1].hasWrites; }
+  ]) {
+    const run = buildFakeRun();
+    mutate(run);
+    const result = judgeAdoption(run);
+    assert.equal(result.verdict, "BLOCKED");
+    assert.ok(has(result, "missing_mix_window_shape").length);
+  }
+});
+
+test("MIX independently preserves observed base and extra failures when the other component is missing", () => {
+  const missingBase = buildFakeRun();
+  delete missingBase.mix.windows[0].sides.B.base;
+  missingBase.mix.windows[0].sides.B.extra.journeys[0].calls.find((c) => c.tool === "lucy_query").result.sqlValue = 999;
+  const extraFailure = judgeAdoption(missingBase);
+  assert.equal(extraFailure.verdict, "FAIL");
+  assert.ok(has(extraFailure, "wrong_sql_value").some((f) => f.scope === "extra"));
+  const missingExtra = buildFakeRun();
+  delete missingExtra.mix.windows[0].sides.B.extra;
+  missingExtra.mix.windows[0].sides.B.base.receipts.find((r) => r.id === "S2-9").observed.sqlValue = 999;
+  const baseFailure = judgeAdoption(missingExtra);
+  assert.equal(baseFailure.verdict, "FAIL");
+  assert.ok(has(baseFailure, "wrong_sql_value").some((f) => f.scope === "base"));
+});

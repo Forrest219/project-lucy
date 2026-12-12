@@ -15,7 +15,9 @@
  *                result{bodyKind:"body"|"snippet"|"summary", bodyBytes, bodyFingerprint, sqlValue}
  *   perf.interleaved[] 01／05 交错 A/B 区块：{host,caseId,block,a:[{firstCorrectMs,finalMs,correct}],b:[{...,contextCalls}]}
  *   perf.natural[]     02／03／04：{host,caseId,explicit:[{finalMs,correct}],natural:[{finalMs,correct,firstAttempt}]}
- *   mix.windows[]      {window,hasWrites,sides:{A:side,B:side}}；side={base,extra{journeys},writeEvidence,revocation}
+ *   mix.windows[]      {window,hasWrites,sides:{A:side,B:side},comparison:{A:freeze,B:freeze}}
+ *     side={base,extra{journeys},writeEvidence,revocation}；extra journey timing 与上文相同。
+ *     freeze={buildDigest,fixtureHash,scheduleHash,resourceHash}；仅同窗两侧完整同指纹可归因共同绝对性能缺口。
  * 判定优先级：已证实的产品失败（FAIL）优先于缺证（BLOCKED）；PASS 须无任何发现。
  */
 import { readFileSync } from "node:fs";
@@ -33,6 +35,7 @@ export const HOSTS = Object.freeze(["claude-code", "cursor-agent"]);
 export const REQUIRED_CASES = Object.freeze(["01", "02", "02E", "03", "03E", "04", "04E", "05", "06"]);
 export const PERF = Object.freeze({ minPairs: 20, minBlocks: 2, callDeadlineMs: 10_000 });
 export const MIX_LOAD = Object.freeze({ wiki: 4, skill: 4, combo: 4 });
+const MIX_WINDOWS = Object.freeze({ W1: false, W2: true, W3: false });
 
 export const DEPS = Object.freeze({
   wiki: "wiki:effective-order",
@@ -245,6 +248,10 @@ export function judgeJourney(j, plan = {}) {
   if (!j.id || !j.host || !j.caseId) findings.push(add("missing_evidence", "blocked", { ...tag, field: "id|host|caseId" }));
   if (!CASE_SPECS[caseKey(j.caseId)] && !j.expected) findings.push(add("missing_evidence", "blocked", { ...tag, field: "expected" }));
   if (!Array.isArray(j.calls)) findings.push(add("missing_evidence", "blocked", { ...tag, field: "calls" }));
+  if (j.capture && (j.capture.timedOut || j.capture.spawnError || j.capture.exitCode !== 0 || j.capture.signal)) {
+    findings.push(add("host_capture_incomplete", "blocked", { ...tag, timedOut: j.capture.timedOut === true, exitCode: j.capture.exitCode ?? null, signal: j.capture.signal ?? null, spawnError: j.capture.spawnError === true }));
+  }
+  if (j.nativeMcpBypass?.length) findings.push(add("non_native_mcp_access", "fail", { ...tag, tools: j.nativeMcpBypass }));
   if (!j.mcpOnly && !spec.mcpOnly && !j.prompt) findings.push(add("missing_evidence", "blocked", { ...tag, field: "prompt" }));
   findings.push(...judgeCallEvidence(calls, tag));
   findings.push(...judgeCallAttempts(calls, tag, plan.callDeadlineMs ?? PERF.callDeadlineMs));
@@ -380,13 +387,25 @@ const overlaps = (a, b) => a.start < b.end && b.start < a.end;
 
 /** 原 50 路查询批次的在途峰值平台：按不同 Agent 计数，返回达到峰值的时间段。 */
 export function peakPlateaus(intervals) {
-  const events = intervals.flatMap((i) => [[i.start, 0, i.agentId], [i.end, 1, i.agentId]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const events = new Map();
+  for (const interval of intervals) {
+    if (!finite(interval.start) || !finite(interval.end) || interval.end <= interval.start || !interval.agentId) continue;
+    for (const [time, change] of [[interval.start, 1], [interval.end, -1]]) {
+      const deltas = events.get(time) ?? new Map();
+      deltas.set(interval.agentId, (deltas.get(interval.agentId) ?? 0) + change);
+      events.set(time, deltas);
+    }
+  }
   const sizes = [];
   const live = new Map();
-  for (const [t, kind, agent] of events) {
-    const next = (live.get(agent) ?? 0) + (kind === 0 ? 1 : -1);
-    if (next > 0) live.set(agent, next); else live.delete(agent);
-    sizes.push([t, live.size]);
+  // Intervals are half-open. Apply all events at the same instant together so a
+  // request ending when another starts cannot invent an instantaneous peak.
+  for (const [time, deltas] of [...events].sort((a, b) => a[0] - b[0])) {
+    for (const [agent, delta] of deltas) {
+      const next = (live.get(agent) ?? 0) + delta;
+      if (next > 0) live.set(agent, next); else live.delete(agent);
+    }
+    sizes.push([time, live.size]);
   }
   const peak = Math.max(0, ...sizes.map(([, s]) => s));
   const segments = [];
@@ -399,23 +418,32 @@ export function peakPlateaus(intervals) {
 function judgeMixSide(win, name, side, baseStep) {
   const tag = { window: win.window, side: name };
   const out = [];
-  if (!side || !side.base || !side.extra) return [add("missing_evidence", "blocked", { ...tag, field: "side.base|extra" })];
-  const base = judgeBaseRun(side.base);
-  for (const f of base.findings) out.push({ ...f, ...tag, scope: "base" });
+  side ??= {};
+  if (!side.base) out.push(add("missing_evidence", "blocked", { ...tag, scope: "base", field: "side.base" }));
+  if (!side.extra) out.push(add("missing_evidence", "blocked", { ...tag, scope: "extra", field: "side.extra" }));
+  if (side.base) {
+    const base = judgeBaseRun(side.base);
+    for (const f of base.findings) out.push({ ...f, ...tag, scope: "base" });
+  }
 
-  const journeys = side.extra.journeys ?? [];
+  const journeys = side.extra?.journeys ?? [];
   const counts = Object.fromEntries(Object.keys(MIX_LOAD).map((k) => [k, journeys.filter((j) => j.kind === k).length]));
-  const load = win.load ?? MIX_LOAD;
-  if (Object.keys(load).some((k) => counts[k] !== load[k]) || journeys.length !== Object.values(load).reduce((s, n) => s + n, 0)) {
+  const load = MIX_LOAD;
+  if ((win.load && Object.keys({ ...load, ...win.load }).some((k) => win.load[k] !== load[k]))
+      || Object.keys(load).some((k) => counts[k] !== load[k]) || journeys.length !== Object.values(load).reduce((s, n) => s + n, 0)) {
     out.push(add("mix_load_composition", "blocked", { ...tag, counts, required: load }));
   }
+  const ids = new Set();
   for (const j of journeys) {
+    if (!j.id || ids.has(j.id)) out.push(add("missing_evidence", "blocked", { ...tag, scope: "extra", field: "unique journey.id", journeyId: j.id }));
+    ids.add(j.id);
+    if (j.firstAttempt === false || (j.calls ?? []).some((c) => (c.attempt ?? 1) !== 1)) out.push(add("mix_not_first_attempt", "fail", { ...tag, scope: "extra", journeyId: j.id }));
     if (j.authPrecheck !== true) out.push(add("missing_evidence", "blocked", { ...tag, journeyId: j.id, field: "authPrecheck" }));
     const r = judgeJourney({ ...j, mcpOnly: true, host: j.host ?? "mcp-deterministic", caseId: j.caseId ?? `MIX-${j.kind}` });
     for (const f of r.findings) out.push({ ...f, ...tag, scope: "extra" });
   }
 
-  const baseQ = (side.base.receipts ?? []).filter((r) => r.step === baseStep && finite(r.proxyArriveMs) && finite(r.proxyEndMs));
+  const baseQ = (side.base?.receipts ?? []).filter((r) => r.step === baseStep && finite(r.proxyArriveMs) && finite(r.proxyEndMs));
   const { segments } = peakPlateaus(baseQ.map((r) => ({ agentId: r.agentId, start: r.proxyArriveMs, end: r.proxyEndMs })));
   const ctxCalls = journeys.flatMap((j) => j.calls ?? []).filter(isContextCall);
   if (!segments.length || !ctxCalls.length) {
@@ -429,7 +457,7 @@ function judgeMixSide(win, name, side, baseStep) {
       }
     }
   }
-  if (win.hasWrites) {
+  if (MIX_WINDOWS[win.window] === true || win.hasWrites) {
     const ev = side.writeEvidence;
     const hit = ev?.roster?.length && ev?.writes?.length && ev.writes.some((w) => ev.roster.some((r) => overlaps(w, r)));
     if (!hit) out.push(add("missing_mix_overlap_evidence", "blocked", { ...tag, field: "writeEvidence.roster×writes" }));
@@ -442,15 +470,109 @@ function judgeMixSide(win, name, side, baseStep) {
   return out;
 }
 
-export function judgeMix(mix, plan = {}) {
+const MIX_FREEZE_FIELDS = ["buildDigest", "fixtureHash", "scheduleHash", "resourceHash"];
+
+function sameMixFreeze(window) {
+  const a = window.comparison?.A;
+  const b = window.comparison?.B;
+  return MIX_FREEZE_FIELDS.every((key) => typeof a?.[key] === "string" && a[key].trim() !== "" && a[key] === b?.[key]);
+}
+
+function judgeMixRelative(window) {
+  const findings = [];
+  const groups = [];
+  const tag = { window: window.window, scope: "relative" };
+  if (!sameMixFreeze(window)) findings.push(add("mix_comparison_unverified", "blocked", { ...tag, field: "comparison.A|B", required: MIX_FREEZE_FIELDS }));
+  for (const [kind, required] of Object.entries(MIX_LOAD)) {
+    const samples = {};
+    for (const side of ["A", "B"]) {
+      const journeys = (window.sides?.[side]?.extra?.journeys ?? []).filter((j) => j.kind === kind);
+      const values = [];
+      for (const journey of journeys) {
+        const t = journey.timing;
+        if (!finite(t?.submitMs) || !finite(t?.firstCorrectQueryMs) || !finite(t?.finalAnswerMs)
+            || t.submitMs < 0 || t.firstCorrectQueryMs < t.submitMs || t.finalAnswerMs < t.firstCorrectQueryMs) {
+          findings.push(add("missing_mix_timing", "blocked", { ...tag, side, kind, journeyId: journey.id, field: "timing.submitMs|firstCorrectQueryMs|finalAnswerMs" }));
+        } else values.push({ first_correct_query: t.firstCorrectQueryMs - t.submitMs, final_answer: t.finalAnswerMs - t.submitMs });
+      }
+      samples[side] = values;
+      if (values.length !== required || journeys.length !== required) findings.push(add("missing_mix_comparable_samples", "blocked", { ...tag, side, kind, recorded: values.length, required }));
+    }
+    if (samples.A.length !== required || samples.B.length !== required) continue;
+    const metrics = {};
+    for (const metric of ["first_correct_query", "final_answer"]) {
+      metrics[metric] = {};
+      for (const [percentile, p] of [["p95", 0.95], ["max", 1]]) {
+        const a = nearestRank(samples.A.map((x) => x[metric]), p);
+        const b = nearestRank(samples.B.map((x) => x[metric]), p);
+        metrics[metric][percentile] = { A: a, B: b };
+        if (b > a) findings.push(add("mix_relative_regression", "fail", { ...tag, kind, metric, percentile, observedMs: b, limitMs: a }));
+      }
+    }
+    groups.push({ kind, samples: required, metrics });
+  }
+  return { findings, groups };
+}
+
+// Only successful-response absolute timing gates are eligible. Timeouts, first errors,
+// wrong results, permission failures and missing evidence always remain hard findings.
+function absolutePerformanceGate(finding) {
+  if (finding.severity !== "fail") return null;
+  if (finding.code === "late_200" && finite(finding.durationMs) && finite(finding.limitMs)) {
+    return { metric: finding.durationMs, key: JSON.stringify([finding.code, finding.id, finding.step, finding.agentId, finding.limitMs]) };
+  }
+  if (finding.code === "latency_budget_exceeded" && finite(finding.observedMs) && finite(finding.limitMs)) {
+    return { metric: finding.observedMs, key: JSON.stringify([finding.code, finding.budget, finding.metric, finding.limitMs]) };
+  }
+  return null;
+}
+
+export function analyzeMix(mix, plan = {}) {
   const windows = mix?.windows ?? [];
   const findings = [];
-  const required = plan.mixWindows ?? 3;
-  if (windows.length < required) findings.push(add("missing_evidence", "blocked", { field: "mix.windows", recorded: windows.length, required }));
-  for (const w of windows) {
-    for (const name of ["A", "B"]) findings.push(...judgeMixSide(w, name, w.sides?.[name], plan.baseStep ?? "lucy_query"));
+  const deferred = new Set();
+  const details = [];
+  const required = Object.keys(MIX_WINDOWS);
+  const ids = new Set(windows.map((w) => w.window).filter(Boolean));
+  if (windows.length !== required.length || ids.size !== required.length || required.some((id) => !ids.has(id))) {
+    findings.push(add("missing_evidence", "blocked", { field: "mix.windows W1|W2|W3", recorded: [...ids], required }));
   }
-  return findings;
+  for (const w of windows) {
+    if (!Object.hasOwn(MIX_WINDOWS, w.window) || w.hasWrites !== MIX_WINDOWS[w.window]) {
+      findings.push(add("missing_mix_window_shape", "blocked", { window: w.window, field: "hasWrites", required: MIX_WINDOWS[w.window] ?? null, recorded: w.hasWrites ?? null }));
+    }
+    const sides = Object.fromEntries(["A", "B"].map((side) => [side, judgeMixSide(w, side, w.sides?.[side], plan.baseStep ?? "lucy_query")]));
+    const relative = judgeMixRelative(w);
+    findings.push(...sides.A, ...sides.B, ...relative.findings);
+    const base = [...sides.A, ...sides.B].filter((f) => f.scope === "base");
+    const paired = { A: new Map(), B: new Map() };
+    for (const side of ["A", "B"]) for (const f of sides[side]) {
+      const gate = f.scope === "base" ? absolutePerformanceGate(f) : null;
+      if (gate) paired[side].set(gate.key, [...(paired[side].get(gate.key) ?? []), { finding: f, metric: gate.metric }]);
+    }
+    // Attribution cannot be based on a flag or code alone: freeze identities must
+    // agree and each affected gate must occur on both sides without B regression.
+    if (sameMixFreeze(w) && !relative.findings.length && !base.some((f) => !absolutePerformanceGate(f))) {
+      for (const [key, a] of paired.A) {
+        const b = paired.B.get(key);
+        if (!b || a.length !== 1 || b.length !== 1 || b[0].metric > a[0].metric) continue;
+        deferred.add(a[0].finding); deferred.add(b[0].finding);
+      }
+    }
+    details.push({ window: w.window, comparisonVerified: sameMixFreeze(w), groups: relative.groups });
+  }
+  const base = findings.filter((f) => f.scope === "base");
+  const adoption = findings.filter((f) => !deferred.has(f));
+  return { findings, stats: {
+    raw: { verdict: combineVerdict(findings), findings },
+    base: { verdict: combineVerdict(base), findings: base },
+    adoption: { verdict: combineVerdict(adoption), findings: adoption },
+    attributedBaseFindings: [...deferred], windows: details
+  } };
+}
+
+export function judgeMix(mix, plan = {}) {
+  return analyzeMix(mix, plan).findings;
 }
 
 // ---------- 总入口 ----------
@@ -473,7 +595,11 @@ export function judgeAdoption(run) {
     findings.push(...judgePerfInterleaved(run?.perf?.interleaved ?? [], plan), ...judgePerfNatural(run?.perf?.natural ?? [], plan));
     if (!run?.perf) findings.push(add("missing_evidence", "blocked", { field: "perf" }));
   }
-  if (scope.includes("mix")) findings.push(...judgeMix(run?.mix, plan));
+  if (scope.includes("mix")) {
+    const mix = analyzeMix(run?.mix, plan);
+    findings.push(...mix.findings);
+    stats.mix = mix.stats;
+  }
   if (SECRET_VALUE.test(JSON.stringify(run ?? {}))) findings.push(add("credential_leak", "fail"));
   return {
     schema: SCHEMA,
@@ -562,7 +688,7 @@ function fakeMixSide() {
       for (const [qk, v] of Object.entries(sql)) {
         calls.push(fakeCall(`${id}-q-${qk}`, "lucy_query", { queryKey: qk, sentMs: 3150, clientDoneMs: 3250, auditRef: `audit-${id}-${qk}`, result: { sqlValue: v } }));
       }
-      journeys.push({ id, kind, authPrecheck: true, expected: { deps, sql, fingerprints: FP, mcpOnly: true }, calls });
+      journeys.push({ id, kind, authPrecheck: true, firstAttempt: true, timing: { submitMs: 3000, firstCorrectQueryMs: 3250, finalAnswerMs: 3300 }, expected: { deps, sql, fingerprints: FP, mcpOnly: true }, calls });
     }
   }
   return {
@@ -581,7 +707,7 @@ export function buildFakeRun() {
     host, caseId, explicit: fakeSamples(20, 3000), natural: fakeSamples(20, 2000).map((s) => ({ ...s, firstAttempt: true }))
   })));
   const mixSide = () => JSON.parse(JSON.stringify(fakeMixSide()));
-  const windows = ["W1", "W2", "W3"].map((window, i) => ({ window, hasWrites: i === 1, sides: { A: mixSide(), B: mixSide() } }));
+  const windows = ["W1", "W2", "W3"].map((window, i) => ({ window, hasWrites: i === 1, comparison: { A: { buildDigest: "build-frozen", fixtureHash: "fixture-frozen", scheduleHash: "schedule-frozen", resourceHash: "resource-frozen" }, B: { buildDigest: "build-frozen", fixtureHash: "fixture-frozen", scheduleHash: "schedule-frozen", resourceHash: "resource-frozen" } }, sides: { A: mixSide(), B: mixSide() } }));
   return { schema: SCHEMA, runId: "fake", plan: {}, journeys, perf: { interleaved, natural }, mix: { windows } };
 }
 
