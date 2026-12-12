@@ -1,0 +1,133 @@
+{
+  "recordedAtUtc": "2026-12-12T02:58:15.323002+00:00",
+  "scope": "offline_static_candidate_only",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.9.6",
+    "node": "v24.18.1"
+  },
+  "authoringRevision": "20261212.1",
+  "lucyCandidate": "0.42.x",
+  "serverToolNames": "unbound-no-target-instance",
+  "clientFullToolNames": "unbound-no-target-instance",
+  "checks": [
+    {
+      "name": "semantic-static",
+      "command": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "/Users/forrest/GitHub/project-lucy/.cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py",
+        "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/package",
+        "--json"
+      ],
+      "exitCode": 0,
+      "stderr": "",
+      "outputFile": "semantic-static.json"
+    },
+    {
+      "name": "semantic-supplied-physical",
+      "command": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "/Users/forrest/GitHub/project-lucy/.cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py",
+        "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/package",
+        "--physical-manifest",
+        "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/physical-evidence.json",
+        "--connection-id",
+        "fixture-demo-unbound",
+        "--json"
+      ],
+      "exitCode": 0,
+      "stderr": "",
+      "outputFile": "semantic-physical-coverage.json"
+    },
+    {
+      "name": "canonical-parser",
+      "command": [
+        "node",
+        "--import",
+        "./webui/node_modules/tsx/dist/loader.mjs",
+        "--input-type=module",
+        "-e",
+        "\nimport { readFileSync } from 'node:fs';\nimport { parseEvalSuite } from './webui/server/eval/suite-schema.ts';\nconst result = parseEvalSuite(readFileSync(process.argv[1], 'utf8'));\nprocess.stdout.write(JSON.stringify(result, null, 2) + '\\n');\nprocess.exitCode = result.ok ? 0 : 1;\n",
+        "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/package/evals/demo_detail/eval/demo_detail-eval-cases.yaml"
+      ],
+      "exitCode": 0,
+      "stderr": "",
+      "outputFile": "eval-parser.json"
+    },
+    {
+      "name": "existing-runner-noop",
+      "command": [
+        "node",
+        "scripts/eval/lucy-eval-runner.mjs",
+        "--suite",
+        "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/package/evals/demo_detail/eval/demo_detail-eval-cases.yaml",
+        "--adapter",
+        "noop",
+        "--output",
+        "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/eval-noop-result.json"
+      ],
+      "exitCode": 0,
+      "stderr": "",
+      "outputFile": null
+    }
+  ],
+  "inputHashesStableDuringValidation": true,
+  "inputSHA256Before": {
+    ".cursor/skills/lucy-config-package/SKILL.md": "46acc24199ae17ef30879c1629c5bdb0b659400e3367baf4b24fd0974e0f7106",
+    ".cursor/skills/lucy-config-package/references/chinese-copy-rules.md": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+    ".cursor/skills/lucy-config-package/references/package-layout.md": "c7736e43c5cb747ac95fbb437dc238ef72d44391361ed4ed79b332b43b6ace3a",
+    ".cursor/skills/lucy-semantic-author/SKILL.md": "e265f83d4bfc50a2aa561a2034e02cd02d123adb799cdc1d25241c48766d1600",
+    ".cursor/skills/lucy-semantic-author/references/schema-lint-rules.md": "ade00b23e366d447c723db4e856113a9642e8c7364d5e4b7e8c7c0ea91e6f46a",
+    ".cursor/skills/lucy-semantic-author/references/partition-detail-contract.md": "d3a947ba99fc55c9449350226f976ac2ea51035da84a7bb9f4055758c308c1fd",
+    ".cursor/skills/lucy-semantic-author/references/manifest-overlay-notes.md": "1ed9f18d36e63bd6e5a76c079c3a55204eb15115e606de7734e7d1c554830e6d",
+    ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py": "ea7c5bac170b9b180ea221825d659eedac2ba9b1f9d64495ac8798d444d4b0e0",
+    ".cursor/skills/lucy-wiki-author/SKILL.md": "bee6d5ba7fce8ef5ea0f9721c0abf18bc286ea746ae22fb161ae3cec30758562",
+    ".cursor/skills/lucy-eval-author/SKILL.md": "3c2156e20ac60e8403649b41d85c88942b4dc4929906f5d37a5453e08f174ef5",
+    ".cursor/skills/lucy-eval-author/references/case-template.md": "bdd530b7ebab60ebe5656b7da7d614e2a55dc46b131c66f2d051d110d68ec5f4",
+    "webui/server/eval/suite-schema.ts": "121997aae6dec159a3c97d949542e1805221266389c9c84ac336673466149da2",
+    "scripts/eval/lucy-eval-runner.mjs": "174e1c3cc3c33afa6cbdc29afe943565431cbd68acf340bdecf2bd301ab1259a"
+  },
+  "inputSHA256After": {
+    ".cursor/skills/lucy-config-package/SKILL.md": "46acc24199ae17ef30879c1629c5bdb0b659400e3367baf4b24fd0974e0f7106",
+    ".cursor/skills/lucy-config-package/references/chinese-copy-rules.md": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+    ".cursor/skills/lucy-config-package/references/package-layout.md": "c7736e43c5cb747ac95fbb437dc238ef72d44391361ed4ed79b332b43b6ace3a",
+    ".cursor/skills/lucy-semantic-author/SKILL.md": "e265f83d4bfc50a2aa561a2034e02cd02d123adb799cdc1d25241c48766d1600",
+    ".cursor/skills/lucy-semantic-author/references/schema-lint-rules.md": "ade00b23e366d447c723db4e856113a9642e8c7364d5e4b7e8c7c0ea91e6f46a",
+    ".cursor/skills/lucy-semantic-author/references/partition-detail-contract.md": "d3a947ba99fc55c9449350226f976ac2ea51035da84a7bb9f4055758c308c1fd",
+    ".cursor/skills/lucy-semantic-author/references/manifest-overlay-notes.md": "1ed9f18d36e63bd6e5a76c079c3a55204eb15115e606de7734e7d1c554830e6d",
+    ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py": "ea7c5bac170b9b180ea221825d659eedac2ba9b1f9d64495ac8798d444d4b0e0",
+    ".cursor/skills/lucy-wiki-author/SKILL.md": "bee6d5ba7fce8ef5ea0f9721c0abf18bc286ea746ae22fb161ae3cec30758562",
+    ".cursor/skills/lucy-eval-author/SKILL.md": "3c2156e20ac60e8403649b41d85c88942b4dc4929906f5d37a5453e08f174ef5",
+    ".cursor/skills/lucy-eval-author/references/case-template.md": "bdd530b7ebab60ebe5656b7da7d614e2a55dc46b131c66f2d051d110d68ec5f4",
+    "webui/server/eval/suite-schema.ts": "121997aae6dec159a3c97d949542e1805221266389c9c84ac336673466149da2",
+    "scripts/eval/lucy-eval-runner.mjs": "174e1c3cc3c33afa6cbdc29afe943565431cbd68acf340bdecf2bd301ab1259a"
+  },
+  "assetSHA256": {
+    "fixture-truth.json": "af9831945504fb6512e3fd5257f0ef6af6ba8a560b289695aab75852d8732da5",
+    "package/README.md": "154496bf8f8be00550100803f4a7204027faf706ed1f3a4e4a19aad635058039",
+    "package/demo.yaml": "7b8748a2a37c8ee57e53b38b696cdf2c601681997749861e1187060cca4aa421",
+    "package/detail.yaml": "9b0d424dfa03e3ea0bdd3fea5378f6b89e821a1b119b41af63653343fb5dff0d",
+    "package/evals/demo_detail/eval/demo_detail-eval-cases.yaml": "eb3c9508dc7a476c77fc82bd37c4e6e4ed35ccd20398c62446d39b464b0675b1",
+    "physical-evidence.json": "faf124751d3cb168b2d86364939468cf0ce03deadaee24a7141375d478d44758"
+  },
+  "chineseCopy": {
+    "fieldsChecked": 37,
+    "errors": [],
+    "scope": "只检查描述、问题、解释字段含中文；README 为人工复核"
+  },
+  "syntheticOracleInternalConsistency": {
+    "errors": [],
+    "notRuntimeTruth": true
+  },
+  "canonicalParserTopLevelFieldsNotRetained": [
+    "metadata",
+    "safety_contract"
+  ],
+  "noopStatuses": {
+    "SKIPPED": 6
+  },
+  "runtimeVerified": false,
+  "businessConfirmed": false,
+  "fullRetrievalVerified": false
+}

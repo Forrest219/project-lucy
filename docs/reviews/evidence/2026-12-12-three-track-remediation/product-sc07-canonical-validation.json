@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-12T03:50:06.690822+00:00",
+  "requirement": "REQ-0255",
+  "scenario": "SC-07",
+  "specVersion": "v1.2",
+  "stage": "S4.1",
+  "scope": "Last continuation compatibility: preserve proven old same-default-schema full-detail catalog.schema.table versus schema.table identity representations; no raw shared resolver change",
+  "authorization": "Parent Codex reviewed source-map/old guard proof and explicitly approved complete canonical 2/3-segment compatibility under current user continuation authorization.",
+  "proof": {
+    "artifact": "inbox/20261212-h42-optimization-round2/product/sc07-canonical-old-guard-proof.json",
+    "result": "HEAD old guard accepts both same-default-schema 3-to-2 and 2-to-3 representations; cross-catalog and cross-default controls reject. Source-map and enabled-table loaders normalize independently and do not enforce a common segment count. This is source-guard engineering evidence, not full runtime UAT."
+  },
+  "beforeRegression": {
+    "command": "./node_modules/.bin/vitest run server/proxy/detail-fetch-source-routing.test.ts --testNamePattern='old complete canonical identity' --reporter=json --outputFile=../inbox/20261212-h42-optimization-round2/product/sc07-canonical-before.json",
+    "cwd": "webui",
+    "selectedFailed": 4,
+    "selectedPassed": 0,
+    "unselectedPending": 43,
+    "previousRuntimeSourceSha256": "a4cb48901fa948f88319586baa84177184cdddc44463e45e3a84b65e40c758d1",
+    "interpretation": "Four newly added canonical representation positive controls failed before the minimal repair; the other 43 routing cases were unselected, not failed."
+  },
+  "finalTests": {
+    "command": "./node_modules/.bin/vitest run server/proxy/detail-fetch-source-routing.test.ts server/proxy/plain-detail-source-routing.test.ts server/proxy/detail-fetch-source-config.test.ts server/proxy/detail-fetch-frozen-view.test.ts server/proxy/detail-fetch-ordinal.test.ts server/proxy/detail-fetch-session.test.ts --reporter=json --outputFile=../inbox/20261212-h42-optimization-round2/product/sc07-canonical-after.json",
+    "cwd": "webui",
+    "passed": 90,
+    "failed": 0,
+    "routingAssertions": 47,
+    "files": [
+      {
+        "path": "server/proxy/detail-fetch-frozen-view.test.ts",
+        "assertions": 2,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-ordinal.test.ts",
+        "assertions": 4,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-session.test.ts",
+        "assertions": 13,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-source-config.test.ts",
+        "assertions": 3,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-source-routing.test.ts",
+        "assertions": 47,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/plain-detail-source-routing.test.ts",
+        "assertions": 21,
+        "status": "passed"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "command": "./node_modules/.bin/tsc --noEmit --incremental false -p tsconfig.json",
+      "cwd": "webui",
+      "result": "PASS",
+      "exitCode": 0
+    },
+    {
+      "command": "node scripts/lint-spec-docs.mjs --file docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+      "result": "PASS"
+    },
+    {
+      "command": "node scripts/lint-spec-docs.mjs --file docs/plans/lucy-20261212-plain-detail-source-routing-plan.md",
+      "result": "PASS"
+    },
+    {
+      "command": "node scripts/lint/server-sync-io-gate.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check (owned tracked files)",
+      "result": "PASS"
+    }
+  ],
+  "compatibilityRules": [
+    "Full-detail-specific only; shared plain-detail-source-routing.ts unchanged",
+    "Supported external-catalog engine/wire family must already be recognized",
+    "Only physical_source_invalid or source_not_enabled representation false-negative can enter this legacy compatibility",
+    "Source schema must still equal the original connection default schema",
+    "Identifiers must pass original strict Hive Unicode/one-complete-backtick-pair validation",
+    "Two-part identity only adds the verified connection catalog; three-part identity must explicitly match it",
+    "Exact complete catalog/schema/table equality with a current enabled source; no short-table-name matching",
+    "Real disabled source, different catalog/schema/table, unsupported engine/wire, native full and legacy compatibility across default schemas remain rejected",
+    "All existing source configuration/ACL/full-row authorization/forced-policy/HS2/reader/file proof/publication/lease/session checks remain unchanged"
+  ],
+  "historicalReceiptsUnmodified": [
+    "docs/reviews/evidence/2026-12-12-three-track-remediation/product-validation.json",
+    "docs/reviews/evidence/2026-12-12-three-track-remediation/product-sc07-validation.json"
+  ],
+  "fileFingerprints": [
+    {
+      "path": "webui/server/proxy/detail-fetch-source.ts",
+      "sha256": "c1a49983c6d5975fcfcf7cf4477c5c53204a65ea784ff61ab2f5eff0d20a8277"
+    },
+    {
+      "path": "webui/server/proxy/detail-fetch-source-routing.test.ts",
+      "sha256": "3e7201acc7495ea4879968856777ae7b192c51e8b16ed69475836c34fafaee63"
+    },
+    {
+      "path": "webui/server/proxy/plain-detail-source-routing.ts",
+      "sha256": "a5ae203ae430ff82cfe95d437736d86f8875479c796155fa243ab8f244af9b22"
+    },
+    {
+      "path": "docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+      "sha256": "af5ee58c61283b9e7f7613aff7e1a7ec2e0cf1814ad8882244c05e9bac3c83a4"
+    },
+    {
+      "path": "docs/plans/lucy-20261212-plain-detail-source-routing-plan.md",
+      "sha256": "effb5d75ff8ee09ae178d31e3d762d32e7eb5c38f8a32c2260b3014ca3532d47"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "inbox/20261212-h42-optimization-round2/product/sc07-canonical-old-guard-proof.json",
+      "sha256": "2e99dbd007e7f0fa16f08547f281691b2dbaa56054d78d5fc6d84d1a4d6768cf"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/product/sc07-canonical-before.json",
+      "sha256": "6cb0262faad4a230444ce912b3e88a43687d2d1d45974799a457b93678698af5"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/product/sc07-canonical-after.json",
+      "sha256": "15a675f3b4137229c167eaa88a5b1eb4839e0d618d5644ec8d13aee66f7c977a"
+    }
+  ],
+  "runtimeUatExecuted": false,
+  "actualApi20Passed": false,
+  "fixedViewQualificationClaimed": false,
+  "releaseApproved": false,
+  "imageBuildOrUpgradePerformedByThisTask": false,
+  "dockerOrDatabaseAccessPerformedByThisTask": false,
+  "customerOrBaselineWritten": false,
+  "remainingAcceptance": "Root final integration review and unified candidate-image runtime UAT, including actual API-20, independent full multisets and real refusal controls; historical FAIL and release approval requirements remain intact."
+}

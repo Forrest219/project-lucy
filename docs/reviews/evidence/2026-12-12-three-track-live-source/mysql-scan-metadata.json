@@ -1,0 +1,83 @@
+{
+  "recordedAt": "2026-12-12T03:04:40.832Z",
+  "kind": "read-only latest scan metadata; not live DDL",
+  "method": "entity_details",
+  "initialObjectRefObservation": "explicit_table_required:<empty>; not evidence of source-specific denial",
+  "informationGainingCorrection": "Documented canonical table display string, one attempt per target",
+  "results": [
+    {
+      "connectionId": "marketingapi",
+      "table": "jipaas_poc.ad_report",
+      "reply": {
+        "results": [
+          {
+            "ok": false,
+            "connectionId": "marketingapi",
+            "table": "jipaas_poc.ad_report",
+            "error": {
+              "code": "scan_missing",
+              "message": "No live-database scan found for connection \"marketingapi\"; run `ktx ingest marketingapi` or `ktx scan marketingapi`."
+            }
+          }
+        ]
+      },
+      "queryRowsRequested": false
+    },
+    {
+      "connectionId": "finance",
+      "table": "finforai.ods_hsap_cust_rec_headers",
+      "reply": {
+        "results": [
+          {
+            "ok": false,
+            "connectionId": "finance",
+            "table": "finforai.ods_hsap_cust_rec_headers",
+            "error": {
+              "code": "scan_missing",
+              "message": "No live-database scan found for connection \"finance\"; run `ktx ingest finance` or `ktx scan finance`."
+            }
+          }
+        ]
+      },
+      "queryRowsRequested": false
+    },
+    {
+      "connectionId": "admin_vip-1",
+      "table": "admin_vip.tj_app_vip_ac",
+      "reply": {
+        "results": [
+          {
+            "ok": false,
+            "connectionId": "admin_vip-1",
+            "table": "admin_vip.tj_app_vip_ac",
+            "error": {
+              "code": "scan_missing",
+              "message": "No live-database scan found for connection \"admin_vip-1\"; run `ktx ingest admin_vip-1` or `ktx scan admin_vip-1`."
+            }
+          }
+        ]
+      },
+      "queryRowsRequested": false
+    },
+    {
+      "connectionId": "tblu",
+      "table": "tblu.qm_dau_weather_month",
+      "reply": {
+        "results": [
+          {
+            "ok": false,
+            "connectionId": "tblu",
+            "table": "tblu.qm_dau_weather_month",
+            "error": {
+              "code": "scan_missing",
+              "message": "No live-database scan found for connection \"tblu\"; run `ktx ingest tblu` or `ktx scan tblu`."
+            }
+          }
+        ]
+      },
+      "queryRowsRequested": false
+    }
+  ],
+  "scanTriggered": false,
+  "physicalTypeCoverageImproved": false
+}

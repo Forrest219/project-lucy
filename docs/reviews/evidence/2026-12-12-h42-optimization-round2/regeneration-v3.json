@@ -1,0 +1,17 @@
+{
+  "scope": "Offline regeneration only; no alteration of approved prepared-v2/assets/materialization plans",
+  "exactTargetCoreFieldsMatchPreparedV3": true,
+  "sources": 17,
+  "known": 15,
+  "unknown": 2,
+  "mergedInputSha256": "ac2416bc66b99101c91b6675c6e4e87e52590de56abd5ab6e12fbea3765a2aac",
+  "regeneratedManifestSha256": "fba3871918dbef2b415efc54e3ca9edaba10418044d877ba1bab85da20d317e5",
+  "fieldScope": [
+    "status",
+    "columns",
+    "partitionKeys",
+    "qualifiedPhysicalTable",
+    "originalDefaultDatabase"
+  ],
+  "runtimeUat": "NOT RUN"
+}

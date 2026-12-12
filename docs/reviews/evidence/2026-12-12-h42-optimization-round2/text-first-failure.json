@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "owner": "hezhou-042-site-v2",
+  "project": "lucy-h42-site-v2",
+  "planFingerprint": "65a0b8b72feb4d26dd8fba15d9bb377f76284f93e4fa2b4a3b415c271f78eec5",
+  "tables": {
+    "ods.ods_ad_contract_daily_income": {
+      "creationIntent": true,
+      "ddlSha256": "b0393c9484d33b72a8ae8ee753ab24d6f9c8ed58a9a752e2f2f7ebcb4f0a1cb4",
+      "status": "READ_BACK"
+    },
+    "lucy_h42_text_probe.ods_ad_contract_daily_income_id_string": {
+      "creationIntent": true,
+      "ddlSha256": "5bd043c8b379dfdfe914a151d73c8aeba0f23170eeebb820912a9d16eaff6059",
+      "status": "READ_BACK"
+    }
+  },
+  "status": "FAILED",
+  "startedAt": "2026-12-12T04:04:46.211Z",
+  "reason": "Runtime identity/mounts changed during qualification",
+  "errorType": "Error"
+}

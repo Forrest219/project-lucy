@@ -1,0 +1,25 @@
+# One-shot product-helper proof. No Lucy service or state volume is started.
+# Always use an explicit -p lucy-h42-*-view-probe and run --rm.
+services:
+  probe:
+    image: project-lucy@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87
+    pull_policy: never
+    user: '10001:10001'
+    read_only: true
+    mem_limit: 256m
+    cpus: 1
+    entrypoint: [node, /probe/probe.mjs]
+    healthcheck:
+      disable: true
+    volumes:
+      - ${LUCY_H42_VIEW_RUNTIME:?Set reviewed helper bundle and canonical input directory}:/probe:ro
+    networks: [lab]
+    labels:
+      io.lucy.fixture.owner: hezhou-042-site-v2
+      io.lucy.fixture.purpose: fixed-view-readonly-probe
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  lab:
+    external: true
+    name: ${LUCY_H42_DATA_PROJECT:?Set owned data project}-lab

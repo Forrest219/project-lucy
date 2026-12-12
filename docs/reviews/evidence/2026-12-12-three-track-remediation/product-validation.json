@@ -1,0 +1,125 @@
+{
+  "recordedAt": "2026-12-12T02:54:08.630599+00:00",
+  "requirement": "REQ-0255",
+  "phase": "S4.1",
+  "kind": "engineering validation; runtime UAT NOT RUN",
+  "runtimeImageBuiltOrUpgraded": false,
+  "customerConfigurationModified": false,
+  "ktxSourceModified": false,
+  "scope": "Lucy plain source routing and publication-bound detail executor",
+  "changedRuntimeAndTests": [
+    {
+      "path": "webui/server/proxy/plain-detail-source-routing.ts",
+      "sha256": "a5ae203ae430ff82cfe95d437736d86f8875479c796155fa243ab8f244af9b22"
+    },
+    {
+      "path": "webui/server/proxy/plain-detail-source-routing.test.ts",
+      "sha256": "e7f5cd5837b2f6e5527dcdef937fd3e638d59dbe05b48ea939524529863bdcab"
+    },
+    {
+      "path": "webui/server/proxy/published-plain-doris-detail.ts",
+      "sha256": "51ec71d671294b97a66054ae3d81aed7a59401ffc20ae4eb246da49b971a6c50"
+    },
+    {
+      "path": "webui/server/proxy/published-plain-doris-detail.test.ts",
+      "sha256": "49ec95b961edb4ef102d4f0f33db0b83fcc63ed0eef656edc1e4d8924a7bc654"
+    },
+    {
+      "path": "webui/server/proxy/mcp-proxy.ts",
+      "sha256": "edb85433ecd9091c9abd1f67b711ab83e8106c24810b71557aca12e3701d9c54"
+    }
+  ],
+  "successfulChecks": [
+    {
+      "command": "./node_modules/.bin/vitest run --maxWorkers=1 server/proxy/plain-detail-source-routing.test.ts server/proxy/published-plain-doris-detail.test.ts server/proxy/doris-detail-compile.test.ts server/proxy/detail-fetch-doris.test.ts server/proxy/detail-compile-source.test.ts",
+      "cwd": "webui",
+      "testFiles": 5,
+      "tests": 48,
+      "exitCode": 0
+    },
+    {
+      "command": "./node_modules/.bin/vitest run --maxWorkers=1 server/__tests__/mcp-proxy-row-policy-by01-by18.test.ts server/__tests__/mcp-proxy-row-cap.test.ts",
+      "cwd": "webui",
+      "testFiles": 2,
+      "tests": 22,
+      "exitCode": 0,
+      "localLoopbackPermission": "required"
+    },
+    {
+      "command": "./node_modules/.bin/vitest run --maxWorkers=1 server/__tests__/detail-recovery.test.ts server/__tests__/sqlite-detail-grain-publish.test.ts server/__tests__/doris-external-catalog.simulation.test.ts server/__tests__/mcp-proxy-acl.test.ts server/__tests__/mcp-proxy-trace.test.ts",
+      "cwd": "webui",
+      "testFiles": 5,
+      "tests": 64,
+      "exitCode": 0,
+      "localLoopbackPermission": "required"
+    },
+    {
+      "command": "node scripts/lint-spec-docs.mjs --file docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+      "exitCode": 0,
+      "includes": "paired Plan shape"
+    },
+    {
+      "command": "npm run lint:server-sync-io",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run lint:terminology",
+      "exitCode": 0
+    },
+    {
+      "command": "git diff --check -- owned tracked paths",
+      "exitCode": 0
+    }
+  ],
+  "uniqueTestsPassed": 134,
+  "fullTypecheck": {
+    "command": "./node_modules/.bin/tsc --noEmit --incremental false -p tsconfig.json",
+    "cwd": "webui",
+    "exitCode": 2,
+    "ownedModuleDiagnostics": [],
+    "diagnostics": [
+      {
+        "path": "src/__tests__/metric-drawer.test.tsx",
+        "line": 68,
+        "code": "TS2769",
+        "detail": "ByRoleOptions exact property"
+      },
+      {
+        "path": "src/__tests__/metric-drawer.test.tsx",
+        "line": 73,
+        "code": "TS2769",
+        "detail": "ByRoleOptions exact property"
+      },
+      {
+        "path": "src/components/metrics/MetricDrawer.tsx",
+        "line": 742,
+        "code": "TS2367",
+        "detail": "bound/partial versus unbound comparison"
+      },
+      {
+        "path": "src/pages/Metrics.tsx",
+        "line": 605,
+        "code": "TS2322",
+        "detail": "MetricImportModalProps domains property"
+      }
+    ],
+    "verdict": "NOT PASS; unrelated shared metric files not modified by product lane"
+  },
+  "initialHarnessLimits": [
+    {
+      "scope": "HTTP proxy regressions under default sandbox",
+      "observation": "listen EPERM on 127.0.0.1; tests timed out",
+      "disposition": "reran identical bounded tests with local-loopback permission; all passed",
+      "productFailureClaim": false
+    }
+  ],
+  "warnings": [
+    "Existing MaxListenersExceededWarning observed in HTTP proxy regression output; no new listener-management code added."
+  ],
+  "runtimeAcceptance": {
+    "status": "NOT RUN",
+    "suite": "docs/qa/uat/suites/partition-detail-three-track/suite.md",
+    "original47Plus20ResultChanged": false,
+    "releaseApproved": false
+  }
+}

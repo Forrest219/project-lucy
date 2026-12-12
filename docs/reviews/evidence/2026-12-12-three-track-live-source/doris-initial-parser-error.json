@@ -1,0 +1,38 @@
+{
+  "capturedAt": "2026-12-12T02:47:30.191509+00:00",
+  "operation": "bounded read-only source structure; no business rows",
+  "sourceEndpoint": {
+    "host": "172.16.19.21",
+    "httpPort": 8030,
+    "mysqlPort": 9030
+  },
+  "credentialValuesPersisted": false,
+  "rawDdlPersisted": false,
+  "productOrSourceModified": false,
+  "attempts": [
+    {
+      "operation": "version",
+      "sqlSha256": "dae178513ed93ac8293d76703955a24a0cb55fed97e0eb01227227bf4e68f8fd",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 362.4
+    },
+    {
+      "operation": "hive-jd/app_user_tail_dau_new_i_d/columns",
+      "sqlSha256": "96f55cd5ac5529f5c1af2447abb940af6a5de1534dccc7ff25e47adabc32c0c1",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 33.87
+    }
+  ],
+  "sources": [],
+  "mysqlTcp": {
+    "reachable": false,
+    "errorType": "timeout",
+    "elapsedMs": 8010.82
+  },
+  "databaseVersion": "5.7.99"
+}

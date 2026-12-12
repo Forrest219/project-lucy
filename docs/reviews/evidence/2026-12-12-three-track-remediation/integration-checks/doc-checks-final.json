@@ -1,0 +1,15 @@
+{
+  "recordedAt": "2026-12-12T03:11:23.329571+00:00",
+  "checks": [
+    {
+      "name": "spec-suite",
+      "command": "npm run lint:spec-suite",
+      "exitCode": 0
+    },
+    {
+      "name": "terminology",
+      "command": "npm run lint:terminology",
+      "exitCode": 0
+    }
+  ]
+}

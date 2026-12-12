@@ -1,0 +1,16 @@
+{
+  "scope": "Offline evaluation of four real read-only Docker snapshots; no Docker/DB operation",
+  "oldFingerprints": [
+    "40fe9530dd19fc4322ed7eadbe55f02f1e547a75e76dcd2b922d3ccc92a02a50",
+    "44c6bfe6d75ea710ceb0a6d05d4f147b90cafa2f2a44844c0bbf05d56ab4db63",
+    "40fe9530dd19fc4322ed7eadbe55f02f1e547a75e76dcd2b922d3ccc92a02a50",
+    "b3f8d54f6c100a698f1f52789b7e38742d9af01e11acf15c982fc667ee3a5b37"
+  ],
+  "newFingerprints": [
+    "b362318803de5d66a44f23148e9332497456368c741155c5ca63ff60b00ddb28",
+    "b362318803de5d66a44f23148e9332497456368c741155c5ca63ff60b00ddb28",
+    "b362318803de5d66a44f23148e9332497456368c741155c5ca63ff60b00ddb28",
+    "b362318803de5d66a44f23148e9332497456368c741155c5ca63ff60b00ddb28"
+  ],
+  "orderingOnlyDivergenceReproduced": true
+}

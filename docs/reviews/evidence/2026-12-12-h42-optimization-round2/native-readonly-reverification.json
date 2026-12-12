@@ -1,0 +1,1126 @@
+{
+  "schemaVersion": 1,
+  "owner": "hezhou-042-site-v2",
+  "project": "lucy-h42-site-v2",
+  "materializationId": "0ffba30d49c2cd5112beafb682b89912fa3142f1cb88ba2ab462001c12c6a568",
+  "planFingerprint": "67e5d7100993ecaa7bbe43ea9eac39a9cd58d3a4b59d8321dbc80bc7a12046a4",
+  "sources": {
+    "admin_vip-1/tj_app_vip_ac": {
+      "createState": "DONE",
+      "createSha256": "77bb63cc43f367f3bde592ba7b8ca12d5399c7f3617d3a0812f55c0e080e1365",
+      "rowsExpected": 12,
+      "evidenceScope": "historical-customer-provided-ddl",
+      "currentCustomerVerified": false,
+      "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+      "creationConfirmed": true,
+      "engineEvidence": {
+        "adapter": "mysql",
+        "version": "8.4.13",
+        "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+        "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+        "capturedAt": "2026-12-12T04:10:22.526Z",
+        "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+      },
+      "describe": {
+        "metadataSha256": "cb785a21136fcb5d55b72d72be39cef50ae601804ad213216d6107b0aebdc40b",
+        "columns": 37
+      },
+      "rawColumnTypes": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "tj_day",
+          "type": "date"
+        },
+        {
+          "name": "tj_end",
+          "type": "date"
+        },
+        {
+          "name": "type",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "ios_app",
+          "type": "int"
+        },
+        {
+          "name": "anr_app",
+          "type": "int"
+        },
+        {
+          "name": "vios_app",
+          "type": "int"
+        },
+        {
+          "name": "vanr_app",
+          "type": "int"
+        },
+        {
+          "name": "create_time",
+          "type": "datetime"
+        },
+        {
+          "name": "tjm",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "status",
+          "type": "int"
+        },
+        {
+          "name": "ntvios",
+          "type": "int"
+        },
+        {
+          "name": "ntvanr",
+          "type": "int"
+        },
+        {
+          "name": "nus",
+          "type": "int"
+        },
+        {
+          "name": "nus_ios",
+          "type": "int"
+        },
+        {
+          "name": "nus_anr",
+          "type": "int"
+        },
+        {
+          "name": "nus30",
+          "type": "int"
+        },
+        {
+          "name": "nus30_ios",
+          "type": "int"
+        },
+        {
+          "name": "nus30_anr",
+          "type": "int"
+        },
+        {
+          "name": "acuse30_ios",
+          "type": "int"
+        },
+        {
+          "name": "acuse30_anr",
+          "type": "int"
+        },
+        {
+          "name": "vuios_usa",
+          "type": "int"
+        },
+        {
+          "name": "vuanr_usa",
+          "type": "int"
+        },
+        {
+          "name": "ntvios_usa",
+          "type": "int"
+        },
+        {
+          "name": "ntvanr_usa",
+          "type": "int"
+        },
+        {
+          "name": "vsios_app",
+          "type": "int"
+        },
+        {
+          "name": "vsanr_app",
+          "type": "int"
+        },
+        {
+          "name": "ntsvios_app",
+          "type": "int"
+        },
+        {
+          "name": "ntsvanr_app",
+          "type": "int"
+        },
+        {
+          "name": "vsios_usa",
+          "type": "int"
+        },
+        {
+          "name": "vsanr_usa",
+          "type": "int"
+        },
+        {
+          "name": "ntsvios_usa",
+          "type": "int"
+        },
+        {
+          "name": "ntsanr_usa",
+          "type": "int"
+        },
+        {
+          "name": "nus_hm",
+          "type": "int"
+        },
+        {
+          "name": "hm_app",
+          "type": "int"
+        },
+        {
+          "name": "nus30_hm",
+          "type": "int"
+        },
+        {
+          "name": "vhm_app",
+          "type": "int"
+        }
+      ],
+      "showCreateSha256": "79a3da1701918b0eba4d034858c61108a9944d51213224f150441220be2083b6",
+      "structureComparison": {
+        "verdict": "PASS",
+        "reasons": [],
+        "exactNativeType": false,
+        "rawComparison": {
+          "verdict": "BLOCKED",
+          "reasons": [
+            "physical_type_mismatch:id",
+            "physical_type_mismatch:ios_app",
+            "physical_type_mismatch:anr_app",
+            "physical_type_mismatch:vios_app",
+            "physical_type_mismatch:vanr_app",
+            "physical_type_mismatch:status",
+            "physical_type_mismatch:ntvios",
+            "physical_type_mismatch:ntvanr",
+            "physical_type_mismatch:nus",
+            "physical_type_mismatch:nus_ios",
+            "physical_type_mismatch:nus_anr",
+            "physical_type_mismatch:nus30",
+            "physical_type_mismatch:nus30_ios",
+            "physical_type_mismatch:nus30_anr",
+            "physical_type_mismatch:acuse30_ios",
+            "physical_type_mismatch:acuse30_anr",
+            "physical_type_mismatch:vuios_usa",
+            "physical_type_mismatch:vuanr_usa",
+            "physical_type_mismatch:ntvios_usa",
+            "physical_type_mismatch:ntvanr_usa",
+            "physical_type_mismatch:vsios_app",
+            "physical_type_mismatch:vsanr_app",
+            "physical_type_mismatch:ntsvios_app",
+            "physical_type_mismatch:ntsvanr_app",
+            "physical_type_mismatch:vsios_usa",
+            "physical_type_mismatch:vsanr_usa",
+            "physical_type_mismatch:ntsvios_usa",
+            "physical_type_mismatch:ntsanr_usa",
+            "physical_type_mismatch:nus_hm",
+            "physical_type_mismatch:hm_app",
+            "physical_type_mismatch:nus30_hm",
+            "physical_type_mismatch:vhm_app"
+          ]
+        },
+        "typeMatchKind": "CANONICAL_EQUIVALENT",
+        "typeEquivalences": [
+          {
+            "column": "id",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ios_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "anr_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vios_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vanr_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "status",
+            "expectedRawType": "int(2)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntvios",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntvanr",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus_ios",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus_anr",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus30",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus30_ios",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus30_anr",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "acuse30_ios",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "acuse30_anr",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vuios_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vuanr_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntvios_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntvanr_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vsios_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vsanr_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntsvios_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntsvanr_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vsios_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vsanr_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntsvios_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "ntsanr_usa",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus_hm",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "hm_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "nus30_hm",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          },
+          {
+            "column": "vhm_app",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.526Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          }
+        ]
+      },
+      "actualNativePartitioning": null,
+      "sourceNativePartitioning": null,
+      "actualDistribution": null,
+      "lastObservedAt": "2026-12-12T04:10:22.617Z",
+      "insertState": "DONE",
+      "insertSha256": "29de7ec71e0622deb765947a73cb973944e49ecb8a1ae541a3dfdfde330368d3",
+      "multiset": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS",
+        "rowsSha256": "89c59cf7e8fa371ddcc62769df4d93db3d42d541c5db11a5b02341ed6bf4c727",
+        "oracleRowsSha256": "bc64816cb2966d186576526bcd7c7cfc8d967f761b3e105688d068d47fa5b6ab"
+      },
+      "status": "VERIFIED_EXISTING_READ_ONLY",
+      "verifiedAt": "2026-12-12T04:09:01.904Z"
+    },
+    "tblu/qm_dau_weather_month": {
+      "createState": "DONE",
+      "createSha256": "37c15cb458d738650534082a2f79485808ea766e2c3ed51afdce37cd3639e74a",
+      "rowsExpected": 12,
+      "evidenceScope": "historical-customer-provided-ddl",
+      "currentCustomerVerified": false,
+      "runtimeBindingFingerprint": "b9ce89329b0a5aa6cdaebc3db3bc13200da74c05f91094d77eec6be7c6172395",
+      "creationConfirmed": true,
+      "engineEvidence": {
+        "adapter": "mysql",
+        "version": "8.4.13",
+        "runtimeBindingFingerprint": "b9ce89329b0a5aa6cdaebc3db3bc13200da74c05f91094d77eec6be7c6172395",
+        "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+        "capturedAt": "2026-12-12T04:10:22.889Z",
+        "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+      },
+      "describe": {
+        "metadataSha256": "e4f5651859e235c1750c0a63ae877a2cb1682876f236b63dc4f67f76e6796942",
+        "columns": 5
+      },
+      "rawColumnTypes": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "start_time",
+          "type": "date"
+        },
+        {
+          "name": "month",
+          "type": "char(255)"
+        },
+        {
+          "name": "app_name",
+          "type": "char(255)"
+        },
+        {
+          "name": "dau",
+          "type": "decimal(10,5)"
+        }
+      ],
+      "showCreateSha256": "0bd448e859419c0c1e64e44c2b5f6d2cde06252696926354a0527811082d9c2f",
+      "structureComparison": {
+        "verdict": "PASS",
+        "reasons": [],
+        "exactNativeType": false,
+        "rawComparison": {
+          "verdict": "BLOCKED",
+          "reasons": [
+            "physical_type_mismatch:id"
+          ]
+        },
+        "typeMatchKind": "CANONICAL_EQUIVALENT",
+        "typeEquivalences": [
+          {
+            "column": "id",
+            "expectedRawType": "int(11)",
+            "observedRawType": "int",
+            "rule": "MYSQL_84_INTEGER_DISPLAY_WIDTH_ONLY",
+            "engineEvidence": {
+              "adapter": "mysql",
+              "version": "8.4.13",
+              "runtimeBindingFingerprint": "b9ce89329b0a5aa6cdaebc3db3bc13200da74c05f91094d77eec6be7c6172395",
+              "sqlSha256": "b4290a93bb422b235ffc0d604cd8be0f6347f68e0b847ff01fb1859aa1b042de",
+              "capturedAt": "2026-12-12T04:10:22.889Z",
+              "reference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html"
+            }
+          }
+        ]
+      },
+      "actualNativePartitioning": null,
+      "sourceNativePartitioning": null,
+      "actualDistribution": null,
+      "lastObservedAt": "2026-12-12T04:10:22.892Z",
+      "insertState": "DONE",
+      "insertSha256": "87c9631616e9f5c7bd012dc886c417977ba94f11961cb02d098cc6b80ab86225",
+      "multiset": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS",
+        "rowsSha256": "65aeb0a0f51ab7fe477f0ebc192138a36c1a918ec8fca4e307b1daa9086c7f52",
+        "oracleRowsSha256": "c93908ebf611cdb62f6b7171fa1106ea1780f08cdc5ed662456dc737dc40f67e"
+      },
+      "status": "VERIFIED_EXISTING_READ_ONLY",
+      "verifiedAt": "2026-12-12T04:09:02.202Z"
+    },
+    "doris-main/dm_uid_info_i_d": {
+      "createState": "DONE",
+      "createSha256": "420a542711c4861eb255f3d4f36b6f1a5406463a81bb7f024f6b23e60f66361f",
+      "rowsExpected": 12,
+      "evidenceScope": "current-remote-readonly-structure",
+      "currentCustomerVerified": true,
+      "runtimeBindingFingerprint": "0bc3202a00cf4b1d9e194a95399576e1d67fa534c7469e056f858fa8cc687115",
+      "creationConfirmed": true,
+      "engineEvidence": null,
+      "describe": {
+        "metadataSha256": "8c8611570710f8b8908c981d6fda865b56e540e65f7b910b656b933910380ad9",
+        "columns": 15
+      },
+      "rawColumnTypes": [
+        {
+          "name": "dt",
+          "type": "date"
+        },
+        {
+          "name": "uid",
+          "type": "bigint"
+        },
+        {
+          "name": "platform",
+          "type": "text"
+        },
+        {
+          "name": "pkg",
+          "type": "text"
+        },
+        {
+          "name": "click_pid",
+          "type": "text"
+        },
+        {
+          "name": "pid_name",
+          "type": "text"
+        },
+        {
+          "name": "pid_classify",
+          "type": "text"
+        },
+        {
+          "name": "instl_pid",
+          "type": "text"
+        },
+        {
+          "name": "channel_name",
+          "type": "text"
+        },
+        {
+          "name": "resource_type",
+          "type": "text"
+        },
+        {
+          "name": "traffic_scenario",
+          "type": "text"
+        },
+        {
+          "name": "agent_name",
+          "type": "text"
+        },
+        {
+          "name": "user_type",
+          "type": "text"
+        },
+        {
+          "name": "consumption",
+          "type": "double"
+        },
+        {
+          "name": "avg_ltv_5y",
+          "type": "double"
+        }
+      ],
+      "showCreateSha256": "21967bfe90f38e6a87564142febcb8c956efadd47da0ec94427f727e28de5285",
+      "structureComparison": {
+        "verdict": "PASS",
+        "reasons": [],
+        "exactNativeType": true,
+        "rawComparison": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "typeMatchKind": "EXACT_NATIVE_TYPE",
+        "typeEquivalences": []
+      },
+      "actualNativePartitioning": {
+        "kind": "RANGE",
+        "keys": [
+          "dt"
+        ],
+        "declaredPartitionCount": 411,
+        "definitionsSha256": "b8c5dedac65c4b34f954af6961c56721a79275b6f5f44270ef92ffdbdb188556"
+      },
+      "sourceNativePartitioning": {
+        "kind": "RANGE",
+        "keys": [
+          "dt"
+        ],
+        "declaredPartitionCount": 411,
+        "definitionsSha256": "b8c5dedac65c4b34f954af6961c56721a79275b6f5f44270ef92ffdbdb188556"
+      },
+      "actualDistribution": {
+        "columns": [
+          "uid"
+        ],
+        "buckets": 2
+      },
+      "lastObservedAt": "2026-12-12T04:10:23.476Z",
+      "insertState": "DONE",
+      "insertSha256": "e885131a4cd4db14f8b9b9dbdc08051c59017128a32e890328c1fbf5892767f0",
+      "multiset": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS",
+        "rowsSha256": "a405ccef5b242012b271f57750b0edbc7ce8fd04235a3b0ba48833ca80699ec1",
+        "oracleRowsSha256": "2897ebd41a6e4ec1aeff0f5aeb25acd940791017474996e8625ad9b8816c9547"
+      },
+      "status": "VERIFIED_EXISTING_READ_ONLY",
+      "verifiedAt": "2026-12-12T04:09:04.349Z"
+    }
+  },
+  "runtimeUat": "NOT RUN",
+  "fixedReadQualification": "NOT_VERIFIED",
+  "runtimeBindingsBefore": [
+    {
+      "connectionId": "doris-main",
+      "project": "lucy-h42-site-v2",
+      "service": "fe",
+      "containerId": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+      "imageId": "sha256:8996bb3524c7bc062607719b1e3f0b7572bc2aa7584d3851e0a1bce626f2e8d9",
+      "startedAt": "2026-12-12T03:46:02.718407677Z",
+      "adapter": "doris",
+      "host": "127.0.0.1",
+      "port": 19230,
+      "internalPort": 9030,
+      "originalDefaultDatabase": "chatbi",
+      "mounts": [
+        {
+          "type": "volume",
+          "destination": "/opt/apache-doris/fe/doris-meta",
+          "readOnly": false,
+          "name": "lucy-h42-site-v2_fe-meta"
+        }
+      ],
+      "mountsSha256": "cf91d7a12ade60fb84d546907ea60ece835d7157980857003bb93805319e2fca",
+      "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+      "fingerprint": "0bc3202a00cf4b1d9e194a95399576e1d67fa534c7469e056f858fa8cc687115"
+    },
+    {
+      "connectionId": "admin_vip-1",
+      "project": "lucy-h42-site-v2",
+      "service": "mysql",
+      "containerId": "eb9e2ddf8537eebb8aa1e5858507cb69f76fd231ae46b7fc655e0e3e259d0d57",
+      "imageId": "sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378",
+      "startedAt": "2026-12-12T03:58:17.358593079Z",
+      "adapter": "mysql",
+      "host": "127.0.0.1",
+      "port": 19236,
+      "internalPort": 3306,
+      "originalDefaultDatabase": "admin_vip",
+      "mounts": [
+        {
+          "type": "bind",
+          "destination": "/private-fixture",
+          "readOnly": true,
+          "sourcePathSha256": "35ced604c16be41a5079533f3b5b4591512fb674673282db71d8dfded54afc56"
+        },
+        {
+          "type": "volume",
+          "destination": "/var/lib/mysql",
+          "readOnly": false,
+          "name": "lucy-h42-site-v2_mysql-data"
+        }
+      ],
+      "mountsSha256": "fe147694bc463398a6bca4425b8574bc009f2fca6ae6b906c456b9e603e9459f",
+      "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+      "fingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a"
+    },
+    {
+      "connectionId": "tblu",
+      "project": "lucy-h42-site-v2",
+      "service": "mysql",
+      "containerId": "eb9e2ddf8537eebb8aa1e5858507cb69f76fd231ae46b7fc655e0e3e259d0d57",
+      "imageId": "sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378",
+      "startedAt": "2026-12-12T03:58:17.358593079Z",
+      "adapter": "mysql",
+      "host": "127.0.0.1",
+      "port": 19236,
+      "internalPort": 3306,
+      "originalDefaultDatabase": "tblu",
+      "mounts": [
+        {
+          "type": "bind",
+          "destination": "/private-fixture",
+          "readOnly": true,
+          "sourcePathSha256": "35ced604c16be41a5079533f3b5b4591512fb674673282db71d8dfded54afc56"
+        },
+        {
+          "type": "volume",
+          "destination": "/var/lib/mysql",
+          "readOnly": false,
+          "name": "lucy-h42-site-v2_mysql-data"
+        }
+      ],
+      "mountsSha256": "fe147694bc463398a6bca4425b8574bc009f2fca6ae6b906c456b9e603e9459f",
+      "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+      "fingerprint": "b9ce89329b0a5aa6cdaebc3db3bc13200da74c05f91094d77eec6be7c6172395"
+    }
+  ],
+  "runtimeBindingsAfter": [
+    {
+      "connectionId": "doris-main",
+      "project": "lucy-h42-site-v2",
+      "service": "fe",
+      "containerId": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+      "imageId": "sha256:8996bb3524c7bc062607719b1e3f0b7572bc2aa7584d3851e0a1bce626f2e8d9",
+      "startedAt": "2026-12-12T03:46:02.718407677Z",
+      "adapter": "doris",
+      "host": "127.0.0.1",
+      "port": 19230,
+      "internalPort": 9030,
+      "originalDefaultDatabase": "chatbi",
+      "mounts": [
+        {
+          "type": "volume",
+          "destination": "/opt/apache-doris/fe/doris-meta",
+          "readOnly": false,
+          "name": "lucy-h42-site-v2_fe-meta"
+        }
+      ],
+      "mountsSha256": "cf91d7a12ade60fb84d546907ea60ece835d7157980857003bb93805319e2fca",
+      "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+      "fingerprint": "0bc3202a00cf4b1d9e194a95399576e1d67fa534c7469e056f858fa8cc687115"
+    },
+    {
+      "connectionId": "admin_vip-1",
+      "project": "lucy-h42-site-v2",
+      "service": "mysql",
+      "containerId": "eb9e2ddf8537eebb8aa1e5858507cb69f76fd231ae46b7fc655e0e3e259d0d57",
+      "imageId": "sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378",
+      "startedAt": "2026-12-12T03:58:17.358593079Z",
+      "adapter": "mysql",
+      "host": "127.0.0.1",
+      "port": 19236,
+      "internalPort": 3306,
+      "originalDefaultDatabase": "admin_vip",
+      "mounts": [
+        {
+          "type": "bind",
+          "destination": "/private-fixture",
+          "readOnly": true,
+          "sourcePathSha256": "35ced604c16be41a5079533f3b5b4591512fb674673282db71d8dfded54afc56"
+        },
+        {
+          "type": "volume",
+          "destination": "/var/lib/mysql",
+          "readOnly": false,
+          "name": "lucy-h42-site-v2_mysql-data"
+        }
+      ],
+      "mountsSha256": "fe147694bc463398a6bca4425b8574bc009f2fca6ae6b906c456b9e603e9459f",
+      "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+      "fingerprint": "b307974d1d0dc32273b7811c59618619cfc2e9d3e1f4722bef27bfd7c20b594a"
+    },
+    {
+      "connectionId": "tblu",
+      "project": "lucy-h42-site-v2",
+      "service": "mysql",
+      "containerId": "eb9e2ddf8537eebb8aa1e5858507cb69f76fd231ae46b7fc655e0e3e259d0d57",
+      "imageId": "sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378",
+      "startedAt": "2026-12-12T03:58:17.358593079Z",
+      "adapter": "mysql",
+      "host": "127.0.0.1",
+      "port": 19236,
+      "internalPort": 3306,
+      "originalDefaultDatabase": "tblu",
+      "mounts": [
+        {
+          "type": "bind",
+          "destination": "/private-fixture",
+          "readOnly": true,
+          "sourcePathSha256": "35ced604c16be41a5079533f3b5b4591512fb674673282db71d8dfded54afc56"
+        },
+        {
+          "type": "volume",
+          "destination": "/var/lib/mysql",
+          "readOnly": false,
+          "name": "lucy-h42-site-v2_mysql-data"
+        }
+      ],
+      "mountsSha256": "fe147694bc463398a6bca4425b8574bc009f2fca6ae6b906c456b9e603e9459f",
+      "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+      "fingerprint": "b9ce89329b0a5aa6cdaebc3db3bc13200da74c05f91094d77eec6be7c6172395"
+    }
+  ],
+  "status": "MATERIALIZED",
+  "routeBindings": {
+    "schemaVersion": 1,
+    "project": "lucy-h42-site-v2",
+    "qualification": "Routing only; consult per-source materialization status",
+    "qualifiedSources": [
+      "admin_vip-1/tj_app_vip_ac",
+      "tblu/qm_dau_weather_month",
+      "doris-main/dm_uid_info_i_d"
+    ],
+    "connections": [
+      {
+        "connectionId": "admin_vip-1",
+        "container": "lucy-h42-site-v2-mysql-1",
+        "host": "127.0.0.1",
+        "port": 19236,
+        "internalPort": 3306,
+        "adapter": "mysql",
+        "database": "admin_vip",
+        "user": "root",
+        "passwordFile": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/materialize/private-runtime/mysql-root"
+      },
+      {
+        "connectionId": "tblu",
+        "container": "lucy-h42-site-v2-mysql-1",
+        "host": "127.0.0.1",
+        "port": 19236,
+        "internalPort": 3306,
+        "adapter": "mysql",
+        "database": "tblu",
+        "user": "root",
+        "passwordFile": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/materialize/private-runtime/mysql-root"
+      },
+      {
+        "connectionId": "doris-main",
+        "container": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+        "host": "127.0.0.1",
+        "port": 19230,
+        "internalPort": 9030,
+        "adapter": "doris",
+        "database": "chatbi",
+        "user": "root"
+      }
+    ]
+  }
+}

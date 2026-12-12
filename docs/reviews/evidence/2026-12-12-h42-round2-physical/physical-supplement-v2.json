@@ -1,0 +1,1174 @@
+{
+  "capturedAt": "2026-12-12T03:21:30.615895+00:00",
+  "kind": "Physical metadata supplement v2; unique preferred identity per source",
+  "sources": [
+    {
+      "connectionId": "admin_vip-1",
+      "schema": "admin_vip",
+      "sourceName": "tj_app_vip_ac",
+      "status": "verified",
+      "evidenceScope": "historical-customer-provided-ddl",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int(11)",
+          "nullable": false,
+          "ordinal": 1,
+          "primaryKey": true
+        },
+        {
+          "name": "tj_day",
+          "type": "date",
+          "nullable": true,
+          "ordinal": 2,
+          "primaryKey": false
+        },
+        {
+          "name": "tj_end",
+          "type": "date",
+          "nullable": true,
+          "ordinal": 3,
+          "primaryKey": false
+        },
+        {
+          "name": "type",
+          "type": "varchar(20)",
+          "nullable": true,
+          "ordinal": 4,
+          "primaryKey": false
+        },
+        {
+          "name": "ios_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 5,
+          "primaryKey": false
+        },
+        {
+          "name": "anr_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 6,
+          "primaryKey": false
+        },
+        {
+          "name": "vios_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 7,
+          "primaryKey": false
+        },
+        {
+          "name": "vanr_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 8,
+          "primaryKey": false
+        },
+        {
+          "name": "create_time",
+          "type": "datetime",
+          "nullable": true,
+          "ordinal": 9,
+          "primaryKey": false
+        },
+        {
+          "name": "tjm",
+          "type": "varchar(20)",
+          "nullable": true,
+          "ordinal": 10,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "int(2)",
+          "nullable": true,
+          "ordinal": 11,
+          "primaryKey": false
+        },
+        {
+          "name": "ntvios",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 12,
+          "primaryKey": false
+        },
+        {
+          "name": "ntvanr",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 13,
+          "primaryKey": false
+        },
+        {
+          "name": "nus",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 14,
+          "primaryKey": false
+        },
+        {
+          "name": "nus_ios",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 15,
+          "primaryKey": false
+        },
+        {
+          "name": "nus_anr",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 16,
+          "primaryKey": false
+        },
+        {
+          "name": "nus30",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 17,
+          "primaryKey": false
+        },
+        {
+          "name": "nus30_ios",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 18,
+          "primaryKey": false
+        },
+        {
+          "name": "nus30_anr",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 19,
+          "primaryKey": false
+        },
+        {
+          "name": "acuse30_ios",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 20,
+          "primaryKey": false
+        },
+        {
+          "name": "acuse30_anr",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 21,
+          "primaryKey": false
+        },
+        {
+          "name": "vuios_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 22,
+          "primaryKey": false
+        },
+        {
+          "name": "vuanr_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 23,
+          "primaryKey": false
+        },
+        {
+          "name": "ntvios_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 24,
+          "primaryKey": false
+        },
+        {
+          "name": "ntvanr_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 25,
+          "primaryKey": false
+        },
+        {
+          "name": "vsios_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 26,
+          "primaryKey": false
+        },
+        {
+          "name": "vsanr_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 27,
+          "primaryKey": false
+        },
+        {
+          "name": "ntsvios_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 28,
+          "primaryKey": false
+        },
+        {
+          "name": "ntsvanr_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 29,
+          "primaryKey": false
+        },
+        {
+          "name": "vsios_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 30,
+          "primaryKey": false
+        },
+        {
+          "name": "vsanr_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 31,
+          "primaryKey": false
+        },
+        {
+          "name": "ntsvios_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 32,
+          "primaryKey": false
+        },
+        {
+          "name": "ntsanr_usa",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 33,
+          "primaryKey": false
+        },
+        {
+          "name": "nus_hm",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 34,
+          "primaryKey": false
+        },
+        {
+          "name": "hm_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 35,
+          "primaryKey": false
+        },
+        {
+          "name": "nus30_hm",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 36,
+          "primaryKey": false
+        },
+        {
+          "name": "vhm_app",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 37,
+          "primaryKey": false
+        }
+      ],
+      "columnCount": 37,
+      "partitionKeys": [],
+      "format": "native",
+      "ddlSha256": "54cee8346d7138923d138447f61f0060d75c8744c9485afb24ff4e9d5296d79a",
+      "keyModel": "PRIMARY",
+      "keyColumns": [
+        "id"
+      ],
+      "engine": "InnoDB",
+      "serde": null,
+      "serialization": {
+        "status": "NATIVE_DDL_REVIEW_REQUIRED",
+        "reason": "DDL structure only; no runtime creation/row or immutable-source qualification"
+      },
+      "runtimeVerified": false,
+      "sourceFile": "/Users/forrest/Nutstore Files/WIP@坚果云/202608-MJ-用户平台/库表资料/DDL/admin_vip.admin_vip.tj_app_vip_ac.sql",
+      "sourceFileSha256": "46495af9dd29e13f182945b63a47abf383dcfb2f9aad1284a1ba3c948a47786d",
+      "provenanceDisclosure": "Derived library file declares customer-provided original DDL; referenced original input path was not found in current WIP inventory",
+      "currentSourceVerified": false
+    },
+    {
+      "connectionId": "tblu",
+      "schema": "tblu",
+      "sourceName": "qm_dau_weather_month",
+      "status": "verified",
+      "evidenceScope": "historical-customer-provided-ddl",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int(11)",
+          "nullable": true,
+          "ordinal": 1,
+          "primaryKey": false
+        },
+        {
+          "name": "start_time",
+          "type": "date",
+          "nullable": true,
+          "ordinal": 2,
+          "primaryKey": false
+        },
+        {
+          "name": "month",
+          "type": "char(255)",
+          "nullable": true,
+          "ordinal": 3,
+          "primaryKey": false
+        },
+        {
+          "name": "app_name",
+          "type": "char(255)",
+          "nullable": true,
+          "ordinal": 4,
+          "primaryKey": false
+        },
+        {
+          "name": "dau",
+          "type": "decimal(10,5)",
+          "nullable": true,
+          "ordinal": 5,
+          "primaryKey": false
+        }
+      ],
+      "columnCount": 5,
+      "partitionKeys": [],
+      "format": "native",
+      "ddlSha256": "a4690c4d626c5f0d888ae11070d6dc55ca8847ff75a45b17d01ceae4f5840991",
+      "keyModel": null,
+      "keyColumns": [],
+      "engine": "InnoDB",
+      "serde": null,
+      "serialization": {
+        "status": "NATIVE_DDL_REVIEW_REQUIRED",
+        "reason": "DDL structure only; no runtime creation/row or immutable-source qualification"
+      },
+      "runtimeVerified": false,
+      "sourceFile": "/Users/forrest/Nutstore Files/WIP@坚果云/202608-MJ-用户平台/库表资料/DDL/tblu.tblu.qm_dau_weather_month.sql",
+      "sourceFileSha256": "9fac96ac48348e7d1900186c27a00415208f62047b5d1f1ff6988395dfb57344",
+      "provenanceDisclosure": "Derived library file declares customer-provided original DDL; referenced original input path was not found in current WIP inventory",
+      "currentSourceVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "schema": "ods",
+      "sourceName": "ods_ad_contract_daily_income",
+      "status": "verified",
+      "evidenceScope": "current-remote-readonly-structure",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 1,
+          "primaryKey": false
+        },
+        {
+          "name": "position",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 2,
+          "primaryKey": false
+        },
+        {
+          "name": "position_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 3,
+          "primaryKey": false
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 4,
+          "primaryKey": false
+        },
+        {
+          "name": "partner",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 5,
+          "primaryKey": false
+        },
+        {
+          "name": "adverting_type",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 6,
+          "primaryKey": false
+        },
+        {
+          "name": "project_name",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 7,
+          "primaryKey": false
+        },
+        {
+          "name": "daily_income",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 8,
+          "primaryKey": false
+        },
+        {
+          "name": "rebatemoney",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 9,
+          "primaryKey": false
+        },
+        {
+          "name": "date",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 10,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 11,
+          "primaryKey": false
+        },
+        {
+          "name": "respible_user",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 12,
+          "primaryKey": false
+        },
+        {
+          "name": "create_time",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 13,
+          "primaryKey": false
+        },
+        {
+          "name": "update_time",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 14,
+          "primaryKey": false
+        },
+        {
+          "name": "rebate_ratio",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 15,
+          "primaryKey": false
+        },
+        {
+          "name": "third_ad_id",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 16,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 17,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_property_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 18,
+          "primaryKey": false
+        },
+        {
+          "name": "purpose",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 19,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 20,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_show",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 21,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_click",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 22,
+          "primaryKey": false
+        },
+        {
+          "name": "alliance_ad_show",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 23,
+          "primaryKey": false
+        },
+        {
+          "name": "alliance_ad_click",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 24,
+          "primaryKey": false
+        },
+        {
+          "name": "switch",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 25,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_name",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 26,
+          "primaryKey": false
+        },
+        {
+          "name": "advertiser_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 27,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_adverting_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 28,
+          "primaryKey": false
+        },
+        {
+          "name": "bidding_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 29,
+          "primaryKey": false
+        },
+        {
+          "name": "operator",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 30,
+          "primaryKey": false
+        },
+        {
+          "name": "project_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 31,
+          "primaryKey": false
+        },
+        {
+          "name": "master_source_table",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 32,
+          "primaryKey": false
+        },
+        {
+          "name": "master_source_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 33,
+          "primaryKey": false
+        },
+        {
+          "name": "platform",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 34,
+          "primaryKey": false
+        },
+        {
+          "name": "stat_date",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 35,
+          "primaryKey": false
+        }
+      ],
+      "columnCount": 35,
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "format": "text",
+      "ddlSha256": "7cb3009064a5ec8a26096307274a2b283c7598f807b3d92c85f2ebcab3328208",
+      "keyModel": null,
+      "keyColumns": [],
+      "engine": null,
+      "serde": {
+        "class": "org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe",
+        "properties": {
+          "serialization.format": {
+            "literal": "\u0001",
+            "codepoints": [
+              1
+            ]
+          },
+          "line.delim": {
+            "literal": "\n",
+            "codepoints": [
+              10
+            ]
+          },
+          "field.delim": {
+            "literal": "\u0001",
+            "codepoints": [
+              1
+            ]
+          }
+        },
+        "tableProperties": {},
+        "inputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+        "outputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+        "nullEncoding": {
+          "status": "unknown-not-explicit-in-ddl",
+          "value": null
+        },
+        "effectiveDefaultVerified": false,
+        "versionedDefaultReference": {
+          "implementation": "Apache Hive LazySerDeParameters",
+          "version": "3.1.3",
+          "url": "https://raw.githubusercontent.com/apache/hive/rel/release-3.1.3/serde/src/java/org/apache/hadoop/hive/serde2/lazy/LazySerDeParameters.java",
+          "lines": [
+            76,
+            77,
+            78
+          ],
+          "defaultNullBytesHex": "5c4e",
+          "defaultNullLiteral": "\\N",
+          "sourceCustomerRuntimeVersionVerified": false,
+          "localReaderArtifactVerified": false,
+          "scope": "Versioned upstream default reference only; not evidence of current customer jar or actual local reader behavior"
+        }
+      },
+      "serialization": {
+        "status": "NOT_VERIFIED",
+        "reason": "Effective NULL and reader defaults require separate proof",
+        "nextProof": "Verify local chosen Hive/Doris reader implementation and independent NULL/empty/literal-NULL readback; current source does not explicitly declare serialization.null.format"
+      },
+      "runtimeVerified": false,
+      "currentSourceVerified": true,
+      "capturedAt": "2026-12-12T03:18:09.634120+00:00",
+      "privateRawDdlSha256": "63d99b30dedbc14788e14d4dd36b7199b98ac3b8e7d6bb4250969e1311d1a019"
+    },
+    {
+      "connectionId": "doris-main",
+      "schema": "dm",
+      "sourceName": "dm_uid_info_i_d",
+      "status": "verified",
+      "evidenceScope": "current-remote-readonly-structure",
+      "columns": [
+        {
+          "name": "dt",
+          "type": "date",
+          "nullable": false,
+          "ordinal": 1,
+          "primaryKey": false
+        },
+        {
+          "name": "uid",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 2,
+          "primaryKey": false
+        },
+        {
+          "name": "platform",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 3,
+          "primaryKey": false
+        },
+        {
+          "name": "pkg",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 4,
+          "primaryKey": false
+        },
+        {
+          "name": "click_pid",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 5,
+          "primaryKey": false
+        },
+        {
+          "name": "pid_name",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 6,
+          "primaryKey": false
+        },
+        {
+          "name": "pid_classify",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 7,
+          "primaryKey": false
+        },
+        {
+          "name": "instl_pid",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 8,
+          "primaryKey": false
+        },
+        {
+          "name": "channel_name",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 9,
+          "primaryKey": false
+        },
+        {
+          "name": "resource_type",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 10,
+          "primaryKey": false
+        },
+        {
+          "name": "traffic_scenario",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 11,
+          "primaryKey": false
+        },
+        {
+          "name": "agent_name",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 12,
+          "primaryKey": false
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "ordinal": 13,
+          "primaryKey": false
+        },
+        {
+          "name": "consumption",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 14,
+          "primaryKey": false
+        },
+        {
+          "name": "avg_ltv_5y",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 15,
+          "primaryKey": false
+        }
+      ],
+      "columnCount": 15,
+      "partitionKeys": [],
+      "format": "native",
+      "ddlSha256": "9d8128d4b1551dfde8d7cd9d6ae7c6270c148d75e2eae2259e43e905213a3467",
+      "keyModel": "DUPLICATE",
+      "keyColumns": [
+        "dt",
+        "uid"
+      ],
+      "engine": "OLAP",
+      "serde": null,
+      "serialization": {
+        "status": "NATIVE_DDL_REVIEW_REQUIRED",
+        "reason": "DDL structure only; no runtime creation/row or immutable-source qualification"
+      },
+      "runtimeVerified": false,
+      "storageProperties": {
+        "replication_allocation": "tag.location.default: 1",
+        "storage_format": "V2",
+        "light_schema_change": "true"
+      },
+      "distribution": {
+        "clause": "HASH(`uid`)",
+        "buckets": "2"
+      },
+      "currentSourceVerified": true,
+      "capturedAt": "2026-12-12T03:18:09.691292+00:00",
+      "privateRawDdlSha256": "f47d5f8f629dedd396108d37870d41da99cdd9c483654f817dc7a04b9dd1be6b"
+    },
+    {
+      "connectionId": "finance",
+      "schema": "finforai",
+      "sourceName": "ods_hsap_cust_rec_headers",
+      "status": "unknown",
+      "evidenceScope": "current-native-mysql-readonly-structure",
+      "endpointMatchedToCurrentConfiguration": false,
+      "reason": "Known private credential endpoint does not exactly match this current configured MySQL connection"
+    },
+    {
+      "connectionId": "marketingapi",
+      "schema": "jipaas_poc",
+      "sourceName": "ad_report",
+      "status": "unknown",
+      "evidenceScope": "current-native-mysql-readonly-structure",
+      "endpointMatchedToCurrentConfiguration": true,
+      "reason": "One bounded native MySQL metadata attempt failed; no alternate credential or retry",
+      "errorType": "OperationalError"
+    }
+  ],
+  "historicalCorroboration": [
+    {
+      "connectionId": "hive-1",
+      "schema": "ods",
+      "sourceName": "ods_ad_contract_daily_income",
+      "status": "verified",
+      "evidenceScope": "historical-customer-provided-ddl",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 1,
+          "primaryKey": false
+        },
+        {
+          "name": "position",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 2,
+          "primaryKey": false
+        },
+        {
+          "name": "position_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 3,
+          "primaryKey": false
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 4,
+          "primaryKey": false
+        },
+        {
+          "name": "partner",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 5,
+          "primaryKey": false
+        },
+        {
+          "name": "adverting_type",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 6,
+          "primaryKey": false
+        },
+        {
+          "name": "project_name",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 7,
+          "primaryKey": false
+        },
+        {
+          "name": "daily_income",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 8,
+          "primaryKey": false
+        },
+        {
+          "name": "rebatemoney",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 9,
+          "primaryKey": false
+        },
+        {
+          "name": "date",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 10,
+          "primaryKey": false
+        },
+        {
+          "name": "status",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 11,
+          "primaryKey": false
+        },
+        {
+          "name": "respible_user",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 12,
+          "primaryKey": false
+        },
+        {
+          "name": "create_time",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 13,
+          "primaryKey": false
+        },
+        {
+          "name": "update_time",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 14,
+          "primaryKey": false
+        },
+        {
+          "name": "rebate_ratio",
+          "type": "double",
+          "nullable": true,
+          "ordinal": 15,
+          "primaryKey": false
+        },
+        {
+          "name": "third_ad_id",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 16,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 17,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_property_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 18,
+          "primaryKey": false
+        },
+        {
+          "name": "purpose",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 19,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 20,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_show",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 21,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_click",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 22,
+          "primaryKey": false
+        },
+        {
+          "name": "alliance_ad_show",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 23,
+          "primaryKey": false
+        },
+        {
+          "name": "alliance_ad_click",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 24,
+          "primaryKey": false
+        },
+        {
+          "name": "switch",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 25,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_name",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 26,
+          "primaryKey": false
+        },
+        {
+          "name": "advertiser_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 27,
+          "primaryKey": false
+        },
+        {
+          "name": "ad_adverting_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 28,
+          "primaryKey": false
+        },
+        {
+          "name": "bidding_type",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 29,
+          "primaryKey": false
+        },
+        {
+          "name": "operator",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 30,
+          "primaryKey": false
+        },
+        {
+          "name": "project_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 31,
+          "primaryKey": false
+        },
+        {
+          "name": "master_source_table",
+          "type": "tinyint",
+          "nullable": true,
+          "ordinal": 32,
+          "primaryKey": false
+        },
+        {
+          "name": "master_source_id",
+          "type": "bigint",
+          "nullable": true,
+          "ordinal": 33,
+          "primaryKey": false
+        },
+        {
+          "name": "platform",
+          "type": "int",
+          "nullable": true,
+          "ordinal": 34,
+          "primaryKey": false
+        },
+        {
+          "name": "stat_date",
+          "type": "string",
+          "nullable": true,
+          "ordinal": 35,
+          "primaryKey": false
+        }
+      ],
+      "columnCount": 35,
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "format": "text",
+      "ddlSha256": "3bd5378b2e767ec07dff870a193ee55567085346bb3fc8116b8782c48e237826",
+      "keyModel": null,
+      "keyColumns": [],
+      "engine": null,
+      "serde": {
+        "class": "org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe",
+        "properties": {
+          "serialization.format": {
+            "literal": "\u0001",
+            "codepoints": [
+              1
+            ]
+          },
+          "line.delim": {
+            "literal": "",
+            "codepoints": []
+          },
+          "field.delim": {
+            "literal": "\u0001",
+            "codepoints": [
+              1
+            ]
+          }
+        },
+        "tableProperties": {},
+        "inputFormat": "org.apache.hadoop.mapred.TextInputFormat",
+        "outputFormat": "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
+        "nullEncoding": {
+          "status": "unknown-not-explicit-in-ddl",
+          "value": null
+        },
+        "effectiveDefaultVerified": false
+      },
+      "serialization": {
+        "status": "NOT_VERIFIED",
+        "reason": "Effective NULL and reader defaults require separate proof"
+      },
+      "runtimeVerified": false,
+      "sourceFile": "/Users/forrest/Nutstore Files/WIP@坚果云/202608-MJ-用户平台/库表资料/DDL/hive.ods.ods_ad_contract_daily_income.sql",
+      "sourceFileSha256": "14da8110fbbd9293e04b6370ee93f77e6c6f227d4e2f2cb7a8bf54e7926e35b3",
+      "provenanceDisclosure": "Derived library file declares customer-provided original DDL; referenced original input path was not found in current WIP inventory",
+      "currentSourceVerified": false
+    }
+  ],
+  "parentReceipts": [
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement.json",
+      "sha256": "f02058b1b2f9cc0f76304997f67e0392f139b4bd6a0947e84390957d3fbde94a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/native-mysql-attempt.json",
+      "sha256": "67d2481c740c67d765a53238977a3886c3ffdae48221d0d9142094ba572047dd"
+    }
+  ],
+  "selectionPolicy": "Current read-only metadata preferred to historical; historical user-provided admin/tblu DDL only where current unavailable; unknowns stay unknown",
+  "coverage": {
+    "verifiedStructures": 4,
+    "currentRemoteVerified": 2,
+    "historicalCustomerProvided": 2,
+    "unknown": 2,
+    "supplementOnly": true
+  },
+  "historicalCurrentDifference": [
+    {
+      "source": "hive-1/ods.ods_ad_contract_daily_income",
+      "field": "serde.line.delim",
+      "historicalCodepoints": [],
+      "currentCodepoints": [
+        10
+      ],
+      "effect": "Use current LF when cloning; do not silently consume historical empty delimiter"
+    }
+  ],
+  "credentialValuesPersisted": false,
+  "businessRowsRequested": false,
+  "customerConfigurationOrDataWritten": false,
+  "scanTriggered": false,
+  "runtimeUat": "NOT_RUN",
+  "excludedUntrustedDdl": {
+    "source": "doris-main/dm.dm_uid_info_i_d",
+    "reason": "Historical local DDL explicitly says inferred from semantic configuration; current SHOW CREATE must supersede"
+  }
+}

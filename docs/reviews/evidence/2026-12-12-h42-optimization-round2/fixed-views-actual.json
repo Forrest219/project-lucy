@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "owner": "hezhou-042-site-v2",
+  "project": "lucy-h42-site-v2",
+  "planFingerprint": "f929d859abef96a25645d3a50276387e454d729c5f3b1aa927bfbdb3de19906b",
+  "originalLocations": {
+    "hive-jd/app_user_tail_dau_new_i_d/2026-11-02": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-jd/app_user_tail_dau_new_i_d/dt=2026-11-02",
+    "hive-jd/app_user_tail_dau_new_i_d/2026-11-03": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-jd/app_user_tail_dau_new_i_d/dt=2026-11-03",
+    "hive-jd/app_ad_feed_ad_word_cloud_i_d/2026-12-08": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-jd/app_ad_feed_ad_word_cloud_i_d/dt=2026-12-08",
+    "hive-jd/app_ad_feed_ad_word_cloud_i_d/2026-12-09": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-jd/app_ad_feed_ad_word_cloud_i_d/dt=2026-12-09",
+    "hive-jd/app_ad_inner_page_stock_i_d/2026-12-08": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-jd/app_ad_inner_page_stock_i_d/dt=2026-12-08",
+    "hive-jd/app_ad_inner_page_stock_i_d/2026-12-09": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-jd/app_ad_inner_page_stock_i_d/dt=2026-12-09",
+    "hive-1/rpt_feed_ad_video_stock/2026-12-08": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-1/rpt_feed_ad_video_stock/stat_date=2026-12-08",
+    "hive-1/rpt_feed_ad_video_stock/2026-12-09": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/live/hive-1/rpt_feed_ad_video_stock/stat_date=2026-12-09"
+  },
+  "sources": {
+    "hive-jd/app_user_tail_dau_new_i_d": {
+      "status": "QUALIFIED_PHYSICAL_VIEW",
+      "comparison": {
+        "headersMatch": true,
+        "actualRows": 12004,
+        "oracleRows": 12004,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "fileHashesVerified": true,
+      "partitionCount": 2,
+      "sourceProof": "00d620e2921501a4469f03b770c3620063f06d8685fec3ae2426a36ed3ad722a",
+      "publication": "NOT_RUN",
+      "fullDetailRetrieval": "NOT_RUN"
+    },
+    "hive-jd/app_ad_feed_ad_word_cloud_i_d": {
+      "status": "QUALIFIED_PHYSICAL_VIEW",
+      "comparison": {
+        "headersMatch": true,
+        "actualRows": 14,
+        "oracleRows": 14,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "fileHashesVerified": true,
+      "partitionCount": 2,
+      "sourceProof": "3908d37dd202edde18e7ed9dc6f937d8b70148c6eaca7e6ed8ad3f1a44af4167",
+      "publication": "NOT_RUN",
+      "fullDetailRetrieval": "NOT_RUN"
+    },
+    "hive-jd/app_ad_inner_page_stock_i_d": {
+      "status": "QUALIFIED_PHYSICAL_VIEW",
+      "comparison": {
+        "headersMatch": true,
+        "actualRows": 8458,
+        "oracleRows": 8458,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "fileHashesVerified": true,
+      "partitionCount": 2,
+      "sourceProof": "45a13789b6e96f81b256917895c34d703c625543ebc585c182f979b8226df501",
+      "publication": "NOT_RUN",
+      "fullDetailRetrieval": "NOT_RUN"
+    },
+    "hive-1/rpt_feed_ad_video_stock": {
+      "status": "QUALIFIED_PHYSICAL_VIEW",
+      "comparison": {
+        "headersMatch": true,
+        "actualRows": 15254,
+        "oracleRows": 15254,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "fileHashesVerified": true,
+      "partitionCount": 2,
+      "sourceProof": "01fea868cded2abadf79fe3b361a0b02855efd6d7e4bd38327b7f0d953b8d420",
+      "publication": "NOT_RUN",
+      "fullDetailRetrieval": "NOT_RUN"
+    }
+  },
+  "createdSnapshot": true,
+  "status": "PHYSICAL_VIEWS_QUALIFIED",
+  "startedAt": "2026-12-12T03:54:41.115Z",
+  "publication": "NOT_RUN",
+  "fullDetailRetrieval": "NOT_RUN",
+  "snapshotCreatedAt": "2026-12-12T03:55:17.632Z",
+  "actualHmsLocations": {
+    "hive-jd/app_user_tail_dau_new_i_d": {
+      "2026-11-02": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-jd/app_user_tail_dau_new_i_d/dt=2026-11-02",
+      "2026-11-03": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-jd/app_user_tail_dau_new_i_d/dt=2026-11-03"
+    },
+    "hive-jd/app_ad_feed_ad_word_cloud_i_d": {
+      "2026-12-08": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-jd/app_ad_feed_ad_word_cloud_i_d/dt=2026-12-08",
+      "2026-12-09": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-jd/app_ad_feed_ad_word_cloud_i_d/dt=2026-12-09"
+    },
+    "hive-jd/app_ad_inner_page_stock_i_d": {
+      "2026-12-08": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-jd/app_ad_inner_page_stock_i_d/dt=2026-12-08",
+      "2026-12-09": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-jd/app_ad_inner_page_stock_i_d/dt=2026-12-09"
+    },
+    "hive-1/rpt_feed_ad_video_stock": {
+      "2026-12-08": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-1/rpt_feed_ad_video_stock/stat_date=2026-12-08",
+      "2026-12-09": "hdfs://hdfs:8020/fixtures/hezhou-042-site-v2/exports/h42-r2-fixed-20261212/hive-1/rpt_feed_ad_video_stock/stat_date=2026-12-09"
+    }
+  },
+  "productProbe": {
+    "kind": "real product helpers against owned HDFS",
+    "proofs": [
+      {
+        "source": "hive-jd/app_user_tail_dau_new_i_d",
+        "sourceProof": "00d620e2921501a4469f03b770c3620063f06d8685fec3ae2426a36ed3ad722a",
+        "partitions": 2
+      },
+      {
+        "source": "hive-jd/app_ad_feed_ad_word_cloud_i_d",
+        "sourceProof": "3908d37dd202edde18e7ed9dc6f937d8b70148c6eaca7e6ed8ad3f1a44af4167",
+        "partitions": 2
+      },
+      {
+        "source": "hive-jd/app_ad_inner_page_stock_i_d",
+        "sourceProof": "45a13789b6e96f81b256917895c34d703c625543ebc585c182f979b8226df501",
+        "partitions": 2
+      },
+      {
+        "source": "hive-1/rpt_feed_ad_video_stock",
+        "sourceProof": "01fea868cded2abadf79fe3b361a0b02855efd6d7e4bd38327b7f0d953b8d420",
+        "partitions": 2
+      }
+    ],
+    "published": false,
+    "fullDetailRetrieval": "NOT_RUN",
+    "imageId": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+    "networkId": "16cd017bcb5d05173d1aae713bbc44efd8cda427852a8daaed1544d8e7f7c789",
+    "bundleSha256": "29dfe4bd7acb5075eed22836689184ba20e7b9f9fbc746de94799ad594d28b3e",
+    "sourceFingerprints": [
+      {
+        "path": "webui/server/proxy/detail-fetch-frozen-view.ts",
+        "sha256": "bdc408eb4de4041b84aed306be0973b977c8eceb080d50397f024f0bc38ad4ea"
+      },
+      {
+        "path": "webui/server/proxy/detail-fetch-source-config.ts",
+        "sha256": "21ee5b183bd7a868eb201bb03755f7d2b9ec293c9c9d0499484c4243a6793e55"
+      },
+      {
+        "path": "webui/server/proxy/detail-fetch-webhdfs.ts",
+        "sha256": "b6e5855d7538546acc6d8d5e5a182bdb7749d8875e50435677bd98436e90e01e"
+      }
+    ],
+    "configSha256": "8ae9c059d86048154d3508fe5686c90167de468861f8db0ab75530c0fa75f2de",
+    "hmsObservationSha256": "d686a068131ee068dade83cb7c20506d946a735cedc81a4343a1aa750c6a7012"
+  },
+  "completedAt": "2026-12-12T03:57:26.832Z",
+  "configCandidate": {
+    "path": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/fixed-views/probe-runtime-r1/frozen-config.json",
+    "sha256": "8ae9c059d86048154d3508fe5686c90167de468861f8db0ab75530c0fa75f2de",
+    "published": false
+  },
+  "metadataConnectionCandidate": {
+    "id": "h42-hs2",
+    "host": "hs2",
+    "port": 10000,
+    "metastoreUri": "thrift://hms:9083",
+    "enabledTables": [
+      "app.app_user_tail_dau_new_i_d",
+      "app.app_ad_feed_ad_word_cloud_i_d",
+      "app.app_ad_inner_page_stock_i_d",
+      "rpt.rpt_feed_ad_video_stock"
+    ],
+    "applied": false
+  },
+  "originalCustomerSnapshotClaimed": false
+}

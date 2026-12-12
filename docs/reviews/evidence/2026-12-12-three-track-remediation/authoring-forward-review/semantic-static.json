@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "scope": "static_only",
+  "mode": "upload",
+  "files": 2,
+  "errors": [],
+  "warnings": [
+    "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/package/detail.yaml:detail: source grain not supplied; suitability for a detail task is unverified",
+    "physical contract missing: columns/partition facts remain unknown; static pass is not runtime verification"
+  ],
+  "coverage": [
+    {
+      "sourceName": "detail",
+      "status": "unknown",
+      "reason": "physical_contract_missing"
+    },
+    {
+      "sourceName": "detail",
+      "status": "unknown",
+      "reason": "physical_contract_missing"
+    }
+  ],
+  "runtimeVerified": false,
+  "businessConfirmed": false,
+  "fullRetrievalVerified": false
+}

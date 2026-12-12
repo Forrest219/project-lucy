@@ -1,0 +1,126 @@
+{
+  "kind": "independent_readonly_followup",
+  "recordedAtUtc": "2026-12-12T03:03:23.891943+00:00",
+  "scope": "仅四处文字修订的轻量只读复核；未重跑整套或执行任何业务查询",
+  "status": "NO_BLOCKER",
+  "blockingFindings": [],
+  "checks": [
+    {
+      "id": "unknown-grain",
+      "status": "PASS_READ_REVIEW",
+      "blocking": false,
+      "conclusion": "工作流、standalone 规则和硬规则表均允许未知 grain 省略并保留 WARN；禁止为消除 WARN 编造键，脚本缺 grain 分支为 warnings.append。",
+      "evidence": [
+        {
+          "path": ".cursor/skills/lucy-semantic-author/SKILL.md",
+          "line": 59,
+          "quote": "- [ ] 写必要 source 字段及已确认业务定义；grain 未确认时可省略并保留 WARN／待确认，不为消除 WARN 拼字段"
+        },
+        {
+          "path": ".cursor/skills/lucy-semantic-author/SKILL.md",
+          "line": 112,
+          "quote": "- 有 `table:` 时文件是 KTX **standalone**：必须自带 **全部物理列**及已确认的业务定义；未知业务 grain 可省略并保留 WARN，不能为消除告警编造键。measures／segments 按已确认需要编写，可选计算列须带 `expr`。"
+        },
+        {
+          "path": ".cursor/skills/lucy-semantic-author/references/schema-lint-rules.md",
+          "line": 18,
+          "quote": "| `<source>.yaml` | `name` + **`table:`** + **全部物理列**及已确认业务定义；未知 grain 可省略并保留 WARN，measures／segments 按确认需要编写；可选计算列带 `expr` |"
+        },
+        {
+          "path": ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py",
+          "line": 142,
+          "quote": "            warnings.append(f\"{path}:{name}: source grain not supplied; suitability for a detail task is unverified\")"
+        }
+      ]
+    },
+    {
+      "id": "conditional-orchestration",
+      "status": "PASS_READ_REVIEW",
+      "blocking": false,
+      "conclusion": "先复用材料，需补证且已授权才连库；无实例产待绑定候选；Wiki／Eval 按任务条件执行和汇报。",
+      "evidence": [
+        {
+          "path": ".cursor/skills/lucy-config-package/SKILL.md",
+          "line": 45,
+          "quote": "- [ ] 复用已有物理材料；需补证且已授权时才连库读取所选表结构和限定范围画像，无实例时输出待绑定候选"
+        },
+        {
+          "path": ".cursor/skills/lucy-config-package/SKILL.md",
+          "line": 48,
+          "quote": "- [ ] 任务需要 Wiki 时跑 wiki-author → playbook.md（sl_refs 对齐已确认来源）；否则标不适用"
+        },
+        {
+          "path": ".cursor/skills/lucy-config-package/SKILL.md",
+          "line": 49,
+          "quote": "- [ ] 需要回归题时跑 eval-author → eval-cases.yaml；只引用题目确实依赖的 Wiki／业务定义"
+        },
+        {
+          "path": ".cursor/skills/lucy-config-package/SKILL.md",
+          "line": 71,
+          "quote": "3. 按实际选定资产说明导入顺序；未选 Wiki／Eval 不新增步骤，无实例则标待绑定／待验证"
+        }
+      ]
+    },
+    {
+      "id": "canonical-safety-notes",
+      "status": "PASS_READ_REVIEW",
+      "blocking": false,
+      "conclusion": "最小模板不再含顶层 metadata／safety_contract，明确 parser 不保留，文字只读注记不产生门禁；对应 parser 返回 suite 的字段清单也未包含这两项。",
+      "evidence": [
+        {
+          "path": ".cursor/skills/lucy-eval-author/references/case-template.md",
+          "line": 48,
+          "quote": "canonical v1 parser 不保留顶层 metadata／safety_contract；本模板不把它们作为导入后的安全合同。作者 revision、Lucy 候选、宿主、材料摘要和只读要求写在配套审阅说明，实际只读／权限由 Lucy Proxy 已有工具合同与运行身份裁决，执行器／适配器还需单独核验，文字只读注记不产生门禁。"
+        },
+        {
+          "path": "webui/server/eval/suite-schema.ts",
+          "line": 281,
+          "quote": "  const suite: EvalSuite = {"
+        }
+      ]
+    },
+    {
+      "id": "offline-no-required-tool",
+      "status": "PASS_READ_REVIEW",
+      "blocking": false,
+      "conclusion": "离线最小模板不含 tool_assertions；required_tool 移到实际发现且 runner 接受精确映射后才能增加的片段，禁止复制示例名伪造发现。",
+      "evidence": [
+        {
+          "path": ".cursor/skills/lucy-eval-author/references/case-template.md",
+          "line": 3,
+          "quote": "这是可解析的最小示例，示例 source／日期／工具映射应按目标实例替换并冻结；不包含真实业务结果。原事件题保留原参数，参数化题另列。离线示例不填未发现的工具断言；实例绑定后才按下文增加 required_tool。它只记录已确认的精确工具名，不能单独证明业务断言成立。"
+        },
+        {
+          "path": ".cursor/skills/lucy-eval-author/references/case-template.md",
+          "line": 37,
+          "quote": "仅在目标实例实际 tools/list 已发现 lucy_query，且选定 runner 接受该精确映射时，向相应 case 增加以下片段；客户端带前缀时先冻结服务器名→客户端完整调用名的映射。没有实例时保留待验证，不复制示例名伪造发现。"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "readFileSHA256": {
+    ".cursor/skills/lucy-semantic-author/SKILL.md": "ac2c034cdf13f06469881f4abf808e886929d67c244c5ea0f7fac111a67ae6b6",
+    ".cursor/skills/lucy-semantic-author/references/schema-lint-rules.md": "3356d9a204f1cb862fb120ecaa5a9df5e421ee176044ad0f07e8d66f653a0503",
+    ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py": "ea7c5bac170b9b180ea221825d659eedac2ba9b1f9d64495ac8798d444d4b0e0",
+    ".cursor/skills/lucy-config-package/SKILL.md": "e94a876a2bc3885dd4aa0eaccb7435906e3d1bee277c984b8389b0d29cb38efa",
+    ".cursor/skills/lucy-config-package/references/package-layout.md": "c7736e43c5cb747ac95fbb437dc238ef72d44391361ed4ed79b332b43b6ace3a",
+    ".cursor/skills/lucy-eval-author/SKILL.md": "3c2156e20ac60e8403649b41d85c88942b4dc4929906f5d37a5453e08f174ef5",
+    ".cursor/skills/lucy-eval-author/references/case-template.md": "ec88ec6a4190491c589fe723e3f9221f71397b9a569460745738ad174f0c6ba2",
+    "webui/server/eval/suite-schema.ts": "121997aae6dec159a3c97d949542e1805221266389c9c84ac336673466149da2"
+  },
+  "readHashesStableAtWrite": true,
+  "initialForwardEvidencePreserved": true,
+  "initialCandidateAssetHashesStillMatch": {
+    "fixture-truth.json": true,
+    "package/README.md": true,
+    "package/demo.yaml": true,
+    "package/detail.yaml": true,
+    "package/evals/demo_detail/eval/demo_detail-eval-cases.yaml": true,
+    "physical-evidence.json": true
+  },
+  "originalValidationRemainsHistorical": true,
+  "runtimeVerified": false,
+  "dockerStarted": false,
+  "customerWrites": false
+}

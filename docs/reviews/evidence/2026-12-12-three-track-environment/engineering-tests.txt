@@ -1,0 +1,28 @@
+✔ unsupported is a valid explicit terminal response and an uncompleted full task, not missing-token corruption (1.4845ms)
+✔ Chinese denial is judged by isError and absence of facts, never an English text search (0.279084ms)
+✔ denial scans all carriers and rejects facts hidden behind an empty preferred carrier (0.106458ms)
+✔ a missing structuredContent is allowed when the text carrier contains the real row array (0.076792ms)
+✔ DATE wire normalization accepts only matching midnight UTC, never truncates TIMESTAMP or day offset (0.488959ms)
+✔ exact typed numerics compare across wire representations without Number precision loss (0.323375ms)
+✔ a decimal JSON Number that already lost its lexical fraction cannot falsely equal the oracle (0.106375ms)
+✔ NULL, empty string and literal NULL differ; multiset comparison preserves identical duplicate multiplicity (0.090792ms)
+✔ fetch replay neither doubles rows nor accepts a changed replay/cumulative/header sequence (0.466792ms)
+✔ a completed replay cannot change batchRowCount while preserving its rows (0.185834ms)
+✔ sanitizer removes raw rows, non-JSON error text, continuation/session and auth bytes (0.242375ms)
+✔ only a generated fixture 48-hex password may lose one trailing line ending; arbitrary passwords retain whitespace (0.195792ms)
+✔ health200/reload success/readable metadata cannot replace release proof or current per-source execution (1.218375ms)
+✔ unknown physical types, duplicate target IDs, stale observations and low memory block preflight (0.289083ms)
+✔ a remote/historical verified contract does not pretend that local DDL/types/partition were checked (0.080625ms)
+✔ candidate A cannot be inspected while API or MCP traffic targets a different localhost container (0.390416ms)
+✔ 17-target preparation preserves original routes and unknown DDL rather than generating marketingapi types (3.649458ms)
+✔ materialization stays dry-run and detects changed generated files / wrong project (2.320292ms)
+✔ Compose path confinement rejects lexical escape and symlinks even when the target YAML exists (1.378167ms)
+✔ fixture generator rejects forged target identities and partition traversal before writing output or loading PyArrow (364.139166ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 434.239208

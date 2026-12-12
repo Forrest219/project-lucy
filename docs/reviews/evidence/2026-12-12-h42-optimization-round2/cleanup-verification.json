@@ -1,0 +1,43 @@
+{
+  "recordedAt": "2026-12-12T04:20:25.353883+00:00",
+  "ownProjectsRemainingContainers": {
+    "lucy-h42-site-v2": [],
+    "lucy-h42-site-v2-view-probe": []
+  },
+  "retainedNamedVolumes": [
+    "lucy-h42-site-v2_be-data",
+    "lucy-h42-site-v2_fe-meta",
+    "lucy-h42-site-v2_hdfs-data",
+    "lucy-h42-site-v2_metastore",
+    "lucy-h42-site-v2_mysql-data"
+  ],
+  "volumesDeleted": false,
+  "vmMaxMapCount": 262144,
+  "originalKernelValue": {
+    "vm.max_map_count": 262144,
+    "capturedAt": "2026-12-12T03:39:01.691762+00:00"
+  },
+  "userDemo": [
+    {
+      "name": "project-lucy-lucy-1",
+      "running": true,
+      "health": "healthy",
+      "imageId": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+      "startedAt": "2026-12-12T01:17:25.040201461Z"
+    },
+    {
+      "name": "project-lucy-demo-db-1",
+      "running": true,
+      "health": "healthy",
+      "imageId": "sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378",
+      "startedAt": "2026-12-12T01:20:28.624969176Z"
+    }
+  ],
+  "userDemoHealth": {
+    "httpStatus": 200,
+    "responseBytes": 3485
+  },
+  "browserAcceptanceClaim": false,
+  "initialFinishIssue": "plain compose down excluded the native-mysql profile; corrected with --profile * down and checked project labels",
+  "completionMethod": "docker compose -p lucy-h42-site-v2 -f deploy/compose/docker-compose.hezhou-042-site-v2.yml --profile * down --remove-orphans"
+}

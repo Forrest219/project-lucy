@@ -1,0 +1,31 @@
+{
+  "recordedAt": "2026-12-12T04:10:41.564059+00:00",
+  "kind": "Actual owned native materialization followed by complete-ledger readonly idempotence verification",
+  "firstPass": {
+    "path": "inbox/20261212-h42-optimization-round2/native/applied-v4-first-pass-preserved.json",
+    "sha256": "094c47c938f1eff67aa62ded57f3d54934bad0352c3ab00af8adfd4f29c1bc80",
+    "sourceStates": {
+      "admin_vip-1/tj_app_vip_ac": "VERIFIED",
+      "tblu/qm_dau_weather_month": "VERIFIED",
+      "doris-main/dm_uid_info_i_d": "VERIFIED"
+    }
+  },
+  "reverification": {
+    "path": "inbox/20261212-h42-optimization-round2/native/applied-v4.json",
+    "sha256": "c8aca644a787e1f78e47e93134a9dbc6736ffcb5d3807b1a7b507b5f84e168fd",
+    "sourceStates": {
+      "admin_vip-1/tj_app_vip_ac": "VERIFIED_EXISTING_READ_ONLY",
+      "tblu/qm_dau_weather_month": "VERIFIED_EXISTING_READ_ONLY",
+      "doris-main/dm_uid_info_i_d": "VERIFIED_EXISTING_READ_ONLY"
+    },
+    "writeBehavior": "All sources reached the existing-owned complete-multiset branch, which continues before any CREATE or INSERT statement. Bound approved code fingerprint unchanged. No server logging modified.",
+    "sourceRows": 12,
+    "fullTypedMultisetEqual": true
+  },
+  "sourceCount": 3,
+  "totalNativeSyntheticRows": 36,
+  "customerRowsUsed": 0,
+  "newImageOrLucyPublication": false,
+  "fixedReadQualification": "NOT_VERIFIED",
+  "runtimeUat": "NOT RUN"
+}

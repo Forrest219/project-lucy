@@ -1,0 +1,1125 @@
+{
+  "capturedAt": "2026-12-12T02:48:01.636500+00:00",
+  "operation": "bounded read-only source structure; no business rows",
+  "sourceEndpoint": {
+    "host": "172.16.19.21",
+    "httpPort": 8030,
+    "mysqlPort": 9030
+  },
+  "credentialValuesPersisted": false,
+  "rawDdlPersisted": false,
+  "productOrSourceModified": false,
+  "attempts": [
+    {
+      "operation": "version",
+      "sqlSha256": "dae178513ed93ac8293d76703955a24a0cb55fed97e0eb01227227bf4e68f8fd",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 33.39
+    },
+    {
+      "operation": "hive-jd/app_user_tail_dau_new_i_d/columns",
+      "sqlSha256": "96f55cd5ac5529f5c1af2447abb940af6a5de1534dccc7ff25e47adabc32c0c1",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 35.91
+    },
+    {
+      "operation": "hive-jd/app_user_tail_dau_new_i_d/ddl",
+      "sqlSha256": "615d537160c9c951d7ded5f9222ef2af1728754d4dd3da3fdb482ffff612a403",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 116.11
+    },
+    {
+      "operation": "hive-jd/app_user_tail_dau_new_i_d/partitions",
+      "sqlSha256": "168c5375fd984be8186f2be40e6324fc2920b1b47f484dfeba74f7e8ce978875",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 122.26
+    },
+    {
+      "operation": "hive-1/dm_user_register_retain_d/columns",
+      "sqlSha256": "d748ee6e0addaa2d8572fe3416b16555a0c7ea220b068723ecbb5170c56748de",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 37.48
+    },
+    {
+      "operation": "hive-1/dm_user_register_retain_d/ddl",
+      "sqlSha256": "01c3ac79632a5be79be20fdf1fb230f40e2cecfd623b5bd839af370fce41dc58",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 29.92
+    },
+    {
+      "operation": "hive-1/dm_user_register_retain_d/partitions",
+      "sqlSha256": "312b7dc273756235359ca8fa99ca9b2e62402b778bd548d3c4f91ad035a6c93a",
+      "status": "ERROR",
+      "errorType": "timeout",
+      "elapsedMs": 8008.67
+    },
+    {
+      "operation": "doris-main/dm_uid_info_i_d/columns",
+      "sqlSha256": "8df9df6754606d1f48a4dac9ee57ad89c1326687de23382f812faa013484c004",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 33.52
+    },
+    {
+      "operation": "doris-main/dm_uid_info_i_d/ddl",
+      "sqlSha256": "b86d1b6ff9d12498a1e1862ea7e48e87cf7b53b7a3b7bf8ef57f6910914a97e1",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 46.8
+    },
+    {
+      "operation": "hive-jd/app_user_tail_retain_i_d/columns",
+      "sqlSha256": "8d4b322bb5f2b45bf6d7d6c576cbc3f34138a695c0baf6be757d7db9c472b6cc",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 38.69
+    },
+    {
+      "operation": "hive-jd/app_user_tail_retain_i_d/ddl",
+      "sqlSha256": "1b6810f5baf177c77317d548b07c3302dda18fc4ad5d66c6c3cf480984f9441e",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 54.75
+    },
+    {
+      "operation": "hive-jd/app_user_tail_retain_i_d/partitions",
+      "sqlSha256": "2e6c72cddc8759ab8187256cd2304de80d95729535de4b12be0da2ea8a0ccb3a",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 196.59
+    },
+    {
+      "operation": "hive-jd/app_user_tail_behavior_i_d/columns",
+      "sqlSha256": "f193c4c58aa9475c25eaf5fcd5e2867cb8a5e4696531f8f1bd90c3127ae12953",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 30.35
+    },
+    {
+      "operation": "hive-jd/app_user_tail_behavior_i_d/ddl",
+      "sqlSha256": "902a6c89545e16369e201395ee087021f2593fdb31977a0e26e7f5a716191fe7",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 41.72
+    },
+    {
+      "operation": "hive-jd/app_user_tail_behavior_i_d/partitions",
+      "sqlSha256": "d386aabb1d88f8687ca2c02af8810b18486abde309a285dde37fdd170ade2f3c",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 131.53
+    },
+    {
+      "operation": "hive-1/ods_ocpx_register/columns",
+      "sqlSha256": "d0a5d0e658e62c43652205b30f35cb6777ff646046ea6783caa329e5d9dcbe28",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 36.65
+    },
+    {
+      "operation": "hive-1/ods_ocpx_register/ddl",
+      "sqlSha256": "96821a6c7e93893735ebf8af738e78e059147f4baa33624645aa297e122a1ddc",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 48.23
+    },
+    {
+      "operation": "hive-1/ods_ocpx_register/partitions",
+      "sqlSha256": "2d452ca1d987809e41bef9c2be31ec5813b71ea70fd16d1955bcd62328b80f8c",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 222.81
+    },
+    {
+      "operation": "hive-1/ods_ocpx_statistics/columns",
+      "sqlSha256": "bb83e662e21ea0699b342eea552db9e4d74eca5b1b9edd7dfdfc2273010d8c6b",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 109.68
+    },
+    {
+      "operation": "hive-1/ods_ocpx_statistics/ddl",
+      "sqlSha256": "900c819b12b0563ff7cb452b9b284d0fe58aa675f447052c753351927acf6f18",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 38.57
+    },
+    {
+      "operation": "hive-1/ods_ocpx_statistics/partitions",
+      "sqlSha256": "7701120b898c95beaf9946cc7fe85e6dbe6c907970fb5d1a8ae6563aa44dce59",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 226.19
+    },
+    {
+      "operation": "hive-1/rpt_app_basic_1d_d/columns",
+      "sqlSha256": "c11b2df95285a828180e5a78676b0320df1ceb9c32834dc4740b1135f1689c68",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 28.34
+    },
+    {
+      "operation": "hive-1/rpt_app_basic_1d_d/ddl",
+      "sqlSha256": "6bc0e0208b22734ba50876db528a9d8843847c6f20d7bda0c75d2a5429ee412a",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 42.84
+    },
+    {
+      "operation": "hive-1/rpt_app_basic_1d_d/partitions",
+      "sqlSha256": "5cdba771b0a68461a973e0118b36c22aebc93063ccdc32e6f2410c1517146081",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 320.87
+    },
+    {
+      "operation": "hive-1/ods_ad_contract_daily_income/columns",
+      "sqlSha256": "d28ddf173027206679ec5a8d0a0d5c167f5adf0a468567cae38f068305628828",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 30.48
+    },
+    {
+      "operation": "hive-1/ods_ad_contract_daily_income/ddl",
+      "sqlSha256": "fd43b53c905780a382b78683e0811441d13ea460713cadaef87fab7ed8f1c177",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 45.08
+    },
+    {
+      "operation": "hive-1/ods_ad_contract_daily_income/partitions",
+      "sqlSha256": "48de1ab90b73c4c62d971951d87c2226424b357c8fd42980e98ca2519b90006d",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 90.66
+    },
+    {
+      "operation": "hive-jd/app_ad_inner_page_stock_i_d/columns",
+      "sqlSha256": "af1613dfbc04d2fd046907706b3bfcf01c1d2e79aeb1dc699fb60c9ef991bba4",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 23.99
+    },
+    {
+      "operation": "hive-jd/app_ad_inner_page_stock_i_d/ddl",
+      "sqlSha256": "4a6bdfc25ba11d7f60516c1685ce73ab1c6ef3624ed94c95556b9c37470b6831",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 47.16
+    },
+    {
+      "operation": "hive-jd/app_ad_inner_page_stock_i_d/partitions",
+      "sqlSha256": "e8c373655ce358b7d4f2c880aa6b52e72b052d6514100f2f6a38801565ecc2f7",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 101.69
+    },
+    {
+      "operation": "hive-1/rpt_feed_ad_video_stock/columns",
+      "sqlSha256": "86e84189ae62eacf6d67ffea683d60eed55b3c89f5ba097ba69654661cff8393",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 35.88
+    },
+    {
+      "operation": "hive-1/rpt_feed_ad_video_stock/ddl",
+      "sqlSha256": "667ce20c53e9bf176b0eb7fd39c6b0cec56b4daa58729bfc83ac5c029b9a8dcd",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 245.22
+    },
+    {
+      "operation": "hive-1/rpt_feed_ad_video_stock/partitions",
+      "sqlSha256": "e62f2b90991d3eaa4451e573f52ae02ecd644fd9dfdc99db23a3f89658e87b18",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 217.55
+    },
+    {
+      "operation": "hive-jd/app_ad_feed_ad_word_cloud_i_d/columns",
+      "sqlSha256": "be556d452e3a4baa0d647b1f3ab83c0d57f395fc4e39824104974e54a0c8cd98",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 31.87
+    },
+    {
+      "operation": "hive-jd/app_ad_feed_ad_word_cloud_i_d/ddl",
+      "sqlSha256": "ef3e5afc8c08360d33ecb0f3d14f2c3a9542c685fd049eb56fb5efc4b8ee3e2e",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 44.26
+    },
+    {
+      "operation": "hive-jd/app_ad_feed_ad_word_cloud_i_d/partitions",
+      "sqlSha256": "f6c108389f27d9aad60af17790367baeca991a3629b90f7b250f3edf3a7f499c",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 63.56
+    },
+    {
+      "operation": "hive-jd/sdm_ad_all_user_roi_rven_i_d/columns",
+      "sqlSha256": "bc707342fc69d02215e650530591aa952dfc539b27481a3e8c19d932f28dd2fe",
+      "http": 200,
+      "engineCode": 1,
+      "status": "ERROR",
+      "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+      "elapsedMs": 29.57
+    },
+    {
+      "operation": "hive-jd/sdm_ad_all_user_roi_rven_i_d/ddl",
+      "sqlSha256": "c90e1b8e359edeb1f6e6613569d99ff631f5b410d54846f001ff7f61f2e7aea3",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 46.41
+    },
+    {
+      "operation": "hive-jd/sdm_ad_all_user_roi_rven_i_d/partitions",
+      "sqlSha256": "0b1a04a2d43e9791b53bd4dba0a02fe78ec99d699d4da657a4a0f3629684d983",
+      "http": 200,
+      "engineCode": 0,
+      "status": "PASS",
+      "elapsedMs": 169.87
+    }
+  ],
+  "sources": [
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_user_tail_dau_new_i_d",
+      "schema": "app",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-jd/app_user_tail_dau_new_i_d/columns",
+          "sqlSha256": "96f55cd5ac5529f5c1af2447abb940af6a5de1534dccc7ff25e47adabc32c0c1",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 35.91
+        },
+        {
+          "operation": "hive-jd/app_user_tail_dau_new_i_d/ddl",
+          "sqlSha256": "615d537160c9c951d7ded5f9222ef2af1728754d4dd3da3fdb482ffff612a403",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 116.11
+        },
+        {
+          "operation": "hive-jd/app_user_tail_dau_new_i_d/partitions",
+          "sqlSha256": "168c5375fd984be8186f2be40e6324fc2920b1b47f484dfeba74f7e8ce978875",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 122.26
+        }
+      ],
+      "ddlSha256": "4c337263ee443189eb4e76c32695d60e88ad3e9aaf7f035f832c8ee5ec35a314",
+      "format": "orc",
+      "partitionKeys": [
+        "dt"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 399,
+        "sha256": "495c5d856212ab713d9d76ce3817f2b9d1d6a8929adbc76aac85cc5cb5cf9daa",
+        "sampleNames": [
+          "dt=2025-10-01",
+          "dt=2025-10-02",
+          "dt=2025-10-03",
+          "dt=2025-10-04",
+          "dt=2025-10-05",
+          "dt=2025-10-06",
+          "dt=2025-10-07",
+          "dt=2025-10-08"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "dm_user_register_retain_d",
+      "schema": "dm",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-1/dm_user_register_retain_d/columns",
+          "sqlSha256": "d748ee6e0addaa2d8572fe3416b16555a0c7ea220b068723ecbb5170c56748de",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 37.48
+        },
+        {
+          "operation": "hive-1/dm_user_register_retain_d/ddl",
+          "sqlSha256": "01c3ac79632a5be79be20fdf1fb230f40e2cecfd623b5bd839af370fce41dc58",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 29.92
+        },
+        {
+          "operation": "hive-1/dm_user_register_retain_d/partitions",
+          "sqlSha256": "312b7dc273756235359ca8fa99ca9b2e62402b778bd548d3c4f91ad035a6c93a",
+          "status": "ERROR",
+          "errorType": "timeout",
+          "elapsedMs": 8008.67
+        }
+      ],
+      "ddlSha256": "116108adc1eb20daa3122abf5fe37fa59e0e55b8514ae5db6902908279a1d53d",
+      "format": "orc",
+      "partitionKeys": [
+        "stat_date",
+        "days"
+      ]
+    },
+    {
+      "connectionId": "doris-main",
+      "sourceName": "dm_uid_info_i_d",
+      "schema": "dm",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "doris-main/dm_uid_info_i_d/columns",
+          "sqlSha256": "8df9df6754606d1f48a4dac9ee57ad89c1326687de23382f812faa013484c004",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 33.52
+        },
+        {
+          "operation": "doris-main/dm_uid_info_i_d/ddl",
+          "sqlSha256": "b86d1b6ff9d12498a1e1862ea7e48e87cf7b53b7a3b7bf8ef57f6910914a97e1",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 46.8
+        }
+      ],
+      "columns": [
+        {
+          "name": "dt",
+          "type": "datev2",
+          "nullable": false,
+          "primaryKey": false,
+          "ordinal": 1
+        },
+        {
+          "name": "uid",
+          "type": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 2
+        },
+        {
+          "name": "platform",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 3
+        },
+        {
+          "name": "pkg",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 4
+        },
+        {
+          "name": "click_pid",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 5
+        },
+        {
+          "name": "pid_name",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 6
+        },
+        {
+          "name": "pid_classify",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 7
+        },
+        {
+          "name": "instl_pid",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 8
+        },
+        {
+          "name": "channel_name",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 9
+        },
+        {
+          "name": "resource_type",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 10
+        },
+        {
+          "name": "traffic_scenario",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 11
+        },
+        {
+          "name": "agent_name",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 12
+        },
+        {
+          "name": "user_type",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 13
+        },
+        {
+          "name": "consumption",
+          "type": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 14
+        },
+        {
+          "name": "avg_ltv_5y",
+          "type": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "ordinal": 15
+        }
+      ],
+      "columnCount": 15,
+      "ddlSha256": "9d8128d4b1551dfde8d7cd9d6ae7c6270c148d75e2eae2259e43e905213a3467",
+      "format": null,
+      "partitionKeys": []
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_user_tail_retain_i_d",
+      "schema": "app",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-jd/app_user_tail_retain_i_d/columns",
+          "sqlSha256": "8d4b322bb5f2b45bf6d7d6c576cbc3f34138a695c0baf6be757d7db9c472b6cc",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 38.69
+        },
+        {
+          "operation": "hive-jd/app_user_tail_retain_i_d/ddl",
+          "sqlSha256": "1b6810f5baf177c77317d548b07c3302dda18fc4ad5d66c6c3cf480984f9441e",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 54.75
+        },
+        {
+          "operation": "hive-jd/app_user_tail_retain_i_d/partitions",
+          "sqlSha256": "2e6c72cddc8759ab8187256cd2304de80d95729535de4b12be0da2ea8a0ccb3a",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 196.59
+        }
+      ],
+      "ddlSha256": "4efa53bbf91b2c26bbcfd96091b4e24d9e32995d47cf2400b7333d990127548e",
+      "format": "orc",
+      "partitionKeys": [
+        "dt",
+        "retain_days"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 1376,
+        "sha256": "31ee5aa1713f7a8417aa85318fa05d9424f7c936af5a82773aba58668ac55b8f",
+        "sampleNames": [
+          "dt=2025-12-02/retain_days=30",
+          "dt=2025-12-03/retain_days=30",
+          "dt=2025-12-04/retain_days=30",
+          "dt=2025-12-05/retain_days=30",
+          "dt=2025-12-06/retain_days=30",
+          "dt=2025-12-07/retain_days=30",
+          "dt=2025-12-08/retain_days=30",
+          "dt=2025-12-09/retain_days=30"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_user_tail_behavior_i_d",
+      "schema": "app",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-jd/app_user_tail_behavior_i_d/columns",
+          "sqlSha256": "f193c4c58aa9475c25eaf5fcd5e2867cb8a5e4696531f8f1bd90c3127ae12953",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 30.35
+        },
+        {
+          "operation": "hive-jd/app_user_tail_behavior_i_d/ddl",
+          "sqlSha256": "902a6c89545e16369e201395ee087021f2593fdb31977a0e26e7f5a716191fe7",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 41.72
+        },
+        {
+          "operation": "hive-jd/app_user_tail_behavior_i_d/partitions",
+          "sqlSha256": "d386aabb1d88f8687ca2c02af8810b18486abde309a285dde37fdd170ade2f3c",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 131.53
+        }
+      ],
+      "ddlSha256": "334e7d57eed4d8573e12a2c4de6e049e4aa1ca28db6e09b60f715582059d1cc6",
+      "format": "orc",
+      "partitionKeys": [
+        "dt"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 344,
+        "sha256": "33062adea6368df7060d66a3da60f4ec925636f9e4f962dd896cf2a5962572fc",
+        "sampleNames": [
+          "dt=2026-01-01",
+          "dt=2026-01-02",
+          "dt=2026-01-03",
+          "dt=2026-01-04",
+          "dt=2026-01-05",
+          "dt=2026-01-06",
+          "dt=2026-01-07",
+          "dt=2026-01-08"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "ods_ocpx_register",
+      "schema": "ods",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-1/ods_ocpx_register/columns",
+          "sqlSha256": "d0a5d0e658e62c43652205b30f35cb6777ff646046ea6783caa329e5d9dcbe28",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 36.65
+        },
+        {
+          "operation": "hive-1/ods_ocpx_register/ddl",
+          "sqlSha256": "96821a6c7e93893735ebf8af738e78e059147f4baa33624645aa297e122a1ddc",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 48.23
+        },
+        {
+          "operation": "hive-1/ods_ocpx_register/partitions",
+          "sqlSha256": "2d452ca1d987809e41bef9c2be31ec5813b71ea70fd16d1955bcd62328b80f8c",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 222.81
+        }
+      ],
+      "ddlSha256": "247361f60250e38e6cd1eec102e967f5773cd4479a62ea2a64e997567ad960d1",
+      "format": "orc",
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 1389,
+        "sha256": "887a7300848e5f1ef282ef8fb7be37c0a7e8637d9ca55556972e40df0aa3efe2",
+        "sampleNames": [
+          "stat_date=2023-02-23",
+          "stat_date=2023-02-24",
+          "stat_date=2023-02-25",
+          "stat_date=2023-02-26",
+          "stat_date=2023-02-27",
+          "stat_date=2023-02-28",
+          "stat_date=2023-03-01",
+          "stat_date=2023-03-02"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "ods_ocpx_statistics",
+      "schema": "ods",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-1/ods_ocpx_statistics/columns",
+          "sqlSha256": "bb83e662e21ea0699b342eea552db9e4d74eca5b1b9edd7dfdfc2273010d8c6b",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 109.68
+        },
+        {
+          "operation": "hive-1/ods_ocpx_statistics/ddl",
+          "sqlSha256": "900c819b12b0563ff7cb452b9b284d0fe58aa675f447052c753351927acf6f18",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 38.57
+        },
+        {
+          "operation": "hive-1/ods_ocpx_statistics/partitions",
+          "sqlSha256": "7701120b898c95beaf9946cc7fe85e6dbe6c907970fb5d1a8ae6563aa44dce59",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 226.19
+        }
+      ],
+      "ddlSha256": "5690fe85d451f91c4ee24cd4559fa1bcf17fe8dce1df57afbdc03955d2cddd89",
+      "format": "orc",
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 98,
+        "sha256": "8c27a643c8de3906ec0ef2a142e4b3d7c202c9262aa422b81a9e3aef08eed47e",
+        "sampleNames": [
+          "stat_date=2026-09-01",
+          "stat_date=2026-09-02",
+          "stat_date=2026-09-03",
+          "stat_date=2026-09-04",
+          "stat_date=2026-09-05",
+          "stat_date=2026-09-06",
+          "stat_date=2026-09-07",
+          "stat_date=2026-09-08"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "rpt_app_basic_1d_d",
+      "schema": "rpt",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-1/rpt_app_basic_1d_d/columns",
+          "sqlSha256": "c11b2df95285a828180e5a78676b0320df1ceb9c32834dc4740b1135f1689c68",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 28.34
+        },
+        {
+          "operation": "hive-1/rpt_app_basic_1d_d/ddl",
+          "sqlSha256": "6bc0e0208b22734ba50876db528a9d8843847c6f20d7bda0c75d2a5429ee412a",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 42.84
+        },
+        {
+          "operation": "hive-1/rpt_app_basic_1d_d/partitions",
+          "sqlSha256": "5cdba771b0a68461a973e0118b36c22aebc93063ccdc32e6f2410c1517146081",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 320.87
+        }
+      ],
+      "ddlSha256": "327990f81df1045a3ebd24fb7e901ef113e3592755668a85746b87f2b958a290",
+      "format": "orc",
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 2249,
+        "sha256": "7a764a498686ff01a2094299992426a75e16f5389a5f406f72f43b7ffdd77de9",
+        "sampleNames": [
+          "stat_date=2020-06-03",
+          "stat_date=2020-06-04",
+          "stat_date=2020-06-05",
+          "stat_date=2020-06-06",
+          "stat_date=2020-06-07",
+          "stat_date=2020-06-08",
+          "stat_date=2020-06-09",
+          "stat_date=2020-06-10"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "ods_ad_contract_daily_income",
+      "schema": "ods",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-1/ods_ad_contract_daily_income/columns",
+          "sqlSha256": "d28ddf173027206679ec5a8d0a0d5c167f5adf0a468567cae38f068305628828",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 30.48
+        },
+        {
+          "operation": "hive-1/ods_ad_contract_daily_income/ddl",
+          "sqlSha256": "fd43b53c905780a382b78683e0811441d13ea460713cadaef87fab7ed8f1c177",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 45.08
+        },
+        {
+          "operation": "hive-1/ods_ad_contract_daily_income/partitions",
+          "sqlSha256": "48de1ab90b73c4c62d971951d87c2226424b357c8fd42980e98ca2519b90006d",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 90.66
+        }
+      ],
+      "ddlSha256": "7cb3009064a5ec8a26096307274a2b283c7598f807b3d92c85f2ebcab3328208",
+      "format": null,
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 186,
+        "sha256": "bb065846129473fb83e3b257f0838a675b33efb8b5800157a62d7e9326b648c1",
+        "sampleNames": [
+          "stat_date=2023-08-19",
+          "stat_date=2023-12-24",
+          "stat_date=2024-01-13",
+          "stat_date=2024-08-07",
+          "stat_date=2025-06-01",
+          "stat_date=2025-12-13",
+          "stat_date=2026-03-09",
+          "stat_date=2026-03-31"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_ad_inner_page_stock_i_d",
+      "schema": "app",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-jd/app_ad_inner_page_stock_i_d/columns",
+          "sqlSha256": "af1613dfbc04d2fd046907706b3bfcf01c1d2e79aeb1dc699fb60c9ef991bba4",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 23.99
+        },
+        {
+          "operation": "hive-jd/app_ad_inner_page_stock_i_d/ddl",
+          "sqlSha256": "4a6bdfc25ba11d7f60516c1685ce73ab1c6ef3624ed94c95556b9c37470b6831",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 47.16
+        },
+        {
+          "operation": "hive-jd/app_ad_inner_page_stock_i_d/partitions",
+          "sqlSha256": "e8c373655ce358b7d4f2c880aa6b52e72b052d6514100f2f6a38801565ecc2f7",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 101.69
+        }
+      ],
+      "ddlSha256": "58721c4e5f2053850d1797703fb1be87973a30f08ef5ec1f555d45acbf005476",
+      "format": "orc",
+      "partitionKeys": [
+        "dt"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 464,
+        "sha256": "acff15a7e6c50d2c1070137924f89c85bb0f8d61f4d479e204a1b64bfe082568",
+        "sampleNames": [
+          "dt=2025-01-01",
+          "dt=2025-01-02",
+          "dt=2025-01-03",
+          "dt=2025-01-04",
+          "dt=2025-01-05",
+          "dt=2025-01-06",
+          "dt=2025-01-07",
+          "dt=2025-01-08"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "rpt_feed_ad_video_stock",
+      "schema": "rpt",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-1/rpt_feed_ad_video_stock/columns",
+          "sqlSha256": "86e84189ae62eacf6d67ffea683d60eed55b3c89f5ba097ba69654661cff8393",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 35.88
+        },
+        {
+          "operation": "hive-1/rpt_feed_ad_video_stock/ddl",
+          "sqlSha256": "667ce20c53e9bf176b0eb7fd39c6b0cec56b4daa58729bfc83ac5c029b9a8dcd",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 245.22
+        },
+        {
+          "operation": "hive-1/rpt_feed_ad_video_stock/partitions",
+          "sqlSha256": "e62f2b90991d3eaa4451e573f52ae02ecd644fd9dfdc99db23a3f89658e87b18",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 217.55
+        }
+      ],
+      "ddlSha256": "98fe83de8fb7d115ac9c0996b6081b8e99592cc392ffbc8d05149ab2bdc714e2",
+      "format": "orc",
+      "partitionKeys": [
+        "stat_date"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 1097,
+        "sha256": "ae821604da9156249269a320157ee2d1d4e76a7926a8983940fc41de7b937b52",
+        "sampleNames": [
+          "stat_date=2023-12-11",
+          "stat_date=2023-12-12",
+          "stat_date=2023-12-13",
+          "stat_date=2023-12-14",
+          "stat_date=2023-12-15",
+          "stat_date=2023-12-16",
+          "stat_date=2023-12-17",
+          "stat_date=2023-12-18"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+      "schema": "app",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-jd/app_ad_feed_ad_word_cloud_i_d/columns",
+          "sqlSha256": "be556d452e3a4baa0d647b1f3ab83c0d57f395fc4e39824104974e54a0c8cd98",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 31.87
+        },
+        {
+          "operation": "hive-jd/app_ad_feed_ad_word_cloud_i_d/ddl",
+          "sqlSha256": "ef3e5afc8c08360d33ecb0f3d14f2c3a9542c685fd049eb56fb5efc4b8ee3e2e",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 44.26
+        },
+        {
+          "operation": "hive-jd/app_ad_feed_ad_word_cloud_i_d/partitions",
+          "sqlSha256": "f6c108389f27d9aad60af17790367baeca991a3629b90f7b250f3edf3a7f499c",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 63.56
+        }
+      ],
+      "ddlSha256": "d1cbc5b0b1f6edecb8e3a6df9ea21344eab431ec5c50f50ccaa5b414b4896c4c",
+      "format": "orc",
+      "partitionKeys": [
+        "dt"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 230,
+        "sha256": "91ca3688ebb86de580644ab41a043075c6602be7f15f123bff405f267bd69d9c",
+        "sampleNames": [
+          "dt=2026-01-01",
+          "dt=2026-01-02",
+          "dt=2026-01-03",
+          "dt=2026-01-04",
+          "dt=2026-01-05",
+          "dt=2026-01-06",
+          "dt=2026-01-07",
+          "dt=2026-01-08"
+        ]
+      }
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+      "schema": "sdm",
+      "status": "verified",
+      "operationReceipts": [
+        {
+          "operation": "hive-jd/sdm_ad_all_user_roi_rven_i_d/columns",
+          "sqlSha256": "bc707342fc69d02215e650530591aa952dfc539b27481a3e8c19d932f28dd2fe",
+          "http": 200,
+          "engineCode": 1,
+          "status": "ERROR",
+          "errorTextSha256": "54a0e8c17ebb21a11f8a25b8042786ef7efe52441e6cc87e92c67e0c4c0c6e78",
+          "elapsedMs": 29.57
+        },
+        {
+          "operation": "hive-jd/sdm_ad_all_user_roi_rven_i_d/ddl",
+          "sqlSha256": "c90e1b8e359edeb1f6e6613569d99ff631f5b410d54846f001ff7f61f2e7aea3",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 46.41
+        },
+        {
+          "operation": "hive-jd/sdm_ad_all_user_roi_rven_i_d/partitions",
+          "sqlSha256": "0b1a04a2d43e9791b53bd4dba0a02fe78ec99d699d4da657a4a0f3629684d983",
+          "http": 200,
+          "engineCode": 0,
+          "status": "PASS",
+          "elapsedMs": 169.87
+        }
+      ],
+      "ddlSha256": "4aed09cdb9b528f3f7b658d0d84c72c4e17f7bee88b5f5e9fb843bb7d666c2aa",
+      "format": "orc",
+      "partitionKeys": [
+        "dt"
+      ],
+      "partitionMetadata": {
+        "returnedCount": 1075,
+        "sha256": "eac10f8dec729b690a4ce82ae49bd61f39ba5b5fa2481caa43da37d8742bdc47",
+        "sampleNames": [
+          "dt=2024-01-01",
+          "dt=2024-01-02",
+          "dt=2024-01-03",
+          "dt=2024-01-04",
+          "dt=2024-01-05",
+          "dt=2024-01-06",
+          "dt=2024-01-07",
+          "dt=2024-01-08"
+        ]
+      }
+    },
+    {
+      "connectionId": "admin_vip-1",
+      "sourceName": "tj_app_vip_ac",
+      "schema": "admin_vip",
+      "status": "unknown",
+      "operationReceipts": [],
+      "reason": "Original MySQL connection is not assumed accessible through Doris; separate endpoint not confirmed"
+    },
+    {
+      "connectionId": "finance",
+      "sourceName": "ods_hsap_cust_rec_headers",
+      "schema": "finforai",
+      "status": "unknown",
+      "operationReceipts": [],
+      "reason": "Original MySQL connection is not assumed accessible through Doris; separate endpoint not confirmed"
+    },
+    {
+      "connectionId": "marketingapi",
+      "sourceName": "ad_report",
+      "schema": "jipaas_poc",
+      "status": "unknown",
+      "operationReceipts": [],
+      "reason": "Original MySQL connection is not assumed accessible through Doris; separate endpoint not confirmed"
+    },
+    {
+      "connectionId": "tblu",
+      "sourceName": "qm_dau_weather_month",
+      "schema": "tblu",
+      "status": "unknown",
+      "operationReceipts": [],
+      "reason": "Original MySQL connection is not assumed accessible through Doris; separate endpoint not confirmed"
+    }
+  ],
+  "mysqlTcp": {
+    "reachable": false,
+    "errorType": "timeout",
+    "elapsedMs": 8005.2
+  },
+  "databaseVersion": "5.7.99",
+  "status": "PARTIAL",
+  "completedAt": "2026-12-12T02:48:21.026804+00:00"
+}

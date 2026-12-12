@@ -1,0 +1,50 @@
+{
+  "lucy_eval_result_version": 1,
+  "suite_id": "demo_detail_author_candidate_v1",
+  "suite_hash": "sha256:e0aef12a91f302b6af82e338e0811fa8148e809bd2bb82a15537e23987635355",
+  "domain": "demo_detail",
+  "runner": {
+    "kind": "noop",
+    "version": "lucy-eval-runner-v1"
+  },
+  "started_at": "2026-12-12T02:58:15.294Z",
+  "finished_at": "2026-12-12T02:58:15.294Z",
+  "results": [
+    {
+      "case_id": "detail-preview-multiset",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "final_text": "Skipped by noop adapter. Re-run with --adapter <name> to execute locally. Supported: claude-code, hermes, noop, generic-cli, cursor, openclaw, codex, workbuddy"
+    },
+    {
+      "case_id": "detail-row-count-diagnostic",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "final_text": "Skipped by noop adapter. Re-run with --adapter <name> to execute locally. Supported: claude-code, hermes, noop, generic-cli, cursor, openclaw, codex, workbuddy"
+    },
+    {
+      "case_id": "detail-full-retrieval-terminal",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "final_text": "Skipped by noop adapter. Re-run with --adapter <name> to execute locally. Supported: claude-code, hermes, noop, generic-cli, cursor, openclaw, codex, workbuddy"
+    },
+    {
+      "case_id": "detail-empty-partition",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "final_text": "Skipped by noop adapter. Re-run with --adapter <name> to execute locally. Supported: claude-code, hermes, noop, generic-cli, cursor, openclaw, codex, workbuddy"
+    },
+    {
+      "case_id": "detail-two-identities-preview-caps",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "final_text": "Skipped by noop adapter. Re-run with --adapter <name> to execute locally. Supported: claude-code, hermes, noop, generic-cli, cursor, openclaw, codex, workbuddy"
+    },
+    {
+      "case_id": "detail-denied-and-legal-path",
+      "status": "SKIPPED",
+      "duration_ms": 0,
+      "final_text": "Skipped by noop adapter. Re-run with --adapter <name> to execute locally. Supported: claude-code, hermes, noop, generic-cli, cursor, openclaw, codex, workbuddy"
+    }
+  ]
+}

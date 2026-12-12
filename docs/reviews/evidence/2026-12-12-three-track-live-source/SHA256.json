@@ -1,0 +1,29 @@
+{
+  "kind": "sanitized read-only customer metadata evidence",
+  "files": [
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/doris-current-structure.json",
+      "sha256": "db206ce516dac5d5b4ee8e3fdb49a44f83d17540a5e31899cbe7dd06291be3f0"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/doris-initial-parser-error.json",
+      "sha256": "b728a9b4ea35f9c71ddd319aa526520bcf0dfd3b6539bee218b47b0f20fc5de1"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/doris-initial-structure.json",
+      "sha256": "fe210ae80d639f60a58b4879bb41ae9cfbdd0abc41f42109a377e00f4ef31462"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/lucy-authenticated-metadata.json",
+      "sha256": "0419e22f4e8da3308d6d0e3616db20b873dd918e0dd426bc01369339696d9922"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/lucy-public-metadata.json",
+      "sha256": "e1557ef02607675c1c4e8ff71a6420cd9d84a2d513f4cd7299fea16f7e6cf277"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/mysql-scan-metadata.json",
+      "sha256": "95ef2d83d39e148faa75d02f7cebfa84b600387cf896be5eef3a21ff5e8ba5d4"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "recordedAt": "2026-12-12T04:25:14.047604+00:00",
+  "scope": "Final authoring bytes; engineering only, not published customer Skill or runtime UAT",
+  "authoringRevision": "20261212.2",
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--test",
+        "scripts/authoring-skills/partition-detail-compatibility.test.mjs"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+        ".cursor/skills/lucy-config-package"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+        ".cursor/skills/lucy-semantic-author"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+        ".cursor/skills/lucy-wiki-author"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+        ".cursor/skills/lucy-eval-author"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "nodeTests": 2,
+  "pythonTestsNestedInNode": 15,
+  "skillCreatorQuickValidate": 4,
+  "runtimeUat": "NOT RUN",
+  "candidateApplied": false,
+  "files": [
+    {
+      "path": ".cursor/skills/lucy-config-package/SKILL.md",
+      "sha256": "295555b088a14e16690f320e6e059a69ce610803b826121f8b36d113c61f0b48"
+    },
+    {
+      "path": ".cursor/skills/lucy-config-package/references/chinese-copy-rules.md",
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-config-package/references/package-layout.md",
+      "sha256": "c7736e43c5cb747ac95fbb437dc238ef72d44391361ed4ed79b332b43b6ace3a"
+    },
+    {
+      "path": ".cursor/skills/lucy-eval-author/SKILL.md",
+      "sha256": "9e2085c3c8f7551572d41eb598d1231783501c7d71a4566a5bfa025532e26396"
+    },
+    {
+      "path": ".cursor/skills/lucy-eval-author/references/case-template.md",
+      "sha256": "ec88ec6a4190491c589fe723e3f9221f71397b9a569460745738ad174f0c6ba2"
+    },
+    {
+      "path": ".cursor/skills/lucy-eval-author/references/chinese-copy-rules.md",
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/SKILL.md",
+      "sha256": "91c0713f862a4a1d998e03213cac4cfef064b9aa4bc53a1ccd324887d076f821"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/chinese-copy-rules.md",
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/manifest-overlay-notes.md",
+      "sha256": "1ed9f18d36e63bd6e5a76c079c3a55204eb15115e606de7734e7d1c554830e6d"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/partition-detail-contract.md",
+      "sha256": "5800f3b64337ba4580841cedd0a7d4877b3195bf28ec9e685343ba0306b19dee"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/schema-lint-rules.md",
+      "sha256": "3356d9a204f1cb862fb120ecaa5a9df5e421ee176044ad0f07e8d66f653a0503"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py",
+      "sha256": "ea7c5bac170b9b180ea221825d659eedac2ba9b1f9d64495ac8798d444d4b0e0"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/scripts/test_lint_semantic_yaml.py",
+      "sha256": "46c914fdd0d1d4a7d60519abd2e7800551f5833566f136d5705974f23cb3deaf"
+    },
+    {
+      "path": ".cursor/skills/lucy-wiki-author/SKILL.md",
+      "sha256": "ef2038b4065bd2ea95e488342b3a07450677cfad5e8035c6f974d296e3f68e36"
+    },
+    {
+      "path": ".cursor/skills/lucy-wiki-author/references/chinese-copy-rules.md",
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-wiki-author/references/playbook-template.md",
+      "sha256": "5865083cc47d1264fdd3243c7a5cae1ea86a25968c0424734c984ce9395de093"
+    }
+  ]
+}

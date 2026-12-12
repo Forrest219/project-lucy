@@ -1,6 +1,4 @@
-import { compileCheckedDorisDetail } from "./doris-detail-compile.js";
-import { readDorisDetailRows } from "./detail-fetch-doris.js";
-import { splitCatalogDatabase } from "../catalog-database.js";
+import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { detailFetchAudit } from "./detail-fetch-audit.js";
 import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFetchRequest } from "./detail-fetch-mcp.js";
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
@@ -136,7 +134,7 @@ import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
 import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
 import {
-  captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain, publishedPlainDetailCompileSource, publishedPartitionProfile, publishedPartitionKeysVisible,
+  captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain, publishedPartitionProfile, publishedPartitionKeysVisible,
   type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
 } from "./detail-grain.js";
 import {
@@ -5736,45 +5734,35 @@ async function readPublishedDorisDetail(input: {
   args: unknown; forced?: ForcedFiltersPayload; body: string; contentType: string;
   requestId: string | number;
 }): Promise<string | null> {
-  let ownsRequest = false;
   const failed = () => JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: {
     isError: true, content: [{ type: "text", text: "Raw detail execution is unavailable. This request has not completed; retry after the source is ready." }],
     data: { reason: "raw_detail_execution_unavailable" }
   } });
+  if (!input.view || input.adaptation?.mode !== "grain_row_projection" || !isPlainRecord(input.args)) return null;
   try {
-    if (!input.view || input.adaptation?.mode !== "grain_row_projection" || !isPlainRecord(input.args)) return null;
     const { view, adaptation } = input;
     const barrier = currentBarrierHandle();
     const current = () => (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
-    if (!current() || !await detailGrainViewIsCurrent(view)) return null;
-    const source = await publishedPlainDetailCompileSource(view);
-    if (!source) return null;
-    const conn = (await readConnections(view.projectRoot)).find((item) => item.id === view.executionSource.connectionId);
-    const scope = splitCatalogDatabase(conn?.database);
-    if (!conn || conn.driver !== "mysql" || !scope || source.table.split(".")[0]?.toLowerCase() !== scope.database.toLowerCase()
-      || !conn.enabledTables.includes(source.table)) return null;
-    ownsRequest = true;
     const queryArgs = lucyQueryUpstreamArgs(input.args, input.identity.workloadClass);
     const query: Record<string, unknown> = {};
     for (const key of ["measures", "dimensions", "filters", "segments", "order_by", "limit", "include_empty"]) {
       if (queryArgs[key] !== undefined) query[key] = queryArgs[key];
     }
-    const expectedColumns = [...(adaptation.expandedDimensions ?? []).map((field) => field.split(".").at(-1)!), adaptation.injectedMeasure.name];
+    const sourceName = view.executionSource.sourceName;
     const forcedExpressions = input.forced ? compileForcedFiltersToUpstreamFilterExprs(input.forced) : [];
-    const checked = await compileCheckedDorisDetail({ source, query,
-      maxLimit: numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass), expectedColumns,
+    const result = await readPublishedPlainDorisDetail({ view, query,
+      maxLimit: numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass),
+      expectedColumns: [...(adaptation.expandedDimensions ?? []).map((field) => field.split(".").at(-1)!), adaptation.injectedMeasure.name],
       rawDetailCountAlias: adaptation.injectedMeasure.name,
-      hasForcedPolicy: Boolean(input.forced), requiredPredicates: forcedExpressions.map((expression) => ({ expression, sourceAlias: source.name }))
+      hasForcedPolicy: Boolean(input.forced),
+      requiredPredicates: forcedExpressions.map((expression) => ({ expression, sourceAlias: sourceName })),
+      leaseCurrent: current
     });
-    if (!checked.ok || !current() || !await detailGrainViewIsCurrent(view)) return failed();
-    const rows = await readDorisDetailRows(view.projectRoot, conn.id, checked.sql,
-      numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass),
-      { catalog: scope.catalog, expected: { host: conn.host, port: conn.port, database: conn.database, externalCatalogName: scope.catalog }, leaseCurrent: current });
-    if (!("rows" in rows) || rows.rows.some((row) => row.length !== checked.headers.length)
-      || !current() || !await detailGrainViewIsCurrent(view)) return failed();
-    const payload = { connectionId: conn.id, headers: checked.headers, rows: rows.rows, totalRows: rows.rows.length, sql: checked.sql, execution_adapter: "lucy_doris_raw_detail" };
-    return JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: { content: [{ type: "text", text: JSON.stringify(payload) }] } });
-  } catch { return ownsRequest ? failed() : null; }
+    if (result.status === "not_applicable") return null;
+    if (result.status === "unavailable") return failed();
+    return JSON.stringify({ jsonrpc: "2.0", id: input.requestId,
+      result: { content: [{ type: "text", text: JSON.stringify(result.payload) }] } });
+  } catch { return failed(); }
 }
 
 async function writeLucySemanticResponse(

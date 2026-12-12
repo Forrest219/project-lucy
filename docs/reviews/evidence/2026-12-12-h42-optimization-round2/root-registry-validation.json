@@ -1,0 +1,18 @@
+{
+  "recordedAt": "2026-12-12T04:26:53.537079+00:00",
+  "scope": "Registry contract under isolated temporary index/object directory; real shared index untouched",
+  "exitCode": 0,
+  "untrackedRegisteredPathsAddedOnlyToTemporaryIndex": [
+    "scripts/authoring-skills/partition-detail-compatibility.test.mjs",
+    "scripts/uat/hezhou-042/engineering.test.mjs",
+    "scripts/uat/hezhou-042/fixed-views.test.mjs",
+    "scripts/uat/hezhou-042/local-structure.test.mjs",
+    "scripts/uat/hezhou-042/materialize-local.test.mjs",
+    "scripts/uat/hezhou-042/materialize-native.test.mjs",
+    "scripts/uat/hezhou-042/materialize-text.test.mjs"
+  ],
+  "realIndexSha256Before": "75b211e6c82aabf201179a7595afc167b999435e60f5cc0dc495bf38003f1a4a",
+  "realIndexSha256After": "75b211e6c82aabf201179a7595afc167b999435e60f5cc0dc495bf38003f1a4a",
+  "realIndexUnchangedDuringCheck": true,
+  "tests": 7
+}

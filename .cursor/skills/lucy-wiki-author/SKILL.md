@@ -5,6 +5,10 @@ description: >-
   semantic sources for /wiki upload. Use when the user asks to 生成 Wiki、业务
   口径文档、playbook.md、wiki/global, or document metric definitions and
   pitfalls for Lucy Agent retrieval.
+metadata:
+  authoring_revision: "20261212.2"
+  lucy_target: "0.42.x"
+  runtime_compatibility: "pending-verification"
 ---
 
 # Lucy Wiki 作者
@@ -49,6 +53,7 @@ Frontmatter：
 ```yaml
 ---
 visibility: private
+allowed_roles: [] # 新候选默认无人可见；由治理方确认普通 Role，勿从 sl_refs 推断
 sl_refs:
   - <connectionId>/<schema>/<source_name>
 ---
@@ -73,3 +78,6 @@ sl_refs:
 - 公式用字段名；日期/国家由用户问题过滤。
 - 与语义 YAML 的 source 名、measure 名一致。
 - 明确「禁止 AVG 预计算比率」「跨端 sum 去重风险」等陷阱（中文表述）。
+- Wiki 对象 ACL 使用 `allowed_roles`，业务 Skill 才使用 `roles_allowed`；`visibility` 和 `sl_refs` 不授予权限。既有对象维护先保留原 ACL，按当前预检／采用流程处理，不把空模板覆盖既有授权。普通业务用户不必每次提供全套角色。
+- 分区明细规程按需引用 [分区明细合同](../lucy-semantic-author/references/partition-detail-contract.md)，说明来源覆盖、分区／业务日区别、NULL 桶和预览／取全边界；缺业务依据时保留待确认。
+- 发布、Role 工具通道和原身份实际可读分验；作者目录的 Markdown 生成成功不等于 Lucy 业务上下文已发布或被采用。

@@ -1,0 +1,142 @@
+{
+  "recordedAt": "2026-12-12T03:11:28.631111+00:00",
+  "scope": "Engineering and offline synthetic asset preparation; runtime UAT NOT RUN",
+  "tests": {
+    "command": "node --test scripts/uat/hezhou-042/engineering.test.mjs",
+    "passed": 20,
+    "failed": 0,
+    "dependencies": "Node and Python3 standard library; no PyArrow for deterministic tests"
+  },
+  "runtimeUatExecuted": false,
+  "dockerLifecycleChanged": false,
+  "customerRuntimeModified": false,
+  "sourceWipModified": false,
+  "frozenInputsModified": false,
+  "preparedSources": 17,
+  "exactStructureKnown": 14,
+  "sourcesGenerated": 14,
+  "syntheticRows": 35880,
+  "customerRowsUsed": 0,
+  "generatedFilesHashVerified": 31,
+  "blockedStructureSources": [
+    {
+      "source": "admin_vip-1/tj_app_vip_ac",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "finance/ods_hsap_cust_rec_headers",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "marketingapi/ad_report",
+      "reason": "exact_source_ddl_required"
+    }
+  ],
+  "materializationBlockers": [
+    {
+      "source": "admin_vip-1/tj_app_vip_ac",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "finance/ods_hsap_cust_rec_headers",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "marketingapi/ad_report",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "doris-main/dm_uid_info_i_d",
+      "reason": "native_create_and_key_constraints_review_required"
+    },
+    {
+      "source": "hive-1/ods_ad_contract_daily_income",
+      "reason": "source_serde_field_line_null_encoding_required"
+    },
+    {
+      "source": "tblu/qm_dau_weather_month",
+      "reason": "native_create_and_key_constraints_review_required"
+    }
+  ],
+  "textEncodingMatchedToSource": false,
+  "snapshotAndReaderQualified": false,
+  "materializationAction": "DRY_RUN_ONLY",
+  "runtimeSeeded": false,
+  "preparationLocation": "inbox/20261212-v042-three-track-preparation/prepared-v1",
+  "generatedAssetsLocation": "inbox/20261212-v042-three-track-preparation/assets-v5",
+  "localLinksChecked": 5,
+  "missingLinks": [],
+  "fixtureGeneratorNote": "Final assets-v5 regenerated after path/identity validation; local columnar types/all values read back. Earlier v2/v3 sysctl sandbox restriction and v4 generation retained in inbox.",
+  "codeFingerprints": [
+    {
+      "path": "scripts/uat/hezhou-042/README.md",
+      "sha256": "de945b8b8b4d9abaed5e44a32727c4db66a994700a7708480392b4f4dd065bab"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/engineering.test.mjs",
+      "sha256": "0fbe7956533ec81cf51d0d845f70471c2882c06760bdedf13ea263f50f30ebdf"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/generate-fixtures.py",
+      "sha256": "cccf67651545e3c5ad8c1b426268134ee68d8664d0d086689c21ec6fbcc94ad4"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-plan.mjs",
+      "sha256": "044ca3ad4f1ad1d3e73a0d10a2990c8477e9c9143dc1649205870dae6291297c"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/preflight.mjs",
+      "sha256": "3b3f34bc87d1bbb6d48e1e3c1282fd97b88f96b8ab507cea675be8b847266273"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/prepare.mjs",
+      "sha256": "7cfc837da1657ea2d267c311f000062164ef2ce36baebee20d861c0d97b02876"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/protocol.mjs",
+      "sha256": "7c12144c429a6d79164ecc9809eb3f0cf3ab78bfa6042c8f181576ffdc01f97b"
+    }
+  ],
+  "syntaxChecks": {
+    "nodeCheck": "PASS",
+    "pythonBuiltinCompile": "PASS",
+    "note": "stock py_compile cache location is outside sandbox; used compile(source,filename,exec) without writing cache"
+  },
+  "generatorValidation": {
+    "knownColumnarFilesReadback": "PASS",
+    "comparison": "exact column names/types and all scalar row values; nullability display metadata is separate",
+    "textSerdeAndNativeDDLRuntime": "NOT_VERIFIED"
+  },
+  "localRuntimeStructureCollection": "BLOCKED_NOT_IMPLEMENTED",
+  "crossReview": {
+    "UCR01": {
+      "status": "CLOSED",
+      "change": "Before HTTP/private credentials, bind numeric loopback API/MCP URLs to candidate Config application ports and NetworkSettings published ports; localhost/DNS, wrong family, TLS proxy and unsupported topology blocked"
+    },
+    "UCR02": {
+      "status": "CLOSED",
+      "change": "Validate frozen17 identity set and strict column/partition tokens before output creation, bound row/partition counts, resolve containment for every generated asset path"
+    },
+    "UCR03": {
+      "status": "CLOSED",
+      "change": "Denial scans all structuredContent/text JSON/meta fact carriers and complete flags"
+    },
+    "UCR04": {
+      "status": "CLOSED",
+      "change": "Decimal/numeric Number transport is BLOCKED even when rounded result is a safe integer; only lossless strings/BigInt compare exactly"
+    },
+    "UCR05": {
+      "status": "CLOSED_BY_FAIL_CLOSED",
+      "change": "contractKnown and localRuntimeVerified separated; actual collector sets local proof false because local DDL/type/order/partition capture is not implemented",
+      "remainingFeature": "Independent local structure observation required before exact-target-structures can pass"
+    },
+    "UCR06": {
+      "status": "CLOSED",
+      "change": "Incomplete rejects subsequent pages; complete accepts only identical known replay, never a new incomplete state; replay fingerprint includes batchRowCount and rejects changed counts after complete"
+    },
+    "UCR07": {
+      "status": "CLOSED",
+      "change": "Compose file must actually exist in real deploy/compose tree; reject lexical escape and symlinks"
+    }
+  }
+}

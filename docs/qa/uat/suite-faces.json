@@ -1384,6 +1384,17 @@
         "status": "exempt",
         "reason": "本套件验证 REQ-0246 的多引擎对象名发布门禁、StarRocks 方言提示与静态反引号校验、运行时错误归类与重试收敛；不含问数暖态时延基线主张，问询热路径性能归 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-PARTITION-DETAIL-THREE-TRACK": {
+      "dir": "partition-detail-three-track",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked"
+      }
     }
   }
 }

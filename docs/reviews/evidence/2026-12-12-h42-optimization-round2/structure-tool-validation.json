@@ -1,0 +1,54 @@
+{
+  "recordedAt": "2026-12-12T04:15:31.860462+00:00",
+  "kind": "Generic local structural collector extension; deterministic engineering only",
+  "checks": [
+    {
+      "name": "syntax",
+      "file": "scripts/uat/hezhou-042/local-structure.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "syntax",
+      "file": "scripts/uat/hezhou-042/local-structure.test.mjs",
+      "exitCode": 0
+    },
+    {
+      "name": "engineering-and-generic-structure",
+      "command": "node --test scripts/uat/hezhou-042/engineering.test.mjs scripts/uat/hezhou-042/local-structure.test.mjs",
+      "exitCode": 0,
+      "tests": 47
+    },
+    {
+      "name": "native-v3-manifest-compatibility",
+      "exitCode": 0
+    }
+  ],
+  "testCounts": {
+    "engineering": 22,
+    "localStructure": 25,
+    "total": 47
+  },
+  "files": [
+    {
+      "path": "scripts/uat/hezhou-042/local-structure.mjs",
+      "sha256": "519cf65e59294b258fc687e19638cdcaff593ec13d954ff3ac54a1fd4d036df1"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/local-structure.test.mjs",
+      "sha256": "d4cd01539fd7c0d512cc278248103197864b31479c6e431f1df3790184a57f45"
+    }
+  ],
+  "trailingWhitespace": [],
+  "scope": {
+    "mysqlWidthEquivalence": "Only live bound mysql adapter SELECT VERSION read 8.4.x permits removal of integer display width for comparison; raw types disclosed; no signedness/zerofill/tinyint1/decimal/varchar erasure",
+    "nativeRange": "Only doris-main/internal simple identifier RANGE keys. Does not certify 411 partition bounds, key constraints or snapshots",
+    "proofProvenance": "Saved/JSON version objects and caller verified booleans cannot mint in-process current runtime proof"
+  },
+  "actualDockerOrDatabaseAccessForThisCheck": false,
+  "nativeOrTextBusinessWritesRepeated": false,
+  "protocolModified": false,
+  "runtimeUat": "NOT RUN",
+  "actual15SourceCollection": "Pending root execution using merged local route bindings",
+  "primaryReference": "https://dev.mysql.com/doc/refman/8.4/en/numeric-type-attributes.html",
+  "priorCodeSnapshotLimitation": "Pre-extension local-structure full bytes were not separately archived; retain prior SHA/UT/actual native-text receipts without claiming a recreated historical source snapshot"
+}

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { quoteMysqlIdent, splitCatalogDatabase } from "../catalog-database.js";
+import type { ConnectionInfo } from "../model.js";
 import { readConnections } from "../project.js";
 import { stableJson } from "../config-digest.js";
 import { readHiveConnections } from "../hive/config.js";
@@ -19,6 +20,7 @@ import { createFrozenWebHdfs } from "./detail-fetch-webhdfs.js";
 import { readFrozenDetailSource } from "./detail-fetch-source-config.js";
 import type { ForcedFiltersPayload } from "./row-policy.js";
 import { resolveCanonicalSourceKey } from "./acl.js";
+import { resolvePlainDorisDetailRoute } from "./plain-detail-source-routing.js";
 
 type AuthorizedPlan = {
   view: DetailGrainView;
@@ -33,6 +35,31 @@ const qualificationCache = new Map<string, DetailKeyQualification>();
 function quoteHiveIdentifier(name: string): string {
   if (!/^[\p{L}_][\p{L}\p{N}_$]*$/u.test(name)) throw new Error("Invalid Hive table identifier");
   return quoteMysqlIdent(name);
+}
+
+function resolveFrozenExternalSource(connection: ConnectionInfo, physicalTable: string): [string, string, string] | null {
+  const route = resolvePlainDorisDetailRoute(connection, physicalTable);
+  if (route.status === "ok") return route.kind === "external_catalog"
+    ? [route.catalog, route.schema, physicalTable.split(".").at(-1)!] : null;
+  // Preserve old same-default-schema identities: Unicode/quoted names and
+  // equivalent full catalog.schema.table versus schema.table representations.
+  // A source_not_enabled result may only be a representation false negative;
+  // the complete canonical identity must still be present in enabledTables.
+  if (route.status !== "unavailable"
+    || !["physical_source_invalid", "source_not_enabled"].includes(route.reason)) return null;
+  const scope = splitCatalogDatabase(connection.database);
+  if (!scope) return null;
+  const canonicalParts = (value: string): [string, string, string] | null => {
+    const parts = value.split(".").map((part) => /^`[^`]+`$/.test(part) ? part.slice(1, -1) : part);
+    if (![2, 3].includes(parts.length)) return null;
+    try { parts.forEach(quoteHiveIdentifier); } catch { return null; }
+    if (parts.length === 2) parts.unshift(scope.catalog);
+    return parts[0] === scope.catalog ? parts as [string, string, string] : null;
+  };
+  const source = canonicalParts(physicalTable);
+  if (!source || source[1] !== scope.database
+    || !connection.enabledTables.some((enabled) => canonicalParts(enabled)?.join(".") === source.join("."))) return null;
+  return source;
 }
 
 function property(ddl: string, name: string): string | null {
@@ -58,13 +85,11 @@ export function prepareFrozenDorisDetail(
       const identity = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap: view.sourceMap });
       if (!config || !identity) return invalid;
       const connection = (await readConnections(view.projectRoot)).find(({ id }) => id === connectionId);
-      const catalogScope = splitCatalogDatabase(connection?.database);
-      if (!catalogScope) return invalid;
-      const identifiers = identity.physicalTable.split(".").map((name) => name.replace(/^`|`$/g, ""));
-      if (identifiers.length === 2) identifiers.unshift(catalogScope.catalog);
-      if (identifiers.length !== 3 || identifiers[0] !== catalogScope.catalog
-        || identifiers[1] !== catalogScope.database || identifiers[1].toLowerCase() !== identity.schema.toLowerCase()) return invalid;
-      const source = identifiers as [string, string, string];
+      if (!connection) return invalid;
+      // Frozen full-detail support remains external-catalog only. The default
+      // schema is not a restriction on an exact enabled, authorized source.
+      const source = resolveFrozenExternalSource(connection, identity.physicalTable);
+      if (!source || source[1].toLowerCase() !== identity.schema.toLowerCase()) return invalid;
       const physical = source.map(quoteHiveIdentifier).join(".");
       const read = (sql: string, maxRows: number) => {
         if (!authorized.leaseCurrent()) throw new Error("Authorization changed");

@@ -5,6 +5,10 @@ description: >-
   database connection for WebUI upload. Use when the user asks to 生成语义 YAML、
   schema manifest、overlay、semantic-layer 配置, or draft upload files from DB
   tables for Lucy Publish Workbench.
+metadata:
+  authoring_revision: "20261212.2"
+  lucy_target: "0.42.x"
+  runtime_compatibility: "pending-verification"
 ---
 
 # Lucy 语义配置作者
@@ -46,17 +50,19 @@ description: >-
 
 ```text
 - [ ] 读中文规范 + schema-lint-rules
-- [ ] list_tables(schema)
+- [ ] 确认所选表的物理身份（已明确表名时无需遍历全 schema）
 - [ ] information_schema 列类型 / COMMENT / PRI
 - [ ] 抽样：日期范围、关键枚举（platform 等）、行数
-- [ ] 推断 grain（主键）、度量 vs 维度、预计算比率列
+- [ ] 区分来源 grain、真实物理主键和取全游标资格；以结构和已确认口径起草，不从样本拼造唯一键
 - [ ] 判 JOIN：仅事实→维 / 维→事实 / 1:1 才写 joins；事实↔事实期间对齐不写 joins
 - [ ] 写 Manifest：tables + columns + descriptions(中文) +（合法）joins
-- [ ] 写每个 overlay：name/table/grain/measures/segments（描述中文）
+- [ ] 写必要 source 字段及已确认业务定义；grain 未确认时可省略并保留 WARN／待确认，不为消除 WARN 拼字段
 - [ ] 每个 overlay 声明 `row_count` 度量（见下文「默认行数度量」）
 - [ ] 中文自检
 - [ ] 跑 scripts/lint-semantic-yaml.py（必须通过）
 ```
+
+涉及 Hive／Doris 分区明细、NULL、重复或取全时，按需读 [分区明细合同](references/partition-detail-contract.md)。普通单表语义生成不要求先建设 Wiki、业务 Skill、Eval 全套资产。输出已有工程的最小维护候选时用 `--mode project`；首次上传用默认 `--mode upload`，两种模式不能混淆。
 
 ## Manifest 规则
 
@@ -86,6 +92,8 @@ tables:
         source: formal
 ```
 
+新上传 Manifest 的顶层／tables 节点不写 `grain`、`measures`、`segments`，派生列 `expr`／`role` 只放业务 overlay。`--mode project` 对历史混放仅报告待审，不据此倒推旧配置发布曾失败，也不自动迁移。
+
 类型映射：`date/datetime/timestamp`→`time`；`varchar/text`→`string`；数值→`number`。
 
 ### JOIN 快速决策
@@ -101,7 +109,7 @@ tables:
 
 - `name` 与文件名一致（可与物理表同名）。
 - **必须**有 `table: schema.table`（WebUI 分类器要求；缺则 `OVERLAY_MISSING_TABLE`）。
-- 有 `table:` 时文件是 KTX **standalone**：必须自带 **全部物理列** + grain/measures/segments；可选计算列须带 `expr`。
+- 有 `table:` 时文件是 KTX **standalone**：必须自带 **全部物理列**及已确认的业务定义；未知业务 grain 可省略并保留 WARN，不能为消除告警编造键。measures／segments 按已确认需要编写，可选计算列须带 `expr`。
 - 不要只写计算列却带 `table:`——发布时会报 `grain column(s) absent from physical table`。
 - **预计算比率列**（行级 CAC、留存率、人均）禁止 `AVG`；measure 用 `sum/sum` 重算，并在中文 description 写明。
 - 用户同义词写入中文描述（例：用户说 iOS → 过滤 `iphone`；新增-服务器 → `new_user_moji_cnt`）。
@@ -110,7 +118,7 @@ tables:
 
 ### 默认行数度量 `row_count`（REQ-0232）
 
-每个新生成的独立 source 文件都声明一条行数度量（做法同 Tableau 的 Number of Records），让 KTX 对「至少有一个度量」的要求恒成立，也让问数方有现成的计行数入口：
+每个新生成的独立 source 文件声明一条行数度量，供问数方计记录数。它是聚合入口，不能推导为明细查询必须传度量；明细、预览与取全按当前实际可见工具和回执分别处理：
 
 ```yaml
 measures:
@@ -152,9 +160,11 @@ measures:
 在仓库根或任意 cwd 执行（路径按本 Skill 所在位置解析）：
 
 ```bash
-python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <output_dir>
+python3 <本 Skill 目录>/scripts/lint-semantic-yaml.py <output_dir>
 ```
 
-- 退出码 `0`：可交付 / 可让用户上传（含：每个独立 source 已声明 `row_count`）。
+- 退出码 `0`：仅静态检查通过；物理依据、业务确认、正式发布／执行代及原身份查询分别验收。缺证据保留待确认，不宣称客户已可用。
 - 退出码非 `0`：按报错修改 YAML，**禁止**带着非法 `relationship` 交付。
 - 有 Lucy 工程根且 connection 已就绪时，再跑 `ktx sl validate <source> --connection-id <conn>` 作增强校验。
+
+命令按本 Skill 实际所在目录解析，不依赖调用 cwd；可选 `--physical-manifest <file.json> --connection-id <id> --json` 对照已提供的物理材料并给覆盖报告。没有契约或契约状态 unknown 时只报告 WARN／unknown，不从静态结果证明真实分区、唯一键或完整取全。物理契约格式见分区明细合同。

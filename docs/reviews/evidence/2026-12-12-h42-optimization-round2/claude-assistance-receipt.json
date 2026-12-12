@@ -1,0 +1,21 @@
+{
+  "kind": "Synthetic SQL test-design only",
+  "cli": "Claude Code",
+  "modelNames": [
+    "MiniMax-M3.1-Flash"
+  ],
+  "toolsEnabled": false,
+  "mcpEnabled": false,
+  "isError": false,
+  "privateSourceSentSuccessfully": false,
+  "customerMaterialsProvided": false,
+  "requestSha256": "4d5a7b715323c86702e016af103742f0643a32f68893e7e14d1bc705f21b2c5b",
+  "responseSha256": "91d34740049672c46751d6c12c89d5930494164367086cff6856fa54b8e00049",
+  "priorPrivateCodeReviewAttempt": {
+    "status": "NOT EXECUTED SUCCESSFULLY",
+    "initialCliError": "DNS ENOTFOUND under sandbox",
+    "networkApproval": "REJECTED",
+    "reason": "Automatic approval review rejected sending private product source/tests/Spec to the configured external model destination without destination-specific disclosure authorization"
+  },
+  "safeAlternative": "Generic fully synthetic SQL examples from an isolated temporary directory"
+}

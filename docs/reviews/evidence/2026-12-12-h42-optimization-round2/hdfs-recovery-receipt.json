@@ -1,0 +1,110 @@
+{
+  "recordedAt": "2026-12-12T03:45:17.122893+00:00",
+  "scope": "One controlled HDFS-only diagnostic using unchanged review-plan-v5 inputs",
+  "project": "lucy-h42-site-v2",
+  "container": "e5314c0443eac327107d099895a8327a545a8500a64eea411fcce860515291e4",
+  "lifecycle": {
+    "startedServices": [
+      "hdfs"
+    ],
+    "otherServicesStarted": false,
+    "stateLeftForRoot": "running/healthy",
+    "volumesDeletedOrRecreated": false,
+    "formatExecuted": false,
+    "kernelChanged": false,
+    "wipChanged": false
+  },
+  "confirmed": {
+    "existingVersionAndOwnerBeforeStartup": "PASS",
+    "inputFingerprints": "PASS",
+    "currentSafeMode": "OFF",
+    "existingOwnerAndLiveNamespaceReadable": true,
+    "namenodeRecoveredExistingBlocks": 17,
+    "safeModeExtensionSeconds": 32,
+    "cgroupMemoryMax": 1073741824,
+    "cgroupMemoryPeak": 699265024,
+    "cgroupOom": 0,
+    "cgroupOomKill": 0
+  },
+  "prior255Failure": {
+    "exactCause": "UNCONFIRMED_OLD_CONTAINER_LOGS_NOT_RETAINED",
+    "reproducedBySingleService": false,
+    "noEvidenceFor": [
+      "persistent_volume_corruption",
+      "reformat_needed",
+      "current_cgroup_memory_exhaustion"
+    ],
+    "staticStartupObservation": "WIP entrypoint starts NameNode/DataNode daemons asynchronously, then set -e runs a single dfsadmin safemode wait client; RPC connection failure can exit255 before the overall90s safe-mode timeout. This is a possible readiness contributor, not proof of the prior failure."
+  },
+  "recommendation": [
+    "Keep this healthy HDFS and start remaining services sequentially instead of another blind full-stack restart",
+    "Before automatic down on any future startup failure, persist inspect/health/stdout/NameNode logs; preserve volumes",
+    "Do not reformat, delete or reseed; existing source files still require SHA/multiset verification during materializer apply"
+  ],
+  "artifacts": [
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/cgroup-memory.txt",
+      "sha256": "ccb3549f7ba0c6150cf954caac9938010332c9527192724502e29540dc157f9e"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/container-state-first.json",
+      "sha256": "2e36bfc899fe328e729809156b18265e449ad40d45eb6c86844ba27436769a42"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/container-state-second.json",
+      "sha256": "a81bba6d47530c07b62133ce79552d5a8bb6a22d8df05d141d453b90f155ac4a"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/container-stdout-first.txt",
+      "sha256": "d75e8d449adb974f27dcd5dcd1720f27a9303a560da26f5078439ca28e3306df"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/copied-opt-hadoop-logs/hadoop-root-datanode-hdfs.out",
+      "sha256": "281436660cfafe1869903a33ede2c851f6fdbe974ffff0b47ec289960d56b787"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/copied-opt-hadoop-logs/hadoop-root-namenode-hdfs.out",
+      "sha256": "440d00b2107ff3bcdc7558648dbcd4166f7709f9e635d164f6f62db0d58fa787"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/copy-final-opt-hadoop-logs.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/copy-final-tmp-hadoop-logs.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/copy-opt-hadoop-logs.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/copy-tmp-hadoop-logs.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/existing-namenode-version.txt",
+      "sha256": "c4bb104c8104362a595976d2bf1189795046b8b276cf7cdfab6a06ba952821a0"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/final-opt-hadoop-logs/hadoop-root-datanode-hdfs.out",
+      "sha256": "281436660cfafe1869903a33ede2c851f6fdbe974ffff0b47ec289960d56b787"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/final-opt-hadoop-logs/hadoop-root-namenode-hdfs.out",
+      "sha256": "2a74be75d4c0ab20ee5ccadefc66783251f377eae177fd7415c16b56706b60fe"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/input-fingerprint-check.json",
+      "sha256": "207bc4659cc0a4f6ac2004b7e37c5acc8b60de70dde9a9b074ac67815182bba0"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/safemode-and-listing.txt",
+      "sha256": "a4b18df10f506aae62a126af9b8965a7f06b1ea23db1a3692e484b5536b227c6"
+    },
+    {
+      "path": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/single-service-up.txt",
+      "sha256": "c2f2a696ea54fe73d9026a6495c3af885ebd0a2bba81aebc6a07ffb5dc10d3ff"
+    }
+  ]
+}

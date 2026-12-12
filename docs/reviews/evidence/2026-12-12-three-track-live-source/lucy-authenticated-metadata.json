@@ -1,0 +1,283 @@
+{
+  "at": "2026-12-12T02:49:19.286438+00:00",
+  "scope": "authenticated read-only operational metadata; no customer configuration writes",
+  "endpoint": "https://lucyadm.matrixback.com",
+  "requests": [
+    {
+      "route": "/api/semantic-assets/publish-authority",
+      "http": 200,
+      "metadata": {
+        "state": "unavailable",
+        "reason": "release_missing"
+      },
+      "responseSha256": "48c6fa92ca3b23d591d85ba696a08f93c5a8c20680766bd5be7e781ffeabff2d",
+      "ms": 53.74
+    },
+    {
+      "route": "/api/admin/mcp-runtime/status",
+      "http": 200,
+      "metadata": {
+        "config": {
+          "ktxYamlDigest": "68ca58eb1886a112b063bf10d491ab5fc724194b62ec8a52f1dd2b7317ea7084",
+          "connectionIds": [
+            "addb-ro",
+            "admin_vip-1",
+            "adstrm-ro",
+            "doris-main",
+            "fc-oa",
+            "fcd-ro",
+            "finance",
+            "hive-1",
+            "hive-jd",
+            "lucy-ops",
+            "marketingapi",
+            "mcs-ro",
+            "tblu"
+          ]
+        },
+        "catalog": {
+          "connectionIds": [
+            "addb-ro",
+            "admin_vip-1",
+            "adstrm-ro",
+            "doris-main",
+            "fc-oa",
+            "fcd-ro",
+            "finance",
+            "hive",
+            "hive-1",
+            "hive-jd",
+            "hive_jd",
+            "lucy-ops",
+            "marketingapi",
+            "mcs-ro",
+            "tblu",
+            "test"
+          ],
+          "lastByConnection": {
+            "hive": {
+              "id": "rel_20261109_110828_242",
+              "status": "success",
+              "finishedAt": "2026-11-09T11:08:28.246Z"
+            },
+            "finance": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "hive-1": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "marketingapi": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "tblu": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "doris-main": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "admin_vip-1": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "lucy-ops": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "hive-jd": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "hive_jd": {
+              "id": "rel_20261110_044451_965",
+              "status": "success",
+              "finishedAt": "2026-11-10T04:44:51.970Z"
+            },
+            "test": {
+              "id": "rel_20261113_082332_802",
+              "status": "success",
+              "finishedAt": "2026-11-13T08:23:32.835Z"
+            },
+            "adstrm-ro": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "fc-oa": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "addb-ro": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "fcd-ro": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            },
+            "mcs-ro": {
+              "id": "rel_20261211_041230_169",
+              "status": "success",
+              "finishedAt": "2026-12-11T04:12:30.186Z"
+            }
+          }
+        },
+        "execution": {
+          "status": "unknown",
+          "activation": "current",
+          "loadedConnectionIds": [
+            "addb-ro",
+            "admin_vip-1",
+            "adstrm-ro",
+            "doris-main",
+            "finance",
+            "hive-1",
+            "hive-jd",
+            "lucy-ops",
+            "marketingapi",
+            "tblu"
+          ],
+          "unknownConnections": [
+            "fc-oa",
+            "fcd-ro",
+            "mcs-ro"
+          ],
+          "verification": {
+            "state": "verified",
+            "digest": "68ca58eb1886a112b063bf10d491ab5fc724194b62ec8a52f1dd2b7317ea7084",
+            "checkedAt": "2026-12-09T04:20:39.000Z",
+            "detail": "执行层已加载 14 个连接"
+          },
+          "reload": {
+            "state": "succeeded",
+            "requestId": "96f8c1e5-d774-4007-b137-d0aa55f18e6f",
+            "digest": "68ca58eb1886a112b063bf10d491ab5fc724194b62ec8a52f1dd2b7317ea7084",
+            "startedAt": "2026-12-09T04:20:37.106Z",
+            "finishedAt": "2026-12-09T04:20:39.000Z"
+          }
+        },
+        "policy": {}
+      },
+      "responseSha256": "bdd55cd4244d691b30f5b8781d0c8dced5ec23837144655e07c142978c277b57",
+      "ms": 61.73
+    },
+    {
+      "route": "/api/connections",
+      "http": 200,
+      "metadata": {
+        "connectionCount": 13,
+        "connections": [
+          {
+            "id": "doris-main",
+            "driver": "mysql",
+            "engine": "doris",
+            "database": "chatbi",
+            "enabledTableCount": 64
+          },
+          {
+            "id": "finance",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "bidm",
+            "enabledTableCount": 52
+          },
+          {
+            "id": "hive-1",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "hive.dw",
+            "enabledTableCount": 1916
+          },
+          {
+            "id": "admin_vip-1",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "admin_vip",
+            "enabledTableCount": 2
+          },
+          {
+            "id": "tblu",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "tblu",
+            "enabledTableCount": 11
+          },
+          {
+            "id": "marketingapi",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "jipaas_poc",
+            "enabledTableCount": 173
+          },
+          {
+            "id": "lucy-ops",
+            "driver": "sqlite",
+            "engine": "sqlite",
+            "database": "/data/lucy/.ktx-ui/audit.sqlite",
+            "enabledTableCount": 44
+          },
+          {
+            "id": "hive-jd",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "hive_jd.app",
+            "enabledTableCount": 509
+          },
+          {
+            "id": "adstrm-ro",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "adstream",
+            "enabledTableCount": 13
+          },
+          {
+            "id": "fc-oa",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "biods",
+            "enabledTableCount": 1
+          },
+          {
+            "id": "addb-ro",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "ad",
+            "enabledTableCount": 357
+          },
+          {
+            "id": "fcd-ro",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "flycard",
+            "enabledTableCount": 13
+          },
+          {
+            "id": "mcs-ro",
+            "driver": "mysql",
+            "engine": "mysql",
+            "database": "mcs",
+            "enabledTableCount": 132
+          }
+        ]
+      },
+      "responseSha256": "579d53c0e809c2284edf06a79e64ae02047ce1c7b909cde24153fdce9d06229a",
+      "ms": 126.7
+    }
+  ],
+  "loginHttp": 200
+}

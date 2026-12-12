@@ -1974,21 +1974,71 @@
       "reason": null
     },
     {
-      "path": "scripts/uat/__tests__/ior-retention-fixture.test.mjs",
+      "path": "scripts/authoring-skills/partition-detail-compatibility.test.mjs",
+      "runner": "node --test",
+      "environment": "python3-pyyaml-and-webui-node-dependencies",
+      "sideEffects": "writes only synthetic YAML in a temporary directory and spawns the local canonical Eval parser; no external service",
+      "command": "node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs",
+      "gate": null,
+      "gateCommand": null,
+      "reason": "REQ-0256 authoring compatibility validation requires Python 3 plus PyYAML and installed webui tsx/yaml. The current workflow-contracts job does not provision PyYAML; run this explicit local check and do not claim daily CI coverage until dependencies are provisioned."
+    },
+    {
+      "path": "scripts/uat/hezhou-042/engineering.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
-      "sideEffects": "writes only under a temporary directory; may spawn local tsx against a temp audit sqlite",
-      "command": "node --test scripts/uat/__tests__/ior-retention-fixture.test.mjs",
+      "sideEffects": "writes only synthetic inputs under a temporary directory; no Docker or network",
+      "command": "node --test scripts/uat/hezhou-042/engineering.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
     },
     {
-      "path": "scripts/uat/__tests__/seed-scale-audit-rows.test.mjs",
+      "path": "scripts/uat/hezhou-042/fixed-views.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
-      "sideEffects": "writes only under a temporary directory via local AUDIT_DB seed runs",
-      "command": "node --test scripts/uat/__tests__/seed-scale-audit-rows.test.mjs",
+      "sideEffects": "writes only synthetic inputs under a temporary directory; no Docker or network",
+      "command": "node --test scripts/uat/hezhou-042/fixed-views.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/hezhou-042/local-structure.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic inputs under a temporary directory; no Docker or network",
+      "command": "node --test scripts/uat/hezhou-042/local-structure.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-local.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic inputs under a temporary directory; no Docker or network",
+      "command": "node --test scripts/uat/hezhou-042/materialize-local.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-native.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic inputs under a temporary directory; no Docker or network",
+      "command": "node --test scripts/uat/hezhou-042/materialize-native.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-text.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic inputs under a temporary directory; no Docker or network",
+      "command": "node --test scripts/uat/hezhou-042/materialize-text.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

@@ -1,0 +1,500 @@
+{
+  "capturedAt": "2026-12-12T02:57:09.882194+00:00",
+  "scope": "static metadata projection compared to supplied physical evidence; no queries, writes, publication or runtime qualification",
+  "physicalManifestSha256": "79fa4b6d3c13b472c8a37b755f80951f9d7f5ab81b98a562ebafa3a09c7fc078",
+  "physicalEvidenceScope": "per-source",
+  "sources": [
+    {
+      "connectionId": "admin_vip-1",
+      "sourceName": "tj_app_vip_ac",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [
+        "<private-projection>:tj_app_vip_ac: physical source unverified; inferred columns cannot prove completeness"
+      ],
+      "coverage": [
+        {
+          "sourceName": "tj_app_vip_ac",
+          "status": "unknown",
+          "evidenceScope": "per-source",
+          "reason": "physical_source_unknown"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "doris-main",
+      "sourceName": "dm_uid_info_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [
+        "dm_uid_info_i_d: join target 'dm_ad_all_user_roi_rven_d_new' not present in supplied context; reference closure unverified",
+        "dm_uid_info_i_d: join target 'dm_uid_detail_i_d' not present in supplied context; reference closure unverified",
+        "dm_uid_info_i_d: join target 'dm_uid_order_detail_i_d' not present in supplied context; reference closure unverified",
+        "dm_uid_info_i_d: join target 'dm_uid_rven_i_d' not present in supplied context; reference closure unverified",
+        "dm_uid_info_i_d: join target 'tj_member_order_info' not present in supplied context; reference closure unverified"
+      ],
+      "coverage": [
+        {
+          "sourceName": "dm_uid_info_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "doris-main",
+          "physicalColumnCount": 15,
+          "partitionKeys": [],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "finance",
+      "sourceName": "ods_hsap_cust_rec_headers",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [
+        "<private-projection>:ods_hsap_cust_rec_headers: physical source unverified; inferred columns cannot prove completeness"
+      ],
+      "coverage": [
+        {
+          "sourceName": "ods_hsap_cust_rec_headers",
+          "status": "unknown",
+          "evidenceScope": "per-source",
+          "reason": "physical_source_unknown"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "dm_user_register_retain_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "dm_user_register_retain_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-1",
+          "physicalColumnCount": 8,
+          "partitionKeys": [
+            "stat_date",
+            "days"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "ods_ad_contract_daily_income",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "ods_ad_contract_daily_income",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-1",
+          "physicalColumnCount": 35,
+          "partitionKeys": [
+            "stat_date"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "ods_ocpx_register",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "ods_ocpx_register",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-1",
+          "physicalColumnCount": 35,
+          "partitionKeys": [
+            "stat_date"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "ods_ocpx_statistics",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "ods_ocpx_statistics",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-1",
+          "physicalColumnCount": 36,
+          "partitionKeys": [
+            "stat_date"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "rpt_app_basic_1d_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "rpt_app_basic_1d_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-1",
+          "physicalColumnCount": 16,
+          "partitionKeys": [
+            "stat_date"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-1",
+      "sourceName": "rpt_feed_ad_video_stock",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "rpt_feed_ad_video_stock",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-1",
+          "physicalColumnCount": 16,
+          "partitionKeys": [
+            "stat_date"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-jd",
+          "physicalColumnCount": 8,
+          "partitionKeys": [
+            "dt"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_ad_inner_page_stock_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "app_ad_inner_page_stock_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-jd",
+          "physicalColumnCount": 16,
+          "partitionKeys": [
+            "dt"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_user_tail_behavior_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "app_user_tail_behavior_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-jd",
+          "physicalColumnCount": 15,
+          "partitionKeys": [
+            "dt"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_user_tail_dau_new_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "app_user_tail_dau_new_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-jd",
+          "physicalColumnCount": 9,
+          "partitionKeys": [
+            "dt"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "app_user_tail_retain_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "app_user_tail_retain_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-jd",
+          "physicalColumnCount": 11,
+          "partitionKeys": [
+            "dt",
+            "retain_days"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "hive-jd",
+      "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "hive-jd",
+          "physicalColumnCount": 19,
+          "partitionKeys": [
+            "dt"
+          ],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "marketingapi",
+      "sourceName": "ad_report",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [
+        "<private-projection>:ad_report: physical source unverified; inferred columns cannot prove completeness"
+      ],
+      "coverage": [
+        {
+          "sourceName": "ad_report",
+          "status": "unknown",
+          "evidenceScope": "per-source",
+          "reason": "physical_source_unknown"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    },
+    {
+      "connectionId": "tblu",
+      "sourceName": "qm_dau_weather_month",
+      "exitCode": 0,
+      "status": "PASS",
+      "scope": "static_only",
+      "mode": "project",
+      "files": 1,
+      "errors": [],
+      "warnings": [],
+      "coverage": [
+        {
+          "sourceName": "qm_dau_weather_month",
+          "status": "compared_to_supplied_evidence",
+          "evidenceScope": "per-source",
+          "connectionId": "tblu",
+          "physicalColumnCount": 5,
+          "partitionKeys": [],
+          "liveRuntimeVerified": false,
+          "sourceOrderMatchesSuppliedPhysicalOrder": true,
+          "columnOrderScope": "comparison only; query projection determines returned column order"
+        }
+      ],
+      "runtimeVerified": false,
+      "businessConfirmed": false,
+      "fullRetrievalVerified": false
+    }
+  ],
+  "counts": {
+    "targets": 17,
+    "staticPass": 17,
+    "staticFail": 0,
+    "comparedToEvidence": 14,
+    "unknownPhysical": 3
+  },
+  "runtimeVerified": false,
+  "businessConfirmed": false,
+  "candidatesApplied": false
+}

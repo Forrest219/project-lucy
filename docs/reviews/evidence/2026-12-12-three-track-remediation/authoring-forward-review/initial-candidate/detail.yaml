@@ -1,0 +1,40 @@
+# 合成明细候选；完整列映射，不猜测业务粒度、主键或金额可加性。
+name: detail
+table: demo.detail
+columns:
+  - name: dt
+    type: time
+    descriptions:
+      db: "物理类型 DATE，唯一分区键；业务日含义、空值约束与时区待确认。"
+      ai: "按用户指定且已核对的 dt 预览；不把合成示例日期固化为业务口径。"
+  - name: customer_id
+    type: number
+    nullable: true
+    descriptions:
+      db: "物理类型 BIGINT，允许空值；客户标识含义与唯一性未确认。"
+      ai: "保留 NULL，不作为主键、去重键或已经验证的取全游标。"
+  - name: pkg
+    type: string
+    nullable: true
+    descriptions:
+      db: "物理类型 VARCHAR(64)，允许空值；业务取值含义未确认。"
+      ai: "原样返回，保留 NULL 与空字符串的区别。"
+  - name: amount
+    type: number
+    nullable: true
+    descriptions:
+      db: "物理类型 DECIMAL(18,4)，允许空值；单位、可加性未确认。"
+      ai: "只预览原值，不默认补零或声明金额汇总指标；不加入粒度以拼造唯一键。"
+  - name: duplicate
+    type: number
+    nullable: true
+    descriptions:
+      db: "物理类型 INT，允许空值；名称不证明其业务含义。"
+      ai: "原样返回，不凭名称去重或过滤，也不作为排序唯一键。"
+descriptions:
+  db: "合成普通 Hive／Doris 分区明细表，无物理主键，允许完全相同业务记录。业务粒度待 Owner 确认，故未填写 grain。"
+  ai: "明细请求保留原始多重集，不用 COUNT、MAX、DISTINCT 或 GROUP BY 替代。按 dt 过滤后作合法预览；取全须另验当前工具和原来源的稳定读视图资格。"
+measures:
+  - name: row_count
+    expr: count(1)
+    description: "行数：表记录数（count(1)），包含 NULL 记录及完全重复记录，不是客户或其他业务对象去重数；分区表必须带 dt 分区过滤。此度量仅用于聚合诊断，不是原始明细查询的前置。"

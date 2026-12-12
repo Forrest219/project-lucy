@@ -1,0 +1,61 @@
+{
+  "recordedAt": "2026-12-12T02:35:33.544181+00:00",
+  "baselineCommit": "5b6d0237f7a08afd2aca5b19e2b0eb3be9aed821",
+  "analysisOnly": true,
+  "newRuntimeTests": false,
+  "productConfigOrSkillModified": false,
+  "localLinksChecked": 6,
+  "missingLinks": [],
+  "failedSlotClusters": {
+    "合同输入边界；原请求拒绝": [
+      "hive-regression/FE-07"
+    ],
+    "产品缺陷：原始明细重复行丢失": [
+      "hive-regression/FE-09",
+      "hezhou-scenarios/Q08",
+      "hezhou-scenarios/Q13"
+    ],
+    "来源能力/配置范围不支持；原任务未完成": [
+      "detail-api-golden/API-04",
+      "detail-api-golden/API-05",
+      "detail-api-golden/API-07",
+      "detail-api-golden/API-13",
+      "detail-api-golden/API-19",
+      "detail-api-golden/API-20"
+    ],
+    "产品缺陷：保留字标识符引用": [
+      "detail-api-golden/API-15"
+    ]
+  },
+  "originalFailureSlotCount": 11,
+  "sourceSemanticsMaterials": [
+    {
+      "pathRelativeToSemantics": "测试说明.md",
+      "sha256": "2b849e907484429e56a2149347bb9058e421e6ed2e0444c930754b1a82e83942",
+      "privateDefinitionsCopied": false
+    },
+    {
+      "pathRelativeToSemantics": "runs/20261211-lucy017-before-after-v01/README.md",
+      "sha256": "9ee70a10d2dca92c0fd8e684f5973214a6f50923058edaaacf3ccec36f04be9e",
+      "privateDefinitionsCopied": false
+    },
+    {
+      "pathRelativeToSemantics": "runs/20261211-lucy017-before-after-v01/after-effective/README.md",
+      "sha256": "1efea3ecdc168adb95e3d24f2aa400f180fbc5785fc19658ec9c399e8cf8813f",
+      "privateDefinitionsCopied": false
+    }
+  ],
+  "analysisDocument": {
+    "path": "docs/reviews/2026-12-12-v042-failure-causes-and-actions.md",
+    "sha256": "24b0d002b0a9fc259f76cb37c7d9f3784cbe89c7a4ad11cdecbfc47f76b0662f"
+  },
+  "review": {
+    "independentEvidenceReview": "completed",
+    "corrections": [
+      "40 query arms include four aggregate controls",
+      "Single-variable comparisons keep fixture data, operations and Skill baselines fixed"
+    ],
+    "lintSpecDocs": "PASS",
+    "terminology": "PASS"
+  }
+}
