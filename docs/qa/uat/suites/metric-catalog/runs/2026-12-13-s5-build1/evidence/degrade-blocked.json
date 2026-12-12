@@ -1,0 +1,15 @@
+{
+  "kind": "degrade-retention-attempt",
+  "at": "2026-12-13T17:35:00Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "oldImage": "project-lucy:0.41.0-pre-release-640bf8f5",
+  "status": "BLOCKED",
+  "reason": "旧 0.41 镜像在同一 named volume 上启动时因 /data/lucy/config/evals/demo_superstore 权限失败进入 restart loop；未完成降版读取验证。",
+  "observed": [
+    "preserved 2 existing semantic-layer (config) file(s)",
+    "preserved 1 existing wiki (config) file(s)",
+    "preserved 21 existing skills (config) file(s)",
+    "mkdir: cannot create directory '/data/lucy/config/evals/demo_superstore': Permission denied"
+  ],
+  "cleanup": "降版 Compose 已 down；Build 1 已恢复并 ready；named volume 保留。"
+}

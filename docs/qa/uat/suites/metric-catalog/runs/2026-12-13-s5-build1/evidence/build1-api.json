@@ -1,0 +1,1410 @@
+{
+  "at": "2026-12-12T17:22:53.649Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "project": "lucy-s5-build1-20261213",
+  "assertions": [
+    {
+      "id": "01 empty catalogue",
+      "pass": true,
+      "detail": {
+        "total": 0,
+        "certified": 0,
+        "bound": 0
+      }
+    },
+    {
+      "id": "01 empty health",
+      "pass": true,
+      "detail": {
+        "total": 0,
+        "certified": 0,
+        "bound": 0,
+        "healthy": 0,
+        "brokenLink": 0,
+        "synonymConflict": 0
+      }
+    },
+    {
+      "id": "02 create draft_unbound",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "02 create partial",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "02 create bound",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "02 create certified",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "02 create deprecated",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "02 invalid bound rejected",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "id": "02 duplicate rejected",
+      "pass": true,
+      "detail": 409
+    },
+    {
+      "id": "02 golden YAML load",
+      "pass": true,
+      "detail": {
+        "goldenItem": {
+          "id": "mcatgolden.profit_margin",
+          "name": "profit_margin",
+          "display_name": "利润率",
+          "domain": "mcatgolden",
+          "synonyms": [
+            "毛利率",
+            "销售利润率"
+          ],
+          "description": "利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。",
+          "business_formula": "利润总额 / 销售总额（亏损行不可剔除）",
+          "metric_type": "ratio",
+          "datatype": "Decimal",
+          "format": {
+            "type": "percentage",
+            "decimal_places": 2,
+            "unit": "%"
+          },
+          "governance": {
+            "status": "certified",
+            "owner": "财务分析组",
+            "updated_at": "2026-12-11"
+          },
+          "binding": {
+            "status": "bound",
+            "connection": "demo-mysql",
+            "source": "superstore_orders",
+            "measure_ref": "profit_margin",
+            "expression": {
+              "sql": "SUM(profit) / NULLIF(SUM(sales), 0)",
+              "dialect": "ansi_sql"
+            },
+            "default_segments": [
+              "active_rows"
+            ],
+            "default_time_dimension": "order_date",
+            "allowed_dimensions": [
+              "order_year",
+              "region",
+              "category"
+            ]
+          },
+          "ai_context": {
+            "instructions": "凡用户询问“利润率/盈利能力”优先参考本指标。",
+            "caveats": [
+              "必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。",
+              "亏损行（profit < 0）不可过滤。"
+            ]
+          },
+          "verified_queries": [
+            {
+              "question": "去年各区域的利润率分别是多少？",
+              "eval_case_id": "superstore/profit_margin_by_region"
+            }
+          ]
+        },
+        "goldenErrors": []
+      }
+    },
+    {
+      "id": "02 golden fields",
+      "pass": true,
+      "detail": {
+        "id": "mcatgolden.profit_margin",
+        "name": "profit_margin",
+        "display_name": "利润率",
+        "domain": "mcatgolden",
+        "synonyms": [
+          "毛利率",
+          "销售利润率"
+        ],
+        "description": "利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。",
+        "business_formula": "利润总额 / 销售总额（亏损行不可剔除）",
+        "metric_type": "ratio",
+        "datatype": "Decimal",
+        "format": {
+          "type": "percentage",
+          "decimal_places": 2,
+          "unit": "%"
+        },
+        "governance": {
+          "status": "certified",
+          "owner": "财务分析组",
+          "updated_at": "2026-12-11"
+        },
+        "binding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "superstore_orders",
+          "measure_ref": "profit_margin",
+          "expression": {
+            "sql": "SUM(profit) / NULLIF(SUM(sales), 0)",
+            "dialect": "ansi_sql"
+          },
+          "default_segments": [
+            "active_rows"
+          ],
+          "default_time_dimension": "order_date",
+          "allowed_dimensions": [
+            "order_year",
+            "region",
+            "category"
+          ]
+        },
+        "ai_context": {
+          "instructions": "凡用户询问“利润率/盈利能力”优先参考本指标。",
+          "caveats": [
+            "必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。",
+            "亏损行（profit < 0）不可过滤。"
+          ]
+        },
+        "verified_queries": [
+          {
+            "question": "去年各区域的利润率分别是多少？",
+            "eval_case_id": "superstore/profit_margin_by_region"
+          }
+        ]
+      }
+    },
+    {
+      "id": "03 symlink rejected",
+      "pass": true,
+      "detail": [
+        [
+          "alias.yaml",
+          "METRIC_YAML_ALIAS_FORBIDDEN"
+        ],
+        [
+          "evil.yaml",
+          "METRIC_SYMLINK_REJECTED"
+        ],
+        [
+          "wrong.yaml",
+          "METRIC_DOMAIN_MISMATCH"
+        ]
+      ]
+    },
+    {
+      "id": "03 alias rejected",
+      "pass": true,
+      "detail": [
+        [
+          "alias.yaml",
+          "METRIC_YAML_ALIAS_FORBIDDEN"
+        ],
+        [
+          "evil.yaml",
+          "METRIC_SYMLINK_REJECTED"
+        ],
+        [
+          "wrong.yaml",
+          "METRIC_DOMAIN_MISMATCH"
+        ]
+      ]
+    },
+    {
+      "id": "03 domain mismatch",
+      "pass": true,
+      "detail": [
+        [
+          "alias.yaml",
+          "METRIC_YAML_ALIAS_FORBIDDEN"
+        ],
+        [
+          "evil.yaml",
+          "METRIC_SYMLINK_REJECTED"
+        ],
+        [
+          "wrong.yaml",
+          "METRIC_DOMAIN_MISMATCH"
+        ]
+      ]
+    },
+    {
+      "id": "04 fields roundtrip",
+      "pass": true,
+      "detail": {
+        "id": "mcatqa.format_roundtrip",
+        "name": "format_roundtrip",
+        "display_name": "Build1 format_roundtrip",
+        "domain": "mcatqa",
+        "synonyms": [],
+        "description": "Build1 指标模块 S5 UAT。",
+        "metric_type": "ratio",
+        "datatype": "Decimal",
+        "format": {
+          "type": "percentage",
+          "decimal_places": 2,
+          "unit": "%"
+        },
+        "governance": {
+          "status": "certified",
+          "owner": "指标 UAT",
+          "updated_at": "2026-12-12T17:22:53.059Z",
+          "updated_by": "s5b1_admin"
+        },
+        "binding": {
+          "status": "unbound"
+        },
+        "updated_at": "2026-12-12T17:22:53.059Z",
+        "updated_by": "s5b1_admin"
+      }
+    },
+    {
+      "id": "04 server timestamp",
+      "pass": true,
+      "detail": {
+        "status": "certified",
+        "owner": "指标 UAT",
+        "updated_at": "2026-12-12T17:22:53.059Z",
+        "updated_by": "s5b1_admin"
+      }
+    },
+    {
+      "id": "04 canonical order",
+      "pass": true,
+      "detail": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        10,
+        14
+      ]
+    },
+    {
+      "id": "05 single-file failure",
+      "pass": true,
+      "detail": {
+        "status": 500,
+        "before05": "9d904bf8b5bb6220e90afd416243a6d1d2c913a36fc5ba240cad396f6baa6f5a",
+        "after05": "9d904bf8b5bb6220e90afd416243a6d1d2c913a36fc5ba240cad396f6baa6f5a"
+      }
+    },
+    {
+      "id": "06 second rename rollback",
+      "pass": true,
+      "detail": {
+        "status": 500,
+        "movingIds": [
+          "mcatmova.moving"
+        ],
+        "moveBeforeSource": "9be4ae659642183c4d32a70e303d424f968c8d98686a865f50f2b606bec96c7a",
+        "moveAfterSource": "9be4ae659642183c4d32a70e303d424f968c8d98686a865f50f2b606bec96c7a",
+        "moveBeforeDest": "8136fd61e7895eaa824748661f3745dc0abcd794ff2e866a312a04fe6894e2be",
+        "moveAfterDest": "8136fd61e7895eaa824748661f3745dc0abcd794ff2e866a312a04fe6894e2be"
+      }
+    },
+    {
+      "id": "14g zero-action preview",
+      "pass": true,
+      "detail": {
+        "total": 1,
+        "created": 0,
+        "overwritten": 0,
+        "skipped": 1,
+        "protected": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "id": "14g zero-write receipt",
+      "pass": true,
+      "detail": {
+        "total": 1,
+        "created": 0,
+        "overwritten": 0,
+        "skipped": 1,
+        "protected": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "id": "16 semantic isolation",
+      "pass": true,
+      "detail": {
+        "semanticBefore": "efd3b099bf78e809dae61f6ffe73d8bec4e51129b3fdffb1469823fe20a817e5",
+        "semanticAfter": "efd3b099bf78e809dae61f6ffe73d8bec4e51129b3fdffb1469823fe20a817e5",
+        "caliberBefore": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "caliberAfter": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "id": "24 technical identifiers",
+      "pass": true,
+      "detail": "checked by lint/typecheck separately"
+    }
+  ],
+  "summary": {
+    "passed": 23,
+    "failed": 0
+  },
+  "records": [
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.7,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [],
+          "domains": [
+            {
+              "domain": "mcatmova",
+              "display_name": "mcatmova",
+              "count": 0
+            },
+            {
+              "domain": "mcatmovb",
+              "display_name": "mcatmovb",
+              "count": 0
+            },
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 0
+            }
+          ],
+          "counts": {
+            "total": 0,
+            "certified": 0,
+            "bound": 0
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/health",
+      "identity": "admin",
+      "status": 200,
+      "ms": 3.14,
+      "body": {
+        "ok": true,
+        "data": {
+          "checkedAt": "2026-12-12T17:22:52.770Z",
+          "summary": {
+            "total": 0,
+            "certified": 0,
+            "bound": 0,
+            "healthy": 0,
+            "brokenLink": 0,
+            "synonymConflict": 0
+          },
+          "issues": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 2.58,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.draft_unbound",
+            "name": "draft_unbound",
+            "display_name": "Build1 draft_unbound",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:52.771Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:52.771Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 5.13,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.partial",
+            "name": "partial",
+            "display_name": "Build1 partial",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:52.774Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "partial",
+              "connection": "demo-mysql",
+              "source": "dataforai.superstore_orders"
+            },
+            "updated_at": "2026-12-12T17:22:52.774Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 4.12,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.bound",
+            "name": "bound",
+            "display_name": "Build1 bound",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:52.779Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "bound",
+              "connection": "demo-mysql",
+              "source": "dataforai.superstore_orders",
+              "measure_ref": "total_sales"
+            },
+            "updated_at": "2026-12-12T17:22:52.779Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 2.55,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.certified",
+            "name": "certified",
+            "display_name": "Build1 certified",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "certified",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:52.783Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:52.783Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 2.7,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.deprecated",
+            "name": "deprecated",
+            "display_name": "Build1 deprecated",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "deprecated",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:52.786Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:52.786Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 400,
+      "ms": 1.56,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_SCHEMA_INVALID",
+          "message": "指标数据校验失败：binding.connection: 半绑定或已绑定状态下必须填写数据源连接（connection）；binding.source: 半绑定或已绑定状态下必须填写语义源表（source）；binding.measure_ref: 已绑定状态下必须提供语义指标引用（measure_ref）或 SQL 表达式（expression.sql）",
+          "detail": [
+            {
+              "code": "custom",
+              "path": [
+                "binding",
+                "connection"
+              ],
+              "message": "半绑定或已绑定状态下必须填写数据源连接（connection）"
+            },
+            {
+              "code": "custom",
+              "path": [
+                "binding",
+                "source"
+              ],
+              "message": "半绑定或已绑定状态下必须填写语义源表（source）"
+            },
+            {
+              "code": "custom",
+              "path": [
+                "binding",
+                "measure_ref"
+              ],
+              "message": "已绑定状态下必须提供语义指标引用（measure_ref）或 SQL 表达式（expression.sql）"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 409,
+      "ms": 2.64,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_ID_DUPLICATE",
+          "message": "指标 \"mcatqa.draft_unbound\" 已存在"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 5.99,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatgolden.profit_margin",
+              "name": "profit_margin",
+              "display_name": "利润率",
+              "domain": "mcatgolden",
+              "synonyms": [
+                "毛利率",
+                "销售利润率"
+              ],
+              "description": "利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。",
+              "business_formula": "利润总额 / 销售总额（亏损行不可剔除）",
+              "metric_type": "ratio",
+              "datatype": "Decimal",
+              "format": {
+                "type": "percentage",
+                "decimal_places": 2,
+                "unit": "%"
+              },
+              "governance": {
+                "status": "certified",
+                "owner": "财务分析组",
+                "updated_at": "2026-12-11"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "profit_margin",
+                "expression": {
+                  "sql": "SUM(profit) / NULLIF(SUM(sales), 0)",
+                  "dialect": "ansi_sql"
+                },
+                "default_segments": [
+                  "active_rows"
+                ],
+                "default_time_dimension": "order_date",
+                "allowed_dimensions": [
+                  "order_year",
+                  "region",
+                  "category"
+                ]
+              },
+              "ai_context": {
+                "instructions": "凡用户询问“利润率/盈利能力”优先参考本指标。",
+                "caveats": [
+                  "必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。",
+                  "亏损行（profit < 0）不可过滤。"
+                ]
+              },
+              "verified_queries": [
+                {
+                  "question": "去年各区域的利润率分别是多少？",
+                  "eval_case_id": "superstore/profit_margin_by_region"
+                }
+              ]
+            },
+            {
+              "id": "mcatqa.bound",
+              "name": "bound",
+              "display_name": "Build1 bound",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.779Z"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "dataforai.superstore_orders",
+                "measure_ref": "total_sales"
+              }
+            },
+            {
+              "id": "mcatqa.certified",
+              "name": "certified",
+              "display_name": "Build1 certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "certified",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.783Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.deprecated",
+              "name": "deprecated",
+              "display_name": "Build1 deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.786Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.draft_unbound",
+              "name": "draft_unbound",
+              "display_name": "Build1 draft_unbound",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.771Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.partial",
+              "name": "partial",
+              "display_name": "Build1 partial",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.774Z"
+              },
+              "binding": {
+                "status": "partial",
+                "connection": "demo-mysql",
+                "source": "dataforai.superstore_orders"
+              }
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatgolden",
+              "display_name": "销售与利润指标",
+              "count": 1
+            },
+            {
+              "domain": "mcatmova",
+              "display_name": "mcatmova",
+              "count": 0
+            },
+            {
+              "domain": "mcatmovb",
+              "display_name": "mcatmovb",
+              "count": 0
+            },
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 5
+            }
+          ],
+          "counts": {
+            "total": 6,
+            "certified": 2,
+            "bound": 2
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 4.49,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatqa.bound",
+              "name": "bound",
+              "display_name": "Build1 bound",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.779Z"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "dataforai.superstore_orders",
+                "measure_ref": "total_sales"
+              }
+            },
+            {
+              "id": "mcatqa.certified",
+              "name": "certified",
+              "display_name": "Build1 certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "certified",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.783Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.deprecated",
+              "name": "deprecated",
+              "display_name": "Build1 deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.786Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.draft_unbound",
+              "name": "draft_unbound",
+              "display_name": "Build1 draft_unbound",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.771Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.partial",
+              "name": "partial",
+              "display_name": "Build1 partial",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.774Z"
+              },
+              "binding": {
+                "status": "partial",
+                "connection": "demo-mysql",
+                "source": "dataforai.superstore_orders"
+              }
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatmova",
+              "display_name": "mcatmova",
+              "count": 0
+            },
+            {
+              "domain": "mcatmovb",
+              "display_name": "mcatmovb",
+              "count": 0
+            },
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 5
+            }
+          ],
+          "counts": {
+            "total": 5,
+            "certified": 1,
+            "bound": 1
+          },
+          "errors": [
+            {
+              "file": "alias.yaml",
+              "code": "METRIC_YAML_ALIAS_FORBIDDEN",
+              "message": "alias.yaml 包含被禁止的 YAML anchor 或 alias"
+            },
+            {
+              "file": "evil.yaml",
+              "code": "METRIC_SYMLINK_REJECTED",
+              "message": "拒绝读取符号链接文件：evil.yaml"
+            },
+            {
+              "file": "wrong.yaml",
+              "code": "METRIC_DOMAIN_MISMATCH",
+              "message": "wrong.yaml 中 domain=\"other\" 与文件名 \"wrong\" 不一致"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 5,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.format_roundtrip",
+            "name": "format_roundtrip",
+            "display_name": "Build1 format_roundtrip",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "metric_type": "ratio",
+            "datatype": "Decimal",
+            "format": {
+              "type": "percentage",
+              "decimal_places": 2,
+              "unit": "%"
+            },
+            "governance": {
+              "status": "certified",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:53.059Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:53.059Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatqa.draft_unbound",
+      "identity": "admin",
+      "status": 500,
+      "ms": 5.42,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_INTERNAL_ERROR",
+          "message": "EACCES: permission denied, open '/data/lucy/config/metrics/.mcatqa.yaml.tmp.572.b4e72a25f4f4'"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 2.8,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatmova.moving",
+            "name": "moving",
+            "display_name": "Build1 moving",
+            "domain": "mcatmova",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:53.256Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:53.256Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 2.48,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatmovb.existing",
+            "name": "existing",
+            "display_name": "Build1 existing",
+            "domain": "mcatmovb",
+            "synonyms": [],
+            "description": "Build1 指标模块 S5 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:53.258Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:53.258Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatmova.moving",
+      "identity": "admin",
+      "status": 500,
+      "ms": 7.4,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_IMPORT_WRITE_FAILED",
+          "message": "跨域移动写入失败，源域与目标域已恢复原状态。",
+          "detail": {
+            "recoveryRequired": false
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 6.61,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatmova.moving",
+              "name": "moving",
+              "display_name": "Build1 moving",
+              "domain": "mcatmova",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:53.256Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatmovb.existing",
+              "name": "existing",
+              "display_name": "Build1 existing",
+              "domain": "mcatmovb",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:53.258Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.bound",
+              "name": "bound",
+              "display_name": "Build1 bound",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.779Z"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "dataforai.superstore_orders",
+                "measure_ref": "total_sales"
+              }
+            },
+            {
+              "id": "mcatqa.certified",
+              "name": "certified",
+              "display_name": "Build1 certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "certified",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.783Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.deprecated",
+              "name": "deprecated",
+              "display_name": "Build1 deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.786Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.draft_unbound",
+              "name": "draft_unbound",
+              "display_name": "Build1 draft_unbound",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.771Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.format_roundtrip",
+              "name": "format_roundtrip",
+              "display_name": "Build1 format_roundtrip",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "metric_type": "ratio",
+              "datatype": "Decimal",
+              "format": {
+                "type": "percentage",
+                "decimal_places": 2,
+                "unit": "%"
+              },
+              "governance": {
+                "status": "certified",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:53.059Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.partial",
+              "name": "partial",
+              "display_name": "Build1 partial",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "Build1 指标模块 S5 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T17:22:52.774Z"
+              },
+              "binding": {
+                "status": "partial",
+                "connection": "demo-mysql",
+                "source": "dataforai.superstore_orders"
+              }
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatmova",
+              "display_name": "mcatmova",
+              "count": 1
+            },
+            {
+              "domain": "mcatmovb",
+              "display_name": "mcatmovb",
+              "count": 1
+            },
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 6
+            }
+          ],
+          "counts": {
+            "total": 8,
+            "certified": 2,
+            "bound": 1
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.27,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": true,
+          "summary": {
+            "total": 1,
+            "created": 0,
+            "overwritten": 0,
+            "skipped": 1,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatqa.draft_unbound",
+              "display_name": "Build1 draft_unbound",
+              "domain": "mcatqa",
+              "action": "skip",
+              "reason": "指标已存在，按策略跳过"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:7965b9ef2e73609feedea2ac3bf95ebb036cf35c91e115fb997c68d13c1c6fbc",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.72,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": false,
+          "summary": {
+            "total": 1,
+            "created": 0,
+            "overwritten": 0,
+            "skipped": 1,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatqa.draft_unbound",
+              "display_name": "Build1 draft_unbound",
+              "domain": "mcatqa",
+              "action": "skip",
+              "reason": "指标已存在，按策略跳过",
+              "writeStatus": "not_written"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:7965b9ef2e73609feedea2ac3bf95ebb036cf35c91e115fb997c68d13c1c6fbc",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 4.41,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.isolation",
+            "name": "isolation",
+            "display_name": "Build1 isolation",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "semantic isolation probe",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:53.567Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:53.567Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatqa.isolation",
+      "identity": "admin",
+      "status": 200,
+      "ms": 3.52,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.isolation",
+            "name": "isolation",
+            "display_name": "Build1 isolation",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "semantic isolation probe 2",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T17:22:53.571Z",
+              "updated_by": "s5b1_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T17:22:53.571Z",
+            "updated_by": "s5b1_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.isolation",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.98,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatqa.isolation"
+        }
+      }
+    }
+  ],
+  "credentialsIncluded": false
+}

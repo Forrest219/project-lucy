@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-12T17:34:51.544Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "assertions": [
+    {
+      "id": "15c cancel leaves zero writes",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "id": "15c cancel closes modal",
+      "pass": true,
+      "detail": "dialog closed"
+    }
+  ],
+  "summary": {
+    "passed": 2,
+    "failed": 0
+  }
+}

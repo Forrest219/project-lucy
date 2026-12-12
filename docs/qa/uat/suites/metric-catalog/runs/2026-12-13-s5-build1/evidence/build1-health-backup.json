@@ -1,0 +1,149 @@
+{
+  "at": "2026-12-12T17:27:51.533Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "assertions": [
+    {
+      "id": "17 create source_missing",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "17 create measure_broken",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "17 create segment_broken",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "17 create dimension_broken",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "17 create synonym_a",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "17 create synonym_b",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "17 health source missing",
+      "pass": true,
+      "detail": [
+        "METRIC_DIMENSION_BROKEN",
+        "METRIC_MEASURE_REF_BROKEN",
+        "METRIC_SEGMENT_BROKEN",
+        "METRIC_SOURCE_MISSING",
+        "METRIC_SYNONYM_CONFLICT"
+      ]
+    },
+    {
+      "id": "17 health measure broken",
+      "pass": true,
+      "detail": [
+        "METRIC_DIMENSION_BROKEN",
+        "METRIC_MEASURE_REF_BROKEN",
+        "METRIC_SEGMENT_BROKEN",
+        "METRIC_SOURCE_MISSING",
+        "METRIC_SYNONYM_CONFLICT"
+      ]
+    },
+    {
+      "id": "17 health segment broken",
+      "pass": true,
+      "detail": [
+        "METRIC_DIMENSION_BROKEN",
+        "METRIC_MEASURE_REF_BROKEN",
+        "METRIC_SEGMENT_BROKEN",
+        "METRIC_SOURCE_MISSING",
+        "METRIC_SYNONYM_CONFLICT"
+      ]
+    },
+    {
+      "id": "17 health dimension broken",
+      "pass": true,
+      "detail": [
+        "METRIC_DIMENSION_BROKEN",
+        "METRIC_MEASURE_REF_BROKEN",
+        "METRIC_SEGMENT_BROKEN",
+        "METRIC_SOURCE_MISSING",
+        "METRIC_SYNONYM_CONFLICT"
+      ]
+    },
+    {
+      "id": "17 health synonym conflict",
+      "pass": true,
+      "detail": [
+        "METRIC_DIMENSION_BROKEN",
+        "METRIC_MEASURE_REF_BROKEN",
+        "METRIC_SEGMENT_BROKEN",
+        "METRIC_SOURCE_MISSING",
+        "METRIC_SYNONYM_CONFLICT"
+      ]
+    },
+    {
+      "id": "04 backup: empty after delete",
+      "pass": true,
+      "detail": {
+        "total": 0,
+        "certified": 0,
+        "bound": 0
+      }
+    },
+    {
+      "id": "04 backup: restore ids",
+      "pass": true,
+      "detail": {
+        "beforeIds": [
+          "mcathealth.dimension_broken",
+          "mcathealth.measure_broken",
+          "mcathealth.segment_broken",
+          "mcathealth.source_missing",
+          "mcathealth.synonym_a",
+          "mcathealth.synonym_b"
+        ],
+        "restoredIds": [
+          "mcathealth.dimension_broken",
+          "mcathealth.measure_broken",
+          "mcathealth.segment_broken",
+          "mcathealth.source_missing",
+          "mcathealth.synonym_a",
+          "mcathealth.synonym_b"
+        ]
+      }
+    },
+    {
+      "id": "04 backup: fields preserved",
+      "pass": true,
+      "detail": {
+        "id": "mcathealth.measure_broken",
+        "name": "measure_broken",
+        "display_name": "Health measure_broken",
+        "domain": "mcathealth",
+        "synonyms": [],
+        "description": "Health 规则 UAT。",
+        "governance": {
+          "status": "certified",
+          "owner": "指标 UAT",
+          "updated_at": "2026-12-12T17:27:51.284Z"
+        },
+        "binding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "dataforai.superstore_orders",
+          "measure_ref": "missing_measure"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "passed": 14,
+    "failed": 0
+  }
+}
