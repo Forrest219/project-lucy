@@ -4,7 +4,10 @@
 |---|---|
 | 文档名称 | 配置助手 C1a：Wiki 正文 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-A |
+| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -16,7 +19,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | **v0.1-draft。仅登记与起草，供评审。未终稿确权；未获开发授权；禁止改运行代码。** UAT：NOT RUN。≠ 可上线 |
+| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -26,7 +29,7 @@
 
 - 层级：功能合同
 - 本条承诺：配置助手经 MCP 对授权范围内 Wiki 做正文上传／创建／更新／版本恢复；可选同波 Wiki 对象 ACL 批量。
-- 本条出口：SC-01–SC-12（见 §6）。
+- 本条出口：SC-01–SC-12（原义保留）及本轮 SC-13–SC-17（见 §10）；均为后续验收设计，本次不执行。
 - 不在本条出口：语义发布、授权角色 tableSelectors、Token 签发、目录树大规模重构 UX、客户交付。
 - 上线关系：本条收口不表示可上线。≠ 完整配置助手就绪；C1b 阻塞时不得借本条宣称。
 
@@ -41,7 +44,7 @@
 | 项 | 合同 |
 |---|---|
 | `asset_kinds` | `wiki` |
-| 范围 | 实例级或显式 path／key 前缀列表（评审锁定一种；禁止 `*` 无界） |
+| 范围 | 显式规范 Wiki key 集合或按目录段匹配的 path 前缀集合（§10.2）；缺省无授权，禁止 `*`、空前缀或隐式实例级放行 |
 | 子操作 | upload（对齐 `/api/wiki/upload/preview|commit`）；单篇 create／update（对齐 `PUT /api/wiki/:key`）；指定版本 restore |
 | 写语义 | preview → commit；幂等与审计键分层沿用 L25-16 |
 | 并发 | 沿用 `expected`／content hash；冲突返回既有业务码，无静默覆盖 |
@@ -53,7 +56,7 @@
 |---|---|
 | 等价 | `/api/wiki/access/batch/preview|commit` |
 | 分授 | 与正文工具分列 grant；仅有 access 不得写正文，仅有正文不得改 ACL |
-| 匹配 | 对象 ACL 与工具通道须**同一授权角色**满足（架构 D3）；禁止跨角色拼接 |
+| 匹配 | 对象 ACL 与工具通道须**同一授权角色**满足（架构 D3）；目标 key／path 与工具、`wiki` 资产种类须由同一完整 grant 覆盖；禁止跨角色或跨 grant 拼接 |
 
 ### 2.3 授权与身份
 
@@ -127,8 +130,53 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 
 New terms: None（Wiki、配置助手、授权角色、path／key 沿用术语标准 §4.17；工具 ID、Agent id 做翻译防御）。
 
+
+## 10. v0.45.0／P1-A 文档优化合同
+
+### 10.1 四类核心用户与 Before／After
+
+依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。本条服务一次业务规则维护，不要求每张表齐备全部资产；已有强制业务上下文与对象 ACL 合同保持。
+
+| 核心用户／场景 | Before：原设计差集 | After：可核对的承诺 |
+|---|---|---|
+| 数据部门 Ops 王五；OPS-02／04、STORY-03 | Wiki 范围仍是实例级或前缀二选一，维护正文与授予访问易混淆 | 一次规则变更列明本次 key、正文差异、当前／候选授权与复读身份；只改必要材料，正文与 ACL 分授；SC-13–15 |
+| Explorer 赵六；EXP-03／04、STORY-07 | 管理员看见新正文不能证明问数者可用 | 获授消费者读到本次版本及规则，未授正文仍不可见；无关事实题继续成交；SC-16 |
+| 系统运维李四；STORY-01／06 | 有技术诊断权限可能被误认为可读／改业务规程 | 未授 Wiki 正文与动作时不可读写；写失败诚实披露并恢复，不需交出业务权限给 IT；SC-13／15 |
+| CIO 张三；CIO-03、STORY-04 | 普通维护与高危发权的责任不够直观 | 所有者仅授明确 key／path 能力并复核高危写权；包名不代替 grant，同人兼岗不扩大范围；SC-14／17 |
+
+### 10.2 精确目标、分授与状态顺序
+
+1. 本轮选择**精确 key／目录 path 前缀**模型，不默认实例级。目标使用既有 `normalizeWikiKey`／`normalizeWikiDirectoryPath` 规范化结果，不另造第二套文件寻址。路径围栏、编码非法、穿越及符号链接按既有安全读写网关拒绝；不得先按原始字符串匹配再改写为另一目标。
+2. Wiki grant 的目标约束须显式包含 key 集合或目录前缀集合；前缀按规范目录段匹配，`finance/` 只能覆盖该目录的后代，不能覆盖 `finance-old/`。缺目标集、空前缀、`*`／正则不产生全实例权限。上传包先展开完整规范 key 清单，每个目标由**同一条完整 grant**同时覆盖工具、`wiki` 和目标；禁止用一条授工具、一条授目录拼接。该目标约束是待实现的数据契约扩展，现有未支持时不可跳过复核开放工具。
+3. 正文工具不修改对象 ACL。ACL 工具继续是可选同波能力；若不做 SC-05／06，其范围在确权时明确集外，但**原有上传要求 ACL 时必须给既有可执行授权入口**，不能虚报整项已可用。ACL 提交另验可变更的目标角色集合；不得把目录可写推成可授任意角色。Wiki 正文读取继续执行原对象 ACL／同角色通道合同。
+4. 预演无业务写入，产出目标、内容 hash／expected、操作及 ACL 差异（适用时），确认摘要绑定这些字段。提交在锁内重读权威 grant、目标、expected 与角色状态；计划过期、目标变化或撤权则零业务写入、给重新预演指引。调用请求自报 Ops／Admin 不参与授权。
+5. 沿用 L25-16 和 Wiki 服务的持久化／运行确认／幂等终态。回包丢失以同键同参重放核对原回执，不重复写入／造版本；同键异参拒绝。若底层批处理不是整包事务，按真实目标结果列已写、失败、待恢复，不能保证不存在的全包回滚；已有原子边界不得降格。持久化／运行确认失败不返回完整成功；恢复后从同一 MCP 入口重新预演或安全重放。
+
+```text
+normalize complete wiki target set with existing helpers
+for each target: require one full tool+wiki+key/path grant; check existing object contract
+preview: read expected/hash and ACL facts -> bind plan digest -> no business write
+commit: acquire existing lock -> reload authority/targets/expected -> compare plan
+if forbidden/conflict: reject without business write, give authorized next step
+invoke existing wiki write service -> persist truthful per-target/runtime outcome
+same key+same parameters: replay original outcome; failure recovery preserves revocations
+```
+
+### 10.3 SC 增量与后续验证设计（本次不执行）
+
+| ID | 可打假的判据 |
+|---|---|
+| SC-13 | 精确 key、目录后代合法上传／更新／恢复成交；相邻同名前缀、编码穿越、空范围及跨 grant 拼接拒绝，无越界读取／写入；拒绝后在合法目标重新预演成交 |
+| SC-14 | 仅正文 grant 不能改 ACL，仅 ACL grant 不能改正文；未获范围／目标角色授权不可自扩权；若 ACL 本波集外，正文主任务依既有明确授权路径仍可完成 |
+| SC-15 | 撤权／expected 改变使提交拒绝且可重新预演；真实进程写故障、运行确认失败、回包丢失／重启分别留下诚实终态；同键重放不重复写、同键异参拒绝；恢复后纯 MCP 成交 |
+| SC-16 | 独立消费者按原对象 ACL 搜索并读取修后正文，以业务规则题核对采用；未授权正文仍拒绝，无关事实题与既有 WebUI Wiki 主路径可用；记录维护步骤与人工确认点，不以文件保存代替使用证明 |
+| SC-17 | 按完整有效写权集合验首次／扩权／失权重授与合法兼岗；系统运维包不自动获得 Wiki，额外获授的 Explorer 不因称呼被拒；不改变既有单钥合同 |
+
+最低充分档 **lean**，复用既有 named volume；小批量创建两个目录及相邻同名前缀、独立正文／ACL／拒绝消费者身份，测后清理专属夹具。最低水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不做万表造数。后续先 Day-0 正反成交与故障恢复，再补完整矩阵；SC-11／16 的 WebUI 回归须真实前台浏览器＋即时计时，与 API 分列。新增 SC 尚未执行、测试台仍 NOT RUN；本次不更新测试台或产生跑次。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；暂不开发 |

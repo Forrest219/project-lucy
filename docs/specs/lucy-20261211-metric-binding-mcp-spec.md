@@ -14,6 +14,15 @@
 | 实施主体 | Lucy：独立只读静态巡检器 `webui/server/metric-checks.ts` + `webui/server/proxy/` 旁路只读工具（`lucy_metric_search` / `lucy_metric_read`）。不改 `lucy_query` 协议与 KTX 源码 |
 | 授权边界 | 2026-12-11 委托人授权启动 Wave 2 落地开发（S3），在独立分支 `feat/v0.50-metric-catalog` 实施验证、禁止合入 `lucy-v0.41` |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「第一性原理：主路径可用性优先」；[`webui/config/data-qa-instructions.md`](../../webui/config/data-qa-instructions.md) `[C1a]/[C4]` |
+| 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |
+| 本次优化批次 | P0 关联基线；增量以 REQ-0253 为准 |
+
+
+## v0.45 职责分授后继合同（2026-12-12）
+
+本条 `v0.42.0` 基础范围、S3 状态、原授权及 MC-G 差异编号继续以原合同为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
+
+后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本次不做运行实现或 UAT。
 
 ## 0.42 范围与证据边界（2026-12-12）
 

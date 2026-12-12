@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0179` |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S1 |
-| 目标版本 | — |
+| 阶段 | S0（同步配对Spec头部；既有草稿阶段不因本次文档优化进阶） |
+| 目标版本 | v0.45.0（本次优化计划标签） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。委托人 2026-12-03：先完成 Spec 套件评审，**暂不开发**。本条**未入活跃池主表**；**不是** REQ-0182 子波。Batch 3（2026-12-03）登记。 |
 
 ## 来源与背景
@@ -34,3 +34,7 @@
 - [Spec](../../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [Plan](../../plans/lucy-20261203-mcp-initialize-current-identity-plan.md)
 - [UAT](../../qa/uat/suites/mcp-initialize-current-identity/suite.md)
 - 相关（非本条出口）：[REQ-0135 Visible Scope 摘要](REQ-0135-visible-scope-summary-and-long-followup-wall.md)；Proxy 指引机制见 `webui/docs/07-mcp-auth-proxy-spec.md` §4.4
+
+## 2026-12-12 套件优化
+
+按委托人批准纳入[MCP P0／P1套件优化](../../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)，本次仅修订Spec／Plan并标记v0.45.0计划；Spec头部仍为S0，终稿与运行开发授权不由本次文档授权代替，未执行UAT。原历史记录只说明当时范围。

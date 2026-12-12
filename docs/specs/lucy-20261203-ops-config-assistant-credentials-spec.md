@@ -4,7 +4,10 @@
 |---|---|
 | 文档名称 | 配置助手 C3：凭证面 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-A |
+| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -16,7 +19,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | **v0.1-draft。仅登记与起草，供评审。未终稿确权；未获开发授权；禁止改运行代码。** UAT：NOT RUN。≠ 可上线 |
+| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0178](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -26,7 +29,7 @@
 
 - 层级：功能合同
 - 本条承诺：配置助手经 MCP 管理 Agent 绑定／启停／个人行限制，以及 Token 签发／续期／吊销；门禁与首次写权转换与 REQ-0161／0170 一致。
-- 本条出口：SC-01–SC-12。
+- 本条出口：SC-01–SC-12（原义保留）及本轮 SC-13–SC-17；均为后续验收设计，本次不执行。
 - 不在本条出口：登录账户（`lucy_ops_admin_apply`）；Role 字段编辑（C2）；Wiki／语义内容写。
 - 上线关系：本条收口不表示可上线。仅当 C1a、C1b、C2、C3 各自功能合同收口且测试台均为 PASS，方可宣称完整配置助手就绪；C1b 仍阻塞时不得宣称，其他波不得替代。
 
@@ -37,8 +40,8 @@
 | 项 | 合同 |
 |---|---|
 | 等价 | `/api/admin/agents`、详情绑定／启停／个人行限制 |
-| 窄绑定 | 仅数据面窄包：持 grant 的配置助手可提交 |
-| 高危绑定 | 绑定全启用表等价宽包或控制面写授权：仅 Admin |
+| 窄绑定 | 仅数据面窄包，且目标 Agent、候选完整角色集、操作均在明确委托上限内：持完整 grant 的配置助手可预演／提交；不能只凭 Ops 标签或本工具可见性放行 |
+| 高危绑定 | 绑定全启用表等价宽包或控制面写授权：本 MCP 工具拒绝，给所有者既有 WebUI 治理路径；站点 Admin 标签不产生高危 MCP 例外 |
 | 校验 | 共同提交窗口；过渡期允许 data+ops 同 Agent |
 
 ### 1.2 `lucy_ops_token_issue`
@@ -46,8 +49,8 @@
 | 项 | 合同 |
 |---|---|
 | 等价 | `/api/admin/tokens`、`/api/admin/agents/:userId/tokens` |
-| 普通问数 Token | 对无控制面写、非宽包的 Agent：Ops 级配置助手可签发／续期／吊销（与 REQ-0170 Ops 合同对齐） |
-| 高危 Token | 控制面写或宽包 Agent：仅 Admin；运维得 `OWNER_REQUIRED` 类拒绝、无明文 |
+| 普通问数 Token | 对无控制面写、非宽包且在明确委托目标集内的 Agent：按逐动作 grant 签发／续期／吊销；不能因管理一名 Agent 就取得所有 Agent 凭据 |
+| 高危 Token | 控制面写或宽包 Agent：本 MCP 工具返回 `OWNER_REQUIRED` 类拒绝、无明文；由所有者经既有 WebUI 凭据入口处理，不新增 Admin 专用 MCP 通道 |
 | 明文 | 仅签发响应交付一次；日志／UAT／仓库禁止落明文 |
 | 首次写权 | 从无控制面写到可写：旧 Token 须已持久吊销后再授；扩权复核规则引用 REQ-0170 §3.4／[REQ-0161 §5.2／§5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)（等价摘要不得替代该节完整不变量） |
 
@@ -71,7 +74,9 @@
 ## 3. 核心流程（伪代码）
 
 ```text
-解析 grant → 窄绑／高危绑／token_issue 门禁（REQ-0170 Admin 高危）
+解析完整 grant／委托目标与动作 → 独立只读查询不得签发或写入
+重读目标 Agent 完整角色集：高危绑定／凭据 → MCP 拒绝并转所有者既有 WebUI
+普通窄包且在委托上限内 → 逐动作授权（issue／renew／revoke 不互相推导）
 preview → commit（plan_id／confirm_digest／idempotency_key，沿用 L25-16）
 Token 写入：重读 ACL 共享窗口 → 按 §5.2.1 三组判定首次／扩权／失权重授
 首次／失权重授：旧 Token 持久吊销后重签；扩权：所有者复核、原单钥仍可用
@@ -106,8 +111,70 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 
 New terms: None（「配置助手」「授权角色」「站点角色」沿用 §4.17；工具 ID、Agent id、错误码做翻译防御）。
 
+
+## 7. v0.45.0／P1-A 文档优化合同
+
+### 7.1 四类核心用户与 Before／After
+
+依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。本条仅凭证与 Agent 生命周期，不吞 C2 Role 编辑或所有者账户治理。
+
+| 核心用户／场景 | Before：原设计差集 | After：可核对的承诺 |
+|---|---|---|
+| 数据部门 Ops 王五；OPS-02、STORY-04／05 | 普通问数 Token 与高危 Token 仅按 Admin/Ops 描述，委托目标和动作不清 | 对明确委托的普通窄包 Agent 分别授绑定／启停／issue／renew／revoke；不自动有全实例凭据管理权，SC-13／14 |
+| Explorer 赵六；EXP-04、STORY-02／05 | 人员交接与凭据失效可能被混同为“用户不能问数” | 合法新凭据可初始化并完成原业务任务，旧身份撤权按合同拒绝；其他人的问数仍可用，SC-15 |
+| 系统运维李四；STORY-01／06 | 安装巡检可能被误认为可签发任意 Token | 技术运维包不默认取得凭据明文或 Agent 绑定写；故障恢复不临时扩大权限，SC-14／17 |
+| CIO 张三；CIO-03／04 | Admin 字样可能被当成专用高危 MCP 签发通道 | 控制面写／全启用表等高危绑定和凭据交所有者既有 WebUI；账户停用与 MCP 撤权分别核对，SC-14／15 |
+
+### 7.2 最小委托、只读与凭据安全顺序
+
+1. 独立只读能力只返回获授 Agent 的脱敏绑定／启停／凭据元数据，不返回 Token 明文、完整 hash、不可见 Role／grant 或写确认；与各写动作分授。当前工具名保留身份，目标标准名依总纲冻结，本轮不切名。
+2. 普通委托沿 [REQ-0177 §8.2.1](lucy-20261203-ops-config-assistant-access-governance-spec.md) 消费 REQ-0251 同一 `admins.yaml`／`duty_policy.mcp_delegations` 权威扩展及 Owner 创建／撤销动作，均为**待实现合同**，不声称已有委托页面功能。C3 只特化目标 Agent／可创建的规范 ID 范围、可绑定的完整 Role 集与个人行模板／参数上限；issuer account_uid、显式 delegate_agent_id、可选 subject_account_uid、完整 capability/action/view、scope、有效期和 revision 沿同一 Schema，不另存第二份。不得从请求、同名账户或 `delegated_from` 推导委托，不能签超出目标合法授权的凭据；issue、renew、revoke、启停及绑定分别验动作，不能由一项推出其余项。每次同时满足受托 Agent 自身完整 ops grant 与当前委托，缺任一则不写。
+3. 预演及共同提交窗口内都重读目标 Agent **完整**已提交／候选角色集；高危宽包／控制面写及等效绑定，MCP 拒绝并给 Owner WebUI 下一步，即使调用者自称 Admin 也不放行。停用、删除等可等效吊销／恢复高危 Agent 的动作沿既有所有者门禁，不绕到普通生命周期接口。
+4. 预演不创建凭据、不交明文；确认绑定目标、动作、候选角色／行限制、委托与授权版本。提交先权威复核，再复用0161共同提交／恢复记录。仅在持久终态与运行确认完成后，**签发成功响应**交付一次明文；回包丢失后的重放只回原脱敏回执及下一步，不回显／重生 Token。需要新凭据时须按既有合法吊销／签发入口处理，不用同幂等键制造第二把钥匙。
+5. 首次获写／扩权／失权重授、共享 Role 多 Agent、两种并发顺序及失败／重启完全继承0161 §5.2／§5.2.1；本优化不重写、不降格。账号、Agent、Token 是分别核对的撤权对象；停用 WebUI 账号不能叙事为已吊销所有 MCP Token，历史已交付数据也不能追回。
+
+```text
+read: authorize target projection -> sanitized metadata only
+preview: load live delegation/complete target Roles -> classify ordinary vs high-risk
+if high-risk or outside action/target ceiling: reject -> existing Owner WebUI
+bind action+target+candidate+authority versions; no credential in preview
+commit in existing shared window: re-read all -> apply 0161 transition/recovery ordering
+if not durable/runtime-confirmed: no credential plaintext; return truthful recovery state
+first successful issue response: deliver plaintext once; replay: sanitized receipt only
+verify revoked old identity rejected and independent legitimate consumer still succeeds
+```
+
+#### 7.2.1 Owner 准备委托与 C3 消费边界
+
+Owner 经 REQ-0177 §8.2.1 定义的固定账户管理路由创建／撤销委托，使用 REQ-0251 的可信 registry route/action 治理支路、原 Owner 认证及同文件代次／安全写网关；空 duty 的合法 Owner 不被普通职责门禁锁住，请求字段与 MCP 调用不能选择这条支路。委托不会自动创建人／Agent 绑定或 Token，Explorer 没有站点账户时 subject_account_uid 可缺省。C3 的 scope 必须明确目标 Agent、候选**完整** Role 集、个人行限制模板／参数上限；不能以获准一个 Role 推出可拼接任意其他 Role。Owner 确认委托持久化及运行终态后，显式受托且已获完整 ops grant 的 Agent 才能管理获授普通目标；撤销使旧计划失效，但不等于吊销该 Agent 全部业务 Token。
+
+#### 7.2.2 原 SC-06–08 的高危正向入口
+
+保留三组写权转换的原判据，明确验证入口，不能为通过旧 SC 增加高危 MCP 后门：
+
+| 原验收 | 正向执行入口及证据 | 同窗 MCP 负控 |
+|---|---|---|
+| SC-06 首次获写／失权重授 | 真实 Owner 通过既有 WebUI 的 Role／Agent／Token 高危治理入口，按0161共同提交先持久吊销旧 Token、确认写权并显式重签；新凭据按原授权验活 | C3 MCP 不得授予控制面写／宽包或替高危目标签发，既有／新会话也无 Admin 例外 |
+| SC-07 已有写权扩权 | Owner 通过同一既有 WebUI 高危入口复核，原有效单钥继续合法且不重复整钥吊销 | MCP 高危操作仍拒绝，不能借“扩权而非首次”放行 |
+| SC-08 共享 Role／两种并发／失败重启 | Owner WebUI 写入与普通 MCP 读／写对照并发，沿0161同一恢复围栏保存原判据和终态；未确认写权不交付明文 | 高危 C3 调用全程为拒绝负控，普通委托内目标独立完成合法生命周期操作 |
+
+因此 C3 MCP 正向只管理委托内的普通窄包目标；高危正向是既有 Owner WebUI 的兼容回归，不由普通受托 Agent 执行。后续必须前台浏览器计时与 API 分列，并以原身份纯 MCP 验活；本次不执行。
+
+### 7.3 SC 增量与后续验证设计（本次不执行）
+
+| ID | 可打假的判据 |
+|---|---|
+| SC-13 | Owner 通过0177 §8.2.1／0251单源可信入口创建委托，显式受托 Agent 同时具完整 ops grant 后，普通目标正向预演／提交成交；无站点账户的 Explorer 不因缺 subject_account_uid 被拒。仅元数据读不能签发／吊销，issue 不推导其他动作；无委托、无 ops grant 或目标 A 委托管理 B 均拒绝 |
+| SC-14 | 目标完整角色集含宽包或控制面写时，各高危等效绑定／启停／删除／凭据操作由 MCP 拒绝、无明文／写入；给合法 Owner WebUI 下一步并证明该既有路径可用；Ops/Admin 标签不能成为 MCP 例外 |
+| SC-15 | 交接场景分别核对账户与 MCP 凭据；吊销后旧身份既有／新调用按原合同拒绝，合法新身份可初始化并完成原范围任务，其他人同窗仍可用；不声称追回已交付数据 |
+| SC-16 | 撤委托／目标扩为高危发生在预演后时提交拒绝；真实进程持久化／运行确认／重启和回包丢失故障不提前交明文；同键重放不重生／回显 Token，同键异参拒绝；恢复后合法签发按原协议成交 |
+| SC-17 | 同人兼岗／分人、Explorer 额外授权与单钥共存均沿实际 grant；系统运维包不默认签凭据。SC-06–08 的首次／扩权／失权重授、完整写权全集、共享 Role 与恢复围栏按 §7.2.2 的 Owner WebUI 正向＋高危 MCP 负控证明，不增加高危 MCP 例外 |
+
+最低充分档 **lean**，复用既有卷；专属普通窄包、宽包／控制面写、读者与委托管理者及两种并发顺序夹具。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)；不重灌数据。后续先 Day-0 新凭据合法问数、旧凭据撤权和一次故障恢复，再补全矩阵；SC-09 的 Agent／Token 既有页回归须真实前台浏览器＋即时计时，与 API 分列。证据全程无明文，实际签发／吊销和 UAT 本次均禁止执行，测试台仍 NOT RUN。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；暂不开发。Batch 3：首次写权／SC-08 钉 0161 §5.2.1 |

@@ -4,7 +4,10 @@
 |---|---|
 | 文档名称 | 配置助手 C1b：语义发布 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-A |
+| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -16,7 +19,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | **v0.1-draft。仅登记与起草，供评审。未终稿确权；未获开发授权；禁止改运行代码。** **开发前置未满足**（见 §3）。UAT：NOT RUN。≠ 可上线 |
+| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；发布 MCP 开发前置仍须独立关闭；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0176](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -27,7 +30,7 @@
 
 - 层级：功能合同
 - 本条承诺：配置助手经 MCP 执行语义资产批量发布／索引（整批阻断），审计与批次交接符合 D8。
-- 本条出口：SC-01–SC-10（前置满足后方可开发与验收）。
+- 本条出口：SC-01–SC-10（原义保留）及本轮 SC-11–SC-14；前置满足并另获授权后方可开发与验收，本次不执行。
 - 不在本条出口：单表 `source_import`（已有）；Wiki；角色／Token；在阻塞未解时开工。
 - 上线关系：本条收口不表示可上线。前置未满足时不得开工或宣称交付。
 
@@ -48,8 +51,8 @@
 
 同时满足前 **不得** 进入实现：
 
-1. L25-11 独立审阅结论不再为「退回」（B01／H01–H05 关闭并复审通过）；  
-2. G30／G31 按 L25-16 现行定义关闭；  
+1. 复用 [L25-11 现行已关闭功能合同](lucy-20261020-v2p5-semantic-batch-operations-spec.md) 的 FC-01–FC-32；其 G30 已收口为「校验只产报告，不产可发布计划」，**不打开 W-B**。旧审阅退回不是现值，不能据此重开已关闭的 L25-11；须另证明本 MCP 消费路径具备合法 staged 批次与计划，禁止从 check 报告虚构 `validationId`；
+2. W-B 与 G31 及其发布消费边界仍按 L25-16 现行定义逐项提交关闭证据；L25-11 的 G30 收口不代替该检查，也不自动解锁 W-B；
 3. D8 合同在发布消费路径可测；  
 4. 本条终稿确权＋委托人开发授权。
 
@@ -107,8 +110,56 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 
 New terms: None（语义发布、配置助手、批次沿用既有术语；工具 ID、planDigest 做翻译防御）。
 
+
+## 9. v0.45.0／P1-A 文档优化合同
+
+### 9.1 四类核心用户与 Before／After
+
+依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。仅补齐一次业务规则变更的发布消费闭环，不把本条扩为自动建模、独立 reindex 或全量 OPS。
+
+| 核心用户／场景 | Before：原设计差集 | After：可核对的承诺 |
+|---|---|---|
+| 数据部门 Ops 王五；OPS-02、STORY-03 | 原文把 L25-11 旧退回当当前阻塞，且只列发布工具步骤 | 读取现行依赖事实；针对一次变更列资产、责任、计划来源、持久终态、生效与复验，SC-11／12 |
+| Explorer 赵六；EXP-03／04、STORY-02／07 | 文件落盘与新口径采用容易混成成功 | 原合法身份查到合同确认的新口径，或得到诚实失败与同入口重试；不以旧数冒充新口径，SC-13 |
+| 系统运维李四；STORY-01／06 | 为排发布故障可能被要求取得业务写权 | 获授技术状态可定位持久化／索引／装载阶段，业务正文与高危动作仍分授；不新增宿主机操作，SC-12／14 |
+| CIO 张三；CIO-03、STORY-04 | 建批／消费与高危发权责任容易被“助手”概念覆盖 | 所有者明确授发布范围；建批与消费独立归因，权限无拼接；SC-11／14 |
+
+### 9.2 依赖现值与维护闭环
+
+[L25-11 头部及 G30](lucy-20261020-v2p5-semantic-batch-operations-spec.md)现值为已关闭，出口 FC-01–FC-32；校验只产报告、不产可发布计划，且不打开 W-B。本条不恢复旧退回结论，不重开其已关闭功能。W-B、G31 与 D8 的合法消费证据和本条终稿／开发授权仍须独立齐备；G31 的具体结论以 L25-16 现行条目核对，不由本稿宣布已关闭。`check`／校验报告永远不是 staged plan，本条不自动新增“从报告造发布批次”的能力。
+
+| 本次维护事实 | 责任人／权威依据 | 成功与失败的可核对结果 |
+|---|---|---|
+| 需要改什么 | 王五确认业务问题与必要语义／规程／验证题；业务责任人确认含义 | 只列实际关联资产与待确认项；影响未明时如实披露，不承诺自动找全全部依赖 |
+| 发布什么 | 已合法创建的 staged 批次及完整确认影响集；D8 分授权消费 | 计划绑定 instance、batch、actor／consumer、完整影响集与内容／前像摘要；缺失／陈旧要求重新建立合法计划 |
+| 谁能提交 | 服务端最新完整 grant 与 Owner 管理的高危授权；不以站点标签代替 Agent 权限 | 每目标完整 grant，建批者不能冒充消费者；授权不足无业务写入并给原合法入口下一步 |
+| 哪一步已完成 | 既有发布协调器的持久终态、索引／装载确认 | 保存、发布、运行确认分列；整批失败沿既有回滚／待恢复合同，不假报已采用 |
+| 如何验修复 | 原获授问数身份及独立参考结果，系统运维只承担获授技术诊断 | 新规则题与无关题分别核对；原权限边界和原查询主路径仍可用 |
+
+```text
+verify current L25-11/W-B/G31/D8 prerequisites and independent authorization
+load staged batch/instance and complete confirmed plan; never convert check report to plan
+preview: validate producer/consumer grants separately -> bind planDigest and before-image
+commit under existing coordinator: re-read authority/plan/batch -> reject stale or forbidden
+publish complete confirmed set without outer duplicate lock -> persist final/runtime outcome
+if unconfirmed: report truthful pending/recovery; do not claim new caliber is adopted
+recover/replay under existing idempotency -> verify original authorized query plus independent oracle
+```
+
+### 9.3 SC 增量与后续验证设计（本次不执行）
+
+| ID | 可打假的判据 |
+|---|---|
+| SC-11 | L25-11 现行关闭证据不被改回退回；check 报告、伪造 validationId、错 instance／消费者与缺失 staged 计划均不能执行发布；合法批次经独立授权与 D8 交接能完成预演／提交 |
+| SC-12 | 单次规则修改有完整资产／责任／预演／生效回执；在真实进程分别注入写入、索引、运行确认与回执丢失故障，阶段诚实披露、沿既有整批恢复合同处理，无半发布成功或重复提交效果 |
+| SC-13 | 原身份纯 MCP 在发布确认后核对新规则及独立参考值；受影响暂不可用时有同入口恢复，恢复后原请求成交；无关合法问题同窗可用；维护人工步骤与确认点实记，不把 API 成功当答案正确 |
+| SC-14 | 仅系统运维身份不能发布或读未授业务正文；明确获授发布的兼岗／Explorer 身份合法成交；跨 grant 拼接、提交前撤权拒绝且无业务提升；高危发权仍走所有者既有 WebUI |
+
+最低充分档 **lean**，复用已有卷；专属小批量两表、一个业务规则改动、合法 staged 批次与独立消费者，既有卷不清空。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 计划负控／整批正控／失败恢复，再补全部 SC。现有范围为纯 MCP，默认不强制浏览器；若扩大用户可见 WebUI 先修合同与前台计时。发布 MCP 前置未齐不实现；本次不启动夹具、不执行 UAT，测试台保持 NOT RUN，已有合法治理入口继续保留。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿；显式阻塞；暂不开发 |

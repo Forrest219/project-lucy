@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0174` |
 | 类型 | 概念 |
 | 优先级 | P0（0.40 架构盘点建议） |
-| 阶段 | S0（无独立 Spec，按 v1.5 字典记 S0） |
-| 目标版本 | — |
-| 授权边界 | 候选登记，待立项评审 |
+| 阶段 | S1｜草案，终稿未确权 |
+| 目标版本 | v0.45.0（计划标签） |
+| 授权边界 | 2026-12-12 委托人授权 P0／P1 文档优化；本次不做实现、不做 UAT；未获本功能运行开发授权 |
 
 ## 背景与方向
 
@@ -23,3 +23,7 @@ REQ-0171 T10 覆盖权限存储迁移与回退，语义整批恢复单列于 REQ
 [REQ-0171](REQ-0171-control-data-plane-decoupling.md) · [存储准备](../../specs/lucy-20261120-storage-readiness-spec.md) · [升级候选安全状态契约](../../specs/lucy-20261025-v0p25-upgrade-candidate-verification-spec.md)
 
 [常青需求池](../README.md)
+
+## 2026-12-12 套件优化现值
+
+本条已形成独立 [Spec](../../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md)／[Plan](../../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md)，阶段 S1；计划版本 v0.45.0，批次 P1-C。原观察及证据保留，现行合同以该 Spec 为准；未执行运行实现或 UAT。

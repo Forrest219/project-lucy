@@ -2,18 +2,21 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 发布取证 Spec / **v0.1-draft** |
-| 日期 / 目标版本 | 2026-11-18／产品线 `0.30.0` |
+| 文档类型 / 版本 | 发布取证 Spec / **v0.2-draft** |
+| 日期 / 目标版本 | 2026-11-18 起草；2026-12-12 设计优化／`v0.45.0`（计划） |
 | 功能编号 / 优先级 | **P1-52**／REQ-030-073／**P1**（发布取证；不入核心分母） |
-| 台账号 | 无。挂现行 `0.30` 执行总账，不占用 v0.25 登记册 |
+| 台账号 | 无；需求身份为常青池 REQ-030-073 |
 | 阶段 | S1 |
-| 状态 | **S1｜v0.1-draft。仅登记与起草发布取证方案，评审前不开发、不执行 UAT。正式升级可靠性门禁在候选镜像生成后绑定同一 digest、Chart/values、N-1 数据与运行配置；A 层原生 amd64 容器数据与资源压力、B 层标准 K8s 持续升级为每个候选必跑，C 层客户隔离预演按验证边界触发；镜像前预检不替代镜像后验收。终稿未确权；未获开发授权；未授权不改运行代码、CI、门禁脚本与测试台；测试台 not_registered；不入核心分母；收口终态＝`X_REL`（非 S5）；≠ 可上线** |
+| 状态 | S1｜v0.2-draft；发布取证草案。2026-12-12 仅优化计划与验收设计；按声明部署路径确定适用层，K8s 层只对声明支持该路径的制品必做。终稿未确权，未获运行开发或执行授权；未构建、未升级、未执行 UAT；测试台尚未登记。原历史证据不变，不主张可发布 |
 | 决策来源 | 2026-11-18 委托人认可：①门禁绑定客户 digest 等基准线；②考虑客户侧数据量，不能只做小样本；③难以复制客户 K8s 时采用环境等价折中；④正式检测在候选镜像生成后执行，预检提前但不替代；⑤本轮只生成 Spec／Plan，评审前不进入开发和 UAT |
 | 需求来源 | 客户站点升级 Lucy 0.30.0（`abb389133356`）后 readiness 持续超时、入口 502／503 并回滚；错题 [2026-11-17-k8s-upgrade-event-loop-readiness-timeout](../lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md) |
 | 实施主体 | 候选镜像发布链、升级可靠性测量与证据验证器、标准 K8s 升级台、客户环境画像与交付门禁。**不在本条修改 WebUI 业务运行时、KTX 源码或放宽 Helm 探针** |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「功能闭口与发布取证」「新增 Spec / Plan 的落盘清单」「第一性原理：主路径可用性优先」；[`AGENTS.md`](../../AGENTS.md)「部署方式与版本制品解耦」 |
 | 与既有 Spec 的关系 | 复用 [P1-39 慢盘冷启动](lucy-20261117-cold-start-audit-scan-spec.md)、[P1-47 满量重建探针预算](lucy-20261118-rebuild-probe-budget-spec.md)、[P1-13 发版性能基线](lucy-20261113-release-perf-baseline-gate-spec.md) 和既有 H3/H4；本条只定义它们在候选发布上的组合、身份绑定与失败关闭，不改写各功能合同或其 PASS／FAIL |
 | 实施计划 | [`docs/plans/lucy-20261118-customer-upgrade-reliability-gate-plan.md`](../plans/lucy-20261118-customer-upgrade-reliability-gate-plan.md) |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-C |
+| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
 
 ### Changelog
 
@@ -24,8 +27,8 @@
 ## 闭口层级
 
 - 层级：发布取证
-- 本条承诺：任一声称可交付的 Lucy 客户候选镜像，都必须在生成后以同一 digest、最终 Chart/values、明确的 N-1 持久化状态和实际交付配置通过 A 层应用／数据压力与 B 层标准 K8s 持续升级；任一指定客户的「可升级」结论，还必须证明其参数落在已验证边界内，或取得该客户隔离预演的通过证据。必做证据缺失、失败、过期、身份不符或含未关闭必做缺口时，发布结论失败关闭。
-- 本条出口：SC-01–SC-18。证据包括候选身份、客户／合成数据画像、故障注入实况、全程原始样本、K8s 状态、主路径结果、验证边界判定、聚合 verdict 与最终归档身份。
+- 本条承诺：任一声称可交付的 Lucy 客户候选镜像，都必须在生成后绑定同一 digest、实际路径的最终制品／配置、明确的 N-1 持久化状态，通过 A 层应用／数据压力及声明路径的适用部署层；B 层标准 K8s 持续升级仅对声明 K8s 支持的制品必做；任一指定客户的「可升级」结论，还必须证明其参数落在已验证边界内，或取得该客户隔离预演的通过证据。必做证据缺失、失败、过期、身份不符或含未关闭必做缺口时，发布结论失败关闭。
+- 本条出口：SC-01–SC-22（SC-19–22为本轮尚未执行的设计增量）。证据包括候选身份、客户／合成数据画像、故障注入实况、全程原始样本、K8s 状态、主路径结果、验证边界判定、聚合 verdict 与最终归档身份。
 - 不在本条出口：各模块自身的功能正确性；修复同步 SQLite、推断重建或其他业务代码；完整复制客户 K8s；客户生产升级本身；真实外部数据库的业务查询正确性；任何既有事故条目的关闭。
 - 上线关系：本条通过不表示各模块无问题
 
@@ -110,9 +113,9 @@ New terms:
 | 编号 | 决策 | 草案裁定 |
 |---|---|---|
 | D1 | 检测时机 | 源码预检在构建前；A/B 正式门禁在候选镜像生成后；通过后才 promote 同一 digest |
-| D2 | 候选身份 | A/B/C、聚合 verdict、最终镜像与离线包共同绑定 digest、完整提交、Chart/values 摘要、KTX 版本、N-1 身份、夹具和实际运行配置 |
+| D2 | 候选身份 | 适用 A/B/C、聚合 verdict、最终镜像与离线包共同绑定声明路径、digest、完整提交、适用 Chart/values 或对应配置摘要、KTX 版本、N-1 身份、夹具和实际运行配置 |
 | D3 | A 层 | 原生 linux/amd64 容器，真实 entrypoint／HTTP／SQLite；每个客户候选必跑 |
-| D4 | B 层 | 供应方维护一种标准 kind 或受保护 K3s 合同台；使用同一候选 digest 和同档 N-1 数据，不从源码另建被测镜像；每个客户候选必跑 |
+| D4 | B 层 | 供应方维护一种标准 kind 或受保护 K3s 合同台；使用同一候选 digest 和同档 N-1 数据，不从源码另建被测镜像；声明 K8s 支持的客户候选必跑，其他路径记录不适用及理由 |
 | D5 | C 层 | 仅当客户参数超出验证边界、使用无法等价的存储／自定义编排，或指定客户直接升级结论需要现场证据时，在客户隔离命名空间预演 |
 | D6 | 数据等价 | 首选受控脱敏快照；否则按客户最大已知规模生成统计等价数据。必须包含主表、子表、索引、派生状态和长尾分布，禁止只灌 `access_log` |
 | D7 | 配置等价 | 默认交付配置和实际交付 values 分别判定；`LUCY_INFERRED_MAINTAINER=off` 等缓解结果只能证明该精确配置，不能证明默认配置 |
@@ -148,7 +151,7 @@ New terms:
 
 A 层不需要 K8s 即可发现本次事故的同步阻塞；但不能单独证明 Ready 摘端点和 Service 行为。
 
-### 4.3 B 层：标准 K8s 持续升级
+### 4.3 B 层：标准 K8s 持续升级（仅声明 K8s 路径时适用）
 
 标准台只负责通用编排合同，不追求复制客户 CNI／Ingress 品牌：
 
@@ -220,8 +223,10 @@ candidate:
   imageDigest: sha256:...
   gitSha: 40-hex
   ktxVersion: string
-  chartDigest: sha256:...
-  valuesDigest: sha256:...
+  deliveryPath: declared_supported_path
+  pathContract: versioned-reference
+  chartDigest: sha256:... | not_applicable
+  valuesDigest: sha256:... | not_applicable
   deliveredConfigDigest: sha256:...
 baseline:
   imageDigest: sha256:...
@@ -235,7 +240,7 @@ resources:
   faultInjectionProof: object
 runs:
   A: scenarioResults
-  B: scenarioResults
+  B: scenarioResults | not_applicable_with_contract_and_reason
   C: scenarioResults | not_required | required_missing
 customerDecision: within_envelope | outside_envelope | unknown | not_applicable
 samples:
@@ -258,10 +263,14 @@ function certifyCustomerUpgrade(request):
                             request.n1, request.deliveredConfig)
 
   a = runLayerA(identity, request.profile, request.envelope)
-  b = runLayerB(identity, request.profile)        # 同一 digest；禁止另建 N 镜像
+  path = requireDeclaredSupportedDeliveryPath(request)
+  requiredLayers = requiredLayersFor(path)
+  b = runLayerB(identity, request.profile) if path.requiresK8s \
+      else notApplicable(path.contract, reason="not_k8s_delivery")
+  # 适用B仍用同一digest；不得另建N镜像或让不适用假装PASS
   decision = classifyCustomer(request.profile, request.envelope)
 
-  if decision == outside_envelope and not coveredByExpandedAB(a, b, request):
+  if decision == outside_envelope and not coveredByExpandedRequiredLayers(a, b, request, requiredLayers):
     c = requireCustomerIsolatedRun(identity, request.profile)
   else if decision == unknown and requestsSpecificCustomerClaim(request):
     c = requireCustomerIsolatedRun(identity, request.profile)
@@ -269,7 +278,7 @@ function certifyCustomerUpgrade(request):
     c = notRequired()
 
   evidence = assembleAndVerify(identity, a, b, c, decision,
-                               rawSamples=true, thresholds=specVersion)
+                               rawSamples=true, requiredLayers=requiredLayers, thresholds=specVersion)
   if identityChangedAfterFreeze(identity) or evidenceExpired(evidence):
     return BLOCKED("evidence_invalid")
   if anyRequiredMissingOrNotCleanPass(evidence):
@@ -291,13 +300,13 @@ function certifyCustomerUpgrade(request):
 | 编号 | 承诺 | 打假方式 |
 |---|---|---|
 | SC-01 | 构建前预检与构建后正式证据分离；只有后者能进入发布 verdict | 用只有源码预检通过的候选验证仍为 blocked |
-| SC-02 | A/B/聚合/最终包绑定同一 digest、提交、Chart/values、KTX、N-1 和交付配置 | 替换任一字段必须失败 |
+| SC-02 | 适用 A/B/聚合/最终包绑定同一 digest、提交、适用 Chart/values 或对应路径配置、KTX、N-1 和交付配置 | 替换任一字段必须失败 |
 | SC-03 | A 在原生 amd64、真实镜像／entrypoint／HTTP／SQLite 上运行 | arm64、QEMU 替代或 mock 不能判正式 PASS |
 | SC-04 | 数据夹具达到画像下限，包含主表、子表、索引、派生状态与长尾 | 只灌 `access_log`、缩小行数或空子表不得判完整 PASS |
 | SC-05 | 限速、冷缓存和 CPU 限制先生效证明；N-1 对照通过，坏构建被拦 | 关闭限速或放入已知坏实现，判定器必须失败 |
 | SC-06 | A 覆盖首次升级、重启、清缓存、后台重建并发和实际交付配置 | 缺任一场景即 blocked；暂停组不替代默认组 |
 | SC-07 | B 使用同一候选 digest 做真实 N-1→N，不另建被测镜像 | 尝试使用另建 `ci-n` 或 imageID 不符必须失败 |
-| SC-08 | B 全程记录容器探针、K8s、Service/Ingress 和原始状态码／耗时 | 只有最终 Ready 或一次 health 200 不得通过 |
+| SC-08 | K8s 路径适用时，B 全程记录容器探针、K8s、Service/Ingress 和原始状态码／耗时 | 只有最终 Ready 或一次 health 200 不得通过 |
 | SC-09 | §6 SLO 全量判定，含 readyz 3 秒零容忍、Ready 稳定和非预期 5xx | 注入一次超时／摘端点／5xx 必须失败 |
 | SC-10 | 合法管理员与纯 MCP 主路径在约束生效后仍可用 | 只验证拦截或健康，不跑主路径不得通过 |
 | SC-11 | within／outside／unknown／invalid 四分支与 C 触发正确 | 四组夹具；unknown 不得冒充 within |
@@ -360,3 +369,48 @@ function certifyCustomerUpgrade(request):
 | 索引 | 由本轮后续写入 `docs/README.md` 与 `docs/plans/README.md` |
 | 测试台 | not_registered；评审前不开发、不执行 UAT |
 | 新命令／CI job | 目前仅草案，未创建；授权实施时按 SC-17 登记 |
+
+## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
+
+> 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
+
+**增量边界：** 优化仍为 S1 的发布取证草案。仅安排 v0.45.0 候选的路径适用性、原身份升级与恢复证据，不把发布验证塞回各功能合同，不改变已收口 P1-53／54，也不新增客户部署支持。
+
+### Before / After 与四类用户故事
+
+| Before：当前不足 | After：后续可观察行为 |
+|---|---|
+| 原稿以标准 K8s A／B 分层描述所有候选，容易被解释为产品必须依赖 K8s；镜像、Chart、产品版本与原身份／数据保留若未绑定，单独健康通过不足以说明可升级。 | 按当次声明的部署路径派生必做证据，绑定同一候选制品与 N-1 安全／持久状态；升级、回退、原凭据与真实任务分别有证，未声明路径不继承其他路径PASS。 |
+
+| 核心用户 | 本条承接的故事 | 后续应取得的证据 |
+|---|---|---|
+| CIO | 以制品与路径证据判断是否放行，不用功能绿灯代替 | 身份、权限与缺口可追溯 |
+| 系统运维 | 按适用契约核对依赖、端口、卷和恢复步骤 | 维护窗口、前后状态及演练 |
+| 数据部门 Ops | 升级后用原口径和原身份完成核对，不接管主机部署 | 指定问题的独立参考结果 |
+| Explorer | 客户端原凭据可用、原合法任务继续且越权仍拒绝 | 升级前后同任务业务对照 |
+
+### 本次增量的规范顺序
+
+1. 部署方式按企业环境选择。A为共同应用／持久状态风险；B的K8s检查仅对本次声明支持的K8s交付制品必做；不选K8s时按适用契约给出N/A及理由，不伪造B PASS。新增其他交付支持必须另立契约与授权。
+2. 产品版本、镜像digest、Chart／配置和交付包修订号分别绑定；同产品不同部署路径分别记录支持状态，不能从一个路径通过推断另一路径可用。
+3. 切换前保留备份及原身份／撤权状态，切换后核对真实登录、原MCP Token、合法问题和越权负控；回退镜像与数据恢复分列。恢复后已吊销凭据不得复活；状态新鲜度未知时按REQ-0174候选合同隔离并补证，不以自动重签或重开bootstrap蒙混。
+4. 这里只拥有候选组合发布证据。各功能SC、单实例备份算法、正式客户升级操作仍归其合同；不声明多副本HA、零中断、自动回滚或生产放行。
+
+这些要求是待定稿的后继设计；与本条已有确权／已实施范围不同的行为，须先冻结增量合同及迁移，再取得独立运行开发授权。本次不通过包名、模型指引或重启改变现有权限。
+
+### SC 增量（尚未实施／尚未执行）
+
+| 编号 | 可打假的正向与负向判据 | 设计验证面 |
+|---|---|---|
+| SC-19 | 声明路径、支持契约、必做层与N/A理由机器可核对；本机Compose功能通过不能代替客户路径，K8s不是所有候选必选前提。 | 路径适用性正反样本 |
+| SC-20 | 候选产品版、镜像digest、配置／Chart及N-1状态绑定一致；换制品、漏状态或只给健康样本时拒绝发布通过。 | 发布证据身份负控 |
+| SC-21 | 同一原合法身份升级后仍可完成指定任务、原越权仍拒绝；账户／Token／授权与业务结果分别核对，所有计划尝试计入分母。 | 原身份兼容旅程 |
+| SC-22 | 回退与独立恢复证据包含安全新鲜度及已吊销Token拒绝；无法证明时明确缺口、隔离与可执行恢复路径，不报告productionReady或SLA已满足。 | 发布恢复演练设计 |
+
+新增编号不倒灌为旧 S4／S5 出口或历史跑次结果；后续新增／收窄行为由其增量授权与测试台实际跑次判定。仅方法、兼容或证据要求不重开已收口业务合同。
+
+### 最低充分夹具与验证边界
+
+本增量局部正反语义设计默认 **lean**，小批量专属身份／状态样本，优先复用已有 named volume；需要冷启动或恢复时用独立副本，不清共享卷。原合同的规模、资源、性能和故障注入硬门槛保持，不能用 lean 代替；需要规模时按 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale) 先 check、复用最低充分档，资源不足只调限额不重灌。
+
+纯 MCP 验约束与同入口合法恢复；涉及既有 WebUI 可见面时另做真实前台浏览器＋即时计时，并与 API 耗时分列，不新增导航或移动端范围。本轮只修文档，不启动 Compose、不造数、不执行测试台用例；未来执行会话按治理 down 保卷。

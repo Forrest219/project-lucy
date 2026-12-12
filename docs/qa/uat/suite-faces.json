@@ -15,6 +15,14 @@
         "status": "linked"
       }
     },
+    "UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT": {
+      "dir": "ops-governance-query-snapshot",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked"
+      }
+    },
     "UAT-SUITE-SEMANTIC-EXECUTION-GATE-ESCAPE": {
       "dir": "semantic-execution-gate-escape",
       "faces": ["api", "mcp"],
