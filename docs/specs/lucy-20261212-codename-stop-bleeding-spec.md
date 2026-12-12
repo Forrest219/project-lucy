@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.2-draft |
+| 文档类型 / 版本 | 功能 Spec / v0.2.1-draft |
 | 架构对齐 | MCP §2.2 · MCP §6.1 · MCP ADR-04 · MCP Phase 1 · AR-04 · ADJ-001 · ADJ-002 |
 | 稳定 ID | REQ-0260 |
 | 日期 | 2026-12-12 |
@@ -48,8 +48,8 @@
 2. **冻结基线与对齐方式**：基线单列 `webui/config/codename-freeze-baseline.json`（分组：`listedTools`／`callOnlyAliases`／`headers`／`protocolKeys`／`uriSchemes`），是门禁的唯一清单输入；由盘点脚本从现行散点常量与真实 `tools/list` 生成并人工核对。基线与运行时实际暴露集的对齐用单测在测试 harness 中断言（不改运行时结构）；`REQ-0252` Phase 1 ToolRegistry 落地后，门禁切换为从注册表同源派生（衔接条款）。`v0.42` 明确不实现 `REQ-0252` 注册表、不迁移 `startsWith("lucy_")` 分支、不从 `acl.ts`／`metric-tools.ts`／`mcp-proxy.ts` 等散点常量各自反推清单。
 3. **拦截规则**：
    - **R-FREEZE-01（立项全称清零）**：扫描范围内出现大小写不敏感的 `"Project Lucy"` 立即失败（零基线豁免）。已知存量泄漏点须随本条一并清零：`docs/SYSTEM_HANDBOOK.md` 标题与正文首段、`webui/server/help.ts` 标题回退值、`webui/server/help-pages.ts` 机器索引导语、`scripts/smoke/fast-smoke.mjs` 帮助文本、`scripts/eval/eval-runner.mjs` USAGE 文本、`scripts/smoke/p1-agent-e2e.mjs` Agent 提示词。
-   - **R-FREEZE-02（MCP 工具名冻结）**：注册表声明的 MCP 工具名匹配 `/^lucy_/i` 且不在基线 `listedTools` 中，立即失败。`lucy_metric_search` 与 `lucy_metric_read` 仅允许登记在基线 `callOnlyAliases`（禁止出现在默认 `tools/list` 暴露集）；`callOnlyAliases` 与 `listedTools` 同样只减不增。
-   - **R-FREEZE-03（HTTP 头与协议键冻结）**：新增匹配 `/^x-lucy-/i` 的 HTTP Header 常量，或匹配 `/^lucy_[a-z0-9_]+$/i` 的 YAML／JSON Schema 协议顶层键且不在基线 `headers`／`protocolKeys` 中，立即失败。
+   - **R-FREEZE-02（MCP 工具名冻结）**：工具注册声明与运行时 `tools/list` 实际暴露集中的 MCP 工具名匹配 `/^lucy_/i` 且不在基线 `listedTools` 中，立即失败。`lucy_metric_search` 与 `lucy_metric_read` 仅允许登记在基线 `callOnlyAliases`（禁止出现在默认 `tools/list` 暴露集）；`callOnlyAliases` 与 `listedTools` 同样只减不增。
+   - **R-FREEZE-03（HTTP 头与协议键冻结）**：新增匹配 `/^x-lucy-/i` 的 HTTP Header 常量，或匹配 `/^lucy_[a-z0-9_]+$/i` 的 YAML／JSON Schema 协议顶层键且不在基线 `headers`／`protocolKeys` 中，立即失败。扫描只判协议 Schema 顶层键与显式协议常量，不下钻业务配置的普通嵌套键；`webui/config/` 下合法存量 `lucy_*` 协议键与 Role／连接 ID 等嵌套协议值，必须在基线盘点时一次性纳入 `protocolKeys`，禁止把存量业务／角色配置键误拦成违规。
    - **R-FREEZE-04（URI scheme 冻结）**：新增 `lucy-*` MCP Resource URI scheme 或等价 URI 前缀且不在基线 `uriSchemes` 中，立即失败。
 4. **只减不增与基线保鲜**：基线在后续 `v0.45.0` 退场时只能删减条目；任何 PR 尝试向基线新增条目由门禁单测拒绝；基线条目在代码中不再存在时门禁报 STALE 并要求删除，禁止保留僵尸条目。
 5. **扫描边界**：本条只冻结内部立项代号（`lucy_` 工具名／头／键／scheme 与 `"Project Lucy"` 文案）；`kx_*`／`sl_*` 等客户与上游前缀的新增冻结归架构 §6.1 命名规范与 `REQ-0252` 准入评审，不并入本条扫描范围；存量协议值 `serverInfo.name`（`lucy-mcp-proxy`）按 ADR-04 原样冻结、中性化归 `REQ-0252`。
@@ -68,27 +68,34 @@
 
 ```text
 runCodenameFreezeGate(workspace):
+  BASELINE = readCodenameFreezeBaseline()  # webui/config/codename-freeze-baseline.json — the gate's sole list input (ADJ-002: no ToolRegistry in 0.42)
   for file in collectRuntimeAndHandbookFiles(workspace):
     if containsCaseInsensitive(file, "Project Lucy"):
       fail("R-FREEZE-01: internal codename 'Project Lucy' leaked to runtime/handbook")
-  declaredListedTools = toolRegistry.listedTools()  # single source of truth, shared with tools/list
-  for tool in declaredListedTools:
-    if tool.startsWith("lucy_") and tool not in CODEX_FREEZE_BASELINE.listedTools:
+  for tool in extractDeclaredMcpToolNames(workspace):
+    if tool.startsWith("lucy_") and tool not in BASELINE.listedTools:
       fail("R-FREEZE-02: new lucy_* tool exposed in tools/list is forbidden")
-  declaredHeadersAndKeys = extractProtocolHeadersAndSchemaKeys(workspace)
-  for item in declaredHeadersAndKeys:
-    if isLucyPrefixed(item) and item not in CODEX_FREEZE_BASELINE.headersAndKeys:
-      fail("R-FREEZE-03: new X-Lucy-* header or lucy_* schema key is forbidden")
+  for header in extractProtocolHeaderConstants(workspace):
+    if header.startsWith("x-lucy-") and header not in BASELINE.headers:
+      fail("R-FREEZE-03: new X-Lucy-* header is forbidden")
+  for key in extractSchemaTopLevelProtocolKeys(workspace):
+    if key.startsWith("lucy_") and key not in BASELINE.protocolKeys:
+      fail("R-FREEZE-03: new lucy_* schema protocol key is forbidden")
   for uri in extractResourceUriSchemes(workspace):
-    if uri.startsWith("lucy-") and uri not in CODEX_FREEZE_BASELINE.uriSchemes:
+    if uri.startsWith("lucy-") and uri not in BASELINE.uriSchemes:
       fail("R-FREEZE-04: new lucy-* URI scheme is forbidden")
-  assert baselineHasNoStaleEntries(CODEX_FREEZE_BASELINE, workspace)
+  # test-harness only: the frozen baseline must still match the real runtime tools/list
+  assert baselineMatchesRuntimeToolsList(BASELINE, runtimeToolsListSnapshot)
+  assert baselineHasNoStaleEntries(BASELINE, workspace)
   return pass
 
-renderHelpEntryTitle(projectRoot, markdown):
+renderHelpHandbookH1(markdown):
+  # 手册正文 H1：保持中性标题，绝不随品牌配置变化（SC-05）
   heading = extractFirstH1(markdown)
-  if heading:
-    return stripForbiddenPrefix(heading, "Project Lucy")
+  return stripForbiddenPrefix(heading, "Project Lucy") ?? NEUTRAL_HANDBOOK_TITLE
+
+renderHelpPageHeaderTitle(projectRoot):
+  # 页头标题与机器索引导语：消费当前生效品牌标题，品牌不可读时回退中性标题（SC-02／SC-05）
   brandTitle = tryLoadEffectiveBrandingTitle(projectRoot) # never throws on IO error
   if brandTitle:
     return brandTitle + " · 系统使用与运维手册"
@@ -199,5 +206,6 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2.1-draft | 2026-12-13 | 终稿确权前评审修正（委托人复核意见，三条均属实）：伪代码清除 `toolRegistry.listedTools()` 残留、改为基线 JSON 驱动并把 headers／protocolKeys 拆为独立循环（对齐 §2.1 第 2 条与 ADJ-002）；`renderHelpEntryTitle` 拆为「手册正文 H1（中性）」与「页头／索引导语标题（品牌驱动）」两个输出（对齐 SC-05）；R-FREEZE-02 措辞去除「注册表声明」；R-FREEZE-03 补顶层键限定与存量合法键盘点防误拦说明。仅文档修订，不改运行代码、未执行 UAT |
 | v0.2-draft | 2026-12-12 | 套件对抗审阅修订：冻名门禁补 `docs/SYSTEM_HANDBOOK.md` 扫描、`scripts` 存量泄漏清理清单、URI scheme 规则（R-FREEZE-04）与基线 JSON＋测试 harness 对齐（0.42 不实现 `REQ-0252` ToolRegistry，注册表收口归 Phase 1）；SC-02 端点改按现行 `/api/help/*` 路由并补品牌负控；SC-03 扩到指令标题／回退文案与可见工具 `description` 自称清零；SC-06 补用量分类与未知工具指引；SC-07 信任锚更正为清单归属＋外部摘要并登记包身份残留去向；对齐架构 v0.7：`serverInfo` 与注册表收口按 ADR-04 归 `REQ-0252`，`kx_*`／`sl_*` 新增冻结归 L4 命名规范；仅文档修订，不改运行代码、未执行 UAT |
 | v0.1-draft | 2026-12-12 | 承接委托人批准的 `v0.42.0` 快速止血与未公开接口抢救范围起草功能 Spec；仅文档落盘，未改运行代码、未执行 UAT |
