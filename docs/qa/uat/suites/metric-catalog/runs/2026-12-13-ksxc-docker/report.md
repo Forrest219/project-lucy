@@ -106,3 +106,61 @@ MCP Feature Flag 关闭（FF=0）证据：[round1-mcp-ff0.json](evidence/round1-
 - **已清除**上一轮最硬的 P0 合同失败：规范 YAML、nullable、字段保真、服务端时间戳、跨域移动半写、FF 直调假成功、规范名/别名、断链投影。
 - **仍不可上线**：完整 26 用例与 13/14/15 子矩阵、真实 Agent、500/2000 Docker 性能、原生 Excel、MIP、`roles` B4 均未闭合。
 - 按委托人“最多两轮 Docker 后终止”的约束，本进程在此停止；下一阶段应先补全上述矩阵或明确豁免，再重新冻结候选复验。
+
+## 7. S5 补充验证（2026-12-13，最多 3 轮）
+
+委托人授权继续推进 S5，MIP 本轮排除，聚焦 0.42 最小必备验证。补充证据位于 [evidence/s5-browser](evidence/s5-browser/)。
+
+### 7.1 浏览器主路径
+
+候选：`project-lucy:metric-s5-browser-0e79d8ce`（干净 worktree，commit `0e79d8ce`）；视口 1920×1080。
+
+| 用例 | 结果 | 证据 |
+|---|---|---|
+| E1/E2 首访空态与双引导 | PASS | [01-empty-state.png](evidence/s5-browser/01-empty-state.png) |
+| E6 四项业务录入并回显 | PASS，113–140ms | [browser-uat.json](evidence/s5-browser/browser-uat.json) |
+| E5 零结果与清筛 | PASS | 同上 |
+| E4 列表失败、诚实错误、重试恢复 | PASS | [02-list-and-error-recovery.png](evidence/s5-browser/02-list-and-error-recovery.png) |
+| E7 渐进绑定 `demo-mysql/dataforai.superstore_orders/total_sales` | PASS，80–96ms | [03-bound-metric.png](evidence/s5-browser/03-bound-metric.png) |
+| 14g 仅有已有行时确认、0 写入回执 | PASS | 同上 |
+| Ops 只读：列表可见、写动作隐藏、POST 403 | PASS | [05-ops-readonly.png](evidence/s5-browser/05-ops-readonly.png) |
+
+汇总：**16 PASS / 0 FAIL**。
+
+### 7.2 原生 xlsx
+
+使用产品模板同语义的 100 行 `.xlsx` 在真实前台导入：
+
+- 映射完成 192ms；导入后 API 返回 **100 条**；
+- 截图：[06-native-xlsx-100.png](evidence/s5-browser/06-native-xlsx-100.png)；
+- 证据：[browser-xlsx.json](evidence/s5-browser/browser-xlsx.json)。
+
+### 7.3 500 指标 / 2000 源表巡检
+
+真实容器内生成 500 条已认证指标 + 2000 个语义源表，5 样本/臂：
+
+| 臂 | p95 Server-Timing | 判定 |
+|---|---:|---|
+| warm | 21.5ms | PASS |
+| 指标写入后失效重算 | 84.3ms | PASS |
+| 冷启动（prewarm 后首个请求） | 26.3ms | PASS |
+
+证据：[perf-500-2000.json](evidence/s5-browser/perf-500-2000.json)。冷臂口径是“进程启动完成 prewarm 后的首个 health 请求”；未把启动预热算作请求预算。
+
+### 7.4 发布门禁
+
+- `button-feedback` B4 已修复：`roles.ts` 对 `rolled_back` / `recovery_required` 显式结算，lint 通过。
+- 指标相关 12 文件 102 用例、typecheck、design-system、copy-surfaces、terminology、IA 门禁通过。
+
+### 7.5 仍未闭合
+
+以下差距使 **S5 仍不能收口**：
+
+- 26 个主用例与 13/14/15 子矩阵尚未全量重跑（资源边界、坏容器、公式、取消、多域部分失败、恢复后成交等）。
+- 真实 Claude Code Agent 断链行为未重跑；当前只有工具回执层证据。
+- 备份/恢复/降版、语义发布零副作用、配对 ACL 全矩阵未执行。
+- 原生 Excel 应用打开/重存未验证（产品 xlsx 导入已通过）。
+- MIP 按委托人指示本轮排除，需在放行结论中明确豁免。
+- 浏览器/性能证据基于 `0e79d8ce`；`roles.ts` B4 修复在后续提交 `86962ecc`。最终发布候选必须重新构建并至少做一次同候选 smoke，不能混用两个 commit 的证据。
+
+**S5 判定：仍为不可收口。** 代码层 P0 与浏览器/性能最小必备项已通过；完整矩阵、真实 Agent、备份恢复与统一候选仍缺证据。
