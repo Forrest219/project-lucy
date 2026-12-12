@@ -2,11 +2,12 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { MetricItem } from "../../shared/metric-schema";
 import { Metrics } from "../pages/Metrics";
 import * as authModule from "../lib/auth";
+import * as importModalModule from "../components/metrics/MetricImportModal";
 
 const sampleMetric: MetricItem = {
   id: "sales.gmv",
@@ -47,6 +48,7 @@ const draftMetric: MetricItem = {
 function stubMetricsApi(options: {
   items?: MetricItem[];
   errors?: Array<{ file: string; message: string }>;
+  health?: () => Promise<Response>;
 } = {}) {
   const items = options.items ?? [sampleMetric, draftMetric];
   const errors = options.errors ?? [];
@@ -69,6 +71,16 @@ function stubMetricsApi(options: {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
+    if (url === "/api/metrics/health" && method === "GET") {
+      return options.health ? options.health() : new Response(JSON.stringify({
+        ok: true,
+        data: {
+          checkedAt: "2026-12-12T04:00:00.000Z",
+          summary: { total: items.length, certified: counts.certified, bound: counts.bound, healthy: items.length, brokenLink: 0, synonymConflict: 0 },
+          issues: []
+        }
+      }));
+    }
     if (url === "/api/metrics" && method === "GET") {
       return new Response(
         JSON.stringify({
@@ -169,6 +181,63 @@ describe("Metrics page (REQ-0241)", () => {
     renderMetrics();
     expect(await screen.findByTestId("metrics-partial-errors")).toBeInTheDocument();
     expect(screen.getByText("broken.yaml")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-row-sales.gmv")).toBeInTheDocument();
+  });
+
+  it("keeps catalog actions available while the independent health check is pending", async () => {
+    let finishHealth!: (response: Response) => void;
+    stubMetricsApi({ health: () => new Promise((resolve) => { finishHealth = resolve; }) });
+    renderMetrics();
+
+    expect(await screen.findByTestId("metrics-table")).toBeInTheDocument();
+    expect(screen.getByTestId("metrics-create-btn")).toBeEnabled();
+    expect(screen.getByTestId("metrics-health-status")).toHaveTextContent("正在检查引用健康度");
+    finishHealth(new Response(JSON.stringify({ ok: false, error: "引用检查服务暂不可用" }), { status: 503 }));
+    expect(await screen.findByTestId("metrics-health-unknown")).toBeInTheDocument();
+    expect(screen.getByTestId("metric-row-sales.gmv")).toBeInTheDocument();
+  });
+
+  it("reports unknown health on failure and retries it without reloading the catalog", async () => {
+    let healthAttempts = 0;
+    const fetchMock = stubMetricsApi({ health: async () => {
+      healthAttempts += 1;
+      if (healthAttempts === 1) return new Response(JSON.stringify({ ok: false, error: "检查失败" }), { status: 503 });
+      return new Response(JSON.stringify({ ok: true, data: {
+        checkedAt: "2026-12-12T04:00:00.000Z",
+        summary: { total: 2, certified: 1, bound: 1, healthy: 1, brokenLink: 1, synonymConflict: 0 },
+        issues: [{ metricId: "sales.gmv", code: "METRIC_SOURCE_MISSING", severity: "warning", message: "引用的源表已断链" }]
+      } }));
+    } });
+    renderMetrics();
+    expect(await screen.findByTestId("metrics-health-unknown")).toBeInTheDocument();
+    expect(screen.getByTestId("metrics-health-status")).toHaveTextContent("尚无法确认引用是否异常");
+    expect(screen.getByTestId("metric-row-sales.gmv")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试引用检查" }));
+    expect(await screen.findByTestId("metric-broken-link-sales.gmv")).toBeInTheDocument();
+    expect(screen.queryByTestId("metrics-health-unknown")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/api/metrics")).toHaveLength(1);
+  });
+
+  it("reports a failed post-import refresh to the importer while retaining the existing catalog", async () => {
+    let refreshAfterImport: (() => Promise<void>) | undefined;
+    vi.spyOn(importModalModule, "MetricImportModal").mockImplementation((props) => {
+      refreshAfterImport = props.onImported;
+      return <></>;
+    });
+    const fetchMock = stubMetricsApi();
+    renderMetrics();
+    expect(await screen.findByTestId("metrics-table")).toBeInTheDocument();
+    const originalFetch = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => String(input) === "/api/metrics"
+      ? new Response(JSON.stringify({ ok: false, error: { code: "UNAVAILABLE", message: "目录读取失败" } }), { status: 503 })
+      : originalFetch(input, init));
+
+    let refreshFailure: unknown;
+    await act(async () => {
+      try { await refreshAfterImport!(); } catch (error) { refreshFailure = error; }
+    });
+    expect(refreshFailure).toEqual(new Error("刷新指标清单失败，请关闭弹窗后重试。"));
+    expect(screen.getByTestId("metrics-refresh-error")).toHaveTextContent("当前保留上次加载的内容");
     expect(screen.getByTestId("metric-row-sales.gmv")).toBeInTheDocument();
   });
 

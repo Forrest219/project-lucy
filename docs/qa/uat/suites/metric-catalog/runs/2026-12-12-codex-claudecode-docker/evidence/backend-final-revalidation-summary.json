@@ -1,0 +1,117 @@
+{
+  "at": "2026-12-12T03:56:50.029Z",
+  "source": "backend-final-revalidation-attempt1.json",
+  "verdict": "FAIL",
+  "summary": {
+    "pass": 46,
+    "fail": 2,
+    "blocked": 0
+  },
+  "zeroWriteVerified": true,
+  "requestCount": 23,
+  "snapshotCount": 25,
+  "collectionSha256": "7675aa2f349315c0251b962e136566a8c8d3891b6efe48f05dc9713bc0614d2b",
+  "itemCount": 123,
+  "ownedIds": [],
+  "failedChecks": [
+    {
+      "id": "ops-preflight-denied",
+      "result": "FAIL",
+      "expected": {
+        "status": 403
+      },
+      "observed": {
+        "status": 401,
+        "code": "AUTH_REQUIRED"
+      }
+    },
+    {
+      "id": "ops-commit-denied",
+      "result": "FAIL",
+      "expected": {
+        "status": 403
+      },
+      "observed": {
+        "status": 401,
+        "code": "AUTH_REQUIRED"
+      }
+    }
+  ],
+  "opsSessionInput": {
+    "present": true,
+    "classification": "401 AUTH_REQUIRED is not proof of authenticated Ops authorization rejection; session validity not yet independently rechecked."
+  },
+  "credentialScan": {
+    "exactPrivateValuesChecked": 7,
+    "exactPrivateValuesRemaining": 0,
+    "credentialHeaderKeysPresent": false,
+    "verdict": "PASS"
+  },
+  "expectationsChanged": false,
+  "firstAttemptFailureClassification": "Two expected-403 assertions observed 401 because the stored Ops session was unauthenticated; /api/auth/me independently returned 401. Original failed assertions and full raw receipts retained.",
+  "opsRetry": {
+    "evidence": "backend-ops-recheck.json",
+    "verdict": "PASS",
+    "summary": {
+      "pass": 5,
+      "fail": 0,
+      "blocked": 0
+    },
+    "normalExistingAccountLogin": "backend-ops-session-refresh.json",
+    "authenticatedOperatorVerified": true,
+    "adminCookieUnchanged": true,
+    "allFiveRetryChecks": [
+      {
+        "id": "ops-session-authenticated-as-operator",
+        "result": "PASS",
+        "status": 200,
+        "principal": {
+          "id": "mcat-uat-ops",
+          "role": "operator",
+          "enabled": true
+        }
+      },
+      {
+        "id": "admin-preview-valid-and-zero-write",
+        "result": "PASS",
+        "status": 200,
+        "summary": {
+          "total": 1,
+          "created": 1,
+          "overwritten": 0,
+          "skipped": 0,
+          "protected": 0,
+          "invalid": 0
+        }
+      },
+      {
+        "id": "authenticated-ops-preflight-denied",
+        "result": "PASS",
+        "status": 403,
+        "error": {
+          "code": "OWNER_REQUIRED",
+          "message": "仅管理员可批量导入指标"
+        }
+      },
+      {
+        "id": "authenticated-ops-commit-denied",
+        "result": "PASS",
+        "status": 403,
+        "error": {
+          "code": "OWNER_REQUIRED",
+          "message": "仅管理员可批量导入指标"
+        }
+      },
+      {
+        "id": "api-collection-zero-write",
+        "result": "PASS",
+        "beforeSha256": "7675aa2f349315c0251b962e136566a8c8d3891b6efe48f05dc9713bc0614d2b",
+        "afterSha256": "7675aa2f349315c0251b962e136566a8c8d3891b6efe48f05dc9713bc0614d2b"
+      }
+    ]
+  },
+  "allAttemptCollectionsSameSha": true,
+  "remainingScopeGap": "Admin write-permission revocation after preview was deliberately NOT RUN; no last-Admin demotion or new identity. These results do not imply whole UAT-MCAT-14h or suite PASS.",
+  "originalFailuresRetained": 2,
+  "productExpectationsChanged": false
+}

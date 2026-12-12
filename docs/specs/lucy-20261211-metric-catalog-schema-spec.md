@@ -6,8 +6,8 @@
 | 稳定 ID | REQ-0240（[需求正文](../backlog/entries/REQ-0240-metric-catalog-schema-and-storage.md)） |
 | 版本 | v1.1 |
 | 日期 | 2026-12-11 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得；基础代码已合流至 `lucy-v0.42`（2026-12-12，源分支 `feat/v0.50-metric-catalog`）；各自合同差异仍待实现或实测，测试台未全通过，未收口 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜实测失败返工；规范 YAML（版本与父域继承）、治理 nullable 输入及完整业务字段往返失败，跨域移动第二次 rename 故障留下半写；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，未收口 |
 | 目标版本 | v0.42.0（P0 核心能力·Wave 1） |
 | 配对 Plan | [`lucy-20261211-metric-catalog-schema-plan.md`](../plans/lucy-20261211-metric-catalog-schema-plan.md) |
 | 实施主体 | Lucy：内容根 `metrics/` 可选目录 + `webui/shared/metric-schema.ts` 共享契约 + `webui/server/metric-store.ts` 原子存储层。不改 KTX 源码，不写入 `semantic-layer/` |
@@ -20,21 +20,25 @@
 
 ## v0.45 职责分授后继合同（2026-12-12）
 
-本条 `v0.42.0` 基础范围、S3 状态、原授权及 MC-G 差异编号继续以原合同为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
+本条 `v0.42.0` 基础范围、原授权及 MC-G 差异编号保留；当前 S4.2 实测返工状态以头部与 Docker 跑次为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
 
-后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本次不做运行实现或 UAT。
+后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本段仅登记 v0.45 后继合同，不实施该增量或其 UAT；不替代本条 v0.42 当前跑次。
 
 ## 0.42 范围与证据边界（2026-12-12）
 
 - 委托人于 2026-12-12 将 REQ-0240、REQ-0241、REQ-0242 纳入 `v0.42.0`。保留原文件身份与 2026-12-11 独立分支授权历史；REQ-0243 仍为 `v0.50.0` 的 S1 草案，不随本批开发。
 - 本次将 `origin/feat/v0.50-metric-catalog`（核对提交 `4405f686`）既有文档导回 `lucy-v0.42`，只对齐范围与合同。实现提交 `817ff773`（Wave 1）、`8b0917d4`（Wave 2）在前序文档导回时仍独立；本轮已将基础代码合入 `lucy-v0.42`，保留后续合同差异与未验收事实。
-- 分支中“单测与静态门禁通过”为既有记录，不是本次复测结果。阶段保持 S3；测试台 `UAT-SUITE-METRIC-CATALOG` 为 `NOT RUN`，未产生 UAT 跑次或功能收口记录。
+- 文档导回时的 S3／`NOT RUN` 是历史快照，已由本轮 Docker 实测取代，不得当作现值；分支既有单测与静态门禁仍不替代 UAT。当前 S4.2 与未完成矩阵见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
 - 测试关联：[套件](../qa/uat/suites/metric-catalog/suite.md) · [用例](../qa/uat/suites/metric-catalog/cases.md) · [夹具](../qa/uat/suites/metric-catalog/fixtures.md)。SC 编号按对应 Spec 分别解释，不跨 Spec 合并为同一编号。
 - 共享差异编号与完整性结论见 [2026-12-12 套件完整性审查](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)；`MC-Gxx` 在三份 Spec／Plan 与测试台间共用，不另派同义编号。
 
-## 本轮 0.42 代码合流（2026-12-12）
+## 0.42 代码合流历史（2026-12-12）
 
-基础实现已合入 0.42，保持 S3；本条未达到完整功能验收。已修指标工具的同源权限与未绑表业务投影，原生 Excel、Schema/字段往返、存储一致性及健康失败反馈等未完成项按各自 MC-Gxx 保留。WebUI 前台验证因 Mac 锁屏阻塞，不用 API 或单测冒充通过。工程检查、局部 Docker 冒烟与差异归属见 [合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。
+基础代码合入 `lucy-v0.42` 时的 S3、原生 Excel 待补及 Mac 锁屏阻塞只描述早期合流历史，已被后续实现与本轮 Docker 前台跑次取代，不得当作现值；原授权、源分支与工程检查见[合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。当前阶段与实测差异见头部及[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
+
+## 本轮 Docker UAT 进展（2026-12-12）
+
+规范 golden YAML、nullable 治理输入与 `metric_type/datatype/format` 往返已在真实候选中实测失败（MC-G01／MC-G02）；UAT-MCAT-06 的第二次 rename 故障造成跨域移动半写（与 Spec 02 MC-G03 共用证据）。阶段进入 S4.2；修复后返回 S4.1 复验。证据与测试判定见[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；未收口。
 
 ## 夹具与验证约定
 
@@ -258,14 +262,14 @@ function atomicSaveDomainFile(contentPaths, domainDoc):
 | SC-09 | 本 Spec 差分不修改 `webui/server/proxy/` 与 `webui/config/data-qa-instructions.md` | 差分检查 |
 | SC-10 | `lint:spec-docs` 通过 | 门禁 |
 
-## 合流前实现差异（2026-12-12 只读核对，未修复／未复测）
+## 合同差异与本轮实测（2026-12-12）
 
-| GAP | 规范合同 | 独立分支现状 | 闭合要求 |
+| GAP | 规范合同 | 当前实现与实测 | 闭合要求 |
 |---|---|---|---|
-| MC-G01 | §3 `schema_version: "1.0"` 与整份规范示例可读写 | `shared/metric-schema.ts` 使用数值版本 `1`；条目要求重复 `domain`；示例 `deprecated_reason: null` / `replaced_by: null` 未被接受 | 以 SC-01 整份 YAML golden fixture 验证；明确实现兼容，禁止静默把已定合同改成当前实现 |
-| MC-G02 | 指标类型、数据类型、格式及治理更新时间可往返 | 共享 Schema 未声明 `metric_type/datatype/format`，Zod 会丢弃；`governance.updated_at` 也未保留 | SC-01 全字段往返；配合 Spec 03 的 `lucy_metric_read` 格式透传验收 |
+| MC-G01 | §3 `schema_version: "1.0"` 与整份规范示例可读写 | 真实 golden YAML 加载返回 `METRIC_SCHEMA_INVALID`：仅接受数值版本 `1`、条目未继承父域、nullable 治理字段被拒；合法 nullable API 输入实际返回 400（MCAT-02／04） | 以 SC-01 整份 YAML golden fixture 验证；明确实现兼容，禁止静默把已定合同改成当前实现 |
+| MC-G02 | 指标类型、数据类型、格式及治理更新时间可往返 | API 创建返回 201，但读回剔除 `metric_type/datatype/format`，已实测失败；`governance.updated_at` 的保留仍须专项复验 | SC-01 全字段往返；配合 Spec 03 的 `lucy_metric_read` 格式透传验收 |
 
-上述差异是合流验收待办，不等于已修复，不以分支既有单测通过替代。
+上述 MC-G01／MC-G02 已在本轮实测失败；另有 MCAT-06 第二次 rename 故障后的跨域半写，与 Spec 02 MC-G03 共用恢复验收。详见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，修复后复验，不以分支既有单测通过替代。
 
 ## 7. 待裁定项（Open Questions）
 

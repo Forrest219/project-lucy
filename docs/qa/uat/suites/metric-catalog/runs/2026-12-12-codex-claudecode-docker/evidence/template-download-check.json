@@ -1,0 +1,29 @@
+{
+  "artifact": "actual browser-downloaded product template",
+  "filename": "lucy-metrics-template (2).xlsx",
+  "bytes": 3284,
+  "sha256": "ebfdf959c4470cd570f65c7c879f9950fbd7439e104ace6166e35f0c73553e61",
+  "sheets": [
+    {
+      "name": "指标清单",
+      "sheetId": "1",
+      "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id": "rId1"
+    },
+    {
+      "name": "填写说明",
+      "sheetId": "2",
+      "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id": "rId2"
+    }
+  ],
+  "headers": [
+    "指标名称",
+    "英文标识",
+    "业务域",
+    "同义词",
+    "口径说明",
+    "业务公式",
+    "负责人"
+  ],
+  "stylesContainsTextFormat49": true,
+  "nativeExcelClient": "BLOCKED Mac locked; this structural parse does not prove native open"
+}

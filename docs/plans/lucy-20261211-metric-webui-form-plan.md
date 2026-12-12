@@ -7,7 +7,7 @@
 | 版本 | v1.2 |
 | 撰写日期 | 2026-12-11 |
 | 基于材料 | [Spec 02](../specs/lucy-20261211-metric-webui-form-spec.md) v1.2 · [需求正文](../backlog/entries/REQ-0241-metric-catalog-webui-and-csv-import.md) |
-| 状态 | S3｜开发授权已获得；基础代码已合流至 `lucy-v0.42`（2026-12-12，源分支 `feat/v0.50-metric-catalog`）；各自合同差异仍待实现或实测，测试台未全通过，未收口 |
+| 状态 | S4.2｜实测失败返工；继承 Schema／字段保真缺口，跨域移动第二次 rename 故障恢复失败；原生 Excel／CSV 已实现且真实前台各导入 100 行成功，完整矩阵仍待验；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md) |
 | 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）并已独立确认新增 `/metrics` 入口，明确要求**在独立开发分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`**；不接入 `publish-coordinator.ts` 与 KTX 重载流 |
 | 验收 | Spec 02 SC-01–SC-15（后端 API 单测＋Playwright 真实前台 1920×1080 浏览器验证 E1–E9＋设计系统门禁） |
 | 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |
@@ -16,25 +16,35 @@
 
 ## v0.45 职责分授后继合同（2026-12-12）
 
-本条 `v0.42.0` 基础范围、S3 状态、原授权及 MC-G 差异编号继续以原合同为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
+本条 `v0.42.0` 基础范围、原授权及 MC-G 差异编号保留；当前 S4.2 实测返工状态以头部与 Docker 跑次为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
 
-后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本次不做运行实现或 UAT。
+后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本段仅登记 v0.45 后继合同，不实施该增量或其 UAT；不替代本条 v0.42 当前跑次。
 
 ## 0.42 范围与证据边界（2026-12-12）
 
 - 委托人于 2026-12-12 将 REQ-0240、REQ-0241、REQ-0242 纳入 `v0.42.0`。保留原文件身份与 2026-12-11 独立分支授权历史；REQ-0243 仍为 `v0.50.0` 的 S1 草案，不随本批开发。
 - 本次将 `origin/feat/v0.50-metric-catalog`（核对提交 `4405f686`）既有文档导回 `lucy-v0.42`，只对齐范围与合同。实现提交 `817ff773`（Wave 1）、`8b0917d4`（Wave 2）在前序文档导回时仍独立；本轮已将基础代码合入 `lucy-v0.42`，保留后续合同差异与未验收事实。
-- 分支中“单测与静态门禁通过”为既有记录，不是本次复测结果。阶段保持 S3；测试台 `UAT-SUITE-METRIC-CATALOG` 为 `NOT RUN`，未产生 UAT 跑次或功能收口记录。
+- 文档导回时的 S3／`NOT RUN` 是历史快照，已由本轮 Docker 实测取代，不得当作现值；分支既有单测与静态门禁仍不替代 UAT。当前 S4.2 与未完成矩阵见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
 - 测试关联：[套件](../qa/uat/suites/metric-catalog/suite.md) · [用例](../qa/uat/suites/metric-catalog/cases.md) · [夹具](../qa/uat/suites/metric-catalog/fixtures.md)。SC 编号按对应 Spec 分别解释，不跨 Spec 合并为同一编号。
 - 共享差异编号与完整性结论见 [2026-12-12 套件完整性审查](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)；`MC-Gxx` 在三份 Spec／Plan 与测试台间共用，不另派同义编号。
 
 ## 本轮原生 Excel 修订（2026-12-12）
 
-委托人明确要求 0.42 原生 `.xlsx` 导入与格式校验，当前范围为 xlsx 主入口＋CSV 兼容，取代此前 CSV-only/xlsx 后置口径。历史授权与已落分支事实保留；本次仅改合同，解析器/模板/校验实现仍缺，UAT 仍为 NOT RUN。资源预算与技术顺序按 Spec 02 v1.2，不冒充 12-11 既有批准。
+委托人明确要求 0.42 原生 `.xlsx` 导入与格式校验，当前范围为 xlsx 主入口＋CSV 兼容，取代此前 CSV-only/xlsx 后置口径。历史授权与已落分支事实保留；合同修订当时仅改文档；后续原型收敛开发已补解析器、模板及预检/提交校验，具体见下方开发记录。完整 UAT 仍未执行，不回填为合同修订当时已实现。资源预算与技术顺序按 Spec 02 v1.2，不冒充 12-11 既有批准。
 
-## 本轮 0.42 代码合流（2026-12-12）
+## 0.42 代码合流历史（2026-12-12）
 
-基础实现已合入 0.42，保持 S3；本条未达到完整功能验收。已修指标工具的同源权限与未绑表业务投影，原生 Excel、Schema/字段往返、存储一致性及健康失败反馈等未完成项按各自 MC-Gxx 保留。WebUI 前台验证因 Mac 锁屏阻塞，不用 API 或单测冒充通过。工程检查、局部 Docker 冒烟与差异归属见 [合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。
+基础代码合入 `lucy-v0.42` 时的 S3、原生 Excel 待补及 Mac 锁屏阻塞只描述早期合流历史，已被后续实现与本轮 Docker 前台跑次取代，不得当作现值；原授权、源分支与工程检查见[合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。当前阶段与实测差异见头部及[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
+
+## 原型收敛开发授权（2026-12-12）
+
+委托人已认可 Readdy V7 的整体布局，明确“批准建议授权进行开发落地，暂时不建 Docker”。本批按 [跨页一致性审阅](../reviews/2026-12-12-metric-catalog-readdy-prototype-review.md) 在 `lucy-v0.42` 落地：保留单主表、双状态、三区渐进编辑与分步导入，复用现有 PageHeader、Data Grid、按钮及浮层；保持现有 `/metrics` 和已确认导航。
+
+执行顺序为主页面与抽屉收敛、原生 Excel/CSV 模板与受限解析、必要的规范化预检/提交协议、静态与定向测试、隔离本地开发夹具中的真实前台浏览器检查。新增解析依赖限定为流式 ZIP 与 SAX XML 工具，不导入 Readdy 的独立组件、样式或状态管理。本批不启动或构建 Docker，不创建测试账户；本地夹具使用临时目录与现有开放模式路由合同，不连接现有实例或数据库。阶段仍为 S3，开发夹具检查不替代完整 Docker UAT 或发布取证。
+
+## 本轮 Docker UAT 进展（2026-12-12）
+
+原生 `.xlsx`、模板、受限解析与统一预检／提交已实现；真实 Docker 前台完成 XLSX／CSV 各 100 行导入并读回。继承的规范 Schema／字段往返与跨域移动第二次 rename 失败恢复仍实测失败（MC-G01–MC-G03）；完整 SC-06、SC-13–SC-15 格式、资源、故障与恢复矩阵尚待验，不以局部成功代替整套通过。阶段进入 S4.2。证据与测试判定见[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；未收口。
 
 ## 夹具与验证约定
 
@@ -67,7 +77,7 @@
 | 4c | 统一规范JSON到兼容导入接口；2MiB/500非空行/字段长度与ID服务端重验，强制draft/unbound；默认行错零写/显式allowPartial（已有/受保护冲突按skip跳过不要求partial）；稳定错误分类；预检指纹失效与最终锁内重验 | `webui/server/metrics.ts`、`webui/src/lib/metrics-api.ts` | SC-06、SC-13；认证/废弃竞态负控 |
 | 4d | 区分解析/预检取消与已发正式写入；写盘按域原子，故障回执列真实已写/失败/待重试，第二域失败不得假报全成功或零写 | 导入前后端及存储回执 | MC-G03、SC-15、E3/E4/E7 |
 | 5 | 路由注册与（获独立确认后的）导航菜单入驻，所有技术字段 DOM 补齐 `translate="no"` | `webui/src/app/App.tsx`、`webui/src/app/navigation.ts`、`webui/docs/00-product-terminology-standard.md` | `npm run lint:design-system`、`npm run lint:terminology`、`npm run lint:ia-boundary`、`npm run typecheck` |
-| 6 | 本机 Docker lean 栈执行真实前台浏览器 Playwright 验证（1920×1080），覆盖 E1–E9 并记录页面与 API 耗时，证据落盘 `docs/reviews/` | `docs/reviews/` 浏览器验证证据 | SC-02–SC-10、SC-13–SC-15、E1–E9；当前前台因 Mac 锁屏阻塞，未执行 |
+| 6 | 本机 Docker lean 栈执行真实前台浏览器 Playwright 验证（1920×1080），覆盖 E1–E9 并记录页面与 API 耗时，证据落盘 `docs/reviews/` | `docs/reviews/` 浏览器验证证据 | SC-02–SC-10、SC-13–SC-15、E1–E9；本轮已执行真实 Docker 前台局部路径，完整矩阵仍待验 |
 
 ## 浏览器验证
 
@@ -76,14 +86,22 @@
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
 - 证据：未执行
 
-## 浏览器阻塞说明
+## 本轮前台局部证据与完整合同槽说明
 
-本轮真实前台浏览器为 BLOCKED：Mac 锁屏，CUA 无可用前台会话；用户另明确不创建测试账户。以上四行合同槽中的“未执行”如实表示无浏览器跑次，不代表未登记阻塞原因。匿名 Docker/API 冒烟不替代页面验证；详情见 [合流记录](../reviews/2026-12-12-metric-v042-merge-record.md) 与 [测试台跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-v042-merge-smoke/report.md)。
+上方机器可解析的“证据：未执行”仅指完整 E1–E9 合同矩阵尚未执行齐全，不表示本轮无浏览器跑次。真实 Docker 前台已执行局部路径，原生 XLSX／CSV 各100行导入成功，分列计时及未完成项见[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；不将局部成功填成完整矩阵通过。
 
-## 合流前实现差异
+## 先前本地浏览器开发检查（历史）
 
-- `MC-G03`：独立分支跨域移动第二次写失败可能留下双份，须按 SC-01 恢复原状态；多域导入也逐文件写，第二域I/O失败可已部分提交。导入不新增全批事务承诺，按 SC-15 核对实际已写/失败/回执/恢复；预检零写不等于I/O故障零写。
-- `MC-G04`：原生xlsx是0.42必做功能。现分支仍仅CSV，xlsx模板/受限解析/格式校验/新预检协议尚未实现或未验；不能用另存CSV替代SC-06、SC-13–SC-15。
+原型落地阶段只做隔离本地前台开发检查，范围、实际默认桌面视口、各项结果及页面/API 分列计时见[开发记录](../reviews/2026-12-12-metric-webui-implementation.md)。当时未建 Docker 是历史约束；委托人其后已授权隔离 Docker 与临时身份，本轮前台跑次见上方证据，仍不主张完整 E1–E9 全部通过。
+
+## 早期浏览器阻塞历史
+
+早期合流的 Mac 锁屏与不创建账户限制只描述[历史合流跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-v042-merge-smoke/report.md)，已被委托人后续 Docker／临时身份授权与本轮真实前台验证取代，不得当作当前阻塞。保留历史证据，不将后续成功回填为早期通过；当前进展与未完成矩阵见[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
+
+## 合同差异与本轮实测
+
+- `MC-G03`：跨域移动第二次 rename 故障已实测留下半写、未恢复原状态，须修复后按 SC-01 复验；多域导入也逐文件写，第二域I/O失败可已部分提交。导入不新增全批事务承诺，按 SC-15 核对实际已写/失败/回执/恢复；预检零写不等于I/O故障零写。
+- `MC-G04`：原生 xlsx 是 0.42 必做功能。本轮已补 xlsx 模板、受限解析、格式校验和规范化预检协议，已在真实 Docker 前台完成 XLSX／CSV 各100行导入并读回；完整 SC-06、SC-13–SC-15 格式/恢复/规模矩阵仍待对应 UAT，不能用 CSV 或局部样本替代。
 - 本轮已同步路由、导航图标、`admin/ui-usage.ts`、IA 事实表与系统手册；仅实现已确认 `/metrics` 清单，未增加其他导航。
 
 ## 验收
@@ -118,3 +136,7 @@
 |---|---|---|
 | v1.2 | 2026-12-12 | 按委托人本轮要求纳入原生xlsx与格式校验，替代CSV-only现值；实施步骤/SC-13–15/失败恢复/资源预算补齐，保持S3和NOT RUN，不修改运行代码 |
 | v1.1 | 2026-12-12 | 将独立分支合同导回0.42，代码未合流；当轮CSV首版说明现由v1.2要求替代，保留为历史 |
+
+## 原型落地开发验证历史（2026-12-12）
+
+页面/抽屉/导入解析和交互/真实指标 API 与存储定向测试 52/52，typecheck、build、五项 UI 静态门禁通过；button-feedback 存在未改动角色管理文件的既有 B4 失败。构建后的真实前台已跑通纯文字新建、坏 xlsx 拒绝后重选合法文件、Excel/CSV 映射预检确认、认证保护和零结果恢复，前端/API 计时分列。该开发阶段未建 Docker、未创建账户，临时服务已关闭；这是历史快照，后续隔离 Docker 实测已进行，当前返工与完整矩阵见头部及本轮跑次。详见[开发记录](../reviews/2026-12-12-metric-webui-implementation.md)。

@@ -1,0 +1,45 @@
+# Local derived candidate; use together with docker-compose.demo.yml and the
+# explicit project name lucy-metric-v042-uat. This is not a release artifact.
+services:
+  demo-db:
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:53346:3306"
+    volumes: !override
+      - ../../inbox/metric-docker-uat/candidate/examples/docker-demo/mysql:/docker-entrypoint-initdb.d:ro
+  lucy-data-init:
+    build: !reset null
+    image: project-lucy:metric-catalog-uat-6318230a
+    pull_policy: never
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+        chown 10001:10001 /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+    secrets: !reset []
+  lucy:
+    build:
+      context: ../../inbox/metric-docker-uat
+      dockerfile: Dockerfile
+      args: !reset {}
+    image: project-lucy:metric-catalog-uat-6318230a
+    pull_policy: never
+    cpus: 2.0
+    mem_limit: 4g
+    environment:
+      LUCY_VERSION: "0.42.0"
+      LUCY_PUBLIC_MCP_URL: "http://127.0.0.1:57846/mcp"
+      # Reuse the existing private file from this project's named volume.
+      # No credential is generated, copied, read, or printed by the init step.
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /data/lucy/.uat-bootstrap-token
+      LUCY_METRICS_MCP_ENABLED: "${LUCY_METRICS_MCP_ENABLED:-0}"
+    ports: !override
+      - "127.0.0.1:55246:5174"
+      - "127.0.0.1:57846:7879"
+    volumes: !override
+      - lucy-demo-data:/data/lucy
+      - ../../inbox/metric-docker-uat/candidate/examples/docker-demo/project-template/evals:/data/lucy/config/evals:ro
+    secrets: !reset []
+volumes:
+  lucy-demo-data:
+    name: lucy-metric-v042-uat-data
+secrets: !reset {}

@@ -1,0 +1,71 @@
+{
+  "kind": "isolated-development-uat-candidate-not-release",
+  "createdAt": "2026-12-12T03:17:33.371039+00:00",
+  "head": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "gitDirty": true,
+  "version": "0.42.0",
+  "baseImage": "project-lucy:0.42.0-pre-release-6bd7d09e",
+  "expectedBaseImageId": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+  "archivePaths": [
+    "webui",
+    "scripts",
+    "VERSION",
+    "package.json",
+    "package-lock.json",
+    "docs/SYSTEM_HANDBOOK.md",
+    "docs/user-guide",
+    "examples/docker-demo/project-template",
+    "examples/docker-demo/mysql"
+  ],
+  "taskOverrides": [
+    "webui/package.json",
+    "webui/package-lock.json",
+    "webui/server/metric-store.ts",
+    "webui/server/metrics.ts",
+    "webui/server/metric-import-request.ts",
+    "webui/shared/metric-import.ts",
+    "webui/server/__tests__/metric-store.test.ts",
+    "webui/server/__tests__/metrics-api.test.ts",
+    "webui/src/pages/Metrics.tsx",
+    "webui/src/lib/metrics-api.ts",
+    "webui/src/components/metrics/MetricDrawer.tsx",
+    "webui/src/components/metrics/MetricImportModal.tsx",
+    "webui/src/__tests__/metrics.test.tsx",
+    "webui/src/__tests__/metric-drawer.test.tsx",
+    "webui/src/components/metrics/import/metric-import-fingerprint.ts",
+    "webui/src/components/metrics/import/metric-import-modal.test.tsx",
+    "webui/src/components/metrics/import/metric-import-worker.test.ts",
+    "webui/src/components/metrics/import/metric-import-worker.ts",
+    "webui/src/components/metrics/import/metric-import.test.ts",
+    "webui/src/components/metrics/import/metric-import.ts",
+    "webui/src/components/metrics/import/metric-import.worker.ts",
+    "webui/src/components/metrics/import/metric-xlsx.ts"
+  ],
+  "excludedDirtyRuntimeFile": "webui/server/proxy/mcp-proxy.ts",
+  "runtimeDependencies": {
+    "fflate": "0.8.3",
+    "saxes": "6.0.0",
+    "xmlchars": "2.2.0"
+  },
+  "runtimeDependencyStrategy": "Only three pure-JS dependency directories copied; base Linux native node_modules preserved",
+  "imageBuilt": false,
+  "composeStarted": false,
+  "credentialsRead": false,
+  "accountsCreated": false,
+  "staticBuild": {
+    "commands": [
+      "LUCY_VERSION=0.42.0 VITE_LUCY_VERSION=0.42.0 node node_modules/vite/bin/vite.js build --configLoader native",
+      "node scripts/precompress-assets.mts"
+    ],
+    "exitCode": 0,
+    "nodeModulesSymlinkRemoved": true
+  },
+  "dependencyComparison": "git diff 6bd7d09e HEAD -- package.json webui/package.json is empty before the metrics dependency overrides; actual base Linux installed dependencies are verified by Dockerfile RUN at root build time",
+  "sourceFiles": 3065,
+  "sourceManifestSha256": "d153265f2bdd09eebc2c971afe8db4427d5a88af7fefbce094bccbede5719ffa",
+  "assetFiles": 337,
+  "assetManifestSha256": "b892eb3ee67c70d7f3d813f1420309bd6154695a59ca665b4f54d5ff16b9d67c",
+  "allFrozenFiles": 3444,
+  "composeFile": "deploy/compose/docker-compose.metric-catalog-uat.yml",
+  "composeFileSha256": "83eeba3862699f8f3defdd8b1cb864b15b037d994eba3d9ed657a03bf1a45d4b"
+}

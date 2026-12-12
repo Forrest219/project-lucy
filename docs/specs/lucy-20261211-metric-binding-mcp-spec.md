@@ -6,8 +6,8 @@
 | 稳定 ID | REQ-0242（[需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md)） |
 | 版本 | v0.3-draft |
 | 日期 | 2026-12-11 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得；基础代码已合流至 `lucy-v0.42`（2026-12-12，源分支 `feat/v0.50-metric-catalog`）；各自合同差异仍待实现或实测，测试台未全通过，未收口 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md) |
 | 目标版本 | v0.42.0（P1 渐进能力，受 Feature Flag 控制） |
 | 配对 Plan | [`lucy-20261211-metric-binding-mcp-plan.md`](../plans/lucy-20261211-metric-binding-mcp-plan.md) |
 | 前置依赖 | REQ-0240 / Spec 01（[`lucy-20261211-metric-catalog-schema-spec.md`](lucy-20261211-metric-catalog-schema-spec.md)）、REQ-0241 / Spec 02（[`lucy-20261211-metric-webui-form-spec.md`](lucy-20261211-metric-webui-form-spec.md)） |
@@ -20,21 +20,25 @@
 
 ## v0.45 职责分授后继合同（2026-12-12）
 
-本条 `v0.42.0` 基础范围、S3 状态、原授权及 MC-G 差异编号继续以原合同为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
+本条 `v0.42.0` 基础范围、原授权及 MC-G 差异编号保留；当前 S4.2 实测返工状态以头部与 Docker 跑次为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
 
-后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本次不做运行实现或 UAT。
+后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本段仅登记 v0.45 后继合同，不实施该增量或其 UAT；不替代本条 v0.42 当前跑次。
 
 ## 0.42 范围与证据边界（2026-12-12）
 
 - 委托人于 2026-12-12 将 REQ-0240、REQ-0241、REQ-0242 纳入 `v0.42.0`。保留原文件身份与 2026-12-11 独立分支授权历史；REQ-0243 仍为 `v0.50.0` 的 S1 草案，不随本批开发。
 - 本次将 `origin/feat/v0.50-metric-catalog`（核对提交 `4405f686`）既有文档导回 `lucy-v0.42`，只对齐范围与合同。实现提交 `817ff773`（Wave 1）、`8b0917d4`（Wave 2）在前序文档导回时仍独立；本轮已将基础代码合入 `lucy-v0.42`，保留后续合同差异与未验收事实。
-- 分支中“单测与静态门禁通过”为既有记录，不是本次复测结果。阶段保持 S3；测试台 `UAT-SUITE-METRIC-CATALOG` 为 `NOT RUN`，未产生 UAT 跑次或功能收口记录。
+- 文档导回时的 S3／`NOT RUN` 是历史快照，已由本轮 Docker 实测取代，不得当作现值；分支既有单测与静态门禁仍不替代 UAT。当前 S4.2 与未完成矩阵见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
 - 测试关联：[套件](../qa/uat/suites/metric-catalog/suite.md) · [用例](../qa/uat/suites/metric-catalog/cases.md) · [夹具](../qa/uat/suites/metric-catalog/fixtures.md)。SC 编号按对应 Spec 分别解释，不跨 Spec 合并为同一编号。
 - 共享差异编号与完整性结论见 [2026-12-12 套件完整性审查](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)；`MC-Gxx` 在三份 Spec／Plan 与测试台间共用，不另派同义编号。
 
-## 本轮 0.42 代码合流（2026-12-12）
+## 0.42 代码合流历史（2026-12-12）
 
-基础实现已合入 0.42，保持 S3；本条未达到完整功能验收。已修指标工具的同源权限与未绑表业务投影，原生 Excel、Schema/字段往返、存储一致性及健康失败反馈等未完成项按各自 MC-Gxx 保留。WebUI 前台验证因 Mac 锁屏阻塞，不用 API 或单测冒充通过。工程检查、局部 Docker 冒烟与差异归属见 [合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。
+基础代码合入 `lucy-v0.42` 时的 S3、原生 Excel 待补及 Mac 锁屏阻塞只描述早期合流历史，已被后续实现与本轮 Docker 前台跑次取代，不得当作现值；原授权、源分支与工程检查见[合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。当前阶段与实测差异见头部及[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
+
+## 本轮 Docker UAT 进展（2026-12-12）
+
+真实 Public MCP 已覆盖同源 ACL 与纯文字业务投影正负控；但开关开启且没有已认证目录时，工具虽从列表隐藏，`lucy_metric_search` 直调仍返回 200。实际 Claude Code 客户端读取断链指标后仍发出失效绑定查询，违反 O2＝A／SC-13。上述实测失败使阶段进入 S4.2；500指标／2000源表局部巡检冷／暖／失效各20样本已完成，p95为847.5／63.2／308.5ms，冷／失效未过150ms门槛，MIP 与完整矩阵另见跑次。证据与测试判定见[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；未收口。
 
 ## 夹具与验证约定
 
@@ -82,7 +86,7 @@ Forbidden:
 
 ### Follow-up Needed
 
-- 下列健康提示交互合同于 2026-12-12 补齐并通过本次 Codex 文档审查（Q1–Q6）；不是浏览器 UAT，不补造 2026-12-11 的批准记录。浏览器验证仍未执行。
+- 下列健康提示交互合同于 2026-12-12 补齐并通过本次 Codex 文档审查（Q1–Q6）；不是浏览器 UAT，不补造 2026-12-11 的批准记录。文档审查时尚无浏览器跑次是历史事实；本轮已执行 Docker 前台局部路径，健康失败／延迟／重试完整矩阵仍待验。
 
 ## 交互合同
 
@@ -268,14 +272,14 @@ on lucy_metric_read(args, identity):
 | SC-12 | `lint:spec-docs` 通过 | 门禁 |
 | SC-13 | O2＝A：有同源授权的断链指标仍返回业务口径与 `bindingHealth: "broken_link"`，无权限目标仍不可见；工具不触发 SQL/`lucy_query`，不增加查数权限，合法既有查数主路径仍可达 | Proxy 单测 + Docker MCP 正负控 |
 
-## 合流前实现差异与审查缺口（未修复／未复测）
+## 合同差异与本轮实测（2026-12-12）
 
-| GAP | 规范合同 | 独立分支现状 | 闭合要求 |
+| GAP | 规范合同 | 当前实现与实测 | 闭合要求 |
 |---|---|---|---|
-| MC-G02 | `lucy_metric_read` 透传 §2.2 的 `format` 等完整口径 | 共享 Schema 静默丢弃格式/类型，工具投影也未返回 `format` | 联动 Spec 01 golden fixture，SC-07 检查完整格式往返 |
-| MC-G05 | 绑定源表按同一 `(connection, source)` ACL 裁决；未绑表只透传业务白名单 | `metric-tools.ts:136–154` 可能将连接集合与表集合交叉拼成授权；读取未绑表条目时原样透传 `verified_queries`，其 `expected_sql` 可能泄露技术字段 | SC-08 对 A/T1＋B/T2 交叉组合负控并验原授权目标正控；SC-09 对 unbound 残留 binding/SQL/expected_sql 做白名单投影负控 |
-| MC-G06 | WebUI 区分健康不可用与已检查无告警 | `Metrics.tsx:80` 对健康失败回落 null，未给出独立不可用提示 | E4／E9 与 Spec 02 的合法维护路径一起验证；不能以隐藏告警证明健康 |
-| MC-G07 | 交互合同审查、巡检性能和 Docker MCP 主路径验收齐全 | 健康提示交互合同 Q1–Q6 已于 2026-12-12 通过文档审查；测试台与实机性能未执行，分支单测记录不替代这些证据 | 按套件执行 lean 功能臂、scale 局部性能臂与真实前台浏览器；文档审查通过不销号运行缺口，不补造 PASS |
+| MC-G02 | `lucy_metric_read` 透传 §2.2 的 `format` 等完整口径 | API 实测 `metric_type/datatype/format` 被剔除；完整 MCP 格式透传须联动 Schema 修复后复验 | 联动 Spec 01 golden fixture，SC-07 检查完整格式往返 |
+| MC-G05 | 绑定源表按同一 `(connection, source)` ACL 裁决；未绑表只透传业务白名单 | 本轮真实 Public MCP 已覆盖同源交叉组合正负控和未绑表业务白名单；不能沿用早期只读风险描述作为当前缺陷结论，完整矩阵与遗留门控问题见本轮跑次 | SC-08 对 A/T1＋B/T2 交叉组合负控并验原授权目标正控；SC-09 对 unbound 残留 binding/SQL/expected_sql 做白名单投影负控 |
+| MC-G06 | WebUI 区分健康不可用与已检查无告警 | 本轮已补健康不可用提示；延迟／失败／重试与合法维护路径的完整前台矩阵尚待验 | E4／E9 与 Spec 02 的合法维护路径一起验证；不能以隐藏告警证明健康 |
+| MC-G07 | 交互合同审查、巡检性能和 Docker MCP 主路径验收齐全 | 健康交互文档审查保留；FF=1 无已认证目录的 search 直调仍返回 200，实际 Claude Code 客户端断链后仍发出失效查询，均为实测失败；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛 | 按套件执行 lean 功能臂、scale 局部性能臂与真实前台浏览器；文档审查通过不销号运行缺口，不补造 PASS |
 
 Feature Flag 关闭验证以**同一 0.42 候选版本**为对照，确保指标能力不增加工具或查数拦截；与 `0.41.1` 的版本兼容比较仍由既有 MCP 兼容门禁承担，不能把其他 0.42 修复抹平。
 

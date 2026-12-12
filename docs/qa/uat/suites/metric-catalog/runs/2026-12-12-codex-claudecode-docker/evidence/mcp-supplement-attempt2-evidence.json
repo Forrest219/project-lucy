@@ -1,0 +1,1782 @@
+{
+  "at": "2026-12-12T03:36:04.476Z",
+  "runId": "mcat-budget-mxjv4jgc",
+  "checks": [
+    {
+      "id": "initialize-sales",
+      "result": "PASS"
+    },
+    {
+      "id": "initialize-finance",
+      "result": "PASS"
+    },
+    {
+      "id": "initialize-textOnly",
+      "result": "PASS"
+    },
+    {
+      "id": "baseline-source-read",
+      "result": "PASS"
+    },
+    {
+      "id": "search-by-MCAT 利润率",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.profit_margin",
+            "display_name": "MCAT 利润率",
+            "domain": "mcatmcp",
+            "synonyms": [
+              "MCAT毛利率",
+              "MCAT margin"
+            ],
+            "description": "含亏损行的总利润除以总销售额，禁止平均行级利润率。",
+            "business_formula": "SUM(profit) / NULLIF(SUM(sales), 0)",
+            "bindingStatus": "bound",
+            "connection": "demo-mysql",
+            "source": "superstore_orders",
+            "measure_ref": "profit_margin"
+          }
+        ],
+        "totalMatched": 1
+      }
+    },
+    {
+      "id": "search-by-MCAT毛利率",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.profit_margin",
+            "display_name": "MCAT 利润率",
+            "domain": "mcatmcp",
+            "synonyms": [
+              "MCAT毛利率",
+              "MCAT margin"
+            ],
+            "description": "含亏损行的总利润除以总销售额，禁止平均行级利润率。",
+            "business_formula": "SUM(profit) / NULLIF(SUM(sales), 0)",
+            "bindingStatus": "bound",
+            "connection": "demo-mysql",
+            "source": "superstore_orders",
+            "measure_ref": "profit_margin"
+          }
+        ],
+        "totalMatched": 1
+      }
+    },
+    {
+      "id": "search-by-profit_margin",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.profit_margin",
+            "display_name": "MCAT 利润率",
+            "domain": "mcatmcp",
+            "synonyms": [
+              "MCAT毛利率",
+              "MCAT margin"
+            ],
+            "description": "含亏损行的总利润除以总销售额，禁止平均行级利润率。",
+            "business_formula": "SUM(profit) / NULLIF(SUM(sales), 0)",
+            "bindingStatus": "bound",
+            "connection": "demo-mysql",
+            "source": "superstore_orders",
+            "measure_ref": "profit_margin"
+          }
+        ],
+        "totalMatched": 1
+      }
+    },
+    {
+      "id": "profit-metric-binding",
+      "result": "PASS",
+      "payload": {
+        "id": "mcatmcp.profit_margin",
+        "name": "profit_margin",
+        "display_name": "MCAT 利润率",
+        "domain": "mcatmcp",
+        "synonyms": [
+          "MCAT毛利率",
+          "MCAT margin"
+        ],
+        "description": "含亏损行的总利润除以总销售额，禁止平均行级利润率。",
+        "business_formula": "SUM(profit) / NULLIF(SUM(sales), 0)",
+        "unit": "项",
+        "binding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "superstore_orders",
+          "measure_ref": "profit_margin",
+          "default_segments": [
+            "active_rows"
+          ]
+        }
+      }
+    },
+    {
+      "id": "domain-filter-no-match",
+      "result": "PASS",
+      "payload": {
+        "items": [],
+        "totalMatched": 0
+      }
+    },
+    {
+      "id": "limit-and-stable-sort",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.broken_measure",
+            "display_name": "MCAT 断链量度",
+            "domain": "mcatmcp",
+            "synonyms": [],
+            "description": "量度已断链；对有源表权限身份保留文字口径并明确断链。",
+            "business_formula": "仅作元数据口径，不自动执行",
+            "bindingStatus": "bound",
+            "connection": "demo-mysql",
+            "source": "superstore_orders",
+            "measure_ref": "mcat_missing_measure",
+            "bindingHealth": "broken_link"
+          }
+        ],
+        "totalMatched": 4
+      }
+    },
+    {
+      "id": "metric-discovery-does-not-charge-query-count-or-busy",
+      "result": "PASS",
+      "before": {
+        "calls": 0,
+        "busy_ms": 0,
+        "meta_calls": 1,
+        "attempts": 1,
+        "current_concurrency": 0,
+        "window_id": 0,
+        "continuations": 0,
+        "updated_at": 1797046565346
+      },
+      "after": {
+        "calls": 0,
+        "busy_ms": 0,
+        "meta_calls": 8,
+        "attempts": 8,
+        "current_concurrency": 0,
+        "window_id": 0,
+        "continuations": 0,
+        "updated_at": 1797046565885
+      }
+    },
+    {
+      "id": "post-discovery-source-available",
+      "result": "PASS"
+    },
+    {
+      "id": "profit-sum-ratio-golden",
+      "result": "PASS",
+      "actual": {
+        "sales": 1459476.0953,
+        "profit": 294190.223,
+        "profitMargin": 0.20157248,
+        "orderCount": 1000
+      },
+      "golden": {
+        "orderCount": 1000,
+        "sales": 1459476.0953,
+        "profit": 294190.223,
+        "profitMargin": 0.20157248,
+        "averageRowMargin": 0.199424388244,
+        "lossRows": 49,
+        "lossProfit": -3534.7158,
+        "loss": [
+          49,
+          43768.1108,
+          -3534.7158
+        ],
+        "returns": [
+          60,
+          60
+        ]
+      },
+      "ms": 777.13
+    },
+    {
+      "id": "loss-rows-remain-queryable",
+      "result": "PASS",
+      "lossCount": 49,
+      "lossProfit": -3534.7158,
+      "ms": 567.33
+    },
+    {
+      "id": "two-query-charges-with-legal-completion",
+      "result": "PASS",
+      "after": {
+        "calls": 0,
+        "busy_ms": 0,
+        "meta_calls": 8,
+        "attempts": 8,
+        "current_concurrency": 0,
+        "window_id": 0,
+        "continuations": 0,
+        "updated_at": 1797046565885
+      },
+      "final": {
+        "calls": 2,
+        "busy_ms": 1222.4445410000044,
+        "meta_calls": 9,
+        "attempts": 11,
+        "current_concurrency": 0,
+        "window_id": 0,
+        "continuations": 0,
+        "updated_at": 1797046567464
+      }
+    },
+    {
+      "id": "text-only-caliber-visible-sales",
+      "result": "PASS",
+      "payload": {
+        "id": "mcatmcp.text_caliber",
+        "name": "text_caliber",
+        "display_name": "MCAT 纯文字口径",
+        "domain": "mcatmcp",
+        "synonyms": [],
+        "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+        "business_formula": "仅作元数据口径，不自动执行",
+        "unit": "项",
+        "governance": {
+          "status": "certified",
+          "owner": "MCP UAT合成"
+        },
+        "verified_queries": [
+          {
+            "question": "这项文字口径是什么意思？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "text-only-search-projection-sales",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.text_caliber",
+            "display_name": "MCAT 纯文字口径",
+            "domain": "mcatmcp",
+            "synonyms": [],
+            "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+            "business_formula": "仅作元数据口径，不自动执行",
+            "bindingStatus": "unbound"
+          }
+        ],
+        "totalMatched": 1
+      }
+    },
+    {
+      "id": "text-only-caliber-visible-finance",
+      "result": "PASS",
+      "payload": {
+        "id": "mcatmcp.text_caliber",
+        "name": "text_caliber",
+        "display_name": "MCAT 纯文字口径",
+        "domain": "mcatmcp",
+        "synonyms": [],
+        "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+        "business_formula": "仅作元数据口径，不自动执行",
+        "unit": "项",
+        "governance": {
+          "status": "certified",
+          "owner": "MCP UAT合成"
+        },
+        "verified_queries": [
+          {
+            "question": "这项文字口径是什么意思？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "text-only-search-projection-finance",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.text_caliber",
+            "display_name": "MCAT 纯文字口径",
+            "domain": "mcatmcp",
+            "synonyms": [],
+            "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+            "business_formula": "仅作元数据口径，不自动执行",
+            "bindingStatus": "unbound"
+          }
+        ],
+        "totalMatched": 1
+      }
+    },
+    {
+      "id": "text-only-caliber-visible-textOnly",
+      "result": "PASS",
+      "payload": {
+        "id": "mcatmcp.text_caliber",
+        "name": "text_caliber",
+        "display_name": "MCAT 纯文字口径",
+        "domain": "mcatmcp",
+        "synonyms": [],
+        "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+        "business_formula": "仅作元数据口径，不自动执行",
+        "unit": "项",
+        "governance": {
+          "status": "certified",
+          "owner": "MCP UAT合成"
+        },
+        "verified_queries": [
+          {
+            "question": "这项文字口径是什么意思？"
+          }
+        ]
+      }
+    },
+    {
+      "id": "text-only-search-projection-textOnly",
+      "result": "PASS",
+      "payload": {
+        "items": [
+          {
+            "id": "mcatmcp.text_caliber",
+            "display_name": "MCAT 纯文字口径",
+            "domain": "mcatmcp",
+            "synonyms": [],
+            "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+            "business_formula": "仅作元数据口径，不自动执行",
+            "bindingStatus": "unbound"
+          }
+        ],
+        "totalMatched": 1
+      }
+    },
+    {
+      "id": "broken-link-remains-source-acl-protected",
+      "result": "PASS",
+      "denied": {
+        "error": "metric_not_found",
+        "message": "未找到可见的已认证指标"
+      },
+      "absent": {
+        "error": "metric_not_found",
+        "message": "未找到可见的已认证指标"
+      }
+    },
+    {
+      "id": "unauthorized-broken-search-zero-count",
+      "result": "PASS",
+      "payload": {
+        "items": [],
+        "totalMatched": 0
+      }
+    },
+    {
+      "id": "finance-source-still-legal",
+      "result": "PASS"
+    },
+    {
+      "id": "finance-query-still-legal",
+      "result": "FAIL",
+      "status": 200,
+      "ms": 83.58,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-28",
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+            }
+          ],
+          "data": {
+            "detail_reason": "definition_or_generation_unavailable",
+            "next_step": {
+              "action": "diagnose_source",
+              "calls": [
+                {
+                  "tool": "lucy_read_source",
+                  "arguments": {
+                    "connectionId": "demo-mysql",
+                    "sourceName": "superstore_returns"
+                  }
+                }
+              ],
+              "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+              "retryable": true
+            },
+            "recovery": {
+              "owner": "governance",
+              "action": "handoff",
+              "phase": "planning",
+              "executionStatus": "not_executed",
+              "traceId": "trace_96f9c898-77ad-426a-baf4-719d9946e00f"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "rpc": [
+    {
+      "identity": "sales",
+      "method": "initialize",
+      "id": "mcat-supplement-1",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "mcat-supplement",
+          "version": "0.42.0"
+        }
+      },
+      "status": 200,
+      "ms": 109.99,
+      "body": {
+        "result": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "ktx",
+            "version": "0.16.0"
+          },
+          "instructions": "# Lucy Data QA Runtime Instructions\n\n- Use the Lucy MCP Proxy tool surface only; do not invent data when a data tool fails.\n- Call `lucy_catalog` before choosing a connection or source unless the route is already explicit in the user request.\n- Only use connections and sources listed in this session's visible scope.\n- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.\n- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.\n- Do not call `discover_data` or `dictionary_search` unless they appear in this session's `tools/list`; discover and query authorized data via `lucy_catalog` -> `lucy_read_source` -> `lucy_query`.\n- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.\n- When a successful `lucy_query` tool result includes `answer_verifiability`, you MUST surface its source identity, caliber highlights, and data-cutoff disclosure in the user-visible answer (cite or restate the block).\n- Do not hide, omit, or strip `answer_verifiability`. Treat cutoff.status `not_checked` as honest disclosure that the business data cutoff was not verified—never invent a checked cutoff.\n- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user.\n- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.\n- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.\n- Batching stays inside the question budget. If it is exhausted, use the continuation guidance available to this session or deliver the verified partial results. Restate `rowCap` to the user only when `mayHaveMore` is not `false` or `clamped=true`; do not dump the whole block on short pages. Prefer an integration token (max 10000) when a single larger page is needed.\n## Business Context Adoption\n\n- [C1a] Governed definitions first: before answering, check whether the visible sources already supply the applicable definition (measure / dimension descriptions, an active Question Type Binding / caliber binding). If so, query directly with that governed definition and disclose where it came from; do not force a Wiki search.\n- [C1b] Supplement only when missing: only for a business definition the authorized sources do not cover, call `wiki_search` then `wiki_read` (where visible). When several definitions conflict, check their scope / version or ask the user; never take the first hit.\n- [C1c] No channel, no downgrade: if there is no Wiki channel or no hit, questions answerable from governed definitions are still delivered as usual; only a required business definition that is truly missing makes that sub-conclusion unavailable (see [C3]).\n- [C2] Procedures: when the question needs a governed procedure, read it directly if the authorized target is already known; otherwise confirm the target with the visible Skill search tool (`lucy_skill_search`) and then read the body (`lucy_skill_read`). Follow the procedure; threshold actions and dispatching are suggestions only; perform zero write operations.\n- [C3] Honest fallback: a lookup or read failure must never fail the whole question. Distinguish four states: not found / not permitted / read failed / definition conflict. Mark only the affected sub-conclusion `unavailable` and state the impact, deliver the other sub-conclusions normally, and never invent a definition or a procedure conclusion.\n- [C4] Main path protection: pure semantic fact questions keep the shortest path (catalog -> source -> `lucy_query` -> answer) with no mandatory context lookup; governed definitions ([C1a]) go straight through and are never blocked by these steps.\n- [C6] Per-question limits: for the same business dependency in one question, make at most one lookup and one body read (a Resource / Prompt read counts as the same read) and reuse a body already obtained and still authorized. At the limit or on an explicit tool timeout, stop extra calls for that dependency, deliver the verified results per [C3], and keep the other dependencies moving. The proxy data-tool budget still applies.\n\n- Recommended: for each new user business question, pass `question` with the user's original wording on the first data-tool call (for example `lucy_query`, `lucy_read_source`, or `lucy_catalog`). This adds no round trip. For a user follow-up, pass `followUp=true` on the same call. This path is equivalent to begin only in capturing the original wording; it does not change query results, ACL, source selection, caliber binding, or question budget. Skipping it does not block data retrieval.\n\n## 问询范围确认／多表命中先问\n\n- 问询**原文**里出现指代（\"这个\"\"上次那个\"\"它\"）或一句包含两个意图时，先复述账户、月份和产品线，等用户确认后再发 `lucy_query`。\n- 没有用户原文的推断问询（例如从历史日志或工具报错反推出来的需求）跳过复述，直接按已确认范围查数。\n- 当多个可见来源表都可能回答同一业务词时，优先向用户澄清选哪张表，再发 `lucy_query`／`lucy_explain_query`；用户无法即时确认时，按最贴近问题的来源直接查，并在答复里说明所用来源。\n- Proxy 对选表歧义采用「放行并披露」：单来源、或经语义层已声明 join 连通的同连接多来源（至多 4 个）直接放行；集外钉选或未连通的多来源同样放行，但 `answer_verifiability.sourceSelection` 会标注 `tolerated`——此时你**必须**在答复里如实告知所用来源，并说明该选表未经用户确认。\n- 仍会拦截（`source_ambiguity_gate`）：无法解析的引用、目录健康失败、跨连接多来源、来源数超过 4、ACL／行权限限制；以及请求里**没有任何带来源限定的引用**（如度量只写 `order_count`、没有 `source.` 前缀）而业务词命中多个来源时——此时改用 `source.measure` 形式钉选单一来源再重试。被拦后按返回的 `usableTargets` 改写为**单来源查询**重试；跨连接则按连接分别查。\n- 宿主 person＋attestation 确认仍可用于 WebUI；Agent 不得伪造宿主 confirm HTTP。\n- 支持／暂不支持的组合场景见 `docs/specs/lucy-20261116-source-ambiguity-mcp-escape-spec.md` §4.5。\n- 指代／双意图的复述仍约束模型行为。\n\n- Answer simple numeric questions directly first, usually as a compact table, then add brief caveats/provenance. Do not turn ordinary fact lookups into long audit reports.\n- For multi-metric, multi-period, or multi-scenario questions, build an answerability dependency matrix before querying: numerator, denominator, period/grain, batch/version, actual/forecast/budget scenario, source/measure, and governed business definition. Mark a subquestion unavailable when a required dependency is missing; do not substitute an approximation.\n- Budget requires an independent budget measure, source, or governed formula. Never substitute forecast, target, or prior actual for budget. If budget evidence is missing, deliver the answerable parts and state that budget variance is currently unavailable.\n- Calculate and label actual, forecast, and budget separately. Any cross-scenario composition must be labeled hybrid with the covered periods for each component; do not assume the current quarter is complete actual without evidence.\n- revenue/quantity or revenue/bandwidth is realized unit price and includes mix effects. Do not claim pure price, volume, or mix contribution without a governed decomposition formula and the required grain.\n- Distinguish no fact row, NULL/blank source field, and values inferred from cumulative deltas. Do not collapse all three states into `—`.\n- If a key data tool call fails, the final answer must say whether a retry succeeded, whether the failure affects the conclusion, and which values remain uncertain. Do not give numeric conclusions when no successful fact data was returned.\n- When `lucy_query` fails with `recovery`: `fix_input` means correct the request; `handoff` means pass `traceId` to `owner` and retry the same request after they act; `retry_same_request` may be retried now. `executionStatus=unknown` means the request was sent and the result is unconfirmed, so do not treat it as complete. `definition_or_generation_unavailable` does not mean an internal fault was distinguished.\n- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.\n- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.\n- Per question, use at most 60 query-tier tool calls (`lucy_query` / `lucy_certified_route` / `lucy_report_template`) or 900 seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.\n- When a data tool returns `question_budget_exhausted`, this is a question budget limit, not a permission denial. If `continuable` is true, silently call `lucy_continue_question` once with the returned `continueToken` (default mode `continue`) and then retry the data tool; inactive questions can be continued up to 5 times. If `continuable` is false, silently call `lucy_continue_question` with `mode=new_question` and the `continueToken` to reopen the budget for a new question on the same token, then retry. Only stop and deliver partial results when `next_step` is `hard_budget_stop` or you are stuck in a non-productive loop. Concurrent query-tier limit defaults to 8; on `question_budget_concurrency_exceeded` with `retryable:true`, reduce concurrency per `next_step.max_inflight` and retry.\n- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.\n- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.\n- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.\n- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.\n- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.\n- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.\n- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.\n- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.\n- Some clients may serialize the whole `filters` value as JSON text; Lucy strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.\n- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so.\n- Visible Scope below is captured at MCP initialize; call `lucy_catalog` before routing if sources may have changed since this session started.\n\n## Visible Scope\n\nConnections: demo-mysql\n\nSources:\n- demo-mysql.dataforai.superstore_orders -> dataforai.superstore_orders\n\n## Query Examples\n\n- Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-1"
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "notifications/initialized",
+      "id": "mcat-supplement-2",
+      "params": {},
+      "status": 200,
+      "ms": 22.72,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-2",
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "finance",
+      "method": "initialize",
+      "id": "mcat-supplement-3",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "mcat-supplement",
+          "version": "0.42.0"
+        }
+      },
+      "status": 200,
+      "ms": 49.92,
+      "body": {
+        "result": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "ktx",
+            "version": "0.16.0"
+          },
+          "instructions": "# Lucy Data QA Runtime Instructions\n\n- Use the Lucy MCP Proxy tool surface only; do not invent data when a data tool fails.\n- Call `lucy_catalog` before choosing a connection or source unless the route is already explicit in the user request.\n- Only use connections and sources listed in this session's visible scope.\n- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.\n- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.\n- Do not call `discover_data` or `dictionary_search` unless they appear in this session's `tools/list`; discover and query authorized data via `lucy_catalog` -> `lucy_read_source` -> `lucy_query`.\n- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.\n- When a successful `lucy_query` tool result includes `answer_verifiability`, you MUST surface its source identity, caliber highlights, and data-cutoff disclosure in the user-visible answer (cite or restate the block).\n- Do not hide, omit, or strip `answer_verifiability`. Treat cutoff.status `not_checked` as honest disclosure that the business data cutoff was not verified—never invent a checked cutoff.\n- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user.\n- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.\n- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.\n- Batching stays inside the question budget. If it is exhausted, use the continuation guidance available to this session or deliver the verified partial results. Restate `rowCap` to the user only when `mayHaveMore` is not `false` or `clamped=true`; do not dump the whole block on short pages. Prefer an integration token (max 10000) when a single larger page is needed.\n## Business Context Adoption\n\n- [C1a] Governed definitions first: before answering, check whether the visible sources already supply the applicable definition (measure / dimension descriptions, an active Question Type Binding / caliber binding). If so, query directly with that governed definition and disclose where it came from; do not force a Wiki search.\n- [C1b] Supplement only when missing: only for a business definition the authorized sources do not cover, call `wiki_search` then `wiki_read` (where visible). When several definitions conflict, check their scope / version or ask the user; never take the first hit.\n- [C1c] No channel, no downgrade: if there is no Wiki channel or no hit, questions answerable from governed definitions are still delivered as usual; only a required business definition that is truly missing makes that sub-conclusion unavailable (see [C3]).\n- [C2] Procedures: when the question needs a governed procedure, read it directly if the authorized target is already known; otherwise confirm the target with the visible Skill search tool (`lucy_skill_search`) and then read the body (`lucy_skill_read`). Follow the procedure; threshold actions and dispatching are suggestions only; perform zero write operations.\n- [C3] Honest fallback: a lookup or read failure must never fail the whole question. Distinguish four states: not found / not permitted / read failed / definition conflict. Mark only the affected sub-conclusion `unavailable` and state the impact, deliver the other sub-conclusions normally, and never invent a definition or a procedure conclusion.\n- [C4] Main path protection: pure semantic fact questions keep the shortest path (catalog -> source -> `lucy_query` -> answer) with no mandatory context lookup; governed definitions ([C1a]) go straight through and are never blocked by these steps.\n- [C6] Per-question limits: for the same business dependency in one question, make at most one lookup and one body read (a Resource / Prompt read counts as the same read) and reuse a body already obtained and still authorized. At the limit or on an explicit tool timeout, stop extra calls for that dependency, deliver the verified results per [C3], and keep the other dependencies moving. The proxy data-tool budget still applies.\n\n- Recommended: for each new user business question, pass `question` with the user's original wording on the first data-tool call (for example `lucy_query`, `lucy_read_source`, or `lucy_catalog`). This adds no round trip. For a user follow-up, pass `followUp=true` on the same call. This path is equivalent to begin only in capturing the original wording; it does not change query results, ACL, source selection, caliber binding, or question budget. Skipping it does not block data retrieval.\n\n## 问询范围确认／多表命中先问\n\n- 问询**原文**里出现指代（\"这个\"\"上次那个\"\"它\"）或一句包含两个意图时，先复述账户、月份和产品线，等用户确认后再发 `lucy_query`。\n- 没有用户原文的推断问询（例如从历史日志或工具报错反推出来的需求）跳过复述，直接按已确认范围查数。\n- 当多个可见来源表都可能回答同一业务词时，优先向用户澄清选哪张表，再发 `lucy_query`／`lucy_explain_query`；用户无法即时确认时，按最贴近问题的来源直接查，并在答复里说明所用来源。\n- Proxy 对选表歧义采用「放行并披露」：单来源、或经语义层已声明 join 连通的同连接多来源（至多 4 个）直接放行；集外钉选或未连通的多来源同样放行，但 `answer_verifiability.sourceSelection` 会标注 `tolerated`——此时你**必须**在答复里如实告知所用来源，并说明该选表未经用户确认。\n- 仍会拦截（`source_ambiguity_gate`）：无法解析的引用、目录健康失败、跨连接多来源、来源数超过 4、ACL／行权限限制；以及请求里**没有任何带来源限定的引用**（如度量只写 `order_count`、没有 `source.` 前缀）而业务词命中多个来源时——此时改用 `source.measure` 形式钉选单一来源再重试。被拦后按返回的 `usableTargets` 改写为**单来源查询**重试；跨连接则按连接分别查。\n- 宿主 person＋attestation 确认仍可用于 WebUI；Agent 不得伪造宿主 confirm HTTP。\n- 支持／暂不支持的组合场景见 `docs/specs/lucy-20261116-source-ambiguity-mcp-escape-spec.md` §4.5。\n- 指代／双意图的复述仍约束模型行为。\n\n- Answer simple numeric questions directly first, usually as a compact table, then add brief caveats/provenance. Do not turn ordinary fact lookups into long audit reports.\n- For multi-metric, multi-period, or multi-scenario questions, build an answerability dependency matrix before querying: numerator, denominator, period/grain, batch/version, actual/forecast/budget scenario, source/measure, and governed business definition. Mark a subquestion unavailable when a required dependency is missing; do not substitute an approximation.\n- Budget requires an independent budget measure, source, or governed formula. Never substitute forecast, target, or prior actual for budget. If budget evidence is missing, deliver the answerable parts and state that budget variance is currently unavailable.\n- Calculate and label actual, forecast, and budget separately. Any cross-scenario composition must be labeled hybrid with the covered periods for each component; do not assume the current quarter is complete actual without evidence.\n- revenue/quantity or revenue/bandwidth is realized unit price and includes mix effects. Do not claim pure price, volume, or mix contribution without a governed decomposition formula and the required grain.\n- Distinguish no fact row, NULL/blank source field, and values inferred from cumulative deltas. Do not collapse all three states into `—`.\n- If a key data tool call fails, the final answer must say whether a retry succeeded, whether the failure affects the conclusion, and which values remain uncertain. Do not give numeric conclusions when no successful fact data was returned.\n- When `lucy_query` fails with `recovery`: `fix_input` means correct the request; `handoff` means pass `traceId` to `owner` and retry the same request after they act; `retry_same_request` may be retried now. `executionStatus=unknown` means the request was sent and the result is unconfirmed, so do not treat it as complete. `definition_or_generation_unavailable` does not mean an internal fault was distinguished.\n- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.\n- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.\n- Per question, use at most 60 query-tier tool calls (`lucy_query` / `lucy_certified_route` / `lucy_report_template`) or 900 seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.\n- When a data tool returns `question_budget_exhausted`, this is a question budget limit, not a permission denial. If `continuable` is true, silently call `lucy_continue_question` once with the returned `continueToken` (default mode `continue`) and then retry the data tool; inactive questions can be continued up to 5 times. If `continuable` is false, silently call `lucy_continue_question` with `mode=new_question` and the `continueToken` to reopen the budget for a new question on the same token, then retry. Only stop and deliver partial results when `next_step` is `hard_budget_stop` or you are stuck in a non-productive loop. Concurrent query-tier limit defaults to 8; on `question_budget_concurrency_exceeded` with `retryable:true`, reduce concurrency per `next_step.max_inflight` and retry.\n- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.\n- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.\n- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.\n- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.\n- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.\n- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.\n- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.\n- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.\n- Some clients may serialize the whole `filters` value as JSON text; Lucy strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.\n- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so.\n- Visible Scope below is captured at MCP initialize; call `lucy_catalog` before routing if sources may have changed since this session started.\n\n## Visible Scope\n\nConnections: demo-mysql\n\nSources:\n- demo-mysql.dataforai.superstore_returns -> dataforai.superstore_returns\n\n## Query Examples\n\n- Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_returns\"} before choosing fields."
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-3"
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "finance",
+      "method": "notifications/initialized",
+      "id": "mcat-supplement-4",
+      "params": {},
+      "status": 200,
+      "ms": 30.11,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-4",
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "textOnly",
+      "method": "initialize",
+      "id": "mcat-supplement-5",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "mcat-supplement",
+          "version": "0.42.0"
+        }
+      },
+      "status": 200,
+      "ms": 28.62,
+      "body": {
+        "result": {
+          "protocolVersion": "2025-03-26",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "ktx",
+            "version": "0.16.0"
+          },
+          "instructions": "# Lucy 数据问答基础指导（Fallback）\n\n> Lucy MCP Proxy 正常会在 `initialize` 时按当前 token 的 effective permissions\n> 动态生成 role-aware instructions：只列出当前 token 可见的连接、source 和示例。\n> 动态生成在 1 秒决策线（自 ingress 起）内未完成、失败、本地容量已满或走本地协议回退时，\n> 代理改发进程内预装载的**基础指引**：与完整指引共用同一份静态核心问数规则（本文件为事实源，\n> 代码镜像为 `staticCoreRuleLines`），另加下方「工具发现」方法，不含任何角色化连接／source／Skill 名单。\n> 本文件不承载任何跨域表路由正文。\n> 真正的权限裁决始终在 Lucy MCP Proxy 的 `acl.check()`。\n\n## 基础规则\n\n- 只使用当前 MCP session 实际可见的工具、连接和 source。\n- 数据问题必须先使用 catalog / semantic-layer 工具确认可见范围，再查询数据。\n- 不要根据不可见的库名、表名、wiki 标题或记忆内容作答。\n- 如果 `lucy_query` / `lucy_read_source` 没有成功返回事实数据，不要用 wiki-only context 编造数值。\n- 对日期字段按可见 source / wiki 的业务时区说明解释；POC 日期通常是 `Asia/Shanghai` 业务自然日。\n- Fallback instructions 不自动加载 Skill；如需复用已发布业务 Skill，必须由客户端经主面 `/mcp` 显式调用可见的 `lucy_skill_search` / `lucy_skill_read`（或等价 Resource 读）。不要配置已关闭的 `/mcp/skills` passthrough。\n\n## 工具发现\n\n- 基础指引不带连接、source 或 Skill 名单；一律以 `tools/list` 实际列出的工具为准发现可用范围。\n- 用其中的 catalog 工具（可见时为 `lucy_catalog`）确认可查询的连接和 source；用 `lucy_read_source` 查看 grain、字段和 measures 后再查询。\n- 若 `lucy_skill_search` / `lucy_skill_read` 可见，按问题所属业务域按需检索并读取已发布 Skill；`wiki_search` / `wiki_read` 可见时用于业务口径。\n- 若 `lucy_metric_search` / `lucy_metric_read` 可见且用户问题涉及业务指标简称或口径别名，可按需检索已认证指标口径；常规简单查数不强制前置调用。\n- 授权随时可能变化：重新发现，不要依赖记忆里的连接、source 或工具名。\n\n\n## 问询原文上报（参数路径）\n\n- 其余身份在每个新问题的第一次数据工具调用上带 `question`，优先使用用户原话；不要为上报原文额外增加一次往返。\n- 承载工具以本次 `tools/list` 实际可见为准（如 `lucy_query`、`lucy_read_source`、`lucy_freshness`、`lucy_explain_query`、`lucy_catalog`、`wiki_search`、`lucy_skill_search`）；`question` 是可选参数，不传不阻断查数。\n- 用户追问时，在同一次数据工具调用上传 `followUp=true`；Lucy 不推断追问。\n- 这条参数路径与 `active` 的 begin 路径只在「采集原话」上等价；不得用它改变查数结果、权限、选表、口径绑定或问询预算。\n\n## 查询顺序\n\n1. 用当前可见 catalog 工具确认连接和 source。\n2. 用 `lucy_read_source` 查看 grain、字段和 measures。\n3. 用 `lucy_query` 获取事实数据。\n4. 仅在已授权且需要业务口径时使用 `wiki_search` / `wiki_read`。\n\n简单事实查询应走最短可验证路径：catalog / source 确认后直接 `lucy_query`，拿到目标实体、目标期间、目标指标的事实行后立即作答。事实查数的列、粒度和度量只从 `lucy_read_source` 读取；`entity_details`、`sl_validate`、`discover_data`、`dictionary_search` 只有出现在本次 `tools/list` 中才可调用。`lucy_explain_query` 用于查询被拒绝、需要解释权限/guardrail 时的诊断，不作为常规取数前置 dry-run。\n\n## 业务上下文默认采用\n\n- [C1a] 已治理口径优先：作答前先检查当前授权来源是否已提供适用口径（可见 source 的 measure／维度描述、生效的 Question Type Binding／口径绑定）。已提供则直接按治理口径查数并披露口径来源，不强制 Wiki 检索。\n- [C1b] 仅缺定义才补充检索：授权来源未覆盖的业务定义，才 `wiki_search` → `wiki_read`（可见时）。多个口径冲突时核对适用范围／版本或向用户确认，不得直接取首个命中。\n- [C1c] 无通道不降级：无 Wiki 通道或无命中时，已治理口径下的可答问题照常交付；仅当必需的业务定义确实缺失时，该子结论按 [C3] 标不可得。\n- [C2] 规程引导：题目确需规程时，已知授权目标可直接读取正文；否则先用可见的 Skill 查找工具（`lucy_skill_search`）确认目标再读取正文（`lucy_skill_read`）。按规程作答，阈值动作与分派只作为建议，全程零写操作。\n- [C3] 诚实兜底：任何检索／读取失败不得使整题失败。区分四态——未命中／无权限／读取失败／口径冲突——只将受影响的子结论标 `unavailable` 并说明影响，其余子结论照常交付；禁止自定义口径、禁止编造规程结论。\n- [C4] 主路径保护：纯语义事实题保持最短路径（catalog → source → `lucy_query` → 作答），不强制上下文查找；已治理口径直通（[C1a]）不得被这些步骤拦截。\n- [C6] 按题限量：同题同一业务依赖最多一次查找、一次正文读取（Resource／Prompt 读取合并计数），并复用已取得且仍获授权的正文。达到上限或工具明确超时时，结束该依赖的额外调用，按 [C3] 交付已验证结果，其余依赖照常推进。代理数据工具预算继续生效。\n\n## 数据回答质量规范\n\n- 简单数值题先直接回答用户要的结果，再补口径、数据缺口和 provenance；不要把常规事实题写成冗长审计报告。\n- 多指标、多期间或多情景问题在查数前建立可回答性依赖表：逐项确认 numerator、denominator、period/grain、batch/version、actual/forecast/budget 情景、source/measure 和业务口径。缺少关键依赖的子问题标记为 `unavailable`，不得用近似值冒充正式答案。\n- 预算必须来自独立的 budget measure/source/已发布公式；forecast、目标值或上期实际不得替代 budget。预算证据缺失时，交付其余可回答项并明确“预算差异当前不可计算”。\n- actual、forecast、budget 必须分别计算和标注；跨情景拼接必须标记为 `hybrid`，并列出每一段覆盖期间。未经事实证据，不得把当前季度默认为完整 actual。\n- `revenue / quantity` 或 `revenue / bandwidth` 只能称为“实现单价”，其中包含结构/mix 影响；没有已发布拆解公式与所需粒度时，不得声称得到纯价格、销量或结构贡献。\n- 表格默认只放用户问题需要的字段和一个简短状态/备注列。月份、报表期间、金额等关键字段不得因为展示格式断裂成多行。\n- 严格区分三类缺失：无记录（目标期间没有事实行）、字段为空/NULL（有记录但原始单元格未填）、可推算（相邻累计值足以推导单期值）。不要把三类都写成 `—`。\n- 只要关键数据工具调用失败，最终答案必须说明失败是否已重试成功、是否影响结论、哪些结果仍不确定；查询失败且无成功事实数据时不得给数值结论。\n- 当存在无记录、NULL、工具错误或推算值时，使用“基于当前可查询数据”“按累计差额推算”等限定语，不要说“数据完整”“完全对账”等过度确定的表述。\n- provenance 要简短但必须可追溯：说明 connection/source、measure、date field、主要 filter 和 freshness 或数据可用周期；不要让 provenance 压过主答案。\n\n## 问询范围确认／多表命中先问\n\n- 问询**原文**里出现指代（\"这个\"\"上次那个\"\"它\"）或一句包含两个意图时，先复述账户、月份和产品线，等用户确认后再发 `lucy_query`。\n- 没有用户原文的推断问询（例如从历史日志或工具报错反推出来的需求）跳过复述，直接按已确认范围查数。\n- 当多个可见来源表都可能回答同一业务词时，优先向用户澄清选哪张表，再发 `lucy_query`／`lucy_explain_query`；用户无法即时确认时，按最贴近问题的来源直接查，并在答复里说明所用来源。\n- Proxy 对选表歧义采用「放行并披露」：单来源、或经语义层已声明 join 连通的同连接多来源（至多 4 个）直接放行；集外钉选或未连通的多来源同样放行，但 `answer_verifiability.sourceSelection` 会标注 `tolerated`——此时你**必须**在答复里如实告知所用来源，并说明该选表未经用户确认。\n- 仍会拦截（`source_ambiguity_gate`）：无法解析的引用、目录健康失败、跨连接多来源、来源数超过 4、ACL／行权限限制；以及请求里**没有任何带来源限定的引用**（如度量只写 `order_count`、没有 `source.` 前缀）而业务词命中多个来源时——此时改用 `source.measure` 形式钉选单一来源再重试。被拦后按返回的 `usableTargets` 改写为**单来源查询**重试；跨连接则按连接分别查。\n- 宿主 person＋attestation 确认仍可用于 WebUI；Agent 不得伪造宿主 confirm HTTP。\n- 支持／暂不支持的组合场景见 `docs/specs/lucy-20261116-source-ambiguity-mcp-escape-spec.md` §4.5。\n- 指代／双意图的复述仍约束模型行为。\n\n## 失败预算与交付时限\n\n- 对失败建立错误指纹（tool + source + normalized reason + relevant argument shape）。同一指纹最多做一次有信息增益的修正重试；只在 `eq` / `=` / `in` 之间循环不算修正。\n- 同一问询最多 60 次**重查询**工具调用（`lucy_query`／`lucy_certified_route`／`lucy_report_template`），或累计 900 秒重查询数据处理时长（不含思考时间），以先到者为准。轻元数据／Wiki 工具（`lucy_read_source`／`lucy_freshness`／`lucy_explain_query`／`wiki_search`／`wiki_read`）走独立高额度，不占上述主桶次数与忙时。同一输入最多重复 1 次；已成功读取的 source 不重复读取，只有瞬时错误可额外重试一次。协议方法（含 `问询声明` 与 `lucy_continue_question`）不占这个预算。\n- 问询预算用尽时：服务端默认可能已对同一次计费调用**自动续窗／重开**（REQ-0125；可用 `LUCY_BUDGET_AUTO_ESCAPE=0` 关闭）。若仍收到 `question_budget_exhausted`：若 `continuable` 为 true，或 `next_step` 指向 `mode=new_question`，优先**静默**完成 `lucy_continue_question`／重开并重试数据工具继续分析，不要首句停下来向用户二次确认。这是**问询预算限制，不是权限拒绝**。未使用 `问询声明` 的问询默认可继续至多 5 次（初始窗＋5 次续查＝至多 6 窗）；`begin active` 默认可续查 3 次。若 `continuable` 为 false（续查档数用尽），按返回的结构化 `next_step` 执行：指向 `问询声明` 时可用它开启新问询；指向 `mode=new_question` 时以同一 `continueToken` 调用 `lucy_continue_question` 重开预算（不换 Token、不需要新 session），然后重试数据工具；不得仅因 `问询声明` 可见就重开预算。只有 `next_step` 为 `hard_budget_stop`，或陷入无效循环时，才停机交付已验证的部分结果并说明缺口。\n- 单作用域重查询并发默认上限为 8。若收到 `question_budget_concurrency_exceeded`（含 `retryable: true` 与 `next_step.action=reduce_concurrency_and_retry`），按 `max_inflight` 缩并发后重试，不要把并发拒绝当成缺数或权限错误。\n- 部分可回答时仍必须回复：逐项给出 `ok` / `no_data` / `unavailable` / `partial`，说明期间、版本/批次、情景、失败影响与 provenance。不得因一个子问题失败而丢弃整轮已取得的结果。\n\n## Hive 分区明细取全\n\n- 用户明确要求取全，且 `tools/list` 中有 `lucy_fetch_detail` 时，使用明确的分区过滤发起取全。按回执的 `resumeToken` 续取，按 `batchId` 去除重放批次。\n- 只有 `complete=true` 表示已取完。收到 `unsupported` 时可用 `lucy_query` 预览，并明确用户当前获得的是预览结果。\n\n## `lucy_query` 参数形态\n\n- **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 会把 source **grain** 并入 dimensions，并注入技术性 `_lucy_detail_count`，使结果保持行粒度（`detailMode.mode=grain_row_projection`）——这不是业务口径，也不是按用户维聚合的伪明细。仅当运维打开 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 时才回退旧聚合投影。做指标分析时再传真实业务 `measures`。\n- 回退旧门禁（强制非空业务 measures）：环境变量 `LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1`。\n- `measures`（分析路径）使用 source-qualified 字符串，例如 `source.measure`；也可用 `{expr,name}` 临时聚合。\n- 计行数：不要写无来源的 `count(*)`／`count(1)`。来源已声明 `row_count` 度量时用 `source.row_count`；未声明时改用 `count(source.列)`（选主键或非空列）。度量名也必须带来源前缀，写成 `source.row_count`，不要只写 `row_count`。\n- `dimensions` / `order_by` 使用对象数组，例如 `[{ \"field\": \"source.field\" }]`，不要传字符串数组。\n- `filters` 可以使用字符串数组，也可以使用结构化对象数组，例如 `{ \"field\": \"source.field\", \"op\": \"contains\", \"value\": \"<公司简称或关键词>\" }`；Lucy Proxy 会把结构化对象转换为上游语义层可执行的 filter string。\n- 少数客户端可能把整个 `filters` 数组序列化成 JSON 字符串；Proxy 会严格恢复。不要主动生成这种形态；JSON 损坏会 fail closed。\n- `orderBy` 是兼容别名，Proxy 会统一为 `order_by`；同一请求不要同时传两套不同排序，冲突会 fail closed。\n- 字段、measure、segment、order field 尽量都使用 source-qualified 名称；公司名称等实体名不完全确定时，优先用 `contains`/`LIKE` 类过滤再核对返回行。\n\n## 可核对块（answer_verifiability）\n\n- 成功的 `lucy_query` 工具结果会带 `answer_verifiability`（来源身份、口径要点、数据截止期披露）。你必须在用户可见答复中复述／引用这些要点。\n- 不得隐藏、省略或剥离 `answer_verifiability`。`cutoff.status` 为 `not_checked` 表示业务数据截止期**未校验**——如实披露，不得编造已校验截止期。\n- 工具结果里有可核对块，并不等于宿主 UI 已渲染；你仍须把可核对要点写进给用户的答复。\n\n## 行数围栏与分批取数（rowCap／REQ-0221）\n\n- 当 `answer_verifiability.rowCap.mayHaveMore` 不为 `false` 时，**不得声称结果完整**。用户需要更多行或完整明细时，按 `rowCap.batchHint` 分批：同一过滤下按声明的单列主键升序**从首屏重新开始**，之后每批对该列加 `>` 上一批末行原值；或向用户说明上限。只要样本、或游标不可用时，不要发额外分批。\n- 明细且用户指定了某分区时：按该分区过滤并在分区内分批。跨分区汇总、去重、全局排序与 Top-N **保留原跨分区查询**，不拆分求和；仅当已证明分解后合并与原查询等价时才拆分。不以聚合表达式冒充明细。\n- 分批循环受问询预算约束。预算耗尽时按当前会话可用的续查指引继续，或如实交付已核对的部分结果。仅在 `mayHaveMore` 不为 `false` 或 `clamped=true` 时向用户简述上限与分批；短页不复述整块 `rowCap`。单次需要更大行数时可向管理员申请集成类令牌（单次上限 10000）。\n\n## 输出要求\n\n数据回答必须说明：\n\n- 使用的 connection / source / physical table。\n- 使用的 measure、date field 和主要 filter。\n- 数据可用周期或 freshness；若工具结果含 `answer_verifiability.cutoff`，按其中披露复述（含 `not_checked`）。\n- 查询失败时明确报告失败，不给数值结论。\n- `lucy_query` 失败且带 `recovery` 时：`fix_input` 改正请求；`handoff` 把 `traceId` 交给 `owner`，处理后再用原请求重试；`retry_same_request` 可以现在重试。`executionStatus=unknown` 表示请求已发出但结果未确认，不得当成已完成。`definition_or_generation_unavailable` 不能解释成内部故障已经分开。\n- 多子问题必须逐项给状态；部分可回答时也要交付最终回复。"
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-5"
+      },
+      "sessionPresent": true,
+      "sessionHash": "adea6ba5a271"
+    },
+    {
+      "identity": "textOnly",
+      "method": "notifications/initialized",
+      "id": "mcat-supplement-6",
+      "params": {},
+      "status": 200,
+      "ms": 21.04,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-6",
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "adea6ba5a271"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-7",
+      "params": {
+        "name": "lucy_read_source",
+        "arguments": {
+          "connectionId": "demo-mysql",
+          "sourceName": "superstore_orders"
+        }
+      },
+      "status": 200,
+      "ms": 65.04,
+      "body": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"sourceName\":\"superstore_orders\",\"yaml\":\"name: superstore_orders\\ntable: dataforai.superstore_orders\\ndescriptions:\\n  db: Demo 超市订单 ODS 明细表\\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\\ngrain:\\n  - row_id\\ncolumns:\\n  - name: row_id\\n    type: number\\n    descriptions:\\n      db: 行 ID\\n      ai: Surrogate integer key uniquely identifying each order line item row.\\n  - name: order_id\\n    type: string\\n    descriptions:\\n      db: 订单 ID\\n      ai: Business key grouping multiple line items belonging to one order.\\n  - name: order_date\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 订单日期\\n      ai: Date the customer placed the order.\\n  - name: ship_date\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 发货日期\\n      ai: Date the order was dispatched for delivery.\\n  - name: ship_mode\\n    type: string\\n    descriptions:\\n      db: 装运模式\\n      ai: Delivery speed tier chosen for the shipment.\\n  - name: customer_id\\n    type: string\\n    descriptions:\\n      db: 客户 ID\\n      ai: Unique business identifier for the purchasing customer.\\n  - name: customer_name\\n    type: string\\n    descriptions:\\n      db: 客户名称\\n      ai: Full name of the purchasing customer.\\n  - name: segment\\n    type: string\\n    descriptions:\\n      db: 细分\\n      ai: Market segment of the customer.\\n  - name: city\\n    type: string\\n    descriptions:\\n      db: 城市\\n      ai: City of the delivery destination.\\n  - name: province\\n    type: string\\n    descriptions:\\n      db: 省/自治区\\n      ai: Province or autonomous region of the delivery address.\\n  - name: country_region\\n    type: string\\n    descriptions:\\n      db: 国家/地区\\n      ai: Country or territory of the delivery destination.\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 区域\\n      ai: Broad geographic sales region grouping multiple provinces.\\n  - name: product_id\\n    type: string\\n    descriptions:\\n      db: 产品 ID\\n      ai: Unique identifier for the ordered product SKU.\\n  - name: category\\n    type: string\\n    descriptions:\\n      db: 类别\\n      ai: Top-level product classification.\\n  - name: sub_category\\n    type: string\\n    descriptions:\\n      db: 子类别\\n      ai: Second-level product classification.\\n  - name: product_name\\n    type: string\\n    descriptions:\\n      db: 产品名称\\n      ai: Full descriptive name of the ordered product.\\n  - name: sales\\n    type: number\\n    descriptions:\\n      db: 销售额\\n      ai: Total revenue for the line item after discount is applied.\\n  - name: quantity\\n    type: number\\n    descriptions:\\n      db: 数量\\n      ai: Number of product units ordered in this line item.\\n  - name: discount\\n    type: number\\n    descriptions:\\n      db: 折扣\\n      ai: Fractional discount rate applied to the line item price.\\n  - name: profit\\n    type: number\\n    descriptions:\\n      db: 利润\\n      ai: Net profit earned on the line item after deducting costs.\\n  - name: postal_code\\n    type: string\\n    descriptions:\\n      db: 邮政编码\\n      ai: Postal code of the delivery address.\\n  - name: source_system\\n    type: string\\n    descriptions:\\n      db: 来源系统\\n      ai: Name of the originating system that provided this data.\\n  - name: source_file\\n    type: string\\n    descriptions:\\n      db: 来源文件\\n      ai: File path of the source document from which data was loaded.\\n  - name: source_sheet\\n    type: string\\n    descriptions:\\n      db: 来源工作表\\n      ai: Worksheet name within the source file containing this data.\\n  - name: source_row_number\\n    type: number\\n    descriptions:\\n      db: 来源文件行号\\n      ai: Row number in the source file for lineage traceability.\\n  - name: batch_id\\n    type: string\\n    descriptions:\\n      db: 导入批次 ID\\n      ai: Identifier for the ETL import batch that loaded this record.\\n  - name: row_hash\\n    type: string\\n    descriptions:\\n      db: 业务字段 SHA-256 哈希\\n      ai: SHA-256 hash of business fields used for change detection.\\n  - name: is_deleted\\n    type: number\\n    descriptions:\\n      db: 逻辑删除标记\\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\\n  - name: created_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 入库时间\\n      ai: Timestamp when the record was first inserted into the database.\\n  - name: updated_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 更新时间\\n      ai: Timestamp of the most recent update to the record.\\n  - name: order_year\\n    type: time\\n    role: time\\n    expr: YEAR(order_date)\\n    descriptions:\\n      db: 订单年份\\n      ai: Year extracted from order_date.\\njoins:\\n  - to: superstore_returns\\n    \\\"on\\\": superstore_orders.order_id = superstore_returns.order_id\\n    relationship: many_to_one\\n    source: formal\\n  - to: superstore_people\\n    \\\"on\\\": superstore_orders.region = superstore_people.region\\n    relationship: many_to_one\\n    source: formal\\nmeasures:\\n  - name: total_sales\\n    expr: sum(sales)\\n    description: 销售总额（折扣后实收金额）。\\n  - name: total_profit\\n    expr: sum(profit)\\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\\n  - name: profit_margin\\n    expr: sum(profit) / nullif(sum(sales), 0)\\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\\n  - name: order_count\\n    expr: count(distinct order_id)\\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\\nsegments:\\n  - name: active_rows\\n    expr: is_deleted = 0\\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\\n  - name: high_discount\\n    expr: discount > 0.2\\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\\n  - name: loss_rows\\n    expr: profit < 0\\n    description: 亏损明细行（profit 为负值）。\\n\"}"
+            }
+          ],
+          "structuredContent": {
+            "sourceName": "superstore_orders",
+            "yaml": "name: superstore_orders\ntable: dataforai.superstore_orders\ndescriptions:\n  db: Demo 超市订单 ODS 明细表\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\ngrain:\n  - row_id\ncolumns:\n  - name: row_id\n    type: number\n    descriptions:\n      db: 行 ID\n      ai: Surrogate integer key uniquely identifying each order line item row.\n  - name: order_id\n    type: string\n    descriptions:\n      db: 订单 ID\n      ai: Business key grouping multiple line items belonging to one order.\n  - name: order_date\n    type: time\n    role: time\n    descriptions:\n      db: 订单日期\n      ai: Date the customer placed the order.\n  - name: ship_date\n    type: time\n    role: time\n    descriptions:\n      db: 发货日期\n      ai: Date the order was dispatched for delivery.\n  - name: ship_mode\n    type: string\n    descriptions:\n      db: 装运模式\n      ai: Delivery speed tier chosen for the shipment.\n  - name: customer_id\n    type: string\n    descriptions:\n      db: 客户 ID\n      ai: Unique business identifier for the purchasing customer.\n  - name: customer_name\n    type: string\n    descriptions:\n      db: 客户名称\n      ai: Full name of the purchasing customer.\n  - name: segment\n    type: string\n    descriptions:\n      db: 细分\n      ai: Market segment of the customer.\n  - name: city\n    type: string\n    descriptions:\n      db: 城市\n      ai: City of the delivery destination.\n  - name: province\n    type: string\n    descriptions:\n      db: 省/自治区\n      ai: Province or autonomous region of the delivery address.\n  - name: country_region\n    type: string\n    descriptions:\n      db: 国家/地区\n      ai: Country or territory of the delivery destination.\n  - name: region\n    type: string\n    descriptions:\n      db: 区域\n      ai: Broad geographic sales region grouping multiple provinces.\n  - name: product_id\n    type: string\n    descriptions:\n      db: 产品 ID\n      ai: Unique identifier for the ordered product SKU.\n  - name: category\n    type: string\n    descriptions:\n      db: 类别\n      ai: Top-level product classification.\n  - name: sub_category\n    type: string\n    descriptions:\n      db: 子类别\n      ai: Second-level product classification.\n  - name: product_name\n    type: string\n    descriptions:\n      db: 产品名称\n      ai: Full descriptive name of the ordered product.\n  - name: sales\n    type: number\n    descriptions:\n      db: 销售额\n      ai: Total revenue for the line item after discount is applied.\n  - name: quantity\n    type: number\n    descriptions:\n      db: 数量\n      ai: Number of product units ordered in this line item.\n  - name: discount\n    type: number\n    descriptions:\n      db: 折扣\n      ai: Fractional discount rate applied to the line item price.\n  - name: profit\n    type: number\n    descriptions:\n      db: 利润\n      ai: Net profit earned on the line item after deducting costs.\n  - name: postal_code\n    type: string\n    descriptions:\n      db: 邮政编码\n      ai: Postal code of the delivery address.\n  - name: source_system\n    type: string\n    descriptions:\n      db: 来源系统\n      ai: Name of the originating system that provided this data.\n  - name: source_file\n    type: string\n    descriptions:\n      db: 来源文件\n      ai: File path of the source document from which data was loaded.\n  - name: source_sheet\n    type: string\n    descriptions:\n      db: 来源工作表\n      ai: Worksheet name within the source file containing this data.\n  - name: source_row_number\n    type: number\n    descriptions:\n      db: 来源文件行号\n      ai: Row number in the source file for lineage traceability.\n  - name: batch_id\n    type: string\n    descriptions:\n      db: 导入批次 ID\n      ai: Identifier for the ETL import batch that loaded this record.\n  - name: row_hash\n    type: string\n    descriptions:\n      db: 业务字段 SHA-256 哈希\n      ai: SHA-256 hash of business fields used for change detection.\n  - name: is_deleted\n    type: number\n    descriptions:\n      db: 逻辑删除标记\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\n  - name: created_at\n    type: time\n    role: time\n    descriptions:\n      db: 入库时间\n      ai: Timestamp when the record was first inserted into the database.\n  - name: updated_at\n    type: time\n    role: time\n    descriptions:\n      db: 更新时间\n      ai: Timestamp of the most recent update to the record.\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_read_source",
+              "upstreamTool": "sl_read_source",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "args_source_name",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8
+              },
+              "result": {
+                "rowCount": null,
+                "columnCount": null,
+                "truncated": null
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": null,
+                "dimensions": null,
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-7"
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-8",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "MCAT 利润率",
+          "domain": "mcatmcp",
+          "limit": 1
+        }
+      },
+      "status": 200,
+      "ms": 40.18,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-8",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.profit_margin\",\n      \"display_name\": \"MCAT 利润率\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCAT毛利率\",\n        \"MCAT margin\"\n      ],\n      \"description\": \"含亏损行的总利润除以总销售额，禁止平均行级利润率。\",\n      \"business_formula\": \"SUM(profit) / NULLIF(SUM(sales), 0)\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"superstore_orders\",\n      \"measure_ref\": \"profit_margin\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-9",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "MCAT毛利率",
+          "domain": "mcatmcp",
+          "limit": 1
+        }
+      },
+      "status": 200,
+      "ms": 45.66,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-9",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.profit_margin\",\n      \"display_name\": \"MCAT 利润率\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCAT毛利率\",\n        \"MCAT margin\"\n      ],\n      \"description\": \"含亏损行的总利润除以总销售额，禁止平均行级利润率。\",\n      \"business_formula\": \"SUM(profit) / NULLIF(SUM(sales), 0)\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"superstore_orders\",\n      \"measure_ref\": \"profit_margin\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-10",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "profit_margin",
+          "domain": "mcatmcp",
+          "limit": 1
+        }
+      },
+      "status": 200,
+      "ms": 41.22,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-10",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.profit_margin\",\n      \"display_name\": \"MCAT 利润率\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCAT毛利率\",\n        \"MCAT margin\"\n      ],\n      \"description\": \"含亏损行的总利润除以总销售额，禁止平均行级利润率。\",\n      \"business_formula\": \"SUM(profit) / NULLIF(SUM(sales), 0)\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"superstore_orders\",\n      \"measure_ref\": \"profit_margin\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-11",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.profit_margin"
+        }
+      },
+      "status": 200,
+      "ms": 66.67,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-11",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"id\": \"mcatmcp.profit_margin\",\n  \"name\": \"profit_margin\",\n  \"display_name\": \"MCAT 利润率\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"MCAT毛利率\",\n    \"MCAT margin\"\n  ],\n  \"description\": \"含亏损行的总利润除以总销售额，禁止平均行级利润率。\",\n  \"business_formula\": \"SUM(profit) / NULLIF(SUM(sales), 0)\",\n  \"unit\": \"项\",\n  \"binding\": {\n    \"status\": \"bound\",\n    \"connection\": \"demo-mysql\",\n    \"source\": \"superstore_orders\",\n    \"measure_ref\": \"profit_margin\",\n    \"default_segments\": [\n      \"active_rows\"\n    ]\n  }\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-12",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "mcatmcp",
+          "domain": "unavailable_domain",
+          "limit": 1
+        }
+      },
+      "status": 200,
+      "ms": 61.65,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-12",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [],\n  \"totalMatched\": 0\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-13",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "mcatmcp",
+          "domain": "mcatmcp",
+          "limit": 1
+        }
+      },
+      "status": 200,
+      "ms": 34.68,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-13",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"MCAT 断链量度\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [],\n      \"description\": \"量度已断链；对有源表权限身份保留文字口径并明确断链。\",\n      \"business_formula\": \"仅作元数据口径，不自动执行\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"superstore_orders\",\n      \"measure_ref\": \"mcat_missing_measure\",\n      \"bindingHealth\": \"broken_link\"\n    }\n  ],\n  \"totalMatched\": 4\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-14",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "mcatmcp",
+          "domain": "mcatmcp",
+          "limit": 1
+        }
+      },
+      "status": 200,
+      "ms": 32.11,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-14",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"MCAT 断链量度\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [],\n      \"description\": \"量度已断链；对有源表权限身份保留文字口径并明确断链。\",\n      \"business_formula\": \"仅作元数据口径，不自动执行\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"superstore_orders\",\n      \"measure_ref\": \"mcat_missing_measure\",\n      \"bindingHealth\": \"broken_link\"\n    }\n  ],\n  \"totalMatched\": 4\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-15",
+      "params": {
+        "name": "lucy_read_source",
+        "arguments": {
+          "connectionId": "demo-mysql",
+          "sourceName": "superstore_orders"
+        }
+      },
+      "status": 200,
+      "ms": 55.35,
+      "body": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"sourceName\":\"superstore_orders\",\"yaml\":\"name: superstore_orders\\ntable: dataforai.superstore_orders\\ndescriptions:\\n  db: Demo 超市订单 ODS 明细表\\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\\ngrain:\\n  - row_id\\ncolumns:\\n  - name: row_id\\n    type: number\\n    descriptions:\\n      db: 行 ID\\n      ai: Surrogate integer key uniquely identifying each order line item row.\\n  - name: order_id\\n    type: string\\n    descriptions:\\n      db: 订单 ID\\n      ai: Business key grouping multiple line items belonging to one order.\\n  - name: order_date\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 订单日期\\n      ai: Date the customer placed the order.\\n  - name: ship_date\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 发货日期\\n      ai: Date the order was dispatched for delivery.\\n  - name: ship_mode\\n    type: string\\n    descriptions:\\n      db: 装运模式\\n      ai: Delivery speed tier chosen for the shipment.\\n  - name: customer_id\\n    type: string\\n    descriptions:\\n      db: 客户 ID\\n      ai: Unique business identifier for the purchasing customer.\\n  - name: customer_name\\n    type: string\\n    descriptions:\\n      db: 客户名称\\n      ai: Full name of the purchasing customer.\\n  - name: segment\\n    type: string\\n    descriptions:\\n      db: 细分\\n      ai: Market segment of the customer.\\n  - name: city\\n    type: string\\n    descriptions:\\n      db: 城市\\n      ai: City of the delivery destination.\\n  - name: province\\n    type: string\\n    descriptions:\\n      db: 省/自治区\\n      ai: Province or autonomous region of the delivery address.\\n  - name: country_region\\n    type: string\\n    descriptions:\\n      db: 国家/地区\\n      ai: Country or territory of the delivery destination.\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 区域\\n      ai: Broad geographic sales region grouping multiple provinces.\\n  - name: product_id\\n    type: string\\n    descriptions:\\n      db: 产品 ID\\n      ai: Unique identifier for the ordered product SKU.\\n  - name: category\\n    type: string\\n    descriptions:\\n      db: 类别\\n      ai: Top-level product classification.\\n  - name: sub_category\\n    type: string\\n    descriptions:\\n      db: 子类别\\n      ai: Second-level product classification.\\n  - name: product_name\\n    type: string\\n    descriptions:\\n      db: 产品名称\\n      ai: Full descriptive name of the ordered product.\\n  - name: sales\\n    type: number\\n    descriptions:\\n      db: 销售额\\n      ai: Total revenue for the line item after discount is applied.\\n  - name: quantity\\n    type: number\\n    descriptions:\\n      db: 数量\\n      ai: Number of product units ordered in this line item.\\n  - name: discount\\n    type: number\\n    descriptions:\\n      db: 折扣\\n      ai: Fractional discount rate applied to the line item price.\\n  - name: profit\\n    type: number\\n    descriptions:\\n      db: 利润\\n      ai: Net profit earned on the line item after deducting costs.\\n  - name: postal_code\\n    type: string\\n    descriptions:\\n      db: 邮政编码\\n      ai: Postal code of the delivery address.\\n  - name: source_system\\n    type: string\\n    descriptions:\\n      db: 来源系统\\n      ai: Name of the originating system that provided this data.\\n  - name: source_file\\n    type: string\\n    descriptions:\\n      db: 来源文件\\n      ai: File path of the source document from which data was loaded.\\n  - name: source_sheet\\n    type: string\\n    descriptions:\\n      db: 来源工作表\\n      ai: Worksheet name within the source file containing this data.\\n  - name: source_row_number\\n    type: number\\n    descriptions:\\n      db: 来源文件行号\\n      ai: Row number in the source file for lineage traceability.\\n  - name: batch_id\\n    type: string\\n    descriptions:\\n      db: 导入批次 ID\\n      ai: Identifier for the ETL import batch that loaded this record.\\n  - name: row_hash\\n    type: string\\n    descriptions:\\n      db: 业务字段 SHA-256 哈希\\n      ai: SHA-256 hash of business fields used for change detection.\\n  - name: is_deleted\\n    type: number\\n    descriptions:\\n      db: 逻辑删除标记\\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\\n  - name: created_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 入库时间\\n      ai: Timestamp when the record was first inserted into the database.\\n  - name: updated_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 更新时间\\n      ai: Timestamp of the most recent update to the record.\\n  - name: order_year\\n    type: time\\n    role: time\\n    expr: YEAR(order_date)\\n    descriptions:\\n      db: 订单年份\\n      ai: Year extracted from order_date.\\njoins:\\n  - to: superstore_returns\\n    \\\"on\\\": superstore_orders.order_id = superstore_returns.order_id\\n    relationship: many_to_one\\n    source: formal\\n  - to: superstore_people\\n    \\\"on\\\": superstore_orders.region = superstore_people.region\\n    relationship: many_to_one\\n    source: formal\\nmeasures:\\n  - name: total_sales\\n    expr: sum(sales)\\n    description: 销售总额（折扣后实收金额）。\\n  - name: total_profit\\n    expr: sum(profit)\\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\\n  - name: profit_margin\\n    expr: sum(profit) / nullif(sum(sales), 0)\\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\\n  - name: order_count\\n    expr: count(distinct order_id)\\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\\nsegments:\\n  - name: active_rows\\n    expr: is_deleted = 0\\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\\n  - name: high_discount\\n    expr: discount > 0.2\\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\\n  - name: loss_rows\\n    expr: profit < 0\\n    description: 亏损明细行（profit 为负值）。\\n\"}"
+            }
+          ],
+          "structuredContent": {
+            "sourceName": "superstore_orders",
+            "yaml": "name: superstore_orders\ntable: dataforai.superstore_orders\ndescriptions:\n  db: Demo 超市订单 ODS 明细表\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\ngrain:\n  - row_id\ncolumns:\n  - name: row_id\n    type: number\n    descriptions:\n      db: 行 ID\n      ai: Surrogate integer key uniquely identifying each order line item row.\n  - name: order_id\n    type: string\n    descriptions:\n      db: 订单 ID\n      ai: Business key grouping multiple line items belonging to one order.\n  - name: order_date\n    type: time\n    role: time\n    descriptions:\n      db: 订单日期\n      ai: Date the customer placed the order.\n  - name: ship_date\n    type: time\n    role: time\n    descriptions:\n      db: 发货日期\n      ai: Date the order was dispatched for delivery.\n  - name: ship_mode\n    type: string\n    descriptions:\n      db: 装运模式\n      ai: Delivery speed tier chosen for the shipment.\n  - name: customer_id\n    type: string\n    descriptions:\n      db: 客户 ID\n      ai: Unique business identifier for the purchasing customer.\n  - name: customer_name\n    type: string\n    descriptions:\n      db: 客户名称\n      ai: Full name of the purchasing customer.\n  - name: segment\n    type: string\n    descriptions:\n      db: 细分\n      ai: Market segment of the customer.\n  - name: city\n    type: string\n    descriptions:\n      db: 城市\n      ai: City of the delivery destination.\n  - name: province\n    type: string\n    descriptions:\n      db: 省/自治区\n      ai: Province or autonomous region of the delivery address.\n  - name: country_region\n    type: string\n    descriptions:\n      db: 国家/地区\n      ai: Country or territory of the delivery destination.\n  - name: region\n    type: string\n    descriptions:\n      db: 区域\n      ai: Broad geographic sales region grouping multiple provinces.\n  - name: product_id\n    type: string\n    descriptions:\n      db: 产品 ID\n      ai: Unique identifier for the ordered product SKU.\n  - name: category\n    type: string\n    descriptions:\n      db: 类别\n      ai: Top-level product classification.\n  - name: sub_category\n    type: string\n    descriptions:\n      db: 子类别\n      ai: Second-level product classification.\n  - name: product_name\n    type: string\n    descriptions:\n      db: 产品名称\n      ai: Full descriptive name of the ordered product.\n  - name: sales\n    type: number\n    descriptions:\n      db: 销售额\n      ai: Total revenue for the line item after discount is applied.\n  - name: quantity\n    type: number\n    descriptions:\n      db: 数量\n      ai: Number of product units ordered in this line item.\n  - name: discount\n    type: number\n    descriptions:\n      db: 折扣\n      ai: Fractional discount rate applied to the line item price.\n  - name: profit\n    type: number\n    descriptions:\n      db: 利润\n      ai: Net profit earned on the line item after deducting costs.\n  - name: postal_code\n    type: string\n    descriptions:\n      db: 邮政编码\n      ai: Postal code of the delivery address.\n  - name: source_system\n    type: string\n    descriptions:\n      db: 来源系统\n      ai: Name of the originating system that provided this data.\n  - name: source_file\n    type: string\n    descriptions:\n      db: 来源文件\n      ai: File path of the source document from which data was loaded.\n  - name: source_sheet\n    type: string\n    descriptions:\n      db: 来源工作表\n      ai: Worksheet name within the source file containing this data.\n  - name: source_row_number\n    type: number\n    descriptions:\n      db: 来源文件行号\n      ai: Row number in the source file for lineage traceability.\n  - name: batch_id\n    type: string\n    descriptions:\n      db: 导入批次 ID\n      ai: Identifier for the ETL import batch that loaded this record.\n  - name: row_hash\n    type: string\n    descriptions:\n      db: 业务字段 SHA-256 哈希\n      ai: SHA-256 hash of business fields used for change detection.\n  - name: is_deleted\n    type: number\n    descriptions:\n      db: 逻辑删除标记\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\n  - name: created_at\n    type: time\n    role: time\n    descriptions:\n      db: 入库时间\n      ai: Timestamp when the record was first inserted into the database.\n  - name: updated_at\n    type: time\n    role: time\n    descriptions:\n      db: 更新时间\n      ai: Timestamp of the most recent update to the record.\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_read_source",
+              "upstreamTool": "sl_read_source",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "args_source_name",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8
+              },
+              "result": {
+                "rowCount": null,
+                "columnCount": null,
+                "truncated": null
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": null,
+                "dimensions": null,
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-15"
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-16",
+      "params": {
+        "name": "lucy_query",
+        "arguments": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "superstore_orders.total_sales",
+            "superstore_orders.total_profit",
+            "superstore_orders.profit_margin",
+            "superstore_orders.order_count"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ],
+          "limit": 5
+        }
+      },
+      "status": 200,
+      "ms": 777.13,
+      "body": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\",\"superstore_orders.total_profit\",\"superstore_orders.profit_margin\",\"superstore_orders.order_count\"],\"dimensions\":[],\"segments\":[\"superstore_orders.active_rows\"],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":5,\"effectiveLimit\":5,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"total_sales\",\"total_profit\",\"profit_margin\",\"order_count\"],\"rows\":[[\"1459476.0953\",\"294190.2230\",\"0.20157248\",1000]],\"totalRows\":1,\"sql\":\"SELECT SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.profit END) AS total_profit, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.profit END) / NULLIF(SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END), 0) AS profit_margin, COUNT(DISTINCT CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.order_id END) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 5\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales",
+                  "superstore_orders.total_profit",
+                  "superstore_orders.profit_margin",
+                  "superstore_orders.order_count"
+                ],
+                "dimensions": [],
+                "segments": [
+                  "superstore_orders.active_rows"
+                ],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "rowCap": {
+                "requestedLimit": 5,
+                "effectiveLimit": 5,
+                "maxLimit": 1000,
+                "workloadClass": "interactive",
+                "clamped": false,
+                "returnedRows": 1,
+                "mayHaveMore": false
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "total_sales",
+              "total_profit",
+              "profit_margin",
+              "order_count"
+            ],
+            "rows": [
+              [
+                "1459476.0953",
+                "294190.2230",
+                "0.20157248",
+                1000
+              ]
+            ],
+            "totalRows": 1,
+            "sql": "SELECT SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.profit END) AS total_profit, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.profit END) / NULLIF(SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END), 0) AS profit_margin, COUNT(DISTINCT CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.order_id END) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 5"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 5
+              },
+              "result": {
+                "rowCount": 1,
+                "columnCount": 4,
+                "truncated": false
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales",
+                  "superstore_orders.total_profit",
+                  "superstore_orders.profit_margin",
+                  "superstore_orders.order_count"
+                ],
+                "dimensions": null,
+                "filters": null,
+                "segments": [
+                  "superstore_orders.active_rows"
+                ],
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_sales",
+                    "superstore_orders.total_profit",
+                    "superstore_orders.profit_margin",
+                    "superstore_orders.order_count"
+                  ],
+                  "dimensions": [],
+                  "segments": [
+                    "superstore_orders.active_rows"
+                  ],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "rowCap": {
+                  "requestedLimit": 5,
+                  "effectiveLimit": 5,
+                  "maxLimit": 1000,
+                  "workloadClass": "interactive",
+                  "clamped": false,
+                  "returnedRows": 1,
+                  "mayHaveMore": false
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-16"
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-17",
+      "params": {
+        "name": "lucy_query",
+        "arguments": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "superstore_orders.total_profit",
+            "superstore_orders.order_count"
+          ],
+          "segments": [
+            "superstore_orders.active_rows",
+            "superstore_orders.loss_rows"
+          ],
+          "limit": 5
+        }
+      },
+      "status": 200,
+      "ms": 567.33,
+      "body": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_profit\",\"superstore_orders.order_count\"],\"dimensions\":[],\"segments\":[\"superstore_orders.active_rows\",\"superstore_orders.loss_rows\"],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":5,\"effectiveLimit\":5,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"total_profit\",\"order_count\"],\"rows\":[[\"-3534.7158\",49]],\"totalRows\":1,\"sql\":\"SELECT SUM(CASE WHEN (superstore_orders.is_deleted = 0) AND (superstore_orders.profit < 0) THEN superstore_orders.profit END) AS total_profit, COUNT(DISTINCT CASE WHEN (superstore_orders.is_deleted = 0) AND (superstore_orders.profit < 0) THEN superstore_orders.order_id END) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 5\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_profit",
+                  "superstore_orders.order_count"
+                ],
+                "dimensions": [],
+                "segments": [
+                  "superstore_orders.active_rows",
+                  "superstore_orders.loss_rows"
+                ],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "rowCap": {
+                "requestedLimit": 5,
+                "effectiveLimit": 5,
+                "maxLimit": 1000,
+                "workloadClass": "interactive",
+                "clamped": false,
+                "returnedRows": 1,
+                "mayHaveMore": false
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "total_profit",
+              "order_count"
+            ],
+            "rows": [
+              [
+                "-3534.7158",
+                49
+              ]
+            ],
+            "totalRows": 1,
+            "sql": "SELECT SUM(CASE WHEN (superstore_orders.is_deleted = 0) AND (superstore_orders.profit < 0) THEN superstore_orders.profit END) AS total_profit, COUNT(DISTINCT CASE WHEN (superstore_orders.is_deleted = 0) AND (superstore_orders.profit < 0) THEN superstore_orders.order_id END) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 5"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 5
+              },
+              "result": {
+                "rowCount": 1,
+                "columnCount": 2,
+                "truncated": false
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_profit",
+                  "superstore_orders.order_count"
+                ],
+                "dimensions": null,
+                "filters": null,
+                "segments": [
+                  "superstore_orders.active_rows",
+                  "superstore_orders.loss_rows"
+                ],
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_profit",
+                    "superstore_orders.order_count"
+                  ],
+                  "dimensions": [],
+                  "segments": [
+                    "superstore_orders.active_rows",
+                    "superstore_orders.loss_rows"
+                  ],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "rowCap": {
+                  "requestedLimit": 5,
+                  "effectiveLimit": 5,
+                  "maxLimit": 1000,
+                  "workloadClass": "interactive",
+                  "clamped": false,
+                  "returnedRows": 1,
+                  "mayHaveMore": false
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-17"
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-18",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.text_caliber"
+        }
+      },
+      "status": 200,
+      "ms": 26.4,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-18",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"id\": \"mcatmcp.text_caliber\",\n  \"name\": \"text_caliber\",\n  \"display_name\": \"MCAT 纯文字口径\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [],\n  \"description\": \"仅文字：解释业务统计口径，不据此取得查数权限。\",\n  \"business_formula\": \"仅作元数据口径，不自动执行\",\n  \"unit\": \"项\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"MCP UAT合成\"\n  },\n  \"verified_queries\": [\n    {\n      \"question\": \"这项文字口径是什么意思？\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "sales",
+      "method": "tools/call",
+      "id": "mcat-supplement-19",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "text_caliber",
+          "domain": "mcatmcp"
+        }
+      },
+      "status": 200,
+      "ms": 28.89,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-19",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.text_caliber\",\n      \"display_name\": \"MCAT 纯文字口径\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [],\n      \"description\": \"仅文字：解释业务统计口径，不据此取得查数权限。\",\n      \"business_formula\": \"仅作元数据口径，不自动执行\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "b4ca1de0e8e2"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-20",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.text_caliber"
+        }
+      },
+      "status": 200,
+      "ms": 37.16,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-20",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"id\": \"mcatmcp.text_caliber\",\n  \"name\": \"text_caliber\",\n  \"display_name\": \"MCAT 纯文字口径\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [],\n  \"description\": \"仅文字：解释业务统计口径，不据此取得查数权限。\",\n  \"business_formula\": \"仅作元数据口径，不自动执行\",\n  \"unit\": \"项\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"MCP UAT合成\"\n  },\n  \"verified_queries\": [\n    {\n      \"question\": \"这项文字口径是什么意思？\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-21",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "text_caliber",
+          "domain": "mcatmcp"
+        }
+      },
+      "status": 200,
+      "ms": 41.61,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-21",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.text_caliber\",\n      \"display_name\": \"MCAT 纯文字口径\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [],\n      \"description\": \"仅文字：解释业务统计口径，不据此取得查数权限。\",\n      \"business_formula\": \"仅作元数据口径，不自动执行\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "textOnly",
+      "method": "tools/call",
+      "id": "mcat-supplement-22",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.text_caliber"
+        }
+      },
+      "status": 200,
+      "ms": 33.2,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-22",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"id\": \"mcatmcp.text_caliber\",\n  \"name\": \"text_caliber\",\n  \"display_name\": \"MCAT 纯文字口径\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [],\n  \"description\": \"仅文字：解释业务统计口径，不据此取得查数权限。\",\n  \"business_formula\": \"仅作元数据口径，不自动执行\",\n  \"unit\": \"项\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"MCP UAT合成\"\n  },\n  \"verified_queries\": [\n    {\n      \"question\": \"这项文字口径是什么意思？\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "adea6ba5a271"
+    },
+    {
+      "identity": "textOnly",
+      "method": "tools/call",
+      "id": "mcat-supplement-23",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "text_caliber",
+          "domain": "mcatmcp"
+        }
+      },
+      "status": 200,
+      "ms": 27.25,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-23",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.text_caliber\",\n      \"display_name\": \"MCAT 纯文字口径\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [],\n      \"description\": \"仅文字：解释业务统计口径，不据此取得查数权限。\",\n      \"business_formula\": \"仅作元数据口径，不自动执行\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "adea6ba5a271"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-24",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.broken_measure"
+        }
+      },
+      "status": 200,
+      "ms": 33.29,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-24",
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"error\":\"metric_not_found\",\"message\":\"未找到可见的已认证指标\"}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-25",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.unknown"
+        }
+      },
+      "status": 200,
+      "ms": 29.82,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-25",
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"error\":\"metric_not_found\",\"message\":\"未找到可见的已认证指标\"}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-26",
+      "params": {
+        "name": "lucy_metric_search",
+        "arguments": {
+          "query": "broken_measure",
+          "domain": "mcatmcp"
+        }
+      },
+      "status": 200,
+      "ms": 44.91,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-26",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"items\": [],\n  \"totalMatched\": 0\n}"
+            }
+          ]
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-27",
+      "params": {
+        "name": "lucy_read_source",
+        "arguments": {
+          "connectionId": "demo-mysql",
+          "sourceName": "superstore_returns"
+        }
+      },
+      "status": 200,
+      "ms": 44.78,
+      "body": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"sourceName\":\"superstore_returns\",\"yaml\":\"name: superstore_returns\\ntable: dataforai.superstore_returns\\ndescriptions:\\n  db: Demo 超市退货表\\n  ai: Demo return status records.\\ngrain:\\n  - id\\ncolumns:\\n  - name: id\\n    type: number\\n  - name: order_id\\n    type: string\\n  - name: returned\\n    type: string\\n  - name: source_system\\n    type: string\\n  - name: source_file\\n    type: string\\n  - name: source_sheet\\n    type: string\\n  - name: source_row_number\\n    type: number\\n  - name: batch_id\\n    type: string\\n  - name: row_hash\\n    type: string\\n  - name: is_deleted\\n    type: number\\n  - name: created_at\\n    type: time\\n    role: time\\n  - name: updated_at\\n    type: time\\n    role: time\\njoins: []\\nmeasures: []\\n\"}"
+            }
+          ],
+          "structuredContent": {
+            "sourceName": "superstore_returns",
+            "yaml": "name: superstore_returns\ntable: dataforai.superstore_returns\ndescriptions:\n  db: Demo 超市退货表\n  ai: Demo return status records.\ngrain:\n  - id\ncolumns:\n  - name: id\n    type: number\n  - name: order_id\n    type: string\n  - name: returned\n    type: string\n  - name: source_system\n    type: string\n  - name: source_file\n    type: string\n  - name: source_sheet\n    type: string\n  - name: source_row_number\n    type: number\n  - name: batch_id\n    type: string\n  - name: row_hash\n    type: string\n  - name: is_deleted\n    type: number\n  - name: created_at\n    type: time\n    role: time\n  - name: updated_at\n    type: time\n    role: time\njoins: []\nmeasures: []\n"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_read_source",
+              "upstreamTool": "sl_read_source",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "extractionMethod": "args_source_name",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8
+              },
+              "result": {
+                "rowCount": null,
+                "columnCount": null,
+                "truncated": null
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns",
+                "measures": null,
+                "dimensions": null,
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-27"
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    },
+    {
+      "identity": "finance",
+      "method": "tools/call",
+      "id": "mcat-supplement-28",
+      "params": {
+        "name": "lucy_query",
+        "arguments": {
+          "connectionId": "demo-mysql",
+          "dimensions": [
+            {
+              "field": "superstore_returns.order_id"
+            }
+          ],
+          "limit": 100
+        }
+      },
+      "status": 200,
+      "ms": 83.58,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "mcat-supplement-28",
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+            }
+          ],
+          "data": {
+            "detail_reason": "definition_or_generation_unavailable",
+            "next_step": {
+              "action": "diagnose_source",
+              "calls": [
+                {
+                  "tool": "lucy_read_source",
+                  "arguments": {
+                    "connectionId": "demo-mysql",
+                    "sourceName": "superstore_returns"
+                  }
+                }
+              ],
+              "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+              "retryable": true
+            },
+            "recovery": {
+              "owner": "governance",
+              "action": "handoff",
+              "phase": "planning",
+              "executionStatus": "not_executed",
+              "traceId": "trace_96f9c898-77ad-426a-baf4-719d9946e00f"
+            }
+          }
+        }
+      },
+      "sessionPresent": true,
+      "sessionHash": "848d4c9adc6b"
+    }
+  ],
+  "snapshots": [
+    {
+      "tag": "before-metric-discovery",
+      "at": "2026-12-12T03:36:05.578Z",
+      "rows": [
+        {
+          "calls": 0,
+          "busy_ms": 0,
+          "meta_calls": 1,
+          "attempts": 1,
+          "current_concurrency": 0,
+          "window_id": 0,
+          "continuations": 0,
+          "updated_at": 1797046565346
+        }
+      ]
+    },
+    {
+      "tag": "after-six-searches-one-read",
+      "at": "2026-12-12T03:36:06.063Z",
+      "rows": [
+        {
+          "calls": 0,
+          "busy_ms": 0,
+          "meta_calls": 8,
+          "attempts": 8,
+          "current_concurrency": 0,
+          "window_id": 0,
+          "continuations": 0,
+          "updated_at": 1797046565885
+        }
+      ]
+    },
+    {
+      "tag": "after-two-legal-queries",
+      "at": "2026-12-12T03:36:07.616Z",
+      "rows": [
+        {
+          "calls": 2,
+          "busy_ms": 1222.4445410000044,
+          "meta_calls": 9,
+          "attempts": 11,
+          "current_concurrency": 0,
+          "window_id": 0,
+          "continuations": 0,
+          "updated_at": 1797046567464
+        }
+      ]
+    }
+  ],
+  "readOnlyRuntimeProjection": true,
+  "summary": {
+    "pass": 24,
+    "fail": 1,
+    "blocked": 0
+  },
+  "verdict": "FAIL"
+}

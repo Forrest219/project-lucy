@@ -10,9 +10,9 @@
 | 剧本 / 夹具 | [cases.md](cases.md) · [fixtures.md](fixtures.md) |
 | 验收面 | `webui`、`api`、`mcp`；新套件按 `strict` 证据口径登记 |
 | 最低充分档 | 普通功能用 Docker compose **lean**；复用已有本机 Docker / OrbStack named volume 与小批量专属夹具。巡检性能单列 **scale** 臂，按既有规模基线准备并复用隔离元数据夹具；MIP 档位独立遵循其 SOT |
-| 当前判定 | **BLOCKED**。本轮基础代码合流后只做独立 Docker 匿名健康／HTML／鉴权拒绝冒烟；Mac 锁屏无前台浏览器，用户不创建测试账户，受保护功能未执行；[跑次](runs/2026-12-12-v042-merge-smoke/report.md) |
+| 当前判定 | **FAIL**。委托人已授权隔离 Docker 临时身份；真实前台、API、Public MCP 与 Claude Code Agent 已执行，规范字段／YAML、跨域移动半写、MCP 调用门控／断链行为及巡检预算存在实测失败；[最新跑次](runs/2026-12-12-codex-claudecode-docker/report.md)。[先前匿名冒烟](runs/2026-12-12-v042-merge-smoke/report.md)保留为历史 |
 | 运行候选 | 基础代码已合流 `lucy-v0.42`；本次为本机镜像＋冻结源码 overlay，镜像／源码摘要分别见跑次；不是正式发布候选验收 |
-| MCP 性能 | **mip linked**：[UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)；对应 `UAT-MIP-*` 跑次 **NOT RUN**，当前仅挂接设计 |
+| MCP 性能 | **mip linked / BLOCKED**：[UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)；本轮缺其规模档、题库、基线及规定样本，`UAT-MIP-*` 未执行；功能计时不能代替 |
 | 勾连 | [测试台 INDEX](../../INDEX.md) · [e2e-ledger](../../../../governance/e2e-ledger.md)；结果只以测试台与实际 runs 为准 |
 
 ## 范围与必做项
@@ -27,17 +27,17 @@
 
 ## 已确认决策与执行前置
 
-- **2026-12-12 委托人明确确认 REQ-0242 O1=A、O2=A**：所有已通过身份认证的问答角色可只读查看未绑表的已认证纯文字口径，不携带物理字段、不授予查数权限；断链指标仅向通过既有来源 ACL 的用户返回业务口径与明确断链状态，不得据此自动查询，未授权仍不可见。`UAT-MCAT-21 / 22` 按此裁定执行，当前仍为 `NOT RUN`，确认决策不等于实测通过。
-- **原生Excel导入与格式约束为本批必做**。候选仍只有CSV时，对应xlsx矩阵未执行保持NOT RUN，已尝试但能力缺失则BLOCKED/按实际失败登记；CSV成功不能覆盖xlsx。`MC-G04`保留为原生xlsx与完整预检尚未实现的实现差距。
+- **2026-12-12 委托人明确确认 REQ-0242 O1=A、O2=A**：所有已通过身份认证的问答角色可只读查看未绑表的已认证纯文字口径，不携带物理字段、不授予查数权限；断链指标仅向通过既有来源 ACL 的用户返回业务口径与明确断链状态，不得据此自动查询，未授权仍不可见。21/22 已有真实工具／Agent 子项证据；22 存在实测失败，具体范围见最新跑次。
+- **原生Excel导入与格式约束为本批必做**。原生xlsx与CSV实现已进入本轮冻结候选，真实前台各100条跨域导入及完整字段对账成功；原生Excel应用打开、完整格式／恢复矩阵及分列计时仍有缺口，`MC-G04`不因局部成功销号。
 - 运行实现未进入所验候选、缺真实进程故障注入点、缺浏览器/计时、缺真实 MCP 客户端/可比较基线时，对应必做项记 `BLOCKED`，不得用 Vitest、CR 或文字断言代替。
 - 前台可见面一律使用真实桌面浏览器 **1920×1080**，覆盖 E1–E9，记录导航/动作至结果可见的即时耗时，与同窗 API 耗时分列。未发请求须有 Network 观测；后台标签计时无效。
 - MCP 同时验“约束生效”和“合法问数成交”：不要求 WebUI 会话或宿主 attestation；关闭指标开关、开启但不调用指标工具、使用指标工具后查询三条路径都要有真实回执。
 - `UAT-MCAT-25` 消费 MIP 自己的夹具档位、选择器、基线与判定，不能用本套件 lean 功能计时冒充其规模性能通过。
-- 源码审阅登记的待验证差距沿用统一编号：MC-G01（规范 YAML 兼容）、MC-G02（字段保真与 MCP format）、MC-G03（跨域原子性）、MC-G04（原生xlsx与完整格式预检未实现）、MC-G05（交叉组合 ACL）、MC-G06（健康读取失败静默隐藏）、MC-G07（交互/性能未验）。它们是开跑看守项，不等于已经实测 FAIL，也不能因本轮补齐剧本而销号。
+- 差距沿用统一编号：MC-G01（规范 YAML 兼容）、MC-G02（字段保真与 MCP format）、MC-G03（跨域原子性）、MC-G04（原生xlsx与完整格式预检）、MC-G05（交叉组合 ACL）、MC-G06（健康读取失败反馈）、MC-G07（交互／性能）。01/02/03及性能已有真实失败证据；其他编号按具体子项保留，不能以已有源码或局部通过销号。
 
 ## 证据与判定
 
-首跑时才创建 `runs/YYYY-MM-DD-<agent>-<short>/report.md` 与相邻脱敏原始证据。本轮不创建空跑次或预填通过记录。报告按用例记录实际步骤、预期、结果、阻塞与恢复动作，保留失败尝试；头部绑定候选 SHA / digest、Spec 版本、夹具指纹、Compose 项目名、Docker context、浏览器与 MCP 客户端版本。
+真实执行后创建 `runs/YYYY-MM-DD-<agent>-<short>/report.md` 与相邻脱敏证据；不得预填通过。最新跑次已按26个主案例与内部矩阵记录实际步骤、预期、结果、阻塞和恢复动作，保留失败尝试，并绑定候选 SHA / digest、Spec、夹具、Compose、Docker context 与实际客户端。
 
 浏览器证据表至少包含：
 

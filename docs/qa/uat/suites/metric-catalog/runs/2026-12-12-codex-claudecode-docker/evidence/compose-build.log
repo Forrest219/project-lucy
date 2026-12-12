@@ -1,0 +1,98 @@
+ Image project-lucy:metric-catalog-uat-6318230a Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 601B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.89kB done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/project-lucy:0.42.0-pre-release-6bd7d09e
+#3 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 238B done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [ 1/18] FROM docker.io/library/project-lucy:0.42.0-pre-release-6bd7d09e@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87
+#6 resolve docker.io/library/project-lucy:0.42.0-pre-release-6bd7d09e@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87 0.1s done
+#6 DONE 0.4s
+
+#7 [ 2/18] WORKDIR /app
+#7 ...
+
+#5 [internal] load build context
+#5 transferring context: 40.26MB 0.4s done
+#5 DONE 0.6s
+
+#7 [ 2/18] WORKDIR /app
+#7 DONE 0.7s
+
+#8 [ 3/18] RUN rm -rf /app/webui/server /app/webui/shared /app/webui/dist /app/webui/config /app/webui/docs /app/scripts
+#8 DONE 0.3s
+
+#9 [ 4/18] COPY --chown=10001:10001 candidate/webui/server/ /app/webui/server/
+#9 DONE 0.2s
+
+#10 [ 5/18] COPY --chown=10001:10001 candidate/webui/shared/ /app/webui/shared/
+#10 DONE 0.1s
+
+#11 [ 6/18] COPY --chown=10001:10001 candidate/webui/dist/ /app/webui/dist/
+#11 DONE 0.1s
+
+#12 [ 7/18] COPY --chown=10001:10001 candidate/webui/config/ /app/webui/config/
+#12 DONE 0.1s
+
+#13 [ 8/18] COPY --chown=10001:10001 candidate/webui/docs/ /app/webui/docs/
+#13 DONE 0.1s
+
+#14 [ 9/18] COPY --chown=10001:10001 candidate/webui/package.json candidate/webui/package-lock.json /app/webui/
+#14 DONE 0.1s
+
+#15 [10/18] COPY --chown=10001:10001 candidate/scripts/ /app/scripts/
+#15 DONE 0.2s
+
+#16 [11/18] COPY --chown=10001:10001 candidate/docs/SYSTEM_HANDBOOK.md /app/docs/SYSTEM_HANDBOOK.md
+#16 DONE 0.1s
+
+#17 [12/18] COPY --chown=10001:10001 candidate/examples/docker-demo/project-template/ /app/examples/docker-demo/project-template/
+#17 DONE 0.1s
+
+#18 [13/18] COPY --chown=10001:10001 runtime-deps/fflate/ /app/webui/node_modules/fflate/
+#18 DONE 0.1s
+
+#19 [14/18] COPY --chown=10001:10001 runtime-deps/saxes/ /app/webui/node_modules/saxes/
+#19 DONE 0.1s
+
+#20 [15/18] COPY --chown=10001:10001 runtime-deps/xmlchars/ /app/webui/node_modules/xmlchars/
+#20 DONE 0.1s
+
+#21 [16/18] COPY --chown=10001:10001 candidate/VERSION candidate/BUILD_REVISION /app/
+#21 DONE 0.1s
+
+#22 [17/18] COPY --chown=10001:10001 candidate-metadata.json candidate-manifest.json /app/metric-uat-candidate/
+#22 DONE 0.1s
+
+#23 [18/18] RUN cd /app/webui && node -e "for (const name of ['fastify','zod','yaml','fflate','saxes','xmlchars']) require(name); const db = new (require('better-sqlite3'))(':memory:'); db.close()"
+#23 0.315 DEPRECATION WARNING: the xmlchar *module* is deprecated: please replace e.g. require('xmlchars') with require('xmlchars/xml/...')
+#23 DONE 0.4s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 1.6s done
+#24 exporting manifest sha256:9cb73bfcbe59eec63b4ebe7a1afc2091b816f8e562e39daba4b71dbf68c4881b 0.0s done
+#24 exporting config sha256:ca7f054cf6656974e6d48968537a052b6e7cb55c7af589722e522bf2be3fbe01 0.0s done
+#24 exporting attestation manifest sha256:9102332f1cb0cd3c61c76acecb7ce19fad1eb594955fc07890d9e73c6e7fa71f 0.1s done
+#24 exporting manifest list sha256:37f86243e3b8e3d08786ea19166510d1d5271bfb06fdea974232965fdbe226f6
+#24 exporting manifest list sha256:37f86243e3b8e3d08786ea19166510d1d5271bfb06fdea974232965fdbe226f6 0.0s done
+#24 naming to docker.io/library/project-lucy:metric-catalog-uat-6318230a done
+#24 unpacking to docker.io/library/project-lucy:metric-catalog-uat-6318230a
+#24 unpacking to docker.io/library/project-lucy:metric-catalog-uat-6318230a 0.7s done
+#24 DONE 2.5s
+
+#25 resolving provenance for metadata file
+#25 DONE 0.0s
+ Image project-lucy:metric-catalog-uat-6318230a Built 

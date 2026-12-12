@@ -298,4 +298,129 @@ describe("metrics API (REQ-0241 SC-01, SC-05, SC-06, SC-07)", () => {
 
     await app.close();
   });
+
+  function importRow(name: string, overrides: Record<string, unknown> = {}) {
+    return { display_name: `指标 ${name}`, name, domain: "sales", synonyms: "同义词一；同义词二",
+      description: "合法业务口径", business_formula: "=SUM(amount)", owner: "治理人员", ...overrides };
+  }
+
+  it("SC-13/14: retains source positions, blocks all writes on row errors by default, and requires explicit fresh partial import", async () => {
+    const app = createTestApp("owner");
+    const rows = [importRow("valid"), importRow("bad", { domain: "", source: {
+      sheet: "旧字典", row: 19, columns: { domain: { column: 3, address: "C19" } }
+    } })];
+    const preview = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: true } })).json().data;
+    expect(preview.blocked).toBe(true);
+    expect(preview.summary).toMatchObject({ created: 1, invalid: 1 });
+    expect(preview.rowErrors).toContainEqual(expect.objectContaining({ sheet: "旧字典", row: 19, column: 3, address: "C19", field: "domain" }));
+    expect((await app.inject({ method: "GET", url: "/api/metrics" })).json().data.items).toEqual([]);
+    const commit = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: false, previewToken: preview.previewToken } });
+    expect(commit.statusCode).toBe(400);
+    expect(commit.json().error.code).toBe("METRIC_IMPORT_ROWS_INVALID");
+    expect((await app.inject({ method: "GET", url: "/api/metrics" })).json().data.items).toEqual([]);
+    const changedPolicy = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: false, allowPartial: true, previewToken: preview.previewToken } });
+    expect(changedPolicy.statusCode).toBe(409);
+    const partialPreview = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: true, allowPartial: true } })).json().data;
+    expect(partialPreview.blocked).toBe(false);
+    const partialCommit = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: false, allowPartial: true, previewToken: partialPreview.previewToken } });
+    expect(partialCommit.statusCode).toBe(200);
+    expect(partialCommit.json().data.summary).toMatchObject({ created: 1, invalid: 1 });
+    const saved = (await app.inject({ method: "GET", url: "/api/metrics" })).json().data.items;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ id: "sales.valid", governance: { status: "draft" }, binding: { status: "unbound" }, business_formula: "=SUM(amount)" });
+    await app.close();
+  });
+
+  it("SC-13: rejects injected fields and non-text cells, and marks every duplicate row invalid", async () => {
+    const app = createTestApp("owner");
+    const rows = [importRow("one", { governance: { status: "certified" }, binding: { status: "bound" } }),
+      importRow("two", { owner: 123 }), importRow("duplicate"), importRow("duplicate"), importRow("valid")];
+    const preview = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: true, allowPartial: true } })).json().data;
+    expect(preview.summary).toMatchObject({ invalid: 4, created: 1 });
+    expect(preview.rowErrors).toContainEqual(expect.objectContaining({ code: "METRIC_IMPORT_CELL_TYPE", field: "owner" }));
+    expect(preview.rowErrors.filter((issue: { code: string }) => issue.code === "METRIC_ID_DUPLICATE")).toHaveLength(2);
+    const commit = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows, dryRun: false, allowPartial: true, previewToken: preview.previewToken } });
+    expect(commit.statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/metrics" })).json().data.items.map((item: { id: string }) => item.id)).toEqual(["sales.valid"]);
+    await app.close();
+  });
+
+  it("SC-13: invalidates old previews on concurrent certification and keeps certified/deprecated skips separate from row errors", async () => {
+    const app = createTestApp("owner");
+    const seed = async (name: string, status: string) => app.inject({ method: "POST", url: "/api/metrics", payload: {
+      name, display_name: name, domain: "sales", description: "现有口径", governance: { owner: "原维护人", status }
+    } });
+    await seed("draft", "draft");
+    await seed("retired", "deprecated");
+    const rows = [importRow("draft"), importRow("retired"), importRow("new_metric")];
+    const payload = { rows, conflictPolicy: "overwrite_draft_only" };
+    const oldPreview = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: true } })).json().data;
+    expect(oldPreview.summary).toMatchObject({ created: 1, overwritten: 1, protected: 1, invalid: 0 });
+    await app.inject({ method: "PUT", url: "/api/metrics/sales.draft", payload: {
+      name: "draft", display_name: "已认证权威口径", domain: "sales", description: "不得覆盖", governance: { owner: "审核人", status: "certified" }
+    } });
+    const stale = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: false, previewToken: oldPreview.previewToken } });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().error.code).toBe("METRIC_IMPORT_PREVIEW_STALE");
+    expect((await app.inject({ method: "GET", url: "/api/metrics/sales.new_metric" })).statusCode).toBe(404);
+    const fresh = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: true } })).json().data;
+    expect(fresh.rowErrors).toEqual([]);
+    expect(fresh.blocked).toBe(false);
+    expect(fresh.summary.protected).toBe(2);
+    const committed = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: false, previewToken: fresh.previewToken } });
+    expect(committed.statusCode).toBe(200);
+    expect(committed.json().data.summary).toMatchObject({ created: 1, protected: 2, invalid: 0 });
+    expect((await app.inject({ method: "GET", url: "/api/metrics/sales.draft" })).json().data.item.display_name).toBe("已认证权威口径");
+    await app.close();
+  });
+
+  it("SC-13: binds preflight to content, context and conflict policy, and requires a preview for normalized commits", async () => {
+    const app = createTestApp("owner");
+    const payload = { rows: [importRow("a")], contextFingerprint: "file-sheet-map-one", conflictPolicy: "skip" };
+    const preview = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: true } })).json().data;
+    for (const change of [{ contextFingerprint: "different-file-map" }, { conflictPolicy: "overwrite_draft_only" }, { rows: [importRow("b")] }]) {
+      const response = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, ...change, dryRun: false, previewToken: preview.previewToken } });
+      expect(response.statusCode).toBe(409);
+    }
+    const withoutPreview = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows: payload.rows, dryRun: false } });
+    expect(withoutPreview.statusCode).toBe(409);
+    expect((await app.inject({ method: "GET", url: "/api/metrics" })).json().data.items).toEqual([]);
+    await app.close();
+  });
+
+  it("SC-13: detects an edited draft even when the final action would still be overwrite", async () => {
+    const app = createTestApp("owner");
+    const existing = { name: "draft", display_name: "旧草稿", domain: "sales", description: "原口径", governance: { owner: "治理方", status: "draft" } };
+    await app.inject({ method: "POST", url: "/api/metrics", payload: existing });
+    const payload = { rows: [importRow("draft")], conflictPolicy: "overwrite_draft_only" };
+    const preview = (await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: true } })).json().data;
+    await app.inject({ method: "PUT", url: "/api/metrics/sales.draft", payload: { ...existing, description: "另一个管理员刚修改的口径" } });
+    const stale = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { ...payload, dryRun: false, previewToken: preview.previewToken } });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().error.detail.report.results[0].action).toBe("overwrite");
+    expect((await app.inject({ method: "GET", url: "/api/metrics/sales.draft" })).json().data.item.description).toBe("另一个管理员刚修改的口径");
+    await app.close();
+  });
+
+  it("SC-14: keeps CSV physical record positions, rejects duplicate mappings and enforces JSON cap with a stable envelope", async () => {
+    const app = createTestApp("owner");
+    const header = "指标名称,英文标识,业务域,同义词,口径说明,业务公式,负责人";
+    const blankSource = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { csv: `${header}\n,,,,,,\n坏域,bad,财务,,口径,,治理方`, dryRun: true } });
+    expect(blankSource.json().data.rowErrors[0]).toMatchObject({ row: 3, address: "C3", field: "domain" });
+    const duplicateHeader = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { csv: `${header},domain\n指标,a,sales,,口径,,负责人,sales`, dryRun: true } });
+    expect(duplicateHeader.statusCode).toBe(400);
+    const excessiveBlankRows = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { csv: `${header}\n${"\n".repeat(10000)}`, dryRun: true } });
+    expect(excessiveBlankRows.statusCode).toBe(413);
+    const tooLarge = await app.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows: [importRow("huge", { description: "x".repeat(2 * 1024 * 1024) })], dryRun: true } });
+    expect(tooLarge.statusCode).toBe(413);
+    expect(tooLarge.json()).toMatchObject({ ok: false, error: { code: "METRIC_IMPORT_LIMIT_EXCEEDED", detail: { limitKind: "jsonBytes" } } });
+    const malformed = await app.inject({ method: "POST", url: "/api/metrics/import-csv", headers: { "content-type": "application/json" }, payload: "{" });
+    expect(malformed.statusCode).toBe(400);
+    expect(malformed.json()).toMatchObject({ ok: false, error: { code: "METRIC_SCHEMA_INVALID" } });
+    const denied = createTestApp("operator");
+    const unauthorisedLarge = await denied.inject({ method: "POST", url: "/api/metrics/import-csv", payload: { rows: [importRow("huge", { description: "x".repeat(2 * 1024 * 1024) })] } });
+    expect(unauthorisedLarge.statusCode).toBe(403);
+    await denied.close();
+    await app.close();
+  });
 });

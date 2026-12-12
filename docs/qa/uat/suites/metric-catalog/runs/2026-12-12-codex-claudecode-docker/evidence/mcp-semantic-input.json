@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-12T03:37:08.414Z",
+  "inputDigest": "83b531d9c5ccfb36acf2bafed4fecae8a59c207beb7662eb10b8f0f8c6fd90e9",
+  "input": {
+    "files": [
+      {
+        "filename": "demo-mysql/superstore_returns.yaml",
+        "content": "name: superstore_returns\ngrain:\n  - id\nmeasures:\n  - name: return_count\n    expr: count(distinct order_id)\n    description: 合成UAT退货订单数，按order_id去重。\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除已逻辑删除行。\n"
+      }
+    ],
+    "defaultConnectionId": "demo-mysql",
+    "defaultSchema": "dataforai"
+  },
+  "target": "semantic-layer/demo-mysql/superstore_returns.yaml",
+  "scope": "Only returns overlay; never modify orders or other domains"
+}

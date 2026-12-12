@@ -6,17 +6,19 @@
 | 稳定 ID | `REQ-0241` |
 | 类型 | 需求 |
 | 优先级 | P0（`v0.42.0` 核心：指标清单 2/4） |
-| 阶段 | S3 |
+| 阶段 | S4.2 |
 | 目标版本 | v0.42.0 |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-11 委托人已独立确认新增 `/metrics` 导航入口并发放 Wave 1（01+02）开发授权（S3），在独立分支 `feat/v0.50-metric-catalog` 实施与验证、禁止合入 `lucy-v0.41`；≠ 功能合同收口；≠ 可上线 |
 
 ## 0.42 范围与证据边界（2026-12-12）
 
-委托人将本条纳入 `v0.42.0`。2026-12-11 的开发授权与独立分支实施事实继续保留；本次只将文档导回当前列车，未合流运行代码。阶段 S3，测试台 [UAT-SUITE-METRIC-CATALOG](../../qa/uat/suites/metric-catalog/suite.md) 待执行（`NOT RUN`）；分支既有单测通过主张未在本次复测。REQ-0243 仍为 0.50/S1 草案。
+委托人将本条纳入 `v0.42.0`，基础代码已合入 `lucy-v0.42`。2026-12-11 的开发授权与独立分支实施事实保留；文档导回时的“代码未合流、S3、NOT RUN”仅为历史快照，已被本轮 Docker 实测取代，不得当作现值。REQ-0243 仍为 0.50/S1 草案。
+
+原生 Excel／CSV 已实现，真实 Docker 前台已各完成 100 行导入并读回；继承的 Schema／字段保真与跨域第二次 rename 失败恢复仍实测失败。当前 S4.2，完整格式、资源、故障和恢复矩阵尚待验。证据与测试判定见[本轮 Docker UAT](../../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，不以局部成功代替整套验收。
 
 ## 原生 Excel 范围修订（2026-12-12 本轮）
 
-委托人明确要求 0.42 支持直接上传原生 `.xlsx`，并对格式/校验作约束。当前范围改为原生xlsx主入口、CSV兼容，取代先前CSV首版/xlsx后置口径；旧记录仅作历史。原生xlsx/模板/完整校验在独立分支仍未实现或未验证，记 MC-G04；Spec/Plan 升 v1.2，阶段保持 S3，UAT 仍 NOT RUN，本次不修改运行代码或新增解析依赖。
+委托人明确要求 0.42 支持直接上传原生 `.xlsx`，并对格式/校验作约束。当前范围改为原生xlsx主入口、CSV兼容，取代先前CSV首版/xlsx后置口径；旧记录仅作历史。合同修订时的“原生 xlsx 尚未实现、S3／NOT RUN”是历史快照；后续已实现 xlsx／模板／受限解析与预检，并在本轮真实前台完成 XLSX／CSV 各 100 行导入。MC-G04 的完整校验与恢复矩阵尚待验；当前返工阶段以 Spec 头部 S4.2 为准。
 
 ## 来源与背景
 
@@ -40,5 +42,5 @@
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
-- 配对 Spec / Plan：[Spec 02](../../specs/lucy-20261211-metric-webui-form-spec.md)（v1.2，S3，`/metrics` 导航 IA 已独立确认） · [Plan](../../plans/lucy-20261211-metric-webui-form-plan.md)（v1.2，S3）
+- 配对 Spec / Plan：[Spec 02](../../specs/lucy-20261211-metric-webui-form-spec.md)（v1.2，S4.2，`/metrics` 导航 IA 已独立确认） · [Plan](../../plans/lucy-20261211-metric-webui-form-plan.md)（v1.2，S4.2）
 - 同套件拆分条目：[REQ-0240](REQ-0240-metric-catalog-schema-and-storage.md) · [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md) · [REQ-0243](REQ-0243-metric-flywheel-evals-and-feedback.md)

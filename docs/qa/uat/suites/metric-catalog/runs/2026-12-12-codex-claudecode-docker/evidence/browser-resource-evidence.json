@@ -1,0 +1,27 @@
+{
+ "at":"2026-12-12",
+ "entry":"real foreground Docker /metrics upload chooser; no commit",
+ "scope":"File parse / visible validation only, not full14c/d UAT or independent worker CPU/API timing",
+ "fixtureOracle":"resources-oracle.json",
+ "rows":[
+  {"file":"zip-entries-1000.xlsx","result":"parse100 accepted","uiMs":231},
+  {"file":"zip-entries-1001.xlsx","result":"rejected","message":"工作簿 ZIP 条目超过 1000 项，请拆分或复制数据到模板。","previewEnabled":false,"uiMs":204},
+  {"file":"expanded-50mib.xlsx","result":"parse100 accepted","previewEnabled":true,"uiMs":218},
+  {"file":"expanded-50mib-plus-1.xlsx","result":"rejected","message":"工作簿声明展开大小超过 50 MiB，请拆分或复制数据到模板。","previewEnabled":false,"uiMs":205},
+  {"file":"columns-64.xlsx","result":"parse100 accepted","previewEnabled":true,"uiMs":220},
+  {"file":"columns-65.xlsx","result":"rejected","message":"工作表实际范围超过 64 列或 10000 行，请复制需要的数据到模板或拆批。","previewEnabled":false,"uiMs":218},
+  {"file":"physical-rows-10000.xlsx","result":"parse100 accepted","previewEnabled":true,"uiMs":229},
+  {"file":"physical-rows-10001.xlsx","result":"rejected","message":"工作表实际行超过 10000 行，请拆分或复制数据到模板。","previewEnabled":false,"uiMs":204},
+  {"file":"scan-nodes-640000.xlsx","result":"parse100 accepted","previewEnabled":true,"uiMs":428},
+  {"file":"scan-nodes-640001.xlsx","result":"rejected","message":"工作簿扫描节点超过上限，请拆分或复制数据到模板。","previewEnabled":false,"uiMs":421},
+  {"file":"file-10mib.xlsx","result":"parse100 accepted","previewEnabled":true,"uiMs":209},
+  {"file":"file-10mib-plus-1.xlsx","result":"rejected","message":"文件超过 10 MiB 上限，请拆小工作簿后重试。","previewEnabled":false,"uiMs":null,"note":"Expected wording suffix differed; freshAX confirmed block; locator timeout excluded."},
+  {"file":"file-10mib.csv","result":"partial observation","uiMs":null,"note":"Screenshot shows CSV mapping, extra padding column H requires explicit ignore. Huge padding header exceeded automation AX frame; native Cancel succeeded. No full positive-boundary verdict or100-row count claimed."},
+  {"file":"file-10mib-plus-1.csv","result":"rejected","message":"文件超过 10 MiB 上限，请拆小工作簿后重试。","previewEnabled":false,"uiMs":null,"note":"FreshAX confirmed block after short locator deadline; no timing claim."}
+ ],
+ "recoveryAndSheetSwitch":{"result":"observed","detail":"After all resource selections, small valid metrics-100.xlsx loaded. Selecting visible 另一张数据 previewed1new mcatimports_a.other_should_not_import. Switching back to指标清单 invalidated preview; new preview showed100existing skipped and confirm0 disabled with no-new-items explanation. No confirm clicked. Hidden data sheet absent from visible choices."},
+ "zeroWrite":{"before":"browser-oracle-pre-resource.json","after":"browser-oracle-post-resource.json","allItemsSha256":"cd273c3a93bafdd74af88cc3cd61a1a99aa985f65a54f2e7bb714239ceb2396a","allMetricYamlSha256Unchanged":true},
+ "limits":"Paired declared=actual ZIP byte fixtures exercised; forged declared-versus-actual inflation mismatch was not executed. CSV10MiB positive fixture needs a cleaner padding/header design before repeat. No Network intercept available, so file rejection with no click is not claimed as complete Network no-request evidence.",
+ "download":"CSV template button clicked, but no download event/artifact could be confirmed; keep13a CSV artifact unverified. XLSX actual download separately verified.",
+ "cleanup":"Closed both task-created Admin/Ops tabs4/5 and reset temporary viewport override via documented API. Existing user/Readdy tabs untouched."
+}

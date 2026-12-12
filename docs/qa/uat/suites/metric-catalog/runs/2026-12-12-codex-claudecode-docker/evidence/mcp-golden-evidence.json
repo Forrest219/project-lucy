@@ -1,0 +1,73 @@
+{
+  "at": "2026-12-12T03:33:51.035Z",
+  "project": "lucy-metric-v042-uat",
+  "containerId": "6b511c6a0f7cfe9828d194e7936a1f9234b1f8316f851e2fb5a226226d9897c7",
+  "readOnly": true,
+  "sql": "SELECT 'summary',COUNT(DISTINCT order_id),SUM(sales),SUM(profit),SUM(profit)/NULLIF(SUM(sales),0),AVG(profit/NULLIF(sales,0)),SUM(CASE WHEN profit<0 THEN 1 ELSE 0 END),SUM(CASE WHEN profit<0 THEN profit ELSE 0 END) FROM dataforai.superstore_orders WHERE is_deleted=0;\nSELECT 'region',region,SUM(sales),SUM(profit) FROM dataforai.superstore_orders WHERE is_deleted=0 GROUP BY region ORDER BY region;\nSELECT 'loss',COUNT(DISTINCT order_id),SUM(sales),SUM(profit) FROM dataforai.superstore_orders WHERE is_deleted=0 AND profit<0;\nSELECT 'returns',COUNT(DISTINCT order_id),COUNT(*) FROM dataforai.superstore_returns WHERE is_deleted=0;\n",
+  "rows": [
+    [
+      "summary",
+      "1000",
+      "1459476.0953",
+      "294190.2230",
+      "0.20157248",
+      "0.199424388244",
+      "49",
+      "-3534.7158"
+    ],
+    [
+      "region",
+      "Northeast",
+      "302200.0925",
+      "57535.2193"
+    ],
+    [
+      "region",
+      "Southwest",
+      "242646.2038",
+      "49323.0764"
+    ],
+    [
+      "region",
+      "East",
+      "550670.8159",
+      "110846.9171"
+    ],
+    [
+      "region",
+      "Central South",
+      "363958.9831",
+      "76485.0102"
+    ],
+    [
+      "loss",
+      "49",
+      "43768.1108",
+      "-3534.7158"
+    ],
+    [
+      "returns",
+      "60",
+      "60"
+    ]
+  ],
+  "golden": {
+    "orderCount": 1000,
+    "sales": 1459476.0953,
+    "profit": 294190.223,
+    "profitMargin": 0.20157248,
+    "averageRowMargin": 0.199424388244,
+    "lossRows": 49,
+    "lossProfit": -3534.7158,
+    "loss": [
+      49,
+      43768.1108,
+      -3534.7158
+    ],
+    "returns": [
+      60,
+      60
+    ]
+  },
+  "ms": 311.39
+}

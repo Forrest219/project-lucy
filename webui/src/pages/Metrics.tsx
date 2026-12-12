@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, RefreshCw, Search, Upload } from "lucide-react";
 import type {
   MetricBindingStatus,
@@ -22,7 +22,7 @@ import { userFacingApiErrorMessage } from "../lib/apiClient";
 import { useAuthOptional } from "../lib/auth";
 import { MetricDrawer } from "../components/metrics/MetricDrawer";
 import { MetricImportModal } from "../components/metrics/MetricImportModal";
-import { AsyncRegion, Button, EmptyState, PageHeader, StatusPill } from "../components/ui";
+import { AsyncRegion, Button, DataGridShell, EmptyState, PageHeader, StatusPill } from "../components/ui";
 
 const GOVERNANCE_META: Record<
   MetricGovernanceStatus,
@@ -42,6 +42,15 @@ const BINDING_META: Record<
   bound: { label: "已绑表", tone: "success" }
 };
 
+const updatedAtFormat = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false
+});
+
+function formatUpdatedAt(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? updatedAtFormat.format(date) : value;
+}
+
 export function Metrics() {
   const auth = useAuthOptional();
   // Spec 02 O2 = A: Admin (owner or open mode) read/write; Ops (operator) read-only browse.
@@ -53,6 +62,9 @@ export function Metrics() {
   const [error, setError] = useState<string | null>(null);
   const [bindingOptions, setBindingOptions] = useState<MetricBindingOptions | null>(null);
   const [health, setHealth] = useState<MetricHealthReport | null>(null);
+  const [healthLoading, setHealthLoading] = useState(true);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const healthRequest = useRef(0);
 
   // Local filter draft state (IME-safe, avoids URL-driven input lag)
   const [domainFilter, setDomainFilter] = useState("");
@@ -66,28 +78,47 @@ export function Metrics() {
   const [activeMetric, setActiveMetric] = useState<MetricItem | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
+  const loadHealth = useCallback(async () => {
+    const request = ++healthRequest.current;
+    setHealthLoading(true);
+    setHealthError(null);
+    setHealth(null);
+    try {
+      const report = await fetchMetricHealth();
+      if (request === healthRequest.current) setHealth(report);
+    } catch (err) {
+      if (request === healthRequest.current) {
+        setHealthError(userFacingApiErrorMessage(err));
+      }
+    } finally {
+      if (request === healthRequest.current) setHealthLoading(false);
+    }
+  }, []);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    // Health is independently retryable and never delays the catalog's primary path.
+    void loadHealth();
     try {
-      const [listRes, bindRes, healthRes] = await Promise.all([
+      const [listRes, bindRes] = await Promise.all([
         fetchMetrics(),
         fetchMetricBindingOptions().catch(() => ({
           connections: [],
           degraded: true,
           message: "语义层候选项暂不可用，仍可保存纯口径草稿。"
-        })),
-        fetchMetricHealth().catch(() => null)
+        }))
       ]);
       setData(listRes);
       setBindingOptions(bindRes);
-      setHealth(healthRes);
+      return true;
     } catch (err) {
       setError(userFacingApiErrorMessage(err));
+      return false;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadHealth]);
 
   useEffect(() => {
     void loadData();
@@ -173,7 +204,7 @@ export function Metrics() {
     loading && !data ? "pending" : error && !data ? "error" : "success";
 
   return (
-    <div className="pl-page" data-testid="metrics-page">
+    <div className="pl-page-stack" data-testid="metrics-page">
       <PageHeader
         title="指标清单"
         breadcrumbs={["业务上下文", "指标清单"]}
@@ -190,7 +221,11 @@ export function Metrics() {
               <StatusPill tone="info" data-testid="metrics-count-bound">
                 已绑表 {data.counts.bound} 条
               </StatusPill>
-              {health && health.issues.length > 0 ? (
+              {healthError ? (
+                <StatusPill tone="warning" data-testid="metrics-health-unknown">
+                  引用健康未知
+                </StatusPill>
+              ) : health && health.issues.length > 0 ? (
                 <StatusPill tone="warning" data-testid="metrics-health-warnings">
                   引用健康告警 {health.issues.length} 项
                 </StatusPill>
@@ -205,10 +240,11 @@ export function Metrics() {
               size="sm"
               loading={loading && Boolean(data)}
               onClick={() => void loadData()}
+              aria-label="刷新指标清单"
+              title="刷新指标清单"
               data-testid="metrics-refresh-btn"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              刷新
             </Button>
             {canEdit ? (
               <>
@@ -219,7 +255,7 @@ export function Metrics() {
                   data-testid="metrics-import-btn"
                 >
                   <Upload className="h-3.5 w-3.5" />
-                  批量导入 CSV
+                  导入 Excel / CSV
                 </Button>
                 <Button
                   variant="primary"
@@ -235,6 +271,35 @@ export function Metrics() {
           </div>
         }
       />
+
+      {data && error ? (
+        <div role="alert" className="pl-error mb-4" data-testid="metrics-refresh-error">
+          <p>刷新指标清单失败，当前保留上次加载的内容：{error}</p>
+          <Button variant="secondary" size="sm" onClick={() => void loadData()}>
+            重试刷新
+          </Button>
+        </div>
+      ) : null}
+
+      {data && (healthLoading || healthError) ? (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-default bg-bg-subtle px-3 py-2 text-xs text-fg-muted"
+          data-testid="metrics-health-status"
+        >
+          <div>
+            <p>{healthLoading
+              ? "正在检查引用健康度，指标清单仍可使用。"
+              : "引用健康检查暂不可用，尚无法确认引用是否异常；指标清单仍可使用。"}</p>
+            {healthError ? <p className="mt-1">{healthError}</p> : null}
+          </div>
+          {healthError ? (
+            <Button variant="secondary" size="sm" loading={healthLoading} onClick={() => void loadHealth()}>
+              重试引用检查
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Partial-error banner (E7) */}
       {data && data.errors.length > 0 ? (
@@ -271,6 +336,7 @@ export function Metrics() {
               type="search"
               className="pl-input w-full pl-8 text-sm"
               value={searchDraft}
+              aria-label="搜索指标"
               placeholder="搜索指标名称、英文标识、同义词或负责人…"
               onChange={(e) => setSearchDraft(e.target.value)}
               data-testid="metrics-search-input"
@@ -299,7 +365,7 @@ export function Metrics() {
             onChange={(e) => setStatusFilter(e.target.value as MetricGovernanceStatus | "")}
             data-testid="metrics-filter-status"
           >
-            <option value="">全部状态</option>
+            <option value="">全部治理状态</option>
             <option value="certified">已认证</option>
             <option value="draft">草稿</option>
             <option value="deprecated">已废弃</option>
@@ -307,12 +373,12 @@ export function Metrics() {
 
           <select
             className="pl-input w-36 text-sm"
-            aria-label="按绑定状态筛选"
+            aria-label="按绑表进度筛选"
             value={bindingFilter}
             onChange={(e) => setBindingFilter(e.target.value as MetricBindingStatus | "")}
             data-testid="metrics-filter-binding"
           >
-            <option value="">全部绑定</option>
+            <option value="">全部绑表进度</option>
             <option value="bound">已绑表</option>
             <option value="partial">部分绑定</option>
             <option value="unbound">未绑表</option>
@@ -323,6 +389,9 @@ export function Metrics() {
               清除筛选
             </Button>
           ) : null}
+          <span className="text-xs text-fg-muted" role="status">
+            {hasActiveFilters ? `显示 ${filteredItems.length} / ${data.items.length} 个指标` : `共 ${data.items.length} 个指标`}
+          </span>
         </div>
       ) : null}
 
@@ -337,7 +406,7 @@ export function Metrics() {
             kind="no-data"
             data-testid="metrics-empty-no-data"
             title="还没有登记业务指标"
-            description="可以先新建一条纯业务口径草稿，或直接通过 CSV 模板批量导入现有指标字典。"
+            description="可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。"
             action={
               canEdit ? (
                 <div className="flex items-center justify-center gap-2">
@@ -347,7 +416,7 @@ export function Metrics() {
                   </Button>
                   <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
                     <Upload className="h-3.5 w-3.5" />
-                    批量导入 CSV
+                    导入 Excel / CSV
                   </Button>
                 </div>
               ) : undefined
@@ -366,19 +435,20 @@ export function Metrics() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border-default bg-bg-surface">
-            <table className="pl-data-grid w-full text-left text-sm" data-testid="metrics-table">
-              <thead className="border-b border-border-default bg-bg-muted/50 text-xs font-medium text-fg-muted">
+          <DataGridShell aria-label="指标清单表格" scrollTestId="metrics-table-scroll">
+            <table className="pl-data-grid" data-testid="metrics-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-2.5">指标名称 / 标识</th>
-                  <th className="px-4 py-2.5">业务域</th>
-                  <th className="px-4 py-2.5">治理状态</th>
-                  <th className="px-4 py-2.5">语义绑定</th>
-                  <th className="px-4 py-2.5">负责人</th>
-                  <th className="px-4 py-2.5 text-right">操作</th>
+                  <th scope="col" className="min-w-64">指标名称 / 标识</th>
+                  <th scope="col">业务域</th>
+                  <th scope="col" className="whitespace-nowrap">治理状态</th>
+                  <th scope="col" className="min-w-44">绑表进度</th>
+                  <th scope="col" className="min-w-24 whitespace-nowrap">负责人</th>
+                  <th scope="col" className="whitespace-nowrap">最近更新</th>
+                  <th scope="col">操作</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-default">
+              <tbody>
                 {filteredItems.map((item) => {
                   const gov = GOVERNANCE_META[item.governance.status];
                   const bind = BINDING_META[item.binding.status];
@@ -388,11 +458,11 @@ export function Metrics() {
                   return (
                     <tr
                       key={item.id}
-                      className="cursor-pointer transition-colors hover:bg-bg-muted/40"
+                      className="cursor-pointer"
                       onClick={() => openEditDrawer(item)}
                       data-testid={`metric-row-${item.id}`}
                     >
-                      <td className="px-4 py-3">
+                      <td>
                         <div className="font-medium text-fg-default">{item.display_name}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
                           <code className="font-mono" translate="no">
@@ -406,20 +476,34 @@ export function Metrics() {
                               {syn}
                             </span>
                           ))}
+                          {item.synonyms.length > 3 ? (
+                            <details onClick={(event) => event.stopPropagation()}>
+                              <summary className="pl-inline-link cursor-pointer">
+                                更多同义词（{item.synonyms.length - 3}）
+                              </summary>
+                              <div className="mt-1 flex max-w-72 flex-wrap gap-1.5">
+                                {item.synonyms.slice(3).map((syn) => (
+                                  <span key={syn} className="rounded-pill bg-bg-muted px-1.5 py-0.5 text-[11px]">
+                                    {syn}
+                                  </span>
+                                ))}
+                              </div>
+                            </details>
+                          ) : null}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-fg-default">
+                      <td>
                         <div>{domainNameMap.get(item.domain) ?? item.domain}</div>
                         <div className="font-mono text-fg-muted" translate="no">
                           {item.domain}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <StatusPill tone={gov.tone} size="xs">
                           {gov.label}
                         </StatusPill>
                       </td>
-                      <td className="px-4 py-3">
+                      <td>
                         <div className="flex flex-col items-start gap-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusPill tone={bind.tone} size="xs">
@@ -458,10 +542,33 @@ export function Metrics() {
                               {item.binding.measure_ref ? ` · ${item.binding.measure_ref}` : ""}
                             </span>
                           ) : null}
+                          {rowIssues.length > 0 ? (
+                            <details onClick={(event) => event.stopPropagation()}>
+                              <summary className="pl-inline-link cursor-pointer">
+                                查看引用问题（{rowIssues.length}）
+                              </summary>
+                              <ul className="mt-1 max-w-80 list-disc space-y-1 pl-4 text-xs text-fg-muted">
+                                {rowIssues.map((issue, index) => (
+                                  <li key={`${issue.code}-${index}`}>
+                                    {issue.message}
+                                    {issue.target ? <code className="ml-1 break-all font-mono" translate="no">{issue.target}</code> : null}
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          ) : null}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-fg-default">{item.governance.owner}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="min-w-24">{item.governance.owner}</td>
+                      <td>
+                        {item.updated_at ? (
+                          <span className="whitespace-nowrap tabular-nums" title={item.updated_at} translate="no">
+                            {formatUpdatedAt(item.updated_at)}
+                          </span>
+                        ) : <span className="text-fg-muted">未记录</span>}
+                        {item.updated_by ? <div className="mt-0.5 text-fg-muted">{item.updated_by}</div> : null}
+                      </td>
+                      <td>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -478,7 +585,7 @@ export function Metrics() {
                 })}
               </tbody>
             </table>
-          </div>
+          </DataGridShell>
         )}
       </AsyncRegion>
 
@@ -497,8 +604,11 @@ export function Metrics() {
       {canEdit ? (
         <MetricImportModal
           open={importOpen}
+          domains={data?.domains ?? []}
           onClose={() => setImportOpen(false)}
-          onImported={loadData}
+          onImported={async () => {
+            if (!(await loadData())) throw new Error("刷新指标清单失败，请关闭弹窗后重试。");
+          }}
         />
       ) : null}
     </div>

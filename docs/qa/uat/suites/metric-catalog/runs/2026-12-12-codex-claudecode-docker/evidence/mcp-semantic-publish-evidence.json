@@ -1,0 +1,596 @@
+{
+  "at": "2026-12-12T03:43:26.004Z",
+  "mode": "publish",
+  "inputDigest": "7f8478adeef9d33ce55b4cee829fa2c43abc2db237298a8b6845353113f150dc",
+  "events": [
+    {
+      "method": "GET",
+      "route": "/api/sources/demo-mysql/dataforai/superstore_orders",
+      "status": 200,
+      "ms": 57.58
+    },
+    {
+      "method": "POST",
+      "route": "/api/semantic-assets/validate",
+      "status": 200,
+      "ms": 1302.03,
+      "body": {
+        "ok": true,
+        "data": {
+          "valid": true,
+          "validationId": "val_20261212_034327_362_ff1149bc",
+          "files": [
+            {
+              "originalFilename": "superstore_returns.yaml",
+              "kind": "semanticSource",
+              "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+              "exists": false,
+              "sizeBytes": 843,
+              "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_returns",
+              "physicalTable": "dataforai.superstore_returns",
+              "warnings": [
+                {
+                  "code": "STRIPPED_MANIFEST_COLUMN_KEYS",
+                  "message": "已自动移除 overlay 列上不被查询契约接受的字段：pk, nullable",
+                  "filePath": "superstore_returns.yaml"
+                },
+                {
+                  "code": "MANIFEST_SHADOW",
+                  "message": "sourceName 'superstore_returns' 与 Schema Manifest 表同名：发布落盘后将整体替换 manifest 定义（standalone shadow），catalog 不显示该文件；确需覆盖请在 publish 时携带 allowManifestShadow:true，清理可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+                  "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+                }
+              ]
+            }
+          ],
+          "changedSources": [
+            {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_returns"
+            }
+          ],
+          "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+          "warnings": [
+            {
+              "code": "STRIPPED_MANIFEST_COLUMN_KEYS",
+              "message": "已自动移除 overlay 列上不被查询契约接受的字段：pk, nullable",
+              "filePath": "superstore_returns.yaml"
+            },
+            {
+              "code": "MANIFEST_SHADOW",
+              "message": "sourceName 'superstore_returns' 与 Schema Manifest 表同名：发布落盘后将整体替换 manifest 定义（standalone shadow），catalog 不显示该文件；确需覆盖请在 publish 时携带 allowManifestShadow:true，清理可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+              "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+            }
+          ],
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "route": "/api/semantic-assets/publish",
+      "status": 200,
+      "ms": 830.38,
+      "body": {
+        "ok": true,
+        "data": {
+          "accepted": true,
+          "release": {
+            "id": "rel_20261212_034327_376_a6a7dded",
+            "createdAt": "2026-12-12T03:43:27.376Z",
+            "actor": "mcat-uat-admin",
+            "status": "reindexing",
+            "trigger": "webui_publish",
+            "connectionIds": [
+              "demo-mysql"
+            ],
+            "files": [
+              {
+                "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+                "kind": "semanticSource",
+                "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+                "overwritten": false
+              }
+            ],
+            "changedSources": [
+              {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns"
+              }
+            ],
+            "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+            "validation": {
+              "ok": true,
+              "results": [
+                {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_returns",
+                  "ok": true,
+                  "exitCode": 0,
+                  "issues": []
+                }
+              ]
+            },
+            "recoveryRequired": false,
+            "activationStatus": "unconfirmed",
+            "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+            "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+            "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+            "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+            "shadowWarnings": [
+              {
+                "code": "MANIFEST_SHADOW",
+                "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+                "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/semantic-assets/releases/rel_20261212_034327_376_a6a7dded/status",
+      "status": 200,
+      "ms": 4.89,
+      "body": {
+        "ok": true,
+        "data": {
+          "release": {
+            "id": "rel_20261212_034327_376_a6a7dded",
+            "createdAt": "2026-12-12T03:43:27.376Z",
+            "actor": "mcat-uat-admin",
+            "status": "reindexing",
+            "trigger": "webui_publish",
+            "connectionIds": [
+              "demo-mysql"
+            ],
+            "files": [
+              {
+                "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+                "kind": "semanticSource",
+                "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+                "overwritten": false
+              }
+            ],
+            "changedSources": [
+              {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns"
+              }
+            ],
+            "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+            "validation": {
+              "ok": true,
+              "results": [
+                {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_returns",
+                  "ok": true,
+                  "exitCode": 0,
+                  "issues": []
+                }
+              ]
+            },
+            "recoveryRequired": false,
+            "activationStatus": "unconfirmed",
+            "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+            "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+            "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+            "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+            "shadowWarnings": [
+              {
+                "code": "MANIFEST_SHADOW",
+                "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+                "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/semantic-assets/releases/rel_20261212_034327_376_a6a7dded/status",
+      "status": 200,
+      "ms": 11,
+      "body": {
+        "ok": true,
+        "data": {
+          "release": {
+            "id": "rel_20261212_034327_376_a6a7dded",
+            "createdAt": "2026-12-12T03:43:27.376Z",
+            "actor": "mcat-uat-admin",
+            "status": "reindexing",
+            "trigger": "webui_publish",
+            "connectionIds": [
+              "demo-mysql"
+            ],
+            "files": [
+              {
+                "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+                "kind": "semanticSource",
+                "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+                "overwritten": false
+              }
+            ],
+            "changedSources": [
+              {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns"
+              }
+            ],
+            "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+            "validation": {
+              "ok": true,
+              "results": [
+                {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_returns",
+                  "ok": true,
+                  "exitCode": 0,
+                  "issues": []
+                }
+              ]
+            },
+            "recoveryRequired": false,
+            "activationStatus": "unconfirmed",
+            "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+            "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+            "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+            "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+            "shadowWarnings": [
+              {
+                "code": "MANIFEST_SHADOW",
+                "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+                "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/semantic-assets/releases/rel_20261212_034327_376_a6a7dded/status",
+      "status": 200,
+      "ms": 9.05,
+      "body": {
+        "ok": true,
+        "data": {
+          "release": {
+            "id": "rel_20261212_034327_376_a6a7dded",
+            "createdAt": "2026-12-12T03:43:27.376Z",
+            "actor": "mcat-uat-admin",
+            "status": "published",
+            "trigger": "webui_publish",
+            "connectionIds": [
+              "demo-mysql"
+            ],
+            "files": [
+              {
+                "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+                "kind": "semanticSource",
+                "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+                "overwritten": false
+              }
+            ],
+            "changedSources": [
+              {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns"
+              }
+            ],
+            "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+            "validation": {
+              "ok": true,
+              "results": [
+                {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_returns",
+                  "ok": true,
+                  "exitCode": 0,
+                  "issues": []
+                }
+              ]
+            },
+            "recoveryRequired": false,
+            "activationStatus": "confirmed",
+            "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+            "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+            "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+            "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+            "shadowWarnings": [
+              {
+                "code": "MANIFEST_SHADOW",
+                "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+                "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+              }
+            ],
+            "reindex": {
+              "ok": true,
+              "exitCode": 0,
+              "stdout": "reindex\tscopes=4\tscanned=19\tupdated=1\tdeleted=0\tembeddings=-\tduration_ms=159\n",
+              "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=3\nsl/demo-mysql\tscanned=3\tupdated=1\tdeleted=0\tembeddings=-\tduration_ms=65\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=76\nsl/mcat-mysql-b\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=8\n"
+            },
+            "terminalAuditPending": false,
+            "semanticExecutionStatus": "unconfirmed",
+            "semanticExecution": {
+              "changedSources": [
+                "demo-mysql/superstore_returns"
+              ],
+              "describedSources": [],
+              "describedTotal": 0,
+              "reloadRequestId": "ser-f7f830cf-45b2-4134-83c8-1e718809c3cf",
+              "windowStartedAt": "2026-12-12T03:43:29.578Z",
+              "lastAttemptAt": "2026-12-12T03:43:29.578Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/semantic-assets/releases/rel_20261212_034327_376_a6a7dded/status",
+      "status": 200,
+      "ms": 6.25,
+      "body": {
+        "ok": true,
+        "data": {
+          "release": {
+            "id": "rel_20261212_034327_376_a6a7dded",
+            "createdAt": "2026-12-12T03:43:27.376Z",
+            "actor": "mcat-uat-admin",
+            "status": "published",
+            "trigger": "webui_publish",
+            "connectionIds": [
+              "demo-mysql"
+            ],
+            "files": [
+              {
+                "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+                "kind": "semanticSource",
+                "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+                "overwritten": false
+              }
+            ],
+            "changedSources": [
+              {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns"
+              }
+            ],
+            "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+            "validation": {
+              "ok": true,
+              "results": [
+                {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_returns",
+                  "ok": true,
+                  "exitCode": 0,
+                  "issues": []
+                }
+              ]
+            },
+            "recoveryRequired": false,
+            "activationStatus": "confirmed",
+            "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+            "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+            "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+            "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+            "shadowWarnings": [
+              {
+                "code": "MANIFEST_SHADOW",
+                "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+                "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+              }
+            ],
+            "reindex": {
+              "ok": true,
+              "exitCode": 0,
+              "stdout": "reindex\tscopes=4\tscanned=19\tupdated=1\tdeleted=0\tembeddings=-\tduration_ms=159\n",
+              "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=3\nsl/demo-mysql\tscanned=3\tupdated=1\tdeleted=0\tembeddings=-\tduration_ms=65\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=76\nsl/mcat-mysql-b\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=8\n"
+            },
+            "terminalAuditPending": false,
+            "semanticExecutionStatus": "confirmed",
+            "semanticExecution": {
+              "changedSources": [
+                "demo-mysql/superstore_returns"
+              ],
+              "describedSources": [],
+              "describedTotal": 0,
+              "reloadRequestId": "ser-f7f830cf-45b2-4134-83c8-1e718809c3cf",
+              "windowStartedAt": "2026-12-12T03:43:29.578Z",
+              "windowFinishedAt": "2026-12-12T03:43:31.186Z",
+              "lastAttemptAt": "2026-12-12T03:43:29.578Z",
+              "detail": "执行层已加载 4 个连接"
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "route": "/api/sources/demo-mysql/dataforai/superstore_orders",
+      "status": 200,
+      "ms": 12.34
+    }
+  ],
+  "ordersBeforeSha": "bf17bd4019e2db2f4d008184ceb0f44003e2204f9bbcd48a2d3667ea6518e200",
+  "validation": {
+    "valid": true,
+    "validationId": "val_20261212_034327_362_ff1149bc",
+    "files": [
+      {
+        "originalFilename": "superstore_returns.yaml",
+        "kind": "semanticSource",
+        "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+        "exists": false,
+        "sizeBytes": 843,
+        "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+        "connectionId": "demo-mysql",
+        "sourceName": "superstore_returns",
+        "physicalTable": "dataforai.superstore_returns",
+        "warnings": [
+          {
+            "code": "STRIPPED_MANIFEST_COLUMN_KEYS",
+            "message": "已自动移除 overlay 列上不被查询契约接受的字段：pk, nullable",
+            "filePath": "superstore_returns.yaml"
+          },
+          {
+            "code": "MANIFEST_SHADOW",
+            "message": "sourceName 'superstore_returns' 与 Schema Manifest 表同名：发布落盘后将整体替换 manifest 定义（standalone shadow），catalog 不显示该文件；确需覆盖请在 publish 时携带 allowManifestShadow:true，清理可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+            "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+          }
+        ]
+      }
+    ],
+    "changedSources": [
+      {
+        "connectionId": "demo-mysql",
+        "sourceName": "superstore_returns"
+      }
+    ],
+    "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+    "warnings": [
+      {
+        "code": "STRIPPED_MANIFEST_COLUMN_KEYS",
+        "message": "已自动移除 overlay 列上不被查询契约接受的字段：pk, nullable",
+        "filePath": "superstore_returns.yaml"
+      },
+      {
+        "code": "MANIFEST_SHADOW",
+        "message": "sourceName 'superstore_returns' 与 Schema Manifest 表同名：发布落盘后将整体替换 manifest 定义（standalone shadow），catalog 不显示该文件；确需覆盖请在 publish 时携带 allowManifestShadow:true，清理可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+        "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+      }
+    ],
+    "errors": []
+  },
+  "published": {
+    "accepted": true,
+    "release": {
+      "id": "rel_20261212_034327_376_a6a7dded",
+      "createdAt": "2026-12-12T03:43:27.376Z",
+      "actor": "mcat-uat-admin",
+      "status": "reindexing",
+      "trigger": "webui_publish",
+      "connectionIds": [
+        "demo-mysql"
+      ],
+      "files": [
+        {
+          "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+          "kind": "semanticSource",
+          "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+          "overwritten": false
+        }
+      ],
+      "changedSources": [
+        {
+          "connectionId": "demo-mysql",
+          "sourceName": "superstore_returns"
+        }
+      ],
+      "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+      "validation": {
+        "ok": true,
+        "results": [
+          {
+            "connectionId": "demo-mysql",
+            "sourceName": "superstore_returns",
+            "ok": true,
+            "exitCode": 0,
+            "issues": []
+          }
+        ]
+      },
+      "recoveryRequired": false,
+      "activationStatus": "unconfirmed",
+      "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+      "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+      "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+      "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+      "shadowWarnings": [
+        {
+          "code": "MANIFEST_SHADOW",
+          "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+          "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+        }
+      ]
+    }
+  },
+  "lastRelease": {
+    "id": "rel_20261212_034327_376_a6a7dded",
+    "createdAt": "2026-12-12T03:43:27.376Z",
+    "actor": "mcat-uat-admin",
+    "status": "published",
+    "trigger": "webui_publish",
+    "connectionIds": [
+      "demo-mysql"
+    ],
+    "files": [
+      {
+        "targetPath": "semantic-layer/demo-mysql/superstore_returns.yaml",
+        "kind": "semanticSource",
+        "sha256": "22fe0fbd1413cd04a75af9fb75d4c51f5754e7e8119c821c939292392aee6f7b",
+        "overwritten": false
+      }
+    ],
+    "changedSources": [
+      {
+        "connectionId": "demo-mysql",
+        "sourceName": "superstore_returns"
+      }
+    ],
+    "diff": "Index: semantic-layer/demo-mysql/superstore_returns.yaml\n===================================================================\n--- semantic-layer/demo-mysql/superstore_returns.yaml\tcurrent\n+++ semantic-layer/demo-mysql/superstore_returns.yaml\tproposed\n@@ -0,0 +1,40 @@\n+name: superstore_returns\n+table: dataforai.superstore_returns\n+columns:\n+  - name: id\n+    type: number\n+  - name: order_id\n+    type: string\n+  - name: returned\n+    type: string\n+  - name: source_system\n+    type: string\n+  - name: source_file\n+    type: string\n+  - name: source_sheet\n+    type: string\n+  - name: source_row_number\n+    type: number\n+  - name: batch_id\n+    type: string\n+  - name: row_hash\n+    type: string\n+  - name: is_deleted\n+    type: number\n+  - name: created_at\n+    type: time\n+  - name: updated_at\n+    type: time\n+descriptions:\n+  db: Demo 超市退货表\n+  ai: Demo return status records.\n+grain:\n+  - id\n+measures:\n+  - name: return_count\n+    expr: count(distinct order_id)\n+    description: 合成UAT退货订单数，按order_id去重。\n+segments:\n+  - name: active_rows\n+    expr: is_deleted = 0\n+    description: 排除已逻辑删除行。\n",
+    "validation": {
+      "ok": true,
+      "results": [
+        {
+          "connectionId": "demo-mysql",
+          "sourceName": "superstore_returns",
+          "ok": true,
+          "exitCode": 0,
+          "issues": []
+        }
+      ]
+    },
+    "recoveryRequired": false,
+    "activationStatus": "confirmed",
+    "attemptId": "att_bb3c2346-1c32-4fdf-a5ef-78bd84d72125",
+    "idempotencyKey": "9e756e4e-7e37-41cd-818d-0d43b1aaf510",
+    "snapshotId": "snap_22850117-84c9-4d34-9ea2-ab8d7481929d",
+    "recoveryJournalId": "rj_49b11579-ecd4-481b-b6e0-626101b69133",
+    "shadowWarnings": [
+      {
+        "code": "MANIFEST_SHADOW",
+        "message": "已确认覆盖同名 Manifest 表 demo-mysql/superstore_returns（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/superstore_returns",
+        "filePath": "semantic-layer/demo-mysql/superstore_returns.yaml"
+      }
+    ],
+    "reindex": {
+      "ok": true,
+      "exitCode": 0,
+      "stdout": "reindex\tscopes=4\tscanned=19\tupdated=1\tdeleted=0\tembeddings=-\tduration_ms=159\n",
+      "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=3\nsl/demo-mysql\tscanned=3\tupdated=1\tdeleted=0\tembeddings=-\tduration_ms=65\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=76\nsl/mcat-mysql-b\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=8\n"
+    },
+    "terminalAuditPending": false,
+    "semanticExecutionStatus": "confirmed",
+    "semanticExecution": {
+      "changedSources": [
+        "demo-mysql/superstore_returns"
+      ],
+      "describedSources": [],
+      "describedTotal": 0,
+      "reloadRequestId": "ser-f7f830cf-45b2-4134-83c8-1e718809c3cf",
+      "windowStartedAt": "2026-12-12T03:43:29.578Z",
+      "windowFinishedAt": "2026-12-12T03:43:31.186Z",
+      "lastAttemptAt": "2026-12-12T03:43:29.578Z",
+      "detail": "执行层已加载 4 个连接"
+    }
+  },
+  "ordersAfterSha": "bf17bd4019e2db2f4d008184ceb0f44003e2204f9bbcd48a2d3667ea6518e200",
+  "ordersUnchanged": true
+}

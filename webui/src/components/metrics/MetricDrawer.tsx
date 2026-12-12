@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import {
   suggestMetricName,
+  MetricItemSchema,
   type MetricBindingStatus,
   type MetricGovernanceStatus,
   type MetricItem,
@@ -34,9 +35,9 @@ const GOVERNANCE_LABELS: Record<MetricGovernanceStatus, string> = {
 };
 
 const BINDING_LABELS: Record<MetricBindingStatus, string> = {
-  unbound: "未绑表（纯口径）",
-  partial: "部分绑定（已选表）",
-  bound: "已绑表（可执行）"
+  unbound: "未绑表",
+  partial: "部分绑定",
+  bound: "已绑表"
 };
 
 export function MetricDrawer({
@@ -66,6 +67,7 @@ export function MetricDrawer({
 
   // Section 2: 表与语义绑定（可选）
   const [bindingExpanded, setBindingExpanded] = useState(false);
+  const [bindingDirty, setBindingDirty] = useState(false);
   const [bindingStatus, setBindingStatus] = useState<MetricBindingStatus>("unbound");
   const [connection, setConnection] = useState("");
   const [source, setSource] = useState("");
@@ -85,10 +87,30 @@ export function MetricDrawer({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const initializedKey = useRef<string | null>(null);
+  const generatedName = useRef("");
+  const lastOwner = useRef("");
+  const closePending = useRef(false);
+
+  const effectiveBindingStatus: MetricBindingStatus = bindingStatus === "unbound"
+    ? "unbound"
+    : connection.trim() && source.trim() && (bindingMode === "measure" ? measureRef.trim() : expressionSql.trim())
+      ? "bound"
+      : "partial";
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      initializedKey.current = null;
+      return;
+    }
+    const nextKey = `${mode}:${metric?.id ?? "new"}`;
+    // Refreshing domain options must not replace an in-progress form.
+    if (initializedKey.current === nextKey) return;
+    initializedKey.current = nextKey;
     setErrorMessage(null);
+    setDirty(false);
+    setBindingDirty(false);
     if (mode === "edit" && metric) {
       setDisplayName(metric.display_name);
       setName(metric.name);
@@ -114,25 +136,22 @@ export function MetricDrawer({
       setDefaultTimeDimension(b.default_time_dimension ?? "");
       setDefaultSegments(b.default_segments ?? []);
       setAllowedDimensions(b.allowed_dimensions ?? []);
-      setBindingExpanded(b.status !== "unbound");
+      setBindingExpanded(false);
 
       setInstructions(metric.ai_context?.instructions ?? "");
       setCaveatsText((metric.ai_context?.caveats ?? []).join("\n"));
       setVerifiedQueries(metric.verified_queries ?? []);
-      setAiExpanded(
-        Boolean(
-          metric.ai_context?.instructions ||
-            metric.ai_context?.caveats?.length ||
-            metric.verified_queries?.length
-        )
-      );
+      setAiExpanded(false);
     } else {
       setDisplayName("");
+      const seed = globalThis.crypto?.randomUUID?.()
+        ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      generatedName.current = `metric_${seed.replaceAll("-", "").slice(0, 16)}`;
       setName("");
       setNameTouched(false);
       setDomain(domains[0]?.domain ?? "");
       setDomainDisplayName("");
-      setOwner("");
+      setOwner(lastOwner.current);
       setGovernanceStatus("draft");
       setSynonyms([]);
       setSynonymInput("");
@@ -171,7 +190,7 @@ export function MetricDrawer({
   const handleDisplayNameChange = (value: string) => {
     setDisplayName(value);
     if (mode === "create" && !nameTouched) {
-      const suggested = suggestMetricName(value, "");
+      const suggested = suggestMetricName(value, generatedName.current);
       if (suggested) setName(suggested);
     }
   };
@@ -179,16 +198,26 @@ export function MetricDrawer({
   const handleAddSynonym = () => {
     const trimmed = synonymInput.trim();
     if (!trimmed) return;
+    setDirty(true);
     if (!synonyms.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
       setSynonyms([...synonyms, trimmed]);
     }
     setSynonymInput("");
   };
 
+  const clearBindingReferences = () => {
+    setMeasureRef("");
+    setExpressionSql("");
+    setDefaultTimeDimension("");
+    setDefaultSegments([]);
+    setAllowedDimensions([]);
+  };
+
   const handleSubmit = async () => {
+    if (saving || deleting || readOnly) return;
     setErrorMessage(null);
     const trimmedDomain = domain.trim();
-    const trimmedName = name.trim();
+    const trimmedName = name.trim() || suggestMetricName(displayName, generatedName.current);
     if (!displayName.trim()) {
       setErrorMessage("请填写指标名称。");
       return;
@@ -209,6 +238,11 @@ export function MetricDrawer({
       setErrorMessage("请填写口径说明。");
       return;
     }
+    if (bindingStatus !== "unbound" && (!connection.trim() || !source.trim())) {
+      setErrorMessage("请选择数据源连接与语义源表，或关闭语义层绑定后保存纯文字口径。");
+      setBindingExpanded(true);
+      return;
+    }
 
     const caveats = caveatsText
       .split(/\r?\n/)
@@ -217,6 +251,7 @@ export function MetricDrawer({
     const cleanedQueries = verifiedQueries
       .filter((q) => q.question.trim().length > 0)
       .map((q) => ({
+        ...q,
         question: q.question.trim(),
         ...(q.eval_case_id?.trim() ? { eval_case_id: q.eval_case_id.trim() } : {})
       }));
@@ -226,26 +261,29 @@ export function MetricDrawer({
       display_name: displayName.trim(),
       domain: trimmedDomain,
       ...(domainDisplayName.trim() ? { domain_display_name: domainDisplayName.trim() } : {}),
-      synonyms,
+      synonyms: [...synonyms, ...(synonymInput.trim() ? [synonymInput.trim()] : [])],
       description: description.trim(),
       ...(businessFormula.trim() ? { business_formula: businessFormula.trim() } : {}),
       ...(unit.trim() ? { unit: unit.trim() } : {}),
       governance: {
+        ...metric?.governance,
         status: governanceStatus,
         owner: owner.trim()
       },
       binding:
-        bindingStatus === "unbound"
+        mode === "edit" && metric && !bindingDirty
+          ? metric.binding
+          : effectiveBindingStatus === "unbound"
           ? { status: "unbound" }
           : {
-              status: bindingStatus,
+              status: effectiveBindingStatus,
               ...(connection.trim() ? { connection: connection.trim() } : {}),
               ...(source.trim() ? { source: source.trim() } : {}),
-              ...(bindingStatus === "bound" && bindingMode === "measure" && measureRef.trim()
+              ...(effectiveBindingStatus === "bound" && bindingMode === "measure" && measureRef.trim()
                 ? { measure_ref: measureRef.trim() }
                 : {}),
-              ...(bindingStatus === "bound" && bindingMode === "expression" && expressionSql.trim()
-                ? { expression: { sql: expressionSql.trim() } }
+              ...(effectiveBindingStatus === "bound" && bindingMode === "expression" && expressionSql.trim()
+                ? { expression: { ...metric?.binding.expression, sql: expressionSql.trim() } }
                 : {}),
               ...(defaultTimeDimension.trim()
                 ? { default_time_dimension: defaultTimeDimension.trim() }
@@ -253,20 +291,29 @@ export function MetricDrawer({
               ...(defaultSegments.length > 0 ? { default_segments: defaultSegments } : {}),
               ...(allowedDimensions.length > 0 ? { allowed_dimensions: allowedDimensions } : {})
             },
-      ...(instructions.trim() || caveats.length > 0
+      ...(instructions.trim() || caveats.length > 0 || metric?.ai_context?.example_questions?.length
         ? {
             ai_context: {
-              ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-              ...(caveats.length > 0 ? { caveats } : {})
+              ...metric?.ai_context,
+              instructions: instructions.trim() || undefined,
+              caveats: caveats.length > 0 ? caveats : undefined
             }
           }
         : {}),
       ...(cleanedQueries.length > 0 ? { verified_queries: cleanedQueries } : {})
     };
 
+    const checked = MetricItemSchema.safeParse(payload);
+    if (!checked.success) {
+      setErrorMessage(checked.error.issues[0]?.message ?? "请检查指标信息后重试。");
+      return;
+    }
+
     setSaving(true);
     try {
       await onSave(payload, mode === "edit" ? metric?.id : undefined);
+      lastOwner.current = owner.trim();
+      setDirty(false);
       onClose();
     } catch (error) {
       setErrorMessage(userFacingApiErrorMessage(error));
@@ -297,11 +344,25 @@ export function MetricDrawer({
   };
 
   const busy = saving || deleting;
+  const requestClose = async () => {
+    if (busy || closePending.current) return;
+    closePending.current = true;
+    try {
+      if (!readOnly && dirty && !(await requestConfirm({
+        title: "放弃未保存的指标修改？",
+        description: "关闭后将放弃本次修改，已保存的指标不受影响。",
+        confirmLabel: "放弃修改"
+      }))) return;
+      onClose();
+    } finally {
+      closePending.current = false;
+    }
+  };
 
   return (
     <SideDrawer
       open={open}
-      onClose={onClose}
+      onClose={() => { void requestClose(); }}
       closeDisabled={busy}
       size="lg"
       data-testid="metric-drawer"
@@ -330,6 +391,9 @@ export function MetricDrawer({
             >
               {GOVERNANCE_LABELS[metric.governance.status]}
             </StatusPill>
+            <StatusPill tone={effectiveBindingStatus === "bound" ? "success" : effectiveBindingStatus === "partial" ? "info" : "neutral"} size="xs">
+              {BINDING_LABELS[effectiveBindingStatus]}
+            </StatusPill>
           </span>
         ) : (
           "先录入基础业务口径即可保存草稿，表与语义绑定可后续补充。"
@@ -353,7 +417,7 @@ export function MetricDrawer({
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => { void requestClose(); }}>
               {readOnly ? "关闭" : "取消"}
             </Button>
             {!readOnly ? (
@@ -372,7 +436,7 @@ export function MetricDrawer({
         </div>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5" onChangeCapture={() => { if (!readOnly) setDirty(true); }}>
         {errorMessage ? (
           <div
             role="alert"
@@ -405,7 +469,7 @@ export function MetricDrawer({
 
             <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
               <span>
-                英文标识 <span className="text-danger-strong">*</span>
+                英文标识（自动生成，可修改）
               </span>
               <input
                 type="text"
@@ -434,7 +498,10 @@ export function MetricDrawer({
                 value={domain}
                 disabled={readOnly}
                 placeholder="例如：ecommerce"
-                onChange={(e) => setDomain(e.target.value)}
+                onChange={(e) => {
+                  setDomain(e.target.value);
+                  setDomainDisplayName(domains.find((item) => item.domain === e.target.value)?.display_name ?? "");
+                }}
                 data-testid="metric-input-domain"
               />
               <datalist id="metric-domain-suggestions">
@@ -470,9 +537,9 @@ export function MetricDrawer({
                 onChange={(e) => setGovernanceStatus(e.target.value as MetricGovernanceStatus)}
                 data-testid="metric-input-status"
               >
-                <option value="draft">草稿（draft）</option>
-                <option value="certified">已认证（certified）</option>
-                <option value="deprecated">已废弃（deprecated）</option>
+                <option value="draft">草稿</option>
+                <option value="certified">已认证</option>
+                <option value="deprecated">已废弃</option>
               </select>
             </label>
 
@@ -503,7 +570,7 @@ export function MetricDrawer({
                       type="button"
                       className="text-fg-muted hover:text-fg-default"
                       aria-label={`移除同义词 ${syn}`}
-                      onClick={() => setSynonyms(synonyms.filter((s) => s !== syn))}
+                      onClick={() => { setDirty(true); setSynonyms(synonyms.filter((s) => s !== syn)); }}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -519,6 +586,7 @@ export function MetricDrawer({
                     placeholder="输入同义词后回车"
                     onChange={(e) => setSynonymInput(e.target.value)}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return;
                       if (e.key === "Enter") {
                         e.preventDefault();
                         handleAddSynonym();
@@ -566,6 +634,8 @@ export function MetricDrawer({
             type="button"
             className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-fg-default"
             onClick={() => setBindingExpanded((v) => !v)}
+            aria-expanded={bindingExpanded}
+            aria-controls="metric-binding-section"
             data-testid="metric-section-binding-toggle"
           >
             <span className="inline-flex items-center gap-2">
@@ -578,39 +648,35 @@ export function MetricDrawer({
             </span>
             <StatusPill
               tone={
-                bindingStatus === "bound"
+                effectiveBindingStatus === "bound"
                   ? "success"
-                  : bindingStatus === "partial"
+                  : effectiveBindingStatus === "partial"
                     ? "info"
                     : "neutral"
               }
               size="xs"
             >
-              {BINDING_LABELS[bindingStatus]}
+              {BINDING_LABELS[effectiveBindingStatus]}
             </StatusPill>
           </button>
 
           {bindingExpanded ? (
-            <div className="flex flex-col gap-3 border-t border-border-default p-4">
+            <div id="metric-binding-section" className="flex flex-col gap-3 border-t border-border-default p-4" onChangeCapture={() => setBindingDirty(true)}>
               {bindingOptions?.degraded ? (
                 <div className="rounded-md border border-warning-strong/40 bg-warning-soft px-3 py-2 text-xs text-warning-strong">
                   {bindingOptions.message ?? "语义层候选项暂不可用，仍可手填绑定信息或保存为未绑表草稿。"}
                 </div>
               ) : null}
 
-              <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
-                <span>绑定状态</span>
-                <select
-                  className="pl-input"
-                  value={bindingStatus}
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-fg-default">
+                <input
+                  type="checkbox"
+                  checked={bindingStatus !== "unbound"}
                   disabled={readOnly}
-                  onChange={(e) => setBindingStatus(e.target.value as MetricBindingStatus)}
+                  onChange={(e) => setBindingStatus(e.target.checked ? "partial" : "unbound")}
                   data-testid="metric-input-binding-status"
-                >
-                  <option value="unbound">未绑表（仅维护业务口径）</option>
-                  <option value="partial">部分绑定（已指定连接与语义源表）</option>
-                  <option value="bound">已绑表（关联语义指标或 SQL 表达式）</option>
-                </select>
+                />
+                <span>绑定到语义层表</span>
               </label>
 
               {bindingStatus !== "unbound" ? (
@@ -627,7 +693,7 @@ export function MetricDrawer({
                           onChange={(e) => {
                             setConnection(e.target.value);
                             setSource("");
-                            setMeasureRef("");
+                            clearBindingReferences();
                           }}
                           data-testid="metric-input-connection"
                         >
@@ -646,7 +712,7 @@ export function MetricDrawer({
                           value={connection}
                           disabled={readOnly}
                           placeholder="例如：pg_prod"
-                          onChange={(e) => setConnection(e.target.value)}
+                          onChange={(e) => { setConnection(e.target.value); setSource(""); clearBindingReferences(); }}
                           data-testid="metric-input-connection"
                         />
                       )}
@@ -662,7 +728,7 @@ export function MetricDrawer({
                           disabled={readOnly}
                           onChange={(e) => {
                             setSource(e.target.value);
-                            setMeasureRef("");
+                            clearBindingReferences();
                           }}
                           data-testid="metric-input-source"
                         >
@@ -681,14 +747,13 @@ export function MetricDrawer({
                           value={source}
                           disabled={readOnly}
                           placeholder="例如：public.orders"
-                          onChange={(e) => setSource(e.target.value)}
+                          onChange={(e) => { setSource(e.target.value); clearBindingReferences(); }}
                           data-testid="metric-input-source"
                         />
                       )}
                     </label>
                   </div>
 
-                  {bindingStatus === "bound" ? (
                     <div className="flex flex-col gap-3">
                       <div className="flex items-center gap-4 text-xs text-fg-default">
                         <label className="inline-flex items-center gap-1.5">
@@ -761,7 +826,6 @@ export function MetricDrawer({
                         </label>
                       )}
                     </div>
-                  ) : null}
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
@@ -815,6 +879,8 @@ export function MetricDrawer({
             type="button"
             className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-fg-default"
             onClick={() => setAiExpanded((v) => !v)}
+            aria-expanded={aiExpanded}
+            aria-controls="metric-ai-section"
             data-testid="metric-section-ai-toggle"
           >
             <span className="notranslate inline-flex items-center gap-2" translate="no">
@@ -831,7 +897,7 @@ export function MetricDrawer({
           </button>
 
           {aiExpanded ? (
-            <div className="flex flex-col gap-3 border-t border-border-default p-4">
+            <div id="metric-ai-section" className="flex flex-col gap-3 border-t border-border-default p-4">
               <label className="flex flex-col gap-1 text-xs font-medium text-fg-muted">
                 <span className="notranslate" translate="no">Agent 问数说明（ai_context.instructions）</span>
                 <textarea
@@ -862,9 +928,10 @@ export function MetricDrawer({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
-                        setVerifiedQueries([...verifiedQueries, { question: "", eval_case_id: "" }])
-                      }
+                      onClick={() => {
+                        setDirty(true);
+                        setVerifiedQueries([...verifiedQueries, { question: "", eval_case_id: "" }]);
+                      }}
                     >
                       <Plus className="h-3.5 w-3.5" />
                       添加示例问法
@@ -903,9 +970,10 @@ export function MetricDrawer({
                         variant="ghost"
                         size="sm"
                         aria-label="删除示例问法"
-                        onClick={() =>
-                          setVerifiedQueries(verifiedQueries.filter((_, i) => i !== idx))
-                        }
+                        onClick={() => {
+                          setDirty(true);
+                          setVerifiedQueries(verifiedQueries.filter((_, i) => i !== idx));
+                        }}
                       >
                         <X className="h-3.5 w-3.5" />
                       </Button>

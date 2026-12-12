@@ -1,0 +1,270 @@
+{
+  "at": "2026-12-12T03:27:55.185Z",
+  "alias": "mcat-mysql-b",
+  "identities": {
+    "sales": {
+      "agentId": "mcat_qa_sales",
+      "roles": [
+        "mcat_qa_sales"
+      ],
+      "label": "mcat-mxjuu168",
+      "tokenPresent": true
+    },
+    "finance": {
+      "agentId": "mcat_qa_finance",
+      "roles": [
+        "mcat_qa_finance"
+      ],
+      "label": "mcat-mxjuu1dn",
+      "tokenPresent": true
+    },
+    "paired": {
+      "agentId": "mcat_qa_paired",
+      "roles": [
+        "mcat_qa_pair_a",
+        "mcat_qa_pair_b"
+      ],
+      "label": "mcat-mxjuu1jr",
+      "tokenPresent": true
+    },
+    "textOnly": {
+      "agentId": "mcat_qa_text",
+      "roles": [
+        "mcat_qa_text"
+      ],
+      "label": "mcat-mxjuu1pm",
+      "tokenPresent": true
+    },
+    "revoked": {
+      "agentId": "mcat_qa_revoked",
+      "roles": [
+        "mcat_qa_sales"
+      ],
+      "label": "mcat-mxjuu1vf",
+      "tokenPresent": true
+    }
+  },
+  "events": [
+    {
+      "method": "GET",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 25.62
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog/assets/upload",
+      "status": 200,
+      "ms": 24.21
+    },
+    {
+      "method": "PUT",
+      "route": "/api/connections/mcat-mysql-b/enabled-tables",
+      "status": 200,
+      "ms": 12.88
+    },
+    {
+      "method": "PUT",
+      "route": "/api/connections/mcat-mysql-b/enabled-tables",
+      "status": 200,
+      "ms": 1510.08,
+      "runtimeAck": true
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/roles?includeTemplates=false",
+      "status": 200,
+      "ms": 25.96
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/roles?includeTemplates=false",
+      "status": 200,
+      "ms": 10.02
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/roles?includeTemplates=false",
+      "status": 200,
+      "ms": 11.91
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/roles?includeTemplates=false",
+      "status": 200,
+      "ms": 11.11
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/roles?includeTemplates=false",
+      "status": 200,
+      "ms": 13.92
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 29.99
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_sales/tokens",
+      "status": 200,
+      "ms": 10.78,
+      "gate": "allow"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_sales/tokens",
+      "status": 200,
+      "ms": 29.9,
+      "gate": "allow",
+      "runtimeAck": true
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 23.36
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 54.12,
+      "gate": "warn"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 139.91,
+      "gate": "warn",
+      "runtimeAck": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_finance/tokens",
+      "status": 200,
+      "ms": 8.8,
+      "gate": "allow"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_finance/tokens",
+      "status": 200,
+      "ms": 47.27,
+      "gate": "allow",
+      "runtimeAck": true
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 28.15
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 34.32,
+      "gate": "warn"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 101.22,
+      "gate": "warn",
+      "runtimeAck": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_paired/tokens",
+      "status": 200,
+      "ms": 7.92,
+      "gate": "allow"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_paired/tokens",
+      "status": 200,
+      "ms": 37.13,
+      "gate": "allow",
+      "runtimeAck": true
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 19.12
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 30.19,
+      "gate": "allow"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 116.6,
+      "gate": "allow",
+      "runtimeAck": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_text/tokens",
+      "status": 200,
+      "ms": 7.17,
+      "gate": "allow"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_text/tokens",
+      "status": 200,
+      "ms": 28.76,
+      "gate": "allow",
+      "runtimeAck": true
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 21.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 32.39,
+      "gate": "warn"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 118.8,
+      "gate": "warn",
+      "runtimeAck": true
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_revoked/tokens",
+      "status": 200,
+      "ms": 10.6,
+      "gate": "allow"
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/mcat_qa_revoked/tokens",
+      "status": 200,
+      "ms": 38.45,
+      "gate": "allow",
+      "runtimeAck": true
+    }
+  ],
+  "credentialsPrinted": false
+}

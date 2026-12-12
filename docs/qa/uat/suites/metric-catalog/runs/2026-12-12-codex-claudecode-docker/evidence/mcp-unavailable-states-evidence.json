@@ -1,0 +1,161 @@
+{
+  "at": "2026-12-12T03:44:41.368Z",
+  "runId": "mcat-mcp-states-mxjvfmag",
+  "arms": [
+    {
+      "phase": "ff1-missing",
+      "exitCode": 1,
+      "stdout": "{\"phase\":\"ff1-missing\",\"verdict\":\"FAIL\",\"summary\":{\"pass\":7,\"fail\":1,\"blocked\":0},\"credentialsPrinted\":false}",
+      "stderr": ""
+    },
+    {
+      "phase": "ff1-draft-only",
+      "exitCode": 1,
+      "stdout": "{\"phase\":\"ff1-draft-only\",\"verdict\":\"FAIL\",\"summary\":{\"pass\":7,\"fail\":1,\"blocked\":0},\"credentialsPrinted\":false}",
+      "stderr": ""
+    }
+  ],
+  "mutations": "Only temporary rename/restoration of isolated metrics directory and product-created single synthetic draft",
+  "begin": {
+    "action": "begin",
+    "root": "/data/lucy/config/metrics",
+    "backup": [
+      {
+        "path": "mcatimports_a.yaml",
+        "bytes": 21620,
+        "mode": 420,
+        "sha256": "9fe3db43599cbe7f95e805b5578e0d7a3dcda0ca9e08796b7fbc97163de75c27"
+      },
+      {
+        "path": "mcatimports_b.yaml",
+        "bytes": 21668,
+        "mode": 420,
+        "sha256": "a4577d9d4b4d98f1019448fc108c382a2a8af49bf374242b01c25c75546a7eb4"
+      },
+      {
+        "path": "mcatmcp.yaml",
+        "bytes": 5899,
+        "mode": 420,
+        "sha256": "b3f6a7137e22d295f561a2622063c62c8f373d7e5a3703de1205c2eee88710f9"
+      },
+      {
+        "path": "mcatnegative.yaml",
+        "bytes": 405,
+        "mode": 420,
+        "sha256": "a83e75298034029905ab791190d52fbf9ce3ef41e0ee6ee4de815f4d0b9eeb65"
+      },
+      {
+        "path": "mcatqa.yaml",
+        "bytes": 2229,
+        "mode": 420,
+        "sha256": "0d4095e867a7576c92c7e8f9d6dd6dab0df7f4985ab888481ee07dd96ecb997c"
+      },
+      {
+        "path": "mcatui.yaml",
+        "bytes": 480,
+        "mode": 420,
+        "sha256": "db0649421544c001a747e13293c73c1edd843ed394190339b6a8a02e28498292"
+      }
+    ],
+    "original": [
+      {
+        "path": "mcatimports_a.yaml",
+        "bytes": 21620,
+        "mode": 420,
+        "sha256": "9fe3db43599cbe7f95e805b5578e0d7a3dcda0ca9e08796b7fbc97163de75c27"
+      },
+      {
+        "path": "mcatimports_b.yaml",
+        "bytes": 21668,
+        "mode": 420,
+        "sha256": "a4577d9d4b4d98f1019448fc108c382a2a8af49bf374242b01c25c75546a7eb4"
+      },
+      {
+        "path": "mcatmcp.yaml",
+        "bytes": 5899,
+        "mode": 420,
+        "sha256": "b3f6a7137e22d295f561a2622063c62c8f373d7e5a3703de1205c2eee88710f9"
+      },
+      {
+        "path": "mcatnegative.yaml",
+        "bytes": 405,
+        "mode": 420,
+        "sha256": "a83e75298034029905ab791190d52fbf9ce3ef41e0ee6ee4de815f4d0b9eeb65"
+      },
+      {
+        "path": "mcatqa.yaml",
+        "bytes": 2229,
+        "mode": 420,
+        "sha256": "0d4095e867a7576c92c7e8f9d6dd6dab0df7f4985ab888481ee07dd96ecb997c"
+      },
+      {
+        "path": "mcatui.yaml",
+        "bytes": 480,
+        "mode": 420,
+        "sha256": "db0649421544c001a747e13293c73c1edd843ed394190339b6a8a02e28498292"
+      }
+    ]
+  },
+  "draftDir": {
+    "action": "draft-dir",
+    "root": "/data/lucy/config/metrics",
+    "backup": "/data/lucy/.mcat-mcp-states-mxjvfmag-original"
+  },
+  "draftCreated": {
+    "status": 201
+  },
+  "restore": {
+    "action": "restore",
+    "root": "/data/lucy/config/metrics",
+    "backup": "/data/lucy/.mcat-mcp-states-mxjvfmag-original",
+    "temporary": [
+      {
+        "path": "mcatstate.yaml",
+        "bytes": 425,
+        "mode": 420,
+        "sha256": "dfa294911b800342bc5f7994513c5db0d9e0bbbf3af928fc6cdad6cb5f8bb1cd"
+      }
+    ],
+    "restored": [
+      {
+        "path": "mcatimports_a.yaml",
+        "bytes": 21620,
+        "mode": 420,
+        "sha256": "9fe3db43599cbe7f95e805b5578e0d7a3dcda0ca9e08796b7fbc97163de75c27"
+      },
+      {
+        "path": "mcatimports_b.yaml",
+        "bytes": 21668,
+        "mode": 420,
+        "sha256": "a4577d9d4b4d98f1019448fc108c382a2a8af49bf374242b01c25c75546a7eb4"
+      },
+      {
+        "path": "mcatmcp.yaml",
+        "bytes": 5899,
+        "mode": 420,
+        "sha256": "b3f6a7137e22d295f561a2622063c62c8f373d7e5a3703de1205c2eee88710f9"
+      },
+      {
+        "path": "mcatnegative.yaml",
+        "bytes": 405,
+        "mode": 420,
+        "sha256": "a83e75298034029905ab791190d52fbf9ce3ef41e0ee6ee4de815f4d0b9eeb65"
+      },
+      {
+        "path": "mcatqa.yaml",
+        "bytes": 2229,
+        "mode": 420,
+        "sha256": "0d4095e867a7576c92c7e8f9d6dd6dab0df7f4985ab888481ee07dd96ecb997c"
+      },
+      {
+        "path": "mcatui.yaml",
+        "bytes": 480,
+        "mode": 420,
+        "sha256": "db0649421544c001a747e13293c73c1edd843ed394190339b6a8a02e28498292"
+      }
+    ],
+    "temporaryRemoved": true
+  },
+  "shaRestored": true,
+  "verdict": "FAIL"
+}

@@ -1,3 +1,5 @@
+import type { MetricImportRequest, MetricImportResponse, MetricImportRowResult } from "../../shared/metric-import";
+export type { MetricImportRow, MetricImportSource, MetricImportIssue, MetricImportRequest, MetricImportResponse } from "../../shared/metric-import";
 import type {
   MetricBindingStatus,
   MetricGovernanceStatus,
@@ -59,27 +61,8 @@ export type MetricBindingOptions = {
 
 export type MetricCsvImportPolicy = "skip" | "overwrite_draft_only";
 
-export type MetricCsvImportRowResult = {
-  row: number;
-  id: string;
-  display_name: string;
-  domain: string;
-  action: "create" | "overwrite" | "skip" | "protected" | "invalid";
-  reason?: string;
-};
-
-export type MetricCsvImportResponse = {
-  dryRun: boolean;
-  summary: {
-    total: number;
-    created: number;
-    overwritten: number;
-    skipped: number;
-    protected: number;
-    invalid: number;
-  };
-  results: MetricCsvImportRowResult[];
-};
+export type MetricCsvImportRowResult = MetricImportRowResult;
+export type MetricCsvImportResponse = MetricImportResponse;
 
 export type MetricUpsertPayload = MetricItemInput & {
   domain_display_name?: string;
@@ -147,11 +130,7 @@ export function fetchMetricHealth(): Promise<MetricHealthReport> {
   return apiGet<MetricHealthReport>("/api/metrics/health");
 }
 
-export function importMetricsCsvApi(payload: {
-  csv: string;
-  dryRun: boolean;
-  conflictPolicy: MetricCsvImportPolicy;
-}): Promise<MetricCsvImportResponse> {
+export function importMetricsCsvApi(payload: MetricImportRequest): Promise<MetricCsvImportResponse> {
   return apiPost<MetricCsvImportResponse>("/api/metrics/import-csv", payload);
 }
 

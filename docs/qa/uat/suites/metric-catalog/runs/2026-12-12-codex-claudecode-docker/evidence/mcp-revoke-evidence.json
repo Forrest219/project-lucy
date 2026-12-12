@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-12T03:37:59.964Z",
+  "agentId": "mcat_qa_revoked",
+  "label": "mcat-mxjuu1vf",
+  "events": [
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/mcat_qa_revoked/tokens/mcat-mxjuu1vf",
+      "status": 200,
+      "ms": 111.49,
+      "gate": "warn",
+      "runtimeAck": true
+    }
+  ]
+}

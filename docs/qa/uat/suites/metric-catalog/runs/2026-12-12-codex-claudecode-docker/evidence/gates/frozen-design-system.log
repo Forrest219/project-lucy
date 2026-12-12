@@ -1,0 +1,5 @@
+
+> webui@1.0.0 lint:design-system
+> node scripts/lint-design-system.mjs
+
+Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0).

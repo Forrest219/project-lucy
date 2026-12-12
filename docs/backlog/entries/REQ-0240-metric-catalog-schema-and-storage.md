@@ -6,13 +6,15 @@
 | 稳定 ID | `REQ-0240` |
 | 类型 | 需求 |
 | 优先级 | P0（`v0.42.0` 核心：指标清单 1/4） |
-| 阶段 | S3 |
+| 阶段 | S4.2 |
 | 目标版本 | v0.42.0 |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3），并明确要求在独立分支 `feat/v0.50-metric-catalog` 实施与验证、禁止合入 `lucy-v0.41`；≠ 功能合同收口；≠ 可上线 |
 
 ## 0.42 范围与证据边界（2026-12-12）
 
-委托人将本条纳入 `v0.42.0`。2026-12-11 的开发授权与独立分支实施事实继续保留；本次只将文档导回当前列车，未合流运行代码。阶段 S3，测试台 [UAT-SUITE-METRIC-CATALOG](../../qa/uat/suites/metric-catalog/suite.md) 待执行（`NOT RUN`）；分支既有单测通过主张未在本次复测。REQ-0243 仍为 0.50/S1 草案。
+委托人将本条纳入 `v0.42.0`，基础代码已合入 `lucy-v0.42`。2026-12-11 的开发授权与独立分支实施事实保留；文档导回时的“代码未合流、S3、NOT RUN”仅为历史快照，已被本轮 Docker 实测取代，不得当作现值。REQ-0243 仍为 0.50/S1 草案。
+
+规范 golden YAML（版本、父域继承与治理 nullable）和完整业务字段往返实测失败；跨域第二次 rename 故障留下半写。当前 S4.2，修复后回 S4.1 复验。证据与测试判定见[本轮 Docker UAT](../../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，不以局部成功代替整套验收。
 
 ## 来源与背景
 
@@ -27,11 +29,11 @@
 
 ## 非目标与边界
 
-- 不在本条范围：WebUI 表单与 CSV 导入（Excel 先另存 CSV）（归 [REQ-0241](REQ-0241-metric-catalog-webui-and-csv-import.md)）、断链巡检与 MCP 只读工具（归 [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md)）、Evals 校验与审计回流飞轮（归 [REQ-0243](REQ-0243-metric-flywheel-evals-and-feedback.md)）。
+- 不在本条范围：WebUI 表单与原生 Excel／CSV 导入（归 [REQ-0241](REQ-0241-metric-catalog-webui-and-csv-import.md)）、断链巡检与 MCP 只读工具（归 [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md)）、Evals 校验与审计回流飞轮（归 [REQ-0243](REQ-0243-metric-flywheel-evals-and-feedback.md)）。
 - 不修改 KTX 上游源码，不引入独立数据库存储指标定义。
 
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
-- 配对 Spec / Plan：[Spec 01](../../specs/lucy-20261211-metric-catalog-schema-spec.md)（v1.1，S3） · [Plan](../../plans/lucy-20261211-metric-catalog-schema-plan.md)（v1.1，S3）
+- 配对 Spec / Plan：[Spec 01](../../specs/lucy-20261211-metric-catalog-schema-spec.md)（v1.1，S4.2） · [Plan](../../plans/lucy-20261211-metric-catalog-schema-plan.md)（v1.1，S4.2）
 - 同套件拆分条目：[REQ-0241](REQ-0241-metric-catalog-webui-and-csv-import.md) · [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md) · [REQ-0243](REQ-0243-metric-flywheel-evals-and-feedback.md)

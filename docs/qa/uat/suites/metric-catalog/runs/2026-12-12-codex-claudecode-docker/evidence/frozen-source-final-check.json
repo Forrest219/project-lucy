@@ -1,0 +1,8 @@
+{
+  "checked": 3444,
+  "mismatches": [],
+  "extraFiles": [],
+  "missingFiles": [],
+  "nodeModulesSymlinkRemoved": true,
+  "scope": "all manifest roots: candidate, runtime-deps, Dockerfile, .dockerignore"
+}

@@ -2,7 +2,7 @@
 
 | 项目 | 要求 |
 |---|---|
-| 当前状态 | 全套 **BLOCKED**；以下为正式功能夹具合同，本次仅独立 Docker 匿名冒烟，未创建测试账户或装载指标业务夹具；实际环境见跑次 |
+| 当前状态 | 全套 **FAIL**；以下为正式夹具合同，最新 [Docker / Claude Code 跑次](runs/2026-12-12-codex-claudecode-docker/report.md) 已获授权创建隔离临时身份并执行前台、API、Public MCP；未覆盖项逐项保留，不用局部夹具代替完整基线 |
 | 默认档位 | **lean**，按 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale) 选最低充分档；不默认 ensure target-3m / target-10k |
 | 运行实现 | 指标基础实现已合流 `lucy-v0.42`；本次冻结源码 overlay 与本机镜像分别记 SHA／digest，三个 Spec 版本与差分归属见跑次 |
 | Compose | 复用 [`deploy/compose/docker-compose.demo.yml`](../../../../../deploy/compose/docker-compose.demo.yml) 或既有同等 lean demo；显式项目名，例如 `lucy-metric-catalog-uat`。端口、service 名与实际挂载以当次 Compose 配置为准 |

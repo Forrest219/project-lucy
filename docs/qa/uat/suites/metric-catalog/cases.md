@@ -1,6 +1,6 @@
 # Cases — UAT-SUITE-METRIC-CATALOG
 
-> 当前 **NOT RUN**，以下均为可复现设计。实现仍在独立分支；本轮不启动环境、不跑测试、不创建跑次。执行前阅读 [suite](suite.md) 与 [fixtures](fixtures.md)。
+> 以下为完整可复现剧本；最新实测为 **FAIL**，逐项结果、未执行分支与证据见 [Docker / Claude Code 跑次](runs/2026-12-12-codex-claudecode-docker/report.md)。执行前阅读 [suite](suite.md) 与 [fixtures](fixtures.md)，不可用局部通过覆盖完整矩阵。
 > 合同编号分别为 REQ-0240 / Spec 01、REQ-0241 / Spec 02、REQ-0242 / Spec 03；SC 编号按各自 Spec 解释。
 
 ## 用例总表与 SC 映射
@@ -34,7 +34,7 @@
 | UAT-MCAT-24 | 静态门禁、技术标识与变更归属 | 门禁 / 浏览器 / 分项 diff | Spec 01 SC-09/10；Spec 02 SC-08/11/12；Spec 03 SC-12 |
 | UAT-MCAT-25 | MCP 性能基线与 MIP 关联取证 | 真实 Agent / Public MCP | Spec 03 MCP 体验底线；UAT-MIP-* |
 
-建议顺序：R0 → 01–06 → 07–15 → 16–18 → 19–23 → 24/25。全部必做；21/22按已确认A方案执行，当前与其他用例一样为NOT RUN。
+建议顺序：R0 → 01–06 → 07–15 → 16–18 → 19–23 → 24/25。全部必做；21/22按已确认A方案执行，各项现值以最新跑次为准。
 
 ## UAT-MCAT-R0 — 候选、夹具、身份与基线门禁
 
@@ -237,7 +237,7 @@
 
 ## UAT-MCAT-21 — 未绑表指标纯文字只读（O1=A）
 
-决策：2026-12-12委托人已确认O1=A；当前用例**NOT RUN**。执行前核对候选已遵循同步后的Spec/API工具合同。
+决策：2026-12-12委托人已确认O1=A；实测结果见最新跑次。执行前核对候选已遵循同步后的Spec/API工具合同。
 
 1. 以M2的certified+unbound条目，分别用sales、finance、text-only已认证问答身份search/read，均应只读可见；未认证/吊销身份拒绝。
 2. 用M2投影负控：在unbound条目夹带历史connection/source/measure_ref/expression及verified_queries.expected_sql（使用仅在本套件出现的合成表名/SQL标记），分别经API提交或隔离存量文件加载触发search/read。若共享Schema拒绝该输入，保留拒绝证据并核查既有存量格式；对能加载的条目必须验证最终返回白名单。
@@ -248,7 +248,7 @@
 
 ## UAT-MCAT-22 — 断链披露、禁止自动查询与ACL（O2=A）
 
-决策：2026-12-12委托人已确认O2=A；当前用例**NOT RUN**。覆盖Spec03 SC-13，执行前核对候选工具响应与运行时指引。
+决策：2026-12-12委托人已确认O2=A；实测结果见最新跑次。覆盖Spec03 SC-13，执行前核对候选工具响应与运行时指引。
 
 1. 对M4中的已认证断链指标search/read，分别以通过既有来源ACL和未授权身份验证；浏览器查看同一条目的健康提示。
 2. 有权方可读业务文字口径并得到`bindingHealth: broken_link`明确提示；未授权仍不可见，响应和计数不泄露物理表/表达式。不得因为返回断链文字就跳过来源ACL。
