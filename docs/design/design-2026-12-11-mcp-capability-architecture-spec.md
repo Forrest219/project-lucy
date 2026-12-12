@@ -432,6 +432,16 @@ MCP 协议提供三大一等原语，设计上应各司其职，避免将所有�
 3. **ADR-03（探针聚合粒度）**：将现有 6 个状态/盘点探针收敛为 `obs_status_get` + `obs_inventory_list`（2 个工具）是否符合运维 Agent 的心智与 `allow.ops` 精细授权诉求（尤其是 `wiki` 资产的跨 ACL 隔离）？
 4. **ADR-04（系统标识与非 MCP 契约去项目名范围）**：去项目名化在 `v0.45.0` 采用双姊妹合同推进——MCP 工具、Resource URI、`serverInfo` 与会话 profile 指引派生由 [REQ-0252](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) 承接；系统内置角色 ID（`lucy_admin` → `system_catalog_explorer`、`lucy_ops_reader` → `system_usage_analyst`、`lucy_config` → `template_config_operator`、`lucy_ops_probe_reader` → `template_ops_observer`）、内置遥测连接 ID（`lucy-ops` → `platform-telemetry`）以及 Eval YAML 协议头、HTTP 头／Cookie、编译与错误层标识由 `v0.45.0` 姊妹合同 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) 随 `access.yaml` v3 双读迁移一并落地（Phase 1 工具注册表内部收口不提前破坏存量 `access.yaml` v2 ID）。
 
+## v0.7 影响面三清单（2026-12-12）
+
+按 [产品架构框架 §1](../roadmap/lucy-20261212-product-architecture-framework.md) 与 [DEVELOPMENT 落盘清单第 24 条](../governance/DEVELOPMENT.md)，总纲每轮修订必须登记新增／变更／废止契约及受影响 REQ：
+
+| 类别 | 契约 | 受影响 REQ 与动作 |
+|---|---|---|
+| 新增 | 指标发现规范暴露名 `metric_search`／`metric_get`（§4.4 Context 行） | `REQ-0242` SC-14、`REQ-0260` SC-06 已同批增补抢救合同；`REQ-0252` Phase 1 注册表纳管（注册表数据合同已登记） |
+| 变更 | `initialize` `serverInfo.name` 中性化（`lucy-mcp-proxy` → `semantic-mcp-gateway`）；`instructions` 工具名按会话 profile（`canonical`／`legacy`）从注册表同源派生（§2.2） | 归 `REQ-0252`（ADR-04；裁定 [ADJ-001](../governance/arch-decisions.md)）；`REQ-0260` 在 0.42 将存量 `serverInfo` 原样冻结并写明不在其出口；0.42 指引保持存量工具名（`REQ-0260` 主路径红线） |
+| 废止 | 本轮无新增废止契约 | 存量 `lucy_metric_*` 暴露名退场由 `REQ-0242` SC-14 承接；`lucy-skill://` 迁移由 `REQ-0252` Phase 2／3 承接，均无需本轮动作 |
+
 ## Terminology Compliance
 
 This feature follows `webui/docs/00-product-terminology-standard.md`.

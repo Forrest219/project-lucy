@@ -23,6 +23,8 @@
  *     docs/specs/lucy-20261107-ui-interaction-contract-gate-spec.md。grandfather 名单内的文件，
  *     在没有标记行、且状态行不含「开发授权已获得」时直接通过
  *   inventory-stage 产品线执行总账「跟进状态」须以阶段码｜开头；有主 Spec 链接时与 Spec「阶段」格一致（P1-73 v1.1）
+ *   arch-align  头部「架构对齐」字段：引用编号无法识别或引用的 ADJ 裁定不存在 ⇒ 阻塞；触及总纲
+ *     管辖面但缺字段 ⇒ 提示不阻塞（advisories）。裁定台账：docs/governance/arch-decisions.md
  *
  * 存量违规冻结在 docs/governance/spec-plan-doc-baseline.json：**基线只减不增**。
  * 新增违规 → exit 1；基线里已不再违规的条目 → 报 stale（提示可从基线移除），不阻塞。
@@ -377,6 +379,79 @@ function headerHas(text, field) {
   return new RegExp(`\\|\\s*\\*{0,2}[^|]*${field}`).test(head);
 }
 
+/** 文档头部元数据表（前 60 行）里取某字段的值；无该字段返回 null。 */
+function headerFieldValue(text, field) {
+  for (const line of text.split("\n").slice(0, 60)) {
+    const match = new RegExp(`^\\|\\s*${field}\\s*\\|\\s*(.+?)\\s*\\|\\s*$`).exec(line);
+    if (match) return match[1].trim();
+  }
+  return null;
+}
+
+const ARCH_TOKEN_PATTERNS = [
+  /^MCP\s*§\d+(?:\.\d+)*$/i,
+  /^MCP\s*ADR-\d{1,2}$/i,
+  /^MCP\s*Phase\s*\d$/i,
+  /^AUTH-\d{1,2}$/i,
+  /^治理面\s*§\d+(?:\.\d+)*$/,
+  /^AR-\d{1,2}$/i,
+  /^ADJ-\d{1,3}$/i
+];
+
+const ARCH_GOVERNED_MARKER =
+  /\btools\/list\b|serverInfo|Resource URI|ToolRegistry|AUTH-\d{1,2}|ADR-\d{1,2}|权限总纲|MCP 能力体系总纲|治理面统一架构|\boriginLayer\b|AbsoluteDeny/i;
+
+/**
+ * 架构对齐登记（落盘清单第 24 条）：头部「架构对齐」字段引用的总纲规则编号必须可识别，
+ * 引用的 ADJ 裁定必须存在于 docs/governance/arch-decisions.md。
+ */
+export function collectArchAlignViolations(relPath, text) {
+  const violations = [];
+  const value = headerFieldValue(text, "架构对齐");
+  if (value === null) return violations;
+  const tokens = value.split(/[·、；;]+/).map((token) => token.trim()).filter(Boolean);
+  if (tokens.length === 0) {
+    violations.push({ file: relPath, rule: "arch-align", message: "「架构对齐」字段存在但为空" });
+    return violations;
+  }
+  const unknown = tokens.filter((token) => !ARCH_TOKEN_PATTERNS.some((pattern) => pattern.test(token)));
+  if (unknown.length) {
+    violations.push({
+      file: relPath,
+      rule: "arch-align",
+      message: `「架构对齐」引用无法识别：${unknown.join("、")}。允许：MCP §x.x／MCP ADR-xx／MCP Phase n／AUTH-xx／治理面 §x.x／AR-xx／ADJ-xxx（分隔符：·、或；）`
+    });
+  }
+  const ledgerPath = path.join(repoRoot, "docs/governance/arch-decisions.md");
+  const ledgerText = existsSync(ledgerPath) ? readFileSync(ledgerPath, "utf8") : "";
+  for (const token of tokens) {
+    const id = /^ADJ-(\d{1,3})$/i.exec(token)?.[1];
+    if (!id) continue;
+    if (!new RegExp(`ADJ-${id}\\b`).test(ledgerText)) {
+      violations.push({
+        file: relPath,
+        rule: "arch-align",
+        message: `「架构对齐」引用的裁定 ADJ-${id} 不存在于 docs/governance/arch-decisions.md`
+      });
+    }
+  }
+  return violations;
+}
+
+/**
+ * 触及总纲管辖面但头部缺「架构对齐」字段 ⇒ 提示（不阻塞、不入基线）。
+ * 机器只能提示“可能相关”，最终是否涉管由评审按 DEVELOPMENT 第 24 条人工核对。
+ */
+export function collectArchAlignAdvisories(relPath, text) {
+  if (headerFieldValue(text, "架构对齐") !== null) return [];
+  if (!ARCH_GOVERNED_MARKER.test(text)) return [];
+  return [{
+    file: relPath,
+    rule: "arch-align",
+    message: "正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记"
+  }];
+}
+
 /** 收集单个文档的形态违规。 */
 export function collectDocViolations(relPath, text) {
   const violations = [];
@@ -433,6 +508,7 @@ export function collectDocViolations(relPath, text) {
 
   violations.push(...collectStaleStatusViolations(relPath, text));
   violations.push(...collectStatusVocabViolations(relPath, text));
+  violations.push(...collectArchAlignViolations(relPath, text));
 
   if (hs.some((h) => /Terminology Compliance/i.test(h.title))) {
     if (!/This feature follows/.test(text)) {
@@ -565,6 +641,7 @@ export function scanRepo() {
   const roadmapIndex = linkedBasenames(ROADMAP_INDEX);
 
   const violations = [];
+  const advisories = [];
   const grandfatherFiles = loadGrandfatherFiles();
   const funnelGrandfatherFiles = loadFunnelGrandfatherFiles();
   const registeredRoutes = loadRegisteredRoutes();
@@ -584,6 +661,7 @@ export function scanRepo() {
       });
     }
     violations.push(...collectDocViolations(relPath, text));
+    advisories.push(...collectArchAlignAdvisories(relPath, text));
     if (isSpec) {
       const planRel = path.posix.join(PLAN_DIR, path.posix.basename(relPath).replace(/-spec\.md$/, "-plan.md"));
       const planText = existsSync(path.join(repoRoot, planRel)) ? read(planRel) : null;
@@ -645,6 +723,7 @@ export function scanRepo() {
     violations,
     blocking,
     warnings,
+    advisories,
     stale,
     baseline,
     trackedFiles,
@@ -661,17 +740,19 @@ export function lintSingleFile(inputPath) {
   const relPath = path.relative(repoRoot, abs).split(path.sep).join("/");
   const baseline = loadBaseline();
   if (!existsSync(abs) || !relPath.endsWith(".md") || relPath.startsWith("..")) {
-    return { violations: [], blocking: [], warnings: [], stale: [], baseline, scanned: 0 };
+    return { violations: [], blocking: [], warnings: [], advisories: [], stale: [], baseline, scanned: 0 };
   }
   const text = readFileSync(abs, "utf8");
   const base = path.posix.basename(relPath);
   const violations = [];
+  const advisories = [];
   if (relPath.startsWith(`${SPEC_DIR}/`) && base !== "README.md") {
     const specIndex = linkedBasenames(SPEC_INDEX);
     if (!specIndex.has(base)) {
       violations.push({ file: relPath, rule: "index", message: `Spec 未被 ${SPEC_INDEX} 索引登记` });
     }
     violations.push(...collectDocViolations(relPath, text));
+    advisories.push(...collectArchAlignAdvisories(relPath, text));
     const planRel = path.posix.join(PLAN_DIR, base.replace(/-spec\.md$/, "-plan.md"));
     const planText = existsSync(path.join(repoRoot, planRel)) ? read(planRel) : null;
     violations.push(...checkInteractionContract(relPath, text, planText, {
@@ -687,6 +768,7 @@ export function lintSingleFile(inputPath) {
       violations.push({ file: relPath, rule: "index", message: `Plan 未被 ${PLAN_INDEX} 索引登记` });
     }
     violations.push(...collectDocViolations(relPath, text));
+    advisories.push(...collectArchAlignAdvisories(relPath, text));
   } else if (relPath.startsWith(`${ROADMAP_DIR}/`) && base !== "README.md") {
     const roadmapIndex = linkedBasenames(ROADMAP_INDEX);
     if (!roadmapIndex.has(base)) {
@@ -714,7 +796,7 @@ export function lintSingleFile(inputPath) {
     violations.push(...collectStaleStatusViolations(relPath, text));
   }
   const { blocking } = classifyViolations(violations, baseline.entries, null);
-  return { violations, blocking, warnings: [], stale: [], baseline, scanned: 1 };
+  return { violations, blocking, warnings: [], advisories, stale: [], baseline, scanned: 1 };
 }
 
 export function formatReport(result) {
@@ -734,6 +816,12 @@ export function formatReport(result) {
     lines.push("");
     lines.push("WARN — 以下文件尚未被 git 跟踪（未 git add），形态违规不阻塞本工作树；一旦 git add 或提交即转为阻塞项：");
     for (const v of warnings) lines.push(`  ${v.file} [${v.rule}] ${v.message}`);
+  }
+  const advisories = result.advisories ?? [];
+  if (advisories.length) {
+    lines.push("");
+    lines.push(`ARCH-ALIGN 提示（不阻塞，${advisories.length} 项）—— 触及总纲管辖面但头部缺「架构对齐」字段：`);
+    for (const a of advisories) lines.push(`  ${a.file} [${a.rule}] ${a.message}`);
   }
   if (result.stale.length) {
     lines.push("");
