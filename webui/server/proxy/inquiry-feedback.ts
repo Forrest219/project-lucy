@@ -237,6 +237,10 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   // 不支持 / 资源压力
   response_too_large: "unsupported",
   unsupported_operation: "unsupported",
+  // 取全能力边界：KTX / detail-fetch 以 `unsupported` 或
+  // `detail_take_all_unsupported` 明确声明当前来源不能按该形式取全。
+  unsupported: "unsupported",
+  detail_take_all_unsupported: "unsupported",
   // 内存压力属于**容量**问题，不是「不支持」。
   memory_pressure: "capacity",
   // 策略范围未确认：可能是配置故障而非权限不足，**不一律按权限解释**，归为 unknown。
@@ -286,6 +290,20 @@ const KNOWN_PUBLIC_CODES: ReadonlySet<string> = new Set<string>([
 
 /** 上游（不可信）来源允许保留的粗粒度类别；其余一律降级为 `unknown`。 */
 const UPSTREAM_ALLOWED_CATEGORIES: readonly InquiryFailureCategory[] = ["availability", "unsupported"];
+/**
+ * 上游正文不可信，但少数**协议级能力边界**是精确允许列表：它们不声称
+ * 权限/输入/治理根因，只说明「当前形式不被支持」或「依赖暂不可用」。
+ * 其余上游 reason 一律降级 unknown，避免据外部字符串猜授权或治理。
+ */
+const UPSTREAM_TRUSTED_REASONS = new Set([
+  "unsupported",
+  "detail_take_all_unsupported",
+  "response_too_large",
+  "upstream_unavailable",
+  "response_timeout",
+  "source_circuit_open",
+  "service_draining"
+]);
 
 /** 动作语义分类（精确表；表外一律 `none`，不猜测、不做子串匹配）。 */
 type ActionKind =
@@ -852,6 +870,11 @@ function resolveCategory(context: InquiryFeedbackContext): InquiryFailureCategor
       (UPSTREAM_ALLOWED_CATEGORIES as readonly string[]).includes(context.category)
     ) {
       return context.category as InquiryFailureCategory;
+    }
+    const reason = normalizeReason(context.reason);
+    if (reason && UPSTREAM_TRUSTED_REASONS.has(reason)) {
+      const mapped = ownProperty(LOCAL_REASON_CATEGORY, reason);
+      if (mapped === "unsupported" || mapped === "availability") return mapped;
     }
     return "unknown";
   }

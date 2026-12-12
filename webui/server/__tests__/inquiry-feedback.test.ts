@@ -45,7 +45,9 @@ describe("REQ-0259 inquiry feedback — 类别映射", () => {
       ["question_budget_exhausted", "budget"],
       ["query_concurrency_exceeded", "capacity"],
       ["source_circuit_open", "availability"],
-      ["response_too_large", "unsupported"]
+      ["response_too_large", "unsupported"],
+      ["unsupported", "unsupported"],
+      ["detail_take_all_unsupported", "unsupported"]
     ];
     for (const [reason, category] of cases) {
       const feedback = buildInquiryFeedback({ origin: "local", reason });
@@ -71,6 +73,16 @@ describe("REQ-0259 inquiry feedback — 类别映射", () => {
     const feedback = buildInquiryFeedback({ origin: "local", reason: "totally_unmapped_reason" });
     expect(feedback.category).toBe("unknown");
     expect(feedback.userMessage).toMatch(/[一-鿿]/);
+  });
+
+  it("maps only the safe upstream capability reasons and never guesses authorization", () => {
+    expect(buildInquiryFeedback({ origin: "upstream", reason: "detail_take_all_unsupported" }).category).toBe("unsupported");
+    expect(buildInquiryFeedback({ origin: "upstream", reason: "response_too_large" }).category).toBe("unsupported");
+    expect(buildInquiryFeedback({ origin: "upstream", reason: "upstream_unavailable" }).category).toBe("availability");
+    // 外部正文里的授权/治理/输入类原因不得被采信。
+    expect(buildInquiryFeedback({ origin: "upstream", reason: "unauthorized" }).category).toBe("unknown");
+    expect(buildInquiryFeedback({ origin: "upstream", reason: "caliber_binding_unresolved" }).category).toBe("unknown");
+    expect(buildInquiryFeedback({ origin: "upstream", reason: "invalid_arguments" }).category).toBe("unknown");
   });
 
   it("never classifies an arbitrary exception text by substring or regex", () => {
