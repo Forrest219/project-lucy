@@ -86,7 +86,15 @@ import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidenc
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
-import { executeMetricRead, executeMetricSearch, lucyMetricReadToolDescriptor, lucyMetricSearchToolDescriptor, METRIC_READ_TOOL, METRIC_SEARCH_TOOL } from "./metric-tools.js";
+import {
+  canonicalMetricToolName,
+  executeMetricRead,
+  executeMetricSearch,
+  lucyMetricReadToolDescriptor,
+  lucyMetricSearchToolDescriptor,
+  METRIC_READ_TOOL,
+  METRIC_SEARCH_TOOL
+} from "./metric-tools.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { resolveCanonicalSourceKey } from "./acl.js";
 import { parseFilterStringField } from "./caliber-binding.js";
@@ -3501,7 +3509,8 @@ export const BASIC_INSTRUCTIONS_DISCOVERY_LINES: readonly string[] = [
   "- This handshake carries no connection, source or skill lists. Discover what you may use through the tools actually listed by `tools/list`.",
   "- Use the catalog tool listed there (`lucy_catalog` where visible) to see the connections and sources you may query, and `lucy_read_source` to inspect a source's grain, fields and measures before querying.",
   "- Where `lucy_skill_search` / `lucy_skill_read` are listed, search and read governed domain SOPs on demand for the business domain of the question; where `wiki_search` / `wiki_read` are listed, use them for business definitions.",
-  "- Where `lucy_metric_search` / `lucy_metric_read` are listed and the user uses business metric jargon, you may optionally look up certified metric definitions; do not force metric lookups before simple direct queries.",
+  "- Where `metric_search` / `metric_get` are listed and the user uses business metric jargon, you may optionally look up certified metric definitions; do not force metric lookups before simple direct queries.",
+  "- If `metric_get` returns `bindingHealth: \"broken_link\"` or `queryAllowed: false`, do not call `lucy_query` or `lucy_read_source` based on that metric's binding. Explain that the metric link is broken, offer to repair the binding, and use the normal authorized source path only if the user names it explicitly.",
   "- Authorization can change at any time. Re-run discovery instead of relying on remembered connection, source or tool names."
 ];
 
@@ -7023,7 +7032,7 @@ async function handlePostTraced(
 
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
-      toolName = params?.name as string | undefined;
+      toolName = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
       inquiryCapture = split.capture;
@@ -10379,6 +10388,7 @@ async function buildDenialRepairPayload(
       return;
     }
     const result = await executeMetricSearch(rawArgs, resolvedPermissions.permissions);
+    const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
@@ -10391,12 +10401,13 @@ async function buildDenialRepairPayload(
       client: identity.client,
       tool: toolName,
       argsSummary,
-      outcome: result.ok ? "ok" : "error",
+      outcome: unavailable ? "denied" : result.ok ? "ok" : "error",
       ...(result.ok ? {} : { errorDetail: result.error }),
-      executionEvidence: executionEvidenceFromObservation({
-        executed: true,
-        authorizationAllowed: true
-      }),
+      executionEvidence: executionEvidenceFromObservation(
+        unavailable
+          ? { executed: false, authorizationAllowed: false }
+          : { executed: true, authorizationAllowed: true }
+      ),
       durationMs: Date.now() - start,
       responseBytes: Buffer.byteLength(responseBody),
       requestId,
@@ -10413,8 +10424,8 @@ async function buildDenialRepairPayload(
       sessionId: requestMeta.lucySessionId ?? null,
       requestId,
       argsSummary,
-      allowed: true,
-      reason: result.ok ? "allowed" : result.error,
+      allowed: !unavailable,
+      reason: unavailable ? "tool_not_available" : result.ok ? "allowed" : result.error,
       policySource: "access_policy"
     });
     return;
@@ -10445,6 +10456,7 @@ async function buildDenialRepairPayload(
       return;
     }
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
+    const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
@@ -10457,12 +10469,13 @@ async function buildDenialRepairPayload(
       client: identity.client,
       tool: toolName,
       argsSummary,
-      outcome: result.ok ? "ok" : "error",
+      outcome: unavailable ? "denied" : result.ok ? "ok" : "error",
       ...(result.ok ? {} : { errorDetail: result.error }),
-      executionEvidence: executionEvidenceFromObservation({
-        executed: true,
-        authorizationAllowed: true
-      }),
+      executionEvidence: executionEvidenceFromObservation(
+        unavailable
+          ? { executed: false, authorizationAllowed: false }
+          : { executed: true, authorizationAllowed: true }
+      ),
       durationMs: Date.now() - start,
       responseBytes: Buffer.byteLength(responseBody),
       requestId,
@@ -10479,8 +10492,8 @@ async function buildDenialRepairPayload(
       sessionId: requestMeta.lucySessionId ?? null,
       requestId,
       argsSummary,
-      allowed: true,
-      reason: result.ok ? "allowed" : result.error,
+      allowed: !unavailable,
+      reason: unavailable ? "tool_not_available" : result.ok ? "allowed" : result.error,
       policySource: "access_policy"
     });
     return;

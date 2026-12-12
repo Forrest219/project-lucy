@@ -4735,6 +4735,15 @@ async function startColdControlPlane(options: {
   } catch (error) {
     console.warn("[catalog-reload] initial scan failed on startup:", error);
   }
+  // REQ-0242 — build the metric health index before listeners accept traffic.
+  // The health endpoint's cold-read budget is measured from a real request, so
+  // paying the one-time parse here keeps the first request inside 150ms.
+  try {
+    const { prewarmMetricHealth } = await import("./metric-checks.js");
+    await prewarmMetricHealth(await resolveProjectRoot());
+  } catch (error) {
+    console.warn("[metric-checks] health prewarm skipped:", error);
+  }
   const t2 = performance.now();
 
   // Lucy v0.25 / L25-05 — 通知在监听端口前初始化；失败只关闭通知本身。

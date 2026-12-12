@@ -1,5 +1,11 @@
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
-import { hasCertifiedMetricsForMcp, isMetricsMcpEnabled, METRIC_SIDECAR_TOOLS } from "./metric-tools.js";
+import {
+  hasCertifiedMetricsForMcp,
+  isMetricsMcpEnabled,
+  METRIC_READ_ALIAS,
+  METRIC_SEARCH_ALIAS,
+  METRIC_SIDECAR_TOOLS
+} from "./metric-tools.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -179,6 +185,8 @@ export const META_TOOLS = [
   "lucy_continue_question",
   "lucy_skill_search",
   "lucy_skill_read",
+  "metric_search",
+  "metric_get",
   "lucy_metric_search",
   "lucy_metric_read",
   // Spec 162 §7.8 — certified route / template run through lucy_query's ACL.
@@ -186,7 +194,23 @@ export const META_TOOLS = [
   "lucy_report_template"
 ] as const;
 
-const METRIC_SIDECAR_TOOL_SET = new Set<string>(METRIC_SIDECAR_TOOLS);
+const METRIC_SIDECAR_TOOL_SET = new Set<string>([
+  ...METRIC_SIDECAR_TOOLS,
+  METRIC_SEARCH_ALIAS,
+  METRIC_READ_ALIAS
+]);
+
+function metricToolDenyNames(toolName: string): string[] {
+  if (toolName === "metric_search") return [METRIC_SEARCH_ALIAS];
+  if (toolName === "metric_get") return [METRIC_READ_ALIAS];
+  if (toolName === METRIC_SEARCH_ALIAS) return ["metric_search"];
+  if (toolName === METRIC_READ_ALIAS) return ["metric_get"];
+  return [];
+}
+
+function isMetricToolDenied(policy: AclPolicy, toolName: string): boolean {
+  return [toolName, ...metricToolDenyNames(toolName)].some((name) => policy.denyTools.has(name));
+}
 const ABSOLUTE_DENY_TOOL_SET = new Set<string>(ABSOLUTE_DENY_TOOLS);
 const DATA_PLANE_TOOL_SET = new Set<string>(DATA_PLANE_TOOLS);
 const META_TOOL_SET = new Set<string>(META_TOOLS);
@@ -4281,7 +4305,7 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
     if (hasMetricQaSurface(resolved.permissions)) {
       for (const metricTool of METRIC_SIDECAR_TOOLS) {
-        if (!policy.denyTools.has(metricTool)) listed.push(metricTool);
+        if (!isMetricToolDenied(policy, metricTool)) listed.push(metricTool);
       }
     }
   }
@@ -5736,7 +5760,7 @@ export async function authorizeAndRewrite(
   }
 
   // Global deny_tools (YAML dual insurance)
-  if (policy.denyTools.has(toolName)) {
+  if (isMetricToolDenied(policy, toolName)) {
     return { allowed: false, reason: "tool_forbidden_global" };
   }
 
@@ -5777,7 +5801,8 @@ export async function authorizeAndRewrite(
     if (!isMetricsMcpEnabled()) return { allowed: false, reason: "tool_forbidden" };
     if (runtime.degradedGlobal) return { allowed: false, reason: "policy_degraded" };
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
-    if (policy.denyTools.has(toolName)) return { allowed: false, reason: "tool_forbidden" };
+    if (isMetricToolDenied(policy, toolName)) return { allowed: false, reason: "tool_forbidden" };
+    if (!(await hasCertifiedMetricsForMcp())) return { allowed: false, reason: "tool_forbidden" };
     return hasMetricQaSurface(resolved.permissions)
       ? allow()
       : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };

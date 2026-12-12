@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,7 +74,7 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
     // Verify deterministic YAML format: top-level key order & ascending name sort & no aliases
     const rawYaml = await readFile(path.join(tmpRoot, "config", "metrics", "ecommerce.yaml"), "utf8");
     const lines = rawYaml.split("\n");
-    expect(lines[0]).toBe("schema_version: 1");
+    expect(lines[0]).toBe('schema_version: "1.0"');
     expect(lines[1]).toBe("domain: ecommerce");
     expect(lines[2]).toBe("display_name: 电商交易");
     expect(lines[3]).toBe("metrics:");
@@ -129,14 +129,14 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
 
     // Symlink file inside metrics/
     const outsideFile = path.join(tmpRoot, "outside.yaml");
-    await writeFile(outsideFile, "schema_version: 1\ndomain: evil\ndisplay_name: Evil\nmetrics: []\n");
+    await writeFile(outsideFile, 'schema_version: "1.0"\ndomain: evil\ndisplay_name: Evil\nmetrics: []\n');
     await symlink(outsideFile, path.join(metricsDir, "evil.yaml"));
 
     // YAML alias file
     await writeFile(
       path.join(metricsDir, "alias_domain.yaml"),
       [
-        "schema_version: 1",
+        'schema_version: "1.0"',
         "domain: alias_domain",
         "display_name: Alias",
         "metrics:",
@@ -156,14 +156,14 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
     // Domain mismatch file
     await writeFile(
       path.join(metricsDir, "wrong_name.yaml"),
-      "schema_version: 1\ndomain: other_domain\ndisplay_name: Other\nmetrics: []\n"
+      'schema_version: "1.0"\ndomain: other_domain\ndisplay_name: Other\nmetrics: []\n'
     );
 
     // ID mismatch file
     await writeFile(
       path.join(metricsDir, "bad_id.yaml"),
       [
-        "schema_version: 1",
+        'schema_version: "1.0"',
         "domain: bad_id",
         "display_name: Bad ID",
         "metrics:",
@@ -291,5 +291,231 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
     const recovered = await bulkUpsertDraftMetrics(tmpRoot, rows, { dryRun: false, conflictPolicy: "skip", previewToken: recovery.previewToken });
     expect(recovered.summary).toMatchObject({ created: 2, skipped: 1 });
     expect((await loadMetricCatalog(tmpRoot)).metrics).toHaveLength(3);
+  });
+
+  it("SC-01: loads legacy numeric version + inherited domain + nullable governance, then writes canonical version and full fields", async () => {
+    const metricsDir = path.join(tmpRoot, "config", "metrics");
+    await mkdir(metricsDir, { recursive: true });
+    await writeFile(
+      path.join(metricsDir, "sales.yaml"),
+      [
+        "schema_version: 1",
+        "domain: sales",
+        "display_name: 销售指标",
+        "metrics:",
+        "  - name: profit_margin",
+        "    display_name: 利润率",
+        "    description: 利润总额占销售总额的比例",
+        "    metric_type: ratio",
+        "    datatype: Decimal",
+        "    format:",
+        "      type: percentage",
+        "      decimal_places: 2",
+        "      unit: \"%\"",
+        "    governance:",
+        "      status: certified",
+        "      owner: 财务分析组",
+        "      deprecated_reason: null",
+        "      replaced_by: null",
+        "      updated_at: \"2026-12-11\""
+      ].join("\n")
+    );
+
+    const loaded = await getMetricById(tmpRoot, "sales.profit_margin");
+    expect(loaded).toMatchObject({
+      id: "sales.profit_margin",
+      domain: "sales",
+      metric_type: "ratio",
+      datatype: "Decimal",
+      format: { type: "percentage", decimal_places: 2, unit: "%" },
+      governance: { status: "certified", owner: "财务分析组", updated_at: "2026-12-11" }
+    });
+
+    await updateMetric(tmpRoot, "sales.profit_margin", {
+      name: "profit_margin",
+      display_name: "利润率",
+      domain: "sales",
+      description: "利润总额占销售总额的比例",
+      metric_type: "ratio",
+      datatype: "Decimal",
+      format: { type: "percentage", decimal_places: 2, unit: "%" },
+      governance: { status: "certified", owner: "财务分析组", updated_at: "2026-12-11" }
+    });
+
+    const raw = await readFile(path.join(metricsDir, "sales.yaml"), "utf8");
+    expect(raw).toContain('schema_version: "1.0"');
+    expect(raw).toContain("metric_type: ratio");
+    expect(raw).toContain("datatype: Decimal");
+    expect(raw).toContain("type: percentage");
+  });
+
+  it("SC-01: server owns governance.updated_at and canonical item order omits runtime-only fields", async () => {
+    await createMetric(tmpRoot, {
+      name: "profit_margin",
+      display_name: "利润率",
+      domain: "sales",
+      description: "利润总额占销售总额的比例",
+      synonyms: ["毛利率"],
+      business_formula: "SUM(profit)/SUM(sales)",
+      metric_type: "ratio",
+      datatype: "Decimal",
+      format: { type: "percentage", decimal_places: 2, unit: "%" },
+      governance: { status: "certified", owner: "财务分析组", updated_at: "2020-01-01" },
+      binding: { status: "unbound" }
+    });
+
+    const loaded = await getMetricById(tmpRoot, "sales.profit_margin");
+    expect(loaded?.governance.updated_at).not.toBe("2020-01-01");
+
+    const raw = await readFile(path.join(tmpRoot, "config", "metrics", "sales.yaml"), "utf8");
+    const lines = raw.split("\n");
+    const order = [
+      "id: sales.profit_margin",
+      "name: profit_margin",
+      "display_name: 利润率",
+      "synonyms:",
+      "description:",
+      "business_formula:",
+      "metric_type: ratio",
+      "datatype: Decimal",
+      "format:",
+      "governance:",
+      "binding:"
+    ].map((marker) =>
+      lines.findIndex((line) => line.trim().replace(/^-\s*/, "").startsWith(marker))
+    );
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order.every((index, position) => position === 0 || index > order[position - 1]!)).toBe(true);
+    expect(raw).not.toContain("updated_by");
+    expect(raw).not.toContain("\n    domain: sales");
+  });
+
+  it("SC-06: restores both domain files and removes the journal when the second rename fails", async () => {
+    await createMetric(tmpRoot, {
+      name: "order_count",
+      display_name: "订单数",
+      domain: "ecommerce",
+      description: "订单数",
+      governance: { status: "draft", owner: "张敏" }
+    });
+    await createMetric(tmpRoot, {
+      name: "existing",
+      display_name: "既有指标",
+      domain: "finance",
+      description: "既有指标",
+      governance: { status: "draft", owner: "李华" }
+    });
+
+    const metricsDir = path.join(tmpRoot, "config", "metrics");
+    const sourceBefore = await readFile(path.join(metricsDir, "ecommerce.yaml"), "utf8");
+    const destBefore = await readFile(path.join(metricsDir, "finance.yaml"), "utf8");
+
+    // First rename (finance) succeeds; the second rename (source ecommerce) fails.
+    importWriteFault.domain = "ecommerce";
+    const error = await updateMetric(
+      tmpRoot,
+      "ecommerce.order_count",
+      {
+        name: "order_count",
+        display_name: "财务订单数",
+        domain: "finance",
+        description: "财务订单数",
+        governance: { status: "draft", owner: "李华" }
+      }
+    ).then(() => null, (failure: unknown) => failure);
+
+    expect(error).toBeInstanceOf(MetricStoreError);
+    expect(error).toMatchObject({ code: "METRIC_IMPORT_WRITE_FAILED", statusCode: 500 });
+    expect(await readFile(path.join(metricsDir, "ecommerce.yaml"), "utf8")).toBe(sourceBefore);
+    expect(await readFile(path.join(metricsDir, "finance.yaml"), "utf8")).toBe(destBefore);
+    expect(await getMetricById(tmpRoot, "ecommerce.order_count")).not.toBeNull();
+    expect(await getMetricById(tmpRoot, "finance.order_count")).toBeNull();
+    expect((await readdir(metricsDir)).filter((name) => name.startsWith(".metric-move-"))).toEqual([]);
+  });
+
+  it("SC-06: a committed journal is cleaned without rolling back a successful move", async () => {
+    await createMetric(tmpRoot, {
+      name: "order_count",
+      display_name: "订单数",
+      domain: "ecommerce",
+      description: "订单数",
+      governance: { status: "draft", owner: "张敏" }
+    });
+    const metricsDir = path.join(tmpRoot, "config", "metrics");
+    const beforeSource = await readFile(path.join(metricsDir, "ecommerce.yaml"), "utf8");
+
+    await updateMetric(
+      tmpRoot,
+      "ecommerce.order_count",
+      {
+        name: "order_count",
+        display_name: "财务订单数",
+        domain: "finance",
+        description: "财务订单数",
+        governance: { status: "draft", owner: "李华" }
+      }
+    );
+
+    const staleJournal = path.join(metricsDir, ".metric-move-stale-committed.json");
+    await writeFile(staleJournal, JSON.stringify({
+      version: 1,
+      id: "stale-committed",
+      createdAt: new Date().toISOString(),
+      status: "committed",
+      snapshots: [{
+        domain: "ecommerce",
+        existed: true,
+        bytesBase64: Buffer.from(beforeSource).toString("base64")
+      }]
+    }));
+
+    await loadMetricCatalog(tmpRoot);
+    expect(await getMetricById(tmpRoot, "ecommerce.order_count")).toBeNull();
+    expect(await getMetricById(tmpRoot, "finance.order_count")).not.toBeNull();
+    expect((await readdir(metricsDir)).filter((name) => name.startsWith(".metric-move-"))).toEqual([]);
+  });
+
+  it("SC-06: runtime legacy journal without status is recovered before the next read", async () => {
+    await createMetric(tmpRoot, {
+      name: "order_count",
+      display_name: "订单数",
+      domain: "ecommerce",
+      description: "订单数",
+      governance: { status: "draft", owner: "张敏" }
+    });
+    await createMetric(tmpRoot, {
+      name: "existing",
+      display_name: "既有指标",
+      domain: "finance",
+      description: "既有指标",
+      governance: { status: "draft", owner: "李华" }
+    });
+
+    const metricsDir = path.join(tmpRoot, "config", "metrics");
+    const sourceBefore = await readFile(path.join(metricsDir, "ecommerce.yaml"), "utf8");
+    const destBefore = await readFile(path.join(metricsDir, "finance.yaml"), "utf8");
+    const journalPath = path.join(metricsDir, ".metric-move-runtime-legacy.json");
+    await writeFile(journalPath, JSON.stringify({
+      version: 1,
+      id: "runtime-legacy",
+      createdAt: new Date().toISOString(),
+      snapshots: [
+        { domain: "ecommerce", existed: true, bytesBase64: Buffer.from(sourceBefore).toString("base64") },
+        { domain: "finance", existed: true, bytesBase64: Buffer.from(destBefore).toString("base64") }
+      ]
+    }));
+
+    // Simulate a crashed move: source lost its metric, destination was untouched.
+    await writeFile(path.join(metricsDir, "ecommerce.yaml"), [
+      'schema_version: "1.0"',
+      "domain: ecommerce",
+      "display_name: 电商交易",
+      "metrics: []"
+    ].join("\n"));
+
+    expect(await getMetricById(tmpRoot, "ecommerce.order_count")).not.toBeNull();
+    expect(await readFile(path.join(metricsDir, "ecommerce.yaml"), "utf8")).toBe(sourceBefore);
+    expect(await readFile(path.join(metricsDir, "finance.yaml"), "utf8")).toBe(destBefore);
+    expect((await readdir(metricsDir)).filter((name) => name.startsWith(".metric-move-"))).toEqual([]);
   });
 });

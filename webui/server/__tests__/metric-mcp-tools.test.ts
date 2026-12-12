@@ -10,12 +10,15 @@ import { resolveContentPaths } from "../paths.js";
 import { classifyTool, hasMetricQaSurface, type EffectivePermissions } from "../proxy/acl.js";
 import {
   canAccessMetricWithPermissions,
+  canonicalMetricToolName,
   executeMetricRead,
   executeMetricSearch,
   hasCertifiedMetricsForMcp,
   isMetricsMcpEnabled,
+  METRIC_READ_ALIAS,
   METRIC_NOT_FOUND_MESSAGE,
   METRIC_READ_TOOL,
+  METRIC_SEARCH_ALIAS,
   METRIC_SEARCH_TOOL
 } from "../proxy/metric-tools.js";
 import { classifyBudgetTier } from "../proxy/question-experience.js";
@@ -58,7 +61,7 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     clearMetricChecksCache();
     prevProjectRoot = process.env.LUCY_PROJECT_ROOT;
     prevFlag = process.env.LUCY_METRICS_MCP_ENABLED;
-    delete process.env.LUCY_METRICS_MCP_ENABLED;
+    process.env.LUCY_METRICS_MCP_ENABLED = "1";
 
     root = await mkdtemp(path.join(os.tmpdir(), "lucy-metric-mcp-"));
     process.env.LUCY_PROJECT_ROOT = root;
@@ -80,6 +83,7 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
   });
 
   it("SC-05 & SC-06: Feature Flag defaults to disabled and hides tools when off or 0 certified metrics exist", async () => {
+    delete process.env.LUCY_METRICS_MCP_ENABLED;
     expect(isMetricsMcpEnabled()).toBe(false);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "0" })).toBe(false);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "false" })).toBe(false);
@@ -89,6 +93,8 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     // Even if enabled, missing metrics/ directory -> false
     process.env.LUCY_METRICS_MCP_ENABLED = "1";
     expect(await hasCertifiedMetricsForMcp(root)).toBe(false);
+    const unavailable = await executeMetricSearch({ query: "gmv" }, makePermissions(), { projectRoot: root });
+    expect(unavailable).toMatchObject({ ok: false, error: "tool_not_available" });
 
     // Draft-only metrics -> still false
     await writeYaml(path.join(metricsDir, "ecommerce.yaml"), {
@@ -355,6 +361,10 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     ]);
     const brokenItem = searchRes.data.items.find((i) => i.id === "company.broken_sales");
     expect(brokenItem?.bindingHealth).toBe("broken_link");
+    expect(brokenItem?.connection).toBeUndefined();
+    expect(brokenItem?.source).toBeUndefined();
+    expect(brokenItem?.measure_ref).toBeUndefined();
+    expect(brokenItem?.queryAllowed).toBe(false);
     const npsItem = searchRes.data.items.find((i) => i.id === "company.nps");
     expect(npsItem?.connection).toBeUndefined();
     expect(npsItem?.source).toBeUndefined();
@@ -393,6 +403,8 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     expect(readBroken.ok).toBe(true);
     if (readBroken.ok) {
       expect(readBroken.data.bindingHealth).toBe("broken_link");
+      expect(readBroken.data.binding).toBeUndefined();
+      expect(readBroken.data.queryAllowed).toBe(false);
     }
   });
 
@@ -515,6 +527,8 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
   });
 
   it("SC-10 & SC-11: classifies metric tools as Meta / metadata-tier / browse+prepare and preserves [C4] non-mandatory instructions", async () => {
+    expect(canonicalMetricToolName(METRIC_SEARCH_ALIAS)).toBe(METRIC_SEARCH_TOOL);
+    expect(canonicalMetricToolName(METRIC_READ_ALIAS)).toBe(METRIC_READ_TOOL);
     expect(classifyTool(METRIC_SEARCH_TOOL)).toBe("Meta");
     expect(classifyTool(METRIC_READ_TOOL)).toBe("Meta");
 
@@ -529,7 +543,7 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     // [C4] main path protection in data-qa-instructions.md
     const instructionsPath = path.resolve(import.meta.dirname, "../../config/data-qa-instructions.md");
     const instructions = await readFile(instructionsPath, "utf8");
-    expect(instructions).toContain("lucy_metric_search");
+    expect(instructions).toContain("metric_search");
     expect(instructions).toContain("不强制前置调用");
   });
 });

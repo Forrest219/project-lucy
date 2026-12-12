@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-12T16:51:17.698Z",
+  "ff": 1,
+  "certified": 4,
+  "read": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"id\": \"mcatmcp.broken_measure\",\n  \"name\": \"broken_measure\",\n  \"display_name\": \"MCP验证 broken_measure\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"MCP验证词\"\n  ],\n  \"description\": \"MCP 断链量度\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标UAT\"\n  },\n  \"bindingHealth\": \"broken_link\",\n  \"queryAllowed\": false,\n  \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n}"
+          }
+        ]
+      }
+    }
+  },
+  "search": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"MCP验证 broken_measure\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCP验证词\"\n      ],\n      \"description\": \"MCP 断链量度\",\n      \"bindingStatus\": \"bound\",\n      \"bindingHealth\": \"broken_link\",\n      \"queryAllowed\": false,\n      \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n    }\n  ],\n  \"totalMatched\": 1\n}"
+          }
+        ]
+      }
+    }
+  }
+}

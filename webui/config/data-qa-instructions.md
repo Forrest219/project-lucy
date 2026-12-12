@@ -22,7 +22,8 @@
 - 基础指引不带连接、source 或 Skill 名单；一律以 `tools/list` 实际列出的工具为准发现可用范围。
 - 用其中的 catalog 工具（可见时为 `lucy_catalog`）确认可查询的连接和 source；用 `lucy_read_source` 查看 grain、字段和 measures 后再查询。
 - 若 `lucy_skill_search` / `lucy_skill_read` 可见，按问题所属业务域按需检索并读取已发布 Skill；`wiki_search` / `wiki_read` 可见时用于业务口径。
-- 若 `lucy_metric_search` / `lucy_metric_read` 可见且用户问题涉及业务指标简称或口径别名，可按需检索已认证指标口径；常规简单查数不强制前置调用。
+- 若 `metric_search` / `metric_get` 可见且用户问题涉及业务指标简称或口径别名，可按需检索已认证指标口径；常规简单查数不强制前置调用。
+- 若 `metric_get` 返回 `bindingHealth: "broken_link"` 或 `queryAllowed: false`，不得据该指标的失效绑定调用 `lucy_query` / `lucy_read_source`；应说明断链、提示修复绑定，只有用户明确指定合法来源时才走原授权查数路径。
 - 授权随时可能变化：重新发现，不要依赖记忆里的连接、source 或工具名。
 
 ## 可选问询上报（active 身份）

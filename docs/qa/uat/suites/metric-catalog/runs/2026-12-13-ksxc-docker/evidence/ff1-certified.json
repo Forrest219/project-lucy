@@ -1,0 +1,99 @@
+{
+  "at": "2026-12-12T16:50:26.298Z",
+  "ff": 1,
+  "certified": 3,
+  "toolsList": {
+    "httpStatus": 200,
+    "names": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "metric_search",
+      "metric_get",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ]
+  },
+  "search": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.healthy\",\n      \"display_name\": \"MCP验证 healthy\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCP验证词\"\n      ],\n      \"description\": \"MCP UAT 指标\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"dataforai.superstore_orders\",\n      \"measure_ref\": \"total_sales\"\n    },\n    {\n      \"id\": \"mcatmcp.text_only\",\n      \"display_name\": \"MCP验证 text_only\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCP验证词\"\n      ],\n      \"description\": \"MCP UAT 指标\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 2\n}"
+          }
+        ]
+      }
+    }
+  },
+  "readText": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"id\": \"mcatmcp.text_only\",\n  \"name\": \"text_only\",\n  \"display_name\": \"MCP验证 text_only\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"MCP验证词\"\n  ],\n  \"description\": \"MCP UAT 指标\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标UAT\"\n  }\n}"
+          }
+        ]
+      }
+    }
+  },
+  "readBroken": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"error\":\"metric_not_found\",\"message\":\"未找到可见的已认证指标\"}"
+          }
+        ]
+      }
+    }
+  },
+  "readHealthy": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"id\": \"mcatmcp.healthy\",\n  \"name\": \"healthy\",\n  \"display_name\": \"MCP验证 healthy\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"MCP验证词\"\n  ],\n  \"description\": \"MCP UAT 指标\",\n  \"binding\": {\n    \"status\": \"bound\",\n    \"connection\": \"demo-mysql\",\n    \"source\": \"dataforai.superstore_orders\",\n    \"measure_ref\": \"total_sales\"\n  }\n}"
+          }
+        ]
+      }
+    }
+  },
+  "alias": {
+    "httpStatus": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.healthy\",\n      \"display_name\": \"MCP验证 healthy\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCP验证词\"\n      ],\n      \"description\": \"MCP UAT 指标\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"dataforai.superstore_orders\",\n      \"measure_ref\": \"total_sales\"\n    },\n    {\n      \"id\": \"mcatmcp.text_only\",\n      \"display_name\": \"MCP验证 text_only\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"MCP验证词\"\n      ],\n      \"description\": \"MCP UAT 指标\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 2\n}"
+          }
+        ]
+      }
+    }
+  }
+}

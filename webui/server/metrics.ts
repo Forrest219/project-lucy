@@ -8,7 +8,7 @@ import {
 } from "../shared/metric-schema.js";
 import { actorIdFromRequest, requireOwnerForOps } from "./auth/guard.js";
 import { readCatalogYaml } from "./catalog-yaml-cache.js";
-import { checkMetricCatalogHealth, clearMetricChecksCache } from "./metric-checks.js";
+import { checkMetricCatalogHealth, clearMetricHealthCache } from "./metric-checks.js";
 import {
   bulkUpsertDraftMetrics,
   createMetric,
@@ -332,7 +332,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
         domainDisplayName: domain_display_name,
         actor: actorIdFromRequest(request)
       });
-      clearMetricChecksCache();
+      clearMetricHealthCache();
       return reply.status(201).send({ ok: true, data: { item } });
     } catch (error) {
       return sendMetricError(reply, error);
@@ -352,7 +352,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
         domainDisplayName: domain_display_name,
         actor: actorIdFromRequest(request)
       });
-      clearMetricChecksCache();
+      clearMetricHealthCache();
       return reply.send({ ok: true, data: { item } });
     } catch (error) {
       return sendMetricError(reply, error);
@@ -365,7 +365,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     try {
       const projectRoot = await resolveProjectRoot();
       const result = await deleteMetric(projectRoot, request.params.id);
-      clearMetricChecksCache();
+      clearMetricHealthCache();
       return reply.send({ ok: true, data: result });
     } catch (error) {
       return sendMetricError(reply, error);
@@ -427,10 +427,10 @@ export function registerMetricRoutes(app: FastifyInstance): void {
             previewToken: body.previewToken as string | undefined, requirePreviewToken: hasRows,
             contextFingerprint: body.contextFingerprint as string | undefined
           });
-          if (!dryRun) clearMetricChecksCache();
+          if (!dryRun) clearMetricHealthCache();
           return reply.send({ ok: true, data: result });
         } catch (error) {
-          if (error instanceof MetricStoreError && error.code === "METRIC_IMPORT_WRITE_FAILED") clearMetricChecksCache();
+          if (error instanceof MetricStoreError && error.code === "METRIC_IMPORT_WRITE_FAILED") clearMetricHealthCache();
           throw error;
         }
       } catch (error) {

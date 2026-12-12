@@ -183,6 +183,8 @@ const METADATA_TIER_TOOLS = new Set([
   "lucy_explain_query",
   "wiki_search",
   "wiki_read",
+  "metric_search",
+  "metric_get",
   "lucy_metric_search",
   "lucy_metric_read",
 ]);
