@@ -1,0 +1,172 @@
+{
+  "rows": [
+    {
+      "name": "codex-021-direct-baseline",
+      "durationMs": 24588,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-020-before-upgrade",
+      "durationMs": 23351,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-after-upgrade",
+      "durationMs": 27002,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-020-compatible-rollback",
+      "durationMs": 26888,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-independent-west",
+      "durationMs": 23703,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            450
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-independent-b",
+      "durationMs": 24871,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            900
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-return-independent-east",
+      "durationMs": 30405,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-discovery-directory-disabled",
+      "durationMs": 25432,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-corrupt-discovery",
+      "durationMs": 24242,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-skill-only-cold",
+      "durationMs": 24672,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-021-east-after-selected-west-removal",
+      "durationMs": 23497,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    }
+  ],
+  "state": "/private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-remediation-m6iF8a/state-codex",
+  "namespace": "/private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-remediation-m6iF8a/native-codex",
+  "naturalLanguageInstallation": "not covered by CLI installer harness"
+}

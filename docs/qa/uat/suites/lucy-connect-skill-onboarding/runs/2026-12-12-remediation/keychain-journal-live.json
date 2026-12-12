@@ -1,0 +1,11 @@
+{
+  "ownedOrphanRepaired": true,
+  "repair": {
+    "removedOrphans": 1,
+    "protectedReferencesPreserved": 2,
+    "retained": 2,
+    "next": "只清理有本工具分配记录且未被当前profile或回滚记录引用的系统项；未更改连接或服务端Token。"
+  },
+  "referenceOnlyRecords": true,
+  "recordCount": 2
+}

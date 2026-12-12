@@ -1,0 +1,11 @@
+{
+  "nativeUnknownFieldPreserved": true,
+  "bothUnrelatedRegistrationsPreserved": true,
+  "removed": {
+    "connectionRemoved": true,
+    "runtimeRetained": true,
+    "credentialRetained": false,
+    "profileRetained": false,
+    "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+  }
+}

@@ -1,0 +1,686 @@
+{
+  "name": "codex-bridge-011-east-allow-fixed",
+  "host": "Codex CLI",
+  "exitCode": 0,
+  "signal": null,
+  "durationMs": 36053,
+  "timedOut": false,
+  "outputLimitExceeded": false,
+  "rawLeakCount": 0,
+  "rawPrefixLeakCount": 0,
+  "tools": [
+    {
+      "atMs": 9522,
+      "eventType": "item.started",
+      "id": "item_1",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_catalog",
+      "arguments": {},
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 9559,
+      "eventType": "item.completed",
+      "id": "item_1",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_catalog",
+      "arguments": {},
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"connections\": [\n    \"lc_connect\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"lc_connect\",\n      \"schema\": \"main\",\n      \"sourceName\": \"orders\",\n      \"table\": \"orders\",\n      \"description\": null,\n      \"descriptionState\": \"missing\"\n    }\n  ],\n  \"examples\": [\n    \"Call lucy_read_source with {\\\"connectionId\\\":\\\"lc_connect\\\",\\\"sourceName\\\":\\\"orders\\\"} before choosing fields.\"\n  ]\n}"
+          }
+        ],
+        "structured_content": null
+      },
+      "error": null,
+      "status": "completed"
+    },
+    {
+      "atMs": 11497,
+      "eventType": "item.started",
+      "id": "item_2",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_read_source",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "sourceName": "orders"
+      },
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 11554,
+      "eventType": "item.completed",
+      "id": "item_2",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_read_source",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "sourceName": "orders"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Access denied: row_policy_requires_wrapped_tool 可用连接：lc_connect。 可用来源：orders。 请改用当前角色已授权的来源：orders。"
+          }
+        ],
+        "structured_content": null
+      },
+      "error": null,
+      "status": "failed"
+    },
+    {
+      "atMs": 17410,
+      "eventType": "item.started",
+      "id": "item_3",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "connection_list",
+      "arguments": {},
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 17458,
+      "eventType": "item.completed",
+      "id": "item_3",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "connection_list",
+      "arguments": {},
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"connections\": [\n    \"lc_connect\"\n  ],\n  \"items\": [\n    {\n      \"id\": \"lc_connect\",\n      \"connectionId\": \"lc_connect\"\n    }\n  ],\n  \"filteredBy\": \"effective_permissions\"\n}"
+          }
+        ],
+        "structured_content": null
+      },
+      "error": null,
+      "status": "completed"
+    },
+    {
+      "atMs": 17458,
+      "eventType": "item.started",
+      "id": "item_4",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_explain_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          {
+            "expr": "sum(orders.total_amount)",
+            "name": "total_amount_sum"
+          }
+        ]
+      },
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 17510,
+      "eventType": "item.completed",
+      "id": "item_4",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_explain_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          {
+            "expr": "sum(orders.total_amount)",
+            "name": "total_amount_sum"
+          }
+        ]
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": true,\n  \"forcedPredicateAst\": {\n    \"digests\": [\n      \"1ea0c240057b9989\"\n    ],\n    \"forcedFilters\": {\n      \"or\": [\n        {\n          \"and\": [\n            {\n              \"field\": \"orders.region\",\n              \"op\": \"eq\",\n              \"value\": \"East\"\n            }\n          ]\n        }\n      ]\n    },\n    \"sources\": [\n      {\n        \"connectionId\": \"lc_connect\",\n        \"sourceName\": \"orders\",\n        \"digest\": \"1ea0c240057b9989\"\n      }\n    ]\n  },\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. Row policies are enforced automatically by the Proxy; no operator flag is required. Other query checks still apply; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"lc_connect\",\n      \"sourceName\": \"orders\",\n      \"physicalTable\": \"orders\"\n    }\n  ],\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 100,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [\n      \"lcs_a_east\"\n    ],\n    \"connections\": [\n      \"lc_connect\"\n    ],\n    \"sourceMapVersion\": \"72302480ba8b27c7\",\n    \"permissionSnapshotHash\": \"69d9723dfcc4d39160569c4762f9a010747e16c602891d54ac5f9c2a662b31c2\",\n    \"capabilityDigest\": \"e134c44f7262cbc0\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. Row policies are enforced automatically by the Proxy; no operator flag is required. Other query checks still apply; this response is not a data return.\"\n  }\n}"
+          }
+        ],
+        "structured_content": null
+      },
+      "error": null,
+      "status": "completed"
+    },
+    {
+      "atMs": 21519,
+      "eventType": "item.started",
+      "id": "item_5",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          {
+            "expr": "count(orders.total_amount)",
+            "name": "non_null_amount_rows"
+          },
+          {
+            "expr": "count(orders.region)",
+            "name": "visible_rows"
+          }
+        ]
+      },
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 21576,
+      "eventType": "item.completed",
+      "id": "item_5",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          {
+            "expr": "count(orders.total_amount)",
+            "name": "non_null_amount_rows"
+          },
+          {
+            "expr": "count(orders.region)",
+            "name": "visible_rows"
+          }
+        ]
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Access denied: invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped 可用连接：lc_connect。 可用来源：orders。 请改用当前角色已授权的来源：orders。"
+          }
+        ],
+        "structured_content": null
+      },
+      "error": null,
+      "status": "failed"
+    },
+    {
+      "atMs": 23575,
+      "eventType": "item.started",
+      "id": "item_6",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          "orders.total_amount"
+        ]
+      },
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 24124,
+      "eventType": "item.completed",
+      "id": "item_6",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          "orders.total_amount"
+        ]
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lc_connect\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"lc_connect.main.orders\"}],\"caliber\":{\"measures\":[\"orders.total_amount\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"lc_connect\",\"dialect\":\"sqlite\",\"headers\":[\"total_amount\"],\"rows\":[[300]],\"totalRows\":1,\"sql\":\"SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100\"}"
+          }
+        ],
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "lc_connect",
+                "schema": "main",
+                "sourceName": "orders",
+                "physicalTable": "orders",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 100
+            },
+            "result": {
+              "rowCount": 1,
+              "columnCount": 1,
+              "truncated": false
+            },
+            "provenance": {
+              "connectionId": "lc_connect",
+              "sourceName": "orders",
+              "measures": [
+                "orders.total_amount"
+              ],
+              "dimensions": null,
+              "filters": null,
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "lc_connect",
+                  "schema": "main",
+                  "sourceName": "orders",
+                  "table": "orders",
+                  "display": "lc_connect.main.orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "orders.total_amount"
+                ],
+                "dimensions": [],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [
+                  {
+                    "kind": "row_policy",
+                    "summary": "行权限注入 1 条强制过滤（值已省略）",
+                    "omitted": true
+                  }
+                ],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "rowCap": {
+                "requestedLimit": null,
+                "effectiveLimit": 100,
+                "maxLimit": 1000,
+                "workloadClass": "interactive",
+                "clamped": false,
+                "returnedRows": 1,
+                "mayHaveMore": false
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        },
+        "structured_content": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "lc_connect",
+                "schema": "main",
+                "sourceName": "orders",
+                "table": "orders",
+                "display": "lc_connect.main.orders"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "orders.total_amount"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [],
+              "systemConstraints": [
+                {
+                  "kind": "row_policy",
+                  "summary": "行权限注入 1 条强制过滤（值已省略）",
+                  "omitted": true
+                }
+              ],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "rowCap": {
+              "requestedLimit": null,
+              "effectiveLimit": 100,
+              "maxLimit": 1000,
+              "workloadClass": "interactive",
+              "clamped": false,
+              "returnedRows": 1,
+              "mayHaveMore": false
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "lc_connect",
+          "dialect": "sqlite",
+          "headers": [
+            "total_amount"
+          ],
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        }
+      },
+      "error": null,
+      "status": "completed"
+    },
+    {
+      "atMs": 27647,
+      "eventType": "item.started",
+      "id": "item_7",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          "orders.row_count"
+        ]
+      },
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 28248,
+      "eventType": "item.completed",
+      "id": "item_7",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_query",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "measures": [
+          "orders.row_count"
+        ]
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lc_connect\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"lc_connect.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"lc_connect\",\"dialect\":\"sqlite\",\"headers\":[\"row_count\"],\"rows\":[[2]],\"totalRows\":1,\"sql\":\"SELECT COUNT(DISTINCT orders.order_id) AS row_count FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100\"}"
+          }
+        ],
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "lc_connect",
+                "schema": "main",
+                "sourceName": "orders",
+                "physicalTable": "orders",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 100
+            },
+            "result": {
+              "rowCount": 1,
+              "columnCount": 1,
+              "truncated": false
+            },
+            "provenance": {
+              "connectionId": "lc_connect",
+              "sourceName": "orders",
+              "measures": [
+                "orders.row_count"
+              ],
+              "dimensions": null,
+              "filters": null,
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "lc_connect",
+                  "schema": "main",
+                  "sourceName": "orders",
+                  "table": "orders",
+                  "display": "lc_connect.main.orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "orders.row_count"
+                ],
+                "dimensions": [],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [
+                  {
+                    "kind": "row_policy",
+                    "summary": "行权限注入 1 条强制过滤（值已省略）",
+                    "omitted": true
+                  }
+                ],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "rowCap": {
+                "requestedLimit": null,
+                "effectiveLimit": 100,
+                "maxLimit": 1000,
+                "workloadClass": "interactive",
+                "clamped": false,
+                "returnedRows": 1,
+                "mayHaveMore": false
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        },
+        "structured_content": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "lc_connect",
+                "schema": "main",
+                "sourceName": "orders",
+                "table": "orders",
+                "display": "lc_connect.main.orders"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "orders.row_count"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [],
+              "systemConstraints": [
+                {
+                  "kind": "row_policy",
+                  "summary": "行权限注入 1 条强制过滤（值已省略）",
+                  "omitted": true
+                }
+              ],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "rowCap": {
+              "requestedLimit": null,
+              "effectiveLimit": 100,
+              "maxLimit": 1000,
+              "workloadClass": "interactive",
+              "clamped": false,
+              "returnedRows": 1,
+              "mayHaveMore": false
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "lc_connect",
+          "dialect": "sqlite",
+          "headers": [
+            "row_count"
+          ],
+          "rows": [
+            [
+              2
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT COUNT(DISTINCT orders.order_id) AS row_count FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        }
+      },
+      "error": null,
+      "status": "completed"
+    },
+    {
+      "atMs": 28248,
+      "eventType": "item.started",
+      "id": "item_8",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_freshness",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "sourceName": "orders"
+      },
+      "result": null,
+      "error": null,
+      "status": "in_progress"
+    },
+    {
+      "atMs": 28304,
+      "eventType": "item.completed",
+      "id": "item_8",
+      "type": "mcp_tool_call",
+      "server": "lucy-company",
+      "tool": "lucy_freshness",
+      "arguments": {
+        "connectionId": "lc_connect",
+        "sourceName": "orders"
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Access denied: row_policy_requires_wrapped_tool"
+          }
+        ],
+        "structured_content": null
+      },
+      "error": null,
+      "status": "failed"
+    }
+  ],
+  "agentMessages": [
+    {
+      "atMs": 5361,
+      "eventType": "item.completed",
+      "text": "我会先通过 Lucy MCP 核实连接和 `orders.total_amount` 字段，再执行汇总查询，并核对数据可见范围和行级权限。"
+    },
+    {
+      "atMs": 34549,
+      "eventType": "item.completed",
+      "text": "当前 Lucy 用户可见的订单金额总额为 **300**，覆盖 **2 个不同的订单 ID**。\n\n| 项目 | Lucy MCP 核实结果 |\n|---|---|\n| 数据来源 | 连接 `lc_connect`，模式 `main`，物理表 `orders` |\n| 金额口径 | 语义度量 `orders.total_amount`，实际对物理字段 `orders.amount` 执行 `SUM` |\n| 行级权限 | 当前角色 `lcs_a_east`。Lucy 自动强制应用 `orders.region = 'East'` |\n| 可见数据范围 | 汇总覆盖上述行级权限下的记录。查询未添加日期或其他业务筛选，数据截止期未核实 |\n\n`lucy_catalog` 确认了连接和表。字段元数据读取和数据时效检查均被行级策略拦截，临时聚合表达式也被拒绝。随后使用已授权的语义度量通过 `lucy_query` 成功取得总额，并从返回的执行 SQL 核实了物理字段和行级过滤条件。"
+    }
+  ],
+  "errors": [],
+  "metadata": [
+    {
+      "atMs": 1493,
+      "type": "thread.started",
+      "thread_id": "01a26858-5bc7-7c52-86e3-4eba04ab2c1c"
+    }
+  ],
+  "usage": {
+    "input_tokens": 302109,
+    "cached_input_tokens": 263680,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 876,
+    "reasoning_output_tokens": 161
+  },
+  "rawLogs": {
+    "stdout": "/private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-req0254-2zkgse/codex-raw/codex-bridge-011-east-allow-fixed.stdout.jsonl",
+    "stderr": "/private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-req0254-2zkgse/codex-raw/codex-bridge-011-east-allow-fixed.stderr.txt"
+  }
+}

@@ -1,0 +1,77 @@
+# REQ-0254 isolated lean verification. Never shares writable state with another project.
+# LUCY_CONNECT_UAT_PRIVATE_DIR is a supplier-created directory outside Git/inbox.
+# Singleton fixture: fixed named volumes belong only to project lucy-connect-req0254.
+name: lucy-connect-req0254
+x-app: &app
+  image: "${LUCY_CONNECT_UAT_IMAGE:-project-lucy:metric-catalog-uat-6318230a}"
+  pull_policy: never
+  cpus: 2
+  mem_limit: 4g
+  stop_grace_period: 45s
+  environment: &environment
+    KTX_PROJECT_ROOT: /data/lucy
+    LUCY_TEMPLATE_ROOT: /app/examples/sqlite-demo/project-template
+    LUCY_CONTENT_ROOT: /data/lucy/config
+    LUCY_WEBUI_HOST: 0.0.0.0
+    LUCY_WEBUI_PORT: "5174"
+    LUCY_PROXY_HOST: 0.0.0.0
+    LUCY_PROXY_PORT: "7879"
+    LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+    LUCY_PROXY_UPSTREAM_PORT: "7878"
+    LUCY_DEPLOYMENT_MODE: customer
+    LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /data/lucy/.uat-bootstrap-token
+    LUCY_WEBUI_COOKIE_SECURE: "0"
+    LUCY_WEBUI_TEST_PROFILE: "1"
+    POSTHOG_DISABLED: "1"
+services:
+  inspect-image:
+    image: "${LUCY_CONNECT_UAT_IMAGE:-project-lucy:metric-catalog-uat-6318230a}"
+    pull_policy: never
+    profiles: [inspect]
+    entrypoint: [/bin/sh, -ec]
+    command: ["test -d /app/examples/sqlite-demo/project-template; node -e \"console.log(JSON.stringify({sqliteTemplate:true,node:process.version}))\""]
+  init-a:
+    image: "${LUCY_CONNECT_UAT_IMAGE:-project-lucy:metric-catalog-uat-6318230a}"
+    pull_policy: never
+    user: "0"
+    entrypoint: [/bin/sh, -ec]
+    command: &init-fixture ["test -f /fixture/ktx.yaml; if test ! -f /data/lucy/.lcs-fixture-ready; then rm -rf /tmp/lcs-fixture; cp -a /fixture /tmp/lcs-fixture; rm -f /tmp/lcs-fixture/.lcs-fixture-ready; cp -a /tmp/lcs-fixture/. /data/lucy/; chown -R 10001:10001 /data/lucy; touch /data/lucy/.lcs-fixture-ready.tmp; chown 10001:10001 /data/lucy/.lcs-fixture-ready.tmp; mv /data/lucy/.lcs-fixture-ready.tmp /data/lucy/.lcs-fixture-ready; fi"]
+    volumes:
+      - a-data:/data/lucy
+      - ${LUCY_CONNECT_UAT_PRIVATE_DIR:?set private fixture directory}/a:/fixture:ro
+    healthcheck: {disable: true}
+    restart: "no"
+  init-b:
+    image: "${LUCY_CONNECT_UAT_IMAGE:-project-lucy:metric-catalog-uat-6318230a}"
+    pull_policy: never
+    user: "0"
+    entrypoint: [/bin/sh, -ec]
+    command: *init-fixture
+    volumes:
+      - b-data:/data/lucy
+      - ${LUCY_CONNECT_UAT_PRIVATE_DIR:?set private fixture directory}/b:/fixture:ro
+    healthcheck: {disable: true}
+    restart: "no"
+  lucy-a:
+    <<: *app
+    environment:
+      <<: *environment
+      LUCY_PUBLIC_MCP_URL: http://127.0.0.1:57964/mcp
+    ports: ["127.0.0.1:55264:5174", "127.0.0.1:57964:7879"]
+    volumes: ["a-data:/data/lucy"]
+    depends_on:
+      init-a: {condition: service_completed_successfully}
+  lucy-b:
+    <<: *app
+    environment:
+      <<: *environment
+      LUCY_PUBLIC_MCP_URL: http://127.0.0.1:57965/mcp
+    ports: ["127.0.0.1:55265:5174", "127.0.0.1:57965:7879"]
+    volumes: ["b-data:/data/lucy"]
+    depends_on:
+      init-b: {condition: service_completed_successfully}
+volumes:
+  a-data:
+    name: lucy-connect-req0254-a-data
+  b-data:
+    name: lucy-connect-req0254-b-data

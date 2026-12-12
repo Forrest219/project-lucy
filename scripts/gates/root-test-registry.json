@@ -4,6 +4,16 @@
   "owner": "docs/specs/lucy-ci-restoration-spec.md v1.0 §4.1 (root test registry)",
   "entries": [
     {
+      "path": "scripts/client-skills/lucy-connect.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "temporary directories and synthetic credentials only; short-lived loopback HTTP servers; no Docker or user client configuration",
+      "command": "node --test scripts/client-skills/lucy-connect.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/audit-trust/__tests__/2026-10-19-r1-acceptance-matrix.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

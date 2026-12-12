@@ -1,0 +1,19 @@
+{
+  "signal": "SIGKILL",
+  "exitCode": null,
+  "observedState": "removal_requested",
+  "nativeConnectionAbsentAfterKill": true,
+  "systemCredentialPreservedBeforeResume": true,
+  "writeLockRepaired": true,
+  "resume": {
+    "connectionRemoved": true,
+    "runtimeRetained": true,
+    "credentialRetained": false,
+    "profileRetained": false,
+    "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+  },
+  "profileAbsent": true,
+  "systemCredentialRemoved": true,
+  "unrelatedRegistrationsPreserved": true,
+  "ownedPartialTemporaryRecordDidNotBlockRecovery": true
+}

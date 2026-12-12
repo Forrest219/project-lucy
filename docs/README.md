@@ -7,6 +7,7 @@
 - [Trace 0.43 开发交接与验收执行计划](plans/lucy-20261212-trace-development-handoff-plan.md)：v1.2保留原五条终审，0257补企业Agent数据消费元数据及SC11–13；本期无看板/报告渲染，CLI终稿仍待授权，最初43文件包与最新采集包顺序交接。
 - [0.43 trace 范围与并行开发安排](releases/v0.43.0-scope.md)：REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；当前活跃开发线仍为 0.42。
 
+- [Lucy 接入 Skill 与首次问数体验 Spec](specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md)：REQ-0254，S4.1 实现及CR已完成，待验；v0.42.0 升级目标；已执行授权修复、Claude Code协作及隔离Docker／两宿主复验；106项工程测试通过，完整UAT BLOCKED。[Plan](plans/lucy-20261212-lucy-connect-skill-onboarding-plan.md) · [UAT](qa/uat/suites/lucy-connect-skill-onboarding/suite.md)。
 - [MCP P0／P1 Spec 套件优化清单](reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)：v0.45.0 计划标签；29 组 Spec／Plan（6 组新建、23 组修订或增量关联），仅文档优化，未实现、未执行 UAT。
 
 - [系统运维与数据治理职责分授 Spec](specs/lucy-20261212-ops-duty-separation-spec.md)：REQ-0251，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-ops-duty-separation-plan.md)。

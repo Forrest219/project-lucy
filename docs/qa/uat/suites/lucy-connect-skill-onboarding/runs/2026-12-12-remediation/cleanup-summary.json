@@ -1,0 +1,111 @@
+{
+  "completed": true,
+  "results": [
+    {
+      "state": "state-host",
+      "profile": "beast",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-host",
+      "profile": "company",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-host",
+      "profile": "tty-success",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-host",
+      "profile": "west",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-host",
+      "remainingProfiles": 0,
+      "remainingCredentialRecords": 0,
+      "nativeOwnedConnectionsRemoved": true,
+      "unrelatedPreserved": true
+    },
+    {
+      "state": "state-codex",
+      "profile": "beast",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-codex",
+      "profile": "east",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-codex",
+      "remainingProfiles": 0,
+      "remainingCredentialRecords": 0,
+      "nativeOwnedConnectionsRemoved": true
+    },
+    {
+      "state": "state-codex-natural",
+      "profile": "natural",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-codex-natural",
+      "remainingProfiles": 0,
+      "remainingCredentialRecords": 0,
+      "nativeOwnedConnectionsRemoved": true
+    },
+    {
+      "state": "state-codex-natural-final",
+      "profile": "natural-final",
+      "connectionRemoved": true,
+      "runtimeRetained": true,
+      "credentialRetained": false,
+      "profileRetained": false,
+      "next": "仅移除了本接入配置；其他连接与服务端 Token 保留。共享运行文件留存，避免破坏其他连接引用。"
+    },
+    {
+      "state": "state-codex-natural-final",
+      "remainingProfiles": 0,
+      "remainingCredentialRecords": 0,
+      "nativeOwnedConnectionsRemoved": true
+    }
+  ],
+  "composeProject": "lucy-connect-req0254",
+  "composeDown": true,
+  "remainingComposeContainers": 0,
+  "namedVolumesPreserved": [
+    "lucy-connect-req0254-a-data",
+    "lucy-connect-req0254-b-data"
+  ],
+  "keychainServiceItemsRemaining": 0,
+  "otherProjectsNotManaged": true
+}

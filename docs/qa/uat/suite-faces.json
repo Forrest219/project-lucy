@@ -1395,6 +1395,14 @@
       "mip": {
         "status": "linked"
       }
+    },
+    "UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING": {
+      "dir": "lucy-connect-skill-onboarding",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "strict"
     }
   }
 }
