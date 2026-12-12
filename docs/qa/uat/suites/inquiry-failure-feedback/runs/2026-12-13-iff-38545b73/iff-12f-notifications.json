@@ -1,0 +1,15 @@
+{
+  "notification": {
+    "status": 202,
+    "contentType": "text/plain; charset=UTF-8",
+    "body": ""
+  },
+  "sseGet": {
+    "aborted": true,
+    "error": "AbortError: The operation was aborted."
+  },
+  "disconnected": {
+    "aborted": true,
+    "error": "AbortError: This operation was aborted"
+  }
+}

@@ -97,13 +97,14 @@ IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方�
 | IFF-09B 响应体超限 | PASS（HTTP 502、`RESPONSE_TOO_LARGE`、category=unsupported、中文替代建议） | [iff-09-read-source.json](iff-09-read-source.json) |
 | IFF-10 注入 | PASS（SQL/路径/主机/凭据/堆栈/指令注入全部被替换；公开载荷无泄漏） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
 | IFF-11C/D 恢复冲突与非对象 data | PASS（冲突恢复保守中文；data 数组替换为安全空数组；机器码/恢复字段保留） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
-| IFF-12B/D 传输与投影失败 | PASS（可解码 SSE 错误归一为 JSON 且反馈一致；投影失败固定中文兜底；无 CL/TE 冲突） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
+| IFF-12B–F 传输与投影失败 | PASS（可解码 SSE 错误归一 JSON、CL 正确、投影失败中文兜底；通知 202 空体；SSE GET/断开请求干净中止） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) · [iff-12f-notifications.json](iff-12f-notifications.json) |
 | IFF-15A 容量恢复 | PASS WITH FINDING：6 个真实 kscc 并发跑次中 5 个直接 golden；1 个命中 `active=1/max=1`、按 `retry_after_ms=1000` 重试后仍失败并交出追踪编号；另 1 个恢复 golden。宿主确实消费了容量反馈 | [iff-15a-burst/](iff-15a-burst/) |
 | IFF-15B 权限拒绝 | PASS WITH FINDING：停用 QA Agent 后 kscc initialize 被拒，宿主中文说明“无可用 Lucy 入口”、不编造数字；未见未授权数据 | [iff-15b-permission.json](iff-15b-permission.json) |
 | IFF-15C 部分成功 | PASS：字符串度量查询返回 1,459,476.0953 并保留来源；不存在度量返回中文原因/影响/追踪编号，成功值未丢 | [iff-15c-partial.json](iff-15c-partial.json) |
-| IFF-14B 动态指引失败回退 | NOT RUN：`LUCY_ENABLE_INSTRUCTIONS_INJECTION=false` 是 kill-switch（绕过注入），不是动态指引失败回退；该跑次 instructions 为空属预期。真正的 fallback 需强制 `decideInitializeInstructions` 失败后再测 | [iff-14b-fallback.json](iff-14b-fallback.json) |
-| IFF-02D／12F／13C／14B | 仍 NOT RUN：02D 权限编译不可用未构造；12F 通知/长流/已断开未执行；13C 数据列名/值含 error 未构造；14B 动态指引失败回退未构造 | — |
-| IFF-16 出口清单 | PASS：逐行核对完成，未说明漏项；必做仍缺 02D／12F／13C／14B | [iff-16-exit-checklist.md](iff-16-exit-checklist.md) |
+| IFF-14B 动态指引失败回退 | PASS（上游 initialize 传输故障→本地协议回退；14,203 字符基础指引含 feedback/部分成功/未知状态，不要求 Skill） | [iff-14b-fallback.json](iff-14b-fallback.json) |
+| IFF-02D 权限编译不可用 | BLOCKED：新增不存在表/角色 selector 未触发 `source_map_compile_failed`，tools/list 仍正常；需真正的 source-map 编译故障注入 | [iff-02d-compile-failure.json](iff-02d-compile-failure.json) |
+| IFF-13C 数据列名/值含 error | BLOCKED：KTX 直连 SQL 可查 `error_probe`，但 Lucy 的目录/source map 未暴露该源（catalog 仍 3 源）；需刷新连接目录或换用已暴露源 | [iff-13c-error-literal.json](iff-13c-error-literal.json) |
+| IFF-16 出口清单 | PASS：逐行核对完成，未说明漏项；必做仍缺 02D／13C | [iff-16-exit-checklist.md](iff-16-exit-checklist.md) |
 
 **KTX 互操作 Finding**：`lucy_query.measures` 使用字符串
 `"superstore_orders.total_sales"` 成功；使用对象

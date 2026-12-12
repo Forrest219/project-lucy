@@ -1,0 +1,22 @@
+{
+  "errorColumn": {
+    "http": 200,
+    "isError": true,
+    "golden": false,
+    "hasErrorLiteral": false,
+    "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "errorValue": {
+    "http": 200,
+    "isError": true,
+    "golden": false,
+    "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "readSource": {
+    "http": 200,
+    "isError": true,
+    "hasErrorLiteral": false,
+    "hasAmount": false,
+    "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  }
+}
