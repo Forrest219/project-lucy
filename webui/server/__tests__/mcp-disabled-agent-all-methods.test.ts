@@ -141,11 +141,27 @@ describe("MCP disabled Agent is rejected on all methods (T0A-3 / V-02)", () => {
     expect(res.status).toBe(403);
     expect(res.text).not.toContain(CANARY);
     expect(res.text).not.toContain("restricted-sop");
-    expect(JSON.parse(res.text)).toEqual({
+    const body = JSON.parse(res.text);
+    expect(body).toMatchObject({
       jsonrpc: "2.0",
       id: `id-${method}`,
-      error: { code: -32003, message: "Access denied: agent_disabled" },
+      error: {
+        code: -32003,
+        data: {
+          reason: "agent_disabled",
+          feedback: {
+            version: 1,
+            category: "authorization",
+            userMessage: "当前身份不具备完成本次问询所需的访问权限。",
+            impact: "本次问询受影响的部分未返回数据结果。",
+            userAction:
+              "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+          }
+        }
+      }
     });
+    expect(body.error.message).toContain("当前身份不具备完成本次问询所需的访问权限。");
+    expect(body.error.message).not.toContain("Access denied");
     expect(upstreamHits).toBe(0);
   });
 
@@ -156,11 +172,27 @@ describe("MCP disabled Agent is rejected on all methods (T0A-3 / V-02)", () => {
         headers: { authorization: `Bearer ${TOKEN}` },
       });
       expect(res.status).toBe(403);
-      expect(JSON.parse(await res.text())).toEqual({
+      const body = JSON.parse(await res.text());
+      expect(body).toMatchObject({
         jsonrpc: "2.0",
         id: null,
-        error: { code: -32003, message: "Access denied: agent_disabled" },
+        error: {
+          code: -32003,
+          data: {
+            reason: "agent_disabled",
+            feedback: {
+              version: 1,
+              category: "authorization",
+              userMessage: "当前身份不具备完成本次问询所需的访问权限。",
+              impact: "本次问询受影响的部分未返回数据结果。",
+              userAction:
+                "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+            }
+          }
+        }
       });
+      expect(body.error.message).toContain("当前身份不具备完成本次问询所需的访问权限。");
+      expect(body.error.message).not.toContain("Access denied");
     }
     expect(upstreamHits).toBe(0);
   });

@@ -242,7 +242,8 @@ describe("P0 — upstream transport failures are surfaced as JSON-RPC and audite
       expect(res.status).toBe(200);
       expect(String(res.headers.get("content-type"))).toContain("application/json");
       const body = await res.json() as { error?: { message?: string; data?: Record<string, unknown> } };
-      expect(body.error?.message).toBe("KTX upstream rejected the request");
+      expect(body.error?.message).toMatch(/[一-龥]/);
+      expect(body.error?.data?.feedback).toMatchObject({ version: 1, category: "availability" });
       expect(body.error?.data?.reason).toBe("upstream_session_required");
       expect(body.error?.data?.upstreamStatus).toBe(400);
       // Raw upstream text stays in the audit trail, not in the client response.

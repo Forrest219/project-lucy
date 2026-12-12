@@ -874,7 +874,7 @@ defaults:
       const result = await call(WIKI_TOKEN, { token: "whatever" });
       expect(result.status).toBe(200);
       // 该角色没有这个工具 → 调用不可达（不得声明成功）。
-      expect(result.body).toContain("Access denied");
+      expect(JSON.parse(result.body)).toMatchObject({ result: { isError: true, data: { feedback: { category: "authorization" } } } });
       expect(result.body).not.toContain("\"declared\":true");
     });
   });

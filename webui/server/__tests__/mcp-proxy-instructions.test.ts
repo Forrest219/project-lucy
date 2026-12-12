@@ -427,10 +427,9 @@ caliber:
     }
   });
 
-  it("falls back to pass-through (200 + original body) when upstream body is malformed JSON, NOT -32003", async () => {
-    // This is the core fail-open guarantee. tools/list returns -32003 on filter
-    // failure; initialize MUST NOT — pass the original bytes through so the
-    // client can still complete the MCP handshake.
+  it("returns a safe correlated failure for malformed initialize while preserving HTTP 200", async () => {
+    // REQ-0259: malformed diagnostic bytes cannot establish a valid handshake.
+    // Keep the status/id, explain the unknown failure safely, and allow later retry.
     const malformedBody = "this is not json {{ broken";
     const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
       await readRequestBody(req);
@@ -446,7 +445,8 @@ caliber:
       });
       expect(res.status).toBe(200);
       const text = await res.text();
-      expect(text).toBe(malformedBody);
+      expect(text).not.toContain(malformedBody);
+      expect(JSON.parse(text)).toMatchObject({ jsonrpc: "2.0", id: "init-malformed", error: { code: -32603, data: { feedback: { version: 1, category: "unknown" } } } });
       expect(text).not.toContain("tools/list filtering failed");
       expect(text).not.toContain('"code":-32003');
     } finally {
@@ -1124,12 +1124,44 @@ roles:
     expect(basic).not.toContain("lucy_begin_question");
     expect(basic).toContain("lucy_continue_question");
     expect(basic).toContain("## Tool Discovery");
+    // REQ-0259 D3：进程内预装载的兜底指引同样含「失败反馈消费规则」。
+    expect(basic).toContain("carries `feedback`");
     const { readFile } = await import("node:fs/promises");
     const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
     expect(md).toContain("## 工具发现");
     expect(md).toContain("lucy_skill_search");
     expect(md).toContain("question_budget_exhausted");
     expect(md).toContain("tools/list");
+  });
+
+  // REQ-0259 D3／SC-09 —— 失败反馈消费规则：md 事实源与静态核心镜像写同一命题，
+  // 动态指引与基础（兜底）指引共用同一份镜像；不得引入强制工具调用。
+  it("REQ-0259 D3：md 事实源与静态核心镜像写同一命题（`feedback` 失败反馈消费规则）", async () => {
+    const mcp = await import("../proxy/mcp-proxy");
+    const core = mcp.staticCoreRuleLines({
+      catalogTool: "`lucy_catalog`",
+      questionReportingLines: [],
+      budgetExhaustedLine: ""
+    }).join("\n");
+    const basic = mcp.buildBasicInstructions();
+    const { readFile } = await import("node:fs/promises");
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+
+    // 静态核心镜像（动态指引与基础指引共用同一份）。
+    expect(core).toContain("carries `feedback`");
+    expect(core).toContain("`userMessage` / `impact` / `userAction`");
+    expect(core).toContain("never invent a failure cause");
+    expect(core).toContain("stay authoritative");
+    // 兜底（进程内预装载）路径同样下发。
+    expect(basic).toContain("carries `feedback`");
+    // md 事实源写同一命题。
+    expect(md).toContain("带 `feedback`");
+    expect(md).toContain("`userMessage`／`impact`／`userAction`");
+    expect(md).toContain("不要自行猜测失败原因");
+    expect(md).toContain("以后两者为准");
+    // 不得引入强制工具调用。
+    expect(core).not.toContain("must call `lucy_explain_query`");
+    expect(md).not.toContain("必须调用 `lucy_explain_query`");
   });
 
   it("REQ-0147 D6／SC-06：staticCoreRuleLines 与 md 事实源写同一命题，删去取数前 entity_details 例外", async () => {
@@ -1345,6 +1377,9 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       expect(text).toContain("question_budget_exhausted");
       expect(text).toContain("source_ambiguity_gate");
       expect(text).toContain("answer_verifiability");
+      // REQ-0259 D3：动态指引同样下发「失败反馈消费规则」（静态核心镜像）。
+      expect(text).toContain("carries `feedback`");
+      expect(text).toContain("never invent a failure cause");
       expect(skillBodyReads.listed).toBeGreaterThan(0); // 既有角色化 Skill 名单只列目录
       await expectNoHandshakeContextReads("b1-full", upstreamMethods);
       await saveB1Snapshot("full-dynamic", text);
@@ -1363,6 +1398,8 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
     try {
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-empty"));
       expect(text).toContain("Lucy 数据问答基础指导");
+      // REQ-0259 D3：md 事实源回退路径同样下发「失败反馈消费规则」。
+      expect(text).toContain("带 `feedback`");
       expect(text).not.toContain("## Visible Scope");
       expect(text).not.toContain(SOURCE_LINE);
       expectContextAdoptionZh(text);

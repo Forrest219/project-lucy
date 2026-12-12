@@ -218,7 +218,8 @@ describe("REQ-0218 T08 — 上游体限额早退审计", () => {
       };
       expect(body.result?.isError).toBe(true);
       expect(body.result?.data?.reason).toBe("response_too_large");
-      expect(body.result?.content?.[0]?.text).toContain("response_too_large");
+      expect(body.result?.content?.[0]?.text).toMatch(/[一-龥]/);
+      expect(body.result?.data?.feedback).toMatchObject({ category: "unsupported" });
 
       const row = await waitForRow(requestId);
       expect(row.outcome).toBe("error");

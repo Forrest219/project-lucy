@@ -344,7 +344,7 @@ defaults:
         name: "lucy_read_source",
         arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_people" }
       });
-      expect(denied).toContain("Access denied");
+      expect(JSON.parse(denied)).toMatchObject({ result: { isError: true, data: { feedback: { category: "authorization" } } } });
       expect(budget.questionBudget.snapshotScope(scopeKey)?.calls ?? 0).toBe(0);
       expect(budget.questionBudget.snapshotScope(scopeKey)?.metaCalls ?? 0).toBe(0);
       expect(budget.questionBudget.snapshotScope(scopeKey)?.busyMs ?? 0).toBe(0);

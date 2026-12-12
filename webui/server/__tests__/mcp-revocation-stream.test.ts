@@ -180,7 +180,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
     }
     proxy = undefined;
     upstream = undefined;
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   type OpenedStream = {

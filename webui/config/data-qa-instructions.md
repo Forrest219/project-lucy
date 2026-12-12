@@ -127,4 +127,5 @@
 - 数据可用周期或 freshness；若工具结果含 `answer_verifiability.cutoff`，按其中披露复述（含 `not_checked`）。
 - 查询失败时明确报告失败，不给数值结论。
 - `lucy_query` 失败且带 `recovery` 时：`fix_input` 改正请求；`handoff` 把 `traceId` 交给 `owner`，处理后再用原请求重试；`retry_same_request` 可以现在重试。`executionStatus=unknown` 表示请求已发出但结果未确认，不得当成已完成。`definition_or_generation_unavailable` 不能解释成内部故障已经分开。
+- 失败返回体里可能带 `feedback`：这是服务端给出的失败解释，`category` 区分认证／授权／输入／治理／预算／容量／可用性／不支持／未知，`userMessage`／`impact`／`userAction` 分别说明原因、影响与下一步。先读 `feedback` 再决定是否重试，不要自行猜测失败原因，也不要改写 `category`；`feedback` 与既有 `recovery`、结构化 `next_step` 冲突时，以后两者为准。最终用用户的语言说明原因、影响和下一步，不只回显英文或代码；继续交付已验证且仍获授权的部分结果，执行状态未知时如实说明尚未确认，不增加工具调用、Skill 或 WebUI 前置。
 - 多子问题必须逐项给状态；部分可回答时也要交付最终回复。

@@ -216,11 +216,26 @@ describe("MCP admission gate (T04-1)", () => {
       const res = await rpc(method, params, tokens.disabled);
       expect(res.status).toBe(403);
       expect(res.text).not.toContain(CANARY);
-      expect(res.json).toEqual({
+      expect(res.json).toMatchObject({
         jsonrpc: "2.0",
         id: `id-${method}`,
-        error: { code: -32003, message: "Access denied: agent_disabled" },
+        error: {
+          code: -32003,
+          data: {
+            reason: "agent_disabled",
+            feedback: {
+              version: 1,
+              category: "authorization",
+              userMessage: "当前身份不具备完成本次问询所需的访问权限。",
+              impact: "本次问询受影响的部分未返回数据结果。",
+              userAction:
+                "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+            }
+          }
+        }
       });
+      expect(res.json?.error?.message).toContain("当前身份不具备完成本次问询所需的访问权限。");
+      expect(res.json?.error?.message).not.toContain("Access denied");
       expect(hits).toHaveLength(0);
     });
 
@@ -235,7 +250,18 @@ describe("MCP admission gate (T04-1)", () => {
       for (const method of ["GET", "DELETE"]) {
         const res = await send("/mcp", { method, token: tokens.disabled });
         expect(res.status).toBe(403);
-        expect(res.json?.error?.message).toBe("Access denied: agent_disabled");
+        expect(res.json?.error?.code).toBe(-32003);
+        expect(res.json?.error?.data?.reason).toBe("agent_disabled");
+        expect(res.json?.error?.data?.feedback).toMatchObject({
+          version: 1,
+          category: "authorization",
+          userMessage: "当前身份不具备完成本次问询所需的访问权限。",
+          impact: "本次问询受影响的部分未返回数据结果。",
+          userAction:
+            "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        });
+        expect(res.json?.error?.message).toContain("当前身份不具备完成本次问询所需的访问权限。");
+        expect(res.json?.error?.message).not.toContain("Access denied");
       }
       expect(hits).toHaveLength(0);
     });
@@ -245,7 +271,17 @@ describe("MCP admission gate (T04-1)", () => {
         for (const [method, params] of METHODS) {
           const res = await rpc(method, params, token);
           expect(res.status).toBe(403);
-          expect(res.json?.error).toEqual({ code: -32003, message: "Access denied: role_resolution_failed" });
+          expect(res.json?.error?.code).toBe(-32003);
+          expect(res.json?.error?.data?.reason).toBe("role_resolution_failed");
+          expect(res.json?.error?.data?.feedback).toMatchObject({
+            version: 1,
+            category: "governance",
+            userMessage: "本次问询涉及的口径或数据目录配置需要确认。",
+            impact: "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+            userAction: "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。"
+          });
+          expect(res.json?.error?.message).toContain("本次问询涉及的口径或数据目录配置需要确认。");
+          expect(res.json?.error?.message).not.toContain("Access denied");
         }
         expect((await send("/mcp", { method: "GET", token })).status).toBe(403);
       }
@@ -431,7 +467,18 @@ describe("MCP admission gate (T04-1)", () => {
       for (const origin of ["https://evil.example.com", "null", "not a url"]) {
         const res = await send("/mcp", { body, headers: { origin } });
         expect(res.status).toBe(403);
-        expect(res.json?.error?.message).toBe("Access denied: origin_not_allowed");
+        expect(res.json?.error?.code).toBe(-32003);
+        expect(res.json?.error?.data?.reason).toBe("origin_not_allowed");
+        expect(res.json?.error?.data?.feedback).toMatchObject({
+          version: 1,
+          category: "authorization",
+          userMessage: "当前身份不具备完成本次问询所需的访问权限。",
+          impact: "本次问询受影响的部分未返回数据结果。",
+          userAction:
+            "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        });
+        expect(res.json?.error?.message).toContain("当前身份不具备完成本次问询所需的访问权限。");
+        expect(res.json?.error?.message).not.toContain("Access denied");
         const get = await send("/mcp", { method: "GET", headers: { origin } });
         expect(get.status).toBe(403);
       }
