@@ -108,8 +108,8 @@ export function toCall({ id, tool, args, resultText, offline, caseId, seq, inher
     attempt: 1,
     tool,
     dependency: inferDependency(tool, args),
-    sentMs: sentMs ?? seq * 1_000,
-    clientDoneMs: clientDoneMs ?? (sentMs ?? seq * 1_000) + 500,
+    sentMs: sentMs ?? (offline ? seq * 1_000 : null),
+    clientDoneMs: clientDoneMs ?? (offline ? (sentMs ?? seq * 1_000) + 500 : null),
     httpStatus: 200
   };
   // skill_read 的 key 常为随机名：若本轨迹内最近的 skill 查找已定位目标依赖，则继承之。
@@ -141,22 +141,54 @@ export function toCall({ id, tool, args, resultText, offline, caseId, seq, inher
 /** 解析一份 claude 兼容 stream-jsonl 为单题 journey（calls＋answer{text}＋prompt）；lineTs 提供真实单调毫秒。 */
 export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = [] } = {}) {
   const lines = String(text).split("\n").filter(Boolean);
-  const base = lineTs.length ? lineTs[0] : 0;
+  // Online line timestamps already measure submit → event. Rebasing to the
+  // first output would erase host startup time from first-correct-result latency.
+  const base = offline && lineTs.length ? lineTs[0] : 0;
   const relTs = (i) => (lineTs[i] != null ? Math.max(0, Math.round(lineTs[i] - base)) : null);
   const useById = new Map();
   const order = [];
   const calls = [];
   let answer = "";
+  let answerMs = null;
+  const nativeMcpBypass = [];
   let lastSkillDependency = undefined;
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const line = lines[lineIndex];
     let event;
     try { event = JSON.parse(line); } catch { continue; }
+    const item = event.item;
+    // KSXC/Codex --json uses item lifecycle events, not Claude message.content.
+    // Keep the actual started timestamp; completion alone cannot prove duration.
+    if (item?.type === "mcp_tool_call" && ["item.started", "item.completed"].includes(event.type)) {
+      const id = item.id;
+      const tool = stripToolPrefix(item.tool ?? item.name);
+      const args = item.arguments ?? item.input ?? {};
+      if (event.type === "item.started" && id) {
+        useById.set(id, { id, tool, args, sentTs: relTs(lineIndex) });
+        order.push(id);
+      } else if (event.type === "item.completed") {
+        const started = useById.get(id);
+        const use = { id, tool: tool || started?.tool, args: item.arguments ?? item.input ?? started?.args ?? {}, sentTs: started?.sentTs ?? null };
+        if (!order.includes(id)) order.push(id);
+        const result = item.result;
+        const text = Array.isArray(result?.content) ? result.content.map((c) => c.text ?? "").join("\n")
+          : typeof result === "string" ? result : result?.text ?? JSON.stringify(result ?? "");
+        const call = toCall({ id: use.id, tool: use.tool, args: use.args, resultText: text, offline, caseId,
+          seq: order.indexOf(id) + 1, inheritedSkillDependency: lastSkillDependency,
+          sentMs: use.sentTs, clientDoneMs: relTs(lineIndex) });
+        if (item.status === "failed" || item.error || result?.isError) { call.rpcError = "tool_result_error"; call.httpStatus = null; }
+        calls.push(call);
+        if (/skill/.test(call.tool) && call.dependency && call.dependency !== "skill:unknown") lastSkillDependency = call.dependency;
+      }
+    }
+    if (event.type === "item.completed" && item?.type === "agent_message") { answer = String(item.text ?? ""); answerMs = relTs(lineIndex); }
+    if (event.type === "item.completed" && ["command_execution", "file_change"].includes(item?.type)) nativeMcpBypass.push(item.type);
     const content = event.message?.content;
     if (Array.isArray(content)) {
       for (const block of content) {
         if (block.type === "tool_use") {
           const tool = stripToolPrefix(block.name);
+          if (["Bash", "Read", "Write", "Edit", "Glob", "Grep"].includes(tool)) nativeMcpBypass.push(tool);
           const args = block.input ?? {};
           const dependency = resolveSkillDependency(tool, inferDependency(tool, args), lastSkillDependency);
           if (/skill/.test(tool) && dependency && dependency !== "skill:unknown") lastSkillDependency = dependency;
@@ -183,7 +215,10 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
         }
       }
     }
-    if (event.type === "result") answer = String(event.result ?? answer);
+    if (event.type === "result") {
+      answer = String(event.result ?? answer);
+      answerMs = relTs(lineIndex);
+    }
   }
   const attemptCursor = new Map();
   for (const call of calls) {
@@ -198,11 +233,12 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
     prompt: CASE_PROMPTS[caseId] ?? "",
     answer: { text: answer },
     timing: {
-      submitMs: 0,
+      submitMs: offline || lineTs.length ? 0 : null,
       firstCorrectQueryMs: calls.find((c) => c.tool === "lucy_query" && c.result?.sqlValue != null && callOkLocal(c))?.clientDoneMs ?? null,
-      finalAnswerMs: lineTs.length ? relTs(lines.length - 1) ?? (order.length + 1) * 1_000 : (order.length + 1) * 1_000
+      finalAnswerMs: lineTs.length ? answerMs : offline ? (order.length + 1) * 1_000 : null
     },
     calls,
+    nativeMcpBypass,
     offlineReplay: offline
   };
 }
@@ -266,41 +302,52 @@ function reconcileCalls(calls, { container, agentId, windowStart, windowEnd, ev 
   return { matched, unmatched };
 }
 
-async function runCaseOnce({ adapter, binaryPath, prepared, question, workDir, token, timeoutMs, outFile }) {
+export async function runCaseOnce({ adapter, binaryPath, prepared, question, workDir, token, timeoutMs, outFile }) {
   const invocation = adapter.buildInvocation({ binaryPath, question, workDir, prepared, env: process.env });
   const extraEnv = {};
   for (const [key, value] of Object.entries(invocation.env ?? {})) {
     if (value !== "" && value != null) extraEnv[key] = value;
   }
-  const child = spawn(invocation.command, invocation.args, { cwd: invocation.cwd, env: { ...process.env, ...extraEnv, LUCY_E2E_TOKEN: token } });
+  const start = performance.now();
+  // The prompt is in argv; an open pipe on stdin leaves noninteractive CLIs
+  // waiting for additional input. /dev/null provides EOF without EPIPE races.
+  const child = spawn(invocation.command, invocation.args, { cwd: invocation.cwd, env: { ...process.env, ...extraEnv, LUCY_E2E_TOKEN: token }, stdio: ["ignore", "pipe", "pipe"] });
   const lineTs = [];
   const lines = [];
   let stderrTail = "";
-  const start = performance.now();
   let timedOut = false;
+  let exitCode = null;
+  let signal = null;
+  let spawnError = false;
   const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs);
   await new Promise((resolve) => {
     let buffer = "";
+    let bufferReceivedMs = null;
     child.stdout.on("data", (chunk) => {
+      bufferReceivedMs = Math.round(performance.now() - start);
       buffer += String(chunk);
       let at;
       while ((at = buffer.indexOf("\n")) >= 0) {
         const line = buffer.slice(0, at);
         buffer = buffer.slice(at + 1);
         if (!line.trim()) continue;
-        lineTs.push(Math.round(performance.now() - start));
+        lineTs.push(bufferReceivedMs);
         lines.push(line);
       }
     });
     // 必须持续消费 stderr，否则大输出会填满管道导致子进程阻塞（ksxc 会写大量提示）。
     child.stderr.on("data", (chunk) => { stderrTail = (stderrTail + String(chunk)).slice(-80_000); });
-    child.on("close", () => { clearTimeout(timer); resolve(); });
-    child.on("error", () => { clearTimeout(timer); resolve(); });
+    child.on("close", (code, reason) => {
+      exitCode = code; signal = reason;
+      if (buffer.trim()) { lineTs.push(bufferReceivedMs); lines.push(buffer); }
+      clearTimeout(timer); resolve();
+    });
+    child.on("error", () => { spawnError = true; clearTimeout(timer); resolve(); });
   });
   const stdout = `${lines.join("\n")}\n`;
   if (outFile) writeFileSync(outFile, stdout);
   if (outFile) writeFileSync(`${outFile.replace(/\.jsonl$/, "")}.stderr.log`, stderrTail);
-  return { stdout, lineTs, wallMs: Math.round(performance.now() - start), timedOut, stdoutLines: lines.length };
+  return { stdout, lineTs, wallMs: Math.round(performance.now() - start), timedOut, exitCode, signal, spawnError, stdoutLines: lines.length };
 }
 
 async function runMain(argv) {
@@ -365,7 +412,7 @@ async function runMain(argv) {
     });
     const windowEnd = new Date().toISOString();
     const journey = parseStreamJsonl(capture.stdout, { caseId, host, offline: false, lineTs: capture.lineTs });
-    journey.timing.finalAnswerMs = capture.wallMs;
+    journey.capture = { timedOut: capture.timedOut, exitCode: capture.exitCode, signal: capture.signal, spawnError: capture.spawnError, processWallMs: capture.wallMs };
     const recon = reconcileCalls(journey.calls, { container, agentId: ev?.ids?.agent ?? "", windowStart, windowEnd, ev });
     windows.push({ caseId, start: windowStart, end: windowEnd, matched: recon.matched, unmatched: recon.unmatched, timedOut: capture.timedOut, stdoutLines: capture.stdoutLines });
     journeys.push(journey);
