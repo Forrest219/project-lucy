@@ -1,0 +1,9 @@
+{
+  "http": 200,
+  "contentType": "text/event-stream",
+  "hasInstructions": true,
+  "length": 0,
+  "mentionsFeedback": false,
+  "mentionsSkill": false,
+  "head": ""
+}

@@ -90,13 +90,19 @@ IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方�
 | 用例 | 结果 | 证据 |
 |---|---|---|
 | IFF-06B 硬停止 | PASS（`continuable:false`、`next_step.mode=new_question`、中文预算说明、部分结果保留） | [iff-06b-hard-stop.json](iff-06b-hard-stop.json) |
+| IFF-05A/B 配置未就绪／归因不足 | PASS（`answer_verifiability_assemble_failed`→governance；malformed→unknown；均中文、不冒充权限；恢复真实 KTX 后 golden） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
+| IFF-07B 源熔断 | PASS（连续 5 次 `upstream_unavailable` 后 `source_circuit_open`，`retryAfterMs≈14957`；冷却后 golden） | [iff-07b-circuit.json](iff-07b-circuit.json) · [iff-07b-recovered.json](iff-07b-recovered.json) |
+| IFF-08C/D/E 坏包/未登记码/受控故障 | PASS（malformed→unknown；`-424242` 原码保留；受控故障安全兜底；均无外部原文泄漏） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
+| IFF-09A 取全不支持 | PASS（`detail_take_all_unsupported`→category=unsupported、中文原因/影响/下一步；产品提交 `0d5c51f8`＋`d04dfbda`） | [iff-09-read-source.json](iff-09-read-source.json) |
 | IFF-09B 响应体超限 | PASS（HTTP 502、`RESPONSE_TOO_LARGE`、category=unsupported、中文替代建议） | [iff-09-read-source.json](iff-09-read-source.json) |
-| IFF-09A 取全不支持 | **FAIL/FINDING**：受控上游返回 `detail_take_all_unsupported`，端到端仍为 unknown；已补安全 reason 白名单（产品提交 `0d5c51f8`），但该路径未把 reason 送入反馈上下文 | [iff-09-read-source.json](iff-09-read-source.json) |
+| IFF-10 注入 | PASS（SQL/路径/主机/凭据/堆栈/指令注入全部被替换；公开载荷无泄漏） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
+| IFF-11C/D 恢复冲突与非对象 data | PASS（冲突恢复保守中文；data 数组替换为安全空数组；机器码/恢复字段保留） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
+| IFF-12B/D 传输与投影失败 | PASS（可解码 SSE 错误归一为 JSON 且反馈一致；投影失败固定中文兜底；无 CL/TE 冲突） | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
 | IFF-15A 容量恢复 | PASS WITH FINDING：6 个真实 kscc 并发跑次中 5 个直接 golden；1 个命中 `active=1/max=1`、按 `retry_after_ms=1000` 重试后仍失败并交出追踪编号；另 1 个恢复 golden。宿主确实消费了容量反馈 | [iff-15a-burst/](iff-15a-burst/) |
 | IFF-15B 权限拒绝 | PASS WITH FINDING：停用 QA Agent 后 kscc initialize 被拒，宿主中文说明“无可用 Lucy 入口”、不编造数字；未见未授权数据 | [iff-15b-permission.json](iff-15b-permission.json) |
 | IFF-15C 部分成功 | PASS：字符串度量查询返回 1,459,476.0953 并保留来源；不存在度量返回中文原因/影响/追踪编号，成功值未丢 | [iff-15c-partial.json](iff-15c-partial.json) |
-| IFF-08C–E／10／11C–D／12B–F | BLOCKED：受控上游能收到调用，但返回的 wire 形状被 Lucy 语义装配判为 `answer_verifiability_assemble_failed`，无法稳定触发坏包/注入/非对象 data/SSE 分支 | [iff-08-12-fake-upstream.json](iff-08-12-fake-upstream.json) |
-| IFF-05B／07B／16 | 仍 NOT RUN/BLOCKED：05B 无内部状态注入；07B 无 timeout/aborted 注入器；16 待全部臂完成 | — |
+| IFF-14B fallback instructions | **FAIL/FINDING**：`LUCY_ENABLE_INSTRUCTIONS_INJECTION=false` 时 initialize 的 `instructions` 为空，未带 feedback 消费规则；需补 fallback 同义规则 | [iff-14b-fallback.json](iff-14b-fallback.json) |
+| IFF-02D／12F／13C／16 | 仍 NOT RUN/BLOCKED：02D 权限编译不可用未构造；12F 通知/长流/已断开未执行；13C 数据列名/值含 error 未构造；16 待上述项完成 | — |
 
 **KTX 互操作 Finding**：`lucy_query.measures` 使用字符串
 `"superstore_orders.total_sales"` 成功；使用对象
@@ -104,6 +110,11 @@ IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方�
 报 `Circular dependency detected: total_sales`。工具说明已要求语义度量用字符串，
 但宿主/模型仍可能用对象形式。建议后续在 Lucy 代理层把“来源限定的语义度量对象”
 规范化为字符串，或在 KTX 侧修复；本条不修改 KTX 源码。
+
+> 复现边界：第三次镜像重建包含 09B/映射修复；09A 的最终
+> `finalizeDecodedFailure` reason 传递（提交 `d04dfbda`）是在第三次重建后
+> 用 `docker cp` 热更新验证的。镜像与提交一致的重建留待下一次发布窗口；
+> 本条不以此热更新主张“镜像可复现”，只主张代码与真实进程行为。
 
 ## 结论
 
