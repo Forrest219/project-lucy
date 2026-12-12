@@ -4,20 +4,20 @@
 |---|---|
 | 文档名称 | 问询原文与追问采集 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.3-draft |
-| 本次优化计划版本 | v0.45.0 |
-| 本次优化批次 | P1-B |
+| 版本 | v1.4 |
+| 后继设计增量计划版本 | v0.45.0（仅 P1-B SC-13–15；不随本批迁车） |
+| 后继设计增量批次 | P1-B |
 | 本次优化授权边界 | 2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) v1.2；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
+| 基于材料 | [Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) v1.4（已确权原合同 SC-01–12，后继 P1-B 分列）；[Codex 对抗评审记录](../reviews/2026-12-09-inquiry-trace-suite-codex-review.md) |
 | 适用范围 | 配对 Spec（REQ-0218）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261209-inquiry-question-capture-plan.md` |
 | 稳定 ID | REQ-0218 |
-| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。目标版本列车 v0.45.0；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 开发授权已获得（S3，目标列车 v0.45.0），实现已合入 `lucy-v0.41`（`5e1cc4f8`），现处待 UAT 验收（S4）；不改导航 IA；不修改 KTX 上游源码 |
-| 验收 | SC-01–SC-12；[UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |
+| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 开发授权已获得（2026-12-09，S3），实现已合入 `lucy-v0.41`（`5e1cc4f8`），现处待 UAT 验收（S4）；2026-12-12 委托人计划将目标列车迁为 v0.43.0，原授权保持有效；不改导航 IA；不修改 KTX 上游源码 |
+| 验收 | 0.43 原合同 SC-01–SC-12，含创建时类别快照澄清；[UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |
 
 ## v0.45.0 P1-B 优化设计（2026-12-12）
 
@@ -64,6 +64,14 @@ lean；复用 Docker named volume，少量身份／会话／普通来源及参�
 
 文档修订记录：2026-12-12，配对文档同步至 v1.3-draft，计划 v0.45.0／P1-B；阶段、旧授权和暂停不变，本次仅文档。
 
+
+## 0.43 开发工作包与交接入口
+
+- 实施正文仍按原 D1–D17／SC-01–12；本次文档 v1.4 不授权 P1-B SC-13–15。共用 `inquiry_base_access_class` 创建时快照按主 Spec 冻结，REQ-0219 schema owner 合入后，REQ-0220 只读消费。
+- 开发交付入口：[统筹 Plan](lucy-20261212-trace-development-handoff-plan.md) 的 WP-01／WP-03；[夹具与执行合同](../qa/uat/suites/inquiry-question-capture/fixtures.md) 定义 identity manifest、expected manifest、故障开关、真实宿主和命令。新增测试基建的施工/运行仍须符合该清单的授权格；本轮只补文档，不把拟交付命令当作已存在。
+- `scripts/uat/iqc-fixtures.mjs` 与 `scripts/uat/iqc-suite-runner.mjs` 是明确的待交付文件，验收要求、参数和退出码已冻结；默认只读 check，任何 seed/故障/清理显式绑定隔离项目与 run manifest。
+- SC-10 必须验证 base 创建时持久化、probe 不覆写、按旧水位重算以及刷新后升级类别；采用 REQ-0220 同一读模型，不在采集层另定义快照协议。
+
 ## 目标
 
 按 Spec D1–D17，让交互式宿主的原始问题与追问关系写入现有问询记录并确定性归属调用；记录与执行分离，带不带原文时查数结果、权限裁决、口径、问询预算与用量指标口径都不变。
@@ -71,8 +79,8 @@ lean；复用 Docker named volume，少量身份／会话／普通来源及参�
 ## 开工前置
 
 1. Spec v1.2 终稿已确权；开发授权已获得（S3，委托人 2026-12-09）；§8 O1–O4 已闭合。
-2. 委托人对 `0.45` 范围的取舍已纳入本条；开发授权（S2→S3）另行明示，范围取舍不代替授权；版本列车容量水位只作提醒。
-3. 与 REQ-0219 约定共用的问询表新列、调用流水投影写入点（接入类别在此计算）与清理归属（REQ-0219 D3、D13）。
+2. 当前按 2026-12-12 委托人计划迁入 `v0.43.0`；原终稿与开发授权保持有效，本次登记不新增功能／导航授权，不改变阶段与 UAT 结论。`v0.42.0` 范围尚未定稿；版本列车容量水位只作提醒。
+3. 按主 Spec 和 REQ-0220 的冻结 DTO 对齐共用问询表列（含不可变 inquiry_base_access_class）、调用流水投影写入点（接入类别在此计算）与清理归属（REQ-0219 D3、D13）。
 4. 记录改前基线：「性能对比口径」中的改前测程；问询预算既有回归用例在 `stable` 与 `legacy` 作用域、自动逃生开关两态下的结果。
 5. 需测试基建授权的项（与运行代码授权分开申请）：上游请求观测（隔离栈记录 Lucy 发往 KTX 的请求体）、审计表与选表旅程时间字段回填与清理手动触发（与 REQ-0219 共用）、参与度与 begin 权限的运行时切换夹具、产品专项工具测程 runner。
 
@@ -80,7 +88,7 @@ lean；复用 Docker named volume，少量身份／会话／普通来源及参�
 
 | 步骤 | 范围 | 预计改动文件 | 验证 |
 |---|---|---|---|
-| 1 | 问询表加列：`capture_path`、`question_text`、截断、原始长度、清洗命中、隐私开关抑制、比较键、`prev_inquiry_id`、`prev_inquiry_no`、关系、`follow_up_of`、问询级接入类别；新增登记请求记录表（会话键、请求 ID、请求签名、结果问询、时间）；调用流水加调用级接入类别 | `webui/server/proxy/audit.ts` | 迁移单测（新旧库升级、只加列与新表、幂等） |
+| 1 | 问询表加列：`capture_path`、`question_text`、截断、原始长度、清洗命中、隐私开关抑制、比较键、`prev_inquiry_id`、`prev_inquiry_no`、关系、`follow_up_of`、问询级接入类别；新增登记请求记录表（会话键、请求 ID、请求签名、结果问询、时间）；调用流水加调用级接入类别；问询实体新增不可变 inquiry_base_access_class，旧行 NULL、不按当前身份回填 | `webui/server/proxy/audit.ts` | 迁移单测（新旧库升级、只加列与新表、幂等） |
 | 2 | 「可登记」判定：`aclCheck` 在角色工具授予一步的拒绝结果上加 `denialStage: "tool_grant"`（原因码不变）；在现有 ACL 判定处放行（同 `lucy_continue_question` 先例），另判本次请求的预算作用域续查策略不是 `active`（作用域按现有 `resolveScopeKey` 与 `lucySessionId` 解析，`stable`／`legacy` 同一规则；预算整体关闭时不读预算状态、视为满足；预算开启时读取失败或不可用则不可登记）；`tools/list` 与调用在同一 ACL 代次用同一判定；§2.1 矩阵含交叉情形；仅登记分支不调用 `beginQuestion`、与现有 begin 同一参数校验；ACL 编译结果与 `canBegin` 不变；schema 上限与服务端超长截断 | `webui/server/proxy/mcp-proxy.ts`、`webui/server/proxy/acl.ts`（只加结构化字段） | 矩阵各行 schema 快照与调用单测；查无 Agent 与通配未知工具不带 `denialStage`；各拒绝原因不变；作用域已开窗后参与度翻转时 begin 与停止提示同改前；预算停止提示快照不变；旧客户端回归 |
 | 3 | 采集分流点；留痕会话值取 `mcp-session-id`，会话键含身份键；归属规则：两类关联键同一严格校验、本次原话优先于请求头、当前问询 30 分钟与 24 小时上界、`session_missing`；`active` begin 的握手行回填加 24 小时下界（匹配键不变）；`active` begin 的新列与追问链随 `writeConversationTurn` 同一插入写入，失败按现状 `persist_failed` | `webui/server/proxy/mcp-proxy.ts`、`webui/server/proxy/audit.ts`（`bindPriorSessionCalls`）、`webui/server/proxy/turn-correlation.ts`（执行侧不变） | 上游参数等价单测；摘要、指纹、异常日志、trace 不含键与原文；伪造 `x-lucy-session-id`、冲突与三种会话续接单测 |
 | 4 | 比较键、显式声明不去重、登记请求记录（每次登记含归并都写，30 分钟有效，签名比对；隐私开关关闭时签名用长度、不按文本归并）、`BEGIN IMMEDIATE` 事务内判定与追问关系 | `webui/server/proxy/audit.ts` | 并发、重发、A→B 归并→C→重发 B、请求 ID 复用、窗口边界单测 |
@@ -119,3 +127,13 @@ lean；复用 Docker named volume，少量身份／会话／普通来源及参�
 | 原文含业务敏感信息 | 只清洗凭据（O1 已于 2026-12-09 裁决）；查看权限与 REQ-0219 O1 同一决策；取值边界见 REQ-0219 §2.1 |
 | 并发与重启导致重复或错挂问询 | D8 事务内判定与请求 ID 幂等；SC-03、SC-07 专测 |
 | 与 REQ-0219 同改 `audit.ts` 与 `mcp-proxy.ts` | 开工前置第 3 条先约定共用列与计数；同批实施时串行合入 |
+
+## 更新记录
+
+| 日期 | 版本 | 说明 |
+|---|---|---|
+| 2026-12-12 | v1.2 迁车登记 | 委托人计划将本条由 v0.45.0 迁入 v0.43.0；保留已合入 lucy-v0.41、S4 待 UAT 与原开发授权；不新增功能／导航授权，不据此推定 0.42 范围。 |
+
+### v1.4 开发交接修订
+
+2026-12-12：补齐原合同/后继草案边界、base 类别字段、IQC 执行工作包与接口依赖；由统筹 Plan 记录 owner、基线与授权差集。未执行实现或 UAT。

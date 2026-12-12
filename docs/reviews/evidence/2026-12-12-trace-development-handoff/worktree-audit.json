@@ -1,0 +1,70 @@
+{
+  "observedAt": "2026-12-12T02:49:13.472316+00:00",
+  "readOnly": true,
+  "documentBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "worktrees": [
+    {
+      "worktree": "/Users/forrest/GitHub/project-lucy",
+      "HEAD": "6318230a2123b7980befc323a9c529e3b21676bb",
+      "branch": "refs/heads/lucy-v0.42",
+      "exists": true,
+      "statusExitCode": 0,
+      "dirtyEntries": 68,
+      "clean": false,
+      "headIsAncestorOfDocumentBase": true
+    },
+    {
+      "worktree": "/private/tmp/lucy-base",
+      "HEAD": "ca343e82050290b5a297f73fd1a41900150cb5cc",
+      "detached": true,
+      "prunable": "gitdir file points to non-existent location",
+      "exists": false
+    },
+    {
+      "worktree": "/private/tmp/lucy-head2",
+      "HEAD": "5f2caa0af6b35e76c71de2d50d16c47cb6f4fcb9",
+      "detached": true,
+      "prunable": "gitdir file points to non-existent location",
+      "exists": false
+    },
+    {
+      "worktree": "/private/tmp/lucy-head3",
+      "HEAD": "a16b881fca61fdad63a753c64a91ae7c1c6c12bb",
+      "detached": true,
+      "prunable": "gitdir file points to non-existent location",
+      "exists": false
+    },
+    {
+      "worktree": "/private/tmp/lucy-metric-v042-integration",
+      "HEAD": "3cf3d0ea58628cdd38f604361771d1dc87a5116f",
+      "branch": "refs/heads/codex/metric-v042-integration",
+      "exists": true,
+      "statusExitCode": 0,
+      "dirtyEntries": 0,
+      "clean": true,
+      "headIsAncestorOfDocumentBase": true
+    },
+    {
+      "worktree": "/Users/forrest/.codex/worktrees/patch-0411-evidence/project-lucy",
+      "HEAD": "06259d40452a5ee20cbbdd6c84af914f0dcca77e",
+      "branch": "refs/heads/codex/0.41.1-release-evidence",
+      "exists": true,
+      "statusExitCode": 0,
+      "dirtyEntries": 0,
+      "clean": true,
+      "headIsAncestorOfDocumentBase": true
+    },
+    {
+      "worktree": "/Users/forrest/.codex/worktrees/patch-0411/project-lucy",
+      "HEAD": "15e42bc967c4341e4b8202da5c4000587dcad7de",
+      "branch": "refs/heads/codex/0.41.1-detail-hotfix",
+      "exists": true,
+      "statusExitCode": 0,
+      "dirtyEntries": 0,
+      "clean": true,
+      "headIsAncestorOfDocumentBase": true
+    }
+  ],
+  "trace043BranchPresent": false,
+  "actions": "none; no worktree/branch creation, removal or prune"
+}

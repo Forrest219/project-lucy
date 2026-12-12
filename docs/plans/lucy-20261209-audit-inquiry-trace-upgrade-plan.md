@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 访问日志问询追踪升级 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.2 |
+| 版本 | v1.3.1 |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
@@ -12,11 +12,11 @@
 | 适用范围 | 配对 Spec（REQ-0220）的实施与取证计划 |
 | 输出位置 | `docs/plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md` |
 | 稳定 ID | REQ-0220 |
-| 状态 | S3｜v1.2 终稿已确权；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」；同次确认交互评审 Q1–Q6 全部通过）。目标版本列车 v0.45.0；导航改动仍只作提案（须另确认）；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 开发授权已获得（S3，委托人 2026-12-09 授权进入下个阶段，目标列车 v0.45.0）；不改导航 IA（Spec §7 提案须委托人独立确认）；不修改 KTX 上游源码 |
+| 状态 | S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 原 v1.2 SC-01–SC-13 开发授权已获得（S3，委托人 2026-12-09）；2026-12-12 迁车与本次 v1.3.1 补件仅文档授权，不据此扩大运行开发／测试基建授权。原授权与交互评审保持有效，新增字段、facets、水位与执行器均未实现；不改导航 IA（Spec §7 提案须独立确认）；不修改 KTX 上游源码。0.45 后继 SC-14–SC-17 不纳入本批 |
 | 验收 | SC-01–SC-13；[UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) |
-| 本次优化计划版本 | v0.45.0（仅本次新增后继设计；基础范围、目标版本与既有授权以原合同头部为准，本增量不调整基础列车） |
-| 后继设计增量计划版本 | v0.45.0（仅 SC-14–SC-17 未授权后继提案；不调整基础列车） |
+| 本次优化计划版本 | v0.45.0（仅本次新增后继设计；既有基础范围保留 v0.43.0） |
+| 后继设计增量计划版本 | v0.45.0（仅 SC-14–SC-17 未授权后继提案；不随本批迁车） |
 | 后继设计增量批次 | P1-C |
 | 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
 
@@ -27,8 +27,8 @@
 ## 开工前置
 
 1. Spec v1.2 终稿已确权；开发授权已获得（S3，委托人 2026-12-09）；§8 O1–O4 已闭合；交互评审 Q1–Q6 全部「通过」。
-2. 委托人对 `0.45` 范围的取舍已纳入本条；开发授权（S2→S3）另行明示；版本列车容量水位只作提醒。
-3. REQ-0218、REQ-0219 的数据字段已落地或同批合入（本条只读这些字段）。
+2. 当前按 2026-12-12 委托人计划迁入 `v0.43.0`；原终稿、开发授权与 Q1–Q6 交互评审保持有效，本次登记不新增功能／导航授权，不改变阶段与 UAT 结论。`v0.42.0` 范围尚未定稿；版本列车容量水位只作提醒。
+3. 按 Spec v1.3.1 附录 A 冻结同源 DTO：REQ-0218 提供不可变 inquiry_base_access_class、原话／关系／调用级类别；REQ-0219 提供参数／SQL／尝试／交付终态／诊断／完整性。字段落地或同批合入后本条才接线，缺失保留 nullable／legacy 原因，不用页面推断补齐；0220 不另建诊断状态机。
 4. 与 REQ-0214 约定 `Audit.tsx` 的合入顺序。
 5. 记录改前基线：在同一规模档与夹具上用改前镜像跑一次首屏（接入类别不存在，即全量工作量），作为同工作量对比的改前侧；同时引用 `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` 已接受跑次作背景；两种 CSV 导出文件体哈希。
 6. 需测试基建授权的项（与运行代码授权分开申请）：列表接口失败、列表与抽屉延迟、筛选计数延迟成功、筛选计数单项超时与单步详情失败故障点；规模夹具扩展与期望清单生成脚本。对账、补记与投影故障点复用 REQ-0219 同一授权入口。
@@ -37,7 +37,7 @@
 
 | 步骤 | 范围 | 预计改动文件 | 验证 |
 |---|---|---|---|
-| 1 | 服务端：接入类别筛选（问询级与调用级）与未显示计数；结果形态口径（D4，读取时按交付终态判定，`access_log.id` 排序；列表在一个审计库只读事务内算分页与总数并返回读水位，计数请求在列表返回后发起并带同一水位；「截断交付」只读审计库；形态筛选走 SQL 聚合与索引）；完整性按整点小时汇总、逐段列出未结算时段与原因；有限取值筛选计数（异步、单项限时、测试专用超时故障点）；`turnId` 按 ID 直读问询、`eventId` 按精确 ID 定位，放开默认筛选；调用导出新增可选 `maxId` 参数与 `X-Lucy-Export-Max-Id` 响应头（文件格式不变） | `webui/server/admin/audit.ts` | 单测：形态夹具全组合；同一水位下列表与计数一致；旧一轮计数响应丢弃；计数超时降级；`maxId` 排除迟到行 |
+| 1 | 服务端：接入类别筛选（问询级与调用级）与未显示计数；结果形态口径（D4，读取时按交付终态判定，`access_log.id` 排序；列表在一个审计库只读事务内算分页／总数／hidden并返回读水位，计数随后携带同水位；列表行与形态聚合读审计投影，必要账本／SOP as-of事实经既有SecurityStore operation索引／seq主键短snapshot有界补全，禁止安全库写入与全窗JSON扫描；形态筛选走 SQL 聚合与索引）；完整性按整点小时汇总、逐段列出未结算时段与原因；有限取值筛选计数（异步、单项限时、测试专用超时故障点）；`turnId` 按 ID 直读问询、`eventId` 按精确 ID 定位，放开默认筛选；调用导出新增可选 `maxId` 参数与 `X-Lucy-Export-Max-Id` 响应头（文件格式不变） | `webui/server/admin/audit.ts` | 单测：形态夹具全组合；同一水位下列表与计数一致；旧一轮计数响应丢弃；计数超时降级；`maxId` 排除迟到行 |
 | 2 | 服务端：问询详情返回原话与标注、追问链（问询 ID、前序已过期）、步骤参数／尝试／SQL 留痕／输出摘要；改造前记录标注；完整性三类（含待结算、仅补元数据、淘汰区间） | `webui/server/admin/audit.ts`、`webui/server/admin/audit-inquiry-serial.ts`（只读） | 单测：新旧行混合；不返回单元格值 |
 | 3 | 前端：接入类别筛选与结果形态、筛选计数、地址参数；现有筛选不改义 | `webui/src/pages/admin/Audit.tsx` | 组件单测；`lint:design-system` |
 | 4 | 前端：抽屉原话与追问链（显示问询 ID）、步骤展开详情、调用流水行展开复用、复制 SQL | `webui/src/pages/admin/Audit.tsx`（必要时拆出步骤详情组件） | 组件单测；翻译防御断言 |
@@ -45,6 +45,23 @@
 | 6 | 规模夹具扩展：接入类别分布、形态组合（含跨页与迟到终态）、长原话、宽入参、改造前行、空时间范围与零匹配筛选、同一时刻超过每页上限的调用；预先生成各筛选成员与预期问询 ID 清单 | `scripts/uat/seed-scale-audit-rows.mjs` 或测试台夹具脚本 | 夹具清单可复算 |
 | 7 | 术语标准同批登记；静态门禁（`lint:design-system`、`lint:terminology`、`lint:ia-boundary`、`typecheck`） | `webui/docs/00-product-terminology-standard.md` | 门禁全绿 |
 | 8 | 本机 Docker 规模档上，真实前台 Chrome 1920×1080 覆盖 E1–E20，浏览器与 API 耗时分列；证据写入 `docs/reviews/`；测试台跑次落盘 | `docs/reviews/` 证据文件、测试台 `runs/` | SC-01–SC-13 |
+
+### v1.3.1 共享接口与水位交付顺序（待实现）
+
+本轮只冻结以下开发交付清单；表中路径、路由和故障点均未实现、未测试，不把未来路径写成已交付。
+
+| 顺序 | 开发交付物／范围 | 必须带的证据映射 |
+|---|---|---|
+| DTO-1 | `webui/src/lib/audit-inquiry-trace-contract.ts`：Spec 附录 A 的 traceRead／问询／StepDTO／facets 请求响应与错误 schema；保留现有 envelope／旧字段。仅新增 `/api/admin/audit/facets`，单步继续 `/api/admin/audit?eventId=<精确数字>&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step`，详情沿用 `/turns/:turnId` | SC-02／05／09／11；旧请求无 traceSchema 的兼容、nullable、legacy、结果哨兵与四值 evidence_tasks.status |
+| DTO-2 | `webui/server/admin/audit-inquiry-trace-read.ts`：同源 SQL／mapper；有界 HMAC token新增 `asOfNow/maxLedgerSeq/liveReadSeq`，默认组合进程同 owner 无await捕获，审计上界与page／total／hiddenCounts／summary同一短只读事务，账本另短snapshot；facets／翻页按token重算。绑定主体、filter/view、boot，TTL120s用同boot内部签名单调截止、2048B；UTC只解释业务时间，token不替代原鉴权 | SC-02／03；无调用reported用immutable base类别，追加probe／新调用／未来live与账本不改旧水位；正常或无终态关闭、跨15分钟仍稳定；迟到投影只刷新后进入 |
+| DTO-2a | **待实现同owner adapter与共享live历史**：在默认Docker组合进程 `webui/server/index.ts` 的buildProxy接线，复用 `proxy/audit.ts` markIngressLive/Settled registry；active增加startSeq，关闭tombstone `{operationId,receivedAt,startSeq,endSeq,closedMono}`，按startSeq≤liveReadSeq<endSeq还原。既有active长SSE不因120s删除；额外关闭历史最多32768条／120s单调TTL，operation／小时范围共享索引而非逐token缓存。驱逐原子设置floor=max(旧floor,被驱逐endSeq)，读取前／返回前检查liveReadSeq<floor则409；普通start／close不bump。无ID token／结果成员快照／安全库写入／长期事务 | ATU-02／03／D：同cursor关闭、未来live、容量overflow、TTL／boot；旧token稳定或明确409。默认组合正控与adapter缺失503回无traceSchema原列表负控必做；不新增IPC，split增强不宣称PASS |
+| DTO-2b | **待实现权威as-of reader／快路与有界补全**：所有账本／last-seq严格≤L=maxLedgerSeq，禁止复用会max(当前,resume.max)的readIngressLedgerWindow。canonical仍security_events；SOP以稳定first_seq/admitted_at定位候选，last_seq≤min(L,C)走状态快路，否则现operation索引批读≤min(L,C)事件按原merge折叠。仅按seq主键有界补齐(C,L]未投影尾段，不能因SOP缺失当无入口；不假定security时间／phase索引、不新增安全库DDL；必要索引只补审计库现表admitted_at/first_seq。windowSettled只用asOfNow≥小时末+15m、≤L账本／last-seq、C与历史live，不读当前结算缓存 | SC-02／03／11；历史SOP被当前行覆盖仍读回旧状态；未来ledger排除、canonical覆盖可证。覆盖不可证／预算不足局部unavailable并可达原列表，不宽Node／全窗JSON扫描、不放宽D14或facet2s |
+| DTO-3 | 写入口依赖表：在实际清理、旧归属回填／修订、inferred 关联重建的写事务中更新 membershipGeneration；普通 append／类别缓存／投影推进／no-op 不更新。按 REQ-0219 owner 串行接入所有真实路径，回滚不 bump，不能删完后异步补代次 | SC-02／03／11；清理命中旧行／旧链接改动→409，普通持续 MCP 追加→旧 token 仍可用；无主路径频繁失效 |
+| DTO-4 | UI 同轮代次与有界恢复：一轮最多一次列表＋facets自动重取，多项409合并，二次冲突停止自动循环、保留已有列表筛选与手动刷新；首次无旧列表／增强503／连续409时可达无traceSchema原列表入口，不能保留不存在的列表。计数unavailable≠0，详情用自己的observedAt，完整性各自observedAt与水位内计数分列 | SC-02／03；组件断言请求次数上限、旧代次丢弃、原列表真实可达、无写请求／MCP重放 |
+| DTO-5 | 待建契约测试 `server/__tests__/audit-inquiry-trace-contract.test.ts`／`audit-inquiry-trace-watermark.test.ts`，并给既有Audit组件测试补同源单步展开；覆盖固定SOP cursor下正常／无终态关闭、跨15分钟、未来live／账本、历史旧SOP恢复、overflow／floor、单调TTL／wall跳变／boot、adapter缺失及首读无列表回退；与共享类型、route mapper一起登记测试注册 | ATU-D（工程交付证据）、ATU-02／03／05／09／11，旧token稳定或显式409，不默变／无循环；不能用契约测试代替前台UAT |
+| DTO-6 | 待建 `scripts/uat/atu-fixtures.mjs check\|seed\|oracle\|cleanup` 与 `scripts/uat/atu-suite-runner.mjs --profile v043 --manifest <resolved-manifest.json> --expected <expected.json> --case all --strict --out <run-dir>`。prepare先冻声明输入／namespace／权限／Base来源；seed／oracle接受prepare，构建、播种、oracle与Base采样后生成resolved，check分prepare／resolved阶段。正式run只接受resolved，候选实际样本写evidence-index引用其hash，不回写冻结manifest。按套件附录预写场景ID与独立expected；同步屏障在列表后facets前，真实MCP追加probe、真实retention删除、真实投影恢复迟到终态，连续变更测停止自动刷新 | all精确输出ATU-R0／01–13＋ATU-D＋ATU-E；ATU-E为E1–20派生汇总、不可漏验。0=全部通过，1=失败，2=缺失／BLOCKED／SKIPPED／证据不完整；check只能READY，不能空跑PASS或要求未来候选样本。保存候选SHA／digest／水位摘要（不存token）／时序／独立真值；故障点限隔离，关闭后ATU-01与MCP成交 |
+
+新读模式不得为签发token同步重建inferred或回填问询序号，须复用原预热／维护入口；schema／代次／同owner历史adapter不可用时增强内容局部503，可达无traceSchema既有列表入口。DTO-2a／2b都是本次待交付工作包，不把现helper或未来模块当已具备；普通live关闭不能用全局代次失效代替历史。SQL聚合与有界读取继续满足原D14，不以保持跨请求事务、物化整窗成员、宽Node扫描或频繁失效换取“同水位”。
 
 ## 浏览器验证
 
@@ -55,7 +72,7 @@
 
 ## 验收
 
-以 Spec SC-01–SC-13 为准。UAT 在本机 Docker 规模档上执行真实前台浏览器（1920×1080）与分列计时，判据来自夹具预先生成的清单，不用被测接口作真值；并发场景下并行纯 MCP 问数只判成交。元素核对证据落入 `docs/reviews/`。单测通过不代替 UAT PASS。
+以 Spec v1.3.1 对原 SC-01–SC-13 的补件为准，先交付 DTO-1～6（含DTO-2a／2b）的接口／类型／同owner接线／历史reader／契约测试／执行器，再在同一候选上执行测试台；后继 0.45 SC-14–SC-17 不进入此分母。UAT 在本机 Docker 规模档上执行真实前台浏览器（1920×1080）与分列计时，判据来自夹具预先生成的清单，不用被测接口作真值；并发场景下并行纯 MCP 问数只判成交。元素核对证据落入 `docs/reviews/`。当前未实现、未执行；单测通过不代替 UAT PASS。
 
 ## 完成定义
 
@@ -73,11 +90,19 @@
 | 与 REQ-0214 同改页面产生冲突 | 开工前置第 4 条约定合入顺序 |
 | 依赖的 REQ-0218、REQ-0219 字段未就绪 | 开工前置第 3 条；改造前记录标注同样覆盖字段缺失 |
 
+## 更新记录
+
+| 日期 | 版本 | 说明 |
+|---|---|---|
+| 2026-12-12 | v1.2 迁车登记 | 委托人计划将本条由 v0.45.0 迁入 v0.43.0；保留 S3、原开发授权、交互评审与 UAT NOT RUN；导航提案不随迁车纳入授权，不据此推定 0.42 范围。 |
+| 2026-12-12 | v1.3.1 开发补件 | 仅文档授权：冻结共享 DTO／现有API复用与单一facets新增、HMAC标量水位与同事务page/total/hidden、成员代次及一次刷新上限；增加DTO-1～6未来交付物与竞态验收。S3、原授权、NOT RUN不变；接口／执行器／故障点均待实现；0.45后继SC不动。 |
+| 2026-12-12 | v1.3.1 水位交接补件 | 就地新增DTO-2a同owner接线／32768条120s共享live关闭历史、DTO-2b严格上界账本与SOP as-of快路／补全，冻结asOfNow／maxLedgerSeq／liveReadSeq与单调TTL，增加原SC-02／03竞态和原列表回退负控；仅文档未实现／未UAT，原SC分母、S3、原授权及0.45边界不变。 |
+
 ## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
 
 > 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
 
-**增量边界：** 基础范围、目标版本与既有授权以原合同头部为准；本次 v0.45.0 设计增量不调整基础列车。仅本节新增职责分授／敏感读取设计 SC-14–SC-17 为 v0.45.0 未授权后继提案，不替代 v1.2 合同 SC-01–SC-13。原 S3、终稿与开发授权、测试台 NOT RUN 保持；既有读权限、导航提案及性能门槛不因本次增补自动改变。
+**增量边界：** 既有已确权 v1.2 合同 SC-01–SC-13 的未完成展示与验收按本文件头部计划迁入 v0.43.0，沿原合同与既有授权执行。仅本节新增职责分授／敏感读取设计 SC-14–SC-17 仍为 v0.45.0 未授权后继提案，不随本批迁车、不进入 v0.43.0 原合同出口。保持 v1.2 的 S3、既有终稿与开发授权、测试台 NOT RUN；既有读权限、导航提案及性能门槛不因本次增补自动改变。
 
 ### 目标与开工前置
 

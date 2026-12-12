@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 访问日志问询追踪升级 Spec |
-| 文档类型 / 版本 | Spec / v1.2 |
+| 文档类型 / 版本 | Spec / v1.3.1（0.43 原合同 SC-01–SC-13 的开发补件） |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
@@ -12,19 +12,25 @@
 | 与既有 Spec 的关系 | 在 [调用链故事线 Spec](lucy-20261104-audit-call-storyline-spec.md) 与 [问询种类 Spec](lucy-20261102-audit-inquiry-kind-spec.md) 之上增强呈现；首屏性能以 [问询记录首屏 Spec](lucy-20261201-admin-audit-turns-first-page-spec.md) 测试台基线为准；视觉令牌与壳层归 [REQ-0214 UX/UI 全量统一](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md)，本条只负责信息内容与交互行为；数据来源依赖 REQ-0218、REQ-0219；用量页不在本条改动 |
 | 姊妹条目 | [REQ-0218 问询原文与追问采集](lucy-20261209-inquiry-question-capture-spec.md)；[REQ-0219 Lucy 输入输出完整留痕](lucy-20261209-lucy-io-full-record-spec.md) |
 | 输出位置 | `docs/specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md` |
-| 本次优化计划版本 | v0.45.0（仅本次新增后继设计；基础范围、目标版本与既有授权以原合同头部为准，本增量不调整基础列车） |
-| 后继设计增量计划版本 | v0.45.0（仅 SC-14–SC-17 未授权后继提案；不调整基础列车） |
+| 本次优化计划版本 | v0.45.0（仅本次新增后继设计；既有基础范围保留 v0.43.0） |
+| 后继设计增量计划版本 | v0.45.0（仅 SC-14–SC-17 未授权后继提案；不随本批迁车） |
 | 后继设计增量批次 | P1-C |
 | 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
 
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S3 |
-| 状态 | S3｜v1.2 终稿已确权；开发授权已获得（委托人 2026-12-09 明示「授权定稿 spec 套件进入下个阶段，目前计划 0.45 版本进行开发升级」；同次确认交互评审 Q1–Q6 全部通过）。目标版本列车 v0.45.0；导航改动仍只作提案（须另确认）；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0220](../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) |
 | 测试台 | [UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) |
-| 目标版本 | `v0.45.0`（拟，范围取舍待委托人定，见 [v0.45.0 范围单](../releases/v0.45.0-scope.md)） |
+| 目标版本 | `v0.43.0`（2026-12-12 委托人计划迁入，见 [v0.43.0 范围单](../releases/v0.43.0-scope.md)） |
+
+### 版本列车计划（2026-12-12）
+
+委托人计划将 REQ-0218／REQ-0219 未完成范围／REQ-0220 这批问询追踪能力迁入 `v0.43.0`。本次登记只调整目标列车，原开发授权与 Q1–Q6 交互评审结论保持有效，不新增功能授权或导航授权；本条仍为 S3、UAT NOT RUN。§7 导航提案不随迁车纳入授权。`v0.42.0` 范围尚未定稿，本次登记不构成随 0.42 交付的主张。
+
+v1.3.1 是原 SC-01–SC-13 的可实施说明与验收补件，不新增 SC。附录 A 冻结共享读 DTO／API、读水位和有界失效处理；本轮只交付文档，表内新增字段、facets 路由、代次、执行器与故障点均为**待实现**。后继 0.45 的职责分授／敏感读取 SC-14–SC-17 保留为未授权提案，不进入本批实现或验收。
 
 ## 闭口层级
 
@@ -52,8 +58,8 @@
 |---|---|---|
 | D1 | 现有筛选不变 | 「来源类型」（仅问询记录）、「问询种类」、「调用来源」（仅调用流水）、「访问等级」的选项、地址参数与语义保持不变；客户端、Agent、数据表等文本筛选保留 |
 | D2 | 接入类别筛选 | 两个页签各新增「接入类别」：全部／交互式／集成／探针／未分类，地址参数 `accessClass`。问询记录按问询级类别、默认交互式（O1 已裁决）；调用流水按调用级类别、默认全部（REQ-0218 D15）。问询记录列表上方写明「另有集成 N 条、探针 M 条、未分类 K 条未显示」，一键切到全部 |
-| D3 | 筛选计数 | 只为有限取值的筛选项显示计数：接入类别、结果类别、工具、原文状态（已上报／未上报／未存储）、是否截断、SQL 是否发往数据库、执行结果、交付终态。计数按当前其他筛选条件计算，与列表同一服务端口径，异步加载、单项限时 2 秒，超时或失败只在该项旁提示；计数请求在列表返回后发起，携带列表响应返回的读水位（D4），与列表按同一水位计算，因此计数总是晚于列表完成；列表先显示并可操作，计数随后填入或单项超时降级；列表刷新或筛选改变时发起新一轮，旧一轮计数响应丢弃；列表失败时本轮不发计数请求 |
-| D4 | 结果形态 | 只在问询记录提供四个单选快捷筛选；一条问询可同时带多个形态标签。计算范围为该问询全部查数类调用（`lucy_query`、`lucy_certified_route`、`lucy_report_template`），不受调用级筛选与时间范围截断，按（入口接收时间，事件 ID）排序；事件 ID 为术语标准中的 `access_log.id`（单调递增），不是入口账本的随机标识。每次调用归为成功、失败（错误或拒绝）、预算终止三类之一。**先失败后成功**：最后一次为成功，之前至少一次失败；**全部失败**：至少一次，且全部为失败；**预算终止**：最后一次为预算终止；**截断交付**：至少一次成功、被截断且交付终态为 `delivered`（`pending` 不计入）。同一接收时间按事件 ID 先后。没有查数类调用的问询不带标签。问询是否命中某形态只由该问询自身的调用决定；列表与计数是两个请求，不共享事务，靠读水位对齐：列表请求在一个审计库只读事务内算分页与总数，并返回读水位（`access_log.id` 上限与安全投影游标 `last_seq`）；同一轮计数请求带该水位，两者都只计 `id` 不超过上限的调用，「截断交付」只在审计库内按安全投影 `state = 'delivered'` 且 `last_seq` 不超过游标判定（`delivered` 是终态），不读 `security.sqlite`。因此分页成员、总数与计数一致；交付终态迟到时，下一次刷新取新水位，三者一起变化。形态筛选须走 SQL 聚合与索引，不退回内存扫描（D14） |
+| D3 | 筛选计数 | 只为有限取值的筛选项显示计数：接入类别、结果类别、工具、原文状态（已上报／未上报／未存储）、是否截断、SQL 是否发往数据库、执行结果、交付终态。列表返回后携带附录 A 的 `readToken` 发起单项 facets 读取；计数按同水位下当前其他筛选计算，异步、单项限时 2 秒，超时或失败只在该项旁提示。列表先显示并可操作，计数随后填入；旧请求代次丢弃。水位失效只允许整轮自动刷新一次，再冲突则保留列表可操作、计数标不可用并提供手动刷新；不循环重试、不换入较新计数冒充一致。列表失败时本轮不发计数请求 |
+| D4 | 结果形态与同水位读取 | 只在问询记录提供四个单选快捷筛选；一条问询可同时带多个形态标签。范围为该问询全部查数类调用（`lucy_query`、`lucy_certified_route`、`lucy_report_template`），不受调用级筛选与时间范围截断，按（入口接收时间，`access_log.id`）排序。**先失败后成功**：最后一次成功、此前至少一次错误或拒绝；**全部失败**：至少一次且全部错误或拒绝；**预算终止**：最后一次为预算终止；**截断交付**：至少一次成功、截断且交付终态 `delivered`，`pending` 不计入；无查数调用则无标签。附录 A 冻结有界标量水位：调用／问询／账本上界、安全投影游标、首次业务时刻、同 boot 在途序号和成员代次。分页成员、`total`、`hiddenCounts` 必须在列表的**同一只读事务**内由同一基集算出；facets／翻页按原水位重算。问询接入类别从上界内关联调用及不可变基础类别推导，禁止读取会被后来 probe 覆盖的当前物化类别或当前累计计数。迟到调用／投影、新账本／在途事件与时间推进不倒灌旧水位；删除、旧归属回填与推断问询重建使旧水位可检出失效。列表行与形态／类别聚合读取审计投影，必要账本事实通过既有 SecurityStore 的 operation 索引／seq 主键短只读 snapshot 有界读取，审计候选与 live 历史按小时范围定位；禁止写 `security.sqlite`、全窗 JSON 扫描、Node 物化全窗成员、跨请求事务及无界快照 |
 | D5 | 问询显示与跳转 | 用户可见处显示「问询 ID」（`audit-inquiry-serial.ts` 的数字序号）；抽屉与问询 CSV 保留关联键；地址参数与内部跳转使用关联键（含 REQ-0218 的 `lucy_rec_` 键）。追问链显示「追问自：问询 ID N」与后续追问；关系未声明写「同会话前序：问询 ID N（关系未声明）」；前序仍在库时可跳转；前序已被清理只显示写入时的前序问询 ID 快照（REQ-0218 D9）与「前序已过期」，不提供跳转 |
 | D6 | 问询详情：原话 | 抽屉顶部展示原话全文（保留换行与空白）或「未上报问询原文」；原文未存储（预览开关关闭）写「原文未存储（预览开关关闭）」；被截断写明原始长度；显示来源徽章、问询种类与接入类别 |
 | D7 | 步骤时间线 | 沿用调用链故事线，每步可展开：执行参数、各次尝试（目标、发出时间、参数、结果；或「未调用上游」）、SQL 留痕（SQL 文本或缺失原因、是否发往数据库、执行结果三项分列）、输出摘要（列名与类型、返回行数、截断与上限、字节数、交付终态、错误文本或外部文本占位、下一步提示）。SQL 可复制、不可执行。输出摘要上方按交付终态（REQ-0219 §2.3、D10）给出提示，不把未确认写成未收到：①「客户端未收到以下内容（处理方准备的响应）」只用于 `failed` 且原因码属于「交给传输层之前结束」一组：`response_too_large`、`response_timeout`、`audit_prepare_failed`、`authorization_revoked`、`authorization_revoked_after_prepare`、`response_ended_externally`、`client_closed`、`client_closed_before_send`，以及订阅与握手一侧的 `subscription_admission_revoked`、`subscription_upstream_unavailable`、`handshake_blocked_at_send`、`handshake_send_failed`；②「交付未确认完成，以下为处理方准备的响应」用于发送中断开（`client_closed_before_finish`、`subscription_closed_before_finish`）、上述两组之外的其他 `failed` 原因码、`interrupted` 与 `unknown`（`no_terminal`）；③「交付终态待定（在途或投影未追平）」用于 `pending`；④ `delivered`、`unknown`（`legacy`）与 `unknown`（`admission_direct_write`）不显示提示。各类都附交付终态与原因码；原因码分组按源码锁定（Plan 步骤 5）。任何位置都不展示结果单元格值 |
@@ -68,31 +74,43 @@
 ## 3. 核心流程（伪代码）
 
 ```text
-GET turns(filters, accessClass = "interactive" default, shape?, deepLinkKey?):
-  if deepLinkKey: accessClass = "all"; banner("已临时显示全部接入类别")    # D13
-  in one audit-db read transaction:                                          # D4：列表内同一读快照
-    wm = { max_id: max(access_log.id), sop_cursor: projection_cursor() }     # 读水位，随响应返回
-    base = turns_in_window(filters) where inquiry_access_class in accessClass   # D1 现有筛选照常叠加
-    if shape: base = base where shape in shape_tags(turn)                    # D4
-    page = first_page(base); total = count(base)                             # 沿用首屏优化
-  hidden = count_by_inquiry_access_class(turns_in_window(filters)) - accessClass   # D2
-  return { page, total, hidden, watermark: wm, completeness: completeness(filters.time) }   # D9
+GET turns(filters, accessClass = "interactive" default, shape?, readToken?):
+  authenticate_by_existing_guard()                                          # token 不是权限
+  normalize_absolute_time_and_filters()
+  in one audit-db read transaction:
+    wm = verify_token_or_capture_scalar_bounds_without_await(readToken, subject, boot, filters)
+    check_membership_generation(wm)                                        # 失效则 409，不偷偷换水位
+    check_live_history_floor_and_monotonic_deadline(wm)                     # 历史不足409，能力缺失503
+    calls = SQL facts where id <= wm.maxCallId
+    turns = SQL inquiries where inquiry_no <= wm.maxInquiryNo
+    ledger = bounded_ledger_snapshot(operation/seq indexes, seq <= wm.maxLedgerSeq)
+    live = registry_members_at(wm.liveReadSeq)                              # startSeq <= seq < endSeq
+    base = derive_turns_as_of(turns, calls, ledger, live, wm.sopCursor, wm.asOfNow)
+    # windowSettled uses frozen asOfNow/window+15m/ledger/cursor/live, never mutable cached state
+    # accessClass = any probe within bound ? probe : immutable base class
+    # legacy/no known base = unclassified; changes after wm cannot overwrite it
+    page, total, hidden = SQL_page_count_hidden(base, filters)               # 三者同事务、同基集
+  return existing_envelope_plus_traceRead(page, total, hidden, wm,
+                                         completeness_with_own_observed_at(filters.time))
 
-GET facets(filters, watermark):                                              # D3，列表返回后发起；与列表同一水位
-  for facet in BOUNDED_FACETS:
-    counts[facet] = count_group_by(facet, filters minus facet, id <= watermark.max_id) within 2 s
-    on timeout or error: counts[facet] = unavailable(reason)
-  return counts
+GET /api/admin/audit/facets(view, facet, filters, readToken):                 # 待实现；单项请求
+  authenticate_by_existing_guard()
+  in one audit-db read transaction:
+    wm = verify_token(readToken, subject, boot, filters); check_membership_generation(wm)
+    check_live_history_floor_and_monotonic_deadline(wm)
+    counts = SQL_group_by(facet, same_as_of_base(wm), filters minus facet) within 2 s
+  on timeout/read failure: return facet_unavailable()                        # 不把错误当 0
+  return { facet, counts, readToken }
 
 shape_tags(turn):                                                            # D4
-  q = query_tier_calls(turn) where id <= wm.max_id ordered by (received_at, event_id)   # 不受调用级筛选影响
+  q = query_tier_calls(turn) where id <= wm.maxCallId ordered by (received_at, event_id)   # 不受调用级筛选影响
   if q is empty: return {}
   kind = c -> "ok" | "failed" | "budget_stop"
   tags = {}
   if kind(last(q)) == "ok" and any(kind(c) == "failed" for c in q[:-1]): add "fail_then_ok"
   if all(kind(c) == "failed" for c in q): add "all_failed"
   if kind(last(q)) == "budget_stop": add "budget_stop"
-  if any(kind(c) == "ok" and c.truncated and sop(c).state == "delivered" and sop(c).last_seq <= wm.sop_cursor for c in q): add "truncated_delivery"   # 只读审计库
+  if any(kind(c) == "ok" and c.truncated and sop_as_of(c, min(wm.maxLedgerSeq, wm.sopCursor)).state == "delivered" for c in q): add "truncated_delivery"   # 从有界事件按原merge折叠，不读取被覆盖的当前SOP状态
   return tags
 
 completeness(range):                                                         # D9
@@ -135,8 +153,8 @@ on filters change: export_generation++; clear notice
 | ID | 可观察结果 |
 |---|---|
 | SC-01 | 首访问询记录默认交互式，未显示条数与夹具清单一致；切到全部后总数等于各类之和；调用流水默认全部；混合问询在问询记录按问询级、在调用流水按调用级出现，与清单一致；现有来源类型、问询种类、调用来源筛选行为与改前一致；地址参数在新标签页打开后筛选一致 |
-| SC-02 | 各有限取值筛选的计数与夹具清单逐取值一致；组合筛选后列表与计数一致；用测试专用故障点让单个计数超时，只有该项提示不可用，列表与其他计数照常；恢复故障点后该项计数恢复；计数延迟期间改变筛选，旧一轮计数响应到达后不覆盖新一轮结果 |
-| SC-03 | 夹具覆盖：先失败后成功、全部失败、最后一次预算终止、预算耗尽后续成功、只有权限拒绝、只有数据库执行失败、成功且截断且交付终态为 `delivered`、成功且截断但交付终态为 `failed`、成功且截断且交付终态为 `pending`（终态到达后再查应收敛）、同一接收时间两次调用、跨时间范围的问询，各至少 2 条。四个快捷筛选命中集合与夹具预期问询 ID 逐一相等；选定形态后，跨页翻阅的成员、列表总数与同屏计数三者一致；让一条截断问询的交付终态由 `pending` 变为 `delivered`，刷新后三者一起变化；列表返回后、计数返回前让一条截断问询的终态到达，同一轮计数与列表仍一致，刷新后一起变化 |
+| SC-02 | 各有限取值筛选的计数与夹具清单逐取值一致；组合筛选后列表与计数一致；列表、total、hiddenCounts 必须同水位。列表返回后向同问询追加 probe，旧 token 的类别／计数不变，刷新后该问询转 probe，四类 hiddenCounts 与总数同步；并验证零关联调用的 reported 行只用不可变基础类别、legacy=null 为未分类。单项计数超时只该项不可用；恢复后恢复。延迟期间改筛选，旧响应不能覆盖新轮。清理／旧归属变更使 token 返回 409；普通追加／关闭在途／迟到终态在历史覆盖内不失效。未来 live／账本事件不进入旧水位；历史容量驱逐命中旧水位时明确 409，不以空 live 返回假计数。并发 409 只触发一次整轮刷新，第二次冲突停止自动重试并保留列表与合法问数；非法／超长／过期／主体及过滤不符的 token 按附录 A 拒绝，TTL120s 用同 boot 单调钟、wall clock 跳变不能延寿；默认组合进程 adapter 正控、adapter 缺失503局部回退均验证，token 不能绕过原鉴权 |
+| SC-03 | 夹具覆盖：先失败后成功、全部失败、最后一次预算终止、预算耗尽后续成功、只有权限拒绝、只有数据库执行失败、成功且截断且交付终态为 `delivered`、成功且截断但交付终态为 `failed`、成功且截断且交付终态为 `pending`、同一接收时间两次调用、跨时间范围的问询，各至少 2 条。四个快捷筛选集合与清单逐一相等；跨页成员、total、hiddenCounts、同屏计数同水位。列表后、计数前到达较新 delivered 投影，旧 token 不纳入；刷新后一起变化；无调用追加的迟到投影不导致 generation 失效，delivered 不逆转。保持同 SOP cursor，分别在列表后正常关闭在途／无终态关闭，以及跨过窗口末+15m，旧 token 的交付终态／集合／各计数均不默变，刷新后按新水位解释；新账本／live 事件同理。history overflow、120s期限或 boot 改变只能按附录 A 显式409；无循环恢复。列表后清理命中行或重建旧 inferred 归属，旧 token 409 且不得返回旧 total 配缺行 page；一次刷新后成员／各计数重新一致；连续变更按 SC-02 停止自动刷新。当前健康与历史对账／淘汰的 observedAt 分列，不冒充同水位实时数 |
 | SC-04 | 抽屉顶部：已上报显示原话全文（含换行与连续空格）；未上报、原文未存储、截断分别如实标注；追问与关系未声明按 D5 显示且可跳转到仍在库的前序；前序已过期只显示文字、无跳转；显示的是问询 ID；前序已被清理时显示写入时的前序问询 ID 快照 |
 | SC-05 | 展开成功、数据库执行失败、被拒、会话恢复重发四类查数步骤，执行参数、各次尝试、SQL 留痕三项与输出摘要与夹具写入值一致；新行的外部错误文本显示为占位，改造前行的错误文本按现状显示并标注「改造前记录」；SQL 可复制；整页文本与网络响应中检索不到夹具哨兵单元格值；提交门改发错误的一步写明「客户端未收到以下内容（处理方准备的响应）」与原因；发送中断开的一步写「交付未确认完成」；`pending` 的一步写「交付终态待定」；准入拒绝直接写出与改造前行不显示提示 |
 | SC-06 | 调用流水行展开与抽屉中同一步骤内容一致；可跳到所属问询并打开抽屉 |
@@ -189,7 +207,7 @@ on filters change: export_generation++; clear notice
 | O1 | 问询记录默认接入类别 | **已裁决（2026-12-09）**：交互式 | D2、SC-01、P3·运行观察面 |
 | O2 | D14 性能预算 | **定稿（2026-12-09）**：首屏不劣于改前 20%，其余按表；规模档测程另含选定结果形态及其计数 | SC-10 |
 | O3 | 完整入参、SQL 与原话的查看权限 | **已裁决（2026-12-09）**：沿用访问日志现有读权限（同 REQ-0219 O1） | D10 |
-| O4 | §7 导航提案是否推进 | **定稿（2026-12-09）**：本条不推进，留待 0.45 范围取舍与 REQ-0214 IA 冻结一并决定；推进前须委托人独立确认 | §7 |
+| O4 | §7 导航提案是否推进 | **定稿（2026-12-09）**：本条不推进，原留待 0.45 范围取舍与 REQ-0214 IA 冻结一并决定。2026-12-12 计划迁车不包含本提案；推进前仍须委托人针对导航清单独立确认 | §7 |
 
 ## 交互合同
 
@@ -281,6 +299,145 @@ New terms:
 
 - 视觉令牌与壳层随 REQ-0214 统一调整，本条不先行改视觉。
 
+## 附录 A：0.43 共享读 API／DTO 冻结（v1.3.1，待实现）
+
+本附录是原 SC-01–SC-13 的服务端、前端与夹具共同合同。2026-12-12 只读核对了 `server/admin/audit.ts` 的现有调用列表、问询列表、问询详情和 CSV 路由，以及 `src/lib/types.ts` 的 `AuditResponse`／`AuditTurnsResponse`／`AuditTurnDetailResponse`。下列新增能力尚未实现，不以现有路由存在推定新字段已可用。
+
+### A.1 路由与兼容方式
+
+成功仍用 `{ok:true,data:...}`；现有字段名、类型与旧查询行为保留。新页面显式带 `traceSchema=1`，新增内容放在 `data.traceRead` 与条目／详情的 `trace` 中；未带该参数的客户端继续原合同。`schema_version=1` 是新增 JSON 块的版本，**不**更名旧字段；`timeout_diagnostics.schema_version` 沿用 REQ-0219 自己的版本。
+
+| 方法／路由 | 现状／本次增量 | 参数与界限 | 响应位置 |
+|---|---|---|---|
+| `GET /api/admin/audit/turns` | 复用现有问询列表；新增 trace 模式 | 原 `user/since/until/source/turnId/tableSearch/outcome/q/inquiryKind/lookbackHours/hours/limit/offset` 不改义；新增下表筛选、`traceSchema=1`、可选 `readToken`。`limit` 默认 50、最大 500，`offset` 为非负整数；续页必须带同一 token | 原 `entries/total/summary/kindCounts/referenceLatency/projection/inferredRebuild` 保留；新增 `traceRead`、每条 `entries[].trace` |
+| `GET /api/admin/audit` | 复用现有调用列表与**已有**纯数字 `eventId` 精确过滤 | 保留现有过滤与 `includeAuthFailures` 语义；新增 trace 筛选／`traceSchema/readToken`。单步展开复用 `eventId=<正整数>&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step`，不新增 `/:id` 路由；`traceDetail=step` 只允许精确单行读取 | 原调用／认证失败区分和 `authFailureCount` 保留；调用条目新增 `trace`，仅精确单步读取附 `trace.step`。认证失败不是调用，不伪造 SQL／步骤字段 |
+| `GET /api/admin/audit/turns/:turnId` | 复用现有数字问询 ID／`lucy_`／`lucy_rec_`／`inf_` 解析 | 原 `hours` 保留；trace 模式新增 `stepLimit`（默认 50、最大 100）／`stepOffset`（非负）、`nextLimit`（默认 20、最大 100）／`nextOffset`（非负）。详情为本次当前只读事务，不接受列表 `readToken`，以自己的 `observedAt` 明示读取时刻 | 原 `accessLogs` 保留；trace 模式只分页当前步骤摘要，新增 `trace.question/previous/next/stepsPage/nextPage/observedAt`。展开仍从上行精确调用读取同一 `StepDTO` |
+| `GET /api/admin/audit/facets` | **新增只读路由，待实现** | `view=turns\|calls`、单个 `facet`、与列表相同的规范筛选、`traceSchema=1`、必填 `readToken`；一次请求只算一个有限取值项 | `data={schema_version:1,view,facet,readToken,status,values,reason,observedAt}`；`status=ready\|unavailable`。ready 时 `values=[{value,count}]`，unavailable 时 `values=null`，不可用不能返回全零 |
+| `GET /api/admin/audit/export` | 复用现有 CSV 与续页头，补 D11 的上界 | 原筛选／`limit/cursor/bom` 保留；新增可选非负安全整数 `maxId`，首响应新增 `X-Lucy-Export-Max-Id`；沿用 `X-Lucy-Export-Row-Count` 与可选 `X-Lucy-Export-Next-Cursor` | CSV 字节与列不因 DTO 增加而改变；大文件二次请求和后续页带冻结的 `since/until/maxId`，不复用页面 `readToken` |
+
+问询导出、证据包、`/api/admin/trace/events` 和对账路由保持各自既有合同，不为本页面另造同义路由。详情在当前时刻已被清理时返回 404，列表的旧行可保留并标目标已过期；详情变化不偷偷重写旧列表计数。旧客户端的详情返回不改成分页；新 trace 模式避免一次把完整宽入参／全部步骤装进列表。
+
+### A.2 查询与有限取值
+
+| 新参数／facet | 枚举／语义 | 适用面 |
+|---|---|---|
+| `accessClass` | `all/interactive/integration/probe/unclassified`；问询默认 interactive、调用默认 all；内部未知存 null，响应统一为 unclassified | 两列表；facet `accessClass` |
+| `shape` | `fail_then_ok/all_failed/budget_stop/truncated_delivery`，省略＝不按形态过滤；由 D4 派生，不是主状态新枚举 | 仅问询列表 |
+| `questionState` | `reported/unreported/suppressed/legacy`；分别为已采集、未上报、开关未存、改造前记录 | 两列表；facet 同名 |
+| `truncated` | `true/false/unknown`，不把历史未采集当 false | 两列表；facet 同名 |
+| `sqlSent` | `yes/no/unknown/not_applicable` | 两列表；facet 同名 |
+| `sqlExec` | `ok/failed/not_executed/unknown/not_applicable` | 两列表；facet 同名 |
+| `deliveryState` | `delivered/failed/interrupted/pending/unknown`，与旧 `deliveryStatus` 不改名、不混义 | 两列表；facet 同名 |
+| `tool`／`outcome` | 复用现有工具名与结果过滤；facet outcome 固定返回 `ok/error/denied/budget_stop/unknown`，与旧 primaryStatus 八桶分开 | 两列表；facet `tool/outcome` |
+
+调用字段用于问询过滤时，语义是“本问询内至少一次上界内调用满足该条件”；多个调用级条件必须由**同一次调用**同时满足，不能从两次调用拼出一次匹配。问询 `shape` 仍按全部上界内查数调用计算，不被这些筛选截断。facet 只移除它自己的过滤维度，保留其他维度，`shape` 不是有限取值计数项。`hiddenCounts` 则只移除 `accessClass`，保留其他问询筛选，返回四类完整计数（不是当前页计数）；UI 只把未选择类别呈现为“另有…未显示”。
+
+时间参数在首次列表读取时规范为固定 UTC `since/until`，返回在 `traceRead.filters`；后续请求原样携带，禁止相对时间在各请求中重新取 now。`view`、规范筛选与排序进入 `filterHash`；分页 `limit/offset`、单项 facet 名不进入该 hash。非法新参数／枚举拒绝 400，不静默转 all；旧参数仍沿用其现有默认与校验行为。
+
+facet 服务端单项预算 2 秒，客户端每轮最多两个计数请求并发；单项最多 256 个取值、单值最多 128 Unicode 码点。工具取值超过此界限时该项返回 unavailable／`cardinality_limit`，不能悄悄截断后宣称计数完整；不影响列表和其他计数。沿用既有重读准入、SQL 索引和可中止的读取边界，禁止以主线程全窗 JSON／Node 扫描绕过预算；D14 性能门槛不变。
+
+### A.3 Read Token 与成员一致性
+
+`data.traceRead` 固定形态如下；该块为新增 DTO，旧 `projection` 仍保持原义：
+
+```json
+{
+  "schema_version": 1,
+  "readToken": "<signed scalar token>",
+  "filters": {"since":"2026-12-05T00:00:00.000Z","until":"2026-12-12T00:00:00.000Z","accessClass":"interactive"},
+  "watermark": {"maxCallId":1200,"maxInquiryNo":450,"maxAuthFailureId":8,"maxLedgerSeq":8300,"sopCursor":8200,"asOfNow":"2026-12-12T00:00:00.000Z","liveReadSeq":910,"membershipGeneration":12,"bootId":"boot-ref","issuedAt":"2026-12-12T00:00:00.000Z","expiresAt":"2026-12-12T00:02:00.000Z"},
+  "hiddenCounts": {"interactive":12,"integration":3,"probe":2,"unclassified":1},
+  "completeness": {"currentWriteHealth":{"observedAt":"2026-12-12T00:00:00.100Z","windowMinutes":15,"failures":0},"historical":{"observedAt":"2026-12-12T00:00:00.100Z","since":"2026-12-05T00:00:00.000Z","until":"2026-12-12T00:00:00.000Z","missing":0,"duplicate":0,"noTerminal":0,"metadataOnly":0,"pendingWindows":[]},"evictions":{"observedAt":"2026-12-12T00:00:00.100Z","ranges":[]}}
+}
+```
+
+调用列表的 `hiddenCounts=null`（D2 不在调用页展示未选类别条数），问询列表则必须返回四类完整对象；不能省略后让 UI 以零补齐。`filters` 须包含实际采用的所有规范筛选，示例只是节选。365天cutoff与15分钟结算均取冻结 `asOfNow`，不能在facets／翻页重新取当前时间。
+
+- token 仅装 HMAC 签名的标量：schema、上表水位、`view/filterHash/subjectHash` 及内部单调钟截止值；长度最大 **2,048 ASCII 字节**，TTL **120 秒**，正文／响应不含密钥。`subjectHash` 绑定原鉴权主体，`bootId` 绑定本次同 owner 服务进程；只使用进程私有随机签名材料，重启后旧 token 失效。内部 `expiresMonoMs=首次捕获的单调钟毫秒+120000` 为同 boot 有限非负标量，不增加服务端逐 token 状态；每次使用按单调钟截止拒绝，wall clock 前／后跳不能延寿。公开 `asOfNow/issuedAt/expiresAt` 是 UTC 展示／业务解释，`expiresAt=issuedAt+120s` 不代替单调期限。token 不携带权限、不保存成员 ID 集合、不在每次读取时写磁盘；不得记录完整 token 到运行日志。
+- 每次使用前仍执行现有 `requireWebuiAuthHook`／原审计读权限与撤权检查。验证通过只表示该主体可请求此读取水位，不授予任何数据或角色；open 模式继续原 `local-admin` 语义，MCP Bearer 令牌不能凭 token 变成管理员。
+- 首次列表在持有 live registry 的**同一进程 owner 的同步、无 await 捕获段**固定 boot、`asOfNow`（UTC 首次时刻）、单调截止、`liveReadSeq` 与 `maxLedgerSeq`；审计上界、成员代次与 page、total、hiddenCounts、可见 summary／kindCounts 在**同一审计库短只读事务**观察和计算。账本另用短只读 snapshot，所有读取严格受已捕获的 `maxLedgerSeq` 限制；不主张跨库原子事务。新 live／账本事件一律不倒灌。facets／后续页另开短只读事务，验证同代次、boot／期限／历史覆盖并按同上界重算；不跨请求持有 SQLite 事务、不复制全窗结果进内存。认证失败沿原独立事件语义，使用 `maxAuthFailureId` 限定自己的显示范围，不计入工具 facets 或调用 total。各序号为非负安全整数，asOfNow 为必填 UTC RFC3339 毫秒时间串；legacy 旧请求不返回这些新增水位。
+- **同 owner 接线是待交付前置，不是已有能力声明。** 本版默认 Docker 开发／UAT 采用 `webui/server/index.ts` 的 `buildProxy` 组合进程，给现有 `webui/server/proxy/audit.ts` 的 `markIngressLive/markIngressSettled` registry 注入共享 read adapter，adapter 在该 owner 内同步捕获上述水位并提供有界 as-of 读取。不得新增 IPC／分布式能力、不得假设另一进程 JS Set 可直接读。split 形态缺同 owner adapter 时增强模式明确503、可达无 `traceSchema` 的原列表入口且合法问数继续可用，不能将未知 live 当空；本版不宣称 split 增强 PASS。gate 同时覆盖默认组合正控与 adapter 缺失负控。
+- 同步签发顺序必须保证 `maxCallId` 基集不纳入 received `seq>maxLedgerSeq` 的新operation；若检测到跨界新operation，须从本水位基集排除，不能误标legacy。真正改造前无账本旧行仍保持既有legacy语义。registry finish／close幂等，二次关闭不能修改首次endSeq或新增关闭历史。
+- 问询只纳入 `inquiry_no ≤ maxInquiryNo` 的持久映射，调用只纳入 `id ≤ maxCallId`。问询类别＝该上界内关联调用任一为 probe 则 probe，否则取 REQ-0218 新增的不可变 `inquiry_base_access_class`（创建时身份快照 `interactive/integration`；legacy 为 null）；null 显示 unclassified。禁止使用后来被覆盖的 `inquiry_access_class`、当前身份 workloadClass、当前累计 call_count／时间范围摘要替代；显示的调用数、起止、结果形态及调用派生筛选均从同一有界事实集算出。原问询时间过滤基准不改，推断问询的可变成员由下项保护。
+- `membershipGeneration` 是**待实现**的审计库持久标量，复用现有 `inquiry_serial_meta`，新增键 `trace_read_membership_generation_v1`（非负安全整数文本，初始 0）；不修改其序号分配键、不新增表。初始化只在原 schema 迁移／预热进行，GET 不写。清理／删除、旧调用归属或推断关联重建、会改变旧成员或筛选事实的回填／修订，在对应写事务中有实际变化时递增；no-op、普通新调用／新问询追加、问询类别缓存更新、安全投影正常推进不递增。所有真实写入口须覆盖，不以后台定时器定期无条件 bump。大清理按实际提交的有界 chunk 更新，失败回滚不递增；读代次与数据须在同事务观察，不能出现删完未 bump 的成功窗。
+- **权威 as-of reader（待实现）**：所有列表／facets 的交付派生统一使用 `L=maxLedgerSeq`、`C=sopCursor`、`asOfNow`、`liveReadSeq`。入口账本及各 operation 的 last-seq 查询都严格 `seq≤L`；不能复用当前会自行取 `max(当前上界,resume.max)` 的 `readIngressLedgerWindow` 当旧水位 reader。canonical全集仍来自 `security_events`，审计 SOP 仅候选定位／快路，不能把投影缺失解释成没有入口。按稳定 `first_seq/admitted_at` 定位有界小时候选；当前 SOP `last_seq≤min(L,C)` 时可直接用其状态，被较新 seq 覆盖的 operation 通过现有 operation 索引批量读取 `seq≤min(L,C)` 事件、按原投影 merge 语义折叠，不能丢弃整行使旧终态丢失。对 `(C,L]` 未投影尾段仅按 seq 主键有界读取补齐 canonical 候选／账本 last-seq；全程严格L，不自行抬高上界。复用现有 operation 索引／seq主键，**不存在可假定的security时间／phase索引，不新增安全库DDL或写入**；必要性能索引只在审计库现有表补 `admitted_at/first_seq`。同源折叠细节引用服务端现有 merge，不在UI复刻。reader／快路／有界补全／覆盖证明与预算验证均为开发交付，现 helper 不视为已支持；canonical覆盖无法证明或预算不足时局部 unavailable并提供原列表，不能假settled、全窗JSON／宽Node扫描或放宽D14／单项2秒预算。
+- `windowSettled` 只按冻结 `asOfNow≥窗口末+15分钟`、`seq≤L` 的窗口账本与 last-seq、冻结 SOP cursor 和下项历史 live 集合计算；不得读后来的可变结算缓存／当前 now／当前 inFlight 集合。交付函数沿 REQ-0219 既有优先级按这些 as-of 输入计算；同一 SOP cursor 下正常关闭／无终态关闭、跨过15分钟或未来账本事件都不改变旧 token 的交付终态／列表成员／计数，刷新后才反映新事实。delivered 是不逆转终态；若出现修订终态等非正常旧事实变更，必须递增成员代次。普通迟到调用、迟到投影、probe 缓存变化及 live start／close 在历史覆盖内都不使旧 token 失效。
+- **有界共享 live 历史（待实现）**：复用现有 D4 registry，active 记录增加 `startSeq`，同 boot 每次 start／close 单调递增共享事件序号；关闭从 active 移出时保存 `{operationId,receivedAt,startSeq,endSeq,closedMono}` tombstone，区间是 `startSeq≤liveReadSeq<endSeq`（active 的 endSeq 视为正无穷）。共享索引按 operation 与 receivedAt 小时范围读取，不是逐 token 缓存、不保存结果成员或把 ID 塞入 token。active 长 SSE 沿现有生命周期保留，不能因120秒删掉仍在途记录；在既有 active 集合之外，关闭 tombstone 最多 **32,768 条／120秒**，过期使用同 boot 单调钟 `closedMono`，不使用 wall clock。超容量或期限驱逐最老关闭记录时，与删除原子地设置 `historyFloorSeq=max(原floor,被驱逐endSeq)`；任何旧 token 的 `liveReadSeq<historyFloorSeq` 必须409 `AUDIT_READ_VIEW_INVALIDATED`，不能重算空 live 或返回假计数。未低于floor的 token 保持稳定；普通 start／close／迟到终态不全局 bump membershipGeneration。每次开始读取前检查floor，同步有界读取／SQL计算完成返回前再次检查；若读取期间覆盖丢失则409，不发200混合结果。TTL120从签发单调期限计算，关闭后保留120秒足以覆盖尚未过期的较早token；容量例外只走显式409。
+- 完整性三类是 D9 的**各自观测**，不是水位内调用 total 的算术组成。当前健康使用 `currentWriteHealth.observedAt` 的最近 15 分钟；历史整点小时对账、淘汰披露分别带自己的 observedAt／范围／pending 原因。UI 不把三者加到列表 total，也不声称实时健康已冻结到 sopCursor。facets 不重新返回一份较新的 completeness 偷换当前列表；整轮刷新才更新它。
+
+`historical.pendingWindows` 的每段为 `{since,until,reason,earliestIngressAt}`，reason 仅 `in_flight/cursor_lag`，最早入口不可得为 null；整点边界与 D9 一致。`evictions.ranges` 每项为 `{from,to,count,maintenanceId,observedAt}`，引用 REQ-0219 维护日志的淘汰区间、非负条数和记录标识，不能从“实例未满一年”或文件大小推算。无历史缺口／淘汰时分别为真实零计数／空数组；读取失败不能返回空数组假正常，需局部 unavailable 原因与 observedAt，不影响主列表。
+
+### A.4 问询／步骤 DTO 与事实来源
+
+新增块用显式 null 表示未取得值，不以空字符串／0／空数组冒充缺失。现有旧字段的 optional 形态继续兼容；下面各新字段在 trace 模式中必须出现。新增块不包含结果行／单元格，输入中已有取值依 REQ-0219 O5 保留。
+
+| DTO／字段 | 类型、枚举与空值 | 唯一事实来源／边界 |
+|---|---|---|
+| `entries[].trace`（问询列表） | `{schema_version:1,accessClass,questionState,resultShapes}`；类别四值；questionState 见 A.2；resultShapes 为 D4 标签数组（无形态是 `[]`） | 类别按 A.3 重算；采集状态来自 conversation_turns／已知 legacy；形态来自同水位调用与安全投影，不使用页面推测 |
+| 问询详情 `trace.question` | `{state,text,capturePath,truncated,originalCodePointLength}`；text `string\|null`；capturePath `begin/param/null`；truncated `boolean\|null`；长度 `非负整数\|null` | REQ-0218 `question_text/capture_path/question_text_suppressed/question_truncated` 与原始码点长度。未上报／开关关闭／legacy 均 text=null，各按 state 解释；原文不再从 args_summary 或 trace kernel 反推 |
+| 问询详情 `trace.previous/next` | previous 为 null 或 `{correlationKey,inquiryNo,relation,expired}`；relation `new/follow_up/unspecified`；key／no 可 null；next 为同结构引用数组；stepsPage `{total,limit,offset,hasMore}` | REQ-0218 持久前序与数字序号快照；expired=true 时只给序号与标注，不构造链接；后续引用按有界步骤页／后续页读取，不一次无界加载整条追问链 |
+| 调用／步骤摘要 `trace` | `{schema_version:1,accessClass,questionState,sqlSent,sqlExec,deliveryOutcome,observedAt}`；sqlSent／sqlExec 见 A.2；legacy 未采集为 null 并带 `missingReason=legacy` | access_log 调用级类别与 REQ-0219 字段；deliveryOutcome 从 REQ-0219 §2.3 服务端统一函数取得，不从 outcome 或旧 deliveryStatus 推导 |
+| `trace.step.argsExec` | `EncodedAuditValue\|null`；值形态、截断包装、原始字节与 SHA-256 严格引用 REQ-0219 D7，DTO 不另序列化或掩码第二次 | access_log 的 args_exec 义务字段；null 时 step.missingReasons 按字段记 legacy/not_observed/write_failed，不降格读旧 argsSummary 冒称完整入参 |
+| `trace.step.upstreamStatus/attempts` | upstreamStatus `recorded/not_called/not_observed/legacy`；attempts 为 REQ-0219 尝试数组或 null。not_called 才允许 `[]` 表示确定未调用；legacy／缺证用 null | REQ-0219 传输边界持久化尝试，至少有 attemptId、target、via、sentAt、args、result；目标 KTX/Hive，本地不伪造上游尝试；参数包装同 D7 |
+| `trace.step.sql` | `{text,missingReason,sent,execution}\|null`；text `string\|null`；sent `yes/no/unknown/not_applicable/null`；execution `ok/failed/not_executed/unknown/not_applicable/null` | REQ-0219 D8／路径观察矩阵；无 SQL 的具体受控缺失码来自 producer，unknown 与 legacy null 分开；不能由是否有文本反推已到库 |
+| `trace.step.outputSummary` | `{columns,columnCount,columnsTruncated,rowCount,truncated,limit,bytes,errorCode,errorText,nextStepKind}\|null`，数值／布尔／文本可 null；columns 为 `{name,type,missingReason}` 数组或 null，type 缺失为 null＋type_not_provided | REQ-0219 D10 白名单；最多 500 列及已有 columns_truncated 语义。外部文本为 producer 已生成占位，旧行原文只按 D12 标注；不加入结果 data/rows/cells |
+| `deliveryOutcome` | `{state,reason,observedAt}`；state 五值见 A.2，reason 固定原因码或 null | REQ-0219 §2.3；当前详情按自己的 observedAt 读取，列表形态按 A.3 水位读取；旧 deliveryStatus 四值保持原字段原义 |
+| `trace.step.timeout_diagnostics` | 原样引用 REQ-0219 schema_version=1 的有界白名单 DTO；缺失仍按其 legacy/completeness 规则，不返回空对象假正常 | REQ-0219 D19；本条不新建诊断状态机。`fallback.evidence_tasks[].status` 只接受 **not_started/not_observed/obtained/unavailable**；它是补证可得状态，非任务执行生命周期；not_observed 不等于已经检索的 association.no_match，渠道 availability 分列 |
+| `trace.step.missingReasons` | `Record<字段路径,legacy/not_exposed/not_observed/interrupted/oversize/write_failed/response_mismatch/conflicting_evidence>` | producer 已知缺口，不能由 null 反推失败、越权或未执行；列表/详情/精确调用读取共用一套 mapper |
+
+步骤完整内容只由精确 `eventId` 请求读取；drawer 与调用流水展开均消费此 `StepDTO`，不分别维护不同模型。追问引用分页沿用详情路由的 `nextLimit`（默认 20、最大 100）／`nextOffset`（非负）与 `trace.nextPage={total,limit,offset,hasMore}`，不新增导航或路由。问询详情与单步详情均返回自己的 observedAt；UI 允许明确显示“记录已更新”，不能把当前详情替换进旧轮 facets 的真值。
+
+读取权限沿现有全局鉴权与原访问日志读权限，所有新增字段、facet、精确步骤读取同样保护；不创建 owner/operator 以外新角色或敏感分授点。新旧身份的正反测试必须同时覆盖整个响应、JSON 子字段、CSV 与深链接。后继 SC-14–SC-17 的技术摘要／敏感全文分授不在此处启用。
+
+### A.5 错误、失效与有界恢复
+
+trace 模式错误统一 `{ok:false,error:{code,message,retryable}}`；用户可见中文使用现有“访问日志”“记录”术语。先走既有鉴权：未登录沿用 401 AUTH_REQUIRED，原配置／状态不可用沿原 503；不得先校验 token 向未授权人泄露其有效性。
+
+| 状态码／code | 条件 | 页面行为 |
+|---|---|---|
+| 400 `AUDIT_TRACE_QUERY_INVALID` | 非法新参数、枚举、长度、offset、maxId，或把列表 token 用到独立当前详情 | 局部显示请求无效，保留筛选供修正；不自动重试 |
+| 400 `AUDIT_TRACE_SCHEMA_UNSUPPORTED` | traceSchema 不是 1 | 提示增强记录暂不可用；保留既有列表入口，不把旧 DTO 当新合同通过 |
+| 400 `AUDIT_READ_TOKEN_INVALID` | 缺 token（facets）、token 超过 2,048 B、解析／签名无效、filter/view 不匹配 | 丢弃该计数响应；不以新水位补回，不自动循环 |
+| 403 `AUDIT_READ_TOKEN_SUBJECT_MISMATCH` | 当前已鉴权主体与 token 不同 | 不返回数据，不重用他人 token；登录／刷新由用户发起 |
+| 409 `AUDIT_READ_VIEW_EXPIRED` | 同 boot 单调钟达到签发后120秒截止，或 boot 改变；UTC时钟跳变不延寿 | 中文“访问日志已更新，请刷新后继续”；按下段最多一次整轮刷新 |
+| 409 `AUDIT_READ_VIEW_INVALIDATED` | 实际删除／旧成员变更后的 generation 不同，或 `liveReadSeq<historyFloorSeq` | 同上；禁止用缺了行／live历史的数据返回旧 total 或 200 假一致 |
+| 404 `AUDIT_RECORD_NOT_FOUND` | 精确调用或问询当前不存在／已过期 | D13 的“记录已过期或不存在”，不撤掉其他列表内容；旧非 trace 详情 404 形态保持兼容 |
+| 503 `AUDIT_TRACE_READ_UNAVAILABLE` | schema／成员代次／同 owner registry历史adapter／权威as-of reader未就绪、读取层不可用 | 增强内容局部不可用；提供可达的无 `traceSchema` 原列表入口，合法问数继续可用，不新增重试风暴 |
+| 200 facet `status=unavailable` | 单项超时、read_failed、cardinality_limit | values=null，单项提示；其他项与列表可操作，不把不可用当零条 |
+
+每轮以首次列表请求的前端代次标识；同轮多个 facets 的 409 合并为**一个**恢复动作：保留旧列表与筛选，取消旧 facets，无 token 重取列表，再用新 token 重发 facets **一次**。若同轮再次冲突，停止所有自动刷新；保留已有列表可用并标计数未更新，提供手动刷新。首次尚无旧列表、增强首次503或连续409无法完成时，必须提供可达的无 `traceSchema` 原列表入口（保留原有可表达筛选，并明确增强计数暂不可用），不能要求保留不存在的列表。更改筛选或用户明确刷新才是新轮；不能靠分配新轮 ID 绕过一次上限。失败恢复不清空用户筛选、不触发写请求或 MCP 重放。新增契约测试必须证实普通追加／close在历史覆盖内不会持续触发 generation／409。
+
+### A.6 请求／响应例与交付物
+
+```http
+GET /api/admin/audit/turns?traceSchema=1&since=2026-12-05T00%3A00%3A00.000Z&until=2026-12-12T00%3A00%3A00.000Z&accessClass=interactive&limit=50&offset=0
+```
+
+```json
+{"ok":true,"data":{"total":12,"entries":[{"id":"lucy_rec_example","inquiryNo":450,"trace":{"schema_version":1,"accessClass":"interactive","questionState":"reported","resultShapes":["fail_then_ok"]}}],"traceRead":{"schema_version":1,"readToken":"<t1>","filters":{"since":"2026-12-05T00:00:00.000Z","until":"2026-12-12T00:00:00.000Z","accessClass":"interactive"},"watermark":{"maxCallId":1200,"maxInquiryNo":450,"maxAuthFailureId":8,"maxLedgerSeq":8300,"sopCursor":8200,"asOfNow":"2026-12-12T00:00:00.000Z","liveReadSeq":910,"membershipGeneration":12,"bootId":"boot-ref","issuedAt":"2026-12-12T00:00:00.000Z","expiresAt":"2026-12-12T00:02:00.000Z"},"hiddenCounts":{"interactive":12,"integration":3,"probe":2,"unclassified":1},"completeness":{"currentWriteHealth":{"observedAt":"2026-12-12T00:00:00.100Z","windowMinutes":15,"failures":0},"historical":{"observedAt":"2026-12-12T00:00:00.100Z","since":"2026-12-05T00:00:00.000Z","until":"2026-12-12T00:00:00.000Z","missing":0,"duplicate":0,"noTerminal":0,"metadataOnly":0,"pendingWindows":[]},"evictions":{"observedAt":"2026-12-12T00:00:00.100Z","ranges":[]}}}}}
+```
+
+例中的旧 DTO 字段与 entries 为节选；实际响应须保留原完整字段，本例只用于展示新增块的挂载位置，不作为整条旧 DTO 的 JSON fixture。
+
+```http
+GET /api/admin/audit/facets?traceSchema=1&view=turns&facet=accessClass&readToken=<t1>&since=2026-12-05T00%3A00%3A00.000Z&until=2026-12-12T00%3A00%3A00.000Z&accessClass=interactive
+GET /api/admin/audit?eventId=1200&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step
+```
+
+```json
+{"ok":true,"data":{"schema_version":1,"view":"turns","facet":"accessClass","readToken":"<t1>","status":"ready","values":[{"value":"interactive","count":12},{"value":"integration","count":3},{"value":"probe","count":2},{"value":"unclassified","count":1}],"reason":null,"observedAt":"2026-12-12T00:00:00.200Z"}}
+```
+
+StepDTO 中 argsExec／attempts／sql／outputSummary 在 legacy 且未采集时允许为 null，并在 missingReasons 中逐项说明；timeout_diagnostics 必须引用 REQ-0219 的完整 legacy mapper，不能另造节选形态。新行有已知字段时不得整步降为 legacy。
+
+```json
+{"ok":false,"error":{"code":"AUDIT_READ_VIEW_INVALIDATED","message":"访问日志已更新，请刷新后继续","retryable":true}}
+```
+
+未来交付清单（当前均待实现／未执行）：共享类型 `webui/src/lib/audit-inquiry-trace-contract.ts`；服务端同源 mapper／SQL 水位模块 `webui/server/admin/audit-inquiry-trace-read.ts`，默认组合进程同 owner registry adapter接线、共享有界tombstone及严格上界的权威账本／SOP as-of reader，既有 audit 路由只接线；契约测试 `webui/server/__tests__/audit-inquiry-trace-contract.test.ts`／`audit-inquiry-trace-watermark.test.ts`；组件契约覆盖旧代次丢弃、一次刷新上限与单步共用 mapper；隔离夹具 `scripts/uat/atu-fixtures.mjs` 与执行器 `scripts/uat/atu-suite-runner.mjs`（命令、manifest／expected 和严格退出码见测试套件开发交付附录）。这些是拟交付路径，允许按仓库既有模块边界拆分，但 Spec→API→DTO→ATU 映射不得失联；不得把文件名列在这里当成文件已存在或测试已通过。鉴权、legacy、nullable、四值补证状态、结果哨兵、token 非权限、长度/单调期限/主体/过滤绑定、probe／迟到投影／清理、同cursor下live正常与无终态关闭／跨15分钟／未来账本、history容量／boot与adapter缺失负控均进入上述契约测试和 ATU-02/03；原SC分母不增加。
+
+新增标识均为内部技术字段／API 参数／错误码，非用户可见产品概念；遵循本 Spec Terminology Compliance，不新增术语表条目。展示 SQL、JSON、标识与路径仍按既有翻译防御规则。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
@@ -293,12 +450,15 @@ New terms:
 | v1.1 | 2026-12-09 | 按提交 `ca2f9cd0` 后对抗审阅的核实结论修订（待委托人重新确认）：列表与计数改用读水位对齐，「截断交付」只读审计库（审阅 P0-5）；已过期前序显示写入时的问询 ID 快照（P0-4）；交付失败时标注客户端未收到（P1-2）；导出新增可选 `maxId` 锚定大文件与续页（P1-4）；元数据引用版本更正（P2） |
 | v1.2 | 2026-12-09 | 按提交 `e9c3fe5b` 后复核修订（待委托人重新确认）：计数在列表返回后携带读水位发起，E3、SC-02 改为「列表先返回、计数随后、旧一轮丢弃」，删去「计数先于列表完成」（复核 P1-1）；输出摘要提示按交付终态分四类，未确认、待定、改造前与准入直接写出不再标「客户端未收到」（复核 P1-2） |
 | v1.2-S3 | 2026-12-09 | 委托人明示定稿并授权进入 S3（目标列车 v0.45.0）；同次确认交互评审 Q1–Q6 全部通过；合同正文仍为 v1.2；导航仍只作提案 |
+| v1.2 迁车登记 | 2026-12-12 | 委托人计划将本条迁入 v0.43.0；阶段 S3、既有开发授权、交互评审与 UAT NOT RUN 不变；导航提案不随迁车纳入授权，不据此推定 0.42 范围。 |
+| v1.3.1 开发补件 | 2026-12-12 | 委托人授权仅补齐文档至可交付开发：冻结原 SC-01–SC-13 的共享 DTO／API、有界签名读水位与失效恢复、probe／清理／迟到投影竞态验收；原 S3、授权与 NOT RUN 不变。新增接口／字段／执行器均待实现；0.45 SC-14–SC-17 后继提案仍未获开发授权。 |
+| v1.3.1 水位交接补件 | 2026-12-12 | 就地补齐asOfNow／maxLedgerSeq／liveReadSeq、单调TTL、同owner adapter、有界共享live关闭历史和权威SOP事件as-of reader；关闭／跨窗口／未来事件不得默变旧计数，历史不足显式409、缺adapter局部503回原列表；补原SC-02／03竞态断言，不增加SC分母。仅文档，未实现／未UAT；S3、原授权与0.45边界不变。 |
 
 ## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
 
 > 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
 
-**增量边界：** 基础范围、目标版本与既有授权以原合同头部为准；本次 v0.45.0 设计增量不调整基础列车。仅本节新增职责分授／敏感读取设计 SC-14–SC-17 为 v0.45.0 未授权后继提案，不替代 v1.2 合同 SC-01–SC-13。原 S3、终稿与开发授权、测试台 NOT RUN 保持；既有读权限、导航提案及性能门槛不因本次增补自动改变。
+**增量边界：** 既有已确权 v1.2 合同 SC-01–SC-13 的未完成展示与验收按本文件头部计划迁入 v0.43.0，沿原合同与既有授权执行。仅本节新增职责分授／敏感读取设计 SC-14–SC-17 仍为 v0.45.0 未授权后继提案，不随本批迁车、不进入 v0.43.0 原合同出口。保持 v1.2 的 S3、既有终稿与开发授权、测试台 NOT RUN；既有读权限、导航提案及性能门槛不因本次增补自动改变。
 
 ### Before / After 与四类用户故事
 

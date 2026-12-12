@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sourceCodeBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "documentSetDigest": "8233b606b22e05866699bcca9dfa04b2877e93b06ae55b94371a5a07e2f2ed36",
+  "patchSha256": "d0d76df3fcf037c14ac4b5ed36d3851dc592237bc45b84b3f3d9f67498662d0a",
+  "patchCheckExitCode": 0,
+  "patchApplyExitCode": 0,
+  "filesVerified": 43,
+  "mismatches": [],
+  "testDirectory": "inbox/trace-document-set-check",
+  "runtimeFilesIncluded": false,
+  "sharedRowsPolicy": "only trace IDs / controlled sections, active REQ-0254 and other task deltas excluded"
+}

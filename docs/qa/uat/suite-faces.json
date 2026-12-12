@@ -3,6 +3,18 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION": {
+      "dir": "question-cost-capture-foundation",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0257仅验证未来企业内部Agent数据消费报告的调用／身份／资产／运行版本元数据、内部typed writer、同事务持久化与受限count/sum/min/max轻加工；MCP臂核对合法主路径与局部同步采集开销，不做看板／费用／复杂rollup，不主张问询端到端、暖态p95或宿主性能；未来性能主张另挂UAT-MIP。"
+      }
+    },
     "UAT-SUITE-METRIC-CATALOG": {
       "dir": "metric-catalog",
       "faces": [
@@ -17,7 +29,9 @@
     },
     "UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT": {
       "dir": "ops-governance-query-snapshot",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
       "mip": {
         "status": "linked"
@@ -25,7 +39,10 @@
     },
     "UAT-SUITE-SEMANTIC-EXECUTION-GATE-ESCAPE": {
       "dir": "semantic-execution-gate-escape",
-      "faces": ["api", "mcp"],
+      "faces": [
+        "api",
+        "mcp"
+      ],
       "tier": "strict",
       "mip": {
         "status": "exempt",
@@ -34,7 +51,9 @@
     },
     "UAT-SUITE-LARGE-TABLE-QUERY-GUARD": {
       "dir": "large-table-query-guard",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
       "mip": {
         "status": "exempt",
@@ -43,7 +62,9 @@
     },
     "UAT-SUITE-HIVE-PARTITION-UPGRADE": {
       "dir": "hive-partition-upgrade",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
       "mip": {
         "status": "exempt",

@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 2,
+  "base": {
+    "sourceCodeBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+    "artifactDirectory": "docs/reviews/evidence/2026-12-12-trace-development-handoff",
+    "documentSetDigest": "8233b606b22e05866699bcca9dfa04b2877e93b06ae55b94371a5a07e2f2ed36",
+    "patchSha256": "d0d76df3fcf037c14ac4b5ed36d3851dc592237bc45b84b3f3d9f67498662d0a"
+  },
+  "files": [
+    {
+      "path": "docs/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "d82debec8873709aefccc798743066ed91a2ac31dc49d43f32f3a70a01608d12",
+      "targetSha256": "9df5412ca348a0ae4ea380c822c04d27e7aedd04331d3098a7beb2b26b6b6587",
+      "targetBytes": 185504,
+      "fragments": [
+        {
+          "text": "- [问询成本采集底座 Spec](specs/lucy-20261212-question-cost-capture-foundation-spec.md)：REQ-0257，v0.43.0仅采集／埋点／轻加工；S1 v0.1-draft，终稿未确权、未获运行开发授权、未实现／UAT NOT RUN；独立第六Spec仅软容量提醒。[Plan](plans/lucy-20261212-question-cost-capture-foundation-plan.md)。",
+          "sha256": "92c9ae1cb55a80bbf2e053ed400e7f1969518cd90e2b375a5aca9679c9d973d9"
+        },
+        {
+          "text": "- [Trace 0.43 开发交接与验收执行计划](plans/lucy-20261212-trace-development-handoff-plan.md)：v1.1保留原五条终审，新增REQ-0257采集/埋点/轻加工底座设计与独立验收；无成本看板，新增合同CLI终稿评审待授权；工作包与新旧受控快照分列。",
+          "sha256": "c56a3958c603eafefc244e67735a1eeb37ae476b68ec7e17985a6ee3fab8b1ff"
+        },
+        {
+          "text": "- [问询原文与追问采集 Spec](specs/lucy-20261209-inquiry-question-capture-spec.md)：REQ-0218，文档版 v1.4（0.43开发交接补件）。S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线；[Plan](plans/lucy-20261209-inquiry-question-capture-plan.md) · [UAT](qa/uat/suites/inquiry-question-capture/suite.md)（IQC-v043 NOT RUN）· [统筹Plan](plans/lucy-20261212-trace-development-handoff-plan.md)。",
+          "sha256": "cf6f6b96ebefd6da72415ec2f1e9af4a2c6cf982121dd282b6661cb3b6ee422f"
+        },
+        {
+          "text": "- [Lucy 输入输出完整留痕 Spec](specs/lucy-20261209-lucy-io-full-record-spec.md)：REQ-0219，文档版 v1.3.1（0.43开发交接补件）。S5（0.41 功能范围，2026-12-10，[narrow-2](qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。2026-12-12 委托人计划将未完成范围迁入 v0.43.0；既有 S5 仅覆盖 0.41 限定范围。≠ 可上线；[Plan](plans/lucy-20261209-lucy-io-full-record-plan.md) · [UAT](qa/uat/suites/lucy-io-full-record/suite.md)（IOR-v043 NOT RUN）· [统筹Plan](plans/lucy-20261212-trace-development-handoff-plan.md)。",
+          "sha256": "f0613120fda8e49ece652a858836560c391667f26c03e52ea09bd6ce5868e2ca"
+        },
+        {
+          "text": "- [访问日志问询追踪升级 Spec](specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md)：REQ-0220，文档版 v1.3.1（0.43开发交接补件）。S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线；[Plan](plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [UAT](qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)（ATU-v043 NOT RUN）· [统筹Plan](plans/lucy-20261212-trace-development-handoff-plan.md)。",
+          "sha256": "95adfd9b0ef811f83228a7f4e1cd048dbdd6ca9cfe35eada263c192899890578"
+        }
+      ]
+    },
+    {
+      "path": "docs/backlog/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "57dac3e8e15ff92206cd8ea6ec487b7b5fe1ca52d8b07864f204c64225c075fb",
+      "targetSha256": "f16f99fa6f92a16da9ea2f29170107a06d6726a6aa203ad3189cdec3f2f270f4",
+      "targetBytes": 102402,
+      "fragments": [
+        {
+          "text": "| REQ-0257 | — | 需求 | P1（0.43同列车非核心：数据基础） | 每次问答效率与模型用量成本采集底座 | S1｜ | v0.43.0 | [正文](entries/REQ-0257-question-efficiency-and-model-usage-cost.md) · [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) · [UAT](../qa/uat/suites/question-cost-capture-foundation/suite.md)；本期仅采集/埋点/轻加工，不做看板/费用换算/外部宿主接入；独立QCF-v043 NOT RUN，未实施运行代码。 |",
+          "sha256": "5d4088aac766c7d531a18c73f1171de2c123e85b955f634aeb11d5ab57fe6ae5"
+        }
+      ]
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "79ec18fae31caa943624507c7286606969d5b509225238d3ad0a87abb8b75d68",
+      "targetBytes": 4301
+    },
+    {
+      "path": "docs/governance/e2e-ledger.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "0c9a7e33f95f322fe49169c0c1dbca45560b704ade0562967caa70ef626f6714",
+      "targetSha256": "13d55067fb52fe46a7612e5c439e1dc5f0327abcc11bb1c173aea6dd62a7e253",
+      "targetBytes": 182929,
+      "fragments": [
+        {
+          "text": "| REQ-0257 | REQ-0257 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md) | [INDEX](../qa/uat/INDEX.md) QCF-v043 NOT RUN | 2026-12-12委托人明确本期仅采集/埋点/轻加工底层支持；本次设计/测试合同登记，不做看板/费用换算/外部宿主接入，运行授权与测试结果不由登记推定。 |",
+          "sha256": "aba4301c0f4aaabee5caff23d4a046dc6117dc6dab7db75c959b179e7730b564"
+        }
+      ]
+    },
+    {
+      "path": "docs/governance/test-layers-and-release-gates.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "b4576f4bb35ad0ff5ca483593684bc6340b22dcbcfc4f2bbcbe33b2f46d8e7ca",
+      "targetSha256": "ecbda8cbe002ba6c0e505ebdc38bc59f63d464409e4656017ebfc7a83673af0e",
+      "targetBytes": 47912,
+      "fragments": [
+        {
+          "text": "| `node scripts/uat/qcf-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/qcf-suite-runner.mjs --profile v043 --manifest <resolved> --expected <metadata-expected> --case all --strict --out <dir>` | 后端/纯MCP计量底座；QCF | 待交付，精确R0/01–10；fixture check按prepare/resolved分阶段，候选结果不能作预检输入；[fixtures](../qa/uat/suites/question-cost-capture-foundation/fixtures.md)。无新HTTP/MCP工具或看板，不以typed金样冒充生产producer；严格退出0=全必做通过、1=FAIL、2=缺前置/集合不全或SKIP |",
+          "sha256": "c80fda144d1de5ff274dd526b6466b35d2d92115b03e536b6f32039394403c9e"
+        }
+      ]
+    },
+    {
+      "path": "docs/plans/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "db80ed54d435e0af20468d368c34400b6d3f33ddfe10a89d6bb30e8299d63bd0",
+      "targetSha256": "7872f8a005c05f23dba443c07e959838f93f719225f454c104169030c0666077",
+      "targetBytes": 150115,
+      "fragments": [
+        {
+          "text": "| [问询成本采集底座 Plan](lucy-20261212-question-cost-capture-foundation-plan.md) | REQ-0257，v0.43.0仅采集／埋点／轻加工；S1 v0.1-draft，终稿未确权、未获运行开发授权、未实现／UAT NOT RUN；独立第六Spec仅软提醒。[Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。 |",
+          "sha256": "d7b97e22865ebf869ba40eb347ed142e581fe25d3ae4a8702fee6c6c1dd7a7bb"
+        },
+        {
+          "text": "| [Trace 0.43 开发交接与验收执行计划](lucy-20261212-trace-development-handoff-plan.md) | 批次实施Plan v1.1；原五条终审/阶段/授权保留，新增REQ-0257仅采集/埋点/轻加工设计及QCF独立出口，不做看板。增量CLI终稿评审待授权，原包与增量包分列；未实施运行代码/UAT。 |",
+          "sha256": "746d5e575a6b5dd55758435a08da76802a605d8759d5084973db547f5e3663a7"
+        },
+        {
+          "text": "| [问询原文与追问采集 Plan](lucy-20261209-inquiry-question-capture-plan.md) | REQ-0218，文档版 v1.4（0.43开发交接补件）。S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线；[Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [UAT](../qa/uat/suites/inquiry-question-capture/suite.md)（IQC-v043 NOT RUN）· [统筹Plan](lucy-20261212-trace-development-handoff-plan.md)。 |",
+          "sha256": "942ec89db64cb4130680b86ec633bdda35808491055b482c4d21a6b5b2b40eeb"
+        },
+        {
+          "text": "| [Lucy 输入输出完整留痕 Plan](lucy-20261209-lucy-io-full-record-plan.md) | REQ-0219，文档版 v1.3.1（0.43开发交接补件）。S5（0.41 功能范围，2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](../reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。2026-12-12 委托人计划将未完成范围迁入 v0.43.0；既有 S5 仅覆盖 0.41 限定范围。≠ 可上线；[Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) · [UAT](../qa/uat/suites/lucy-io-full-record/suite.md)（IOR-v043 NOT RUN）· [统筹Plan](lucy-20261212-trace-development-handoff-plan.md)。 |",
+          "sha256": "6aafa757efa744a19fbb0bffb8e0e3de48ee6e4d3173f3c523c1e03020aae47c"
+        },
+        {
+          "text": "| [访问日志问询追踪升级 Plan](lucy-20261209-audit-inquiry-trace-upgrade-plan.md) | REQ-0220，文档版 v1.3.1（0.43开发交接补件）。S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线；[Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [UAT](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)（ATU-v043 NOT RUN）· [统筹Plan](lucy-20261212-trace-development-handoff-plan.md)。 |",
+          "sha256": "dd1541852465324ecf7372e7d8c4e01904c0902be4fd0936bcae2e465584a32a"
+        }
+      ]
+    },
+    {
+      "path": "docs/plans/lucy-20261212-question-cost-capture-foundation-plan.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "6a49255d14dfe85ac5a5cd18b13cad1a0e0abc2ab598d86b735a455192a71d6f",
+      "targetBytes": 13771
+    },
+    {
+      "path": "docs/plans/lucy-20261212-trace-development-handoff-plan.md",
+      "mode": "full",
+      "baseSha256": "8828f4d7d2b585af01d8252407753599307248a0c368cd4538f11ad0abfab31b",
+      "targetSha256": "53bdb2313a776773387c2f69cfe559e5da03a5f64cee59361bab4309665690e8",
+      "targetBytes": 19806
+    },
+    {
+      "path": "docs/qa/uat/INDEX.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "55795e14c697ac1da91cec528071162c64271f53ca4aae90eefdf53a76a45cad",
+      "targetSha256": "29f239bef367f34c2e149e5bb1ffd94f48a9aa08d512e0110d19d2e91331a51c",
+      "targetBytes": 117218,
+      "fragments": [
+        {
+          "text": "| `UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION` | **REQ-0257** | [suites/question-cost-capture-foundation](suites/question-cost-capture-foundation/suite.md) | 隔离 Docker compose lean；真实纯 MCP＋内部 typed writer／审计持久化；无浏览器必做面；`mip exempt`（局部采集开销，不主张问询端到端／p95） | — | **NOT RUN**（QCF-v043；2026-12-12仅补采集／埋点／轻加工底层测试设计，QCF-R0＋01–10待执行；无新HTTP／MCP／宿主适配器、看板或费用计算。登记不代表开发授权／终稿确权／UAT通过） |",
+          "sha256": "af8877b8eb9a640459fadc2db3432bf3b853c80c9147e73d6058fedc490f9a63"
+        }
+      ]
+    },
+    {
+      "path": "docs/qa/uat/suite-faces.json",
+      "mode": "controlled-json-object",
+      "baseSha256": "759e9a6a49fedaf34c08274243324270ad23c5c1ca7da46d26d59ac290b1b3b1",
+      "targetSha256": "7fb131f2e067acdc40505e52887e2adefc0b36419c9287f8563fbf397b59a4ae",
+      "targetBytes": 39819,
+      "fragments": [
+        {
+          "text": "{\"dir\":\"question-cost-capture-foundation\",\"faces\":[\"api\",\"mcp\"],\"mip\":{\"reason\":\"REQ-0257仅验证Lucy调用成本元数据、内部typed writer、同事务持久化与count/sum/min/max轻加工；MCP臂核对合法主路径与局部同步采集开销，不主张问询端到端、暖态p95或宿主性能；未来性能主张另挂UAT-MIP。\",\"status\":\"exempt\"},\"tier\":\"strict\"}",
+          "sha256": "62a9a2a3e8fe5238f0ef24d1810885984159c24dea7be3a37ce9a26d5285e9fd"
+        }
+      ]
+    },
+    {
+      "path": "docs/qa/uat/suites/question-cost-capture-foundation/cases.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "5e7a2527ded16933bb3236d7b8d2f6ea88f980ed19e31aefbaa1321a8013b098",
+      "targetBytes": 16165
+    },
+    {
+      "path": "docs/qa/uat/suites/question-cost-capture-foundation/fixtures.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "b2643fbe5431433240e55ad11ef53b8f168d406dd051ee6a769b5b9ad8ce2ba1",
+      "targetBytes": 9217
+    },
+    {
+      "path": "docs/qa/uat/suites/question-cost-capture-foundation/suite.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "d9b79e377406f7399911a1abb921f0086a7fc882213ccb57a4473252333dbe23",
+      "targetBytes": 6572
+    },
+    {
+      "path": "docs/releases/v0.43.0-scope.md",
+      "mode": "full",
+      "baseSha256": "6815bf0aacb44678cf6ae202f39dcb6c1de3091acb89b07f97521b8ea5e384ac",
+      "targetSha256": "b10aa00e549a56b274f43fee2f25b4408c734999dce1f1244368a1b57d6dad4e",
+      "targetBytes": 15438
+    },
+    {
+      "path": "docs/reviews/2026-12-12-trace-cost-foundation-review.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "387bd45d410669ae2ac1166a9c6d6683a671948deb23f02422e9cb4f258063f0",
+      "targetBytes": 4854
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-cost-foundation-handoff/README.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "ac207827e3c2de216477f6e840620c62d4ced134af5081c5df686b3c997de63d",
+      "targetBytes": 2420
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-cost-foundation-handoff/approval-block.json",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "19e5577b5b739490a502c52fa4990067c65dba3adcae2a797cf6d317d845b820",
+      "targetBytes": 758
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-cost-foundation-handoff/in-session-review.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "fa1c386991696811713176086fce950900f0e4e9ffbbdab54dbeaa80324d3f11",
+      "targetBytes": 1949
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-cost-foundation-handoff/static-gates.json",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "cfab98a7dc294be9274704751e395901092177002943fecdd8fcedb4926c652b",
+      "targetBytes": 10884
+    },
+    {
+      "path": "docs/specs/lucy-20261212-question-cost-capture-foundation-spec.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "320901ef72d1a86d194841b54f8e204bf769fdb5b17edd66d2d1c6b05c4fc208",
+      "targetBytes": 39601
+    }
+  ],
+  "documentSetDigest": "55cca5ac288275e99af480f6173c996df9783ece5b28ef2431c30a20147853c8",
+  "patchSha256": "e7fa0abaa99f20c41d07b4ddfe991499b6eab3e45c63d4c5efe3bf0b991543fc",
+  "scope": "REQ-0257 documentation only; applied after original 43-file trace bundle; no runtime or UAT",
+  "excluded": "self-generated manifest/patch/apply-verification/isolated-check"
+}

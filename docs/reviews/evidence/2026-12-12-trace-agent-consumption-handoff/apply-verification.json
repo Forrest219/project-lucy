@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "baseDocumentSetDigest": "8233b606b22e05866699bcca9dfa04b2877e93b06ae55b94371a5a07e2f2ed36",
+  "documentSetDigest": "d66e178f46c0fb27651f22bfe7a0944adbce22455eeaf1b56bbb432288dfea54",
+  "patchSha256": "eb662a4e59e5148fa2b2bb5cb8c691a07c5958ceb6be6b4883e943d6170edcdd",
+  "checkExitCode": 0,
+  "applyExitCode": 0,
+  "filesVerified": 22,
+  "mismatches": [],
+  "runtimeFilesIncluded": false,
+  "sharedPolicy": "only QCF entries and controlled integration references; other sessions excluded"
+}

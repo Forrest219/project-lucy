@@ -4,20 +4,49 @@
 |---|---|
 | 文档名称 | 大目录冷启动、独立 `lucy_catalog` 长尾与审计追踪分片清理 Spec |
 | 文档类型 / 版本 | Spec（功能合同）／**v1.0**（终稿已确权） |
-| 日期 / 目标版本 | 2026-11-30／`—`（可调；建议排入最近发版列车） |
+| 日期 / 目标版本 | 2026-11-30／`v0.43.0`（2026-12-12 配套修复／补证跟踪，见 [范围单](../releases/v0.43.0-scope.md)） |
 | 功能编号 / 优先级 | **REQ-0133**／**P0**。补齐规模评估中历史已复现但无对应修复的三处单机长尾黑洞（冷编译 83.63s、独立 `lucy_catalog` 77–87s、50 万行 `trace_events` 同步清理抖动）。**三条失败域分期出口，禁止捆绑宣称整条 S5** |
 | 台账号 | 无。挂常青需求池 `REQ-0133` |
 | 阶段 | S5.func |
-| 状态 | S5.func｜**v1.0；功能合同已收口**（2026-11-30）。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。Phase B P95 13ms PASS；Phase A 快照命中未单独实测（F-2）。≠ 可上线 |
+| 状态 | S5.func｜**v1.0；保留 2026-11-30 功能合同收口登记**。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。**S5 证据缺口**：Phase A 快照命中、Phase C 慢盘实时清理与管理员诊断 HTTP 端点待补；2026-12-12 已复现 `maxBytes` 门禁失效，纳入 v0.43.0 配套修复／补证。既有登记不构成全合同已通过；本次不重开全部 Phase，不新增 UAT 判定。≠ 可上线 |
 | 需求来源 | 委托人 2026-11-30：3 个月 500+ Agent / 3,000+ 表 / 200 RLS 表 / 万级日调用评估，以及 `docs/lessons/2026-11-20-agent-summary-cold-compile-cost.md`、`docs/lessons/2026-11-23-roster-busy-and-mcp-latency.md` |
 | 实施主体 | 策略编译与启动预热模块（`webui/server/proxy/`）、`lucy_catalog` 富化与缓存模块（`webui/server/proxy/mcp-proxy.ts` 等）、`webui/server/trace/evidence.ts` 及运行指标暴露；不改 KTX 源码；不改导航 IA |
 | 配对计划 | [`docs/plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md`](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) |
-| 测试台 | [`UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE`](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md)（v0.3 已登记，NOT RUN；Phase A/B/C 独立记账；缺 `target-3m`／55 万追踪行／慢盘＝BLOCKED） |
+| 测试台 | [`UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE`](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md)（既有首轮 **PASS WITH FINDINGS**；v0.43.0 修复／补证尚未执行；Phase A/B/C 独立记账；正式 Phase C 慢盘用例缺合同夹具＝BLOCKED） |
+
+## v0.43.0 配套修复／补证跟踪（2026-12-12）
+
+本条作为 [v0.43.0](../releases/v0.43.0-scope.md) 问询追踪三条主 Spec（[REQ-0218](lucy-20261209-inquiry-question-capture-spec.md)／[REQ-0219](lucy-20261209-lucy-io-full-record-spec.md)／[REQ-0220](lucy-20261209-audit-inquiry-trace-upgrade-spec.md)）的配套基线，沿用既有 SC 与授权边界，不新发功能合同，也不把既有 S5 自动扩大为全部实测通过。
+
+| 跟踪项 | 已核实事实与本次边界 |
+|---|---|
+| Phase A 复核留痕 | 首轮只观察暖重启健康；快照命中 `displayReady ≤10s` 未单独实测（F-2）。本版按既有SC-01复核已有证据与缺口留痕，不自动重开全部Phase A，不以Phase B成绩替代，也不把未验事实销项。 |
+| Phase C 补证 | 首轮有 55 万行在库与代码／单测证据，慢盘实时清理的 readyz／事件循环门禁尚待正式跑次；SC-04 保护语义与中断恢复仍按现行合同。 |
+| 管理员诊断端点 | 首轮 F-1 记录指标函数已实现、HTTP 路由未挂；按既有 SC-05 核实现状并补齐接口／鉴权证据，不能用函数存在冒充端点通过。 |
+| `maxBytes` 修复 | 2026-12-12 只读审计独立复现：内存 SQLite 实际 40,960 B、5 条新 trace，在 `maxBytes=1`、未超行数／年限时清理返回 `noop`、`hasMore=false`，5 行全留。`selectPurgeCandidates` 先创建活跃 `.iterate()`，再读 `PRAGMA page_count`；后者抛 busy 异常，被估算函数折算为 0。记录见 [审计报告](../reviews/2026-12-12-trace-spec-worktree-audit.md)。仅修复现行容量门禁并补回归，不改变容量、保留或保护规则。 |
+| 淘汰披露风险 | 核对 `runtime/trace-maintenance-worker.mjs`、Proxy lazy purge 与 `audit-retention.ts` 三条真实清理路径：直接调 helper 的路径是否也记录提前淘汰区间／条数。日志语义由 REQ-0219 D12 负责，页面由 REQ-0220 D9 只读呈现；本条不另建第二套日志合同。 |
+
+正式 Phase C 慢盘补证继续使用原合同水位；字节门禁缺陷回归可用最低充分的小夹具，两者不得互相替代。修复时同时核对整库文件字节数与辅助 trace 可回收量，避免靠提前删除 365 天义务记录满足容量；审计写 Worker 队列与冷热分层仍归未授权的 REQ-0136。
+
+### 本版开发与验收关口
+
+`G-043-CSCP-C` 是本版执行标记，**不是新增产品 SC**：同一候选须完成下表两个局部断言组及原 SC-03／04／05，才可放行 REQ-0219 的清理／淘汰披露相关 UAT 与 REQ-0220 的完整性呈现相关 UAT。其余不依赖本门的开发、纯 MCP Day-0 可先行；前置未满足时，只把相关 gate／用例记 `BLOCKED`，不得借此改写历史 S5 或套件判定。
+
+| 具名断言组 | 最低充分夹具与可打假条件 |
+|---|---|
+| `CSCP-BYTES`（SC-03／04 局部回归） | lean 隔离 SQLite，小量未过期且未超行数的新 trace；以独立 `page_count × page_size`／文件信息确认仅字节超限，冻结 trace 与保护行清单。复现活跃 iterator 场景后，`reason` 应为 `max_bytes`（或确有多原因时 `mixed`），有可回收候选时不得返回 `noop`；删除数与前后行集差一致。读取容量失败不得折算 0 冒充达标；清理后仍超限则 `hasMore=true`。另跑未超限负控及全保护／无可回收量负控，后者允许不删但必须如实披露仍超限，不得无限删除义务记录追求文件缩小。 |
+| `CSCP-EVICT`（对齐 REQ-0219 D12） | 分别从维护 Worker、Proxy lazy purge、统一 retention **真实入口**触发一次提前淘汰；每臂预先列 trace／evidence 行集、时间范围与保护清单，独立前后差集须与维护日志的区间、条数、原因一致。实际发生删除的入口不得无日志；重跑无新增删除不得重复记账。供 REQ-0220 读取的值须来自同份日志，不用 helper 返回值或测试脚本自造日志替代。 |
+
+每臂均核对 `reviewer_override`／`promoted`／`protectedTraceIds` **零误删**，并逐键确认未到期的调用、问询、span、SQL／诊断等 REQ-0219 365 天义务记录未被辅助 trace 容量清理删除。若整库体积由义务表或空闲页主导，记录文件大小、可回收辅助 trace 量与未达标原因，不扩展本条删除对象。字节小夹具不能证明 SC-03 慢盘门；SC-03／04／05 仍须原合同环境与管理员 HTTP 端点实测。
+
+Phase A 的 SC-01 本版只复核已有证据与缺口并留痕，不自动重开全部冷启动验收；其快照命中／等价性未验事实继续保留，不因此阻塞上述 Phase C 相关门，也不因此消除原 S5 证据缺口。Phase B 非本次自动重开范围。2026-12-12 本次只补文档可执行性；原授权内修复沿既有边界，发现需改容量／保护／保留语义或其它超授权运行修复时另列差集，相关 gate 保持 `BLOCKED`，不得自动扩权。
 
 ### Changelog
 
 | 版本 | 变更 |
 |---|---|
+| v1.0 本版执行关口 | 2026-12-12 文档补齐 `G-043-CSCP-C`、`CSCP-BYTES` 与 `CSCP-EVICT`；冻结 Phase C 对主套件的前置关系、三入口披露与义务保护断言。SC-01 本版仅复核留痕；不新增产品 SC、运行授权或 UAT 结果，历史阶段与证据缺口不变。 |
+| v1.0 配套跟踪登记 | 2026-12-12 纳入 v0.43.0 修复／补证跟踪；保留 S5.func 与原 SC，披露 Phase A/C、诊断端点的证据缺口及已复现 `maxBytes` 缺陷；不新增测试结果或扩大开发授权。 |
 | v0.1-draft | 2026-11-30 初稿：对齐 v2 终稿，定义策略冷编译持久化/懒编译、`lucy_catalog` 增量富化缓存与 `purgeTraceEvidence` 分片清理合同；不改 P1-78 冻结预算；未获开发授权。 |
 | v0.2-draft | 2026-11-30 评审优化：冻结 Phase A/B/C 独立出口；补指纹覆盖清单与懒编译首请求语义；`lucy_catalog` 缓存键含权限代次；未命中冷启动给可打假数字；P95≤2s 标为工程目标待 D13；引用 REQ-0132 §2.4 `catalogEpoch`；新增 §6 评审闭合项。仍为 S1；未获开发授权。 |
 | v0.3-draft | 2026-11-30 交叉审阅修订：对齐 REQ-0132 §2.4 正交双纪元（`catalogEpoch` × `permissionGeneration`）；Phase A 补原子写+内容校验和、MCP 单飞有界等待与 WebUI `pending` 原因码登记要求、冻结 SC-01 活跃预热占比（20%）；Phase B 拆共享 L1 表富化缓存与有界 LRU L2 权限视图缓存防 OOM；Phase C 补 `auto_vacuum=INCREMENTAL` 核查与管理员鉴权诊断端点边界。仍为 S1；未获开发授权。 |
