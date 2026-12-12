@@ -4275,7 +4275,23 @@ function projectUpstreamToolFailure(body: string, requestId: string | number, as
   const failed = isPlainRecord(parsed.error)
     || (isPlainRecord(parsed.result) && parsed.result.isError === true);
   if (!failed && !assumeFailure) return undefined;
-  return renderFailureBody(parsed, { origin: "upstream" }, { assumeFailure });
+  // 上游正文不可信，但 `data.reason` 里的**能力边界码**是 Lucy 已声明的精确
+  // 允许列表（例如 detail_take_all_unsupported）。把它交给反馈模块做窄映射；
+  // 授权/输入/治理类 reason 仍会在 resolveCategory 中降级 unknown。
+  const carrier = isPlainRecord(parsed.result)
+    ? parsed.result
+    : isPlainRecord(parsed.error)
+      ? parsed.error
+      : undefined;
+  const upstreamReason =
+    carrier && isPlainRecord(carrier.data) && typeof carrier.data.reason === "string"
+      ? carrier.data.reason
+      : undefined;
+  return renderFailureBody(
+    parsed,
+    { origin: "upstream", ...(upstreamReason ? { reason: upstreamReason } : {}) },
+    { assumeFailure }
+  );
 }
 
 /** Only producer-owned stable reason classes enter public diagnostics. */
@@ -4297,8 +4313,23 @@ function finalizeDecodedFailure(
   try { payload = JSON.parse(body); } catch { return body; }
   if (!isPlainRecord(payload)) return body;
   if (!assumeFailure && !isPlainRecord(payload.error) && !(isPlainRecord(payload.result) && payload.result.isError === true)) return body;
+  // 上游正文不可信，但 `data.reason` 的能力边界码是精确允许列表；
+  // 只有调用方尚未给出 reason 时才补入，避免覆盖本地可信判定。
+  const reasonCarrier = isPlainRecord(payload.result)
+    ? payload.result
+    : isPlainRecord(payload.error)
+      ? payload.error
+      : undefined;
+  const upstreamReason =
+    !context.reason && reasonCarrier && isPlainRecord(reasonCarrier.data) &&
+      typeof reasonCarrier.data.reason === "string"
+      ? reasonCarrier.data.reason
+      : undefined;
+  const effectiveContext: InquiryFeedbackContext = upstreamReason
+    ? { ...context, reason: upstreamReason }
+    : context;
   const projected = renderFailureBody(payload, {
-    ...context,
+    ...effectiveContext,
     ...(trustedRecovery ? { recovery: trustedRecovery, traceId: trustedRecovery.traceId } : {}),
     ...(trustedRetryable !== undefined ? { retryable: trustedRetryable } : {})
   }, { assumeFailure });
@@ -4319,10 +4350,10 @@ function finalizeDecodedFailure(
     }
     finalBody = JSON.stringify(safe);
   }
-  if (context.category !== undefined) {
+  if (effectiveContext.category !== undefined) {
     // Refine only after raw upstream bytes have been scrubbed; this context is Lucy-owned.
     return renderFailureBody(JSON.parse(finalBody), {
-      ...context, origin: "local",
+      ...effectiveContext, origin: "local",
       ...(trustedRecovery ? { recovery: trustedRecovery, traceId: trustedRecovery.traceId } : {}),
       ...(trustedRetryable !== undefined ? { retryable: trustedRetryable } : {})
     });
