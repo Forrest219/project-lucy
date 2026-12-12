@@ -4,12 +4,14 @@
 |---|---|
 | 文档类型 | Plan（v0.42 指标清单套件 3/4） |
 | 稳定 ID | REQ-0242 |
-| 版本 | v0.2-draft |
-| 撰写日期 | 2026-12-11 |
-| 基于材料 | [Spec 03](../specs/lucy-20261211-metric-binding-mcp-spec.md) v0.3-draft · [需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md) |
-| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md) |
-| 授权边界 | 委托人于 2026-12-11 批准在独立开发分支 `feat/v0.50-metric-catalog` 实施 Wave 2，禁止合入 `lucy-v0.41`；不改 `lucy_query` 执行引擎与 KTX 上游源码，不阻断 `semantic-layer/` 发布 |
-| 验收 | Spec 03 SC-01–SC-13（巡检单测＋MCP Proxy 开关/ACL/预算/主路径集成测试＋门禁） |
+| 版本 | v0.3-draft |
+| 撰写日期 | 2026-12-11（2026-12-12 增补 v0.42.0 去代号抢救步骤） |
+| 目标版本 | v0.42.0 |
+| 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](../specs/lucy-20261212-codename-stop-bleeding-spec.md)） |
+| 基于材料 | [Spec 03](../specs/lucy-20261211-metric-binding-mcp-spec.md) v0.4-draft · [需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md) |
+| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；2026-12-12 增补 v0.42.0 工具名去代号抢救设计（SC-14 待随返工实施复验） |
+| 授权边界 | 委托人于 2026-12-11 批准在独立开发分支 `feat/v0.50-metric-catalog` 实施 Wave 2，禁止合入 `lucy-v0.41`；2026-12-12 批准 v0.42.0 去代号抢救方案并授权更新套件文档（本次不直接改运行代码）；不改 `lucy_query` 执行引擎与 KTX 上游源码，不阻断 `semantic-layer/` 发布 |
+| 验收 | Spec 03 SC-01–SC-14（巡检单测＋MCP Proxy 开关/ACL/预算/主路径/去代号规范名与兼容别名集成测试＋门禁） |
 | 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |
 | 本次优化批次 | P0 关联基线；增量以 REQ-0253 为准 |
 
@@ -58,8 +60,8 @@
 | 步骤 | 范围 | 预计改动文件 | 验证 |
 |---|---|---|---|
 | 1 | 实现只读静态巡检器（5 类规则码 + mtime 缓存防重复扫描）并挂载 `GET /api/metrics/health` | `webui/server/metric-checks.ts`、`webui/server/metrics.ts` | 单测：SC-01、SC-02、SC-03、SC-04；500 指标 + 2000 表 p95 ≤ 150ms 基准测试 |
-| 2 | 在 MCP Proxy 实现 `lucy_metric_search` 与 `lucy_metric_read`（Feature Flag 门控、确定性打分排序、仅 `certified`、既有 `acl.canReadSource` 裁剪、无侧信道错误、归入轻元数据预算桶） | `webui/server/proxy/metric-tools.ts`、`webui/server/proxy/` 路由接线 | Proxy 单测与集成测试：SC-05–SC-09、SC-11 |
-| 3 | 在 `data-qa-instructions.md` 追加可选补充指引（遵循 `[C1a]/[C1b]/[C4]`，仅当工具可见且涉及业务黑话时建议使用，严禁强制前置调用） | `webui/config/data-qa-instructions.md` | Proxy 集成测试：SC-10（直走主路径 100% 畅通） |
+| 2 | 在 MCP Proxy 实现规范名 `metric_search` 与 `metric_get`（`tools/list` 唯一暴露名），同时保留 `lucy_metric_search`／`lucy_metric_read` 为 `tools/call` 兼容别名（共享 Feature Flag＋非空认证目录双门禁、确定性打分排序、仅 `certified`、既有 `acl.canReadSource` 裁剪、无侧信道错误、轻元数据预算单次计费） | `webui/server/proxy/metric-tools.ts`、`webui/server/proxy/` 路由接线 | Proxy 单测与集成测试：SC-05–SC-09、SC-11、SC-14 |
+| 3 | 在 `data-qa-instructions.md` 追加可选补充指引（仅引用规范名 `metric_search`／`metric_get`，遵循 `[C1a]/[C1b]/[C4]`，严禁强制前置调用） | `webui/config/data-qa-instructions.md` | Proxy 集成测试：SC-10（直走主路径 100% 畅通）、SC-14 |
 | 4 | 补录术语标准，运行静态门禁与全量 Proxy 回归 | `webui/docs/00-product-terminology-standard.md` | `npm run typecheck`、`npm run lint:terminology`、`npm run lint:spec-docs`、Proxy 回归全绿 |
 
 ## 浏览器验证

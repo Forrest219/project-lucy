@@ -4,9 +4,9 @@
 | :--- | :--- |
 | 文档名称 | MCP 能力体系架构设计规范（L0–L4 总纲） |
 | 文档类型 | Architecture & Governance Specification（顶层体系设计） |
-| 版本 | v0.6-draft |
+| 版本 | v0.7-draft |
 | 撰写日期 | 2026-12-11 |
-| 本轮修订 | 2026-12-12：REQ-0258同级总纲分工；职责正文迁入权限总纲，注册表接口与REQ-0252复合授权／预算合同对齐 |
+| 本轮修订 | 2026-12-12 v0.7：补齐 `v0.42` 指标发现工具（`metric_search`／`metric_get`）、`initialize` `serverInfo`／动态 `instructions` 按 profile 渲染契约、品牌配置正交红线及与 `REQ-0262`（非 MCP 系统契约去代号）的 ADR-04 衔接；同日 v0.6：REQ-0258同级总纲分工 |
 | 仓库基线 | `project-lucy` `v0.41.1`（分支 `lucy-v0.41`） |
 | 关联文档 | `webui/docs/00-product-terminology-standard.md`；`docs/governance/user-personas.md`；`docs/design/design-2026-12-03-permission-and-mcp-grant-architecture.md`；`docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
 | 关联需求 | [REQ-0251：职责分授后继设计（S1）](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)；现有三档合同仍见 REQ-0170 |
@@ -186,10 +186,15 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 > **原则：品牌归挂载层，语义归协议层。**
 
 1. **项目名止步于 Server 挂载层**：暂定项目名（`lucy`）及未来正式产品名，仅出现在部署端点、MCP 客户端配置中的 `serverName`（Namespace）与文档说明中；MCP 客户端原生支持按 Server 隔离工具命名空间。
-2. **协议内全面去品牌化**：
-   - 工具名（`tools/list`）禁止出现项目名（`lucy_`）、客户/项目代号（`kx_`）或底层引擎代号（`sl_`）。
+2. **协议内全面去品牌化（且与客户品牌外观配置严格正交）**：
+   - 工具名（`tools/list`）禁止出现项目名（`lucy_`）、客户/项目代号（`kx_`）或底层引擎代号（`sl_`），且**严禁随 `branding.yaml` 客户品牌外观动态变化**（客户在控制台修改产品名称或 Logo 绝不改变任何 MCP 工具名、URI 或权限 ID）。
    - MCP Resource URI 禁止绑定项目名（`lucy-skill://` → 通用域协议头 `skill://`）。
-   - 系统内置角色 ID、内置遥测连接 ID、标准错误码语义均采用行业中性命名，确保未来产品更名时**零协议破坏、零 Agent Prompt 失效、零权限配置重写**。
+   - MCP `initialize` 握手的 `serverInfo.name` 采用去内部代号的中性网关标识（如 `semantic-mcp-gateway`，不再硬编码 `lucy-mcp-proxy`）；下发的 `instructions`（含完整动态指引、截止降级基础指引与 `integration` 指引）内引用的工具名**必须按当前会话协商的 profile（`canonical`／`legacy`）从单一工具注册表同源派生**，正文自称使用中性词「服务端／MCP 网关」。
+   - 系统内置角色 ID、内置遥测连接 ID、标准错误码语义均采用行业中性命名，确保未来产品更名或客户白标时**零协议破坏、零 Agent Prompt 失效、零权限配置重写**。
+3. **可见性驱动的去代号优先级原则（P0／P1／P2）**：
+   - **P0（人类 WebUI ＋ Agent 显性可见面）**：WebUI 全链路品牌外观（`REQ-0261`）、MCP 工具名／Resource URI／`serverInfo`／`instructions`／错误回执字段（`REQ-0260`、`REQ-0252`）、以及 Agent 在目录或身份卡中显性可见的内置角色与遥测连接 ID、治理者编写的 Eval YAML 协议键（`REQ-0262` Wave P0）。
+   - **P1（隐性传输与底层协议面）**：HTTP Header（`X-Lucy-*`）、Cookie（`lucy_admin_session`）、底层 REST 兼容字段（`lucyVersion`）、查询编译内部剥离列（`_lucy_detail_count`）及正式定名后的宿主机环境变量（`REQ-0262` Wave P1）。
+   - **P2（纯内部持久化与代码符号面）**：SQLite 物理表列名（如 `lucy_session_id`、`lucy_meta_raw`）、内部 supervisor 状态文件名与代码内部符号（`REQ-0262` Wave P2，后置随大版本存储演进处理）。
 
 ### 2.3 永久安全红线（`AbsoluteDeny` 与非目标）
 
@@ -308,6 +313,8 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 | **Context** | `wiki_get` | Read | `context_acl` | `wiki_read` |
 | **Context** | `skill_search` | Read | `context_acl` | `lucy_skill_search` |
 | **Context** | `skill_get` | Read | `context_acl` | `lucy_skill_read` |
+| **Context** | `metric_search` | Read | `data_acl`（同源指标裁剪） | `v0.42` 指标发现（原草案 `lucy_metric_search`，已由 `REQ-0242`／`REQ-0260` 在 `0.42` 抢救为规范暴露名） |
+| **Context** | `metric_get` | Read | `data_acl`（同源指标裁剪） | `v0.42` 指标详情（原草案 `lucy_metric_read`，已由 `REQ-0242`／`REQ-0260` 在 `0.42` 抢救为规范暴露名） |
 | **Governance** | `gov_semantic_validate` | Read | `ops_grant` (`semantic`) | `sl_validate` |
 | **Governance** | `gov_connection_tables_apply` | Write | `ops_grant` (`governance`) | `lucy_ops_connection_tables` |
 | **Governance** | `gov_source_semantic_apply` | Write | `ops_grant` (`semantic`) | `lucy_ops_source_import` |
@@ -423,7 +430,7 @@ MCP 协议提供三大一等原语，设计上应各司其职，避免将所有�
 1. **ADR-01（明细取数边界）**：`data_detail_fetch`（原 `lucy_fetch_detail`）是作为独立工具长期保留，还是明确在中期收敛为 `data_query_run` 返回游标后的统一分页能力？
 2. **ADR-02（预算续查与意图登记）**：是否确认逐步下线独立工具 `lucy_begin_question`（全面改用查询内联 `question` 参数），仅保留 `data_session_continue` 在触发查询预算时条件暴露？
 3. **ADR-03（探针聚合粒度）**：将现有 6 个状态/盘点探针收敛为 `obs_status_get` + `obs_inventory_list`（2 个工具）是否符合运维 Agent 的心智与 `allow.ops` 精细授权诉求（尤其是 `wiki` 资产的跨 ACL 隔离）？
-4. **ADR-04（系统标识去项目名范围）**：去项目名化是否同步覆盖系统内置角色 ID（`lucy_admin` → `system_catalog_explorer`、`lucy_ops_reader` → `system_usage_analyst`）与内置连接 ID（`lucy-ops` → `platform-telemetry`），还是先仅改造 MCP 工具名与 Resource URI、系统内部 ID 留到 `access.yaml` v3 一并迁移？
+4. **ADR-04（系统标识与非 MCP 契约去项目名范围）**：去项目名化在 `v0.45.0` 采用双姊妹合同推进——MCP 工具、Resource URI、`serverInfo` 与会话 profile 指引派生由 [REQ-0252](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) 承接；系统内置角色 ID（`lucy_admin` → `system_catalog_explorer`、`lucy_ops_reader` → `system_usage_analyst`、`lucy_config` → `template_config_operator`、`lucy_ops_probe_reader` → `template_ops_observer`）、内置遥测连接 ID（`lucy-ops` → `platform-telemetry`）以及 Eval YAML 协议头、HTTP 头／Cookie、编译与错误层标识由 `v0.45.0` 姊妹合同 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) 随 `access.yaml` v3 双读迁移一并落地（Phase 1 工具注册表内部收口不提前破坏存量 `access.yaml` v2 ID）。
 
 ## Terminology Compliance
 
@@ -439,6 +446,7 @@ New terms:
 
 | 版本 | 日期 | 变更与授权边界 |
 |---|---|---|
+| v0.7-draft | 2026-12-12 | 承接委托人批准的 `0.42`／`0.43`／`0.45` 去代号演进方案：补入 `v0.42` 指标发现规范工具 `metric_search`／`metric_get`，明确协议层与 `branding.yaml` 正交隔离、`initialize` `serverInfo` 中性化与 `instructions` 按会话协商 profile 同源渲染工具名，并将 ADR-04 与 `v0.45.0` 姊妹合同 REQ-0262 对齐；仅文档优化，无运行授权变更 |
 | v0.6-draft | 2026-12-12 | REQ-0258：按已批准计划与roadmap架构框架迁出职责正文，保留原锚点与批准记录；注册表接口改引用REQ-0252的组合授权及分档预算。整稿待决ADR与未实施边界不变 |
 | v0.1-draft | 2026-12-11 | 初版 L0–L4 总纲草案，供架构评审与逐层拍板 |
 | v0.2-draft | 2026-12-12 | 委托人批准新的职责分工并授权设计落盘：保留三档，Ops 下两职责包可分授／兼岗，Admin 与业务数据范围独立，Agent 原型降为场景模板；同步域／模板准入及 DUTY-01–07。登记 REQ-0251；其余 ADR 待决，未授权运行开发，未实现 WebUI 职责隔离 |

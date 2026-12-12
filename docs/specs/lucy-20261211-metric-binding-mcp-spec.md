@@ -4,11 +4,12 @@
 |---|---|
 | 文档类型 | 功能 Spec（v0.42 指标清单套件 3/4） |
 | 稳定 ID | REQ-0242（[需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md)） |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-11 |
+| 版本 | v0.4-draft |
+| 日期 | 2026-12-11（2026-12-12 增补 v0.42.0 去代号抢救条款） |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md) |
+| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；2026-12-12 增补 v0.42.0 未公开工具名去代号抢救合同（SC-14 待随返工一并实施复验） |
 | 目标版本 | v0.42.0（P1 渐进能力，受 Feature Flag 控制） |
+| 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](lucy-20261212-codename-stop-bleeding-spec.md)；趁默认关闭未公开敞开前将规范暴露名收敛为 `metric_search`／`metric_get`） |
 | 配对 Plan | [`lucy-20261211-metric-binding-mcp-plan.md`](../plans/lucy-20261211-metric-binding-mcp-plan.md) |
 | 前置依赖 | REQ-0240 / Spec 01（[`lucy-20261211-metric-catalog-schema-spec.md`](lucy-20261211-metric-catalog-schema-spec.md)）、REQ-0241 / Spec 02（[`lucy-20261211-metric-webui-form-spec.md`](lucy-20261211-metric-webui-form-spec.md)） |
 | 实施主体 | Lucy：独立只读静态巡检器 `webui/server/metric-checks.ts` + `webui/server/proxy/` 旁路只读工具（`lucy_metric_search` / `lucy_metric_read`）。不改 `lucy_query` 协议与 KTX 源码 |
@@ -17,6 +18,14 @@
 | 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |
 | 本次优化批次 | P0 关联基线；增量以 REQ-0253 为准 |
 
+
+## v0.42.0 未公开工具名去代号抢救增补合同（2026-12-12）
+
+依据委托人 2026-12-12 批准的去代号止血方案（[REQ-0260](lucy-20261212-codename-stop-bleeding-spec.md)）与 [MCP 能力体系总纲 §2.2](../design/design-2026-12-11-mcp-capability-architecture-spec.md#22-品牌与协议解耦原则硬约束)「协议内全面去品牌化」原则，趁 `LUCY_METRICS_MCP_ENABLED` 默认关闭（`0`）、尚未对现网客户端形成公开依赖前，在 `v0.42.0` 返工窗口同批完成工具名抢救（避免刚上线就制造 `v0.45.0` 迁移债务）：
+
+1. **规范暴露主名（Canonical Names）**：当 `LUCY_METRICS_MCP_ENABLED=1` 且至少存在 1 条 `certified` 指标时，`tools/list` 与运行时 `initialize` 指引仅暴露领域中性标准名 **`metric_search`** 与 **`metric_get`**（不在 `tools/list` 暴露 `lucy_metric_*`）。
+2. **调用侧无损兼容别名（Call-only Compatibility Aliases）**：`tools/call` 同时接受 `lucy_metric_search`（等价路由至 `metric_search`）与 `lucy_metric_read`（等价路由至 `metric_get`），共享完全一致的 Feature Flag＋已认证目录非空双门禁（无已认证目录时新旧名直调一律拒绝，一并修复 S4.2 直调 200 缺陷）、同源 `(connection, source)` ACL、无侧信道错误与轻元数据预算单次计费。该过渡别名随 `v0.45.0` `REQ-0252` Phase 3 统一退场。
+3. **本段授权边界**：本增补仅更新 `v0.42.0` 设计合同与新增 `SC-14`，本次未改运行代码；原有 `S4.2` 实测失败项与 MC-G 差异保留，随后续授权返工一并验证。
 
 ## v0.45 职责分授后继合同（2026-12-12）
 
@@ -271,6 +280,7 @@ on lucy_metric_read(args, identity):
 | SC-11 | `lucy_metric_*` 计入轻元数据预算桶，不消耗 `lucy_query` 重查询次数与忙时 | Proxy 单测 |
 | SC-12 | `lint:spec-docs` 通过 | 门禁 |
 | SC-13 | O2＝A：有同源授权的断链指标仍返回业务口径与 `bindingHealth: "broken_link"`，无权限目标仍不可见；工具不触发 SQL/`lucy_query`，不增加查数权限，合法既有查数主路径仍可达 | Proxy 单测 + Docker MCP 正负控 |
+| SC-14 | `v0.42.0` 去代号抢救：开关开启且有已认证指标时，`tools/list` 与指引只暴露 `metric_search`／`metric_get`（不列出 `lucy_metric_*`）；`tools/call` 调用规范名与旧别名 `lucy_metric_search`／`lucy_metric_read` 返回与 ACL／预算一致；开关关闭或无已认证指标时，规范名与旧别名直调均被门禁拒绝（不返回 200 空列表） | Proxy 单测 + Docker MCP 正负控 |
 
 ## 合同差异与本轮实测（2026-12-12）
 
@@ -294,6 +304,7 @@ Feature Flag 关闭验证以**同一 0.42 候选版本**为对照，确保指标
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4-draft | 2026-12-12 | 承接委托人批准的 `v0.42.0` 去代号抢救方案（联动 REQ-0260）：将对外暴露规范名定为 `metric_search`／`metric_get`，`lucy_metric_search`／`lucy_metric_read` 退为 `tools/call` 兼容别名并增补 SC-14；保持 S4.2 现值与既有实测记录不变，本次不改运行代码 |
 | v0.3-draft | 2026-12-12 | 纳入 v0.42.0；保持 S3 与独立分支实施事实；补健康提示交互合同并于当日完成 Q1–Q6 文档审查（非 UAT）；补测试关联；委托人当日明确裁定 O1＝A、O2＝A，补 SC-13，不回填为 12-11 批准 |
 | v0.2-draft | 2026-12-11 | 补齐 REQ-0242 与配对 Plan 关联、健康巡检响应契约、MCP 工具 JSON Schema 与确定性排序规则、O1–O2 待裁定项 |
 | v0.1-draft | 2026-12-11 | 初版草案落盘：确立非阻断断链/同义词巡检与受 Feature Flag + ACL 控制的 MCP 旁路只读发现工具 |

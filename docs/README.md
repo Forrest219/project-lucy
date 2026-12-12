@@ -1,5 +1,9 @@
 # docs/ 文档地图
 
+- [代号泄漏快速止血与未公开接口抢救 Spec](specs/lucy-20261212-codename-stop-bleeding-spec.md)：REQ-0260（P0，显性可见面止血），S1｜v0.1-draft，v0.42.0 目标版本；冻名静态门禁、`/help` 清理 `"Project Lucy"`、运行时指令自称中性化及联动 REQ-0242／REQ-0254 未公开敞口去代号抢救；终稿未确权，未获开发授权，未执行 UAT。[Plan](plans/lucy-20261212-codename-stop-bleeding-plan.md)。
+- [全链路可配置品牌外观与默认占位解耦（Branding v2）Spec](specs/lucy-20261212-configurable-system-branding-v2-spec.md)：REQ-0261（P0，人类显性可见面），S1｜v0.1-draft，v0.43.0 目标版本；默认以 `Lucy` 占位不落盘，补齐 `productName`／`brandSlug` 并收口 `<title>`／Favicon、SMTP 邮件、页面文案、外发提示词、配置片段与 `/help` 六处展示面，与协议层正交隔离；终稿未确权，未获开发授权，未执行 UAT。[Plan](plans/lucy-20261212-configurable-system-branding-v2-plan.md)。
+- [非 MCP 系统功能契约与内置标识去项目名化迁移 Spec](specs/lucy-20261212-system-contracts-decodenaming-spec.md)：REQ-0262（按可见性分 P0／P1／P2），S1｜v0.1-draft，v0.45.0 目标版本；与 REQ-0252（P0）姊妹配套：Wave P0 覆盖显性可见的内置角色与 `platform-telemetry` 连接 ID、错误回执层标识与 Eval YAML 键；Wave P1 覆盖隐性 HTTP 头／Cookie／`/api/version`／内部编译列；Wave P2 后置 SQLite 物理列；终稿未确权，未获开发授权，未执行 UAT。[Plan](plans/lucy-20261212-system-contracts-decodenaming-plan.md)。
+
 - [数据问询失败解释与恢复指引 Spec](specs/lucy-20261212-inquiry-failure-feedback-spec.md)：REQ-0259，S4.1｜v1.0 委托人已确权定稿、豁免本次终审；v0.43.0，开发授权已获得；Claude Code 实施、Codex 代码审查，工程实现与 Codex CR 已通过，S4.1 待 UAT；独立工作树 feat/v043-inquiry-feedback，暂不重建 Docker，UAT 未执行。[Plan](plans/lucy-20261212-inquiry-failure-feedback-plan.md) · [工作单](reviews/2026-12-12-req0259-claude-code-handoff.md)。
 
 - [企业内部Agent数据消费报告基础](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)：0.43采集目标与未来报告问题映射；规范字段/SC归REQ-0257，本期无报告看板。

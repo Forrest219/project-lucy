@@ -6,6 +6,9 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [代号泄漏快速止血与未公开接口抢救 Plan](lucy-20261212-codename-stop-bleeding-plan.md) | REQ-0260（P0，显性可见面止血），S1｜v0.1-draft，v0.42.0 目标版本；冻名门禁、`/help` 去 `Project Lucy`、指令自称中性化及联动 REQ-0242／0254 未公开敞口去代号抢救；终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md)。 |
+| [全链路可配置品牌外观与默认占位解耦（Branding v2）Plan](lucy-20261212-configurable-system-branding-v2-plan.md) | REQ-0261（P0，人类显性可见面），S1｜v0.1-draft，v0.43.0 目标版本；补齐 `productName`／`brandSlug`（默认 `Lucy` 占位不落盘）并收口 6 处漏网展示面，与协议层正交；终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-configurable-system-branding-v2-spec.md)。 |
+| [非 MCP 系统功能契约与内置标识去项目名化迁移 Plan](lucy-20261212-system-contracts-decodenaming-plan.md) | REQ-0262（按可见性分 P0／P1／P2），S1｜v0.1-draft，v0.45.0 目标版本；与 REQ-0252（P0）姊妹配套，按 Wave P0（显性 Role／连接 ID、错误信封、Eval YAML）→ Wave P1（隐性 HTTP 头／Cookie／编译列）→ Wave P2（SQLite 物理列后置）推进；终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-system-contracts-decodenaming-spec.md)。 |
 | [数据问询失败解释与恢复指引 Plan](lucy-20261212-inquiry-failure-feedback-plan.md) | REQ-0259，S4.1｜v1.0 委托人已确权定稿、豁免本次终审；v0.43.0，开发授权已获得；Claude Code 实施、Codex 代码审查，工程实现与 Codex CR 已通过，S4.1 待 UAT；独立工作树 feat/v043-inquiry-feedback，暂不重建 Docker，UAT 未执行。[Spec](../specs/lucy-20261212-inquiry-failure-feedback-spec.md)。 |
 | [企业Agent数据消费采集底座 Plan](lucy-20261212-question-cost-capture-foundation-plan.md) | REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。 |
 | [原始明细来源路由修复 Plan](lucy-20261212-plain-detail-source-routing-plan.md) | REQ-0255；三线授权实施，工程验证与统一运行UAT分列。 |

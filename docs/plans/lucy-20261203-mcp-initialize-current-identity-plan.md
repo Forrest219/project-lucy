@@ -4,20 +4,21 @@
 |---|---|
 | 文档名称 | MCP initialize 注入 Current Identity Plan |
 | 文档类型 | Plan |
-| 版本 | v0.2-draft |
+| 版本 | v0.3-draft |
+| 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
 | 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) v0.2-draft |
+| 基于材料 | [Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) v0.3-draft |
 | 适用范围 | 配对 Spec 的评审用实施提纲；**暂不开发** |
 | 输出位置 | docs/plans/lucy-20261203-mcp-initialize-current-identity-plan.md |
 | 稳定 ID | REQ-0179 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 状态 | S0｜v0.3-draft。仅文档优化与协议标题去代号补齐；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 授权边界 | 2026-12-12 仅文档优化授权；未终稿确权；未获开发授权；禁止改运行代码、配置或执行 UAT |
-| 验收 | SC-01–SC-14；测试台 [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
+| 验收 | SC-01–SC-15；测试台 [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
 
 ## 目标
 

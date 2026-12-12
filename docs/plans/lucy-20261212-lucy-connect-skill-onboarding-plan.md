@@ -2,13 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.2 |
+| 文档类型 / 版本 | Plan / v0.3-draft |
 | 日期 | 2026-12-12 |
 | 稳定 ID | REQ-0254 |
 | 目标版本 | v0.42.0 |
-| 状态 | S4.1｜修复与 CR 复核完成，106项工程测试通过；0.2.6独立开发包及隔离Docker／Claude Code／Codex真实主路径复验通过；完整UAT BLOCKED（必做矩阵、审计关联与正式MIP未齐），历史FAIL保留，未推进S5 |
-| 授权边界 | 委托人 2026-12-12 明确授权落地开发并进行 CR；本轮实施独立接入包与本机隔离自动化，已追加授权隔离 Docker 及 Claude Code 验证；只使用专属测试身份，不修改日常客户端配置、不公开发布 |
-| 验收 | [Spec](../specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md) SC-01–SC-20；[UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md)，当前 BLOCKED（完整矩阵／审计／MIP未齐）；[本轮报告](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md) |
+| 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](../specs/lucy-20261212-codename-stop-bleeding-spec.md)） |
+| 状态 | S4.1｜修复与 CR 复核完成，106项工程测试通过；0.2.6独立开发包及隔离Docker／Claude Code／Codex真实主路径复验通过；完整UAT BLOCKED（必做矩阵、审计关联与正式MIP未齐），历史FAIL保留，未推进S5；2026-12-12 增补 v0.42.0 公开发布前去代号解耦计划（SC-21 待授权实施与复验） |
+| 授权边界 | 委托人 2026-12-12 明确授权落地开发并进行 CR，已追加授权隔离 Docker 及 Claude Code 验证；同日批准 v0.42.0 去代号抢救方案并授权更新套件文档（本次不直接改运行脚本）；只使用专属测试身份，不修改日常客户端配置、不公开发布 |
+| 验收 | [Spec](../specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md) SC-01–SC-21；[UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md)，当前 BLOCKED（完整矩阵／审计／MIP未齐）；[本轮报告](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md) |
 | 实施取证 | [修复 CR](../reviews/2026-12-12-req0254-remediation-cr.md) · [当前修复跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md)；[历史实施](../reviews/2026-12-12-req0254-implementation-cr.md)保留，不代替完整UAT |
 | 需求正文 | [REQ-0254](../backlog/entries/REQ-0254-lucy-connect-skill-onboarding.md) |
 | 版本范围 | [v0.42.0](../releases/v0.42.0-scope.md)；挂车不代替单条确权与开发授权 |
@@ -58,6 +59,7 @@
 - 将网络、认证失效、权限不足、宿主未生效、无可见数据分别定位，给出同宿主可执行的修复步骤；失败后不放大权限、不盲目重试全量查询。
 - 对不支持 Skill／脚本或依赖不足的宿主，提供按客户端格式可执行的手工 MCP 路径，保持原有纯 MCP 问数可用。
 - 升级前验证兼容声明；失败时恢复本工具拥有的配置。卸载只清理本工具所管理且未被用户修改、无剩余连接引用的项；保留连接所需的认证 helper、私有凭据及运行辅助文件，关闭旧会话并重启宿主后仍须问数成功。冲突明确提示，不撤销服务端 Token 或删除其他配置／业务资产。
+- 公开发布前去代号解耦（Spec §3.5，待后续实施授权）：将 `lucy-connect.mjs` 目录名 `basename === 'lucy-connect'` 强校验升级为「受控安全路径＋签名 `release.json` 归属校验」，支持自定义／中性目录名安装与原地升级，同时拒绝覆盖非本工具拥有的目录；增加 `--server-name` 参数化（持久化进 profile，未传时回退 `lucy-<profile>` 占位），并补齐 SC-21 单测。
 
 ## 验收
 
