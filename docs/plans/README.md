@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [Lucy v0.42 指标模块 S5 收口 Plan](lucy-20261213-metric-v042-s5-closure-plan.md) | REQ-0240／0241／0242，S4.2｜严格 S5 标准；26 用例 + 13/14/15 子矩阵 + 浏览器 + 真实 Agent + 备份恢复 + 语义发布隔离；MIP 等下一次版本能力豁免；最多 3 次 Docker 重建验证。 |
 | [Lucy v0.42 指标模块优化 Plan](lucy-20261213-metric-v042-optimization-plan.md) | REQ-0240／0241／0242，S4.2｜P0 合同修复、两轮定向 Docker UAT 与浏览器补充验证；范围仅 0.42 指标模块，MIP 本轮排除；含失败归因、多 Agent 任务、Docker 轮次与放行门槛。 |
 | [代号泄漏快速止血与未公开接口抢救 Plan](lucy-20261212-codename-stop-bleeding-plan.md) | REQ-0260（P0，显性可见面止血），S1｜v0.1-draft，v0.42.0 目标版本；冻名门禁、`/help` 去 `Project Lucy`、指令自称中性化及联动 REQ-0242／0254 未公开敞口去代号抢救；终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md)。 |
 | [Schema Manifest 新增表追加与单表语义只读 MCP Plan](lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md) | REQ-0264（P0，`v0.43.0` 无头运维 MCP 先行闭环），S1｜v0.1-draft，v0.43.0 目标版本；并行轨 `feat/v043-ops-mcp`，落地 `gov_schema_manifest_apply` 与 `gov_source_semantic_get`；终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261213-ops-schema-manifest-append-and-semantic-read-spec.md)。 |
