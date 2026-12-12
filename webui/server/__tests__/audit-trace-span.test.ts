@@ -44,6 +44,7 @@ describe("mapReasonCode（§5.4 全函数）", () => {
     ["session_lost", "error", "session_lost", "upstream_failed"],
     ["session_shortcircuit", "error", "session_shortcircuit", "upstream_failed"],
     ["conversation_turn_write_failed", "error", "internal_error", "upstream_failed"],
+    ["detail_grain_internal_error", "error", "internal_error", "upstream_failed"],
     ["something_new_never_seen", "denied", "unclassified", "policy_denied"]
   ];
   it.each(cases)("%s / %s → %s", (reason, outcome, code, category) => {

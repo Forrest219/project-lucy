@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
 import { KtxCliError } from "./ktx.js";
 import { resetExecutionRuntimeProbeForTests } from "./admin/mcp-runtime.js";
+import { acknowledgeOpsEvidenceReload } from "./ops-evidence/readiness.js";
 import { acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
 
 type ExecFileImpl = typeof execFile;
@@ -200,6 +201,18 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
       })();
     if (!verified) return { status: "failed", detail: "执行层已重启，但没有取得连接级配置加载证据" };
     lease.assertCanProceed();
+    // REQ-0235 D1：仅在默认校验路径取得确切消化摘要（configuration !== null）且校验通过时更新摘要戳；
+    // 传入自定义 verifyLoaded 钩子时无法确定已加载摘要，不写戳（已知边界）。
+    if (configuration) {
+      try {
+        await acknowledgeOpsEvidenceReload(projectRoot, configuration.digest);
+      } catch (error) {
+        console.warn(
+          "[ktx-mcp-reload] failed to acknowledge ops-evidence reload:",
+          error instanceof Error ? error.message : String(error)
+        );
+      }
+    }
     return {
       status: "reloaded",
       detail: scrubSecrets(started.stdout).trim() || `KTX MCP listening on ${host}:${port}`

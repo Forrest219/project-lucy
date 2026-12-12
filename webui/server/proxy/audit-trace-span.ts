@@ -169,7 +169,9 @@ const EXECUTION_UNAVAILABLE_REASONS = new Set([
 ]);
 const UPSTREAM_ERROR_REASONS = new Set(["upstream_error", "hive_query_failed"]);
 const INTERNAL_ERROR_REASONS = new Set([
-  "answer_verifiability_assemble_failed", "conversation_turn_write_failed"
+  "answer_verifiability_assemble_failed",
+  "conversation_turn_write_failed",
+  "detail_grain_internal_error"
 ]);
 
 export function redactReasonParam(raw: string | null | undefined): string | null {

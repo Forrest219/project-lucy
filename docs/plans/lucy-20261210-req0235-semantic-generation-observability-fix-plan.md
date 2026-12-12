@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.1（定稿补丁）** |
-| 日期 / 功能编号 | 2026-12-10／**REQ-0235**（P1 事故修复建议；不入既有核心分母；目标列车 **v0.41.0**） |
-| 状态 | S1｜v1.1 定稿补丁（2026-12-10 与 Spec v1.1 同步；目标列车 v0.41.0；**定稿但不启动开发——开发授权未发**） |
-| 授权边界 | **未获开发授权**。定稿 ≠ 开工；开工前置未满足前不得动运行代码 |
+| 日期 / 功能编号 | 2026-12-12／**REQ-0235**（P1 事故修复；不入既有核心分母；目标列车 **v0.42.0**） |
+| 状态 | S2｜已获委托人批准并合入 `lucy-v0.42` 待测试（与 Spec v1.2 同步） |
+| 授权边界 | 2026-12-12 委托人已批准合入 `lucy-v0.42` 尽快测试 |
 | 验收 | Spec `SC-01`–`SC-05` |
 | 关联 | [Spec](../specs/lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) · [需求正文](../backlog/entries/REQ-0235-semantic-generation-observability-fix.md) · 坚果云取证报告（`20-现场故障与取证/20261209-本地MCP执行层field_exposure多轮复现/20261209-现场取证-现网执行层reload与serving世代失配.md`） · [REQ-0225](../backlog/entries/REQ-0225-publish-authority-observability-and-recovery.md) |
 

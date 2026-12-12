@@ -36,6 +36,7 @@ import {
   readKtxYamlDigest,
   recordExecutionRuntimeObservation
 } from "../mcp-runtime-state.js";
+import { acknowledgeOpsEvidenceReload } from "../ops-evidence/readiness.js";
 import { readProject, resolveProjectRoot } from "../project.js";
 import { getProcessLifecyclePhase } from "../runtime/process-drain.js";
 import {
@@ -979,6 +980,18 @@ async function runReload(
           checkedAt: finishedAt,
           detail: "执行层重载后通过连接级证据确认已加载"
         });
+      }
+      // REQ-0235 D1：仅使用回执中的实际加载摘要 receipt.actualDigest（严禁退回 requestedDigest），
+      // 写戳失败仅记告警，不阻断重载成功。
+      if (receipt.actualDigest) {
+        try {
+          await acknowledgeOpsEvidenceReload(projectRoot, receipt.actualDigest);
+        } catch (error) {
+          console.warn(
+            "[mcp-runtime-reload] failed to acknowledge ops-evidence reload:",
+            error instanceof Error ? error.message : String(error)
+          );
+        }
       }
     }
 

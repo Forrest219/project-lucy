@@ -106,6 +106,7 @@ import {
   formatExternalAuditText,
   formatAuditErrorWithExternal
 } from "./audit-privacy.js";
+import { redactAuditText } from "../security/redaction.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
 import { canAccessWikiKey, canonicalWikiKey, searchAccessibleWikiPages } from "./wiki-acl.js";
@@ -2821,6 +2822,8 @@ function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
       return "Source grain definition is invalid. Correct and publish the complete grain; invalid members cannot be omitted or replaced by a fallback.";
     case "definition_or_generation_unavailable":
       return "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.";
+    case "detail_grain_internal_error":
+      return "An internal error occurred while verifying the activated definition and execution generation. Retry shortly or contact operations with the traceId. This row request has not completed.";
     case "grain_not_exposed":
       return "The complete row grain is not available under the current field exposure policy. A safe complete grain must be published; do not drop grain columns or enable a compatibility mode to bypass it.";
     case "no_grain":
@@ -2829,17 +2832,31 @@ function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
   }
 }
 
-function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason) {
+function formatDetailGrainAuditDetail(stage?: string, causeSummary?: string): string | undefined {
+  const parts: string[] = [];
+  if (stage) parts.push(`stage=${stage}`);
+  if (causeSummary) parts.push(`cause=${causeSummary}`);
+  if (parts.length === 0) return undefined;
+  const redacted = redactAuditText(parts.join(" ")).replace(/\s+/g, " ").trim();
+  return redacted.length > 200 ? `${redacted.slice(0, 197)}...` : redacted;
+}
+
+function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason, auditDetail?: string) {
   return {
     args, detailReason,
     denyReason: detailReason === "grain_not_exposed" ? "field_not_exposed"
-      : detailReason === "definition_or_generation_unavailable" ? "field_exposure_unavailable"
+      : (detailReason === "definition_or_generation_unavailable" || detailReason === "detail_grain_internal_error")
+        ? "field_exposure_unavailable"
         : "invalid_arguments:lucy_query:detail_true_rows_unavailable",
-    hint: hintForDetailGrainDenial(detailReason)
+    hint: hintForDetailGrainDenial(detailReason),
+    ...(auditDetail ? { auditDetail } : {})
   };
 }
 
-type LucyPreparedDetailPlan = ReturnType<typeof prepareLucyQueryForUpstream> & { view?: DetailGrainView };
+type LucyPreparedDetailPlan = ReturnType<typeof prepareLucyQueryForUpstream> & {
+  view?: DetailGrainView;
+  auditDetail?: string;
+};
 
 /** One planner for query/explain, including compatibility and final typed policy predicates. */
 async function planLucyDetailQuery(
@@ -2855,12 +2872,21 @@ async function planLucyDetailQuery(
   trackUpstreamSemanticEnter();
   const tracked = onMcpWorkSettled(() => trackUpstreamSemanticLeave());
   try {
-    const view = await captureDetailGrainView(args.connectionId, parts.source);
-    if (!view) return detailPlanDenial(args, "definition_or_generation_unavailable");
+    const captured = await captureDetailGrainView(args.connectionId, parts.source);
+    if (!captured.ok) {
+      return detailPlanDenial(
+        args,
+        captured.reason === "internal_error" ? "detail_grain_internal_error" : "definition_or_generation_unavailable",
+        formatDetailGrainAuditDetail(captured.stage, captured.causeSummary)
+      );
+    }
+    const view = captured.view;
     let grainOptions: Parameters<typeof prepareLucyQueryForUpstream>[1];
     if (!lucyDetailTechnicalProjectionEnabled()) {
       const grain = await resolvePublishedDetailGrain(view, args.connectionId, parts.source);
-      if (grain.status === "deny") return detailPlanDenial(args, grain.detailReason);
+      if (grain.status === "deny") {
+        return detailPlanDenial(args, grain.detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary));
+      }
       grainOptions = { grainColumnNames: grain.columns, grainOrigin: grain.grainOrigin };
     }
     const prepared = prepareLucyQueryForUpstream(args, grainOptions);
@@ -2870,7 +2896,14 @@ async function planLucyDetailQuery(
       if (exposure.denyReason) return detailPlanDenial(args,
         exposure.denyReason === "field_not_exposed" ? "grain_not_exposed" : "definition_or_generation_unavailable");
     }
-    if (!await detailGrainViewIsCurrent(view)) return detailPlanDenial(args, "definition_or_generation_unavailable");
+    const currentState = await detailGrainViewIsCurrent(view);
+    if (currentState !== "current") {
+      return detailPlanDenial(
+        args,
+        currentState === "error" ? "detail_grain_internal_error" : "definition_or_generation_unavailable",
+        formatDetailGrainAuditDetail(currentState === "error" ? "view_current_check" : "view_stale")
+      );
+    }
     return { ...prepared, view };
   } finally {
     if (!tracked) trackUpstreamSemanticLeave();
@@ -2899,7 +2932,7 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
     next_step: {
       action: calls.length ? "diagnose_source" : "contact_governance", calls,
       message: hintForDetailGrainDenial(reason),
-      retryable: reason === "definition_or_generation_unavailable"
+      retryable: reason === "definition_or_generation_unavailable" || reason === "detail_grain_internal_error"
     }
   };
 }
@@ -5176,7 +5209,8 @@ async function resolvePartitionScanDisclosure(input: {
         modeByConn.set(connectionId, await readPartitionGuardMode(projectRoot, connectionId));
       }
       if (modeByConn.get(connectionId) !== "warn") continue;
-      const view = sourceName ? await captureDetailGrainView(connectionId, sourceName) : null;
+      const captured = sourceName ? await captureDetailGrainView(connectionId, sourceName) : null;
+      const view = captured?.ok ? captured.view : null;
       let profile = view ? await publishedPartitionProfile(view) : { status: "unknown" as const, keys: [] };
       // Do not disclose names that the serving generation does not expose as query fields.
       let visibleKeyNames: string[] | null = view ? [] : null;
@@ -5190,7 +5224,7 @@ async function resolvePartitionScanDisclosure(input: {
           if (verdict.denyReason) { visibleKeyNames = null; break; }
           visibleKeyNames.push(key.name);
         }
-        if (!await detailGrainViewIsCurrent(view)) {
+        if ((await detailGrainViewIsCurrent(view)) !== "current") {
           profile = { status: "unknown", keys: [] };
           visibleKeyNames = null;
         }
@@ -7294,9 +7328,16 @@ async function handlePostTraced(
       ? validateLucyToolArgs(toolName, toolArgs)
       : undefined
   );
-  const respondInvalidArguments = async (invalidArgumentsReason: string, baseHint?: string, data?: Record<string, unknown>): Promise<void> => {
+  const respondInvalidArguments = async (
+    invalidArgumentsReason: string,
+    baseHint?: string,
+    data?: Record<string, unknown>,
+    audit?: { reason: string; detail?: string }
+  ): Promise<void> => {
     circuitAttempt.permit?.cancel();
-    const tracked = await trackRejection(traceContext, invalidArgumentsReason);
+    const auditReason = audit?.reason ?? invalidArgumentsReason;
+    const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
+    const tracked = await trackRejection(traceContext, auditReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
@@ -7320,7 +7361,7 @@ async function handlePostTraced(
       argsSummary,
       ...queryMeta,
       outcome: fieldDenied ? "denied" : "error",
-      errorDetail: invalidArgumentsReason,
+      errorDetail: auditErrorDetail,
       // 入参 / 语义校验失败发生在上游调用之前 → 本次尝试**未执行**，
       // 不是执行失败（notExecuted 先于 verifiedFailure 判定）。
       executionEvidence: executionEvidenceFromObservation({
@@ -7332,7 +7373,7 @@ async function handlePostTraced(
       requestId,
       traceId,
       ...requestMeta,
-      ...(await auditMeta(identity, invalidArgumentsReason)),
+      ...(await auditMeta(identity, auditReason)),
     });
     recordMcpTraceForTool({
       traceId,
@@ -7345,7 +7386,7 @@ async function handlePostTraced(
       requestId,
       argsSummary,
       allowed: false,
-      reason: invalidArgumentsReason,
+      reason: auditReason,
       policySource: "other"
     });
   };
@@ -11042,7 +11083,12 @@ async function buildDenialRepairPayload(
       const data = prepared.detailReason
         ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
         : undefined;
-      await respondInvalidArguments(prepared.denyReason, prepared.hint, data);
+      const audit = prepared.detailReason === "detail_grain_internal_error"
+        ? { reason: "detail_grain_internal_error", detail: prepared.auditDetail }
+        : prepared.auditDetail
+          ? { reason: prepared.denyReason, detail: prepared.auditDetail }
+          : undefined;
+      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit);
       return;
     }
     toolArgs = prepared.args;
@@ -11096,11 +11142,23 @@ async function buildDenialRepairPayload(
       clientSignal: readWait.signal
     });
   }
-  if (detailExecutionView && !await detailGrainViewIsCurrent(detailExecutionView)) {
-    const reason = "definition_or_generation_unavailable";
-    await respondInvalidArguments("field_exposure_unavailable", hintForDetailGrainDenial(reason),
-      await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason));
-    return;
+  if (detailExecutionView) {
+    const viewState = await detailGrainViewIsCurrent(detailExecutionView);
+    if (viewState !== "current") {
+      const reason: LucyDetailGrainDenyReason = viewState === "error"
+        ? "detail_grain_internal_error"
+        : "definition_or_generation_unavailable";
+      const audit = viewState === "error"
+        ? { reason: "detail_grain_internal_error", detail: formatDetailGrainAuditDetail("execution_recheck_error") }
+        : { reason: "field_exposure_unavailable", detail: formatDetailGrainAuditDetail("execution_recheck_stale") };
+      await respondInvalidArguments(
+        "field_exposure_unavailable",
+        hintForDetailGrainDenial(reason),
+        await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason),
+        audit
+      );
+      return;
+    }
   }
   try {
     if (rpcMethod === "tools/call" && toolName) {

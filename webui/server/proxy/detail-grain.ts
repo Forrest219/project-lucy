@@ -16,17 +16,60 @@ import {
 import { admitToolsCallEntry, loadServingGeneration } from "./field-exposure.js";
 
 export type DetailGrainOrigin = "governed_overlay" | "catalog_governed" | "manifest_pk";
-export type DetailGrainFailure = "no_grain" | "row_identity_unproven" | "definition_invalid"
-  | "definition_or_generation_unavailable";
+export type DetailGrainFailure =
+  | "no_grain"
+  | "row_identity_unproven"
+  | "definition_invalid"
+  | "definition_or_generation_unavailable"
+  | "detail_grain_internal_error";
+
 export type DetailGrainResolution =
   | { status: "ok"; columns: string[]; grainOrigin: DetailGrainOrigin }
-  | { status: "deny"; detailReason: DetailGrainFailure };
+  | { status: "deny"; detailReason: DetailGrainFailure; stage?: string; causeSummary?: string };
 
 export type DetailGrainView = QueryFieldExposureView & {
   projectRoot: string;
   proof: PublishAuthorityProof;
   executionSource: { connectionId: string; sourceName: string };
 };
+
+export type CaptureDetailGrainViewResult =
+  | { ok: true; view: DetailGrainView }
+  | {
+      ok: false;
+      reason: "not_proven" | "unavailable" | "internal_error";
+      stage: string;
+      causeSummary?: string;
+    };
+
+export type DetailGrainViewCurrentState = "current" | "stale" | "error";
+
+/**
+ * REQ-0235 D2 — 已发布内容完整性校验失败（如 blob hash 不匹配 / 覆盖文件缺失）的显式错误类型。
+ * 归入 fail-closed（`definition_or_generation_unavailable`），不得归入 `detail_grain_internal_error`。
+ */
+export class PublishedContentUnavailableError extends Error {
+  readonly state: string;
+
+  constructor(state: string, message = "Published detail input unavailable") {
+    super(message);
+    this.name = "PublishedContentUnavailableError";
+    this.state = state;
+  }
+}
+
+function summarizeDetailGrainError(error: unknown): string {
+  const name = error instanceof Error && error.name ? error.name : "Error";
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  const cleaned = raw
+    .replace(/(?:\/[\w.-]+){2,}/g, "<path>")
+    .replace(/[A-Za-z]:\\(?:[\w.-]+\\)+[\w.-]*/g, "<path>")
+    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, "[redacted]")
+    .replace(/\s+/g, " ")
+    .trim();
+  const combined = cleaned ? `${name}: ${cleaned}` : name;
+  return combined.length > 160 ? `${combined.slice(0, 157)}...` : combined;
+}
 
 function exposureKey(view: QueryFieldExposureView): string {
   const snapshot = view.exposureSnapshot;
@@ -39,34 +82,63 @@ function exposureKey(view: QueryFieldExposureView): string {
 }
 
 /** The caller holds a semantic-work lease until its real MCP work settles. */
-export async function captureDetailGrainView(connectionId: string, sourceName: string): Promise<DetailGrainView | null> {
+export async function captureDetailGrainView(
+  connectionId: string,
+  sourceName: string
+): Promise<CaptureDetailGrainViewResult> {
+  let stage = "resolve_project_root";
   try {
     const projectRoot = await resolveProjectRoot();
+    stage = "committed_source_map";
     const sourceMap = await committedSourceMap();
+    stage = "resolve_canonical_source";
     const identity = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap });
-    if (!identity) return null;
+    if (!identity) {
+      return { ok: false, reason: "unavailable", stage: "source_unresolved" };
+    }
     const executionSource = { connectionId: identity.connectionId, sourceName: identity.sourceName };
+    stage = "read_publish_authority";
     const proof = await readPublishAuthority(projectRoot, { executionSource });
-    if (proof.state !== "proven") return null;
+    if (proof.state !== "proven") {
+      return { ok: false, reason: "not_proven", stage: "proof_not_proven", causeSummary: proof.state };
+    }
+    stage = "load_serving_generation";
     const exposureSnapshot = await loadServingGeneration({ projectRoot, forceReload: true });
-    if (exposureSnapshot.generationId !== proof.servingGenerationId
-      || !admitToolsCallEntry("lucy_query", exposureSnapshot).allow) return null;
-    const view = { projectRoot, proof, sourceMap, exposureSnapshot, executionSource };
-    return await detailGrainViewIsCurrent(view) ? view : null;
-  } catch {
-    return null;
+    if (exposureSnapshot.generationId !== proof.servingGenerationId) {
+      return { ok: false, reason: "unavailable", stage: "generation_mismatch" };
+    }
+    if (!admitToolsCallEntry("lucy_query", exposureSnapshot).allow) {
+      return { ok: false, reason: "unavailable", stage: "admission_denied" };
+    }
+    stage = "view_current_check";
+    const view: DetailGrainView = { projectRoot, proof, sourceMap, exposureSnapshot, executionSource };
+    const currentState = await detailGrainViewIsCurrent(view);
+    if (currentState === "current") return { ok: true, view };
+    if (currentState === "error") {
+      return { ok: false, reason: "internal_error", stage: "view_current_check", causeSummary: "detailGrainViewIsCurrent failed" };
+    }
+    return { ok: false, reason: "unavailable", stage: "view_stale" };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "internal_error",
+      stage,
+      causeSummary: summarizeDetailGrainError(error)
+    };
   }
 }
 
-export async function detailGrainViewIsCurrent(view: DetailGrainView): Promise<boolean> {
+export async function detailGrainViewIsCurrent(view: DetailGrainView): Promise<DetailGrainViewCurrentState> {
   try {
     const current = await readPublishAuthority(view.projectRoot, { executionSource: view.executionSource });
-    if (comparePublishAuthority(current, expectationFromProof(view.proof)) !== "match") return false;
+    if (comparePublishAuthority(current, expectationFromProof(view.proof)) !== "match") return "stale";
     const exposureSnapshot = await loadServingGeneration({ projectRoot: view.projectRoot, forceReload: true });
     return admitToolsCallEntry("lucy_query", exposureSnapshot).allow
-      && exposureKey({ sourceMap: view.sourceMap, exposureSnapshot }) === exposureKey(view);
+      && exposureKey({ sourceMap: view.sourceMap, exposureSnapshot }) === exposureKey(view)
+      ? "current"
+      : "stale";
   } catch {
-    return false;
+    return "error";
   }
 }
 
@@ -82,8 +154,11 @@ export function normalizeDetailGrain(grain: unknown): string[] | null {
   return [...new Set(grain.map((column: string) => column.trim()))];
 }
 
-const unavailable = (): DetailGrainResolution => ({
-  status: "deny", detailReason: "definition_or_generation_unavailable"
+const unavailable = (stage?: string, causeSummary?: string): DetailGrainResolution => ({
+  status: "deny",
+  detailReason: "definition_or_generation_unavailable",
+  ...(stage ? { stage } : {}),
+  ...(causeSummary ? { causeSummary } : {})
 });
 const invalid = (): DetailGrainResolution => ({ status: "deny", detailReason: "definition_invalid" });
 
@@ -92,7 +167,7 @@ async function publishedYaml(view: DetailGrainView, logicalPath: string): Promis
   if (!Object.prototype.hasOwnProperty.call(view.proof.coveredFiles, logicalPath)) return undefined;
   const result = await readVerifiedCoveredBytes(view.projectRoot, view.proof, logicalPath);
   if (result.state === "absent") return undefined;
-  if (result.state !== "ok") throw new Error("Published detail input unavailable");
+  if (result.state !== "ok") throw new PublishedContentUnavailableError(result.state);
   const document = parseDocument(result.bytes.toString("utf8"));
   if (document.errors.length) return null;
   return document.toJSON();
@@ -110,7 +185,9 @@ export async function publishedPartitionProfile(view: DetailGrainView): Promise<
     if (!record(definition) || typeof definition.table !== "string"
       || definition.table.toLowerCase() !== source.physicalTable.toLowerCase()) return unknownPartitionProfile();
     const profile = buildHivePartitionProfile(definition.partition_keys);
-    return profile.ok && await detailGrainViewIsCurrent(view) ? profile.profile : unknownPartitionProfile();
+    return profile.ok && (await detailGrainViewIsCurrent(view)) === "current"
+      ? profile.profile
+      : unknownPartitionProfile();
   } catch {
     return unknownPartitionProfile();
   }
@@ -131,24 +208,29 @@ export async function publishedPartitionKeysVisible(view: DetailGrainView, profi
         if (profile.keys.some((key) => names.has(key.name.toLowerCase()))) return false;
       }
     }
-    return await detailGrainViewIsCurrent(view);
+    return (await detailGrainViewIsCurrent(view)) === "current";
   } catch { return false; }
 }
 
 export async function resolvePublishedDetailGrain(
   view: DetailGrainView, connectionId: string, sourceName: string
 ): Promise<DetailGrainResolution> {
+  let stage = "resolve_canonical_source";
   try {
     const identity = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap: view.sourceMap });
-    if (!identity) return unavailable();
+    if (!identity) return unavailable("source_unresolved");
     const base = `semantic-layer/${identity.connectionId}`;
+    stage = "read_manifest";
     const manifest = await publishedYaml(view, `${base}/_schema/${identity.schema}.yaml`);
-    if (manifest === undefined) return unavailable();
+    if (manifest === undefined) return unavailable("manifest_absent");
     if (!record(manifest) || !record(manifest.tables)) return invalid();
     const definition = manifest.tables[identity.sourceName];
-    if (!record(definition)) return unavailable();
+    if (!record(definition)) return unavailable("table_definition_absent");
     if (typeof definition.table !== "string"
-      || definition.table.toLowerCase() !== identity.physicalTable.toLowerCase()) return unavailable();
+      || definition.table.toLowerCase() !== identity.physicalTable.toLowerCase()) {
+      return unavailable("physical_table_mismatch");
+    }
+    stage = "read_overlay";
     const overlay = await publishedYaml(view, `${base}/${identity.sourceName}.yaml`);
     if (overlay !== undefined && !record(overlay)) return invalid();
 
@@ -182,9 +264,28 @@ export async function resolvePublishedDetailGrain(
     resolution ??= primaryKey.length
       ? { status: "ok", columns: primaryKey, grainOrigin: "manifest_pk" }
       : { status: "deny", detailReason: columnNames.size ? "row_identity_unproven" : "no_grain" };
-    return await detailGrainViewIsCurrent(view) ? resolution : unavailable();
-  } catch {
-    return unavailable();
+    stage = "view_current_check";
+    const currentState = await detailGrainViewIsCurrent(view);
+    if (currentState === "current") return resolution;
+    if (currentState === "error") {
+      return {
+        status: "deny",
+        detailReason: "detail_grain_internal_error",
+        stage: "view_current_check",
+        causeSummary: "detailGrainViewIsCurrent failed"
+      };
+    }
+    return unavailable("view_stale");
+  } catch (error) {
+    if (error instanceof PublishedContentUnavailableError) {
+      return unavailable("published_content_unavailable", error.state);
+    }
+    return {
+      status: "deny",
+      detailReason: "detail_grain_internal_error",
+      stage,
+      causeSummary: summarizeDetailGrainError(error)
+    };
   }
 }
 
@@ -298,7 +399,7 @@ export async function publishedPlainDetailCompileSource(view: DetailGrainView): 
       }
     }
     const grain = await resolvePublishedDetailGrain(view, connectionId, sourceName);
-    if (grain.status !== "ok" || !await detailGrainViewIsCurrent(view)) return null;
+    if (grain.status !== "ok" || (await detailGrainViewIsCurrent(view)) !== "current") return null;
     return { name: sourceName, table: source.physicalTable, grain: grain.columns, columns, joins: [], measures: [] };
   } catch { return null; }
 }

@@ -12,6 +12,9 @@
  * supervise_ktx
  * ```
  *
+ * 注（REQ-0235 D1 对 Spec 149 §8 的受控修订）：运行中通过 WebUI 执行层重载路径
+ * 消费新 `ktx.yaml` 且校验通过后，也会经 `acknowledgeOpsEvidenceReload` 更新摘要戳。
+ *
  * 退出码：
  * - `0` 成功，或状态为 `conflict` / `not_ready`（连接不可查询，产品其余部分照常）
  * - `1` 其它错误

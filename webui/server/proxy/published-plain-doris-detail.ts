@@ -28,7 +28,7 @@ export async function readPublishedPlainDorisDetail(input: {
   const notApplicable = { status: "not_applicable" as const };
   try {
     const { view } = input;
-    if (!input.leaseCurrent() || !await detailGrainViewIsCurrent(view)) return notApplicable;
+    if (!input.leaseCurrent() || (await detailGrainViewIsCurrent(view)) !== "current") return notApplicable;
     const source = await publishedPlainDetailCompileSource(view);
     if (!source) return notApplicable;
     const connection = (await readConnections(view.projectRoot)).find(({ id }) => id === view.executionSource.connectionId);
@@ -43,7 +43,7 @@ export async function readPublishedPlainDorisDetail(input: {
       expectedColumns: input.expectedColumns, rawDetailCountAlias: input.rawDetailCountAlias,
       hasForcedPolicy: input.hasForcedPolicy, requiredPredicates: input.requiredPredicates
     });
-    if (!checked.ok || !input.leaseCurrent() || !await detailGrainViewIsCurrent(view)) return unavailable;
+    if (!checked.ok || !input.leaseCurrent() || (await detailGrainViewIsCurrent(view)) !== "current") return unavailable;
     const catalog = route.kind === "external_catalog" ? route.catalog : undefined;
     const result = await readDorisDetailRows(view.projectRoot, connection.id, checked.sql, input.maxLimit, {
       ...(catalog ? { catalog } : {}),
@@ -52,7 +52,7 @@ export async function readPublishedPlainDorisDetail(input: {
       leaseCurrent: input.leaseCurrent
     });
     if (!("rows" in result) || result.rows.some((row) => row.length !== checked.headers.length)
-      || !input.leaseCurrent() || !await detailGrainViewIsCurrent(view)) return unavailable;
+      || !input.leaseCurrent() || (await detailGrainViewIsCurrent(view)) !== "current") return unavailable;
     return { status: "ok", payload: { connectionId: connection.id, headers: checked.headers, rows: result.rows,
       totalRows: result.rows.length, sql: checked.sql, execution_adapter: "lucy_doris_raw_detail" } };
   } catch {

@@ -298,4 +298,47 @@ describe("REQ-0191 Finding 2: SQLite pure detail-mode needs a governed activatio
       expect(forwardedDims(forwardedQueries(seen)[0])).toContain("orders.order_id");
     } finally { await proxy.close(); }
   });
+
+  it("REQ-0235 D2 (SC-03 / SC-04): detail 规划期内部异常透传 detail_grain_internal_error 且带度量查询不受影响", async () => {
+    await writeOverlays();
+    await publishDetailFixture(projectRoot);
+    vi.doMock("../publish-authority.js", async () => {
+      const actual = await vi.importActual<typeof import("../publish-authority.js")>("../publish-authority.js");
+      return {
+        ...actual,
+        readPublishAuthority: vi.fn().mockRejectedValue(new Error("EIO: simulated authority disk failure"))
+      };
+    });
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      // 1) 无度量明细查询：外层维持 field_exposure_unavailable，内部 detail_reason 透传 detail_grain_internal_error 且 retryable=true
+      const out = await call(proxy.port, "d2-err", "lucy_query", ORDERS_DETAIL);
+      expect(out.text).toContain("field_exposure_unavailable");
+      expect(out.data?.detail_reason).toBe("detail_grain_internal_error");
+      expect((out.data?.next_step as { retryable?: boolean } | undefined)?.retryable).toBe(true);
+      expect(forwardedQueries(seen)).toHaveLength(0);
+
+      // 2) lucy_explain_query：detailPlanning 同样透传 detail_grain_internal_error 且 retryable=true
+      const explained = await call(proxy.port, "d2-explain", "lucy_explain_query", ORDERS_DETAIL);
+      const parsedExplain = JSON.parse(explained.text) as { detailPlanning?: Record<string, unknown> };
+      expect(parsedExplain.detailPlanning).toMatchObject({
+        available: false,
+        denyReason: "field_exposure_unavailable",
+        detail_reason: "detail_grain_internal_error"
+      });
+      expect((parsedExplain.detailPlanning?.next_step as { retryable?: boolean } | undefined)?.retryable).toBe(true);
+
+      // 3) SC-04 对照：带度量查询不走 captureDetailGrainView，照常直达上游
+      const withMeasures = await call(proxy.port, "d2-measures", "lucy_query", {
+        ...ORDERS_DETAIL,
+        measures: ["orders.row_count", "orders.total_amount"]
+      });
+      expect(withMeasures.text).not.toMatch(/Access denied|Invalid arguments/);
+      expect(forwardedQueries(seen)).toHaveLength(1);
+    } finally {
+      await proxy.close();
+      vi.doUnmock("../publish-authority.js");
+    }
+  });
 });
