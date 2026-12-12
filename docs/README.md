@@ -107,7 +107,9 @@
 
 | 文档 | 用途 |
 |---|---|
-| [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.5-draft；含四类核心用户、八个工作故事与十六项场景式异议回应，分别覆盖 CIO 权限安全、系统运维部署升级可用性、数据部门 Ops 工作量、Explorer 体验价值。2026-12-12 仅三档角色及职责分工已批准，其余总纲待评审。后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 为 S1；P0／P1 下位套件计划 v0.45.0，仅文档优化；未获运行开发授权，职责包 WebUI 隔离未实现。 |
+| [产品架构框架与roadmap对齐](roadmap/lucy-20261212-product-architecture-framework.md) | REQ-0258；v1.0，Codex CLI R2 READY设计基线已发布。总纲分工、三个共同接口、六条架构协作规则及roadmap／专项设计映射；各总纲原批准范围分别保留。 |
+| [权限与授权体系总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md) | REQ-0258；12组跨域授权规则、职责正文、知识／数据／工具关系、撤权与恢复、规则归属及冲突处理；[设计核对](reviews/2026-12-12-permission-authorization-blueprint-review.md)。v1.0设计基线已发布（Codex CLI R2 READY），运行实现按专项承接。 |
+| [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.6-draft；含四类核心用户、八个工作故事与十六项场景式异议回应，分别覆盖 CIO 权限安全、系统运维部署升级可用性、数据部门 Ops 工作量、Explorer 体验价值。2026-12-12 仅三档角色及职责分工已批准，职责正文已迁入权限总纲§3，其余总纲待评审。后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 为 S1；P0／P1 下位套件计划 v0.45.0，仅文档优化；未获运行开发授权，职责包 WebUI 隔离未实现。 |
 | [OPS Read／CUD 能力地图](design/design-2026-12-11-ops-agent-read-cud-capability-map.md) | v0.2-draft；承接总纲职责分工、工具范围与同人／分人验收设计；四波规划未整体确权，不改变已收口合同。 |
 | [完整配置助手 MCP 产品线 Program Spec](specs/lucy-20261203-ops-full-config-assistant-program-spec.md) | REQ-0182，S0｜v0.2-draft。**仅评审；未开发授权。** 伞形无独立 SC。≠ 终稿确权；≠ 可上线。[正文](backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) · [Plan](plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |
 | [配置助手 C1a Wiki 正文 MCP Spec](specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) | REQ-0175，S0｜v0.2-draft。仅评审；未开发授权。[UAT](qa/uat/suites/ops-config-assistant-wiki-content/suite.md) NOT RUN。[Plan](plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
@@ -318,7 +320,7 @@
 | `specs/lucy-202608-upgrade-execution-control.md` | Lucy 202608 升级执行总控：spec / plan / task 状态、并行波次、minimax handoff、验证矩阵 |
 | `access-control/integrity-p0-decision.md` | 企业完整性 P0 决策备忘：须承诺项（Trace/问询绑定/查询指纹/触达对账等）与已知限制；扩展而非替代 202608 工程 P0 |
 | `specs/starrocks-r1-support-plan.md` | StarRocks R1 P1 gated support 边界、证据路径与发布限制 |
-| **`access-control/`** | **访问权限域档案**（设计 / ADR / UAT / 本域 WO）；入口 [`access-control/README.md`](access-control/README.md)；现行基线 [`access-control/design-upgrade.md`](access-control/design-upgrade.md) v1.1.2 |
+| **`access-control/`** | **访问权限域档案**（设计 / ADR / UAT / 本域 WO）；入口 [`access-control/README.md`](access-control/README.md)；共同权限设计见[权限总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md)；历史AC-P0审核输入为`design-upgrade.md`，后继条款按域索引引用 |
 | `design/design-db-connection.md` | 数据库接入模块技术设计 |
 | `design/design-eval-monitoring.md` | Module 2 Eval 配置与监控详细设计 |
 | `design/design-eval-tool-budget.md` | Eval Tool-Budget 设计：把"少重复调用"做成可测回归约束 |

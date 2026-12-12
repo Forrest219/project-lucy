@@ -11,7 +11,7 @@
 | 基于材料 | `webui/server/ops/{control-plane,ops-tools,ops-grants,ops-batch}.ts`；`webui/server/ops/probes/registry.ts`；[REQ-0182 设计](design-2026-12-03-ops-full-config-assistant-mcp.md)；[REQ-0182 Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md)；[REQ-0228 Spec](../specs/lucy-20261209-ops-observability-control-surface-spec.md)；[REQ-0231](../backlog/entries/REQ-0231-ops-role-connection-visibility-vs-admin-only-ruling.md) |
 | 输出位置 | `docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
 | 状态 | **草稿（供评审与立项对齐）。2026-12-12 仅职责分工设计获局部批准，整稿尚未确权；未获开发授权。** |
-| 本次授权边界 | 仅更新设计文档，按[总纲 §3](design-2026-12-11-mcp-capability-architecture-spec.md)记录职责包与能力边界；不开发、不实施权限迁移、不改变既有 Spec 阶段或已收口合同 |
+| 本次授权边界 | 仅更新设计文档，按[权限总纲 §3](design-2026-12-12-permission-authorization-architecture-spec.md)记录职责包与能力边界；不开发、不实施权限迁移、不改变既有 Spec 阶段或已收口合同 |
 | 本次优化计划版本 | v0.45.0；仅设计标签，不做实现或UAT；[套件清单](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md) |
 | 后继需求 | [REQ-0251：职责分授与 MCP 能力对齐（S1）](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)；[独立功能 Spec](../specs/lucy-20261212-ops-duty-separation-spec.md)／[Plan](../plans/lucy-20261212-ops-duty-separation-plan.md)已立为草案，尚未实现 |
 
@@ -30,7 +30,7 @@
 
 ### 1.1 职责分工与实现边界
 
-站点仍保留 **Admin／Ops／Explorer 三档**；职责包、业务数据查询授权、站点身份与 Agent 授权的规范正文统一见[《MCP 能力体系架构设计规范》§3](design-2026-12-11-mcp-capability-architecture-spec.md)。本域稿只用 §3.1 的能力矩阵承接分工，不新增站点角色或另一套权限规范。
+站点仍保留 **Admin／Ops／Explorer 三档**；职责包、业务数据查询授权、站点身份与 Agent 授权的规范正文统一见[《权限与授权体系架构设计规范》§3](design-2026-12-12-permission-authorization-architecture-spec.md)。本域稿只用本文 §3.1 的能力矩阵承接分工，不新增站点角色或另一套权限规范。
 
 本稿中的数据治理日常工作通常由数据部门 Ops 承担，基础设施部署、升级和服务可用性由系统运维人员承担。两类人的疑虑分别回答，不能把能力全景当作每位 Ops 的必做工作清单；首次接入／变更／日常例外的工作与价值说明见[总纲 §1.5.3](design-2026-12-11-mcp-capability-architecture-spec.md)，系统运维的环境与可用性应答见其 §1.5.2。
 
@@ -162,7 +162,7 @@
 
 以下是后继功能 Spec／UAT 须承接的设计验收点，**尚未执行，不构成测试台 PASS**。默认采用 Docker lean、小批量专属身份夹具，复用已有卷；不因职责分工抬高数据水位。涉及 WebUI 权限隔离时须另做真实前台浏览器与即时计时，并与 API 耗时分列；纯 MCP 同时验证拒绝与合法路径成交。
 
-`OPS-DUTY-*` 是总纲 §3.6 `DUTY-*` 的域内细化，括号标注所承接编号；规范分工仍以总纲为准，不在本表重定义其编号含义。
+`OPS-DUTY-*` 是[权限总纲 §3.6](design-2026-12-12-permission-authorization-architecture-spec.md#36-下位设计的职责适配与验收要求) `DUTY-*`的域内细化，括号标注所承接编号；规范分工由权限总纲拥有，工具命名／注册由MCP总纲拥有，共同关系见[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)。不在本表重定义规则或批准尚未实施能力。
 
 | 编号 | 正向与负向对照 |
 |---|---|

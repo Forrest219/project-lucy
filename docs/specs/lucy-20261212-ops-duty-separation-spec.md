@@ -1,5 +1,7 @@
 # 系统运维与数据治理职责分授 Spec
 
+> 2026-12-12 架构对齐（REQ-0258）：共同入口为[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)；通用授权规则为[权限与授权总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) AUTH-01–12。原MCP职责正文已迁至权限总纲§3，MCP旧锚点保留跳转。本附记只补上位映射，不改变本Spec阶段、实施范围、批准状态或验收。
+
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 功能 Spec |
