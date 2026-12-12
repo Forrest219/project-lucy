@@ -1,11 +1,11 @@
 {
-  "http": 200,
+  "http": 403,
   "contentType": "application/json",
   "isError": null,
-  "rpcCode": null,
-  "textLen": 8113,
-  "chinese": false,
-  "hasCompileCode": false,
+  "rpcCode": -32003,
+  "textLen": 363,
+  "chinese": true,
+  "hasCompileCode": true,
   "emptyTools": false,
-  "head": "{\"result\":{\"tools\":[{\"name\":\"connection_list\",\"description\":\"List only the database connections available to this agent. This proxy-local response is already filtered by effective permissions.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},{\"name\":\"wiki_search\",\"description\":\"Search only wiki pages this agent is authorized to read. Returned keys are canonical and can be passed directly to wiki_read.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"},\"q\":{\"type\":\"string\"},\"connectionId\":{\"type\":\"string\"},\"limit\":{\"type\":\"number\",\"minimum\":1,\"maximum\":20}},\"additionalProperties\":true}},{\"name\":\"wiki_read\",\"description\":\"Read an authorized wiki page by canonical key. Unauthorized pages return a generic access denied response.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"key\":{\"type\":\"string\"}},\"required\":[\"key\"],\"additionalProperties\":true}},{\"name\":\"lucy_catalog\",\"description\":\"List only the connections and semantic sources available to this agent, with safe query examples for the visible domain. Call this before choosing a database or source.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},{\"name\":\"lucy_read_source\",\"description\":\"Read one authorized semantic source through Lucy. This is the stable Lucy wrapper for sl_read_source and is filtered by role/source policy.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"connectionId\":{\"type\":\"string\"},\"sourceName\":{\"type\":\"string\"}},\"required\":[\"connectionId\",\"sourceName\"],\"additionalProperties\":true}},{\"name\":\"lucy_query\",\"description\":\"Run an authorized semantic query through Lucy guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_"
+  "head": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32003,\"message\":\"本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。\",\"data\":{\"reason\":\"source_map_compile_failed\",\"feedback\":{\"version\":1,\"category\":\"governance\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。\"}}}}"
 }

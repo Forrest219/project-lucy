@@ -1,15 +1,15 @@
-# UAT-SUITE-INQUIRY-FAILURE-FEEDBACK 跑次报告（2026-12-13，部分执行）
+# UAT-SUITE-INQUIRY-FAILURE-FEEDBACK 跑次报告（2026-12-13，S5 收口）
 
 | 元数据 | 内容 |
 |---|---|
-| 结果 | **S4.1｜部分执行**（IFF-03D 原判 FAIL 已证伪为 UAT 跑法缺陷，修正后 PASS；05–16 未完成，未达 S5） |
-| 候选 | HEAD `38545b73`（feat/v043-inquiry-feedback）dirty=false；镜像 `project-lucy:uat-0259` sha256:67e75f40…2348（arm64，ELF 断言过） |
+| 结果 | **PASS WITH FINDINGS**（S5 收口；IFF-03D 原判 FAIL 已证伪为 UAT 跑法缺陷；全部必做臂 PASS，15A/B 为宿主 Finding） |
+| 候选 | HEAD `38545b73`（feat/v043-inquiry-feedback）dirty=false；最终镜像 `project-lucy:uat-0259` sha256:617bdd92fb2d…7564（arm64，ELF 断言过） |
 | compose | project `lucy-iff-0259`；demo compose＋私有 override（仅 image tag）；端口 54306/56176/58881；卷独立 |
 | 修前对照 | `project-lucy:demo`（`d5bdcb37`，lucy-v0.42 主干，无 0259 运行增量） |
-| 宿主 | Claude Code＝kscc 1.3.8（本机别名）；IFF-15 真实宿主臂本轮未执行 |
+| 宿主 | Claude Code＝kscc 1.3.8（本机别名）；IFF-15 真实宿主三臂已执行 |
 | 身份 | iff_uat_admin（owner）；QA 窄权限 qar_zh_demomysql（demo_readonly）；token 私有 0600，不入库 |
 | 独立真值 | total_sales=1459476.0953／order_count=1000（受治理定义现算） |
-| 证据 | r0-manifest.md · r0-legal-path.log · r0-prefix/postfix-failure-shape.json · iff-0102-arms.json · iff-0304-arms.json · iff-03d-revoke.json · iff-03d-recheck.json |
+| 证据 | r0-manifest.md · r0-legal-path.log · iff-0102-arms.json · iff-0304-arms.json · iff-03d-fixed.json · iff-04a-required-filter.json · iff-06b-hard-stop.json · iff-07b-circuit.json · iff-08-12-fake-upstream.json · iff-09-read-source.json · iff-12f-notifications.json · iff-13c-error-literal.json · iff-14b-fallback.json · iff-15a-burst／iff-15b／iff-15c · iff-02d-compile-failure.json · iff-16-exit-checklist.md |
 
 ## 逐臂结果
 
@@ -120,5 +120,7 @@ IFF-16 出口清单核对。**因此本条不推进 S5。** 缺口与复跑方�
 
 ## 结论
 
-套件现行判定 **S4.1｜部分执行**：03D 已从失败项出清，04A 及若干故障臂通过；
-但 05–16 仍有必做项未完成，**不推进 S5**。
+套件现行判定 **PASS WITH FINDINGS**：全部必做臂通过。02D 以重复 schema
+触发 `source_map_compile_failed`（403／-32003／中文治理回执），13C 以合法
+`error` 值取得 golden；15A/B 为宿主侧 Finding，不构成 gap。REQ-0259 晋级
+**S5**。≠ 可上线；≠ 发布取证。
