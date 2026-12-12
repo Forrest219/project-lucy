@@ -49,10 +49,22 @@
 ## 根因与去向
 
 1. **产品（已修，需复验）**：业务上下文规则块原先位于 server instructions 第 3.0–4.7 KB，kscc 截断在约 2 KB，导致 C1b/C6 对所有保守宿主不可见。本次前移并压缩到 1.45 KB，A/B 注入快照与 33 项 SC-08 单测通过。
-2. **产品（未修，阻断 S5）**：`lucy_query` 首尝试在「多来源同名度量／未限定字段」下大量报 `ambiguous_field`、`explicit_table_required` 与 SQL 语法错；模型重试同一入参，触发 `first_attempt_failed`／`duplicate_tool_call`。需在传入 `sourceName` 时自动限定字段/度量，并改进修复提示。
+2. **产品（未修，阻断 S5）**：`lucy_query` 首尝试在「未传 `sourceName`／未限定字段」下大量报 `ambiguous_field`、`explicit_table_required` 与 SQL 语法错；模型重试同一入参，触发 `first_attempt_failed`／`duplicate_tool_call`。首尝试失败的入参形态见下方 05 证据。**范围边界**：Spec §5.1 明确本条「不改 ACL 与查询引擎」，因此该修复不能塞进 098 文本层，需另立查询参数工效学需求或由宿主/模型侧解决。
 3. **宿主／模型能力**：`glm-5.3-flash` 对可见规则的执行不稳定——同一提示一次读 Wiki、一次不读；03 误选 Wiki 依赖；04 把「已签收且配送」算成 7。网关仅放行该默认模型，本轮无法换更强模型。
 4. **采集器**：kscc 并行工具调用偶发重复／时间戳型 `tool_use.id`，判定器按 `duplicate_correlation_id` 记 BLOCKED；需在采集层做唯一化并在报告披露。
 5. **夹具**：06b/06e 的期望关键词（「权限」「缺失」）偏字面，模型给出了等价表述仍判规则缺失；复跑时应放宽为状态语义或统一措辞。
+
+### 05 首尝试证据（单来源、单度量仍失败）
+
+05 角色只可见一个来源 `uat_ctx_orders5_<n>`，首尝试仍失败：
+
+```text
+ARGS {"connectionId":"demo-mysql","filters":"[{\"field\":\"region\",...}]","measures":["effective_order_count"]}
+RES  Access denied: explicit_table_required:<empty> 可用来源：uat_ctx_orders5_<n>。
+     请改用当前角色已授权的来源：uat_ctx_orders5_<n>。字段与度量须带来源前缀……
+```
+
+第二次补 `sourceName` 并把 `measures`／`filters` 改为 `uat_ctx_orders5_<n>.*` 后即返回 **2**。这说明首失败不是夹具歧义，而是「模型未在首调用携带来源限定」；在 ACL／查询引擎不可改的边界下，只能通过更显式的指引（例如「`lucy_query` 必须传 `sourceName`」）或宿主侧能力缓解，且需下一轮重新播种验证。
 
 ## 清理
 
