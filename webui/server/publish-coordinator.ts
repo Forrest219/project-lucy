@@ -207,7 +207,14 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => {
  * Marks the current async context as already holding the coordinator, so nested calls
  * (e.g. a batch publish that internally re-checks a baseline) do not deadlock.
  */
-const coordinatorHeld = new AsyncLocalStorage<true>();
+type PublishCoordinatorLease = {
+  active: boolean;
+  admitted: boolean;
+  projectRoot: string;
+  holder: PublishLockHolder;
+  acquiredAtMs: number;
+};
+const coordinatorHeld = new AsyncLocalStorage<PublishCoordinatorLease>();
 
 /**
  * The holder object this process acquired. Snapshot capture compares this
@@ -312,8 +319,16 @@ function forgetProcessHolder(holder: PublishLockHolder): void {
   }
 }
 
-export function isInsidePublishCoordinator(): boolean {
-  return coordinatorHeld.getStore() === true;
+export function isInsidePublishCoordinator(projectRoot?: string): boolean {
+  const lease = coordinatorHeld.getStore();
+  return Boolean(lease?.active && lease.admitted
+    && (projectRoot === undefined || lease.projectRoot === path.resolve(projectRoot)));
+}
+
+/** Real lock acquisition precedes the recovery-journal gate and handler work. */
+export function publishCoordinatorAcquiredAtMs(): number | undefined {
+  const lease = coordinatorHeld.getStore();
+  return lease?.active ? lease.acquiredAtMs : undefined;
 }
 
 function lockPath(projectRoot: string): string {
@@ -551,9 +566,7 @@ export async function withPublishCoordinator<T>(
 ): Promise<T> {
   // Re-entrant: the caller already owns the window (nested baseline re-check, or a
   // write path that funnels through another coordinated entry point).
-  if (isInsidePublishCoordinator()) {
-    return coordinatorHeld.run(true, fn);
-  }
+  if (isInsidePublishCoordinator(options.projectRoot)) return fn();
 
   if (options.deadlineAt !== undefined && performance.now() >= options.deadlineAt) {
     throw new PublishCoordinatorBusyError(await readPublishCoordinatorLock(options.projectRoot), kind);
@@ -617,18 +630,33 @@ export async function withPublishCoordinator<T>(
     }
   }
 
-  try {
-    if (options.deadlineAt !== undefined && performance.now() >= options.deadlineAt) {
-      throw new PublishCoordinatorBusyError(null, kind);
+  const lease: PublishCoordinatorLease = {
+    active: true,
+    admitted: false,
+    projectRoot: path.resolve(options.projectRoot),
+    holder: currentHolder,
+    acquiredAtMs: performance.now()
+  };
+  return coordinatorHeld.run(lease, async () => {
+    try {
+      if (options.deadlineAt !== undefined && performance.now() >= options.deadlineAt) {
+        throw new PublishCoordinatorBusyError(null, kind);
+      }
+      // The lock is already ours. A recovery journal opened between the previous
+      // check and this one still closes the write, and the finally block drops
+      // the window so a rejected entry does not keep it. Timing starts before
+      // this gate; the handler and reentrancy flag still start only AFTER it.
+      await assertSemanticWritesOpen(options.projectRoot);
+      lease.admitted = true;
+      return await fn();
+    } finally {
+      // Child promises may outlive this callback. Invalidate their inherited
+      // authority before releasing the real lock; ALS presence alone is never
+      // permission to skip acquisition in a later operation.
+      lease.active = false;
+      await releasePublishCoordinatorLock(options.projectRoot, currentHolder);
     }
-    // The lock is already ours. A recovery journal opened between the previous
-    // check and this one still closes the write, and the finally block drops
-    // the window so a rejected entry does not keep it.
-    await assertSemanticWritesOpen(options.projectRoot);
-    return await coordinatorHeld.run(true, fn);
-  } finally {
-    await releasePublishCoordinatorLock(options.projectRoot, currentHolder);
-  }
+  });
 }
 
 /** Resolved wait config for `kind`, or `null` when `kind` must refuse immediately. */

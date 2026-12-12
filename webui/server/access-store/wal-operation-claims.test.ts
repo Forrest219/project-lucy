@@ -7,11 +7,12 @@ import { openControlWriterConnection } from "./wal-schema.js";
  * in-transaction predicate, and raced abort vs. terminal state. No secret
  * material appears in fixtures, outcomes or diagnostics.
  */
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { withPublishVerificationTiming } from "../runtime/publish-verification-timing.js";
 
 import {
   OperationClaimError,
@@ -160,6 +161,38 @@ function expectClaimError(fn: () => unknown, field: string, forbidden?: string):
 }
 
 const CLAIM = { operationId: "op-1", actor: "admin-a", requestDigest: "sha256:aa01" } as const;
+
+describe("fresh WAL claim observation", () => {
+  it("marks only the fresh INSERT, excluding replay, conflict, in-progress and transaction refusal", async () => {
+    dbPath = path.join(dir, ".lucy-access", "access.sqlite");
+    await mkdir(path.dirname(dbPath));
+    const connection = openControlWriterConnection(dbPath);
+    closables.push(connection);
+    const writer = createOperationClaimWriter(connection);
+    const observe = async (action: () => unknown, marked: boolean): Promise<void> => {
+      await withPublishVerificationTiming({ projectRoot: dir, enteredAtMs: performance.now(), waitMs: 0 }, async (timing) => {
+        action();
+        expect(timing.firstDurableBoundary).toBe(marked ? "wal_operation_claim" : undefined);
+        if (marked) expect(timing.firstDurableAtMs).toBeGreaterThanOrEqual(timing.enteredAtMs);
+        else expect(timing.firstDurableAtMs).toBeUndefined();
+      });
+    };
+    await observe(() => expect(writer.claim(CLAIM)).toEqual({ status: "claimed" }), true);
+    await observe(() => expect(writer.claim(CLAIM)).toEqual({ status: "in_progress" }), false);
+    await observe(() => expect(writer.claim({ ...CLAIM, actor: "another-actor" })).toEqual({ status: "conflict" }), false);
+    const receipt = { operationId: CLAIM.operationId, policyRev: 1, persisted: true, runtimeAck: false };
+    simulateCommittedOperation(CLAIM.operationId, receipt);
+    await observe(() => expect(writer.claim(CLAIM)).toEqual({ status: "committed", policyRev: 1, receipt }), false);
+    connection.db.exec("BEGIN IMMEDIATE");
+    try {
+      await observe(() => expect(writer.claim({ ...CLAIM, operationId: "op-refused" })).toEqual({ status: "recovery_required" }), false);
+      expect(connection.db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = 'op-refused'").get()).toBeUndefined();
+    } finally {
+      connection.db.exec("ROLLBACK");
+    }
+    await observe(() => expect(() => writer.claim({ ...CLAIM, operationId: "" })).toThrow(OperationClaimError), false);
+  });
+});
 
 describe("claim()", () => {
   it("claims a fresh operation id with an exact in-flight row", () => {

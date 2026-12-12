@@ -10,6 +10,7 @@ import type { RowPolicyPreviewWindow } from "../proxy/row-policy-preview";
 import { computeRoleBaseObjectVersion, serializeBaseObjectVersion } from "../admin/access-config";
 import { resetRowPolicyCapabilityCacheForTests } from "../proxy/row-policy-capability";
 import { resetRowPolicyCatalogCacheForTests } from "../proxy/row-policy";
+import { flushCausalDiagnosticsForTests, readCausalDiagnostics } from "../runtime/causal-diagnostics.js";
 
 /**
  * REQ-0172 W2b — the locked Role PATCH phase window (Spec §2 锁内工作复用).
@@ -303,6 +304,22 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(saved.body.data.written).toBe(true);
     expect(saved.body.data.status).toBe("committed");
     expect(saved.body.data.baseObjectVersion).toBeTruthy();
+
+    // The compatibility carrier reports the same complete fence interval as
+    // WAL. Its historical verify/compile slices remain available but must not
+    // be mistaken for the full locked confirmation budget.
+    await flushCausalDiagnosticsForTests();
+    const diagnostic = await readCausalDiagnostics({
+      projectRoot, kind: "role_save", operationId: "6f3f9c1e-2a4b-4c5d-8e6f-7a8b9c0d1e2f"
+    });
+    const timing = diagnostic.entries[0]?.timingsMs;
+    expect(timing?.lockedVerifyMs).toEqual(expect.any(Number));
+    expect(timing?.publishWaitMs).toEqual(expect.any(Number));
+    expect(timing?.lockedRouteVerifyMs).toBeGreaterThanOrEqual((timing?.verifyMs ?? 0) + (timing?.compileMs ?? 0) - 0.2);
+    expect(timing?.lockedVerifyMs).toBeGreaterThanOrEqual(timing?.lockedRouteVerifyMs ?? 0);
+    expect(timing?.lockedTotalMs).toBeGreaterThanOrEqual(timing?.lockedVerifyMs ?? 0);
+    expect(timing?.lockedTotalMs).toBeGreaterThanOrEqual((timing?.lockedRouteVerifyMs ?? 0) + (timing?.commitMs ?? 0) - 0.2);
+    expect(diagnostic.entries[0]?.evidence?.lockedVerifyBoundary).toBe("access_recovery_point");
 
     // Four consumers, ONE window: candidate resolve + strict confirmation
     // + gate + RACS digest compile the candidate once and the base once —
