@@ -195,7 +195,7 @@
 
 | Suite | 总账 ID | 用例 | 环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [`UAT-CTX-DEFAULT-*`](suites/context-content/cases.md#默认使用业务上下文) · [PERF](suites/context-content/cases.md#uat-ctx-default-perf) · [MIX](suites/context-content/cases.md#uat-ctx-default-mix) | 隔离 Docker `target-3m`／2C·2Gi＋双宿主 CLI（`kscc`／`ksxc`） | 改前诊断 [KSCC](suites/context-content/runs/2026-11-23-kscc-ctx-default.md)／[Kimi](suites/context-content/runs/2026-11-23-kimi-ctx-default.md)（2026-11-23，`322438a2`）；P0 工程证据 [2026-12-08-artifacts](suites/context-content/runs/2026-12-08-artifacts/README.md)；宿主冻结 [2026-12-08-098-host-freeze](suites/context-content/runs/2026-12-08-098-host-freeze.md) | **NOT RUN**（Spec v1.3.1：MIX 分列／相对判定与采集计时代码差集已修，本地 46 项测试通过；双宿主原生 MCP 能力与配置隔离仍待当前 R0。正式 live／PERF／MIX 未执行，未做镜像验证；旧诊断与本地测试不替代本组实测。） |
+| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [`UAT-CTX-DEFAULT-*`](suites/context-content/cases.md#默认使用业务上下文) · [PERF](suites/context-content/cases.md#uat-ctx-default-perf)（[MIX](suites/context-content/cases.md#uat-ctx-default-mix) 豁免） | 隔离 Docker `lean`＋单验证原生 MCP 宿主（默认 `kscc`，第二宿主可选） | 改前诊断 [KSCC](suites/context-content/runs/2026-11-23-kscc-ctx-default.md)／[Kimi](suites/context-content/runs/2026-11-23-kimi-ctx-default.md)（2026-11-23，`322438a2`）；P0 工程证据 [2026-12-08-artifacts](suites/context-content/runs/2026-12-08-artifacts/README.md)；宿主冻结 [2026-12-08-098-host-freeze](suites/context-content/runs/2026-12-08-098-host-freeze.md) | **NOT RUN**（2026-12-13 委托人授权瘦身至 5–30 分钟／约 25–35 次 LLM 调用：`lean`＋单宿主 `kscc`＋精简 PERF，MIX 豁免；本地 48 项单测与校准通过。正式 live／PERF 仍未执行，旧诊断与本地测试不替代本组实测。） |
 
 ## 一键入口（本机）
 

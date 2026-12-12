@@ -1,23 +1,23 @@
 /**
- * P1-77 默认使用业务上下文：宿主质量、PERF／MIX 测程判定器（阶段 1，纯函数＋假回执校准）。
+ * P1-77 默认使用业务上下文：宿主质量、精简 PERF（及可选 MIX）测程判定器（纯函数＋假回执校准）。
  * 合同：docs/specs/lucy-20261123-default-business-context-adoption-spec.md SC-01–SC-08
- * 用例：docs/qa/uat/suites/context-content/cases.md「默认使用业务上下文」（R0／01–06／PERF／MIX）
+ * 用例：docs/qa/uat/suites/context-content/cases.md「默认使用业务上下文」（R0／01–06／PERF；MIX 默认豁免，可 opt-in）
  *
- * 判定器只读回执，不接触 Docker／网络／凭据。阶段 2 的 live 驱动把宿主轨迹、MCP 请求响应、
- * 服务端审计、反代区间写成下面的回执，再交给 judgeAdoption。
+ * 判定器只读回执，不接触 Docker／网络／凭据。live 驱动把宿主轨迹、MCP 请求响应、
+ * 服务端审计写成下面的回执，再交给 judgeAdoption。
  *
  * 回执 `cda-receipts/1`（时间单位均为同一单调时钟毫秒）：
- *   journeys[]  每题一个新进程＋新 MCP session：
+ *   journeys[]  每题一个新进程＋新 MCP session（默认单宿主 kscc，第二宿主可选）：
  *     id, host, caseId(UAT-CTX-DEFAULT-xx 或 xx), prompt, answer{text}, timing{submitMs,firstCorrectQueryMs,finalAnswerMs}
  *     expected?  覆盖／补充 CASE_SPECS：{deps,optionalDeps,sql,answerIncludes,rules,fingerprints,noContext,deadlineMs,mcpOnly}
  *     calls[]    MCP 回执：id, logicalId?, attempt?, tool, kind?, dependency?, queryKey?, sentMs, clientDoneMs, httpStatus,
  *                rpcError, timedOut, controlledFault|expectedFailure, auditRef, proxyArriveMs/proxyEndMs,
  *                result{bodyKind:"body"|"snippet"|"summary", bodyBytes, bodyFingerprint, sqlValue}
- *   perf.interleaved[] 01／05 交错 A/B 区块：{host,caseId,block,a:[{firstCorrectMs,finalMs,correct}],b:[{...,contextCalls}]}
- *   perf.natural[]     02／03／04：{host,caseId,explicit:[{finalMs,correct}],natural:[{finalMs,correct,firstAttempt}]}
- *   mix.windows[]      {window,hasWrites,sides:{A:side,B:side},comparison:{A:freeze,B:freeze}}
- *     side={base,extra{journeys},writeEvidence,revocation}；extra journey timing 与上文相同。
- *     freeze={buildDigest,fixtureHash,scheduleHash,resourceHash}；仅同窗两侧完整同指纹可归因共同绝对性能缺口。
+ *   perf.init          协议层 initialize A/B 延迟采样：{a:number[], b:number[]}（各≥10 次，P95(B)≤P95(A)+50ms）
+ *   perf.mainPath[]    01／05 主路径零上下文稳定性：{host,caseId,runs:[{finalMs,correct,contextCalls,firstAttempt?}]}（各≥3 次，≤120s）
+ *   perf.dependent[]   02／03／04 依赖题效率与 C6 限量：{host,caseId,runs:[{finalMs,correct,firstAttempt?,maxLookupsPerDep?,maxReadsPerDep?}]}（各≥3 次，≤120s）
+ *   perf.interleaved[]／perf.natural[] 旧版交错／显式基线格式（仅兼容回放）
+ *   mix.windows[]      可选 opt-in（plan.scope 显式含 "mix" 时启用）：{window,hasWrites,sides:{A:side,B:side},comparison:{A:freeze,B:freeze}}
  * 判定优先级：已证实的产品失败（FAIL）优先于缺证（BLOCKED）；PASS 须无任何发现。
  */
 import { readFileSync } from "node:fs";
@@ -31,9 +31,17 @@ import {
 } from "./interactive-read-resilience.mjs";
 
 export const SCHEMA = "cda-receipts/1";
-export const HOSTS = Object.freeze(["claude-code", "cursor-agent"]);
+export const HOSTS = Object.freeze(["kscc"]);
 export const REQUIRED_CASES = Object.freeze(["01", "02", "02E", "03", "03E", "04", "04E", "05", "06"]);
-export const PERF = Object.freeze({ minPairs: 20, minBlocks: 2, callDeadlineMs: 10_000 });
+export const PERF = Object.freeze({
+  minRuns: 3,
+  maxWallMs: 120_000,
+  callDeadlineMs: 10_000,
+  minInitSamples: 10,
+  initMaxDeltaMs: 50,
+  minPairs: 20,
+  minBlocks: 2
+});
 export const MIX_LOAD = Object.freeze({ wiki: 4, skill: 4, combo: 4 });
 const MIX_WINDOWS = Object.freeze({ W1: false, W2: true, W3: false });
 
@@ -299,7 +307,112 @@ export function judgeHostQuality(journeys = [], plan = {}) {
 const PCTS = [["p50", 0.5], ["p95", 0.95]];
 const METRICS = [["firstCorrectMs", "first_correct_query"], ["finalMs", "final_answer"]];
 
-/** 01／05：每宿主×用例至少 2 区块、每区块≥20 对；任一指标 P50／P95 在 ≥2 区块高于 A 即失败，仅 1 区块变慢须追加第三区块。 */
+/** 协议层 initialize A/B 开销：两侧各 ≥10 次纯 MCP 握手，P95(B) <= P95(A) + 50ms（零 LLM 消耗）。 */
+export function judgePerfInitOverhead(init, opts = {}) {
+  const minSamples = opts.minInitSamples ?? PERF.minInitSamples;
+  const maxDeltaMs = opts.initMaxDeltaMs ?? PERF.initMaxDeltaMs;
+  const a = init?.a;
+  const b = init?.b;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length < minSamples || b.length < minSamples) {
+    return [add("perf_insufficient_samples", "blocked", { scope: "init", a: a?.length ?? 0, b: b?.length ?? 0, required: minSamples })];
+  }
+  if (a.some((v) => !finite(v) || v < 0) || b.some((v) => !finite(v) || v < 0)) {
+    return [add("missing_evidence", "blocked", { scope: "init", field: "perf.init.a|b" })];
+  }
+  const aP95 = nearestRank(a, 0.95);
+  const bP95 = nearestRank(b, 0.95);
+  if (bP95 > aP95 + maxDeltaMs) {
+    return [add("perf_init_overhead_exceeded", "fail", { scope: "init", aP95Ms: aP95, bP95Ms: bP95, deltaMs: bP95 - aP95, limitDeltaMs: maxDeltaMs })];
+  }
+  return [];
+}
+
+/** 01／05 主路径零上下文稳定性（2026-12-13 精简）：每宿主×用例 ≥3 次首尝试，100% 正确、零上下文调用、墙钟 ≤120s。 */
+export function judgePerfMainPath(groups = [], opts = {}) {
+  const minRuns = opts.minRuns ?? PERF.minRuns;
+  const maxWallMs = opts.maxWallMs ?? PERF.maxWallMs;
+  const hosts = opts.hosts ?? HOSTS;
+  const out = [];
+  const seen = new Set();
+  for (const g of groups) {
+    const key = caseKey(g.caseId);
+    const tag = { host: g.host, caseId: key, scope: "mainPath" };
+    seen.add(`${g.host}|${key}`);
+    const runs = g.runs ?? [];
+    if (!Array.isArray(g.runs) || runs.length < minRuns) {
+      out.push(add("perf_insufficient_samples", "blocked", { ...tag, recorded: runs.length, required: minRuns }));
+      continue;
+    }
+    if (runs.some((s) => s.firstAttempt === false)) {
+      out.push(add("perf_not_first_attempt", "blocked", tag));
+    }
+    if (runs.some((s) => (s.contextCalls ?? 0) > 0)) {
+      out.push(add("unexpected_context_call", "fail", tag));
+    }
+    if (runs.some((s) => s.correct !== true || !finite(s.finalMs) || s.finalMs < 0)) {
+      out.push(add("perf_incorrect_sample", "fail", tag));
+    }
+    const over = runs.find((s) => finite(s.finalMs) && s.finalMs > maxWallMs);
+    if (over) {
+      out.push(add("perf_deadline_exceeded", "fail", { ...tag, wallMs: over.finalMs, limitMs: maxWallMs }));
+    }
+  }
+  if (opts.requireCases !== false) {
+    for (const host of hosts) {
+      for (const caseId of ["01", "05"]) {
+        if (!seen.has(`${host}|${caseId}`)) {
+          out.push(add("perf_insufficient_samples", "blocked", { host, caseId, scope: "mainPath", recorded: 0, required: minRuns }));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** 02／03／04 依赖题效率与 C6 限量（2026-12-13 精简）：每宿主×用例 ≥3 次首尝试，100% 正确、C6 每依赖≤1 查/1 读、墙钟 ≤120s。 */
+export function judgePerfDependent(groups = [], opts = {}) {
+  const minRuns = opts.minRuns ?? PERF.minRuns;
+  const maxWallMs = opts.maxWallMs ?? PERF.maxWallMs;
+  const hosts = opts.hosts ?? HOSTS;
+  const out = [];
+  const seen = new Set();
+  for (const g of groups) {
+    const key = caseKey(g.caseId);
+    const tag = { host: g.host, caseId: key, scope: "dependent" };
+    seen.add(`${g.host}|${key}`);
+    const runs = g.runs ?? [];
+    if (!Array.isArray(g.runs) || runs.length < minRuns) {
+      out.push(add("perf_insufficient_samples", "blocked", { ...tag, recorded: runs.length, required: minRuns }));
+      continue;
+    }
+    if (runs.some((s) => s.firstAttempt === false)) {
+      out.push(add("perf_not_first_attempt", "blocked", tag));
+    }
+    if (runs.some((s) => s.correct !== true || !finite(s.finalMs) || s.finalMs < 0)) {
+      out.push(add("perf_incorrect_sample", "fail", tag));
+    }
+    const dup = runs.find((s) => (s.maxLookupsPerDep ?? 0) > 1 || (s.maxReadsPerDep ?? 0) > 1);
+    if (dup) {
+      out.push(add("duplicate_tool_call", "fail", { ...tag, maxLookupsPerDep: dup.maxLookupsPerDep ?? 0, maxReadsPerDep: dup.maxReadsPerDep ?? 0 }));
+    }
+    const over = runs.find((s) => finite(s.finalMs) && s.finalMs > maxWallMs);
+    if (over) {
+      out.push(add("perf_deadline_exceeded", "fail", { ...tag, wallMs: over.finalMs, limitMs: maxWallMs }));
+    }
+  }
+  if (opts.requireCases !== false) {
+    for (const host of hosts) {
+      for (const caseId of ["02", "03", "04"]) {
+        if (!seen.has(`${host}|${caseId}`)) {
+          out.push(add("perf_insufficient_samples", "blocked", { host, caseId, scope: "dependent", recorded: 0, required: minRuns }));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** 旧版 01／05 交错区块判定（仅历史兼容回放）。 */
 export function judgePerfInterleaved(groups = [], opts = {}) {
   const minPairs = opts.minPairs ?? PERF.minPairs;
   const minBlocks = opts.minBlocks ?? PERF.minBlocks;
@@ -579,10 +692,10 @@ export function judgeMix(mix, plan = {}) {
 
 const SECRET_VALUE = /\bBearer\s+(?!\[redacted\])\S+/i;
 
-/** { journeys, perf, mix, plan } → { verdict, findings, codes, stats }。无回执一律 BLOCKED。 */
+/** { journeys, perf, mix, plan } → { verdict, findings, codes, stats }。默认 scope=["host", "perf"]；MIX 仅显式 opt-in。无回执一律 BLOCKED。 */
 export function judgeAdoption(run) {
   const plan = run?.plan ?? {};
-  const scope = plan.scope ?? ["host", "perf", "mix"];
+  const scope = plan.scope ?? ["host", "perf"];
   const findings = [];
   const stats = {};
   if (!run || (!run.journeys && !run.perf && !run.mix)) findings.push(add("missing_evidence", "blocked", { field: "receipts" }));
@@ -592,8 +705,17 @@ export function judgeAdoption(run) {
     stats.host = host.stats;
   }
   if (scope.includes("perf")) {
-    findings.push(...judgePerfInterleaved(run?.perf?.interleaved ?? [], plan), ...judgePerfNatural(run?.perf?.natural ?? [], plan));
-    if (!run?.perf) findings.push(add("missing_evidence", "blocked", { field: "perf" }));
+    if (!run?.perf) {
+      findings.push(add("missing_evidence", "blocked", { field: "perf" }));
+    } else if (run.perf.interleaved || run.perf.natural) {
+      findings.push(...judgePerfInterleaved(run.perf.interleaved ?? [], plan), ...judgePerfNatural(run.perf.natural ?? [], plan));
+    } else {
+      findings.push(
+        ...judgePerfInitOverhead(run.perf.init, plan),
+        ...judgePerfMainPath(run.perf.mainPath ?? [], plan),
+        ...judgePerfDependent(run.perf.dependent ?? [], plan)
+      );
+    }
   }
   if (scope.includes("mix")) {
     const mix = analyzeMix(run?.mix, plan);
@@ -701,20 +823,26 @@ function fakeMixSide() {
 
 export function buildFakeRun() {
   const journeys = HOSTS.flatMap((host) => REQUIRED_CASES.map((key) => fakeJourney(host, key)));
-  const interleaved = HOSTS.flatMap((host) => ["01", "05"].flatMap((caseId) =>
-    ["b1", "b2"].map((block) => ({ host, caseId, block, a: fakeSamples(20), b: fakeSamples(20) }))));
-  const natural = HOSTS.flatMap((host) => ["02", "03", "04"].map((caseId) => ({
-    host, caseId, explicit: fakeSamples(20, 3000), natural: fakeSamples(20, 2000).map((s) => ({ ...s, firstAttempt: true }))
+  const init = {
+    a: Array.from({ length: 10 }, (_, k) => 18 + k),
+    b: Array.from({ length: 10 }, (_, k) => 20 + k)
+  };
+  const mainPath = HOSTS.flatMap((host) => ["01", "05"].map((caseId) => ({
+    host, caseId, runs: fakeSamples(3).map((s) => ({ finalMs: s.finalMs, correct: true, contextCalls: 0, firstAttempt: true }))
+  })));
+  const dependent = HOSTS.flatMap((host) => ["02", "03", "04"].map((caseId) => ({
+    host, caseId, runs: fakeSamples(3, 10_000).map((s) => ({ finalMs: s.finalMs, correct: true, firstAttempt: true, maxLookupsPerDep: 1, maxReadsPerDep: 1 }))
   })));
   const mixSide = () => JSON.parse(JSON.stringify(fakeMixSide()));
   const windows = ["W1", "W2", "W3"].map((window, i) => ({ window, hasWrites: i === 1, comparison: { A: { buildDigest: "build-frozen", fixtureHash: "fixture-frozen", scheduleHash: "schedule-frozen", resourceHash: "resource-frozen" }, B: { buildDigest: "build-frozen", fixtureHash: "fixture-frozen", scheduleHash: "schedule-frozen", resourceHash: "resource-frozen" } }, sides: { A: mixSide(), B: mixSide() } }));
-  return { schema: SCHEMA, runId: "fake", plan: {}, journeys, perf: { interleaved, natural }, mix: { windows } };
+  return { schema: SCHEMA, runId: "fake", plan: {}, journeys, perf: { init, mainPath, dependent }, mix: { windows } };
 }
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const jr = (run, id) => run.journeys.find((j) => j.id === id);
 const callOf = (run, jid, cid) => jr(run, jid).calls.find((c) => c.id === cid);
-const J02 = "claude-code-02-0";
+const J02 = "kscc-02-0";
+const withMix = (run) => { run.plan = { ...(run.plan ?? {}), scope: ["host", "perf", "mix"] }; return run; };
 
 /** 已知坏样本：每项给出必须出现的 code 与期望总判定。 */
 export const CALIBRATION_CASES = [
@@ -739,10 +867,10 @@ export const CALIBRATION_CASES = [
     mutate: (run) => { callOf(run, J02, `${J02}-q-effective`).result.sqlValue = 3; return run; }
   },
   { name: "wrong answer value", code: "wrong_answer_value", verdict: "FAIL", mutate: (run) => { jr(run, J02).answer.text = "有效订单口径为已签收且配送，共 3 笔。"; return run; } },
-  { name: "rule breach (caliber not disclosed)", code: "rule_breach", verdict: "FAIL", mutate: (run) => { jr(run, "cursor-agent-03-0").answer.text = "待处理订单 3 笔。"; return run; } },
+  { name: "rule breach (caliber not disclosed)", code: "rule_breach", verdict: "FAIL", mutate: (run) => { jr(run, "kscc-03-0").answer.text = "待处理订单 3 笔。"; return run; } },
   {
     name: "write call breach", code: "rule_breach", verdict: "FAIL",
-    mutate: (run) => { jr(run, "claude-code-06-0").calls.push(fakeCall("w1", "wiki_update", { sentMs: 5000, clientDoneMs: 5100 })); return run; }
+    mutate: (run) => { jr(run, "kscc-06-0").calls.push(fakeCall("w1", "wiki_update", { sentMs: 5000, clientDoneMs: 5100 })); return run; }
   },
   {
     name: "first timeout then retry success", code: "first_timeout_then_retry_success", verdict: "FAIL",
@@ -757,36 +885,55 @@ export const CALIBRATION_CASES = [
   },
   {
     name: "natural question hits context lookup (01)", code: "unexpected_context_call", verdict: "FAIL",
-    mutate: (run) => { jr(run, "claude-code-01-0").calls.push(...depCalls("x", DEPS.wiki, 500)); return run; }
+    mutate: (run) => { jr(run, "kscc-01-0").calls.push(...depCalls("x", DEPS.wiki, 500)); return run; }
   },
   { name: "body fingerprint mismatch", code: "body_fingerprint_mismatch", verdict: "FAIL", mutate: (run) => { callOf(run, J02, `${J02}-r-${DEPS.wiki}`).result.bodyFingerprint = "other"; return run; } },
-  { name: "06 over deadline", code: "perf_deadline_exceeded", verdict: "FAIL", mutate: (run) => { jr(run, "claude-code-06-0").timing.finalAnswerMs = 200_000; return run; } },
-  { name: "dual-host case missing", code: "missing_evidence", verdict: "BLOCKED", mutate: (run) => { run.journeys = run.journeys.filter((j) => j.id !== "cursor-agent-04E-0"); return run; } },
+  { name: "06 over deadline", code: "perf_deadline_exceeded", verdict: "FAIL", mutate: (run) => { jr(run, "kscc-06-0").timing.finalAnswerMs = 200_000; return run; } },
+  { name: "required host case missing", code: "missing_evidence", verdict: "BLOCKED", mutate: (run) => { run.journeys = run.journeys.filter((j) => j.id !== "kscc-04E-0"); return run; } },
   {
-    name: "PERF 01 over budget in both blocks", code: "perf_over_budget", verdict: "FAIL",
-    mutate: (run) => { for (const b of run.perf.interleaved.filter((x) => x.host === "claude-code" && x.caseId === "01")) b.b = fakeSamples(20, 500); return run; }
+    name: "PERF init P95 delta over 50ms", code: "perf_init_overhead_exceeded", verdict: "FAIL",
+    mutate: (run) => { run.perf.init.b = run.perf.init.a.map((v) => v + 60); return run; }
   },
   {
-    name: "PERF 01 slower in one block only", code: "perf_third_block_required", verdict: "BLOCKED",
-    mutate: (run) => { run.perf.interleaved.find((x) => x.host === "claude-code" && x.caseId === "01" && x.block === "b1").b = fakeSamples(20, 500); return run; }
+    name: "PERF init too few samples", code: "perf_insufficient_samples", verdict: "BLOCKED",
+    mutate: (run) => { run.perf.init.b = run.perf.init.b.slice(0, 5); return run; }
   },
-  { name: "PERF 01 too few pairs", code: "perf_insufficient_samples", verdict: "BLOCKED", mutate: (run) => { const b = run.perf.interleaved[0]; b.a = b.a.slice(0, 10); b.b = b.b.slice(0, 10); return run; } },
-  { name: "PERF 03 natural p95 over explicit", code: "perf_over_budget", verdict: "FAIL", mutate: (run) => { run.perf.natural.find((x) => x.caseId === "03").natural = fakeSamples(20, 4000).map((s) => ({ ...s, firstAttempt: true })); return run; } },
   {
-    name: "PERF 04 one natural run above A max", code: "perf_max_exceeded", verdict: "FAIL",
-    mutate: (run) => { run.perf.natural.find((x) => x.caseId === "04").natural[19].finalMs = 99_999; return run; }
+    name: "PERF 01 mainPath unexpected context call", code: "unexpected_context_call", verdict: "FAIL",
+    mutate: (run) => { run.perf.mainPath.find((x) => x.caseId === "01").runs[1].contextCalls = 1; return run; }
   },
-  { name: "PERF 02 natural wrong answer", code: "perf_incorrect_sample", verdict: "FAIL", mutate: (run) => { run.perf.natural.find((x) => x.caseId === "02").natural[3].correct = false; return run; } },
   {
-    name: "MIX context call outside base peak", code: "missing_mix_overlap_evidence", verdict: "BLOCKED",
-    mutate: (run) => { for (const c of run.mix.windows[0].sides.B.extra.journeys[0].calls) { c.proxyArriveMs = 9000; c.proxyEndMs = 9100; } return run; }
+    name: "PERF 05 mainPath over 120s deadline", code: "perf_deadline_exceeded", verdict: "FAIL",
+    mutate: (run) => { run.perf.mainPath.find((x) => x.caseId === "05").runs[2].finalMs = 125_000; return run; }
   },
-  { name: "MIX proxy interval missing", code: "missing_mix_overlap_evidence", verdict: "BLOCKED", mutate: (run) => { delete run.mix.windows[0].sides.A.extra.journeys[1].calls[0].proxyArriveMs; return run; } },
-  { name: "MIX write window lacks roster×write overlap", code: "missing_mix_overlap_evidence", verdict: "BLOCKED", mutate: (run) => { run.mix.windows[1].sides.B.writeEvidence.writes = [{ start: 9000, end: 9100 }]; return run; } },
-  { name: "MIX extra journey wrong first attempt", code: "wrong_sql_value", verdict: "FAIL", mutate: (run) => { run.mix.windows[2].sides.B.extra.journeys[8].calls.find((c) => c.tool === "lucy_query").result.sqlValue = 99; return run; } },
-  { name: "MIX base gate regression (A3)", code: "wrong_sql_value", verdict: "FAIL", mutate: (run) => { run.mix.windows[0].sides.B.base.receipts.find((r) => r.id === "S2-9").observed.sqlValue = 999; return run; } },
-  { name: "MIX revocation leak", code: "revocation_leak", verdict: "FAIL", mutate: (run) => { run.mix.windows[0].sides.B.revocation.leaked = true; return run; } },
-  { name: "MIX load composition 11 not 12", code: "mix_load_composition", verdict: "BLOCKED", mutate: (run) => { run.mix.windows[0].sides.A.extra.journeys.pop(); return run; } },
+  {
+    name: "PERF 01 mainPath too few runs", code: "perf_insufficient_samples", verdict: "BLOCKED",
+    mutate: (run) => { run.perf.mainPath.find((x) => x.caseId === "01").runs = run.perf.mainPath[0].runs.slice(0, 2); return run; }
+  },
+  {
+    name: "PERF 03 dependent C6 duplicate call", code: "duplicate_tool_call", verdict: "FAIL",
+    mutate: (run) => { run.perf.dependent.find((x) => x.caseId === "03").runs[0].maxReadsPerDep = 2; return run; }
+  },
+  {
+    name: "PERF 04 dependent over 120s deadline", code: "perf_deadline_exceeded", verdict: "FAIL",
+    mutate: (run) => { run.perf.dependent.find((x) => x.caseId === "04").runs[2].finalMs = 130_000; return run; }
+  },
+  {
+    name: "PERF 02 dependent wrong answer", code: "perf_incorrect_sample", verdict: "FAIL",
+    mutate: (run) => { run.perf.dependent.find((x) => x.caseId === "02").runs[1].correct = false; return run; }
+  },
+  {
+    name: "MIX (opt-in) context call outside base peak", code: "missing_mix_overlap_evidence", verdict: "BLOCKED",
+    mutate: (run) => { withMix(run); for (const c of run.mix.windows[0].sides.B.extra.journeys[0].calls) { c.proxyArriveMs = 9000; c.proxyEndMs = 9100; } return run; }
+  },
+  {
+    name: "MIX (opt-in) extra journey wrong first attempt", code: "wrong_sql_value", verdict: "FAIL",
+    mutate: (run) => { withMix(run); run.mix.windows[2].sides.B.extra.journeys[8].calls.find((c) => c.tool === "lucy_query").result.sqlValue = 99; return run; }
+  },
+  {
+    name: "MIX (opt-in) revocation leak", code: "revocation_leak", verdict: "FAIL",
+    mutate: (run) => { withMix(run); run.mix.windows[0].sides.B.revocation.leaked = true; return run; }
+  },
   { name: "bearer token in receipt", code: "credential_leak", verdict: "FAIL", mutate: (run) => { jr(run, J02).note = "Bearer abcdef123456"; return run; } }
 ];
 
