@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | 产品功能合同（稳定性与隔离加固）／**v1.0** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心稳定性） |
 | 功能编号 / 优先级 | **REQ-0208**（原 `REQ-0175`）／**P0** |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-12 委托人授权多 Agent 开发、Docker 构建与 UAT；实施中；目标列车 v0.42.0） |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS WITH GAP 已收口（2026-12-12；[跑次](../qa/uat/suites/large-table-query-guard/runs/2026-12-12-ksxc-uat/report.md) · [收口记录](../reviews/2026-12-12-req0149-req0208-s5-closure-record.md)；LTG-05 触发臂 BLOCKED、`data.next_step` 缺口见 Findings；目标列车 v0.42.0。≠ 可上线） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P1-3 大表超时 129 次、P2-3 上游连接 `aborted` 81 次）＋ 2026-12-03 架构盘点 |
 | 关联合同 | [P1-82 MCP 数据面执行舱壁](lucy-20261124-mcp-data-plane-isolation-ha-spec.md) · [REQ-0119 交互保留槽与明细背压](lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [REQ-0222 Doris 外部 Hive 分区披露](lucy-20261209-doris-external-hive-partition-guard-spec.md) |
 | 需求正文 | [REQ-0208](../backlog/entries/REQ-0208-mcp-workload-source-isolation.md) |

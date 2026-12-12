@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateQueryGuard,
   extractNormalizedFilterColumns,
-  parseQueryGuardDocument
+  parseQueryGuardDocument,
+  resolveQueryGuardForSource
 } from "../proxy/query-guard.js";
 
 describe("REQ-0208 query guard", () => {
@@ -68,5 +69,46 @@ describe("REQ-0208 query guard", () => {
       filters: [{ field: "dt", op: "gte", value: "2026-01-01" }]
     });
     expect(allowed.action).toBe("allow");
+  });
+
+  it("resolves the guard config for lucy_read_source, source override > connection > off", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "lucy-query-guard-read-"));
+    await writeFile(
+      path.join(root, "ktx.yaml"),
+      [
+        "connections:",
+        "  demo-mysql:",
+        "    query_guard:",
+        "      mode: warn",
+        "      required_filter_columns: [order_date]",
+        "      recommended_window_hint: 近 90 天",
+        "      sources:",
+        "        superstore_orders:",
+        "          mode: require",
+        "          required_filter_columns: [order_date]",
+        "        superstore_returns:",
+        "          mode: off",
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+    // Source-level override wins.
+    await expect(
+      resolveQueryGuardForSource(root, "demo-mysql", "superstore_orders")
+    ).resolves.toEqual({
+      mode: "require",
+      requiredFilterColumns: ["order_date"],
+      recommendedWindowHint: "近 90 天"
+    });
+    // Inherits the connection default.
+    await expect(resolveQueryGuardForSource(root, "demo-mysql", "other_source")).resolves.toEqual({
+      mode: "warn",
+      requiredFilterColumns: ["order_date"],
+      recommendedWindowHint: "近 90 天"
+    });
+    // Explicit off keeps the baseline response shape.
+    await expect(resolveQueryGuardForSource(root, "demo-mysql", "superstore_returns")).resolves.toBeNull();
+    // Unconfigured connection is off.
+    await expect(resolveQueryGuardForSource(root, "unknown", "x")).resolves.toBeNull();
   });
 });

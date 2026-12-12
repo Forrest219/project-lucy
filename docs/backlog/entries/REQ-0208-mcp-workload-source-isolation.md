@@ -7,7 +7,7 @@
 | 原编号 | `REQ-0175`（与配置助手 C1a `REQ-0175` 撞号；2026-12-06 委托人批准改号。改号前的历史记录保留原号） |
 | 类型 | 需求 |
 | 优先级 | P0（`v0.42.0` 生产稳定性核心；原 P1 架构盘点建议，2026-12-11 结合生产工单 P1-3／P2-3 提级并具象化 Phase 1） |
-| 阶段 | S3（以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | S5（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.42.0` |
 | 关联制品 | [Spec v1.0](../../specs/lucy-20261211-large-table-query-guard-and-source-isolation-spec.md) · [Plan v1.0](../../plans/lucy-20261211-large-table-query-guard-and-source-isolation-plan.md) · [终稿确权评审](../../reviews/2026-12-11-req0149-req0208-final-review.md) · [UAT 套件](../../qa/uat/suites/large-table-query-guard/suite.md) |
 | 授权边界 | 入池与起草 Spec 不等于终稿确权，不等于开发授权。开发授权已获得（2026-12-12）；按 v1.0 Plan 实施 |

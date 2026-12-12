@@ -771,6 +771,52 @@ describe("applyAnswerVerifiabilityToLucyQuery（与 018 合并／SSE raw）", ()
     const sse = `event: message\ndata: ${originalWire}\n\n`;
     expect(extractSseJsonRpcResponseRaw(sse, 7)).toBe(originalWire);
   });
+
+  it("REQ-0208 SC-03：enriched.result.data（next_step／queryGuard）经投影重建后仍保留", async () => {
+    const { applyAnswerVerifiabilityToLucyQuery } = await import("../proxy/answer-verifiability.js");
+    const textInner = `{"rows":[[1]],"totalRows":1}`;
+    const originalWire =
+      `{"jsonrpc":"2.0","id":11,"result":{"content":[{"type":"text","text":${JSON.stringify(textInner)}}],` +
+      `"structuredContent":{"rows":[[1]],"totalRows":1}}}`;
+    const queryGuard = {
+      source: "superstore_people",
+      requiredFilterColumns: ["order_date"],
+      recommendedWindowHint: "近 90 天"
+    };
+    const nextStep = { action: "add_required_filter", source: "superstore_people" };
+    const enriched = {
+      jsonrpc: "2.0",
+      id: 11,
+      result: {
+        content: [{ type: "text", text: textInner }],
+        structuredContent: { rows: [[1]], totalRows: 1 },
+        data: { next_step: nextStep, queryGuard },
+        _meta: {
+          lucy: {
+            contract: "lucy-r1-controlled-data-service",
+            tool: "lucy_query",
+            queryGuard
+          }
+        }
+      }
+    };
+    const applied = applyAnswerVerifiabilityToLucyQuery({
+      originalEnvelopeWire: originalWire,
+      enrichedEnvelope: enriched,
+      requestId: 11,
+      sourceRefs: [sampleSources()[0]!],
+      argsBeforeRewrite: { measures: ["sales"] },
+      requestPinnedCaliber: nonePinned()
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) return;
+    const final = JSON.parse(applied.finalWire) as {
+      result: { data?: { next_step?: unknown; queryGuard?: unknown }; _meta: { lucy: { queryGuard?: unknown } } };
+    };
+    expect(final.result.data?.next_step).toEqual(nextStep);
+    expect(final.result.data?.queryGuard).toEqual(queryGuard);
+    expect(final.result._meta.lucy.queryGuard).toEqual(queryGuard);
+  });
 });
 
 describe("P1-35 v0.4 D13：sourceSelection 披露随块投影", () => {

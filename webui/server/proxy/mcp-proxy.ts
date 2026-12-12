@@ -36,7 +36,7 @@ import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import { TimeoutDiagnosticsRecorder } from "./timeout-diagnostics.js";
-import { evaluateQueryGuard, type QueryGuardWarning } from "./query-guard.js";
+import { evaluateQueryGuard, resolveQueryGuardForSource, type QueryGuardConfig, type QueryGuardWarning } from "./query-guard.js";
 import {
   getConnectionCircuitBreaker,
   isConnectionCircuitFailure
@@ -5363,7 +5363,8 @@ function withLucyResultMeta(
   detailAdaptation?: LucyDetailQueryAdaptation,
   budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] },
   workloadClass?: unknown,
-  queryGuardWarning?: QueryGuardWarning
+  queryGuardWarning?: QueryGuardWarning,
+  queryGuardConfig?: QueryGuardConfig
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -5511,6 +5512,18 @@ function withLucyResultMeta(
     resultRecord.data = dataRecord;
   }
 
+  // REQ-0208 SC-01 — `lucy_read_source` exposes the resolved guard config so an
+  // agent knows the required filter columns before composing a query. Unconfigured
+  // sources stay `off` and keep the baseline response shape (no field).
+  if (queryGuardConfig) {
+    const dataRecord =
+      resultRecord.data && typeof resultRecord.data === "object" && !Array.isArray(resultRecord.data)
+        ? { ...(resultRecord.data as Record<string, unknown>) }
+        : {};
+    dataRecord.queryGuard = queryGuardConfig;
+    resultRecord.data = dataRecord;
+  }
+
   return {
     ...record,
     result: {
@@ -5564,7 +5577,11 @@ function withLucyResultMeta(
           ...(budgetAutoEscape && budgetAutoEscape.rounds.length > 0
             ? { budgetAutoEscape }
             : {}),
-          ...(queryGuardWarning ? { queryGuard: queryGuardWarning } : {}),
+          ...(queryGuardWarning
+            ? { queryGuard: queryGuardWarning }
+            : queryGuardConfig
+              ? { queryGuard: queryGuardConfig }
+              : {}),
           provenance
         }
       }
@@ -5772,6 +5789,7 @@ async function writeLucySemanticResponse(
     /** REQ-0125／D5：自动续窗披露，写入 `_meta.lucy.budgetAutoEscape`。 */
     budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] };
     queryGuardWarning?: QueryGuardWarning;
+    queryGuardConfig?: QueryGuardConfig;
     connectionId?: string;
   } = {}
 ): Promise<void> {
@@ -5883,7 +5901,8 @@ async function writeLucySemanticResponse(
         options.detailAdaptation,
         options.budgetAutoEscape,
         identity.workloadClass,
-        options.queryGuardWarning
+        options.queryGuardWarning,
+        options.queryGuardConfig
       );
     };
 
@@ -11138,6 +11157,15 @@ async function buildDenialRepairPayload(
     if (rpcMethod === "tools/call") {
       const draining = readWait.waited && ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
       const reason = draining ? SERVICE_DRAINING : upstreamFailureReason(err);
+      // REQ-0208 SC-05 — fetch 超时／连接中断（无 HTTP 5xx 响应）同样要计入连接
+      // 熔断；否则连续 aborted／timeout 永远不会打开 `source_circuit_open`。
+      if (
+        !draining
+        && guardConnectionIdForCircuit
+        && isConnectionCircuitFailure(reason, err instanceof Error ? err.message : String(err))
+      ) {
+        getConnectionCircuitBreaker().recordFailure(guardConnectionIdForCircuit);
+      }
       let responseBody = draining
         ? JSON.stringify({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } })
         : JSON.stringify(rpcErrorResponse(requestId, "KTX upstream unavailable", upstreamFailureReason(err)));
@@ -11500,6 +11528,23 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/call" && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
+    // REQ-0208 SC-01 — resolve the guard config for `lucy_read_source` so the
+    // response can expose `queryGuard` before an agent composes a query.
+    let queryGuardConfig: QueryGuardConfig | undefined;
+    if (toolName === "lucy_read_source") {
+      const argsRecord =
+        toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+          ? (toolArgs as Record<string, unknown>)
+          : {};
+      const connId = typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "";
+      const srcName = typeof argsRecord.sourceName === "string" ? argsRecord.sourceName.trim() : "";
+      if (connId && srcName) {
+        queryGuardConfig =
+          (await resolveQueryGuardForSource(await resolveProjectRoot(), connId, srcName).catch(
+            () => null
+          )) ?? undefined;
+      }
+    }
     await writeLucySemanticResponse(
       identity,
       upstream,
@@ -11528,6 +11573,7 @@ async function buildDenialRepairPayload(
           ? { applied: true, rounds: budgetAutoEscapes }
           : undefined,
         queryGuardWarning,
+        queryGuardConfig,
         connectionId: guardConnectionIdForCircuit
       }
     );

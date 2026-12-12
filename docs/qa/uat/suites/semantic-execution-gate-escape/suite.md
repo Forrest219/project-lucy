@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-SEMANTIC-EXECUTION-GATE-ESCAPE` |
 | 总账 | **REQ-0149** |
-| 合同版本 | Spec／Plan v1.0（S3｜开发授权已获得；实施中） |
+| 合同版本 | Spec／Plan v1.0（S5｜UAT PASS 已收口） |
 | 关联 | [Spec](../../../../specs/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md) · [Plan](../../../../plans/lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-plan.md) · [正文](../../../../backlog/entries/REQ-0149-manifest-measures-execution-boundary.md) · [终稿确权评审](../../../../reviews/2026-12-11-req0149-req0208-final-review.md) |
 | 环境 | 本机 Docker `lean`（隔离栈，保留 named volume）；真实 HTTP 管理 API；纯 MCP 问数；无浏览器必做臂 |
 | 验收面 | `suite-faces.json`：`faces=[api,mcp]`、`tier=strict`、`mip exempt` |
-| 结果 | **NOT RUN**（S3｜v1.0 开发授权已获得；实施中。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（S5｜2026-12-12 [跑次](runs/2026-12-12-ksxc-uat/report.md)。SEG-R0／01／02／03／04／05／06 全绿；修复 `force_clear` 空源 fail-open。≠ 可上线） |
 
 ## 夹具与执行前置
 
@@ -48,4 +48,4 @@
 
 ## 跑次
 
-- 尚无（`NOT RUN`）。
+- [2026-12-12-ksxc-uat](runs/2026-12-12-ksxc-uat/report.md)：**PASS**。
