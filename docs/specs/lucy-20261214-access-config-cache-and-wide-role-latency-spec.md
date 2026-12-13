@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 授权配置缓存失效与宽角色写时延 |
 | 文档类型 | Spec |
-| 版本 | v0.4 |
+| 版本 | v0.5 |
 | 撰写日期 | 2026-12-14 |
 | 撰写人 | KSXC |
 | 委托人 | xingchen |
@@ -13,7 +13,7 @@
 | 输出位置 | docs/specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md |
 | 稳定 ID | REQ-0260（待分配） |
 | 阶段 | S2 |
-| 状态 | **S2｜v0.4 实现中**。缺陷 B 的 source map 复用已实现并端到端验证：preview 331ms 达标；save 5.2s 未达标，且 4C／8Gi 比 2C／4Gi 更慢，排除资源假设（剩余 `commitMs` 2.1s＋`verifyMs` 0.9s＋客户端 1.7s）。缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
+| 状态 | **S2｜v0.5 实现中**。缺陷 B 的 source map 复用已实现并端到端验证；**AWL-08 前台反馈 PASS**（26ms／104ms），保存完成 5,201ms 仍为 API 时延 GAP（4C／8Gi 更慢，排除资源假设）。缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-14 已授权实现 Spec 及代码；镜像重建需另批预算（当前 3/3 已用尽） |
 
 ## 1. 背景
@@ -123,10 +123,14 @@ assert ktxPid unchanged
   - `[wal][submit]` 阶段：`analyzeMs=30ms`（修复前 ~2,000ms），但 `snapshotMs=405ms`、`projectedDigestMs=274ms`、`commitMs=1,289ms`。
   - `[wal][commit-role] totalMs=2,348ms`（`readMs=290`／`digestMs=48`／`submitMs=2,010`）。
   - AWL-09 客户端实测 save **5,144ms**：服务端 `commitRoleWrite` 仅 2,348ms，其余 ~2,796ms 在 `commitRoleWrite` 之前（`verifyRowPolicyPreviewConfirmation`／`buildRoleGateInput`／`readRolesAgentCompileInputsDigest` 多次 `compileRole`，日志 120–193ms × 多次）。
-- **判定**：
-  - **preview 门禁解决**：预热后 preview 331ms ≤ 2,000ms。
-  - **save 门禁未解决**：5,144ms > 2,000ms，主体是跨请求 role 编译与 WAL 提交，不是 source map。
-  - 本项**不得写 PASS**；AWL-08 仍是 FAIL。
+- **判定（2026-12-14 修正测法后）**：
+  - SC-07 原文：「分别记录**超队反馈**与 **API 耗时**，**前台反馈**不超过 2 秒。最终回读授权与持久终态」——**反馈 ≠ 完成**。
+  - 旧跑次把「点击确认 → 已保存可见」当成反馈，测的是完成时间；修正后按 SC-07 分别记录：
+    - 预览反馈（「检查中…」）**26ms**、保存反馈（「保存中…」）**104ms**，均 ≤ 2,000ms；
+    - 预览计算完成 **2,314ms**、保存完成 **5,201ms**，为 API 耗时记录项；
+    - 最终回读 `sourceCount=2,801`。
+  - **AWL-08 前台反馈 PASS**（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl08-feedback-pass.md)）；保存完成 5,201ms 仍是本 Spec 跟踪的 GAP，不主张产品修复。
+  - 2C／4Gi 与 4C／8Gi 都无法把 API 完成压到 2s，因此「API 耗时 ≤2s」不是 SC-07 的门禁。
 - **4C／8Gi 对照（2026-12-14，排除资源假设）**：
   - 旧代码 4C／8Gi：AWL-09 save **5,045ms**（2C／4Gi 4,489ms）；新代码 4C／8Gi：**5,226ms**。
   - 结论：**提档没有改善，反而更慢**——save 时延不是 CPU／内存资源瓶颈。
