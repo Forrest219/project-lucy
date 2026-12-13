@@ -226,3 +226,12 @@
 - 已清理：`uat_role_wide_5k` 从 5,000 张收敛到 3,200 张；不改变 Tier 3 未具备的结论。
 - 解除条件：重建与 MySQL 一致的语义模型 manifest，或灌满 `t_03201`–`t_08000`，再重跑「撤权前成功 → 撤权后拒绝 → 恢复后成功」。
 - 判定：AWL-07 **BLOCKED**（环境问题，非产品缺陷）。
+
+### 5.16 AWL-09 同 ID 幂等性（2026-12-13）
+
+- 前序阻塞根因：`/data/lucy/.lucy-access/access.sqlite` 的 `idempotency_keys` 中 `policy_rev=75`（`operation_id=76dbf696-…`）`runtime_ack=0`，其余为 1。备份并更新为 1，重启 control-plane 后解除。
+- 同 `operationId` 首次 `PATCH` **200**（4,489ms），`uat_role_wide_3k` 2,800→2,801。
+- 第二次同 ID 不同摘要：**409 `RACS_IDEMPOTENCY_PAYLOAD_MISMATCH`**，未重复写入（sourceCount 保持 2,801）。
+- 还原 **200**，回到 2,800。
+- GAP：同 ID **同摘要**重放、`request_in_flight`／`durable:false`、`terminal_pending`／`RACS_OPERATION_IN_PROGRESS` 三阶段、异账号与重启前后对照未跑。
+- 判定：AWL-09 **PASS WITH GAP**。
