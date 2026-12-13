@@ -1,0 +1,6 @@
+# IFF-02D controlled fixture: a second _schema file for the same connection
+# declares the same source name as the canonical schema file. The source-map
+# build must fail closed with duplicate_source_name instead of picking one.
+tables:
+  superstore_orders:
+    table: dataforai.superstore_orders
