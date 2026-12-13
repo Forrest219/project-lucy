@@ -22,7 +22,7 @@
 | IFF-R0 | PASS | [r0-manifest](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/r0-manifest.md) · [r0-legal-path](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/r0-legal-path.log) |
 | IFF-01 | PASS | [iff-0102-arms](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-0102-arms.json) |
 | IFF-02 A/B/C | PASS | 同上 |
-| IFF-02 D | PASS | [iff-02d-compile-failure](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-02d-compile-failure.json)（403／-32003／`source_map_compile_failed`／中文治理回执） |
+| IFF-02 D | PASS | [iff-02d-compile-failure](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-02d-compile-failure.json)（403／-32003／`source_map_compile_failed`／中文治理回执；正式夹具 `fixtures/02d-duplicate-schema.yaml`＋runner `scripts/uat/inquiry-feedback-02d.mjs`） |
 | IFF-03 A/B/C/D | PASS | [iff-0304-arms](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-0304-arms.json) · [iff-03d-fixed](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-03d-fixed.json) |
 | IFF-04 A/B/C/D | PASS | [iff-04a-required-filter](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-04a-required-filter.json) · [iff-0304-arms](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-0304-arms.json) |
 | IFF-05 A/B | PASS | [iff-08-12-fake-upstream](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/iff-08-12-fake-upstream.json) |

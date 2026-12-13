@@ -27,3 +27,18 @@
 前后对照同身份/数据/故障条件；计时分 MCP 与宿主答复，数值在执行时采集。无性能收益声明，仍审查正常路径没有新增调用/同步 IO。通知/持续订阅/已发字节按原传输语义检查，不要求不可能的补发。
 
 私有宿主配置/凭据存系统临时私有目录（目录0700、文件0600），不进 Git、inbox、构建上下文和证据。公开过程输出先落 inbox，正式跑次仅保留脱敏且可追溯材料。
+
+## IFF-02D 可控重复 schema 夹具
+
+- 夹具：`fixtures/02d-duplicate-schema.yaml`。它在同一连接下再声明一次
+  `superstore_orders`，使 Lucy source map 构建得到
+  `duplicate_source_name:demo-mysql:superstore_orders`，而不是静默选一个。
+- Runner：`scripts/uat/inquiry-feedback-02d.mjs`。自动注入到
+  `config/runtime/root` 三处语义层、重索引/重启、调用 `tools/list`，断言
+  HTTP 403、JSON-RPC `-32003`、`reason=source_map_compile_failed`、
+  `feedback.category=governance`、中文可见、无空工具列表；最后清理夹具并
+  验证 `tools/list` 恢复 200。
+- 说明：KTX reindex 在重复 schema 下会报
+  `TypeError: Cannot read properties of undefined (reading 'map')`，这是预期的
+  故障面；断言对象是 Lucy 的 source-map fail-closed 与 `tools/list` 回执。
+- 该夹具只在隔离 UAT 卷执行，不是生产配置；跑后必须恢复并复核。
