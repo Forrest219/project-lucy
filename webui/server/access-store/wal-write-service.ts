@@ -129,6 +129,13 @@ export interface WalAccessWriteService {
   replay(input: { operationId: string; actor: string; requestDigest: string }): WalWriteReplayOutcome;
 }
 
+/**
+ * W0 — the narrow port every WAL write consumer depends on. The in-process
+ * service and the future commit-worker proxy both implement this interface;
+ * routes never depend on `better-sqlite3` types.
+ */
+export type WalAccessWriteServicePort = WalAccessWriteService;
+
 interface OperationRow {
   readonly actor: string;
   readonly request_digest: string;
@@ -244,6 +251,23 @@ export function createWalAccessWriteService(
     JOIN idempotency_keys k ON k.operation_id = r.operation_id AND k.policy_rev = r.policy_rev
     WHERE r.operation_id = ?`);
 
+  /**
+   * P2 commit-slice cache — the baseline access document is immutable for a
+   * given set of authority revisions. Re-serializing / re-parsing 2,800 table
+   * selectors on every save was one of three full-document digests per commit.
+   * Bounded FIFO; a revision bump yields a new key, so stale entries are never
+   * read and are evicted by size.
+   */
+  const baselineDocumentCache = new Map<string, { document: Record<string, unknown>; digest: string }>();
+  const BASELINE_DOCUMENT_CACHE_MAX = 8;
+  function rememberBaselineDocument(key: string, value: { document: Record<string, unknown>; digest: string }): void {
+    if (baselineDocumentCache.size >= BASELINE_DOCUMENT_CACHE_MAX) {
+      const oldest = baselineDocumentCache.keys().next();
+      if (!oldest.done) baselineDocumentCache.delete(oldest.value);
+    }
+    baselineDocumentCache.set(key, value);
+  }
+
   function lookup(operationId: string): WalOperationLookup {
     if (!isIdentifier(operationId)) return { status: "unknown" };
     try {
@@ -320,6 +344,12 @@ export function createWalAccessWriteService(
   }
 
   async function submit(authorization: WalWriteAuthorization, operation: WalWriteOperation): Promise<WalWriteOutcome> {
+    const submitPhaseStarted = performance.now();
+    let snapshotMs = 0;
+    let prepareMs = 0;
+    let projectedDigestMs = 0;
+    let analyzeMs = 0;
+    let commitMs = 0;
     if (!authorization || !isIdentifier(authorization.actor) || typeof authorization.actorIsOwner !== "boolean") {
       const id = (operation as { operationId?: unknown } | undefined)?.operationId;
       return refuse(typeof id === "string" ? id : "", "invalid_input");
@@ -329,6 +359,7 @@ export function createWalAccessWriteService(
     if (envelope !== null) return refuse(operationId, envelope);
 
     let snapshot: SnapshotRead;
+    const snapshotStarted = performance.now();
     try {
       snapshot = db.transaction((): SnapshotRead => {
         const migration = selectMigration.pluck().get() as string | undefined;
@@ -338,8 +369,14 @@ export function createWalAccessWriteService(
         if (!baseline) return { kind: "refuse", reason: "authority_unverified" };
         const prior = selectOperation.get(operationId) as OperationRow | undefined;
         if (prior) return { kind: "prior" };
-        const document = readWalAccessDocument(db);
-        const digest = canonicalAccessDocumentDigest(document);
+        const baselineKey = `${baseline.policyRev}:${baseline.accessCommitRev}:${baseline.catalogRev}:${baseline.templateRev}`;
+        let cached = baselineDocumentCache.get(baselineKey);
+        if (!cached) {
+          const document = readWalAccessDocument(db);
+          cached = { document, digest: canonicalAccessDocumentDigest(document) };
+          rememberBaselineDocument(baselineKey, cached);
+        }
+        const { document, digest } = cached;
         if (selectRecovery.get()) return { kind: "refuse", reason: "access_recovery_required" };
         if (digest !== operation.baselineDigest) return { kind: "refuse", reason: "stale_baseline" };
         return { kind: "ok", baseline, document, digest };
@@ -347,6 +384,7 @@ export function createWalAccessWriteService(
     } catch {
       return refuse(operationId, "authority_unverified");
     }
+    snapshotMs = performance.now() - snapshotStarted;
     if (snapshot.kind === "refuse") return refuse(operationId, snapshot.reason);
     if (snapshot.kind === "prior") return replayResult(authorization, operation);
 
@@ -365,21 +403,27 @@ export function createWalAccessWriteService(
       agents: operation.changes.agents ?? [],
       tokens: operation.changes.tokens ?? []
     };
+    const prepareStarted = performance.now();
     const prepared = prepareWalJointRows(connection, jointInput);
+    prepareMs = performance.now() - prepareStarted;
     if (prepared.status === "refused") return refuse(operationId, prepared.reason, prepared.detail);
 
     let candidateDigest: string;
+    const projectedDigestStarted = performance.now();
     try {
       candidateDigest = canonicalAccessDocumentDigest(prepared.projectedDocument);
     } catch {
       return refuse(operationId, "post_state_digest_unverified");
     }
+    projectedDigestMs = performance.now() - projectedDigestStarted;
     if (operation.expectedResultDigest !== undefined && operation.expectedResultDigest !== candidateDigest) {
       return refuse(operationId, "result_digest_mismatch");
     }
     const change = { ...prepared.change, accessConfigDigest: candidateDigest };
+    const analyzeStarted = performance.now();
     const analysis = await ports.analyzeNarrowing({ before: snapshot.document, after: prepared.projectedDocument })
       .catch((): WalNarrowingGuardContent => FAIL_CLOSED_ALL_UNVERIFIED);
+    analyzeMs = performance.now() - analyzeStarted;
     const content = guardContentContracts(analysis) ? analysis : null;
     const guard = content === null ? undefined : buildNarrowingGuard({
       operationId,
@@ -393,7 +437,9 @@ export function createWalAccessWriteService(
       return refuse(operationId, "invalid_input");
     }
 
+    const commitStarted = performance.now();
     const result = await commitGuardedWalChange(connection, change, guard, ports.dataPlane);
+    commitMs = performance.now() - commitStarted;
     if (result.status === "claim_refused") {
       return replayResult(authorization, operation);
     }
@@ -402,6 +448,11 @@ export function createWalAccessWriteService(
     }
     if (result.status === "recovery_required") {
       return { status: "recovery_required", operationId, ...(result.receipt ? { receipt: result.receipt } : {}) };
+    }
+    if (process.env.LUCY_UAT_PHASE_LOGS === "1") {
+      console.log(
+        `[wal][submit] op=${operationId} totalMs=${Math.round(performance.now() - submitPhaseStarted)} snapshotMs=${Math.round(snapshotMs)} prepareMs=${Math.round(prepareMs)} projectedDigestMs=${Math.round(projectedDigestMs)} analyzeMs=${Math.round(analyzeMs)} commitMs=${Math.round(commitMs)}`,
+      );
     }
     return {
       status: "committed",

@@ -107,6 +107,7 @@ import {
   canonicalAccessDocumentDigest,
   createWalAccessWriteService,
   type WalAccessWriteService,
+  type WalAccessWriteServicePort,
   type WalWriteOutcome
 } from "../access-store/wal-write-service.js";
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
@@ -230,7 +231,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     }
   };
 
-  const service: WalAccessWriteService = createWalAccessWriteService(writer, {
+  const service: WalAccessWriteServicePort = createWalAccessWriteService(writer, {
     dataPlane: activation,
     async analyzeNarrowing({ before, after }) {
       const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
@@ -555,7 +556,14 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
     async commitRoleWrite(command: WalRoleRouteWriteCommand): Promise<WalRoleRouteWriteOutcome> {
       const { operationId } = command;
+      const commitPhaseStarted = performance.now();
+      let replayMs = 0;
+      let digestMs = 0;
+      let consistentReadMs = 0;
+      let submitMs = 0;
+      const replayStarted = performance.now();
       const replay = await roles.replayRoleWrite(command);
+      replayMs = performance.now() - replayStarted;
       switch (replay.kind) {
         case "replayed": return replay;
         case "in_progress": return { kind: "claim_refused", code: "OPERATION_IN_PROGRESS" };
@@ -567,15 +575,19 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       // Whole-candidate digest compare, computed server-side and refused BEFORE
       // any claim: the service must never trust the caller beyond the reviewed seam.
       let expectedCandidateDigest: string;
+      const digestStarted = performance.now();
       try {
         expectedCandidateDigest = digestCandidateConfig(command.candidateConfig);
       } catch {
         return { kind: "authority_unavailable" };
       }
+      digestMs = performance.now() - digestStarted;
       if (expectedCandidateDigest !== command.candidateAccessDigest) {
         return { kind: "not_committed", operationId, reason: "CANDIDATE_DIGEST_MISMATCH" };
       }
+      const consistentStarted = performance.now();
       const consistent = await readConsistentState();
+      consistentReadMs = performance.now() - consistentStarted;
       if (consistent.status === "recovery_required") return { kind: "recovery_required" };
       if (consistent.status !== "ok") return { kind: "authority_unavailable" };
       const { snapshot, state } = consistent;
@@ -616,6 +628,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           : { op: "delete", roleId: command.roleId, expectVersion: row.objectVersion };
       }
 
+      const submitStarted = performance.now();
       const outcome = await service.submit(
         { actor: command.actor, actorIsOwner: command.actorIsOwner },
         {
@@ -628,6 +641,12 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           changes: { roles: [change] }
         }
       );
+      submitMs = performance.now() - submitStarted;
+      if (process.env.LUCY_UAT_PHASE_LOGS === "1") {
+        console.log(
+          `[wal][commit-role] role=${command.roleId} totalMs=${Math.round(performance.now() - commitPhaseStarted)} replayMs=${Math.round(replayMs)} digestMs=${Math.round(digestMs)} readMs=${Math.round(consistentReadMs)} submitMs=${Math.round(submitMs)} kind=${command.kind}`,
+        );
+      }
       return mapRoleWriteOutcome(operationId, outcome, command.candidateAccessDigest);
     }
   };

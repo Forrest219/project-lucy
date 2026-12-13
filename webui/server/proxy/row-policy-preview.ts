@@ -33,6 +33,7 @@
  *   row constraints (spec §14.2.1).
  */
 import { computeCandidateDigest } from "../config-digest.js";
+import { yieldToEventLoop } from "../admin/yield-slices.js";
 import {
   buildAgentMeta,
   buildAdminPermissionContext,
@@ -504,13 +505,13 @@ function resolveRuntimeTableKey(
  * It is never "the tables whose text changed" and never "the tables the client
  * expanded".
  */
-export function computeCompleteImpact(
+export async function computeCompleteImpact(
   before: AccessConfig,
   after: AccessConfig,
   changedRoleIds: string[],
   context: AdminPermissionContext,
   compiledRoles: Map<string, CompiledRole>
-): RowPolicyImpact {
+): Promise<RowPolicyImpact> {
   const roleIds = new Set(changedRoleIds);
   const tables: RowPolicyConfirmationTable[] = [];
   const agentIds: string[] = [];
@@ -558,7 +559,9 @@ export function computeCompleteImpact(
 
   const resolvedCache = new Map<string, RowPolicyConfirmationTable | undefined>();
   const resolved: RowPolicyConfirmationTable[] = [];
+  let resolvedTick = 0;
   for (const identity of tables) {
+    if ((resolvedTick += 1) % 256 === 0) await yieldToEventLoop();
     // The memo key is the RAW identity triple as an unambiguous JSON tuple, so
     // case-variant identities keep their own (identical-input ⇒ identical-output)
     // resolution results.
@@ -596,7 +599,9 @@ export function computeCompleteImpact(
       }
     }
   }
+  let agentTick = 0;
   for (const user of after.users ?? []) {
+    if ((agentTick += 1) % 256 === 0) await yieldToEventLoop();
     if (!user?.id) continue;
     if (roleIdsOf(user).some((id) => grantingRoleIds.has(id))) agentIds.push(user.id);
   }
@@ -906,7 +911,15 @@ export async function buildRowPolicyPreviewSession(params: {
       : baseConfig;
 
   const window = params.window ?? createRowPolicyPreviewWindow();
+  const phaseStarted = performance.now();
+  let contextMs = 0;
+  let compileRolesMs = 0;
+  let impactMs = 0;
+  let compileInputsMs = 0;
+  let digestMs = 0;
+  const contextStarted = performance.now();
   const context = await buildAdminPermissionContext(baseConfig, window.sourceContext);
+  contextMs = performance.now() - contextStarted;
   const basePolicyVersion = computePolicyVersion(
     context.accessConfigDigest,
     context.sourceMapVersion,
@@ -921,14 +934,28 @@ export async function buildRowPolicyPreviewSession(params: {
   // REQ-0172 W2b — a locked write phase hands its OWN window in, so the strict
   // recompute reuses the window's reads and role-compile memo instead of
   // opening a second phase window.
+  const provisionalAffected = new Set(
+    tablesGrantedByRole(candidate.roles?.[roleId] as RoleLike | undefined, context)
+      .map((table) => capabilityIdentityKey(table.connectionId, table.schema, table.sourceName))
+  );
+  const roleIdsToCompile = new Set<string>([roleId]);
+  for (const [id, role] of Object.entries(candidate.roles ?? {})) {
+    if (id === roleId) continue;
+    if (roleMayGrantAnyAffected(role as RoleLike | undefined, provisionalAffected)) roleIdsToCompile.add(id);
+  }
+  const compileRolesStarted = performance.now();
   const compiledRoles = await compileCandidateRoles(
     candidate,
     context,
     window.roleCompileMemo,
     params.aborted,
-    window.catalogPhase
+    window.catalogPhase,
+    roleIdsToCompile
   );
-  const impact = computeCompleteImpact(baseConfig, candidate, [roleId], context, compiledRoles);
+  compileRolesMs = performance.now() - compileRolesStarted;
+  const impactStarted = performance.now();
+  const impact = await computeCompleteImpact(baseConfig, candidate, [roleId], context, compiledRoles);
+  impactMs = performance.now() - impactStarted;
 
   // The compile inputs are read FRESH: the Manifest / overlay CONTENT digests and
   // the server-resolved catalog capability of every affected table — each
@@ -936,14 +963,31 @@ export async function buildRowPolicyPreviewSession(params: {
   // per phase.
   const compileInputTables: RowPolicyCompileInputTable[] = [];
   if (params.skipCompileInputs !== true) {
+    const compileInputsStarted = performance.now();
+    // Manifest content/overlay digests are file-level (one file per connection+
+    // schema). The 2,800-table wide role previously issued one async catalog
+    // read per table even though every table in the schema shares the same
+    // file. Dedupe by file; capability by connection.
+    const capabilityCache = new Map<string, Awaited<ReturnType<typeof window.capabilityFor>>>();
+    const catalogCache = new Map<string, Awaited<ReturnType<typeof window.fieldCatalogFor>>>();
     for (const table of impact.tables) {
       throwIfPreviewAborted(params.aborted);
-      const capability = await window.capabilityFor(table.connectionId);
-      const catalog = await window.fieldCatalogFor({
-        connectionId: table.connectionId,
-        schema: table.schema,
-        sourceName: table.sourceName
-      });
+      const capabilityKey = normalizeRef(table.connectionId);
+      let capability = capabilityCache.get(capabilityKey);
+      if (!capability) {
+        capability = await window.capabilityFor(table.connectionId);
+        capabilityCache.set(capabilityKey, capability);
+      }
+      const catalogKey = JSON.stringify([normalizeRef(table.connectionId), normalizeRef(table.schema ?? "")]);
+      let catalog = catalogCache.get(catalogKey);
+      if (!catalog) {
+        catalog = await window.fieldCatalogFor({
+          connectionId: table.connectionId,
+          schema: table.schema,
+          sourceName: table.sourceName
+        });
+        catalogCache.set(catalogKey, catalog);
+      }
       compileInputTables.push({
         connectionId: table.connectionId,
         schema: table.schema,
@@ -955,8 +999,10 @@ export async function buildRowPolicyPreviewSession(params: {
         catalogCapabilityReason: capability.reason
       });
     }
+    compileInputsMs = performance.now() - compileInputsStarted;
   }
 
+  const digestStarted = performance.now();
   const candidateDigest = computeCandidateDigest(candidate);
   const impactDigest = digestImpact(impact);
   const compileInputsDigest = digestCompileInputs({
@@ -965,6 +1011,12 @@ export async function buildRowPolicyPreviewSession(params: {
     toolClassificationVersion: context.toolClassificationVersion,
     tables: compileInputTables
   });
+  digestMs = performance.now() - digestStarted;
+  if (process.env.LUCY_UAT_PHASE_LOGS === "1") {
+    console.log(
+      `[row-policy-preview-phase] role=${roleId} totalMs=${Math.round(performance.now() - phaseStarted)} contextMs=${Math.round(contextMs)} compileRolesMs=${Math.round(compileRolesMs)} impactMs=${Math.round(impactMs)} compileInputsMs=${Math.round(compileInputsMs)} digestMs=${Math.round(digestMs)} tables=${impact.tables.length} agents=${impact.agentIds.length}`,
+    );
+  }
 
   return {
     roleId,
@@ -1074,10 +1126,11 @@ export async function compileCandidateRoles(
   context: AdminPermissionContext,
   roleCompileMemo?: RoleCompileMemo,
   aborted?: () => boolean,
-  catalogPhase?: RowPolicyCatalogPhase
+  catalogPhase?: RowPolicyCatalogPhase,
+  onlyRoleIds?: ReadonlySet<string>
 ): Promise<Map<string, CompiledRole>> {
   const compiledRoles = new Map<string, CompiledRole>();
-  const roleIds = Object.keys(candidate.roles ?? {}).sort();
+  const roleIds = Object.keys(candidate.roles ?? {}).sort().filter((id) => !onlyRoleIds || onlyRoleIds.has(id));
   // Mirrors `resolveEffectivePermissions`, which returns this reason BEFORE any
   // role compile when the source map itself failed to compile.
   if (context.sourceMap.compileError) {
@@ -1108,6 +1161,33 @@ export async function compileCandidateRoles(
     compiledRoles.set(id, { sourceRefs });
   }
   return compiledRoles;
+}
+
+/**
+ * Conservative relevance filter for the candidate compile: may this Role grant
+ * at least one of the tables the changed Role touches? The preview only needs
+ * `grantingRoleIds` for the affected identity set; compiling all 224 Roles for
+ * a single-Role patch spent ~550ms on unrelated Roles. Anything not provably
+ * disjoint is included.
+ */
+function roleMayGrantAnyAffected(
+  role: RoleLike | undefined,
+  affected: ReadonlySet<string>
+): boolean {
+  const allow = role?.allow;
+  if (!allow) return false;
+  if (allow.source_scope === "catalog_bound") return true;
+  for (const selector of allow.tableSelectors ?? []) {
+    if (typeof selector.prefix === "string" && selector.prefix.trim()) return true;
+    if (!Array.isArray(selector.names) || selector.names.length === 0) continue;
+    const connection = normalizeRef(selector.connection ?? "");
+    const schema = normalizeRef(selector.schema ?? "");
+    for (const name of selector.names) {
+      if (affected.has(capabilityIdentityKey(connection, schema, normalizeRef(name)))) return true;
+    }
+  }
+  // Legacy/global grants without selectors may still reach every enabled table.
+  return Array.isArray((allow as { tables?: unknown }).tables) || (allow.connections ?? []).includes("*");
 }
 
 /**

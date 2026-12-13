@@ -1753,16 +1753,18 @@ function rowPolicyTemplateCatalogOf(config: AccessConfig): RowPolicyTemplateCata
  *    An existing configuration therefore keeps its current compile behaviour, including
  *    the reason code it reports for an invalid inline policy.
  */
-function expandTemplateSelectorsForCompile(
+async function expandTemplateSelectorsForCompile(
   roleId: string,
   selectors: SelectorShape[],
   templates: RowPolicyTemplateCatalog,
   permissionModelVersion: PermissionModelVersion
-): { ok: true; selectors: SelectorShape[] } | { ok: false; reason: string } {
+): Promise<{ ok: true; selectors: SelectorShape[] } | { ok: false; reason: string }> {
   if (!Array.isArray(selectors) || selectors.length === 0) return { ok: true, selectors: [] };
   let changed = false;
   const next: SelectorShape[] = [];
-  for (const selector of selectors) {
+  for (let selectorIndex = 0; selectorIndex < selectors.length; selectorIndex += 1) {
+    if (selectorIndex % 16 === 0 && selectorIndex > 0) await yieldToEventLoop();
+    const selector = selectors[selectorIndex];
     if (!selector || typeof selector !== "object") {
       next.push(selector);
       continue;
@@ -2420,7 +2422,7 @@ async function compileRole(
   // into the same `predicates` list an inline policy uses, right before the existing
   // compiler reads the selectors. The configuration object is NOT rewritten here.
   await touchCompileRoleSlice();
-  const templateExpansion = expandTemplateSelectorsForCompile(
+  const templateExpansion = await expandTemplateSelectorsForCompile(
     roleId,
     Array.isArray(role.allow.tableSelectors) ? role.allow.tableSelectors : [],
     templates,
@@ -4101,7 +4103,7 @@ export async function roleCompileInputClosureForAdmin(
 ): Promise<unknown> {
   const role = context.config.roles?.[roleId];
   const model = normalizePermissionModelVersion(role);
-  const expansion = expandTemplateSelectorsForCompile(
+  const expansion = await expandTemplateSelectorsForCompile(
     roleId, role?.allow?.tableSelectors ?? [], rowPolicyTemplateCatalogOf(context.config),
     model.ok ? model.version : 2
   );
