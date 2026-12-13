@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **92%**（REQ-0260 两个测试缺陷转绿后） |
+| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **93%**（HWS-04 两档阶梯并发＋故障窗 PASS 后） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -337,3 +337,11 @@
 - **修复**：抽出 `collectAffectedGrantTables`（changed Role 授予 + 持有它的 Agent 经其它 Role 可达的表），impact 表面与候选编译相关性过滤共用同一次展开，二者不再可能对「哪些角色参与」产生分歧。
 - **测试**：`row-policy-preview`／`row-policy-patch-window`／`row-policy-product-entry` **44/44**；22 个 row-policy／WAL 文件 **275/275**；`tsc --noEmit` 退出 0；pre-commit 全绿。提交 `8dd6423e`。
 - **判定**：测试基线**转绿**（此前 42/44 的 2 个失败全部关闭）。不改变 HWS-01 哨兵单点越线 FINDING，不改变 HWS-07／AWL-10B 的 BLOCKED。
+
+### 5.29 HWS-04 阶梯并发与控制面故障窗（2026-12-14，PASS WITH GAP）
+
+- 环境：`target-3m`＋split＋WAL，**4C／4Gi** 与 **4C／8Gi** 分时切换；候选 `s5-clean` @ `d185e355`＋`docker cp 8dd6423e`。
+- 阶梯：两档 `C20／C35／C50` 均 **100% 成交、零 5xx**；4C／8Gi 的 C20 首档含容器冷启（p95 8.1s），C35／C50 回落。
+- 故障窗（最高达标档 C50，60s）：强杀 `lucy-control-plane`（4C／4Gi 285→5,686、4C／8Gi 564→1,287，`health=200` 恢复 3ms／2ms），窗内 MCP **900/900**、**950/950**，零 5xx；有效吞吐保有率 **123.97%**／**93.64%**（≥90%）；`OOMKilled=false`。
+- GAP：压力注入为宽角色预览循环（未做真实保存循环与独立目录扫描入口）；前台冷页归 HWS-05；正式候选仍需第 4 次镜像重建。
+- 判定：**HWS-04 PASS WITH GAP**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws04-ladder.md)）。HWS 侧剩余阻塞收敛为 HWS-05 的 2C 事件循环 FINDING 与 HWS-07 的可写栈。
