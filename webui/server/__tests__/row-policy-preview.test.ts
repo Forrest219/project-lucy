@@ -1313,9 +1313,10 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
 
     // The window read each affected connection/source exactly once for BOTH the
     // compile-inputs digest and the per-table preview; `archive` was never
-    // touched, and the THREE candidate Roles compiled exactly once for the phase.
+    // touched, and the TWO Roles reaching an affected table compiled exactly
+    // once for the phase (the relevance filter provably excludes `archive`).
     expect(session.window.counts).toEqual({ capabilityReads: 2, fieldCatalogReads: 2 });
-    expect(session.window.roleCompileMemo.compileCount()).toBe(3);
+    expect(session.window.roleCompileMemo.compileCount()).toBe(2);
 
     // The third same-named table previews on its OWN identity too.
     const archiveSession = await preview.buildRowPolicyPreviewSession({

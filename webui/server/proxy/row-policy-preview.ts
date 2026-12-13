@@ -490,6 +490,62 @@ function resolveRuntimeTableKey(
 }
 
 /**
+ * The tables a Role change can touch at all: the tables the changed Roles
+ * grant (before and after) plus every table the Agents holding them can reach
+ * through ANY of their Roles (the union those Agents see can change when the
+ * Role widens).
+ *
+ * Shared by the impact surface and the candidate-compile relevance filter so
+ * the two can never disagree about which Roles participate.
+ */
+function collectAffectedGrantTables(
+  before: AccessConfig,
+  after: AccessConfig,
+  changedRoleIds: ReadonlySet<string>,
+  context: AdminPermissionContext
+): RowPolicyConfirmationTable[] {
+  // REQ-0172 W2a — request-scoped sharing of the declarative expansions:
+  // - the transient identity list is pushed ONCE per participating
+  //   (config, Role) pair (stable first-occurrence order), so 500 Agents sharing
+  //   one Role contribute one expansion of that Role instead of 500 identical
+  //   copies — the downstream canonical normalize + sort makes the union result
+  //   identical to the historical per-Agent recomputation;
+  const tables: RowPolicyConfirmationTable[] = [];
+  const expandedPairs = new Set<string>();
+  // Unambiguous tuple key: JSON encoding of the (config ordinal, Role id) pair.
+  const pushGranted = (configOrdinal: number, roleId: string): void => {
+    const key = JSON.stringify([configOrdinal, roleId]);
+    if (expandedPairs.has(key)) return;
+    expandedPairs.add(key);
+    const config = configOrdinal === 0 ? before : after;
+    tables.push(...tablesGrantedByRole(config.roles?.[roleId] as RoleLike | undefined, context));
+  };
+
+  // 1) the tables the changed Roles grant (before and after)
+  for (const roleId of changedRoleIds) {
+    pushGranted(0, roleId);
+    pushGranted(1, roleId);
+  }
+
+  // 2) every table the Agents holding a changed Role can reach (before and after)
+  const users = new Map<string, string[]>();
+  for (const config of [before, after]) {
+    for (const user of config.users ?? []) {
+      if (!user?.id) continue;
+      users.set(user.id, roleIdsOf(user));
+    }
+  }
+  for (const roles of users.values()) {
+    if (!roles.some((id) => changedRoleIds.has(id))) continue;
+    for (const roleId of roles) {
+      pushGranted(0, roleId);
+      pushGranted(1, roleId);
+    }
+  }
+  return tables;
+}
+
+/**
  * The COMPLETE impact of a Role change.
  *
  * The surface is computed from the before / after configuration and the Agent
@@ -512,50 +568,12 @@ export async function computeCompleteImpact(
   context: AdminPermissionContext,
   compiledRoles: Map<string, CompiledRole>
 ): Promise<RowPolicyImpact> {
-  const roleIds = new Set(changedRoleIds);
-  const tables: RowPolicyConfirmationTable[] = [];
+  const tables = collectAffectedGrantTables(before, after, new Set(changedRoleIds), context);
   const agentIds: string[] = [];
 
-  // REQ-0172 W2a — request-scoped sharing of the declarative expansions:
-  // - one source-map exact-name index for the whole pass;
-  // - the transient identity list is pushed ONCE per participating
-  //   (config, Role) pair (stable first-occurrence order), so 500 Agents sharing
-  //   one Role contribute one expansion of that Role instead of 500 identical
-  //   copies — the downstream canonical normalize + sort makes the union result
-  //   identical to the historical per-Agent recomputation;
-  // - one runtime-key resolution per declared identity triple.
+  // REQ-0172 W2a — one source-map exact-name index for the whole pass and one
+  // runtime-key resolution per declared identity triple.
   const sourceMapIndex = indexSourceMapEntries(context.sourceMap);
-  const expandedPairs = new Set<string>();
-  // Unambiguous tuple key: JSON encoding of the (config ordinal, Role id) pair.
-  const pushGranted = (configOrdinal: number, roleId: string): void => {
-    const key = JSON.stringify([configOrdinal, roleId]);
-    if (expandedPairs.has(key)) return;
-    expandedPairs.add(key);
-    const config = configOrdinal === 0 ? before : after;
-    tables.push(...tablesGrantedByRole(config.roles?.[roleId] as RoleLike | undefined, context));
-  };
-
-  // 1) the tables the changed Roles grant (before and after)
-  for (const roleId of roleIds) {
-    pushGranted(0, roleId);
-    pushGranted(1, roleId);
-  }
-
-  // 2) every table the Agents holding a changed Role can reach (before and after)
-  const users = new Map<string, string[]>();
-  for (const config of [before, after]) {
-    for (const user of config.users ?? []) {
-      if (!user?.id) continue;
-      users.set(user.id, roleIdsOf(user));
-    }
-  }
-  for (const roles of users.values()) {
-    if (!roles.some((id) => roleIds.has(id))) continue;
-    for (const roleId of roles) {
-      pushGranted(0, roleId);
-      pushGranted(1, roleId);
-    }
-  }
 
   const resolvedCache = new Map<string, RowPolicyConfirmationTable | undefined>();
   const resolved: RowPolicyConfirmationTable[] = [];
@@ -934,14 +952,24 @@ export async function buildRowPolicyPreviewSession(params: {
   // REQ-0172 W2b — a locked write phase hands its OWN window in, so the strict
   // recompute reuses the window's reads and role-compile memo instead of
   // opening a second phase window.
+  // REQ-0260 — the relevance filter must see the COMPLETE affected surface:
+  // the changed Role's grants PLUS every table the Agents holding it can reach
+  // through their OTHER Roles. Otherwise a Role that only becomes relevant
+  // through a co-holding Agent (a same-named table in another
+  // connection/schema) is never compiled, and its Agents silently drop out of
+  // the impact set.
   const provisionalAffected = new Set(
-    tablesGrantedByRole(candidate.roles?.[roleId] as RoleLike | undefined, context)
-      .map((table) => capabilityIdentityKey(table.connectionId, table.schema, table.sourceName))
+    collectAffectedGrantTables(baseConfig, candidate, new Set([roleId]), context).map((table) =>
+      capabilityIdentityKey(table.connectionId, table.schema, table.sourceName)
+    )
   );
+  const relevanceSourceMapIndex = indexSourceMapEntries(context.sourceMap);
   const roleIdsToCompile = new Set<string>([roleId]);
   for (const [id, role] of Object.entries(candidate.roles ?? {})) {
     if (id === roleId) continue;
-    if (roleMayGrantAnyAffected(role as RoleLike | undefined, provisionalAffected)) roleIdsToCompile.add(id);
+    if (roleMayGrantAnyAffected(role as RoleLike | undefined, provisionalAffected, relevanceSourceMapIndex)) {
+      roleIdsToCompile.add(id);
+    }
   }
   const compileRolesStarted = performance.now();
   const compiledRoles = await compileCandidateRoles(
@@ -1136,6 +1164,9 @@ export async function compileCandidateRoles(
   onlyRoleIds?: ReadonlySet<string>
 ): Promise<Map<string, CompiledRole>> {
   const compiledRoles = new Map<string, CompiledRole>();
+  // REQ-0260 — one exact-name index for the whole pass; the all-grant
+  // synthesis resolves declared aliases onto runtime source keys through it.
+  const sourceMapIndex = indexSourceMapEntries(context.sourceMap);
   const roleIds = Object.keys(candidate.roles ?? {}).sort().filter((id) => !onlyRoleIds || onlyRoleIds.has(id));
   // Mirrors `resolveEffectivePermissions`, which returns this reason BEFORE any
   // role compile when the source map itself failed to compile.
@@ -1148,7 +1179,8 @@ export async function compileCandidateRoles(
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
     const synthesized = synthesizeAllGrantSourceRefs(
-      candidate.roles?.[id] as { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined
+      candidate.roles?.[id] as { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined,
+      sourceMapIndex
     );
     if (synthesized) {
       compiledRoles.set(id, { sourceRefs: synthesized });
@@ -1185,7 +1217,8 @@ export async function compileCandidateRoles(
  * catalog_bound / legacy tables) still goes through the compiler.
  */
 function synthesizeAllGrantSourceRefs(
-  role: { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined
+  role: { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined,
+  sourceMapIndex: SourceMapTableIndex
 ): CapabilitySourceRef[] | undefined {
   const allow = role?.allow;
   if (!allow) return undefined;
@@ -1200,11 +1233,20 @@ function synthesizeAllGrantSourceRefs(
   const refs: CapabilitySourceRef[] = [];
   for (const selector of selectors) {
     for (const name of selector.names ?? []) {
+      // REQ-0260 — resolve the declared alias onto the RUNTIME source key
+      // (`fin.fin_ledger` -> sourceName `fin_ledger`) so the impact surface
+      // and the compiled grant index agree. Without this, `requestedOnly`
+      // and the impact agent set miss the table entirely.
+      const resolved = lookupSourceMapEntry(sourceMapIndex, {
+        connection: selector.connection ?? "",
+        schema: selector.schema ?? "",
+        name
+      });
       refs.push({
-        connectionId: selector.connection ?? "",
-        sourceName: name,
-        schema: selector.schema,
-        physicalTable: name,
+        connectionId: resolved?.connectionId ?? selector.connection ?? "",
+        sourceName: resolved?.sourceName ?? name,
+        schema: resolved?.schema ?? selector.schema,
+        physicalTable: resolved?.physicalTable ?? name,
         rowGrant: { kind: "all" }
       });
     }
@@ -1221,7 +1263,8 @@ function synthesizeAllGrantSourceRefs(
  */
 function roleMayGrantAnyAffected(
   role: RoleLike | undefined,
-  affected: ReadonlySet<string>
+  affected: ReadonlySet<string>,
+  sourceMapIndex?: SourceMapTableIndex
 ): boolean {
   const allow = role?.allow;
   if (!allow) return false;
@@ -1232,7 +1275,19 @@ function roleMayGrantAnyAffected(
     const connection = normalizeRef(selector.connection ?? "");
     const schema = normalizeRef(selector.schema ?? "");
     for (const name of selector.names) {
-      if (affected.has(capabilityIdentityKey(connection, schema, normalizeRef(name)))) return true;
+      // REQ-0260 — the declared name may be an alias; resolve it onto the
+      // runtime source key exactly like the impact surface does.
+      const resolved = sourceMapIndex
+        ? lookupSourceMapEntry(sourceMapIndex, {
+            connection: selector.connection ?? "",
+            schema: selector.schema ?? "",
+            name
+          })
+        : undefined;
+      const key = resolved
+        ? capabilityIdentityKey(resolved.connectionId, resolved.schema, resolved.sourceName)
+        : capabilityIdentityKey(connection, schema, normalizeRef(name));
+      if (affected.has(key)) return true;
     }
   }
   // Legacy `tables` grants may still reach every enabled table. A wildcard
