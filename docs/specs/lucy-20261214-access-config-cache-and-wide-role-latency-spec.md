@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 授权配置缓存失效与宽角色写时延 |
 | 文档类型 | Spec |
-| 版本 | v0.3 |
+| 版本 | v0.4 |
 | 撰写日期 | 2026-12-14 |
 | 撰写人 | KSXC |
 | 委托人 | xingchen |
@@ -13,7 +13,7 @@
 | 输出位置 | docs/specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md |
 | 稳定 ID | REQ-0260（待分配） |
 | 阶段 | S2 |
-| 状态 | **S2｜v0.3 实现中**。缺陷 B 的 source map 复用已实现并端到端验证：preview 331ms 达标、save 5,144ms 未达标（主体是跨请求 role 编译与 WAL 提交）；缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
+| 状态 | **S2｜v0.4 实现中**。缺陷 B 的 source map 复用已实现并端到端验证：preview 331ms 达标；save 5.2s 未达标，且 4C／8Gi 比 2C／4Gi 更慢，排除资源假设（剩余 `commitMs` 2.1s＋`verifyMs` 0.9s＋客户端 1.7s）。缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-14 已授权实现 Spec 及代码；镜像重建需另批预算（当前 3/3 已用尽） |
 
 ## 1. 背景
@@ -127,10 +127,15 @@ assert ktxPid unchanged
   - **preview 门禁解决**：预热后 preview 331ms ≤ 2,000ms。
   - **save 门禁未解决**：5,144ms > 2,000ms，主体是跨请求 role 编译与 WAL 提交，不是 source map。
   - 本项**不得写 PASS**；AWL-08 仍是 FAIL。
+- **4C／8Gi 对照（2026-12-14，排除资源假设）**：
+  - 旧代码 4C／8Gi：AWL-09 save **5,045ms**（2C／4Gi 4,489ms）；新代码 4C／8Gi：**5,226ms**。
+  - 结论：**提档没有改善，反而更慢**——save 时延不是 CPU／内存资源瓶颈。
+  - `causal-diagnostics` 拆解（4C／8Gi 新代码）：`verifyMs=820–922ms`、`compileMs=410–498ms`、`commitMs=2,145–2,473ms`、服务端 `totalMs≈3,400–3,800ms`；客户端额外 ~1,700ms。
+  - `row-policy-preview-phase contextMs=35ms`（source map 复用生效，原 ~300–900ms），但 `compileRolesMs=128–187ms` × 多次仍是 `verifyMs` 主体。
 - **后续方案（需产品决策）**：
-  1. role 编译跨请求缓存（committed role index 预热或请求内 memo 命中率）；
+  1. role 编译跨请求缓存（committed role index 预热或请求内 memo 命中率）——当前 `compileRolesMs` 每请求仍 3–5 次；
   2. `commitMs` 中 `dataPlane` 四回调（installGuard／activatePolicy／confirmCutoff／reconcileGuard）的 UDS 往返优化；
-  3. 若 2C／4Gi 下 2,800 表保存物理上无法 ≤2s，需改判据（异步 202 ＋ 轮询）或提档（4C／8Gi）。
+  3. 2C／4Gi 与 4C／8Gi 都无法 ≤2s，需改判据（异步 202 ＋ 轮询）或接受更高门禁（如 6s）。
 
 ### 5.2 缺陷 A — 配置读取缓存（WAL 侧缓解，产品侧未改）
 
