@@ -51,6 +51,28 @@
 - 因此问题落在 `uat_role_wide_5k` 的角色编译：`sourceNames` 有 6,400 项（3,200 表 × 2 格式），但 `allow.sources` 只产出 `t_03200`。
 - 这是「`row_access: all` 的 3,100 表 selector 只编译出 1 个 sourceRef」的行为差异，需在 `compileRole` 的 row_access 分支单独排查；不是 manifest 或 ktx 缓存问题。
 
+### 第四轮定位（关键对照）
+
+在容器内直接调用编译函数：
+
+| 调用 | 结果 |
+|---|---|
+| `buildSourceMapFromDisk` | `forward.size=3253`（含 3204 个 t3m 表） |
+| `loadEnabledTablesByConnection().get("uat_t3m_scale")` | `size=8000`，含 `uat_scale_mysql.t_00001` |
+| `buildAdminPermissionContext(config)` | `sourceMap.size=3253`、`enabled=8000` |
+| `compileRoleForPreview("uat_role_wide_5k", context)` | **`sourceRefs=3200`**（正确） |
+| MCP `lucy_query` 的 `allow.sources` | **仅 `t_03200`** |
+
+**结论**：admin 侧 `compileRoleForPreview` 与 source map／enabled 表都正确；MCP 运行时的 `allow.sources` 只有 1 个。这是 **admin 预览编译路径与 MCP 运行时编译路径不一致**的产品缺陷，不是 manifest／ktx 缓存或环境问题。修复点在 MCP 运行时构建 `allow.sources` 的编译路径（`mcp-proxy.ts` 侧），需与 `compileRoleForPreview` 对齐。
+
+### 第五轮：policy runtime 提交层
+
+- `effectivePermissions` 读的是 `ensurePolicyRuntime()` 的已提交 `EffectivePolicySnapshot`，不是 `compileRoleForPreview`。
+- `ensurePolicyRuntime` 只在 `effectivePolicyRef` 为空或 `degradedGlobal` 时调用 `commitEffectivePolicy()`；否则复用旧快照。
+- 尝试用 `PUT /api/connections/uat_t3m_scale/enabled-tables` 强制重建，返回 **503 `ACCESS_GUARD_SYNC_UNAVAILABLE`**（split 只读测试模式下写 API 被禁用）。
+- 尝试重启 `ktx-daemon`／`lucy-mcp-proxy` 与容器，`lucy_query` 仍只认 `t_03200`。
+- 结论：`EffectivePolicySnapshot.byUserId` 缓存了旧代次的 `RoleResolutionResult`（`permissions.sources` 仅 `t_03200`），且 split 模式下没有可用的写入口触发 `commitSplitReadOnlyPolicy` 重建。这是 **policy runtime 快照未随 access.yaml 更新失效**的产品缺陷。
+
 ## 未跑
 
 - 撤权后的 `policy_scope_unverified`、在途响应截断、同主体未收窄范围继续成交、较新撤权继续有效、重启恢复。
