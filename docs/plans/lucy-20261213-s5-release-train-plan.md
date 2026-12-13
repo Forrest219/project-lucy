@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **93%**（HWS-04 PASS；HWS-07 FAIL 已定位；AWL 业务采样链路两处断点已修） |
+| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **94%**（HWS-04 PASS；AWL-10D PASS；HWS-07／AWL-10C 已定位到接线问题） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -361,3 +361,10 @@
   2. `startControlPlane` 未调用 `markWebuiReadyForSupervisor()`，样本 `startupReady` 恒为 `false`。修复：控制面就绪时同时标记。提交 `c2d53e8a`。
 - 容器内实测：`GET /api/internal/liveness-progress` **200**、`startupReady:true`；`control-plane-start` 10/10、`tsc` 退出 0。
 - 残余：Go 二进制 `lucy-supervisor` 在控制面替换后未注入 `LUCY_WEBUI_PROCESS_GENERATION`，样本 `processGeneration=1` 与监管代次（≥141）不一致，tick 丢弃样本；需重建镜像修复。AWL-10C／10D 仍 NOT RUN，但阻塞已收敛到具体字段。
+
+### 5.32 AWL-10C／10D 长写进展与等槽空闲（2026-12-14）
+
+- 环境：单进程可写栈（shell 监管，2C／4Gi），`target-3m` 卷。
+- **AWL-10D PASS（GAP）**：两笔重叠保存均 200（7,535ms／6,673ms）；12s 空闲零 `stallIntervals`、零替换；释放后同输入再保存 200；`OOMKilled=false`。GAP：`writeAdmitted` 在 legacy 路径未置位，只完成空闲侧。
+- **AWL-10C BLOCKED**：8,000 表角色保存 200／8,235ms（跨 4 个 2s 间隔），但 `accessWrite.progress` 恒为 12、`writeAdmitted=false`。根因：进度通道只在 WAL 写路径推进；单进程 legacy 写不进入 `withWriterPermit` 上下文，而 split＋WAL 的 Go 监管又不做业务进展采样——两条链路当前不能同时成立。
+- 判定：AWL-10D 收口；AWL-10C 转为「进度通道与监管采样不共栈」的接线裁决项（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl10cd.md)）。
