@@ -260,3 +260,11 @@
 - **AWL-10C** 长写有进展：**NOT RUN**。
 - **AWL-10D** 正常等槽与空闲：**NOT RUN**。
 - 判定：AWL-10 分臂记录，不以 AWL-10A 代表整个 AWL-10 通过。
+
+### 5.20 Tier 3 万表冷启（2026-12-13）
+
+- `seed:target-10k`：XL 12,000 表＋主库 8,000 表＋wide_5k 5,000 表＋审计 1,006,538 行，全部灌入。
+- `check:target-10k`：**PASS**（发现表 20,001、启用表 8,015、宽 Role 5,000、容器资源达标；2 项 SKIPPED）。
+- **HWS-06**：冷重启 **11s** 就绪；零 `webui-replace`／`startup_deadline`／reset；5 分钟哨兵 **PASS**（21 采样，`event_loop_max=396.362ms`、`p99=115.802ms`，零错误）；前台 `uat_role_wide_5k` **200**（0.4s）。记 **PASS WITH GAP**（未做浏览器渲染截图）。
+- **HWS-07**：`/api/admin/tables` **503 `ACCESS_GUARD_SYNC_UNAVAILABLE`**（split 只读模式写 API 禁用），批量启用 **BLOCKED**。
+- 判定：Tier 3 水位与冷启收口；HWS-07 需要可写栈。
