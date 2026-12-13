@@ -180,3 +180,13 @@
 - 两档对比：4C／4Gi 热 p50 **1,811ms**；4C／8Gi 热 p50 **1,972ms**、冷后哨兵 `event_loop_max=387.449ms`／`p99=93.52ms`（**PASS**）。20 路并发三档均 20/20、零 5xx。CPU 是瓶颈、4Gi 已足够，Tier 2 推荐 **4C／4Gi**；2C 档的 event-loop 越线在 4C 档消失。
 - 未跑：前台冷开 `/admin/usage` 与 `/admin/audit`、`C20→C35→C50` 阶梯与吞吐保有率。
 - 判定：HWS-05 核心「冷去重仅 1 次」**PASS**；事件循环预算 FINDING 保留。
+
+### 5.10 批次 D 起步：AWL-01 只改工具／只改表（2026-12-13）
+
+- 环境：`2C/4Gi`、`target-3m`；角色 `uat_role_wide_3k`（2,800 表）。
+- 只改工具：`PATCH` **200**（4,661ms），保存后工具集含 `lucy_explain_query`；还原 200。
+- 只改表：`PATCH` **200**（7,483ms），保存后 sourceCount 2,802 含 `t_03201`；还原 200。
+- 写窗三类列表（roles／agents／tokens）共 **48** 采样，**零 503**，无 `DISPLAY_SNAPSHOT_BUSY`、无 admission pause。
+- 清理：HWS-01 残留 `t_03200` 已移除，角色回到 2,800 表。
+- GAP：浏览器 `stale`／`write_pending` 逐字提示、双治理账号交叉验证、鉴权失败与断网提示、前台计时未跑。
+- 判定：AWL-01 核心写活性 **PASS WITH GAP**；AWL-02–09 未跑、AWL-10B BLOCKED、AWL-11 NOT RUN。
