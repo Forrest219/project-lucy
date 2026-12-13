@@ -323,3 +323,11 @@
 - 驱动脚本判据修正：SC-02 的「第 3 笔**超队**写」是逻辑概念（超过队列容量），不是特定请求；3 笔 PATCH 到达顺序由 `dryRun + preview` 耗时决定。改为「恰好 1 笔 409 `ACCESS_WRITE_BUSY`，其余 2 笔 200，超队笔重试 200」。
 - 判定：**HWS-02 PASS**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws02-overlap-pass.md)）。批次 C 的一票否决解除（HWS-02 PASS、HWS-03 PASS WITH FINDING、Tier 2 PASS WITH FINDING）。
 - 剩余：HWS 整套仍有 HWS-07 BLOCKED（可写栈）与 HWS-05 的 event-loop FINDING；AWL-10B／C／D／11 未收口；REQ-0260 代码需第 4 次镜像重建固化。
+
+### 5.27 测试基线：fieldCatalogReads 去重断言（2026-12-14）
+
+- `row-policy-preview.ts` 的 compile-inputs 循环按 `(connection, schema)` 去重 catalog 读取（同一 `_schema` 文件只读一次），`fieldCatalogReads` 从「每表一次」降为「每文件一次」。
+- 更新 5 处过时断言（`row-policy-patch-window.test.ts` 3 处、`row-policy-preview.test.ts` 2 处），提交 `c3db9607`。
+- 剩余 2 个失败为**独立既有缺陷**，与 REQ-0260 无关，已单列：
+  1. `requestedOnly` 物理别名解析：`asked={schema:"Fin", name:"fin.fin_ledger"}` 时 `display.ok=false`，`displayRequestScope` 未产生 miss（`failure=undefined`），需继续定位 `previewSessionTables` 的 outcome；
+  2. 跨 schema 同名表的 `agent_primary` 归属：`impact.agentIds` 缺持有 `primary_fin_role` 的 Agent。
