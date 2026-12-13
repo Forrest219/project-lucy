@@ -206,3 +206,8 @@
 - 切片预算常量 `COMPILE_SLICE_MAX_MS=100`；当前日志只有总 `compileMs` 与 `eventLoopP99Ms`，缺逐切片 `elapsedMs`，无法直接证明「单切片 ≤100ms」。
 - GAP：三阶段（内部 selector／源扫描／主体合并）未分列计时；未做多轮 GC 对照；未验证预算超限回收。
 - 判定：AWL-04 **PASS WITH GAP**。
+
+### 5.13 AWL-02 重叠保存与 AWL-06 业务 503（2026-12-13）
+
+- **AWL-02**（复用 HWS-02 同候选证据）：三笔同域重叠写 1×200、1×`ROW_POLICY_PREVIEW_REQUIRED`（`baseline_changed`）、1×`ACCESS_WRITE_BUSY`（`retryAfterSeconds=5`、`admitted=false`、`holder=null`）；失败笔重新预览＋重试均 **200**，还原 200，零副作用、零 OOM。判定 **PASS WITH GAP**（「两笔均 200」需重试；`batch_import`、legacy／RACS、Role／Agent 创建及复制、429 对照未跑）。
+- **AWL-06**：规模档业务查询零 503 —— HWS-01 398/398＋20/20、HWS-03 单表搜索 200、AWL-01 48/48 列表、AWL-03 10/10 MCP、Tier 2 20/20；503 仅限 admission pause 下的 `/api/branding` 与 `/api/admin/ui-usage/page-view`，属预先指定的安全失败关闭。判定 **PASS**。
