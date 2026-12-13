@@ -100,3 +100,9 @@
 - 集成结果：HWS-01 `PATCH` 在 65.9s 后返回 **500**，无 `[wal][submit]` 日志；HWS-01 未落盘。worker RPC 超时，init／回调链路仍有死锁或错误未回传。
 - 已修：worker `execArgv` 不接受 V8 heap flags，改为仅 `--import tsx`；control-plane 启动错误已补 `console.error(error)`。
 - 下一步：增加 init `ready` 握手与 worker 错误回传；定位 `analyzeNarrowing`／data-plane 回调死锁；修复后重跑 HWS-01。剩余 Docker 重建 **2 次**。
+
+### 5.1 第二次集成（ready 握手后）
+
+- 已加：worker `ready` 握手、`wal-worker` 生命周期日志、client callback 日志；control-plane 可正常启动。
+- HWS-01 再跑：preview 200，但保存期间 `fetch failed`／500，控制面随后恢复；保存未落盘。
+- 结论：worker 路径仍不可用；当前证据不足以判定是 worker 崩溃、回调死锁还是主 writer 双连接冲突。下一轮需在 worker 内落盘异常日志并验证连接隔离。剩余 Docker 重建 **2 次**。

@@ -39,6 +39,13 @@ export function createWalRoleCommitWorkerClient(input: {
   let nextId = 1;
   let closed = false;
   const pending = new Map<number, Pending>();
+  let readyResolve: (() => void) | undefined;
+  let readyReject: ((error: Error) => void) | undefined;
+  const ready = new Promise<void>((resolve, reject) => {
+    readyResolve = resolve;
+    readyReject = reject;
+  });
+  void ready.catch(() => undefined);
 
   worker.on("message", (message: {
     type: "result" | "error" | "callback";
@@ -48,7 +55,12 @@ export function createWalRoleCommitWorkerClient(input: {
     name?: string;
     payload?: unknown;
   }) => {
+    if ((message as { type: string }).type === "ready") {
+      readyResolve?.();
+      return;
+    }
     if (message.type === "callback") {
+      console.error(`[wal-worker-client] callback ${message.name}`);
       void handleCallback(message.name, message.payload)
         .then((value) => worker.postMessage({ type: "callbackResult", id: message.id, value }))
         .catch((error) => worker.postMessage({ type: "callbackResult", id: message.id, error: String(error) }));
@@ -67,6 +79,7 @@ export function createWalRoleCommitWorkerClient(input: {
   });
 
   function failAll(error: Error): void {
+    readyReject?.(error);
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
       entry.reject(error);
@@ -95,7 +108,8 @@ export function createWalRoleCommitWorkerClient(input: {
     }
   }
 
-  function request<T>(message: Record<string, unknown>, timeoutMs = 60_000): Promise<T> {
+  async function request<T>(message: Record<string, unknown>, timeoutMs = 60_000): Promise<T> {
+    await ready;
     if (closed) return Promise.reject(new Error("wal_role_commit_worker_closed"));
     const id = nextId++;
     return new Promise<T>((resolve, reject) => {

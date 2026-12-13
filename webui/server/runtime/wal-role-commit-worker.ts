@@ -31,6 +31,7 @@ type Incoming = CallbackResult | InitMessage | SubmitMessage | ReplayMessage | L
 
 if (!parentPort) throw new Error("wal-role-commit-worker requires a parent port");
 const port = parentPort;
+console.error("[wal-worker] boot");
 
 let service: WalAccessWriteServicePort | undefined;
 let closeWriter: (() => void) | undefined;
@@ -54,6 +55,7 @@ function reply(type: "result" | "error", id: number, value?: unknown, error?: st
 }
 
 async function init(message: InitMessage): Promise<void> {
+  console.error("[wal-worker] init", message.projectRoot);
   const writer = await openPrivateAccessWriter(message.projectRoot);
   closeWriter = () => writer.close();
   const dataPlane = {
@@ -68,6 +70,8 @@ async function init(message: InitMessage): Promise<void> {
       return await callback("analyzeNarrowing", input) as never;
     }
   });
+  console.error("[wal-worker] ready");
+  port.postMessage({ type: "ready" });
 }
 
 port.on("message", (message: Incoming) => {
@@ -93,8 +97,12 @@ port.on("message", (message: Incoming) => {
     return;
   }
   if (message.type === "submit") {
+    console.error("[wal-worker] submit start");
     service.submit(message.authorization, message.operation)
-      .then((outcome: WalWriteOutcome) => reply("result", message.id, outcome))
+      .then((outcome: WalWriteOutcome) => {
+        console.error("[wal-worker] submit done");
+        reply("result", message.id, outcome);
+      })
       .catch((error) => reply("error", message.id, undefined, String(error)));
     return;
   }
