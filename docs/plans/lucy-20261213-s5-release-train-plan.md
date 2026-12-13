@@ -106,3 +106,10 @@
 - 已加：worker `ready` 握手、`wal-worker` 生命周期日志、client callback 日志；control-plane 可正常启动。
 - HWS-01 再跑：preview 200，但保存期间 `fetch failed`／500，控制面随后恢复；保存未落盘。
 - 结论：worker 路径仍不可用；当前证据不足以判定是 worker 崩溃、回调死锁还是主 writer 双连接冲突。下一轮需在 worker 内落盘异常日志并验证连接隔离。剩余 Docker 重建 **2 次**。
+
+### 5.2 第三次集成（Docker 重建 #2）
+
+- 镜像：`project-lucy:fix-w2`（Docker 重建 **#2**，`gitDirty=true` 仅验证）。
+- 变更：主进程恢复 writer 连接（worker 为第二连接，角色提交走 worker）；worker 加 `ready` 握手与生命周期日志。
+- 结果：控制面可启动；HWS-01 preview 200，但保存仍无 `[wal-worker]` 日志、无 PATCH 完成，UI 180s 超时，保存未落盘。
+- 结论：worker RPC 仍未真正进入；当前证据不足以区分 worker 未 spawn、init 静默失败还是回调死锁。需要独立 worker RPC 测试（不依赖浏览器）定位。剩余 Docker 重建 **1 次**。
