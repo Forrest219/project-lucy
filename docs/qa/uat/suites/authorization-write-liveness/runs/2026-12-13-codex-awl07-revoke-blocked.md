@@ -1,0 +1,34 @@
+# 2026-12-13 AWL-07 撤权混合变更（BLOCKED）
+
+| 元数据 | 内容 |
+|---|---|
+| 跑次类型 | **AWL-07 BLOCKED（环境语义模型与 MySQL 不一致）** |
+| 候选 | `project-lucy:s5-clean` @ `d185e3557fb28857ae36546e89cd6f0c2fa9d992`（`gitDirty=false`） |
+| 环境 | `lucy-w1a-scale`；`target-3m`；split＋WAL；**2C／4Gi**；覆盖层 `rss-waiver`（928／1024） |
+| 驱动 | [`inbox/uat-0143-0202-20261213/awl07-revoke.mjs`](../../../../../../inbox/uat-0143-0202-20261213/awl07-revoke.mjs) |
+| 原始证据 | [`inbox/uat-0143-0202-20261213/awl07/report.json`](../../../../../../inbox/uat-0143-0202-20261213/awl07/report.json) |
+
+## 结论
+
+**BLOCKED**：撤权与恢复的 `PATCH` 均 **200**（`wide_5k` sourceCount 5,000→3,200→3,199→3,200），但 `lucy_query` 对 `uat_scale_mysql.t_00001` 的基线与撤权后查询均返回 `table_forbidden`，原因字符串为「可用来源：t_03200；语义模型未完成或校验失败」。
+
+## 根因
+
+- 语义模型 manifest `/data/lucy/semantic-layer/uat_t3m_scale/_schema/uat_scale_mysql.yaml` 含 **8,000** 张表（`t_00001`–`t_08000`）。
+- MySQL `uat_scale_mysql` 实际只有 **3,201** 张表（`t_00001`–`t_03200`＋`w_1000`）。
+- 编译只成功 `t_03200`，其余 3,199 张因 manifest 与物理表不一致失败。
+- 因此「撤权前查询成功」这一前置条件不成立，AWL-07 无法进入撤权判据。
+
+## 已完成的清理
+
+- 将 `uat_role_wide_5k` 的 `tableSelectors` 从 5,000 张清理到实际存在的 3,200 张（移除 `t_03201`–`t_05000`），`PATCH` 200。
+- 该清理不改变「Tier 3 未具备」的结论（仍只有 3,200 张）。
+
+## 解除条件
+
+- 重新生成与 MySQL 一致的语义模型 manifest（只含 `t_00001`–`t_03200`＋`w_1000`），或灌满 `t_03201`–`t_08000`。
+- 修复后重跑 AWL-07 的「撤权前成功 → 撤权后拒绝 → 恢复后成功」三态。
+
+## 未跑
+
+- 撤权后的 `policy_scope_unverified`、在途响应截断、同主体未收窄范围继续成交、较新撤权继续有效、重启恢复。
