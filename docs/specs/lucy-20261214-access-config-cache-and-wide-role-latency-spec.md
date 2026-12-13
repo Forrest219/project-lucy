@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 授权配置缓存失效与宽角色写时延 |
 | 文档类型 | Spec |
-| 版本 | v0.1 |
+| 版本 | v0.2 |
 | 撰写日期 | 2026-12-14 |
 | 撰写人 | KSXC |
 | 委托人 | xingchen |
@@ -12,9 +12,9 @@
 | 适用范围 | 授权写路径的配置读取缓存、宽角色 preview／save 时延、健康 200 停滞注入 |
 | 输出位置 | docs/specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md |
 | 稳定 ID | REQ-0260（待分配） |
-| 阶段 | S1 |
-| 状态 | **S1｜v0.1 草案**。三缺陷已在 s5-clean 上复现并定位到函数级；本 Spec 只定义修复合同与验收，不含实现授权。≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 仅文档；实现须委托人另发开发授权与镜像重建预算 |
+| 阶段 | S2 |
+| 状态 | **S2｜v0.2 实现中**。缺陷 B 预热已实现并单测通过（`49601fa7` 同批）；缺陷 A 由 WAL 侧修复缓解、产品侧未改；缺陷 C 未实现。AWL-08 前台复跑需第 4 次镜像重建（3/3 已用尽）。≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 委托人 2026-12-14 已授权实现 Spec 及代码；镜像重建需另批预算（当前 3/3 已用尽） |
 
 ## 1. 背景
 
@@ -105,9 +105,29 @@ assert ktxPid unchanged
 - 不引入双写者或手工清锁。
 - 不把 `AWL-10B` 的 BLOCKED 改写为 PASS。
 
-## 5. 证据
+## 5. 实现进展
+
+### 5.1 缺陷 B — 启动预热 source map（2026-12-14）
+
+- **根因**：`previewRolePermissionsForAdmin` 与 `buildAdminPermissionContext` 在调用方未传 `sourceMap` 时直接 `buildSourceMapFromDisk(Date.now())`，绕过 `loadSourceMap` 的 60s TTL 缓存；宽角色（5,000 表）首次预览要 glob 并读/解析 8,000 个 `_schema/*.yaml` 再算 digest。AWL-08 实测冷盘 2,596ms、热盘 216ms，差异即全量重建成本。
+- **修复**：新增 `warmPreviewSourceMap()`（`webui/server/proxy/acl.ts`），在 `startServer` 的 `warmAuditDatabases` 之后、`app.listen` 之前跑一次全量构建，把文件页与解析路径预热到热盘水位。不改任何 preview 的 freshness 语义——preview 仍自行构建，只是构建变快。
+- **单测**：`webui/server/__tests__/cold-start-slices.test.ts` 新增「warmPreviewSourceMap builds the full map and reports the table count」，8 项全过；`tsc --noEmit` 退出 0。
+- **待验证**：AWL-08 前台（Chrome 1920×1080）preview／save 各 ≤2,000ms 必须在第 4 次镜像重建后的候选上复跑；当前预算 3/3 已用尽，本项**不得据此写 PASS**。
+
+### 5.2 缺陷 A — 配置读取缓存（WAL 侧缓解，产品侧未改）
+
+- s5-clean 上 `getAccessConfig({ fresh: true })` 返回 3,200 张已提交快照，而磁盘已是 5,000 张。
+- 2026-12-14 通过把 WAL `roles.spec` 更新到 5,000 张并同步 `access_config_digest` 使 AWL-07 撤权三态 **PASS**；这是数据夹具修复，**不是** `access-config.ts` 的缓存修复。
+- 产品侧是否仍需改 `getAccessConfig` 的重读语义，取决于第 4 次重建后的复跑是否再现快照漂移；未复现前不改。
+
+### 5.3 缺陷 C — 健康 200 停滞注入（未实现）
+
+- 测试台仍缺「health 200 可调度 + 三通道无进展」的受控注入能力；AWL-10B 保持 **BLOCKED**。
+
+## 6. 证据
 
 - [AWL-07 撤权 BLOCKED](../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-awl07-revoke-blocked.md)
+- [AWL-07 撤权 PASS](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl07-revoke-pass.md)
 - [AWL-08 前台 FAIL](../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-awl08-frontend.md)
 - [AWL-10 分段](../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-awl10-split.md)
 - [AWL-04 编译去重](../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-awl04-compile-dedup.md)

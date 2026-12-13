@@ -184,7 +184,13 @@ import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
 import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
-import { getPolicyRuntimeStatus, isPolicyRuntimeHealthy, runtimeConsistencyForInputs, type DisplayPolicyInputs } from "./proxy/acl.js";
+import {
+  getPolicyRuntimeStatus,
+  isPolicyRuntimeHealthy,
+  runtimeConsistencyForInputs,
+  warmPreviewSourceMap,
+  type DisplayPolicyInputs
+} from "./proxy/acl.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
@@ -4769,6 +4775,9 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  // REQ-0260 缺陷 B：宽角色 preview 的 source map 全量构建在监听前预热，
+  // 避免首个 /admin/roles 预览吃冷盘（AWL-08：2.6s → 门禁 2s 内）。
+  await warmPreviewSourceMap();
   const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
   registerIorUatFixtures();
   await options.preparePolicyAfterRecovery?.();

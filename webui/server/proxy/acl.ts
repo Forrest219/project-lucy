@@ -545,6 +545,28 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
   };
 }
 
+/**
+ * REQ-0260 缺陷 B — 启动时预热 preview 的 source map 构建。
+ *
+ * `previewRolePermissionsForAdmin` 与 `buildAdminPermissionContext` 在调用方未
+ * 显式传入 `sourceMap` 时直接 `buildSourceMapFromDisk`，绕过 `loadSourceMap`
+ * 的 60s TTL 缓存：宽角色（5,000 表）首次预览要 glob 并读/解析 8,000 个
+ * `_schema/*.yaml` 再算 digest，冷盘 2.6s、热盘 0.2s（AWL-08）。在监听前
+ * 跑一次全量构建，把文件页与解析路径预热到热盘水位；不改变任何 preview 的
+ * freshness 语义（preview 仍然自己构建，只是构建变快）。
+ */
+export async function warmPreviewSourceMap(): Promise<{ totalMs: number; tables: number; version: string }> {
+  const startedAt = performance.now();
+  const built = await buildSourceMapFromDisk(Date.now());
+  const totalMs = Math.round(performance.now() - startedAt);
+  const tables = built?.forward.size ?? 0;
+  const version = built?.version ?? "";
+  console.info(
+    `[lucy-acl] preview source map warm in ${totalMs}ms (${tables} sources, version ${version.slice(0, 12)})`
+  );
+  return { totalMs, tables, version };
+}
+
 function sourceMapDigestPair(key: string, entry: SourceMapEntry): string {
   return JSON.stringify([
     key,

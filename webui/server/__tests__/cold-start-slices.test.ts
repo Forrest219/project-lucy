@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coldStartSliceSpent, sortColdStartSliced } from "../admin/yield-slices.js";
 import { reloadCatalog } from "../catalog-reload.js";
 import { invalidateContentPathsCache } from "../paths.js";
-import { buildSourceMapFromDisk, loadSourceMapSnapshot, sourceMapBuildTestHooks } from "../proxy/acl.js";
+import {
+  buildSourceMapFromDisk,
+  loadSourceMapSnapshot,
+  sourceMapBuildTestHooks,
+  warmPreviewSourceMap
+} from "../proxy/acl.js";
 
 // REQ-0173 SC-10（Plan T13）：冷启动大集合循环按切片让出事件循环，结果不变。
 
@@ -43,6 +48,15 @@ describe("REQ-0173 SC-10 cold-start batching", () => {
     const now = performance.now();
     expect(coldStartSliceSpent(now)).toBe(false);
     expect(coldStartSliceSpent(now - 60)).toBe(true);
+  });
+
+  it("REQ-0260 缺陷 B — warmPreviewSourceMap builds the full map and reports the table count", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const result = await warmPreviewSourceMap();
+    expect(result.tables).toBe(2000);
+    expect(result.version).toMatch(/^[0-9a-f]{16}$/);
+    expect(result.totalMs).toBeGreaterThanOrEqual(0);
+    expect(info).toHaveBeenCalledWith(expect.stringContaining("[lucy-acl] preview source map warm"));
   });
 
   async function ticksWhile<T>(work: () => Promise<T>): Promise<{ value: T; ticks: number }> {
