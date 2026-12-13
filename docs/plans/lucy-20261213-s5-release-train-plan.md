@@ -133,3 +133,21 @@
 - HWS-01：**PASS**（保存含 `t_03200`、已还原、16/16 展示读 200、MCP 22/22）；worker 日志 `submit start → submit done`。
 - 保存后 60s 干净哨兵：**PASS**，`event_loop_max=362.807ms`、`p99=50.135ms`、零 HTTP 错误、零替换。
 - 批次 A／B 门禁达成；下一步用最后一次重建 **#3** 固化干净候选，再跑 HWS-01 正式复验与 HWS-02／03、Tier 2、AWL。
+
+### 5.6 干净候选 s5-clean 正式复验（Docker 重建 #3 收口）
+
+- 镜像：`project-lucy:s5-clean`（Docker 重建 **#3**，`gitSha=d185e355`）；容器 `lucy-w1a-scale`，卷 `lucy-w1a-scale_lucy-demo-data`（`target-3m`），覆盖层 `docker-compose.rss-waiver.yml`（`pause=928 MiB`／`replace=1024 MiB`）＋`docker-compose.w1-worker.yml`。
+- 进程树核验：`lucy-control-plane` 下 fork 出 `wal-role-commit-worker.ts`（PID 1919238），worker 为唯一 writer；主进程只读。
+- `HWS-01` 功能判据：**PASS** —— 预览 200、PATCH 200、保存落盘含 `t_03200`、16/16 并发展示读 200、MCP 20/20、已还原（`reverted=true`）。
+- 伴随哨兵（保存后立刻 60s，`stability-sentinel --mode=gate`）：**FAIL 1 个单点** —— `eventLoop.maxMs=1055.916ms > 1000ms`（滚动窗口在 tick 0–3 持续，第 15s 后滚出）；`p99` 峰值 `224.788ms` 未越 `250ms`；`httpErrors=0`、`restartSignals=0`、`selfHealTriggers=0`、`degradedTicks=0`。
+- 15s 沉降后复跑 60s 哨兵：**PASS** —— `event_loop_max=224.788ms`、`p99=30.048ms`、零错误、零替换。
+- 判定：`HWS-01` 功能面 **PASS**；伴随硬哨兵按 Spec「无单次 `eventLoop.maxMs > 1000ms`」记 **1 次 FINDING（保存窗内瞬时尖峰，可恢复）**。批次 B 因此记 **PASS WITH FINDING**，不得写严格 PASS。
+- Docker 重建预算：**3 / 3 已用尽**；后续批次 C／D 一律复用 `s5-clean` 镜像，只做数据夹具与测试执行，不再重建。
+
+### 5.7 批次 C 执行结果（2026-12-13）
+
+- 夹具：新建 `uat_role_wide_3k_b`／`uat_role_wide_3k_c`（各 2,800 表、`permission_model_version: 2`、200 张 scoped＋`c0=1` 谓词），创建耗时 4.1s／3.9s。
+- `HWS-02` 三路重叠写：**FAIL（产品缺陷）** —— `uat_role_wide_3k` 409 `ROW_POLICY_PREVIEW_REQUIRED`（`reason=baseline_changed`，`wal-45→wal-46`）、`_wide_3k_b` 200（8.3s）、`_wide_3k_c` 409 `ACCESS_WRITE_BUSY`（`retryAfterSeconds=5`）→重试 200；`OOMKilled=false`、`ktx-daemon` 零重启。根因：preview confirmation 硬绑全局 `baseAccessVersion`，任一并发写提交即令另一笔失效；REQ-0172 `previewProof` 不覆盖并发基线漂移。
+- `HWS-03` 行级策略 Tab＋单表搜索：**PASS WITH FINDING** —— Tab 69ms 可见、5s 内模板／预览 POST=0、单表搜索 `requestedOnly=true` 200／677ms、零 504；窗口内 `/api/branding` 4 次与 `/api/admin/ui-usage/page-view` 1 次 **503**（admission pause，RSS 树 890 MiB）记 FINDING；长 SSE 未具备，**NOT RUN**。
+- 未跑：Tier 2（`4C/4Gi` vs `4C/8Gi`）、Tier 3（`target-10k` 卷不存在）、AWL-01–11 写矩阵（无自动化驱动）。
+- 判定：批次 C **不通过**（HWS-02 一票否决）。批次 D 未进入。整体进度约 **55%**。
