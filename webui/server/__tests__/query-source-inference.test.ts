@@ -36,6 +36,23 @@ describe("REQ-030-113 single-source query normalization", () => {
       { connectionId: "demo-mysql", sourceName: "chosen", measures: ["m"] }
     );
     expect(explicit.inferredSourceName).toBeUndefined();
-    expect(explicit.args.measures).toEqual(["m"]);
+    expect(explicit.args.measures).toEqual(["chosen.m"]);
+  });
+
+  it("normalizes semantic-key measure objects and qualifies ad-hoc SQL exprs", () => {
+    const semantic = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "uat_ctx_orders_x" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: [{ name: "uat_ctx_orders_x.effective_order_count", expr: "uat_ctx_orders_x.effective_order_count" }]
+      }
+    );
+    expect(semantic.args.measures).toEqual(["uat_ctx_orders_x.effective_order_count"]);
+
+    const adhoc = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "uat_ctx_orders_x" }]),
+      { connectionId: "demo-mysql", measures: [{ expr: "count(distinct order_id)", name: "cnt" }] }
+    );
+    expect(adhoc.args.measures).toEqual([{ expr: "count(distinct uat_ctx_orders_x.order_id)", name: "cnt" }]);
   });
 });

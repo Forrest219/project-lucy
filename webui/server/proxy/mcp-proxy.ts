@@ -2214,17 +2214,15 @@ export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
   args: Record<string, unknown>
 ): { args: Record<string, unknown>; inferredSourceName?: string; normalizedCount: number } {
-  if (firstStringValue(args, ["sourceName", "source_name", "source", "table"])) {
-    return { args, normalizedCount: 0 };
-  }
+  const existingSourceName = firstStringValue(args, ["sourceName", "source_name", "source", "table"]);
   const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
   const sources = (permissions.sources ?? []).filter((source) => !connectionId || source.connectionId === connectionId);
   const unique = new Map(sources.map((source) => [source.sourceName, source]));
-  if (unique.size !== 1) return { args, normalizedCount: 0 };
-  const sourceName = [...unique.keys()][0];
+  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.keys()][0] : undefined);
+  if (!sourceName) return { args, normalizedCount: 0 };
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
-  const next: Record<string, unknown> = { ...args, sourceName };
+  const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
   const qualifyFields = (list: unknown) => {
     if (!Array.isArray(list)) return list;
     return list.map((item) => {
@@ -2242,13 +2240,52 @@ export function inferSingleSourceQueryArgs(
       return item;
     });
   };
-  next.measures = Array.isArray(args.measures)
-    ? args.measures.map((measure) => {
-        if (typeof measure !== "string") return measure;
+  const SQL_WORDS = new Set([
+    "count", "sum", "avg", "min", "max", "distinct", "case", "when", "then", "else", "end",
+    "and", "or", "not", "null", "is", "in", "like", "between", "cast", "as", "date", "format",
+    "coalesce", "ifnull", "round", "floor", "ceil", "abs", "lower", "upper", "trim", "substring",
+    "concat", "interval", "day", "month", "year"
+  ]);
+  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+  const qualifySqlExpr = (expr: string) => String(expr)
+    .split(/(\s*'(?:[^']|'')*'\s*)/)
+    .map((part, index) => (index % 2 === 1 ? part : part.replace(
+      /(?<![\w.])([A-Za-z_][A-Za-z0-9_]*)(?![\w.])/g,
+      (match) => (SQL_WORDS.has(match.toLowerCase()) ? match : `${sourceName}.${match}`)
+    )))
+    .join("");
+  const normalizeMeasure = (measure: unknown): unknown => {
+    if (typeof measure === "string") {
+      const value = qualify(measure);
+      if (value !== measure) normalizedCount += 1;
+      return value;
+    }
+    if (measure && typeof measure === "object" && !Array.isArray(measure)) {
+      const record = measure as Record<string, unknown>;
+      const expr = typeof record.expr === "string" ? record.expr.trim() : "";
+      const name = typeof record.name === "string" ? record.name.trim() : "";
+      // Model confusion: semantic key stuffed into `{name, expr}`. Normalize to
+      // the string form so the semantic layer resolves it.
+      if (expr && SEMANTIC_KEY.test(expr)) {
         normalizedCount += 1;
-        return qualify(measure);
-      })
-    : args.measures;
+        return expr;
+      }
+      if (!expr && name && SEMANTIC_KEY.test(name)) {
+        normalizedCount += 1;
+        return name;
+      }
+      // Ad-hoc SQL expression: qualify bare columns outside quoted literals.
+      if (expr && /[A-Za-z_]/.test(expr)) {
+        const qualifiedExpr = qualifySqlExpr(expr);
+        if (qualifiedExpr !== expr) {
+          normalizedCount += 1;
+          return { ...record, expr: qualifiedExpr };
+        }
+      }
+    }
+    return measure;
+  };
+  next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
   next.dimensions = qualifyFields(args.dimensions);
   next.order_by = qualifyFields(args.order_by);
   next.orderBy = qualifyFields(args.orderBy);
@@ -2272,7 +2309,7 @@ export function inferSingleSourceQueryArgs(
         return filter;
       })
     : args.filters;
-  return { args: next, inferredSourceName: sourceName, normalizedCount };
+  return { args: next, inferredSourceName: existingSourceName ? undefined : sourceName, normalizedCount };
 }
 
 /** Normalize wiki_search args for KTX: prefer query, else lift q/text/keyword, drop aliases. */

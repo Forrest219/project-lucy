@@ -210,8 +210,27 @@ async function seed(argv) {
   const call = async (method, apiPath, body) => api(baseUrl, cookiePair, method, apiPath, body);
   // 语义层发布后必须先让执行层确认装载，否则问数面会以「新口径尚未装载」拒绝查询。
   const activate = async () => {
-    const r = await call("POST", "/api/admin/mcp-runtime/reload", { reason: "UAT ctx-default seed semantic activation" });
-    step("semantic_activate", { status: r.status, body: (await r.text()).slice(0, 240) });
+    // Semantic activation can race the execution-layer reload: the release
+    // records `retry_failed` and a 60s cooldown applies. Retry until the stale
+    // store is empty (or 4 attempts) so the role/PATCH and probes see the source.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const r = await call("POST", "/api/admin/mcp-runtime/reload", { reason: "UAT ctx-default seed semantic activation" });
+      await r.text();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const status = await call("GET", "/api/admin/semantic-execution/status");
+      const statusJson = await status.json().catch(() => ({}));
+      const stale = statusJson?.data?.staleSources ?? [];
+      if (stale.length === 0) {
+        step("semantic_activate", { status: r.status, staleCount: 0, attempt: attempt + 1 });
+        return;
+      }
+      for (const item of stale) {
+        const retry = await call("POST", `/api/semantic-assets/releases/${item.releaseId}/retry-semantic-execution`);
+        await retry.text();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 61_000));
+    }
+    step("semantic_activate", { stale: "still_present" });
   };
 
   try {
@@ -236,18 +255,13 @@ async function seed(argv) {
     step("catalog_upload", { status: upload.status, body: (await upload.text()).slice(0, 300) });
   } catch (error) { step("catalog_upload", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
 
-  // v1.5 — scope the 02 identity to the UAT source only, so the proxy can infer
-  // `sourceName` deterministically (REQ-030-113) and the Wiki/Skill fixtures
-  // stay diagnostics rather than must-do dependencies.
-  const allow = {
-    connections: ["demo-mysql"],
-    tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table, ids.source] }],
-    tools: [
-      "lucy_catalog", "lucy_query", "lucy_read_source", "lucy_explain_query",
-      "lucy_begin_question", "lucy_continue_question",
-      "wiki_search", "wiki_read", "connection_list", "lucy_skill_read", "lucy_skill_search"
-    ]
-  };
+  const refRole = await call("GET", "/api/admin/roles/demo_readonly");
+  const refAllow = (await refRole.json().catch(() => ({})))?.data?.role?.allow ?? {};
+  const allow = structuredClone(refAllow);
+  const selector = (allow.tableSelectors ?? []).find((s) => s?.connection === "demo-mysql" && s?.schema === DB);
+  const fixtureNames = [...new Set([ids.table, ids.source])];
+  if (selector) selector.names = [...new Set([...(selector.names ?? []), ...fixtureNames])];
+  else allow.tableSelectors = [...(allow.tableSelectors ?? []), { connection: "demo-mysql", schema: DB, names: fixtureNames }];
   const created = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role, role: { description: `UAT ctx-default ask role ${n}`, allow } });
   step("role", { status: created.status, body: (await created.text()).slice(0, 200) });
 
