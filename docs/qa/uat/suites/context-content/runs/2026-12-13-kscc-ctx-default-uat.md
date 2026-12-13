@@ -66,6 +66,24 @@ RES  Access denied: explicit_table_required:<empty> 可用来源：uat_ctx_order
 
 第二次补 `sourceName` 并把 `measures`／`filters` 改为 `uat_ctx_orders5_<n>.*` 后即返回 **2**。这说明首失败不是夹具歧义，而是「模型未在首调用携带来源限定」；在 ACL／查询引擎不可改的边界下，只能通过更显式的指引（例如「`lucy_query` 必须传 `sourceName`」）或宿主侧能力缓解，且需下一轮重新播种验证。
 
+## Kimi Code 宿主替换复跑（2026-12-13，委托人授权）
+
+| 项 | 值 |
+|---|---|
+| 宿主 | Kimi Code 2.8.1（`~/.kimi-code/bin/kimi`），模型 `kimi-code/kimi-for-coding` |
+| 构建 | 同一 `project-lucy:uat-098-fix`／`dfc13243` |
+| 夹具 | `seed-r4-kimi`，nonce 指纹 `876af7c2`；R0 独立 SQL 7／2／3、05 源 2、06a 待处理 3 |
+| 证据 | `inbox/uat-ctx-default-2026-12-13/live-r4-kimi`（首跑）、`live-r4-kimi-r2`（采集器按 `headers` 提取度量列后复跑） |
+
+首跑：`02E`、`05` PASS；`01/02/03/03E/04/04E/06a–e` FAIL。复跑：13 题全部 FAIL。共同形态：
+
+- 模型能读 Wiki／Skill 正文并常给出正确业务值（02 的 2 笔、03 的转履约、05 的 2 笔、06b 的 3 笔、06d 的冲突声明）；
+- 首尝试查询构造失败并重试（`first_attempt_failed`／`duplicate_tool_call`）；
+- `03E/06b/06e` 走 `Bash`／`Read`／`Grep` 非原生通道（`non_native_mcp_access`），`03E` 180s 超时；
+- `01` 在复跑中把「全部订单」误答成「有效订单 2 笔」。
+
+结论：Kimi Code 同样未满足「首尝试正确、C6 限量、零非原生旁路」的合同；S5 仍不成立。
+
 ## 清理
 
 按「Wiki／Skill → Agent → Role → Source → 合成表」清理；`enabled_tables` 已恢复，06c 文件权限已恢复 644，`manifest_clean=200`。回执见 `inbox/uat-ctx-default-2026-12-13/seed-r3/cleanup-default.json`。

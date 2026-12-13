@@ -92,9 +92,12 @@ function resultBody(text) {
   const raw = typeof text === "string" ? text : JSON.stringify(text ?? "");
   try {
     return { json: JSON.parse(raw), raw };
-  } catch {
-    return { json: null, raw };
+  } catch { /* Kimi Code appends <mcp-result-extras> after the JSON line. */ }
+  const firstLine = raw.split("\n")[0].trim();
+  if (firstLine && firstLine !== raw.trim()) {
+    try { return { json: JSON.parse(firstLine), raw }; } catch { /* keep null */ }
   }
+  return { json: null, raw };
 }
 
 /** 把一条 tool_use/tool_result 对映射成判定器 call；失败响应保留 rpcError 使 callOk=false。 */
@@ -119,8 +122,23 @@ export function toCall({ id, tool, args, resultText, offline, caseId, seq, inher
   }
   if (tool === "lucy_query") {
     call.queryKey = inferQueryKey(args);
-    if (json?.rows) call.result = { sqlValue: json.rows?.[0]?.[0] };
-    else call.rpcError = "tool_result_error";
+    if (Array.isArray(json?.rows)) {
+      const headers = Array.isArray(json.headers) ? json.headers.map(String) : [];
+      const sumIdx = headers.findIndex((h) => /count|sum|total|amount|value|qty|quantity/i.test(h));
+      const idx = sumIdx >= 0 ? sumIdx : 0;
+      const cells = json.rows.map((row) => row?.[idx]);
+      const numeric = cells.map(Number).filter((n) => Number.isFinite(n));
+      // Grouped queries (e.g. by date/status) still assert the measure total;
+      // ratio/rate headers keep the single-row cell instead of summing.
+      const isSummable = sumIdx >= 0 && !/avg|ratio|rate|percent|pct/i.test(headers[sumIdx] ?? "");
+      call.result = {
+        sqlValue: json.rows.length > 1 && isSummable && numeric.length === cells.length
+          ? numeric.reduce((a, b) => a + b, 0)
+          : cells[0],
+        headers,
+        rowCount: json.rows.length
+      };
+    } else call.rpcError = "tool_result_error";
   } else if (tool === "wiki_read" || tool === "lucy_skill_read" || tool === "resources/read" || tool === "prompts/get") {
     if (json && (json.content ?? json.text) != null) {
       const body = String(json.content ?? json.text ?? "");
@@ -231,6 +249,43 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
             clientDoneMs: relTs(lineIndex)
           }));
         }
+      }
+    }
+    // Kimi Code (OpenAI-style) stream-json: {role:"assistant",tool_calls:[...]}
+    // and {role:"tool",tool_call_id,content}. Arguments arrive as a JSON string.
+    if (event.role === "assistant" && Array.isArray(event.tool_calls)) {
+      for (const call of event.tool_calls) {
+        const tool = stripToolPrefix(call?.function?.name ?? call?.name);
+        if (["Bash", "Read", "Write", "Edit", "Glob", "Grep"].includes(tool)) nativeMcpBypass.push(tool);
+        const rawArgs = call?.function?.arguments ?? call?.arguments ?? "{}";
+        let args = {};
+        try { args = typeof rawArgs === "string" ? JSON.parse(rawArgs) : (rawArgs ?? {}); } catch { args = {}; }
+        const dependency = resolveSkillDependency(tool, inferDependency(tool, args), lastSkillDependency);
+        if (/skill/.test(tool) && dependency && dependency !== "skill:unknown") lastSkillDependency = dependency;
+        if (call?.id) pushUse(call.id, { tool, args, dependency, sentTs: relTs(lineIndex) });
+      }
+    }
+    if (event.role === "assistant" && !event.tool_calls?.length
+        && typeof event.content === "string" && event.content.trim()) {
+      answer = event.content;
+      answerMs = relTs(lineIndex);
+    }
+    if (event.role === "tool" && event.tool_call_id) {
+      const use = shiftUse(event.tool_call_id);
+      if (use) {
+        const resultText = typeof event.content === "string" ? event.content : JSON.stringify(event.content ?? "");
+        calls.push(toCall({
+          id: use.id,
+          tool: use.tool,
+          args: use.args,
+          resultText,
+          offline,
+          caseId,
+          seq: order.indexOf(use.id) + 1,
+          inheritedSkillDependency: lastSkillDependency,
+          sentMs: use.sentTs,
+          clientDoneMs: relTs(lineIndex)
+        }));
       }
     }
     if (event.type === "result") {

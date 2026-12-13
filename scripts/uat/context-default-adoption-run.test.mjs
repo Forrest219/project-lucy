@@ -174,3 +174,43 @@ test("interleaved item lifecycle with a reused id still never reissues the recei
   assert.deepEqual(journey.calls.map((c) => c.result?.sqlValue), [7, 3]);
   assert.ok(!judgeAdoption({ plan: { scope: ["host"], requiredCases: ["01"] }, journeys: [journey] }).codes.includes("duplicate_correlation_id"));
 });
+
+test("Kimi Code stream-json tool_calls/tool edges parse with mcp-result-extras trailers", () => {
+  const trace = [
+    { role: "meta", type: "system.version", version: "2.8.1" },
+    { role: "assistant", content: "先看数据源", tool_calls: [
+      { type: "function", id: "t1", function: { name: "mcp__lucy__lucy_catalog", arguments: "{}" } },
+      { type: "function", id: "t2", function: { name: "mcp__lucy__lucy_query", arguments: "{\"filters\":[{\"field\":\"status\",\"op\":\"=\",\"value\":\"待处理\"}]}" } }
+    ] },
+    { role: "tool", tool_call_id: "t1", content: '{"sources":[]}\n<mcp-result-extras>{"_meta":{}}</mcp-result-extras>' },
+    { role: "tool", tool_call_id: "t2", content: '{"rows":[[3]]}\n<mcp-result-extras>{"_meta":{}}</mcp-result-extras>' },
+    { role: "assistant", content: "待处理 3 笔" }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(trace, { host: "kimi-code", caseId: "06a", offline: false });
+  assert.equal(journey.calls.length, 2);
+  assert.equal(journey.calls[1].queryKey, "pending");
+  assert.equal(journey.calls[1].result?.sqlValue, 3);
+  assert.equal(journey.answer.text, "待处理 3 笔");
+});
+
+test("grouped query receipts take the measure column and sum it; ratio columns stay single-row", () => {
+  const grouped = [
+    { role: "assistant", tool_calls: [
+      { type: "function", id: "q1", function: { name: "mcp__lucy__lucy_query", arguments: "{}" } }
+    ] },
+    { role: "tool", tool_call_id: "q1", content: JSON.stringify({ headers: ["order_date", "order_count"], rows: [["2026-11-09", 1], ["2026-11-10", 2]] }) },
+    { role: "assistant", content: "3" }
+  ].map(JSON.stringify).join("\n");
+  const j1 = parseStreamJsonl(grouped, { host: "kimi-code", caseId: "01", offline: false });
+  assert.equal(j1.calls[0].result?.sqlValue, 3);
+
+  const ratio = [
+    { role: "assistant", tool_calls: [
+      { type: "function", id: "q2", function: { name: "mcp__lucy__lucy_query", arguments: "{}" } }
+    ] },
+    { role: "tool", tool_call_id: "q2", content: JSON.stringify({ headers: ["ratio"], rows: [[1.5]] }) },
+    { role: "assistant", content: "1.5" }
+  ].map(JSON.stringify).join("\n");
+  const j2 = parseStreamJsonl(ratio, { host: "kimi-code", caseId: "04", offline: false });
+  assert.equal(j2.calls[0].result?.sqlValue, 1.5);
+});
