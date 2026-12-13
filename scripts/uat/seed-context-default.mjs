@@ -236,13 +236,18 @@ async function seed(argv) {
     step("catalog_upload", { status: upload.status, body: (await upload.text()).slice(0, 300) });
   } catch (error) { step("catalog_upload", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
 
-  const refRole = await call("GET", "/api/admin/roles/demo_readonly");
-  const refAllow = (await refRole.json().catch(() => ({})))?.data?.role?.allow ?? {};
-  const allow = structuredClone(refAllow);
-  const selector = (allow.tableSelectors ?? []).find((s) => s?.connection === "demo-mysql" && s?.schema === DB);
-  const fixtureNames = [ids.table, ids.source];
-  if (selector) selector.names = [...new Set([...(selector.names ?? []), ...fixtureNames])];
-  else allow.tableSelectors = [...(allow.tableSelectors ?? []), { connection: "demo-mysql", schema: DB, names: fixtureNames }];
+  // v1.5 — scope the 02 identity to the UAT source only, so the proxy can infer
+  // `sourceName` deterministically (REQ-030-113) and the Wiki/Skill fixtures
+  // stay diagnostics rather than must-do dependencies.
+  const allow = {
+    connections: ["demo-mysql"],
+    tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table, ids.source] }],
+    tools: [
+      "lucy_catalog", "lucy_query", "lucy_read_source", "lucy_explain_query",
+      "lucy_begin_question", "lucy_continue_question",
+      "wiki_search", "wiki_read", "connection_list", "lucy_skill_read", "lucy_skill_search"
+    ]
+  };
   const created = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role, role: { description: `UAT ctx-default ask role ${n}`, allow } });
   step("role", { status: created.status, body: (await created.text()).slice(0, 200) });
 

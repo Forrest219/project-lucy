@@ -85,7 +85,7 @@ import {
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -2202,6 +2202,77 @@ function lucyReadSourceUpstreamArgs(args: unknown): Record<string, unknown> {
     connectionId: record.connectionId ?? record.connection_id ?? record.connection,
     sourceName: record.sourceName ?? record.source_name ?? record.source ?? record.table
   };
+}
+
+/**
+ * REQ-030-113 (v1.5) — when exactly one source is visible for the connection,
+ * infer `sourceName` and qualify bare field/measure refs. Ambiguous requests are
+ * left untouched so the existing `explicit_table_required` / `ambiguous_field`
+ * repair path still applies (no ACL widening, no silent source choice).
+ */
+export function inferSingleSourceQueryArgs(
+  permissions: EffectivePermissions,
+  args: Record<string, unknown>
+): { args: Record<string, unknown>; inferredSourceName?: string; normalizedCount: number } {
+  if (firstStringValue(args, ["sourceName", "source_name", "source", "table"])) {
+    return { args, normalizedCount: 0 };
+  }
+  const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
+  const sources = (permissions.sources ?? []).filter((source) => !connectionId || source.connectionId === connectionId);
+  const unique = new Map(sources.map((source) => [source.sourceName, source]));
+  if (unique.size !== 1) return { args, normalizedCount: 0 };
+  const sourceName = [...unique.keys()][0];
+  const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
+  let normalizedCount = 0;
+  const next: Record<string, unknown> = { ...args, sourceName };
+  const qualifyFields = (list: unknown) => {
+    if (!Array.isArray(list)) return list;
+    return list.map((item) => {
+      if (typeof item === "string") {
+        normalizedCount += 1;
+        return qualify(item);
+      }
+      if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
+        const field = (item as { field: string }).field;
+        if (!field.includes(".")) {
+          normalizedCount += 1;
+          return { ...(item as Record<string, unknown>), field: qualify(field) };
+        }
+      }
+      return item;
+    });
+  };
+  next.measures = Array.isArray(args.measures)
+    ? args.measures.map((measure) => {
+        if (typeof measure !== "string") return measure;
+        normalizedCount += 1;
+        return qualify(measure);
+      })
+    : args.measures;
+  next.dimensions = qualifyFields(args.dimensions);
+  next.order_by = qualifyFields(args.order_by);
+  next.orderBy = qualifyFields(args.orderBy);
+  next.segments = Array.isArray(args.segments)
+    ? args.segments.map((segment) => {
+        if (typeof segment !== "string") return segment;
+        normalizedCount += 1;
+        return qualify(segment);
+      })
+    : args.segments;
+  // Structured filters only; free-form strings keep the existing repair path.
+  next.filters = Array.isArray(args.filters)
+    ? args.filters.map((filter) => {
+        if (filter && typeof filter === "object" && typeof (filter as { field?: unknown }).field === "string") {
+          const field = (filter as { field: string }).field;
+          if (!field.includes(".")) {
+            normalizedCount += 1;
+            return { ...(filter as Record<string, unknown>), field: qualify(field) };
+          }
+        }
+        return filter;
+      })
+    : args.filters;
+  return { args: next, inferredSourceName: sourceName, normalizedCount };
 }
 
 /** Normalize wiki_search args for KTX: prefer query, else lift q/text/keyword, drop aliases. */
@@ -8069,6 +8140,20 @@ async function buildDenialRepairPayload(
         )
       : null;
     registerBeginForCall = beginVisibility?.canRegister === true;
+    // REQ-030-113 (v1.5) — single visible source: infer sourceName and qualify
+    // bare refs before ACL so first-attempt queries do not fail on
+    // explicit_table_required. Ambiguous sources keep the repair path.
+    if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
+        && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+      const inferredPermissions = await effectivePermissions(identity).catch(() => null);
+      if (inferredPermissions?.ok) {
+        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
+        if (inferred.normalizedCount > 0) {
+          toolArgs = inferred.args;
+          setAuditExecArgs(toolArgs);
+        }
+      }
+    }
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，
     // 仅放宽 `lucy_continue_question` 本工具的调用闸门（wiki-only 等非问数
     // 身份仍走既有 ACL，SC-47 合同不变）。

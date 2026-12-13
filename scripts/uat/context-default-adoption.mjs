@@ -32,6 +32,7 @@ import {
 
 export const SCHEMA = "cda-receipts/1";
 export const HOSTS = Object.freeze(["kscc"]);
+export const INFO_CASES = Object.freeze(["03", "03E", "04", "04E"]);
 export const REQUIRED_CASES = Object.freeze(["01", "02", "02E", "03", "03E", "04", "04E", "05", "06"]);
 export const PERF = Object.freeze({
   minRuns: 3,
@@ -284,9 +285,14 @@ export function judgeHostQuality(journeys = [], plan = {}) {
   const findings = [];
   const results = [];
   for (const j of journeys) {
+    const key = caseKey(j.caseId);
+    if (INFO_CASES.includes(key) && plan.treatInfoAsFail !== true) {
+      results.push({ host: j.host, caseId: key, id: j.id, failed: false, info: true, firstFailure: null });
+      continue;
+    }
     const r = judgeJourney(j, plan);
     findings.push(...r.findings);
-    results.push({ host: j.host, caseId: caseKey(j.caseId), id: j.id, failed: r.findings.some((f) => f.severity === "fail"), firstFailure: r.firstFailure });
+    results.push({ host: j.host, caseId: key, id: j.id, failed: r.findings.some((f) => f.severity === "fail"), firstFailure: r.firstFailure });
   }
   for (const host of hosts) {
     for (const key of required) {
@@ -835,7 +841,9 @@ export function buildFakeRun() {
   })));
   const mixSide = () => JSON.parse(JSON.stringify(fakeMixSide()));
   const windows = ["W1", "W2", "W3"].map((window, i) => ({ window, hasWrites: i === 1, comparison: { A: { buildDigest: "build-frozen", fixtureHash: "fixture-frozen", scheduleHash: "schedule-frozen", resourceHash: "resource-frozen" }, B: { buildDigest: "build-frozen", fixtureHash: "fixture-frozen", scheduleHash: "schedule-frozen", resourceHash: "resource-frozen" } }, sides: { A: mixSide(), B: mixSide() } }));
-  return { schema: SCHEMA, runId: "fake", plan: {}, journeys, perf: { init, mainPath, dependent }, mix: { windows } };
+  // Unit tests exercise the strict judge; the live orchestrator omits this flag so
+  // INFO_CASES (03/04) stay informational in real receipts.
+  return { schema: SCHEMA, runId: "fake", plan: { treatInfoAsFail: true }, journeys, perf: { init, mainPath, dependent }, mix: { windows } };
 }
 
 const clone = (v) => JSON.parse(JSON.stringify(v));

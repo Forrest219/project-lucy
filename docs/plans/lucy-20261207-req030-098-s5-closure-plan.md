@@ -2,10 +2,10 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.8（2026-12-13 UAT 复盘重开设计；对应 Spec v1.5-draft） |
+| 文档类型 / 版本 | 执行编排 Plan / v0.9（2026-12-13 定稿并授权开发落地；对应 Spec v1.5） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
-| 状态 | S1｜v1.5-draft（2026-12-13 UAT 复盘后重开设计）。两次正式跑次（kscc 1.3.8／`glm-5.3-flash`；Kimi Code 2.8.1／`kimi-code/kimi-for-coding`）均 FAIL；规则可见性已修复（`[C1b]` 274B、`[C6]` 1268B，SC-08 33/33，`initialize` `ΔP95=-2.03ms`），但首尝试查询纪律、C6 去重与零非原生旁路仍不满足。05（服务端口径）稳定通过，02–04（模型自主检索）反复失败，据此退回 S1 重开设计。证据见 [跑次报告](../qa/uat/suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md) 与 `inbox/uat-ctx-default-2026-12-13/analysis/req030-098-spec-design-retrospective.md`。 |
-| 阶段 | S1 |
+| 状态 | S3｜**开发授权已获得**（2026-12-13 委托人定稿并授权开发落地与 UAT，最多 3 次迭代，允许重建 Docker）。两次正式跑次（kscc 1.3.8／`glm-5.3-flash`；Kimi Code 2.8.1／`kimi-code/kimi-for-coding`）均 FAIL；规则可见性已修复（`[C1b]` 274B、`[C6]` 1268B，SC-08 33/33，`initialize` `ΔP95=-2.03ms`），但首尝试查询纪律、C6 去重与零非原生旁路仍不满足。05（服务端口径）稳定通过，02–04（模型自主检索）反复失败，据此退回 S1 重开设计。证据见 [跑次报告](../qa/uat/suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md) 与 `inbox/uat-ctx-default-2026-12-13/analysis/req030-098-spec-design-retrospective.md`。 |
+| 阶段 | S3 |
 | 授权边界 | 2026-12-12 委托人明确授权「实现落地」；2026-12-13 委托人进一步授权按 5–30 分钟轻量标准对本条 UAT 瘦身并提交；同日授权结合 UAT 结论优化 Spec 套件并退回草稿（v1.5-draft／S1）。**本版未获开发授权**；下文正式运行步骤仅描述重开设计后的执行顺序，不表示本轮已执行 UAT。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③，`adaac083`）。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
 | 合同 | [Spec v1.5-draft](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–08 · [实施 Plan v1.3.1](lucy-20261123-default-business-context-adoption-plan.md) · [UAT 用例](../qa/uat/suites/context-content/cases.md#默认使用业务上下文) · [夹具](../qa/uat/suites/context-content/fixtures.md#默认使用业务上下文夹具) |

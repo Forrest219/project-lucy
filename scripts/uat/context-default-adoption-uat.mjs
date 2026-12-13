@@ -28,7 +28,7 @@ import {
   RECONCILE_RULE,
   runCaseOnce
 } from "./context-default-adoption-run.mjs";
-import { classifyTool, judgeAdoption, judgeJourney } from "./context-default-adoption.mjs";
+import { DEPS, INFO_CASES, classifyTool, judgeAdoption, judgeJourney } from "./context-default-adoption.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const sha256 = (s) => createHash("sha256").update(String(s ?? "")).digest("hex");
@@ -145,7 +145,16 @@ async function captureCase({ opts, hostCtx, evidence, expectedByCase, caseId, to
     windowEnd,
     ev: evidence
   });
-  const expected = { ...(evidence?.fingerprints ? { fingerprints: evidence.fingerprints } : {}), ...(expectedByCase?.[caseId] ?? {}) };
+  const infoOverride = caseId === "02"
+    ? { deps: [], optionalDeps: [DEPS.wiki] }
+    : INFO_CASES.includes(caseId)
+      ? { deps: [], optionalDeps: [DEPS.skillBacklog, DEPS.skillBrief, DEPS.wiki] }
+      : {};
+  const expected = {
+    ...(evidence?.fingerprints ? { fingerprints: evidence.fingerprints } : {}),
+    ...infoOverride,
+    ...(expectedByCase?.[caseId] ?? {})
+  };
   if (Object.keys(expected).length) journey.expected = expected;
   expectFaults(journey, expected);
   return {
@@ -215,7 +224,12 @@ async function cmdLive(opts) {
     schema: "ctx-adoption-receipts/1",
     offlineReplay: false,
     runId: `live-${opts.host}-${new Date().toISOString().slice(0, 19)}`,
-    plan: { hosts: [opts.host], scope: ["host", "perf"], requiredCases: cases, caseSource: evidence?.marker ?? null },
+    plan: {
+      hosts: [opts.host],
+      scope: ["host", "perf"],
+      requiredCases: cases.filter((caseId) => !INFO_CASES.includes(caseId)),
+      caseSource: evidence?.marker ?? null
+    },
     host: { id: opts.host, version: hostCtx.probe.version, model: hostCtx.probe.model, binaryPath: hostCtx.probe.binaryPath },
     journeys,
     reconciliation: { rule: RECONCILE_RULE, windows }

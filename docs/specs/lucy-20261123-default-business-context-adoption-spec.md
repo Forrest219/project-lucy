@@ -2,19 +2,19 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v1.5-draft |
+| 文档类型 / 版本 | 功能 Spec / v1.5（终稿） |
 | 本次优化计划版本 | v0.45.0（v1.5 复盘重开） |
 | 本次优化批次 | P1-B |
-| 本次优化授权边界 | 2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。 |
+| 本次优化授权边界 | 2026-12-12 委托人批准套件文档优化及计划标记；2026-12-13 委托人授权**定稿、开发落地与 UAT（最多 3 次迭代）**，允许重建 Docker。既有授权与证据仅覆盖原范围，不能推定未实现差集已落地。 |
 | 日期 / 产品线 | 2026-11-23 / 0.30.0（`lucy-v0.30`）；2026-12-13 复盘重开（v0.45.0 列车） |
 | 功能编号 | P1-77／REQ-030-098 |
 | 台账号 | 无 |
-| 阶段 | S1 |
-| 状态 | S1｜v1.5-draft（2026-12-13 UAT 复盘后重开设计）。两次正式跑次（kscc 1.3.8／`glm-5.3-flash`；Kimi Code 2.8.1／`kimi-code/kimi-for-coding`）均 FAIL：规则可见性修复后，模型仍无法稳定做到首尝试正确查询、C6 限量与零非原生旁路；05（可见来源治理口径）稳定通过，02–04（模型自主检索）反复失败。据此把验收拆为「可见来源治理口径（必做）」与「宿主采纳（逐宿主信息项）」两组，并新增纯宿主能力 R0 门禁；工具结果附带口径／Skill 正文与查询工效学登记为后续需求（待登记）。本版未获开发授权，不主张 UAT 通过。证据见 [跑次报告](../qa/uat/suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md)、[设计复盘](../../inbox/uat-ctx-default-2026-12-13/analysis/req030-098-spec-design-retrospective.md) 与 [R1 对抗性评审](../reviews/2026-12-13-req030-098-spec-adversarial-review-r1.md)。 |
+| 阶段 | S3 |
+| 状态 | S3｜**开发授权已获得**（2026-12-13 委托人定稿并授权开发落地与 UAT，最多 3 次迭代，允许重建 Docker）。两次正式跑次（kscc／Kimi Code）均 FAIL 后，验收拆为「可见来源治理口径（必做）」与「宿主采纳（逐宿主信息项）」；工具结果附带口径／Skill 正文与查询工效学由 REQ-030-114／REQ-030-113 承接。098 的 S5 需 113／114 收口；本轮先完成 113／114 落地与 live 判定器对齐，再复跑 UAT。证据见 [跑次报告](../qa/uat/suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md)、[设计复盘](../../inbox/uat-ctx-default-2026-12-13/analysis/req030-098-spec-design-retrospective.md) 与 [R1 对抗性评审](../reviews/2026-12-13-req030-098-spec-adversarial-review-r1.md)。 |
 | 解耦修订 | 2026-12-08 v1.2（委托人 xingchen 授权）：① 出口 A/B 定义改为**同一冻结构建开关对照**——A＝以 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0` 关闭本条指引的同一构建，B＝同一构建叠加本条（开关默认开启）；不再以 REQ-030-096 的判定作为前置。② 删除「通过前默认使用 A」条款：开关默认即 B。③ [处置单](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) 098 去向同步为「独立收口」。 |
 | UAT 瘦身修订 | 2026-12-13（委托人授权，5–30 分钟可执行标准）：鉴于本条运行时改动仅在 MCP `initialize` 静态拼接约 1.5 KB 英文指引文本（零握手 I/O、零通道／ACL／查询引擎改动），原 560–720+ 次 LLM 采样、`target-3m` 及 50 路 MIX 显著过度。瘦身口径：① 环境档位改为 `lean`＋`seed-context-default.mjs`（9 行订单＋1 Wiki＋2 Skill，独立 SQL 7/2/3、比值 1.5），不再绑定 `target-3m`；② 宿主改为**单验证原生 MCP 宿主**（默认 `kscc`，须过 R0 探针／配置隔离／仓库外空目录），第二宿主（`ksxc` 等）改为可选补充；③ PERF 改为协议层 `initialize` A/B ≥10 次（零 LLM 消耗，`P95(B) <= P95(A) + 50ms`）＋`01/05` 各 ≥3 次零上下文稳定性（≤120s）＋`02/03/04` 各 ≥3 次 C6 限量效率（≤120s）＋`06` 受控故障（≤120s）；④ MIX 从本条 S5 必做出口退场豁免（判定器保留 opt-in 能力，不再作为本条必做）。核心功能门禁（SC-01 归因、SC-02–06 全部实时用例与五态兜底、C6 限量、零写操作、SC-08 六分支静态注入）保持不变。 |
-| 本轮修订 | 2026-12-12 委托人后续明确授权「实现落地」，覆盖 MIX 分列及相对判定、宿主采集与计时缺陷和本地回归；2026-12-13 委托人进一步授权 UAT 瘦身并提交；同日授权结合 UAT 结论优化 Spec 套件并退回草稿（v1.5-draft／S1），不主张 UAT 通过。 |
-| 授权边界 | 2026-11-23 委托人批准修订两份 Spec、对应 UAT 和并行任务批次；同日明示「完成落地和测试」＝运行代码＋测程开发授权。正式 UAT／INDEX 登记仍须实测回执。 |
+| 本轮修订 | 2026-12-12 委托人授权「实现落地」；2026-12-13 授权 UAT 瘦身、结合 UAT 结论优化 Spec 套件并退回草稿；同日进一步**授权定稿（S3）、开发落地与 UAT（最多 3 次迭代）**，允许重建 Docker。 |
+| 授权边界 | 2026-11-23 委托人批准修订两份 Spec、对应 UAT 和并行任务批次；2026-12-13 明确授权定稿、开发落地与 UAT。正式 UAT／INDEX 登记仍须实测回执。 |
 | 需求 / 验收 | [总账 P1-77](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-098](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-098数据问答默认主动采用业务上下文) · 验收 SC-01–SC-08（挂 [`UAT-SUITE-CONTEXT-CONTENT`](../qa/uat/suites/context-content/suite.md)「默认使用业务上下文」组） |
 | 配对计划 | [P1-77 实施 Plan](../plans/lucy-20261123-default-business-context-adoption-plan.md) · [跨 Spec 批次顺序](../plans/lucy-20261123-interactive-read-resilience-plan.md#并行任务批次) |
 | 评审记录 | [2026-11-23 R1](../reviews/2026-11-23-p177-spec-review-round1.md)：认同方向，v0.1 五项必改＋一项澄清，v0.2 已逐条处理；当日终稿确权 |
