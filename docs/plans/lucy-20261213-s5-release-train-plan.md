@@ -113,3 +113,9 @@
 - 变更：主进程恢复 writer 连接（worker 为第二连接，角色提交走 worker）；worker 加 `ready` 握手与生命周期日志。
 - 结果：控制面可启动；HWS-01 preview 200，但保存仍无 `[wal-worker]` 日志、无 PATCH 完成，UI 180s 超时，保存未落盘。
 - 结论：worker RPC 仍未真正进入；当前证据不足以区分 worker 未 spawn、init 静默失败还是回调死锁。需要独立 worker RPC 测试（不依赖浏览器）定位。剩余 Docker 重建 **1 次**。
+
+### 5.3 第四次集成（worker 文件日志）
+
+- 已加：worker 将 boot／init／ready／submit 生命周期写入 `/data/lucy/.ktx-ui/wal-worker.log`；主进程恢复 writer 连接（worker 为第二连接）。
+- 结果：HWS-01 保存期间控制面再次 `fetch failed`，worker 日志文件**不存在**；无 `[wal-worker]`、无 `[wal][submit]`。
+- 结论：worker 很可能在 `new Worker`／模块加载／native addon 初始化阶段就失败（未到 `log("boot")`），或 `createSplitWalWritePorts` 未进入 worker 分支。需要独立 worker RPC 单测与 native addon 线程隔离验证。剩余 Docker 重建 **1 次**。

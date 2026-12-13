@@ -8,6 +8,7 @@
  * executes the SQLite transaction.
  */
 import { parentPort } from "node:worker_threads";
+import { appendFile } from "node:fs/promises";
 import { openPrivateAccessWriter } from "../access-store/wal-location.js";
 import {
   createWalAccessWriteService,
@@ -31,7 +32,12 @@ type Incoming = CallbackResult | InitMessage | SubmitMessage | ReplayMessage | L
 
 if (!parentPort) throw new Error("wal-role-commit-worker requires a parent port");
 const port = parentPort;
-console.error("[wal-worker] boot");
+const LOG_PATH = "/data/lucy/.ktx-ui/wal-worker.log";
+function log(message: string): void {
+  // Best-effort diagnostics only; never blocks the worker.
+  void appendFile(LOG_PATH, `${new Date().toISOString()} ${message}\n`).catch(() => undefined);
+}
+log("boot");
 
 let service: WalAccessWriteServicePort | undefined;
 let closeWriter: (() => void) | undefined;
@@ -55,7 +61,7 @@ function reply(type: "result" | "error", id: number, value?: unknown, error?: st
 }
 
 async function init(message: InitMessage): Promise<void> {
-  console.error("[wal-worker] init", message.projectRoot);
+  log(`init projectRoot=${message.projectRoot}`);
   const writer = await openPrivateAccessWriter(message.projectRoot);
   closeWriter = () => writer.close();
   const dataPlane = {
@@ -70,7 +76,7 @@ async function init(message: InitMessage): Promise<void> {
       return await callback("analyzeNarrowing", input) as never;
     }
   });
-  console.error("[wal-worker] ready");
+  log("ready");
   port.postMessage({ type: "ready" });
 }
 
@@ -85,7 +91,10 @@ port.on("message", (message: Incoming) => {
     return;
   }
   if (message.type === "init") {
-    init(message).catch((error) => reply("error", 0, undefined, String(error)));
+    init(message).catch((error) => {
+      log(`init failed ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+      reply("error", 0, undefined, String(error));
+    });
     return;
   }
   if (message.type === "close") {
@@ -97,13 +106,16 @@ port.on("message", (message: Incoming) => {
     return;
   }
   if (message.type === "submit") {
-    console.error("[wal-worker] submit start");
+    log(`submit start op=${message.operation.operationId}`);
     service.submit(message.authorization, message.operation)
       .then((outcome: WalWriteOutcome) => {
-        console.error("[wal-worker] submit done");
+        log(`submit done op=${message.operation.operationId}`);
         reply("result", message.id, outcome);
       })
-      .catch((error) => reply("error", message.id, undefined, String(error)));
+      .catch((error) => {
+        log(`submit failed ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+        reply("error", message.id, undefined, String(error));
+      });
     return;
   }
   if (message.type === "replay") {
