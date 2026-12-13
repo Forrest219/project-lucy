@@ -1,0 +1,23 @@
+{
+  "http": 200,
+  "ms": 63,
+  "isError": null,
+  "text": "本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。",
+  "data": {
+    "reason": "upstream_unavailable",
+    "feedback": {
+      "version": 1,
+      "category": "availability",
+      "userMessage": "本次问询依赖的服务暂时不可用。",
+      "impact": "本次问询受影响的部分未返回数据结果。",
+      "userAction": "请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。"
+    },
+    "recovery": {
+      "owner": "operations",
+      "action": "retry_same_request",
+      "phase": "executing",
+      "executionStatus": "unknown",
+      "traceId": "trace_cd37bf1c-754b-4603-9cdb-adcd1a3fbdf8"
+    }
+  }
+}

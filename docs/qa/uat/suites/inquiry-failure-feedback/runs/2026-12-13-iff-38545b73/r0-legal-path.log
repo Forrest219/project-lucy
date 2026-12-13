@@ -1,0 +1,6 @@
+initialize: 200 instructions: true
+catalog: 200 tools: connection_list,wiki_search,wiki_read,lucy_catalog,lucy_read_source,lucy_query,lucy_explain_query,lucy_skill_search,lucy_skill_read,lucy_begin_question,lucy_continue_question
+lucy_catalog: 200 connId: demo-mysql head: { "connections": [ "demo-mysql" ], "sources": [ { "connectionId": "demo-mysql", "schema": "dataforai", "sourceName": "superstore_orders", "table": "dataforai.supe
+read_source: 200 isError: false ok: true
+query: 200 isError: false golden_total_sales: true order_count_1000: true
+R0_LEGAL_PATH: PASS

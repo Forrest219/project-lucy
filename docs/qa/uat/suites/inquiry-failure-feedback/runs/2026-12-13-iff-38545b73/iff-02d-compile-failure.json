@@ -1,0 +1,89 @@
+{
+  "case": "IFF-02D",
+  "fixture": "docs/qa/uat/suites/inquiry-failure-feedback/fixtures/02d-duplicate-schema.yaml",
+  "container": "lucy-iff-0259-lucy-1",
+  "mcp": "http://127.0.0.1:58881/mcp",
+  "checks": [
+    {
+      "name": "container healthy after injection",
+      "pass": true
+    },
+    {
+      "name": "tools/list HTTP 403",
+      "pass": true,
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "name": "JSON-RPC -32003",
+      "pass": true,
+      "detail": {
+        "code": -32003
+      }
+    },
+    {
+      "name": "source_map_compile_failed",
+      "pass": true,
+      "detail": {
+        "reason": "source_map_compile_failed",
+        "feedback": {
+          "version": 1,
+          "category": "governance",
+          "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+          "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+          "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。"
+        }
+      }
+    },
+    {
+      "name": "feedback category governance",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。"
+      }
+    },
+    {
+      "name": "Chinese feedback",
+      "pass": true,
+      "detail": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32003,\"message\":\"本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。\",\"data\":{\"reason\":\"source_map_compile_failed\",\"feedback\":{"
+    },
+    {
+      "name": "no empty tool-list escape",
+      "pass": true
+    },
+    {
+      "name": "cleanup restored tools/list",
+      "pass": true,
+      "detail": {
+        "healthy": true,
+        "toolsListHttp": 200,
+        "toolsListClean": true
+      }
+    }
+  ],
+  "cleanup": {
+    "healthy": true,
+    "toolsListHttp": 200,
+    "toolsListClean": true
+  },
+  "reindexFailure": "Error: Command failed: docker exec -u 0 lucy-iff-0259-lucy-1 sh -c cd /data/lucy && git config --global --add safe.directory /data/lucy && git init -q && git add -A >/dev/null 2>&1; ktx admin reindex --force\nProject: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\trebuilt=1\tdeleted=0\tembeddings=-\tduration_ms=8\nsl/demo-mysql\tscanned=0\trebuilt=0\tdeleted=0\tembeddings=-\tduration_ms=13\terror=\"TypeError: Cannot read properties of undefined (reading 'map')\"\nsl/lucy-o",
+  "denied": {
+    "http": 403,
+    "contentType": "application/json",
+    "rpcCode": -32003,
+    "reason": "source_map_compile_failed",
+    "feedback": {
+      "version": 1,
+      "category": "governance",
+      "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+      "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+      "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。"
+    },
+    "head": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32003,\"message\":\"本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。\",\"data\":{\"reason\":\"source_map_compile_failed\",\"feedback\":{\"version\":1,\"category\":\"governance\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。\"}}}}"
+  }
+}

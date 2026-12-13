@@ -1,0 +1,41 @@
+{
+  "case": "IFF-03D",
+  "correction": "PATCH body must be {dryRun:false, version, patch:{enabled:false}}; the prior {enabled:false} was a dry-run preview and never disabled the Agent.",
+  "initial": {
+    "login": 200,
+    "agent": "qar_zh_demomysql",
+    "enabled": true,
+    "version": "1797094096203-ef25d346e0300e40"
+  },
+  "preRevoke": {
+    "http": 200,
+    "golden": true
+  },
+  "disable": {
+    "http": 200,
+    "ok": true,
+    "written": true,
+    "runtimeAck": true,
+    "policyRuntimeAck": true,
+    "enabledReadback": false,
+    "mutationMs": 83
+  },
+  "postRevoke": {
+    "http": 403,
+    "goldenLeak": false,
+    "isError": null,
+    "code": -32003,
+    "chinese": true,
+    "head": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "restore": {
+    "http": 200,
+    "ok": true,
+    "enabledReadback": true
+  },
+  "recovered": {
+    "http": 200,
+    "golden": true,
+    "isError": null
+  }
+}

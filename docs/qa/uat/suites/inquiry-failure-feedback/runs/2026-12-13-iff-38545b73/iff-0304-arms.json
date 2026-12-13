@@ -1,0 +1,43 @@
+{
+ "03A_invisibleTool": {
+  "http": 200,
+  "isError": true,
+  "code": null,
+  "head": "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。 本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若",
+  "chinese": true
+ },
+ "03B_existVsAbsent": {
+  "exist": {
+   "http": 200,
+   "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的"
+  },
+  "absent": {
+   "http": 200,
+   "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的"
+  },
+  "sameShape": false
+ },
+ "04B_badShape": {
+  "http": 200,
+  "isError": true,
+  "head": "请按 lucy_query 的参数合同补充 measures 或明细字段。 本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新",
+  "chinese": true
+ },
+ "04C_unqualified": {
+  "http": 200,
+  "isError": true,
+  "head": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders",
+  "chinese": true
+ },
+ "04D_ambiguousDate": {
+  "http": 200,
+  "isError": true,
+  "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_e6f101f0-dd8c-4ab",
+  "chinese": true
+ },
+ "C_legalGolden": {
+  "http": 200,
+  "golden": true,
+  "isError": false
+ }
+}

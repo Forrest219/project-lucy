@@ -1,0 +1,14 @@
+{
+  "i": 3,
+  "status": 200,
+  "text": "{\"reason\":\"question_budget_exhausted\",\"partial\":true,\"continueToken\":\"7f7728c5-bc11-4f49-bd83-c54301cb031e\",\"continuable\":false,\"next_step\":{\"action\":\"lucy_continue_question\",\"mode\":\"new_question\",\"then\":\"retry_data_tool\"},\"userMessage\":\"本次问询触发了问询预算限制。\",\"impact\":\"本次问询受问询预算限制，受影响部分未返回完整结果；已返回的部分结果仍然可用。\",\"userAction\":\"本次问询已返回的部分结果仍然可用，未完成部分见缺口说明。请按返回的续跑指引继续本次问询，补齐未完成的部分。\"}",
+  "data": {
+    "feedback": {
+      "version": 1,
+      "category": "budget",
+      "userMessage": "本次问询触发了问询预算限制。",
+      "impact": "本次问询受问询预算限制，受影响部分未返回完整结果；已返回的部分结果仍然可用。",
+      "userAction": "本次问询已返回的部分结果仍然可用，未完成部分见缺口说明。请按返回的续跑指引继续本次问询，补齐未完成的部分。"
+    }
+  }
+}
