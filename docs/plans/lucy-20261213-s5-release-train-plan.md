@@ -268,3 +268,10 @@
 - **HWS-06**：冷重启 **11s** 就绪；零 `webui-replace`／`startup_deadline`／reset；5 分钟哨兵 **PASS**（21 采样，`event_loop_max=396.362ms`、`p99=115.802ms`，零错误）；前台 `uat_role_wide_5k` **200**（0.4s）。记 **PASS WITH GAP**（未做浏览器渲染截图）。
 - **HWS-07**：`/api/admin/tables` **503 `ACCESS_GUARD_SYNC_UNAVAILABLE`**（split 只读模式写 API 禁用），批量启用 **BLOCKED**。
 - 判定：Tier 3 水位与冷启收口；HWS-07 需要可写栈。
+
+### 5.21 AWL-07 撤权三态（2026-12-14，PASS）
+
+- 前序 BLOCKED 由三处叠加：WAL `roles.spec` 3,200 张、`wide_5k` 无 Agent／Token 绑定、`scoped` 表查询形状错误。
+- 修复：WAL `roles.spec` 更新到 5,000 张并同步 `access_config_digest`；创建 `uat_agent_wide_5k` + Token；查询改为 `dimensions[].field` + `measures: ["count(t_00001.c0)"]`。
+- 实测：撤权前 **200**、撤权 **200**（5,000→4,999）、撤权后 **`table_forbidden: t_00001`**、恢复 **200**（4,999→5,000）、恢复后 **200**。零副作用。
+- 判定：AWL-07 **PASS**。
