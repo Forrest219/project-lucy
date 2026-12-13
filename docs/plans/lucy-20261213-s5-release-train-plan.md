@@ -147,7 +147,26 @@
 ### 5.7 批次 C 执行结果（2026-12-13）
 
 - 夹具：新建 `uat_role_wide_3k_b`／`uat_role_wide_3k_c`（各 2,800 表、`permission_model_version: 2`、200 张 scoped＋`c0=1` 谓词），创建耗时 4.1s／3.9s。
-- `HWS-02` 三路重叠写：**FAIL（产品缺陷）** —— `uat_role_wide_3k` 409 `ROW_POLICY_PREVIEW_REQUIRED`（`reason=baseline_changed`，`wal-45→wal-46`）、`_wide_3k_b` 200（8.3s）、`_wide_3k_c` 409 `ACCESS_WRITE_BUSY`（`retryAfterSeconds=5`）→重试 200；`OOMKilled=false`、`ktx-daemon` 零重启。根因：preview confirmation 硬绑全局 `baseAccessVersion`，任一并发写提交即令另一笔失效；REQ-0172 `previewProof` 不覆盖并发基线漂移。
+- `HWS-02` 三路重叠写：**FAIL（语义差异，重试后 200）** —— 首轮 `uat_role_wide_3k` 409 `ROW_POLICY_PREVIEW_REQUIRED`（`reason=baseline_changed`，`wal-45→wal-46`）、`_wide_3k_b` 200（8.3s）、`_wide_3k_c` 409 `ACCESS_WRITE_BUSY`（`retryAfterSeconds=5`）→重试 200；第 2、3 轮对 `baseline_changed` 角色重新预览＋重试同样 200。`OOMKilled=false`、`ktx-daemon` 零重启、无数据损坏。根因与修复方案见 §5.8。
 - `HWS-03` 行级策略 Tab＋单表搜索：**PASS WITH FINDING** —— Tab 69ms 可见、5s 内模板／预览 POST=0、单表搜索 `requestedOnly=true` 200／677ms、零 504；窗口内 `/api/branding` 4 次与 `/api/admin/ui-usage/page-view` 1 次 **503**（admission pause，RSS 树 890 MiB）记 FINDING；长 SSE 未具备，**NOT RUN**。
 - 未跑：Tier 2（`4C/4Gi` vs `4C/8Gi`）、Tier 3（`target-10k` 卷不存在）、AWL-01–11 写矩阵（无自动化驱动）。
 - 判定：批次 C **不通过**（HWS-02 一票否决）。批次 D 未进入。整体进度约 **55%**。
+
+### 5.8 HWS-02 产品缺陷修复方案（待授权）
+
+**根因**：`webui/server/proxy/row-policy-preview.ts` 的 `verifyRowPolicyConfirmation` 第 1 步硬比较 `baseAccessVersion`（全局 access 版本）。任一并发写提交后版本递增，另一笔的 confirmation 立即 `baseline_changed`。`previewProof` 快路径仍在第 1 步之后，无法绕过。
+
+**重试实证（2026-12-13 第 2、3 轮）**：对 `baseline_changed` 的角色重新 dryRun＋preview＋save 后返回 **200**；`ACCESS_WRITE_BUSY` 槽释放后重试同样 **200**。三笔写最终全部落盘、无数据损坏、无双写、无锁死。因此这是**语义差异**（Spec 要求「无重试均 200」），不是可用性缺陷。
+
+**候选修复 A（最小改动，推荐）**：
+
+- 把第 1 步的 `baseAccessVersion` 硬比较降级为诊断：不再提前返回，继续走严格重算。
+- 严格重算阶段已覆盖 `compileInputsDigest`（source map／enabled tables／schema manifest／overlay／catalog capability，**不含其他角色**）与 `impactDigest`（受影响表＋Agent Role Set）。
+- 把 `candidateDigest` 的输入从「整份 `AccessConfig`」改为「当前 role 的规范化候选」，preview 与 save 两处同改，保证 digest 只随当前 role 变化。
+- 若 `compileInputsDigest`／`impactDigest`／新 `candidateDigest` 全部未变，则允许保存；任一变化仍 `baseline_changed`／`impact_changed`／`candidate_mismatch`。
+
+**候选修复 B（保守，需产品确认）**：把「2 笔重叠均 200」改为「409 `baseline_changed` 后客户端重新预览并重试 200」，同步修订 SC-02 与 AWL-02 判据。
+
+**风险**：修复 A 改变 confirmation 的安全语义，必须补单测覆盖「其他角色并发写不使本角色 confirmation 失效」「当前角色依赖变化仍拒绝」「Agent Role Set 变化仍拒绝」。
+
+**门禁**：修复后需重建镜像（Docker 重建 **#4**，当前预算 3/3 已尽），并在 `target-3m` 上重跑 HWS-02 三路重叠写与 AWL-02 重叠保存。

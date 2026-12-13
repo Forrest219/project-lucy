@@ -24,6 +24,21 @@
 - 容器：`OOMKilled=false`；`ktx-daemon` PID 未变（`ktxSame=true`）。
 - 三笔写均真实落盘并还原；无 503、无网关 504。
 
+### 重试验证（同日第 2、3 轮）
+
+对 `409 ROW_POLICY_PREVIEW_REQUIRED`（`baseline_changed`）的角色执行「重新 dryRun＋preview＋save」重试：
+
+| 轮次 | 角色 | 首笔 | 重试 | 结论 |
+|---|---|---|---|---|
+| 第 2 轮 | `uat_role_wide_3k` | 200 | — | 先完成 |
+| 第 2 轮 | `uat_role_wide_3k_b` | 409 `baseline_changed` | **200** | 重试后落盘 |
+| 第 3 轮 | `uat_role_wide_3k` | 409 `baseline_changed` | **200** | 重试后落盘 |
+| 第 3 轮 | `uat_role_wide_3k_b` | 200 | — | 先完成 |
+| 第 3 轮 | `uat_role_wide_3k_c` | 409 `ACCESS_WRITE_BUSY` | **200** | 槽释放后落盘 |
+
+- 结论：产品**可用**，但并发写必须由客户端「重新预览＋重试」才能全部落盘；不存在数据损坏、双写或锁死。
+- 与 Spec SC-02「2 笔重叠经有界排队均 200（无重试）」的差异是**语义**而非可用性缺陷。
+
 ## 根因
 
 - `row-policy-preview.ts` 的确认校验第 1 步硬比较 `baseAccessVersion`：任一并发写提交后全局 access 版本递增，另一笔的 preview confirmation 立即失效并返回 `baseline_changed`。
