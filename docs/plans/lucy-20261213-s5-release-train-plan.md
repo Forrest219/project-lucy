@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **93%**（HWS-04 PASS；HWS-07 由 BLOCKED 转 FAIL，暴露重载窗 503） |
+| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **93%**（HWS-04 PASS；HWS-07 FAIL 已定位；AWL 业务采样链路两处断点已修） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -353,3 +353,11 @@
 - **FAIL 判据**：同窗 1s 纯 MCP 采样 **6/8** 成功，2 次 **503 `EXECUTION_RUNTIME_RELOADING`**（p95 1,579ms）；`ktx-daemon` 受控重启（PID 10,350→12,106），`OOMKilled=false`。
 - 归因：批量启用落盘触发执行运行时重载，重载窗内合法数据面请求被 503 拒绝；与 HWS-01／HWS-03 的「写窗阻塞读」同源。
 - 判定：**HWS-07 FAIL**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws07-batch-enable.md)）。环境阻塞解除，产品缺陷转为具名项：重载窗需优雅交接（旧策略继续服务）或显式 `Retry-After` 重试语义。
+
+### 5.31 AWL 业务进展采样链路修复（2026-12-14）
+
+- AWL-10C／10D 依赖父监管的业务进展采样，排查发现 split 运行时两处断点：
+  1. `GET /api/internal/liveness-progress` 被只读门禁当作未分类写面，返回 503 `ACCESS_GUARD_SYNC_UNAVAILABLE`。修复：加入 `SPLIT_TEST_READS`（快速路径仍只允许 loopback）。提交 `2169e790`。
+  2. `startControlPlane` 未调用 `markWebuiReadyForSupervisor()`，样本 `startupReady` 恒为 `false`。修复：控制面就绪时同时标记。提交 `c2d53e8a`。
+- 容器内实测：`GET /api/internal/liveness-progress` **200**、`startupReady:true`；`control-plane-start` 10/10、`tsc` 退出 0。
+- 残余：Go 二进制 `lucy-supervisor` 在控制面替换后未注入 `LUCY_WEBUI_PROCESS_GENERATION`，样本 `processGeneration=1` 与监管代次（≥141）不一致，tick 丢弃样本；需重建镜像修复。AWL-10C／10D 仍 NOT RUN，但阻塞已收敛到具体字段。

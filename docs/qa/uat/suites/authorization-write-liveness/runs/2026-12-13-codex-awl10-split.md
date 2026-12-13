@@ -36,3 +36,16 @@
 ## 备注
 
 - 本跑次不改变 AWL-10B 的 BLOCKED 结论，也不以 AWL-10A 的代表性证据主张整个 AWL-10 通过。
+
+## 2026-12-14 追加：业务进展采样链路修复与残余阻塞
+
+AWL-10C／10D 需要父监管的「业务进展」采样；排查发现 split 运行时该链路有两处断点：
+
+1. **`GET /api/internal/liveness-progress` 被只读门禁拦截**：split 读只读门禁把它当作未分类写面，返回 503 `ACCESS_GUARD_SYNC_UNAVAILABLE`；父监管因此拿不到任何样本。修复：把该路径加入 `SPLIT_TEST_READS`（快速路径仍只允许 loopback）。提交 `2169e790`。
+2. **split 控制面从未标记 WebUI 就绪**：`startControlPlane` 只调用 `markControlPlaneReady()`，未调用 `markWebuiReadyForSupervisor()`，样本里 `startupReady` 恒为 `false`。修复：在控制面就绪时同时标记。提交 `c2d53e8a`。
+
+修复后容器内实测 `GET /api/internal/liveness-progress` 返回 **200** 且 `startupReady:true`。
+
+**残余阻塞（未修复）**：split 父监管（Go 二进制 `lucy-supervisor`）在控制面替换后未向子进程注入 `LUCY_WEBUI_PROCESS_GENERATION`，样本 `processGeneration` 恒为 `1`，与监管代次（≥141）不一致；tick 丢弃样本，`webui-replace-supervisor-state.json` 不再更新。该缺陷在编译二进制内，需重建镜像修复。
+
+判定：AWL-10C／10D 仍 **NOT RUN**（阻塞条件已定位到具体二进制与代次字段，不再是「能力缺失」的泛化描述）。
