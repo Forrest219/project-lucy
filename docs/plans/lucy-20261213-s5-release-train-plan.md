@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **93%**（HWS-04 两档阶梯并发＋故障窗 PASS 后） |
+| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **93%**（HWS-04 PASS；HWS-07 由 BLOCKED 转 FAIL，暴露重载窗 503） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -345,3 +345,11 @@
 - 故障窗（最高达标档 C50，60s）：强杀 `lucy-control-plane`（4C／4Gi 285→5,686、4C／8Gi 564→1,287，`health=200` 恢复 3ms／2ms），窗内 MCP **900/900**、**950/950**，零 5xx；有效吞吐保有率 **123.97%**／**93.64%**（≥90%）；`OOMKilled=false`。
 - GAP：压力注入为宽角色预览循环（未做真实保存循环与独立目录扫描入口）；前台冷页归 HWS-05；正式候选仍需第 4 次镜像重建。
 - 判定：**HWS-04 PASS WITH GAP**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws04-ladder.md)）。HWS 侧剩余阻塞收敛为 HWS-05 的 2C 事件循环 FINDING 与 HWS-07 的可写栈。
+
+### 5.30 HWS-07 批量启用 2,800 表（2026-12-14，FAIL：重载窗 503）
+
+- 环境：`target-3m` 卷（目录 8,004／已启用 8,000）切到**单进程可写栈**（2C／4Gi），解除 split 只读对写 API 的 503。
+- 写路径：56 次分片读结构（6,057ms）→ 禁批 2,800 表（dry 492ms／commit 3,180ms）→ 启批 2,800 表（dry 460ms／commit 3,037ms），均 200、零 504；回读已启用 8,000（已还原）。
+- **FAIL 判据**：同窗 1s 纯 MCP 采样 **6/8** 成功，2 次 **503 `EXECUTION_RUNTIME_RELOADING`**（p95 1,579ms）；`ktx-daemon` 受控重启（PID 10,350→12,106），`OOMKilled=false`。
+- 归因：批量启用落盘触发执行运行时重载，重载窗内合法数据面请求被 503 拒绝；与 HWS-01／HWS-03 的「写窗阻塞读」同源。
+- 判定：**HWS-07 FAIL**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws07-batch-enable.md)）。环境阻塞解除，产品缺陷转为具名项：重载窗需优雅交接（旧策略继续服务）或显式 `Retry-After` 重试语义。
