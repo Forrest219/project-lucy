@@ -112,6 +112,10 @@ describe("REQ-0171 T05b startControlPlane (control-plane-only start seam)", () =
     // Readiness comes from the control-plane-only mark: no MCP listener was
     // ever bound in this process, yet the WebUI readiness probe passes.
     expect(readiness.isWebuiReady()).toBe(true);
+    // REQ-0143 — the parent supervisor must see startup ready, otherwise its
+    // business-stall sampling never starts.
+    const { readLivenessProgress } = await import("../runtime/authorization-write-liveness.js");
+    expect(readLivenessProgress().startupReady).toBe(true);
     const readyz = await started.app.inject({ method: "GET", url: "/api/readyz" });
     expect(readyz.statusCode).toBe(200);
     expect(readyz.json().ok).toBe(true);

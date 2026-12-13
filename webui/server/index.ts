@@ -4872,6 +4872,10 @@ export async function startControlPlane(options: {
   app.server.once("close", stopBackgroundWork);
   projection.start();
   markControlPlaneReady();
+  // REQ-0143 — the split control plane IS the WebUI process. Without this the
+  // parent supervisor reads `startupReady:false` forever and never samples
+  // business progress (stall detection degrades to the last observed sample).
+  markWebuiReadyForSupervisor();
   console.log(`Lucy WebUI listening on http://${host}:${port}`);
   return { app, host, port, timings };
 }
