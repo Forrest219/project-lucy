@@ -91,7 +91,7 @@ import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.
 import type { PolicyDependencies, PolicyRevisionNotice } from "../access-store/policy-revisions.js";
 import { readWalAccessDocument } from "../access-store/wal-document.js";
 import type { WalAgentChange, WalRoleChange, WalTokenChange } from "../access-store/wal-joint-rows.js";
-import { openPrivateAccessWriter } from "../access-store/wal-location.js";
+import { openPrivateAccessReader, openPrivateAccessWriter } from "../access-store/wal-location.js";
 import {
   readPendingCutoffAtRevision,
   reconcileCommittedGuardCutoff,
@@ -105,6 +105,7 @@ import type { WalConnection } from "../access-store/wal-schema.js";
 import { createWalTemplateRowsPort, type WalTemplateRowsPort } from "../access-store/wal-template-rows.js";
 import {
   canonicalAccessDocumentDigest,
+  createWalAccessReadService,
   createWalAccessWriteService,
   type WalAccessWriteService,
   type WalAccessWriteServicePort,
@@ -241,13 +242,18 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       })
     : undefined;
 
-  const service: WalAccessWriteServicePort = createWalAccessWriteService(writer, {
-    dataPlane: activation,
-    async analyzeNarrowing({ before, after }) {
-      const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
-      return analysis.guard;
-    }
-  });
+  const service: WalAccessWriteServicePort = roleCommitWorker
+    ? {
+        ...createWalAccessReadService(db, writer.dbPath),
+        submit: (authorization, operation) => roleCommitWorker.submit(authorization, operation)
+      }
+    : createWalAccessWriteService(writer, {
+        dataPlane: activation,
+        async analyzeNarrowing({ before, after }) {
+          const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
+          return analysis.guard;
+        }
+      });
 
   // ── Verified-consistent writer state ──────────────────────────────────────
   // One short read transaction over the sole writer: the authority baseline,
@@ -1152,8 +1158,15 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
   // ── Template rows port (existing reviewed adapter) ───────────────────────
 
-  const templates = createWalTemplateRowsPort({ writer, activate: activation });
-  const ops = deps.projectRoot && createWalOpsDependencyRuntime({ projectRoot: deps.projectRoot, writer, reader, activate: activation });
+  // W1 scope: role commit only. Templates/Ops still require the in-process
+  // writer; when the worker owns it they stay unavailable until W2b migrates
+  // them (HWS-01 does not exercise either).
+  const templates = roleCommitWorker
+    ? ({} as WalTemplateRowsPort)
+    : createWalTemplateRowsPort({ writer, activate: activation });
+  const ops = !roleCommitWorker && deps.projectRoot
+    ? createWalOpsDependencyRuntime({ projectRoot: deps.projectRoot, writer, reader, activate: activation })
+    : undefined;
 
   return {
     ports: { roles, agents, tokens, templates },
@@ -1212,21 +1225,28 @@ export async function createSplitWalWriteRuntime(options: {
   reader: AccessDataPlaneReader;
 }): Promise<SplitWalWriteRuntime> {
   const { projectRoot, ipcDirectory, reader } = options;
-  const writer = await openPrivateAccessWriter(projectRoot);
+  const useRoleCommitWorker = process.env.LUCY_WAL_ROLE_COMMIT_WORKER === "1";
+  // W1 — the worker is the sole writer; main opens a read-only connection so
+  // two writers never contend on the same SQLite file.
+  const writer = useRoleCommitWorker
+    ? await openPrivateAccessReader(projectRoot)
+    : await openPrivateAccessWriter(projectRoot);
   try {
     const socketPath = path.join(ipcDirectory, "proxy.sock");
     const activationClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
     const activate = createWalDataPlaneActivation(activationClient);
     const confirmClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
-    void releaseOrphanedGuardsAtWriterStart(
-      createOperationClaimWriter(writer), createAccessWriteGuardSync(activationClient)
-    ).then(({ owed, confirmed }) => {
-      if (confirmed < owed) {
-        console.error(
-          `[split-wal] swept guard release unconfirmed: ${owed - confirmed} of ${owed} still held by the data plane`
-        );
-      }
-    });
+    if (!useRoleCommitWorker) {
+      void releaseOrphanedGuardsAtWriterStart(
+        createOperationClaimWriter(writer), createAccessWriteGuardSync(activationClient)
+      ).then(({ owed, confirmed }) => {
+        if (confirmed < owed) {
+          console.error(
+            `[split-wal] swept guard release unconfirmed: ${owed - confirmed} of ${owed} still held by the data plane`
+          );
+        }
+      });
+    }
     return createSplitWalWritePorts({
       projectRoot,
       reader,

@@ -136,6 +136,72 @@ export interface WalAccessWriteService {
  */
 export type WalAccessWriteServicePort = WalAccessWriteService;
 
+/**
+ * W1 — synchronous read-only replay/lookup for the main process when the
+ * commit worker owns the writer. Same SQL and receipt parsing as the write
+ * service; no write statements, so a reader connection is sufficient.
+ */
+export function createWalAccessReadService(
+  db: Database.Database,
+  dbPath: string
+): Pick<WalAccessWriteServicePort, "dbPath" | "lookup" | "replay"> {
+  const selectOperation = db.prepare(`SELECT actor, request_digest, status, policy_rev, persisted, runtime_ack, receipt
+    FROM idempotency_keys WHERE operation_id = ?`);
+  const selectRevisionJoin = db.prepare(`SELECT r.policy_rev AS policy_rev FROM policy_revisions r
+    JOIN idempotency_keys k ON k.operation_id = r.operation_id AND k.policy_rev = r.policy_rev
+    WHERE r.operation_id = ?`);
+
+  function lookup(operationId: string): WalOperationLookup {
+    if (!isIdentifier(operationId)) return { status: "unknown" };
+    try {
+      return db.transaction((): WalOperationLookup => {
+        const row = selectOperation.get(operationId) as OperationRow | undefined;
+        if (!row) return { status: "unknown" };
+        switch (row.status) {
+          case "claimed":
+            return { status: "claimed" };
+          case "not_committed":
+            return { status: "not_committed" };
+          case "recovery_required":
+            return { status: "recovery_required" };
+          case "committed": {
+            const receipt = parseDurableReceipt(operationId, row);
+            const bound = receipt && (selectRevisionJoin.get(operationId) as { policy_rev: number } | undefined);
+            if (!receipt || !bound || bound.policy_rev !== receipt.policyRev) return { status: "recovery_required" };
+            return { status: "committed", receipt };
+          }
+        }
+      })();
+    } catch {
+      return { status: "recovery_required" };
+    }
+  }
+
+  function replay(input: { operationId: string; actor: string; requestDigest: string }): WalWriteReplayOutcome {
+    const { operationId, actor, requestDigest } = input;
+    if (!isIdentifier(operationId)) return { status: "missing" };
+    try {
+      const row = selectOperation.get(operationId) as OperationRow | undefined;
+      if (!row) return { status: "missing" };
+      if (row.actor !== actor) return { status: "actor_mismatch" };
+      if (row.request_digest !== requestDigest) return { status: "payload_mismatch" };
+      const receipt = readWalOperationReceipt(db, operationId);
+      if (receipt.kind === "missing" || receipt.claimActor !== actor || receipt.kind === "inconsistent") {
+        return { status: "recovery_required" };
+      }
+      if (receipt.kind !== "committed") return { status: receipt.kind };
+      return {
+        status: "committed",
+        receipt: { operationId, policyRev: receipt.policyRev, persisted: true, runtimeAck: receipt.runtimeAck }
+      };
+    } catch {
+      return { status: "recovery_required" };
+    }
+  }
+
+  return { dbPath, lookup, replay };
+}
+
 interface OperationRow {
   readonly actor: string;
   readonly request_digest: string;

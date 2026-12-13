@@ -1186,8 +1186,9 @@ function roleMayGrantAnyAffected(
       if (affected.has(capabilityIdentityKey(connection, schema, normalizeRef(name)))) return true;
     }
   }
-  // Legacy/global grants without selectors may still reach every enabled table.
-  return Array.isArray((allow as { tables?: unknown }).tables) || (allow.connections ?? []).includes("*");
+  // Legacy `tables` grants may still reach every enabled table. A wildcard
+  // connection with no selectors/tables grants nothing in tablesGrantedByRole.
+  return Array.isArray((allow as { tables?: unknown }).tables);
 }
 
 /**
