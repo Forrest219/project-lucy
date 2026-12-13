@@ -7,6 +7,7 @@ import { reloadCatalog } from "../catalog-reload.js";
 import { invalidateContentPathsCache } from "../paths.js";
 import {
   buildSourceMapFromDisk,
+  loadSourceMap,
   loadSourceMapSnapshot,
   sourceMapBuildTestHooks,
   warmPreviewSourceMap
@@ -57,6 +58,17 @@ describe("REQ-0173 SC-10 cold-start batching", () => {
     expect(result.version).toMatch(/^[0-9a-f]{16}$/);
     expect(result.totalMs).toBeGreaterThanOrEqual(0);
     expect(info).toHaveBeenCalledWith(expect.stringContaining("[lucy-acl] preview source map warm"));
+  });
+
+  it("REQ-0260 缺陷 B — warmPreviewSourceMap fills sourceMapState so later loads reuse it", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warmed = await warmPreviewSourceMap();
+    const firstLoad = await loadSourceMap();
+    expect(firstLoad.version).toBe(warmed.version);
+    expect(firstLoad.forward.size).toBe(warmed.tables);
+    // TTL 内 fresh:false 直接命中：loadedAt 不再前进，说明没有重建。
+    const secondLoad = await loadSourceMap();
+    expect(secondLoad.loadedAt).toBe(firstLoad.loadedAt);
   });
 
   async function ticksWhile<T>(work: () => Promise<T>): Promise<{ value: T; ticks: number }> {

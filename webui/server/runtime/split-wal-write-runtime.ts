@@ -81,6 +81,7 @@ import {
   captureCommittedAclPreparation,
   commitSplitReadOnlyPolicy,
   computeAccessConfigDigest,
+  loadSourceMap,
   resolveRoleIds
 } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
@@ -238,7 +239,11 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         projectRoot: deps.projectRoot,
         dataPlane: activation,
         analyzeNarrowing: async ({ before, after }) =>
-          (await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike)).guard
+          (await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike, {
+            // REQ-0260 缺陷 B：复用启动预热（warmPreviewSourceMap）填好的
+            // source map，save 路径不再全量重建。
+            sourceMap: await loadSourceMap()
+          })).guard
       })
     : undefined;
 
@@ -250,7 +255,9 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     : createWalAccessWriteService(writer, {
         dataPlane: activation,
         async analyzeNarrowing({ before, after }) {
-          const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
+          const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike, {
+            sourceMap: await loadSourceMap()
+          });
           return analysis.guard;
         }
       });

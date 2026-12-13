@@ -16,7 +16,8 @@ import {
   canonicalSourceKeyDisplay,
   resolveEffectivePermissionsBatchForAdmin,
   type EffectiveCapability,
-  type EffectivePermissions
+  type EffectivePermissions,
+  type SourceMapState
 } from "./acl.js";
 import { invalidateAccessConfigCache, type Identity } from "./identity.js";
 import { clearUpstreamSessionsMatching } from "./upstream-session.js";
@@ -647,7 +648,8 @@ export type AccessWriteNarrowingAnalysis = {
 
 export async function analyzeAccessWriteNarrowing(
   before: AccessConfigLike,
-  after: AccessConfigLike
+  after: AccessConfigLike,
+  options: { sourceMap?: SourceMapState } = {}
 ): Promise<AccessWriteNarrowingAnalysis> {
   const scope = narrowingScopeBetween(before, after);
   const candidateUsers = new Set<string>();
@@ -664,7 +666,12 @@ export async function analyzeAccessWriteNarrowing(
       : null };
   }
 
-  const candidateContext = await buildAdminPermissionContext(after as never);
+  // 复用调用方预热的 source map，避免 save 路径再付一次全量构建
+  // （REQ-0260 缺陷 B：8,000 表冷盘约 2.2s）。
+  const candidateContext = await buildAdminPermissionContext(
+    after as never,
+    options.sourceMap ? { sourceMap: options.sourceMap } : {}
+  );
   const beforeContext = { ...candidateContext, config: before as never };
 
   const userIds = [...candidateUsers].sort();

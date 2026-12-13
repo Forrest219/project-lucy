@@ -444,7 +444,7 @@ export const sourceMapBuildTestHooks: { beforeListing?: () => Promise<void>; bef
 let sourceMapBuildSeq = 0;
 let publishedSourceMapBuildSeq = 0;
 
-async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
+export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
   if (!options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
     return sourceMapState;
@@ -557,7 +557,10 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
  */
 export async function warmPreviewSourceMap(): Promise<{ totalMs: number; tables: number; version: string }> {
   const startedAt = performance.now();
-  const built = await buildSourceMapFromDisk(Date.now());
+  // 走 `loadSourceMap` 而不是纯函数 `buildSourceMapFromDisk`：预热结果必须落进
+  // 模块级 `sourceMapState`，save 路径的 `analyzeAccessWriteNarrowing` 才能
+  // 通过 `loadSourceMap()` 复用，而不是再付一次全量构建。
+  const built = await loadSourceMap({ fresh: true });
   const totalMs = Math.round(performance.now() - startedAt);
   const tables = built?.forward.size ?? 0;
   const version = built?.version ?? "";

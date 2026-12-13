@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 授权配置缓存失效与宽角色写时延 |
 | 文档类型 | Spec |
-| 版本 | v0.2 |
+| 版本 | v0.3 |
 | 撰写日期 | 2026-12-14 |
 | 撰写人 | KSXC |
 | 委托人 | xingchen |
@@ -13,7 +13,7 @@
 | 输出位置 | docs/specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md |
 | 稳定 ID | REQ-0260（待分配） |
 | 阶段 | S2 |
-| 状态 | **S2｜v0.2 实现中**。缺陷 B 预热已实现并单测通过（`49601fa7` 同批）；缺陷 A 由 WAL 侧修复缓解、产品侧未改；缺陷 C 未实现。AWL-08 前台复跑需第 4 次镜像重建（3/3 已用尽）。≠ 功能合同收口；≠ 可上线 |
+| 状态 | **S2｜v0.3 实现中**。缺陷 B 的 source map 复用已实现并端到端验证：preview 331ms 达标、save 5,144ms 未达标（主体是跨请求 role 编译与 WAL 提交）；缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-14 已授权实现 Spec 及代码；镜像重建需另批预算（当前 3/3 已用尽） |
 
 ## 1. 背景
@@ -107,12 +107,30 @@ assert ktxPid unchanged
 
 ## 5. 实现进展
 
-### 5.1 缺陷 B — 启动预热 source map（2026-12-14）
+### 5.1 缺陷 B — 启动预热 source map（2026-12-14，preview 达标；save 未达标）
 
-- **根因**：`previewRolePermissionsForAdmin` 与 `buildAdminPermissionContext` 在调用方未传 `sourceMap` 时直接 `buildSourceMapFromDisk(Date.now())`，绕过 `loadSourceMap` 的 60s TTL 缓存；宽角色（5,000 表）首次预览要 glob 并读/解析 8,000 个 `_schema/*.yaml` 再算 digest。AWL-08 实测冷盘 2,596ms、热盘 216ms，差异即全量重建成本。
-- **修复**：新增 `warmPreviewSourceMap()`（`webui/server/proxy/acl.ts`），在 `startServer` 的 `warmAuditDatabases` 之后、`app.listen` 之前跑一次全量构建，把文件页与解析路径预热到热盘水位。不改任何 preview 的 freshness 语义——preview 仍自行构建，只是构建变快。
-- **单测**：`webui/server/__tests__/cold-start-slices.test.ts` 新增「warmPreviewSourceMap builds the full map and reports the table count」，8 项全过；`tsc --noEmit` 退出 0。
-- **待验证**：AWL-08 前台（Chrome 1920×1080）preview／save 各 ≤2,000ms 必须在第 4 次镜像重建后的候选上复跑；当前预算 3/3 已用尽，本项**不得据此写 PASS**。
+- **根因**：`previewRolePermissionsForAdmin` 与 `buildAdminPermissionContext` 在调用方未传 `sourceMap` 时直接 `buildSourceMapFromDisk(Date.now())`，绕过 `loadSourceMap` 的 60s TTL 缓存；宽角色（8,053 表）首次预览要 glob 并读/解析全部 `_schema/*.yaml` 再算 digest。
+- **实测（容器内，真实 8,053 表语义层）**：
+  - `previewRolePermissionsForAdmin` 冷 2,664ms／热 251ms／热 206ms。
+  - `buildSourceMapFromDisk` 冷 2,212ms（8,053 表）／热（page cache）87ms。
+  - 预热后 `buildAdminPermissionContext` 不传 sourceMap 87ms、传 sourceMap 7ms；`analyzeAccessWriteNarrowing` 传 sourceMap 10ms。
+- **修复**：
+  - 新增 `warmPreviewSourceMap()`（`webui/server/proxy/acl.ts`），在 `startColdControlPlane` 的 `warmAuditDatabases` 之后、`app.listen` 之前调 `loadSourceMap({ fresh: true })`，把结果落进模块级 `sourceMapState`。
+  - 导出 `loadSourceMap`；`analyzeAccessWriteNarrowing` 新增可选 `{ sourceMap }` 并传给 `buildAdminPermissionContext`；`split-wal-write-runtime.ts` 的两处 `analyzeNarrowing` 传入 `await loadSourceMap()`，save 路径复用预热结果。
+- **单测**：`cold-start-slices.test.ts` 新增 2 项（构建计数、填充 `sourceMapState` 后 TTL 内命中）；WAL 相关 7 个文件 65 项全过；`tsc --noEmit` 退出 0。
+- **端到端实测（容器重启加载新代码，`LUCY_UAT_PHASE_LOGS=1`）**：
+  - 启动预热 `[lucy-acl] preview source map warm in 31ms`（page cache 已热）。
+  - `[wal][submit]` 阶段：`analyzeMs=30ms`（修复前 ~2,000ms），但 `snapshotMs=405ms`、`projectedDigestMs=274ms`、`commitMs=1,289ms`。
+  - `[wal][commit-role] totalMs=2,348ms`（`readMs=290`／`digestMs=48`／`submitMs=2,010`）。
+  - AWL-09 客户端实测 save **5,144ms**：服务端 `commitRoleWrite` 仅 2,348ms，其余 ~2,796ms 在 `commitRoleWrite` 之前（`verifyRowPolicyPreviewConfirmation`／`buildRoleGateInput`／`readRolesAgentCompileInputsDigest` 多次 `compileRole`，日志 120–193ms × 多次）。
+- **判定**：
+  - **preview 门禁解决**：预热后 preview 331ms ≤ 2,000ms。
+  - **save 门禁未解决**：5,144ms > 2,000ms，主体是跨请求 role 编译与 WAL 提交，不是 source map。
+  - 本项**不得写 PASS**；AWL-08 仍是 FAIL。
+- **后续方案（需产品决策）**：
+  1. role 编译跨请求缓存（committed role index 预热或请求内 memo 命中率）；
+  2. `commitMs` 中 `dataPlane` 四回调（installGuard／activatePolicy／confirmCutoff／reconcileGuard）的 UDS 往返优化；
+  3. 若 2C／4Gi 下 2,800 表保存物理上无法 ≤2s，需改判据（异步 202 ＋ 轮询）或提档（4C／8Gi）。
 
 ### 5.2 缺陷 A — 配置读取缓存（WAL 侧缓解，产品侧未改）
 
