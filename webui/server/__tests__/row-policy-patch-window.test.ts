@@ -257,7 +257,9 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(window!.sourceContext?.enabledTables?.get("warehouse")?.size).toBe(TABLE_COUNT);
     expect(window!.roleCompileMemo.compileCount()).toBe(2);
     expect(window!.counts.capabilityReads).toBe(1);
-    expect(window!.counts.fieldCatalogReads).toBe(TABLE_COUNT);
+    // Catalog reads dedupe by (connection, schema) file — one file per schema,
+    // not one per table (row-policy-preview.ts compile-inputs loop).
+    expect(window!.counts.fieldCatalogReads).toBe(1);
     // REQ-0172 H-01 — locked phase window is torn down before commit/reload
     // while keeping truthful counters intact.
     expect(window!.catalogPhase.disposed).toBe(true);
@@ -330,7 +332,9 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(window!.sourceContext?.enabledTables?.get("warehouse")?.size).toBe(TABLE_COUNT);
     expect(window!.roleCompileMemo.compileCount()).toBe(2);
     expect(window!.counts.capabilityReads).toBe(1);
-    expect(window!.counts.fieldCatalogReads).toBe(TABLE_COUNT);
+    // Catalog reads dedupe by (connection, schema) file — one file per schema,
+    // not one per table (row-policy-preview.ts compile-inputs loop).
+    expect(window!.counts.fieldCatalogReads).toBe(1);
     // REQ-0172 H-01 — locked phase window is torn down before commit/reload
     // while keeping truthful counters intact.
     expect(window!.catalogPhase.disposed).toBe(true);
@@ -378,7 +382,9 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     const window = observedPatchWindow;
     expect(window).not.toBeNull();
     expect(window!.roleCompileMemo.compileCount()).toBe(1);
-    expect(window!.counts.fieldCatalogReads).toBe(TABLE_COUNT);
+    // Catalog reads dedupe by (connection, schema) file — one file per schema,
+    // not one per table (row-policy-preview.ts compile-inputs loop).
+    expect(window!.counts.fieldCatalogReads).toBe(1);
     // REQ-0172 H-01 — early 409 rejection also disposes the phase window.
     expect(window!.catalogPhase.disposed).toBe(true);
     expect(window!.catalogPhase.entries.size).toBe(0);

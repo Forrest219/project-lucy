@@ -580,7 +580,8 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
     expect(save.tables).toEqual([]);
     expect(save.confirmation).toBeDefined();
     expect(save.confirmation?.affectedTables.map((table) => table.sourceName).sort()).toEqual(["fin_budget", "fin_ledger"]);
-    expect(saveWindow.counts.fieldCatalogReads).toBeGreaterThanOrEqual(2);
+    // Catalog reads dedupe by (connection, schema) file, not per table.
+    expect(saveWindow.counts.fieldCatalogReads).toBe(1);
   });
 
   it("requestedOnly resolves a physical alias onto the runtime table and echoes the asked name", async () => {
@@ -987,7 +988,7 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
 
       // Session build: one capability read for the single connection and one
       // field-catalog read per canonical source for the compile-inputs digest.
-      expect(session.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: WIDE_TABLE_COUNT });
+      expect(session.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: 1 });
       // Exactly ONE shared Role exists: ONE truthful compile for the whole phase.
       expect(session.window.roleCompileMemo.compileCount()).toBe(1);
       expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
