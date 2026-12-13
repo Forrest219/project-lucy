@@ -36,6 +36,21 @@
 - 但容器入口脚本 `docker-entrypoint.sh` 在启动时执行 `sync_template_tree "${TEMPLATE_ROOT}/semantic-layer" …`，从只读模板 `TEMPLATE_ROOT=/app/project-template` 重新同步回 8,000 表，覆盖上述修改。
 - 因此 `lucy_query` 仍只编译成功 `t_03200`；需修改 **宿主模板源**（`examples/docker-demo/project-template/semantic-layer` 或挂载的 `LUCY_TEMPLATE_ROOT`）后重启，才能解除。
 
+### 第二轮尝试（仍未解除）
+
+- 定位到 `LUCY_TEMPLATE_ROOT=/app/examples/docker-demo/project-template`，该路径在镜像内**不存在**，`sync_template_tree` 实际为 no-op。
+- 已把 `config/`、`runtime/`、`semantic-layer/` 三个 manifest 副本全部裁剪到 3,200 表（2,140,807 bytes）。
+- 已重启 `lucy-control-plane`（6–8s 就绪），`lucy_query` 仍返回「可用来源：t_03200」。
+- 当前缓存层指向 `/data/lucy/.ktx/db.sqlite`（6.4 MB，`ktx mcp start` 的 source map 数据库）；未删除，避免丢失 token／session。
+- 结论：解除需要 `ktx` 侧重建 source map（删除或迁移 `.ktx/db.sqlite` 后重启 ktx-daemon），或灌满 `t_03201`–`t_08000` 使 manifest 与物理表一致。
+
+### 第三轮尝试（对照定位）
+
+- 删除 `/data/lucy/.ktx/db.sqlite` 并重启容器（10s 就绪）后，`lucy_query` 仍返回「可用来源：t_03200」。
+- 对照：`awl-token-demo`（`demo-mysql`／`superstore_orders`）**查询成功**，说明 MCP 与 source map 管道本身正常。
+- 因此问题落在 `uat_role_wide_5k` 的角色编译：`sourceNames` 有 6,400 项（3,200 表 × 2 格式），但 `allow.sources` 只产出 `t_03200`。
+- 这是「`row_access: all` 的 3,100 表 selector 只编译出 1 个 sourceRef」的行为差异，需在 `compileRole` 的 row_access 分支单独排查；不是 manifest 或 ktx 缓存问题。
+
 ## 未跑
 
 - 撤权后的 `policy_scope_unverified`、在途响应截断、同主体未收窄范围继续成交、较新撤权继续有效、重启恢复。
