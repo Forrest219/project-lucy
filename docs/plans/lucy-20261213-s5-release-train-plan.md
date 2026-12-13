@@ -1,0 +1,94 @@
+# REQ-0202 × REQ-0143 推进到 S5 的分批计划
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 / 版本 | 发布推进 Plan／**v1.0** |
+| 日期 | 2026-12-13 |
+| 委托人 | xingchen |
+| 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
+| 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
+| 当前阶段 | HWS S3／AWL S4；HWS-01 PASS WITH WAIVER，保存后 `event_loop_max=1,462ms` 未闭合 |
+| 状态 | **执行中**｜批次 A 待开线；W0 已提交 |
+| 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
+| 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
+
+## 开工前置
+
+- 冻结候选与 `target-3m` named volume；`check:target-3m` 退出 0。
+- 仓库外 `0600` 管理员凭据；宿主干净窗口；无并行压测。
+- 测试台、Spec、INDEX、跑次模板与回退开关 `LUCY_WAL_COMMIT_WORKER=0` 就绪。
+
+## 目标
+
+把 HWS／AWL 从当前失败状态推进到各自 S5；完成 WAL 提交 worker 化、HWS-01 哨兵、HWS-02／03＋Tier 2、AWL＋Tier 3 四个批次。
+
+## 验收
+
+每批独立门禁；最终 HWS／AWL 各自 S5，不合并 PASS；保存后 `event_loop_max <1000ms`、`p99 ≤250ms`；所有证据落盘、lints 通过；不宣称可上线。
+
+## 风险
+
+- worker 崩溃／双写者：idempotency key + replay；worker 是唯一 writer。
+- guard 与事务顺序：保持 persist→install→commit→activate→cutoff。
+- 性能回退：`LUCY_WAL_COMMIT_WORKER=0` 回退；灰度对比 `event_loop_max`／`commitMs`。
+- 夹具不足：HWS-02 需第二个行级策略角色；Tier 3 需独立 `target-10k` 卷。
+
+## 0. 当前基线（2026-12-13）
+
+- 候选：`project-lucy:demo` 曾冻结 `d5bdcb37`；本轮已构建 `project-lucy:fix-p0` 并临时 tag 为 demo。
+- 卷：`lucy-w1a-scale_lucy-demo-data`（`target-3m`）；`target-10k` 未建。
+- 已完成：诊断、预览 impact/catalog 优化（`1,166ms → 306ms`）、W0 端口抽取、跑次／INDEX／Spec／池回写。
+- 未完成：W1 worker RPC、W2 提交迁移、W3 灰度、W4 全量复跑；HWS-02 BLOCKED、HWS-03／Tier 2／Tier 3／AWL 写矩阵 NOT RUN。
+- 当前整体进度：**约 30%**（UAT 执行面 17%、修复面 40%、文档 90%）。
+
+## 1. 四个任务与批次
+
+| 批次 | 任务 | 内容 | Docker 重建 |
+|---|---|---|---|
+| **A** | W1+W2 WAL 提交 worker 化 | worker 入口、`submit/replay/lookup` RPC、`analyzeNarrowing`／data-plane 回调、超时／崩溃重放；把 `prepareWalJointRows`、projected digest、`commitGuardedWalChange` 移入 worker | **#1** |
+| **B** | HWS-01 + 保存后哨兵复验 | 用批次 A 镜像重跑 HWS-01、HWS-R0、保存后 60s 哨兵；目标 `event_loop_max <1000ms`、`p99 ≤250ms` | 复用 #1 |
+| **C** | HWS-02／03 + Tier 2 | 补第二个行级策略角色夹具；三路并发 2×200+409；行级策略 Tab／长 SSE；`4C/4Gi` vs `4C/8Gi` | **#2**（夹具代码变更时） |
+| **D** | AWL 矩阵 + Tier 3 + S5 收口 | AWL-01–09、10A/C/D；`AWL-10B` 保持 BLOCKED；Tier 3 `target-10k`；INDEX／Spec／池／跑次收口 | **#3**（Tier 3 或最终候选） |
+
+> 3 次重建预算按 A→C→D 使用；B 复用 A 的镜像。每次重建必须记录 `gitSha`、`gitDirty`、`imageId`、`BUILD_REVISION`，禁止 `gitDirty=true` 作为最终候选。
+
+## 2. 批次门禁
+
+### 批次 A（W1+W2）
+
+- 代码：worker 入口／RPC／pending map／超时／崩溃重放；`PreparedWalChange` 数据化；四个写 port 全部切到 worker；feature flag `LUCY_WAL_COMMIT_WORKER=1`。
+- 测试：worker 单测（submit/replay/lookup、回调、超时、崩溃重放）；`wal-write-service`／`split-wal-write-runtime`／row-policy 44 项；`tsc`。
+- 门禁：2,801 表保存主线程 `event_loop_max <1000ms`、`commitMs` 不在主线程；at-most-once、guard／receipt 不变。
+- 失败：worker 崩溃无法重放、双写者、guard 顺序错误、`event_loop_max ≥1000ms` → 停止，不进入 B。
+
+### 批次 B（HWS-01 + 哨兵）
+
+- HWS-R0／HWS-01：预览 200、PATCH 200、保存落盘、18/18 展示读 200、MCP 正常、已还原。
+- 保存后 60s 哨兵：`event_loop_max <1000ms`、`p99 ≤250ms`、无替换／OOM。
+- 失败：任一 503／替换／保存未落盘 → 停止，回到 A。
+
+### 批次 C（HWS-02／03 + Tier 2）
+
+- HWS-02：三路并发 2×200 + 第三笔 409 `ACCESS_WRITE_BUSY`，重试 200。
+- HWS-03：行级策略 Tab 5s 内模板请求 0、单表搜索 <2s、长 SSE >35s 零 504、撤权 ≤2s。
+- Tier 2：`4C/4Gi` vs `4C/8Gi`，故障窗吞吐 ≥90%，零意外 502／503／504。
+- 失败：任一 FAIL → 停止，记录缺口，不进入 D。
+
+### 批次 D（AWL + Tier 3 + S5）
+
+- AWL-01–09 按合同执行；AWL-10A/C/D 可执行，AWL-10B 保持 BLOCKED；AWL-11 条件未触发记 NOT RUN。
+- Tier 3：独立 `target-10k` 栈，冷启零替换／零 startup_deadline，5,000 表宽角色可打开。
+- 收口：两套各自 `runs/`、INDEX、Spec 状态、常青池；`lint:uat-verdict`／`lint:e2e-ledger`／`lint:spec-docs` 通过。
+
+## 3. 授权边界与停止条件
+
+- 不提高 576／640 MiB 阈值；不手工清锁；不伪造恢复；不双写者。
+- 每批结束更新 `docs/qa/uat/INDEX.md` 与 Spec 状态；未过门禁不得写 S5。
+- Docker 重建最多 3 次；每次记录候选与原因；回退开关 `LUCY_WAL_COMMIT_WORKER=0`。
+- 任何 `event_loop_max ≥1000ms`、意外 503、替换、OOM、guard 不一致、保存未落盘，立即停止当前批次。
+
+## 4. 完成定义
+
+- 四个批次全部通过各自门禁；HWS／AWL 各自 S5，不合并 PASS。
+- 主线程保存后 `event_loop_max <1000ms`、`p99 ≤250ms`；HWS-01／02／03、Tier 2／3 与 AWL 矩阵有独立跑次。
+- 所有证据落盘、INDEX／Spec／池一致、lints 通过；不宣称可上线。

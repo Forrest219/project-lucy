@@ -7,6 +7,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 | Plan | Purpose |
 |---|---|
 | [REQ-0143 × REQ-0202 同栈串行 UAT 执行 Plan](lucy-20261213-req0143-req0202-combined-uat-plan.md) | REQ-0143（S4，AWL）× REQ-0202（S3，HWS）；复用冻结镜像 `d5bdcb37` 与 `target-3m` 卷，12:00 起串行跑 HWS-R0／Tier 1／Tier 2 与 AWL-R0／Day-0／01–09；10B BLOCKED、Tier 3 缺口另账，不合并判定。[Spec 0143](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Spec 0202](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)。 |
+| [推进到 S5 的分批计划](lucy-20261213-s5-release-train-plan.md) | REQ-0202 × REQ-0143；四个任务 A（W1+W2 worker）→ B（HWS-01+哨兵）→ C（HWS-02/03+Tier 2）→ D（AWL+Tier 3+S5）；3 次 Docker 重建预算、批次门禁、停止条件与完成定义。 |
 | [WAL 提交 Worker 化设计](lucy-20261213-req0143-req0202-combined-uat-plan.md#10-wal-提交-worker-化设计) | REQ-0202 HWS-01／REQ-0143 AWL-04；`better-sqlite3` 同步提交 950–1,165ms＋projected digest 257–266ms 阻塞主事件循环；设计 worker thread 拥有 WAL DB 与写服务，主进程只保留 analyzeNarrowing／data-plane 回调；W0–W4 阶段、RPC、崩溃恢复与回归门。 |
 | [Lucy v0.42 指标模块 S5 收口 Plan](lucy-20261213-metric-v042-s5-closure-plan.md) | REQ-0240／0241／0242，S4.2｜严格 S5 标准；26 用例 + 13/14/15 子矩阵 + 浏览器 + 真实 Agent + 备份恢复 + 语义发布隔离；MIP 等下一次版本能力豁免；最多 3 次 Docker 重建验证。 |
 | [Lucy v0.42 指标模块优化 Plan](lucy-20261213-metric-v042-optimization-plan.md) | REQ-0240／0241／0242，S4.2｜P0 合同修复、两轮定向 Docker UAT 与浏览器补充验证；范围仅 0.42 指标模块，MIP 本轮排除；含失败归因、多 Agent 任务、Docker 轮次与放行门槛。 |
