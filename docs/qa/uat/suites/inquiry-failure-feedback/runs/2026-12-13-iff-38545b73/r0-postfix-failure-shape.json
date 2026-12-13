@@ -1,0 +1,1 @@
+{"http":200,"isError":true,"textHead":"请按 lucy_query 的参数合同补充 measures 或明细字段。 本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_a1d73df5-59bd-4905-9412-90edc4a58","hasFeedback":false,"feedbackCategory":null,"feedbackUserAction":null,"hasRecovery":false}
