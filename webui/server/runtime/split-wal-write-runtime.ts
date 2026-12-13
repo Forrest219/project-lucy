@@ -119,6 +119,7 @@ import { createOperationClaimWriter, type OperationClaimWriter } from "../access
 import type { ControlActiveConfirmation } from "./ops-authority-seam.js";
 import { createCurrentWalWriteProof } from "./wal-current-write-proof.js";
 import { createWalOpsDependencyRuntime, type WalOpsDependencyRuntime } from "./wal-ops-dependency-runtime.js";
+import { createWalRoleCommitWorkerClient } from "./wal-role-commit-worker-client.js";
 import { readPublishAuthority } from "../publish-authority.js";
 import { buildWalAuthorityBinding, digestRolesAgentsAuthorityInputs } from "../admin/row-policy-authority-generation.js";
 
@@ -230,6 +231,15 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       }
     }
   };
+
+  const roleCommitWorker = process.env.LUCY_WAL_ROLE_COMMIT_WORKER === "1" && deps.projectRoot
+    ? createWalRoleCommitWorkerClient({
+        projectRoot: deps.projectRoot,
+        dataPlane: activation,
+        analyzeNarrowing: async ({ before, after }) =>
+          (await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike)).guard
+      })
+    : undefined;
 
   const service: WalAccessWriteServicePort = createWalAccessWriteService(writer, {
     dataPlane: activation,
@@ -629,18 +639,19 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       }
 
       const submitStarted = performance.now();
-      const outcome = await service.submit(
-        { actor: command.actor, actorIsOwner: command.actorIsOwner },
-        {
-          operationId,
-          requestDigest: command.requestDigest,
-          writerGeneration: ++writerEpoch,
-          baselineDigest: state.digest,
-          expectedResultDigest: command.candidateAccessDigest,
-          deps: snapshot.policyRevision!.deps,
-          changes: { roles: [change] }
-        }
-      );
+      const authorization = { actor: command.actor, actorIsOwner: command.actorIsOwner };
+      const operation = {
+        operationId,
+        requestDigest: command.requestDigest,
+        writerGeneration: ++writerEpoch,
+        baselineDigest: state.digest,
+        expectedResultDigest: command.candidateAccessDigest,
+        deps: snapshot.policyRevision!.deps,
+        changes: { roles: [change] }
+      };
+      const outcome = roleCommitWorker
+        ? await roleCommitWorker.submit(authorization, operation)
+        : await service.submit(authorization, operation);
       submitMs = performance.now() - submitStarted;
       if (process.env.LUCY_UAT_PHASE_LOGS === "1") {
         console.log(
@@ -1157,6 +1168,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     },
     close() {
       closed = true;
+      roleCommitWorker?.close();
       writer.close();
     }
   };

@@ -559,5 +559,6 @@ void main().catch((error: unknown) => {
   const knownReasons = ["missing_confirmed_policy_preparation", "cold_policy_preparation_unverified",
     "policy_authority_changed_during_preparation"];
   console.error(`[lucy-split-test] child failed during ${String(stage)}${knownReasons.includes(reason) ? ` (${reason})` : ""}`);
+  console.error(error);
   process.exitCode = 1;
 });

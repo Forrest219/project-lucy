@@ -92,3 +92,11 @@
 - 四个批次全部通过各自门禁；HWS／AWL 各自 S5，不合并 PASS。
 - 主线程保存后 `event_loop_max <1000ms`、`p99 ≤250ms`；HWS-01／02／03、Tier 2／3 与 AWL 矩阵有独立跑次。
 - 所有证据落盘、INDEX／Spec／池一致、lints 通过；不宣称可上线。
+
+## 5. W1 实施结果（2026-12-13，Docker 重建 #1）
+
+- 已实现：`wal-role-commit-worker.ts`（worker 拥有 writer／service／callback 代理）＋`wal-role-commit-worker-client.ts`（RPC、pending map、60s 超时、崩溃失败）；`commitRoleWrite` 在 `LUCY_WAL_ROLE_COMMIT_WORKER=1` 时走 worker。
+- 镜像：`project-lucy:fix-w1`（`gitDirty=true` 仅验证，不作最终候选）。
+- 集成结果：HWS-01 `PATCH` 在 65.9s 后返回 **500**，无 `[wal][submit]` 日志；HWS-01 未落盘。worker RPC 超时，init／回调链路仍有死锁或错误未回传。
+- 已修：worker `execArgv` 不接受 V8 heap flags，改为仅 `--import tsx`；control-plane 启动错误已补 `console.error(error)`。
+- 下一步：增加 init `ready` 握手与 worker 错误回传；定位 `analyzeNarrowing`／data-plane 回调死锁；修复后重跑 HWS-01。剩余 Docker 重建 **2 次**。
