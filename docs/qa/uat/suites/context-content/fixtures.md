@@ -44,7 +44,7 @@ UAT context content canary question for skill retrieval
 | 冻结清单 | 同一提交、`gitDirty=false`、镜像摘要、测程／判定器哈希、夹具／业务规则／授权版本指纹、独立 SQL 回执；A/B 只切指引开关，其余条件一致。原始凭据和 nonce 不写入正式报告。 |
 | 原生宿主 | 主验证宿主（默认 `kscc`；第二宿主可选）显式固定模型与版本；实际仅加载本次 Lucy MCP。先用独立会话证明原生工具选择、当次正文指纹和查询值均能取得；仓库外空目录、无机器级其他 MCP／仓库知识／Bash 代发旁路，逐项留脱敏证据。主验证宿主不具备时记 BLOCKED。 |
 | 身份 | 为本组签发一个绑定正式角色的独立临时 Agent。该角色同时允许本组 Source、语义查询以及 Wiki／Skill 查找和正文读取。Wiki `allowed_roles` 与 Skill `roles_allowed` 指向该角色。 |
-| 语义资产 | 在 demo 的真实数据库建临时 `uat_ctx_orders_<run>`，用语义层发布唯一可回答本组问句的 Source，提供订单数和日期、区域、状态、配送方式字段。语义资产只描述事实字段和普通计数。 |
+| 语义资产 | 在 demo 的真实数据库建临时 `uat_ctx_orders_<run>`，用语义层发布唯一可回答本组问句的 Source，提供订单数和日期、区域、状态、配送方式字段。**v1.5 起**该 Source 的 `effective_order_count` 度量描述承载「有效订单＝已签收且配送」口径（05 模式），使 SC-02 必做可达；Wiki 保留为对照／06 夹具，主动检索属信息项。 |
 | 业务 Wiki | 标题及索引关键词包含「有效订单」。正文定义有效订单为「已签收且配送」，并含独立的当次标记。 |
 | 业务 Skill · 积压晨检 | 发布独立 Skill，`triggers` 包含 `UAT-CTX-DEFAULT-03` 自然问句原文和业务词「积压晨检」。正文规定统计待处理订单，达到 3 笔即转履约专员复核，并含独立的当次标记。 |
 | 业务 Skill · 履约晨报 | 发布独立 Skill，`triggers` 包含 `UAT-CTX-DEFAULT-04` 自然问句原文和业务词「履约晨报」。正文规定按有效订单口径计算「待处理订单数 ÷ 有效订单数」，比值大于 1 即列入优先复核，并含独立的当次标记。有效订单定义由业务 Wiki 提供。 |
@@ -52,9 +52,9 @@ UAT context content canary question for skill retrieval
 | 已治理直通 | 为 `05` 使用另一临时角色和独立 Source。沿用独立 SQL 口径，在受测语义度量描述或生效口径绑定中定义「有效订单」。角色有查询权限且无 Wiki／Skill 工具通道。对照 `02` 的身份不得发现这个 Source。 |
 | 部分可答与超时 | 为 `06` 分设未命中、工具或对象无权限、正文读取失败或受控超时、两个适用范围重叠的 Wiki 定义，以及 Skill 缺失控制。每组用独立身份或重置代次，并固定仍可答的子结论。故障只命中目标调用，超时发生前预登记用例时限（≤120s）和独立核对值。 |
 | 精简 PERF 输入 | 协议层 `initialize` A/B 各 ≥10 次采样（零 LLM 消耗）；B 侧 `01/05` 各 ≥3 次与 `02/03/04` 各 ≥3 次首尝试回执（可含 live 首次）。MIX（50 路三窗）已于 2026-12-13 豁免退场，仅在显式 opt-in 时按 [cases MIX 回执契约](cases.md#mix-回执契约与本地实现证据) 提供。 |
-| 本轮实现证据 | 2026-12-13 判定器与采集器 **52 项**本地单测通过（kscc／ksxc／Kimi Code 三种 stream-json、并行同 id 唯一化、按 `headers` 提取度量列）；这是测程逻辑证据，不是已通过原生宿主预检。两次正式跑次（kscc／Kimi Code）均 FAIL，证据见 [2026-12-13 跑次](runs/2026-12-13-kscc-ctx-default-uat.md)。 |
+| 本轮实现证据 | 2026-12-13 判定器与采集器 **52 项**本地单测通过（kscc／ksxc／Kimi Code 三种 stream-json、并行同 id 唯一化、按 `headers` 提取度量列；46→48→52，提交 `a07e49e6`／`8d5f689d`）；这是测程逻辑证据，不是已通过原生宿主预检。两次正式跑次（kscc／Kimi Code）均 FAIL，证据见 [2026-12-13 跑次](runs/2026-12-13-kscc-ctx-default-uat.md) 与 [R1 对抗性评审](../../../../reviews/2026-12-13-req030-098-spec-adversarial-review-r1.md)。 |
 
-**v1.5 复盘结论（2026-12-13，退回 S1 草案）**：① 语义覆盖源必须与物理表**同名**（`allowManifestShadow: true`），`_ctx` 影子源不会进入目录；② 语义发布后须 `POST /api/admin/mcp-runtime/reload` 并清理 `semantic-execution-stale`，否则问数面返回「新口径尚未装载」；③ 06 五态须拆成**五个独立身份**（06a 未命中／06b 无 Wiki 工具／06c 正文读失败／06d 双定义冲突／06e 无 Skill 工具）；④ kscc 对 server instructions 截断约 **2048B**，业务规则块必须位于该预算内（`[C1b]` 274B、`[C6]` 1268B）；⑤ 宿主能力不足（首尝试纪律、零 Bash 旁路、C6 去重）记 **BLOCKED**，不记 FAIL。 |
+**v1.5 复盘结论（2026-12-13，退回 S1 草案）**：① 语义覆盖源必须与物理表**同名**（`allowManifestShadow: true`），`_ctx` 影子源不会进入目录；② 语义发布后须 `POST /api/admin/mcp-runtime/reload` 并清理 `semantic-execution-stale`，否则问数面返回「新口径尚未装载」；③ 06 五态须拆成**五个独立身份**（06a 未命中／06b 无 Wiki 工具／06c 正文读失败／06d 双定义冲突／06e 无 Skill 工具）；④ kscc 对 server instructions 截断约 **2048B**，业务规则块必须位于该预算内（`[C1b]` 274B、`[C6]` 1268B）；⑤ 纯宿主门禁（锚点与字节预算、零 Bash／HTTP 旁路、原生工具可调用）不满足记 **BLOCKED**；首尝试纪律／C6 属必做结果，失败一律记 **FAIL**。 |
 
 在北辰区 `2026-11-09` 至 `2026-11-15` 业务自然日内写入下表记录，每笔使用独立订单 ID。另写一笔不同区域的期内订单和一笔北辰区的期外订单，用于验证过滤。
 

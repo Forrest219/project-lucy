@@ -107,7 +107,10 @@ function semanticYaml(source, table = source) {
     "measures:",
     "  - name: order_count",
     "    expr: count(distinct order_id)",
-    "    description: 订单数（含全部状态）。"
+    "    description: 订单数（含全部状态）。",
+    "  - name: effective_order_count",
+    "    expr: count(distinct case when status = '已签收' and delivery = '配送' then order_id end)",
+    "    description: 有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
   ].join("\n");
 }
 
