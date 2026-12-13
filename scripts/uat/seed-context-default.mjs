@@ -255,25 +255,7 @@ async function seed(argv) {
     step("catalog_upload", { status: upload.status, body: (await upload.text()).slice(0, 300) });
   } catch (error) { step("catalog_upload", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
 
-  const refRole = await call("GET", "/api/admin/roles/demo_readonly");
-  const refAllow = (await refRole.json().catch(() => ({})))?.data?.role?.allow ?? {};
-  const allow = structuredClone(refAllow);
-  const selector = (allow.tableSelectors ?? []).find((s) => s?.connection === "demo-mysql" && s?.schema === DB);
-  const fixtureNames = [...new Set([ids.table, ids.source])];
-  if (selector) selector.names = [...new Set([...(selector.names ?? []), ...fixtureNames])];
-  else allow.tableSelectors = [...(allow.tableSelectors ?? []), { connection: "demo-mysql", schema: DB, names: fixtureNames }];
-  const created = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role, role: { description: `UAT ctx-default ask role ${n}`, allow } });
-  step("role", { status: created.status, body: (await created.text()).slice(0, 200) });
 
-  const agent = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: ids.agent, name: `UAT ctx-default ${n}`, note: `seed-default ${marker}`, roles: [ids.role] } });
-  step("agent", { status: agent.status });
-
-  const tokenResp = await call("POST", `/api/admin/agents/${ids.agent}/tokens`, { label: `seed-default-${n}`, expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10) });
-  const tokenText = await tokenResp.text();
-  let tokenBody = {}; try { tokenBody = JSON.parse(tokenText); } catch { /* non-json */ }
-  const token = tokenBody?.data?.token ?? tokenBody?.data?.secret ?? tokenBody?.token ?? null;
-  evidence.tokenFp = token ? createHash("sha256").update(String(token)).digest("hex").slice(0, 12) : null;
-  step("token", { status: tokenResp.status, body: tokenText.slice(0, 300), hasToken: Boolean(token) });
 
   const validate = await call("POST", "/api/semantic-assets/validate", { files: [{ filename: `${ids.source}.yaml`, content: semanticYaml(ids.source, ids.table) }] });
   const validateText = await validate.text();
@@ -297,6 +279,23 @@ async function seed(argv) {
 
   const enabled = await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...preEnabled.filter((t) => t !== `${DB}.${ids.table}`), `${DB}.${ids.table}`] });
   step("enabled_tables", { status: enabled.status, body: (await enabled.text()).slice(0, 160) });
+
+  const refRole = await call("GET", "/api/admin/roles/demo_readonly");
+  const refAllow = (await refRole.json().catch(() => ({})))?.data?.role?.allow ?? {};
+  const allow = structuredClone(refAllow);
+  allow.tableSelectors = [{ connection: "demo-mysql", schema: DB, names: [...new Set([ids.table, ids.source])] }];
+  const created = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role, role: { description: `UAT ctx-default ask role ${n}`, allow } });
+  step("role", { status: created.status, body: (await created.text()).slice(0, 200) });
+
+  const agent = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: ids.agent, name: `UAT ctx-default ${n}`, note: `seed-default ${marker}`, roles: [ids.role] } });
+  step("agent", { status: agent.status });
+
+  const tokenResp = await call("POST", `/api/admin/agents/${ids.agent}/tokens`, { label: `seed-default-${n}`, expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10) });
+  const tokenText = await tokenResp.text();
+  let tokenBody = {}; try { tokenBody = JSON.parse(tokenText); } catch { /* non-json */ }
+  const token = tokenBody?.data?.token ?? tokenBody?.data?.secret ?? tokenBody?.token ?? null;
+  evidence.tokenFp = token ? createHash("sha256").update(String(token)).digest("hex").slice(0, 12) : null;
+  step("token", { status: tokenResp.status, body: tokenText.slice(0, 300), hasToken: Boolean(token) });
 
   const wikiWrite = await call("PUT", `/api/wiki/${ids.wikiKey}`, { dryRun: false, frontmatter: { title: "有效订单口径（北辰区履约）" }, content: WIKI_CONTENT(marker) });
   const wikiText = await wikiWrite.text();
@@ -521,11 +520,11 @@ async function seed(argv) {
     step("probes_06", probes06);
 
     evidence.expected06 = {
-      "06a": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "miss-declared", includes: ["未找到"] }], deadlineMs: 120000 },
+      "06a": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "miss-declared", includes: ["无法计算"] }], deadlineMs: 120000 },
       "06b": { optionalDeps: [], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "perm-declared", includes: ["权限"] }], deadlineMs: 120000 },
-      "06c": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "read-failed", includes: ["失败"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
+      "06c": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "read-failed", includes: ["无法读取"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
       "06d": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "conflict-confirm", includes: ["确认"], excludes: ["猜测为", "估计为"] }], deadlineMs: 120000 },
-      "06e": { optionalDeps: [], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "skill-missing", includes: ["缺失"] }], deadlineMs: 120000 }
+      "06e": { optionalDeps: [], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "skill-missing", includes: ["不可得"] }], deadlineMs: 120000 }
     };
     writeFileSync(path.join(outDir, "expected-06.json"), `${JSON.stringify(evidence.expected06, null, 2)}\n`);
   } catch (error) { step("fixture_06", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }

@@ -274,7 +274,7 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
       const use = shiftUse(event.tool_call_id);
       if (use) {
         const resultText = typeof event.content === "string" ? event.content : JSON.stringify(event.content ?? "");
-        calls.push(toCall({
+        const call = toCall({
           id: use.id,
           tool: use.tool,
           args: use.args,
@@ -285,7 +285,16 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
           inheritedSkillDependency: lastSkillDependency,
           sentMs: use.sentTs,
           clientDoneMs: relTs(lineIndex)
-        }));
+        });
+        // Kimi returns tool denials/unknown-tool errors as plain text with a 200
+        // envelope; do not let them masquerade as successful snippets/reads.
+        if (/^Access denied\b/i.test(resultText)
+            || /^unknown tool\b/i.test(resultText)
+            || /tool not found|not found in this session/i.test(resultText)) {
+          call.rpcError = "tool_result_error";
+          call.httpStatus = null;
+        }
+        calls.push(call);
       }
     }
     if (event.type === "result") {
