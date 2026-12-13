@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-13T01:13:27.971Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "ff": 0,
+  "assertions": [
+    {
+      "id": "FF=0 all four metric tools forbidden",
+      "pass": true,
+      "detail": [
+        {
+          "name": "metric_search",
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden\"}]}}"
+        },
+        {
+          "name": "metric_get",
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden\"}]}}"
+        },
+        {
+          "name": "lucy_metric_search",
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden The same request was just rejected. Do not retry it unchanged; change the arguments as "
+        },
+        {
+          "name": "lucy_metric_read",
+          "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden The same request was just rejected. Do not retry it unchanged; change the arguments as "
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 0
+  },
+  "calls": [
+    {
+      "name": "metric_search",
+      "httpStatus": 200,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden\"}]}}"
+    },
+    {
+      "name": "metric_get",
+      "httpStatus": 200,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden\"}]}}"
+    },
+    {
+      "name": "lucy_metric_search",
+      "httpStatus": 200,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\"}]}}"
+    },
+    {
+      "name": "lucy_metric_read",
+      "httpStatus": 200,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_forbidden The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\"}]}}"
+    }
+  ]
+}

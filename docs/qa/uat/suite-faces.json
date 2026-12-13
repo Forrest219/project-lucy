@@ -44,7 +44,8 @@
       ],
       "tier": "strict",
       "mip": {
-        "status": "linked"
+        "status": "exempt",
+        "reason": "MIP 压力测试按委托人指示豁免，不计入 0.42 放行分母"
       }
     },
     "UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT": {

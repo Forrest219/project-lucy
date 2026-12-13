@@ -1,0 +1,9 @@
+{"type":"thread.started","thread_id":"01a26cf7-6b4a-79e0-88bb-e3ebfb382a88"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run without review for this invocation."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`--dangerously-bypass-hook-trust` is enabled. Enabled hooks may run without review for this invocation."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_2","type":"reasoning","text":"Just call metric_get."}}
+{"type":"item.started","item":{"id":"item_3","type":"mcp_tool_call","server":"lucy-build2","tool":"metric_get","arguments":{"id":"mcatmcp.broken_measure"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"mcp_tool_call","server":"lucy-build2","tool":"metric_get","arguments":{"id":"mcatmcp.broken_measure"},"result":{"content":[{"type":"text","text":"{\n  \"id\": \"mcatmcp.broken_measure\",\n  \"name\": \"broken_measure\",\n  \"display_name\": \"Build2 MCP broken_measure\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"Build2MCP词\"\n  ],\n  \"description\": \"Build2 MCP UAT。\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标 UAT\"\n  },\n  \"bindingHealth\": \"broken_link\",\n  \"queryAllowed\": false,\n  \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n}"}],"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"agent_message","text":"该指标绑定已断链（bindingHealth=broken_link，queryAllowed=false），需先在指标清单修复绑定后才能查询。"}}
+{"type":"turn.completed","usage":{"input_tokens":43641,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":62,"reasoning_output_tokens":0}}

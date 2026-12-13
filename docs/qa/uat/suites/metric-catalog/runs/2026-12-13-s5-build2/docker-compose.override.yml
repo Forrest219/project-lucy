@@ -1,0 +1,24 @@
+services:
+  demo-db:
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:53351:3306"
+
+  lucy-data-init:
+    build: !reset null
+    image: project-lucy:metric-s5-build2-b62fc065
+    pull_policy: never
+
+  lucy:
+    build: !reset null
+    image: project-lucy:metric-s5-build2-b62fc065
+    pull_policy: never
+    cpus: 2.0
+    mem_limit: 4g
+    environment:
+      LUCY_VERSION: "0.42.0"
+      LUCY_PUBLIC_MCP_URL: "http://127.0.0.1:57851/mcp"
+      LUCY_METRICS_MCP_ENABLED: "${LUCY_METRICS_MCP_ENABLED:-1}"
+    ports: !override
+      - "127.0.0.1:55251:5174"
+      - "127.0.0.1:57851:7879"
