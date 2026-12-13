@@ -1,0 +1,8 @@
+/bin/sh: duplicate: command not found
+/bin/sh: update: command not found
+ERROR 1105 (HY000) at line 1: errCode = 2, detailMessage = Syntax error in line 1:
+SELECT , , platform FROM hive.ods.o...
+       ^
+Encountered: COMMA
+Expected: IDENTIFIER
+

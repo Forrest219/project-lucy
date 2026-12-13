@@ -116,7 +116,7 @@ export function assertCatalogBinding(ddl, source) {
   return true;
 }
 
-export function buildFixedViewsPlan({ materialization, materializationLedger, snapshotName, hs2ConnectionId='h42-hs2', repositoryRoot=REPO }) {
+export function buildFixedViewsPlan({ materialization, materializationLedger, snapshotName, hs2ConnectionId='h42-hs2', repositoryRoot=REPO, probeImage=IMAGE, probeImageId=IMAGE_ID }) {
   if (!/^lucy-h42-[a-z0-9-]+$/.test(materialization.project) || materialization.owner!==OWNER || materialization.hdfsRoot!==ROOT
     || materialization.composeFile!==MAIN_COMPOSE || !/^[a-f0-9]{64}$/.test(materialization.planFingerprint ?? '')
     || !/^[a-f0-9]{64}$/.test(materialization.fixturePlanSha256 ?? '')) throw new Error('Unowned or unsupported materialization plan');
@@ -137,7 +137,7 @@ export function buildFixedViewsPlan({ materialization, materializationLedger, sn
     metadataConnectionCandidate:{ id:hs2ConnectionId, host:'hs2', port:10000, metastoreUri:'thrift://hms:9083', enabledTables:FIXED.map(s=>`${s.schema}.${s.sourceName}`), applied:false },
     productHelperSources:PRODUCT_FILES.map(name=>({ path:`webui/server/proxy/${name}`, sha256:sha(fs.readFileSync(path.join(repositoryRoot,'webui/server/proxy',name))) })),
     codeFingerprints:codeFingerprints(repositoryRoot),
-    probeComposeSha256:sha(fs.readFileSync(path.join(repositoryRoot,PROBE_COMPOSE))), probeImage:IMAGE, expectedProbeImageId:IMAGE_ID,
+    probeComposeSha256:sha(fs.readFileSync(path.join(repositoryRoot,PROBE_COMPOSE))), probeImage, expectedProbeImageId:probeImageId,
     runtimePublication:'NOT_RUN', fullDetailRetrieval:'NOT_RUN' };
   for (const identity of FIXED) {
     const matches=materialization.sources.filter(s=>key(s)===key(identity));
@@ -203,7 +203,7 @@ function sourceOracle(plan,source,python) {
   return JSON.parse(run([python,'-c',code],{input:JSON.stringify({root:plan.assetsDirectory,files:source.files,columns:source.columns})}).stdout.toString());
 }
 
-export async function applyFixedViews(plan,materialization,{ledgerFile,reviewedPlan,confirmProject,probeRuntime,python,dorisPort,passwordFile,repositoryRoot=REPO}) {
+export async function applyFixedViews(plan,materialization,{ledgerFile,reviewedPlan,confirmProject,probeRuntime,python,dorisPort,passwordFile,repositoryRoot=REPO,probeImage=IMAGE,probeImageId=IMAGE_ID}) {
   assertLocalApplyPreconditions({ledgerFile,probeRuntime,python,passwordFile});
   if (confirmProject!==plan.project || reviewedPlan.planFingerprint!==plan.planFingerprint) throw new Error('Explicit unchanged reviewed project/plan is required');
   assertReviewedCode(plan,repositoryRoot);
@@ -235,8 +235,8 @@ export async function applyFixedViews(plan,materialization,{ledgerFile,reviewedP
   if (!dataNodeIp || !network.Containers?.[hdfsContainer.Id]) throw new Error('Owned HDFS is not in the probe network');
   const fe=containers.find(c=>c.Config.Labels['com.docker.compose.service']==='fe'),port=Number(dorisPort);
   if (!Number.isInteger(port) || !(fe.NetworkSettings?.Ports?.['9030/tcp']??[]).some(p=>p.HostIp==='127.0.0.1' && +p.HostPort===port)) throw new Error('Doris port does not bind selected owned FE');
-  const image=JSON.parse(run(['docker','image','inspect',IMAGE]).stdout.toString())[0];
-  if (image.Id!==IMAGE_ID) throw new Error('Probe carrier image is not the approved actual image ID');
+  const image=JSON.parse(run(['docker','image','inspect',probeImage]).stdout.toString())[0];
+  if (image.Id!==probeImageId) throw new Error('Probe carrier image is not the approved actual image ID');
   const hdfs=(...args)=>compose.concat(['exec','-T','-e','HADOOP_CONF_DIR=/fixture-conf','-e','HADOOP_HEAPSIZE_MAX=128','-e','HADOOP_USER_NAME=root','hdfs','/opt/hadoop/bin/hdfs',...args]);
   const exists=target=>run(hdfs('dfs','-test','-e',target),{allowed:[0,1]}).status===0;
   const hdfsBytes=target=>run(hdfs('dfs','-cat',target)).stdout;
@@ -316,7 +316,7 @@ export async function applyFixedViews(plan,materialization,{ledgerFile,reviewedP
     if (canonical(sourceFingerprints)!==canonical(plan.productHelperSources)) throw new Error('Product helper source changed after plan review');
     const probeProject=plan.project+'-view-probe';
     const probe=['docker','compose','-p',probeProject,'-f',path.join(repositoryRoot,PROBE_COMPOSE)];
-    const env={...process.env,LUCY_H42_VIEW_RUNTIME:path.resolve(probeRuntime),LUCY_H42_DATA_PROJECT:plan.project};let result;
+    const env={...process.env,LUCY_H42_VIEW_RUNTIME:path.resolve(probeRuntime),LUCY_H42_DATA_PROJECT:plan.project,LUCY_H42_PROBE_IMAGE:probeImage};let result;
     try {result=run(probe.concat(['run','--rm','--no-deps','-T','probe']),{env,timeout:180000,maxBuffer:16*1024*1024});}
     finally {run(probe.concat(['down','--remove-orphans']),{env,timeout:30000});}
     const proof=JSON.parse(result.stdout.toString().trim());
@@ -348,6 +348,7 @@ async function main() {
   const opts={},args=process.argv.slice(2);
   for(let i=0;i<args.length;i++){const name=args[i];if(!name.startsWith('--'))throw new Error('Expected named options');opts[name]=name==='--apply'?true:args[++i];if(opts[name]===undefined)throw new Error('Missing named option value');}
   for(const name of ['--materialization-plan','--materialization-ledger','--snapshot-name'])if(!opts[name])throw new Error('Required: '+name);
+  const probeImage=opts['--probe-image']??IMAGE, probeImageId=opts['--probe-image-id']??IMAGE_ID;
   for(const name of ['--materialization-plan','--materialization-ledger'])if(!rejectSymlink(opts[name],name)?.isFile())throw new Error('Input metadata must be a regular file');
   if(opts['--apply']) {
     for(const name of ['--review-plan','--confirm-project','--ledger','--probe-runtime','--python','--doris-port'])if(!opts[name])throw new Error('Apply required: '+name);
@@ -355,9 +356,9 @@ async function main() {
     if(!rejectSymlink(opts['--review-plan'],'Review plan')?.isFile())throw new Error('Review plan must be a regular file');
   }
   const materialization=load(opts['--materialization-plan']),materializationLedger=load(opts['--materialization-ledger']);
-  const plan=buildFixedViewsPlan({materialization,materializationLedger,snapshotName:opts['--snapshot-name'],hs2ConnectionId:opts['--hs2-connection-id']??'h42-hs2'});
+  const plan=buildFixedViewsPlan({materialization,materializationLedger,snapshotName:opts['--snapshot-name'],hs2ConnectionId:opts['--hs2-connection-id']??'h42-hs2',probeImage,probeImageId});
   if(!opts['--apply']) {if(!opts['--out'])throw new Error('Review requires a fresh --out');fs.writeFileSync(opts['--out'],JSON.stringify(plan,null,2)+'\n',{flag:'wx',mode:0o600});console.log(JSON.stringify({action:'REVIEW_PLAN',sources:4,partitions:8,syntheticRows:plan.syntheticRows,planFingerprint:plan.planFingerprint,stateModified:false}));return;}
-  const ledger=await applyFixedViews(plan,materialization,{ledgerFile:path.resolve(opts['--ledger']),reviewedPlan:load(opts['--review-plan']),confirmProject:opts['--confirm-project'],probeRuntime:path.resolve(opts['--probe-runtime']),python:opts['--python'],dorisPort:opts['--doris-port'],passwordFile:opts['--doris-password-file']});
+  const ledger=await applyFixedViews(plan,materialization,{ledgerFile:path.resolve(opts['--ledger']),reviewedPlan:load(opts['--review-plan']),confirmProject:opts['--confirm-project'],probeRuntime:path.resolve(opts['--probe-runtime']),python:opts['--python'],dorisPort:opts['--doris-port'],passwordFile:opts['--doris-password-file'],probeImage,probeImageId});
   console.log(JSON.stringify({status:ledger.status,qualifiedSources:Object.keys(ledger.sources).length,publication:'NOT_RUN',fullDetailRetrieval:'NOT_RUN'}));
 }
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(error=>{console.error(error.message);process.exitCode=1;});

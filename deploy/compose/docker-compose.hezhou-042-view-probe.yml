@@ -2,7 +2,7 @@
 # Always use an explicit -p lucy-h42-*-view-probe and run --rm.
 services:
   probe:
-    image: project-lucy@sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87
+    image: ${LUCY_H42_PROBE_IMAGE:?Set the reviewed probe carrier image}
     pull_policy: never
     user: '10001:10001'
     read_only: true

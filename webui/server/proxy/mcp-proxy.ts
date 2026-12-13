@@ -98,6 +98,7 @@ import {
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { resolveCanonicalSourceKey } from "./acl.js";
 import { parseFilterStringField } from "./caliber-binding.js";
+import { normalizeSchemaPrefixedFieldRefs } from "./schema-prefixed-field-reference.js";
 import { projectDetailResult } from "./detail-result-projection.js";
 import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
 import {
@@ -8165,6 +8166,29 @@ async function buildDenialRepairPayload(
     // 既有 guardrails**。偏离 → `caliber_binding_violation`，**不转发上游**。
     // 口径校验基于**注入前**的原始 Agent 入参（行权限谓词不参与）。
     if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+      // REQ-0263 —— `schema.table.column` 钉选前缀在 ACL 通过后、口径门禁前
+      // 规范化为 `table.column`；仅当 schema 前缀与权威 sourceMap 的 canonical
+      // schema 一致时改写。无法安全解析的成形明细请求沿用既有显式拒绝，
+      // 不静默放宽；聚合查询遇不可解析前缀保持既有上游行为。
+      const refArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+        ? toolArgs as Record<string, unknown>
+        : undefined;
+      const refConnectionId = refArgs && typeof refArgs.connectionId === "string"
+        ? refArgs.connectionId
+        : undefined;
+      const normalizedRefs = await normalizeSchemaPrefixedFieldRefs(toolArgs, refConnectionId);
+      if (normalizedRefs.unresolvable) {
+        const staleFormatHint = await qualifiedDetailFieldHint(toolArgs);
+        await respondInvalidArguments(
+          `invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`,
+          staleFormatHint
+        );
+        return;
+      }
+      if (normalizedRefs.normalizedCount > 0) {
+        toolArgs = normalizedRefs.args;
+        setAuditExecArgs(toolArgs);
+      }
       const formatHint = await qualifiedDetailFieldHint(toolArgs);
       if (formatHint) {
         await respondInvalidArguments(`invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`, formatHint);
