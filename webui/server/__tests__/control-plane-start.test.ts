@@ -135,6 +135,23 @@ describe("REQ-0171 T05b startControlPlane (control-plane-only start seam)", () =
     }
   });
 
+  it("keeps the loopback liveness-progress sample reachable in the split test profile", async () => {
+    const { buildServer } = await import("../index.js");
+    const app = buildServer({ splitReadOnlyTest: true });
+    try {
+      // REQ-0143 — the parent supervisor samples business progress here. The
+      // read-only gate must not turn it into the write-unavailable 503.
+      const progress = await app.inject({ method: "GET", url: "/api/internal/liveness-progress" });
+      expect(progress.statusCode).toBe(200);
+      expect(progress.json()).toMatchObject({
+        writeAdmitted: expect.any(Boolean),
+        accessWrite: expect.any(Object)
+      });
+    } finally {
+      await app.close();
+    }
+  });
+
   it("pauses new governance reads while keeping the split liveness endpoint available", async () => {
     const { buildServer } = await import("../index.js");
     const controlAdmissionPaused = vi.fn(async () => false);

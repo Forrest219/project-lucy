@@ -1043,7 +1043,12 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 const SPLIT_TEST_READS = new Set([
   "/api/health", "/api/version", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
-  "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
+  "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime",
+  // REQ-0143 — the parent supervisor samples business progress over loopback
+  // only (the fast-path hook enforces that). Without this entry the split
+  // read-only gate answers 503 ACCESS_GUARD_SYNC_UNAVAILABLE and stall
+  // detection degrades to a permanently last-observed sample.
+  "/api/internal/liveness-progress"
 ]);
 const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
