@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B 收口，C 部分失败，D 进行中；整体约 **82%**（AWL-08 反馈 PASS 后） |
+| 状态 | **执行中**｜A／B 收口，C 部分失败，D 进行中；整体约 **86%**（HWS-02 并发语义修复后） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -302,3 +302,17 @@
 - 修正后实测（2C／4Gi，真实 Chrome 1920×1080）：预览反馈「检查中…」**26ms**、保存反馈「保存中…」**104ms**（均 ≤2,000ms）；预览计算 2,314ms／保存完成 5,201ms 为 API 耗时记录项；最终回读 `sourceCount=2,801`。
 - 判定：**AWL-08 PASS**（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl08-feedback-pass.md)）；保存完成 5,201ms 仍由 REQ-0260 缺陷 B 跟踪，不主张产品修复。AWL 写矩阵 01–10A 全部有结论且无 FAIL。
 - 剩余阻塞不变：缺陷 A 产品侧未改（WAL 侧已缓解 AWL-07）、缺陷 C 注入能力缺失（AWL-10B BLOCKED）、AWL-10C／10D／11 NOT RUN、HWS-02 语义差异待裁决、HWS-07 需可写栈；REQ-0260 代码需第 4 次镜像重建才能在 UAT 复验。
+
+### 5.25 HWS-02 并发语义修复（2026-12-14）
+
+- 根因：`verifyRowPolicyPreviewConfirmation` 第 1 步硬比较全局 `baseAccessVersion`，且 `candidateDigest` / `basePolicyVersion` 也绑定整份 access 配置；任一并发写提交都会使**其他角色**的 confirmation 失效（`baseline_changed` / `candidate_mismatch`）。
+- 修复（`f78d77a1`、`658bbe00`）：
+  - 全局 `baseAccessVersion` / `basePolicyVersion` 比较降级为诊断；
+  - `candidateDigest` 改为本角色 candidate 的 digest（不再含其他角色）；
+  - `compileInputsDigest` / `impactDigest` 的严格重算仍是安全栅栏。
+- 实测（2C／4Gi，`LUCY_PUBLISH_MAX_WAITERS=2`）：
+  - `uat_role_wide_3k` 200／8,680ms、`_b` 200／16,421ms、`_c` 200／10,835ms；
+  - `baseline_changed` / `candidate_mismatch` / `ACCESS_WRITE_BUSY` **全部消除**；
+  - `OOMKilled=false`、`ktx-daemon` 零重启。
+- 判定：**2 笔重叠写均 200 达成**（SC-02 主判据）；SC-02 还要求「第 3 笔超队写**立即** 409」，当前 3 笔都排队成功，需要 **save 级**（而非 fence 级）的排队上限——这是后续架构项，不改变本次并发语义修复结论。
+- 测试：`row-policy-authority-generation` 32 项、`row-policy-product-entry` 全过；`tsc` 退出 0。
