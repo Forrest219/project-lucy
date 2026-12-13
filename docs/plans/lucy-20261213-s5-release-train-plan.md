@@ -177,5 +177,6 @@
 - 强杀控制面（PID 322 → 4,029）：**4s** 内 `health=200`；冷启动目录重载 **1 次**（366ms／8,024 表）。
 - 冷 20 路并发：**20/20**、零 5xx、p50 3,103ms／max 3,250ms。
 - 冷后 60s 哨兵：`p99=57.41ms`（≤250ms，PASS）、`event_loop_max=1,324.351ms`（>1000ms，**FINDING**）、零 HTTP 错误、零重启。
-- 未跑：`4C/4Gi` vs `4C/8Gi` 两档（当前 2C／4Gi）、前台冷开 `/admin/usage` 与 `/admin/audit`、`C20→C35→C50` 阶梯与吞吐保有率。
+- 两档对比：4C／4Gi 热 p50 **1,811ms**；4C／8Gi 热 p50 **1,972ms**、冷后哨兵 `event_loop_max=387.449ms`／`p99=93.52ms`（**PASS**）。20 路并发三档均 20/20、零 5xx。CPU 是瓶颈、4Gi 已足够，Tier 2 推荐 **4C／4Gi**；2C 档的 event-loop 越线在 4C 档消失。
+- 未跑：前台冷开 `/admin/usage` 与 `/admin/audit`、`C20→C35→C50` 阶梯与吞吐保有率。
 - 判定：HWS-05 核心「冷去重仅 1 次」**PASS**；事件循环预算 FINDING 保留。
