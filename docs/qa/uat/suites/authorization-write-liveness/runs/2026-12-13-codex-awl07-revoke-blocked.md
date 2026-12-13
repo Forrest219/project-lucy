@@ -29,6 +29,13 @@
 - 重新生成与 MySQL 一致的语义模型 manifest（只含 `t_00001`–`t_03200`＋`w_1000`），或灌满 `t_03201`–`t_08000`。
 - 修复后重跑 AWL-07 的「撤权前成功 → 撤权后拒绝 → 恢复后成功」三态。
 
+### 修复尝试（未成功）
+
+- 已把 `/data/lucy/semantic-layer/uat_t3m_scale/_schema/uat_scale_mysql.yaml` 从 8,000 表裁剪到 3,200 表（2,140,807 bytes）。
+- 已把 `/data/lucy/ktx.yaml` 的 `enabled_tables` 从 8,009 裁剪到 3,201。
+- 但容器入口脚本 `docker-entrypoint.sh` 在启动时执行 `sync_template_tree "${TEMPLATE_ROOT}/semantic-layer" …`，从只读模板 `TEMPLATE_ROOT=/app/project-template` 重新同步回 8,000 表，覆盖上述修改。
+- 因此 `lucy_query` 仍只编译成功 `t_03200`；需修改 **宿主模板源**（`examples/docker-demo/project-template/semantic-layer` 或挂载的 `LUCY_TEMPLATE_ROOT`）后重启，才能解除。
+
 ## 未跑
 
 - 撤权后的 `policy_scope_unverified`、在途响应截断、同主体未收窄范围继续成交、较新撤权继续有效、重启恢复。
