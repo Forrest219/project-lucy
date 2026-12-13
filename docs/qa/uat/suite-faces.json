@@ -33,7 +33,11 @@
         "mcp",
         "api"
       ],
-      "tier": "strict"
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "委托人 2026-12-13 明确耗时较长的 MIP 可不作为强制执行项；本轮只验证接入 Skill 的功能主路径与恢复，不宣称问询暖态 P95 或宿主性能，未来性能主张另挂 UAT-MIP。"
+      }
     },
     "UAT-SUITE-METRIC-CATALOG": {
       "dir": "metric-catalog",

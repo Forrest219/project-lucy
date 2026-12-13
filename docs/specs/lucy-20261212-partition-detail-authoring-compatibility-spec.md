@@ -6,13 +6,13 @@
 | 版本 | v0.1 / 2026-12-12 |
 | 稳定 ID | [REQ-0256](../backlog/entries/REQ-0256-partition-detail-authoring-compatibility.md) |
 | 台账号 | 无 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜最小作者兼容维护已实现，定向静态检查通过；17来源待审清单和物理材料对照已准备。统一镜像后的真实作者／发布／消费验收 NOT RUN，未收口。 |
+| 阶段 | S5 |
+| 状态 | S5｜PASS WITH GAP。四作者最小兼容维护与静态基线通过（Python 15／Node 2／Skill quick_validate 4；17 源静态 0 error）；真实作者生成→发布读回→原身份消费为明列 gap；4 来源（admin_vip／tblu 历史 DDL、finance／marketingapi unknown）与 MIP 按委托人不强制。收口记录见 [2026-12-13-req0255-0256-s5-closure-record.md](../reviews/2026-12-13-req0255-0256-s5-closure-record.md)。 |
 | 目标版本 | v0.42.0 |
 | 授权边界 | 委托人 2026-12-12 授权落盘优化计划并以多 Agent 从产品、UAT 环境及语义并行推进；本条承接四类作者及静态校验的最小兼容维护。根执行者复核本条设计后实施；不改客户生效配置、不代签业务口径，不制作或升级 Lucy 镜像。 |
 | 配对 Plan | [实施 Plan](../plans/lucy-20261212-partition-detail-authoring-compatibility-plan.md)；[三线总 Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md) |
 | 证据基线 | [作者探查](../reviews/2026-12-12-v042-customer-skill-semantic-audit.md)；[三层分析](../reviews/2026-12-12-v042-failure-causes-and-actions.md)，基线提交 5b6d0237 |
-| 验收 | SC-01–SC-07；[三线套件](../qa/uat/suites/partition-detail-three-track/suite.md)当前 NOT RUN，原 Hive 47＋20 为冻结对照；[语义准备](../qa/uat/suites/partition-detail-three-track/semantic-preparation/README.md)记录本阶段静态证据 |
+| 验收 | SC-01–SC-07；[三线套件](../qa/uat/suites/partition-detail-three-track/suite.md) **PASS WITH GAP**；[2026-12-13 S5 重建跑次](../qa/uat/suites/partition-detail-three-track/runs/2026-12-13-s5-rebuild/report.md)；SC-07 真实作者消费为 gap；原 Hive 47＋20 为冻结对照 |
 
 ## 闭口层级
 

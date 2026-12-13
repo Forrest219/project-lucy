@@ -8,13 +8,13 @@
 | 日期 / 目标版本 | 2026-12-12 / v0.42.0 |
 | 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](lucy-20261212-codename-stop-bleeding-spec.md)；趁公共下载未发布前解除客户端目录名硬编码死锁并支持可配置 `serverName`） |
 | 优先级 | P1（用户接入升级；同列车非核心跟踪） |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜修复与 CR 复核完成，106项工程测试通过；0.2.6独立开发包及隔离Docker／Claude Code／Codex真实主路径复验通过；完整UAT BLOCKED（必做矩阵、审计关联与正式MIP未齐），历史FAIL保留，未推进S5；2026-12-12 增补 v0.42.0 公开发布前去代号解耦合同（SC-21 待授权实施与复验） |
+| 阶段 | S5 |
+| 状态 | S5｜PASS WITH GAP。0.2.6 包完整性、A/B 多实例与身份隔离、行权限注入、真实 Claude Code 首问、401/403、撤销、卸载保留与规则更新通过；106 项工程测试通过；Codex 完整矩阵、TLS／重定向、升级回退与外部编辑器精确窗口为明列 gap；MIP 按委托人 2026-12-13 不作为强制执行项；SC-21 去代号解耦按 REQ-0260 后续实施。收口记录见 [2026-12-13-req0254-s5-closure-record.md](../reviews/2026-12-13-req0254-s5-closure-record.md)。 |
 | 台账号 | 无 |
 | 授权边界 | 委托人 2026-12-12 明确授权基于本套件落地开发并进行 CR；允许本机隔离自动化及独立目录包构建，已追加授权隔离 Docker 与 Claude Code 功能验证；不访问客户数据、不公开发布或修改日常客户端接入配置 |
 | 需求正文 | [REQ-0254](../backlog/entries/REQ-0254-lucy-connect-skill-onboarding.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-lucy-connect-skill-onboarding-plan.md) |
-| 测试台 | [UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md)，当前 BLOCKED（完整矩阵／审计／MIP未齐）；[Docker／真实宿主跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md) |
+| 测试台 | [UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md)，**PASS WITH GAP**；[2026-12-13 S5 重建跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-13-s5-rebuild/report.md) |
 | 版本范围 | [v0.42.0](../releases/v0.42.0-scope.md) |
 | 实施取证 | [修复 CR](../reviews/2026-12-12-req0254-remediation-cr.md) · [当前修复跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md)；[历史实施](../reviews/2026-12-12-req0254-implementation-cr.md)保留，不代替完整UAT |
 
@@ -324,7 +324,7 @@ New terms:
 
 - 已包含独立身份、闭口层级、核心伪代码、受影响画像、术语、设计系统四段模板、交互合同豁免和 `lean` 复用策略。
 - 需求、版本范围、Plan、测试台和端到端台账同步实施阶段；本机自动化与 CR 单列，Docker／真实宿主 UAT 仍为 NOT RUN。
-- 本轮新增接入工具与确定性测试入口，登记 root test registry 及测试门禁；不发布公开包、不执行 Docker／真实宿主 UAT。
+- 2026-12-13 已重建隔离夹具并执行 Docker／真实宿主 UAT（Claude Code 首问、A/B 多实例、行权限、撤销、卸载保留、规则更新）；不发布公开包，Codex 完整矩阵／TLS／升级回退为 gap。
 
 | 版本 | 日期 | 变更 |
 |---|---|---|

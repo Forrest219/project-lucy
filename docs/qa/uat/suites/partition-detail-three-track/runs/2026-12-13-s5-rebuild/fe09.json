@@ -1,0 +1,38 @@
+{
+ "name": "FE09",
+ "status": 200,
+ "isError": null,
+ "headers": [
+  "dt",
+  "uid"
+ ],
+ "rows": [
+  [
+   "2026-11-03",
+   null
+  ],
+  [
+   "2026-11-03",
+   "1"
+  ],
+  [
+   "2026-11-03",
+   "1"
+  ],
+  [
+   "2026-11-03",
+   "4"
+  ],
+  [
+   "2026-11-03",
+   "5"
+  ]
+ ],
+ "rowCount": 5,
+ "sql": "SELECT dm_uid_info_i_d.`dt` AS `dt`, dm_uid_info_i_d.`uid` AS `uid`, dm_uid_info_i_d.`platform` AS `platform`, dm_uid_info_i_d.`pkg` AS `pkg`, dm_uid_info_i_d.`click_pid` AS `click_pid`, dm_uid_info_i_d.`pid_name` AS `pid_name`, dm_uid_info_i_d.`pid_classify` AS `pid_classify`, dm_uid_info_i_d.`instl_pid` AS `instl_pid`, dm_uid_info_i_d.`channel_name` AS `channel_name`, dm_uid_info_i_d.`resource_type` AS `resource_type`, dm_uid_info_i_d.`traffic_scenario` AS `traffic_scenario`, dm_uid_info_i_d.`agent_name` AS `agent_name`, dm_uid_info_i_d.`user_type` AS `user_type`, dm_uid_info_i_d.`consumption` AS `consumption`, dm_uid_info_i_d.`avg_ltv_5y` AS `avg_ltv_5y`, 1 AS `_lucy_detail_count` FROM dm.`dm_uid_info_i_d` AS `dm_uid_info_i_d` WHERE dm_uid_info_i_d.`dt` = '2026-11-03' ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 LIMIT 5",
+ "meta": {
+  "rowCount": 5,
+  "columnCount": 2,
+  "truncated": true
+ }
+}

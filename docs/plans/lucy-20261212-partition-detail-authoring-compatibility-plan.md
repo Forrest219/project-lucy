@@ -4,11 +4,11 @@
 |---|---|
 | 文档类型 | Plan |
 | 版本 | v0.1 / 2026-12-12 |
-| 状态 | S4.1｜作者／校验维护和语义准备已完成定向检查，等待统一镜像及真实消费验收；NOT RUN，未收口 |
+| 状态 | S5｜PASS WITH GAP。四作者最小兼容维护与静态基线通过（Python 15／Node 2／Skill 4；17 源 0 static error）；真实作者生成→发布读回→原身份消费为 gap。收口记录见 [2026-12-13-req0255-0256-s5-closure-record.md](../reviews/2026-12-13-req0255-0256-s5-closure-record.md)。 |
 | 授权边界 | 委托人已授权三线优化计划与并行推进；本条按[Spec](../specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md)最小范围实施。技术复核后开始改动，不改客户生效配置、不代签业务口径，不启动 Docker 或构建镜像。 |
 | 需求 | REQ-0256 |
 | 总协调 | [三线总 Plan](lucy-20261212-partition-detail-three-track-remediation-plan.md) |
-| 验收 | Spec SC-01–SC-07；静态完成与[三线套件](../qa/uat/suites/partition-detail-three-track/suite.md)真实消费 NOT RUN 分列，原 Hive 47＋20 保留冻结对照 |
+| 验收 | Spec SC-01–SC-07；静态基线通过，[三线套件](../qa/uat/suites/partition-detail-three-track/suite.md) **PASS WITH GAP**，SC-07 真实作者消费为 gap；[2026-12-13 S5 重建跑次](../qa/uat/suites/partition-detail-three-track/runs/2026-12-13-s5-rebuild/report.md)；原 Hive 47＋20 保留冻结对照 |
 
 ## 目标
 

@@ -1,0 +1,22 @@
+{
+ "name": "API20",
+ "batches": 1,
+ "last": {
+  "batch": 0,
+  "status": "incomplete",
+  "complete": false,
+  "batchRowCount": 0,
+  "cumulativeRowCount": 0,
+  "resumeToken": null
+ },
+ "all": [
+  {
+   "batch": 0,
+   "status": "incomplete",
+   "complete": false,
+   "batchRowCount": 0,
+   "cumulativeRowCount": 0,
+   "resumeToken": null
+  }
+ ]
+}

@@ -1,0 +1,201 @@
+=== sentinel allowed read ===
+{
+ "name": "a/sentinel",
+ "tool": "lucy_query",
+ "status": 200,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lc_connect\",\"schema\":\"main\",\"sourceName\":\"private_sentinel\",\"table\":\"private_sentinel\",\"display\":\"lc_connect.main.private_sentinel\"}],\"caliber\":{\"measures\":[\"private_sentinel.value_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"lc_connect\",\"dialect\":\"sqlite\",\"headers\":[\"value_count\"],\"rows\":[[1]],\"totalRows\":1,\"sql\":\"SELECT COUNT(private_sentinel.id) AS value_count FROM private_sentinel AS private_sentinel LIMIT 100\"}"
+   }
+  ],
+  "structuredContent": {
+   "answer_verifiability": {
+    "schema_version": "1",
+    "sources": [
+     {
+      "connectionId": "lc_connect",
+      "schema": "main",
+      "sourceName": "private_sentinel",
+      "table": "private_sentinel",
+      "display": "lc_connect.main.private_sentinel"
+     }
+    ],
+    "caliber": {
+     "measures": [
+      "private_sentinel.value_count"
+     ],
+     "dimensions": [],
+     "segments": [],
+     "orderBy": [],
+     "userFilters": [],
+     "systemConstraints": [],
+     "caliberBinding": {
+      "status": "none"
+     },
+     "omissions": {}
+    },
+    "cutoff": {
+     "status": "not_checked",
+     "note": "数据截止期未校验"
+    },
+    "rowCap": {
+     "requestedLimit": null,
+     "effectiveLimit": 100,
+     "maxLimit": 1000,
+     "workloadClass": "interactive",
+     "clamped": false,
+     "returnedRows": 1,
+     "mayHaveMore": false
+    },
+    "carriers": {
+     "structuredContent": "projected"
+    }
+   },
+   "connectionId": "lc_connect",
+   "dialect": "sqlite",
+   "headers": [
+    "value_count"
+   ],
+   "rows": [
+    [
+     1
+    ]
+   ],
+   "totalRows": 1,
+   "sql": "SELECT COUNT(private_sentinel.id) AS value_count FROM private_sentinel AS private_sentinel LIMIT 100"
+  },
+  "_meta": {
+   "lucy": {
+    "contract": "lucy-r1-controlled-data-service",
+    "tool": "lucy_query",
+    "upstreamTool": "sl_query",
+    "sources": [
+     {
+      "connectionId": "lc_connect",
+      "schema": "main",
+      "sourceName": "private_sentinel",
+      "physicalTable": "private_sentinel",
+      "extractionMethod": "field_ref",
+      "confidence": "high"
+     }
+    ],
+    "guardrails": {
+     "rawSqlAllowed": false,
+     "writeOperationsAllowed": false,
+     "defaultLimit": 100,
+     "maxLimit": 1000,
+     "maxConcurrentQueries": 8,
+     "effectiveLimit": 100
+    },
+    "result": {
+     "rowCount": 1,
+     "columnCount": 1,
+     "truncated": false
+    },
+    "provenance": {
+     "connectionId": "lc_connect",
+     "sourceName": "private_sentinel",
+     "measures": [
+      "private_sentinel.value_count"
+     ],
+     "dimensions": null,
+     "filters": null,
+     "segments": null,
+     "orderBy": null,
+     "sourceResolution": "acl_source_map",
+     "freshness": {
+      "status": "not_checked",
+      "tool": "lucy_freshness",
+      "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+     },
+     "truncation": "unknown; upstream did not expose a truncated flag"
+    },
+    "answer_verifiability": {
+     "schema_version": "1",
+     "sources": [
+      {
+       "connectionId": "lc_connect",
+       "schema": "main",
+       "sourceName": "private_sentinel",
+       "table": "private_sentinel",
+       "display": "lc_connect.main.private_sentinel"
+      }
+     ],
+     "caliber": {
+      "measures": [
+       "private_sentinel.value_count"
+      ],
+      "dimensions": [],
+      "segments": [],
+      "orderBy": [],
+      "userFilters": [],
+      "systemConstraints": [],
+      "caliberBinding": {
+       "status": "none"
+      },
+      "omissions": {}
+     },
+     "cutoff": {
+      "status": "not_checked",
+      "note": "数据截止期未校验"
+     },
+     "rowCap": {
+      "requestedLimit": null,
+      "effectiveLimit": 100,
+      "maxLimit": 1000,
+      "workloadClass": "interactive",
+      "clamped": false,
+      "returnedRows": 1,
+      "mayHaveMore": false
+     },
+     "carriers": {
+      "structuredContent": "projected"
+     }
+    }
+   }
+  }
+ }
+}
+=== east catalog ===
+{
+ "name": "a/east",
+ "tool": "lucy_catalog",
+ "status": 200,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"connections\": [\n    \"lc_connect\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"lc_connect\",\n      \"schema\": \"main\",\n      \"sourceName\": \"orders\",\n      \"table\": \"orders\",\n      \"description\": null,\n      \"descriptionState\": \"missing\"\n    }\n  ],\n  \"examples\": [\n    \"Call lucy_read_source with {\\\"connectionId\\\":\\\"lc_connect\\\",\\\"sourceName\\\":\\\"orders\\\"} before choosing fields.\"\n  ]\n}"
+   }
+  ]
+ }
+}
+=== east read_source ===
+{
+ "name": "a/east",
+ "tool": "lucy_read_source",
+ "status": 200,
+ "result": {
+  "isError": true,
+  "content": [
+   {
+    "type": "text",
+    "text": "Access denied: row_policy_requires_wrapped_tool 可用连接：lc_connect。 可用来源：orders。 请改用当前角色已授权的来源：orders。"
+   }
+  ],
+  "data": {
+   "reason": "row_policy_requires_wrapped_tool",
+   "failureDimension": "权限拒绝",
+   "connections": [
+    "lc_connect"
+   ],
+   "sources": [
+    "orders"
+   ]
+  }
+ }
+}
+=== invalid token 401 ===
+{"name":"a/invalid","init":401,"data":{"jsonrpc":"2.0","id":null,"error":{"code":-32001,"message":"Unauthorized"}}}

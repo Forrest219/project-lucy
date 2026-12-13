@@ -4,11 +4,11 @@
 |---|---|
 | 文档类型 | 功能实施 Plan |
 | 版本 | v1.2 / 2026-12-12 |
-| 状态 | S4.1｜首轮 134 项保留原记录；续轮 SC-07 最小路由实现与定向回归已完成，统一镜像真实 UAT 仍 NOT RUN；续轮结果独立留证，不以 mock 或 UT 代替运行验收。 |
+| 状态 | S5｜PASS WITH GAP。Q08／Q13／FE-09 真实 MCP 保留重复与 NULL；API-15 35 列保留字明细可执行；API-20 16 列明细与取全首页取得；4 来源、四视图发布与完整取全为 gap。收口记录见 [2026-12-13-req0255-0256-s5-closure-record.md](../reviews/2026-12-13-req0255-0256-s5-closure-record.md)。 |
 | 需求／Spec | REQ-0255 · [Spec](../specs/lucy-20261212-plain-detail-source-routing-spec.md) |
 | 总 Plan | [分区明细三线优化](lucy-20261212-partition-detail-three-track-remediation-plan.md) |
 | 授权边界 | 委托人 2026-12-12 授权三线并行实施；本条经本会话 Codex 统筹终审后实施。仅 Lucy 路由及定向工程验证；续轮按委托人继续优化授权推进，镜像／本地环境／整批 UAT 由统筹串行管理，不写客户生效配置。 |
-| 验收 | [三线联合套件](../qa/uat/suites/partition-detail-three-track/suite.md)内 REQ-0255 SC-01–07；真实 UAT 当前 NOT RUN，具体新候选跑次由总 Plan 登记。[原 Hive 历史](../qa/uat/suites/hive-partition-upgrade/suite.md)结果保留。 |
+| 验收 | [三线联合套件](../qa/uat/suites/partition-detail-three-track/suite.md)内 REQ-0255 SC-01–07 **PASS WITH GAP**；[2026-12-13 S5 重建跑次](../qa/uat/suites/partition-detail-three-track/runs/2026-12-13-s5-rebuild/report.md)；[原 Hive 历史](../qa/uat/suites/hive-partition-upgrade/suite.md)结果保留。 |
 
 ## 目标
 

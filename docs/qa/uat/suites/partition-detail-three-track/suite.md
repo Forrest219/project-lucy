@@ -5,7 +5,7 @@
 | 需求 | [REQ-0255](../../../../backlog/entries/REQ-0255-plain-detail-source-routing.md) · [REQ-0256](../../../../backlog/entries/REQ-0256-partition-detail-authoring-compatibility.md) |
 | 合同 | [原始明细来源路由](../../../../specs/lucy-20261212-plain-detail-source-routing-spec.md) · [配置作者兼容](../../../../specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md) |
 | 编排 | [三线总Plan](../../../../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md) |
-| 判定 | NOT RUN；本阶段完成工程实现、15来源真实数据资格与四视图物理校验、只读现场取材，统一镜像后执行运行UAT；见[续轮交接](../../../../reviews/2026-12-12-h42-optimization-round2.md) |
+| 判定 | **PASS WITH GAP**；Q08／Q13／FE-09 保留重复与 NULL，API-15 35 列保留字明细可执行，API-20 16 列明细与取全首页取得；4 来源（admin_vip／tblu 历史 DDL、finance／marketingapi unknown）、四视图发布、完整取全与真实作者消费为 gap；见[当前 S5 跑次](runs/2026-12-13-s5-rebuild/report.md) |
 | 验收面 | Docker lean，纯MCP／正式管理API；作者宿主生成与目标身份消费分列；不主张现有WebUI页面已验 |
 | 夹具 | [fixtures](fixtures.md)，复用named volume，未知物理类型/资格不伪造 |
 | 性能 | mip linked：后续绑定[UAT-MIP](../mcp-inquiry-performance/suite.md)相应候选对比；当前未执行，不代填历史跑次 |

@@ -10,9 +10,9 @@
 | 验收面 | `mcp`、`api`；`strict`。包括真实 Agent 客户端的安装、配置与对话入口；无 Lucy WebUI 页面变更 |
 | 环境 | 隔离 Docker compose `lean`＋真实宿主；复用已有 named volume；具体宿主／OS／版本组合在 S2 冻结 |
 | 授权边界 | 委托人已授权开发及 CR；委托人已追加授权隔离 Docker 验证并使用 Claude Code；本轮执行真实功能场景，不公开发布 Skill；原性能测程暂停范围不自动解除 |
-| 结果 | **BLOCKED**；0.2.6凭据引用、401诊断恢复及两宿主主路径复验通过；完整矩阵／审计／MIP未齐，历史FAIL保留；见[当前修复报告](runs/2026-12-12-remediation/report.md) |
+| 结果 | **PASS WITH GAP**；0.2.6 凭据引用、401 诊断恢复、A/B 多实例与行权限、真实 Claude Code 首问、撤销、卸载保留与规则更新通过；Codex 完整矩阵、TLS／重定向、升级回退与外部编辑器精确窗口明列为 gap；MIP 按委托人 2026-12-13 不作为强制执行项；见[当前 S5 跑次](runs/2026-12-13-s5-rebuild/report.md) |
 | 测试台 | [INDEX](../../INDEX.md) |
-| MIP | 待执行／待关联。[UAT-MIP](../mcp-inquiry-performance/suite.md) 与[基线约定](../mcp-inquiry-performance/baselines/README.md)用于同候选、同身份的 MCP 对照；本轮仅功能跑次、正式MIP仍暂停，不登记 `mip linked`，不预设性能豁免 |
+| MIP | **mip exempt**：委托人 2026-12-13 明确耗时较长的 MIP 可不作为强制执行项；本轮只验证接入 Skill 的功能主路径与恢复，不宣称问询暖态 P95 或宿主性能。参考 [UAT-MIP](../mcp-inquiry-performance/suite.md) 与[基线约定](../mcp-inquiry-performance/baselines/README.md) 保留后续对照入口 |
 
 ## 验收目标与分母
 

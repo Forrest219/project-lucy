@@ -4,12 +4,12 @@
 |---|---|
 | 文档类型 | 功能 Spec |
 | 版本 | v1.2 / 2026-12-12 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜首轮 134 项保留原记录；续轮 SC-07 最小路由实现与定向回归已完成，统一镜像真实 UAT 仍 NOT RUN；续轮结果另留证，不以 mock 或 UT 代替 API-20 运行验收。 |
+| 阶段 | S5 |
+| 状态 | S5｜PASS WITH GAP。跨 schema／native Doris 原始明细保留重复与 NULL；Q08／Q13／FE-09 真实 MCP 通过；API-15 35 列保留字明细可执行；API-20 16 列明细与取全首页取得。4 来源（admin_vip／tblu 历史 DDL、finance／marketingapi unknown）、四视图发布与完整取全为明列 gap；MIP 按委托人不强制。收口记录见 [2026-12-13-req0255-0256-s5-closure-record.md](../reviews/2026-12-13-req0255-0256-s5-closure-record.md)。 |
 | 需求 | [REQ-0255](../backlog/entries/REQ-0255-plain-detail-source-routing.md)；目标 v0.42.0；关联 REQ-0244、REQ-0246，不改写既有 scoped 收口证据 |
 | 授权边界 | 2026-12-12 委托人授权优化计划及产品／UAT／语义多 Agent 并行推进；本产品线仅修改 Lucy 来源路由及定向测试；续轮按委托人继续优化授权推进，镜像／本地环境／整批运行 UAT 由统筹串行管理，不写客户生效配置。 |
 | 配对 Plan | [实施 Plan](../plans/lucy-20261212-plain-detail-source-routing-plan.md) · [三线总 Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md) |
-| 测试台 | [三线联合套件](../qa/uat/suites/partition-detail-three-track/suite.md)，当前 NOT RUN；[原 Hive 套件](../qa/uat/suites/hive-partition-upgrade/suite.md)保留原题历史 FAIL，不被本条工程测试覆盖 |
+| 测试台 | [三线联合套件](../qa/uat/suites/partition-detail-three-track/suite.md)，**PASS WITH GAP**；[2026-12-13 S5 重建跑次](../qa/uat/suites/partition-detail-three-track/runs/2026-12-13-s5-rebuild/report.md)；原 Hive 套件保留历史 FAIL，不被本条工程测试覆盖 |
 | 证据基线 | `5b6d0237`；[三层分析](../reviews/2026-12-12-v042-failure-causes-and-actions.md)、[47 题矩阵](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/case-matrix.md) |
 
 ## 闭口层级

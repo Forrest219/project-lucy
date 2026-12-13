@@ -7,9 +7,9 @@
 | 稳定 ID | REQ-0254 |
 | 目标版本 | v0.42.0 |
 | 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](../specs/lucy-20261212-codename-stop-bleeding-spec.md)） |
-| 状态 | S4.1｜修复与 CR 复核完成，106项工程测试通过；0.2.6独立开发包及隔离Docker／Claude Code／Codex真实主路径复验通过；完整UAT BLOCKED（必做矩阵、审计关联与正式MIP未齐），历史FAIL保留，未推进S5；2026-12-12 增补 v0.42.0 公开发布前去代号解耦计划（SC-21 待授权实施与复验） |
+| 状态 | S5｜PASS WITH GAP。0.2.6 包完整性、A/B 多实例、行权限、真实 Claude Code 首问、401/403、撤销、卸载保留与规则更新通过；Codex 完整矩阵、TLS／重定向、升级回退与外部编辑器精确窗口为 gap；MIP 按委托人不强制。收口记录见 [2026-12-13-req0254-s5-closure-record.md](../reviews/2026-12-13-req0254-s5-closure-record.md)。 |
 | 授权边界 | 委托人 2026-12-12 明确授权落地开发并进行 CR，已追加授权隔离 Docker 及 Claude Code 验证；同日批准 v0.42.0 去代号抢救方案并授权更新套件文档（本次不直接改运行脚本）；只使用专属测试身份，不修改日常客户端配置、不公开发布 |
-| 验收 | [Spec](../specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md) SC-01–SC-21；[UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md)，当前 BLOCKED（完整矩阵／审计／MIP未齐）；[本轮报告](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md) |
+| 验收 | [Spec](../specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md) SC-01–SC-21；[UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING](../qa/uat/suites/lucy-connect-skill-onboarding/suite.md) **PASS WITH GAP**；[2026-12-13 S5 重建跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-13-s5-rebuild/report.md) |
 | 实施取证 | [修复 CR](../reviews/2026-12-12-req0254-remediation-cr.md) · [当前修复跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md)；[历史实施](../reviews/2026-12-12-req0254-implementation-cr.md)保留，不代替完整UAT |
 | 需求正文 | [REQ-0254](../backlog/entries/REQ-0254-lucy-connect-skill-onboarding.md) |
 | 版本范围 | [v0.42.0](../releases/v0.42.0-scope.md)；挂车不代替单条确权与开发授权 |
@@ -19,7 +19,7 @@
 
 让问数方把官方 Lucy 接入入口交给自己的 Agent，由 Agent 完成安装、个人凭据接入、宿主配置及生效验证，并获得第一条带来源的真实问答结果。借鉴 Readdy 的任务体验，复用 Lucy 现行 `/mcp` 与服务端指导、权限和审计。
 
-本轮交付接入 Skill、私有 profile／独立桥接运行目录、Codex／Claude Code 原生命令适配、自检、生命周期恢复、独立发行与自动化，并进行独立 CR。委托人追加授权后已执行隔离 Docker 与真实宿主功能验证；主路径已有实证，完整矩阵及MIP仍BLOCKED，不从局部通过外推整套收口。
+本轮交付接入 Skill、私有 profile／独立桥接运行目录、Codex／Claude Code 原生命令适配、自检、生命周期恢复、独立发行与自动化，并进行独立 CR。2026-12-13 重建隔离夹具与统一镜像后，真实 Claude Code 首问、A/B 多实例、行权限、撤销、卸载保留与规则更新通过；Codex 完整矩阵、TLS／重定向、升级回退与外部编辑器精确窗口为 gap，MIP 按委托人不强制。
 
 ## 开工前置
 
@@ -95,7 +95,7 @@ npm run lint:uat-verdict
 
 ## 完成定义
 
-- 本轮：授权修复、0.2.6独立包、106项工程测试、CR及真实两宿主复验已执行。主路径与401诊断恢复通过，完整矩阵／审计关联／正式MIP仍未齐；现值S4.1／UAT BLOCKED，不记S5。
+- 2026-12-13：0.2.6 独立包、106 项工程测试、真实 Claude Code 首问、A/B 多实例、行权限、撤销、卸载保留与规则更新通过；Codex 完整矩阵／TLS／升级回退为明列 gap，MIP 按委托人不强制；现值 **S5／PASS WITH GAP**。
 - 未来功能完成：在相同候选包与服务端基线上，必做宿主的 SC 全部取得真实回执、故障与恢复对照和必要 UAT-MIP 证据；证据进本套件 `runs/`，测试台更新结果，再依治理推进 Spec 状态。功能收口不代替发布取证。
 - Compose 仅通过 `docker compose -p <项目名> -f deploy/compose/<file>.yml` 管理。优先复用已有 volume；一次性任务用 `compose run --rm`。验证结束必须 `compose down` 保留卷，弃用数据另行确认后才 `down -v`。
 
@@ -129,6 +129,6 @@ npm run lint:uat-verdict
 2. **R2 实现与工程验证**：在独立开发目录让Claude Code协助诊断模块、测试和代码审阅；根代理复核后集成。凭据迁移须显式、安全、失败保留旧连接；诊断结果不包含Token、前缀、原报文、原生配置或明文备份。覆盖真实取消、超时及错误结构；修复后重新构建独立包并记录外部摘要。
 3. **R3 Docker与宿主负例**：复用专属lean A/B卷，先check，不重灌其他栈；重新签发已撤销的专属测试身份。真实Claude Code完成安装/安全输入/失效凭据→doctor准确分类→轮换→新会话授权查询；精确区分辅助命令拒绝与必要安装拒绝，事件序列作证据，不凭模型自述判定。
 4. **R4 剩余功能矩阵**：补Codex自然语言安装与发现、直接MCP基线和剩余Skill四态；A East/West独立profile并存；两宿主的升级失败/成功/回退与冷启动、精准删除/无关MCP共存；安全目标、取消、副作用和审计缺口逐臂取证。已通过证据按候选及修改影响复用，不缩减21项必做分母。
-5. **R5 CR与收口**：Claude Code协助代码审阅及真实宿主验收，根代理独立复核。所有已确认FAIL须复测通过，其他必做臂齐全后更新测试台。正式MIP仍按现有暂停规则，不擅自开跑或豁免；若其阻塞未解除，保持S4.1/BLOCKED，不宣称S5。通过后同步Spec/Plan/需求池阶段镜像、INDEX与e2e-ledger。功能会话结束compose down保留卷，清理专属受管连接并扫描秘密。
+5. **R5 CR与收口**：Claude Code 协助代码审阅及真实宿主验收，根代理独立复核。所有已确认 FAIL 须复测通过，其他必做臂齐全后更新测试台。MIP 按委托人 2026-12-13 明确不作为强制执行项；Codex 完整矩阵、TLS／重定向、升级回退与外部编辑器精确窗口为明列 gap。通过后同步 Spec/Plan/需求池阶段镜像、INDEX 与 e2e-ledger。功能会话结束 compose down 保留卷，清理专属受管连接并扫描秘密。
 
-执行状态：R1/R2已实施并回归；R3真实两宿主认证恢复、有效首问已补；R4完成多身份实例、升级回退、Skill独立性及部分故障/取消臂，完整矩阵仍待补；R5两项Claude CR与三项Codex CR发现均已修复复核，106项工程测试通过。当前回S4.1，整套BLOCKED，详见[修复报告](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md)。S5不要求客户部署、公开下载站或整包Release Gate。
+执行状态：R1/R2 已实施并回归；R3 真实两宿主认证恢复、有效首问已补；R4 完成多身份实例、升级回退、Skill 独立性及部分故障/取消臂；R5 两项 Claude CR 与三项 Codex CR 发现均已修复复核，106 项工程测试通过。2026-12-13 重建隔离夹具与统一镜像后，真实 Claude Code 首问、A/B 多实例、行权限、撤销、卸载保留与规则更新通过；当前 **S5／PASS WITH GAP**，详见[当前 S5 跑次](../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-13-s5-rebuild/report.md)。S5 不要求客户部署、公开下载站或整包 Release Gate。
