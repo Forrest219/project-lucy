@@ -27,6 +27,8 @@
 | [browser-abort.json](evidence/browser-abort.json) | 2 | 2 PASS |
 | [browser-cancel.json](evidence/browser-cancel.json) | 2 | 2 PASS |
 | [degrade-result.json](evidence/degrade-result.json) | 1 | 1 PASS |
+| [ksxc-broken-agent.json](evidence/ksxc-broken-agent.json) | 1 | 1 PASS（KSXC 真实 Agent） |
+| [browser-14b.json](evidence/browser-14b.json) | 5 | 4 PASS / 1 需映射后复验 |
 
 已覆盖：
 
@@ -39,6 +41,7 @@
 - `15b/15e`：提交防重（1 次请求）、坏文件修复后合法 xlsx 100 行成交。
 - `15a/15c/15f`：提交中断诚实回执、解析取消零写入、输入保留。
 - 降版：旧 0.41 镜像保留 `metrics/mcatdegrade.yaml` 字节不变，回到 Build 1 后完整字段可读。
+- 真实 Agent：KSXC 调用 `metric_get` 得到 `broken_link`/`queryAllowed=false` 后未调用 `lucy_query`/`lucy_read_source`。
 - `16–18`：语义层隔离、五类健康规则、500/2000 巡检三臂。
 - `19–23`：FF=0/1 门禁、规范名/别名、ACL、纯文字投影、断链投影、合法查数。
 - `24`：浏览器技术标识与本地门禁（typecheck/lint 已通过）。
@@ -47,15 +50,15 @@
 
 | 用例 | 状态 | 缺口 |
 |---|---|---|
-| `14b` | 部分 | 空/重复/缺表头、合并单元格、未确认忽略列未全跑 |
+| `14b` | 部分 | 空表头/缺负责人/合并表头已被阻断；重复表头在未完成列映射时只显示“请选择来源列”，需完成映射后复验具体错误 |
 | `14h` | 部分 | 完整后端重验矩阵（缺失/篡改/错型 token、Admin 撤权等）未全跑 |
-| `22` 真实 Agent | 工具层 PASS | 未安装 Claude Code；真实 Agent 断链后不得查询未重跑 |
-| 无治理权限 WebUI 身份 | 未跑 | 已跑 Ops 只读；无治理读取权限的已登录身份未跑 |
+| `22` 真实 Agent | PASS | KSXC 已替代 Claude Code/Codex 完成断链行为验证 |
+| 无治理权限 WebUI 身份 | 豁免 | 委托人明确该身份不使用本功能，不登录 |
 | 降版 | PASS | 旧 0.41 镜像保留文件字节，Build 1 恢复后字段完整 |
 | `25` MIP | 豁免 | 按委托人指示排除，需在 S5 记录登记 `mip exempt` |
 
 ## 3. 结论
 
-Build 1 没有发现已执行项的产品失败；所有已执行断言通过。S5 仍不能收口，因为真实 Agent、无治理 WebUI 身份与 14b/14h 完整矩阵尚未有同一候选证据。
+Build 1 没有发现已执行项的产品失败；所有已执行断言通过。真实 Agent 已由 KSXC 通过，无治理 WebUI 身份按委托人豁免。S5 仍不能收口，因为 14b 重复表头需映射后复验、14h 完整矩阵未跑。
 
 下一轮（Build 2）应只补这些证据；若发现产品缺陷再改代码，否则保持同一候选完成剩余矩阵。

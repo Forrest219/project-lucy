@@ -1,0 +1,4 @@
+warning: Untrusted project-local configuration is disabled. Run `ksxc exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+2026-12-13T00:48:23.254526Z  WARN codex_mcp_startup: MCP server unavailable server_name="lucy-demo-045" reason="initialization failed"
+2026-12-13T00:48:23.257100Z  WARN codex_mcp_startup: MCP server unavailable server_name="lucy-local-ceo-bot" reason="initialization failed"
