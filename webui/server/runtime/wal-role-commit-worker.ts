@@ -30,8 +30,18 @@ type LookupMessage = { type: "lookup"; id: number; operationId: string };
 type CloseMessage = { type: "close" };
 type Incoming = CallbackResult | InitMessage | SubmitMessage | ReplayMessage | LookupMessage | CloseMessage;
 
-if (!parentPort) throw new Error("wal-role-commit-worker requires a parent port");
-const port = parentPort;
+type WorkerPort = {
+  postMessage(message: unknown): void;
+  on(event: "message", handler: (message: Incoming) => void): void;
+};
+const port: WorkerPort = parentPort ?? {
+  postMessage: (message) => {
+    process.send?.(message);
+  },
+  on: (_event, handler) => {
+    process.on("message", handler as (message: unknown) => void);
+  }
+};
 const LOG_PATH = "/data/lucy/.ktx-ui/wal-worker.log";
 function log(message: string): void {
   // Best-effort diagnostics only; never blocks the worker.

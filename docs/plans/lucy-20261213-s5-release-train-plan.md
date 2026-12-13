@@ -126,3 +126,10 @@
 - 结果：**worker 路径打通**。`wal-worker.log` 见 `boot → init → ready → submit start → submit done`；HWS-01 **PASS**（保存含 `t_03200`、已还原、16/16 展示读 200、MCP 22/22）。
 - 保存后 60s 哨兵：`event_loop_max=1,078.985ms`（仍 >1000ms）、`p99=316.408ms`（>250ms）；剩余阻塞在预览编译（`compileRoles 77–477ms`）而非提交。
 - 下一步：优化预览编译（非 row-policy 角色用 raw selector 合成 sourceRefs，避免全量编译 / 跨请求 memo），再跑最后一次重建 #3 与哨兵。剩余 Docker 重建 **1 次**。
+
+### 5.5 批次 A 通过（干净哨兵）
+
+- 已改：`compileCandidateRoles` 对 `row_access: all` 且无 template/prefix 的角色直接合成 `sourceRefs`，不再走完整编译；主进程读服务 + fork writer 生效。
+- HWS-01：**PASS**（保存含 `t_03200`、已还原、16/16 展示读 200、MCP 22/22）；worker 日志 `submit start → submit done`。
+- 保存后 60s 干净哨兵：**PASS**，`event_loop_max=362.807ms`、`p99=50.135ms`、零 HTTP 错误、零替换。
+- 批次 A／B 门禁达成；下一步用最后一次重建 **#3** 固化干净候选，再跑 HWS-01 正式复验与 HWS-02／03、Tier 2、AWL。

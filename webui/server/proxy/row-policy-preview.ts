@@ -1141,6 +1141,13 @@ export async function compileCandidateRoles(
   }
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
+    const synthesized = synthesizeAllGrantSourceRefs(
+      candidate.roles?.[id] as { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined
+    );
+    if (synthesized) {
+      compiledRoles.set(id, { sourceRefs: synthesized });
+      continue;
+    }
     const { compiled, sourceRefs } = await compileRoleForPreview(id, context, roleCompileMemo, candidate, catalogPhase);
     if (!compiled.ok) {
       compiledRoles.set(id, { error: compiled.reason });
@@ -1161,6 +1168,42 @@ export async function compileCandidateRoles(
     compiledRoles.set(id, { sourceRefs });
   }
   return compiledRoles;
+}
+
+/**
+ * The impact surface only needs per-source row grants. A Role whose selectors
+ * are all `row_access: all` (and carry no template/prefix) grants exactly
+ * `{kind:"all"}` for each declared name; compiling it through the full runtime
+ * path repeats the 2,800-name walk for no additional information. Synthesize
+ * those refs; anything that can narrow (scoped / row_policy / prefix /
+ * catalog_bound / legacy tables) still goes through the compiler.
+ */
+function synthesizeAllGrantSourceRefs(
+  role: { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined
+): CapabilitySourceRef[] | undefined {
+  const allow = role?.allow;
+  if (!allow) return undefined;
+  if (allow.source_scope === "catalog_bound") return undefined;
+  if (Array.isArray(allow.tables)) return undefined;
+  const selectors = allow.tableSelectors ?? [];
+  if (selectors.some((selector) =>
+    selector.row_access === "scoped" ||
+    selector.row_policy !== undefined ||
+    (typeof selector.prefix === "string" && selector.prefix.trim().length > 0)
+  )) return undefined;
+  const refs: CapabilitySourceRef[] = [];
+  for (const selector of selectors) {
+    for (const name of selector.names ?? []) {
+      refs.push({
+        connectionId: selector.connection ?? "",
+        sourceName: name,
+        schema: selector.schema,
+        physicalTable: name,
+        rowGrant: { kind: "all" }
+      });
+    }
+  }
+  return refs;
 }
 
 /**

@@ -5,7 +5,7 @@
  * data-plane activation callbacks. A worker crash/timeout is surfaced as a
  * retryable failure; the durable idempotency key re-drives replay.
  */
-import { Worker } from "node:worker_threads";
+import { fork } from "node:child_process";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
 import type {
   WalOperationLookup,
@@ -33,9 +33,13 @@ export function createWalRoleCommitWorkerClient(input: {
   dataPlane: WalDataPlaneActivation;
   analyzeNarrowing: (input: { before: unknown; after: unknown }) => Promise<unknown>;
 }): WalRoleCommitWorkerClient {
-  // Worker execArgv rejects V8 heap flags; only the TS loader is needed.
-  const execArgv = ["--import", "tsx"];
-  const worker = new Worker(new URL("./wal-role-commit-worker.ts", import.meta.url), { execArgv });
+  // A dedicated child process, not a worker thread: native better-sqlite3
+  // addons are safest in their own process, and a crash cannot take the
+  // control plane down with it.
+  const worker = fork(new URL("./wal-role-commit-worker.ts", import.meta.url).pathname, [], {
+    execArgv: ["--import", "tsx"],
+    stdio: ["ignore", "inherit", "inherit", "ipc"]
+  });
   let nextId = 1;
   let closed = false;
   const pending = new Map<number, Pending>();
@@ -62,8 +66,8 @@ export function createWalRoleCommitWorkerClient(input: {
     if (message.type === "callback") {
       console.error(`[wal-worker-client] callback ${message.name}`);
       void handleCallback(message.name, message.payload)
-        .then((value) => worker.postMessage({ type: "callbackResult", id: message.id, value }))
-        .catch((error) => worker.postMessage({ type: "callbackResult", id: message.id, error: String(error) }));
+        .then((value) => worker.send({ type: "callbackResult", id: message.id, value }))
+        .catch((error) => worker.send({ type: "callbackResult", id: message.id, error: String(error) }));
       return;
     }
     const entry = pending.get(message.id);
@@ -118,11 +122,11 @@ export function createWalRoleCommitWorkerClient(input: {
         reject(new Error("wal_role_commit_worker_timeout"));
       }, timeoutMs);
       pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer });
-      worker.postMessage({ ...message, id });
+      worker.send({ ...message, id });
     });
   }
 
-  worker.postMessage({ type: "init", projectRoot: input.projectRoot });
+  worker.send({ type: "init", projectRoot: input.projectRoot });
 
   return {
     submit: (authorization, operation) => request<WalWriteOutcome>({ type: "submit", authorization, operation }),
@@ -132,8 +136,8 @@ export function createWalRoleCommitWorkerClient(input: {
       if (closed) return;
       closed = true;
       failAll(new Error("wal_role_commit_worker_closed"));
-      worker.postMessage({ type: "close" });
-      void worker.terminate();
+      worker.send({ type: "close" });
+      worker.kill();
     }
   };
 }
