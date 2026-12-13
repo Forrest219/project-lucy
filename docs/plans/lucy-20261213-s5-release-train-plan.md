@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B 收口，C 部分失败，D 进行中；整体约 **75%**（宽松口径 81%） |
+| 状态 | **执行中**｜A／B 收口，C 部分失败，D 进行中；整体约 **77%**（宽松口径 82%） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -287,3 +287,11 @@
 - 产品修复：`wal-role-commit-worker-client.ts` 此前忽略 `id=0` 的 init error，导致 worker 初始化失败要等 **60s** 超时；现改为立即 reject `ready`，与 close／exit 语义一致。
 - 门禁：14 个 WAL／row-policy 测试文件 **141 项全过**；`tsc --noEmit` 退出 0。
 - 判定：批次 A 门禁**闭合**；不改变 HWS-01 哨兵单点越线的 FINDING，也不改变「不主张可上线」。
+
+### 5.23 REQ-0260 缺陷 B 实现：启动预热 source map（2026-12-14）
+
+- 根因：`previewRolePermissionsForAdmin`／`buildAdminPermissionContext` 未传 `sourceMap` 时直接 `buildSourceMapFromDisk`，绕过 `loadSourceMap` 的 60s TTL 缓存；宽角色（5,000 表）每次预览全量 glob＋解析 8,000 个 `_schema/*.yaml`。
+- 修复：新增 `warmPreviewSourceMap()`（`webui/server/proxy/acl.ts`），在 `startServer` 的 `warmAuditDatabases` 之后、`app.listen` 之前跑一次全量构建；不改 preview 的 freshness 语义。
+- 单测：`cold-start-slices.test.ts` 新增 1 项，8 项全过；`tsc --noEmit` 退出 0。提交 `627eb384`。
+- 待验证：AWL-08 前台 preview／save 各 ≤2,000ms 必须在**第 4 次镜像重建后的候选**上复跑；当前预算 3/3 已用尽，本项**不得据此写 PASS**。
+- 剩余阻塞（全部需要新授权）：缺陷 A 产品侧未改（WAL 侧已缓解 AWL-07）、缺陷 C 注入能力缺失（AWL-10B BLOCKED）、AWL-10C／10D／11 NOT RUN、HWS-02 语义差异待裁决、HWS-07 需可写栈。
