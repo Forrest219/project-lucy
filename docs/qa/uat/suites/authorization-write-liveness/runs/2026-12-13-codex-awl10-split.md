@@ -1,0 +1,38 @@
+# 2026-12-13 AWL-10 真假死分段（PASS WITH GAP / 部分 BLOCKED）
+
+| 元数据 | 内容 |
+|---|---|
+| 跑次类型 | **AWL-10A PASS（复用 AWL-05）；10B BLOCKED；10C／10D NOT RUN** |
+| 候选 | `project-lucy:s5-clean` @ `d185e3557fb28857ae36546e89cd6f0c2fa9d992`（`gitDirty=false`） |
+| 环境 | `lucy-w1a-scale`；`target-3m`；split＋WAL；**2C／4Gi** |
+| 复用证据 | [AWL-05 假死](2026-12-13-codex-awl05-fake-death.md) |
+
+## 分臂判定
+
+| 臂 | 场景 | 判定 | 证据 |
+|---|---|---|---|
+| **AWL-10A** | 主循环假死（`SIGSTOP` control-plane） | **PASS WITH GAP** | 父监管 10,000ms 检测 → `KILL` → 新 PID 1099 → `/health=200`；KTX PID 230 保持 |
+| **AWL-10B** | 健康 200 但整站业务停滞 | **BLOCKED** | 缺「health 200 可调度 + 三通道无进展」的受控注入能力；不得用 `SIGSTOP` 冒充 |
+| **AWL-10C** | 长写有实际进展（>3 采样间隔） | **NOT RUN** | 需可观察真实编译切片推进 |
+| **AWL-10D** | 正常等槽与空闲（反向对照） | **NOT RUN** | 需构造等槽／空闲的独立采样 |
+
+## AWL-10A 实测（复用）
+
+| 判据 | 实测 |
+|---|---|
+| 父监管独立检测 | `KILL lucy-control-plane pid=740 after 10000ms without exit` |
+| TERM／KILL | SIGKILL |
+| 旧进程退出 | PID 740 退出 |
+| 新进程就绪 | PID 1099，`/health=200` |
+| 健康 KTX 身份 | `ktx-daemon` PID 230 未变 |
+| 恢复后合法请求 | 200 |
+
+## GAP
+
+- AWL-10B 的「health 200 + 三通道无进展」注入能力缺失，对应臂 BLOCKED。
+- AWL-10C／10D 的长写进展与等槽／空闲反向对照未跑。
+- 统一 T0、12 秒确认停滞、恢复后「原合法 MCP 事实行／关键页面／无重复提交／下一笔保存生效」未逐项取证。
+
+## 备注
+
+- 本跑次不改变 AWL-10B 的 BLOCKED 结论，也不以 AWL-10A 的代表性证据主张整个 AWL-10 通过。
