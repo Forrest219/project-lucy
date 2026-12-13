@@ -466,9 +466,11 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
         tools: ["lucy_query"]
       }
     };
+    // REQ-0260 HWS-02 — the digest binds THIS Role's candidate, not the whole
+    // document, so an unrelated Role's concurrent write cannot invalidate it.
     const expectedCandidateDigest = computeCandidateDigest({
-      ...currentConfig,
-      roles: { ...(currentConfig.roles as Record<string, unknown>), east_role: draftRole }
+      roleId: "east_role",
+      role: draftRole
     });
 
     const outcome = await previewRowPolicyDraft({

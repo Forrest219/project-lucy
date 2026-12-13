@@ -564,9 +564,9 @@ describe("REQ-0172 B-2 verifyRowPolicyPreviewConfirmation integration", () => {
     const snapshot = buildProvenSnapshot();
     const token = encodeAuthorityProof(snapshot);
     // candidateDigest of empty overlay on emptyConfig — compute via verify's path
-    // by using a confirmation whose candidateDigest matches computeCandidateDigest(emptyConfig).
+    // by using a confirmation whose candidateDigest matches computeCandidateDigest({ roleId: "role-x", role: null }).
     const { computeCandidateDigest } = await import("../config-digest.js");
-    const candidateDigest = computeCandidateDigest(emptyConfig);
+    const candidateDigest = computeCandidateDigest({ roleId: "role-x", role: null });
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({ candidateDigest, baseAccessVersion: "v1" }),
@@ -589,7 +589,7 @@ describe("REQ-0172 B-2 verifyRowPolicyPreviewConfirmation integration", () => {
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({
-        candidateDigest: (await import("../config-digest.js")).computeCandidateDigest(emptyConfig),
+        candidateDigest: (await import("../config-digest.js")).computeCandidateDigest({ roleId: "role-x", role: null }),
         baseAccessVersion: "v1",
         basePolicyVersion: "will-mismatch-unless-strict-builds-same"
       }),
@@ -607,7 +607,7 @@ describe("REQ-0172 B-2 verifyRowPolicyPreviewConfirmation integration", () => {
   it("null / blank authorityProof never green-lights fast path even with a proven composite", async () => {
     const snapshot = buildProvenSnapshot();
     const { computeCandidateDigest } = await import("../config-digest.js");
-    const candidateDigest = computeCandidateDigest(emptyConfig);
+    const candidateDigest = computeCandidateDigest({ roleId: "role-x", role: null });
     for (const authorityProof of [null, undefined, "", "   "] as const) {
       const result = await verifyRowPolicyPreviewConfirmation({
         roleId: "role-x",
@@ -630,7 +630,7 @@ describe("REQ-0172 B-2 verifyRowPolicyPreviewConfirmation integration", () => {
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({
-        candidateDigest: computeCandidateDigest(emptyConfig),
+        candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
         baseAccessVersion: "v1"
       }),
       baseConfig: emptyConfig,
@@ -753,7 +753,7 @@ describe("REQ-0172 B-2 managed mint wiring", () => {
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({
-        candidateDigest: computeCandidateDigest(emptyConfig),
+        candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
         baseAccessVersion: "v1"
       }),
       baseConfig: emptyConfig,
@@ -803,7 +803,7 @@ describe("REQ-0172 B-2 managed mint wiring", () => {
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({
-        candidateDigest: computeCandidateDigest(emptyConfig),
+        candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
         baseAccessVersion: "v1"
       }),
       baseConfig: emptyConfig,
@@ -847,7 +847,7 @@ describe("REQ-0172 B-2 managed mint wiring", () => {
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({
-        candidateDigest: computeCandidateDigest(emptyConfig),
+        candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
         baseAccessVersion: "v1"
       }),
       baseConfig: emptyConfig,
@@ -1136,7 +1136,7 @@ describe("REQ-0172 B-2 protected immutable fixture · production mint→confirm"
       const verify = await verifyRowPolicyPreviewConfirmation({
         roleId: "role-x",
         confirmation: confirmation({
-          candidateDigest: computeCandidateDigest(emptyConfig),
+          candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
           baseAccessVersion: "v1"
         }),
         baseConfig: emptyConfig,
@@ -1205,7 +1205,7 @@ describe("REQ-0172 B-2 protected immutable fixture · production mint→confirm"
       const result = await verifyRowPolicyPreviewConfirmation({
         roleId: "role-x",
         confirmation: confirmation({
-          candidateDigest: computeCandidateDigest(emptyConfig),
+          candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
           baseAccessVersion: "v1"
         }),
         baseConfig: emptyConfig,
@@ -1255,7 +1255,7 @@ describe("REQ-0172 B-2 protected immutable fixture · production mint→confirm"
     const result = await verifyRowPolicyPreviewConfirmation({
       roleId: "role-x",
       confirmation: confirmation({
-        candidateDigest: computeCandidateDigest(emptyConfig),
+        candidateDigest: computeCandidateDigest({ roleId: "role-x", role: null }),
         baseAccessVersion: "v1"
       }),
       baseConfig: emptyConfig,

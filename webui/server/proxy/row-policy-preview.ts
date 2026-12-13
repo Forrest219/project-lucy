@@ -332,7 +332,7 @@ export interface RowPolicyPreviewTableOutcome {
 
 export interface RowPolicyPreviewOutcome {
   ok: boolean;
-  /** Digest of the in-memory candidate the preview was computed from. */
+  /** REQ-0260 HWS-02 — digest of THIS Role's candidate (not the whole document). */
   candidateDigest: string;
   /** The policy version the preview was based on; a changed baseline needs a fresh preview. */
   basePolicyVersion: string;
@@ -1003,7 +1003,13 @@ export async function buildRowPolicyPreviewSession(params: {
   }
 
   const digestStarted = performance.now();
-  const candidateDigest = computeCandidateDigest(candidate);
+  // REQ-0260 HWS-02 — bind the confirmation to THIS Role's candidate, not the
+  // whole access document; a concurrent write to an UNRELATED Role must not
+  // change this digest. `compileInputsDigest` / `impactDigest` cover the rest.
+  const candidateDigest = computeCandidateDigest({
+    roleId,
+    role: removeRole ? null : (role ?? candidate.roles?.[roleId] ?? null)
+  });
   const impactDigest = digestImpact(impact);
   const compileInputsDigest = digestCompileInputs({
     sourceMapVersion: context.sourceMapVersion,
@@ -2210,7 +2216,10 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
               }
             }
           : baseConfig;
-      const candidateDigest = computeCandidateDigest(candidate);
+      const candidateDigest = computeCandidateDigest({
+        roleId,
+        role: removeRole ? null : (role ?? candidate.roles?.[roleId] ?? null)
+      });
       if (candidateDigest !== parsed.candidateDigest) {
         return {
           ok: false,
@@ -2281,18 +2290,14 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
     };
   }
 
-  // 4) The runtime policy input baseline.
+  // 4) REQ-0260 HWS-02 — the runtime policy version is a GLOBAL digest of the
+  //    whole access document; a concurrent write to an UNRELATED Role must not
+  //    invalidate this confirmation. Keep the drift as a diagnostic; the
+  //    strict recompute digests below remain the fence.
   if (session.basePolicyVersion !== parsed.basePolicyVersion) {
-    return {
-      ok: false,
-      reason: "baseline_changed",
-      message: describeRowPolicyPreviewRejection("baseline_changed"),
-      detail: {
-        expectedBasePolicyVersion: parsed.basePolicyVersion,
-        actualBasePolicyVersion: session.basePolicyVersion
-      },
-      session
-    };
+    console.warn(
+      `[row-policy-preview] policy version drift role=${roleId} previewed=${parsed.basePolicyVersion} now=${session.basePolicyVersion}; strict recompute decides`
+    );
   }
 
   if (session.compileInputsDigest !== parsed.compileInputsDigest) {
