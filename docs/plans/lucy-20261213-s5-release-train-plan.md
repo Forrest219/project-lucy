@@ -197,3 +197,12 @@
 - 写窗 502／503／504 = 0／0／0；保存 200、sourceCount 2,800→2,801、还原 200。
 - GAP：未按「准备／受理／策略切换」三阶段细分计时；「新权限未提前生效」未单独验证；健康探针与浏览器前台未逐项记录。
 - 判定：AWL-03 **PASS WITH GAP**。
+
+### 5.12 AWL-04 编译去重与切片（2026-12-13）
+
+- 5 个并发相同 `preview-row-policy`：**5/5 200**，wall 3,541ms（p50 3,266ms／max 3,540ms）。
+- `compileRole` 共 **23** 次，`compileMs` 最大 **1,173ms**，服务端 `eventLoopP99Ms` 稳定 **190ms**。
+- `OOMKilled=false`、`RestartCount=0`；宽角色可保存（HWS-01 已证）。
+- 切片预算常量 `COMPILE_SLICE_MAX_MS=100`；当前日志只有总 `compileMs` 与 `eventLoopP99Ms`，缺逐切片 `elapsedMs`，无法直接证明「单切片 ≤100ms」。
+- GAP：三阶段（内部 selector／源扫描／主体合并）未分列计时；未做多轮 GC 对照；未验证预算超限回收。
+- 判定：AWL-04 **PASS WITH GAP**。
