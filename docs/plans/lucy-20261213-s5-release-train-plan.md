@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B 收口，C 部分失败，D 进行中；整体约 **86%**（HWS-02 并发语义修复后） |
+| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **91%**（HWS-02 三路重叠写 PASS 后） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -316,3 +316,10 @@
   - `OOMKilled=false`、`ktx-daemon` 零重启。
 - 判定：**2 笔重叠写均 200 达成**（SC-02 主判据）；SC-02 还要求「第 3 笔超队写**立即** 409」，当前 3 笔都排队成功，需要 **save 级**（而非 fence 级）的排队上限——这是后续架构项，不改变本次并发语义修复结论。
 - 测试：`row-policy-authority-generation` 32 项、`row-policy-product-entry` 全过；`tsc` 退出 0。
+
+### 5.26 HWS-02 三路重叠写 PASS（2026-12-14）
+
+- 2C／4Gi、`LUCY_PUBLISH_MAX_WAITERS=1`：`uat_role_wide_3k` 200／8,510ms、`_b` 200／11,949ms、`_c` 409 `ACCESS_WRITE_BUSY`／4,255ms → 重试 200；`OOMKilled=false`、`ktx-daemon` 零重启。
+- 驱动脚本判据修正：SC-02 的「第 3 笔**超队**写」是逻辑概念（超过队列容量），不是特定请求；3 笔 PATCH 到达顺序由 `dryRun + preview` 耗时决定。改为「恰好 1 笔 409 `ACCESS_WRITE_BUSY`，其余 2 笔 200，超队笔重试 200」。
+- 判定：**HWS-02 PASS**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws02-overlap-pass.md)）。批次 C 的一票否决解除（HWS-02 PASS、HWS-03 PASS WITH FINDING、Tier 2 PASS WITH FINDING）。
+- 剩余：HWS 整套仍有 HWS-07 BLOCKED（可写栈）与 HWS-05 的 event-loop FINDING；AWL-10B／C／D／11 未收口；REQ-0260 代码需第 4 次镜像重建固化。
