@@ -63,6 +63,12 @@ export function createWalRoleCommitWorkerClient(input: {
       readyResolve?.();
       return;
     }
+    // `init` failures are reported with id 0 (see worker.ts). Fail the ready
+    // handshake fast instead of leaving every request to hit the 60s timeout.
+    if (message.type === "error" && message.id === 0) {
+      readyReject?.(new Error(message.error ?? "wal_role_commit_worker_init_failed"));
+      return;
+    }
     if (message.type === "callback") {
       console.error(`[wal-worker-client] callback ${message.name}`);
       void handleCallback(message.name, message.payload)

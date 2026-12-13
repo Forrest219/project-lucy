@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 发布推进 Plan／**v1.0** |
+| 文档类型 / 版本 | 发布推进 Plan／**v1.1** |
 | 日期 | 2026-12-13 |
 | 委托人 | xingchen |
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
-| 当前阶段 | HWS S3／AWL S4；HWS-01 PASS WITH WAIVER，保存后 `event_loop_max=1,462ms` 未闭合 |
-| 状态 | **执行中**｜批次 A 待开线；W0 已提交 |
+| 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
+| 状态 | **执行中**｜A／B 收口，C 部分失败，D 进行中；整体约 **75%**（宽松口径 81%） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -275,3 +275,15 @@
 - 修复：WAL `roles.spec` 更新到 5,000 张并同步 `access_config_digest`；创建 `uat_agent_wide_5k` + Token；查询改为 `dimensions[].field` + `measures: ["count(t_00001.c0)"]`。
 - 实测：撤权前 **200**、撤权 **200**（5,000→4,999）、撤权后 **`table_forbidden: t_00001`**、恢复 **200**（4,999→5,000）、恢复后 **200**。零副作用。
 - 判定：AWL-07 **PASS**。
+
+### 5.22 批次 A 门禁补齐：worker RPC 单测（2026-12-14）
+
+- 缺口：批次 A §2 要求「worker 单测（submit／replay／lookup、回调、超时、崩溃重放）」，此前只有 fork 集成证据，无独立单测。
+- 新增 `webui/server/runtime/wal-role-commit-worker-client.test.ts`（真实 fork 子进程＋真实私有 SQLite）：
+  - `commits through the worker, replays idempotently, and reports the exact receipt`：`submit` → `committed`＋精确 receipt；同 operationId 同摘要 → `replayed`；`lookup` 已提交／`unknown` 两态；`replay` 回执。
+  - `routes the full guard lifecycle back to the main process`：收窄 guard 经 IPC 回主进程，`installGuard`／`activatePolicy`／`confirmCutoff`／`reconcileGuard` 各 1 次。
+  - `rejects in-flight and post-close requests instead of hanging`：close 时在途请求与后续请求均被拒绝，不悬挂。
+  - `fails the ready handshake fast when the worker cannot open the authority`：init 打不开 authority 时快速失败。
+- 产品修复：`wal-role-commit-worker-client.ts` 此前忽略 `id=0` 的 init error，导致 worker 初始化失败要等 **60s** 超时；现改为立即 reject `ready`，与 close／exit 语义一致。
+- 门禁：14 个 WAL／row-policy 测试文件 **141 项全过**；`tsc --noEmit` 退出 0。
+- 判定：批次 A 门禁**闭合**；不改变 HWS-01 哨兵单点越线的 FINDING，也不改变「不主张可上线」。
