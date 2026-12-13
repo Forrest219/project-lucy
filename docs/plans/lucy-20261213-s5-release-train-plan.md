@@ -211,3 +211,9 @@
 
 - **AWL-02**（复用 HWS-02 同候选证据）：三笔同域重叠写 1×200、1×`ROW_POLICY_PREVIEW_REQUIRED`（`baseline_changed`）、1×`ACCESS_WRITE_BUSY`（`retryAfterSeconds=5`、`admitted=false`、`holder=null`）；失败笔重新预览＋重试均 **200**，还原 200，零副作用、零 OOM。判定 **PASS WITH GAP**（「两笔均 200」需重试；`batch_import`、legacy／RACS、Role／Agent 创建及复制、429 对照未跑）。
 - **AWL-06**：规模档业务查询零 503 —— HWS-01 398/398＋20/20、HWS-03 单表搜索 200、AWL-01 48/48 列表、AWL-03 10/10 MCP、Tier 2 20/20；503 仅限 admission pause 下的 `/api/branding` 与 `/api/admin/ui-usage/page-view`，属预先指定的安全失败关闭。判定 **PASS**。
+
+### 5.14 Tier 3 水位核查（2026-12-13）
+
+- `uat_role_wide_5k` 的 `sourceCount=5,000`，但 `check:target-10k` 实测大量 FAIL：连接 2（<12）、启用表 15（<3,200）、RDS 200（0）、宽 Role 缺失、容器 CPU／内存未限制。
+- 当前 MySQL 仅 seed 到 `t_03200`（3,200 张）；`uat_role_wide_5k` 的 `t_03201`／`t_03202` 等指向不存在的表，MCP 编译返回「语义模型未完成或校验失败」。
+- 结论：**Tier 3 未具备**。HWS-06（万表冷启）与 HWS-07（2,000–5,000 批量启用）需先灌 `target-10k` 数据（约 30–40 分钟）后另跑；不得以当前 3,200 表主张 Tier 3 通过。
