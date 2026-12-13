@@ -289,7 +289,11 @@ async function resolveCatalogReuseForRolePatch(
 ): Promise<{ reuse: RoleCatalogReuse; toolOnly: boolean; reusedCommittedCatalog: boolean }> {
   const toolOnly = isToolOnlyRoleChange(before, after);
   if (strictBaseConfig) {
-    const { sourceMap, enabledTables } = await buildAdminPermissionContext(strictBaseConfig as never);
+    // REQ-0260 缺陷 B：复用启动预热（warmPreviewSourceMap）填好的 source map，
+    // 行级策略 PATCH 的 strictBaseConfig 分支不再全量重建（8,000 表冷盘 ~2.2s）。
+    const { sourceMap, enabledTables } = await buildAdminPermissionContext(strictBaseConfig as never, {
+      sourceMap: await loadSourceMapSnapshot()
+    });
     return { reuse: { sourceMap, enabledTables }, toolOnly, reusedCommittedCatalog: false };
   }
   const committed = toolOnly && !hasPendingDisplayWrite(["C"]) ? getVerifiedCommittedSourceMap() : null;
