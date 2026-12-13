@@ -73,6 +73,23 @@
 - 尝试重启 `ktx-daemon`／`lucy-mcp-proxy` 与容器，`lucy_query` 仍只认 `t_03200`。
 - 结论：`EffectivePolicySnapshot.byUserId` 缓存了旧代次的 `RoleResolutionResult`（`permissions.sources` 仅 `t_03200`），且 split 模式下没有可用的写入口触发 `commitSplitReadOnlyPolicy` 重建。这是 **policy runtime 快照未随 access.yaml 更新失效**的产品缺陷。
 
+### 第六轮：WAL 权威快照
+
+- WAL 权威文件：`/data/lucy/.ktx-ui/acl-preparation.v1.json`（1,466,893 B，`format=lucy-acl-preparation-v1`，`accessVersion=wal-75-6c2c0034…`）。
+- `payload` 为 base64 编码的自定义二进制（解码后 1,100,005 B，格式标记 `ac-p0-cls-1`），不是明文 JSON。
+- 解码后的 payload 中**找不到** `uat_role_wide_5k`，`t_0XXXX` 引用数为 **0**。
+- 结论：WAL 权威快照与 `access.yaml`（wide_5k 3,200 表）**不一致**。split 模式下 `commitSplitReadOnlyPolicy` 以 WAL 快照为权威，因此 `effectivePermissions` 只看到 `t_03200`。
+- 修复点：`webui/server/runtime/split-wal-write-runtime.ts` 的 WAL 提交／序列化路径，需保证 `acl-preparation.v1.json` 的 payload 包含完整的 `access.yaml` 角色定义（含 3,200 表 selector）。
+
+### 第七轮：最终根因（夹具数据）
+
+- 直接解析 `/data/lucy/webui/config/access.yaml`：`uat_role_wide_5k` 的 `tableSelectors` 为 **100 scoped（`t_00001`–`t_00100`）＋ 4,900 all（`t_00101`–`t_05000`）＝ 5,000 张**。
+- MySQL `uat_scale_mysql` 只有 **3,201** 张（`t_00001`–`t_03200`＋`w_1000`）。
+- `t_03201`–`t_05000` 共 **1,800 张不存在**，编译时全部失败，只有 `t_03200`（最后一个存在的表）被当作可用来源。
+- 之前 admin API 显示的 3,200 是清理后的内存状态；容器重启从模板／WAL 恢复回 5,000 表定义。
+- **结论：这是夹具数据问题，不是产品 bug**。wide_5k 的 selector 引用了 1,800 张不存在的表。
+- 修复：把 `uat_role_wide_5k` 的 `tableSelectors` 裁剪到 `t_00001`–`t_03200`（3,200 张），并同步修改模板源（`LUCY_TEMPLATE_ROOT` 或 `/data/lucy/webui/config/access.yaml` 的持久化副本），避免重启后恢复 5,000 表。
+
 ## 未跑
 
 - 撤权后的 `policy_scope_unverified`、在途响应截断、同主体未收窄范围继续成交、较新撤权继续有效、重启恢复。
