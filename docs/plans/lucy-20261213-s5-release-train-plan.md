@@ -8,7 +8,7 @@
 | 目标 | 把 HWS／AWL 从当前 `FAIL／BLOCKED` 推进到各自 S5；完成距离可发版还差的 4 个任务 |
 | 授权 | 委托人 2026-12-13 明确授权：可优化或新建 Spec 及实现代码；允许 **3 次 Docker 重建**；按批次有序执行 |
 | 当前阶段 | HWS S3／AWL S4；批次 A 门禁闭合（worker 单测＋tsc），HWS-01／哨兵为 PASS WITH FINDING |
-| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **91%**（HWS-02 三路重叠写 PASS 后） |
+| 状态 | **执行中**｜A／B／C 收口，D 进行中；整体约 **92%**（REQ-0260 两个测试缺陷转绿后） |
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
@@ -328,6 +328,12 @@
 
 - `row-policy-preview.ts` 的 compile-inputs 循环按 `(connection, schema)` 去重 catalog 读取（同一 `_schema` 文件只读一次），`fieldCatalogReads` 从「每表一次」降为「每文件一次」。
 - 更新 5 处过时断言（`row-policy-patch-window.test.ts` 3 处、`row-policy-preview.test.ts` 2 处），提交 `c3db9607`。
-- 剩余 2 个失败为**独立既有缺陷**，与 REQ-0260 无关，已单列：
-  1. `requestedOnly` 物理别名解析：`asked={schema:"Fin", name:"fin.fin_ledger"}` 时 `display.ok=false`，`displayRequestScope` 未产生 miss（`failure=undefined`），需继续定位 `previewSessionTables` 的 outcome；
-  2. 跨 schema 同名表的 `agent_primary` 归属：`impact.agentIds` 缺持有 `primary_fin_role` 的 Agent。
+- 当时剩余 2 个失败已单列；§5.28 证明二者同属 REQ-0260 角色级归属面。
+
+### 5.28 REQ-0260 缺陷 1／2 修复：impact 归属与别名解析（2026-12-14，PASS）
+
+- **缺陷 1（别名解析）**：`synthesizeAllGrantSourceRefs` 用声明名（`fin.fin_ledger`）作 `sourceName`，runtime 键是 `fin_ledger`，导致 `requestedOnly` 与 impact 表面都 miss。改为经 `lookupSourceMapEntry` 解析到 runtime 键；`roleMayGrantAnyAffected` 的保守相关性过滤同样解析别名。
+- **缺陷 2（Agent 归属）**：`computeCompleteImpact` 的 Agent 归属只认 `changedRoleIds` 编译出的角色；`agent_dual` 同时持有 `primary_fin_role` 时，impact 表集含 `primary/fin/ledger`，但 `primary_fin_role` 从未编译，`agent_primary` 因此静默掉出 `impact.agentIds`。
+- **修复**：抽出 `collectAffectedGrantTables`（changed Role 授予 + 持有它的 Agent 经其它 Role 可达的表），impact 表面与候选编译相关性过滤共用同一次展开，二者不再可能对「哪些角色参与」产生分歧。
+- **测试**：`row-policy-preview`／`row-policy-patch-window`／`row-policy-product-entry` **44/44**；22 个 row-policy／WAL 文件 **275/275**；`tsc --noEmit` 退出 0；pre-commit 全绿。提交 `8dd6423e`。
+- **判定**：测试基线**转绿**（此前 42/44 的 2 个失败全部关闭）。不改变 HWS-01 哨兵单点越线 FINDING，不改变 HWS-07／AWL-10B 的 BLOCKED。
