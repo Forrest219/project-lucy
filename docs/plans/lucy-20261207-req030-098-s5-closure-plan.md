@@ -2,19 +2,30 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.7（2026-12-13 UAT 瘦身修订；对应 Spec v1.4.1） |
+| 文档类型 / 版本 | 执行编排 Plan / v0.8（2026-12-13 UAT 复盘重开设计；对应 Spec v1.5-draft） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
-| 状态 | S4.2｜v1.4.1 正式跑次 **FAIL**（2026-12-13）。产品侧已修复 server instructions 截断导致的规则不可见（前移＋压缩至 1.45 KB，[C1b] 274B、[C6] 1268B），SC-08 33/33 通过，`initialize` `ΔP95=-2.03ms`；正式 live 13 题仍因 `lucy_query` 首尝试失败／重试、02E 片段代替正文、03 依赖误选、04 有效订单误算、06b／06e 规则词缺失判 FAIL。证据见 [跑次报告](../qa/uat/suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md) 与 `inbox/uat-ctx-default-2026-12-13/analysis/`。 |
-| 阶段 | S4.2 |
-| 授权边界 | 2026-12-12 委托人明确授权「实现落地」；2026-12-13 委托人进一步授权按 5–30 分钟轻量标准对本条 UAT 瘦身并提交。下文正式运行步骤不表示本轮已执行 UAT。本文件只编排已有授权范围内的测程／夹具补齐与正式 UAT 执行顺序。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③，`adaac083`）；正式 `UAT-CTX-DEFAULT-*` 的解锁条件＝历史 P0 工程出口＋当前 Spec §3.1／cases R0 的单验证原生 MCP 宿主、配置隔离与已修判定器版本／输入契约核验，不再要求 REQ-030-096 候选 A 的封存回执。2026-12-13 瘦身决议（委托人授权）：① 环境改为隔离 Docker `lean`＋`seed-context-default.mjs`，不再绑定 `target-3m`；② 必做宿主改为单验证原生 MCP 宿主（默认 `kscc`，第二宿主如 `ksxc` 可选）；③ PERF 改为协议层 `initialize` A/B ≥10 次（P95 增量 ≤50ms）＋`01/05` 各 ≥3 次零上下文稳定性（≤120s）＋`02/03/04` 各 ≥3 次 C6 限量效率（≤120s）＋`06` 受控故障（≤120s）；④ MIX 从本条 S5 必做出口豁免退场（判定器保留 opt-in）。 |
+| 状态 | S1｜v1.5-draft（2026-12-13 UAT 复盘后重开设计）。两次正式跑次（kscc 1.3.8／`glm-5.3-flash`；Kimi Code 2.8.1／`kimi-code/kimi-for-coding`）均 FAIL；规则可见性已修复（`[C1b]` 274B、`[C6]` 1268B，SC-08 33/33，`initialize` `ΔP95=-2.03ms`），但首尝试查询纪律、C6 去重与零非原生旁路仍不满足。05（服务端口径）稳定通过，02–04（模型自主检索）反复失败，据此退回 S1 重开设计。证据见 [跑次报告](../qa/uat/suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md) 与 `inbox/uat-ctx-default-2026-12-13/analysis/req030-098-spec-design-retrospective.md`。 |
+| 阶段 | S1 |
+| 授权边界 | 2026-12-12 委托人明确授权「实现落地」；2026-12-13 委托人进一步授权按 5–30 分钟轻量标准对本条 UAT 瘦身并提交；同日授权结合 UAT 结论优化 Spec 套件并退回草稿（v1.5-draft／S1）。**本版未获开发授权**；下文正式运行步骤仅描述重开设计后的执行顺序，不表示本轮已执行 UAT。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③，`adaac083`）。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
-| 合同 | [Spec v1.4.1](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–08 · [实施 Plan v1.3.1](lucy-20261123-default-business-context-adoption-plan.md) · [UAT 用例](../qa/uat/suites/context-content/cases.md#默认使用业务上下文) · [夹具](../qa/uat/suites/context-content/fixtures.md#默认使用业务上下文夹具) |
-| 出口 | SC-01–08 全部通过并落盘跑次、精简 PERF 证据与注入快照后，登记 [INDEX](../qa/uat/INDEX.md#默认使用业务上下文) 并推进 `S5`；锁仓前仍不绿则按 [处置单 §7.3](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) 写明去向 |
+| 合同 | [Spec v1.5-draft](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–08 · [实施 Plan v1.3.1](lucy-20261123-default-business-context-adoption-plan.md) · [UAT 用例](../qa/uat/suites/context-content/cases.md#默认使用业务上下文) · [夹具](../qa/uat/suites/context-content/fixtures.md#默认使用业务上下文夹具) |
+| 出口 | 服务端确定性解析（必做）＋宿主能力门禁通过后，才可登记 [INDEX](../qa/uat/INDEX.md#默认使用业务上下文) 并推进 `S5`；宿主能力不足记 BLOCKED，不以换宿主冒充通过 |
 | 不主张 | ≠ UAT PASS；≠ 功能合同收口；≠ 可上线；≠ 改变 0.40 准入纪律（波次 1 全绿前不给非核心发新运行代码授权） |
 
 ## 目标
 
 在同一冻结构建上以 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` 开关构造 A（关闭）／B（开启）对照，在隔离 Docker `lean` 栈与单验证原生 MCP 宿主（默认 `kscc`，第二宿主可选）上于 **5–30 分钟（约 25–35 次 LLM 调用）**内完成 live、归因对照与精简 PERF，使 SC-01–08 全部取得可复算的落盘证据；将实测结果登记测试台，再按证据推进 Spec 至 `S5` 并同步已有状态镜像。
+
+## v1.5 复盘修订（2026-12-13）
+
+两次正式跑次证伪「模型自主检索」主路径：kscc 截断约 2KB；Kimi Code 能读正文但首尝试查询失败、重复检索、走 Bash 旁路。05（口径写入语义度量）稳定通过，02–04（模型自主检索）反复失败。修订：
+
+1. **主路径改为服务端确定性解析**：语义度量描述／工具结果直接提供适用口径与规程；模型检索降为 fallback。
+2. **验收拆组**：SC-01–06 拆为「服务端解析（必做）」与「宿主采纳（逐宿主 BLOCKED）」；SC-07／08 保留。
+3. **新增宿主能力 R0 门禁**：instructions 预算、首尝试纪律、零 Bash／HTTP 旁路、单依赖 ≤1 查／1 读。
+4. **查询参数工效学另立需求**：本 Plan 不再以换宿主作为推进手段。
+
+阶段退回 `S1`（草案），未获开发授权。
 
 ## 当前执行缺口与已修实现（2026-12-12，未执行新跑次）
 
@@ -106,17 +117,17 @@
 | 步 | 动作 | 对应 SC | 出口 |
 |---|---|---|---|
 | P1-1 | 同一干净构建、同一镜像摘要；A＝开关关闭、B＝开启，冻结两侧模型、身份、夹具及测程／判定器哈希 | — | 单一构建指针＋A/B 两份运行参数 |
-| P1-2 | `UAT-CTX-DEFAULT-R0`：在隔离 Docker **`lean`** 栈上运行 `seed-context-default.mjs` 与独立 SQL 7/2/3、比值 1.5；Wiki／Skill published；主验证原生 MCP 宿主（默认 `kscc`，第二宿主可选）显式模型、仅目标 server、仓库外空 cwd 与防知识旁路；已修判定器版本／输入契约核验 | R0 | 全门禁 PASS；前置缺失记受影响项 BLOCKED，已有产品失败保留 |
-| P1-3 | SC-01 归因对照：同宿主、同模型、同原生 MCP，仅切开关；分别断言动态与 fallback 两种实际注入响应，在 A/B 两侧跑 `02/03/04` 输出自然问句口径／规程采纳率前后对照 | SC-01 | 两份注入快照＋采纳率表 |
-| P1-4 | 主验证宿主 live `01–06`：在 B 侧跑 `01`、`02`、`02E`、`03`、`03E`、`04`、`04E`、`05`、`06a–06e`；逐题新进程新 session，关联「查找→正文读→`lucy_query`→答复」 | SC-02–06 | 逐题判定与五态兜底全绿 |
+| P1-2 | `UAT-CTX-DEFAULT-R0`：`lean` 栈＋`seed-context-default.mjs`＋独立 SQL 7/2/3、比值 1.5；**宿主能力门禁**（instructions 预算、首尝试纪律、零 Bash 旁路、单依赖 ≤1 查/1 读）；已修判定器版本／输入契约核验 | R0 | 全门禁 PASS；宿主能力不足记 BLOCKED，已有产品失败保留 |
+| P1-3 | SC-01 **服务端确定性解析**：语义度量描述／工具结果直接提供口径；同宿主、同模型、仅切开关，分别断言动态与 fallback 注入响应 | SC-01 | 两份注入快照＋服务端解析回执 |
+| P1-4 | **服务端解析（必做）**：`01–06` 在模型不主动检索时取得口径／规程并答对；**宿主采纳（逐宿主）**：`02/03/04` 与 `02E/03E/04E` 的模型检索按 BLOCKED／信息项登记 | SC-02–06 | 服务端解析全绿；宿主能力门禁记录 |
 | P1-5 | `UAT-CTX-DEFAULT-PERF`（精简，<10 分钟）：协议层 `initialize` A/B 各 ≥10 次纯 MCP 握手（零 LLM 消耗，`P95(B) <= P95(A) + 50ms`）；B 侧 `01/05` 各 ≥3 次首尝试（100% 正确、零上下文调用、≤120s）；`02/03/04` 各 ≥3 次首尝试（100% 正确、C6 每依赖 ≤1 查/1 读、≤120s）；`06` 受控正文读失败在 ≤120s 内正确交付部分结果。MIX 已于 2026-12-13 豁免退场（判定器保留 opt-in） | SC-07 | 握手增量、主路径零开销与依赖效率全部达标 |
 | P1-6 | `judge` 复算＋`runs/*-ctx-default.md`＋INDEX 默认组登记＋S5 收口记录＋按序清理回执（Wiki→Skill→Agent→角色→Source→合成数据） | 全 SC | `S5` |
 
-**P1 出口**：SC-01–08 全绿 → 登记 INDEX 并推进 `S5`；必做实测 FAIL → 依治理规则登记 `S4.2`；缺证／宿主前置 BLOCKED → 保持 `S4.1`。修复后回对应前置与受影响分项复验，本轮不改阶段或测试台现值。
+**P1 出口**：服务端解析（必做）＋宿主能力门禁全绿 → 登记 INDEX 并推进 `S5`；服务端解析 FAIL → 依治理规则登记 `S4.2`；宿主能力不足 → 记 BLOCKED，不产生 FAIL 噪声。修复后回对应前置与受影响分项复验。
 
 ## P2：锁仓前仍不绿的去向
 
-按 [处置单 §7.3](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) 四选一（复测 PASS → `S5`；代码缺陷 → `S4.2`＋修复计划；来不及 → 写明去向如 `S5.defer` 或改挂 0.45；不做 → `S5.wont`），不得无记录滑入下一列车。
+按 [处置单 §7.3](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) 四选一（复测 PASS → `S5`；**设计缺陷 → 退回 `S1` 重开设计（本版）**；来不及 → 写明去向如 `S5.defer` 或改挂 0.45；不做 → `S5.wont`），不得无记录滑入下一列车。
 
 ## 验收
 

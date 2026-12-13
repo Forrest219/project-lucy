@@ -13,6 +13,7 @@
 - [企业Agent数据消费采集底座 Spec](specs/lucy-20261212-question-cost-capture-foundation-spec.md)：REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Plan](plans/lucy-20261212-question-cost-capture-foundation-plan.md)；[报告问题映射](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)。
 
 - [分区明细三线优化总Plan](plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)：本次授权并行实施，统一镜像升级与运行复验后置。产品[REQ-0255 Spec](specs/lucy-20261212-plain-detail-source-routing-spec.md)，作者[REQ-0256 Spec](specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md)，[续轮交接](reviews/2026-12-12-h42-optimization-round2.md)分列15来源物化、四视图物理资格、语义归因及待补证（[首轮历史](reviews/2026-12-12-three-track-remediation-handoff.md)保留），[测试台](qa/uat/suites/partition-detail-three-track/suite.md)当前NOT RUN。
+- [REQ-0263 schema 前缀钉选字段引用](specs/lucy-20261213-schema-prefixed-field-reference-spec.md)：承接发布 checklist FE-07／HH42-G05，S4.1 工程实现与定向单测完成，FE-07 真实 MCP 验收待统一镜像 UAT。
 
 - [Lucy 接入 Skill 与首次问数体验 Spec](specs/lucy-20261212-lucy-connect-skill-onboarding-spec.md)：REQ-0254，S4.1 实现及CR已完成，待验；v0.42.0 升级目标；已执行授权修复、Claude Code协作及隔离Docker／两宿主复验；106项工程测试通过，完整UAT BLOCKED。[Plan](plans/lucy-20261212-lucy-connect-skill-onboarding-plan.md) · [UAT](qa/uat/suites/lucy-connect-skill-onboarding/suite.md)。
 

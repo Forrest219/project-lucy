@@ -19,6 +19,14 @@
 | HH42-G03 原来源取全无配置 | 语义资产＋夹具：四固定视图物理资格（`fixed-views.mjs` apply `PHYSICAL_VIEWS_QUALIFIED`）＋候选 frozen config＋REQ-0255 续轮同 Catalog 路由 | API-04/05/07/13/19/20 六任务 `complete=true`，累计行数 6003／12004／205／14／8458／15254 与独立 oracle 全量多重集精确一致；API-04 双身份抽验通过 |
 | HH42-G05 三段字段引用被拒 | REQ-0263（本轮新登记＋实现） | FE-07 原参数 `app.app_user_tail_dau_new_i_d.*` 钉选请求返回 50 行，无 GROUP BY；短名路径同结果 |
 
+## 统一 47＋20 复验结果（2026-12-13 候选实测）
+
+完整 47 题矩阵在 fix11q-rc1 上执行（[matrix-final-fix11q.json](evidence/2026-12-13-h42-fix11q-rc1/matrix-final-fix11q.json)）：
+**67/67 臂 PASS**（47 interactive + 20 integration，无 FAIL、无 BLOCKED）。
+六个取全任务双身份 12/12 臂 COMPLETE 且 multiset-match（[fetch-final-fix11q.json](evidence/2026-12-13-h42-fix11q-rc1/fetch-final-fix11q.json)）。
+
+已知残余：重启续取臂（RG42-11 补充证据）在 h42 固定视图上首次执行发现 multiset 差异（synthetic-10 vs null 互换），需定位 frozen ordinal cursor 行为；RG42-05–09 DQC 代表性与 RG42-10/13 专用负控夹具仍按前述限制另行闭合。
+
 ## 逐题结果（2026-12-13 候选实测）
 
 | 题号 | 结果 | 关键证据 |

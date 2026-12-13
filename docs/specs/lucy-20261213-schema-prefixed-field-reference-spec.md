@@ -11,6 +11,13 @@
 | 测试台 | [Hive 套件](../qa/uat/suites/hive-partition-upgrade/suite.md)（FE-07 原题保留）；验收在统一镜像升级后的真实纯 MCP 上执行 |
 | 证据基线 | [47 题矩阵](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/case-matrix.md) FE-07 FAIL；[11 题三维归因](../reviews/2026-12-13-v042-remaining-11-questions-three-gap-analysis.md) |
 
+## 闭口层级
+
+- 层级：功能合同
+- 本条承诺：`schema.table.column` 钉选式字段引用在 ACL 通过后规范化为 `table.column`，FE-07 原参数真实 MCP 可完成；不扩授权面、不改字段可见性。
+- 本条出口：SC-01–04 定向单测与后续统一镜像真实纯 MCP 验收。
+- 不在本条出口：三段以上（catalog 前缀）扩展、普通 MySQL 等额外引擎的原始明细支持、完整作者工具包、客户升级。
+
 ## 问题与最小变更
 
 FE-07 原请求以 `app.app_user_tail_dau_new_i_d.dt` 钉选 schema 前缀，命中 `field_reference_format_unsupported` 显式拒绝；短名派生请求可完成但不得回填原请求成功。现有 `qualifiedDetailFieldHint` 已能解析 schema 前缀并给出建议，说明解析素材存在，缺的是受控改写。
