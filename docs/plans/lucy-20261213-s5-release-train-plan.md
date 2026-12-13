@@ -235,3 +235,11 @@
 - 还原 **200**，回到 2,800。
 - GAP：同 ID **同摘要**重放、`request_in_flight`／`durable:false`、`terminal_pending`／`RACS_OPERATION_IN_PROGRESS` 三阶段、异账号与重启前后对照未跑。
 - 判定：AWL-09 **PASS WITH GAP**。
+
+### 5.17 AWL-05 真假死臂（2026-12-13）
+
+- 对 `lucy-control-plane`（PID 740）发 `SIGSTOP`：父监管在 **10,000ms** 检测无退出并 `KILL`，重启为新 PID **1099**。
+- 恢复后 `/health=200`；健康 `ktx-daemon` PID **230** 未变（身份保持）。
+- 替换耗时 33,259ms（检测 10s＋重启就绪）。
+- GAP：重复故障耗尽限额、冷却窗口、跨 WebUI 更替持久、正常规模写不引起替换、编译阈值诊断（<8 用户）、AWL-10 健康 200 业务停滞臂未测。
+- 判定：AWL-05 **PASS WITH GAP**。
