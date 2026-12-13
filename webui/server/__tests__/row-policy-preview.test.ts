@@ -1144,7 +1144,9 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
     expect(drifted.ok).toBe(false);
     expect(drifted.reason).toBe("candidate_mismatch");
 
-    // A stale baseline keeps the exact baseline diagnostic.
+    // REQ-0260 HWS-02 — a stale GLOBAL baseline from an UNRELATED Role does
+    // not invalidate this confirmation: the strict recompute above (compile
+    // inputs / impact / candidate digests) is the real fence.
     const staleBaseline = await preview.verifyRowPolicyPreviewConfirmation({
       roleId: "west_role",
       role: draftWest,
@@ -1152,8 +1154,7 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
       baseConfig: freshConfig,
       baseAccessVersion: "not-the-current-version"
     });
-    expect(staleBaseline.ok).toBe(false);
-    expect(staleBaseline.reason).toBe("baseline_changed");
+    expect(staleBaseline.ok).toBe(true);
   });
 
   it("per-Agent semantics stay independent: disabled / unsatisfiable denial / absent Role", async () => {

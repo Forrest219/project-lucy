@@ -497,7 +497,10 @@ describe("V13 — save rejections happen before any config write or row-policy i
   });
 
   it("baseline_changed", async () => {
-    const { app, before, intents, confirmation } = await previewSouth();
+    const { app, confirmation } = await previewSouth();
+    // REQ-0260 HWS-02 — a global access-version bump from an UNRELATED Role
+    // must NOT invalidate this confirmation: the strict recompute (compile
+    // inputs / impact / candidate digests) is the real fence and is unchanged.
     const res = await request(app.server)
       .patch("/api/admin/roles/west_role")
       .send({
@@ -505,10 +508,8 @@ describe("V13 — save rejections happen before any config write or row-policy i
         patch: { allow: allowFor("South") },
         rowPolicyConfirmation: { ...confirmation, baseAccessVersion: "stale-baseline" }
       })
-      .expect(409);
-    expect(res.body.error.detail.reason).toBe("baseline_changed");
-    expect(await accessText()).toBe(before);
-    expect(intentCalls()).toBe(intents);
+      .expect(200);
+    expect(res.body.ok).toBe(true);
   });
 
   it("compile_inputs_changed", async () => {

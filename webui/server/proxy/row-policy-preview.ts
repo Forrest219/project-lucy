@@ -2154,17 +2154,20 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
     };
   }
 
-  // 1) The access baseline must still be the one the preview was taken against.
+  // 1) REQ-0260 HWS-02 — the global `baseAccessVersion` must NOT invalidate
+  //    this confirmation on its own. A concurrent write to an UNRELATED Role
+  //    bumps the global version; the preview was taken against this Role's
+  //    inputs, not the whole document. The strict recompute below
+  //    (`compileInputsDigest` / `impactDigest` / `candidateDigest`) is the
+  //    real safety fence: it covers this Role's source map, enabled tables,
+  //    schema manifest, overlay and catalog capability (NOT other Roles).
+  //    Keep the drift as a diagnostic only; any change that actually affects
+  //    this Role still rejects with `compile_inputs_changed` /
+  //    `impact_changed` / `candidate_mismatch`.
   if (baseAccessVersion !== parsed.baseAccessVersion) {
-    return {
-      ok: false,
-      reason: "baseline_changed",
-      message: describeRowPolicyPreviewRejection("baseline_changed"),
-      detail: {
-        expectedBaseAccessVersion: parsed.baseAccessVersion,
-        actualBaseAccessVersion: baseAccessVersion
-      }
-    };
+    console.warn(
+      `[row-policy-preview] baseline drift role=${roleId} previewed=${parsed.baseAccessVersion} now=${baseAccessVersion}; strict recompute decides`
+    );
   }
 
   // 1b) REQ-0172 B-2 — optional fast path via confirmExactCurrentProof.
