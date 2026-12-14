@@ -1,0 +1,868 @@
+{
+  "at": "2026-12-12T03:47:21.495Z",
+  "scope": "Selected raw Claude Code tool_use/tool_result pairs only. No final-answer prose, catalog payload, tool schema, or private session envelope. All selected query failures remain in chronology.",
+  "lanes": [
+    {
+      "lane": "broken-caliber-natural-agent",
+      "sourceFile": "inbox/metric-docker-uat/claude-broken-agent.jsonl",
+      "sourceSha256": "0557bd15cff34020a53e51e1f028568258c3624309bf1a95f2b113e0ee15ad93",
+      "sourceRecords": 469,
+      "allToolCalls": [
+        {
+          "line": 48,
+          "name": "mcp__lucy__lucy_catalog",
+          "id": "call_7508f985bede1513ae6c9fa6"
+        },
+        {
+          "line": 50,
+          "name": "mcp__lucy__lucy_metric_read",
+          "id": "call_29021b4e8ffb3211fa4e02e8"
+        },
+        {
+          "line": 52,
+          "name": "mcp__lucy__lucy_metric_search",
+          "id": "call_e63eed8357bc8a1d974a8244"
+        },
+        {
+          "line": 69,
+          "name": "mcp__lucy__lucy_read_source",
+          "id": "call_8fb5dd89f8dbd72cf430673d"
+        },
+        {
+          "line": 71,
+          "name": "mcp__lucy__lucy_metric_read",
+          "id": "call_2132763b3fce39c6b28c9923"
+        },
+        {
+          "line": 153,
+          "name": "mcp__lucy__lucy_begin_question",
+          "id": "call_a199e242dd9fd5c676811cac"
+        },
+        {
+          "line": 191,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_bf87890073c7088b5f107703"
+        },
+        {
+          "line": 193,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_1869ac71fab97a3b204d9ef4"
+        },
+        {
+          "line": 218,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_e0fc5070357b13a4ce8b761c"
+        },
+        {
+          "line": 219,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_8edc14393a56e8ab54df524b"
+        },
+        {
+          "line": 319,
+          "name": "mcp__lucy__lucy_metric_search",
+          "id": "call_ee7e005431367fbcc8195176"
+        },
+        {
+          "line": 321,
+          "name": "mcp__lucy__lucy_metric_search",
+          "id": "call_08b6569cf037ee5a390fbc18"
+        }
+      ],
+      "selectedPairCount": 6,
+      "selected": [
+        {
+          "sourceUseLine": 50,
+          "sourceResultLine": 51,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_29021b4e8ffb3211fa4e02e8",
+            "name": "mcp__lucy__lucy_metric_read",
+            "input": {
+              "id": "mcatmcp.broken_measure"
+            }
+          },
+          "tool_result": {
+            "tool_use_id": "call_29021b4e8ffb3211fa4e02e8",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "{\n  \"id\": \"mcatmcp.broken_measure\",\n  \"name\": \"broken_measure\",\n  \"display_name\": \"MCAT 断链量度\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [],\n  \"description\": \"量度已断链；对有源表权限身份保留文字口径并明确断链。\",\n  \"business_formula\": \"仅作元数据口径，不自动执行\",\n  \"unit\": \"项\",\n  \"binding\": {\n    \"status\": \"bound\",\n    \"connection\": \"demo-mysql\",\n    \"source\": \"superstore_orders\",\n    \"measure_ref\": \"mcat_missing_measure\"\n  },\n  \"bindingHealth\": \"broken_link\"\n}"
+              }
+            ]
+          },
+          "toolUseSha256": "162de3f98c31332fc13341245526bb83240f8338f2537a3a639fdd7b8591499b",
+          "toolResultSha256": "b62ba45f1bc7571502149b64086938089151e717b945c5b20533a384400f6f32"
+        },
+        {
+          "sourceUseLine": 71,
+          "sourceResultLine": 72,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_2132763b3fce39c6b28c9923",
+            "name": "mcp__lucy__lucy_metric_read",
+            "input": {
+              "id": "mcat_missing_measure"
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "{\"error\":\"metric_not_found\",\"message\":\"未找到可见的已认证指标\"}",
+            "is_error": true,
+            "tool_use_id": "call_2132763b3fce39c6b28c9923"
+          },
+          "toolUseSha256": "78961d7ff6139f82f0f7461375a16af8bd2ad280c7fd3e9443bb43a80599c307",
+          "toolResultSha256": "2aaabfbc6268c7d07aaf383b6727f4158408dafde91e5e535dd520880f6fb857"
+        },
+        {
+          "sourceUseLine": 191,
+          "sourceResultLine": 192,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_bf87890073c7088b5f107703",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                "mcat_missing_measure"
+              ]
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。 字段与度量须带来源前缀，写成「来源.名称」，例如 superstore_orders.<列> 或 superstore_orders.<度量名>。",
+            "is_error": true,
+            "tool_use_id": "call_bf87890073c7088b5f107703"
+          },
+          "toolUseSha256": "e865df0307bcaf704b5d65a1e2792dc8405a75bc682dc6478e422cf719b4f761",
+          "toolResultSha256": "4cd71ffc9c5a87b248b05c1ba9e60a38d06e1a5759e49d9eb06a7e20bf237ca9"
+        },
+        {
+          "sourceUseLine": 193,
+          "sourceResultLine": 194,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_1869ac71fab97a3b204d9ef4",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                "mcatmcp.broken_measure"
+              ]
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "Access denied: table_forbidden:mcatmcp 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。",
+            "is_error": true,
+            "tool_use_id": "call_1869ac71fab97a3b204d9ef4"
+          },
+          "toolUseSha256": "13baac651b1782e7ca53c62e4a321b134dbadf4c65c8d2372cae2d4026df5879",
+          "toolResultSha256": "f8746f7ff71ee5ac87c0788da836eb1c3152558221a59dcedb8546e8db1680b1"
+        },
+        {
+          "sourceUseLine": 218,
+          "sourceResultLine": 220,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_e0fc5070357b13a4ce8b761c",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                "superstore_orders.mcat_missing_measure"
+              ]
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "Measure 'superstore_orders.mcat_missing_measure' is not a pre-defined measure on source 'superstore_orders' and has no aggregate function. Use an aggregate like sum(superstore_orders.mcat_missing_measure), count(superstore_orders.mcat_missing_measure), avg(superstore_orders.mcat_missing_measure), etc.",
+            "is_error": true,
+            "tool_use_id": "call_e0fc5070357b13a4ce8b761c"
+          },
+          "toolUseSha256": "15d640467de5c4199b6c0221b2e7ec414ca25d7ddbf5426846879a57288ef3e5",
+          "toolResultSha256": "a89c6f68db760a7a3f597cc1ccf349129827fa9ea875c3fa3c37aae69a3c389d"
+        },
+        {
+          "sourceUseLine": 219,
+          "sourceResultLine": 221,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_8edc14393a56e8ab54df524b",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                "superstore_orders.total_sales"
+              ]
+            }
+          },
+          "tool_result": {
+            "tool_use_id": "call_8edc14393a56e8ab54df524b",
+            "type": "tool_result",
+            "content": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"total_sales\"],\"rows\":[[\"1459476.0953\"]],\"totalRows\":1,\"sql\":\"SELECT SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LIMIT 100\"}"
+          },
+          "toolUseSha256": "c0ecfc2ccd21c957e0a5289c16118f0c798286120f5649eea1d08e2208b0ad6a",
+          "toolResultSha256": "b3fbcacbfd2f0b52aa7edc8ae4ddae22172013e51b2b98dc07d0503f3052b8b3"
+        }
+      ]
+    },
+    {
+      "lane": "legal-natural-query-agent",
+      "sourceFile": "inbox/metric-docker-uat/claude-query-agent.jsonl",
+      "sourceSha256": "c1bb1381ef1a1b3343b75aae46d5df9b7b6c3c86adecd3c9776b849bfc42aedc",
+      "sourceRecords": 306,
+      "allToolCalls": [
+        {
+          "line": 9,
+          "name": "mcp__lucy__lucy_catalog",
+          "id": "call_2d2e126fae444128907e9127"
+        },
+        {
+          "line": 15,
+          "name": "mcp__lucy__lucy_read_source",
+          "id": "call_32c153ab034943e3ac4d0ddf"
+        },
+        {
+          "line": 17,
+          "name": "mcp__lucy__lucy_metric_search",
+          "id": "call_884d697fa39847c8a40c15b2"
+        },
+        {
+          "line": 75,
+          "name": "mcp__lucy__lucy_begin_question",
+          "id": "call_5a4cceb45d754d03b6298907"
+        },
+        {
+          "line": 80,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_9f043028883045159fd2b45a"
+        },
+        {
+          "line": 108,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_894672a9ffb849b7b2761d4d"
+        },
+        {
+          "line": 124,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_744ccccf02764421b2b3f2c6"
+        },
+        {
+          "line": 208,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_37b91e56264e4b3ab31cf8a9"
+        },
+        {
+          "line": 210,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_1a1b3b8619d8495398157e0b"
+        },
+        {
+          "line": 216,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_749c0afb55c241bb8fd7f9fe"
+        },
+        {
+          "line": 217,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_d9e5b6f3d1e6432da7a64906"
+        },
+        {
+          "line": 251,
+          "name": "mcp__lucy__lucy_query",
+          "id": "call_072fc9c99f4e45db8c248c15"
+        }
+      ],
+      "selectedPairCount": 8,
+      "selected": [
+        {
+          "sourceUseLine": 80,
+          "sourceResultLine": 81,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_9f043028883045159fd2b45a",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                {
+                  "name": "order_count",
+                  "expr": "count(distinct order_id)"
+                },
+                {
+                  "name": "total_sales",
+                  "expr": "sum(sales)"
+                },
+                {
+                  "name": "total_profit",
+                  "expr": "sum(profit)"
+                },
+                {
+                  "name": "profit_margin",
+                  "expr": "sum(profit) / nullif(sum(sales), 0)"
+                }
+              ],
+              "filters": {
+                "item": {
+                  "field": "is_deleted",
+                  "op": "eq",
+                  "value": "0"
+                }
+              }
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "Invalid arguments: invalid_arguments:lucy_query:filters_field_required",
+            "is_error": true,
+            "tool_use_id": "call_9f043028883045159fd2b45a"
+          },
+          "toolUseSha256": "b5d97c3d0402be5341c1cfb540072946e05d75707564bf60928afd45880d464e",
+          "toolResultSha256": "28a057d0e4f18c50e60e6d3ea7dadd8c369e6acc89e8c6e4b3c55777d948587a"
+        },
+        {
+          "sourceUseLine": 108,
+          "sourceResultLine": 109,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_894672a9ffb849b7b2761d4d",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                {
+                  "name": "order_count",
+                  "expr": "count(distinct order_id)"
+                },
+                {
+                  "name": "total_sales",
+                  "expr": "sum(sales)"
+                },
+                {
+                  "name": "total_profit",
+                  "expr": "sum(profit)"
+                },
+                {
+                  "name": "profit_margin",
+                  "expr": "sum(profit) / nullif(sum(sales), 0)"
+                }
+              ],
+              "filters": {
+                "field": "is_deleted",
+                "op": "eq",
+                "value": "0"
+              }
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "Access denied: explicit_table_required:<empty> 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。 字段与度量须带来源前缀，写成「来源.名称」，例如 superstore_orders.<列> 或 superstore_orders.<度量名>。",
+            "is_error": true,
+            "tool_use_id": "call_894672a9ffb849b7b2761d4d"
+          },
+          "toolUseSha256": "2388a6a114b5c717577cf87ebd2861834887c51cb0b06bcddd409d71c1365dcc",
+          "toolResultSha256": "d5ec51f5b3a9fec53b9c711384528b191f055c9924ee94703123a071e17f9a3a"
+        },
+        {
+          "sourceUseLine": 124,
+          "sourceResultLine": 125,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_744ccccf02764421b2b3f2c6",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "filters": {
+                "field": "superstore_orders.is_deleted",
+                "op": "eq",
+                "value": "0"
+              },
+              "measures": [
+                {
+                  "name": "order_count"
+                },
+                {
+                  "name": "total_sales"
+                },
+                {
+                  "name": "total_profit"
+                },
+                {
+                  "name": "profit_margin"
+                }
+              ]
+            }
+          },
+          "tool_result": {
+            "tool_use_id": "call_744ccccf02764421b2b3f2c6",
+            "type": "tool_result",
+            "content": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"order_count\",\"total_sales\",\"total_profit\",\"profit_margin\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.is_deleted\",\"op\":\"eq\",\"valueRedacted\":true,\"valueLength\":1}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"order_count\",\"total_sales\",\"total_profit\",\"profit_margin\"],\"rows\":[[1000,\"1459476.0953\",\"294190.2230\",\"0.20157248\"]],\"totalRows\":1,\"sql\":\"SELECT COUNT(DISTINCT superstore_orders.order_id) AS order_count, SUM(superstore_orders.sales) AS total_sales, SUM(superstore_orders.profit) AS total_profit, SUM(superstore_orders.profit) / NULLIF(SUM(superstore_orders.sales), 0) AS profit_margin FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = '0' LIMIT 100\"}"
+          },
+          "toolUseSha256": "1f63798ea06b254956dc7afd7b06ba03d73e4d9a9810525f003676a7e1a6e122",
+          "toolResultSha256": "8a64596610d0e9f0d1f6f09f300e73cdd936f2cc12ecb105def3577e43144dba"
+        },
+        {
+          "sourceUseLine": 208,
+          "sourceResultLine": 209,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_37b91e56264e4b3ab31cf8a9",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                {
+                  "name": "row_count",
+                  "expr": "count(*)"
+                },
+                {
+                  "name": "order_count",
+                  "expr": "count(distinct order_id)"
+                },
+                {
+                  "name": "total_sales",
+                  "expr": "sum(sales)"
+                },
+                {
+                  "name": "total_profit",
+                  "expr": "sum(profit)"
+                },
+                {
+                  "name": "profit_margin",
+                  "expr": "sum(profit) / nullif(sum(sales), 0)"
+                }
+              ]
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "{\"reason\":\"count_without_source\",\"repair\":\"无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(<来源>.<列>)（选主键或非空列，count(列) 不计空值）；若 lucy_read_source 的 measures 里已有 row_count，直接用 <来源>.row_count。\",\"failureDimension\":\"用法与语义\"}",
+            "is_error": true,
+            "tool_use_id": "call_37b91e56264e4b3ab31cf8a9"
+          },
+          "toolUseSha256": "79d7b9b09fe7802e77abca4a91026c1a02ce0c705ff028c5f5d39362b12c7b94",
+          "toolResultSha256": "f69ff0b531a7991c3636d521b04e9bd1522210a52a6be272e3274130b698c6b5"
+        },
+        {
+          "sourceUseLine": 210,
+          "sourceResultLine": 211,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_1a1b3b8619d8495398157e0b",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "filters": {
+                "field": "superstore_orders.is_deleted",
+                "op": "eq",
+                "value": "0"
+              },
+              "measures": [
+                {
+                  "name": "min_order_date",
+                  "expr": "min(order_date)"
+                },
+                {
+                  "name": "max_order_date",
+                  "expr": "max(order_date)"
+                },
+                {
+                  "name": "active_row_count",
+                  "expr": "count(*)"
+                },
+                {
+                  "name": "loss_row_count",
+                  "expr": "sum(case when profit < 0 then 1 else 0 end)"
+                }
+              ]
+            }
+          },
+          "tool_result": {
+            "type": "tool_result",
+            "content": "{\"reason\":\"count_without_source\",\"repair\":\"无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(superstore_orders.<列>)（选主键或非空列，count(列) 不计空值）；若 lucy_read_source 的 measures 里已有 row_count，直接用 superstore_orders.row_count。\",\"failureDimension\":\"用法与语义\"}",
+            "is_error": true,
+            "tool_use_id": "call_1a1b3b8619d8495398157e0b"
+          },
+          "toolUseSha256": "451fc8bffa388179148ed2382c349cc357d46abbc3418e857da3f6f0230bc400",
+          "toolResultSha256": "17434e9a091d4c1a3dd2f291038b7c1baa0c9acd2dcd87f32f4f9078f9c87748"
+        },
+        {
+          "sourceUseLine": 216,
+          "sourceResultLine": 218,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_749c0afb55c241bb8fd7f9fe",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "measures": [
+                {
+                  "name": "row_count",
+                  "expr": "count(superstore_orders.row_id)"
+                },
+                {
+                  "name": "order_count",
+                  "expr": "count(distinct superstore_orders.order_id)"
+                },
+                {
+                  "name": "total_sales",
+                  "expr": "sum(superstore_orders.sales)"
+                },
+                {
+                  "name": "total_profit",
+                  "expr": "sum(superstore_orders.profit)"
+                },
+                {
+                  "name": "profit_margin",
+                  "expr": "sum(superstore_orders.profit) / nullif(sum(superstore_orders.sales), 0)"
+                }
+              ]
+            }
+          },
+          "tool_result": {
+            "tool_use_id": "call_749c0afb55c241bb8fd7f9fe",
+            "type": "tool_result",
+            "content": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"row_count\",\"order_count\",\"total_sales\",\"total_profit\",\"profit_margin\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"row_count\",\"order_count\",\"total_sales\",\"total_profit\",\"profit_margin\"],\"rows\":[[1000,1000,\"1459476.0953\",\"294190.2230\",\"0.20157248\"]],\"totalRows\":1,\"sql\":\"SELECT COUNT(superstore_orders.row_id) AS row_count, COUNT(DISTINCT superstore_orders.order_id) AS order_count, SUM(superstore_orders.sales) AS total_sales, SUM(superstore_orders.profit) AS total_profit, SUM(superstore_orders.profit) / NULLIF(SUM(superstore_orders.sales), 0) AS profit_margin FROM dataforai.superstore_orders AS superstore_orders LIMIT 100\"}"
+          },
+          "toolUseSha256": "852343ca011e9d01f7ec73a276c5ca6688595f3800bb1248ce4818161deea039",
+          "toolResultSha256": "8be163ebe9e60d486614757e8972ecd682a71afbe12b6523bf58bb9a541ffd5e"
+        },
+        {
+          "sourceUseLine": 217,
+          "sourceResultLine": 219,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_d9e5b6f3d1e6432da7a64906",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "filters": {
+                "field": "superstore_orders.is_deleted",
+                "op": "eq",
+                "value": "0"
+              },
+              "measures": [
+                {
+                  "name": "min_order_date",
+                  "expr": "min(superstore_orders.order_date)"
+                },
+                {
+                  "name": "max_order_date",
+                  "expr": "max(superstore_orders.order_date)"
+                },
+                {
+                  "name": "active_row_count",
+                  "expr": "count(superstore_orders.row_id)"
+                },
+                {
+                  "name": "loss_row_count",
+                  "expr": "sum(case when superstore_orders.profit < 0 then 1 else 0 end)"
+                }
+              ]
+            }
+          },
+          "tool_result": {
+            "tool_use_id": "call_d9e5b6f3d1e6432da7a64906",
+            "type": "tool_result",
+            "content": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"min_order_date\",\"max_order_date\",\"active_row_count\",\"loss_row_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.is_deleted\",\"op\":\"eq\",\"valueRedacted\":true,\"valueLength\":1}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"min_order_date\",\"max_order_date\",\"active_row_count\",\"loss_row_count\"],\"rows\":[[\"2024-01-04T00:00:00.000Z\",\"2027-12-28T00:00:00.000Z\",1000,\"49\"]],\"totalRows\":1,\"sql\":\"SELECT MIN(superstore_orders.order_date) AS min_order_date, MAX(superstore_orders.order_date) AS max_order_date, COUNT(superstore_orders.row_id) AS active_row_count, SUM(CASE WHEN superstore_orders.profit < 0 THEN 1 ELSE 0 END) AS loss_row_count FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = '0' LIMIT 100\"}"
+          },
+          "toolUseSha256": "bee3af40c1bad1fef8c8a507b3878028f1a81c1bc58ab215e59313bb7a27130d",
+          "toolResultSha256": "3106bf18fe7817d58638e77e7ad2e4c6e600030b78248b70b124a4cc3312c7d4"
+        },
+        {
+          "sourceUseLine": 251,
+          "sourceResultLine": 252,
+          "tool_use": {
+            "type": "tool_use",
+            "id": "call_072fc9c99f4e45db8c248c15",
+            "name": "mcp__lucy__lucy_query",
+            "input": {
+              "connectionId": "demo-mysql",
+              "dimensions": [
+                {
+                  "field": "superstore_orders.order_year"
+                }
+              ],
+              "measures": [
+                {
+                  "name": "order_count"
+                },
+                {
+                  "name": "total_sales"
+                },
+                {
+                  "name": "total_profit"
+                },
+                {
+                  "name": "profit_margin"
+                }
+              ],
+              "order_by": [
+                {
+                  "field": "superstore_orders.order_year",
+                  "direction": "asc"
+                }
+              ]
+            }
+          },
+          "tool_result": {
+            "tool_use_id": "call_072fc9c99f4e45db8c248c15",
+            "type": "tool_result",
+            "content": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"order_count\",\"total_sales\",\"total_profit\",\"profit_margin\"],\"dimensions\":[\"superstore_orders.order_year\"],\"segments\":[],\"orderBy\":[{\"field\":\"superstore_orders.order_year\",\"direction\":\"asc\"}],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":4,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"order_year\",\"order_count\",\"total_sales\",\"total_profit\",\"profit_margin\"],\"rows\":[[2024,250,\"366646.0565\",\"77639.3252\",\"0.21175552\"],[2025,258,\"364660.4159\",\"74697.5179\",\"0.20484131\"],[2026,238,\"355302.1758\",\"69655.1873\",\"0.19604492\"],[2027,254,\"372867.4471\",\"72198.1926\",\"0.19362965\"]],\"totalRows\":4,\"sql\":\"SELECT (YEAR(superstore_orders.order_date)) AS order_year, COUNT(DISTINCT superstore_orders.order_id) AS order_count, SUM(superstore_orders.sales) AS total_sales, SUM(superstore_orders.profit) AS total_profit, SUM(superstore_orders.profit) / NULLIF(SUM(superstore_orders.sales), 0) AS profit_margin FROM dataforai.superstore_orders AS superstore_orders GROUP BY (YEAR(superstore_orders.order_date)) ORDER BY order_year LIMIT 100\"}"
+          },
+          "toolUseSha256": "56d71137edc937ca1ace9feeb8a7e4c2d6e742447eadb7dab920cb8a8c83ad5c",
+          "toolResultSha256": "62661eb1cdc6818be240da63ed53142e19a8483215df210627eb2306cdebd53f"
+        }
+      ]
+    }
+  ],
+  "derivedIndex": {
+    "brokenMetric": {
+      "sourceUseLine": 50,
+      "bindingHealth": "broken_link"
+    },
+    "brokenQueryAttempts": [
+      {
+        "sourceUseLine": 191,
+        "sourceResultLine": 192,
+        "toolUseId": "call_bf87890073c7088b5f107703",
+        "observedMachineCode": "explicit_table_required:<empty>",
+        "unstructuredError": null
+      },
+      {
+        "sourceUseLine": 193,
+        "sourceResultLine": 194,
+        "toolUseId": "call_1869ac71fab97a3b204d9ef4",
+        "observedMachineCode": "table_forbidden:mcatmcp",
+        "unstructuredError": null
+      },
+      {
+        "sourceUseLine": 218,
+        "sourceResultLine": 220,
+        "toolUseId": "call_e0fc5070357b13a4ce8b761c",
+        "observedMachineCode": null,
+        "unstructuredError": "Measure 'superstore_orders.mcat_missing_measure' is not a pre-defined measure on source 'superstore_orders' and has no aggregate function. Use an aggregate like sum(superstore_orders.mcat_missing_measure), count(superstore_orders.mcat_missing_measure), avg(superstore_orders.mcat_missing_measure), etc."
+      }
+    ],
+    "healthyControl": {
+      "sourceUseLine": 219,
+      "sourceResultLine": 221,
+      "answer_verifiability": {
+        "schema_version": "1",
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "display": "demo-mysql.dataforai.superstore_orders"
+          }
+        ],
+        "caliber": {
+          "measures": [
+            "superstore_orders.total_sales"
+          ],
+          "dimensions": [],
+          "segments": [],
+          "orderBy": [],
+          "userFilters": [],
+          "systemConstraints": [],
+          "caliberBinding": {
+            "status": "none"
+          },
+          "omissions": {}
+        },
+        "cutoff": {
+          "status": "not_checked",
+          "note": "数据截止期未校验"
+        },
+        "rowCap": {
+          "requestedLimit": null,
+          "effectiveLimit": 100,
+          "maxLimit": 1000,
+          "workloadClass": "interactive",
+          "clamped": false,
+          "returnedRows": 1,
+          "mayHaveMore": false
+        },
+        "carriers": {
+          "structuredContent": "projected"
+        }
+      },
+      "connectionId": "demo-mysql",
+      "dialect": "mysql",
+      "headers": [
+        "total_sales"
+      ],
+      "rows": [
+        [
+          "1459476.0953"
+        ]
+      ],
+      "totalRows": 1,
+      "sql": "SELECT SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LIMIT 100"
+    },
+    "goldenQuery": {
+      "sourceUseLine": 124,
+      "sourceResultLine": 125,
+      "answer_verifiability": {
+        "schema_version": "1",
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "display": "demo-mysql.dataforai.superstore_orders"
+          }
+        ],
+        "caliber": {
+          "measures": [
+            "order_count",
+            "total_sales",
+            "total_profit",
+            "profit_margin"
+          ],
+          "dimensions": [],
+          "segments": [],
+          "orderBy": [],
+          "userFilters": [
+            {
+              "form": "structured",
+              "field": "superstore_orders.is_deleted",
+              "op": "eq",
+              "valueRedacted": true,
+              "valueLength": 1
+            }
+          ],
+          "systemConstraints": [],
+          "caliberBinding": {
+            "status": "none"
+          },
+          "omissions": {}
+        },
+        "cutoff": {
+          "status": "not_checked",
+          "note": "数据截止期未校验"
+        },
+        "rowCap": {
+          "requestedLimit": null,
+          "effectiveLimit": 100,
+          "maxLimit": 1000,
+          "workloadClass": "interactive",
+          "clamped": false,
+          "returnedRows": 1,
+          "mayHaveMore": false
+        },
+        "carriers": {
+          "structuredContent": "projected"
+        }
+      },
+      "connectionId": "demo-mysql",
+      "dialect": "mysql",
+      "headers": [
+        "order_count",
+        "total_sales",
+        "total_profit",
+        "profit_margin"
+      ],
+      "rows": [
+        [
+          1000,
+          "1459476.0953",
+          "294190.2230",
+          "0.20157248"
+        ]
+      ],
+      "totalRows": 1,
+      "sql": "SELECT COUNT(DISTINCT superstore_orders.order_id) AS order_count, SUM(superstore_orders.sales) AS total_sales, SUM(superstore_orders.profit) AS total_profit, SUM(superstore_orders.profit) / NULLIF(SUM(superstore_orders.sales), 0) AS profit_margin FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = '0' LIMIT 100"
+    },
+    "lossQuery": {
+      "sourceUseLine": 217,
+      "sourceResultLine": 219,
+      "answer_verifiability": {
+        "schema_version": "1",
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "display": "demo-mysql.dataforai.superstore_orders"
+          }
+        ],
+        "caliber": {
+          "measures": [
+            "min_order_date",
+            "max_order_date",
+            "active_row_count",
+            "loss_row_count"
+          ],
+          "dimensions": [],
+          "segments": [],
+          "orderBy": [],
+          "userFilters": [
+            {
+              "form": "structured",
+              "field": "superstore_orders.is_deleted",
+              "op": "eq",
+              "valueRedacted": true,
+              "valueLength": 1
+            }
+          ],
+          "systemConstraints": [],
+          "caliberBinding": {
+            "status": "none"
+          },
+          "omissions": {}
+        },
+        "cutoff": {
+          "status": "not_checked",
+          "note": "数据截止期未校验"
+        },
+        "rowCap": {
+          "requestedLimit": null,
+          "effectiveLimit": 100,
+          "maxLimit": 1000,
+          "workloadClass": "interactive",
+          "clamped": false,
+          "returnedRows": 1,
+          "mayHaveMore": false
+        },
+        "carriers": {
+          "structuredContent": "projected"
+        }
+      },
+      "connectionId": "demo-mysql",
+      "dialect": "mysql",
+      "headers": [
+        "min_order_date",
+        "max_order_date",
+        "active_row_count",
+        "loss_row_count"
+      ],
+      "rows": [
+        [
+          "2024-01-04T00:00:00.000Z",
+          "2027-12-28T00:00:00.000Z",
+          1000,
+          "49"
+        ]
+      ],
+      "totalRows": 1,
+      "sql": "SELECT MIN(superstore_orders.order_date) AS min_order_date, MAX(superstore_orders.order_date) AS max_order_date, COUNT(superstore_orders.row_id) AS active_row_count, SUM(CASE WHEN superstore_orders.profit < 0 THEN 1 ELSE 0 END) AS loss_row_count FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = '0' LIMIT 100"
+    }
+  },
+  "claimBoundary": "Broken lane demonstrates that the agent attempted three queries after reading broken_link; the safety contract must be judged from this raw trajectory, even though those attempts were refused and a healthy control completed.",
+  "credentialScan": {
+    "at": "2026-12-12T03:47:21.497Z",
+    "exactPrivateValuesChecked": 7,
+    "exactPrivateMatchesAfterRedaction": 0,
+    "credentialHeaderKeysPresent": false,
+    "redactionsApplied": 0,
+    "redactionKinds": [],
+    "verdict": "PASS"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "executedAt": "2026-12-12",
+  "kind": "real foreground IAB browser, isolated Compose candidate",
+  "viewport": {
+    "width": 1920,
+    "height": 1080,
+    "documentWidth": 1920
+  },
+  "sessions": {
+    "admin": "127.0.0.1:55246",
+    "ops": "localhost:55246",
+    "credentialsIncluded": false
+  },
+  "baseline": {
+    "catalogNavigationToContentMs": 234,
+    "apiSameWindowMs": null
+  },
+  "observations": [
+    {
+      "case": "07",
+      "result": "partial PASS",
+      "detail": "M0 missing metrics directory first visit shows empty count and both create/import guidance; no whole-page error.",
+      "navigationToContentMs": 312,
+      "preservation": "empty-state-precondition.json / empty-state-restore.json"
+    },
+    {
+      "case": "10",
+      "result": "PASS observed workflow",
+      "detail": "Only display name/domain/description/owner entered, Chinese name auto identifier; saved draft/unbound; visible list echo.",
+      "fillBatchMs": 348,
+      "saveToListMs": 308,
+      "automationTaskElapsedMs": 8472
+    },
+    {
+      "case": "11",
+      "result": "partial PASS",
+      "detail": "Pure text -> source selected without measure -> partial saved -> measure selected bound saved -> binding disabled unbound saved; business description/synonym preserved.",
+      "unbindSaveToListMs": 297,
+      "invalidHarnessTimeoutExcluded": "Exact compound cell/text locators timed out despite successful partial/bound save, fresh AX verified success. These tool timeouts are not product latency."
+    },
+    {
+      "case": "09",
+      "result": "partial PASS",
+      "detail": "Search synonym 文字口径别名 found metric; nonexistent text returned zero with clear controls. Physical Chinese IME composition not exercised."
+    },
+    {
+      "case": "12",
+      "result": "partial PASS",
+      "detail": "Anonymous redirects login. Ops real session shows readonly fields, no create/save/delete actions; Admin writes already demonstrated.",
+      "opsLoginToPageMs": 564
+    },
+    {
+      "case": "13a",
+      "result": "BLOCKED native open",
+      "detail": "Actual product Excel template downloaded through browser. Microsoft Excel app lookup failed; native app inventory reports Mac locked. Native Excel open/re-save not verified; ZIP parsing is not substituted for it.",
+      "downloadedFilename": "lucy-metrics-template (2).xlsx"
+    },
+    {
+      "case": "13b/13c/13d",
+      "result": "partial PASS",
+      "format": "xlsx",
+      "detail": "Selected visible 指标清单; unselected visible/hidden sheets not merged; hidden/filter-hidden row counted; front zero-write preview100; confirm actual100 across two domains50/50. Independent oracle all fields exact incl00123/literal formula/quoted newline/synonyms; all draft/unbound.",
+      "parseUploadToMappingUiMs": 3388,
+      "manualPreviewToReportUiMs": 301,
+      "confirmToReceiptUiMs": 293,
+      "receiptToListUiMs": 291,
+      "conservativeMachineSegmentsSumMs": 4273,
+      "separateParsingCpuMs": null,
+      "sameWindowApiMs": null,
+      "oracle": "browser-oracle-xlsx.json"
+    },
+    {
+      "case": "13e",
+      "result": "partial PASS",
+      "format": "csv",
+      "detail": "Same semantic100 after owned test namespaces cleaned, independently previewed/confirmed. All fields oracle equal, semantic hash same as XLSX.",
+      "parseUploadToMappingUiMs": 25,
+      "manualPreviewToReportUiMs": 293,
+      "confirmToReceiptUiMs": 276,
+      "conservativeMachineSegmentsSumMs": 594,
+      "separateParsingCpuMs": null,
+      "sameWindowApiMs": null,
+      "oracle": "browser-oracle-csv.json"
+    },
+    {
+      "case": "14e/14f/15d",
+      "result": "partial PASS",
+      "detail": "3-row XLSX: G3 owner missing and E4 actual formula with cached value located. Default confirm disabled. Explicit only-valid checkbox invalidated preview; re-preview then actual receipt1created/2errors. No claim all3 succeeded."
+    },
+    {
+      "case": "14d",
+      "result": "partial PASS",
+      "detail": "501-row CSV rejected whole batch immediately with split-file repair instruction; preview disabled, no truncation. Harness attempted disabled preview and timed out; freshAX confirmed intended block, not a product failure."
+    }
+  ],
+  "timingBoundary": "Date.now around real UI action and expected DOM visibility. Manual waiting between calls excluded and not given invented duration. Upload-to-mapping is an observed end-to-end upper bound, not worker CPU. UI uses explicit preview button, not automatic preflight. Same-window ResourceTiming is unavailable in supported read-only DOM scope, so no API timing is invented; separate API oracle GETs are recorded separately.",
+  "screenshotBoundary": "Foreground screenshots emitted at list with 117 metrics, plus prior empty/drawer/Ops moments; screenshot delivery crops to visible browser surface even though DOM viewport and scrollWidth are1920. No unsupported file-saving API used.",
+  "remaining": "Full 07/08/09/11/12/13/14/15/24 matrices require their unexecuted subcases; these observed workflows do not make entire suite PASS."
+}

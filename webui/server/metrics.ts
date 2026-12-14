@@ -1,8 +1,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import {
-  suggestMetricName,
   type MetricBindingStatus,
   type MetricGovernanceStatus,
   type MetricItemInput
@@ -23,8 +22,8 @@ import {
 import { resolveContentPaths } from "./paths.js";
 import { resolveProjectRoot } from "./project.js";
 
-const CSV_MAX_BYTES = 2 * 1024 * 1024; // 2 MiB
-const CSV_MAX_ROWS = 500;
+import { legacyMetricCsvRows, METRIC_IMPORT_MAX_BYTES, normalizedMetricRows } from "./metric-import-request.js";
+export { parseCsvMatrix } from "./metric-import-request.js";
 
 export type BindingOptionSource = {
   source: string;
@@ -218,183 +217,6 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
   }
 }
 
-/**
- * Minimal RFC-4180 CSV parser supporting quoted fields, embedded commas/newlines,
- * escaped double quotes (`""`), and UTF-8 BOM stripping.
- */
-export function parseCsvMatrix(csvText: string): string[][] {
-  const cleaned = csvText.startsWith("\uFEFF") ? csvText.slice(1) : csvText;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < cleaned.length; i += 1) {
-    const ch = cleaned[i]!;
-    if (inQuotes) {
-      if (ch === '"') {
-        if (cleaned[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        field += ch;
-      }
-      continue;
-    }
-
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(field);
-      field = "";
-    } else if (ch === "\r") {
-      if (cleaned[i + 1] === "\n") i += 1;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else if (ch === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else {
-      field += ch;
-    }
-  }
-
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-
-  // Drop completely empty trailing lines.
-  return rows.filter((r) => r.some((cell) => cell.trim().length > 0));
-}
-
-const CSV_HEADER_MAP: Record<string, string> = {
-  "指标名称": "display_name",
-  display_name: "display_name",
-  "英文标识": "name",
-  name: "name",
-  "业务域": "domain",
-  domain: "domain",
-  "同义词": "synonyms",
-  synonyms: "synonyms",
-  "口径说明": "description",
-  description: "description",
-  "业务公式": "business_formula",
-  business_formula: "business_formula",
-  "负责人": "owner",
-  owner: "owner",
-  "单位": "unit",
-  unit: "unit"
-};
-
-function parseMetricCsvRows(csvText: string): {
-  error?: { code: string; message: string; statusCode: number };
-  rows: Array<{
-    row: number;
-    input?: MetricItemInput;
-    parseError?: string;
-    rawDisplayName?: string;
-    rawDomain?: string;
-  }>;
-} {
-  const matrix = parseCsvMatrix(csvText);
-  if (matrix.length === 0) {
-    return {
-      error: { code: "METRIC_CSV_EMPTY", message: "CSV 内容为空，请先上传或粘贴包含表头的数据。", statusCode: 400 },
-      rows: []
-    };
-  }
-
-  const headerRow = matrix[0]!.map((h) => h.trim());
-  const columnKeys = headerRow.map((h) => CSV_HEADER_MAP[h] ?? CSV_HEADER_MAP[h.toLowerCase()] ?? "");
-  const hasDisplayName = columnKeys.includes("display_name");
-  const hasDomain = columnKeys.includes("domain");
-  const hasDescription = columnKeys.includes("description");
-  const hasOwner = columnKeys.includes("owner");
-  if (!hasDisplayName || !hasDomain || !hasDescription || !hasOwner) {
-    return {
-      error: {
-        code: "METRIC_CSV_HEADER_INVALID",
-        message: "CSV 缺少必填表头列（需至少包含：指标名称、业务域、口径说明、负责人）。",
-        statusCode: 400
-      },
-      rows: []
-    };
-  }
-
-  const dataRows = matrix.slice(1);
-  if (dataRows.length === 0) {
-    return {
-      error: { code: "METRIC_CSV_EMPTY", message: "CSV 中没有可导入的数据行。", statusCode: 400 },
-      rows: []
-    };
-  }
-  if (dataRows.length > CSV_MAX_ROWS) {
-    return {
-      error: {
-        code: "METRIC_CSV_TOO_MANY_ROWS",
-        message: `单次 CSV 导入最多支持 ${CSV_MAX_ROWS} 行，当前共 ${dataRows.length} 行，请分批导入。`,
-        statusCode: 413
-      },
-      rows: []
-    };
-  }
-
-  const parsed = dataRows.map((cells, idx) => {
-    const rowNumber = idx + 2; // 1-based including header
-    const record: Record<string, string> = {};
-    for (let c = 0; c < columnKeys.length; c += 1) {
-      const key = columnKeys[c];
-      if (!key) continue;
-      record[key] = (cells[c] ?? "").trim();
-    }
-
-    const displayName = record.display_name ?? "";
-    const domain = record.domain ?? "";
-    const rawName = record.name ?? "";
-    const name = rawName || suggestMetricName(displayName, `metric_${rowNumber}`);
-    const synonyms = record.synonyms
-      ? record.synonyms
-          .split(/[、,，;；|/]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : [];
-
-    const input: MetricItemInput = {
-      name,
-      display_name: displayName,
-      domain,
-      synonyms,
-      description: record.description ?? "",
-      ...(record.business_formula ? { business_formula: record.business_formula } : {}),
-      ...(record.unit ? { unit: record.unit } : {}),
-      governance: {
-        status: "draft",
-        owner: record.owner ?? ""
-      },
-      binding: {
-        status: "unbound"
-      }
-    };
-
-    return {
-      row: rowNumber,
-      input,
-      rawDisplayName: displayName,
-      rawDomain: domain
-    };
-  });
-
-  return { rows: parsed };
-}
-
 export function registerMetricRoutes(app: FastifyInstance): void {
   // 1. GET /api/metrics — list & filter metrics (Admin & Ops read)
   app.get<{
@@ -550,57 +372,67 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     }
   });
 
-  // 7. POST /api/metrics/import-csv — bulk import draft metrics (Admin write only)
-  app.post<{
-    Body: {
-      csv?: string;
-      dryRun?: boolean;
-      conflictPolicy?: MetricBulkUpsertPolicy;
-    };
-  }>(
+  // 7. POST /api/metrics/import-csv — legacy CSV and normalized workbook rows.
+  app.post<{ Body: unknown }>(
     "/api/metrics/import-csv",
-    { bodyLimit: CSV_MAX_BYTES },
-    async (request: FastifyRequest<{ Body: { csv?: string; dryRun?: boolean; conflictPolicy?: MetricBulkUpsertPolicy } }>, reply) => {
+    {
+      bodyLimit: METRIC_IMPORT_MAX_BYTES,
+      onRequest: async (request, reply) => {
+        await requireOwnerForOps(request, reply, "仅管理员可批量导入指标");
+      },
+      errorHandler(error, _request, reply) {
+        if ((error as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") {
+          return reply.status(413).send({ ok: false, error: {
+            code: "METRIC_IMPORT_LIMIT_EXCEEDED", message: "规范化导入请求超过 2 MiB，请拆分后导入。", detail: { limitKind: "jsonBytes" }
+          } });
+        }
+        const statusCode = (error as { statusCode?: number }).statusCode;
+        if (statusCode && statusCode >= 400 && statusCode < 500) {
+          return reply.status(statusCode).send({ ok: false, error: {
+            code: "METRIC_SCHEMA_INVALID", message: "导入请求格式无效，请重新选择文件并预检。"
+          } });
+        }
+        return sendMetricError(reply, error);
+      }
+    },
+    async (request, reply) => {
       if (!(await requireOwnerForOps(request, reply, "仅管理员可批量导入指标"))) return;
       try {
-        const body = request.body ?? {};
-        const csv = typeof body.csv === "string" ? body.csv : "";
-        if (Buffer.byteLength(csv, "utf8") > CSV_MAX_BYTES) {
-          return reply.status(413).send({
-            ok: false,
-            error: {
-              code: "METRIC_CSV_TOO_LARGE",
-              message: "CSV 文件超过 2 MiB 上限，请拆分后导入。"
-            }
-          });
+        const body = asRecord(request.body);
+        const allowedKeys = ["csv", "rows", "dryRun", "conflictPolicy", "allowPartial", "previewToken", "contextFingerprint"];
+        if (!request.body || typeof request.body !== "object" || Array.isArray(request.body) ||
+          Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
+          (body.dryRun !== undefined && typeof body.dryRun !== "boolean") ||
+          (body.allowPartial !== undefined && typeof body.allowPartial !== "boolean") ||
+          (body.conflictPolicy !== undefined && body.conflictPolicy !== "skip" && body.conflictPolicy !== "overwrite_draft_only") ||
+          (body.previewToken !== undefined && (typeof body.previewToken !== "string" || !/^mi1:[a-f0-9]{64}$/.test(body.previewToken))) ||
+          (body.contextFingerprint !== undefined && (typeof body.contextFingerprint !== "string" || body.contextFingerprint.length > 256))) {
+          throw new MetricStoreError("METRIC_SCHEMA_INVALID", "导入请求的字段、策略或预检信息无效，请重新预检。", 400);
         }
-
-        const parsed = parseMetricCsvRows(csv);
-        if (parsed.error) {
-          return reply.status(parsed.error.statusCode).send({
-            ok: false,
-            error: {
-              code: parsed.error.code,
-              message: parsed.error.message
-            }
-          });
+        const hasRows = Object.hasOwn(body, "rows");
+        const hasCsv = Object.hasOwn(body, "csv");
+        if (hasRows === hasCsv || (hasRows && !Array.isArray(body.rows)) || (hasCsv && typeof body.csv !== "string")) {
+          throw new MetricStoreError("METRIC_SCHEMA_INVALID", "请提交工作表规范化行或 CSV 文本中的一种，并重新预检。", 400);
         }
-
+        if (Buffer.byteLength(JSON.stringify(body), "utf8") > METRIC_IMPORT_MAX_BYTES) {
+          throw new MetricStoreError("METRIC_IMPORT_LIMIT_EXCEEDED", "规范化导入请求超过 2 MiB，请拆分后导入。", 413, { limitKind: "jsonBytes" });
+        }
+        const rows = hasRows ? normalizedMetricRows(body.rows as unknown[]) : legacyMetricCsvRows(body.csv as string);
         const dryRun = body.dryRun !== false;
-        const conflictPolicy: MetricBulkUpsertPolicy =
-          body.conflictPolicy === "overwrite_draft_only" ? "overwrite_draft_only" : "skip";
-
+        const conflictPolicy: MetricBulkUpsertPolicy = body.conflictPolicy === "overwrite_draft_only" ? "overwrite_draft_only" : "skip";
         const projectRoot = await resolveProjectRoot();
-        const result = await bulkUpsertDraftMetrics(projectRoot, parsed.rows, {
-          dryRun,
-          conflictPolicy,
-          actor: actorIdFromRequest(request)
-        });
-        if (!dryRun) {
-          clearMetricChecksCache();
+        try {
+          const result = await bulkUpsertDraftMetrics(projectRoot, rows, {
+            dryRun, conflictPolicy, actor: actorIdFromRequest(request), allowPartial: body.allowPartial === true,
+            previewToken: body.previewToken as string | undefined, requirePreviewToken: hasRows,
+            contextFingerprint: body.contextFingerprint as string | undefined
+          });
+          if (!dryRun) clearMetricChecksCache();
+          return reply.send({ ok: true, data: result });
+        } catch (error) {
+          if (error instanceof MetricStoreError && error.code === "METRIC_IMPORT_WRITE_FAILED") clearMetricChecksCache();
+          throw error;
         }
-
-        return reply.send({ ok: true, data: result });
       } catch (error) {
         return sendMetricError(reply, error);
       }

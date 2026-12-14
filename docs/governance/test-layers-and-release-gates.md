@@ -120,6 +120,20 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 
 CI runs fresh installs on Node 22 (`actions/setup-node@v4 node-version: 22`), and local verification should use the same baseline. After switching Node versions or inheriting a stale `webui/node_modules`, run `npm --prefix webui ci` once to rebuild native addons such as `better-sqlite3`; then `npm --prefix webui test` should pass without a custom `PATH`. This was reverified on 2026-06-29 with local Node `v22.22.2`.
 
+### 2.2 Trace 0.43 待交付入口（2026-12-12，仅开发合同）
+
+以下入口尚未实现本版profile/能力，**不属于上方Current Commands，也未进入CI**。当前登记只满足命令发现与开发交接；源码/精确case集合/隔离基建/授权/独立oracle与退出码就绪后才能执行，缺一退出2。开发时将必要工具回归登记root-test-registry，不能先注册一个可空跑的PASS入口。
+
+| 拟交付命令 | 层级 / 责任 | 交付与失败规则 |
+|---|---|---|
+| `node scripts/uat/iqc-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` | 隔离UAT基建；IQC | [fixtures](../qa/uat/suites/inquiry-question-capture/fixtures.md)；check只读，其他动作绑定本run隔离项目/卷。文件未交付不能当现有工具 |
+| `node scripts/uat/iqc-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 纯MCP/真实宿主；IQC | 精确R0/01–12；0=所选必做全PASS，1=FAIL，2=缺前置/BLOCKED/SKIPPED/集合不全；宿主另由iqc-host-capture.mjs采真实日志 |
+| `node scripts/uat/ior-v043-runner.mjs prepare-baseline/check/run --profile v043 --manifest <file> --case all --strict --out <dir>` | 纯MCP/API/数据库独立oracle；IOR | 旧runner保持历史矩阵；本wrapper待开发，精确R0/01–22、独立IOR-v043槽，12不得沿历史恒SKIP；[执行合同](../qa/uat/suites/lucy-io-full-record/fixtures-ior.md) |
+| `node scripts/uat/atu-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/atu-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 真实前台WebUI+API+并行合法MCP；ATU | 入口待实现；[suite](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)精确R0/01–13+ATU-D/ATU-E（E1–E20汇总）；页面与API分列计时，fixture预写清单不从被测筛选生成 |
+| `node scripts/uat/qcf-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/qcf-suite-runner.mjs --profile v043 --manifest <resolved> --expected <metadata-expected> --case all --strict --out <dir>` | 后端/纯MCP企业消费采集底座；QCF | 待交付，精确R0/01–13；fixture check按prepare/resolved分阶段，候选结果不能作预检输入；[fixtures](../qa/uat/suites/question-cost-capture-foundation/fixtures.md)。增加消费者/资产/动作/版本/覆盖金样，无报告看板，不以typed金样冒充生产producer；严格退出0=全必做通过、1=FAIL、2=缺前置/集合不全或SKIP |
+
+本版CSCP/TRC门见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，复用其原测试入口和失败纪律；文档可交付开发不代表测试工具、基建、产品UAT或发布已通过。
+
 ## 3. Required P1 Release Baseline
 
 Required before a customer headless Docker release candidate:

@@ -1,0 +1,7 @@
+# Preserve captured bytes, CSV CRLF and unified-diff context markers.
+evidence/candidate-metric-overrides.patch -whitespace
+evidence/compose-*.log -whitespace
+evidence/fixtures/metrics-100.csv -whitespace
+evidence/fixtures/rows-501.csv -whitespace
+evidence/gates/frozen-metric-tests.log -whitespace
+evidence/gates/frozen-typecheck.log -whitespace

@@ -1,0 +1,108 @@
+{
+  "case": "hezhou-scenarios/Q14",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:23.561420+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "072ed0db7d66d0134444482c854e22609673c972115e663a8a6e865ea53efd51",
+  "physicalParts": [
+    "hive",
+    "ods",
+    "ods_ad_contract_daily_income"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-1",
+    "physicalParts": [
+      "hive",
+      "ods",
+      "ods_ad_contract_daily_income"
+    ],
+    "schema": "ods",
+    "format": "text",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "id": "bigint",
+      "position": "string",
+      "position_id": "bigint",
+      "channel": "string",
+      "partner": "string",
+      "adverting_type": "string",
+      "project_name": "string",
+      "daily_income": "double",
+      "rebatemoney": "double",
+      "date": "int",
+      "status": "tinyint",
+      "respible_user": "string",
+      "create_time": "int",
+      "update_time": "int",
+      "rebate_ratio": "double",
+      "third_ad_id": "string",
+      "ad_type": "tinyint",
+      "ad_property_type": "tinyint",
+      "purpose": "tinyint",
+      "ad_id": "bigint",
+      "ad_show": "bigint",
+      "ad_click": "bigint",
+      "alliance_ad_show": "bigint",
+      "alliance_ad_click": "bigint",
+      "switch": "tinyint",
+      "ad_name": "string",
+      "advertiser_id": "bigint",
+      "ad_adverting_type": "tinyint",
+      "bidding_type": "tinyint",
+      "operator": "tinyint",
+      "project_id": "bigint",
+      "master_source_table": "tinyint",
+      "master_source_id": "bigint",
+      "platform": "int",
+      "stat_date": "string"
+    },
+    "partitionKeys": [
+      "stat_date"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`stat_date`) AS `nml_cnt` FROM `hive`.`ods`.`ods_ad_contract_daily_income` WHERE `stat_date` = '2026-11-03' LIMIT 100001",
+  "sqlSha256": "586988a13f28f560e675f29692692aff24c83388f6872952951493822735b058",
+  "guardLimit": 100001,
+  "originalRequestLimit": 1,
+  "aggregateDiagnostic": true,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:23.561432+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 224.17,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "nml_cnt",
+      "type": 8,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 1,
+    "columnCount": 1,
+    "headers": [
+      "nml_cnt"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "753c49b027da80bdca88a16d1d3794ddcacb13a6b619e2594e85646b9a2766cc",
+    "duplicateRows": 0,
+    "nullCounts": {
+      "nml_cnt": 0
+    },
+    "partitionCounts": null,
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:23.785767+00:00",
+  "executedDirectly": true
+}

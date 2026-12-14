@@ -162,7 +162,7 @@ afterEach(async () => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 interface WriteFixtureOpts {
@@ -295,11 +295,12 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     expect(res.status).toBe(403);
     expect(res.body.id).toBe(id);
     expect(res.body.result).toBeUndefined();
-    expect(res.body.error).toEqual({
+    expect(res.body.error).toMatchObject({
       code: -32003,
-      message: "Access denied: role_resolution_failed"
+      message: expect.stringMatching(/[一-龥]/),
+      data: { reason: "role_resolution_failed", feedback: { version: 1, category: "governance" } }
     });
-    // No diagnostic JSON in the client body — only error.code + error.message.
+    // Only the stable reason and feedback are added; internal compiler diagnostics remain private.
     expect(JSON.stringify(res.body)).not.toContain("sourceMapConnectionIds");
     expect(JSON.stringify(res.body)).not.toContain("compiler_reason");
     expect(JSON.stringify(res.body)).not.toContain("step");
@@ -338,9 +339,10 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     const res = await callToolsList(`Bearer ${TOKEN}`, id);
     expect(res.status).toBe(403);
     expect(res.body.result).toBeUndefined();
-    expect(res.body.error).toEqual({
+    expect(res.body.error).toMatchObject({
       code: -32003,
-      message: "Access denied: role_resolution_failed"
+      message: expect.stringMatching(/[一-龥]/),
+      data: { reason: "role_resolution_failed", feedback: { version: 1, category: "governance" } }
     });
     expect(JSON.stringify(res.body)).not.toContain("local_tools_list_fallback");
 
@@ -452,7 +454,8 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     expect(res.status).toBe(403);
     expect(res.body.result).toBeUndefined();
     expect(res.body.error?.code).toBe(-32003);
-    expect(res.body.error?.message).toMatch(/^Access denied: source_map_compile_failed:/);
+    expect(res.body.error?.message).toMatch(/[一-龥]/);
+    expect(res.body.error).toMatchObject({ data: { reason: "source_map_compile_failed", feedback: { category: "governance" } } });
 
     const row = await readAccessLogRow(id);
     expect(row?.outcome).toBe("denied");
@@ -478,7 +481,8 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     const ghostRes = await callToolsList(`Bearer ${TOKEN}`, "tools-list-ghost");
     expect(ghostRes.status).toBe(403);
     expect(ghostRes.body.error?.code).toBe(-32003);
-    expect(ghostRes.body.error?.message).toMatch(/^Access denied: role_resolution_failed/);
+    expect(ghostRes.body.error?.message).toMatch(/[一-龥]/);
+    expect(ghostRes.body.error).toMatchObject({ data: { reason: "role_resolution_failed", feedback: { category: "governance" } } });
 
     // Disabled Agent → admission layer denies.
     await writeFixture({
@@ -496,6 +500,7 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     const disabledRes = await callToolsList(`Bearer ${DISABLED_TOKEN}`, "tools-list-disabled");
     expect(disabledRes.status).toBe(403);
     expect(disabledRes.body.error?.code).toBe(-32003);
-    expect(disabledRes.body.error?.message).toBe("Access denied: agent_disabled");
+    expect(disabledRes.body.error?.message).toMatch(/[一-龥]/);
+    expect(disabledRes.body.error).toMatchObject({ data: { reason: "agent_disabled", feedback: { category: "authorization" } } });
   });
 });

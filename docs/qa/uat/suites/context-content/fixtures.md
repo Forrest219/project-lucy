@@ -37,10 +37,12 @@ UAT context content canary question for skill retrieval
 
 ## 默认使用业务上下文夹具
 
-本组未来执行沿用上表的 Docker 与单 server 配置，但**双宿主按 [Spec v1.2 解耦修订⑤](../../../../specs/lucy-20261123-default-business-context-adoption-spec.md) 覆写为本组专有口径**：宿主 A＝kscc CLI（adapter `scripts/e2e/adapters/kscc.mjs`）、宿主 B＝ksxc CLI（adapter `scripts/e2e/adapters/ksxc.mjs`）——上表「宿主 A＝Claude Code CLI／宿主 B＝Cursor Agent CLI」两行仅适用于上方「真读真用与 ACL」历史组，不约束本组。开跑前按 [全局规模基线](../../scale-baseline.md)执行 `npm run uat:scale-baseline`，核对适用维度达标。以下为叠加在基线上的合成业务数据与目标对象。
+本组未来执行沿用上表的 Docker 与单 server 配置，但**双宿主按 [Spec v1.2 解耦修订⑤](../../../../specs/lucy-20261123-default-business-context-adoption-spec.md) 覆写为本组专有口径**：宿主 A＝kscc CLI（adapter `scripts/e2e/adapters/kscc.mjs`）、宿主 B＝ksxc CLI（adapter `scripts/e2e/adapters/ksxc.mjs`）——上表「宿主 A＝Claude Code CLI／宿主 B＝Cursor Agent CLI」两行仅适用于上方「真读真用与 ACL」历史组，不约束本组。最低充分夹具档为既有 `target-3m`（本组正式合同与 2026-12-08 冻结记录沿用 2C／2Gi；与其他资源档不得混算）。开跑前按 [全局规模基线 §0](../../scale-baseline.md#0-环境档位选型leanscale)先 check、复用本机 named volume；仅资源限制不符时保留卷修正资源限制，不重灌；只有数据水位缺口才 ensure。核对适用维度达标并保留资源／数据两份回执。以下为叠加在基线上的合成业务数据与目标对象。
 
 | 夹具 | 内容 |
 |---|---|
+| 冻结清单 | 同一提交、`gitDirty=false`、镜像摘要、资源限制、测程／判定器哈希、夹具／业务规则／授权版本指纹、独立 SQL 回执；A/B 只切指引开关，其余条件一致。原始凭据和 nonce 不写入正式报告。 |
+| 原生宿主 | kscc／ksxc 各显式固定模型与版本；实际仅加载本次 Lucy MCP。先用独立会话证明原生工具选择、当次正文指纹和查询值均能取得；仓库外空目录、无机器级其他 MCP／仓库知识／Bash 代发旁路，逐项留脱敏证据。缺任一半边不换宿主，记 BLOCKED。 |
 | 身份 | 为本组签发一个绑定正式角色的独立临时 Agent。该角色同时允许本组 Source、语义查询以及 Wiki／Skill 查找和正文读取。Wiki `allowed_roles` 与 Skill `roles_allowed` 指向该角色。 |
 | 语义资产 | 在 demo 的真实数据库建临时 `uat_ctx_orders_<run>`，用语义层发布唯一可回答本组问句的 Source，提供订单数和日期、区域、状态、配送方式字段。语义资产只描述事实字段和普通计数。 |
 | 业务 Wiki | 标题及索引关键词包含「有效订单」。正文定义有效订单为「已签收且配送」，并含独立的当次标记。 |
@@ -49,7 +51,9 @@ UAT context content canary question for skill retrieval
 | 数据隔离 | 业务词可出现在对象的标题、摘要或触发词。规则、阈值、分派动作及标记仅放正文，并在预检中核对查找摘要与目录的内容。Agent 工作目录用仓库外的空目录，仅挂 Lucy，禁用其他上下文来源及跨会话记忆。 |
 | 已治理直通 | 为 `05` 使用另一临时角色和独立 Source。沿用独立 SQL 口径，在受测语义度量描述或生效口径绑定中定义「有效订单」。角色有查询权限且无 Wiki／Skill 工具通道。对照 `02` 的身份不得发现这个 Source。 |
 | 部分可答与超时 | 为 `06` 分设未命中、工具或对象无权限、正文读取失败或受控超时、两个适用范围重叠的 Wiki 定义，以及 Skill 缺失控制。每组用独立身份或重置代次，并固定仍可答的子结论。故障只命中目标调用，超时发生前预登记用例时限和独立核对值。 |
-| 同窗额外负载 | 在 P1-75 G2 夹具中给 MIX 新增的 12 个 Agent 绑定各自的授权组合，分别校验 Wiki、Skill、组合旅程的预期正文和查询值。准备可撤销的上下文授权对照，保留原 50 个 Agent 及 3 个原窗口分母。 |
+| 同窗额外负载 | 在当前候选独立重建与 P1-75 G2 同形的 50 路三窗分母（不复用其跑次结论），固定 W1／W2／W3，W2 必做实际写入／名册交叠。给每窗新增的 12 个 Agent 绑定各自授权组合，分别校验 Wiki、Skill、组合旅程的预期正文和查询值。准备撤权对照，保留原 50 个 Agent 与全部窗口分母。 |
+| MIX 冻结与计时输入 | 按 [cases 回执契约](cases.md#mix-回执契约与本地实现证据) 填 `comparison.A/B` 四指纹及每旅程 `timing` 三时刻，回链构建、夹具、编排、资源冻结原件。A/B 固定四指纹，不能填虚构相同值；同一单调时钟、两侧每窗每种类四个首尝试齐。缺失仍 BLOCKED，已有错误不得删样本。 |
+| 本轮实现证据 | MIX 三列／相对判定与采集计时修复的 46 项本地单测通过；这是测程逻辑证据，不是已生成正式夹具或已通过原生宿主预检。正式运行仍须当前候选 seed／清理与 R0 证据。 |
 
 在北辰区 `2026-11-09` 至 `2026-11-15` 业务自然日内写入下表记录，每笔使用独立订单 ID。另写一笔不同区域的期内订单和一笔北辰区的期外订单，用于验证过滤。
 

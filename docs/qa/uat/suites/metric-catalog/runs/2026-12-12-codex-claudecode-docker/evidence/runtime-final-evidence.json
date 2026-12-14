@@ -1,0 +1,49 @@
+{
+  "id": "6dc222570aa63ed5d6e190fce040553bbe863c506add85b8b0122a8855cf1967",
+  "imageId": "sha256:37f86243e3b8e3d08786ea19166510d1d5271bfb06fdea974232965fdbe226f6",
+  "imageName": "project-lucy:metric-catalog-uat-6318230a",
+  "startedAt": "2026-12-12T04:01:30.277316479Z",
+  "nanoCpus": 2000000000,
+  "memoryBytes": 4294967296,
+  "project": "lucy-metric-v042-uat",
+  "sourceHead": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "ports": {
+    "5174/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "55246"
+      }
+    ],
+    "7879/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "57846"
+      }
+    ]
+  },
+  "mounts": [
+    {
+      "Type": "bind",
+      "Source": "/Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/candidate/examples/docker-demo/project-template/evals",
+      "Destination": "/data/lucy/config/evals",
+      "Mode": "ro",
+      "RW": false,
+      "Propagation": "rprivate"
+    },
+    {
+      "Type": "volume",
+      "Name": "lucy-metric-v042-uat-data",
+      "Source": "/var/lib/docker/volumes/lucy-metric-v042-uat-data/_data",
+      "Destination": "/data/lucy",
+      "Driver": "local",
+      "Mode": "rw",
+      "RW": true,
+      "Propagation": ""
+    }
+  ],
+  "context": "orbstack",
+  "composeVersion": "5.1.2",
+  "engineVersion": "29.4.0",
+  "stage": "Final FF=0 functional check, prior to cleanup",
+  "credentialsIncluded": false
+}

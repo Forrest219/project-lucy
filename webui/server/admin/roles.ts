@@ -2573,7 +2573,7 @@ async function handleWalRolePatch(
   }
   // 与 legacy 写路径同一个共享发布窗口的写侧：窗口内重验认证与恢复态，
   // 读写全部串行化，候选从窗口内的「新鲜」WAL 快照重建。
-  return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
+  return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred, publishWindow) => {
     if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
     /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
     let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
@@ -2750,8 +2750,7 @@ async function handleWalRolePatch(
       operationId
     );
     const candidate = walCandidateAccessDigest(freshConfigWithRole);
-    const commitDoneBase = performance.now();
-    const outcome = await port.commitRoleWrite({
+    const command: WalRoleRouteWriteCommand = {
       kind: "patch",
       roleId,
       actor: actorKey,
@@ -2766,7 +2765,9 @@ async function handleWalRolePatch(
       changedRole: freshValidated.value,
       previousRole: freshExisting,
       changedAgentIds: walChangedAgentIds(fresh.config, roleId)
-    });
+    };
+    const commitDoneBase = performance.now();
+    const outcome = await port.commitRoleWrite(command);
     settleRowPolicyProof?.(walProofTerminalFor(outcome));
     const commitDoneAt = performance.now();
     if (outcome.kind === "replayed") {
@@ -2785,6 +2786,13 @@ async function handleWalRolePatch(
       origin: "admin_roles_patch",
       outcome: outcome.runtimeAck ? "committed" : "unconfirmed",
       timingsMs: {
+        // verifyMs / compileMs retain their legacy partial-phase meanings.
+        // The full precommit fence interval also includes actor / baseline
+        // checks and the RACS verification performed after verifyDoneAt.
+        lockedVerifyMs: publishWindow.firstDurableAtMs === undefined ? undefined : publishWindow.firstDurableAtMs - publishWindow.enteredAtMs,
+        lockedRouteVerifyMs: commitDoneBase - publishWindow.enteredAtMs,
+        publishWaitMs: publishWindow.waitMs,
+        lockedTotalMs: commitDoneAt - publishWindow.enteredAtMs,
         verifyMs: verifyDoneAt - savePhaseStart,
         compileMs: commitDoneBase - verifyDoneAt,
         commitMs: commitDoneAt - commitDoneBase,
@@ -2792,6 +2800,9 @@ async function handleWalRolePatch(
         eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms
       },
       evidence: {
+        lockedVerifyBoundary: publishWindow.firstDurableBoundary ?? "unobserved",
+        lockedVerifyStartedAtMs: publishWindow.enteredAtMs,
+        lockedVerifyEndedAtMs: publishWindow.firstDurableAtMs,
         toolOnly: windowCatalog.toolOnly,
         reusedCommittedCatalog: windowCatalog.reusedCommittedCatalog,
         policyRuntimeAck: outcome.runtimeAck
@@ -4675,7 +4686,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     // preview and the confirmation comparison, the intent, the write, the
     // runtime swap, the terminal audit and the failure recovery. The submission
     // re-check may NOT be moved outside of it.
-    return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (reply) => {
+    return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (reply, publishWindow) => {
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
       let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
@@ -5029,6 +5040,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         origin: "admin_roles_patch",
         outcome: writeResult.policyRuntimeAck ? "committed" : "unconfirmed",
         timingsMs: {
+          lockedVerifyMs: publishWindow.firstDurableAtMs === undefined ? undefined : publishWindow.firstDurableAtMs - publishWindow.enteredAtMs,
+          lockedRouteVerifyMs: compileDoneAt - publishWindow.enteredAtMs,
+          publishWaitMs: publishWindow.waitMs,
+          lockedTotalMs: commitDoneAt - publishWindow.enteredAtMs,
           verifyMs: verifyDoneAt - savePhaseStart,
           compileMs: compileDoneAt - verifyDoneAt,
           commitMs: commitDoneAt - compileDoneAt,
@@ -5036,6 +5051,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms
         },
         evidence: {
+          lockedVerifyBoundary: publishWindow.firstDurableBoundary ?? "unobserved",
+          lockedVerifyStartedAtMs: publishWindow.enteredAtMs,
+          lockedVerifyEndedAtMs: publishWindow.firstDurableAtMs,
           toolOnly: windowCatalog.toolOnly,
           reusedCommittedCatalog: windowCatalog.reusedCommittedCatalog,
           windowRoleCompiles: phaseWindow.roleCompileMemo.compileCount(),

@@ -156,6 +156,30 @@ describe("REQ-0246 D1 — writeSourcePatch gate (SC-01/SC-07)", () => {
 });
 
 describe("REQ-0246 D1 — writeSourceYamlImport gate (SC-01/SC-07)", () => {
+  it.each([".", "config"])("saves a business-only overlay using the unchanged Manifest under %s", async (contentRoot) => {
+    process.env.LUCY_CONTENT_ROOT = contentRoot;
+    invalidateContentPathsCache();
+    const semanticRoot = path.join(projectRoot, contentRoot, "semantic-layer/sql_server");
+    await mkdir(path.join(semanticRoot, "_schema"), { recursive: true });
+    await writeFile(path.join(semanticRoot, "_schema/BIDM.yaml"), SQL_MANIFEST, "utf8");
+    if (contentRoot !== ".") {
+      // An obsolete sibling mirror must not supply the publish gate context.
+      await writeFile(path.join(projectRoot, "semantic-layer/sql_server/_schema/BIDM.yaml"),
+        SQL_MANIFEST.replace("dbo.orders", "BIDM.orders"), "utf8");
+    }
+    const yaml = "grain: [id]\nmeasures:\n  - name: row_count\n    expr: count(*)\n";
+    const preview = await previewSourceYamlImport(projectRoot, "sql_server", "BIDM", "orders", yaml);
+    expect(preview.files.map((file) => file.filePath)).toEqual(["semantic-layer/sql_server/orders.yaml"]);
+
+    await writeSourceYamlImport(projectRoot, "sql_server", "BIDM", "orders", yaml);
+
+    await expect(readFile(path.join(semanticRoot, "_schema/BIDM.yaml"), "utf8"))
+      .resolves.toBe(SQL_MANIFEST);
+    const overlay = await readFile(path.join(semanticRoot, "orders.yaml"), "utf8");
+    expect(overlay).toContain("row_count");
+    expect(overlay).not.toContain("table:");
+  });
+
   it("rejects a dirty two-part name before any write", async () => {
     await expect(
       previewSourceYamlImport(projectRoot, "sql_server", "BIDM", "dm_x", "table: BIDM.dm_x\n")

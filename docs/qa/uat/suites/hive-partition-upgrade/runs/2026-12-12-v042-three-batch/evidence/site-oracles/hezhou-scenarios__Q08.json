@@ -1,0 +1,84 @@
+{
+  "case": "hezhou-scenarios/Q08",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:22.486992+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "3a0254d142d2000f462c8de967d2afbc53f0385e6986706f30f962627d8ff4f0",
+  "physicalParts": [
+    "hive",
+    "dm",
+    "dm_user_register_retain_d"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-1",
+    "physicalParts": [
+      "hive",
+      "dm",
+      "dm_user_register_retain_d"
+    ],
+    "schema": "dm",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "pkg": "string",
+      "instl_pid": "string",
+      "pid_name": "string",
+      "pid_classify_1": "string",
+      "pid_classify_2": "string",
+      "new_user_cnt": "string",
+      "stat_date": "string",
+      "days": "string"
+    },
+    "partitionKeys": [
+      "stat_date",
+      "days"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `stat_date` FROM `hive`.`dm`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-11-03' LIMIT 100001",
+  "sqlSha256": "f8e6ac7121db9f05cd360a5ab653d32d29ae2379c944174d41defcdd4f52aa0b",
+  "guardLimit": 100001,
+  "originalRequestLimit": 5,
+  "aggregateDiagnostic": false,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:22.487006+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 200.13,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "stat_date",
+      "type": 254,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 3,
+    "columnCount": 1,
+    "headers": [
+      "stat_date"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "00a07959db525e8f5a62c81351815c695853c13eca56490153754981965de81b",
+    "duplicateRows": 2,
+    "nullCounts": {
+      "stat_date": 0
+    },
+    "partitionCounts": {
+      "2026-11-03": 3
+    },
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:22.687341+00:00",
+  "executedDirectly": true
+}

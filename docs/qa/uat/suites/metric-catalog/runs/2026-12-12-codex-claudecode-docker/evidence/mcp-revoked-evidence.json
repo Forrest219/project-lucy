@@ -1,0 +1,233 @@
+{
+  "at": "2026-12-12T03:38:06.469Z",
+  "mode": "revoked",
+  "endpoint": "http://127.0.0.1:57846/mcp",
+  "checks": [
+    {
+      "id": "revoked-token-refused",
+      "result": "PASS",
+      "status": 401,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "id": "revoked-discovery-refused",
+      "result": "PASS",
+      "status": 401,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "id": "revoked-metric-call-refused",
+      "result": "PASS",
+      "status": 401,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "id": "invalid-token-refused-initialize",
+      "result": "PASS",
+      "status": 401,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "id": "invalid-token-refused-tools/list",
+      "result": "PASS",
+      "status": 401,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      }
+    },
+    {
+      "id": "invalid-token-refused-tools/call",
+      "result": "PASS",
+      "status": 401,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      }
+    }
+  ],
+  "rpc": [
+    {
+      "identity": "revoked",
+      "method": "initialize",
+      "id": "revoked-1",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "mcat-revoked",
+          "version": "0.42.0"
+        }
+      },
+      "status": 401,
+      "ms": 23.03,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      },
+      "sessionPresent": false,
+      "sessionHash": null,
+      "responseBytes": 76
+    },
+    {
+      "identity": "revoked",
+      "method": "tools/list",
+      "id": "revoked-2",
+      "params": {},
+      "status": 401,
+      "ms": 11.64,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      },
+      "sessionPresent": false,
+      "sessionHash": null,
+      "responseBytes": 76
+    },
+    {
+      "identity": "revoked",
+      "method": "tools/call",
+      "id": "revoked-3",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.sales_orders"
+        }
+      },
+      "status": 401,
+      "ms": 13.58,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      },
+      "sessionPresent": false,
+      "sessionHash": null,
+      "responseBytes": 76
+    },
+    {
+      "identity": "invalid",
+      "method": "initialize",
+      "id": "revoked-4",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "mcat-invalid",
+          "version": "0.42.0"
+        }
+      },
+      "status": 401,
+      "ms": 15.27,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      },
+      "sessionPresent": false,
+      "sessionHash": null,
+      "responseBytes": 76
+    },
+    {
+      "identity": "invalid",
+      "method": "tools/list",
+      "id": "revoked-5",
+      "params": {},
+      "status": 401,
+      "ms": 9.6,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      },
+      "sessionPresent": false,
+      "sessionHash": null,
+      "responseBytes": 76
+    },
+    {
+      "identity": "invalid",
+      "method": "tools/call",
+      "id": "revoked-6",
+      "params": {
+        "name": "lucy_metric_read",
+        "arguments": {
+          "id": "mcatmcp.sales_orders"
+        }
+      },
+      "status": 401,
+      "ms": 7.55,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32001,
+          "message": "Unauthorized"
+        }
+      },
+      "sessionPresent": false,
+      "sessionHash": null,
+      "responseBytes": 76
+    }
+  ],
+  "toolLists": {},
+  "scope": "Public MCP functional UAT; not full MIP or browser UAT",
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "blocked": 0
+  },
+  "verdict": "PASS"
+}

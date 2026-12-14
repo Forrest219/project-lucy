@@ -1,0 +1,22 @@
+{
+  "http": 200,
+  "body": {
+    "ok": true,
+    "data": {
+      "id": "idx_20261212_013539_274_c0975839",
+      "force": true,
+      "startedAt": "2026-12-12T01:35:36.854Z",
+      "finishedAt": "2026-12-12T01:35:39.222Z",
+      "reindex": {
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "reindex\tscopes=6\tscanned=345\trebuilt=345\tdeleted=0\tembeddings=-\tduration_ms=634\n",
+        "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=302\trebuilt=302\tdeleted=0\tembeddings=-\tduration_ms=400\nsl/demo-mysql\tscanned=3\trebuilt=3\tdeleted=0\tembeddings=-\tduration_ms=38\nsl/lucy-ops\tscanned=12\trebuilt=12\tdeleted=0\tembeddings=-\tduration_ms=94\nsl/orc-fixed\tscanned=12\trebuilt=12\tdeleted=0\tembeddings=-\tduration_ms=29\nsl/orc-live\tscanned=12\trebuilt=12\tdeleted=0\tembeddings=-\tduration_ms=40\nsl/slow-mysql\tscanned=4\trebuilt=4\tdeleted=0\tembeddings=-\tduration_ms=7\n"
+      },
+      "pendingDigest": "1bc0dc48ce58ef363b56be2d7524d59aac22ba9f9867ee962bbcfa707f438135",
+      "baselineState": "ready",
+      "baselineGeneration": 49
+    }
+  },
+  "ms": 2661.08
+}

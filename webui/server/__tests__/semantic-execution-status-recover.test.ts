@@ -4,7 +4,8 @@ import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getSemanticExecutionStatus } from "../semantic-execution-status.js";
 import { recoverSemanticExecution } from "../semantic-execution-recover.js";
-import { resetSemanticExecutionGateForTests } from "../semantic-execution-settle.js";
+import { recordConfigChange } from "../admin/audit.js";
+import { armSemanticExecutionStale, resetSemanticExecutionGateForTests } from "../semantic-execution-settle.js";
 
 vi.mock("../admin/audit.js", () => ({
   recordConfigChange: vi.fn(async () => 1),
@@ -59,7 +60,10 @@ const failedRelease = {
 };
 
 describe("REQ-0149 D2/D4 status and recover", () => {
-  beforeEach(() => resetSemanticExecutionGateForTests());
+  beforeEach(() => {
+    resetSemanticExecutionGateForTests();
+    vi.mocked(recordConfigChange).mockReset().mockResolvedValue(1);
+  });
 
   it("classifies a manifest measure violation first", async () => {
     const root = await projectWith({
@@ -145,5 +149,93 @@ describe("REQ-0149 D2/D4 status and recover", () => {
       await readFile(path.join(root, ".ktx-ui", "semantic-execution-stale.json"), "utf8")
     ) as { sources: Record<string, unknown> };
     expect(Object.keys(gate.sources)).toEqual(["conn/source"]);
+  });
+
+  it("serializes the recovery snapshot and audit with a newly armed publish gate", async () => {
+    const root = await projectWith({ stale, release: failedRelease });
+    let auditEntered!: () => void;
+    const entered = new Promise<void>((resolve) => { auditEntered = resolve; });
+    let releaseAudit!: () => void;
+    const auditBlocked = new Promise<void>((resolve) => { releaseAudit = resolve; });
+    vi.mocked(recordConfigChange).mockImplementationOnce(async () => {
+      auditEntered();
+      await auditBlocked;
+      return 1;
+    });
+    const recovery = recoverSemanticExecution(root, "owner", {
+      mode: "force_clear",
+      sources: ["conn/source"],
+      reason: "owner verified the previous release"
+    });
+    await entered;
+    let publishFinished = false;
+    const publish = armSemanticExecutionStale(root, "new-release", ["conn/source", "conn/new"])
+      .then(() => { publishFinished = true; });
+    try {
+      await Promise.resolve();
+      expect(publishFinished).toBe(false);
+    } finally {
+      releaseAudit();
+      await Promise.all([recovery, publish]);
+    }
+    const gate = JSON.parse(await readFile(path.join(root, ".ktx-ui", "semantic-execution-stale.json"), "utf8"));
+    expect(gate.sources).toEqual({
+      "conn/source": expect.objectContaining({ releaseId: "new-release" }),
+      "conn/new": expect.objectContaining({ releaseId: "new-release" })
+    });
+  });
+
+  it.each(["measures", "segments", "grain"])(
+    "requires risk acknowledgment for a later table containing %s and leaves legal tables clearable",
+    async (key) => {
+      const root = await projectWith({
+        stale: {
+          version: 1,
+          sources: {
+            "conn/first": stale.sources["conn/source"],
+            "conn/second": stale.sources["conn/source"],
+            "conn/legal": stale.sources["conn/source"]
+          }
+        },
+        manifest: `tables:\n  first:\n    table: db.first\n    measures: []\n  second:\n    table: db.second\n    ${key}: []\n  legal:\n    table: db.legal\n`
+      });
+      const status = await getSemanticExecutionStatus(root);
+      expect(status.staleSources.find((source) => source.sourceName === "second")).toMatchObject({
+        manifestViolation: true,
+        reasonCode: "manifest_measure_unsupported"
+      });
+      expect(status.staleSources.find((source) => source.sourceName === "legal")?.manifestViolation).toBe(false);
+      const denied = await recoverSemanticExecution(root, "owner", {
+        mode: "force_clear",
+        sources: ["conn/second", "conn/legal"],
+        reason: "owner reviewed the selected sources"
+      });
+      expect(denied.results).toEqual([
+        expect.objectContaining({ sourceKey: "conn/second", outcome: "denied" }),
+        { sourceKey: "conn/legal", outcome: "cleared" }
+      ]);
+      expect(JSON.parse(await readFile(path.join(root, ".ktx-ui", "semantic-execution-stale.json"), "utf8"))
+        .sources["conn/second"]).toBeDefined();
+      const accepted = await recoverSemanticExecution(root, "owner", {
+        mode: "force_clear",
+        sources: ["conn/second"],
+        reason: "owner explicitly accepted the manifest risk",
+        acknowledgeRisk: true
+      });
+      expect(accepted.results).toEqual([{ sourceKey: "conn/second", outcome: "cleared" }]);
+    }
+  );
+
+  it("keeps root-level Manifest violations applicable to each selected source", async () => {
+    const root = await projectWith({
+      stale,
+      manifest: "measures: []\ntables:\n  source:\n    table: db.source\n"
+    });
+    const result = await recoverSemanticExecution(root, "owner", {
+      mode: "force_clear",
+      sources: ["conn/source"],
+      reason: "owner reviewed the source details"
+    });
+    expect(result.results[0]).toMatchObject({ outcome: "denied" });
   });
 });

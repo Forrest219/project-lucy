@@ -1,0 +1,268 @@
+{
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 50
+      }
+    },
+    "ms": 19.85
+  },
+  "runtime": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "endpoint": {
+          "publicUrl": "http://127.0.0.1:57921/mcp",
+          "upstreamHost": "127.0.0.1",
+          "upstreamPort": 7878
+        },
+        "config": {
+          "projectRoot": "/data/lucy",
+          "ktxYamlDigest": "5c729110a2b2610ffe6f4c06619e992e971f1716d2f2870f85b0fee9d46c5480",
+          "connectionIds": [
+            "addb-ro",
+            "admin_vip-1",
+            "adstrm-ro",
+            "demo-mysql",
+            "doris-main",
+            "fc-oa",
+            "fcd-ro",
+            "finance",
+            "hive-1",
+            "hive-jd",
+            "lucy-ops",
+            "marketingapi",
+            "mcs-ro",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql",
+            "tblu"
+          ],
+          "updatedAt": "2026-12-12T01:53:42.844Z"
+        },
+        "catalog": {
+          "lastReloadId": "rel_20261212_015510_889",
+          "lastReloadAt": "2026-12-12T01:55:10.916Z",
+          "connectionIds": [
+            "addb-ro",
+            "admin_vip-1",
+            "adstrm-ro",
+            "demo-mysql",
+            "doris-main",
+            "fc-oa",
+            "fcd-ro",
+            "finance",
+            "hive-1",
+            "hive-jd",
+            "lucy-ops",
+            "marketingapi",
+            "mcs-ro",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql",
+            "tblu"
+          ],
+          "lastByConnection": {
+            "demo-mysql": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "mysql-aliyun": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "lucy-ops": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "slow-mysql": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "orc-live": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "orc-fixed": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "addb-ro": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "admin_vip-1": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "adstrm-ro": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "doris-main": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "fc-oa": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "fcd-ro": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "finance": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "hive-1": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "hive-jd": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "marketingapi": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "mcs-ro": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            },
+            "tblu": {
+              "id": "rel_20261212_015510_889",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:55:10.916Z"
+            }
+          }
+        },
+        "policy": {
+          "policyVersion": "03e035f093f3e10cc5ee6486f8b73f678d74d507cc1b3446413fb1b267aeab78",
+          "degradedGlobal": false,
+          "degradedAgents": [
+            "orc-uat-denied"
+          ],
+          "issues": [
+            {
+              "agentId": "orc-uat-denied",
+              "reason": "role_resolution_failed:orc_uat_denied",
+              "diagnostic": {
+                "declaredRoleIds": [
+                  "orc_uat_denied"
+                ],
+                "steps": [
+                  {
+                    "roleId": "orc_uat_denied",
+                    "ordinal": 0,
+                    "status": "failed",
+                    "code": "role_resolution_failed",
+                    "stage": "source_scope"
+                  }
+                ],
+                "failedRoleId": "orc_uat_denied",
+                "contentRoot": "/data/lucy/config",
+                "contentRootSource": "env",
+                "sourceMapVersion": "d121164696eb9d30",
+                "sourceMapConnectionIds": [
+                  "addb-ro",
+                  "admin_vip-1",
+                  "adstrm-ro",
+                  "demo-mysql",
+                  "doris-main",
+                  "fc-oa",
+                  "fcd-ro",
+                  "finance",
+                  "hive-1",
+                  "hive-jd",
+                  "lucy-ops",
+                  "marketingapi",
+                  "mcs-ro",
+                  "orc-fixed",
+                  "orc-live",
+                  "slow-mysql",
+                  "tblu"
+                ]
+              }
+            }
+          ],
+          "accessConfigDigest": "62e813d029f110fa8fecd9979c646a94ae5d3e69466ae4aee382cdf90082d672",
+          "sourceMapVersion": "d121164696eb9d30",
+          "enabledTablesDigest": "171664e9b831a776034d660d6801e59882c59a8086beb9693bd0acfd47a63250",
+          "healthy": false
+        },
+        "execution": {
+          "status": "unknown",
+          "lastCheckedAt": "2026-12-12T02:11:51.143Z",
+          "loadedConnectionIds": [
+            "admin_vip-1",
+            "doris-main",
+            "finance",
+            "hive-1",
+            "hive-jd",
+            "tblu"
+          ],
+          "unknownConnections": [
+            "addb-ro",
+            "adstrm-ro",
+            "demo-mysql",
+            "fc-oa",
+            "fcd-ro",
+            "lucy-ops",
+            "marketingapi",
+            "mcs-ro",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "timing": {
+            "localCongestion": false,
+            "scheduleLagMs": 0,
+            "phase": "done",
+            "elapsedMs": 12
+          },
+          "activation": "reload_required",
+          "reload": {
+            "state": "succeeded",
+            "requestId": "039dc3e0-6a26-443f-94d0-995b67b99d37",
+            "digest": "824c5ec6fcc39e128c32325aeb2518bc6c292f1d1dd5ed5c49707088f0d3d6eb",
+            "startedAt": "2026-12-12T01:45:45.174Z",
+            "finishedAt": "2026-12-12T01:45:46.000Z"
+          },
+          "verification": {
+            "state": "verified",
+            "digest": "824c5ec6fcc39e128c32325aeb2518bc6c292f1d1dd5ed5c49707088f0d3d6eb",
+            "checkedAt": "2026-12-12T01:45:46.000Z",
+            "detail": "执行层已加载 19 个连接"
+          }
+        }
+      }
+    },
+    "ms": 10.12
+  }
+}

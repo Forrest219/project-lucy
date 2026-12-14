@@ -1,0 +1,22 @@
+
+> webui@1.0.0 lint:copy-surfaces
+> node scripts/lint-copy-surfaces.mjs
+
+node:fs:441
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/candidate/docs/qa/uat/suites/copy-fake-success/cases.md'
+    at readFileSync (node:fs:441:20)
+    at main (file:///Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/candidate/webui/scripts/lint-copy-surfaces.mjs:152:53)
+    at file:///Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/candidate/webui/scripts/lint-copy-surfaces.mjs:166:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+    at async node:internal/modules/esm/loader:643:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/candidate/docs/qa/uat/suites/copy-fake-success/cases.md'
+}
+
+Node.js v24.18.1

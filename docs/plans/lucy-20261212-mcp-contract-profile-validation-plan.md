@@ -1,0 +1,56 @@
+# MCP 冻结 R1 与现行契约双 Profile 校验 Plan
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 | Plan |
+| 版本 | v0.1-draft |
+| 日期 | 2026-12-12 |
+| 状态 | S1｜配对Spec草案；仅获2026-12-12文档优化授权；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P0 |
+| 授权边界 | 本轮仅创建文档，不改产品／冒烟／readiness／聚合器，不运行产品门禁或UAT；以下均为后续设计 |
+| 验收 | [Spec](../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) SC-01–SC-10；本轮只逐文件文档严格校验 |
+| 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
+
+## 目标与 Before／After
+
+把“所有身份固定六项、消费者口径漂移”变成冻结R1＋现行完整精确集两档，并保留强安全负控与真实合法任务。四核心用户及 CIO-01／04、SYS-04、OPS-03、EXP-01／02／04、STORY-02／03／06／07／08 的映射按Spec §2，不以工具名数量代替Explorer业务价值。
+
+## 开工前置
+
+1. 独立终稿确权、明确测试基建开发与运行验证授权；本轮不发实现或产品门禁执行口令。
+2. 冻结候选、旧Spec09及当前可见性／预算／begin登记／action别名合同；确认三个真实入口在 `scripts/smoke/`。
+3. 独立审阅每个profile／case的完整期望数组、schema／错误矩阵与必做清单。不得从待测Registry、list输出或allowedToolNames生成gold；缺完整期望不开放执行为PASS。
+4. 固定R1预算off、显式六项及可见已发布active绑定；current格冻结所有实际影响工具面的身份、开关与版本输入。不能改产品去迎合旧断言。
+
+## 后续实施步骤（本次不执行）
+
+| 步骤 | 范围与责任 | 后续验收 |
+|---|---|---|
+| P1 | 测试契约维护者建立独立版本化manifest与评审冻结机制；R1原六项不换名，current逐格完整精确集 | SC-01–04 |
+| P2 | 冒烟支持显式profile／case、前置诊断、完整list/schema/action对照、业务正控及原安全负控 | SC-05–07／09 |
+| P3 | readiness与release-bundle读取同一测试契约和证据版本；原历史证据单独reader，不能自动升级 | SC-08／10 |
+| P4 | 候选无副作用的独立假证据矩阵打假：extra、错alias、错schema、任意拒绝码、漏检查、错profile／摘要等 | SC-04／07／08／10 |
+| P5 | 后续获授权后Day-0先R1合法六项、current合法问数／续查与意外多暴露反例，再补全部真实MCP矩阵 | SC-01–10 |
+
+## 夹具与验收设计
+
+最低充分档 **lean**；复用已有named volume，小批量专属六项身份、可见已发布绑定、current授权组合及独立真值。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不重灌共享卷。后续Compose显式项目名、一次性 `run --rm`、结束 `down` 保留卷。
+
+正向任务和安全负向分别有冻结预期与原始证据；按profile分列PASS／FAIL／BLOCKED／missing，三消费者同判定。原始调用、全尝试、候选及manifest指纹必须可对账；错误重试仍是新attempt不能消失。测试台与实际跑次后续另行登记，本次不执行任何冒烟／readiness／聚合或UAT。
+
+## 浏览器验证
+
+不适用：本条为纯MCP／脚本与证据合同，不改变用户可见WebUI。若后续增加报告页或控制台交互，须先补范围、交互合同及真实前台浏览器即时计时。
+
+## 风险
+
+- 将R1错误六项“修好”为任意包含集：精确missing／extra／duplicate／schema判定，SC-01／04／07打假。
+- Registry同时生成实际面与gold自证：独立合同与夹具评审冻结，不导入待测判定，SC-03证明。
+- begin inactive旧规则误杀现行可登记或续查：按REQ-0218及预算格冻结，不关闭预算掩盖失败，SC-05核对。
+- 冒烟失败在readiness／bundle被放行：同profile／manifest／必做清单及坏证据矩阵，SC-08／10证明。
+- 修改历史REQ-0192结论或宣称双profile即发布完成：分列旧事实与新增量，只给本条功能合同证据。
+
+## 完成定义
+
+本轮交付为可审阅Spec／Plan、S1／v0.45.0／P0标签与严格文档校验，UAT仍NOT RUN。后续基建实施及SC-01–10真实证据齐备才能按治理推进，不能把修订断言或工程单测当产品已过；本条收口不表示可上线。

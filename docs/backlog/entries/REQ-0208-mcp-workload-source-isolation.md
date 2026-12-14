@@ -30,6 +30,11 @@
 - 不替代 [P1-82](../../specs/lucy-20261124-mcp-data-plane-isolation-ha-spec.md) 的跨 Agent 舱壁与 [REQ-0119](REQ-0119-integration-mcp-capacity-backpressure.md) 的交互保留槽；本条在其下方增加「按连接维度」二级隔离与「查前大表过滤守卫」。
 - 不改 WebUI 导航 IA。
 
+## 2026-12-12 CR 修复补充
+
+- 委托人已批准修复 0.42 相对 main 的 CR 发现：R4 结构化超时响应清空熔断计数、R5 半开探测在本地拒绝后无法恢复。
+- 执行与证据：[0.42 CR 修复记录](../../reviews/2026-12-12-v042-cr-fixes.md)。本轮仅代码修复、定向自动化和 CR，不构建镜像，不新增 UAT／上线通过主张；不改既有阶段码。
+
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)

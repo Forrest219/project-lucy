@@ -1,0 +1,3367 @@
+{
+  "at": "2026-12-12T03:45:27.099Z",
+  "kind": "real Docker API + actual POSIX permission failures; no mocks",
+  "faultMechanism": "directory0555 prevents temp creation; root-owned sticky1777 directory with root-owned target blocks final rename by actual non-root product user, while other domain rename succeeds",
+  "records": [
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "status": 201,
+      "ms": 30.432958,
+      "serverTiming": "total;dur=3.4, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatio.single",
+            "name": "single",
+            "display_name": "存储故障 single",
+            "domain": "mcatio",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.032Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "status": 201,
+      "ms": 8.237916999999996,
+      "serverTiming": "total;dur=2.9, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatmovea.moving",
+            "name": "moving",
+            "display_name": "存储故障 moving",
+            "domain": "mcatmovea",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.042Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "status": 201,
+      "ms": 5.210250000000002,
+      "serverTiming": "total;dur=2.6, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatmoveb.existing",
+            "name": "existing",
+            "display_name": "存储故障 existing",
+            "domain": "mcatmoveb",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.049Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "status": 201,
+      "ms": 5.330542000000001,
+      "serverTiming": "total;dur=2.1, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatbatcha.first",
+            "name": "first",
+            "display_name": "存储故障 first",
+            "domain": "mcatbatcha",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.055Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "status": 201,
+      "ms": 5.834958,
+      "serverTiming": "total;dur=3.3, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatbatchb.second",
+            "name": "second",
+            "display_name": "存储故障 second",
+            "domain": "mcatbatchb",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.060Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatio.single",
+      "status": 500,
+      "ms": 7.428208999999981,
+      "serverTiming": "total;dur=3.9, builds;desc=0",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_INTERNAL_ERROR",
+          "message": "EACCES: permission denied, open '/data/lucy/config/metrics/.mcatio.yaml.tmp.306.53f57c9a8a0f'"
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatio.single",
+      "status": 500,
+      "ms": 6.354709000000071,
+      "serverTiming": "total;dur=2.8, builds;desc=0",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_INTERNAL_ERROR",
+          "message": "EPERM: operation not permitted, rename '/data/lucy/config/metrics/.mcatio.yaml.tmp.306.b9b7fb518ef5' -> '/data/lucy/config/metrics/mcatio.yaml'"
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatio.single",
+      "status": 200,
+      "ms": 6.597292000000039,
+      "serverTiming": "total;dur=3.4, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatio.single",
+            "name": "single",
+            "display_name": "存储故障 single",
+            "domain": "mcatio",
+            "synonyms": [],
+            "description": "故障解除后的合法重试",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.976Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatmovea.moving",
+      "status": 500,
+      "ms": 8.292791999999963,
+      "serverTiming": "total;dur=4.7, builds;desc=0",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_INTERNAL_ERROR",
+          "message": "EPERM: operation not permitted, rename '/data/lucy/config/metrics/.mcatmovea.yaml.tmp.306.f61c49b879c6' -> '/data/lucy/config/metrics/mcatmovea.yaml'"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "status": 200,
+      "ms": 41.56358399999999,
+      "serverTiming": "total;dur=37.5, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatbatcha.first",
+              "name": "first",
+              "display_name": "存储故障 first",
+              "domain": "mcatbatcha",
+              "synonyms": [],
+              "description": "真实Docker存储故障验证",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:45:25.055Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatbatchb.second",
+              "name": "second",
+              "display_name": "存储故障 second",
+              "domain": "mcatbatchb",
+              "synonyms": [],
+              "description": "真实Docker存储故障验证",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:45:25.060Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_001",
+              "name": "uat_metric_001",
+              "display_name": "00123",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词1"
+              ],
+              "description": "第1条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_003",
+              "name": "uat_metric_003",
+              "display_name": "UAT业务指标003",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词3"
+              ],
+              "description": "包含中文、逗号,引号\"与\n第二行说明",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_005",
+              "name": "uat_metric_005",
+              "display_name": "UAT业务指标005",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词5"
+              ],
+              "description": "第5条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_007",
+              "name": "uat_metric_007",
+              "display_name": "UAT业务指标007",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词7"
+              ],
+              "description": "第7条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_009",
+              "name": "uat_metric_009",
+              "display_name": "UAT业务指标009",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词9"
+              ],
+              "description": "第9条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_011",
+              "name": "uat_metric_011",
+              "display_name": "UAT业务指标011",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词11"
+              ],
+              "description": "第11条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_013",
+              "name": "uat_metric_013",
+              "display_name": "UAT业务指标013",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词13"
+              ],
+              "description": "第13条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_015",
+              "name": "uat_metric_015",
+              "display_name": "UAT业务指标015",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词15"
+              ],
+              "description": "第15条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_017",
+              "name": "uat_metric_017",
+              "display_name": "UAT业务指标017",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词17"
+              ],
+              "description": "第17条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_019",
+              "name": "uat_metric_019",
+              "display_name": "UAT业务指标019",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词19"
+              ],
+              "description": "第19条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_021",
+              "name": "uat_metric_021",
+              "display_name": "UAT业务指标021",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词21"
+              ],
+              "description": "第21条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_023",
+              "name": "uat_metric_023",
+              "display_name": "UAT业务指标023",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词23"
+              ],
+              "description": "第23条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_025",
+              "name": "uat_metric_025",
+              "display_name": "UAT业务指标025",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词25"
+              ],
+              "description": "第25条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_027",
+              "name": "uat_metric_027",
+              "display_name": "UAT业务指标027",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词27"
+              ],
+              "description": "第27条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_029",
+              "name": "uat_metric_029",
+              "display_name": "UAT业务指标029",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词29"
+              ],
+              "description": "第29条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_031",
+              "name": "uat_metric_031",
+              "display_name": "UAT业务指标031",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词31"
+              ],
+              "description": "第31条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_033",
+              "name": "uat_metric_033",
+              "display_name": "UAT业务指标033",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词33"
+              ],
+              "description": "第33条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_035",
+              "name": "uat_metric_035",
+              "display_name": "UAT业务指标035",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词35"
+              ],
+              "description": "第35条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_037",
+              "name": "uat_metric_037",
+              "display_name": "UAT业务指标037",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词37"
+              ],
+              "description": "第37条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_039",
+              "name": "uat_metric_039",
+              "display_name": "UAT业务指标039",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词39"
+              ],
+              "description": "第39条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_041",
+              "name": "uat_metric_041",
+              "display_name": "UAT业务指标041",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词41"
+              ],
+              "description": "第41条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_043",
+              "name": "uat_metric_043",
+              "display_name": "UAT业务指标043",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词43"
+              ],
+              "description": "第43条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_045",
+              "name": "uat_metric_045",
+              "display_name": "UAT业务指标045",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词45"
+              ],
+              "description": "第45条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_047",
+              "name": "uat_metric_047",
+              "display_name": "UAT业务指标047",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词47"
+              ],
+              "description": "第47条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_049",
+              "name": "uat_metric_049",
+              "display_name": "UAT业务指标049",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词49"
+              ],
+              "description": "第49条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_051",
+              "name": "uat_metric_051",
+              "display_name": "UAT业务指标051",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词51"
+              ],
+              "description": "第51条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_053",
+              "name": "uat_metric_053",
+              "display_name": "UAT业务指标053",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词53"
+              ],
+              "description": "第53条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_055",
+              "name": "uat_metric_055",
+              "display_name": "UAT业务指标055",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词55"
+              ],
+              "description": "第55条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_057",
+              "name": "uat_metric_057",
+              "display_name": "UAT业务指标057",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词57"
+              ],
+              "description": "第57条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_059",
+              "name": "uat_metric_059",
+              "display_name": "UAT业务指标059",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词59"
+              ],
+              "description": "第59条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_061",
+              "name": "uat_metric_061",
+              "display_name": "UAT业务指标061",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词61"
+              ],
+              "description": "第61条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_063",
+              "name": "uat_metric_063",
+              "display_name": "UAT业务指标063",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词63"
+              ],
+              "description": "第63条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_065",
+              "name": "uat_metric_065",
+              "display_name": "UAT业务指标065",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词65"
+              ],
+              "description": "第65条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_067",
+              "name": "uat_metric_067",
+              "display_name": "UAT业务指标067",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词67"
+              ],
+              "description": "第67条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_069",
+              "name": "uat_metric_069",
+              "display_name": "UAT业务指标069",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词69"
+              ],
+              "description": "第69条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_071",
+              "name": "uat_metric_071",
+              "display_name": "UAT业务指标071",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词71"
+              ],
+              "description": "第71条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_073",
+              "name": "uat_metric_073",
+              "display_name": "UAT业务指标073",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词73"
+              ],
+              "description": "第73条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_075",
+              "name": "uat_metric_075",
+              "display_name": "UAT业务指标075",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词75"
+              ],
+              "description": "第75条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_077",
+              "name": "uat_metric_077",
+              "display_name": "UAT业务指标077",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词77"
+              ],
+              "description": "第77条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_079",
+              "name": "uat_metric_079",
+              "display_name": "UAT业务指标079",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词79"
+              ],
+              "description": "第79条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_081",
+              "name": "uat_metric_081",
+              "display_name": "UAT业务指标081",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词81"
+              ],
+              "description": "第81条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_083",
+              "name": "uat_metric_083",
+              "display_name": "UAT业务指标083",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词83"
+              ],
+              "description": "第83条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_085",
+              "name": "uat_metric_085",
+              "display_name": "UAT业务指标085",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词85"
+              ],
+              "description": "第85条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_087",
+              "name": "uat_metric_087",
+              "display_name": "UAT业务指标087",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词87"
+              ],
+              "description": "第87条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_089",
+              "name": "uat_metric_089",
+              "display_name": "UAT业务指标089",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词89"
+              ],
+              "description": "第89条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_091",
+              "name": "uat_metric_091",
+              "display_name": "UAT业务指标091",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词91"
+              ],
+              "description": "第91条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_093",
+              "name": "uat_metric_093",
+              "display_name": "UAT业务指标093",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词93"
+              ],
+              "description": "第93条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_095",
+              "name": "uat_metric_095",
+              "display_name": "UAT业务指标095",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词95"
+              ],
+              "description": "第95条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_097",
+              "name": "uat_metric_097",
+              "display_name": "UAT业务指标097",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词97"
+              ],
+              "description": "第97条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_a.uat_metric_099",
+              "name": "uat_metric_099",
+              "display_name": "UAT业务指标099",
+              "domain": "mcatimports_a",
+              "synonyms": [
+                "同义词99"
+              ],
+              "description": "第99条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_002",
+              "name": "uat_metric_002",
+              "display_name": "UAT业务指标002",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "成交额",
+                "交易额",
+                "销售金额"
+              ],
+              "description": "第2条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_004",
+              "name": "uat_metric_004",
+              "display_name": "UAT业务指标004",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词4"
+              ],
+              "description": "第4条业务口径，独立确认统计范围。",
+              "business_formula": "=SUM(收入)-SUM(退款)",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_006",
+              "name": "uat_metric_006",
+              "display_name": "UAT业务指标006",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词6"
+              ],
+              "description": "第6条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_008",
+              "name": "uat_metric_008",
+              "display_name": "UAT业务指标008",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词8"
+              ],
+              "description": "第8条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_010",
+              "name": "uat_metric_010",
+              "display_name": "UAT业务指标010",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词10"
+              ],
+              "description": "第10条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_012",
+              "name": "uat_metric_012",
+              "display_name": "UAT业务指标012",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词12"
+              ],
+              "description": "第12条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_014",
+              "name": "uat_metric_014",
+              "display_name": "UAT业务指标014",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词14"
+              ],
+              "description": "第14条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_016",
+              "name": "uat_metric_016",
+              "display_name": "UAT业务指标016",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词16"
+              ],
+              "description": "第16条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_018",
+              "name": "uat_metric_018",
+              "display_name": "UAT业务指标018",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词18"
+              ],
+              "description": "第18条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_020",
+              "name": "uat_metric_020",
+              "display_name": "UAT业务指标020",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词20"
+              ],
+              "description": "第20条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_022",
+              "name": "uat_metric_022",
+              "display_name": "UAT业务指标022",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词22"
+              ],
+              "description": "第22条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_024",
+              "name": "uat_metric_024",
+              "display_name": "UAT业务指标024",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词24"
+              ],
+              "description": "第24条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_026",
+              "name": "uat_metric_026",
+              "display_name": "UAT业务指标026",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词26"
+              ],
+              "description": "第26条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_028",
+              "name": "uat_metric_028",
+              "display_name": "UAT业务指标028",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词28"
+              ],
+              "description": "第28条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_030",
+              "name": "uat_metric_030",
+              "display_name": "UAT业务指标030",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词30"
+              ],
+              "description": "第30条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_032",
+              "name": "uat_metric_032",
+              "display_name": "UAT业务指标032",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词32"
+              ],
+              "description": "第32条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_034",
+              "name": "uat_metric_034",
+              "display_name": "UAT业务指标034",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词34"
+              ],
+              "description": "第34条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_036",
+              "name": "uat_metric_036",
+              "display_name": "UAT业务指标036",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词36"
+              ],
+              "description": "第36条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_038",
+              "name": "uat_metric_038",
+              "display_name": "UAT业务指标038",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词38"
+              ],
+              "description": "第38条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_040",
+              "name": "uat_metric_040",
+              "display_name": "UAT业务指标040",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词40"
+              ],
+              "description": "第40条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_042",
+              "name": "uat_metric_042",
+              "display_name": "UAT业务指标042",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词42"
+              ],
+              "description": "第42条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_044",
+              "name": "uat_metric_044",
+              "display_name": "UAT业务指标044",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词44"
+              ],
+              "description": "第44条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_046",
+              "name": "uat_metric_046",
+              "display_name": "UAT业务指标046",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词46"
+              ],
+              "description": "第46条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_048",
+              "name": "uat_metric_048",
+              "display_name": "UAT业务指标048",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词48"
+              ],
+              "description": "第48条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_050",
+              "name": "uat_metric_050",
+              "display_name": "UAT业务指标050",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词50"
+              ],
+              "description": "第50条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_052",
+              "name": "uat_metric_052",
+              "display_name": "UAT业务指标052",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词52"
+              ],
+              "description": "第52条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_054",
+              "name": "uat_metric_054",
+              "display_name": "UAT业务指标054",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词54"
+              ],
+              "description": "第54条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_056",
+              "name": "uat_metric_056",
+              "display_name": "UAT业务指标056",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词56"
+              ],
+              "description": "第56条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_058",
+              "name": "uat_metric_058",
+              "display_name": "UAT业务指标058",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词58"
+              ],
+              "description": "第58条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_060",
+              "name": "uat_metric_060",
+              "display_name": "UAT业务指标060",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词60"
+              ],
+              "description": "第60条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_062",
+              "name": "uat_metric_062",
+              "display_name": "UAT业务指标062",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词62"
+              ],
+              "description": "第62条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_064",
+              "name": "uat_metric_064",
+              "display_name": "UAT业务指标064",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词64"
+              ],
+              "description": "第64条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_066",
+              "name": "uat_metric_066",
+              "display_name": "UAT业务指标066",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词66"
+              ],
+              "description": "第66条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_068",
+              "name": "uat_metric_068",
+              "display_name": "UAT业务指标068",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词68"
+              ],
+              "description": "第68条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_070",
+              "name": "uat_metric_070",
+              "display_name": "UAT业务指标070",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词70"
+              ],
+              "description": "第70条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_072",
+              "name": "uat_metric_072",
+              "display_name": "UAT业务指标072",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词72"
+              ],
+              "description": "第72条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_074",
+              "name": "uat_metric_074",
+              "display_name": "UAT业务指标074",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词74"
+              ],
+              "description": "第74条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_076",
+              "name": "uat_metric_076",
+              "display_name": "UAT业务指标076",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词76"
+              ],
+              "description": "第76条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_078",
+              "name": "uat_metric_078",
+              "display_name": "UAT业务指标078",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词78"
+              ],
+              "description": "第78条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_080",
+              "name": "uat_metric_080",
+              "display_name": "UAT业务指标080",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词80"
+              ],
+              "description": "第80条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_082",
+              "name": "uat_metric_082",
+              "display_name": "UAT业务指标082",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词82"
+              ],
+              "description": "第82条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_084",
+              "name": "uat_metric_084",
+              "display_name": "UAT业务指标084",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词84"
+              ],
+              "description": "第84条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_086",
+              "name": "uat_metric_086",
+              "display_name": "UAT业务指标086",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词86"
+              ],
+              "description": "第86条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_088",
+              "name": "uat_metric_088",
+              "display_name": "UAT业务指标088",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词88"
+              ],
+              "description": "第88条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_090",
+              "name": "uat_metric_090",
+              "display_name": "UAT业务指标090",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词90"
+              ],
+              "description": "第90条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_092",
+              "name": "uat_metric_092",
+              "display_name": "UAT业务指标092",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词92"
+              ],
+              "description": "第92条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_094",
+              "name": "uat_metric_094",
+              "display_name": "UAT业务指标094",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词94"
+              ],
+              "description": "第94条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_096",
+              "name": "uat_metric_096",
+              "display_name": "UAT业务指标096",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词96"
+              ],
+              "description": "第96条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_098",
+              "name": "uat_metric_098",
+              "display_name": "UAT业务指标098",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词98"
+              ],
+              "description": "第98条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatimports_b.uat_metric_100",
+              "name": "uat_metric_100",
+              "display_name": "UAT业务指标100",
+              "domain": "mcatimports_b",
+              "synonyms": [
+                "同义词100"
+              ],
+              "description": "第100条业务口径，独立确认统计范围。",
+              "business_formula": "收入减退款",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:40:55.569Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatio.single",
+              "name": "single",
+              "display_name": "存储故障 single",
+              "domain": "mcatio",
+              "synonyms": [],
+              "description": "故障解除后的合法重试",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:45:25.976Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.broken_measure",
+              "name": "broken_measure",
+              "display_name": "MCAT 断链量度",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "量度已断链；对有源表权限身份保留文字口径并明确断链。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "mcat_missing_measure"
+              },
+              "updated_at": "2026-12-12T03:32:00.932Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.cross_a_returns",
+              "name": "cross_a_returns",
+              "display_name": "MCAT 交叉A退货",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "仅用于连接与表交叉组合负控。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_returns",
+                "expression": {
+                  "sql": "COUNT(id)"
+                }
+              },
+              "updated_at": "2026-12-12T03:32:00.896Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.cross_b_orders",
+              "name": "cross_b_orders",
+              "display_name": "MCAT 交叉B订单",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "仅用于连接与表交叉组合负控。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "mcat-mysql-b",
+                "source": "superstore_orders",
+                "expression": {
+                  "sql": "SUM(sales)"
+                }
+              },
+              "updated_at": "2026-12-12T03:32:00.909Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.deprecated_only",
+              "name": "deprecated_only",
+              "display_name": "MCAT 已废弃指标",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "废弃条目不可通过指标MCP被发现。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "deprecated",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "total_sales"
+              },
+              "updated_at": "2026-12-12T03:32:00.959Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.draft_only",
+              "name": "draft_only",
+              "display_name": "MCAT 未认证草稿",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "草稿不可通过指标MCP被发现。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "draft",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "total_sales"
+              },
+              "updated_at": "2026-12-12T03:32:00.946Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.finance_returns",
+              "name": "finance_returns",
+              "display_name": "MCAT 财务退货数",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "财务授权的退货记录数。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_returns",
+                "expression": {
+                  "sql": "COUNT(id)"
+                }
+              },
+              "updated_at": "2026-12-12T03:32:00.879Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.pair_b_returns",
+              "name": "pair_b_returns",
+              "display_name": "MCAT B 退货数",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "连接B授权的退货记录数。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "mcat-mysql-b",
+                "source": "superstore_returns",
+                "expression": {
+                  "sql": "COUNT(id)"
+                }
+              },
+              "updated_at": "2026-12-12T03:32:00.888Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.profit_margin",
+              "name": "profit_margin",
+              "display_name": "MCAT 利润率",
+              "domain": "mcatmcp",
+              "synonyms": [
+                "MCAT毛利率",
+                "MCAT margin"
+              ],
+              "description": "含亏损行的总利润除以总销售额，禁止平均行级利润率。",
+              "business_formula": "SUM(profit) / NULLIF(SUM(sales), 0)",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "profit_margin",
+                "default_segments": [
+                  "active_rows"
+                ]
+              },
+              "updated_at": "2026-12-12T03:33:43.246Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.sales_orders",
+              "name": "sales_orders",
+              "display_name": "MCAT 销售订单额",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "按订单明细统计已支付销售额。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "total_sales"
+              },
+              "updated_at": "2026-12-12T03:32:00.868Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmcp.text_caliber",
+              "name": "text_caliber",
+              "display_name": "MCAT 纯文字口径",
+              "domain": "mcatmcp",
+              "synonyms": [],
+              "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+              "business_formula": "仅作元数据口径，不自动执行",
+              "unit": "项",
+              "governance": {
+                "status": "certified",
+                "owner": "MCP UAT合成"
+              },
+              "binding": {
+                "status": "unbound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "total_sales",
+                "expression": {
+                  "sql": "SELECT secret_marker FROM superstore_orders"
+                }
+              },
+              "ai_context": {
+                "instructions": "残留实现细节，不应因纯文字可见性返回。"
+              },
+              "verified_queries": [
+                {
+                  "question": "这项文字口径是什么意思？",
+                  "expected_sql": "SELECT secret_marker FROM superstore_orders"
+                }
+              ],
+              "updated_at": "2026-12-12T03:32:00.921Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmovea.moving",
+              "name": "moving",
+              "display_name": "存储故障 moving",
+              "domain": "mcatmovea",
+              "synonyms": [],
+              "description": "真实Docker存储故障验证",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:45:25.042Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmoveb.existing",
+              "name": "existing",
+              "display_name": "存储故障 existing",
+              "domain": "mcatmoveb",
+              "synonyms": [],
+              "description": "真实Docker存储故障验证",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:45:25.049Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatmoveb.moving",
+              "name": "moving",
+              "display_name": "存储故障 moving",
+              "domain": "mcatmoveb",
+              "synonyms": [],
+              "description": "真实Docker存储故障验证",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:45:26.218Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatnegative.valid_error_batch",
+              "name": "valid_error_batch",
+              "display_name": "合法保留",
+              "domain": "mcatnegative",
+              "synonyms": [],
+              "description": "合法",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:41:22.011Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.crud",
+              "name": "crud",
+              "display_name": "隔离验证 crud",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.513Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.format_roundtrip",
+              "name": "format_roundtrip",
+              "display_name": "隔离验证 format_roundtrip",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.555Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.import_valid",
+              "name": "import_valid",
+              "display_name": "正常导入",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "合法口径",
+              "governance": {
+                "status": "draft",
+                "owner": "UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.602Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_certified",
+              "name": "protected_certified",
+              "display_name": "隔离验证 protected_certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "certified",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.566Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_deprecated",
+              "name": "protected_deprecated",
+              "display_name": "隔离验证 protected_deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.575Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.stale_draft",
+              "name": "stale_draft",
+              "display_name": "隔离验证 stale_draft",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "certified",
+                "owner": "先前认证者"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.634Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatui.metric_11406c3813534eef",
+              "name": "metric_11406c3813534eef",
+              "display_name": "四项纯文字口径",
+              "domain": "mcatui",
+              "synonyms": [
+                "文字口径别名"
+              ],
+              "description": "仅登记业务口径，表和语义绑定可后续补充。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:28:28.400Z",
+              "updated_by": "mcat-uat-admin"
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatbatcha",
+              "display_name": "mcatbatcha",
+              "count": 1
+            },
+            {
+              "domain": "mcatbatchb",
+              "display_name": "mcatbatchb",
+              "count": 1
+            },
+            {
+              "domain": "mcatimports_a",
+              "display_name": "mcatimports_a",
+              "count": 50
+            },
+            {
+              "domain": "mcatimports_b",
+              "display_name": "mcatimports_b",
+              "count": 50
+            },
+            {
+              "domain": "mcatio",
+              "display_name": "mcatio",
+              "count": 1
+            },
+            {
+              "domain": "mcatmcp",
+              "display_name": "MCP UAT 合成指标",
+              "count": 10
+            },
+            {
+              "domain": "mcatmovea",
+              "display_name": "mcatmovea",
+              "count": 1
+            },
+            {
+              "domain": "mcatmoveb",
+              "display_name": "mcatmoveb",
+              "count": 2
+            },
+            {
+              "domain": "mcatnegative",
+              "display_name": "mcatnegative",
+              "count": 1
+            },
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 6
+            },
+            {
+              "domain": "mcatui",
+              "display_name": "mcatui",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "total": 124,
+            "certified": 10,
+            "bound": 9
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatmoveb.moving",
+      "status": 200,
+      "ms": 8.591457999999875,
+      "serverTiming": "total;dur=5.6, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatmoveb.moving"
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatmovea.moving",
+      "status": 200,
+      "ms": 7.849124999999958,
+      "serverTiming": "total;dur=4.9, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatmoveb.moving",
+            "name": "moving",
+            "display_name": "存储故障 moving",
+            "domain": "mcatmoveb",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:26.559Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "status": 200,
+      "ms": 4.994625000000042,
+      "serverTiming": "total;dur=2.3, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": true,
+          "summary": {
+            "total": 2,
+            "created": 0,
+            "overwritten": 2,
+            "skipped": 0,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatbatcha.first",
+              "display_name": "首域真实写入",
+              "domain": "mcatbatcha",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标"
+            },
+            {
+              "row": 3,
+              "id": "mcatbatchb.second",
+              "display_name": "次域真实失败",
+              "domain": "mcatbatchb",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:2902402186bdec178abce93c77a7e2f05ac29078cc51ac3b8a2e8a00e7817869",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "status": 500,
+      "ms": 17.171084000000064,
+      "serverTiming": "total;dur=12.7, builds;desc=0",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_IMPORT_WRITE_FAILED",
+          "message": "部分指标域写入失败，请核对已写入与待重试清单，刷新后重新预检剩余项。",
+          "detail": {
+            "report": {
+              "dryRun": false,
+              "summary": {
+                "total": 2,
+                "created": 0,
+                "overwritten": 1,
+                "skipped": 0,
+                "protected": 0,
+                "invalid": 0
+              },
+              "results": [
+                {
+                  "row": 2,
+                  "id": "mcatbatcha.first",
+                  "display_name": "首域真实写入",
+                  "domain": "mcatbatcha",
+                  "action": "overwrite",
+                  "reason": "覆盖已有草稿指标",
+                  "writeStatus": "written"
+                },
+                {
+                  "row": 3,
+                  "id": "mcatbatchb.second",
+                  "display_name": "次域真实失败",
+                  "domain": "mcatbatchb",
+                  "action": "overwrite",
+                  "reason": "覆盖已有草稿指标",
+                  "writeStatus": "failed"
+                }
+              ],
+              "rowErrors": [],
+              "previewToken": "mi1:2902402186bdec178abce93c77a7e2f05ac29078cc51ac3b8a2e8a00e7817869",
+              "blocked": false,
+              "receipt": {
+                "writtenIds": [
+                  "mcatbatcha.first"
+                ],
+                "failedIds": [
+                  "mcatbatchb.second"
+                ],
+                "pendingIds": [],
+                "failedDomain": "mcatbatchb"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "status": 200,
+      "ms": 7.363041000000067,
+      "serverTiming": "total;dur=3.5, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": true,
+          "summary": {
+            "total": 2,
+            "created": 0,
+            "overwritten": 2,
+            "skipped": 0,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatbatcha.first",
+              "display_name": "首域真实写入",
+              "domain": "mcatbatcha",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标"
+            },
+            {
+              "row": 3,
+              "id": "mcatbatchb.second",
+              "display_name": "次域真实失败",
+              "domain": "mcatbatchb",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:47dace91906a79d4ddb919928b83823fe562e911f6567aa41562b0633006daf7",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "status": 200,
+      "ms": 6.713666999999987,
+      "serverTiming": "total;dur=3.5, builds;desc=0",
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": false,
+          "summary": {
+            "total": 2,
+            "created": 0,
+            "overwritten": 2,
+            "skipped": 0,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatbatcha.first",
+              "display_name": "首域真实写入",
+              "domain": "mcatbatcha",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标",
+              "writeStatus": "written"
+            },
+            {
+              "row": 3,
+              "id": "mcatbatchb.second",
+              "display_name": "次域真实失败",
+              "domain": "mcatbatchb",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标",
+              "writeStatus": "written"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:47dace91906a79d4ddb919928b83823fe562e911f6567aa41562b0633006daf7",
+          "blocked": false
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "05-temp-create-failure",
+      "pass": true,
+      "detail": {
+        "status": 500,
+        "before": "91e2e0ce4565d5ea7f893663fde261a74ff383ac3d8b71375df65b19471c1160",
+        "after": "91e2e0ce4565d5ea7f893663fde261a74ff383ac3d8b71375df65b19471c1160",
+        "temp": []
+      }
+    },
+    {
+      "id": "05-rename-failure",
+      "pass": true,
+      "detail": {
+        "status": 500,
+        "before": "91e2e0ce4565d5ea7f893663fde261a74ff383ac3d8b71375df65b19471c1160",
+        "after": "91e2e0ce4565d5ea7f893663fde261a74ff383ac3d8b71375df65b19471c1160",
+        "temp": []
+      }
+    },
+    {
+      "id": "05-restored-legitimate-save",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatio.single",
+            "name": "single",
+            "display_name": "存储故障 single",
+            "domain": "mcatio",
+            "synonyms": [],
+            "description": "故障解除后的合法重试",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:25.976Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "id": "06-second-rename-failure-atomicity",
+      "pass": false,
+      "detail": {
+        "status": 500,
+        "ids": [
+          "mcatmovea.moving",
+          "mcatmoveb.moving"
+        ],
+        "before": {
+          "directory": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 493,
+            "sha256": null
+          },
+          "mcatio": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "b27aeb272c6736d30cd7460e69d657f1c4ce504bb4c4edd5e853c0acc5140c7e"
+          },
+          "mcatmovea": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "c1d2e565451d04ef63f75b26e463ec2a37549719aedef3573ede5cc27ed16e42"
+          },
+          "mcatmoveb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "b1b26e192b7738609e4d80cb84b5fb2b83e5a6f5b7e8987926379a2ee01aacb0"
+          },
+          "mcatbatcha": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "05ce520d16dd0df7e4e9f411f33eb2f30dfac5106e94c4512f9451bf6ec5be47"
+          },
+          "mcatbatchb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "23a68268a5c1816274c4727bb5dd0fd29abb7fb25d3a96f0da11cc5617e3fa36"
+          },
+          "tempFiles": []
+        },
+        "after": {
+          "directory": {
+            "uid": 0,
+            "gid": 0,
+            "mode": 1023,
+            "sha256": null
+          },
+          "mcatio": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "b27aeb272c6736d30cd7460e69d657f1c4ce504bb4c4edd5e853c0acc5140c7e"
+          },
+          "mcatmovea": {
+            "uid": 0,
+            "gid": 0,
+            "mode": 420,
+            "sha256": "c1d2e565451d04ef63f75b26e463ec2a37549719aedef3573ede5cc27ed16e42"
+          },
+          "mcatmoveb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "ad7677bf5dc60fdde179f2fedf56d17d967cb9698000d171d394acec636c5319"
+          },
+          "mcatbatcha": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "05ce520d16dd0df7e4e9f411f33eb2f30dfac5106e94c4512f9451bf6ec5be47"
+          },
+          "mcatbatchb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "23a68268a5c1816274c4727bb5dd0fd29abb7fb25d3a96f0da11cc5617e3fa36"
+          },
+          "tempFiles": []
+        }
+      }
+    },
+    {
+      "id": "06-restored-legitimate-move",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatmoveb.moving",
+            "name": "moving",
+            "display_name": "存储故障 moving",
+            "domain": "mcatmoveb",
+            "synonyms": [],
+            "description": "真实Docker存储故障验证",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:45:26.559Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "id": "15g-second-domain-failure-truthful-receipt",
+      "pass": true,
+      "detail": {
+        "status": 500,
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "METRIC_IMPORT_WRITE_FAILED",
+            "message": "部分指标域写入失败，请核对已写入与待重试清单，刷新后重新预检剩余项。",
+            "detail": {
+              "report": {
+                "dryRun": false,
+                "summary": {
+                  "total": 2,
+                  "created": 0,
+                  "overwritten": 1,
+                  "skipped": 0,
+                  "protected": 0,
+                  "invalid": 0
+                },
+                "results": [
+                  {
+                    "row": 2,
+                    "id": "mcatbatcha.first",
+                    "display_name": "首域真实写入",
+                    "domain": "mcatbatcha",
+                    "action": "overwrite",
+                    "reason": "覆盖已有草稿指标",
+                    "writeStatus": "written"
+                  },
+                  {
+                    "row": 3,
+                    "id": "mcatbatchb.second",
+                    "display_name": "次域真实失败",
+                    "domain": "mcatbatchb",
+                    "action": "overwrite",
+                    "reason": "覆盖已有草稿指标",
+                    "writeStatus": "failed"
+                  }
+                ],
+                "rowErrors": [],
+                "previewToken": "mi1:2902402186bdec178abce93c77a7e2f05ac29078cc51ac3b8a2e8a00e7817869",
+                "blocked": false,
+                "receipt": {
+                  "writtenIds": [
+                    "mcatbatcha.first"
+                  ],
+                  "failedIds": [
+                    "mcatbatchb.second"
+                  ],
+                  "pendingIds": [],
+                  "failedDomain": "mcatbatchb"
+                }
+              }
+            }
+          }
+        },
+        "before": {
+          "directory": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 493,
+            "sha256": null
+          },
+          "mcatio": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "b27aeb272c6736d30cd7460e69d657f1c4ce504bb4c4edd5e853c0acc5140c7e"
+          },
+          "mcatmovea": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "91ef51b2c90b45d2db94b35dadd5449c2be9c41f0d5f93437f1bda59457e0e19"
+          },
+          "mcatmoveb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "63239982c2fe96785a829224d11a8a288859a5947e910c8685530d2d08a92c2c"
+          },
+          "mcatbatcha": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "05ce520d16dd0df7e4e9f411f33eb2f30dfac5106e94c4512f9451bf6ec5be47"
+          },
+          "mcatbatchb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "23a68268a5c1816274c4727bb5dd0fd29abb7fb25d3a96f0da11cc5617e3fa36"
+          },
+          "tempFiles": []
+        },
+        "after": {
+          "directory": {
+            "uid": 0,
+            "gid": 0,
+            "mode": 1023,
+            "sha256": null
+          },
+          "mcatio": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "b27aeb272c6736d30cd7460e69d657f1c4ce504bb4c4edd5e853c0acc5140c7e"
+          },
+          "mcatmovea": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "91ef51b2c90b45d2db94b35dadd5449c2be9c41f0d5f93437f1bda59457e0e19"
+          },
+          "mcatmoveb": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "63239982c2fe96785a829224d11a8a288859a5947e910c8685530d2d08a92c2c"
+          },
+          "mcatbatcha": {
+            "uid": 10001,
+            "gid": 10001,
+            "mode": 420,
+            "sha256": "018d5682e2e99f7d56098c4035c0f6a6ea3b3fe6ed38ca0ed0eb308ce5a009e6"
+          },
+          "mcatbatchb": {
+            "uid": 0,
+            "gid": 0,
+            "mode": 420,
+            "sha256": "23a68268a5c1816274c4727bb5dd0fd29abb7fb25d3a96f0da11cc5617e3fa36"
+          },
+          "tempFiles": []
+        },
+        "receipts": []
+      }
+    },
+    {
+      "id": "15g-restored-retry",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "data": {
+          "dryRun": false,
+          "summary": {
+            "total": 2,
+            "created": 0,
+            "overwritten": 2,
+            "skipped": 0,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatbatcha.first",
+              "display_name": "首域真实写入",
+              "domain": "mcatbatcha",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标",
+              "writeStatus": "written"
+            },
+            {
+              "row": 3,
+              "id": "mcatbatchb.second",
+              "display_name": "次域真实失败",
+              "domain": "mcatbatchb",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标",
+              "writeStatus": "written"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:47dace91906a79d4ddb919928b83823fe562e911f6567aa41562b0633006daf7",
+          "blocked": false
+        }
+      }
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 1
+  },
+  "credentialsIncluded": false
+}

@@ -4223,6 +4223,18 @@ export async function hasFullInventoryAccessForIdentity(identity: Identity): Pro
   return hasFullInventoryAccess(resolved.permissions, runtime);
 }
 
+const METRIC_QA_META_TOOLS = new Set([
+  "lucy_catalog", "kx_catalog", "wiki_search", "wiki_read",
+  "lucy_skill_search", "lucy_skill_read", "lucy_certified_route", "lucy_report_template"
+]);
+
+/** Metric discovery requires a QA surface; Ops grants never imply that grant. */
+export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
+  return permissions.tools.includes("*") || permissions.tools.some((tool) =>
+    DATA_PLANE_TOOL_SET.has(tool) || METRIC_QA_META_TOOLS.has(tool) || METRIC_SIDECAR_TOOL_SET.has(tool)
+  ) || permissions.capabilities.some((capability) => DATA_PLANE_TOOL_SET.has(capability.tool));
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -4267,14 +4279,7 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     listed.push("lucy_fetch_detail");
   }
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
-    const hasQaSurface =
-      listed.includes("lucy_query") ||
-      listed.includes("lucy_catalog") ||
-      listed.includes("wiki_search") ||
-      listed.includes("lucy_skill_search") ||
-      resolved.permissions.tools.includes("*") ||
-      resolved.permissions.tools.some((t) => METRIC_SIDECAR_TOOL_SET.has(t));
-    if (hasQaSurface) {
+    if (hasMetricQaSurface(resolved.permissions)) {
       for (const metricTool of METRIC_SIDECAR_TOOLS) {
         if (!policy.denyTools.has(metricTool)) listed.push(metricTool);
       }
@@ -5773,16 +5778,9 @@ export async function authorizeAndRewrite(
     if (runtime.degradedGlobal) return { allowed: false, reason: "policy_degraded" };
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     if (policy.denyTools.has(toolName)) return { allowed: false, reason: "tool_forbidden" };
-    const allowedToolsForMetric = resolved.permissions.tools;
-    const hasQaAccess =
-      allowedToolsForMetric.includes("*") ||
-      allowedToolsForMetric.includes(toolName) ||
-      allowedToolsForMetric.some(
-        (t) => t === "lucy_query" || t === "lucy_catalog" || t === "wiki_search" || t === "lucy_skill_search"
-      ) ||
-      resolved.permissions.capabilities.length > 0 ||
-      resolved.permissions.tables.includes("*");
-    return hasQaAccess ? allow() : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    return hasMetricQaSurface(resolved.permissions)
+      ? allow()
+      : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
   }
 
   if (CONTEXT_TOOL_SET.has(toolName)) {

@@ -3,11 +3,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stringify as stringifyYaml } from "yaml";
+import { MetricItemSchema } from "../../shared/metric-schema.js";
 import { clearMetricChecksCache } from "../metric-checks.js";
 import { resolveMetricsDir } from "../metric-store.js";
 import { resolveContentPaths } from "../paths.js";
-import { classifyTool, type EffectivePermissions } from "../proxy/acl.js";
+import { classifyTool, hasMetricQaSurface, type EffectivePermissions } from "../proxy/acl.js";
 import {
+  canAccessMetricWithPermissions,
   executeMetricRead,
   executeMetricSearch,
   hasCertifiedMetricsForMcp,
@@ -381,7 +383,7 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     const readNps = await executeMetricRead({ id: "company.nps" }, salesPerms, { projectRoot: root });
     expect(readNps.ok).toBe(true);
     if (readNps.ok) {
-      expect(readNps.data.binding).toEqual({ status: "unbound" });
+      expect(readNps.data.binding).toBeUndefined();
       expect(readNps.data.business_formula).toBe("推荐者占比 - 贬损者占比");
     }
 
@@ -392,6 +394,124 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     if (readBroken.ok) {
       expect(readBroken.data.bindingHealth).toBe("broken_link");
     }
+  });
+
+  it("MC-G05: Role source tuples cannot be stitched across connections, while legacy grants remain usable", async () => {
+    const metric = (connection: string, source: string) => MetricItemSchema.parse({
+      name: `${connection}_${source}`,
+      domain: "scope",
+      display_name: "隔离口径",
+      description: "按获授权来源读取的业务口径",
+      governance: { status: "certified", owner: "治理方" },
+      binding: { status: "bound", connection, source, measure_ref: "total" }
+    });
+    const sourceTuples = [
+      { connectionId: "alpha", schema: "public", sourceName: "t1", table: "public.t1" },
+      { connectionId: "beta", schema: "public", sourceName: "t2", table: "public.t2" }
+    ];
+    const rolePermissions = makePermissions({
+      connections: ["alpha", "beta"],
+      tables: ["public.t1", "public.t2"],
+      sources: sourceTuples
+    });
+    const metrics = [metric("alpha", "t1"), metric("beta", "t2"), metric("alpha", "t2"), metric("beta", "t1")];
+    await writeYaml(path.join(metricsDir, "scope.yaml"), {
+      schema_version: 1, domain: "scope", display_name: "权限隔离", metrics
+    });
+
+    for (const permissions of [rolePermissions, makePermissions({
+      ...rolePermissions,
+      sources: [],
+      capabilities: sourceTuples.map((source) => ({
+        tool: "lucy_query", ...source, physicalTable: source.table, rowGrant: { kind: "all" as const }
+      }))
+    })]) {
+      const search = await executeMetricSearch({ query: "隔离口径" }, permissions, { projectRoot: root });
+      expect(search.ok).toBe(true);
+      if (search.ok) {
+        expect(search.data.items.map(({ id }) => id).sort()).toEqual(["scope.alpha_t1", "scope.beta_t2"]);
+        expect(search.data.totalMatched).toBe(2);
+      }
+      const denied = await executeMetricRead({ id: "scope.alpha_t2" }, permissions, { projectRoot: root });
+      const missing = await executeMetricRead({ id: "scope.missing" }, permissions, { projectRoot: root });
+      expect(denied).toEqual(missing);
+      expect(canAccessMetricWithPermissions(metrics[3], permissions)).toBe(false);
+      expect((await executeMetricRead({ id: "scope.alpha_t1" }, permissions, { projectRoot: root })).ok).toBe(true);
+    }
+
+    const legacyPermissions = makePermissions({
+      legacyAllow: true, roleIds: [], connections: ["alpha"], tables: ["public.t1"]
+    });
+    expect(canAccessMetricWithPermissions(metrics[0], legacyPermissions)).toBe(true);
+    expect(canAccessMetricWithPermissions(metrics[3], legacyPermissions)).toBe(false);
+    expect(canAccessMetricWithPermissions(metrics[2], legacyPermissions)).toBe(false);
+    expect(canAccessMetricWithPermissions(metrics[1], {
+      ...legacyPermissions, sources: sourceTuples
+    })).toBe(false);
+    const legacyWildcard = makePermissions({ legacyAllow: true, roleIds: [], tables: ["*"] });
+    expect(canAccessMetricWithPermissions(metrics[0], legacyWildcard)).toBe(true);
+    expect(canAccessMetricWithPermissions(metrics[0], makePermissions({ tables: ["*"] }))).toBe(false);
+  });
+
+  it("MC-G05 / O1: unbound search and read expose business text without residual source, SQL or instructions", async () => {
+    await writeYaml(path.join(metricsDir, "company.yaml"), {
+      schema_version: 1, domain: "company", display_name: "业务字典",
+      metrics: [{
+        name: "nps", domain: "company", display_name: "净推荐值",
+        description: "推荐者占比与贬损者占比的差值",
+        business_formula: "推荐者占比 - 贬损者占比",
+        governance: { status: "certified", owner: "运营" },
+        binding: {
+          status: "unbound", connection: "private_conn", source: "private_table",
+          measure_ref: "private_measure", expression: { sql: "SUM(private_amount)" },
+          default_segments: ["private_segment"], default_time_dimension: "private_time",
+          allowed_dimensions: ["private_dimension"]
+        },
+        ai_context: { instructions: "Read private_table", caveats: ["private_caveat"] },
+        verified_queries: [{
+          question: "本月的净推荐值是多少？", expected_sql: "SELECT private_amount FROM private_table",
+          eval_case_id: "private_eval", notes: "private_note"
+        }]
+      }]
+    });
+    const permissions = makePermissions();
+    const read = await executeMetricRead({ id: "company.nps" }, permissions, { projectRoot: root });
+    expect(read.ok).toBe(true);
+    if (read.ok) {
+      expect(read.data.business_formula).toBe("推荐者占比 - 贬损者占比");
+      expect(read.data.governance).toEqual({ status: "certified", owner: "运营" });
+      expect(read.data.verified_queries).toEqual([{ question: "本月的净推荐值是多少？" }]);
+      expect(read.data.binding).toBeUndefined();
+      expect(read.data.ai_context).toBeUndefined();
+      expect(JSON.stringify(read.data)).not.toContain("private_");
+    }
+    const search = await executeMetricSearch({ query: "净推荐值" }, permissions, { projectRoot: root });
+    expect(search.ok).toBe(true);
+    if (search.ok) {
+      expect(search.data.totalMatched).toBe(1);
+      expect(search.data.items[0].bindingStatus).toBe("unbound");
+      expect(JSON.stringify(search.data)).not.toContain("private_");
+    }
+  });
+
+  it("metric list/call share QA eligibility for source readers without promoting Ops grants", () => {
+    expect(hasMetricQaSurface(makePermissions({ tools: ["lucy_read_source"] }))).toBe(true);
+    expect(hasMetricQaSurface(makePermissions({ tools: ["wiki_read"] }))).toBe(true);
+    expect(hasMetricQaSurface(makePermissions({ tools: ["lucy_skill_read"] }))).toBe(true);
+    const sourceCapability = {
+      tool: "lucy_read_source", connectionId: "dw", schema: "public", sourceName: "orders",
+      physicalTable: "public.orders", rowGrant: { kind: "all" as const }
+    };
+    expect(hasMetricQaSurface(makePermissions({ tools: [], capabilities: [sourceCapability] }))).toBe(true);
+    const opsOnly = makePermissions({
+      tools: [], tables: ["*"], opsTools: ["lucy_ops_runtime_status"],
+      opsGrants: [{ tools: ["lucy_ops_runtime_status"], asset_kinds: ["governance"], instance_scope: "read_only" }]
+    });
+    expect(hasMetricQaSurface(opsOnly)).toBe(false);
+    expect(hasMetricQaSurface({
+      ...opsOnly, capabilities: [{ ...sourceCapability, tool: "lucy_ops_runtime_status" }]
+    })).toBe(false);
+    expect(hasMetricQaSurface(makePermissions({ tools: ["sql_execution"], capabilities: [] }))).toBe(false);
   });
 
   it("SC-10 & SC-11: classifies metric tools as Meta / metadata-tier / browse+prepare and preserves [C4] non-mandatory instructions", async () => {

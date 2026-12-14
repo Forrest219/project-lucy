@@ -67,6 +67,9 @@ func runProbe(cfg ProbeConfig, timeout time.Duration) error {
 // advanceStarting drives spawn -> (budget verify) -> ready with the
 // per-child startup budget.
 func (s *Supervisor) advanceStarting(rt *childRT, now time.Time) {
+	// Earlier children may have spent their probe budgets in this same
+	// housekeeping step. Never carry Advance's entry time across that work.
+	now = s.deps.clock.Now()
 	if rt.h.PID <= 0 {
 		return
 	}
@@ -81,6 +84,7 @@ func (s *Supervisor) advanceStarting(rt *childRT, now time.Time) {
 	if rt.budgetPending {
 		b := rt.cfg.Budget
 		res := verifyBudget(s.deps.pr, rt.h.PID, rt.st.Budget.CPU, b.Nice)
+		now = s.deps.clock.Now()
 		if res.AffinityOK && res.NiceOK {
 			rt.budgetPending = false
 			rt.budgetDone = true
@@ -104,18 +108,42 @@ func (s *Supervisor) advanceStarting(rt *childRT, now time.Time) {
 	}
 
 	// Gate 2: liveness probe at the configured cadence.
+	startupBudget := time.Duration(rt.cfg.Probe.StartupTimeoutMs) * time.Millisecond
+	boundedStartup := startupBudget > 0
+	remaining := startupBudget - now.Sub(rt.startedAt)
+	if boundedStartup && remaining <= 0 {
+		s.logf("%s did not become ready within %dms", rt.cfg.Name, rt.cfg.Probe.StartupTimeoutMs)
+		s.failAttempt(rt, now, "startup-timeout")
+		return
+	}
 	if now.Sub(rt.lastProbeAt) < rt.cfg.Probe.interval() {
 		return
 	}
-	rt.lastProbeAt = now
 	started := s.deps.clock.Now()
-	err := s.deps.probe(rt.cfg.Probe, rt.cfg.Probe.timeout())
+	if boundedStartup {
+		// Budget-verification persistence can itself take time. The actual
+		// probe must use the budget left now, not before that disk work.
+		remaining = startupBudget - started.Sub(rt.startedAt)
+		if remaining <= 0 {
+			s.failAttempt(rt, started, "startup-timeout")
+			return
+		}
+	}
+	rt.lastProbeAt = started
+	timeout := rt.cfg.Probe.timeout()
+	if timeout <= 0 {
+		timeout = time.Second // keep runProbe's default while capping the startup budget
+	}
+	if boundedStartup && remaining < timeout {
+		timeout = remaining
+	}
+	err := s.deps.probe(rt.cfg.Probe, timeout)
+	now = s.deps.clock.Now()
 	s.recordProbe(rt, now, s.deps.clock.Since(started), err)
-	if err == nil {
+	if err == nil && (!boundedStartup || now.Sub(rt.startedAt) <= startupBudget) {
 		s.markReady(rt, now)
 		return
 	}
-	startupBudget := time.Duration(rt.cfg.Probe.StartupTimeoutMs) * time.Millisecond
 	if now.Sub(rt.startedAt) >= startupBudget {
 		s.logf("%s did not become ready within %dms (last probe: %v)", rt.cfg.Name, rt.cfg.Probe.StartupTimeoutMs, err)
 		s.failAttempt(rt, now, "startup-timeout")
@@ -170,6 +198,10 @@ func (s *Supervisor) markReady(rt *childRT, now time.Time) {
 
 // failAttempt kills the current attempt; the exit event drives backoff.
 func (s *Supervisor) failAttempt(rt *childRT, now time.Time, reason string) {
+	if rt.recoveryOutstanding.IsZero() {
+		rt.recoveryOutstanding = now
+		rt.st.Recovery.OutstandingSince = utcMillis(now)
+	}
 	rt.recordRestart(now, reason)
 	s.circuitFailure(rt, now)
 	rt.st.Phase = PhaseStopping
@@ -180,18 +212,21 @@ func (s *Supervisor) failAttempt(rt *childRT, now time.Time, reason string) {
 // advanceReady keeps the per-child liveness watch; crossing FailureLimit
 // triggers scoped replacement of exactly this child.
 func (s *Supervisor) advanceReady(rt *childRT, now time.Time) {
+	now = s.deps.clock.Now()
 	if rt.h.PID <= 0 || !s.deps.procs.Alive(rt.h) {
 		return
 	}
 	if now.Sub(rt.lastProbeAt) < rt.cfg.Probe.interval() {
 		return
 	}
-	rt.lastProbeAt = now
 	started := s.deps.clock.Now()
+	rt.lastProbeAt = started
+	hadFailures := rt.st.Probe.ConsecutiveFailures != 0
 	err := s.deps.probe(rt.cfg.Probe, rt.cfg.Probe.timeout())
+	now = s.deps.clock.Now()
 	s.recordProbe(rt, now, s.deps.clock.Since(started), err)
 	if err == nil {
-		if rt.st.Probe.ConsecutiveFailures != 0 {
+		if hadFailures {
 			s.persist(rt)
 		}
 		return

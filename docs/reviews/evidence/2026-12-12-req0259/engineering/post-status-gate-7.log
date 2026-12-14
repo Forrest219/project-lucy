@@ -1,0 +1,42 @@
+
+> project-lucy-eval@0.42.0 lint:uat-verdict
+> node scripts/lint/uat-verdict-gate.mjs
+
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY-AUTO — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-AGENT-ROSTER-SUMMARY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BEGIN-ZERO-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UPGRADE-COMPATIBILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CALIBER-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-FIELD-EXPOSURE — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ANSWER-VERIFIABILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-EMPTY-NEXT-STEP — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CATALOG-SEMANTICS — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-CATALOG-SCAN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ACCESS-MAP — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-PERF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-EVENT-LOOP-RELIEF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-COPY-FAKE-SUCCESS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUTTON-FEEDBACK — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP-SANKEY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CONTEXT-CONTENT — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-OPS-CONCEPTS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-OPS-CONCEPTS — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROW-POLICY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-SWEEP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-LARGE-SCHEMA — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-QUESTION-BUDGET — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BUDGET-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUDGET-AUDIT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UX-RESILIENCE — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-OPEN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次
+[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-READYZ-MCP-LISTEN — 验收面含 mcp 且通过，须登记 mip linked／exempt
+[uat-verdict] 套件行 136；strict 违规 0；legacy 告警 37 — 通过

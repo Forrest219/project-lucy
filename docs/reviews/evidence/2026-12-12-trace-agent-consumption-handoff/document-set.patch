@@ -1,0 +1,1350 @@
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -1,6 +1,8 @@
+ # docs/ 文档地图
+ 
+-- [Trace 0.43 开发交接与验收执行计划](plans/lucy-20261212-trace-development-handoff-plan.md)：已补齐并通过独立终审，可交付开发；本批原合同/后继分界、共享DTO、水位、执行工作包、严格结果槽、基线/夹具与受控文档快照。
++- [企业Agent数据消费采集底座 Spec](specs/lucy-20261212-question-cost-capture-foundation-spec.md)：REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Plan](plans/lucy-20261212-question-cost-capture-foundation-plan.md)；[报告问题映射](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)。
++- [企业内部Agent数据消费报告基础](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)：0.43采集目标与未来报告问题映射；规范字段/SC归REQ-0257，本期无报告看板。
++- [Trace 0.43 开发交接与验收执行计划](plans/lucy-20261212-trace-development-handoff-plan.md)：v1.2保留原五条终审，0257补企业Agent数据消费元数据及SC11–13；本期无看板/报告渲染，CLI终稿仍待授权，最初43文件包与最新采集包顺序交接。
+ - [0.43 trace 范围与并行开发安排](releases/v0.43.0-scope.md)：REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；当前活跃开发线仍为 0.42。
+ 
+ - [MCP P0／P1 Spec 套件优化清单](reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)：v0.45.0 计划标签；29 组 Spec／Plan（6 组新建、23 组修订或增量关联），仅文档优化，未实现、未执行 UAT。
+--- a/docs/backlog/README.md
++++ b/docs/backlog/README.md
+@@ -34,6 +34,7 @@
+ 
+ | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+ |---|---|---|---|---|---|---|---|
++| REQ-0257 | — | 需求 | P1（0.43同列车非核心：数据基础） | 企业Agent数据消费采集底座（含问询成本） | S1｜ | v0.43.0 | [正文](entries/REQ-0257-question-efficiency-and-model-usage-cost.md) · [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) · [UAT](../qa/uat/suites/question-cost-capture-foundation/suite.md)；本期仅采集/埋点/轻加工，补消费者/资产/动作/事件时版本及覆盖，无看板/费用换算/模型路由；QCF-v043 NOT RUN，S1未CLI确权，未实施运行代码。 |
+ | REQ-0252 | — | 需求 | P0（MCP P0 文档批次） | 单一工具注册表与持久操作兼容迁移 | S1｜ | v0.45.0 | [正文](entries/REQ-0252-mcp-tool-registry-and-compatibility.md) · [Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [Plan](../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md)；2026-12-12 仅授权套件优化，不做实现或UAT。 |
+ | REQ-0253 | — | 需求 | P0（MCP P0 文档批次） | 指标日常维护职责分授与受控状态变更 | S1｜ | v0.45.0 | [正文](entries/REQ-0253-delegated-metric-maintenance.md) · [Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) · [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md)；2026-12-12 仅授权套件优化，不做实现或UAT。 |
+ | REQ-0251 | — | 需求 | P0（MCP P0 文档批次） | 系统运维与数据治理职责分授及 MCP 能力对齐 | S1｜ | v0.45.0 | [正文](entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) · [Spec](../specs/lucy-20261212-ops-duty-separation-spec.md) · [Plan](../plans/lucy-20261212-ops-duty-separation-plan.md)；仅授权文档优化，不做实现或UAT。 |
+--- /dev/null
++++ b/docs/backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md
+@@ -0,0 +1,43 @@
++# REQ-0257：企业 Agent 数据消费采集底座（含问询成本）
++
++| 元数据 | 内容 |
++|---|---|
++| 文档类型 | 常青需求池单条需求正文；规范以配对Spec为准 |
++| 稳定 ID | REQ-0257 |
++| 类型 / 优先级 | 需求 / P1（0.43同列车非核心：数据基础） |
++| 阶段 | S1（Spec/Plan草案；本期范围已明确，增量终审待完成；未获运行开发授权） |
++| 目标版本 | v0.43.0 |
++| 文档修订 | 2026-12-12，v0.2-draft设计：为未来企业内部Agent数据消费报告准备元数据，仍只采集/埋点/轻加工 |
++| 来源 | 委托人先提出时间/token成本，明确本期不做看板；随后提供OpenRouter State of AI 2026参考，要求Lucy 0.43具备未来企业内部Agent数据消费报告的数据基础，形成持续优化循环 |
++| 授权边界 | 本轮依既有Spec套件文档授权与本期范围指示完善设计/测试合同/登记；没有运行代码、镜像、Docker、UAT或UI实施，不借原Trace历史S5扩张新出口 |
++
++## 本期范围
++
++规范事实源为[问询成本采集底座Spec](../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)，施工分解见[配对Plan](../../plans/lucy-20261212-question-cost-capture-foundation-plan.md)。
++
++- **采集/埋点**：Lucy可见的入口/工具/内部尝试、指定边界UTF-8字节、既有本地耗时、可信事件时问询及作用域关联。复用已有Buffer/编码结果，不重复复制/序列化大载荷，不增加问数门禁。
++- **可选模型用量底座**：统一内部typed writer与有界白名单存储；仅单次模型调用的final usage，带producer/model/schema、可信context与revision幂等。没有生产producer就保持未知，不制造0-token记录。
++- **轻加工**：字段校验、标准化、去重、关联，按同来源/同口径/同集合进行count/sum/min/max及有效/缺失计数；入口和内部attempt分开，真实重试成本保留，重复重放不多算。
++- **企业消费关联**：可信消费者/可得应用用途、完整命名空间的typed资产引用、实际观察动作、当次可得版本/运行引用及覆盖。资源和版本只在真实解析/执行观察点取得，缺失不回查当前配置补造；同调用多资产不重复计算或分摊成本。
++- **迁移与留存**：nullable增量迁移、不猜回填旧行；随父调用/问询生命周期清理，可选usage表明确未关联记录保留锚点、修订不续命；缺失/重建占位不按有效0统计。
++
++## 明确不做
++
++不做WebUI/看板/报告渲染/排行/告警、p50/p95分析、价格或费用换算、自动预算/扣费/限流、复杂OLAP/多年汇总归档、Agent行为或任务语义分类器。无新HTTP/MCP工具、模型网关、宿主适配器、用户最终答复起止或正文采集；不改既有导航和usage KPI。完整问答耗时、企业全部Agent活动、模型总消耗及公司总成本在缺来源时仍不可算。
++
++输入/输出字节不是模型token，准备响应不代表送达或模型消费；累计调用耗时不是用户完整等待。现有页面Token多指访问凭证，不能用于推算模型消耗。上述口径以及缺失、重试和并发的精确规则只在Spec维护。
++
++## 验收与交接
++
++- 原SC-01–10保留，新增SC-11–13；精确QCF-R0/01–13和[QCF-v043测试槽](../../qa/uat/suites/question-cost-capture-foundation/suite.md)，当前NOT RUN；数据金样不能冒充生产模型适配或报告已产出。
++- [0.43范围](../../releases/v0.43.0-scope.md)与[统筹Plan v1.1](../../plans/lucy-20261212-trace-development-handoff-plan.md)登记新增独立Spec及后端owner；六条Spec容量6/5仅软提醒，不将新出口塞进原SC。
++- 原REQ-0218/0219/0220、REQ-0133和P1-36的阶段/SC/历史证据不变。0257的设计与测试合同独立复核，原五条终审不自动覆盖本条。
++- 原43文件交接与早期0257 v0.1二十文件草案包均保持冻结；本次[企业消费增量包](../../reviews/evidence/2026-12-12-trace-agent-consumption-handoff/)在最初43文件包上完整提供0257最新版，替代而不叠加v0.1草案包。[本轮复核](../../reviews/2026-12-12-enterprise-agent-consumption-foundation-review.md)不代替CLI确权、实现或UAT。
++- [报告问题与底座映射](../../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)解释产品方向；字段/SC以本Spec为唯一事实源。本期明细365天内可复算，多年历史另需长期汇总/归档，不对已过期或未观测数据补0。
++
++## 设计过程与关联
++
++2026-12-12先作S0现状核对，随后进入S1并形成v0.1采集/轻加工草案，会话内R2关闭计时/窗口/溢出/清理四项问题。当前v0.2按企业Agent数据消费报告目标补消费者、资产、动作、版本和覆盖；保持S1，原内部复核不自动覆盖新差集，CLI披露授权仍未取得。
++
++- [常青需求池](../README.md) · [原问询采集](REQ-0218-inquiry-question-capture.md) · [完整留痕](REQ-0219-lucy-io-full-record.md) · [追踪读面](REQ-0220-audit-inquiry-trace-upgrade.md)
++- [既有审计计量边界](../../specs/lucy-20261019-audit-trust-and-admin-investigation-spec.md) · [体感仪表盘后续方向](../../specs/lucy-20261107-stored-user-experience-dashboard-alerts-spec.md)（不在本期）
+--- /dev/null
++++ b/docs/design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md
+@@ -0,0 +1,60 @@
++# 企业内部 Agent 数据消费报告：0.43 数据基础
++
++| 元数据 | 内容 |
++|---|---|
++| 文档类型 / 版本 | 产品定位与报告问题映射 / v0.1；不另立功能Spec或施工Plan |
++| 日期 | 2026-12-12 |
++| 状态 | 本期范围已明确；规范字段/SC以REQ-0257 Spec为准，本文不构成另一套数据合同 |
++| 依据 | 委托人将Lucy定位为企业内部Agent访问数据的中介，希望0.43为未来企业数据消费报告及持续优化准备采集基础；本期只做采集、埋点、轻加工 |
++| 功能归属 | [REQ-0257 Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) · [需求正文](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md) |
++| 授权边界 | 仅完善文档与本期采集设计；未实施运行代码/UAT，不新增看板/报表生成器/模型路由/费用换算 |
++
++## 参考与定位
++
++参考[OpenRouter State of AI 2026](https://openrouter.ai/state-of-ai/2026)（2026-12-12读取）：采用其将规模、消耗结构、使用群体和统计窗口分别解释的度量思路，不复用其市场比例、价格、分类器或阈值。该报告是其平台观察，不能直接作为Lucy企业流量的先验。
++
++Lucy的观察对象是**经过Lucy的企业数据与治理资产访问**。0.43需要留下可信消费事实，使未来报告能回答：哪些Agent/应用，以何种动作接触哪些资源，产生什么可观察结果和代价，版本或配置变更前后有何变化。模型usage有来源时另行记录；字节与调用量不换算为全公司的模型token或实付费用。
++
++## 未来报告问题与本期采集对应
++
++字段、数量/字节上限、作用域与验收只在0257 Spec维护；下表不规定新的接口或统计指标。
++
++| 未来要回答的问题 | 需要保留的基础 | 不能声称的结论 |
++|---|---|---|
++| 谁在使用？ | 实例内稳定Agent/服务主体、显式actor、客户端及其来源；可得的可信应用/用途/项目引用 | 凭据或客户端名不是人；未知部门/用途不归默认分类 |
++| 接触了哪些资源？ | 完整命名空间的物理来源，以及指标/route/template/Skill/Wiki实际解析的typed稳定ID | 跨连接同名表不合并；目录库存不当逐一消费；SQL字符串不证明使用认证指标 |
++| 以何种方式接触？ | 请求、发现、解析、读取、注入、查询尝试、拒绝等观察动作及provenance | 授权可见不等于读取；返回/注入不证明宿主采用或产生业务收益 |
++| 消耗了多少？ | canonical operation、attempt、指定边界bytes、本地时间、真实重试与重放关系 | 一次调用多资产不复制调用成本；无分摊规则不产生每表成本 |
++| 可靠性与治理如何？ | 原授权/执行/交付状态、reason及版本，空结果/截断/缺证 | 工具ok或delivered不证明答案正确、任务完成或用户收到 |
++| 优化前后有何变化？ | 事件时资源版本、实际runtime/build/KTX、采集/分类/归因规则及可得执行上下文引用 | 当前配置/定义、bootId或cohortRef不能冒充历史执行版本 |
++| 结论覆盖哪里？ | 窗口、观测边界、来源能力、可信/候选/未归属、legacy/reconstructed、遗漏与部分返回 | 已观察集合不等于企业全部Agent；返回完整不证明采集全覆盖；缺失不是0 |
++| 能否长期比较？ | 保留窗内可复算明细及同source/schema/boundary的轻加工原语 | 本期365天不是永久历史；多年同比需另有长期汇总/归档合同，过期后不能补造 |
++
++## 本期采集原则
++
++1. **复用事实，补齐关联**：已有source/Skill/Wiki/状态按原义复用；指标、route/template在真实解析点捕获。历史反解保留inferred及覆盖声明。
++2. **保持事件时语义**：实际执行授权/选定版本在使用点冻结；事后读取当前注册表或权限只能是另一观察。来源拿不到就明确未知，不改原授权逻辑。
++3. **身份、资产、成本分轴**：同一调用可以多资产关联，调用事实只有一份；轻加工先去重再关联，资产桶不自动承担整次调用成本。
++4. **元数据有界**：只保留安全ID、版本、动作、来源和计量，不复制正文/结果/完整目录列表；共享原预算，裁剪/缺证可见，采集失败不阻断合法MCP。
++5. **版本与覆盖可解释**：未来报告区分真实观测、声明、推断和缺失，披露窗口/规则版本；用量增长、性能改善和业务收益分别取证。
++
++## 正向循环
++
++```mermaid
++flowchart LR
++    A[Agent经过Lucy访问数据] --> B[可信消费事实与覆盖信息]
++    B --> C[未来企业内部消费报告]
++    C --> D[改进工具与数据资产]
++    D --> E[同口径比较版本变化]
++    E --> A
++```
++
++**0.43本期交付A到B的数据基础。** C到E是后续报告与治理使用方式；本期不实现看板、排行、任务语义分类器、自动优化、价格计算或跨企业市场统计。
++
++未来报告应携带来源/schema/boundary、窗口、查询时刻、版本引用和缺失/部分覆盖说明。报告生成、长期归档及多年趋势不因本文自动加入本期，也不改变0257内部读口上限与无通用分页合同。
++
++## 本期验收落点
++
++- 0257原SC-01–10保留，继续覆盖计量、未知、幂等、整数安全、保留与主路径。
++- 新SC-11–13及对应QCF用例覆盖消费者来源、资产/动作/版本、多对多去重、运行版本和覆盖；以Spec/测试台最终集合为准，不主张已执行。
++- 当前文档终稿确权、运行开发与UAT分别登记；公开报告参考不构成对先前被拦截的外部CLI终审的披露授权。
+--- a/docs/governance/e2e-ledger.md
++++ b/docs/governance/e2e-ledger.md
+@@ -29,6 +29,7 @@
+ 
+ | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
+ |---|---|---|---|---|---|
++| REQ-0257 | REQ-0257 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md) | [INDEX](../qa/uat/INDEX.md) QCF-v043 NOT RUN | 2026-12-12按企业Agent数据消费报告目标补v0.2底座，原SC01–10+新11–13；仅消费者/资产/动作/版本/覆盖采集与轻加工，不做报告看板。保持S1，CLI披露审批未获批；内部复核/运行/UAT分列。 |
+ | REQ-0240 | REQ-0240 | [Spec](../specs/lucy-20261211-metric-catalog-schema-spec.md) · [Plan](../plans/lucy-20261211-metric-catalog-schema-plan.md) | [UAT-SUITE-METRIC-CATALOG](../qa/uat/suites/metric-catalog/suite.md) | [INDEX](../qa/uat/INDEX.md) | 2026-12-12 调入 v0.42.0；合同现值见 Spec，测试判定见 INDEX；基础代码已合流 0.42；后续合同差异及全套验收未完成；[完整性复核](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)。 |
+ | REQ-0241 | REQ-0241 | [Spec](../specs/lucy-20261211-metric-webui-form-spec.md) · [Plan](../plans/lucy-20261211-metric-webui-form-plan.md) | [UAT-SUITE-METRIC-CATALOG](../qa/uat/suites/metric-catalog/suite.md) | [INDEX](../qa/uat/INDEX.md) | 2026-12-12 调入 v0.42.0；合同现值见 Spec，测试判定见 INDEX；基础代码已合流 0.42；后续合同差异及全套验收未完成；[完整性复核](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)。 |
+ | REQ-0242 | REQ-0242 | [Spec](../specs/lucy-20261211-metric-binding-mcp-spec.md) · [Plan](../plans/lucy-20261211-metric-binding-mcp-plan.md) | [UAT-SUITE-METRIC-CATALOG](../qa/uat/suites/metric-catalog/suite.md) | [INDEX](../qa/uat/INDEX.md) | 2026-12-12 调入 v0.42.0；合同现值见 Spec，测试判定见 INDEX；基础代码已合流 0.42；后续合同差异及全套验收未完成；[完整性复核](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)。 |
+--- a/docs/governance/test-layers-and-release-gates.md
++++ b/docs/governance/test-layers-and-release-gates.md
+@@ -130,6 +130,7 @@
+ | `node scripts/uat/iqc-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 纯MCP/真实宿主；IQC | 精确R0/01–12；0=所选必做全PASS，1=FAIL，2=缺前置/BLOCKED/SKIPPED/集合不全；宿主另由iqc-host-capture.mjs采真实日志 |
+ | `node scripts/uat/ior-v043-runner.mjs prepare-baseline/check/run --profile v043 --manifest <file> --case all --strict --out <dir>` | 纯MCP/API/数据库独立oracle；IOR | 旧runner保持历史矩阵；本wrapper待开发，精确R0/01–22、独立IOR-v043槽，12不得沿历史恒SKIP；[执行合同](../qa/uat/suites/lucy-io-full-record/fixtures-ior.md) |
+ | `node scripts/uat/atu-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/atu-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 真实前台WebUI+API+并行合法MCP；ATU | 入口待实现；[suite](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)精确R0/01–13+ATU-D/ATU-E（E1–E20汇总）；页面与API分列计时，fixture预写清单不从被测筛选生成 |
++| `node scripts/uat/qcf-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/qcf-suite-runner.mjs --profile v043 --manifest <resolved> --expected <metadata-expected> --case all --strict --out <dir>` | 后端/纯MCP企业消费采集底座；QCF | 待交付，精确R0/01–13；fixture check按prepare/resolved分阶段，候选结果不能作预检输入；[fixtures](../qa/uat/suites/question-cost-capture-foundation/fixtures.md)。增加消费者/资产/动作/版本/覆盖金样，无报告看板，不以typed金样冒充生产producer；严格退出0=全必做通过、1=FAIL、2=缺前置/集合不全或SKIP |
+ 
+ 本版CSCP/TRC门见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，复用其原测试入口和失败纪律；文档可交付开发不代表测试工具、基建、产品UAT或发布已通过。
+ 
+--- a/docs/plans/README.md
++++ b/docs/plans/README.md
+@@ -6,7 +6,8 @@
+ 
+ | Plan | Purpose |
+ |---|---|
+-| [Trace 0.43 开发交接与验收执行计划](lucy-20261212-trace-development-handoff-plan.md) | 批次实施Plan v1.0，文档已补齐并通过独立终审，可交付开发；五个需求原阶段/运行授权与历史证据保留。冻结SC/DTO/水位、严格profile、基建和Base、owner、配套gate及文档快照；实际实现/UAT未执行。 |
++| [企业Agent数据消费采集底座 Plan](lucy-20261212-question-cost-capture-foundation-plan.md) | REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。 |
++| [Trace 0.43 开发交接与验收执行计划](lucy-20261212-trace-development-handoff-plan.md) | 批次实施Plan v1.2；原五条终审/阶段/授权保留，0257补企业Agent数据消费元数据与独立SC01–13；仅采集/埋点/轻加工，无报告看板。CLI确权待授权；原43文件包→最新采集包，不叠旧0257草案；未实施运行代码/UAT。 |
+ | [系统运维与数据治理职责分授 Plan](lucy-20261212-ops-duty-separation-plan.md) | REQ-0251，S1 草案；v0.45.0 计划标签；仅文档优化，终稿未确权，未获运行开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-ops-duty-separation-spec.md) |
+ | [单一工具注册表与持久操作兼容迁移 Plan](lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) | REQ-0252，S1 草案；v0.45.0 计划标签；仅文档优化，终稿未确权，未获运行开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) |
+ | [指标日常维护职责分授与受控状态变更 Plan](lucy-20261212-delegated-metric-maintenance-plan.md) | REQ-0253，S1 草案；v0.45.0 计划标签；仅文档优化，终稿未确权，未获运行开发授权，未执行 UAT。[Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) |
+--- /dev/null
++++ b/docs/plans/lucy-20261212-question-cost-capture-foundation-plan.md
+@@ -0,0 +1,99 @@
++# 企业 Agent 数据消费采集底座 Plan
++
++| 元数据 | 内容 |
++|---|---|
++| 文档名称 | 企业 Agent 数据消费采集底座 Plan（含问询成本） |
++| 文档类型 / 版本 | 实施 Plan 草案 / v0.2-draft |
++| 日期 / 目标版本 | 2026-12-12 / v0.43.0（仅采集与轻加工底座） |
++| 稳定 ID | REQ-0257 |
++| 基于材料 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) v0.2-draft；[REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)；[未来报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；规范字段／SC仅以Spec为准 |
++| 阶段 | S1 |
++| 状态 | S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
++| 授权边界 | 2026-12-12仅新范围文档起草、评审与套件登记；未获开发授权前不得改运行代码、构建镜像、启动Compose或执行UAT。不改0218／0219／0220原版本、SC、授权或历史证据；不新建HTTP／MCP／宿主适配器／看板 |
++| 验收 | 本Spec SC-01–SC-13；原SC01–10四修保留、新增11–13；[UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN；QCF-R0仅QA前置 |
++| 容量 | v0.43.0独立第六Spec，软提醒；不为凑五条合入旧合同／旧SC |
++
++## 目标
++
++在既有审计路径捕获本期可控的调用／尝试与三类指定UTF-8字节、本地handler耗时、事件时可信问询／项目关联；以nullable成本JSON和可选内部最终model usage表持久化，支持同来源／同集合的count／sum／min／max及valid／missing。无可得模型来源保持unknown，合法纯MCP不依赖usage或问答结束信号。
++
++v0.2另保留未来企业Agent数据消费报告所需的可信consumer／可得app与purpose、typed资产引用／真实动作／可得版本及事件时runtime／决定来源。外部报告仅方法借鉴，不照搬数字／Agent行为分类；所有新增metadata与原字段共享8192B，不构建模型router或报告产品。
++
++不实现WebUI／看板／排行／告警、价格／费用、分位数、完整问答分母、模型网关或宿主采集；不修改KTX源码。本条不是原0.43五份Spec补件，新增行为与验收独立登记。
++
++## 开工前置
++
++1. 需求台／0.43范围／开发台／测试台完成本条独立登记；本Spec终稿须另行确权并获得运行开发授权。当前仅S1、NOT RUN；本Plan不授予实现权限。
++2. 与REQ-0219审计schema／writer／retention owner串行排改动顺序；0218身份与归属、0219attempt上下文、现usage-classification只引用复用，不复制第二套分类，不改它们SC。
++3. 固定源码候选、Docker lean项目／卷身份、原接口／工具清单与局部采集开销基线；不得在0.42活动项目或共享写卷播种。本期无真实模型producer也须能完成内部port正反夹具，不能等宿主适配器。
++4. 本地受信context工厂、schema白名单、采集故障与计时测点、内部读取权限映射随本条实现评审；无对外接入／新角色发权。若既有安全／审计自身故障，不借本条更改原失败语义。
++
++## 工作包与顺序（全部待实现）
++
++下列文件／测试／脚本是拟交付位置，不是已存在或已通过的声明；实现者可按现模块边界拆分，但SC→字段→producer／writer→oracle映射不可失联。
++
++| 工作包 | 范围与拟改动位置 | 必须交付的核对与SC |
++|---|---|---|
++| QCF-WP01 同源合同与ctx | 新内部类型模块拟 `webui/server/proxy/question-cost-contract.ts`：cost schema=1、8192B／16attempt、model4096B／batch32、固定missing枚举；VerifiedCostContext／ReadContext私有品牌与运行时producer capability。工厂在实际模型调用开始固定captureAnchorMs与完整qcfm1键，ctx／anchor／key绑定不可由body改。复用身份／主体／会话／窗口校验，首次有效model关联同事务规范化后冻结 | SC-01／05／06／10；字段金样、伪造ctx／畸形key／anchor不符负控，旧字段与工具／路由清单基线 |
++| QCF-WP02 只读边界埋点 | `mcp-proxy.ts`／`audit-privacy.ts`／`audit-trace-context.ts`／`security/response-commit.ts`：保留已有admitted.body.byteLength、同次encode.originalBytes和summary.bytes。新cost独立保留同源originMono，在真实handler_response_end_return／connection_close／safety_settle首次同步锁firstEndMono+boundary（first-wins）；不复制旧finished.durationMs或recordAudit时才读now，旧trace／duration不改。preparedBoundary=handler_buffer，不称prepare持久化／发送完成；复用IOR attempt有界摘要 | SC-01–04／09；end后延迟observation／auditMeta／recordAudit不拉长新值，后续settle不改首次边界；无重复序列化／全payload buffer／新网络或await，直接写出缺观察点null；rpcMethod／ingressKind与现usage分类两轴，不用event_type猜工具 |
++| QCF-WP03 schema与审计writer | `proxy/audit.ts`／admin审计schema owner：access_log additive cost_capture_json NULL，与原审计行同幂等写入；校验失败降null而不是拖失败审计整行；同operation重放不增计数。新model_usage_facts只在getAuditDatabase既有已迁移连接建表／指定索引，6token列及固定元数据，不写security.sqlite | SC-02／03／06／08／10；旧库无需回填、无生产producer表空，ledger重建cost=NULL／duration0按missing；不得承诺崩溃重建成本事实 |
++| QCF-WP04 可选内部model最终snapshot | 拟 `webui/server/proxy/model-usage-facts.ts`：工厂qcfm1完整键／captureAnchor／ctx校验，按producer+scope+完整key唯一；同短事务先anchor≤now-365d→expired，即使PK已删；已有confirmed父不存活→expired_parent。只有ctx确认且同事务证明可见存活inquiry才confirmed，可先于access落库；仅op／candidate／无父都unassigned/null inquiry，op仅安全ref。首次规范化冻结，后续不自动升级；CAS按Spec同rev重放／冲突、低rev stale、高rev替换不相加，key／anchor／scope／model不可改 | SC-06／08／09／10；typed内部正反必做，purge后过期旧key不复活、未过期缺父最多unassigned／无永久去重承诺；无FK先父要求／轮询／虚假父／永久tombstone／新网络队列。忙／invalid／expired返回安全结果，不影响原业务；无真实producer不造生产记录 |
++| QCF-WP05 内部轻加工 | 拟 `webui/server/admin/question-cost-summary.ts`：受信内部读，无新HTTP／MCP。source必填；cohortRef由规范query／scope／source／schema／boundary／snapshot与上界派生，不收自由cohort／cursor。UTC半开最大365天，Lucy只用access_log.ts、model只用finished_at，旧／重建同窗但cost missing；observedAt／anchor不作窗口。model修订只影响下次snapshot。精确整数SQL count／sum／min／max及valid／missing，父子分层／模型语义不混；任一超JS安全域或SQLite整数overflow整结果unavailable/numeric_overflow、所有数值null，禁止REAL／截断／部分成功 | SC-05／07／10；两MAX_SAFE／1025个MAX_SAFE金样；固定BINARY/null排序，取101探限仅返100，partial/group_limit/coverageComplete=false无继续键，不冒充query全量；单可信inquiry／缩窗新cohortRef不自动取全；2秒unavailable，不无界拉JSON／OLAP／完成分母／价格／p95 |
++| QCF-WP06 真实清理接线 | `webui/server/proxy/audit-retention.ts`及矩阵：model confirmed子事实在同owner事务先于问询父删除，父最后活动365天整组清理；所有model最多保留固定qcfm1 captureAnchor365天，unassigned仅按anchor，op不当父。writer／purge同事务重检，revision／本次接收now不延寿；expired旧key在PK已删后仍拒，已有confirmed父删→expired_parent，无可证父最多unassigned/null且以后不升级；每批≤1000、断点可续 | SC-08／09；364／365／366、清理前后首次写／重投／高rev／PK消失与父先存活access未落、父后出现等独立序列；无confirmed孤儿／误删／永久tombstone，security无写删；cost随原父 |
++| QCF-WP07 契约测试与执行器 | 拟契约测试 `webui/server/__tests__/question-cost-capture.test.ts`、`model-usage-facts.test.ts`、`question-cost-summary.test.ts`；拟夹具／执行器以套件附录最终路径为准，全部标待实现。预写metadata expected、消费者／资产／版本来源与正反源／重试／并发／幂等／retention／故障点；JSON仅计量元数据。准备→resolved manifest→执行输出，不要求执行前已有候选证据 | SC-01–13对应QCF-01–13，先QCF-R0；原十项四修不缩减，NOT RUN不补PASS。内部model夹具不因缺生产provider跳过，任一必做FAIL／BLOCKED不整套通过 |
++| QCF-WP08 Docker验收与收口 | 授权后独立Docker lean执行同候选API／MCP与内部reader/writer用例；300同形调用基线／候选，专用同步采集钩子单调sum/count，均值新增≤max(1ms,基线5%)，保留所有样本。并行合法纯MCP，故障限隔离且可关闭。测试注册／门禁登记随真实新增脚本落地 | SC-09及全套；不跑宿主E2E／MIP、不主张浏览器／用户等待／真实生产usage，结果写QCF-v043及证据索引后才申请状态推进 |
++| QCF-WP09 消费者／资产只读observer | 在WP01/02同源ctx、原实际producer点生成Spec§2.5 consumption。消费者实例+Agent／principal，actor/client注明来源，app/purpose只已有可信上下文／治理映射，未知null，不新建配置或classifier。source refs复用事件时解析；skill/wiki实际解析／返回／注入时版本；metric/route/template真实producer点typed ID／可得版本。捕获最后实际控制执行／拒绝的decision stage和局部policy／snapshot／sourceMap／config引用；不能auditMeta后查、增加ensure／compile／await或从SQL猜 | SC-11／12／13；伪造身份用途、同名跨namespace、requested/discover/read/injected/query_attempted/denied分层，identity hash非版本；outer v1→执行复验v2→auditMeta v3仅v2真实authority，缺证partial／unknown；原权限／执行不改 |
++| QCF-WP10 共享预算／消费轻加工 | consumption固定骨架，typed refs≤16／单项≤1536B，与原cost共享8192B；固定confidence／action／canonical排序，先attempt尾→首裁，再最低优先asset裁，更新coverage／omitted／partial不截key。WP05扩固定groupBy inquiry/consumer/asset/asset_action/asset_version，先operation去重再展开，不做roles×sources×metrics乘法；资产桶仅关系数／distinct调用及valid／missing，cost聚合null+not_applicable | SC-12／13；17refs与8192B竞争、unknown总数、同call×3assets不放大／分摊成本；全部复合组共100上限、101partial／2秒／overflow保留；无排行／趋势UI，多年留存仅后续依赖，legacy／采集前／到期历史不当零消费 |
++
++WP01先行；WP02与WP04可在共同ctx／schema冻结后并行；WP03／06的共享audit schema与writer／retention变更由同owner串行，不能跨分支各做DDL。WP05在同源类型／writer后接入，WP07同步实现、WP08最后执行。无生产model来源不阻塞Lucy边界采集，port实现与内部fixture仍在本条分母内。
++
++v0.2的WP09依赖WP01/02既有执行点接线，与共享audit writer保持同owner；WP10随WP05/07接入，WP08增加SC11–13但不移除旧十项或改变四修。新consumer／asset分桶仅lucy_boundary，model source混用明确invalid_group_source；不借新增资产关联扩大模型来源或外部权限。
++
++## 失败、回退与主路径
++
++cost是可缺失telemetry，不受security ledger崩溃补全保证。计量编码／字段不可得降null+missing，原审计照常；原审计自身失败仍按原语义报告。模型port失败返回unavailable／invalid，不改变原调用、不无限队列／重试。内部读超时／缺schema返回unavailable，不新建查询拒绝、不以零装成功。
++
++回退运行版本可忽略nullable列／空model表，不删用户数据；涉及数据库schema的回退只采用前后兼容读取，不临时DROP列。关闭新采集保留旧审计、权限和问数原行为；禁止放宽提交门／安全门作为回退。未来变更字段或对外暴露必须重新冻结版本／权限／验收。
++
++## 验收
++
++SC-01–13以配对Spec为唯一产品分母，QCF-R0+QCF-01–13全部必做；原十项四修不改、v0.2新增消费与版本／覆盖负控。API／MCP和typed内部fixture不能互相代替，真实模型生产接入不在出口。先核工具／路由／旧KPI不变，再核元数据／消费者、真实资产动作与版本来源、预算与不重复计数、重试／并发／revision、未知及清理，最后局部性能／故障主路径；全部仍NOT RUN。
++
++文档阶段只执行单文件严格lint与有关静态文档门禁。本期没有新增已存在运行命令／CI；未来脚本交付时同步登记 `docs/governance/test-layers-and-release-gates.md` 与测试注册，不能把拟路径当通过证据。
++
++## 浏览器验证
++
++不适用：本条不改变用户可见WebUI表面、文件下载或导航，仅后端采集／内部读写，验收为Docker lean API／MCP及内部集成；不主张浏览器性能或宿主最终答复体验。
++
++## 环境与证据
++
++默认lean，复用Docker／OrbStack named volume并先check身份与schema，不默认scale／target-10k。未来用显式 `docker compose -f deploy/compose/<file>.yml -p <project>` 项目；一次性run --rm，结束down保留卷。当前本轮不启动Compose、不生成数据、不跑UAT。证据仅metadata、散列、时序和即时单调计时；凭据、原文、结果值不进入manifest／expected／run。
++
++## 完成定义
++
++- Spec终稿另确权、运行开发授权另获，工作包实际落地且原三主合同／现有问数路径不被改义。
++- 十三项SC都有同候选独立证据；model可选来源缺席与typed port必做严格区分；consumer／资产／authority来源与缺失可打假，所有新字段／表／reader权限／保留／回退齐全。
++- 原明细365天内可复算，采集前／迁移前／到期历史只披露partial／unknown；多年趋势所需汇总保留／导出是后续依赖，本期不加rollup、永久存储或报表。
++- 测试台正式结果、需求／开发／测试台镜像一致后，才按治理申请功能收口；本Plan或文档lint不构成开发、UAT或上线结论。
++
++## 风险
++
++| 风险 | 缓解与核对 |
++|---|---|
++| prepared／handler时间被误称送达或完整问答 | 字段与boundary枚举固定，SC-01／04负控；不采宿主最终答复 |
++| 为量长重复编码／缓存大payload增加主路径开销 | 只复用既有length／summary与单调读数、8192B／16摘要界限；SC-09的300调用局部均值门 |
++| 投影重放／真实重试／父子层重复计数 | 原operation去重、attempt分层、model final CAS；SC-03／06／07 |
++| 可选model缺源被说成零成本，或测试fixture被说成生产适配 | unknown/null+覆盖声明，内部正反fixture仍必做；SC-02／06／10 |
++| 问询／项目body自报、异步父行尚不存在 | server-bound VerifiedContext＋事件快照，nullable关联无强制父lookup；SC-05／06／10 |
++| 新表漏清理或revision给历史续命 | 实际retention分支＋不可变anchor、批次重检；SC-08 |
++| 原0.43五份合同被动扩张 | 本条独立第六Spec软提醒，独立十三SC／QCF槽，旧版本与SC不动 |
++| 多资源join放大调用成本或版本事后漂移 | operation先去重、资产桶不带调用成本；实际producer／最后控制决定同步只读observer，事后重查值不可当当次版本；SC-12／13 |
++
++## Changelog
++
++| 版本 | 日期 | 说明 |
++|---|---|---|
++| v0.1-draft | 2026-12-12 | 用new:plan脚手架建立后补齐独立采集底座工作包、schema／ctx／边界、可选model port、轻加工／清理／验收；S1仅文档，未实现／NOT RUN。 |
++| v0.1-draft 澄清 | 2026-12-12 | 内部轻加工收敛为最多100组、超限显式partial/group_limit/coverageComplete=false；不承诺通用分页／继续键，cohortRef由规范输入及snapshot派生；同步SC-07，阶段与授权不变。 |
++| v0.1-draft 阻断修订 | 2026-12-12 | 新cost首次settle锁定耗时、不复制旧trace最终duration；窗口固定access_log.ts／model finished_at；聚合overflow整结果unavailable；qcfm1固定anchor／过期拒写及同事务存活inquiry验证，其他关联unassigned，不自动升级。SC-04／06–08同步，S1仅文档、NOT RUN，无CLI／运行实现。 |
++| v0.2-draft | 2026-12-12 | 增WP09/10与SC11–13：可信消费者／用途、typed资产／动作／版本来源、共享8KiB裁剪、固定消费轻加工分桶及365天覆盖边界；原十SC及四修保留，S1无终稿确权／运行授权／CLI，未实现／NOT RUN。 |
+--- a/docs/plans/lucy-20261212-trace-development-handoff-plan.md
++++ b/docs/plans/lucy-20261212-trace-development-handoff-plan.md
+@@ -2,18 +2,18 @@
+ 
+ | 元数据 | 内容 |
+ |---|---|
+-| 文档类型 / 版本 | 批次实施 Plan / v1.0 |
++| 文档类型 / 版本 | 批次实施 Plan / v1.2 |
+ | 日期 | 2026-12-12 |
+-| 状态 | 开发交接文档已补齐并通过独立终审，可交付开发，记录见下文；本批实现、测试基建与 UAT 尚未执行。各需求现行阶段仍以其 Spec 头部为准 |
+-| 授权边界 | 委托人已授权「补齐 Spec 套件，达到可交付开发」。本轮授权为文档实施与复核，保留既有运行授权，不新增后继功能、导航、镜像构建或 UAT 执行授权；新增测试基建按具体清单核对授权，不重复申请整个原功能 |
+-| 需求归属 | REQ-0218、REQ-0219、REQ-0220；配套 REQ-0133、REQ-030-057（P1-36）；不另开需求或第六条功能 Spec |
++| 状态 | 原五条合同v1.0开发交接已通过独立终审；v1.2将REQ-0257补为企业Agent数据消费报告所需的采集/埋点/轻加工底座，保持S1待CLI终稿评审授权（自动审批拦截，见本轮复核）。本批实现、测试基建与UAT尚未执行，各需求现行阶段以其Spec头部为准 |
++| 授权边界 | 委托人已授权补齐Spec套件，并明确本期只做数据采集、埋点与轻加工底层支持，不做看板。本轮落实设计合同、登记与复核；原运行授权不变，新增REQ-0257不推定已获运行开发授权。不新增UI/导航、费用换算、镜像构建或UAT执行 |
++| 需求归属 | 原REQ-0218、REQ-0219、REQ-0220、配套REQ-0133/REQ-030-057（P1-36）；新增独立REQ-0257，六条Spec，容量6/5按治理仅软提醒 |
+ | 合同入口 | [0.43 范围单](../releases/v0.43.0-scope.md)；[采集](../specs/lucy-20261209-inquiry-question-capture-spec.md)、[留痕](../specs/lucy-20261209-lucy-io-full-record-spec.md)、[呈现](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) |
+ | 验收 | 文档出口＝本 Plan、各 Spec/Plan/suite/fixtures/cases互相可追、独立复核与文档门禁通过；开发出口＝各主合同本版必做集合与下表依赖门同候选通过，本文不代写 UAT 判定 |
+ | 最低充分档 | IQC/IOR语义与故障局部默认lean；ATU、清理和各性能用例沿原套件最低充分档。复用现有named volume的独立克隆，先check；资源不达只改限额，不重灌。SOT：[scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale) |
+ 
+ ## 目标
+ 
+-把三条既有合同交给两个开发工作树后，字段、快照、生命周期、保留和失败语义保持一致，并能从一个冻结候选得到明确的0.43结论。沿用原产品行为/SC，补上接口、夹具/runner交付、严格profile、基线和归属；所有「拟交付」文件在实现前均不算已有工具或运行证据。
++把三条既有合同交给两个开发工作树后，字段、快照、生命周期、保留和失败语义保持一致，并能从一个冻结候选得到明确的0.43结论。原五条保留原SC；新增[REQ-0257采集底座](../specs/lucy-20261212-question-cost-capture-foundation-spec.md)独立SC，不借原编号/历史通过覆盖新出口。所有拟交付文件在实现前均不算已有工具或运行证据。
+ 
+ 本 Plan 是批次施工编排，不新增产品行为事实源。字段/DTO归对应Spec；本版用例清单和结果以各suite及测试台INDEX为准；本版依赖门是执行标签，不是新产品SC。
+ 
+@@ -26,6 +26,7 @@
+ | REQ-0220 | ATU-R0、ATU-01–13、ATU-D、ATU-E（E1–E20汇总）；浏览器/API分列计时和并行合法MCP | 阶段仍S3；0.45 SC-14–17与导航提案排除 | ATU-v043：NOT RUN |
+ | REQ-0133 | G-043-CSCP-C；Phase A原合同证据差集独立归档 | 不重开全部A/B；Phase A本版只复核，不因本批补证伪造原S5全合同证据 | CSCP-v043：NOT RUN |
+ | P1-36 | G-043-TRC-REG（变更触发）、PRIVACY、PERF、COMPLETE；原未触及的已验子集仍按套件记录 | 原scoped S5不扩大；本版局部门与整套TRACE-LEDGER结论分开 | TRC-v043：NOT RUN |
++| REQ-0257 | QCF-R0、QCF-01–13；原精确计量/模型port/轻加工/迁移与新增消费者、typed资产、动作、版本和覆盖元数据 | 未来企业数据消费报告基础；不做看板/报告渲染、费用换算、模型路由、外部适配器或完整问答结束采集 | QCF-v043：NOT RUN |
+ 
+ 同一Suite ID保留历史结果，在INDEX对应行单列本版结果槽；不得新增一个重复权威Suite或把旧narrow/PASS借给新槽。单个需求保留原阶段不是本版已经完成；任一必做缺失、FAIL/BLOCKED/SKIPPED/NOT RUN均不能给本版通过。更新本版槽时必须挂本版runs与候选身份。
+ 
+@@ -36,6 +37,7 @@
+ 3. 各owner确认原Spec授权范围；后继P1-B/P1-C和REQ-0128/0136不进入本版施工。各Plan「测试基建授权」逐项标已具备/待补/证据，不能用缺新增故障点授权阻断不依赖它的原功能开发。
+ 4. 共享DTO以REQ-0220「0.43共享读模型」附录为准；补证任务状态以REQ-0219为准；`inquiry_base_access_class`由0218定义、0219 schema owner合入、0220只读消费。字段和错误码不得各自复制成第二套语义。
+ 5. 所有拟交付命令先实现离线manifest/用例集合校验和失败退出，注册必要工具回归到`root-test-registry.json`，再进入隔离运行；工具不存在、参数不支持、缺必做case均退出2，不能以旧命令空跑代替。
++6. REQ-0257以独立Spec为新增事实源。`cost_capture_json`与内部usage表由同一后端schema owner串行合入；真实工具/协议/probe分类复用原分类，禁止用新埋点另建名单或将历史占位零值当真实消耗。其纯后端采集不依赖UI工作树。
+ 
+ ## 分工、worktree与合流
+ 
+@@ -59,7 +61,8 @@
+ | WP-03 原话采集验收包 | 后端+QA；schema依赖01 | `iqc-fixtures.mjs`、`iqc-suite-runner.mjs`、`iqc-host-capture.mjs`，各输入/退出码见IQC fixtures；身份/预算/旅程故障清单、独立expected生成器 | IQC-R0/01–12，stable/legacy×自动逃生双臂；真实宿主active/inactive；无原话合法MCP继续成交 |
+ | WP-04 IO余项/执行器 | 后端；01后，清理臂等02 | 原SC差集实现；独立`ior-v043-runner.mjs prepare-baseline/check/run --profile v043`包装器与13–22逐臂编排（旧runner只作历史用途）；性能和完整Base哈希；只在测试开关下的Docker回执注入 | IOR-R0/01–22，原窄子集同候选回归；性能不能SKIP、Base不能INFO代PASS |
+ | WP-05 页面/管理读 | API/UI；可在01字段冻结后并行开发；正式完整性UAT依赖02/04 | ATU expected manifest/种子与故障点；列表/facets/详情和复制下载；`atu-fixtures.mjs`与`atu-suite-runner.mjs`（待交付，入口见ATU suite） | ATU-R0/01–13+ATU-D/ATU-E（E1–E20汇总）；追加probe/清理/迟到终态与续页竞态；真实前台计时，合法MCP并行 |
+-| WP-06 同候选验收/回流 | QA+集成；01–05开发与对应基建就绪 | run-manifest、Base/候选两臂、用例集合摘要、raw回执/计时/哈希、清理记录；三台回链 | 下表所有本版必做门与三主槽均通过；不能用不同候选成绩拼成一次结论 |
++| WP-06 同候选验收/回流 | QA+集成；01–05及07开发与对应基建就绪 | run-manifest、Base/候选两臂、用例集合摘要、raw回执/计时/哈希、清理记录；三台回链 | 下表所有本版必做门、三主槽与QCF增量均通过；不能用不同候选成绩拼成一次结论 |
++| WP-07 企业消费采集底座 | 后端+QA；依赖01共享schema/归属接线，可与UI开发并行 | REQ-0257独立Plan的计量列、内部usage写入口、consumption有界块/实际producer观察、迁移清理、轻加工与白名单夹具；无新HTTP/MCP入口或页面 | QCF-R0/01–13同候选；无宿主仍正常问数；资产多对多不倍增成本，决定/版本不事后猜填，8KiB共享裁剪可见；准备量不冒充送达，未知不补0 |
+ 
+ 待交付文件是开发工作包，不是本轮已有执行器；新命令先登记 [测试门禁命令表](../governance/test-layers-and-release-gates.md) 的待开发区，实际实现时再升入Current Commands并注册工具回归。runner不读Spec文字自行推断case集合，而是有独立版本化精确清单和漏项负控。
+ 
+@@ -72,6 +75,7 @@
+ | G-043-TRC-PRIVACY | TRC-07原合同真实可达子项、TRC-08五场景 | 记录/来源相关候选不可通过；原sl_query/hdfs证据边界逐项保留，不以mock冒充真实 |
+ | G-043-TRC-PERF | 同候选query/initialize专项测程，原增量≤5ms/≤3ms且成功率不降 | 不以IQC/IOR相对5%替代绝对门；样本/基线缺失为BLOCKED |
+ | G-043-TRC-COMPLETE | A1实际v2端点与manifest/spans映射，complete正向/失败关闭、同权限diagnostic逃生与无读权负控 | F-02未证明被A1覆盖时该门BLOCKED；超出现授权的新修复须先回写原合同与授权，不以诊断包代正式完整 |
++| G-043-QCF | REQ-0257 SC-01–13与QCF-R0/01–13；同候选Docker lean后端验证 | 企业消费采集底座未通过不声明该增量交付；不因缺外部宿主usage阻断Lucy计量或普通问数，不借原五条PASS或v0.1内部复核代填 |
+ 
+ 本版门只定义0.43执行出口，不自动把整套TRACE-LEDGER历史结论改PASS；整套仍按原R0/TRC-01–11要求。0133 Phase A未补齐则保留其历史S5证据缺口，不能因C门通过写全合同已通过。
+ 
+@@ -102,15 +106,16 @@
+ 
+ ## 交接快照
+ 
+-- 正式证据目录：[开发交接证据](../reviews/evidence/2026-12-12-trace-development-handoff/)。`document-set.json`记录本批文档路径/字节数/SHA-256与代码基线；`document-set.patch`是仅应用本批文档的受控补丁附件，不含产品代码；使用`git apply --check`先校验再应用，步骤在该目录README说明。
++- 原五条v1.0快照保留在[原开发交接证据](../reviews/evidence/2026-12-12-trace-development-handoff/)，其终审仅覆盖原范围，不自动覆盖新增计量。
++- 当前v1.2在最初43文件快照上提供[企业消费采集增量](../reviews/evidence/2026-12-12-trace-agent-consumption-handoff/)，记录baseDocumentSetDigest和受控patch；完整替代早期v0.1成本底座二十文件草案包，不在其上叠加。必须先应用原43文件包，再应用本最新版；旧草案包仅历史，不改写原证据。均只含文档，不含运行代码。
+ - 精确文档正文可由同目录快照附件回放；新worktree先核manifest再应用。共享README/backlog/INDEX/e2e仅应用本批ID的受控片段，不复制其他会话的未提交条目。应用前核原片段摘要，冲突即停止由owner合并，不强制覆盖。
+ - 此快照解决本批文件尚未提交导致新worktree缺文档的问题；开发合流时仍按仓库正常提交/审核，禁止绕过hooks。正式候选记录应用的文档集摘要，不把inbox临时文件当唯一交付物。
+ 
+ ## 验收
+ 
+-文档检查逐文件严格lint、引用/片段验证、范围/需求台对齐、UAT判定、端到端勾连、术语和IA静态门禁；独立审阅检查快照竞态、授权边界、SC/fixture/runner覆盖、不可伪造的退出码与Base证据。终审见 [本次复核](../reviews/2026-12-12-trace-development-handoff-review.md)。机器门禁通过只证明文档与登记，不证明产品或UAT通过。
++文档检查逐文件严格lint、引用/片段验证、范围/需求台对齐、UAT判定、端到端勾连、术语和IA静态门禁。原五条见[原复核](../reviews/2026-12-12-trace-development-handoff-review.md)，本次消费维度差集见[本轮复核](../reviews/2026-12-12-enterprise-agent-consumption-foundation-review.md)。报告方向见[问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)，不是另一套字段合同。机器门禁不证明产品或UAT通过。
+ 
+-产品验收见五个本版结果槽；所有必做由同候选、同文档集、相应最低充分档支撑。涉及WebUI仍须真实前台浏览器+即时页面/API分列计时；纯MCP不强制浏览器；不主动加移动端或客户部署任务。
++产品验收见六个本版结果槽；所有必做由同候选、同文档集、相应最低充分档支撑。原0220 WebUI仍须真实前台浏览器+即时页面/API分列计时；新增0257无WebUI，走后端/纯MCP，不主张用户端到端性能；不主动加移动端或客户部署任务。
+ 
+ ## 完成定义
+ 
+@@ -132,3 +137,5 @@
+ ## 变更
+ 
+ - 2026-12-12 v1.0：按委托人授权补齐开发交接文档，冻结原合同与后继边界、DTO/快照、0.43独立验收、执行器与基建差集、配套gate、并行owner、基线与受控快照。实现、镜像和UAT未执行。
++- 2026-12-12 v1.1：委托人明确本期只做采集/埋点/轻加工；新增独立REQ-0257与QCF槽、后端WP-07及增量交接，明确无看板/费用计算/外部宿主接入。六条容量软提醒，原五条合同/SC/阶段与历史证据不改。
++- 2026-12-12 v1.2：按企业内部Agent数据消费报告定位补0257 v0.2，原十SC保留并增11–13，捕获消费者/typed资产/动作/事件时版本与覆盖；共享8KiB、先调用去重再资产关联，维持无看板/路由/费用。最新包替代旧0257草案包，原43文件包冻结。
+--- a/docs/qa/uat/INDEX.md
++++ b/docs/qa/uat/INDEX.md
+@@ -51,6 +51,7 @@
+ 
+ | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
+ |---|---|---|---|---|---|
++| `UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION` | **REQ-0257** | [suites/question-cost-capture-foundation](suites/question-cost-capture-foundation/suite.md) | 隔离Docker compose lean；真实纯MCP＋内部typed writer／审计持久化；可信Agent／资产引用／版本metadata金样；无浏览器必做面；`mip exempt`（局部采集开销，不主张问询端到端／p95） | — | **NOT RUN**（QCF-v043；v0.2-draft企业内部Agent“数据消费报告”采集／轻加工底座测试设计，QCF-R0＋01–13待执行；保留原十项及四修，无新HTTP／MCP／宿主适配器、看板、复杂rollup或费用计算。登记不代表开发授权／终稿确权／UAT通过） |
+ | `UAT-SUITE-METRIC-CATALOG` | **REQ-0240** · **REQ-0241** · **REQ-0242** | [suites/metric-catalog](suites/metric-catalog/suite.md) | 独立 Docker compose lean；真实前台 1920×1080＋页面／API 分列计时与纯 MCP 按合同必做；`mip linked` | [2026-12-12 合流匿名冒烟](suites/metric-catalog/runs/2026-12-12-v042-merge-smoke/report.md) | **BLOCKED**（基础代码已合流 0.42；本轮仅匿名健康／静态入口／401 拒绝检查，不是完整功能 UAT。Mac 锁屏无前台浏览器，用户明确不创建测试账户，受保护 CRUD／CSV 未执行；原生 .xlsx 等合同差异仍未完成，未跑用例保持 NOT RUN） |
+ | `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT` | **REQ-0230** | [suites/ops-governance-query-snapshot](suites/ops-governance-query-snapshot/suite.md) | 隔离 Docker compose lean；独立真值、空快照副本与三代并存；纯 MCP、局部故障／并发；`mip linked`（相应 MCP lane 跑次待补） | — | **NOT RUN**（2026-12-12 仅起草 Spec／Plan／UAT 剧本；未启动环境，未获开发授权；非历史 O-nosource FAIL 的复验结论） |
+ | `UAT-SUITE-REQ0246-MULTI-ENGINE-VALIDATION` | **REQ-0246** | [suites/req0246-multi-engine](suites/req0246-multi-engine/suite.md) | 隔离 Docker lean（SQL Server 2022 `linux/amd64`＋StarRocks all-in-one `linux/amd64`＋候选 Lucy 镜像）；纯 MCP／真实 HTTP 管理 API；无 WebUI 必做臂 | [2026-12-12-req0246-uat-blocked](suites/req0246-multi-engine/runs/2026-12-12-req0246-uat-blocked/report.md) | **BLOCKED**（历史：2026-12-12 跑次因 SQL Server 镜像拉取超时未执行；委托人明示以自动化测试通过收口 S5，见 [S5 收口记录](../../reviews/2026-12-12-req0246-s5-closure-record.md)。≠ 可上线） |
+--- a/docs/qa/uat/suite-faces.json
++++ b/docs/qa/uat/suite-faces.json
+@@ -3,6 +3,18 @@
+   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
+   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
+   "suites": {
++    "UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION": {
++      "dir": "question-cost-capture-foundation",
++      "faces": [
++        "api",
++        "mcp"
++      ],
++      "tier": "strict",
++      "mip": {
++        "status": "exempt",
++        "reason": "REQ-0257仅验证未来企业内部Agent数据消费报告的调用／身份／资产／运行版本元数据、内部typed writer、同事务持久化与受限count/sum/min/max轻加工；MCP臂核对合法主路径与局部同步采集开销，不做看板／费用／复杂rollup，不主张问询端到端、暖态p95或宿主性能；未来性能主张另挂UAT-MIP。"
++      }
++    },
+     "UAT-SUITE-METRIC-CATALOG": {
+       "dir": "metric-catalog",
+       "faces": [
+@@ -17,7 +29,9 @@
+     },
+     "UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT": {
+       "dir": "ops-governance-query-snapshot",
+-      "faces": ["mcp"],
++      "faces": [
++        "mcp"
++      ],
+       "tier": "strict",
+       "mip": {
+         "status": "linked"
+@@ -25,7 +39,10 @@
+     },
+     "UAT-SUITE-SEMANTIC-EXECUTION-GATE-ESCAPE": {
+       "dir": "semantic-execution-gate-escape",
+-      "faces": ["api", "mcp"],
++      "faces": [
++        "api",
++        "mcp"
++      ],
+       "tier": "strict",
+       "mip": {
+         "status": "exempt",
+@@ -34,7 +51,9 @@
+     },
+     "UAT-SUITE-LARGE-TABLE-QUERY-GUARD": {
+       "dir": "large-table-query-guard",
+-      "faces": ["mcp"],
++      "faces": [
++        "mcp"
++      ],
+       "tier": "strict",
+       "mip": {
+         "status": "exempt",
+@@ -43,7 +62,9 @@
+     },
+     "UAT-SUITE-HIVE-PARTITION-UPGRADE": {
+       "dir": "hive-partition-upgrade",
+-      "faces": ["mcp"],
++      "faces": [
++        "mcp"
++      ],
+       "tier": "strict",
+       "mip": {
+         "status": "exempt",
+--- /dev/null
++++ b/docs/qa/uat/suites/question-cost-capture-foundation/cases.md
+@@ -0,0 +1,147 @@
++# REQ-0257 — QCF-v043 用例
++
++关联：[suite](suite.md) · [fixtures](fixtures.md) · [Spec SC-01–13](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v0.2-draft；原01–10及四处修正保留，追加11–13。以下全为待执行，结果 **NOT RUN**；不是已有自动化结果。`QCF-R0`为前置门，不另增产品SC。
++
++## QCF-R0 — 精确输入与隔离就绪
++
++核对prepare manifest的源码基线、候选、授权引用、compose文件、显式项目名、独立端口／卷和owner。生成fixture／oracle／候选镜像后冻结resolved manifest；runner仅引用resolved，不要求输入包含未来执行结果。`profile=v043`、`resultSlot=QCF-v043`、caseSet＝R0＋01–13；缺必做、重复ID、未知case或摘要不符均拒绝执行。
++
++用运行时只读核对确认 MCP 地址、进程／实例标识、权限与隔离目标。保存 baseline／candidate 同形比较指纹、内部 writer 就绪证明、故障点清单及其撤销方法；当前未交付的脚本或内部钩子不能凭文档名通过。缺项记 BLOCKED；不得启动共享 demo 覆盖它。
++
++## QCF-01 — 三种字节观察边界与无值采集（SC-01）
++
++1. 内存构造 ASCII／中文／emoji／换行与需掩码凭据的合成请求，另有 question／followUp 与截断阈值两侧参数。请求包、执行参数与响应缓冲件各自按冻结边界生成独立 metadata oracle。
++2. 逐路比对：`requestEnvelopeBytes` 等于已接受 admitted.body 的 byteLength；拒绝／未接受的完整上传不能冒充该值。`executionArgsBytes` 等于既有编码器的掩码后 canonical、截断前 originalBytes；不与原始参数 wire bytes 比较，不新增第二次序列化计量。
++3. `responsePreparedBytes` 仅等于实际观察的 ResponseGate summary.bytes，`preparedBoundary=handler_buffer`；构造 gate 改发／连接关闭，仍不得称最终 socket 或 delivered bytes；未到观察点必须 null＋not_observed。
++4. 独立 UTF-8 primitive 金样应为9B（fixtures 说明），不可用字符数代替。检查新增成本 JSON、导出证据与日志扫描结果：无合成敏感值／原文／结果值，schema_version 正确、JSON ≤8192B；超界不得截半份可解析事实后报完整。
++
++## QCF-02 — 全路径、未知与事务（SC-02）
++
++1. 从既有真实 MCP 入口各触发成功、授权拒绝、预算停止、可达 early return、direct write、准备失败、上游／stream failure；每类核对三种 bytes 的观察点、nullReason 与 endBoundary。已知空集合／空包的真实0与未观察的 null 必须可区分。
++2. 既有 legacy 行保持新增字段 NULL，不按 duration／response_bytes 等旧字段猜填；ledger 重建的 duration=0 归 missing／reconstructed，不能算有效0。重启后读取事实仍相同。
++3. 在隔离进程注入原审计事务中断，核对成本字段与其父审计记录原子提交／回滚，不留独立半份新事实；失败语义沿用原审计合同。另注入仅成本元数据非法／不可得，按 Spec 记录缺失，不新增业务准入 gate。
++4. 每个故障臂后撤销故障，以同一合法身份完成普通纯 MCP 调用；不能只验拒绝／回滚而漏验恢复成交。
++
++## QCF-03 — 重试、重放与 attempt 上限（SC-03）
++
++构造一入口 operation 含两次真正上游尝试（第二次 parent／retryOf 指向第一次）、同 ingress 投影重复重放、以及新入口的真正客户端重试。独立动作账本预先列明 operation、attempt 身份与执行次数。真正执行的尝试计入对应层；同 operation 重放不新增父调用／成本事实。不能仅用 rpc ID 或相同参数把真实重试吞掉。
++
++分别构造0／1／16／17个可观测 attempt，核对完整 attemptCount、最多16项明细、omittedAttemptCount 与 partial；未观测与真实0区分。父调用与子 attempt 的 bytes／duration 不跨层加总，截断后的明细不能冒充完整 attempt 总成本；重放17项场景仍幂等。嵌套父子标识与可选 usage producer 不另添同一份成本。
++
++## QCF-04 — 并发与本地单调时钟（SC-04）
++
++以同一进程的受控单调时钟夹具构造重叠区间：A=[1000,1100]、B=[1020,1060]，局部 duration 为100／40ms；同层 sum=140ms，不得标为用户 wall=140ms。嵌套 B 另属 attempt 层时不能与父 A 叠加成调用层140ms。
++
++对真实进程分别触发 `endBoundary=handler_response_end_return/connection_close/safety_settle` 三种收尾（未观察为null），核对新cost专用同源originMono与首次firstEndMono／boundary锁；第一项是trace hook中gate.end立即返回，不含异步 gate.prepare／fsync／socket finish 时段。end先到后close／safety、close先到后end／safety、safety先到后三种序列均first-wins，后续不换终点／边界。
++
++故意延迟end后的observation／auditMeta／recordAudit，独立锁定的handlerElapsedMs仍不变；不能直接复制稍后finished.durationMs。只读核对旧trace／duration语义不因新cost改写。缺可信起点／终点为null＋原因；调整墙钟而保持单调钟有序，耗时不负、不跨实例拼时钟。受控时钟用于确定性算式，真实进程证据用于证明接线；两者不能互相冒充完整用户等待。
++
++## QCF-05 — 可信身份与问询关联（SC-05）
++
++建立两个 verified 实例／项目／principal、同一 principal 的两个会话和并发问询，另备项目未知、无 inquiry、candidate 归属。按预先冻结的身份／问询动作账本比对保存的关联快照；客户端自报或伪造 context 不获得 verified 身份。未知项目保留 null＋missing，不替换成默认项目。
++
++confirmed／candidate／unassigned 与 source／cohort 分开验证；candidate 不进入可信问询分母。`invocationKind` 逐项覆盖 tools_call／content_read／protocol／other／unknown：tools_call 只认已验 ingress_kind=tools_call 或实际 rpcMethod，event_type=tool_call不能独立证明；resources/read与prompts/get单列content_read。`usageClass` 复用 default_usage／eval_probe／protocol／unknown，probe 必须同时有 eval_mark 与形态，不另造探针名单；legacy 缺 ingressKind 进unknown，不猜成tools_call。
++
++queryGrade沿既有访问等级逐项核对；查数子集计数与全部tools_call计数分别输出，不能以queryGrade数量代填全部工具数。
++
++含无原文纯 MCP、预算继续／自动续档；预算 round/window、session、工具调用、登记问询都不能被轻加工重命名为用户已完成问答数。不得用后续更新的关联覆盖当时快照来凑归属正确。
++
++## QCF-06 — 可选 model final snapshot（SC-06）
++
++通过typed内部fixture使用已许可producer、verified scope及可信工厂在实际调用开始时签发的 `qcfm1:<captureAnchorMs>:<opaqueRef>` 完整key／ctx；body不能指定anchor或用接收now续命。验证完整key≤128 ASCII、anchor规范安全整数、key／anchor／ctx逐字绑定；畸形key返回invalid_model_call_key，anchor或ctx不符返回anchor_context_mismatch，均invalid且不写。
++
++同一key依次revision0首次、revision2更新、同revision2同hash重放、同revision2不同hash冲突、revision1 stale、revision3原子替换。断言当前最终快照唯一、不按revision累加，拒绝／冲突不污染旧值；负revision另归invalid，不能冒充stale。并发相同／不同快照亦遵守同规则，真实模型重试由工厂签发新key。
++
++逐项覆盖 `inputTokens/outputTokens/cacheReadTokens/cacheWriteTokens/reasoningTokens/totalTokens` 的null、合法真实0、缺失原因、非法负值／非安全整数，usageSchemaKey 缺失／未知／包含关系不一致；total不由重叠子类盲加。拒绝 delta、session cumulative、未许可字段、伪造／跨 principal／跨项目 context、未许可 producer；更高revision也不得换主体／项目／operation／问询／provider／model。只存受控 token 元数据，无价／原文／结果内容。
++
++覆盖model行4096 UTF-8B边界、missing原因JSON1024B边界、标识长度上限与批量32／33条，超限invalid且不截断身份；finished_at或captureAnchorMs超过writer当前UTC＋5分钟为invalid_time，非法revision拒绝。并发CAS、写忙／不可用按安全内部结果返回，无无限重试／持久重试队列，也不改原工具结果；重投同键不双计。
++
++在同一短写事务重验真实可见父：声明confirmed且inquiry存活／未过期、身份／会话合法时可保留confirmed，即使access_log尚未异步落盘；只有operation、candidate或无可证明存活inquiry时必须unassigned／inquiry=null，安全operation引用不算已归属父。首次规范化结果冻结，后续父出现也不自动升级，更高revision／重投不换主体／scope／key或关联，hash使用冻结规范化ctx。
++
++推进受控UTC使anchor恰到365天及超过365天，即使PK已清理，原key重投亦expired／retention_expired且不写；保留窗内已有confirmed行的inquiry父被删／已过期，重投或高revision为expired_parent／parent_not_live，不更新／重生。原模型／工具仍正常成交；只承诺保留窗内幂等，不要求永久tombstone或队列。
++
++本臂typed fixture为必做，不依赖生产模型adapter或新HTTP／MCP入口。另以完全无producer的纯MCP路径成交，model值与空表coverage保留unknown，不填0、不为获得model_usage阻断问数，也不把内部合成样本说成生产模型观测。
++
++## QCF-07 — 最低轻加工与可复算性（SC-07）
++
++以固定元数据金样手算每一 source／cohort／可信 inquiry 的集合。单指标四条中有效值10／20／30与一条missing，应得到 count4、valid3、missing1、sum60、min10、max30；全missing组的 sum／min／max 按 Spec 保持未知，不给伪0。真实有效0另组验证。
++
++分别交换 source、legacy／新 schema cohort、confirmed／candidate／unassigned、invocationKind／usageClass、operation／attempt 层、usageSchemaKey；断言不跨组混算或累计父子，不因 join 多 source／attempt 而复制调用。cost_capture_json NULL或重建duration0保留missing／reconstructed，不能进入有效0。重放与 model 高 revision 替换后重算仍与动作账本一致；缺源显示 coverage／missing，model空表coverage为unknown。输出只含本版允许的 count／sum／min／max＋valid／missing，无费用、价格、p95、完整等待、完成问答分母或推断 token。
++
++冻结UTC半开窗与access上界：Lucy仅按access_log.ts筛窗，legacy／重建也入窗但cost为missing；model仅按finished_at，不用observedAt／observed_at或retention_anchor。金样同时构造观察时间入窗而事件列出窗、以及反向组合，独立期望只看指定事件列。读期间并发追加／model修订不破坏同次snapshot；revision更改finished_at只在下一次新snapshot改变窗口集合，新asOf／cohortRef可核对。
++
++source必填且拒绝混合所有来源；缺权限／跨scope、自由cohort／cursor／分页参数均拒绝。独立按规范化query、verified scope、source／schema／boundary及snapshotRef／实际access上界核对派生cohortRef；它只是本次核对引用，不是可复用快照或续取token。
++
++分别构造0／100／101组，含NULL与排序近似键；独立按 `(inquiryKey,association,invocationKind,usageClass,usageSchemaKey,provider,model)` 的SQLite BINARY、NULL先规则列出前100组。SQL取101只用于探界；101组时仅返确定性前100，state=partial、reason=group_limit、coverageComplete=false，count／sum仅描述返回组而非query全合计，无继续键／通用分页，不承诺101组取全。显式按可见可信inquiryKey单组查或缩窗是新请求／新cohortRef，不能无限自动拆窗伪装同一全量结果。coverageComplete=true也不表示底层采集无missing。
++
++另以超过2秒的受控查询验证unavailable，不把半份汇总或no_data当0；不通过全窗JSON拉取、定时物化、长期事务或GET写副作用完成轻加工。
++
++独立metadata金样在同一source／schema／组分别准备2条与1025条、每条待加值为MAX_SAFE_INTEGER=9007199254740991：前者数学sum超JS安全整数，后者还触发SQLite SUM整数溢出。任何聚合越界均整次state=unavailable、reason=numeric_overflow、coverageComplete=false，全部数值结果null，不返回已算部分组；不转REAL、不截断、不只抹溢出字段。expected仅保存安全单值／乘数、精确数学sum的十进制字符串与unavailable断言，不把unsafe数写JSON number。
++
++## QCF-08 — 迁移、持久化与保留期（SC-08）
++
++准备旧 schema 的只读参照及可写独立副本，迁移后验证 nullable additive、旧行NULL、原字段与既有接口兼容；重复迁移、保留卷重启仍一致。不得清库或把旧原文拿来回填成本。
++
++在隔离副本按工厂模型调用开始时固定的captureAnchorMs回填364／365／366天，执行实际保留期清理入口。cost随原父调用／问询整组删除；所有model（含confirmed）retention_anchor逐字对应key／ctx anchor，满365天到期，confirmed还随父问询整组清理。operation只作安全引用，不能另立“仅operation随调用清理”口径；不取首次接收now／producer业务时间／revision更新时间续命。保护期内事实不误删。
++
++构造超过1000行以验证每批≤1000、断点中断／续跑与事务回滚；同时迟到写入／更新归属，验证同owner事务重检、不删本轮新记录、无已删父的已归属孤儿。读出独立预期保留／删除ID清单及计数，核对security.sqlite无本条写入／删除；不保留值内容。
++
++冻结ctx→清理父／model→迟到写入的两种oracle必须分开：anchor已满365天，即使PK已删仍expired、不重生；anchor尚未过期但PK已删且无可证明存活父，最多允许新unassigned／inquiry=null，绝不恢复confirmed，不把它冒充永久去重。anchor尚有效、已有confirmed行仍在而父已删／过期为expired_parent。若先写入unassigned后父出现，同rev可replayed、高rev仍unassigned，首次关联不升级；这些安全内部结果均不阻断原模型／工具。
++
++## QCF-09 — 主路径、边界与局部开销（SC-09）
++
++固定同机、同容器资源、同形 lean 请求和权限；baseline／candidate 各300次，按 Spec 采样边界独立记录新增同步耗时，均值门为 ≤max(1ms,基线5%)。保留每次 metadata 样本、样本数及算式；不得换成 p95、网络 RTT 或用户最终答案时间。基线不可比／局部边界不可观测记 BLOCKED，不自定放宽门槛。
++
++验证collector≤8192B／attempt明细≤16、assetRefs≤16／每项≤1536B、model行≤4096B／批≤32；采集与上下文补齐无新增网络调用／await或完整payload复制。源码差异与真实进程回归分别留证；300调用场景覆盖最大consumption元数据／共享预算裁剪、重试与采集失败。缺项目／问询／producer／app／purpose／资源版本、成本序列化异常／上限触发、model表忙／不可用时，合法纯MCP的成功、原权限与结果在内存中与基线一致，不新增预算／attestation／宿主门。不能以故障时吞原审计失败来证明fail-open。
++
++## QCF-10 — 继承权限与泄露负控（SC-10）
++
++同身份核对既有允许／拒绝路径；低权限客户端尝试伪造 producer、verified scope、principal／项目／inquiry 及模型 token，不得写入／读出他人事实。合法内部 writer 正常路径同时成交。核对对外 HTTP 路由、tools/list、运行导航／WebUI、既有usage KPI及REQ-0218／0219／0220版本／SC差集为空，未新增模型用量接收入口或宿主 adapter；新成本字段不自动出现在旧HTTP DTO／CSV／public工具。
++
++将合成 canary 仅在内存送入原文、凭据、参数值、结果数据及未许可字段；新增持久化成本事实、诊断／导出证据不得命中 canary。保存扫描范围、扫描器版本、命中计数和元数据摘要，不保存 canary正文或业务响应；既有审计原有受控记录不被误称为本条已清理。
++
++## QCF-11 — 稳定Agent与可信消费归属（SC-11）
++
++预写两个Agent、两种凭据、另一实例／项目的同名Agent，以及可信runtime／governed mapping与完全无app／purpose来源的元数据动作账本。稳定Agent按已验服务端身份归组，不把credential_principal_id当跨轮换实人key，不因同名、同一人或同一宿主自报名称合并Agent；Agent不是person，仅凭凭据轮换不能推断新增Agent或新增人，也不输出采用数。
++
++consumer按 `{instanceKey,agentKey,principalKey,agentGeneration,actor,client}` 核对；agentKey只从鉴权Agent userId取得，agentGeneration只有准入已可得生命周期标识才填，否则null。早拒尚未识别Agent时agent／principal为null＋missing，不用UA猜。actor仅复用governed_identity／not_observed元数据，person／automation是有来源声明，不证明实际人类操作者；client来源client_declared／header_observed／not_observed不能提升为verified应用身份。
++
++attribution的applicationKey／purposeKey／source／mappingVersionRef逐项核对；只有trusted_runtime／governed_mapping可给可信app／purpose，真实映射才有mappingVersionRef。缺源为null＋原因，不从问题原文、Token label、目录、工具名或模型推断目的，也不引入新配置入口／映射库／行为分类器。自报身份只能保留相应来源，不能提升为verified。
++
++受控屏障下先冻结事件A，再对既有Agent／角色配置热更或改名后执行事件B，独立核对两个事件的可信身份、配置代次与映射快照；B不能重写A。无app／purpose、跨项目伪造、低权限与凭据轮换均同时验原合法纯MCP继续成交。
++
++## QCF-12 — 资产动作、namespace与有界引用（SC-12）
++
++对connection／source／table／metric／wiki／skill／route／template各有最小typed正例及缺证负例。按Spec完整namespace tuple核对实例／project／connection／catalog／schema；不同namespace的同名资源不合并，缺项保留null，不从显示名猜命名空间。
++
++requested_ref只保留既有schema已验格式的安全ID；搜索query／问句／SQL／外部URL等合成canary不能成为resourceKey，不为补namespace探查目录／网络／磁盘。格式无法证明时missing／partial，原合法MCP仍成交，不能把任意自由输入包装成“资源标识”。
++
++metric／route／template只在实际producer解析点绑定typed resourceKey／versionRef及版本来源；仅参数请求只能requested_ref／requested，既有source_map_reverse或medium提取不升级high，不伪称当次resolved或used。独立构造同一identity而真实内容revision变化、identity hash已知但content版本未知两臂，hash不能充当内容版本。旧资源或解析点未暴露版本时保留null与not_observed，不再解析SQL／args或事后回查当前registry补版本。
++
++Skill版本优先取当时fileVersion，未提供才取producer version，都没有为null，不补算当前文件hash。Wiki key／version必须逐项配对；金样含重排／丢失version，不能靠平行数组顺序猜关联。stage只用resolved／dispatch／response／requested，versionSource只用producer_version／execution_snapshot／unknown；provenance逐项取Spec固定来源，不接自由文本或自报权威。
++
++discover／read／reference／injected／query_attempted／denied／requested_ref逐动作与stage、provenance分桶：目录列出库存不等于全部资源被读取／注入／执行，拒绝目标不等于已消费，返回宿主不等于Agent采用。单次operation关联3个真实资源时，调用次数、三种bytes与handler时间仍只有1份，不把call×asset join结果当3次调用，不无依据分摊每资源成本。
++
++构造0／1／16／17个distinct refs与重复tuple；distinct单位为kind／namespace／key／action／stage／version，retainedCount等于实际保留数组长，knownDistinctCount仅既有producer能证明完整去重数时有值，否则null；omittedCount仅已知总数减保留数，否则null。覆盖not_observed／not_applicable／真实完整空集合，不能全变成0。
++
++同时压满attempt摘要与资产引用的8192B共享预算：保留required scalar、consumer／attribution／captureCohort／outcomeRefs及coverage／null骨架；先按confidence high→medium→low→unknown、同置信实际read／injected／query_attempted／denied／reference优于discover再优于requested_ref、同级canonical tuple BINARY升序选≤16refs。序列化有界元数据仍超限时，先裁attempt末项到首项，再按asset保留序列最低优先级／同级canonical逆序逐项裁；每次更新omitted与partial，不截key／版本、不删已知attemptCount或coverage计数、不改身份、不扩8192B。
++
++单namespace标识128B、resourceKey512B、versionRef128B、整ref1536B分别验边界／超界；超长整项不保留且partial，不截成另一个身份。固定骨架仍无法安全编码时cost=NULL、局部诊断且原审计／查询照常，不以此增业务gate。collector不得为distinct数或版本另建无界set、扫描目录、编译权限、增加网络／await或重新编码业务payload。独立预写优先级及保留／淘汰tuple金样，不能拿候选裁剪输出反作oracle。
++
++## QCF-13 — 事件时版本、结果轴与报告覆盖（SC-13）
++
++captureRuleVersion固定qcf-consumption-v2；runtimeRefs固定lucyVersion／buildRef／ktxVersion，executionRefs固定decisionStage／policyVersion／permissionSnapshotRef／sourceMapVersion／effectiveConfigRef。版本ref为 `{ref,source,missingReason}`，source仅process_runtime／build_metadata／execution_decision／executed_resolver／not_observed；completeness仅complete／partial／not_observed。以实际可信runtime／build／config及资产revision冻结参照；bootId、查询cohortRef、身份hash不能替代运行制品／资源内容版本。旧行或无法取得的版本为unknown／null，不记0、不从产品标签、当前配置反推历史。
++
++新增版本refs只提供可比较引用，未存完整正文时不宣称可还原role／config；不为补还原能力复制配置正文或事后读取当前配置充当事件快照。
++
++在角色／权限热更屏障两侧分别执行允许与拒绝，另构造外层admission v1、内部控制执行／拒绝的revalidation v2、事后auditMeta查到v3。必须冻结最后实际控制该次执行／拒绝的v2与真实stage，不能填第一次allow的v1或事后v3；不能证明完整或多代混杂则partial／unknown。decisionStage只用admission／pre_dispatch／revalidation／local_read／unknown，observer只读，不触发ensurePolicyRuntime／compile／await／远程补查或改变原授权。
++
++outcomeRefs只指 `{audit:parent_access_log,derivationVersion,delivery:ior_read_model}`，以同次读snapshot复用旧outcome／authorization／execution／primary／delivery各轴，缺证unknown，不复制第二套结果状态机。成功／拒绝／错误／预算停止／空结果／未知分别验；prepared不推delivered、工具ok不推任务成功／答案正确／业务价值，response_row_count不当数据库扫描量，bytes不当tokens。
++
++groupBy仅inquiry／consumer／asset／asset_action／asset_version，默认inquiry；新增consumer／asset过滤是已验scope内固定精确标识／完整namespace，仅用于lucy_boundary，model source混用为invalid／invalid_group_source。任意SQL／任意维度、跨来源join、自由cohort／分页拒绝。
++
++调用集合先按canonical operation／access_log_id去重，角色／source／asset分别展开，不做roles×sources×metrics笛卡尔乘积。consumerKey仅规范tuple instanceKey／agentKey／agentGeneration／principalKey，缺可信值独立unknown桶；consumer桶可聚合原调用成本。asset按kind／namespace／resourceKey，asset_action加action／stage，asset_version加versionRef／versionSource；只返回引用关系数、distinctObservedOperationCount及版本／覆盖valid／missing，调用成本必须null＋not_applicable，不能复制／分摊到资产；不同资产的distinct调用数可重叠，不能相加当全体调用数。
++
++各groupBy金样均按固定tuple与原分类轴BINARY／NULL先排序，全部复合组共同最多100，不是每consumer／asset各100。多角色×多source×3asset、重复source行与投影重放不能放大调用／bytes／时间；超组限、numeric_overflow、unknown与missing继续遵守QCF-07，不输出排行／趋势、采用率、业务成功率、复杂rollup或费用。
++
++冻结事件时钟与365天保留边界，构造迁移／采集规则生效前、覆盖已到期历史、capture缺失、legacy／重建、无生产model来源与组返回不完整；historyCoverage为partial／unknown，原因按pre_capture_or_legacy／outside_retention／coverage_not_proven。最早日志或版本号不证明从那时连续采集；已观测集合0不等企业消费0。返回分组完整不证明底层／企业全覆盖；本期不延长明细寿命、不留永久汇总、做多年趋势或自动导出合同。对外无新看板／HTTP／MCP／宿主适配，所有证据只保存元数据，不保存原文／结果值。
+--- /dev/null
++++ b/docs/qa/uat/suites/question-cost-capture-foundation/fixtures.md
+@@ -0,0 +1,68 @@
++# REQ-0257 — 夹具、执行交接与元数据 oracle
++
++关联：[suite](suite.md) · [cases](cases.md) · [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v0.2-draft；精确必做R0＋01–13，保留原十项及四修。状态：**NOT RUN**；本文件是待交付设计，当前未造数、未启动Docker、无UAT结果。
++
++## 最低充分档与安全落点
++
++默认 **lean**，小批量合成元数据足以证明边界、事务、重试与归属；不默认 seed 万表／百万审计行。档位唯一口径为 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale)。优先复用本机 Docker named volume 的独立副本，不清共享卷。单实例／单进程，不扩成分布式一致性合同。
++
++执行环境须显式 `docker compose -p <独立项目> -f deploy/compose/<文件>.yml`，核对独立 WebUI／MCP 端口、数据库／审计可写卷、实例标识与 owner；一次性命令用 `run --rm`。会话结束 `down` 保留卷，只有明确弃用专属数据才清卷。凭据由本机私有文件／环境注入；manifest 仅留标签或引用，不打印秘密。
++
++## 三阶段清单，禁止循环依赖
++
++1. **prepare 输入**：`prepare-manifest.json` 在 build／seed 前冻结，只含执行者已知的源码、授权、隔离目标、配置、基线来源、fixture／oracle 版本与计划用例集合；不要求未来镜像、seed、oracle或结果摘要。check prepare 只验证准备所需项。
++2. **resolved 运行输入**：build／seed／独立 oracle 后生成 `run-manifest.resolved.json`，引用 prepare 的 SHA-256，加入实际镜像 digest、运行时环境指纹、fixture／expected 摘要及实际就绪工具版本。其后不可变；正式 runner 只接 resolved。
++3. **执行输出**：追加 `evidence-index.jsonl`、每 case 元数据证据与最终 `result.json`，引用 resolved／expected 摘要；不把结果写回输入 manifest。重跑新建 runId，不能用候选输出反填 oracle。
++
++| resolved 必填项 | 要求 |
++|---|---|
++| runId／profile／resultSlot | 唯一 runId；`v043`；`QCF-v043` |
++| caseSet／caseSetDigest | QCF-R0、QCF-01–13精确全集，v0.2-draft及规范化摘要；不以通配符略过子项 |
++| candidate／baseline | 实际源码 SHA／dirty 状态／patch 摘要、镜像 digest、KTX 版本；局部开销基线须同机同资源同形，不用产品版本号代替镜像身份 |
++| environment | compose 文件与解析摘要、项目、端口／URL、instance、实际卷／内容根、资源与时区；与运行时核对一致 |
++| authorization／owner | 本次执行人与有效窗口、运行开发／测试基建的已有授权引用；缺失如实标注，不从套件登记推导授权 |
++| fixture／oracle | 生成器与金样版本、metadata-only fixture 摘要、独立 expected 摘要、写入／清理 ID 清单；不含请求原文或结果值 |
++| scopes／producers | 真实 verified scope 标签、未知项目身份、confirmed／candidate／unassigned 关联与白名单 producer；秘密只存私有引用 |
++| tooling／faults | 已交付可执行路径／摘要、根测试登记、typed writer／受控时钟／事务及 end-close-safety 故障点、撤销与恢复方式；不存在的工具记未就绪 |
++
++## 专属夹具与独立金样
++
++| 组 | 最低输入与独立期望 | 覆盖 |
++|---|---|---|
++| B | 内存多字节向量、掩码前后差异、question／followUp、canonical／截断两侧、已接受／未接受请求包；三路观察点各自独立的长度期望 | 01／02 |
++| F | 成功、拒绝、预算停止、early return、stream故障；原审计事务中断、成本元数据异常；每臂后普通合法查询恢复 | 02／09 |
++| A | 动作账本预先列 operation／attempt／parent／retryOf；真正重试、重复投影重放、嵌套及0／1／16／17个attempt | 03／07 |
++| C | 同进程可控单调钟，重叠100／40ms与嵌套父子，墙钟调整；同源originMono及firstEndMono／boundary first-wins三序列；真实handler_response_end_return／connection_close／safety_settle，end后observation／auditMeta／recordAudit及异步gate延迟，旧trace参照 | 04 |
++| I | 两实例／项目／principal、同身份双会话／并发问询、未知项目、候选与无关联；tools_call／content_read（resources/read、prompts/get）／protocol／other／unknown；eval_mark与probe形态双条件正反组合、缺ingressKind的legacy、预算续档 | 05／07／10 |
++| M | typed内部白名单producer，工厂qcfm1完整key／captureAnchorMs／ctx绑定；同key多revision重放／冲突／stale／replace／并发，六类nullable token、schema包含关系、非法值、无producer；live inquiry而access未落可confirmed，仅operation／candidate／无父规范为unassigned且不升级；anchor365天／PK已删expired、既有confirmed父失活expired_parent | 06／07／10 |
++| G | 分source／派生cohortRef／可信问询的有效10／20／30＋missing、真实0与全missing；父／attempt分层；0／100／101组含NULL／BINARY近似键与前100组expected；Lucy access_log.ts／model finished_at对observed时间的反向入窗组合、revision后新snapshot；自由cohort／cursor拒绝、2秒超时；2／1025条MAX_SAFE同组溢出金样 | 07 |
++| L | 旧schema副本、旧行NULL、ledger重建duration0的missing／reconstructed；工厂captureAnchorMs与key绑定的364／365／366天所有model及父问询清理，operation仅引用；超过1000行、迟到写／中断续跑，PK已删过期拒重生与保留窗内最多unassigned；保留卷重启 | 02／07／08 |
++| P | baseline／candidate同形lean各300调用，冻结采样边界、资源、顺序、局部同步计时与≤8192B／16项上限 | 09 |
++| N | 合成敏感canary、低权限与伪造context；既有权限／routes／tools／导航差集参照；只归档扫描metadata | 01／10 |
++| E | 两稳定Agent／凭据轮换、多实例／项目同名、准入可得／未知generation；actor governed_identity与client_declared／header_observed正反来源，可信／缺失app／purpose映射及版本；事件A后改名／角色热更再B，历史快照与合法MCP成交expected | 11／13 |
++| R | 八种typed资产kind、完整namespace正反例；真实metric／route／template解析与requested／source_map_reverse，requested仅安全ID及query／问句／SQL／URL负控；identity hash非内容版本、Skill fileVersion优先／producer fallback、Wiki key/version重排缺失；七action与固定stage／provenance；1call×3assets、重复source／roles乘积；0／1／16／17 refs与known／unknown分母、目录库存负控 | 12／13 |
++| J | attempt＋refs共享8192B、128B namespace／512B key／128B version／1536B ref边界；独立优先级与保留／淘汰tuple、固定骨架失败降null；runtime／build／config可信版本与boot／cohortRef区分；admission v1→实际revalidation v2→auditMeta v3，固定五种groupBy／100共同复合组、model source invalid_group_source、asset成本null not_applicable、365天historyCoverage原因金样 | 12／13 |
++
++UTF-8 primitive 金样：生成器只在内存按 `U+0041 U+4E2D U+1F642 U+000A` 构造，手算 `1+3+4+1=9` bytes。金样文件只保存 sampleId、码点类别／版本、expectedBytes=9，不保存文本值；不得拿这个9B直接冒充完整 JSON／请求包字节量。实际三路 JSON／包的 oracle 在进入 SUT 前按冻结编码／掩码边界独立计长，只保存长度与步骤摘要，不调用被测 cost collector、聚合器或从其返回复制期望。
++
++数值溢出金样只使用合成元数据：MAX_SAFE=9007199254740991，2与1025为安全整数乘数；精确数学sum分别以十进制字符串 `18014398509481982`、`9232379236109515775` 保存，期望为numeric_overflow整读unavailable／数值全null。不能在生成器中先用JS浮点求sum，不能伪称真实传输了同样巨大的载荷；可用独立任意精度整数复核金样，不能复用被测SQL聚合函数作oracle。
++
++元数据金样可保存人工构造的数字、稳定ID和分类，不保存业务原文、参数值、SQL、结果行／单元格、凭据或模型正文。实际返回一致性在内存比对后仅写 pass／差异计数。必要的样本摘要须只覆盖受控元数据，不能把低熵秘密的 hash 当作脱敏替身。
++
++## 待交付执行器与已有入口
++
++已有根入口 `npm run test:root-contracts` 由 `scripts/gates/root-test-registry.json` 决定执行集合。开发应先把确定性编码／聚合／revision／schema／迁移回归登记到实际适用入口；本次不新增测试代码、registry 项或宣称现有测试已覆盖 QCF。
++
++若需独立真实进程编排，待交付 `scripts/uat/qcf-fixtures.mjs` 与 `scripts/uat/qcf-suite-runner.mjs`：前者提供 check／seed／oracle／cleanup，check 明确 `--phase prepare|resolved`；后者冻结以下接口。当前这些名称是交付要求，不表示文件已经存在或命令已经运行。
++
++```text
++node scripts/uat/qcf-suite-runner.mjs --profile v043 --manifest <run-manifest.resolved.json> --expected <expected.metadata.json> --case all --strict --out <run-dir>
++```
++
++`all`精确覆盖QCF-R0、QCF-01–13；未知／重复case、缺must、坏摘要、未就绪工具退出2。退出0仅表示所选必做全PASS；任一FAIL退出1；BLOCKED／SKIPPED／NOT RUN或证据不全退出2。子集命令须带selectedCaseSet并标partial，不能给QCF-v043全套PASS。输入／输出路径不可覆盖，清理仅操作manifest已核对的隔离前缀与清单，禁止默认共享demo为写目标。
++
++## 最小输出与回收
++
++每 case 保存环境／候选／expected引用、动作ID、source／cohort／关联置信分类、已观察／缺失字段及原因、时间边界、整数计数与独立算式、判定及恢复证明。`result.json` 必须有 profile、resultSlot、resolvedManifestSha256、expectedSha256、caseSetDigest、精确必做结果、NOT RUN／BLOCKED原因与证据索引；不输出价格／费用／p95／完整用户墙钟或虚构模型token。
++
++故障臂结束先撤销故障并确认合法纯MCP成交，再按创建清单清理专属种子／临时身份，环境 `down` 保留卷；遗留项逐项登记owner。临时过程输出放仓库 `inbox/`，需要正式归档的metadata-only证据再放本套件 `runs/`。未执行就保持 NOT RUN，不生成空跑次占位或修改旧43文件交接快照。
+--- /dev/null
++++ b/docs/qa/uat/suites/question-cost-capture-foundation/suite.md
+@@ -0,0 +1,53 @@
++# UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION — 问询成本采集底座
++
++| 元数据 | 内容 |
++|---|---|
++| Suite ID | `UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION` |
++| 总账 | **REQ-0257** |
++| 合同 | [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../../../../plans/lucy-20261212-question-cost-capture-foundation-plan.md)；v0.2-draft，SC-01–13，以Spec头部现值为准；原SC-01–10及其四处修正保留 |
++| 结果槽 | `QCF-v043`，`profile=v043` |
++| 环境 | 单实例、隔离本机 Docker compose，显式项目名、独立端口与可写卷；最低充分档 **lean**；真实纯 MCP 与内部 typed writer／审计持久化检查；无 WebUI 必做面 |
++| 验收面 | `faces=[api,mcp]`、`tier=strict`；api 指既有后端接口及内部持久化合同，不表示新增 HTTP 接口 |
++| 结果 | **NOT RUN**；2026-12-12 仅补测试设计；未启动环境、未执行 UAT、无跑次。文档登记不代表开发授权、终稿确权或功能收口 |
++
++## 范围与结果语义
++
++本套件验证未来企业内部Agent“数据消费报告”的采集／轻加工底座：Lucy调用元数据、既有审计同事务落盘、可选模型用量内部writer、事件时可信Agent／app／purpose、资产引用与动作、运行／决策版本及覆盖声明，按受限source／cohort／可信归属复算 `count/sum/min/max` 与 `valid/missing`。不新增HTTP／MCP入口、宿主适配器、页面、看板、价格／费用计算、复杂rollup、Agent行为分类器或p95功能。
++
++字节量分别验 `requestEnvelopeBytes`（已接受请求包）、`executionArgsBytes`（掩码后 canonical 参数、截断前）与 `responsePreparedBytes`（`handler_buffer` 准备缓冲件）；互不替代。准备不等于 delivered。本地 `handlerElapsedMs` 附 `endBoundary`，不含异步 gate.prepare／finish，不代表宿主最终答案或用户完整等待；缺失值保留 null 与原因，legacy 不猜测回填。
++
++`mip exempt`：本套件不主张问询端到端、暖态 p95 或宿主性能。QCF-09 仅验 Spec SC-09 的采集器局部同步开销与合法纯 MCP 主路径不退化；以后若另作 MCP 性能主张，须另挂 [UAT-MIP](../mcp-inquiry-performance/suite.md) 真实跑次，不能以本槽代填。
++
++## 精确必做矩阵
++
++QCF-R0 是测试前置门，不是新增产品 SC。详细步骤见 [cases.md](cases.md)，数据与执行交接见 [fixtures.md](fixtures.md)。
++
++| 用例 | Spec | 本版 must |
++|---|---|---|
++| QCF-R0 | 前置 | 候选／基线、授权、隔离项目／端口／卷、独立元数据 oracle、prepare→resolved manifest、脚本与故障点就绪、精确集合与 evidence 槽 |
++| QCF-01 | SC-01 | 三路 bytes 各按真实观察边界；UTF-8／掩码／截断差异；prepared 不冒充 delivered；只存元数据且采集 JSON ≤8192 UTF-8 bytes |
++| QCF-02 | SC-02 | success／deny／budget／early／stream failure 的已观察／未观察与 endBoundary；未知不记 0；legacy NULL；采集与原审计同事务、不留半份新事实 |
++| QCF-03 | SC-03 | 真正重试与重复重放分开；operation 与 attempt 层不双加；attempt 全数＋最多16项明细，溢出 omitted／partial 可见 |
++| QCF-04 | SC-04 | 同进程并发、嵌套与同源单调起点／首次收尾first-wins；end后observation／auditMeta／recordAudit延迟不延长新cost；sum不伪称墙钟、旧trace／duration不改；end／close／safety分列 |
++| QCF-05 | SC-05 | verified instance／project／principal 与问询快照；confirmed／candidate／unassigned 不混；缺项目为 unknown；invocationKind与usageClass分轴；并发／续档不制造用户完成分母 |
++| QCF-06 | SC-06 | typed内部model final-snapshot writer：工厂签发qcfm1 key／anchor／ctx绑定，可信作用域、六类nullable token与schema；同revision重放／冲突、stale／replace；父事务重验与首次规范化关联冻结、expired／expired_parent不复活；无生产producer仍必验且纯MCP无源继续成交 |
++| QCF-07 | SC-07 | 仅count／sum／min／max＋valid／missing；Lucy窗仅access_log.ts、model窗仅finished_at；派生cohortRef与可信关联分类不混。确定性前100组、group_limit明确partial无分页；2／1025×MAX_SAFE溢出整读unavailable／numeric_overflow、数值全null；2秒超时unavailable，无完成问答／费用／p95输出 |
++| QCF-08 | SC-08 | nullable additive迁移，旧行不猜回填；cost随父，所有model按工厂captureAnchorMs365天到期、confirmed另随父问询清理，operation仅安全引用；364／365／366天、≤1000批、并发／续跑不误删、不让已删父confirmed重生 |
++| QCF-09 | SC-09 | 正常纯 MCP、缺 producer／上下文与成本元数据异常不新增业务 gate；cost≤8192B／16 attempt、model行≤4096B／批≤32；采集不新增网络／await；lean 同形300调用新增同步均值 ≤ max(1 ms, 基线5%) |
++| QCF-10 | SC-10 | 继承原权限；伪造上下文／跨身份／跨项目／未许可 producer 负控；无新 HTTP／MCP／UI；凭据、原文、参数值、结果数据不进入新增成本事实或证据 |
++| QCF-11 | SC-11 | 稳定Agent与人／凭据分离；consumer各身份带来源，app／purpose仅可信runtime／governed mapping，未知不猜；凭据轮换、改名、配置热更不改历史归属 |
++| QCF-12 | SC-12 | typed资产kind／完整namespace／稳定key／action／stage／version／provenance；实际解析点与inferred／requested分开，hash不当内容版本；1call×3assets不放大成本；≤16refs与8192B共享预算按固定优先级裁剪且partial，目录库存不当全部消费 |
++| QCF-13 | SC-13 | 同次decision冻结、运行／build／config真实来源，bootId不代替版本；结果轴复用既有事实；受限固定分组与365天覆盖边界，旧unknown不改0，不造任务完成／采用率或费用 |
++
++## 执行、证据与判定
++
++1. 本次仅设计。实现交付后先执行 R0，再以 01→02→03→05→09 的少量核心动作做 Day-0；Day-0 成立后执行其余完整必做臂，不以 Day-0 代替完整套件。
++2. `QCF-v043`精确包含QCF-R0、QCF-01–13。QCF-06内部typed fixture、缺源与越权负控，QCF-11–13的身份／资产／版本metadata正反金样均必做；缺真实宿主／生产模型producer不构成前置阻塞，也不能据此跳过内部合同。
++3. 所有必做子项均 PASS 才可给本槽 PASS。任一 FAIL／BLOCKED／SKIPPED／NOT RUN、集合缺失、原始证据缺失或不可比基线，整套不得 PASS／PASS WITH GAP。部分执行只报子集，不覆盖本槽。
++4. `npm run test:root-contracts` 是已有根测试入口；实现应先登记本条确定性回归及其实际环境。根测试／静态检查不能代替本套件真实 Docker 进程与纯 MCP 证据。待交付 strict 执行合同见 fixtures，未交付不得假称可运行。
++5. 正式证据只保存元数据、操作标识、时序、边界／缺失原因、集合与摘要；oracle 独立于被测采集／聚合函数，不保存用户原文、参数值、结果数据或秘密。检查原始业务返回仅在内存比较，不归档其值。
++6. 每次跑次绑定同一 resolved manifest、候选与 oracle 摘要，记录按 case 的结果；环境通过 `docker compose -p <项目> -f deploy/compose/<文件>.yml` 管理，会话结束 `down` 保留卷，不默认 `down -v`。
++
++## 跑次
++
++尚无。执行后在本目录 `runs/<runId>/` 保存真实报告及元数据证据，并同步 INDEX；不回写旧 trace 套件、已有43文件快照或历史跑次。
+--- a/docs/releases/v0.43.0-scope.md
++++ b/docs/releases/v0.43.0-scope.md
+@@ -3,11 +3,11 @@
+ | 元数据 | 内容 |
+ |---|---|
+ | 文档类型 | 内部发版范围与并行安排；不替代功能 Spec、测试台或机器制品台账 |
+-| 版本 / 日期 | v0.2 / 2026-12-12 |
+-| 状态 | 开发交接补件已完成并通过独立终审，可交付开发；委托人已明确 trace 本批目标为 `v0.43.0`并授权补齐Spec套件。当前运行开发线仍为 `lucy-v0.42`；本次未创建 0.43 分支、未修改 `VERSION`、未构建或发布制品 |
++| 版本 / 日期 | v0.4 / 2026-12-12 |
++| 状态 | 原五条开发交接已通过终审；REQ-0257补为未来企业Agent数据消费报告的采集/埋点/轻加工底座，当前差集内部R3复核及本地文档门禁通过，CLI终稿评审仍待授权，补丁/隔离验证见最新交接证据。运行开发线仍为lucy-v0.42，本次未创建0.43分支、修改VERSION、实施运行代码或发布制品 |
+ | 依据 | 委托人 2026-12-12：「计划将这批 trace 合并到 0.43 版本」，并要求在 0.42 未定稿期间给出并行开发建议 |
+ | 关联 | [常青需求池](../backlog/README.md) · [前序 0.42](v0.42.0-scope.md) · [后续 0.45](v0.45.0-scope.md) · [测试台](../qa/uat/INDEX.md) |
+-| 授权边界 | 本次已授权补齐开发交接文档与独立复核；各条既有开发授权继续按 Spec 生效，不新增功能、导航 IA 或运行代码授权，不改变阶段、已确认的收口范围或 UAT 判定 |
++| 授权边界 | 本次已授权补齐开发交接文档，并明确本期仅数据采集/埋点/轻加工。新增REQ-0257进入设计范围，原各条运行授权/阶段/历史证据不改；不推定新条已获运行开发授权，不新增看板、UI/导航、费用换算或UAT结果 |
+ 
+ ## 本次发版阻断项
+ 
+@@ -25,9 +25,10 @@
+ |---|---|---|---|
+ | `REQ-0133` | `0.43-配套前置` | 清理修复与证据复核 | Phase C maxBytes 清理回归；诊断端点与 Phase A/C 原合同证据复核；[Spec](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) · [Plan](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) · [UAT](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md) |
+ | `REQ-030-057` | `0.43-配套基线` | P1-36 span 关联回归 | span 原子性、导出与等价回归；TRC-07/08/09、正式 complete/F-02 分别复核，不扩大原 scoped 出口；[Spec](../specs/lucy-20261116-trace-span-ledger-spec.md) · [Plan](../plans/lucy-20261116-trace-span-ledger-plan.md) · [UAT](../qa/uat/suites/trace-span-ledger/suite.md) |
++| `REQ-0257` | `0.43-采集底座` | 企业Agent数据消费基础（含问询成本） | Lucy可见计量与可信消费者、typed资产/动作、事件时版本和覆盖采集，内部usage及基础轻加工；无看板/报告渲染、费用换算、行为分类器或模型路由；[Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) · [UAT](../qa/uat/suites/question-cost-capture-foundation/suite.md) |
+ 
+ - `REQ-0219` 的 0.41 限定范围收口与原始跑次保留；本次只迁移未完成范围和增补验收，不把旧窄套件结果扩写成完整合同通过。
+-- 容量按稳定 ID 跟踪 **5 条独立 Spec**（三条主合同、两条配套基线），达到目标水位 `≤5`；全局 S4.* 目标 `≤3`，均按 [治理](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断) 仅黄灯提醒。新建 worktree 不改变计数。
++- 容量按稳定 ID 跟踪 **6 条独立 Spec**（三条主合同、两条配套基线、新增一条采集底座），为 **6/5软提醒**；全局 S4.* 目标 `≤3`。均按[治理](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断)只警报不阻断，不为凑数量将新增合同塞入旧SC。新建worktree不改变计数。
+ - `REQ-0128`（query-bind 失败关联）和 `REQ-0136`（异步写入/冷热归档）保持原阶段与授权边界，未自动纳入 0.43；不得借本批性能或可追溯目标顺带实现。
+ - 同期 P1-B/P1-C 后继设计仍按各自0.45计划跟踪（REQ-0218 SC-13–15、REQ-0219 SC-23–26、REQ-0220 SC-14–17），不随原合同余项自动迁入 0.43，不继承旧范围的开发授权。
+ - 不重写历史 0.41/0.45 版本决策、UAT 跑次或冻结总账；三条主合同的当前目标统一迁为 0.43，0.45 当前拉取清单移出本批。
+@@ -41,11 +42,12 @@
+ | IQC-v043 | IQC-R0/01–12；0.45新增SC-13–15排除 | 采集合同本版不能通过 |
+ | IOR-v043 | IOR-R0/01–22、旧子集同候选回归、峰值/性能与Base实机全文哈希；不沿旧SKIP/INFO替代 | 完整留痕本版不能通过；原0.41限定结果保留 |
+ | ATU-v043 | ATU-R0/01–13+ATU-D/ATU-E（E1–E20汇总）及追加probe/清理/迟到投影负控 | 呈现合同本版不能通过 |
++| QCF-v043 | QCF-R0/01–13，原计量/模型port/轻加工/保留/主路径，加消费者/资源动作/版本/覆盖；缺来源明确未知 | 企业消费采集增量不能通过；旧五条或旧草案内部复核不代填，无宿主不新增问数门槛 |
+ | G-043-CSCP-C | CSCP-BYTES、CSCP-EVICT三入口、原CSCP-03/04/05，同候选 | IOR清理/淘汰与ATU完整性相关UAT前置；其他开发/Day-0继续 |
+ | G-043-TRC-REG/PRIVACY/PERF/COMPLETE | 原合同触发回归+等价守卫、可达脱敏/source、原绝对性能门、实际A1完整/诊断映射；精确集合见统筹Plan与P1-36 suite | 对应候选本版门不能通过；超授权新修复单列，不整条重开 |
+ | 0133 Phase A | 本版只复核已有证据、记录原合同缺口；不在CSCP-C门内 | 不以C门通过消除历史S5证据缺口，不阻断C门已定义的trace出口 |
+ 
+-同一候选全部必做通过前不产生0.43整体通过结论；当前新槽均为NOT RUN，未执行实现或UAT。完整TRACE-LEDGER判定仍要求其全套原必做集合，不能由本版局部门推定。
++同一候选全部必做通过前不产生0.43整体通过结论；六个本版槽均为NOT RUN，未执行实现或UAT。完整TRACE-LEDGER判定仍要求其全套原必做集合，不能由本版局部门推定。REQ-0257严格限定底层数据支持，不因挂本版附带任何成本看板/页面或模型网关。
+ 
+ ## 与尚未定稿的 0.42 并行
+ 
+@@ -94,7 +96,7 @@
+ - [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)冻结工作包、实际交接任务名、依赖、拟交付命令、严格退出码、原合同Base与继承回归Base、环境/故障恢复和受控文档快照。
+ - 共享接口以REQ-0220附录A为准：沿现有路由additive增强，仅新增只读facets；问询创建时base字段由0218定义、0219统一迁移。列表/page/total/hidden同事务、类别按水位内调用重算；token绑定主体/筛选/boot且不替代鉴权，普通追加不让水位失效；旧事实变动/清理最多一次刷新，不能形成自动循环或阻断合法问数。
+ - 任务状态沿REQ-0219四值可得状态，不能将not_observed等同no_match或已执行。新reader/runner/故障点均为开发交付，不据文档声称已有。
+-- [交接快照目录](../reviews/evidence/2026-12-12-trace-development-handoff/)保存文档集manifest及受控patch；新worktree校验后应用，不复制其他会话的未提交工作。
++- [原交接快照](../reviews/evidence/2026-12-12-trace-development-handoff/)保留原五条范围；[最新企业消费采集包](../reviews/evidence/2026-12-12-trace-agent-consumption-handoff/)在原43文件包上完整提供0257最新差集，替代而不叠加旧成本草案包；不覆盖原证据或搬入其他会话未提交条目。
+ 
+ ## 必须显式核对的风险
+ 
+@@ -111,3 +113,5 @@
+ - 2026-12-12 v0.1：按委托人指示将 trace 主套件从 0.45 调至 0.43，建立两条配套基线的修复/残余复核入口，并登记 0.42/0.43 并行开发建议；阶段、既有授权、历史收口和 UAT 判定不变。
+ 
+ - 2026-12-12 v0.2：按委托人授权补齐开发交接合同，落实本版结果槽和配套门、DTO/水位、严格执行器/基建差集、Base与owner、受控文档快照；本次不执行运行开发或UAT。
++- 2026-12-12 v0.3：按委托人“本期不做看板，只做采集/埋点/轻加工”新增独立REQ-0257底座设计、QCF槽和增量交接；范围六条，容量只作软提醒；既有SC/阶段/历史证据不改。
++- 2026-12-12 v0.4：按企业内部Agent数据消费报告目标扩0257消费元数据与SC11–13，维持本期只采集/埋点/轻加工，更新最新版交接包及报告问题映射；原五条不变。
+--- /dev/null
++++ b/docs/reviews/2026-12-12-enterprise-agent-consumption-foundation-review.md
+@@ -0,0 +1,31 @@
++# 企业 Agent 数据消费采集底座复核
++
++| 元数据 | 内容 |
++|---|---|
++| 文档类型 / 日期 | Review / 2026-12-12 |
++| 范围 | REQ-0257 v0.2-draft，企业Agent数据消费报告所需的消费归属/资产/动作/版本/覆盖元数据；仍仅采集、埋点和轻加工 |
++| 当前结论 | Spec/Plan与QA独立R3复核通过，本地文档门禁通过；S1，CLI终稿仍待授权、未实施运行代码、QCF-v043 NOT RUN；补丁与隔离门禁结果绑定于证据包 |
++| 定位依据 | [企业消费报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；字段与SC唯一事实源为[Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) |
++
++## 增量与历史边界
++
++v0.1已有精确字节/首次收尾时间、幂等、固定模型保留锚点、整数溢出、无分页上限等四项修订，并通过会话内R2复核；旧交接附件保持冻结。该结果不自动覆盖本次v0.2新增消费维度。本次保留SC-01–10，新增SC-11–13，测试分母更新为QCF-R0/01–13，不改原五条Trace合同及历史通过。
++
++本期不做看板/报告渲染/排行/费用换算、Agent行为或任务语义分类器、模型路由/网关、宿主适配器、复杂长期汇总；没有模型usage来源时仍未知。公开参考报告用于产品度量方向，不代表Lucy可观察企业全部Agent或全部模型消耗，也不视为对被拦CLI终审的外部披露授权。
++
++## 独立核对重点
++
++1. 稳定Agent/服务身份、自然人actor、凭据和客户端来源分开，应用/用途/项目只取可信可得引用，不回查当前配置伪造历史。
++2. 物理来源、metric/route/template、Skill/Wiki使用真正producer点及完整命名空间；请求/发现/读取/注入/执行尝试/拒绝的观察不同，identity hash不是内容版本。
++3. 实际授权/版本使用点与事后auditMeta/published registry查询分开。只有实际已控制执行/拒绝的ref可作decision事实，否则unknown/partial；不改授权行为。
++4. 一次operation关联多资产仍只有一份调用与成本。资产桶只统计参与关联，不分摊或重复累加整次bytes/时间；重复source行不增加消费数。
++5. consumption与attempt摘要共享8192B；数量/字节裁剪确定且可见，不复制正文或目录库存。版本和覆盖信息不因字段存在而自动被称为全覆盖。
++6. runtime/build/KTX/采集规则与事件时上下文来源可核；bootId/cohortRef不是构建版本。365天外、多年归档与未观测流量不冒称已具备。
++
++## 交接和验证
++
++本次[证据包](evidence/2026-12-12-trace-agent-consumption-handoff/)以最初43文件Trace包为base，完整包含0257最新设计，**替代而不叠加**早期v0.1成本底座草案包。新worktree先应用原43文件包，再应用本包；原v0.1二十文件包不作为本包前置。共享索引只携带本批条目和集成引用。
++
++提交归属复核发现并行会话已扩充共享0.43范围单；本包重新生成仅含Trace五条与0257的受控目标，不携带另一会话0259的登记或悬空链接，工作区原内容保留。重新绑定补丁/摘要与隔离门禁；原43文件及早期v0.1冻结证据不变。
++
++严格文档、链接、三台勾连、范围对齐及术语/IA门禁通过，六条容量按治理仅作软提醒。独立实现侧R3复核同时窄读了Spec/Plan和停编后的QA包，SC-11–13映射一致、未发现新的可复现开发阻断。实际命令、受控补丁应用与隔离完整门禁结果保存在证据目录，不把文档校验称为UAT。当前CLI终稿仍因上一轮自动审批拒绝而未执行，原拒绝记录在本包保留副本，未重试或绕过。
+--- /dev/null
++++ b/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/README.md
+@@ -0,0 +1,21 @@
++# 企业Agent数据消费采集底座交接
++
++本包对应REQ-0257 v0.2-draft及0.43集成登记，只有文档，不含运行代码/凭据/模型原文/新UAT结果。
++
++提交前按任务归属复核后，范围单采用本批Trace五条与0257的六条投影；共享工作区另会话的0259登记保留在工作文件中，不随本包携带，也不链接其尚未提交的Spec/Plan/QA。共享文件工作区全文可能继续演进，完整SHA绑定的是本包应用后的目标内容。
++
++- `document-set.json`、`document-set.patch`：绑定最初43文件Trace包摘要及本批受控差异。
++- `apply-verification.json`、`isolated-check.json`：实际顺序应用/哈希和独立临时副本完整文档门禁结果。
++- `in-session-review.md`：本轮独立内部复核及处置，不代替CLI终稿确权。
++- `static-gates.json`：严格文档、受控链接、三台/范围/容量等本地检查。
++- `original-cli-block.json`、`approval-status.json`：上一轮CLI终审审批拒绝原文副本与本轮未执行/未重试状态。
++
++## 接手步骤
++
++1. 在manifest指定代码基线上，按[最初43文件包](../2026-12-12-trace-development-handoff/README.md)验证/应用原patch并复制它的四份生成附件，核对本包baseDocumentSetDigest。
++2. 本包是原43文件包的**最新0257增量**，完整替代早期v0.1成本底座草案包；不要先套v0.1二十文件包。已套旧草案的工作树由集成人按版本差异合并，不强行套本patch覆盖。
++3. 对本包patch执行`git apply --check <附件>`后再`git apply <附件>`；失败停止。验证full文件完整SHA，共享索引仅验证受控行/section/JSON对象，避免混入其他会话修改。
++4. patch不包含自身生成的`document-set.json`、`document-set.patch`、`apply-verification.json`、`isolated-check.json`，应用后将这四份原始附件复制到目标同目录。此排除避免自引用摘要循环。
++5. 按正常hooks提交，记录base/本包摘要和文档提交。Spec阶段/授权及UAT现值各按其事实源执行；公开报告参考、内部复核或本地门禁不构成CLI外部披露授权、运行开发授权或UAT通过。
++
++数据可复算范围仍受365天明细和采集覆盖约束；未来报告生成/多年归档/看板不在本包。采集字段/CLI/内部模块均有待实际开发，不能将文档路径当成已存在实现。
+--- /dev/null
++++ b/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/approval-status.json
+@@ -0,0 +1,11 @@
++{
++  "status": "terminal_review_not_executed",
++  "originalBlockRecord": "docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/original-cli-block.json",
++  "originalScope": "REQ-0257 v0.1 draft",
++  "currentScope": "REQ-0257 v0.2 enterprise Agent data-consumption foundation",
++  "authorizationSinceBlock": false,
++  "externalCliRetried": false,
++  "reason": "The earlier automatic approval review rejected potential external disclosure of internal Spec/source content. A public reference URL and product-scope clarification do not authorize that disclosure.",
++  "allowedWork": "Local static validation and in-session independent semantic review; retain S1.",
++  "sourceArchive": "docs/reviews/evidence/2026-12-12-trace-cost-foundation-handoff/approval-block.json"
++}
+--- /dev/null
++++ b/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/in-session-review.md
+@@ -0,0 +1,16 @@
++# REQ-0257 v0.2 会话内R3复核
++
++本记录是会话内独立语义/测试合同复核，不是CLI终稿确权，也不是运行测试或UAT。
++
++| 对象 | 复核结论与证据范围 |
++|---|---|
++| Spec/Plan | 实现owner R3 PASS：真实producer只读观察、最后实际控制执行/拒绝的决定、当次route/template/metric版本、namespace与置信/来源、有界裁剪、operation先去重及资产桶不分摊成本未发现新可复现阻断 |
++| QA包 | QA owner检查通过：保留旧R0/01–10及四修，新增11–13；消费者/用途来源、跨namespace同名、多资产不倍增、16refs/8KiB共享裁剪、决定v1→v2→事后v3、runtime实际来源、100复合组/365天覆盖均与Spec对应；目标静态检查通过 |
++| 停编交叉复核 | 实现owner最终R3 PASS：再窄读Spec/Plan及suite/cases/fixtures，SC-11–13与测试镜像一致；事件时裁决/版本、资产去重、共享8KiB裁剪、100组partial、数值溢出及365天覆盖边界均对齐，未发现新的可复现开发阻断 |
++| 原十项 | v0.1计时first-settle、无分页cohort与事件列、整数overflow、qcfm1固定保留锚点/父事务重检仍保留；新差集没有借原S5或旧内部通过省略本版分母 |
++
++本轮核心防误判：消费者不是人数/凭据数；目录可见/发现/引用/注入不等于采用；identity hash不是资源内容版本；事后权限/发布配置不能倒填执行时；一次operation多资产仍只有一份成本；返回行数不是扫描量，bytes不是模型tokens；输出分组完整不证明企业采集全覆盖。
++
++permissionSnapshotRef本期只作事件时版本比较，不承诺对应角色/权限正文一定已在旧auditMeta路径归档；缺失/多代混杂保持unknown/partial，不新建正文或授权重放合同。跨365天历史/多年报告另需归档，不在本期增加复杂汇总。
++
++最终结果以本轮静态门禁和隔离补丁验证附件绑定。全程未调用CLI或外部服务处理内部资料、未改运行代码/启动Docker/执行UAT；Spec仍S1，QCF-v043仍NOT RUN。CLI状态见[审批记录](approval-status.json)及[原拒绝副本](original-cli-block.json)。
+--- /dev/null
++++ b/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/original-cli-block.json
+@@ -0,0 +1,10 @@
++{
++  "action": "Codex CLI read-only terminal review of REQ-0257 Spec suite and necessary source files",
++  "status": "rejected_before_process_creation",
++  "reviewer": "automatic approval review",
++  "reason": "该命令会让 Codex CLI 读取并可能将仓库内部 Spec、源码及提示内容发送至外部模型服务；用户只授权补齐文档，未明确授权向该目的地披露这些内部数据。",
++  "instruction": "Do not bypass this rejection through a workaround or indirect execution.",
++  "followup": "Continue local documentation checks, controlled patch verification and in-session independent review; retain S1 until terminal review authorization and completion.",
++  "runtimeOrUatExecuted": false,
++  "cliTerminalReviewExecuted": false
++}
+--- /dev/null
++++ b/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/static-gates.json
+@@ -0,0 +1,155 @@
++{
++  "schemaVersion": 1,
++  "observedAt": "2026-12-12T03:59:01.366364+00:00",
++  "sourceBase": "6318230a2123b7980befc323a9c529e3b21676bb",
++  "scope": "documentation and registration; no runtime/UAT execution",
++  "commands": [
++    {
++      "command": "npm run lint:spec-suite",
++      "exitCode": 0,
++      "logSha256": "8c34b5b66c5333a9fcade23541a91aa0e767485aff28292f5d266f051d576ee8",
++      "output": "\n> project-lucy-eval@0.42.0 lint:spec-suite\n> bash scripts/gates/run-spec-suite.sh\n\n[spec-lint] PASS route-status\n  routes and status table are aligned for first-batch modules\n[spec-lint] PASS api-spec\n  229 registered REST routes are documented\n[spec-lint] PASS skill-dependency\n  2 skill files have resolvable dependencies\n[spec-lint] WARN eval-schema-version\n  evals/chatbi_intl/eval/chatbi_intl-eval-cases.yaml: metadata.paired_quiz missing\n[spec-lint] PASS eval-schema-version\n  3 eval files are readable with safety_contract and valid quiz links\n[spec-lint] WARN access-role-policy\n  webui/config/access.yaml: role demo_readonly has no permission_model_version (migration window)\n[spec-lint] PASS access-role-policy\n  access role policy has no blocking errors\nSpec/Plan doc lint passed (884 files scanned, 1034 baseline exemptions).\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY-AUTO — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-AGENT-ROSTER-SUMMARY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BEGIN-ZERO-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UPGRADE-COMPATIBILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CALIBER-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-FIELD-EXPOSURE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ANSWER-VERIFIABILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-EMPTY-NEXT-STEP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CATALOG-SEMANTICS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-CATALOG-SCAN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ACCESS-MAP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-PERF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-EVENT-LOOP-RELIEF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-COPY-FAKE-SUCCESS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUTTON-FEEDBACK — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP-SANKEY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CONTEXT-CONTENT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-OPS-CONCEPTS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-OPS-CONCEPTS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROW-POLICY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-SWEEP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-LARGE-SCHEMA — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-QUESTION-BUDGET — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BUDGET-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUDGET-AUDIT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UX-RESILIENCE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-OPEN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-READYZ-MCP-LISTEN — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict] 套件行 138；strict 违规 0；legacy 告警 37 — 通过\n[e2e-ledger] 勾连行 164；违规 0\n"
++    },
++    {
++      "command": "npm run lint:terminology",
++      "exitCode": 0,
++      "logSha256": "b0c37d786e086e7c5e3b23eac67242f825b5f5db4da499bb9c47683824a8ade4",
++      "output": "\n> project-lucy-eval@0.42.0 lint:terminology\n> node webui/scripts/lint-terminology.mjs\n\nTerminology lint passed (1422 files scanned).\n"
++    },
++    {
++      "command": "npm run lint:ia-boundary",
++      "exitCode": 0,
++      "logSha256": "5b6efb0e4d1453cb3996dab7b7bebadea335041576dbbd22822c5d579d8fa82a",
++      "output": "\n> project-lucy-eval@0.42.0 lint:ia-boundary\n> node webui/scripts/lint-ia-boundary.mjs\n\nIA boundary lint passed.\n"
++    }
++  ],
++  "strictFiles": [
++    {
++      "path": "docs/README.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/backlog/README.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/governance/e2e-ledger.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/governance/test-layers-and-release-gates.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/plans/README.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/plans/lucy-20261212-question-cost-capture-foundation-plan.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/plans/lucy-20261212-trace-development-handoff-plan.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/qa/uat/INDEX.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/qa/uat/suites/question-cost-capture-foundation/cases.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/qa/uat/suites/question-cost-capture-foundation/fixtures.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/qa/uat/suites/question-cost-capture-foundation/suite.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/releases/v0.43.0-scope.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/reviews/2026-12-12-enterprise-agent-consumption-foundation-review.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/README.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/in-session-review.md",
++      "exitCode": 0
++    },
++    {
++      "path": "docs/specs/lucy-20261212-question-cost-capture-foundation-spec.md",
++      "exitCode": 0
++    }
++  ],
++  "linkCheck": {
++    "scope": "full documents and controlled fragments of shared indices; local file targets, not historical line positions or headings",
++    "linksChecked": 136,
++    "missing": []
++  },
++  "scopedDiffCheck": {
++    "exitCode": 0,
++    "output": ""
++  },
++  "releaseRadar": {
++    "version": "v0.43.0",
++    "scopeAlignmentIssues": [],
++    "trainCapacity": {
++      "version": "v0.43.0",
++      "ids": [
++        "REQ-0259",
++        "REQ-0257",
++        "REQ-0218",
++        "REQ-0219",
++        "REQ-0220",
++        "REQ-0133",
++        "REQ-030-057"
++      ],
++      "limit": 5,
++      "nextPatch": "v0.43.1"
++    },
++    "s4Wip": {
++      "ids": [
++        "REQ-0255",
++        "REQ-0256",
++        "REQ-0254",
++        "REQ-0242",
++        "REQ-0241",
++        "REQ-0240",
++        "REQ-0218",
++        "REQ-0172",
++        "REQ-0170",
++        "REQ-0143",
++        "REQ-030-099",
++        "REQ-030-098",
++        "REQ-030-096",
++        "REQ-030-090",
++        "REQ-030-089",
++        "REQ-030-082",
++        "REQ-030-083",
++        "REQ-030-084"
++      ],
++      "limit": 3
++    }
++  },
++  "notes": [
++    "Spec suite may contain existing legacy and other sessions untracked-document warnings. All strict list entries are checked independently.",
++    "Product stages/historic runs preserved; all six v043 slots remain NOT RUN.",
++    "Independent semantic reviews and controlled patch application are separate evidence."
++  ]
++}
+--- /dev/null
++++ b/docs/specs/lucy-20261212-question-cost-capture-foundation-spec.md
+@@ -0,0 +1,323 @@
++# 企业 Agent 数据消费采集底座 Spec
++
++| 元数据 | 内容 |
++|---|---|
++| 文档名称 | 企业 Agent 数据消费采集底座 Spec（含问询成本） |
++| 文档类型 / 版本 | 产品功能合同草案 / v0.2-draft |
++| 日期 / 目标版本 | 2026-12-12 / v0.43.0（仅采集与轻加工底座） |
++| 稳定 ID / 优先级 | REQ-0257 / P1 |
++| 台账号 | 无 |
++| 阶段 | S1 |
++| 状态 | S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
++| 授权边界 | 2026-12-12 新范围文档授权；不据此修改运行代码、构建镜像、启容器或执行 UAT。既有 REQ-0218／0219／0220 的版本、SC 和授权不变；本条有独立 SC，不借其历史 S5 |
++| 来源 | 委托人希望长期统计问答工具次数、耗时及模型用量以优化支出；本期裁定只交付可控的 Lucy 边界事实及可选内部 model usage port，不做看板 |
++| 实施主体 | Lucy；复用审计写入、尝试观察、响应准备及现有分类／问询归属，不修改 KTX 上游源码 |
++| 需求正文 | [REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md) |
++| 配对 Plan | [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) |
++| 方向映射 | [企业Agent数据消费报告底座设计说明](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；未来报告问题映射，规范字段／采集／验收只以本Spec为准 |
++| 测试台 | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN |
++| 容量提醒 | 独立功能 Spec 计入 v0.43.0 切片第六条；按 DEVELOPMENT 仅软提醒，不为满足五条容量改塞旧 SC、不据此阻断本草案 |
++
++## 闭口层级
++
++- 层级：功能合同
++- 本条承诺：在不改变合法问数行为的前提下，持久化可解释、可去重的Lucy边界工作量、事件时消费者与企业数据／知识资产引用及版本来源，以及可选内部单次模型调用最终用量元数据；供受信内部调用者进行同来源、同集合的轻加工，为未来数据消费报告留底。
++- 本条出口：本 Spec SC-01–SC-13 与 QCF-v043 必做用例；原SC-01–10及四项阻断修订完整保留，新增SC-11–13，模型port内部正反夹具不因无生产来源跳过。
++- 不在本条出口：WebUI、看板、排行、告警、价格或费用换算、预算／限流／扣费、复杂 OLAP、分位数、完整问答完成分母、宿主最终答复起止／正文、宿主适配器、模型网关、新 HTTP 路由或 MCP 工具、客户部署发布取证。
++- 上线关系：本条收口不表示可上线
++
++## 1. 现状与范围
++
++`access_log` 已有 operation／trace／attempt／问询关联、duration_ms 与 response_bytes；现问询 `queriesPerQuestion` 只计查数级调用，不能冒充所有工具数。reported／inferred 的现有 businessCallCount 口径不同；本条不重命名或修改旧字段。新字段与内部轻加工有独立计量版本。
++
++现 `encodeAuditExecutionArgs` 已产生掩码后 canonical JSON 的 originalBytes，响应提交门已有 PreparedResponseSummary.bytes。现 trace 的settle只解除等待，最终duration仍可能在稍后recordAudit／finish时读取单调钟，不能复制其finished.durationMs冒充精确handler收尾。本条只为新cost在既有end返回／close／安全兜底观察点增加首次收尾锁，复用同源单调起点；旧trace／duration语义不改，不重新序列化大载荷或改变发送时序。
++
++本期必做两部分：① Lucy 可直接控制的调用／尝试、字节、时间与可信归属；②统一、可选的内部 model usage 写 port／表与轻加工类型。当前没有可得的生产模型 usage 来源时，表可以为空、能力为 unknown；必须交付 typed 内部集成正反夹具，不要求打通宿主、KTX 或其他真实生产 producer。测试注入不得宣称生产适配已具备。
++
++v0.2在上述可控层补有界企业数据消费维度：消费者／可得用途、资产及真实观察动作、当次版本来源与覆盖。外部State of AI报告仅借鉴“长期同口径看采用与消耗”的方法，不照搬其数字、模型／Agent行为分类或产品能力；Lucy不因此变成模型router。本期仍无看板、报告渲染、价格／收费、外部适配器或复杂长期汇总。
++
++与既有合同的边界：[REQ-0218](lucy-20261209-inquiry-question-capture-spec.md) 仍不采宿主生成过程及最终答复，只引用其身份／会话校验和事件时问询归属；[REQ-0219](lucy-20261209-lucy-io-full-record-spec.md) 仍是审计 schema、尝试与清理 owner；[REQ-0220](lucy-20261209-audit-inquiry-trace-upgrade-spec.md) 仍管理其原展示和读水位，不接本条看板。本条不得修改三者 SC 或以其 UAT 代填新出口。
++
++## 2. 计量单位与事实合同
++
++### 2.1 共同规则
++
++- 字节单位一律 UTF-8 bytes；不是 Unicode 字符数、模型 tokens、压缩后网络流量或计费量。仅同 boundary／schema 的数可求和；不从日志预览、截断包装、base64 字符长度或响应行数反推。
++- 只持久化白名单计量元数据及安全内部标识，不新增入参、提示词、思考链、结果行／单元格或最终答案正文；原审计输入输出规则继续由 REQ-0219 管理。不得用任意 metadata／rawUsage JSON 绕过白名单。
++- 新数字是有限、非负安全整数或 null。零只有实际观察到零才有效；未知、未采集、重建占位不得补零。缺失原因闭集为 `legacy_or_not_captured/not_observed/not_applicable/reconstructed/partial/unsupported/invalid/association_unverified`。
++- 主体／实例／项目／问询归属取事件发生时经验证的运行上下文。项目当前不可得则 projectKey=null、reason=not_observed，不能从目录、Token label 或 body 自报推断；配置后改不回写历史。
++
++### 2.2 调用事实 `cost_capture_json`
++
++审计库 `access_log` additive 新增 `cost_capture_json TEXT NULL`，新记录为 schema_version=1 JSON，最大 **8,192 UTF-8 bytes**。JSON 合法性及大小由 schema／writer 校验，null 兼容旧记录；不修改旧 duration_ms／response_bytes／业务计数。复用现有审计行的写入／幂等事务，不新建同步安全账本写门禁，不额外等待采集完成才响应。
++
++| 字段 | 类型／取值 | 观察点及解释 |
++|---|---|---|
++| `schema_version/source` | `1/lucy_boundary` | 固定，不与 model usage 合成一个来源 |
++| `observedAt/bootId` | UTC RFC3339 毫秒串／当前 boot 安全引用 | 本进程捕获时刻与代次；不是跨主机可相减的耗时 |
++| `context` | `{instanceKey,projectKey,projectMissingReason,principalKey,inquiryKey,association}` | 由 VerifiedContext 生成；project／inquiry 可 null；association=`confirmed/candidate/unassigned`，不提升旧推断可信度。会话原值／凭据不复制到本 JSON |
++| `invocationKind` | `tools_call/content_read/protocol/other/unknown` | tools_call 只认实际 rpcMethod=tools/call 或已验 ingress_kind=tools_call；resources/read、prompts/get 为 content_read，不能用 event_type=tool_call 判 tools/call；旧证据不足为 unknown |
++| `usageClass/classificationVersion` | `default_usage/eval_probe/protocol/unknown`／既有分类版本 | 复用 usage-classification 的 TS／SQL 规则；probe 仍需显式 eval_mark 与 probe 形态双条件，不另造工具名单或按名称猜 |
++| `queryGrade` | `boolean|null` | 复用既有访问等级规则，缺证 null；这是查数子集标志，不是全部工具次数 |
++| `requestEnvelopeBytes` | `integer|null`＋对应 missing reason | 复用准入已接受的 admitted.body.byteLength；包含该请求信封，不冒称剥离 question 后的执行参数或网络线速字节。未进入此观察点为 null |
++| `executionArgsBytes` | `integer|null`＋对应 missing reason | 复用同次 encodeAuditExecutionArgs.originalBytes：执行参数剥离 question/followUp 后，经既有规范化／凭据掩码／canonical JSON、日志截断前的 UTF-8 长度；**不是掩码前 wire 参数大小**。不另算一次完整 JSON |
++| `responsePreparedBytes/preparedBoundary` | `integer|null`／`handler_buffer|null`＋missing reason | 复用 ResponseGate 已生成的 PreparedResponseSummary.bytes。只证明该 handler 准备缓冲件；不证明后续改发错误、传输完成、客户端收到或模型已消费；无该观察点的 direct write／异常流为 null |
++| `handlerElapsedMs/endBoundary` | `integer|null`／`handler_response_end_return/connection_close/safety_settle/null`＋missing reason | **新cost专用**同源originMono与首次firstEndMono／boundary锁，elapsed由该固定差取整；正常end返回、connection close、安全兜底first-wins，后来的观察／auditMeta／recordAudit等待不能延长或改边界。handler_response_end_return是trace hook中被ResponseGate包装的res.end返回；不含其后异步prepare／fsync／finish。不得直接复制旧finished.durationMs，旧trace／duration不变；无可信起点／终点为null |
++| `attemptCount/attempts/omittedAttemptCount` | `integer|null`／最多16项数组／非负整数 | 全部实际外发尝试计数与最多16项摘要；无法穷尽时 count=null，不能用截断数组长度冒充总数。已知无外发为0与[]；省略摘要会标partial且保留真实总数（若已知） |
++| `missingReasons` | 固定字段路径→§2.1缺失原因的对象，≤1024 UTF-8 bytes | 所有nullable计量字段为null时必须逐项列原因；仅允许本表字段路径，不接受自由文本；已知值不列missing。context项目原因仍由projectMissingReason表示 |
++| `completeness` | `{state:complete/partial,missingFields:string[]}` | missingFields最多24个白名单字段路径；known零不列missing。元数据超限时丢可选attempt摘要并记omitted，不截坏JSON、不丢基础字段；基础仍不可编码则本列null并沿既有诊断报告采集失败 |
++| `consumption` | §2.5固定白名单对象 | v0.2新增但cost schema_version仍1；以captureRuleVersion区分采集规则。与全部原字段共享8192B，不另存资源正文；旧无此块按legacy_or_not_captured处理 |
++
++operationId、traceId、入口 attemptId、retryOf 继续引用所属 access_log 原列，不在本 JSON 复制第二份权威值。`attempts[]` 每项仅 `{attemptId,parentAttemptId,retryOf,targetKind,inputBytes,responsePreparedBytes,elapsedMs,missingReasons}`，标识最长128 ASCII字节，targetKind=`ktx/hive/local/other/unknown`；字节与时间只在实际传输／准备观察点取得，缺观察点即null，不对全部参数二次序列化；不存URL、SQL或异常原文。摘要按发生顺序保留前16项，余数另记；计量只引用 REQ-0219 既有尝试上下文，不为本条新增上游执行尝试。
++
++首次收尾锁是待实现的有界两个标量及枚举：在与旧trace一致的请求单调起点保存originMono；每个真实end-return／close／safety观察点同步执行“若firstEndMono未设则立即锁nowMono及对应boundary”。后续触发无操作，序列化／recordAudit只消费锁定值；不在recordAudit才取now补终点，不等待新的异步事件。故意延迟end之后的observation／auditMeta／recordAudit，新handlerElapsedMs仍不变；旧字段保持现有语义。
++
++### 2.3 次数、重试与并发
++
++- 一个成功持久化的不同 operation 是一个入口事实；`tools_call` 的次数只从该轴计数。content_read／protocol／other／unknown 和 probe 单列；不能把协议、探针或 legacy 未知默默计成零，也不改既有默认用量定义。
++- 同 operation 的审计投影重放不新增记录／计数；真实宿主重试产生不同 operation，实际开销保留，retryOf 不可得为null。内部恢复重试是外发 attempt，不能当新增入口；模型真实重试使用不同 modelCallKey。
++- 外层调用与子 attempt 有包含关系。轻加工返回 `ingress` 和 `attempts` 两组数，不相加成“总工具调用／总字节／总耗时”。已含在父调用中的内部尝试不得再加一次。
++- 并发累计 handlerElapsedMs 可大于观测跨度；min(start)／max(end) 只是同 clock／boundary 的观测范围，不等于用户等待。用户提交至宿主最终答案时间本期始终不可得，不造 completedAnswerCount 或平均每成功问答成本分母。
++
++### 2.4 示例（新增列，不是新 API）
++
++下例保留v0.1核心计量形态；v0.2新行还须包含§2.5的consumption块（缺能力也返回固定null骨架），示例省略该块不构成生产写入豁免。
++
++```json
++{"schema_version":1,"source":"lucy_boundary","observedAt":"2026-12-12T09:00:00.000Z","bootId":"boot-1","context":{"instanceKey":"instance-a","projectKey":null,"projectMissingReason":"not_observed","principalKey":"principal-a","inquiryKey":"lucy_rec_example","association":"confirmed"},"invocationKind":"tools_call","usageClass":"default_usage","classificationVersion":"existing-version","queryGrade":true,"requestEnvelopeBytes":190,"executionArgsBytes":60,"responsePreparedBytes":1024,"preparedBoundary":"handler_buffer","handlerElapsedMs":30,"endBoundary":"handler_response_end_return","attemptCount":1,"attempts":[{"attemptId":"attempt-1","parentAttemptId":null,"retryOf":null,"targetKind":"ktx","inputBytes":null,"responsePreparedBytes":null,"elapsedMs":20,"missingReasons":{"inputBytes":"not_observed","responsePreparedBytes":"not_observed"}}],"omittedAttemptCount":0,"missingReasons":{},"completeness":{"state":"partial","missingFields":["context.projectKey","attempts.inputBytes","attempts.responsePreparedBytes"]}}
++```
++
++### 2.5 企业数据消费元数据（v0.2新增，仍共享8KiB）
++
++`consumption={consumer,attribution,assetRefs,resourceCoverage,captureCohort,outcomeRefs}`，全部是本条内部元数据，不能自动进入旧HTTP／CSV。自由文本、用户问句、用途分类器、资源正文、SQL／过滤值不进入此块；标识不合法／超长时保留缺失／partial，不截断成另一个身份。固定字符串除单独约定外≤128 UTF-8字节，缺失原因沿§2.1；版本及来源未知为null，不读当前目录补历史。
++
++| 子块／字段 | 固定合同 |
++|---|---|
++| `consumer` | `{instanceKey,agentKey,principalKey,agentGeneration,actor,client}`。instance来自受信实例，agentKey来自鉴权Agent userId，principalKey只引用已验主体；agentGeneration仅当准入上下文已可得现生命周期标识时记录，否则null。消费者主键是实例命名空间内的Agent／已验principal，不等于人数或凭据数量；不把当前未生产填充的credential_principal_id宣称为跨Token轮换／跨Agent实人身份。早拒未鉴别Agent时agent／principal为null＋missing，不能用UA猜 |
++| `consumer.actor` | `{id,kind,source,missingReason}`；kind=`person/automation/null`，仅复用已治理凭据／身份元数据；source=`governed_identity/not_observed`。这是声明来源，不是根据行为推断的实际人类操作者 |
++| `consumer.client` | `{name,version,source,missingReason}`；source=`client_declared/header_observed/not_observed`，复用原clientInfo／request-client-meta当时值及来源。已观察UA或客户端自报不等于经验证应用身份，也不据此分类Agent任务 |
++| `attribution` | `{applicationKey,purposeKey,source,mappingVersionRef,missingReason}`；key可null，source=`trusted_runtime/governed_mapping/not_observed`。只引用当时已存在的受信上下文／受治理映射；缺失null，不新建配置／UI／映射库、从问句／Token label／目录猜用途或要求用户补填；mappingVersion只在真实映射提供时记录 |
++| `assetRefs` | 最多16项§2.5.1的有界typed refs，单项≤1536 UTF-8字节；不从旧args／SQL反推实际采用。只有生产者已持有的安全标识与版本能填，不为补字段新增解析、目录扫描、权限编译或网络请求 |
++| `resourceCoverage` | `{state,knownDistinctCount,retainedCount,omittedCount,missingReason}`；state=`complete/partial/not_observed/not_applicable`。计量单位是下述canonical reference observation，不是“Agent真正采用的资产数”；knownDistinctCount仅既有producer已能证明完整去重候选数时填，否则null。retainedCount等于实际refs长度；omittedCount仅总数已知时=knownDistinctCount−retainedCount，否则null。不把[]／unknown当没有消费；不为补distinct数创建无界set |
++| `captureCohort` | `{captureRuleVersion,attributionRuleVersion,runtimeRefs,executionRefs,completeness}`。captureRuleVersion固定`qcf-consumption-v2`；attributionRuleVersion引用当次可得规则，否则null。runtimeRefs固定`lucyVersion/buildRef/ktxVersion`；executionRefs固定`decisionStage/policyVersion/permissionSnapshotRef/sourceMapVersion/effectiveConfigRef`。各版本ref形态见§2.5.2，不能把bootId、cohortRef或身份hash当构建／资源内容版本 |
++| `outcomeRefs` | `{audit:"parent_access_log",derivationVersion,delivery:"ior_read_model"}`；只标权威来源及可得派生版本，不复制另一套结果状态机。轻加工按同次读snapshot引用旧outcome／authorization／execution／primary／delivery等各轴，缺证仍unknown；工具ok／空结果／prepared不证明任务成功、答案正确或业务价值。response_row_count是返回行数，不是数据库扫描量；bytes不是模型tokens |
++
++#### 2.5.1 资产引用与生产者边界
++
++每项固定 `{kind,namespace,resourceKey,action,stage,versionRef,versionSource,extraction,confidence,provenance,missingReason}`：
++
++- kind=`connection/source/table/metric/wiki/skill/route/template`；namespace固定`{instanceKey,projectKey,connectionId,catalog,schema}`，不适用值为null。单个命名空间标识≤128B，resourceKey≤512B；连接／catalog／schema／项目隔离不能丢，裸同名表／指标不得跨命名空间合并。标识超过边界整项不保留且partial，不截key；无可信完整namespace时不把ref提升高置信。
++- action=`discover/read/reference/injected/query_attempted/denied/requested_ref`，stage=`resolved/dispatch/response/requested`；它们表示实际观察点，不能互换成“数据已被业务使用”。目录可见／discover只证明返回了发现元数据；Wiki注入／响应引用只证明准备件包含该知识引用；query_attempted只证明实际派发时引用，不证明数据库物理读取全部成功；denied仅已证明的拒绝目标。只有声明参数可见而未真实解析／执行时，最多requested_ref/requested，不得称read／query_attempted。
++- versionRef为≤128B安全版本引用或null；versionSource=`producer_version/execution_snapshot/unknown`。身份tuple的hash仅用于去重，不是内容版本；资源本次没有真实版本就null＋not_observed，禁止到当前registry／磁盘／published目录重查冒充当次版本。
++- extraction复用既有固定extractionMethod或`resolved_producer/declared_reference/unknown`；confidence=`high/medium/low/unknown`；provenance=`access_log_source/runtime_resolver/skill_registry/wiki_result/metric_catalog/route_registry/template_registry/declared_reference`。既有source_map_reverse或medium关联不得升级为当次高置信真实执行证据；无法证明穷尽时coverage=partial。
++- connection／source／table复用**事件时已解析**source refs和已有提取置信，不将access_log_sources行数当消费次数；该旧表无唯一键且重放可能重插，必须在本次operation内按canonical tuple去重。Skill复用实际解析的URI／version／fileVersion与discover/read动作；Wiki复用实际返回／注入的key+version配对，不靠平行数组顺序猜丢失关联。
++- metric／route／template只在**已解析的实际producer点**同步冻结typed ID／可得版本／stage：metric实际read解析结果，route／template实际gate选中的ID／version及真实派发点。未暴露解析结果的路径只能requested_ref或not_observed，不能为采集加一遍语义解析、从SQL／args字符串匹配猜认证指标，或事后回查registry。失败／拒绝仍按可证明的实际阶段记录，不强迫版本可得才能问数。
++- requested_ref也只允许既有工具schema明确的、已验证格式的安全标识字段；自由搜索query、问句、SQL、URL及任意参数文本不得作为resourceKey。namespace／标识无法按该producer证明时宁可不保留该ref并记缺失，不为资源覆盖额外探查。
++
++canonical reference observation为 `(kind,namespace完整tuple,resourceKey,action,stage,versionRef)`；同一operation此tuple只保留一次。多个producer副本重合时先去重，已无法在既有有界信息证明全量distinct数则knownDistinctCount=null。bounded collector最多持16个候选，不物化大目录清单；使用确定性保留优先级：confidence高→中→低→unknown；同置信时实际read／injected／query_attempted／denied／reference优先于discover，再优先于requested_ref；同级按canonical tuple的BINARY升序保留。
++
++#### 2.5.2 当次版本快照与8KiB裁剪
++
++`runtimeRefs`及`executionRefs`的版本字段统一 `{ref,source,missingReason}`，ref可null，source=`process_runtime/build_metadata/execution_decision/executed_resolver/not_observed`；completeness=`complete/partial/not_observed`。decisionStage=`admission/pre_dispatch/revalidation/local_read/unknown`。只在当时已有本进程运行元数据、真实决定或resolver局部快照可得时同步拷贝；不新增ensurePolicyRuntime／compile／await／远程读取。`auditMeta`事后重查不能标event-time authority。外层准入v1、内部复验v2、事后auditMeta v3的场景，冻结**最后实际控制该次执行／拒绝的决定与stage**；不可证明完整或多代混杂时partial／unknown，不能拿第一次allow或最后一次查询配置填空。决定后的采集observer只读，不改变原授权／改写／执行逻辑。
++
++nullable叶字段在其固定子块记missingReason；顶层missingFields仅用固定聚合路径`consumption.consumer/attribution/assetRefs/resourceCoverage/captureCohort`标记对应缺口，不展开每条ref产生无界路径。资源版本不另复制到captureCohort，权威引用在assetRefs；Skill的versionRef优先复用当时fileVersion，未提供时才用producer version，二者都没有为null，不补算当前文件hash。
++
++executionRefs本期只承诺可比较的事件时版本／摘要引用，不承诺能按ref还原角色、权限或配置正文；当次快照正文未由原owner持久化时不假称已存在。不得用事后另一代permission_snapshots替换同次ref，也不为本期报告新增角色正文存储／查询合同。
++
++共享8192B的确定性裁剪顺序：①固定核心计量、consumer／attribution／captureCohort／outcomeRefs和coverage／null骨架保留，先完成白名单与长度校验；②按上述优先级挑≤16 refs并去重；③序列化**有界元数据**后仍超8192B，先从attempt摘要尾部向前裁，每次更新omittedAttemptCount与partial；④仍超限则从asset保留序列最低优先级／同级canonical逆序逐项裁，更新retainedCount、可得omittedCount、missing及partial；⑤不截断标识、不删已知attemptCount／已知coverage计数冒充零、不扩大预算。固定骨架仍无法安全编码则按原成本编码失败规则cost列null、局部健康诊断，不能拖失败原审计或查询。unknown／未配置能力用固定null，不填长说明。只编码这些有界元数据，不重编码业务payload。
++
++原SC-03的17-attempt独立金样继续验证16摘要+omitted；新增SC-12专门验证共享预算竞争时摘要可按本节减少，但真实count／partial必须保留。任何一条operation关联3个资产仍只是一条调用；引用数与调用数分开，不把同一调用的bytes／耗时复制或分摊为每张表“真实消耗”。
++
++## 3. 可选内部 model usage port 与存储
++
++### 3.1 权限与接口
++
++拟建内部 TypeScript 接口（**当前不存在，待实现**）：`writeModelUsageFinal(ctx: VerifiedCostContext, input: ModelUsageFinal): ModelUsageWriteResult`。不注册 HTTP／MCP 路由、不接宿主事件、不代理模型流量。ctx 只由现有鉴权／准入或注册的内部任务 owner 工厂生成并传入，带不可由普通 object 冒充的私有品牌及 producer capability；仅 TypeScript 类型断言不构成校验。writer 运行时验证注册 producer、可信 scope、当前内部调用能力与关联约束；输入体不含可决定授权的 userId、project、角色或权限字段。
++
++`VerifiedCostContext` 含已验instanceKey、projectKey（可null）、principalKey、安全scopeKey、producerKey、operationId（可null）、声明inquiryKey／association，以及可信工厂在**实际模型调用开始时**固定的 `captureAnchorMs/modelCallKey`。完整key格式为 `qcfm1:<captureAnchorMs>:<opaqueRef>`，总长≤128 ASCII字节；anchor为UTC毫秒非负安全整数的规范十进制，opaqueRef为工厂分配的安全不透明引用。完整key、anchor与该不可变受信ctx一起签发／绑定；writer验证完整key与ctx一致，producer不得用本次接收now重新生成anchor、任意指定新anchor或修改key续命。同一实际调用重投／revision复用原ctx和key，真实模型重试由工厂签发新key。私有品牌与运行时能力检查、不可变ctx绑定均须交付，不能靠body或TypeScript断言完成。
++
++问询校验复用主体／凭据／会话／窗口规则，不以findConversationTurnByKey存在即信任。writer在**同一短写事务**重验ctx所声明的真实可见inquiry／operation父：只有声明confirmed且inquiry当前存活、未过期、身份／会话合法时保留confirmed/inquiry_key，允许其access父尚异步未落库；仅operation存在、candidate或无可证明存活inquiry时都规范化为 `association=unassigned,inquiry_key=null`。operation_id仅作受信安全引用，不当已归属父，不反查猜pending、不建虚假父、不轮询；后台任务可无问询。原模型／工具结果不受观测关联失败影响。
++
++输入只接受单次实际模型调用的**最终完整快照**：`modelCallKey`须逐字等于工厂ctx的完整qcfm1键，`revision`（非负安全整数）、`snapshotKind=final`、provider／model／usageSchemaKey（注册白名单、各≤128字符）、observedAt／finishedAt、单调elapsedMs（可null）、下列tokens。模型耗时只用同producer本地单调钟，不与Lucy handler相减；retention anchor只来自ctx，不接受输入体覆盖。
++
++tokens白名单：`inputTokens/outputTokens/cacheReadTokens/cacheWriteTokens/reasoningTokens/totalTokens`，各为非负安全整数或null，缺失原因逐项必填；observability=`producer_observed/upstream_reported/unknown`，不能标成账单已核验。usageSchemaKey固定各字段包含关系；total只用来源明确提供的总量，不能盲加cache／reasoning。metadata不含原始usage、任意附加键、提示词／正文、价格／金额、凭据或提供方原始请求头。delta、流式中间增量、会话累计、跨模型调用累计及估算tokens本期拒绝 `invalid_snapshot_kind`；不自动转换成final，不给未知模型猜tokenizer。
++
++### 3.2 SQLite最小增量与幂等
++
++仅在既有 `audit.sqlite` 的迁移连接增表 `model_usage_facts`；复用 getAuditDatabase，不另建路径／连接事实源，不写 security.sqlite。
++
++| 列 | 类型／约束 |
++|---|---|
++| `producer_key,scope_key,model_call_key` | TEXT NOT NULL，复合PRIMARY KEY；均来自注册producer／ctx或安全调用键，不接受身份覆盖 |
++| `revision,schema_version` | INTEGER NOT NULL，revision≥0；schema_version=1 |
++| `content_sha256` | TEXT NOT NULL，规范化白名单payload哈希；同revision比较用，不含秘密原文 |
++| `instance_key,principal_key` | TEXT NOT NULL；事件时可信上下文 |
++| `project_key,operation_id,inquiry_key` | TEXT NULL；operation仅安全引用；inquiry只有同事务证明的confirmed存活父可非null，无此证据必须null。不设要求access父先出现的外键；首次有效规范化context冻结 |
++| `association` | TEXT NOT NULL，confirmed/unassigned；原candidate规范为unassigned，不在本表宣称可信归属 |
++| `provider,model,usage_schema_key,observability` | TEXT NOT NULL，注册值／固定枚举 |
++| `observed_at,finished_at,retention_anchor` | INTEGER毫秒 NOT NULL；retention_anchor逐字对应完整key中captureAnchorMs及ctx，不取本次接收now、不被revision续命。业务时间合法且finished_at／captureAnchorMs≤writer当前UTC+5分钟，超出invalid_time；读窗口只用finished_at |
++| `elapsed_ms` | INTEGER NULL，非负安全整数 |
++| 六个 `*_tokens` 列 | INTEGER NULL，非负安全整数；分别存储，不存重叠求和字段 |
++| `missing_reasons_json` | TEXT NOT NULL，固定路径→缺失原因，合法JSON且≤1024 UTF-8 bytes |
++
++整行可变文本合计上限 **4,096 UTF-8 bytes**；CHECK／writer共同校验，未知键拒绝，不截断模型名改变身份。索引只加 `(scope_key,finished_at)` 与 `(inquiry_key,association,finished_at)`；没有按usage负载建事实副本或OLAP快照。producer必须按一次实际模型请求分配稳定modelCallKey；真实模型重试用新键，与宿主任务启动计数无关。
++
++单个短写事务的判定顺序固定：先验证工厂ctx／完整key／anchor绑定；`captureAnchorMs≤writerNow−365天` 一律返回 **expired**、不写，即使PK已被清理也不得复活。再读取PK与真实可见父；已有confirmed行的inquiry父已删／已到期一律 **expired_parent**、不更新／重生；首次无旧行才按上节规则规范化关联。首次有效context规范化结果冻结，后续重投／高revision仍使用该结果；unassigned不能因access或inquiry后来出现自动升级confirmed，原ctx声明的身份／scope／key也不能变更。
++
++通过上述检查后：无旧行→insert；同revision同hash→replayed；同revision不同hash→conflict；低revision→stale；高revision且不可变ctx／模型身份相等→原子替换最终快照，**不是加上旧值**。高revision换模型／provider／scope／key／anchor拒绝conflict；后续hash使用已冻结的规范化context，不因后来父出现改变同revision重放结果。canonical hash包括白名单input及不可变ctx／规范化关联，不含本次接收时刻。CAS与父存活重检在同事务完成；仅承诺保留窗内幂等，不承诺永久去重、revision历史、永久tombstone或持久重试队列。
++
++返回固定内部结果 `inserted/updated/replayed/stale/conflict/invalid/expired/expired_parent/unavailable`＋安全原因码，无用户原文。expired原因固定retention_expired，expired_parent固定parent_not_live；畸形key／与ctx anchor不符为invalid，原因invalid_model_call_key／anchor_context_mismatch，不改旧行。失败不改变原模型／工具结果、原权限或现有审计失败语义。每次最多一条、批量最多32条，超出invalid；写忙／不可用不无限重试。当前没有真实producer时不写假0-token事实，模型覆盖unknown，不能从空表推断没有消耗。
++
++## 4. 内部轻加工合同（待实现，无外部接口）
++
++拟建 `readCostCaptureSummary(ctx: VerifiedCostReadContext, query)`，ctx由原审计读权限校验构建、限定scope与可见主体；不因新增表扩大发权。query仅 `{source,since,until,inquiryKey?,association?,invocationKind?,usageClass?,maxAccessId?,groupBy?,consumerKey?,assetKind?,assetNamespace?,assetKey?,versionRef?}`；绝对UTC半开窗、最大365天，source必填为 `lucy_boundary` 或注册model producer，不支持“所有来源”混合值。groupBy闭集`inquiry/consumer/asset/asset_action/asset_version`，默认inquiry；新增consumer／asset过滤只接受已验scope内的固定精确标识／namespace，不接自由维度或SQL表达式。新分桶／资产过滤仅用于lucy_boundary，model source仍按原producer／inquiry语义，混用返回内部invalid／invalid_group_source，不能为分桶强做跨来源join。**不接受自由cohort输入、cursor或分页参数。** 只读短snapshot，audit上界maxAccessId在该snapshot捕获；model行取snapshot内当前最高已接收revision，返回asOf／boundary／schema／source与`cohortRef`。cohortRef由服务端对规范化query、已验scope、source／schema／计量boundary及本次snapshot引用／实际审计上界的canonical描述计算SHA-256；仅作同次结果集合的核对引用，不是访问凭证或可复用读token。model修订后新的读取可变化，不假称跨请求冻结。
++
++筛选时钟固定：`lucy_boundary`仅按所属 **access_log.ts** 落入 `[since,until)`；旧行／账本重建也按同列入窗，但其cost缺失计missing／reconstructed，不把duration占位0当有效值。model仅按 **model_usage_facts.finished_at** 入窗；cost.observedAt、model observed_at及retention_anchor都不是读窗口时钟。修订finished_at会影响下一次新snapshot的model入窗，不保证跨请求／跨页集合固定；当前单次snapshot内始终一致。
++
++返回仅 count／sum／min／max 及每字段 validCount／missingCount、候选／未归属数、legacy／reconstructed／omitted摘要、`state=ok/partial/no_data/unavailable`。可按**可信confirmed的既有inquiry**分组；candidate与unassigned另桶，不进入“每问询”分母。不读问句、不造真实问答结束数；queryGrade计数与全部tools_call计数分别输出，不计算平均每完整问答、p95或费用。需要均值的未来读面可用同cohort的sum／validCount另立口径，本期不返回该产品指标。
++
++新分桶先由canonical operation／access_log_id确定调用集合，每个调用只出现一次；角色、来源和assetRefs各自展开，不做roles×sources×metrics直连。consumerKey由`instanceKey/agentKey/agentGeneration/principalKey`规范tuple得出，缺可信值保留unknown桶，不从当前名册补旧数据。consumer桶可读原调用成本count／sum／min／max及valid／missing；asset桶按`kind/namespace/resourceKey`，asset_action再加`action/stage`，asset_version再加`versionRef/versionSource`。这些桶只返回引用关系数、distinctObservedOperationCount及版本／覆盖valid／missing，**调用成本聚合为null＋not_applicable**；不复制／分摊每调用bytes／耗时到每资源。不同资产的distinct调用数本就可重叠，不能相加当全体调用数；一次调用关联3资产的原调用成本仅1份。目录发现、引用、注入、尝试、拒绝分别保留，不输出排行／趋势、采用率或业务成功率。
++
++missing不参加sum／min／max；validCount=0时这些值为null，真实观察到0且validCount>0才可返回0。表为空／无producer观测时model state=no_data、capability=unknown、tokens合计null，而非“消耗0”；missingCount只针对已知事实字段，不虚构未观察模型调用数量。不同producer／usageSchemaKey／tokens包含关系分别输出，不能合并cache/reasoning或把模型用量加到Lucy字节。父入口／子attempt分别输出；模型跨问询无可靠归属仍只保留未归属桶。
++
++每个输入安全不代表聚合安全。任意count／sum／min／max或valid／missing结果超出JavaScript安全整数域，或SQLite整数SUM发生overflow，**整个本次结果**返回 `state=unavailable,reason=numeric_overflow,coverageComplete=false`；所有数值结果（包括分组计数、sum／min／max、valid／missing及摘要数）均为null，不返回已经算好的部分组。禁止转REAL／浮点近似、截断、环绕、归零或只将溢出字段置null而声称其余完整。实现须在安全整数读取模式／精确整数检查下识别，不能先转JS Number丢精度后验证；SQL整数异常映射同一numeric_overflow，不扩大扫描预算。独立金样必须含同组两个MAX_SAFE_INTEGER（JS边界）和1025个MAX_SAFE_INTEGER（SQLite64位SUM溢出）两臂。
++
++读取只用SQL JSON白名单提取和索引下推、有界批次，不在Node拉全窗JSON；原inquiry分组仍按`inquiryKey/association/invocationKind/usageClass/usageSchemaKey/provider/model`顺序，新分桶按上段固定consumer／asset tuple后接原分类轴，以SQLite BINARY排序（null先于非null），同snapshot次序确定。无论哪个groupBy，**全部复合组共同最多100组**，不是每consumer／asset各100。SQL最多读前101组探限；超过只返前100，`state=partial,reason=group_limit,coverageComplete=false`，计数仅描述返回组，不当query完整合计。coverageComplete只指分组返回完整，不证明底层消费／模型来源覆盖。无通用分页／cursor／继续键、不承诺101组可取全；可见可信inquiry／consumer／完整资产精确过滤或缩窗是新请求新cohortRef，不能无限自动拆窗取全。预算仍2秒、超时unavailable，整数overflow规则不变；不新增定时汇总、长期事务、全窗缓存或GET写副作用。
++
++## 5. 迁移、保留与主路径
++
++- schema additive：nullable列＋可选usage表／索引在既有审计schema迁移owner串行接入；不全量回填、不重写旧行、不改变现有权限／预算。旧行以及进程崩溃后仅由账本重建的行保持cost_capture_json=null；重建 duration_ms=0 仅占位，不能当新有效0耗时。缺schema时采集局部unavailable，不让查询新增拒绝。
++- cost JSON与access_log同寿命，由REQ-0219父调用／问询整组清理自然删除。新model表在本条登记到保留矩阵并接实际audit-retention删除分支：confirmed事实随父问询最后活动365天整组删除，且所有model事实在固定captureAnchor满365天时均到期；unassigned只按此固定anchor，不跟随后来出现的operation／inquiry升级或重设时钟。operation只是安全引用，不承诺仅operation事实随调用清理。清理与writer共用审计owner短写事务，删除问询时先删除其confirmed model子事实后删除父；每批≤1000、断点可续，事务内重检归属及到期。即使无FK也不能留已删父的confirmed孤儿。
++- 迟到／重投规则与清理共同生效：旧完整qcfm1键的anchor过期返回expired，PK清理后仍不能按本次接收now续命；已有confirmed行父已删返回expired_parent。PK已删且anchor仍有效、但父不可证明存活的重投，最多成为unassigned/null inquiry，不复活已归属事实；首次有效规范化结果随后冻结，不自动升级。本条不保证保留窗外永久去重，也不为此增永久tombstone、网络查询或重试队列。
++- 原审计写入／去重语义不变。新增计量编码异常必须降为null／missing并继续原审计流程，不能让计量扩展使本来可写的审计整行失败；既有审计自身故障仍按原合同报告。不得放宽已有提交门／权限门以掩盖失败。
++- 本条cost是可缺失telemetry，不是security ledger义务事件，不具崩溃重建保证；即使准备响应已有security证据，也不承诺对应cost已持久化。缺失只按read availability／completeness和既有采集健康诊断披露，不从账本大小、duration占位或结果值反推补数。
++- consumption／资产／版本元数据随cost明细同寿命，仅在原明细保留窗内可复算；迁移前／采集规则生效前／缺失字段或请求覆盖已到期历史时，返回`historyCoverage=partial/unknown`及`pre_capture_or_legacy/outside_retention/coverage_not_proven`原因，不声称连续覆盖或企业消费为0。最早一条日志／版本号不证明从那时完整；已观测记录0只描述观测集合。多年趋势／跨保留期报告需要后续明确无正文汇总保留或导出合同，本期不加复杂rollup、永久事实或延长明细保留。
++- 采集只保留既有长度／单调读数和有界摘要；不新增网络、await、重复大payload编码／buffer，不等待可选model usage；缺生产producer也须纯MCP正常问数。额外JSON≤8192B、attempt摘要≤16、model行≤4096B，批量≤32。
++- Docker lean同形300调用采集关闭基线与候选对照：新增同步采集工作的每调用均值差≤`max(1ms,基线同步采集均值×5%)`，方法固定为同一专用计量钩子单调计时的sum/count，保留所有样本；不把网络／模型等待计入该差，不主张p95或用户端到端。测程不得为通过预算重序列化全量或关闭必需字段。场景含最大元数据、重试与采集失败，并行纯MCP合法调用全部成交。
++
++## 6. 核心流程（伪代码）
++
++```text
++on existing authenticated ingress:
++  ctx = verified runtime context + event-time inquiry association or unassigned
++  retain admitted byteLength and original monotonic origin when actually available
++  invocationKind = actual admitted rpc method; usageClass = existing classifier
++on existing execution args encoding / response prepare / attempt boundary:
++  copy only existing originalBytes / summary.bytes / monotonic values
++  never reserialize full payload; never store response values in cost metadata
++on actual final decision / resolved asset / dispatch / returned knowledge reference:
++  synchronously freeze available consumer, typed asset/action/version and runtime/decision refs
++  do not requery current registry/auditMeta or infer adoption from request text
++on actual handler end-return / close / safety settle:
++  if cost.firstEndMono unset: synchronously lock nowMono + endBoundary (first-wins)
++on existing audit finalization:
++  use locked cost end-origin, never finished.durationMs or a late recordAudit now
++  build bounded cost_capture_json (unknown -> null/reason; >16 attempt summaries -> partial)
++  include fixed consumption skeleton, <=16 prioritized refs, shared 8192B
++  byte budget -> drop attempt tails, then lowest-priority refs, update omissions/partial
++  if cost encoding invalid: cost = null; report local missing; continue original audit
++  existing operation-id idempotent write includes cost in same row transaction
++  replay -> original row, no additive counters; ledger-only recovery -> null/reconstructed
++
++writeModelUsageFinal(verifiedCtx, finalSnapshot):
++  verify internal producer capability / immutable scope / full qcfm1 key-anchor-ctx binding
++  reject delta/cumulative/unknown keys/oversize/invalid time or token values
++  in short audit-db write transaction:
++    anchor <= now-365d -> expired, even if PK no longer exists
++    existing confirmed with non-live inquiry parent -> expired_parent
++    first insert: live visible confirmed inquiry -> bind; otherwise unassigned/null inquiry
++    existing row: retain first normalized association, never auto-upgrade
++    compare existing PK revision + canonical hash + immutable identity
++    insert | replay | stale | conflict | replace-with-higher-final-revision
++  on failure: return safe internal result; never reject the original tool/model result
++
++readCostCaptureSummary(verifiedReadCtx, sameSourceAndCohort):
++  authorize original audit scope; use short read snapshot and fixed UTC half-open bounds
++  time column = lucy access_log.ts | model finished_at, never observedAt or retention anchor
++  filter by source/schema/association/invocation kind; capture access upper id
++  SQL count/sum/min/max with valid/missing; separate parent/attempt and all unknown buckets
++  groupBy fixed enum; dedupe operation first; asset buckets do not copy/allocate call cost
++  unsafe integer or SQLite SUM overflow -> whole result unavailable/numeric_overflow, all numeric null
++  no known model fact -> unknown capability + null usage; no invented completed answers
++  order fixed group-key tuple; take at most 101 to detect >100
++  >100 -> first 100 only, partial/group_limit/coverageComplete=false; no cursor or continue key
++  derive cohortRef from normalized query/source/schema/boundary/snapshot, not caller cohort
++  budget limit -> unavailable explicitly; no unbounded JSON scan or automatic full-set loop
++```
++
++## 7. 验收
++
++| ID | 必须可观察／可打假的结果 |
++|---|---|
++| SC-01 | 独立多字节金样验证三类UTF-8字节各自边界；executionArgs取同次掩码后canonical截断前originalBytes，prepared只用handler_buffer；日志截断／改发／未送达不改称实际送达。计量列／model表／读结果检索不到提示词、结果单元格、凭据与原文哨兵；不二次序列化大payload |
++| SC-02 | 正常、ACL拒绝、预算终止、早退、直接写出、准备失败／流中断各有事实或明确null与原因；旧行／账本重建保留null，duration0占位不计valid。无model来源时模型usage为unknown而非0，纯MCP仍成交 |
++| SC-03 | 同operation投影重放不增加计数；一次真实外层重试与一次内部恢复重试分别计入口／attempt；父子sum不相加。17项摘要保留前16＋omitted=1且partial，总数能证明时仍17、无法证明为null；不以数组长度伪造完整次数 |
++| SC-04 | 两个重叠调用的本地耗时和sum可独立核对，累计可大于观测跨度；wall clock跳变不污染单调耗时。新cost在handler_response_end_return/connection_close/safety_settle首次同步锁end+boundary，三臂及后续触发first-wins；end之后延迟observation／auditMeta／recordAudit不拉长新handlerElapsedMs，不能复制旧finished.durationMs，旧trace／duration不改；不冒称异步prepare／fsync／socketfinish／用户端到端 |
++| SC-05 | tools/call、resources/read、prompts/get、协议、评测probe、legacy未知逐桶核对；probe双条件，queryGrade与全部tools_call分开。可信主体／实例／项目／问询事件快照不被body或后改配置覆盖；项目未知／candidate／unassigned不伪造confirmed，跨主体引用不挂接且合法原查询不受阻 |
++| SC-06 | typed内部model port正反集成夹具必做：无注册producer／伪造ctx拒绝；final插入、同rev同hash重放、同rev冲突、低rev stale、高rev原子替换、并发竞争、不可变scope／model变更；delta／session累计／负数／超限／未知键拒绝。工厂qcfm1完整key／anchor与ctx绑定、畸形key／篡改anchor拒绝；存活可见inquiry且ctx确认时允许access尚未落库，只有op／candidate／无可证父均unassigned/null且以后不升级。无真实生产producer不造记录、不要求宿主适配 |
++| SC-07 | 同source/schema与派生cohortRef轻加工对独立expected；Lucy仅access_log.ts、model仅finished_at入窗，observedAt／anchor对照负控，旧／重建行入窗但缺值，model修订只影响下次snapshot。零／null／legacy／reconstructed／候选／未归属分列，高revision替换不累加；两个MAX_SAFE与1025个MAX_SAFE两臂均整结果unavailable/numeric_overflow、所有数值null，不转REAL或给半份。拒自由cohort／cursor；100／101组稳定排序，101组partial/group_limit/coverageComplete=false无继续键，不冒充完整；可信inquiry单查／缩窗新cohortRef不自动取全；2秒超时unavailable，禁止父子／token重叠双加、完成问答／p95／价格 |
++| SC-08 | 旧库additive迁移不回填，cost随父清理；model confirmed随问询整组清理且所有事实固定qcfm1 captureAnchor365天到期，unassigned不跟op／后续inquiry改变保留。364／365／366天、清理后同旧key重投／高rev／PK消失仍expired；已有confirmed父删→expired_parent，无可证父最多unassigned/null。父先存活但access未落正控、清理先于首次写负控、首次规范化后父才出现不升级；每批≤1000、并发／中断／回滚无confirmed孤儿／误删，无永久tombstone／security写删 |
++| SC-09 | Docker lean同形300调用按§5局部同步均值门、各元数据容量界限通过；无新增await／网络／全payload复制；采集编码失败、model表忙／不可用、无producer时原权限／预算／结果与并行纯MCP合法成交不变，既有审计自身故障不被吞没 |
++| SC-10 | 内部读写均验证受信ctx／原审计权限和scope，跨主体／项目与未知producer负控；新字段只供本条内部读口，不自动进入旧HTTP DTO／CSV或public工具。工具清单、HTTP路由、导航、WebUI、既有usage KPI及0218/19/20版本／SC不因本条改变；只metadata fixture不冒充生产适配或UAT PASS |
++| SC-11 | consumer以实例＋已验Agent／principal识别，缺Agent／生命周期／actor／client来源各有null／missing；actor仅治理声明、clientInfo／UA分别标声明／观测，不推成人数或跨Token轮换实人身份。可信runtime／既有governed mapping才可填app／purpose及可得映射版本；缺映射为null，伪造body／Token label／问句／后改配置不能覆盖事件快照，无新配置UI或行为classifier；身份缺失时原合法纯MCP仍成交 |
++| SC-12 | 八类asset按完整namespace／稳定key／action／stage／version来源核对；同名跨连接／schema不合并，metric／route／template只在实际解析producer点取ID／可得版本，未解析仅requested_ref／missing，identity hash不当content version。目录discover／Wiki注入／拒绝／实际query_attempted不互换成已读取或采用；source_map_reverse不升置信，Skill／Wiki版本取事件值不后查。覆盖已知完整、partial、not_observed、not_applicable及knownDistinct/retained/omitted null语义；16／17 refs及共享8192B竞争严格按attempt尾→低优先ref裁剪，更新partial／遗漏、不截key。1operation×3assets与重复source行／角色连接，仍仅1调用成本，不分摊每表bytes／耗时，不增网络／编译／业务payload复制 |
++| SC-13 | captureRule／分类／归因版本、真实runtime/build/KTX与最终实际decision／resolver版本各带来源／缺失；outer allow v1→内部复验v2→auditMeta v3负控只可取实际控制的v2及stage，不拿v1/v3或boot/cohort/身份hash冒充。资源版本未知不阻断；结果引用原多轴而非任务成功，返回行数不标扫描量、bytes不标tokens。固定groupBy inquiry/consumer/asset/asset_action/asset_version及精确过滤对独立expected，asset只关系数／distinct调用／valid缺失，成本null+not_applicable，全部复合组共100上限／101 partial、2秒／overflow旧规则保留，无排行／趋势UI。365天内／legacy／采集前／到期历史正反区分historyCoverage partial/unknown，不声称企业全历史或零消费；多年趋势仅后续留存依赖 |
++
++SC分母固定十三项；原SC-01–10四修与原夹具保留，SC-11–13为v0.2增量，QA总前置QCF-R0不是新增产品SC。测试真值使用预写metadata／独立客户端动作和同边界编码／单调时钟，不由被测轻加工倒算。测试包／脚本均为未来交付，当前NOT RUN；不得以文档lint、单测或内部金样冒充正式UAT。
++
++## 受影响画像
++
++| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据／补偿 |
++|---|---|---|---|---|
++| P1 问数方 | 问数工具可用，成本边界不完整；报告面不涉及 | 问数流程不新增必填、宿主适配或结束上报；报告面未触碰 | P1·问数面＝／P1·报告面＝ | SC-02／09同时验证缺能力与合法纯MCP成交；采集故障局部missing |
++| P2 治理方 | 现有口径／授权配置 | 无页面、配置或角色变更，语义口径面／权限授权面原路径未触碰 | ＝ | SC-05／10维持原权限和配置不回写 |
++| P3 运维方 | 运行计量缺边界；升级未含本schema | 运行观察有可复算元数据；交付运维多nullable迁移／清理覆盖 | P3·运行观察面↑／P3·交付运维面↓ | 补偿：无回填additive迁移、分批可续清理与局部降级；SC-08／09验证 |
++| P4 管理层 | 易把工具次数／Token凭据当完整问答成本；消费者／资产／版本证据不统一 | 可为未来报告保留消费关系及覆盖，但本期无看板；业务结果面未触碰 | P4·口径质量面↑／P4·业务结果面＝ | SC-07／10–13不产生完整问答／费用／资产采用／全历史假主张 |
++
++## 第一性原理、环境与边界
++
++主路径可用性优先：采集、optional usage与轻加工失效只能降低观测完整性，不新增查询拒绝、自动重放、预算扣减或无限恢复。受信ctx／白名单约束和同身份合法MCP成交须同时验，不能只测拒绝。KTX只作为既有调用目标，本期不修改其源码、强行接入内部模型usage或新增构建补丁。
++
++默认本机Docker lean，小量隔离合成调用足够；复用named volume、先check身份／schema，禁止默认scale／target-10k造数。未来Compose显式项目名、`docker compose -f deploy/compose/<file>.yml -p <project>`，一次性任务run --rm，结束down保留卷；本轮只文档不启动。非WebUI采集／内部接口不要求浏览器，不主张用户端到端或客户部署支持。
++
++## 交互合同豁免
++
++- 原因：本条仅新增内部采集字段、SQLite元数据和内部轻加工，不改变用户可见 WebUI 表面，不新增HTTP／MCP工具或导航。
++- 不改变：所有页面、按钮、筛选、下载文件与客户端提问步骤；模型能力缺失不增加用户操作。
++
++## Terminology Compliance
++
++This feature follows `webui/docs/00-product-terminology-standard.md`.
++
++New terms:
++
++- `cost_capture_json`、VerifiedCostContext、model_usage_facts、requestEnvelopeBytes、executionArgsBytes、responsePreparedBytes、handlerElapsedMs、modelCallKey／revision 均为纯内部技术字段；本期不新增UI文案／产品概念。这里“成本”指可观察工作量，不代表货币金额。
++- consumption、consumer、attribution、typed assetRefs、resourceCoverage、captureCohort、outcomeRefs及固定groupBy是内部计量字段，不是新增产品导航／用户任务分类；`source`计量来源与kind=source的数据资产分开，resource identity hash与content version严格分开。
++- 模型计量tokens与访问凭据Token严格分开；UTF-8 bytes不得显示成tokens，prepared不得显示为delivered；未来若增加用户可见面须先登记术语及相应交互合同。
++
++## Design System Compliance
++
++### Referenced Specs
++
++- [新建／改版页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md)；本期无页面，作为范围边界引用。
++
++### What This Change Follows
++
++纯后端／内部接口，复用原审计路径；不创建控件或用户流程。
++
++### Exceptions (If Any)
++
++无设计系统例外；WebUI布局与前台浏览器验证不适用。
++
++### Follow-up Needed
++
++未来看板／统计产品另获范围授权并补交互、术语与前台验收；不作为本期采集前置。
++
++## Changelog
++
++| 版本 | 日期 | 说明 |
++|---|---|---|
++| v0.1-draft | 2026-12-12 | 按委托人0.43仅采集／埋点／轻加工裁定独立起草；冻结Lucy边界、可选内部model最终snapshot、verified context、additive schema、清理与SC-01–10；S1、仅文档、未实现／NOT RUN，不改变既有三主合同。 |
++| v0.1-draft 澄清 | 2026-12-12 | 轻加工最多100组，超限仅partial/group_limit/coverageComplete=false；固定排序，无通用分页／继续键，cohortRef服务端派生；澄清SC-07，不增SC或运行授权。 |
++| v0.1-draft 阻断修订 | 2026-12-12 | 新cost首次settle锁定同源end，不复制旧trace duration；读窗口固定access_log.ts／model finished_at，聚合整数overflow整结果unavailable；qcfm1固定anchor、过期拒写与存活inquiry同事务验证，不可证关联unassigned／不升级；同步SC-04／06–08，阶段授权／NOT RUN不变。 |
++| v0.2-draft | 2026-12-12 | 按未来企业Agent数据消费报告底层目标补可信consumer／可得用途、有界typed资产及动作版本、事件时runtime／最后实际决定引用、coverage与固定轻加工分桶；共享原8KiB／100组／365天边界，不分摊资产成本、不采正文或引入router／金额／看板。原SC01–10四修保留，新增SC11–13；S1、无终稿确权／运行授权、未实现／NOT RUN。 |

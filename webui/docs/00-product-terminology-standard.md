@@ -1124,12 +1124,16 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`�
 | 概念 / 英文 | 推荐中文（UI 可见） | 避免 / 禁用写法 | 说明 |
 |---|---|---|---|
 | Metric Catalog | 指标清单 | 指标库、指标中心、指标目录 | 侧栏「业务上下文」下的独立入口（`/metrics`） |
-| Status (`draft` / `certified` / `deprecated`) | 草稿 / 已认证 / 已弃用 | 未审核、正式版、下线 | 指标治理生命周期状态 |
-| Binding State (`unbound` / `bound` / `invalid`) | 待绑定 / 已绑定 / 无效绑定 | 未关联、已挂载、损坏 | 指标与底层数据/语义层度量的绑定状态 |
+| Metric Governance Status (`draft` / `certified` / `deprecated`) | 草稿 / 已认证 / 已废弃 | 未审核、正式版、下线、已弃用（指标状态） | 指标治理生命周期状态；与绑表进度独立 |
+| Metric Binding State (`unbound` / `partial` / `bound`) | 绑表进度：未绑表 / 部分绑定 / 已绑表 | 待绑定、无效绑定、未关联、已挂载、损坏 | 渐进式表绑定状态；引用断链由指标引用健康度披露，不另造 `invalid` 绑表状态 |
+| Progressive Metric Form | 基础口径 / 表与语义绑定（可选） / Agent 避坑与校验（可选） | 基础定义 / 计算与口径 / 数据绑定（作为本表单三区标题） | 指标编辑抽屉的三个固定分区；基础口径默认展开，其余按需展开 |
+| Excel Metric Template | Excel 指标模板 | Excel 自动认证、上传即发布 | 规范 `.xlsx` 工作簿；原生 Excel 导入与格式校验见 REQ-0241 功能合同，尚待实现 |
+| Import Preflight | 导入预检 | 导入成功（尚未写盘时） | 写盘前核对工作表、表头映射、逐行问题与拟执行动作；预检不写盘 |
+| Import Valid Rows Only | 仅导入有效行 | 自动忽略错误、默认丢弃错误行 | 用户查看行错误后显式选择的部分导入策略；原生导入合同要求，尚待实现 |
 | Metric Link Health | 指标引用健康度 | 断链阻断、语义层校验失败 | 只读静态巡检指标软引用（源表/量度/过滤段/维度）与同义词冲突，仅输出非阻断告警 |
 | Metric Sidecar Discovery | 指标旁路发现 | 指标执行引擎、强制口径路由 | 受 `LUCY_METRICS_MCP_ENABLED` 与既有 ACL 门控的只读 MCP 工具（`lucy_metric_search` / `lucy_metric_read`），仅服务已认证指标发现，不改查数主路径 |
 
-- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`、`lucy_metric_search`、`lucy_metric_read`、`LUCY_METRICS_MCP_ENABLED`。
+- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`.xlsx`、工作表名、单元格地址、文件名、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`、`allowPartial`、`lucy_metric_search`、`lucy_metric_read`、`LUCY_METRICS_MCP_ENABLED`。
 
 ## 5. 新术语登记流程
 

@@ -1,0 +1,136 @@
+{
+  "at": "2026-12-12T04:03:28.142Z",
+  "project": "lucy-metric-v042-uat",
+  "scope": "Revoke only the existing five synthetic Agent token labels; no account, Agent, Role, connection, or business-data deletion; no Docker lifecycle action",
+  "results": [
+    {
+      "profile": "sales",
+      "agentId": "mcat_qa_sales",
+      "tokenLabel": "mcat-mxjuu168",
+      "alreadyMarkedRevoked": false,
+      "revokeApi": {
+        "status": 200,
+        "ms": 105.6
+      },
+      "originalTokenInitialize": {
+        "status": 401,
+        "ms": 5.19,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32001,
+            "message": "Unauthorized"
+          }
+        }
+      },
+      "result": "PASS"
+    },
+    {
+      "profile": "finance",
+      "agentId": "mcat_qa_finance",
+      "tokenLabel": "mcat-mxjuu1dn",
+      "alreadyMarkedRevoked": false,
+      "revokeApi": {
+        "status": 200,
+        "ms": 51.53
+      },
+      "originalTokenInitialize": {
+        "status": 401,
+        "ms": 3.27,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32001,
+            "message": "Unauthorized"
+          }
+        }
+      },
+      "result": "PASS"
+    },
+    {
+      "profile": "paired",
+      "agentId": "mcat_qa_paired",
+      "tokenLabel": "mcat-mxjuu1jr",
+      "alreadyMarkedRevoked": false,
+      "revokeApi": {
+        "status": 200,
+        "ms": 70.59
+      },
+      "originalTokenInitialize": {
+        "status": 401,
+        "ms": 3.03,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32001,
+            "message": "Unauthorized"
+          }
+        }
+      },
+      "result": "PASS"
+    },
+    {
+      "profile": "textOnly",
+      "agentId": "mcat_qa_text",
+      "tokenLabel": "mcat-mxjuu1pm",
+      "alreadyMarkedRevoked": false,
+      "revokeApi": {
+        "status": 200,
+        "ms": 45.52
+      },
+      "originalTokenInitialize": {
+        "status": 401,
+        "ms": 2.94,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32001,
+            "message": "Unauthorized"
+          }
+        }
+      },
+      "result": "PASS"
+    },
+    {
+      "profile": "revoked",
+      "agentId": "mcat_qa_revoked",
+      "tokenLabel": "mcat-mxjuu1vf",
+      "alreadyMarkedRevoked": true,
+      "revokeApi": {
+        "skipped": "Already revoked by the earlier dedicated test"
+      },
+      "originalTokenInitialize": {
+        "status": 401,
+        "ms": 9.53,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32001,
+            "message": "Unauthorized"
+          }
+        }
+      },
+      "result": "PASS"
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "failed": 0,
+    "apiRevocationsPerformed": 4,
+    "alreadyRevoked": 1
+  },
+  "verdict": "PASS",
+  "credentialScan": {
+    "at": "2026-12-12T04:03:28.444Z",
+    "exactPrivateValuesChecked": 9,
+    "exactPrivateValuesRemaining": 0,
+    "credentialHeaderKeysPresent": false,
+    "verdict": "PASS"
+  }
+}

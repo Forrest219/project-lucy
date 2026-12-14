@@ -2,21 +2,27 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.4（Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议＋残留条款清理） |
+| 文档类型 / 版本 | 执行编排 Plan / v0.6（2026-12-12 实现回写；对应 Spec v1.3.1） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
-| 状态 | v0.4（对齐 [Spec v1.2](../specs/lucy-20261123-default-business-context-adoption-spec.md) 解耦修订；Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议落地）。**P0 出口达成；P1-1 冻结完成；P1-2 R0 PASS**（规模预检 30 项 PASS／0 FAIL，Hive 两档按适用维度披露跳过；seed 7／2／3＋05／06 探针全绿）；**SC-01 注入快照完成**（A 无节／B 有节，同一镜像仅切开关）。**当前阻塞**：ksxc 1.9.1 `exec` 模式不支持 MCP 动态工具调用（0 次工具、300s 超时）＋机器级 MCP 配置串入＋仓库知识回退 → 双宿主采纳率与 PERF／MIX 未能执行，S5 不可登记。详见 [R0/SC-01 中间跑次](../qa/uat/suites/context-content/runs/2026-12-08-p1-r0-sc01-partial.md)。 |
-| 阶段 | **开发台 S4.1**｜测试台默认组 **NOT RUN**（[INDEX](../qa/uat/INDEX.md#默认使用业务上下文)） |
-| 授权边界 | 本文件只编排已有授权范围内的测程／夹具补齐与正式 UAT 执行顺序。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③ 合同落地，`adaac083`）；正式 `UAT-CTX-DEFAULT-*` 的解锁条件＝**P0 出口**，不再要求 REQ-030-096 候选 A 的封存回执。G-B…G-F 按 2026-12-08 委托人「授权精简」决议执行（见下节）；精简不改 SC-01–08 证据要求。`scripts/uat/` 测程与夹具补齐在既有 2026-11-23 授权范围内。 |
+| 状态 | S4.1｜v1.3.1 实现修复（2026-12-12）。MIX 分列／相对时延、宿主采集与计时差集已代码修复，本地单测 46/46 通过；正式双宿主 live／PERF／MIX 仍 NOT RUN。原生 MCP 宿主能力与配置隔离待当前候选 R0 实测，不再依赖 REQ-030-096 封存。本轮执行代码修复、独立 CR 与本地回归，不做镜像验证，不主张 UAT 通过。 |
+| 阶段 | S4.1 |
+| 授权边界 | 2026-12-12 委托人后续明确授权「实现落地」，覆盖本轮发现的 MIX 分列及相对判定、宿主采集与计时缺陷和本地回归；本轮不做镜像验证。前轮 v1.3 的「仅文档」限制仅适用于当次套件维护，不覆盖本轮后续授权；既有正式 UAT 与宿主替换边界不变。 下文正式运行步骤不表示本轮已执行 UAT。本文件只编排已有授权范围内的测程／夹具补齐与正式 UAT 执行顺序。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③ 合同落地，`adaac083`）；正式 `UAT-CTX-DEFAULT-*` 的解锁条件＝历史 P0 工程出口＋当前 Spec §3.1／cases R0 的原生宿主、配置隔离与已修判定器版本／输入契约核验，不再要求 REQ-030-096 候选 A 的封存回执。G-B…G-F 按 2026-12-08 委托人「授权精简」决议执行（见下节）；精简不改 SC-01–08 证据要求。`scripts/uat/` 测程与夹具补齐在既有 2026-11-23 授权范围内。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
-| 合同 | [Spec v1.2](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–08 · [实施 Plan v1.1](lucy-20261123-default-business-context-adoption-plan.md) · [UAT 用例](../qa/uat/suites/context-content/cases.md#默认使用业务上下文) · [夹具](../qa/uat/suites/context-content/fixtures.md#默认使用业务上下文夹具) |
+| 合同 | [Spec v1.3.1](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–08 · [实施 Plan v1.3.1](lucy-20261123-default-business-context-adoption-plan.md) · [UAT 用例](../qa/uat/suites/context-content/cases.md#默认使用业务上下文) · [夹具](../qa/uat/suites/context-content/fixtures.md#默认使用业务上下文夹具) |
 | 出口 | SC-01–08 全部通过并落盘双宿主跑次、PERF／MIX 证据与注入快照后，登记 [INDEX](../qa/uat/INDEX.md#默认使用业务上下文) 并推进 `S5`；锁仓前仍不绿则按 [处置单 §7.3](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) 写明去向 |
 | 不主张 | ≠ UAT PASS；≠ 功能合同收口；≠ 可上线；≠ 改变 0.40 准入纪律（波次 1 全绿前不给非核心发新运行代码授权） |
 
 ## 目标
 
-在同一冻结构建上以 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` 开关构造 A（关闭）／B（开启）对照，完成双宿主 live、归因对照、PERF 与 MIX，使 SC-01–08 全部取得可复算的落盘证据并登记测试台 `S5`；解封前先把采集器在线采集与 `05`／`06` 夹具补齐，把正式跑次从手工长流程压成一键可复跑。
+在同一冻结构建上以 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` 开关构造 A（关闭）／B（开启）对照，完成双宿主 live、归因对照、PERF 与 MIX，使 SC-01–08 全部取得可复算的落盘证据；将实测结果登记测试台，再按证据推进 Spec 至 `S5` 并同步已有状态镜像。解封前先把采集器在线采集与 `05`／`06` 夹具补齐，把正式跑次从手工长流程压成一键可复跑。
 
-## 进展探查（2026-12-08，`lucy-v0.40 @ adaac083`）
+## 当前执行缺口与已修实现（2026-12-12，未执行新跑次）
+
+1. **宿主能力与隔离**：2026-12-08[中间跑次](../qa/uat/suites/context-content/runs/2026-12-08-p1-r0-sc01-partial.md)已发生 ksxc exec 零 MCP 工具／300s 超时、机器级配置串入及仓库知识回退。旧 adapter probe／wrapper dry-run 不证明该前置解除。当前候选须逐宿主原生 MCP 验活、显式模型与仅目标 server 的隔离回执；不静默换宿主，不用 Bash 代发或仓库知识补齐。
+2. **判定器／采集器已修**：本轮已补 MIX 原始／底座／098 分列、逐窗逐种类首结果与终态 P95／max、固定 W2 写窗、冻结指纹与逐 gate 保守归因；采集器已修 EOF、尾事件、在线时钟与实际答复时刻，支持 KSXC 原生事件但不伪造宿主可用性。46/46 本地单测通过。正式执行仍须按 Spec §3.1／cases 的回执契约核验候选、四指纹与时间证据，保留原始输出；本地校准不替代正式 MIX。
+3. **正式证据**：live、PERF、MIX 仍 NOT RUN。旧规模 R0 与 SC-01 注入快照不等于当前候选已通过；候选、宿主或夹具变更后重新冻结。改前“6／2”反例不证明当前代码仍错。旧 ACL 组独立结论保持。
+
+## 进展探查（2026-12-08，`lucy-v0.40 @ adaac083`；历史工程基线）
 
 ### 已完成（P0 主链路）
 
@@ -35,8 +41,8 @@
 | 编号 | 缺口 | 性质 | 预估 |
 |---|---|---|---|
 | ~~G-A~~ | ✅ **已裁定并落地（2026-12-08）**：委托人裁定「默认开启，给 agent 输入上下文」；`contextAdoptionInstructionsEnabled()` 语义翻转为 unset＝B、显式 `0`／`false`＝A；契约单测 33/33 pass，回执 `inbox/uat-ctx-default-2026-12-08/p07-switch-default-ruling.md` | 已解除 SC-01 冻结阻塞 | — |
-| ~~G-B~~ | ✅ **已实现并 dry-run 验证（2026-12-08）**：run wrapper（spawn 宿主 adapter stream-jsonl 直连 Proxy → 轨迹落盘 → 判定器 schema 回执）；审计关联＝事后对账（tool＋user_id＋用例时间窗，`access_log` 命中，规则随回执披露）；`npm run uat:ctx-default:run`；同时修复 convert 的 `answer{text}` schema 偏差与 kscc `${VAR}` 插值。链路证据见 [跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md) | 已解除正式跑次阻塞 | — |
-| ~~G-C~~ | ✅ **已完成（2026-12-08）**：05 独立 Source/角色（口径写入语义度量 `effective_order_count`；无 Wiki/Skill 工具通道）＋06 五态夹具（未命中/工具级无权限/读取失败 chmod 注入/冲突双页/Skill 缺失）＋分身份探针（05 effective＝3〔无日期窗〕、06 readFail isError＝true）；`expected-06.json` 生成。发布门根因（grain/measure 须声明源输出列）与 05 角色顺序问题已定位修复，见 [事故注记](../../../inbox/uat-ctx-default-2026-12-08/incident-gate-overlay-blocked.md) | seed 全绿（nonce `412bb34e`）＋cleanup 全 200 | — |
+| ~~G-B~~ | ✅ **已实现并 dry-run 验证（2026-12-08）**：run wrapper（spawn 宿主 adapter stream-jsonl 直连 Proxy → 轨迹落盘 → 判定器 schema 回执）；审计关联＝事后对账（tool＋user_id＋用例时间窗，`access_log` 命中，规则随回执披露）；`npm run uat:ctx-default:run`；同时修复 convert 的 `answer{text}` schema 偏差与 kscc `${VAR}` 插值。链路证据见 [跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md) | 仅证明 wrapper／对账链路；宿主原生 MCP 前置仍见上方缺口 | — |
+| ~~G-C~~ | ✅ **已完成（2026-12-08）**：05 独立 Source/角色（口径写入语义度量 `effective_order_count`；无 Wiki/Skill 工具通道）＋06 五态夹具（未命中/工具级无权限/读取失败 chmod 注入/冲突双页/Skill 缺失）＋分身份探针（05 effective＝3〔无日期窗〕、06 readFail isError＝true）；`expected-06.json` 生成。发布门根因（grain/measure 须声明源输出列）与 05 角色顺序问题已定位修复，见 [事故注记](../qa/uat/suites/context-content/runs/2026-12-08-artifacts/incident-gate-overlay-blocked.md) | seed 全绿（nonce `412bb34e`）＋cleanup 全 200 | — |
 | ~~G-D~~ | ✅ **已完成（2026-12-08）**：宿主冻结＋PERF／MIX 预登记见 [runs/2026-12-08-098-host-freeze.md](../qa/uat/suites/context-content/runs/2026-12-08-098-host-freeze.md)；ksxc adapter 增 `LUCY_E2E_KSXC_MODEL`→`-m` 钉模型 | — | — |
 | ~~G-E~~ | ✅ **已完成（2026-12-08）**：SC-08 快照＋B2 回执＋P0-7 回执＋回放回执＋expected-06＋事故注记归档至 [runs/2026-12-08-artifacts](../qa/uat/suites/context-content/runs/2026-12-08-artifacts/README.md)；INDEX 改指 committed 路径 | — | — |
 | G-F | **冻结构建前置** → **精简实现**：`git worktree` 从 HEAD 切干净 checkout 出构建（其他席位在途文件不受影响）；冻结指针记录 HEAD＋dirty 清单（仅记录，不作带 dirty 开跑许可） | P1-1 输入 | ~0.25 天 |
@@ -57,18 +63,19 @@
 同一冻结构建（gitDirty=false＋镜像摘要＋夹具哈希＋宿主清单）
   ├─ A ＝ 同一构建，LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0
   └─ B ＝ 同一构建，开关开启（产品默认＝B，P0-7 已裁定落地）
-      → R0 规模预检 → SC-01 归因对照 → live 01–06 → PERF → MIX
-      → judge 复算 → 双宿主 runs → INDEX 登记 → S5
+      → 原生 MCP 宿主／配置隔离＋已修判定器版本／输入契约核验
+      → R0 规模与独立 SQL 预检 → SC-01 归因对照 → live 01–06 → PERF → MIX
+      → judge 复算 → 双宿主 runs → INDEX 登记实测结果 → Spec 推进 S5／状态镜像同步
 ```
 
-098 无下游。`05`／`06` 夹具只依赖 seed 脚本扩展，不依赖任何上游 Spec；MIX 的 50 路原门槛照实测披露，未达按归因登记为候选负载缺口（`REQ-0171` 范畴），不构成 098 FAIL、不阻断其余 SC 的 S5 准入。
+098 无下游。`05`／`06` 夹具只依赖 seed 脚本扩展，不依赖任何上游 Spec；MIX 按 Spec §3.1 分列原 50 路绝对性能、098 新增与相对回退、整场原始判定；共同底座绝对性能缺口可单列归因，但不豁免 098 自身 SC、正确性、权限安全与交叠证据。
 
 ## 开工前置
 
 - 测程／夹具开发授权已于 2026-11-23 随 Spec／Plan／UAT 获批；`scripts/uat/` 内补齐（P0-4b／P0-5b／P0-6 证据归档）不需要新授权。
 - P0-7（G-A）已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③ 合同落地）；SC-01 冻结阻塞解除。
-- 正式 `UAT-CTX-DEFAULT-*` 解锁条件＝P0 出口（P0-7 已裁定落地并取得核验回执，2026-12-08）。不再要求 REQ-030-096 候选 A 封存回执。
-- 双宿主固定为 kscc 与 ksxc 两个宿主 CLI，各含版本、模型 ID 与原生 MCP 配置；缺一宿主则该半边记 `BLOCKED`，不用 GUI 冒充。
+- 正式 `UAT-CTX-DEFAULT-*` 解锁条件＝历史 P0 工程出口＋当前 Spec §3.1／cases R0 的原生宿主、配置隔离与已修判定器版本／输入契约核验；P0-7 默认裁定已于 2026-12-08 落地，不再要求 REQ-030-096 候选 A 封存回执。
+- 双宿主固定为 kscc 与 ksxc 两个宿主 CLI，各含版本、显式模型 ID 与原生 MCP 配置；先按 cases R0 验原生工具、配置隔离与空 cwd，缺一宿主或该前置失败则该半边记 `BLOCKED`，不用 GUI／Bash 代发／仓库知识冒充。
 - 夹具 dry-run 只在非正式隔离环境执行，不写正式跑次证据，不占用波次 1 性能窗。
 - 冻结构建一律从 HEAD 的干净 `git worktree` 切出（硬保 gitDirty=false）；工作区在途文件不进构建上下文，冻结指针记录 HEAD 与 dirty 清单（仅记录性信息，不构成带 dirty 开跑许可）。
 - 双宿主以 [fixtures](../qa/uat/suites/context-content/fixtures.md) 默认组节显式口径为准：宿主 A＝kscc、宿主 B＝ksxc（已覆写旧表 claude/cursor 行）。
@@ -90,21 +97,23 @@
 
 **P0 出口**：SC-08 与判定器工程证据齐；夹具与采集器一键复跑；开关默认与 Spec v1.2 一致；台账无漂移。**≠ UAT PASS**，不改变 `S4.1`。
 
+此处为 2026-12-08 的历史工程出口，不证明当前候选原生宿主／配置隔离已过，也不替代 v1.3.1 已修判定器与当前输入的适用性核验。当前正式开跑还须通过 Spec §3.1 与 cases R0；历史 P0 完成表不得单独充当开跑许可。
+
 ## P1：正式 UAT（判 S5）
 
-前置：P0 出口＋冻结构建（**干净 worktree 构建，硬保 gitDirty=false**＋镜像摘要＋夹具哈希＋宿主清单，任一项变化即重新冻结；dirty 清单仅作冻结指针记录）。A/B 两侧的构建、资源档、数据、模型、原生 MCP、身份与会话冷热全程可追溯。
+前置：历史 P0 工程出口＋当前 Spec §3.1／cases R0 前置验收＋冻结构建（**干净 worktree 构建，硬保 gitDirty=false**＋镜像摘要＋夹具哈希＋宿主清单，任一项变化即重新冻结；dirty 清单仅作冻结指针记录）。A/B 两侧的构建、资源档、数据、模型、原生 MCP、身份与会话冷热全程可追溯。
 
 | 步 | 动作 | 对应 SC | 出口 |
 |---|---|---|---|
-| P1-1 | 冻结同一构建；A＝开关关闭、B＝开关开启，冻结两侧运行参数与身份 | — | A/B 双冻结构建指针 |
-| P1-2 | `UAT-CTX-DEFAULT-R0`：`target-3m`／2C·2Gi、独立 SQL 7/2/3、Wiki／Skill published、双宿主探针、初始化指引与目录快照 | R0 | 全门禁 PASS，否则受影响项 BLOCKED |
+| P1-1 | 同一干净构建、同一镜像摘要；A＝开关关闭、B＝开启，冻结两侧资源、模型、身份、夹具及测程／判定器哈希 | — | 单一构建指针＋A/B 两份运行参数 |
+| P1-2 | `UAT-CTX-DEFAULT-R0`：先 check 并复用 target-3m 卷／2C·2Gi、SQL 7/2/3；Wiki／Skill published；双宿主原生 MCP、显式模型、仅目标 server、仓库外空 cwd 与防知识旁路；已修判定器版本／输入契约核验 | R0 | 全门禁 PASS；前置缺失记受影响项 BLOCKED，已有产品失败保留 |
 | P1-3 | SC-01 归因对照：同宿主、同模型、同原生 MCP，仅切开关；分别断言动态与 fallback 两种实际注入响应，输出自然问句口径／规程采纳率前后对照 | SC-01 | 两份注入快照＋采纳率表 |
 | P1-4 | 双宿主 live `01–06`：先跑普通问数与全部自然问句，再 `02E/03E/04E` 显式对照；逐题新进程新 session，关联「查找→正文读→`lucy_query`→答复」 | SC-02–06 | 双宿主逐题判定 |
 | P1-5 | `UAT-CTX-DEFAULT-PERF`：`01/05` 每宿主 2 区块×≥20 对交错 A/B；`02–04` 以 A 侧 E 题冻结 P95 与最大耗时，B 自然题同分母≥20 次首尝试；`06` 受控正文读失败（精简决议②；cases 原文亦允许受控超时）按预登记期限正确交付部分结果 | SC-07 | 首条正确结果与最终答复 P50/P95 无回退 |
 | P1-6 | `UAT-CTX-DEFAULT-MIX`：当前候选上**自带** 50 路握手＋50 路独立问数与三窗，A/B 各跑相同额外上下文负载；每窗加 12 个独立已授权纯 MCP 会话（4 Wiki＋4 Skill＋4 组合旅程）；真实浏览器分列前台与 API 计时 | SC-07 | 追加旅程首尝试全对且相对 A 同窗不劣化；50 路原门槛照实测披露 |
 | P1-7 | `judge` 复算＋双宿主 `runs/*-ctx-default.md`＋INDEX 默认组登记＋S5 收口记录＋按序清理回执（Wiki→Skill→Agent→角色→Source→合成数据） | 全 SC | `S5` |
 
-**P1 出口**：SC-01–08 全绿 → 登记 INDEX 并推进 `S5`；任一必做 FAIL → 维持 `S4.1`（缺陷需改代码则 `S4.2`，修后回 P1-3 起对应步复验）。
+**P1 出口**：SC-01–08 全绿 → 登记 INDEX 并推进 `S5`；必做实测 FAIL → 依治理规则登记 `S4.2`；缺证／宿主前置 BLOCKED → 保持 `S4.1`。修复后回对应前置与受影响分项复验，本轮不改阶段或测试台现值。
 
 ## P2：锁仓前仍不绿的去向
 
@@ -131,7 +140,7 @@
 | 采集器回执缺证 | 只存检索摘要、无正文读回执／审计关联 | 判定器按 `BLOCKED`，不得以摘要冒充正文读；补采集后重跑 |
 | 夹具不可复跑 | 手工播种漂移／`05`／`06` 混身份 | P0-5b 必须先落脚本与清理回执，正式跑次不接受纯手工证据 |
 | 带 dirty 树开跑 | 工作区在途文件混入构建上下文 | 冻结一律从 HEAD 干净 worktree 切出；dirty 清单仅记录 |
-| MIX 运行时开销大 | 自带 50 路分母＋双侧执行 | 独立性能窗执行，不与 IRR 压测同窗；50 路未达门槛按归因披露不阻塞 S5 |
+| MIX 运行时开销大 | 自带 50 路分母＋双侧执行 | 独立性能窗执行，不与 IRR 压测同窗；原 50 路绝对性能缺口按 Spec §3.1 分列；新增旅程、相对回退、安全与交叠仍为本条硬门槛 |
 | 必做项缺口被以通过判定表达 | 必做项 FAIL／BLOCKED 却登记 PASS 类判定 | 以 INDEX 为唯一判定源；必做项缺口走 P2 或委托人具名豁免 |
 
 ## 不做什么
@@ -150,8 +159,6 @@
 
 ## 建议排期（相对）
 
-1. ~~P0-7（G-A）开关默认裁定~~ ✅ 完成（2026-12-08）→ SC-01 冻结前置已解除；
-2. **P0-4b（G-B）run 在线采集**（0.5–1 天，精简＝wrapper＋事后对账）→ 正式跑次可复算；
-3. **P0-5b（G-C）`05`/`06` 夹具**（~0.5 天，可与 G-B 并行）→ 分身份探针齐；
-4. **P0-6（G-D）＋G-E 证据归档**（~0.5 天）→ 冻结物与台账卫生齐；
-5. P0 出口后按 P1-1…P1-7 串行执行；PERF 与 MIX 各留独立性能窗，不与 IRR 压测同窗。
+1. 先复核当前候选双宿主原生 MCP 能力、配置隔离与模型；旧工程完成项只复用适用证据，不把历史 dry-run 当新通过。
+2. 按已修判定器的新回执与三列输出契约核对适用性，重核 05／06 夹具和清理能力；本地 46/46 回归不替代正式证据。
+3. 满足前置且获准执行后，按 P1-1…P1-7 串行；PERF／MIX 各留独立性能窗。本轮已完成限定实现修复、代码 CR 与本地回归，不构建镜像、不启动正式跑次。

@@ -81,8 +81,24 @@ let staleCache: StaleStore | null = null;
 /** After a corrupt/unreadable gate file, retry the disk read at most once per 5s. */
 let staleRetryAt = 0;
 
-async function readStaleStore(projectRoot: string): Promise<StaleStore> {
-  if (staleCache && Date.now() < staleRetryAt) return staleCache;
+/** All gate mutations, including an Owner recovery, share this process-local queue. */
+let staleStoreQueue: Promise<unknown> = Promise.resolve();
+function withStaleStoreMutex<T>(fn: () => Promise<T>): Promise<T> {
+  const run = staleStoreQueue.then(fn, fn);
+  staleStoreQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+function staleCacheIsCurrent(): boolean {
+  return staleCache !== null && (staleRetryAt === 0 || Date.now() < staleRetryAt);
+}
+
+/** Caller holds the store mutex; successful snapshots remain cached until a write. */
+async function readStaleStoreUnlocked(projectRoot: string): Promise<StaleStore> {
+  if (staleCacheIsCurrent()) return staleCache!;
   try {
     const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
     const parsed = JSON.parse(text) as StaleStore;
@@ -98,6 +114,13 @@ async function readStaleStore(projectRoot: string): Promise<StaleStore> {
     staleRetryAt = Date.now() + 5_000;
   }
   return staleCache;
+}
+
+async function readStaleStore(projectRoot: string): Promise<StaleStore> {
+  if (staleCacheIsCurrent()) return staleCache!;
+  // Serialize cold/retry reads with commits so a late read cannot replace a
+  // freshly committed cache snapshot with an older file version.
+  return withStaleStoreMutex(() => readStaleStoreUnlocked(projectRoot));
 }
 
 export type StaleFileSource = { releaseId: string; armedAt: string };
@@ -146,6 +169,7 @@ async function writeStaleStore(projectRoot: string, store: StaleStore): Promise<
     throw error;
   }
   staleCache = store;
+  staleRetryAt = 0;
 }
 
 export async function armSemanticExecutionStale(
@@ -154,18 +178,23 @@ export async function armSemanticExecutionStale(
   sourceKeys: string[]
 ): Promise<void> {
   if (sourceKeys.length === 0) return;
-  const store = await readStaleStore(projectRoot);
-  const armedAt = new Date().toISOString();
-  for (const key of sourceKeys) store.sources[key] = { releaseId, armedAt };
-  await writeStaleStore(projectRoot, store);
+  await withStaleStoreMutex(async () => {
+    const current = await readStaleStoreUnlocked(projectRoot);
+    const store: StaleStore = { version: 1, sources: { ...current.sources } };
+    const armedAt = new Date().toISOString();
+    for (const key of sourceKeys) store.sources[key] = { releaseId, armedAt };
+    await writeStaleStore(projectRoot, store);
+  });
 }
 
-export async function clearSemanticExecutionStale(
+/** Caller holds the store mutex. Never mutate the published cache before rename. */
+async function clearSemanticExecutionStaleUnlocked(
   projectRoot: string,
   sourceKeys: string[]
 ): Promise<void> {
   if (sourceKeys.length === 0) return;
-  const store = await readStaleStore(projectRoot);
+  const current = await readStaleStoreUnlocked(projectRoot);
+  const store: StaleStore = { version: 1, sources: { ...current.sources } };
   let removed = false;
   for (const key of sourceKeys) {
     if (store.sources[key]) {
@@ -174,6 +203,32 @@ export async function clearSemanticExecutionStale(
     }
   }
   if (removed) await writeStaleStore(projectRoot, store);
+}
+
+export async function clearSemanticExecutionStale(
+  projectRoot: string,
+  sourceKeys: string[]
+): Promise<void> {
+  if (sourceKeys.length === 0) return;
+  await withStaleStoreMutex(() => clearSemanticExecutionStaleUnlocked(projectRoot, sourceKeys));
+}
+
+/**
+ * Keep the recovery snapshot, audit intent and clear in the same mutation
+ * window as publish settlement. The scoped clear already owns the lock, so it
+ * must not enqueue another mutation behind itself.
+ */
+export async function withSemanticExecutionStaleTransaction<T>(
+  projectRoot: string,
+  fn: (store: {
+    read: () => Promise<StaleFileRead>;
+    clear: (sourceKeys: string[]) => Promise<void>;
+  }) => Promise<T>
+): Promise<T> {
+  return withStaleStoreMutex(() => fn({
+    read: () => readStaleFileStrict(projectRoot),
+    clear: (sourceKeys) => clearSemanticExecutionStaleUnlocked(projectRoot, sourceKeys)
+  }));
 }
 
 /**
@@ -206,6 +261,7 @@ export async function semanticExecutionProjectRoot(): Promise<string> {
 export function resetSemanticExecutionGateForTests(): void {
   staleCache = null;
   staleRetryAt = 0;
+  staleStoreQueue = Promise.resolve();
   settleTestHooks = null;
   settlementInFlight = false;
 }

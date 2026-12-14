@@ -140,6 +140,60 @@ afterEach(async () => {
 });
 
 describe("REQ-0246 D1 — batch staging pre-check", () => {
+  it.each([false, true])("rechecks the Manifest for a business-only overlay at publish (changed=%s)", async (changed) => {
+    mockKtx();
+    const manifest = MANIFEST.replace("BIDM.dm_x", "BIDM.dbo.dm_x");
+    const original = "grain: [id]\n";
+    const editedOverlay = "grain: [id]\nmeasures:\n  - name: row_count\n    expr: count(*)\n";
+    await writeFileAt("semantic-layer/sql_server/_schema/BIDM.yaml", manifest);
+    await writeFileAt("semantic-layer/sql_server/dm_x.yaml", original);
+    const app = await freshApp();
+    try {
+      const scope = await request(app.server)
+        .post("/api/semantic-assets/scopes")
+        .send({ refs: [{ connectionId: "sql_server", schema: "BIDM", table: "dm_x" }] });
+      expect(scope.status).toBe(200);
+      const exported = await request(app.server)
+        .post("/api/semantic-assets/export")
+        .send({ packageKind: "semantic-maintenance-package/v1", scopeId: scope.body.data.scopeId });
+      expect(exported.status).toBe(200);
+      const bytes = await readFile(path.join(projectRoot, ".ktx-ui/exports", `${exported.body.data.exportId}.zip`));
+      const edited = await editOverlayInPackage(bytes.toString("base64"), "overlays/sql_server/dm_x.yaml", editedOverlay);
+      const staged = await request(app.server)
+        .post("/api/semantic-assets/validate")
+        .send({ packages: [{ filename: "maintenance.zip", contentBase64: edited }] });
+      expect(staged.status).toBe(200);
+      expect(staged.body.data.valid).toBe(true);
+
+      if (changed) await writeFileAt("semantic-layer/sql_server/_schema/BIDM.yaml", MANIFEST);
+      const published = await request(app.server)
+        .post("/api/semantic-assets/publish")
+        .send({
+          validationId: staged.body.data.validationId,
+          planDigest: staged.body.data.planDigest,
+          overwriteTargets: staged.body.data.overwriteSet,
+          idempotencyKey: "manifest-backed-overlay"
+        });
+      if (changed) {
+        expect(published.status).toBe(422);
+        expect(published.body.error.code).toBe("SQLSERVER_SCHEMA_SEGMENT_MISSING");
+        expect(await readFile(path.join(projectRoot, "semantic-layer/sql_server/dm_x.yaml"), "utf8")).toBe(original);
+      } else {
+        expect(published.status).toBe(200);
+        expect(published.body.data.accepted).toBe(true);
+        expect(await readFile(path.join(projectRoot, "semantic-layer/sql_server/dm_x.yaml"), "utf8")).toBe(editedOverlay);
+        // Wait for the existing asynchronous index task before removing its fixture.
+        const { readSemanticAssetRelease } = await import("../semantic-assets");
+        await vi.waitFor(async () => {
+          const release = await readSemanticAssetRelease(projectRoot, published.body.data.release.id);
+          expect(release?.status).toBe("published");
+        });
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
   it("rejects a dirty two-part SQL Server candidate before any snapshot/staging effect", async () => {
     mockKtx();
     const app = await freshApp();

@@ -1,0 +1,7 @@
+
+> webui@1.0.0 lint:button-feedback
+> node scripts/lint-button-feedback.mjs
+
+button-feedback baseline: 19 download trigger(s), 4 raw fetch() site(s), 9 writeAccessYaml() call(s)
+FAILED: 1 button-feedback violation(s)
+  B4 server/admin/roles.ts:4990: writeAccessYaml() result is not checked for rolled_back / recovery_required

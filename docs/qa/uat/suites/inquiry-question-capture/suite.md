@@ -4,12 +4,22 @@
 |---|---|
 | Suite ID | `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` |
 | 总账 | REQ-0218 |
-| 合同版本 | Spec／Plan v1.2（S3，开发授权已获得；目标列车 v0.45.0） |
+| 合同版本 | Spec／Plan v1.4 开发交接修订；0.43 执行已确权原 SC-01–12；0.45 P1-B SC-13–15 排除；阶段仍 S4、待 UAT |
 | 关联 | [Spec](../../../../specs/lucy-20261209-inquiry-question-capture-spec.md) · [Plan](../../../../plans/lucy-20261209-inquiry-question-capture-plan.md) · [正文](../../../../backlog/entries/REQ-0218-inquiry-question-capture.md) |
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，不触碰 demo 数据卷）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋固定的本机真实宿主；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-11 主张工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **NOT RUN**（S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 lucy-v0.41（5e1cc4f8），待 UAT。2026-12-12 委托人计划迁入 v0.43.0。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+
+## 版本列车计划（2026-12-12）
+
+委托人计划将本套件对应的未完成范围由 v0.45.0 迁入 v0.43.0；原合同、开发授权与验收判据继续有效。本次登记只同步目标列车与 S4 阶段镜像，不改变 NOT RUN，不新增功能／导航授权。v0.42.0 范围尚未定稿，不据此主张随 0.42 交付。
+
+## 0.43 严格执行出口
+
+- 结果槽：`IQC-v043`＝NOT RUN。必做 IQC-R0、IQC-01–12，含 Spec v1.4 对旧 SC-10 的类别水位并发断言；旧实现、单测和 0.45 后继差集均不代填结果。
+- 执行、夹具与证据结构见 [fixtures.md](fixtures.md)，统筹与版本冻结见 [开发交接 Plan](../../../../plans/lucy-20261212-trace-development-handoff-plan.md)。新增 runner/seed 是待交付工作，不是已有工具。
+- 同候选必做子项任一 FAIL/BLOCKED/SKIPPED/NOT RUN，IQC-v043 不得 PASS；MIP 关联和真实宿主证据缺失同样不能通过。
 
 ## 夹具与执行前置
 
@@ -52,7 +62,7 @@
 | IQC-07 | SC-07 | 5 个并发同会话同文本未声明请求只生成 1 条；2 个并发不同文本各 1 条且前序无交叉；重启 Proxy 后：沿用原会话 ID 且被接受时同文本仍归原问询，重新 `initialize` 时同文本新开且无前序（跑次记录实际发生哪种）；问询创建满 24 小时（回填时间列）后不带 `question` 的调用不再归到该问询；无会话 ID 的两次同文本各成一条并标 `session_missing` |
 | IQC-08 | SC-08 | ID-I、ID-G 不传原文跑一组查数：全部成功，返回与改前一致，无新增错误或警告；问询种类判定与用量指标接口返回值与改前镜像在同一夹具上一致 |
 | IQC-09 | SC-09 | Q 存储值逐字等于脚本期望（换行与连续空格保留）；经 begin 与经主工具参数分别用原始 MCP 请求提交 8,001 码点原文，调用都成功，均保存前 8,000 码点并记截断与原始长度；清洗命中次数一致；邮箱与手机号原样；隐私开关关闭实例不写原文与比较键、只记长度。J：关闭态旅程文件无原话、其规范化形式与凭据；打开态旅程只含清洗截断后的值；同进程内两态闸门判定与 oracle 相同；第 8,001 码点之后的来源名两态都不命中；重启后闸门只用意图摘要；回填 `question_written_at` 满 365 天后 `question` 被移除，期间更新 `updatedAt` 不使其顺延。T 清理后只剩 364 天一批 |
-| IQC-10 | SC-10 | ID-G 调用为 `integration`；ID-P 调用为 `probe`，所在问询升为 `probe`；只改客户端自报名称类别不变；「begin → 普通查询 → 探针查询」、反向顺序、先握手后查询、被拒调用与缓冲超限早退五种序列下，调用级与问询级类别与脚本独立计算一致 |
+| IQC-10 | SC-10 | 创建时 base 类别持久化，追加 probe 或身份变更不覆盖 base；旧行保持 NULL；列表后追加 probe 的旧水位与刷新按 REQ-0220 ATU-02/03 期望一致。ID-G 调用为 `integration`；ID-P 调用为 `probe`，所在问询升为 `probe`；只改客户端自报名称类别不变；「begin → 普通查询 → 探针查询」、反向顺序、先握手后查询、被拒调用与缓冲超限早退五种序列下，调用级与问询级类别与脚本独立计算一致 |
 | IQC-11 | SC-11 | `tools/list` 与改前差异只有 Spec 列明的三项；旧形态脚本（含严格 schema 校验客户端）全部成功；M 按 Plan 口径：`tools/list`、`lucy_query` p95 不劣于改前 5%，仅登记 begin p95 ≤ 100 ms |
 | IQC-12 | SC-12 | H 完成「提问→追问」：H 工具调用日志中出现原文时，两条原文落库、第二条关系为 `follow_up` 或 `unspecified`、数据调用全部归属；`active` 身份走 begin 采集，口径绑定与预算开题照旧成交；`inactive` 身份 3 次尝试内至少一次走参数路径且每题工具调用次数相对 H 基线差值为 0，否则记 FAIL；`inactive` 预算硬停时按 `next_step` 逃生后成交；跑次记录采集路径与差值；3 次尝试内 H 都未传原文记 FAIL，并另报纯 MCP 子集结果 |
 

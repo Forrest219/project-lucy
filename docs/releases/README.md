@@ -1,5 +1,6 @@
 # 发版台账（Release Ledger）
 
+- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；已登记与 0.42 的并行安排，尚未创建 0.43 分支或制品台账。
 每个已发布产品版本一份机器可读记录，回答四个问题：**这个版本是什么、它来自哪个提交、交付物是什么、验证到了什么程度。**
 
 `git tag` 只表达**意图**（"我打算在这个点发布"），台账表达**事实**（"发布的就是这个提交，交付物是这些摘要，门禁跑了这些"）。两者必须都在，才能追溯。
@@ -24,6 +25,8 @@
 产品版本与 Docker、Helm Chart、纯 Manifest 等部署制品解耦。同一产品版本可以发布一种或多种制品，每种制品分别记录支持状态和门禁结果；未发布的制品必须写明原因，不得由其他制品的验收结果推定。
 
 ## 文件
+
+- [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
 - `v0.42.0.json` — **预 tag 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。满足 `lint:release-ledger` 对当前 `VERSION=0.42.0` 的可追溯要求，**不**表示已发布或可上线。
 - `v0.42.0-scope.md` — **现行发版范围单**（拉取制）。生产止血快车：`REQ-0149`／`0208`／`0246`＋事故 `0247`；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线；Latest 仍为 `v0.41.1`。

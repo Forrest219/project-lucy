@@ -19,6 +19,7 @@ import {
   type EffectivePermissions
 } from "./acl.js";
 import { invalidateAccessConfigCache, type Identity } from "./identity.js";
+import { stringifyInquiryResponse } from "./inquiry-feedback.js";
 import { clearUpstreamSessionsMatching } from "./upstream-session.js";
 import { lookupFinalRows } from "./agent-constraints.js";
 
@@ -136,24 +137,56 @@ export function inflightRequestCount(filter: { agentId?: string } = {}): number 
 
 // ---------------------------------------------------------------- guarded request
 
+/**
+ * REQ-0259 —— 撤权拒绝体。
+ *
+ * 数字码（-32003）、`id`（null）与既有 `authorization_revoked` 机器码保持不变；
+ * 人类可见文本换成固定中文（原因／影响／下一步），反馈进 `error.data.feedback`。
+ */
 function deniedBody(): string {
-  return JSON.stringify({
-    jsonrpc: "2.0",
-    id: null,
-    error: { code: -32003, message: `Access denied: ${AUTHORIZATION_REVOKED_DETAIL}` }
-  });
+  return stringifyInquiryResponse(
+    {
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32003,
+        message: `Access denied: ${AUTHORIZATION_REVOKED_DETAIL}`,
+        data: { reason: AUTHORIZATION_REVOKED_DETAIL }
+      }
+    },
+    { origin: "local", reason: AUTHORIZATION_REVOKED_DETAIL, category: "authorization" }
+  );
 }
 
+/**
+ * REQ-0259 —— 策略范围未核验拒绝体。
+ *
+ * `policy_scope_unverified` 是**配置核验未完成**，不是“用户无权”：按 `availability`
+ * 归类。
+ * 既有的 `data`（`reason` / `retryable`）原样保留，数字码与 `id` 不变。
+ *
+ * 上下文里的 `retryable` **派生自 `POLICY_SCOPE_UNVERIFIED`**（即 `true`），
+ * 不覆盖既有合同：策略范围未核验是**暂时**状态，同一请求在策略就绪后可重试，
+ * 因此既不变成“必须找人”的硬性闸门，也不变成永久权限拒绝。
+ */
 export function policyScopeUnverifiedBody(requestId: string | number | null = null): string {
-  return JSON.stringify({
-    jsonrpc: "2.0",
-    id: requestId,
-    error: {
-      code: -32003,
-      message: "Access denied: policy_scope_unverified",
-      data: { ...POLICY_SCOPE_UNVERIFIED }
+  return stringifyInquiryResponse(
+    {
+      jsonrpc: "2.0",
+      id: requestId,
+      error: {
+        code: -32003,
+        message: "Access denied: policy_scope_unverified",
+        data: { ...POLICY_SCOPE_UNVERIFIED }
+      }
+    },
+    {
+      origin: "local",
+      reason: "policy_scope_unverified",
+      category: "availability",
+      retryable: POLICY_SCOPE_UNVERIFIED.retryable
     }
-  });
+  );
 }
 
 type SendMethods = {

@@ -30,6 +30,11 @@
 - 与 [REQ-0225](REQ-0225-publish-authority-observability-and-recovery.md)／[REQ-0235](REQ-0235-semantic-generation-observability-fix.md) 分工：不触碰发布权威链（serving generation）与 `ops-evidence` 就绪态修复。
 - 不改 KTX 源码；不改 WebUI 一级/二级导航 IA。
 
+## 2026-12-12 CR 修复补充
+
+- 委托人已批准修复 0.42 相对 main 的 CR 发现：R1 stale 门禁并发覆盖、R6 同一 Manifest 后续违规表绕过风险确认。
+- 执行与证据：[0.42 CR 修复记录](../../reviews/2026-12-12-v042-cr-fixes.md)。本轮仅代码修复、定向自动化和 CR，不构建镜像，不新增 UAT／上线通过主张；不改既有阶段码。
+
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)

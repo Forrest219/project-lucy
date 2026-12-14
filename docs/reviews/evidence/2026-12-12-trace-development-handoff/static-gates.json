@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-12T03:01:44.843181+00:00",
+  "sourceBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "scope": "documentation and registration; no runtime/UAT execution",
+  "commands": [
+    {
+      "command": "npm run lint:spec-suite",
+      "exitCode": 1,
+      "logSha256": "778c90727b7715b6eb670022e55dfd1ac9c55da15a364275e6d4a1db4c8fe6cf",
+      "output": "\n> project-lucy-eval@0.42.0 lint:spec-suite\n> bash scripts/gates/run-spec-suite.sh\n\n[spec-lint] PASS route-status\n  routes and status table are aligned for first-batch modules\n[spec-lint] PASS api-spec\n  229 registered REST routes are documented\n[spec-lint] PASS skill-dependency\n  2 skill files have resolvable dependencies\n[spec-lint] WARN eval-schema-version\n  evals/chatbi_intl/eval/chatbi_intl-eval-cases.yaml: metadata.paired_quiz missing\n[spec-lint] PASS eval-schema-version\n  3 eval files are readable with safety_contract and valid quiz links\n[spec-lint] WARN access-role-policy\n  webui/config/access.yaml: role demo_readonly has no permission_model_version (migration window)\n[spec-lint] PASS access-role-policy\n  access role policy has no blocking errors\nSpec/Plan doc lint FAILED — 以下为新增形态违规（基线外）：\n  docs/backlog/README.md [inventory-stage] REQ-0256 总账阶段 S3 ≠ Spec lucy-20261212-partition-detail-authoring-compatibility-spec.md 阶段 S4.1\n\n修法：见 docs/governance/DEVELOPMENT.md「新增 Spec / Plan 的落盘清单」。\n若确认某项为存量豁免而非遗漏，请把它写进 docs/governance/spec-plan-doc-baseline.json 并说明理由 —— 基线只减不增。\n\nWARN — 以下文件尚未被 git 跟踪（未 git add），形态违规不阻塞本工作树；一旦 git add 或提交即转为阻塞项：\n  docs/plans/lucy-20261212-plain-detail-source-routing-plan.md [plan-parts] Plan 缺少「验收」类小节\n"
+    },
+    {
+      "command": "npm run lint:terminology",
+      "exitCode": 0,
+      "logSha256": "b0c37d786e086e7c5e3b23eac67242f825b5f5db4da499bb9c47683824a8ade4",
+      "output": "\n> project-lucy-eval@0.42.0 lint:terminology\n> node webui/scripts/lint-terminology.mjs\n\nTerminology lint passed (1422 files scanned).\n"
+    },
+    {
+      "command": "npm run lint:ia-boundary",
+      "exitCode": 0,
+      "logSha256": "5b6efb0e4d1453cb3996dab7b7bebadea335041576dbbd22822c5d579d8fa82a",
+      "output": "\n> project-lucy-eval@0.42.0 lint:ia-boundary\n> node webui/scripts/lint-ia-boundary.mjs\n\nIA boundary lint passed.\n"
+    }
+  ],
+  "strictFiles": [
+    {
+      "path": "docs/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0133-cold-start-catalog-tail-and-trace-purge.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0218-inquiry-question-capture.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0219-lucy-io-full-record.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/governance/e2e-ledger.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/governance/test-layers-and-release-gates.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261116-trace-span-ledger-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261209-inquiry-question-capture-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261209-lucy-io-full-record-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261212-trace-development-handoff-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/INDEX.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/audit-inquiry-trace-upgrade/suite.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/cold-start-catalog-trace-purge/cases.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/cold-start-catalog-trace-purge/suite.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/inquiry-question-capture/fixtures.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/inquiry-question-capture/suite.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/lucy-io-full-record/suite.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/trace-span-ledger/cases.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/trace-span-ledger/fixtures.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/trace-span-ledger/suite.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/releases/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/releases/v0.42.0-scope.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/releases/v0.43.0-scope.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/releases/v0.45.0-scope.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/2026-12-12-trace-development-handoff-review.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/2026-12-12-trace-spec-worktree-audit.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/codex-final-review.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/codex-review-round1.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/codex-review-round2.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/specs/lucy-20261116-trace-span-ledger-spec.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/specs/lucy-20261209-inquiry-question-capture-spec.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/specs/lucy-20261209-lucy-io-full-record-spec.md",
+      "exitCode": 0
+    }
+  ],
+  "linkCheck": {
+    "scope": "full documents and controlled fragments of shared indices; local file targets, not historical line positions or headings",
+    "linksChecked": 441,
+    "missing": []
+  },
+  "scopedDiffCheck": {
+    "exitCode": 0,
+    "output": ""
+  },
+  "releaseRadar": {
+    "version": "v0.43.0",
+    "scopeAlignmentIssues": [],
+    "trainCapacity": {
+      "version": "v0.43.0",
+      "ids": [
+        "REQ-0218",
+        "REQ-0219",
+        "REQ-0220",
+        "REQ-0133",
+        "REQ-030-057"
+      ],
+      "limit": 5,
+      "nextPatch": "v0.43.1"
+    },
+    "s4Wip": {
+      "ids": [
+        "REQ-0255",
+        "REQ-0256",
+        "REQ-0254",
+        "REQ-0218",
+        "REQ-0172",
+        "REQ-0170",
+        "REQ-0143",
+        "REQ-030-099",
+        "REQ-030-098",
+        "REQ-030-096",
+        "REQ-030-090",
+        "REQ-030-089",
+        "REQ-030-082",
+        "REQ-030-083",
+        "REQ-030-084"
+      ],
+      "limit": 3
+    }
+  },
+  "notes": [
+    "Spec suite may contain existing legacy and other sessions untracked-document warnings. All strict list entries are checked independently.",
+    "Product stages/historic runs preserved; all five v043 slots remain NOT RUN.",
+    "Independent semantic reviews and controlled patch application are separate evidence."
+  ]
+}

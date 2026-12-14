@@ -230,6 +230,43 @@ afterEach(async () => {
 });
 
 describe("REQ-0246 D2/D4 proxy integration", () => {
+  it.each([
+    { engine: "sqlserver", connectionId: "sqlsrv", sourceName: "dm_app_test_voucher_sum", message: "Invalid object name 'BIDOS.uss_instance_info'." },
+    { engine: "starrocks", connectionId: "sr", sourceName: "orders", message: "Unexpected input '(' near aggregate" }
+  ])("preserves successful $engine rows containing dialect error text", async ({ connectionId, sourceName, message }) => {
+    const data = { columns: ["id", "amount"], rows: [[message, 208]] };
+    const content = [{ type: "text", text: JSON.stringify(data) }];
+    const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
+      const body = JSON.parse(await readRequestBody(req)) as { id?: string; method?: string };
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(body.method === "initialize" ? initializeResult(body.id) : JSON.stringify({
+        jsonrpc: "2.0", id: body.id,
+        result: { isError: false, structuredContent: data, content }
+      }));
+    });
+    try {
+      await post(proxyPort, {
+        jsonrpc: "2.0", id: "init-success", method: "initialize",
+        params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "test", version: "1" } }
+      });
+      const requestId = `dialect-success-${connectionId}`;
+      const response = await post(proxyPort, lucyQueryBody(requestId, connectionId, sourceName));
+      const body = await response.json() as {
+        result: { isError?: boolean; structuredContent: typeof data; content: typeof content; data?: { recovery?: unknown } };
+      };
+      expect(response.status).toBe(200);
+      expect(body.result.isError).toBe(false);
+      expect(body.result.structuredContent.rows).toEqual(data.rows);
+      expect(JSON.parse(body.result.content[0].text)).toMatchObject(data);
+      expect(body.result.data?.recovery).toBeUndefined();
+      const audit = await waitForAuditRow(requestId);
+      expect(audit.outcome).toBe("ok");
+      expect(String(audit.decision_reason)).not.toContain("upstream_dialect_error");
+    } finally {
+      await closeAll(upstream, server);
+    }
+  });
+
   it("returns SQL Server 208 as a governance handoff and audits dialect reason", async () => {
     const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
       const raw = await readRequestBody(req);

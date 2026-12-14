@@ -49,6 +49,96 @@ describe("REQ-0246 D2 extractUpstreamSqlServerErrorNumber", () => {
       }
     })).toBe(208);
   });
+
+  it("keeps nested result error codes inside failed MCP text", () => {
+    expect(extractUpstreamSqlServerErrorNumber({
+      result: {
+        isError: true,
+        content: [{ type: "text", text: JSON.stringify({ result: { structuredContent: { errorNumber: 208 } } }) }]
+      }
+    })).toBe(208);
+  });
+});
+
+describe("R2 — dialect diagnostics stay within failed error carriers", () => {
+  const messages = ["Unexpected input '(' near aggregate", "Invalid object name 'BIODS.orders'."];
+
+  it.each(["sqlserver", "starrocks"])("preserves successful %s query data containing error text", (engine) => {
+    for (const isError of [undefined, false]) {
+      const data = { columns: ["message", "errorNumber"], rows: messages.map((message) => [message, 208]) };
+      const payload = {
+        jsonrpc: "2.0", id: "success", result: {
+          ...(isError === undefined ? {} : { isError }),
+          structuredContent: data,
+          content: [{ type: "text", text: JSON.stringify(data) }]
+        }
+      };
+      expect(classifyUpstreamDialectError({ engine, payload })).toBeNull();
+      expect(hasSqlServerDialectSignal(payload)).toBe(false);
+      expect(extractUpstreamSqlServerErrorNumber(payload)).toBeUndefined();
+    }
+  });
+
+  it.each(["sqlserver", "starrocks"])("ignores %s data rows even when the response failed", (engine) => {
+    const data = { columns: ["message"], rows: messages.map((message) => ({ message, errorNumber: 208 })) };
+    const payload = {
+      result: {
+        isError: true,
+        structuredContent: data,
+        data,
+        content: [{ type: "text", text: JSON.stringify(data) }]
+      }
+    };
+    expect(classifyUpstreamDialectError({ engine, payload })).toBeNull();
+    expect(hasSqlServerDialectSignal(payload)).toBe(false);
+    expect(extractUpstreamSqlServerErrorNumber(payload)).toBeUndefined();
+  });
+
+  it("does not inspect arbitrary failure properties or generated SQL", () => {
+    const payload = {
+      result: {
+        isError: true,
+        structuredContent: {
+          message: "connection reset",
+          sql: "SELECT 'Unexpected input' AS message",
+          extra: { message: messages[1], errorNumber: 208 }
+        }
+      }
+    };
+    expect(classifyUpstreamDialectError({ engine: "starrocks", payload })).toBeNull();
+    expect(classifyUpstreamDialectError({ engine: "sqlserver", payload })).toBeNull();
+    expect(extractUpstreamSqlServerErrorNumber(payload)).toBeUndefined();
+  });
+
+  it.each([
+    { engine: "sqlserver", failure: { error: { data: { errorNumber: 208 }, message: messages[1] } }, subtype: "sqlserver_missing_schema" },
+    { engine: "starrocks", failure: { ok: false, message: messages[0] }, subtype: "starrocks_unexpected_paren" }
+  ])("recognizes an explicit $engine failure in MCP JSON text without an outer error flag", ({ engine, failure, subtype }) => {
+    const payload = { result: { content: [{ type: "text", text: JSON.stringify(failure) }] } };
+    expect(classifyUpstreamDialectError({ engine, payload })?.subtype).toBe(subtype);
+  });
+
+  it.each([
+    { engine: "sqlserver", payload: { message: messages[1], errorNumber: 208 }, subtype: "sqlserver_missing_schema" },
+    { engine: "starrocks", payload: new Error(messages[0]), subtype: "starrocks_unexpected_paren" }
+  ])("keeps bare $engine driver errors supported", ({ engine, payload, subtype }) => {
+    expect(classifyUpstreamDialectError({ engine, payload })?.subtype).toBe(subtype);
+  });
+
+  it("does not let partial rows contradict a real SQL Server diagnostic", () => {
+    const payload = {
+      result: {
+        isError: true,
+        structuredContent: {
+          errorNumber: 208,
+          message: messages[1],
+          rows: [{ message: "Invalid object name 'BIODS.dbo.orders'." }]
+        }
+      }
+    };
+    expect(classifyUpstreamDialectError({ engine: "sqlserver", payload })?.subtype)
+      .toBe("sqlserver_missing_schema");
+  });
 });
 
 describe("REQ-0246 D2 SQL Server 208 attribution", () => {

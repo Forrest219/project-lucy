@@ -6,7 +6,9 @@
 | 类型 | 事故修复 |
 | 优先级 | P1（不入既有核心分母） |
 | 来源 | G-SUITE closure C 步 LCR 取证发现 F1（2026-12-06） |
-| 状态 | **S0｜已登记，未获开发授权**（2026-12-06 按 v1.5 字典与池行同步：无独立 Spec 记 S0） |
+| 阶段 | S1｜草案，终稿未确权 |
+| 目标版本 | v0.45.0（计划标签） |
+| 授权边界 | 2026-12-12 仅授权文档优化；不做实现、不做 UAT |
 
 ## 现象（2026-12-06，WAL 权威候选 `750f43bc` 实测）
 
@@ -29,3 +31,7 @@
 
 - 经 MCP 入口统一：授权门禁前置（或统一错误码包装为 `tool_forbidden`）；对 `lucy_query`／`lucy_ops_*` 等所有受白名单约束的工具同样生效。
 - UAT 断言补一条「无权调用 `lucy_query` 返回工具级拒绝而非参数校验错误」。
+
+## 2026-12-12 套件优化现值
+
+本条已形成独立 [Spec](../../specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)／[Plan](../../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md)，阶段 S1；计划版本 v0.45.0，批次 P0。原观察及证据保留，现行合同以该 Spec 为准；未执行运行实现或 UAT。

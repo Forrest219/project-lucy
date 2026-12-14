@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-12T04:04:41.576627+00:00",
+  "project": "lucy-metric-v042-uat",
+  "remainingContainerIds": [],
+  "namedVolumeRetained": "lucy-metric-v042-uat-data",
+  "composeDownExitCode": 0,
+  "browserTestTabsClosed": [
+    4,
+    5
+  ],
+  "viewportOverrideReset": true,
+  "tokens": "all5revoked; token-cleanup.json",
+  "accountsAndSyntheticData": "Retained only in stopped isolated named volume; no account or business data deletion",
+  "privateCredentialHandling": "Only repository-external0700directory/0600files; no values in report or Git",
+  "otherProjects": "No lifecycle action on other projects"
+}

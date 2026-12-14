@@ -72,8 +72,15 @@ export async function checkManifestHasOverlayFields(
     if (!file.endsWith(".yaml") && !file.endsWith(".yml")) continue;
     try {
       const parsed = parse(await readFile(path.join(schemaDir, file), "utf8"));
-      const violation = findManifestOverlayField(parsed);
-      if (violation && (violation.table === null || violation.table === sourceName)) return true;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+      const tables = parsed.tables;
+      const source = tables && typeof tables === "object" && !Array.isArray(tables)
+        ? tables[sourceName]
+        : undefined;
+      // The shared checker returns the first violation. Scope its table scan
+      // to this source while preserving root-level fields that apply to all
+      // sources, so another invalid table cannot hide this source's violation.
+      if (findManifestOverlayField({ ...parsed, tables: { [sourceName]: source } })) return true;
     } catch {
       // A broken manifest is not evidence of a manifest measure; the publish
       // path will surface the parse error separately.

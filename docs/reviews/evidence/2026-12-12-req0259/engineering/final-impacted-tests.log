@@ -1,0 +1,142 @@
+
+ RUN  v4.1.9 /private/tmp/lucy-v043-inquiry-feedback/webui
+
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23594) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ❯ server/__tests__/mcp-proxy-upstream-dialect.test.ts (4 tests | 2 failed) 3065ms
+     × returns SQL Server 208 as a governance handoff and audits dialect reason 2227ms
+     × returns StarRocks Unexpected input '(' with fix_input and retryable hints 96ms
+(node:23696) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23696) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:23698) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ server/__tests__/question-budget-closure.test.ts (5 tests | 1 failed) 593ms
+     × SC-09 protocol, catalog, skill search, and an ACL denial do not charge or reset the window 149ms
+(node:23701) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23701) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ❯ server/__tests__/question-budget-continuation.test.ts (17 tests | 1 failed) 590ms
+     × SC-47 a role without the continue tool cannot reach it 93ms
+(node:23726) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [ServerResponse]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ server/__tests__/upstream-body-limit-audit.test.ts (2 tests | 1 failed) 561ms
+     × 缓冲超限写一条 error 审计行，响应体不变，且调用／问询类别正确 468ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  server/__tests__/mcp-proxy-upstream-dialect.test.ts > REQ-0246 D2/D4 proxy integration > returns SQL Server 208 as a governance handoff and audits dialect reason
+AssertionError: expected undefined to be false // Object.is equality
+
+- Expected:
+false
+
++ Received:
+undefined
+
+ ❯ server/__tests__/mcp-proxy-upstream-dialect.test.ts:301:35
+    299|       };
+    300|       expect(body.result.isError).toBe(true);
+    301|       expect(body.result.data.ok).toBe(false);
+       |                                   ^
+    302|       expect(body.result.data.retryable).toBe(false);
+    303|       expect(body.result.data.recovery).toMatchObject({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  server/__tests__/mcp-proxy-upstream-dialect.test.ts > REQ-0246 D2/D4 proxy integration > returns StarRocks Unexpected input '(' with fix_input and retryable hints
+TypeError: Cannot read properties of undefined (reading 'lucy')
+ ❯ server/__tests__/mcp-proxy-upstream-dialect.test.ts:361:25
+    359|       });
+    360|       expect(body.result.data.recovery.traceId).toBeTruthy();
+    361|       expect(body._meta.lucy.retryable).toBe(true);
+       |                         ^
+    362|       expect(body._meta.lucy.recovery.hint).toBe(body.result.data.reco…
+    363|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  server/__tests__/question-budget-closure.test.ts > SC-13 and SC-09 over the proxy > SC-09 protocol, catalog, skill search, and an ACL denial do not charge or reset the window
+AssertionError: expected '{"jsonrpc":"2.0","id":"tools/call","r…' to contain 'Access denied'
+
+Expected: "Access denied"
+Received: "{"jsonrpc":"2.0","id":"tools/call","result":{"isError":true,"content":[{"type":"text","text":" 可用连接：mysql-aliyun。 可用来源：superstore_orders。 当前没有可用的合法目标：superstore_orders（语义模型未完成或校验失败，无法编译）。可用候选：superstore_orders。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"}],"data":{"reason":"table_forbidden","failureDimension":"权限拒绝","connections":["mysql-aliyun"],"sources":["superstore_orders"],"feedback":{"version":1,"category":"authorization","userMessage":"当前身份不具备完成本次问询所需的访问权限。","impact":"本次问询受影响的部分未返回数据结果。","userAction":"请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"}}}}"
+
+ ❯ server/__tests__/question-budget-closure.test.ts:347:22
+    345|         arguments: { connectionId: "mysql-aliyun", sourceName: "supers…
+    346|       });
+    347|       expect(denied).toContain("Access denied");
+       |                      ^
+    348|       expect(budget.questionBudget.snapshotScope(scopeKey)?.calls ?? 0…
+    349|       expect(budget.questionBudget.snapshotScope(scopeKey)?.metaCalls …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  server/__tests__/question-budget-continuation.test.ts > lucy_continue_question over a real MCP call (SC-47) > SC-47 a role without the continue tool cannot reach it
+AssertionError: expected '{"jsonrpc":"2.0","id":"continue-call"…' to contain 'Access denied'
+
+Expected: "Access denied"
+Received: "{"jsonrpc":"2.0","id":"continue-call","result":{"isError":true,"content":[{"type":"text","text":"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"}],"data":{"reason":"tool_forbidden","feedback":{"version":1,"category":"authorization","userMessage":"当前身份不具备完成本次问询所需的访问权限。","impact":"本次问询受影响的部分未返回数据结果。","userAction":"请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"}}}}"
+
+ ❯ server/__tests__/question-budget-continuation.test.ts:877:27
+    875|       expect(result.status).toBe(200);
+    876|       // 该角色没有这个工具 → 调用不可达（不得声明成功）。
+    877|       expect(result.body).toContain("Access denied");
+       |                           ^
+    878|       expect(result.body).not.toContain("\"declared\":true");
+    879|     });
+ ❯ withProxy server/__tests__/question-budget-continuation.test.ts:803:7
+ ❯ server/__tests__/question-budget-continuation.test.ts:873:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  server/__tests__/upstream-body-limit-audit.test.ts > REQ-0218 T08 — 上游体限额早退审计 > 缓冲超限写一条 error 审计行，响应体不变，且调用／问询类别正确
+AssertionError: expected '本次问询请求的内容规模或形式暂不被支持。本次问询受影响的部分未返回数据结果…' to contain 'response_too_large'
+
+Expected: "response_too_large"
+Received: "本次问询请求的内容规模或形式暂不被支持。本次问询受影响的部分未返回数据结果。下一步：请调整查询的粒度或结果规模后重新发起问询；若仍需当前形式，请将追踪编号交给负责人员确认。（追踪编号：trace_726decbf-669d-4d6a-8e1a-59c21cc62871）"
+
+ ❯ server/__tests__/upstream-body-limit-audit.test.ts:221:47
+    219|       expect(body.result?.isError).toBe(true);
+    220|       expect(body.result?.data?.reason).toBe("response_too_large");
+    221|       expect(body.result?.content?.[0]?.text).toContain("response_too_…
+       |                                               ^
+    222|
+    223|       const row = await waitForRow(requestId);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  4 failed | 29 passed (33)
+      Tests  5 failed | 492 passed (497)
+   Start at  13:31:14
+   Duration  34.85s (transform 2.45s, setup 1.59s, import 1.19s, tests 29.44s, environment 2ms)
+

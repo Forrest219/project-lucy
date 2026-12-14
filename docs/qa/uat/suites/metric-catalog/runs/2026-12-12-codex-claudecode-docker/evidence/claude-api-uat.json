@@ -1,0 +1,1083 @@
+{
+  "executedAt": "2026-12-12T03:23:43.185Z",
+  "base": "http://127.0.0.1:55246",
+  "project": "lucy-metric-v042-uat",
+  "kind": "real-compose-api-only",
+  "records": [
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 49.03,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [],
+          "domains": [],
+          "counts": {
+            "total": 0,
+            "certified": 0,
+            "bound": 0
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "anonymous",
+      "status": 401,
+      "ms": 3.02,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "需要登录"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "ops",
+      "status": 200,
+      "ms": 10.62,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [],
+          "domains": [],
+          "counts": {
+            "total": 0,
+            "certified": 0,
+            "bound": 0
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 13.74,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.crud",
+            "name": "crud",
+            "display_name": "隔离验证 crud",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.513Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "ops",
+      "status": 403,
+      "ms": 5.17,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "OWNER_REQUIRED",
+          "message": "仅管理员可新建或编辑指标"
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatqa.crud",
+      "identity": "ops",
+      "status": 403,
+      "ms": 4.43,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "OWNER_REQUIRED",
+          "message": "仅管理员可新建或编辑指标"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.crud",
+      "identity": "ops",
+      "status": 403,
+      "ms": 3.9,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "OWNER_REQUIRED",
+          "message": "仅管理员可删除指标"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "ops",
+      "status": 403,
+      "ms": 4.01,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "OWNER_REQUIRED",
+          "message": "仅管理员可批量导入指标"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 409,
+      "ms": 8.78,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_ID_DUPLICATE",
+          "message": "指标 \"mcatqa.crud\" 已存在"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 400,
+      "ms": 4.96,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_SCHEMA_INVALID",
+          "message": "指标数据校验失败：binding.connection: 半绑定或已绑定状态下必须填写数据源连接（connection）；binding.source: 半绑定或已绑定状态下必须填写语义源表（source）；binding.measure_ref: 已绑定状态下必须提供语义指标引用（measure_ref）或 SQL 表达式（expression.sql）",
+          "detail": [
+            {
+              "code": "custom",
+              "path": [
+                "binding",
+                "connection"
+              ],
+              "message": "半绑定或已绑定状态下必须填写数据源连接（connection）"
+            },
+            {
+              "code": "custom",
+              "path": [
+                "binding",
+                "source"
+              ],
+              "message": "半绑定或已绑定状态下必须填写语义源表（source）"
+            },
+            {
+              "code": "custom",
+              "path": [
+                "binding",
+                "measure_ref"
+              ],
+              "message": "已绑定状态下必须提供语义指标引用（measure_ref）或 SQL 表达式（expression.sql）"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 7.7,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.format_roundtrip",
+            "name": "format_roundtrip",
+            "display_name": "隔离验证 format_roundtrip",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.555Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 400,
+      "ms": 4.24,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_SCHEMA_INVALID",
+          "message": "指标数据校验失败：governance.deprecated_reason: Invalid input: expected string, received null；governance.replaced_by: Invalid input: expected string, received null",
+          "detail": [
+            {
+              "expected": "string",
+              "code": "invalid_type",
+              "path": [
+                "governance",
+                "deprecated_reason"
+              ],
+              "message": "Invalid input: expected string, received null"
+            },
+            {
+              "expected": "string",
+              "code": "invalid_type",
+              "path": [
+                "governance",
+                "replaced_by"
+              ],
+              "message": "Invalid input: expected string, received null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 8.03,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.protected_certified",
+            "name": "protected_certified",
+            "display_name": "隔离验证 protected_certified",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "certified",
+              "owner": "受保护原负责人"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.566Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 8.34,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.protected_deprecated",
+            "name": "protected_deprecated",
+            "display_name": "隔离验证 protected_deprecated",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "deprecated",
+              "owner": "受保护原负责人"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.575Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 5.26,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatqa.crud",
+              "name": "crud",
+              "display_name": "隔离验证 crud",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.513Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.format_roundtrip",
+              "name": "format_roundtrip",
+              "display_name": "隔离验证 format_roundtrip",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.555Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_certified",
+              "name": "protected_certified",
+              "display_name": "隔离验证 protected_certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "certified",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.566Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_deprecated",
+              "name": "protected_deprecated",
+              "display_name": "隔离验证 protected_deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.575Z",
+              "updated_by": "mcat-uat-admin"
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 4
+            }
+          ],
+          "counts": {
+            "total": 4,
+            "certified": 1,
+            "bound": 0
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 7.56,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": true,
+          "summary": {
+            "total": 3,
+            "created": 1,
+            "overwritten": 0,
+            "skipped": 0,
+            "protected": 2,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "source": {
+                "sheet": "合成UAT",
+                "row": 2
+              },
+              "id": "mcatqa.import_valid",
+              "display_name": "正常导入",
+              "domain": "mcatqa",
+              "action": "create"
+            },
+            {
+              "row": 3,
+              "source": {
+                "sheet": "合成UAT",
+                "row": 3
+              },
+              "id": "mcatqa.protected_certified",
+              "display_name": "认证保护",
+              "domain": "mcatqa",
+              "action": "protected",
+              "reason": "已有指标已认证或已废弃，受保护，已跳过。"
+            },
+            {
+              "row": 4,
+              "source": {
+                "sheet": "合成UAT",
+                "row": 4
+              },
+              "id": "mcatqa.protected_deprecated",
+              "display_name": "弃用保护",
+              "domain": "mcatqa",
+              "action": "protected",
+              "reason": "已有指标已认证或已废弃，受保护，已跳过。"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:e6745c345ed67cf9814509ca63f85f42348ae3663d570c36ffcbcae1db1795ea",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 5.3,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatqa.crud",
+              "name": "crud",
+              "display_name": "隔离验证 crud",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.513Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.format_roundtrip",
+              "name": "format_roundtrip",
+              "display_name": "隔离验证 format_roundtrip",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.555Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_certified",
+              "name": "protected_certified",
+              "display_name": "隔离验证 protected_certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "certified",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.566Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_deprecated",
+              "name": "protected_deprecated",
+              "display_name": "隔离验证 protected_deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.575Z",
+              "updated_by": "mcat-uat-admin"
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 4
+            }
+          ],
+          "counts": {
+            "total": 4,
+            "certified": 1,
+            "bound": 0
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 8.58,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": false,
+          "summary": {
+            "total": 3,
+            "created": 1,
+            "overwritten": 0,
+            "skipped": 0,
+            "protected": 2,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "source": {
+                "sheet": "合成UAT",
+                "row": 2
+              },
+              "id": "mcatqa.import_valid",
+              "display_name": "正常导入",
+              "domain": "mcatqa",
+              "action": "create",
+              "writeStatus": "written"
+            },
+            {
+              "row": 3,
+              "source": {
+                "sheet": "合成UAT",
+                "row": 3
+              },
+              "id": "mcatqa.protected_certified",
+              "display_name": "认证保护",
+              "domain": "mcatqa",
+              "action": "protected",
+              "reason": "已有指标已认证或已废弃，受保护，已跳过。",
+              "writeStatus": "not_written"
+            },
+            {
+              "row": 4,
+              "source": {
+                "sheet": "合成UAT",
+                "row": 4
+              },
+              "id": "mcatqa.protected_deprecated",
+              "display_name": "弃用保护",
+              "domain": "mcatqa",
+              "action": "protected",
+              "reason": "已有指标已认证或已废弃，受保护，已跳过。",
+              "writeStatus": "not_written"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:e6745c345ed67cf9814509ca63f85f42348ae3663d570c36ffcbcae1db1795ea",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/mcatqa.protected_certified",
+      "identity": "admin",
+      "status": 200,
+      "ms": 5.99,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.protected_certified",
+            "name": "protected_certified",
+            "display_name": "隔离验证 protected_certified",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "certified",
+              "owner": "受保护原负责人"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.566Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 10.06,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.stale_draft",
+            "name": "stale_draft",
+            "display_name": "隔离验证 stale_draft",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标UAT"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.615Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 6.15,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": true,
+          "summary": {
+            "total": 1,
+            "created": 0,
+            "overwritten": 1,
+            "skipped": 0,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatqa.stale_draft",
+              "display_name": "并发认证保护",
+              "domain": "mcatqa",
+              "action": "overwrite",
+              "reason": "覆盖已有草稿指标"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:f289730f0bd5c57adb0b992abc652e1e40ead2d27d83d2b1134b20fe18c9a6c0",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatqa.stale_draft",
+      "identity": "admin",
+      "status": 200,
+      "ms": 24.38,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.stale_draft",
+            "name": "stale_draft",
+            "display_name": "隔离验证 stale_draft",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实Docker指标验证。",
+            "governance": {
+              "status": "certified",
+              "owner": "先前认证者"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T03:23:42.634Z",
+            "updated_by": "mcat-uat-admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 409,
+      "ms": 6.7,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_IMPORT_PREVIEW_STALE",
+          "message": "导入内容、策略或已有指标已变化，请重新预检后确认。",
+          "detail": {
+            "report": {
+              "dryRun": true,
+              "summary": {
+                "total": 1,
+                "created": 0,
+                "overwritten": 0,
+                "skipped": 0,
+                "protected": 1,
+                "invalid": 0
+              },
+              "results": [
+                {
+                  "row": 2,
+                  "id": "mcatqa.stale_draft",
+                  "display_name": "并发认证保护",
+                  "domain": "mcatqa",
+                  "action": "protected",
+                  "reason": "已有指标已认证或已废弃，受保护，已跳过。"
+                }
+              ],
+              "rowErrors": [],
+              "previewToken": "mi1:68a2ee6574dfd72b2d2a5dcf11e5961e958e863cbbdc83484f9ea2114fdf7499",
+              "blocked": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 9.86,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatqa.crud",
+              "name": "crud",
+              "display_name": "隔离验证 crud",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.513Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.format_roundtrip",
+              "name": "format_roundtrip",
+              "display_name": "隔离验证 format_roundtrip",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "draft",
+                "owner": "指标UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.555Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.import_valid",
+              "name": "import_valid",
+              "display_name": "正常导入",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "合法口径",
+              "governance": {
+                "status": "draft",
+                "owner": "UAT"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.602Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_certified",
+              "name": "protected_certified",
+              "display_name": "隔离验证 protected_certified",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "certified",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.566Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.protected_deprecated",
+              "name": "protected_deprecated",
+              "display_name": "隔离验证 protected_deprecated",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "deprecated",
+                "owner": "受保护原负责人"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.575Z",
+              "updated_by": "mcat-uat-admin"
+            },
+            {
+              "id": "mcatqa.stale_draft",
+              "name": "stale_draft",
+              "display_name": "隔离验证 stale_draft",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实Docker指标验证。",
+              "governance": {
+                "status": "certified",
+                "owner": "先前认证者"
+              },
+              "binding": {
+                "status": "unbound"
+              },
+              "updated_at": "2026-12-12T03:23:42.634Z",
+              "updated_by": "mcat-uat-admin"
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 6
+            }
+          ],
+          "counts": {
+            "total": 6,
+            "certified": 2,
+            "bound": 0
+          },
+          "errors": [
+            {
+              "file": "mcatgolden.yaml",
+              "code": "METRIC_SCHEMA_INVALID",
+              "message": "mcatgolden.yaml Schema 校验失败：schema_version: Invalid input: expected 1；metrics.0.domain: Invalid input: expected string, received undefined；metrics.0.governance.deprecated_reason: Invalid input: expected string, received null；metrics.0.governance.replaced_by: Invalid input: expected string, received null"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "admin-readable",
+      "expected": 200,
+      "observed": 200,
+      "pass": true
+    },
+    {
+      "id": "anonymous-denied",
+      "expected": 401,
+      "observed": 401,
+      "pass": true
+    },
+    {
+      "id": "ops-readable",
+      "expected": 200,
+      "observed": 200,
+      "pass": true
+    },
+    {
+      "id": "admin-create",
+      "expected": 201,
+      "observed": 201,
+      "pass": true
+    },
+    {
+      "id": "ops-denied-POST-/api/metrics",
+      "expected": 403,
+      "observed": 403,
+      "pass": true
+    },
+    {
+      "id": "ops-denied-PUT-/api/metrics/mcatqa.crud",
+      "expected": 403,
+      "observed": 403,
+      "pass": true
+    },
+    {
+      "id": "ops-denied-DELETE-/api/metrics/mcatqa.crud",
+      "expected": 403,
+      "observed": 403,
+      "pass": true
+    },
+    {
+      "id": "ops-denied-POST-/api/metrics/import-csv",
+      "expected": 403,
+      "observed": 403,
+      "pass": true
+    },
+    {
+      "id": "duplicate-create",
+      "expected": 409,
+      "observed": 409,
+      "pass": true
+    },
+    {
+      "id": "invalid-bound-rejected",
+      "expected": 400,
+      "observed": 400,
+      "pass": true
+    },
+    {
+      "id": "SC01-canonical-fields-roundtrip",
+      "expected": "metric_type/datatype/format preserved",
+      "observed": {
+        "id": "mcatqa.format_roundtrip",
+        "name": "format_roundtrip",
+        "display_name": "隔离验证 format_roundtrip",
+        "domain": "mcatqa",
+        "synonyms": [],
+        "description": "仅用于本轮真实Docker指标验证。",
+        "governance": {
+          "status": "draft",
+          "owner": "指标UAT"
+        },
+        "binding": {
+          "status": "unbound"
+        },
+        "updated_at": "2026-12-12T03:23:42.555Z",
+        "updated_by": "mcat-uat-admin"
+      },
+      "pass": false
+    },
+    {
+      "id": "SC01-null-governance-accepted",
+      "expected": 201,
+      "observed": 400,
+      "pass": false
+    },
+    {
+      "id": "preflight-zero-write",
+      "expected": "same item ids",
+      "observed": 4,
+      "pass": true
+    },
+    {
+      "id": "preflight-protected",
+      "expected": "created=1 protected=2",
+      "observed": {
+        "total": 3,
+        "created": 1,
+        "overwritten": 0,
+        "skipped": 0,
+        "protected": 2,
+        "invalid": 0
+      },
+      "pass": true
+    },
+    {
+      "id": "import-commit",
+      "expected": 1,
+      "observed": 1,
+      "pass": true
+    },
+    {
+      "id": "certified-remains-protected",
+      "expected": "受保护原负责人",
+      "observed": {
+        "status": "certified",
+        "owner": "受保护原负责人"
+      },
+      "pass": true
+    },
+    {
+      "id": "stale-preflight-rejected",
+      "expected": 409,
+      "observed": 409,
+      "pass": true
+    },
+    {
+      "id": "SC01-golden-yaml-load",
+      "expected": "canonical Spec01 golden readable",
+      "observed": {
+        "items": [],
+        "errors": [
+          {
+            "file": "mcatgolden.yaml",
+            "code": "METRIC_SCHEMA_INVALID",
+            "message": "mcatgolden.yaml Schema 校验失败：schema_version: Invalid input: expected 1；metrics.0.domain: Invalid input: expected string, received undefined；metrics.0.governance.deprecated_reason: Invalid input: expected string, received null；metrics.0.governance.replaced_by: Invalid input: expected string, received null"
+          }
+        ]
+      },
+      "pass": false
+    }
+  ],
+  "summary": {
+    "passed": 15,
+    "failed": 3
+  },
+  "credentialsIncluded": false
+}

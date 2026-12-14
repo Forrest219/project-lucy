@@ -1,0 +1,40 @@
+{
+  "suite": "UAT-SUITE-MCP-INQUIRY-PERF",
+  "consideredSelector": "pr",
+  "metricCase": "UAT-MCAT-25",
+  "verdict": "BLOCKED",
+  "reason": "R0前置未满足；本轮是lean功能UAT，不能跳过规模/题库/有效基线/样本与测程观测改报MIP通过。",
+  "requirements": [
+    {
+      "id": "R0",
+      "observed": "本轮2连接/5合成身份/公开1000订单小数据；尚无完整scale access/wiki/skills/audit断言与CompatConfigProfile"
+    },
+    {
+      "id": "P1-54-owner-pack",
+      "observed": "功能问句与黄金查询未绑定MIP既有P1-54题档/oracle packDigest"
+    },
+    {
+      "id": "samples-pr",
+      "observed": "未计划并执行每场景MCP≥20、Agent≥3；功能调用数不等于性能样本数"
+    },
+    {
+      "id": "baseline",
+      "observed": "FF0单次功能黄金回执是对照，不是经具名接受的MIP有效性能基线"
+    },
+    {
+      "id": "milestones",
+      "observed": "已有HTTP MCP RTT；Agent首事件/首正文token/首正确结果/最终完整答复尚无完整同一单调时钟链"
+    },
+    {
+      "id": "verifier-controls",
+      "observed": "未执行MIP判定器/证据篡改/延迟等规定负控"
+    }
+  ],
+  "usableFunctionalEvidence": [
+    "mcp-baseline-evidence.json",
+    "mcp-enabled-evidence.json",
+    "mcp-supplement-evidence.json",
+    "mcp-golden-evidence.json"
+  ],
+  "claimBoundary": "只支持指标功能子项与一次性时序；不得汇总为MIP PASS、P95或无回退性能结论。"
+}

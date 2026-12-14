@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "reason": "Initial harness omitted required referenced cases.md; provided exact HEAD context temporarily, then removed",
+  "contextSha256": "e1421d2c9470fc3b1154ab691208f56800d0d7b8b2171a1944ea3834d918d385",
+  "initialFailureRetained": "gates/frozen-copy-surfaces.log",
+  "log": "gates/frozen-copy-surfaces-recheck.log"
+}

@@ -7,8 +7,8 @@
 | 旧草稿撞号 | 曾误用 `REQ-0174-ops-full-config-assistant-mcp`；2026-12-03 Batch 0／TB-N2 改号。总计划「REQ-0174」仍指整实例恢复（待入池），不归本伞形 |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S1（以配对 Program Spec 头部为准） |
-| 目标版本 | — |
+| 阶段 | S0（同步配对Spec头部；既有草稿阶段不因本次文档优化进阶） |
+| 目标版本 | v0.45.0（本次优化计划标签） |
 | 授权边界 | 伞形：**无独立开发授权**。子条 REQ-0175–0178 各自确权与授权。本轮只做 Spec 套件评审。本条**未入活跃池主表**（见 backlog「草稿／评审中」）。Batch 3（2026-12-03）与子条一并登记 |
 
 ## 来源与目标
@@ -30,3 +30,7 @@
 - [设计](../../design/design-2026-12-03-ops-full-config-assistant-mcp.md)
 - [Program Spec](../../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) · [Plan](../../plans/lucy-20261203-ops-full-config-assistant-program-plan.md)
 - 子条：REQ-0175／0176／0177／0178
+
+## 2026-12-12 套件优化
+
+按委托人批准纳入[MCP P0／P1套件优化](../../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)，本次仅修订Spec／Plan并标记v0.45.0计划；Spec头部仍为S0，终稿与运行开发授权不由本次文档授权代替，未执行UAT。原历史记录只说明当时范围。

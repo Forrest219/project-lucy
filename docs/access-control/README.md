@@ -30,11 +30,12 @@
 
 ---
 
-## 1. 现行基线（先读）
+## 1. 架构与专项入口（历史说明不作运行现值）
 
-| 优先级 | 文档 | 状态 |
+| 优先级 | 文档 | 用途／历史说明（现值读取对应Spec） |
 |---|---|---|
-| **P0 必读** | [`design-upgrade.md`](design-upgrade.md) **v1.1.2** | 审核基线；六项 ADR；批准后可写 AC-P0 Spec |
+| **共同设计入口** | [权限与授权体系总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) | 全平台权限不变量与总纲分工；专项实现与测试状态仍归对应Spec／测试台 |
+| **历史AC-P0输入** | [`design-upgrade.md`](design-upgrade.md) **v1.1.2** | 历史审核基线与六项ADR；不得覆盖Spec99／100、P1-72或企业安全的明确后继条款 |
 | **完整性口径** | [`integrity-p0-decision.md`](integrity-p0-decision.md) **v1.0** | 企业完整性 P0 承诺 / 已知限制；扩展而非替代 202608 工程 P0 |
 | **P0 实施计划** | [`plans/wo-202608-59-access-control-p0.md`](plans/wo-202608-59-access-control-p0.md) | 可交付开发任务计划 |
 | **WebUI 登录 / Token 失效** | [`design-webui-admin-auth.md`](design-webui-admin-auth.md) · [`plans/wo-202608-62-webui-admin-auth-and-token-expiry.md`](plans/wo-202608-62-webui-admin-auth-and-token-expiry.md) | Token `expires_at` 强制；多管理员本地登录 |
@@ -49,10 +50,10 @@
 | Admin 契约 | [`webui/docs/14-agent-admin-enterprise-delivery-spec.md`](../../webui/docs/14-agent-admin-enterprise-delivery-spec.md)、[`15-role-admin-spec.md`](../../webui/docs/15-role-admin-spec.md) | Agent / Role Admin |
 | Role 权限配置结构 | [`webui/docs/150-role-permission-configuration-structure-spec.md`](../../webui/docs/150-role-permission-configuration-structure-spec.md) | Role 详情三个独立编辑面、共享草稿、保存确认 Drawer；不改运行时契约 |
 | 新建角色默认只读问答工具 | [`docs/specs/lucy-20261030-role-create-readonly-defaults-spec.md`](../specs/lucy-20261030-role-create-readonly-defaults-spec.md) · [`实施 Plan`](../plans/lucy-20261030-role-create-readonly-defaults-plan.md) | **已实现**（Task 1–4 落地，RD-01–RD-10 全通过）：新建默认预选只读问答工具全集（清单以 `READONLY_QA_PRESET` 常量为准），保留完整权限审阅，补充配置引导及空工具就地校验；编辑和复制不自动补工具 |
-| Skill 对象授权 | [`webui/docs/151-business-skill-authorization-and-file-safety-spec.md`](../../webui/docs/151-business-skill-authorization-and-file-safety-spec.md) | 文件身份与并发版本仍有效。对象授权与通道勾选由 [Spec 170](../../webui/docs/170-mvp-open-skill-wiki-access-spec.md) 暂停：已发布 Skill 与全部 Wiki 对所有已解析角色开放 |
-| 企业安全与真实用户 E2E 整改 | [Spec](../specs/lucy-20261018-enterprise-security-and-real-e2e-spec.md) · [Plan](../plans/2026-10-18-enterprise-security-and-real-e2e-plan.md) · [ADR](./adr-20261018-security-ledger-and-context-acl.md) · [Cursor 提示词](../plans/2026-10-18-enterprise-security-cursor-prompts.md) | **2026-10-18 已批准，按批次实施中。** 修复 P0/P1、用显式角色 ACL 替代 170 全开放；实施完成前运行时仍以上方现行基线为准 |
+| Skill 对象授权 | [`webui/docs/151-business-skill-authorization-and-file-safety-spec.md`](../../webui/docs/151-business-skill-authorization-and-file-safety-spec.md) | 文件身份与并发版本仍有效。对象授权与通道按[企业安全Spec §4](../specs/lucy-20261018-enterprise-security-and-real-e2e-spec.md)恢复；[Spec170](../../webui/docs/170-mvp-open-skill-wiki-access-spec.md)全开放已废止，仅保留历史 |
+| 企业安全与真实用户 E2E 整改 | [Spec](../specs/lucy-20261018-enterprise-security-and-real-e2e-spec.md) · [Plan](../plans/2026-10-18-enterprise-security-and-real-e2e-plan.md) · [ADR](./adr-20261018-security-ledger-and-context-acl.md) · [Cursor 提示词](../plans/2026-10-18-enterprise-security-cursor-prompts.md) | **2026-10-18 已批准。** 对象ACL与默认拒绝取代170全开放；实现／本地验证／发布证据按本Spec及测试台分别读取，不从旧索引推定 |
 
-**冲突裁决：** 与 `design-upgrade.md` 冲突时，以 `design-upgrade.md` 为准，直至对应 Spec 同步更新。
+**条款归属与冲突：** 按[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)的正文所有者和明确生效替代范围核对，不以文档日期或旧审核基线全局覆盖后继合同。表内存量阶段说明仅供历史定位，功能现值读取各Spec头部及测试台。
 
 ---
 
@@ -123,7 +124,7 @@
 
 ---
 
-## 5. 波次状态（摘自 design-upgrade）
+## 5. 历史波次快照（摘自 design-upgrade，不是现行排期）
 
 | 波次 | 状态 |
 |---|---|

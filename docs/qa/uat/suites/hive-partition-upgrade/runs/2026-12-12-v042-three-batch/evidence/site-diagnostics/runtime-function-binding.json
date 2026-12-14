@@ -1,0 +1,7 @@
+{
+  "runtimeFunctionSha256": "81f3558e50f7c855f0d2bdff06ac9ccee470406b3399f635896c4ecb39400449",
+  "hostFunctionSha256": "81f3558e50f7c855f0d2bdff06ac9ccee470406b3399f635896c4ecb39400449",
+  "functionBytesMatchHost": true,
+  "scopeGuardTextPresent": true,
+  "nullScopeRejectTextPresent": true
+}

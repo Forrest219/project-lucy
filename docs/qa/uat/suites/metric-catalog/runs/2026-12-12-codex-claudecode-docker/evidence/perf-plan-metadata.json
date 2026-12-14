@@ -1,0 +1,35 @@
+{
+  "state": "PREPARED_NOT_RUN",
+  "case": "UAT-MCAT-18",
+  "candidate": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "composeProject": "lucy-metric-v042-uat",
+  "contentRoot": "/data/lucy/config",
+  "profile": "scale local metadata performance arm; not global scale baseline",
+  "targets": {
+    "metrics": 500,
+    "realSemanticSources": 2000
+  },
+  "resources": {
+    "cpuLimit": 2,
+    "memoryBytesLimit": 4294967296
+  },
+  "samples": {
+    "cold": 20,
+    "warm": 20,
+    "invalidate": 20
+  },
+  "timeoutMs": 10000,
+  "p95Method": "nearest-rank; ascending ceil(0.95*N); failed/missing samples +Infinity and any failed attempt prevents PASS",
+  "budgetMsPerBranch": 150,
+  "primaryTimer": "existing Server-Timing total onRequest to onSend; computation upper bound",
+  "apiRttReportedSeparately": true,
+  "coldReset": "root-invoked fixed-project Compose restart lucy per sample; process-resident health cache cold; persistent compiled store/OS cache preserved; startup may warm shared YAML cache",
+  "invalidation": "actual sentinel overlay content/mtime changed via ordinary filesystem; changed checkedAt and exact brokenLink/healthy state required",
+  "preservation": "all original metric and semantic files SHA256/byte inventory before, guard on teardown, exact complete inventory after",
+  "runtimeAuthorization": "root signal required after imports/Claude/public MCP activity stops",
+  "credentialsReadDuringPreparation": false,
+  "dockerExecutedDuringPreparation": false,
+  "httpExecutedDuringPreparation": false,
+  "globalScaleOtherDimensionsProven": false,
+  "canonicalSchemaCompatibilityProven": false
+}

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-12T03:59:46.826017+00:00",
+  "sourceBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "documentSetDigestTested": "d66e178f46c0fb27651f22bfe7a0944adbce22455eeaf1b56bbb432288dfea54",
+  "patchSha256Tested": "eb662a4e59e5148fa2b2bb5cb8c691a07c5958ceb6be6b4883e943d6170edcdd",
+  "method": "git archive + original frozen trace bundle + QCF incremental controlled patch; independent temporary Git index with documents tracked; dependencies read from existing workspace symlinks; no git worktree registration",
+  "checks": [
+    {
+      "command": [
+        "git",
+        "init",
+        "-q"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "git",
+        "add",
+        "-A"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-development-handoff/document-set.patch"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "git",
+        "apply",
+        "/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-development-handoff/document-set.patch"
+      ],
+      "exitCode": 0,
+      "output": "/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-development-handoff/document-set.patch:2085: trailing whitespace.\n1. **IOR 预检仍依赖运行输出，形成依赖环。**  \n/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-development-handoff/document-set.patch:2086: trailing whitespace.\n   [fixtures-ior.md:183](/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md:183) 规定 `run` 先执行相同 `check`，但运行前必填字段包含[候选性能／积压样本:205](/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md:205)及[实际补证回执／轮次记录:207](/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md:207)。这与[统筹 Plan:84](/Users/forrest/GitHub/project-lucy/docs/plans/lucy-20261212-trace-development-handoff-plan.md:84)的三阶段合同冲突。  \n/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-development-handoff/document-set.patch:2089: trailing whitespace.\n2. **本版必做脱敏门存在互斥期望。**  \n/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-development-handoff/document-set.patch:2090: trailing whitespace.\n   [TRC cases:185](/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/trace-span-ledger/cases.md:185)要求新触发上游错误的 `error_detail` 保留 `[REDACTED_ADDR]` 等占位及非敏感上下文；[IOR Spec:114](/Users/forrest/GitHub/project-lucy/docs/specs/lucy-20261209-lucy-io-full-record-spec.md:114)则要求外部错误全文替换为 `[external_text bytes=N sha256=H]`。同一新记录无法同时满足。[span Spec:43](/Users/forrest/GitHub/project-lucy/docs/specs/lucy-20261116-trace-span-ledger-spec.md:43)将冲突记为 BLOCKED，仍未提供本版必做门同候选通过的确定出口。  \nwarning: 4 lines add whitespace errors.\n"
+    },
+    {
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/document-set.patch"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "git",
+        "apply",
+        "/Users/forrest/GitHub/project-lucy/docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/document-set.patch"
+      ],
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint:spec-suite"
+      ],
+      "exitCode": 0,
+      "output": "\n> project-lucy-eval@0.42.0 lint:spec-suite\n> bash scripts/gates/run-spec-suite.sh\n\n[spec-lint] PASS route-status\n  routes and status table are aligned for first-batch modules\n[spec-lint] PASS api-spec\n  229 registered REST routes are documented\n[spec-lint] PASS skill-dependency\n  2 skill files have resolvable dependencies\n[spec-lint] WARN eval-schema-version\n  evals/chatbi_intl/eval/chatbi_intl-eval-cases.yaml: metadata.paired_quiz missing\n[spec-lint] PASS eval-schema-version\n  3 eval files are readable with safety_contract and valid quiz links\n[spec-lint] WARN access-role-policy\n  webui/config/access.yaml: role demo_readonly has no permission_model_version (migration window)\n[spec-lint] PASS access-role-policy\n  access role policy has no blocking errors\nSpec/Plan doc lint passed (873 files scanned, 1034 baseline exemptions).\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY-AUTO — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-AGENT-ROSTER-SUMMARY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BEGIN-ZERO-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UPGRADE-COMPATIBILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CALIBER-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-FIELD-EXPOSURE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ANSWER-VERIFIABILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-EMPTY-NEXT-STEP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CATALOG-SEMANTICS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-CATALOG-SCAN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ACCESS-MAP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-PERF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-EVENT-LOOP-RELIEF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-COPY-FAKE-SUCCESS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUTTON-FEEDBACK — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP-SANKEY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CONTEXT-CONTENT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-OPS-CONCEPTS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-OPS-CONCEPTS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROW-POLICY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-SWEEP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-LARGE-SCHEMA — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-QUESTION-BUDGET — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BUDGET-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUDGET-AUDIT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UX-RESILIENCE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-OPEN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-READYZ-MCP-LISTEN — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict] 套件行 135；strict 违规 0；legacy 告警 37 — 通过\n[e2e-ledger] 勾连行 160；违规 0\n"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint:terminology"
+      ],
+      "exitCode": 0,
+      "output": "\n> project-lucy-eval@0.42.0 lint:terminology\n> node webui/scripts/lint-terminology.mjs\n\nTerminology lint passed (1414 files scanned).\n"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint:ia-boundary"
+      ],
+      "exitCode": 0,
+      "output": "\n> project-lucy-eval@0.42.0 lint:ia-boundary\n> node webui/scripts/lint-ia-boundary.mjs\n\nIA boundary lint passed.\n"
+    }
+  ],
+  "temporaryDirectory": "/private/tmp/lucy-consumption-doc-check-5yizsh6e",
+  "temporaryDirectoryRemoved": true,
+  "runtimeOrUatExecuted": false
+}

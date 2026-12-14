@@ -1,0 +1,194 @@
+{
+  "case": "detail-api-golden/API-11",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:24.465510+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "79e89b41cc9fabf2e3543da3e0e22fc301d9263560983521225608f3f2f28200",
+  "physicalParts": [
+    "hive",
+    "rpt",
+    "rpt_feed_ad_video_stock"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-1",
+    "physicalParts": [
+      "hive",
+      "rpt",
+      "rpt_feed_ad_video_stock"
+    ],
+    "schema": "rpt",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "platform": "string",
+      "value": "string",
+      "app_ver": "bigint",
+      "ad_index": "string",
+      "property2": "string",
+      "ad_pv": "bigint",
+      "ad_uv": "bigint",
+      "vip_pv": "bigint",
+      "vip_uv": "bigint",
+      "user_pv": "bigint",
+      "user_uv": "bigint",
+      "new_vip_uv": "bigint",
+      "new_vip_pv": "bigint",
+      "effective_pv": "bigint",
+      "effective_uv": "bigint",
+      "stat_date": "string"
+    },
+    "partitionKeys": [
+      "stat_date"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `stat_date` FROM `hive`.`rpt`.`rpt_feed_ad_video_stock` WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 100001",
+  "sqlSha256": "7a78f2a1f42753876f119d47e24696a5991a03266a9fc7314f14b333c9a0e087",
+  "guardLimit": 100001,
+  "originalRequestLimit": 100,
+  "aggregateDiagnostic": false,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:24.465528+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 188.18,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "platform",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "value",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "app_ver",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "ad_index",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "property2",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "ad_pv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "ad_uv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "vip_pv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "vip_uv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "user_pv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "user_uv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "new_vip_uv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "new_vip_pv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "effective_pv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "effective_uv",
+      "type": 8,
+      "decimals": 0
+    },
+    {
+      "name": "stat_date",
+      "type": 254,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 0,
+    "columnCount": 16,
+    "headers": [
+      "platform",
+      "value",
+      "app_ver",
+      "ad_index",
+      "property2",
+      "ad_pv",
+      "ad_uv",
+      "vip_pv",
+      "vip_uv",
+      "user_pv",
+      "user_uv",
+      "new_vip_uv",
+      "new_vip_pv",
+      "effective_pv",
+      "effective_uv",
+      "stat_date"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "duplicateRows": 0,
+    "nullCounts": {
+      "platform": 0,
+      "value": 0,
+      "app_ver": 0,
+      "ad_index": 0,
+      "property2": 0,
+      "ad_pv": 0,
+      "ad_uv": 0,
+      "vip_pv": 0,
+      "vip_uv": 0,
+      "user_pv": 0,
+      "user_uv": 0,
+      "new_vip_uv": 0,
+      "new_vip_pv": 0,
+      "effective_pv": 0,
+      "effective_uv": 0,
+      "stat_date": 0
+    },
+    "partitionCounts": {},
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:24.653859+00:00",
+  "executedDirectly": true
+}

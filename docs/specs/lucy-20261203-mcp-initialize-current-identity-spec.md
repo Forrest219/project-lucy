@@ -4,7 +4,10 @@
 |---|---|
 | 文档名称 | MCP initialize 注入 Current Identity Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-A |
+| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -16,7 +19,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | **v0.1-draft。仅登记与起草，供评审。未终稿确权；未获开发授权；禁止改运行代码。** UAT：NOT RUN。≠ 可上线 |
+| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0179](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-mcp-initialize-current-identity-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
@@ -25,7 +28,7 @@
 
 - 层级：功能合同
 - 本条承诺：凡开启 instructions 注入且握手成功写出 `instructions` 的路径（interactive 完整／基础指引，以及 integration 静态极简指引），均包含机器可识别的 `## Current Identity` 段，字段与 `access.yaml` 中该 Token 对应 Agent／角色一致；问数方可据此回答「我是谁／有哪些角色」，无需新增 MCP 工具。
-- 本条出口：SC-01–SC-10（见 §6）。
+- 本条出口：SC-01–SC-10（原义见 §6）及本轮 SC-11–SC-14（见 §10）；增量与原项分列，均需后续实际证据，本次不执行。
 - 不在本条出口：WebUI 账号菜单／站点角色澄清；`lucy_whoami` 或 `_meta` 结构化 whoami；宿主 UI 是否默认展开 instructions；Visible Scope 摘要模式（REQ-0135）；改 ACL／行策略语义。
 - 上线关系：本条收口不表示可上线；≠ 治理方身份混淆已解决。
 
@@ -154,8 +157,41 @@ New terms:
 | REQ-0119 integration 静态指引 | 本条要求极简指引仍含身份；不改容量／预算合同 |
 | REQ-0170 企业三档角色 | 正交；站点 Admin／Ops／Explorer ≠ 本段 ACL 角色 |
 
+
+## 10. v0.45.0／P1-A 文档优化合同
+
+### 10.1 四类核心用户与 Before／After
+
+依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。本条是平台 instructions 身份说明，**不是 REQ-0182 子条，不新增 whoami 工具**，不改数据／控制授权或职责包 WebUI。
+
+| 核心用户／场景 | Before：原设计差集 | After：可核对的承诺 |
+|---|---|---|
+| Explorer 赵六；EXP-02／04、STORY-02／07 | 连接成功后仍需猜“我是哪个 Agent”，可能为此额外探查工具 | 依据同一握手已确认身份段说明 Agent 与授权角色，不要求用户学表名或另调 whoami；原业务问数继续成交，SC-11 |
+| 数据部门 Ops 王五；OPS-03、STORY-04／05 | 排查错身份／交接易混淆站点档、职责包和 Agent Role | 只列实际解析的 Agent／Role；不同兼岗组合仍以实际 grant 裁决；身份说明不宣称可做什么，SC-12／13 |
+| 系统运维李四；STORY-01／06 | 指引降级可能让技术问题变成“身份不明” | 完整／基础／integration 三路径同字段合同，拼装不等目录扫描或重活容量，SC-11／14 |
+| CIO 张三；CIO-01／04、STORY-05 | 身份卡可能被当成授权凭据或当前实时权限证明 | 当前段是握手时已确认快照，不是可转授凭据；撤权仍实际 ACL／会话裁决，不因旧文字保留权限；SC-12／13 |
+
+### 10.2 身份快照、覆盖与兼容顺序
+
+1. 三指引路径共用已鉴权的 Token→Agent 与当前已提交 Role 表；字段、空值、排序与回退继续以 §2 为准。读取实际 Role ID，不根据“系统运维职责包”等模板名、自报岗位或目标命名表构造虚拟角色。职责名不自动写入 Role 集。
+2. 身份段只表述握手时已确认的身份，不能被模型解释为所有后续调用的实时授权证明；Role 变更后的实际调用仍由现行最新权威策略裁决。新一次合法 initialize 用当次已确认配置生成新段；本条不发明持续推送或为刷新身份新增会话协议。
+3. 底层鉴权失败、吊销、禁用或握手授权代次失效，沿既有失败路径，不输出过期正常身份卡。显示名／description 缺失回退仍不破坏本来合法的握手；身份格式化不依赖 catalog／Wiki／Skill，也不新增重活占槽或网络探测。
+4. 注入关闭仍整段关闭，不另开身份旁路。模型可以据段回答身份问题，但不能由 Role 名推导未验证的库表／工具权利；需要权限解释时沿现有可见范围与诊断合同。本条不泄露 Token 原文／完整 hash，不将 WebUI 登录账户或站点角色混入。
+
+### 10.3 SC 增量与后续验证设计（本次不执行）
+
+| ID | 可打假的判据 |
+|---|---|
+| SC-11 | 同一冻结身份在 interactive 完整、基础降级与 integration 三路径字段等值；Agent 询问“我是谁”可引用该段且不增加 whoami 工具；同身份原目录／合法查询成交 |
+| SC-12 | 已有 data+ops 单钥、分人角色、显式获授 Explorer 均显示实际 Role 集；模板／岗位／职责名不产生虚构授权；合法 Role 变更后的新握手反映新集，旧文字不能绕过当前 ACL |
+| SC-13 | 吊销／停用／握手期间授权代次失效沿原错误合同；正常新凭据能重新握手并完成原范围任务；证据无明文／完整 hash／站点身份，不从角色名猜表权限 |
+| SC-14 | catalog／Skill 不可用或指引重活容量满时，基础身份仍可按已鉴权事实拼装；无新增扫描／重活占槽；缺显示名合法回退、关闭注入无半截身份段，问数主路径不退化 |
+
+最低充分档 **lean**，复用已有 Docker 卷；小批量有名／无名、单／多 Role、无 Role、integration 与降级夹具；水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 三路径身份与合法查询／吊销负控，再补原 SC 与增量；本条纯 MCP 无新增 WebUI，不强制浏览器。本次只文档优化，不运行客户端、初始化夹具或执行 UAT，测试台保持 NOT RUN，不据单测设计或宿主展示叙事为用户已验。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；委托人要求暂不开发 |

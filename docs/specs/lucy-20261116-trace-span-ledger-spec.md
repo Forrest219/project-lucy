@@ -5,6 +5,7 @@
 | 文档名称 | 调用流水 trace 级可追溯与存档（span 模型）Spec |
 | 文档类型 / 版本 | Spec / **v1.1** |
 | 日期 / 目标版本 | 2026-11-16／产品线 `0.30.0`（分支 `lucy-v0.30`） |
+| 当前配套目标 | `v0.43.0`（2026-12-12 残余复核跟踪，见 [范围单](../releases/v0.43.0-scope.md)）；保留既有 scoped S5，不重开整条合同 |
 | 功能编号 / 优先级 | **P1-36**／REQ-030-057／**P1**（审计证据增量；延伸 v0.25 审计增量）。**不入 0.30 核心分母** |
 | 阶段 | S5.func |
 | 收口范围 | scoped：TRC-01–06／10／11；SC-05 以诊断包 `spans.csv` 为证；SC-06 仅协议／wiki 行主状态≠unknown（其他 `tools/call` 保持 §6.2／v2p5-1）；不含 TRC-07／08／09、正式 `mode=complete` 封存补证、既有 F-02 修复 |
@@ -18,13 +19,64 @@
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」与「功能闭口与发布取证」 |
 | 与既有 Spec 的关系 | **延伸**（不改写）v0.25 审计增量 S01（主状态八桶）、S03（标识）、S05（对账）、S06（导出封存与版本链）；**不改** S07 七分类取值、不改已收口的导出文件的既有列与顺序（`calls-v2.csv` 只允许在**末尾追加** additive 列：D8 的 `ip_source`／`trusted_source` 与 [P1-37](lucy-20261116-mcp-ux-resilience-spec.md) 的 `rejection_fingerprint`；追加不改既有列取值，历史行追加列为空）；与 [P1-37](lucy-20261116-mcp-ux-resilience-spec.md) 共用阶段枚举与**理由码登记表**（§5.4，登记权在本 Spec）；与 P1-32／P1-33 的等价守卫 [`UAT-SUITE-EQUIV-GUARD`](../qa/uat/suites/audit-scale-equivalence-guard/suite.md) 同改动面，须一并跑 |
 | 实施计划 | [`docs/plans/lucy-20261116-trace-span-ledger-plan.md`](../plans/lucy-20261116-trace-span-ledger-plan.md) |
-| 测试台 | [`UAT-SUITE-TRACE-LEDGER`](../qa/uat/suites/trace-span-ledger/suite.md)（INDEX：NOT RUN） |
+| 测试台 | [`UAT-SUITE-TRACE-LEDGER`](../qa/uat/suites/trace-span-ledger/suite.md)（既有 **PASS WITH GAP**；TRC-07／08／09 NOT RUN；v0.43.0 残余复核尚未执行） |
 | 输出位置 | `docs/specs/lucy-20261116-trace-span-ledger-spec.md` |
+
+## v0.43.0 配套残余复核（2026-12-12）
+
+本条与 REQ-0133 作为 [v0.43.0](../releases/v0.43.0-scope.md) 问询追踪三条主 Spec 的配套基线，保留 v1.1 scoped S5 及原 SC／授权边界。先复核现行 [审计证据主链 A1](lucy-20261129-audit-evidence-chain-a1-spec.md) 与当前实现／正式证据是否已解决历史缺口，再列尚存残余；计划迁车本身不重开整条合同，也不自动授权新增修复或扩大存档范围。
+
+| 复核项 | 处置边界 |
+|---|---|
+| TRC-07／08／09 | 仍是既有完整套件的必做残余，原 scoped 出口不含它们；逐项复核当前脱敏、来源证据与热路径基线，未形成新跑次前保留 NOT RUN，不用代码／单测替代全真证据。 |
+| F-02／正式 `mode=complete` | 先核对现行 A1 导出链是否已解决历史 F-02，并对现行格式、端点与证据作映射；不能直接重用历史故障结论，也不能仅因已有 A1 就推定完整导出通过。剩余问题另列，原 SC-05 诊断包出口不变。 |
+| 关联回归 | 改动 `writeLog`、阶段埋点、span 写入或导出 v2 时，沿用测试台既定 TRC-01／02／03／05 与 EQ-01／02；完整套件 PASS 仍须原必做项证据齐全。 |
+| 保留／淘汰披露 | span 与调用父行同寿命、同一截止集清理；[REQ-0219](lucy-20261209-lucy-io-full-record-spec.md) 是保留与维护日志负责方，[REQ-0220](lucy-20261209-audit-inquiry-trace-upgrade-spec.md) 只读呈现完整性。复核维护 Worker、Proxy lazy purge、统一 retention 是否都披露提前淘汰，不另建第二套合同。 |
+
+复核时以本 Spec 的现行 scoped 口径为准：协议／wiki 与其他 `tools/call` 的主状态要求分开；来源证据分类不等于修复 ACL／限流地址取值；不把旧 cases 的更强断言自动扩成开发范围。REQ-0136 异步写／冷热分层、REQ-0128 query-bind 同码归因仍不在本次范围。
+
+### 本版配套执行门（不新增产品 SC）
+
+| 文档 gate | 本版必须提供的证据与边界 |
+|---|---|
+| `G-043-TRC-REG` | 本版改动 `writeLog`、阶段埋点、span 写入或导出时，**必跑** TRC-01／02／03／05 与 EQ-01／02，使用与主套件相同的最终候选。TRC-06 按§6.2及2026-11-22裁决分列断言：仅协议／wiki强制主状态非unknown；其它 `tools/call` 保留v2p5-1证据路径，但最小span集合仍无条件必有。 |
+| `G-043-TRC-PRIVACY` | 本批涉及trace记录与读出，TRC-07按下节「0.43错误文本适用映射」执行，TRC-08五场景列为本版必做。新外部错误整段占位以REQ-0219 D11为唯一边界，不再要求同一文本同时保留局部REDACTED上下文。受控Lucy文案的hdfs纯函数／sl_query可达性原边界逐项保留，不把测试替身记成UAT；TRC-08仅保证来源证据分类，ACL／限流地址影响另列实测事实。实际偏离本映射、不可达或需超授权修复时，相关gate记 `BLOCKED`，不得改期望凑绿。 |
+| `G-043-TRC-PERF` | TRC-09映射到本版同一最终候选的专项测程，同时保留 `lucy_query` P95增量≤5ms、`initialize` P95增量≤3ms及合法请求成功率不降三项。与0218／0219测程复用原始样本时，另算原绝对阈值，不能用相对5%替代；只覆盖query的测程不能替代initialize。必须标明改前digest／环境指纹；缺可比基线则本门 `BLOCKED`。已包含span的0.43开发基线只能证明本版增量，不得冒充P1-36初次写入前基线或补写历史SC-09已通过。 |
+| `G-043-TRC-COMPLETE` | 必须在同候选验证现行A1的正式完整导出及失败后的诊断逃生，完成下表端点／格式映射与TRC-05对账。仅有A1文档、已有代码或旧诊断包均不算本门通过；新诊断不放宽原读权限，未证明/超授权偏离只阻塞相关完整导出gate。 |
+
+以上本版gate与2026-11-22的scoped S5、历史PASS WITH GAP及完整套件结论**分别记账**。即使本版指定集合通过，R0、TRC-01～11其余必做证据未齐时仍不得写完整 `TRACE-LEDGER PASS`；TRC-07／08／09与正式complete的旧未验事实须保留，直到对应新证据实际生成。本次2026-12-12只补文档执行门，不改阶段、历史runs、产品SC或运行授权。超出旧授权的运行修复须另列范围，不能由迁车或本版gate自动授予。
+
+#### 正式完整导出的现行映射
+
+| 项 | 本版验证口径 |
+|---|---|
+| A1合同载体 | `GET /api/admin/audit/export-pack-v2`；v1 `/api/admin/audit/export-pack` 为legacy，不作正式完整证据。 |
+| 模式与参数 | 实际route为 `mode=complete`（省略时亦默认complete）及 `mode=diagnostic&confirmDiagnostic=true`；A1文档中的 `confirm_diagnostic` 是历史表述，测试按实际参数 `confirmDiagnostic` 记录映射，不新增另一参数或放宽确认。缺确认的diagnostic须拒绝。 |
+| 包与事实字段 | zip内 `manifest.json` 的 `schemaVersion=audit-export-manifest/v2`，以及 `calls-v2.csv`、`turns.csv`、当前有span样本时的 `spans.csv`。核 `exportMode`、`asOf ≡ ledgerUpperSeq`、`projectionComplete`、`scopeComplete`／`combinedComplete`、缺口与文件行数／哈希；完整性由实际事实决定，不能以mode回声替代。P1-36的spanCoverage等独立检查也须核，不因combinedComplete为真而略过。 |
+| 正向与失败关闭 | 在有可证权限快照／主链的有效非空范围，complete成功并按TRC-05勾稽span。另以投影未追平、as-of／范围不可证及空窗分别验证complete拒绝而非假完整zip；保留实际HTTP状态／原因码。 |
+| 同权限诊断逃生 | 上述complete拒绝后，同一获授身份、同筛选范围用实际确认参数请求diagnostic，取得诚实列不足项的包（空窗含 `empty_scope`）或合同规定的可读失败原因；不能把诊断标作完整。另以无读权身份验证两模式均不得越权，不因诊断降级而放宽权限。 |
+
+映射证据列出实际请求、route／manifest版本、候选SHA／digest、独立选中行集与SC-A1／TRC-05关联；若现行实现偏离A1，保留偏离并将相关gate `BLOCKED`，不在本次文档中自动授权F-02新修复或重写原SC-05诊断包收口出口。
+
+#### 0.43错误文本适用映射（D9／SC-07）
+
+2026-12-12 委托人授权补齐开发交接文档，按已确权 [REQ-0219 D11／§2.1](lucy-20261209-lucy-io-full-record-spec.md) 澄清适用优先级：**新外部错误文本以D11为唯一边界**。本表消除旧局部脱敏措辞与整段外部文本占位的互斥，不新增产品行为、运行授权或UAT结果，不回写旧行或历史跑次，既有scoped S5不变。
+
+| 记录／文本族 | 0.43写入与读出期望 | 独立断言 |
+|---|---|---|
+| 新行的上游响应摘录、KTX文本、数据库驱动文本及其它外部错误body | `error_detail`整段替换为固定 `[external_text bytes=N sha256=H]`；API、CSV与两代证据包只读同一已收敛值。不要求保留公网IP、版本、时间戳或任何原外部上下文，也不要求另带 `[REDACTED_ADDR/PATH/TOOL]`。 | 从隔离合成错误在D11文本边界的独立观测取得原UTF-8文本，独立计算N与SHA-256；字节数／哈希／固定占位逐字一致，非空非NULL，原始凭据、内部地址、路径、工具名和哨兵均不得进入新记录／读出面。不得import产品清洗函数自证。 |
+| Lucy自有的固定原因／技术摘要与受控模板族 | 结构化 `reason_code/error_category/decision_reason` 等按各自白名单保留可诊断原因；受控文案确需表示敏感地址／路径／工具时可沿原 `[REDACTED_ADDR]`／`[REDACTED_PATH]`／`[REDACTED_TOOL]` 规则。不得把任意外部文本改名塞入该族。 | 固定码、模板与字段来源逐项核白名单；凭据与内部原串零命中。公网IPv4/IPv6、版本号、时间戳、端口样式串等误伤反例**仅对该受控文案族**验证，不能要求新外部body保留这些字符串。 |
+| 改造前legacy旧行 | 沿REQ-0219 D11保留升级前已冻结的旧输出，不回写、不重算；页面旧文本标注归0220。原局部脱敏输出属于该旧版本的事实，不要求升级后改成整段占位。 | 旧行与其原读出字节／哈希不变；不把旧外部body复制进新增诊断／span字段或公共测试证据。旧样本含敏感原串时仅保留私有引用／摘要，不以改写旧数据满足新行规则。 |
+
+本版TRC-07通过条件是上述新行外部body、Lucy自有受控族、legacy不回写三类及digest_kind分别符合映射；`[external_text ...]`是D11认可的非空诊断占位，结构化原因保存在另一允许字段，不应再因缺局部REDACTED上下文判失败。新外部body即使含sl_query或hdfs也按整段占位；原hdfs纯字符串契约／无法合法真实触发的sl_query局部脱敏子项仍按O8逐项保留其证据等级，不冒充本版新外部body的全真证据。
 
 ### Changelog
 
 | 版本 | 变更 |
 |---|---|
+| v1.1 D11适用映射澄清 | 2026-12-12 仅文档授权：新外部错误整段占位以REQ-0219 D11为唯一边界，Lucy自有结构化码／受控文案与legacy旧输出分族验收；TRC-07按明确映射可判通过，不再让互斥期望并存。未改代码、运行授权、scoped S5或历史runs。 |
+| v1.1 本版执行关口 | 2026-12-12 文档补齐四个 `G-043-TRC-*` 配套门、A1实际端点／参数／格式映射与07/08/09本版复验范围；按2026-11-22裁决校齐cases摘要，不新增产品SC／运行授权／UAT结果，不扩大scoped S5。 |
+| v1.1 配套跟踪登记 | 2026-12-12 纳入 v0.43.0 残余复核；先核现行 A1 对 F-02／完整导出的解决情况，TRC-07／08／09 仍另列；保留 scoped S5、原出口及授权边界，不新增 UAT 结论。 |
 | v1.1 scoped S5 | 2026-11-22 委托人勾选裁定包（F-3=A／F-2=B／TRC=B）并授权改 Spec／收口：SC-06 改文案对齐 §6.2（仅协议／wiki 强制主状态≠unknown）；SC-05 收口证据允许诊断包 `spans.csv`；TRC-07／08／09 写入收口范围另期；升 **S5｜功能合同已收口（scoped）**。≠ 可上线 |
 | v1.0 CR-07 确权 | 2026-11-17 委托人确权：`calls-v2.csv` 末尾追加 `ip_source`／`trusted_source`／`rejection_fingerprint` 属 D8／P1-37 允许的 additive 变化，批准豁免；第 17 行与豁免条款由「列与顺序不改」改为「既有列与顺序不改、仅末尾追加」；等价守卫登记 F-8（`calls-v2.csv` 既有列，golden 由追加前 `28cad205` 的实现产出）与 F-9（`spans.csv` 冻结首版） |
 | v1.0 复核修订 | 2026-11-17 代码审查后的实现对齐，不改合同：manifest `derivationVersion` 取现行派生版本 `v2p5-2`（D7，与 `spanCoverage.version` 一致）；基础导出路径的 `spans.unsequenced` 与 pack 路径同口径计数（不再硬编码 0；仍为被排除 span 数，与 `spanCoverage.unsequenced` 的行数量纲不同）；Trace ID／Trace Span 并入术语标准 §4.7；`redactStorageDetail` 补 `scheme://user:password@host` 口令段；TRC-11 事件环度量改为先锚点再补尾（Node 直方图首个回调只作锚点），脚本默认规模降为 2 万条、10 万条须显式 `--traces 100000` |
@@ -109,7 +161,7 @@ New terms: **调用链路 ID**（Trace ID；调用流水列 `trace_id` 的展示
 | D6 | **阶段枚举固定**（§5.2），新增阶段须改本 Spec；`attrs_json` 只允许白名单键（§5.3），**禁止自由文本、SQL、凭据** | 可审、可导出、可脱敏 |
 | D7 | `primary_status` 派生版本升至 `v2p5-2`：协议请求与 wiki 的 `executionEvidence` 由 span 结果合成（§6.2），**各请求类必有的 span 集合见 §6.2，缺失即完整性违规，不得落 `unknown` 当作「前置不满足」**；**旧行不回写**；导出带 `derivationVersion` | S01 规则 9 不动，补证据来源而非改规则 |
 | D8 | **新增两列**：`ip_source`（`socket`／`xff`／`real_ip`＝实际写入 `client_ip` 的取值来源）与 `trusted_source`（取 `classifyTrustedSource()` 的结果，现状只在内存、未落账），二者**联合落账**，补齐 `AccessLogEntry`、迁移、写入与导出；未开 `LUCY_TRUST_PROXY` 时明示记录的是网关地址；头部值只有在 `trusted_source=trusted_proxy` 时才可被报表称为「客户端地址」，`untrusted_peer` 的头部值必须保留可见但不得被当作已验证来源。**证据分类修正**：`classifyTrustedSource()` 现状只对 XFF 判不可信，不可信对端仅发 `X-Real-IP` 时 `extractClientIp()` 会在 `LUCY_TRUST_PROXY` 下采用它并被标 `customer`（`request-client-meta.ts:38-49、249-275`）；本条要求分类同时检查 XFF 与 `X-Real-IP`，且 `trusted_proxy` 仅表示**实际采用了来自可信代理的头**。**不改 `client_ip` 取值本身**：伪造头在该配置下影响 ACL／限流地址属既有风险，本条只让证据如实自述并在 UAT 记录现状，另行登记不在此修 | E4：不改取值逻辑，只让证据自述来源与可信度 |
-| D9 | 审计库存储侧脱敏：`error_detail` 写入前去除内网地址（IPv4／IPv6／带端口）、`hdfs://` 等存储路径、内部工具名 `sl_query`，**替换为带类别的占位（`[REDACTED_ADDR]`／`[REDACTED_PATH]`／`[REDACTED_TOOL]`），保留稳定原因码与非敏感上下文；禁止用空串／NULL 代替**。**脱敏范围**：内网＝RFC1918（`10/8`、`172.16/12`、`192.168/16`）、回环（`127/8`、`::1`）、链路本地（`169.254/16`、`fe80::/10`）、ULA（`fc00::/7`）；**公网 IP、版本号、时间戳、端口样式串保持原样**。规则集中在写入前的单一函数，复用既有 `redactAuditText` 链 | E5；不依赖客户端文案修复（后者属 P1-37）；防止「全删」作弊 |
+| D9 | 审计库存储侧脱敏按「0.43错误文本适用映射」分族：**新外部错误body整段按REQ-0219 D11替换为 `[external_text bytes=N sha256=H]`**，结构化原因另字段按白名单保留，非空非NULL；legacy旧行不回写。原局部 `[REDACTED_ADDR]`／`[REDACTED_PATH]`／`[REDACTED_TOOL]` 与保留非敏感上下文规则仅适用于Lucy自有受控文案／原旧版本输出，不与新外部body同时强求。受控族敏感范围为RFC1918、回环、链路本地、ULA、存储路径及内部工具名；公网IP／版本号／时间戳／端口样式串的误伤反例也仅适用受控族。不得以空值或外部文本改名绕过白名单 | E5；新外部文本遵D11，旧局部脱敏契约保留其适用范围 |
 | D10 | `digest_kind` 补全：`lucy_query` 的 SQL 摘要标 `sql`；`wiki_search` 的检索文本摘要标 `search_text` | E6 |
 | D11 | **保留与清理**：现状 `access_log` 无清理任务；本条**不引入**清理。span 与行的一致性由 §5.1 的外键级联保证；`access_log` 另有多个无 CASCADE 的子表，若日后引入保留清理，必须在**单事务内先删全部子表（含 span）、后删父表**，或把相关外键统一改为级联，按同一截止集执行，不得留下孤儿。**O6 已冻结（定稿决策，见 §9）**：span 与父行同寿命、不设更短保留期；容量门槛为每 trace 体积与平均 span 数（SC-11） | 存档完整性；不把未经证明的容量写成事实 |
 | D12 | 封存导出（v2）**新增** `spans.csv`，manifest 登记行数、sha256、`ledgerUpperSeq`；不替换既有文件；`calls-v2.csv` 追加列只在末尾（见 D8），既有列字节不变 | 向后兼容 |
@@ -235,7 +287,7 @@ FINISH:
   row = build_access_log_row(R, outcome, evidence, trace_id,
                              duration_ms = t_end - t0,
                              ip_source = client_ip_source(R), trusted_source = classify_trusted_source(R),
-                             error_detail = redact_audit_text(result.detail),
+                             error_detail = classify_then_sanitize_by_D11(result.detail), # 新外部body整段占位；Lucy受控族按D9；legacy不回写
                              digest_kind = digest_kind_for(R.tool),
                              ts = iso(wall_end))   # 不再另取 new Date()
   async:
@@ -303,7 +355,7 @@ reconcile(cutoff_seq):
 | SC-04 | 时间一致性（C9a–C9d，取整容差 1 ms 固定；根终点与行 `duration_ms` 同一读数） | `UAT-TRC-04` |
 | SC-05 | 封存路径产出 `spans.csv`（**scoped 出口：诊断包路径即可**；正式 `mode=complete` 因既有 F-02 另期）；行数、sha256、截止序号与库一致（`ledger_seq` 经 JOIN 所属行；`unsequenced` 单列上报）；审计写入 pending＝0 且 S 相等时两次导出规范化内容一致，前缀比较一致；既有文件的既有列不变（`calls-v2.csv` 仅末尾追加 D8／P1-37 列） | `UAT-TRC-05` |
 | SC-06 | 新版本写入的**协议与 wiki** 行：必有 span 集合齐全（§6.2），`primary_status` 与最终结果一致且不为 `unknown`；**其他 `tools/call` 行**：必有 span 最小集合（§6.2），主状态证据路径保持 `v2p5-1`（入参校验失败等可仍为 `unknown`，不因本条抬升）；被拒为 `denied`＋`error_category=policy_denied`；旧行不变且 `derivation_version` 仍为 `v2p5-1` | `UAT-TRC-06` |
-| SC-07 | `error_detail` 对固定输入按预期输出表脱敏（占位保留、无空串／NULL、无误伤：公网 IPv4／IPv6、版本号、时间戳、端口样式串保持原样）；`digest_kind` 补全。**`hdfs://` 等存储路径的脱敏由 vitest 契约表覆盖（纯字符串函数），不入必做 UAT**（需 hive／hdfs 环境，见 O8）；UAT 用真实内网 IP 连接错误验证脱敏函数确实接在写入路径上；`[REDACTED_TOOL]`（`sl_query`）仅当基线跑次能用**合法入参**触发含 `sl_query` 的真实上游错误时才入 UAT，否则降为 vitest（缺 `measures` 的入参会被 `validateLucyToolArgs()` 本地拦截，错误不含 `sl_query`，不得用作夹具） | `UAT-TRC-07`＋vitest |
+| SC-07 | 按「0.43错误文本适用映射」分别验：新外部错误body=`[external_text bytes=N sha256=H]`且独立UTF-8字节数／SHA-256一致，凭据／内部原串／哨兵不泄露；Lucy自有结构化原因／受控文案按白名单与原局部脱敏规则、误伤反例验；legacy旧输出不回写。三族均非空值替代，`digest_kind`补全。真实内网IP连接错误验证新外部body写入路径，不再要求其中含REDACTED局部占位；hdfs纯函数字符串与合法入参不可达的sl_query局部脱敏仍按O8分别保留vitest等级，不写成全真UAT已验 | `UAT-TRC-07`＋vitest；原历史出口／runs不变 |
 | SC-08 | **两列均存在且落账**；`ip_source` 与 `trusted_source` 在五种场景（默认、可信代理 XFF、`X-Real-IP`、不可信对端伪造 XFF、不可信对端伪造 `X-Real-IP`）下联合取值正确；默认配置下明示为 `socket`；不可信对端分别伪造 `X-Forwarded-For` 与 `X-Real-IP` 都不得被标为 `customer`／`trusted_proxy`；UAT 记录伪造头对 ACL／限流地址的现状（既有风险，不在本条修） | `UAT-TRC-08` |
 | SC-09 | 热路径开销：`lucy_query` P95 相对写入前基线增量 ≤ 5 ms；`initialize` P95 增量 ≤ 3 ms（建议值，见 O1）；合法请求成功率不降 | `UAT-TRC-09` |
 | SC-10 | 给定 `trace_id` 可还原请求→阶段→结果→导出行（至少抽：合法查询、协议、本地处理、拒绝、上游失败各一条）；给定会话可列出全部 trace | `UAT-TRC-10` |
@@ -342,4 +394,4 @@ reconcile(cutoff_seq):
 | O5 | 客户运行版本与镜像 | **已闭合（不阻塞定稿与开发）**：按 AGENTS「Docker 对齐」，功能以 demo／仓库代码为准；客户侧版本核对归发布取证 |
 | O6 | 保留期与容量预算 | **已冻结（定稿决策，建议值，由 SC-11／Plan 步骤 0 实测校准）**：①保留＝span 与父 `access_log` 行**同寿命**，本条不新增清理、不设更短保留期；②容量门槛＝10 万 trace 沙箱下，每 trace 的 span 表＋索引**平均 ≤ 8 KB**，平均 span 数协议类 ≤ 6、业务类 ≤ 14（单 trace 硬上限仍为 32）；③年规模仅作估算（约 1000 万 span 行／年，不当作事实）；实测超过任一门槛＝SC-11 FAIL，**回到委托人另行决策**（归档／清理另立行，不在本条擅自加清理） |
 | O7 | `access_log.ledger_seq` 是否改为绑定 ingress 事件的确定序号 | **已闭合**：不改；以导出前审计 pending＝0 为前置条件规避（§6.3）；要求同 S 绝对一致另立行 |
-| O8 | `hdfs://` 等存储路径（及基线无法真实触发的 `sl_query`）脱敏不进必做 UAT | **已闭合**：接受；该函数是纯字符串规则，UAT 以真实内网 IP 错误证明写入路径已接线；要求全真需先提供 hive／hdfs 实验环境 |
+| O8 | `hdfs://` 等存储路径（及基线无法真实触发的 `sl_query`）局部脱敏不进必做 UAT | **已闭合**：保留原纯字符串契约的证据边界。0.43新外部body用真实内网IP错误证明D11整段占位写入路径；受控族／旧版本局部脱敏按适用映射分列，不能互相代替或将历史未验写成已验；要求hive／hdfs全真仍须提供相应实验环境 |

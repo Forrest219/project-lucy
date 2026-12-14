@@ -57,3 +57,85 @@ test("parseStreamJsonl keeps a replay marker and never leaks token material", ()
   assert.ok(journey.calls.every((c) => !c.auditRef || c.auditRef.startsWith("offline-replay:")));
   assert.ok(!JSON.stringify(journey).includes("Bearer"));
 });
+
+test("online timestamps include startup and final answer arrival instead of teardown", () => {
+  const events = [
+    { message: { content: [{ type: "tool_use", id: "q", name: "mcp__lucy__lucy_query", input: {} }] } },
+    { message: { content: [{ type: "tool_result", tool_use_id: "q", content: JSON.stringify({ rows: [[7]] }) }] } },
+    { type: "result", result: "7 笔" },
+    { type: "diagnostic", message: "cleanup finished" }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(events, { host: "kscc", caseId: "01", offline: false, lineTs: [1000, 2500, 3000, 5000] });
+  assert.equal(journey.calls[0].sentMs, 1000);
+  assert.equal(journey.calls[0].clientDoneMs, 2500);
+  assert.equal(journey.timing.firstCorrectQueryMs, 2500);
+  assert.equal(journey.timing.finalAnswerMs, 3000);
+});
+
+test("noninteractive capture supplies stdin EOF and retains a final JSON line without newline", async () => {
+  const { runCaseOnce } = await import("./context-default-adoption-run.mjs");
+  const script = 'process.stdin.resume(); process.stdin.on("end", () => process.stdout.write(JSON.stringify({type:"result",result:"EOF reached"})));';
+  const capture = await runCaseOnce({
+    adapter: { buildInvocation: () => ({ command: process.execPath, args: ["-e", script], cwd: process.cwd() }) },
+    binaryPath: process.execPath, prepared: {}, question: "q", workDir: process.cwd(), token: "unit-token", timeoutMs: 3000
+  });
+  assert.equal(capture.timedOut, false);
+  assert.equal(capture.exitCode, 0);
+  assert.equal(capture.stdoutLines, 1);
+  assert.deepEqual(JSON.parse(capture.stdout), { type: "result", result: "EOF reached" });
+  assert.equal(capture.lineTs.length, 1);
+});
+
+test("KSXC native MCP item lifecycle produces real calls and final-answer timing", () => {
+  const item = { id: "q", type: "mcp_tool_call", server: "lucy", tool: "lucy_query", arguments: { measures: ["orders.count"] } };
+  const trace = [
+    { type: "item.started", item },
+    { type: "item.completed", item: { ...item, status: "completed", result: { content: [{ type: "text", text: '{"rows":[[7]]}' }] } } },
+    { type: "item.completed", item: { id: "answer", type: "agent_message", text: "7 笔" } }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(trace, { host: "ksxc", caseId: "01", offline: false, lineTs: [500, 1000, 1500] });
+  assert.equal(journey.calls.length, 1);
+  assert.equal(journey.calls[0].tool, "lucy_query");
+  assert.equal(journey.calls[0].sentMs, 500);
+  assert.equal(journey.calls[0].clientDoneMs, 1000);
+  assert.equal(journey.calls[0].result.sqlValue, 7);
+  assert.equal(journey.timing.firstCorrectQueryMs, 1000);
+  assert.equal(journey.timing.finalAnswerMs, 1500);
+  assert.equal(journey.answer.text, "7 笔");
+});
+
+test("KSXC missing call start stays missing; failed item cannot become a successful receipt", () => {
+  const trace = [
+    { type: "item.completed", item: { id: "q", type: "mcp_tool_call", tool: "lucy_query", arguments: {}, status: "failed", error: { message: "upstream error" }, result: { content: [{ type: "text", text: '{"rows":[[7]]}' }] } } },
+    { type: "item.completed", item: { type: "command_execution", command: "echo no" } },
+    { type: "item.completed", item: { type: "agent_message", text: "7 笔" } }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(trace, { host: "ksxc", caseId: "01", offline: false, lineTs: [500, 600, 1000] });
+  assert.equal(journey.calls[0].sentMs, null);
+  assert.equal(journey.calls[0].httpStatus, null);
+  assert.equal(journey.calls[0].rpcError, "tool_result_error");
+  assert.deepEqual(journey.nativeMcpBypass, ["command_execution"]);
+});
+
+test("a newline-free final event keeps its arrival timestamp before process teardown", async () => {
+  const { runCaseOnce } = await import("./context-default-adoption-run.mjs");
+  const script = 'process.stdout.write(JSON.stringify({type:"result",result:"done"})); setTimeout(() => process.exit(0), 180);';
+  const capture = await runCaseOnce({
+    adapter: { buildInvocation: () => ({ command: process.execPath, args: ["-e", script], cwd: process.cwd() }) },
+    binaryPath: process.execPath, prepared: {}, question: "q", workDir: process.cwd(), token: "unit-token", timeoutMs: 3000
+  });
+  assert.equal(capture.exitCode, 0);
+  assert.ok(capture.wallMs - capture.lineTs[0] >= 100, JSON.stringify(capture));
+});
+
+test("online parsing without line timestamps never fabricates capture timing", () => {
+  const trace = [
+    { message: { content: [{ type: "tool_use", id: "q", name: "mcp__lucy__lucy_query", input: {} }] } },
+    { message: { content: [{ type: "tool_result", tool_use_id: "q", content: '{"rows":[[7]]}' }] } },
+    { type: "result", result: "7 笔" }
+  ].map(JSON.stringify).join("\n");
+  const journey = parseStreamJsonl(trace, { host: "kscc", caseId: "01", offline: false });
+  assert.equal(journey.calls[0].sentMs, null);
+  assert.equal(journey.calls[0].clientDoneMs, null);
+  assert.deepEqual(journey.timing, { submitMs: null, firstCorrectQueryMs: null, finalAnswerMs: null });
+});

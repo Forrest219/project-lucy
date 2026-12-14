@@ -32,8 +32,9 @@ import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { withPublishCoordinator, PublishCoordinatorBusyError, publishWaitConfigFromEnv, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
-import { withConnectionCapabilityFence } from "./connection-capability-fence.js";
+import { withPublishCoordinator, PublishCoordinatorBusyError, publishCoordinatorAcquiredAtMs, publishWaitConfigFromEnv, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
+import { connectionCapabilityFenceAcquiredAtMs, withConnectionCapabilityFence } from "./connection-capability-fence.js";
+import { withPublishVerificationTiming, type PublishVerificationTiming } from "../runtime/publish-verification-timing.js";
 import { prepareAccessCandidateOutsideLock } from "../proxy/acl.js";
 import {
   accessWriteBusyRefusal,
@@ -267,6 +268,8 @@ export type RolesAgentPublishWindowOptions = {
   deadlineAt?: number;
 };
 
+export type RolesAgentPublishWindowTiming = PublishVerificationTiming;
+
 export type RolesAgentMutationRequestOptions = {
   walAuthority?: boolean;
   useAccessWriteBusyRefusal?: boolean;
@@ -338,7 +341,7 @@ async function withRolesAgentConnectionFence<T>(
 
 export async function runRolesAgentPublishWindow<T>(
   kind: PublishEntryKind, projectRoot: string, reply: FastifyReply,
-  fn: (deferredReply: FastifyReply) => Promise<T>,
+  fn: (deferredReply: FastifyReply, timing: RolesAgentPublishWindowTiming) => Promise<T>,
   options?: RolesAgentPublishWindowOptions
 ): Promise<T | FastifyReply> {
   let pending: { payload: unknown } | undefined;
@@ -356,8 +359,22 @@ export async function runRolesAgentPublishWindow<T>(
     }
   });
   let result: T;
+  const waitStartedAtMs = performance.now();
   try {
-    result = await withRolesAgentConnectionFence(kind, (waitDeadline) => withPublishCoordinator(kind, () => fn(facade), {
+    result = await withRolesAgentConnectionFence(kind, (waitDeadline) => withPublishCoordinator(kind, async () => {
+      // Capture before the callback's authentication, recovery and baseline
+      // reads. Starting a route-local timer after those reads undercounts the
+      // verification work performed while both fences are occupied. Reentrant
+      // route windows reuse the outer mutation window, rather than resetting
+      // the clock after its authentication and preparation have already run.
+      const enteredAtMs = Math.max(
+        publishCoordinatorAcquiredAtMs() ?? waitStartedAtMs,
+        connectionCapabilityFenceAcquiredAtMs() ?? waitStartedAtMs
+      );
+      return withPublishVerificationTiming({
+        projectRoot, enteredAtMs, waitMs: Math.max(0, enteredAtMs - waitStartedAtMs)
+      }, (timing) => fn(facade, timing));
+    }, {
       projectRoot,
       deadlineAt: waitDeadline,
       ...(options?.deadlineAt === undefined ? {} : { wait: { maxWaiters: 1, retryAfterSeconds: 5 } })

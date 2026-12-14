@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isAlias, parseDocument, visit } from "yaml";
@@ -12,6 +12,7 @@ import {
   type MetricItem,
   type MetricItemInput
 } from "../shared/metric-schema.js";
+import type { MetricImportField, MetricImportIssue, MetricImportResponse, MetricImportRowResult, MetricImportSource } from "../shared/metric-import.js";
 import { resolveContentPaths } from "./paths.js";
 import { stringifySafe } from "./yaml-safe.js";
 
@@ -25,7 +26,15 @@ export type MetricStoreErrorCode =
   | "METRIC_ID_MISMATCH"
   | "METRIC_ID_DUPLICATE"
   | "METRIC_SCHEMA_INVALID"
-  | "METRIC_NOT_FOUND";
+  | "METRIC_NOT_FOUND"
+  | "METRIC_IMPORT_ROWS_INVALID"
+  | "METRIC_IMPORT_PREVIEW_STALE"
+  | "METRIC_IMPORT_WRITE_FAILED"
+  | "METRIC_IMPORT_LIMIT_EXCEEDED"
+  | "METRIC_CSV_TOO_MANY_ROWS"
+  | "METRIC_CSV_EMPTY"
+  | "METRIC_CSV_HEADER_INVALID"
+  | "METRIC_CSV_TOO_LARGE";
 
 export class MetricStoreError extends Error {
   readonly code: MetricStoreErrorCode;
@@ -573,221 +582,214 @@ export async function deleteMetric(projectRoot: string, id: string): Promise<{ d
 }
 
 export type MetricBulkUpsertPolicy = "skip" | "overwrite_draft_only";
-
-export type MetricBulkUpsertItemResult = {
+export type MetricBulkUpsertItemResult = MetricImportRowResult;
+export type MetricBulkUpsertResult = MetricImportResponse;
+export type MetricBulkUpsertInputRow = {
   row: number;
-  id: string;
-  display_name: string;
-  domain: string;
-  action: "create" | "overwrite" | "skip" | "protected" | "invalid";
-  reason?: string;
+  input?: MetricItemInput;
+  parseError?: string;
+  parseIssues?: MetricImportIssue[];
+  rawDisplayName?: string;
+  rawDomain?: string;
+  source?: MetricImportSource;
+  nameGenerated?: boolean;
 };
 
-export type MetricBulkUpsertResult = {
-  dryRun: boolean;
-  summary: {
-    total: number;
-    created: number;
-    overwritten: number;
-    skipped: number;
-    protected: number;
-    invalid: number;
+function importRowIssue(
+  item: MetricBulkUpsertInputRow,
+  field: MetricImportField | undefined,
+  code: string,
+  reason: string,
+  suggestion = "请按模板检查该字段的必填、格式和长度后重新预检。"
+): MetricImportIssue {
+  const cell = field ? item.source?.columns?.[field] : undefined;
+  return {
+    ...(item.source ? { sheet: item.source.sheet } : {}),
+    row: item.source?.row ?? item.row,
+    ...(cell ? { column: cell.column, address: cell.address } : {}),
+    ...(field ? { field } : {}),
+    code,
+    reason,
+    suggestion
   };
-  results: MetricBulkUpsertItemResult[];
-};
+}
+
+function metricImportField(pathParts: PropertyKey[]): MetricImportField | undefined {
+  const key = pathParts.join(".");
+  if (key === "governance.owner") return "owner";
+  const first = String(pathParts[0] ?? "");
+  return ["display_name", "name", "domain", "synonyms", "description", "business_formula"].includes(first)
+    ? first as MetricImportField
+    : undefined;
+}
+
+/** Validate both passes without retaining caller supplied governance/binding state. */
+function validateImportRows(rows: MetricBulkUpsertInputRow[], actor?: string) {
+  const now = new Date().toISOString();
+  const checked = rows.map((item) => {
+    if (item.parseIssues?.length || item.parseError || !item.input) {
+      return {
+        item,
+        metric: undefined as MetricItem | undefined,
+        issues: item.parseIssues?.length ? item.parseIssues : [importRowIssue(
+          item, undefined, "METRIC_SCHEMA_INVALID", item.parseError ?? "行数据缺失"
+        )]
+      };
+    }
+    const parsed = MetricItemSchema.safeParse({
+      ...item.input,
+      governance: { owner: item.input.governance?.owner, status: "draft" },
+      binding: { status: "unbound" },
+      updated_at: now,
+      ...(actor ? { updated_by: actor } : {})
+    });
+    return parsed.success
+      ? { item, metric: parsed.data as MetricItem | undefined, issues: [] as MetricImportIssue[] }
+      : { item, metric: undefined as MetricItem | undefined, issues: parsed.error.issues.map((issue) =>
+        importRowIssue(item, metricImportField(issue.path), "METRIC_SCHEMA_INVALID", issue.message)
+      ) };
+  });
+  const counts = new Map<string, number>();
+  for (const checkedRow of checked) {
+    if (checkedRow.metric) counts.set(checkedRow.metric.id, (counts.get(checkedRow.metric.id) ?? 0) + 1);
+  }
+  for (const checkedRow of checked) {
+    if (checkedRow.metric && counts.get(checkedRow.metric.id)! > 1) {
+      checkedRow.issues.push(importRowIssue(
+        checkedRow.item, "name", "METRIC_ID_DUPLICATE",
+        `本批次存在重复指标标识“${checkedRow.metric.id}”。`,
+        "请为重复行保留一条，或修改英文标识后重新预检。"
+      ));
+      checkedRow.metric = undefined;
+    }
+  }
+  return checked;
+}
 
 export async function bulkUpsertDraftMetrics(
   projectRoot: string,
-  rows: Array<{ row: number; input?: MetricItemInput; parseError?: string; rawDisplayName?: string; rawDomain?: string }>,
+  rows: MetricBulkUpsertInputRow[],
   options: {
     dryRun: boolean;
     conflictPolicy: MetricBulkUpsertPolicy;
     actor?: string;
+    allowPartial?: boolean;
+    previewToken?: string;
+    requirePreviewToken?: boolean;
+    contextFingerprint?: string;
   }
 ): Promise<MetricBulkUpsertResult> {
-  const metricsDir = await resolveMetricsDir(projectRoot);
-  const now = new Date().toISOString();
-
-  // First pass: validate each row and collect affected domains.
-  const validatedRows: Array<{
-    row: number;
-    metric?: MetricItem;
-    error?: string;
-    display_name: string;
-    domain: string;
-  }> = [];
-  const domainsSet = new Set<string>();
-  const seenInBatch = new Set<string>();
-
-  for (const item of rows) {
-    if (item.parseError || !item.input) {
-      validatedRows.push({
-        row: item.row,
-        error: item.parseError ?? "行数据缺失",
-        display_name: item.rawDisplayName ?? "",
-        domain: item.rawDomain ?? ""
-      });
-      continue;
-    }
-
-    const parsed = MetricItemSchema.safeParse({
-      ...item.input,
-      governance: {
-        ...item.input.governance,
-        status: "draft"
-      },
-      binding: { status: "unbound" },
-      updated_at: now,
-      ...(options.actor ? { updated_by: options.actor } : {})
-    });
-
-    if (!parsed.success) {
-      const msg = parsed.error.issues
-        .slice(0, 3)
-        .map((i) => `${i.path.join(".") || "字段"}: ${i.message}`)
-        .join("；");
-      validatedRows.push({
-        row: item.row,
-        error: msg,
-        display_name: item.input.display_name || item.rawDisplayName || "",
-        domain: item.input.domain || item.rawDomain || ""
-      });
-      continue;
-    }
-
-    const metric = parsed.data;
-    if (seenInBatch.has(metric.id)) {
-      validatedRows.push({
-        row: item.row,
-        error: `CSV 批次内存在重复指标标识 "${metric.id}"`,
-        display_name: metric.display_name,
-        domain: metric.domain
-      });
-      continue;
-    }
-    seenInBatch.add(metric.id);
-    domainsSet.add(metric.domain);
-    validatedRows.push({
-      row: item.row,
-      metric,
-      display_name: metric.display_name,
-      domain: metric.domain
-    });
+  if (rows.length > 500) {
+    throw new MetricStoreError("METRIC_IMPORT_LIMIT_EXCEEDED", "单次导入最多支持 500 行，请拆分后重试。", 413, { limitKind: "businessRows" });
   }
-
-  const domains = [...domainsSet];
+  const metricsDir = await resolveMetricsDir(projectRoot);
+  const initialRows = validateImportRows(rows, options.actor);
+  const domains = [...new Set(initialRows.flatMap((row) => row.metric ? [row.metric.domain] : []))].sort();
 
   return withMetricDomainLock(domains, async () => {
+    // The authoritative pass and conflict read run inside all affected domain locks.
+    const validatedRows = validateImportRows(rows, options.actor);
     const loadedFiles = new Map<string, MetricDomainFile>();
-    const dirtyDomains = new Set<string>();
-
     for (const domain of domains) {
-      const existing = await readDomainFileIfExists(metricsDir, domain);
-      loadedFiles.set(
-        domain,
-        existing ?? {
-          schema_version: METRIC_SCHEMA_VERSION,
-          domain,
-          display_name: domain,
-          metrics: []
-        }
-      );
+      loadedFiles.set(domain, await readDomainFileIfExists(metricsDir, domain) ?? {
+        schema_version: METRIC_SCHEMA_VERSION, domain, display_name: domain, metrics: []
+      });
     }
-
+    const dirtyDomains = new Set<string>();
+    const existingTargets: Array<MetricItem | null> = [];
     const results: MetricBulkUpsertItemResult[] = [];
-    const summary = {
-      total: rows.length,
-      created: 0,
-      overwritten: 0,
-      skipped: 0,
-      protected: 0,
-      invalid: 0
-    };
+    const summary = { total: rows.length, created: 0, overwritten: 0, skipped: 0, protected: 0, invalid: 0 };
 
-    for (const item of validatedRows) {
-      if (!item.metric || item.error) {
+    for (const { item, metric, issues } of validatedRows) {
+      const meta = {
+        row: item.row,
+        ...(item.source ? { source: item.source } : {}),
+        ...(item.nameGenerated ? { nameGenerated: true } : {})
+      };
+      if (!metric || issues.length) {
         summary.invalid += 1;
-        results.push({
-          row: item.row,
-          id: "",
-          display_name: item.display_name,
-          domain: item.domain,
-          action: "invalid",
-          reason: item.error
-        });
+        existingTargets.push(null);
+        results.push({ ...meta, id: "", display_name: item.input?.display_name ?? item.rawDisplayName ?? "",
+          domain: item.input?.domain ?? item.rawDomain ?? "", action: "invalid", issues,
+          reason: issues.map((issue) => issue.reason).join("；") });
         continue;
       }
-
-      const file = loadedFiles.get(item.metric.domain)!;
-      const existingIndex = file.metrics.findIndex((m) => m.id === item.metric!.id);
-
-      if (existingIndex === -1) {
+      const file = loadedFiles.get(metric.domain)!;
+      const existingIndex = file.metrics.findIndex((candidate) => candidate.id === metric.id);
+      const existing = existingIndex < 0 ? undefined : file.metrics[existingIndex];
+      existingTargets.push(existing ?? null);
+      if (!existing) {
         summary.created += 1;
-        results.push({
-          row: item.row,
-          id: item.metric.id,
-          display_name: item.metric.display_name,
-          domain: item.metric.domain,
-          action: "create"
-        });
-        if (!options.dryRun) {
-          file.metrics.push(item.metric);
-          dirtyDomains.add(item.metric.domain);
-        }
-        continue;
-      }
-
-      const existingMetric = file.metrics[existingIndex]!;
-      if (existingMetric.governance.status !== "draft") {
+        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "create" });
+        file.metrics.push(metric);
+        dirtyDomains.add(metric.domain);
+      } else if (existing.governance.status !== "draft") {
         summary.protected += 1;
-        results.push({
-          row: item.row,
-          id: item.metric.id,
-          display_name: item.metric.display_name,
-          domain: item.metric.domain,
-          action: "protected",
-          reason: `已有指标处于 "${existingMetric.governance.status}" 状态，禁止 CSV 覆盖`
-        });
-        continue;
-      }
-
-      if (options.conflictPolicy === "overwrite_draft_only") {
+        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "protected",
+          reason: "已有指标已认证或已废弃，受保护，已跳过。" });
+      } else if (options.conflictPolicy === "overwrite_draft_only") {
         summary.overwritten += 1;
-        results.push({
-          row: item.row,
-          id: item.metric.id,
-          display_name: item.metric.display_name,
-          domain: item.metric.domain,
-          action: "overwrite",
-          reason: "覆盖已有草稿指标"
-        });
-        if (!options.dryRun) {
-          file.metrics[existingIndex] = item.metric;
-          dirtyDomains.add(item.metric.domain);
-        }
+        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "overwrite", reason: "覆盖已有草稿指标" });
+        file.metrics[existingIndex] = metric;
+        dirtyDomains.add(metric.domain);
       } else {
         summary.skipped += 1;
-        results.push({
-          row: item.row,
-          id: item.metric.id,
-          display_name: item.metric.display_name,
-          domain: item.metric.domain,
-          action: "skip",
-          reason: "指标已存在，按策略跳过"
+        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "skip", reason: "指标已存在，按策略跳过" });
+      }
+    }
+    const rowErrors = results.flatMap((row) => row.issues ?? []);
+    // Timestamps assigned during parsing are not semantic request content; the
+    // current targets, including their timestamps, are part of the conflict snapshot.
+    const normalizedRows = validatedRows.map(({ item, metric, issues }) => {
+      if (!metric) return { row: item.row, source: item.source, input: item.input, issues };
+      const { updated_at: _updatedAt, updated_by: _updatedBy, ...content } = metric;
+      return { row: item.row, source: item.source, metric: content, nameGenerated: item.nameGenerated };
+    });
+    const previewToken = `mi1:${createHash("sha256").update(JSON.stringify({
+      rows: normalizedRows, contextFingerprint: options.contextFingerprint ?? "",
+      conflictPolicy: options.conflictPolicy, allowPartial: options.allowPartial === true,
+      actions: results.map((row) => ({ id: row.id, action: row.action })), existingTargets
+    })).digest("hex")}`;
+    const preview: MetricBulkUpsertResult = {
+      dryRun: true, summary, results, rowErrors, previewToken,
+      blocked: summary.invalid > 0 && options.allowPartial !== true
+    };
+    if (options.dryRun) return preview;
+    if ((options.requirePreviewToken && !options.previewToken) || (options.previewToken && options.previewToken !== previewToken)) {
+      throw new MetricStoreError("METRIC_IMPORT_PREVIEW_STALE", "导入内容、策略或已有指标已变化，请重新预检后确认。", 409, { report: preview });
+    }
+    if (preview.blocked) {
+      throw new MetricStoreError("METRIC_IMPORT_ROWS_INVALID", "存在行错误，本次未写入。请修复后重新预检，或明确选择仅导入有效行。", 400, { report: preview });
+    }
+
+    const orderedDomains = [...dirtyDomains].sort();
+    const writtenDomains = new Set<string>();
+    for (let index = 0; index < orderedDomains.length; index += 1) {
+      const domain = orderedDomains[index]!;
+      try {
+        await writeMetricDomainFileAtomic(metricsDir, loadedFiles.get(domain)!);
+        writtenDomains.add(domain);
+      } catch {
+        const eligible = (row: MetricImportRowResult) => row.action === "create" || row.action === "overwrite";
+        const receipt = {
+          writtenIds: results.filter((row) => eligible(row) && writtenDomains.has(row.domain)).map((row) => row.id),
+          failedIds: results.filter((row) => eligible(row) && row.domain === domain).map((row) => row.id),
+          pendingIds: results.filter((row) => eligible(row) && orderedDomains.slice(index + 1).includes(row.domain)).map((row) => row.id),
+          failedDomain: domain
+        };
+        const actualResults = results.map((row) => ({ ...row, writeStatus: !eligible(row) ? "not_written" as const
+          : writtenDomains.has(row.domain) ? "written" as const : row.domain === domain ? "failed" as const : "pending" as const }));
+        const actualSummary = { ...summary,
+          created: actualResults.filter((row) => row.action === "create" && row.writeStatus === "written").length,
+          overwritten: actualResults.filter((row) => row.action === "overwrite" && row.writeStatus === "written").length
+        };
+        throw new MetricStoreError("METRIC_IMPORT_WRITE_FAILED", "部分指标域写入失败，请核对已写入与待重试清单，刷新后重新预检剩余项。", 500, {
+          report: { ...preview, dryRun: false, summary: actualSummary, results: actualResults, receipt }
         });
       }
     }
-
-    if (!options.dryRun) {
-      for (const domain of [...dirtyDomains].sort((a, b) => a.localeCompare(b))) {
-        await writeMetricDomainFileAtomic(metricsDir, loadedFiles.get(domain)!);
-      }
-    }
-
-    return {
-      dryRun: options.dryRun,
-      summary,
-      results
-    };
+    return { ...preview, dryRun: false, results: results.map((row) => ({ ...row,
+      writeStatus: row.action === "create" || row.action === "overwrite" ? "written" : "not_written"
+    })) };
   });
 }

@@ -1,0 +1,253 @@
+{
+  "name": "lucy-metric-v042-uat",
+  "networks": {
+    "default": {
+      "name": "lucy-metric-v042-uat_default",
+      "ipam": {}
+    }
+  },
+  "secrets": {
+    "webui_bootstrap_token": {
+      "name": "lucy-metric-v042-uat_webui_bootstrap_token",
+      "file": "/private/tmp/lucy-metric-v042-private/webui-bootstrap-token"
+    }
+  },
+  "services": {
+    "demo-db": {
+      "command": null,
+      "entrypoint": null,
+      "environment": {
+        "MYSQL_DATABASE": "dataforai",
+        "MYSQL_PASSWORD": "lucy_demo",
+        "MYSQL_ROOT_PASSWORD": "lucy_demo_root",
+        "MYSQL_USER": "lucy"
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -ulucy -plucy_demo --silent"
+        ],
+        "timeout": "5s",
+        "interval": "5s",
+        "retries": 30
+      },
+      "image": "mysql:8.4",
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "host_ip": "127.0.0.1",
+          "target": 3306,
+          "published": "53346",
+          "protocol": "tcp"
+        }
+      ],
+      "pull_policy": "never",
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/examples/docker-demo/mysql",
+          "target": "/docker-entrypoint-initdb.d",
+          "read_only": true,
+          "bind": {}
+        }
+      ]
+    },
+    "lucy": {
+      "command": null,
+      "depends_on": {
+        "demo-db": {
+          "condition": "service_healthy",
+          "required": true
+        },
+        "lucy-data-init": {
+          "condition": "service_completed_successfully",
+          "required": true
+        }
+      },
+      "entrypoint": null,
+      "environment": {
+        "KTX_PROJECT_ROOT": "/data/lucy",
+        "LUCY_CONTENT_ROOT": "/data/lucy/config",
+        "LUCY_DEPLOYMENT_MODE": "customer",
+        "LUCY_METRICS_MCP_ENABLED": "0",
+        "LUCY_OPS_STEP_UAT": "",
+        "LUCY_PROXY_HOST": "0.0.0.0",
+        "LUCY_PROXY_PORT": "7879",
+        "LUCY_PROXY_UPSTREAM_HOST": "127.0.0.1",
+        "LUCY_PROXY_UPSTREAM_PORT": "7878",
+        "LUCY_PUBLIC_MCP_URL": "http://127.0.0.1:57846/mcp",
+        "LUCY_TEMPLATE_ROOT": "/app/examples/docker-demo/project-template",
+        "LUCY_VERSION": "0.42.0",
+        "LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE": "/data/lucy/.uat-bootstrap-token",
+        "LUCY_WEBUI_COOKIE_SECURE": "0",
+        "LUCY_WEBUI_HOST": "0.0.0.0",
+        "LUCY_WEBUI_PORT": "5174",
+        "LUCY_WEBUI_TEST_PROFILE": "1",
+        "POSTHOG_DISABLED": "1"
+      },
+      "image": "project-lucy:0.42.0-pre-release-6bd7d09e",
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "host_ip": "127.0.0.1",
+          "target": 5174,
+          "published": "55246",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "host_ip": "127.0.0.1",
+          "target": 7879,
+          "published": "57846",
+          "protocol": "tcp"
+        }
+      ],
+      "pull_policy": "never",
+      "restart": "on-failure",
+      "secrets": [
+        {
+          "source": "webui_bootstrap_token",
+          "target": "/run/secrets/webui_bootstrap_token"
+        }
+      ],
+      "stop_grace_period": "45s",
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "lucy-demo-data",
+          "target": "/data/lucy",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/examples/docker-demo/project-template/evals",
+          "target": "/data/lucy/config/evals",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/server",
+          "target": "/app/webui/server",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/shared",
+          "target": "/app/webui/shared",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/src",
+          "target": "/app/webui/src",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/dist",
+          "target": "/app/webui/dist",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/config",
+          "target": "/app/webui/config",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/webui/docs",
+          "target": "/app/webui/docs",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/docs/SYSTEM_HANDBOOK.md",
+          "target": "/app/docs/SYSTEM_HANDBOOK.md",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/BUILD_REVISION",
+          "target": "/app/BUILD_REVISION",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/private/tmp/lucy-metric-v042-integration/inbox/metric-integration-uat/overlay/VERSION",
+          "target": "/app/VERSION",
+          "read_only": true,
+          "bind": {}
+        }
+      ]
+    },
+    "lucy-data-init": {
+      "command": [
+        "mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui\nchown 10001:10001 /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui\ncp /run/secrets/webui_bootstrap_token /data/lucy/.uat-bootstrap-token\nchown 10001:10001 /data/lucy/.uat-bootstrap-token\nchmod 0600 /data/lucy/.uat-bootstrap-token\n"
+      ],
+      "entrypoint": [
+        "/bin/sh",
+        "-ec"
+      ],
+      "healthcheck": {
+        "disable": true
+      },
+      "image": "project-lucy:0.42.0-pre-release-6bd7d09e",
+      "networks": {
+        "default": null
+      },
+      "pull_policy": "never",
+      "restart": "no",
+      "secrets": [
+        {
+          "source": "webui_bootstrap_token",
+          "target": "/run/secrets/webui_bootstrap_token"
+        }
+      ],
+      "user": "0",
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "lucy-demo-data",
+          "target": "/data/lucy",
+          "volume": {}
+        }
+      ]
+    }
+  },
+  "volumes": {
+    "lucy-demo-data": {
+      "name": "lucy-metric-v042-uat-data"
+    }
+  },
+  "x-lucy-build": {
+    "args": {
+      "APT_MIRROR": "",
+      "GO_DOWNLOAD_BASE": "",
+      "KTX_VERSION": "0.16.0",
+      "LUCY_BASE_REGISTRY": "registry-1.docker.io",
+      "LUCY_GIT_DIRTY": "",
+      "LUCY_GIT_SHA": "",
+      "NPM_REGISTRY": "",
+      "TARGETARCH": "arm64",
+      "TARGETPLATFORM": "linux/arm64",
+      "UV_INDEX_URL": ""
+    },
+    "context": "../.."
+  }
+}

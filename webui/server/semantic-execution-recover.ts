@@ -12,9 +12,9 @@
 import { recordConfigChange, updateConfigChangeStatus } from "./admin/audit.js";
 import { readSemanticAssetRelease, updateReleaseRecord } from "./semantic-assets.js";
 import {
-  clearSemanticExecutionStale,
   readStaleFileStrict,
-  retrySemanticExecution
+  retrySemanticExecution,
+  withSemanticExecutionStaleTransaction
 } from "./semantic-execution-settle.js";
 import { checkManifestHasOverlayFields } from "./semantic-execution-status.js";
 
@@ -50,17 +50,6 @@ export class SemanticExecutionRecoverError extends Error {
     super(message);
     this.name = "SemanticExecutionRecoverError";
   }
-}
-
-/** Serialize every gate-file read-modify-write in this process. */
-let staleStoreQueue: Promise<unknown> = Promise.resolve();
-function withStaleStoreMutex<T>(fn: () => Promise<T>): Promise<T> {
-  const run = staleStoreQueue.then(fn, fn);
-  staleStoreQueue = run.then(
-    () => undefined,
-    () => undefined
-  );
-  return run;
 }
 
 function uniqueReleaseIds(sources: Record<string, { releaseId: string }>, sourceKeys: string[]): string[] {
@@ -134,8 +123,8 @@ async function forceClear(
     throw new SemanticExecutionRecoverError(400, "INVALID_RECOVER_REQUEST", "force_clear 的 reason 至少 10 个字");
   }
 
-  return withStaleStoreMutex(async () => {
-    const stale = await readStaleFileStrict(projectRoot);
+  return withSemanticExecutionStaleTransaction(projectRoot, async (store) => {
+    const stale = await store.read();
     const results: SemanticExecutionRecoverResult[] = [];
     const clearable: string[] = [];
     for (const sourceKey of sourceKeys) {
@@ -179,7 +168,7 @@ async function forceClear(
       throw new Error("semantic_execution_force_clear audit id missing");
     }
     try {
-      await clearSemanticExecutionStale(projectRoot, clearable);
+      await store.clear(clearable);
     } catch (error) {
       await updateConfigChangeStatus({
         id: auditId,
@@ -226,11 +215,6 @@ export async function recoverSemanticExecution(
     ? await forceClear(projectRoot, actor, request, sourceKeys)
     : await reverify(projectRoot, actor, sourceKeys);
   return { mode, results };
-}
-
-/** Test-only: drop the in-process mutex and its pending chain. */
-export function resetSemanticExecutionRecoverForTests(): void {
-  staleStoreQueue = Promise.resolve();
 }
 
 export { uniqueReleaseIds };

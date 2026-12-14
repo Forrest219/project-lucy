@@ -1,0 +1,27 @@
+{
+  "recordedAt": "2026-12-12T02:23:10.889624+00:00",
+  "scope": "static customer skill and semantic authoring audit only",
+  "runtimeUatExecuted": false,
+  "skillsModified": false,
+  "productRuntimeModified": false,
+  "customerConfigModified": false,
+  "localLinksChecked": 18,
+  "missingLinks": [],
+  "priorRuntimeRunHashFilesChecked": 151,
+  "priorRuntimeRunFilesChanged": [],
+  "existingLintProbeExitCodes": {
+    "baseline": 0,
+    "unknown-grain-column": 1,
+    "missing-grain": 0,
+    "no-partition-metadata": 0,
+    "row-count-nullable-column": 0,
+    "join-unavailable-target": 0
+  },
+  "documentationChecks": {
+    "taskDiffCheck": "PASS",
+    "terminology": "PASS",
+    "releaseLedger": "PASS",
+    "e2eLedger": "PASS"
+  },
+  "note": "Static validator acceptance is not configuration correctness or runtime compatibility PASS."
+}

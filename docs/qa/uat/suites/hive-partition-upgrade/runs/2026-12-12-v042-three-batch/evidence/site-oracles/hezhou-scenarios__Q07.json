@@ -1,0 +1,48 @@
+{
+  "case": "hezhou-scenarios/Q07",
+  "originalTool": "lucy_read_source",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:22.486762+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "3c79f1b090595c6f3233a6a7fcf547bbafcf2c3e1e208387d368a3a6193a1e5e",
+  "physicalParts": [
+    "hive",
+    "dm",
+    "dm_user_register_retain_d"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-1",
+    "physicalParts": [
+      "hive",
+      "dm",
+      "dm_user_register_retain_d"
+    ],
+    "schema": "dm",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "pkg": "string",
+      "instl_pid": "string",
+      "pid_name": "string",
+      "pid_classify_1": "string",
+      "pid_classify_2": "string",
+      "new_user_cnt": "string",
+      "stat_date": "string",
+      "days": "string"
+    },
+    "partitionKeys": [
+      "stat_date",
+      "days"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "status": "NOT_APPLICABLE",
+  "reason": "Original metadata-read case has no row oracle"
+}

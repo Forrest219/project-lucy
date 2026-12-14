@@ -1449,11 +1449,27 @@ export async function writeSourceYamlImport(
           if (preview.files.length === 0) return;
           // REQ-0246 — 在发布互斥临界区内对拟写入内容二次执行同一门禁，
           // 保证 preview 与写入之间无窗口可绕过（先于 promoting/journal）。
+          // preview.files 只含差异；未变更的 Manifest/overlay 仍是拟生效定义的一部分。
+          const gateFiles = [...preview.files];
+          const manifestPath = await resolveSchemaManifestPath(projectRoot, conn, schema);
+          if (!gateFiles.some((file) => file.filePath === manifestPath)) {
+            const manifest = await readYamlDocument(projectRoot, manifestPath);
+            gateFiles.push({ filePath: manifestPath, proposedYaml: manifest.text, diff: "" });
+          }
+          const overlayPath = path.posix.join("semantic-layer", conn, `${table}.yaml`);
+          if (!gateFiles.some((file) => file.filePath === overlayPath)) {
+            try {
+              const overlay = await readYamlDocument(projectRoot, overlayPath);
+              gateFiles.push({ filePath: overlayPath, proposedYaml: overlay.text, diff: "" });
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+            }
+          }
           await assertProposedSourceGates({
             projectRoot,
             connectionId: conn,
             sourceName: table,
-            files: preview.files
+            files: gateFiles
           });
           const opened = await openPromotingContentRelease({
             projectRoot,

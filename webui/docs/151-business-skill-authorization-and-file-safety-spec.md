@@ -42,7 +42,7 @@
 - Skill 的 `roles_allowed` 包含该 Role ID，或包含独占通配符 `*`；
 - 该 Role 授予当前动作所需工具。
 
-无 Role 的 legacy direct-allow identity 只可匹配 `*`，且 direct allow 必须含当前动作所需工具。
+**现行替代（2026-10-18，企业安全Spec §4.1）：** 无正式Role的legacy direct-allow identity拒绝`context_role_required`，须走受控角色迁移；原可匹配`*`的条款已被取代。全平台组合边界见[权限总纲 AUTH-04](../../docs/design/design-2026-12-12-permission-authorization-architecture-spec.md#5-wikiskill-与执行依赖)。
 
 ### 2.3 稳定拒绝原因
 

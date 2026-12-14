@@ -38,6 +38,14 @@ export type CausalFaultDomain =
   | "uncertain";
 
 export type CausalDiagnosticTimings = {
+  /** Common-fence acquisition through the writer's observed first durable boundary. */
+  lockedVerifyMs?: number;
+  /** Route-only prefix; never substitutes for a missing writer boundary. */
+  lockedRouteVerifyMs?: number;
+  /** Common-fence admission wait, separate from locked verification. */
+  publishWaitMs?: number;
+  /** Common-fence acquisition through commit / activation completion. */
+  lockedTotalMs?: number;
   verifyMs?: number;
   compileMs?: number;
   commitMs?: number;
@@ -134,6 +142,10 @@ function sanitizeTimings(timings: CausalDiagnosticTimings | undefined): CausalDi
   if (!timings) return undefined;
   const out: CausalDiagnosticTimings = {};
   const keys: Array<keyof CausalDiagnosticTimings> = [
+    "lockedVerifyMs",
+    "lockedRouteVerifyMs",
+    "publishWaitMs",
+    "lockedTotalMs",
     "verifyMs",
     "compileMs",
     "commitMs",

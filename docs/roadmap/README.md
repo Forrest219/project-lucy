@@ -16,6 +16,8 @@
 
 | 文档 | 说明 |
 |---|---|
+| [产品架构框架与roadmap对齐](lucy-20261212-product-architecture-framework.md) | **v1.0（2026-12-12，REQ-0258）**：Codex CLI R2 READY确权；MCP／权限／治理面共同框架、规则归属、共同接口、差集和roadmap接入。 |
+| [权限与授权体系总纲：设计蓝图发布计划](lucy-20261212-permission-authorization-blueprint.md) | **v0.3（2026-12-12，REQ-0258／S0）**：计划已批准并执行；权限总纲／产品框架v1.0经Codex CLI R2 READY发布；规则归属、冲突处理与14组正反设计走查完成，运行功能另行承接。 |
 | [GitHub Releases 正式版+预览双通道（仅委托人可打）](lucy-20261211-github-releases-dual-channel.md) | **v0.1（2026-12-11）**：Latest=`vX.Y.Z`＋Pre-release=`vX.Y.Z-rc.N`；正式正文 Features／Fixes／Changelog；**只有 xingchen 可打**。≠ 开发授权；≠ 可上线；不代替 P1-51。 |
 | [Lucy v0.43 指标管理模块第一批（Wave 1/2/2.5）与 v0.50 大规模上限 Roadmap](lucy-20261211-metric-catalog-roadmap-and-architecture-alignment.md) | **v0.2（2026-12-12 定档）**：沉淀 `metric_table_index.yaml`（Bottom-Up）与 Lucy 指标模块（Top-Down）对标分析、双向起跑合流于「业务口径 + 语义绑表 + `certified` + 巡检」共识、当前现状盘点（Wave 1/2 已落代码，Wave 2.5 `REQ-0251` 草案已立，原 `REQ-0246` 顺延）与分波轻量路线图。**定档：Wave 1/2/2.5 随 0.43 第一批；Wave 3/大规模上限 0.50。** ≠ 开发授权；≠ 可上线。 |
 | [平台运维可问题库（lucy-ops 升级盘点）](lucy-20261209-platform-ops-askable-question-bank.md) | **v1.2（2026-12-09）**：102 条；本流只做**数据统计**可问（保留 N-10／N-11）；能力探查／reindex 操作不管。Codex R1–R3。≠ Spec／开发授权。 |

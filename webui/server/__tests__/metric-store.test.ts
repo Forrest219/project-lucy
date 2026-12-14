@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bulkUpsertDraftMetrics,
   createMetric,
@@ -12,6 +12,17 @@ import {
   updateMetric
 } from "../metric-store.js";
 
+const importWriteFault = vi.hoisted(() => ({ domain: "" }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, rename: async (from: string, to: string) => {
+    if (importWriteFault.domain && to.endsWith(`/${importWriteFault.domain}.yaml`)) {
+      throw Object.assign(new Error("injected disk failure"), { code: "EIO" });
+    }
+    return actual.rename(from, to);
+  } };
+});
+
 describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
   let tmpRoot: string;
 
@@ -20,6 +31,7 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
   });
 
   afterEach(async () => {
+    importWriteFault.domain = "";
     await rm(tmpRoot, { recursive: true, force: true });
   });
 
@@ -253,5 +265,31 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
     expect((await getMetricById(tmpRoot, "sales.gmv"))?.display_name).toBe("已认证 GMV");
     expect((await getMetricById(tmpRoot, "sales.refund_rate"))?.display_name).toBe("退款率新版");
     expect((await getMetricById(tmpRoot, "growth.new_users"))?.display_name).toBe("新增用户数");
+  });
+
+  it("SC-15: reports actually written, failed and pending ids when a later domain cannot be saved", async () => {
+    const rows = ["alpha", "beta", "gamma"].map((domain, index) => ({ row: index + 2, input: {
+      name: "metric", display_name: domain, domain, description: "合法口径", governance: { owner: "治理方", status: "draft" as const }
+    } }));
+    const preview = await bulkUpsertDraftMetrics(tmpRoot, rows, { dryRun: true, conflictPolicy: "skip" });
+    importWriteFault.domain = "beta";
+    const error = await bulkUpsertDraftMetrics(tmpRoot, rows, {
+      dryRun: false, conflictPolicy: "skip", previewToken: preview.previewToken
+    }).then(() => null, (failure: unknown) => failure);
+    expect(error).toBeInstanceOf(MetricStoreError);
+    expect(error).toMatchObject({ code: "METRIC_IMPORT_WRITE_FAILED", statusCode: 500, detail: { report: {
+      dryRun: false, summary: { created: 1, overwritten: 0 }, receipt: {
+        writtenIds: ["alpha.metric"], failedIds: ["beta.metric"], pendingIds: ["gamma.metric"], failedDomain: "beta"
+      }
+    } } });
+    expect((await getMetricById(tmpRoot, "alpha.metric"))?.id).toBe("alpha.metric");
+    expect(await getMetricById(tmpRoot, "beta.metric")).toBeNull();
+    expect(await getMetricById(tmpRoot, "gamma.metric")).toBeNull();
+    importWriteFault.domain = "";
+    const recovery = await bulkUpsertDraftMetrics(tmpRoot, rows, { dryRun: true, conflictPolicy: "skip" });
+    expect(recovery.summary).toMatchObject({ created: 2, skipped: 1 });
+    const recovered = await bulkUpsertDraftMetrics(tmpRoot, rows, { dryRun: false, conflictPolicy: "skip", previewToken: recovery.previewToken });
+    expect(recovered.summary).toMatchObject({ created: 2, skipped: 1 });
+    expect((await loadMetricCatalog(tmpRoot)).metrics).toHaveLength(3);
   });
 });

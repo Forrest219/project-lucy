@@ -31,6 +31,11 @@
 - 不修改 KTX SQL 编译器源码；若 StarRocks 深层方言（如 KTX 内部生成的 SQL 括号语法）需 KTX 引擎侧升级，本条明确记录边界并在代理层提供诊断与规避指引，不承诺在代理层做任意 SQL AST 重写。
 - 不改 WebUI 导航 IA。
 
+## 2026-12-12 CR 修复补充
+
+- 委托人已批准修复 0.42 相对 main 的 CR 发现：R2 成功查询行值被误判为方言错误、R3 SQL Server overlay 保存缺少完整 Manifest 上下文。
+- 执行与证据：[0.42 CR 修复记录](../../reviews/2026-12-12-v042-cr-fixes.md)。本轮仅代码修复、定向自动化和 CR，不构建镜像，不新增 UAT／上线通过主张；不改既有阶段码。
+
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)

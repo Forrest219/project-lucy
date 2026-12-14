@@ -1,0 +1,494 @@
+{
+  "startedAt": "2026-12-12T01:34:19.823131+00:00",
+  "completedAt": "2026-12-12T01:34:25.480356+00:00",
+  "profile": "site",
+  "localEndpoint": "127.0.0.1:19130",
+  "serialQueriesOnly": true,
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "snapshotBoundary": "Per-query reads on retained local synthetic data; no cross-query transactional snapshot claimed",
+  "statusCounts": {
+    "ORACLE_OBTAINED": 44,
+    "NOT_APPLICABLE": 3
+  },
+  "uniqueSqlAttempts": 34,
+  "caseSlots": 47,
+  "inputFiles": {
+    "inbox/20261212-v042-three-batch/prepared-matrix.json": "c6c95f36e9149edd721044773596cfa0dc1bed5f1b322bfac01078430698d589",
+    "inbox/20261212-v042-three-batch/driver.py": "fb2b202851ea9b661d17d2154e940c0ae7a6dc20bde46b741339121084ef345b",
+    "inbox/20261212-v042-three-batch/local_oracle.cjs": "c06afe4f86a6cdb1db7cb5273a5b8329f37ba44ec00c2c33e3dc53f498bfefcb",
+    "inbox/20261212-v042-three-batch/site_oracles_runner.py": "8f9cd06fd4825a3b7ab3ff0f434d5af66005ad5b6fc79ec15876675cfc8795b1"
+  },
+  "receipts": [
+    {
+      "case": "hive-regression/FE-01",
+      "file": "hive-regression__FE-01.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 294.57,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-02",
+      "file": "hive-regression__FE-02.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 294.57,
+      "executedDirectly": false,
+      "reusedFromCase": "hive-regression/FE-01",
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-03",
+      "file": "hive-regression__FE-03.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 115.48,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-04",
+      "file": "hive-regression__FE-04.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 115.48,
+      "executedDirectly": false,
+      "reusedFromCase": "hive-regression/FE-03",
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-05",
+      "file": "hive-regression__FE-05.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 99.37,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-06",
+      "file": "hive-regression__FE-06.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 96.99,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-07",
+      "file": "hive-regression__FE-07.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 115.48,
+      "executedDirectly": false,
+      "reusedFromCase": "hive-regression/FE-03",
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-08",
+      "file": "hive-regression__FE-08.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 188.85,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/FE-09",
+      "file": "hive-regression__FE-09.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 154.73,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/CTRL-MEAS-01",
+      "file": "hive-regression__CTRL-MEAS-01.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 215.63,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/CTRL-READ-01",
+      "file": "hive-regression__CTRL-READ-01.json",
+      "status": "NOT_APPLICABLE",
+      "rowCount": null,
+      "elapsedMs": null,
+      "executedDirectly": null,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/LIM-01",
+      "file": "hive-regression__LIM-01.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 111.29,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hive-regression/LIM-02",
+      "file": "hive-regression__LIM-02.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 105.73,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q01",
+      "file": "hezhou-scenarios__Q01.json",
+      "status": "NOT_APPLICABLE",
+      "rowCount": null,
+      "elapsedMs": null,
+      "executedDirectly": null,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q02",
+      "file": "hezhou-scenarios__Q02.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 102.95,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q03",
+      "file": "hezhou-scenarios__Q03.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 117.97,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q04",
+      "file": "hezhou-scenarios__Q04.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 122.76,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q05",
+      "file": "hezhou-scenarios__Q05.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 542.96,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q06",
+      "file": "hezhou-scenarios__Q06.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 380.65,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q07",
+      "file": "hezhou-scenarios__Q07.json",
+      "status": "NOT_APPLICABLE",
+      "rowCount": null,
+      "elapsedMs": null,
+      "executedDirectly": null,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q08",
+      "file": "hezhou-scenarios__Q08.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 200.13,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q09",
+      "file": "hezhou-scenarios__Q09.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 101.25,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q10",
+      "file": "hezhou-scenarios__Q10.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 140.8,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q11",
+      "file": "hezhou-scenarios__Q11.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 156.6,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q12",
+      "file": "hezhou-scenarios__Q12.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 383.15,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q13",
+      "file": "hezhou-scenarios__Q13.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 87.72,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "hezhou-scenarios/Q14",
+      "file": "hezhou-scenarios__Q14.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 1,
+      "elapsedMs": 224.17,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-01",
+      "file": "detail-api-golden__API-01.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 125.74,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-02",
+      "file": "detail-api-golden__API-02.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 125.74,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-01",
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-03",
+      "file": "detail-api-golden__API-03.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 125.74,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-01",
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-04",
+      "file": "detail-api-golden__API-04.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 125.74,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-01",
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-05",
+      "file": "detail-api-golden__API-05.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 98.77,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-06",
+      "file": "detail-api-golden__API-06.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 3,
+      "elapsedMs": 95.97,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-07",
+      "file": "detail-api-golden__API-07.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 107.3,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-08",
+      "file": "detail-api-golden__API-08.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 84.01,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-09",
+      "file": "detail-api-golden__API-09.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 160.47,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-10",
+      "file": "detail-api-golden__API-10.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 160.47,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-09",
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-11",
+      "file": "detail-api-golden__API-11.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 188.18,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-12",
+      "file": "detail-api-golden__API-12.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 188.18,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-11",
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-13",
+      "file": "detail-api-golden__API-13.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 161.7,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-14",
+      "file": "detail-api-golden__API-14.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 228.5,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-15",
+      "file": "detail-api-golden__API-15.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 125.97,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-16",
+      "file": "detail-api-golden__API-16.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 92.18,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-17",
+      "file": "detail-api-golden__API-17.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 97.85,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-18",
+      "file": "detail-api-golden__API-18.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 2,
+      "elapsedMs": 111.9,
+      "executedDirectly": true,
+      "reusedFromCase": null,
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-19",
+      "file": "detail-api-golden__API-19.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 160.47,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-09",
+      "errorCode": null
+    },
+    {
+      "case": "detail-api-golden/API-20",
+      "file": "detail-api-golden__API-20.json",
+      "status": "ORACLE_OBTAINED",
+      "rowCount": 0,
+      "elapsedMs": 188.18,
+      "executedDirectly": false,
+      "reusedFromCase": "detail-api-golden/API-11",
+      "errorCode": null
+    }
+  ]
+}

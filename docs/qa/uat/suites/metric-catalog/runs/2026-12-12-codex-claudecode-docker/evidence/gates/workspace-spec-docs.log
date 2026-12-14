@@ -1,0 +1,5 @@
+
+> project-lucy-eval@0.42.0 lint:spec-docs
+> node scripts/lint-spec-docs.mjs
+
+Spec/Plan doc lint passed (884 files scanned, 1034 baseline exemptions).

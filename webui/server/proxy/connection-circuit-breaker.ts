@@ -21,21 +21,90 @@ type Entry = {
 };
 
 export type CircuitDecision =
-  | { allowed: true }
+  | { allowed: true; permit: ConnectionCircuitPermit }
   | { allowed: false; retryAfterMs: number };
 
+export type ConnectionCircuitPermit = {
+  /** Settle only an observed upstream result, including a complete business error. */
+  complete: (failed: boolean) => void;
+  /** A local refusal/cancel did not probe the connection. Safe after completion. */
+  cancel: () => void;
+};
+
+export type ConnectionCircuitObservation = {
+  upstreamStatus?: number;
+  payload?: unknown;
+  transportError?: unknown;
+  reason?: string;
+  detail?: string;
+};
+
 const CIRCUIT_FAILURE_PATTERN =
-  /(?:^|[^a-z])(?:timeout|timed out|aborted|ECONNRESET|ECONNREFUSED|EPIPE|socket hang up|upstream_inactivity_timeout|hive_jdbc_timeout)(?:[^a-z]|$)/i;
+  /(?:^|[^a-z])(?:timeout|timed out|aborted|ECONNRESET|ECONNREFUSED|EPIPE|socket hang up|upstream_inactivity_timeout|upstream hard deadline|hive_jdbc_timeout)(?:[^a-z]|$)/i;
 
 /**
- * Reuse one classification for both the response failure path and the breaker.
- * `reason` is the proxy's machine reason; `detail` is the upstream text.
+ * Inspect declared errors only. Successful row values, SQL and metadata are not
+ * diagnostics even when they contain words such as "timeout" or "aborted".
  */
-export function isConnectionCircuitFailure(reason: string, detail?: string): boolean {
-  if (reason === "source_timeout" || reason === "upstream_unavailable") {
-    return reason === "source_timeout" || CIRCUIT_FAILURE_PATTERN.test(detail ?? "");
+function errorText(value: unknown, depth = 0): string {
+  if (depth > 4) return "";
+  if (typeof value === "string") return value;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "";
+  const record = value as Record<string, unknown>;
+  return ["reason", "code", "message", "detail", "error", "cause", "data"]
+    .map((key) => errorText(record[key], depth + 1)).filter(Boolean).join(" ");
+}
+
+function payloadErrorText(payload: unknown, depth = 0): string {
+  if (depth > 4 || !payload || typeof payload !== "object" || Array.isArray(payload)) return "";
+  const record = payload as Record<string, unknown>;
+  if (record.error) return errorText(record.error);
+  if (record.ok === false || record.isError === true) return errorText(record);
+  const result = record.result && typeof record.result === "object" && !Array.isArray(record.result)
+    ? record.result as Record<string, unknown> : undefined;
+  if (!result) return "";
+  const diagnostics = result.isError === true || result.ok === false || result.error ? [errorText(result)] : [];
+  if (result.structuredContent) {
+    diagnostics.push(result.isError === true
+      ? errorText(result.structuredContent)
+      : payloadErrorText(result.structuredContent, depth + 1));
   }
-  return CIRCUIT_FAILURE_PATTERN.test(reason) || CIRCUIT_FAILURE_PATTERN.test(detail ?? "");
+  if (Array.isArray(result.content)) {
+    for (const item of result.content) {
+      if (!item || typeof item !== "object" || (item as Record<string, unknown>).type !== "text") continue;
+      const text = (item as Record<string, unknown>).text;
+      if (typeof text !== "string") continue;
+      // Even a failed tool can carry partial rows or generated SQL alongside
+      // its diagnostic. Parse structured text and inspect error fields only.
+      try {
+        const nested = JSON.parse(text) as unknown;
+        diagnostics.push(result.isError === true
+          ? errorText(nested)
+          : payloadErrorText(nested, depth + 1));
+      } catch {
+        if (result.isError === true) diagnostics.push(text);
+      }
+    }
+  }
+  return diagnostics.join(" ");
+}
+
+export function isConnectionCircuitFailure(
+  observation: ConnectionCircuitObservation | string,
+  detail?: string
+): boolean {
+  const input = typeof observation === "string" ? { reason: observation, detail } : observation;
+  if (input.upstreamStatus === 408 || input.upstreamStatus === 504) return true;
+  if (input.reason === "source_timeout") return true;
+  if (input.transportError instanceof Error && input.transportError.name === "AbortError") return true;
+  const diagnostic = [
+    input.reason,
+    input.detail,
+    errorText(input.transportError),
+    ...(input.upstreamStatus !== undefined && input.upstreamStatus >= 400 ? [errorText(input.payload)] : []),
+    payloadErrorText(input.payload)
+  ].filter(Boolean).join(" ");
+  return CIRCUIT_FAILURE_PATTERN.test(diagnostic);
 }
 
 export class ConnectionCircuitBreaker {
@@ -81,7 +150,26 @@ export class ConnectionCircuitBreaker {
       }
       entry.halfOpenInFlight = true;
     }
-    return { allowed: true };
+    let settled = false;
+    const halfOpenProbe = entry.halfOpenInFlight;
+    return {
+      allowed: true,
+      permit: {
+        complete: (failed) => {
+          if (settled) return;
+          settled = true;
+          if (failed) this.recordFailure(connectionId);
+          else this.recordSuccess(connectionId);
+        },
+        cancel: () => {
+          if (settled) return;
+          settled = true;
+          if (halfOpenProbe && this.entries.get(connectionId) === entry) {
+            entry.halfOpenInFlight = false;
+          }
+        }
+      }
+    };
   }
 
   recordSuccess(connectionId: string): void {

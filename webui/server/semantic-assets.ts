@@ -3084,6 +3084,7 @@ type SemanticSourceGateFile = {
   kind: SemanticAssetKind;
   connectionId?: string;
   sourceName?: string;
+  schema?: string;
   content: string;
 };
 
@@ -3117,8 +3118,8 @@ function mapSourceGateError(error: unknown, filePath: string): SemanticAssetErro
  * - `schemaManifest`：逐表扫描 Manifest 条目的物理 `table` 与表达式载体；
  * - `fieldExposure`：不携带物理表/表达式，跳过。
  *
- * 只解析内存中的待发布内容，不读盘、不改写。未知异常继续抛出，避免把真实
- * 故障吞成「校验失败」。
+ * 维护包 overlay 可仅含业务字段；缺少物理名时按完整模型身份补齐 Manifest。
+ * 候选文件优先于盘上上下文。未知异常继续抛出，避免把真实故障吞成「校验失败」。
  */
 async function runSemanticAssetSourceGates(
   projectRoot: string,
@@ -3126,6 +3127,7 @@ async function runSemanticAssetSourceGates(
 ): Promise<SemanticSourceGateResult> {
   const warnings: SemanticAssetWarning[] = [];
   const errors: SemanticAssetError[] = [];
+  let modelIndex: ReturnType<typeof buildSemanticModelIndex> | undefined;
 
   const collect = (warning: TableIdentityWarning, filePath: string): void => {
     warnings.push({ code: warning.code, message: warning.message, filePath });
@@ -3144,11 +3146,28 @@ async function runSemanticAssetSourceGates(
     if (file.kind === "semanticSource") {
       if (!file.sourceName) continue;
       try {
+        let manifestTable: Record<string, unknown> | undefined;
+        if (typeof root.table !== "string" && file.schema) {
+          modelIndex ??= buildSemanticModelIndex(projectRoot);
+          const entry = (await modelIndex).byKey.get(semanticIdentityKey({
+            connectionId: file.connectionId,
+            schema: file.schema,
+            table: file.sourceName
+          }));
+          if (entry) {
+            const candidate = files.find((item) => item.targetPath === entry.manifestRelPath);
+            const manifestPath = absoluteContentFile(await resolveContentPaths(projectRoot), entry.manifestRelPath);
+            const content = candidate?.content ?? (manifestPath ? await readFile(manifestPath, "utf8") : "");
+            const manifest = asSemanticRecord(parseDocument(content).toJSON());
+            manifestTable = asSemanticRecord(asSemanticRecord(manifest.tables)[file.sourceName]);
+          }
+        }
         const result = await runSourceWriteGates({
           projectRoot,
           connectionId: file.connectionId,
           sourceName: file.sourceName,
-          overlay: root
+          overlay: root,
+          manifestTable
         });
         for (const warning of result.warnings) collect(warning, file.targetPath);
       } catch (error) {
@@ -3855,6 +3874,7 @@ export async function publishSemanticAssets(
         kind: file.kind,
         connectionId: file.connectionId,
         sourceName: file.sourceName,
+        schema: file.schema,
         content: file.content
       }))
     );

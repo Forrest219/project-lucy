@@ -2,11 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-A |
+| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
-| 状态 | S0｜**仅评审，不开发** |
-| 授权边界 | 未终稿确权；未获开发授权；本文件仅评审 |
-| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–12；[UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；当前 NOT RUN |
+| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 授权边界 | 2026-12-12 仅文档优化授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
+| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；当前 NOT RUN |
 | 关联 Spec | [Wiki 正文 Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) |
 
 ## 目标
@@ -30,11 +33,11 @@
 
 ## 浏览器验证
 
-不适用：交互合同豁免仅指不改现有页面；既定 SC 的浏览器回归仍必做。SC-11 仍须真实前台浏览器＋即时计时，页面与 API 耗时分列；缺证不得 PASS（见 [UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)）。
+不适用：本轮无新增 WebUI 交互实施；豁免仅指不改现有页面，后续既定 SC 的浏览器回归仍必做，本次不执行浏览器或 UAT。SC-11 仍须真实前台浏览器＋即时计时，页面与 API 耗时分列；缺证不得 PASS（见 [UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)）。
 
 ## 验收
 
-以 Spec SC-01–SC-12 为准；套件 CAW-01–12。证据无明文 Token。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
+以 Spec SC-01–SC-17 为准；套件 CAW-01–12。证据无明文 Token。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
 
 ## 风险
 
@@ -46,4 +49,27 @@
 
 ## 完成定义
 
-SC-01–SC-12 同候选证据；测试台可记结果。开发台状态按 DEVELOPMENT 更新。本条收口不表示可上线。
+SC-01–SC-17 同候选证据；测试台可记结果。开发台状态按 DEVELOPMENT 更新。本条收口不表示可上线。
+
+## v0.45.0／P1-A：文档差集与后续实施设计
+
+本次只完成 [Spec §10](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) 的合同优化，不执行以下实施／验证；现阶段 S0、UAT NOT RUN。0.45.0 是优化计划版本，不是运行授权。
+
+| 核心用户／总纲映射 | Before → After／计划承接 |
+|---|---|
+| 数据部门 Ops；OPS-02／04、STORY-03 | 范围二选一、正文／ACL 混淆 → 精确 key／目录段前缀、独立 grant、必要资产维护清单 |
+| Explorer；EXP-03／04、STORY-07 | 保存即宣传可用 → 原消费者搜索／复读实际版本并核对业务题，未授权仍拒绝 |
+| 系统运维；STORY-01／06 | 同为 Ops 便读业务规程 → 技术身份与 Wiki 正文分授，写失败给真实恢复状态 |
+| CIO；CIO-03、STORY-04 | 宽授权责任不清 → 每目标完整 grant、高危所有者复核、兼岗不扩大范围 |
+
+### 增量步骤（另获终稿确权与开发授权后）
+
+| 步骤 | 设计落点 | 后续验收 |
+|---|---|---|
+| A1 | 冻结 Wiki grant 精确 key／目录段前缀字段、现有规范化助手与安全路径复用；禁止隐式实例级、通配及跨 grant 拼接 | SC-13／14 |
+| A2 | 完整目标／expected／ACL 差异绑定确认；锁内重读权限和目标；复用原 Wiki 状态与幂等恢复边界 | SC-15 |
+| A3 | 原消费者复读新正文与规则题；只读／正文／ACL 身份正反对照、兼岗与写权转换 | SC-16／17，原SC-08–11 |
+
+最低充分档 **lean**，复用 named volume；自建少量目录、相邻前缀与身份，不重 seed 共享底座；水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续 Day-0 先合法目标成交与越界／撤权拒绝，故障恢复后重放；既有 Wiki 页回归前台浏览器＋即时计时，与 API 分列。SC-13–17 的用例勾连需在后续获准时补测试台；不能预填 PASS。
+
+风险补充：目录字符串前缀碰撞、上传包漏目标、回包丢失造新版本；分别由SC-13、SC-14、SC-15负控处理。本轮文档完成只意味着合同／Plan一致与逐文件校验通过；功能完成仍须SC-01–17实际证据，不以文档校验代替。

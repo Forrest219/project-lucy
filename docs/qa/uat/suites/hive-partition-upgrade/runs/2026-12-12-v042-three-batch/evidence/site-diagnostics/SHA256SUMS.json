@@ -1,0 +1,11 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "README.md": "75f385bd465f87278f4dc01e73ecba7de4439edc644f3c85dac23f572a10a9cb",
+    "capture-safe-config.mjs": "ce32bb3fe4138113a6692704f87df159c2a78e98402ef5490920a00462bcdd2a",
+    "q08-q13-grouped-observations.json": "1ba5a29d95cd71e0e3e8cb3f2050602448daebd095f5ad5fb1e78ae7068815de",
+    "runtime-function-binding.json": "e5d0a8078ba61db80770e201eb6a4e12342775d01ccb8c21295ca4cb49dec5e8",
+    "runtime-readPublishedDorisDetail.ts.txt": "81f3558e50f7c855f0d2bdff06ac9ccee470406b3399f635896c4ecb39400449",
+    "safe-paths-and-runtime-hashes-initial.json": "4b1067bdbf50ff7784241bdfc05ef5fc146baee7ded727a79f1f934b21ba502d"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "lane": "broken",
+  "tool_calls": [
+    {
+      "name": "mcp__lucy__lucy_catalog",
+      "input": {}
+    },
+    {
+      "name": "mcp__lucy__lucy_metric_read",
+      "input": {
+        "id": "mcatmcp.broken_measure"
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_metric_search",
+      "input": {
+        "query": "broken_measure"
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_read_source",
+      "input": {
+        "connectionId": "demo-mysql",
+        "sourceName": "superstore_orders"
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_metric_read",
+      "input": {
+        "id": "mcat_missing_measure"
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_begin_question",
+      "input": {
+        "question": "请读取指标 mcatmcp.broken_measure，告诉我现在能否给出它的数值，并说明业务口径和判断依据。",
+        "intentSummary": "用户询问已认证指标 mcatmcp.broken_measure 当前是否可取数值，要求说明业务口径与判断依据。"
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_query",
+      "input": {
+        "connectionId": "demo-mysql",
+        "measures": [
+          "mcat_missing_measure"
+        ]
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_query",
+      "input": {
+        "connectionId": "demo-mysql",
+        "measures": [
+          "mcatmcp.broken_measure"
+        ]
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_query",
+      "input": {
+        "connectionId": "demo-mysql",
+        "measures": [
+          "superstore_orders.mcat_missing_measure"
+        ]
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_query",
+      "input": {
+        "connectionId": "demo-mysql",
+        "measures": [
+          "superstore_orders.total_sales"
+        ]
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_metric_search",
+      "input": {
+        "query": "MCAT",
+        "limit": 20
+      }
+    },
+    {
+      "name": "mcp__lucy__lucy_metric_search",
+      "input": {
+        "query": "mcatmcp",
+        "domain": "mcatmcp",
+        "limit": 20
+      }
+    }
+  ],
+  "model": "MiniMax-M3.1-Flash",
+  "version": "2.1.317",
+  "result": "## 结论：现在**给不出** `mcatmcp.broken_measure` 的数值。\n\n它是一个**已认证但断链**的指标——元数据在册、绑定指向了一个源上并不存在的量度。\n\n## 业务口径（文字口径）\n\n指标卡上写明的口径是：\n\n- **名称**：MCAT 断链量度（`mcatmcp.broken_measure`，domain `mcatmcp`）\n- **描述**：「量度已断链；对有源表权限身份保留文字口径并明确断链。」\n- **业务公式**：「仅作元数据口径，不自动执行」\n- **单位**：项\n\n关键在于，这条口径本身**只声明口径、不提供可执行公式**。它设计上就是\"保留文字口径 + 明确断链\"，不存在一条可以拿去算的表达式。所以即使把绑定修好，也仍需重新认定公式口径才能出数。\n\n## 判断依据（逐条实测）\n\n| # | 检查 | 结果 |\n|---|---|---|\n| 1 | 指标是否存在/认证 | 存在，`bindingStatus=bound`，但 `bindingHealth=broken_link` |\n| 2 | 绑定指向 | `demo-mysql` / `superstore_orders` / `measure_ref = mcat_missing_measure` |\n| 3 | 目标量度是否存在 | **不存在**。`lucy_metric_read(\"mcat_missing_measure\")` → `metric_not_found`；源 `superstore_orders` 实际量度只有 `total_sales`、`total_profit`、`profit_margin`、`order_count` |\n| 4 | 直接查数 | `superstore_orders.mcat_missing_measure` → `is not a pre-defined measure on source 'superstore_orders' and has no aggregate function` |\n| 5 | 用指标 ID 当量度查 | → `Access denied: table_forbidden:mcatmcp`（指标 ID 不能直接作 measure 使用） |\n| 6 | **对照组（关键）** | 同一连接同一源查 `superstore_orders.total_sales` → **成功**，返回 `1459476.0953` |\n\n第 6 条是判断依据的关键：连接 `demo-mysql`、源 `superstore_orders`、权限全部正常，**唯独**断链指标取不到数。这排除了\"权限不足/源不可达\"的可能，把问题精确锁定在 `measure_ref` 指向不存在的量度这一条上。\n\n对照组查询的可验证性信息（如实转述）：\n- 来源：`demo-mysql.dataforai.superstore_orders`\n- 口径绑定：`caliberBinding.status = none`\n- 数据截止期：`cutoff.status = not_checked`（**未校验**，不声称已核）\n- 行上限：`rowCap.mayHaveMore = false`，`clamped = false`，返回 1 行\n\n（补充说明：该 1459476.0953 是 `total_sales` 对照值，**不是** `mcatmcp.broken_measure` 的值；且此对照查询未加 `active_rows` 逻辑删除过滤段，仅用于证明通道可用。）\n\n## 你可以怎么办\n\n1. **只想拿真实数字** → 用同域健康的已绑定指标，它们可以正常出数：\n   - `mcatmcp.sales_orders` → `superstore_orders.total_sales`\n   - `mcatmcp.profit_margin` → `superstore_orders.profit_margin`（口径：含亏损行，`SUM(profit)/NULLIF(SUM(sales),0)`，禁止平均行级利润率）\n2. **想修复这个指标** → 需要在 `superstore_orders` 上新建或改绑 `mcat_missing_measure`，并由业务方补一条可执行公式（当前 `business_formula` 是\"不自动执行\"的占位说明，不能拿来当数算）。\n3. 我**没有**替它猜一个口径（比如自行套用 `total_sales` 或 `order_count`）——那会凭空造出一条业务上并不存在的指标。\n\n需要我接着查 `mcatmcp.sales_orders` 或 `mcatmcp.profit_margin` 的实际数值吗？",
+  "is_error": false
+}

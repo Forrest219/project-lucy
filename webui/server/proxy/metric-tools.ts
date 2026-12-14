@@ -116,7 +116,7 @@ function matchesSourceCandidate(
 /**
  * Per-metric object ACL check reusing `EffectivePermissions` from `acl.ts`.
  * - `unbound` metrics (Spec 03 O1 Option A): visible to authenticated QA roles (text-only caliber).
- * - `bound` / `draft_bound` metrics: caller MUST hold read permission on `(binding.connection, binding.source)`.
+ * - `partial` / `bound` metrics: caller MUST hold read permission on `(binding.connection, binding.source)`.
  * Fail-closed on any missing connection/source or unauthorized target.
  */
 export function canAccessMetricWithPermissions(
@@ -133,6 +133,13 @@ export function canAccessMetricWithPermissions(
   const src = normalizeRef(metric.binding.source);
   if (!conn || !src) return false;
 
+  const legacyConnectionAllowed = permissions.connections.length === 0 ||
+    permissions.connections.includes("*") ||
+    permissions.connections.some((candidate) => normalizeRef(candidate) === conn);
+  // Legacy capabilities can include tables outside its separate connection
+  // allowlist; preserve the data gate's connection restriction before tuples.
+  if (permissions.legacyAllow && !legacyConnectionAllowed) return false;
+
   if (permissions.capabilities.some((cap) => matchesSourceCandidate(cap, conn, src))) {
     return true;
   }
@@ -141,9 +148,12 @@ export function canAccessMetricWithPermissions(
     return true;
   }
 
-  const connAllowed =
-    permissions.connections.includes("*") ||
-    permissions.connections.some((c) => normalizeRef(c) === conn);
+  // Role grants are source tuples. Their connection/table union must never
+  // manufacture a source that was not granted by any Role.
+  if (!permissions.legacyAllow) return false;
+
+  // Legacy direct-allow intentionally retains its existing allowlist semantics.
+  // An empty connection list is unrestricted in authorizeAndRewrite as well.
   const tableAllowed =
     permissions.tables.includes("*") ||
     permissions.tables.some((t) => {
@@ -151,7 +161,7 @@ export function canAccessMetricWithPermissions(
       return norm === src || (!src.includes(".") && norm.endsWith(`.${src}`));
     });
 
-  return connAllowed && tableAllowed;
+  return legacyConnectionAllowed && tableAllowed;
 }
 
 function scoreMetricMatch(metric: MetricItem, normalizedQuery: string): number {
@@ -302,7 +312,8 @@ export type MetricReadToolResponse =
         business_formula?: string;
         unit?: string;
         ai_context?: MetricItem["ai_context"];
-        binding: MetricItem["binding"];
+        governance?: Pick<MetricItem["governance"], "status" | "owner">;
+        binding?: MetricItem["binding"];
         verified_queries?: MetricItem["verified_queries"];
         bindingHealth?: "broken_link";
       };
@@ -346,24 +357,39 @@ export async function executeMetricRead(
   const isBoundLike = metric.binding.status !== "unbound";
   const broken = isBoundLike && hasBrokenLinkIssue(healthMap.get(metric.id));
 
-  // Unbound metrics return text-only caliber with zero physical table fields.
-  const safeBinding: MetricItem["binding"] = isBoundLike
-    ? metric.binding
-    : { status: "unbound" };
+  const businessFields = {
+    id: metric.id,
+    name: metric.name,
+    display_name: metric.display_name,
+    domain: metric.domain,
+    synonyms: metric.synonyms ?? [],
+    description: metric.description,
+    ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
+    ...(metric.unit ? { unit: metric.unit } : {})
+  };
+
+  if (!isBoundLike) {
+    // O1: a pure business dictionary is visible without a source grant. Use a
+    // whitelist: residual binding/SQL, AI instructions and verified-query
+    // implementation details are not authorized by that dictionary visibility.
+    return {
+      ok: true,
+      data: {
+        ...businessFields,
+        governance: { status: metric.governance.status, owner: metric.governance.owner },
+        ...(metric.verified_queries?.length
+          ? { verified_queries: metric.verified_queries.map(({ question }) => ({ question })) }
+          : {})
+      }
+    };
+  }
 
   return {
     ok: true,
     data: {
-      id: metric.id,
-      name: metric.name,
-      display_name: metric.display_name,
-      domain: metric.domain,
-      synonyms: metric.synonyms ?? [],
-      description: metric.description,
-      ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
-      ...(metric.unit ? { unit: metric.unit } : {}),
+      ...businessFields,
       ...(metric.ai_context ? { ai_context: metric.ai_context } : {}),
-      binding: safeBinding,
+      binding: metric.binding,
       ...(metric.verified_queries && metric.verified_queries.length > 0
         ? { verified_queries: metric.verified_queries }
         : {}),
