@@ -1,0 +1,136 @@
+{
+  "at": "2026-12-12T03:54:35.044Z",
+  "sourceBoundary": "frozen candidate for runtime checks; current worktree only for documentation lint; host native dependencies reused temporarily and symlink removed",
+  "results": [
+    {
+      "name": "frozen-typecheck",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "ms": 25374.722875,
+      "log": "gates/frozen-typecheck.log"
+    },
+    {
+      "name": "frozen-design-system",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "lint:design-system"
+      ],
+      "exitCode": 0,
+      "ms": 256.6810000000005,
+      "log": "gates/frozen-design-system.log"
+    },
+    {
+      "name": "frozen-terminology",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "lint:terminology"
+      ],
+      "exitCode": 0,
+      "ms": 505.6576249999998,
+      "log": "gates/frozen-terminology.log"
+    },
+    {
+      "name": "frozen-ia-boundary",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "lint:ia-boundary"
+      ],
+      "exitCode": 0,
+      "ms": 177.5809999999983,
+      "log": "gates/frozen-ia-boundary.log"
+    },
+    {
+      "name": "frozen-url-driven-input",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "lint:url-driven-input"
+      ],
+      "exitCode": 0,
+      "ms": 198.6369999999988,
+      "log": "gates/frozen-url-driven-input.log"
+    },
+    {
+      "name": "frozen-copy-surfaces",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "lint:copy-surfaces"
+      ],
+      "exitCode": 1,
+      "ms": 180.93912499999715,
+      "log": "gates/frozen-copy-surfaces.log"
+    },
+    {
+      "name": "frozen-button-feedback",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "run",
+        "lint:button-feedback"
+      ],
+      "exitCode": 1,
+      "ms": 246.62737500000003,
+      "log": "gates/frozen-button-feedback.log"
+    },
+    {
+      "name": "frozen-metric-tests",
+      "cwd": "<repo>/inbox/metric-docker-uat/candidate/webui/",
+      "command": [
+        "npm",
+        "exec",
+        "--",
+        "vitest",
+        "run",
+        "--maxWorkers=1",
+        "src/__tests__/metrics.test.tsx",
+        "src/__tests__/metric-drawer.test.tsx",
+        "src/components/metrics/import/metric-import.test.ts",
+        "src/components/metrics/import/metric-import-worker.test.ts",
+        "src/components/metrics/import/metric-import-modal.test.tsx",
+        "server/__tests__/metric-store.test.ts",
+        "server/__tests__/metrics-api.test.ts"
+      ],
+      "exitCode": 0,
+      "ms": 7094.391959000004,
+      "log": "gates/frozen-metric-tests.log"
+    },
+    {
+      "name": "workspace-spec-docs",
+      "cwd": "<repo>/",
+      "command": [
+        "npm",
+        "run",
+        "lint:spec-docs"
+      ],
+      "exitCode": 0,
+      "ms": 825.2184590000033,
+      "log": "gates/workspace-spec-docs.log"
+    },
+    {
+      "name": "workspace-inventory-stage",
+      "cwd": "<repo>/",
+      "command": [
+        "npm",
+        "run",
+        "lint:inventory-stage"
+      ],
+      "exitCode": 0,
+      "ms": 511.92395899999974,
+      "log": "gates/workspace-inventory-stage.log"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | 宽角色权限编译架构升级实施计划（REQ-0172 v2.0） |
 | 文档类型 | Plan |
-| 版本 | v2.0 |
+| 版本 | v2.0.2 |
 | 撰写日期 | 2026-12-02（v1.0）；2026-12-09（v2.0） |
 | 撰写人 | Gemini（v1.0）；Claude（v2.0） |
 | 委托人 | xingchen |
@@ -12,12 +12,17 @@
 | 适用范围 | 原地取代本文件 v1.0（原文见 `60d2b7ae`）；`lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md`、`lucy-20261206-wide-role-write-path-fix-plan.md` 标为被本 Plan 取代；`lucy-20261207-row-policy-fast-confirm-authority-plan.md` 保持独立 |
 | 输出位置 | docs/plans/lucy-20261202-wide-role-cartesian-elimination-plan.md |
 | 稳定 ID | REQ-0172 |
-| 状态 | S4｜v2.0（2026-12-09 按统一架构合同 §7.2 F-08 原地替换 v1.0）。合同层经 Codex CLI 复审 r14 `READY WITH NITS`；本 Plan 对应波次 W2，未获 W2 开发授权。阶段与测试台现值见配对 Spec 头部及测试台 INDEX；≠ UAT PASS；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 任何里程碑改运行代码前，须委托人另发 W2 开发授权，并满足下文开工前置。M1 的 memo 与 M3 的索引依赖 REQ-0173 交付；IPC 字段由 REQ-0171 交付；准入依赖 REQ-0171 |
-| 验收 | 按 WRC2-01–WRC2-12 与 GOV3-01–GOV3-12（含 GOV3-07b、09a、09b）用例（UAT 过审后登记测试台），以及 v1 原文保留的 SC-01–SC-08 与新增 SC2-18、SC2-19（Spec §V1、§9）；代码评审不替代 UAT |
+| 状态 | S4｜v2.0.2 实现修复与套件对齐（2026-12-12）：v2 架构正文为现值，旧补丁路线继续挂起；已修复共同锁计时起点、失效重入及首持久写边界观测，并通过本地回归与独立 CR；受保护载体及快确认权威签发／消费仍未实现。最近已登记候选 `dcadf9a` 的 WRC-01／02 与暖预览分项通过；快确认及 MCP 正向行集缺证、连续负载替换归因待复验，测试台仍 FAIL。本轮未做镜像验证或新 UAT，不启动整套 W2。 |
+| 授权边界 | 前轮套件维护仅含文档与 CR；2026-12-12 后续「实现落地」授权覆盖本轮确认的计时／锁重入 bug、诊断观测与本地回归，不做镜像验证，不启动整套 W2。任何 W2 里程碑实施前仍须单独开发授权并满足开工前置。M1 的 memo 与 M3 的索引依赖 REQ-0173；IPC 字段及准入由 REQ-0171 交付。 |
+| 后续实现授权 | 已完成共同锁起点、活跃且项目绑定的重入 lease、提交参数准备及首持久写 marker 的计时修复；WAL 内部摘要／CAS／收窄分析计入 full，路由段单列。未实现新受保护载体或权威签发／消费，不伪造 managed 证明，保留严格复算合法保存。详 [实现修复记录](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md)。 |
+| 验收 | 既有 [Suite](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) 内 WRC、WRC2、GOV3 用例组：v1 保留 SC-01–SC-08、SC2-01–03／05–19；SC2-20 对应 WRC2-20 条件用例。生产者引用、W1b 门控与 W3 联合项分列，以 Spec 闭口出口为准；CR 不替代 UAT。 |
 | 跨 REQ 次序 | 按[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10 波次门禁：本条为 W2，前置 W1a；控制面治理路径在 W2 内消费 `committedCatalogIndex()`，不经 REQ-0173 T01；数据面零扫盘（INV-06）属 W1b 所管的 MCP 数据面共享消费路径，须三项缺一不可：`G-172-B2`（接口审查）、`G-171-FENCE`、I-171-CAT（W1c），门禁前数据面保留现状严格路径并把该分项记 BLOCKED。各波前置以统一架构合同 §10 为准 |
 
 ## 修订记录
+
+- v2.0.2（2026-12-12）。按后续实现授权修复已确认的锁与全段计时 bug，并同步 Spec／快确认 Plan／WRC 套件。合同 full 使用真实首写 marker 的 `lockedVerifyMs`，路由段与等待另列；无 marker、重放／拒绝不产生有效 full。完成本地回归与独立 CR；不做镜像验证或 UAT，不启动 W2，前轮「仅文档」范围留作历史。
+
+- v2.0.1（2026-12-12）。套件文档修订与 CR：同步 Spec 头部，细化分项门禁和证据包，消除将合同转正当作开发授权、将 WRC 旧跑次当作 v2 全量通过的歧义。本轮不构建镜像、不执行测程或 UAT。
 
 - v2.0（2026-12-09，F-08）。草案 v2.0-draft.12 转正并原地替换 v1.0：出链按正式路径重定位，不再以 inbox 文件作依据；「浏览器验证」按配对 Spec 并入后的交互合同同步为 6 条路由、E1–E39。v1.0 原文见 `60d2b7ae`。
 - v2.0-draft.12（2026-12-09）。按 Codex 复审 r13 修订：验收环境分列 2C/4Gi 与 v1 的 2C/2Gi＋Chrome 1920×1080 两档证据，独立判定（r13 B42）。
@@ -41,22 +46,30 @@
 
 1. Spec v2.0 终稿确权（Codex CLI 终审，或委托人明示）及开发授权；统一架构合同 §12 设计附录 X-01–X-04、X-08、X-09 已冻结并经 Codex 终审通过。
    - W2 新增 GET（来源明细、成员、选择器、草稿翻页、`edit-base`）在 split 剖面的可达性随本 Plan 一并交付；`CatalogIndexUnavailable` 与重型读 408 的登记（D5-F 的 F-02）在合入前完成（统一架构合同 §10）。
-2. W1a（REQ-0173 可独立构建部分：整份文档去重、编译后 manifest、`committedCatalogIndex()` 与严格重验接口）已交付并通过其独立验收；M2、M4 不依赖 W1a，可先行。
+2. W1a（REQ-0173 可独立构建部分：整份文档去重、编译后 manifest、`committedCatalogIndex()` 与严格重验接口）已交付并通过其独立验收，须附对应提交、接口版本与跑次。M2 的纯 IR／哈希单测可先设计；W2 控制面集成与独立出口仍依赖 W1a，不以里程碑拆分绕过统一架构合同 §10。
 3. 新夹具 F-02（20 组策略）、F-03（多角色并集）、F-05（500 Agent）的种子脚本在 M0 中落地，且只造 `uat_` 前缀的数据。
-4. 本机 demo 重建按 `docs/runbooks/deployment-docker.md#local-demo-rebuild` 进行，保留数据卷，不触碰 `project-lucy:debug-main`。
+4. 将来获准运行验收时按 fixtures 先 check、复用现有规模 named volume，缺数据才补齐最低充分档；本轮不构建或重建镜像、不启动容器。将来使用显式项目名 Compose，结束 down 保留卷。
 
 ## 里程碑
+
+### 本轮修复与将来执行门禁
+
+前轮交付一致的验收合同及 CR；本轮按后续授权修复已确认的计时／锁重入 bug，并完成独立 CR 与本地回归。`timingsMs.lockedVerifyMs` 从共同围栏取得、语义写 gate 前起算，到真实首持久写 marker 前封存，包含提交服务的摘要／CAS／收窄分析；路由预提交段为 `lockedRouteVerifyMs`，等待与总持锁段为 `publishWaitMs`／`lockedTotalMs`。兼容载体在恢复点临时文件首写前标记，WAL 在 fresh claim 的 INSERT 前标记；marker 仅观察、项目及 active 隔离，重放／拒绝不生成。权威签发／消费与受保护载体仍未实现，严格复算合法路径保留。
+
+将来执行时先按 Suite 的阻塞分类表逐项核实产品权威接线、已激活发布基线、完整观测、MCP 正向数据夹具、连续混压同编排对照。每项记缺口归属、提交／证据和运行授权；产品缺陷为 FAIL、外部测试前置缺失为 BLOCKED、尚未执行为 NOT RUN，不以本地测试、补文档或旧分项通过结案。
+
+证据包至少含 `gitSha/gitDirty`、镜像摘要、Compose 项目／限额、夹具哈希和实际发布／WAL 代次、用例及子项分母、原始尝试与排除理由、请求／操作 ID、前台与 API 分列计时、进程树 RSS 和监督器事件；不落原始 Token／凭据。WRC v1 2C/2Gi 与 SC2 2C/4Gi 分档独立，快确认完整锁内段与 HTTP／运行 ACK 分列。
 
 每步写明要改的文件、验证方式和回滚点。`→` 左边是步骤，右边是验证。
 
 ### M0 度量基线与等价语料（不改运行行为）
 
 - **改动文件：**
-  - `scripts/uat/seed-target-3m.mjs`：加 20 组策略变体 `uat_role_wide_3k_rls20`、多角色 `uat_policy_multi_role_*`；
-  - `scripts/uat/seed-target-10k.mjs`：加 500 Agent 选项；
+  - 先复用已 check 通过的 target-3m named volume；若缺20组策略变体 `uat_role_wide_3k_rls20`、多角色 `uat_policy_multi_role_*` 或500 Agent，优先以独立小批量专项夹具补齐；确需复用种子入口时才扩展 `scripts/uat/seed-target-3m.mjs`；
+  - target-10k 仅用于 SC2-03 与明确10k模型上限／规模翻倍的分项，先 check 并复用底座；不默认修改或执行 `scripts/uat/seed-target-10k.mjs`；
   - `scripts/uat/` 下新增宽角色基准脚本：进程树 RSS 采样口径与监督器相同（`procfs.go:70-84`），500 ms 一次；
   - `webui/server/__tests__/` 新增等价语料夹具。
-- **验证：** 在 HEAD 跑 WRC2-01–06 的基线，并写入跑次记录。基线只用来收紧门槛。
+- **验证：** 在获准候选上跑 WRC2-01–03、05–06 的基线，并写入跑次记录。基线只用来收紧门槛。
 - **回滚点：** 不涉及运行代码。
 
 ### M1 写路径整份文档重复物化消除
@@ -160,7 +173,7 @@
 ## 验收
 
 - 每个里程碑的门槛见上文；本条总验收以测试台 WRC2 与 GOV3 中属于本条出口的用例跑次为准（见 Spec「闭口层级」）。
-- 跑次环境为本机 Docker demo，分档取证、独立判定：SC2 用例按测试台通用门禁档 2C/4Gi；v1 保留的 SC-01–SC-08 另按 v1 出口在 `target-3m`、2C/2Gi＋前台 Chrome 1920×1080 取证（总实施计划 `lucy-20261203-v040-architecture-integration-plan.md:73`）；SC2-20 的 HWS-05 取证按正式 Tier 2 档位（`target-3m`，4C/4Gi 或 4C/8Gi）。必须记录新镜像 ID、Docker healthy、health 数据真实 ready、主机／镜像／容器文件一致、原数据卷保留。
+- 跑次环境为本机 Docker demo，分档取证、独立判定：SC2 用例按测试台通用门禁档 2C/4Gi；v1 保留的 SC-01–SC-08 另按 v1 出口在 `target-3m`、2C/2Gi＋前台 Chrome 1920×1080 取证（总实施计划 `lucy-20261203-v040-architecture-integration-plan.md:73`）；SC2-20 的 HWS-05 取证按正式 Tier 2 档位（`target-3m`，4C/4Gi 或 4C/8Gi）。将来运行验收必须记录对应镜像 ID、Docker healthy、health 数据真实 ready、主机／镜像／容器文件一致、原数据卷保留；本轮不产出这些运行证据。
 - MCP 兼容项没跑就记 `NOT RUN`。
 - 功能合同收口 ≠ UAT PASS ≠ 可上线。
 
@@ -174,7 +187,7 @@
 **v1 切片让出前置的承接（SC2-18）：** v1「预览摘要化与切片让出」以 REQ-0213 SC-02、SC-03、SC-04 先合入为前置，理由是避免同批并改同一文件，不是功能依赖。按 D2 改挂后：SC-04（同键合并）由本 Plan M4 同批交付（SC2-06）；SC-02（请求级截止与 408）与 SC-03（交互重活准入）归 REQ-0171 W3。切片让出不依赖截止或准入即可独立判定，SC2-18 在 W2 内验收；W3 合入时须在同一文件上复跑 SC2-18，不回退。
 3. **候选版本取证：** 按 DEVELOPMENT「功能闭口与发布取证」另行登记。
 
-测试台独立判定；Spec 状态行按 DEVELOPMENT 改完现值镜像，由委托人确认后执行，本稿不改。
+测试台独立判定；本轮锁／计时修复与本地回归不替代 UAT，阶段保持 S4、测试台既有 FAIL 保留。将来实际验收满足出口后，再按 DEVELOPMENT 同次更新状态与全部已有镜像。
 
 ## 风险
 
@@ -185,7 +198,7 @@
 | memo 扩大 TOCTOU 窗口 | 只做内容键；提交窗新读 | M1 |
 | 目录索引陈旧 | 消费 REQ-0173 的证明接口：有已提交索引时按来源标记状态，只有涉及冻结来源的请求返回可重试错误，未受影响来源同窗成交、原客户端原参数重试成交；仅无已提交索引时整个接口不可用；F1–F8 由 REQ-0173 判定 | M3 |
 | 前端分期期间口径不一 | `X-Lucy-Preview-Shape` 头加分期回退 | M4 |
-| 跨 REQ 时序（REQ-0173／REQ-0171／REQ-0143） | 按统一架构合同 §10；M2、M4、M5 不依赖 REQ-0171／0143 | 全部 |
+| 跨 REQ 时序（REQ-0173／REQ-0171／REQ-0143） | 按统一架构合同 §10；W2 控制面依赖 W1a，不依赖 W3／W4；数据面零扫盘另受 W1b 三项门禁，缺前置不主张已通过 | 全部 |
 | 读模型与写入换代不同步，读到旧代 | 按统一架构合同 §2.4：同步发布；写窗内按 REQ-0132 标 `stale/write_pending`；发布未完成后受影响主体与 `minRev` 未达均按 `pending` 协议返回；写出前按查看者权限版本复核（GOV3-02、GOV3-12） | M5 |
 | 预览缓存占用内存 | 按估算字节封顶、5 分钟过期、计入统一架构合同 §6 | M4 |
 | 分配器驻留不随瞬时分配下降而下降 [H] | M6 取证实验；不达标时启用后手 K10（重编译放进受监督子进程，需 ADR） | M6 |

@@ -1,0 +1,6 @@
+{
+  "failedQueries": 1,
+  "forwardedQueries": 3,
+  "initializationAndCatalogRemainedAvailable": true,
+  "recoveredWithoutDockerRestart": true
+}

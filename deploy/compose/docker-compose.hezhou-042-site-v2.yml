@@ -1,0 +1,193 @@
+# Dedicated lean fixture stack. Always pass -p lucy-h42-<owned-name>.
+# No external/global storage volumes; the old ORC/customer volumes are never mounted.
+# Start: compose run --rm ownership, then compose up -d hdfs hms hs2 fe be.
+# End the session with compose down --remove-orphans, preserving these named volumes.
+x-fixture-labels: &fixture-labels
+  io.lucy.fixture.owner: hezhou-042-site-v2
+
+services:
+  image-inspect:
+    image: selectdb/doris.fe-ubuntu:2.0.14
+    pull_policy: never
+    platform: linux/arm64
+    user: root
+    network_mode: none
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        cat /opt/apache-doris/fe/conf/fe.conf
+        cat /opt/apache-doris/fe/bin/start_fe.sh
+    profiles: [inspect]
+    labels: *fixture-labels
+  host-tune:
+    image: busybox:latest
+    pull_policy: never
+    privileged: true
+    network_mode: none
+    entrypoint: [sysctl, -w]
+    command: ['vm.max_map_count=${LUCY_H42_VM_MAX_MAP_COUNT:-2000000}']
+    profiles: [host-preflight]
+    labels: *fixture-labels
+  ownership:
+    image: busybox:latest
+    pull_policy: never
+    user: root
+    network_mode: none
+    environment:
+      FIXTURE_PROJECT: ${COMPOSE_PROJECT_NAME:?Use an explicit lucy-h42-* project}
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        case "$$FIXTURE_PROJECT" in lucy-h42-*) ;; *) echo 'Unowned project'; exit 1;; esac
+        for d in /owned/hdfs /owned/metastore /owned/fe /owned/be /owned/mysql; do
+          if [ -e "$$d/.lucy-h42-owner" ]; then
+            test "$$(cat "$$d/.lucy-h42-owner")" = "hezhou-042-site-v2:$$FIXTURE_PROJECT" || exit 1
+          else
+            test -z "$$(ls -A "$$d")" || { echo 'Refuse nonempty unowned volume'; exit 1; }
+            printf '%s' "hezhou-042-site-v2:$$FIXTURE_PROJECT" > "$$d/.lucy-h42-owner"
+            chmod 644 "$$d/.lucy-h42-owner"
+            chmod 777 "$$d"
+          fi
+        done
+    volumes:
+      - hdfs-data:/owned/hdfs
+      - metastore:/owned/metastore
+      - fe-meta:/owned/fe
+      - be-data:/owned/be
+      - mysql-data:/owned/mysql
+    profiles: [setup]
+    labels: *fixture-labels
+  hdfs:
+    image: apache/hive:4.0.0
+    pull_policy: never
+    hostname: hdfs
+    user: root
+    mem_limit: 1g
+    entrypoint: [bash, /fixture-conf/hdfs-entrypoint.sh]
+    environment:
+      HADOOP_CONF_DIR: /fixture-conf
+      HADOOP_HEAPSIZE_MAX: '192'
+    volumes:
+      - ${LUCY_ORC_FIXTURE_ROOT:?Set reviewed ORC fixture root}/config:/fixture-conf:ro
+      - hdfs-data:/hdfs
+    healthcheck:
+      test: [CMD-SHELL, 'test -f /tmp/.fixture-hdfs-ready && bash -c "exec 3<>/dev/tcp/hdfs/8020"']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    networks: [lab]
+    labels: *fixture-labels
+  hms:
+    image: apache/hive:4.0.0
+    pull_policy: never
+    hostname: hms
+    mem_limit: 512m
+    environment:
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_NAME: metastore
+      SERVICE_OPTS: '-Xmx256m -XX:ActiveProcessorCount=2 -Djavax.jdo.option.ConnectionURL=jdbc:derby:;databaseName=/metastore/db;create=true'
+    volumes:
+      - ${LUCY_ORC_FIXTURE_ROOT:?Set reviewed ORC fixture root}/config:/fixture-conf:ro
+      - metastore:/metastore
+    healthcheck:
+      test: [CMD, bash, -c, 'exec 3<>/dev/tcp/127.0.0.1/9083']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    networks: [lab]
+    labels: *fixture-labels
+  hs2:
+    image: apache/hive:4.0.0
+    pull_policy: never
+    hostname: hs2
+    mem_limit: 768m
+    entrypoint: [bash, /fixture-conf/hs2-entrypoint.sh]
+    environment:
+      SERVICE_NAME: hiveserver2
+      IS_RESUME: 'true'
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: '-Xmx384m -XX:ActiveProcessorCount=2'
+    volumes:
+      - ${LUCY_ORC_FIXTURE_ROOT:?Set reviewed ORC fixture root}/config:/fixture-conf:ro
+    ports: ['127.0.0.1:${LUCY_H42_HS2_PORT:-19200}:10000']
+    depends_on:
+      hms: {condition: service_healthy}
+      hdfs: {condition: service_healthy}
+    networks: [lab]
+    labels: *fixture-labels
+  fe:
+    image: selectdb/doris.fe-ubuntu:2.0.14
+    pull_policy: never
+    platform: linux/arm64
+    hostname: fe
+    mem_limit: 2g
+    cpus: 2
+    environment:
+      FE_SERVERS: fe1:${LUCY_H42_FE_IP:-172.30.82.10}:9010
+      FE_ID: '1'
+      # Verified against this image's JDK 8: overrides its bundled -Xmx8192m.
+      _JAVA_OPTIONS: '-Xmx1024m -XX:ActiveProcessorCount=2'
+    volumes:
+      - fe-meta:/opt/apache-doris/fe/doris-meta
+    ports:
+      - '127.0.0.1:${LUCY_H42_DORIS_PORT:-19230}:9030'
+      - '127.0.0.1:${LUCY_H42_DORIS_HTTP_PORT:-18230}:8030'
+    networks:
+      lab:
+        ipv4_address: ${LUCY_H42_FE_IP:-172.30.82.10}
+    labels: *fixture-labels
+  be:
+    image: selectdb/doris.be-ubuntu:2.0.14
+    pull_policy: never
+    platform: linux/arm64
+    hostname: be
+    mem_limit: 2g
+    cpus: 2
+    environment:
+      FE_SERVERS: fe1:${LUCY_H42_FE_IP:-172.30.82.10}:9010
+      BE_ADDR: ${LUCY_H42_BE_IP:-172.30.82.11}:9050
+    ulimits:
+      nofile: {soft: 65535, hard: 65535}
+    volumes:
+      - ${LUCY_ORC_FIXTURE_ROOT:?Set reviewed ORC fixture root}/config/swapon:/usr/sbin/swapon:ro
+      - be-data:/opt/apache-doris/be/storage
+    depends_on: [fe]
+    networks:
+      lab:
+        ipv4_address: ${LUCY_H42_BE_IP:-172.30.82.11}
+    labels: *fixture-labels
+  mysql:
+    image: mysql:8.4
+    pull_policy: never
+    mem_limit: 768m
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /private-fixture/mysql-root
+    # Keep the owner marker at volume root; mysqld initializes an empty child.
+    command: ['--datadir=/var/lib/mysql/data']
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ${LUCY_H42_PRIVATE_RUNTIME:?Set owned private local runtime}:/private-fixture:ro
+    ports: ['127.0.0.1:${LUCY_H42_MYSQL_PORT:-19236}:3306']
+    networks: [lab]
+    profiles: [native-mysql]
+    labels: *fixture-labels
+
+networks:
+  lab:
+    name: ${COMPOSE_PROJECT_NAME}-lab
+    labels: *fixture-labels
+    ipam:
+      config:
+        # Doris advertises numeric FE/BE addresses. Review for conflicts before up.
+        - subnet: ${LUCY_H42_SUBNET:-172.30.82.0/24}
+volumes:
+  hdfs-data:
+    labels: *fixture-labels
+  metastore:
+    labels: *fixture-labels
+  fe-meta:
+    labels: *fixture-labels
+  be-data:
+    labels: *fixture-labels
+  mysql-data:
+    labels: *fixture-labels

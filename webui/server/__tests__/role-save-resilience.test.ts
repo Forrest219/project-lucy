@@ -284,7 +284,10 @@ describe("REQ-0141 SC-06 / RSR-06: persistent causal diagnostic ring", () => {
       requestId: "req-456",
       roleId: "analyst",
       outcome: "committed",
-      timingsMs: { verifyMs: 12.4, compileMs: 8.2, commitMs: 45.6, totalMs: 66.2 },
+      timingsMs: {
+        verifyMs: 12.4, compileMs: 8.2, commitMs: 45.6, totalMs: 66.2,
+        lockedVerifyMs: 28.3, lockedRouteVerifyMs: 24.1, publishWaitMs: 9.1, lockedTotalMs: 73.9
+      },
       evidence: { toolOnly: true, reusedCommittedCatalog: true }
     });
     recordCausalDiagnostic({
@@ -303,6 +306,9 @@ describe("REQ-0141 SC-06 / RSR-06: persistent causal diagnostic ring", () => {
     const byOp = await readCausalDiagnostics({ operationId: "op-123", kind: "role_save" });
     expect(byOp.entries).toHaveLength(1);
     expect(byOp.entries[0]?.timingsMs?.verifyMs).toBe(12.4);
+    expect(byOp.entries[0]?.timingsMs).toMatchObject({
+      lockedVerifyMs: 28.3, lockedRouteVerifyMs: 24.1, publishWaitMs: 9.1, lockedTotalMs: 73.9
+    });
     expect(byOp.entries[0]?.evidence?.reusedCommittedCatalog).toBe(true);
   });
 

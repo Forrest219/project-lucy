@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-12T04:18:50.747379+00:00",
+  "sourceCount": 7,
+  "formalMetadataFiles": [
+    "README.md",
+    "source-coverage.json",
+    "receipt.json"
+  ],
+  "sourceCoverageSha256": "c37b9eb9b866709529bc423aec6e5ce1497a9b27b9b38169d7538384a0d9b5cd",
+  "privateDirectoryMode": "0o700",
+  "privateFileCountIncludingManifest": 62,
+  "privateFileManifestSha256": "538bff0d0bfe53d678b8b0e162cc02c1561b506ad5b8a5737be909c67efbf457",
+  "allPrivateFilesMode0600": true,
+  "allPrivateDirectoriesMode0700": true,
+  "productionOperation": "read-only; existing-account login plus seven specific GETs",
+  "customerYamlOrBusinessRowsInFormalFiles": false,
+  "unappliedPrivatePlans": 7,
+  "directlyApplicablePlans": 0,
+  "fullAdministrativeExports": 0,
+  "uatClaimed": false
+}

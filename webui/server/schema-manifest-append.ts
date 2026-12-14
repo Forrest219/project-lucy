@@ -24,6 +24,7 @@ import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { auditActorFields, type TrustedActor } from "./security/request-actor.js";
 import {
   assertSafeSegment,
+  readYamlRecordIfPresent,
   readYamlDocument,
   resolveSchemaManifestPath,
   scopesForSourceFiles,
@@ -35,13 +36,20 @@ import {
   YamlParseError,
   TABLE_KEYS
 } from "./semantic-layer";
+import { runSourceWriteGates, type TableIdentityWarning } from "./semantic-table-name";
 
 /** P1-89 D8 — 非阻断告警统一 `warnings: [{ code, ... }]` 形态。 */
 export type SchemaAppendWarning = {
   code: string;
   file?: string;
   hint: string;
+  /** REQ-0246 — 语义门禁告警（如 SQLSERVER_AMBIGUOUS_TWO_PART）的人类可读说明。 */
+  message?: string;
 };
+
+function tableIdentityWarningToAppendWarning(warning: TableIdentityWarning): SchemaAppendWarning {
+  return { code: warning.code, hint: warning.hint, message: warning.message };
+}
 
 export class TableAlreadyExistsError extends Error {
   code = "TABLE_ALREADY_EXISTS";
@@ -188,7 +196,25 @@ export async function planSchemaManifestAppend(
     );
   }
 
-  const warnings = await detectExistingStandaloneShadow(conn, table);
+  // REQ-0246 D1/D4 — 发布前门禁（SQL Server 物理名段数 + StarRocks 反引号）。
+  // 追加属新建表，overlay 通常不存在；仍读取以覆盖同源脏 overlay 的重发场景。
+  const identityWarnings = (
+    await runSourceWriteGates({
+      projectRoot,
+      connectionId: conn,
+      sourceName: table,
+      manifestTable: node,
+      overlay: await readYamlRecordIfPresent(
+        projectRoot,
+        path.posix.join("semantic-layer", conn, `${table}.yaml`)
+      )
+    })
+  ).warnings;
+
+  const warnings = [
+    ...(await detectExistingStandaloneShadow(conn, table)),
+    ...identityWarnings.map(tableIdentityWarningToAppendWarning)
+  ];
 
   doc.setIn(["tables", table], doc.createNode(node));
   const proposedYaml = serialize(doc);
@@ -216,6 +242,17 @@ export async function writeSchemaManifestAppend(
       await withPublishCoordinator(
         "semantic_table_append",
         async () => {
+          // REQ-0246 — 发布互斥临界区内二次执行同一门禁（先于 promoting/journal）。
+          await runSourceWriteGates({
+            projectRoot,
+            connectionId: conn,
+            sourceName: table,
+            manifestTable: plan.node,
+            overlay: await readYamlRecordIfPresent(
+              projectRoot,
+              path.posix.join("semantic-layer", conn, `${table}.yaml`)
+            )
+          });
           const opened = await openPromotingContentRelease({
             projectRoot,
             actor: actor?.actorId ?? "local-admin",
@@ -262,7 +299,13 @@ export async function writeSchemaManifestAppend(
               source: "schema_manifest_append_api",
               targetId: `${conn}:${schema}:${table}`,
               operation: "append_terminal",
-              newSummary: { connectionId: conn, schema, table, fileCount: 1 }
+              newSummary: {
+                connectionId: conn,
+                schema,
+                table,
+                fileCount: 1,
+                warningCodes: plan.warnings.map((warning) => warning.code)
+              }
             });
           } catch (error) {
             await failContentBatch(projectRoot, {

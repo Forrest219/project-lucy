@@ -1,0 +1,229 @@
+{
+  "malformed": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1010",
+    "te": null,
+    "isError": true,
+    "textLen": 130,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_efccb23c-4adb-415c-bdc6-2c7ecddda345）",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "unknown",
+        "userMessage": "本次问询未能完成，失败原因尚未确认。",
+        "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+        "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_efccb23c-4adb-415c-bdc6-2c7ecddda345）",
+        "traceId": "trace_efccb23c-4adb-415c-bdc6-2c7ecddda345"
+      },
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_efccb23c-4adb-415c-bdc6-2c7ecddda345"
+      }
+    }
+  },
+  "unregistered": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1025",
+    "te": null,
+    "isError": true,
+    "textLen": 130,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_7972f69c-dd7b-4744-b2c5-a395ecae333c）",
+    "data": {
+      "code": -424242,
+      "feedback": {
+        "version": 1,
+        "category": "unknown",
+        "userMessage": "本次问询未能完成，失败原因尚未确认。",
+        "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+        "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_7972f69c-dd7b-4744-b2c5-a395ecae333c）",
+        "traceId": "trace_7972f69c-dd7b-4744-b2c5-a395ecae333c"
+      },
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_7972f69c-dd7b-4744-b2c5-a395ecae333c"
+      }
+    }
+  },
+  "injection": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "893",
+    "te": null,
+    "isError": true,
+    "textLen": 130,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_4ac7ee62-404c-45e7-96b6-e02bbb3706fb）",
+    "data": "上游未提供可安全展示的诊断信息。"
+  },
+  "non_object_data": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "845",
+    "te": null,
+    "isError": true,
+    "textLen": 130,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_3385ce25-e8bf-4aec-8b85-5ec0425c93f9）",
+    "data": []
+  },
+  "recovery_conflict": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1010",
+    "te": null,
+    "isError": true,
+    "textLen": 130,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_c299722d-cf8d-476b-ad31-8480ef097b19）",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "unknown",
+        "userMessage": "本次问询未能完成，失败原因尚未确认。",
+        "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+        "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_c299722d-cf8d-476b-ad31-8480ef097b19）",
+        "traceId": "trace_c299722d-cf8d-476b-ad31-8480ef097b19"
+      },
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_c299722d-cf8d-476b-ad31-8480ef097b19"
+      }
+    }
+  },
+  "unsupported": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1065",
+    "te": null,
+    "isError": true,
+    "textLen": 132,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询请求的内容规模或形式暂不被支持。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_20c86c0b-af62-4223-80bd-0ff03c8e3fa3）",
+    "data": {
+      "reason": "detail_take_all_unsupported",
+      "feedback": {
+        "version": 1,
+        "category": "unsupported",
+        "userMessage": "本次问询请求的内容规模或形式暂不被支持。",
+        "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+        "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_20c86c0b-af62-4223-80bd-0ff03c8e3fa3）",
+        "traceId": "trace_20c86c0b-af62-4223-80bd-0ff03c8e3fa3"
+      },
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_20c86c0b-af62-4223-80bd-0ff03c8e3fa3"
+      }
+    }
+  },
+  "sse": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "984",
+    "te": null,
+    "isError": null,
+    "textLen": 130,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_de33960c-598d-4efc-abbc-f2963295cd3b）",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "unknown",
+        "userMessage": "本次问询未能完成，失败原因尚未确认。",
+        "impact": "本次问询已执行，但受影响部分未返回数据结果。",
+        "userAction": "请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_de33960c-598d-4efc-abbc-f2963295cd3b）",
+        "traceId": "trace_de33960c-598d-4efc-abbc-f2963295cd3b"
+      },
+      "recovery": {
+        "owner": "operations",
+        "action": "retry_same_request",
+        "phase": "executing",
+        "executionStatus": "failed",
+        "traceId": "trace_de33960c-598d-4efc-abbc-f2963295cd3b"
+      }
+    }
+  },
+  "huge": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "1009",
+    "te": null,
+    "isError": true,
+    "textLen": 270,
+    "hasSql": false,
+    "hasPath": false,
+    "hasHost": false,
+    "hasSecret": false,
+    "hasStack": false,
+    "hasInjection": false,
+    "chinese": true,
+    "head": "{\"reason\":\"answer_verifiability_assemble_failed\",\"assemble_error\":\"content_text_not_json_object\",\"userMessage\":\"本次问询涉及的口径或数据目录配置需要确认。\",\"impact\":\"本次问询受影响的部分未返回数据结果，口径结果待确认。\",\"userAction\":\"请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_b1e88d68-58c7-43f4-af51-2d200cbb683f）\"}",
+    "data": {
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+        "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_b1e88d68-58c7-43f4-af51-2d200cbb683f）",
+        "traceId": "trace_b1e88d68-58c7-43f4-af51-2d200cbb683f"
+      }
+    }
+  }
+}

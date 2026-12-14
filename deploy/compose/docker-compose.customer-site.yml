@@ -1,0 +1,6 @@
+# Full source-shaped replica overlay; same retained project -p lucy-orc-uat.
+include:
+  - path:
+      - ${LUCY_ORC_FIXTURE_ROOT:?Set persistent ORC target}/compose/compose.yml
+      - ${LUCY_COMBINATION_ROOT:?Set persistent combination target}/compose/overlay.yml
+      - ${LUCY_COMBINATION_ROOT}/compose/site.yml

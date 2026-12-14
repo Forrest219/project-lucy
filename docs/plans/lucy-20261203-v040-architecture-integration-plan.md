@@ -83,7 +83,7 @@
 | [171 CDP-01～09](../qa/uat/suites/control-data-plane-decoupling/suite.md) | 在 `target-3m` 验证故障隔离、跨对象一致性、切源后 SC-04、回退及前台用例。SC-09 同档配对 `C20 → C35 → C50`；只有常态达标档才有有效吞吐分母，持续高压按 ≥90% 保有率及自身绝对延迟、正确性和连续性判定。资源档依本计划单列。 |
 | [0161 LCR](../qa/uat/suites/lucy-config-control-plane-role/suite.md) | 独立 Docker demo 的新卷／模板两路径、正式角色与凭据生命周期、两个工具的四个子操作、精确连接拒绝、部分失败、角色复制前台计时及原纯 MCP 主路径恢复。AC11 关联两项同指纹正式性能对照。 |
 | [172 WRC](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) | 在 `target-3m` 覆盖宽角色实际保存、精确去重、模板和治理读模型、ACL 等价。快确认 P95 ≤100 ms 且零逐表目录 I/O，严格复算有合法成功路径。资源档依本计划单列。 |
-| [173 RWD](../qa/uat/suites/runtime-work-deduplication/suite.md) | 在 `target-3m` 覆盖双载体、同代及授权负控、200 Schema 真实 Doris／StarRocks 完整刷新、500 Agent 冷统计同窗审计、两类 Ops 回执及 SC-08 局部并压。对照固定同一 171／172 基线并归因 173 增量。资源档依本计划单列。 |
+| [173 RWD](../qa/uat/suites/runtime-work-deduplication/suite.md) | 在 `target-3m` 覆盖双载体、同代及授权负控、22 Schema 真实 Doris／StarRocks 完整刷新、500 Agent 冷统计同窗审计、两类 Ops 回执及 SC-08 局部并压。对照固定同一 171／172 基线并归因 173 增量。资源档依本计划单列。 |
 
 阶段改动完成后先用 `npm --prefix webui test -- <相对于 webui 的测试路径>` 跑对应既有定向用例。171 覆盖 `webui/server/access-store/`、`webui/server/runtime/control-tool-channel.test.ts` 和 `webui/server/__tests__/authorization-guard-cutoff.test.ts`；172／0161 覆盖 `webui/server/__tests__/admin-roles.test.ts` 与 `webui/src/__tests__/admin-roles.test.tsx`；173 覆盖现有 `query-guardrails.test.ts`、`live-catalog.test.ts`、`admin-governance-observability.test.ts` 及两个 `ops-*-batch.test.ts`。合入前运行 `npm --prefix webui run typecheck` 和适用的 `npm --prefix webui run lint:design-system`。文档与阶段镜像运行 `npm run lint:spec-docs` 和 `npm run lint:e2e-ledger`。上述命令及每项必做定向回归均须通过。
 

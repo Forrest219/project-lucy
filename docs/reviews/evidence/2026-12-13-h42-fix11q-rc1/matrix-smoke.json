@@ -1,0 +1,482 @@
+{
+  "profile": "site",
+  "at": "2026-12-13T09:22:18+0800",
+  "scope": "Original frozen input on site; explicit connection mapping for boundary",
+  "version": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "c243bc030e4ddcd035d2ed176a8f46f07a4adad1",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 11.33
+  },
+  "tools": {
+    "interactive": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_fetch_detail",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ],
+    "integration": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_fetch_detail",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ]
+  },
+  "catalogs": {
+    "interactive": {
+      "http": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"connections\": [\"doris-main\", \"hive-1\", \"hive-jd\"], \"sources\": [{\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"app.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"app.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_behavior_i_d\", \"table\": \"app.app_user_tail_behavior_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"app.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_retain_i_d\", \"table\": \"app.app_user_tail_retain_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"doris-main\", \"schema\": \"dm\", \"sourceName\": \"dm_uid_info_i_d\", \"table\": \"dm.dm_uid_info_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"dm\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"dm.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ad_contract_daily_income\", \"table\": \"ods.ods_ad_contract_daily_income\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"ods.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"ods.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_app_basic_1d_d\", \"table\": \"rpt.rpt_app_basic_1d_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"rpt.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"doris-main\\\",\\\"sourceName\\\":\\\"dm_uid_info_i_d\\\"} before choosing fields.\"]}"
+            }
+          ]
+        }
+      },
+      "ms": 40.97
+    },
+    "integration": {
+      "http": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"connections\": [\"doris-main\", \"hive-1\", \"hive-jd\"], \"sources\": [{\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"app.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"app.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_behavior_i_d\", \"table\": \"app.app_user_tail_behavior_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"app.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_retain_i_d\", \"table\": \"app.app_user_tail_retain_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"doris-main\", \"schema\": \"dm\", \"sourceName\": \"dm_uid_info_i_d\", \"table\": \"dm.dm_uid_info_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"dm\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"dm.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ad_contract_daily_income\", \"table\": \"ods.ods_ad_contract_daily_income\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"ods.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"ods.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_app_basic_1d_d\", \"table\": \"rpt.rpt_app_basic_1d_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"rpt.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"doris-main\\\",\\\"sourceName\\\":\\\"dm_uid_info_i_d\\\"} before choosing fields.\"]}"
+            }
+          ]
+        }
+      },
+      "ms": 28.2
+    }
+  },
+  "cases": [
+    {
+      "key": "hive-regression/FE-01",
+      "identity": "interactive",
+      "profile": "site",
+      "originalRequest": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 100
+      },
+      "originalSession": null,
+      "request": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.platform"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.pkg"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid1_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.uid2_type"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.group_id"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.new_dau"
+          },
+          {
+            "field": "app_user_tail_dau_new_i_d.start_pv"
+          }
+        ],
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 100
+      },
+      "begin": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"ok\": true, \"correlationKey\": \"lucy_rec_3b86477e-e810-41fc-af9f-afb2bbeb1e27\", \"inquiryNo\": 45, \"capturePath\": \"begin\", \"note\": \"Question registered without opening a budget window.\"}"
+              }
+            ]
+          }
+        },
+        "ms": 17.82
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_f39e7b30-e8fa-4dbe-8b4a-f391ba30458d"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "hive-jd",
+                    "schema": "app",
+                    "sourceName": "app_user_tail_dau_new_i_d",
+                    "physicalTable": "app.app_user_tail_dau_new_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 1000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 100
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "app_user_tail_dau_new_i_d.platform",
+                  "injectedMeasure": {
+                    "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "app_user_tail_dau_new_i_d.platform",
+                    "app_user_tail_dau_new_i_d.pkg",
+                    "app_user_tail_dau_new_i_d.uid1_type",
+                    "app_user_tail_dau_new_i_d.uid2_type",
+                    "app_user_tail_dau_new_i_d.group_id",
+                    "app_user_tail_dau_new_i_d.dau",
+                    "app_user_tail_dau_new_i_d.new_dau",
+                    "app_user_tail_dau_new_i_d.start_pv",
+                    "app_user_tail_dau_new_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "hive-jd",
+                  "sourceName": "app_user_tail_dau_new_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 3247.09
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "key": "hezhou-scenarios/Q08",
+      "identity": "interactive",
+      "profile": "site",
+      "originalRequest": {
+        "connectionId": "hive-1",
+        "dimensions": [
+          {
+            "field": "dm_user_register_retain_d.stat_date"
+          }
+        ],
+        "filters": [
+          {
+            "field": "dm_user_register_retain_d.stat_date",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 5
+      },
+      "originalSession": "S3",
+      "request": {
+        "connectionId": "hive-1",
+        "dimensions": [
+          {
+            "field": "dm_user_register_retain_d.stat_date"
+          }
+        ],
+        "filters": [
+          {
+            "field": "dm_user_register_retain_d.stat_date",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "limit": 5
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "Raw detail execution is unavailable. This request has not completed; retry after the source is ready."
+              }
+            ],
+            "data": {
+              "reason": "raw_detail_execution_unavailable",
+              "recovery": {
+                "owner": "operations",
+                "action": "retry_same_request",
+                "phase": "executing",
+                "executionStatus": "failed",
+                "traceId": "trace_028b427d-3266-45d9-a865-9cf7cf7bbe8b"
+              }
+            },
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "hive-1",
+                    "schema": "dm",
+                    "sourceName": "dm_user_register_retain_d",
+                    "physicalTable": "dm.dm_user_register_retain_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 1000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 5
+                },
+                "result": {
+                  "rowCount": null,
+                  "columnCount": null,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "dm_user_register_retain_d.pkg",
+                  "injectedMeasure": {
+                    "expr": "count(dm_user_register_retain_d.pkg)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "dm_user_register_retain_d.pkg",
+                    "dm_user_register_retain_d.instl_pid",
+                    "dm_user_register_retain_d.pid_name",
+                    "dm_user_register_retain_d.pid_classify_1",
+                    "dm_user_register_retain_d.pid_classify_2",
+                    "dm_user_register_retain_d.new_user_cnt",
+                    "dm_user_register_retain_d.stat_date",
+                    "dm_user_register_retain_d.days"
+                  ],
+                  "expandedDimensions": [
+                    "dm_user_register_retain_d.pkg",
+                    "dm_user_register_retain_d.instl_pid",
+                    "dm_user_register_retain_d.pid_name",
+                    "dm_user_register_retain_d.pid_classify_1",
+                    "dm_user_register_retain_d.pid_classify_2",
+                    "dm_user_register_retain_d.new_user_cnt",
+                    "dm_user_register_retain_d.stat_date",
+                    "dm_user_register_retain_d.days"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "hive-1",
+                  "sourceName": "dm_user_register_retain_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "dm_user_register_retain_d.stat_date"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "dm_user_register_retain_d.stat_date",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                }
+              }
+            }
+          }
+        },
+        "ms": 2302.68
+      },
+      "verdict": "FAIL"
+    }
+  ]
+}

@@ -1,0 +1,1228 @@
+{
+  "importReceipt": {
+    "applied": true,
+    "adapterMode": "raw",
+    "migrateLegacyOrc": false,
+    "systemOpsPreserved": true,
+    "sourceDirectoryItems": 3287,
+    "sourceStructuredItems": 3285,
+    "sourceSchemaFiles": 35,
+    "activeSiteConnections": 12,
+    "activeSiteSources": 3241,
+    "retainedOpsSources": 44,
+    "migratedExistingGrains": 0,
+    "originalManifestFiles": [
+      {
+        "file": "addb-ro/_schema/ad.yaml",
+        "sourceSha256": "fc82d0cad14592d3eabde0663531fba756cf3cb79d1ed9ea053af21471468cf9",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "addb-ro/_schema/mojicom.yaml",
+        "sourceSha256": "a0fe8f159cadcfec364fe51341525af1dffb3295e1297f872f716bb92ec3764d",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "admin_vip-1/_schema/admin_vip.yaml",
+        "sourceSha256": "4af16b44542314fd177f644ac4501c38d30623c19bdd6428bce9e85ca6972ad1",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "adstrm-ro/_schema/adstream.yaml",
+        "sourceSha256": "99cdccba81bdd5d70b41836963f3aaf7415aeb38a64b8b6f8a0b3ca219178275",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/ad.yaml",
+        "sourceSha256": "f6d7013458938f223e804134989d13d15e7cc5346632fb40f3a3c7670205a9b9",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/analytics.yaml",
+        "sourceSha256": "508a32546ad9d266141fdb2cb0cb6045b4a8de4023e4b80e1d30cacacac8ce0a",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/chatbi.yaml",
+        "sourceSha256": "becf81c48d2e6d09ab831076a2688c5d5e0250eeea844cba53796c6fd7f11cd5",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/dim.yaml",
+        "sourceSha256": "298b4a4db5e55cf0603cbd7fc83fc3b2214dfda4de4e8027ba25fb251d7d5112",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/dm.yaml",
+        "sourceSha256": "75b826ce82ae28da8b9014b3e5d764cc281d36541ceff7471244f0fafb5cc168",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/idm.yaml",
+        "sourceSha256": "d021c324462e1c97dd22fa5b23fa323789039424dacd67d62a7157d14121c49f",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/mcs_tj.yaml",
+        "sourceSha256": "abcaa73398bcd29f5729990b0064d115023a7962db2610668d7c8693200e511b",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/ods.yaml",
+        "sourceSha256": "93542ce4b6db0489579d886b4e53bf5afbb9083c22b3e5bf427e815ebbe42d35",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/site___internal_schema.yaml",
+        "sourceSha256": "39b8a8901e31214f1bb2dd507d856598fed79f4adfda48b1b1331203c1c2716b",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "doris-main/_schema/site_doris_audit_db__.yaml",
+        "sourceSha256": "6bdd970e9aaa8ba5f6d9e9072f07ef404fd7841bc3353e14509bb69369582596",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "fc-oa/_schema/biods.yaml",
+        "sourceSha256": "236099f31089a9350ae96f79087637790a50890577d84bd0c3a93e3c8e15a9d8",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "fcd-ro/_schema/flycard.yaml",
+        "sourceSha256": "28640dd190cec0c479ce2b7330bcaa6348eff5aec37a42c91a0875a6865a5544",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "finance/_schema/bidm.yaml",
+        "sourceSha256": "f6aae479820a2e374a5ceaab7b162b0453b55e6537c861bf8ee3b12d3b0b6a3b",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "finance/_schema/finforai.yaml",
+        "sourceSha256": "9255f6c92759f2fa8fea8ff59f1fcabb3618f811ac41c789640e3077c4625138",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/da_moji.yaml",
+        "sourceSha256": "d64a2b15d676861a0dbd27ffa882cbb2e926399caf3996e69fc1c0b93c0a055a",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/dim.yaml",
+        "sourceSha256": "d3b8218d5d0589e096a3a563914c46ec3f04c7873bdab4e74d486ffa70b35e1c",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/dm.yaml",
+        "sourceSha256": "17b39e98efa263888f30ce1bcedca05f517bffb2716d0eb1dcfc86eee9132cf7",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/dw.yaml",
+        "sourceSha256": "22e82d332b1359fa5ca94270655fe119ae3adbebda5d1aa52e0c8e1e7fa45929",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/dwd.yaml",
+        "sourceSha256": "a535c3233092018d265eafcb15164564103ed44ecd2680888b6b477e2d549c26",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/ods.yaml",
+        "sourceSha256": "da008af63fa7d4cc44502c5dc7c7363ea732b9db034348ad0de82f1b9cb8f13b",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/rpt.yaml",
+        "sourceSha256": "776bf67552b01455a4bd0d6776eb536409d40854c57bab30bcf38b75052bda86",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-1/_schema/weather.yaml",
+        "sourceSha256": "462af01b66dfe2d1505b1770d2cefbf692b22481d3e5d79eaaaf6f6978b3629e",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-jd/_schema/app.yaml",
+        "sourceSha256": "2f77e5974839349ed9d3c3f94420c28584aae0d5ae5a1790c52541bd36188eb5",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-jd/_schema/dim.yaml",
+        "sourceSha256": "bf7cbc2de3eb227bf0e9fff6af3c60f97d35db2a55f72d42ee853b43d72ede6c",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-jd/_schema/idm.yaml",
+        "sourceSha256": "07643b44c39ffe75427edf4adae3bb455a4769651066db100c52b5540c453ec1",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-jd/_schema/odm.yaml",
+        "sourceSha256": "5c1df1fe6978c637518393136464cbb10d92f2858bc8f2a098104478195dfba1",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "hive-jd/_schema/sdm.yaml",
+        "sourceSha256": "cfd1b86c9dfd741f36c9a68b90b2098e6453e61d96832c33ea3a705ea2971e73",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "marketingapi/_schema/jipaas_poc.yaml",
+        "sourceSha256": "0e6a1ed51c484b9c1d5efcf849eaf9ca225039dd7f08e0427feb64086b9a0859",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "mcs-ro/_schema/mcs.yaml",
+        "sourceSha256": "6b40963f3b73276deeea52dcbff6e72a4ffbf8dcab0bf6853fec087590fd4a87",
+        "destinationBeforeSha256": null
+      },
+      {
+        "file": "tblu/_schema/tblu.yaml",
+        "sourceSha256": "e722c3007cc0b2eb524f81decae2d770eb8934ba091b05526fafc3ef41df1465",
+        "destinationBeforeSha256": null
+      }
+    ],
+    "fieldMigrations": [],
+    "selectedSources": [
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_user_tail_dau_new_i_d",
+        "requestIds": [
+          "API-01",
+          "API-02",
+          "API-03",
+          "API-04",
+          "API-05",
+          "API-06",
+          "API-07",
+          "API-08",
+          "API-17",
+          "API-18",
+          "CTRL-MEAS-01",
+          "CTRL-READ-01",
+          "FE-01",
+          "FE-02",
+          "FE-03",
+          "FE-04",
+          "FE-05",
+          "FE-06",
+          "FE-07",
+          "LIM-01",
+          "LIM-02",
+          "Q01",
+          "Q02",
+          "Q03",
+          "Q04",
+          "limit:206503",
+          "limit:206504",
+          "limit:206505",
+          "limit:206506",
+          "sentinel:hive-jd"
+        ]
+      },
+      {
+        "connection": "hive-1",
+        "schema": "dm",
+        "name": "dm_user_register_retain_d",
+        "requestIds": [
+          "FE-08",
+          "Q07",
+          "Q08",
+          "Q09",
+          "sentinel:hive-1"
+        ]
+      },
+      {
+        "connection": "doris-main",
+        "schema": "dm",
+        "name": "dm_uid_info_i_d",
+        "requestIds": [
+          "FE-09",
+          "Q13",
+          "sentinel:doris-main"
+        ]
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_user_tail_retain_i_d",
+        "requestIds": [
+          "Q05"
+        ]
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_user_tail_behavior_i_d",
+        "requestIds": [
+          "Q06"
+        ]
+      },
+      {
+        "connection": "hive-1",
+        "schema": "ods",
+        "name": "ods_ocpx_register",
+        "requestIds": [
+          "API-15",
+          "Q10"
+        ]
+      },
+      {
+        "connection": "hive-1",
+        "schema": "ods",
+        "name": "ods_ocpx_statistics",
+        "requestIds": [
+          "API-16",
+          "Q11"
+        ]
+      },
+      {
+        "connection": "hive-1",
+        "schema": "rpt",
+        "name": "rpt_app_basic_1d_d",
+        "requestIds": [
+          "Q12"
+        ]
+      },
+      {
+        "connection": "hive-1",
+        "schema": "ods",
+        "name": "ods_ad_contract_daily_income",
+        "requestIds": [
+          "Q14"
+        ]
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_ad_inner_page_stock_i_d",
+        "requestIds": [
+          "API-09",
+          "API-10",
+          "API-19"
+        ]
+      },
+      {
+        "connection": "hive-1",
+        "schema": "rpt",
+        "name": "rpt_feed_ad_video_stock",
+        "requestIds": [
+          "API-11",
+          "API-12",
+          "API-20"
+        ]
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_ad_feed_ad_word_cloud_i_d",
+        "requestIds": [
+          "API-13"
+        ]
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "sdm",
+        "name": "sdm_ad_all_user_roi_rven_i_d",
+        "requestIds": [
+          "API-14"
+        ]
+      },
+      {
+        "connection": "admin_vip-1",
+        "schema": "admin_vip",
+        "name": "tj_app_vip_ac",
+        "requestIds": [
+          "sentinel:admin_vip-1"
+        ]
+      },
+      {
+        "connection": "finance",
+        "schema": "finforai",
+        "name": "ods_hsap_cust_rec_headers",
+        "requestIds": [
+          "sentinel:finance"
+        ]
+      },
+      {
+        "connection": "marketingapi",
+        "schema": "jipaas_poc",
+        "name": "ad_report",
+        "requestIds": [
+          "sentinel:marketingapi"
+        ]
+      },
+      {
+        "connection": "tblu",
+        "schema": "tblu",
+        "name": "qm_dau_weather_month",
+        "requestIds": [
+          "sentinel:tblu"
+        ]
+      }
+    ],
+    "semanticExportSources": [
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_user_tail_dau_new_i_d",
+        "originalSha256": "1c13d9ddc6ac29c100832812355f680ed4c2ca19affe7211d92886de431faea2",
+        "explicitGrain": false,
+        "measureCount": 0
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_user_tail_retain_i_d",
+        "originalSha256": "2b76badc7d9564e641b5d1b000b5feb0fbb5a2dad8333039fd68dd337a756e07",
+        "explicitGrain": false,
+        "measureCount": 0
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_user_tail_behavior_i_d",
+        "originalSha256": "f5da304d23e0f07d2a6aeda975d254c0cf405785d55b4f703f458dcf7d503f65",
+        "explicitGrain": false,
+        "measureCount": 0
+      },
+      {
+        "connection": "hive-1",
+        "schema": "dm",
+        "name": "dm_user_register_retain_d",
+        "originalSha256": "242d20df44c7b2ef43cb60b698db4dc4a72cbdf60eeea00d77a3148faef0efc0",
+        "explicitGrain": true,
+        "measureCount": 1
+      },
+      {
+        "connection": "hive-1",
+        "schema": "ods",
+        "name": "ods_ocpx_register",
+        "originalSha256": "79b57594ca60e363deaec17db0f3cd546b9a41861889589dc57fcc0ceb2d5bde",
+        "explicitGrain": true,
+        "measureCount": 1
+      },
+      {
+        "connection": "hive-1",
+        "schema": "ods",
+        "name": "ods_ocpx_statistics",
+        "originalSha256": "a5e88122e82bcea748b0c1d083930ba83aa7a2429ba7f2d5b249fcbb27195182",
+        "explicitGrain": true,
+        "measureCount": 1
+      },
+      {
+        "connection": "hive-1",
+        "schema": "rpt",
+        "name": "rpt_app_basic_1d_d",
+        "originalSha256": "78716ab1a4666668e85c10d090e0aeaef48d385b17710caff15a3d1b8a9f91c4",
+        "explicitGrain": true,
+        "measureCount": 3
+      },
+      {
+        "connection": "hive-1",
+        "schema": "ods",
+        "name": "ods_ad_contract_daily_income",
+        "originalSha256": "c1b324931035e7bd2e861747ff085209e510f4eabc494dd4ab7101648d7ddef5",
+        "explicitGrain": true,
+        "measureCount": 5
+      },
+      {
+        "connection": "doris-main",
+        "schema": "dm",
+        "name": "dm_uid_info_i_d",
+        "originalSha256": "b80a9cbe04bda967d9d3c1d92d45db5017883ea50c49c31763011c3f58985206",
+        "explicitGrain": true,
+        "measureCount": 29
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_ad_inner_page_stock_i_d",
+        "originalSha256": "6a633c1c0dbd5be0b387397e5cdf7a313e6e992979a91f9bfe60738fb23aee7a",
+        "explicitGrain": false,
+        "measureCount": 0
+      },
+      {
+        "connection": "hive-jd",
+        "schema": "app",
+        "name": "app_ad_feed_ad_word_cloud_i_d",
+        "originalSha256": "44a165a6a30abbe87513e2857b1a79b05c2615add2e1c9aaa8244c0e8784676f",
+        "explicitGrain": false,
+        "measureCount": 0
+      },
+      {
+        "connection": "hive-1",
+        "schema": "rpt",
+        "name": "rpt_feed_ad_video_stock",
+        "originalSha256": "964503a9059ed1256aba253ad18c0b06a8a94100713b8ef064227360531ff6b5",
+        "explicitGrain": false,
+        "measureCount": 0
+      }
+    ],
+    "unresolvedRequests": [],
+    "missingSourceSemantics": [
+      {
+        "connection": "hive-jd",
+        "schema": "sdm",
+        "name": "sdm_ad_all_user_roi_rven_i_d",
+        "retainedSiteExportGrain": false
+      },
+      {
+        "connection": "admin_vip-1",
+        "schema": "admin_vip",
+        "name": "tj_app_vip_ac",
+        "retainedSiteExportGrain": false
+      },
+      {
+        "connection": "finance",
+        "schema": "finforai",
+        "name": "ods_hsap_cust_rec_headers",
+        "retainedSiteExportGrain": false
+      },
+      {
+        "connection": "marketingapi",
+        "schema": "jipaas_poc",
+        "name": "ad_report",
+        "retainedSiteExportGrain": false
+      },
+      {
+        "connection": "tblu",
+        "schema": "tblu",
+        "name": "qm_dau_weather_month",
+        "retainedSiteExportGrain": false
+      }
+    ],
+    "sourceHashes": {
+      "cases": "0d78af94029a38747b063626960c6447be551d4fa9f96a3aceef7a14bc3644ce",
+      "incidentInputs": "b9e35b80352d7df58af61419e36b70a5977e8b67904f75a8f71072659ba4eb9d",
+      "siteConnections": "04d86ec30b1ebe40b5231e8b75dbf107bd50ad12b734cae27b87e37fddcf1a3b",
+      "semanticExportIndex": "3f08024c1044c2146b6abcaf6d09caa98228951cce7b02339769fc455ac2fde3",
+      "siteSchemaIndex": "b00f86deba7bb849914bcbc4d388aa1aaaa1ea417f314deaf382f9fbcb6b705d"
+    },
+    "evidenceLimitations": [
+      "253 source-invisible directory items remain represented by the supplied export; no source availability is inferred from a YAML entry.",
+      "Site-export grain values are inherited verbatim, not verified business keys. Only indexed original B semantics supersede them.",
+      "System lucy-ops site fragment is retained privately and is not activated.",
+      "This preparation does not publish, reindex, reload, mint tokens, or prove request-level execution."
+    ],
+    "changedFiles": 49,
+    "preparedFiles": 49,
+    "outputIndexSha256": "299c4965a7514475f3a2d7935934ad711a1b3e815edd74ab1554d1ed7a27beb4"
+  },
+  "credentialBinding": {
+    "at": "2026-12-12T01:51:21.830Z",
+    "operation": "Copy generated local fixture credentials inside project-safe secret directory; preserve bytes",
+    "productCodeChanged": false,
+    "originalConfigSha256": "824c5ec6fcc39e128c32325aeb2518bc6c292f1d1dd5ed5c49707088f0d3d6eb",
+    "records": [
+      {
+        "connectionId": "addb-ro",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "admin_vip-1",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "adstrm-ro",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "doris-main",
+        "originalReference": "/fixture-runtime/doris-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-doris-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "fc-oa",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "fcd-ro",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "finance",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "hive-1",
+        "originalReference": "/fixture-runtime/doris-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-doris-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "hive-jd",
+        "originalReference": "/fixture-runtime/doris-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-doris-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "marketingapi",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "mcs-ro",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      },
+      {
+        "connectionId": "tblu",
+        "originalReference": "/fixture-runtime/mysql-reader",
+        "newReference": "/data/lucy/.ktx/secrets/uat-v042-mysql-reader",
+        "bytesPreserved": true,
+        "hasTrailingLineBreak": true
+      }
+    ]
+  },
+  "connectionIds": [
+    "addb-ro",
+    "admin_vip-1",
+    "adstrm-ro",
+    "demo-mysql",
+    "doris-main",
+    "fc-oa",
+    "fcd-ro",
+    "finance",
+    "hive-1",
+    "hive-jd",
+    "lucy-ops",
+    "marketingapi",
+    "mcs-ro",
+    "mysql-aliyun",
+    "orc-fixed",
+    "orc-live",
+    "slow-mysql",
+    "tblu"
+  ],
+  "configFiles": [
+    {
+      "path": "semantic-layer/addb-ro/_schema/ad.yaml",
+      "sha256": "fc82d0cad14592d3eabde0663531fba756cf3cb79d1ed9ea053af21471468cf9"
+    },
+    {
+      "path": "semantic-layer/addb-ro/_schema/mojicom.yaml",
+      "sha256": "a0fe8f159cadcfec364fe51341525af1dffb3295e1297f872f716bb92ec3764d"
+    },
+    {
+      "path": "semantic-layer/admin_vip-1/_schema/admin_vip.yaml",
+      "sha256": "4af16b44542314fd177f644ac4501c38d30623c19bdd6428bce9e85ca6972ad1"
+    },
+    {
+      "path": "semantic-layer/adstrm-ro/_schema/adstream.yaml",
+      "sha256": "99cdccba81bdd5d70b41836963f3aaf7415aeb38a64b8b6f8a0b3ca219178275"
+    },
+    {
+      "path": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+      "sha256": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a"
+    },
+    {
+      "path": "semantic-layer/demo-mysql/superstore_orders.yaml",
+      "sha256": "633317e935fa4adbc31c76c33663aec25480f2733ad608905c62b5c4386b7b71"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/ad.yaml",
+      "sha256": "f6d7013458938f223e804134989d13d15e7cc5346632fb40f3a3c7670205a9b9"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/analytics.yaml",
+      "sha256": "508a32546ad9d266141fdb2cb0cb6045b4a8de4023e4b80e1d30cacacac8ce0a"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/chatbi.yaml",
+      "sha256": "becf81c48d2e6d09ab831076a2688c5d5e0250eeea844cba53796c6fd7f11cd5"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/dim.yaml",
+      "sha256": "298b4a4db5e55cf0603cbd7fc83fc3b2214dfda4de4e8027ba25fb251d7d5112"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/dm.yaml",
+      "sha256": "75b826ce82ae28da8b9014b3e5d764cc281d36541ceff7471244f0fafb5cc168"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/idm.yaml",
+      "sha256": "d021c324462e1c97dd22fa5b23fa323789039424dacd67d62a7157d14121c49f"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/mcs_tj.yaml",
+      "sha256": "abcaa73398bcd29f5729990b0064d115023a7962db2610668d7c8693200e511b"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/ods.yaml",
+      "sha256": "93542ce4b6db0489579d886b4e53bf5afbb9083c22b3e5bf427e815ebbe42d35"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/site___internal_schema.yaml",
+      "sha256": "39b8a8901e31214f1bb2dd507d856598fed79f4adfda48b1b1331203c1c2716b"
+    },
+    {
+      "path": "semantic-layer/doris-main/_schema/site_doris_audit_db__.yaml",
+      "sha256": "6bdd970e9aaa8ba5f6d9e9072f07ef404fd7841bc3353e14509bb69369582596"
+    },
+    {
+      "path": "semantic-layer/doris-main/dm_uid_info_i_d.yaml",
+      "sha256": "cb22ea94c40613990e35b3cbc26dc9c351629d9188974a1fcb339c056872397b"
+    },
+    {
+      "path": "semantic-layer/fc-oa/_schema/biods.yaml",
+      "sha256": "236099f31089a9350ae96f79087637790a50890577d84bd0c3a93e3c8e15a9d8"
+    },
+    {
+      "path": "semantic-layer/fcd-ro/_schema/flycard.yaml",
+      "sha256": "28640dd190cec0c479ce2b7330bcaa6348eff5aec37a42c91a0875a6865a5544"
+    },
+    {
+      "path": "semantic-layer/finance/_schema/bidm.yaml",
+      "sha256": "f6aae479820a2e374a5ceaab7b162b0453b55e6537c861bf8ee3b12d3b0b6a3b"
+    },
+    {
+      "path": "semantic-layer/finance/_schema/finforai.yaml",
+      "sha256": "9255f6c92759f2fa8fea8ff59f1fcabb3618f811ac41c789640e3077c4625138"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/da_moji.yaml",
+      "sha256": "d64a2b15d676861a0dbd27ffa882cbb2e926399caf3996e69fc1c0b93c0a055a"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/dim.yaml",
+      "sha256": "d3b8218d5d0589e096a3a563914c46ec3f04c7873bdab4e74d486ffa70b35e1c"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/dm.yaml",
+      "sha256": "17b39e98efa263888f30ce1bcedca05f517bffb2716d0eb1dcfc86eee9132cf7"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/dw.yaml",
+      "sha256": "22e82d332b1359fa5ca94270655fe119ae3adbebda5d1aa52e0c8e1e7fa45929"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/dwd.yaml",
+      "sha256": "a535c3233092018d265eafcb15164564103ed44ecd2680888b6b477e2d549c26"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/ods.yaml",
+      "sha256": "da008af63fa7d4cc44502c5dc7c7363ea732b9db034348ad0de82f1b9cb8f13b"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/rpt.yaml",
+      "sha256": "776bf67552b01455a4bd0d6776eb536409d40854c57bab30bcf38b75052bda86"
+    },
+    {
+      "path": "semantic-layer/hive-1/_schema/weather.yaml",
+      "sha256": "462af01b66dfe2d1505b1770d2cefbf692b22481d3e5d79eaaaf6f6978b3629e"
+    },
+    {
+      "path": "semantic-layer/hive-1/dm_user_register_retain_d.yaml",
+      "sha256": "48c4b8e82d06837fb28f06baff83411e4b6e9ddc06ddb37467758ea36167d9a6"
+    },
+    {
+      "path": "semantic-layer/hive-1/ods_ad_contract_daily_income.yaml",
+      "sha256": "00fab2cfab1ad2a11f6711cea6a57b9d3b7e8ccda552de450ac9fc3dcf2e90dd"
+    },
+    {
+      "path": "semantic-layer/hive-1/ods_ocpx_register.yaml",
+      "sha256": "82921c1bed5acb4681cd98fa9c5369e8e2077cff465d2bec7291b8374cc4d116"
+    },
+    {
+      "path": "semantic-layer/hive-1/ods_ocpx_statistics.yaml",
+      "sha256": "88c4be662d241632aa11799c2907de2ea2b1b90533e766cac7d6224c0c4ab3ff"
+    },
+    {
+      "path": "semantic-layer/hive-1/rpt_app_basic_1d_d.yaml",
+      "sha256": "abb2dd5a95aca2981f7b7593110361d0c278b0c3d25f54a79387c14b2a840f09"
+    },
+    {
+      "path": "semantic-layer/hive-jd/_schema/app.yaml",
+      "sha256": "2f77e5974839349ed9d3c3f94420c28584aae0d5ae5a1790c52541bd36188eb5"
+    },
+    {
+      "path": "semantic-layer/hive-jd/_schema/dim.yaml",
+      "sha256": "bf7cbc2de3eb227bf0e9fff6af3c60f97d35db2a55f72d42ee853b43d72ede6c"
+    },
+    {
+      "path": "semantic-layer/hive-jd/_schema/idm.yaml",
+      "sha256": "07643b44c39ffe75427edf4adae3bb455a4769651066db100c52b5540c453ec1"
+    },
+    {
+      "path": "semantic-layer/hive-jd/_schema/odm.yaml",
+      "sha256": "5c1df1fe6978c637518393136464cbb10d92f2858bc8f2a098104478195dfba1"
+    },
+    {
+      "path": "semantic-layer/hive-jd/_schema/sdm.yaml",
+      "sha256": "cfd1b86c9dfd741f36c9a68b90b2098e6453e61d96832c33ea3a705ea2971e73"
+    },
+    {
+      "path": "semantic-layer/hive-jd/app_ad_feed_ad_word_cloud_i_d.yaml",
+      "sha256": "cc645db6a4d21c97d3564516e65d67731db1aa850b66e112af8b750756dd4b73"
+    },
+    {
+      "path": "semantic-layer/hive-jd/app_ad_inner_page_stock_i_d.yaml",
+      "sha256": "87e6f25f9406ab8bd3e306dc7ab82e6184cb2ae5323bc8260fd187c909d4782f"
+    },
+    {
+      "path": "semantic-layer/hive-jd/app_user_tail_behavior_i_d.yaml",
+      "sha256": "f312721f437c49ea7c219d9b5940514656be16b04f01ea7c7f02a04d26b81c49"
+    },
+    {
+      "path": "semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml",
+      "sha256": "8d407f41781776a7399fc73bdf32da8c9438b77e300e9ce9c8bec4c36ee3ffab"
+    },
+    {
+      "path": "semantic-layer/hive-jd/app_user_tail_retain_i_d.yaml",
+      "sha256": "3d7686d8ded715529553ae2bbb016af16953564434082fb1ee7ab8d6c969c156"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/_schema/main.yaml",
+      "sha256": "58a09d1b9fbf2785bfe410b73d215e32afb1c2a5ae76295446a47cc04b13dac9"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_access_paths.yaml",
+      "sha256": "cacee6f1fcb3fbc388e17b75050f99e92e98e7d6a284af127d39b537cb407a60"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_agent_activity.yaml",
+      "sha256": "5f54925749f72508022701b8530f9561e385d19249acf9d75ff9630c8cab25fc"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_agents.yaml",
+      "sha256": "3009976a8ed3fd345e39906ecf6aabd03ef94d95f9191ba666aac036dcf5e465"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_call_tables.yaml",
+      "sha256": "2e6bd900d304a055d60be64443cedd7fc36a85b10707fb7291a54663e5bad9bd"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_calls.yaml",
+      "sha256": "60e28be87259d9faefcf757f53b93bf39d0a8d4fc127c84ef222f6ed495f2c34"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_edge_signals.yaml",
+      "sha256": "d05b5c29b7ac3371a554499675f430c4b699f28443e07c1598583b26961dcb44"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_grant_paths.yaml",
+      "sha256": "cc7aefaac23c1e2b8e14372fd1a1b6acca53ee2e400c51fee30313d938f591d3"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_map_meta.yaml",
+      "sha256": "00cd8fd208dc0618d9849e2307e2430cc7d37f6eb90e8e7c47f3cb66321ed557"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_map_nodes.yaml",
+      "sha256": "bba74189085dc0672941c383ef3dbde60b2bbc45398cacc0a7fdb1b703f8f836"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_question_kpi_agents.yaml",
+      "sha256": "7f9c634a76427f8597bb4e2f4cc9a98206db1ff063160e39b69ce7433913d5fe"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_table_adoption.yaml",
+      "sha256": "ce164ce30ac7787430d0672556c32fbe60c536f9d7b67b891ad23e4e3d0ccdca"
+    },
+    {
+      "path": "semantic-layer/lucy-ops/ops_tokens.yaml",
+      "sha256": "9dc79ff3efcda93fc5c8b6a3ebf7dd52f099c2548e37f40b707eeec6d08d7ec6"
+    },
+    {
+      "path": "semantic-layer/marketingapi/_schema/jipaas_poc.yaml",
+      "sha256": "0e6a1ed51c484b9c1d5efcf849eaf9ca225039dd7f08e0427feb64086b9a0859"
+    },
+    {
+      "path": "semantic-layer/mcs-ro/_schema/mcs.yaml",
+      "sha256": "6b40963f3b73276deeea52dcbff6e72a4ffbf8dcab0bf6853fec087590fd4a87"
+    },
+    {
+      "path": "semantic-layer/orc-fixed/_schema/hezhou_orc_fixed_v1.yaml",
+      "sha256": "691f3f1ab73aaf7bb979ad81c992f31eb50a432551c644d6505a122cdd9aa419"
+    },
+    {
+      "path": "semantic-layer/orc-fixed/dm_user_register_retain_d.yaml",
+      "sha256": "a0b4f182538877fc043a91f58a35f720d190819bd1c018f0e29d6d1504bfebc3"
+    },
+    {
+      "path": "semantic-layer/orc-fixed/ods_ocpx_register.yaml",
+      "sha256": "0fb9d3bd2f1c70fd7d46d93b44f000c7054079bcf9d599633bf7cf579069cab6"
+    },
+    {
+      "path": "semantic-layer/orc-fixed/ods_ocpx_statistics.yaml",
+      "sha256": "38094a303d41f26b38ea90ffbf6f832f37ea99b53ff41c4491e2bbb1516072a0"
+    },
+    {
+      "path": "semantic-layer/orc-live/_schema/hezhou_orc_v1.yaml",
+      "sha256": "96be5853949faf271280f3ab4c89cd46b2e733f3fa9c3fc9c81842bfe1e03506"
+    },
+    {
+      "path": "semantic-layer/orc-live/dm_user_register_retain_d.yaml",
+      "sha256": "a0b4f182538877fc043a91f58a35f720d190819bd1c018f0e29d6d1504bfebc3"
+    },
+    {
+      "path": "semantic-layer/orc-live/ods_ocpx_register.yaml",
+      "sha256": "0fb9d3bd2f1c70fd7d46d93b44f000c7054079bcf9d599633bf7cf579069cab6"
+    },
+    {
+      "path": "semantic-layer/orc-live/ods_ocpx_statistics.yaml",
+      "sha256": "38094a303d41f26b38ea90ffbf6f832f37ea99b53ff41c4491e2bbb1516072a0"
+    },
+    {
+      "path": "semantic-layer/slow-mysql/_schema/slow_gauge.yaml",
+      "sha256": "22544cfcfc12fcebbb89dd3556f8e76482cf04ef08440342834021b7a1fb78b2"
+    },
+    {
+      "path": "semantic-layer/slow-mysql/gauge_fact.yaml",
+      "sha256": "d79b2e1e250e80c192c09e7321f5d360d432b2e83779f427a73995095fcba9f6"
+    },
+    {
+      "path": "semantic-layer/slow-mysql/v_sleep_45.yaml",
+      "sha256": "ff98031b5734a8c17e41adcb8a13d6c51922095c1649a0229f2eaff6ddf90242"
+    },
+    {
+      "path": "semantic-layer/slow-mysql/v_sleep_60.yaml",
+      "sha256": "a07ef0d7e654cc13d78e60bc83d65b644d9d2983bb7e38b86df04088388f0f7d"
+    },
+    {
+      "path": "semantic-layer/slow-mysql/v_sleep_90.yaml",
+      "sha256": "aab9ee8e3eab4741394a15b9a369336cba5fc8025d85b50bd56a50ea64d332a7"
+    },
+    {
+      "path": "semantic-layer/tblu/_schema/tblu.yaml",
+      "sha256": "e722c3007cc0b2eb524f81decae2d770eb8934ba091b05526fafc3ef41df1465"
+    },
+    {
+      "path": "config/evals/demo_superstore/eval/demo_superstore-eval-cases.yaml",
+      "sha256": "8552cd9ca426f043e367c858636102fb4d8043df8195204880867a4c336b5584"
+    },
+    {
+      "path": "config/semantic-layer/addb-ro/_schema/ad.yaml",
+      "sha256": "fc82d0cad14592d3eabde0663531fba756cf3cb79d1ed9ea053af21471468cf9"
+    },
+    {
+      "path": "config/semantic-layer/addb-ro/_schema/mojicom.yaml",
+      "sha256": "a0fe8f159cadcfec364fe51341525af1dffb3295e1297f872f716bb92ec3764d"
+    },
+    {
+      "path": "config/semantic-layer/admin_vip-1/_schema/admin_vip.yaml",
+      "sha256": "4af16b44542314fd177f644ac4501c38d30623c19bdd6428bce9e85ca6972ad1"
+    },
+    {
+      "path": "config/semantic-layer/adstrm-ro/_schema/adstream.yaml",
+      "sha256": "99cdccba81bdd5d70b41836963f3aaf7415aeb38a64b8b6f8a0b3ca219178275"
+    },
+    {
+      "path": "config/semantic-layer/demo-mysql/_schema/dataforai.yaml",
+      "sha256": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a"
+    },
+    {
+      "path": "config/semantic-layer/demo-mysql/superstore_orders.yaml",
+      "sha256": "633317e935fa4adbc31c76c33663aec25480f2733ad608905c62b5c4386b7b71"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/ad.yaml",
+      "sha256": "f6d7013458938f223e804134989d13d15e7cc5346632fb40f3a3c7670205a9b9"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/analytics.yaml",
+      "sha256": "508a32546ad9d266141fdb2cb0cb6045b4a8de4023e4b80e1d30cacacac8ce0a"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/chatbi.yaml",
+      "sha256": "becf81c48d2e6d09ab831076a2688c5d5e0250eeea844cba53796c6fd7f11cd5"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/dim.yaml",
+      "sha256": "298b4a4db5e55cf0603cbd7fc83fc3b2214dfda4de4e8027ba25fb251d7d5112"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/dm.yaml",
+      "sha256": "75b826ce82ae28da8b9014b3e5d764cc281d36541ceff7471244f0fafb5cc168"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/idm.yaml",
+      "sha256": "d021c324462e1c97dd22fa5b23fa323789039424dacd67d62a7157d14121c49f"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/mcs_tj.yaml",
+      "sha256": "abcaa73398bcd29f5729990b0064d115023a7962db2610668d7c8693200e511b"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/ods.yaml",
+      "sha256": "93542ce4b6db0489579d886b4e53bf5afbb9083c22b3e5bf427e815ebbe42d35"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/site___internal_schema.yaml",
+      "sha256": "39b8a8901e31214f1bb2dd507d856598fed79f4adfda48b1b1331203c1c2716b"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/_schema/site_doris_audit_db__.yaml",
+      "sha256": "6bdd970e9aaa8ba5f6d9e9072f07ef404fd7841bc3353e14509bb69369582596"
+    },
+    {
+      "path": "config/semantic-layer/doris-main/dm_uid_info_i_d.yaml",
+      "sha256": "cb22ea94c40613990e35b3cbc26dc9c351629d9188974a1fcb339c056872397b"
+    },
+    {
+      "path": "config/semantic-layer/fc-oa/_schema/biods.yaml",
+      "sha256": "236099f31089a9350ae96f79087637790a50890577d84bd0c3a93e3c8e15a9d8"
+    },
+    {
+      "path": "config/semantic-layer/fcd-ro/_schema/flycard.yaml",
+      "sha256": "28640dd190cec0c479ce2b7330bcaa6348eff5aec37a42c91a0875a6865a5544"
+    },
+    {
+      "path": "config/semantic-layer/finance/_schema/bidm.yaml",
+      "sha256": "f6aae479820a2e374a5ceaab7b162b0453b55e6537c861bf8ee3b12d3b0b6a3b"
+    },
+    {
+      "path": "config/semantic-layer/finance/_schema/finforai.yaml",
+      "sha256": "9255f6c92759f2fa8fea8ff59f1fcabb3618f811ac41c789640e3077c4625138"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/da_moji.yaml",
+      "sha256": "d64a2b15d676861a0dbd27ffa882cbb2e926399caf3996e69fc1c0b93c0a055a"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/dim.yaml",
+      "sha256": "d3b8218d5d0589e096a3a563914c46ec3f04c7873bdab4e74d486ffa70b35e1c"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/dm.yaml",
+      "sha256": "17b39e98efa263888f30ce1bcedca05f517bffb2716d0eb1dcfc86eee9132cf7"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/dw.yaml",
+      "sha256": "22e82d332b1359fa5ca94270655fe119ae3adbebda5d1aa52e0c8e1e7fa45929"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/dwd.yaml",
+      "sha256": "a535c3233092018d265eafcb15164564103ed44ecd2680888b6b477e2d549c26"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/ods.yaml",
+      "sha256": "da008af63fa7d4cc44502c5dc7c7363ea732b9db034348ad0de82f1b9cb8f13b"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/rpt.yaml",
+      "sha256": "776bf67552b01455a4bd0d6776eb536409d40854c57bab30bcf38b75052bda86"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/_schema/weather.yaml",
+      "sha256": "462af01b66dfe2d1505b1770d2cefbf692b22481d3e5d79eaaaf6f6978b3629e"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/dm_user_register_retain_d.yaml",
+      "sha256": "48c4b8e82d06837fb28f06baff83411e4b6e9ddc06ddb37467758ea36167d9a6"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/ods_ad_contract_daily_income.yaml",
+      "sha256": "00fab2cfab1ad2a11f6711cea6a57b9d3b7e8ccda552de450ac9fc3dcf2e90dd"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/ods_ocpx_register.yaml",
+      "sha256": "82921c1bed5acb4681cd98fa9c5369e8e2077cff465d2bec7291b8374cc4d116"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/ods_ocpx_statistics.yaml",
+      "sha256": "88c4be662d241632aa11799c2907de2ea2b1b90533e766cac7d6224c0c4ab3ff"
+    },
+    {
+      "path": "config/semantic-layer/hive-1/rpt_app_basic_1d_d.yaml",
+      "sha256": "abb2dd5a95aca2981f7b7593110361d0c278b0c3d25f54a79387c14b2a840f09"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/_schema/app.yaml",
+      "sha256": "2f77e5974839349ed9d3c3f94420c28584aae0d5ae5a1790c52541bd36188eb5"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/_schema/dim.yaml",
+      "sha256": "bf7cbc2de3eb227bf0e9fff6af3c60f97d35db2a55f72d42ee853b43d72ede6c"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/_schema/idm.yaml",
+      "sha256": "07643b44c39ffe75427edf4adae3bb455a4769651066db100c52b5540c453ec1"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/_schema/odm.yaml",
+      "sha256": "5c1df1fe6978c637518393136464cbb10d92f2858bc8f2a098104478195dfba1"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/_schema/sdm.yaml",
+      "sha256": "cfd1b86c9dfd741f36c9a68b90b2098e6453e61d96832c33ea3a705ea2971e73"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/app_ad_feed_ad_word_cloud_i_d.yaml",
+      "sha256": "cc645db6a4d21c97d3564516e65d67731db1aa850b66e112af8b750756dd4b73"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/app_ad_inner_page_stock_i_d.yaml",
+      "sha256": "87e6f25f9406ab8bd3e306dc7ab82e6184cb2ae5323bc8260fd187c909d4782f"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/app_user_tail_behavior_i_d.yaml",
+      "sha256": "f312721f437c49ea7c219d9b5940514656be16b04f01ea7c7f02a04d26b81c49"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml",
+      "sha256": "8d407f41781776a7399fc73bdf32da8c9438b77e300e9ce9c8bec4c36ee3ffab"
+    },
+    {
+      "path": "config/semantic-layer/hive-jd/app_user_tail_retain_i_d.yaml",
+      "sha256": "3d7686d8ded715529553ae2bbb016af16953564434082fb1ee7ab8d6c969c156"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/_schema/main.yaml",
+      "sha256": "58a09d1b9fbf2785bfe410b73d215e32afb1c2a5ae76295446a47cc04b13dac9"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_access_paths.yaml",
+      "sha256": "cacee6f1fcb3fbc388e17b75050f99e92e98e7d6a284af127d39b537cb407a60"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_agent_activity.yaml",
+      "sha256": "5f54925749f72508022701b8530f9561e385d19249acf9d75ff9630c8cab25fc"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_agents.yaml",
+      "sha256": "3009976a8ed3fd345e39906ecf6aabd03ef94d95f9191ba666aac036dcf5e465"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_call_tables.yaml",
+      "sha256": "2e6bd900d304a055d60be64443cedd7fc36a85b10707fb7291a54663e5bad9bd"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_calls.yaml",
+      "sha256": "60e28be87259d9faefcf757f53b93bf39d0a8d4fc127c84ef222f6ed495f2c34"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_edge_signals.yaml",
+      "sha256": "d05b5c29b7ac3371a554499675f430c4b699f28443e07c1598583b26961dcb44"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_grant_paths.yaml",
+      "sha256": "cc7aefaac23c1e2b8e14372fd1a1b6acca53ee2e400c51fee30313d938f591d3"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_map_meta.yaml",
+      "sha256": "00cd8fd208dc0618d9849e2307e2430cc7d37f6eb90e8e7c47f3cb66321ed557"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_map_nodes.yaml",
+      "sha256": "bba74189085dc0672941c383ef3dbde60b2bbc45398cacc0a7fdb1b703f8f836"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_question_kpi_agents.yaml",
+      "sha256": "7f9c634a76427f8597bb4e2f4cc9a98206db1ff063160e39b69ce7433913d5fe"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_table_adoption.yaml",
+      "sha256": "ce164ce30ac7787430d0672556c32fbe60c536f9d7b67b891ad23e4e3d0ccdca"
+    },
+    {
+      "path": "config/semantic-layer/lucy-ops/ops_tokens.yaml",
+      "sha256": "9dc79ff3efcda93fc5c8b6a3ebf7dd52f099c2548e37f40b707eeec6d08d7ec6"
+    },
+    {
+      "path": "config/semantic-layer/marketingapi/_schema/jipaas_poc.yaml",
+      "sha256": "0e6a1ed51c484b9c1d5efcf849eaf9ca225039dd7f08e0427feb64086b9a0859"
+    },
+    {
+      "path": "config/semantic-layer/mcs-ro/_schema/mcs.yaml",
+      "sha256": "6b40963f3b73276deeea52dcbff6e72a4ffbf8dcab0bf6853fec087590fd4a87"
+    },
+    {
+      "path": "config/semantic-layer/orc-fixed/_exposure/parquet_control.yaml",
+      "sha256": "dc78e06c156e2c9d41789ff16b9dee9897d6f0fe6bfbca73ce7822e33abc0fd7"
+    },
+    {
+      "path": "config/semantic-layer/orc-fixed/_schema/hezhou_orc_fixed_v1.yaml",
+      "sha256": "691f3f1ab73aaf7bb979ad81c992f31eb50a432551c644d6505a122cdd9aa419"
+    },
+    {
+      "path": "config/semantic-layer/orc-fixed/dm_user_register_retain_d.yaml",
+      "sha256": "a0b4f182538877fc043a91f58a35f720d190819bd1c018f0e29d6d1504bfebc3"
+    },
+    {
+      "path": "config/semantic-layer/orc-fixed/ods_ocpx_register.yaml",
+      "sha256": "0fb9d3bd2f1c70fd7d46d93b44f000c7054079bcf9d599633bf7cf579069cab6"
+    },
+    {
+      "path": "config/semantic-layer/orc-fixed/ods_ocpx_statistics.yaml",
+      "sha256": "38094a303d41f26b38ea90ffbf6f832f37ea99b53ff41c4491e2bbb1516072a0"
+    },
+    {
+      "path": "config/semantic-layer/orc-live/_schema/hezhou_orc_v1.yaml",
+      "sha256": "96be5853949faf271280f3ab4c89cd46b2e733f3fa9c3fc9c81842bfe1e03506"
+    },
+    {
+      "path": "config/semantic-layer/orc-live/dm_user_register_retain_d.yaml",
+      "sha256": "a0b4f182538877fc043a91f58a35f720d190819bd1c018f0e29d6d1504bfebc3"
+    },
+    {
+      "path": "config/semantic-layer/orc-live/ods_ocpx_register.yaml",
+      "sha256": "0fb9d3bd2f1c70fd7d46d93b44f000c7054079bcf9d599633bf7cf579069cab6"
+    },
+    {
+      "path": "config/semantic-layer/orc-live/ods_ocpx_statistics.yaml",
+      "sha256": "38094a303d41f26b38ea90ffbf6f832f37ea99b53ff41c4491e2bbb1516072a0"
+    },
+    {
+      "path": "config/semantic-layer/slow-mysql/_schema/slow_gauge.yaml",
+      "sha256": "22544cfcfc12fcebbb89dd3556f8e76482cf04ef08440342834021b7a1fb78b2"
+    },
+    {
+      "path": "config/semantic-layer/slow-mysql/gauge_fact.yaml",
+      "sha256": "d79b2e1e250e80c192c09e7321f5d360d432b2e83779f427a73995095fcba9f6"
+    },
+    {
+      "path": "config/semantic-layer/slow-mysql/v_sleep_45.yaml",
+      "sha256": "ff98031b5734a8c17e41adcb8a13d6c51922095c1649a0229f2eaff6ddf90242"
+    },
+    {
+      "path": "config/semantic-layer/slow-mysql/v_sleep_60.yaml",
+      "sha256": "a07ef0d7e654cc13d78e60bc83d65b644d9d2983bb7e38b86df04088388f0f7d"
+    },
+    {
+      "path": "config/semantic-layer/slow-mysql/v_sleep_90.yaml",
+      "sha256": "aab9ee8e3eab4741394a15b9a369336cba5fc8025d85b50bd56a50ea64d332a7"
+    },
+    {
+      "path": "config/semantic-layer/tblu/_schema/tblu.yaml",
+      "sha256": "e722c3007cc0b2eb524f81decae2d770eb8934ba091b05526fafc3ef41df1465"
+    },
+    {
+      "path": "config/webui/config/access.yaml",
+      "sha256": "ce436b526afc34742507bc3ba6277924021bce76c576c269d3f7edd40efc692c"
+    }
+  ],
+  "ktxConfigSha256": "5c729110a2b2610ffe6f4c06619e992e971f1716d2f2870f85b0fee9d46c5480",
+  "fixedDetailConfigSha256": "3d8888aebb8dbf8df8d925aba8e5235579cb1c92b74f8b00980ae8e629dd11fb",
+  "capturedAt": "2026-12-12T02:11:17.509770+00:00",
+  "rawRowsPersisted": false
+}

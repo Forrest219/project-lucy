@@ -1,0 +1,89 @@
+{
+  "case": "hive-regression/CTRL-MEAS-01",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:20.779614+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "94149093f5967ba6bbd339a334a2ab1356d1ee620d05d444e0bb9adb24d7e4b7",
+  "physicalParts": [
+    "hive_jd",
+    "app",
+    "app_user_tail_dau_new_i_d"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-jd",
+    "physicalParts": [
+      "hive_jd",
+      "app",
+      "app_user_tail_dau_new_i_d"
+    ],
+    "schema": "app",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "platform": "string",
+      "pkg": "string",
+      "uid1_type": "string",
+      "uid2_type": "string",
+      "group_id": "bigint",
+      "dau": "bigint",
+      "new_dau": "bigint",
+      "start_pv": "bigint",
+      "dt": "string"
+    },
+    "partitionKeys": [
+      "dt"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, COUNT(`platform`) AS `reg_cnt` FROM `hive_jd`.`app`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' GROUP BY `platform` LIMIT 100001",
+  "sqlSha256": "638fe5b6a34c358ecf5366737f26c70ab62a13c60e92c80d861ed119d7956cec",
+  "guardLimit": 100001,
+  "originalRequestLimit": 100,
+  "aggregateDiagnostic": true,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:20.779628+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 215.63,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "platform",
+      "type": 252,
+      "decimals": 0
+    },
+    {
+      "name": "reg_cnt",
+      "type": 8,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 2,
+    "columnCount": 2,
+    "headers": [
+      "platform",
+      "reg_cnt"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "bf3c046be08778ee45d5666ea2e0c9419c805a3bfeebeff082561fa4ca4eba04",
+    "duplicateRows": 0,
+    "nullCounts": {
+      "platform": 1,
+      "reg_cnt": 0
+    },
+    "partitionCounts": null,
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:20.995427+00:00",
+  "executedDirectly": true
+}

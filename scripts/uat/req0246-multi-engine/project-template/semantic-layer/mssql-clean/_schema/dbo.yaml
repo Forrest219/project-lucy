@@ -1,0 +1,51 @@
+tables:
+  orders:
+    table: dbo.orders
+    columns:
+      - name: order_id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 订单 ID
+          ai: Frozen SQL Server order identifier.
+      - name: customer_id
+        type: number
+        nullable: false
+        descriptions:
+          db: 客户 ID
+          ai: Frozen SQL Server customer identifier.
+      - name: region
+        type: string
+        nullable: false
+        descriptions:
+          db: 区域
+          ai: Frozen SQL Server sales region.
+      - name: amount
+        type: number
+        nullable: false
+        descriptions:
+          db: 金额
+          ai: Frozen SQL Server order amount.
+      - name: order_date
+        type: time
+        nullable: false
+        descriptions:
+          db: 订单日期
+          ai: Frozen SQL Server order timestamp.
+  people:
+    table: dbo.people
+    columns:
+      - name: region
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 区域
+          ai: Frozen SQL Server region key.
+      - name: manager
+        type: string
+        nullable: false
+        descriptions:
+          db: 负责人
+          ai: Frozen SQL Server manager name.

@@ -14,12 +14,12 @@
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 0.41.1 | `VERSION` |
-| 产品版本标签 | 0.41.1 | `webui/src/lib/lucyVersion.ts` FALLBACK |
-| Helm `appVersion` | 0.41.1 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
+| 产品版本（`VERSION`） | 0.42.0 | `VERSION` |
+| 产品版本标签 | 0.42.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
+| Helm `appVersion` | 0.42.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
 | 上次手册审计 | 2026-11-09 | 人工维护；下次审计由治理 PR 触发 |
-| 版本号规则 | `0.41.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
+| 版本号规则 | `0.42.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
 
 > **不要**手改本表。改完事实源后跑 `npm run lint:handbook-baseline`；脚本会因更新而失败时，按报错提示同步本表，再跑一次。
 
@@ -35,23 +35,25 @@
 
 2026-12-03 起产品版本曾对齐为 `0.40.0`（分支 `lucy-v0.40`）。annotated tag `v0.40.0` 已落地（scoped Git；客户包 `20261208-r1`，`productionReady=false`）；证据见 `docs/releases/v0.40.0.json`。`lucy-v0.40` / `v0.40.0` 现在只接 hotfix。
 
-2026-12-08 起，本开发线产品版本为 **`0.41.1`**（分支 `lucy-v0.41`）。界面标签为 `0.41.1`（不带 `v` 前缀）。捆绑 KTX 仍为 `0.16.0`。Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.41.1`；存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。本次补丁基于已发布 `v0.41.0`；`v0.41.1` 的发布事实以版本台账为准。
+2026-12-08 起产品版本曾对齐为 **`0.41.1`**（分支 `lucy-v0.41`）。本次补丁基于已发布 `v0.41.0`；`v0.41.1` 的发布事实以版本台账为准。
 
-**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
+2026-12-11 起，本开发线产品版本为 **`0.42.0`**（分支 `lucy-v0.42`）。界面标签为 `0.42.0`（不带 `v` 前缀）。捆绑 KTX 仍为 `0.16.0`。Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.42.0`；存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。`v0.42.0` 尚未打 tag；上一已 tag／Latest 产品版本为 `v0.41.1`。
+
+**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
 
 **版本号规则**（详见 `docs/governance/version-matrix.md`）：产品版本按产品线确定，部署制品各自编号，互不推导。
 
 | 身份 | 何时改变 | 当前 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 产品线换代 | `0.41.1`（分支 `lucy-v0.41`） |
-| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.41.1` |
+| 产品版本（`VERSION`） | 产品线换代 | `0.42.0`（分支 `lucy-v0.42`） |
+| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.42.0` |
 | 捆绑 KTX | 运行时升级 | `0.16.0` |
-| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | 已 tag 线有 `20261208-r1`（`0.40.0`／`productionReady=false`）。`0.41.1` 还没有。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
-| 补丁段 | 矩阵另定 hotfix 规则之前保持 `0` | `0.41.1` 暂不启用 |
+| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | 已 tag 线有 `20261211-r1`（`0.41.0`／`productionReady=false`）。`0.42.0` 还没有。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
+| 补丁段 | 矩阵另定 hotfix 规则之前保持 `0` | `0.42.1` 暂不启用 |
 
 > **同一产品版本线必须按数值递增。** 不得通过降低版本号表示最新发布。构建提交用于识别具体构建及其与 `main` 的关系，是对产品版本的补充，不能用来允许版本号倒退。
 
-**客户镜像 tag 形式**：`customer-amd64-0.41.1-YYYYMMDD-<gitSha>`。
+**客户镜像 tag 形式**：`customer-amd64-0.42.0-YYYYMMDD-<gitSha>`。
 
 登录后，侧栏左下角只保留一个账户入口；点击可查看完整账户信息、打开「系统手册」或「退出登录」。开放模式或未登录时仍可直接打开系统手册。产品版本、构建提交和随包 KTX 版本常驻在「系统设置 / 版本信息」（`/admin/version`）。产品版本显示为纯数字 `X.Y.Z`，不带 `v` 前缀。构建提交的可见文本是前 12 位；复制内容或 `/api/health` 的 `gitSha` 才是完整 40 位。这不是产品版本，也不能在 Helm 或 `LUCY_VERSION` 里手改；构建时没有写入则显示 `unknown`。工作区脏状态不在客户可见页面展示。对照客户正在跑的 `main` 提交时看这一页的构建提交，而不是只看产品版本号。
 
@@ -223,6 +225,7 @@ KTX CLI / MCP daemon
 | 业务上下文 | 语义资产 | `/catalog` | 管理表、字段、指标、分群与关联等结构化语义资产。 |
 | 业务上下文 | 业务 Wiki | `/wiki` | 管理业务口径、指标说明与分析指引等业务文档。 |
 | 业务上下文 | 业务 Skill | `/skills` | 查看受治理的业务 `Skill` 资产及其发布状态与角色授权。 |
+| 业务上下文 | 指标清单 | `/metrics` | 管理业务指标定义、计算口径、数据绑定与认证状态。 |
 | 语义发布 | 发布工作台 | `/publish/workbench` | 审阅并校验语义与 `Wiki` 变更，同步索引后使其对 `Agent` 生效。 |
 | 语义发布 | 发布记录 | `/publish/history` | 查看历次语义发布的变更范围、执行结果与操作记录。 |
 | 质量评测 | 评测用例 | `/eval/cases` | 管理数据问答与语义质量的评测用例及预期结果。 |
@@ -3694,6 +3697,17 @@ Skill 状态（草稿 / 已发布 / 已停用）只是 frontmatter 字段，**�
 | 校验 overlay 是否真的合并进 source | `ktx sl read <source> --connection-id <conn>` | 工作台不做这一步，属于发布之后的运行时验收 |
 | 查历史、导出、做恢复 | `/publish/history` | 工作台右栏只给最近 5 条摘要 |
 
+### 3.14 业务上下文 · 指标清单
+
+入口：`/metrics`。用于统一维护业务指标定义、计算口径、认证状态与数据绑定（Metric Catalog，REQ-0240 / REQ-0241）。
+
+- **存储结构**：指标按业务域落盘为 `<contentRoot>/metrics/<domain>.yaml`（可选目录；目录不存在时页面展示空态而不报错）。
+- **渐进式编辑**：抽屉分为「基础口径」「表与语义绑定（可选）」「Agent 避坑与校验（可选）」。先填写指标名称、业务域、口径说明与负责人保存草稿，英文标识可自动生成并修改；需要时再展开表绑定与 Agent 指引。
+- **状态含义**：治理状态为「草稿 / 已认证 / 已废弃」，绑表进度为「未绑表 / 部分绑定 / 已绑表」，两者独立。引用断链与同义词冲突由健康提示披露，不会自动改写治理状态或阻断原表发布。
+- **批量导入**：当前已合入的界面支持 CSV 文件或文本、UTF-8 BOM 模板和预检（`dryRun`），单次最多 500 行 / 2 MiB；已有已认证/已废弃指标受保护，跳过覆盖并报告明细。0.42 的原生 `.xlsx`、Excel 指标模板与完整格式校验要求见 [REQ-0241 Spec](specs/lucy-20261211-metric-webui-form-spec.md)，当前界面尚未实现直接上传 `.xlsx`。
+- **角色权限**：所有者（`owner` 或开放模式）具备完整读写与导入权限；运维（`operator`）为只读浏览态，写操作接口返回 `403 OWNER_REQUIRED`。
+- **查询边界**：清单维护不修改 `semantic-layer/` 或触发发布工作台重载。`metric_search` / `metric_get` 是旁路只读发现工具，由默认关闭的 `LUCY_METRICS_MCP_ENABLED` 控制，面向已认证指标并按角色及来源权限过滤；既有查数继续走 `lucy_read_source` → `lucy_query`，无需强制先调用指标工具。
+
 ## 4. Agent / 客户端接入指南
 
 本章只讲**接入方**做的事：拿到地址、拿到 token、配好客户端、决定暴露哪些工具、连上之后验一遍。
@@ -3791,7 +3805,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（27 个），按类别分组。
+下表是运行时**可授予**的全部工具（37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
@@ -3804,6 +3818,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 | 工具 | 类别 | 用途 |
 | --- | --- | --- |
+| `lucy_fetch_detail` | 数据面 | 对支持的 Hive 分区范围连续取全明细（可续页）；与 `lucy_query` 同 ACL，不替代普通预览查询 |
 | `lucy_query` | 数据面 | 运行授权语义查询；上游内部工具名为 `sl_query`，禁止原始 `SQL` |
 | `lucy_fetch_detail` | 数据面 | 在已授权语义源上取无业务度量的分区／明细行（受治理的明细取数合同）；不是原始 `SQL` 旁路 |
 | `lucy_read_source` | 数据面 | 读取一个已授权 `semantic source` 的字段、指标与限制；上游内部工具名为 `sl_read_source` |
@@ -3822,6 +3837,10 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `wiki_read` | 上下文面 | 读取一篇业务 wiki 页面；需角色显式授予 |
 | `lucy_skill_search` | 上下文面 | 检索受治理的业务 `Skill`；需角色显式授予 |
 | `lucy_skill_read` | 上下文面 | 读取一篇业务 `Skill` 正文；需角色显式授予 |
+| `metric_search` | 元信息面 | 检索已认证指标清单（Feature Flag `LUCY_METRICS_MCP_ENABLED`；旁路只读，不改 `lucy_query`） |
+| `metric_get` | 元信息面 | 读取单个已认证指标定义与健康态（同上 Flag；旁路只读） |
+| `lucy_metric_search` | 元信息面 | 仅兼容旧调用，权限与 `metric_search` 一致，不在工具列表中展示 |
+| `lucy_metric_read` | 元信息面 | 仅兼容旧调用，权限与 `metric_get` 一致，不在工具列表中展示 |
 | `lucy_certified_route` | 认证路线 | 运行一条已发布的认证路线，产出与审计；其取数仍走 `lucy_query` 的授权 |
 | `lucy_report_template` | 认证路线 | 按已发布的报告模板产出报告；其取数仍走 `lucy_query` 的授权 |
 | `lucy_ops_connection_tables` | 控制面·连接配置 | 批量维护连接的启用表范围 / 移除 Schema；整批全成或全拒；`allow.ops`＋精确连接 |

@@ -1,0 +1,84 @@
+{
+  "intent": "Read source before a model-selected natural-language query",
+  "catalog": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"connections\": [\"orc-fixed\", \"orc-live\"], \"sources\": [{\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"hezhou_orc_v1.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"hezhou_orc_v1.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_v1.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_fixed_v1.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_v1.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"hezhou_orc_fixed_v1.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"hezhou_orc_v1.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"hezhou_orc_fixed_v1.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"hezhou_orc_v1.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"parquet_control\", \"table\": \"hezhou_orc_fixed_v1.parquet_control\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"parquet_control\", \"table\": \"hezhou_orc_v1.parquet_control\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"hezhou_orc_fixed_v1.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"hezhou_orc_v1.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"hezhou_orc_fixed_v1.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"hezhou_orc_v1.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"single_row_too_wide\", \"table\": \"hezhou_orc_fixed_v1.single_row_too_wide\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"single_row_too_wide\", \"table\": \"hezhou_orc_v1.single_row_too_wide\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"typed_values\", \"table\": \"hezhou_orc_fixed_v1.typed_values\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"typed_values\", \"table\": \"hezhou_orc_v1.typed_values\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"wide_bytes\", \"table\": \"hezhou_orc_fixed_v1.wide_bytes\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"wide_bytes\", \"table\": \"hezhou_orc_v1.wide_bytes\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"orc-fixed\\\",\\\"sourceName\\\":\\\"app_ad_feed_ad_word_cloud_i_d\\\"} before choosing fields.\"]}"
+          }
+        ]
+      }
+    },
+    "ms": 193.4
+  },
+  "readSource": {
+    "http": 200,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"sourceName\": \"app_user_tail_dau_new_i_d\", \"yaml\": \"name: app_user_tail_dau_new_i_d\\ntable: hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\\ngrain:\\n  - platform\\n  - pkg\\n  - uid1_type\\n  - uid2_type\\n  - group_id\\n  - dau\\n  - new_dau\\n  - start_pv\\n  - dt\\ncolumns:\\n  - name: platform\\n    type: string\\n  - name: pkg\\n    type: string\\n  - name: uid1_type\\n    type: string\\n  - name: uid2_type\\n    type: string\\n  - name: group_id\\n    type: string\\n  - name: dau\\n    type: number\\n  - name: new_dau\\n    type: number\\n  - name: start_pv\\n    type: number\\n  - name: dt\\n    type: string\\njoins: []\\nmeasures: []\\n\"}"
+          }
+        ],
+        "structuredContent": {
+          "sourceName": "app_user_tail_dau_new_i_d",
+          "yaml": "name: app_user_tail_dau_new_i_d\ntable: hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\ngrain:\n  - platform\n  - pkg\n  - uid1_type\n  - uid2_type\n  - group_id\n  - dau\n  - new_dau\n  - start_pv\n  - dt\ncolumns:\n  - name: platform\n    type: string\n  - name: pkg\n    type: string\n  - name: uid1_type\n    type: string\n  - name: uid2_type\n    type: string\n  - name: group_id\n    type: string\n  - name: dau\n    type: number\n  - name: new_dau\n    type: number\n  - name: start_pv\n    type: number\n  - name: dt\n    type: string\njoins: []\nmeasures: []\n"
+        },
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_read_source",
+            "upstreamTool": "sl_read_source",
+            "sources": [
+              {
+                "connectionId": "orc-fixed",
+                "schema": "hezhou_orc_fixed_v1",
+                "sourceName": "app_user_tail_dau_new_i_d",
+                "physicalTable": "hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d",
+                "extractionMethod": "args_source_name",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8
+            },
+            "result": {
+              "rowCount": null,
+              "columnCount": null,
+              "truncated": null
+            },
+            "provenance": {
+              "connectionId": "orc-fixed",
+              "sourceName": "app_user_tail_dau_new_i_d",
+              "measures": null,
+              "dimensions": null,
+              "filters": null,
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            }
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 4
+    },
+    "ms": 295.88
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 48
+      }
+    },
+    "ms": 10.11
+  },
+  "runtime": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "endpoint": {
+          "publicUrl": "http://127.0.0.1:57921/mcp",
+          "upstreamHost": "127.0.0.1",
+          "upstreamPort": 7878
+        },
+        "config": {
+          "projectRoot": "/data/lucy",
+          "ktxYamlDigest": "734ee21e0a0fe8b25f5e78ae78b4581765a57129c31ef3a3314dce01d2f59a7a",
+          "connectionIds": [
+            "demo-mysql",
+            "lucy-ops",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "updatedAt": "2026-12-11T08:14:27.000Z"
+        },
+        "catalog": {
+          "lastReloadId": "rel_20261212_012701_298",
+          "lastReloadAt": "2026-12-12T01:27:01.305Z",
+          "connectionIds": [
+            "demo-mysql",
+            "lucy-ops",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "lastByConnection": {
+            "demo-mysql": {
+              "id": "rel_20261212_012701_298",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:27:01.305Z"
+            },
+            "mysql-aliyun": {
+              "id": "rel_20261212_012701_298",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:27:01.305Z"
+            },
+            "lucy-ops": {
+              "id": "rel_20261212_012701_298",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:27:01.305Z"
+            },
+            "slow-mysql": {
+              "id": "rel_20261212_012701_298",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:27:01.305Z"
+            },
+            "orc-live": {
+              "id": "rel_20261212_012701_298",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:27:01.305Z"
+            },
+            "orc-fixed": {
+              "id": "rel_20261212_012701_298",
+              "status": "success",
+              "finishedAt": "2026-12-12T01:27:01.305Z"
+            }
+          }
+        },
+        "policy": {
+          "policyVersion": "92e33fb09c20f1d0f1a1598a68b55c7aebcfd04517c79ac8dc8b0842ce62ca83",
+          "degradedGlobal": false,
+          "degradedAgents": [
+            "orc-uat-denied"
+          ],
+          "issues": [
+            {
+              "agentId": "orc-uat-denied",
+              "reason": "role_resolution_failed:orc_uat_denied",
+              "diagnostic": {
+                "declaredRoleIds": [
+                  "orc_uat_denied"
+                ],
+                "steps": [
+                  {
+                    "roleId": "orc_uat_denied",
+                    "ordinal": 0,
+                    "status": "failed",
+                    "code": "role_resolution_failed",
+                    "stage": "source_scope"
+                  }
+                ],
+                "failedRoleId": "orc_uat_denied",
+                "contentRoot": "/data/lucy/config",
+                "contentRootSource": "env",
+                "sourceMapVersion": "e8ce522a0bfdf6c2",
+                "sourceMapConnectionIds": [
+                  "demo-mysql",
+                  "lucy-ops",
+                  "orc-fixed",
+                  "orc-live",
+                  "slow-mysql"
+                ]
+              }
+            }
+          ],
+          "accessConfigDigest": "cf128c02186cd0735402c38457a759cee5e77dda16bfd7b47549cf56e70c9edb",
+          "sourceMapVersion": "e8ce522a0bfdf6c2",
+          "enabledTablesDigest": "71ac7b5b49b9d86cbfef4e93bd4126d8b8f4f1a9303d0b78330a2a08f92d0caa",
+          "healthy": false
+        },
+        "execution": {
+          "status": "unknown",
+          "lastCheckedAt": "2026-12-12T01:28:52.964Z",
+          "unknownConnections": [
+            "demo-mysql",
+            "lucy-ops",
+            "mysql-aliyun",
+            "orc-fixed",
+            "orc-live",
+            "slow-mysql"
+          ],
+          "timing": {
+            "localCongestion": false,
+            "scheduleLagMs": 1,
+            "phase": "done",
+            "elapsedMs": 8
+          },
+          "activation": "reload_required",
+          "reload": {
+            "state": "succeeded",
+            "requestId": "6601ba62-654c-4bb9-818f-330637e3c999",
+            "digest": "8b0c721c7ee335f110b5cf842685be34171951b683262fb1ff00bac6e6e02ca6",
+            "startedAt": "2026-12-11T07:49:47.202Z",
+            "finishedAt": "2026-12-11T07:49:48.000Z"
+          },
+          "verification": {
+            "state": "verified",
+            "digest": "8b0c721c7ee335f110b5cf842685be34171951b683262fb1ff00bac6e6e02ca6",
+            "checkedAt": "2026-12-11T07:49:48.000Z",
+            "detail": "执行层已加载 7 个连接"
+          }
+        }
+      }
+    },
+    "ms": 8.55
+  },
+  "execution": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "summary": {
+          "staleCount": 0,
+          "degraded": false,
+          "usingLastKnownSnapshot": false
+        },
+        "staleSources": []
+      }
+    },
+    "ms": 6.82
+  }
+}

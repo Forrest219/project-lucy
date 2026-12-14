@@ -1,0 +1,82 @@
+[
+  {
+    "i": 2,
+    "http": 200,
+    "ms": 77,
+    "isError": null,
+    "reason": "upstream_unavailable",
+    "category": "availability",
+    "retryAfterMs": null,
+    "head": "本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。"
+  },
+  {
+    "i": 3,
+    "http": 200,
+    "ms": 53,
+    "isError": null,
+    "reason": "upstream_unavailable",
+    "category": "availability",
+    "retryAfterMs": null,
+    "head": "本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。"
+  },
+  {
+    "i": 4,
+    "http": 200,
+    "ms": 53,
+    "isError": null,
+    "reason": "upstream_unavailable",
+    "category": "availability",
+    "retryAfterMs": null,
+    "head": "本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。"
+  },
+  {
+    "i": 5,
+    "http": 200,
+    "ms": 51,
+    "isError": null,
+    "reason": "upstream_unavailable",
+    "category": "availability",
+    "retryAfterMs": null,
+    "head": "本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。"
+  },
+  {
+    "i": 6,
+    "http": 200,
+    "ms": 66,
+    "isError": null,
+    "reason": "upstream_unavailable",
+    "category": "availability",
+    "retryAfterMs": null,
+    "head": "本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。"
+  },
+  {
+    "i": 7,
+    "http": 200,
+    "ms": 38,
+    "isError": true,
+    "reason": "source_circuit_open",
+    "category": "availability",
+    "retryAfterMs": 14957,
+    "head": "来源暂不可用（熔断中）：connection=demo-mysql; retry_after_ms=14957\n本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。建议约 15 秒后再试。"
+  },
+  {
+    "i": 8,
+    "http": 200,
+    "ms": 53,
+    "isError": true,
+    "reason": "source_circuit_open",
+    "category": "availability",
+    "retryAfterMs": 14906,
+    "head": "来源暂不可用（熔断中）：connection=demo-mysql; retry_after_ms=14906\n本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。建议约 15 秒后再试。"
+  },
+  {
+    "i": 9,
+    "http": 200,
+    "ms": 47,
+    "isError": true,
+    "reason": "source_circuit_open",
+    "category": "availability",
+    "retryAfterMs": 14855,
+    "head": "来源暂不可用（熔断中）：connection=demo-mysql; retry_after_ms=14855\n本次问询依赖的服务暂时不可用。本次问询受影响的部分未返回数据结果。下一步：请等待依赖服务恢复后重试同一请求；若持续失败，请将追踪编号交给负责人员。建议约 15 秒后再试。"
+  }
+]

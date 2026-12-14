@@ -1,5 +1,7 @@
 # Lucy 客户 amd64 镜像构建 Checklist
 
+跨客户端执行顺序、授权和编号见[统一出包 SOP](lucy-customer-image-delivery-sop.md)及[逐批清单](lucy-customer-image-delivery-checklist.md)。本文保留镜像技术门禁判据。
+
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | Lucy Customer amd64 Image Build Checklist |

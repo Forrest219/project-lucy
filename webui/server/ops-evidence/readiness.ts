@@ -13,8 +13,12 @@
  *   # expanded（enabled_tables union）与 inserted 一样需要重载
  * ```
  *
- * 摘要戳落在 `<projectRoot>/.lucy-seed/ops-evidence-ktx-digest`，**只有**
- * entrypoint 在 `supervise_ktx` 之前写它。WebUI 侧只读。
+ * 摘要戳落在 `<projectRoot>/.lucy-seed/ops-evidence-ktx-digest`，由 entrypoint
+ * 在 `supervise_ktx` 之前写入；按 REQ-0235 D1 对 Spec 149 §8 的受控修订，WebUI 侧
+ * 仅在执行层重载消费路径（`admin/mcp-runtime-reload.ts`、`ktx-mcp-reload.ts`）确认新
+ * `ktx.yaml` 摘要已被执行层加载后，经 `acknowledgeOpsEvidenceReload(projectRoot, digest)`
+ * 写戳并按需清除本进程内 `ensureMemory.connectionWrite` 标记（跨进程部署依赖磁盘摘要戳；
+ * `ensureMemory.readiness === "not_ready"` 不由此函数清除，仍需重启或重新 ensure）。
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -77,7 +81,7 @@ export async function readOpsEvidenceDigestStamp(projectRoot: string): Promise<s
 /**
  * 写摘要戳 = 当前 `ktx.yaml` 的 sha256。
  *
- * 只在 entrypoint 的 `supervise_ktx` 之前调用。
+ * 由 entrypoint 在 `supervise_ktx` 之前调用。
  */
 export async function writeOpsEvidenceDigestStamp(projectRoot: string): Promise<string> {
   const digest = await readKtxYamlDigest(projectRoot);
@@ -85,6 +89,38 @@ export async function writeOpsEvidenceDigestStamp(projectRoot: string): Promise<
   await mkdir(path.dirname(stampPath), { recursive: true });
   await writeFile(stampPath, `${digest}\n`, "utf8");
   return digest;
+}
+
+/**
+ * REQ-0235 D1 — 执行层重载已确认加载 `digest` 对应的 `ktx.yaml` 后调用：
+ * 1. 直接将传入的 `digest` 写入摘要戳（禁止重读磁盘以消除重载期间并发改写竞态）；
+ * 2. 仅当传入的 `digest` 等于当前磁盘 `ktx.yaml` 摘要时，才将本进程内
+ *    `ensureMemory.connectionWrite` 从 `"inserted" | "expanded"` 清为 `"unchanged"`；
+ * 3. 显式保留 `ensureMemory.readiness === "not_ready"`（目录镜像失败需重启或重新 ensure）。
+ */
+export async function acknowledgeOpsEvidenceReload(
+  projectRoot: string,
+  digest: string
+): Promise<void> {
+  const normalized = digest.trim();
+  if (!normalized) return;
+  const stampPath = opsEvidenceDigestStampPath(projectRoot);
+  await mkdir(path.dirname(stampPath), { recursive: true });
+  await writeFile(stampPath, `${normalized}\n`, "utf8");
+
+  const currentDiskDigest = await readKtxYamlDigest(projectRoot).catch(() => undefined);
+  if (
+    currentDiskDigest &&
+    currentDiskDigest === normalized &&
+    ensureMemory &&
+    (ensureMemory.connectionWrite === "inserted" || ensureMemory.connectionWrite === "expanded")
+  ) {
+    ensureMemory = {
+      ...ensureMemory,
+      connectionWrite: "unchanged",
+      readiness: ensureMemory.readiness === "not_ready" ? "not_ready" : "current"
+    };
+  }
 }
 
 /**

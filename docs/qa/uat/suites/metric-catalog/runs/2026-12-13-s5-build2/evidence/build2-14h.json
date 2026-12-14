@@ -1,0 +1,76 @@
+{
+  "at": "2026-12-13T01:33:45.341Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "assertions": [
+    {
+      "id": "14h unauthenticated direct POST",
+      "pass": true,
+      "detail": 401
+    },
+    {
+      "id": "14h stale preview after protected conflict",
+      "pass": true,
+      "detail": 409
+    },
+    {
+      "id": "14h duplicate ID rejected",
+      "pass": true,
+      "detail": {
+        "total": 2,
+        "created": 0,
+        "overwritten": 0,
+        "skipped": 0,
+        "protected": 0,
+        "invalid": 2
+      }
+    },
+    {
+      "id": "14h illegal status rejected",
+      "pass": true,
+      "detail": {
+        "total": 1,
+        "created": 0,
+        "overwritten": 0,
+        "skipped": 0,
+        "protected": 0,
+        "invalid": 1
+      }
+    },
+    {
+      "id": "14h 501 rows rejected",
+      "pass": true,
+      "detail": 413
+    },
+    {
+      "id": "14h forged preview token rejected",
+      "pass": true,
+      "detail": 400
+    },
+    {
+      "id": "14h >2MiB JSON rejected",
+      "pass": true,
+      "detail": 413
+    },
+    {
+      "id": "14h revoked write permission rejected after preview",
+      "pass": true,
+      "detail": {
+        "preview": 200,
+        "downgrade": 200,
+        "commit": 401
+      }
+    },
+    {
+      "id": "14h rejected writes preserve files",
+      "pass": true,
+      "detail": {
+        "beforeRejected": "35958a320dc8c4564ec82a62fa93f352fa09313818e36bbf3ebd2c440012a6f8",
+        "after": "35958a320dc8c4564ec82a62fa93f352fa09313818e36bbf3ebd2c440012a6f8"
+      }
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0
+  }
+}

@@ -1,4 +1,11 @@
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
+import {
+  hasCertifiedMetricsForMcp,
+  isMetricsMcpEnabled,
+  METRIC_READ_ALIAS,
+  METRIC_SEARCH_ALIAS,
+  METRIC_SIDECAR_TOOLS
+} from "./metric-tools.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -178,11 +185,32 @@ export const META_TOOLS = [
   "lucy_continue_question",
   "lucy_skill_search",
   "lucy_skill_read",
+  "metric_search",
+  "metric_get",
+  "lucy_metric_search",
+  "lucy_metric_read",
   // Spec 162 §7.8 — certified route / template run through lucy_query's ACL.
   "lucy_certified_route",
   "lucy_report_template"
 ] as const;
 
+const METRIC_SIDECAR_TOOL_SET = new Set<string>([
+  ...METRIC_SIDECAR_TOOLS,
+  METRIC_SEARCH_ALIAS,
+  METRIC_READ_ALIAS
+]);
+
+function metricToolDenyNames(toolName: string): string[] {
+  if (toolName === "metric_search") return [METRIC_SEARCH_ALIAS];
+  if (toolName === "metric_get") return [METRIC_READ_ALIAS];
+  if (toolName === METRIC_SEARCH_ALIAS) return ["metric_search"];
+  if (toolName === METRIC_READ_ALIAS) return ["metric_get"];
+  return [];
+}
+
+function isMetricToolDenied(policy: AclPolicy, toolName: string): boolean {
+  return [toolName, ...metricToolDenyNames(toolName)].some((name) => policy.denyTools.has(name));
+}
 const ABSOLUTE_DENY_TOOL_SET = new Set<string>(ABSOLUTE_DENY_TOOLS);
 const DATA_PLANE_TOOL_SET = new Set<string>(DATA_PLANE_TOOLS);
 const META_TOOL_SET = new Set<string>(META_TOOLS);
@@ -416,7 +444,7 @@ export const sourceMapBuildTestHooks: { beforeListing?: () => Promise<void>; bef
 let sourceMapBuildSeq = 0;
 let publishedSourceMapBuildSeq = 0;
 
-async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
+export async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
   const now = Date.now();
   if (!options.fresh && sourceMapState.forward.size > 0 && now - sourceMapState.loadedAt < SOURCE_MAP_TTL) {
     return sourceMapState;
@@ -515,6 +543,31 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
     loadedAt: now,
     compileError
   };
+}
+
+/**
+ * REQ-0260 缺陷 B — 启动时预热 preview 的 source map 构建。
+ *
+ * `previewRolePermissionsForAdmin` 与 `buildAdminPermissionContext` 在调用方未
+ * 显式传入 `sourceMap` 时直接 `buildSourceMapFromDisk`，绕过 `loadSourceMap`
+ * 的 60s TTL 缓存：宽角色（5,000 表）首次预览要 glob 并读/解析 8,000 个
+ * `_schema/*.yaml` 再算 digest，冷盘 2.6s、热盘 0.2s（AWL-08）。在监听前
+ * 跑一次全量构建，把文件页与解析路径预热到热盘水位；不改变任何 preview 的
+ * freshness 语义（preview 仍然自己构建，只是构建变快）。
+ */
+export async function warmPreviewSourceMap(): Promise<{ totalMs: number; tables: number; version: string }> {
+  const startedAt = performance.now();
+  // 走 `loadSourceMap` 而不是纯函数 `buildSourceMapFromDisk`：预热结果必须落进
+  // 模块级 `sourceMapState`，save 路径的 `analyzeAccessWriteNarrowing` 才能
+  // 通过 `loadSourceMap()` 复用，而不是再付一次全量构建。
+  const built = await loadSourceMap({ fresh: true });
+  const totalMs = Math.round(performance.now() - startedAt);
+  const tables = built?.forward.size ?? 0;
+  const version = built?.version ?? "";
+  console.info(
+    `[lucy-acl] preview source map warm in ${totalMs}ms (${tables} sources, version ${version.slice(0, 12)})`
+  );
+  return { totalMs, tables, version };
 }
 
 function sourceMapDigestPair(key: string, entry: SourceMapEntry): string {
@@ -1725,16 +1778,18 @@ function rowPolicyTemplateCatalogOf(config: AccessConfig): RowPolicyTemplateCata
  *    An existing configuration therefore keeps its current compile behaviour, including
  *    the reason code it reports for an invalid inline policy.
  */
-function expandTemplateSelectorsForCompile(
+async function expandTemplateSelectorsForCompile(
   roleId: string,
   selectors: SelectorShape[],
   templates: RowPolicyTemplateCatalog,
   permissionModelVersion: PermissionModelVersion
-): { ok: true; selectors: SelectorShape[] } | { ok: false; reason: string } {
+): Promise<{ ok: true; selectors: SelectorShape[] } | { ok: false; reason: string }> {
   if (!Array.isArray(selectors) || selectors.length === 0) return { ok: true, selectors: [] };
   let changed = false;
   const next: SelectorShape[] = [];
-  for (const selector of selectors) {
+  for (let selectorIndex = 0; selectorIndex < selectors.length; selectorIndex += 1) {
+    if (selectorIndex % 16 === 0 && selectorIndex > 0) await yieldToEventLoop();
+    const selector = selectors[selectorIndex];
     if (!selector || typeof selector !== "object") {
       next.push(selector);
       continue;
@@ -2392,7 +2447,7 @@ async function compileRole(
   // into the same `predicates` list an inline policy uses, right before the existing
   // compiler reads the selectors. The configuration object is NOT rewritten here.
   await touchCompileRoleSlice();
-  const templateExpansion = expandTemplateSelectorsForCompile(
+  const templateExpansion = await expandTemplateSelectorsForCompile(
     roleId,
     Array.isArray(role.allow.tableSelectors) ? role.allow.tableSelectors : [],
     templates,
@@ -4073,7 +4128,7 @@ export async function roleCompileInputClosureForAdmin(
 ): Promise<unknown> {
   const role = context.config.roles?.[roleId];
   const model = normalizePermissionModelVersion(role);
-  const expansion = expandTemplateSelectorsForCompile(
+  const expansion = await expandTemplateSelectorsForCompile(
     roleId, role?.allow?.tableSelectors ?? [], rowPolicyTemplateCatalogOf(context.config),
     model.ok ? model.version : 2
   );
@@ -4219,6 +4274,18 @@ export async function hasFullInventoryAccessForIdentity(identity: Identity): Pro
   return hasFullInventoryAccess(resolved.permissions, runtime);
 }
 
+const METRIC_QA_META_TOOLS = new Set([
+  "lucy_catalog", "kx_catalog", "wiki_search", "wiki_read",
+  "lucy_skill_search", "lucy_skill_read", "lucy_certified_route", "lucy_report_template"
+]);
+
+/** Metric discovery requires a QA surface; Ops grants never imply that grant. */
+export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
+  return permissions.tools.includes("*") || permissions.tools.some((tool) =>
+    DATA_PLANE_TOOL_SET.has(tool) || METRIC_QA_META_TOOLS.has(tool) || METRIC_SIDECAR_TOOL_SET.has(tool)
+  ) || permissions.capabilities.some((capability) => DATA_PLANE_TOOL_SET.has(capability.tool));
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -4248,6 +4315,8 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     // ⚠️ 控制面分支必须**先于** `lucy_` 前缀分支：控制面工具名以 `lucy_ops_` 开头，
     //    若先落到前缀分支会被误要求数据面能力（Spec §3.1 规则 2 / G12）。
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
+    // REQ-0242 — Metric sidecar discovery tools are strictly gated by LUCY_METRICS_MCP_ENABLED + certified metrics below.
+    if (METRIC_SIDECAR_TOOL_SET.has(tool)) return false;
     const wildcardTables = resolved.permissions.tables.includes("*");
     // P-GATE-03: DataPlane visible iff ≥1 capability — except legacy tables:* (capability list empty by design).
     if (DATA_PLANE_TOOL_SET.has(tool)) return wildcardTables || capabilityTools.has(tool);
@@ -4259,6 +4328,13 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   }));
   if (frozenDetailConfigured() && listed.includes("lucy_query") && !policy.denyTools.has("lucy_fetch_detail")) {
     listed.push("lucy_fetch_detail");
+  }
+  if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
+    if (hasMetricQaSurface(resolved.permissions)) {
+      for (const metricTool of METRIC_SIDECAR_TOOLS) {
+        if (!isMetricToolDenied(policy, metricTool)) listed.push(metricTool);
+      }
+    }
   }
   return uniqueSorted(listed);
 }
@@ -5711,7 +5787,7 @@ export async function authorizeAndRewrite(
   }
 
   // Global deny_tools (YAML dual insurance)
-  if (policy.denyTools.has(toolName)) {
+  if (isMetricToolDenied(policy, toolName)) {
     return { allowed: false, reason: "tool_forbidden_global" };
   }
 
@@ -5744,6 +5820,19 @@ export async function authorizeAndRewrite(
       return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
     }
     return allow();
+  }
+
+  if (METRIC_SIDECAR_TOOL_SET.has(toolName)) {
+    // REQ-0242 — Metric sidecar discovery tools: Feature Flag + authenticated QA identity gate.
+    // Per-metric object ACL is enforced in metric-tools.ts via effectivePermissions(identity).
+    if (!isMetricsMcpEnabled()) return { allowed: false, reason: "tool_forbidden" };
+    if (runtime.degradedGlobal) return { allowed: false, reason: "policy_degraded" };
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (isMetricToolDenied(policy, toolName)) return { allowed: false, reason: "tool_forbidden" };
+    if (!(await hasCertifiedMetricsForMcp())) return { allowed: false, reason: "tool_forbidden" };
+    return hasMetricQaSurface(resolved.permissions)
+      ? allow()
+      : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
   }
 
   if (CONTEXT_TOOL_SET.has(toolName)) {

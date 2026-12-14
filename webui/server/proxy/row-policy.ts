@@ -12,6 +12,7 @@ import {
   type RowPolicyCatalogStatus,
   type SourceFieldCatalog
 } from "./row-policy-catalog.js";
+import { yieldToEventLoop } from "../admin/yield-slices.js";
 
 /**
  * The field-catalog concern (Schema Manifest loading, overlay proving, catalog
@@ -290,6 +291,30 @@ export function rowGrantDigest(predicates: ResolvedRowPolicyPredicate[]): string
   return createHash("sha256").update(JSON.stringify(normalized)).digest("hex").slice(0, 16);
 }
 
+/** Cooperative slicing variant for 200-table × 200-predicate grants. */
+export async function rowGrantDigestSliced(predicates: ResolvedRowPolicyPredicate[]): Promise<string> {
+  const normalized = new Array<{
+    field: string;
+    sourceName: string;
+    op: RowPolicyOp;
+    value?: string | number | boolean;
+    values?: Array<string | number | boolean>;
+  }>(predicates.length);
+  for (let i = 0; i < predicates.length; i += 1) {
+    if (i % 128 === 0 && i > 0) await yieldToEventLoop();
+    const p = predicates[i];
+    normalized[i] = {
+      field: normalizeRef(p.field),
+      sourceName: normalizeRef(p.sourceName),
+      op: p.op,
+      value: p.value,
+      values: p.values ? [...p.values].map((v) => (typeof v === "string" ? normalizeRef(String(v)) : v)).sort() : undefined
+    };
+  }
+  normalized.sort((a, b) => `${a.sourceName}.${a.field}`.localeCompare(`${b.sourceName}.${b.field}`) || a.op.localeCompare(b.op));
+  return createHash("sha256").update(JSON.stringify(normalized)).digest("hex").slice(0, 16);
+}
+
 /**
  * REQ-0172 SC-01 — canonical bucket key for one bound source: normalized
  * (connection, schema, source). Compile-time bucketing and the per-source
@@ -451,10 +476,13 @@ export async function compileScopedRowGrant(
   // share a bucket.
   const bySource = new Map<string, ResolvedRowPolicyPredicate[]>();
   for (let i = 0; i < sources.length; i++) {
+    await yieldToEventLoop();
     const source = sources[i];
     const catalogResult = catalogResults.get(i)!;
     const arm: ResolvedRowPolicyPredicate[] = [];
-    for (const pred of inputPredicates) {
+    for (let predIndex = 0; predIndex < inputPredicates.length; predIndex += 1) {
+      if (predIndex % 8 === 0 && predIndex > 0) await yieldToEventLoop();
+      const pred = inputPredicates[predIndex];
       const bound = bindRowPolicyField(pred.field, source.sourceName, catalogResult.catalog, {
         connectionId: source.connectionId,
         schema: source.schemaDisplay ?? source.schema ?? "",
@@ -491,7 +519,7 @@ export async function compileScopedRowGrant(
     ok: true,
     grant: {
       kind: "scoped",
-      digest: rowGrantDigest(resolved),
+      digest: await rowGrantDigestSliced(resolved),
       predicates: resolved,
       orArms: [resolved],
       bySource

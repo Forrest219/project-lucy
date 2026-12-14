@@ -130,6 +130,18 @@
           "reason": "由 HelpCenter V2 与 ApiDownloadLink 单测覆盖，待独立浏览器 UAT 探针补录"
         }
       ]
+    },
+    "src/components/metrics/MetricImportModal.tsx": {
+      "triggers": 1,
+      "surfaces": [
+        {
+          "id": "metrics-csv-template",
+          "label": "指标清单：下载 CSV 模板（UTF-8）",
+          "route": "/metrics",
+          "coverage": "not-run",
+          "reason": "REQ-0241 Wave 1 已落地前端模板下载入口，待独立浏览器 UAT 探针补录"
+        }
+      ]
     }
   }
 }

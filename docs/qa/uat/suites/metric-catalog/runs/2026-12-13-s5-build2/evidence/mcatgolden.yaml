@@ -1,0 +1,49 @@
+# config/metrics/sales.yaml
+schema_version: "1.0"
+domain: mcatgolden
+display_name: 销售与利润指标
+
+metrics:
+  - id: mcatgolden.profit_margin          # 全局唯一：`${domain}.${name}`
+    name: profit_margin              # /^[a-z][a-z0-9_]{0,63}$/
+    display_name: 利润率
+    synonyms:
+      - 毛利率
+      - 销售利润率
+    description: 利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。
+    business_formula: 利润总额 / 销售总额（亏损行不可剔除）
+    metric_type: ratio               # additive | ratio | distinct_count | derived | non_additive
+    datatype: Decimal                # Decimal | Integer | Float
+    format:
+      type: percentage               # number | currency | percentage
+      decimal_places: 2
+      unit: "%"
+    ai_context:
+      instructions: 凡用户询问“利润率/盈利能力”优先参考本指标。
+      caveats:
+        - 必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。
+        - 亏损行（profit < 0）不可过滤。
+    governance:
+      status: certified              # draft | certified | deprecated
+      owner: 财务分析组
+      updated_at: "2026-12-11"
+      deprecated_reason: null
+      replaced_by: null
+    binding:
+      status: bound                  # unbound | partial | bound
+      connection: demo-mysql
+      source: superstore_orders      # 逻辑 sourceName，非物理表全路径
+      measure_ref: profit_margin     # 优先引用 semantic-layer 已有 measure
+      expression:                    # 可选：未建表级 measure 时内联 OSI 风格 SQL
+        dialect: ansi_sql            # ansi_sql | mysql | postgres | clickhouse | hive | doris
+        sql: SUM(profit) / NULLIF(SUM(sales), 0)
+      default_segments:
+        - active_rows
+      default_time_dimension: order_date
+      allowed_dimensions:
+        - order_year
+        - region
+        - category
+    verified_queries:
+      - question: 去年各区域的利润率分别是多少？
+        eval_case_id: superstore/profit_margin_by_region

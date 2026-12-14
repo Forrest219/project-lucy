@@ -1,0 +1,41 @@
+{
+  "huge": {
+    "http": 502,
+    "ct": "application/json",
+    "len": "697",
+    "te": null,
+    "isError": null,
+    "textLen": 86,
+    "head": "本次问询请求的内容规模或形式暂不被支持。本次问询受影响的部分未返回数据结果。下一步：请调整查询的粒度或结果规模后重新发起问询；若仍需当前形式，请将追踪编号交给负责人员确认。",
+    "data": {
+      "code": "RESPONSE_TOO_LARGE",
+      "feedback": {
+        "version": 1,
+        "category": "unsupported",
+        "userMessage": "本次问询请求的内容规模或形式暂不被支持。",
+        "impact": "本次问询受影响的部分未返回数据结果。",
+        "userAction": "请调整查询的粒度或结果规模后重新发起问询；若仍需当前形式，请将追踪编号交给负责人员确认。"
+      }
+    }
+  },
+  "unsupported": {
+    "http": 200,
+    "ct": "application/json",
+    "len": "900",
+    "te": null,
+    "isError": true,
+    "textLen": 133,
+    "head": "本次问询未能完成，失败原因尚未确认。本次问询受影响的部分未返回数据结果。下一步：本次问询的失败原因尚未确认：请将追踪编号交给运维负责人查看已有追踪记录后再决定是否重试。（追踪编号：trace_4b50a5c8-0465-41fb-8727-358d4ef51212）",
+    "data": {
+      "reason": "detail_take_all_unsupported",
+      "feedback": {
+        "version": 1,
+        "category": "unknown",
+        "userMessage": "本次问询未能完成，失败原因尚未确认。",
+        "impact": "本次问询受影响的部分未返回数据结果。",
+        "userAction": "本次问询的失败原因尚未确认：请将追踪编号交给运维负责人查看已有追踪记录后再决定是否重试。（追踪编号：trace_4b50a5c8-0465-41fb-8727-358d4ef51212）",
+        "traceId": "trace_4b50a5c8-0465-41fb-8727-358d4ef51212"
+      }
+    }
+  }
+}

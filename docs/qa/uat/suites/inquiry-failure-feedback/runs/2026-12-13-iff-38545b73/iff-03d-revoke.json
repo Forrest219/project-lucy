@@ -1,0 +1,20 @@
+login: 200 cookie: true
+preRevoke: 200 golden: true
+agentsList: 200 found: qar_zh_demomysql
+disable: 200
+restore: 200
+{
+ "postRevoke": {
+  "http": 200,
+  "isError": null,
+  "rpcErr": null,
+  "goldenLeak": true,
+  "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"data",
+  "chinese": true
+ },
+ "recovered": {
+  "http": 200,
+  "golden": true,
+  "isError": false
+ }
+}

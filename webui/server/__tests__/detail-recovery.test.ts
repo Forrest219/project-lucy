@@ -3,7 +3,8 @@ import {
   recoveryForDispatchFailure,
   recoveryForPlanningDenial,
   recoveryForUpstreamResponse,
-  withRecovery
+  withRecovery,
+  withRecoveryOptions
 } from "../proxy/detail-recovery.js";
 
 const traceId = "trace-0236";
@@ -112,5 +113,57 @@ describe("REQ-0236 recovery projection", () => {
     expect(parsed.result.data.next_step.retryable).toBe(true);
     expect(parsed.result.data.recovery).toEqual(fields);
     expect(JSON.stringify(parsed.result.data.recovery)).not.toMatch(/source_unresolved|proof_not_proven|generation_mismatch|view_stale/);
+  });
+
+  it("merges an existing dialect recovery without overwriting owner/action/traceId/hint", () => {
+    const existing = {
+      owner: "governance",
+      action: "handoff",
+      phase: "executing",
+      executionStatus: "failed",
+      traceId: "trace-dialect",
+      hint: "fixed dialect hint"
+    };
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      result: {
+        isError: true,
+        content: [{ type: "text", text: "fixed dialect hint" }],
+        data: { recovery: existing }
+      }
+    });
+    const merged = withRecovery(body, {
+      owner: "operations",
+      action: "retry_same_request",
+      phase: "executing",
+      executionStatus: "unknown",
+      traceId: "trace-later"
+    });
+    const parsed = JSON.parse(merged) as { result: { data: { recovery: typeof existing } } };
+    expect(parsed.result.data.recovery).toEqual(existing);
+  });
+
+  it("mirrors dialect retryable and recovery.hint into _meta.lucy", () => {
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      result: { isError: true, content: [{ type: "text", text: "raw" }] }
+    });
+    const rewritten = withRecoveryOptions(body, {
+      owner: "asker",
+      action: "fix_input",
+      phase: "executing",
+      executionStatus: "failed",
+      traceId,
+      hint: "fixed starrocks hint"
+    }, { retryable: true, ok: false, mirrorDialect: true });
+    const parsed = JSON.parse(rewritten) as {
+      result: { data: { ok: boolean; retryable: boolean; recovery: { hint: string } } };
+      _meta: { lucy: { retryable: boolean; recovery: { hint: string } } };
+    };
+    expect(parsed.result.data.ok).toBe(false);
+    expect(parsed.result.data.retryable).toBe(true);
+    expect(parsed.result.data.recovery.hint).toBe("fixed starrocks hint");
+    expect(parsed._meta.lucy.retryable).toBe(true);
+    expect(parsed._meta.lucy.recovery.hint).toBe("fixed starrocks hint");
   });
 });

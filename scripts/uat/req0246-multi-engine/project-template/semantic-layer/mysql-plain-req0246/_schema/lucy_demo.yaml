@@ -1,0 +1,23 @@
+tables:
+  orders:
+    table: lucy_demo.orders
+    columns:
+      - name: id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 订单 ID
+          ai: Plain MySQL sample identifier.
+      - name: amount
+        type: number
+        nullable: false
+        descriptions:
+          db: 金额
+          ai: Plain MySQL sample amount.
+      - name: 中文列名
+        type: string
+        nullable: true
+        descriptions:
+          db: 中文列名
+          ai: Plain MySQL sample non-ASCII column (must expose no dialect keys).

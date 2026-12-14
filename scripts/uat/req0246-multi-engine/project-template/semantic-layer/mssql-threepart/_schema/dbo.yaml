@@ -1,0 +1,13 @@
+# Three-part name. D1 admits it; runtime 208 must NOT be attributed as a
+# missing schema.
+tables:
+  no_such_table:
+    table: BIDM.dbo.no_such_table
+    columns:
+      - name: voucher_id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 凭证 ID
+          ai: Three-part inverse-case identifier.

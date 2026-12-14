@@ -151,6 +151,51 @@ describe("shared single-instance publish coordinator", () => {
     expect(await readPublishCoordinatorLock(projectRoot)).toBeNull();
   });
 
+  it("does not let a detached descendant reuse a completed owner's lease", async () => {
+    let resumeDetached!: () => void;
+    const resume = new Promise<void>((resolve) => { resumeDetached = resolve; });
+    let detached!: Promise<unknown>;
+    let entered = false;
+    await withPublishCoordinator("batch_import", async () => {
+      detached = resume.then(() => {
+        expect(isInsidePublishCoordinator()).toBe(false);
+        return withPublishCoordinator("manual_reindex", async () => { entered = true; }, { projectRoot });
+      });
+    }, { projectRoot });
+
+    let releaseNext!: () => void;
+    const nextGate = new Promise<void>((resolve) => { releaseNext = resolve; });
+    let markHeld!: () => void;
+    const held = new Promise<void>((resolve) => { markHeld = resolve; });
+    const next = withPublishCoordinator("batch_import", async () => { markHeld(); await nextGate; }, { projectRoot });
+    await held;
+    try {
+      resumeDetached();
+      await expect(detached).rejects.toBeInstanceOf(PublishCoordinatorBusyError);
+      expect(entered).toBe(false);
+    } finally {
+      releaseNext();
+      await next;
+    }
+  });
+
+  it("binds reentrancy to the owned project instead of skipping another project's lock", async () => {
+    const otherProject = await mkdtemp(path.join(tmpdir(), "lucy-publish-other-"));
+    const other = await acquirePublishCoordinatorLock(otherProject, "batch_import");
+    expect(other.acquired).toBe(true);
+    try {
+      await withPublishCoordinator("batch_import", async () => {
+        expect(isInsidePublishCoordinator(projectRoot)).toBe(true);
+        expect(isInsidePublishCoordinator(otherProject)).toBe(false);
+        await expect(withPublishCoordinator("manual_reindex", async () => "must-not-enter", { projectRoot: otherProject }))
+          .rejects.toBeInstanceOf(PublishCoordinatorBusyError);
+      }, { projectRoot });
+    } finally {
+      await releasePublishCoordinatorLock(otherProject, other.holder);
+      await rm(otherProject, { recursive: true, force: true });
+    }
+  });
+
   it("releases the publish window when the critical section throws", async () => {
     await expect(
       withPublishCoordinator(

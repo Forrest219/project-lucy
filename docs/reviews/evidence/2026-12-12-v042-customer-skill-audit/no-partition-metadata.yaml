@@ -1,0 +1,32 @@
+{
+  "name": "audit_detail",
+  "table": "audit.audit_detail",
+  "grain": [
+    "dt",
+    "id"
+  ],
+  "columns": [
+    {
+      "name": "dt",
+      "type": "time"
+    },
+    {
+      "name": "id",
+      "type": "number"
+    },
+    {
+      "name": "payload",
+      "type": "string"
+    }
+  ],
+  "measures": [
+    {
+      "name": "row_count",
+      "expr": "count(1)",
+      "description": "行数：表记录数；分区表必须过滤。"
+    }
+  ],
+  "descriptions": {
+    "ai": "审计夹具宣称是分区表，但没有物理DDL及分区元数据证明。"
+  }
+}

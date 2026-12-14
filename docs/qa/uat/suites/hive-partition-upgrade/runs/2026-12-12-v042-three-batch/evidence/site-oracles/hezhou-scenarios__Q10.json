@@ -1,0 +1,108 @@
+{
+  "case": "hezhou-scenarios/Q10",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:22.789852+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "0b5136cf9c7e33d1703a7802ed317b25f6bd1fd5973c3210b26c463d4bdf2804",
+  "physicalParts": [
+    "hive",
+    "ods",
+    "ods_ocpx_register"
+  ],
+  "sourceShape": {
+    "connectionId": "hive-1",
+    "physicalParts": [
+      "hive",
+      "ods",
+      "ods_ocpx_register"
+    ],
+    "schema": "ods",
+    "format": "orc",
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "success": "string",
+      "clickid": "string",
+      "adid": "string",
+      "otherid": "string",
+      "uid": "string",
+      "cen": "string",
+      "registercen": "string",
+      "mateidenum": "string",
+      "createtime": "string",
+      "registertime": "string",
+      "clickchannel": "string",
+      "registerchannel": "string",
+      "customdata": "string",
+      "platform": "string",
+      "imei": "string",
+      "imeimd5": "string",
+      "oaid": "string",
+      "oaidmd5": "string",
+      "androidid": "string",
+      "androididmd5": "string",
+      "uaip": "string",
+      "uaipmd5": "string",
+      "idfa": "string",
+      "idfamd5": "string",
+      "isnew": "string",
+      "logtime": "string",
+      "smid": "string",
+      "devicetype": "string",
+      "duplicate": "string",
+      "recall": "string",
+      "update": "string",
+      "normal": "string",
+      "ad_name": "string",
+      "caid": "string",
+      "stat_date": "string"
+    },
+    "partitionKeys": [
+      "stat_date"
+    ],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`stat_date`) AS `dqc_partition_row_count` FROM `hive`.`ods`.`ods_ocpx_register` WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 100001",
+  "sqlSha256": "fff23221dc996d60e6b0d43ce4a7ad44ddde2c9249842ce7808daa52567821c2",
+  "guardLimit": 100001,
+  "originalRequestLimit": 1,
+  "aggregateDiagnostic": true,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:22.789867+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 140.8,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "dqc_partition_row_count",
+      "type": 8,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 1,
+    "columnCount": 1,
+    "headers": [
+      "dqc_partition_row_count"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "04deca5b9122ab36d75b73b1d170c3658a9d482d70e1c24d2f67ac0ab7c2ef1f",
+    "duplicateRows": 0,
+    "nullCounts": {
+      "dqc_partition_row_count": 0
+    },
+    "partitionCounts": null,
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:22.930815+00:00",
+  "executedDirectly": true
+}

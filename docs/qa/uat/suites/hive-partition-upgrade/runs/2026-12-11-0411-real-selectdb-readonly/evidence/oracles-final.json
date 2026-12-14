@@ -1,0 +1,2204 @@
+{
+  "records": [
+    {
+      "id": "API-01",
+      "startedAt": "2026-12-11T12:01:18.338610+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 1",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 1,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 56,
+        "engineMs": 20,
+        "summary": {
+          "rowCount": 1,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "0895aefe6aac1cdd196da3999599ac038924e79ed3ddd7c1240f81a06f8842d1",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 1,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-02",
+      "startedAt": "2026-12-11T12:01:18.395591+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 100",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 100,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 250,
+        "engineMs": 145,
+        "summary": {
+          "rowCount": 100,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "00475076855b5651c46f366c1e978527312739fcb4dbcad32d17ce76cb0d49dd",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 8,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-03",
+      "startedAt": "2026-12-11T12:00:20.591520+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 1000",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 1000,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 653,
+        "engineMs": 391,
+        "summary": {
+          "rowCount": 1000,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "b6d0626a5cc089b98963c8a4ded95b427ee072440fc56e99c3ebee3dc3017670",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 116,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-04",
+      "startedAt": "2026-12-11T12:00:21.260319+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 10001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 2000,
+      "allRowsGoal": true,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 641,
+        "engineMs": 506,
+        "summary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "5fa5c86261e7552275d4c3af48a9eb7c9221151a025d8146af30a0d79bc50799",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-05",
+      "startedAt": "2026-12-11T12:00:21.914681+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-02', '2026-11-03') LIMIT 10001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 4000,
+      "allRowsGoal": true,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 1086,
+        "engineMs": 670,
+        "summary": {
+          "rowCount": 3411,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "966eb179c82f573fd4c36b71ebf6fbc5d08afea267f23a3c93b18a7904536a5d",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 417,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 1,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-06",
+      "startedAt": "2026-12-11T12:00:23.022903+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `dt`, `pkg`, `dau` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 10",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 10,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 185,
+        "engineMs": 11,
+        "summary": {
+          "rowCount": 10,
+          "columnCount": 3,
+          "headers": [
+            "dt",
+            "pkg",
+            "dau"
+          ],
+          "multisetSha256": "acd52dad43781029fbaa299539e77cb30bea2566bc052693a3a5da512efdab44",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "dt": 0,
+            "pkg": 1,
+            "dau": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "dt",
+            "type": "CHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-07",
+      "startedAt": "2026-12-11T12:00:23.210798+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') AND `pkg` IS NULL LIMIT 10001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 1000,
+      "allRowsGoal": true,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 533,
+        "engineMs": 445,
+        "summary": {
+          "rowCount": 205,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "6819b2480b077669fdc7875a01d492795df4433ea9c03d78c2397b0978014fda",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-08",
+      "startedAt": "2026-12-11T12:00:23.749355+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('1900-01-01') LIMIT 100",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 100,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 212,
+        "engineMs": 0,
+        "summary": {
+          "rowCount": 0,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 0,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-09",
+      "startedAt": "2026-12-11T12:00:23.962881+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `dt` FROM hive_jd.app.app_ad_inner_page_stock_i_d WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 100",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 100,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 322,
+        "engineMs": 201,
+        "summary": {
+          "rowCount": 100,
+          "columnCount": 16,
+          "headers": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "dt"
+          ],
+          "multisetSha256": "12b1268cf3e47bcff224d2691d17d1ff36d272ba3a3d2db68a677e6b43f66ecd",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "value": 0,
+            "app_ver": 0,
+            "ad_index": 0,
+            "property2": 1,
+            "ad_pv": 0,
+            "ad_uv": 0,
+            "vip_pv": 0,
+            "vip_uv": 0,
+            "user_pv": 0,
+            "user_uv": 0,
+            "new_vip_uv": 0,
+            "new_vip_pv": 0,
+            "effective_pv": 0,
+            "effective_uv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "value",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "app_ver",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_index",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "property2",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-10",
+      "startedAt": "2026-12-11T12:00:24.291499+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `dt` FROM hive_jd.app.app_ad_inner_page_stock_i_d WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 2000",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 2000,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 2919,
+        "engineMs": 2729,
+        "summary": {
+          "rowCount": 2000,
+          "columnCount": 16,
+          "headers": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "dt"
+          ],
+          "multisetSha256": "5c43a167544d85b962071b92592391cd0003f498e7a2e96c611026c7be9336fa",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "value": 0,
+            "app_ver": 0,
+            "ad_index": 0,
+            "property2": 12,
+            "ad_pv": 0,
+            "ad_uv": 0,
+            "vip_pv": 0,
+            "vip_uv": 0,
+            "user_pv": 0,
+            "user_uv": 0,
+            "new_vip_uv": 0,
+            "new_vip_pv": 0,
+            "effective_pv": 0,
+            "effective_uv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "value",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "app_ver",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_index",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "property2",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-11",
+      "startedAt": "2026-12-11T12:00:27.249370+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `stat_date` FROM hive.rpt.rpt_feed_ad_video_stock WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 100",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 100,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 3175,
+        "engineMs": 3146,
+        "summary": {
+          "rowCount": 100,
+          "columnCount": 16,
+          "headers": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "stat_date"
+          ],
+          "multisetSha256": "6729302bf3208b87f428974bb39c8e3eede147a3ea35511d04cb8dbaf03d5c5d",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "value": 0,
+            "app_ver": 0,
+            "ad_index": 0,
+            "property2": 0,
+            "ad_pv": 0,
+            "ad_uv": 0,
+            "vip_pv": 0,
+            "vip_uv": 0,
+            "user_pv": 0,
+            "user_uv": 0,
+            "new_vip_uv": 0,
+            "new_vip_pv": 0,
+            "effective_pv": 0,
+            "effective_uv": 0,
+            "stat_date": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "value",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "app_ver",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_index",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "property2",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "stat_date",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-12",
+      "startedAt": "2026-12-11T12:00:30.430702+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `stat_date` FROM hive.rpt.rpt_feed_ad_video_stock WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 2000",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 2000,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 196,
+        "engineMs": 54,
+        "summary": {
+          "rowCount": 2000,
+          "columnCount": 16,
+          "headers": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "stat_date"
+          ],
+          "multisetSha256": "efc31e36f7cd94bc4b18c80a2a5752c3b5f016e3985c05d8058d50fef63f72c3",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "value": 0,
+            "app_ver": 0,
+            "ad_index": 0,
+            "property2": 0,
+            "ad_pv": 0,
+            "ad_uv": 0,
+            "vip_pv": 0,
+            "vip_uv": 0,
+            "user_pv": 0,
+            "user_uv": 0,
+            "new_vip_uv": 0,
+            "new_vip_pv": 0,
+            "effective_pv": 0,
+            "effective_uv": 0,
+            "stat_date": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "value",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "app_ver",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_index",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "property2",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "stat_date",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-13",
+      "startedAt": "2026-12-11T12:00:30.659870+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `type`, `tag`, `raw_uv`, `final_uv`, `change_ratio`, `keyword_list`, `content_preview`, `dt` FROM hive_jd.app.app_ad_feed_ad_word_cloud_i_d WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 10001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 1000,
+      "allRowsGoal": true,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 215,
+        "engineMs": 187,
+        "summary": {
+          "rowCount": 14,
+          "columnCount": 8,
+          "headers": [
+            "type",
+            "tag",
+            "raw_uv",
+            "final_uv",
+            "change_ratio",
+            "keyword_list",
+            "content_preview",
+            "dt"
+          ],
+          "multisetSha256": "ea532650d770a54e879eea66f63f7eb86c2fd6164700d1ee01f6397b5e9d77c0",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "type": 0,
+            "tag": 0,
+            "raw_uv": 0,
+            "final_uv": 0,
+            "change_ratio": 0,
+            "keyword_list": 0,
+            "content_preview": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "tag",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "raw_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "final_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "change_ratio",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "keyword_list",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "content_preview",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-14",
+      "startedAt": "2026-12-11T12:00:30.877736+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `dt`, `uid`, `bizdate`, `ad_all_rven_1d_d` FROM hive_jd.sdm.sdm_ad_all_user_roi_rven_i_d WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 100",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 100,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 372,
+        "engineMs": 339,
+        "summary": {
+          "rowCount": 100,
+          "columnCount": 4,
+          "headers": [
+            "dt",
+            "uid",
+            "bizdate",
+            "ad_all_rven_1d_d"
+          ],
+          "multisetSha256": "1c23b61dcb500172aa8c8efa4d0c8cac181d7393cfaa568b0462e20de8f7e2a0",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "dt": 0,
+            "uid": 0,
+            "bizdate": 0,
+            "ad_all_rven_1d_d": 68
+          }
+        },
+        "meta": [
+          {
+            "name": "dt",
+            "type": "CHAR"
+          },
+          {
+            "name": "uid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "bizdate",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_all_rven_1d_d",
+            "type": "DOUBLE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-15",
+      "startedAt": "2026-12-11T12:00:31.250569+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `success`, `clickid`, `adid`, `otherid`, `uid`, `cen`, `registercen`, `mateidenum`, `createtime`, `registertime`, `clickchannel`, `registerchannel`, `customdata`, `platform`, `imei`, `imeimd5`, `oaid`, `oaidmd5`, `androidid`, `androididmd5`, `uaip`, `uaipmd5`, `idfa`, `idfamd5`, `isnew`, `logtime`, `smid`, `devicetype`, `duplicate`, `recall`, `update`, `normal`, `ad_name`, `caid`, `stat_date` FROM hive.ods.ods_ocpx_register WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 10",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 10,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 340,
+        "engineMs": 313,
+        "summary": {
+          "rowCount": 10,
+          "columnCount": 35,
+          "headers": [
+            "success",
+            "clickid",
+            "adid",
+            "otherid",
+            "uid",
+            "cen",
+            "registercen",
+            "mateidenum",
+            "createtime",
+            "registertime",
+            "clickchannel",
+            "registerchannel",
+            "customdata",
+            "platform",
+            "imei",
+            "imeimd5",
+            "oaid",
+            "oaidmd5",
+            "androidid",
+            "androididmd5",
+            "uaip",
+            "uaipmd5",
+            "idfa",
+            "idfamd5",
+            "isnew",
+            "logtime",
+            "smid",
+            "devicetype",
+            "duplicate",
+            "recall",
+            "update",
+            "normal",
+            "ad_name",
+            "caid",
+            "stat_date"
+          ],
+          "multisetSha256": "ebe347ce2de84624f02424512350671b30aa79fed783d4c18d97fbcdacf6ad46",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "success": 0,
+            "clickid": 0,
+            "adid": 0,
+            "otherid": 10,
+            "uid": 0,
+            "cen": 0,
+            "registercen": 0,
+            "mateidenum": 0,
+            "createtime": 0,
+            "registertime": 0,
+            "clickchannel": 0,
+            "registerchannel": 0,
+            "customdata": 0,
+            "platform": 0,
+            "imei": 0,
+            "imeimd5": 0,
+            "oaid": 0,
+            "oaidmd5": 0,
+            "androidid": 0,
+            "androididmd5": 0,
+            "uaip": 0,
+            "uaipmd5": 0,
+            "idfa": 10,
+            "idfamd5": 10,
+            "isnew": 0,
+            "logtime": 0,
+            "smid": 0,
+            "devicetype": 0,
+            "duplicate": 10,
+            "recall": 7,
+            "update": 10,
+            "normal": 3,
+            "ad_name": 10,
+            "caid": 0,
+            "stat_date": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "success",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "clickid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "adid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "otherid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "cen",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "registercen",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "mateidenum",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "createtime",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "registertime",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "clickchannel",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "registerchannel",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "customdata",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "imei",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "imeimd5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "oaid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "oaidmd5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "androidid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "androididmd5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uaip",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uaipmd5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "idfa",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "idfamd5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "isnew",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "logtime",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "smid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "devicetype",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "duplicate",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "recall",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "update",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "normal",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_name",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "caid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "stat_date",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-16",
+      "startedAt": "2026-12-11T12:00:31.593510+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `source_uri`, `account_id`, `account_name`, `campaign_id`, `campaign_name`, `group_id`, `group_name`, `creative_id`, `creative_name`, `word_id`, `element_info`, `media_type`, `placement_type`, `app_id`, `channel`, `click_id`, `click_time`, `callback`, `request_id`, `action_type`, `ext_info`, `deeplink`, `oaid`, `oaid_md5`, `android_id`, `androidid_md5`, `imei`, `imei_md5`, `idfa`, `idfa_md5`, `caid`, `ip`, `os_type`, `os_version`, `ua`, `stat_date` FROM hive.ods.ods_ocpx_statistics WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 10",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 10,
+      "allRowsGoal": false,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 326,
+        "engineMs": 275,
+        "summary": {
+          "rowCount": 10,
+          "columnCount": 36,
+          "headers": [
+            "source_uri",
+            "account_id",
+            "account_name",
+            "campaign_id",
+            "campaign_name",
+            "group_id",
+            "group_name",
+            "creative_id",
+            "creative_name",
+            "word_id",
+            "element_info",
+            "media_type",
+            "placement_type",
+            "app_id",
+            "channel",
+            "click_id",
+            "click_time",
+            "callback",
+            "request_id",
+            "action_type",
+            "ext_info",
+            "deeplink",
+            "oaid",
+            "oaid_md5",
+            "android_id",
+            "androidid_md5",
+            "imei",
+            "imei_md5",
+            "idfa",
+            "idfa_md5",
+            "caid",
+            "ip",
+            "os_type",
+            "os_version",
+            "ua",
+            "stat_date"
+          ],
+          "multisetSha256": "e763fca5166b18067e4f9770aa3b5052ac5b3a263d13aebf6e759adb145ab79f",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "source_uri": 0,
+            "account_id": 0,
+            "account_name": 0,
+            "campaign_id": 0,
+            "campaign_name": 10,
+            "group_id": 0,
+            "group_name": 10,
+            "creative_id": 0,
+            "creative_name": 10,
+            "word_id": 0,
+            "element_info": 10,
+            "media_type": 10,
+            "placement_type": 10,
+            "app_id": 10,
+            "channel": 0,
+            "click_id": 0,
+            "click_time": 0,
+            "callback": 0,
+            "request_id": 10,
+            "action_type": 0,
+            "ext_info": 0,
+            "deeplink": 0,
+            "oaid": 0,
+            "oaid_md5": 0,
+            "android_id": 0,
+            "androidid_md5": 10,
+            "imei": 0,
+            "imei_md5": 10,
+            "idfa": 10,
+            "idfa_md5": 10,
+            "caid": 0,
+            "ip": 0,
+            "os_type": 0,
+            "os_version": 0,
+            "ua": 0,
+            "stat_date": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "source_uri",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "account_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "account_name",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "campaign_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "campaign_name",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_name",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "creative_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "creative_name",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "word_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "element_info",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "media_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "placement_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "app_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "channel",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "click_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "click_time",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "callback",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "request_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "action_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ext_info",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "deeplink",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "oaid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "oaid_md5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "android_id",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "androidid_md5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "imei",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "imei_md5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "idfa",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "idfa_md5",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "caid",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ip",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "os_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "os_version",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ua",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "stat_date",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-17",
+      "startedAt": "2026-12-11T12:00:31.923429+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 10001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 2000,
+      "allRowsGoal": true,
+      "mode": "aggregate_workaround",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 644,
+        "engineMs": 496,
+        "summary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "5fa5c86261e7552275d4c3af48a9eb7c9221151a025d8146af30a0d79bc50799",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      },
+      "aggregateOracleSql": "SELECT /*+ SET_VAR(query_timeout=15) */ `dt`, `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, MAX(`dau`) AS `dau_val`, MAX(`new_dau`) AS `new_dau_val`, MAX(`start_pv`) AS `start_pv_val` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') GROUP BY `dt`, `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id` LIMIT 10001",
+      "aggregateOracle": {
+        "status": "CAPTURED",
+        "durationMs": 709,
+        "engineMs": 583,
+        "summary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "dt",
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau_val",
+            "new_dau_val",
+            "start_pv_val"
+          ],
+          "multisetSha256": "0b6d2c1c3f91b0752aabcc762826cc646700292fb01a9a4b2117167d02e6163b",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "dt": 0,
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau_val": 0,
+            "new_dau_val": 0,
+            "start_pv_val": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "dt",
+            "type": "CHAR"
+          },
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau_val",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau_val",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv_val",
+            "type": "BIGINT"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-18",
+      "startedAt": "2026-12-11T12:00:33.316133+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-02', '2026-11-03') LIMIT 10001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 4000,
+      "allRowsGoal": true,
+      "mode": "aggregate_workaround",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 738,
+        "engineMs": 476,
+        "summary": {
+          "rowCount": 3411,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "multisetSha256": "966eb179c82f573fd4c36b71ebf6fbc5d08afea267f23a3c93b18a7904536a5d",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 417,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 1,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      },
+      "aggregateOracleSql": "SELECT /*+ SET_VAR(query_timeout=15) */ `dt`, `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, MAX(`dau`) AS `dau_val`, MAX(`new_dau`) AS `new_dau_val`, MAX(`start_pv`) AS `start_pv_val` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-02', '2026-11-03') GROUP BY `dt`, `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id` LIMIT 10001",
+      "aggregateOracle": {
+        "status": "CAPTURED",
+        "durationMs": 946,
+        "engineMs": 482,
+        "summary": {
+          "rowCount": 3411,
+          "columnCount": 9,
+          "headers": [
+            "dt",
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau_val",
+            "new_dau_val",
+            "start_pv_val"
+          ],
+          "multisetSha256": "6681e51d188cc13550e715f76bba4e2c2cfd13658e0493ec3a8b4132f7815418",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "dt": 0,
+            "platform": 0,
+            "pkg": 417,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 1,
+            "dau_val": 0,
+            "new_dau_val": 0,
+            "start_pv_val": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "dt",
+            "type": "CHAR"
+          },
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "pkg",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid1_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "uid2_type",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "group_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dau_val",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_dau_val",
+            "type": "BIGINT"
+          },
+          {
+            "name": "start_pv_val",
+            "type": "BIGINT"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-19",
+      "startedAt": "2026-12-11T12:00:35.054089+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `dt` FROM hive_jd.app.app_ad_inner_page_stock_i_d WHERE `dt` IN ('2026-12-08', '2026-12-09') LIMIT 20001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 10000,
+      "allRowsGoal": true,
+      "mode": "raw_detail",
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 15421,
+        "engineMs": 14588,
+        "summary": {
+          "rowCount": 8458,
+          "columnCount": 16,
+          "headers": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "dt"
+          ],
+          "multisetSha256": "f0225609a70b3377c90dd677f18581c69b449193381e3813892ca0d3e1358736",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "value": 0,
+            "app_ver": 0,
+            "ad_index": 0,
+            "property2": 20,
+            "ad_pv": 0,
+            "ad_uv": 0,
+            "vip_pv": 0,
+            "vip_uv": 0,
+            "user_pv": 0,
+            "user_uv": 0,
+            "new_vip_uv": 0,
+            "new_vip_pv": 0,
+            "effective_pv": 0,
+            "effective_uv": 0,
+            "dt": 0
+          }
+        },
+        "meta": [
+          {
+            "name": "platform",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "value",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "app_ver",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_index",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "property2",
+            "type": "VARCHAR"
+          },
+          {
+            "name": "ad_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ad_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "user_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "new_vip_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_pv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "effective_uv",
+            "type": "BIGINT"
+          },
+          {
+            "name": "dt",
+            "type": "CHAR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "API-20",
+      "startedAt": "2026-12-11T12:01:44.486622+00:00",
+      "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `stat_date` FROM hive.rpt.rpt_feed_ad_video_stock WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 20001",
+      "rawBusinessRowsSaved": false,
+      "fixedSharedSnapshot": false,
+      "requestedLimit": 20000,
+      "allRowsGoal": true,
+      "mode": "raw_detail",
+      "attempt": 3,
+      "rawOracle": {
+        "status": "CAPTURED",
+        "durationMs": 5753,
+        "engineMs": 3957,
+        "summary": {
+          "rowCount": 15254,
+          "columnCount": 16,
+          "headers": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "stat_date"
+          ],
+          "multisetSha256": "579fdd3a7f4419c51c26331642380aa15bf24a027bd910f0f11b3e3870fd0fb8",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "platform": 0,
+            "value": 0,
+            "app_ver": 0,
+            "ad_index": 0,
+            "property2": 0,
+            "ad_pv": 0,
+            "ad_uv": 0,
+            "vip_pv": 0,
+            "vip_uv": 0,
+            "user_pv": 0,
+            "user_uv": 0,
+            "new_vip_uv": 0,
+            "new_vip_pv": 0,
+            "effective_pv": 0,
+            "effective_uv": 0,
+            "stat_date": 0
+          }
+        }
+      },
+      "diagnosticEvidence": "http20-diagnostic.json"
+    }
+  ],
+  "all20Captured": true,
+  "rawBusinessRowsSaved": false
+}

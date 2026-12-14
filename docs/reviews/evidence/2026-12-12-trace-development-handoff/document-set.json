@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "sourceCodeBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "files": [
+    {
+      "path": "docs/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "42e5b0b7df8ba2af3f765f9cbf08c746552165741af5c159e320a032d9f22766",
+      "targetSha256": "d82debec8873709aefccc798743066ed91a2ac31dc49d43f32f3a70a01608d12",
+      "targetBytes": 185144,
+      "fragments": [
+        {
+          "text": "- [0.43 trace 范围与并行开发安排](releases/v0.43.0-scope.md)：REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；当前活跃开发线仍为 0.42。",
+          "sha256": "ff761cb0668eb558a7a41097b1db6af5ce2c50dd31afe804889d068a743e72bc"
+        },
+        {
+          "text": "- [Trace 0.43 开发交接与验收执行计划](plans/lucy-20261212-trace-development-handoff-plan.md)：已补齐并通过独立终审，可交付开发；本批原合同/后继分界、共享DTO、水位、执行工作包、严格结果槽、基线/夹具与受控文档快照。",
+          "sha256": "19b110fb9f17406cbe286bcad3c055e09d13a7fa3a68e2c22865b1a03902a34a"
+        },
+        {
+          "text": "- [问询原文与追问采集 Spec](specs/lucy-20261209-inquiry-question-capture-spec.md)：REQ-0218，文档版 v1.4（0.43开发交接补件）。S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线；[Plan](plans/lucy-20261209-inquiry-question-capture-plan.md) · [UAT](qa/uat/suites/inquiry-question-capture/suite.md)（IQC-v043 NOT RUN）· [统筹Plan](plans/lucy-20261212-trace-development-handoff-plan.md)。",
+          "sha256": "cf6f6b96ebefd6da72415ec2f1e9af4a2c6cf982121dd282b6661cb3b6ee422f"
+        },
+        {
+          "text": "- [Lucy 输入输出完整留痕 Spec](specs/lucy-20261209-lucy-io-full-record-spec.md)：REQ-0219，文档版 v1.3.1（0.43开发交接补件）。S5（0.41 功能范围，2026-12-10，[narrow-2](qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。2026-12-12 委托人计划将未完成范围迁入 v0.43.0；既有 S5 仅覆盖 0.41 限定范围。≠ 可上线；[Plan](plans/lucy-20261209-lucy-io-full-record-plan.md) · [UAT](qa/uat/suites/lucy-io-full-record/suite.md)（IOR-v043 NOT RUN）· [统筹Plan](plans/lucy-20261212-trace-development-handoff-plan.md)。",
+          "sha256": "f0613120fda8e49ece652a858836560c391667f26c03e52ea09bd6ce5868e2ca"
+        },
+        {
+          "text": "- [访问日志问询追踪升级 Spec](specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md)：REQ-0220，文档版 v1.3.1（0.43开发交接补件）。S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线；[Plan](plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [UAT](qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)（ATU-v043 NOT RUN）· [统筹Plan](plans/lucy-20261212-trace-development-handoff-plan.md)。",
+          "sha256": "95adfd9b0ef811f83228a7f4e1cd048dbdd6ca9cfe35eada263c192899890578"
+        },
+        {
+          "text": "| [大目录冷启动、独立 `lucy_catalog` 长尾与审计追踪分片清理 Spec](specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) | REQ-0133（P0，v0.43.0 配套修复／补证）。S5.func｜保留既有收口登记；首轮 PASS WITH FINDINGS。S5 证据缺口＝Phase A 快照命中、Phase C 慢盘实时清理及管理员诊断端点；maxBytes 已复现失效，修复与补证尚未执行；既有登记不构成全合同已通过。[Spec](specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) · [Plan](plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) · [0.43 范围](releases/v0.43.0-scope.md)。 |",
+          "sha256": "a05d7550c3f9caa364465d6849d972deb387f3aac5622c7d70239059f26166af"
+        },
+        {
+          "text": "| [specs/lucy-20261116-trace-span-ledger-spec.md](specs/lucy-20261116-trace-span-ledger-spec.md) | S5｜v1.1；功能合同已收口（2026-11-22，scoped）。P1-36／REQ-030-057。Plan 见 [trace-span-ledger-plan](plans/lucy-20261116-trace-span-ledger-plan.md)；[收口记录](reviews/2026-11-22-p136-p137-s5-closure-record.md)。测试台仍 PASS WITH GAP。≠ 可上线；v0.43.0 配套 span／等价回归及 TRC-07/08/09、complete/F-02 残余复核，不扩大原 scoped 出口。[范围单](releases/v0.43.0-scope.md)。 |",
+          "sha256": "b05aab6d966b8b632a5ce8771fd1cdb2394e9efa4cad9a3bd94c4bdfd98cba88"
+        }
+      ]
+    },
+    {
+      "path": "docs/backlog/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "592da91bcc03a317f1a7cd143c8a40fc405a538acb8a5f3cb9cb83e02cc302ee",
+      "targetSha256": "57dac3e8e15ff92206cd8ea6ec487b7b5fe1ca52d8b07864f204c64225c075fb",
+      "targetBytes": 101828,
+      "fragments": [
+        {
+          "text": "| REQ-0218 | — | 需求 | P1（`v0.43.0` 核心：问询追踪） | 问询原文与追问采集（问数身份可见 `lucy_begin_question`＋主工具可选 `question`） | S4｜ | v0.43.0 | [正文](entries/REQ-0218-inquiry-question-capture.md) · [Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md)（文档版v1.4；原合同/后继分界见头部）· [Plan](../plans/lucy-20261209-inquiry-question-capture-plan.md) · [UAT](../qa/uat/suites/inquiry-question-capture/suite.md)；IQC-v043 NOT RUN，保留原阶段/历史收口与旧跑次。开发交接字段/接口、配套门、基建与Base清单见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md) · [0.43范围](../releases/v0.43.0-scope.md)。 |",
+          "sha256": "6929f2f7d5d70f75b256974678840cd4fe46f82bbc291d175dd91b8678f71826"
+        },
+        {
+          "text": "| REQ-0219 | — | 需求 | P1（0.41 功能已收口＋v1.3 超时自查已合入 0.41；剩余定版 `v0.43.0`） | Lucy 输入输出完整留痕（完整入参、全路径 SQL、输出摘要、交付终态、超时自查与不丢账） | S5｜0.41 功能范围（v1.3 增补 S3） | v0.43.0 | [正文](entries/REQ-0219-lucy-io-full-record.md) · [Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md)（文档版v1.3.1；原合同/后继分界见头部）· [Plan](../plans/lucy-20261209-lucy-io-full-record-plan.md) · [UAT](../qa/uat/suites/lucy-io-full-record/suite.md)；IOR-v043 NOT RUN，保留原阶段/历史收口与旧跑次。开发交接字段/接口、配套门、基建与Base清单见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md) · [0.43范围](../releases/v0.43.0-scope.md)。 |",
+          "sha256": "52e573b3f29e443df5525f25923f20f361b51661e45bd7c0dee0429deb21fcc7"
+        },
+        {
+          "text": "| REQ-0220 | — | 需求 | P1（`v0.43.0` 核心：问询追踪） | 访问日志问询追踪升级（接入类别、筛选计数、问询步骤时间线） | S3｜ | v0.43.0 | [正文](entries/REQ-0220-audit-inquiry-trace-upgrade.md) · [Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md)（文档版v1.3.1；原合同/后继分界见头部）· [Plan](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [UAT](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)；ATU-v043 NOT RUN，保留原阶段/历史收口与旧跑次。开发交接字段/接口、配套门、基建与Base清单见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md) · [0.43范围](../releases/v0.43.0-scope.md)。 |",
+          "sha256": "c04314dc3e50f1a1a63ca4cd6bc33884bad56f05cf175725ec813536e9fe0764"
+        },
+        {
+          "text": "| REQ-0133 | — | 需求 | P0 | 大目录冷启动、独立 `lucy_catalog` 长尾与审计追踪分片清理 | S5.func｜ | v0.43.0 | [正文](entries/REQ-0133-cold-start-catalog-tail-and-trace-purge.md) · [Spec](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) · [Plan](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) · [UAT](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md) · [收口](../reviews/2026-11-30-req0133-s5-closure-record.md)；2026-12-12 配套跟踪 maxBytes 修复、诊断端点与 Phase A/C 证据缺口；保留 Spec 阶段，历史 S5 不代替补证 · [0.43 范围](../releases/v0.43.0-scope.md) |",
+          "sha256": "a10a52a1c4963aeebb907f67e62816a243b839328a80033470969c1737e899de"
+        },
+        {
+          "text": "| REQ-030-057 | P1-36 | 需求 | P1 | 调用流水 trace 级可追溯与存档（span 模型；封存导出与对账） | S5.func｜ | v0.43.0 | [Spec](../specs/lucy-20261116-trace-span-ledger-spec.md) · [Plan](../plans/lucy-20261116-trace-span-ledger-plan.md)；2026-12-12 配套跟踪 span 关联回归及 TRC-07/08/09、complete/F-02 残余复核；不扩大既有 scoped 收口范围 · [0.43 范围](../releases/v0.43.0-scope.md) |",
+          "sha256": "5af624eea2288669bf4a7efe9bd44d5381db60660226dfa6d5a1690a2db3f2e0"
+        },
+        {
+          "text": "| 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[`docs/releases/v0.42.0-scope.md`](../releases/v0.42.0-scope.md)（上一已 tag／hotfix [`v0.41.0-scope.md`](../releases/v0.41.0-scope.md)；下一计划列车 [`v0.43.0-scope.md`](../releases/v0.43.0-scope.md)；更远预案 [`v0.45.0-scope.md`](../releases/v0.45.0-scope.md)）；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |",
+          "sha256": "50a85ae4f723e386b13de12a22cdb7e5a91a80fe89c79f0923927b15f656676f"
+        }
+      ]
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0133-cold-start-catalog-tail-and-trace-purge.md",
+      "mode": "full",
+      "baseSha256": "2dbb4bcacb38da7f829c026dff7a827c895b40163d2165dcb9e07509ce089ac0",
+      "targetSha256": "e532c61e1d0933169d35be0f01244bdae79188fe7492e089966cb913eac9ae2a",
+      "targetBytes": 4935
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0218-inquiry-question-capture.md",
+      "mode": "full",
+      "baseSha256": "920acc05457681134e0413ac3e46e50afcdfada24e53cd0e0f22b93336d2428b",
+      "targetSha256": "902f59075bb3c8442e1a3685e543d78d3099da8904463ed81a50305d582e8dcf",
+      "targetBytes": 3874
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0219-lucy-io-full-record.md",
+      "mode": "full",
+      "baseSha256": "c95a8eaefd985948cea56326c38bae53759d4b5932bea448b9b5cf54d819e547",
+      "targetSha256": "dfed8aa917763fe5d6ef3cfc4a29c244078ecf5879d529545464a4eca881fe17",
+      "targetBytes": 6456
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md",
+      "mode": "full",
+      "baseSha256": "a4ad7060b545683d8e60c0beca0ade644b19c44b5ed838f2c5e42725ea958ef3",
+      "targetSha256": "01edbe5433ea6c7b163912213d7b3a61ef79f0b5959fedeb9debdb8540cc4248",
+      "targetBytes": 3735
+    },
+    {
+      "path": "docs/governance/e2e-ledger.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "d7270cd44d0284ed1c71c9c2826d8c89b18c5d8a5539466e5a7d35d04a350cc3",
+      "targetSha256": "0c9a7e33f95f322fe49169c0c1dbca45560b704ade0562967caa70ef626f6714",
+      "targetBytes": 182398,
+      "fragments": [
+        {
+          "text": "| REQ-0218 | REQ-0218 | [Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [Plan](../plans/lucy-20261209-inquiry-question-capture-plan.md) | [UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线；本版独立槽 `IQC-v043` NOT RUN；文档版v1.4补件见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，旧收口/跑次保留，不代填0.43结果。 |",
+          "sha256": "bacd180a1dfb1d764e01e6225e612bc8d7093a97ee63d05febbdbb524df6b1fb"
+        },
+        {
+          "text": "| REQ-0219 | REQ-0219 | [Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) · [Plan](../plans/lucy-20261209-lucy-io-full-record-plan.md) | [UAT-SUITE-LUCY-IO-FULL-RECORD](../qa/uat/suites/lucy-io-full-record/suite.md) | [2026-12-10-ior-narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS** | S5（0.41 功能范围，2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](../reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。2026-12-12 委托人计划将未完成范围迁入 v0.43.0；既有 S5 仅覆盖 0.41 限定范围。≠ 可上线；本版独立槽 `IOR-v043` NOT RUN；文档版v1.3.1补件见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，旧收口/跑次保留，不代填0.43结果。 |",
+          "sha256": "441b3836add70d2d5af082b0e0fb7b817ff9961ed498b4af787317fe6684df46"
+        },
+        {
+          "text": "| REQ-0220 | REQ-0220 | [Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [Plan](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) | [UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线；本版独立槽 `ATU-v043` NOT RUN；文档版v1.3.1补件见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，旧收口/跑次保留，不代填0.43结果。 |",
+          "sha256": "84cf9892c4d0d3a3bf927724a23ff444a1759994ffc030200bd62d62dfa92416"
+        },
+        {
+          "text": "| REQ-0133 | REQ-0133 | [Spec](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) · [Plan](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) | [UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md) | [2026-11-30-kscc-cscp-first](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md) | 首轮范围和未实测项见跑次。 2026-12-12 纳入 [0.43 配套复核](../releases/v0.43.0-scope.md)：maxBytes 缺陷、管理员诊断端点与 Phase A/C 必做证据待补，既有 S5 登记不代替完整合同证据。 |",
+          "sha256": "a726f8c77e1a205c5edb3f10fb749b3057a37a7cbc70c8c7a434af75f68507a0"
+        },
+        {
+          "text": "| P1-36 | REQ-030-057 | [trace 级流水 Spec](../specs/lucy-20261116-trace-span-ledger-spec.md) | [`UAT-SUITE-TRACE-LEDGER`](../qa/uat/suites/trace-span-ledger/suite.md) | **PASS WITH GAP**（沙箱 Tier-A；TRC-07/08/09 NOT RUN） · [INDEX](../qa/uat/INDEX.md) | **S5｜v1.1；功能合同已收口（2026-11-22，scoped）**；[收口记录](../reviews/2026-11-22-p136-p137-s5-closure-record.md)。GAP-UAT-P1-36 标注残余另期。≠ 可上线 2026-12-12 纳入 [0.43 配套基线](../releases/v0.43.0-scope.md)，复核 TRC-07/08/09、complete/F-02 残余，不扩大原 scoped 出口。 |",
+          "sha256": "6ffa4866421cc9f4cf84e57dbaee8b3cfbea1e370fe8787d5e7bc2b85dd2fa4a"
+        }
+      ]
+    },
+    {
+      "path": "docs/governance/test-layers-and-release-gates.md",
+      "mode": "controlled-section",
+      "baseSha256": "ddca82b16b43559534ba3eda8540111aefed9c8cc62c4894a2a11e41a1a5e6d0",
+      "targetSha256": "b4576f4bb35ad0ff5ca483593684bc6340b22dcbcfc4f2bbcbe33b2f46d8e7ca",
+      "targetBytes": 47306,
+      "fragments": [
+        {
+          "text": "### 2.2 Trace 0.43 待交付入口（2026-12-12，仅开发合同）\n\n以下入口尚未实现本版profile/能力，**不属于上方Current Commands，也未进入CI**。当前登记只满足命令发现与开发交接；源码/精确case集合/隔离基建/授权/独立oracle与退出码就绪后才能执行，缺一退出2。开发时将必要工具回归登记root-test-registry，不能先注册一个可空跑的PASS入口。\n\n| 拟交付命令 | 层级 / 责任 | 交付与失败规则 |\n|---|---|---|\n| `node scripts/uat/iqc-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` | 隔离UAT基建；IQC | [fixtures](../qa/uat/suites/inquiry-question-capture/fixtures.md)；check只读，其他动作绑定本run隔离项目/卷。文件未交付不能当现有工具 |\n| `node scripts/uat/iqc-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 纯MCP/真实宿主；IQC | 精确R0/01–12；0=所选必做全PASS，1=FAIL，2=缺前置/BLOCKED/SKIPPED/集合不全；宿主另由iqc-host-capture.mjs采真实日志 |\n| `node scripts/uat/ior-v043-runner.mjs prepare-baseline/check/run --profile v043 --manifest <file> --case all --strict --out <dir>` | 纯MCP/API/数据库独立oracle；IOR | 旧runner保持历史矩阵；本wrapper待开发，精确R0/01–22、独立IOR-v043槽，12不得沿历史恒SKIP；[执行合同](../qa/uat/suites/lucy-io-full-record/fixtures-ior.md) |\n| `node scripts/uat/atu-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/atu-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 真实前台WebUI+API+并行合法MCP；ATU | 入口待实现；[suite](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)精确R0/01–13+ATU-D/ATU-E（E1–E20汇总）；页面与API分列计时，fixture预写清单不从被测筛选生成 |\n\n本版CSCP/TRC门见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，复用其原测试入口和失败纪律；文档可交付开发不代表测试工具、基建、产品UAT或发布已通过。",
+          "sha256": "28e265d85be2fa8648c9ef2873fd66a8a29a992e5802c5a93e37c6cabef0d7de"
+        }
+      ]
+    },
+    {
+      "path": "docs/plans/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "5e41e28376745e584210b9f48de2e91cd7377ebf18beb695400c4a1e744d1b00",
+      "targetSha256": "db80ed54d435e0af20468d368c34400b6d3f33ddfe10a89d6bb30e8299d63bd0",
+      "targetBytes": 149802,
+      "fragments": [
+        {
+          "text": "| [Trace 0.43 开发交接与验收执行计划](lucy-20261212-trace-development-handoff-plan.md) | 批次实施Plan v1.0，文档已补齐并通过独立终审，可交付开发；五个需求原阶段/运行授权与历史证据保留。冻结SC/DTO/水位、严格profile、基建和Base、owner、配套gate及文档快照；实际实现/UAT未执行。 |",
+          "sha256": "deac7c47231c38b4a75db29c9a834087c612f178dce938ce12a5e1b95df4f569"
+        },
+        {
+          "text": "| [问询原文与追问采集 Plan](lucy-20261209-inquiry-question-capture-plan.md) | REQ-0218，文档版 v1.4（0.43开发交接补件）。S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线；[Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [UAT](../qa/uat/suites/inquiry-question-capture/suite.md)（IQC-v043 NOT RUN）· [统筹Plan](lucy-20261212-trace-development-handoff-plan.md)。 |",
+          "sha256": "942ec89db64cb4130680b86ec633bdda35808491055b482c4d21a6b5b2b40eeb"
+        },
+        {
+          "text": "| [Lucy 输入输出完整留痕 Plan](lucy-20261209-lucy-io-full-record-plan.md) | REQ-0219，文档版 v1.3.1（0.43开发交接补件）。S5（0.41 功能范围，2026-12-10，[narrow-2](../qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) **PASS WITH FINDINGS**，[收口记录](../reviews/2026-12-10-req0219-s5-closure.md)）＋ v1.3 超时自查与上游缺证回退（含 O6）已于 2026-12-11 终稿确权并授权合入 `lucy-v0.41`（SC-13–SC-22 隔离 UAT 待跑）。2026-12-12 委托人计划将未完成范围迁入 v0.43.0；既有 S5 仅覆盖 0.41 限定范围。≠ 可上线；[Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) · [UAT](../qa/uat/suites/lucy-io-full-record/suite.md)（IOR-v043 NOT RUN）· [统筹Plan](lucy-20261212-trace-development-handoff-plan.md)。 |",
+          "sha256": "6aafa757efa744a19fbb0bffb8e0e3de48ee6e4d3173f3c523c1e03020aae47c"
+        },
+        {
+          "text": "| [访问日志问询追踪升级 Plan](lucy-20261209-audit-inquiry-trace-upgrade-plan.md) | REQ-0220，文档版 v1.3.1（0.43开发交接补件）。S3｜v1.2 原合同终稿已确权；开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）。2026-12-12 委托人计划迁入 v0.43.0，并授权 v1.3.1 文档补齐共享 DTO、水位与验收；本次补件仅文档授权，未实现、未执行 UAT，不扩大原开发授权。导航提案仍须另确认；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线；[Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [UAT](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)（ATU-v043 NOT RUN）· [统筹Plan](lucy-20261212-trace-development-handoff-plan.md)。 |",
+          "sha256": "dd1541852465324ecf7372e7d8c4e01904c0902be4fd0936bcae2e465584a32a"
+        },
+        {
+          "text": "| [大目录冷启动、独立 `lucy_catalog` 长尾与审计追踪分片清理 Plan](lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) | REQ-0133（P0，v0.43.0 配套修复／补证）。S5.func｜保留既有收口登记；首轮 PASS WITH FINDINGS。S5 证据缺口＝Phase A 快照命中、Phase C 慢盘实时清理及管理员诊断端点；maxBytes 已复现失效，修复与补证尚未执行；既有登记不构成全合同已通过。[Spec](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) · [Plan](lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) · [0.43 范围](../releases/v0.43.0-scope.md)。 |",
+          "sha256": "92ccfc9139c139b72f41948f693e6819619c53f47ae2f1abfc0d1a73466da908"
+        },
+        {
+          "text": "| [lucy-20261116-trace-span-ledger-plan.md](lucy-20261116-trace-span-ledger-plan.md) | S5｜v1.1；功能合同已收口（2026-11-22，scoped）。P1-36／REQ-030-057。Spec 见 [trace-span-ledger-spec](../specs/lucy-20261116-trace-span-ledger-spec.md)；[收口记录](../reviews/2026-11-22-p136-p137-s5-closure-record.md)。测试台仍 PASS WITH GAP。≠ 可上线；v0.43.0 配套 span／等价回归及 TRC-07/08/09、complete/F-02 残余复核，不扩大原 scoped 出口。[范围单](../releases/v0.43.0-scope.md)。 |",
+          "sha256": "b6c98e16a0a2c6286c3cee8907e8515fb9bcb65b41cbfac02dea0119897cf420"
+        }
+      ]
+    },
+    {
+      "path": "docs/plans/lucy-20261116-trace-span-ledger-plan.md",
+      "mode": "full",
+      "baseSha256": "56aa54032095109010b78f42953c020e7582cd7945cdd2b2562eb68a64908055",
+      "targetSha256": "7ac223ba18aaf9408130dea332e298e115bbe3722103044e896d5ec994e3c58a",
+      "targetBytes": 13995
+    },
+    {
+      "path": "docs/plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md",
+      "mode": "full",
+      "baseSha256": "7160aec7bbc1dfbb52df851d0022d6813558d46cec8dea4d92366a5ae7dc9df5",
+      "targetSha256": "2aee049cfd0ed14370a3ddb127c238775fd099fade726533c3e263a52630bc64",
+      "targetBytes": 11510
+    },
+    {
+      "path": "docs/plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md",
+      "mode": "full",
+      "baseSha256": "9fffc12213d8c180210a88ef598a7831714aa9b8804a7eae37b70e334ad97cca",
+      "targetSha256": "9ebcf8926c4cf7634a412f22f2fde34b604a47c3d74e4f36d62e890f01a4bd48",
+      "targetBytes": 19880
+    },
+    {
+      "path": "docs/plans/lucy-20261209-inquiry-question-capture-plan.md",
+      "mode": "full",
+      "baseSha256": "d552414c9d2cbac4b18bcada83a45c411792bb829aa06e1a307dc003b4dc87c7",
+      "targetSha256": "1696486d180db0c5315a832dfdbed045d867e5b93e730e7e402b82299d38a9c3",
+      "targetBytes": 15844
+    },
+    {
+      "path": "docs/plans/lucy-20261209-lucy-io-full-record-plan.md",
+      "mode": "full",
+      "baseSha256": "e16caa247bac47af1b399da1412c79bbf9dcea9a964496c4090c8721a8e52464",
+      "targetSha256": "05cbde14756b9c2cbb4fd0798a108035ba9acf6d629f82915d77dd194bcd5871",
+      "targetBytes": 24177
+    },
+    {
+      "path": "docs/plans/lucy-20261212-trace-development-handoff-plan.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "8828f4d7d2b585af01d8252407753599307248a0c368cd4538f11ad0abfab31b",
+      "targetBytes": 17916
+    },
+    {
+      "path": "docs/qa/uat/INDEX.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "82858e65c156844e5bba91302e5e923bf69363150b9d82dac7dc6de1994a1c1f",
+      "targetSha256": "55795e14c697ac1da91cec528071162c64271f53ca4aae90eefdf53a76a45cad",
+      "targetBytes": 116635,
+      "fragments": [
+        {
+          "text": "| `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` | **REQ-0218** | [suites/inquiry-question-capture](suites/inquiry-question-capture/suite.md) | 隔离本机 Docker（独立 compose 项目与卷）；真实纯 MCP＋本机真实宿主；挂 UAT-MIP 对比 | — | **NOT RUN**（IQC-v043，文档版v1.4开发补件；同候选原合同必做及配套门尚未执行）。阶段与原运行授权不变；后继0.45草案不进入本版。新runner/故障点为待交付，不能用旧单测或历史子集代填本槽。 |",
+          "sha256": "be054b2e343ecd2a1896475f9f93092481e82d314ec6c757632c314dd3319239"
+        },
+        {
+          "text": "| `UAT-SUITE-LUCY-IO-FULL-RECORD` | **REQ-0219** | [suites/lucy-io-full-record](suites/lucy-io-full-record/suite.md) | 隔离本机 Docker（独立 compose 项目与卷，故障注入、时间列回填）；真实纯 MCP；挂 UAT-MIP 对比 | [2026-12-10-ior-narrow-2](suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md) | **NOT RUN**（IOR-v043，文档版v1.3.1开发补件；同候选原合同必做及配套门尚未执行）。历史0.41限定范围 **PASS WITH FINDINGS**（narrow-2，原S5有效，不代表本槽通过）；阶段与原运行授权不变；后继0.45草案不进入本版。新runner/故障点为待交付，不能用旧单测或历史子集代填本槽。 |",
+          "sha256": "c402c51c4c67e4a28be5e2fdba9f862c215ea5469e7e00f87de09ab27e5c73c7"
+        },
+        {
+          "text": "| `UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE` | **REQ-0220** | [suites/audit-inquiry-trace-upgrade](suites/audit-inquiry-trace-upgrade/suite.md) | 本机 Docker 规模档（与 UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE 同条件，故障点只在隔离栈）；前台 Chrome 1920×1080（浏览器与 API 分列计时）；并行纯 MCP | — | **NOT RUN**（ATU-v043，文档版v1.3.1开发补件；同候选原合同必做及配套门尚未执行）。阶段与原运行授权不变；后继0.45草案不进入本版。新runner/故障点为待交付，不能用旧单测或历史子集代填本槽。 |",
+          "sha256": "b6f9842afb558c00ecb0eea18305b6fdd00fc39dcfd7de5d49553ea716c8599b"
+        },
+        {
+          "text": "| `UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE` | **REQ-0133** | [suites/cold-start-catalog-trace-purge](suites/cold-start-catalog-trace-purge/suite.md) | 隔离 Docker **target-3m**（≥3,200 启用表 / 200 RLS / 500 Agent）＋≥55 万追踪行＋blkio 慢盘＋`2C/4Gi`＋Public MCP＋哨兵 | [2026-11-30-kscc-cscp-first](suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md) | **NOT RUN**（CSCP-v043：G-043-CSCP-C，CSCP-BYTES/EVICT三入口+CSCP03/04/05尚未执行）。历史首轮 **PASS WITH FINDINGS** 保留；Phase A仅复核留痕，历史S5证据缺口未被本版登记消除。 |",
+          "sha256": "c81b72dc1a20e07fca6a9deeacf761a05e242588294e5b434554dd3fc04bdef7"
+        },
+        {
+          "text": "| `UAT-SUITE-TRACE-LEDGER` | **P1-36**／REQ-030-057（调用流水 trace 级可追溯与存档） | [suites/trace-span-ledger](suites/trace-span-ledger/suite.md) | 宽目录沙箱 `lucy-uat-wide`（独立容器／volume／库）＋ demo 只读取数 + 审计库 | [2026-11-17-claude-wide-sandbox-tierA](suites/trace-span-ledger/runs/2026-11-17-claude-wide-sandbox-tierA.md) | **NOT RUN**（TRC-v043：本版REG/PRIVACY/PERF/COMPLETE门尚未执行）。历史Tier-A **PASS WITH GAP**及scoped S5保留；TRC07/08/09与complete/F02按现合同和A1映射复核，不能用本版局部门推定整套PASS。 |",
+          "sha256": "c48e6e0964e8e78415615a5c8b5c532a5db293b8dc8dbd6ba89d78eb957bb617"
+        }
+      ]
+    },
+    {
+      "path": "docs/qa/uat/suites/audit-inquiry-trace-upgrade/suite.md",
+      "mode": "full",
+      "baseSha256": "8468721b3444ae62c78b989193d7eb742b245d143ad7fb9566f5e771100b93b9",
+      "targetSha256": "69c3e3f534789727096f75f6da3d78bc3751692bbeba13e4b02b3f86e4227d04",
+      "targetBytes": 28355
+    },
+    {
+      "path": "docs/qa/uat/suites/cold-start-catalog-trace-purge/cases.md",
+      "mode": "full",
+      "baseSha256": "503c5eae3bd64050cfbce5335ac565a6d863c090c514f8bb68082b674f6b9da4",
+      "targetSha256": "a88cc37987656a4b5a5dc1caa00f6be2592ea1dd25fa43ffa0c175aa1413110b",
+      "targetBytes": 7645
+    },
+    {
+      "path": "docs/qa/uat/suites/cold-start-catalog-trace-purge/suite.md",
+      "mode": "full",
+      "baseSha256": "2f9574294c39f67d5eecc124d0f6c62a4b85ab09c029c547f01f8a73b18a21fc",
+      "targetSha256": "d7d5e7ae317225fae99b33865817068f5addba3f6f4b61c22d8e7ea9a49e6e3f",
+      "targetBytes": 5707
+    },
+    {
+      "path": "docs/qa/uat/suites/inquiry-question-capture/fixtures.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "5825b03a66aeed736c6d7124e35daf5fb7737f4656dd66151c5e45f599efa624",
+      "targetBytes": 11240
+    },
+    {
+      "path": "docs/qa/uat/suites/inquiry-question-capture/suite.md",
+      "mode": "full",
+      "baseSha256": "f9b8872555774184378b454d61c40bb0c5565857a11a5d3fc7b8d43d52c65dbe",
+      "targetSha256": "f7e77da15f84551208ecd8d52f9294819a5a1a0c3aef7251a67fa9ca7859319c",
+      "targetBytes": 14330
+    },
+    {
+      "path": "docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md",
+      "mode": "full",
+      "baseSha256": "abbaf34872b5efc773772039c174922e15c5dd3c58b4087f6a89e42dd22b1f46",
+      "targetSha256": "7bbfedd97b9696a0467078b7aae9b80f1911b8312078ddd21e89ad27a3e73780",
+      "targetBytes": 44032
+    },
+    {
+      "path": "docs/qa/uat/suites/lucy-io-full-record/suite.md",
+      "mode": "full",
+      "baseSha256": "5f48e5193e48067d072b81295fd5fd489ed21b4459f2551118cbe3ee31ee2785",
+      "targetSha256": "7ce9cce9363da050202e72a72c035aed2ee479fb09a0e620ab2cc040b2333220",
+      "targetBytes": 24816
+    },
+    {
+      "path": "docs/qa/uat/suites/trace-span-ledger/cases.md",
+      "mode": "full",
+      "baseSha256": "b1315ce829c0400bbbebef5cb1f155be9191cc9d6f370df341e8d5fbe2a5f8da",
+      "targetSha256": "c57b64da7126f8b052dfe31ab64fb6ce7a029bc01536db6c71dec7e1bf63a2d8",
+      "targetBytes": 21677
+    },
+    {
+      "path": "docs/qa/uat/suites/trace-span-ledger/fixtures.md",
+      "mode": "full",
+      "baseSha256": "530e44224f9576aa3fc9b7e1ab9279bcd7665e420429f4c476750c1453daf2b5",
+      "targetSha256": "d003a5ef792dbbfa9922411ac07b2c6c61e518d270f66001c42aed2e89a367d4",
+      "targetBytes": 7224
+    },
+    {
+      "path": "docs/qa/uat/suites/trace-span-ledger/suite.md",
+      "mode": "full",
+      "baseSha256": "1c3793d2a77bf4c6f4ab6537ea9f3bf74dd5ae9cb55e648caa5e62b9957d7adb",
+      "targetSha256": "2f552bf470c6428c548a29f5e5a70625528ca0157092b5d42bee0d60a8ca4844",
+      "targetBytes": 6905
+    },
+    {
+      "path": "docs/releases/README.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "d5bcf4974e64820c34a821517cedebc0d199c063bed0fe7ba379372547a446c9",
+      "targetSha256": "925c7b770ce09fa0e4031ea91391adf622b873fb48248a068f104414d36af045",
+      "targetBytes": 12644,
+      "fragments": [
+        {
+          "text": "- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；已登记与 0.42 的并行安排，尚未创建 0.43 分支或制品台账。",
+          "sha256": "203f63112e2a7c1c409451eb3f34220c06ddddaaf87d2bdc2974c2568132c412"
+        }
+      ]
+    },
+    {
+      "path": "docs/releases/v0.42.0-scope.md",
+      "mode": "controlled-fragments",
+      "baseSha256": "80a1a4bdc4f892c1f20d50a764b2e45eac86ee2108fa8cb054bad9adbcfd6e67",
+      "targetSha256": "49a26aa5a0e184f229242d29731d8989ae82692230a3a4c57d163e041069e4a9",
+      "targetBytes": 12655,
+      "fragments": [
+        {
+          "text": "| 关联制品 | 机器制品台账：[v0.42.0.json](v0.42.0.json)（`commit=PENDING`） · 需求台 SOT：[常青需求池](../backlog/README.md) · 上一已 tag／hotfix 线：[v0.41.1-scope.md](v0.41.1-scope.md) · 下一计划列车：[v0.43.0-scope.md](v0.43.0-scope.md) · 远期预案：[v0.45.0-scope.md](v0.45.0-scope.md) |",
+          "sha256": "40558c99b361abb60219f847f66e7a54282b5e24da8b59799ee75b6ac3e38a93"
+        },
+        {
+          "text": "  - trace 主套件 `REQ-0218`／`REQ-0219` 未完成范围／`REQ-0220`——2026-12-12 委托人明确计划随 [0.43](v0.43.0-scope.md) 完成，替代此前 REQ-0218 的 0.42 验收合流建议。已有实现由当前基线继承，不为迁车强行剥离，也不据代码存在主张完整合同已随 0.42 交付。",
+          "sha256": "a4c298b3fb08430e6e3587dbcb288ca8c17f1aa05b1dcc20dd9f1a9b3fb35dc9"
+        },
+        {
+          "text": "- v0.7（2026-12-12）：委托人将 trace 本批目标定为 0.43，移出 REQ-0218 的 0.42 验收合流建议；保留已继承代码与本列车其他未完成范围，新增 [0.43 并行安排](v0.43.0-scope.md)。",
+          "sha256": "5b71c2da9f9b14f830c1cd82f08b4bfd58b63be74746a6a0ce56df7e8ba7f082"
+        }
+      ]
+    },
+    {
+      "path": "docs/releases/v0.43.0-scope.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "6815bf0aacb44678cf6ae202f39dcb6c1de3091acb89b07f97521b8ea5e384ac",
+      "targetBytes": 14123
+    },
+    {
+      "path": "docs/releases/v0.45.0-scope.md",
+      "mode": "full",
+      "baseSha256": "211b40598e89db74788758d25050c4245fc0e48b23b9f5795aecfa9551dca9d9",
+      "targetSha256": "8476da74f63fbfda348788f21e0ae0a8fa538a31236a6d500db4f88bfae4f00c",
+      "targetBytes": 7768
+    },
+    {
+      "path": "docs/reviews/2026-12-12-trace-development-handoff-review.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "d1c06273adeb6e102907f96a660ba2260dcb092a749accb6d679eb5de31893ef",
+      "targetBytes": 5072
+    },
+    {
+      "path": "docs/reviews/2026-12-12-trace-spec-worktree-audit.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "e68963d8a427dca08e084fa6e6a9006e51b20c3a8dd34a9b4c0a801b07988fb3",
+      "targetBytes": 12437
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/README.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "8664a75de637d271d36c7929f31e6aeeda562abc53be5fa33aa126f377d8bff5",
+      "targetBytes": 2673
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/codex-final-review.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "d704947902e2b943e0f9273b029fd79bf7b72df5b75b34ff3bb8644af951e0d4",
+      "targetBytes": 883
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/codex-review-round1.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "4e03566d1320de771f0524a7417c8977beceee2502e5358c9df85f09f876ddeb",
+      "targetBytes": 1904
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/codex-review-round2.md",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "be4d9241785779eec9e10e669873bde7eed31631f1d413dd916475737759f849",
+      "targetBytes": 738
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/static-gates.json",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "d123bd411a2ac62487b8a16c1abddfb3206e60e46583d23c8f80559c46b151e6",
+      "targetBytes": 8051
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-development-handoff/worktree-audit.json",
+      "mode": "full",
+      "baseSha256": null,
+      "targetSha256": "342379f22bd3ef611af5cb9864cce2b9f06d30e12bffd095100b1bb6111259ce",
+      "targetBytes": 2278
+    },
+    {
+      "path": "docs/specs/lucy-20261116-trace-span-ledger-spec.md",
+      "mode": "full",
+      "baseSha256": "4185cd3b5ac9df0ddbeffd3e9f135b4f7ff0259033324ba171e1f4b32cb4bb54",
+      "targetSha256": "ef165882747bb2c95328e6fcbd960b4ecaef321684a01717533eab1b5af151ed",
+      "targetBytes": 59570
+    },
+    {
+      "path": "docs/specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md",
+      "mode": "full",
+      "baseSha256": "ff20a3db842c6eb6c9d801803cb2a8b76cb343d651db99d1a2d8278e6e407816",
+      "targetSha256": "33e2791e8317bee9dfad4ac1708e89c9c50d807a8b6a7939f97e8ea3dc0df397",
+      "targetBytes": 24130
+    },
+    {
+      "path": "docs/specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md",
+      "mode": "full",
+      "baseSha256": "b4ef05108d7cbaf4391ef6ae5c5fa519bf471b4ca0aa480d0b32bdd6affa301f",
+      "targetSha256": "6250a3479f654f7035178f734a15f07d2dbe731ef52c1bcead5e5142038f499c",
+      "targetBytes": 81691
+    },
+    {
+      "path": "docs/specs/lucy-20261209-inquiry-question-capture-spec.md",
+      "mode": "full",
+      "baseSha256": "ffe1008c382cfbbb71fc5c1a4130110f6dbca02b0ff1ede44885f454f33c501e",
+      "targetSha256": "d19530f53768676f7393c1c8d4a24b242c952532eb86775f7f2e64494e439650",
+      "targetBytes": 50638
+    },
+    {
+      "path": "docs/specs/lucy-20261209-lucy-io-full-record-spec.md",
+      "mode": "full",
+      "baseSha256": "dcc900c8e6062563d279db6cf69778392e5e6b31aee458375f1d7e1f3a5384ae",
+      "targetSha256": "721891c4f0a5ba2218372ef03e426099c2e5c3d1f23d44e8afe84bf371e2a7b8",
+      "targetBytes": 99619
+    }
+  ],
+  "documentSetDigest": "8233b606b22e05866699bcca9dfa04b2877e93b06ae55b94371a5a07e2f2ed36",
+  "patchSha256": "d0d76df3fcf037c14ac4b5ed36d3851dc592237bc45b84b3f3d9f67498662d0a",
+  "scope": "Trace 0.43 development documents only; no runtime code, no UAT results",
+  "excluded": "manifest/patch/apply-verification/isolated-check to avoid self reference; active non-trace shared rows excluded"
+}

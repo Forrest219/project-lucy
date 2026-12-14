@@ -7,7 +7,9 @@
 | 类型 | 事故修复 |
 | 优先级 | P0（建议，不入既有核心分母） |
 | 目标版本 | `v0.45.0` |
-| 授权边界 | v1.0 终稿已确权。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。阶段以 Spec 头部为准（S4）。实现已落地，待验收。UAT FAIL（[awl-r2](../../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md)）。2026-12-10 委托人批准改挂 `v0.45.0`，与 `REQ-0171` Wave 4a 余量同车；171-F 不提前于默认 WAL 验收。≠ 功能合同收口；≠ 可上线。 |
+| 既往授权与早期跑次 | S4｜v1.2.1 实现窄修已落地（2026-12-12；开发授权已获得）：监督器探针完成时刻、启动剩余预算、恢复状态落盘及故障退出退避／熔断已修。10 个 Go 回归（含子用例 14 项）通过，全套仅保留与基线相同的 macOS TestThreeChildBringUp 失败，Linux/amd64 测试包交叉编译通过。2026-12-13 12:00 起与 REQ-0202 同栈串行执行：`AWL-R0` 基线 PASS；原跑 HWS-01 触发控制面 `rss-replace` 与 admission pause 后，`AWL-01`–`09` **NOT RUN**、`AWL-10B` **BLOCKED**、`AWL-11` **NOT RUN**；委托人「豁免豁免」后诊断重跑完成 HWS-01 保存窗（PASS WITH WAIVER＋post-save `event_loop_max=1270.874ms` FINDING），AWL 写矩阵仍未进入。[原跑次](../../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-combined-hws-awl.md) · [豁免跑次](../../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-waiver-diagnostic.md)。awl-r2 历史 FAIL 与 171-F 联判顺序保留，不主张规模稳定性已修或功能收口。 目标版本仍为 `v0.45.0`，与 REQ-0171 Wave 4a 同车；2026-12-12 后续获本轮实现窄修、独立代码 CR 与本地回归授权，不做镜像验证；WAL 切源与守卫 v2 的既有独立边界保留。 |
+
+> 2026-12-14 委托人授权按代码与既有跑次修订验收分层和证据复用规则。仅文档，不重建 Docker、不复跑 UAT。S4｜v1.3（2026-12-14 文档复评）。AWL-07 撤权三态、08 加表反馈已有分项证据，10B／C BLOCKED，10D 有缺口，11 条件未触发。整套 FAIL，171-F 顺序不变。
 
 ## 来源与背景
 

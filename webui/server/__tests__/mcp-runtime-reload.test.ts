@@ -616,6 +616,72 @@ describe("Spec 191 — execution runtime reload controller", () => {
     const admitted = work.admitMcpProcessWork(new EventEmitter() as ServerResponse);
     expect(admitted.ok).toBe(true);
   });
+
+  it("REQ-0235 D1: 校验通过且回执带 actualDigest 时同步 ops-evidence 摘要戳并清除内存标记；写戳失败不阻断", async () => {
+    await writeCapability();
+    await startUpstream(["zijin"]);
+    const readiness = await import("../ops-evidence/readiness.js");
+    const { reloadExecutionRuntime } = await import("../admin/mcp-runtime-reload");
+
+    readiness.recordOpsEvidenceEnsureState({ connectionWrite: "inserted", readiness: "reload_required" });
+    const pending = reloadExecutionRuntime({ projectRoot, connectionId: "zijin" });
+    const request = await consumeRequest();
+    const digest = await digestOfKtxYaml();
+    await writeReceipt(request.requestId, "succeeded", { actualDigest: digest });
+
+    const result = await pending;
+    expect(result.reloadStatus).toBe("succeeded");
+    expect(result.configVerification).toBe("verified");
+    expect(await readiness.readOpsEvidenceDigestStamp(projectRoot)).toBe(digest);
+
+    // 写戳路径不可写（EISDIR）时，重载仍成功且仅记告警
+    await rm(readiness.opsEvidenceDigestStampPath(projectRoot), { force: true });
+    await mkdir(readiness.opsEvidenceDigestStampPath(projectRoot), { recursive: true });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const pending2 = reloadExecutionRuntime({ projectRoot, connectionId: "zijin" });
+      const request2 = await consumeRequest();
+      await writeReceipt(request2.requestId, "succeeded", { actualDigest: digest });
+      const result2 = await pending2;
+      expect(result2.reloadStatus).toBe("succeeded");
+      expect(result2.configVerification).toBe("verified");
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("[mcp-runtime-reload] failed to acknowledge ops-evidence reload:"),
+        expect.any(String)
+      );
+    } finally {
+      warnSpy.mockRestore();
+      readiness.resetOpsEvidenceEnsureState();
+    }
+  });
+
+  it("REQ-0235 D1: 校验未通过或回执缺少 actualDigest 时绝不写 ops-evidence 摘要戳", async () => {
+    await writeCapability();
+    await startUpstream(["legacy-db"]);
+    const readiness = await import("../ops-evidence/readiness.js");
+    const { reloadExecutionRuntime } = await import("../admin/mcp-runtime-reload");
+
+    // 1) verification.state === "failed" → 不写戳
+    const pendingFailed = reloadExecutionRuntime({ projectRoot, connectionId: "zijin" });
+    const req1 = await consumeRequest();
+    await writeReceipt(req1.requestId, "succeeded");
+    const res1 = await pendingFailed;
+    expect(res1.reloadStatus).toBe("succeeded");
+    expect(res1.configVerification).toBe("failed");
+    expect(await readiness.readOpsEvidenceDigestStamp(projectRoot)).toBeNull();
+
+    // 2) verification.state === "verified" 但 receipt.actualDigest 为空字符串（严禁退回 requestedDigest）→ 不写戳
+    await new Promise<void>((resolve, reject) => upstream!.close((err) => (err ? reject(err) : resolve())));
+    upstream = undefined;
+    await startUpstream(["zijin"]);
+    const pendingEmpty = reloadExecutionRuntime({ projectRoot, connectionId: "zijin" });
+    const req2 = await consumeRequest();
+    await writeReceipt(req2.requestId, "succeeded", { actualDigest: "" });
+    const res2 = await pendingEmpty;
+    expect(res2.reloadStatus).toBe("succeeded");
+    expect(res2.configVerification).toBe("verified");
+    expect(await readiness.readOpsEvidenceDigestStamp(projectRoot)).toBeNull();
+  });
 });
 
 describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {

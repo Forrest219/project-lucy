@@ -42,6 +42,7 @@ const PublishHistoryRoute = lazyRoute(() => import("../pages/publish/PublishHist
 const TableEditorRoute = lazyRoute(() => import("../pages/TableEditor"), "TableEditor");
 const WikiEditorRoute = lazyRoute(() => import("../pages/WikiEditor"), "WikiEditor");
 const SkillListRoute = lazyRoute(() => import("../pages/skills/SkillList"), "SkillList");
+const MetricsRoute = lazyRoute(() => import("../pages/Metrics"), "Metrics");
 const AgentListRoute = lazyRoute(() => import("../pages/admin/AgentList"), "AgentList");
 const AgentDetailRoute = lazyRoute(() => import("../pages/admin/AgentDetail"), "AgentDetail");
 const TokensRoute = lazyRoute(() => import("../pages/admin/Tokens"), "Tokens");
@@ -88,6 +89,7 @@ const {
   TableEditor,
   WikiEditor,
   SkillList,
+  Metrics,
   AgentList,
   AgentDetail,
   Tokens,
@@ -130,6 +132,7 @@ const {
   TableEditor: TableEditorRoute.Component,
   WikiEditor: WikiEditorRoute.Component,
   SkillList: SkillListRoute.Component,
+  Metrics: MetricsRoute.Component,
   AgentList: AgentListRoute.Component,
   AgentDetail: AgentDetailRoute.Component,
   Tokens: TokensRoute.Component,
@@ -190,7 +193,8 @@ const ROUTE_PRELOADS: Array<{ match: (path: string) => boolean; route: LazyRoute
   { match: (p) => p === "/help" || p.startsWith("/help/"), route: HelpCenterRoute },
   { match: (p) => p === "/ops/calls", route: CallMonitorRoute },
   { match: (p) => p === "/wiki", route: WikiEditorRoute },
-  { match: (p) => p === "/skills", route: SkillListRoute }
+  { match: (p) => p === "/skills", route: SkillListRoute },
+  { match: (p) => p === "/metrics" || p.startsWith("/metrics/"), route: MetricsRoute }
 ];
 
 function preloadRouteChunk(pathname: string): void {
@@ -576,6 +580,7 @@ export function AppFrame() {
             <Route path="/review" element={<Navigate to="/publish/workbench" replace />} />
             <Route path="/wiki" element={<WikiEditor />} />
             <Route path="/skills" element={<SkillList />} />
+            <Route path="/metrics" element={<Metrics />} />
             <Route path="/admin/usage" element={<GovernanceOverview />} />
             <Route path="/admin/ops-steps" element={<OpsSteps />} />
             <Route path="/admin/governance" element={<Navigate to="/admin/usage" replace />} />

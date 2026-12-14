@@ -1,0 +1,102 @@
+{
+  "at": "2026-12-12T03:53:45.599Z",
+  "case": "UAT-MCAT-18",
+  "candidate": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "minimumSufficientProfile": "scale local metric/source metadata arm",
+  "target": {
+    "metrics": 500,
+    "semanticSources": 2000
+  },
+  "branches": {
+    "cold": {
+      "planned": 20,
+      "attempts": 20,
+      "valid": 20,
+      "failed": 0,
+      "p95ServerTotalMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 847.5,
+        "unbounded": false
+      },
+      "p95ApiRttMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 857.4190830000007,
+        "unbounded": false
+      },
+      "p95ConcurrentLegalRttMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 27.592542000013054,
+        "unbounded": false
+      },
+      "budgetMs": 150,
+      "verdict": "FAIL"
+    },
+    "warm": {
+      "planned": 20,
+      "attempts": 20,
+      "valid": 20,
+      "failed": 0,
+      "p95ServerTotalMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 63.2,
+        "unbounded": false
+      },
+      "p95ApiRttMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 69.72933399997419,
+        "unbounded": false
+      },
+      "p95ConcurrentLegalRttMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 20.568540999956895,
+        "unbounded": false
+      },
+      "budgetMs": 150,
+      "verdict": "PASS"
+    },
+    "invalidate": {
+      "planned": 20,
+      "attempts": 20,
+      "valid": 20,
+      "failed": 0,
+      "p95ServerTotalMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 308.5,
+        "unbounded": false
+      },
+      "p95ApiRttMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 312.33212500001537,
+        "unbounded": false
+      },
+      "p95ConcurrentLegalRttMs": {
+        "n": 20,
+        "rank": 19,
+        "value": 6.623707999999169,
+        "unbounded": false
+      },
+      "budgetMs": 150,
+      "verdict": "FAIL"
+    }
+  },
+  "timerBoundary": "Server-Timing total: onRequest to onSend incl. authentication/route; conservative upper bound for check computation. RTT includes transfer. Neither is a WebUI measurement.",
+  "coldBoundary": "Fresh Lucy service process / empty process-resident metric health cache, actual Compose restart per attempt. OS page cache and durable compiled-manifest cache remain; startup background reads may warm shared YAML cache. No claim of OS/durable-store coldness.",
+  "eventLoopBoundary": "Actual /api/health 60s cumulative eventLoop snapshot before and >=1.05s after plus concurrent authenticated /api/auth/me RTT; not an isolated event-loop attribution or unspecified numeric PASS threshold.",
+  "exclusions": [
+    "Not full global scale-baseline PASS (Agent/roles/wiki/skill/audit/wide table dimensions untested)",
+    "Not MCP inquiry performance / UAT-MIP",
+    "Not WebUI PASS",
+    "Not canonical Spec01 YAML compatibility (known contract FAIL retained)"
+  ],
+  "raw": "/Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/evidence/perf-samples.jsonl",
+  "credentialsIncluded": false,
+  "verdict": "FAIL"
+}

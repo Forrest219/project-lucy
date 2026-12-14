@@ -1,0 +1,24 @@
+{
+  "scope": "Fixture and runner preparation attempts, not product UAT verdicts",
+  "attempts": [
+    {
+      "step": "Same-schema connection alias dry-run",
+      "observed": "HTTP 409 SCHEMA_ALREADY_ON_CONNECTION",
+      "effect": "No connection or identity write occurred",
+      "recovery": "With root approval, created dedicated small mcat_finance schema in the verified isolated Compose demo-db; created a real second connection through product API"
+    },
+    {
+      "step": "Token expiry preset 1d",
+      "observed": "HTTP 400 EXPIRES_IN_INVALID",
+      "effect": "Roles and first Agent existed; no Token had been issued",
+      "recovery": "Changed fixture request to explicit future expires_at six hours ahead, following the existing product expiry contract"
+    },
+    {
+      "step": "First baseline runner launch",
+      "observed": "ReferenceError from local URL variable shadowing built-in URL",
+      "effect": "No Public MCP request had been sent",
+      "recovery": "Renamed the fixture variable to MCP_ENDPOINT, reran; successful Public MCP raw evidence is retained separately"
+    }
+  ],
+  "credentialsPrinted": false
+}

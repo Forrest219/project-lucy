@@ -1,0 +1,45 @@
+{
+  "recordedAt": "2026-12-12T03:23:36.608101+00:00",
+  "kind": "Metadata parser cross-check, not runtime UAT",
+  "identityUniqueness": true,
+  "allColumnOrdinalsContiguous": true,
+  "allColumnNamesUnique": true,
+  "crossChecks": [
+    "tblu: historical exact columns match prior provided material",
+    "ods_ad_contract_daily_income: current SHA and structural fields match prior independent receipt",
+    "dm_uid_info_i_d: current SHA and structural fields match prior independent receipt"
+  ],
+  "mismatches": [],
+  "unknownSourceCount": 2,
+  "nativeMySqlFailureClassification": {
+    "errorType": "OperationalError",
+    "numericErrorCode": null,
+    "classification": "NOT_CAPTURED",
+    "reason": "Initial bounded attempt recorded type and elapsed time only; no post-hoc inference or duplicate credential attempt"
+  },
+  "sourceCount": 6,
+  "files": [
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/README.md",
+      "sha256": "548de71773b19b2832cd76369fcbe2863898b0dea5071f305ed69d6253564491"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/native-mysql-attempt.json",
+      "sha256": "67d2481c740c67d765a53238977a3886c3ffdae48221d0d9142094ba572047dd"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement-v2.json",
+      "sha256": "c0439717fa6b0bb9c3e063fc8cf29d0dc114a03c66ff9f7ca93d1d6fe53d3884"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement.json",
+      "sha256": "f02058b1b2f9cc0f76304997f67e0392f139b4bd6a0947e84390957d3fbde94a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/wip-search.json",
+      "sha256": "39e389cfc56ddb1bdd32641d1d963aba066447d246b120f3caae1d226cf2abd5"
+    }
+  ],
+  "runtimeUat": "NOT_RUN",
+  "customerConfigurationOrDataWritten": false
+}

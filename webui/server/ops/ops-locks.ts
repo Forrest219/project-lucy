@@ -128,7 +128,7 @@ export async function withOpsWriteLocks<T>(
   return withKtxYamlWriteLockTimeout(async () => {
     return withDisplayWriteBarrier(scopes, async () => {
       if (!options.publishWindow) return fn();
-      if (isInsidePublishCoordinator()) return fn();
+      if (isInsidePublishCoordinator(options.projectRoot)) return fn();
       try {
         return await withPublishCoordinator(
           kind,

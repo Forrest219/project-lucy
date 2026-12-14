@@ -34,6 +34,43 @@ import type {
   WalRoleRouteWriteOutcome
 } from "../admin/roles.js";
 import type { SplitWalRoleWritePort } from "../runtime/split-wal-role-write.js";
+import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
+import { inProcessPublishWaitersForTests, isInsidePublishCoordinator, withPublishCoordinator } from "../publish-coordinator.js";
+
+const lockedClock = vi.hoisted(() => ({
+  enabled: false, now: 0, gateMs: 0, racsMs: 0, racsComplete: false, postRacsMs: 0
+}));
+vi.mock("../semantic-recovery-journal.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../semantic-recovery-journal.js")>();
+  return {
+    ...original,
+    async assertSemanticWritesOpen(...args: Parameters<typeof original.assertSemanticWritesOpen>) {
+      if (lockedClock.enabled) lockedClock.now += lockedClock.gateMs;
+      return original.assertSemanticWritesOpen(...args);
+    }
+  };
+});
+vi.mock("../runtime/causal-diagnostics.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../runtime/causal-diagnostics.js")>();
+  return { ...original, recordCausalDiagnostic: vi.fn() };
+});
+vi.mock("../admin/access-roles-agent-concurrent-edit.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../admin/access-roles-agent-concurrent-edit.js")>();
+  return {
+    ...original,
+    async readRolesAgentCompileInputsDigest(...args: Parameters<typeof original.readRolesAgentCompileInputsDigest>) {
+      let locked = false;
+      if (lockedClock.enabled) {
+        const { isInsidePublishCoordinator } = await import("../publish-coordinator.js");
+        locked = isInsidePublishCoordinator();
+        if (locked) lockedClock.now += lockedClock.racsMs;
+      }
+      const digest = await original.readRolesAgentCompileInputsDigest(...args);
+      if (locked) lockedClock.racsComplete = true;
+      return digest;
+    }
+  };
+});
 
 vi.mock("../admin/audit.js", () => ({
   getAuditDb: vi.fn(() => createEmptyAuditDbStub()),
@@ -602,6 +639,96 @@ describe("REQ-0171 T09 full route slice — PATCH through the WAL port", () => {
       expect(mutation.statusCode).toBe(409);
       expect(mutation.json().error.code).toBe("RACS_IDEMPOTENCY_PAYLOAD_MISMATCH");
     } finally {
+      await app.close();
+    }
+  });
+
+  it("measures the whole locked PATCH verification, excluding fence wait and commit", async () => {
+    const app = await buildRoleApp();
+    let releaseHolder: () => void = () => undefined;
+    let holder: Promise<unknown> | undefined;
+    let clockSpy: ReturnType<typeof vi.spyOn> | undefined;
+    try {
+      const detail = await app.inject({ method: "GET", url: "/api/admin/roles/analyst" });
+      const baseObjectVersion = detail.json().data.baseObjectVersion as string;
+      const patch = { description: "timed RACS rename" };
+      const dry = await patchRole(app, "analyst", { dryRun: true, baseObjectVersion, patch });
+      expect(dry.statusCode, dry.payload).toBe(200);
+
+      lockedClock.enabled = true;
+      lockedClock.now = 1_000;
+      lockedClock.gateMs = 7;
+      lockedClock.racsMs = 29;
+      lockedClock.racsComplete = false;
+      lockedClock.postRacsMs = 0;
+      clockSpy = vi.spyOn(performance, "now").mockImplementation(() => lockedClock.now);
+      const users = fixture.state.config.users;
+      const filterUsers = users.filter.bind(users);
+      vi.spyOn(users, "filter").mockImplementation((...args) => {
+        // In particular, building command.changedAgentIds is precommit work,
+        // even though it used to execute inside commitRoleWrite's arguments.
+        if (lockedClock.racsComplete && isInsidePublishCoordinator()) {
+          lockedClock.now += 23;
+          lockedClock.postRacsMs += 23;
+        }
+        return filterUsers(...args);
+      });
+      const readSnapshot = fixture.port.readSnapshot;
+      vi.spyOn(fixture.port, "readSnapshot").mockImplementation(async () => {
+        if (isInsidePublishCoordinator()) lockedClock.now += 17;
+        return readSnapshot();
+      });
+      const commitRoleWrite = fixture.port.commitRoleWrite;
+      vi.spyOn(fixture.port, "commitRoleWrite").mockImplementation(async (command) => {
+        lockedClock.now += 83;
+        return commitRoleWrite(command);
+      });
+
+      // A real competing publish owner delays admission. That time belongs to
+      // publishWaitMs, not the common-fence verification budget.
+      let markHeld!: () => void;
+      const held = new Promise<void>((resolve) => { markHeld = resolve; });
+      const gate = new Promise<void>((resolve) => { releaseHolder = resolve; });
+      holder = withPublishCoordinator("role_policy_save", async () => { markHeld(); await gate; }, { projectRoot });
+      await held;
+      const operationId = randomUUID();
+      const pending = patchRole(app, "analyst", {
+        dryRun: false, baseObjectVersion, previewToken: dry.json().data.previewToken, operationId, patch
+      });
+      await vi.waitFor(() => expect(inProcessPublishWaitersForTests()).toBe(1));
+      lockedClock.now += 11;
+      releaseHolder();
+      await holder;
+      const response = await pending;
+      expect(response.statusCode, response.payload).toBe(200);
+      expect(response.json().data.status).toBe("committed");
+
+      const diagnostic = vi.mocked(recordCausalDiagnostic).mock.calls
+        .map(([entry]) => entry).find((entry) => entry.operationId === operationId && entry.kind === "role_save");
+      expect(diagnostic?.timingsMs).toMatchObject({
+        // Recovery-journal gate, baseline and RACS work were outside the old
+        // local timer's bounds; command construction must also precede its end.
+        lockedRouteVerifyMs: 7 + 17 + 29 + lockedClock.postRacsMs,
+        publishWaitMs: 11,
+        lockedTotalMs: 7 + 17 + 29 + lockedClock.postRacsMs + 83,
+        verifyMs: 0,
+        compileMs: 29 + lockedClock.postRacsMs,
+        commitMs: 83
+      });
+      // This route contract double has no durable writer instrumentation; a
+      // route-only duration must not be relabelled as the full confirmation.
+      expect(diagnostic?.timingsMs?.lockedVerifyMs).toBeUndefined();
+      expect(diagnostic?.evidence?.lockedVerifyBoundary).toBe("unobserved");
+      expect(lockedClock.postRacsMs).toBeGreaterThan(0);
+      expect(fixture.state.commands).toHaveLength(1);
+    } finally {
+      releaseHolder();
+      await holder;
+      lockedClock.enabled = false;
+      lockedClock.gateMs = 0;
+      lockedClock.racsMs = 0;
+      lockedClock.racsComplete = false;
+      clockSpy?.mockRestore();
       await app.close();
     }
   });

@@ -1,0 +1,137 @@
+{
+  "state": "LOCAL_FIXTURE_PARSER_VERIFICATION_NOT_UAT",
+  "noBrowser": true,
+  "noHttp": true,
+  "noDocker": true,
+  "noCredentials": true,
+  "failed": 0,
+  "results": [
+    {
+      "name": "zip-entries-1000.xlsx",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 21.206000000000017
+    },
+    {
+      "name": "zip-entries-1001.xlsx",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "entries",
+      "message": "工作簿 ZIP 条目超过 1000 项，请拆分或复制数据到模板。",
+      "pass": true,
+      "localParserMs": 0.7164579999999887
+    },
+    {
+      "name": "expanded-50mib.xlsx",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 6.159582999999998
+    },
+    {
+      "name": "expanded-50mib-plus-1.xlsx",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "expandedBytes",
+      "message": "工作簿声明展开大小超过 50 MiB，请拆分或复制数据到模板。",
+      "pass": true,
+      "localParserMs": 0.5234579999999482
+    },
+    {
+      "name": "columns-64.xlsx",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 5.883582999999987
+    },
+    {
+      "name": "columns-65.xlsx",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "coordinates",
+      "message": "工作表实际范围超过 64 列或 10000 行，请复制需要的数据到模板或拆批。",
+      "pass": true,
+      "localParserMs": 0.9138749999999618
+    },
+    {
+      "name": "physical-rows-10000.xlsx",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 13.982041999999979
+    },
+    {
+      "name": "physical-rows-10001.xlsx",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "physicalRows",
+      "message": "工作表实际行超过 10000 行，请拆分或复制数据到模板。",
+      "pass": true,
+      "localParserMs": 10.023624999999981
+    },
+    {
+      "name": "scan-nodes-640000.xlsx",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 215.54983299999998
+    },
+    {
+      "name": "scan-nodes-640001.xlsx",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "nodes",
+      "message": "工作簿扫描节点超过上限，请拆分或复制数据到模板。",
+      "pass": true,
+      "localParserMs": 211.97058400000003
+    },
+    {
+      "name": "file-10mib.xlsx",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 18.837999999999965
+    },
+    {
+      "name": "file-10mib.csv",
+      "observed": "ACCEPT",
+      "businessRows": 100,
+      "totalRows": 100,
+      "issues": [],
+      "pass": true,
+      "localParserMs": 579.078
+    },
+    {
+      "name": "file-10mib-plus-1.xlsx",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "fileBytes",
+      "message": "文件超过 10 MiB 上限，请拆小工作簿后重新导入。",
+      "pass": true,
+      "localParserMs": 8.507333000000017
+    },
+    {
+      "name": "file-10mib-plus-1.csv",
+      "observed": "REJECT",
+      "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+      "limitKind": "fileBytes",
+      "message": "文件超过 10 MiB 上限，请拆小工作簿后重新导入。",
+      "pass": true,
+      "localParserMs": 7.9883330000000115
+    }
+  ],
+  "caveat": "Local times are fixture diagnostics, not user-facing WebUI or API timings. Root must execute selected fixtures in the real foreground browser."
+}

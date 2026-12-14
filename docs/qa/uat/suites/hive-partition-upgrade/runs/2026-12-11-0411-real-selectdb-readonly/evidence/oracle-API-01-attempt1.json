@@ -1,0 +1,15 @@
+{
+  "id": "API-01",
+  "startedAt": "2026-12-11T11:59:50.264677+00:00",
+  "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM hive_jd.app.app_user_tail_dau_new_i_d WHERE `dt` IN ('2026-11-03') LIMIT 1",
+  "rawBusinessRowsSaved": false,
+  "fixedSharedSnapshot": false,
+  "requestedLimit": 1,
+  "allRowsGoal": false,
+  "mode": "raw_detail",
+  "rawOracle": {
+    "status": "ERROR",
+    "serverCode": 1,
+    "durationMs": 15238
+  }
+}

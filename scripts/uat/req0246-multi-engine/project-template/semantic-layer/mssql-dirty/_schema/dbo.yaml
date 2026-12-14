@@ -1,0 +1,25 @@
+# Pre-existing dirty configuration (production sample). Publishing is blocked
+# by D1; runtime `lucy_query` must still diagnose the upstream 208.
+tables:
+  dm_app_test_voucher_sum:
+    table: BIDM.dm_app_test_voucher_sum
+    columns:
+      - name: voucher_id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 凭证 ID
+          ai: Production sample voucher identifier.
+      - name: region
+        type: string
+        nullable: false
+        descriptions:
+          db: 区域
+          ai: Production sample region.
+      - name: amount
+        type: number
+        nullable: false
+        descriptions:
+          db: 金额
+          ai: Production sample amount.

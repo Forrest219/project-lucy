@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复 Spec |
-| 文档类型 / 版本 | 产品功能合同（小范围修正：ops-evidence 就绪态 / 明细内部错误透传）／**v1.1（定稿补丁）** |
-| 日期 / 目标版本 | 2026-12-10／**v0.41.0**（同列车非核心跟踪；定稿但不启动开发） |
+| 文档类型 / 版本 | 产品功能合同（小范围修正：ops-evidence 就绪态 / 明细内部错误透传）／**v1.2（worktree 实现就绪补丁）** |
+| 日期 / 目标版本 | 2026-12-12／**v0.42.0** |
 | 功能编号 / 优先级 | **REQ-0235**／建议 **P1**（事故修复；不入既有核心分母） |
-| 阶段 | S1 |
-| 状态 | S1｜v1.1 定稿补丁（2026-12-10 吸收源码复核 P0×1／P1×3／P2×3；v1.0 终稿确权仍有效；**目标列车 v0.41.0**；**定稿但不启动开发——开发授权未发、不得动运行代码**；**禁止升 S2 直至现网复核完成，除非委托人明示豁免前置 #4、仅授权 D1/D2 独立推进**） |
+| 阶段 | S2 |
+| 状态 | S2｜已获委托人批准并合入 `lucy-v0.42` 待测试（SC-01–SC-04 6 个测试文件 106/106 单测绿；SC-05 现网复核随测试跟进） |
 | 需求来源 | 现网取证（10.69.95.109，产品 0.40.0 / git 29b418375 / KTX 0.16.0）：坚果云取证目录 `20-现场故障与取证/20261209-本地MCP执行层field_exposure多轮复现/20261209-现场取证-现网执行层reload与serving世代失配.md` 与 `20261209-本地MCP执行层field_exposure多轮复现.md`；台账 LUCY-017 |
 | 评审记录 | Cursor 对抗评审一轮（2026-12-10）：「建议退回重做」，P0×3／P1×3 复核全成立；Cursor 对抗评审二轮（2026-12-10）：针对 v0.2 的 4 项契约/调用链缺陷，复核全成立；三轮架构审阅（2026-12-10，Sonnet）：Blocker×2／Major×6／Minor×4，v1.0 逐条落实；四轮源码复核（2026-12-10）：审计落点断层／explain 契约误写／D1 verified 门禁与 ktx-mcp-reload 路径／ensureMemory 拓扑，v1.1 逐条落实（见 Changelog） |
 | 关联合同 | [REQ-0225 发布权威可观测与恢复](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（互补边界见 §7） |
@@ -140,6 +140,7 @@ if (!r.ok)                                 → detailPlanDenial(..., "definition
 
 | 版本 | 变更 |
 |---|---|
+| v1.2 | 2026-12-11 worktree 实现就绪补丁：`fix/req0235-semantic-generation-observability` 已 rebase 到 `lucy-v0.42`（`c925f3a7`），解决 `detail-fetch-source.ts`／`mcp-proxy.ts` 两处与主线 `format`／`failed()`／`lucy_doris_raw_detail` 的冲突；5 个测试文件 92/92 绿。阶段维持 S1：SC-05 现网复核与委托人开发授权未完成，禁止合并；目标列车候选 v0.42.0（顺延预留）。 |
 | v1.1 | 2026-12-10 定稿补丁（源码复核）：P0 审计落点——`respondInvalidArguments` 增 `audit` 参数，`detail_grain_internal_error` 登记 `INTERNAL_ERROR_REASONS` 并经 audit.reason 送入 trace（消除 `field_exposure_unavailable`→`acl_denied` 死代码）；`detail-grain.ts` 纯判定、stage/cause 上浮至 mcp-proxy；P1 删 explain 的 `answer_verifiability` 误写；D1 锁死 `verification.state==="verified"` 与双路径（`mcp-runtime-reload`＋`ktx-mcp-reload`），自定义 `verifyLoaded` 为已知边界；补 ensureMemory 同进程拓扑前提；SC-01 门禁臂、SC-03 审计分类臂。同日委托人裁定：目标列车 **v0.45.0**（同列车非核心跟踪）；**定稿但不启动开发**（开发授权未发）。同日委托人补充裁定：目标列车自 v0.45.0 改挂 **v0.41.0**（同列车非核心跟踪，随 0.41 一并收口；仍定稿但不启动开发）。 |
 | v1.0 | 2026-12-10 终稿（委托人明示授权定稿）：吸收三轮架构审阅——`detailGrainViewIsCurrent` 三态化并覆盖 4 个调用点；`publishedYaml` 改专用错误类窄 catch（去哨兵）；独立判别结果类型替代真值判断；对外信封定稿（denyReason 不变、`detail_reason` 细分、retryable）；审计 stage 细分与 reason 登记；D1 区分 A1/A2 两条锁死路径，acknowledge 加「actualDigest＝磁盘摘要」条件，补并发/`not_ready` 恢复/旧用例同步说明；SC-01 五臂、SC-03 注入改 I/O 层、SC-04 补证明方式、SC-05 补回写机制。开发授权仍未发。 |
 | v0.3-draft | 2026-12-10 二轮评审收敛：D2 异常三分（完整性失败归 fail-closed、仅未预期运行时异常透传、判别联合返回替代 throw 上抛）；`planLucyDetailQuery` 收敛路径与 hint/retryable/explain 约定补齐；D1 修正表述矛盾、改专用 acknowledge 方法（保留 not_ready 守卫）、声明 Spec 149 §8 受控修订；SC-01 加 not_ready 守卫臂；SC-03 改双臂注入。 |

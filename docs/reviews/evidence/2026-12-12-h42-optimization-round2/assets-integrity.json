@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-12-12T03:29:43.959777+00:00",
+  "kind": "Offline synthetic asset integrity; no runtime database materialization",
+  "sources": 15,
+  "syntheticRows": 35892,
+  "fileHashesVerified": 32,
+  "blocked": [
+    {
+      "source": "finance/ods_hsap_cust_rec_headers",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "marketingapi/ad_report",
+      "reason": "exact_source_ddl_required"
+    }
+  ],
+  "adminPrimaryKeyIndependentCheck": {
+    "engine": "stdlib SQLite in-memory, minimal exact column/null/key constraints; not MySQL engine parity",
+    "rows": 12,
+    "distinctPrimaryKeys": 12,
+    "originalIdPredicateRows": 1,
+    "status": "PASS"
+  },
+  "runtimeSeeded": false,
+  "customerRowsUsed": 0,
+  "inputHashes": {
+    "inbox/20261212-h42-optimization-round2/prepared-v2/physical-manifest.json": "c3f0b27e869f30a9ab4cf36bc98100cc504439c9430850b87ec86ec4d32590bd",
+    "inbox/20261212-h42-optimization-round2/prepared-v2/fixture-plan.json": "d234727c304e6da3d330bf3ea4666541ca2e896c55dc7e51a045153c7bff7e28",
+    "inbox/20261212-h42-optimization-round2/assets-v2/assets.json": "5484f580a3a7aecf406bf3680f03c818d0b22ec64c404bef0527988ef0a428cb",
+    "scripts/uat/hezhou-042/generate-fixtures.py": "6bb5cae9df5b6d82fa88c0d9e1c70e4b38e64a803f4aaaa43d3ee012c753bfa3"
+  }
+}

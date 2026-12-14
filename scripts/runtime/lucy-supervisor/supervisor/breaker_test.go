@@ -165,6 +165,263 @@ func TestRecoveryDeadlineBreach(t *testing.T) {
 	}
 }
 
+// A successful readiness probe consumes part of recovery too; recording the
+// tick's entry time would hide a breach inside the probe itself.
+func TestRecoveryDeadlineIncludesSuccessfulProbeLatency(t *testing.T) {
+	env := newTestEnv(t, func(cfg *Config) {
+		cfg.Child(ChildMCPProxy).Restart.RecoveryDeadlineMs = 1500
+	})
+	env.initSpawns()
+	env.markAllReady()
+	env.procs.kill(1001, 137, "KILL")
+	env.advance()
+	env.step(time.Second)
+	rt := env.sup.children[ChildMCPProxy]
+	env.sup.deps.probe = func(_ ProbeConfig, _ time.Duration) error {
+		env.clock.Add(time.Second)
+		return nil
+	}
+	env.sup.advanceStarting(rt, env.clock.Now())
+	st := stateOf(t, env.sup, ChildMCPProxy)
+	if st.Phase != PhaseReady || !st.Recovery.LastBreached || st.Recovery.BreachCount != 1 {
+		t.Fatalf("probe latency must count toward recovery: %+v", st)
+	}
+	if st.ReadyAt != utcMillis(env.clock.Now()) || st.Probe.At != st.ReadyAt {
+		t.Fatalf("readiness must record probe completion: ready=%s probe=%s now=%s", st.ReadyAt, st.Probe.At, utcMillis(env.clock.Now()))
+	}
+}
+
+// An almost-expired startup gives the prober only the remaining budget. A
+// late success cannot be used to admit a child after that absolute deadline.
+func TestStartupProbeUsesRemainingBudgetAndRejectsLateSuccess(t *testing.T) {
+	env := newTestEnv(t, func(cfg *Config) {
+		cfg.Child(ChildMCPProxy).Probe.StartupTimeoutMs = 1000
+	})
+	env.initSpawns()
+	rt := env.sup.children[ChildMCPProxy]
+	env.clock.Add(900 * time.Millisecond)
+	var budget time.Duration
+	env.sup.deps.probe = func(_ ProbeConfig, timeout time.Duration) error {
+		budget = timeout
+		env.clock.Add(101 * time.Millisecond)
+		return nil
+	}
+	env.sup.advanceStarting(rt, env.clock.Now())
+	if budget != 100*time.Millisecond {
+		t.Fatalf("probe budget = %s, want remaining 100ms", budget)
+	}
+	st := stateOf(t, env.sup, ChildMCPProxy)
+	if st.Phase == PhaseReady || st.ReadyAt != "" || rt.stopReason != "startup-timeout" {
+		t.Fatalf("late readiness must time out, state=%+v stop=%s", st, rt.stopReason)
+	}
+	if rt.stopAskedAt != env.clock.Now() {
+		t.Fatalf("stop starts at completed probe: got=%s now=%s", rt.stopAskedAt, env.clock.Now())
+	}
+}
+
+func TestZeroStartupBudgetPreservesSuccessfulProbeNone(t *testing.T) {
+	env := newTestEnv(t, func(cfg *Config) {
+		cfg.Child(ChildMCPProxy).Probe.Kind = ProbeNone
+		cfg.Child(ChildMCPProxy).Probe.StartupTimeoutMs = 0
+	})
+	env.initSpawns()
+	rt := env.sup.children[ChildMCPProxy]
+	env.sup.advanceStarting(rt, env.clock.Now())
+	if rt.st.Phase != PhaseReady {
+		t.Fatalf("a valid no-probe child must retain immediate readiness: %s", rt.st.Phase)
+	}
+}
+
+func TestStartupProbeBudgetAccountsForPostVerificationWork(t *testing.T) {
+	for _, elapsed := range []time.Duration{900 * time.Millisecond, 1001 * time.Millisecond} {
+		t.Run(elapsed.String(), func(t *testing.T) {
+			env := newTestEnv(t, func(cfg *Config) {
+				cfg.Child(ChildControl).Probe.StartupTimeoutMs = 1000
+			})
+			env.initSpawns()
+			fixtureProc(t, env.procDir, 1002, "node", 1, 10, 10020, 100<<10, "3")
+			event := env.sup.event
+			env.sup.event = func(ev Event) {
+				event(ev)
+				if ev.Type == EvBudgetVerify && ev.Child == ChildControl {
+					// Event / durable state work completes after verification's
+					// timestamp, before the first readiness probe can start.
+					env.clock.Add(elapsed)
+				}
+			}
+			calls := 0
+			var budget time.Duration
+			env.sup.deps.probe = func(_ ProbeConfig, timeout time.Duration) error {
+				calls++
+				budget = timeout
+				return nil
+			}
+			rt := env.sup.children[ChildControl]
+			env.sup.advanceStarting(rt, env.clock.Now())
+			if elapsed < time.Second {
+				if calls != 1 || budget != time.Second-elapsed || rt.st.Phase != PhaseReady {
+					t.Fatalf("post-verification time was not deducted: calls=%d timeout=%s phase=%s", calls, budget, rt.st.Phase)
+				}
+			} else if calls != 0 || rt.stopReason != "startup-timeout" {
+				t.Fatalf("expired startup must not probe: calls=%d stop=%s", calls, rt.stopReason)
+			}
+		})
+	}
+}
+
+// Probes for the three children are synchronous. Each child's next probe
+// starts after earlier probes; their timestamps must not reuse one tick time.
+func TestProbeTimingIncludesEarlierChildrenInSameTick(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+	env.clock.Add(2 * time.Second)
+	started := env.clock.Now()
+	env.sup.deps.probe = func(_ ProbeConfig, _ time.Duration) error {
+		env.clock.Add(500 * time.Millisecond)
+		return nil
+	}
+	env.advance()
+	for i, name := range NamedChildren {
+		wantStart := started.Add(time.Duration(i) * 500 * time.Millisecond)
+		wantEnd := wantStart.Add(500 * time.Millisecond)
+		rt := env.sup.children[name]
+		if rt.lastProbeAt != wantStart || rt.st.Probe.At != utcMillis(wantEnd) || rt.st.Probe.LatencyMs != 500 {
+			t.Fatalf("%s probe timing: start=%s state=%+v, want %s -> %s", name, rt.lastProbeAt, rt.st.Probe, wantStart, wantEnd)
+		}
+	}
+}
+
+// TERM escalation starts when the failed probe completes, not at the stale
+// tick timestamp before the probe spent its timeout budget.
+func TestProbeReplacementStartsStopBudgetAtCompletion(t *testing.T) {
+	env := newTestEnv(t, func(cfg *Config) {
+		cfg.Child(ChildControl).Probe.FailureLimit = 1
+	})
+	env.initSpawns()
+	env.markAllReady()
+	env.procs.termExits = false
+	env.clock.Add(2 * time.Second)
+	env.sup.deps.probe = func(_ ProbeConfig, _ time.Duration) error {
+		env.clock.Add(900 * time.Millisecond)
+		return errProbe
+	}
+	rt := env.sup.children[ChildControl]
+	env.sup.advanceReady(rt, env.clock.Now())
+	if rt.st.Phase != PhaseReplacing || rt.stopAskedAt != env.clock.Now() {
+		t.Fatalf("stop budget must start after the probe, phase=%s asked=%s now=%s", rt.st.Phase, rt.stopAskedAt, env.clock.Now())
+	}
+}
+
+func TestSuccessfulProbePersistsClearedFailureState(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+	env.probe.push("127.0.0.1:7879", errProbe)
+	env.step(time.Second)
+	failed, err := loadChildState(env.sup.cfg.StateDir, ChildMCPProxy)
+	if err != nil || failed.Probe.ConsecutiveFailures != 1 || failed.Probe.OK {
+		t.Fatalf("missing persisted failed probe: state=%+v err=%v", failed, err)
+	}
+	env.step(time.Second)
+	recovered, err := loadChildState(env.sup.cfg.StateDir, ChildMCPProxy)
+	if err != nil || recovered.Probe.ConsecutiveFailures != 0 || !recovered.Probe.OK {
+		t.Fatalf("successful probe must persist recovery: state=%+v err=%v", recovered, err)
+	}
+}
+
+func TestFailedStartupAttemptReapsThenRecoversWithOneFailureCharge(t *testing.T) {
+	for _, kind := range []string{"startup-timeout", "budget-verify-failed"} {
+		t.Run(kind, func(t *testing.T) {
+			name := ChildMCPProxy
+			if kind == "budget-verify-failed" {
+				name = ChildControl
+			}
+			env := newTestEnv(t, func(cfg *Config) {
+				cfg.Child(ChildMCPProxy).Probe.StartupTimeoutMs = 1000
+			})
+			env.initSpawns()
+			rt := env.sup.children[name]
+			oldPID := rt.h.PID
+			if name == ChildControl {
+				// No matching CPU/nice fixture: launch verification fails.
+				env.clock.Add(2500 * time.Millisecond)
+			} else {
+				env.clock.Add(time.Second)
+			}
+			env.sup.advanceStarting(rt, env.clock.Now())
+			if rt.st.Phase != PhaseStopping || rt.stopReason != kind {
+				t.Fatalf("expected startup failure stop, state=%+v reason=%s", rt.st, rt.stopReason)
+			}
+			detected := rt.recoveryOutstanding
+			if detected.IsZero() {
+				t.Fatal("recovery must begin at failure detection, before TERM")
+			}
+			env.advance() // reap the intentional failure termination
+			if rt.st.Phase != PhaseBackoff || len(rt.st.Restarts) != 1 || len(rt.st.Circuit.FailureTimes) != 1 {
+				t.Fatalf("one failed attempt must back off and count once: %+v", rt.st)
+			}
+			env.step(time.Second)
+			if rt.h.PID == oldPID || rt.st.Generation != 2 || rt.st.Phase != PhaseStarting {
+				t.Fatalf("failed child did not restart after backoff: %+v", rt.st)
+			}
+			if name == ChildControl {
+				fixtureProc(t, env.procDir, rt.h.PID, "node", 1, 10, uint64(rt.h.PID*10), 100<<10, "3")
+			}
+			env.advance()
+			if rt.st.Phase != PhaseReady || !rt.recoveryOutstanding.IsZero() || rt.st.Recovery.LastDetectedAt != utcMillis(detected) {
+				t.Fatalf("startup failure did not complete automatic recovery: %+v", rt.st)
+			}
+			if len(rt.st.Restarts) != 1 {
+				t.Fatalf("reaped failure was charged twice: %+v", rt.st.Restarts)
+			}
+		})
+	}
+}
+
+func TestRepeatedStartupFailuresStayCircuitOpenAfterReap(t *testing.T) {
+	env := newTestEnv(t, func(cfg *Config) {
+		cfg.Child(ChildMCPProxy).Probe.StartupTimeoutMs = 1000
+		cfg.Child(ChildMCPProxy).Restart.CircuitFailureLimit = 2
+	})
+	env.initSpawns()
+	rt := env.sup.children[ChildMCPProxy]
+	for i := 0; i < 2; i++ {
+		env.clock.Add(time.Second)
+		env.sup.advanceStarting(rt, env.clock.Now())
+		env.advance()
+		if i == 0 {
+			env.step(time.Second)
+		}
+	}
+	if rt.st.Phase != PhaseCircuitOpen || !rt.st.Circuit.Open || len(rt.st.Circuit.FailureTimes) != 2 || len(rt.st.Restarts) != 2 {
+		t.Fatalf("startup failure circuit must survive reap without double counting: %+v", rt.st)
+	}
+	spawns := len(env.procs.argv)
+	env.step(10 * time.Second)
+	if rt.st.Phase != PhaseCircuitOpen || len(env.procs.argv) != spawns {
+		t.Fatalf("open circuit must not restart the failed child: %+v", rt.st)
+	}
+}
+
+func TestFailedStartupExitDuringDrainDoesNotRestart(t *testing.T) {
+	env := newTestEnv(t, func(cfg *Config) {
+		cfg.Child(ChildMCPProxy).Probe.StartupTimeoutMs = 1000
+	})
+	env.initSpawns()
+	rt := env.sup.children[ChildMCPProxy]
+	env.clock.Add(time.Second)
+	env.sup.advanceStarting(rt, env.clock.Now())
+	env.sup.drain.active = true
+	exits := env.procs.Reap()
+	for _, exit := range exits {
+		env.sup.handleExit(exit, env.clock.Now())
+	}
+	if rt.st.Phase != PhaseStopped || rt.h.PID != 0 || len(rt.st.Restarts) != 1 {
+		t.Fatalf("drain must keep the failed child stopped without another failure charge: %+v", rt.st)
+	}
+}
+
 // Probe stall replaces ONLY the control plane.
 func TestProbeStallReplacement(t *testing.T) {
 	env := newTestEnv(t, nil)

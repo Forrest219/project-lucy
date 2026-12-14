@@ -1,5 +1,7 @@
 # project-lucy
 
+客户镜像与 K8s 通用离线包请从[统一出包 SOP](docs/runbooks/lucy-customer-image-delivery-sop.md)开始，逐批填写[交付清单](docs/runbooks/lucy-customer-image-delivery-checklist.md)。
+
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | project-lucy README |

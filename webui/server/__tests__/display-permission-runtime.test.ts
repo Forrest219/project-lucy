@@ -148,7 +148,7 @@ afterEach(async () => {
   invalidateAccessConfigCache();
   resetEffectivePolicyForTests();
   resetAdminsCache();
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 describe("Spec 174 R3 — runtimeConsistency follows the runtime policy (SC-17)", () => {

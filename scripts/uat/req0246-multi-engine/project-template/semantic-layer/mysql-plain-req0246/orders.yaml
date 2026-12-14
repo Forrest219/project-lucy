@@ -1,0 +1,10 @@
+name: orders
+grain:
+  - id
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: Plain MySQL amount total.
+  - name: row_count
+    expr: count(distinct id)
+    description: Plain MySQL row count.

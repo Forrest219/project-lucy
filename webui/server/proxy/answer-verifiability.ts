@@ -800,6 +800,13 @@ export type ProjectBlockInput = {
   /** Spec 162 `_meta.lucy` 字段（不含 answer_verifiability）。 */
   lucyMeta: Record<string, unknown>;
   requestId: string | number;
+  /**
+   * REQ-0208 SC-03 — `result.data`（如 `next_step`／`queryGuard` 提示）由
+   * `withLucyResultMeta` 挂在 enriched 上；投影从原始 wire 重建会丢弃它，
+   * 这里显式回填，保证 `data.next_step` 不被 answer-verifiability 重建吞掉。
+   * 缺失时不写该键，保持无 `data` 的响应与既有快照一致。
+   */
+  extraResultData?: unknown;
 };
 
 /**
@@ -921,6 +928,7 @@ export function projectBlockLossless(input: ProjectBlockInput): ProjectOk | Proj
       ...result,
       content: [{ ...textEntry, text: textInject.text }],
       ...(structuredIsObject ? { structuredContent: structuredForOutput } : {}),
+      ...(input.extraResultData !== undefined ? { data: input.extraResultData } : {}),
       _meta: {
         ...existingMeta,
         lucy: mergedLucy
@@ -1215,19 +1223,22 @@ export function applyAnswerVerifiabilityToLucyQuery(input: {
   const enriched = input.enrichedEnvelope;
   let lucyMeta: Record<string, unknown> = {};
   let nextStep: unknown;
+  let extraResultData: unknown;
   if (isPlainObject(enriched) && isPlainObject(enriched.result)) {
     const meta = isPlainObject(enriched.result._meta) ? enriched.result._meta : {};
     const lucy = isPlainObject(meta.lucy) ? meta.lucy : {};
     const { answer_verifiability: _ignored, ...rest } = lucy;
     lucyMeta = rest;
     nextStep = lucy.next_step;
+    extraResultData = enriched.result.data;
   }
 
   const projected = projectBlockLossless({
     originalWire: input.originalEnvelopeWire,
     block: built.block,
     lucyMeta,
-    requestId: input.requestId
+    requestId: input.requestId,
+    ...(extraResultData !== undefined ? { extraResultData } : {})
   });
   if (!projected.ok) return projected;
 

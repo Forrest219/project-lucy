@@ -1,0 +1,83 @@
+{
+  "at": "2026-12-12T02:02:54.212223+00:00",
+  "expectedImageId": "sha256:6e33382768b8a0cbe10668b1838e95e01ed2695ce881106de2f2b8c610078b87",
+  "actualImageMatches": true,
+  "immutableReferenceResolvable": true,
+  "containers": [
+    {
+      "Name": "lucy-v042-three-batch-lucy-1",
+      "CPUPerc": "159.92%",
+      "MemUsage": "1.306GiB / 9.77GiB",
+      "MemPerc": "13.37%"
+    },
+    {
+      "Name": "lucy-orc-uat-hms-krb-1",
+      "CPUPerc": "0.07%",
+      "MemUsage": "201.2MiB / 9.77GiB",
+      "MemPerc": "2.01%"
+    },
+    {
+      "Name": "lucy-orc-uat-hs2-1",
+      "CPUPerc": "0.22%",
+      "MemUsage": "648.2MiB / 9.77GiB",
+      "MemPerc": "6.48%"
+    },
+    {
+      "Name": "lucy-orc-uat-be-1",
+      "CPUPerc": "4.16%",
+      "MemUsage": "777.8MiB / 9.77GiB",
+      "MemPerc": "7.77%"
+    },
+    {
+      "Name": "lucy-orc-uat-hms-1",
+      "CPUPerc": "0.05%",
+      "MemUsage": "244.3MiB / 9.77GiB",
+      "MemPerc": "2.44%"
+    },
+    {
+      "Name": "lucy-orc-uat-hdfs-1",
+      "CPUPerc": "0.18%",
+      "MemUsage": "223.8MiB / 9.77GiB",
+      "MemPerc": "2.24%"
+    },
+    {
+      "Name": "lucy-orc-uat-combination-mysql-1",
+      "CPUPerc": "0.24%",
+      "MemUsage": "117.9MiB / 9.77GiB",
+      "MemPerc": "1.18%"
+    },
+    {
+      "Name": "lucy-orc-uat-fe-1",
+      "CPUPerc": "0.55%",
+      "MemUsage": "866.5MiB / 9.77GiB",
+      "MemPerc": "8.66%"
+    },
+    {
+      "Name": "lucy-orc-uat-kdc-1",
+      "CPUPerc": "0.00%",
+      "MemUsage": "728KiB / 9.77GiB",
+      "MemPerc": "0.01%"
+    },
+    {
+      "Name": "project-lucy-lucy-1",
+      "CPUPerc": "36.74%",
+      "MemUsage": "402.7MiB / 9.77GiB",
+      "MemPerc": "4.03%"
+    },
+    {
+      "Name": "project-lucy-demo-db-1",
+      "CPUPerc": "0.23%",
+      "MemUsage": "356.1MiB / 9.77GiB",
+      "MemPerc": "3.56%"
+    }
+  ],
+  "vmMemory": {
+    "MemTotal": "10244868 kB",
+    "MemFree": "1941856 kB",
+    "MemAvailable": "2951544 kB",
+    "SwapTotal": "11293436 kB",
+    "SwapFree": "6540900 kB"
+  },
+  "otherProjectContainersObservedOnly": true,
+  "resourceSettingsChanged": false
+}

@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-12T03:59:01.366364+00:00",
+  "sourceBase": "6318230a2123b7980befc323a9c529e3b21676bb",
+  "scope": "documentation and registration; no runtime/UAT execution",
+  "commands": [
+    {
+      "command": "npm run lint:spec-suite",
+      "exitCode": 0,
+      "logSha256": "8c34b5b66c5333a9fcade23541a91aa0e767485aff28292f5d266f051d576ee8",
+      "output": "\n> project-lucy-eval@0.42.0 lint:spec-suite\n> bash scripts/gates/run-spec-suite.sh\n\n[spec-lint] PASS route-status\n  routes and status table are aligned for first-batch modules\n[spec-lint] PASS api-spec\n  229 registered REST routes are documented\n[spec-lint] PASS skill-dependency\n  2 skill files have resolvable dependencies\n[spec-lint] WARN eval-schema-version\n  evals/chatbi_intl/eval/chatbi_intl-eval-cases.yaml: metadata.paired_quiz missing\n[spec-lint] PASS eval-schema-version\n  3 eval files are readable with safety_contract and valid quiz links\n[spec-lint] WARN access-role-policy\n  webui/config/access.yaml: role demo_readonly has no permission_model_version (migration window)\n[spec-lint] PASS access-role-policy\n  access role policy has no blocking errors\nSpec/Plan doc lint passed (884 files scanned, 1034 baseline exemptions).\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY-AUTO — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-AGENT-ROSTER-SUMMARY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-SHORTNAME-CONFLICT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BEGIN-ZERO-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UPGRADE-COMPATIBILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-SOURCE-AMBIGUITY-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CALIBER-BINDING — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-FIELD-EXPOSURE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ANSWER-VERIFIABILITY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-EMPTY-NEXT-STEP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CATALOG-SEMANTICS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-CATALOG-SCAN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ACCESS-MAP — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROLES-AGENT-PERF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-EVENT-LOOP-RELIEF — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-COPY-FAKE-SUCCESS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUTTON-FEEDBACK — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ACCESS-MAP-SANKEY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-CONTEXT-CONTENT — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-OPS-CONCEPTS — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-OPS-CONCEPTS — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-ROW-POLICY — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-ROW-POLICY — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-SWEEP — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-LARGE-SCHEMA — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-QUESTION-BUDGET — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-BUDGET-ESCAPE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-BUDGET-AUDIT — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-MCP-UX-RESILIENCE — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict][WARN:webui-pass-requires-browser-evidence] UAT-SUITE-PAGE-OPEN — 通过判定须引用含前台、浏览器计时和独立 API 计时的本套件跑次\n[uat-verdict][WARN:mcp-pass-requires-mip-linkage] UAT-SUITE-READYZ-MCP-LISTEN — 验收面含 mcp 且通过，须登记 mip linked／exempt\n[uat-verdict] 套件行 138；strict 违规 0；legacy 告警 37 — 通过\n[e2e-ledger] 勾连行 164；违规 0\n"
+    },
+    {
+      "command": "npm run lint:terminology",
+      "exitCode": 0,
+      "logSha256": "b0c37d786e086e7c5e3b23eac67242f825b5f5db4da499bb9c47683824a8ade4",
+      "output": "\n> project-lucy-eval@0.42.0 lint:terminology\n> node webui/scripts/lint-terminology.mjs\n\nTerminology lint passed (1422 files scanned).\n"
+    },
+    {
+      "command": "npm run lint:ia-boundary",
+      "exitCode": 0,
+      "logSha256": "5b6efb0e4d1453cb3996dab7b7bebadea335041576dbbd22822c5d579d8fa82a",
+      "output": "\n> project-lucy-eval@0.42.0 lint:ia-boundary\n> node webui/scripts/lint-ia-boundary.mjs\n\nIA boundary lint passed.\n"
+    }
+  ],
+  "strictFiles": [
+    {
+      "path": "docs/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/governance/e2e-ledger.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/governance/test-layers-and-release-gates.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261212-question-cost-capture-foundation-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/plans/lucy-20261212-trace-development-handoff-plan.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/INDEX.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/question-cost-capture-foundation/cases.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/question-cost-capture-foundation/fixtures.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/qa/uat/suites/question-cost-capture-foundation/suite.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/releases/v0.43.0-scope.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/2026-12-12-enterprise-agent-consumption-foundation-review.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/README.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/in-session-review.md",
+      "exitCode": 0
+    },
+    {
+      "path": "docs/specs/lucy-20261212-question-cost-capture-foundation-spec.md",
+      "exitCode": 0
+    }
+  ],
+  "linkCheck": {
+    "scope": "full documents and controlled fragments of shared indices; local file targets, not historical line positions or headings",
+    "linksChecked": 136,
+    "missing": []
+  },
+  "scopedDiffCheck": {
+    "exitCode": 0,
+    "output": ""
+  },
+  "releaseRadar": {
+    "version": "v0.43.0",
+    "scopeAlignmentIssues": [],
+    "trainCapacity": {
+      "version": "v0.43.0",
+      "ids": [
+        "REQ-0259",
+        "REQ-0257",
+        "REQ-0218",
+        "REQ-0219",
+        "REQ-0220",
+        "REQ-0133",
+        "REQ-030-057"
+      ],
+      "limit": 5,
+      "nextPatch": "v0.43.1"
+    },
+    "s4Wip": {
+      "ids": [
+        "REQ-0255",
+        "REQ-0256",
+        "REQ-0254",
+        "REQ-0242",
+        "REQ-0241",
+        "REQ-0240",
+        "REQ-0218",
+        "REQ-0172",
+        "REQ-0170",
+        "REQ-0143",
+        "REQ-030-099",
+        "REQ-030-098",
+        "REQ-030-096",
+        "REQ-030-090",
+        "REQ-030-089",
+        "REQ-030-082",
+        "REQ-030-083",
+        "REQ-030-084"
+      ],
+      "limit": 3
+    }
+  },
+  "notes": [
+    "Spec suite may contain existing legacy and other sessions untracked-document warnings. All strict list entries are checked independently.",
+    "Product stages/historic runs preserved; all six v043 slots remain NOT RUN.",
+    "Independent semantic reviews and controlled patch application are separate evidence."
+  ]
+}

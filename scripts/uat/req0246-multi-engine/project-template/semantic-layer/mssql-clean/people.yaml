@@ -1,0 +1,7 @@
+name: people
+grain:
+  - region
+measures:
+  - name: people_count
+    expr: count(distinct region)
+    description: Frozen SQL Server people row count.

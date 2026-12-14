@@ -111,6 +111,15 @@ function handleParseManifest(text) {
     if (typeof table !== "string" || !table.trim()) continue;
     tableEntries[sourceName] = { table };
   }
+  const entryOverlayKey =
+    tableNames
+      .map((sourceName) => tablesNode[sourceName])
+      .filter((def) => def && typeof def === "object" && !Array.isArray(def))
+      .flatMap((def) => OVERLAY_ONLY_KEYS.filter((key) => Object.prototype.hasOwnProperty.call(def, key)))[0] ??
+    null;
+  if (entryOverlayKey) {
+    return { status: "ok", overlayKey: entryOverlayKey, tableNames, tableEntries };
+  }
   return { status: "ok", overlayKey, tableNames, tableEntries };
 }
 

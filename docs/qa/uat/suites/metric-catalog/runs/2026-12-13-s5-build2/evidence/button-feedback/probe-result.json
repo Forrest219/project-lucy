@@ -1,0 +1,232 @@
+{
+  "base": "http://127.0.0.1:55251",
+  "startedAt": "2026-12-13T01:31:59.045Z",
+  "surfaces": [
+    {
+      "id": "audit-export-current",
+      "case": "UAT-BTN-05",
+      "label": "审计：导出",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "audit-turns-20261213-093200-000001.csv",
+      "size": 356,
+      "sha256_16": "3ac3ad9ad536c603"
+    },
+    {
+      "id": "audit-export-pack",
+      "case": "UAT-BTN-06",
+      "label": "审计：导出审计证据包",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "audit-pack.zip",
+      "size": 4906,
+      "sha256_16": "f920bdf96c5f5499"
+    },
+    {
+      "id": "reconciliation-export",
+      "case": "UAT-BTN-07",
+      "label": "审计对账：导出对账证据包",
+      "successShown": false,
+      "failureShown": true,
+      "toasts": [
+        "导出失败：无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败"
+      ],
+      "verdict": "HONEST-FAILURE",
+      "navigatedTo": null
+    },
+    {
+      "id": "config-audit-export",
+      "case": "UAT-BTN-08",
+      "label": "配置审计：导出 CSV",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "config-audit-20261213-093207.csv",
+      "size": 196,
+      "sha256_16": "cbf2539f974babde"
+    },
+    {
+      "id": "publish-history-export",
+      "case": "UAT-BTN-09",
+      "label": "发布记录：导出 CSV",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "publish-history-20261213-093208.csv",
+      "size": 105,
+      "sha256_16": "9722c58a46515595"
+    },
+    {
+      "id": "wiki-download",
+      "case": "UAT-BTN-01",
+      "label": "Wiki：下载已保存版本",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "demo-superstore.md",
+      "size": 392,
+      "sha256_16": "9962c0f23b9eca07"
+    },
+    {
+      "id": "table-export-yaml",
+      "case": "UAT-BTN-02",
+      "label": "表编辑器：导出 YAML",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "demo-mysql-dataforai-superstore_orders.yaml",
+      "size": 5290,
+      "sha256_16": "bf17bd4019e2db2f"
+    },
+    {
+      "id": "eval-suite-download",
+      "case": "UAT-BTN-03",
+      "label": "评测用例：下载 Eval YAML",
+      "successShown": true,
+      "failureShown": false,
+      "toasts": [
+        "Eval YAML 已准备，可在本地 runner 中运行"
+      ],
+      "verdict": "REAL",
+      "filename": "demo_superstore-eval-suite.yaml",
+      "size": 6769,
+      "sha256_16": "1b218b47afa4c21a"
+    },
+    {
+      "id": "catalog-manifest-download",
+      "case": "UAT-BTN-04",
+      "label": "连接：下载 Manifest",
+      "successShown": true,
+      "failureShown": false,
+      "toasts": [
+        "Schema Manifest 已开始下载"
+      ],
+      "verdict": "REAL",
+      "filename": "dataforai.yaml",
+      "size": 7466,
+      "sha256_16": "0ec1ce02071177d4"
+    },
+    {
+      "id": "catalog-batch-package",
+      "case": "UAT-BTN-10",
+      "label": "目录：批量下载语义维护包",
+      "successShown": false,
+      "failureShown": false,
+      "toasts": [],
+      "verdict": "REAL",
+      "filename": "lucy-semantic-asset-exp_20261213_013219_732_47b2f59c.zip",
+      "size": 11581,
+      "sha256_16": "f8fcb6875c389836"
+    },
+    {
+      "id": "audit-export-pack-complete",
+      "case": null,
+      "label": "审计：正式完整导出",
+      "verdict": "NOT-RUN",
+      "reason": "REQ-0127 complete 导出入口已在源码；点击验收不在本提交"
+    },
+    {
+      "id": "catalog-batch-report-csv",
+      "case": null,
+      "label": "目录：批量校验后下载 CSV 报告",
+      "verdict": "NOT-RUN",
+      "reason": "需要先运行批量校验任务得到报告链接；该任务会占用校验队列，本轮不执行"
+    },
+    {
+      "id": "authoring-howto-download",
+      "case": null,
+      "label": "引导：下载编写说明",
+      "verdict": "NOT-RUN",
+      "reason": "引导流程已完成的实例不再渲染该入口；需要全新实例才能点到"
+    },
+    {
+      "id": "eval-run-artifact-json",
+      "case": null,
+      "label": "评测运行详情：下载 JSON",
+      "verdict": "NOT-RUN",
+      "reason": "Demo 实例没有评测运行记录，页面不可达"
+    },
+    {
+      "id": "eval-run-artifact-md",
+      "case": null,
+      "label": "评测运行详情：下载 MD",
+      "verdict": "NOT-RUN",
+      "reason": "Demo 实例没有评测运行记录，页面不可达"
+    },
+    {
+      "id": "restore-package-export",
+      "case": null,
+      "label": "发布记录：导出恢复包",
+      "verdict": "NOT-RUN",
+      "reason": "Demo 实例没有已发布版本，恢复抽屉不可达"
+    },
+    {
+      "id": "semantic-asset-export",
+      "case": null,
+      "label": "语义资产导出按钮（组件）",
+      "verdict": "NOT-RUN",
+      "reason": "组件已导出但没有任何页面挂载，用户没有入口"
+    },
+    {
+      "id": "help-llms-txt",
+      "case": null,
+      "label": "系统手册：下载 llms.txt 索引",
+      "verdict": "NOT-RUN",
+      "reason": "由 HelpCenter V2 与 ApiDownloadLink 单测覆盖，待独立浏览器 UAT 探针补录"
+    },
+    {
+      "id": "metrics-csv-template",
+      "case": null,
+      "label": "指标清单：下载 CSV 模板（UTF-8）",
+      "verdict": "NOT-RUN",
+      "reason": "REQ-0241 Wave 1 已落地前端模板下载入口，待独立浏览器 UAT 探针补录"
+    }
+  ],
+  "save": [
+    {
+      "id": "UAT-BTN-S01",
+      "label": "新建 Token：真实签发成功",
+      "http": 200,
+      "runtimeAck": true,
+      "plaintextShown": true,
+      "unconfirmedWarningShown": false,
+      "verdict": "REAL"
+    },
+    {
+      "id": "UAT-BTN-S02",
+      "label": "新建 Token：同标签再次签发（真实 4xx）",
+      "http": 409,
+      "serverCode": "TOKEN_LABEL_TAKEN",
+      "successScreenShown": false,
+      "errorShown": true,
+      "toasts": [
+        "Token label 'uat-btn-probe-1797125540352' already exists for this agent"
+      ],
+      "verdict": "REAL"
+    }
+  ],
+  "r0": {
+    "login": 200,
+    "verdict": "PASS"
+  },
+  "cleanup": {
+    "revoked": true,
+    "http": 200,
+    "label": "uat-btn-probe-1797125540352"
+  },
+  "summary": {
+    "REAL": 11,
+    "HONEST-FAILURE": 1,
+    "NOT-RUN": 9
+  },
+  "defects": [],
+  "finishedAt": "2026-12-13T01:32:23.183Z"
+}

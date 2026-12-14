@@ -1,0 +1,17 @@
+# Trimmed field-exposure ledger for SC-03.
+#
+# Install via:
+#   POST /api/semantic-assets/validate
+#   POST /api/semantic-assets/publish
+# with kind=fieldExposure (administrator session).
+#
+# `身份证号` is deliberately excluded. It must never appear in any form of the
+# dialect hint (success, trimmed, or fail-closed).
+version: 1
+source:
+  connectionId: starrocks-req0246
+  schema: lucy_demo
+  sourceName: orders
+excluded_columns:
+  - 身份证号
+updated_at: "2026-12-12T00:00:00.000Z"

@@ -21,7 +21,7 @@
 ## 开工前置
 
 - 当前 Latest 事实：`v0.40.0`（正式 Release 已存在）。
-- 现行产品线：`lucy-v0.41`／`VERSION=0.41.0`；范围单见 [`v0.41.0-scope.md`](../releases/v0.41.0-scope.md)。
+- 现行产品线：`lucy-v0.42`／`VERSION=0.42.0`；范围单见 [`v0.42.0-scope.md`](../releases/v0.42.0-scope.md)。Latest 仍为 `v0.41.0`（hotfix 自该 tag）。
 - 仓内已有受众双层文案（`user-facing`／`release-notes`／`CHANGELOG`）；本文件只加 **GitHub 通道** 约定，不合并三层职责。
 - 与版本轴 draft 的关系：预览通道用语采用 **`rc.N`**（不用 Codex 的 `alpha`），避免与已决「候选用 rc」口径打架；自动起号／`CANDIDATE_VERSION`／`candidate-amd64-…` 镜像轴仍等 P1-51 授权后再接，本文件不提前实现。
 
@@ -75,7 +75,7 @@ Full Changelog: https://github.com/Forrest219/project-lucy/compare/v<prev>...vX.
 ```markdown
 Preview 0.41.0-rc.1
 
-- Branch: `lucy-v0.41`
+- Branch: `lucy-v0.42`
 - Commit: `<40-hex>`
 - Scope: `docs/releases/v0.41.0-scope.md`
 - Not productionReady. Not a customer delivery package.
@@ -85,7 +85,7 @@ Preview 0.41.0-rc.1
 
 ### A. 打 Pre-release（预览）
 
-- [ ] 选定目标提交（通常为 `lucy-v0.41` tip 或明示 SHA）；工作区干净或已知差额已记录。
+- [ ] 选定目标提交（通常为 `lucy-v0.42` tip 或明示 SHA）；工作区干净或已知差额已记录。
 - [ ] 选定下一个未占用的 `v0.41.0-rc.N`（查既有 tags／Releases）。
 - [ ] 写好极简 body（上节模板）。
 - [ ] **本人**执行：annotated tag → push tag → `gh release create … --prerelease`。

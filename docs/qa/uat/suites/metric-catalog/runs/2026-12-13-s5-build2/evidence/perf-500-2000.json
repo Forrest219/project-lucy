@@ -1,0 +1,225 @@
+{
+  "at": "2026-12-13T01:30:59.413Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "fixture": {
+    "metrics": 500,
+    "semanticSources": 2000
+  },
+  "warm": {
+    "label": "warm",
+    "samples": [
+      {
+        "status": 200,
+        "rttMs": 20.43,
+        "serverTotalMs": 17.1,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 17.16,
+        "serverTotalMs": 14.8,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 51.99,
+        "serverTotalMs": 50.5,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 18.83,
+        "serverTotalMs": 17.6,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 24.28,
+        "serverTotalMs": 22.3,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      }
+    ],
+    "p95RttMs": 51.99,
+    "p95ServerMs": 50.5
+  },
+  "invalidate": {
+    "label": "invalidate",
+    "samples": [
+      {
+        "status": 200,
+        "rttMs": 84.51,
+        "serverTotalMs": 83.1,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 28.42,
+        "serverTotalMs": 27.1,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 22.01,
+        "serverTotalMs": 13,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 15.15,
+        "serverTotalMs": 13.9,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 25.6,
+        "serverTotalMs": 24,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      }
+    ],
+    "p95RttMs": 84.51,
+    "p95ServerMs": 83.1
+  },
+  "cold": {
+    "label": "cold",
+    "samples": [
+      {
+        "status": 200,
+        "rttMs": 19.21,
+        "serverTotalMs": 18,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 19.18,
+        "serverTotalMs": 18,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 18.12,
+        "serverTotalMs": 16.5,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 15.76,
+        "serverTotalMs": 14.4,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      },
+      {
+        "status": 200,
+        "rttMs": 19.37,
+        "serverTotalMs": 18.1,
+        "summary": {
+          "total": 500,
+          "certified": 500,
+          "bound": 500,
+          "healthy": 500,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      }
+    ],
+    "p95RttMs": 19.37,
+    "p95ServerMs": 18.1
+  },
+  "pass": true
+}

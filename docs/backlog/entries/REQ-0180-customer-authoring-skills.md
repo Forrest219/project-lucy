@@ -7,9 +7,9 @@
 | 旧草稿撞号 | 曾误用 `REQ-0172-customer-authoring-skills`；2026-12-03 Batch 0／TB-N1 改号。正式池 `REQ-0172`＝宽角色去笛卡尔，不变 |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S1；现值以配对 Spec 头部为准 |
-| 目标版本 | — |
-| 修订版本 | v0.3；目标发版未排期，Lucy 0.40.0 仅为验证基线 |
+| 阶段 | S0（同步配对Spec头部；既有草稿阶段不因本次文档优化进阶） |
+| 目标版本 | v0.45.0（本次优化计划标签） |
+| 修订版本 | v0.4；本次优化计划v0.45.0，Lucy 0.40.0仅为原验证基线 |
 | 授权边界 | 2026-12-03 委托人认可任务理解并建议按系统规范落盘 Spec 套件。本轮授权为探查与设计文档；终稿确权、开发和实际客户出包另行授权。本条为草稿正文，**未入活跃池主表** |
 
 ## 来源与背景
@@ -45,3 +45,7 @@
 - [Plan](../../plans/lucy-20261203-customer-authoring-skills-plan.md)
 - [UAT-SUITE-CUSTOMER-AUTHORING-SKILLS](../../qa/uat/suites/customer-authoring-skills/suite.md)；当前 NOT RUN
 - [REQ-0181 后续扩展](REQ-0181-authoring-skills-extended-compatibility.md)
+
+## 2026-12-12 套件优化
+
+按委托人批准纳入[MCP P0／P1套件优化](../../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)，本次仅修订Spec／Plan并标记v0.45.0计划；Spec头部仍为S0，终稿与运行开发授权不由本次文档授权代替，未执行UAT。原历史记录只说明当时范围。

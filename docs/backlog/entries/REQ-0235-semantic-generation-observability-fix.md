@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0235` |
 | 类型 | `事故修复` |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S1`（以主 Spec 头部「阶段」格为唯一事实源） |
-| 目标版本 | `v0.41.0`（同列车非核心跟踪；2026-12-10 委托人裁定自 v0.45.0 改挂） |
-| 主 Spec | [lucy-20261210-req0235-semantic-generation-observability-fix-spec.md](../../specs/lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)（v1.1 定稿补丁；目标列车 v0.41.0；**定稿但不启动开发**） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。终稿已确权；**开发授权未发**；升 S2 以现网复核完成为硬前置 |
+| 阶段 | S2 |
+| 目标版本 | v0.42.0（纳入正式验收） |
+| 主 Spec | [v1.2](../../specs/lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) |
+| 授权边界 | 2026-12-12 已批准合入，2026-12-14 授权补验。SC-05 仍需实证，未豁免。 |
 
 ## 来源与背景
 

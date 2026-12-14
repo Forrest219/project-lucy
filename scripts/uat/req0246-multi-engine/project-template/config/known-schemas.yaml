@@ -1,0 +1,8 @@
+# REQ-0246 fallback whitelist when KTX 0.16.x rejects the connection-level
+# `known_schemas` key. Keyed by connection id; each value is a string array of
+# case-insensitive schema names. `private_schema` is deliberately invisible to
+# lucy_ro, so only this explicit whitelist can admit
+# `private_schema.secret_orders`.
+connections:
+  mssql-clean:
+    - private_schema

@@ -1,0 +1,9 @@
+
+ RUN  v4.1.9 /Users/forrest/GitHub/project-lucy/inbox/metric-docker-uat/candidate/webui
+
+
+ Test Files  7 passed (7)
+      Tests  52 passed (52)
+   Start at  11:54:27
+   Duration  6.41s (transform 1.11s, setup 430ms, import 2.07s, tests 1.95s, environment 1.32s)
+

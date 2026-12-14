@@ -28,6 +28,12 @@ Lucy 的测试分三层，不能互相替代：
 
 ## 2. Current Commands
 
+分区明细续轮工具工程检查入口：`node --test scripts/uat/hezhou-042/engineering.test.mjs scripts/uat/hezhou-042/local-structure.test.mjs scripts/uat/hezhou-042/materialize-local.test.mjs scripts/uat/hezhou-042/fixed-views.test.mjs scripts/uat/hezhou-042/materialize-native.test.mjs scripts/uat/hezhou-042/materialize-text.test.mjs`。六文件均为 deterministic 并登记 workflow-contracts，不访问 Docker／网络；实际物化是单独的受控 Compose 执行。101 项工具测试、15 来源数据资格及四视图物理证明不代替新镜像 MCP UAT，见[续轮交接](../reviews/2026-12-12-h42-optimization-round2.md)。
+
+REQ-0255／0256 三线优化开发入口（统一镜像运行UAT后置）：`node --test scripts/uat/hezhou-042/engineering.test.mjs` 是无外部服务的前检／协议／夹具计划回归，登记 workflow-contracts；`node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs` 运行 Python 3＋PyYAML 校验与现有 canonical Eval parser，本机依赖须齐备，当前CI未配PyYAML故不冒称daily已覆盖。作者CLI为 `python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <path> [--mode upload|project] [--physical-manifest <json>] [--connection-id <id>] --json`，静态PASS不表示业务／运行验收。`node scripts/uat/hezhou-042/prepare.mjs --out <new-dir>`、`generate-fixtures.py`、`materialize-plan.mjs` 与显式local-only `preflight.mjs` 的详细参数见该目录README；准备和dry-run不物化原环境，不创建Lucy镜像。产品定向测试通过 `cd webui && ./node_modules/.bin/vitest run server/proxy/plain-detail-source-routing.test.ts server/proxy/published-plain-doris-detail.test.ts`，运行MCP／UAT-MIP另按测试台。[总Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)。
+
+`REQ-0254` 接入包工程入口（不依赖 Docker，不代表真实宿主 UAT）：`npm run test:lucy-connect` 运行私有存储、配置拥有项、CLI 生命周期、独立发行及短生命周期 loopback MCP 协议测试；`npm run package:lucy-connect -- build --out <目录>` 构建独立目录包，`npm run package:lucy-connect -- verify --dir <目录> [--sha256 <外部清单摘要>]` 验证清单及全部文件。测试仅使用合成凭据和临时用户目录；loopback 测试须允许本机监听。真实宿主首次问数及 Docker／UAT-MIP 仍见本套件测试台。
+
 P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-racs-<name> RACS_SECRET_DIR=/private/tmp/<private-dir> node scripts/uat/racs-browser-functional.mjs inbox/p1-58-59-finalization-20261120/<run>`（真实前台Chrome）；夹具 `npx tsx scripts/uat/racs-fixture.mts <out> <1|2|5>`；候选／实例 `python3 scripts/uat/racs-candidate.py <name>`／`python3 scripts/uat/racs-instance.py <name> <fixture> <image> <port>`。`roles-agent-concurrency-scale.mts`与`racs-functional.mts`保留完整模块／事务入口，完整长测按委托人决议延期，未完成不得主张PASS。仅隔离本机，凭据不入库；无新增CI或发布入口。
 
 | Command | Layer | Purpose |
@@ -119,6 +125,20 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 ### 2.1 Local Node / Native Addon Baseline
 
 CI runs fresh installs on Node 22 (`actions/setup-node@v4 node-version: 22`), and local verification should use the same baseline. After switching Node versions or inheriting a stale `webui/node_modules`, run `npm --prefix webui ci` once to rebuild native addons such as `better-sqlite3`; then `npm --prefix webui test` should pass without a custom `PATH`. This was reverified on 2026-06-29 with local Node `v22.22.2`.
+
+### 2.2 Trace 0.43 待交付入口（2026-12-12，仅开发合同）
+
+以下入口尚未实现本版profile/能力，**不属于上方Current Commands，也未进入CI**。当前登记只满足命令发现与开发交接；源码/精确case集合/隔离基建/授权/独立oracle与退出码就绪后才能执行，缺一退出2。开发时将必要工具回归登记root-test-registry，不能先注册一个可空跑的PASS入口。
+
+| 拟交付命令 | 层级 / 责任 | 交付与失败规则 |
+|---|---|---|
+| `node scripts/uat/iqc-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` | 隔离UAT基建；IQC | [fixtures](../qa/uat/suites/inquiry-question-capture/fixtures.md)；check只读，其他动作绑定本run隔离项目/卷。文件未交付不能当现有工具 |
+| `node scripts/uat/iqc-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 纯MCP/真实宿主；IQC | 精确R0/01–12；0=所选必做全PASS，1=FAIL，2=缺前置/BLOCKED/SKIPPED/集合不全；宿主另由iqc-host-capture.mjs采真实日志 |
+| `node scripts/uat/ior-v043-runner.mjs prepare-baseline/check/run --profile v043 --manifest <file> --case all --strict --out <dir>` | 纯MCP/API/数据库独立oracle；IOR | 旧runner保持历史矩阵；本wrapper待开发，精确R0/01–22、独立IOR-v043槽，12不得沿历史恒SKIP；[执行合同](../qa/uat/suites/lucy-io-full-record/fixtures-ior.md) |
+| `node scripts/uat/atu-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/atu-suite-runner.mjs --profile v043 --manifest <file> --expected <file> --case all --strict --out <dir>` | 真实前台WebUI+API+并行合法MCP；ATU | 入口待实现；[suite](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)精确R0/01–13+ATU-D/ATU-E（E1–E20汇总）；页面与API分列计时，fixture预写清单不从被测筛选生成 |
+| `node scripts/uat/qcf-fixtures.mjs check/seed/oracle/cleanup --manifest <file> --out <dir>` / `node scripts/uat/qcf-suite-runner.mjs --profile v043 --manifest <resolved> --expected <metadata-expected> --case all --strict --out <dir>` | 后端/纯MCP企业消费采集底座；QCF | 待交付，精确R0/01–13；fixture check按prepare/resolved分阶段，候选结果不能作预检输入；[fixtures](../qa/uat/suites/question-cost-capture-foundation/fixtures.md)。增加消费者/资产/动作/版本/覆盖金样，无报告看板，不以typed金样冒充生产producer；严格退出0=全必做通过、1=FAIL、2=缺前置/集合不全或SKIP |
+
+本版CSCP/TRC门见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)，复用其原测试入口和失败纪律；文档可交付开发不代表测试工具、基建、产品UAT或发布已通过。
 
 ## 3. Required P1 Release Baseline
 

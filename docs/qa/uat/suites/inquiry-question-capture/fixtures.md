@@ -1,0 +1,79 @@
+# IQC 0.43 夹具、执行器与证据合同
+
+| 元数据 | 内容 |
+|---|---|
+| 版本 / 日期 | v1.0 / 2026-12-12 |
+| 归属 | REQ-0218；[suite](suite.md)；[Spec](../../../../specs/lucy-20261209-inquiry-question-capture-spec.md) 的原 SC-01–12 |
+| 状态 | 开发交接设计；新增脚本与故障点待实现，IQC-v043 NOT RUN |
+| 授权 | 本次仅补齐 Spec 套件；原运行开发授权保留，拟新增隔离测试基建按下表登记后取得对应实施/运行授权，不用原通过推定新增基建已获授权 |
+| 最低充分档 | 默认 lean，小批量专属身份/来源；复用既有 Docker named volume 的独立克隆；性能采用主 Plan 同档 A/B，不替代规模合同。选型唯一引用 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale) |
+
+## 待交付文件与命令
+
+以下是开发验收要求，文件尚未实现时命令必须在就绪检查中失败，不能把本节视为可直接运行的现有工具。
+
+| 待交付文件 | 必须提供的动作 | 边界 |
+|---|---|---|
+| `scripts/uat/iqc-fixtures.mjs` | `check`、`seed`、`oracle`、`cleanup`；必填 `--manifest <run-manifest.json>`、`--out <dir>` | check 只读且显式 `--phase prepare|resolved`；seed/cleanup 只修改 manifest 中已核对的隔离项目/卷/fixture 前缀；不接受默认 demo 作为写入目标 |
+| `scripts/uat/iqc-suite-runner.mjs` | `--profile v043 --manifest <file> --expected <expected.json> --case all --strict --out <dir>`；可选指定 IQC 用例作 Day-0 | all 精确包含 IQC-R0、IQC-01–12；不能混入后继 SC-13–15；未知 case/缺必做/重复 ID 退出 2 |
+| `scripts/uat/iqc-host-capture.mjs` | `--manifest <file> --arm base|candidate --identity active|inactive --out <dir>` | 驱动真实宿主并归档日志，不生成替身工具调用；模型名称、宿主版本和每题日志缺失即 BLOCKED |
+
+退出码冻结：0＝所选必做均 PASS；1＝任一 FAIL；2＝NOT RUN/BLOCKED/SKIPPED、前置/授权/证据不全、非法参数。全量结果带 `profile=v043`、`caseSetDigest`、候选与 expected 清单摘要；seed/oracle接prepare，正式runner/host候选接resolved，Base host准备臂接prepare并输出Base附件；部分跑次只能输出子集结论，不得给全套 PASS。故障臂结束必须清除本次武装并重跑 IQC-08 普通合法查询，失败同样阻断。
+
+## Run manifest 与 Base
+
+采用三段输入/输出：`prepare-manifest.json` 在seed前锁定声明输入（源码、owner、隔离目标、身份配置、授权、Base来源、宿主/模型选择）；经build/seed/oracle/Base采样生成不可变 `run-manifest.resolved.json` 并引用prepare摘要，正式runner只接受resolved；候选样本和结果写追加式 `evidence-index.jsonl`，引用resolved摘要，不回写冻结文件。`check --phase prepare` 只校验准备所需字段，允许尚未生成的digest/fixture/Base附件；`check --phase resolved` 缺任一正式运行输入退出2。不得从被测 list/详情接口反推期望值。秘密只由本机私有环境/文件注入，manifest 记录标签或文件引用，禁止保存 Token/Cookie 明文。
+
+| 字段（resolved阶段必填） | 必填事实/校验 |
+|---|---|
+| `runId/profile/caseSetDigest` | 唯一 runId；profile 固定 v043；精确用例集合与版本 |
+| `candidate` | 实际 Git SHA、镜像 digest、KTX 版本、文档集 manifest 摘要；不得用产品版本号代替镜像身份 |
+| `base` | 原合同改前镜像 digest/SHA、原样本与环境/夹具指纹、CSV 基线位置；开发起点已含采集/IO 时不能冒充改前 |
+| `environment` | compose 文件/override 摘要、解析结果、项目、WebUI/MCP URL、数据库实例、实际可写卷名/内容根；均须与运行时 inspect 一致 |
+| `fixture` | seedVersion、fixtureDigest、创建/清理清单、source/Role/Agent 标签及权限快照；重跑复用同一原始数据快照 |
+| `identities` | 下表全部 ID 标签、参与度/workloadClass、stable/legacy、预算开关和自动逃生状态；运行时证实，不靠命名猜测 |
+| `host` | 本批首选本机 Codex CLI；文档检查时已观测 `codex-cli 0.175.0`。执行前记录实际二进制版本/摘要、明确 model 字符串、配置摘要与 instructions 摘要；Base/候选相同，不允许 `default/latest` 代替模型身份 |
+| `authorization` | 既有运行授权与新增测试基建的逐项证据引用、执行人/有效窗口；缺新增基建授权只阻断依赖该基建的用例，不能伪装整功能未授权 |
+
+Base 分成两个用途并各自判定：原合同改前镜像用于 schema/预算/指纹/性能对照；0.42 冻结基线用于继承回归。二者若非同一 digest 必须分列。Base 与候选只更换镜像，其余数据、配置、宿主和机器限额保持可比；不可比即 BLOCKED，不能拿 0.41 窄套件或另一个模型的成绩补入。
+
+## 身份种子与独立 oracle
+
+seed 只作用于隔离配置副本，用既有配置/API 入口设置并等待当前策略生效。每次状态切换前后保存配置摘要与策略代次，记录具体调用参数和状态结果；所有 Token 仅按标签出现在证据里。
+
+| 组 | 必须构造的种子 | case / 独立真值 |
+|---|---|---|
+| ID-A/I/U/B | active、inactive、unknown、仅浏览四身份；unknown 必须由真实配置不可解析产生 | IQC-01/02/08：预置工具许可/预算/口径绑定清单，对照 Base 同身份请求；不以候选 tools/list 生成 gold |
+| ID-D/AD/N/F | begin deny、active+deny、有效令牌无 Agent、active 已开窗后切 inactive | IQC-01/02：保留原拒绝码、原预算五元组、同请求幂等与失败后合法查数 |
+| ID-G/P | integration、满足现评测标记双条件的 probe | IQC-10：脚本从声明身份与请求特征独立计算 call 类别；从关联关系计算 inquiry 类别；另存 immutable base 期望 |
+| B | stable/legacy × 自动逃生 on/off；距预算阈值三次；continue 和 new_question 两分支的返回凭证 | IQC-05：Base 取得凭证并保留卷升级；预设阈值与客户端调用清单是计数真值，不从候选预算读数生成期望 |
+| S/K | 同/异身份、多会话、无会话、过期/删除键、冲突两个 session header、预算关闭与读取失败、active 插入失败 | IQC-01/02/06/07：预建归属有向图和请求 ID 清单；重启是否接受旧 session 如实记录；参数路径与合法下一步都需成交 |
+| Q | Unicode/NFC、空白、换行、8,000/8,001 码点、合成凭据及邮箱手机号 | IQC-03/09：独立纯函数/人工 gold 按 Spec D12 预生成存储文本、码点长度、清洗命中、比较键等价组；不得 import 产品清洗/采集函数作 oracle |
+| U/R | 上游请求只读观测、固定行权限谓词及可见主键集合 | IQC-04：成对请求去掉 rpc id 后规范 JSON 相等，结果集合与预置主键清单相等；观测文件可含合成原文，私有附件不进入公共日志 |
+| J/T | 旅程预览 on/off、摘要与原话边界、时间回填364/366天 | IQC-02/09：独立读取隔离文件/库，与清理前清单对账；不改真实时钟，清理触发走同一产品入口，不直接删行冒充产品清理 |
+| H/M | 固定真实宿主、同题提问/追问、工具测程 | IQC-11/12：保存工具调用原始时间戳、身份与任务；宿主未上报按原规则 FAIL，宿主不可用 BLOCKED；纯 MCP 不替代真实宿主 |
+
+expected manifest 格式至少为 `{schemaVersion,runId,seedVersion,fixtureDigest,identities,inputs,expectedInquiries,expectedCalls,expectedVisibleRows,expectedBudgetSnapshots}`。每个对象有独立 `fixtureKey`；真实库 ID 由 seed 写入回执建立映射，不能从待测筛选/计数结果复制成员。
+
+最小文本 gold：`营业额\n  按区域` 的存储值必须原样保留、原始码点数为9、truncated=false、scrubHits=0；`cafe\u0301` 与 `café` 的比较键同组，但各自存储文本不规范化；8,001 码点样本中第8,001码点后的来源名不得影响候选选表。凭据 gold 使用合成值，固定预期掩码与命中数后再发送，邮箱/手机号保留。
+
+## 基建差集与就绪检查
+
+| 能力 | 当前可复用事实 | 待交付与验收 |
+|---|---|---|
+| IOR 隔离故障控制面 | 已有投影/响应/终态写入、延迟、停点、暂停、mock 路由等；只在测试开关开启的隔离项目使用 | 复用现有鉴权和事件计数；缺控制能力时报 BLOCKED，不更换成成功桩 |
+| IQC 预算读取失败 / active begin 插入失败 | 现有通用 IOR 控制面未证明覆盖这两点 | 新增测试专用一次性故障名、命中事件、次数上限与clear；默认关闭；每次都做关闭态合法查询正控；实施/运行授权逐项记录 |
+| 参与度、deny、Agent停用、budget off切换 | 既有配置入口可用，专属身份场景仍需脚本 | 只改隔离副本；check 核对项目/卷和 fixture 前缀；切换后等待生效并记录代次；cleanup 仅删除本 run 资源 |
+| 上游请求、旅程与时间回填 | suite 已规定 oracle；独立脚本未交付 | 输出请求规范化前后摘要、时间回填清单、旅程开关两臂；禁止把观测文件输出到产品日志 |
+| 原文与预算 expected 生成器 | 仅有产品单测不能替代独立 oracle | 生成后写摘要并冻结，候选执行只消费；oracle 自检包含反例，复制产品函数视为不独立 |
+| 宿主/性能采样 | 原合同阈值已冻结，尚无本批两臂实测 | tools/list 与 query 每工具每侧≥100成功；仅登记begin p95≤100ms；保留失败/未发样本，按主 Plan 判p95 |
+
+check 必须先核：实际项目与可写卷互斥；目标 URL/容器/镜像一致；所需策略身份存在；脚本支持全部本次 case；故障开关默认关闭；授权证据齐备；Base/host/expected 摘要有效。任一缺失输出稳定原因码、case依赖清单并退出2；不能给空跑 PASS。
+
+## 执行顺序、证据和恢复
+
+1. 冻结prepare → check --phase prepare → seed → oracle → 冻结expected → Base普通请求/性能/宿主 → 生成resolved（含Base附件）→ check --phase resolved → 候选 Day-0（IQC-08、IQC-11兼容部分）→完整 IQC-01–12 →故障清除与合法问数复测。
+2. 每case目录含 `request-list.jsonl`、`client-results.jsonl`、`oracle.json`、只读库/文件投影摘录、assertions、计时及 manifest 摘要；宿主case另有原始工具日志和每题调用次数差值。敏感的合成取值观测附私有文件引用，公共结论仅摘要，不存凭据。
+3. 与 ATU 联调的 IQC-10 保存同一 readToken 下追加probe前后的期望类别/ID集合；清理或旧归属变更按0220返回失效，刷新最多一次，合法 query 不受影响。
+4. 发生清理、重启或配置切换污染时恢复本 run 的隔离卷/配置快照，重跑 check 和 IQC-08/05合法逃生；回退镜像不能恢复已删除数据。禁止对0.42共享卷运行故障或恢复操作。
+5. cleanup → compose down 保留 named volume；最终报告分别给子集和IQC-v043全量结论。后继P1-B不参与此profile，原历史runs不重写。

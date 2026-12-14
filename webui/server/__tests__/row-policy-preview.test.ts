@@ -466,9 +466,11 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
         tools: ["lucy_query"]
       }
     };
+    // REQ-0260 HWS-02 — the digest binds THIS Role's candidate, not the whole
+    // document, so an unrelated Role's concurrent write cannot invalidate it.
     const expectedCandidateDigest = computeCandidateDigest({
-      ...currentConfig,
-      roles: { ...(currentConfig.roles as Record<string, unknown>), east_role: draftRole }
+      roleId: "east_role",
+      role: draftRole
     });
 
     const outcome = await previewRowPolicyDraft({
@@ -578,7 +580,8 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
     expect(save.tables).toEqual([]);
     expect(save.confirmation).toBeDefined();
     expect(save.confirmation?.affectedTables.map((table) => table.sourceName).sort()).toEqual(["fin_budget", "fin_ledger"]);
-    expect(saveWindow.counts.fieldCatalogReads).toBeGreaterThanOrEqual(2);
+    // Catalog reads dedupe by (connection, schema) file, not per table.
+    expect(saveWindow.counts.fieldCatalogReads).toBe(1);
   });
 
   it("requestedOnly resolves a physical alias onto the runtime table and echoes the asked name", async () => {
@@ -985,7 +988,7 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
 
       // Session build: one capability read for the single connection and one
       // field-catalog read per canonical source for the compile-inputs digest.
-      expect(session.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: WIDE_TABLE_COUNT });
+      expect(session.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: 1 });
       // Exactly ONE shared Role exists: ONE truthful compile for the whole phase.
       expect(session.window.roleCompileMemo.compileCount()).toBe(1);
       expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
@@ -1144,7 +1147,9 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
     expect(drifted.ok).toBe(false);
     expect(drifted.reason).toBe("candidate_mismatch");
 
-    // A stale baseline keeps the exact baseline diagnostic.
+    // REQ-0260 HWS-02 — a stale GLOBAL baseline from an UNRELATED Role does
+    // not invalidate this confirmation: the strict recompute above (compile
+    // inputs / impact / candidate digests) is the real fence.
     const staleBaseline = await preview.verifyRowPolicyPreviewConfirmation({
       roleId: "west_role",
       role: draftWest,
@@ -1152,8 +1157,7 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
       baseConfig: freshConfig,
       baseAccessVersion: "not-the-current-version"
     });
-    expect(staleBaseline.ok).toBe(false);
-    expect(staleBaseline.reason).toBe("baseline_changed");
+    expect(staleBaseline.ok).toBe(true);
   });
 
   it("per-Agent semantics stay independent: disabled / unsatisfiable denial / absent Role", async () => {
@@ -1309,9 +1313,10 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
 
     // The window read each affected connection/source exactly once for BOTH the
     // compile-inputs digest and the per-table preview; `archive` was never
-    // touched, and the THREE candidate Roles compiled exactly once for the phase.
+    // touched, and the TWO Roles reaching an affected table compiled exactly
+    // once for the phase (the relevance filter provably excludes `archive`).
     expect(session.window.counts).toEqual({ capabilityReads: 2, fieldCatalogReads: 2 });
-    expect(session.window.roleCompileMemo.compileCount()).toBe(3);
+    expect(session.window.roleCompileMemo.compileCount()).toBe(2);
 
     // The third same-named table previews on its OWN identity too.
     const archiveSession = await preview.buildRowPolicyPreviewSession({

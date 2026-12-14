@@ -1,0 +1,25 @@
+{
+  "mode": "pre-resource",
+  "time": "2026-12-12T03:53:59.419Z",
+  "apiMs": 98.7,
+  "count": 100,
+  "domainCounts": {
+    "mcatimports_a": 50,
+    "mcatimports_b": 50
+  },
+  "allItemsSha256": "cd273c3a93bafdd74af88cc3cd61a1a99aa985f65a54f2e7bb714239ceb2396a",
+  "metricFiles": {
+    "mcatbatcha.yaml": "d03ae5baa2f8312d6425c3d92c2ec74279d1ad0ec7ba0c86e798d858eb281832",
+    "mcatbatchb.yaml": "821f6f979925b9d17de35b769ec838aaac9b614417479f98ba7fdd37ce5f5c15",
+    "mcatimports_a.yaml": "9fe3db43599cbe7f95e805b5578e0d7a3dcda0ca9e08796b7fbc97163de75c27",
+    "mcatimports_b.yaml": "a4577d9d4b4d98f1019448fc108c382a2a8af49bf374242b01c25c75546a7eb4",
+    "mcatio.yaml": "b27aeb272c6736d30cd7460e69d657f1c4ce504bb4c4edd5e853c0acc5140c7e",
+    "mcatmcp.yaml": "b3f6a7137e22d295f561a2622063c62c8f373d7e5a3703de1205c2eee88710f9",
+    "mcatmovea.yaml": "91ef51b2c90b45d2db94b35dadd5449c2be9c41f0d5f93437f1bda59457e0e19",
+    "mcatmoveb.yaml": "63239982c2fe96785a829224d11a8a288859a5947e910c8685530d2d08a92c2c",
+    "mcatnegative.yaml": "a83e75298034029905ab791190d52fbf9ce3ef41e0ee6ee4de815f4d0b9eeb65",
+    "mcatqa.yaml": "0d4095e867a7576c92c7e8f9d6dd6dab0df7f4985ab888481ee07dd96ecb997c",
+    "mcatui.yaml": "db0649421544c001a747e13293c73c1edd843ed394190339b6a8a02e28498292"
+  },
+  "snapshotOnly": true
+}

@@ -1,0 +1,83 @@
+# Isolated Compose network only. KTX 0.16 uses mysql wire format for StarRocks.
+connections:
+  mssql-clean:
+    driver: sqlserver
+    host: mssql-db
+    port: 1433
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/mssql-ro-password
+    trustServerCertificate: true
+    schemas: [dbo]
+    enabled_tables: [dbo.orders, dbo.people, BIDM.dm_x]
+    known_schemas: [dbo, private_schema]
+  mssql-dirty:
+    driver: sqlserver
+    host: mssql-db
+    port: 1433
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/mssql-ro-password
+    trustServerCertificate: true
+    schemas: [dbo]
+    enabled_tables: [BIDM.dm_app_test_voucher_sum]
+  mssql-knownschema:
+    driver: sqlserver
+    host: mssql-db
+    port: 1433
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/mssql-ro-password
+    trustServerCertificate: true
+    schemas: [dbo]
+    enabled_tables: [dbo.no_such_table]
+  mssql-threepart:
+    driver: sqlserver
+    host: mssql-db
+    port: 1433
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/mssql-ro-password
+    trustServerCertificate: true
+    schemas: [dbo]
+    enabled_tables: [BIDM.dbo.no_such_table]
+  mssql-noknown:
+    driver: sqlserver
+    host: mssql-blackhole
+    port: 1433
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/mssql-ro-password
+    trustServerCertificate: true
+    schemas: [dbo]
+    enabled_tables: [dbo.orders]
+  starrocks-req0246:
+    driver: mysql
+    engine: starrocks
+    host: starrocks
+    port: 9030
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/starrocks-ro-password
+    schemas: [lucy_demo]
+    enabled_tables: [lucy_demo.orders]
+  starrocks-mysql-req0246:
+    driver: mysql
+    engine: starrocks
+    host: starrocks
+    port: 9030
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/starrocks-ro-password
+    schemas: [lucy_demo]
+    enabled_tables: [lucy_demo.orders]
+  mysql-plain-req0246:
+    driver: mysql
+    engine: mysql
+    host: starrocks
+    port: 9030
+    database: lucy_demo
+    username: lucy_ro
+    password: file:/data/lucy/.ktx/secrets/starrocks-ro-password
+    schemas: [lucy_demo]
+    enabled_tables: [lucy_demo.orders]

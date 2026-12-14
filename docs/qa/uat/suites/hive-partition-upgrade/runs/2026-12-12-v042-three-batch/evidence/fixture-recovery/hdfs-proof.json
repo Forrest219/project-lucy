@@ -1,0 +1,54 @@
+{
+  "capturedAt": "2026-12-12T09:37:01.592460+08:00",
+  "readOnly": true,
+  "results": [
+    {
+      "arguments": [
+        "dfs",
+        "-ls",
+        "-d",
+        "/fixtures/hezhou-orc-v1/live",
+        "/fixtures/hezhou-orc-v1/live/.snapshot/v1",
+        "/fixtures/hezhou-orc-v1/frozen/v1"
+      ],
+      "exitCode": 0,
+      "metadata": [
+        "drwxr-xr-x   - root supergroup          0 2026-12-12 01:33 /fixtures/hezhou-orc-v1/live",
+        "drwxr-xr-x   - root supergroup          0 2026-12-12 01:33 /fixtures/hezhou-orc-v1/live/.snapshot/v1",
+        "dr-xr-xr-x   - root supergroup          0 2026-12-12 01:33 /fixtures/hezhou-orc-v1/frozen/v1"
+      ],
+      "error": null
+    },
+    {
+      "arguments": [
+        "dfs",
+        "-count",
+        "/fixtures/hezhou-orc-v1/live",
+        "/fixtures/hezhou-orc-v1/live/.snapshot/v1",
+        "/fixtures/hezhou-orc-v1/frozen/v1"
+      ],
+      "exitCode": 0,
+      "metadata": [
+        "          36           21             811856 /fixtures/hezhou-orc-v1/live",
+        "          36           21             811856 /fixtures/hezhou-orc-v1/live/.snapshot/v1",
+        "          36           21             811856 /fixtures/hezhou-orc-v1/frozen/v1"
+      ],
+      "error": null
+    },
+    {
+      "arguments": [
+        "dfs",
+        "-ls",
+        "-d",
+        "/fixtures/hezhou-orc-v1/databases/hezhou_orc_v1",
+        "/fixtures/hezhou-orc-v1/databases/hezhou_orc_fixed_v1"
+      ],
+      "exitCode": 0,
+      "metadata": [
+        "drwxr-xr-x   - hive hive          0 2026-12-12 01:35 /fixtures/hezhou-orc-v1/databases/hezhou_orc_v1",
+        "drwxr-xr-x   - hive hive          0 2026-12-12 01:35 /fixtures/hezhou-orc-v1/databases/hezhou_orc_fixed_v1"
+      ],
+      "error": null
+    }
+  ]
+}

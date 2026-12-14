@@ -1,0 +1,94 @@
+{
+  "recordedAt": "2026-12-12T04:28:42.920379+00:00",
+  "scope": "Final engineering integration only; no candidate image or full MCP UAT",
+  "checks": {
+    "strictSpecPlanFiles": {
+      "passed": 5,
+      "failed": 0
+    },
+    "specSuite": {
+      "exitCode": 0,
+      "uatVerdictStrictViolations": 0,
+      "legacyWarnings": 37,
+      "e2eViolations": 0
+    },
+    "terminology": {
+      "exitCode": 0
+    },
+    "iaBoundary": {
+      "exitCode": 0
+    },
+    "rootRegistry": {
+      "passed": 7,
+      "failed": 0,
+      "temporaryIndexOnly": true,
+      "sharedIndexUnchanged": true
+    },
+    "environmentTools": {
+      "passed": 101,
+      "failed": 0
+    },
+    "authoring": {
+      "node": 2,
+      "nestedPython": 15,
+      "skillQuickValidate": 4
+    },
+    "productContinuation": {
+      "passed": 90,
+      "failed": 0,
+      "typescript": "PASS",
+      "evidence": "docs/reviews/evidence/2026-12-12-three-track-remediation/product-sc07-canonical-validation.json"
+    },
+    "jsonParsed": 60,
+    "archivedExactCopyHashes": 19,
+    "currentProductAndAuthoringFingerprintMatch": true,
+    "scopedDiffCheck": {
+      "exitCode": 0
+    },
+    "documentLocalLinks": {
+      "files": 44,
+      "newMissing": 0,
+      "legacyMissingConfirmedPresentAtHEAD": [
+        {
+          "path": "docs/backlog/README.md",
+          "target": "../../inbox/20261114-0130-uiux-standard-audit.md"
+        },
+        {
+          "path": "docs/README.md",
+          "target": "../reviews/2026-11-26-p1-89-90-91-ratification-brief.md"
+        },
+        {
+          "path": "docs/README.md",
+          "target": "../qa/uat/suites/schema-table-append/suite.md"
+        },
+        {
+          "path": "docs/README.md",
+          "target": "../reviews/2026-11-24-p1-83-v0-4-final-review.md"
+        },
+        {
+          "path": "docs/README.md",
+          "target": "../reviews/2026-11-01-row-policy-templates-and-view-closure.md"
+        },
+        {
+          "path": "docs/README.md",
+          "target": "../specs/lucy-20261020-v2p5-audit-increment-spec.md"
+        },
+        {
+          "path": "docs/governance/e2e-ledger.md",
+          "target": "../../inbox/uat-0138-task8-2c2gi-receipt.md"
+        },
+        {
+          "path": "docs/qa/uat/INDEX.md",
+          "target": "../../../inbox/prepack-closure-20261122/05-p160-smoke/"
+        }
+      ]
+    }
+  },
+  "independentReview": {
+    "agent": "structure_collector",
+    "result": "No blocking or material factual differences",
+    "scope": "Report versus actual metadata/materialization/cleanup receipts and archive hashes; read-only, no Docker"
+  },
+  "runtimeUat": "NOT RUN",
+  "originalReleaseGate": "FAIL; no exceptions"
+}

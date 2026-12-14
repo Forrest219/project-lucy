@@ -1,0 +1,312 @@
+{
+  "at": "2026-12-12T09:43:13+0800",
+  "beforeVersion": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 27.67
+  },
+  "cases": [
+    {
+      "name": "ORC",
+      "first": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "已取得 1000 行。请继续取数，续取凭据闲置 15 分钟后过期。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "ca52a5be-f10e-4672-963d-7fb21b4cb359",
+              "complete": false,
+              "status": "in_progress",
+              "resumeTokenSha256": "b231363c693b520625e3bccbef4c655c992feaded7ce0b60165ae8bcee7d8347",
+              "batchRowCount": 1000,
+              "cumulativeRowCount": 1000,
+              "rowsSummary": {
+                "count": 1000,
+                "sha256": "1401fcda03e84ff6e0a6984191329595fc41f7dfcbaa8894559b57215e975e9a"
+              },
+              "headers": [
+                "app_user_tail_dau_new_i_d.platform",
+                "app_user_tail_dau_new_i_d.pkg",
+                "app_user_tail_dau_new_i_d.uid1_type",
+                "app_user_tail_dau_new_i_d.uid2_type",
+                "app_user_tail_dau_new_i_d.group_id",
+                "app_user_tail_dau_new_i_d.dau",
+                "app_user_tail_dau_new_i_d.new_dau",
+                "app_user_tail_dau_new_i_d.start_pv",
+                "app_user_tail_dau_new_i_d.dt"
+              ]
+            }
+          }
+        },
+        "ms": 1588.16
+      },
+      "pages": [
+        {
+          "http": 200,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "已取完，共 1706 行。"
+                }
+              ],
+              "structuredContent": {
+                "batchId": "9c5c171d-1dbc-460d-914a-51cf3e3e144b",
+                "complete": true,
+                "status": "complete",
+                "resumeTokenSha256": null,
+                "batchRowCount": 706,
+                "cumulativeRowCount": 1706,
+                "rowsSummary": {
+                  "count": 706,
+                  "sha256": "388d9731f6dbe519491161f501ad7abe944424da58fb9384648d9f7015a879bc"
+                },
+                "headers": [
+                  "app_user_tail_dau_new_i_d.platform",
+                  "app_user_tail_dau_new_i_d.pkg",
+                  "app_user_tail_dau_new_i_d.uid1_type",
+                  "app_user_tail_dau_new_i_d.uid2_type",
+                  "app_user_tail_dau_new_i_d.group_id",
+                  "app_user_tail_dau_new_i_d.dau",
+                  "app_user_tail_dau_new_i_d.new_dau",
+                  "app_user_tail_dau_new_i_d.start_pv",
+                  "app_user_tail_dau_new_i_d.dt"
+                ]
+              }
+            }
+          },
+          "ms": 1811.64
+        }
+      ],
+      "verdict": "PASS",
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": true,
+        "actualSummary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "app_user_tail_dau_new_i_d.platform",
+            "app_user_tail_dau_new_i_d.pkg",
+            "app_user_tail_dau_new_i_d.uid1_type",
+            "app_user_tail_dau_new_i_d.uid2_type",
+            "app_user_tail_dau_new_i_d.group_id",
+            "app_user_tail_dau_new_i_d.dau",
+            "app_user_tail_dau_new_i_d.new_dau",
+            "app_user_tail_dau_new_i_d.start_pv",
+            "app_user_tail_dau_new_i_d.dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+          "duplicateRows": 1,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 1706
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 1706,
+          "columnCount": 9,
+          "headers": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+          "duplicateRows": 1,
+          "nullCounts": {
+            "platform": 0,
+            "pkg": 205,
+            "uid1_type": 0,
+            "uid2_type": 0,
+            "group_id": 0,
+            "dau": 0,
+            "new_dau": 0,
+            "start_pv": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 1706
+          },
+          "rawRowsPersisted": false
+        }
+      },
+      "complete": true
+    },
+    {
+      "name": "Parquet",
+      "first": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "已取得 1000 行。请继续取数，续取凭据闲置 15 分钟后过期。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "bbd38bc5-403f-4209-8b26-45b48cef70c1",
+              "complete": false,
+              "status": "in_progress",
+              "resumeTokenSha256": "2286e45817b0fd5151dbcf7efd3842eec6d0810815ed6c660891b8d698bb3c36",
+              "batchRowCount": 1000,
+              "cumulativeRowCount": 1000,
+              "rowsSummary": {
+                "count": 1000,
+                "sha256": "c1e4974b80c6fe8ab2aaaf7a1fbf4bd9478c64fd62f64e93a358fe8451ed1482"
+              },
+              "headers": [
+                "parquet_control.id",
+                "parquet_control.value",
+                "parquet_control.dt"
+              ]
+            }
+          }
+        },
+        "ms": 1839.01
+      },
+      "pages": [
+        {
+          "http": 200,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "已取完，共 1706 行。"
+                }
+              ],
+              "structuredContent": {
+                "batchId": "3e0aba5b-1f80-49da-812d-fb1734043694",
+                "complete": true,
+                "status": "complete",
+                "resumeTokenSha256": null,
+                "batchRowCount": 706,
+                "cumulativeRowCount": 1706,
+                "rowsSummary": {
+                  "count": 706,
+                  "sha256": "6c46e98ab36c0d30750266edee82eee05d9edff7b84272acca9a0ff7cb5ed472"
+                },
+                "headers": [
+                  "parquet_control.id",
+                  "parquet_control.value",
+                  "parquet_control.dt"
+                ]
+              }
+            }
+          },
+          "ms": 1432.66
+        }
+      ],
+      "verdict": "PASS",
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": true,
+        "actualSummary": {
+          "rowCount": 1706,
+          "columnCount": 3,
+          "headers": [
+            "parquet_control.id",
+            "parquet_control.value",
+            "parquet_control.dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "f4c83423827394c4c8ef5b770234f82e3cbf0aafa8fe20a7619240cf9e61fa98",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "id": 0,
+            "value": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 1706
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 1706,
+          "columnCount": 3,
+          "headers": [
+            "id",
+            "value",
+            "dt"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+          "multisetSha256": "f4c83423827394c4c8ef5b770234f82e3cbf0aafa8fe20a7619240cf9e61fa98",
+          "duplicateRows": 0,
+          "nullCounts": {
+            "id": 0,
+            "value": 0,
+            "dt": 0
+          },
+          "partitionCounts": {
+            "2026-11-03": 1706
+          },
+          "rawRowsPersisted": false
+        }
+      },
+      "complete": true
+    }
+  ],
+  "restartExit": 0,
+  "afterVersion": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "6bd7d09e505c31261386d3fa42e22458cabb9227",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 2.12
+  }
+}

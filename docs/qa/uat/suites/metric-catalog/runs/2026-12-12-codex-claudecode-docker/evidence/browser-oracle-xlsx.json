@@ -1,0 +1,14 @@
+{
+  "mode": "xlsx",
+  "time": "2026-12-12T03:40:32.154Z",
+  "apiMs": 53.73,
+  "count": 100,
+  "domainCounts": {
+    "mcatimports_a": 50,
+    "mcatimports_b": 50
+  },
+  "mismatches": [],
+  "unselectedAbsent": true,
+  "pass": true,
+  "semanticSha256": "aa44e597f0592ec2a580d53d073908ad0edf9a981f648cb94d7bfae545251908"
+}

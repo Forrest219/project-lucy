@@ -1,0 +1,14 @@
+# Two-part name whose first segment IS a known schema. D1 admits it with
+# SQLSERVER_AMBIGUOUS_TWO_PART; runtime 208 must NOT be attributed as a
+# missing schema.
+tables:
+  no_such_table:
+    table: dbo.no_such_table
+    columns:
+      - name: order_id
+        type: number
+        pk: true
+        nullable: false
+        descriptions:
+          db: 订单 ID
+          ai: Inverse-case identifier.

@@ -1,0 +1,13 @@
+{
+ "name": "API20",
+ "status": 200,
+ "isError": null,
+ "headers": null,
+ "rowCount": null,
+ "pageRows": null,
+ "complete": null,
+ "nextToken": null,
+ "sql": null,
+ "meta": null,
+ "rawText": "已取得 1000 行。请继续取数，续取凭据闲置 15 分钟后过期。"
+}

@@ -1,0 +1,65 @@
+{
+  "at": "2026-12-12T02:48:03.534816+00:00",
+  "scope": "customer public metadata only; no authentication/config changes",
+  "endpoint": "https://lucymcp.matrixback.com",
+  "requests": [
+    {
+      "route": "/api/version",
+      "http": 404,
+      "ms": 65.51
+    },
+    {
+      "route": "/api/health",
+      "http": 404,
+      "ms": 46.54
+    },
+    {
+      "endpoint": "https://lucyadm.matrixback.com",
+      "route": "/api/version",
+      "http": 200,
+      "metadata": {
+        "lucyVersion": "0.41.0",
+        "gitSha": "7ac49f8afc90381a61e4646ebb56d41ec56d22d1",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "ms": 78.71
+    },
+    {
+      "endpoint": "https://lucyadm.matrixback.com",
+      "route": "/api/health",
+      "http": 200,
+      "metadata": {
+        "lucyVersion": "0.41.0",
+        "gitSha": "7ac49f8afc90381a61e4646ebb56d41ec56d22d1",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "status": "ok",
+        "dataQaInstructions": {
+          "source": "missing",
+          "length": 0,
+          "lastError": null,
+          "loadedAt": null
+        },
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready"
+        }
+      },
+      "ms": 46.14
+    },
+    {
+      "endpoint": "https://lucyadm.matrixback.com",
+      "route": "/api/semantic-assets/publish-authority",
+      "http": 401,
+      "ms": 46.0
+    },
+    {
+      "endpoint": "https://lucyadm.matrixback.com",
+      "route": "/api/admin/mcp-runtime/status",
+      "http": 401,
+      "ms": 48.16
+    }
+  ],
+  "checkedAt": "2026-12-12T02:48:29.091644+00:00"
+}

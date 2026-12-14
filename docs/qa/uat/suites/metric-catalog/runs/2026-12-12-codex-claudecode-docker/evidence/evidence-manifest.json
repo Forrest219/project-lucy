@@ -1,0 +1,571 @@
+{
+  "kind": "sanitized-uat-evidence-snapshot",
+  "files": [
+    {
+      "source": "inbox/metric-docker-uat/candidate-metadata.json",
+      "stored": "candidate-metadata.json",
+      "sourceSha256": "b28845bd04b83191db632036a279efbf13a86578132b5aa68e2a04707e6b7229",
+      "storedSha256": "b28845bd04b83191db632036a279efbf13a86578132b5aa68e2a04707e6b7229"
+    },
+    {
+      "source": "inbox/metric-docker-uat/candidate-manifest.json",
+      "stored": "candidate-manifest.json",
+      "sourceSha256": "78f4dead05eacac1a0dd99bddc6f123f46f977293dca2d0879265dca8745525a",
+      "storedSha256": "78f4dead05eacac1a0dd99bddc6f123f46f977293dca2d0879265dca8745525a"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/claude-api-uat.json",
+      "stored": "claude-api-uat.json",
+      "sourceSha256": "9ae6635915d7b6f96cf29fe97be7a85579bc89de62538ba35eacdf41c4286674",
+      "storedSha256": "c3ff32f09264951d28c1a44ab81eab71cda449406d8170d828a203d7f09fd80c"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/claude-query-agent-summary.json",
+      "stored": "claude-query-agent-summary.json",
+      "sourceSha256": "c3d8e8a6ff1545ffb7725ee77e0935462dcb80824cfb1d5611738760a5fa1d3e",
+      "storedSha256": "c3d8e8a6ff1545ffb7725ee77e0935462dcb80824cfb1d5611738760a5fa1d3e"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/claude-broken-agent-summary.json",
+      "stored": "claude-broken-agent-summary.json",
+      "sourceSha256": "602a5d11ae93b70de94e578eba235ffc38034330de23a6354d3195120610ebbd",
+      "storedSha256": "602a5d11ae93b70de94e578eba235ffc38034330de23a6354d3195120610ebbd"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/empty-state-precondition.json",
+      "stored": "empty-state-precondition.json",
+      "sourceSha256": "0d8d4984be97435b1610623253de0f498a70ec205740f7b9ff4ba494c2eba2ef",
+      "storedSha256": "d7ed53269405fb3f885d23ad26293cf94954ea94207d5be3aae67cc6f89a1b25"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/empty-state-restore.json",
+      "stored": "empty-state-restore.json",
+      "sourceSha256": "991a964f20cec9a5dd7e53522eff5f5e8a46bb64ae0cc09898231277ac9b5554",
+      "storedSha256": "b540e15cb641688dc5e8c9abc5402dde7126c98412dc1bc8a3a2bc0551d617fa"
+    },
+    {
+      "source": "inbox/metric-docker-uat/auth-setup-result.json",
+      "stored": "auth-setup-result.json",
+      "sourceSha256": "59899377b30c7efb1cdb4f304a29ce774d9837cadaa3c0ff550b550cdb689bc8",
+      "storedSha256": "8434b591f1c16072d62e2f076b12baca38cddf22ccea542a6be0f7d4fabe8ec1"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-setup-evidence.json",
+      "stored": "mcp-setup-evidence.json",
+      "sourceSha256": "03de38aafa2fe3b907a7dd01575c6a0e91d08c59c72ee929a039f2ec8deb3088",
+      "storedSha256": "34b4f3f3d59ee5f8551a416b217b78d3c218e695ae22539ef0ccb456526db3c6"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-metric-fixture-evidence.json",
+      "stored": "mcp-metric-fixture-evidence.json",
+      "sourceSha256": "a06127a1355dd494ea59788550f39c3098d1a6b505b64eb6897bdc368ad54c7d",
+      "storedSha256": "fc966022fd9e33a14e3a7e54133ec352d2c1a3076e0c1a9c2a49001ead3830b0"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-baseline-evidence.json",
+      "stored": "mcp-baseline-evidence.json",
+      "sourceSha256": "9ef73c261e379f44c514a3610b129a6d88d8f613b0c7831b13ab59088adfd81e",
+      "storedSha256": "644eaaf27051632ea5e360af47e07c64985cdca4b9cbca57e6baff6fef86e255"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-enabled-evidence.json",
+      "stored": "mcp-enabled-evidence.json",
+      "sourceSha256": "bc1386f25d35b439100f392105903ba51b0cf53168b3f5a3d565269bcce43bef",
+      "storedSha256": "fe302699a10a7dd71b190d423082a2195b9478afcf9e2618aed359d4267504e1"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-supplement-evidence.json",
+      "stored": "mcp-supplement-initial-evidence.json",
+      "sourceSha256": "01daa0665560e25f5e783e4716a5ea7359a2bb3bbb70d203285f8eef29133c51",
+      "storedSha256": "1b76294a7d200c09d30447b931583b77aef33349f92e21302683e5f380442578"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-supplement-attempt1-evidence.json",
+      "stored": "mcp-supplement-attempt1-evidence.json",
+      "sourceSha256": "daacbbc23547160f5f1efae6d9bd55e48f4414652ee3402077deb00fed839fe9",
+      "storedSha256": "27b5a673baa1d45954e304abbb1233b3e62c2db8d8a03f568a9b4faaf27dadd3"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-supplement-attempt2-evidence.json",
+      "stored": "mcp-supplement-attempt2-evidence.json",
+      "sourceSha256": "01daa0665560e25f5e783e4716a5ea7359a2bb3bbb70d203285f8eef29133c51",
+      "storedSha256": "1b76294a7d200c09d30447b931583b77aef33349f92e21302683e5f380442578"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-golden-evidence.json",
+      "stored": "mcp-golden-evidence.json",
+      "sourceSha256": "f5f2ca3c70197f10ae1762a46614f2f7310daf40a5b9c17d3830ae84212edc55",
+      "storedSha256": "184ab1d42a558ac4fb543766782371fc6c4f4493e5120e6ee3b2d4627af3229f"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-revoked-evidence.json",
+      "stored": "mcp-revoked-evidence.json",
+      "sourceSha256": "00bfc44989e59453353ba48a682e034d2857b8f72e7ea0a7da830e28f9343367",
+      "storedSha256": "22496620102a95c10616be1bf674382a0b39c6c0b91ca04cf77a09dabf2485fa"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-revoke-evidence.json",
+      "stored": "mcp-revoke-evidence.json",
+      "sourceSha256": "b88e3512aac935990f51ba69b46b7345b39246dafd3c27732a4086cf27c546b1",
+      "storedSha256": "9bfc67a268c320d3d06d704ce58173e31681e5c20cbe682043b9941871aa959e"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-mip-scope.json",
+      "stored": "mcp-mip-scope.json",
+      "sourceSha256": "dd42edfe726da0ce6b908127dc993870c28c552a00fc46d51db1903e86f48ad9",
+      "storedSha256": "65f0c9dd67defea5e7946d3ebf6ac305501e3b251760050818cb9a35d9168552"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-evidence-scan.json",
+      "stored": "mcp-evidence-scan.json",
+      "sourceSha256": "ddbfdc7914abf606904a2c6e685b15e9f6a36f8f748e664cbce6dc906621294d",
+      "storedSha256": "e571c13d9be4c1ba67ca4e9e7494a733449633d82a71b949b7116f2af441483b"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-preparation-notes.json",
+      "stored": "mcp-preparation-notes.json",
+      "sourceSha256": "a5de8209c78fcfe202cd569678a145d2b910e24773fe741f2fa63147c808a058",
+      "storedSha256": "a5de8209c78fcfe202cd569678a145d2b910e24773fe741f2fa63147c808a058"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-db-evidence.json",
+      "stored": "mcp-db-evidence.json",
+      "sourceSha256": "7697989ce9e217a20ed83e47ce51f45058331a1c68ee770868b1a3be5c54d45a",
+      "storedSha256": "f95e7e348ab08233b37ee439a573c985871fdc4bdeb9c89fd140d5201a9bb89b"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-semantic-input.json",
+      "stored": "mcp-semantic-input.json",
+      "sourceSha256": "34e0e7ff0b4f1f8ad57db4f6a3e4368f2dfadda672654f0252f1a585133de641",
+      "storedSha256": "2f682a71879b1cda2cb2010cefbe3db126ac99389a098ccb02b812cb9d4c0c44"
+    },
+    {
+      "source": "inbox/metric-docker-uat/compose-build.log",
+      "stored": "compose-build.log",
+      "sourceSha256": "cb7b1dd134fce0a6c6a6d49257ff2d70ed2f6a956f42cf618a749e4c4755bea1",
+      "storedSha256": "cb7b1dd134fce0a6c6a6d49257ff2d70ed2f6a956f42cf618a749e4c4755bea1"
+    },
+    {
+      "source": "inbox/metric-docker-uat/compose-up.log",
+      "stored": "compose-up.log",
+      "sourceSha256": "072fcce524c3638b2c61183de89606e9efa5fe343d28838c3f227c732ba705e2",
+      "storedSha256": "072fcce524c3638b2c61183de89606e9efa5fe343d28838c3f227c732ba705e2"
+    },
+    {
+      "source": "inbox/metric-docker-uat/compose-ff1-up.log",
+      "stored": "compose-ff1-up.log",
+      "sourceSha256": "9414123d30d6457d06f41ffe60451f2e21af82efb7f77ba6a11f77708248c831",
+      "storedSha256": "9414123d30d6457d06f41ffe60451f2e21af82efb7f77ba6a11f77708248c831"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/browser-oracle-xlsx.json",
+      "stored": "browser-oracle-xlsx.json",
+      "sourceSha256": "aa3d5c9f8a15df975fef0d04f65f5430c249a6d72351ec203ec2a132f754a711",
+      "storedSha256": "aa3d5c9f8a15df975fef0d04f65f5430c249a6d72351ec203ec2a132f754a711"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/browser-oracle-csv.json",
+      "stored": "browser-oracle-csv.json",
+      "sourceSha256": "a84afbea5057fcc977fd1d900cbcec587ba337881b190e73bf538a788f03fe66",
+      "storedSha256": "a84afbea5057fcc977fd1d900cbcec587ba337881b190e73bf538a788f03fe66"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/browser-evidence.json",
+      "stored": "browser-evidence.json",
+      "sourceSha256": "cb6fb97b0c3a39c7f316e43528f0cb030ce800a854a6521f420fb0a0dbccac24",
+      "storedSha256": "040faf68cf66720db36cbadaf6377b46a50beb0b78edc7d75760bc78abd95e56"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/storage-fault-uat.json",
+      "stored": "storage-fault-uat.json",
+      "sourceSha256": "ee91147c7a0cf200e88e12dccc0c10788f8f4e77121215cff092f639422af307",
+      "storedSha256": "ee91147c7a0cf200e88e12dccc0c10788f8f4e77121215cff092f639422af307"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-supplement-evidence.json",
+      "stored": "mcp-supplement-final-evidence.json",
+      "sourceSha256": "7cb9c5e61bdca624c25a3598c1a6fd896acfc7916293eff46add0553a7a6da47",
+      "storedSha256": "24a5277da15920bf934eda075998b0885bfd985ea5f42bca4a4781e8fdb40a49"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-semantic-publish-evidence.json",
+      "stored": "mcp-semantic-publish-evidence.json",
+      "sourceSha256": "627f34a3f83a9af14e3b263b8c3d594af90993df88f553b19dfd268f9c987dcb",
+      "storedSha256": "ff370fdb4c9d9a212ba045513e6ff705010bab21a8f5de726d6a5db9ced157b1"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-semantic-publish-attempt1-evidence.json",
+      "stored": "mcp-semantic-publish-attempt1-evidence.json",
+      "sourceSha256": "29b35160bf21b5a3778f64edabbc05f8e4c74998fdb758009409b5a04e33ef6a",
+      "storedSha256": "7823fa677f938a72f557a906ec6b4b152dc7f573a5d25c1458caaca5467f0161"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-semantic-publish-attempt2-evidence.json",
+      "stored": "mcp-semantic-publish-attempt2-evidence.json",
+      "sourceSha256": "79661324aaa4b82ff0c0cdcca5d2461812f26af4920f475bd02655a9e5b4ff6d",
+      "storedSha256": "98996a5188a0b47862a4e33505391be1fabaa8652306169b7e34889b9f64bd18"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-unavailable-ff1-missing-evidence.json",
+      "stored": "mcp-unavailable-ff1-missing-evidence.json",
+      "sourceSha256": "8b25ddb2dde25f3337597c0b078275a07954a872b21088585aaad6d63f12efa9",
+      "storedSha256": "aa737d91281f5497385112a15f1e8672dfefa49047fdbf3a89d979fbf0971ae2"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-unavailable-ff1-draft-only-evidence.json",
+      "stored": "mcp-unavailable-ff1-draft-only-evidence.json",
+      "sourceSha256": "6f69be008d067e7d4d6e1306ee15f81e569517b37300227b59423b54bf0cccb5",
+      "storedSha256": "a6500c4d7305c7ba6539eaa4aaa365bec80bcfd55336956023e635eb81584999"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-unavailable-states-evidence.json",
+      "stored": "mcp-unavailable-states-evidence.json",
+      "sourceSha256": "19f1fb3a81ce2aa2568848da9a7c035592af34e138e5c9a85545b46b0e221283",
+      "storedSha256": "165be2ba3939329af56cb4d981a20fa0625fe5f2154f3af9eeb5fdb16f88d659"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/perf-summary.json",
+      "stored": "perf-summary.json",
+      "sourceSha256": "758c10c6874f1ec17efce9e4248feb5cf5746f9952bff963ba38e5b820d3ecd2",
+      "storedSha256": "c6754abb1755bd23f25cb689aa285c8673330fbff1553a0ddd0a769b1f05bbb4"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/perf-samples.jsonl",
+      "stored": "perf-samples.jsonl",
+      "sourceSha256": "414302be23636be0d39d8004879874488246aa0bb287a6ae183a36d6203e3273",
+      "storedSha256": "414302be23636be0d39d8004879874488246aa0bb287a6ae183a36d6203e3273"
+    },
+    {
+      "source": "inbox/metric-docker-uat/perf-fixture-metadata.json",
+      "stored": "perf-fixture-metadata.json",
+      "sourceSha256": "6ca438eacdc22d9dd699080e4a00a298f4f2ca217a5fc891e01b4c8565ba3990",
+      "storedSha256": "d47686414ff7e418183993cefa130802f3b504e4154fa56aede99341f2435ef0"
+    },
+    {
+      "source": "inbox/metric-docker-uat/perf-plan-metadata.json",
+      "stored": "perf-plan-metadata.json",
+      "sourceSha256": "43fff45d90af9699dc8521e9da4dfecc14456c2ae4a0ebbdb4fadf0a6c1687d9",
+      "storedSha256": "d01c8c87641f4751a5586657b91797ef29422d117385de3e6fdd99d94d189c2c"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/browser-resource-evidence.json",
+      "stored": "browser-resource-evidence.json",
+      "sourceSha256": "1c55476675de25a0318c8ea6143d795162cc7084a975f6878ffa8c75ae9f8c6c",
+      "storedSha256": "1c55476675de25a0318c8ea6143d795162cc7084a975f6878ffa8c75ae9f8c6c"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/backend-final-revalidation-summary.json",
+      "stored": "backend-final-revalidation-summary.json",
+      "sourceSha256": "cf0a1eb50313bbaef8bdc64624df39644f610c3cb1b95d885cb5e0276891dfa7",
+      "storedSha256": "d5d4f78dd04e8a9a03483fca1d9e9b1fbaea1adaa41f8516688478bc28a73416"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/backend-final-revalidation-attempt1.json",
+      "stored": "backend-final-revalidation-attempt1.json",
+      "sourceSha256": "aa4c3c1e736579bc3127535ea76413c1c55f4a9b2de5b8f3341ae9f998e2214c",
+      "storedSha256": "b4a60f53d3af08375eda415d91111dafdbf83b004b8270f1855fd12111c8f419"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/backend-final-revalidation.json",
+      "stored": "backend-final-revalidation.json",
+      "sourceSha256": "aa4c3c1e736579bc3127535ea76413c1c55f4a9b2de5b8f3341ae9f998e2214c",
+      "storedSha256": "b4a60f53d3af08375eda415d91111dafdbf83b004b8270f1855fd12111c8f419"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/backend-ops-recheck.json",
+      "stored": "backend-ops-recheck.json",
+      "sourceSha256": "49b00b783e59cedc779c98615a3647707ab11eaf8104d829eafcfe9084f287b8",
+      "storedSha256": "964c6126d198bf9cdf28429cbf5c980eedc95ca71527efab7046a8217c4aa468"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/claude-agent-tool-evidence.json",
+      "stored": "claude-agent-tool-evidence.json",
+      "sourceSha256": "baf87543f9e483efa10a9f98981e1535ca48d2651f1a3280626fb07d54137f03",
+      "storedSha256": "d8ad37d6995c92caee40c03f62bf8d6e2c1a7baf02a21d2bb94caa11f19a30cf"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/browser-oracle-pre-resource.json",
+      "stored": "browser-oracle-pre-resource.json",
+      "sourceSha256": "bcf9cbc935d8f0756f88f3ac282d47b17e86ff63b77c66f769200b3249aac6c2",
+      "storedSha256": "bcf9cbc935d8f0756f88f3ac282d47b17e86ff63b77c66f769200b3249aac6c2"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/browser-oracle-post-resource.json",
+      "stored": "browser-oracle-post-resource.json",
+      "sourceSha256": "865f18329c875cf9b48023090a3a94233de131088f63f9b86d5f9834bc71ad7a",
+      "storedSha256": "865f18329c875cf9b48023090a3a94233de131088f63f9b86d5f9834bc71ad7a"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/resources/resources-oracle.json",
+      "stored": "resources-oracle.json",
+      "sourceSha256": "5ccc21e05c4e9af87afc5110bfc79880f41f5f062d5757dcfccb569da74e994f",
+      "storedSha256": "9fb1e4a9de8d72abd7a27ea259a229a9ebf4401ab54718ab4ff06dcfbdf774f5"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/resources/local-parser-verification.json",
+      "stored": "local-parser-verification.json",
+      "sourceSha256": "395ace8b1fc92e74def26251f63af8627be28e2d3d251ec6036318559bd36b3b",
+      "storedSha256": "26626f430e775eb80035deb4337e96e9342cf97e18630ba26c47449427409876"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/final-gates.json",
+      "stored": "final-gates-initial.json",
+      "sourceSha256": "52c51f6e092f82a51c0cdf930b20a71f4cdb05ac2e35c18a9dfe57f62da80952",
+      "storedSha256": "52c51f6e092f82a51c0cdf930b20a71f4cdb05ac2e35c18a9dfe57f62da80952"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-button-feedback.log",
+      "stored": "gates/frozen-button-feedback.log",
+      "sourceSha256": "04f88a39450525273c0d91e0a52ccc253247e8128c6e87a04df09b5d5162ffe6",
+      "storedSha256": "04f88a39450525273c0d91e0a52ccc253247e8128c6e87a04df09b5d5162ffe6"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-copy-surfaces-recheck.log",
+      "stored": "gates/frozen-copy-surfaces-recheck.log",
+      "sourceSha256": "1c8439de0da31ad23b683e89197bd6603858f14f29c2de3274a768b2e508534e",
+      "storedSha256": "1c8439de0da31ad23b683e89197bd6603858f14f29c2de3274a768b2e508534e"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-copy-surfaces.log",
+      "stored": "gates/frozen-copy-surfaces.log",
+      "sourceSha256": "54e6a5b368c26e5a3429ff0cf160e1a235ea6cc4ccd331d36071d8e1c65bfcdb",
+      "storedSha256": "54e6a5b368c26e5a3429ff0cf160e1a235ea6cc4ccd331d36071d8e1c65bfcdb"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-design-system.log",
+      "stored": "gates/frozen-design-system.log",
+      "sourceSha256": "19b39acdc1b3fcc06948b8a5cc07f5150c4b686aee14dca59792a0f8148273e4",
+      "storedSha256": "19b39acdc1b3fcc06948b8a5cc07f5150c4b686aee14dca59792a0f8148273e4"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-ia-boundary.log",
+      "stored": "gates/frozen-ia-boundary.log",
+      "sourceSha256": "767d76d24912678d01168d6188fc721224be9fd6e1d1b2f2cbc431e598b183b6",
+      "storedSha256": "767d76d24912678d01168d6188fc721224be9fd6e1d1b2f2cbc431e598b183b6"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-metric-tests.log",
+      "stored": "gates/frozen-metric-tests.log",
+      "sourceSha256": "04ccbcf39484c2c6aad254f335616b616dc14ef74b3208fde61e6dcfa763f618",
+      "storedSha256": "04ccbcf39484c2c6aad254f335616b616dc14ef74b3208fde61e6dcfa763f618"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-terminology.log",
+      "stored": "gates/frozen-terminology.log",
+      "sourceSha256": "dd504d0a557ce96f390c9ffba060cbdc206e6ea1cc1b277df5ed76f5fdb2ddd8",
+      "storedSha256": "dd504d0a557ce96f390c9ffba060cbdc206e6ea1cc1b277df5ed76f5fdb2ddd8"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-typecheck.log",
+      "stored": "gates/frozen-typecheck.log",
+      "sourceSha256": "7b8beb6533b78ce33c5ebc37fdd8632c2b05dda530c713d66069577668c1bac6",
+      "storedSha256": "7b8beb6533b78ce33c5ebc37fdd8632c2b05dda530c713d66069577668c1bac6"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/frozen-url-driven-input.log",
+      "stored": "gates/frozen-url-driven-input.log",
+      "sourceSha256": "d5109efe0483ede0b9d8eed377e4ddabc968d22d0a323e9aec5d53f08ca2bc64",
+      "storedSha256": "d5109efe0483ede0b9d8eed377e4ddabc968d22d0a323e9aec5d53f08ca2bc64"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/workspace-inventory-stage.log",
+      "stored": "gates/workspace-inventory-stage.log",
+      "sourceSha256": "8cea8b565b55861a1faa6cbba662b85081d657f5c198389cddb10a4dcbb43d30",
+      "storedSha256": "8cea8b565b55861a1faa6cbba662b85081d657f5c198389cddb10a4dcbb43d30"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/gates/workspace-spec-docs.log",
+      "stored": "gates/workspace-spec-docs.log",
+      "sourceSha256": "3ef5e3d3264606dcbbde771ec26fb7835e3a723fa02cd376a74ec013ab3ce113",
+      "storedSha256": "3ef5e3d3264606dcbbde771ec26fb7835e3a723fa02cd376a74ec013ab3ce113"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/cleanup.json",
+      "stored": "cleanup.json",
+      "sourceSha256": "d427a412c85e54662806c88cde1e63ebb35e71145634b11cb2344e1c7be6fa8b",
+      "storedSha256": "d427a412c85e54662806c88cde1e63ebb35e71145634b11cb2344e1c7be6fa8b"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/compose-down.log",
+      "stored": "compose-down.log",
+      "sourceSha256": "19eb581e11f9be0945f563fbd977e60ce4631dd9a2f09628e12b6c2705f33e01",
+      "storedSha256": "19eb581e11f9be0945f563fbd977e60ce4631dd9a2f09628e12b6c2705f33e01"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/token-cleanup.json",
+      "stored": "token-cleanup.json",
+      "sourceSha256": "afbfe77f2fcc537271beceed7b0c7d7e43114ec5d7bd2f08fd1d2136232e8093",
+      "storedSha256": "afbfe77f2fcc537271beceed7b0c7d7e43114ec5d7bd2f08fd1d2136232e8093"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/runtime-final-evidence.json",
+      "stored": "runtime-final-evidence.json",
+      "sourceSha256": "1ac9784d1c2b6b7f45aa33eaeceb0d01b6a4c66147310e280b83996e2ff45281",
+      "storedSha256": "1ac9784d1c2b6b7f45aa33eaeceb0d01b6a4c66147310e280b83996e2ff45281"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/copy-surfaces-recheck.json",
+      "stored": "copy-surfaces-recheck.json",
+      "sourceSha256": "279c123e7ff6187e91413f7f9823b4bc1c5ae1624dda695e81b5c638fa46ef13",
+      "storedSha256": "279c123e7ff6187e91413f7f9823b4bc1c5ae1624dda695e81b5c638fa46ef13"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/frozen-source-final-check.json",
+      "stored": "frozen-source-final-check.json",
+      "sourceSha256": "d040d87be4f355985f98a33adbda2f7648a63e6a11982a154c68c684aa0bc970",
+      "storedSha256": "d040d87be4f355985f98a33adbda2f7648a63e6a11982a154c68c684aa0bc970"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/template-download-check.json",
+      "stored": "template-download-check.json",
+      "sourceSha256": "510b68ddcea7eb2e7fe28304f364a96535e9f6c46c758439f3a8f348a0e645c9",
+      "storedSha256": "510b68ddcea7eb2e7fe28304f364a96535e9f6c46c758439f3a8f348a0e645c9"
+    },
+    {
+      "source": "inbox/metric-docker-uat/evidence/csv-template-download-check.json",
+      "stored": "csv-template-download-check.json",
+      "sourceSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "storedSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-unavailable-ff0-evidence.json",
+      "stored": "mcp-unavailable-ff0-evidence.json",
+      "sourceSha256": "a691887a758fb015bf1d83044de0846f68a102bc3d9ffa1fad1dbb491d29afb2",
+      "storedSha256": "a691887a758fb015bf1d83044de0846f68a102bc3d9ffa1fad1dbb491d29afb2"
+    },
+    {
+      "source": "inbox/metric-docker-uat/claude-api-uat.mjs",
+      "stored": "runners/claude-api-uat.mjs",
+      "sourceSha256": "877ce7e9920d80d3c0ed7f685d6aa9e1d17e369b88cc09c0a6ac01143733e572",
+      "storedSha256": "877ce7e9920d80d3c0ed7f685d6aa9e1d17e369b88cc09c0a6ac01143733e572"
+    },
+    {
+      "source": "inbox/metric-docker-uat/storage-fault-uat.mjs",
+      "stored": "runners/storage-fault-uat.mjs",
+      "sourceSha256": "c40b911084a11668ff0c9fd7ed2d0f21ff9724438ecfe6240b106d267004a7f8",
+      "storedSha256": "c40b911084a11668ff0c9fd7ed2d0f21ff9724438ecfe6240b106d267004a7f8"
+    },
+    {
+      "source": "inbox/metric-docker-uat/perf-fixtures.mjs",
+      "stored": "runners/perf-fixtures.mjs",
+      "sourceSha256": "8b17e77543b6f26d71ece1f60764fd1a213f180072a66422b8ccf061b75c4fed",
+      "storedSha256": "8b17e77543b6f26d71ece1f60764fd1a213f180072a66422b8ccf061b75c4fed"
+    },
+    {
+      "source": "inbox/metric-docker-uat/perf-run.mjs",
+      "stored": "runners/perf-run.mjs",
+      "sourceSha256": "3d9000a1749d702d4c2ef0ea20b7757bb61cd17fda32596ca3f7a28dfada2c7a",
+      "storedSha256": "3d9000a1749d702d4c2ef0ea20b7757bb61cd17fda32596ca3f7a28dfada2c7a"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-backend-revalidation.mjs",
+      "stored": "runners/mcp-backend-revalidation.mjs",
+      "sourceSha256": "da5c441aadb79372cabec8d6a60372ebc60a9f8440b36c261929d5077a25daae",
+      "storedSha256": "da5c441aadb79372cabec8d6a60372ebc60a9f8440b36c261929d5077a25daae"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-backend-ops-recheck.mjs",
+      "stored": "runners/mcp-backend-ops-recheck.mjs",
+      "sourceSha256": "4a450e05e5f832fcaf34edf55a98dca19f2d6e96da5cee88ae05934b55038bd8",
+      "storedSha256": "4a450e05e5f832fcaf34edf55a98dca19f2d6e96da5cee88ae05934b55038bd8"
+    },
+    {
+      "source": "inbox/metric-docker-uat/mcp-unavailable.mjs",
+      "stored": "runners/mcp-unavailable.mjs",
+      "sourceSha256": "3ae1838b302c002f8e7f0f839607b0de130afc0d534dbed654d334160d33b290",
+      "storedSha256": "3ae1838b302c002f8e7f0f839607b0de130afc0d534dbed654d334160d33b290"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-oracle.mjs",
+      "stored": "runners/browser-oracle.mjs",
+      "sourceSha256": "43fc31e25b44c912923f4dcf698555bac4441ba9f06497d7f274cb045435e720",
+      "storedSha256": "43fc31e25b44c912923f4dcf698555bac4441ba9f06497d7f274cb045435e720"
+    },
+    {
+      "source": "inbox/metric-docker-uat/make-browser-fixtures.ts",
+      "stored": "runners/make-browser-fixtures.ts",
+      "sourceSha256": "9e317462dee032c8667a7737668471cda1353208cb4e0b4a890ebf63ac41e77c",
+      "storedSha256": "9e317462dee032c8667a7737668471cda1353208cb4e0b4a890ebf63ac41e77c"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/resources/prepare-resources.mjs",
+      "stored": "runners/prepare-resources.mjs",
+      "sourceSha256": "a360600538fae1c0a785b10bafab6d02939c121a8fbbc646a6928b0c84a54d46",
+      "storedSha256": "a360600538fae1c0a785b10bafab6d02939c121a8fbbc646a6928b0c84a54d46"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/resources/verify-resources.ts",
+      "stored": "runners/verify-resources.ts",
+      "sourceSha256": "edc8025008e5dbcf3f7b3f3e74380af5b95443747ebda11a027b28816558fc12",
+      "storedSha256": "edc8025008e5dbcf3f7b3f3e74380af5b95443747ebda11a027b28816558fc12"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/metrics-100.xlsx",
+      "stored": "fixtures/metrics-100.xlsx",
+      "sourceSha256": "3fe1e7f08722a2b86682f7dcdbde331adb79d036dd7042662927bd2b231886ea",
+      "storedSha256": "3fe1e7f08722a2b86682f7dcdbde331adb79d036dd7042662927bd2b231886ea"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/metrics-100.csv",
+      "stored": "fixtures/metrics-100.csv",
+      "sourceSha256": "833ec64580281f5262796c59d4fbd124d90f3d885fb9a49dfca57a2bfdc3255c",
+      "storedSha256": "833ec64580281f5262796c59d4fbd124d90f3d885fb9a49dfca57a2bfdc3255c"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/errors-and-valid.xlsx",
+      "stored": "fixtures/errors-and-valid.xlsx",
+      "sourceSha256": "a9456fbf200a4dcad21a20c1658fe80c86bdb5ae6d19d58009a7630aa00feaed",
+      "storedSha256": "a9456fbf200a4dcad21a20c1658fe80c86bdb5ae6d19d58009a7630aa00feaed"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/rows-501.csv",
+      "stored": "fixtures/rows-501.csv",
+      "sourceSha256": "bbddfda7a8c3a1262de11ca9bd73cfbbc11c7ce5a8d7548c2a238474fedc31f5",
+      "storedSha256": "bbddfda7a8c3a1262de11ca9bd73cfbbc11c7ce5a8d7548c2a238474fedc31f5"
+    },
+    {
+      "source": "inbox/metric-docker-uat/browser-fixtures/oracle.json",
+      "stored": "fixtures/oracle.json",
+      "sourceSha256": "f8a727c89a3b5ef61a93994be42274387e745e042727002b7f55621b3d376439",
+      "storedSha256": "f8a727c89a3b5ef61a93994be42274387e745e042727002b7f55621b3d376439"
+    },
+    {
+      "source": "/Users/forrest/Downloads/lucy-metrics-template (2).xlsx",
+      "stored": "fixtures/product-downloaded-template.xlsx",
+      "sourceSha256": "ebfdf959c4470cd570f65c7c879f9950fbd7439e104ace6166e35f0c73553e61",
+      "storedSha256": "ebfdf959c4470cd570f65c7c879f9950fbd7439e104ace6166e35f0c73553e61"
+    },
+    {
+      "source": "generated solely from frozen candidate22overrides versus frozenHEAD",
+      "stored": "candidate-metric-overrides.patch",
+      "sourceSha256": "3e218e0a6250303066672f9488cefcc93e19352ffc4231006d7cd13a38d0b2e7",
+      "storedSha256": "3e218e0a6250303066672f9488cefcc93e19352ffc4231006d7cd13a38d0b2e7"
+    },
+    {
+      "source": "final local verification, no credential values",
+      "stored": "candidate-patch-reproduction.json",
+      "sourceSha256": "30a0172492206314c0f617f34275046fabdf792a6c546a6b6915852732c2c0a5",
+      "storedSha256": "30a0172492206314c0f617f34275046fabdf792a6c546a6b6915852732c2c0a5"
+    },
+    {
+      "source": "final local verification, no credential values",
+      "stored": "final-credential-scan.json",
+      "sourceSha256": "7fd0c45bc44539962ad5e6dc216aa95a5399ca54f37a7085e111c041112c0c41",
+      "storedSha256": "7fd0c45bc44539962ad5e6dc216aa95a5399ca54f37a7085e111c041112c0c41"
+    },
+    {
+      "source": "final local verification, no credential values",
+      "stored": "gates/workspace-final-spec-docs.log",
+      "sourceSha256": "3ef5e3d3264606dcbbde771ec26fb7835e3a723fa02cd376a74ec013ab3ce113",
+      "storedSha256": "3ef5e3d3264606dcbbde771ec26fb7835e3a723fa02cd376a74ec013ab3ce113"
+    },
+    {
+      "source": "final local verification, no credential values",
+      "stored": "gates/workspace-final-e2e-ledger.log",
+      "sourceSha256": "6ef13873c433db1b3f4864d7adaf3f3e81aa3f8f89253601b341b340e4c242ae",
+      "storedSha256": "6ef13873c433db1b3f4864d7adaf3f3e81aa3f8f89253601b341b340e4c242ae"
+    }
+  ],
+  "redactedFieldPaths": [],
+  "privateCredentialFilesRead": "No private credential files copied; final exact-value scan separately reads repository-external files without recording values."
+}

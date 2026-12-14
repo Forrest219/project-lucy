@@ -1,0 +1,11 @@
+{
+  "status": "terminal_review_not_executed",
+  "originalBlockRecord": "docs/reviews/evidence/2026-12-12-trace-agent-consumption-handoff/original-cli-block.json",
+  "originalScope": "REQ-0257 v0.1 draft",
+  "currentScope": "REQ-0257 v0.2 enterprise Agent data-consumption foundation",
+  "authorizationSinceBlock": false,
+  "externalCliRetried": false,
+  "reason": "The earlier automatic approval review rejected potential external disclosure of internal Spec/source content. A public reference URL and product-scope clarification do not authorize that disclosure.",
+  "allowedWork": "Local static validation and in-session independent semantic review; retain S1.",
+  "sourceArchive": "docs/reviews/evidence/2026-12-12-trace-cost-foundation-handoff/approval-block.json"
+}

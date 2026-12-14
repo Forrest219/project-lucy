@@ -1,0 +1,10 @@
+{
+  "recordedAt": "2026-12-12T01:59:18.904330+00:00",
+  "source": "CUA getState",
+  "apps": [],
+  "browsers": [],
+  "error": "Native apps: Error: The Mac is locked and automatic unlock could not unlock it. Ask the user to unlock the Mac manually before continuing.",
+  "frontendVerdict": "BLOCKED",
+  "screenshotAvailable": false,
+  "backgroundBrowserSubstituteUsed": false
+}

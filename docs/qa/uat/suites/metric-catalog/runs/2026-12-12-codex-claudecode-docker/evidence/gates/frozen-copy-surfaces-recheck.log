@@ -1,0 +1,5 @@
+
+> webui@1.0.0 lint:copy-surfaces
+> node scripts/lint-copy-surfaces.mjs
+
+Copy surfaces lint passed (15 files, 17 call sites registered).

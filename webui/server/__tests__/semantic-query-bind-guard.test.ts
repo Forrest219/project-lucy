@@ -139,16 +139,42 @@ describe("REQ-0126 query-bind guard", () => {
     expect(reasons.some((r) => r.code === "QUERY_BIND_MANIFEST_EXPR")).toBe(true);
   });
 
-  it("SC-15: dialect hint for SQL Server two-segment expectation", () => {
-    // three segments when sqlserver expects 2
-    const overlay = { table: "db.dbo.orders_fact" };
-    const reasonsThree = detectL1QueryBindWarnings({
+  it("SC-15: SQL Server no longer emits the inverse two-segment QUERY_BIND_DIALECT_HINT (D1 gate owns it)", () => {
+    // REQ-0246 D1 — 三段名、两段名（已知/未知 schema）都由发布窗口门禁处理，
+    // query-bind 不再产生「期望两段」的反向 warning。
+    const threePart = detectL1QueryBindWarnings({
       identity: { connectionId: "customer-db", schema: "dbo", table: "orders_fact" },
       manifestTable: { table: "db.dbo.orders_fact" },
-      overlay,
+      overlay: { table: "db.dbo.orders_fact" },
       driver: "sqlserver"
     });
-    expect(reasonsThree.some((r) => r.code === "QUERY_BIND_DIALECT_HINT")).toBe(true);
+    expect(threePart.some((r) => r.code === "QUERY_BIND_DIALECT_HINT")).toBe(false);
+
+    const twoPartKnown = detectL1QueryBindWarnings({
+      identity: { connectionId: "customer-db", schema: "dbo", table: "orders" },
+      manifestTable: { table: "dbo.orders" },
+      overlay: { table: "dbo.orders" },
+      conn: { driver: "mssql" }
+    });
+    expect(twoPartKnown.some((r) => r.code === "QUERY_BIND_DIALECT_HINT")).toBe(false);
+
+    const twoPartUnknown = detectL1QueryBindWarnings({
+      identity: { connectionId: "customer-db", schema: "BIDM", table: "dm_app_test_voucher_sum" },
+      manifestTable: { table: "BIDM.dm_app_test_voucher_sum" },
+      overlay: { table: "BIDM.dm_app_test_voucher_sum" },
+      engine: "sqlserver"
+    });
+    expect(twoPartUnknown.some((r) => r.code === "QUERY_BIND_DIALECT_HINT")).toBe(false);
+  });
+
+  it("SC-15b: Doris two-segment expectation still emits QUERY_BIND_DIALECT_HINT (branch unchanged)", () => {
+    const reasons = detectL1QueryBindWarnings({
+      identity: { connectionId: "doris-db", schema: "catalog", table: "orders" },
+      manifestTable: { table: "catalog.orders" },
+      overlay: { table: "catalog.orders" },
+      conn: { driver: "apache-doris" }
+    });
+    expect(reasons.some((r) => r.code === "QUERY_BIND_DIALECT_HINT")).toBe(true);
   });
 
   it("SC-16: import dropped columns/joins keys surface QUERY_BIND_IMPORT_DROPPED", () => {

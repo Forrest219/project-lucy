@@ -825,29 +825,6 @@ export function AgentList() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <div
-              className="pl-segmented-control pl-segmented-control--cols-3"
-              role="tablist"
-              aria-label="统计时间窗"
-            >
-              {AGENT_STATS_RANGES.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  role="tab"
-                  className={
-                    range === option
-                      ? "pl-segmented-control-item pl-segmented-control-item--active"
-                      : "pl-segmented-control-item"
-                  }
-                  aria-selected={range === option}
-                  data-testid={`agent-stats-range-${option}`}
-                  onClick={() => setRange(option)}
-                >
-                  {agentStatsRangeLabel(option)}
-                </button>
-              ))}
-            </div>
             <button
               type="button"
               className="pl-btn pl-btn--secondary"
@@ -861,6 +838,32 @@ export function AgentList() {
           </div>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="统计范围">
+        <div
+          className="pl-segmented-control pl-segmented-control--cols-3"
+          role="tablist"
+          aria-label="统计时间窗"
+        >
+          {AGENT_STATS_RANGES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="tab"
+              className={
+                range === option
+                  ? "pl-segmented-control-item pl-segmented-control-item--active"
+                  : "pl-segmented-control-item"
+              }
+              aria-selected={range === option}
+              data-testid={`agent-stats-range-${option}`}
+              onClick={() => setRange(option)}
+            >
+              {agentStatsRangeLabel(option)}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <DisplayDegradedNotice
         paths={AGENT_DEGRADED_PATHS}

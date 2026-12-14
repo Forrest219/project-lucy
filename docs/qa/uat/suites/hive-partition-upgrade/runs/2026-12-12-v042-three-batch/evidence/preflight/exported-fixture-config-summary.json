@@ -1,0 +1,1711 @@
+{
+  "capturedAt": "2026-12-12T01:24:20.986Z",
+  "scope": "Offline sanitized exported-config and manifest evidence; not runtime import or physical database existence proof",
+  "exportVolume": "lucy-config-export",
+  "recommendedReadOnlyMount": "/fixture-runtime",
+  "externalDataNetwork": "doris-hive-mysql-lab",
+  "configuredConnections": [
+    {
+      "id": "hive-1",
+      "host": "fe",
+      "port": 9030,
+      "database": "hive.dw",
+      "schemas": [
+        "dim",
+        "rpt",
+        "da_moji",
+        "weather",
+        "ods",
+        "dm",
+        "dw",
+        "dwd"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 1916,
+      "passwordIsFile": true
+    },
+    {
+      "id": "addb-ro",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "mojicom",
+      "schemas": [
+        "mojicom",
+        "ad"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 357,
+      "passwordIsFile": true
+    },
+    {
+      "id": "lucy-ops",
+      "database": "/fixture-runtime/site-audit-synthetic.sqlite",
+      "driver": "sqlite",
+      "enabledCount": 44,
+      "passwordIsFile": false
+    },
+    {
+      "id": "marketingapi",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "jipaas_poc",
+      "schemas": [
+        "jipaas_poc"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 173,
+      "passwordIsFile": true
+    },
+    {
+      "id": "doris-main",
+      "host": "fe",
+      "port": 9030,
+      "database": "chatbi",
+      "schemas": [
+        "ad",
+        "chatbi",
+        "ods",
+        "analytics",
+        "site___internal_schema",
+        "dim",
+        "dm",
+        "site_doris_audit_db__",
+        "idm",
+        "mcs_tj"
+      ],
+      "driver": "mysql",
+      "engine": "doris",
+      "wire_protocol": "mysql",
+      "enabledCount": 64,
+      "passwordIsFile": true
+    },
+    {
+      "id": "adstrm-ro",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "adstream",
+      "schemas": [
+        "adstream"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 13,
+      "passwordIsFile": true
+    },
+    {
+      "id": "mcs-ro",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "mcs",
+      "schemas": [
+        "mcs"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 132,
+      "passwordIsFile": true
+    },
+    {
+      "id": "hive-jd",
+      "host": "fe",
+      "port": 9030,
+      "database": "hive_jd.app",
+      "schemas": [
+        "app",
+        "dim",
+        "idm",
+        "odm",
+        "sdm"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 509,
+      "passwordIsFile": true
+    },
+    {
+      "id": "fc-oa",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "biods",
+      "schemas": [
+        "biods"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 1,
+      "passwordIsFile": true
+    },
+    {
+      "id": "finance",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "bidm",
+      "schemas": [
+        "bidm",
+        "finforai"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 52,
+      "passwordIsFile": true
+    },
+    {
+      "id": "fcd-ro",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "flycard",
+      "schemas": [
+        "flycard"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 13,
+      "passwordIsFile": true
+    },
+    {
+      "id": "tblu",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "tblu",
+      "schemas": [
+        "tblu"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 11,
+      "passwordIsFile": true
+    },
+    {
+      "id": "admin_vip-1",
+      "host": "combination-mysql",
+      "port": 3306,
+      "database": "admin_vip",
+      "schemas": [
+        "admin_vip"
+      ],
+      "driver": "mysql",
+      "engine": "mysql",
+      "wire_protocol": "mysql",
+      "enabledCount": 2,
+      "passwordIsFile": true
+    }
+  ],
+  "configSha256": "04d86ec30b1ebe40b5231e8b75dbf107bd50ad12b734cae27b87e37fddcf1a3b",
+  "manifestSha256": "a5e0f7a39a0d511f44aa8c1a90875dff6d09dfc90f8f16516590513ef75078ad",
+  "manifestVersion": "customer-site-structure-v1",
+  "manifestSummary": {
+    "tables": 3285,
+    "missing": 2,
+    "status": {
+      "live_ddl": 2247,
+      "snapshot_only": 1038
+    },
+    "formats": {
+      "text": 585,
+      "None": 1113,
+      "orc": 1577,
+      "parquet": 10
+    },
+    "connections": {
+      "hive-1": 1916,
+      "addb-ro": 357,
+      "lucy-ops": 44,
+      "marketingapi": 173,
+      "doris-main": 62,
+      "adstrm-ro": 13,
+      "mcs-ro": 132,
+      "hive-jd": 509,
+      "fc-oa": 1,
+      "finance": 52,
+      "fcd-ro": 13,
+      "tblu": 11,
+      "admin_vip-1": 2
+    },
+    "columns": 64650,
+    "partitionedTables": 1913,
+    "seedRowsFromCustomer": 0,
+    "sourceStates": {
+      "present": 2247,
+      "unverified": 787,
+      "absent": 251
+    }
+  },
+  "targetManifestEntries": [
+    {
+      "id": "8ea979c9d33e4e31adf8d846",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "table": "app_ad_feed_ad_word_cloud_i_d",
+      "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "tag",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "raw_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "final_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "change_ratio",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "keyword_list",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "content_preview",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "dt",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "e2ed7b47379b9309d08cdbb50172368957307cd450296e327698e5a7621adec1",
+      "dataColumnCount": 7,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 8
+    },
+    {
+      "id": "8e81ce201743936bc2b82968",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "table": "app_ad_inner_page_stock_i_d",
+      "sourceName": "app_ad_inner_page_stock_i_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "platform",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "value",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "app_ver",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_index",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "property2",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "vip_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "vip_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "user_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "user_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "new_vip_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "new_vip_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "effective_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "effective_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "dt",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "68d45f03258f031c899cc3af24256cf0b355e4dbca56186de4c5b33b34316814",
+      "dataColumnCount": 15,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 16
+    },
+    {
+      "id": "afd4f67fa930cbedd9bc031d",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "table": "app_user_tail_dau_new_i_d",
+      "sourceName": "app_user_tail_dau_new_i_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "platform",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pkg",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid1_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid2_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "group_id",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "dau",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "new_dau",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "start_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "dt",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "b317a466f1e68eeddf69750798bd24a5fe18f30f6341183340f772319201ce0f",
+      "dataColumnCount": 8,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 9
+    },
+    {
+      "id": "5c911759a3e038771190841a",
+      "connectionId": "doris-main",
+      "schema": "dm",
+      "table": "dm_uid_info_i_d",
+      "sourceName": "dm_uid_info_i_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "dt",
+          "physicalType": "date",
+          "nullable": false,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "platform",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pkg",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "click_pid",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_name",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_classify",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "instl_pid",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "channel_name",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "resource_type",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "traffic_scenario",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "agent_name",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "user_type",
+          "physicalType": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "consumption",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "avg_ltv_5y",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [],
+      "format": null,
+      "keyColumns": [
+        "dt",
+        "uid"
+      ],
+      "keyModel": "duplicate",
+      "structureSha256": "dbe87f33db2d0a068a535e5d235bfe54d4c1b846035d317c9f3e211f596a7ed9",
+      "dataColumnCount": 15,
+      "partitionColumnCount": 0,
+      "totalColumnCount": 15
+    },
+    {
+      "id": "d58523bb440a061d4deb1f40",
+      "connectionId": "hive-1",
+      "schema": "dm",
+      "table": "dm_uid_info_i_d",
+      "sourceName": "dm_uid_info_i_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "uid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "platform",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pkg",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "click_pid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_classify",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "instl_pid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "channel_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "resource_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "traffic_scenario",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "agent_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "user_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "consumption",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "avg_ltv_5y",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "stat_date",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "9fcef6c8dcf47c6e2e94ea7a6f9a62b9d26a6e856dec2faf043f308128bcfc3a",
+      "dataColumnCount": 14,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 15
+    },
+    {
+      "id": "77292eebfea1ab82034c9e59",
+      "connectionId": "hive-1",
+      "schema": "dm",
+      "table": "dm_user_register_retain_d",
+      "sourceName": "dm_user_register_retain_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "pkg",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "instl_pid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_classify_1",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "pid_classify_2",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "new_user_cnt",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "stat_date",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "days",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "eab38270bc8ad203a425019fb8db048aeb884ac054a09246519784a17ab69421",
+      "dataColumnCount": 6,
+      "partitionColumnCount": 2,
+      "totalColumnCount": 8
+    },
+    {
+      "id": "08429e669ab73b0fbbbbaa60",
+      "connectionId": "hive-1",
+      "schema": "ods",
+      "table": "ods_ocpx_register",
+      "sourceName": "ods_ocpx_register",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "success",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "clickid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "adid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "otherid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "cen",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "registercen",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "mateidenum",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "createtime",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "registertime",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "clickchannel",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "registerchannel",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "customdata",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "platform",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "imei",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "imeimd5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "oaid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "oaidmd5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "androidid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "androididmd5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uaip",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uaipmd5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "idfa",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "idfamd5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "isnew",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "logtime",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "smid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "devicetype",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "duplicate",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "recall",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "update",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "normal",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "caid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "stat_date",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "220acf605d2a5b0dab0a8637f73a6b7451d3ec9f2e6260e96ba15dc27032172b",
+      "dataColumnCount": 34,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 35
+    },
+    {
+      "id": "c9916d5fa53e7ef758728f8d",
+      "connectionId": "hive-1",
+      "schema": "ods",
+      "table": "ods_ocpx_statistics",
+      "sourceName": "ods_ocpx_statistics",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "source_uri",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "account_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "account_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "campaign_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "campaign_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "group_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "group_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "creative_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "creative_name",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "word_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "element_info",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "media_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "placement_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "app_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "channel",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "click_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "click_time",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "callback",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "request_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "action_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ext_info",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "deeplink",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "oaid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "oaid_md5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "android_id",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "androidid_md5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "imei",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "imei_md5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "idfa",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "idfa_md5",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "caid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ip",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "os_type",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "os_version",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ua",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "stat_date",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "6daed529f18926ca85a0ded7ae9c2c6ae9c9a07639c1dfb4cc1ff7c8b0a6cc54",
+      "dataColumnCount": 35,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 36
+    },
+    {
+      "id": "5d960526e628e8e66722f255",
+      "connectionId": "hive-1",
+      "schema": "rpt",
+      "table": "rpt_feed_ad_video_stock",
+      "sourceName": "rpt_feed_ad_video_stock",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "platform",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "value",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "app_ver",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_index",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "property2",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "vip_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "vip_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "user_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "user_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "new_vip_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "new_vip_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "effective_pv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "effective_uv",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "stat_date",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "6212d5abcc38ecd497815257e11fb0ef5fa77ab1a75c315478a21a55b3250574",
+      "dataColumnCount": 15,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 16
+    },
+    {
+      "id": "a971ec560978f09c196d9f7a",
+      "connectionId": "hive-jd",
+      "schema": "sdm",
+      "table": "sdm_ad_all_user_roi_rven_i_d",
+      "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+      "status": "live_ddl",
+      "sourceState": "present",
+      "objectKind": "table",
+      "columns": [
+        {
+          "name": "bizdate",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_expo_cnt_1d_brand",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_clk_cnt_1d_brand",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_expo_cnt_1d_effect",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_clk_cnt_1d_effect",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_expo_cnt_1d",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_clk_cnt_1d",
+          "physicalType": "bigint",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_rven_1d_brand_d",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_rven_1d_effect_d",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_all_rven_1d_d",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_rven_1d_brand_m",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_rven_1d_effect_m",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "ad_all_rven_1d_m",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "status",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid_brand_diff",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid_effect_diff",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        },
+        {
+          "name": "uid_month_diff",
+          "physicalType": "double",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "partitions": [
+        {
+          "name": "dt",
+          "physicalType": "string",
+          "nullable": true,
+          "primaryKey": false,
+          "hasDefault": false
+        }
+      ],
+      "format": "orc",
+      "keyColumns": [],
+      "keyModel": null,
+      "structureSha256": "9bf7502c2fd77dab07f30c13811b9da9d9874fe21452104528a17f53d99244b4",
+      "dataColumnCount": 18,
+      "partitionColumnCount": 1,
+      "totalColumnCount": 19
+    }
+  ],
+  "expectedOrcPrivatePaths": [
+    "/data/lucy/.ktx-ui/orc-uat-credentials.json",
+    "/data/lucy/.ktx-ui/orc-frozen-config.json"
+  ],
+  "orcVolumeContentVerification": "NOT RUN: lucy-data is unmounted; parent will check existence in its authorized isolated clone. No inspector container created.",
+  "credentialPathsOnly": [
+    "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/doris-reader",
+    "/Users/forrest/Library/Application Support/lucy-scale-init/private/customer-combination-v1/mysql-reader"
+  ],
+  "sourceRoot": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj",
+  "columnCountConvention": "Manifest columns excludes Hive partition columns; totalColumnCount is the union with partitions.",
+  "manifestCountConvention": "3285 structured entries + 2 entries lacking structure = 3287 directory items; 251 structured absent + 2 missing = 253 source-invisible items; 3034 constructible objects. snapshot_only=1038 includes 251 absent; remaining unverified=787."
+}

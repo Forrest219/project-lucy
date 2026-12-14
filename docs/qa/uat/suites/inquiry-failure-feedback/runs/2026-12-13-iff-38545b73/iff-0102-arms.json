@@ -1,0 +1,40 @@
+{
+ "01C_nonRpcEntry": {
+  "http": 401,
+  "shape": -32001,
+  "chinese": true
+ },
+ "01B_rpcError": {
+  "http": 404,
+  "code": -32601,
+  "msg": "本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若",
+  "chinese": true
+ },
+ "01A_isError": {
+  "http": 200,
+  "isError": true,
+  "textHead": "请按 lucy_query 的参数合同补充 measures 或明细字段。 本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次",
+  "chinese": true
+ },
+ "02A_missingToken": {
+  "http": 401,
+  "chinese": true,
+  "head": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"身份校验未通过，本次问询未被受理。本次问询受影响的部分未返回数据结果。下一步："
+ },
+ "02B_invalidToken": {
+  "http": 401,
+  "chinese": true,
+  "head": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"身份校验未通过，本次问询未被受理。本次问询受影响的部分未返回数据结果。下一步："
+ },
+ "02C_initNoIdReject": {
+  "http": 401,
+  "hasId": true,
+  "chinese": true
+ },
+ "02D_recoverGolden": {
+  "http": 200,
+  "isError": false,
+  "golden": true,
+  "chinese": true
+ }
+}

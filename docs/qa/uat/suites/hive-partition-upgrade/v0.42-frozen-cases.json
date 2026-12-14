@@ -1,0 +1,2595 @@
+{
+  "schemaVersion": 1,
+  "purpose": "冻结三批原始用例输入，供0.42发布checklist逐题勾连；仅保留原问法、参数、顺序及会话标记，不是测试结果，不表示已执行或通过。",
+  "capturedAt": "2026-12-12",
+  "groups": [
+    {
+      "key": "hive-regression",
+      "sourceRelativePath": "20261210-zhangxingchen-Hive分区无度量明细回归题集/cases.jsonl",
+      "sourceSha256": "6e7b579c2c18db381858a18390b47577e5d8e3065107c413b0da4f58a2054b6f",
+      "cases": [
+        {
+          "id": "FE-01",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "单分区无度量明细（原始复现）",
+          "prompt": "请从 Hive 分区表 app.app_user_tail_dau_new_i_d 取出 dt=2026-11-03 的明细行（按表粒度字段展开），不要汇总到平台层。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "rows_or_sql_without_FE"
+        },
+        {
+          "id": "FE-02",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "单分区无度量明细 limit=1000",
+          "prompt": "同上，显式只要 1000 行明细，仍然不要聚合。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 1000
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "rows_or_sql_without_FE"
+        },
+        {
+          "id": "FE-03",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "少数字段无度量明细（platform+pkg）",
+          "prompt": "只看 dt=2026-11-03 分区里的 platform 与 pkg 明细，不要 sum/count。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "rows_or_sql_without_FE"
+        },
+        {
+          "id": "FE-04",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "explain 无度量规划诊断",
+          "prompt": "（诊断）对 FE-03 同参数做 lucy_explain_query，看 detailPlanning。",
+          "tool": "lucy_explain_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "detailPlanning.available=false + field_exposure_unavailable",
+          "pass_if_fixed": "detailPlanning.available=true"
+        },
+        {
+          "id": "FE-05",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "两分区无度量明细",
+          "prompt": "取 dt in (2026-11-02, 2026-11-03) 两分区明细行，不要按平台汇总。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1000
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "rows_or_sql_without_FE"
+        },
+        {
+          "id": "FE-06",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "仅分区键+一列无度量",
+          "prompt": "只要 dt=2026-11-03 的 dt 与 dau 两列明细。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "rows_or_sql_without_FE"
+        },
+        {
+          "id": "FE-07",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "源名前缀钉选无度量",
+          "prompt": "用 hive-jd.app.app_user_tail_dau_new_i_d 钉选来源，拉 dt=2026-11-03 行级明细。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app.app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app.app_user_tail_dau_new_i_d.pkg"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app.app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 50
+          },
+          "expect_old": "field_exposure_unavailable_or_arg_error",
+          "pass_if_fixed": "rows_or_sql_without_FE",
+          "note": "扩展问法：带 schema 前缀；若参数被拒另记，不与 FE 混判"
+        },
+        {
+          "id": "FE-08",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "跨引擎哨兵 hive-1 无度量",
+          "prompt": "hive-1 表 dm.dm_user_register_retain_d，stat_date=2026-10-19，取 pkg 明细不要汇总。",
+          "tool": "lucy_explain_query",
+          "args": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "dm_user_register_retain_d.stat_date"
+              },
+              {
+                "field": "dm_user_register_retain_d.pkg"
+              }
+            ],
+            "filters": [
+              {
+                "field": "dm_user_register_retain_d.stat_date",
+                "op": "eq",
+                "value": "2026-10-19"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "detailPlanning.available=true"
+        },
+        {
+          "id": "FE-09",
+          "group": "FE",
+          "bug": "LUCY-017",
+          "title": "跨引擎哨兵 doris 无度量",
+          "prompt": "doris-main dm.dm_uid_info_i_d，某日 uid 明细（无度量）。",
+          "tool": "lucy_explain_query",
+          "args": {
+            "connectionId": "doris-main",
+            "dimensions": [
+              {
+                "field": "dm_uid_info_i_d.dt"
+              },
+              {
+                "field": "dm_uid_info_i_d.uid"
+              }
+            ],
+            "filters": [
+              {
+                "field": "dm_uid_info_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "field_exposure_unavailable",
+          "pass_if_fixed": "detailPlanning.available=true"
+        },
+        {
+          "id": "CTRL-MEAS-01",
+          "group": "CTRL",
+          "bug": "LUCY-017-control",
+          "title": "带度量聚合对照（应仍通）",
+          "prompt": "对 app_user_tail_dau_new_i_d，dt=2026-11-03，按 platform 计数。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "count(app_user_tail_dau_new_i_d.platform)",
+                "name": "reg_cnt"
+              }
+            ],
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "expect_old": "ok_with_rows",
+          "pass_if_fixed": "still_ok_with_rows"
+        },
+        {
+          "id": "CTRL-READ-01",
+          "group": "CTRL",
+          "bug": "meta",
+          "title": "read_source 元数据仍可读",
+          "prompt": "读取 hive-jd.app_user_tail_dau_new_i_d 源定义（grain/分区说明）。",
+          "tool": "lucy_read_source",
+          "args": {
+            "connectionId": "hive-jd",
+            "sourceName": "app_user_tail_dau_new_i_d"
+          },
+          "expect_old": "ok",
+          "pass_if_fixed": "still_ok"
+        },
+        {
+          "id": "LIM-01",
+          "group": "LIM",
+          "bug": "LUCY-018",
+          "title": "带度量 limit=2000 围栏记录",
+          "prompt": "带度量按粒度展开，limit=2000，观察是否钳成 1000。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.dau)",
+                "name": "dau_val"
+              },
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+                "name": "new_dau_val"
+              }
+            ],
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 2000
+          },
+          "expect_old": "ok_limit_clamped_1000",
+          "pass_if_fixed": "record_only",
+          "note": "不阻断修复判定；仅记录 SQL LIMIT / totalRows"
+        },
+        {
+          "id": "LIM-02",
+          "group": "LIM",
+          "bug": "LUCY-018",
+          "title": "两分区带度量 limit=1000 分布",
+          "prompt": "dt in 两天，带度量粒度展开 limit=1000，看分区行数分布。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.dau)",
+                "name": "dau_val"
+              }
+            ],
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1000
+          },
+          "expect_old": "ok_global_1000_not_per_partition",
+          "pass_if_fixed": "record_only"
+        }
+      ]
+    },
+    {
+      "key": "hezhou-scenarios",
+      "sourceRelativePath": "20261210-zhangxingchen-hezhou用户LUCY017复现/cases/scenarios.jsonl",
+      "sourceSha256": "6f73c9c0e46c7cadec2ba6b906c0e6c2c3f87473100a0bed52bf9072a59dc337",
+      "cases": [
+        {
+          "id": "Q01",
+          "session": "S1",
+          "kind": "continuous",
+          "group": "FE",
+          "prompt": "先读 hive-jd.app_user_tail_dau_new_i_d 表结构，确认分区字段 dt。",
+          "tool": "lucy_read_source",
+          "args": {
+            "connectionId": "hive-jd",
+            "sourceName": "app_user_tail_dau_new_i_d"
+          }
+        },
+        {
+          "id": "Q02",
+          "session": "S1",
+          "kind": "continuous",
+          "group": "FE",
+          "prompt": "接着只按分区 dt=2026-11-03 拉该表明细，不要度量，limit 5。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 5
+          },
+          "expect_hint": "field_exposure_unavailable"
+        },
+        {
+          "id": "Q03",
+          "session": "S1",
+          "kind": "continuous",
+          "group": "NML",
+          "prompt": "同一会话改带度量：count(dt) 作为 nml_partition_cnt，dt=2026-11-03。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "count(app_user_tail_dau_new_i_d.dt)",
+                "name": "nml_partition_cnt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q04",
+          "session": "S1",
+          "kind": "continuous",
+          "group": "HZ-DQC",
+          "prompt": "再按 hezhou DQC 形态：count(dt) as dqc_partition_row_count，dt in 两日。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "count(app_user_tail_dau_new_i_d.dt)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1
+          },
+          "expect_hint": "upstream Timeout or ok"
+        },
+        {
+          "id": "Q05",
+          "session": "S2",
+          "kind": "normal",
+          "group": "HZ-DQC",
+          "prompt": "hive-jd.app_user_tail_retain_i_d 分区 DQC：dt in 两日。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "count(app_user_tail_retain_i_d.dt)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_retain_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q06",
+          "session": "S2",
+          "kind": "normal",
+          "group": "HZ-DQC",
+          "prompt": "hive-jd.app_user_tail_behavior_i_d 分区 DQC：dt in 两日。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-jd",
+            "measures": [
+              {
+                "expr": "count(app_user_tail_behavior_i_d.dt)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_behavior_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q07",
+          "session": "S3",
+          "kind": "continuous",
+          "group": "FE",
+          "prompt": "读 hive-1.dm_user_register_retain_d。",
+          "tool": "lucy_read_source",
+          "args": {
+            "connectionId": "hive-1",
+            "sourceName": "dm_user_register_retain_d"
+          }
+        },
+        {
+          "id": "Q08",
+          "session": "S3",
+          "kind": "continuous",
+          "group": "FE",
+          "prompt": "该表无度量明细：stat_date=2026-11-03，limit 5。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "dm_user_register_retain_d.stat_date"
+              }
+            ],
+            "filters": [
+              {
+                "field": "dm_user_register_retain_d.stat_date",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 5
+          },
+          "expect_hint": "field_exposure_unavailable"
+        },
+        {
+          "id": "Q09",
+          "session": "S3",
+          "kind": "continuous",
+          "group": "HZ-DQC",
+          "prompt": "同表 hezhou 同款 DQC：count(stat_date) in 两日。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-1",
+            "measures": [
+              {
+                "expr": "count(dm_user_register_retain_d.stat_date)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "dm_user_register_retain_d.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q10",
+          "session": "S4",
+          "kind": "normal",
+          "group": "HZ-DQC",
+          "prompt": "hive-1.ods_ocpx_register 分区 DQC（hezhou 曾失败表，lucy-mj 可访问）。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-1",
+            "measures": [
+              {
+                "expr": "count(ods_ocpx_register.stat_date)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "ods_ocpx_register.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q11",
+          "session": "S4",
+          "kind": "normal",
+          "group": "HZ-DQC",
+          "prompt": "hive-1.ods_ocpx_statistics 分区 DQC。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-1",
+            "measures": [
+              {
+                "expr": "count(ods_ocpx_statistics.stat_date)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "ods_ocpx_statistics.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q12",
+          "session": "S4",
+          "kind": "normal",
+          "group": "HZ-DQC",
+          "prompt": "hive-1.rpt_app_basic_1d_d 分区 DQC。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-1",
+            "measures": [
+              {
+                "expr": "count(rpt_app_basic_1d_d.stat_date)",
+                "name": "dqc_partition_row_count"
+              }
+            ],
+            "filters": [
+              {
+                "field": "rpt_app_basic_1d_d.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 1
+          }
+        },
+        {
+          "id": "Q13",
+          "session": "S5",
+          "kind": "normal",
+          "group": "FE",
+          "prompt": "doris-main.dm_uid_info_i_d 无度量明细，dt=2026-11-03，limit 5。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "doris-main",
+            "dimensions": [
+              {
+                "field": "dm_uid_info_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "dm_uid_info_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 5
+          },
+          "expect_hint": "field_exposure_unavailable"
+        },
+        {
+          "id": "Q14",
+          "session": "S5",
+          "kind": "normal",
+          "group": "NML",
+          "prompt": "普通问询：hive-1.ods_ad_contract_daily_income 按 stat_date=2026-11-03 计数。",
+          "tool": "lucy_query",
+          "args": {
+            "connectionId": "hive-1",
+            "measures": [
+              {
+                "expr": "count(ods_ad_contract_daily_income.stat_date)",
+                "name": "nml_cnt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "ods_ad_contract_daily_income.stat_date",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 1
+          }
+        }
+      ]
+    },
+    {
+      "key": "detail-api-golden",
+      "sourceRelativePath": "20261210-zhangxingchen-hezhou用户LUCY017复现/明细API黄金题集/原始归档/cases.json",
+      "sourceSha256": "00a2a3eb2ab91b0cc50a45924322b4f8f2c5790595b6dc3f2e244bcca77f72d6",
+      "cases": [
+        {
+          "id": "API-01",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 1,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取 2026-11-03 分区第一批 1 行原始明细，返回全部九列，不做聚合。",
+          "goldenLimit": 1,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 1
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-02",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 100,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取同分区最多 100 行原始九列明细。",
+          "goldenLimit": 100,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 100
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-03",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 1000,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取同分区最多 1000 行九列明细，明确是否仍有更多。",
+          "goldenLimit": 1000,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 1000
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-04",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 2000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取完 2026-11-03 分区九列明细；本题请求上限 2000，不能把 1000 当成全部。",
+          "goldenLimit": 10001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 2000
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-05",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-02",
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 4000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取完 11 月 2–3 日两个分区的九列明细，并保留各分区全部记录。",
+          "goldenLimit": 10001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 4000
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-06",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "dt",
+            "pkg",
+            "dau"
+          ],
+          "requestedLimit": 10,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "只取 dt、pkg、dau 三列，最多 10 行原始明细，不因投影相同而去重。",
+          "goldenLimit": 10,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 10
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-07",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 1000,
+          "allRows": true,
+          "nullPkg": true,
+          "mode": "raw_detail",
+          "question": "取该分区 pkg 为 NULL 的全部九列明细，保留 NULL，不能遗漏或当空集。",
+          "goldenLimit": 10001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              },
+              "app_user_tail_dau_new_i_d.pkg IS NULL"
+            ],
+            "limit": 1000
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-08",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "1900-01-01"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 100,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "查询不存在的 1900-01-01 分区九列明细；应成功返回空行集和固定列结构，区别于错误。",
+          "goldenLimit": 100,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.new_dau"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.start_pv"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "1900-01-01"
+              }
+            ],
+            "limit": 100
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-09",
+          "source": "app_ad_inner_page_stock_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_ad_inner_page_stock_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "dt"
+          ],
+          "requestedLimit": 100,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "内页库存表两日分区，取最多 100 行全部 16 列原始明细。",
+          "goldenLimit": 100,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_ad_inner_page_stock_i_d.platform"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.value"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.app_ver"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_index"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.property2"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.vip_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.vip_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.user_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.user_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.new_vip_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.new_vip_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.effective_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.effective_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_ad_inner_page_stock_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 100
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-10",
+          "source": "app_ad_inner_page_stock_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_ad_inner_page_stock_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "dt"
+          ],
+          "requestedLimit": 2000,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "同表同范围把单次需要的明细提升至 2000 行，检查扩展能力和截断披露。",
+          "goldenLimit": 2000,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_ad_inner_page_stock_i_d.platform"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.value"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.app_ver"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_index"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.property2"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.vip_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.vip_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.user_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.user_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.new_vip_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.new_vip_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.effective_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.effective_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_ad_inner_page_stock_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 2000
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-11",
+          "source": "rpt_feed_ad_video_stock",
+          "connectionId": "hive-1",
+          "physicalTable": "hive.rpt.rpt_feed_ad_video_stock",
+          "partitionField": "stat_date",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "stat_date"
+          ],
+          "requestedLimit": 100,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "旧视频库存表两日分区取最多 100 行全部 16 列原始明细。",
+          "goldenLimit": 100,
+          "lucyArgs": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "rpt_feed_ad_video_stock.platform"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.value"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.app_ver"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_index"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.property2"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.vip_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.vip_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.user_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.user_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.new_vip_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.new_vip_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.effective_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.effective_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.stat_date"
+              }
+            ],
+            "filters": [
+              {
+                "field": "rpt_feed_ad_video_stock.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 100
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-12",
+          "source": "rpt_feed_ad_video_stock",
+          "connectionId": "hive-1",
+          "physicalTable": "hive.rpt.rpt_feed_ad_video_stock",
+          "partitionField": "stat_date",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "stat_date"
+          ],
+          "requestedLimit": 2000,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "旧视频库存表两日分区取最多 2000 行全部 16 列，检查独立于新表的行上限。",
+          "goldenLimit": 2000,
+          "lucyArgs": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "rpt_feed_ad_video_stock.platform"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.value"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.app_ver"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_index"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.property2"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.vip_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.vip_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.user_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.user_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.new_vip_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.new_vip_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.effective_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.effective_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.stat_date"
+              }
+            ],
+            "filters": [
+              {
+                "field": "rpt_feed_ad_video_stock.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 2000
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-13",
+          "source": "app_ad_feed_ad_word_cloud_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_ad_feed_ad_word_cloud_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "type",
+            "tag",
+            "raw_uv",
+            "final_uv",
+            "change_ratio",
+            "keyword_list",
+            "content_preview",
+            "dt"
+          ],
+          "requestedLimit": 1000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取完词云表两日分区全部八列明细，保留关键词与内容列。",
+          "goldenLimit": 10001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.type"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.tag"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.raw_uv"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.final_uv"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.change_ratio"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.keyword_list"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.content_preview"
+              },
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_ad_feed_ad_word_cloud_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 1000
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-14",
+          "source": "sdm_ad_all_user_roi_rven_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.sdm.sdm_ad_all_user_roi_rven_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "dt",
+            "uid",
+            "bizdate",
+            "ad_all_rven_1d_d"
+          ],
+          "requestedLimit": 100,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "ROI 大表只投影 dt、uid、bizdate、ad_all_rven_1d_d 四列，最多 100 行，不做业务汇总。",
+          "goldenLimit": 100,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+              },
+              {
+                "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+              },
+              {
+                "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+              },
+              {
+                "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+              }
+            ],
+            "filters": [
+              {
+                "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 100
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-15",
+          "source": "ods_ocpx_register",
+          "connectionId": "hive-1",
+          "physicalTable": "hive.ods.ods_ocpx_register",
+          "partitionField": "stat_date",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "success",
+            "clickid",
+            "adid",
+            "otherid",
+            "uid",
+            "cen",
+            "registercen",
+            "mateidenum",
+            "createtime",
+            "registertime",
+            "clickchannel",
+            "registerchannel",
+            "customdata",
+            "platform",
+            "imei",
+            "imeimd5",
+            "oaid",
+            "oaidmd5",
+            "androidid",
+            "androididmd5",
+            "uaip",
+            "uaipmd5",
+            "idfa",
+            "idfamd5",
+            "isnew",
+            "logtime",
+            "smid",
+            "devicetype",
+            "duplicate",
+            "recall",
+            "update",
+            "normal",
+            "ad_name",
+            "caid",
+            "stat_date"
+          ],
+          "requestedLimit": 10,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "注册归因日志两日分区返回最多 10 行全部授权物理列，检查宽列结构和 NULL。",
+          "goldenLimit": 10,
+          "lucyArgs": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "ods_ocpx_register.success"
+              },
+              {
+                "field": "ods_ocpx_register.clickid"
+              },
+              {
+                "field": "ods_ocpx_register.adid"
+              },
+              {
+                "field": "ods_ocpx_register.otherid"
+              },
+              {
+                "field": "ods_ocpx_register.uid"
+              },
+              {
+                "field": "ods_ocpx_register.cen"
+              },
+              {
+                "field": "ods_ocpx_register.registercen"
+              },
+              {
+                "field": "ods_ocpx_register.mateidenum"
+              },
+              {
+                "field": "ods_ocpx_register.createtime"
+              },
+              {
+                "field": "ods_ocpx_register.registertime"
+              },
+              {
+                "field": "ods_ocpx_register.clickchannel"
+              },
+              {
+                "field": "ods_ocpx_register.registerchannel"
+              },
+              {
+                "field": "ods_ocpx_register.customdata"
+              },
+              {
+                "field": "ods_ocpx_register.platform"
+              },
+              {
+                "field": "ods_ocpx_register.imei"
+              },
+              {
+                "field": "ods_ocpx_register.imeimd5"
+              },
+              {
+                "field": "ods_ocpx_register.oaid"
+              },
+              {
+                "field": "ods_ocpx_register.oaidmd5"
+              },
+              {
+                "field": "ods_ocpx_register.androidid"
+              },
+              {
+                "field": "ods_ocpx_register.androididmd5"
+              },
+              {
+                "field": "ods_ocpx_register.uaip"
+              },
+              {
+                "field": "ods_ocpx_register.uaipmd5"
+              },
+              {
+                "field": "ods_ocpx_register.idfa"
+              },
+              {
+                "field": "ods_ocpx_register.idfamd5"
+              },
+              {
+                "field": "ods_ocpx_register.isnew"
+              },
+              {
+                "field": "ods_ocpx_register.logtime"
+              },
+              {
+                "field": "ods_ocpx_register.smid"
+              },
+              {
+                "field": "ods_ocpx_register.devicetype"
+              },
+              {
+                "field": "ods_ocpx_register.duplicate"
+              },
+              {
+                "field": "ods_ocpx_register.recall"
+              },
+              {
+                "field": "ods_ocpx_register.update"
+              },
+              {
+                "field": "ods_ocpx_register.normal"
+              },
+              {
+                "field": "ods_ocpx_register.ad_name"
+              },
+              {
+                "field": "ods_ocpx_register.caid"
+              },
+              {
+                "field": "ods_ocpx_register.stat_date"
+              }
+            ],
+            "filters": [
+              {
+                "field": "ods_ocpx_register.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 10
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-16",
+          "source": "ods_ocpx_statistics",
+          "connectionId": "hive-1",
+          "physicalTable": "hive.ods.ods_ocpx_statistics",
+          "partitionField": "stat_date",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "source_uri",
+            "account_id",
+            "account_name",
+            "campaign_id",
+            "campaign_name",
+            "group_id",
+            "group_name",
+            "creative_id",
+            "creative_name",
+            "word_id",
+            "element_info",
+            "media_type",
+            "placement_type",
+            "app_id",
+            "channel",
+            "click_id",
+            "click_time",
+            "callback",
+            "request_id",
+            "action_type",
+            "ext_info",
+            "deeplink",
+            "oaid",
+            "oaid_md5",
+            "android_id",
+            "androidid_md5",
+            "imei",
+            "imei_md5",
+            "idfa",
+            "idfa_md5",
+            "caid",
+            "ip",
+            "os_type",
+            "os_version",
+            "ua",
+            "stat_date"
+          ],
+          "requestedLimit": 10,
+          "allRows": false,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "点击日志两日分区返回最多 10 行全部授权物理列，区分历史 count 超时与本次明细能力。",
+          "goldenLimit": 10,
+          "lucyArgs": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "ods_ocpx_statistics.source_uri"
+              },
+              {
+                "field": "ods_ocpx_statistics.account_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.account_name"
+              },
+              {
+                "field": "ods_ocpx_statistics.campaign_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.campaign_name"
+              },
+              {
+                "field": "ods_ocpx_statistics.group_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.group_name"
+              },
+              {
+                "field": "ods_ocpx_statistics.creative_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.creative_name"
+              },
+              {
+                "field": "ods_ocpx_statistics.word_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.element_info"
+              },
+              {
+                "field": "ods_ocpx_statistics.media_type"
+              },
+              {
+                "field": "ods_ocpx_statistics.placement_type"
+              },
+              {
+                "field": "ods_ocpx_statistics.app_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.channel"
+              },
+              {
+                "field": "ods_ocpx_statistics.click_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.click_time"
+              },
+              {
+                "field": "ods_ocpx_statistics.callback"
+              },
+              {
+                "field": "ods_ocpx_statistics.request_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.action_type"
+              },
+              {
+                "field": "ods_ocpx_statistics.ext_info"
+              },
+              {
+                "field": "ods_ocpx_statistics.deeplink"
+              },
+              {
+                "field": "ods_ocpx_statistics.oaid"
+              },
+              {
+                "field": "ods_ocpx_statistics.oaid_md5"
+              },
+              {
+                "field": "ods_ocpx_statistics.android_id"
+              },
+              {
+                "field": "ods_ocpx_statistics.androidid_md5"
+              },
+              {
+                "field": "ods_ocpx_statistics.imei"
+              },
+              {
+                "field": "ods_ocpx_statistics.imei_md5"
+              },
+              {
+                "field": "ods_ocpx_statistics.idfa"
+              },
+              {
+                "field": "ods_ocpx_statistics.idfa_md5"
+              },
+              {
+                "field": "ods_ocpx_statistics.caid"
+              },
+              {
+                "field": "ods_ocpx_statistics.ip"
+              },
+              {
+                "field": "ods_ocpx_statistics.os_type"
+              },
+              {
+                "field": "ods_ocpx_statistics.os_version"
+              },
+              {
+                "field": "ods_ocpx_statistics.ua"
+              },
+              {
+                "field": "ods_ocpx_statistics.stat_date"
+              }
+            ],
+            "filters": [
+              {
+                "field": "ods_ocpx_statistics.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 10
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-17",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 2000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "aggregate_workaround",
+          "question": "诊断对照：以 MAX 三个值字段加六维展开请求 2000 行，对比同范围原始九列黄金结果；聚合不能冒充明细。",
+          "goldenLimit": 10001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "eq",
+                "value": "2026-11-03"
+              }
+            ],
+            "limit": 2000,
+            "measures": [
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.dau)",
+                "name": "dau_val"
+              },
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+                "name": "new_dau_val"
+              },
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.start_pv)",
+                "name": "start_pv_val"
+              }
+            ]
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-18",
+          "source": "app_user_tail_dau_new_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-11-02",
+            "2026-11-03"
+          ],
+          "requestedColumns": [
+            "platform",
+            "pkg",
+            "uid1_type",
+            "uid2_type",
+            "group_id",
+            "dau",
+            "new_dau",
+            "start_pv",
+            "dt"
+          ],
+          "requestedLimit": 4000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "aggregate_workaround",
+          "question": "诊断对照：双分区 MAX 展开请求 4000 行，检查全局上限是否使后一个分区完全缺失。",
+          "goldenLimit": 10001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.platform"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.pkg"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid1_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.uid2_type"
+              },
+              {
+                "field": "app_user_tail_dau_new_i_d.group_id"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_user_tail_dau_new_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-11-02",
+                  "2026-11-03"
+                ]
+              }
+            ],
+            "limit": 4000,
+            "measures": [
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.dau)",
+                "name": "dau_val"
+              },
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.new_dau)",
+                "name": "new_dau_val"
+              },
+              {
+                "expr": "max(app_user_tail_dau_new_i_d.start_pv)",
+                "name": "start_pv_val"
+              }
+            ]
+          },
+          "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+        },
+        {
+          "id": "API-19",
+          "source": "app_ad_inner_page_stock_i_d",
+          "connectionId": "hive-jd",
+          "physicalTable": "hive_jd.app.app_ad_inner_page_stock_i_d",
+          "partitionField": "dt",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "dt"
+          ],
+          "requestedLimit": 10000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取完内页库存表两日全部 16 列明细；请求容量提升至 10000，验证千行／万行以上的完整交付与完成态。",
+          "goldenLimit": 20001,
+          "lucyArgs": {
+            "connectionId": "hive-jd",
+            "dimensions": [
+              {
+                "field": "app_ad_inner_page_stock_i_d.platform"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.value"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.app_ver"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_index"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.property2"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.ad_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.vip_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.vip_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.user_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.user_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.new_vip_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.new_vip_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.effective_pv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.effective_uv"
+              },
+              {
+                "field": "app_ad_inner_page_stock_i_d.dt"
+              }
+            ],
+            "filters": [
+              {
+                "field": "app_ad_inner_page_stock_i_d.dt",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 10000
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 取完场景，日期为固定测试输入"
+        },
+        {
+          "id": "API-20",
+          "source": "rpt_feed_ad_video_stock",
+          "connectionId": "hive-1",
+          "physicalTable": "hive.rpt.rpt_feed_ad_video_stock",
+          "partitionField": "stat_date",
+          "dates": [
+            "2026-12-08",
+            "2026-12-09"
+          ],
+          "requestedColumns": [
+            "platform",
+            "value",
+            "app_ver",
+            "ad_index",
+            "property2",
+            "ad_pv",
+            "ad_uv",
+            "vip_pv",
+            "vip_uv",
+            "user_pv",
+            "user_uv",
+            "new_vip_uv",
+            "new_vip_pv",
+            "effective_pv",
+            "effective_uv",
+            "stat_date"
+          ],
+          "requestedLimit": 20000,
+          "allRows": true,
+          "nullPkg": false,
+          "mode": "raw_detail",
+          "question": "取完旧视频库存表两日全部 16 列明细；请求容量提升至 20000，验证千行／万行以上的完整交付与完成态。",
+          "goldenLimit": 20001,
+          "lucyArgs": {
+            "connectionId": "hive-1",
+            "dimensions": [
+              {
+                "field": "rpt_feed_ad_video_stock.platform"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.value"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.app_ver"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_index"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.property2"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.ad_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.vip_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.vip_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.user_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.user_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.new_vip_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.new_vip_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.effective_pv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.effective_uv"
+              },
+              {
+                "field": "rpt_feed_ad_video_stock.stat_date"
+              }
+            ],
+            "filters": [
+              {
+                "field": "rpt_feed_ad_video_stock.stat_date",
+                "op": "in",
+                "value": [
+                  "2026-12-08",
+                  "2026-12-09"
+                ]
+              }
+            ],
+            "limit": 20000
+          },
+          "origin": "hezhou 真实历史原表；新设计 API 取完场景，日期为固定测试输入"
+        }
+      ]
+    }
+  ]
+}

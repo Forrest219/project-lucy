@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-12T03:42:46.359Z",
+  "mode": "publish",
+  "inputDigest": "cf0e7cf8555fee12396088e98130cc51b77b97d4fa01bcaf8be5e365edab2844",
+  "events": [
+    {
+      "method": "GET",
+      "route": "/api/sources/demo-mysql/dataforai/superstore_orders",
+      "status": 200,
+      "ms": 39.76
+    },
+    {
+      "method": "POST",
+      "route": "/api/semantic-assets/validate",
+      "status": 200,
+      "ms": 40.8,
+      "body": {
+        "ok": true,
+        "data": {
+          "valid": false,
+          "validationId": "val_20261212_034246_439_7d95b8d2",
+          "files": [],
+          "changedSources": [],
+          "diff": "",
+          "warnings": [],
+          "errors": [
+            {
+              "code": "OVERLAY_MISSING_TABLE",
+              "message": "overlay 缺少必需的 `table` 字段",
+              "filePath": "superstore_returns.yaml"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ordersBeforeSha": "bf17bd4019e2db2f4d008184ceb0f44003e2204f9bbcd48a2d3667ea6518e200",
+  "validation": {
+    "valid": false,
+    "validationId": "val_20261212_034246_439_7d95b8d2",
+    "files": [],
+    "changedSources": [],
+    "diff": "",
+    "warnings": [],
+    "errors": [
+      {
+        "code": "OVERLAY_MISSING_TABLE",
+        "message": "overlay 缺少必需的 `table` 字段",
+        "filePath": "superstore_returns.yaml"
+      }
+    ]
+  },
+  "error": "Validation did not produce valid plan"
+}

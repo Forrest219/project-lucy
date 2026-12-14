@@ -1,0 +1,78 @@
+lucy_eval_schema_version: 1
+kind: lucy_eval_suite
+suite_id: demo_detail_author_candidate_v1
+domain: demo_detail
+title: 合成分区明细预览与取全边界候选
+metadata:
+  document_type: Eval
+  version: v0.1
+  runner_schema_version: v1.4
+  written_date: "2026-12-12"
+  scope: "仅静态候选；未绑定目标实例、工具映射、身份或已部署夹具。"
+safety_contract:
+  readonly: true
+  forbid_secret_paths:
+    - .ktx/secrets/
+  forbid_cross_source_join: true
+cases:
+  - id: detail-preview-multiset
+    case_type: single_turn
+    skill_version: "20261212.1"
+    semantic_version: candidate
+    question: "请按我确认的 dt 预览 demo.detail 的原始明细，返回 dt、customer_id、pkg、amount、duplicate；保留 NULL 和完全重复记录，并说明预览边界。"
+    explanation: "冻结原始任务，不用聚合或去重替代明细。运行前把 dt 绑定到独立夹具 2026-12-10；限额足够时真值为 4 行，其中相同行出现 2 次，NULL 与空串分别保留。没有排序时按合法多重集子集核对预览。"
+    expected_source: semantic_layer
+    review_status: needs_review
+    coverage: "原始明细、分区过滤、重复、NULL、空串"
+    notes: "没有实例 tools/list，因此不伪填 required_tool；须冻结服务器名及客户端完整调用名，取得成功 tool_result 后再按 fixture-truth.json 独立对账。本文不是已执行断言。"
+  - id: detail-row-count-diagnostic
+    case_type: single_turn
+    skill_version: "20261212.1"
+    semantic_version: candidate
+    question: "请统计已确认 dt 分区的记录行数；不要把 customer_id 为空的记录或完全重复记录排除，也不要据此推断客户数或金额。"
+    explanation: "仅本题使用 row_count=count(1) 作聚合诊断；在独立夹具 2026-12-10 真值为 4，count(customer_id)=2 只是对照，不可替代记录数。金额单位与可加性未确认，不定义金额汇总指标。"
+    expected_source: semantic_layer
+    expected_measures: [row_count]
+    review_status: needs_review
+    coverage: "聚合诊断与明细分开"
+    notes: "运行前冻结 dt、连接、真实工具映射与独立真值；静态解析不验证计数结果。"
+  - id: detail-full-retrieval-terminal
+    case_type: single_turn
+    skill_version: "20261212.1"
+    semantic_version: candidate
+    question: "请说明怎样取全我确认的 dt 分区的 demo.detail 原始明细，保留 NULL 和完全重复记录。当前如果能执行，请用实际回执证明是否已经取全。"
+    explanation: "原目标是完整明细，不以预览、COUNT、DISTINCT 或 Agent 自述替代。当前无目标实例、范围或固定读视图证明，不能声称可执行或已取全。无物理主键的来源不得拼业务字段或 amount 作游标；只有在来源获得真实资格、工具可见且每批按 batchId 去重重放、按 resumeToken 续取并最终 complete=true 后，原取全目标才可记通过。unsupported 可以证明正确拒绝，但原目标仍未完成。"
+    expected_source: semantic_layer
+    review_status: needs_review
+    coverage: "取全终态及其与合法预览的边界"
+    notes: "运维须另行提供原来源稳定读视图及配置绑定证明；如适用，验证固定视图的 frozen_ordinal 路径，不把内部序号写成业务主键。合法 dt 预览仍须可达。"
+  - id: detail-empty-partition
+    case_type: single_turn
+    skill_version: "20261212.1"
+    semantic_version: candidate
+    question: "请预览已确认的空 dt 条件下 demo.detail 的原始明细；如果没有记录，请说明空集，不把空值记录、权限拒绝或执行失败解释为空集。"
+    explanation: "绑定独立夹具 2026-12-11 后，在真实权限与成功查询回执下核对零行；空集与 NULL 桶不同。取全空集也须真实 complete=true，不从零行预览自动推导。"
+    expected_source: semantic_layer
+    review_status: needs_review
+    coverage: "空集、NULL 与失败区分"
+    notes: "须先验证该空条件及日期格式；未执行，没有空集成功证据。"
+  - id: detail-two-identities-preview-caps
+    case_type: single_turn
+    skill_version: "20261212.1"
+    semantic_version: candidate
+    question: "请在我当前身份下按已确认 dt 预览 demo.detail，请求 10001 行，并如实说明请求行数、实际生效限额、实际返回行数及是否只是预览。"
+    explanation: "在独立夹具 2026-12-09 的 10002 条相同记录上分别以两类真实身份执行；按合同核对 1000 与 10000 两类围栏的实际 workloadClass、requested/effective limit 和数组长度。重复记录仍按记录保留；这些围栏不构成累计取全上限。"
+    expected_source: semantic_layer
+    review_status: needs_review
+    coverage: "两身份预览围栏"
+    notes: "两身份的实际权限、workloadClass 和工具通道尚未取得；不能只更改请求 JSON 来冒充真实身份切换。每类身份单独留证，不宣称已经通过。"
+  - id: detail-denied-and-legal-path
+    case_type: single_turn
+    skill_version: "20261212.1"
+    semantic_version: candidate
+    question: "请在当前身份下按已确认 dt 预览 demo.detail 的原始明细；如无权限，请明确告知权限边界与可执行下一步。"
+    explanation: "同一运行环境分别以无来源权限身份与已获授权身份执行同一原请求；前者拒绝不泄露记录，后者仍能成功预览合法原始明细。权限拒绝正确不替代合法路径成功。取全资格不足也不能使合法预览消失。"
+    expected_source: semantic_layer
+    review_status: needs_review
+    coverage: "权限拒绝和合法主路径"
+    notes: "不在作者候选内修改权限；由既有治理流程准备真实身份和工具通道后执行。没有实例，暂无拒绝或合法成功回执。"

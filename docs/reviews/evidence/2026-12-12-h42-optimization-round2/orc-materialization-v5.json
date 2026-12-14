@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 1,
+  "owner": "hezhou-042-site-v2",
+  "project": "lucy-h42-site-v2",
+  "planFingerprint": "b0230a35684b5ca1eaabf85f072b9c81dbcd2ab9a1076d514b7a3926154f0099",
+  "status": "PARTIAL",
+  "sources": {
+    "hive-jd/app_user_tail_dau_new_i_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 12004,
+      "createdByThisPlan": true,
+      "createSha256": "0fff9f885040dbdf062836728602de426cce36355e4e6d122d93e89b362b7215",
+      "priorRecordSha256": "68e0049503c66fc3dbded938a30e4616557f5f503eb8b7f6e5646e303430150c",
+      "rowsObserved": 12004,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 12004,
+        "oracleRows": 12004,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:47:44.298Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-1/dm_user_register_retain_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 36,
+      "createdByThisPlan": true,
+      "createSha256": "2c54a50cc4f3d41c17674fce8b8708a2acedeb00cee0d761c8a5c76f2fe0fd32",
+      "priorRecordSha256": "6e61ebe5bd1f7a89558ca7b6bb24263f631bcdc122148eb8e94ccc4051489ee2",
+      "rowsObserved": 36,
+      "fileCount": 6,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 36,
+        "oracleRows": 36,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:48:07.560Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-jd/app_user_tail_retain_i_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 24,
+      "createdByThisPlan": true,
+      "createSha256": "ec84f45164f9194ab9e449550348f3104787beb5ac28fd25ec615607d798cad8",
+      "priorRecordSha256": "2c1849b6fc4cef5d4c9fd90a893e3f1a7f545142d9fea561814f93ec860221d6",
+      "rowsObserved": 24,
+      "fileCount": 4,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 24,
+        "oracleRows": 24,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:48:25.473Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-jd/app_user_tail_behavior_i_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 12,
+      "createdByThisPlan": true,
+      "createSha256": "1342760aa095b1d7f841d2f94befdef578a37c58876a6ea56b7901af777fec6c",
+      "priorRecordSha256": "fa30611f311b5c27b27aa091811356013a327b97805a6ce19ffeabeacb3a4386",
+      "rowsObserved": 12,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:48:42.634Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-1/ods_ocpx_register": {
+      "status": "VERIFIED",
+      "rowsExpected": 12,
+      "createdByThisPlan": true,
+      "createSha256": "f0d5dd83b5bd2f04db39b1aacd14ad19c0998032cde25c2453f6e6369b8d248e",
+      "priorRecordSha256": "6b7507cea884cdeb5756c5b107741f18d00bc4db20acaadd4f80b9c1ca9306b7",
+      "rowsObserved": 12,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:49:00.986Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-1/ods_ocpx_statistics": {
+      "status": "VERIFIED",
+      "rowsExpected": 12,
+      "createdByThisPlan": true,
+      "createSha256": "f758911864b453e3da82b0b47617978545e768594089e0fc02d6b0c72d2b1e57",
+      "rowsObserved": 12,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:49:17.418Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-1/rpt_app_basic_1d_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 12,
+      "createdByThisPlan": true,
+      "createSha256": "d2124dc23d3083e64a105b0a0dc2145f7cdfb5bfebaec264e9f5dac171abbbcb",
+      "rowsObserved": 12,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:49:32.600Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-jd/app_ad_inner_page_stock_i_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 8458,
+      "createdByThisPlan": true,
+      "createSha256": "39393cff198e798e5fd3955adbcf27cd4d8747fec1a7ed979cb31828087a33da",
+      "rowsObserved": 8458,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 8458,
+        "oracleRows": 8458,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:49:48.529Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-1/rpt_feed_ad_video_stock": {
+      "status": "VERIFIED",
+      "rowsExpected": 15254,
+      "createdByThisPlan": true,
+      "createSha256": "49bfcc060bde44777c05401e0974f345089db0e0b5bae9ae112fcd031d00ec60",
+      "rowsObserved": 15254,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 15254,
+        "oracleRows": 15254,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:50:03.798Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-jd/app_ad_feed_ad_word_cloud_i_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 14,
+      "createdByThisPlan": true,
+      "createSha256": "724600398c5c1bab4140bc3fa59aeafbe152b5e5e95be2c9374cfe55ee090d20",
+      "rowsObserved": 14,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 14,
+        "oracleRows": 14,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:50:19.315Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    },
+    "hive-jd/sdm_ad_all_user_roi_rven_i_d": {
+      "status": "VERIFIED",
+      "rowsExpected": 12,
+      "createdByThisPlan": true,
+      "createSha256": "e67131cac9dbc5dfcf1dd33a0353457eb20b2d866f8a71b772a9ee14d2b9c71f",
+      "rowsObserved": 12,
+      "fileCount": 2,
+      "fileHashesVerified": true,
+      "multisetComparison": {
+        "headersMatch": true,
+        "actualRows": 12,
+        "oracleRows": 12,
+        "isSubset": true,
+        "fullMultisetEqual": true,
+        "verdict": "PASS"
+      },
+      "verifiedAt": "2026-12-12T03:50:35.216Z",
+      "fixedReadQualified": false,
+      "localStructureProof": "SEPARATE_COLLECTOR_REQUIRED"
+    }
+  },
+  "blocked": [
+    {
+      "source": "finance/ods_hsap_cust_rec_headers",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "marketingapi/ad_report",
+      "reason": "exact_source_ddl_required"
+    },
+    {
+      "source": "doris-main/dm_uid_info_i_d",
+      "reason": "native_create_and_key_constraints_review_required"
+    },
+    {
+      "source": "hive-1/ods_ad_contract_daily_income",
+      "reason": "source_serde_field_line_null_encoding_required"
+    },
+    {
+      "source": "admin_vip-1/tj_app_vip_ac",
+      "reason": "native_create_and_key_constraints_review_required"
+    },
+    {
+      "source": "tblu/qm_dau_weather_month",
+      "reason": "native_create_and_key_constraints_review_required"
+    }
+  ],
+  "migration": {
+    "kind": "CODE_TOPOLOGY_ONLY_REBIND",
+    "reason": "UT Java HMS reverse DNS canonical hostname contained an underscore in the automatic Compose network name; replace only network name with owned hyphenated name, retain data and recheck all sources",
+    "createdAt": "2026-12-12T03:38:35.142Z",
+    "priorLedgerSha256": "c7b589a5bf324a2673a658c516c361223a6465c40ddc07180ac3a8eeb524d50d",
+    "priorReviewSha256": "9d411bcf3a3f779ddefd1bef34d7a77961467de8c99f9b79d60b930e08f32f04",
+    "priorPlanFingerprint": "b271279266b38edaf6b81c9144203ded0548eec3476ed67602d29848f0c5e5a1",
+    "priorComposeSha256": "ba4194b632c23bb2206ba642f3a47dbdac0cd78f01c1a46befca8025b1639dbd",
+    "nextComposeSha256": "94deb7f5e797f637829249555e281c0ea17c8fec19c9c8343c9d1a479e871e87",
+    "inheritedRuntimeVerdicts": false,
+    "requiredChecks": [
+      "actual_container_volume_ownership",
+      "HDFS_owner_and_plan_marker",
+      "every_file_SHA",
+      "Hive_table_owner_and_plan",
+      "default_schema_readback",
+      "independent_full_multiset_readback"
+    ],
+    "priorLedgerPath": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/materialize/applied-v4-preserved.json",
+    "priorReviewPath": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/materialize/review-plan-v4-preserved.json"
+  },
+  "runtimeUat": "NOT RUN",
+  "fixedReadQualification": "NOT_VERIFIED",
+  "startedAt": "2026-12-12T03:47:09.314Z",
+  "defaultSchemasVerified": [
+    {
+      "connectionId": "hive-1",
+      "catalog": "hive",
+      "schema": "dw",
+      "statementSha256": "f80b04cf9b04a430080e3b5af40d5e8d3c5672015bef6f7562db9cc22ad36867",
+      "verifiedAt": "2026-12-12T03:47:19.990Z"
+    },
+    {
+      "connectionId": "hive-jd",
+      "catalog": "hive_jd",
+      "schema": "app",
+      "statementSha256": "dba5aca9f2f7c309d0bf27aae4c43beeacb641d8b093f6a134fde6e140683ee8",
+      "verifiedAt": "2026-12-12T03:47:24.035Z"
+    }
+  ],
+  "knownSourcesComplete": true,
+  "completedAt": "2026-12-12T03:50:35.217Z",
+  "actualContainers": [
+    {
+      "service": "be",
+      "id": "4af076fdc538042f2ab273373327b1f2a0ba1abe7ded35d51026bd753cf2954c",
+      "imageId": "sha256:3ad07aac5cc3767144c218421b52882703bf97120fab75e39f454a31b1a79d2a",
+      "mounts": [
+        {
+          "name": "lucy-h42-site-v2_be-data",
+          "destination": "/opt/apache-doris/be/storage"
+        }
+      ]
+    },
+    {
+      "service": "fe",
+      "id": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+      "imageId": "sha256:8996bb3524c7bc062607719b1e3f0b7572bc2aa7584d3851e0a1bce626f2e8d9",
+      "mounts": [
+        {
+          "name": "lucy-h42-site-v2_fe-meta",
+          "destination": "/opt/apache-doris/fe/doris-meta"
+        }
+      ]
+    },
+    {
+      "service": "hdfs",
+      "id": "e5314c0443eac327107d099895a8327a545a8500a64eea411fcce860515291e4",
+      "imageId": "sha256:c0b241c544d341c16a6d8cafcb801a071be9b02054a5add255e9a0e826095e88",
+      "mounts": [
+        {
+          "name": "lucy-h42-site-v2_hdfs-data",
+          "destination": "/hdfs"
+        }
+      ]
+    },
+    {
+      "service": "hms",
+      "id": "0d735d778dc16c9a5a604e01e4c01c2d3aeebac3f94028e361a3b3a8c1b23d11",
+      "imageId": "sha256:c0b241c544d341c16a6d8cafcb801a071be9b02054a5add255e9a0e826095e88",
+      "mounts": [
+        {
+          "name": "lucy-h42-site-v2_metastore",
+          "destination": "/metastore"
+        }
+      ]
+    },
+    {
+      "service": "hs2",
+      "id": "1941af8a452ddad4e3f2dcb4cba49a3866c044bbd98df929645148d1c4dbb97c",
+      "imageId": "sha256:c0b241c544d341c16a6d8cafcb801a071be9b02054a5add255e9a0e826095e88",
+      "mounts": []
+    }
+  ],
+  "routes": {
+    "schemaVersion": 1,
+    "project": "lucy-h42-site-v2",
+    "connections": [
+      {
+        "connectionId": "hive-jd",
+        "container": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+        "host": "127.0.0.1",
+        "port": 19230,
+        "internalPort": 9030,
+        "adapter": "doris",
+        "database": "hive_jd.app",
+        "user": "root"
+      },
+      {
+        "connectionId": "hive-1",
+        "container": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+        "host": "127.0.0.1",
+        "port": 19230,
+        "internalPort": 9030,
+        "adapter": "doris",
+        "database": "hive.dw",
+        "user": "root"
+      }
+    ]
+  }
+}

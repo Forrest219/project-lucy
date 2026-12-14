@@ -21,6 +21,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "path";
 import { describe, expect, it, vi } from "vitest";
+import type { FastifyReply } from "fastify";
+import { runRolesAgentPublishWindow } from "../admin/access-roles-agent-concurrent-edit.js";
 import { stableJson } from "../config-digest.js";
 import { tokenHashPrefixOf } from "../proxy/authorization-barrier.js";
 import { GUARD_SCHEMA_VERSION } from "../runtime/authorization-write-liveness.js";
@@ -252,6 +254,46 @@ const REPORTING_SPEC = { allow: { tools: ["lucy_catalog"], tableSelectors: [{ na
 const WIDER_SPEC = { allow: { tools: ["lucy_catalog", "lucy_query"], tableSelectors: [{ names: ["orders", "customers"] }] } };
 const WA_SPEC = { allow: { tools: ["lucy_catalog"], tableSelectors: [{ names: ["orders"] }],
   ops: [{ tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["demo"] }] } };
+
+describe("WAL first-durable verification timing", () => {
+  it("includes service narrowing checks, stops before durable claim/activation, and does not mint timing for replay/refusal", async () => {
+    const authority = await makeAuthority({ roles: [{ id: "reporter", spec: REPORTING_SPEC }], agents: [] });
+    let now = 1_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    const plane = dataPlane({ activatePolicy: vi.fn(async () => { now += 83; return true; }) });
+    const service = createWalAccessWriteService(authority.writer, {
+      dataPlane: plane,
+      analyzeNarrowing: async () => { now += 37; return null; }
+    });
+    const operation = writeOp(authority.baselineDigest, {
+      roles: [{ op: "upsert", roleId: "reporter", expectVersion: 1, enabled: true, spec: WIDER_SPEC }]
+    });
+    const reply = { sent: false } as FastifyReply;
+    try {
+      await runRolesAgentPublishWindow("role_policy_save", authority.root, reply, async (_reply, timing) => {
+        now += 11; // Route preparation before entering the real service.
+        const outcome = await service.submit(owner, operation);
+        expect(outcome.status).toBe("committed");
+        expect(timing.firstDurableBoundary).toBe("wal_operation_claim");
+        expect((timing.firstDurableAtMs ?? NaN) - timing.enteredAtMs).toBe(48);
+        expect(now - timing.enteredAtMs).toBe(131);
+        expect(authority.writer.db.prepare("SELECT status FROM idempotency_keys WHERE operation_id = ?").pluck().get(operation.operationId)).toBe("committed");
+      });
+      await runRolesAgentPublishWindow("role_policy_save", authority.root, reply, async (_reply, timing) => {
+        expect((await service.submit(owner, operation)).status).toBe("replayed");
+        expect(timing.firstDurableAtMs).toBeUndefined();
+      });
+      await runRolesAgentPublishWindow("role_policy_save", authority.root, reply, async (_reply, timing) => {
+        const refused = await service.submit(owner, writeOp("f".repeat(64), operation.changes));
+        expect(refused.status).toBe("refused");
+        expect(timing.firstDurableAtMs).toBeUndefined();
+      });
+    } finally {
+      clock.mockRestore();
+      await authority.cleanup();
+    }
+  });
+});
 
 function revisions(writer: Authority["writer"]): { policyRev: number; accessCommitRev: number } {
   return writer.db.prepare("SELECT policy_rev AS policyRev, access_commit_rev AS accessCommitRev FROM authority_metadata WHERE singleton = 1")

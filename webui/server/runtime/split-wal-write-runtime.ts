@@ -81,6 +81,7 @@ import {
   captureCommittedAclPreparation,
   commitSplitReadOnlyPolicy,
   computeAccessConfigDigest,
+  loadSourceMap,
   resolveRoleIds
 } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
@@ -91,7 +92,7 @@ import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.
 import type { PolicyDependencies, PolicyRevisionNotice } from "../access-store/policy-revisions.js";
 import { readWalAccessDocument } from "../access-store/wal-document.js";
 import type { WalAgentChange, WalRoleChange, WalTokenChange } from "../access-store/wal-joint-rows.js";
-import { openPrivateAccessWriter } from "../access-store/wal-location.js";
+import { openPrivateAccessReader, openPrivateAccessWriter } from "../access-store/wal-location.js";
 import {
   readPendingCutoffAtRevision,
   reconcileCommittedGuardCutoff,
@@ -105,8 +106,10 @@ import type { WalConnection } from "../access-store/wal-schema.js";
 import { createWalTemplateRowsPort, type WalTemplateRowsPort } from "../access-store/wal-template-rows.js";
 import {
   canonicalAccessDocumentDigest,
+  createWalAccessReadService,
   createWalAccessWriteService,
   type WalAccessWriteService,
+  type WalAccessWriteServicePort,
   type WalWriteOutcome
 } from "../access-store/wal-write-service.js";
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
@@ -118,6 +121,7 @@ import { createOperationClaimWriter, type OperationClaimWriter } from "../access
 import type { ControlActiveConfirmation } from "./ops-authority-seam.js";
 import { createCurrentWalWriteProof } from "./wal-current-write-proof.js";
 import { createWalOpsDependencyRuntime, type WalOpsDependencyRuntime } from "./wal-ops-dependency-runtime.js";
+import { createWalRoleCommitWorkerClient } from "./wal-role-commit-worker-client.js";
 import { readPublishAuthority } from "../publish-authority.js";
 import { buildWalAuthorityBinding, digestRolesAgentsAuthorityInputs } from "../admin/row-policy-authority-generation.js";
 
@@ -230,13 +234,33 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     }
   };
 
-  const service: WalAccessWriteService = createWalAccessWriteService(writer, {
-    dataPlane: activation,
-    async analyzeNarrowing({ before, after }) {
-      const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
-      return analysis.guard;
-    }
-  });
+  const roleCommitWorker = process.env.LUCY_WAL_ROLE_COMMIT_WORKER === "1" && deps.projectRoot
+    ? createWalRoleCommitWorkerClient({
+        projectRoot: deps.projectRoot,
+        dataPlane: activation,
+        analyzeNarrowing: async ({ before, after }) =>
+          (await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike, {
+            // REQ-0260 缺陷 B：复用启动预热（warmPreviewSourceMap）填好的
+            // source map，save 路径不再全量重建。
+            sourceMap: await loadSourceMap()
+          })).guard
+      })
+    : undefined;
+
+  const service: WalAccessWriteServicePort = roleCommitWorker
+    ? {
+        ...createWalAccessReadService(db, writer.dbPath),
+        submit: (authorization, operation) => roleCommitWorker.submit(authorization, operation)
+      }
+    : createWalAccessWriteService(writer, {
+        dataPlane: activation,
+        async analyzeNarrowing({ before, after }) {
+          const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike, {
+            sourceMap: await loadSourceMap()
+          });
+          return analysis.guard;
+        }
+      });
 
   // ── Verified-consistent writer state ──────────────────────────────────────
   // One short read transaction over the sole writer: the authority baseline,
@@ -555,7 +579,14 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
     async commitRoleWrite(command: WalRoleRouteWriteCommand): Promise<WalRoleRouteWriteOutcome> {
       const { operationId } = command;
+      const commitPhaseStarted = performance.now();
+      let replayMs = 0;
+      let digestMs = 0;
+      let consistentReadMs = 0;
+      let submitMs = 0;
+      const replayStarted = performance.now();
       const replay = await roles.replayRoleWrite(command);
+      replayMs = performance.now() - replayStarted;
       switch (replay.kind) {
         case "replayed": return replay;
         case "in_progress": return { kind: "claim_refused", code: "OPERATION_IN_PROGRESS" };
@@ -567,15 +598,19 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       // Whole-candidate digest compare, computed server-side and refused BEFORE
       // any claim: the service must never trust the caller beyond the reviewed seam.
       let expectedCandidateDigest: string;
+      const digestStarted = performance.now();
       try {
         expectedCandidateDigest = digestCandidateConfig(command.candidateConfig);
       } catch {
         return { kind: "authority_unavailable" };
       }
+      digestMs = performance.now() - digestStarted;
       if (expectedCandidateDigest !== command.candidateAccessDigest) {
         return { kind: "not_committed", operationId, reason: "CANDIDATE_DIGEST_MISMATCH" };
       }
+      const consistentStarted = performance.now();
       const consistent = await readConsistentState();
+      consistentReadMs = performance.now() - consistentStarted;
       if (consistent.status === "recovery_required") return { kind: "recovery_required" };
       if (consistent.status !== "ok") return { kind: "authority_unavailable" };
       const { snapshot, state } = consistent;
@@ -616,18 +651,26 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           : { op: "delete", roleId: command.roleId, expectVersion: row.objectVersion };
       }
 
-      const outcome = await service.submit(
-        { actor: command.actor, actorIsOwner: command.actorIsOwner },
-        {
-          operationId,
-          requestDigest: command.requestDigest,
-          writerGeneration: ++writerEpoch,
-          baselineDigest: state.digest,
-          expectedResultDigest: command.candidateAccessDigest,
-          deps: snapshot.policyRevision!.deps,
-          changes: { roles: [change] }
-        }
-      );
+      const submitStarted = performance.now();
+      const authorization = { actor: command.actor, actorIsOwner: command.actorIsOwner };
+      const operation = {
+        operationId,
+        requestDigest: command.requestDigest,
+        writerGeneration: ++writerEpoch,
+        baselineDigest: state.digest,
+        expectedResultDigest: command.candidateAccessDigest,
+        deps: snapshot.policyRevision!.deps,
+        changes: { roles: [change] }
+      };
+      const outcome = roleCommitWorker
+        ? await roleCommitWorker.submit(authorization, operation)
+        : await service.submit(authorization, operation);
+      submitMs = performance.now() - submitStarted;
+      if (process.env.LUCY_UAT_PHASE_LOGS === "1") {
+        console.log(
+          `[wal][commit-role] role=${command.roleId} totalMs=${Math.round(performance.now() - commitPhaseStarted)} replayMs=${Math.round(replayMs)} digestMs=${Math.round(digestMs)} readMs=${Math.round(consistentReadMs)} submitMs=${Math.round(submitMs)} kind=${command.kind}`,
+        );
+      }
       return mapRoleWriteOutcome(operationId, outcome, command.candidateAccessDigest);
     }
   };
@@ -1122,8 +1165,15 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
   // ── Template rows port (existing reviewed adapter) ───────────────────────
 
-  const templates = createWalTemplateRowsPort({ writer, activate: activation });
-  const ops = deps.projectRoot && createWalOpsDependencyRuntime({ projectRoot: deps.projectRoot, writer, reader, activate: activation });
+  // W1 scope: role commit only. Templates/Ops still require the in-process
+  // writer; when the worker owns it they stay unavailable until W2b migrates
+  // them (HWS-01 does not exercise either).
+  const templates = roleCommitWorker
+    ? ({} as WalTemplateRowsPort)
+    : createWalTemplateRowsPort({ writer, activate: activation });
+  const ops = !roleCommitWorker && deps.projectRoot
+    ? createWalOpsDependencyRuntime({ projectRoot: deps.projectRoot, writer, reader, activate: activation })
+    : undefined;
 
   return {
     ports: { roles, agents, tokens, templates },
@@ -1138,6 +1188,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     },
     close() {
       closed = true;
+      roleCommitWorker?.close();
       writer.close();
     }
   };
@@ -1181,21 +1232,28 @@ export async function createSplitWalWriteRuntime(options: {
   reader: AccessDataPlaneReader;
 }): Promise<SplitWalWriteRuntime> {
   const { projectRoot, ipcDirectory, reader } = options;
-  const writer = await openPrivateAccessWriter(projectRoot);
+  const useRoleCommitWorker = process.env.LUCY_WAL_ROLE_COMMIT_WORKER === "1";
+  // W1 — the worker is the sole writer; main opens a read-only connection so
+  // two writers never contend on the same SQLite file.
+  const writer = useRoleCommitWorker
+    ? await openPrivateAccessReader(projectRoot)
+    : await openPrivateAccessWriter(projectRoot);
   try {
     const socketPath = path.join(ipcDirectory, "proxy.sock");
     const activationClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
     const activate = createWalDataPlaneActivation(activationClient);
     const confirmClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
-    void releaseOrphanedGuardsAtWriterStart(
-      createOperationClaimWriter(writer), createAccessWriteGuardSync(activationClient)
-    ).then(({ owed, confirmed }) => {
-      if (confirmed < owed) {
-        console.error(
-          `[split-wal] swept guard release unconfirmed: ${owed - confirmed} of ${owed} still held by the data plane`
-        );
-      }
-    });
+    if (!useRoleCommitWorker) {
+      void releaseOrphanedGuardsAtWriterStart(
+        createOperationClaimWriter(writer), createAccessWriteGuardSync(activationClient)
+      ).then(({ owed, confirmed }) => {
+        if (confirmed < owed) {
+          console.error(
+            `[split-wal] swept guard release unconfirmed: ${owed - confirmed} of ${owed} still held by the data plane`
+          );
+        }
+      });
+    }
     return createSplitWalWritePorts({
       projectRoot,
       reader,

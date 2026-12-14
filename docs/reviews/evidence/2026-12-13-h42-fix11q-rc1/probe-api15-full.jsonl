@@ -1,0 +1,2 @@
+{"label":"integration","rows":6,"cols":35,"reservedCols":["duplicate","update","normal"],"oracleRows":6,"equal":true,"subset":true,"hasGroupBy":false}
+{"label":"interactive","rows":6,"cols":35,"reservedCols":["duplicate","update","normal"],"oracleRows":6,"equal":true,"subset":true,"hasGroupBy":false}

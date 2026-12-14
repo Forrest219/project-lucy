@@ -1,0 +1,33 @@
+{
+  "kind": "unprovisioned-synthetic-oracle-design",
+  "notActualQueryResults": true,
+  "description": "供将来绑定隔离夹具后独立对账；此处未建表、未写库、未查询，日期仅为合成夹具参数，不是实际数据范围。小数以字符串保留精度，物理读取时须验证实际类型和精度表示。",
+  "columnOrder": ["dt", "customer_id", "pkg", "amount", "duplicate"],
+  "partitions": [
+    {
+      "dt": "2026-12-10",
+      "recordCount": 4,
+      "rowsWithMultiplicity": [
+        { "values": ["2026-12-10", 7, "基础包", "12.3400", 1], "multiplicity": 2 },
+        { "values": ["2026-12-10", null, null, null, null], "multiplicity": 1 },
+        { "values": ["2026-12-10", null, "", "0.0000", 0], "multiplicity": 1 }
+      ],
+      "countCustomerId": 2,
+      "note": "count(1)=4，而 count(customer_id)=2；二者不能混淆。"
+    },
+    {
+      "dt": "2026-12-11",
+      "recordCount": 0,
+      "rowsWithMultiplicity": [],
+      "note": "专门设计的空分区条件；是否存在物理空分区和可查询日期格式需运行时确认。"
+    },
+    {
+      "dt": "2026-12-09",
+      "recordCount": 10002,
+      "rowsWithMultiplicity": [
+        { "values": ["2026-12-09", null, null, "1.0000", null], "multiplicity": 10002 }
+      ],
+      "note": "压缩表示 10002 条完全相同合法记录，供两身份预览围栏与重复保留对账；不将 multiplicity 写入业务语义或当作表列。"
+    }
+  ]
+}

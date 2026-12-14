@@ -68,6 +68,20 @@ test("stepsFromStdout：成功/失败/客户端截断（只剩 totalRows）/双�
   assert.equal(lastAgentMessage(stdout), "取到 1000 行");
 });
 
+test("stepsFromStdout：kscc stream-json 的 tool_use/tool_result 成对还原", () => {
+  const stdout = [
+    JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: "u1", name: "mcp__lucy__lucy_query", input: { measures: ["total_sales"], segments: ["active_rows"] } }] } }),
+    JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "u1", content: [{ type: "text", text: '{"rows":[[1459476.0953]],"headers":["total_sales"]}' }] }] } }),
+    JSON.stringify({ type: "result", result: "营收 1,459,476.10" })
+  ].join("\n");
+  const steps = stepsFromStdout(stdout);
+  assert.equal(steps.length, 1);
+  assert.equal(steps[0].tool, "lucy_query");
+  assert.equal(steps[0].cls, "ok");
+  assert.equal(steps[0].rowCount, 1);
+  assert.equal(lastAgentMessage(stdout), "");
+});
+
 test("rowsPerPartition：不把聚合/抽样校验重复相加；相同参数只算一次", () => {
   const big = { tool: "lucy_query", status: "completed", cls: "ok", rowCount: 1000, ids: null, dts: ["2026-12-08"], measures: 0, args: { a: 1 } };
   const sample = { tool: "lucy_query", status: "completed", cls: "ok", rowCount: 5, ids: [20261208000001, 20261208000002, 20261208000003, 20261208000004, 20261208000005], dts: ["2026-12-08"], measures: 0, args: { a: 2 } };

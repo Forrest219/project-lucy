@@ -1,0 +1,37 @@
+# 合成夹具的 Schema 候选；仅供审阅，未绑定真实连接或发布。
+tables:
+  detail:
+    table: demo.detail
+    columns:
+      - name: dt
+        type: time
+        descriptions:
+          db: "已提供的物理分区列，类型 DATE，且为唯一分区键；是否为业务日、是否允许空值和时区口径待确认。"
+          ai: "预览必须按用户确认的 dt 过滤；不得仅凭日期字段把它解释为业务发生日。"
+      - name: customer_id
+        type: number
+        nullable: true
+        descriptions:
+          db: "物理类型 BIGINT，允许空值；客户标识的业务定义与唯一性均未确认。"
+          ai: "保留 NULL；不能作为已经验证的主键或取全游标。"
+      - name: pkg
+        type: string
+        nullable: true
+        descriptions:
+          db: "物理类型 VARCHAR(64)，允许空值；取值含义待 Owner 确认。"
+          ai: "原样保留取值；NULL 与空字符串分别保留，不猜测同义词或合并规则。"
+      - name: amount
+        type: number
+        nullable: true
+        descriptions:
+          db: "物理类型 DECIMAL(18,4)，允许空值；单位、可加性和业务口径未确认。"
+          ai: "仅作为原始字段预览；不默认求和、平均或补零，不将其加入来源粒度。"
+      - name: duplicate
+        type: number
+        nullable: true
+        descriptions:
+          db: "物理类型 INT，允许空值；名称不证明它是重复标记、计数或排序键。"
+          ai: "原样保留；字段含义待确认，不按名称进行去重或过滤。"
+    descriptions:
+      db: "合成普通 Hive／Doris 明细表 demo.detail。已知无物理主键，允许 NULL 和完全相同业务记录；业务粒度未确认。"
+      ai: "当前仅是候选物理映射。原始明细保留多重集与列值；预览不是取全。没有固定读视图或非空唯一键证据，不声明具备取全资格。"

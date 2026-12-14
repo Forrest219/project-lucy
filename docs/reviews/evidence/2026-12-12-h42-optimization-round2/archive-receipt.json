@@ -1,0 +1,120 @@
+{
+  "recordedAt": "2026-12-12T04:21:12.447682+00:00",
+  "exactCopies": [
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/prepared-v3/physical-manifest.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/physical-manifest-v3.json",
+      "bytes": 94111,
+      "sha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/materialize/applied-v5-rebound.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/orc-materialization-v5.json",
+      "bytes": 13112,
+      "sha256": "c4f4a34e1de0501580392a94e6a48e702c3c5d059bd35ca0ea2a07a883b19834"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/fixed-views/applied-r1.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/fixed-views-actual.json",
+      "bytes": 7801,
+      "sha256": "c4854b0278130796951b05077e1968ab4e707263ec9119f5f25088005234328a"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/fixed-views/physical-fixed-view-summary.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/fixed-views-summary.json",
+      "bytes": 7256,
+      "sha256": "704188d5db43136011708b003df1e8786b83b92e75ed3058fb185c5bd943cd3e"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/fixed-views/probe-runtime-r1/frozen-config.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/fixed-view-config-candidate.json",
+      "bytes": 5952,
+      "sha256": "8ae9c059d86048154d3508fe5686c90167de468861f8db0ab75530c0fa75f2de"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/native/actual-materialization-and-idempotence.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/native-summary.json",
+      "bytes": 1410,
+      "sha256": "64d08e8931c4e84a1ec9baea1c679fef3fe8fe8457da5c37f9bc1d7461981e34"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/native/applied-v4-first-pass-preserved.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/native-first-pass.json",
+      "bytes": 43218,
+      "sha256": "094c47c938f1eff67aa62ded57f3d54934bad0352c3ab00af8adfd4f29c1bc80"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/native/applied-v4.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/native-readonly-reverification.json",
+      "bytes": 43275,
+      "sha256": "c8aca644a787e1f78e47e93134a9dbc6736ffcb5d3807b1a7b507b5f84e168fd"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/assets-integrity-v2.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/assets-integrity.json",
+      "bytes": 1315,
+      "sha256": "91021b10f9f3805fc77c6e6069b9b606afbf4c65bef1062a6f9645639c5d3a57"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/structure/local-structures-v6-all.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/local-structures-v6-all.json",
+      "bytes": 153477,
+      "sha256": "9e0da149bf5c3aaa107b5f95f932e136530e8039f9af9bf5dd24b6970dce78a6"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/structure/generic-extension-receipt.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/structure-tool-validation.json",
+      "bytes": 2224,
+      "sha256": "dd13cb7062614f388e6fc588ec571a98a9a8e4063090c2c2aa2fb40ef96baa07"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/diagnostic-summary.md",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/hdfs-recovery-diagnostic.md",
+      "bytes": 962,
+      "sha256": "73ae9a7f4fcb06120f136b4b68645aed3385203b7ec6b9919077f85a09a34c9f"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/materialize/hdfs-diagnostic-v5-1/diagnostic-receipt.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/hdfs-recovery-receipt.json",
+      "bytes": 5380,
+      "sha256": "a182f1d4d5f2bab176a574f2d562853776ea4a71ee47ef4dec5ca671455ec8aa"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/text/qualification-summary-v2.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-qualification-summary.json",
+      "bytes": 3758,
+      "sha256": "4d319ba95353b233af827c48df54aa3e410ee457faf84e7da5f47b078646ff81"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/text/applied-v2-rebound.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-actual.json",
+      "bytes": 6002,
+      "sha256": "b0b0f6f8cf98fb8bba164eb8fcaf78691ffa2728d02c1ec27b2ad8fc9de8dce4"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/text/applied-v1-preserved.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-first-failure.json",
+      "bytes": 769,
+      "sha256": "25c9e581f82e07e8c18012aa7c99fb2643481d617341452a5568dfd078a0802c"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/text/mount-order-proof.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-mount-order-proof.json",
+      "bytes": 774,
+      "sha256": "d6c2e43897a105db52c932d5415a000ff0beb003b5f7d96d2878ee038e125968"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/cleanup-verification.json",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/cleanup-verification.json",
+      "bytes": 1446,
+      "sha256": "f2ca9f9ebfd3ceef089acd43c4ea21b9b5e39981ccb10cc1807d5d68a22b13b0"
+    },
+    {
+      "sourcePath": "inbox/20261212-h42-optimization-round2/final-environment-tests.txt",
+      "archivedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/environment-tests.txt",
+      "bytes": 10914,
+      "sha256": "df09cdf91788814418112fbbde0637ce048abe9f6480052f172f9d9ff903c878"
+    }
+  ],
+  "customerRowsOrCredentialsArchived": false
+}

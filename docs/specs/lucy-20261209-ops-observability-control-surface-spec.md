@@ -10,13 +10,16 @@
 | 状态 | S5｜功能合同已收口（首批出口＝A1／A2／B＋UAT `PASS WITH FINDINGS`；A3 已拆后续切片；切片 C 单列未授权）。测试台 [`UAT-SUITE-OPS-OBSERVABILITY`](../qa/uat/suites/ops-observability-control-surface/suite.md) **PASS WITH FINDINGS**（[2026-12-09-cursor-ops-day0](../qa/uat/suites/ops-observability-control-surface/runs/2026-12-09-cursor-ops-day0/report.md)；[收口](../reviews/2026-12-09-req0228-s5-closure-record.md)）。Codex 第 4 轮修订仍未经复核（终稿确权为委托人明示）。≠ 可上线 |
 | 撰写人 / 委托人 | Claude（Cursor Agent）／xingchen |
 | 需求来源 | 委托人 2026-12-09 授权另建 Spec，统计与工具一并优化；同日授权对整套 Spec 做整体 review 与分工（[评审记录](../reviews/2026-12-09-ops-spec-suite-holistic-review.md)）；[题库 v1.2](../roadmap/lucy-20261209-platform-ops-askable-question-bank.md)；[SQLite gap](../roadmap/lucy-20261209-platform-ops-sqlite-gap-upgrade.md) |
-| 基于材料 | `webui/server/ops/{control-plane,ops-grants}.ts`；`webui/server/proxy/acl.ts`；`webui/server/admin/role-templates.ts`；`webui/docs/03-api-spec.md`；上位合同 [运维问数可问治理面 Spec](lucy-20261101-ops-evidence-askable-governance-spec.md)；[REQ-0226 Spec](lucy-20261209-ops-agent-create-askable-spec.md)；[配置助手 Program Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[企业管理员／运维／消费者角色 Spec](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) |
+| 基于材料 | `webui/server/ops/{control-plane,ops-grants}.ts`；`webui/server/proxy/acl.ts`；`webui/server/admin/role-templates.ts`；`webui/docs/03-api-spec.md`；上位合同 [运维问数可问治理面 Spec](lucy-20261101-ops-evidence-askable-governance-spec.md)；REQ-0226 历史统计线引用（所指文件当前工作树缺失；仅作历史，不据此推定新能力）；[配置助手 Program Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[企业管理员／运维／消费者角色 Spec](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) |
 | 适用范围 | 运维（P3）经 MCP 获取统计与活态状态的归属裁决、披露合同、首批只读探针，以及本套 Spec 的分工；Docker／MCP |
 | 输出位置 | `docs/specs/lucy-20261209-ops-observability-control-surface-spec.md` |
 | 实施主体 | 预期：`webui/server/ops/control-plane.ts`（登记）、`webui/server/ops/ops-tools.ts`（descriptor 与只读分派）、`webui/server/ops/`（只读探针适配）、`webui/server/proxy/acl.ts`（分类）、`webui/server/admin/role-templates.ts`（**新增独立只读探针角色模板，不改 `lucy_ops_reader`**）、`semantic-layer/lucy-ops/*`＋`webui/config/ops-evidence/` 镜像、lucy-ops Skill／Wiki 路由 |
 | 实施计划 | [Plan](../plans/lucy-20261209-ops-observability-control-surface-plan.md) |
 | 需求正文 | [REQ-0228](../backlog/entries/REQ-0228-ops-observability-and-control-surface.md) |
 | 测试台 | `UAT-SUITE-OPS-OBSERVABILITY` **PASS WITH FINDINGS**（见 [INDEX](../qa/uat/INDEX.md)；[跑次](../qa/uat/suites/ops-observability-control-surface/runs/2026-12-09-cursor-ops-day0/report.md)） |
+| 本次优化计划版本 | v0.45.0 |
+| 本次优化批次 | P1-C |
+| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
 
 ### Changelog
 
@@ -437,3 +440,47 @@ New terms:（须在实施前补入术语标准或在此登记）
 | 委托人知悉的代价（2026-12-09 认同 Codex 第 4 轮结论） | 知悉并接受三项已裁定方案的可见代价：①跨 ACL 的 wiki 列表会暴露页面存在性与键／目录中的业务词；②叠加形态使已绑探针角色的 Agent 的提交式变更须 Owner 代办；③探针轮询进入默认用量，可能改变默认榜名次（以披露与独立榜缓解，D13） | D12／D7／D13；**不撤回已裁定方案**。同时认同 Codex 结论：第 4 轮 **BLOCK、不予终稿确权**；确权须在修订后另行明示 |
 | 开发授权（切片 A1） | **2026-12-09 委托人明示「先启动 A1」** | 阶段码 S2→S3；**授权范围仅 Plan A1.0–A1.7**（`runtime_status`＋`publish_status`＋探针角色模板＋三处接线＋披露合同＋榜名分离文案＋Skill／Wiki 路由）；A2／A3／B／C 另行授权；UAT 套件注册另行授权；记录 [终稿确权记录](../reviews/2026-12-09-req0228-final-confirmation.md) |
 | 终稿确权 | **2026-12-09 委托人明示终稿确权**（对话原话：「终稿确权，将 spec 套件提升到对应漏斗级别，并检查前后一致性」） | 阶段码 S1→S2；Spec v1.0；确权为委托人明示（Codex 第 4 轮 BLOCK 的 J1–J9 修订未复核，如实记录）；**不是开发授权**；记录 [终稿确权记录](../reviews/2026-12-09-req0228-final-confirmation.md) |
+
+## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
+
+> 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
+
+**增量边界：** 仅优化未实施的 A3 与切片 C。首批 A1／A2／B 的 S5、历史 PASS WITH FINDINGS 和工具合同保持；本次不重开首批、不执行动作、不解除运行时 reload 的暂缓条件。
+
+### Before / After 与四类用户故事
+
+| Before：当前不足 | After：后续可观察行为 |
+|---|---|
+| 只读探针已能提供部分活态信号，但 audit_coverage 仍有未就绪项；敏感库存、技术诊断与动作不能按 Ops 名称一并授予。 | A3 按生产方可证信号披露审计缺口；C 的 canary、catalog reload、skill reload 逐动作授权并给出效果、失败与回执恢复。健康可读不隐含原文、Wiki 库存或主动动作权限。 |
+
+| 核心用户 | 本条承接的故事 | 后续应取得的证据 |
+|---|---|---|
+| CIO | 确认李四只获技术范围，张三的授予资格不自动变成全量审计读取 | 敏感视图负控及合法健康对照 |
+| 系统运维 | 凭版本、执行层、连接及审计写入健康定位技术环节 | 未就绪原因、时点及可执行下一步 |
+| 数据部门 Ops | 将口径问题与运行问题分开，复用获授治理能力 | 技术故障与口径异常各自移交 |
+| Explorer | 健康探针或某项动作失败时，未受影响问数继续成交 | 同窗合法问数与恢复后重试 |
+
+### 本次增量的规范顺序
+
+1. A3 只消费已定义范围、时点和覆盖的审计生产信号；缺源为 unready／unknown，不把无记录当零缺口。其字段冻结仍依赖 REQ-0219／0220，不伪称首批已覆盖。
+2. 敏感库存与原问询读取单独匹配工具／动作、域、对象范围；同一条 grant 完整覆盖目标，不跨 grant 拼接，不由整个 Observe 域推导默认授权。
+3. C 保留专用动作 Agent、默认不授权、既有 preview→commit 与幂等恢复合同。同一读 Agent 多签 Token 不提供动作隔离；运行时 reload 继续暂缓，独立 reindex 不在本次活动出口。
+
+这些要求是待定稿的后继设计；与本条已有确权／已实施范围不同的行为，须先冻结增量合同及迁移，再取得独立运行开发授权。本次不通过包名、模型指引或重启改变现有权限。
+
+### SC 增量（尚未实施／尚未执行）
+
+| 编号 | 可打假的正向与负向判据 | 设计验证面 |
+|---|---|---|
+| SC-15 | 仅健康 grant 可读授权状态；请求原文、跨 ACL Wiki 库存及未授动作不可见或直调拒绝；拒绝不影响该身份已授状态读取。 | 双身份／逐视图正反对照 |
+| SC-16 | A3 以独立生产夹具构造已知缺口、无源、旧缓存和恢复；时间、覆盖与未知分别披露，不把 unknown 写成 0。 | 生产信号真值＋读面核对 |
+| SC-17 | 每个活动动作在专用授权身份中完成预演、提交及效果核对；重复提交复用回执，回包丢失可查；旧读 Token 与未受影响问数仍可用。 | 动作局部故障与纯 MCP |
+| SC-18 | 运行时 reload／未认领 reindex 保持不开放；无动作授权的拒绝给可达下一步，不建议扩大为全库或重启绕过。 | 暂缓负控＋合法读对照 |
+
+新增编号不倒灌为旧 S4／S5 出口或历史跑次结果；后续新增／收窄行为由其增量授权与测试台实际跑次判定。仅方法、兼容或证据要求不重开已收口业务合同。
+
+### 最低充分夹具与验证边界
+
+本增量局部正反语义设计默认 **lean**，小批量专属身份／状态样本，优先复用已有 named volume；需要冷启动或恢复时用独立副本，不清共享卷。原合同的规模、资源、性能和故障注入硬门槛保持，不能用 lean 代替；需要规模时按 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale) 先 check、复用最低充分档，资源不足只调限额不重灌。
+
+纯 MCP 验约束与同入口合法恢复；涉及既有 WebUI 可见面时另做真实前台浏览器＋即时计时，并与 API 耗时分列，不新增导航或移动端范围。本轮只修文档，不启动 Compose、不造数、不执行测试台用例；未来执行会话按治理 down 保卷。

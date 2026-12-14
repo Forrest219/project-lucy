@@ -1,0 +1,102 @@
+{
+  "at": "2026-12-13T09:38:32+0800",
+  "beforeVersion": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "44426d911cf14a11825fa15bdd9e3e5d8891824d",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 8.69
+  },
+  "cases": [
+    {
+      "name": "ORC",
+      "first": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "本次取全已结束，尚未取完。已取得 0 行。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "a1141c50-d63a-4345-a43e-7700e2bd55e2",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "authorization_changed",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 14.52
+      },
+      "pages": [],
+      "verdict": "FAIL",
+      "error": "RuntimeError: Fixture did not create an interrupted multi-page task"
+    },
+    {
+      "name": "Parquet",
+      "first": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "本次取全已结束，尚未取完。已取得 0 行。"
+              }
+            ],
+            "structuredContent": {
+              "batchId": "c12abc8c-5e29-4080-89a3-d31277f15d21",
+              "complete": false,
+              "status": "incomplete",
+              "resumeTokenSha256": null,
+              "batchRowCount": 0,
+              "cumulativeRowCount": 0,
+              "incompleteReason": "authorization_changed",
+              "rowsSummary": {
+                "count": 0,
+                "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            }
+          }
+        },
+        "ms": 13.09
+      },
+      "pages": [],
+      "verdict": "FAIL",
+      "error": "RuntimeError: Fixture did not create an interrupted multi-page task"
+    }
+  ],
+  "restartExit": 0,
+  "afterVersion": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "44426d911cf14a11825fa15bdd9e3e5d8891824d",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 2.46
+  }
+}

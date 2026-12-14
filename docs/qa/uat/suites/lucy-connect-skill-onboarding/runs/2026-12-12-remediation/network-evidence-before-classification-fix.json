@@ -1,0 +1,43 @@
+{
+  "results": [
+    {
+      "name": "self-signed-untrusted",
+      "diagnostic": "failed",
+      "phase": "initialize",
+      "category": "tls",
+      "code": "DIAG_TLS_CERTIFICATE_FAILED",
+      "message": "证书校验失败：当前目标未通过 TLS 证书验证。",
+      "next": "请由管理员修复证书链、有效期或实例域名后重连；不要关闭证书校验，也不要向备用目标发送旧凭据。",
+      "nextAction": "repair-certificate",
+      "hostVerified": false
+    },
+    {
+      "name": "trusted-https",
+      "diagnostic": "reachable",
+      "phase": "discovery",
+      "category": "none",
+      "code": "DIAG_REACHABLE",
+      "message": "独立诊断已完成：初始化握手与工具列举均成功。",
+      "next": "这只是独立诊断会话，不代表宿主已接通；请回到目标客户端完成一次真实授权问数后再判断接入是否完成。",
+      "nextAction": "verify-in-host",
+      "hostVerified": false,
+      "toolCount": 12
+    },
+    {
+      "name": "cross-origin-http-downgrade",
+      "diagnostic": "failed",
+      "phase": "initialize",
+      "category": "network",
+      "code": "DIAG_NETWORK_UNREACHABLE",
+      "message": "连接未建立：网络路径或 TLS 证书待核查。",
+      "next": "请核对管理员提供的 /mcp 地址与网络连通性，并由管理员确认证书链；不要关闭证书校验。",
+      "nextAction": "check-network-and-certificate",
+      "hostVerified": false
+    }
+  ],
+  "receiverHits": 0,
+  "redirectHits": 1,
+  "forwardHits": 4,
+  "noCredentialSentToRedirectReceiver": true,
+  "untrustedTlsHttpRequestCount": 0
+}

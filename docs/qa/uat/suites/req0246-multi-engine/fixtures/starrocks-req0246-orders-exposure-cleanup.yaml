@@ -1,0 +1,9 @@
+# Full-expose cleanup ledger for SC-03. Publish this after the case so later
+# runs are not silently trimmed by leftover state.
+version: 1
+source:
+  connectionId: starrocks-req0246
+  schema: lucy_demo
+  sourceName: orders
+excluded_columns: []
+updated_at: "2026-12-12T00:00:00.000Z"

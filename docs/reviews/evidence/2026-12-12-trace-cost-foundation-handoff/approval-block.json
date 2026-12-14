@@ -1,0 +1,10 @@
+{
+  "action": "Codex CLI read-only terminal review of REQ-0257 Spec suite and necessary source files",
+  "status": "rejected_before_process_creation",
+  "reviewer": "automatic approval review",
+  "reason": "该命令会让 Codex CLI 读取并可能将仓库内部 Spec、源码及提示内容发送至外部模型服务；用户只授权补齐文档，未明确授权向该目的地披露这些内部数据。",
+  "instruction": "Do not bypass this rejection through a workaround or indirect execution.",
+  "followup": "Continue local documentation checks, controlled patch verification and in-session independent review; retain S1 until terminal review authorization and completion.",
+  "runtimeOrUatExecuted": false,
+  "cliTerminalReviewExecuted": false
+}

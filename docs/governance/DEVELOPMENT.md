@@ -156,6 +156,10 @@ Lucy 当前只支持**单实例、单副本**部署，不支持多个 WebUI / MC
 - 生产数据库（Aliyun RDS MySQL）：只读查询，禁止 DDL/DML 写操作
 - **主导航／二级菜单／页内分页 Tab 的增删改**：无委托人针对当次导航清单的独立明示确认前，禁止改运行导航或主张为已批准交付面（正文见「导航信息架构变更：委托人独立确认」）
 
+## 产品架构框架与迭代对齐
+
+MCP能力体系总纲、权限与授权体系总纲及治理面统一架构合同共同构成产品迭代roadmap的架构框架。正文分工、批准范围、共同接口与跨域差集流程只在[产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)维护。新增或调整跨域能力的roadmap／Spec在评审时引用相应规则、正文所有者及正反验收；不得以新草稿覆盖已确权合同，也不得将总纲发布视为实现或开发授权。第一性原理、四画像、三台账及导航独立确认仍由本文件相应条款持有。
+
 ## Spec 落位规则
 
 - 仓库级 spec / 治理 / 跨模块产品视图落在 `docs/`，作为本仓库的事实来源
@@ -501,6 +505,7 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 | 21 | **导航 IA 变更须委托人独立确认**：增删改一级分组、二级菜单项或二级页内分页 Tab 时，Spec／Plan 可提案，但改运行导航前必须有针对当次清单的明示确认；终稿确权／开发授权／功能收口均不代替。确认后同批更新 `06-navigation-ia.md` | 本文件「导航信息架构变更：委托人独立确认」 | 无（人工；`lint:ia-boundary` 不代替） |
 | 22 | **修复后验证优先级：Day-0 第一梯队，长时间高频第二梯队**：修复进可跑环境后先跑约 5～10 分钟 Day-0（核心逻辑快验＋高度还原案发现场；规模水位可保留）；长时间／高频／全量高压默认第二梯队，不抢先、不代替 Day-0。触及授权写／发布协调／展示快照时 Day-0 含加表或加 MCP 工具 | 本文件「修复后验证分层：Day-0 与长周期」 | 无（评审／收口出门人工；错题举一反三） |
 | 23 | **最低充分夹具档**：新功能 Spec／配对 Plan／UAT `fixtures.md` 须声明夹具档（`lean`｜`scale`｜`target-3m`｜`target-10k`）及复用策略（复用已有卷｜ensure 一次｜小批量自建）；禁止无故抬到 `target-10k` 重 seed；万表先 `check` 并区分数据水位 vs 2C／4Gi 资源 FAIL。水位数字只引用 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不另抄一套 | 本文件「夹具档与复用」＋ [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)＋ Plan [`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md) | 无（评审／起草人工；本批不加 `lint:spec-docs` 机器规则） |
+| 24 | **架构对齐登记**：触及总纲管辖面（MCP 协议面／权限授权／治理面执行协议）的 Spec／Plan 头部必须含「架构对齐」字段，登记现行总纲规则编号（如 `MCP §6.3 · MCP ADR-04 · AUTH-06 · 治理面 §2 · AR-04 · ADJ-001`，分隔符 `·`／`、`／`；`）；总纲修订后，涉管 Spec 在终稿确权（S2）前须复核版本漂移。**门禁全绿 ≠ 架构对齐** | [`docs/roadmap/lucy-20261212-product-architecture-framework.md`](../roadmap/lucy-20261212-product-architecture-framework.md) §1／§4／§5 与 [`docs/governance/arch-decisions.md`](arch-decisions.md) | `lint:spec-docs`（规则 `arch-align`：引用无法识别或 ADJ 条目不存在 ⇒ 阻塞；触及管辖面但缺字段 ⇒ 提示不阻塞）＋评审人工 |
 
 ### 交互合同
 
@@ -546,6 +551,7 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 ### Review 要求
 
 - Spec / Plan 评审必须检查：本清单各条是否逐条可答；回答不得是「门禁全绿」。
+- 触及总纲管辖面（第 24 条）的评审必须核对「架构对齐」字段与现行总纲版本（[产品架构框架 §1](../roadmap/lucy-20261212-product-architecture-framework.md) 版本列）、ADR 状态与 [`arch-decisions.md`](arch-decisions.md) 裁定一致；总纲在同轮修订而 Spec 基线未复核的，先补复核再谈确权。「门禁全绿」不得替代该核对。
 - 评审发现形态不合规时，**先修文档形态**，再论内容。
 - 「受影响画像」小节缺失、四个画像行留空或写「所有用户」——属形态不合规，先退回形态；判定内容（依据是否可核对、判 `↓` 有无补偿路径、有无触发最差口径）按内容退回，并按 [`user-personas.md`](user-personas.md) §6.1 五问逐项回答。
 - 缺「闭口层级」，或功能合同的出口写入整库旅程、Agent 路径、跨模块或系统级故障演练、证据等级，先退回形态。这些内容属于发布取证。证明本条不变量所需的局部故障注入留在功能合同里。

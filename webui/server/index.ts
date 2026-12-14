@@ -184,7 +184,13 @@ import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
 import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
-import { getPolicyRuntimeStatus, isPolicyRuntimeHealthy, runtimeConsistencyForInputs, type DisplayPolicyInputs } from "./proxy/acl.js";
+import {
+  getPolicyRuntimeStatus,
+  isPolicyRuntimeHealthy,
+  runtimeConsistencyForInputs,
+  warmPreviewSourceMap,
+  type DisplayPolicyInputs
+} from "./proxy/acl.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
@@ -236,9 +242,12 @@ import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
 async function settleExecutionRuntime(
   projectRoot: string,
   digestBefore: string,
-  connectionId?: string
+  connectionId?: string,
+  enabledTables = false
 ): Promise<boolean> {
-  const reload = await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
+  const reload = enabledTables
+    ? await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, true)
+    : await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
   await pendingAfterConfigReload(projectRoot, digestBefore, reload);
   if (reload.status === "reloaded" || reload.status === "started") return false;
   const err = new Error("配置已保存，但执行层未加载。") as Error & { statusCode: number; code: string };
@@ -310,6 +319,7 @@ import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./ru
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
 import { registerSkillsRoutes } from "./admin/skills.js";
+import { registerMetricRoutes } from "./metrics.js";
 import { registerNotificationRoutes } from "./admin/notifications.js";
 import { initNotifications } from "./notifications/init.js";
 import { registerCaseRoutes } from "./eval/cases.js";
@@ -370,6 +380,8 @@ import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from
 import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
 import { registerSemanticBatchRoutes } from "./semantic-batch-routes.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
+import { SqlServerTableIdentityError } from "./semantic-table-name";
+import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import {
   assertSemanticHttpBodySize,
   exportSemanticMaintenancePackage,
@@ -1034,7 +1046,12 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 const SPLIT_TEST_READS = new Set([
   "/api/health", "/api/version", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
-  "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
+  "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime",
+  // REQ-0143 — the parent supervisor samples business progress over loopback
+  // only (the fast-path hook enforces that). Without this entry the split
+  // read-only gate answers 503 ACCESS_GUARD_SYNC_UNAVAILABLE and stall
+  // detection degrades to a permanently last-observed sample.
+  "/api/internal/liveness-progress"
 ]);
 const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
@@ -1564,7 +1581,8 @@ export function buildServer(options: {
         writtenFiles: preview.files.map((file) => file.filePath),
         validation,
         changedFiles: files,
-        version
+        version,
+        warnings: preview.warnings ?? []
       }
     });
   });
@@ -3071,7 +3089,7 @@ export function buildServer(options: {
         step: "execution_reload",
         body: async () => {
           try {
-            return await settleExecutionRuntime(projectRoot, digestBefore, connId);
+            return await settleExecutionRuntime(projectRoot, digestBefore, connId, true);
           } catch (error) {
             const code =
               error && typeof error === "object" && "code" in error
@@ -3667,7 +3685,7 @@ export function buildServer(options: {
             })),
             changedSources: staged.changedSources,
             diff: staged.diff,
-            warnings: [],
+            warnings: staged.warnings,
             errors: [],
             ...(batchQueryBind.queryBindRisks.length > 0
               ? {
@@ -3684,6 +3702,19 @@ export function buildServer(options: {
             ok: false,
             error: { code: error.code, message: error.message },
             data: { errors: error.errors }
+          });
+        }
+        // REQ-0246 D1/D4 — staging 预检复用共享发布门禁；拒绝时透传稳定
+        // 错误码与定向 nextSteps，而不是退化成 500。
+        if (
+          error instanceof SqlServerTableIdentityError ||
+          error instanceof StarRocksIdentifierQuoteError
+        ) {
+          reply.status(422);
+          return reply.send({
+            ok: false,
+            error: { code: error.code, message: error.message },
+            data: { ...(error.data ?? {}) }
           });
         }
         throw error;
@@ -4582,6 +4613,7 @@ export function buildServer(options: {
   // Spec 190 §7 — live table list, reconciliation, structure diff, discovery config.
   registerLiveDiscoveryRoutes(app);
   registerSkillsRoutes(app);
+  registerMetricRoutes(app);
   // Lucy v0.25 / L25-05 — 可选 SMTP 通知：只读状态端点（owner-only）。
   registerNotificationRoutes(app);
 
@@ -4717,6 +4749,15 @@ async function startColdControlPlane(options: {
   } catch (error) {
     console.warn("[catalog-reload] initial scan failed on startup:", error);
   }
+  // REQ-0242 — build the metric health index before listeners accept traffic.
+  // The health endpoint's cold-read budget is measured from a real request, so
+  // paying the one-time parse here keeps the first request inside 150ms.
+  try {
+    const { prewarmMetricHealth } = await import("./metric-checks.js");
+    await prewarmMetricHealth(await resolveProjectRoot());
+  } catch (error) {
+    console.warn("[metric-checks] health prewarm skipped:", error);
+  }
   const t2 = performance.now();
 
   // Lucy v0.25 / L25-05 — 通知在监听端口前初始化；失败只关闭通知本身。
@@ -4742,6 +4783,9 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  // REQ-0260 缺陷 B：宽角色 preview 的 source map 全量构建在监听前预热，
+  // 避免首个 /admin/roles 预览吃冷盘（AWL-08：2.6s → 门禁 2s 内）。
+  await warmPreviewSourceMap();
   const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
   registerIorUatFixtures();
   await options.preparePolicyAfterRecovery?.();
@@ -4831,6 +4875,10 @@ export async function startControlPlane(options: {
   app.server.once("close", stopBackgroundWork);
   projection.start();
   markControlPlaneReady();
+  // REQ-0143 — the split control plane IS the WebUI process. Without this the
+  // parent supervisor reads `startupReady:false` forever and never samples
+  // business progress (stall detection degrades to the last observed sample).
+  markWebuiReadyForSupervisor();
   console.log(`Lucy WebUI listening on http://${host}:${port}`);
   return { app, host, port, timings };
 }

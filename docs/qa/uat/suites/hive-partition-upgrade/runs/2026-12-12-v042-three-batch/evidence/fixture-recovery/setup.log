@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/fixture-recovery/restricted-seed-wrapper.py", line 100, in <module>
+    main()
+  File "/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/fixture-recovery/restricted-seed-wrapper.py", line 92, in main
+    module.main()
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 119, in main
+    hive(statements)
+  File "/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/fixture-recovery/restricted-seed-wrapper.py", line 82, in restricted_hive
+    return original_hive(sql)
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 38, in hive
+    return run(COMPOSE + ['exec','-T','-e','HADOOP_CLIENT_OPTS=-Xmx192m -XX:ActiveProcessorCount=2','hs2','/opt/hive/bin/beeline','--silent=true','--showHeader=false','--outputformat=tsv2','-u','jdbc:hive2://localhost:10000/default','-n','hive','-e',sql],timeout=180).stdout.decode()
+  File "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/20-datasets/orc-raw-detail/scripts/02-seed.py", line 29, in run
+    raise RuntimeError(str(args[:5]) + ': ' + r.stderr.decode(errors='replace')[-2000:])
+RuntimeError: ['docker', 'compose', '-p', 'lucy-orc-uat', '-f']: SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/hive/lib/log4j-slf4j-impl-2.18.0.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/hive/lib/log4j-slf4j-impl-2.18.0.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Error: Error while compiling statement: FAILED: Execution Error, return code 40000 from org.apache.hadoop.hive.ql.ddl.DDLTask. MetaException(message:Failed to create external path hdfs://hdfs:8020/fixtures/hezhou-orc-v1/databases/hezhou_orc_v1 for database hezhou_orc_v1. This may result in access not being allowed if the StorageBasedAuthorizationProvider is enabled: null) (state=08S01,code=40000)
+[WARN] Failed to create directory: /home/hive/.beeline
+No such file or directory
+

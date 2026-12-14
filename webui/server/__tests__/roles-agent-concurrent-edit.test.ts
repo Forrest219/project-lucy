@@ -1,4 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import type { FastifyReply } from "fastify";
+import { withPublishCoordinator } from "../publish-coordinator.js";
+import { markPublishDurableBoundary, markWalPublishDurableBoundary } from "../runtime/publish-verification-timing.js";
 import type { YamlAccessConfig, YamlRole, YamlUser } from "../admin/access-config.js";
 import {
   assertAgentObjectBaseline,
@@ -17,6 +23,7 @@ import {
   resolveCompileInputsDigest,
   resolveRolesAgentRacsOperation,
   rolesAgentRequestDigest,
+  runRolesAgentPublishWindow,
   serializeBaseObjectVersion
 } from "../admin/access-roles-agent-concurrent-edit.js";
 import {
@@ -58,6 +65,93 @@ const gate = evaluateAccessGovernanceGate({
   targetId: "role_a",
   oldValue: role(),
   newValue: role({ description: "r2" })
+});
+
+describe("common-fence timing", () => {
+  it("starts when both fences are held even if the publish fence was already held", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-publish-preheld-timing-"));
+    let now = 1_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      await withPublishCoordinator("role_policy_save", async () => {
+        now += 17; // Only publish is held; the common interval has not begun.
+        await runRolesAgentPublishWindow("role_policy_save", projectRoot, { sent: false } as FastifyReply, async (_reply, timing) => {
+          expect(timing.enteredAtMs).toBe(1_017);
+          expect(timing.waitMs).toBe(0);
+        });
+      }, { projectRoot });
+    } finally {
+      clock.mockRestore();
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("observes only the first durable point of the active project and never throws", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-publish-observer-"));
+    let now = 1_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      await runRolesAgentPublishWindow("role_policy_save", projectRoot, { sent: false } as FastifyReply, async (_reply, timing) => {
+        markPublishDurableBoundary(path.join(projectRoot, "foreign"), "access_recovery_point");
+        markWalPublishDurableBoundary(path.join(projectRoot, "foreign.sqlite"));
+        expect(timing.firstDurableAtMs).toBeUndefined();
+        clock.mockImplementationOnce(() => { throw new Error("observation clock failed"); });
+        expect(() => markPublishDurableBoundary(projectRoot, "access_recovery_point")).not.toThrow();
+        expect(timing.firstDurableAtMs).toBeUndefined();
+        now += 37;
+        markPublishDurableBoundary(projectRoot, "access_recovery_point");
+        now += 83;
+        markPublishDurableBoundary(projectRoot, "access_audit_intent");
+        expect(timing.firstDurableAtMs).toBe(1_037);
+        expect(timing.firstDurableBoundary).toBe("access_recovery_point");
+      });
+      let resumeLate!: () => void;
+      const resume = new Promise<void>((resolve) => { resumeLate = resolve; });
+      let detached!: Promise<void>;
+      await runRolesAgentPublishWindow("role_policy_save", projectRoot, { sent: false } as FastifyReply, async (_reply, timing) => {
+        detached = resume.then(() => {
+          markPublishDurableBoundary(projectRoot, "access_file_write");
+          expect(timing.firstDurableAtMs).toBeUndefined();
+        });
+      });
+      resumeLate();
+      await detached;
+    } finally {
+      clock.mockRestore();
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the outer mutation window's origin through a reentrant route window", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-publish-timing-"));
+    let now = 1_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    const reply = { sent: false } as FastifyReply;
+    try {
+      const result = await runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (_outer, timing) => {
+        const outerEntry = timing.enteredAtMs;
+        now += 17; // authentication / baseline work before entering the route's inner window
+        return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (_inner, nested) => {
+          expect(nested).toBe(timing);
+          expect(nested.enteredAtMs).toBe(outerEntry);
+          now += 29;
+          return now - nested.enteredAtMs;
+        });
+      });
+      expect(result).toBe(46);
+
+      // A later independent operation gets its own origin, even after the
+      // predecessor used nested callbacks in the same process.
+      now += 100;
+      await runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (_next, timing) => {
+        expect(timing.enteredAtMs).toBe(now);
+        expect(timing.waitMs).toBe(0);
+      });
+    } finally {
+      clock.mockRestore();
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("resolveAccessWriteVersionMode", () => {

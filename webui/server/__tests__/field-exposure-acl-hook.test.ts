@@ -150,7 +150,9 @@ describe("authorizeAndRewrite field-exposure insertion locks", () => {
     const src = await readFile(ACL_PATH, "utf8");
     const fnIdx = src.indexOf("export async function authorizeAndRewrite");
     expect(fnIdx).toBeGreaterThan(0);
-    const fnBody = src.slice(fnIdx, fnIdx + 12000);
+    const end = src.indexOf("\n}", fnIdx);
+    expect(end).toBeGreaterThan(fnIdx);
+    const fnBody = src.slice(fnIdx, end);
     const authConnIdx = fnBody.indexOf("unknown_or_forbidden_connection:");
     const exposureIdx = fnBody.indexOf("validateQueryFieldsAgainstExposure");
     expect(authConnIdx).toBeGreaterThan(0);

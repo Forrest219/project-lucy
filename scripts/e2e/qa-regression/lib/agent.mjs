@@ -35,6 +35,52 @@ export function stepsFromStdout(stdout) {
     if (e.type !== "item.completed" || !it || !/mcp|tool/i.test(it.type ?? "")) continue;
     steps.push(describeStep(it, steps.length + 1));
   }
+  // kscc（Claude Code stream-json）用 assistant.tool_use / user.tool_result
+  // 成对事件，而不是 Codex 的 item.completed。按 tool_use_id 关联，复用同一
+  // 步骤分类，避免「真实调用被算成 0 次、疑似编造」的假失败。
+  const pending = new Map();
+  for (const line of stdout.split("\n")) {
+    let e;
+    try {
+      e = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (e.type === "assistant" && Array.isArray(e.message?.content)) {
+      for (const item of e.message.content) {
+        if (item?.type !== "tool_use") continue;
+        const step = describeStep(
+          { type: item.name, name: item.name, arguments: item.input, status: "running" },
+          steps.length + 1
+        );
+        steps.push(step);
+        pending.set(item.id, step);
+      }
+    } else if (e.type === "user" && Array.isArray(e.message?.content)) {
+      for (const item of e.message.content) {
+        if (item?.type !== "tool_result") continue;
+        const step = pending.get(item.tool_use_id);
+        if (!step) continue;
+        const text = Array.isArray(item.content)
+          ? item.content.map((part) => part?.text ?? "").join("\n")
+          : String(item.content ?? "");
+        Object.assign(
+          step,
+          describeStep(
+            {
+              type: step.tool,
+              name: step.tool,
+              arguments: step.args,
+              result: { content: [{ text }] },
+              status: item.is_error ? "error" : "completed"
+            },
+            step.i
+          ),
+          { i: step.i, tool: step.tool, args: step.args }
+        );
+      }
+    }
+  }
   return steps;
 }
 
@@ -80,7 +126,8 @@ function describeStep(it, i) {
   const hasHeaders = Array.isArray(body?.rows) && Array.isArray(body?.headers);
   const idCol = hasHeaders ? body.headers.findIndex((h) => /(^|\.)id$/.test(h)) : -1;
   const { cls, code } = classifyStep({ status: it.status ?? "", text });
-  const tool = it.tool ?? it.name ?? it.type;
+  // Codex / kscc 都可能给出 `mcp__<server>__<tool>`；报告与判定统一用工具短名。
+  const tool = String(it.tool ?? it.name ?? it.type ?? "").replace(/^mcp__[^_]+__/, "");
   const isSearch = SEARCH_TOOLS.has(tool);
   return {
     i,

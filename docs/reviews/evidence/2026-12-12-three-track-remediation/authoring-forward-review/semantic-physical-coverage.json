@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "scope": "static_only",
+  "mode": "upload",
+  "files": 2,
+  "errors": [],
+  "warnings": [
+    "/Users/forrest/GitHub/project-lucy/inbox/20261212-three-track-forward-review/authoring-use/package/detail.yaml:detail: source grain not supplied; suitability for a detail task is unverified"
+  ],
+  "coverage": [
+    {
+      "sourceName": "detail",
+      "status": "compared_to_supplied_evidence",
+      "evidenceScope": "synthetic-fixture-supplied-facts-not-real-ddl-or-current-runtime",
+      "connectionId": "fixture-demo-unbound",
+      "physicalColumnCount": 5,
+      "partitionKeys": [
+        "dt"
+      ],
+      "liveRuntimeVerified": false,
+      "sourceOrderMatchesSuppliedPhysicalOrder": true,
+      "columnOrderScope": "comparison only; query projection determines returned column order"
+    },
+    {
+      "sourceName": "detail",
+      "status": "compared_to_supplied_evidence",
+      "evidenceScope": "synthetic-fixture-supplied-facts-not-real-ddl-or-current-runtime",
+      "connectionId": "fixture-demo-unbound",
+      "physicalColumnCount": 5,
+      "partitionKeys": [
+        "dt"
+      ],
+      "liveRuntimeVerified": false,
+      "sourceOrderMatchesSuppliedPhysicalOrder": true,
+      "columnOrderScope": "comparison only; query projection determines returned column order"
+    }
+  ],
+  "runtimeVerified": false,
+  "businessConfirmed": false,
+  "fullRetrievalVerified": false
+}

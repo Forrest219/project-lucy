@@ -1,0 +1,29 @@
+{
+  "name": "audit_detail",
+  "table": "audit.audit_detail",
+  "grain": [
+    "dt",
+    "id"
+  ],
+  "columns": [
+    {
+      "name": "dt",
+      "type": "time"
+    },
+    {
+      "name": "id",
+      "type": "number"
+    },
+    {
+      "name": "payload",
+      "type": "string"
+    }
+  ],
+  "measures": [
+    {
+      "name": "row_count",
+      "expr": "count(payload)",
+      "description": "行数：表记录数；分区表必须过滤。"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "degrade-retention",
+  "at": "2026-12-13T01:29:39.867Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "oldImage": "project-lucy:0.41.0-pre-release-640bf8f5",
+  "metricId": "mcatdegrade.keep",
+  "sha256Before": "81f5a2b2bea0dc0eb4c6142488ef611ba5e729406f0059348082998332c2b022",
+  "sha256AfterOldImage": "81f5a2b2bea0dc0eb4c6142488ef611ba5e729406f0059348082998332c2b022",
+  "oldImageVersion": "0.41.0",
+  "restoredStatus": 200,
+  "status": "PASS",
+  "assertions": [
+    {
+      "id": "degrade retention",
+      "pass": true,
+      "detail": {
+        "sha256Before": "81f5a2b2bea0dc0eb4c6142488ef611ba5e729406f0059348082998332c2b022",
+        "sha256AfterOldImage": "81f5a2b2bea0dc0eb4c6142488ef611ba5e729406f0059348082998332c2b022",
+        "oldImageVersion": "0.41.0",
+        "restoredStatus": 200,
+        "fieldsPreserved": true
+      }
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 0
+  },
+  "observed": "旧 0.41 镜像启动并保留 metrics 目录与文件；回到 Build 2 后完整字段（metric_type/datatype/format、governance、binding）可读。",
+  "cleanup": "降版 Compose 已 down；Build 2 已恢复；named volume 保留。"
+}

@@ -20,7 +20,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type Lease = { active: boolean };
+type Lease = { active: boolean; acquiredAtMs: number };
 const connectionCapabilityFenceHeld = new AsyncLocalStorage<Lease>();
 let owner: Lease | undefined;
 let tail: Promise<unknown> = Promise.resolve();
@@ -30,6 +30,11 @@ let pending = 0;
 export function isInsideConnectionCapabilityFence(): boolean {
   const lease = connectionCapabilityFenceHeld.getStore();
   return lease !== undefined && lease.active && lease === owner;
+}
+
+export function connectionCapabilityFenceAcquiredAtMs(): number | undefined {
+  const lease = connectionCapabilityFenceHeld.getStore();
+  return lease?.active && lease === owner ? lease.acquiredAtMs : undefined;
 }
 
 /**
@@ -44,7 +49,7 @@ export function withConnectionCapabilityFence<T>(
   if ((owner || pending > 0) && options) options.ifBusy();
   pending += 1;
   const run = tail.then(async () => {
-    const lease: Lease = { active: true };
+    const lease: Lease = { active: true, acquiredAtMs: performance.now() };
     owner = lease;
     try {
       return await connectionCapabilityFenceHeld.run(lease, fn);
@@ -68,7 +73,7 @@ export function withConnectionCapabilityFenceSync<T>(fn: () => T): T {
   // A synchronous producer cannot wait for an asynchronous writer. Never
   // manufacture a second owner while another chain holds the fence.
   if (owner || pending > 0) throw new Error("connection_capability_fence_busy");
-  const lease: Lease = { active: true };
+  const lease: Lease = { active: true, acquiredAtMs: performance.now() };
   owner = lease;
   let release!: () => void;
   tail = new Promise<void>((resolve) => { release = resolve; });

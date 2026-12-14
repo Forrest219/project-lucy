@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-12T03:42:33.632Z",
+  "mode": "publish",
+  "inputDigest": "83b531d9c5ccfb36acf2bafed4fecae8a59c207beb7662eb10b8f0f8c6fd90e9",
+  "events": [
+    {
+      "method": "GET",
+      "route": "/api/sources/demo-mysql/dataforai/superstore_orders",
+      "status": 200,
+      "ms": 55.2
+    },
+    {
+      "method": "POST",
+      "route": "/api/semantic-assets/validate",
+      "status": 200,
+      "ms": 40.83,
+      "body": {
+        "ok": true,
+        "data": {
+          "valid": false,
+          "validationId": "val_20261212_034233_727_af5e4bbf",
+          "files": [],
+          "changedSources": [],
+          "diff": "",
+          "warnings": [],
+          "errors": [
+            {
+              "code": "INVALID_FILENAME",
+              "message": "文件名 demo-mysql/superstore_returns.yaml 非法",
+              "filePath": "demo-mysql/superstore_returns.yaml"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ordersBeforeSha": "bf17bd4019e2db2f4d008184ceb0f44003e2204f9bbcd48a2d3667ea6518e200",
+  "validation": {
+    "valid": false,
+    "validationId": "val_20261212_034233_727_af5e4bbf",
+    "files": [],
+    "changedSources": [],
+    "diff": "",
+    "warnings": [],
+    "errors": [
+      {
+        "code": "INVALID_FILENAME",
+        "message": "文件名 demo-mysql/superstore_returns.yaml 非法",
+        "filePath": "demo-mysql/superstore_returns.yaml"
+      }
+    ]
+  },
+  "error": "Validation did not produce valid plan"
+}

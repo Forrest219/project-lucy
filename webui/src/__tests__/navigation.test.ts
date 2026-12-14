@@ -71,16 +71,16 @@ describe("navigation (shared sidebar config)", () => {
     expect(new Set(iconKeys).size).toBe(iconKeys.length);
   });
 
-  it("navGroups contains 27 second-level items in total", () => {
+  it("navGroups contains 28 second-level items in total", () => {
     const totalItems = navGroups.reduce((sum, g) => sum + g.items.length, 0);
-    expect(totalItems).toBe(27);
+    expect(totalItems).toBe(28);
   });
 
   it("flat sidebar entries match Spec 143 Runtime Status IA", () => {
     const flat: Array<Pick<NavItem, "id" | "label" | "to"> & { group: string }> = navGroups.flatMap(
       (g) => g.items.map((item) => ({ group: g.title, id: item.id, label: item.label, to: item.to }))
     );
-    expect(flat.length).toBe(27);
+    expect(flat.length).toBe(28);
     expect(flat).toEqual([
       { group: "运行状态", id: "overview", label: "系统概览", to: "/overview" },
       { group: "运行状态", id: "ops-calls", label: "调用监控", to: "/ops/calls" },
@@ -91,6 +91,7 @@ describe("navigation (shared sidebar config)", () => {
       { group: "业务上下文", id: "semantic-catalog", label: "语义资产", to: "/catalog" },
       { group: "业务上下文", id: "semantic-wiki", label: "业务 Wiki", to: "/wiki" },
       { group: "业务上下文", id: "semantic-skills", label: "业务 Skill", to: "/skills" },
+      { group: "业务上下文", id: "semantic-metrics", label: "指标清单", to: "/metrics" },
       { group: "语义发布", id: "publish-workbench", label: "发布工作台", to: "/publish/workbench" },
       { group: "语义发布", id: "publish-history", label: "发布记录", to: "/publish/history" },
       { group: "质量评测", id: "eval-cases", label: "评测用例", to: "/eval/cases" },
@@ -160,6 +161,7 @@ describe("navigation (shared sidebar config)", () => {
       "semantic-catalog": "管理表、字段、指标、分群与关联等结构化语义资产。",
       "semantic-wiki": "管理业务口径、指标说明与分析指引等业务文档。",
       "semantic-skills": "查看受治理的业务 Skill 资产及其发布状态与角色授权。",
+      "semantic-metrics": "管理业务指标定义、计算口径、数据绑定与认证状态。",
       "publish-workbench": "审阅并校验语义与 Wiki 变更，同步索引后使其对 Agent 生效。",
       "publish-history": "查看历次语义发布的变更范围、执行结果与操作记录。",
       "eval-cases": "管理数据问答与语义质量的评测用例及预期结果。",
@@ -231,6 +233,7 @@ describe("navigation (shared sidebar config)", () => {
       expect(findGroupIdForPathname("/joins/foo/bar/baz")).toBe("semantic-modeling");
       expect(findGroupIdForPathname("/wiki")).toBe("semantic-modeling");
       expect(findGroupIdForPathname("/skills")).toBe("semantic-modeling");
+      expect(findGroupIdForPathname("/metrics")).toBe("semantic-modeling");
       expect(findGroupIdForPathname("/publish/workbench")).toBe("publish");
       expect(findGroupIdForPathname("/publish/history")).toBe("publish");
       expect(findGroupIdForPathname("/eval/cases")).toBe("evaluation");

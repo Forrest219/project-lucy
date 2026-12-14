@@ -1,0 +1,19 @@
+{
+ "name": "a/sentinel",
+ "init": 200,
+ "tools": 200,
+ "toolNames": [
+  "connection_list",
+  "lucy_catalog",
+  "lucy_read_source",
+  "lucy_query",
+  "lucy_explain_query",
+  "lucy_begin_question",
+  "lucy_continue_question"
+ ],
+ "query": 200,
+ "rows": null,
+ "headers": null,
+ "isError": true,
+ "text": "Access denied: table_forbidden:orders 可用连接：lc_connect。 可用来源：private_sentinel。 请改用当前角色已授权的来源：private_sentinel。"
+}

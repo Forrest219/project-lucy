@@ -1,0 +1,76 @@
+{
+  "capturedAt": "2026-12-12T03:22:38.812842+00:00",
+  "operation": "one bounded WIP SQL/Markdown exact metadata search; no business CSV/ORC read",
+  "matchedFiles": 84,
+  "rawCreateCandidates": [],
+  "selectedSourceCards": [
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/Lucy 语义优化/tables/TBL-033.md",
+      "sha256": "43193b3531d32c39c977b55f7c7ae73382f6c8e84cdfacb65168ec9b5bee6634",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": true
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/Lucy 语义优化/tables/TBL-138.md",
+      "sha256": "f0b64f5162da4f2f1095f0d0d39ff9b94ee1dd2b16085fc5126bd3abae633ceb",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/Lucy 语义优化/runs/20261211-lucy017-before-after-v01/support/TBL-033.md",
+      "sha256": "1df65224d22763039ceea34b004306b97ce39c8be03958b32f901f5804ee3336",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/Lucy 语义优化/tables/TBL-021.md",
+      "sha256": "802407dbdc152c7bc38bc86b95186c95475e96534385cb1432b55d6f7fb6ed02",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/30-semantics/runs/20261211-lucy017-before-after-v01/support/TBL-033.md",
+      "sha256": "1df65224d22763039ceea34b004306b97ce39c8be03958b32f901f5804ee3336",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/Lucy 语义优化/runs/20261211-userassets-before-after-v01/support/TBL-021.md",
+      "sha256": "ad5a416f91277963dd88c58fc1b850b35f41fab1021cb147090236735d8e1759",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/30-semantics/tables/TBL-033.md",
+      "sha256": "43193b3531d32c39c977b55f7c7ae73382f6c8e84cdfacb65168ec9b5bee6634",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": true
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/30-semantics/tables/TBL-138.md",
+      "sha256": "f0b64f5162da4f2f1095f0d0d39ff9b94ee1dd2b16085fc5126bd3abae633ceb",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/30-semantics/runs/20261211-userassets-before-after-v01/support/TBL-021.md",
+      "sha256": "ad5a416f91277963dd88c58fc1b850b35f41fab1021cb147090236735d8e1759",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy-uat-mj/30-semantics/tables/TBL-021.md",
+      "sha256": "802407dbdc152c7bc38bc86b95186c95475e96534385cb1432b55d6f7fb6ed02",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    },
+    {
+      "path": "/Users/forrest/Nutstore Files/WIP@坚果云/lucy 升级相关/20-现场故障与取证/20261209-逐表探查/cards/finance__ods_hsap_cust_rec_headers.md",
+      "sha256": "e1f4a913c763f38a46308932ffcde9aaa2baaae076bd666cdbc1253aba273f71",
+      "hasRawCreateDefinition": false,
+      "disclosesNoDdl": false
+    }
+  ],
+  "conclusion": "No exact original CREATE definition located for finance or marketingapi; semantic/source cards do not establish native length/precision",
+  "customerRowsRequested": false
+}

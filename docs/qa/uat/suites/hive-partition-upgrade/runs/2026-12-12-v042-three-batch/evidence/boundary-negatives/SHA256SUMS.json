@@ -1,0 +1,9 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "README.md": "d04fac8beb2f8e64967be5dee3fc8fac119a249a691f488bb3eb9fb47cb735fe",
+    "assessment.json": "7f16d7dbebc27bfe05133475c526fbda2ea073125da64694317369ed7da79f27",
+    "executed-runner.py": "c04e2d3c35dc5523b15c169df21f26ae24b52cf6a02f749ed7a3174c15efa765",
+    "readonly-controls.json": "f56134da8872a8304a4b453380aa1760945697eb7e813a293b84cb4a700be801"
+  }
+}

@@ -1,0 +1,26 @@
+services:
+  demo-db:
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:53351:3306"
+
+  lucy-data-init:
+    build: !reset null
+    image: project-lucy:0.41.0-pre-release-640bf8f5
+    pull_policy: never
+
+  lucy:
+    build: !reset null
+    image: project-lucy:0.41.0-pre-release-640bf8f5
+    pull_policy: never
+    environment:
+      LUCY_VERSION: "0.41.0"
+    ports: !override
+      - "127.0.0.1:55251:5174"
+      - "127.0.0.1:57851:7879"
+    volumes: !override
+      - lucy-demo-data:/data/lucy
+
+volumes:
+  lucy-demo-data:
+    name: lucy-s5-build2-20261213_lucy-demo-data

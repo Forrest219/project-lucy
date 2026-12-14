@@ -1,0 +1,253 @@
+{
+  "scope": "20 mandatory release cross-checks; no exceptions",
+  "counts": {
+    "PASS": 4,
+    "BLOCKED": 10,
+    "FAIL": 6
+  },
+  "overallVerdict": "FAIL",
+  "releaseReady": false,
+  "cases": [
+    {
+      "id": "RG42-01",
+      "technicalVerdict": "PASS",
+      "observation": "候选摘要、实际版本、配置及身份绑定完成；0.41.1仅引用既有分析，没有假作本轮重测。",
+      "evidence": [
+        "evidence/final-runtime-binding.json",
+        "evidence/final-config-binding.json",
+        "evidence/final-authority-execution.json"
+      ],
+      "remainingGap": "无",
+      "releaseDisposition": "实测通过",
+      "approval": null
+    },
+    {
+      "id": "RG42-02",
+      "technicalVerdict": "BLOCKED",
+      "observation": "site与ORC分列，有映射和局部DDL/真值；原物理类型、列序、NULL及扫描代表性未全部闭合。",
+      "evidence": [
+        "evidence/site-oracles/_index.json",
+        "evidence/fixture-recovery/README.md"
+      ],
+      "remainingGap": "补精确结构和非空数据差异；metadata可读不足以通过完整合同",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-03",
+      "technicalVerdict": "FAIL",
+      "observation": "ORC六任务双身份12/12完整多重集通过；原来源12臂均unsupported、complete=false。",
+      "evidence": [
+        "evidence/boundary-fetch-12.json",
+        "evidence/site-fetch-12.json"
+      ],
+      "remainingGap": "原来源六任务完成或逐项审批",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-04",
+      "technicalVerdict": "PASS",
+      "observation": "20黄金题双身份全部执行；ORC40臂身份/上限/披露一致，clientName伪装不提权。查询成功另在原题判定。",
+      "evidence": [
+        "evidence/boundary-golden-40.json",
+        "evidence/rowcap-carrier-review.md",
+        "evidence/boundary-negatives/assessment.json"
+      ],
+      "remainingGap": "仅支持本轮两身份及已执行载体范围",
+      "releaseDisposition": "实测通过",
+      "approval": null
+    },
+    {
+      "id": "RG42-05",
+      "technicalVerdict": "BLOCKED",
+      "observation": "221380同形3/3新会话首笔成功，独立COUNT一致；日期重建/小数据不代表历史超时。",
+      "evidence": [
+        "evidence/site-supplemental.json"
+      ],
+      "remainingGap": "补历史参数处置和代表性扫描/负载",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-06",
+      "technicalVerdict": "BLOCKED",
+      "observation": "221381同形3/3新会话首笔成功；原性能结论未证实。",
+      "evidence": [
+        "evidence/site-supplemental.json"
+      ],
+      "remainingGap": "同RG42-05",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-07",
+      "technicalVerdict": "BLOCKED",
+      "observation": "207929同形3/3新会话首笔成功；原性能结论未证实。",
+      "evidence": [
+        "evidence/site-supplemental.json"
+      ],
+      "remainingGap": "同RG42-05",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-08",
+      "technicalVerdict": "BLOCKED",
+      "observation": "212700同形3/3新会话首笔成功；原性能结论未证实。",
+      "evidence": [
+        "evidence/site-supplemental.json"
+      ],
+      "remainingGap": "同RG42-05",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-09",
+      "technicalVerdict": "BLOCKED",
+      "observation": "DQC与明细分判已做；原日期已脱敏，实际扫描成本和并发/资源代表性未满足。",
+      "evidence": [
+        "evidence/site-supplemental.json",
+        "evidence/site-oracles/_index.json"
+      ],
+      "remainingGap": "不得勾选历史Timeout已修复",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-10",
+      "technicalVerdict": "BLOCKED",
+      "observation": "11个核心负控断言通过，含表/行/跨身份及合法用户对照；列限制身份缺失。",
+      "evidence": [
+        "evidence/boundary-negatives/assessment.json"
+      ],
+      "remainingGap": "补列权限/隐藏字段的适用矩阵",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-11",
+      "technicalVerdict": "FAIL",
+      "observation": "首次缺Catalog和首次缺发布证明保留，正式reindex/凭据适配后预览恢复；原来源取全仍未完成。",
+      "evidence": [
+        "evidence/day0-boundary-initial.json",
+        "evidence/site-first-after-raw-import.json",
+        "evidence/site-reindex-raw.json",
+        "evidence/site-after-credential-binding-first.json",
+        "evidence/site-fetch-12.json"
+      ],
+      "remainingGap": "不能把部分恢复写为原任务全部恢复",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-12",
+      "technicalVerdict": "FAIL",
+      "observation": "FE04/08 explain和实际均通过；FE09 explain通过但actual 1/2行；FE07原拒绝/短名成功分列。",
+      "evidence": [
+        "evidence/site-supplemental.json",
+        "evidence/site-canonical-binding-67.json"
+      ],
+      "remainingGap": "修复FE09明细；FE07补支持或审批",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-13",
+      "technicalVerdict": "FAIL",
+      "observation": "未配置原来源及两级分区拒绝明确，合法预览对照可用；原六类取全任务未完成，额外类型缺夹具。",
+      "evidence": [
+        "evidence/site-fetch-12.json",
+        "evidence/boundary-negatives/assessment.json"
+      ],
+      "remainingGap": "补不支持类型负控；不得把正确拒绝当原取全通过",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-14",
+      "technicalVerdict": "FAIL",
+      "observation": "Q08/Q13和FE09实际存在GROUP BY合并重复；API15保留字错误。ORC完整对账不能替代原路由。",
+      "evidence": [
+        "evidence/site-canonical-binding-67.json",
+        "evidence/site-diagnostics/q08-q13-grouped-observations.json"
+      ],
+      "remainingGap": "保留原始重复/NULL/列序并修复标识符",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-15",
+      "technicalVerdict": "BLOCKED",
+      "observation": "当前Codex读取源后选字段，预览并同会话取全NULL子集205行通过；原site全部S1/S3完整Agent体验未覆盖。",
+      "evidence": [
+        "evidence/agent-source-read.json",
+        "evidence/agent-natural-journey.json"
+      ],
+      "remainingGap": "补原来源真实Agent旅程；不声称外部客户端已覆盖",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-16",
+      "technicalVerdict": "BLOCKED",
+      "observation": "ORC与旧Parquet重启续取完整1706行，各通过；幂等重放/跨身份/篡改有证据。发布/文件变化、权限收窄、响应丢失未跑全。",
+      "evidence": [
+        "evidence/boundary-restart-resume.json",
+        "evidence/boundary-fetch-12.json",
+        "evidence/boundary-negatives/assessment.json"
+      ],
+      "remainingGap": "补未执行故障臂，当前为部分PASS",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-17",
+      "technicalVerdict": "PASS",
+      "observation": "逐题/臂保留原参数、映射、独立SQL、脱敏摘要及MCP/oracle耗时；无排序前N按多重集子集，不按顺序误判。初败与重试均保留。",
+      "evidence": [
+        "case-matrix.json",
+        "evidence/site-canonical-binding-67.json",
+        "evidence/site-api16-interactive-retry.json",
+        "evidence/site-supplemental.json"
+      ],
+      "remainingGap": "read_source及explain不要求数据oracle；字段完整性仍归RG02",
+      "releaseDisposition": "实测通过",
+      "approval": null
+    },
+    {
+      "id": "RG42-18",
+      "technicalVerdict": "PASS",
+      "observation": "显式Compose项目，保卷down退出0；无本轮残留容器；宿主262144恢复；用户demo健康200。",
+      "evidence": [
+        "evidence/teardown.json"
+      ],
+      "remainingGap": "无",
+      "releaseDisposition": "实测通过",
+      "approval": null
+    },
+    {
+      "id": "RG42-19",
+      "technicalVerdict": "BLOCKED",
+      "observation": "4原limit臂×双身份8/8披露和SQL LIMIT正确；site仅2行聚合未触及截断，原路径全局跨分区切断不充分。",
+      "evidence": [
+        "evidence/site-supplemental.json",
+        "evidence/boundary-golden-40.json"
+      ],
+      "remainingGap": "补原来源足量非空跨分区样本；控制上限证明单列",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    },
+    {
+      "id": "RG42-20",
+      "technicalVerdict": "FAIL",
+      "observation": "7/7原explain通过；actual 5PASS/2FAIL：doris-main掉重复，marketingapi当前模拟TIMESTAMP与date=1冲突。",
+      "evidence": [
+        "evidence/site-supplemental.json"
+      ],
+      "remainingGap": "修复Doris明细；补marketingapi原物理类型，不推断客户输入错误",
+      "releaseDisposition": "未放行：待补验/修复或委托人明确审批",
+      "approval": null
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-12T03:40:14.124524+00:00",
+  "requirement": "REQ-0255",
+  "scenario": "SC-07",
+  "stage": "S4.1",
+  "scope": "Continuation-round minimal frozen external-catalog full-detail source routing; engineering validation only",
+  "authorization": "Parent Codex final review GO under current user continuation authorization; explicit second GO for legacy legal same-default-schema Unicode/quoted path compatibility.",
+  "change": "prepareFrozenDorisDetail reuses resolvePlainDorisDetailRoute for same-catalog exact-enabled physical sources without requiring source schema to equal the connection default. Native full-detail support is not added. A limited same-default-schema legacy identifier compatibility branch preserves the existing legal path only after physical_source_invalid, with strict Hive identifiers and exact enabled identity.",
+  "retainedChecks": [
+    "configured frozen source",
+    "publication-bound canonical source identity and schema",
+    "supported external-catalog connection engine and wire family",
+    "exact enabled full physical identity",
+    "ACL and full-row field authorization",
+    "forced filter binding",
+    "HS2 enabled source and metastore URI",
+    "catalog metastore/HDFS/reader/cache properties",
+    "physical format and partition profile",
+    "frozen file/hash/snapshot location proof",
+    "publication generation and current view",
+    "authorization lease and previous session binding",
+    "existing pagination and session state machine"
+  ],
+  "tests": {
+    "command": "./node_modules/.bin/vitest run server/proxy/detail-fetch-source-routing.test.ts server/proxy/plain-detail-source-routing.test.ts server/proxy/detail-fetch-source-config.test.ts server/proxy/detail-fetch-frozen-view.test.ts server/proxy/detail-fetch-ordinal.test.ts server/proxy/detail-fetch-session.test.ts --reporter=json --outputFile=../inbox/20261212-h42-optimization-round2/product/sc07-vitest.json",
+    "cwd": "webui",
+    "passed": 75,
+    "failed": 0,
+    "newRoutingAssertions": 32,
+    "files": [
+      {
+        "path": "server/proxy/detail-fetch-frozen-view.test.ts",
+        "assertions": 2,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-ordinal.test.ts",
+        "assertions": 4,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-session.test.ts",
+        "assertions": 13,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-source-config.test.ts",
+        "assertions": 3,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/detail-fetch-source-routing.test.ts",
+        "assertions": 32,
+        "status": "passed"
+      },
+      {
+        "path": "server/proxy/plain-detail-source-routing.test.ts",
+        "assertions": 21,
+        "status": "passed"
+      }
+    ],
+    "rawReport": "inbox/20261212-h42-optimization-round2/product/sc07-vitest.json",
+    "rawReportSha256": "5334d4113cf842f8b2c32322d9490296a1937ac52d78042ff0c523e29e58cbc6"
+  },
+  "checks": [
+    {
+      "command": "./node_modules/.bin/tsc --noEmit --incremental false -p tsconfig.json",
+      "cwd": "webui",
+      "result": "PASS",
+      "exitCode": 0,
+      "scope": "Current worktree at this run; no diagnostics. Initial own test fixture used wrong forced-filter OR shape and was corrected before this final pass."
+    },
+    {
+      "command": "node scripts/lint-spec-docs.mjs --file docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+      "result": "PASS"
+    },
+    {
+      "command": "node scripts/lint-spec-docs.mjs --file docs/plans/lucy-20261212-plain-detail-source-routing-plan.md",
+      "result": "PASS"
+    },
+    {
+      "command": "node scripts/lint/server-sync-io-gate.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node webui/scripts/lint-terminology.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check (owned tracked files)",
+      "result": "PASS"
+    }
+  ],
+  "fileFingerprints": [
+    {
+      "path": "webui/server/proxy/detail-fetch-source.ts",
+      "sha256": "a4cb48901fa948f88319586baa84177184cdddc44463e45e3a84b65e40c758d1"
+    },
+    {
+      "path": "webui/server/proxy/detail-fetch-source-routing.test.ts",
+      "sha256": "63f88ede942ee4c2daadb178d62af94b9018fb14905f831c619533b4fcdd1cbc"
+    },
+    {
+      "path": "webui/server/proxy/plain-detail-source-routing.ts",
+      "sha256": "a5ae203ae430ff82cfe95d437736d86f8875479c796155fa243ab8f244af9b22"
+    },
+    {
+      "path": "docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+      "sha256": "06c0fb283b50c0db1e93c3b610c7892c1d98fbae27b5268e8faa86ade4224d20"
+    },
+    {
+      "path": "docs/plans/lucy-20261212-plain-detail-source-routing-plan.md",
+      "sha256": "8cfa8f9f8f762580f7856e3fdcdd206a360d0fe1e8d7f4ebd036b2e60d7e08fc"
+    }
+  ],
+  "historicalFirstRoundReceiptUnmodified": "docs/reviews/evidence/2026-12-12-three-track-remediation/product-validation.json",
+  "historical134NotRerunOrAddedToThisCount": true,
+  "runtimeUatExecuted": false,
+  "actualApi20Passed": false,
+  "fixedViewQualificationClaimed": false,
+  "releaseApproved": false,
+  "imageBuildOrUpgradePerformedByThisTask": false,
+  "dockerOrDatabaseAccessPerformedByThisTask": false,
+  "customerOrBaselineWritten": false,
+  "remainingAcceptance": "Root integration/code review and a unified new candidate image must exercise actual API-20 and original full tasks with qualified four-source fixed views, independent full multiset oracle and valid refusal controls. Mock engineering pass does not close runtime UAT.",
+  "browser": "Not applicable: pure MCP/backend source routing; no user-visible WebUI surface changed."
+}

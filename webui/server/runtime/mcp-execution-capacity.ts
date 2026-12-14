@@ -114,6 +114,8 @@ export class McpExecutionCapacity {
   private readonly agents: Counters = new Map();
   private readonly tokens: Counters = new Map();
   private readonly connections: Counters = new Map();
+  /** REQ-0208 D3 — optional per-connection limits from ktx.yaml. */
+  private readonly connectionLimits = new Map<string, number>();
   private globalActive = 0;
   private globalPeak = 0;
   private integrationActive = 0;
@@ -147,6 +149,11 @@ export class McpExecutionCapacity {
   configure(limits: CapacityLimits, borrowMax?: number): void {
     McpExecutionCapacity.assertOrdering(limits);
     this.limits = limits;
+    for (const [connectionId, limit] of this.connectionLimits) {
+      if (!(limit > limits.agent && limit <= limits.global)) {
+        this.connectionLimits.delete(connectionId);
+      }
+    }
     if (borrowMax !== undefined) {
       this.borrowMax = Math.max(1, Math.min(borrowMax, Math.max(1, limits.global - 1)));
     } else {
@@ -156,6 +163,25 @@ export class McpExecutionCapacity {
 
   getLimits(): CapacityLimits {
     return { ...this.limits };
+  }
+
+  /**
+   * REQ-0208 D3 — replace the per-connection overrides. Every entry must keep
+   * the P1-82 invariant `agent < connectionLimit <= global`; invalid entries
+   * are rejected by the caller (save) and ignored here defensively.
+   */
+  setConnectionLimits(limits: Record<string, number>): void {
+    this.connectionLimits.clear();
+    for (const [connectionId, raw] of Object.entries(limits)) {
+      const limit = Math.floor(Number(raw));
+      if (!connectionId || !Number.isInteger(limit)) continue;
+      if (!(limit > this.limits.agent && limit <= this.limits.global)) continue;
+      this.connectionLimits.set(connectionId, limit);
+    }
+  }
+
+  getConnectionLimits(): Record<string, number> {
+    return Object.fromEntries(this.connectionLimits);
   }
 
   getBorrowMax(): number {
@@ -223,7 +249,13 @@ export class McpExecutionCapacity {
     const checks: Array<[CapacityScopeName, number, number]> = [];
     if (request.enforceToken) checks.push(["token", this.tokens.get(request.tokenKey) ?? 0, this.limits.token]);
     checks.push(["agent", this.agents.get(request.agentId) ?? 0, this.limits.agent]);
-    if (request.connectionId) checks.push(["connection", this.connections.get(request.connectionId) ?? 0, this.limits.connection]);
+    if (request.connectionId) {
+      checks.push([
+        "connection",
+        this.connections.get(request.connectionId) ?? 0,
+        this.connectionLimits.get(request.connectionId) ?? this.limits.connection
+      ]);
+    }
     checks.push(["global", this.globalActive, this.limits.global]);
     for (const [scope, active, max] of checks) {
       if (active >= max) {
@@ -311,6 +343,7 @@ export class McpExecutionCapacity {
     this.agents.clear();
     this.tokens.clear();
     this.connections.clear();
+    this.connectionLimits.clear();
     this.globalActive = 0;
     this.globalPeak = 0;
     this.integrationActive = 0;

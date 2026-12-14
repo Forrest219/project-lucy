@@ -1,0 +1,84 @@
+{
+  "case": "hezhou-scenarios/Q13",
+  "originalTool": "lucy_query",
+  "profile": "site",
+  "scope": "full",
+  "capturedAt": "2026-12-12T01:34:23.472865+00:00",
+  "localEndpoint": "127.0.0.1:19130",
+  "transportAccount": "local synthetic FE root/no-password",
+  "frozenObjectSha256": "1f6942c058cacc61c4362e8fb2e28d3420773739ac47fb380f0d5093924683ee",
+  "physicalParts": [
+    "dm",
+    "dm_uid_info_i_d"
+  ],
+  "sourceShape": {
+    "connectionId": "doris-main",
+    "physicalParts": [
+      "dm",
+      "dm_uid_info_i_d"
+    ],
+    "schema": "dm",
+    "format": null,
+    "manifestStatus": "live_ddl",
+    "sourceState": "present",
+    "columnTypes": {
+      "dt": "date",
+      "uid": "bigint",
+      "platform": "text",
+      "pkg": "text",
+      "click_pid": "text",
+      "pid_name": "text",
+      "pid_classify": "text",
+      "instl_pid": "text",
+      "channel_name": "text",
+      "resource_type": "text",
+      "traffic_scenario": "text",
+      "agent_name": "text",
+      "user_type": "text",
+      "consumption": "double",
+      "avg_ltv_5y": "double"
+    },
+    "partitionKeys": [],
+    "boundaryEquivalent": false
+  },
+  "mcpExecuted": false,
+  "rawRowsPersisted": false,
+  "testVerdict": "NOT_EVALUATED",
+  "notCustomerVolumeOrPerformanceProof": true,
+  "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `dt` FROM `dm`.`dm_uid_info_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+  "sqlSha256": "9eab09ffc97a12d424c90c84863b62b2cb7952036cede4fa63c174685a8b0e6c",
+  "guardLimit": 100001,
+  "originalRequestLimit": 5,
+  "aggregateDiagnostic": false,
+  "oraclePurpose": "Independent truth for original query projection and predicates",
+  "queryStartedAt": "2026-12-12T01:34:23.472878+00:00",
+  "status": "ORACLE_OBTAINED",
+  "elapsedMs": 87.72,
+  "guardLimitReached": false,
+  "headersMatchCompiledProjection": true,
+  "wireTypes": [
+    {
+      "name": "dt",
+      "type": 10,
+      "decimals": 0
+    }
+  ],
+  "summary": {
+    "rowCount": 2,
+    "columnCount": 1,
+    "headers": [
+      "dt"
+    ],
+    "rowWidthsValid": true,
+    "canonicalization": "typed-cell-v1/null-distinct/duplicate-preserving",
+    "multisetSha256": "99c7c9f8122b1f72378a53ab59792d50b92846765190994973a0e1bd4bb594f9",
+    "duplicateRows": 1,
+    "nullCounts": {
+      "dt": 0
+    },
+    "partitionCounts": null,
+    "rawRowsPersisted": false
+  },
+  "queryCompletedAt": "2026-12-12T01:34:23.560753+00:00",
+  "executedDirectly": true
+}

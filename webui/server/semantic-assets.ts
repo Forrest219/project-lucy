@@ -42,6 +42,7 @@ import { createTwoFilesPatch } from "diff";
 type YamlDocument = ReturnType<typeof parseDocument>;
 import { readProject } from "./project";
 import { assertSafeTarget } from "./catalog-assets";
+import { findManifestOverlayField, manifestOverlayMessage } from "./semantic-manifest-guard.js";
 import {
   PUBLISH_COORDINATOR_LOCK_REL,
   acquirePublishCoordinatorLock,
@@ -105,6 +106,12 @@ import {
   rollupQueryBindRisks,
   type QueryBindRisk
 } from "./semantic-query-bind.js";
+import {
+  runSourceWriteGates,
+  SqlServerTableIdentityError,
+  type TableIdentityWarning
+} from "./semantic-table-name";
+import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import { runSemanticTableCheck } from "./semantic-checks.js";
 import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
@@ -161,6 +168,8 @@ export type SemanticAssetWarningCode =
   | "UNKNOWN_MANIFEST_SHAPE"
   | "PUBLISH_LOCKED"
   | "STRIPPED_MANIFEST_COLUMN_KEYS"
+  /** REQ-0246 D1 — 两段名首段命中 knownSchemas 的非阻断 warning。 */
+  | "SQLSERVER_AMBIGUOUS_TWO_PART"
   /** P1-91 D2（OQ-5）— semanticSource 的 sourceName 命中既有 Schema Manifest 表键。 */
   | "MANIFEST_SHADOW"
   | "QUERY_BIND_REF_UNKNOWN"
@@ -182,6 +191,7 @@ export type SemanticAssetErrorCode =
   | "UNSAFE_SOURCE_NAME"
   | "OVERLAY_MISSING_TABLE"
   | "UNKNOWN_SHAPE"
+  | "OVERLAY_FIELD_IN_MANIFEST"
   | "PATH_NOT_ALLOWED"
   | "VALIDATION_SNAPSHOT_NOT_FOUND"
   | "VALIDATION_GATE_FAILED"
@@ -238,7 +248,17 @@ export type SemanticAssetErrorCode =
   /** L25-15 — the pre-release snapshot could not be persisted. No formal file was written. */
   | "semantic_snapshot_unavailable"
   /** L25-15 — another content batch is still promoting, reindexing, or waiting on its terminal audit. */
-  | "semantic_publish_busy";
+  | "semantic_publish_busy"
+  /** REQ-0246 D1 — SQL Server 两段名首段 ∉ knownSchemas（缺 schema 段）。 */
+  | "SQLSERVER_SCHEMA_SEGMENT_MISSING"
+  /** REQ-0246 D1 — 两段名无法确认首段是否为 schema（fail-closed）。 */
+  | "SQLSERVER_SCHEMA_VERIFICATION_UNAVAILABLE"
+  /** REQ-0246 D1 — SQL Server 连接缺少显式 `table:` 物理名。 */
+  | "SQLSERVER_PHYSICAL_TABLE_REQUIRED"
+  /** REQ-0246 D1 — 单段/四段/临时表/方括号/空段等不支持对象名。 */
+  | "SQLSERVER_OBJECT_NAME_INVALID"
+  /** REQ-0246 D4 — StarRocks 表达式未闭合反引号。 */
+  | "STARROCKS_IDENTIFIER_QUOTE_UNCLOSED";
 
 export type SemanticAssetWarning = {
   code: SemanticAssetWarningCode;
@@ -252,6 +272,8 @@ export type SemanticAssetError = {
   filePath?: string;
   line?: number;
   column?: number;
+  /** REQ-0246 — 门禁拒绝时的定向修正建议。 */
+  nextSteps?: string[];
 };
 
 export type SemanticAssetFilePreview = {
@@ -372,6 +394,8 @@ export type SemanticAssetReleaseRecord = {
    * 含删除端点清理指引。
    */
   shadowWarnings?: SemanticAssetWarning[];
+  /** REQ-0246 D1 — 发布窗口内复跑门禁产生的非阻断 warning（幂等回放可复现）。 */
+  warnings?: SemanticAssetWarning[];
   /** REQ-0126 — 发布时是否已确认 query-bind 风险。 */
   queryBindAcknowledged?: boolean;
   queryBindRiskDigest?: string;
@@ -516,6 +540,8 @@ export type SemanticAssetPublishRequest = {
 export type SemanticAssetPublishResponse = {
   accepted: boolean;
   release: SemanticAssetReleaseRecord;
+  /** REQ-0246 D1 — 本次发布窗口内复跑门禁产生的非阻断 warning。 */
+  warnings?: SemanticAssetWarning[];
 };
 
 // ─── Internal helpers ──────────────────────────────────────────────────────
@@ -780,6 +806,14 @@ function classifyYaml(
 
   // Schema manifest: top-level `tables: { ... }`.
   if (record.tables && typeof record.tables === "object" && !Array.isArray(record.tables)) {
+    const overlayViolation = findManifestOverlayField(record);
+    if (overlayViolation) {
+      return {
+        ok: false,
+        code: "OVERLAY_FIELD_IN_MANIFEST",
+        message: manifestOverlayMessage(overlayViolation)
+      };
+    }
     const tablesRecord = record.tables as Record<string, unknown>;
     const tableNames = Object.keys(tablesRecord);
     if (tableNames.length === 0) {
@@ -3043,6 +3077,130 @@ async function promoteFile(
   return { overwritten: safety.exists };
 }
 
+// ─── REQ-0246 source write gates ──────────────────────────────────────────
+
+type SemanticSourceGateFile = {
+  targetPath: string;
+  kind: SemanticAssetKind;
+  connectionId?: string;
+  sourceName?: string;
+  schema?: string;
+  content: string;
+};
+
+type SemanticSourceGateResult = {
+  warnings: SemanticAssetWarning[];
+  errors: SemanticAssetError[];
+};
+
+function asSemanticRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function mapSourceGateError(error: unknown, filePath: string): SemanticAssetError | null {
+  if (error instanceof SqlServerTableIdentityError || error instanceof StarRocksIdentifierQuoteError) {
+    return {
+      code: error.code as SemanticAssetErrorCode,
+      message: error.message,
+      filePath,
+      nextSteps: Array.isArray(error.data?.nextSteps) ? [...error.data.nextSteps] : undefined
+    };
+  }
+  return null;
+}
+
+/**
+ * REQ-0246 D1/D4 — 对 semantic-assets 的拟发布内容复用共享发布门禁。
+ *
+ * - `semanticSource`：扫描 overlay 的物理 `table` 与全部表达式载体；
+ * - `schemaManifest`：逐表扫描 Manifest 条目的物理 `table` 与表达式载体；
+ * - `fieldExposure`：不携带物理表/表达式，跳过。
+ *
+ * 维护包 overlay 可仅含业务字段；缺少物理名时按完整模型身份补齐 Manifest。
+ * 候选文件优先于盘上上下文。未知异常继续抛出，避免把真实故障吞成「校验失败」。
+ */
+async function runSemanticAssetSourceGates(
+  projectRoot: string,
+  files: ReadonlyArray<SemanticSourceGateFile>
+): Promise<SemanticSourceGateResult> {
+  const warnings: SemanticAssetWarning[] = [];
+  const errors: SemanticAssetError[] = [];
+  let modelIndex: ReturnType<typeof buildSemanticModelIndex> | undefined;
+
+  const collect = (warning: TableIdentityWarning, filePath: string): void => {
+    warnings.push({ code: warning.code, message: warning.message, filePath });
+  };
+
+  for (const file of files) {
+    if (!file.connectionId) continue;
+    let root: Record<string, unknown>;
+    try {
+      root = asSemanticRecord(parseDocument(file.content).toJSON());
+    } catch {
+      // YAML 解析失败已由 classifyYaml 拒绝；这里不重复归因。
+      continue;
+    }
+
+    if (file.kind === "semanticSource") {
+      if (!file.sourceName) continue;
+      try {
+        let manifestTable: Record<string, unknown> | undefined;
+        if (typeof root.table !== "string" && file.schema) {
+          modelIndex ??= buildSemanticModelIndex(projectRoot);
+          const entry = (await modelIndex).byKey.get(semanticIdentityKey({
+            connectionId: file.connectionId,
+            schema: file.schema,
+            table: file.sourceName
+          }));
+          if (entry) {
+            const candidate = files.find((item) => item.targetPath === entry.manifestRelPath);
+            const manifestPath = absoluteContentFile(await resolveContentPaths(projectRoot), entry.manifestRelPath);
+            const content = candidate?.content ?? (manifestPath ? await readFile(manifestPath, "utf8") : "");
+            const manifest = asSemanticRecord(parseDocument(content).toJSON());
+            manifestTable = asSemanticRecord(asSemanticRecord(manifest.tables)[file.sourceName]);
+          }
+        }
+        const result = await runSourceWriteGates({
+          projectRoot,
+          connectionId: file.connectionId,
+          sourceName: file.sourceName,
+          overlay: root,
+          manifestTable
+        });
+        for (const warning of result.warnings) collect(warning, file.targetPath);
+      } catch (error) {
+        const mapped = mapSourceGateError(error, file.targetPath);
+        if (!mapped) throw error;
+        errors.push(mapped);
+      }
+      continue;
+    }
+
+    if (file.kind === "schemaManifest") {
+      const tables = asSemanticRecord(root.tables);
+      for (const [sourceName, node] of Object.entries(tables)) {
+        try {
+          const result = await runSourceWriteGates({
+            projectRoot,
+            connectionId: file.connectionId,
+            sourceName,
+            manifestTable: asSemanticRecord(node)
+          });
+          for (const warning of result.warnings) collect(warning, file.targetPath);
+        } catch (error) {
+          const mapped = mapSourceGateError(error, file.targetPath);
+          if (!mapped) throw error;
+          errors.push(mapped);
+        }
+      }
+    }
+  }
+
+  return { warnings, errors };
+}
+
 // ─── validateSemanticAssets (the public validate API) ────────────────────
 
 export async function validateSemanticAssets(
@@ -3261,6 +3419,16 @@ export async function validateSemanticAssets(
       const targetPath = buildManifestTargetPath(conn.id, detected.schema);
       const oldText = await readExistingTextOrEmpty(projectRoot, targetPath);
       const fileWarnings: SemanticAssetWarning[] = [...classification.warnings];
+      // REQ-0246 D1/D4 — 发布前门禁：SQL Server 两段名缺 schema 段 / 缺省
+      // `table:`，以及 StarRocks 未闭合反引号，均在落盘前拒绝。
+      const gate = await runSemanticAssetSourceGates(projectRoot, [
+        { targetPath, kind: "schemaManifest", connectionId: conn.id, content }
+      ]);
+      fileWarnings.push(...gate.warnings);
+      if (gate.errors.length > 0) {
+        errors.push(...gate.errors);
+        continue;
+      }
       if (oldText.length > 0) {
         fileWarnings.push({
           code: "TARGET_EXISTS",
@@ -3355,6 +3523,21 @@ export async function validateSemanticAssets(
         ...classification.warnings,
         ...overlaySanitizeWarnings
       ];
+      // REQ-0246 D1/D4 — 同一共享门禁：overlay 物理表名与表达式载体。
+      const gate = await runSemanticAssetSourceGates(projectRoot, [
+        {
+          targetPath,
+          kind: "semanticSource",
+          connectionId: conn.id,
+          sourceName: classification.sourceName,
+          content: effectiveContent
+        }
+      ]);
+      fileWarnings.push(...gate.warnings);
+      if (gate.errors.length > 0) {
+        errors.push(...gate.errors);
+        continue;
+      }
       if (oldText.length > 0) {
         fileWarnings.push({
           code: "TARGET_EXISTS",
@@ -3621,7 +3804,13 @@ export async function publishSemanticAssets(
       }
       const release = await readSemanticAssetRelease(projectRoot, existing.releaseId);
       if (release) {
-        return { accepted: true, release };
+        return {
+          accepted: true,
+          release,
+          ...(release.warnings && release.warnings.length > 0
+            ? { warnings: release.warnings }
+            : {})
+        };
       }
     }
   }
@@ -3663,6 +3852,7 @@ export async function publishSemanticAssets(
   // The check before the lock avoids leaving a lock behind on a fast reject.
   // Repeat it inside the window: a writer that does not hold this lock can
   // open a journal between the two checks.
+  let sourceGateWarnings: SemanticAssetWarning[] = [];
   try {
     if (options.afterLockAcquired) await options.afterLockAcquired();
     if (await isRecoveryRequired(projectRoot)) {
@@ -3674,6 +3864,35 @@ export async function publishSemanticAssets(
       );
     }
     await assertNoUnsettledContentRelease(projectRoot);
+    // REQ-0246 D1/D4 — 发布互斥临界区内、`openPromotingContentRelease`／
+    // `createRecoveryJournal` 之前复跑同一门禁。任何 `acknowledgeQueryBindRisk`
+    // 都不能越过 D1 拒绝；被拒绝的发布不会留下 promoting 记录或 journal。
+    const sourceGate = await runSemanticAssetSourceGates(
+      projectRoot,
+      snapshot.files.map((file) => ({
+        targetPath: file.targetPath,
+        kind: file.kind,
+        connectionId: file.connectionId,
+        sourceName: file.sourceName,
+        schema: file.schema,
+        content: file.content
+      }))
+    );
+    sourceGateWarnings = sourceGate.warnings;
+    if (sourceGate.errors.length > 0) {
+      const first = sourceGate.errors[0]!;
+      throw new SemanticAssetValidationError(
+        first.code,
+        first.message,
+        sourceGate.errors,
+        422,
+        undefined,
+        {
+          ...(first.nextSteps ? { nextSteps: first.nextSteps } : {}),
+          ...(sourceGate.warnings.length > 0 ? { warnings: sourceGate.warnings } : {})
+        }
+      );
+    }
   } catch (error) {
     try {
       await releasePublishLock(projectRoot);
@@ -4310,6 +4529,7 @@ export async function publishSemanticAssets(
     activationStatus: "unconfirmed",
     attemptId,
     // P1-91 D2 — 放行落盘后响应含 shadow 警示与清理指引（同名覆盖已确认）。
+    ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {}),
     ...(shadowFiles.length > 0
       ? {
           shadowWarnings: shadowFiles.map((f) => ({
@@ -4350,7 +4570,8 @@ export async function publishSemanticAssets(
       releaseId,
       fileCount: releaseFiles.length,
       connections: reindexingRecord.connectionIds,
-      validateOk: gate.ok
+      validateOk: gate.ok,
+      warningCodes: sourceGateWarnings.map((warning) => warning.code)
     },
     diff: snapshot.diff
   });
@@ -4718,7 +4939,8 @@ export async function publishSemanticAssets(
 
   return {
     accepted: true,
-    release: reindexingRecord
+    release: reindexingRecord,
+    ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {})
   };
 }
 

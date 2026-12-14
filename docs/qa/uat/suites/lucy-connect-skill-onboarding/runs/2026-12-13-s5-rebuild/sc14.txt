@@ -1,0 +1,174 @@
+=== 14 server rule update without reinstall ===
+{
+ "name": "a/east",
+ "tool": "lucy_query",
+ "status": 200,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lc_connect\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"lc_connect.main.orders\"}],\"caliber\":{\"measures\":[\"orders.amount_max\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"lc_connect\",\"dialect\":\"sqlite\",\"headers\":[\"amount_max\"],\"rows\":[[200]],\"totalRows\":1,\"sql\":\"SELECT MAX(orders.amount) AS amount_max FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100\"}"
+   }
+  ],
+  "structuredContent": {
+   "answer_verifiability": {
+    "schema_version": "1",
+    "sources": [
+     {
+      "connectionId": "lc_connect",
+      "schema": "main",
+      "sourceName": "orders",
+      "table": "orders",
+      "display": "lc_connect.main.orders"
+     }
+    ],
+    "caliber": {
+     "measures": [
+      "orders.amount_max"
+     ],
+     "dimensions": [],
+     "segments": [],
+     "orderBy": [],
+     "userFilters": [],
+     "systemConstraints": [
+      {
+       "kind": "row_policy",
+       "summary": "行权限注入 1 条强制过滤（值已省略）",
+       "omitted": true
+      }
+     ],
+     "caliberBinding": {
+      "status": "none"
+     },
+     "omissions": {}
+    },
+    "cutoff": {
+     "status": "not_checked",
+     "note": "数据截止期未校验"
+    },
+    "rowCap": {
+     "requestedLimit": null,
+     "effectiveLimit": 100,
+     "maxLimit": 1000,
+     "workloadClass": "interactive",
+     "clamped": false,
+     "returnedRows": 1,
+     "mayHaveMore": false
+    },
+    "carriers": {
+     "structuredContent": "projected"
+    }
+   },
+   "connectionId": "lc_connect",
+   "dialect": "sqlite",
+   "headers": [
+    "amount_max"
+   ],
+   "rows": [
+    [
+     200
+    ]
+   ],
+   "totalRows": 1,
+   "sql": "SELECT MAX(orders.amount) AS amount_max FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+  },
+  "_meta": {
+   "lucy": {
+    "contract": "lucy-r1-controlled-data-service",
+    "tool": "lucy_query",
+    "upstreamTool": "sl_query",
+    "sources": [
+     {
+      "connectionId": "lc_connect",
+      "schema": "main",
+      "sourceName": "orders",
+      "physicalTable": "orders",
+      "extractionMethod": "field_ref",
+      "confidence": "high"
+     }
+    ],
+    "guardrails": {
+     "rawSqlAllowed": false,
+     "writeOperationsAllowed": false,
+     "defaultLimit": 100,
+     "maxLimit": 1000,
+     "maxConcurrentQueries": 8,
+     "effectiveLimit": 100
+    },
+    "result": {
+     "rowCount": 1,
+     "columnCount": 1,
+     "truncated": false
+    },
+    "provenance": {
+     "connectionId": "lc_connect",
+     "sourceName": "orders",
+     "measures": [
+      "orders.amount_max"
+     ],
+     "dimensions": null,
+     "filters": null,
+     "segments": null,
+     "orderBy": null,
+     "sourceResolution": "acl_source_map",
+     "freshness": {
+      "status": "not_checked",
+      "tool": "lucy_freshness",
+      "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+     },
+     "truncation": "unknown; upstream did not expose a truncated flag"
+    },
+    "answer_verifiability": {
+     "schema_version": "1",
+     "sources": [
+      {
+       "connectionId": "lc_connect",
+       "schema": "main",
+       "sourceName": "orders",
+       "table": "orders",
+       "display": "lc_connect.main.orders"
+      }
+     ],
+     "caliber": {
+      "measures": [
+       "orders.amount_max"
+      ],
+      "dimensions": [],
+      "segments": [],
+      "orderBy": [],
+      "userFilters": [],
+      "systemConstraints": [
+       {
+        "kind": "row_policy",
+        "summary": "行权限注入 1 条强制过滤（值已省略）",
+        "omitted": true
+       }
+      ],
+      "caliberBinding": {
+       "status": "none"
+      },
+      "omissions": {}
+     },
+     "cutoff": {
+      "status": "not_checked",
+      "note": "数据截止期未校验"
+     },
+     "rowCap": {
+      "requestedLimit": null,
+      "effectiveLimit": 100,
+      "maxLimit": 1000,
+      "workloadClass": "interactive",
+      "clamped": false,
+      "returnedRows": 1,
+      "mayHaveMore": false
+     },
+     "carriers": {
+      "structuredContent": "projected"
+     }
+    }
+   }
+  }
+ }
+}
+=== package manifest sha unchanged ===
+0.2.6 

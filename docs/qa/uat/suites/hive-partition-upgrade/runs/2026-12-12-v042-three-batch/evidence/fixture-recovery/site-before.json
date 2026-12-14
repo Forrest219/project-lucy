@@ -1,0 +1,50 @@
+{
+  "capturedAt": "2026-12-12T01:32:03.351Z",
+  "localEndpoint": "127.0.0.1:19130",
+  "rawRowsPersisted": false,
+  "objects": [
+    {
+      "table": "hive_jd.app.app_user_tail_dau_new_i_d",
+      "ddlSha256": "70b42b91cee1891aac5ada5d4df33ad042008fcac4943e4ed63d557a220b2323",
+      "rowCount": 3,
+      "headers": [
+        "platform",
+        "pkg",
+        "group_id",
+        "dau",
+        "new_dau",
+        "start_pv",
+        "dt"
+      ],
+      "multisetSha256": "62d73621d1103b7d87af6c487937c6e2b416f3a1ffd58f2e80c24339ece0773b",
+      "readable": true
+    },
+    {
+      "table": "hive.ods.ods_ocpx_register",
+      "ddlSha256": "0eb735925f0535acc01b321fa8c3e1459f0490ea11bd20103bc5b52f1e909121",
+      "rowCount": 0,
+      "headers": [
+        "uid",
+        "clickid",
+        "registertime",
+        "stat_date"
+      ],
+      "multisetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "readable": true
+    }
+  ],
+  "catalogs": [
+    {
+      "name": "hive",
+      "type": "hms"
+    },
+    {
+      "name": "hive_jd",
+      "type": "hms"
+    },
+    {
+      "name": "internal",
+      "type": "internal"
+    }
+  ]
+}

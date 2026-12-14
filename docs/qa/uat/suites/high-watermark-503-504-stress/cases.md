@@ -1,12 +1,14 @@
 # Cases — UAT-SUITE-HIGH-WATERMARK-503-504-STRESS
 
-> 合同真源：[Spec](../../../../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)（`SC-01`–`SC-07`）；环境与水位引用：[fixtures.md](fixtures.md) 与 [scale-baseline.md](../../scale-baseline.md)。
+> 合同真源：[Spec](../../../../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)（SC-01–08，08 为条件项）；环境与水位引用：[fixtures.md](fixtures.md) 与 [scale-baseline.md](../../scale-baseline.md)。
 >
-> **串行铁律**：严格按 `HWS-R0 → Tier 1（HWS-01..03）→ Tier 2（HWS-04..05）→ Tier 3（HWS-06..07）` 执行。**Tier 1 任一项 FAIL，立即停跑记录失败，禁止带伤进入 Tier 2／Tier 3。**
+> **完整基准**按 HWS-R0 → Tier 1 → Tier 2 → Tier 3 串行。Tier 1 未全绿不得进后续层，任一硬门失败即停并归档。独立定向验证遵循 [suite](suite.md)，不续接已失败的全套跑次。
 
 ---
 
 ## HWS-R0 — 镜像冻结、三进程核验与伴随哨兵起跑（Gate 0）
+
+定向执行将下列资源、水位检查、端口和入口替换为所选档实际值，仅查该档。完整基准起点如下。
 
 1. 使用隔离 Compose 项目 `lucy-retest-split` 构建并启动 `split + WAL + 2C/4Gi` 栈（具体命令见 [fixtures.md](fixtures.md) §1，复用镜像务必带 `--no-build`）。
 2. 记录 `/api/health` 返回的 `gitSha`、`gitDirty`、`lucyVersion`、`imageId`，并确认容器内进程树包含 `lucy-supervisor` + `ktx-daemon` + `lucy-mcp-proxy` + `lucy-control-plane`。
@@ -22,7 +24,7 @@
      --log="inbox/retest-sentinel/sentinel.jsonl" \
      --out="inbox/retest-sentinel/summary.json"
    ```
-5. **期望**：`check:target-3m` 退出 `0`；三进程在线；合法纯 MCP 预检返回事实行、无效凭据返回 `401`；哨兵正常采样。未达标则本套件记 **`BLOCKED`**。
+5. **期望**：`check:target-3m` 退出 `0`；三进程在线；合法纯 MCP 预检返回事实行、无效凭据返回 `401`；哨兵正常采样。缺环境或证据记 BLOCKED，已证实的产品违约记 FAIL。
 
 ---
 
@@ -46,12 +48,12 @@
 
 - **对靶故障**：[2026-11-26 并发写零等待 503](../../../../lessons/2026-11-26-large-catalog-role-write-blocks-display-reads.md)、[2026-12-01 第一笔写撞锁 503／KTX Killed 500](../../../../lessons/2026-12-01-fix-day0-probe-deferred-to-night.md)。
 - **操作步骤**：
-  1. 在 `target-3m` + `2C/4Gi` 下同时发起 2 笔不同角色的合法修改（制造重叠写窗口），紧跟发起第 3 笔角色修改（触发超队上限）。
-  2. 记录 3 笔请求的 HTTP 状态码、响应耗时与错误码；待前两笔完成后，以原草稿重试第 3 笔。
+  1. 在 target-3m、2C/4Gi 下用三个独立会话修改不同角色，确认一执行、一等待的有效容量。同步发起三笔最终 PATCH，以发布锁实际到达顺序识别超队者，剔除 dryRun 与 preview 对到达顺序的影响。
+  2. 记录请求 ID、排队、受理、响应、错误码与草稿。必须证明槽满时确有第三笔到达，不能指定 _c 必须失败。等待两笔完成后仅重试被拒原稿。
   3. 核对容器 `OOMKilled` 状态与 `ktx-daemon` PID。
 - **硬通过判据**：
-  - 前 2 笔经有界排队均返回 `200` 且回读生效（不秒抛 `503 PUBLISH_COORDINATOR_BUSY`，且等待总时长不越过网关 60s 引发 `504`）；
-  - 第 3 笔超队立即返回 `409 ACCESS_WRITE_BUSY`（带 `Retry-After`、前台草稿不丢），槽释放后重试返回 `200`；
+  - 实际准入的 2 笔经有界排队均返回 `200` 且回读生效（不秒抛 `503 PUBLISH_COORDINATOR_BUSY`，且等待总时长不越过网关 60s 引发 `504`）；
+  - 唯一超队请求立即返回 `409 ACCESS_WRITE_BUSY`（带 `Retry-After`、前台草稿不丢），槽释放后重试返回 `200`；
   - 容器 `OOMKilled=false`，`ktx-daemon` 零重启／零 Killed。
 
 ### HWS-03 — 宽角色行级策略页零 504 + 公开 MCP 长 SSE 保活零 504（SC-03）
@@ -113,8 +115,15 @@
 
 - **对靶风险**：大批量勾选启用表导致单请求超 60s 网关 `504` 或触发 KTX 连环重载 `503`（对靶 `REQ-0162`）。
 - **操作步骤**：
-  1. 在规模栈（`scale` 或 `target-10k`）前台 Chrome 批量勾选 **2,000–5,000 张表**执行读结构与一次落盘启用，记录浏览器完成里程碑与 API 耗时。
-  2. 写入全过程后台以 1s 间隔持续发起合法纯 MCP `lucy_query`。
+  1. 在已核实可写的 target-10k、2C/4Gi 下，前台 Chrome 批量勾选 2,000–5,000 张表，读结构后一次保存。固定待启用集合及前后数量，记录进度、浏览器与 API 耗时、落盘和运行时生效回执。
+  2. 先以独立 SQL 固定不受启用影响的合法查询真值。读结构、预置停用、启用与恢复窗口各自统计，每秒独立发起纯 MCP 查询，不等上笔返回。记录首发时间、请求 ID、响应、行集摘要和最大等待，按同一时钟对齐重载锁获取与释放。
 - **硬通过判据**：
   - 批量启用具备进度／回执并最终 `200` 落盘，**单次 HTTP 请求不撞 60s 网关 `504`**；
   - 仅触发受控单次生效，不打崩 `ktx-daemon`，同窗持续纯 MCP 问数 **成功率 100%、零 `503`**。
+
+  - 启用锁内须有首发样本，分列窗口内发起数、成功数与恢复后完成数。零命中记缺证，重试不抵消原失败。核对每笔协议结果和完整事实，HTTP 200 内嵌错误同样失败。停用与恢复各自的锁不得混算为启用重复生效。
+  - [当前等待实现](../../../../../webui/server/runtime/mcp-process-work.ts)仅对表启用重载在准入前等待，上限为剩余期限与 5 秒较小值，最多 128 个等待请求。用受控时钟和单测覆盖截止、断连清理、队列满、非表重载与释放后重新准入，不为这些边界重复造万表。实现上限不构成合法请求 503 豁免。
+
+### SC-08 条件联验
+
+REQ-0172 W2 与 REQ-0171 W3 均交付后关联 GOV3-05。在 target-3m、2C/4Gi 下验证三页 20 并发含写、同窗合法 MCP 与状态分列，硬哨兵全程退出 0。缺前置记 NOT RUN。GOV3-03 也须全程硬哨兵，不替代 05。

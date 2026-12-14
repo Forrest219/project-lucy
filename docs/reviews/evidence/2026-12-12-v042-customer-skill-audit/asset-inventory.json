@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-12T02:21:13.855658+00:00",
+  "operation": "read-only asset inventory; writes this inventory only",
+  "scope": "Paths, byte counts, SHA256 and explicit Skill frontmatter versions only; no package body or business content copied",
+  "fileIndexHashEncoding": "UTF-8 JSON of sorted [{path,sha256}] list, ensure_ascii=False, sort_keys=True, separators=(comma,colon)",
+  "provenance": {
+    "archiveRootReadme": "../README.md:3 states local test project; only skills/ is described as customer-facing",
+    "archiveSkillsReadme": "README.md:1-3 describes customer configuration author package",
+    "deliveryEvidence": "unverified; self-description does not establish actual customer receipt",
+    "directoryNameDateInterpretation": "not inferred",
+    "compatibilityEvidence": "unverified; static file inspection does not certify Lucy 0.42 usage",
+    "historicalGapDisposition": "sample found, pending provenance and compatibility authentication; no automatic closure of REQ-0180 GAP-01 or REQ-0181 migration scope"
+  },
+  "groups": [
+    {
+      "kind": "repository current author skill source",
+      "root": "/Users/forrest/GitHub/project-lucy/.cursor/skills",
+      "fileCount": 14,
+      "entryCount": 4,
+      "entries": [
+        {
+          "name": "lucy-config-package",
+          "path": "lucy-config-package/SKILL.md",
+          "version": null,
+          "sha256": "cec7541e3e14e7e3445369745a290163f19fd76fc8e500f5c604bf5b3f45f1c6",
+          "filesInEntryDirectory": 3
+        },
+        {
+          "name": "lucy-semantic-author",
+          "path": "lucy-semantic-author/SKILL.md",
+          "version": null,
+          "sha256": "2bb708996b930df7642386e7f6ec7423b10bd6858dcaeee045260a7a424ddb8a",
+          "filesInEntryDirectory": 5
+        },
+        {
+          "name": "lucy-wiki-author",
+          "path": "lucy-wiki-author/SKILL.md",
+          "version": null,
+          "sha256": "d96f421f9bc171e22430d7a3931be020daa6e74483751be0b1dd47d468b772ac",
+          "filesInEntryDirectory": 3
+        },
+        {
+          "name": "lucy-eval-author",
+          "path": "lucy-eval-author/SKILL.md",
+          "version": null,
+          "sha256": "dd5f8652c2678631c6a282e032448c54445074c9f0484aeeb2e618559a93bf9c",
+          "filesInEntryDirectory": 3
+        }
+      ],
+      "fileIndexSha256": "489a8435a7f15fd4e8f6d9d60413af7a13513230f69ef328f5dc55e0c8431de9",
+      "files": [
+        {
+          "path": "lucy-config-package/SKILL.md",
+          "sha256": "cec7541e3e14e7e3445369745a290163f19fd76fc8e500f5c604bf5b3f45f1c6",
+          "bytes": 3093,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-config-package/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-config-package/references/package-layout.md",
+          "sha256": "c67c5f9d7df562147b4772b6e0489529bf9c782559899b804931016b5582a7e0",
+          "bytes": 934,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-eval-author/SKILL.md",
+          "sha256": "dd5f8652c2678631c6a282e032448c54445074c9f0484aeeb2e618559a93bf9c",
+          "bytes": 2582,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-eval-author/references/case-template.md",
+          "sha256": "6fc684f82e2b92f03e587f7dfa22137ae49c77e1a836ba6fa4a7b3fc45c5e4f0",
+          "bytes": 1603,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-eval-author/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/SKILL.md",
+          "sha256": "2bb708996b930df7642386e7f6ec7423b10bd6858dcaeee045260a7a424ddb8a",
+          "bytes": 7254,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/references/manifest-overlay-notes.md",
+          "sha256": "1ed9f18d36e63bd6e5a76c079c3a55204eb15115e606de7734e7d1c554830e6d",
+          "bytes": 1406,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/references/schema-lint-rules.md",
+          "sha256": "14457713b72c1c17f9ad526e3a26cf061b8c5a18e6447906d94295addd431f63",
+          "bytes": 3673,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/scripts/lint-semantic-yaml.py",
+          "sha256": "4f359485fa74bededb5c25a530d7eba5a01b87d3fd56b9ab4af60707f1ef5467",
+          "bytes": 9341,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-wiki-author/SKILL.md",
+          "sha256": "d96f421f9bc171e22430d7a3931be020daa6e74483751be0b1dd47d468b772ac",
+          "bytes": 2207,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-wiki-author/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-wiki-author/references/playbook-template.md",
+          "sha256": "f44371dd0446c363a55abdfe6264a156a3a4d2af78f25cf13e077aa81134cf7c",
+          "bytes": 945,
+          "frontmatterVersion": null
+        }
+      ],
+      "deliveredToCustomer": "unverified",
+      "actualLucy042Compatibility": "unverified"
+    },
+    {
+      "kind": "archived author package sample",
+      "root": "/Users/forrest/Nutstore Files/WIP@坚果云/存档/202808-lucy-test/skills",
+      "fileCount": 23,
+      "entryCount": 5,
+      "entries": [
+        {
+          "name": "lucy-config-package",
+          "path": "lucy-config-package/SKILL.md",
+          "version": "v0.2",
+          "sha256": "37186b2d86a6f5f655b1d34ff47bbd1e954e3eb0a47c807fbdb6e45d2922edd1",
+          "filesInEntryDirectory": 5
+        },
+        {
+          "name": "lucy-semantic-author",
+          "path": "lucy-semantic-author/SKILL.md",
+          "version": "v0.3",
+          "sha256": "35fffb4ea852fce0172276df5ec958b3e2f77b5c7ee6580c521ab32797a7e89c",
+          "filesInEntryDirectory": 6
+        },
+        {
+          "name": "lucy-wiki-author",
+          "path": "lucy-wiki-author/SKILL.md",
+          "version": "v0.2",
+          "sha256": "bca7b2cc279a646dfd6d9537ea4e910c5e4e7de5ad48f99cd8519dca2ad66e2e",
+          "filesInEntryDirectory": 3
+        },
+        {
+          "name": "lucy-eval-author",
+          "path": "lucy-eval-author/SKILL.md",
+          "version": "v0.2",
+          "sha256": "817f10c92fb23a05165e4b5da7ff0fd1364d4673c234134ced0aa81522e5c9c1",
+          "filesInEntryDirectory": 3
+        },
+        {
+          "name": "lucy-semantic-layer",
+          "path": "lucy-semantic-layer/SKILL.md",
+          "version": "v0.3",
+          "sha256": "06275977b48d95f0c3eb6483cda80d0bb55ea1c86a710669b27740d99da2da55",
+          "filesInEntryDirectory": 3
+        }
+      ],
+      "fileIndexSha256": "045b11c8d4564320d4242d598a553d8de3bba9d2f886df9d9772e47aae6ab8c6",
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "sha256": "7deaef8c7968bb654efb96daad7f114653a4b56e8677b1f0e106512af24468b7",
+          "bytes": 3708,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "CLAUDE.md",
+          "sha256": "e2faddf351ddf7a5520f417bb8befd1cdb73acd1106cbe8c823cfb9cf697dfb0",
+          "bytes": 561,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "README.md",
+          "sha256": "e39d69b4cac2107cd44572fa5d83d6f9355004383ecc9afaff8906c1de87f4e2",
+          "bytes": 3394,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-config-package/SKILL.md",
+          "sha256": "37186b2d86a6f5f655b1d34ff47bbd1e954e3eb0a47c807fbdb6e45d2922edd1",
+          "bytes": 4859,
+          "frontmatterVersion": "v0.2"
+        },
+        {
+          "path": "lucy-config-package/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-config-package/references/package-layout.md",
+          "sha256": "a53a14e778d816aeddd97abf69552d509272cf3e73e2183631ddec63f9375e15",
+          "bytes": 1824,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-config-package/scripts/test_validate_lucy_package.py",
+          "sha256": "4a085c544bfae556f916146d89c88de0f40643a79b72629deac7df0eafdab263",
+          "bytes": 6592,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-config-package/scripts/validate-lucy-package.py",
+          "sha256": "9e566127be42f259b5353d8d627188acaef787fa9acfdf7e5d2182496b88a6ad",
+          "bytes": 12808,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-eval-author/SKILL.md",
+          "sha256": "817f10c92fb23a05165e4b5da7ff0fd1364d4673c234134ced0aa81522e5c9c1",
+          "bytes": 3410,
+          "frontmatterVersion": "v0.2"
+        },
+        {
+          "path": "lucy-eval-author/references/case-template.md",
+          "sha256": "199860248bf18d6149877671c15debfe542c34abd17450b42a0e8ba3d8b6e958",
+          "bytes": 2267,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-eval-author/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/SKILL.md",
+          "sha256": "35fffb4ea852fce0172276df5ec958b3e2f77b5c7ee6580c521ab32797a7e89c",
+          "bytes": 9682,
+          "frontmatterVersion": "v0.3"
+        },
+        {
+          "path": "lucy-semantic-author/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/references/manifest-overlay-notes.md",
+          "sha256": "aafd8e2248e4823e378cac7237161508cf2f2712a429b6ce955ed79a2109c9d3",
+          "bytes": 2035,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/references/schema-lint-rules.md",
+          "sha256": "099cb7117c8d3dc513238d9bdebe1e2008d933067b68b61fbcbe2b99c9563226",
+          "bytes": 5001,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/scripts/lint-semantic-yaml.py",
+          "sha256": "520073d5fc0e0de770deed116a875b0d744bdb397c19316559243dfccfc8f7e0",
+          "bytes": 20887,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-author/scripts/test_lint_semantic_yaml.py",
+          "sha256": "dec1a349c66d11d3135779c5da0201a58d38fb466d81e1e709c52fa98b3b08b0",
+          "bytes": 4909,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-layer/SKILL.md",
+          "sha256": "06275977b48d95f0c3eb6483cda80d0bb55ea1c86a710669b27740d99da2da55",
+          "bytes": 4441,
+          "frontmatterVersion": "v0.3"
+        },
+        {
+          "path": "lucy-semantic-layer/references/common-errors.md",
+          "sha256": "18834a5a196ea055982c4ce6593f203bc1d78c3a38e6d5ccc385446b1d319289",
+          "bytes": 2101,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-semantic-layer/references/gold-mysql-aliyun.md",
+          "sha256": "2435fc5dd6c645d2c685bf47b84158fe14f4cd997f2f713562606f18a667d95c",
+          "bytes": 2643,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-wiki-author/SKILL.md",
+          "sha256": "bca7b2cc279a646dfd6d9537ea4e910c5e4e7de5ad48f99cd8519dca2ad66e2e",
+          "bytes": 3160,
+          "frontmatterVersion": "v0.2"
+        },
+        {
+          "path": "lucy-wiki-author/references/chinese-copy-rules.md",
+          "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51",
+          "bytes": 1793,
+          "frontmatterVersion": null
+        },
+        {
+          "path": "lucy-wiki-author/references/playbook-template.md",
+          "sha256": "ce6f66acbf16d4b944ea27ae622513f7b672ca8c5478d3bdc46b1cea10442881",
+          "bytes": 1054,
+          "frontmatterVersion": null
+        }
+      ],
+      "deliveredToCustomer": "unverified",
+      "actualLucy042Compatibility": "unverified"
+    }
+  ],
+  "entryComparisons": [
+    {
+      "name": "lucy-config-package",
+      "sameSkillBytes": false,
+      "sourceVersion": null,
+      "archiveVersion": "v0.2"
+    },
+    {
+      "name": "lucy-semantic-author",
+      "sameSkillBytes": false,
+      "sourceVersion": null,
+      "archiveVersion": "v0.3"
+    },
+    {
+      "name": "lucy-wiki-author",
+      "sameSkillBytes": false,
+      "sourceVersion": null,
+      "archiveVersion": "v0.2"
+    },
+    {
+      "name": "lucy-eval-author",
+      "sameSkillBytes": false,
+      "sourceVersion": null,
+      "archiveVersion": "v0.2"
+    }
+  ],
+  "archiveOnlyEntry": "lucy-semantic-layer",
+  "archiveKitManifestPresent": false,
+  "runtimeSkillsModified": false,
+  "customerRuntimeAccessed": false,
+  "existingStaticLintProbeModified": false
+}

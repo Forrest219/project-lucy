@@ -1,0 +1,248 @@
+{
+  "state": "FIXTURES_PREPARED_NOT_UAT",
+  "source": {
+    "xlsx": "../metrics-100.xlsx",
+    "sha256": "3fe1e7f08722a2b86682f7dcdbde331adb79d036dd7042662927bd2b231886ea",
+    "csv": "../metrics-100.csv",
+    "csvSha256": "833ec64580281f5262796c59d4fbd124d90f3d885fb9a49dfca57a2bfdc3255c"
+  },
+  "preservedBusinessRows": 100,
+  "selectedSheet": "指标清单",
+  "files": {
+    "zip-entries-1000.xlsx": {
+      "bytes": 184848,
+      "sha256": "b065e3b1eea553e2c0b874f468d628b434086b94d64452a842eb1b0e077aab03",
+      "entries": 1000,
+      "declaredExpandedBytes": 121453,
+      "actualExpandedBytes": 121453,
+      "zipEntryTarget": 1000,
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "zip-entries-1001.xlsx": {
+      "bytes": 185026,
+      "sha256": "324c668f7596e90946a3402ff2593ae677a374570d0087f99a49c2552ea49bf3",
+      "entries": 1001,
+      "declaredExpandedBytes": 121501,
+      "actualExpandedBytes": 121501,
+      "zipEntryTarget": 1001,
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "entries",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    },
+    "expanded-50mib.xlsx": {
+      "bytes": 59738,
+      "sha256": "92e98475b326197d3afc25e8447df69936592e32fd8643a7b58ebb648a1a6d37",
+      "entries": 10,
+      "declaredExpandedBytes": 52428800,
+      "actualExpandedBytes": 52428800,
+      "expandedTarget": 52428800,
+      "paddingKind": "Real XML whitespace content; no forged central-directory size",
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "expanded-50mib-plus-1.xlsx": {
+      "bytes": 59738,
+      "sha256": "8b00d47ff96497b966555ad5cd32134758b1ebf28468051df74c19105df339b7",
+      "entries": 10,
+      "declaredExpandedBytes": 52428801,
+      "actualExpandedBytes": 52428801,
+      "expandedTarget": 52428801,
+      "paddingKind": "Real XML whitespace content; no forged central-directory size",
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "expandedBytes",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    },
+    "columns-64.xlsx": {
+      "bytes": 8655,
+      "sha256": "f6e89ed6dc30c17f83812b19c681cebc1b61265a4cda06ddcd84677a60b4b1b6",
+      "entries": 9,
+      "declaredExpandedBytes": 74550,
+      "actualExpandedBytes": 74550,
+      "actualHeaderCells": 64,
+      "maxColumn": "BL",
+      "physicalRows": 101,
+      "scannedNodes": 2310,
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "columns-65.xlsx": {
+      "bytes": 8660,
+      "sha256": "cd42ed4c8e00f70531692cf77e0044efea5d15b6813b5ea26e0f5a59bcb507e7",
+      "entries": 9,
+      "declaredExpandedBytes": 74562,
+      "actualExpandedBytes": 74562,
+      "actualHeaderCells": 65,
+      "maxColumn": "BM",
+      "physicalRows": 101,
+      "scannedNodes": 2311,
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "coordinates",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    },
+    "physical-rows-10000.xlsx": {
+      "bytes": 29845,
+      "sha256": "dfa785ae09014ebbbdfccae30e85e981e8588ba034ab6ac9ab9d38cdfbfeac69",
+      "entries": 9,
+      "declaredExpandedBytes": 221473,
+      "actualExpandedBytes": 221473,
+      "actualRowElements": 10000,
+      "maxPhysicalRow": 10000,
+      "businessRows": 100,
+      "scannedNodes": 12152,
+      "padding": "Actual empty <row> elements, not forged worksheet dimension",
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "physical-rows-10001.xlsx": {
+      "bytes": 29848,
+      "sha256": "134167fb3e2377b9b0a1939105882120bef8677512b3ace4289b7088abbfc764",
+      "entries": 9,
+      "declaredExpandedBytes": 221489,
+      "actualExpandedBytes": 221489,
+      "actualRowElements": 10001,
+      "maxPhysicalRow": 10001,
+      "businessRows": 100,
+      "scannedNodes": 12153,
+      "padding": "Actual empty <row> elements, not forged worksheet dimension",
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "physicalRows",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    },
+    "scan-nodes-640000.xlsx": {
+      "bytes": 16552,
+      "sha256": "2709d3cab7b70d62bc9b044e078d88b8d5d198d656ebe236c4a1a733d32990d4",
+      "entries": 9,
+      "declaredExpandedBytes": 5175960,
+      "actualExpandedBytes": 5175960,
+      "actualScannedOpeningNodes": 640000,
+      "countedPaths": [
+        "_rels/.rels",
+        "[Content_Types].xml",
+        "xl/_rels/workbook.xml.rels",
+        "xl/workbook.xml",
+        "xl/worksheets/sheet1.xml"
+      ],
+      "physicalRows": 101,
+      "maxColumn": "G",
+      "note": "Exact nodes across parser-traversed package relationships, content types, workbook relationships, workbook and selected sheet; no shared strings in base.",
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "scan-nodes-640001.xlsx": {
+      "bytes": 16552,
+      "sha256": "2612c97936f75d41e12169e427de2945b6ccc0886d49583b37d054dcb32b7983",
+      "entries": 9,
+      "declaredExpandedBytes": 5175968,
+      "actualExpandedBytes": 5175968,
+      "actualScannedOpeningNodes": 640001,
+      "countedPaths": [
+        "_rels/.rels",
+        "[Content_Types].xml",
+        "xl/_rels/workbook.xml.rels",
+        "xl/workbook.xml",
+        "xl/worksheets/sheet1.xml"
+      ],
+      "physicalRows": 101,
+      "maxColumn": "G",
+      "note": "Exact nodes across parser-traversed package relationships, content types, workbook relationships, workbook and selected sheet; no shared strings in base.",
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "nodes",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    },
+    "file-10mib.xlsx": {
+      "bytes": 10485760,
+      "sha256": "7eed8dca2f4d2c951132b090981eeb8c51ccfd75dc30cedd63bc421dcdfce541",
+      "entries": 10,
+      "declaredExpandedBytes": 10551063,
+      "actualExpandedBytes": 10551063,
+      "fileByteTarget": 10485760,
+      "padding": "Actual STORED XML part; no trailing junk or false sizes",
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "file-10mib.csv": {
+      "bytes": 10485760,
+      "sha256": "c018484872494cc624b1ec4a8552c81b4f8d516cd32a8291e87b4979fbe0b3f3",
+      "fileByteTarget": 10485760,
+      "padding": "Eighth quoted whitespace-only unmapped header cell; original seven columns and 100 data rows unchanged",
+      "expected": {
+        "code": null,
+        "resourceGate": "ACCEPT",
+        "expectedSelectedBusinessRows": 100,
+        "note": "Continue selected-sheet mapping/preflight; fixture construction is not UAT. Existing metric name conflicts depend on root test state."
+      }
+    },
+    "file-10mib-plus-1.xlsx": {
+      "bytes": 10485761,
+      "sha256": "e66312d00c772b2870b42e1ab59ad8e17909777aa764c60e52d06ed7bed1ad02",
+      "entries": 10,
+      "declaredExpandedBytes": 10551064,
+      "actualExpandedBytes": 10551064,
+      "fileByteTarget": 10485761,
+      "padding": "Actual STORED XML part; no trailing junk or false sizes",
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "fileBytes",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    },
+    "file-10mib-plus-1.csv": {
+      "bytes": 10485761,
+      "sha256": "2d46f9fcc2e857cde24a2d434e9a3954e6e9aac3e784ff3126c11c6348a4ab26",
+      "fileByteTarget": 10485761,
+      "padding": "Eighth quoted whitespace-only unmapped header cell; original seven columns and 100 data rows unchanged",
+      "expected": {
+        "code": "METRIC_IMPORT_LIMIT_EXCEEDED",
+        "field": "fileBytes",
+        "resourceGate": "REJECT",
+        "expectedWrites": 0
+      }
+    }
+  },
+  "notPrepared": [],
+  "noDocker": true,
+  "noHttp": true,
+  "noBrowser": true,
+  "noCredentials": true
+}

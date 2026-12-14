@@ -2333,38 +2333,42 @@ export function Audit() {
             >
               导出
             </ApiDownloadLink>
-            {packV2SupersetFiltersActive ? (
-              <span
-                className="text-sm text-muted-foreground"
-                data-testid="audit-export-pack-superset-notice"
-                title="证据包 v2 合同窗仅含时间范围与 Agent"
-              >
-                下列筛选不进入证据包
-              </span>
-            ) : null}
-            <ApiDownloadLink
-              href={exportPackUrl}
-              fallbackFilename="audit-pack.zip"
-              failurePrefix="导出失败"
-              className="pl-inline-link"
-              data-testid="audit-export-pack"
-              title="下载诊断性审计证据包（会标注不足项，非默认正式完整）"
-            >
-              导出审计证据包
-            </ApiDownloadLink>
-            <ApiDownloadLink
-              href={exportPackCompleteUrl}
-              fallbackFilename="audit-pack.zip"
-              failurePrefix="导出失败"
-              className="pl-inline-link text-sm"
-              data-testid="audit-export-pack-complete"
-              title="下载正式完整审计证据包（投影未追平或范围不可证时可能失败）"
-            >
-              正式完整导出
-            </ApiDownloadLink>
           </div>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="审计证据包">
+        {packV2SupersetFiltersActive ? (
+          <span
+            className="notranslate text-sm text-muted-foreground"
+            translate="no"
+            data-testid="audit-export-pack-superset-notice"
+            title="证据包 v2 合同窗仅含时间范围与 Agent"
+          >
+            下列筛选不进入证据包
+          </span>
+        ) : null}
+        <ApiDownloadLink
+          href={exportPackUrl}
+          fallbackFilename="audit-pack.zip"
+          failurePrefix="导出失败"
+          className="pl-inline-link"
+          data-testid="audit-export-pack"
+          title="下载诊断性审计证据包（会标注不足项，非默认正式完整）"
+        >
+          导出审计证据包
+        </ApiDownloadLink>
+        <ApiDownloadLink
+          href={exportPackCompleteUrl}
+          fallbackFilename="audit-pack.zip"
+          failurePrefix="导出失败"
+          className="pl-inline-link text-sm"
+          data-testid="audit-export-pack-complete"
+          title="下载正式完整审计证据包（投影未追平或范围不可证时可能失败）"
+        >
+          正式完整导出
+        </ApiDownloadLink>
+      </div>
 
       <div
         className="pl-segmented-control pl-segmented-control--cols-2 w-fit"

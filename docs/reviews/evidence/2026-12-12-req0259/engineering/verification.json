@@ -1,0 +1,49 @@
+{
+  "requirement": "REQ-0259",
+  "date": "2026-12-12",
+  "branch": "feat/v043-inquiry-feedback",
+  "baseCommit": "802a6346a7351e0011f0084ff6e342ebee3cb242",
+  "candidate": "base plus feature uncommitted diff",
+  "validation": {
+    "impactedSuite": {
+      "files": 33,
+      "tests": 497,
+      "passed": 492,
+      "failed": 5
+    },
+    "affectedRerun": {
+      "files": 6,
+      "tests": 96,
+      "passed": 96,
+      "failed": 0,
+      "newHttpNegativeControl": 1
+    },
+    "uniqueFinalTestsPassed": 498,
+    "typecheckExit": 0,
+    "docsGatesExit": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dockerRebuilt": false,
+    "formalUat": "NOT RUN",
+    "realHostThreeArms": "NOT RUN"
+  },
+  "sha256": {
+    "webui/config/data-qa-instructions.md": "44a5a8f0de76d53efc65b9f341b11b8b913c5905203f52de8b5990bf1de5ae7f",
+    "webui/server/proxy/inquiry-feedback.ts": "775ea70f060dffb1d7ff2ebd7281624984d9d809ebcc9b248def64a94d7968a5",
+    "webui/server/proxy/admission.ts": "86635c4c1f431bbd24792ee2d1b10de558530255cab2fac5c2c292c17ecc13e8",
+    "webui/server/proxy/authorization-barrier.ts": "8bc5e975fee01efa675039129d8624e71ee51c0e932a8037d9805b3dabc364de",
+    "webui/server/proxy/mcp-proxy.ts": "5933b2fef840ded844a077bcd1b80b18fb1f659755d7af8ec058105305d1ccbd",
+    "webui/server/security/response-commit.ts": "e223a1f44f241355589954f38884fe15ee6b83718cfc6ed1243f97dc50d7d07c",
+    "webui/server/__tests__/inquiry-feedback-review.test.ts": "bf6dbe3ba30eaa0b0bb1464b60ef50bc150f6f9990ba43a76c132deb90769b4e",
+    "webui/server/__tests__/inquiry-feedback-projection.test.ts": "c411a190d12c9d9e380eb39f65536d0d24dead812b0a3b51faf340f176a25c26",
+    "webui/server/__tests__/inquiry-feedback-entrypoints.test.ts": "e67f3b82727bff891db7f47efce2b84670e859125e8e41fd25be9d56c2a2bb9d",
+    "webui/server/__tests__/inquiry-feedback.test.ts": "d2f580e8e113a3575db6e93b1bdc00dedf2a3cf42d0f8265e3c37a72c8dfbe79"
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "at": "2026-12-12T03:33:43.301Z",
+  "metrics": [
+    {
+      "id": "mcatmcp.broken_measure",
+      "name": "broken_measure",
+      "display_name": "MCAT 断链量度",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "量度已断链；对有源表权限身份保留文字口径并明确断链。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_orders",
+        "measure_ref": "mcat_missing_measure"
+      },
+      "updated_at": "2026-12-12T03:32:00.932Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.cross_a_returns",
+      "name": "cross_a_returns",
+      "display_name": "MCAT 交叉A退货",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "仅用于连接与表交叉组合负控。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_returns",
+        "expression": {
+          "sql": "COUNT(id)"
+        }
+      },
+      "updated_at": "2026-12-12T03:32:00.896Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.cross_b_orders",
+      "name": "cross_b_orders",
+      "display_name": "MCAT 交叉B订单",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "仅用于连接与表交叉组合负控。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "mcat-mysql-b",
+        "source": "superstore_orders",
+        "expression": {
+          "sql": "SUM(sales)"
+        }
+      },
+      "updated_at": "2026-12-12T03:32:00.909Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.deprecated_only",
+      "name": "deprecated_only",
+      "display_name": "MCAT 已废弃指标",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "废弃条目不可通过指标MCP被发现。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "deprecated",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_orders",
+        "measure_ref": "total_sales"
+      },
+      "updated_at": "2026-12-12T03:32:00.959Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.draft_only",
+      "name": "draft_only",
+      "display_name": "MCAT 未认证草稿",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "草稿不可通过指标MCP被发现。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "draft",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_orders",
+        "measure_ref": "total_sales"
+      },
+      "updated_at": "2026-12-12T03:32:00.946Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.finance_returns",
+      "name": "finance_returns",
+      "display_name": "MCAT 财务退货数",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "财务授权的退货记录数。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_returns",
+        "expression": {
+          "sql": "COUNT(id)"
+        }
+      },
+      "updated_at": "2026-12-12T03:32:00.879Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.pair_b_returns",
+      "name": "pair_b_returns",
+      "display_name": "MCAT B 退货数",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "连接B授权的退货记录数。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "mcat-mysql-b",
+        "source": "superstore_returns",
+        "expression": {
+          "sql": "COUNT(id)"
+        }
+      },
+      "updated_at": "2026-12-12T03:32:00.888Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.profit_margin",
+      "name": "profit_margin",
+      "display_name": "MCAT 利润率",
+      "domain": "mcatmcp",
+      "synonyms": [
+        "MCAT毛利率",
+        "MCAT margin"
+      ],
+      "description": "含亏损行的总利润除以总销售额，禁止平均行级利润率。",
+      "business_formula": "SUM(profit) / NULLIF(SUM(sales), 0)",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_orders",
+        "measure_ref": "profit_margin",
+        "default_segments": [
+          "active_rows"
+        ]
+      },
+      "updated_at": "2026-12-12T03:33:43.246Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.sales_orders",
+      "name": "sales_orders",
+      "display_name": "MCAT 销售订单额",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "按订单明细统计已支付销售额。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "bound",
+        "connection": "demo-mysql",
+        "source": "superstore_orders",
+        "measure_ref": "total_sales"
+      },
+      "updated_at": "2026-12-12T03:32:00.868Z",
+      "updated_by": "mcat-uat-admin"
+    },
+    {
+      "id": "mcatmcp.text_caliber",
+      "name": "text_caliber",
+      "display_name": "MCAT 纯文字口径",
+      "domain": "mcatmcp",
+      "synonyms": [],
+      "description": "仅文字：解释业务统计口径，不据此取得查数权限。",
+      "business_formula": "仅作元数据口径，不自动执行",
+      "unit": "项",
+      "governance": {
+        "status": "certified",
+        "owner": "MCP UAT合成"
+      },
+      "binding": {
+        "status": "unbound",
+        "connection": "demo-mysql",
+        "source": "superstore_orders",
+        "measure_ref": "total_sales",
+        "expression": {
+          "sql": "SELECT secret_marker FROM superstore_orders"
+        }
+      },
+      "ai_context": {
+        "instructions": "残留实现细节，不应因纯文字可见性返回。"
+      },
+      "verified_queries": [
+        {
+          "question": "这项文字口径是什么意思？",
+          "expected_sql": "SELECT secret_marker FROM superstore_orders"
+        }
+      ],
+      "updated_at": "2026-12-12T03:32:00.921Z",
+      "updated_by": "mcat-uat-admin"
+    }
+  ],
+  "events": [
+    {
+      "method": "GET",
+      "route": "/api/metrics",
+      "status": 200,
+      "ms": 136.33
+    },
+    {
+      "method": "POST",
+      "route": "/api/metrics",
+      "status": 201,
+      "ms": 35.71
+    },
+    {
+      "method": "GET",
+      "route": "/api/metrics",
+      "status": 200,
+      "ms": 29.86
+    }
+  ],
+  "credentialsPrinted": false
+}

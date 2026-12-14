@@ -1,0 +1,107 @@
+{
+  "at": "2026-12-12T17:23:42.649Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "viewport": "1920x1080",
+  "assertions": [
+    {
+      "id": "browser login",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "id": "E1/E2 empty state",
+      "pass": true,
+      "detail": "还没有登记业务指标\n可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。\n新建第一个指标\n导入 Excel / CSV"
+    },
+    {
+      "id": "E1/E2 double guidance",
+      "pass": true,
+      "detail": "create + import visible"
+    },
+    {
+      "id": "E6 four-field draft save",
+      "pass": true,
+      "detail": "row visible"
+    },
+    {
+      "id": "E9 decision information",
+      "pass": true,
+      "detail": "display name visible"
+    },
+    {
+      "id": "E5 zero-result state",
+      "pass": true,
+      "detail": "no-match visible"
+    },
+    {
+      "id": "E4 error/retry",
+      "pass": true,
+      "detail": "刷新指标清单失败，当前保留上次加载的内容：Failed to fetch\n\n重试刷新"
+    },
+    {
+      "id": "E4 retry recovers",
+      "pass": true,
+      "detail": "row restored"
+    },
+    {
+      "id": "E7 progressive binding save",
+      "pass": true,
+      "detail": "S5 浏览器验证指标\ns5browser.browser_metric\n\t\ns5browser\ns5browser\n\t草稿\t\n已绑表\ndataforai.superstore_orders · total_sales\n\tS5 UAT\t未记录\t编辑"
+    },
+    {
+      "id": "14g confirm enabled for existing-only",
+      "pass": true,
+      "detail": "aria-disabled false"
+    },
+    {
+      "id": "14g zero-action copy",
+      "pass": true,
+      "detail": "copy visible"
+    },
+    {
+      "id": "14g zero-write receipt",
+      "pass": true,
+      "detail": "receipt rendered"
+    },
+    {
+      "id": "final catalogue state",
+      "pass": true,
+      "detail": [
+        "s5browser.browser_metric"
+      ]
+    },
+    {
+      "id": "Ops read-only list",
+      "pass": true,
+      "detail": "row visible"
+    },
+    {
+      "id": "Ops no write actions",
+      "pass": true,
+      "detail": "create/import hidden"
+    },
+    {
+      "id": "Ops POST denied",
+      "pass": true,
+      "detail": 403
+    }
+  ],
+  "timings": [
+    {
+      "label": "导航→指标页可见",
+      "ms": 240
+    },
+    {
+      "label": "四项录入→列表回显",
+      "ms": 138
+    },
+    {
+      "label": "渐进绑定保存→列表",
+      "ms": 94
+    }
+  ],
+  "summary": {
+    "passed": 16,
+    "failed": 0
+  }
+}

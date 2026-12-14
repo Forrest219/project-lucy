@@ -5,25 +5,29 @@ description: >-
   metric logic, units, joins, and reconciliation—not frozen sample dates. Use
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
+metadata:
+  authoring_revision: "20261212.2"
+  lucy_target: "0.42.x"
+  runtime_compatibility: "pending-verification"
 ---
 
 # Lucy Eval 作者
 
-基于语义 YAML + Wiki（+ 可选问答样例），生成测 **口径/勾稽/单位/跨表逻辑** 的 eval cases；日期仅为抽样，逻辑随数据可重跑。
+基于语义 YAML、可选 Wiki 与问答样例生成口径／勾稽和原用户任务的 Eval。保留真实事件的冻结问法、日期和参数；另外设计可参数化用例，不能用新参数成功覆盖原失败。
 
 ## 中文硬性要求（本 Skill 强制）
 
 完整规范：[chinese-copy-rules.md](references/chinese-copy-rules.md)
 
 1. `question`、`explanation`、quiz `stem` / `options[].text`、`tool_assertions[].reason` **用中文**。
-2. 允许保留字段名、measure 名、工具名（`sl_query`）等英文标识。
+2. 允许保留字段名、measure 名、当前工具名（如 `lucy_query`）等英文标识。
 3. 禁止整题英文；禁止只有英文 explanation。
 4. 交付前自检：每条 case 的 question/explanation 含中文。
 
 ## 输入
 
 - 语义 overlays（measures / grain / 别名）
-- Wiki playbook（口径与陷阱）
+- 可选 Wiki playbook（题目依赖的口径与陷阱）
 - 可选：`AI 友好型问答` 类样例（抽取题型，不绑死其日期）
 - 抽样查询（用于填 expected 时可选；逻辑题可不写死数字）
 - domain、output_dir
@@ -38,6 +42,10 @@ description: >-
 - [ ] 可选 quiz_cases（中文）
 - [ ] 中文自检 + YAML parse
 ```
+
+采用 [canonical v1 模板](references/case-template.md) 的 `lucy_eval_schema_version`、`kind`、`suite_id` 等必需字段。Lucy 主面工具名取实际 `tools/list`，分别记录服务器名和客户端完整调用名；不使用旧 `sl_query`，不靠通配或正则去前缀接受未知别名。没有运行实例时映射明确待验，不能假称兼容。
+
+分区明细任务按需读 [分区明细合同](../lucy-semantic-author/references/partition-detail-contract.md)。至少分开预览、聚合诊断和取全终态，验证重复／NULL／空集、两身份围栏、权限拒绝与合法路径。只有 `complete=true` 才满足取全目标；unsupported 可以证明正确拒绝，不能满足原取全题。
 
 ## 输出路径
 
@@ -62,4 +70,4 @@ description: >-
 
 见 [case-template.md](references/case-template.md)。对齐仓库现有 `evals/*/eval/*-eval-cases.yaml` 风格；包含 `skill_version`（可用 `v0.1`）。
 
-`context_required.keys` 指向生成的 wiki 路径（如 `global/<playbook>.md`）。
+确实依赖业务 Wiki 的题才填 `context_required.keys`；简单查数题不强加上下文依赖。语法/parser 接受、工具调用成功与业务断言通过分列；必须有成功 tool_result 和独立真值，Agent 正常退出或自称取完不代表 PASS。

@@ -1,0 +1,29 @@
+{
+  "recordedAt": "2026-12-12T03:46:59.248630+00:00",
+  "scope": "Correction of native partition metadata from already captured DDL; no new source access",
+  "nativeDeclarations": 411,
+  "fullDdlKeywordCountIncludingPartitionBy": 412,
+  "expectedDifference": {
+    "field": "doris-main/dm_uid_info_i_d.partitionKeys",
+    "previous": [],
+    "current": [
+      "dt"
+    ],
+    "reason": "Prior parser omitted native PARTITION BY RANGE"
+  },
+  "nativeColumnsAndDdlShaUnchanged": true,
+  "duplicateKeyNotPrimaryKey": true,
+  "runtimePartitionInventoryVerified": false,
+  "unknownPhysicalStructures": 2,
+  "files": [
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement-v3.json",
+      "sha256": "7541f8ae280dbd8f7fa3d5b79fcd1281524198d7eaeae72deca24d12181c86b8"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/native-partition-correction.md",
+      "sha256": "ebb3359b6b5784168bccc51e116409c60824346cb64783b520d550d721d43a74"
+    }
+  ],
+  "runtimeUat": "NOT_RUN"
+}

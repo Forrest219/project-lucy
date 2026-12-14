@@ -1,0 +1,99 @@
+{
+  "recordedAt": "2026-12-12T04:11:52.154901+00:00",
+  "scope": "Local reader qualification of one bound six-row pure synthetic text asset; not customer file equivalence",
+  "status": "LOCAL_READER_QUALIFIED",
+  "originalSource": {
+    "connectionId": "hive-1",
+    "sourceName": "ods_ad_contract_daily_income",
+    "physicalTable": "ods.ods_ad_contract_daily_income",
+    "columns": 35,
+    "defaultDatabase": "hive.dw",
+    "rows": 6,
+    "fullMultisetEqual": true
+  },
+  "diagnosticProbe": {
+    "identity": "hive.lucy_h42_text_probe.ods_ad_contract_daily_income_id_string",
+    "notEnabledInLucyConfig": true,
+    "onlyTypeDifference": {
+      "field": "id",
+      "original": "bigint",
+      "probe": "string"
+    },
+    "rows": 6,
+    "fullMultisetEqual": true
+  },
+  "localNullSentinelProof": {
+    "rawTokenHex": "5c4e",
+    "sourceIdNulls": 1,
+    "probeStringIdNulls": 1,
+    "sameFileSha256": "4a0817c242d904bc7c748d298d6d6b06c1b63fc2ee94eb969021e16ec66a3ca1",
+    "numericInvalidConversionAmbiguityRemoved": true
+  },
+  "duplicateRowsPreserved": 1,
+  "runtimeEncodingCoverage": {
+    "nullSentinelCells": 1,
+    "emptyCells": 0,
+    "literalNullCells": 0,
+    "nonnullStringCells": 48
+  },
+  "uncoveredRuntimeEncodingCases": [
+    "empty-string",
+    "literal-NULL"
+  ],
+  "serdeNullPropertyAdded": false,
+  "customerEffectiveDefaultVerified": false,
+  "customerFileHomomorphismVerified": false,
+  "runtimeUat": "NOT RUN",
+  "fixedReadQualification": "NOT_VERIFIED",
+  "containersStartedOrStoppedByTextTask": false,
+  "customerOrWipWritten": false,
+  "mainComposeOrV5LedgerWritten": false,
+  "sourceDataReloadedOnRetry": false,
+  "firstFailure": {
+    "category": "UT_DRIVER_UNORDERED_DOCKER_MOUNT_ENUMERATION",
+    "preservedLedger": "inbox/20261212-h42-optimization-round2/text/applied-v1-preserved.json",
+    "sha256": "25c9e581f82e07e8c18012aa7c99fb2643481d617341452a5568dfd078a0802c",
+    "orderingProof": "inbox/20261212-h42-optimization-round2/text/mount-order-proof.json"
+  },
+  "reviewPlan": "inbox/20261212-h42-optimization-round2/text/review-plan-v2.json",
+  "reviewFingerprint": "9fe158a18e7225916be390d9352821dc72f8b9f1bf83c4494baf66437b2a4ee9",
+  "actualLedger": "inbox/20261212-h42-optimization-round2/text/applied-v2-rebound.json",
+  "physicalReader": {
+    "containerId": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+    "imageId": "sha256:8996bb3524c7bc062607719b1e3f0b7572bc2aa7584d3851e0a1bce626f2e8d9",
+    "startedAt": "2026-12-12T03:46:02.718407677Z",
+    "runtimeFingerprint": "49c9d79b0e4885e7e84c303132fb76359561737596cabdec62aab2af84166205"
+  },
+  "codeFingerprintsDuringRun": [
+    {
+      "name": "materialize-text.mjs",
+      "sha256": "3aaad33bc870e484b0ae8fede097f07d5a5773b43396c89259032415ef21ac68"
+    },
+    {
+      "name": "materialize-local.mjs",
+      "sha256": "d451eefd833998b612e3297651a7e844c8c2b4e7387a1859ebc4af25ad214a23"
+    },
+    {
+      "name": "protocol.mjs",
+      "sha256": "7c12144c429a6d79164ecc9809eb3f0cf3ab78bfa6042c8f181576ffdc01f97b"
+    },
+    {
+      "name": "local-structure.mjs",
+      "sha256": "90c598f796eac8c4444af73db591c754de2d27b614ca8fe9d3de90b8c93a76ea"
+    }
+  ],
+  "process": {
+    "startedAt": "2026-12-12T04:09:59.580073+00:00",
+    "finishedAt": "2026-12-12T04:10:42.913341+00:00",
+    "exitCode": 0,
+    "ledger": "inbox/20261212-h42-optimization-round2/text/applied-v2-rebound.json",
+    "reviewFingerprint": "9fe158a18e7225916be390d9352821dc72f8b9f1bf83c4494baf66437b2a4ee9",
+    "postCodeMismatches": []
+  },
+  "routes": "inbox/20261212-h42-optimization-round2/text/routes-v2.json",
+  "tableMetadata": "inbox/20261212-h42-optimization-round2/text/table-metadata-v2.json",
+  "nodeEngineeringTests": {
+    "passed": 10,
+    "failed": 0
+  }
+}

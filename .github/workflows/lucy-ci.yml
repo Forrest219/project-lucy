@@ -10,8 +10,8 @@
 #   - The type check (`webui-typecheck`) runs as a required parallel job in this workflow
 #     and is aggregated into ci-required now that the tsc diagnostic baseline is zero.
 #
-# TEMPORARY ENTRY — the `lucy-v0.41` push trigger below exists only while lucy-v0.41 is the
-# integration branch. DELETE this push trigger when lucy-v0.41 is merged into main or stops
+# TEMPORARY ENTRY — the `lucy-v0.42` push trigger below exists only while lucy-v0.42 is the
+# integration branch. DELETE this push trigger when lucy-v0.42 is merged into main or stops
 # being an integration branch (Spec §1.1 item 6). It is not a permanent second trunk.
 name: Lucy CI
 
@@ -21,7 +21,7 @@ on:
     branches:
       - main
       # TEMPORARY: integration-branch entry. See the note above.
-      - lucy-v0.41
+      - lucy-v0.42
   # P1-87／REQ-030-108 Q1：每日验证，避免仅靠 push 才跑。
   schedule:
     - cron: "17 16 * * *" # 00:17 Asia/Shanghai（UTC+8）
@@ -33,12 +33,12 @@ permissions:
   contents: read
 
 # A new commit on a pull request cancels the previous run of that pull request.
-# A push to main / lucy-v0.41 cancels a stale daily run of the same ref.
+# A push to main / lucy-v0.42 cancels a stale daily run of the same ref.
 # pull_request and push use different group keys, so they never cancel each other
 # (Spec §1.1 item 6, §5).
 concurrency:
   group: lucy-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/lucy-v0.41' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/lucy-v0.42' }}
 
 env:
   KTX_VERSION: "0.16.0"

@@ -1,0 +1,55 @@
+{
+  "algorithm": "sha256",
+  "selfExcluded": true,
+  "auditDocument": {
+    "path": "docs/reviews/2026-12-12-v042-customer-skill-semantic-audit.md",
+    "sha256": "fb9940b05f10060cab11be699edeb714c403bfc26c5d1b4069cd5c6f28897ac7"
+  },
+  "files": [
+    {
+      "path": "asset-inventory.json",
+      "sha256": "f6f2e6cb9f95098793d1cd4d28bc5286e40ae95615c739ef4541e424ed998474",
+      "bytes": 13774
+    },
+    {
+      "path": "baseline.yaml",
+      "sha256": "37e58962948a29aab66d5f952ae0689a9557c10ed6a3fac03683d23471a5a5c7",
+      "bytes": 447
+    },
+    {
+      "path": "join-unavailable-target.yaml",
+      "sha256": "7d47dc6000397a0b448eb2050f47393afbb115ff45a8249d630e187fd565528f",
+      "bytes": 602
+    },
+    {
+      "path": "missing-grain.yaml",
+      "sha256": "bed126e78206ed8fdfccbc77a4122680f78d38b105a736d9a92421b53b6e4a20",
+      "bytes": 410
+    },
+    {
+      "path": "no-partition-metadata.yaml",
+      "sha256": "e545ee2a2ca366056d073b46f964a3ca392b5857295658a0394afc0b10ef9a6d",
+      "bytes": 563
+    },
+    {
+      "path": "row-count-nullable-column.yaml",
+      "sha256": "1aec3eb7fb1db274a7e43ee3d195792ac4c50a49121795f8e6717b7d1a8ac3f3",
+      "bytes": 453
+    },
+    {
+      "path": "static-lint-probe.json",
+      "sha256": "b4e5f9a4e90951fb50af1f1c3a6a1b77c0bd4cabef6823f4f262a7e1c8e17de6",
+      "bytes": 2889
+    },
+    {
+      "path": "unknown-grain-column.yaml",
+      "sha256": "546442c9836f4663928d7e46c2f662fcbe5a74e5c8ed33aa4b449f872534dee6",
+      "bytes": 442
+    },
+    {
+      "path": "validation.json",
+      "sha256": "ae3d8a9a7daf699fe000e5b959f05e968386d4914dce95444d733af709571522",
+      "bytes": 841
+    }
+  ]
+}

@@ -39,6 +39,7 @@ import {
   type SourceNameConflict
 } from "./source-name-registry";
 import { parseManifestOffMainThread, shouldOffloadYamlParse } from "./yaml-parse-async";
+import { findManifestOverlayField, manifestOverlayMessage } from "./semantic-manifest-guard.js";
 
 const MAX_BYTES = SEMANTIC_BATCH_LIMITS.maxSingleYamlBytes;
 const MAX_RECORDS = 50;
@@ -609,13 +610,12 @@ async function parseManifestUncachedAsync(
     };
   }
   const root = doc as Record<string, unknown>;
-  const overlayOnlyKeys = ["grain", "measures", "segments"];
-  const foundOverlayOnlyKey = overlayOnlyKeys.find((key) => Object.prototype.hasOwnProperty.call(root, key));
-  if (foundOverlayOnlyKey) {
+  const overlayViolation = findManifestOverlayField(root);
+  if (overlayViolation) {
     return {
       ok: false,
       code: "OVERLAY_FIELD_IN_MANIFEST",
-      message: `业务语义字段 ${foundOverlayOnlyKey} 应写入 semantic overlay，不应写入 Schema Manifest。`
+      message: manifestOverlayMessage(overlayViolation)
     };
   }
   const tablesNode = root.tables;

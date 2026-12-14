@@ -1,0 +1,51 @@
+=== 01 package verify ===
+{"dir":"/Users/zhangxingchen/Projects/project-lucy/inbox/lcs-0254-pkg-20261213","version":"0.2.6","manifestSha256":"ad382f52c9f8769373cd6a16264ea42370cf30bc3717ac4459b40757cfa0ae95","fileCount":11,"trusted":true}
+=== 05 unrelated MCP preserved (codex config) ===
+18
+  12:[mcp_servers.lucy-local-ceo-bot]
+  16:[mcp_servers.lucy-local-ceo-bot.tools.connection_list]
+  19:[mcp_servers.lucy-local-ceo-bot.tools.lucy_catalog]
+  22:[mcp_servers.lucy-local-ceo-bot.tools.lucy_explain_query]
+  25:[mcp_servers.lucy-local-ceo-bot.tools.lucy_query]
+  28:[mcp_servers.lucy-local-ceo-bot.tools.lucy_read_source]
+  31:[mcp_servers.lucy-ksc-ops]
+  35:[mcp_servers.lucy-ksc-ops.tools.connection_list]
+  38:[mcp_servers.lucy-ksc-ops.tools.lucy_catalog]
+  41:[mcp_servers.lucy-ksc-ops.tools.lucy_freshness]
+  44:[mcp_servers.lucy-ksc-ops.tools.lucy_query]
+  47:[mcp_servers.lucy-ksc-ops.tools.lucy_read_source]
+  50:[mcp_servers.lucy-ksc-ops.tools.lucy_skill_search]
+  53:[mcp_servers.lucy-ksc-ops.tools.wiki_search]
+  56:[mcp_servers.lucy-demo-045]
+  60:[mcp_servers.lucy-build1]
+  64:[mcp_servers.lucy-build2]
+  68:[mcp_servers.lucy-lcs-east]
+=== 20 sqlite mtime before/after query ===
+1797125343 12288
+=== 16 uninstall (skill only) ===
+{"error":"PROFILE_NOT_FOUND","message":"指定接入配置不存在，请先完成个人配置。"}
+=== connection still present ===
+68:[mcp_servers.lucy-lcs-east]
+=== query after skill uninstall ===
+**原因（可核实的）**：生成的 SQL 中除了我的 `region = 'West'` 条件外，行权限还注入了一条强制过滤 `orders.region = 'East'`（系统约束标注为 row_policy，值以明文出现在 SQL 中）。两条条件互斥，因此任何 `West` 查询必然返回空。这不是数据里没有 West，而是当前会话的角色行权限只放行 East 区域。
+
+**口径与可核验性（answer_verifiability）**
+- 来源：`lc_connect.main.orders`（sourceSelection 未另行确认，同一来源）
+- 口径：SUM(amount) 按 region 分组，含 1 条系统注入行权限过滤
+- 数据截止期：**not_checked**，未做数据截止期校验，请勿将其解读为「已核对」
+
+**结论**：`West` 区域 amount 合计在当前授权范围下**不可得**（not permitted，受行权限限制）。如需取到 West 数据，需要由治理方调整该连接的行权限授权，或改用具备相应区域权限的连接/角色再查。
+=== 16 uninstall (skill only, correct state dir) ===
+{"skillRemoved":true,"connectionRetained":true,"runtimeRetained":true,"next":"原 MCP 连接继续引用独立运行目录；新开宿主会话验证问数。"}
+=== connection still present ===
+68:[mcp_servers.lucy-lcs-east]
+=== query after skill uninstall ===
+查询完成。**lc_connect.main.orders 中 region = East 的 amount 合计为 300**（1 行结果）。
+
+结果核验（answer_verifiability）：
+- **数据来源**：lc_connect.main.orders（SQLite）
+- **口径**：measure `orders.amount_sum`，维度无，过滤器 `orders.region = 'East'`；系统注入了 1 条行权限强制过滤（值已省略），口径绑定状态为 none
+- **数据截止期**：`not_checked` —— 业务数据截止期未校验，请勿将该数字视为已核对截止口径的最终值
+- **行数上限**：返回 1 行，无截断（effectiveLimit 100 / maxLimit 1000）
+
+补充说明：该连接下 `lucy_read_source` 与自定义表达式聚合被当前角色策略拒绝，最终通过授权的语义层 measure `orders.amount_sum` 完成，已由 Lucy 生成 SQL（`SELECT SUM(orders.amount) ... WHERE orders.region = 'East'`）。

@@ -1,0 +1,779 @@
+{
+  "input": {
+    "id": "API-01",
+    "source": "app_user_tail_dau_new_i_d",
+    "connectionId": "hive-jd",
+    "physicalTable": "hive_jd.app.app_user_tail_dau_new_i_d",
+    "partitionField": "dt",
+    "dates": [
+      "2026-11-03"
+    ],
+    "requestedColumns": [
+      "platform",
+      "pkg",
+      "uid1_type",
+      "uid2_type",
+      "group_id",
+      "dau",
+      "new_dau",
+      "start_pv",
+      "dt"
+    ],
+    "requestedLimit": 1,
+    "allRows": false,
+    "nullPkg": false,
+    "mode": "raw_detail",
+    "question": "取 2026-11-03 分区第一批 1 行原始明细，返回全部九列，不做聚合。",
+    "goldenLimit": 1,
+    "lucyArgs": {
+      "connectionId": "hive-jd",
+      "dimensions": [
+        {
+          "field": "app_user_tail_dau_new_i_d.platform"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.pkg"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.uid1_type"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.uid2_type"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.group_id"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.dau"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.new_dau"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.start_pv"
+        },
+        {
+          "field": "app_user_tail_dau_new_i_d.dt"
+        }
+      ],
+      "filters": [
+        {
+          "field": "app_user_tail_dau_new_i_d.dt",
+          "op": "eq",
+          "value": "2026-11-03"
+        }
+      ],
+      "limit": 1
+    },
+    "origin": "现场 LUCY-017/018 主测表；不是 hezhou 原始自然语言问句"
+  },
+  "tools": {
+    "http": 200,
+    "body": {
+      "result": {
+        "tools": [
+          {
+            "name": "lucy_catalog",
+            "description": "List only the connections and semantic sources available to this agent, with safe query examples for the visible domain. Call this before choosing a database or source.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "lucy_read_source",
+            "description": "Read one authorized semantic source through Lucy. This is the stable Lucy wrapper for sl_read_source and is filtered by role/source policy.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "connectionId": {
+                  "type": "string"
+                },
+                "sourceName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "connectionId",
+                "sourceName"
+              ],
+              "additionalProperties": true
+            }
+          },
+          {
+            "name": "lucy_query",
+            "description": "Run an authorized semantic query through Lucy guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "connectionId": {
+                  "type": "string"
+                },
+                "measures": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "expr": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "expr"
+                        ],
+                        "additionalProperties": true
+                      }
+                    ]
+                  }
+                },
+                "dimensions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "granularity": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "filters": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "op": {
+                              "type": "string"
+                            },
+                            "value": {},
+                            "values": {
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "field"
+                          ],
+                          "additionalProperties": true
+                        }
+                      ]
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "op": {
+                                "type": "string"
+                              },
+                              "value": {},
+                              "values": {
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "segments": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "order_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "orderBy": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "limit": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              },
+              "required": [
+                "connectionId"
+              ],
+              "additionalProperties": true
+            }
+          },
+          {
+            "name": "lucy_explain_query",
+            "description": "Diagnostic tool: explain how Lucy would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "connectionId": {
+                  "type": "string"
+                },
+                "measures": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "expr": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "expr"
+                        ],
+                        "additionalProperties": true
+                      }
+                    ]
+                  }
+                },
+                "dimensions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "granularity": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "filters": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "op": {
+                              "type": "string"
+                            },
+                            "value": {},
+                            "values": {
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "field"
+                          ],
+                          "additionalProperties": true
+                        }
+                      ]
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "op": {
+                                "type": "string"
+                              },
+                              "value": {},
+                              "values": {
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "field"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "segments": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "order_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "orderBy": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "limit": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              },
+              "required": [
+                "connectionId"
+              ],
+              "additionalProperties": true
+            }
+          },
+          {
+            "name": "lucy_freshness",
+            "description": "Return freshness metadata for one authorized source. R1 reports semantic-layer metadata freshness and leaves physical data freshness explicit when unavailable.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "connectionId": {
+                  "type": "string"
+                },
+                "sourceName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "connectionId",
+                "sourceName"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "lucy_fetch_detail",
+            "description": "取全指定 Hive 分区中获授权的明细。只在 complete=true 时确认已取完。",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "continue",
+                    "cancel"
+                  ]
+                },
+                "clientRequestId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "resumeTokenSha256": "ad01532d59c3a021eeb4eff0c25f31431a1b7a283c201ffde086fd4d99a70818",
+                "connectionId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "dimensions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "field"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "filters": {
+                  "type": "array",
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "action",
+                "clientRequestId"
+              ],
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "properties": {
+                    "action": {
+                      "const": "start"
+                    }
+                  },
+                  "required": [
+                    "connectionId",
+                    "dimensions",
+                    "filters"
+                  ],
+                  "not": {
+                    "required": [
+                      "resumeToken"
+                    ]
+                  }
+                },
+                {
+                  "properties": {
+                    "action": {
+                      "const": "continue"
+                    }
+                  },
+                  "required": [
+                    "resumeToken"
+                  ]
+                },
+                {
+                  "properties": {
+                    "action": {
+                      "const": "cancel"
+                    }
+                  },
+                  "required": [
+                    "resumeToken"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "lucy_begin_question",
+            "description": "Recommended at the start of each new user business question. Prefer the user's original wording in `question`; always provide `intentSummary`. When multiple visible sources may match the same business term, Lucy allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than 4 sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using `source.measure` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "maxLength": 8000
+                },
+                "intentSummary": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "followUp": {
+                  "type": "boolean"
+                },
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20
+                },
+                "caliberBindingId": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "intentSummary"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "name": "lucy_continue_question",
+            "description": "Budget escape after question_budget_exhausted. Pass the continueToken from that response. Default mode `continue` continues the same question (without lucy_begin_question, up to 5 continuations). When the stop payload has continuable=false and its next_step asks for mode=new_question, pass mode=new_question to reopen the budget for a new question on the same token (begin-not-available scopes only; where lucy_begin_question is available, use it instead). This is a budget limit, not a permission denial.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "tokenSha256": "331a0150b8f6aa9e3880997a61760e98cdf10fe787c5c4de743550b29b8491c0",
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "continue",
+                    "new_question"
+                  ]
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      },
+      "jsonrpc": "2.0",
+      "id": 3
+    },
+    "ms": 41.34
+  },
+  "catalog": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"connections\": [\"admin_vip-1\", \"doris-main\", \"finance\", \"hive-1\", \"hive-jd\", \"marketingapi\", \"orc-fixed\", \"orc-live\", \"tblu\"], \"sources\": [{\"connectionId\": \"marketingapi\", \"schema\": \"jipaas_poc\", \"sourceName\": \"ad_report\", \"table\": \"jipaas_poc.ad_report\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"app.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"hezhou_orc_v1.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"app.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"hezhou_orc_v1.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_behavior_i_d\", \"table\": \"app.app_user_tail_behavior_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"app.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_fixed_v1.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"hezhou_orc_v1.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_retain_i_d\", \"table\": \"app.app_user_tail_retain_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"doris-main\", \"schema\": \"dm\", \"sourceName\": \"dm_uid_info_i_d\", \"table\": \"dm.dm_uid_info_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"dm\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"dm.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_fixed_v1.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"hezhou_orc_v1.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ad_contract_daily_income\", \"table\": \"ods.ods_ad_contract_daily_income\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"finance\", \"schema\": \"finforai\", \"sourceName\": \"ods_hsap_cust_rec_headers\", \"table\": \"finforai.ods_hsap_cust_rec_headers\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"ods.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"hezhou_orc_fixed_v1.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"hezhou_orc_v1.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"ods.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"hezhou_orc_fixed_v1.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"hezhou_orc_v1.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"parquet_control\", \"table\": \"hezhou_orc_fixed_v1.parquet_control\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"parquet_control\", \"table\": \"hezhou_orc_v1.parquet_control\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"tblu\", \"schema\": \"tblu\", \"sourceName\": \"qm_dau_weather_month\", \"table\": \"tblu.qm_dau_weather_month\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_app_basic_1d_d\", \"table\": \"rpt.rpt_app_basic_1d_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"rpt.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"hezhou_orc_fixed_v1.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"hezhou_orc_v1.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"hezhou_orc_fixed_v1.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"hezhou_orc_v1.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"single_row_too_wide\", \"table\": \"hezhou_orc_fixed_v1.single_row_too_wide\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"single_row_too_wide\", \"table\": \"hezhou_orc_v1.single_row_too_wide\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"admin_vip-1\", \"schema\": \"admin_vip\", \"sourceName\": \"tj_app_vip_ac\", \"table\": \"admin_vip.tj_app_vip_ac\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"typed_values\", \"table\": \"hezhou_orc_fixed_v1.typed_values\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"typed_values\", \"table\": \"hezhou_orc_v1.typed_values\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-fixed\", \"schema\": \"hezhou_orc_fixed_v1\", \"sourceName\": \"wide_bytes\", \"table\": \"hezhou_orc_fixed_v1.wide_bytes\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"orc-live\", \"schema\": \"hezhou_orc_v1\", \"sourceName\": \"wide_bytes\", \"table\": \"hezhou_orc_v1.wide_bytes\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"admin_vip-1\\\",\\\"sourceName\\\":\\\"tj_app_vip_ac\\\"} before choosing fields.\"]}"
+          }
+        ]
+      }
+    },
+    "ms": 90.13
+  },
+  "query": {
+    "http": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+          }
+        ],
+        "data": {
+          "detail_reason": "definition_or_generation_unavailable",
+          "next_step": {
+            "action": "diagnose_source",
+            "calls": [
+              {
+                "tool": "lucy_read_source",
+                "arguments": {
+                  "connectionId": "hive-jd",
+                  "sourceName": "app_user_tail_dau_new_i_d"
+                }
+              },
+              {
+                "tool": "lucy_explain_query",
+                "arguments": {
+                  "connectionId": "hive-jd",
+                  "dimensions": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.platform"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.pkg"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid1_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.uid2_type"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.group_id"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.new_dau"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.start_pv"
+                    },
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "app_user_tail_dau_new_i_d.dt",
+                      "op": "eq",
+                      "value": "2026-11-03"
+                    }
+                  ],
+                  "limit": 1
+                }
+              }
+            ],
+            "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+            "retryable": true
+          },
+          "recovery": {
+            "owner": "governance",
+            "action": "handoff",
+            "phase": "planning",
+            "executionStatus": "not_executed",
+            "traceId": "trace_7a8ee8e0-0959-4a82-9ea5-f85391363634"
+          }
+        }
+      }
+    },
+    "ms": 344.82
+  },
+  "authority": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 49
+      }
+    },
+    "ms": 6.94
+  },
+  "execution": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "summary": {
+          "staleCount": 0,
+          "degraded": false,
+          "usingLastKnownSnapshot": false
+        },
+        "staleSources": []
+      }
+    },
+    "ms": 7.04
+  }
+}

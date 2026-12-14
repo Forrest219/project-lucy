@@ -6,7 +6,7 @@
 | 文档类型 | System-wide Product Language / Terminology Standard |
 | 版本 | v0.2；2026-10-19 v0.2-draft：增补 Spec 173 v0.3 / 2026-10-19 audit-trust 新增术语（凭证主体 / 已确认关联 / 候选关联 / 归属待核验 / 客户端采集范围 / 工具调用数 / 原文登记分组占比 / 证据校验），登记于 §4.7.1，与 `inbox/audit-trust/audit-trust-2026-10-19-r1/T00-r2/` 同批生效；2026-10-25 增补 §4.11 OIDC 单点登录术语；同日增补 §4.10 Skill 负责人和 §4.12 SMTP 通知术语；2026-10-30 增补发布工作台三栏术语（最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验），并把「待发布变更」由禁止文案改为左栏主术语（§4.3 与 §3）；2026-11-04 §4.8 增补「关联口径」，退役「问询计入」作访问关系图产品句（指向 `lucy-20261102-access-map-audit-echo`）；2026-11-24 增补 §4.6.1 读取降级提示（数据可能不是最新 / 正在加载… / 长时间未更新 / 刷新），对应 P1-75 扩容 X3／X5 前置 |
 | 撰写日期 | 2026-07-31；2026-08-01 v0.2（新增 Data Agent Ops Control Plane / Data Agent 运维控制台，标记『语义维护工作台』与『运维控制面』为弃用别名）；2026-08-05 增补 §4.8 MCP 调试台术语（Spec 99）；同日 Spec 100 交叉审阅补齐 incomplete / impact / evidence / 裁决双行；2026-08-06 Spec 109 增补目录重命名术语；2026-08-06 Spec 114/115 增补表 YAML 导入与工作台校验披露术语；2026-08-06 Spec 117 增补 Remove Schema 术语；2026-08-20 增补 §4.7.1 Trace Read Model 术语（Spec 62 v0.5）；2026-08-25 Spec 127 增补 Delete Connection 术语；2026-08-26 增补 §4.9 可选 Agent Chat（A3）术语；2026-09-03 Spec 140 增补访问日志双粒度 CSV 导出术语；2026-09-03 Spec 141 增补访问日志 CSV 字段说明与本地时间术语；2026-09-04 Spec 143 增补调用监控与运行状态分组术语；2026-09-11 Spec 142 为 `/overview` 聚焦精简；2026-09-23 Spec 144 增补 Skill / 业务 Skill；Spec 145 增补待同步文件与表语义校验分计；同日 Spec 144 v1.1 增补导航组名「业务上下文」（原「语义建模」组更名，「语义建模」保留为概念词）；2026-09-24 Spec 148 增补界面使用、页面访问、访问账户、活跃菜单与分组/菜单/页面访问排行；同日 Spec 149 增补运维问数连接与运维问数角色；2026-10-12 增补启用表范围「状态筛选」筛选维术语；2026-10-19 Spec 99 v1.3 明确调试台裁决卡与访问日志双行分工；同日 v1.5 连上检查只回答能连上或不能连上；2026-10-30 访问日志「统计时间」改为上下文条内只出现一次；同日名册 Spec 登记仅连接、闲置、无可用 Token 与 Agent 列表 Token 列；2026-10-30 发布工作台三栏 Spec 登记待发布变更 / 最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验；2026-11-01 名册 Spec v1.4 增补顶卡「暂时不能查数」，并下调名册顶卡与「可用 Token」的绑定；2026-11-02 增补 Token Display Hint／Token 核对提示（`lucy-20261102-token-display-hint`） |
-| 本次增补 | 2026-12-09：§4.7 增补「追问」「关系未声明」「接入类别」「采集路径」（REQ-0218）；2026-12-04：§4.17 对照 Spec §11 补齐 Ops 配置助手历史用语、SC-01 披露／禁令与 W-A／W-C 边界；不表示 W-B 门禁或 W-C 种子主称已交付 |
+| 本次增补 | 2026-12-12：§2.7 增补「品牌与功能协议解耦规范（冻名令）」（REQ-0260／0261／0262）；2026-12-09：§4.7 增补「追问」「关系未声明」「接入类别」「采集路径」（REQ-0218）；2026-12-04：§4.17 对照 Spec §11 补齐 Ops 配置助手历史用语、SC-01 披露／禁令与 W-A／W-C 边界；不表示 W-B 门禁或 W-C 种子主称已交付 |
 | 适用范围 | Lucy WebUI、API 用户可见错误、Toast、Modal、Drawer、表格列名、导航、测试断言、Spec、Plan、Runbook、交付文档 |
 | 维护者 | Product / UX / Architecture Review |
 | 优先级 | 高于单模块 Spec。单模块 Spec 可新增术语，但不得覆盖本标准中的固定术语 |
@@ -126,6 +126,22 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 
 如果一个句子中只有部分专业术语需要保护，只包裹术语本身，避免破坏普通中文段落的可读性。
 
+### 2.7 品牌与功能协议解耦规范（冻名令与 P0／P1／P2 可见性优先级）
+
+`Project Lucy` 是仓库内部立项代号，不得混同于正式商业品牌或系统功能契约。自 2026-12-12 起（承接 `REQ-0260`／`REQ-0261`／`REQ-0252`／`REQ-0262` 与 MCP 能力总纲 §2.2），全系统严格遵守**两类性质解耦**与**三级可见性优先级原则**：
+
+1. **用户可配置品牌层（Configurable Branding）**：
+   - 包括客户 Logo、产品简称（`productName`）、控制台标题（`productTitle`）、品牌副标题（`tagline`）、邮件抬头、浏览器 `<title>` 与生成的客户端配置默认标识（`brandSlug`）。
+   - 统一由 `/api/branding`（`webui/config/branding.yaml`）单一事实源驱动；未配置覆盖值时暂以 `Lucy` 作为默认占位（正式商业定名后只改默认常量，默认值不落盘）。
+   - **禁止**在任何面向用户的 WebUI、帮助中心（`/help`）、SMTP 邮件、外发提示词或错误文案中出现内部立项完整代号 `Project Lucy`。
+2. **系统功能与协议契约层（Brand-Neutral Functional Contracts）**：
+   - 包括 MCP 工具名、MCP Resource URI、运行时 `initialize` 指令、工具返回与错误信封、内置权限 Role ID、内置遥测连接 ID、YAML/JSON 文件 Schema 协议字段、HTTP 协议头、Cookie 名与底层存储结构。
+   - **严禁随客户品牌配置动态改名**（修改品牌外观绝不能导致工具名、权限配置或 API 字段改变），且**即日起执行冻名令**：禁止新增任何 `lucy_*` MCP 工具、`lucy_*` YAML 协议键、`X-Lucy-*` HTTP 头或 `lucy-*` URI scheme；新功能一律采用领域中性命名。
+3. **去代号演进优先级铁律（按「人类＋Agent 是否显性可见」分级）**：
+   - **P0（显性可见面——最高优先级）**：凡是**人类用户显性可见**（WebUI 页面、浏览器标题与图标、`/help`、SMTP 邮件、客户端接入包与配置片段、用户编写的 Eval YAML 协议键）或 **Agent 显性可见**（MCP `tools/list` 工具名、工具入参、Resource URI、`initialize` 的 `serverInfo` 与 `instructions`、工具错误回执中的 `originLayer`／`kind`、目录与身份卡中暴露的内置连接 ID `lucy-ops` 与内置 Role ID `lucy_admin` 等）的代号问题，一律定为 **P0**。
+   - **P1（隐性传输与运维接口面——次优先级）**：人类界面与 Agent 上下文日常不可见，仅在浏览器 F12 网络头、底层 REST JSON 键、SQL 编译中间态或宿主机运维脚本中出现的标识（如 `X-Lucy-*` HTTP Header、`lucy_admin_session` Cookie、`/api/version` 的 `lucyVersion` 键、已剥离的编译内部列 `_lucy_detail_count`，以及正式产品定名后的 `LUCY_*` 环境变量），定为 **P1**。
+   - **P2（纯内部持久化与代码符号面——低优先级）**：用户与 Agent 完全不可见的底层物理存储与内部实现符号（如 SQLite 表物理列名 `lucy_session_id`／`lucy_turn_id`／`lucy_meta_raw`、进程内部 supervisor 状态文件名、内部 TypeScript 类型与函数名），定为 **P2**，排在 P0／P1 收口之后随大版本存储演进低风险处理，不抢占 P0 显性面带宽。
+
 ## 3. 全局固定术语表
 
 | Canonical Term | UI 主术语 | 允许补充说法 | 禁止文案 | 说明 |
@@ -168,7 +184,7 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Enabled Tables | 启用表范围 | 启用的表 | 表白名单（主导航禁用）、白表、表白 | 控制进入语义层的表范围 |
 | Semantic Layer | 语义层 | semantic-layer | 语义图层 | 表、指标、维度、业务语义定义层 |
 | Semantic Modeling | 语义建模 | 语义模型 | 语义层维护 + 业务文档作为两个分组 | 建模活动概念词；涵盖结构化语义（YAML Overlay）与非结构化业务文档（Markdown Wiki）；原侧栏组名，2026-09-23 起组名改为「业务上下文」（Spec 144 v1.1） |
-| Business Context | 业务上下文 | 上下文中心、业务知识库（作导航组名） | 侧栏分组；下辖 语义资产 / 业务 Wiki / 业务 Skill（Spec 144 v1.1，原「语义建模」组更名） |
+| Business Context | 业务上下文 | 上下文中心、业务知识库（作导航组名） | 侧栏分组；下辖 语义资产 / 业务 Wiki / 业务 Skill / 指标清单（Spec 144 v1.1，原「语义建模」组更名；指标清单见 REQ-0240/0241） |
 | Semantic Asset | 语义资产 | 表语义资产、结构化 YAML 模型 | 表目录（主导航 / PageHeader 禁用） | 语义建模下的结构化 YAML 模型维护入口 |
 | Semantic Coverage | 语义覆盖 | 完成度（作 overview 主标签） | 分母 = 已启用 ∩ Manifest（`SourceSummary.enabled`）；不含未启用 Manifest 表（Spec 104） |
 | Enabled Scope Filter | 启用范围 | 白名单筛选 | Catalog 工具栏：已启用 / 全部 / 未启用 |
@@ -1118,6 +1134,22 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`conceptId`、`b
 **兼容边界：** `lucy_admin`、`lucy_ops_reader`、`lucy-ops`、`allow.ops`、`lucy_config` 现有机器标识保留；`lucy_all_enabled`、`lucy_usage_analysis`、`lucy-usage` 仅为架构 D4 的迁移方向，须另获实施授权并完成别名窗及升级预检。W-C 首次出口后，模板／种子／帮助／Agent 绑定区对外主称统一「全启用表」，Platform Explorer／平台探索为兼容旧称；存量客户已落盘 formal Role 的 `description` 不由 ensure 静默改写。
 
 Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`、`Explorer`、`Agent`、`Role`、`Token`、`Platform Explorer`、上述机器 ID、工具 ID、路径与 URL。
+
+### 4.18 指标清单（Metric Catalog / REQ-0240, REQ-0241 & REQ-0242）
+
+| 概念 / 英文 | 推荐中文（UI 可见） | 避免 / 禁用写法 | 说明 |
+|---|---|---|---|
+| Metric Catalog | 指标清单 | 指标库、指标中心、指标目录 | 侧栏「业务上下文」下的独立入口（`/metrics`） |
+| Metric Governance Status (`draft` / `certified` / `deprecated`) | 草稿 / 已认证 / 已废弃 | 未审核、正式版、下线、已弃用（指标状态） | 指标治理生命周期状态；与绑表进度独立 |
+| Metric Binding State (`unbound` / `partial` / `bound`) | 绑表进度：未绑表 / 部分绑定 / 已绑表 | 待绑定、无效绑定、未关联、已挂载、损坏 | 渐进式表绑定状态；引用断链由指标引用健康度披露，不另造 `invalid` 绑表状态 |
+| Progressive Metric Form | 基础口径 / 表与语义绑定（可选） / Agent 避坑与校验（可选） | 基础定义 / 计算与口径 / 数据绑定（作为本表单三区标题） | 指标编辑抽屉的三个固定分区；基础口径默认展开，其余按需展开 |
+| Excel Metric Template | Excel 指标模板 | Excel 自动认证、上传即发布 | 规范 `.xlsx` 工作簿；原生 Excel 导入与格式校验见 REQ-0241 功能合同，尚待实现 |
+| Import Preflight | 导入预检 | 导入成功（尚未写盘时） | 写盘前核对工作表、表头映射、逐行问题与拟执行动作；预检不写盘 |
+| Import Valid Rows Only | 仅导入有效行 | 自动忽略错误、默认丢弃错误行 | 用户查看行错误后显式选择的部分导入策略；原生导入合同要求，尚待实现 |
+| Metric Link Health | 指标引用健康度 | 断链阻断、语义层校验失败 | 只读静态巡检指标软引用（源表/量度/过滤段/维度）与同义词冲突，仅输出非阻断告警 |
+| Metric Sidecar Discovery | 指标旁路发现 | 指标执行引擎、强制口径路由 | 受 `LUCY_METRICS_MCP_ENABLED` 与既有 ACL 门控的只读 MCP 工具（`lucy_metric_search` / `lucy_metric_read`），仅服务已认证指标发现，不改查数主路径 |
+
+- **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`.xlsx`、工作表名、单元格地址、文件名、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`、`allowPartial`、`lucy_metric_search`、`lucy_metric_read`、`LUCY_METRICS_MCP_ENABLED`。
 
 ## 5. 新术语登记流程
 

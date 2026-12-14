@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-12T03:26:10.187Z",
+  "project": "lucy-metric-v042-uat",
+  "containerId": "6b511c6a0f7cfe9828d194e7936a1f9234b1f8316f851e2fb5a226226d9897c7",
+  "schema": "mcat_finance",
+  "sourceSchema": "dataforai",
+  "grant": "SELECT only on synthetic schema",
+  "ddl": "CREATE DATABASE IF NOT EXISTS mcat_finance CHARACTER SET utf8mb4;\nCREATE TABLE IF NOT EXISTS mcat_finance.superstore_orders LIKE dataforai.superstore_orders;\nCREATE TABLE IF NOT EXISTS mcat_finance.superstore_returns LIKE dataforai.superstore_returns;\nCREATE TABLE IF NOT EXISTS mcat_finance.superstore_people LIKE dataforai.superstore_people;\nINSERT IGNORE INTO mcat_finance.superstore_orders SELECT * FROM dataforai.superstore_orders;\nINSERT IGNORE INTO mcat_finance.superstore_returns SELECT * FROM dataforai.superstore_returns;\nINSERT IGNORE INTO mcat_finance.superstore_people SELECT * FROM dataforai.superstore_people;\nSELECT 'original',COUNT(DISTINCT order_id),SUM(sales) FROM dataforai.superstore_orders WHERE is_deleted=0;\nSELECT 'copy',COUNT(DISTINCT order_id),SUM(sales) FROM mcat_finance.superstore_orders WHERE is_deleted=0;\nSELECT 'returns',COUNT(*) FROM mcat_finance.superstore_returns;\nSELECT 'people',COUNT(*) FROM mcat_finance.superstore_people;\n",
+  "rows": [
+    [
+      "original",
+      "1000",
+      "1459476.0953"
+    ],
+    [
+      "copy",
+      "1000",
+      "1459476.0953"
+    ],
+    [
+      "returns",
+      "60"
+    ],
+    [
+      "people",
+      "4"
+    ]
+  ]
+}

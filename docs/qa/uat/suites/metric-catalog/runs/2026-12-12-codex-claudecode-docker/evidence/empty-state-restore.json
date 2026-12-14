@@ -1,0 +1,11 @@
+{
+  "operation": "restore-synthetic-metrics-after-empty-ui",
+  "files": [
+    "mcatqa.yaml",
+    "mcatui.yaml"
+  ],
+  "hashes": {
+    "mcatqa.yaml": "0d4095e867a7576c92c7e8f9d6dd6dab0df7f4985ab888481ee07dd96ecb997c",
+    "mcatui.yaml": "db0649421544c001a747e13293c73c1edd843ed394190339b6a8a02e28498292"
+  }
+}

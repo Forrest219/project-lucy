@@ -1,0 +1,11 @@
+{
+  "id": "API-20",
+  "startedAt": "2026-12-11T12:01:44.486622+00:00",
+  "sql": "SELECT /*+ SET_VAR(query_timeout=15) */ `platform`, `value`, `app_ver`, `ad_index`, `property2`, `ad_pv`, `ad_uv`, `vip_pv`, `vip_uv`, `user_pv`, `user_uv`, `new_vip_uv`, `new_vip_pv`, `effective_pv`, `effective_uv`, `stat_date` FROM hive.rpt.rpt_feed_ad_video_stock WHERE `stat_date` IN ('2026-12-08', '2026-12-09') LIMIT 20001",
+  "rawBusinessRowsSaved": false,
+  "fixedSharedSnapshot": false,
+  "requestedLimit": 20000,
+  "allRowsGoal": true,
+  "mode": "raw_detail",
+  "errorType": "JSONDecodeError"
+}

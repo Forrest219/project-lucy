@@ -1,0 +1,42 @@
+{
+  "recordedAt": "2026-12-12T09:37:59.313521+08:00",
+  "fixtureRestored": true,
+  "scope": "local synthetic ORC-only namespace/catalog; not a Lucy MCP test verdict",
+  "sourceScriptUnchanged": true,
+  "sourceSha256": "5cd8402392819533f3648d0bfd92fd7648f6b0ac93d75c67cc0fafa48ce4f4e8",
+  "wrapperSha256": "6d8c48ae20fac4ad58787c2967b22a59d8432685d18f209b235f05ea7ff42fa5",
+  "generationSha256": "8408963412204be4a4ff54396f87fea59737c0a3b099d4c32cd3650a6fce9126",
+  "existingORCFilesReused": 20,
+  "sourceValidatedTableViews": 22,
+  "allThreeORCViewHashesChecked": true,
+  "fixedFilesNotWritableByFixtureReader": true,
+  "siteRepresentativeObjectsUnchanged": true,
+  "sitePreservationScope": [
+    "hive_jd.app.app_user_tail_dau_new_i_d",
+    "hive.ods.ods_ocpx_register"
+  ],
+  "siteCatalogNamesPreserved": true,
+  "addedCatalogs": [
+    {
+      "name": "orc_fixture",
+      "type": "hms"
+    }
+  ],
+  "independentFullReadCounts": {
+    "detail-api-golden/API-04": 1706,
+    "detail-api-golden/API-05": 3411,
+    "detail-api-golden/API-07": 205,
+    "detail-api-golden/API-13": 14,
+    "detail-api-golden/API-19": 8458,
+    "detail-api-golden/API-20": 15254
+  },
+  "mcpExecuted": false,
+  "rawBusinessRowsPersisted": false,
+  "globalSharedChmodPerformed": false,
+  "servicesStartedOrStoppedBySubtask": false,
+  "retainedInitialFailures": [
+    "initial-check.log",
+    "setup.log"
+  ],
+  "teardownOwner": "root will down the shared data stack and restore kernel settings at session end"
+}

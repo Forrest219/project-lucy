@@ -170,6 +170,8 @@ GET    /api/semantic-assets/publish-authority   # REQ-0225 只读：证据链结
 GET    /api/semantic-assets/releases/export.csv
 GET    /api/semantic-assets/releases/:id/status
 POST   /api/semantic-assets/releases/:id/retry-semantic-execution
+GET    /api/admin/semantic-execution/status
+POST   /api/admin/semantic-execution/recover
 GET    /api/semantic-assets/releases/export.csv
 POST   /api/semantic-assets/releases/:id/restore/preview
 POST   /api/semantic-assets/releases/:id/restore
