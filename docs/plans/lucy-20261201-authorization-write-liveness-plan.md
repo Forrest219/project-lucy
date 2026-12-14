@@ -40,6 +40,8 @@
 
 ### 现行联验与退场顺序
 
+0.45 架构余量与 REQ-0171 Wave 4a、[REQ-0266](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md)统一排期。保存与监管窗口共享原始证据，分别判定，不改变下述退场次序。
+
 后续获授权执行时，先按 [fixtures](../qa/uat/suites/authorization-write-liveness/fixtures.md#awl-r0-开跑记录) 过 AWL-R0 与 Day-0，再严格按 [Spec「旧保护退场次序」](../specs/lucy-20261201-authorization-write-liveness-spec.md#旧保护退场次序v11沿用任务板-tb-171-f-硬序) 的六步执行；本轮不实施该迁移／退场顺序、不构建镜像、不产生 AWL 跑次；已授权的监督器窄修另见上节。步骤正文只在 Spec，Plan 不另设第二套硬序。
 
 - 切源后完整 **REQ-0171 SC-04** 的证据归父 Suite；本条 SC-04／AWL-04 只验证编译与候选内存，二者分别回链。
