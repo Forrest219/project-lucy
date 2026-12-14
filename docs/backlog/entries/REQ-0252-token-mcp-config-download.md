@@ -6,12 +6,12 @@
 | 历史别名 | — |
 | 类型 | 需求 |
 | 优先级 | `P1`（`v0.43.0` 同列车非核心·访问交付轻量 UX；不入指标清单核心分母） |
-| 漏斗阶段 | `S1｜`（以 Spec 头部为唯一事实源） |
+| 漏斗阶段 | `S3｜`（以 Spec 头部为唯一事实源） |
 | 目标版本 | `v0.43.0` |
-| 关联 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../../specs/lucy-20261214-token-mcp-config-download-spec.md)（v0.2-draft） |
-| 关联 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../../plans/lucy-20261214-token-mcp-config-download-plan.md)（v0.2-draft） |
+| 关联 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../../specs/lucy-20261214-token-mcp-config-download-spec.md)（v1.0） |
+| 关联 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../../plans/lucy-20261214-token-mcp-config-download-plan.md)（v1.0） |
 | 前置依赖 | 既有 Token 签发成功页客户端片段（`NewToken`＋`buildClientSnippets`／`buildMcpConfig`／`buildCodexMcpToml`）；品牌外观 `productTitle`（`/api/branding`／`useBranding`）；不改 Token API |
-| 授权边界 | 2026-12-14 委托人提出「Token 生成界面增加下载配置文件按钮以便发给对方」并要求写入 `0.43` 设计；同日裁定命名取 branding 产品名、含 `token`／Agent id／生成时刻到秒、扩展名统一 `.txt`；本条仅完成常青池挂号＋Spec／Plan 草案落盘；**未获终稿确权（S2）与开发授权（S3）**；未授权前禁止修改运行代码；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 2026-12-14 委托人明示「批准定稿，启动开发」→ 终稿确权（S2）＋开发授权（S3）已获得；[S2](../../reviews/2026-12-14-req0252-s2-final-confirmation.md) · [S3](../../reviews/2026-12-14-req0252-s3-development-authorization.md)；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 
 ## 背景与问题
 
@@ -39,4 +39,4 @@
 
 ## 变更
 
-- 2026-12-14：依委托人现场建议入池并起草 Spec／Plan（目标列车 `v0.43.0`）；同日 Spec／Plan 升 v0.2-draft，采纳命名与统一 `.txt` 三项建议；阶段 `S1`。
+- 2026-12-14：依委托人现场建议入池并起草 Spec／Plan（目标列车 `v0.43.0`）；同日 Spec／Plan 升 v0.2-draft，采纳命名与统一 `.txt` 三项建议；同日委托人「批准定稿，启动开发」→ S2／S3，阶段 `S3`。

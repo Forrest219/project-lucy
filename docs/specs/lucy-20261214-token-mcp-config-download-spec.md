@@ -4,15 +4,15 @@
 |---|---|
 | 文档类型 | 功能 Spec（轻量 UX／访问交付） |
 | 稳定 ID | REQ-0252（[需求正文](../backlog/entries/REQ-0252-token-mcp-config-download.md)） |
-| 版本 | v0.2-draft |
+| 版本 | v1.0 |
 | 日期 | 2026-12-14 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft 草案（2026-12-14 依委托人建议入池；同日回写命名／`.txt` 统一格式裁定；终稿未确权；未获开发授权；禁止改运行代码）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（2026-12-14 委托人明示「批准定稿，启动开发」；[S2](../reviews/2026-12-14-req0252-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0252-s3-development-authorization.md)；Q1–Q6 已通过）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 目标版本 | v0.43.0（同列车非核心；不入指标清单核心分母） |
 | 配对 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../plans/lucy-20261214-token-mcp-config-download-plan.md) |
-| 前置依赖 | 既有 Token 签发成功页：`webui/src/pages/admin/NewToken.tsx` 的 `buildClientSnippets` 与「复制当前配置」；`webui/src/lib/mcpEndpoint.ts` |
-| 实施主体 | Lucy WebUI：`NewToken.tsx`（及必要时抽出的纯函数下载辅助）；`webui/src/__tests__/new-token.test.tsx`。不改 Token API、不改 MCP Proxy |
-| 授权边界 | 本条仅设计落盘；终稿确权（S2）与开发授权（S3）另行发放；未获授权前严禁修改运行代码 |
+| 前置依赖 | 既有 Token 签发成功页：`webui/src/pages/admin/NewToken.tsx` 的 `buildClientSnippets` 与「复制当前配置」；`webui/src/lib/mcpEndpoint.ts`；`useBranding`／`/api/branding` |
+| 实施主体 | Lucy WebUI：`NewToken.tsx`＋`webui/src/lib/tokenConfigDownload.ts`；`webui/src/__tests__/new-token.test.tsx`／`token-config-download.test.ts`。不改 Token API、不改 MCP Proxy |
+| 授权边界 | 2026-12-14 终稿已确权（S2）且开发授权已获得（S3）；范围仅限本 Spec 闭口层级 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位与内容规格」；[`docs/governance/user-personas.md`](../governance/user-personas.md) |
 | 与既有 Spec 的关系 | 不修订 Token TTL／过期预设／runtimeAck 合同；消费既有客户端片段合同，不另立 MCP JSON／TOML schema |
 
@@ -99,12 +99,12 @@ Forbidden:
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 1. 背景
 
@@ -261,5 +261,6 @@ onTabChange(id):
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0 | 2026-12-14 | 委托人终稿确权＋开发授权；阶段升 S3；交互评审 Q1–Q6 通过 |
 | v0.2-draft | 2026-12-14 | 采纳委托人三项建议：产品名←branding；文件名＝`{product}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`；扩展名统一 `.txt`；关闭 O1／O3 |
 | v0.1-draft | 2026-12-14 | 初版草案：Token 签发成功页「下载配置文件」行为合同、按客户端分扩展名（已被 v0.2 取代） |

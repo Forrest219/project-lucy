@@ -4,11 +4,11 @@
 |---|---|
 | 文档类型 | 实施 Plan |
 | 稳定 ID | REQ-0252（[需求正文](../backlog/entries/REQ-0252-token-mcp-config-download.md)） |
-| 版本 / 日期 | v0.2-draft / 2026-12-14 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft 草案（2026-12-14 入池；同日回写命名／统一 `.txt`；终稿未确权；未获开发授权；禁止改运行代码）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 仅方案起草与评审；未获委托人终稿确权（S2）与开发授权（S3）前不得修改运行代码 |
-| 验收 | 未执行（SC-01–SC-06 待 S3 实现后取证） |
+| 版本 / 日期 | v1.0 / 2026-12-14 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（2026-12-14 委托人明示「批准定稿，启动开发」；[S2](../reviews/2026-12-14-req0252-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0252-s3-development-authorization.md)）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 2026-12-14 终稿已确权且开发授权已获得；仅限 Spec 闭口范围改 WebUI |
+| 验收 | SC-01–SC-04 已由 `token-config-download.test.ts`＋`new-token.test.tsx` 取证（2026-12-14）；SC-05 可选浏览器冒烟未执行；SC-06 文档门禁已过 |
 | 配对 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../specs/lucy-20261214-token-mcp-config-download-spec.md) |
 | 夹具档 | `lean`（组件单测为主；可选 Docker demo lean 浏览器冒烟） |
 

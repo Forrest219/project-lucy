@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { NewToken } from "../pages/admin/NewToken";
+import * as tokenConfigDownload from "../lib/tokenConfigDownload";
 
 function renderNewToken() {
   const client = new QueryClient({
@@ -79,6 +80,26 @@ function stubNewTokenFetch(opts: FetchOptions = {}) {
               ktxAvailable: true,
               connections: [],
               mcpEndpoint
+            }
+          })
+        );
+      }
+      if (url === "/api/branding") {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              productTitle: "合众问数",
+              tagline: "可信 Agent 数据层",
+              productTitleOverride: "合众问数",
+              taglineOverride: "",
+              hasCustomLogo: false,
+              logoUrl: null,
+              logoContentType: null,
+              logoWidth: null,
+              logoHeight: null,
+              updatedAt: null,
+              defaults: { productTitle: "Lucy WebUI", tagline: "可信 Agent 数据层" }
             }
           })
         );
@@ -199,6 +220,61 @@ describe("NewToken", () => {
     expect(payload).toContain("Bearer lucy_oneshot_token");
     expect(payload).toContain("https://lucy.example.com/mcp");
     expect(payload).not.toContain("http://localhost:7879/mcp");
+  });
+
+  it("REQ-0252: download button uses branding product name, agent id, .txt, and current snippet", async () => {
+    stubNewTokenFetch();
+    const successSpy = vi.spyOn(toast, "success").mockImplementation((() => "") as never);
+    const downloadSpy = vi
+      .spyOn(tokenConfigDownload, "downloadTextFile")
+      .mockReturnValue({ ok: true });
+
+    renderNewToken();
+    fireEvent.change(screen.getByLabelText(/Token 标签/), { target: { value: "hermes-laptop" } });
+    fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
+    expect(await screen.findByTestId("snippet-download-button")).toBeInTheDocument();
+    expect(screen.getByTestId("snippet-download-button")).toHaveTextContent("下载配置文件");
+    expect(screen.getByTestId("snippet-download-button")).toHaveClass("pl-btn--secondary");
+
+    const hermesBody = screen.getByTestId("snippet-active").textContent ?? "";
+    fireEvent.click(screen.getByTestId("snippet-download-button"));
+
+    await vi.waitFor(() => {
+      expect(downloadSpy).toHaveBeenCalled();
+      expect(successSpy).toHaveBeenCalledWith("配置文件已下载，请通过安全渠道发给对方");
+    });
+    const firstCall = downloadSpy.mock.calls[0] as [string, string];
+    expect(firstCall[0]).toMatch(/^合众问数-token-zhangsan-\d{8}-\d{6}\.txt$/);
+    expect(firstCall[1]).toBe(hermesBody);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Codex" }));
+    const codexBody = screen.getByTestId("snippet-active").textContent ?? "";
+    expect(codexBody).not.toBe(hermesBody);
+    fireEvent.click(screen.getByTestId("snippet-download-button"));
+    await vi.waitFor(() => {
+      expect(downloadSpy).toHaveBeenCalledTimes(2);
+    });
+    const secondCall = downloadSpy.mock.calls[1] as [string, string];
+    expect(secondCall[0]).toMatch(/^合众问数-token-zhangsan-\d{8}-\d{6}\.txt$/);
+    expect(secondCall[1]).toBe(codexBody);
+  });
+
+  it("REQ-0252: hides download button when MCP endpoint is unavailable", async () => {
+    stubNewTokenFetch({
+      mcpEndpoint: {
+        url: null,
+        status: "invalid",
+        source: "env",
+        configured: false,
+        diagnostics: [{ code: "MCP_ENDPOINT_UNAVAILABLE", message: "endpoint missing" }]
+      }
+    });
+
+    renderNewToken();
+    fireEvent.change(screen.getByLabelText(/Token 标签/), { target: { value: "hermes-laptop" } });
+    fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
+    expect(await screen.findByTestId("plaintext-token")).toBeInTheDocument();
+    expect(screen.queryByTestId("snippet-download-button")).not.toBeInTheDocument();
   });
 
   // Spec 189 / Plan M65 — the Clipboard API is `[SecureContext]`-gated, so on

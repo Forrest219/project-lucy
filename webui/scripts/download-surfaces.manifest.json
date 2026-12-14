@@ -142,6 +142,18 @@
           "reason": "REQ-0241 Wave 1 已落地前端模板下载入口，待独立浏览器 UAT 探针补录"
         }
       ]
+    },
+    "src/lib/tokenConfigDownload.ts": {
+      "triggers": 1,
+      "surfaces": [
+        {
+          "id": "token-mcp-config-download",
+          "label": "Token 签发成功页：下载 MCP 配置文件",
+          "route": "/admin/agents/:userId/tokens/new（及 /admin/tokens/new）",
+          "coverage": "not-run",
+          "reason": "REQ-0252 已由 new-token／token-config-download 组件单测覆盖下载触发与命名；独立浏览器 UAT 探针待补录（SC-05 可选）"
+        }
+      ]
     }
   }
 }
