@@ -5,7 +5,7 @@
 | 文档类型 | 功能 Spec |
 | 版本 | v1.0 / 2026-12-13 |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜规范化模块、代理接线与 6 项定向单测完成（tsc 通过）；FE-07 真实 MCP 验收 NOT RUN，不宣称通过 |
+| 状态 | S4.1｜规范化模块、代理接线与 6 项定向单测完成（tsc 通过）；FE-07 已在 fix11q-rc1 候选（含 REQ-0263 规范化补丁，对应提交 `9b35d897`）真实纯 MCP 实测通过（2026-12-13；[验证报告](../reviews/2026-12-13-v042-eleven-question-fix-verification.md)，统一 47＋20 复验 67/67 臂 PASS），统一镜像正式跑次与发布核对勾选待发布复验流程，不宣称 S5 |
 | 需求 | [REQ-0263](../backlog/entries/REQ-0263-schema-prefixed-field-reference.md)；目标 v0.42.0；承接发布 checklist FE-07（HH42-G05） |
 | 授权边界 | 委托人 2026-12-13 授权基于 11 题三维归因完成优化（含起草新 Spec／代码）；本条仅改字段引用规范化，不改字段可见性、行策略、ACL 或 KTX 源码 |
 | 测试台 | [Hive 套件](../qa/uat/suites/hive-partition-upgrade/suite.md)（FE-07 原题保留）；验收在统一镜像升级后的真实纯 MCP 上执行 |

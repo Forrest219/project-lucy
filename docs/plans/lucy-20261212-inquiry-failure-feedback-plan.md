@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan / v1.0 |
 | 日期 / 稳定 ID | 2026-12-12 / REQ-0259 |
-| 状态 | S4.1｜v1.0 已定稿且开发授权已获得；Claude Code 已交付实现，Codex 代码审查与本机工程回归通过；目标 v0.43.0，暂不重建 Docker；Docker Day-0／正式 UAT／真实宿主三臂待测（NOT RUN） |
+| 状态 | S5｜UAT PASS WITH FINDINGS 已收口（2026-12-13；[跑次](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/report.md) · [收口记录](../reviews/2026-12-13-req0259-s5-closure-record.md)；候选 `38545b73`；目标 v0.43.0。≠ 可上线；≠ 发布取证） |
 | 授权边界 | 2026-12-12 委托人明示定稿、豁免本次终审，授权 Claude Code 开发、Codex 代码审查并指定 v0.43.0；本地隔离 Docker 功能验证属于落地验收，不发布、不改日常身份和导航，无须重复请求同范围授权 |
 | 验收 | [Spec](../specs/lucy-20261212-inquiry-failure-feedback-spec.md) SC-01–16；[UAT 套件](../qa/uat/suites/inquiry-failure-feedback/suite.md) 当前 NOT RUN |
 | 实施 / 审查 | Claude Code / Codex；[工作单](../reviews/2026-12-12-req0259-claude-code-handoff.md) |

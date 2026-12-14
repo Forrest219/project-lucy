@@ -7,7 +7,7 @@
 | 版本 | v1.1 |
 | 撰写日期 | 2026-12-11 |
 | 基于材料 | [Spec 01](../specs/lucy-20261211-metric-catalog-schema-spec.md) v1.1 · [需求正文](../backlog/entries/REQ-0240-metric-catalog-schema-and-storage.md) |
-| 状态 | S4.2｜实测失败返工；规范 YAML（版本与父域继承）、治理 nullable 输入及完整业务字段往返失败，跨域移动第二次 rename 故障留下半写；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，未收口 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13 Build 2；[跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`。≠ 可上线；≠ 发布取证） |
 | 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3），明确要求**在独立开发分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`**；不改动 `CONTENT_DIR_NAMES` 既有 4 目录，不修改 `semantic-layer/` 与 KTX 上游源码 |
 | 验收 | Spec 01 SC-01–SC-10（后端 Vitest 单测＋确定性序列化与原子写夹具＋门禁） |
 | 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |

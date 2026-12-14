@@ -5,10 +5,10 @@
 | 文档类型 | 功能 Spec（v0.42 指标清单套件 3/4） |
 | 架构对齐 | MCP §4.4 · MCP §6.1 · MCP Phase 1 · ADJ-002 |
 | 稳定 ID | REQ-0242（[需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md)） |
-| 版本 | v0.5-draft |
+| 版本 | v0.6 |
 | 日期 | 2026-12-11（2026-12-12 增补 v0.42.0 去代号抢救条款） |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；2026-12-12 增补 v0.42.0 未公开工具名去代号抢救合同（SC-14 待随返工一并实施复验） |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13；[Build 2 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [S5 收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`；开关／ACL／断链披露与合法查数实测通过（SC-14 去代号规范名 `metric_search`／`metric_get` 已随工具面用例实测），500/2000 巡检 p95≤150ms；MIP 按委托人豁免；目标列车 v0.42.0。≠ 可上线；≠ 发布取证） |
 | 目标版本 | v0.42.0（P1 渐进能力，受 Feature Flag 控制） |
 | 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](lucy-20261212-codename-stop-bleeding-spec.md)；趁默认关闭未公开敞开前将规范暴露名收敛为 `metric_search`／`metric_get`） |
 | 配对 Plan | [`lucy-20261211-metric-binding-mcp-plan.md`](../plans/lucy-20261211-metric-binding-mcp-plan.md) |
@@ -307,6 +307,7 @@ Feature Flag 关闭验证以**同一 0.42 候选版本**为对照，确保指标
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.5-draft | 2026-12-12 | 联动 REQ-0260 套件审阅修订：去代号抢救合同补「周边清单同批更新」条款（ACL 侧车清单／用量分类／未知工具拒绝指引），SC-14 同步补对应断言；仅文档修订，保持 S4.2 现值与既有实测记录不变 |
+| v0.6 | 2026-12-13 | UAT Build 2 PASS 后按测试台收口推进 S5（收口记录已落盘）；SC-14 去代号命名随工具面用例实测；头部与全部镜像同批登记，2026-12-12 FAIL 保留不改写 |
 | v0.4-draft | 2026-12-12 | 承接委托人批准的 `v0.42.0` 去代号抢救方案（联动 REQ-0260）：将对外暴露规范名定为 `metric_search`／`metric_get`，`lucy_metric_search`／`lucy_metric_read` 退为 `tools/call` 兼容别名并增补 SC-14；保持 S4.2 现值与既有实测记录不变，本次不改运行代码 |
 | v0.3-draft | 2026-12-12 | 纳入 v0.42.0；保持 S3 与独立分支实施事实；补健康提示交互合同并于当日完成 Q1–Q6 文档审查（非 UAT）；补测试关联；委托人当日明确裁定 O1＝A、O2＝A，补 SC-13，不回填为 12-11 批准 |
 | v0.2-draft | 2026-12-11 | 补齐 REQ-0242 与配对 Plan 关联、健康巡检响应契约、MCP 工具 JSON Schema 与确定性排序规则、O1–O2 待裁定项 |

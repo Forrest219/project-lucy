@@ -2,15 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Spec / v1.0 |
+| 文档类型 / 版本 | Spec / v1.1 |
 | 日期 | 2026-12-12 |
 | 稳定 ID / 台账号 | REQ-0259 / 无 |
 | 优先级 / 目标版本 | P1（同列车非核心）/ v0.43.0 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜UAT 进行中（2026-12-13 三轮部分执行，候选 `38545b73`／`uat-0259`）：R0／IFF-01／02A·B·C／03A·B·C·D／04A·B·C·D／05A·B／06A·B·C／07A·B／08A–E／09A·B／10／11A–D／12A–F／13A·B·D·E／14A·B·C／15A·B·C／16 PASS，中文失败反馈与恢复指引按合同生效。**IFF-03D 的“产品缺陷”已证伪**：原脚本发 `{enabled:false}` 被接口当作 dry-run 预览，Agent 从未停用；按 `{dryRun:false,version,patch:{enabled:false}}` 复跑，撤权 83ms 生效、旧 token 403 且无 golden 泄漏、恢复后查询成交。IFF-09A 已由 `0d5c51f8`＋`d04dfbda` 修通（`detail_take_all_unsupported`→unsupported）；IFF-07B 连续 5 次上游不可用后熔断、冷却恢复；IFF-10 注入无泄漏；IFF-14B 协议回退基础指引含 feedback 规则；IFF-15C 保留成功值 1,459,476.0953 并解释失败度量；IFF-16 出口清单已核对。**IFF-02D 权限编译、13C 含 error 的合法结果仍 BLOCKED**，未达 S5。[缺口记录](../reviews/2026-12-13-req0259-s4-gap-record.md)。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS WITH FINDINGS 已收口（2026-12-13；[跑次](../qa/uat/suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/report.md) · [S5 收口记录](../reviews/2026-12-13-req0259-s5-closure-record.md)；候选 `38545b73`；R0＋IFF-01–16 全 PASS，IFF-03D 脚本缺陷证伪、IFF-02D／13C 以真实触发修通，15A／B 为宿主 Finding；目标 v0.43.0。≠ 可上线；≠ 发布取证） |
 | 授权依据 | 委托人 2026-12-12 明示：“本次 spec 不用终审，授权定稿交付Claude Code 的开发，计划放在 0.43 版本上线，登记一下 spec”；据此完成委托人终稿确权并沿用开发授权，豁免本次 CLI 终审。实施者 Claude Code，代码审查由 Codex 负责 |
 | 需求 / 计划 | [需求正文](../backlog/entries/REQ-0259-inquiry-failure-explanation-and-recovery.md) · [Plan](../plans/lucy-20261212-inquiry-failure-feedback-plan.md) |
-| 测试台 | [UAT-SUITE-INQUIRY-FAILURE-FEEDBACK](../qa/uat/suites/inquiry-failure-feedback/suite.md)，NOT RUN |
+| 测试台 | [UAT-SUITE-INQUIRY-FAILURE-FEEDBACK](../qa/uat/suites/inquiry-failure-feedback/suite.md)，PASS WITH FINDINGS（2026-12-13 跑次，见头部收口记录） |
 | 交接与审查 | [Claude Code 工作单](../reviews/2026-12-12-req0259-claude-code-handoff.md)；委托人定稿与开发授权已登记，后续代码审查单列，不作为 UAT |
 | 最低充分夹具 | lean；复用既有 named volume，专属身份与小批量真值可自建；选型见 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale) |
 
@@ -186,8 +186,9 @@ New terms: 无新增 WebUI 概念。协议字段 `feedback` 表示“失败说�
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-12 | 委托人明示确权定稿、豁免本次终审并授权 Claude Code 开发；登记 v0.43.0，推进 S3；运行实现、代码审查与 UAT 待执行 |
+| v1.1 | 2026-12-13 | UAT 跑次 PASS WITH FINDINGS 并补齐 S5 收口记录，推进 S5；IFF-02D／13C 缺口按测试台现值闭合；头部与全部镜像同批登记，历史三轮部分执行记录保留 |
 | v0.1 | 2026-12-12 | 初稿：单一反馈投影、精确原因、已有恢复协议、安全兼容、16 项 SC 与 Claude Code 实施/Code Review 交接 |
 
 ## 本次工程交付
 
-实现位于 `/private/tmp/lucy-v043-inquiry-feedback`（`feat/v043-inquiry-feedback`，基线 `802a6346`＋本条diff），未合入0.42。[代码审查](../reviews/2026-12-12-req0259-code-review.md)与[出口覆盖](../reviews/2026-12-12-req0259-failure-exit-coverage.md)已登记；33文件498项工程用例按批次复验通过，TypeScript通过。工程出口完成，正式UAT保持NOT RUN；未重建Docker、未发布。
+实现位于 `/private/tmp/lucy-v043-inquiry-feedback`（`feat/v043-inquiry-feedback`，基线 `802a6346`＋本条diff），未合入0.42。[代码审查](../reviews/2026-12-12-req0259-code-review.md)与[出口覆盖](../reviews/2026-12-12-req0259-failure-exit-coverage.md)已登记；33文件498项工程用例按批次复验通过，TypeScript通过。工程出口完成，正式UAT保持NOT RUN；未重建Docker、未发布。（「正式UAT保持NOT RUN」已作废，不得当作现值：正式 UAT 已于 2026-12-13 执行并收口 S5，以头部状态为准。）

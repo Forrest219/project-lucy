@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 | 功能 Spec（v0.42 指标清单套件 2/4） |
 | 稳定 ID | REQ-0241（[需求正文](../backlog/entries/REQ-0241-metric-catalog-webui-and-csv-import.md)） |
-| 版本 | v1.2 |
+| 版本 | v1.3 |
 | 日期 | 2026-12-11 |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜实测失败返工；继承 Schema／字段保真缺口，跨域移动第二次 rename 故障恢复失败；原生 Excel／CSV 已实现且真实前台各导入 100 行成功，完整矩阵仍待验；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md) |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13；[Build 2 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [S5 收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`；原生 xlsx／CSV 导入、字段保真与跨域移动失败恢复及完整矩阵实测通过，真实前台各 100 行导入成功；MIP 按委托人豁免；目标列车 v0.42.0。≠ 可上线；≠ 发布取证） |
 | 目标版本 | v0.42.0（P0 核心能力·Wave 1） |
 | 配对 Plan | [`lucy-20261211-metric-webui-form-plan.md`](../plans/lucy-20261211-metric-webui-form-plan.md) |
 | 前置依赖 | REQ-0240 / [`lucy-20261211-metric-catalog-schema-spec.md`](lucy-20261211-metric-catalog-schema-spec.md)（Spec 01） |
@@ -364,6 +364,7 @@ on POST /api/metrics/import-csv ({ rowsOrCsv, dryRun, conflictPolicy="skip", all
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1.2 | 2026-12-12 | 按委托人本轮要求纳入原生xlsx主入口与CSV兼容、模板/格式/资源/预检/恢复合同，替代CSV-only现值；新增SC-13–SC-15；合同修订时 MC-G04 待实现、未合流／未UAT 是历史快照，后续实现与当前阶段见头部 |
+| v1.3 | 2026-12-13 | UAT Build 2 PASS 后按测试台收口推进 S5（收口记录已落盘）；头部与全部镜像同批登记，2026-12-12 FAIL 保留不改写 |
 | v1.1 | 2026-12-12 | 纳入 v0.42.0；导回独立分支合同并保持 S3，登记测试台待执行与代码未合流；补齐夹具复用和文档一致性要求 |
 | v1.0 | 2026-12-11 | 委托人批准 Wave 1（01+02）零运行时风险管理面方案，O1–O3 全部闭合，推进至 S2（终稿已确权，待 Q1–Q6 评审与 S3 开发授权） |
 | v0.3-draft | 2026-12-11 | 回写委托人独立明示确认 O1＝A（在「语义与知识治理」下新增 `/metrics` 二级入口） |

@@ -9,7 +9,7 @@
 | 目标版本 | v0.42.0 |
 | 去代号止血计划版本 | v0.42.0（联动 [REQ-0260](../specs/lucy-20261212-codename-stop-bleeding-spec.md)） |
 | 基于材料 | [Spec 03](../specs/lucy-20261211-metric-binding-mcp-spec.md) v0.4-draft · [需求正文](../backlog/entries/REQ-0242-metric-semantic-binding-and-mcp.md) |
-| 状态 | S4.2｜实测失败返工；开关开启且无已认证目录时工具隐藏但 search 直调仍返回 200，实际 Claude Code 客户端读取断链指标后仍据失效绑定发起查询；500指标／2000源表巡检已完成冷／暖／失效各20样本，p95为847.5／63.2／308.5ms，冷读与失效重算未过150ms门槛；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；2026-12-12 增补 v0.42.0 工具名去代号抢救设计（SC-14 待随返工实施复验） |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13 Build 2；[跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`；SC-14 去代号命名随工具面用例实测。≠ 可上线；≠ 发布取证） |
 | 授权边界 | 委托人于 2026-12-11 批准在独立开发分支 `feat/v0.50-metric-catalog` 实施 Wave 2，禁止合入 `lucy-v0.41`；2026-12-12 批准 v0.42.0 去代号抢救方案并授权更新套件文档（本次不直接改运行代码）；不改 `lucy_query` 执行引擎与 KTX 上游源码，不阻断 `semantic-layer/` 发布 |
 | 验收 | Spec 03 SC-01–SC-14（巡检单测＋MCP Proxy 开关/ACL/预算/主路径/去代号规范名与兼容别名集成测试＋门禁） |
 | 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |

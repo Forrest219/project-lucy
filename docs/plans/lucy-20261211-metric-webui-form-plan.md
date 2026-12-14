@@ -7,7 +7,7 @@
 | 版本 | v1.2 |
 | 撰写日期 | 2026-12-11 |
 | 基于材料 | [Spec 02](../specs/lucy-20261211-metric-webui-form-spec.md) v1.2 · [需求正文](../backlog/entries/REQ-0241-metric-catalog-webui-and-csv-import.md) |
-| 状态 | S4.2｜实测失败返工；继承 Schema／字段保真缺口，跨域移动第二次 rename 故障恢复失败；原生 Excel／CSV 已实现且真实前台各导入 100 行成功，完整矩阵仍待验；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md) |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13 Build 2；[跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`。≠ 可上线；≠ 发布取证） |
 | 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）并已独立确认新增 `/metrics` 入口，明确要求**在独立开发分支 `feat/v0.50-metric-catalog` 实施与验证，禁止合入 `lucy-v0.41`**；不接入 `publish-coordinator.ts` 与 KTX 重载流 |
 | 验收 | Spec 02 SC-01–SC-15（后端 API 单测＋Playwright 真实前台 1920×1080 浏览器验证 E1–E9＋设计系统门禁） |
 | 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |

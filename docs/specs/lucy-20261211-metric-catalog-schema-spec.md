@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 | 功能 Spec（v0.42 指标清单套件 1/4） |
 | 稳定 ID | REQ-0240（[需求正文](../backlog/entries/REQ-0240-metric-catalog-schema-and-storage.md)） |
-| 版本 | v1.1 |
+| 版本 | v1.2 |
 | 日期 | 2026-12-11 |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜实测失败返工；规范 YAML（版本与父域继承）、治理 nullable 输入及完整业务字段往返失败，跨域移动第二次 rename 故障留下半写；见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，未收口 |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13；[Build 2 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [S5 收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`，R0＋01–24 全 PASS，500/2000 巡检 p95≤150ms，备份恢复与降版保留通过；MIP 按委托人豁免；目标列车 v0.42.0。≠ 可上线；≠ 发布取证） |
 | 目标版本 | v0.42.0（P0 核心能力·Wave 1） |
 | 配对 Plan | [`lucy-20261211-metric-catalog-schema-plan.md`](../plans/lucy-20261211-metric-catalog-schema-plan.md) |
 | 实施主体 | Lucy：内容根 `metrics/` 可选目录 + `webui/shared/metric-schema.ts` 共享契约 + `webui/server/metric-store.ts` 原子存储层。不改 KTX 源码，不写入 `semantic-layer/` |
@@ -283,6 +283,7 @@ function atomicSaveDomainFile(contentPaths, domainDoc):
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1.1 | 2026-12-12 | 纳入 v0.42.0；导回独立分支合同并保持 S3，登记测试台待执行与代码未合流；补齐夹具复用和文档一致性要求 |
+| v1.2 | 2026-12-13 | UAT Build 2 PASS 后按测试台收口推进 S5（收口记录已落盘）；头部与全部镜像同批登记，2026-12-12 FAIL 保留不改写 |
 | v1.0 | 2026-12-11 | 委托人批准 Wave 1（01+02）零运行时风险管理面方案，明确独立分支验证不合入 `lucy-v0.41`，O1–O2 按默认 A 闭合，推进至 S2 |
 | v0.2-draft | 2026-12-11 | 补齐 REQ-0240 与配对 Plan 关联、字段长度上限、确定性序列化顺序、7 项结构化错误码与 O1–O2 待裁定项 |
 | v0.1-draft | 2026-12-11 | 初版草案落盘：确立 `config/metrics/<domain>.yaml` 独立可选存储、双状态机、Databricks/OSI 对齐字段及与 `caliber-bindings/` 边界 |
