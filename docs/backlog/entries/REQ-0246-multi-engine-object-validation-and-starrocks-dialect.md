@@ -9,7 +9,7 @@
 | 阶段 | S5（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.42.0` |
 | 关联制品 | [Spec](../../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [Plan](../../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) · [R1](../../reviews/2026-12-11-req0246-adversarial-review-r1.md) · [R2](../../reviews/2026-12-11-req0246-adversarial-review-r2.md) · [R3](../../reviews/2026-12-11-req0246-adversarial-review-r3.md) · [S2 终稿确权](../../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../../reviews/2026-12-12-req0246-s3-development-authorization.md) · [S5 缺口](../../reviews/2026-12-12-req0246-s5-gap-record.md) |
-| 授权边界 | 2026-12-12 委托人明示授权 S3 开发（多 Agent、Docker 构建与测试、目标 S5）；当前 **S5｜功能合同收口（scoped）**：21 文件／284 测试通过（exit 0）；委托人明示不要求 AMD 部署、以测试通过收口；UAT 跑次 BLOCKED 保留为历史；两项硬前置（样本回填、KTX 键名实查）为发布前事项；≠ 可上线 |
+| 授权边界 | 2026-12-12 委托人明示授权 S3 开发（多 Agent、Docker 构建与测试、目标 S5）；当前 **S5｜功能合同收口（scoped）**：21 文件／303 测试通过（exit 0）；2026-12-14 StarRocks-only 真实 UAT（外部 `lucy_ro` `10.69.65.62:8090`）`MEV-R0`／`MEV-03`／`MEV-05` PASS、`MEV-04` 受控载荷手工，[跑次](../../qa/uat/suites/req0246-multi-engine/runs/2026-12-14T03-32-09-574Z-req0246-multi-engine/report.md)；[StarRocks S5 收口](../../reviews/2026-12-14-req0246-starrocks-s5-closure-record.md)；UAT 历史 BLOCKED 保留；两项硬前置（样本回填、KTX 键名实查）为发布前事项；≠ 可上线 |
 
 ## 来源与背景
 

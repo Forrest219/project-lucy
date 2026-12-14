@@ -10,7 +10,7 @@
       "name": "v042-hive-hezhou-regression",
       "status": "notExecuted",
       "required": true,
-      "reason": "Formal candidate pending. localVerification preserves the 12-12 failure. 12-13 partial recovery is documented in docs/reviews/2026-12-13-v042-eleven-question-fix-verification.md. Local restart replay passed on d4459f2e. RG42-20 failed on four calls. APR-042-001 covers tblu. APR-042-002 and APR-042-003 defer native MySQL finance and marketingapi checks to REQ-0268 in 0.43. admin_vip-1 passed separately with verified TLS. See docs/reviews/2026-12-14-v042-followup.md for S1/S3, ACL, restart and scale checks. Representative DQC and unsupported-type coverage remain open.",
+      "reason": "Formal candidate pending. localVerification preserves the 12-12 failure. 2026-12-13 unified 47＋20 re-verification on fix11q-rc1 passed 67/67 arms. Local restart replay passed on d4459f2e. RG42-20 failed on four calls. APR-042-001 covers tblu. APR-042-002 and APR-042-003 defer native MySQL finance and marketingapi checks to REQ-0268 in 0.43. admin_vip-1 passed separately with verified TLS. See docs/reviews/2026-12-14-v042-followup.md for S1/S3, ACL, restart and scale checks. Representative DQC and unsupported-type coverage remain open.",
       "evidence": "docs/releases/v0.42.0-hezhou-regression-checklist.md",
       "localVerification": {
         "status": "failed",
@@ -29,6 +29,23 @@
         },
         "ownerExceptions": 0,
         "releaseReady": false
+      },
+      "latestLocalVerification": {
+        "status": "pass",
+        "executedAt": "2026-12-13",
+        "evidence": "docs/reviews/2026-12-13-v042-eleven-question-fix-verification.md",
+        "candidate": "0.42.0-fix11q-rc1",
+        "gitCommit": "c243bc03",
+        "originalCaseSlots": 47,
+        "interactivePass": 47,
+        "integrationPass": 20,
+        "combinedPass": 67,
+        "combinedFail": 0,
+        "combinedBlocked": 0,
+        "sixTakeDoubleIdentity": "12/12 COMPLETE + multiset-match",
+        "userPerspective": "38/38 = 100%",
+        "releaseReady": false,
+        "releaseReadyReason": "DQC representativeness, dedicated negative-control fixtures and formal tag CI remain open."
       }
     },
     {

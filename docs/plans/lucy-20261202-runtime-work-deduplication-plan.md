@@ -32,12 +32,12 @@
 
 | 工作单元 | 依赖及修改入口 | 验证与集成出口 |
 |---|---|---|
-| T00 基线复现 | 跑 RWD-R0，冻结配对档、操作与独立时钟。记录源码筛查的实际计数、200 Schema 两类真实源和 500 Agent 审计窗口的配对基线 | 留存原始证据、源端完整计数和监测配置。缺失的真实源或样本按具体分项登记 |
+| T00 基线复现 | 跑 RWD-R0，冻结配对档、操作与独立时钟。记录源码筛查的实际计数、22 Schema 两类真实源和 500 Agent 审计窗口的配对基线 | 留存原始证据、源端完整计数和监测配置。缺失的真实源或样本按具体分项登记 |
 | T01 MCP 问数护栏 | `webui/server/proxy/query-guardrails.ts`、`source-ambiguity.ts`、`mcp-proxy.ts`。复用 172 B-2 已验证发布证明，绑定 171 激活与撤权围栏，分别接入普通加载和恢复后严格重验 | SC-01。兼容载体／WAL，20/20 同代冷调用，合法重试、跨 Schema 和连接同名、发布指针先换但终态未确认、持久与激活回执分离、在途撤权、取消及旧代迟到。真实纯 MCP 通过 |
 | T02 语义依赖解析 | `webui/server/semantic-identity.ts` 及 `publish-impact.ts` 等调用方。阶段内复用规范路径和解析或失败事实，锁内按当前证据核验 | SC-02。每阶段共享 Manifest 的读取与解析尝试分别计数，测试闭包、共享 Overlay 冲突、改盘、坏文件、删除和跨 Schema |
 | T03 MCP 目录描述 | `webui/server/proxy/source-descriptions.ts`。冻结原回退和归因金样本，健康与损坏 Overlay 都走同一次反向索引 | SC-03。200 个健康 Overlay、损坏分支均零全扫，真实 `lucy_catalog` 的描述、范围和提示等价 |
 | T04 启用表页面 | `webui/src/pages/connections/TableWhitelist.tsx` 和 `webui/src/lib/enabled-table-identity.ts`。复用既有规范化和运行回执，用集合一次应用批量操作 | SC-04。1,500／3,000 规模计数，SQL Server 名称、异常目录、反选、确认保存和前台证据；承接 REQ-0158／0162 |
-| T05 外部目录 | `webui/server/live-catalog.ts`、`catalog-show.ts` 及连接页既有刷新入口。接入单连接、探测绝对截止、当前轮次回执及旧请求取消，保留队列代次隔离 | SC-05。健康真实源与同源慢基线配对，1 次直连返回 200 Schema 完整计数；前台点击到结果或重试反馈上限 185 秒。验证清理、晚到隔离、缓存与合法重试 |
+| T05 外部目录 | `webui/server/live-catalog.ts`、`catalog-show.ts` 及连接页既有刷新入口。接入单连接、探测绝对截止、当前轮次回执及旧请求取消，保留队列代次隔离 | SC-05。健康真实源与同源慢基线配对，1 次直连返回 22 Schema 完整计数；前台点击到结果或重试反馈上限 185 秒。验证清理、晚到隔离、缓存与合法重试 |
 | T06 使用概况完整明细 | `webui/server/admin/governance-observability.ts`。完整 API 与排行分路，冻结窗口、Default Usage Call 行量与分布 | SC-06。500 Agent、至少 40 个冷响应，验证精确 P95、冷耗时与事件循环门、同窗审计写和排行零 P95 SQL |
 | T07 Ops 批量 | `webui/server/ops/ops-ktx-batch.ts`、`ops-source-batch.ts`。计划、执行及恢复以各自的当前输入复用并计数，组内目标走索引 | SC-07。两种真实 MCP 入口分别验证授权、漂移、一次写入、重放、组内恢复和分组审计 |
 | T08 局部并压验收 | T01–T07 与通过 Day-0 的同一基线／候选。用 RWD-08 固定 173 的治理和问数负载 | SC-08。受影响操作正确、纯 MCP 成交、回执收敛与相对性能各自判定。最终镜像与 REQ-0171／0172 可交叉关联跑次 |

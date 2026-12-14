@@ -1,8 +1,34 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.41.1`; its base release is `v0.41.0`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.0`; its base release is `v0.41.1`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## 0.42.0
+
+生产止血、多引擎稳定性与指标目录版本。发布身份、门禁结果与残余缺口见 `docs/releases/v0.42.0.json`；本版无客户交付包；**≠ 可上线**；**≠ productionReady**。
+
+### Added
+
+- REQ-0240／REQ-0241／REQ-0242：独立可选指标目录、`/metrics` 轻量清单与原生 Excel／CSV 导入、只读 MCP 指标检索（`metric_search`／`metric_get`）；Feature Flag 默认关闭，沿用既有 ACL。
+- REQ-0254：Lucy 接入 Skill 与首次问数体验，保留手工与纯 MCP 主路径；限已验证宿主，不公开分发。
+- REQ-0255／REQ-0256／REQ-0263：原始明细跨 Schema 与原生 Doris 来源路由修复、分区明细作者兼容维护、schema 前缀钉选字段引用修复。
+
+### Changed
+
+- REQ-0149：语义正式发布拦截 Manifest 内业务语义字段；`semantic_execution_stale` 提供只读根因诊断、重载验证后的联动重核与受控逃生恢复。
+- REQ-0208：大表 `query_guard` 必选过滤列前置护栏；按数据连接隔离并发，并加入短期熔断退避。
+- REQ-0246：SQL Server 两段名缺失 schema 段发布前拦截与运行时归因；StarRocks 真实方言元数据透出、中文列名反引号校验与语法报错自愈指引。
+- REQ-0235：语义世代与 `ops-evidence` 就绪态对齐。
+- REQ-0260：移除未公开代号；`/help` 与 MCP 运行时指令改为中性自称，规范主名为 `metric_search`／`metric_get`。
+
+### Fixed
+
+- REQ-0247：KTX `__probe__` 泄漏止血，补代理侧错误分类与脱敏提示。
+- 保留 Doris 单源明细重复行，避免技术聚合改变明细数量。
+- 复用同一 Manifest 的语法解析，保持不同投影的类型隔离。
 
 ---
 
