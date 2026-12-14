@@ -32,7 +32,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
-import { enterAuditTestProjectionWrite } from "./audit-test-faults.js";
+import { enterAuditTestProjectionWrite } from "#lucy-hook/proxy/audit-test-faults";
 import { ensureIngressReconcileSchema } from "./ingress-reconcile.js";
 import {
   MCP_HANDSHAKE_METHODS,

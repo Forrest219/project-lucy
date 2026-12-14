@@ -23,6 +23,7 @@ Checks (K6):
   - Single top-level dir + single image tar
   - Offline vs registry identity semantics
   - No macOS/VCS leftovers (._*, __MACOSX, .DS_Store, .git)
+  - G5 on the nested tar before loading or accepting an outer archive
   - Optional docker load + G1/G2/G3/G4/G4b/G8 against loaded image
     (--skip-ktx-exec keeps G1/G2 but skips steps that execute ktx under QEMU)
   - The package's own scripts/preflight-helm.sh and scripts/acceptance.sh run from the package root
@@ -206,6 +207,14 @@ if [[ -f "${TAR_SHA_FILE}" ]]; then
 fi
 echo "[verify-k8s-package] K6-3c archive descriptor identities"
 python3 "${PKG_DIR}/scripts/image_identity.py" --archive "${IMAGE_TAR}" --metadata "${PKG_DIR}/BUILD-INFO.json"
+
+# The staging-only directory was scanned immediately after docker save. Recheck
+# the actual shipped bytes on every outer-archive verification and before load.
+if [[ -n "${PKG_TAR}" || "${SKIP_DOCKER_LOAD}" -eq 0 ]]; then
+  mkdir -p "${ROOT}/inbox"
+  G5_DIR="$(mktemp -d "${ROOT}/inbox/g5-verify.XXXXXX")"
+  python3 -B "${ROOT}/scripts/gates/image_purity.py" --archive "${IMAGE_TAR}" --report "${G5_DIR}/g5.json"
+fi
 
 if [[ "${SKIP_DOCKER_LOAD}" -eq 0 ]]; then
   command -v docker >/dev/null 2>&1 || { echo "FAIL: docker required for load verify" >&2; exit 1; }

@@ -166,9 +166,9 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
     assert.deepEqual(offenders, []);
   });
 
-  it("the native job runs G1, G2, G3, G4, G4b and G8 and records each against the candidate digest", () => {
+  it("the native job runs G1, G2, G3, G4, G4b, G5 and G8 and records each against the candidate digest", () => {
     const text = stepsText("customer-amd64-native");
-    for (const name of ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g8-k8s-contract"]) {
+    for (const name of ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g5-image-purity", "g8-k8s-contract"]) {
       assert.ok(text.includes(name), `native job does not record ${name}`);
       assert.ok(REQUIRED_EXISTING_GATES.includes(name), `${name} must be a required gate for the verifier`);
     }

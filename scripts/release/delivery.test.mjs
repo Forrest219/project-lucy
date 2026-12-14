@@ -50,9 +50,12 @@ esac`);
 test "$BUILDER" = lucy-amd64
 test "$KTX_VERSION" = 0.16.0
 test "$IMAGE" = "project-lucy:customer-amd64-9.8.7-20260102-$(git rev-parse --short HEAD)"
+mkdir -p "$BUILD_DIR"
+echo '{"gate":"G5","result":"PASS","violations":[],"missing":[],"image":{"configId":"${id}","indexDigest":null,"platformManifestDigest":null}}' > "$BUILD_DIR/g5.json"
 echo synthetic`);
   put("scripts/gates/build-k8s-delivery-package.sh", `set -eu
 test "$1" = --image-tag && test "$2" = "$IMAGE" && test "$3" = --version-suffix && test "$5" = --output && test "$7" = --public-release && test "$#" = 7 || exit 98
+cp "inbox/delivery/${rev}/build/g5.json" "$6.g5.json"
 "${python}" - "$6" <<'PY'
 from pathlib import Path
 import hashlib, json, os, sys, tarfile, subprocess
@@ -62,6 +65,10 @@ info = dict(git=dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],t
  repository='project-lucy',tag=os.environ['IMAGE'].split(':')[1]),dependencies=dict(lucy='9.8.7',ktx='0.16.0'),
  chart=dict(version='1.2.3',appVersion='9.8.7'))
 (base/'BUILD-INFO.json').write_text(json.dumps(info))
+(base/'image').mkdir()
+(base/'image/lucy.tar').write_bytes(b'fixture')
+g5=Path(str(out)+'.g5.json')
+g5.write_text(json.dumps(dict(**json.loads(g5.read_text()), archiveSha256=hashlib.sha256(b'fixture').hexdigest())))
 with tarfile.open(out,'w:gz') as tf:
  tf.add(base,arcname=base.name)
  tf.add('deploy/k8s/helm/lucy/Chart.yaml',arcname=base.name+'/helm/lucy/Chart.yaml')
@@ -122,6 +129,10 @@ test("simulated package, mandatory gates, digest binding, repackage and tamper d
   put(folder+"gates.json", JSON.stringify({...gates, dockerId:"wrong"}));
   run(confirmed("package"), /identity/);
   put(folder+"gates.json", JSON.stringify(gates));
+  const report = get(folder+"build/g5.json");
+  put(folder+"build/g5.json", JSON.stringify({...report, result:"FAIL"}));
+  run(confirmed("package"), /G5/);
+  put(folder+"build/g5.json", JSON.stringify(report)+"\n");
   const m = run(confirmed("package"));
   assert.equal(m.image.configId,id);
   assert.deepEqual(run(["verify",version,sha,rev]),m);
@@ -131,6 +142,29 @@ test("simulated package, mandatory gates, digest binding, repackage and tamper d
   assert.equal(n.plan.image,m.plan.image);
   assert.notEqual(n.plan.package,m.plan.package);
   assert.deepEqual(run(["verify",version,sha,next,"--reuse",rev]),n);
+  const evidence = folder+m.plan.package+".g5.json";
+  const original = get(evidence);
+  put(evidence, JSON.stringify({...original,archiveSha256:"bad"}));
+  run(["verify",version,sha,rev],/G5 archive mismatch/);
   put(folder+m.plan.helm,"tampered");
   run(["verify",version,sha,rev],/checksum/);
+});
+
+test("G5 checks every archive layer, final files, source content and dependency boundaries", () => {
+  execFileSync("python3", ["-B", "scripts/gates/test_image_purity.py"], { cwd:root, stdio:"pipe" });
+});
+
+test("runtime stage consumes the allowlist and does not inherit build layers", () => {
+  const read = path => readFileSync(join(root, path), "utf8");
+  const docker = read("Dockerfile");
+  assert.doesNotMatch(docker, /^COPY \. /m);
+  assert.match(docker, /FROM runtime-base AS runtime/);
+  assert.match(docker, /COPY --from=build --chown=10001:10001 \/out\/app\/ \/app\//);
+  const list = read("scripts/release/runtime-files.txt");
+  assert.doesNotMatch(list, /__tests__|audit-test-|[-/]uat[-./]|\.test\.|webui\/docs|docs\/roadmap/);
+  for (const path of ["docs/SYSTEM_HANDBOOK.md", "docs/user-guide/index.html",
+    "webui/config/data-qa-instructions.md", "webui/server/runtime/production-hooks.ts",
+    "scripts/upgrade/migrate-implicit-sensitive-prefix.mjs"]) assert.ok(list.split("\n").includes(path));
+  for (const script of ["scripts/release/build-customer-amd64-image.sh",
+    "scripts/gates/build-k8s-delivery-package.sh", "scripts/gates/verify-k8s-package.sh"]) assert.match(read(script), /image_purity\.py"? --(image|archive)/);
 });

@@ -38,7 +38,7 @@ exec /usr/bin/tini: exec format error
 
 **2026-08-27 事故链**：K8s 出包时直接复用 `inbox/customer-amd64-offline-package/image/*.tar`（2026-08-04 产物），**未重跑 G2 ELF 门禁**，导致坏包进 GitHub Release。
 
-**铁律**：任何出包路径（含「复用旧 tar」）都必须**当场重跑 G1–G4 + G4b + G8**；未通过则禁止复用、禁止 `docker save`、禁止更新 Release、禁止发给客户。构建失败（含 Docker Hub 超时）→ **不得**回退到旧坏包凑交付。
+**铁律**：任何出包路径（含「复用旧 tar」）都必须**当场重跑 G1–G5（含 G4b–d） + G8**；未通过则禁止复用、禁止交付导出（G5 内部临时扫描除外）、禁止更新 Release、禁止发给客户。构建失败（含 Docker Hub 超时）→ **不得**回退到旧坏包凑交付。
 
 ### 20260902 K8s 升级契约事故
 
@@ -54,7 +54,7 @@ exec /usr/bin/tini: exec format error
 
 ## 强制流程（缺一步不得出包）
 
-推荐一键入口（含 G1–G4 + G4b）：
+推荐一键入口（G1–G5，含 G4b–d）：
 
 ```bash
 bash scripts/release/build-customer-amd64-image.sh
@@ -72,12 +72,13 @@ bash scripts/release/build-customer-amd64-image.sh
 | G4b | KTX Python runtime 离线预装 | 见下方 G4b 命令 | runtime python 存在，且 `--network=none` 下 `ktx --version` 成功 |
 | G4c | Lucy 产品版本 | `docker run --rm --platform linux/amd64 --entrypoint printenv <tag> LUCY_VERSION` | 等于根 `VERSION`，且 tag 产品段一致 |
 | G4d | 源提交标识 | `docker run --rm --platform linux/amd64 --entrypoint cat <tag> /app/BUILD_REVISION` | 等于 `git rev-parse HEAD`；工作区不干净时为 `<sha>-dirty`。`printenv LUCY_GIT_SHA` 必须为空 |
-| G5 | 仓库冒烟 | `npm run smoke:p0:docker` | 全绿（推荐） |
+| G5 | 镜像内容纯净度（硬门禁） | [逐层检查及复核命令](lucy-customer-image-delivery-sop.md#运行内容边界与-g5) | 构建及归档两次 PASS，身份一致，违规与缺失均为零 |
+| G5b | 仓库冒烟 | `npm run smoke:p0:docker` | 全绿（推荐） |
 | G6 | 配置包冒烟 | `npm run smoke:p0:headless-config -- --root customer-config.example --require-secret-files` | 8/8 PASS |
-| G7 | 导出后复核 | `docker load -i <tar>` 后重跑 G1–G4 + **G4b/G4c/G4d** + **G8** | tar 内镜像与本地 tag 一致 |
+| G7 | 导出后复核 | `docker load -i <tar>` 后重跑 G1–G4 + **G4b/G4c/G4d/G5** + **G8** | tar 内镜像与本地 tag 一致 |
 | G8 | K8s 升级契约（**仅镜像**） | `bash scripts/gates/g8-image-k8s-contract-gate.sh <tag>` | UID 10001；空 volume 自动 `.git`；runtime 在 `/home/lucy/.ktx` |
 
-**G2–G4d + G8 为交付硬门禁**。缺 G4b 的镜像在客户内网执行查询时会尝试下载 `uv`，表现为 `ktx could not download uv`；缺 G4c 会让 image tag、版本信息页与 health 的产品版本不一致。缺 G4d 时版本信息页看不到这次构建的提交，无法和 `main` 的提交对齐。缺 G8 的镜像/Chart 组合会导致 K8s 原地升级失败。
+**G2–G5 + G8 为交付硬门禁**。缺 G4b 的镜像在客户内网执行查询时会尝试下载 `uv`，表现为 `ktx could not download uv`；缺 G4c 会让 image tag、版本信息页与 health 的产品版本不一致。缺 G4d 时版本信息页看不到这次构建的提交，无法和 `main` 的提交对齐。缺 G8 的镜像/Chart 组合会导致 K8s 原地升级失败。
 
 ### G4b 命令（出包必跑）
 
@@ -148,7 +149,7 @@ docker save -o release/project-lucy-customer-amd64-0.17.0-20260902-b262798-image
   project-lucy:customer-amd64-0.17.0-20260902-b262798
 shasum -a 256 release/project-lucy-customer-amd64-0.17.0-20260902-b262798-image.tar \
   | tee release/project-lucy-customer-amd64-0.17.0-20260902-b262798-image.tar.sha256
-# G7：再 load 到本地后重跑 assert + docker run smoke + G4b
+# G7：再 load 到本地后重跑 assert + docker run smoke + G4b + G5
 bash scripts/release/assert-image-elf-arch.sh project-lucy:customer-amd64-0.17.0-20260902-b262798 amd64
 docker run --rm --platform linux/amd64 --entrypoint /bin/sh \
   project-lucy:customer-amd64-0.17.0-20260902-b262798 -c 'echo ok'
@@ -196,7 +197,7 @@ docker run --rm --network=none --platform linux/amd64 \
 
 | 构建机 | 做法 |
 |---|---|
-| amd64 native（强烈推荐） | `bash scripts/release/build-customer-amd64-image.sh`，或 GHA `customer-amd64-native` job（lucy-release.yml，原生 amd64 runner 构建 + 全套 G1–G4b/G8 门禁） |
+| amd64 native（强烈推荐） | `bash scripts/release/build-customer-amd64-image.sh`，或 GHA `customer-amd64-native` job（lucy-release.yml，原生 amd64 runner 构建 + 全套 G1–G5/G8 门禁） |
 | Apple Silicon (arm64) | **可以构建待测镜像**（历史客户包即由此交叉构建，amd64 上原生运行）。必须 `--platform linux/amd64` 且 `TARGETPLATFORM` / `TARGETARCH` 为 amd64；本机放行看构建成功 + G1 + G2。`docker run ktx` 的 G4/G4b/G8 在 QEMU 下可能 `signal 11`（2026-09-27：glibc `uv` 已用 musl 静态包避开；`ktx` 模块图仍可能段错误），不能据此作废镜像。客户包的 G4/G4b 在 amd64 原生环境判定。详见 [`customer-k8s-test-package-principles.md`](customer-k8s-test-package-principles.md) |
 
 构建后恢复 demo builder：`docker buildx use default`。
@@ -217,4 +218,4 @@ docker run --rm --network=none --platform linux/amd64 \
 
 ## 发布流水线口径（T14）
 
-CI 中候选镜像由 `customer-amd64-native` 原生 amd64 **一次**构建并推送为 `candidate-amd64-…`；客户发布 tag 只能在 `customer-release-readiness` 通过后由 `release-package` **promote 同一 digest** 产生，门禁后不得重建。客户镜像始终是 linux/amd64 单架构；G1–G4（含 ELF 架构）、G4b、G8 不因接入 E2E 门禁而减少。本机 Mac 构建仍遵守"禁止 `docker buildx create --use`"。
+CI 中候选镜像由 `customer-amd64-native` 原生 amd64 **一次**构建并推送为 `candidate-amd64-…`；客户发布 tag 只能在 `customer-release-readiness` 通过后由 `release-package` **promote 同一 digest** 产生，门禁后不得重建。客户镜像始终是 linux/amd64 单架构；G1–G5（含 ELF 架构、离线运行时与纯净度）、G8 不因接入 E2E 门禁而减少。本机 Mac 构建仍遵守"禁止 `docker buildx create --use`"。

@@ -16,6 +16,24 @@
 
 **同批只构建一次。** 指定一位操作人，先在交付台账占用修订号，核对两处远端 tag 与 Release、已有镜像和本地目录。其他同事按外层 SHA256、镜像摘要复核和使用该份制品。不同时间独立重建可能受系统软件源、工具版本、时间戳影响，不能用相同 Git SHA 或 tag 替代制品相等证明。已由 [CI](../../.github/workflows/lucy-release.yml) 验证的 digest 按[版本发布工作流](lucy-release-train-workflow.md)原样提升。不得再本地构建并沿用那份 CI 证据。
 
+## 运行内容边界与 G5
+
+只交付启动、服务、运维、升级必需的代码、依赖、客户模板和帮助资源。安装说明、Chart 和交付校验文件由外层包承载。运行目录禁止整仓复制。禁止靠后续层删除、在容器里手工清理或只抽查 docs 来放行。
+
+1. 维护者按锁文件安装 WebUI 依赖后，从仓库根运行 `node scripts/release/runtime-files.mjs`。入口、进程、动态导入、帮助或模板变化时用 `--write` 生成[逐文件清单](../../scripts/release/runtime-files.txt)，逐项审查差异再连同源码提交。新增运行路径须说明用途并补验证。出包人不得临时扩表。
+2. Dockerfile 的 build 阶段构建前端并移除开发依赖。runtime 从公共基础层开始，独立复制 supervisor、KTX、离线 Python、生产依赖、编译资源和清单内文件。模板映射到 /app/project-template。保留 tsx、服务端导入的共享模块、数据问答指引、系统手册和用户指南。测试注入和夹具在开发源码中解析，交付包使用只保留正常行为的模块映射。需注入故障的 UAT 在隔离源码环境执行。
+3. [G5](../../scripts/gates/image_purity.py) 对 Docker save 单镜像归档逐层核验 config、diff ID 和路径，处理 whiteout，再核最终必需文件。清单输入比对内容摘要。动态文件限构建标识、前端产物和锁文件生产依赖。第三方包内部文件以依赖包为边界，系统目录检查已知研发路径。G5 不代替依赖审计、敏感信息检查、G4d 和实际运行验收。无法解析、缺清单或发现违规即停。
+4. build 生成 `build/g5.json`，含镜像身份、每层大小、应用文件清单、违规和缺失项。package 对实际导出的 tar 重扫，生成 `<外层包>.g5.json`。verify 复算包内镜像 tar 摘要并比对报告及交付清单。报告仅内部留存，禁止随客户资产上传。复用同样重扫。历史包缺 G5 时不得手填 PASS 绕过。
+
+独立复核已授权的本地镜像或已导出的镜像 tar 时，在对应提交运行以下命令。第一条仅临时导出扫描，结束自动清除临时 tar。
+
+```bash
+python3 -B scripts/gates/image_purity.py --image "$IMAGE" --report inbox/g5-local.json
+python3 -B scripts/gates/image_purity.py --archive "$IMAGE_TAR" --report inbox/g5-archive.json
+# 对获准运行的本地镜像执行断网冒烟。项目使用 tmpfs，不发布端口，结束自动 down。
+bash scripts/gates/image-runtime-smoke.sh "$IMAGE"
+```
+
 ## 1. 计划与预检
 
 仅在已确认的目标检出目录操作，先核实来源和远端可追溯性，不自动拉取或推送。使用干净隔离检出，禁止夹带忽略文件、私钥、凭据或同事 WIP。命令示例使用 Bash，变量由操作者明确提供，不能将历史示例当本次授权。
@@ -41,7 +59,7 @@ npm run delivery -- build "$VERSION" "$FULL_SHA" "$REV" --confirm "build:$FULL_S
 ```
 
 - 调用[原构建脚本](../../scripts/release/build-customer-amd64-image.sh)，指定 `BUILDER=lucy-amd64`、linux/amd64、镜像名、日期与捆绑 KTX。已占用 tag 或输出目录即停。核实上下文和实际 builder，回退 default 的跑次作废。旧脚本收尾会切回 default，隔离构建机勿与其他构建共享会话。禁止 `docker buildx create --use` 及 `FROM --platform=$BUILDPLATFORM`。
-- 输出根目录为 `inbox/delivery/<修订号>/`。`plan.json`、`image.log`、`image.json`、`gates.json` 仅供内部核验。根据本轮真实证据逐项填写 gates.json 的 evidence，例如 `"G2": "PASS evidence/G2-elf.log"`。仅填写已有成功回执的项，保留原始日志。工具检查必填项、引用格式、源码及镜像绑定，证据内容和审批由复核人独立核对。G5 推荐执行，未跑须说明。
+- 输出根目录为 `inbox/delivery/<修订号>/`。`plan.json`、`image.log`、`image.json`、`gates.json` 仅供内部核验。根据本轮真实证据逐项填写 gates.json 的 evidence，例如 `"G2": "PASS evidence/G2-elf.log"`。仅填写已有成功回执的项，保留原始日志。工具检查必填项、引用格式、源码及镜像绑定，证据内容和审批由复核人独立核对。G5 必须通过并核实机器回执。G5b 保留原仓库冒烟，未跑须说明，CI 仍按工作流执行。
 - 所有必需门禁均通过，且封包获准后才执行下一段。QEMU signal 11 或缺原生执行证据时按[原生补证原则](customer-k8s-test-package-principles.md)记录并停止，不能把失败标为成功；统一入口不接受 skip 参数。不可借旧包或以手工伪造回执续跑。
 
 ```bash

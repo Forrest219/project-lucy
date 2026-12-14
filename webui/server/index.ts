@@ -193,8 +193,8 @@ import {
 } from "./proxy/acl.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
-import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
-import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
+import { registerAuditTestFaultRoutes } from "#lucy-hook/admin/routes/audit-test-faults";
+import { registerAuditTestReconcileRoutes } from "#lucy-hook/admin/routes/audit-test-reconcile";
 import { configureReconciliationPorts } from "./admin/reconciliation.js";
 import {
   createProductionAuditCoveragePort,
@@ -236,7 +236,7 @@ import {
   opsStepReasonFromError
 } from "./runtime/ops-step-journal.js";
 import { registerOpsStepRoutes } from "./admin/ops-steps.js";
-import { opsStepUatBusyError, registerOpsStepUatRoutes } from "./admin/ops-step-uat.js";
+import { opsStepUatBusyError, registerOpsStepUatRoutes } from "#lucy-hook/admin/ops-step-uat";
 import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
 
 async function settleExecutionRuntime(
@@ -4786,7 +4786,7 @@ async function startColdControlPlane(options: {
   // REQ-0260 缺陷 B：宽角色 preview 的 source map 全量构建在监听前预热，
   // 避免首个 /admin/roles 预览吃冷盘（AWL-08：2.6s → 门禁 2s 内）。
   await warmPreviewSourceMap();
-  const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
+  const { registerIorUatFixtures } = await import("#lucy-hook/proxy/ior-uat-fixtures");
   registerIorUatFixtures();
   await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();

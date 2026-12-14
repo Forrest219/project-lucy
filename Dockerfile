@@ -12,7 +12,7 @@
 # cross-builds label the image as amd64 while installing arm64 ELFs (or the
 # reverse) — confirmed on customer-amd64 offline packages. Cross-arch builds
 # rely on QEMU/buildx; arm64 hosts may build customer amd64 packages this way
-# provided G1-G4 gates pass (esp. the ELF arch gate). See the customer amd64
+# provided G1-G5 gates pass (esp. the ELF arch gate). See the customer amd64
 # offline delivery spec v0.3+.
 # Plain docker build / compose do not always inject TARGETPLATFORM — callers
 # must pass it (compose files and demo/rebuild scripts do).
@@ -53,7 +53,7 @@ RUN set -eux; \
   CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -buildid=' -o /out/lucy-supervisor .; \
   ldd /out/lucy-supervisor 2>&1 | grep -q "not a dynamic executable"
 
-FROM --platform=$TARGETPLATFORM ${LUCY_BASE_REGISTRY}/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM --platform=$TARGETPLATFORM ${LUCY_BASE_REGISTRY}/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runtime-base
 
 ARG KTX_VERSION=0.16.0
 # Lucy product version (customer-facing). Independent of bundled KTX.
@@ -93,6 +93,7 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
+FROM runtime-base AS build
 # python3/make/g++ : fallback compile for native addons (better-sqlite3 via node-gyp)
 # when prebuild-install cannot reach GitHub release assets (restricted networks).
 COPY scripts/runtime/docker-build-mirrors.sh /tmp/docker-build-mirrors.sh
@@ -158,32 +159,48 @@ COPY webui/package.json webui/package-lock.json ./webui/
 # Keep --include=optional so vite build finds the platform oxide package.
 RUN sh /tmp/docker-build-mirrors.sh npm --prefix /app/webui ci --include=dev --include=optional
 
-COPY . .
-
-# Default runtime seed must be customer-safe only (customer-config.example).
-# Never copy repo-root semantic-layer / wiki / skills / webui/config — those may
-# contain internal test DBs and private ACL. Demo stacks override
-# LUCY_TEMPLATE_ROOT to examples/*/project-template instead.
-# Bake product version into the WebUI bundle (sidebar) and keep ENV for /api/health.
-# Stamp the source commit before the bundle build so the sidebar and /api/health
-# read the same identity. The stamp is a file, not an environment variable.
-# Declared here, after the install layers, so a new commit does not rebuild apt,
-# npm, or the KTX runtime. Do not copy these into ENV.
+# Only build inputs, never the repository root. No build layer is inherited by runtime.
+COPY VERSION ./
+COPY scripts/release/lucy-build-revision.mjs scripts/release/runtime-files.txt scripts/release/runtime_files.py scripts/release/webui-runtime.json ./scripts/release/
+COPY scripts/runtime/ ./scripts/runtime/
+COPY scripts/concepts/ ./scripts/concepts/
+COPY scripts/eval/ ./scripts/eval/
+COPY scripts/upgrade/migrate-implicit-sensitive-prefix.mjs ./scripts/upgrade/
+COPY customer-config.example/ ./customer-config.example/
+COPY docs/SYSTEM_HANDBOOK.md ./docs/
+COPY docs/user-guide/ ./docs/user-guide/
+COPY webui/index.html webui/vite.config.ts webui/tsconfig.json ./webui/
+COPY webui/scripts/precompress-assets.mts ./webui/scripts/
+COPY webui/src/ ./webui/src/
+COPY webui/server/ ./webui/server/
+COPY webui/shared/ ./webui/shared/
+COPY webui/config/ ./webui/config/
 ARG LUCY_GIT_SHA=
 ARG LUCY_GIT_DIRTY=
-RUN rm -f /tmp/docker-build-mirrors.sh \
-  && node scripts/release/lucy-build-revision.mjs \
+RUN node scripts/release/lucy-build-revision.mjs \
   && cd webui \
   && LUCY_VERSION="${LUCY_VERSION}" VITE_LUCY_VERSION="${LUCY_VERSION}" npm run build \
+  && npm prune --omit=dev --offline --no-audit --no-fund \
+  && test -x node_modules/.bin/tsx \
   && cd /app \
-  && mkdir -p /app/project-template/webui /app/project-template/semantic-layer /app/project-template/skills /app/project-template/wiki \
-  && cp customer-config.example/ktx.yaml /app/project-template/ktx.yaml \
-  && cp -R customer-config.example/config/semantic-layer/. /app/project-template/semantic-layer/ \
-  && cp -R customer-config.example/config/wiki/. /app/project-template/wiki/ \
-  && cp -R customer-config.example/webui/config /app/project-template/webui/config \
-  && touch /app/project-template/skills/.gitkeep \
-  && mkdir -p /data/lucy \
-  && chown -R lucy:lucy /app /data/lucy /home/lucy
+  && python3 -B scripts/release/runtime_files.py \
+  && cp BUILD_REVISION /out/app/ \
+  && mv webui/dist /out/app/webui/
+
+FROM runtime-base AS runtime
+RUN --mount=type=bind,source=scripts/runtime/docker-build-mirrors.sh,target=/tmp/docker-build-mirrors.sh \
+    sh /tmp/docker-build-mirrors.sh apt-install bash ca-certificates curl git tini python3 \
+  && groupadd -g 10001 lucy \
+  && useradd -u 10001 -g 10001 -m -d /home/lucy -s /bin/bash lucy \
+  && install -d -o lucy -g lucy /data/lucy /app
+COPY --from=lucy-supervisor-build /out/lucy-supervisor /usr/local/bin/lucy-supervisor
+COPY --from=build /usr/local/lib/node_modules/@kaelio/ /usr/local/lib/node_modules/@kaelio/
+RUN cd /usr/local/lib/node_modules/@kaelio/ktx \
+  && ln -s "$PWD/$(node -p 'require("./package.json").bin.ktx')" /usr/local/bin/ktx \
+  && test -x /usr/local/bin/ktx
+COPY --from=build --chown=10001:10001 /home/lucy/.ktx/runtime/ /home/lucy/.ktx/runtime/
+COPY --from=build --chown=10001:10001 /home/lucy/.local/share/uv/ /home/lucy/.local/share/uv/
+COPY --from=build --chown=10001:10001 /out/app/ /app/
 
 ENV HOME=/home/lucy
 

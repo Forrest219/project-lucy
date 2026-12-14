@@ -18,7 +18,7 @@ CHART = Path("deploy/k8s/helm/lucy")
 BUILDER = "lucy-amd64"
 PLATFORM = "linux/amd64"
 MAX_SIZE = 2 ** 31
-GATES = ("G0", "G1", "G2", "G3", "G4", "G4b", "G4c", "G4d", "G6", "G8", "H1", "H3", "H4")
+GATES = ("G0", "G1", "G2", "G3", "G4", "G4b", "G4c", "G4d", "G5", "G6", "G8", "H1", "H3", "H4")
 DIGEST = r"sha256:[a-f0-9]{64}"
 
 
@@ -114,6 +114,15 @@ def image_id(tag):
     return info["Id"]
 
 
+def purity(path, docker_id):
+    report = read(path)
+    require(report["gate"] == "G5" and report["result"] == "PASS" and
+            report["violations"] == report["missing"] == [] and
+            docker_id in [report["image"][k] for k in ("configId", "indexDigest", "platformManifestDigest")],
+            "G5 failed or wrong image")
+    return sha(path)
+
+
 def build(p, out):
     require(PLATFORM in output("docker", "buildx", "inspect", BUILDER), "builder lacks linux/amd64")
     require(not output("docker", "image", "ls", "--quiet", "--no-trunc", p["image"]),
@@ -122,6 +131,7 @@ def build(p, out):
     write(out / "plan.json", p)
     run_gate(out, "image", ["bash", "scripts/release/build-customer-amd64-image.sh"], p)
     receipt = {"plan": p, "dockerId": image_id(p["image"]), "logSha256": sha(out / "image.log")}
+    receipt["g5Sha256"] = purity(out / "build/g5.json", receipt["dockerId"])
     write(out / "image.json", receipt)
     write(out / "gates.json", {"commit": p["commit"], "dockerId": receipt["dockerId"],
                                "evidence": {g: "" for g in GATES}})
@@ -135,6 +145,7 @@ def load_receipt(p, source):
     require(source.name == original["revision"] and sha(source / "image.log") == r["logSha256"],
             "image receipt mismatch")
     require(re.fullmatch(DIGEST, r["dockerId"]), "missing image identity")
+    require(purity(source / "build/g5.json", r["dockerId"]) == r["g5Sha256"], "G5 report changed")
     gates = read(source / "gates.json")
     require(gates["commit"] == p["commit"] and gates["dockerId"] == r["dockerId"], "wrong gate identity")
     for gate in GATES:
@@ -205,10 +216,27 @@ def verify(p, out, r):
     require(report["package"] == archive.name and report["localGate"] == "PASS" and
             report["productionReady"] is False and report["packageSha256"] == artifacts[archive.name]["sha256"],
             "invalid archive verification")
-    with tarfile.open(archive) as tar:
-        member = tar.getmember(archive.name[:-7] + "/BUILD-INFO.json")
-        require(member.isfile() and member.size < 1024 * 1024, "invalid BUILD-INFO")
-        info = json.load(tar.extractfile(member))
+    g5 = Path(str(archive) + ".g5.json")
+    report_hash = purity(g5, r["dockerId"])
+    audit = read(g5)
+    # Bind the scan to the actual nested archive, including repackaging and offline verify.
+    base = archive.name[:-7]
+    info = None
+    checked = False
+    with tarfile.open(archive, "r|gz", bufsize=1024 * 1024) as tar:
+        for member in tar:
+            if member.name == base + "/BUILD-INFO.json":
+                require(info is None and member.isfile() and member.size < 1024 * 1024, "invalid BUILD-INFO")
+                info = json.load(tar.extractfile(member))
+            if member.name.startswith(base + "/image/") and member.name.endswith(".tar"):
+                require(not checked and member.isfile(), "ambiguous image")
+                h = hashlib.sha256()
+                stream = tar.extractfile(member)
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    h.update(block)
+                require(h.hexdigest() == audit["archiveSha256"], "G5 archive mismatch")
+                checked = True
+    require(info and checked, "missing image or BUILD-INFO")
     require(info["git"] == report["git"] and info["git"]["commit"] == p["commit"] and
             info["git"]["dirty"] is False, "source mismatch")
     require(info["chart"] == report["chart"] == dict(version=p["chartVersion"], appVersion=p["version"])
@@ -221,7 +249,8 @@ def verify(p, out, r):
     ids = [image[k] for k in ("configId", "platformManifestDigest", "indexDigest")]
     require(re.fullmatch(DIGEST, ids[0]) and all(d is None or re.fullmatch(DIGEST, d) for d in ids)
             and r["dockerId"] in ids, "package digest mismatch")
-    return dict(plan=dict(p, image=tag), assets=artifacts, image=image, imageRevision=r["plan"]["revision"],
+    require(audit["image"]["configId"] == ids[0], "G5 config mismatch")
+    return dict(plan=dict(p, image=tag), g5Sha256=report_hash, assets=artifacts, image=image, imageRevision=r["plan"]["revision"],
                 dockerId=r["dockerId"], gateRecordSha256=sha(out.parent / r["plan"]["revision"] / "gates.json"),
                 verificationSha256=sha(Path(str(archive)+".verification.json")))
 

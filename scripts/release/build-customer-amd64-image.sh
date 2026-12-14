@@ -187,6 +187,8 @@ img_revision_env="$(docker run --rm --platform linux/amd64 --entrypoint printenv
 }
 echo "  ok source revision"
 
+python3 -B scripts/gates/image_purity.py --image "$IMAGE" --report "${BUILD_DIR}/g5.json"
+
 echo "[build-customer-amd64] gate G8 image K8s contract (image-only, no Helm)"
 bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE}"
 

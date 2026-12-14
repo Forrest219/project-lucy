@@ -24,14 +24,16 @@
 
 - [ ] G0 记录实际 builder 和 TARGETPLATFORM / TARGETARCH。G1 linux/amd64，G2 node 与 tini 的 ELF 均为 x86-64。
 - [ ] G3 入口可启动，G4 KTX 版本正确，G4b 内置 Python、断网 KTX、离线 Python 与 sl validate 可用。
-- [ ] G4c 产品版本，G4d BUILD_REVISION 全 SHA 且无 dirty。G5 仓库冒烟记录结论，G6 配置冒烟按清单通过。
+- [ ] G4c 产品版本，G4d BUILD_REVISION 全 SHA 且无 dirty。G5b 仓库冒烟记录结论，G6 配置冒烟按清单通过。
+- [ ] G5 核 `build/g5.json` 为 PASS，镜像 ID 对应，violations 与 missing 都为空。检查全层和最终视图，无 UAT、研发文档、测试代码、样例库、内部证据及未批准应用文件。
+- [ ] 对照前一版应用文件数、解压体积和各层大小，说明增量。检查冷启动、旧卷重启、帮助、MCP 合法和拒绝路径，故障注入路由不可用。
 - [ ] G8 UID 10001、空卷初始化、运行时路径。H1 `npm run gate:k8s-static`。H3/H4 在隔离 amd64 环境用 `npm run gate:k8s-kind-h3` 验旧 PVC 升级及回滚。绑定实际新旧镜像和匹配 Chart，设置 K8S_GATE_SKIP_BUILD=1、K8S_GATE_SKIP_H4=0，核实两版 config ID，保留 uid0 和 uid10001 的数据、权限及回滚证据。
 - [ ] 复核 image.json、image.log 与 gates.json。原生缺证据时停，禁止用跳过项补齐。复用镜像也须按构建清单重跑门禁并单独留证。
 - [ ] **确认封包授权**。检查 C01/C05 公共包无私密资料，公共包 C20 记 N/A。指定客户实例首次管理员须由供应方同次签发或复用密钥并验证 C20，已有管理员核验原状态且不重开认领。
 
 ## C. 归档验收与交付
 
-- [ ] package、verify 成功。K6 目录与外层 tar、最终升级入口回归通过。G7 在原生 amd64 对原归档执行 `bash scripts/gates/verify-k8s-package.sh --tar "$TAR" --outer-sha256 "$TAR.sha256"`，不得跳过。重载后按清单补齐 G1–G4d 和 G8，核对全部身份。
+- [ ] package、verify 成功。K6 目录与外层 tar、最终升级入口回归通过。G7 在原生 amd64 对原归档执行 `bash scripts/gates/verify-k8s-package.sh --tar "$TAR" --outer-sha256 "$TAR.sha256"`，不得跳过。核对内部 `*.g5.json` 与内层 tar 摘要，重载后按清单补齐 G1–G5 和 G8，核对全部身份。
 - [ ] 镜像内无 docs/qa 等过程文件，handbook 非空、user-guide 文件集与源码一致。外层包与独立 Helm 均小于 2147483648 字节。Chart 元数据、依赖、模板和配置与外层包一致，同参数渲染无差异。离线 pullPolicy 为 Never，digest 留空。
 - [ ] 两份 SHA256 与旁路、内部台账相符。每阶段更新台账并执行 `npm run lint:version`、`npm run lint:release-ledger`。未获上传授权停在此处。
 - [ ] **确认公开分发授权**。只上传外层包、独立 Helm、两份 .sha256、脱敏说明、差异和必填 values 清单。检查归档及短链均为 `--latest=false`。不覆盖、无私有附件，不自动创建产品 tag。

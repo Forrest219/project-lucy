@@ -66,7 +66,7 @@ done
 
 [[ -n "${IMAGE_TAG}" ]] || { echo "FAIL: --image-tag required" >&2; exit 1; }
 [[ -n "${OUTPUT}" ]] || { echo "FAIL: --output required" >&2; exit 1; }
-[[ ! -e "${OUTPUT}" && ! -e "${OUTPUT}.sha256" && ! -e "${OUTPUT}.verification.json" ]] || { echo 'FAIL: use a new delivery name; existing artifacts must not be overwritten' >&2; exit 1; }
+[[ ! -e "${OUTPUT}" && ! -e "${OUTPUT}.sha256" && ! -e "${OUTPUT}.verification.json" && ! -e "${OUTPUT}.g5.json" ]] || { echo 'FAIL: use a new delivery name; existing artifacts must not be overwritten' >&2; exit 1; }
 
 case "${DELIVERY_MODE}" in
   offline|registry) ;;
@@ -141,6 +141,7 @@ bash "${ROOT}/scripts/gates/helm-lucy-gate.sh"
 echo "[build-k8s-delivery] export image tar"
 TAR_NAME="$(echo "${IMAGE_TAG}" | tr '/:' '-').tar"
 docker save -o "${PKG_DIR}/image/${TAR_NAME}" "${IMAGE_TAG}"
+python3 -B "${ROOT}/scripts/gates/image_purity.py" --archive "${PKG_DIR}/image/${TAR_NAME}" --report "${OUTPUT}.g5.json"
 docker image inspect "${IMAGE_TAG}" > "${PKG_DIR}/image/image-inspect.json"
 python3 "${ROOT}/scripts/deploy/image_identity.py" --archive "${PKG_DIR}/image/${TAR_NAME}" > "${PKG_DIR}/image/image-identity.json"
 IMAGE_CONFIG_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["configId"])' "${PKG_DIR}/image/image-identity.json")"

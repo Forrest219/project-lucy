@@ -2,9 +2,9 @@
 
 ## 为何虚胖（20261202-r1）
 
-Dockerfile 对仓库根 `COPY . .`。未收紧时 `docs/qa` UAT 证据单独约 **680 MB** 进 `/app/docs`，外层离线包可涨到 **~2.05 GiB**，触发 GitHub Release 单文件 **&lt; 2 GiB**（2147483648）上限。
+历史 Dockerfile 对仓库根 `COPY . .`。未收紧时 `docs/qa` UAT 证据单独约 **680 MB** 进 `/app/docs`，外层离线包可涨到 **~2.05 GiB**，触发 GitHub Release 单文件 **&lt; 2 GiB**（2147483648）上限。
 
-瘦身手段：**`.dockerignore`**（优先），不是事后给客户「删一层」的补丁包。
+现行交付依照统一 SOP 的多阶段构建、runtime-files.txt 逐文件清单和 G5 硬门禁。构建及归档都要查所有层与最终视图。`.dockerignore` 只负责缩小构建上下文。
 
 ## `.dockerignore` 合同（客户运行时）
 

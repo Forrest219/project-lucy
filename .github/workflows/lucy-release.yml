@@ -93,6 +93,7 @@ jobs:
       - run: cp ktx.yaml.example ktx.yaml
       - run: npm ci
         working-directory: webui
+      - run: node scripts/release/runtime-files.mjs
       - run: npm run lint:terminology
         working-directory: webui
       - run: npm run lint:url-driven-input
@@ -425,7 +426,7 @@ jobs:
             echo "build_host=native-amd64-gha"
           } > release/image-identity.txt
           node scripts/gates/write-candidate-identity.mjs --image-digest "${DIGEST}" --ktx-version "${KTX_VERSION}" --out release/candidate-identity.json
-      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest
+      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G5/G8), results bound to the candidate digest
         env:
           IMAGE_REF: ${{ steps.build-push.outputs.ref }}
           DIGEST: ${{ steps.build-push.outputs.digest }}
@@ -469,6 +470,7 @@ jobs:
           gate lucy-build-revision bash -c 'test "$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d "[:space:]")" = "${GITHUB_SHA}"'
           # shellcheck disable=SC2016
           gate lucy-build-revision-not-env bash -c 'test -z "$(docker run --rm --network=none --platform linux/amd64 --entrypoint printenv "${IMAGE_REF}" LUCY_GIT_SHA 2>/dev/null || true)"'
+          gate g5-image-purity python3 -B scripts/gates/image_purity.py --image "${IMAGE_REF}" --report inbox/g5-candidate.json
           # G8: K8s contract gate
           gate g8-k8s-contract bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
           docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt
@@ -886,7 +888,7 @@ jobs:
             echo "platforms=linux/amd64"
             echo "promoted_from=${CANDIDATE_REF}"
           } > release/image-identity.txt
-      - name: Re-gate the promoted amd64 digest (G1/G2/G4b/G8)
+      - name: Re-gate the promoted amd64 digest (G1/G2/G4b/G5/G8)
         env:
           IMAGE_REF: ${{ steps.promote.outputs.ref }}
           KTX_VERSION: ${{ env.KTX_VERSION }}
@@ -908,6 +910,7 @@ jobs:
           IMAGE_REVISION="$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d '[:space:]')"
           test "${IMAGE_REVISION}" = "${GITHUB_SHA}"
           printf '%s\n' "${IMAGE_LUCY_VERSION}" > release/lucy-version.txt
+          python3 -B scripts/gates/image_purity.py --image "${IMAGE_REF}" --report inbox/g5-promoted.json
           bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
           docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

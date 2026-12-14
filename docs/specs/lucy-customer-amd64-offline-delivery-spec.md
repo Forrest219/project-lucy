@@ -7,12 +7,12 @@
 | 版本 | v0.3（2026-09-27：构建主机放宽——QEMU 路径受限允许；与 build checklist K1 对齐）<br>v0.2（2026-08-27：强制 G2–G4；作废坏包与盲复用） |
 | 撰写日期 | 2026-08-04 |
 | 适用范围 | 客户 IT 现场无公网 registry / 无 buildx，单机 x86_64 (AMD) 主机上的 Lucy 离线交付 |
-| 状态 | **形态已合规（2026-11-01 补「闭口层级」小节与「状态」行）。本条是发布取证层，尚未执行**——本批只做形态修复，不跑构建、不出包。门禁脚本在库（ELF 二进制门禁 `scripts/release/assert-image-elf-arch.sh`），每次客户出包按 §6 顺序跑 G1–G4。[盘点](../reviews/2026-11-01-spec-closure-inventory.md) |
+| 状态 | **形态已合规（2026-11-01 补「闭口层级」小节与「状态」行）。本条是发布取证层，尚未执行**——本批只做形态修复，不跑构建、不出包。门禁脚本在库（ELF 二进制门禁 `scripts/release/assert-image-elf-arch.sh`），每次客户出包按 §6 顺序跑 G1–G5。[盘点](../reviews/2026-11-01-spec-closure-inventory.md) |
 
 ## 闭口层级
 
 - 层级：发布取证
-- 本条承诺：客户 amd64 离线交付包在目标拓扑（客户 IT 现场 x86_64 主机）上按 G1–G4 硬门禁顺序通过，且镜像的元数据架构与 ELF 二进制架构一致。
+- 本条承诺：客户 amd64 离线交付包在目标拓扑（客户 IT 现场 x86_64 主机）上按 G1–G5 硬门禁顺序通过，且镜像的元数据架构与 ELF 二进制架构一致。
 - 本条出口：本 Spec §6「验收 Gate（出包前必跑）」的完整序列——① 用显式 `--builder lucy-amd64` 构建 linux/amd64 镜像；② 元数据架构断言；②b **ELF 二进制门禁**（不得以元数据代替）；③ 导出 image tar；④ 仓库级冒烟；⑤ 客户配置包冒烟；⑥ 装机验证（docker load ＋ compose up ＋ `/api/health`）。
 - 不在本条出口：各模块自己的功能合同（客户镜像／Helm／部署／问数的功能承诺仍归各自 Spec）；本条没跑到的分支、失败关闭、并发与权限边角。
 - 上线关系：本条通过不表示各模块无问题
@@ -56,7 +56,7 @@
 
 ### 2.2 单架构构建命令
 
-构建**推荐**在 amd64 native 上完成（更快、规避 QEMU 下 npm ci / ktx install 的兼容风险）。Apple Silicon (arm64) 主机可用 `lucy-amd64` builder + QEMU 跨架构构建出客户包，但**必须**完整通过 G1–G4 硬门禁（不得以元数据代替 ELF 校验），且构建后须恢复 default builder（见下文 `--use` 禁令）。此口径与 [`customer-amd64-image-build-checklist.md`](../runbooks/customer-amd64-image-build-checklist.md) K1 一致。
+构建**推荐**在 amd64 native 上完成（更快、规避 QEMU 下 npm ci / ktx install 的兼容风险）。Apple Silicon (arm64) 主机可用 `lucy-amd64` builder + QEMU 跨架构构建出客户包，但**必须**完整通过 G1–G5 硬门禁（不得以元数据代替 ELF 校验），且构建后须恢复 default builder（见下文 `--use` 禁令）。此口径与 [`customer-amd64-image-build-checklist.md`](../runbooks/customer-amd64-image-build-checklist.md) K1 一致。
 
 ```bash
 # 一次性创建 buildx builder。禁止加 --use：
@@ -84,16 +84,17 @@ docker buildx build \
 docker buildx use default
 ```
 
-构建完后做**六层校验**（G1–G4 为交付硬门禁，缺一则禁止 `docker save` / 禁止出包）：
+构建完后按以下清单校验（G1–G5 为交付硬门禁，G5 允许内部临时导出扫描，缺一则禁止交付）：
 
 1. **元数据架构校验（G1）**：`docker image inspect project-lucy:customer-amd64-0.17.0-20260902-b262798 --format '{{.Os}}/{{.Architecture}}'` 必须输出 `linux/amd64`。
 2. **ELF 二进制门禁（G2，必做）**：`bash scripts/release/assert-image-elf-arch.sh project-lucy:customer-amd64-0.17.0-20260902-b262798 amd64` 必须通过；检查 **`/usr/local/bin/node` 与 `/usr/bin/tini`**。仅检查 metadata **不够**——历史上出现过「元数据 amd64、ELF 实为 aarch64」，客户报 `exec /usr/bin/tini: exec format error`。
 3. **运行时 smoke（G3，必做）**：`docker run --rm --platform linux/amd64 --entrypoint /bin/sh project-lucy:customer-amd64-0.17.0-20260902-b262798 -c 'echo ok'` 必须 exit 0。
 4. **KTX 版本（G4）**：`docker run --rm --platform linux/amd64 --entrypoint ktx project-lucy:customer-amd64-0.17.0-20260902-b262798 --version` 含 `@kaelio/ktx 0.16.0`。
-5. **冒烟**：`npm run smoke:p0:docker` 必须全绿。
-6. **客户配置包冒烟**：`npm run smoke:p0:headless-config -- --root customer-config.example --require-secret-files` 必须全绿。
+5. **G5 镜像内容纯净度**。按[统一 SOP](../runbooks/lucy-customer-image-delivery-sop.md#运行内容边界与-g5)核对运行文件白名单、历史层及最终视图。构建与封包都必须通过。
+6. **G5b 冒烟**：`npm run smoke:p0:docker` 必须全绿。
+7. **客户配置包冒烟**：`npm run smoke:p0:headless-config -- --root customer-config.example --require-secret-files` 必须全绿。
 
-推荐一键入口：`bash scripts/release/build-customer-amd64-image.sh`（含 G1–G4）。完整清单见 [`docs/runbooks/customer-amd64-image-build-checklist.md`](../runbooks/customer-amd64-image-build-checklist.md)。
+推荐一键入口：`bash scripts/release/build-customer-amd64-image.sh`（含 G1–G5）。完整清单见 [`docs/runbooks/customer-amd64-image-build-checklist.md`](../runbooks/customer-amd64-image-build-checklist.md)。
 
 > **作废声明**：2026-08-04 前后基于 `FROM --platform=$BUILDPLATFORM` 打出的历史 `project-lucy:customer-amd64-0.16.0` / `inbox/customer-amd64-offline-package` **不得交付客户**；GitHub Release `lucy-k8s-integration-20260827-v1` 亦因同因作废，须按本规格重建并通过 G2–G4c 后再交付。
 
