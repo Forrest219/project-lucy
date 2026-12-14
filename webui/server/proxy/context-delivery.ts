@@ -262,3 +262,39 @@ export function buildBusinessContextBlock(
     deliveredRefs: attempt.map((item) => item.ref)
   };
 }
+
+// ─── 会话能力捕获（lucy/contextBlocks）────────────────────────────────
+// 客户端 initialize 显式声明 `capabilities.experimental["lucy/contextBlocks"] =
+// { version: 1 }` 后，该会话的响应才允许携带分块附带内容（Spec §客户端兼容边界）。
+// 键＝代理回给客户端的会话标识；重连重新判定。
+
+const SESSION_CONTEXT_TTL_MS = 30 * 60 * 1000;
+const sessionContextBlocks = new Map<string, { version: number; lastSeen: number }>();
+
+function purgeExpiredSessionContexts(now = Date.now()): void {
+  for (const [key, value] of sessionContextBlocks.entries()) {
+    if (now - value.lastSeen > SESSION_CONTEXT_TTL_MS) sessionContextBlocks.delete(key);
+  }
+}
+
+export function setSessionContextBlocks(sessionId: string, version: number): void {
+  if (!sessionId) return;
+  purgeExpiredSessionContexts();
+  sessionContextBlocks.set(sessionId, { version, lastSeen: Date.now() });
+}
+
+export function getSessionContextBlocks(sessionId: string | undefined): number | undefined {
+  if (!sessionId) return undefined;
+  purgeExpiredSessionContexts();
+  return sessionContextBlocks.get(sessionId)?.version;
+}
+
+/** initialize capabilities → 分块能力版本（仅认 v1；显式拒绝/未知版本/缺失一律 undefined）。 */
+export function contextBlocksVersionFromCapabilities(capabilities: unknown): number | undefined {
+  const record = (capabilities ?? {}) as Record<string, unknown>;
+  const experimental = record.experimental as Record<string, unknown> | undefined;
+  const declared = experimental?.["lucy/contextBlocks"] as Record<string, unknown> | undefined;
+  if (!declared || typeof declared !== "object") return undefined;
+  const version = typeof declared.version === "number" ? declared.version : Number(declared.version);
+  return version === 1 ? 1 : undefined;
+}
