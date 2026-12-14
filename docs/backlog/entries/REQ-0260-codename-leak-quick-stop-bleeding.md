@@ -7,7 +7,7 @@
 | 类型 | 修复与治理止血 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与抢救；不入 0.40 五道闸历史分母） |
 | 阶段 | S1 |
-| 目标版本 | v0.42.0 |
+| 目标版本 | v0.43.0 |
 | 关联制品 | [Spec](../../specs/lucy-20261212-codename-stop-bleeding-spec.md) · [Plan](../../plans/lucy-20261212-codename-stop-bleeding-plan.md) · 联动 [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md) · [REQ-0254](REQ-0254-lucy-connect-skill-onboarding.md) |
 | 授权边界 | 2026-12-12 委托人批准去代号建议并指定快速止血与抢救项挂 `v0.42.0`，授权起草与优化 Spec 套件；本次仅完成文档起草，终稿未确权，未获运行代码开发授权，未执行 UAT |
 

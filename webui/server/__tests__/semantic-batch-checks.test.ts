@@ -213,6 +213,8 @@ joins:
       projectRoot,
       index,
       identity: IDENTITY,
+      // Exercise a blocked probe deterministically, independent of local Postgres.
+      queryBindDeps: { readLiveTables: async () => { throw new Error("probe unavailable"); } },
       validateSourceImpl: okValidate
     });
     expect(result.layers.executionEvidence.status).toBe("blocked_evidence");

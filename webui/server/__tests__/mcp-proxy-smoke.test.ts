@@ -355,6 +355,88 @@ afterEach(async () => {
 });
 
 describe("MCP proxy smoke", () => {
+  it("HWS-07 holds HTTP before admission and applies current credentials exactly once", async () => {
+    let hits = 0;
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      hits++;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: "held", result: { content: [{ type: "text", text: "ok" }] } }));
+    });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { acquireMcpReloadWindow, mcpRpcInFlightCount } = await import("../runtime/mcp-process-work");
+    const { server, host } = buildProxy();
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
+    const call = (token: string) => fetch(url, {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ jsonrpc: "2.0", id: "held", method: "tools/call", params: {
+        name: "lucy_read_source", arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_orders" }
+      } })
+    });
+    const lease = acquireMcpReloadWindow("enable", Date.now() + 4000, true);
+    try {
+      const received = new Promise<void>(resolve => server.once("request", () => resolve()));
+      const pending = call(TOKEN);
+      await received;
+      expect(mcpRpcInFlightCount()).toBe(0);
+      expect(hits).toBe(0);
+      const replacement = "replacement-smoke-token";
+      await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"),
+        ACCESS_YAML.replace(tokenHash(TOKEN), tokenHash(replacement)));
+      lease.release();
+      expect((await pending).status).toBe(401);
+      expect(hits).toBe(0);
+      const second = acquireMcpReloadWindow("enable2", Date.now() + 4000, true);
+      try {
+        const arrived = new Promise<void>(resolve => server.once("request", () => resolve()));
+        const accepted = call(replacement);
+        await arrived;
+        second.release();
+        const response = await accepted;
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ result: { content: [{ text: "ok" }] } });
+        expect(hits).toBe(1);
+      } finally { second.release(); }
+    } finally {
+      lease.release();
+      await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
+    }
+  });
+
+  it("LTG-05 stops forwarding after five consecutive transport timeouts", async () => {
+    let hits = 0;
+    const upstream = createServer(req => { hits++; req.resume(); });
+    await new Promise<void>(resolve => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS = "100";
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>(resolve => server.listen(0, host, resolve));
+    try {
+      for (let i = 0; i < 6; i++) {
+        const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`, {
+          method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: `ltg-${i}`, method: "tools/call", params: {
+            name: "lucy_query", arguments: { connectionId: "mysql-aliyun", measures: ["superstore_orders.sales"],
+              dimensions: [{ field: "superstore_orders.region" }], limit: 10 }
+          } })
+        });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject(i < 5
+          ? { error: { data: { reason: "source_timeout" } } }
+          : { result: { isError: true, data: { reason: "source_circuit_open", retryable: true } } });
+      }
+      expect(hits).toBe(5);
+    } finally {
+      await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
+    }
+  });
+
   it("forwards an allowed tool call to KTX upstream and writes an audit row", async () => {
     const upstreamSeen: Array<{ authorization?: string; accept?: string; body: string }> = [];
     const upstream = createServer(async (req, res) => {

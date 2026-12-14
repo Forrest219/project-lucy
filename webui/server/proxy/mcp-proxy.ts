@@ -7,7 +7,7 @@ import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
-import { admitMcpProcessWork, mcpReloadAdmissionError, onMcpWorkSettled, trackMcpResponseCommit, trackMcpUpstreamWork } from "../runtime/mcp-process-work.js";
+import { waitForTableReload, admitMcpProcessWork, mcpReloadAdmissionError, onMcpWorkSettled, trackMcpResponseCommit, trackMcpUpstreamWork } from "../runtime/mcp-process-work.js";
 import {
   getMcpExecutionCapacity,
   getMcpMetaExecutionCapacity,
@@ -6971,6 +6971,7 @@ async function handlePostTraced(
   let guardConnectionIdForCircuit = "";
   // P0-4 —— 改写前完整口径快照＋门禁当拍 pin 证据（随请求携带，禁止响应期重读）。
   let argsBeforeRewrite: Record<string, unknown> | undefined;
+  let beforeSourceInference: Record<string, unknown> | undefined;
   let requestPinnedCaliber: RequestPinnedCaliberEvidence | undefined;
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
@@ -7089,6 +7090,15 @@ async function handlePostTraced(
       if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
       // A superseded catalog may not contribute a repair hint, alias or forwarded request.
       if (!sharedCatalogCurrent) return runSemanticReadRevalidation({ strictOnly: true });
+      // A newly published field may make a formerly bare reference ambiguous.
+      // Recheck the original spelling against the current visible catalog, but
+      // never forward raw arguments in place of the authorized, filtered plan.
+      if (beforeSourceInference && toolName === "lucy_query") {
+        const raw = applyLucyCallGuard({ toolName, args: beforeSourceInference, visibleGrant, catalog: resolution.catalog });
+        if (raw.action === "stop" && raw.reason === "ambiguous_field") {
+          return { code: raw.reason, message: raw.repair };
+        }
+      }
       const guard = applyLucyCallGuard({ toolName, args: next, visibleGrant, catalog: resolution.catalog });
       if (guard.action === "stop") return { code: guard.reason, message: guard.repair };
       next = guard.args;
@@ -8186,6 +8196,7 @@ async function buildDenialRepairPayload(
       if (inferredPermissions?.ok) {
         const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
         if (inferred.normalizedCount > 0) {
+          beforeSourceInference = deepCopyJson(toolArgs as Record<string, unknown>);
           toolArgs = inferred.args;
           setAuditExecArgs(toolArgs);
         }
@@ -12580,6 +12591,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   void runStartupRecoveryScan();
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    if (req.method === "POST") {
+      const pending = waitForTableReload(res);
+      if (pending) await pending;
+      if (res.destroyed || req.aborted) return;
+    }
     const phase = getProcessLifecyclePhase();
     if (dataPlane) {
       const probePath = req.method === "GET" || req.method === "HEAD"

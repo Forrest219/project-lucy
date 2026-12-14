@@ -288,7 +288,7 @@
 - 门禁：14 个 WAL／row-policy 测试文件 **141 项全过**；`tsc --noEmit` 退出 0。
 - 判定：批次 A 门禁**闭合**；不改变 HWS-01 哨兵单点越线的 FINDING，也不改变「不主张可上线」。
 
-### 5.23 REQ-0260 缺陷 B 实现：启动预热 source map（2026-12-14）
+### 5.23 REQ-0266 缺陷 B 实现：启动预热 source map（2026-12-14）
 
 - 根因：`previewRolePermissionsForAdmin`／`buildAdminPermissionContext` 未传 `sourceMap` 时直接 `buildSourceMapFromDisk`，绕过 `loadSourceMap` 的 60s TTL 缓存；宽角色（5,000 表）每次预览全量 glob＋解析 8,000 个 `_schema/*.yaml`。
 - 修复：新增 `warmPreviewSourceMap()`（`webui/server/proxy/acl.ts`），在 `startServer` 的 `warmAuditDatabases` 之后、`app.listen` 之前跑一次全量构建；不改 preview 的 freshness 语义。
@@ -300,8 +300,8 @@
 
 - SC-07 原文：「分别记录**超队反馈**与 **API 耗时**，**前台反馈**不超过 2 秒。最终回读授权与持久终态」。前序跑次把「点击确认 → 已保存可见」当成反馈，实际测的是完成时间。
 - 修正后实测（2C／4Gi，真实 Chrome 1920×1080）：预览反馈「检查中…」**26ms**、保存反馈「保存中…」**104ms**（均 ≤2,000ms）；预览计算 2,314ms／保存完成 5,201ms 为 API 耗时记录项；最终回读 `sourceCount=2,801`。
-- 判定：**AWL-08 PASS**（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl08-feedback-pass.md)）；保存完成 5,201ms 仍由 REQ-0260 缺陷 B 跟踪，不主张产品修复。AWL 写矩阵 01–10A 全部有结论且无 FAIL。
-- 剩余阻塞不变：缺陷 A 产品侧未改（WAL 侧已缓解 AWL-07）、缺陷 C 注入能力缺失（AWL-10B BLOCKED）、AWL-10C／10D／11 NOT RUN、HWS-02 语义差异待裁决、HWS-07 需可写栈；REQ-0260 代码需第 4 次镜像重建才能在 UAT 复验。
+- 判定：**AWL-08 PASS**（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl08-feedback-pass.md)）；保存完成 5,201ms 仍由 REQ-0266 缺陷 B 跟踪，不主张产品修复。AWL 写矩阵 01–10A 全部有结论且无 FAIL。
+- 剩余阻塞不变：缺陷 A 产品侧未改（WAL 侧已缓解 AWL-07）、缺陷 C 注入能力缺失（AWL-10B BLOCKED）、AWL-10C／10D／11 NOT RUN、HWS-02 语义差异待裁决、HWS-07 需可写栈；REQ-0266 代码需第 4 次镜像重建才能在 UAT 复验。
 
 ### 5.25 HWS-02 并发语义修复（2026-12-14）
 
@@ -322,15 +322,15 @@
 - 2C／4Gi、`LUCY_PUBLISH_MAX_WAITERS=1`：`uat_role_wide_3k` 200／8,510ms、`_b` 200／11,949ms、`_c` 409 `ACCESS_WRITE_BUSY`／4,255ms → 重试 200；`OOMKilled=false`、`ktx-daemon` 零重启。
 - 驱动脚本判据修正：SC-02 的「第 3 笔**超队**写」是逻辑概念（超过队列容量），不是特定请求；3 笔 PATCH 到达顺序由 `dryRun + preview` 耗时决定。改为「恰好 1 笔 409 `ACCESS_WRITE_BUSY`，其余 2 笔 200，超队笔重试 200」。
 - 判定：**HWS-02 PASS**（[跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-14-codex-hws02-overlap-pass.md)）。批次 C 的一票否决解除（HWS-02 PASS、HWS-03 PASS WITH FINDING、Tier 2 PASS WITH FINDING）。
-- 剩余：HWS 整套仍有 HWS-07 BLOCKED（可写栈）与 HWS-05 的 event-loop FINDING；AWL-10B／C／D／11 未收口；REQ-0260 代码需第 4 次镜像重建固化。
+- 剩余：HWS 整套仍有 HWS-07 BLOCKED（可写栈）与 HWS-05 的 event-loop FINDING；AWL-10B／C／D／11 未收口；REQ-0266 代码需第 4 次镜像重建固化。
 
 ### 5.27 测试基线：fieldCatalogReads 去重断言（2026-12-14）
 
 - `row-policy-preview.ts` 的 compile-inputs 循环按 `(connection, schema)` 去重 catalog 读取（同一 `_schema` 文件只读一次），`fieldCatalogReads` 从「每表一次」降为「每文件一次」。
 - 更新 5 处过时断言（`row-policy-patch-window.test.ts` 3 处、`row-policy-preview.test.ts` 2 处），提交 `c3db9607`。
-- 当时剩余 2 个失败已单列；§5.28 证明二者同属 REQ-0260 角色级归属面。
+- 当时剩余 2 个失败已单列；§5.28 证明二者同属 REQ-0266 角色级归属面。
 
-### 5.28 REQ-0260 缺陷 1／2 修复：impact 归属与别名解析（2026-12-14，PASS）
+### 5.28 REQ-0266 缺陷 1／2 修复：impact 归属与别名解析（2026-12-14，PASS）
 
 - **缺陷 1（别名解析）**：`synthesizeAllGrantSourceRefs` 用声明名（`fin.fin_ledger`）作 `sourceName`，runtime 键是 `fin_ledger`，导致 `requestedOnly` 与 impact 表面都 miss。改为经 `lookupSourceMapEntry` 解析到 runtime 键；`roleMayGrantAnyAffected` 的保守相关性过滤同样解析别名。
 - **缺陷 2（Agent 归属）**：`computeCompleteImpact` 的 Agent 归属只认 `changedRoleIds` 编译出的角色；`agent_dual` 同时持有 `primary_fin_role` 时，impact 表集含 `primary/fin/ledger`，但 `primary_fin_role` 从未编译，`agent_primary` 因此静默掉出 `impact.agentIds`。

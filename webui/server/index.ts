@@ -242,9 +242,12 @@ import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
 async function settleExecutionRuntime(
   projectRoot: string,
   digestBefore: string,
-  connectionId?: string
+  connectionId?: string,
+  enabledTables = false
 ): Promise<boolean> {
-  const reload = await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
+  const reload = enabledTables
+    ? await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, true)
+    : await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
   await pendingAfterConfigReload(projectRoot, digestBefore, reload);
   if (reload.status === "reloaded" || reload.status === "started") return false;
   const err = new Error("配置已保存，但执行层未加载。") as Error & { statusCode: number; code: string };
@@ -3086,7 +3089,7 @@ export function buildServer(options: {
         step: "execution_reload",
         body: async () => {
           try {
-            return await settleExecutionRuntime(projectRoot, digestBefore, connId);
+            return await settleExecutionRuntime(projectRoot, digestBefore, connId, true);
           } catch (error) {
             const code =
               error && typeof error === "object" && "code" in error

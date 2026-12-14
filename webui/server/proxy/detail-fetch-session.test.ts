@@ -5,6 +5,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import Database from "better-sqlite3";
 import { acceptQualifiedDetailKey, qualifyFrozenDetailKey } from "./detail-fetch-qualification.js";
 import { detailFetchMcpResult, parseDetailFetchRequest } from "./detail-fetch-mcp.js";
+import { buildFrozenOrdinalPageReader } from "./detail-fetch-ordinal.js";
 import { buildDetailPageReader } from "./detail-fetch-page.js";
 import { detailFetchOrder } from "./detail-fetch-order.js";
 import { bindFrozenDetailFilters } from "./detail-fetch-filters.js";
@@ -66,6 +67,39 @@ describe("detail fetch sessions", () => {
     expect(replay.headers).toEqual(["detail.id"]);
     expect(replay.rows).toEqual(first.rows);
   });
+  it("retains NULLs and duplicates across closed ordinal sessions and lost-response retries", async () => {
+    const filename = path.join(root, "ordinal-restart");
+    const fixture = new Database(":memory:");
+    try {
+      fixture.exec("CREATE TABLE detail (id TEXT); INSERT INTO detail VALUES (NULL), ('synthetic-10'), (NULL), ('synthetic-10'), (NULL)");
+      const prepare: DetailFetchPrepare = async () => {
+        const read = buildFrozenOrdinalPageReader({
+          source: ["hive", "app", "detail"], predicate: "1=1",
+          selection: [{ name: "id", responseField: "detail.id" }],
+          orderColumns: [{ name: "id", type: "STRING", nullable: true }],
+          query: async (sql) => {
+            // SQLite dialect adapter only. Execute the actual window, offset and limit.
+            const local = sql.replace("`hive`.`app`.`detail`", "detail").replaceAll(" AS STRING", " AS TEXT");
+            return { rows: fixture.prepare(local).raw().all() as unknown[][] };
+          }
+        })!;
+        return { ok: true, prepared: { authorization: "acl", view: "frozen", batchSize: 2, read } };
+      };
+      const execute = async (request: DetailFetchRequest) => {
+        const session = new DetailFetchSessions(filename);
+        try { return await session.run("p", request, prepare); }
+        finally { session.close(); }
+      };
+      const first = await execute(start());
+      const second = await execute(next(first.resumeToken!));
+      expect(await execute(next(first.resumeToken!))).toEqual(second);
+      const last = await execute(next(second.resumeToken!));
+      expect(last).toMatchObject({ complete: true, cumulativeRowCount: 5 });
+      expect([...first.rows, ...second.rows, ...last.rows].map(r => r["detail.id"]))
+        .toEqual(["synthetic-10", "synthetic-10", null, null, null]);
+    } finally { fixture.close(); }
+  });
+
   it("only commits once during duplicate starts, and replays the last committed batch after reopen", async () => {
     const filename = path.join(root, "restart");
     const store = open(filename);

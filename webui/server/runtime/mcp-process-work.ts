@@ -33,13 +33,43 @@ export function mcpReloadAdmissionError(): McpReloadInProgressError | null {
   return reloadWindow && !instanceIsStopping() ? new McpReloadInProgressError() : null;
 }
 
+// HWS-07: only enabled-table writes can hold a POST before admission.
+// Keep listeners off rpcSettles: the reload itself waits for that set to drain.
+let tableReload: ReloadWindow | null = null;
+const waitingPosts = new Set<() => void>();
+
+export function waitForTableReload(res: ServerResponse): Promise<void> | undefined {
+  if (!tableReload || tableReload !== reloadWindow || instanceIsStopping()
+    || waitingPosts.size >= 128 || res.destroyed) return;
+  const ms = Math.min(5_000, tableReload.deadlineAt - Date.now());
+  if (ms <= 0) return;
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      res.off("close", done);
+      waitingPosts.delete(done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    waitingPosts.add(done);
+    res.once("close", done);
+  });
+}
+
+function releaseWaitingPosts() {
+  tableReload = null;
+  for (const done of waitingPosts) done();
+}
+
 /** A reversible admission lease, owned by the EXISTING reload controller. */
 export type McpReloadLease = ReturnType<typeof acquireMcpReloadWindow>;
 
-export function acquireMcpReloadWindow(requestId: string, deadlineAt: number) {  if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
+export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, enabledTables = false) {
+  if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
   if (reloadWindow) throw new McpReloadInProgressError();
   const mine: ReloadWindow = { requestId, deadlineAt, acquiredAt: new Date().toISOString() };
   reloadWindow = mine;
+  if (enabledTables) tableReload = mine;
   console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, activeRpcCount: rpcSettles.size }));
   return {
     requestId,
@@ -59,6 +89,7 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number) { 
     release() {
       if (reloadWindow !== mine) return;
       console.info("[lucy-reload]", JSON.stringify({ event: "release", ...mine, releasedAt: new Date().toISOString(), activeRpcCount: rpcSettles.size }));
+      releaseWaitingPosts();
       reloadWindow = null; // Never changes the irreversible whole-instance phase.
     }
   };
@@ -66,6 +97,7 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number) { 
 
 export function resetMcpReloadWorkForTests(): void {
   reloadWindow = null;
+  releaseWaitingPosts();
   rpcSettles.clear();
 }
 

@@ -10,7 +10,7 @@
       "name": "v042-hive-hezhou-regression",
       "status": "notExecuted",
       "required": true,
-      "reason": "Formal release commit remains PENDING and no formal CI run exists. Local candidate UAT WAS executed on 2026-12-12 and FAILED; not release-ready. Original source full retrieval and mandatory cross-check gaps remain, with zero owner exceptions. See localVerification and mandatory checklist.",
+      "reason": "Formal candidate pending. localVerification preserves the 12-12 failure. 12-13 partial recovery is documented in docs/reviews/2026-12-13-v042-eleven-question-fix-verification.md. Restart, DQC and negative controls remain open.",
       "evidence": "docs/releases/v0.42.0-hezhou-regression-checklist.md",
       "localVerification": {
         "status": "failed",
@@ -76,7 +76,7 @@
   ],
   "notes": [
     "Pre-tag ledger placeholder for VERSION=0.42.0 on branch lucy-v0.42 after v0.41.1 scoped Git Latest release.",
-    "Train covers production stability (REQ-0149／0208／0246) and metric catalog (REQ-0240／0241／0242), plus accident REQ-0247, per v0.42.0-scope.md. Metric contracts retargeted and base runtime integrated on 2026-12-12; native Excel and full UAT remain pending, with foreground browser blocked by the locked Mac. REQ-0243 stays on v0.50.0; unfinished 0.41 five-gate core is not wholesale retargeted.",
+    "Scope frozen 2026-12-14 per v0.42.0-scope.md. Metric Build 2 PASS. The 12-13 local Hive run (67 identity arms) does not cover all 20 cross-checks. No waivers. Git release only, pending owner confirmation.",
     "Hotfixes for the prior tagged line branch from tag v0.41.1, not from this product-line tip. Latest remains v0.41.1 until dual-channel cutover is separately authorized."
   ]
 }

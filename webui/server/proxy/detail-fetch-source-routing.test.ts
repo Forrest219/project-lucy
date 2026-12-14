@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConnectionInfo } from "../model.js";
-import type { DetailGrainView } from "./detail-grain.js";
+import type { DetailGrainView, DetailGrainViewCurrentState } from "./detail-grain.js";
 import type { DetailFetchQuery } from "./detail-fetch-session.js";
 import type { FrozenDetailSourceConfig } from "./detail-fetch-source-config.js";
 import type { ForcedFiltersPayload } from "./row-policy.js";
@@ -8,7 +8,7 @@ import type { ForcedFiltersPayload } from "./row-policy.js";
 const state = vi.hoisted(() => ({
   connection: {} as ConnectionInfo, config: null as FrozenDetailSourceConfig | null,
   identity: null as { physicalTable: string; schema: string } | null,
-  lease: true, current: true, proof: true, hs2Enabled: true, authorizeFullRow: true,
+  lease: true, current: "current" as DetailGrainViewCurrentState, proof: true, hs2Enabled: true, authorizeFullRow: true,
   hs2Tables: ["rpt.video"],
   catalogReader: "fixture_reader", reads: [] as string[], metadataReads: [] as string[],
   filters: [] as unknown[], forced: undefined as ForcedFiltersPayload | undefined,
@@ -83,7 +83,8 @@ beforeEach(() => {
     nameNode: "http://hdfs:9870", dataNodes: [], partitionKey: "dt", format: "orc", pagingMode: "frozen_ordinal",
     partitions: [{ value: "2026-11-03", location: "hdfs://hdfs:8020/owned/live/dt=2026-11-03",
       snapshotLocation: "hdfs://hdfs:8020/owned/snapshot/dt=2026-11-03", files: { "seed.orc": "a".repeat(64) } }] };
-  state.lease = state.current = state.proof = state.hs2Enabled = state.authorizeFullRow = true;
+  state.current = "current";
+  state.lease = state.proof = state.hs2Enabled = state.authorizeFullRow = true;
   state.hs2Tables = ["rpt.video"];
   state.catalogReader = "fixture_reader"; state.forced = undefined; state.filters = [];
   state.reads = []; state.metadataReads = []; state.bindInputs = []; state.proofInputs = []; state.pageInputs = [];
@@ -181,7 +182,8 @@ describe("frozen external detail source routing", () => {
     () => { state.catalogReader = "other_reader"; },
     () => { state.hs2Enabled = false; },
     () => { state.proof = false; },
-    () => { state.current = false; },
+    () => { state.current = "stale"; },
+    () => { state.current = "error"; },
     () => { state.lease = false; }
   ])("does not waive reader, HS2, fixed-file, published-view or lease qualifications", async (change) => {
     change();

@@ -11,7 +11,7 @@
 | 基于材料 | 2026-12-13 s5-clean AWL 写矩阵（`d185e355`）；AWL-07／08／10B 失败与阻塞定位；[S5 推进计划](../plans/lucy-20261213-s5-release-train-plan.md) |
 | 适用范围 | 授权写路径的配置读取缓存、宽角色 preview／save 时延、健康 200 停滞注入 |
 | 输出位置 | docs/specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md |
-| 稳定 ID | REQ-0260（待分配） |
+| 稳定 ID | REQ-0266 |
 | 阶段 | S2 |
 | 状态 | **S2｜v0.5 实现中**。缺陷 B 的 source map 复用已实现并端到端验证；**AWL-08 前台反馈 PASS**（26ms／104ms），保存完成 5,201ms 仍为 API 时延 GAP（4C／8Gi 更慢，排除资源假设）。缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-14 已授权实现 Spec 及代码；镜像重建需另批预算（当前 3/3 已用尽） |

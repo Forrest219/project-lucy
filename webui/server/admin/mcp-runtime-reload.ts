@@ -728,6 +728,7 @@ async function waitForReceipt(
 export type ReloadExecutionRuntimeInput = {
   connectionId?: string;
   reason?: string;
+  enabledTables?: boolean;
   projectRoot?: string;
   /** Internal propagation from a write path; never extends the default total budget. */
   deadlineAt?: number;
@@ -851,7 +852,7 @@ async function runReload(
     // owner（retireReloadOwner 不得放掉结算函数的重载窗）。
     owner.leaseOverrideLease = input.leaseOverride;
   } else {
-    owner.lease = acquireMcpReloadWindow(requestId, owner.deadlineAt);
+    owner.lease = acquireMcpReloadWindow(requestId, owner.deadlineAt, input.enabledTables);
     const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
     if (!await owner.lease.waitForIdle(Math.min(drainMs, remainingReloadMs(owner.deadlineAt)))) {
       return finish({ requestId, reloadStatus: "failed", configVerification: "unverified", requestedDigest,

@@ -7,7 +7,7 @@
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心止血） |
 | 功能编号 / 优先级 | **REQ-0246**／**P1** |
 | 阶段 | S5 |
-| 状态 | S5｜功能合同收口（scoped：2026-12-12 自动化测试 21 文件／284 通过；委托人明示不要求 AMD 部署、以测试通过收口 S5；UAT 跑次 BLOCKED 保留为历史；[S5 收口记录](../reviews/2026-12-12-req0246-s5-closure-record.md)；两项硬前置为发布前事项；≠ 可上线） |
+| 状态 | S5｜功能合同收口（scoped：2026-12-12 自动化测试 21 文件／284 通过；委托人明示不要求 AMD 部署、以测试通过收口 S5；UAT 跑次 BLOCKED 保留为历史；[S5 收口记录](../reviews/2026-12-12-req0246-s5-closure-record.md)；2026-12-14 本机 KTX 0.16.0 使用 [8 连接夹具](../../scripts/uat/req0246-multi-engine/connections.fixture.yaml) 执行 connection list，含 known_schemas 的 sqlserver 连接加载通过。此证据只覆盖键名容忍性，真实报错样本与运行验证仍待补齐；≠ 可上线） |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P2-1 SQL Server 缺 `dbo` 30 次；P2-2 StarRocks 中文列名与括号语法报错 37 + 26 次） |
 | 关联合同 | [SQL Server 表身份对齐](lucy-20261030-sqlserver-table-identity-spec.md) · [SQL Server 通用连接认证](lucy-20261206-sqlserver-connection-full-loop-spec.md) · [StarRocks R1 支持计划](starrocks-r1-support-plan.md) · [语义源字段暴露](lucy-20261107-semantic-source-field-exposure-spec.md) |
 | 需求正文 | [REQ-0246](../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) |

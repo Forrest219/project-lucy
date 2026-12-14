@@ -60,3 +60,50 @@ describe("P1-69 reversible reload admission uses actual MCP work", () => {
     expect(() => work.acquireMcpReloadWindow("late-reload", Date.now() + 1_000)).toThrow(/停止|drain/i);
   });
 });
+
+describe("HWS-07 enabled tables pre-admission", () => {
+  it("waits without blocking drain, then admits once", async () => {
+    markProcessServing();
+    const lease = work.acquireMcpReloadWindow("tables", Date.now() + 1000, true);
+    const res = new EventEmitter() as ServerResponse;
+    const waiting = work.waitForTableReload(res);
+    expect(waiting).toBeDefined();
+    expect(await lease.waitForIdle(0)).toBe(true);
+    expect(work.admitMcpProcessWork(res).ok).toBe(false);
+    lease.release();
+    await waiting;
+    expect(res.listenerCount("close")).toBe(0);
+    const admitted = work.admitMcpProcessWork(res);
+    if (!admitted.ok) throw admitted.error;
+    await admitted.run(async () => { res.emit("finish"); });
+    expect(work.mcpRpcInFlightCount()).toBe(0);
+  });
+
+  it("preserves ordinary rejection and caps waiting sockets, returning cancelled slots", async () => {
+    markProcessServing();
+    const res = new EventEmitter() as ServerResponse;
+    const ordinary = work.acquireMcpReloadWindow("ordinary", Date.now() + 1000);
+    expect(work.waitForTableReload(res)).toBeUndefined();
+    ordinary.release();
+    const lease = work.acquireMcpReloadWindow("tables", Date.now() + 1000, true);
+    const first = work.waitForTableReload(res);
+    const rest = Array.from({ length: 127 }, () => work.waitForTableReload(new EventEmitter() as ServerResponse));
+    expect(work.waitForTableReload(res)).toBeUndefined();
+    res.emit("close");
+    await first;
+    expect(work.waitForTableReload(res)).toBeDefined();
+    lease.release();
+    await Promise.all(rest);
+  });
+
+  it("does not admit after the deadline or during shutdown", async () => {
+    markProcessServing();
+    const res = new EventEmitter() as ServerResponse;
+    const lease = work.acquireMcpReloadWindow("tables", Date.now() + 30, true);
+    await work.waitForTableReload(res);
+    expect(work.admitMcpProcessWork(res).ok).toBe(false);
+    await beginInstanceShutdown({ drainBudgetMs: 1 });
+    lease.release();
+    expect(work.admitMcpProcessWork(res).ok).toBe(false);
+  });
+});
