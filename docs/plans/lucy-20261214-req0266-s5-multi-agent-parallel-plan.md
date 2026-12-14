@@ -62,6 +62,13 @@
 
 纪律：每次重建逐项记录 `gitSha`／`gitDirty`／`imageId`／`BUILD_REVISION`／用途／门禁结果；`gitDirty=true` 不得记为该次重建结果或最终候选；3 次用尽仍无干净候选即停止推进、登记缺口，不默认追加预算。#1 候选未被容器内补丁污染（无 `docker cp`、无容器内改动）时，#3 可登记复用 #1 镜像而不消耗重建次数。
 
+## 定时执行编排（2026-12-14 19:00）
+
+- 触发：委托人 crontab `0 19 14 12 *` → `/Users/zhangxingchen/.ksxc/runbooks/req0266-20261214-1900-runner.sh`（cron 最小环境 `env -i` 下 rex 连通性已验证）。
+- 行为：`rex new req0266-1900 --cwd <本仓库> -- ksxc "<启动指令>"`；新会话读本计划与执行包后按序推进；触发日志 `/Users/zhangxingchen/.ksxc/runbooks/req0266-20261214-1900.log`。
+- 执行包：`/Users/zhangxingchen/.ksxc/runbooks/req0266-20261214-1900-runbook.md`——含 Wave 0 复检步骤（补 db 容器 → 显式容器名 check → G0 判定）与 Wave 1 三轨任务卡（W1-A／B／C 的任务、独占触碰面、验证方式、禁止项）；口径仍以本计划为准，执行包不另设第二套口径。
+- 到点接管：委托人可在 `req0266-1900` 会话窗口直接查看或接管；runner 幂等，误触发重跑只会多开一个会话，不影响台账。
+
 ## 多 Agent 角色与职责
 
 沿用 [Agent 执行流水线](../agent-pipeline.md) 的角色语义，在「并行 builder」层展开。Coordinator 由主控承担，其余为可并行的子 Agent；**所有交接走文件，不靠口头上下文**。
