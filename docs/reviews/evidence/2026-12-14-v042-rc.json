@@ -1,0 +1,642 @@
+{
+  "gitSha": "83bfe6405e1585f795e9959e83ddbbd20aa8ba8a",
+  "siteOrdinal": [
+    {
+      "key": "detail-api-golden/API-04",
+      "expected": 6003,
+      "actual": 6003,
+      "pages": 7,
+      "firstReplay": true,
+      "match": true
+    },
+    {
+      "key": "detail-api-golden/API-05",
+      "expected": 12004,
+      "actual": 12004,
+      "pages": 13,
+      "firstReplay": true,
+      "match": true
+    },
+    {
+      "key": "detail-api-golden/API-07",
+      "expected": 205,
+      "actual": 205,
+      "pages": 1,
+      "firstReplay": true,
+      "match": true
+    },
+    {
+      "key": "detail-api-golden/API-13",
+      "expected": 14,
+      "actual": 14,
+      "pages": 1,
+      "firstReplay": true,
+      "match": true
+    },
+    {
+      "key": "detail-api-golden/API-19",
+      "expected": 8458,
+      "actual": 8458,
+      "pages": 9,
+      "firstReplay": true,
+      "match": true
+    },
+    {
+      "key": "detail-api-golden/API-20",
+      "expected": 15254,
+      "actual": 15254,
+      "pages": 16,
+      "firstReplay": true,
+      "match": true
+    }
+  ],
+  "boundaryRestart": [
+    {
+      "name": "ORC",
+      "verdict": "PASS",
+      "rows": 1706,
+      "error": null
+    },
+    {
+      "name": "Parquet",
+      "verdict": "PASS",
+      "rows": 1706,
+      "error": null
+    }
+  ],
+  "boundaryControls": [
+    {
+      "id": "COLUMN-ACL",
+      "verdict": "BLOCKED"
+    },
+    {
+      "id": "UNSUPPORTED-TYPE-FETCH",
+      "verdict": "BLOCKED"
+    },
+    {
+      "id": "DENIED-IDENTITY",
+      "verdict": "PASS",
+      "checks": {
+        "authorizedDataDenied": true
+      },
+      "elapsedMs": 37.0
+    },
+    {
+      "id": "SCOPED-LEGAL-ROW-POLICY",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "headersMatch": true,
+        "samePredicateFullMultiset": true
+      },
+      "elapsedMs": 4671.43
+    },
+    {
+      "id": "SCOPED-OTHER-TABLE",
+      "verdict": "PASS",
+      "checks": {
+        "otherTableDenied": true
+      },
+      "elapsedMs": 113.49
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTERACTIVE",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "serverClassPreserved": true,
+        "serverMaxPreserved": true,
+        "actualRowCount": true,
+        "effectiveLimit": true,
+        "clampedDisclosed": true
+      },
+      "elapsedMs": 1839.32
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTEGRATION",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "serverClassPreserved": true,
+        "serverMaxPreserved": true,
+        "actualRowCount": true,
+        "effectiveLimit": true,
+        "clampedDisclosed": true
+      },
+      "elapsedMs": 1786.12
+    },
+    {
+      "id": "TWO-LEVEL-LEGAL-PREVIEW",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "headersMatch": true,
+        "fullMultisetMatch": true
+      },
+      "elapsedMs": 1903.26
+    },
+    {
+      "id": "TWO-LEVEL-FETCH-UNSUPPORTED",
+      "verdict": "PASS",
+      "checks": {
+        "unsupportedExplicit": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 49.17
+    },
+    {
+      "id": "OWN-TASK-START",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "firstBatch1000": true,
+        "continuationAvailable": true,
+        "notComplete": true
+      },
+      "elapsedMs": 1915.26
+    },
+    {
+      "id": "CROSS-IDENTITY-CONTINUE",
+      "verdict": "PASS",
+      "checks": {
+        "authorizationRejected": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 12.28
+    },
+    {
+      "id": "TAMPERED-CONTINUE",
+      "verdict": "PASS",
+      "checks": {
+        "invalidTokenRejected": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 19.22
+    },
+    {
+      "id": "OWNER-STILL-COMPLETES",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "complete": true,
+        "cumulative1706": true,
+        "headersMatch": true,
+        "fullMultisetMatch": true
+      },
+      "elapsedMs": 1664.7
+    }
+  ],
+  "hws07SamplesIncludingBaseline": [
+    {
+      "time": "2026-12-14T01:54:07.002Z",
+      "ms": 930,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:07.933Z",
+      "ms": 889,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:08.933Z",
+      "ms": 925,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:09.934Z",
+      "ms": 798,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:10.935Z",
+      "ms": 995,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:11.935Z",
+      "ms": 1034,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:12.935Z",
+      "ms": 1125,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:13.937Z",
+      "ms": 1121,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:14.937Z",
+      "ms": 1704,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:15.937Z",
+      "ms": 1538,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:16.939Z",
+      "ms": 1819,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:17.940Z",
+      "ms": 1798,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:18.940Z",
+      "ms": 1534,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:19.940Z",
+      "ms": 1075,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:20.940Z",
+      "ms": 1162,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:21.942Z",
+      "ms": 978,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:22.943Z",
+      "ms": 1186,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:23.944Z",
+      "ms": 1068,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:24.944Z",
+      "ms": 1136,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:25.944Z",
+      "ms": 1000,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:26.945Z",
+      "ms": 1570,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:27.948Z",
+      "ms": 1792,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:28.949Z",
+      "ms": 1396,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:29.951Z",
+      "ms": 969,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:30.952Z",
+      "ms": 1025,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:31.953Z",
+      "ms": 1090,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:32.955Z",
+      "ms": 1086,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:33.955Z",
+      "ms": 1040,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:34.956Z",
+      "ms": 1084,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:35.958Z",
+      "ms": 1191,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:36.959Z",
+      "ms": 1503,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:37.961Z",
+      "ms": 1664,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:38.963Z",
+      "ms": 1237,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:39.963Z",
+      "ms": 1133,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:40.962Z",
+      "ms": 1090,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:41.964Z",
+      "ms": 715,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:42.966Z",
+      "ms": 628,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:43.968Z",
+      "ms": 656,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:44.592Z",
+      "ms": 1898,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:45.594Z",
+      "ms": 3234,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:46.596Z",
+      "ms": 2336,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:47.598Z",
+      "ms": 4944,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:49.600Z",
+      "ms": 2955,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:48.600Z",
+      "ms": 3960,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:50.602Z",
+      "ms": 1961,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:51.602Z",
+      "ms": 1649,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:52.604Z",
+      "ms": 803,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:54.532Z",
+      "ms": 3596,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:55.532Z",
+      "ms": 3109,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:56.534Z",
+      "ms": 2181,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:57.536Z",
+      "ms": 4674,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:59.538Z",
+      "ms": 2678,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:54:58.538Z",
+      "ms": 3857,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:55:00.540Z",
+      "ms": 2678,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:55:01.540Z",
+      "ms": 1866,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    },
+    {
+      "time": "2026-12-14T01:55:02.540Z",
+      "ms": 992,
+      "status": 200,
+      "tool": "lucy_query",
+      "count": 4,
+      "hash": "b2cc5e1e267d56c7"
+    }
+  ]
+}

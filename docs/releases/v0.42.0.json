@@ -75,6 +75,7 @@
     }
   ],
   "notes": [
+    "Local verification 83bfe640, see docs/reviews/2026-12-14-v042-rc-verification.md. SQL Server and StarRocks image tests deferred by owner. No formal image or release authorized.",
     "Pre-tag ledger placeholder for VERSION=0.42.0 on branch lucy-v0.42 after v0.41.1 scoped Git Latest release.",
     "Scope frozen 2026-12-14 per v0.42.0-scope.md. Metric Build 2 PASS. The 12-13 local Hive run (67 identity arms) does not cover all 20 cross-checks. No waivers. Git release only, pending owner confirmation.",
     "Hotfixes for the prior tagged line branch from tag v0.41.1, not from this product-line tip. Latest remains v0.41.1 until dual-channel cutover is separately authorized."
