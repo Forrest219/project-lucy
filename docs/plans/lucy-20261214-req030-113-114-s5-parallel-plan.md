@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.5 |
+| 文档类型 / 版本 | 执行编排 Plan / v0.6 |
 | 日期 / 功能编号 | 2026-12-14 / P1-92（REQ-030-113）· P1-93（REQ-030-114） |
 | 撰写人 / 委托人 | KSXC / xingchen |
 | 目标版本 | v0.45.0 · 不入核心分母 |
@@ -106,6 +106,8 @@
 | 2026-12-14 | G2 | 协议面 17/18：QAN-02 全过（裸／限定／name+expr 对象／别名 cnt 经对象形态／中文条件聚合／分段 3＋输出别名排序）；QAN-04a 不合并（缺连接→`connection_required` 参数错误如实记录，指定连接 7≠4 证明）、04b 三态全过；QAN-06 全过（date_format 显式／裸一致、含点字符串、非法表达式与未知函数原验证不重写）；**QAN-04c 发现**：one_to_one join 未按 inner 限制 A 侧行集（7 非 1），B 字段经联接可取（1）——归因待 QAN-04c 判定 | `inbox/uat-qan-2026-12-14/runs/2026-12-14-qan-fulltable.md`＋`fulltable-evidence.json` |
 | 学习 | G2 | KTX sl_query 边界：临时表达式度量必须为**字符串**且**非限定列**（由 sourceName 绑定，`as` 内联别名不支持——别名走对象 `name` 字段；对象度量须 name+expr 成对）；对象 expr 内限定列可用 | 全表 evidence `qan02.alias_cnt_7`／`qan02.conditional_chinese_agg_2` |
 | 2026-12-14 | G-BUILD | 镜像重建 #2：字符串分词器候选＝`4a4e47ec` | `docker compose build lucy` |
+| 2026-12-14 | Lane B | 地基落地（63a3c1c8）：任务注册存储（content root semantic-tasks/<conn>/<source>.tasks.json，异步 fs/promises 过 sync-io 门禁）＋管理 CRUD（GET/POST/DELETE /api/admin/semantic-tasks/:conn/:source/:taskId，同版本重复 409、发布校验整批拒绝、撤回 404）＋预算/目录纯函数（B=8192 增量字节口径修正、N=2 去重、整份省略不截断、目录仅五字段）；API 文档已登记 03-api-spec；单测 7/7 | `webui/server/proxy/context-delivery.ts`＋`webui/server/admin/semantic-tasks.ts`＋单测 7/7；typecheck/spec-docs/sync-io 全绿 |
+| 待办 | Lane B | proxy 接线：contextTask 参数解析、initialize 能力捕获（lucy/contextBlocks）、read_source/query 响应组装点投递块、D 计时 | — |
 | 2026-12-14 | G1 | Day-0 18/18 PASS：QAN-01 显式首查 7／零字段改写→推断 7／幂等重提交 7／分组已签收 4・待处理 3／语义键 2；QAN-03 双源首轮拒绝列 A・B 且零下游、按候选 JSON 示例原样重放得 7；QAN-05 权限回收 `table_forbidden`、撤销后裸查推断存活 A＝7、恢复后新代次重提 B＝1、双源歧义恢复、行域 4／零泄露 | `inbox/uat-qan-2026-12-14/runs/2026-12-14-qan-day0.md`＋`day0-evidence.json`（nonce 238863ec） |
 | 2026-12-14 | G-BUILD | 镜像重建 #1：Day-0 集成候选（Lane A＋修复示例，gitDirty=false）＝`011a9c02` | `docker compose build lucy`（project lucy-qan-uat） |
 | 待办 | G2 | QAN-07 原生宿主自然题（需 kscc／Kimi Code 会话）；QAN-08 待 Lane B 后重跑＋MIP pr 档；QAN-04c 联接语义归因 | — |
