@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.6 |
+| 文档类型 / 版本 | 执行编排 Plan / v0.7 |
 | 日期 / 功能编号 | 2026-12-14 / P1-92（REQ-030-113）· P1-93（REQ-030-114） |
 | 撰写人 / 委托人 | KSXC / xingchen |
 | 目标版本 | v0.45.0 · 不入核心分母 |
@@ -107,7 +107,9 @@
 | 学习 | G2 | KTX sl_query 边界：临时表达式度量必须为**字符串**且**非限定列**（由 sourceName 绑定，`as` 内联别名不支持——别名走对象 `name` 字段；对象度量须 name+expr 成对）；对象 expr 内限定列可用 | 全表 evidence `qan02.alias_cnt_7`／`qan02.conditional_chinese_agg_2` |
 | 2026-12-14 | G-BUILD | 镜像重建 #2：字符串分词器候选＝`4a4e47ec` | `docker compose build lucy` |
 | 2026-12-14 | Lane B | 地基落地（63a3c1c8）：任务注册存储（content root semantic-tasks/<conn>/<source>.tasks.json，异步 fs/promises 过 sync-io 门禁）＋管理 CRUD（GET/POST/DELETE /api/admin/semantic-tasks/:conn/:source/:taskId，同版本重复 409、发布校验整批拒绝、撤回 404）＋预算/目录纯函数（B=8192 增量字节口径修正、N=2 去重、整份省略不截断、目录仅五字段）；API 文档已登记 03-api-spec；单测 7/7 | `webui/server/proxy/context-delivery.ts`＋`webui/server/admin/semantic-tasks.ts`＋单测 7/7；typecheck/spec-docs/sync-io 全绿 |
-| 待办 | Lane B | proxy 接线：contextTask 参数解析、initialize 能力捕获（lucy/contextBlocks）、read_source/query 响应组装点投递块、D 计时 | — |
+| 2026-12-14 | Lane B | proxy 接线完成＋冒烟 8/8 PASS（51b88812，镜像 #3 重建）：initialize 能力捕获（lucy/contextBlocks v1，双会话 id 侧存储）；contextTask 校验（context_task_invalid）＋剥离（不传 KTX）；query 成功→businessContext（语义度量 W 正文＋版本指纹，增量字节 B 预算，N=2）；read_source 无任务/未知→contextTasks 目录块、有效任务→正文不返回目录；未知任务降级、无能力客户端不投递、撤回后降级——全部实测 ✓ | `scripts/uat/run-qcd-smoke.mjs`＋`inbox/uat-qan-2026-12-14/qcd-smoke-evidence.json`（nonce 238863ec） |
+| 发现 | QCD | 治理发布/撤回走内容根 tasks.json 直存——Spec 的「发布时检查引用可见性/对象类型」由 proxy 消费侧逐对象复核承担（本切片已实现 semantic/wiki/skill 三类读取＋ACL）；撤回后旧标识判 unknown 与 absent 同义 ✓ | smoke evidence |
+| 待办 | QCD | QCD-02（目录边界/组合任务归因）、QCD-03（交替身份/撤权）、QCD-05（预算异常）、QCD-06（反事实）、QCD-07（宿主联合）、QCD-08（旧客户端/MIP）——正式判定跑次 | — |
 | 2026-12-14 | G1 | Day-0 18/18 PASS：QAN-01 显式首查 7／零字段改写→推断 7／幂等重提交 7／分组已签收 4・待处理 3／语义键 2；QAN-03 双源首轮拒绝列 A・B 且零下游、按候选 JSON 示例原样重放得 7；QAN-05 权限回收 `table_forbidden`、撤销后裸查推断存活 A＝7、恢复后新代次重提 B＝1、双源歧义恢复、行域 4／零泄露 | `inbox/uat-qan-2026-12-14/runs/2026-12-14-qan-day0.md`＋`day0-evidence.json`（nonce 238863ec） |
 | 2026-12-14 | G-BUILD | 镜像重建 #1：Day-0 集成候选（Lane A＋修复示例，gitDirty=false）＝`011a9c02` | `docker compose build lucy`（project lucy-qan-uat） |
 | 待办 | G2 | QAN-07 原生宿主自然题（需 kscc／Kimi Code 会话）；QAN-08 待 Lane B 后重跑＋MIP pr 档；QAN-04c 联接语义归因 | — |
