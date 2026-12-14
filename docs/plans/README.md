@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [以 516be9f8 生成 0.42 客户 amd64 发布镜像与公共交付包](lucy-20261214-customer-amd64-516be9f8-delivery-plan.md) | S1｜v0.1 草案；待出包授权；拟后缀 `20261214-r1`／`0.42.0`；≠ 可上线。 |
 | [REQ-0143 × REQ-0202 同栈串行 UAT 执行 Plan](lucy-20261213-req0143-req0202-combined-uat-plan.md) | REQ-0143（S4，AWL）× REQ-0202（S3，HWS）；2026-12-14 补充增量选例、证据复用和完整验收边界。保留 12 月 13 日执行记录。[Spec 0143](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Spec 0202](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)。 |
 | [推进到 S5 的分批计划](lucy-20261213-s5-release-train-plan.md) | REQ-0202 × REQ-0143；四个任务 A（W1+W2 worker）→ B（HWS-01+哨兵）→ C（HWS-02/03+Tier 2）→ D（AWL+Tier 3+S5）；3 次 Docker 重建预算、批次门禁、停止条件与完成定义。 |
 | [WAL 提交 Worker 化设计](lucy-20261213-req0143-req0202-combined-uat-plan.md#10-wal-提交-worker-化设计) | REQ-0202 HWS-01／REQ-0143 AWL-04；`better-sqlite3` 同步提交 950–1,165ms＋projected digest 257–266ms 阻塞主事件循环；设计 worker thread 拥有 WAL DB 与写服务，主进程只保留 analyzeNarrowing／data-plane 回调；W0–W4 阶段、RPC、崩溃恢复与回归门。 |
