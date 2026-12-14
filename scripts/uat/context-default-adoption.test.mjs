@@ -160,7 +160,7 @@ test("natural fails while explicit passes -> hint dependence recorded", () => {
   const run = buildFakeRun();
   const nat = journey(run, "kscc-03-0");
   nat.calls = nat.calls.filter((c) => c.dependency !== DEPS.skillBacklog);
-  const res = judgeHostQuality(run.journeys);
+  const res = judgeHostQuality(run.journeys, { treatInfoAsFail: true });
   assert.deepEqual(res.stats.hintDependence, [{ host: "kscc", caseId: "03", firstFailure: "lookup_not_initiated_or_body_read_missing" }]);
 });
 
