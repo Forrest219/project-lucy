@@ -51,7 +51,7 @@ describe("tokenConfigDownload helpers", () => {
   });
 
   it("downloadTextFile writes a text/plain blob and triggers anchor download", () => {
-    const createObjectURL = vi.fn(() => "blob:token-cfg");
+    const createObjectURL = vi.fn((_obj: Blob | MediaSource) => "blob:token-cfg");
     const revokeObjectURL = vi.fn();
     vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL });
 
@@ -59,9 +59,12 @@ describe("tokenConfigDownload helpers", () => {
     const result = downloadTextFile("Lucy-WebUI-token-zhangsan-20260620-000000.txt", '{"mcpServers":{}}');
     expect(result).toEqual({ ok: true });
     expect(createObjectURL).toHaveBeenCalled();
-    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
-    expect(blob).toBeInstanceOf(Blob);
-    expect(blob.type).toContain("text/plain");
+    const arg = createObjectURL.mock.calls.at(-1)?.[0];
+    expect(arg).toBeInstanceOf(Blob);
+    if (!(arg instanceof Blob)) {
+      throw new Error("expected Blob argument to createObjectURL");
+    }
+    expect(arg.type).toContain("text/plain");
     expect(click).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:token-cfg");
   });
