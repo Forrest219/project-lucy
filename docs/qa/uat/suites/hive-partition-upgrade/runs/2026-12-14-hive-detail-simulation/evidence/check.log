@@ -1,0 +1,13 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{"n": "app_user_tail_behavior_i_d", "w": 1, "l": 5, "i": 0, "ms": 6736.14, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 5, "l": 5, "i": 0, "ms": 4126.64, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": "full", "l": 5, "i": 0, "ms": 4630.68, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 1, "l": 10, "i": 0, "ms": 3827.29, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 5, "l": 10, "i": 0, "ms": 4096.84, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": "full", "l": 10, "i": 0, "ms": 4054.57, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 1, "l": 100, "i": 0, "ms": 3726.89, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 5, "l": 100, "i": 0, "ms": 3715.94, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": "full", "l": 100, "i": 0, "ms": 3754.61, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_dau_new_i_d", "w": "full", "l": 100, "i": 0, "ms": 3893.03, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "app_user_tail_dau_new_i_d", "w": 1, "l": 5, "i": 0, "ms": 4267.76, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}
+{"n": "rpt_app_basic_1d_d", "w": 1, "l": 5, "i": 0, "ms": 3954.51, "ok": false, "rows": 0, "nulls": 0, "adapter": null, "headers": [], "unavailable": true, "traceVisible": false}

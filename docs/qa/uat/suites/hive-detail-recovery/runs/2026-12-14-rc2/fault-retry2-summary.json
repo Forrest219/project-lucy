@@ -1,0 +1,8 @@
+{
+  "arms": 15,
+  "failCount": 0,
+  "failedModes": [],
+  "ok": true,
+  "expectationsFrozen": true,
+  "expectationsPath": "inbox/mj270/fault-rc2/expectations.json"
+}

@@ -1,0 +1,243 @@
+{
+  "case": "GR-02",
+  "verdict": "PASS",
+  "ts": "2026-12-14T10:30:36Z",
+  "control": {
+    "container": "lucy-hd-1214-control-lucy-1",
+    "webuiUrl": "http://127.0.0.1:55315",
+    "mcpUrl": "http://127.0.0.1:58015/mcp",
+    "image": "sha256:a7b784f1780994fb24f8e2d1f8106aa57533237adfe3b4a1f1a7706099651be8",
+    "health": "healthy",
+    "gitShaPrefix": "7a0a223f4584",
+    "urlChecks": {
+      "webui_version": {
+        "ok": true,
+        "http": 200,
+        "ms": 54.15,
+        "error": null
+      },
+      "mcp_endpoint": {
+        "ok": true,
+        "http": 401,
+        "ms": 9.74,
+        "error": null
+      }
+    }
+  },
+  "authority": {
+    "state": "proven",
+    "generation": 7,
+    "sameGenerationAfterProbe": true,
+    "stateAfter": "proven",
+    "generationAfter": 7
+  },
+  "liveClient": {
+    "repoPath": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/driver/live_client.py",
+    "sha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161"
+  },
+  "toolsUsed": [
+    "lucy_read_source",
+    "lucy_explain_query"
+  ],
+  "toolsForbiddenNotCalled": [
+    "lucy_query"
+  ],
+  "tables": [
+    {
+      "code": "A",
+      "connectionId": "hive-jd"
+    },
+    {
+      "code": "B",
+      "connectionId": "hive-jd"
+    },
+    {
+      "code": "C",
+      "connectionId": "hive-1"
+    }
+  ],
+  "probes": [
+    {
+      "tableCode": "A",
+      "tool": "lucy_read_source",
+      "failed": false,
+      "http": 200,
+      "ms": 667.73,
+      "visibleColumnCount": 15,
+      "visible": true,
+      "yamlEligibilityKeyAbsent": true,
+      "detailEligibility": {
+        "present": true,
+        "displayOrigin": "governed_overlay",
+        "displayOriginOk": true,
+        "identity": "declared",
+        "identityOk": true,
+        "blockedAt": null,
+        "blockedAtOk": true,
+        "extraKeys": []
+      }
+    },
+    {
+      "tableCode": "A",
+      "tool": "lucy_explain_query",
+      "failed": false,
+      "http": 200,
+      "ms": 647.61,
+      "visibleColumnCount": null,
+      "visible": false,
+      "yamlEligibilityKeyAbsent": null,
+      "detailEligibility": {
+        "present": true,
+        "displayOrigin": "governed_overlay",
+        "displayOriginOk": true,
+        "identity": "declared",
+        "identityOk": true,
+        "blockedAt": null,
+        "blockedAtOk": true,
+        "extraKeys": []
+      }
+    },
+    {
+      "tableCode": "B",
+      "tool": "lucy_read_source",
+      "failed": false,
+      "http": 200,
+      "ms": 214.69,
+      "visibleColumnCount": 9,
+      "visible": true,
+      "yamlEligibilityKeyAbsent": true,
+      "detailEligibility": {
+        "present": true,
+        "displayOrigin": "governed_overlay",
+        "displayOriginOk": true,
+        "identity": "declared",
+        "identityOk": true,
+        "blockedAt": null,
+        "blockedAtOk": true,
+        "extraKeys": []
+      }
+    },
+    {
+      "tableCode": "B",
+      "tool": "lucy_explain_query",
+      "failed": false,
+      "http": 200,
+      "ms": 150.85,
+      "visibleColumnCount": null,
+      "visible": false,
+      "yamlEligibilityKeyAbsent": null,
+      "detailEligibility": {
+        "present": true,
+        "displayOrigin": "governed_overlay",
+        "displayOriginOk": true,
+        "identity": "declared",
+        "identityOk": true,
+        "blockedAt": null,
+        "blockedAtOk": true,
+        "extraKeys": []
+      }
+    },
+    {
+      "tableCode": "C",
+      "tool": "lucy_read_source",
+      "failed": false,
+      "http": 200,
+      "ms": 104.61,
+      "visibleColumnCount": 16,
+      "visible": true,
+      "yamlEligibilityKeyAbsent": true,
+      "detailEligibility": {
+        "present": true,
+        "displayOrigin": "governed_overlay",
+        "displayOriginOk": true,
+        "identity": "declared",
+        "identityOk": true,
+        "blockedAt": null,
+        "blockedAtOk": true,
+        "extraKeys": []
+      }
+    },
+    {
+      "tableCode": "C",
+      "tool": "lucy_explain_query",
+      "failed": false,
+      "http": 200,
+      "ms": 203.28,
+      "visibleColumnCount": null,
+      "visible": false,
+      "yamlEligibilityKeyAbsent": null,
+      "detailEligibility": {
+        "present": true,
+        "displayOrigin": "governed_overlay",
+        "displayOriginOk": true,
+        "identity": "declared",
+        "identityOk": true,
+        "blockedAt": null,
+        "blockedAtOk": true,
+        "extraKeys": []
+      }
+    }
+  ],
+  "checks": [
+    {
+      "tableCode": "A",
+      "ok": true,
+      "failures": [],
+      "read": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared",
+        "blockedAt": null,
+        "visibleColumnCount": 15,
+        "ms": 667.73
+      },
+      "explain": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared",
+        "blockedAt": null,
+        "ms": 647.61
+      }
+    },
+    {
+      "tableCode": "B",
+      "ok": true,
+      "failures": [],
+      "read": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared",
+        "blockedAt": null,
+        "visibleColumnCount": 9,
+        "ms": 214.69
+      },
+      "explain": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared",
+        "blockedAt": null,
+        "ms": 150.85
+      }
+    },
+    {
+      "tableCode": "C",
+      "ok": true,
+      "failures": [],
+      "read": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared",
+        "blockedAt": null,
+        "visibleColumnCount": 16,
+        "ms": 104.61
+      },
+      "explain": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared",
+        "blockedAt": null,
+        "ms": 203.28
+      }
+    }
+  ],
+  "notes": [
+    "Field checks on detailEligibility.displayOrigin/identity/blockedAt only.",
+    "No SQL, definitions, credentials, or row data retained.",
+    "YAML compatibility: detailEligibility must be sibling; yaml body must not define that key."
+  ],
+  "scope": "F2 only, current generation, old live_client.py, no missing-summary comparison"
+}

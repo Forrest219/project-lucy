@@ -1,0 +1,14 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{'state': 'proven', 'generation': 1}
+app_user_tail_behavior_i_d lucy_read_source 235.4 False [] 0 None 15
+app_user_tail_behavior_i_d lucy_explain_query 334.52 False ['row_identity_unproven'] 0 None None
+app_user_tail_behavior_i_d lucy_query 197.38 True ['row_identity_unproven'] 0 None None
+app_user_tail_behavior_i_d lucy_query 5813.47 False [] 1 [['2026-11-03', 614]] None
+app_user_tail_dau_new_i_d lucy_read_source 561.36 False [] 0 None 9
+app_user_tail_dau_new_i_d lucy_explain_query 186.04 False ['row_identity_unproven'] 0 None None
+app_user_tail_dau_new_i_d lucy_query 199.89 True ['row_identity_unproven'] 0 None None
+app_user_tail_dau_new_i_d lucy_query 1913.5 False [] 1 [['2026-11-03', 1706]] None
+rpt_app_basic_1d_d lucy_read_source 576.81 False [] 0 None 2
+rpt_app_basic_1d_d lucy_explain_query 298.04 False ['governed_overlay'] 0 None None
+rpt_app_basic_1d_d lucy_query 6182.46 False ['governed_overlay'] 5 None None
+rpt_app_basic_1d_d lucy_query 2125.16 False [] 1 [['2026-11-03', 12]] None

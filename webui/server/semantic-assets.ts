@@ -784,6 +784,51 @@ function parseYamlAst(text: string): { doc: YamlDocument | null; errors: YamlAst
   }
 }
 
+/**
+ * REQ-0271 — recognizable single-table merge preview: `name` + `grain` and no
+ * `table`. Ordinary missing-table cases stay on the short message; merge-style
+ * previews keep OVERLAY_MISSING_TABLE but append the maintenance-package path.
+ */
+export function isMergeStyleOverlayPreview(record: Record<string, unknown>): boolean {
+  if (typeof record.name !== "string" || !record.name.trim()) return false;
+  if (typeof record.table === "string") return false;
+  return Object.prototype.hasOwnProperty.call(record, "grain");
+}
+
+const MAINTENANCE_PACKAGE_PATH_HINT =
+  "若这是单表合并预览（仅改 grain 等业务字段），请改用语义维护包（semantic-maintenance-package/v1）：在表目录勾选目标表 → 批量下载 → 只编辑目标覆盖文件后回传。不要在此普通上传中补写 table，以免覆盖整表定义。";
+
+export function overlayMissingTableMessage(record: Record<string, unknown>): string {
+  if (isMergeStyleOverlayPreview(record)) {
+    return `overlay 缺少必需的 \`table\` 字段。${MAINTENANCE_PACKAGE_PATH_HINT}`;
+  }
+  return (
+    "overlay 缺少必需的 `table` 字段。" +
+    "完整定义上传须含 table；若意图是单表维护，请改用语义维护包导入路径。"
+  );
+}
+
+/**
+ * REQ-0271 — valid=true with QUERY_BIND_REF_UNKNOWN must never be labeled
+ * “无风险”. Returns a short honesty label for GR upload / dry-run surfaces.
+ */
+export function queryBindRiskHonestyLabel(input: {
+  valid: boolean;
+  warningCodes?: readonly string[];
+  queryBindRiskCodes?: readonly string[];
+}): "has_bind_risk" | "clean" | "invalid" {
+  if (!input.valid) return "invalid";
+  const codes = new Set([
+    ...(input.warningCodes ?? []),
+    ...(input.queryBindRiskCodes ?? [])
+  ]);
+  if (codes.has("QUERY_BIND_REF_UNKNOWN")) return "has_bind_risk";
+  for (const code of codes) {
+    if (code.startsWith("QUERY_BIND_")) return "has_bind_risk";
+  }
+  return "clean";
+}
+
 function classifyYaml(
   text: string
 ): Classification {
@@ -881,10 +926,13 @@ function classifyYaml(
       };
     }
     if (typeof record.table !== "string") {
+      // REQ-0271 — keep OVERLAY_MISSING_TABLE; only recognizable merge-style
+      // previews get an explicit maintenance-package path hint. Do not invent
+      // a `table` value and do not rewrite the import kind.
       return {
         ok: false,
         code: "OVERLAY_MISSING_TABLE",
-        message: "overlay 缺少必需的 `table` 字段"
+        message: overlayMissingTableMessage(record)
       };
     }
     const ref = parseOverlayTableRef(record.table.trim());
@@ -5178,6 +5226,9 @@ export async function describeSemanticBatchPlan(
 // ─── Internal test re-exports (intentionally not part of the public API) ──
 export const __test = {
   classifyYaml,
+  isMergeStyleOverlayPreview,
+  overlayMissingTableMessage,
+  queryBindRiskHonestyLabel,
   buildUnifiedDiff,
   redactText,
   SAFE_SEGMENT_RE,

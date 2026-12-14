@@ -1,0 +1,51 @@
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 97 rows
+lucy-1  | MJ270 normal width 5 5
+lucy-1  | MJ270 handshake-delay start
+lucy-1  | MJ270 handshake-delay dispatch
+lucy-1  | MJ270 handshake-delay end 1555 rows
+lucy-1  | MJ270 handshake-delay width 5 5
+lucy-1  | MJ270 query-delay start
+lucy-1  | MJ270 query-delay dispatch
+lucy-1  | MJ270 query-delay deadline
+lucy-1  | MJ270 query-delay end 12007 truncated
+lucy-1  | MJ270 handshake-stall start
+lucy-1  | MJ270 handshake-stall end 12011 truncated
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 67 rows
+lucy-1  | MJ270 normal width 5 5
+lucy-1  | MJ270 query-stall start
+lucy-1  | MJ270 query-stall dispatch
+lucy-1  | MJ270 query-stall deadline
+lucy-1  | MJ270 query-stall end 12023 truncated
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 61 rows
+lucy-1  | MJ270 normal width 5 5
+lucy-1  | MJ270 width start
+lucy-1  | MJ270 width dispatch
+lucy-1  | MJ270 width end 70 rows
+lucy-1  | MJ270 width width 4 5
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 67 rows
+lucy-1  | MJ270 normal width 5 5
+lucy-1  | MJ270 stale start
+lucy-1  | MJ270 stale dispatch
+lucy-1  | MJ270 stale end 72 rows
+lucy-1  | MJ270 stale width 5 5
+lucy-1  | MJ270 stale simulated-stale
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 56 rows
+lucy-1  | MJ270 normal width 5 5
+lucy-1  | MJ270 disconnect start
+lucy-1  | MJ270 disconnect dispatch
+lucy-1  | MJ270 disconnect connection-error
+lucy-1  | MJ270 disconnect end 52 truncated
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 37 rows
+lucy-1  | MJ270 normal width 5 5

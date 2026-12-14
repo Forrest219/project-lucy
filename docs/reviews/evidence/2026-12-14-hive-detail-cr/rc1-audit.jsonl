@@ -1,0 +1,6 @@
+{"mode": "query-delay", "records": 1, "result": [{"stage": "read", "cause": "deadline", "upstream": "sent", "direct": "unconfirmed", "stageMs": 11997}]}
+{"mode": "handshake-stall", "records": 1, "result": [{"stage": "catalog_switch", "cause": "driver_error", "upstream": "sent", "direct": "not_sent", "stageMs": 12007}]}
+{"mode": "query-stall", "records": 1, "result": [{"stage": "read", "cause": "deadline", "upstream": "sent", "direct": "unconfirmed", "stageMs": 12026}]}
+{"mode": "width", "records": 1, "result": [{"stage": "unknown", "cause": "unknown", "upstream": "sent", "direct": "not_sent"}]}
+{"mode": "stale", "records": 1, "result": [{"stage": "unknown", "cause": "unknown", "upstream": "sent", "direct": "not_sent"}]}
+{"mode": "disconnect", "records": 1, "result": [{"stage": "read", "cause": "deadline", "upstream": "sent", "direct": "unconfirmed", "stageMs": 11987}]}

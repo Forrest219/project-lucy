@@ -1,0 +1,229 @@
+[
+  {
+    "mode": "normal",
+    "ms": 7590,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "handshake-delay",
+    "ms": 6878,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "query-delay",
+    "ms": 7585,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "handshake-stall",
+    "ms": 5160,
+    "rows": 0,
+    "success": false,
+    "error": true,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": true,
+    "status": "failed",
+    "audit": {
+      "stage": "connect",
+      "cause": "driver_error",
+      "dispatch": {
+        "upstreamRequest": "sent",
+        "directRead": "not_sent"
+      },
+      "stageMs": 2
+    },
+    "issues": []
+  },
+  {
+    "mode": "recovery-after-handshake-stall",
+    "ms": 4988,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "catalog-reject",
+    "ms": 5073,
+    "rows": 0,
+    "success": false,
+    "error": true,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": true,
+    "status": "failed",
+    "audit": {
+      "stage": "catalog_switch",
+      "cause": "driver_error",
+      "dispatch": {
+        "upstreamRequest": "sent",
+        "directRead": "not_sent"
+      },
+      "stageMs": 2
+    },
+    "issues": []
+  },
+  {
+    "mode": "recovery-after-catalog-reject",
+    "ms": 4646,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "query-stall",
+    "ms": 17008,
+    "rows": 0,
+    "success": false,
+    "error": true,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": true,
+    "status": "unknown",
+    "audit": {
+      "stage": "read",
+      "cause": "deadline",
+      "dispatch": {
+        "upstreamRequest": "sent",
+        "directRead": "unconfirmed"
+      },
+      "stageMs": 11982
+    },
+    "issues": []
+  },
+  {
+    "mode": "recovery-after-query-stall",
+    "ms": 4753,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "disconnect",
+    "ms": 4067,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": [
+      "expected_failure_but_succeeded",
+      "zeroRows_violated count=5",
+      "missing_audit_detailExecution",
+      "missing_recovery_traceId"
+    ]
+  },
+  {
+    "mode": "recovery-after-disconnect",
+    "ms": 4507,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "width",
+    "ms": 4908,
+    "rows": 0,
+    "success": false,
+    "error": true,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": true,
+    "status": "failed",
+    "audit": {
+      "stage": "shape",
+      "cause": "column_mismatch",
+      "dispatch": {
+        "upstreamRequest": "sent",
+        "directRead": "sent"
+      },
+      "stageMs": 65,
+      "actualColumns": 4,
+      "expectedColumns": 5
+    },
+    "issues": []
+  },
+  {
+    "mode": "recovery-after-width",
+    "ms": 5448,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  },
+  {
+    "mode": "stale",
+    "ms": 4540,
+    "rows": 0,
+    "success": false,
+    "error": true,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": true,
+    "status": "failed",
+    "audit": {
+      "stage": "view",
+      "cause": "view_stale",
+      "dispatch": {
+        "upstreamRequest": "sent",
+        "directRead": "sent"
+      },
+      "stageMs": 43
+    },
+    "issues": []
+  },
+  {
+    "mode": "recovery-after-stale",
+    "ms": 4966,
+    "rows": 5,
+    "success": true,
+    "error": false,
+    "publicHasDetailExecution": false,
+    "recoveryTraceVisible": false,
+    "status": null,
+    "audit": {},
+    "issues": []
+  }
+]

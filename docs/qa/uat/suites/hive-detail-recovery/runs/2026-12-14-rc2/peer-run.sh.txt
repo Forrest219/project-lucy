@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# REQ-0270 peer-rc2 · real mysql2 mid-read disconnect (no Docker / no product edits)
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="$(cd "$ROOT/../../.." && pwd)"
+cd "$ROOT"
+mkdir -p results
+: > results/vitest.log
+set +e
+./node_modules/.bin/vitest run --config vitest.config.ts --reporter=verbose 2>&1 | tee results/vitest.log
+CODE=${PIPESTATUS[0]}
+set -e
+echo "$CODE" > results/vitest.exit
+echo "peer-rc2 vitest exit=$CODE repo=$REPO" | tee -a results/vitest.log
+exit "$CODE"

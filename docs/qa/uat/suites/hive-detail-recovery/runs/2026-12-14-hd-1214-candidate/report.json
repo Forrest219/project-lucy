@@ -1,0 +1,110 @@
+{
+  "suite": "UAT-SUITE-HIVE-DETAIL-RECOVERY",
+  "candidate": {
+    "image": "project-lucy:hd-1214-candidate-7a0a223f",
+    "imageDigest": "sha256:a7b784f1780994fb24f8e2d1f8106aa57533237adfe3b4a1f1a7706099651be8",
+    "commit": "7a0a223f45845a15008970be8b89719db2336d2c",
+    "bindDigestPrefix": "12cb3544cf4f08f1",
+    "base": "project-lucy:customer-amd64-0.42.0-20261214-7a0a223f"
+  },
+  "isolation": {
+    "site": "lucy-site-hd-1214",
+    "app": "lucy-hd-1214",
+    "control": "lucy-hd-1214-control",
+    "webui": "http://127.0.0.1:55314",
+    "mcp": "http://127.0.0.1:58014/mcp"
+  },
+  "runDir": "inbox/mj270/candidate/runs/uat-20261214T101238Z",
+  "recordedAt": "2026-12-14T10:48:31.467956+00:00",
+  "verdict": "FAIL",
+  "phases": {
+    "build_execute": {
+      "rc": 0,
+      "note": "not smoke; verify-candidate-image VERIFY_HARD=0"
+    },
+    "preflight": {
+      "rc": 3,
+      "note": "soft only before site up (lab net); continued"
+    },
+    "day0": {
+      "rc": 0,
+      "firstFails": [
+        "preflight soft treated hard (fixed)",
+        "fault anchor mismatch (fixed)"
+      ],
+      "skipApply": true
+    },
+    "clean_control": {
+      "rc": 0,
+      "note": "DS hide/restore + GR publish path on control"
+    },
+    "matrix": {
+      "rc": 0,
+      "exLoadCellsAllPassed": true,
+      "statsSha16": "6e3b239a05cac09f"
+    },
+    "fault_first": {
+      "rc": 0,
+      "note": "旧脚本依赖错误全文。公开回包应省略 detailExecution。短延迟预期成功但进入截止，保留首败。"
+    },
+    "fault_retry": {
+      "rc": 0,
+      "note": "脚本退出 0，独立按 traceId 核验握手、列宽和视图异常三项阶段误判。修改短延迟期望不能抵消首败。",
+      "audit": {
+        "withDetailExecution": 9,
+        "stagesSeen": [
+          "catalog_switch",
+          "read",
+          "unknown"
+        ],
+        "causesSeen": [
+          "deadline",
+          "driver_error",
+          "unknown"
+        ]
+      }
+    },
+    "browser_headed": {
+      "status": "RAN",
+      "exitCode": 1,
+      "headless": false,
+      "channel": "chrome",
+      "primaryReady": true,
+      "failedIds": [
+        "GR-upload-failure-retain",
+        "GR-E4",
+        "cross-zone-pg-refresh-gr-retain",
+        "PG-E4"
+      ],
+      "out": "inbox/mj270/browser/runs/20261214T104411Z-joint"
+    },
+    "teardown": {
+      "rc": 0,
+      "note": "down preserve volumes; demo untouched; ports 55314/58014/55315/58015 down"
+    }
+  },
+  "gaps": [
+    "Full DS-01..05 / EX-02..05 / GR-01..04 / PG-01..05 case-by-case mapping incomplete — toolkit arms covered, not every cases.md row stamped",
+    "前台已跑，四项失败。未逐项证明 E1–E9 的所有前置条件。",
+    "对照组已用原 live_client 核验三表可见声明态，旧宿主及缺摘要对照仍不足。",
+    "Public MCP intentionally omits detailExecution; evidence from audit args_summary",
+    "query-delay first-run expectedSuccess=true but hit deadline (fixture deviation; retry treats as controlled fail)"
+  ],
+  "mainPath": {
+    "rejectPlusLegalMcp": true,
+    "examples": [
+      "Day0 sync: baseline_missing → proven",
+      "Day0 before grain: row_identity_unproven detail deny; aggregate still ok",
+      "After publish: detail adapter lucy_doris_raw_detail ok",
+      "DS hide start_pv deny + dt still readable + restore",
+      "Fault modes fail then normal recovery ok"
+    ]
+  },
+  "evidencePointers": {
+    "day0": "inbox/mj270/candidate/runs/uat-20261214T101238Z/day0",
+    "clean": "inbox/mj270/candidate/runs/uat-20261214T101238Z/clean",
+    "matrix": "inbox/mj270/candidate/runs/uat-20261214T101238Z/matrix",
+    "fault_first": "inbox/mj270/candidate/runs/uat-20261214T101238Z/fault",
+    "fault_retry": "inbox/mj270/candidate/runs/uat-20261214T101238Z/fault/retry"
+  }
+}

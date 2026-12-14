@@ -1,0 +1,256 @@
+{
+  "out": "inbox/mj270/browser/runs/20261214T104411Z-joint",
+  "exitCode": 1,
+  "headlessForced": false,
+  "primaryReady": {
+    "id": "primaryReady",
+    "ok": true,
+    "browserMs": 528,
+    "apiMedianMs": 47,
+    "apiSummary": {
+      "/api/auth/status": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          1
+        ],
+        "medianWallMs": 1
+      },
+      "/api/branding": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          182
+        ],
+        "medianWallMs": 182
+      },
+      "/api/sources": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          45
+        ],
+        "medianWallMs": 45
+      },
+      "/api/semantic-assets/releases": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          47
+        ],
+        "medianWallMs": 47
+      },
+      "/api/admin/ui-usage/page-view": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          26
+        ],
+        "medianWallMs": 26
+      },
+      "/api/diff": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          250
+        ],
+        "medianWallMs": 250
+      },
+      "/api/semantic-assets/publish-authority": {
+        "n": 1,
+        "statuses": [
+          200
+        ],
+        "wallMs": [
+          273
+        ],
+        "medianWallMs": 273
+      }
+    },
+    "screenshot": "01-primaryReady.png"
+  },
+  "results": [
+    {
+      "id": "GR-E1",
+      "ok": true,
+      "browserMs": 4,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E2",
+      "ok": true,
+      "browserMs": 5,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E3",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E4",
+      "ok": false,
+      "browserMs": 60003,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E5",
+      "ok": true,
+      "browserMs": 5,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E6",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E7",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E8",
+      "ok": true,
+      "browserMs": 5,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-E9",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "GR-upload-failure-retain",
+      "ok": false,
+      "browserMs": 90453,
+      "apiMedianMs": 11,
+      "simulated": null
+    },
+    {
+      "id": "PG-E1",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E2",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E3",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E4",
+      "ok": false,
+      "browserMs": 30111,
+      "apiMedianMs": 14,
+      "simulated": true
+    },
+    {
+      "id": "PG-E5",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E6",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E7",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E8",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "PG-E9",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "cross-zone-pg-refresh-gr-retain",
+      "ok": false,
+      "browserMs": 5061,
+      "apiMedianMs": 14,
+      "simulated": null
+    },
+    {
+      "id": "primary-action-budget",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": null
+    },
+    {
+      "id": "primaryReady",
+      "ok": true,
+      "browserMs": 528,
+      "apiMedianMs": 47,
+      "simulated": null
+    },
+    {
+      "id": "second-session-trigger",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": null
+    }
+  ],
+  "failedIds": [
+    "GR-upload-failure-retain",
+    "GR-E4",
+    "cross-zone-pg-refresh-gr-retain",
+    "PG-E4"
+  ],
+  "failNotes": {
+    "GR-E4": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"grain-upload-missing-table-hint\"]') to be visible\n"
+  }
+}

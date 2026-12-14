@@ -1,0 +1,504 @@
+{
+  "caseId": "UAT-PARTITION-DETAIL-042",
+  "scope": "SCN-HIVE-DETAIL-PROJECTION-001",
+  "parentBaseline": "BASE-SITE-DETAIL-20261212-V2",
+  "image": {
+    "baseline": "516be9f889ce30037a01b4900d47515c6228abe1",
+    "digest": "sha256:41ae6c681924a88dc896b6d839833abab606f92416ed6e1d0b1891b5b3cbe5e5",
+    "arch": "linux/amd64",
+    "host": "arm64 OrbStack",
+    "ktx": "0.16.0",
+    "candidate": null
+  },
+  "assets": {
+    "incident": {
+      "path": "00-inbox/incidents/20261214-hive-detail-projection/manifest.json",
+      "sha256": "759a0a421ec809e655965e67aeaf0f142a8ffc23c3a36967643f2412ffa7f579"
+    },
+    "scenario": {
+      "path": "10-scenarios/capability/hive-detail-projection/v1/manifest.json",
+      "sha256": "892831759e395be395a5b648c165fdf61720300ca41e8b4f82dabcafc5f2fdaa"
+    },
+    "dataset": {
+      "path": "20-datasets/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "abf81059f52b01b337cb15bfa8c9cf8d4e2f3feb8d0f1cb9ba23cf43f00682d5"
+    },
+    "semantics": {
+      "path": "30-semantics/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "364ed2c3422495c588264e4e778d98a2f99fbb9bfe71c3de66fd3eaf6bf5f5a2"
+    },
+    "suite": {
+      "path": "40-suites/capability/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "988af7938cfd6592feeedc810e4c7816742688a572e2645c9b694497befdd8ef"
+    },
+    "toolchain": {
+      "path": "70-tools/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "d94a08ddaf95fa16ef6936d48039543d6778b45b585a7cf6658453cecd9e654b"
+    }
+  },
+  "identity": "interactive / orc_uat_full",
+  "synthetic": true,
+  "projects": [
+    "lucy-site-grain270",
+    "lucy-grain270",
+    "lucy-grain270-control"
+  ],
+  "kind": "supplemental_local_reproduction",
+  "verdict": "FAIL",
+  "releaseGateChanged": false,
+  "measuredAt": "2026-12-14T08:45:58.720334+00:00",
+  "profile": "three ORC sources, reader, no business rows",
+  "generation": 4,
+  "semanticDigest": "b7fd0fb59bc26925c4667380e0f13292824e65e303f5276cb50965fe46302080",
+  "metrics": {
+    "matrix": {
+      "n": 270,
+      "passed": 270,
+      "unavailable": 0,
+      "p50": 5385.94,
+      "p95": 7742.42,
+      "maximum": 9366.94
+    },
+    "serial": {
+      "n": 12,
+      "passed": 12,
+      "unavailable": 0,
+      "p50": 3994.41,
+      "p95": 4653.81,
+      "maximum": 4653.81
+    },
+    "cells": [
+      {
+        "limit": 5,
+        "projection": 1,
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5511.56,
+        "p95": 8143.26,
+        "maximum": 8863.36
+      },
+      {
+        "limit": 5,
+        "projection": 5,
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5152.9,
+        "p95": 9252.88,
+        "maximum": 9366.94
+      },
+      {
+        "limit": 5,
+        "projection": "full",
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5614.88,
+        "p95": 8649.88,
+        "maximum": 9148.06
+      },
+      {
+        "limit": 10,
+        "projection": 1,
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5678.26,
+        "p95": 7742.42,
+        "maximum": 7821.46
+      },
+      {
+        "limit": 10,
+        "projection": 5,
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5400.15,
+        "p95": 7255.65,
+        "maximum": 7495.36
+      },
+      {
+        "limit": 10,
+        "projection": "full",
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5370.06,
+        "p95": 6452.19,
+        "maximum": 6632.23
+      },
+      {
+        "limit": 100,
+        "projection": 1,
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5336.91,
+        "p95": 6523.86,
+        "maximum": 6645.23
+      },
+      {
+        "limit": 100,
+        "projection": 5,
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5060.47,
+        "p95": 6591.75,
+        "maximum": 6711.44
+      },
+      {
+        "limit": 100,
+        "projection": "full",
+        "n": 30,
+        "passed": 30,
+        "unavailable": 0,
+        "p50": 5149.57,
+        "p95": 7235.69,
+        "maximum": 7720.59
+      }
+    ]
+  },
+  "experiments": [
+    {
+      "mode": "normal",
+      "http": 200,
+      "ms": 7536.18,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    },
+    {
+      "mode": "handshake-delay",
+      "http": 200,
+      "ms": 6384.18,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    },
+    {
+      "mode": "query-delay",
+      "http": 200,
+      "ms": 16639.02,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": false,
+      "count": 0,
+      "unavailable": true,
+      "traceVisibleInText": false,
+      "traceInBody": true
+    },
+    {
+      "mode": "handshake-stall",
+      "http": 200,
+      "ms": 16485.03,
+      "planned": true,
+      "expectedSuccess": false,
+      "ok": true,
+      "count": 0,
+      "unavailable": true,
+      "traceVisibleInText": false,
+      "traceInBody": true
+    },
+    {
+      "mode": "normal",
+      "http": 200,
+      "ms": 5327.37,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    },
+    {
+      "mode": "query-stall",
+      "http": 200,
+      "ms": 16637.62,
+      "planned": true,
+      "expectedSuccess": false,
+      "ok": true,
+      "count": 0,
+      "unavailable": true,
+      "traceVisibleInText": false,
+      "traceInBody": true
+    },
+    {
+      "mode": "normal",
+      "http": 200,
+      "ms": 4413.79,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    },
+    {
+      "mode": "width",
+      "http": 200,
+      "ms": 5021.2,
+      "planned": true,
+      "expectedSuccess": false,
+      "ok": true,
+      "count": 0,
+      "unavailable": true,
+      "traceVisibleInText": false,
+      "traceInBody": true
+    },
+    {
+      "mode": "normal",
+      "http": 200,
+      "ms": 4477.23,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    },
+    {
+      "mode": "stale",
+      "http": 200,
+      "ms": 4495.64,
+      "planned": true,
+      "expectedSuccess": false,
+      "ok": true,
+      "count": 0,
+      "unavailable": true,
+      "traceVisibleInText": false,
+      "traceInBody": true
+    },
+    {
+      "mode": "normal",
+      "http": 200,
+      "ms": 4102.71,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    },
+    {
+      "mode": "disconnect",
+      "http": 200,
+      "ms": 3987.22,
+      "planned": true,
+      "expectedSuccess": false,
+      "ok": true,
+      "count": 0,
+      "unavailable": true,
+      "traceVisibleInText": false,
+      "traceInBody": true
+    },
+    {
+      "mode": "normal",
+      "http": 200,
+      "ms": 4103.32,
+      "planned": true,
+      "expectedSuccess": true,
+      "ok": true,
+      "count": 5,
+      "unavailable": false,
+      "traceVisibleInText": false,
+      "traceInBody": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "HDP-01",
+      "verdict": "FAIL",
+      "detail": "无声明时正确拒绝，但全列展示未标明用途"
+    },
+    {
+      "id": "HDP-02",
+      "verdict": "PASS",
+      "detail": "同一文件凭据、原查询，两个独立声明发布后均恢复"
+    },
+    {
+      "id": "HDP-03",
+      "verdict": "FAIL",
+      "detail": "普通校验指向缺 table，单表维护包可成功"
+    },
+    {
+      "id": "HDP-04",
+      "verdict": "OBSERVED",
+      "detail": "无效列出现绑定风险，未发布错误配置"
+    },
+    {
+      "id": "HDP-05",
+      "verdict": "FAIL",
+      "detail": "发布中仍建议重复同步"
+    },
+    {
+      "id": "HDP-06",
+      "verdict": "FAIL",
+      "detail": "文件凭据恢复预览，内联配置失败未明确归因"
+    },
+    {
+      "id": "HDP-07",
+      "verdict": "PASS",
+      "detail": "串行 12/12"
+    },
+    {
+      "id": "HDP-08",
+      "verdict": "PASS",
+      "detail": "三会话 270/270，未复现自然间歇失败"
+    },
+    {
+      "id": "HDP-09",
+      "verdict": "FAIL",
+      "detail": "故障收敛到 upstream_failed，未区分握手和读取"
+    },
+    {
+      "id": "HDP-10",
+      "verdict": "FAIL",
+      "detail": "列数和视图异常均拒绝且能恢复，原因不可区分"
+    },
+    {
+      "id": "HDP-11",
+      "verdict": "FAIL",
+      "detail": "非粒度字段隐藏后来源说明不可读，同表日期查询仍成功"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "evidence/after.log",
+      "sha256": "198f99e94042f91eaac24b612cacbca3498448194fd2bc3ad4d612c57a1c43fe"
+    },
+    {
+      "path": "evidence/audit-clean.json",
+      "sha256": "c6dcc6fbbdc1e7e539970557ae57903539906fc2c3b7bff5ee1efb75c95b50c8"
+    },
+    {
+      "path": "evidence/audit-fault.json",
+      "sha256": "33a953685f9e8f3ee5f996a1e2ba3b18b2da3f2b34881e945c71f1adf612a05b"
+    },
+    {
+      "path": "evidence/before.log",
+      "sha256": "11a1b2dc73f3732da3a7230402ff2d1c638a70bd45e1da2e4b4e952214213479"
+    },
+    {
+      "path": "evidence/bind",
+      "sha256": "199c669262524560fa8ecad365001bb7121069ca6f210b4df2e81113a9b25df3"
+    },
+    {
+      "path": "evidence/bind--require-ready",
+      "sha256": "9c6bcdd4bd1ce10ae2bb444e887c05f34b9e3cb7af9fd53f8656b21b9f74499e"
+    },
+    {
+      "path": "evidence/bound.log",
+      "sha256": "8bd727ec9c78380f188df17d8467c5292af3c40c78475a9af1da16614b5bc6e0"
+    },
+    {
+      "path": "evidence/check.log",
+      "sha256": "df8b1c490cfa30a493f19b139f12ff84634ebd86aa399de41e33fb4737ad931a"
+    },
+    {
+      "path": "evidence/clean-after.log",
+      "sha256": "c29df0bf5e0719f31d435d7851bedc751602368beb31c9c95d04c1fe9364cedf"
+    },
+    {
+      "path": "evidence/clean-before.log",
+      "sha256": "bd436c8a1b2547a30d3dda222c88c402727e1a55e8faaebaa8036f5aa501161d"
+    },
+    {
+      "path": "evidence/clean-publish.log",
+      "sha256": "ba423b992601f2e605265684f2a95fa9c8bb99d6a880b65e05c8f01e8b8843b0"
+    },
+    {
+      "path": "evidence/cleanup.txt",
+      "sha256": "251c3347c46be1b825ff2490a826e5990917056113c328a4c0a7e2c14dbd7280"
+    },
+    {
+      "path": "evidence/components.txt",
+      "sha256": "426aee77c26d58db2251691790779313e1c51f5e4d0e508ea90d1b353132d19d"
+    },
+    {
+      "path": "evidence/discover.log",
+      "sha256": "158def9cac88459ef425ac66c5caf8760288e2ba7f199ddebf085d1dde93753b"
+    },
+    {
+      "path": "evidence/fault-results.log",
+      "sha256": "c66948da599f7c0b3b73871742576f14178c708c6eed95330a7ad1ace5370b9d"
+    },
+    {
+      "path": "evidence/fault-stages.log",
+      "sha256": "3d5b31878fd781f5386448551de3858938bc8d4e25586c4150659e42d4b13d4c"
+    },
+    {
+      "path": "evidence/load-1.log",
+      "sha256": "4d7c71c7840b471a624c7ccfb3bf1765173c5275d94d2bb9a1820ad7d4faa7d7"
+    },
+    {
+      "path": "evidence/load-2.log",
+      "sha256": "cc1f5136899867f5f63dd27c5179b296c0a28957e47a8f44a0fa6eada082ac24"
+    },
+    {
+      "path": "evidence/load-3.log",
+      "sha256": "54f17df9c98b8f189edfa6db219e46e01f8bf6eeb3c0b76a972ef7fa1cd87168"
+    },
+    {
+      "path": "evidence/missing.log",
+      "sha256": "5a94a356f1421a633cbffac746dd90f46a6cc22445eb2e8cfcb7442a0c650085"
+    },
+    {
+      "path": "evidence/mj.log",
+      "sha256": "1923e85c6e5197564d817faf7fe8b2f505aa4404cb484c855f37816f06fb0fd1"
+    },
+    {
+      "path": "evidence/publish.log",
+      "sha256": "72c13bbc1c8a25d12575c34058b1d5beaab3d92601503d6b83efd4f9719aee59"
+    },
+    {
+      "path": "evidence/sample.log",
+      "sha256": "431ad2fde56aabc6c4a51c24212d9b88b82a8856e667cf338e47bce137e0e6b7"
+    },
+    {
+      "path": "evidence/setup.md",
+      "sha256": "c2415eae30b886d4983dd576212064f993177adbaf6db33c1ed6698c2ebc5d3a"
+    },
+    {
+      "path": "evidence/socket-stages.log",
+      "sha256": "d4d15ab533dae78c294bdd7526f9a7db7cc2e04666fca0754493a2971f6745c4"
+    },
+    {
+      "path": "evidence/socket.log",
+      "sha256": "20fb783564a73b8d14f785256fdee8a98950ec5afe58da67e23c282a392fabb7"
+    },
+    {
+      "path": "evidence/stats.json",
+      "sha256": "27713bad33f303c51c390a4cb297ed146fbe511f52864304cf890ed264dd499b"
+    },
+    {
+      "path": "evidence/trace.log",
+      "sha256": "e9fd3c6bba8ed3204aef301f2a23ccd60627aa4fb514b23d2467b7df3e4c0d0a"
+    },
+    {
+      "path": "evidence/verified.json",
+      "sha256": "f02e0411bf64b493010308472c01316a7b2381555888b4683b76460d8505b142"
+    },
+    {
+      "path": "evidence/visibility.log",
+      "sha256": "ae59602108f88075ab51f09fe99632c071e361cb1c74b62f99064c5d98b44f37"
+    },
+    {
+      "path": "evidence/visibility2.log",
+      "sha256": "dc24a5e915bd9db98d8bccdd0b2ece1ac8cb32a29fe319febe67b767ff29e14b"
+    }
+  ]
+}

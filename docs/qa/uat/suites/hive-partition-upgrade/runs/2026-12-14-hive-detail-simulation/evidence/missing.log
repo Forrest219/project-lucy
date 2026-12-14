@@ -1,0 +1,7 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{'state': 'unavailable', 'reason': 'baseline_missing', 'action': 'run_sync_index', 'hint': '生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。'}
+{"phase": "before-first-publish", "tool": "lucy_read_source", "projection": null, "failed": false, "rows": 0, "fieldInYaml": true, "reasons": [], "ms": 167.74}
+{"phase": "before-first-publish", "tool": "lucy_explain_query", "projection": [{"field": "app_user_tail_behavior_i_d.app_version"}], "failed": false, "rows": 0, "fieldInYaml": false, "reasons": [], "ms": 147.33}
+{"phase": "before-first-publish", "tool": "lucy_query", "projection": [{"field": "app_user_tail_behavior_i_d.app_version"}], "failed": true, "rows": 0, "fieldInYaml": false, "reasons": ["not_executed"], "ms": 186.22}
+{"phase": "before-first-publish", "tool": "lucy_query", "projection": [{"field": "app_user_tail_behavior_i_d.dt"}], "failed": true, "rows": 0, "fieldInYaml": false, "reasons": ["not_executed"], "ms": 363.91}
+{"phase": "before-first-publish", "tool": "lucy_query", "projection": [{"field": "app_user_tail_dau_new_i_d.dt"}], "failed": true, "rows": 0, "fieldInYaml": false, "reasons": ["not_executed"], "ms": 257.62}

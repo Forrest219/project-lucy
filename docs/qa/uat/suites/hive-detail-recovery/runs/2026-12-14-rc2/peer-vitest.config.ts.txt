@@ -1,0 +1,22 @@
+import path from "node:path";
+import { defineConfig } from "vitest/config";
+
+const repoRoot = path.resolve(__dirname, "../../..");
+const webui = path.join(repoRoot, "webui");
+
+export default defineConfig({
+  root: __dirname,
+  test: {
+    environment: "node",
+    include: ["tests/**/*.test.ts"],
+    maxWorkers: 1,
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 20_000
+  },
+  resolve: {
+    alias: {
+      "@webui": webui
+    }
+  }
+});

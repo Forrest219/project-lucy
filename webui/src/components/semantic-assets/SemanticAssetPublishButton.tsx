@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { SemanticAssetValidateResponse } from "../../lib/types";
 import { SemanticAssetPublishDrawer } from "./SemanticAssetPublishDrawer";
 
 export type SemanticAssetPublishButtonProps = {
@@ -8,6 +9,15 @@ export type SemanticAssetPublishButtonProps = {
   label?: string;
   variant?: "primary" | "secondary" | "ghost";
   testId?: string;
+  /**
+   * REQ-0212／REQ-0271 · when publication write is blocked (waiting / conflict /
+   * read error), keep validate/upload open but refuse GR republish submit.
+   */
+  writeBlocked?: boolean;
+  writeBlockedReason?: string;
+  /** REQ-0271 · surface drawer dry-run results to the workbench upload zone. */
+  onValidationChange?: (validation: SemanticAssetValidateResponse | null) => void;
+  onPublished?: () => void;
 };
 
 function buttonClass(
@@ -25,7 +35,11 @@ export function SemanticAssetPublishButton(props: SemanticAssetPublishButtonProp
     schemaOptions,
     label = "上传语义包",
     variant = "secondary",
-    testId = "semantic-asset-publish-button"
+    testId = "semantic-asset-publish-button",
+    writeBlocked = false,
+    writeBlockedReason,
+    onValidationChange,
+    onPublished
   } = props;
   const [open, setOpen] = useState(false);
 
@@ -38,17 +52,22 @@ export function SemanticAssetPublishButton(props: SemanticAssetPublishButtonProp
         data-testid={testId}
         data-connection={connectionId}
         data-schema={schema}
+        title={writeBlocked ? writeBlockedReason : undefined}
       >
         {label}
       </button>
-      {open ? (
-        <SemanticAssetPublishDrawer
-          open={open}
-          onClose={() => setOpen(false)}
-          {...(connectionId ? { defaultConnectionId: connectionId } : {})}
-          {...(schema ? { defaultSchema: schema } : {})}
-        />
-      ) : null}
+      <SemanticAssetPublishDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        writeBlocked={writeBlocked}
+        {...(writeBlockedReason ? { writeBlockedReason } : {})}
+        onValidationChange={onValidationChange}
+        onPublished={() => {
+          onPublished?.();
+        }}
+        {...(connectionId ? { defaultConnectionId: connectionId } : {})}
+        {...(schema ? { defaultSchema: schema } : {})}
+      />
     </>
   );
 }

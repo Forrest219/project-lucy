@@ -1,0 +1,613 @@
+/**
+ * REQ-0270 RC2 · peer-true mid-read disconnect (EX-02 断连臂独立证明)
+ *
+ * Contrasts with fault-rc2 overlay `force-interrupt-after-controlled-destroy`:
+ * that path destroys the *client* stream and then *writes* interrupt by hand.
+ * This harness never forges outcomes — a real 127.0.0.1 mysql2 server writes
+ * columns + ≥1 text row, waits 100–250ms without EOF, then destroys the
+ * *server* socket. Client result receipt is observed via readonly Query.emit.
+ *
+ * Imports product reader + adapter only; mocks config / grain / compile inputs.
+ */
+import { createServer } from "node:net";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ConnectionInfo } from "@webui/server/model.js";
+import type { DetailGrainView } from "@webui/server/proxy/detail-grain.js";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+const WEBUI = path.join(REPO, "webui");
+const requireFromWebui = createRequire(path.join(WEBUI, "package.json"));
+const mysql = requireFromWebui("mysql2");
+// Deep path is not in package exports — load by absolute file for readonly emit tap only.
+const Query = requireFromWebui(
+  path.join(WEBUI, "node_modules/mysql2/lib/commands/query.js")
+);
+
+type Mode = "success" | "row-then-disconnect";
+
+const state = vi.hoisted(() => ({
+  port: 0,
+  mode: "success" as Mode,
+  disconnectDelayMs: 150,
+  serverWroteRowAt: 0,
+  serverDestroyAt: 0,
+  queryCount: 0,
+  connection: {
+    id: "peer_c",
+    driver: "mysql",
+    engine: "doris",
+    wireProtocol: "mysql",
+    database: "dw",
+    host: "127.0.0.1",
+    port: "0",
+    enabledTables: ["dm.orders"],
+    schemas: ["dw", "dm"]
+  } as ConnectionInfo,
+  lease: true,
+  sourcePresent: true,
+  compilerOk: true,
+  sql:
+    "SELECT t.id AS id, t.duplicate AS duplicate, COUNT(t.id) AS _lucy_detail_count FROM dm.orders AS t WHERE t.id >= 1 GROUP BY t.id, t.duplicate ORDER BY 1, 2 LIMIT 10",
+  source: {
+    name: "t",
+    table: "dm.orders",
+    grain: ["id"],
+    columns: [
+      { name: "id", type: "number" },
+      { name: "duplicate", type: "string" }
+    ],
+    joins: [] as [],
+    measures: [] as []
+  },
+  viewChecks: 0
+}));
+
+/** Readonly emit counter — must call through; never rewrite events. */
+const obs = vi.hoisted(() => ({
+  resultEvents: 0,
+  firstResultAt: 0,
+  emitTapInstalled: false,
+  originalEmit: null as null | ((this: unknown, ...args: unknown[]) => boolean)
+}));
+
+function installReadonlyQueryEmitTap(): void {
+  if (obs.emitTapInstalled) return;
+  obs.originalEmit = Query.prototype.emit;
+  Query.prototype.emit = function peerReadonlyEmit(this: unknown, event: string, ...args: unknown[]) {
+    if (event === "result") {
+      obs.resultEvents += 1;
+      if (obs.firstResultAt === 0) obs.firstResultAt = Date.now();
+    }
+    return (obs.originalEmit as (this: unknown, ...a: unknown[]) => boolean).call(
+      this,
+      event,
+      ...args
+    );
+  };
+  obs.emitTapInstalled = true;
+}
+
+function resetObs(): void {
+  obs.resultEvents = 0;
+  obs.firstResultAt = 0;
+}
+
+installReadonlyQueryEmitTap();
+
+vi.mock("@webui/server/catalog-show.js", () => ({
+  readDirectConnectionConfig: vi.fn(async () => ({
+    host: "127.0.0.1",
+    port: state.port,
+    user: "peer_rc2",
+    password: "peer_rc2",
+    unsupportedOptions: [] as string[]
+  }))
+}));
+
+vi.mock("@webui/server/project.js", () => ({
+  readConnections: vi.fn(async () => [state.connection])
+}));
+
+vi.mock("@webui/server/proxy/detail-grain.js", () => ({
+  detailGrainViewIsCurrent: vi.fn(async () => {
+    state.viewChecks += 1;
+    return "current";
+  }),
+  publishedPlainDetailCompileSource: vi.fn(async () =>
+    state.sourcePresent ? state.source : null
+  )
+}));
+
+vi.mock("@webui/server/hive/compile-bridge.js", () => ({
+  compileMysqlSemanticQuery: vi.fn(async () => ({
+    ok: state.compilerOk,
+    sql: state.sql,
+    dialect: "mysql",
+    columns: [],
+    plan: {},
+    durationMs: 1
+  }))
+}));
+
+import { readDorisDetailRows } from "@webui/server/proxy/detail-fetch-doris.js";
+import { readPublishedPlainDorisDetail } from "@webui/server/proxy/published-plain-doris-detail.js";
+import {
+  assertPublicBodyHasNoDetailExecution,
+  attachDetailExecutionToArgsSummary,
+  detailExecutionContainsSensitive,
+  serializeDetailExecutionForAudit
+} from "@webui/server/proxy/detail-execution-diagnostics.js";
+import { buildRawDetailUnavailableRpc } from "@webui/server/proxy/raw-detail-unavailable-rpc.js";
+import { recoveryForRawDetailExecution } from "@webui/server/proxy/detail-recovery.js";
+
+type ControlledServer = { close(): Promise<void> };
+
+type ServerConn = {
+  on(event: string, handler: (...args: unknown[]) => void): void;
+  serverHandshake(hello: Record<string, unknown>): void;
+  writeOk(packet: { affectedRows: number }): void;
+  writeColumns(columns: Array<Record<string, unknown>>): void;
+  writeTextRow(row: string[]): void;
+  writeEof(): void;
+  stream: { destroy(): void };
+};
+
+const COL_C = {
+  catalog: "def",
+  schema: "peer",
+  table: "t",
+  orgTable: "t",
+  name: "c",
+  orgName: "c",
+  characterSet: 33,
+  columnLength: 10,
+  columnType: 0x03,
+  flags: 0,
+  decimals: 0
+};
+
+const COLS_ADAPTER = [
+  {
+    catalog: "def",
+    schema: "dm",
+    table: "orders",
+    orgTable: "orders",
+    name: "id",
+    orgName: "id",
+    characterSet: 33,
+    columnLength: 10,
+    columnType: 0x03,
+    flags: 0,
+    decimals: 0
+  },
+  {
+    catalog: "def",
+    schema: "dm",
+    table: "orders",
+    orgTable: "orders",
+    name: "duplicate",
+    orgName: "duplicate",
+    characterSet: 33,
+    columnLength: 32,
+    columnType: 0xfd,
+    flags: 0,
+    decimals: 0
+  },
+  {
+    catalog: "def",
+    schema: "dm",
+    table: "orders",
+    orgTable: "orders",
+    name: "_lucy_detail_count",
+    orgName: "_lucy_detail_count",
+    characterSet: 33,
+    columnLength: 10,
+    columnType: 0x03,
+    flags: 0,
+    decimals: 0
+  }
+];
+
+async function listenPort(): Promise<number> {
+  return await new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.listen(0, "127.0.0.1", () => {
+      const addr = probe.address();
+      if (!addr || typeof addr === "string") {
+        probe.close();
+        reject(new Error("no port"));
+        return;
+      }
+      const port = addr.port;
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+async function startPeerServer(opts?: {
+  mode?: Mode;
+  disconnectDelayMs?: number;
+  columns?: Array<Record<string, unknown>>;
+  successRow?: string[];
+  disconnectRow?: string[];
+}): Promise<ControlledServer> {
+  state.mode = opts?.mode ?? "success";
+  state.disconnectDelayMs = opts?.disconnectDelayMs ?? 150;
+  state.port = await listenPort();
+  state.connection.port = String(state.port);
+  state.serverWroteRowAt = 0;
+  state.serverDestroyAt = 0;
+  state.queryCount = 0;
+
+  const columns = opts?.columns ?? [COL_C];
+  const successRow = opts?.successRow ?? ["1"];
+  const disconnectRow = opts?.disconnectRow ?? ["1"];
+
+  const server = mysql.createServer((raw: unknown) => {
+    const conn = raw as ServerConn;
+    conn.serverHandshake({
+      protocolVersion: 10,
+      serverVersion: "peer-rc2-5.7.0",
+      connectionId: 1,
+      statusFlags: 2,
+      characterSet: 33,
+      capabilityFlags: 0xf7ff
+    });
+
+    conn.on("query", (sql: unknown) => {
+      state.queryCount += 1;
+      const text = String(sql);
+      if (/^SWITCH\b/i.test(text)) {
+        conn.writeOk({ affectedRows: 0 });
+        return;
+      }
+
+      if (state.mode === "row-then-disconnect") {
+        try {
+          conn.writeColumns(columns);
+          conn.writeTextRow(disconnectRow);
+          state.serverWroteRowAt = Date.now();
+        } catch {
+          // ignore write races
+        }
+        // No writeEof. Wait for client to observe ≥1 result, then delay, then peer destroy.
+        const delayMs = state.disconnectDelayMs;
+        const armDestroy = () => {
+          const tryDestroy = () => {
+            if (obs.resultEvents < 1) {
+              setTimeout(tryDestroy, 5);
+              return;
+            }
+            setTimeout(() => {
+              state.serverDestroyAt = Date.now();
+              try {
+                conn.stream.destroy();
+              } catch {
+                // ignore
+              }
+            }, delayMs);
+          };
+          tryDestroy();
+        };
+        setImmediate(armDestroy);
+        return;
+      }
+
+      // success — normal result set with EOF
+      conn.writeColumns(columns);
+      conn.writeTextRow(successRow);
+      conn.writeEof();
+    });
+
+    conn.on("error", () => {});
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server.listen(state.port, "127.0.0.1", (err?: Error) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+
+  return {
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve());
+      })
+  };
+}
+
+let active: ControlledServer | null = null;
+let auditProjectRoot: string | null = null;
+let previousRoot: string | undefined;
+let previousContentRoot: string | undefined;
+let previousAuditDb: string | undefined;
+
+afterEach(async () => {
+  if (active) {
+    await active.close();
+    active = null;
+  }
+  if (auditProjectRoot) {
+    if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+    else process.env.KTX_PROJECT_ROOT = previousRoot;
+    if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+    else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
+    if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+    else process.env.LUCY_AUDIT_DB = previousAuditDb;
+    await rm(auditProjectRoot, { recursive: true, force: true });
+    auditProjectRoot = null;
+  }
+  resetObs();
+});
+
+beforeEach(() => {
+  resetObs();
+  state.lease = true;
+  state.sourcePresent = true;
+  state.compilerOk = true;
+  state.viewChecks = 0;
+  state.mode = "success";
+});
+
+const TRACE_FAIL = "peer_rc2_disconnect";
+const TRACE_OK = "peer_rc2_recover";
+
+describe("REQ-0270 peer-rc2 · real mysql2 mid-read disconnect", () => {
+  it("reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok", async () => {
+    // Arm 1: success baseline on real protocol
+    active = await startPeerServer({ mode: "success", columns: [COL_C], successRow: ["1"] });
+    const ok1 = await readDorisDetailRows("/tmp", "peer_c", "SELECT 1 AS c", 5, {
+      traceId: TRACE_OK
+    });
+    expect(ok1).toEqual({ rows: [[1]] });
+    const successQueryCount = state.queryCount;
+    expect(successQueryCount).toBeGreaterThanOrEqual(1);
+    await active.close();
+    active = null;
+    resetObs();
+
+    // Arm 2: peer writes ≥1 real text row, delays without EOF, destroys server socket
+    active = await startPeerServer({
+      mode: "row-then-disconnect",
+      disconnectDelayMs: 150,
+      columns: [COL_C],
+      disconnectRow: ["1"]
+    });
+    const fail = await readDorisDetailRows("/tmp", "peer_c", "SELECT 1 AS c", 5, {
+      traceId: TRACE_FAIL
+    });
+
+    // Client must have received the row before peer destroy (readonly emit tap).
+    expect(obs.resultEvents).toBeGreaterThanOrEqual(1);
+    expect(obs.firstResultAt).toBeGreaterThan(0);
+    expect(state.serverWroteRowAt).toBeGreaterThan(0);
+    expect(state.serverDestroyAt).toBeGreaterThan(0);
+    expect(obs.firstResultAt).toBeLessThanOrEqual(state.serverDestroyAt);
+    expect(state.serverDestroyAt - state.serverWroteRowAt).toBeGreaterThanOrEqual(100);
+    expect(state.serverDestroyAt - state.serverWroteRowAt).toBeLessThanOrEqual(2500);
+
+    expect(fail).toMatchObject({
+      truncated: true,
+      detailExecution: {
+        stage: "read",
+        cause: "interrupt",
+        dispatch: { upstreamRequest: "not_sent", directRead: "unconfirmed" }
+      }
+    });
+    // Public path: zero committed rows (truncated, not {rows:[...]})
+    expect(fail).not.toHaveProperty("rows");
+
+    const detailExecution =
+      "detailExecution" in fail && fail.detailExecution ? fail.detailExecution : null;
+    expect(detailExecution).not.toBeNull();
+
+    const recovery = recoveryForRawDetailExecution({
+      detailExecution: detailExecution!,
+      traceId: TRACE_FAIL
+    });
+    expect(recovery?.executionStatus).toBe("unknown");
+    expect(recovery?.traceId).toBe(TRACE_FAIL);
+
+    const { body, recovery: rpcRecovery, argsSummaryPatch } = buildRawDetailUnavailableRpc({
+      requestId: "peer-rc2-1",
+      traceId: TRACE_FAIL,
+      detailExecution: detailExecution!
+    });
+    expect(rpcRecovery?.executionStatus).toBe("unknown");
+    expect(rpcRecovery?.traceId).toBe(TRACE_FAIL);
+    expect(assertPublicBodyHasNoDetailExecution(body)).toBe(true);
+    expect(body).toContain(TRACE_FAIL);
+    expect(body).toContain("raw_detail_execution_unavailable");
+    expect(body).not.toContain("interrupt");
+    expect(body).not.toContain("\"rows\"");
+    const parsed = JSON.parse(body) as {
+      result: { isError: boolean; data: Record<string, unknown> };
+    };
+    expect(parsed.result.isError).toBe(true);
+    expect(parsed.result.data).not.toHaveProperty("detailExecution");
+
+    const audit = serializeDetailExecutionForAudit(detailExecution);
+    expect(audit).toMatchObject({
+      stage: "read",
+      cause: "interrupt",
+      dispatch: { upstreamRequest: "not_sent", directRead: "unconfirmed" }
+    });
+    expect(detailExecutionContainsSensitive(audit)).toBe(false);
+    expect(argsSummaryPatch).toMatchObject({
+      detailExecution: expect.objectContaining({
+        stage: "read",
+        cause: "interrupt"
+      })
+    });
+
+    // Optional real SQLite audit round-trip (temp project only)
+    auditProjectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-peer-rc2-audit-"));
+    await writeFile(path.join(auditProjectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
+    const auditDbPath = path.join(auditProjectRoot, "audit.sqlite");
+    previousRoot = process.env.KTX_PROJECT_ROOT;
+    previousContentRoot = process.env.LUCY_CONTENT_ROOT;
+    previousAuditDb = process.env.LUCY_AUDIT_DB;
+    process.env.KTX_PROJECT_ROOT = auditProjectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    process.env.LUCY_AUDIT_DB = auditDbPath;
+
+    const { writeLog } = await import("@webui/server/proxy/audit.js");
+    const Database = requireFromWebui("better-sqlite3");
+    const accessLogId = await writeLog({
+      ts: "2026-12-14T11:30:00.000Z",
+      userId: "peer-rc2-auditor",
+      client: "vitest-peer",
+      tool: "lucy_query",
+      argsSummary: attachDetailExecutionToArgsSummary({ tool: "lucy_query", limit: 5 }, detailExecution!),
+      outcome: "error",
+      errorDetail: "raw_detail_execution_unavailable",
+      durationMs: 12,
+      requestId: "peer-rc2-audit-1",
+      traceId: TRACE_FAIL
+    });
+    expect(accessLogId).toBeGreaterThan(0);
+    const db = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = db
+        .prepare("SELECT args_summary, trace_id, outcome FROM access_log WHERE id = ?")
+        .get(accessLogId) as { args_summary: string; trace_id: string; outcome: string };
+      expect(row.trace_id).toBe(TRACE_FAIL);
+      expect(row.outcome).toBe("error");
+      const stored = JSON.parse(row.args_summary) as {
+        detailExecution: Record<string, unknown>;
+      };
+      expect(stored.detailExecution).toMatchObject({
+        stage: "read",
+        cause: "interrupt",
+        dispatch: { upstreamRequest: "not_sent", directRead: "unconfirmed" }
+      });
+      expect(row.args_summary).not.toContain("SELECT");
+    } finally {
+      db.close();
+    }
+
+    const failQueryCount = state.queryCount;
+    const disconnectArmResultEvents = obs.resultEvents;
+    const disconnectArmFirstResultAt = obs.firstResultAt;
+    const disconnectWroteAt = state.serverWroteRowAt;
+    const disconnectDestroyAt = state.serverDestroyAt;
+    await active.close();
+    active = null;
+    resetObs();
+
+    // Arm 3: same params after fault cleared → success (recovery)
+    active = await startPeerServer({ mode: "success", columns: [COL_C], successRow: ["1"] });
+    const ok2 = await readDorisDetailRows("/tmp", "peer_c", "SELECT 1 AS c", 5, {
+      traceId: TRACE_OK
+    });
+    expect(ok2).toEqual({ rows: [[1]] });
+    const recoverQueryCount = state.queryCount;
+
+    // Record call counts (synthetic; no customer data)
+    const callCounts = {
+      successBaselineQueries: successQueryCount,
+      disconnectArmQueries: failQueryCount,
+      recoverArmQueries: recoverQueryCount,
+      clientResultEventsOnDisconnectArm: disconnectArmResultEvents,
+      peerDestroyMinusWriteMs: disconnectDestroyAt - disconnectWroteAt,
+      clientSawRowBeforeDestroy: disconnectArmFirstResultAt <= disconnectDestroyAt
+    };
+    expect(callCounts.successBaselineQueries).toBeGreaterThanOrEqual(1);
+    expect(callCounts.disconnectArmQueries).toBeGreaterThanOrEqual(1);
+    expect(callCounts.recoverArmQueries).toBeGreaterThanOrEqual(1);
+    expect(callCounts.clientResultEventsOnDisconnectArm).toBeGreaterThanOrEqual(1);
+    expect(callCounts.clientSawRowBeforeDestroy).toBe(true);
+    expect(callCounts.peerDestroyMinusWriteMs).toBeGreaterThanOrEqual(100);
+  });
+
+  it("adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok", async () => {
+    const view = {
+      projectRoot: "/tmp",
+      executionSource: { connectionId: "peer_c", sourceName: "t" }
+    } as DetailGrainView;
+
+    const input = () => ({
+      view,
+      query: {
+        dimensions: [{ field: "t.id" }, { field: "t.duplicate" }],
+        limit: 10
+      },
+      maxLimit: 10,
+      expectedColumns: ["id", "duplicate", "_lucy_detail_count"],
+      rawDetailCountAlias: "_lucy_detail_count",
+      hasForcedPolicy: false,
+      requiredPredicates: [],
+      leaseCurrent: () => state.lease,
+      traceId: TRACE_FAIL,
+      upstreamDispatch: "sent" as const
+    });
+
+    // success
+    active = await startPeerServer({
+      mode: "success",
+      columns: COLS_ADAPTER,
+      successRow: ["1", "x", "1"]
+    });
+    const ok1 = await readPublishedPlainDorisDetail({ ...input(), traceId: TRACE_OK });
+    expect(ok1.status).toBe("ok");
+    if (ok1.status === "ok") {
+      expect(ok1.payload.totalRows).toBe(1);
+      expect(ok1.payload.execution_adapter).toBe("lucy_doris_raw_detail");
+      expect(ok1).not.toHaveProperty("detailExecution");
+    }
+    await active.close();
+    active = null;
+    resetObs();
+
+    // disconnect after ≥1 protocol row
+    active = await startPeerServer({
+      mode: "row-then-disconnect",
+      disconnectDelayMs: 180,
+      columns: COLS_ADAPTER,
+      disconnectRow: ["1", "x", "1"]
+    });
+    const fail = await readPublishedPlainDorisDetail(input());
+    expect(obs.resultEvents).toBeGreaterThanOrEqual(1);
+    expect(obs.firstResultAt).toBeLessThanOrEqual(state.serverDestroyAt);
+    expect(fail.status).toBe("unavailable");
+    if (fail.status !== "unavailable") return;
+    expect(fail).not.toHaveProperty("payload");
+    expect(fail.detailExecution).toMatchObject({
+      stage: "read",
+      cause: "interrupt",
+      dispatch: { upstreamRequest: "sent", directRead: "unconfirmed" }
+    });
+
+    const { body, recovery } = buildRawDetailUnavailableRpc({
+      requestId: "peer-rc2-adapter-1",
+      traceId: TRACE_FAIL,
+      detailExecution: fail.detailExecution!
+    });
+    expect(recovery?.executionStatus).toBe("unknown");
+    expect(assertPublicBodyHasNoDetailExecution(body)).toBe(true);
+    expect(body).toContain(TRACE_FAIL);
+    expect(JSON.stringify(fail)).not.toMatch(/"rows"\s*:\s*\[/);
+
+    await active.close();
+    active = null;
+    resetObs();
+
+    // retry same params
+    active = await startPeerServer({
+      mode: "success",
+      columns: COLS_ADAPTER,
+      successRow: ["1", "x", "1"]
+    });
+    const ok2 = await readPublishedPlainDorisDetail({ ...input(), traceId: TRACE_OK });
+    expect(ok2.status).toBe("ok");
+    if (ok2.status === "ok") {
+      expect(ok2.payload.totalRows).toBe(1);
+    }
+  });
+});

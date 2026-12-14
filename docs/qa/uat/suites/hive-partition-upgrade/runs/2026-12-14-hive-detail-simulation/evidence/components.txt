@@ -1,0 +1,10 @@
+Terminology lint passed (1426 files scanned).
+IA boundary lint passed.
+URL-driven input lint passed (190 files scanned).
+Copy surfaces lint passed (15 files, 17 call sites registered).
+Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0).
+> vitest run --maxWorkers=1 server/proxy/published-plain-doris-detail.test.ts server/proxy/detail-fetch-doris.test.ts server/__tests__/field-exposure-proxy-sc04-sc06.test.ts server/__tests__/req0235-detail-grain-observability.test.ts server/__tests__/catalog-show.test.ts
+Test Files  5 passed (5)
+Tests  74 passed (74)
+Start at  16:32:13
+Duration  4.57s (transform 2.08s, setup 294ms, import 150ms, tests 3.69s, environment 0ms)

@@ -1,0 +1,7 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{"label": "hidden", "source": "app_user_tail_behavior_i_d", "http": 200, "failed": true, "hasYaml": false, "field": false, "error": "field_exposure_unavailable"}
+{"label": "hidden", "source": "app_user_tail_dau_new_i_d", "http": 200, "failed": false, "hasYaml": true, "field": true, "error": null}
+{"label": "hidden", "source": "app_user_tail_behavior_i_d", "http": 200, "failed": true, "hasYaml": false, "field": false, "error": "field_exposure_unavailable"}
+{"label": "restored", "source": "app_user_tail_behavior_i_d", "http": 200, "failed": false, "hasYaml": true, "field": true, "error": null}
+{"label": "restored", "source": "app_user_tail_dau_new_i_d", "http": 200, "failed": false, "hasYaml": true, "field": true, "error": null}
+{"label": "restored", "source": "app_user_tail_behavior_i_d", "http": 200, "failed": false, "hasYaml": true, "field": true, "error": null}

@@ -1,0 +1,14 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{'state': 'proven', 'generation': 3}
+app_user_tail_behavior_i_d lucy_read_source 77.83 False [] 0 None 4
+app_user_tail_behavior_i_d lucy_explain_query 130.54 False ['governed_overlay'] 0 None None
+app_user_tail_behavior_i_d lucy_query 4196.89 True ['governed_overlay', 'Raw detail execution is unavailable'] 0 None None
+app_user_tail_behavior_i_d lucy_query 1187.92 False [] 1 [['2026-11-03', 614]] None
+app_user_tail_dau_new_i_d lucy_read_source 73.5 False [] 0 None 4
+app_user_tail_dau_new_i_d lucy_explain_query 102.95 False ['governed_overlay'] 0 None None
+app_user_tail_dau_new_i_d lucy_query 3786.54 True ['governed_overlay', 'Raw detail execution is unavailable'] 0 None None
+app_user_tail_dau_new_i_d lucy_query 1365.83 False [] 1 [['2026-11-03', 1706]] None
+rpt_app_basic_1d_d lucy_read_source 76.77 False [] 0 None 2
+rpt_app_basic_1d_d lucy_explain_query 100.21 False ['governed_overlay'] 0 None None
+rpt_app_basic_1d_d lucy_query 4295.86 True ['governed_overlay', 'Raw detail execution is unavailable'] 0 None None
+rpt_app_basic_1d_d lucy_query 1221.28 False [] 1 [['2026-11-03', 12]] None

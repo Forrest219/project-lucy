@@ -1,0 +1,18 @@
+{
+  "imageTag": "project-lucy:hd-1214-rc2-7a0a223f",
+  "imageId": "sha256:ad583f28dd778eeafe5729febe3957a83ed411e5ac0b2e93acb21f97410c5307",
+  "rc1ImageRetained": "sha256:a7b784f1780994fb24f8e2d1f8106aa57533237adfe3b4a1f1a7706099651be8",
+  "bindDigest": "2f303b98147b86e0015c2e6b5a9a00200b0c0f0ebb823e332cc51b1e577b6b7d",
+  "commit": "7a0a223f45845a15008970be8b89719db2336d2c",
+  "ports": {
+    "main": [
+      55314,
+      58014
+    ],
+    "control": [
+      55315,
+      58015
+    ]
+  },
+  "runDir": "inbox/mj270/candidate/runs/rc2-20261214T110026Z"
+}

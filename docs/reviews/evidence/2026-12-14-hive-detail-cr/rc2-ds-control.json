@@ -1,0 +1,180 @@
+{
+  "control": [
+    {
+      "phase": "hidden",
+      "tool": "lucy_read_source",
+      "failed": false,
+      "rows": 0,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 150.43,
+      "field": null
+    },
+    {
+      "phase": "hidden",
+      "tool": "lucy_explain_query",
+      "failed": true,
+      "rows": 0,
+      "fieldInYaml": false,
+      "reasons": [
+        "field_not_exposed"
+      ],
+      "ms": 54.3,
+      "field": "start_pv"
+    },
+    {
+      "phase": "hidden",
+      "tool": "lucy_query",
+      "failed": true,
+      "rows": 0,
+      "fieldInYaml": false,
+      "reasons": [
+        "field_not_exposed"
+      ],
+      "ms": 107.1,
+      "field": "start_pv"
+    },
+    {
+      "phase": "hidden",
+      "tool": "lucy_query",
+      "failed": false,
+      "rows": 5,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 4024.96,
+      "field": "dt"
+    },
+    {
+      "phase": "hidden",
+      "tool": "lucy_query",
+      "failed": false,
+      "rows": 5,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 4543.24,
+      "field": "dt"
+    },
+    {
+      "phase": "restored",
+      "tool": "lucy_read_source",
+      "failed": false,
+      "rows": 0,
+      "fieldInYaml": true,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 111.5,
+      "field": null
+    },
+    {
+      "phase": "restored",
+      "tool": "lucy_explain_query",
+      "failed": false,
+      "rows": 0,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 121.28,
+      "field": "start_pv"
+    },
+    {
+      "phase": "restored",
+      "tool": "lucy_query",
+      "failed": false,
+      "rows": 5,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 5881.71,
+      "field": "start_pv"
+    },
+    {
+      "phase": "restored",
+      "tool": "lucy_query",
+      "failed": false,
+      "rows": 5,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 6058.41,
+      "field": "dt"
+    },
+    {
+      "phase": "restored",
+      "tool": "lucy_query",
+      "failed": false,
+      "rows": 5,
+      "fieldInYaml": false,
+      "reasons": [
+        "governed_overlay"
+      ],
+      "ms": 4894.45,
+      "field": "dt"
+    }
+  ],
+  "aba": [
+    {
+      "label": "hidden",
+      "source": "app_user_tail_behavior_i_d",
+      "http": 200,
+      "failed": false,
+      "hasYaml": true,
+      "field": false,
+      "error": null
+    },
+    {
+      "label": "hidden",
+      "source": "app_user_tail_dau_new_i_d",
+      "http": 200,
+      "failed": false,
+      "hasYaml": true,
+      "field": true,
+      "error": null
+    },
+    {
+      "label": "hidden",
+      "source": "app_user_tail_behavior_i_d",
+      "http": 200,
+      "failed": false,
+      "hasYaml": true,
+      "field": false,
+      "error": null
+    },
+    {
+      "label": "restored",
+      "source": "app_user_tail_behavior_i_d",
+      "http": 200,
+      "failed": false,
+      "hasYaml": true,
+      "field": true,
+      "error": null
+    },
+    {
+      "label": "restored",
+      "source": "app_user_tail_dau_new_i_d",
+      "http": 200,
+      "failed": false,
+      "hasYaml": true,
+      "field": true,
+      "error": null
+    },
+    {
+      "label": "restored",
+      "source": "app_user_tail_behavior_i_d",
+      "http": 200,
+      "failed": false,
+      "hasYaml": true,
+      "field": true,
+      "error": null
+    }
+  ]
+}

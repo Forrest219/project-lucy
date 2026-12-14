@@ -1,0 +1,36 @@
+
+ RUN  v4.1.9 inbox/mj270/peer-rc2
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok
+
+ ✓ tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > reader: success → row-then-peer-destroy → interrupt/unconfirmed/unknown → same-params retry ok 1019ms
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok
+
+stderr | tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok
+
+ ✓ tests/peer-real-disconnect.test.ts > REQ-0270 peer-rc2 · real mysql2 mid-read disconnect > adapter: real reader mid-read peer destroy → unavailable zero rows + unknown; retry ok 197ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  19:32:45
+   Duration  1.54s (transform 723ms, setup 0ms, import 216ms, tests 1.22s, environment 0ms)
+
+peer-rc2 vitest exit=0 repo=.

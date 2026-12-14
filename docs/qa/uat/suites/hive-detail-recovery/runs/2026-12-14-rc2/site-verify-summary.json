@@ -1,0 +1,32 @@
+{
+  "generation": "64123434d59b76ab",
+  "verifiedAt": "2026-12-14T11:04:12Z",
+  "targetTables": 3,
+  "verifiedCounts": {
+    "hive": 3,
+    "doris": 0,
+    "mysql": 0,
+    "sqlite": 0
+  },
+  "errors": [],
+  "rowTotal": 2332,
+  "expectedRowTotal": 2332,
+  "verification": "per-table local bounded reads + typed multiset against generated seed, not Lucy product UAT",
+  "tables": [
+    {
+      "rows": 614,
+      "columns": 15,
+      "typedMultisetMatch": true
+    },
+    {
+      "rows": 1706,
+      "columns": 9,
+      "typedMultisetMatch": true
+    },
+    {
+      "rows": 12,
+      "columns": 16,
+      "typedMultisetMatch": true
+    }
+  ]
+}

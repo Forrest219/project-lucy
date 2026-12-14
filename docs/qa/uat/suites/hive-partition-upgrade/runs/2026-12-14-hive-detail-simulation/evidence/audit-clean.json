@@ -1,0 +1,539 @@
+{
+  "assets": [
+    {
+      "file": "config/semantic-layer/hive-jd/_schema/app.yaml",
+      "hash": "6bb929c71fcc13fe2565be897d223052b93cad1b051b01886b6dfd6a86e16e70",
+      "keys": [
+        "tables"
+      ]
+    },
+    {
+      "file": "config/semantic-layer/hive-1/_schema/rpt.yaml",
+      "hash": "ea53f519c895dbc0b5623c552d2097153a618cf625a78995ba67f75af27c79c8",
+      "keys": [
+        "tables"
+      ]
+    },
+    {
+      "file": "config/semantic-layer/hive-jd/app_user_tail_behavior_i_d.yaml",
+      "hash": "fd3b67f4d2bb497a864cc7ca87ede803afac35bddb0cd675b28970fde85220ae",
+      "keys": [
+        "name",
+        "grain"
+      ],
+      "grain": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ]
+    },
+    {
+      "file": "config/semantic-layer/hive-jd/app_user_tail_dau_new_i_d.yaml",
+      "hash": "345505dd783d0e9b98403f49170176bb2ad549081e137a7d16ab2fc10d5009b5",
+      "keys": [
+        "name",
+        "grain"
+      ],
+      "grain": [
+        "dt",
+        "platform",
+        "pkg",
+        "uid2_type"
+      ]
+    },
+    {
+      "file": "config/semantic-layer/hive-1/rpt_app_basic_1d_d.yaml",
+      "hash": "dc1b5c5dd17e61cc588050184e50c0caf0debd20a7cd0459b68f9cc5e1bef76f",
+      "keys": [
+        "name",
+        "grain"
+      ],
+      "grain": [
+        "bizdate",
+        "pkg"
+      ]
+    }
+  ],
+  "counts": [
+    {
+      "outcome": "denied",
+      "error_category": "policy_denied",
+      "total": 1,
+      "policies": 1,
+      "traced": 1
+    },
+    {
+      "outcome": "error",
+      "error_category": "client_schema_failure",
+      "total": 2,
+      "policies": 1,
+      "traced": 2
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "total": 3,
+      "policies": 1,
+      "traced": 3
+    },
+    {
+      "outcome": "ok",
+      "error_category": null,
+      "total": 15,
+      "policies": 1,
+      "traced": 15
+    }
+  ],
+  "recent": [
+    {
+      "id": 49,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 4436,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 4436
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 9
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 8
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 4439,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 4439
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 25
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 24
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 5046,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 5046
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 3
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 9
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 1
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 4870,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 4870
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 4
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 5
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 4842,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 4842
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 10
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 9
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "outcome": "denied",
+      "error_category": "policy_denied",
+      "duration_ms": 64,
+      "traced": 1,
+      "response_row_count": null,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "denied",
+          "reason_code": "unclassified",
+          "duration_ms": 64
+        },
+        {
+          "stage": "acl",
+          "status": "denied",
+          "reason_code": "unclassified",
+          "duration_ms": 2
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 2102,
+      "traced": 1,
+      "response_row_count": 1,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2102
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 89
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 7
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 6166,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 6166
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 11
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 5
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 1
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 1809,
+      "traced": 1,
+      "response_row_count": 1,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 1809
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 12
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 4
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 5815,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 5815
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 15
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 12
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 1784,
+      "traced": 1,
+      "response_row_count": 1,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 1784
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 35
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 12
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 1
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 6095,
+      "traced": 1,
+      "response_row_count": 5,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 6095
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 6
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 11
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 1
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "outcome": "ok",
+      "error_category": null,
+      "duration_ms": 2109,
+      "traced": 1,
+      "response_row_count": 1,
+      "policy_version": "545d896196e236b699d443f74342495dbb3cfce046c3d11b8d286820b39bf184",
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2109
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 32
+        },
+        {
+          "stage": "upstream_call",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 27
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    }
+  ]
+}

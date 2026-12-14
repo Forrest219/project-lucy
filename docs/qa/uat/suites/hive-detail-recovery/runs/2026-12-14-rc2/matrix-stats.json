@@ -1,0 +1,110 @@
+{
+  "matrix": {
+    "n": 270,
+    "passed": 270,
+    "unavailable": 0,
+    "p50": 6475.47,
+    "p95": 8919.03,
+    "maximum": 18221.14
+  },
+  "serial": {
+    "n": 12,
+    "passed": 12,
+    "unavailable": 0,
+    "p50": 4338.48,
+    "p95": 5086.43,
+    "maximum": 5086.43
+  },
+  "cells": [
+    {
+      "limit": 5,
+      "projection": 1,
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 7187.11,
+      "p95": 8457.68,
+      "maximum": 8647.77
+    },
+    {
+      "limit": 5,
+      "projection": 5,
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 7043.17,
+      "p95": 12038.52,
+      "maximum": 12477.77
+    },
+    {
+      "limit": 5,
+      "projection": "full",
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 6347.84,
+      "p95": 8919.03,
+      "maximum": 9245.92
+    },
+    {
+      "limit": 10,
+      "projection": 1,
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 6401.46,
+      "p95": 8479.89,
+      "maximum": 8626.66
+    },
+    {
+      "limit": 10,
+      "projection": 5,
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 6095.75,
+      "p95": 7884.86,
+      "maximum": 7944.06
+    },
+    {
+      "limit": 10,
+      "projection": "full",
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 6935.57,
+      "p95": 8727.02,
+      "maximum": 8823.48
+    },
+    {
+      "limit": 100,
+      "projection": 1,
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 6369.51,
+      "p95": 9840.55,
+      "maximum": 10107.6
+    },
+    {
+      "limit": 100,
+      "projection": 5,
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 5813.13,
+      "p95": 7818.64,
+      "maximum": 9788.87
+    },
+    {
+      "limit": 100,
+      "projection": "full",
+      "n": 30,
+      "passed": 30,
+      "unavailable": 0,
+      "p50": 6538.9,
+      "p95": 17933.18,
+      "maximum": 18221.14
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{"mode":"handshake-stall","records":1,"result":[{"stage":"connect","cause":"driver_error","upstream":"sent","direct":"not_sent","stageMs":2,"elapsedMs":2918}]}
+{"mode":"catalog-reject","records":1,"result":[{"stage":"catalog_switch","cause":"driver_error","upstream":"sent","direct":"not_sent","stageMs":2,"elapsedMs":3287}]}
+{"mode":"query-stall","records":1,"result":[{"stage":"read","cause":"deadline","upstream":"sent","direct":"unconfirmed","stageMs":11990,"elapsedMs":15325}]}
+{"mode":"disconnect","records":1,"result":[{"stage":"read","cause":"interrupt","upstream":"sent","direct":"unconfirmed","stageMs":60,"elapsedMs":2857}]}
+{"mode":"width","records":1,"result":[{"stage":"shape","cause":"column_mismatch","upstream":"sent","direct":"sent","stageMs":75,"elapsedMs":3035,"expectedColumns":5,"actualColumns":4}]}
+{"mode":"stale","records":1,"result":[{"stage":"view","cause":"view_stale","upstream":"sent","direct":"sent","stageMs":69,"elapsedMs":2959}]}

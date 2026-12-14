@@ -4,9 +4,17 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
+import {
+  DetailPublicationGuidancePanel,
+  publicationWriteBlockedCopy,
+  resolvePublicationWriteGate,
+  useDetailPublicationGuidanceQuery
+} from "../../components/semantic-assets/DetailPublicationGuidancePanel";
+import { GrainUploadGuidance } from "../../components/semantic-assets/GrainUploadGuidance";
 import { PublishBatchPlanPanel } from "../../components/semantic-assets/PublishBatchPlanPanel";
 import { PublishRecentReleases } from "../../components/semantic-assets/PublishRecentReleases";
 import { PublishSyncConfirmDrawer } from "../../components/semantic-assets/PublishSyncConfirmDrawer";
+import { SemanticAssetPublishButton } from "../../components/semantic-assets/SemanticAssetPublishButton";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { queryKeys } from "../../lib/queryKeys";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
@@ -16,6 +24,7 @@ import type {
   PublishImpact,
   SemanticAssetManualReindexResponse,
   SemanticAssetReleasesResponse,
+  SemanticAssetValidateResponse,
   SourceSummary,
   ValidateChangedResponse,
   ValidationResult
@@ -229,9 +238,16 @@ function derivePublishGate(
   return { state: "ready" };
 }
 
-function gateNextStepCopy(gate: PublishGate, failedCount: number, hasValidate: boolean): string {
+function gateNextStepCopy(
+  gate: PublishGate,
+  failedCount: number,
+  hasValidate: boolean,
+  publicationWriteAllowed: boolean
+): string {
   if (gate.state === "empty") {
-    return "暂无待同步变更。可直接同步索引，或在「更多」中全量重建。";
+    return publicationWriteAllowed
+      ? "暂无待同步变更。确认生效状态后可同步索引，或在「更多」中全量重建。"
+      : "暂无待同步变更。请先查看生效进度；等待或状态不明时请勿再次同步。";
   }
   if (gate.state === "stale") {
     return "待发布内容已变化，旧校验结果已失效，请重新校验。";
@@ -291,6 +307,10 @@ export function PublishWorkbench() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [showValidationDetails, setShowValidationDetails] = useState(false);
+  /** REQ-0271 · retain drawer dry-run across close / PG refresh (GR-E4). */
+  const [uploadValidation, setUploadValidation] = useState<SemanticAssetValidateResponse | null>(
+    null
+  );
   const autoValidatedVersion = useRef<string | null>(null);
 
   const diffQuery = useQuery({
@@ -371,6 +391,8 @@ export function PublishWorkbench() {
   const sourcesQuery = useQuery({
     ...sourcesQueryOptions()
   });
+  /** REQ-0212 · shared with DetailPublicationGuidancePanel (same queryKey). */
+  const guidanceQuery = useDetailPublicationGuidanceQuery();
 
   const [validateElapsedSeconds, setValidateElapsedSeconds] = useState(0);
   useEffect(() => {
@@ -509,6 +531,18 @@ export function PublishWorkbench() {
     return validateMutation.data?.results.find((item) => item.table === tableName)?.validation;
   }
 
+  const publicationWriteGate = resolvePublicationWriteGate({
+    data: guidanceQuery.data,
+    isPending: guidanceQuery.isPending,
+    isFetching: guidanceQuery.isFetching,
+    isError: Boolean(guidanceQuery.error),
+    localWritePending: reindexMutation.isPending
+  });
+  const publicationWriteAllowed = publicationWriteGate.allowed;
+  const publicationWriteBlockReason = publicationWriteAllowed
+    ? undefined
+    : publicationWriteBlockedCopy(publicationWriteGate.reason);
+
   const publishCtaLabel = reindexMutation.isPending || validateMutation.isPending
     ? "处理中…"
     : hasPendingFiles
@@ -518,7 +552,8 @@ export function PublishWorkbench() {
   const nextStepCopy = gateNextStepCopy(
     publishGate,
     failedCount,
-    Boolean(validateMutation.data)
+    Boolean(validateMutation.data),
+    publicationWriteAllowed
   );
 
   const stepReviewDone = hasPendingFiles;
@@ -529,14 +564,26 @@ export function PublishWorkbench() {
   const refreshAll = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.diff });
     void queryClient.invalidateQueries({ queryKey: queryKeys.semanticAssetReleases });
+    // PG progress refresh must not clear GR retained uploadValidation.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.detailPublicationGuidance });
   }, [queryClient]);
 
   function submitConfirmPublish() {
+    // Re-check after the drawer opened: guidance may have flipped to waiting/conflict.
+    const liveGate = resolvePublicationWriteGate({
+      data: guidanceQuery.data,
+      isPending: guidanceQuery.isPending,
+      isFetching: guidanceQuery.isFetching,
+      isError: Boolean(guidanceQuery.error),
+      localWritePending: reindexMutation.isPending
+    });
+    if (!liveGate.allowed) return;
     reindexMutation.mutate(
       { force: false, ...(pendingDigest ? { pendingDigest } : {}) },
       {
         onSuccess: (data) => {
           if (data.reindex.ok) setConfirmOpen(false);
+          void queryClient.invalidateQueries({ queryKey: queryKeys.detailPublicationGuidance });
         }
       }
     );
@@ -545,20 +592,23 @@ export function PublishWorkbench() {
   const pendingRequestFailed = Boolean(diffQuery.error);
   const confirmSubmitDisabled =
     publishCtaDisabled ||
+    !publicationWriteAllowed ||
     pendingRequestFailed ||
     baselineState === "needs_verification" ||
     (impact !== null && impact.complete === false);
 
   const confirmDisabledReason =
-    pendingRequestFailed
-      ? "待发布变更加载失败，无法提交。"
-      : baselineState === "needs_verification"
-        ? "生效基线需要核对，暂不能提交。"
-        : impact !== null && impact.complete === false
-          ? "影响范围未完整解析，暂不能提交。"
-          : publishGate.state === "stale"
-            ? "待发布内容已变化，请重新校验。"
-            : undefined;
+    !publicationWriteAllowed && publicationWriteBlockReason
+      ? publicationWriteBlockReason
+      : pendingRequestFailed
+        ? "待发布变更加载失败，无法提交。"
+        : baselineState === "needs_verification"
+          ? "生效基线需要核对，暂不能提交。"
+          : impact !== null && impact.complete === false
+            ? "影响范围未完整解析，暂不能提交。"
+            : publishGate.state === "stale"
+              ? "待发布内容已变化，请重新校验。"
+              : undefined;
 
   function renderMoreMenu() {
     return (
@@ -568,14 +618,35 @@ export function PublishWorkbench() {
           <button
             type="button"
             className="pl-btn pl-btn--secondary w-full justify-start text-sm"
-            onClick={() => reindexMutation.mutate({ force: true })}
-            disabled={reindexMutation.isPending}
+            onClick={() => {
+              if (!publicationWriteAllowed) return;
+              reindexMutation.mutate(
+                { force: true },
+                {
+                  onSuccess: () => {
+                    void queryClient.invalidateQueries({
+                      queryKey: queryKeys.detailPublicationGuidance
+                    });
+                  }
+                }
+              );
+            }}
+            disabled={!publicationWriteAllowed || reindexMutation.isPending}
             data-testid="workbench-reindex"
-            title="清空后全量重建，较慢"
+            title={
+              publicationWriteAllowed
+                ? "清空后全量重建，较慢"
+                : (publicationWriteBlockReason ?? "当前不能全量重建")
+            }
+            aria-disabled={!publicationWriteAllowed || reindexMutation.isPending}
           >
             {reindexMutation.isPending ? "重建中…" : "全量重建索引"}
           </button>
-          <p className="mt-2 px-1 text-xs text-fg-muted">清空后重建，较慢；日常请用「同步索引」。</p>
+          <p className="mt-2 px-1 text-xs text-fg-muted">
+            {publicationWriteAllowed
+              ? "清空后重建，较慢；日常请用「同步索引」。"
+              : (publicationWriteBlockReason ?? "当前不能全量重建。")}
+          </p>
         </div>
       </details>
     );
@@ -659,11 +730,44 @@ export function PublishWorkbench() {
             </p>
           ) : null}
 
+          {/* REQ-0271 GR · upload validation zone lives in the pending panel, not PageHeader (≤2 secondary). */}
+          <div className="grid gap-2" data-testid="workbench-grain-upload-zone">
+            <div className="flex flex-wrap items-center gap-2">
+              <SemanticAssetPublishButton
+                label="上传语义资产"
+                variant="secondary"
+                testId="workbench-upload-semantic-assets"
+                writeBlocked={!publicationWriteAllowed}
+                writeBlockedReason={publicationWriteBlockReason}
+                onValidationChange={setUploadValidation}
+                onPublished={() => {
+                  void queryClient.invalidateQueries({ queryKey: queryKeys.diff });
+                  void queryClient.invalidateQueries({
+                    queryKey: queryKeys.detailPublicationGuidance
+                  });
+                }}
+              />
+            </div>
+            <GrainUploadGuidance
+              showScopeNote
+              compact
+              validation={uploadValidation}
+            />
+          </div>
+
           {files.length === 0 && !diffQuery.isLoading && !pendingRequestFailed ? (
-            <div className="pl-notice" data-testid="workbench-empty-state">
+            <div className="pl-notice grid gap-2" data-testid="workbench-empty-state">
               <p className="font-medium">暂无待同步变更</p>
               <p className="mt-1">
-                磁盘语义已是最新时可直接同步索引；CLI / Git 大改后可用「更多」中的全量重建。
+                {publicationWriteAllowed
+                  ? "确认生效状态后可使用「同步索引」；CLI / Git 大改后可用「更多」中的全量重建。"
+                  : (publicationWriteBlockReason ??
+                    "请先查看生效进度；等待或状态不明时请勿再次同步。")}{" "}
+                需要导入语义文件时使用上方「上传语义资产」；单表{" "}
+                <code className="notranslate" translate="no">
+                  grain
+                </code>{" "}
+                声明请走表目录语义维护包，不要用普通合并预览代替。
               </p>
             </div>
           ) : null}
@@ -766,6 +870,9 @@ export function PublishWorkbench() {
             }
           >
             <p className="pl-panel-title">生效准备</p>
+
+            {/* REQ-0212 PG · effective-progress zone (E1–E9); coexists with GR upload zone. */}
+            <DetailPublicationGuidancePanel />
 
             <ol
               className="pl-pipeline-stepper"
@@ -1051,17 +1158,26 @@ export function PublishWorkbench() {
                   type="button"
                   className={clsx(
                     "pl-btn",
-                    publishGate.state === "ready" ? "pl-btn--primary" : "pl-btn--secondary",
-                    publishGate.state === "ready" && "pl-btn--cta"
+                    publishGate.state === "ready" && publicationWriteAllowed
+                      ? "pl-btn--primary"
+                      : "pl-btn--secondary",
+                    publishGate.state === "ready" && publicationWriteAllowed && "pl-btn--cta"
                   )}
                   onClick={() => {
+                    if (!publicationWriteAllowed || publishCtaDisabled) return;
                     setDetailOpen(false);
                     setConfirmOpen(true);
                   }}
-                  disabled={publishCtaDisabled}
+                  disabled={publishCtaDisabled || !publicationWriteAllowed}
                   data-testid="workbench-publish-and-reindex"
                   data-gate={publishGate.state}
-                  aria-disabled={publishCtaDisabled}
+                  data-publication-write={publicationWriteAllowed ? "allowed" : "blocked"}
+                  title={
+                    !publicationWriteAllowed
+                      ? publicationWriteBlockReason
+                      : undefined
+                  }
+                  aria-disabled={publishCtaDisabled || !publicationWriteAllowed}
                 >
                   {publishCtaLabel}
                 </button>
@@ -1070,14 +1186,41 @@ export function PublishWorkbench() {
               <button
                 type="button"
                 className="pl-btn pl-btn--secondary"
-                onClick={() => reindexMutation.mutate({ force: false })}
-                disabled={reindexMutation.isPending}
+                onClick={() => {
+                  if (!publicationWriteAllowed) return;
+                  reindexMutation.mutate(
+                    { force: false },
+                    {
+                      onSuccess: () => {
+                        void queryClient.invalidateQueries({
+                          queryKey: queryKeys.detailPublicationGuidance
+                        });
+                      }
+                    }
+                  );
+                }}
+                disabled={!publicationWriteAllowed || reindexMutation.isPending}
                 data-testid="workbench-sync-index"
+                data-publication-write={publicationWriteAllowed ? "allowed" : "blocked"}
+                title={
+                  !publicationWriteAllowed
+                    ? publicationWriteBlockReason
+                    : undefined
+                }
+                aria-disabled={!publicationWriteAllowed || reindexMutation.isPending}
               >
                 {reindexMutation.isPending ? "同步中…" : "同步索引"}
               </button>
             )}
           </div>
+          {!publicationWriteAllowed && publicationWriteBlockReason ? (
+            <p
+              className="text-xs text-fg-muted"
+              data-testid="workbench-publication-write-blocked"
+            >
+              {publicationWriteBlockReason}
+            </p>
+          ) : null}
 
           <section className="grid gap-3">
             <div className="flex items-center justify-between">

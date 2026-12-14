@@ -1,0 +1,13 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{"n": "app_user_tail_behavior_i_d", "w": 1, "l": 5, "i": 0, "ms": 3932.58, "ok": true, "rows": 5, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 5, "l": 5, "i": 0, "ms": 4176.11, "ok": true, "rows": 5, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": "full", "l": 5, "i": 0, "ms": 4340.16, "ok": true, "rows": 5, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 1, "l": 10, "i": 0, "ms": 4653.81, "ok": true, "rows": 10, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 5, "l": 10, "i": 0, "ms": 4390.0, "ok": true, "rows": 10, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": "full", "l": 10, "i": 0, "ms": 3587.7, "ok": true, "rows": 10, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 1, "l": 100, "i": 0, "ms": 3598.89, "ok": true, "rows": 100, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": 5, "l": 100, "i": 0, "ms": 3842.83, "ok": true, "rows": 100, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_behavior_i_d", "w": "full", "l": 100, "i": 0, "ms": 4166.9, "ok": true, "rows": 100, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_dau_new_i_d", "w": "full", "l": 100, "i": 0, "ms": 3994.41, "ok": true, "rows": 100, "nulls": 78, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "app_user_tail_dau_new_i_d", "w": 1, "l": 5, "i": 0, "ms": 4005.53, "ok": true, "rows": 5, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}
+{"n": "rpt_app_basic_1d_d", "w": 1, "l": 5, "i": 0, "ms": 3862.04, "ok": true, "rows": 5, "nulls": 0, "adapter": "lucy_doris_raw_detail", "headers": null, "unavailable": false, "traceVisible": false}

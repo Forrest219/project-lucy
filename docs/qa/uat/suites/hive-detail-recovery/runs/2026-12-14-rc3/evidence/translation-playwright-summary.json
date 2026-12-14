@@ -1,0 +1,81 @@
+{
+  "apiMode": "mock",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headed": true,
+  "baseUrl": "http://127.0.0.1:51973",
+  "primaryReadyMs": 197,
+  "interactionMs": 41,
+  "checks": [
+    {
+      "id": "schema-term",
+      "expect": {
+        "translate": "no",
+        "classHasNotranslate": true,
+        "text": "Schema"
+      },
+      "actual": {
+        "text": "Schema",
+        "translate": "no",
+        "className": "notranslate"
+      },
+      "ok": true
+    },
+    {
+      "id": "optional-zh-not-blocked",
+      "expect": {
+        "translateNotNo": true
+      },
+      "actual": {
+        "text": "可选",
+        "translate": null,
+        "className": "ml-1 text-xs text-fg-muted"
+      },
+      "ok": true
+    },
+    {
+      "id": "connection-option-hive-jd",
+      "expect": {
+        "translate": "no",
+        "classHasNotranslate": true,
+        "value": "hive-jd"
+      },
+      "actual": {
+        "value": "hive-jd",
+        "text": "hive-jd",
+        "translate": "no",
+        "className": "notranslate"
+      },
+      "ok": true
+    },
+    {
+      "id": "schema-option-app",
+      "expect": {
+        "translate": "no",
+        "classHasNotranslate": true,
+        "value": "app"
+      },
+      "actual": {
+        "value": "app",
+        "text": "app",
+        "translate": "no",
+        "className": "notranslate"
+      },
+      "ok": true
+    },
+    {
+      "id": "schema-selected-value",
+      "expect": {
+        "value": "app"
+      },
+      "actual": {
+        "value": "app"
+      },
+      "ok": true
+    }
+  ],
+  "pass": true,
+  "error": null
+}

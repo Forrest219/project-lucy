@@ -39,11 +39,39 @@ function FileRow({ file }: { file: SemanticAssetFilePreview }) {
         </span>
       </div>
       <div className="text-fg-muted">
-        kind: <strong>{file.kind}</strong>
-        {file.connectionId ? ` · connection ${file.connectionId}` : ""}
-        {file.schema ? ` · schema ${file.schema}` : ""}
-        {file.sourceName ? ` · source ${file.sourceName}` : ""}
-        {file.physicalTable ? ` · table ${file.physicalTable}` : ""}
+        类型：<strong className="notranslate" translate="no">{file.kind}</strong>
+        {file.connectionId ? (
+          <>
+            {" · 连接 "}
+            <code className="notranslate font-mono" translate="no">
+              {file.connectionId}
+            </code>
+          </>
+        ) : null}
+        {file.schema ? (
+          <>
+            {" · Schema "}
+            <code className="notranslate font-mono" translate="no">
+              {file.schema}
+            </code>
+          </>
+        ) : null}
+        {file.sourceName ? (
+          <>
+            {" · 来源 "}
+            <code className="notranslate font-mono" translate="no">
+              {file.sourceName}
+            </code>
+          </>
+        ) : null}
+        {file.physicalTable ? (
+          <>
+            {" · 表 "}
+            <code className="notranslate font-mono" translate="no">
+              {file.physicalTable}
+            </code>
+          </>
+        ) : null}
       </div>
       {file.warnings.length > 0 ? (
         <ul
@@ -122,10 +150,10 @@ export function SemanticAssetValidationPanel({
       aria-live="polite"
     >
       <p className="pl-upload-target-path" data-testid="semantic-asset-target-paths">
-        <span className="text-xs text-fg-muted">Dry-Run 目标路径</span>
+        <span className="text-xs text-fg-muted">校验目标路径</span>
         <ul className="list-none p-0">
           {validation.files.map((f) => (
-            <li key={f.targetPath} className="font-mono text-fg-default">
+            <li key={f.targetPath} className="font-mono text-fg-default notranslate" translate="no">
               {f.targetPath}
             </li>
           ))}

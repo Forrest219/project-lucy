@@ -20,8 +20,12 @@ export async function compileCheckedDorisDetail(input: {
   /** Comparison only. Upstream SQL is never executed by this reader. */
   requiredPlan?: string;
   compile?: Compile;
-}): Promise<{ ok: true; sql: string; headers: string[] } | { ok: false }> {
-  const fail = { ok: false as const };
+}): Promise<
+  | { ok: true; sql: string; headers: string[] }
+  | { ok: false; cause: "compile_rejected" }
+> {
+  /** REQ-0270 — compile failures share one allowlisted cause; no SQL/driver text. */
+  const fail = { ok: false as const, cause: "compile_rejected" as const };
   if (!Number.isSafeInteger(input.maxLimit) || input.maxLimit < 1 || !input.expectedColumns.length
     || (input.hasForcedPolicy && !input.requiredPredicates.length)) return fail;
   const aliases = [...new Set([...input.expectedColumns, input.source.name])];

@@ -1,0 +1,14 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{'state': 'proven', 'generation': 4}
+app_user_tail_behavior_i_d lucy_read_source 112.38 False [] 0 None 4
+app_user_tail_behavior_i_d lucy_explain_query 146.36 False ['governed_overlay'] 0 None None
+app_user_tail_behavior_i_d lucy_query 7048.05 False ['governed_overlay'] 5 None None
+app_user_tail_behavior_i_d lucy_query 1606.55 False [] 1 [['2026-11-03', 614]] None
+app_user_tail_dau_new_i_d lucy_read_source 107.9 False [] 0 None 4
+app_user_tail_dau_new_i_d lucy_explain_query 128.19 False ['governed_overlay'] 0 None None
+app_user_tail_dau_new_i_d lucy_query 3877.52 False ['governed_overlay'] 5 None None
+app_user_tail_dau_new_i_d lucy_query 1194.32 False [] 1 [['2026-11-03', 1706]] None
+rpt_app_basic_1d_d lucy_read_source 98.13 False [] 0 None 2
+rpt_app_basic_1d_d lucy_explain_query 126.94 False ['governed_overlay'] 0 None None
+rpt_app_basic_1d_d lucy_query 4052.74 False ['governed_overlay'] 5 None None
+rpt_app_basic_1d_d lucy_query 1373.67 False [] 1 [['2026-11-03', 12]] None

@@ -9,8 +9,10 @@ import {
   applyDiscoveryTrim,
   FIELD_EXPOSURE_UNAVAILABLE,
   loadServingGeneration,
+  resolveDiscoverySourceSchema,
   rewriteExamples,
   type ActivatedSnapshot,
+  type ExposureMode,
   type SourceRef
 } from "./field-exposure.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
@@ -20,6 +22,14 @@ import {
   starRocksFailClosedDialectHint,
   type StarRocksFailClosedDialectHint
 } from "./upstream-dialect.js";
+
+/** Send-barrier lease: original view + mode + digest must still hold. */
+type DiscoveryAdmissionLease = {
+  generationId: string;
+  mode: ExposureMode;
+  fullInventory: boolean;
+  digest: string | null;
+};
 
 export type DiscoveryAdmitResult =
   | { allow: true; snapshot: ActivatedSnapshot; source: SourceRef }
@@ -32,10 +42,32 @@ export async function admitReadSourceDiscovery(args: {
 }): Promise<DiscoveryAdmitResult> {
   const snapshot = await loadServingGeneration();
   const connectionId = args.connectionId?.trim() ?? "";
-  const schema = args.schema?.trim() ?? "";
+  const schemaRaw = args.schema?.trim() ?? "";
   const sourceName = args.sourceName?.trim() ?? "";
-  if (!connectionId || !schema || !sourceName) {
+  if (!connectionId || !sourceName) {
     // Incomplete identity: only fail if instance has trimmed／fault (conservative).
+    const { snapshotHasAnyTrimmedOrExpectedFault } = await import("./field-exposure.js");
+    if (snapshotHasAnyTrimmedOrExpectedFault(snapshot)) {
+      return { allow: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
+    }
+    return {
+      allow: true,
+      snapshot,
+      source: { connectionId, schema: schemaRaw, sourceName }
+    };
+  }
+  const resolvedSchema = resolveDiscoverySourceSchema(
+    connectionId,
+    schemaRaw,
+    sourceName,
+    snapshot
+  );
+  if (!resolvedSchema.ok) {
+    return { allow: false, reason: resolvedSchema.reason };
+  }
+  const schema = resolvedSchema.schema;
+  if (!schema) {
+    // Still unresolved after unique-key lookup — same incomplete-identity gate.
     const { snapshotHasAnyTrimmedOrExpectedFault } = await import("./field-exposure.js");
     if (snapshotHasAnyTrimmedOrExpectedFault(snapshot)) {
       return { allow: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
@@ -63,7 +95,7 @@ export async function admitReadSourceDiscovery(args: {
 
 /**
  * Downlink trim for lucy_read_source / Hive column payloads.
- * On failure: returns denial body — NEVER the original full payload (D22／SC-22).
+ * On failure: returns denial body — NEVER the original full payload (D22／SC-22／REQ-0272).
  */
 export async function trimDiscoveryPayload(options: {
   toolName: string;
@@ -74,6 +106,11 @@ export async function trimDiscoveryPayload(options: {
   carrierKind?: "read_source_columns" | "hive_columns";
   /** 连接引擎；缺省时按 connectionId 从 ktx.yaml 解析（D3）。 */
   engine?: string | null;
+  /**
+   * REQ-0272 — optional hook between trim and send-barrier recheck (tests／fault injection).
+   * Production callers omit this; the serving generation is always reloaded before success.
+   */
+  recheckBeforeSend?: () => void | Promise<void>;
 }): Promise<
   | { ok: true; payload: unknown; exposureDigest: string | null }
   | {
@@ -86,48 +123,99 @@ export async function trimDiscoveryPayload(options: {
   const engine = await resolveDialectEngine(options.connectionId, options.engine);
   const snapshot = await loadServingGeneration();
   const connectionId = options.connectionId?.trim() ?? "";
-  const schema = options.schema?.trim() ?? "";
+  const schemaRaw = options.schema?.trim() ?? "";
   const sourceName = options.sourceName?.trim() ?? "";
+  const deny = (reason: typeof FIELD_EXPOSURE_UNAVAILABLE = FIELD_EXPOSURE_UNAVAILABLE) => ({
+    ok: false as const,
+    reason,
+    ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
+  });
   if (!connectionId || !sourceName) {
     // Incomplete identity: fail-closed when instance has trimmed／期望故障（D22／SC-21）。
     const { snapshotHasAnyTrimmedOrExpectedFault } = await import("./field-exposure.js");
     if (snapshotHasAnyTrimmedOrExpectedFault(snapshot)) {
-      return {
-        ok: false,
-        reason: FIELD_EXPOSURE_UNAVAILABLE,
-        ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
-      };
+      return deny();
     }
     return enrichSuccess(options.payload, engine, null);
   }
+  // Missing schema: reuse unique trusted ledger key; never invent "_" (REQ-0272 final CR).
+  const resolvedSchema = resolveDiscoverySourceSchema(
+    connectionId,
+    schemaRaw,
+    sourceName,
+    snapshot
+  );
+  if (!resolvedSchema.ok) {
+    return deny(resolvedSchema.reason);
+  }
+  const authorizedSource = {
+    connectionId,
+    schema: resolvedSchema.schema,
+    sourceName
+  };
   const admitted = admitSourceForDiscovery(
-    { connectionId, schema: schema || "_", sourceName },
+    authorizedSource,
     snapshot,
     options.toolName
   );
   if (!admitted.allow) {
-    return {
-      ok: false,
-      reason: admitted.reason,
-      ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
-    };
+    return deny(admitted.reason);
   }
+  const lease: DiscoveryAdmissionLease = {
+    generationId: snapshot.generationId,
+    mode: admitted.decision.mode,
+    fullInventory: admitted.decision.fullInventory,
+    digest: admitted.exposure.digest
+  };
   if (admitted.decision.fullInventory) {
-    return enrichSuccess(options.payload, engine, admitted.exposure.digest);
+    if (options.recheckBeforeSend) await options.recheckBeforeSend();
+    const recheck = await recheckDiscoveryAdmission(authorizedSource, options.toolName, lease);
+    if (!recheck.ok) return deny(recheck.reason);
+    return enrichSuccess(options.payload, engine, recheck.exposureDigest);
   }
   const trimmed = applyDiscoveryTrim(
     options.payload,
     admitted.decision,
-    options.carrierKind ?? "read_source_columns"
+    options.carrierKind ?? "read_source_columns",
+    { authorizedSource }
   );
   if (!trimmed.ok) {
-    return {
-      ok: false,
-      reason: trimmed.reason,
-      ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
-    };
+    return deny(trimmed.reason);
   }
-  return enrichSuccess(trimmed.payload, engine, admitted.exposure.digest);
+  if (options.recheckBeforeSend) await options.recheckBeforeSend();
+  const recheck = await recheckDiscoveryAdmission(authorizedSource, options.toolName, lease);
+  if (!recheck.ok) return deny(recheck.reason);
+  return enrichSuccess(trimmed.payload, engine, recheck.exposureDigest);
+}
+
+async function recheckDiscoveryAdmission(
+  source: SourceRef,
+  toolName: string,
+  lease: DiscoveryAdmissionLease
+): Promise<
+  | { ok: true; exposureDigest: string | null }
+  | { ok: false; reason: typeof FIELD_EXPOSURE_UNAVAILABLE }
+> {
+  const snapshot = await loadServingGeneration();
+  // Generation / view rotation mid-flight → discard (even if digest bytes match).
+  if (snapshot.generationId !== lease.generationId) {
+    return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
+  }
+  const admitted = admitSourceForDiscovery(source, snapshot, toolName);
+  if (!admitted.allow) {
+    return { ok: false, reason: admitted.reason };
+  }
+  // Strict bind: mode + fullInventory + digest (null ↔ non-null is drift, e.g. full→trim).
+  if (admitted.decision.fullInventory !== lease.fullInventory) {
+    return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
+  }
+  if (admitted.decision.mode !== lease.mode) {
+    return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
+  }
+  if (admitted.exposure.digest !== lease.digest) {
+    return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };
+  }
+  return { ok: true, exposureDigest: admitted.exposure.digest };
 }
 
 function enrichSuccess(
