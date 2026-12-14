@@ -1541,6 +1541,14 @@ type WikiUploadAccessSelection =
 - **计数口径唯一**：授权路径数（去重 `(Agent, Role, Connection, Schema, Table)`）与去重表数（规范源键四元组）是两个不同的数，任何字段不得互相冒充。
 - **降级显式**：配置不可读 / 非法 / 路径不一致时返回 `unavailable` 与可归因原因，**不得**用空集合或 0 冒充「没有授权」。
 
+### 语义任务绑定（REQ-030-114 Lane B）
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/admin/semantic-tasks/:conn/:source` | GET | 任务列表（治理视图，含 objects 与版本代次）。存储于 content root 的 `semantic-tasks/<conn>/<source>.tasks.json`。 |
+| `/api/admin/semantic-tasks/:conn/:source` | POST | 发布任务："{ id, label, scope, purpose, objects: [{ kind: wiki|skill|semantic, ref }] }"。校验失败（400 INVALID_TASK）整批拒绝保留旧版本；同 id 同版本重复发布 409 TASK_ID_CONFLICT（force:true 视为修订，版本自增）。 |
+| `/api/admin/semantic-tasks/:conn/:source/:taskId` | DELETE | 撤回任务（404 TASK_NOT_FOUND 当已撤回）。撤回后旧版本标识由 proxy 按当前代次判为 unknown。 |
+
 ### 行策略模板与按表反查（P1-1）
 
 | 端点 | 方法 | 说明 |
