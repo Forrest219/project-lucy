@@ -30,6 +30,9 @@ if (pristine) {
   globalStore[PRISTINE_ENV] = { ...process.env };
 }
 
+// Local KTX subprocesses must not wait for a telemetry endpoint during tests.
+process.env.KTX_TELEMETRY_DISABLED = "1";
+
 // V-01 (T0A-2): production defaults to customer mode where auth can never be
 // open. The suite predates that and relies on open mode, so default to
 // development + auth off unless a suite/CI explicitly sets them.

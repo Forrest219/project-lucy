@@ -2340,7 +2340,8 @@ export function Audit() {
       <div className="flex flex-wrap items-center gap-3" role="group" aria-label="审计证据包">
         {packV2SupersetFiltersActive ? (
           <span
-            className="text-sm text-muted-foreground"
+            className="notranslate text-sm text-muted-foreground"
+            translate="no"
             data-testid="audit-export-pack-superset-notice"
             title="证据包 v2 合同窗仅含时间范围与 Agent"
           >

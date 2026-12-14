@@ -19,11 +19,15 @@ describe("published plain source compile input", () => {
     expect(await publishedPlainDetailCompileSource(view, "verified")).toBeNull();
   });
   it("keeps physical rows available with unrequested measures and identity column annotations", async () => {
-    state.files[overlayPath] = { grain: ["id"],
-      column_overrides: [{ name: "id", descriptions: { db: "identifier" } }, { name: "duplicate", descriptions: { ai: "physical value" } }],
-      measures: Array.from({ length: 29 }, (_, i) => ({ name: `count_${i}`, expr: "count(id)" })) };
-    expect(await publishedPlainDetailCompileSource(view)).toMatchObject({ grain: ["id"], measures: [],
+    const baseline = await publishedPlainDetailCompileSource(view);
+    expect(baseline).toMatchObject({ grain: ["id"], measures: [],
       columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }] });
+    for (const length of [0, 1, 29]) {
+      state.files[overlayPath] = { grain: ["id"],
+        column_overrides: [{ name: "id", descriptions: { db: "identifier" } }, { name: "duplicate", descriptions: { ai: "physical value" } }],
+        measures: Array.from({ length }, (_, i) => ({ name: `count_${i}`, expr: "count(id)" })) };
+      expect(await publishedPlainDetailCompileSource(view)).toEqual(baseline);
+    }
     state.files[overlayPath] = { columns: [{ name: "id", type: "time" }] };
     expect(await publishedPlainDetailCompileSource(view)).toBeNull();
     state.files[overlayPath] = { columns: [{ name: "duplicate" }, { name: "duplicate" }] };
