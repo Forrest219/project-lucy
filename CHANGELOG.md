@@ -1,8 +1,25 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.0`; its base release is `v0.41.1`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.1`; its base release is `v0.42.0`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## 0.42.1
+
+补丁版本：REQ-0235 阶段镜像对齐 + G8/CI 工程修复。无客户交付包；**≠ 可上线**；**≠ productionReady**。
+
+### Changed
+
+- REQ-0235：语义执行世代观测与 `ops-evidence` 就绪态修复的阶段镜像从 S2 推进到 S4.1（仅文档/状态，不改运行时代码）。
+
+### Fixed
+
+- G8 临时目录清理改为非 sticky 权限并加 `trap` 兜底，避免 `customer-amd64-native` 在门禁通过后清理失败。
+- 移除已合并的 `lucy-v0.42` 临时 push 触发，避免同一提交重复跑 push 与 PR 两套门禁。
+
+发布身份及验证边界见 `docs/releases/v0.42.1.json`。
 
 ---
 
