@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-CONTEXT-CONTENT` |
-| 总账 ID | **P1-30**／REQ-030-051（**不入核心分母**） |
+| 总账 ID | P1-30／REQ-030-051（真读真用与 ACL，不入核心分母） · P1-77／REQ-030-098（默认使用业务上下文） |
 | 目标 | 经 MCP 验证业务 Wiki／业务 Skill 真读真用与 ACL，并验证自然问句能否在需要时主动采用已授权的业务上下文 |
 | 合同回链 | 设计 [design-2026-11-15-uat-context-content-wiki-skill.md](../../../../design/design-2026-11-15-uat-context-content-wiki-skill.md) v0.2；Plan [lucy-20261115-uat-context-content-landing-plan.md](../../../../plans/lucy-20261115-uat-context-content-landing-plan.md)；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | 必做宿主 | 真读真用与 ACL 组＝Claude Code CLI＋Cursor Agent CLI；默认上下文组＝**可见来源治理口径（必做，05 模式）＋单验证原生 MCP 宿主**（`kscc` 或 Kimi Code；纯宿主能力不足记 BLOCKED）。两组分别判定，见 fixtures。 |
@@ -35,15 +35,17 @@
 
 改前基线（2026-11-23，`322438a2`）：[kscc 跑次](runs/2026-11-23-kscc-ctx-default.md) 复现「需提示才可用」（02/03/04 自然 FAIL、显式 PASS）；[kimi 跑次](runs/2026-11-23-kimi-ctx-default.md) 自然问句均主动采用。必做宿主 Claude/Cursor CLI 本机未装，经委托人当次指示以 kscc＋kimi 替换，基线不构成套件 PASS。
 
-**v1.5 复盘重开设计（2026-12-13 委托人授权，退回 S1 草案）**：以同一冻结构建的开关对照为 A／B——A＝`LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0` 关闭本条指引，B＝同一构建叠加 P1-77（开关默认开启）。两次正式跑次（kscc 1.3.8／`glm-5.3-flash`；Kimi Code 2.8.1／`kimi-code/kimi-for-coding`）均 FAIL：规则可见性已修复（`[C1b]` 274B、`[C6]` 1268B，SC-08 33/33，`initialize` `ΔP95=-2.03ms`），但首尝试查询纪律、C6 去重与零非原生旁路仍不满足；05（可见来源治理口径）稳定通过，02–04（模型自主检索）反复失败。[R1 对抗性评审](../../../../reviews/2026-12-13-req030-098-spec-adversarial-review-r1.md) 已指出「服务端附带口径」与 §5.1 的矛盾，本版已将该机制移出 098。
+同构建开关关闭为 A、默认开启为 B。SC-01 只作归因。单验证原生宿主（kscc 或 Kimi Code），隔离 Docker lean。必做精简 PERF，MIX 豁免。
 
-据此把本组拆为：① **可见来源治理口径（必做，05 模式）**——度量描述／口径绑定已定义时直接查数并披露来源；`02/05` 在模型不主动检索时仍须答对；`03/04` 的规程读取为信息项（规程交付属 [REQ-030-114](../../../../backlog/README.md)）；② **宿主采纳（逐宿主信息项）**——模型是否主动检索按信息项登记，不单独判 FAIL；SC-01 为诊断（info），不单独判 PASS/FAIL。新增**纯宿主 R0 门禁**（instructions 含 `[C1b]`／`[C6]` 锚点且字节数 ≥ 规则块总长、零 Bash／HTTP 旁路、原生工具可调用）；首尝试纪律／C6 属必做结果，失败一律记 FAIL。环境仍为隔离 Docker **`lean`**＋`seed-context-default.mjs`；精简 [PERF](cases.md#uat-ctx-default-perf)（`initialize` A/B ≥10 次＋`01/05` ≥3 次＋`02/03/04` ≥3 次＋`06` 受控故障）保留；[MIX](cases.md#uat-ctx-default-mix) 豁免退场。
+自然题和显式题逐题判业务结果、来源证据、首尝试、C6、零写及零旁路。只有是否主动检索为观察项，禁止跳过整题。 R0 无原生能力记 BLOCKED，正式题发生旁路记 FAIL。
 
-**S5 待采纳质量需求**：098 的 S5 需 REQ-030-113／REQ-030-114 收口；在此之前最多 `S4.2` 或保持 `S1`，不得以协议层证据（SC-07①／SC-08）单独收口。
+098 的 S5 须 [113](../../../../specs/lucy-20261214-query-argument-normalization-spec.md) 与 [114](../../../../specs/lucy-20261214-query-context-delivery-spec.md) 分别收口，且本组 R0、SC-02–08 必做全过并有独立跑次。SC-01 仅诊断。
+
+新增 UAT-CTX-DEFAULT-JOINT J0–J6 零追问、必要澄清与授权恢复对照，复跑前须按 [C6-1 至 C6-12](cases.md#判定器校准)校准。按[联合验收与证据归属](cases.md#联合验收与证据归属)逐项关联 113／114 的实际跑次，分开记录首查、交付、采用和指定来源遵循。
 
 此组未来跑次使用 `runs/YYYY-MM-DD-<agent>-ctx-default.md`，按用例表逐项记录。现有 `judge-context-content.mjs` 继续覆盖原真读真用与 ACL 组。默认上下文组的判定器与采集器已支持 kscc／ksxc／Kimi Code 三种 stream-json，**52 项本地单测**通过；两次正式跑次证据见 [2026-12-13 跑次](runs/2026-12-13-kscc-ctx-default-uat.md)。各组独立登记，旧 ACL 组 PASS WITH GAP 不覆盖本组。
 
-2026-12-13 委托人授权结合 UAT 结论优化 Spec 套件并退回草稿；本组阶段为 `S1`，未获开发授权，不主张 UAT 通过。
+S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑。 [最新报告](runs/2026-12-13-kimi-s3-uat.md)
 
 ## 边界
 
