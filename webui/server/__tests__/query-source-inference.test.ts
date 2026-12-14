@@ -154,4 +154,22 @@ describe("REQ-030-113 single-source query normalization", () => {
     );
     expect(result.args.measures).toEqual([{ expr: "my_func(order_id)" }]);
   });
+
+  it('tokenizes ad-hoc string measures: qualify columns, keep alias, unknown fn untouched', () => {
+    const alias = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: 'orders_a' }]),
+      { connectionId: 'demo-mysql', measures: ['count(distinct order_id) as cnt'] }
+    );
+    expect(alias.args.measures).toEqual(['count(distinct orders_a.order_id) as cnt']);
+    const unknownFn = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: 'orders_a' }]),
+      { connectionId: 'demo-mysql', measures: ['my_func(order_id)'] }
+    );
+    expect(unknownFn.args.measures).toEqual(['my_func(order_id)']);
+    const orderByAlias = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: 'orders_a' }]),
+      { connectionId: 'demo-mysql', measures: ['count(distinct order_id) as cnt'], order_by: [{ field: 'cnt' }] }
+    );
+    expect(orderByAlias.args.order_by).toEqual([{ field: 'cnt' }]);
+  });
 });

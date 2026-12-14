@@ -2232,6 +2232,11 @@ export function inferSingleSourceQueryArgs(
   const outputAliases = new Set<string>();
   if (Array.isArray(args.measures)) {
     for (const measure of args.measures) {
+      if (typeof measure === "string") {
+        const inlineAlias = /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(measure.trim());
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        continue;
+      }
       if (measure && typeof measure === "object" && !Array.isArray(measure)) {
         const record = measure as Record<string, unknown>;
         const name = typeof record.name === "string" ? record.name.trim() : "";
@@ -2329,6 +2334,14 @@ export function inferSingleSourceQueryArgs(
   };
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
+      // REQ-030-113 §合同2 — string measures are semantic keys OR ad-hoc SQL
+      // expressions; ad-hoc strings go through the tokenizer (alias-preserving,
+      // unknown functions untouched) instead of a blanket prefix.
+      if (!SEMANTIC_KEY.test(measure.trim()) && /[A-Za-z_]/.test(measure)) {
+        const tokenized = qualifySqlExpr(measure);
+        if (tokenized !== measure) normalizedCount += 1;
+        return tokenized;
+      }
       const value = qualify(measure);
       if (value !== measure) normalizedCount += 1;
       return value;
