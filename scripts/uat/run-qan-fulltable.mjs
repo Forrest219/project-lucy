@@ -138,9 +138,9 @@ async function main(argv) {
   const q21 = await mA.q(21, { connectionId: "demo-mysql", measures: ["order_count"], filters: RF("") });
   const q22 = await mA.q(22, { connectionId: "demo-mysql", measures: [`${ids.sourceA}.order_count`], filters: RF(`${ids.sourceA}.`) });
   const q23 = await mA.q(23, { connectionId: "demo-mysql", measures: [{ name: `${ids.sourceA}.effective_order_count`, expr: `${ids.sourceA}.effective_order_count` }], filters: RF(`${ids.sourceA}.`) });
-  const q24 = await mA.q(24, { connectionId: "demo-mysql", measures: [`count(distinct order_id) as cnt`], filters: [{ field: "region", op: "=", value: "北辰区" }, ...DATE_FILTERS("")] });
+  const q24 = await mA.q(24, { connectionId: "demo-mysql", measures: [{ name: "cnt", expr: `count(distinct order_id)` }], filters: [{ field: "region", op: "=", value: "北辰区" }, ...DATE_FILTERS("")] });
   const q25 = await mA.q(25, { connectionId: "demo-mysql", measures: [`count(distinct case when status = '已签收' and delivery = '配送' then order_id end)`], filters: RF("") });
-  const q26 = await mA.q(26, { connectionId: "demo-mysql", segments: [`${ids.sourceA}.pending_orders`], measures: [`count(distinct order_id) as cnt`], order_by: [{ field: "cnt" }] });
+  const q26 = await mA.q(26, { connectionId: "demo-mysql", segments: [`${ids.sourceA}.pending_orders`], measures: [{ name: "cnt", expr: `count(distinct order_id)` }], filters: RF(""), order_by: [{ field: "cnt" }] });
   const noDoubleQualify = !q22.text.includes(`${ids.sourceA}.${ids.sourceA}.`) && !q23.raw.includes(`${ids.sourceA}.${ids.sourceA}.`);
   check("qan02.bare_measure_7", q21.ok && String(q21.value) === truth07, { value: q21.value, expect: truth07 });
   check("qan02.qualified_semantic_key_7_single", q22.ok && String(q22.value) === truth07 && noDoubleQualify, { value: q22.value, noDoubleQualify });
