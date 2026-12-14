@@ -163,7 +163,7 @@ async function main(argv) {
   check("qan03.init", mAB.init.status === 200, { status: mAB.init.status });
   const baselineA = await mAB.q(201, { connectionId: "demo-mysql", sourceName: ids.tableA, measures: [`count(distinct ${ids.tableA}.order_id)`], filters: regionFilter(`${ids.tableA}.`) });
   const baselineB = await mAB.q(202, { connectionId: "demo-mysql", sourceName: ids.tableB, measures: [`count(distinct ${ids.tableB}.order_id)`], filters: regionFilter(`${ids.tableB}.`) });
-  const bare = await mAB.q(203, { connectionId: "demo-mysql", measures: ["order_count"], filters: [{ field: "region", op: "=", value: "北辰区" }] });
+  const bare = await mAB.q(203, { connectionId: "demo-mysql", measures: ["order_count"], filters: regionFilter("") });
   const denialText = bare.text;
   const listsA = denialText.includes(ids.sourceA);
   const listsB = denialText.includes(ids.sourceB);
@@ -184,11 +184,13 @@ async function main(argv) {
     }
   }
   const aExample = repairJsons.find((j) => JSON.stringify(j).includes(ids.sourceA)) ?? repairJsons[0] ?? null;
-  const repaired = aExample ? await mAB.q(204, aExample) : { ok: false, value: null };
+  // 03.2 重放＝新请求：用独立新会话原样提交候选示例（与首查拒绝会话分列）。
+  const mABReplay = aExample ? await probeWithRetry(mcpUrl, tokens.roleAB.token) : null;
+  const repaired = aExample && mABReplay ? await mABReplay.q(204, aExample) : { ok: false, value: null };
   check("qan03.baseline_A7_B1", baselineA.ok && String(baselineA.value) === "7" && baselineB.ok && String(baselineB.value) === "1", { a: baselineA.value, b: baselineB.value });
   check("qan03.bare_first_round_denied_no_rows", bare.isError && !bare.rows, { text: denialText.slice(0, 160) });
   check("qan03.denial_lists_both_candidates", listsA && listsB, { listsA, listsB });
-  check("qan03.repair_example_replays", Boolean(aExample) && repaired.ok && String(repaired.value) === "7", { candidates: repairJsons.length, value: repaired.value, note: "候选示例原样重放得 7" });
+  check("qan03.repair_example_replays", Boolean(aExample) && repaired.ok && String(repaired.value) === "7", { candidates: repairJsons.length, value: repaired.value, replayArgs: aExample ? JSON.stringify(aExample).slice(0, 400) : null, replayText: repaired.text.slice(0, 200), note: "候选示例原样重放得 7" });
 
   // ---------- UAT-QAN-05 策略、撤权和恢复（roleAB；05.1–02 与合法恢复） ----------
   // 05.2 撤销 B＝权限回收（角色 PATCH 摘除 B 授权至生效屏障），非语义源删除。

@@ -2,12 +2,12 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.3 |
+| 文档类型 / 版本 | 执行编排 Plan / v0.4 |
 | 日期 / 功能编号 | 2026-12-14 / P1-92（REQ-030-113）· P1-93（REQ-030-114） |
 | 撰写人 / 委托人 | KSXC / xingchen |
 | 目标版本 | v0.45.0 · 不入核心分母 |
 | 阶段 | S3 |
-| 状态 | S3｜v0.3 授权链完整（2026-12-14 委托人批准 G-DEV-113／G-DEV-114／G-UAT／G-BUILD ≤3）。Lane A 注入面修复＋回归断言落地（单测 11/11）；Lane C seed 扩展落地并实测全绿（truth 7/2/3/3，10 项协议级探针符合预期）；Day-0／全表／MIP 待跑；两条主线套件 NOT RUN。 |
+| 状态 | S3｜v0.4 授权链完整（G-DEV-113／G-DEV-114／G-UAT／G-BUILD ≤3）。Lane A 完成（含缺来源拒绝的按候选 JSON 修复示例）；Lane C 完成并实测全绿；**G1 Day-0 18/18 PASS**（QAN-01／03／05＋合法恢复，nonce 238863ec）；镜像重建 #1 已用（候选 011a9c02）；G2 全表＋MIP、Lane B 待跑；套件 NOT RUN。 |
 | 授权边界 | 2026-12-14 委托人明示批准 G-DEV-113／G-DEV-114、G-UAT 跑次与 G-BUILD（≤3 次，台账管理）。098 的既有授权与三轮额度不外推；其复跑、JOINT 与 S5 判定不在本 Plan 范围。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-04 · AUTH-05 |
 | 环境与复用 | Docker lean，复用 named volume，独立项目名；仅自建小批量隔离夹具，不改写 098 原表与既有跑次。 |
@@ -103,6 +103,9 @@
 | 2026-12-14 | Lane C | `scripts/uat/seed-query-argument-fixtures.mjs` 落地：A（10 行＋待处理分段＋W 度量）、B（o-1＋独有列＋覆盖说明）、第二隔离连接 qan-c-db 上的 C／C_only、D、E、七类身份＋配送行域（setup-wizard 双段确认）、Wiki／双 Skill 原通道；truth 7/2/3/3；隔离栈 `-p lucy-qan-uat`（WebUI 56176／MCP 58881） | `inbox/uat-qan-2026-12-14/seed-qan-evidence.json`（nonce 238863ec，failedSteps 无）＋ 0600 `tokens.json` |
 | 2026-12-14 | G0 烟测 | 协议级探针 10 项：a_infer＝8／a_explicit＝8／a_segment＝4／ab_ambiguous 拒绝并列 A・B／ab_explicitB＝1／ac_c＝4／row_infer＝5（行策略生效）／row_effective＝3；单源推断＝Lane A 端到端验证通过 | 同上 evidence `probes` |
 | 发现 | G1 待判 | `ac_conly_wrong_conn`（demo-mysql ＋ C_only 显式目标）未按 QAN-04b 预期在 ACL 拒绝，而是进入语义度量解析（按名解析疑似忽略连接）；全表 QAN-04b 判定时归因 | evidence `probes.ac_conly_wrong_conn` |
-| 待办 | G1 | Day-0（QAN-01／03／05＋合法恢复，真实 /mcp 固定报文，隔离栈已就绪） | — |
+| 2026-12-14 | G1 | Day-0 18/18 PASS：QAN-01 显式首查 7／零字段改写→推断 7／幂等重提交 7／分组已签收 4・待处理 3／语义键 2；QAN-03 双源首轮拒绝列 A・B 且零下游、按候选 JSON 示例原样重放得 7；QAN-05 权限回收 `table_forbidden`、撤销后裸查推断存活 A＝7、恢复后新代次重提 B＝1、双源歧义恢复、行域 4／零泄露 | `inbox/uat-qan-2026-12-14/runs/2026-12-14-qan-day0.md`＋`day0-evidence.json`（nonce 238863ec） |
+| 2026-12-14 | G-BUILD | 镜像重建 #1：Day-0 集成候选（Lane A＋修复示例，gitDirty=false）＝`011a9c02` | `docker compose build lucy`（project lucy-qan-uat） |
+| 待办 | G2 | 113 全表 QAN-01–08（含 05.3 轮换、04b 归因）＋MIP pr 档 | — |
+| 待办 | Lane B | 114 附带交付实现（G2 交接后开工） | — |
 | 待办 | Lane B | 114 附带交付实现（G2 交接后开工） | — |
 | 待办 | Lane B | 114 附带交付实现（G2 交接后开工） | — |
