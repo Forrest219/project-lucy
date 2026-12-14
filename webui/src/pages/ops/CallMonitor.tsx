@@ -226,51 +226,52 @@ export function CallMonitor() {
           </span>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-3" data-testid="call-monitor-controls">
-            <div
-              className="pl-segmented-control pl-segmented-control--cols-4"
-              role="tablist"
-              aria-label="时间窗口"
-            >
-              {RANGE_OPTIONS.map((option) => (
-                <button
-                  key={option.range}
-                  type="button"
-                  role="tab"
-                  className={
-                    range === option.range
-                      ? "pl-segmented-control-item pl-segmented-control-item--active"
-                      : "pl-segmented-control-item"
-                  }
-                  aria-selected={range === option.range}
-                  onClick={() => setRange(option.range)}
-                  data-testid={`call-monitor-range-${option.range}`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-2 text-sm text-fg-muted">
-              <input
-                type="checkbox"
-                checked={autoRefresh}
-                onChange={(event) => setAutoRefresh(event.target.checked)}
-                data-testid="call-monitor-auto-refresh"
-              />
-              每 30 秒刷新
-            </label>
-            <button
-              type="button"
-              className="pl-btn pl-btn--secondary"
-              onClick={() => void query.refetch()}
-              disabled={query.isFetching}
-              data-testid="call-monitor-refresh"
-            >
-              刷新
-            </button>
-          </div>
+          <button
+            type="button"
+            className="pl-btn pl-btn--secondary"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+            data-testid="call-monitor-refresh"
+          >
+            刷新
+          </button>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-3" role="group" data-testid="call-monitor-controls" aria-label="调用监控筛选与自动刷新">
+        <div
+          className="pl-segmented-control pl-segmented-control--cols-4"
+          role="tablist"
+          aria-label="时间窗口"
+        >
+          {RANGE_OPTIONS.map((option) => (
+            <button
+              key={option.range}
+              type="button"
+              role="tab"
+              className={
+                range === option.range
+                  ? "pl-segmented-control-item pl-segmented-control-item--active"
+                  : "pl-segmented-control-item"
+              }
+              aria-selected={range === option.range}
+              onClick={() => setRange(option.range)}
+              data-testid={`call-monitor-range-${option.range}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm text-fg-muted">
+          <input
+            type="checkbox"
+            checked={autoRefresh}
+            onChange={(event) => setAutoRefresh(event.target.checked)}
+            data-testid="call-monitor-auto-refresh"
+          />
+          每 30 秒刷新
+        </label>
+      </div>
 
       {query.isError ? (
         <p className="pl-error" data-testid="call-monitor-error">
