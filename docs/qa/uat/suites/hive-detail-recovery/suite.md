@@ -4,7 +4,7 @@
 |---|---|
 | 类型 / 版本 | 联合验收设计 v1.0 · 2026-12-14 |
 | 验收面 | Docker lean · 纯 MCP、API、真实桌面浏览器 · strict · mip linked · [UAT-MIP pr](../mcp-inquiry-performance/cases.md) |
-| 候选结果 | **BLOCKED** · [RC3 原生发布通过](runs/2026-12-14-rc3/report.md) · [RC2 服务与前台](runs/2026-12-14-rc2/report.md) · [独立审阅](../../../../reviews/2026-12-14-hive-detail-cr.md)。旧客户端、Docker 断连及完整联合分支仍缺证据。 |
+| 候选结果 | **FAIL**（短延迟首次超限，复测通过） · [0.42.1 复验](runs/2026-12-14-0421/report.md) · [RC3 原生发布通过](runs/2026-12-14-rc3/report.md) · [RC2 服务与前台](runs/2026-12-14-rc2/report.md) · [独立审阅](../../../../reviews/2026-12-14-hive-detail-cr.md)。旧工作台打开与 Docker 断连已有分项记录，完整消费端和联合分支仍缺证据。 |
 | 验收入口 | [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md) |
 
 ## 四份合同与分工

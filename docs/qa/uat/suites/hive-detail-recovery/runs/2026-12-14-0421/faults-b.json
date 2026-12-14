@@ -1,0 +1,431 @@
+{
+  "cases": [
+    {
+      "mode": "normal",
+      "http": 200,
+      "elapsedMs": 11213,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null
+    },
+    {
+      "mode": "handshake-delay",
+      "http": 200,
+      "elapsedMs": 15249,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": false,
+        "failures": [
+          "elapsedMs=15249 > max=11000"
+        ]
+      },
+      "injection": "post_connect_sleep_before_switch_or_read"
+    },
+    {
+      "mode": "query-delay",
+      "http": 200,
+      "elapsedMs": 9405,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "stream_pause_after_dispatch_then_resume"
+    },
+    {
+      "mode": "handshake-stall",
+      "http": 200,
+      "elapsedMs": 4943,
+      "expectedSuccess": false,
+      "success": false,
+      "rowCount": 0,
+      "adapter": null,
+      "failed": true,
+      "rawDetailUnavailable": true,
+      "publicHasDetailExecution": false,
+      "recovery": {
+        "action": "retry_same_request",
+        "hint": "本次明细未完成，请将追踪 ID trace_e6f1ba3a-f539-425e-b0f2-e2f204168aab 交给运维人员。",
+        "traceId": "trace_e6f1ba3a-f539-425e-b0f2-e2f204168aab",
+        "owner": "operations",
+        "executionStatus": "failed"
+      },
+      "audit": {
+        "records": 1,
+        "detailExecution": {
+          "stage": "connect",
+          "cause": "driver_error",
+          "elapsedMs": 2896,
+          "stageMs": 3,
+          "dispatch": {
+            "upstreamRequest": "sent",
+            "directRead": "not_sent"
+          }
+        }
+      },
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "redirect_driver_to_local_refused_port"
+    },
+    {
+      "mode": "recovery-after-handshake-stall",
+      "http": 200,
+      "elapsedMs": 5066,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null,
+      "recoveryOf": "handshake-stall"
+    },
+    {
+      "mode": "catalog-reject",
+      "http": 200,
+      "elapsedMs": 4187,
+      "expectedSuccess": false,
+      "success": false,
+      "rowCount": 0,
+      "adapter": null,
+      "failed": true,
+      "rawDetailUnavailable": true,
+      "publicHasDetailExecution": false,
+      "recovery": {
+        "action": "retry_same_request",
+        "hint": "本次明细未完成，请将追踪 ID trace_8299b803-3d45-4953-a77b-b0e707a7611b 交给运维人员。",
+        "traceId": "trace_8299b803-3d45-4953-a77b-b0e707a7611b",
+        "owner": "operations",
+        "executionStatus": "failed"
+      },
+      "audit": {
+        "records": 1,
+        "detailExecution": {
+          "stage": "catalog_switch",
+          "cause": "driver_error",
+          "elapsedMs": 2544,
+          "stageMs": 1,
+          "dispatch": {
+            "upstreamRequest": "sent",
+            "directRead": "not_sent"
+          }
+        }
+      },
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "synthetic_switch_driver_error_into_callback"
+    },
+    {
+      "mode": "recovery-after-catalog-reject",
+      "http": 200,
+      "elapsedMs": 3839,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null,
+      "recoveryOf": "catalog-reject"
+    },
+    {
+      "mode": "query-stall",
+      "http": 200,
+      "elapsedMs": 15792,
+      "expectedSuccess": false,
+      "success": false,
+      "rowCount": 0,
+      "adapter": null,
+      "failed": true,
+      "rawDetailUnavailable": true,
+      "publicHasDetailExecution": false,
+      "recovery": {
+        "action": "retry_same_request",
+        "hint": "本次明细未完成，请将追踪 ID trace_5edd4904-2bfe-4770-a62a-98415d7209b8 交给运维人员。",
+        "traceId": "trace_5edd4904-2bfe-4770-a62a-98415d7209b8",
+        "owner": "operations",
+        "executionStatus": "unknown"
+      },
+      "audit": {
+        "records": 1,
+        "detailExecution": {
+          "stage": "read",
+          "cause": "deadline",
+          "elapsedMs": 14615,
+          "stageMs": 11999,
+          "dispatch": {
+            "upstreamRequest": "sent",
+            "directRead": "unconfirmed"
+          }
+        }
+      },
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "stream_pause_after_dispatch_no_resume"
+    },
+    {
+      "mode": "recovery-after-query-stall",
+      "http": 200,
+      "elapsedMs": 3517,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null,
+      "recoveryOf": "query-stall"
+    },
+    {
+      "mode": "disconnect",
+      "http": 200,
+      "elapsedMs": 4251,
+      "expectedSuccess": false,
+      "success": false,
+      "rowCount": 0,
+      "adapter": null,
+      "failed": true,
+      "rawDetailUnavailable": true,
+      "publicHasDetailExecution": false,
+      "recovery": {
+        "action": "retry_same_request",
+        "hint": "本次明细未完成，请将追踪 ID trace_fde60512-cd09-48ad-a88e-9868d4cdb7aa 交给运维人员。",
+        "traceId": "trace_fde60512-cd09-48ad-a88e-9868d4cdb7aa",
+        "owner": "operations",
+        "executionStatus": "unknown"
+      },
+      "audit": {
+        "records": 1,
+        "detailExecution": {
+          "stage": "read",
+          "cause": "interrupt",
+          "elapsedMs": 3004,
+          "stageMs": 508,
+          "dispatch": {
+            "upstreamRequest": "sent",
+            "directRead": "unconfirmed"
+          }
+        }
+      },
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "mysql2 peer sends row then closes without EOF",
+      "peerProof": "peerTimeline"
+    },
+    {
+      "mode": "recovery-after-disconnect",
+      "http": 200,
+      "elapsedMs": 3721,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null,
+      "recoveryOf": "disconnect"
+    },
+    {
+      "mode": "width",
+      "http": 200,
+      "elapsedMs": 3717,
+      "expectedSuccess": false,
+      "success": false,
+      "rowCount": 0,
+      "adapter": null,
+      "failed": true,
+      "rawDetailUnavailable": true,
+      "publicHasDetailExecution": false,
+      "recovery": {
+        "action": "handoff",
+        "hint": "本次明细未完成，请将追踪 ID trace_a604568c-d8a4-4f5a-b68c-e22c8ccfd278 交给运维人员。",
+        "traceId": "trace_a604568c-d8a4-4f5a-b68c-e22c8ccfd278",
+        "owner": "operations",
+        "executionStatus": "failed"
+      },
+      "audit": {
+        "records": 1,
+        "detailExecution": {
+          "stage": "shape",
+          "cause": "column_mismatch",
+          "elapsedMs": 2449,
+          "stageMs": 24,
+          "dispatch": {
+            "upstreamRequest": "sent",
+            "directRead": "sent"
+          },
+          "expectedColumns": 5,
+          "actualColumns": 4
+        }
+      },
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "observe_row_pop_one_column"
+    },
+    {
+      "mode": "recovery-after-width",
+      "http": 200,
+      "elapsedMs": 3812,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null,
+      "recoveryOf": "width"
+    },
+    {
+      "mode": "stale",
+      "http": 200,
+      "elapsedMs": 3691,
+      "expectedSuccess": false,
+      "success": false,
+      "rowCount": 0,
+      "adapter": null,
+      "failed": true,
+      "rawDetailUnavailable": true,
+      "publicHasDetailExecution": false,
+      "recovery": {
+        "action": "handoff",
+        "hint": "本次明细未完成，请将追踪 ID trace_13c02434-6e0f-4166-b23e-ba0dc112af2c 交给运维人员。",
+        "traceId": "trace_13c02434-6e0f-4166-b23e-ba0dc112af2c",
+        "owner": "operations",
+        "executionStatus": "failed"
+      },
+      "audit": {
+        "records": 1,
+        "detailExecution": {
+          "stage": "view",
+          "cause": "view_stale",
+          "elapsedMs": 2503,
+          "stageMs": 78,
+          "dispatch": {
+            "upstreamRequest": "sent",
+            "directRead": "sent"
+          }
+        }
+      },
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": "adapter_revalidation_input_forced_stale"
+    },
+    {
+      "mode": "recovery-after-stale",
+      "http": 200,
+      "elapsedMs": 3732,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": []
+      },
+      "injection": null,
+      "recoveryOf": "stale"
+    }
+  ],
+  "peerTimeline": {
+    "sendRow": 1797252942424,
+    "receiveRow": 1797252942464,
+    "peerClose": 1797252942927
+  },
+  "cursor": {
+    "trace": "trace_e776d00a-2033-480c-8973-622b630aaf9a",
+    "audit": {
+      "mode": "t0",
+      "records": 1,
+      "result": [
+        {
+          "stage": "read",
+          "cause": "interrupt",
+          "upstream": "sent",
+          "direct": "unconfirmed",
+          "stageMs": 505,
+          "elapsedMs": 3141
+        }
+      ]
+    },
+    "recovered": true
+  }
+}

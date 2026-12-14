@@ -1,0 +1,59 @@
+{
+  "productVersion": "0.42.1",
+  "releaseTag": "v0.42.1",
+  "commit": "PENDING",
+  "releasedAt": null,
+  "deliveryPackage": null,
+  "noDeliveryReason": "Pre-tag maintenance placeholder for VERSION=0.42.1 on branch lucy-v0.42 after v0.42.0 scoped Git tag. No customer amd64 image／Helm delivery package; tag not cut; ≠ productionReady; ≠ 可上线.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Pre-tag placeholder; no release commit yet."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Tag v0.42.1 has not been cut."
+    },
+    {
+      "name": "v042-hive-hezhou-regression",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "The 47 + 20 regression was not run on this candidate."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package authorized for this placeholder."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Pre-tag placeholder; not executed."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Pre-tag placeholder; no delivery package identity."
+    }
+  ],
+  "notes": [
+    "2026-12-14: Owner approved 0.42.1 maintenance upgrade. Product VERSION bumped from 0.42.0 on baseline commit 71c5dc97; scope in v0.42.1-scope.md covers REQ-0269／0270／0271／0272／0212.",
+    "Latest remains v0.41.1 until dual-channel cutover is separately authorized. 0.42.2 is reserved only and not opened.",
+    "Hive REQ-0270, REQ-0271, REQ-0272 and REQ-0212 remain S4.1. Local joint UAT failed.",
+    "Historical v0.42.0 tag／gates／no-delivery facts are preserved in v0.42.0.json."
+  ],
+  "localVerification": {
+    "name": "hive-detail-recovery-local",
+    "status": "failed",
+    "reason": "Handshake delay took 15249 ms against an 11000 ms limit. Retry took 5166 ms. Full joint coverage remains incomplete.",
+    "evidence": "docs/qa/uat/suites/hive-detail-recovery/runs/2026-12-14-0421/report.md",
+    "releaseReady": false
+  }
+}

@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 类型与阶段 | 正确性修复 · P1（建议） · S4.1 · 未排期，开发授权已获得 |
+| 类型与阶段 | 正确性修复 · P1（建议） · S4.1 · 目标 v0.42.1，开发授权已获得 |
 | 来源 | [三表模拟复测](../../qa/uat/suites/hive-partition-upgrade/runs/2026-12-14-hive-detail-simulation/report.md) HDP-11，2026-12-14 |
 | 关联 | [REQ-030-012](../../specs/lucy-20261107-semantic-source-field-exposure-spec.md) D20–22、SC-21；[REQ-0271](REQ-0271-hive-grain-disclosure.md) 负责粒度解释 |
 

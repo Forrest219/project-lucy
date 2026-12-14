@@ -216,6 +216,7 @@ webui/server/connection-endpoint-gate.ts
 webui/server/connection-errors.ts
 webui/server/content-layout.ts
 webui/server/content-mirror.ts
+webui/server/detail-publication-guidance.ts
 webui/server/diff.ts
 webui/server/display-generation.ts
 webui/server/display-http.ts
@@ -243,6 +244,7 @@ webui/server/hive/connection-runtime.ts
 webui/server/hive/doris-partition-profile.ts
 webui/server/hive/enabled-tables.ts
 webui/server/hive/execution.ts
+webui/server/hive/grain-display.ts
 webui/server/hive/hs2-protocol.ts
 webui/server/hive/hs2-worker-child.ts
 webui/server/hive/hs2-worker.ts
@@ -364,6 +366,8 @@ webui/server/proxy/connection-circuit-breaker.ts
 webui/server/proxy/context-acl.ts
 webui/server/proxy/context-inventory.ts
 webui/server/proxy/context-policy.ts
+webui/server/proxy/detail-eligibility.ts
+webui/server/proxy/detail-execution-diagnostics.ts
 webui/server/proxy/detail-fetch-audit.ts
 webui/server/proxy/detail-fetch-doris.ts
 webui/server/proxy/detail-fetch-filters.ts
@@ -391,8 +395,11 @@ webui/server/proxy/ingress-reconcile.ts
 webui/server/proxy/ingress-registry.ts
 webui/server/proxy/inquiry-capture.ts
 webui/server/proxy/lucy-query-normalization.ts
+webui/server/proxy/mcp-detail-publication-guidance.ts
+webui/server/proxy/mcp-grain-disclosure.ts
 webui/server/proxy/mcp-proxy.ts
 webui/server/proxy/metric-tools.ts
+webui/server/proxy/normalize-detail-grain.ts
 webui/server/proxy/observed-tool-names.ts
 webui/server/proxy/partition-guard.ts
 webui/server/proxy/plain-detail-source-routing.ts
@@ -404,6 +411,7 @@ webui/server/proxy/query-guardrails.ts
 webui/server/proxy/query-limit-policy.ts
 webui/server/proxy/question-budget-lifecycle.ts
 webui/server/proxy/question-experience.ts
+webui/server/proxy/raw-detail-unavailable-rpc.ts
 webui/server/proxy/rejection-guard.ts
 webui/server/proxy/request-client-meta.ts
 webui/server/proxy/row-cap-disclosure.ts

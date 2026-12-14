@@ -14,7 +14,7 @@
  * - illegal members invalidate the whole declaration (no silent adoption)
  */
 
-import { normalizeDetailGrain } from "../proxy/detail-grain.js";
+import { normalizeDetailGrain } from "../proxy/normalize-detail-grain.js";
 
 export type GrainDisplayOrigin =
   | "governed_overlay"
@@ -94,7 +94,7 @@ export function applyOverlayGrainDisplay(
 }
 
 /**
- * Alias of planner `normalizeDetailGrain` for display callers / tests.
+ * Alias of shared `normalizeDetailGrain` for display callers / tests.
  * Empty array is valid; null / non-array / illegal members → null.
  */
 export function normalizeGrainList(grain: unknown): string[] | null {

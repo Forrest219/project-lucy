@@ -107,7 +107,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.42.0-scope.md`](releases/v0.42.0-scope.md)（上一已 tag／hotfix [`releases/v0.41.0-scope.md`](releases/v0.41.0-scope.md)） |
+| [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.42.1-scope.md`](releases/v0.42.1-scope.md)（上一已 tag [`releases/v0.42.0-scope.md`](releases/v0.42.0-scope.md)；Latest [`releases/v0.41.1-scope.md`](releases/v0.41.1-scope.md)） |
 | `governance/DEVELOPMENT.md` | 开发治理总纲：Plan Mode 强制场景、红线、Spec 落位与内容规格（重要功能伪代码）、术语合规 |
 | `governance/project-overview.md` | 项目总览：onboarding、模块索引、当前能力边界（v1.4，持续更新） |
 | `governance/vision.md` | Lucy 产品愿景 |

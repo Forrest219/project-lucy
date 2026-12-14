@@ -1,10 +1,23 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.0`; its base release is `v0.41.1`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.1`; its base release is `v0.42.0`（Latest 仍为 `v0.41.1`）。
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
 ---
+
+## 0.42.1 — 开发中
+
+### Changed
+
+- 运行镜像按清单收录服务文件，增加镜像内容检查，避免将内部方案和测试记录带入镜像。
+- Hive 明细查询增加来源粒度说明和失败诊断。工作台可根据发布状态提示恢复操作。以上变更仍在联合验收中。
+
+### Fixed
+
+- 补齐 Hive 明细和来源发现依赖的七个服务模块。
+- 独立加载审计服务时，粒度展示与查询规划复用独立的规范化函数，避免审计列定义尚未初始化就被读取。
+- 修复连接概览测试的时序问题和发布检查清理临时目录时的权限问题。
 
 ## 0.42.0
 
