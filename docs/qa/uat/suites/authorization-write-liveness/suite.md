@@ -8,7 +8,7 @@
 | 撰写日期 | 2026-12-01，2026-12-02 修订，2026-12-12 套件维护 |
 | 撰写人 | Cursor Grok 4.7 |
 | Suite ID | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` |
-| 总账 | REQ-0143 |
+| 总账 | REQ-0143 · [REQ-0266 专项分项](req-0266.md)共享证据、独立判定 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Plan](../../../../plans/lucy-20261201-authorization-write-liveness-plan.md) |
 | 环境 | 本机隔离 Docker 2C/4Gi。至少 500 个 Agent 引用同一被编辑角色、至少 1400 张已启用表。已有 `target-3m` 时用更严档 |
 | 测试台 | [INDEX](../../INDEX.md) · [2026-12-06 隔离 2C／4Gi 补矩阵](runs/2026-12-06-cursor-awl-r2/report.md) · [2026-12-02 前跑](runs/2026-12-02-codex-review-fix.md) |

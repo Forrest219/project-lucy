@@ -16,6 +16,8 @@
 | 授权边界 | 测试执行、环境编排、证据归档；W0 端口抽取与 W2 worker 化设计经委托人 2026-12-13 批准。不改变 576／640 阈值、at-most-once、WAL 单一写者与 guard／receipt 语义 |
 | 验收 | HWS-01 保存后 `event_loop_max <1000ms`、`p99 ≤250ms`；HWS-02 三路并发 2×200＋第三笔 409；HWS-03／Tier 2／AWL 各自独立判定；不得写 PASS 或作为发版证据 |
 
+> [REQ-0266 专项](../qa/uat/suites/authorization-write-liveness/req-0266.md)复用 AWL 写窗与监管证据。授权完成时延与 HWS 故障窗吞吐分别判定。
+
 ## 目标
 
 在 `2C/4Gi` 的 `target-3m` 隔离栈上，完成 REQ-0202 HWS 与 REQ-0143 AWL 的可复用压测执行；把 2,801 表 wide role 保存的 `event_loop_max` 压到 1000ms 以下，同时保持 at-most-once、WAL 单一写者、guard／receipt／rollback 语义不变。

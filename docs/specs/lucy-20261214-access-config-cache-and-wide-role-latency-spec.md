@@ -4,7 +4,9 @@
 |---|---|
 | 文档名称 | 授权配置缓存失效与宽角色写时延 |
 | 文档类型 | Spec |
-| 版本 | v0.5 |
+| 版本 | v0.6 |
+| 架构对齐 | 治理面 §2.4 · 治理面 §5.1 · 治理面 §7.1 |
+| 配对计划与测试台 | [Plan](../plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md) · [INDEX](../qa/uat/INDEX.md) |
 | 撰写日期 | 2026-12-14 |
 | 撰写人 | KSXC |
 | 委托人 | xingchen |
@@ -13,18 +15,18 @@
 | 输出位置 | docs/specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md |
 | 稳定 ID | REQ-0266 |
 | 阶段 | S2 |
-| 状态 | **S2｜v0.5 实现中**。缺陷 B 的 source map 复用已实现并端到端验证；**AWL-08 前台反馈 PASS**（26ms／104ms），保存完成 5,201ms 仍为 API 时延 GAP（4C／8Gi 更慢，排除资源假设）。缺陷 A 由 WAL 侧缓解、产品侧未改；缺陷 C 未实现。≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 委托人 2026-12-14 已授权实现 Spec 及代码；镜像重建需另批预算（当前 3/3 已用尽） |
+| 状态 | S2｜v0.6（2026-12-14 文档复评）。A 权威源差异待验证，B 已实现部分映射复用，AWL-08 加表前台反馈通过，API 时延仍有缺口。C 注入与同栈进展证据不足。专项未收口。 |
+| 授权边界 | 原实现授权及历史构建预算见 S5 推进计划。本轮仅修订文档，不改代码、不重建、不复跑。 |
 
 ## 1. 背景
 
-2026-12-13 的 S5 干净候选（`project-lucy:s5-clean` @ `d185e355`）在 2C／4Gi `target-3m`／`target-10k` 栈上完成 AWL 写矩阵与 Tier 3 冷启。`AWL-01`／`02`／`03`／`04`／`05`／`09` 与 `HWS-01`／`03`／`06` 均取得功能 PASS，但 `AWL-07`、`AWL-08`、`AWL-10B` 三项被同一族缺陷阻塞或判失败。
+12 月 13–14 日的 AWL 写矩阵暴露了三个不同问题。配置来源不一致、操作耗时和业务停滞需要各自的证据。原跑次中的临时 REQ-0260 在本专项统一指 REQ-0266，去代号需求单独管理。
 
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：宽角色（≥2,800 表）在 split 栈上配置变更后无需重启即可被 `previewRolePermissionsForAdmin` 读到；前台 preview／save 各 ≤2,000ms；健康 200 停滞可被受控注入并 12s 内确认。
-- 本条出口：AC-A1–A3、AC-B1–B4、AC-C1–C4 在测试台各取得独立跑次。
+- 本条承诺：在 split + WAL 下，已提交并激活的宽角色（≥2,800 表）变更无需重启即可正确预览。预览、保存首次可见反馈各 ≤2,000 ms，完成时延另列。健康 200 下真实业务停滞可受控复现并于 12 秒内确认。
+- 本条出口：AC-A1–A3、AC-B1–B4、AC-C1–C4 分别判定。允许引用同一次 AWL 操作的不同证据。不得以反馈通过关闭完成时延缺口，不将父套件结果直接抄作专项结论。
 - 不在本条出口：AWL 写矩阵整体、HWS 高水位套件整体、Tier 3 全量、可上线声明、客户现场升级。
 - 上线关系：本条收口不表示可上线。
 
@@ -73,31 +75,40 @@
 ## 核心流程（伪代码）
 
 ```text
-# 缺陷 A
-config = getAccessConfig({ fresh: true })
-assert config.roles["uat_role_wide_5k"].allow.tableSelectors.length == 2
-assert sum(selector.names.length) == 5000
-preview = previewRolePermissionsForAdmin("uat_role_wide_5k")
-assert preview.sourceRefs.length == 5000
-
-# 缺陷 B
-t0 = now()
-click(save)
-wait(drawer.visible)
-assert now() - t0 <= 2000ms
-t1 = now()
-click(confirm)
-wait(text("已保存"))
-assert now() - t1 <= 2000ms
-
-# 缺陷 C
-inject.stallBusinessChannels(keepHealth200 = true)
-assert health == 200
-assert progressCount(t0..t0+12s) == 0 over 3 full intervals
-supervisor.takeover()
-assert mcpQuery() returns factualRows
-assert ktxPid unchanged
+authority = identifyConfirmedAuthority(mode, process, revision)
+preview = previewThroughProductEntry(roleId)
+assert exactScope(preview) == expectedScope(authority, enabledTables, restrictions)
+for action in [previewClick, confirmClick]:
+    observeFirstVisibleFeedback(action, withinMs=2000)
+    recordApiAndCompletionSeparately(action)
+assert durableResultMatchesEffectivePermissions()
+if controlledStallAvailable:
+    observeAutomaticDetectionAndRecoveryUsingAWL10()
 ```
+
+## 验收与证据合同
+
+| 编号 | 本专项判据 | 共享入口 |
+|---|---|---|
+| AC-A1 | 文件模式同一进程先读旧值，经受控更新后 fresh 立即读新内容。损坏输入不能沿用旧权限冒充成功 | 隔离文件测试 |
+| AC-A2 | split + WAL 通过真实入口提交并激活后，在同一进程回读角色版本、摘要与预览集合，无需重启。旧文件不能覆盖已验证权威源 | AWL-01／08 |
+| AC-A3 | 增补前后与撤权后分别核对预览、授权和纯 MCP 事实。包括等量换表、别名、多角色并集及未收窄对照，范围不明按原保护处理 | AWL-03／07 |
+| AC-B1 | 分开预览、保存的点击至首次可见反馈，各 ≤2,000 ms。待处理态不能提前显示成功 | AWL-08 |
+| AC-B2 | 分列首次与重复预览、保存 API、终态可见及权限生效耗时。与同条件改动前基线逐项对比，记录距原 2 秒优化目标的差值和未解缺口。缺少可比样本或目标仍未达不得宣称时延已解决 | AWL-08 同一时间线 |
+| AC-B3 | 对实际使用映射复用的路径核对构建数和编译次数。TTL 内同有效版本可复用，换代或失效后不得产生旧授权；预热代价单列 | AWL-04 与工程测试 |
+| AC-B4 | 优化前后权限与影响对象集合、合法查询事实、撤权拒绝及唯一提交一致。真实依赖变化仍须拒绝旧确认 | AWL-02／03／07／09 |
+| AC-C1 | 同一监管者能观察同代已受理写、待处理治理读与合法 MCP，具备保持健康 200 的受控停滞入口 | AWL-10B 前置 |
+| AC-C2 | 三通道连续三个完整采样间隔无进展，按 AWL 统一 T0 在 12 秒内确认停滞，健康 200 同窗有证 | AWL-10B |
+| AC-C3 | 系统自动接管，原操作唯一终态可查，原授权查询返回正确事实，下一笔写生效，健康 KTX 身份不变 | AWL-10B 恢复段 |
+| AC-C4 | 有实际进展的长写、正常等槽、空闲均不误杀。主循环假死对照独立留证 | AWL-10C／D，05／10A |
+
+## 受影响画像
+
+问数方 ↑（A3、B4、C3 保护事实与权限）。治理方 ↑（A2、B1–B2 区分反馈与完成）。运维方 ↑（C1–C4 区分不可调度、业务停滞与正常等待）。管理层 ＝（保持原发布门禁）。
+
+## 夹具与验证边界
+
+局部语义采用 lean 或隔离单测。正式宽角色沿用 AWL 的 2C/4Gi 规模档并满足 ≥2,800 表，已有 target-3m 优先复用。先 check，仅资源不足不重灌。具体触发与证据复用见配对 Plan。
 
 ## 4. 非目标
 
@@ -107,9 +118,9 @@ assert ktxPid unchanged
 
 ## 5. 实现进展
 
-### 5.1 缺陷 B — 启动预热 source map（2026-12-14，preview 达标；save 未达标）
+### 5.1 缺陷 B — 启动预热 source map（2026-12-14，局部阶段改善，端到端仍有缺口）
 
-- **根因**：`previewRolePermissionsForAdmin` 与 `buildAdminPermissionContext` 在调用方未传 `sourceMap` 时直接 `buildSourceMapFromDisk(Date.now())`，绕过 `loadSourceMap` 的 60s TTL 缓存；宽角色（8,053 表）首次预览要 glob 并读/解析全部 `_schema/*.yaml` 再算 digest。
+- **已定位的成本**：未提供可复用映射时部分路径重新构建语义目录。8,053 为历史语义层表量，不能等同于被编辑角色的授权表数。
 - **实测（容器内，真实 8,053 表语义层）**：
   - `previewRolePermissionsForAdmin` 冷 2,664ms／热 251ms／热 206ms。
   - `buildSourceMapFromDisk` 冷 2,212ms（8,053 表）／热（page cache）87ms。
@@ -122,7 +133,7 @@ assert ktxPid unchanged
   - 启动预热 `[lucy-acl] preview source map warm in 31ms`（page cache 已热）。
   - `[wal][submit]` 阶段：`analyzeMs=30ms`（修复前 ~2,000ms），但 `snapshotMs=405ms`、`projectedDigestMs=274ms`、`commitMs=1,289ms`。
   - `[wal][commit-role] totalMs=2,348ms`（`readMs=290`／`digestMs=48`／`submitMs=2,010`）。
-  - AWL-09 客户端实测 save **5,144ms**：服务端 `commitRoleWrite` 仅 2,348ms，其余 ~2,796ms 在 `commitRoleWrite` 之前（`verifyRowPolicyPreviewConfirmation`／`buildRoleGateInput`／`readRolesAgentCompileInputsDigest` 多次 `compileRole`，日志 120–193ms × 多次）。
+  - AWL-09 客户端 save 5,144 ms，commitRoleWrite 2,348 ms。差值约 2,796 ms 尚需同一操作分段归因，含可能的排队、校验、传输及返回，不能全归入提交前编译。
 - **判定（2026-12-14 修正测法后）**：
   - SC-07 原文：「分别记录**超队反馈**与 **API 耗时**，**前台反馈**不超过 2 秒。最终回读授权与持久终态」——**反馈 ≠ 完成**。
   - 旧跑次把「点击确认 → 已保存可见」当成反馈，测的是完成时间；修正后按 SC-07 分别记录：
@@ -131,25 +142,31 @@ assert ktxPid unchanged
     - 最终回读 `sourceCount=2,801`。
   - **AWL-08 前台反馈 PASS**（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl08-feedback-pass.md)）；保存完成 5,201ms 仍是本 Spec 跟踪的 GAP，不主张产品修复。
   - 2C／4Gi 与 4C／8Gi 都无法把 API 完成压到 2s，因此「API 耗时 ≤2s」不是 SC-07 的门禁。
-- **4C／8Gi 对照（2026-12-14，排除资源假设）**：
+- **4C／8Gi 对照（2026-12-14，历史诊断）**：
   - 旧代码 4C／8Gi：AWL-09 save **5,045ms**（2C／4Gi 4,489ms）；新代码 4C／8Gi：**5,226ms**。
-  - 结论：**提档没有改善，反而更慢**——save 时延不是 CPU／内存资源瓶颈。
+  - 该组观测未显示提档改善。候选、缓存冷热、请求类型和样本量不足以排除资源影响，不能据此默认再跑双档。
   - `causal-diagnostics` 拆解（4C／8Gi 新代码）：`verifyMs=820–922ms`、`compileMs=410–498ms`、`commitMs=2,145–2,473ms`、服务端 `totalMs≈3,400–3,800ms`；客户端额外 ~1,700ms。
   - `row-policy-preview-phase contextMs=35ms`（source map 复用生效，原 ~300–900ms），但 `compileRolesMs=128–187ms` × 多次仍是 `verifyMs` 主体。
 - **后续方案（需产品决策）**：
-  1. role 编译跨请求缓存（committed role index 预热或请求内 memo 命中率）——当前 `compileRolesMs` 每请求仍 3–5 次；
+  1. 优先统计每操作的编译次数与请求内 memo 命中，保持候选摘要校验和代次隔离，不跨请求共享未经验证的权限结果。
   2. `commitMs` 中 `dataPlane` 四回调（installGuard／activatePolicy／confirmCutoff／reconcileGuard）的 UDS 往返优化；
-  3. 2C／4Gi 与 4C／8Gi 都无法 ≤2s，需改判据（异步 202 ＋ 轮询）或接受更高门禁（如 6s）。
+  3. 先验证同一候选下的分段收益。异步回执或调整时限须另行决策，本次不引入 202 或 6 秒门槛。
 
 ### 5.2 缺陷 A — 配置读取缓存（WAL 侧缓解，产品侧未改）
 
-- s5-clean 上 `getAccessConfig({ fresh: true })` 返回 3,200 张已提交快照，而磁盘已是 5,000 张。
+- 历史报告记录了 3,200 与 5,000 张表的差异。未绑定同进程、同路径和同一生效版本，不能从差值直接认定文件缓存失效。
 - 2026-12-14 通过把 WAL `roles.spec` 更新到 5,000 张并同步 `access_config_digest` 使 AWL-07 撤权三态 **PASS**；这是数据夹具修复，**不是** `access-config.ts` 的缓存修复。
-- 产品侧是否仍需改 `getAccessConfig` 的重读语义，取决于第 4 次重建后的复跑是否再现快照漂移；未复现前不改。
+- [identity.ts](../../webui/server/proxy/identity.ts) 的 fresh 跳过文件缓存，使用环境覆盖路径或项目默认文件。[acl.ts](../../webui/server/proxy/acl.ts) 预览优先采用调用方传入的 config，未提供时才 fresh 读文件。WAL 已验证配置与旧文件不一致时以生效权威源为准，禁止为追平文件强制回读或绕过提交。
 
 ### 5.3 缺陷 C — 健康 200 停滞注入（未实现）
 
 - 测试台仍缺「health 200 可调度 + 三通道无进展」的受控注入能力；AWL-10B 保持 **BLOCKED**。
+
+### 5.4 当前实现与验证边界
+
+- [启动预热](../../webui/server/index.ts)、[角色 PATCH](../../webui/server/admin/roles.ts) 的 strictBaseConfig 分支和 [WAL 收窄分析](../../webui/server/runtime/split-wal-write-runtime.ts) 已接入映射复用。映射 TTL 为 60 秒，不能据此假定每次独立预览命中缓存。角色编译 memo 保持请求内隔离。
+- [影响范围计算](../../webui/server/proxy/row-policy-preview.ts)已共享受影响表展开。[推进计划 §5.28](../plans/lucy-20261213-s5-release-train-plan.md)记录别名和多角色归属修复及 44／44、275／275 工程结果。它们支持 B4 的代码回归，未证明当前候选端到端时延。
+- [AWL-10C／D](../qa/uat/suites/authorization-write-liveness/runs/2026-12-14-codex-awl10cd.md) 使用单进程补丁环境。不能与 split 下的业务信号拼为同一次健康 200 停滞。
 
 ## 6. 证据
 

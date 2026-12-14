@@ -12,6 +12,8 @@
 | 授权边界 | 仅测试、Spec／Plan／实现代码与至多 3 次 Docker 重建；不改 576／640 阈值、不双写者、不手工清锁、不写可上线 |
 | 验收 | 每批独立门禁；最终 HWS／AWL 各自 S5 收口，不合并 PASS；不得写可上线 |
 
+> 2026-12-14 补充索引。授权性能专项现行口径见 [Plan](../plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) 与 [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md)。下文批次、构建预算和判定为当时记录，后续状态以各 Spec 和测试台为准。
+
 ## 开工前置
 
 - 冻结候选与 `target-3m` named volume；`check:target-3m` 退出 0。
