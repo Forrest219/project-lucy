@@ -8,10 +8,10 @@
 | 优先级 | `P1`（`v0.43.0` 同列车非核心·访问交付轻量 UX；不入指标清单核心分母） |
 | 漏斗阶段 | `S1｜`（以 Spec 头部为唯一事实源） |
 | 目标版本 | `v0.43.0` |
-| 关联 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../../specs/lucy-20261214-token-mcp-config-download-spec.md) |
-| 关联 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../../plans/lucy-20261214-token-mcp-config-download-plan.md) |
-| 前置依赖 | 既有 Token 签发成功页客户端片段（`NewToken`＋`buildClientSnippets`／`buildMcpConfig`／`buildCodexMcpToml`）；不改 Token API |
-| 授权边界 | 2026-12-14 委托人提出「Token 生成界面增加下载配置文件按钮以便发给对方」并要求写入 `0.43` 设计；本条仅完成常青池挂号＋Spec／Plan 草案落盘；**未获终稿确权（S2）与开发授权（S3）**；未授权前禁止修改运行代码；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 关联 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../../specs/lucy-20261214-token-mcp-config-download-spec.md)（v0.2-draft） |
+| 关联 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../../plans/lucy-20261214-token-mcp-config-download-plan.md)（v0.2-draft） |
+| 前置依赖 | 既有 Token 签发成功页客户端片段（`NewToken`＋`buildClientSnippets`／`buildMcpConfig`／`buildCodexMcpToml`）；品牌外观 `productTitle`（`/api/branding`／`useBranding`）；不改 Token API |
+| 授权边界 | 2026-12-14 委托人提出「Token 生成界面增加下载配置文件按钮以便发给对方」并要求写入 `0.43` 设计；同日裁定命名取 branding 产品名、含 `token`／Agent id／生成时刻到秒、扩展名统一 `.txt`；本条仅完成常青池挂号＋Spec／Plan 草案落盘；**未获终稿确权（S2）与开发授权（S3）**；未授权前禁止修改运行代码；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 
 ## 背景与问题
 
@@ -23,19 +23,20 @@
 
 - **纳入范围**：
   1. 在「Token 已生成」且 MCP Endpoint 可用、可渲染客户端片段时，于「复制当前配置」旁增加次按钮「下载配置文件」。
-  2. 下载内容＝当前选中客户端 Tab 的配置正文（与预览区／复制内容字节一致，含一次性明文 Token）。
-  3. 按客户端给出确定性文件名（见 Spec）；纯浏览器 `Blob` 下载，不新增后端 API。
+  2. 下载内容＝当前选中客户端 Tab 的配置正文（与预览区／复制内容字节一致，含一次性明文 Token）；扩展名统一 `.txt`。
+  3. 文件名＝`{branding.productTitle 安全化}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`；纯浏览器 `Blob` 下载，不新增后端 API。
 - **明确不做**：
   - 不改 Token 签发 API、过期策略、runtimeAck 语义；
   - 不改 MCP Endpoint 解析与 `buildMcpConfig`／`buildCodexMcpToml` 片段合同（本条只消费既有片段）；
+  - 不按客户端分发 `.json`／`.toml` 扩展名；
   - 不扩展 Onboarding／Connections 等其他复制面（可后续差集另立）；
   - 不提供「一次打包四客户端 ZIP」、加密附件、站内发信／IM 直达；
   - 不改导航 IA。
 
 ## 验收意向（摘要）
 
-详见配对 Spec SC-01–SC-06：按钮可见与禁用边界、文件名、内容与当前 Tab 一致、复制主路径仍可用、组件单测＋浏览器冒烟、文档门禁。
+详见配对 Spec SC-01–SC-06：按钮可见与禁用边界、命名公式／统一 `.txt`、正文与当前 Tab 一致、复制主路径仍可用、组件单测＋浏览器冒烟、文档门禁。
 
 ## 变更
 
-- 2026-12-14：依委托人现场建议入池并起草 Spec／Plan（目标列车 `v0.43.0`）；阶段 `S1`。
+- 2026-12-14：依委托人现场建议入池并起草 Spec／Plan（目标列车 `v0.43.0`）；同日 Spec／Plan 升 v0.2-draft，采纳命名与统一 `.txt` 三项建议；阶段 `S1`。

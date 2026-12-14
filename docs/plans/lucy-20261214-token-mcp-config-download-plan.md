@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 | 实施 Plan |
 | 稳定 ID | REQ-0252（[需求正文](../backlog/entries/REQ-0252-token-mcp-config-download.md)） |
-| 版本 / 日期 | v0.1-draft / 2026-12-14 |
+| 版本 / 日期 | v0.2-draft / 2026-12-14 |
 | 阶段 | S1 |
-| 状态 | S1｜v0.1-draft 草案（2026-12-14 依委托人建议入池并落盘；终稿未确权；未获开发授权；禁止改运行代码）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S1｜v0.2-draft 草案（2026-12-14 入池；同日回写命名／统一 `.txt`；终稿未确权；未获开发授权；禁止改运行代码）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 授权边界 | 仅方案起草与评审；未获委托人终稿确权（S2）与开发授权（S3）前不得修改运行代码 |
 | 验收 | 未执行（SC-01–SC-06 待 S3 实现后取证） |
 | 配对 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../specs/lucy-20261214-token-mcp-config-download-spec.md) |
@@ -14,11 +14,11 @@
 
 ## 目标
 
-在不改 Token API、不改 MCP 片段生成合同、不改导航 IA 的前提下，于 Token 签发成功页为当前客户端 Tab 增加「下载配置文件」次按钮，使治理方可把含明文 Token 的 MCP 配置作为文件外发给问数方；同时保持「复制当前配置」主路径不变。
+在不改 Token API、不改 MCP 片段生成合同、不改导航 IA 的前提下，于 Token 签发成功页为当前客户端 Tab 增加「下载配置文件」次按钮，使治理方可把含明文 Token 的 MCP 配置作为 **统一 `.txt` 文件**外发给问数方；文件名与 branding 产品名、Agent id、生成时刻对齐；同时保持「复制当前配置」主路径不变。
 
 ## 开工前置
 
-1. 配对 Spec 完成交互确认（含开放裁定项 O1／O2）并获得委托人 S2 终稿确权。
+1. 配对 Spec 完成交互确认（O1／O3 已按委托人建议关闭；余 O2／O4）并获得委托人 S2 终稿确权。
 2. 获得委托人明示 S3 开发授权。
 3. 工作分支基于 `lucy-v0.43`（或委托人指定的同列车功能分支）；改动面仅限 WebUI Token 签发成功页与单测。
 
@@ -26,23 +26,23 @@
 
 ### Step 1：纯函数与下载辅助
 
-- 在 `NewToken.tsx` 旁或 `webui/src/lib/` 抽出（或同文件导出）确定性映射：
-  - `clientId → { filename, mimeType }`（对齐 Spec §3.2 表）。
-- 实现 `downloadTextFile({ filename, mimeType, content })`：`Blob` → object URL → 临时 `<a download>` click → `revokeObjectURL`；失败抛错供 UI Toast。
-- 单测覆盖文件名映射与「内容透传不做改写」。
+- 抽出 `slugifyForDownloadFilename`、`formatLocalStamp`、`buildTokenConfigDownloadFilename(productTitle, agentId, createdIso)`（对齐 Spec §3.2）。
+- 实现 `downloadTextFile({ filename, content })`：Blob type 固定 `text/plain;charset=utf-8` → object URL → 临时 `<a download>` → `revokeObjectURL`；失败抛错供 UI Toast。
+- 单测覆盖：branding 产品名安全化、Agent id、生成时刻到秒、恒为 `.txt`、正文透传不改写。
 
 ### Step 2：成功页 UI
 
 - 在片段区工具条「复制当前配置」旁增加 secondary「下载配置文件」：
   - `data-testid="snippet-download-button"`
-  - `aria-label` 含当前客户端语义（例如「下载当前配置文件」）
-- `onClick`：取 `activeSnippetContent`＋当前映射 → 调用下载辅助 → 成功 Toast「配置文件已下载，请通过安全渠道发给对方」；失败 Toast 引导改用复制。
+  - `aria-label`：「下载当前配置文件」
+- 读取 `useBranding()` 的 `productTitle`（与壳层一致）；`agentId`＝`targetUserId`；时间戳＝`generatedToken.created`。
+- `onClick`：取 `activeSnippetContent`＋`buildTokenConfigDownloadFilename(...)` → 下载 → 成功 Toast「配置文件已下载，请通过安全渠道发给对方」；失败 Toast 引导改用复制。
 - Endpoint 不可用分支保持不渲染片段区（从而不出现下载按钮）。
 - 不改页脚唯一 primary「我已保存，关闭」。
 
 ### Step 3：回归与门禁
 
-- 扩展 `webui/src/__tests__/new-token.test.tsx`：SC-01–SC-04。
+- 扩展 `webui/src/__tests__/new-token.test.tsx`：SC-01–SC-04（含 branding mock）。
 - 可选 Docker lean 浏览器冒烟（SC-05）记入 inbox／评审笔记，不强制独立 UAT 套件。
 - 跑 `npm run lint:spec-docs -- --file` 对本 Spec／Plan；相关 design-system／术语门禁对改动面零新增违规（SC-06）。
 

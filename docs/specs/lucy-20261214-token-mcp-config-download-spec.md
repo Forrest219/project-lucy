@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 | 功能 Spec（轻量 UX／访问交付） |
 | 稳定 ID | REQ-0252（[需求正文](../backlog/entries/REQ-0252-token-mcp-config-download.md)） |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
 | 日期 | 2026-12-14 |
 | 阶段 | S1 |
-| 状态 | S1｜v0.1-draft 草案（2026-12-14 依委托人建议入池并落盘设计；终稿未确权；未获开发授权；禁止改运行代码）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S1｜v0.2-draft 草案（2026-12-14 依委托人建议入池；同日回写命名／`.txt` 统一格式裁定；终稿未确权；未获开发授权；禁止改运行代码）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 目标版本 | v0.43.0（同列车非核心；不入指标清单核心分母） |
 | 配对 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../plans/lucy-20261214-token-mcp-config-download-plan.md) |
 | 前置依赖 | 既有 Token 签发成功页：`webui/src/pages/admin/NewToken.tsx` 的 `buildClientSnippets` 与「复制当前配置」；`webui/src/lib/mcpEndpoint.ts` |
@@ -128,19 +128,34 @@ Forbidden:
 
 ### 3.2 下载内容与文件名
 
-- 内容＝当前 `activeSnippet` 对应的片段字符串，与 `data-testid="snippet-active"` 预览及「复制当前配置」写入剪贴板的正文**完全一致**（含 `Bearer <plaintext token>`）。
-- 确定性文件名：
+- 内容＝当前 `activeSnippet` 对应的片段字符串，与 `data-testid="snippet-active"` 预览及「复制当前配置」写入剪贴板的正文**完全一致**（含 `Bearer <plaintext token>`）。客户端 Tab 只决定**正文形状**（JSON／TOML 文本），**不决定**扩展名。
+- **扩展名与 MIME 统一**：一律 `.txt`，`Content-Type`／Blob type＝`text/plain;charset=utf-8`。对方自行把正文粘贴／改名为各工具所需格式；本条不按客户端分发 `.json`／`.toml`。
+- **确定性文件名公式**（全客户端共用，与当前 Tab 无关）：
 
-| 客户端 Tab (`ClientId`) | 下载文件名 | 备注 |
+```text
+{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt
+```
+
+| 段 | 取值 | 规则 |
 |---|---|---|
-| `hermes` | `lucy-mcp.hermes.json` | JSON；兼容 Hermes／项目 mcp 约定 |
-| `claude-code` | `mcp.json` | 对齐 Claude Code 常见落盘名（避免强制以点开头的隐藏文件名，降低部分 OS／浏览器下载摩擦） |
-| `codex` | `lucy-mcp.toml` | TOML 片段；对方按 Codex 说明并入 `~/.codex/config.toml` |
-| `generic` | `lucy-mcp.json` | 通用 MCP over HTTP JSON |
+| `productSlug` | `/admin/branding` 生效产品名称 | 取 `GET /api/branding` → `productTitle`（与壳层 `useBranding()` 同源，含客户自定义覆盖）；经下方「文件名安全化」；空则回退 `defaults.productTitle`，再空则 `Lucy` |
+| 字面量 `token` | 固定小写 `token` | 标识本文件为 Token 交付物 |
+| `agentId` | 本 Token 所属 Agent 的用户名 id | 即路由／选择器中的 `userId`／`targetUserId`（如 `lichun3`）；不做 display name；须经同一安全化（通常已是安全 id） |
+| `yyyyMMdd-HHmmss` | Token **生成时间**精确到秒 | 优先解析 `CreateTokenResponse.created`（ISO-8601）为**浏览器本地时区**墙钟；不可解析时用点击下载瞬间的本地墙钟；两位补零；中间用单个 `-` 连接日与时 |
 
-- MIME：JSON 用 `application/json`；TOML 用 `application/toml`（若宿主不识别可降级 `text/plain`，不得改变正文）。
-- 实现：浏览器侧 `Blob`＋临时 object URL＋`a[download]`（或等价）；**不新增** REST／MCP API。
-- 切换 Tab 后再下载须反映新 Tab 内容与文件名。
+**文件名安全化**（`productSlug` 与必要时的 `agentId`）：
+
+1. `trim`；连续空白 → 单个 `-`；
+2. 保留 Unicode 字母／数字／`-`／`_`，其余字符 → `-`；
+3. 折叠连续 `-`，去掉首尾 `-`；
+4. 结果为空 → 该段用回退值（产品名 → `Lucy`；Agent id 不得为空，否则禁止下载并 Toast 引导检查所属 Agent）；
+5. 单段最长 48 码位，超长截断（不截断 `token` 字面量与时间段）。
+
+示例：产品名「合众问数」、Agent `lichun3`、`created=2026-12-14T02:51:03.000Z`（上海 UTC+8）→  
+`合众问数-token-lichun3-20261214-105103.txt`。
+
+- 实现：浏览器侧 `Blob`＋临时 object URL＋`a[download]`（或等价）；读取 branding 用既有 `useBranding()`／`/api/branding`；**不新增** REST／MCP API。
+- 切换 Tab 后再下载：正文随 Tab 变；**文件名不变**（同一次签发的 product／agent／生成时刻相同）。同一成功页内重复下载允许同名覆盖（浏览器行为）；不强制加序号。
 
 ### 3.3 反馈与安全
 
@@ -168,13 +183,22 @@ Forbidden:
 ## 4.1 核心流程（伪代码）
 
 ```text
-FILENAME = {
-  hermes: "lucy-mcp.hermes.json",
-  "claude-code": "mcp.json",
-  codex: "lucy-mcp.toml",
-  generic: "lucy-mcp.json"
-}
-MIME = { json: "application/json", toml: "application/toml" }  # toml 可降级 text/plain
+slugify(s, fallback):
+  t := trim(s); replace whitespace runs with "-"
+  keep Unicode letter/number/"-"/"_"; else "-"
+  collapse "-"+; trim "-"; if empty -> fallback
+  if len > 48: truncate to 48
+  return t
+
+formatLocalStamp(isoOrNow):
+  # browser local wall clock → yyyyMMdd-HHmmss
+  ...
+
+buildDownloadFilename(productTitle, agentId, createdIso):
+  productSlug := slugify(productTitle, "Lucy")
+  agentSlug := slugify(agentId, "")   # empty → error path
+  stamp := formatLocalStamp(createdIso)
+  return productSlug + "-token-" + agentSlug + "-" + stamp + ".txt"
 
 onTokenGenerated(token, endpoint):
   if endpoint missing:
@@ -187,16 +211,17 @@ onTokenGenerated(token, endpoint):
   show secondary "下载配置文件"  # data-testid=snippet-download-button
 
 onDownloadClick:
-  content := snippets[activeSnippet]  # 与 preview／copy 同源
-  filename := FILENAME[activeSnippet]
-  mime := endsWith(filename, ".toml") ? MIME.toml : MIME.json
-  ok := downloadTextFile(filename, mime, content)
+  content := snippets[activeSnippet]  # 与 preview／copy 同源；可含 JSON 或 TOML 文本
+  title := branding.productTitle || branding.defaults.productTitle || "Lucy"
+  if agentId empty: toast error; return
+  filename := buildDownloadFilename(title, agentId, generatedToken.created)
+  ok := downloadTextFile(filename, "text/plain;charset=utf-8", content)
   if ok: toast "配置文件已下载，请通过安全渠道发给对方"
   else: toast failure + guide to copy
 
 onTabChange(id):
   activeSnippet := id
-  # 下次下载使用新 content／filename
+  # 下次下载：正文变；文件名不变（同一次签发）
 ```
 
 ## 5. 夹具档位声明
@@ -209,7 +234,7 @@ onTabChange(id):
 | ID | 断言 | 证据形态 |
 |---|---|---|
 | SC-01 | 成功页在片段可用时渲染 `data-testid="snippet-download-button"`，文案为「下载配置文件」；与「复制当前配置」同为 secondary | 组件单测 |
-| SC-02 | 点击下载触发的文件名／正文与当前 Tab 映射表一致；切换 Tab 后再次下载跟着变 | 组件单测（mock URL.createObjectURL／click 或抽纯函数断言） |
+| SC-02 | 文件名符合 `{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`（产品名取 branding、扩展名恒为 `.txt`）；正文与当前 Tab 预览一致；切换 Tab 后正文变、同次签发文件名不变 | 组件单测（mock branding＋createObjectURL／抽纯函数断言） |
 | SC-03 | Endpoint 不可用分支不渲染下载按钮 | 组件单测 |
 | SC-04 | 复制当前配置主路径回归仍绿 | 既有 `new-token.test.tsx` 复制用例保持通过 |
 | SC-05 | 可选：Docker lean 真实浏览器在 `/admin/agents/:id/tokens/new` 生成后可见下载按钮并完成一次下载手势（分列计时） | 浏览器冒烟笔记；非独立 UAT 套件硬前置 |
@@ -220,17 +245,21 @@ onTabChange(id):
 1. Onboarding Step6／Connections「查看 MCP 配置」抽屉的下载按钮（差集另立）。
 2. 一次下载多客户端 ZIP 或「发给对方」站内发送。
 3. 服务端代生成／审计下载事件（本条不新增审计字段）。
-4. 修改片段 schema 或新增 Cursor 专属格式（通用 JSON 已覆盖多数 HTTP MCP 客户端）。
+4. 修改片段 schema 或新增 Cursor 专属格式；**不**再按客户端分发 `.json`／`.toml` 扩展名。
+5. 文件名不嵌入 Token 明文／hash（只含 Agent id 与生成时刻，避免把密钥写进文件名）。
 
 ## 8. 开放裁定项
 
 | ID | 题 | 草案默认 | 需委托人 |
 |---|---|---|---|
-| O1 | Claude Code 文件名用 `mcp.json` 还是 `.mcp.json` | **`mcp.json`**（避免隐藏文件下载摩擦；说明文案已提示可放入项目根） | 若现场强依赖点前缀文件名再改 |
+| O1 | 扩展名按客户端分发还是统一 `.txt` | **已裁定：统一 `.txt`**（2026-12-14 委托人建议 3） | 已关闭 |
 | O2 | 是否同步给 Onboarding 抽屉加下载 | **本条不做**；确认后再开差集 REQ | 默否 |
+| O3 | 产品名取 branding `productTitle`；文件名含 `token`＋Agent id＋生成时刻到秒 | **已裁定：采纳**（2026-12-14 委托人建议 1／2） | 已关闭 |
+| O4 | 时间戳用浏览器本地时区还是固定 UTC | **本地墙钟**（文件名对人可读，与管理员本机时钟一致） | 若交付跨时区团队需改 UTC 再开 |
 
 ## 变更
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.1-draft | 2026-12-14 | 初版草案：Token 签发成功页「下载配置文件」行为合同、文件名表、SC／画像／夹具档 |
+| v0.2-draft | 2026-12-14 | 采纳委托人三项建议：产品名←branding；文件名＝`{product}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`；扩展名统一 `.txt`；关闭 O1／O3 |
+| v0.1-draft | 2026-12-14 | 初版草案：Token 签发成功页「下载配置文件」行为合同、按客户端分扩展名（已被 v0.2 取代） |
