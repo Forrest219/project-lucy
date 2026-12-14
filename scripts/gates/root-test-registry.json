@@ -1014,6 +1014,16 @@
       "reason": null
     },
     {
+      "path": "scripts/release/delivery.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "Temporary synthetic archives and stub tools only. No Docker, network, credentials or publishing.",
+      "command": "node --test scripts/release/delivery.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/release/handbook-baseline.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

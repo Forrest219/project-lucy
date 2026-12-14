@@ -29,6 +29,8 @@ Vibe coding 双核角色协作（thinker / builder）的可选完整交付流水
 
 ## 环境与交付背景（仅出包／交付任务时用；日常功能工作对齐 Docker）
 
+**出包统一入口（人工及所有 Agent）**：先读[客户镜像出包 SOP](docs/runbooks/lucy-customer-image-delivery-sop.md)，复制[执行清单](docs/runbooks/lucy-customer-image-delivery-checklist.md)。使用 `npm run delivery -- plan <版本> <提交> <修订号>`，按授权分步执行。正式生成镜像前停下等委托人确认，上传、部署、Latest 均不自动执行。
+
 > 日常开发/测试对齐 **Docker**（compose / demo）与功能合同，不是本节默认话题。本节是**交付任务**的硬约束事实源；只有明确做 amd64 出包、K8s 安装升级、客户现场验收时才按本节执行。
 
 | 环境 | 硬件 / 平台 | 用途 |

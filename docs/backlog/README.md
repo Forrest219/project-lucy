@@ -38,6 +38,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0269 | — | 工程治理 | P1 | 客户 amd64 通用软件包统一 SOP 与跨客户端出包工具 | S1｜ | — | [正文](entries/REQ-0269-unified-delivery.md) · [SOP](../runbooks/lucy-customer-image-delivery-sop.md) |
 | REQ-0268 | — | 验证修复 | P1（建议） | 原生 MySQL 的 finance 与 marketingapi 实查取证 | S0｜ | v0.43.0 | [正文](entries/REQ-0268-native-mysql-sentinel-evidence.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-002) |
 | REQ-0267 | — | 正确性修复 | P1（建议） | 普通 MySQL 原始明细保留重复行 | S0｜ | v0.43.0 | [正文](entries/REQ-0267-mysql-detail-duplicate-preservation.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) |
 | REQ-0266 | — | 稳定性修复 | P1 | 授权配置缓存失效与宽角色写时延 | S2｜ | v0.45.0 | [正文](entries/REQ-0266-access-config-cache-and-wide-role-latency.md) · [Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [Plan](../plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md)；[0.45 架构余量](../releases/v0.45.0-scope.md)，与 REQ-0143、REQ-0171 Wave 4a 统一排期。 |

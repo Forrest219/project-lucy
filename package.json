@@ -71,6 +71,7 @@
     "r1:release-bundle:test": "node --test scripts/smoke/lucy-r1-release-bundle.test.mjs",
     "r1:status": "node scripts/smoke/lucy-r1-status.mjs",
     "r1:status:test": "node --test scripts/smoke/lucy-r1-status.test.mjs",
+    "delivery": "python3 -B scripts/release/delivery.py",
     "release:artifacts": "node scripts/release/release-artifacts.mjs",
     "security:baseline": "node scripts/release/security-baseline.mjs",
     "smoke:fast": "node scripts/smoke/fast-smoke.mjs",

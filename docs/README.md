@@ -1,5 +1,7 @@
 # docs/ 文档地图
 
+客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
+
 - [代号泄漏快速止血与未公开接口抢救 Spec](specs/lucy-20261212-codename-stop-bleeding-spec.md)：REQ-0260（P0，显性可见面止血），S1｜v0.1-draft，v0.42.0 目标版本；冻名静态门禁、`/help` 清理 `"Project Lucy"`、运行时指令自称中性化及联动 REQ-0242／REQ-0254 未公开敞口去代号抢救；终稿未确权，未获开发授权，未执行 UAT。[Plan](plans/lucy-20261212-codename-stop-bleeding-plan.md)。
 - [Schema Manifest 新增表追加与单表语义只读 MCP Spec](specs/lucy-20261213-ops-schema-manifest-append-and-semantic-read-spec.md)：REQ-0264（P0，`v0.43.0` 无头运维 MCP 先行闭环），S1｜v0.1-draft，v0.43.0 目标版本；直接启用 `gov_schema_manifest_apply`（封装 `P1-90`）与 `gov_source_semantic_get`（单表 `_schema/*.yaml`／overlay／历史／Diff 只读）；终稿未确权，未获开发授权，未执行 UAT。[Plan](plans/lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md)。
 - [Skill 在线维护与 Eval 质量评测全域 MCP Spec](specs/lucy-20261213-ops-skill-and-eval-domain-mcp-spec.md)：REQ-0265（P1，`v0.50+` 远期高阶域扩展），S1｜v0.1-draft，v0.50.0 目标版本；基于 `v0.45.0` `ToolRegistry` 与职责分授底座，交付 `gov_skill_apply`、`obs_eval_get`、`obs_eval_trend_get`、`gov_eval_suite_apply` 与 `gov_eval_run_start`；终稿未确权，未获开发授权，未执行 UAT。[Plan](plans/lucy-20261213-ops-skill-and-eval-domain-mcp-plan.md)。
