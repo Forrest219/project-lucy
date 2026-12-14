@@ -10,6 +10,8 @@
 
 ## v0.42 Hive／hezhou 三批发布验收
 
+[2026-12-14 冻结范围补验](../../reviews/2026-12-14-v042-full-verification.md) · 原题 67/67 臂、取全 12/12、其中重启续取 4/4 通过。同版 d4459f2e 补充调用 34/38，admin_vip-1 独立 TLS 复测 3/3，RG42-20 仅 tblu 经 APR-042-001 转 0.43，保持 NO-GO。
+
 [2026-12-14 干净候选复核](../../reviews/2026-12-14-v042-rc-verification.md) · 六组本地数据跨进程分页对账一致，独立 ORC／Parquet 边界栈公开 MCP 重启通过，只读控制 11 PASS、2 BLOCKED，发布总门禁仍未通过。
 
 [必需 checklist](../../releases/v0.42.0-hezhou-regression-checklist.md) · [本轮报告](suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md) · [47题矩阵](suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/case-matrix.md) · [20项横向](suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/cross-check-matrix.md)。

@@ -12,6 +12,8 @@
 
 ## 0.42 发布总门禁登记
 
+**2026-12-14 RG42-20 处置更新**。普通 MySQL 的 `tblu.qm_dau_weather_month` 明细应为 12 行，实返 11 行。委托人更正为本项不阻断 0.42，按 [APR-042-001](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) 登记，修复列入 [REQ-0267](entries/REQ-0267-mysql-detail-duplicate-preservation.md)（0.43）。其他质量红线不变。
+
 2026-12-14 委托人批准[范围冻结与质量红线](../releases/v0.42.0-scope.md#freeze042)。授权修复及完整发布验证。REQ-0202 HWS-07 重载窗口纯 MCP 连续性和 REQ-0255 关联的重启续取一致性列为必验，禁止豁免。REQ-0235 纳入验收，REQ-0247 独立跟踪，REQ-0260 去代号顺延 0.43。授权性能专项登记为 REQ-0266。扩展回归中 P1-70 发现恢复等待前的字段自动补全可能掩盖等待后新增的同名字段，纳入本次权限与问数正确性修复。
 
 补充依据：[0.42客户Skill与语义规范探查](../reviews/2026-12-12-v042-customer-skill-semantic-audit.md)。后续作者包更新先对齐REQ-0180／0181并与原来源联合复验；本次不自动调入其完整未来范围，不改变Spec阶段。
@@ -36,6 +38,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0267 | — | 正确性修复 | P1（建议） | 普通 MySQL 原始明细保留重复行 | S0｜ | v0.43.0 | [正文](entries/REQ-0267-mysql-detail-duplicate-preservation.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) |
 | REQ-0266 | — | 稳定性修复 | P1 | 授权配置缓存失效与宽角色写时延 | S2｜ | — | [正文](entries/REQ-0266-access-config-cache-and-wide-role-latency.md) · [Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [Plan](../plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md)；承接 REQ-0143／0202 验证发现，独立跟踪。 |
 | REQ-0265 | — | 需求 | P1（`v0.50+` 远期高阶域扩展） | Skill 在线维护与 Eval 质量评测全域 MCP（`gov_skill_apply`、`obs_eval_*`、`gov_eval_*`） | S1｜ | v0.50.0 | [正文](entries/REQ-0265-ops-skill-and-eval-domain-mcp.md) · [Spec](../specs/lucy-20261213-ops-skill-and-eval-domain-mcp-spec.md) · [Plan](../plans/lucy-20261213-ops-skill-and-eval-domain-mcp-plan.md) · [0.50 范围单](../releases/v0.50.0-scope.md)；2026-12-13 仅授权起草远期套件，终稿未确权，未获开发授权，未执行 UAT。 |
 | REQ-0264 | — | 需求 | P0（`v0.43.0` 无头运维 MCP 先行闭环） | Schema Manifest 新增表追加与单表语义只读 MCP（`gov_schema_manifest_apply`、`gov_source_semantic_get`） | S1｜ | v0.43.0 | [正文](entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md) · [Spec](../specs/lucy-20261213-ops-schema-manifest-append-and-semantic-read-spec.md) · [Plan](../plans/lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md) · [0.43 范围单](../releases/v0.43.0-scope.md)；2026-12-13 仅授权起草套件，终稿未确权，未获开发授权，未执行 UAT。 |
