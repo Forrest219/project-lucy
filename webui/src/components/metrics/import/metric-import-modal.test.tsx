@@ -113,6 +113,53 @@ describe("指标导入预检与最终确认", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "预检变更" })).toBeEnabled();
   });
+  it("仅有已有/受保护冲突时仍可确认，并返回 0 写入回执", async () => {
+    const skipped = {
+      ...row,
+      action: "skip" as const,
+      reason: "指标已存在，按策略跳过"
+    };
+    vi.mocked(importMetricsCsvApi)
+      .mockResolvedValueOnce(
+        report({
+          summary: {
+            total: 1,
+            created: 0,
+            overwritten: 0,
+            skipped: 1,
+            protected: 0,
+            invalid: 0
+          },
+          results: [skipped]
+        })
+      )
+      .mockResolvedValueOnce(
+        report({
+          dryRun: false,
+          summary: {
+            total: 1,
+            created: 0,
+            overwritten: 0,
+            skipped: 1,
+            protected: 0,
+            invalid: 0
+          },
+          results: [{ ...skipped, writeStatus: "not_written" as const }]
+        })
+      );
+    setup();
+    await upload();
+    fireEvent.click(screen.getByRole("button", { name: "预检变更" }));
+    const confirm = await screen.findByRole("button", {
+      name: "确认导入（0 条）"
+    });
+    expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(confirm);
+    await waitFor(() => expect(importMetricsCsvApi).toHaveBeenCalledTimes(2));
+    expect(importMetricsCsvApi).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dryRun: false })
+    );
+  });
   it("本地行错默认阻断；看完报告显式有效行策略后必须重新预检", async () => {
     const book = parseMetricCsv(
       source + "新成交额,revenue_new,sales,,新口径,,李敏\n"

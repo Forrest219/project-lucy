@@ -1,0 +1,738 @@
+{
+  "profile": "site",
+  "at": "2026-12-13T09:31:03+0800",
+  "scope": "Original frozen input on site; explicit connection mapping for boundary",
+  "version": {
+    "http": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "44426d911cf14a11825fa15bdd9e3e5d8891824d",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "ms": 20.62
+  },
+  "tools": {
+    "interactive": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_fetch_detail",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ],
+    "integration": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_fetch_detail",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ]
+  },
+  "catalogs": {
+    "interactive": {
+      "http": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"connections\": [\"doris-main\", \"hive-1\", \"hive-jd\"], \"sources\": [{\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"app.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"app.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_behavior_i_d\", \"table\": \"app.app_user_tail_behavior_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"app.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_retain_i_d\", \"table\": \"app.app_user_tail_retain_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"doris-main\", \"schema\": \"dm\", \"sourceName\": \"dm_uid_info_i_d\", \"table\": \"dm.dm_uid_info_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"dm\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"dm.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ad_contract_daily_income\", \"table\": \"ods.ods_ad_contract_daily_income\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"ods.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"ods.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_app_basic_1d_d\", \"table\": \"rpt.rpt_app_basic_1d_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"rpt.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"doris-main\\\",\\\"sourceName\\\":\\\"dm_uid_info_i_d\\\"} before choosing fields.\"]}"
+            }
+          ]
+        }
+      },
+      "ms": 25.74
+    },
+    "integration": {
+      "http": 200,
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"connections\": [\"doris-main\", \"hive-1\", \"hive-jd\"], \"sources\": [{\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_feed_ad_word_cloud_i_d\", \"table\": \"app.app_ad_feed_ad_word_cloud_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_ad_inner_page_stock_i_d\", \"table\": \"app.app_ad_inner_page_stock_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_behavior_i_d\", \"table\": \"app.app_user_tail_behavior_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_dau_new_i_d\", \"table\": \"app.app_user_tail_dau_new_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"app\", \"sourceName\": \"app_user_tail_retain_i_d\", \"table\": \"app.app_user_tail_retain_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"doris-main\", \"schema\": \"dm\", \"sourceName\": \"dm_uid_info_i_d\", \"table\": \"dm.dm_uid_info_i_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"dm\", \"sourceName\": \"dm_user_register_retain_d\", \"table\": \"dm.dm_user_register_retain_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ad_contract_daily_income\", \"table\": \"ods.ods_ad_contract_daily_income\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_register\", \"table\": \"ods.ods_ocpx_register\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"ods\", \"sourceName\": \"ods_ocpx_statistics\", \"table\": \"ods.ods_ocpx_statistics\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_app_basic_1d_d\", \"table\": \"rpt.rpt_app_basic_1d_d\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-1\", \"schema\": \"rpt\", \"sourceName\": \"rpt_feed_ad_video_stock\", \"table\": \"rpt.rpt_feed_ad_video_stock\", \"description\": null, \"descriptionState\": \"missing\"}, {\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"description\": null, \"descriptionState\": \"missing\"}], \"examples\": [\"Call lucy_read_source with {\\\"connectionId\\\":\\\"doris-main\\\",\\\"sourceName\\\":\\\"dm_uid_info_i_d\\\"} before choosing fields.\"]}"
+            }
+          ]
+        }
+      },
+      "ms": 23.04
+    }
+  },
+  "cases": [
+    {
+      "key": "detail-api-golden/API-14",
+      "identity": "integration",
+      "profile": "site",
+      "originalRequest": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+          }
+        ],
+        "filters": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 100
+      },
+      "originalSession": null,
+      "request": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+          }
+        ],
+        "filters": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 100
+      },
+      "begin": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"ok\": true, \"correlationKey\": \"lucy_rec_1783db5e-948f-4001-88fe-921ea05bf422\", \"inquiryNo\": 132, \"capturePath\": \"begin\", \"note\": \"Question registered without opening a budget window.\"}"
+              }
+            ]
+          }
+        },
+        "ms": 18.8
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"display\": \"hive-jd.sdm.sdm_ad_all_user_roi_rven_i_d\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"sdm_ad_all_user_roi_rven_i_d.dt\", \"sdm_ad_all_user_roi_rven_i_d.uid\", \"sdm_ad_all_user_roi_rven_i_d.bizdate\", \"sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"sdm_ad_all_user_roi_rven_i_d.dt\", \"op\": \"in\", \"valueRedacted\": true, \"valueLength\": 21}], \"systemConstraints\": [], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 100, \"effectiveLimit\": 100, \"maxLimit\": 10000, \"workloadClass\": \"integration\", \"clamped\": false, \"returnedRows\": 12, \"mayHaveMore\": false}, \"carriers\": {\"structuredContent\": \"omitted_not_object\"}}, \"connectionId\": \"hive-jd\", \"headers\": [\"dt\", \"uid\", \"bizdate\", \"ad_all_rven_1d_d\"], \"rowsSummary\": {\"count\": 12, \"sha256\": \"e6888d213d5b7d929dee411ef02f579cfb449a8afd47073d9b32c441a1d4a8b3\"}, \"totalRows\": 12, \"sql\": \"SELECT sdm_ad_all_user_roi_rven_i_d.`bizdate` AS `bizdate`, sdm_ad_all_user_roi_rven_i_d.`uid` AS `uid`, sdm_ad_all_user_roi_rven_i_d.`ad_expo_cnt_1d_brand` AS `ad_expo_cnt_1d_brand`, sdm_ad_all_user_roi_rven_i_d.`ad_clk_cnt_1d_brand` AS `ad_clk_cnt_1d_brand`, sdm_ad_all_user_roi_rven_i_d.`ad_expo_cnt_1d_effect` AS `ad_expo_cnt_1d_effect`, sdm_ad_all_user_roi_rven_i_d.`ad_clk_cnt_1d_effect` AS `ad_clk_cnt_1d_effect`, sdm_ad_all_user_roi_rven_i_d.`ad_expo_cnt_1d` AS `ad_expo_cnt_1d`, sdm_ad_all_user_roi_rven_i_d.`ad_clk_cnt_1d` AS `ad_clk_cnt_1d`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_brand_d` AS `ad_rven_1d_brand_d`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_effect_d` AS `ad_rven_1d_effect_d`, sdm_ad_all_user_roi_rven_i_d.`ad_all_rven_1d_d` AS `ad_all_rven_1d_d`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_brand_m` AS `ad_rven_1d_brand_m`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_effect_m` AS `ad_rven_1d_effect_m`, sdm_ad_all_user_roi_rven_i_d.`ad_all_rven_1d_m` AS `ad_all_rven_1d_m`, sdm_ad_all_user_roi_rven_i_d.`status` AS `status`, sdm_ad_all_user_roi_rven_i_d.`uid_brand_diff` AS `uid_brand_diff`, sdm_ad_all_user_roi_rven_i_d.`uid_effect_diff` AS `uid_effect_diff`, sdm_ad_all_user_roi_rven_i_d.`uid_month_diff` AS `uid_month_diff`, sdm_ad_all_user_roi_rven_i_d.`dt` AS `dt`, 1 AS `_lucy_detail_count` FROM sdm.`sdm_ad_all_user_roi_rven_i_d` AS `sdm_ad_all_user_roi_rven_i_d` WHERE sdm_ad_all_user_roi_rven_i_d.`dt` IN ('2026-12-08', '2026-12-09') ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 LIMIT 100\", \"execution_adapter\": \"lucy_doris_raw_detail\"}"
+              }
+            ],
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "hive-jd",
+                    "schema": "sdm",
+                    "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                    "physicalTable": "sdm.sdm_ad_all_user_roi_rven_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 10000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 100
+                },
+                "result": {
+                  "rowCount": 12,
+                  "columnCount": 4,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                  "injectedMeasure": {
+                    "expr": "count(sdm_ad_all_user_roi_rven_i_d.bizdate)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                    "sdm_ad_all_user_roi_rven_i_d.uid",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_m",
+                    "sdm_ad_all_user_roi_rven_i_d.status",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_brand_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_effect_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_month_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                    "sdm_ad_all_user_roi_rven_i_d.uid",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_m",
+                    "sdm_ad_all_user_roi_rven_i_d.status",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_brand_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_effect_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_month_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "hive-jd",
+                  "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+                    },
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+                    },
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+                    },
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                      "op": "in",
+                      "value": [
+                        "2026-12-08",
+                        "2026-12-09"
+                      ]
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                },
+                "answer_verifiability": {
+                  "schema_version": "1",
+                  "sources": [
+                    {
+                      "connectionId": "hive-jd",
+                      "schema": "sdm",
+                      "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                      "table": "sdm.sdm_ad_all_user_roi_rven_i_d",
+                      "display": "hive-jd.sdm.sdm_ad_all_user_roi_rven_i_d"
+                    }
+                  ],
+                  "caliber": {
+                    "measures": [],
+                    "dimensions": [
+                      "sdm_ad_all_user_roi_rven_i_d.dt",
+                      "sdm_ad_all_user_roi_rven_i_d.uid",
+                      "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                      "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+                    ],
+                    "segments": [],
+                    "orderBy": [],
+                    "userFilters": [
+                      {
+                        "form": "structured",
+                        "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                        "op": "in",
+                        "valueRedacted": true,
+                        "valueLength": 21
+                      }
+                    ],
+                    "systemConstraints": [],
+                    "caliberBinding": {
+                      "status": "none"
+                    },
+                    "omissions": {}
+                  },
+                  "cutoff": {
+                    "status": "not_checked",
+                    "note": "数据截止期未校验"
+                  },
+                  "rowCap": {
+                    "requestedLimit": 100,
+                    "effectiveLimit": 100,
+                    "maxLimit": 10000,
+                    "workloadClass": "integration",
+                    "clamped": false,
+                    "returnedRows": 12,
+                    "mayHaveMore": false
+                  },
+                  "carriers": {
+                    "structuredContent": "omitted_not_object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms": 2076.93
+      },
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": null,
+        "actualSummary": {
+          "rowCount": 12,
+          "columnCount": 4,
+          "headers": [
+            "dt",
+            "uid",
+            "bizdate",
+            "ad_all_rven_1d_d"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v2/date-wire-normalized/null-distinct/duplicate-preserving",
+          "multisetSha256": "eb9aece7e3ce178540089865656c659f971e72e7fbf6695315932cc80a19d041",
+          "duplicateRows": 2,
+          "nullCounts": {
+            "dt": 0,
+            "uid": 0,
+            "bizdate": 2,
+            "ad_all_rven_1d_d": 0
+          },
+          "partitionCounts": {
+            "2026-12-08": 6,
+            "2026-12-09": 6
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 12,
+          "columnCount": 4,
+          "headers": [
+            "dt",
+            "uid",
+            "bizdate",
+            "ad_all_rven_1d_d"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v2/date-wire-normalized/null-distinct/duplicate-preserving",
+          "multisetSha256": "eb9aece7e3ce178540089865656c659f971e72e7fbf6695315932cc80a19d041",
+          "duplicateRows": 2,
+          "nullCounts": {
+            "dt": 0,
+            "uid": 0,
+            "bizdate": 2,
+            "ad_all_rven_1d_d": 0
+          },
+          "partitionCounts": {
+            "2026-12-08": 6,
+            "2026-12-09": 6
+          },
+          "rawRowsPersisted": false
+        }
+      },
+      "oracleMs": 85.49,
+      "expectedPreviewRows": 12,
+      "verdict": "PASS"
+    },
+    {
+      "key": "detail-api-golden/API-14",
+      "identity": "interactive",
+      "profile": "site",
+      "originalRequest": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+          }
+        ],
+        "filters": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 100
+      },
+      "originalSession": null,
+      "request": {
+        "connectionId": "hive-jd",
+        "dimensions": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+          },
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+          }
+        ],
+        "filters": [
+          {
+            "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-12-08",
+              "2026-12-09"
+            ]
+          }
+        ],
+        "limit": 100
+      },
+      "begin": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"ok\": true, \"correlationKey\": \"lucy_rec_cbf78208-21de-4608-badc-5b89e2fbe595\", \"inquiryNo\": 135, \"capturePath\": \"begin\", \"note\": \"Question registered without opening a budget window.\"}"
+              }
+            ]
+          }
+        },
+        "ms": 14.06
+      },
+      "response": {
+        "http": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"answer_verifiability\": {\"schema_version\": \"1\", \"sources\": [{\"connectionId\": \"hive-jd\", \"schema\": \"sdm\", \"sourceName\": \"sdm_ad_all_user_roi_rven_i_d\", \"table\": \"sdm.sdm_ad_all_user_roi_rven_i_d\", \"display\": \"hive-jd.sdm.sdm_ad_all_user_roi_rven_i_d\"}], \"caliber\": {\"measures\": [], \"dimensions\": [\"sdm_ad_all_user_roi_rven_i_d.dt\", \"sdm_ad_all_user_roi_rven_i_d.uid\", \"sdm_ad_all_user_roi_rven_i_d.bizdate\", \"sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d\"], \"segments\": [], \"orderBy\": [], \"userFilters\": [{\"form\": \"structured\", \"field\": \"sdm_ad_all_user_roi_rven_i_d.dt\", \"op\": \"in\", \"valueRedacted\": true, \"valueLength\": 21}], \"systemConstraints\": [], \"caliberBinding\": {\"status\": \"none\"}, \"omissions\": {}}, \"cutoff\": {\"status\": \"not_checked\", \"note\": \"数据截止期未校验\"}, \"rowCap\": {\"requestedLimit\": 100, \"effectiveLimit\": 100, \"maxLimit\": 1000, \"workloadClass\": \"interactive\", \"clamped\": false, \"returnedRows\": 12, \"mayHaveMore\": false}, \"carriers\": {\"structuredContent\": \"omitted_not_object\"}}, \"connectionId\": \"hive-jd\", \"headers\": [\"dt\", \"uid\", \"bizdate\", \"ad_all_rven_1d_d\"], \"rowsSummary\": {\"count\": 12, \"sha256\": \"e6888d213d5b7d929dee411ef02f579cfb449a8afd47073d9b32c441a1d4a8b3\"}, \"totalRows\": 12, \"sql\": \"SELECT sdm_ad_all_user_roi_rven_i_d.`bizdate` AS `bizdate`, sdm_ad_all_user_roi_rven_i_d.`uid` AS `uid`, sdm_ad_all_user_roi_rven_i_d.`ad_expo_cnt_1d_brand` AS `ad_expo_cnt_1d_brand`, sdm_ad_all_user_roi_rven_i_d.`ad_clk_cnt_1d_brand` AS `ad_clk_cnt_1d_brand`, sdm_ad_all_user_roi_rven_i_d.`ad_expo_cnt_1d_effect` AS `ad_expo_cnt_1d_effect`, sdm_ad_all_user_roi_rven_i_d.`ad_clk_cnt_1d_effect` AS `ad_clk_cnt_1d_effect`, sdm_ad_all_user_roi_rven_i_d.`ad_expo_cnt_1d` AS `ad_expo_cnt_1d`, sdm_ad_all_user_roi_rven_i_d.`ad_clk_cnt_1d` AS `ad_clk_cnt_1d`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_brand_d` AS `ad_rven_1d_brand_d`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_effect_d` AS `ad_rven_1d_effect_d`, sdm_ad_all_user_roi_rven_i_d.`ad_all_rven_1d_d` AS `ad_all_rven_1d_d`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_brand_m` AS `ad_rven_1d_brand_m`, sdm_ad_all_user_roi_rven_i_d.`ad_rven_1d_effect_m` AS `ad_rven_1d_effect_m`, sdm_ad_all_user_roi_rven_i_d.`ad_all_rven_1d_m` AS `ad_all_rven_1d_m`, sdm_ad_all_user_roi_rven_i_d.`status` AS `status`, sdm_ad_all_user_roi_rven_i_d.`uid_brand_diff` AS `uid_brand_diff`, sdm_ad_all_user_roi_rven_i_d.`uid_effect_diff` AS `uid_effect_diff`, sdm_ad_all_user_roi_rven_i_d.`uid_month_diff` AS `uid_month_diff`, sdm_ad_all_user_roi_rven_i_d.`dt` AS `dt`, 1 AS `_lucy_detail_count` FROM sdm.`sdm_ad_all_user_roi_rven_i_d` AS `sdm_ad_all_user_roi_rven_i_d` WHERE sdm_ad_all_user_roi_rven_i_d.`dt` IN ('2026-12-08', '2026-12-09') ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 LIMIT 100\", \"execution_adapter\": \"lucy_doris_raw_detail\"}"
+              }
+            ],
+            "_meta": {
+              "lucy": {
+                "contract": "lucy-r1-controlled-data-service",
+                "tool": "lucy_query",
+                "upstreamTool": "sl_query",
+                "sources": [
+                  {
+                    "connectionId": "hive-jd",
+                    "schema": "sdm",
+                    "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                    "physicalTable": "sdm.sdm_ad_all_user_roi_rven_i_d",
+                    "extractionMethod": "field_ref",
+                    "confidence": "high"
+                  }
+                ],
+                "guardrails": {
+                  "rawSqlAllowed": false,
+                  "writeOperationsAllowed": false,
+                  "defaultLimit": 100,
+                  "maxLimit": 1000,
+                  "maxConcurrentQueries": 8,
+                  "effectiveLimit": 100
+                },
+                "result": {
+                  "rowCount": 12,
+                  "columnCount": 4,
+                  "truncated": false
+                },
+                "detailMode": {
+                  "adapted": true,
+                  "mode": "grain_row_projection",
+                  "reason": "ktx_requires_non_empty_measures",
+                  "anchorField": "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                  "injectedMeasure": {
+                    "expr": "count(sdm_ad_all_user_roi_rven_i_d.bizdate)",
+                    "name": "_lucy_detail_count"
+                  },
+                  "grainFields": [
+                    "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                    "sdm_ad_all_user_roi_rven_i_d.uid",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_m",
+                    "sdm_ad_all_user_roi_rven_i_d.status",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_brand_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_effect_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_month_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.dt"
+                  ],
+                  "expandedDimensions": [
+                    "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                    "sdm_ad_all_user_roi_rven_i_d.uid",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_brand",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d_effect",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_expo_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_clk_cnt_1d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_brand_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_rven_1d_effect_m",
+                    "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_m",
+                    "sdm_ad_all_user_roi_rven_i_d.status",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_brand_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_effect_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.uid_month_diff",
+                    "sdm_ad_all_user_roi_rven_i_d.dt"
+                  ],
+                  "grainOrigin": "catalog_governed",
+                  "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                },
+                "provenance": {
+                  "connectionId": "hive-jd",
+                  "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                  "measures": null,
+                  "dimensions": [
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.dt"
+                    },
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.uid"
+                    },
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.bizdate"
+                    },
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                      "op": "in",
+                      "value": [
+                        "2026-12-08",
+                        "2026-12-09"
+                      ]
+                    }
+                  ],
+                  "segments": null,
+                  "orderBy": null,
+                  "sourceResolution": "acl_source_map",
+                  "freshness": {
+                    "status": "not_checked",
+                    "tool": "lucy_freshness",
+                    "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                  },
+                  "truncation": "unknown; upstream did not expose a truncated flag"
+                },
+                "answer_verifiability": {
+                  "schema_version": "1",
+                  "sources": [
+                    {
+                      "connectionId": "hive-jd",
+                      "schema": "sdm",
+                      "sourceName": "sdm_ad_all_user_roi_rven_i_d",
+                      "table": "sdm.sdm_ad_all_user_roi_rven_i_d",
+                      "display": "hive-jd.sdm.sdm_ad_all_user_roi_rven_i_d"
+                    }
+                  ],
+                  "caliber": {
+                    "measures": [],
+                    "dimensions": [
+                      "sdm_ad_all_user_roi_rven_i_d.dt",
+                      "sdm_ad_all_user_roi_rven_i_d.uid",
+                      "sdm_ad_all_user_roi_rven_i_d.bizdate",
+                      "sdm_ad_all_user_roi_rven_i_d.ad_all_rven_1d_d"
+                    ],
+                    "segments": [],
+                    "orderBy": [],
+                    "userFilters": [
+                      {
+                        "form": "structured",
+                        "field": "sdm_ad_all_user_roi_rven_i_d.dt",
+                        "op": "in",
+                        "valueRedacted": true,
+                        "valueLength": 21
+                      }
+                    ],
+                    "systemConstraints": [],
+                    "caliberBinding": {
+                      "status": "none"
+                    },
+                    "omissions": {}
+                  },
+                  "cutoff": {
+                    "status": "not_checked",
+                    "note": "数据截止期未校验"
+                  },
+                  "rowCap": {
+                    "requestedLimit": 100,
+                    "effectiveLimit": 100,
+                    "maxLimit": 1000,
+                    "workloadClass": "interactive",
+                    "clamped": false,
+                    "returnedRows": 12,
+                    "mayHaveMore": false
+                  },
+                  "carriers": {
+                    "structuredContent": "omitted_not_object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ms": 1295.42
+      },
+      "comparison": {
+        "headersMatch": true,
+        "actualIsOracleMultisetSubset": true,
+        "fullMultisetEqual": null,
+        "actualSummary": {
+          "rowCount": 12,
+          "columnCount": 4,
+          "headers": [
+            "dt",
+            "uid",
+            "bizdate",
+            "ad_all_rven_1d_d"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v2/date-wire-normalized/null-distinct/duplicate-preserving",
+          "multisetSha256": "eb9aece7e3ce178540089865656c659f971e72e7fbf6695315932cc80a19d041",
+          "duplicateRows": 2,
+          "nullCounts": {
+            "dt": 0,
+            "uid": 0,
+            "bizdate": 2,
+            "ad_all_rven_1d_d": 0
+          },
+          "partitionCounts": {
+            "2026-12-08": 6,
+            "2026-12-09": 6
+          },
+          "rawRowsPersisted": false
+        },
+        "oracleSummary": {
+          "rowCount": 12,
+          "columnCount": 4,
+          "headers": [
+            "dt",
+            "uid",
+            "bizdate",
+            "ad_all_rven_1d_d"
+          ],
+          "rowWidthsValid": true,
+          "canonicalization": "typed-cell-v2/date-wire-normalized/null-distinct/duplicate-preserving",
+          "multisetSha256": "eb9aece7e3ce178540089865656c659f971e72e7fbf6695315932cc80a19d041",
+          "duplicateRows": 2,
+          "nullCounts": {
+            "dt": 0,
+            "uid": 0,
+            "bizdate": 2,
+            "ad_all_rven_1d_d": 0
+          },
+          "partitionCounts": {
+            "2026-12-08": 6,
+            "2026-12-09": 6
+          },
+          "rawRowsPersisted": false
+        }
+      },
+      "oracleMs": 72.94,
+      "expectedPreviewRows": 12,
+      "verdict": "PASS"
+    }
+  ]
+}

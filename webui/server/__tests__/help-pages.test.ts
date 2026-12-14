@@ -28,8 +28,10 @@ describe("Help pages & AI-Native endpoints", () => {
       "data-semantic",
       "ops-governance",
       "integration-ref",
+      "more",
       "ai-resources"
     ]);
+    expect(nav.groups.find((group) => group.id === "more")?.items.map((item) => item.id)).toEqual(["metric-catalog"]);
     expect(nav.defaultPageId).toBe("faq-quick-reference");
     expect(nav.sectionToPage["database-connection-acl-sync"]).toEqual({
       pageId: "data-access-connections",

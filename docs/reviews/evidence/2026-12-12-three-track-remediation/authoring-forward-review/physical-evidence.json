@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "evidenceScope": "synthetic-fixture-supplied-facts-not-real-ddl-or-current-runtime",
+  "sources": [
+    {
+      "connectionId": "fixture-demo-unbound",
+      "sourceName": "detail",
+      "physicalTable": "demo.detail",
+      "status": "verified",
+      "evidenceNote": "verified 仅指本任务已提供的合成事实，不表示实际连库、DDL 扫描、目标连接存在或运行验证；dt 的 nullable 未提供。列序是本次合成夹具设计顺序，不是实际 DDL 列序证明。",
+      "columns": [
+        { "name": "dt", "type": "DATE", "ordinal": 1 },
+        { "name": "customer_id", "type": "BIGINT", "nullable": true, "ordinal": 2 },
+        { "name": "pkg", "type": "VARCHAR(64)", "nullable": true, "ordinal": 3 },
+        { "name": "amount", "type": "DECIMAL(18,4)", "nullable": true, "ordinal": 4 },
+        { "name": "duplicate", "type": "INT", "nullable": true, "ordinal": 5 }
+      ],
+      "partitionKeys": ["dt"],
+      "physicalPrimaryKey": [],
+      "nullRecordsAllowed": true,
+      "identicalBusinessRecordsAllowed": true,
+      "businessGrainConfirmed": false,
+      "amountAdditivityConfirmed": false,
+      "stableReadViewVerified": false
+    }
+  ]
+}

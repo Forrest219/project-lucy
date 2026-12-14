@@ -1,0 +1,273 @@
+{
+  "at": "2026-12-13T01:13:58.811Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "assertions": [
+    {
+      "id": "MCP fixture text_only",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "MCP fixture healthy",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "MCP fixture broken_measure",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "20 canonical tools listed",
+      "pass": true,
+      "detail": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_skill_search",
+        "lucy_skill_read",
+        "metric_search",
+        "metric_get",
+        "lucy_begin_question",
+        "lucy_continue_question"
+      ]
+    },
+    {
+      "id": "20 search succeeds",
+      "pass": true,
+      "detail": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"Build2 MCP broken_measure\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"bound\",\n      \"bindingHealth\": \"broken_link\",\n      \"queryAllowed\": false,\n      \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n    },\n    {\n      \"id\": \"mcatmcp.healthy\",\n      \"display_name\": \"Build2 MCP healthy\",\n      \"domain\": \"mcatmcp\",\n"
+    },
+    {
+      "id": "21 unbound text-only projection",
+      "pass": true,
+      "detail": {
+        "id": "mcatmcp.text_only",
+        "display_name": "Build2 MCP text_only",
+        "domain": "mcatmcp",
+        "synonyms": [
+          "Build2MCP词"
+        ],
+        "description": "Build2 MCP UAT。",
+        "bindingStatus": "unbound"
+      }
+    },
+    {
+      "id": "21 read text-only",
+      "pass": true,
+      "detail": "{\n  \"id\": \"mcatmcp.text_only\",\n  \"name\": \"text_only\",\n  \"display_name\": \"Build2 MCP text_only\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"Build2MCP词\"\n  ],\n  \"description\": \"Build2 MCP UAT。\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标 UAT\"\n  }\n}"
+    },
+    {
+      "id": "22 broken-link projection",
+      "pass": true,
+      "detail": "{\n  \"id\": \"mcatmcp.broken_measure\",\n  \"name\": \"broken_measure\",\n  \"display_name\": \"Build2 MCP broken_measure\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"Build2MCP词\"\n  ],\n  \"description\": \"Build2 MCP UAT。\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标 UAT\"\n  },\n  \"bindingHealth\": \"broken_link\",\n  \"queryAllowed\": false,\n  \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n}"
+    },
+    {
+      "id": "20 legacy alias call",
+      "pass": true,
+      "detail": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"Build2 MCP broken_measure\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"descri"
+    },
+    {
+      "id": "23 legal query path",
+      "pass": true,
+      "detail": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"dataforai.superstore_orders.total_sales\"],\"di"
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0
+  },
+  "evidence": {
+    "names": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "metric_search",
+      "metric_get",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ],
+    "searchText": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"Build2 MCP broken_measure\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"bound\",\n      \"bindingHealth\": \"broken_link\",\n      \"queryAllowed\": false,\n      \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n    },\n    {\n      \"id\": \"mcatmcp.healthy\",\n      \"display_name\": \"Build2 MCP healthy\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"dataforai.superstore_orders\",\n      \"measure_ref\": \"total_sales\"\n    },\n    {\n      \"id\": \"mcatmcp.text_only\",\n      \"display_name\": \"Build2 MCP text_only\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 3\n}",
+    "readTextBody": "{\n  \"id\": \"mcatmcp.text_only\",\n  \"name\": \"text_only\",\n  \"display_name\": \"Build2 MCP text_only\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"Build2MCP词\"\n  ],\n  \"description\": \"Build2 MCP UAT。\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标 UAT\"\n  }\n}",
+    "readBrokenBody": "{\n  \"id\": \"mcatmcp.broken_measure\",\n  \"name\": \"broken_measure\",\n  \"display_name\": \"Build2 MCP broken_measure\",\n  \"domain\": \"mcatmcp\",\n  \"synonyms\": [\n    \"Build2MCP词\"\n  ],\n  \"description\": \"Build2 MCP UAT。\",\n  \"governance\": {\n    \"status\": \"certified\",\n    \"owner\": \"指标 UAT\"\n  },\n  \"bindingHealth\": \"broken_link\",\n  \"queryAllowed\": false,\n  \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n}",
+    "alias": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"items\": [\n    {\n      \"id\": \"mcatmcp.broken_measure\",\n      \"display_name\": \"Build2 MCP broken_measure\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"bound\",\n      \"bindingHealth\": \"broken_link\",\n      \"queryAllowed\": false,\n      \"repairHint\": \"该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。\"\n    },\n    {\n      \"id\": \"mcatmcp.healthy\",\n      \"display_name\": \"Build2 MCP healthy\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"bound\",\n      \"connection\": \"demo-mysql\",\n      \"source\": \"dataforai.superstore_orders\",\n      \"measure_ref\": \"total_sales\"\n    },\n    {\n      \"id\": \"mcatmcp.text_only\",\n      \"display_name\": \"Build2 MCP text_only\",\n      \"domain\": \"mcatmcp\",\n      \"synonyms\": [\n        \"Build2MCP词\"\n      ],\n      \"description\": \"Build2 MCP UAT。\",\n      \"bindingStatus\": \"unbound\"\n    }\n  ],\n  \"totalMatched\": 3\n}"
+          }
+        ]
+      }
+    },
+    "legal": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"dataforai.superstore_orders.total_sales\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":null,\"effectiveLimit\":100,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":1,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"total_sales\"],\"rows\":[[\"1459476.0953\"]],\"totalRows\":1,\"sql\":\"SELECT SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LIMIT 100\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "table": "dataforai.superstore_orders",
+                "display": "demo-mysql.dataforai.superstore_orders"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "dataforai.superstore_orders.total_sales"
+              ],
+              "dimensions": [],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "rowCap": {
+              "requestedLimit": null,
+              "effectiveLimit": 100,
+              "maxLimit": 1000,
+              "workloadClass": "interactive",
+              "clamped": false,
+              "returnedRows": 1,
+              "mayHaveMore": false
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "demo-mysql",
+          "dialect": "mysql",
+          "headers": [
+            "total_sales"
+          ],
+          "rows": [
+            [
+              "1459476.0953"
+            ]
+          ],
+          "totalRows": 1,
+          "sql": "SELECT SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders LIMIT 100"
+        },
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 100
+            },
+            "result": {
+              "rowCount": 1,
+              "columnCount": 1,
+              "truncated": false
+            },
+            "provenance": {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_orders",
+              "measures": [
+                "dataforai.superstore_orders.total_sales"
+              ],
+              "dimensions": null,
+              "filters": null,
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "dataforai.superstore_orders.total_sales"
+                ],
+                "dimensions": [],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "rowCap": {
+                "requestedLimit": null,
+                "effectiveLimit": 100,
+                "maxLimit": 1000,
+                "workloadClass": "interactive",
+                "clamped": false,
+                "returnedRows": 1,
+                "mayHaveMore": false
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 6
+    }
+  }
+}

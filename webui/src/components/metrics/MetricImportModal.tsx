@@ -360,8 +360,6 @@ export function MetricImportModal({
       ? "存在行错误，请修复或显式选择仅导入有效行后重新预检。"
       : preview.blocked
         ? "服务端预检未通过，请修复逐行问题后重新预检。"
-        : actionable === 0
-          ? "没有需要新建或覆盖的指标；已有和受保护指标已跳过。"
           : undefined;
   const step = receipt ? 4 : currentReport || issuesViewed ? 3 : sheet ? 2 : 1;
 
@@ -814,6 +812,11 @@ export function MetricImportModal({
             <p className="text-xs text-fg-muted">
               行错误默认阻止确认；已有和受保护冲突按策略跳过，不要求部分导入。文件、工作表、映射、规范值或策略变化都会使预检失效；正式提交后请等待实际回执。
             </p>
+            {preview && actionable === 0 ? (
+              <p className="text-xs text-fg-muted">
+                本次没有需要新建或覆盖的指标；已有和受保护条目将按策略跳过。确认后会返回 0 写入回执，不会修改指标文件。
+              </p>
+            ) : null}
           </section>
         ) : null}
         {currentReport || issues.length ? (

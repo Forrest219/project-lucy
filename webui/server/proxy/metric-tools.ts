@@ -4,9 +4,21 @@ import { loadMetricCatalog } from "../metric-store.js";
 import { resolveProjectRoot } from "../project.js";
 import type { EffectivePermissions } from "./acl.js";
 
-export const METRIC_SEARCH_TOOL = "lucy_metric_search";
-export const METRIC_READ_TOOL = "lucy_metric_read";
+export const METRIC_SEARCH_TOOL = "metric_search";
+export const METRIC_READ_TOOL = "metric_get";
+export const METRIC_SEARCH_ALIAS = "lucy_metric_search";
+export const METRIC_READ_ALIAS = "lucy_metric_read";
 export const METRIC_SIDECAR_TOOLS = [METRIC_SEARCH_TOOL, METRIC_READ_TOOL] as const;
+
+/**
+ * v0.42 canonical tool names are domain-neutral. The old `lucy_metric_*`
+ * names remain call-only aliases until REQ-0252 Phase 3 retires them.
+ */
+export function canonicalMetricToolName(toolName: string | undefined): string | undefined {
+  if (toolName === METRIC_SEARCH_ALIAS) return METRIC_SEARCH_TOOL;
+  if (toolName === METRIC_READ_ALIAS) return METRIC_READ_TOOL;
+  return toolName;
+}
 
 export const METRIC_NOT_FOUND_MESSAGE = "未找到可见的已认证指标";
 
@@ -202,11 +214,16 @@ export type MetricSearchResultItem = {
   synonyms: string[];
   description: string;
   business_formula?: string;
+  metric_type?: MetricItem["metric_type"];
+  datatype?: MetricItem["datatype"];
+  format?: MetricItem["format"];
   bindingStatus: MetricBindingStatus;
   connection?: string;
   source?: string;
   measure_ref?: string;
   bindingHealth?: "broken_link";
+  queryAllowed?: false;
+  repairHint?: string;
 };
 
 export type MetricSearchToolResponse =
@@ -244,11 +261,23 @@ export async function executeMetricSearch(
     ? Math.max(1, Math.min(20, Math.floor(rawLimit)))
     : 10;
 
+  if (!isMetricsMcpEnabled()) {
+    return {
+      ok: false,
+      error: "tool_not_available",
+      message: "指标发现工具当前不可用：需要开启 LUCY_METRICS_MCP_ENABLED。"
+    };
+  }
   const projectRoot = options.projectRoot ?? (await resolveProjectRoot());
-  const [catalog, healthMap] = await Promise.all([
-    loadMetricCatalog(projectRoot),
-    getMetricHealthMap(projectRoot)
-  ]);
+  const catalog = await loadMetricCatalog(projectRoot);
+  if (!catalog.metrics.some((metric) => metric.governance.status === "certified")) {
+    return {
+      ok: false,
+      error: "tool_not_available",
+      message: "指标发现工具当前不可用：需要开启 LUCY_METRICS_MCP_ENABLED 且至少存在一条已认证指标。"
+    };
+  }
+  const healthMap = await getMetricHealthMap(projectRoot).catch(() => new Map());
 
   const qNorm = rawQuery.toLowerCase();
   const scored: Array<{ metric: MetricItem; score: number }> = [];
@@ -282,11 +311,20 @@ export async function executeMetricSearch(
       synonyms: metric.synonyms ?? [],
       description: metric.description,
       ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
+      ...(metric.metric_type ? { metric_type: metric.metric_type } : {}),
+      ...(metric.datatype ? { datatype: metric.datatype } : {}),
+      ...(metric.format ? { format: metric.format } : {}),
       bindingStatus: metric.binding.status,
-      ...(isBoundLike && metric.binding.connection ? { connection: metric.binding.connection } : {}),
-      ...(isBoundLike && metric.binding.source ? { source: metric.binding.source } : {}),
-      ...(isBoundLike && metric.binding.measure_ref ? { measure_ref: metric.binding.measure_ref } : {}),
-      ...(broken ? { bindingHealth: "broken_link" as const } : {})
+      ...(!broken && isBoundLike && metric.binding.connection ? { connection: metric.binding.connection } : {}),
+      ...(!broken && isBoundLike && metric.binding.source ? { source: metric.binding.source } : {}),
+      ...(!broken && isBoundLike && metric.binding.measure_ref ? { measure_ref: metric.binding.measure_ref } : {}),
+      ...(broken
+        ? {
+            bindingHealth: "broken_link" as const,
+            queryAllowed: false as const,
+            repairHint: "该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。"
+          }
+        : {})
     };
   });
 
@@ -311,16 +349,21 @@ export type MetricReadToolResponse =
         description: string;
         business_formula?: string;
         unit?: string;
+        metric_type?: MetricItem["metric_type"];
+        datatype?: MetricItem["datatype"];
+        format?: MetricItem["format"];
         ai_context?: MetricItem["ai_context"];
         governance?: Pick<MetricItem["governance"], "status" | "owner">;
         binding?: MetricItem["binding"];
         verified_queries?: MetricItem["verified_queries"];
         bindingHealth?: "broken_link";
+        queryAllowed?: false;
+        repairHint?: string;
       };
     }
   | {
       ok: false;
-      error: "metric_not_found" | "invalid_arguments";
+      error: "metric_not_found" | "invalid_arguments" | "tool_not_available";
       message: string;
     };
 
@@ -338,11 +381,23 @@ export async function executeMetricRead(
     };
   }
 
+  if (!isMetricsMcpEnabled()) {
+    return {
+      ok: false,
+      error: "tool_not_available",
+      message: "指标发现工具当前不可用：需要开启 LUCY_METRICS_MCP_ENABLED。"
+    };
+  }
   const projectRoot = options.projectRoot ?? (await resolveProjectRoot());
-  const [catalog, healthMap] = await Promise.all([
-    loadMetricCatalog(projectRoot),
-    getMetricHealthMap(projectRoot)
-  ]);
+  const catalog = await loadMetricCatalog(projectRoot);
+  if (!catalog.metrics.some((metric) => metric.governance.status === "certified")) {
+    return {
+      ok: false,
+      error: "tool_not_available",
+      message: "指标发现工具当前不可用：需要开启 LUCY_METRICS_MCP_ENABLED 且至少存在一条已认证指标。"
+    };
+  }
+  const healthMap = await getMetricHealthMap(projectRoot).catch(() => new Map());
 
   const metric = catalog.metrics.find((m) => m.id === id);
   // Zero side-channel: non-existent, draft/deprecated, and unauthorized all return the exact same error.
@@ -365,7 +420,10 @@ export async function executeMetricRead(
     synonyms: metric.synonyms ?? [],
     description: metric.description,
     ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
-    ...(metric.unit ? { unit: metric.unit } : {})
+    ...(metric.unit ? { unit: metric.unit } : {}),
+    ...(metric.metric_type ? { metric_type: metric.metric_type } : {}),
+    ...(metric.datatype ? { datatype: metric.datatype } : {}),
+    ...(metric.format ? { format: metric.format } : {})
   };
 
   if (!isBoundLike) {
@@ -380,6 +438,23 @@ export async function executeMetricRead(
         ...(metric.verified_queries?.length
           ? { verified_queries: metric.verified_queries.map(({ question }) => ({ question })) }
           : {})
+      }
+    };
+  }
+
+  if (broken) {
+    return {
+      ok: true,
+      data: {
+        ...businessFields,
+        governance: { status: metric.governance.status, owner: metric.governance.owner },
+        ...(metric.ai_context ? { ai_context: metric.ai_context } : {}),
+        ...(metric.verified_queries?.length
+          ? { verified_queries: metric.verified_queries.map(({ question }) => ({ question })) }
+          : {}),
+        bindingHealth: "broken_link" as const,
+        queryAllowed: false as const,
+        repairHint: "该指标的语义绑定已断链；请先在指标清单修复绑定，不要据失效绑定发起查询。"
       }
     };
   }

@@ -1,0 +1,6 @@
+{"id":"API-04","verdict":"COMPLETE","rowsVerdict":"rows-match","multiset":"multiset-match","pages":7,"cumulativeRows":6003,"oracleRows":6003,"status":"complete"}
+{"id":"API-05","verdict":"COMPLETE","rowsVerdict":"rows-match","multiset":"multiset-match","pages":13,"cumulativeRows":12004,"oracleRows":12004,"status":"complete"}
+{"id":"API-07","verdict":"COMPLETE","rowsVerdict":"rows-match","multiset":"multiset-match","pages":1,"cumulativeRows":205,"oracleRows":205,"status":"complete"}
+{"id":"API-13","verdict":"COMPLETE","rowsVerdict":"rows-match","multiset":"multiset-match","pages":1,"cumulativeRows":14,"oracleRows":14,"status":"complete"}
+{"id":"API-19","verdict":"COMPLETE","rowsVerdict":"rows-match","multiset":"multiset-match","pages":9,"cumulativeRows":8458,"oracleRows":8458,"status":"complete"}
+{"id":"API-20","verdict":"COMPLETE","rowsVerdict":"rows-match","multiset":"multiset-match","pages":16,"cumulativeRows":15254,"oracleRows":15254,"status":"complete"}

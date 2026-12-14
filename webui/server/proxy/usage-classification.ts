@@ -311,6 +311,7 @@ export const ACCESS_BROWSE_TOOLS = [
   "dictionary_search",
   "discover_data",
   "lucy_skill_search",
+  "metric_search",
   "lucy_metric_search"
 ] as const;
 
@@ -319,6 +320,7 @@ export const ACCESS_PREPARE_TOOLS = [
   "wiki_search",
   "wiki_read",
   "lucy_skill_read",
+  "metric_get",
   "lucy_metric_read",
   "lucy_read_source",
   "lucy_freshness",

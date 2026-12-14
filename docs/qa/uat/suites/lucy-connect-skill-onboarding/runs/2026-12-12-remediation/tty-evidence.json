@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "cancel",
+    "exitCode": 1,
+    "promptObserved": true,
+    "profileExists": false,
+    "fullValueHits": 0,
+    "prefixHits": 0,
+    "durationMs": 129
+  },
+  {
+    "mode": "success",
+    "exitCode": 0,
+    "promptObserved": true,
+    "profileExists": true,
+    "fullValueHits": 0,
+    "prefixHits": 0,
+    "durationMs": 838
+  }
+]

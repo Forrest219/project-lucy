@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-12T17:29:07.495Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "assertions": [
+    {
+      "id": "14d 501 rows rejected",
+      "pass": true,
+      "detail": 413
+    },
+    {
+      "id": "14d 2MiB JSON rejected",
+      "pass": true,
+      "detail": 413
+    },
+    {
+      "id": "14h tampered preview rejected",
+      "pass": true,
+      "detail": 409
+    },
+    {
+      "id": "15d stale preview rejected",
+      "pass": true,
+      "detail": 409
+    },
+    {
+      "id": "15g second-domain partial receipt",
+      "pass": true,
+      "detail": {
+        "status": 500,
+        "receipt": {
+          "writtenIds": [
+            "mcatbatcha.first_new"
+          ],
+          "failedIds": [
+            "mcatbatchb.second_new"
+          ],
+          "pendingIds": [],
+          "failedDomain": "mcatbatchb"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0
+  }
+}

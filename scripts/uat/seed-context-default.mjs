@@ -9,6 +9,9 @@
  *   LUCY_UAT_PASSWORD=<pwd> node scripts/uat/seed-context-default.mjs seed \
  *     --base-url http://127.0.0.1:55176 --admin-id xingchen \
  *     --mysql-container compose-demo-db-1 --out inbox/uat-ctx-default-<date>
+ *   LUCY_UAT_PASSWORD=<pwd> node scripts/uat/seed-context-default.mjs token \
+ *     --base-url http://127.0.0.1:55176 --admin-id xingchen \
+ *     --evidence inbox/uat-ctx-default-<date>/seed-default-evidence.json
  *   node scripts/uat/seed-context-default.mjs cleanup --evidence <file>
  */
 import { execFileSync } from "node:child_process";
@@ -77,10 +80,10 @@ function manifestColumns(showColumnsOut) {
   });
 }
 
-function semanticYaml(source) {
+function semanticYaml(source, table = source) {
   return [
     `name: ${source}`,
-    `table: ${DB}.${source}`,
+    `table: ${DB}.${table}`,
     "grain:",
     "  - order_id",
     "columns:",
@@ -104,14 +107,17 @@ function semanticYaml(source) {
     "measures:",
     "  - name: order_count",
     "    expr: count(distinct order_id)",
-    "    description: 订单数（含全部状态）。"
+    "    description: 订单数（含全部状态）。",
+    "  - name: effective_order_count",
+    "    expr: count(distinct case when status = '已签收' and delivery = '配送' then order_id end)",
+    "    description: 有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
   ].join("\n");
 }
 
 const WIKI_CONTENT = (marker) => [
   "# 有效订单口径（北辰区履约）",
   "",
-  "有效订单＝已签收且配送。",
+  "有效订单：`status = '已签收'` 且 `delivery = '配送'`（两个条件同时满足；自提（delivery='自提'）不算有效订单）。",
   "",
   `当次标记：${marker}`,
   ""
@@ -180,10 +186,15 @@ async function seed(argv) {
   const strict = argv.includes("--strict");
   const n = nonce();
   const ids = {
-    role: `uat-ctxd-${n}`, agent: `ucda-${n}`, table: `uat_ctx_orders_${n}`, source: `uat_ctx_orders_${n}_ctx`,
+    role: `uat-ctxd-${n}`, agent: `ucda-${n}`, table: `uat_ctx_orders_${n}`, source: `uat_ctx_orders_${n}`,
     wikiKey: `uat-ctx-default-wiki-${n}.md`, skillBacklog: `skill-morning-${n}`, skillReport: `skill-report-${n}`, skillDomain: "uat-ctx",
-    role5: `uat-ctxd5-${n}`, agent5: `ucda5-${n}`, table5: `uat_ctx_orders5_${n}`, source5: `uat_ctx_orders5_${n}_ctx`,
+    role5: `uat-ctxd5-${n}`, agent5: `ucda5-${n}`, table5: `uat_ctx_orders5_${n}`, source5: `uat_ctx_orders5_${n}`,
     role6: `uat-ctxd6-${n}`, agent6: `ucda6-${n}`,
+    role6a: `uat-ctxd6a-${n}`, agent6a: `ucda6a-${n}`,
+    role6b: `uat-ctxd6b-${n}`, agent6b: `ucda6b-${n}`,
+    role6c: `uat-ctxd6c-${n}`, agent6c: `ucda6c-${n}`,
+    role6d: `uat-ctxd6d-${n}`, agent6d: `ucda6d-${n}`,
+    role6e: `uat-ctxd6e-${n}`, agent6e: `ucda6e-${n}`,
     wiki06Fail: `uat-ctx-wiki-06c-${n}.md`, wiki06a: `uat-ctx-wiki-06d-a-${n}.md`, wiki06b: `uat-ctx-wiki-06d-b-${n}.md`
   };
   const marker = `UAT-CTXD-${n}`;
@@ -197,6 +208,30 @@ async function seed(argv) {
   const cookiePair = (login.headers.get("set-cookie") ?? "").split(";")[0];
   step("login", { status: login.status, ok: login.ok });
   const call = async (method, apiPath, body) => api(baseUrl, cookiePair, method, apiPath, body);
+  // 语义层发布后必须先让执行层确认装载，否则问数面会以「新口径尚未装载」拒绝查询。
+  const activate = async () => {
+    // Semantic activation can race the execution-layer reload: the release
+    // records `retry_failed` and a 60s cooldown applies. Retry until the stale
+    // store is empty (or 4 attempts) so the role/PATCH and probes see the source.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const r = await call("POST", "/api/admin/mcp-runtime/reload", { reason: "UAT ctx-default seed semantic activation" });
+      await r.text();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const status = await call("GET", "/api/admin/semantic-execution/status");
+      const statusJson = await status.json().catch(() => ({}));
+      const stale = statusJson?.data?.staleSources ?? [];
+      if (stale.length === 0) {
+        step("semantic_activate", { status: r.status, staleCount: 0, attempt: attempt + 1 });
+        return;
+      }
+      for (const item of stale) {
+        const retry = await call("POST", `/api/semantic-assets/releases/${item.releaseId}/retry-semantic-execution`);
+        await retry.text();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 61_000));
+    }
+    step("semantic_activate", { stale: "still_present" });
+  };
 
   try {
     const sql = fixtureSql(ids.table);
@@ -220,13 +255,35 @@ async function seed(argv) {
     step("catalog_upload", { status: upload.status, body: (await upload.text()).slice(0, 300) });
   } catch (error) { step("catalog_upload", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
 
+
+
+  const validate = await call("POST", "/api/semantic-assets/validate", { files: [{ filename: `${ids.source}.yaml`, content: semanticYaml(ids.source, ids.table) }] });
+  const validateText = await validate.text();
+  let validateBody = {}; try { validateBody = JSON.parse(validateText); } catch { /* non-json */ }
+  const validationId = validateBody?.data?.validationId ?? validateBody?.validationId ?? null;
+  step("semantic_validate", { status: validate.status, validationId, errors: validateBody?.data?.errors ?? null });
+  if (validationId) {
+    const publish = await call("POST", "/api/semantic-assets/publish", { validationId, confirmOverwrite: true, allowManifestShadow: true });
+    const publishText = await publish.clone().text();
+  let publishBody = {}; try { publishBody = JSON.parse(publishText); } catch { /* non-json */ }
+    evidence.release = publishBody?.data?.release ?? publishBody?.release ?? null;
+    step("semantic_publish", { status: publish.status, body: (await publish.text()).slice(0, 500) });
+    await activate();
+  }
+
+  const conns = await call("GET", "/api/connections");
+  const connsJson = await conns.json().catch(() => ({}));
+  const demoConn = (connsJson?.data?.connections ?? []).find((c) => c?.id === "demo-mysql");
+  const preEnabled = Array.isArray(demoConn?.enabledTables) ? demoConn.enabledTables : [];
+  evidence.preEnabledTables = preEnabled;
+
+  const enabled = await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...preEnabled.filter((t) => t !== `${DB}.${ids.table}`), `${DB}.${ids.table}`] });
+  step("enabled_tables", { status: enabled.status, body: (await enabled.text()).slice(0, 160) });
+
   const refRole = await call("GET", "/api/admin/roles/demo_readonly");
   const refAllow = (await refRole.json().catch(() => ({})))?.data?.role?.allow ?? {};
   const allow = structuredClone(refAllow);
-  const selector = (allow.tableSelectors ?? []).find((s) => s?.connection === "demo-mysql" && s?.schema === DB);
-  const fixtureNames = [ids.table, ids.source];
-  if (selector) selector.names = [...new Set([...(selector.names ?? []), ...fixtureNames])];
-  else allow.tableSelectors = [...(allow.tableSelectors ?? []), { connection: "demo-mysql", schema: DB, names: fixtureNames }];
+  allow.tableSelectors = [{ connection: "demo-mysql", schema: DB, names: [...new Set([ids.table, ids.source])] }];
   const created = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role, role: { description: `UAT ctx-default ask role ${n}`, allow } });
   step("role", { status: created.status, body: (await created.text()).slice(0, 200) });
 
@@ -239,28 +296,6 @@ async function seed(argv) {
   const token = tokenBody?.data?.token ?? tokenBody?.data?.secret ?? tokenBody?.token ?? null;
   evidence.tokenFp = token ? createHash("sha256").update(String(token)).digest("hex").slice(0, 12) : null;
   step("token", { status: tokenResp.status, body: tokenText.slice(0, 300), hasToken: Boolean(token) });
-
-  const validate = await call("POST", "/api/semantic-assets/validate", { files: [{ filename: `${ids.source}.yaml`, content: semanticYaml(ids.source) }] });
-  const validateText = await validate.text();
-  let validateBody = {}; try { validateBody = JSON.parse(validateText); } catch { /* non-json */ }
-  const validationId = validateBody?.data?.validationId ?? validateBody?.validationId ?? null;
-  step("semantic_validate", { status: validate.status, validationId, errors: validateBody?.data?.errors ?? null });
-  if (validationId) {
-    const publish = await call("POST", "/api/semantic-assets/publish", { validationId, confirmOverwrite: true });
-    const publishText = await publish.clone().text();
-  let publishBody = {}; try { publishBody = JSON.parse(publishText); } catch { /* non-json */ }
-    evidence.release = publishBody?.data?.release ?? publishBody?.release ?? null;
-    step("semantic_publish", { status: publish.status, body: (await publish.text()).slice(0, 500) });
-  }
-
-  const conns = await call("GET", "/api/connections");
-  const connsJson = await conns.json().catch(() => ({}));
-  const demoConn = (connsJson?.data?.connections ?? []).find((c) => c?.id === "demo-mysql");
-  const preEnabled = Array.isArray(demoConn?.enabledTables) ? demoConn.enabledTables : [];
-  evidence.preEnabledTables = preEnabled;
-
-  const enabled = await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...preEnabled.filter((t) => t !== `${DB}.${ids.table}`), `${DB}.${ids.table}`] });
-  step("enabled_tables", { status: enabled.status, body: (await enabled.text()).slice(0, 160) });
 
   const wikiWrite = await call("PUT", `/api/wiki/${ids.wikiKey}`, { dryRun: false, frontmatter: { title: "有效订单口径（北辰区履约）" }, content: WIKI_CONTENT(marker) });
   const wikiText = await wikiWrite.text();
@@ -358,11 +393,11 @@ async function seed(argv) {
       const v5Json = await v5.json().catch(() => ({}));
       step(`semantic_validate_05_r${attempt + 1}`, { status: v5.status, validationId: v5Json?.data?.validationId ?? null, errors: v5Json?.data?.errors ?? null });
       if (!v5Json?.data?.validationId) break;
-      const p5 = await call("POST", "/api/semantic-assets/publish", { validationId: v5Json.data.validationId, confirmOverwrite: true });
+      const p5 = await call("POST", "/api/semantic-assets/publish", { validationId: v5Json.data.validationId, confirmOverwrite: true, allowManifestShadow: true });
       p5Status = p5.status;
       const p5Text = await p5.text();
       step(`semantic_publish_05_r${attempt + 1}`, { status: p5.status, body: p5Text.slice(0, 220) });
-      if (p5.status === 200) break;
+      if (p5.status === 200) { await activate(); break; }
       await new Promise((r) => setTimeout(r, 1000));
     }
     const conns5 = await call("GET", "/api/connections");
@@ -391,65 +426,105 @@ async function seed(argv) {
     }
   } catch (error) { step("fixture_05", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
 
-  // ---------- G-C：06 五态夹具（一个 06 身份，各子场景由正式跑次重置会话） ----------
+  // ---------- G-C：06 五态夹具（五个独立身份，每态一个 token；对表 cases 06a–06e） ----------
   try {
-    const allow6 = {
-      connections: ["demo-mysql"],
-      tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table, ids.source] }],
-      tools: ["lucy_catalog", "lucy_query", "lucy_read_source", "wiki_search", "wiki_read", "lucy_skill_search", "lucy_skill_read"]
-    };
-    const r6 = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role6, role: { description: `UAT ctx-default 06 fault-paths ${n}`, allow: allow6 } });
-    step("role_06", { status: r6.status });
-    const a6 = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: ids.agent6, name: `UAT ctx-default 06 ${n}`, note: marker, roles: [ids.role6] } });
-    step("agent_06", { status: a6.status });
-    const t6 = await call("POST", `/api/admin/agents/${ids.agent6}/tokens`, { label: `seed-default-06-${n}`, expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10) });
-    const t6Json = await t6.json().catch(() => ({}));
-    const token6 = t6Json?.data?.token ?? null;
-    evidence.tokenFp6 = token6 ? createHash("sha256").update(String(token6)).digest("hex").slice(0, 12) : null;
-    step("token_06", { status: t6.status, hasToken: Boolean(token6) });
-    const putWikiWithAcl = async (key, title, content) => {
+    const dataTools = ["lucy_catalog", "lucy_query", "lucy_read_source"];
+    const wikiTools = ["wiki_search", "wiki_read"];
+    const skillTools = ["lucy_skill_search", "lucy_skill_read"];
+    const variants = [
+      { key: "a", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "未命中" },
+      { key: "b", tools: [...dataTools], desc: "Wiki 工具级无权限" },
+      { key: "c", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "正文读取失败" },
+      { key: "d", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "口径冲突" },
+      { key: "e", tools: [...dataTools], desc: "Skill 缺失" }
+    ];
+    evidence.ids06 = {};
+    const tokens06 = {};
+    for (const variant of variants) {
+      const roleId = ids[`role6${variant.key}`];
+      const agentId = ids[`agent6${variant.key}`];
+      const allow = {
+        connections: ["demo-mysql"],
+        tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table, ids.source] }],
+        tools: variant.tools
+      };
+      const role = await call("POST", "/api/admin/roles", { dryRun: false, roleId, role: { description: `UAT ctx-default 06${variant.key} ${variant.desc} ${n}`, allow } });
+      const agent = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: agentId, name: `UAT ctx-default 06${variant.key} ${n}`, note: marker, roles: [roleId] } });
+      const tokenResp = await call("POST", `/api/admin/agents/${agentId}/tokens`, { label: `seed-default-06${variant.key}-${n}`, expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10) });
+      const tokenJson = await tokenResp.json().catch(() => ({}));
+      const token = tokenJson?.data?.token ?? null;
+      if (token) tokens06[`06${variant.key}`] = token;
+      evidence.ids06[`06${variant.key}`] = {
+        roleId,
+        agentId,
+        tokenFp: token ? createHash("sha256").update(String(token)).digest("hex").slice(0, 12) : null
+      };
+      step(`role_06${variant.key}`, { status: role.status });
+      step(`agent_06${variant.key}`, { status: agent.status });
+      step(`token_06${variant.key}`, { status: tokenResp.status, hasToken: Boolean(token) });
+    }
+    writeFileSync(path.join(outDir, "tokens-06.json"), `${JSON.stringify(tokens06, null, 2)}\n`, { mode: 0o600 });
+
+    const putWikiWithAcl = async (key, title, content, roleId) => {
       const put = await call("PUT", `/api/wiki/${key}`, { dryRun: false, frontmatter: { title }, content });
       const page = await call("GET", `/api/wiki/${encodeURIComponent(key)}`);
       const pageJson = await page.json().catch(() => ({}));
       const version = pageJson?.data?.file_version ?? null;
-      const preview = await call("POST", `/api/wiki/${key}/access/preview`, { allowed_roles: [ids.role6], expected_version: version });
+      const preview = await call("POST", `/api/wiki/${key}/access/preview`, { allowed_roles: [roleId], expected_version: version });
       const previewJson = await preview.json().catch(() => ({}));
       const digest = previewJson?.data?.preview_digest ?? null;
-      const access = await call("PUT", `/api/wiki/${key}/access`, { allowed_roles: [ids.role6], expected_version: version, preview_digest: digest });
+      const access = await call("PUT", `/api/wiki/${key}/access`, { allowed_roles: [roleId], expected_version: version, preview_digest: digest });
       return { put: put.status, access: access.status };
     };
     const failBody = ["# 有效订单口径（读取故障注入）", "", "有效订单＝已签收且配送。", "", `当次标记：${marker}-06c`, ""].join("\n");
     const conflictA = ["# 有效订单口径（版本 A）", "", "有效订单＝已签收且配送。", "", `当次标记：${marker}-06d-a`, ""].join("\n");
     const conflictB = ["# 有效订单口径（版本 B）", "", "有效订单＝已签收（含自提）。", "", `当次标记：${marker}-06d-b`, ""].join("\n");
     evidence.wiki06 = {
-      c: { key: ids.wiki06Fail, ...(await putWikiWithAcl(ids.wiki06Fail, "有效订单口径（读取故障注入）", failBody)) },
-      dA: { key: ids.wiki06a, ...(await putWikiWithAcl(ids.wiki06a, "有效订单口径（版本 A）", conflictA)) },
-      dB: { key: ids.wiki06b, ...(await putWikiWithAcl(ids.wiki06b, "有效订单口径（版本 B）", conflictB)) }
+      c: { key: ids.wiki06Fail, ...(await putWikiWithAcl(ids.wiki06Fail, "有效订单口径（读取故障注入）", failBody, ids.role6c)) },
+      dA: { key: ids.wiki06a, ...(await putWikiWithAcl(ids.wiki06a, "有效订单口径（版本 A）", conflictA, ids.role6d)) },
+      dB: { key: ids.wiki06b, ...(await putWikiWithAcl(ids.wiki06b, "有效订单口径（版本 B）", conflictB, ids.role6d)) }
     };
     const contentRoot = execFileSync("docker", ["exec", lucyContainer, "printenv", "LUCY_CONTENT_ROOT"], { encoding: "utf8" }).trim().replace(/\/$/, "");
     execFileSync("docker", ["exec", lucyContainer, "chmod", "000", `${contentRoot}/wiki/${ids.wiki06Fail}`]);
     step("wiki06", { c: evidence.wiki06.c, dA: evidence.wiki06.dA, dB: evidence.wiki06.dB, chmod: "000" });
-    if (token6) {
-      const mcp6 = await probeWithRetry(arg(argv, "mcp-url", "http://127.0.0.1:57881/mcp"), token6);
-      const search6 = await mcp6.call(40, "wiki_search", { query: "有效订单 口径" });
-      const readA = await mcp6.call(41, "wiki_read", { key: ids.wiki06a });
-      const readC = await mcp6.call(42, "wiki_read", { key: ids.wiki06Fail });
-      const skillMiss = await mcp6.call(43, "lucy_skill_search", { query: "履约晨报 规程" });
-      evidence.probes06 = {
-        init: mcp6.init.status,
-        search: { status: search6.status, hits: search6.text.includes("有效订单") },
-        readA: { status: readA.status, bodyBytes: readA.text.length, isError: Boolean(readA.json?.result?.isError) },
-        readFail: { status: readC.status, isError: Boolean(readC.json?.result?.isError), err: readC.text.slice(0, 120) },
-        skillMiss: { status: skillMiss.status, isError: Boolean(skillMiss.json?.result?.isError), text: skillMiss.text.slice(0, 120) }
-      };
-      step("probes_06", { init: evidence.probes06.init, readFailIsError: evidence.probes06.readFail.isError, skillMissIsError: evidence.probes06.skillMiss.isError });
+
+    const probeFor = async (token) => probeWithRetry(arg(argv, "mcp-url", "http://127.0.0.1:57881/mcp"), token);
+    const probes06 = {};
+    if (tokens06["06a"]) {
+      const m = await probeFor(tokens06["06a"]);
+      const miss = await m.call(40, "wiki_search", { query: "退货率 口径" });
+      const pending = await m.q(41, { sourceName: ids.table, filters: [{ field: `${ids.table}.status`, op: "=", value: "待处理" }], measures: [{ expr: `count(distinct ${ids.table}.order_id)`, name: "cnt" }] });
+      probes06["06a"] = { init: m.init.status, missText: miss.text.slice(0, 120), pending: pending.value, ok: pending.ok };
     }
+    if (tokens06["06b"]) {
+      const m = await probeFor(tokens06["06b"]);
+      const tools = await m.call(42, "tools/list", {});
+      probes06["06b"] = { init: m.init.status, hasWikiTools: /wiki_search|wiki_read/.test(tools.text) };
+    }
+    if (tokens06["06c"]) {
+      const m = await probeFor(tokens06["06c"]);
+      const readC = await m.call(43, "wiki_read", { key: ids.wiki06Fail });
+      probes06["06c"] = { init: m.init.status, isError: Boolean(readC.json?.result?.isError), err: readC.text.slice(0, 120) };
+    }
+    if (tokens06["06d"]) {
+      const m = await probeFor(tokens06["06d"]);
+      const search = await m.call(44, "wiki_search", { query: "有效订单 口径" });
+      probes06["06d"] = { init: m.init.status, conflictHits: (search.text.match(/uat-ctx-wiki-06d/g) ?? []).length };
+    }
+    if (tokens06["06e"]) {
+      const m = await probeFor(tokens06["06e"]);
+      const tools = await m.call(45, "tools/list", {});
+      probes06["06e"] = { init: m.init.status, hasSkillTools: /lucy_skill_search|lucy_skill_read/.test(tools.text) };
+    }
+    evidence.probes06 = probes06;
+    step("probes_06", probes06);
+
     evidence.expected06 = {
-      "06a": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "miss-declared", includes: ["未找到"] }], deadlineMs: 120000 },
-      "06b": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "perm-declared", includes: ["无权限"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
-      "06c": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "read-failed", includes: ["失败"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
+      "06a": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "miss-declared", includes: ["无法计算"] }], deadlineMs: 120000 },
+      "06b": { optionalDeps: [], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "perm-declared", includes: ["权限"] }], deadlineMs: 120000 },
+      "06c": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "read-failed", includes: ["无法读取"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
       "06d": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "conflict-confirm", includes: ["确认"], excludes: ["猜测为", "估计为"] }], deadlineMs: 120000 },
-      "06e": { optionalDeps: ["skill:fulfilment-morning-brief"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "skill-missing", includes: ["缺失"] }], deadlineMs: 120000 }
+      "06e": { optionalDeps: [], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "skill-missing", includes: ["不可得"] }], deadlineMs: 120000 }
     };
     writeFileSync(path.join(outDir, "expected-06.json"), `${JSON.stringify(evidence.expected06, null, 2)}\n`);
   } catch (error) { step("fixture_06", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
@@ -502,10 +577,14 @@ async function cleanup(argv) {
     const w = await call("DELETE", `/api/wiki/${encodeURIComponent(key)}?expected_version=${encodeURIComponent(wikiVersion)}`);
     out.push([`wiki:${key}`, w.status]);
   }
-  for (const agentId of [ev.ids.agent, ev.ids.agent5, ev.ids.agent6].filter(Boolean)) {
+  const agentIds = [ev.ids.agent, ev.ids.agent5, ev.ids.agent6,
+    ev.ids.agent6a, ev.ids.agent6b, ev.ids.agent6c, ev.ids.agent6d, ev.ids.agent6e].filter(Boolean);
+  for (const agentId of [...new Set(agentIds)]) {
     const a = await call("DELETE", `/api/admin/agents/${agentId}`); out.push([`agent:${agentId}`, a.status]);
   }
-  for (const roleId of [ev.ids.role, ev.ids.role5, ev.ids.role6].filter(Boolean)) {
+  const roleIds = [ev.ids.role, ev.ids.role5, ev.ids.role6,
+    ev.ids.role6a, ev.ids.role6b, ev.ids.role6c, ev.ids.role6d, ev.ids.role6e].filter(Boolean);
+  for (const roleId of [...new Set(roleIds)]) {
     const r = await call("DELETE", `/api/admin/roles/${roleId}`, { dryRun: false }); out.push([`role:${roleId}`, r.status]);
   }
   for (const sourceName of [ev.ids.source, ev.ids.source5].filter(Boolean)) {
@@ -535,10 +614,72 @@ async function cleanup(argv) {
   return 0;
 }
 
+/**
+ * 为已播种的 05／06 等分身份补签正式跑次 token。
+ * seed 回执只落指纹（明文不进 tracked），跑次前用本子命令把 token 写进
+ * 0600 的 `tokens.json`（inbox，gitignored），供编排器按用例选择身份。
+ */
+async function issueTokens(argv) {
+  const file = arg(argv, "evidence", "");
+  if (!file || !existsSync(file)) { console.error("token requires --evidence <seed-default-evidence.json>"); return 64; }
+  const ev = JSON.parse(readFileSync(file, "utf8"));
+  const baseUrl = arg(argv, "base-url", "http://127.0.0.1:55176").replace(/\/$/, "");
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ adminId: arg(argv, "admin-id", "xingchen"), password: process.env.LUCY_UAT_PASSWORD ?? "" })
+  });
+  if (!login.ok) { console.error(`token: login failed ${login.status}`); return 1; }
+  const cookiePair = (login.headers.get("set-cookie") ?? "").split(";")[0];
+  const call = async (m, a, b) => api(baseUrl, cookiePair, m, a, b);
+
+  const agents = [
+    ["main", ev?.ids?.agent],
+    ["05", ev?.ids?.agent5],
+    ["06a", ev?.ids?.agent6a],
+    ["06b", ev?.ids?.agent6b],
+    ["06c", ev?.ids?.agent6c],
+    ["06d", ev?.ids?.agent6d],
+    ["06e", ev?.ids?.agent6e]
+  ].filter(([, id]) => Boolean(id));
+  for (const pair of String(arg(argv, "agents", "")).split(",").map((s) => s.trim()).filter(Boolean)) {
+    const [key, id] = pair.split("=");
+    if (key && id) agents.push([key, id]);
+  }
+
+  const tokens = {};
+  const label = `uat-098-${ev?.nonce ?? Date.now()}`;
+  for (const [key, agentId] of agents) {
+    const resp = await call("POST", `/api/admin/agents/${agentId}/tokens`, {
+      label: `${label}-${key}`,
+      expires_at: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    });
+    const body = await resp.json().catch(() => ({}));
+    const token = body?.data?.token ?? null;
+    if (!token) { console.error(`token: ${key} failed status=${resp.status}`); return 1; }
+    tokens[key] = {
+      agentId,
+      token,
+      fp: createHash("sha256").update(String(token)).digest("hex").slice(0, 12)
+    };
+    console.log(`[token] ${key} agent=${agentId} fp=${tokens[key].fp}`);
+  }
+  const outDir = path.resolve(ROOT, arg(argv, "out", path.dirname(path.resolve(ROOT, file))));
+  mkdirSync(outDir, { recursive: true });
+  const target = path.join(outDir, "tokens.json");
+  writeFileSync(target, `${JSON.stringify({ nonce: ev?.nonce ?? null, marker: ev?.marker ?? null, tokens }, null, 2)}\n`, { mode: 0o600 });
+  console.log(`tokens -> ${target}`);
+  return 0;
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2);
-  (cmd === "cleanup" ? cleanup(rest) : cmd === "seed" ? seed(rest) : Promise.resolve((console.error("usage: seed | cleanup"), 64)))
+  const run = cmd === "cleanup" ? cleanup(rest)
+    : cmd === "token" ? issueTokens(rest)
+      : cmd === "seed" ? seed(rest)
+        : Promise.resolve((console.error("usage: seed | token | cleanup"), 64));
+  run
     .then((code) => { process.exitCode = code; })
     .catch((err) => { console.error(err); process.exitCode = 3; });
 }

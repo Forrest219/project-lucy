@@ -64,15 +64,51 @@ type CachedHealthEntry = {
 };
 
 const healthCache = new Map<string, CachedHealthEntry>();
+const semanticParseCache = new Map<string, {
+  mtimeMs: number;
+  ctimeMs: number;
+  ino: number;
+  size: number;
+  value: Record<string, unknown>;
+}>();
+
+export function clearMetricHealthCache(): void {
+  healthCache.clear();
+}
 
 export function clearMetricChecksCache(): void {
-  healthCache.clear();
+  clearMetricHealthCache();
+  semanticParseCache.clear();
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+async function readCatalogYamlCached(filePath: string): Promise<Record<string, unknown>> {
+  const info = await stat(filePath).catch(() => null);
+  if (!info) throw new Error(`semantic file not readable: ${filePath}`);
+  const cached = semanticParseCache.get(filePath);
+  if (
+    cached &&
+    cached.mtimeMs === info.mtimeMs &&
+    cached.ctimeMs === info.ctimeMs &&
+    cached.ino === info.ino &&
+    cached.size === info.size
+  ) {
+    return cached.value;
+  }
+  const value = asRecord(await readCatalogYaml(filePath, { json: true }));
+  semanticParseCache.set(filePath, {
+    mtimeMs: info.mtimeMs,
+    ctimeMs: info.ctimeMs,
+    ino: info.ino,
+    size: info.size,
+    value
+  });
+  return value;
 }
 
 function extractNameSet(raw: unknown): Set<string> {
@@ -232,7 +268,7 @@ async function buildSemanticIndex(semanticLayerDir: string): Promise<SemanticInd
       await Promise.all(
         [...overlayFileSet].map(async (fileName) => {
           try {
-            const parsed = asRecord(await readCatalogYaml(path.join(connPath, fileName), { json: true }));
+            const parsed = await readCatalogYamlCached(path.join(connPath, fileName));
             overlayMap.set(fileName.slice(0, -".yaml".length), parsed);
           } catch {
             // Ignore unreadable overlay files; non-blocking static check
@@ -248,7 +284,7 @@ async function buildSemanticIndex(semanticLayerDir: string): Promise<SemanticInd
             const schemaPath = path.join(schemaDir, schemaEntry.name);
             let schemaObj: Record<string, unknown>;
             try {
-              schemaObj = asRecord(await readCatalogYaml(schemaPath, { json: true }));
+              schemaObj = await readCatalogYamlCached(schemaPath);
             } catch {
               return;
             }
@@ -495,6 +531,20 @@ export async function checkMetricCatalogHealth(projectRootArg?: string): Promise
 
   healthCache.set(projectRoot, { fingerprint, report });
   return report;
+}
+
+/**
+ * Build the semantic index before the WebUI/MCP listeners accept traffic so
+ * the first health request does not pay the full cold-parse cost. Failures are
+ * deliberately non-blocking: the health endpoint still reports accurately on
+ * demand, and a missing/unreadable metrics root is a valid empty state.
+ */
+export async function prewarmMetricHealth(projectRootArg?: string): Promise<void> {
+  try {
+    await checkMetricCatalogHealth(projectRootArg);
+  } catch {
+    // Non-blocking by contract; the endpoint will retry on demand.
+  }
 }
 
 export async function getMetricHealthMap(

@@ -3706,7 +3706,7 @@ Skill 状态（草稿 / 已发布 / 已停用）只是 frontmatter 字段，**�
 - **状态含义**：治理状态为「草稿 / 已认证 / 已废弃」，绑表进度为「未绑表 / 部分绑定 / 已绑表」，两者独立。引用断链与同义词冲突由健康提示披露，不会自动改写治理状态或阻断原表发布。
 - **批量导入**：当前已合入的界面支持 CSV 文件或文本、UTF-8 BOM 模板和预检（`dryRun`），单次最多 500 行 / 2 MiB；已有已认证/已废弃指标受保护，跳过覆盖并报告明细。0.42 的原生 `.xlsx`、Excel 指标模板与完整格式校验要求见 [REQ-0241 Spec](specs/lucy-20261211-metric-webui-form-spec.md)，当前界面尚未实现直接上传 `.xlsx`。
 - **角色权限**：所有者（`owner` 或开放模式）具备完整读写与导入权限；运维（`operator`）为只读浏览态，写操作接口返回 `403 OWNER_REQUIRED`。
-- **查询边界**：清单维护不修改 `semantic-layer/` 或触发发布工作台重载。`lucy_metric_search` / `lucy_metric_read` 是旁路只读发现工具，由默认关闭的 `LUCY_METRICS_MCP_ENABLED` 控制，面向已认证指标并按角色及来源权限过滤；既有查数继续走 `lucy_read_source` → `lucy_query`，无需强制先调用指标工具。
+- **查询边界**：清单维护不修改 `semantic-layer/` 或触发发布工作台重载。`metric_search` / `metric_get` 是旁路只读发现工具，由默认关闭的 `LUCY_METRICS_MCP_ENABLED` 控制，面向已认证指标并按角色及来源权限过滤；既有查数继续走 `lucy_read_source` → `lucy_query`，无需强制先调用指标工具。
 
 ## 4. Agent / 客户端接入指南
 
@@ -3837,8 +3837,10 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `wiki_read` | 上下文面 | 读取一篇业务 wiki 页面；需角色显式授予 |
 | `lucy_skill_search` | 上下文面 | 检索受治理的业务 `Skill`；需角色显式授予 |
 | `lucy_skill_read` | 上下文面 | 读取一篇业务 `Skill` 正文；需角色显式授予 |
-| `lucy_metric_search` | 元信息面 | 检索已认证指标清单（Feature Flag `LUCY_METRICS_MCP_ENABLED`；旁路只读，不改 `lucy_query`） |
-| `lucy_metric_read` | 元信息面 | 读取单个已认证指标定义与健康态（同上 Flag；旁路只读） |
+| `metric_search` | 元信息面 | 检索已认证指标清单（Feature Flag `LUCY_METRICS_MCP_ENABLED`；旁路只读，不改 `lucy_query`） |
+| `metric_get` | 元信息面 | 读取单个已认证指标定义与健康态（同上 Flag；旁路只读） |
+| `lucy_metric_search` | 元信息面 | 仅兼容旧调用，权限与 `metric_search` 一致，不在工具列表中展示 |
+| `lucy_metric_read` | 元信息面 | 仅兼容旧调用，权限与 `metric_get` 一致，不在工具列表中展示 |
 | `lucy_certified_route` | 认证路线 | 运行一条已发布的认证路线，产出与审计；其取数仍走 `lucy_query` 的授权 |
 | `lucy_report_template` | 认证路线 | 按已发布的报告模板产出报告；其取数仍走 `lucy_query` 的授权 |
 | `lucy_ops_connection_tables` | 控制面·连接配置 | 批量维护连接的启用表范围 / 移除 Schema；整批全成或全拒；`allow.ops`＋精确连接 |

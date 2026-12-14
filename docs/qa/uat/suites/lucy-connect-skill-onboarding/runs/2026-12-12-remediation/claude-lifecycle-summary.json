@@ -1,0 +1,11 @@
+{
+  "badPackageRefused": true,
+  "compatibleNMinus1": "0.2.0 development fixture",
+  "candidate": "0.2.1",
+  "skillOnlyRemoval": {
+    "skillRemoved": true,
+    "connectionRetained": true,
+    "runtimeRetained": true,
+    "next": "原 MCP 连接继续引用独立运行目录；新开宿主会话验证问数。"
+  }
+}

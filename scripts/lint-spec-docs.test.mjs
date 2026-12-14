@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  collectArchAlignAdvisories,
+  collectArchAlignViolations,
   checkBacklogEntryIntegrity,
   checkInteractionContract,
   checkInventoryStageMirror,
@@ -166,6 +168,48 @@ test("基线分类：基线内违规不阻塞，新增违规阻塞，基线失�
   assert.equal(blocking[0].rule, "plan-parts");
   assert.equal(stale.length, 1);
   assert.equal(stale[0].file, "docs/specs/gone.md");
+});
+
+test("架构对齐：合法规则引用不报违规", () => {
+  const text = SPEC_HEADER.replace(
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |",
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |\n| 架构对齐 | MCP §6.3 · MCP ADR-04 · MCP Phase 1 · AUTH-06 · 治理面 §2 · AR-04 · ADJ-001 |"
+  ) + SPEC_BODY;
+  assert.deepEqual(
+    collectArchAlignViolations(SPEC, text),
+    []
+  );
+});
+
+test("架构对齐：引用编号无法识别 → arch-align 违规", () => {
+  const text = SPEC_HEADER.replace(
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |",
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |\n| 架构对齐 | MCP §6.3 · FOO-9 |"
+  ) + SPEC_BODY;
+  const violations = collectArchAlignViolations(SPEC, text);
+  assert.equal(violations.length, 1);
+  assert.match(violations[0].message, /无法识别：FOO-9/);
+});
+
+test("架构对齐：引用不存在的 ADJ 裁定 → 违规", () => {
+  const text = SPEC_HEADER.replace(
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |",
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |\n| 架构对齐 | ADJ-999 |"
+  ) + SPEC_BODY;
+  const violations = collectArchAlignViolations(SPEC, text);
+  assert.equal(violations.length, 1);
+  assert.match(violations[0].message, /ADJ-999 不存在/);
+});
+
+test("架构对齐：触及管辖面但缺字段 → 提示；有字段 → 不提示", () => {
+  const governed = SPEC_HEADER + "\ntools/list 与 serverInfo 属 MCP 协议面。\n" + SPEC_BODY;
+  assert.equal(collectArchAlignAdvisories(SPEC, governed).length, 1);
+  const declared = governed.replace(
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |",
+    "| 文档类型 / 版本 | 功能设计基线 / v0.1-draft |\n| 架构对齐 | MCP §2.2 |"
+  );
+  assert.deepEqual(collectArchAlignAdvisories(SPEC, declared), []);
+  assert.deepEqual(collectArchAlignAdvisories(SPEC, SPEC_HEADER + SPEC_BODY), []);
 });
 
 test("仓库现状：门禁在基线之上必须通过（已知存量残余除外）", () => {

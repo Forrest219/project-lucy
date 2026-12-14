@@ -203,13 +203,45 @@ export function mapImportSheet(
     result.structuralError = message;
     return result;
   };
-  if (IMPORT_FIELDS.some((field) => field.required && !mapping[field.key]))
-    return mappingError("请为指标名称、业务域、口径说明和负责人选择来源列。");
-  if (new Set(mappedColumns).size !== mappedColumns.length)
-    return mappingError("同一来源列不能映射到多个指标字段，请调整列映射。");
   const allHeaderNames = headers.map((cell) =>
     cell.value.replace(/^\uFEFF/, "").trim()
   );
+  // Header structure is a property of the selected sheet, not of whichever
+  // columns the user has mapped so far. Surface it before mapping/preflight so
+  // a duplicate/empty/merged header never looks like a generic "choose a
+  // source column" problem.
+  if (headers.every((cell) => !cell.value.trim())) {
+    return mappingError("所选工作表的首行表头为空，请在第 1 行填写模板表头后重试。");
+  }
+  const emptyHeader = headers.find((cell) => !cell.value.trim());
+  if (emptyHeader) {
+    return mappingError(
+      `${emptyHeader.address} 表头为空，请补充表头后重新导入。`
+    );
+  }
+  const nonTextHeader = headers.find((cell) => cell.kind !== "text");
+  if (nonTextHeader) {
+    return mappingError(`${nonTextHeader.address} 表头必须是文本，请按模板重填。`);
+  }
+  const duplicateHeader = headers.find(
+    (cell, index) =>
+      allHeaderNames.filter((name) => name === allHeaderNames[index]).length > 1
+  );
+  if (duplicateHeader) {
+    return mappingError(
+      `${duplicateHeader.address} 的表头重复，请在原文件中改为唯一表头。`
+    );
+  }
+  for (const field of IMPORT_FIELDS) {
+    if (!field.required || mapping[field.key]) continue;
+    return mappingError(
+      allHeaderNames.includes(field.label)
+        ? `请选择${field.label}来源列。`
+        : `缺少${field.label}表头，请在首行补充后重新导入。`
+    );
+  }
+  if (new Set(mappedColumns).size !== mappedColumns.length)
+    return mappingError("同一来源列不能映射到多个指标字段，请调整列映射。");
   for (const column of mappedColumns) {
     const header = headers[column - 1];
     if (!header || !header.value.trim())

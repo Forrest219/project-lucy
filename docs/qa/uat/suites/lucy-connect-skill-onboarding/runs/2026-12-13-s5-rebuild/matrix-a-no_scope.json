@@ -1,0 +1,15 @@
+{
+ "name": "a/no_scope",
+ "init": 200,
+ "tools": 200,
+ "toolNames": [
+  "connection_list",
+  "wiki_search",
+  "wiki_read"
+ ],
+ "query": 200,
+ "rows": null,
+ "headers": null,
+ "isError": true,
+ "text": "Access denied: tool_forbidden 可用连接：lc_connect。 当前没有可用的合法目标：未找到通过可用性检查的来源。"
+}

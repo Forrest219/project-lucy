@@ -1,0 +1,804 @@
+{
+  "recordedAt": "2026-12-12T04:28:42.920379+00:00",
+  "scope": "Current selected worktree bytes at integration; shared files are context, not an ownership claim. Historical old preimages are not reconstructed. No Git commit or image freeze implied.",
+  "files": [
+    {
+      "path": ".cursor/skills/lucy-config-package/SKILL.md",
+      "bytes": 4137,
+      "sha256": "295555b088a14e16690f320e6e059a69ce610803b826121f8b36d113c61f0b48"
+    },
+    {
+      "path": ".cursor/skills/lucy-config-package/references/chinese-copy-rules.md",
+      "bytes": 1793,
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-config-package/references/package-layout.md",
+      "bytes": 1292,
+      "sha256": "c7736e43c5cb747ac95fbb437dc238ef72d44391361ed4ed79b332b43b6ace3a"
+    },
+    {
+      "path": ".cursor/skills/lucy-eval-author/SKILL.md",
+      "bytes": 3710,
+      "sha256": "9e2085c3c8f7551572d41eb598d1231783501c7d71a4566a5bfa025532e26396"
+    },
+    {
+      "path": ".cursor/skills/lucy-eval-author/references/case-template.md",
+      "bytes": 3522,
+      "sha256": "ec88ec6a4190491c589fe723e3f9221f71397b9a569460745738ad174f0c6ba2"
+    },
+    {
+      "path": ".cursor/skills/lucy-eval-author/references/chinese-copy-rules.md",
+      "bytes": 1793,
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/SKILL.md",
+      "bytes": 8726,
+      "sha256": "91c0713f862a4a1d998e03213cac4cfef064b9aa4bc53a1ccd324887d076f821"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/chinese-copy-rules.md",
+      "bytes": 1793,
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/manifest-overlay-notes.md",
+      "bytes": 1406,
+      "sha256": "1ed9f18d36e63bd6e5a76c079c3a55204eb15115e606de7734e7d1c554830e6d"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/partition-detail-contract.md",
+      "bytes": 4725,
+      "sha256": "5800f3b64337ba4580841cedd0a7d4877b3195bf28ec9e685343ba0306b19dee"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/references/schema-lint-rules.md",
+      "bytes": 4796,
+      "sha256": "3356d9a204f1cb862fb120ecaa5a9df5e421ee176044ad0f07e8d66f653a0503"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py",
+      "bytes": 16827,
+      "sha256": "ea7c5bac170b9b180ea221825d659eedac2ba9b1f9d64495ac8798d444d4b0e0"
+    },
+    {
+      "path": ".cursor/skills/lucy-semantic-author/scripts/test_lint_semantic_yaml.py",
+      "bytes": 7579,
+      "sha256": "46c914fdd0d1d4a7d60519abd2e7800551f5833566f136d5705974f23cb3deaf"
+    },
+    {
+      "path": ".cursor/skills/lucy-wiki-author/SKILL.md",
+      "bytes": 3115,
+      "sha256": "ef2038b4065bd2ea95e488342b3a07450677cfad5e8035c6f974d296e3f68e36"
+    },
+    {
+      "path": ".cursor/skills/lucy-wiki-author/references/chinese-copy-rules.md",
+      "bytes": 1793,
+      "sha256": "8ab1fec145d6b0c0a8334ea7437228c6dbeb2f274035a0b5376e0a872a232b51"
+    },
+    {
+      "path": ".cursor/skills/lucy-wiki-author/references/playbook-template.md",
+      "bytes": 1033,
+      "sha256": "5865083cc47d1264fdd3243c7a5cae1ea86a25968c0424734c984ce9395de093"
+    },
+    {
+      "path": "deploy/compose/docker-compose.hezhou-042-site-v2.yml",
+      "bytes": 6253,
+      "sha256": "94deb7f5e797f637829249555e281c0ea17c8fec19c9c8343c9d1a479e871e87"
+    },
+    {
+      "path": "deploy/compose/docker-compose.hezhou-042-view-probe.yml",
+      "bytes": 846,
+      "sha256": "213d11f788c585a27618179cd040f5d57b0a95a5fcbedb2f69626613141dc9cd"
+    },
+    {
+      "path": "docs/README.md",
+      "bytes": 188460,
+      "sha256": "2d16581f17014add85ed8afe6aa3ba49037e85ceed7487c74c736d56193dd1cf"
+    },
+    {
+      "path": "docs/backlog/README.md",
+      "bytes": 105466,
+      "sha256": "fcd92103549b25c25d197be8f1db3ac33bc7ff2a06dbdb21a39c66a1e8a23f4c"
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0255-plain-detail-source-routing.md",
+      "bytes": 1338,
+      "sha256": "9dac8233af5a222d8f4175cb15192f9066ea3786789f3ee1d2367c36289bd488"
+    },
+    {
+      "path": "docs/backlog/entries/REQ-0256-partition-detail-authoring-compatibility.md",
+      "bytes": 1364,
+      "sha256": "2cb1ab938f262a1d27c53c8818dba5cff6f6fffb7621f6d672169289d9628e90"
+    },
+    {
+      "path": "docs/governance/e2e-ledger.md",
+      "bytes": 186568,
+      "sha256": "1c3e60f055651c82e90385a3c9c2f7cbc9a750bf9120bb3b180b469dc47a0446"
+    },
+    {
+      "path": "docs/governance/test-layers-and-release-gates.md",
+      "bytes": 50402,
+      "sha256": "221e102856069c323f44db591a1262b7f5e8835988fafac9fa5e6a423f6437d0"
+    },
+    {
+      "path": "docs/plans/README.md",
+      "bytes": 152049,
+      "sha256": "a17e2dc5a181e27a96fd8f506f423e53812971308e6d130bd820bfc2e41a02d3"
+    },
+    {
+      "path": "docs/plans/lucy-20261212-partition-detail-authoring-compatibility-plan.md",
+      "bytes": 4556,
+      "sha256": "332cebca4ffbc03730d379f41bae8c530c1cebd836ca1a606560521c5aee27dd"
+    },
+    {
+      "path": "docs/plans/lucy-20261212-partition-detail-three-track-remediation-plan.md",
+      "bytes": 14363,
+      "sha256": "ef79a239e8dc9d82dbefb4091f0a63c1e32b3dd4db287783b64c460ec76212a2"
+    },
+    {
+      "path": "docs/plans/lucy-20261212-plain-detail-source-routing-plan.md",
+      "bytes": 5765,
+      "sha256": "effb5d75ff8ee09ae178d31e3d762d32e7eb5c38f8a32c2260b3014ca3532d47"
+    },
+    {
+      "path": "docs/qa/uat/INDEX.md",
+      "bytes": 118998,
+      "sha256": "038cb45275906b4e061df61a8f048d97e0d47f1c0dce2a92c2d96de94ba7acf2"
+    },
+    {
+      "path": "docs/qa/uat/suite-faces.json",
+      "bytes": 40782,
+      "sha256": "21967bbc635ab446d53c863555a54299c50ad9f4d8a63d17e1bb54da8b63924f"
+    },
+    {
+      "path": "docs/qa/uat/suites/hive-partition-upgrade/three-track-environment.md",
+      "bytes": 9660,
+      "sha256": "1d929d1712445780e67adea89d7908a6d10b4807232aaabc60184bb3a6583f29"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/cases.md",
+      "bytes": 2429,
+      "sha256": "7c0bca68b598a9b666447c6441e166ff060f2468641ea607653f730e711b3d23"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/fixtures.md",
+      "bytes": 1772,
+      "sha256": "b8bc4154c423a5f2457dfb0911d9c0d10a80ed14b4d44de90d0b2ddc918fcf61"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/semantic-preparation/README.md",
+      "bytes": 4488,
+      "sha256": "79027f49b34c479bb8834d4f0ae3545b52ce66772da1afcbf68c0cf54353e78a"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/semantic-preparation/implementation-receipt.json",
+      "bytes": 6347,
+      "sha256": "cea6d449971dcace91bdcfdd5858e91c01eab57b16f5205d59231b4f11dde3d0"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/semantic-preparation/physical-comparison.json",
+      "bytes": 15630,
+      "sha256": "10771dea26a3b8f5a011c1d9144989434473c8a625d27e656f6ca419260b30c8"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/semantic-preparation/source-review-checklist.json",
+      "bytes": 28450,
+      "sha256": "8878b5c97467feb339c196a62009dce150c7b1c0f091355d664bb85ee89eab84"
+    },
+    {
+      "path": "docs/qa/uat/suites/partition-detail-three-track/suite.md",
+      "bytes": 2119,
+      "sha256": "3c1e92d164845539a8de503ff6640dc102790a31ad6d5a96d4316beaff50be9b"
+    },
+    {
+      "path": "docs/releases/v0.42.0-scope.md",
+      "bytes": 15399,
+      "sha256": "0418f5d4abc29f309851847de08762b66872f13bc79ec286f432a207051f063f"
+    },
+    {
+      "path": "docs/reviews/2026-12-12-h42-optimization-round2.md",
+      "bytes": 11975,
+      "sha256": "e46febf5d555f9898c5cf017eddc1e96ee8c743018cdf153f0cea2abb0e60f01"
+    },
+    {
+      "path": "docs/reviews/2026-12-12-three-track-live-source-readonly.md",
+      "bytes": 3956,
+      "sha256": "4ed406b93ef2f57ef2b9627a6cff4731a92729a1df353e9377772253a049c383"
+    },
+    {
+      "path": "docs/reviews/2026-12-12-three-track-remediation-handoff.md",
+      "bytes": 9341,
+      "sha256": "6d163097b32c414a84ab08a2455c11135ecc0ad76e7e402436009938412d977d"
+    },
+    {
+      "path": "docs/reviews/2026-12-12-v042-failure-causes-and-actions.md",
+      "bytes": 20206,
+      "sha256": "9e68df05c5970294a427af8c5d7fe79c4836237280512eaed880fc3b51a892d5"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/README.md",
+      "bytes": 4986,
+      "sha256": "7e067cedafa802bf0786e5b91724a6f3bdc84c246f0211b47634612619be1c25"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/archive-receipt.json",
+      "bytes": 6292,
+      "sha256": "97faf54a5fb4719f556cdb0a3be6f27ae5b0f68224aa1cac69830cea5205bf8a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/assets-integrity.json",
+      "bytes": 1315,
+      "sha256": "91021b10f9f3805fc77c6e6069b9b606afbf4c65bef1062a6f9645639c5d3a57"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/authoring-final-tests.txt",
+      "bytes": 978,
+      "sha256": "fc9adcc338d16da0820cba962a3e5eb0a0f5fa202141eff8b5b2b21a00c68137"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/authoring-final-validation.json",
+      "bytes": 4172,
+      "sha256": "e750c034538aa203e216212f0ae7cef1fb5f09968c5cbef3c3a2031da4dc67ea"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/claude-assistance-receipt.json",
+      "bytes": 906,
+      "sha256": "a50bea951b7e58471b16ccd8a4e916372e7f595503419bc464ba7856d3564be6"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/claude-synthetic-test-design.md",
+      "bytes": 4501,
+      "sha256": "27cf29ea700c81c3826eaa75fb626f7b1ee5c0d87b428ff4fe2ac9b0c7e0ae52"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/cleanup-verification.json",
+      "bytes": 1446,
+      "sha256": "f2ca9f9ebfd3ceef089acd43c4ea21b9b5e39981ccb10cc1807d5d68a22b13b0"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/environment-summary.json",
+      "bytes": 2000,
+      "sha256": "4cc91ad6c645247d5e3579c73e909e83b8042c4abd706ebea293edd0bd23603b"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/environment-tests.txt",
+      "bytes": 10914,
+      "sha256": "df09cdf91788814418112fbbde0637ce048abe9f6480052f172f9d9ff903c878"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/fixed-view-config-candidate.json",
+      "bytes": 5952,
+      "sha256": "8ae9c059d86048154d3508fe5686c90167de468861f8db0ab75530c0fa75f2de"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/fixed-views-actual.json",
+      "bytes": 7801,
+      "sha256": "c4854b0278130796951b05077e1968ab4e707263ec9119f5f25088005234328a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/fixed-views-summary.json",
+      "bytes": 7256,
+      "sha256": "704188d5db43136011708b003df1e8786b83b92e75ed3058fb185c5bd943cd3e"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/hdfs-recovery-diagnostic.md",
+      "bytes": 962,
+      "sha256": "73ae9a7f4fcb06120f136b4b68645aed3385203b7ec6b9919077f85a09a34c9f"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/hdfs-recovery-receipt.json",
+      "bytes": 5380,
+      "sha256": "a182f1d4d5f2bab176a574f2d562853776ea4a71ee47ef4dec5ca671455ec8aa"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/ia-boundary.txt",
+      "bytes": 113,
+      "sha256": "5b6efb0e4d1453cb3996dab7b7bebadea335041576dbbd22822c5d579d8fa82a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/local-structures-v6-all.json",
+      "bytes": 153477,
+      "sha256": "9e0da149bf5c3aaa107b5f95f932e136530e8039f9af9bf5dd24b6970dce78a6"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/merged-current-v3.json",
+      "bytes": 60887,
+      "sha256": "ac2416bc66b99101c91b6675c6e4e87e52590de56abd5ab6e12fbea3765a2aac"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/native-first-pass.json",
+      "bytes": 43218,
+      "sha256": "094c47c938f1eff67aa62ded57f3d54934bad0352c3ab00af8adfd4f29c1bc80"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/native-readonly-reverification.json",
+      "bytes": 43275,
+      "sha256": "c8aca644a787e1f78e47e93134a9dbc6736ffcb5d3807b1a7b507b5f84e168fd"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/native-summary.json",
+      "bytes": 1410,
+      "sha256": "64d08e8931c4e84a1ec9baea1c679fef3fe8fe8457da5c37f9bc1d7461981e34"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/orc-materialization-v5.json",
+      "bytes": 13112,
+      "sha256": "c4f4a34e1de0501580392a94e6a48e702c3c5d059bd35ca0ea2a07a883b19834"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/physical-manifest-v3.json",
+      "bytes": 94111,
+      "sha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/regeneration-v3.json",
+      "bytes": 557,
+      "sha256": "4fdc29daee57006c2ee22587c4fd2981d3d0f63ad3ec525aafb1995b925aaaed"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/root-registry-tests.txt",
+      "bytes": 742,
+      "sha256": "6af15bdbd609a7a80a1888ff19af5a880d3036b6652cde42ea9267054b52a8ac"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/root-registry-validation.json",
+      "bytes": 886,
+      "sha256": "cde621ad9b56da388aac7e81730d7c092d46c02a74d1914f846fa34a1cc6c794"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/scoped-diff-check.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/spec-suite.txt",
+      "bytes": 6739,
+      "sha256": "8c34b5b66c5333a9fcade23541a91aa0e767485aff28292f5d266f051d576ee8"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/strict-docs-checks.json",
+      "bytes": 557,
+      "sha256": "e74dea8d3ab31fbbce9257dd6d5dffac5d14cb7b75297b41131e6da13d5eb6b4"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/strict-docs-checks.txt",
+      "bytes": 898,
+      "sha256": "d38e62e02657bccbbc1b211a2214d50b3d6bed48d238c085d6b7e814d9341b05"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/structure-tool-validation.json",
+      "bytes": 2224,
+      "sha256": "dd13cb7062614f388e6fc588ec571a98a9a8e4063090c2c2aa2fb40ef96baa07"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/terminology.txt",
+      "bytes": 134,
+      "sha256": "b0c37d786e086e7c5e3b23eac67242f825b5f5db4da499bb9c47683824a8ade4"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-actual.json",
+      "bytes": 6002,
+      "sha256": "b0b0f6f8cf98fb8bba164eb8fcaf78691ffa2728d02c1ec27b2ad8fc9de8dce4"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-first-failure.json",
+      "bytes": 769,
+      "sha256": "25c9e581f82e07e8c18012aa7c99fb2643481d617341452a5568dfd078a0802c"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-mount-order-proof.json",
+      "bytes": 774,
+      "sha256": "d6c2e43897a105db52c932d5415a000ff0beb003b5f7d96d2878ee038e125968"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/text-qualification-summary.json",
+      "bytes": 3758,
+      "sha256": "4d319ba95353b233af827c48df54aa3e410ee457faf84e7da5f47b078646ff81"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/validation.json",
+      "bytes": 2683,
+      "sha256": "4bb19ba862f4f9b5f153fa4ba5bcfb9b811047df0ff5d50f5dc38fa30e122e15"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/README.md",
+      "bytes": 4144,
+      "sha256": "548de71773b19b2832cd76369fcbe2863898b0dea5071f305ed69d6253564491"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/native-mysql-attempt.json",
+      "bytes": 2218,
+      "sha256": "67d2481c740c67d765a53238977a3886c3ffdae48221d0d9142094ba572047dd"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/native-partition-correction.md",
+      "bytes": 1619,
+      "sha256": "ebb3359b6b5784168bccc51e116409c60824346cb64783b520d550d721d43a74"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement-v2.json",
+      "bytes": 31198,
+      "sha256": "c0439717fa6b0bb9c3e063fc8cf29d0dc114a03c66ff9f7ca93d1d6fe53d3884"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement-v3.json",
+      "bytes": 32998,
+      "sha256": "7541f8ae280dbd8f7fa3d5b79fcd1281524198d7eaeae72deca24d12181c86b8"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement.json",
+      "bytes": 29354,
+      "sha256": "f02058b1b2f9cc0f76304997f67e0392f139b4bd6a0947e84390957d3fbde94a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/validation-v3.json",
+      "bytes": 1037,
+      "sha256": "c47a10f0df80d10b4f42bfdc8a3c989db1ec2283cba5a27aadccc6f59413968f"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/validation.json",
+      "bytes": 1872,
+      "sha256": "04e9a50e32c135b3fed6e48062b4a8f63f9695b1ad4fdd4f60684d380733486f"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/wip-search.json",
+      "bytes": 3586,
+      "sha256": "39e389cfc56ddb1bdd32641d1d963aba066447d246b120f3caae1d226cf2abd5"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-semantic/README.md",
+      "bytes": 3540,
+      "sha256": "d836b9fc6f094586880d6973875e47baa7d8817be64c9d30acbe0a8d5d8f1120"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-semantic/receipt.json",
+      "bytes": 777,
+      "sha256": "2ea75f2a2073a16165d49654c110bdd0f4e9da0a73248dc4691d1cc71b50fe52"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-h42-round2-semantic/source-coverage.json",
+      "bytes": 29258,
+      "sha256": "c37b9eb9b866709529bc423aec6e5ce1497a9b27b9b38169d7538384a0d9b5cd"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-environment/engineering-receipt.json",
+      "bytes": 5619,
+      "sha256": "9593b9cf064c287ed63908d069cb3bac0a21b54a1486648b0098087b375eb7f2"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-environment/engineering-tests.txt",
+      "bytes": 2370,
+      "sha256": "3c470f4400c01e68e2d72b46a8cd27e1fe8e1020b077e8b0988003adf66e6d21"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-environment/synthetic-assets-summary.json",
+      "bytes": 33998,
+      "sha256": "4139c8d0b35d8c1bb56ec7f7ae60ea088b3f198291300b248e6321427fde88c6"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/SHA256.json",
+      "bytes": 1274,
+      "sha256": "2c3e8d4e4c2cba98ea7402580d409c2e5f507bf2506e7768a526a471609c6ed7"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/doris-current-structure.json",
+      "bytes": 49598,
+      "sha256": "db206ce516dac5d5b4ee8e3fdb49a44f83d17540a5e31899cbe7dd06291be3f0"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/doris-initial-parser-error.json",
+      "bytes": 1063,
+      "sha256": "b728a9b4ea35f9c71ddd319aa526520bcf0dfd3b6539bee218b47b0f20fc5de1"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/doris-initial-structure.json",
+      "bytes": 36448,
+      "sha256": "fe210ae80d639f60a58b4879bb41ae9cfbdd0abc41f42109a377e00f4ef31462"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/lucy-authenticated-metadata.json",
+      "bytes": 8386,
+      "sha256": "0419e22f4e8da3308d6d0e3616db20b873dd918e0dd426bc01369339696d9922"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/lucy-public-metadata.json",
+      "bytes": 1621,
+      "sha256": "e1557ef02607675c1c4e8ff71a6420cd9d84a2d513f4cd7299fea16f7e6cf277"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-live-source/mysql-scan-metadata.json",
+      "bytes": 2566,
+      "sha256": "95ef2d83d39e148faa75d02f7cebfa84b600387cf896be5eef3a21ff5e8ba5d4"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/README.md",
+      "bytes": 770,
+      "sha256": "dbcd2ab03f163008b4194c751ffc2b5a1da05c8a8e6da1c73f6089ab4ff4f38f"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/eval-noop-result.json",
+      "bytes": 2153,
+      "sha256": "1ea6655a190d7c11d92c9c2b86d35d5a9de9cfacb0c086429f4cda31bcd131c5"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/eval-parser.json",
+      "bytes": 6287,
+      "sha256": "e4e0ffca714887b3c3d4f99b22826fe0270b93f3bf85148964a2b4263cba9f2f"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/fixture-truth.json",
+      "bytes": 1476,
+      "sha256": "af9831945504fb6512e3fd5257f0ef6af6ba8a560b289695aab75852d8732da5"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/followup.json",
+      "bytes": 7026,
+      "sha256": "caa76072431975b7f4275e0af3b89b5b8cc4971fa3b3ea1cb055cc96e75159dd"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/followup.md",
+      "bytes": 2591,
+      "sha256": "6f33ef3fdb4608966fc02637781834b9b884f51e9e8e8cab60920dc4b7693ef1"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/initial-candidate/README.md",
+      "bytes": 3286,
+      "sha256": "154496bf8f8be00550100803f4a7204027faf706ed1f3a4e4a19aad635058039"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/initial-candidate/demo.yaml",
+      "bytes": 1979,
+      "sha256": "7b8748a2a37c8ee57e53b38b696cdf2c601681997749861e1187060cca4aa421"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/initial-candidate/detail.yaml",
+      "bytes": 2040,
+      "sha256": "9b0d424dfa03e3ea0bdd3fea5378f6b89e821a1b119b41af63653343fb5dff0d"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/initial-candidate/evals/demo_detail/eval/demo_detail-eval-cases.yaml",
+      "bytes": 5904,
+      "sha256": "eb3c9508dc7a476c77fc82bd37c4e6e4ed35ccd20398c62446d39b464b0675b1"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/physical-evidence.json",
+      "bytes": 1218,
+      "sha256": "faf124751d3cb168b2d86364939468cf0ce03deadaee24a7141375d478d44758"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/semantic-physical-coverage.json",
+      "bytes": 1416,
+      "sha256": "033a2421735c5475c68e5c79990398abee94dc049c1dc7745ab17a8e4ce717bd"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/semantic-static.json",
+      "bytes": 770,
+      "sha256": "c73e5be423db897c1f415d3ed4ce20c0c726e6055d166e9c5a6e6b3a39645f95"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/validation-report.md",
+      "bytes": 6151,
+      "sha256": "5eca164852e4debda62489f415903dfe647bedd0f5dae705aa8a77a72d8027ad"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/validation-summary.json",
+      "bytes": 7458,
+      "sha256": "eb9f0179c8efac5ba97fa9306a4170e0b868d965b251a625e093fe6ea33b4ce1"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/authoring-final.txt",
+      "bytes": 361,
+      "sha256": "53dd90c7e2bfea6df39bf298618aa59d3be3c860ed68df3810e7493403635e2a"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/diff-check-final.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/doc-checks-final.json",
+      "bytes": 285,
+      "sha256": "b39cf6df143f988a62e7a216ba0edcbab569d66e1a545b9763c2cff8ce572dc8"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/root-test-registry.txt",
+      "bytes": 743,
+      "sha256": "bef8e51971e2833280d539d4ea1d8464a73726ba15cdc68c2be44d469d858706"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/spec-suite-final.txt",
+      "bytes": 6739,
+      "sha256": "6e062846ce6865ebbfe1d417f49994d2818b49eae92086614906be9b3029f6ed"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/strict-spec-plan-final.txt",
+      "bytes": 703,
+      "sha256": "1e89804a692cc473633912b500e2441b85c30b490bf396122ea09a0ee47b1396"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/terminology-final.txt",
+      "bytes": 134,
+      "sha256": "b0c37d786e086e7c5e3b23eac67242f825b5f5db4da499bb9c47683824a8ade4"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/typecheck-final.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/product-sc07-canonical-validation.json",
+      "bytes": 6930,
+      "sha256": "0f9628aa009fd8d935398afb0c0683469bc5b775e47ebfdf0ddf226ba380c85f"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/product-validation.json",
+      "bytes": 4462,
+      "sha256": "c8990d41b3990bf9d66a42fbcdb6047e241c5e3d5f89799e7c8343ea35789530"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/uat-cross-review-followup.json",
+      "bytes": 9382,
+      "sha256": "a1df27799fecea9eee06b7551f00fea6631ce9f011474059b4607775604ded18"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/uat-cross-review-followup.md",
+      "bytes": 7630,
+      "sha256": "57c36154f180777bcac5499b1488d40756faf2f4a89bce7c9e3ac2515ea0490d"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/uat-cross-review.md",
+      "bytes": 4873,
+      "sha256": "61e8ae742caac023a71d5005ec291579125f22fc095dfba2cd5d98566b454c60"
+    },
+    {
+      "path": "docs/specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md",
+      "bytes": 9174,
+      "sha256": "0b39ed0b49c7f48f280fb97c2144ade1489597d41732496b2cbc3223e529884a"
+    },
+    {
+      "path": "docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+      "bytes": 15356,
+      "sha256": "af5ee58c61283b9e7f7613aff7e1a7ec2e0cf1814ad8882244c05e9bac3c83a4"
+    },
+    {
+      "path": "scripts/authoring-skills/partition-detail-compatibility.test.mjs",
+      "bytes": 2912,
+      "sha256": "c4aa1a962297cb2df01d6e1de4b1bd9cbfcff6a4b21c9477d0ec7c2400342ac7"
+    },
+    {
+      "path": "scripts/gates/root-test-registry.json",
+      "bytes": 84993,
+      "sha256": "af591f4ee1b50e229672897225899ba3af65c01d740fae421b8e7cfe860e56fe"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/README.md",
+      "bytes": 14709,
+      "sha256": "b77d36a6af466b5d5e9133430fef58552aed7f1b532ea7f711c7af1420d65724"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/engineering.test.mjs",
+      "bytes": 20242,
+      "sha256": "a85957b90748716de59312fc3b1a98274f0b1879b4bb17652c91c099f8ea0759"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/fixed-views.mjs",
+      "bytes": 33947,
+      "sha256": "c26301f2f17bf25282088461af2bc1565210883bb98427a048cb761231f255a2"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/fixed-views.test.mjs",
+      "bytes": 14211,
+      "sha256": "2f48f5d1765ae86e26e40f947207bc2c3f6a28cac3bd10535f8a1cdec52d4422"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/generate-fixtures.py",
+      "bytes": 19073,
+      "sha256": "6bb5cae9df5b6d82fa88c0d9e1c70e4b38e64a803f4aaaa43d3ee012c753bfa3"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/local-structure.mjs",
+      "bytes": 35025,
+      "sha256": "519cf65e59294b258fc687e19638cdcaff593ec13d954ff3ac54a1fd4d036df1"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/local-structure.test.mjs",
+      "bytes": 30870,
+      "sha256": "d4cd01539fd7c0d512cc278248103197864b31479c6e431f1df3790184a57f45"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-local.mjs",
+      "bytes": 33612,
+      "sha256": "d451eefd833998b612e3297651a7e844c8c2b4e7387a1859ebc4af25ad214a23"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-local.test.mjs",
+      "bytes": 14498,
+      "sha256": "082ac616035e22d425cf87ee129b7c606a0ed7462adf74e0e58d4b639b55d442"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-native.mjs",
+      "bytes": 42462,
+      "sha256": "4180e6de5c616ca0f9487a607f4d7e2e4f4e1327b72dceccc8864dcef1f73155"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-native.test.mjs",
+      "bytes": 28208,
+      "sha256": "c48f73346021fcb40291491da94a0468d4b528ab9edb3560fbba0b626c9a2958"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-plan.mjs",
+      "bytes": 5855,
+      "sha256": "044ca3ad4f1ad1d3e73a0d10a2990c8477e9c9143dc1649205870dae6291297c"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-text.mjs",
+      "bytes": 28477,
+      "sha256": "3aaad33bc870e484b0ae8fede097f07d5a5773b43396c89259032415ef21ac68"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-text.test.mjs",
+      "bytes": 12344,
+      "sha256": "0849074ae1c35773f5422c49a50d4e9405efa1f3b68e1dbf9e859ca3d1a71d8e"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/preflight.mjs",
+      "bytes": 19388,
+      "sha256": "7ecc66d7a0ffbd7cddc48d93cf688de67fb3cc4248919aea4503b17f3d6350b0"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/prepare.mjs",
+      "bytes": 11358,
+      "sha256": "2e59871be3b73d7ed20a15ac6b31e0239e56b42e9af3765a92cec24684069c29"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/protocol.mjs",
+      "bytes": 9997,
+      "sha256": "7c12144c429a6d79164ecc9809eb3f0cf3ab78bfa6042c8f181576ffdc01f97b"
+    },
+    {
+      "path": "webui/server/proxy/detail-fetch-source-routing.test.ts",
+      "bytes": 13263,
+      "sha256": "3e7201acc7495ea4879968856777ae7b192c51e8b16ed69475836c34fafaee63"
+    },
+    {
+      "path": "webui/server/proxy/detail-fetch-source.ts",
+      "bytes": 13443,
+      "sha256": "c1a49983c6d5975fcfcf7cf4477c5c53204a65ea784ff61ab2f5eff0d20a8277"
+    },
+    {
+      "path": "webui/server/proxy/mcp-proxy.ts",
+      "bytes": 548634,
+      "sha256": "edb85433ecd9091c9abd1f67b711ab83e8106c24810b71557aca12e3701d9c54"
+    },
+    {
+      "path": "webui/server/proxy/plain-detail-source-routing.test.ts",
+      "bytes": 3705,
+      "sha256": "e7f5cd5837b2f6e5527dcdef937fd3e638d59dbe05b48ea939524529863bdcab"
+    },
+    {
+      "path": "webui/server/proxy/plain-detail-source-routing.ts",
+      "bytes": 2864,
+      "sha256": "a5ae203ae430ff82cfe95d437736d86f8875479c796155fa243ab8f244af9b22"
+    },
+    {
+      "path": "webui/server/proxy/published-plain-doris-detail.test.ts",
+      "bytes": 7265,
+      "sha256": "49ec95b961edb4ef102d4f0f33db0b83fcc63ed0eef656edc1e4d8924a7bc654"
+    },
+    {
+      "path": "webui/server/proxy/published-plain-doris-detail.ts",
+      "bytes": 3379,
+      "sha256": "51ec71d671294b97a66054ae3d81aed7a59401ffc20ae4eb246da49b971a6c50"
+    }
+  ],
+  "commitPreparation": {
+    "recordedAt": "2026-12-12T04:34:28.365088+00:00",
+    "change": "Trimmed two Markdown trailing-space line breaks in the synthetic assistance summary; raw response evidence unchanged",
+    "changedPath": "docs/reviews/evidence/2026-12-12-h42-optimization-round2/claude-synthetic-test-design.md",
+    "previousSha256": "1d9df5dcaf50c6377f9fa936981522f7fabe24d14e334d87e0fd3b5f29c5a5ff",
+    "newSha256": "27cf29ea700c81c3826eaa75fb626f7b1ee5c0d87b428ff4fe2ac9b0c7e0ae52",
+    "otherFingerprints": "Original integration-time context; not restated as this commit scope"
+  }
+}

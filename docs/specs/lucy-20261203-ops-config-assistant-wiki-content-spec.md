@@ -4,13 +4,14 @@
 |---|---|
 | 文档名称 | 配置助手 C1a：Wiki 正文 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.2-draft |
-| 本次优化计划版本 | v0.45.0 |
-| 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 版本 | v0.3-draft |
+| 本次优化计划版本 | v0.43.0（2026-12-13 自 v0.45.0 提档为 P0 无头运维先行项） |
+| 本次优化批次 | 0.43-无头运维 MCP（原 P1-A） |
+| 本轮文档授权 | 2026-12-13 委托人批准 `0.43 / 0.45 / 0.50+` 分期架构切分并授权文档优化与起草；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
+| 架构对齐 | MCP §1.6 · MCP §4.5 · MCP §6.1 · MCP Phase 0 · AUTH-02 |
 | 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；既有 `/api/wiki/upload/*`、`PUT /api/wiki/:key`、restore |
 | 适用范围 | 纯 MCP Wiki 正文写入；可选同波访问授权 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md |
@@ -19,7 +20,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 状态 | S0｜v0.3-draft。目标版本提档至 v0.43.0 并对齐规范工具名；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -39,18 +40,18 @@
 
 ## 2. 工具合同
 
-### 2.1 `lucy_ops_wiki_content_apply`（新建，名评审可改）
+### 2.1 `gov_wiki_content_apply`（新建，直接采用 MCP 总纲 v0.8 规范名；原草案名 `lucy_ops_wiki_content_apply` 不再落地）
 
 | 项 | 合同 |
 |---|---|
-| `asset_kinds` | `wiki` |
-| 范围 | 显式规范 Wiki key 集合或按目录段匹配的 path 前缀集合（§10.2）；缺省无授权，禁止 `*`、空前缀或隐式实例级放行 |
+| 规范名与归属 | `gov_wiki_content_apply`；能力域 `Governance`；`asset_kinds`: `["wiki"]`；全量入参 `snake_case`（按 `CONTROL_PLANE_TOOLS` 集合路由，不依赖 `lucy_ops_` 前缀） |
+| 范围（`OpsGrant` 扩展） | 在 `webui/server/ops/ops-grants.ts`（`OpsGrant`）显式扩展 Wiki 目标范围字段（`wiki_keys` 精确 key 集合或按目录段匹配的 `wiki_path_prefixes` 目录前缀集合，见 §10.2）；缺省无授权，禁止 `*`、空前缀或隐式实例级放行 |
 | 子操作 | upload（对齐 `/api/wiki/upload/preview|commit`）；单篇 create／update（对齐 `PUT /api/wiki/:key`）；指定版本 restore |
 | 写语义 | preview → commit；幂等与审计键分层沿用 L25-16 |
 | 并发 | 沿用 `expected`／content hash；冲突返回既有业务码，无静默覆盖 |
 | 访问 | **本工具不改对象 ACL**；缺 ACL 时行为与 WebUI 上传合同一致（含 `wiki_upload_access_required` 类拒绝） |
 
-### 2.2 `lucy_ops_wiki_access_apply`（可选同波）
+### 2.2 `gov_wiki_access_apply`（可选同波；原草案名 `lucy_ops_wiki_access_apply`）
 
 | 项 | 合同 |
 |---|---|
@@ -178,5 +179,6 @@ same key+same parameters: replay original outcome; failure recovery preserves re
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3-draft | 2026-12-13 | 提档至 `v0.43.0`（P0 无头运维先行）：直接采用 MCP 总纲 v0.8 规范名 `gov_wiki_content_apply`／`gov_wiki_access_apply` 并明确 `OpsGrant` 扩展字段合同；仅文档优化，阶段保持 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；暂不开发 |

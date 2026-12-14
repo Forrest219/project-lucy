@@ -4,7 +4,8 @@
 |---|---|
 | 文档名称 | MCP initialize 注入 Current Identity Spec |
 | 文档类型 | Spec |
-| 版本 | v0.2-draft |
+| 版本 | v0.3-draft |
+| 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
 | 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
@@ -19,7 +20,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 状态 | S0｜v0.3-draft。仅文档优化与协议标题去代号补齐；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0179](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-mcp-initialize-current-identity-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
@@ -28,7 +29,7 @@
 
 - 层级：功能合同
 - 本条承诺：凡开启 instructions 注入且握手成功写出 `instructions` 的路径（interactive 完整／基础指引，以及 integration 静态极简指引），均包含机器可识别的 `## Current Identity` 段，字段与 `access.yaml` 中该 Token 对应 Agent／角色一致；问数方可据此回答「我是谁／有哪些角色」，无需新增 MCP 工具。
-- 本条出口：SC-01–SC-10（原义见 §6）及本轮 SC-11–SC-14（见 §10）；增量与原项分列，均需后续实际证据，本次不执行。
+- 本条出口：SC-01–SC-10（原义见 §6）及本轮 SC-11–SC-15（见 §10）；增量与原项分列，均需后续实际证据，本次不执行。
 - 不在本条出口：WebUI 账号菜单／站点角色澄清；`lucy_whoami` 或 `_meta` 结构化 whoami；宿主 UI 是否默认展开 instructions；Visible Scope 摘要模式（REQ-0135）；改 ACL／行策略语义。
 - 上线关系：本条收口不表示可上线；≠ 治理方身份混淆已解决。
 
@@ -40,7 +41,7 @@
 
 ### 2.1 段标题与形状
 
-在 `# Lucy Data QA Runtime Instructions` 正文中、`## Visible Scope`（若存在）**之前**插入：
+在领域中性顶层标题 `# Data QA Runtime Instructions`（`v0.45.0` 去项目代号规范，替代原 `# Lucy Data QA Runtime Instructions`，且不随 `branding.yaml` 动态改写以保护机器解析锚点稳定）正文中、`## Visible Scope`（若存在）**之前**插入：
 
 ```text
 ## Current Identity
@@ -186,6 +187,7 @@ New terms:
 | SC-12 | 已有 data+ops 单钥、分人角色、显式获授 Explorer 均显示实际 Role 集；模板／岗位／职责名不产生虚构授权；合法 Role 变更后的新握手反映新集，旧文字不能绕过当前 ACL |
 | SC-13 | 吊销／停用／握手期间授权代次失效沿原错误合同；正常新凭据能重新握手并完成原范围任务；证据无明文／完整 hash／站点身份，不从角色名猜表权限 |
 | SC-14 | catalog／Skill 不可用或指引重活容量满时，基础身份仍可按已鉴权事实拼装；无新增扫描／重活占槽；缺显示名合法回退、关闭注入无半截身份段，问数主路径不退化 |
+| SC-15 | 三条指引路径的顶层标题统一为去项目代号的 `# Data QA Runtime Instructions`（不含 `"Lucy"`／`"Project Lucy"`），且修改 `branding.yaml` 任意品牌配置后，`## Current Identity` 段锚点与字段格式保持恒定不漂移 |
 
 最低充分档 **lean**，复用已有 Docker 卷；小批量有名／无名、单／多 Role、无 Role、integration 与降级夹具；水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 三路径身份与合法查询／吊销负控，再补原 SC 与增量；本条纯 MCP 无新增 WebUI，不强制浏览器。本次只文档优化，不运行客户端、初始化夹具或执行 UAT，测试台保持 NOT RUN，不据单测设计或宿主展示叙事为用户已验。
 
@@ -193,5 +195,6 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3-draft | 2026-12-12 | v0.45.0 去代号演进补齐：顶层指引标题改为领域中性 `# Data QA Runtime Instructions` 并与 `branding.yaml` 解耦，新增 SC-15；保持 S0 阶段不变 |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；委托人要求暂不开发 |

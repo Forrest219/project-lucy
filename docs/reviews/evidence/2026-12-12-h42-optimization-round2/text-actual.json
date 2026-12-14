@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "owner": "hezhou-042-site-v2",
+  "project": "lucy-h42-site-v2",
+  "planFingerprint": "9fe158a18e7225916be390d9352821dc72f8b9f1bf83c4494baf66437b2a4ee9",
+  "status": "LOCAL_READER_QUALIFIED",
+  "tables": {
+    "ods.ods_ad_contract_daily_income": {
+      "status": "READ_BACK",
+      "creationIntent": true,
+      "ddlSha256": "b0393c9484d33b72a8ae8ee753ab24d6f9c8ed58a9a752e2f2f7ebcb4f0a1cb4",
+      "priorRecordSha256": "eae304a92d1c06efd7544fde597514730ea7f5b32af88fe5cee206b7e760a1eb"
+    },
+    "lucy_h42_text_probe.ods_ad_contract_daily_income_id_string": {
+      "status": "READ_BACK",
+      "creationIntent": true,
+      "ddlSha256": "5bd043c8b379dfdfe914a151d73c8aeba0f23170eeebb820912a9d16eaff6059",
+      "priorRecordSha256": "db9acf6d641bb26f87873a07230b7537539da32e9ab66f899139fa17619d5500"
+    }
+  },
+  "migration": {
+    "kind": "TEXT_CODE_ONLY_REBIND",
+    "reason": "Docker inspect reordered an unchanged Mounts set; canonicalize enumeration order while retaining every identity and mount field, reset readback and recheck both tables",
+    "createdAt": "2026-12-12T04:08:55.978Z",
+    "priorLedgerSha256": "25c9e581f82e07e8c18012aa7c99fb2643481d617341452a5568dfd078a0802c",
+    "priorReviewSha256": "c734c867db27919c3050456d8eb438343eac230a8f7e41c24e98ed92cb92d7d9",
+    "priorPlanFingerprint": "65a0b8b72feb4d26dd8fba15d9bb377f76284f93e4fa2b4a3b415c271f78eec5",
+    "inheritedRuntimeQualification": false,
+    "priorLedgerPath": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/text/applied-v1-preserved.json",
+    "priorReviewPath": "/Users/forrest/GitHub/project-lucy/inbox/20261212-h42-optimization-round2/text/review-plan-v1-preserved.json"
+  },
+  "customerEffectiveDefaultVerified": false,
+  "customerFileHomomorphismVerified": false,
+  "runtimeUat": "NOT RUN",
+  "startedAt": "2026-12-12T04:10:04.329Z",
+  "completedAt": "2026-12-12T04:10:42.857Z",
+  "assessment": {
+    "qualification": "LOCAL_READER_QUALIFIED",
+    "source": {
+      "headersMatch": true,
+      "actualRows": 6,
+      "oracleRows": 6,
+      "isSubset": true,
+      "fullMultisetEqual": true,
+      "verdict": "PASS"
+    },
+    "probe": {
+      "headersMatch": true,
+      "actualRows": 6,
+      "oracleRows": 6,
+      "isSubset": true,
+      "fullMultisetEqual": true,
+      "verdict": "PASS"
+    },
+    "localNullSentinelProof": {
+      "rawTokenHex": "5c4e",
+      "sourceIdNulls": 1,
+      "probeStringIdNulls": 1,
+      "sameFileSha256": "4a0817c242d904bc7c748d298d6d6b06c1b63fc2ee94eb969021e16ec66a3ca1",
+      "numericInvalidConversionAmbiguityRemoved": true
+    },
+    "runtimeEncodingCoverage": {
+      "nullSentinelCells": 1,
+      "emptyCells": 0,
+      "literalNullCells": 0,
+      "nonnullStringCells": 48
+    },
+    "uncoveredRuntimeEncodingCases": [
+      "empty-string",
+      "literal-NULL"
+    ],
+    "customerEffectiveDefaultVerified": false,
+    "customerFileHomomorphismVerified": false
+  },
+  "metadata": [
+    {
+      "kind": "original",
+      "physicalTable": "ods.ods_ad_contract_daily_income",
+      "qualifiedPhysicalTable": "hive.ods.ods_ad_contract_daily_income",
+      "ddlSha256": "172ab73c72ae9ee785414a1daaa284acdc199ef2363b793b4fc983ef9a93114c",
+      "structure": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "tableLocation": {
+        "uriSha256": "f2056b172bb5428b7a383629193e6d64f2b5f7959c9ebb9c968c934595bd3675",
+        "path": "/fixtures/hezhou-042-site-v2/live/hive-1/ods_ad_contract_daily_income",
+        "ownedHdfsContainerId": "e5314c0443eac327107d099895a8327a545a8500a64eea411fcce860515291e4"
+      },
+      "partitionLocation": {
+        "uriSha256": "fcb4e1610b11f53900a6276ef62f3b054c0a5cebea175fcad3f9749433ae7b07",
+        "path": "/fixtures/hezhou-042-site-v2/live/hive-1/ods_ad_contract_daily_income/stat_date=2026-11-03",
+        "ownedHdfsContainerId": "e5314c0443eac327107d099895a8327a545a8500a64eea411fcce860515291e4"
+      },
+      "serdePropertiesSha256": "b15910c0ea3f6c3c028679cdafe91fdd48a4038434516f4af85ff41848e910cb"
+    },
+    {
+      "kind": "diagnostic",
+      "physicalTable": "lucy_h42_text_probe.ods_ad_contract_daily_income_id_string",
+      "qualifiedPhysicalTable": "hive.lucy_h42_text_probe.ods_ad_contract_daily_income_id_string",
+      "ddlSha256": "2ebb62f0d40b2ba81f6adfbe20ddf346508cfdf6d83082fd4ae2731570e2f14d",
+      "structure": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "tableLocation": {
+        "uriSha256": "f2056b172bb5428b7a383629193e6d64f2b5f7959c9ebb9c968c934595bd3675",
+        "path": "/fixtures/hezhou-042-site-v2/live/hive-1/ods_ad_contract_daily_income",
+        "ownedHdfsContainerId": "e5314c0443eac327107d099895a8327a545a8500a64eea411fcce860515291e4"
+      },
+      "partitionLocation": {
+        "uriSha256": "fcb4e1610b11f53900a6276ef62f3b054c0a5cebea175fcad3f9749433ae7b07",
+        "path": "/fixtures/hezhou-042-site-v2/live/hive-1/ods_ad_contract_daily_income/stat_date=2026-11-03",
+        "ownedHdfsContainerId": "e5314c0443eac327107d099895a8327a545a8500a64eea411fcce860515291e4"
+      },
+      "serdePropertiesSha256": "b15910c0ea3f6c3c028679cdafe91fdd48a4038434516f4af85ff41848e910cb",
+      "typeDifference": {
+        "field": "id",
+        "original": "bigint",
+        "probe": "string"
+      },
+      "notEnabledInLucyConfig": true
+    }
+  ],
+  "baseReviewSha256": "73d192abff66744fbd95f6e0ca9580f89333653459e6a713fe31b035bd9f41fc",
+  "sourceDdlSha256": "7cb3009064a5ec8a26096307274a2b283c7598f807b3d92c85f2ebcab3328208",
+  "fileSha256": "4a0817c242d904bc7c748d298d6d6b06c1b63fc2ee94eb969021e16ec66a3ca1",
+  "physicalReader": {
+    "containerId": "af3f5638afb4dc46fc39ad0e52416082b10c7c729aee3c910c3c9b928773e4b5",
+    "imageId": "sha256:8996bb3524c7bc062607719b1e3f0b7572bc2aa7584d3851e0a1bce626f2e8d9",
+    "startedAt": "2026-12-12T03:46:02.718407677Z",
+    "runtimeFingerprint": "49c9d79b0e4885e7e84c303132fb76359561737596cabdec62aab2af84166205"
+  },
+  "fixedReadQualification": "NOT_VERIFIED"
+}

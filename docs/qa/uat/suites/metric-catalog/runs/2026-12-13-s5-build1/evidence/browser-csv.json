@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-12T17:28:31.771Z",
+  "candidate": "project-lucy:metric-s5-build1-5265b5c7",
+  "fixture": "/Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/evidence/fixtures/metrics-100.csv",
+  "mappingMs": 342,
+  "commitMs": 30418,
+  "count": 100,
+  "sample": [
+    "mcatimports_a.uat_metric_001",
+    "mcatimports_a.uat_metric_003",
+    "mcatimports_a.uat_metric_005"
+  ],
+  "pass": true
+}

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Lint Lucy semantic YAML packages before upload.
+"""Static Lucy authoring checks; no database, credential or runtime access.
 
-Hard-fails on KTX contract violations that historically escaped author skills
-(e.g. joins[].relationship: many_to_many).
-
-Usage:
-  python3 lint-semantic-yaml.py <output_dir_or_yaml_file> [...]
+python3 lint-semantic-yaml.py PATH [...] [--mode upload|project]
+  [--physical-manifest FILE.json] [--connection-id ID] [--json]
+Exit 0 means static checks passed, never proof of live publication or correct data.
 """
-
 from __future__ import annotations
 
+import argparse
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -21,34 +21,15 @@ except ImportError:
 
 ALLOWED_RELATIONSHIPS = frozenset({"many_to_one", "one_to_many", "one_to_one"})
 ALLOWED_COLUMN_TYPES = frozenset({"string", "number", "time", "boolean"})
-BANNED_RELATIONSHIP_HINTS = frozenset(
-    {
-        "many_to_many",
-        "belongs_to",
-        "has_many",
-        "has_one",
-        "多对多",
-        "多对一",
-        "一对多",
-        "一对一",
-    }
-)
+ROW_COUNT = re.compile(r"count\s*\(\s*1\s*\)", re.IGNORECASE)
 
 
 def iter_yaml_files(root: Path) -> list[Path]:
     if root.is_file():
         return [root] if root.suffix in {".yaml", ".yml"} else []
-    files: list[Path] = []
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        if path.suffix not in {".yaml", ".yml"}:
-            continue
-        # Skip eval packs nested under the same upload folder.
-        if "/evals/" in path.as_posix() or path.as_posix().endswith("-eval-cases.yaml"):
-            continue
-        files.append(path)
-    return files
+    return [p for p in sorted(root.rglob("*")) if p.is_file()
+            and p.suffix in {".yaml", ".yml"} and "/evals/" not in p.as_posix()
+            and not p.name.endswith("-eval-cases.yaml")]
 
 
 def check_join(join: object, loc: str, errors: list[str]) -> None:
@@ -56,189 +37,279 @@ def check_join(join: object, loc: str, errors: list[str]) -> None:
         errors.append(f"{loc}: join entry must be a mapping")
         return
     rel = join.get("relationship")
-    if rel is None:
-        errors.append(f"{loc}.relationship: required; expected one of {sorted(ALLOWED_RELATIONSHIPS)}")
+    if not isinstance(rel, str) or rel not in ALLOWED_RELATIONSHIPS:
+        errors.append(f"{loc}.relationship: expected {sorted(ALLOWED_RELATIONSHIPS)}; "
+                      "fact-to-fact period alignment must not use joins")
+    for key in ("to", "on"):
+        if not isinstance(join.get(key), str) or not join[key].strip():
+            errors.append(f"{loc}.{key}: required non-empty string")
+
+
+def check_columns(columns: object, loc: str, errors: list[str]) -> dict:
+    if not isinstance(columns, list):
+        errors.append(f"{loc}: columns must be a list")
+        return {}
+    found = {}
+    for i, col in enumerate(columns):
+        here = f"{loc}[{i}]"
+        if not isinstance(col, dict) or not isinstance(col.get("name"), str) or not col["name"].strip():
+            errors.append(f"{here}: column requires a non-empty name")
+            continue
+        name = col["name"].lower()
+        if name in found:
+            errors.append(f"{here}: duplicate column {col['name']!r}")
+        found[name] = col
+        typ = col.get("type")
+        if typ is not None and (not isinstance(typ, str) or typ not in ALLOWED_COLUMN_TYPES):
+            errors.append(f"{here}.type: expected {sorted(ALLOWED_COLUMN_TYPES)}")
+        if "nullable" in col and not isinstance(col["nullable"], bool):
+            errors.append(f"{here}.nullable: expected boolean")
+    return found
+
+
+def check_row_count_measure(doc: dict, columns: list, path: Path, errors: list[str], required=True) -> None:
+    names = {str(c.get("name", "")).lower() for c in columns if isinstance(c, dict)}
+    if "row_count" in names:
+        return  # Existing documented name-collision exception (REQ-0232).
+    measures = doc.get("measures") or []
+    if not isinstance(measures, list):
+        errors.append(f"{path}: measures must be a list")
         return
-    if not isinstance(rel, str):
-        errors.append(f"{loc}.relationship: must be a string, got {type(rel).__name__}")
+    found = [m for m in measures if isinstance(m, dict) and str(m.get("name", "")).lower() == "row_count"]
+    if not found:
+        if required:
+            errors.append(f"{path}: standalone upload source must declare measure row_count (expr: count(1))")
         return
-    if rel not in ALLOWED_RELATIONSHIPS:
-        hint = " (banned token)" if rel in BANNED_RELATIONSHIP_HINTS else ""
-        errors.append(
-            f"{loc}.relationship: Invalid option {rel!r}{hint}; "
-            f"expected one of {sorted(ALLOWED_RELATIONSHIPS)}. "
-            "Fact↔fact period alignment must NOT use joins — put keys in descriptions/Wiki."
-        )
-    if not join.get("to"):
-        errors.append(f"{loc}.to: required non-empty source name")
-    if not join.get("on"):
-        errors.append(f"{loc}.on: required non-empty join condition")
+    if len(found) != 1:
+        errors.append(f"{path}: duplicate measure row_count")
+    for measure in found:
+        if not isinstance(measure.get("expr"), str) or not ROW_COUNT.fullmatch(measure["expr"].strip()):
+            errors.append(f"{path}: measure row_count must use expr: count(1), not count(nullable) or another aggregate")
+        if not str(measure.get("description", "")).startswith("行数："):
+            errors.append(f"{path}: measure row_count description must start with 「行数：」")
 
 
-def check_column(col: object, loc: str, errors: list[str]) -> None:
-    if not isinstance(col, dict):
-        errors.append(f"{loc}: column must be a mapping")
-        return
-    col_type = col.get("type")
-    if col_type is not None and col_type not in ALLOWED_COLUMN_TYPES:
-        errors.append(
-            f"{loc}.type: Invalid option {col_type!r}; expected one of {sorted(ALLOWED_COLUMN_TYPES)}"
-        )
-
-
-def lint_manifest_or_overlay(doc: object, path: Path, errors: list[str]) -> None:
+def lint_manifest_or_overlay(doc: object, path: Path, errors: list[str], warnings=None, mode="upload") -> list:
+    warnings = warnings if warnings is not None else []
     if not isinstance(doc, dict):
         errors.append(f"{path}: top-level must be a mapping")
-        return
-
-    # Schema Manifest shape: tables: { name: { joins, columns, ... } }
-    tables = doc.get("tables")
-    if isinstance(tables, dict):
-        for source_name, entry in tables.items():
+        return []
+    if isinstance(doc.get("tables"), dict):
+        findings = errors if mode == "upload" else warnings
+        for field in ("grain", "measures", "segments"):
+            if field in doc:
+                findings.append(f"{path}: OVERLAY_FIELD_IN_MANIFEST: root {field} belongs in the source overlay; project mode only reports legacy review")
+        entries = []
+        for name, entry in doc["tables"].items():
             if not isinstance(entry, dict):
-                errors.append(f"{path}: tables.{source_name} must be a mapping")
+                errors.append(f"{path}: tables.{name} must be a mapping")
                 continue
-            joins = entry.get("joins") or []
-            if not isinstance(joins, list):
-                errors.append(f"{path}: tables.{source_name}.joins must be a list")
-                continue
-            for i, join in enumerate(joins):
-                check_join(join, f"{path}: tables.{source_name}.joins[{i}]", errors)
-            columns = entry.get("columns") or []
-            if isinstance(columns, list):
-                for i, col in enumerate(columns):
-                    check_column(col, f"{path}: tables.{source_name}.columns[{i}]", errors)
-        return
+            for field in ("grain", "measures", "segments"):
+                if field in entry:
+                    findings.append(f"{path}: OVERLAY_FIELD_IN_MANIFEST: tables.{name}.{field} belongs in the source overlay; project mode only reports legacy review")
+            for col in entry.get("columns", []) if isinstance(entry.get("columns", []), list) else []:
+                if isinstance(col, dict) and any(field in col for field in ("expr", "role")):
+                    findings.append(f"{path}: tables.{name}: derived column expr/role belongs in overlay, not physical Manifest")
+            entries += lint_source(entry, path, str(name), errors, warnings, mode, manifest=True)
+        return entries
+    if "tables" in doc:
+        errors.append(f"{path}: tables must be a mapping")
+        return []
+    if isinstance(doc.get("name"), str):
+        return lint_source(doc, path, doc["name"], errors, warnings, mode)
+    errors.append(f"{path}: expected schema manifest or named source")
+    return []
 
-    # Source file at top level (WebUI upload = standalone with table:).
-    under_schema = "/_schema/" in path.as_posix()
-    has_table = bool(doc.get("table") or doc.get("sql"))
-    looks_like_source = bool(doc.get("name")) and (
-        "measures" in doc or "segments" in doc or "grain" in doc or "columns" in doc
-    )
 
-    if looks_like_source and not under_schema:
-        if not has_table:
-            errors.append(
-                f"{path}: WebUI upload source must declare table: <schema>.<table> "
-                "(otherwise OVERLAY_MISSING_TABLE). "
-                "With table:, include ALL physical columns — KTX will not merge Manifest."
-            )
-        else:
-            columns = doc.get("columns") or []
-            if not isinstance(columns, list) or len(columns) == 0:
-                errors.append(f"{path}: standalone source with table: must declare columns")
-            else:
-                physical = [
-                    c
-                    for c in columns
-                    if isinstance(c, dict) and c.get("name") and not c.get("expr")
-                ]
-                computed = [
-                    c
-                    for c in columns
-                    if isinstance(c, dict) and c.get("name") and c.get("expr")
-                ]
-                if len(physical) == 0 and len(computed) > 0:
-                    errors.append(
-                        f"{path}: has table: but only computed columns (with expr). "
-                        "Standalone sources must include physical columns for grain/measures, "
-                        "or omit table: and use true Manifest overlay (not uploadable via WebUI)."
-                    )
-                check_row_count_measure(doc, columns, path, errors)
-                grain = doc.get("grain") or []
-                if isinstance(grain, list):
-                    col_names = {
-                        str(c.get("name")).lower()
-                        for c in columns
-                        if isinstance(c, dict) and c.get("name")
-                    }
-                    for g in grain:
-                        if str(g).lower() not in col_names:
-                            errors.append(
-                                f"{path}: grain {g!r} not present in columns "
-                                "(standalone sources do not inherit Manifest columns)"
-                            )
-
+def lint_source(doc, path, name, errors, warnings, mode, manifest=False):
+    columns = doc.get("columns", [])
+    by_name = check_columns(columns, f"{path}:{name}.columns", errors)
+    has_table = isinstance(doc.get("table"), str) and bool(doc["table"].strip())
+    has_sql = isinstance(doc.get("sql"), str) and bool(doc["sql"].strip())
+    standalone = has_table or has_sql
+    if not manifest and mode == "upload" and not has_table:
+        errors.append(f"{path}: WebUI upload source must declare table: <schema>.<table> (OVERLAY_MISSING_TABLE)")
+    if standalone and not by_name:
+        errors.append(f"{path}: standalone source must declare physical columns")
+    if standalone and by_name and all(c.get("expr") for c in by_name.values()):
+        errors.append(f"{path}: has table/sql but only computed columns; standalone does not inherit Manifest columns")
+    if not manifest:
+        check_row_count_measure(doc, columns if isinstance(columns, list) else [], path, errors,
+                                required=mode == "upload" and has_table)
+    grain = doc.get("grain")
+    if grain is None or grain == []:
+        if not manifest:
+            warnings.append(f"{path}:{name}: source grain not supplied; suitability for a detail task is unverified")
+    elif not isinstance(grain, list) or any(not isinstance(g, str) or not g.strip() for g in grain):
+        errors.append(f"{path}:{name}: grain must be a list of non-empty column names")
+    else:
+        if len(set(g.lower() for g in grain)) != len(grain):
+            errors.append(f"{path}:{name}: duplicate grain columns")
+        if standalone:
+            for g in grain:
+                if g.lower() not in by_name:
+                    errors.append(f"{path}:{name}: grain {g!r} not present in columns")
+        elif mode == "project":
+            warnings.append(f"{path}:{name}: overlay grain references need composed Manifest validation")
     joins = doc.get("joins") or []
-    if isinstance(joins, list):
-        for i, join in enumerate(joins):
-            check_join(join, f"{path}: joins[{i}]", errors)
-    elif "joins" in doc:
-        errors.append(f"{path}: joins must be a list")
-
-    columns = doc.get("columns") or []
-    if isinstance(columns, list):
-        for i, col in enumerate(columns):
-            check_column(col, f"{path}: columns[{i}]", errors)
+    if not isinstance(joins, list):
+        errors.append(f"{path}:{name}: joins must be a list")
+        joins = []
+    for i, join in enumerate(joins):
+        check_join(join, f"{path}:{name}.joins[{i}]", errors)
+    return [{"name": name, "table": doc.get("table"), "columns": by_name, "joins": joins,
+             "manifest": manifest, "path": str(path)}]
 
 
-def check_row_count_measure(doc: dict, columns: list, path: Path, errors: list[str]) -> None:
-    """REQ-0232 A: every standalone source declares a `row_count` measure (count(1)).
+def semantic_type(physical):
+    if not isinstance(physical, str):
+        return None
+    typ = physical.strip().lower()
+    if typ in ALLOWED_COLUMN_TYPES:
+        return typ
+    if re.match(r"^(bool|boolean)\b", typ):
+        return "boolean"
+    if re.match(r"^(date|datetime|timestamp|time)\b", typ):
+        return "time"
+    if re.match(r"^(tinyint|smallint|mediumint|int|integer|bigint|largeint|float|double|decimal|numeric|real)\b", typ):
+        return "number"
+    if re.match(r"^(char|varchar|string|text|longtext|mediumtext|tinytext)\b", typ):
+        return "string"
+    return None
 
-    Skipped when a column named row_count already exists (name collision; list it in README).
-    """
-    col_names = {
-        str(c.get("name")).lower() for c in columns if isinstance(c, dict) and c.get("name")
-    }
-    if "row_count" in col_names:
-        return
-    measures = doc.get("measures") or []
-    found = None
-    if isinstance(measures, list):
-        for m in measures:
-            if isinstance(m, dict) and str(m.get("name", "")).lower() == "row_count":
-                found = m
-    if found is None:
-        errors.append(
-            f"{path}: standalone source must declare measure row_count "
-            "(expr: count(1), description starting with 「行数：」); "
-            "skip only if a column named row_count already exists and list it in README"
-        )
-        return
-    if "count(" not in str(found.get("expr", "")).lower().replace(" ", ""):
-        errors.append(f"{path}: measure row_count must use expr: count(1)")
-    if not str(found.get("description", "")).startswith("行数："):
-        errors.append(f"{path}: measure row_count description must start with 「行数：」")
+
+def check_physical(entries, contract, connection_id, errors, warnings):
+    coverage = []
+    if contract is None:
+        warnings.append("physical contract missing: columns/partition facts remain unknown; static pass is not runtime verification")
+        return [{"sourceName": e["name"], "status": "unknown", "reason": "physical_contract_missing"} for e in entries]
+    sources = contract.get("sources")
+    if contract.get("schemaVersion") != 1 or not isinstance(sources, list) or any(not isinstance(s, dict) for s in sources):
+        errors.append("physical manifest requires schemaVersion=1 and sources[] mappings")
+        return []
+    for e in entries:
+        if not e["table"]:
+            warnings.append(f"{e['path']}:{e['name']}: overlay/SQL source needs composed source validation; physical completeness unknown")
+            coverage.append({"sourceName": e["name"], "status": "unknown", "reason": "composed_source_required"})
+            continue
+        candidates = [s for s in sources if s.get("sourceName") == e["name"]
+                      and (not e["table"] or s.get("physicalTable") == e["table"]
+                           or s.get("qualifiedPhysicalTable") == e["table"])
+                      and (connection_id is None or s.get("connectionId") == connection_id)]
+        row = {"sourceName": e["name"], "status": "unknown", "evidenceScope": contract.get("evidenceScope", "unspecified")}
+        coverage.append(row)
+        if len(candidates) > 1:
+            errors.append(f"{e['path']}:{e['name']}: ambiguous physical sources; provide --connection-id or an exact source contract")
+            row["reason"] = "ambiguous_source"
+            continue
+        if not candidates or candidates[0].get("status") != "verified":
+            row["reason"] = "physical_source_unknown"
+            warnings.append(f"{e['path']}:{e['name']}: physical source unverified; inferred columns cannot prove completeness")
+            continue
+        source = candidates[0]
+        physical = source.get("columns")
+        if not isinstance(physical, list) or not physical or any(not isinstance(c, dict) or not isinstance(c.get("name"), str) for c in physical):
+            errors.append(f"{e['name']}: verified physical contract requires named columns")
+            continue
+        names = [c["name"].lower() for c in physical]
+        if len(set(names)) != len(names):
+            errors.append(f"{e['name']}: physical contract has duplicate columns")
+            continue
+        row.update(connectionId=source.get("connectionId"), status="compared_to_supplied_evidence",
+                   physicalColumnCount=len(physical), partitionKeys=source.get("partitionKeys"),
+                   liveRuntimeVerified=False)
+        actual = e["columns"]
+        ordinals_known = all(isinstance(c.get("ordinal"), int) and not isinstance(c.get("ordinal"), bool) for c in physical)
+        physical_order = [c["name"].lower() for c in sorted(physical, key=lambda c: c["ordinal"])] if ordinals_known else None
+        source_order = [name for name, col in actual.items() if not col.get("expr")]
+        row["sourceOrderMatchesSuppliedPhysicalOrder"] = source_order == physical_order if physical_order is not None else None
+        row["columnOrderScope"] = "comparison only; query projection determines returned column order"
+        for c in physical:
+            name = c["name"].lower()
+            if name not in actual or actual[name].get("expr"):
+                errors.append(f"{e['path']}:{e['name']}: missing physical column {c['name']!r}")
+                continue
+            mapped = semantic_type(c.get("type"))
+            if mapped and actual[name].get("type") != mapped:
+                errors.append(f"{e['path']}:{e['name']}.{c['name']}: semantic type must be {mapped!r} for supplied physical type")
+            elif not mapped:
+                warnings.append(f"{e['name']}.{c['name']}: physical type mapping unknown; review required")
+            if isinstance(c.get("nullable"), bool) and "nullable" in actual[name] and actual[name]["nullable"] != c["nullable"]:
+                errors.append(f"{e['path']}:{e['name']}.{c['name']}: nullable contradicts supplied physical evidence")
+        for name, col in actual.items():
+            if not col.get("expr") and name not in names:
+                errors.append(f"{e['path']}:{e['name']}: undeclared physical column {col['name']!r}")
+        partition = source.get("partitionKeys")
+        if partition is None:
+            warnings.append(f"{e['name']}: partition evidence unknown")
+        elif not isinstance(partition, list) or any(not isinstance(k, str) or k.lower() not in names for k in partition):
+            errors.append(f"{e['name']}: partitionKeys must reference supplied physical columns")
+    return coverage
 
 
 def lint_file(path: Path) -> list[str]:
-    errors: list[str] = []
+    errors = []
     try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as err:
-        return [f"{path}: cannot read: {err}"]
-    try:
-        docs = list(yaml.safe_load_all(text))
-    except yaml.YAMLError as err:
-        return [f"{path}: YAML parse failed: {err}"]
+        docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+    except (OSError, yaml.YAMLError) as err:
+        return [f"{path}: cannot parse YAML ({type(err).__name__})"]
     for doc in docs:
-        if doc is None:
-            continue
-        lint_manifest_or_overlay(doc, path, errors)
+        if doc is not None:
+            lint_manifest_or_overlay(doc, path, errors)
     return errors
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
-        print(__doc__.strip(), file=sys.stderr)
-        return 2
-    all_errors: list[str] = []
-    files: list[Path] = []
-    for arg in argv[1:]:
-        files.extend(iter_yaml_files(Path(arg).expanduser().resolve()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", nargs="+")
+    parser.add_argument("--mode", choices=["upload", "project"], default="upload")
+    parser.add_argument("--physical-manifest", type=Path)
+    parser.add_argument("--connection-id")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv[1:])
+    errors, warnings, entries = [], [], []
+    files = sorted({p for arg in args.paths for p in iter_yaml_files(Path(arg).expanduser().resolve())})
     if not files:
-        print("ERROR: no .yaml/.yml files found", file=sys.stderr)
-        return 2
+        errors.append("no .yaml/.yml files found")
     for path in files:
-        all_errors.extend(lint_file(path))
-    if all_errors:
-        print(f"lint-semantic-yaml: FAIL ({len(all_errors)} issue(s))")
-        for err in all_errors:
-            print(f"  - {err}")
-        return 1
-    print(f"lint-semantic-yaml: OK ({len(files)} file(s))")
-    return 0
+        try:
+            docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        except (OSError, yaml.YAMLError) as err:
+            errors.append(f"{path}: cannot parse YAML ({type(err).__name__})")
+            continue
+        for doc in docs:
+            if doc is not None:
+                entries += lint_manifest_or_overlay(doc, path, errors, warnings, args.mode)
+    contract = None
+    if args.physical_manifest:
+        try:
+            contract = json.loads(args.physical_manifest.read_text(encoding="utf-8"))
+            if not isinstance(contract, dict):
+                raise ValueError("not mapping")
+        except (OSError, ValueError) as err:
+            errors.append(f"physical manifest cannot be read ({type(err).__name__})")
+    coverage = check_physical(entries, contract, args.connection_id, errors, warnings)
+    known = {e["name"] for e in entries}
+    if isinstance(contract, dict) and isinstance(contract.get("sources"), list):
+        known |= {s.get("sourceName") for s in contract["sources"] if isinstance(s, dict)
+                  and (args.connection_id is None or s.get("connectionId") == args.connection_id)}
+    for entry in entries:
+        for join in entry["joins"]:
+            if isinstance(join, dict) and join.get("to") not in known:
+                warnings.append(f"{entry['name']}: join target {join.get('to')!r} not present in supplied context; reference closure unverified")
+    report = {"status": "FAIL" if errors else "PASS", "scope": "static_only", "mode": args.mode,
+              "files": len(files), "errors": errors, "warnings": sorted(set(warnings)), "coverage": coverage,
+              "runtimeVerified": False, "businessConfirmed": False, "fullRetrievalVerified": False}
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(f"lint-semantic-yaml: {report['status']} ({len(files)} files, static only)")
+        for item in errors:
+            print("  ERROR: " + item)
+        for item in sorted(set(warnings)):
+            print("  WARN: " + item)
+        print("Publication, business meaning and runtime/full retrieval remain unverified.")
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

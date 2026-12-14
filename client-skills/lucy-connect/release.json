@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "lucy-connect",
+  "version": "0.2.6",
+  "minimumNodeMajor": 22,
+  "lucyCompatibility": ">=0.42.0 <0.43.0",
+  "dependencies": [],
+  "clientTargets": [
+    {
+      "client": "codex",
+      "platforms": [
+        "darwin"
+      ],
+      "status": "development-target"
+    },
+    {
+      "client": "claude-code",
+      "platforms": [
+        "darwin"
+      ],
+      "status": "development-target"
+    }
+  ]
+}

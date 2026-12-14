@@ -1,0 +1,23 @@
+node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs
+✔ semantic author CLI rejects wrong record counts and physical conflicts without claiming runtime proof (1637.923459ms)
+✔ author Eval example is accepted by the current canonical parser and an omitted suite header is rejected (127.611ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1818.798917
+
+python3 /Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py .cursor/skills/lucy-config-package
+Skill is valid!
+
+python3 /Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py .cursor/skills/lucy-semantic-author
+Skill is valid!
+
+python3 /Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py .cursor/skills/lucy-wiki-author
+Skill is valid!
+
+python3 /Users/forrest/.codex/skills/.system/skill-creator/scripts/quick_validate.py .cursor/skills/lucy-eval-author
+Skill is valid!

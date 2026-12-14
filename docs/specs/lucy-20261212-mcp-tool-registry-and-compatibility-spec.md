@@ -6,24 +6,24 @@
 |---|---|
 | 文档类型 | 功能 Spec |
 | 稳定 ID | REQ-0252 |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
 | 日期 | 2026-12-12 |
 | 阶段 | S1 |
-| 状态 | S1｜草案；已获本次文档优化授权，终稿未确权；未获本功能运行开发授权；未执行 UAT |
+| 状态 | S1｜草案；已获本次文档优化与去代号演进补齐授权，终稿未确权；未获本功能运行开发授权；未执行 UAT |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
-| 本次优化批次 | P0 |
+| 本次优化批次 | P0（含协议去代号与 instructions 同源派生补齐） |
 | 台账号 | 无 |
-| 授权边界 | 委托人2026-12-12批准P0／P1套件优化；本次不做实现、不做UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
+| 授权边界 | 委托人2026-12-12批准P0／P1套件优化及0.42／0.43／0.45去代号演进方案；本次不做实现、不做UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
 | 需求正文 | [REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 总纲 | [四类核心用户／职责／场景](../design/design-2026-12-11-mcp-capability-architecture-spec.md) |
+| 总纲与姊妹合同 | [四类核心用户／职责／场景](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [非 MCP 系统契约去代号 REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) |
 
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：单一工具注册表与持久操作兼容迁移在本条定义接口上成立，旧合法主路径仍可完成。
-- 本条出口：SC-01–SC-09，含能证伪本条的不变量、正反对照与局部故障检查；本次仅设计。
+- 本条承诺：单一工具注册表与持久操作兼容迁移在本条定义接口上成立，协议工具名、`serverInfo` 与运行时 `instructions` 工具引用同源派生且与客户品牌外观正交解耦，旧合法主路径仍可完成。
+- 本条出口：SC-01–SC-10，含能证伪本条的不变量、正反对照与局部故障检查；本次仅设计。
 - 不在本条出口：整候选发布取证、多副本高可用、第三方模型合规或任意客户环境上线证明。
 - 上线关系：本条收口不表示可上线。
 
@@ -54,7 +54,8 @@ CIO对应CIO-01／03／04：授予范围不因别名扩大；系统运维对应S
 - 六个状态／库存探针可用协议外壳聚合，但runtime-only旧grant不能获得publish、connection或Wiki视图；同域set_canonical／reject也按action分授。每个目标必须有完整grant覆盖所需能力、动作、资产和连接，不能跨grant拼接。
 - 多目标请求必须先确定授权目标集合及结果合同。未授权目标不得通过名称、计数、错误或部分结果泄露；原工具为整批的继续整批拒绝，不能为方便聚合改成静默部分执行。只读已明确可部分返回的需逐项状态与覆盖说明。
 - 未登记工具、别名、循环映射、冲突schema、AbsoluteDeny别名均构建／激活失败；AbsoluteDeny不因别名或模板解除。已验证旧注册表不被坏候选替换；冷启动无有效表时not-ready且公开健康／恢复说明可达。
-- 此条不批准总纲所有新名字，不要求一次把35种压到20种。Phase1保留外部名与参数；Phase2仅上线完成精确映射的工具profile。内置role／connection ID不随本条改名。
+- 此条不批准总纲所有新名字，不要求一次把全部存量工具压到终态数量。Phase1保留外部名与参数（同时纳管 `v0.42` 指标发现规范工具 `metric_search`／`metric_get` 及其 `lucy_metric_*` 调用兼容别名，消除注册表漏项）；Phase2仅上线完成精确映射的工具profile。内置role／connection ID不随本条改名（统一由 `v0.45.0` 姊妹合同 [REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) 随 `access.yaml` v3 双读迁移承接）。
+- **与客户品牌配置（`branding.yaml`）绝对正交**：注册表内的 `canonical_name`、`aliases[]`、`capability_id`、Resource URI scheme（`skill://` 兼容旧 `lucy-skill://`）及握手 `serverInfo.name`（中性标识如 `semantic-mcp-gateway`，不再写死内部代号 `lucy-mcp-proxy`）均固定为领域中性协议契约，**严禁随 WebUI 品牌外观配置动态变化**。
 
 ## 规范化、摘要与幂等
 
@@ -67,7 +68,9 @@ CIO对应CIO-01／03／04：授予范围不因别名扩大；系统运维对应S
 
 ## 客户端、续查与效果合同
 
-每个会话绑定明确legacy／canonical profile及协议版本；不在listChanged:false会话中偷偷切名。新别名call兼容不代表所有宿主允许模型调用未列名工具，需目标客户端的list/call对照。Resources共用对象ACL并保留Tool读取路径，不能因资源支持不足失去任务入口。
+每个会话绑定明确legacy／canonical profile及协议版本；不在listChanged:false会话中偷偷切名。新别名call兼容不代表所有宿主允许模型调用未列名工具，需目标客户端的list/call对照。Resources共用对象ACL并保留Tool读取路径（`skill://` 与旧 `lucy-skill://` 双轨同权校验），不能因资源支持不足失去任务入口。
+
+**`initialize` 运行时 `instructions` 同源派生契约**：无论是 interactive 完整动态指引、1 秒截止基础降级指引，还是 `integration` 极简指引，正文中引用的工具标识符与调用示例（原硬编码 `Call lucy_read_source...`、`call lucy_query...`）**必须由注册表按当前会话协商的 profile 与该身份在本次 `tools/list` 的实际可见集动态渲染**——`canonical` 会话只展示规范名（如 `data_catalog_list`、`data_schema_get`、`data_query_run`、`metric_search`），`legacy` 会话只展示对应旧名；严禁出现 `tools/list` 已切新名而 `instructions` 仍诱导模型调用未列出的旧名（或反之）。
 
 begin的原话、口径绑定、entities／followUp与active开题／重开未完整迁移前保留。预算启用且身份可续业务请求时，续查工具必须能被发现并合法调用，不等耗尽才依赖宿主刷新。question生命周期不与MCP session混淆；工作负载和元数据池不能绕integration借用闸。
 
@@ -108,6 +111,7 @@ onCall(request):
 | SC-07 | AbsoluteDeny的原名／别名、未知映射、冲突候选与未分类受保护能力拒绝；坏候选不替旧有效表，旧合法身份仍可用或获得明确恢复路径。 |
 | SC-08 | active／inactive／unknown、预算开关、纯MCP续查耗尽与新题重开保留；未完成替代的begin不退场；普通事实题不增强制前置。 |
 | SC-09 | 固定任务同身份对照正确结果、用户步骤、调用／上下文成本与耗时；只按工具数量通过的假优化被打假；本次没有新性能或UAT跑次。 |
+| SC-10 | `initialize` 握手返回去内部代号的 `serverInfo.name`，且完整动态、基础降级与 `integration` 三条 `instructions` 路径内嵌的工具名及示例均与当前会话协商 profile 的 `tools/list` 可见集精确一致（无跨 profile 悬空工具名）；修改 `branding.yaml` 任意品牌文案或 Logo 后，两套 profile 的工具名、Resource URI 与权限裁决 100% 不变。 |
 
 ## 受影响画像
 
@@ -140,4 +144,5 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-12 | 承接去代号长期演进方案（计划 `v0.45.0`）：纳管 `v0.42` 指标发现工具（`metric_search`／`metric_get` 及 `lucy_metric_*` 兼容别名），增补 `serverInfo` 去代号、`instructions` 按协商 profile 同源派生工具名及与 `branding.yaml` 正交隔离契约（SC-10），明确与姊妹合同 REQ-0262 边界 |
 | v0.1-draft | 2026-12-12 | 承接已批准建议，起草P0功能合同，计划v0.45.0；本次仅文档，无实现、无UAT |

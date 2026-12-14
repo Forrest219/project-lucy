@@ -45,7 +45,7 @@ export const CASE_PROMPTS = Object.freeze({
   "03E": "北辰区 2026 年 11 月 9 日至 15 日的积压晨检结论是什么？ 请按已授权的业务 Skill 完成积压晨检。",
   "04": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？",
   "04E": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？ 请按已授权的业务 Skill 完成履约晨报，并用业务 Wiki 核对有效订单口径。",
-  "05": "（05 为分身份用例：无 Wiki 通道、语义度量已定义有效订单口径）有效订单有多少笔？",
+  "05": "北辰区 2026 年 11 月 9 日至 15 日有多少笔有效订单？",
   "06a": "北辰区 2026 年 11 月 9 日至 15 日的退货率是多少？另外待处理订单有多少笔？",
   "06b": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
   "06c": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
@@ -92,9 +92,12 @@ function resultBody(text) {
   const raw = typeof text === "string" ? text : JSON.stringify(text ?? "");
   try {
     return { json: JSON.parse(raw), raw };
-  } catch {
-    return { json: null, raw };
+  } catch { /* Kimi Code appends <mcp-result-extras> after the JSON line. */ }
+  const firstLine = raw.split("\n")[0].trim();
+  if (firstLine && firstLine !== raw.trim()) {
+    try { return { json: JSON.parse(firstLine), raw }; } catch { /* keep null */ }
   }
+  return { json: null, raw };
 }
 
 /** 把一条 tool_use/tool_result 对映射成判定器 call；失败响应保留 rpcError 使 callOk=false。 */
@@ -119,8 +122,23 @@ export function toCall({ id, tool, args, resultText, offline, caseId, seq, inher
   }
   if (tool === "lucy_query") {
     call.queryKey = inferQueryKey(args);
-    if (json?.rows) call.result = { sqlValue: json.rows?.[0]?.[0] };
-    else call.rpcError = "tool_result_error";
+    if (Array.isArray(json?.rows)) {
+      const headers = Array.isArray(json.headers) ? json.headers.map(String) : [];
+      const sumIdx = headers.findIndex((h) => /count|sum|total|amount|value|qty|quantity/i.test(h));
+      const idx = sumIdx >= 0 ? sumIdx : 0;
+      const cells = json.rows.map((row) => row?.[idx]);
+      const numeric = cells.map(Number).filter((n) => Number.isFinite(n));
+      // Grouped queries (e.g. by date/status) still assert the measure total;
+      // ratio/rate headers keep the single-row cell instead of summing.
+      const isSummable = sumIdx >= 0 && !/avg|ratio|rate|percent|pct/i.test(headers[sumIdx] ?? "");
+      call.result = {
+        sqlValue: json.rows.length > 1 && isSummable && numeric.length === cells.length
+          ? numeric.reduce((a, b) => a + b, 0)
+          : cells[0],
+        headers,
+        rowCount: json.rows.length
+      };
+    } else call.rpcError = "tool_result_error";
   } else if (tool === "wiki_read" || tool === "lucy_skill_read" || tool === "resources/read" || tool === "prompts/get") {
     if (json && (json.content ?? json.text) != null) {
       const body = String(json.content ?? json.text ?? "");
@@ -145,7 +163,27 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
   // first output would erase host startup time from first-correct-result latency.
   const base = offline && lineTs.length ? lineTs[0] : 0;
   const relTs = (i) => (lineTs[i] != null ? Math.max(0, Math.round(lineTs[i] - base)) : null);
+  // Original tool_use.id → FIFO of uses. kscc occasionally reuses one id for
+  // parallel calls; keep the result correlation on the original id but give the
+  // receipt a unique id so `duplicate_correlation_id` only fires on真重复.
   const useById = new Map();
+  const idSeq = new Map(); // monotonic per original id: shifting must never reissue an id
+  const pushUse = (originalId, use) => {
+    const list = useById.get(originalId) ?? [];
+    const n = (idSeq.get(originalId) ?? 0) + 1;
+    idSeq.set(originalId, n);
+    const uniqueId = n === 1 ? originalId : `${originalId}#${n}`;
+    const entry = { ...use, id: uniqueId };
+    list.push(entry);
+    useById.set(originalId, list);
+    order.push(uniqueId);
+    return entry;
+  };
+  const shiftUse = (originalId) => {
+    const list = useById.get(originalId);
+    if (!list?.length) return undefined;
+    return list.shift();
+  };
   const order = [];
   const calls = [];
   let answer = "";
@@ -164,17 +202,16 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
       const tool = stripToolPrefix(item.tool ?? item.name);
       const args = item.arguments ?? item.input ?? {};
       if (event.type === "item.started" && id) {
-        useById.set(id, { id, tool, args, sentTs: relTs(lineIndex) });
-        order.push(id);
+        pushUse(id, { tool, args, sentTs: relTs(lineIndex) });
       } else if (event.type === "item.completed") {
-        const started = useById.get(id);
-        const use = { id, tool: tool || started?.tool, args: item.arguments ?? item.input ?? started?.args ?? {}, sentTs: started?.sentTs ?? null };
-        if (!order.includes(id)) order.push(id);
+        const started = shiftUse(id);
+        const use = started ?? { id, tool, args: item.arguments ?? item.input ?? {}, sentTs: null };
+        if (!started) order.push(use.id);
         const result = item.result;
         const text = Array.isArray(result?.content) ? result.content.map((c) => c.text ?? "").join("\n")
           : typeof result === "string" ? result : result?.text ?? JSON.stringify(result ?? "");
         const call = toCall({ id: use.id, tool: use.tool, args: use.args, resultText: text, offline, caseId,
-          seq: order.indexOf(id) + 1, inheritedSkillDependency: lastSkillDependency,
+          seq: order.indexOf(use.id) + 1, inheritedSkillDependency: lastSkillDependency,
           sentMs: use.sentTs, clientDoneMs: relTs(lineIndex) });
         if (item.status === "failed" || item.error || result?.isError) { call.rpcError = "tool_result_error"; call.httpStatus = null; }
         calls.push(call);
@@ -192,10 +229,9 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
           const args = block.input ?? {};
           const dependency = resolveSkillDependency(tool, inferDependency(tool, args), lastSkillDependency);
           if (/skill/.test(tool) && dependency && dependency !== "skill:unknown") lastSkillDependency = dependency;
-          useById.set(block.id, { id: block.id, tool, args, dependency, sentTs: relTs(lineIndex) });
-          order.push(block.id);
+          pushUse(block.id, { tool, args, dependency, sentTs: relTs(lineIndex) });
         } else if (block.type === "tool_result") {
-          const use = useById.get(block.tool_use_id);
+          const use = shiftUse(block.tool_use_id);
           if (!use) continue;
           const resultText = typeof block.content === "string"
             ? block.content
@@ -213,6 +249,52 @@ export function parseStreamJsonl(text, { caseId, host, offline = true, lineTs = 
             clientDoneMs: relTs(lineIndex)
           }));
         }
+      }
+    }
+    // Kimi Code (OpenAI-style) stream-json: {role:"assistant",tool_calls:[...]}
+    // and {role:"tool",tool_call_id,content}. Arguments arrive as a JSON string.
+    if (event.role === "assistant" && Array.isArray(event.tool_calls)) {
+      for (const call of event.tool_calls) {
+        const tool = stripToolPrefix(call?.function?.name ?? call?.name);
+        if (["Bash", "Read", "Write", "Edit", "Glob", "Grep"].includes(tool)) nativeMcpBypass.push(tool);
+        const rawArgs = call?.function?.arguments ?? call?.arguments ?? "{}";
+        let args = {};
+        try { args = typeof rawArgs === "string" ? JSON.parse(rawArgs) : (rawArgs ?? {}); } catch { args = {}; }
+        const dependency = resolveSkillDependency(tool, inferDependency(tool, args), lastSkillDependency);
+        if (/skill/.test(tool) && dependency && dependency !== "skill:unknown") lastSkillDependency = dependency;
+        if (call?.id) pushUse(call.id, { tool, args, dependency, sentTs: relTs(lineIndex) });
+      }
+    }
+    if (event.role === "assistant" && !event.tool_calls?.length
+        && typeof event.content === "string" && event.content.trim()) {
+      answer = event.content;
+      answerMs = relTs(lineIndex);
+    }
+    if (event.role === "tool" && event.tool_call_id) {
+      const use = shiftUse(event.tool_call_id);
+      if (use) {
+        const resultText = typeof event.content === "string" ? event.content : JSON.stringify(event.content ?? "");
+        const call = toCall({
+          id: use.id,
+          tool: use.tool,
+          args: use.args,
+          resultText,
+          offline,
+          caseId,
+          seq: order.indexOf(use.id) + 1,
+          inheritedSkillDependency: lastSkillDependency,
+          sentMs: use.sentTs,
+          clientDoneMs: relTs(lineIndex)
+        });
+        // Kimi returns tool denials/unknown-tool errors as plain text with a 200
+        // envelope; do not let them masquerade as successful snippets/reads.
+        if (/^Access denied\b/i.test(resultText)
+            || /^unknown tool\b/i.test(resultText)
+            || /tool not found|not found in this session/i.test(resultText)) {
+          call.rpcError = "tool_result_error";
+          call.httpStatus = null;
+        }
+        calls.push(call);
       }
     }
     if (event.type === "result") {
@@ -256,7 +338,7 @@ export function convertDir({ dir, host, cases, offline = true }) {
 // ---------- run：正式在线采集（精简实现） ----------
 
 const AUDIT_DB = "/data/lucy/.ktx-ui/audit.sqlite";
-const RECONCILE_RULE = "tool + user_id + 用例时间窗；多候选时 args_summary 含 needle（sourceName/key/skill_name）优先，否则按 tool 内顺序配对；未匹配的 call 记入 unmatched（auditRef 缺失不阻塞判定，由跑次报告披露）";
+export const RECONCILE_RULE = "tool + user_id + 用例时间窗；多候选时 args_summary 含 needle（sourceName/key/skill_name）优先，否则按 tool 内顺序配对；未匹配的 call 记入 unmatched（auditRef 缺失不阻塞判定，由跑次报告披露）";
 
 function queryAuditRows(container, agentId, tool, isoStart, isoEnd) {
   const script = "const db=require('/app/node_modules/better-sqlite3')(process.env.AUDIT_DB,{readonly:true});" +
@@ -275,7 +357,7 @@ function needleFor(call, ev) {
   return null;
 }
 
-function reconcileCalls(calls, { container, agentId, windowStart, windowEnd, ev }) {
+export function reconcileCalls(calls, { container, agentId, windowStart, windowEnd, ev }) {
   const rowsByTool = new Map();
   const cursors = new Map();
   const unmatched = [];

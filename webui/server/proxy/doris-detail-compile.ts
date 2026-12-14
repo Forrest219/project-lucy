@@ -17,6 +17,8 @@ export async function compileCheckedDorisDetail(input: {
   hasForcedPolicy: boolean;
   /** Server-only: preserve the source multiset instead of grouping detail rows. */
   rawDetailCountAlias?: string;
+  /** Comparison only. Upstream SQL is never executed by this reader. */
+  requiredPlan?: string;
   compile?: Compile;
 }): Promise<{ ok: true; sql: string; headers: string[] } | { ok: false }> {
   const fail = { ok: false as const };
@@ -28,6 +30,7 @@ export async function compileCheckedDorisDetail(input: {
     policy: { predefinedMeasuresOnly: false, maxLimit: input.maxLimit }
   });
   if (!result.ok || result.dialect !== "mysql") return fail;
+  if (input.requiredPlan !== undefined && result.sql.trim() !== input.requiredPlan.trim()) return fail;
   let sql = quoteDorisCompiledIdentifiers(result.sql, aliases);
   if (!sql) return fail;
   if (input.rawDetailCountAlias) {

@@ -80,6 +80,11 @@ export function collectVersionGovernanceErrors() {
     ["Dockerfile ARG LUCY_VERSION", firstMatch(dockerfile, /^ARG LUCY_VERSION=(\S+)$/m, "Dockerfile ARG LUCY_VERSION")],
     ["docker-compose build arg", compose.services?.lucy?.build?.args?.LUCY_VERSION?.match(/:-([^}]+)}/)?.[1]],
     ["Chart.appVersion", String(chart.appVersion)],
+    ["Helm gate LUCY_VERSION", firstMatch(
+      read("scripts/gates/helm-lucy-gate.sh"),
+      /^ +assert_env_value "\$\{render\}" "LUCY_VERSION" "([^"]+)"$/m,
+      "Helm gate LUCY_VERSION"
+    )],
     ["values lucy.version", String(helmValues.lucy?.version)],
     ["values image.tag", String(helmValues.image?.tag)],
     ["Vite fallback", firstMatch(viteConfig, /return "([0-9]+\.[0-9]+\.[0-9]+)";/, "Vite fallback")],

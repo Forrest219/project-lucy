@@ -1,0 +1,14 @@
+node scripts/lint-spec-docs.mjs --file docs/specs/lucy-20261212-plain-detail-source-routing-spec.md
+Spec/Plan doc lint passed (1 files scanned, 1034 baseline exemptions).
+
+node scripts/lint-spec-docs.mjs --file docs/plans/lucy-20261212-plain-detail-source-routing-plan.md
+Spec/Plan doc lint passed (1 files scanned, 1034 baseline exemptions).
+
+node scripts/lint-spec-docs.mjs --file docs/specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md
+Spec/Plan doc lint passed (1 files scanned, 1034 baseline exemptions).
+
+node scripts/lint-spec-docs.mjs --file docs/plans/lucy-20261212-partition-detail-authoring-compatibility-plan.md
+Spec/Plan doc lint passed (1 files scanned, 1034 baseline exemptions).
+
+node scripts/lint-spec-docs.mjs --file docs/plans/lucy-20261212-partition-detail-three-track-remediation-plan.md
+Spec/Plan doc lint passed (1 files scanned, 1034 baseline exemptions).

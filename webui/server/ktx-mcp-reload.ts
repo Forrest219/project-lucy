@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
 import { KtxCliError } from "./ktx.js";
 import { resetExecutionRuntimeProbeForTests } from "./admin/mcp-runtime.js";
+import { acknowledgeOpsEvidenceReload } from "./ops-evidence/readiness.js";
 import { acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
 
 type ExecFileImpl = typeof execFile;
@@ -18,6 +19,7 @@ export type ReloadKtxMcpOptions = {
   timeoutMs?: number;
   deadlineAt?: number;
   connectionId?: string;
+  enabledTables?: boolean;
   verifyLoaded?: (deadlineAt: number) => Promise<boolean>;
   /**
    * REQ-0148 — 由调用方（语义装载结算）预先持有的重载窗租约。提供时本函数
@@ -127,7 +129,7 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
       // 结算函数已持有重载窗并完成排空；只借用其断言，不重复 acquire。
       lease = leaseOverride;
     } else {
-      lease = acquireMcpReloadWindow(`cli-${randomUUID()}`, deadlineAt);
+      lease = acquireMcpReloadWindow(`cli-${randomUUID()}`, deadlineAt, options.enabledTables);
       const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
       if (!await lease.waitForIdle(Math.min(drainMs, remainingReloadMs(deadlineAt)))) {
         return { status: "failed", detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" };
@@ -200,6 +202,18 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
       })();
     if (!verified) return { status: "failed", detail: "执行层已重启，但没有取得连接级配置加载证据" };
     lease.assertCanProceed();
+    // REQ-0235 D1：仅在默认校验路径取得确切消化摘要（configuration !== null）且校验通过时更新摘要戳；
+    // 传入自定义 verifyLoaded 钩子时无法确定已加载摘要，不写戳（已知边界）。
+    if (configuration) {
+      try {
+        await acknowledgeOpsEvidenceReload(projectRoot, configuration.digest);
+      } catch (error) {
+        console.warn(
+          "[ktx-mcp-reload] failed to acknowledge ops-evidence reload:",
+          error instanceof Error ? error.message : String(error)
+        );
+      }
+    }
     return {
       status: "reloaded",
       detail: scrubSecrets(started.stdout).trim() || `KTX MCP listening on ${host}:${port}`
@@ -247,11 +261,12 @@ export function reloadKtxMcpExecutionRuntime(
  */
 export async function reloadKtxMcpAfterConfigWrite(
   projectRoot: string,
-  connectionId?: string
+  connectionId?: string,
+  enabledTables = false
 ): Promise<KtxMcpReloadResult> {
   const deadlineAt = Date.now() + Math.min(60_000, Number(process.env.LUCY_KTX_RELOAD_TIMEOUT_MS) || 60_000);
-  const channel = await reloadThroughSupervisor(projectRoot, connectionId, deadlineAt);
-  const result = channel ?? await reloadKtxMcpExecutionRuntime(projectRoot, { deadlineAt, connectionId });
+  const channel = await reloadThroughSupervisor(projectRoot, connectionId, deadlineAt, enabledTables);
+  const result = channel ?? await reloadKtxMcpExecutionRuntime(projectRoot, { deadlineAt, connectionId, enabledTables });
   if (result.status === "failed") {
     console.error("[ktx-mcp-reload] failed to reload KTX MCP after ktx.yaml write:", result.detail);
   }
@@ -261,7 +276,8 @@ export async function reloadKtxMcpAfterConfigWrite(
 async function reloadThroughSupervisor(
   projectRoot: string,
   connectionId?: string,
-  deadlineAt?: number
+  deadlineAt?: number,
+  enabledTables = false
 ): Promise<KtxMcpReloadResult | null> {
   try {
     const { reloadExecutionRuntime } = await import("./admin/mcp-runtime-reload.js");
@@ -269,6 +285,7 @@ async function reloadThroughSupervisor(
       projectRoot,
       deadlineAt,
       ...(connectionId ? { connectionId } : {}),
+      ...(enabledTables ? { enabledTables: true } : {}),
       reason: "ktx.yaml write"
     });
     if (channel.reloadStatus === "unsupported") return null;

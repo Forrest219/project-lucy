@@ -1,0 +1,139 @@
+{
+  "recordedAt": "2026-12-12T03:13:34.521894+00:00",
+  "stage": "S4.1",
+  "kind": "Engineering integration handoff; environment preparation remains partial",
+  "workspace": {
+    "branch": "lucy-v0.42",
+    "head": "6318230a2123b7980befc323a9c529e3b21676bb",
+    "dirty": true,
+    "sharedOtherSessionsPreserved": true,
+    "newBatchCommitted": false
+  },
+  "checks": [
+    {
+      "name": "product-directed-regressions",
+      "passed": 134,
+      "failed": 0,
+      "evidence": "docs/reviews/evidence/2026-12-12-three-track-remediation/product-validation.json",
+      "executedBy": "product lane"
+    },
+    {
+      "name": "uat-engineering-final",
+      "passed": 20,
+      "failed": 0,
+      "evidence": "docs/reviews/evidence/2026-12-12-three-track-environment/engineering-receipt.json",
+      "receiptSha256": "9593b9cf064c287ed63908d069cb3bac0a21b54a1486648b0098087b375eb7f2",
+      "executedBy": "UAT lane; independent final CR"
+    },
+    {
+      "name": "authoring-python-cli",
+      "passed": 15,
+      "failed": 0,
+      "evidence": "docs/qa/uat/suites/partition-detail-three-track/semantic-preparation/implementation-receipt.json",
+      "note": "Also invoked by the final root Node contract check"
+    },
+    {
+      "name": "authoring-node-final",
+      "passed": 2,
+      "failed": 0,
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/authoring-final.txt",
+      "executedBy": "root after final text edits"
+    },
+    {
+      "name": "skill-creator-quick-validate",
+      "passed": 4,
+      "failed": 0,
+      "evidence": "docs/qa/uat/suites/partition-detail-three-track/semantic-preparation/implementation-receipt.json",
+      "note": "Final wording read-reviewed separately"
+    },
+    {
+      "name": "root-test-registry",
+      "passed": 7,
+      "failed": 0,
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/root-test-registry.txt",
+      "mode": "Independent temporary GIT_INDEX_FILE copied from real index; intent-to-add only two new test files; real shared index untouched"
+    },
+    {
+      "name": "full-webui-typecheck-final",
+      "exitCode": 0,
+      "command": "./node_modules/.bin/tsc --noEmit --incremental false -p tsconfig.json",
+      "cwd": "webui",
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/typecheck-final.txt",
+      "priorFailure": "Four metric-module diagnostics retained in the product receipt; this later shared-worktree check passed"
+    },
+    {
+      "name": "strict-spec-plan",
+      "files": 5,
+      "exitCode": 0,
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/strict-spec-plan-final.txt"
+    },
+    {
+      "name": "spec-suite",
+      "exitCode": 0,
+      "strictUatViolations": 0,
+      "legacyUatWarnings": 37,
+      "e2eViolations": 0,
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/spec-suite-final.txt"
+    },
+    {
+      "name": "terminology",
+      "exitCode": 0,
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/terminology-final.txt"
+    },
+    {
+      "name": "server-sync-io",
+      "exitCode": 0,
+      "evidence": "docs/reviews/evidence/2026-12-12-three-track-remediation/product-validation.json"
+    },
+    {
+      "name": "release-ledger",
+      "exitCode": 0,
+      "detail": "Every released product version has a traceable entry; does not release 0.42"
+    },
+    {
+      "name": "scoped-tracked-diff-check",
+      "exitCode": 0,
+      "log": "docs/reviews/evidence/2026-12-12-three-track-remediation/integration-checks/diff-check-final.txt"
+    },
+    {
+      "name": "receipt-file-digests",
+      "verifiedEntries": 40,
+      "mismatches": []
+    },
+    {
+      "name": "synthetic-assets-v5",
+      "sources": 14,
+      "rows": 35880,
+      "fileHashesVerifiedByRoot": 31,
+      "mismatches": [],
+      "runtimeSeeded": false,
+      "customerRowsUsed": 0
+    }
+  ],
+  "independentReviews": {
+    "product": "Root read final resolver, executor and mcp-proxy diff; no blocking finding",
+    "uat": "docs/reviews/evidence/2026-12-12-three-track-remediation/uat-cross-review-followup.json",
+    "authoring": "docs/reviews/evidence/2026-12-12-three-track-remediation/authoring-forward-review/followup.json",
+    "handoff": "Product lane independently read total Plan and handoff; C0 image clarified"
+  },
+  "fingerprintManifest": {
+    "path": "docs/reviews/evidence/2026-12-12-three-track-remediation/source-manifest.json",
+    "sha256": "93fa756c18ba2af3be7935293564857b44ed80cd5063432a79bfbedcdd634d3f"
+  },
+  "unresolved": [
+    "Local per-source DDL/type/order/partition collector is not implemented; exact-target-structures remains BLOCKED",
+    "Three source physical structures unknown; text Serde and two native CREATE/key constraint reviews remain six materialization preconditions",
+    "Reviewed owned clone Compose and actual synthetic materialization/readback not executed",
+    "Four fixed read sources and six full-detail task qualifications NOT_VERIFIED",
+    "Seven private semantic deltas not applied or business-confirmed; real author/import/publish/consume acceptance NOT RUN",
+    "New image upgrade, Day-0, original 47+20, new SC and representative performance/fault/ACL/type runs NOT RUN",
+    "FE-07 contract boundary remains technical FAIL without user exception"
+  ],
+  "runtimeUat": "NOT RUN",
+  "imageBuiltOrUpgraded": false,
+  "customerConfigOrDataWritten": false,
+  "dockerLifecycleChanged": false,
+  "releaseGate": "FAIL",
+  "releaseExceptions": [],
+  "handoff": "docs/reviews/2026-12-12-three-track-remediation-handoff.md"
+}

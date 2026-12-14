@@ -1,0 +1,29 @@
+{
+  "recordedAt": "2026-12-13",
+  "projects": {
+    "lucy-h42-site-v2": {
+      "down": "exit 0 (all profiles)",
+      "volumesKept": [
+        "lucy-h42-site-v2_hdfs-data",
+        "lucy-h42-site-v2_metastore",
+        "lucy-h42-site-v2_fe-meta",
+        "lucy-h42-site-v2_be-data",
+        "lucy-h42-site-v2_mysql-data"
+      ],
+      "residualContainers": 0
+    },
+    "lucy-h42-candidate": {
+      "down": "exit 0",
+      "volumesKept": [
+        "lucy-h42-candidate_lucy-h42-candidate-data"
+      ],
+      "residualContainers": 0
+    }
+  },
+  "hostTuning": {
+    "vm.max_map_count": "restored to 262144 via privileged busybox sysctl -w; re-read confirmed 262144"
+  },
+  "demoUntouched": "project-lucy:demo 实例全程未停（用户 demo 健康）",
+  "customerVolumesUntouched": true,
+  "registry": " volumes preserved for后续复验；删除须显式 down -v 决策"
+}

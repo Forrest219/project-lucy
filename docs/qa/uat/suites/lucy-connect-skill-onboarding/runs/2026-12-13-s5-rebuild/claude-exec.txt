@@ -1,0 +1,5 @@
+**查询结果：East 区域的 amount 合计 = 300**
+
+- 来源：`lc_connect.main.orders`（连接 `lc_connect`，SQLite，语义源 `orders`）
+- 过滤口径：`orders.region = 'East'`（结构化过滤），且行权限注入了 1 条强制过滤（值已省略）；SQL 中最终条件为 `orders.region = 'East'`，聚合为 `SUM(orders.amount)`
+- 校验说明：数据截止期未校验（cutoff: not_checked）；该结果来自 Lucy 的 `answer_verifiability` 披露块，来源即上述单源，未做多源确认

@@ -20,11 +20,12 @@ function writeModule(dir, name, code) {
   writeFileSync(path.join(dir, name), code, "utf8");
 }
 
-test("SC-02 sidebarNavTos：导入 navigation.ts，含 topLevelEntry 的 /overview，共 27 个且无重复", async () => {
+test("SC-02 sidebarNavTos：导入 navigation.ts，含 topLevelEntry 的 /overview，共 28 个且无重复", async () => {
   const tos = await sidebarNavTos();
   assert.ok(tos.includes("/overview"), "topLevelEntry 的 /overview 必须在认领清单里");
   assert.ok(tos.includes("/admin/version"), "spa-return 中转 /admin/version 必须在认领清单里");
-  assert.equal(tos.length, 27, `navigation.ts 侧栏入口应为 27 个，实际 ${tos.length}`);
+  assert.ok(tos.includes("/metrics"), "指标页必须在认领清单里");
+  assert.equal(tos.length, 28, `navigation.ts 侧栏入口应为 28 个，实际 ${tos.length}`);
   assert.equal(new Set(tos).size, tos.length, "侧栏 to 不应重复");
 });
 
@@ -51,7 +52,7 @@ test("SC-01 写模块缺 id/act/cleanup → 装载失败", async () => {
 test("SC-02 缺一个侧栏 to 的认领 → 装载失败并列出缺口", async () => {
   const dir = tmpDir();
   try {
-    // 只认领 /overview，漏掉其余 26 个
+    // 只认领 /overview，漏掉其余 27 个
     writeModule(dir, "only-overview.mjs", "export default { id: 'overview', navTo: '/overview', ready: async () => {} };\n");
     await assert.rejects(() => loadPageModules({ pagesDir: dir }), /认领缺口.*\/admin\/version/s);
   } finally {

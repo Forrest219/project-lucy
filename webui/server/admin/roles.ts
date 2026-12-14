@@ -46,6 +46,7 @@ import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import { requireOwnerForOps } from "../auth/guard.js";
+import { yieldToEventLoop } from "./yield-slices.js";
 import {
   admitRowPolicyPreviewProof,
   createRowPolicyPreviewWindow,
@@ -288,7 +289,11 @@ async function resolveCatalogReuseForRolePatch(
 ): Promise<{ reuse: RoleCatalogReuse; toolOnly: boolean; reusedCommittedCatalog: boolean }> {
   const toolOnly = isToolOnlyRoleChange(before, after);
   if (strictBaseConfig) {
-    const { sourceMap, enabledTables } = await buildAdminPermissionContext(strictBaseConfig as never);
+    // REQ-0260 缺陷 B：复用启动预热（warmPreviewSourceMap）填好的 source map，
+    // 行级策略 PATCH 的 strictBaseConfig 分支不再全量重建（8,000 表冷盘 ~2.2s）。
+    const { sourceMap, enabledTables } = await buildAdminPermissionContext(strictBaseConfig as never, {
+      sourceMap: await loadSourceMapSnapshot()
+    });
     return { reuse: { sourceMap, enabledTables }, toolOnly, reusedCommittedCatalog: false };
   }
   const committed = toolOnly && !hasPendingDisplayWrite(["C"]) ? getVerifiedCommittedSourceMap() : null;
@@ -1211,7 +1216,9 @@ export async function migrateRoleToV2(
 
   if (selectors) {
     nextSelectors = [];
-    for (const selector of selectors) {
+    for (let selectorIndex = 0; selectorIndex < selectors.length; selectorIndex += 1) {
+      if (selectorIndex % 16 === 0 && selectorIndex > 0) await yieldToEventLoop();
+      const selector = selectors[selectorIndex];
       if (selector.row_access === "scoped") {
         // A template reference survives the v1→v2 migration unchanged: the
         // reference form is what is stored, the expansion happens in the runtime.
@@ -1320,27 +1327,36 @@ export interface RowPolicySaveDiagnostics {
  * 只重写本角色自己的内联列表；不触碰配置里的其它角色，也不对旧 YAML 做
  * 读时写回或批量迁移。无内联谓词列表的角色不产生诊断（响应字段保持可选）。
  */
-function normalizeInlineRowPolicyPredicatesOfRole(role: YamlRole): {
+async function normalizeInlineRowPolicyPredicatesOfRole(role: YamlRole): Promise<{
   role: YamlRole;
   diagnostics?: RowPolicySaveDiagnostics;
-} {
+}> {
   const selectors = role.allow?.tableSelectors;
   if (!selectors) return { role };
   let inputPredicateCount = 0;
   let normalizedPredicateCount = 0;
   let hasInline = false;
   let changed = false;
-  const nextSelectors = selectors.map((selector) => {
+  const nextSelectors: YamlTableSelector[] = [];
+  for (let selectorIndex = 0; selectorIndex < selectors.length; selectorIndex += 1) {
+    if (selectorIndex % 16 === 0 && selectorIndex > 0) await yieldToEventLoop();
+    const selector = selectors[selectorIndex];
     const rowPolicy = selector.row_policy;
-    if (!rowPolicy || !Array.isArray(rowPolicy.predicates)) return selector;
+    if (!rowPolicy || !Array.isArray(rowPolicy.predicates)) {
+      nextSelectors.push(selector);
+      continue;
+    }
     hasInline = true;
     inputPredicateCount += rowPolicy.predicates.length;
     const distinct = exactDistinctRowPolicyPredicates(rowPolicy.predicates);
     normalizedPredicateCount += distinct.length;
-    if (distinct.length === rowPolicy.predicates.length) return selector;
+    if (distinct.length === rowPolicy.predicates.length) {
+      nextSelectors.push(selector);
+      continue;
+    }
     changed = true;
-    return { ...selector, row_policy: { ...rowPolicy, predicates: distinct } };
-  });
+    nextSelectors.push({ ...selector, row_policy: { ...rowPolicy, predicates: distinct } });
+  }
   if (!hasInline) return { role };
   const diagnostics = {
     inputPredicateCount,
@@ -1452,7 +1468,7 @@ async function resolveRoleForWrite(
   // validated.value）消费同一份规范化候选，候选摘要在两侧天然一致；
   // 落盘的即是这份唯一结果。上限仍由最终约束入口（enforceFinalRowsLimits
   // 经 preview 编译）判定，去重只折叠逐字节相同的谓词。
-  const inlineNormalization = normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
+  const inlineNormalization = await normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
   migrated.value = inlineNormalization.role;
   const allow = migrated.value.allow;
   if (allow?.connections?.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) {
@@ -5027,7 +5043,15 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         });
       }
 
-      settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
+      // B4: rolled_back is proven not-committed; recovery_required is
+      // uncertain. Neither may be treated as a saved role.
+      settleRowPolicyProof?.(
+        writeResult.status === "rolled_back"
+          ? "confirmed_not_committed"
+          : writeResult.status === "committed"
+            ? "committed"
+            : "uncertain"
+      );
 
       const commitDoneAt = performance.now();
       recordCausalDiagnostic({

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "docs/specs/lucy-20261212-plain-detail-source-routing-spec.md",
+    "exitCode": 0
+  },
+  {
+    "file": "docs/plans/lucy-20261212-plain-detail-source-routing-plan.md",
+    "exitCode": 0
+  },
+  {
+    "file": "docs/specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md",
+    "exitCode": 0
+  },
+  {
+    "file": "docs/plans/lucy-20261212-partition-detail-authoring-compatibility-plan.md",
+    "exitCode": 0
+  },
+  {
+    "file": "docs/plans/lucy-20261212-partition-detail-three-track-remediation-plan.md",
+    "exitCode": 0
+  }
+]

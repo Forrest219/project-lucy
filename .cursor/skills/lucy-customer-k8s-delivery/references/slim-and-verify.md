@@ -21,7 +21,7 @@ Dockerfile 对仓库根 `COPY . .`。未收紧时 `docs/qa` UAT 证据单独约 
 - `docs/prompts` `docs/webui` `docs/licensing` `docs/uat` 及同类非运行时 docs
 - 另见仓库现行 `.dockerignore`：agent-chat、security-e2e、playwright 报告、`**/*.tsbuildinfo` 等
 
-改 dockerignore 后：**commit + push**，再 clean 重建；镜像 tag 的 shortSha 必须对上该提交。
+改 dockerignore 后按授权提交并重新锁定源码，推送与重建分别核实授权；镜像 tag 的 shortSha 必须对上该提交。
 
 ## 帮助白名单（抽检时逐项）
 
@@ -59,10 +59,10 @@ docker run --rm --platform linux/amd64 --entrypoint sh "$IMG" -c '
 
 ### 3. 制品身份
 
-- 包内 `image/image-identity.json` 的 `configId`／`platformManifestDigest`／`indexDigest` 与 `RELEASE_NOTES`、本地 `docker image inspect` Id 一致
+- 包内 `image/image-identity.json` 的 `configId`／`platformManifestDigest`／`indexDigest` 按各自类型对照归档和 BUILD-INFO，核实本地 Docker ID 对应其中的实际身份，不混用不同摘要
 - `platform` = `linux/amd64`
 - 流式校验：`tar -xOf <pkg> …/image/*.tar | shasum -a 256` == `image/image-tar.sha256`
-- 外层包与 Helm：本地 `sha256sum` == 旁路 `.sha256` == GitHub 资产字节数
+- 外层包与 Helm：本地 SHA256 与旁路及下载后重算值一致，另核对本地与 GitHub 资产字节数
 
 ### 4. 发布门禁
 

@@ -66,6 +66,7 @@
 | 业务 Wiki 目录 | `/wiki` |
 | 业务 Wiki 一篇文档 | `/wiki` 打开一篇文档 |
 | 业务 Skill | `/skills` |
+| 指标清单 | `/metrics` |
 | 发布工作台 | `/publish/workbench` |
 | 发布记录 | `/publish/history` |
 | 评测用例 | `/eval/cases` |

@@ -3,12 +3,12 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 503／504 历史故障与高水位可复用压力测试基准 Plan |
-| 文档类型 / 版本 | 实施 Plan／**v1.0** |
+| 文档类型 / 版本 | 实施 Plan／**v1.2** |
 | 日期 / 关联需求 | 2026-12-06／**REQ-0202** |
-| 配对 Spec | [`lucy-20261206-high-watermark-503-504-stress-suite-spec.md`](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)（v1.0） |
+| 配对 Spec | [`lucy-20261206-high-watermark-503-504-stress-suite-spec.md`](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)（v1.2） |
 | 测试台 | [`UAT-SUITE-HIGH-WATERMARK-503-504-STRESS`](../qa/uat/suites/high-watermark-503-504-stress/suite.md) |
-| 状态 | **S3｜套件实施已启动（2026-12-07 委托人授权隔离环境与夹具预检，Gate A 达标且批 2A 干净候选就绪后以同镜像运行 Tier 1–2）** |
-| 授权边界 | 仅编排每次更新后的隔离 Docker 压测执行顺序、资源档切换与 `runs/` 留档规范；**不修改任何产品运行代码与导航 IA** |
+| 状态 | S3｜v1.2（2026-12-14 文档复评）。HWS-02 补丁栈通过，07 可写单进程复测通过，未覆盖 split 写入。Tier 1 未全绿，整套 FAIL。 见[测试台](../qa/uat/INDEX.md)。本轮未重建或复跑。 |
+| 授权边界 | 仅编排按风险触发的隔离 Docker 压测执行顺序、资源档切换与 `runs/` 留档规范；**不修改任何产品运行代码与导航 IA** |
 
 ## 开工前置
 
@@ -18,7 +18,7 @@
 
 ## 目标
 
-为每次代码更新或镜像重建提供一条**可重复、分层短路、低折腾**的 503／504 高水位压测执行流水线：一次构建镜像，分时跑完 `Gate 0 → Tier 1（Day-0）→ Tier 2（4C/4Gi vs 4C/8Gi 并发与故障混压）→ Tier 3（target-10k 万表冷启与批量写）`，并将证据持久化到 `runs/` 以便跨版本纵向对比。
+以下步骤用于完整基准。日常按[联验规则](lucy-20261213-req0143-req0202-combined-uat-plan.md#增量验证与证据复用)选择受影响分项，共享同候选和已达标卷。完整跑次从 Gate 0 开始，Tier 1 未通过不得进入高压层。
 
 ## 实施步骤
 
@@ -37,7 +37,7 @@
 
 ## 首次推进至 S5（2026-12-07 核查与执行建议）
 
-### 当前进展
+### 2026-12-07 历史进展（现值见头部和测试台）
 
 - 开发台为 `S2`，Spec v1.0 已确权。`REQ-0202` 已纳入 0.40 核心波次 2 的规模闸。测试台为 `NOT RUN`，套件 `runs/` 仅有模板。[Spec](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) · [测试台](../qa/uat/INDEX.md) · [版本范围](../releases/v0.40.0-scope.md)
 - 批 1 的 Gate A 服务端排雷已有进展。`fix/control-plane-rss-watermark` 的 `rss-fix5`（`39c2db18`）在独立栈取得 21/21 次写入 `200`，循环峰值 522 MiB，零替换。证据来自控制面工作树的本地报告 `inbox/rss/20261207-gate-a-rerun-report.md`，批 2A 的干净集成候选、前台宽角色保存及 HWS-01 同窗证据仍待验证。首跑沿用批次草案的顺序，先完成既有 Gate A，再接批 2A，批 4 完成 HWS 全量。[批次草案](../roadmap/lucy-20261206-v040-s5-batch-plan.md)

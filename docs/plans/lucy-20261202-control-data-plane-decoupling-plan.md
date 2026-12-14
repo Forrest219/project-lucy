@@ -58,6 +58,7 @@
    - **前置（候选栈里程碑 M2）**：候选栈（测试开关启用分进程 WAL）在 `target-3m`、`2C/4Gi` 串行跑完 CDP-01 至 CDP-09（CDP-01 以 D171-01 修复后的重跑为准，现行 INDEX 的 BLOCKED 判定待复验替换），阻塞缺陷 D171-01～04（见 [需求池正文](../backlog/entries/REQ-0171-control-data-plane-decoupling.md#uat-缺陷登记2026-12-06先登记再修)）与跨条目内存根因（REQ-0172 WRC01 T5／T6、REQ-0173 Ops 提交窗）已修复并复验。M2 只作中间里程碑，不主张 S5。
    - **产品开关取代测试开关**：`LUCY_SPLIT_*_TEST` 收敛为产品运行模式；默认 demo compose 启用分进程 WAL；fresh 卷自动执行 `stage-access-wal`（D171-03），supervisor 熔断状态可自愈（D171-04）。
    - **保留卷升级**：`npm run demo:upgrade` 在保留卷上自动迁移到 WAL 并生成回退包，账号、ACL、audit 保留；回退后已吊销 Token 继续被拒绝（SC-07）。
+   - 0.45 Wave 4a 与 REQ-0143、[REQ-0266](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) 统一排期，切源前后分别留存授权配置与时延基线。专项复用证据不替代切源后的完整 SC-04。
    - **强制门禁顺序不变**：切换后完整重跑 SC-04，再按 171-F 退场 REQ-0143 旧保护，然后全量回归。
    - **终验**：在默认路径镜像上重跑 CDP-01 至 CDP-09（至少 Day-0 与 SC-04／07／08／09），跑次落盘后同步测试台、Spec、需求台、e2e-ledger 与作战进度板。看门狗阈值按 cgroup 资源档推导并写明依据，不以放宽阈值掩盖缺陷。
    - 不涉及 Helm／K8s；客户交付形态另行立项。

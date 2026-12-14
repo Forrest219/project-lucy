@@ -1,0 +1,701 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-12T04:14:10.114197+00:00",
+  "preparedAt": "2026-12-12T04:18:50.747379+00:00",
+  "kind": "current-authorized-management-single-source-synthesis-coverage-and-unapplied-review",
+  "counts": {
+    "targetSources": 7,
+    "managementGetSucceeded": 7,
+    "rawYamlCaptures": 7,
+    "responseCaptures": 7,
+    "captureReceipts": 7,
+    "privateMinimalReviewPlans": 7,
+    "physicalColumnsInCapturedSourceYaml": 110,
+    "distinctManifestPathsObserved": 3,
+    "fullAdministrativeConfigurationExports": 0,
+    "apiExplicitGrainObserved": 1,
+    "apiExplicitGrainNotObserved": 6,
+    "historicalBeforeMatchesEarlierMcpEffective": 7,
+    "managementApiEqualsEarlierMcpEffective": 1,
+    "candidateSourcesWithKnownPhysicalMaterial": 7,
+    "columnNamesAndOrderMatchPhysical": 7,
+    "candidateApplied": 0,
+    "businessOwnerConfirmed": 0,
+    "newRowCountDeclarations": 0,
+    "projectLintErrors": 0,
+    "projectLintWarnings": 6
+  },
+  "operationBoundary": {
+    "authentication": "existing-authorized-management-account-in-memory-only",
+    "managementDataReads": "seven-specific-source-GETs-only",
+    "maxConcurrency": 2,
+    "requestTimeoutSeconds": 15,
+    "businessRowsRequested": false,
+    "customerConfigurationOrDataWritten": false,
+    "scanTriggered": false,
+    "reindexTriggered": false,
+    "credentialsOrSessionPersisted": false,
+    "otherCatalogOrConnectionFilesReadFromCustomer": false,
+    "customerSourceToExternalAgent": false
+  },
+  "managementBuildCodeCrosscheck": {
+    "managementPreviouslyReportedGitCommit": "7ac49f8afc90381a61e4646ebb56d41ec56d22d1",
+    "localGitObjectAvailable": true,
+    "path": "webui/server/semantic-layer.ts",
+    "sha256": "d4d968f22f87fb6a9d752ca310e23d72425daae56dbf16d0d11da2bb4889e2ef",
+    "sanitizePath": "webui/server/semantic-overlay-sanitize.ts",
+    "sanitizeSha256": "f39bb1ec907ea5f40742938469eeba51de4eefc1cd6cae389029eb1ab3ef3541",
+    "grainPreservedFromManifestAndOverlayInPublishedBuildCode": true,
+    "overlayFieldsMergedByRawYaml": [
+      "grain",
+      "measures",
+      "segments"
+    ],
+    "manifestOnlyColumnKeysStrippedByRawYaml": [
+      "pk",
+      "nullable"
+    ],
+    "rawYamlCanEstablishFullOriginalFile": false,
+    "rawYamlAbsenceCanProveNoDiskExplicitGrain": false,
+    "managementAndEarlierMcpSameRuntimeArtifactEstablished": false
+  },
+  "coverageLimitations": [
+    "rawYaml 为单源 schema 表条目加部分 overlay 字段合成，不是原文件、整份 manifest 或完整管理配置导出",
+    "共享顶层、其他表、overlay 其他属性、原注释与格式、原文件哈希及 overlay 是否存在未覆盖",
+    "rawYaml 剥离 pk/nullable；model nullable 为该模型界面信息，不能代替实际 DDL；未据缺失 pk 断言无主键",
+    "六源 API 合成面未见显式 grain，旧 MCP effective 含全列 grain；显式用户定义与有效推导不能混同，底层来源机制仍未知",
+    "七份历史 Before 与早期 MCP effective 一致只证明投影对账，不能证明全原文件 Before 一致",
+    "七份最小 private review plan 均未应用，六份 grain 不具备直接覆盖依据，一份字段描述仍待业务口径确认",
+    "静态 project lint 仅覆盖本次合成 YAML，不证明完整工程规范、业务确认、正式发布或原身份消费"
+  ],
+  "skill": {
+    "revision": "20261212.2",
+    "path": ".cursor/skills/lucy-semantic-author/SKILL.md",
+    "sha256": "91c0713f862a4a1d998e03213cac4cfef064b9aa4bc53a1ccd324887d076f821",
+    "target": "0.42.x",
+    "runtimeCompatibility": "pending-verification",
+    "unknownGrainCanRemainOmittedWithWarning": true,
+    "rowCountIsNotPlainDetailPrerequisite": true
+  },
+  "physicalContext": {
+    "manifestPath": "inbox/20261212-h42-optimization-round2/prepared-v3/physical-manifest.json",
+    "manifestSha256": "f587cf2ce59c681d9bc7d4bbd83d0c34a4d3216cc3d776110b3d20e1e28edef0",
+    "supplementV3Path": "docs/reviews/evidence/2026-12-12-h42-round2-physical/physical-supplement-v3.json",
+    "supplementV3Sha256": "7541f8ae280dbd8f7fa3d5b79fcd1281524198d7eaeae72deca24d12181c86b8",
+    "allTargetKnownStructures": 15,
+    "allTargetUnknownStructures": 2,
+    "nativeDorisRangeCorrection": "Use v3 RANGE(dt), not old empty partitionKeys; this seven-source subset contains Hive sources only"
+  },
+  "projectLint": [
+    {
+      "connectionId": "hive-1",
+      "exitCode": 0,
+      "errorCount": 0,
+      "warningCount": 1,
+      "warningKind": "source-grain-not-supplied-not-a-plain-detail-blocker",
+      "privateReportSha256": "e2991b1e5bdd3f496050aec5966ab19a9ee83fee711ca112b213d0a45cc5fec3",
+      "reportTopLevelKeys": [
+        "businessConfirmed",
+        "coverage",
+        "errors",
+        "files",
+        "fullRetrievalVerified",
+        "mode",
+        "runtimeVerified",
+        "scope",
+        "status",
+        "warnings"
+      ],
+      "scope": "current-single-source-api-synthesis-not-full-files-not-business-approval"
+    },
+    {
+      "connectionId": "hive-jd",
+      "exitCode": 0,
+      "errorCount": 0,
+      "warningCount": 5,
+      "warningKind": "source-grain-not-supplied-not-a-plain-detail-blocker",
+      "privateReportSha256": "06949a04e23ba27379859a694dd811dbbdf26f3c73a64539e9d31258f8c7e6ee",
+      "reportTopLevelKeys": [
+        "businessConfirmed",
+        "coverage",
+        "errors",
+        "files",
+        "fullRetrievalVerified",
+        "mode",
+        "runtimeVerified",
+        "scope",
+        "status",
+        "warnings"
+      ],
+      "scope": "current-single-source-api-synthesis-not-full-files-not-business-approval"
+    }
+  ],
+  "sources": [
+    {
+      "tableCardId": "TBL-031",
+      "connectionId": "hive-1",
+      "schema": "ods",
+      "sourceName": "ods_ad_contract_daily_income",
+      "physicalTable": "ods.ods_ad_contract_daily_income",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-1/ods/ods_ad_contract_daily_income",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:09.084311+00:00",
+      "elapsedMs": 800,
+      "readOnly": true,
+      "responseSha256": "44a93c50ad8fde911b29293fb59ebc7271ad7b9c09d136923c17c5e8e09c0ce8",
+      "apiRawYamlSha256": "c1b324931035e7bd2e861747ff085209e510f4eabc494dd4ab7101648d7ddef5",
+      "apiRawYamlByteCount": 7801,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "descriptions",
+        "grain",
+        "joins",
+        "measures",
+        "name",
+        "segments",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-1/_schema/ods.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 35,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 35,
+      "rawYamlExplicitGrainPresent": true,
+      "modelExplicitGrainPresent": true,
+      "apiGrainFieldCount": 2,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 2,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:37.663Z",
+      "earlierMcpPrivateCaptureFileSha256": "9a49c76799d4f3b560dabc7158d73121fc2d888f846c6d38944d52292e9ffe95",
+      "earlierMcpEffectiveYamlSha256": "40c4c486c9449b3d869390a8c5f7508eb8c4edeebdbdb77e472d370d9ac6920a",
+      "earlierProjectionFileSha256": "40c4c486c9449b3d869390a8c5f7508eb8c4edeebdbdb77e472d370d9ac6920a",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "40c4c486c9449b3d869390a8c5f7508eb8c4edeebdbdb77e472d370d9ac6920a",
+      "historicalDraftSha256": "c0a8294a2ac85dc6d7d78a167032fa01486bddecc90130f83fe3213168baed7e",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": true,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [],
+      "oldCandidateChangedTopLevelKeys": [
+        "columns"
+      ],
+      "oldCandidateChangedLeafCount": 2,
+      "newPrivateReviewPlanSha256": "03778b1ca58ceb338601137f128d5493adf027de3064c2937c1f5b26af2058ac",
+      "candidateKind": "owner-unconfirmed-description-leaf-edit",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "text",
+      "physicalPartitionKeys": [
+        "stat_date"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    },
+    {
+      "tableCardId": "TBL-003",
+      "connectionId": "hive-1",
+      "schema": "rpt",
+      "sourceName": "rpt_feed_ad_video_stock",
+      "physicalTable": "rpt.rpt_feed_ad_video_stock",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-1/rpt/rpt_feed_ad_video_stock",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:09.222267+00:00",
+      "elapsedMs": 938,
+      "readOnly": true,
+      "responseSha256": "d0d214147d34b4cd6f4316007a15a82497b83ca420eb6fd05fa31dcf2e0b98e3",
+      "apiRawYamlSha256": "964503a9059ed1256aba253ad18c0b06a8a94100713b8ef064227360531ff6b5",
+      "apiRawYamlByteCount": 648,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "name",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-1/_schema/rpt.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 16,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 16,
+      "rawYamlExplicitGrainPresent": false,
+      "modelExplicitGrainPresent": false,
+      "apiGrainFieldCount": null,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 16,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:48.693Z",
+      "earlierMcpPrivateCaptureFileSha256": "2d2dd82a8146fad4ab3df4ab6cf0d525cf19868b7f2a5076daaf0c6fe367f9e2",
+      "earlierMcpEffectiveYamlSha256": "54b8de0d86e7b37c80c002281109086dd8bebf675506642162a33715fcfce3cd",
+      "earlierProjectionFileSha256": "54b8de0d86e7b37c80c002281109086dd8bebf675506642162a33715fcfce3cd",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "54b8de0d86e7b37c80c002281109086dd8bebf675506642162a33715fcfce3cd",
+      "historicalDraftSha256": "b0dbc289fa5c8be6c5ead2427c42025db6edf7f2ab39abb2eefb27aa7e757919",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": false,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [
+        "grain",
+        "joins",
+        "measures"
+      ],
+      "oldCandidateChangedTopLevelKeys": [
+        "grain"
+      ],
+      "oldCandidateChangedLeafCount": 1,
+      "newPrivateReviewPlanSha256": "1d4eb3075e2933b3d52130bf2012f0924003724951638642dafcc11cf09c7d6a",
+      "candidateKind": "owner-unconfirmed-grain-proposal-not-original-field-replacement",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "orc",
+      "physicalPartitionKeys": [
+        "stat_date"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    },
+    {
+      "tableCardId": "TBL-026",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "sourceName": "app_ad_feed_ad_word_cloud_i_d",
+      "physicalTable": "app.app_ad_feed_ad_word_cloud_i_d",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-jd/app/app_ad_feed_ad_word_cloud_i_d",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:09.394339+00:00",
+      "elapsedMs": 309,
+      "readOnly": true,
+      "responseSha256": "42ad3ab42f84b4bcad621069d66427e1081342aaeae2f53157ea7deb4a89d5f3",
+      "apiRawYamlSha256": "44a165a6a30abbe87513e2857b1a79b05c2615add2e1c9aaa8244c0e8784676f",
+      "apiRawYamlByteCount": 558,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "descriptions",
+        "name",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-jd/_schema/app.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 8,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 8,
+      "rawYamlExplicitGrainPresent": false,
+      "modelExplicitGrainPresent": false,
+      "apiGrainFieldCount": null,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 8,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:48.693Z",
+      "earlierMcpPrivateCaptureFileSha256": "344791b43bc7d30c672fd453c8f8acc3078c7e341231e61a48ce2114d3673fe7",
+      "earlierMcpEffectiveYamlSha256": "639b9cff0212f0493962ce74888832fd7996b35e69d44057a7758c18d83b283a",
+      "earlierProjectionFileSha256": "639b9cff0212f0493962ce74888832fd7996b35e69d44057a7758c18d83b283a",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "639b9cff0212f0493962ce74888832fd7996b35e69d44057a7758c18d83b283a",
+      "historicalDraftSha256": "7182e0756663d911e809a4a5d0a8bc943c08c48ebe518cd8f83803d2f0de3c54",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": false,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [
+        "grain",
+        "joins",
+        "measures"
+      ],
+      "oldCandidateChangedTopLevelKeys": [
+        "grain"
+      ],
+      "oldCandidateChangedLeafCount": 1,
+      "newPrivateReviewPlanSha256": "3a86f175cd2ba85e7e4db5f76669cc2caa954d681a51198a61b1540ccf0b1f32",
+      "candidateKind": "owner-unconfirmed-grain-proposal-not-original-field-replacement",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "orc",
+      "physicalPartitionKeys": [
+        "dt"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    },
+    {
+      "tableCardId": "TBL-002",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "sourceName": "app_ad_inner_page_stock_i_d",
+      "physicalTable": "app.app_ad_inner_page_stock_i_d",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-jd/app/app_ad_inner_page_stock_i_d",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:09.598543+00:00",
+      "elapsedMs": 376,
+      "readOnly": true,
+      "responseSha256": "47f935adbb3c5425c422d30f638f6b1779189e9e1951ab4ea5c426fddd7f76c6",
+      "apiRawYamlSha256": "6a633c1c0dbd5be0b387397e5cdf7a313e6e992979a91f9bfe60738fb23aee7a",
+      "apiRawYamlByteCount": 837,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "descriptions",
+        "name",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-jd/_schema/app.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 16,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 16,
+      "rawYamlExplicitGrainPresent": false,
+      "modelExplicitGrainPresent": false,
+      "apiGrainFieldCount": null,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 16,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:48.693Z",
+      "earlierMcpPrivateCaptureFileSha256": "44ae12bb8fc28d7695a58b5fdc288aeb2bb57d0a0dc238d8de9f0b23e92da75c",
+      "earlierMcpEffectiveYamlSha256": "df7de944156b80cf30417d46a070ab511577fff82d6361367696f42a535238bf",
+      "earlierProjectionFileSha256": "df7de944156b80cf30417d46a070ab511577fff82d6361367696f42a535238bf",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "df7de944156b80cf30417d46a070ab511577fff82d6361367696f42a535238bf",
+      "historicalDraftSha256": "d338c194b7d92dfdadd42a9fa2d000aee98932813057c2746a0761d7245f2b16",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": false,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [
+        "grain",
+        "joins",
+        "measures"
+      ],
+      "oldCandidateChangedTopLevelKeys": [
+        "grain"
+      ],
+      "oldCandidateChangedLeafCount": 1,
+      "newPrivateReviewPlanSha256": "af87850dc6872e7208f7b12756f832b391249d8f5fb2cb9b86ec9c843f256238",
+      "candidateKind": "owner-unconfirmed-grain-proposal-not-original-field-replacement",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "orc",
+      "physicalPartitionKeys": [
+        "dt"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    },
+    {
+      "tableCardId": "TBL-139",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "sourceName": "app_user_tail_behavior_i_d",
+      "physicalTable": "app.app_user_tail_behavior_i_d",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-jd/app/app_user_tail_behavior_i_d",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:09.770041+00:00",
+      "elapsedMs": 375,
+      "readOnly": true,
+      "responseSha256": "1493b3157e8cd711f09aff16bc613e9fc726a5a6d3d2beb362b7baf8a1d24ba9",
+      "apiRawYamlSha256": "f5da304d23e0f07d2a6aeda975d254c0cf405785d55b4f703f458dcf7d503f65",
+      "apiRawYamlByteCount": 4022,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "descriptions",
+        "name",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-jd/_schema/app.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 15,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 15,
+      "rawYamlExplicitGrainPresent": false,
+      "modelExplicitGrainPresent": false,
+      "apiGrainFieldCount": null,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 15,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:30.391Z",
+      "earlierMcpPrivateCaptureFileSha256": "d0eadf27c84fb5b189ed5b7cd6b0b6bc0cbcd14024f0bfd784740306384ca796",
+      "earlierMcpEffectiveYamlSha256": "ddac1e062ba238032a4810549cf480976dd54b8ef620d3295ebb3685128d7070",
+      "earlierProjectionFileSha256": "ddac1e062ba238032a4810549cf480976dd54b8ef620d3295ebb3685128d7070",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "ddac1e062ba238032a4810549cf480976dd54b8ef620d3295ebb3685128d7070",
+      "historicalDraftSha256": "82be8afca41779ed87f4430c7c8beb7c84f3e9aaffb5af1118fa891cf0530dac",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": false,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [
+        "grain",
+        "joins",
+        "measures"
+      ],
+      "oldCandidateChangedTopLevelKeys": [
+        "grain"
+      ],
+      "oldCandidateChangedLeafCount": 1,
+      "newPrivateReviewPlanSha256": "d0c039f9323bf989bc982f5e60ccecb6f4c9021c51e210bc86236be121f5d5c3",
+      "candidateKind": "owner-unconfirmed-grain-proposal-not-original-field-replacement",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "orc",
+      "physicalPartitionKeys": [
+        "dt"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    },
+    {
+      "tableCardId": "TBL-001",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "sourceName": "app_user_tail_dau_new_i_d",
+      "physicalTable": "app.app_user_tail_dau_new_i_d",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-jd/app/app_user_tail_dau_new_i_d",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:09.944752+00:00",
+      "elapsedMs": 346,
+      "readOnly": true,
+      "responseSha256": "47ddcfd7c9c8f9cf2da47b5d4e1342775fa8df1f9fe6c2f47f194ccb3f012f9d",
+      "apiRawYamlSha256": "1c13d9ddc6ac29c100832812355f680ed4c2ca19affe7211d92886de431faea2",
+      "apiRawYamlByteCount": 1922,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "descriptions",
+        "name",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-jd/_schema/app.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 9,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 9,
+      "rawYamlExplicitGrainPresent": false,
+      "modelExplicitGrainPresent": false,
+      "apiGrainFieldCount": null,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 9,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:25.025Z",
+      "earlierMcpPrivateCaptureFileSha256": "da2fb948ced08954f31b4e824dce912eada0da28e954b223ebcd847d16793a6b",
+      "earlierMcpEffectiveYamlSha256": "709b2b64eed450ac2187804e169fd579232f6b538c9e2653a32a07e20f065721",
+      "earlierProjectionFileSha256": "709b2b64eed450ac2187804e169fd579232f6b538c9e2653a32a07e20f065721",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "709b2b64eed450ac2187804e169fd579232f6b538c9e2653a32a07e20f065721",
+      "historicalDraftSha256": "1c0e40f7b6e84a6da8bdbdd6a32280aa1631e513dc8d0a15218ab6eb5b334472",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": false,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [
+        "grain",
+        "joins",
+        "measures"
+      ],
+      "oldCandidateChangedTopLevelKeys": [
+        "grain"
+      ],
+      "oldCandidateChangedLeafCount": 1,
+      "newPrivateReviewPlanSha256": "7053f9621234a61a7ed2e4f6d7d8b409cec72d38a111e856f9002987cb7dee1c",
+      "candidateKind": "owner-unconfirmed-grain-proposal-not-original-field-replacement",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "orc",
+      "physicalPartitionKeys": [
+        "dt"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    },
+    {
+      "tableCardId": "TBL-140",
+      "connectionId": "hive-jd",
+      "schema": "app",
+      "sourceName": "app_user_tail_retain_i_d",
+      "physicalTable": "app.app_user_tail_retain_i_d",
+      "method": "GET",
+      "endpoint": "/api/sources/hive-jd/app/app_user_tail_retain_i_d",
+      "httpStatus": 200,
+      "readAt": "2026-12-12T04:14:10.113918+00:00",
+      "elapsedMs": 344,
+      "readOnly": true,
+      "responseSha256": "84a7603d89cde7642c2bdad9717274f77e2ce7f986ce0097634c34c0f4cce522",
+      "apiRawYamlSha256": "2b76badc7d9564e641b5d1b000b5feb0fbb5a2dad8333039fd68dd337a756e07",
+      "apiRawYamlByteCount": 3097,
+      "apiDataKeys": [
+        "completion",
+        "model",
+        "rawYaml"
+      ],
+      "apiYamlTopLevelKeys": [
+        "columns",
+        "descriptions",
+        "name",
+        "table"
+      ],
+      "observedManifestFilePath": "semantic-layer/hive-jd/_schema/app.yaml",
+      "fullAdministrativeConfigurationExport": false,
+      "columnCount": 11,
+      "rawYamlManifestOnlyColumnKeysOmittedByContract": [
+        "pk",
+        "nullable"
+      ],
+      "modelNullablePresentColumnCount": 11,
+      "rawYamlExplicitGrainPresent": false,
+      "modelExplicitGrainPresent": false,
+      "apiGrainFieldCount": null,
+      "explicitGrainOnDisk": "unknown",
+      "earlierMcpEffectiveGrainPresent": true,
+      "earlierMcpEffectiveGrainFieldCount": 11,
+      "effectiveGrainDerivationMechanism": "unknown",
+      "earlierMcpObservedAt": "2026-12-12T02:46:30.391Z",
+      "earlierMcpPrivateCaptureFileSha256": "8da854aaa15e2a67879c27a81cff11e9893db1b5a841fb2dfa36e50007cd9552",
+      "earlierMcpEffectiveYamlSha256": "588839ad6d52ac85708fdae5e9fc57da6afd06cc5d6f146042f59616a786ae2a",
+      "earlierProjectionFileSha256": "588839ad6d52ac85708fdae5e9fc57da6afd06cc5d6f146042f59616a786ae2a",
+      "earlierMcpEffectiveEqualsProjection": true,
+      "historicalBeforeSha256": "588839ad6d52ac85708fdae5e9fc57da6afd06cc5d6f146042f59616a786ae2a",
+      "historicalDraftSha256": "6786ee64cb615a13a8972b41eb9061605f78729e7b6997e0c7977e5f39468f15",
+      "historicalBeforeEqualsEarlierMcpEffective": true,
+      "apiYamlEqualsEarlierMcpEffective": false,
+      "apiVersusEarlierEffectiveChangedTopLevelKeys": [
+        "grain",
+        "joins",
+        "measures"
+      ],
+      "oldCandidateChangedTopLevelKeys": [
+        "grain"
+      ],
+      "oldCandidateChangedLeafCount": 1,
+      "newPrivateReviewPlanSha256": "1a940ff00d59382bd1a01b9a6067e0a851bb3f52e3abfa06ba2b2f3eb8f07c22",
+      "candidateKind": "owner-unconfirmed-grain-proposal-not-original-field-replacement",
+      "applyAllowed": false,
+      "candidateApplied": false,
+      "businessOwnerConfirmed": false,
+      "physicalMaterialStatus": "verified",
+      "physicalEvidenceScope": "current-remote-readonly-structure",
+      "physicalFormat": "orc",
+      "physicalPartitionKeys": [
+        "dt",
+        "retain_days"
+      ],
+      "physicalColumnNamesAndOrderMatch": true,
+      "physicalNullabilityAndPrimaryKeyNotInferredFromRawYaml": true,
+      "publicationReadback": "NOT RUN",
+      "sameIdentityRuntimeConsumption": "NOT RUN",
+      "businessFollowups": [
+        "业务 Owner 确认 grain / 单位 / 可加性及状态说明",
+        "原文件精确片段与哈希复核",
+        "获授权后的正式发布读回及原身份消费"
+      ]
+    }
+  ],
+  "releaseInterpretation": {
+    "runtimeUat": "NOT RUN",
+    "newImageFullRegression": "NOT RUN",
+    "candidateApplied": false,
+    "releaseGateUnchanged": true
+  }
+}

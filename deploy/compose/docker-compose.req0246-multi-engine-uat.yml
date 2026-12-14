@@ -171,7 +171,10 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - lucy-req0246-data:/data/lucy
-      - ../../scripts/uat/req0246-multi-engine/project-template:/opt/req0246/project-template:ro
+      - ../../scripts/uat/req0246-multi-engine/project-template/config:/opt/req0246/project-template/config:ro
+      - ../../scripts/uat/req0246-multi-engine/project-template/semantic-layer:/opt/req0246/project-template/semantic-layer:ro
+      - ../../scripts/uat/req0246-multi-engine/project-template/webui:/opt/req0246/project-template/webui:ro
+      - ../../scripts/uat/req0246-multi-engine/connections.fixture.yaml:/opt/req0246/project-template/ktx.yaml:ro
     secrets:
       - webui_bootstrap_token
     depends_on:

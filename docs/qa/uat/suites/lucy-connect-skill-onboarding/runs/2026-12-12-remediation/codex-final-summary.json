@@ -1,0 +1,37 @@
+{
+  "rows": [
+    {
+      "name": "codex-022-final",
+      "durationMs": 23152,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "codex-022-disabled-outside-discovery",
+      "durationMs": 23515,
+      "exitCode": 0,
+      "pass": true,
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "queryRows": [
+        [
+          [
+            300
+          ]
+        ]
+      ]
+    }
+  ],
+  "state": "/private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-remediation-m6iF8a/state-codex",
+  "namespace": "/private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-remediation-m6iF8a/native-codex",
+  "naturalLanguageInstallation": "not covered by CLI installer harness"
+}

@@ -1,0 +1,68 @@
+=== before revoke ===
+{
+ "name": "a/revoked",
+ "init": 200,
+ "tools": 200,
+ "toolNames": [
+  "connection_list",
+  "lucy_catalog",
+  "lucy_read_source",
+  "lucy_query",
+  "lucy_explain_query",
+  "lucy_begin_question",
+  "lucy_continue_question"
+ ],
+ "query": 200,
+ "rows": [
+  [
+   "East",
+   300
+  ]
+ ],
+ "headers": [
+  "region",
+  "amount_sum"
+ ],
+ "isError": null,
+ "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lc_connect\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"lc_connect.main.orders\"}],\"caliber\":{\"measures\":[\"orders.amount_sum\"],\"dimensions\":[\"orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"sy"
+}
+=== after revoke ===
+{
+ "name": "a/revoked",
+ "init": 401,
+ "tools": 401,
+ "toolNames": [],
+ "query": 401,
+ "rows": null,
+ "headers": null,
+ "isError": null,
+ "text": null
+}
+=== restored ===
+{
+ "name": "a/revoked",
+ "init": 200,
+ "tools": 200,
+ "toolNames": [
+  "connection_list",
+  "lucy_catalog",
+  "lucy_read_source",
+  "lucy_query",
+  "lucy_explain_query",
+  "lucy_begin_question",
+  "lucy_continue_question"
+ ],
+ "query": 200,
+ "rows": [
+  [
+   "East",
+   300
+  ]
+ ],
+ "headers": [
+  "region",
+  "amount_sum"
+ ],
+ "isError": null,
+ "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lc_connect\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"lc_connect.main.orders\"}],\"caliber\":{\"measures\":[\"orders.amount_sum\"],\"dimensions\":[\"orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"sy"
+}

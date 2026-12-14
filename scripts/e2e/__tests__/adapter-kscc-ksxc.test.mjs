@@ -65,6 +65,12 @@ test("ksxc prepare/buildInvocation keep token out of argv and files", () => {
     secrets: ["secret-token"]
   });
   assert.ok(!invocation.args.some((arg) => arg.includes("secret-token")));
+  // ksxc 1.10.1: isolate the operator's global MCP config, bind the per-run
+  // endpoint explicitly, and allow the non-interactive MCP tool call to run.
+  assert.ok(invocation.args.includes("--ignore-user-config"));
+  assert.ok(invocation.args.includes("--dangerously-bypass-approvals-and-sandbox"));
+  assert.ok(invocation.args.includes('mcp_servers.lucy.url="http://127.0.0.1:57881/mcp"'));
+  assert.ok(invocation.args.includes('mcp_servers.lucy.bearer_token_env_var="LUCY_E2E_TOKEN"'));
 });
 
 test("kscc/ksxc parseResult extract the final answer", () => {

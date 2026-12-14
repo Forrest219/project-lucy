@@ -3,6 +3,7 @@
 ```markdown
 ---
 visibility: private
+allowed_roles: [] # 仅新候选默认值；既有对象保留原 ACL，确认后采用
 sl_refs:
   - <connectionId>/<schema>/<source>
 ---

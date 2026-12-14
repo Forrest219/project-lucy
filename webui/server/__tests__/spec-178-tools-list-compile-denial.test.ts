@@ -162,6 +162,7 @@ afterEach(async () => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+  // Audit finalization can finish after the HTTP response closes.
   await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
@@ -464,7 +465,7 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     expect(row?.role_ids == null).toBe(true);
   });
 
-  it("T1.6 ghost role / disabled Agent existing 403s still pass", async () => {
+  it("T1.6a ghost role still returns 403", async () => {
     // Ghost: declared role missing from YAML → admission layer denies.
     await writeFixture({
       usersBlock: `  - id: spec_178_ghost_agent
@@ -483,8 +484,9 @@ describe("Spec 178 / T1 — tools/list compile denial", () => {
     expect(ghostRes.body.error?.code).toBe(-32003);
     expect(ghostRes.body.error?.message).toMatch(/[一-龥]/);
     expect(ghostRes.body.error).toMatchObject({ data: { reason: "role_resolution_failed", feedback: { category: "governance" } } });
+  });
 
-    // Disabled Agent → admission layer denies.
+  it("T1.6b disabled Agent still returns 403", async () => {
     await writeFixture({
       usersBlock: `  - id: spec_178_disabled_agent
     name: Spec 178 Disabled Agent

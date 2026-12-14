@@ -294,41 +294,42 @@ export function Monitor() {
         title="趋势监控"
         description="监控评测通过率、失败集中度与质量漂移趋势。"
         actions={
-          <>
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-fg-muted">评测域</span>
-              <select className="pl-input" value={activeDomain} onChange={(e) => setDomain(e.target.value)} aria-label="评测域">
-                {domains.map((d) => (
-                  <option key={d.domain} value={d.domain} className="notranslate" translate="no">
-                    {d.domain}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="pl-segmented-control" role="tablist" aria-label="时间窗口">
-              {[7, 30, 90].map((value) => (
-                <button
-                  aria-selected={days === value}
-                  className={days === value ? "pl-segmented-control-item pl-segmented-control-item--active" : "pl-segmented-control-item"}
-                  key={value}
-                  onClick={() => setDays(value)}
-                  role="tab"
-                  type="button"
-                >
-                  {value}d
-                </button>
-              ))}
-            </div>
-            <button
-              className="pl-btn pl-btn--secondary"
-              onClick={() => void qc.invalidateQueries({ queryKey: ["eval", "monitor"] })}
-              type="button"
-            >
-              刷新
-            </button>
-          </>
+          <button
+            className="pl-btn pl-btn--secondary"
+            onClick={() => void qc.invalidateQueries({ queryKey: ["eval", "monitor"] })}
+            type="button"
+          >
+            刷新
+          </button>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="趋势筛选">
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-fg-muted">评测域</span>
+          <select className="pl-input" value={activeDomain} onChange={(e) => setDomain(e.target.value)} aria-label="评测域">
+            {domains.map((d) => (
+              <option key={d.domain} value={d.domain} className="notranslate" translate="no">
+                {d.domain}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="pl-segmented-control" role="tablist" aria-label="时间窗口">
+          {[7, 30, 90].map((value) => (
+            <button
+              aria-selected={days === value}
+              className={days === value ? "pl-segmented-control-item pl-segmented-control-item--active" : "pl-segmented-control-item"}
+              key={value}
+              onClick={() => setDays(value)}
+              role="tab"
+              type="button"
+            >
+              {value}d
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="pl-metric-grid">
         <MetricCard

@@ -2,61 +2,76 @@
 <!--
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | Lucy 产品官网首页草稿（Homepage Draft） |
+| 文档名称 | Lucy 产品官网主页（Client Demo & Positioning Homepage） |
 | 文档类型 | Design |
-| 版本 | v0.1-draft |
-| 撰写日期 | 2026-12-11 |
-| 撰写人 | 外部草稿入库（原 Desktop/lucy-homepage-draft.html） |
+| 版本 | v1.0 |
+| 撰写日期 | 2026-12-12（基于 2026-12-11 v0.1-draft 全面重构升级） |
+| 撰写人 | Gemini |
 | 委托人 | zhangxingchen |
-| 基于材料 | docs/governance/vision.md；docs/governance/database-support-matrix.md；docs/design/design-agent-live-report.md |
-| 适用范围 | 对外产品首页／定位页视觉与文案草稿；≠ Help Center；≠ 可上线承诺；≠ 运行时代码 |
+| 基于材料 | docs/governance/vision.md (v1.7)；docs/governance/database-support-matrix.md；docs/releases/v0.42.0-scope.md；docs/releases/v0.43.0-scope.md；docs/releases/v0.45.0-scope.md；UI/风格基准参考 https://www.kaelio.com/ |
+| 适用范围 | 面向客户与潜在客户演示介绍的 Lucy 对外产品主页（单文件自包含 HTML）；严格区分已落地基线（v0.25–v0.41.1）、在途主线（v0.42）与规划路线（v0.43–v0.50+），不含未验证能力过度承诺 |
 | 输出位置 | docs/design/lucy-20261211-homepage-draft.html |
-| 已知口径风险 | Live Report／Publish Gate／Report Worker 仍属设计基线（design-agent-live-report.md），首页按「已交付」叙述会过度承诺；Athena 对外不得写「支持」（矩阵为 experimental）；Hive 为 planned 非 UI 已开放 |
 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lucy — 面向中小企业的 Data Agent 上下文编译器与受治理 MCP 运行时</title>
+  <title>Lucy — 模型无关的企业数据语义契约层 × 受治理 Agent 数据运行时</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --color-cream: #faf9f6;
-      --color-cream-deep: #f3f1ec;
-      --color-features-bg: #f9f7f4;
-      --color-stone-50: #fafaf9;
-      --color-stone-100: #f5f5f4;
-      --color-stone-200: #e7e5e4;
-      --color-stone-300: #d6d3d1;
-      --color-white: #ffffff;
+      /* Kaelio-inspired editorial cream & deep teal-slate system */
+      --bg-cream: #faf9f6;
+      --bg-cream-deep: #f3f1ec;
+      --bg-warm: #f9f7f4;
+      --bg-stone-50: #fafaf9;
+      --bg-stone-100: #f4f3ef;
+      --bg-white: #ffffff;
 
-      --color-night-50: #1b3139;
-      --color-night-100: #1e3340;
-      --color-night-200: #2d3e45;
-      --color-night-300: #3d4f56;
-      --color-night-400: #5a6f77;
-      --color-night-500: #8a8580;
-      --color-night-deep: #0f1f25;
+      --border-light: #e7e5e4;
+      --border-mid: #d6d3d1;
+      --border-dark: rgba(255, 255, 255, 0.11);
 
-      --color-blue-600: #155dfc;
-      --color-blue-700: #1447e6;
-      --color-cyan-200: #a2f4fd;
-      --color-cyan-300: #53eafd;
+      --night-deep: #0f1f25;
+      --night-900: #152830;
+      --night-800: #1b3139;
+      --night-700: #223b45;
+      --night-600: #2d4650;
+      --night-500: #465d67;
+      --night-400: #637780;
+      --night-300: #8a99a0;
 
-      --color-emerald-50: #ecfdf5;
-      --color-emerald-200: #a4f4cf;
-      --color-emerald-400: #00d294;
-      --color-emerald-600: #009767;
-      --color-emerald-800: #005f46;
-      --color-emerald-900: #004e3b;
+      --blue-600: #155dfc;
+      --blue-700: #1447e6;
+      --blue-50: #eff6ff;
+      --blue-200: #bfdbfe;
 
-      --color-rose-50: #fff1f2;
-      --color-rose-200: #ffccd3;
-      --color-rose-600: #e70044;
-      --color-rose-700: #c20039;
-      --color-rose-900: #8b0836;
+      --cyan-200: #a2f4fd;
+      --cyan-300: #53eafd;
+
+      --emerald-50: #ecfdf5;
+      --emerald-100: #d1fae5;
+      --emerald-200: #a4f4cf;
+      --emerald-400: #00d294;
+      --emerald-600: #009767;
+      --emerald-800: #005f46;
+      --emerald-900: #004e3b;
+
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --amber-700: #b45309;
+
+      --rose-50: #fff1f2;
+      --rose-200: #ffccd3;
+      --rose-600: #e70044;
+      --rose-700: #c20039;
+      --rose-900: #8b0836;
+
+      --violet-50: #f5f3ff;
+      --violet-200: #ddd6fe;
+      --violet-700: #6d28d9;
 
       --brand: #ff5a3d;
       --brand-soft: #fff0ec;
@@ -69,8 +84,9 @@
       --radius-md: 12px;
       --radius-lg: 16px;
       --radius-xl: 20px;
-      --shadow-card: 0 1px 2px rgba(27, 49, 57, 0.04), 0 8px 24px -12px rgba(27, 49, 57, 0.08);
-      --shadow-float: 0 16px 48px -16px rgba(15, 31, 37, 0.16), 0 2px 6px rgba(15, 31, 37, 0.04);
+      --shadow-xs: 0 1px 2px rgba(15, 31, 37, 0.04);
+      --shadow-card: 0 1px 2px rgba(15, 31, 37, 0.04), 0 10px 28px -14px rgba(15, 31, 37, 0.09);
+      --shadow-float: 0 20px 56px -18px rgba(15, 31, 37, 0.16), 0 2px 8px rgba(15, 31, 37, 0.04);
     }
 
     *, *::before, *::after {
@@ -86,9 +102,9 @@
 
     body {
       font-family: var(--font-body);
-      background-color: var(--color-cream);
-      color: var(--color-night-50);
-      line-height: 1.6;
+      background-color: var(--bg-cream);
+      color: var(--night-800);
+      line-height: 1.62;
       overflow-x: hidden;
     }
 
@@ -113,23 +129,67 @@
       font-family: var(--font-mono);
     }
 
+    /* Top Announcement Strip (Kaelio-style) */
+    .top-banner {
+      background: var(--night-deep);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .top-banner-inner {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px 0;
+      text-align: center;
+      flex-wrap: wrap;
+    }
+
+    .banner-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(0, 210, 148, 0.16);
+      color: var(--emerald-400);
+      border: 1px solid rgba(0, 210, 148, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    .top-banner a {
+      color: var(--cyan-200);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.15s ease;
+    }
+
+    .top-banner a:hover {
+      color: #fff;
+    }
+
     /* Navigation */
     .navbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(250, 249, 246, 0.86);
+      z-index: 60;
+      background: rgba(250, 249, 246, 0.88);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--color-stone-200);
+      border-bottom: 1px solid var(--border-light);
     }
 
     .nav-inner {
-      height: 68px;
+      height: 66px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
+      gap: 20px;
     }
 
     .brand {
@@ -139,7 +199,8 @@
       font-family: var(--font-display);
       font-weight: 700;
       font-size: 20px;
-      color: var(--color-night-50);
+      color: var(--night-800);
+      letter-spacing: -0.02em;
     }
 
     .brand-mark {
@@ -156,23 +217,38 @@
       box-shadow: 0 4px 12px rgba(255, 90, 61, 0.28);
     }
 
+    .brand-version {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--night-400);
+      background: var(--bg-cream-deep);
+      border: 1px solid var(--border-light);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 24px;
       font-size: 14px;
       font-weight: 500;
-      color: var(--color-night-300);
+      color: var(--night-500);
+    }
+
+    .nav-links a {
+      transition: color 0.15s ease;
     }
 
     .nav-links a:hover {
-      color: var(--color-night-50);
+      color: var(--night-800);
     }
 
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     /* Buttons */
@@ -180,7 +256,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       font-size: 14px;
       font-weight: 600;
       padding: 10px 18px;
@@ -192,25 +268,25 @@
     }
 
     .btn-primary {
-      background: var(--color-blue-600);
+      background: var(--blue-600);
       color: #fff;
-      box-shadow: 0 2px 10px rgba(21, 93, 252, 0.25);
+      box-shadow: 0 2px 10px rgba(21, 93, 252, 0.24);
     }
 
     .btn-primary:hover {
-      background: var(--color-blue-700);
+      background: var(--blue-700);
       transform: translateY(-1px);
     }
 
     .btn-secondary {
-      background: #fff;
-      color: var(--color-night-50);
-      border-color: var(--color-stone-300);
+      background: var(--bg-white);
+      color: var(--night-800);
+      border-color: var(--border-mid);
     }
 
     .btn-secondary:hover {
-      border-color: var(--color-night-400);
-      background: var(--color-stone-50);
+      border-color: var(--night-400);
+      background: var(--bg-stone-50);
     }
 
     .btn-ghost-dark {
@@ -220,21 +296,59 @@
     }
 
     .btn-ghost-dark:hover {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-shipped {
+      background: var(--emerald-50);
+      color: var(--emerald-800);
+      border: 1px solid var(--emerald-200);
+    }
+
+    .badge-inprogress {
+      background: var(--blue-50);
+      color: var(--blue-700);
+      border: 1px solid var(--blue-200);
+    }
+
+    .badge-next {
+      background: var(--amber-50);
+      color: var(--amber-700);
+      border: 1px solid var(--amber-200);
+    }
+
+    .badge-roadmap {
+      background: var(--violet-50);
+      color: var(--violet-700);
+      border: 1px solid var(--violet-200);
     }
 
     /* Section 0: Hero */
     #hero {
-      padding: 72px 0 80px;
+      padding: 68px 0 80px;
       background:
-        radial-gradient(ellipse 60% 45% at 75% 15%, rgba(21, 93, 252, 0.06), transparent 70%),
-        radial-gradient(ellipse 45% 40% at 15% 20%, rgba(255, 90, 61, 0.05), transparent 70%),
-        var(--color-cream);
+        radial-gradient(ellipse 58% 48% at 78% 12%, rgba(21, 93, 252, 0.065), transparent 72%),
+        radial-gradient(ellipse 46% 42% at 14% 22%, rgba(255, 90, 61, 0.045), transparent 72%),
+        var(--bg-cream);
     }
 
     .hero-grid {
       display: grid;
-      grid-template-columns: 1fr 1.15fr;
+      grid-template-columns: 1fr 1.14fr;
       gap: 48px;
       align-items: center;
     }
@@ -243,14 +357,14 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       font-size: 12.5px;
       font-weight: 600;
-      color: var(--color-night-200);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      color: var(--night-600);
+      box-shadow: var(--shadow-xs);
       margin-bottom: 20px;
     }
 
@@ -258,48 +372,82 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--color-emerald-400);
+      background: var(--emerald-400);
       box-shadow: 0 0 0 3px rgba(0, 210, 148, 0.2);
     }
 
     .hero-title {
       font-family: var(--font-display);
-      font-size: clamp(34px, 4.2vw, 52px);
-      line-height: 1.12;
+      font-size: clamp(34px, 4.1vw, 50px);
+      line-height: 1.13;
       font-weight: 700;
-      color: var(--color-night-50);
-      margin-bottom: 20px;
+      color: var(--night-800);
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
     }
 
     .text-glow {
-      background: linear-gradient(110deg, var(--color-night-50) 0%, var(--color-blue-600) 55%, #009767 100%);
+      background: linear-gradient(110deg, var(--night-800) 0%, var(--blue-600) 56%, var(--emerald-600) 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
 
     .hero-subtitle {
-      font-size: 16.5px;
+      font-size: 16px;
       line-height: 1.68;
-      color: var(--color-night-300);
-      margin-bottom: 28px;
-      max-width: 540px;
+      color: var(--night-500);
+      margin-bottom: 22px;
+      max-width: 550px;
+    }
+
+    .hero-dual-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+      max-width: 550px;
+    }
+
+    .dual-pill {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 11px 13px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .dual-pill-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--blue-600);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+
+    .dual-pill.ent .dual-pill-label {
+      color: var(--emerald-600);
+    }
+
+    .dual-pill-text {
+      font-size: 12.5px;
+      color: var(--night-600);
+      line-height: 1.45;
     }
 
     .hero-ctas {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .hero-proof {
       font-size: 13px;
-      color: var(--color-night-400);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 24px;
+      color: var(--night-400);
+      margin-bottom: 20px;
     }
 
     .cli-box {
@@ -307,25 +455,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: 12px;
       padding: 10px 14px;
       box-shadow: var(--shadow-card);
-      max-width: 540px;
+      max-width: 550px;
     }
 
     .cli-code {
       font-family: var(--font-mono);
       font-size: 12.5px;
-      color: var(--color-night-100);
+      color: var(--night-800);
       overflow-x: auto;
       white-space: nowrap;
     }
 
     .cli-prefix {
-      color: var(--color-emerald-600);
-      margin-right: 6px;
+      color: var(--emerald-600);
+      margin-right: 7px;
       user-select: none;
     }
 
@@ -333,27 +481,27 @@
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--color-night-300);
-      background: var(--color-stone-100);
-      border: 1px solid var(--color-stone-200);
+      color: var(--night-500);
+      background: var(--bg-stone-100);
+      border: 1px solid var(--border-light);
       border-radius: 7px;
-      padding: 5px 10px;
+      padding: 5px 11px;
       cursor: pointer;
       transition: all 0.15s ease;
       flex-shrink: 0;
     }
 
     .cli-copy:hover {
-      background: var(--color-night-50);
+      background: var(--night-800);
       color: #fff;
-      border-color: var(--color-night-50);
+      border-color: var(--night-800);
     }
 
-    /* Hero Right: Product Architecture Diagram Card */
+    /* Hero Right: Kaelio-Style Product Architecture Diagram */
     .arch-card {
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(12px);
-      border: 1px solid var(--color-stone-200);
+      border: 1px solid var(--border-light);
       border-radius: var(--radius-xl);
       padding: 22px;
       box-shadow: var(--shadow-float);
@@ -366,7 +514,7 @@
       justify-content: space-between;
       font-size: 11px;
       font-family: var(--font-mono);
-      color: var(--color-night-400);
+      color: var(--night-400);
       text-transform: uppercase;
       letter-spacing: 0.06em;
       margin-bottom: 12px;
@@ -379,17 +527,17 @@
     }
 
     .source-node {
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: 10px;
       padding: 9px 6px;
       text-align: center;
-      box-shadow: 0 1px 2px rgba(27, 49, 57, 0.04);
+      box-shadow: var(--shadow-xs);
       transition: border-color 0.2s ease, transform 0.2s ease;
     }
 
     .source-node:hover {
-      border-color: var(--color-emerald-400);
+      border-color: var(--emerald-400);
       transform: translateY(-2px);
     }
 
@@ -400,15 +548,15 @@
       font-weight: 600;
       padding: 2px 5px;
       border-radius: 4px;
-      background: var(--color-cream-deep);
-      color: var(--color-night-300);
+      background: var(--bg-cream-deep);
+      color: var(--night-500);
       margin-bottom: 4px;
     }
 
     .source-node-title {
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--color-night-50);
+      color: var(--night-800);
       line-height: 1.25;
     }
 
@@ -416,7 +564,7 @@
     .pipes-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      height: 36px;
+      height: 34px;
       align-items: stretch;
     }
 
@@ -444,29 +592,29 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--color-emerald-400);
-      box-shadow: 0 0 8px rgba(0, 210, 148, 0.9);
+      background: var(--emerald-400);
+      box-shadow: 0 0 8px rgba(0, 210, 148, 0.85);
       animation: fallBead 2.2s linear infinite;
     }
 
-    .pipe-col:nth-child(2) .pipe-bead { animation-delay: 0.45s; }
-    .pipe-col:nth-child(3) .pipe-bead { animation-delay: 0.9s; }
-    .pipe-col:nth-child(4) .pipe-bead { animation-delay: 1.35s; }
-    .pipe-col:nth-child(5) .pipe-bead { animation-delay: 1.75s; }
+    .pipe-col:nth-child(2) .pipe-bead { animation-delay: 0.42s; }
+    .pipe-col:nth-child(3) .pipe-bead { animation-delay: 0.85s; }
+    .pipe-col:nth-child(4) .pipe-bead { animation-delay: 1.28s; }
+    .pipe-col:nth-child(5) .pipe-bead { animation-delay: 1.72s; }
 
     @keyframes fallBead {
       0% { transform: translateY(-2px); opacity: 0; }
       20% { opacity: 1; }
       85% { opacity: 1; }
-      100% { transform: translateY(32px); opacity: 0; }
+      100% { transform: translateY(30px); opacity: 0; }
     }
 
     /* Dark Core Box inside Hero Diagram */
     .core-box {
       position: relative;
       overflow: hidden;
-      background: var(--color-night-50);
-      border: 1px solid rgba(83, 234, 253, 0.22);
+      background: var(--night-800);
+      border: 1px solid rgba(83, 234, 253, 0.24);
       border-radius: 14px;
       padding: 16px;
       color: #fff;
@@ -479,14 +627,14 @@
       background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(83, 234, 253, 0.08) 45%,
+        rgba(83, 234, 253, 0.07) 45%,
         rgba(0, 210, 148, 0.14) 50%,
-        rgba(83, 234, 253, 0.08) 55%,
+        rgba(83, 234, 253, 0.07) 55%,
         transparent 100%
       );
       width: 45%;
       pointer-events: none;
-      animation: scanBeam 4.8s ease-in-out infinite;
+      animation: scanBeam 5s ease-in-out infinite;
     }
 
     @keyframes scanBeam {
@@ -532,7 +680,7 @@
       gap: 6px;
       font-family: var(--font-mono);
       font-size: 10.5px;
-      color: var(--color-cyan-200);
+      color: var(--cyan-200);
       background: rgba(83, 234, 253, 0.1);
       border: 1px solid rgba(83, 234, 253, 0.25);
       padding: 3px 8px;
@@ -543,7 +691,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--color-emerald-400);
+      background: var(--emerald-400);
       animation: pulseDot 1.8s ease-in-out infinite;
     }
 
@@ -561,23 +709,24 @@
     }
 
     .core-panel {
-      background: rgba(15, 31, 37, 0.72);
+      background: rgba(15, 31, 37, 0.76);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 10px;
       padding: 11px 12px;
-      min-height: 92px;
+      min-height: 98px;
       transition: opacity 0.25s ease;
     }
 
     .core-panel-kicker {
       font-family: var(--font-mono);
       font-size: 10px;
-      color: var(--color-cyan-300);
+      color: var(--cyan-300);
       text-transform: uppercase;
       letter-spacing: 0.05em;
       margin-bottom: 5px;
       display: flex;
       justify-content: space-between;
+      gap: 6px;
     }
 
     .core-panel-title {
@@ -599,9 +748,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 40px;
+      gap: 32px;
       height: 36px;
-      position: relative;
     }
 
     .io-track {
@@ -610,17 +758,17 @@
       gap: 6px;
       font-family: var(--font-mono);
       font-size: 10.5px;
-      color: var(--color-night-400);
+      color: var(--night-400);
     }
 
     .io-arrow-down {
-      color: var(--color-blue-600);
+      color: var(--blue-600);
       font-weight: 700;
       animation: bounceDown 1.6s ease-in-out infinite;
     }
 
     .io-arrow-up {
-      color: var(--color-emerald-600);
+      color: var(--emerald-600);
       font-weight: 700;
       animation: bounceUp 1.6s ease-in-out infinite;
     }
@@ -643,8 +791,8 @@
     }
 
     .agent-pill {
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: 10px;
       padding: 9px 10px;
       display: flex;
@@ -653,30 +801,37 @@
       gap: 6px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--color-night-50);
+      color: var(--night-800);
     }
 
-    .agent-pill.highlight {
-      border-color: rgba(21, 93, 252, 0.35);
-      background: linear-gradient(135deg, #ffffff 0%, #f5f9ff 100%);
+    .agent-pill.planned-surface {
+      border-style: dashed;
+      border-color: var(--violet-200);
+      background: linear-gradient(135deg, #ffffff 0%, #f8f6ff 100%);
     }
 
     .agent-sub {
       font-family: var(--font-mono);
       font-size: 9.5px;
-      font-weight: 500;
-      color: var(--color-night-400);
-      background: var(--color-stone-100);
+      font-weight: 600;
+      color: var(--night-400);
+      background: var(--bg-stone-100);
       padding: 2px 6px;
       border-radius: 5px;
+      flex-shrink: 0;
     }
 
-    /* Section 1: Context Packs Strip (replaces Logo Bar) */
+    .agent-pill.planned-surface .agent-sub {
+      background: var(--violet-50);
+      color: var(--violet-700);
+    }
+
+    /* Section 1: 4 Context Packs Strip */
     #context-packs {
-      border-top: 1px solid var(--color-stone-200);
-      border-bottom: 1px solid var(--color-stone-200);
-      background: var(--color-cream);
-      padding: 26px 0;
+      border-top: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-cream);
+      padding: 24px 0;
     }
 
     .packs-strip {
@@ -693,39 +848,40 @@
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--color-night-400);
+      color: var(--night-400);
     }
 
     .packs-items {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
 
     .pack-chip {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: 999px;
       padding: 6px 14px;
       font-size: 13px;
       font-weight: 600;
-      color: var(--color-night-100);
+      color: var(--night-800);
+      box-shadow: var(--shadow-xs);
     }
 
     .pack-chip span.path {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 500;
-      color: var(--color-night-400);
+      color: var(--night-400);
     }
 
     /* Shared Section Headers */
     .section-header {
       text-align: center;
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto 48px;
     }
 
@@ -736,8 +892,8 @@
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--color-blue-600);
-      margin-bottom: 12px;
+      color: var(--blue-600);
+      margin-bottom: 10px;
     }
 
     .section-title {
@@ -745,25 +901,26 @@
       font-size: clamp(28px, 3.2vw, 40px);
       line-height: 1.18;
       font-weight: 700;
-      color: var(--color-night-50);
+      color: var(--night-800);
+      letter-spacing: -0.025em;
       margin-bottom: 14px;
     }
 
     .section-desc {
       font-size: 16px;
-      color: var(--color-night-300);
-      line-height: 1.65;
+      color: var(--night-500);
+      line-height: 1.66;
     }
 
-    /* Section 2: Problem vs Promise */
+    /* Section 2: Problem vs Promise (Kaelio Flow Style) */
     #problem-promise {
-      background: var(--color-white);
-      padding: 88px 0;
+      background: var(--bg-white);
+      padding: 92px 0;
     }
 
     .compare-grid {
-      max-width: 860px;
-      margin: 0 auto;
+      max-width: 960px;
+      margin: 0 auto 44px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 24px;
@@ -773,19 +930,21 @@
       border-radius: var(--radius-xl);
       padding: 28px;
       border: 1px solid;
-      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
     .compare-without {
-      background: linear-gradient(180deg, var(--color-rose-50) 0%, #ffffff 42%);
-      border-color: var(--color-rose-200);
-      box-shadow: 0 18px 40px -24px rgba(231, 0, 68, 0.25);
+      background: linear-gradient(180deg, var(--rose-50) 0%, #ffffff 38%);
+      border-color: var(--rose-200);
+      box-shadow: 0 18px 40px -24px rgba(231, 0, 68, 0.22);
     }
 
     .compare-with {
-      background: linear-gradient(180deg, var(--color-emerald-50) 0%, #ffffff 42%);
-      border-color: var(--color-emerald-200);
-      box-shadow: 0 18px 40px -24px rgba(0, 151, 103, 0.28);
+      background: linear-gradient(180deg, var(--emerald-50) 0%, #ffffff 38%);
+      border-color: var(--emerald-200);
+      box-shadow: 0 18px 40px -24px rgba(0, 151, 103, 0.24);
     }
 
     .compare-badge {
@@ -797,83 +956,207 @@
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 14px;
+      width: fit-content;
     }
 
     .compare-without .compare-badge {
       background: rgba(231, 0, 68, 0.1);
-      color: var(--color-rose-700);
+      color: var(--rose-700);
     }
 
     .compare-with .compare-badge {
       background: rgba(0, 151, 103, 0.12);
-      color: var(--color-emerald-800);
+      color: var(--emerald-800);
     }
 
     .compare-card h3 {
       font-family: var(--font-display);
       font-size: 21px;
       font-weight: 700;
-      margin-bottom: 18px;
     }
 
-    .compare-without h3 { color: var(--color-rose-900); }
-    .compare-with h3 { color: var(--color-emerald-900); }
+    .compare-without h3 { color: var(--rose-900); }
+    .compare-with h3 { color: var(--emerald-900); }
 
-    .compare-list {
-      list-style: none;
+    /* Kaelio-style 3-step micro-flow inside compare cards */
+    .flow-steps {
       display: flex;
       flex-direction: column;
-      gap: 13px;
-      font-size: 14.5px;
-      color: var(--color-night-200);
+      gap: 8px;
     }
 
-    .compare-list li {
+    .flow-step {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      color: var(--night-700);
+    }
+
+    .flow-step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .compare-without .flow-step-num {
+      background: var(--rose-50);
+      color: var(--rose-700);
+      border: 1px solid var(--rose-200);
+    }
+
+    .compare-with .flow-step-num {
+      background: var(--emerald-50);
+      color: var(--emerald-800);
+      border: 1px solid var(--emerald-200);
+    }
+
+    .flow-result {
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 13.5px;
       line-height: 1.55;
     }
 
-    .icon-x {
-      color: var(--color-rose-600);
+    .compare-without .flow-result {
+      background: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-900);
+    }
+
+    .compare-with .flow-result {
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      color: var(--emerald-900);
+    }
+
+    .flow-result strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+
+    /* Positioning Matrix Strip (Neither thin connector nor heavy agent) */
+    .positioning-strip {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--bg-cream);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 24px 26px;
+    }
+
+    .pos-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .pos-header h4 {
+      font-family: var(--font-display);
+      font-size: 17px;
       font-weight: 700;
-      flex-shrink: 0;
-      margin-top: 1px;
+      color: var(--night-800);
     }
 
-    .icon-check {
-      color: var(--color-emerald-600);
-      font-weight: 700;
-      flex-shrink: 0;
-      margin-top: 1px;
+    .pos-header span {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--night-400);
     }
 
-    /* Section 3: Features Bento (3 Columns) */
-    #features {
-      background: var(--color-features-bg);
-      border-top: 1px solid var(--color-stone-200);
-      border-bottom: 1px solid var(--color-stone-200);
-      padding: 88px 0;
-    }
-
-    .bento-grid {
+    .pos-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    .pos-col {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .pos-col.active {
+      border-color: var(--blue-600);
+      box-shadow: 0 10px 26px -16px rgba(21, 93, 252, 0.28);
+      background: linear-gradient(180deg, #f7faff 0%, #ffffff 48%);
+    }
+
+    .pos-col-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--night-400);
+      margin-bottom: 6px;
+    }
+
+    .pos-col.active .pos-col-tag {
+      color: var(--blue-600);
+    }
+
+    .pos-col h5 {
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--night-800);
+      margin-bottom: 8px;
+    }
+
+    .pos-col p {
+      font-size: 13px;
+      color: var(--night-500);
+      line-height: 1.55;
+    }
+
+    /* Section 3: 4 Core Pillars Bento Grid */
+    #features {
+      background: var(--bg-warm);
+      border-top: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+      padding: 92px 0;
+    }
+
+    .bento-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 22px;
     }
 
     .bento-card {
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: var(--radius-xl);
-      padding: 26px;
+      padding: 28px;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 20px;
+    }
+
+    .bento-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
     }
 
     .bento-num {
@@ -883,85 +1166,109 @@
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: var(--color-night-50);
-      color: var(--color-cyan-200);
+      background: var(--night-800);
+      color: var(--cyan-200);
       font-family: var(--font-mono);
       font-size: 12.5px;
       font-weight: 600;
-      margin-bottom: 14px;
     }
 
     .bento-card h3 {
       font-family: var(--font-display);
       font-size: 20px;
       font-weight: 700;
-      color: var(--color-night-50);
-      margin-bottom: 10px;
+      color: var(--night-800);
+      margin-bottom: 9px;
     }
 
     .bento-card p {
       font-size: 14.5px;
-      color: var(--color-night-300);
-      line-height: 1.62;
+      color: var(--night-500);
+      line-height: 1.65;
     }
 
     .mini-diagram {
-      background: var(--color-cream);
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-cream);
+      border: 1px solid var(--border-light);
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
       font-family: var(--font-mono);
       font-size: 11.5px;
-      color: var(--color-night-200);
+      color: var(--night-700);
     }
 
     .mini-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 8px;
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
-      border-radius: 7px;
+      gap: 10px;
+      padding: 7px 10px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
       margin-bottom: 7px;
     }
 
     .mini-row:last-child { margin-bottom: 0; }
 
     .mini-tag-ok {
-      color: var(--color-emerald-800);
-      background: var(--color-emerald-50);
-      border: 1px solid var(--color-emerald-200);
-      padding: 1px 6px;
+      color: var(--emerald-800);
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      padding: 2px 7px;
       border-radius: 5px;
       font-size: 10px;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .mini-tag-block {
-      color: var(--color-rose-700);
-      background: var(--color-rose-50);
-      border: 1px solid var(--color-rose-200);
-      padding: 1px 6px;
+      color: var(--rose-700);
+      background: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      padding: 2px 7px;
       border-radius: 5px;
       font-size: 10px;
       font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .mini-tag-blue {
+      color: var(--blue-700);
+      background: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .mini-tag-plan {
+      color: var(--violet-700);
+      background: var(--violet-50);
+      border: 1px solid var(--violet-200);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
     /* Section 4: How It Works (Dark Interactive Topology) */
     #how-it-works {
-      background: var(--color-night-deep);
+      background: var(--night-deep);
       color: #fff;
       padding: 96px 0;
     }
 
-    #how-it-works .section-kicker { color: var(--color-cyan-300); }
+    #how-it-works .section-kicker { color: var(--cyan-300); }
     #how-it-works .section-title { color: #fff; }
     #how-it-works .section-desc { color: rgba(255, 255, 255, 0.72); }
 
     .how-grid {
       display: grid;
-      grid-template-columns: 0.82fr 1.18fr;
+      grid-template-columns: 0.84fr 1.16fr;
       gap: 32px;
       align-items: start;
     }
@@ -985,13 +1292,13 @@
     }
 
     .loop-card:hover {
-      border-color: rgba(83, 234, 253, 0.4);
+      border-color: rgba(83, 234, 253, 0.42);
       background: rgba(27, 49, 57, 0.85);
     }
 
     .loop-card.active {
       background: rgba(27, 49, 57, 0.96);
-      border-color: var(--color-cyan-300);
+      border-color: var(--cyan-300);
       box-shadow: 0 0 0 1px rgba(83, 234, 253, 0.35), 0 16px 32px -16px rgba(0, 0, 0, 0.6);
     }
 
@@ -1002,8 +1309,8 @@
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
-      color: var(--color-night-deep);
-      background: var(--color-cyan-300);
+      color: var(--night-deep);
+      background: var(--cyan-300);
       padding: 3px 9px;
       border-radius: 999px;
       margin-bottom: 10px;
@@ -1018,23 +1325,22 @@
 
     .loop-card p {
       font-size: 13.5px;
-      color: rgba(255, 255, 255, 0.74);
-      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.75);
+      line-height: 1.62;
     }
 
-    /* Dark System Architecture Diagram */
     .topo-canvas {
-      background: var(--color-night-50);
+      background: var(--night-800);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 20px;
       padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
 
     .topo-zone {
-      background: rgba(15, 31, 37, 0.65);
+      background: rgba(15, 31, 37, 0.68);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 14px;
       padding: 15px 16px;
@@ -1042,11 +1348,11 @@
     }
 
     .topo-zone.dimmed {
-      opacity: 0.42;
+      opacity: 0.4;
     }
 
     .topo-zone.focused {
-      border-color: var(--color-cyan-300);
+      border-color: var(--cyan-300);
       box-shadow: 0 0 0 1px rgba(83, 234, 253, 0.3), inset 0 0 24px rgba(83, 234, 253, 0.06);
       opacity: 1;
     }
@@ -1055,14 +1361,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       margin-bottom: 11px;
+      flex-wrap: wrap;
     }
 
     .topo-zone-title {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
-      color: var(--color-cyan-200);
+      color: var(--cyan-200);
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
@@ -1070,7 +1378,7 @@
     .topo-zone-meta {
       font-family: var(--font-mono);
       font-size: 10.5px;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.58);
     }
 
     .topo-row-4 {
@@ -1092,10 +1400,15 @@
     }
 
     .topo-box {
-      background: rgba(30, 51, 64, 0.85);
+      background: rgba(34, 59, 69, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 10px;
       padding: 10px;
+    }
+
+    .topo-box.dashed {
+      border-style: dashed;
+      border-color: rgba(162, 244, 253, 0.32);
     }
 
     .topo-box strong {
@@ -1109,48 +1422,214 @@
       display: block;
       font-family: var(--font-mono);
       font-size: 10.5px;
-      color: rgba(255, 255, 255, 0.68);
-      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.7);
+      line-height: 1.42;
     }
 
     .topo-connector {
       text-align: center;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--color-emerald-400);
-      line-height: 1;
+      color: var(--emerald-400);
+      line-height: 1.2;
     }
 
-    /* Section 5: Deployment Options */
+    /* Section 5: Shipped Capabilities & Roadmap (Interactive Filter) */
+    #roadmap {
+      background: var(--bg-white);
+      padding: 92px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .roadmap-tabs {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 34px;
+    }
+
+    .roadmap-tab {
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-cream);
+      color: var(--night-600);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .roadmap-tab:hover {
+      border-color: var(--night-400);
+      color: var(--night-800);
+    }
+
+    .roadmap-tab.active {
+      background: var(--night-800);
+      color: #fff;
+      border-color: var(--night-800);
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+
+    .roadmap-card {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      padding: 26px;
+      transition: all 0.2s ease;
+    }
+
+    .roadmap-card.hidden {
+      display: none;
+    }
+
+    .roadmap-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .roadmap-version {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--night-800);
+    }
+
+    .roadmap-subtitle {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--night-600);
+      margin-bottom: 14px;
+    }
+
+    .roadmap-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.8px;
+      color: var(--night-600);
+    }
+
+    .roadmap-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.55;
+    }
+
+    .dot-marker {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+
+    .dot-shipped { background: var(--emerald-600); }
+    .dot-inprogress { background: var(--blue-600); }
+    .dot-next { background: var(--amber-700); }
+    .dot-roadmap { background: var(--violet-700); }
+
+    /* North-Star Value Metrics Bar */
+    .metrics-box {
+      background: var(--night-800);
+      color: #fff;
+      border-radius: var(--radius-xl);
+      padding: 28px 30px;
+    }
+
+    .metrics-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metrics-head h3 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .metrics-head span {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--cyan-200);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .metric-item {
+      background: rgba(15, 31, 37, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .metric-item strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      color: var(--cyan-200);
+      margin-bottom: 5px;
+    }
+
+    .metric-item p {
+      font-size: 12.2px;
+      color: rgba(255, 255, 255, 0.72);
+      line-height: 1.5;
+    }
+
+    /* Section 6: Deployment */
     #deployment {
-      background: var(--color-stone-50);
-      padding: 88px 0;
-      border-bottom: 1px solid var(--color-stone-200);
+      background: var(--bg-stone-50);
+      padding: 92px 0;
+      border-bottom: 1px solid var(--border-light);
     }
 
     .deploy-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 24px;
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
 
     .deploy-card {
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: var(--radius-xl);
       padding: 30px;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 20px;
+      gap: 22px;
     }
 
     .deploy-card.recommended {
-      border-color: var(--color-blue-600);
-      box-shadow: 0 16px 36px -20px rgba(21, 93, 252, 0.25);
+      border-color: var(--blue-600);
+      box-shadow: 0 18px 40px -22px rgba(21, 93, 252, 0.25);
     }
 
     .deploy-tag {
@@ -1160,14 +1639,14 @@
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--color-cream-deep);
-      color: var(--color-night-200);
+      background: var(--bg-cream-deep);
+      color: var(--night-600);
       margin-bottom: 12px;
     }
 
     .deploy-card.recommended .deploy-tag {
-      background: rgba(21, 93, 252, 0.1);
-      color: var(--color-blue-600);
+      background: var(--blue-50);
+      color: var(--blue-600);
     }
 
     .deploy-card h3 {
@@ -1179,7 +1658,7 @@
 
     .deploy-card p {
       font-size: 14.5px;
-      color: var(--color-night-300);
+      color: var(--night-500);
       margin-bottom: 16px;
     }
 
@@ -1189,12 +1668,12 @@
       flex-direction: column;
       gap: 10px;
       font-size: 14px;
-      color: var(--color-night-200);
+      color: var(--night-700);
     }
 
     .deploy-list li::before {
       content: "✓";
-      color: var(--color-emerald-600);
+      color: var(--emerald-600);
       font-weight: 700;
       margin-right: 8px;
     }
@@ -1202,23 +1681,23 @@
     .deploy-cmd {
       font-family: var(--font-mono);
       font-size: 11.5px;
-      background: var(--color-night-50);
-      color: var(--color-cyan-200);
-      padding: 11px 14px;
+      background: var(--night-800);
+      color: var(--cyan-200);
+      padding: 12px 14px;
       border-radius: 10px;
       overflow-x: auto;
       white-space: nowrap;
     }
 
-    /* Section 6: Integrations Marquee */
+    /* Section 7: Integrations Marquee */
     #integrations {
-      background: var(--color-night-50);
+      background: var(--night-800);
       color: #fff;
-      padding: 84px 0;
+      padding: 88px 0;
       overflow: hidden;
     }
 
-    #integrations .section-kicker { color: var(--color-cyan-300); }
+    #integrations .section-kicker { color: var(--cyan-300); }
     #integrations .section-title { color: #fff; }
     #integrations .section-desc { color: rgba(255, 255, 255, 0.72); }
 
@@ -1240,11 +1719,11 @@
       display: flex;
       gap: 12px;
       width: max-content;
-      animation: scrollLeft 34s linear infinite;
+      animation: scrollLeft 36s linear infinite;
     }
 
     .marquee-row.reverse .marquee-track {
-      animation: scrollRight 38s linear infinite;
+      animation: scrollRight 40s linear infinite;
     }
 
     .marquee-row:hover .marquee-track {
@@ -1265,7 +1744,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(15, 31, 37, 0.78);
+      background: rgba(15, 31, 37, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       padding: 9px 16px;
@@ -1284,18 +1763,26 @@
       text-transform: uppercase;
     }
 
-    .status-verified { background: rgba(0, 210, 148, 0.16); color: var(--color-emerald-400); }
-    .status-gated { background: rgba(83, 234, 253, 0.16); color: var(--color-cyan-200); }
-    .status-planned { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.75); }
+    .status-verified { background: rgba(0, 210, 148, 0.16); color: var(--emerald-400); }
+    .status-gated { background: rgba(83, 234, 253, 0.16); color: var(--cyan-200); }
+    .status-planned { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.78); }
 
-    /* Section 7: FAQ */
+    .matrix-footnote {
+      text-align: center;
+      margin-top: 24px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    /* Section 8: FAQ */
     #faq {
-      background: var(--color-cream);
-      padding: 88px 0;
+      background: var(--bg-cream);
+      padding: 92px 0;
     }
 
     .faq-list {
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -1303,15 +1790,15 @@
     }
 
     .faq-item {
-      background: #fff;
-      border: 1px solid var(--color-stone-200);
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
       border-radius: 14px;
       overflow: hidden;
       transition: border-color 0.18s ease;
     }
 
     .faq-item.open {
-      border-color: var(--color-night-400);
+      border-color: var(--night-400);
     }
 
     .faq-q {
@@ -1323,7 +1810,7 @@
       font-family: var(--font-body);
       font-size: 15.5px;
       font-weight: 600;
-      color: var(--color-night-50);
+      color: var(--night-800);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1334,32 +1821,32 @@
     .faq-icon {
       font-family: var(--font-mono);
       font-size: 18px;
-      color: var(--color-night-400);
+      color: var(--night-400);
       transition: transform 0.2s ease;
     }
 
     .faq-item.open .faq-icon {
       transform: rotate(45deg);
-      color: var(--color-blue-600);
+      color: var(--blue-600);
     }
 
     .faq-a {
       display: none;
       padding: 0 22px 18px;
       font-size: 14.5px;
-      color: var(--color-night-300);
-      line-height: 1.68;
+      color: var(--night-500);
+      line-height: 1.7;
     }
 
     .faq-item.open .faq-a {
       display: block;
     }
 
-    /* Section 8: Final CTA & Footer */
+    /* Section 9: Final CTA & Footer */
     #cta {
-      background: var(--color-night-50);
+      background: var(--night-800);
       color: #fff;
-      padding: 84px 0;
+      padding: 88px 0;
       text-align: center;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
@@ -1368,13 +1855,14 @@
       font-family: var(--font-display);
       font-size: clamp(28px, 3.6vw, 42px);
       line-height: 1.18;
+      letter-spacing: -0.025em;
       margin-bottom: 14px;
     }
 
     #cta p {
       font-size: 16px;
       color: rgba(255, 255, 255, 0.76);
-      max-width: 600px;
+      max-width: 620px;
       margin: 0 auto 28px;
     }
 
@@ -1390,23 +1878,23 @@
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 12px;
       font-family: var(--font-mono);
       font-size: 12px;
-      color: var(--color-cyan-200);
+      color: var(--cyan-200);
     }
 
     .trust-badges span {
       background: rgba(15, 31, 37, 0.55);
       border: 1px solid rgba(83, 234, 253, 0.2);
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
     }
 
     footer {
-      background: var(--color-night-deep);
+      background: var(--night-deep);
       color: rgba(255, 255, 255, 0.62);
-      padding: 36px 0;
+      padding: 40px 0;
       font-size: 13.5px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
@@ -1416,7 +1904,7 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 18px;
     }
 
     .footer-brand {
@@ -1428,25 +1916,43 @@
       font-weight: 700;
     }
 
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 13px;
+    }
+
+    .footer-links a:hover {
+      color: #fff;
+    }
+
     /* Responsive */
     @media (max-width: 1024px) {
       .hero-grid,
-      .how-grid {
+      .how-grid,
+      .bento-grid-4,
+      .roadmap-grid {
         grid-template-columns: 1fr;
       }
-      .bento-grid {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .pos-grid {
         grid-template-columns: 1fr;
       }
     }
 
     @media (max-width: 768px) {
       .nav-links { display: none; }
+      .hero-dual-pills,
       .compare-grid,
       .deploy-grid,
       .core-panels,
       .topo-row-4,
       .topo-row-3,
-      .topo-row-2 {
+      .topo-row-2,
+      .metrics-grid {
         grid-template-columns: 1fr;
       }
       .arch-sources {
@@ -1463,52 +1969,74 @@
 </head>
 <body>
 
+  <!-- Top Announcement Strip -->
+  <div class="top-banner">
+    <div class="container top-banner-inner">
+      <span class="banner-pill notranslate" translate="no">v0.42 IN PROGRESS</span>
+      <span>独立指标目录 <span class="font-mono notranslate" translate="no">/metrics</span>、大表 <span class="font-mono notranslate" translate="no">query_guard</span> 零上游拦截与单连接并发舱壁推进中</span>
+      <a href="#roadmap">查看能力基线与演进路线 →</a>
+    </div>
+  </div>
+
   <!-- Navigation -->
   <header class="navbar">
     <div class="container nav-inner">
       <a href="#hero" class="brand">
         <span class="brand-mark notranslate" translate="no">L</span>
         <span class="notranslate" translate="no">Lucy</span>
+        <span class="brand-version notranslate" translate="no">v0.42</span>
       </a>
       <nav class="nav-links">
         <a href="#problem-promise">为什么是 Lucy</a>
-        <a href="#features">核心能力</a>
+        <a href="#features">四大支柱</a>
         <a href="#how-it-works">系统架构</a>
+        <a href="#roadmap">能力与路线图</a>
         <a href="#deployment">私有部署</a>
-        <a href="#integrations">数据源矩阵</a>
+        <a href="#integrations">生态矩阵</a>
         <a href="#faq">常见问题</a>
       </nav>
       <div class="nav-actions">
-        <a href="#how-it-works" class="btn btn-secondary">查看架构</a>
-        <a href="#deployment" class="btn btn-primary">快速部署 Demo</a>
+        <a href="#roadmap" class="btn btn-secondary">演进路线</a>
+        <a href="#deployment" class="btn btn-primary">快速部署 Demo →</a>
       </div>
     </div>
   </header>
 
-  <!-- Section 0: Hero + Animated Product Architecture Diagram -->
+  <!-- Section 0: Hero + Live Architecture Diagram -->
   <section id="hero">
     <div class="container hero-grid">
       <div>
         <div class="hero-badge">
           <span class="hero-badge-dot"></span>
-          <span>面向中小企业的 <span class="notranslate" translate="no">Data Agent</span> 上下文编译器与受治理 <span class="notranslate" translate="no">MCP</span> 运行时</span>
+          <span>模型无关的企业数据语义契约层 × 受治理 <span class="notranslate" translate="no">Agent</span> 数据运行时</span>
         </div>
 
         <h1 class="hero-title">
-          口径、权限、语境是模型之外的资产——<span class="text-glow">模型换代，它们不变</span>
+          口径、权限、语境是模型之外的资产——<span class="text-glow">模型换代，它们不变。</span>
         </h1>
 
         <p class="hero-subtitle">
-          <span class="notranslate" translate="no">Lucy</span> 将企业的语义口径、业务知识与行/表级权限编译为标准化 <span class="notranslate" translate="no">Context Pack</span>，通过受治理的 <span class="notranslate" translate="no">MCP Proxy</span>（<span class="font-mono notranslate" translate="no">:7879</span>）安全交付给任意宿主 <span class="notranslate" translate="no">Agent</span>，并将分析结论沉淀为可定时刷新、带权限校验的 <span class="notranslate" translate="no">Agent Live Report</span>。
+          <span class="notranslate" translate="no">Lucy</span> 将企业分散在数据库、BI 与团队经验里的业务口径与权限边界，编译为可执行、可授权、可审计、可回归的 <span class="notranslate" translate="no">Context Pack</span>，经由受治理的 <span class="notranslate" translate="no">MCP Proxy</span>（<span class="font-mono notranslate" translate="no">:7879</span>）安全交付给任意宿主 <span class="notranslate" translate="no">Agent</span>。
         </p>
 
+        <div class="hero-dual-pills">
+          <div class="dual-pill">
+            <div class="dual-pill-label">Developer &amp; AI-Native Infra</div>
+            <div class="dual-pill-text"><span class="notranslate" translate="no">Git/YAML</span> 友好 <span class="notranslate" translate="no">Context-as-Code</span>、确定性执行护栏与可自愈 <span class="notranslate" translate="no">MCP</span> 运行时。</div>
+          </div>
+          <div class="dual-pill ent">
+            <div class="dual-pill-label">Enterprise Governance &amp; Flywheel</div>
+            <div class="dual-pill-text">独立于模型之外的唯一口径资产、全链路审计与 <span class="notranslate" translate="no">Eval</span> 回归闭环。</div>
+          </div>
+        </div>
+
         <div class="hero-ctas">
-          <a href="#deployment" class="btn btn-primary">一键启动本地 Demo</a>
-          <a href="#how-it-works" class="btn btn-secondary">探索三环闭环架构</a>
+          <a href="#deployment" class="btn btn-primary">启动本地 Demo →</a>
+          <a href="#how-it-works" class="btn btn-secondary">查看系统架构</a>
         </div>
 
         <div class="hero-proof">
-          <span>对齐可以慢，上线必须快——价值不在「今天答得快一点」，而在「上线后不返工」。</span>
+          对齐可以慢，上线必须快——对客户的核心承诺不是「今天答得快一点」，而是「上线后不返工」。
         </div>
 
         <div class="cli-box">
@@ -1537,16 +2065,16 @@
             <div class="source-node-title">语义层口径</div>
           </div>
           <div class="source-node">
+            <div class="source-node-tag notranslate" translate="no">/metrics</div>
+            <div class="source-node-title">独立指标目录</div>
+          </div>
+          <div class="source-node">
             <div class="source-node-tag notranslate" translate="no">Wiki</div>
-            <div class="source-node-title">业务知识与规程</div>
+            <div class="source-node-title">知识与 Skill</div>
           </div>
           <div class="source-node">
             <div class="source-node-tag notranslate" translate="no">ACL</div>
-            <div class="source-node-title">表/行级策略</div>
-          </div>
-          <div class="source-node">
-            <div class="source-node-tag notranslate" translate="no">Eval</div>
-            <div class="source-node-title">回归与审计</div>
+            <div class="source-node-title">权限与 Eval</div>
           </div>
         </div>
 
@@ -1577,19 +2105,19 @@
             <div class="core-panel" id="live-panel-left">
               <div class="core-panel-kicker">
                 <span class="notranslate" translate="no">Policy Runtime</span>
-                <span class="notranslate" translate="no">100% Guarded</span>
+                <span class="notranslate" translate="no">Zero Bypass</span>
               </div>
-              <div class="core-panel-title" id="panel-l-title">拦截原始 SQL 旁路</div>
+              <div class="core-panel-title" id="panel-l-title">零上游拦截原始 SQL 旁路</div>
               <div class="core-panel-detail" id="panel-l-detail">Bearer 鉴权 → 表级 ACL + Row Policy → KTX 语义查询路径</div>
             </div>
 
             <div class="core-panel" id="live-panel-right">
               <div class="core-panel-kicker">
-                <span class="notranslate" translate="no">Verifiability &amp; Audit</span>
-                <span class="notranslate" translate="no">SQLite</span>
+                <span class="notranslate" translate="no">Ergonomics &amp; Audit</span>
+                <span class="notranslate" translate="no">Verifiable</span>
               </div>
               <div class="core-panel-title" id="panel-r-title">可核对披露与全链路审计</div>
-              <div class="core-panel-detail" id="panel-r-detail">响应附带 answer_verifiability，写入 .ktx-ui/audit.sqlite</div>
+              <div class="core-panel-detail" id="panel-r-detail">响应附带 answer_verifiability 与 next_step，落盘 SQLite 热审计</div>
             </div>
           </div>
         </div>
@@ -1598,11 +2126,11 @@
         <div class="io-bridge">
           <div class="io-track">
             <span class="io-arrow-down">↓</span>
-            <span class="notranslate" translate="no">MCP Tool Call / Bearer Token</span>
+            <span class="notranslate" translate="no">MCP Tool Call + Bearer Token</span>
           </div>
           <div class="io-track">
             <span class="io-arrow-up">↑</span>
-            <span class="notranslate" translate="no">Verified Answer + Live Report</span>
+            <span class="notranslate" translate="no">Governed Rows + Verifiability</span>
           </div>
         </div>
 
@@ -1628,9 +2156,9 @@
             <span>自定义 <span class="notranslate" translate="no">MCP</span></span>
             <span class="agent-sub notranslate" translate="no">SDK</span>
           </div>
-          <div class="agent-pill highlight">
+          <div class="agent-pill planned-surface" title="Agent Live Report 托管平面规划于 v0.50+">
             <span class="notranslate" translate="no">Live Report</span>
-            <span class="agent-sub notranslate" translate="no">URL</span>
+            <span class="agent-sub notranslate" translate="no">v0.50+</span>
           </div>
         </div>
       </div>
@@ -1648,11 +2176,11 @@
         </div>
         <div class="pack-chip">
           <span class="notranslate" translate="no">Knowledge Pack</span>
-          <span class="path notranslate" translate="no">wiki/*.md · skills/*.yaml</span>
+          <span class="path notranslate" translate="no">wiki/*.md · skills</span>
         </div>
         <div class="pack-chip">
           <span class="notranslate" translate="no">Query Pack</span>
-          <span class="path notranslate" translate="no">语义契约 · Live Report</span>
+          <span class="path notranslate" translate="no">/metrics · 语义契约</span>
         </div>
         <div class="pack-chip">
           <span class="notranslate" translate="no">Quality Pack</span>
@@ -1662,126 +2190,222 @@
     </div>
   </section>
 
-  <!-- Section 2: Problem vs Promise -->
+  <!-- Section 2: Problem vs Promise (Kaelio-style Flow Cards + Positioning Strip) -->
   <section id="problem-promise">
     <div class="container">
       <div class="section-header">
-        <span class="section-kicker">Problem &amp; Promise</span>
-        <h2 class="section-title">为什么直接让大模型连数据库，上线后总在返工？</h2>
+        <span class="section-kicker">Why Data Agents Fail</span>
+        <h2 class="section-title">裸连数据库远远不够——上线后返工的根源在语义与护栏缺失</h2>
         <p class="section-desc">
-          通用大模型已经足够会写 <span class="notranslate" translate="no">SQL</span>，真正阻碍企业把 <span class="notranslate" translate="no">Data Agent</span> 推向生产的，是口径漂移、越权风险，以及换一个客户端就要重配一遍的割裂状态。
+          通用模型已经足够会写 <span class="notranslate" translate="no">SQL</span>，真正决定企业能否把 <span class="notranslate" translate="no">Data Agent</span> 推向生产的，是口径是否唯一可信、权限与大表护栏是否硬约束，以及换模型/换客户端后资产能否原地复用。
         </p>
       </div>
 
       <div class="compare-grid">
+        <!-- Without Lucy -->
         <div class="compare-card compare-without">
-          <div class="compare-badge notranslate" translate="no">WITHOUT LUCY</div>
-          <h3>裸连数据库与零散 Prompt</h3>
-          <ul class="compare-list">
-            <li><span class="icon-x">✕</span><span>同一指标在不同 <span class="notranslate" translate="no">Agent</span> 里口径不一，管理层拿到自相矛盾的数字。</span></li>
-            <li><span class="icon-x">✕</span><span>模型直出原始 <span class="notranslate" translate="no">SQL</span> 绕过权限边界，缺乏表级与行级 <span class="notranslate" translate="no">Row Policy</span> 兜底。</span></li>
-            <li><span class="icon-x">✕</span><span>多表同名歧义靠模型猜，回答不可核对，出了错无从审计追责。</span></li>
-            <li><span class="icon-x">✕</span><span>分析结果停留在一次性聊天记录里，无法沉淀为可自动刷新的业务看板。</span></li>
-          </ul>
+          <div>
+            <div class="compare-badge notranslate" translate="no">WITHOUT LUCY</div>
+            <h3>裸连数据库与零散 Prompt</h3>
+          </div>
+
+          <div class="flow-steps">
+            <div class="flow-step">
+              <span class="flow-step-num">1</span>
+              <span>Agent 收到业务提问，仅靠裸表名与列名猜测口径与 Join 路径</span>
+            </div>
+            <div class="flow-step">
+              <span class="flow-step-num">2</span>
+              <span>直出原始 <span class="notranslate" translate="no">SQL</span> 绕过表级/行级权限，无大表过滤列与并发舱壁保护</span>
+            </div>
+            <div class="flow-step">
+              <span class="flow-step-num">3</span>
+              <span>多表同名歧义靠模型蒙，报错无恢复指引，结果不可核对、无审计</span>
+            </div>
+          </div>
+
+          <div class="flow-result">
+            <strong>口径漂移 · 生产风险 · 换客户端重配</strong>
+            同一指标在不同 Agent 里算出不同数字；一个说不清口径来源与授权范围的答案，对企业是负债而不是资产。
+          </div>
         </div>
 
+        <!-- With Lucy -->
         <div class="compare-card compare-with">
-          <div class="compare-badge notranslate" translate="no">WITH LUCY</div>
-          <h3>统一上下文编译与受治理交付</h3>
-          <ul class="compare-list">
-            <li><span class="icon-check">✓</span><span>企业独有的「业务知识 ↔ 口径 ↔ 权限 ↔ Eval」沉淀为文件资产，模型换代资产不丢。</span></li>
-            <li><span class="icon-check">✓</span><span><span class="notranslate" translate="no">MCP Proxy</span> 统一鉴权、限流与预算控制，拦截原始 <span class="notranslate" translate="no">SQL</span> 旁路，强制经由共享策略引擎。</span></li>
-            <li><span class="icon-check">✓</span><span>表级歧义门闩与 <span class="notranslate" translate="no">answer_verifiability</span> 可核对披露，全链路落盘 <span class="notranslate" translate="no">SQLite</span> 审计。</span></li>
-            <li><span class="icon-check">✓</span><span>经 <span class="notranslate" translate="no">Publish Gate</span> 发布为固定 URL 的 <span class="notranslate" translate="no">Live Report</span>，授权摘要变化即停止返回旧快照。</span></li>
-          </ul>
+          <div>
+            <div class="compare-badge notranslate" translate="no">WITH LUCY</div>
+            <h3>统一语义契约与受治理 MCP 运行时</h3>
+          </div>
+
+          <div class="flow-steps">
+            <div class="flow-step">
+              <span class="flow-step-num">1</span>
+              <span>宿主 Agent 经 <span class="font-mono notranslate" translate="no">:7879</span> 接入，自动获取受治理 Context Pack 与 <span class="font-mono notranslate" translate="no">/metrics</span></span>
+            </div>
+            <div class="flow-step">
+              <span class="flow-step-num">2</span>
+              <span>代理层强制执行 ACL、Row Policy、口径绑定、歧义门闩与 <span class="font-mono notranslate" translate="no">query_guard</span></span>
+            </div>
+            <div class="flow-step">
+              <span class="flow-step-num">3</span>
+              <span>返回 <span class="font-mono notranslate" translate="no">answer_verifiability</span> 可核对块与 <span class="font-mono notranslate" translate="no">next_step</span>，全链路留痕审计</span>
+            </div>
+          </div>
+
+          <div class="flow-result">
+            <strong>唯一可信口径 · 查得准跑得稳 · 上线不返工</strong>
+            企业专属的「业务知识 ↔ 口径 ↔ 权限 ↔ Eval」沉淀在模型之外，任意宿主 Agent 即插即用。
+          </div>
+        </div>
+      </div>
+
+      <!-- Positioning Strip: Why neither thin connector nor monolithic agent -->
+      <div class="positioning-strip">
+        <div class="pos-header">
+          <h4>架构生态位：为什么既不做「薄连接器」，也不做「重型独立 Data Agent」？</h4>
+          <span class="notranslate" translate="no">BYO Agent · Model-Agnostic Semantic Contract</span>
+        </div>
+        <div class="pos-grid">
+          <div class="pos-col">
+            <div class="pos-col-tag">纯数据连接器</div>
+            <h5>透传 SQL，护城河低</h5>
+            <p>仅暴露裸 Schema 与 SQL 执行，无法解决口径歧义、大表熔断与回归验证，极易被底层数仓或模型平台官方 MCP 替代。</p>
+          </div>
+          <div class="pos-col active">
+            <div class="pos-col-tag">PROJECT LUCY（我们的定位）</div>
+            <h5>语义契约层 × 受治理运行时</h5>
+            <p>坚持 BYO Agent，把自建精力集中在企业唯一不可外购的资产：四类 Context Pack、零上游拦截护栏、Agent 交互工程与 Eval 回归闭环。</p>
+          </div>
+          <div class="pos-col">
+            <div class="pos-col-tag">独立重型 Data Agent（明确不做）</div>
+            <h5>封闭聊天与推理黑盒</h5>
+            <p>自建封闭 Chat UI 与规划循环，直接与通用大模型及编码 Agent 底座正面竞争，且把企业口径锁死在黑盒提示词中。</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Section 3: 3-Column Bento Features -->
+  <!-- Section 3: 4 Core Pillars Bento Grid -->
   <section id="features">
     <div class="container">
       <div class="section-header">
-        <span class="section-kicker">Core Capabilities</span>
-        <h2 class="section-title">把「问数能力」拆解为三层可持续治理的工程平面</h2>
+        <span class="section-kicker">Four Core Pillars</span>
+        <h2 class="section-title">四大核心能力支柱：查得准、跑得稳、用得起、可沉淀</h2>
         <p class="section-desc">
-          复用上游 <span class="notranslate" translate="no">@kaelio/ktx</span> 语义查询引擎，把自建精力聚焦在企业真正不可替代的口径绑定、运行时门控与可信交付。
+          复用上游 <span class="notranslate" translate="no">@kaelio/ktx</span> 语义查询执行能力（不私改上游源码），将工程投入聚焦在企业真正不可替代的口径绑定、生产护栏、Agent 体验与观测回归。
         </p>
       </div>
 
-      <div class="bento-grid">
-        <!-- Card 01 -->
+      <div class="bento-grid-4">
+        <!-- Pillar 01 -->
         <div class="bento-card">
           <div>
-            <div class="bento-num">01</div>
-            <h3>上下文编译器（Context Compiler）</h3>
+            <div class="bento-top">
+              <div class="bento-num">01</div>
+              <span class="status-badge badge-shipped">已落地 + v0.42 指标目录</span>
+            </div>
+            <h3>Context Compiler &amp; Context-as-Code</h3>
             <p>
-              面向数据治理方（P2），将数据库表结构、粒度、指标度量、维度、业务禁区与回归用例统一编排为可读可版本化的 <span class="notranslate" translate="no">YAML / Markdown</span> 上下文包。
+              将表结构、粒度、指标度量、业务禁区与回归用例编译为 Git/YAML 友好的四类 Context Pack；v0.42 补齐独立指标目录 <span class="font-mono notranslate" translate="no">/metrics</span>（原生 Excel/CSV 导入校验与只读 MCP 发现），并由 WebUI 治理台提供发布门禁与整批回滚。
             </p>
           </div>
           <div class="mini-diagram">
             <div class="mini-row">
               <span class="notranslate" translate="no">semantic-layer/orders.yaml</span>
-              <span class="mini-tag-ok">Grain · Measures</span>
+              <span class="mini-tag-ok">Grain · Joins</span>
             </div>
             <div class="mini-row">
-              <span class="notranslate" translate="no">wiki/revenue-rules.md</span>
-              <span class="mini-tag-ok">口径与禁区</span>
+              <span class="notranslate" translate="no">/metrics (Excel / CSV 校验)</span>
+              <span class="mini-tag-blue">v0.42 指标目录</span>
             </div>
             <div class="mini-row">
-              <span class="notranslate" translate="no">evals/monthly-gmv.yaml</span>
-              <span class="mini-tag-ok">回归基线</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 02 -->
-        <div class="bento-card">
-          <div>
-            <div class="bento-num">02</div>
-            <h3>受治理 <span class="notranslate" translate="no">MCP</span> 运行时（Governance Gateway）</h3>
-            <p>
-              所有宿主 <span class="notranslate" translate="no">Agent</span> 通过 <span class="notranslate" translate="no">:7879</span> 代理接入，执行 <span class="notranslate" translate="no">Bearer Token</span> 鉴权、表级 <span class="notranslate" translate="no">ACL</span>、行级 <span class="notranslate" translate="no">Row Policy</span> 与表级歧义门闩，杜绝越权与旁路查询。
-            </p>
-          </div>
-          <div class="mini-diagram">
-            <div class="mini-row">
-              <span class="notranslate" translate="no">raw_sql("SELECT * ...")</span>
-              <span class="mini-tag-block">已拦截旁路</span>
-            </div>
-            <div class="mini-row">
-              <span class="notranslate" translate="no">row_policy: region = 'East'</span>
-              <span class="mini-tag-ok">强制注入</span>
-            </div>
-            <div class="mini-row">
-              <span class="notranslate" translate="no">answer_verifiability</span>
-              <span class="mini-tag-ok">可核对披露</span>
+              <span class="notranslate" translate="no">wiki/*.md · skills · evals</span>
+              <span class="mini-tag-ok">版本发布 / 回滚</span>
             </div>
           </div>
         </div>
 
-        <!-- Card 03 -->
+        <!-- Pillar 02 -->
         <div class="bento-card">
           <div>
-            <div class="bento-num">03</div>
-            <h3><span class="notranslate" translate="no">Agent Live Report</span> 与质量飞轮</h3>
+            <div class="bento-top">
+              <div class="bento-num">02</div>
+              <span class="status-badge badge-shipped">已落地 + v0.42 生产护栏</span>
+            </div>
+            <h3>受治理 MCP 运行时（Governed Data Runtime）</h3>
             <p>
-              问数方（P1）与管理层（P4）可直接查看经 <span class="notranslate" translate="no">Publish Gate</span> 托管的固定链接报表；<span class="notranslate" translate="no">Report Worker</span> 定时刷新快照，访问异常与口径争议自动回流 <span class="notranslate" translate="no">Quality Pack</span>。
+              所有查询经由 <span class="notranslate" translate="no">Lucy MCP Proxy</span>（<span class="font-mono notranslate" translate="no">:7879</span>）统一入站，严禁直连数据库或绕过代理调用原始 SQL / <span class="font-mono notranslate" translate="no">sl_query</span>；落实表级 ACL、行级 Row Policy、多表歧义门闩、大表 <span class="font-mono notranslate" translate="no">query_guard</span> 零上游拦截、单连接并发舱壁熔断与执行层热重载。
             </p>
           </div>
           <div class="mini-diagram">
             <div class="mini-row">
-              <span class="notranslate" translate="no">Publish Gate → /reports/:id</span>
-              <span class="mini-tag-ok">同源托管</span>
+              <span class="notranslate" translate="no">raw_sql / sl_query 旁路</span>
+              <span class="mini-tag-block">零上游拦截</span>
             </div>
             <div class="mini-row">
-              <span class="notranslate" translate="no">Report Worker (专用 SA)</span>
-              <span class="mini-tag-ok">定时刷新</span>
+              <span class="notranslate" translate="no">query_guard: 缺必选过滤列</span>
+              <span class="mini-tag-blue">v0.42 拦截护栏</span>
             </div>
             <div class="mini-row">
-              <span class="notranslate" translate="no">授权摘要变更检测</span>
-              <span class="mini-tag-block">自动失效旧快照</span>
+              <span class="notranslate" translate="no">ACL + Row Policy + 并发舱壁</span>
+              <span class="mini-tag-ok">强制执行 · 热重载</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pillar 03 -->
+        <div class="bento-card">
+          <div>
+            <div class="bento-top">
+              <div class="bento-num">03</div>
+              <span class="status-badge badge-inprogress">已落地 + v0.42/v0.43 增强</span>
+            </div>
+            <h3>面向 Agent 的交互工程（Agent Ergonomics）</h3>
+            <p>
+              围绕单位 Token 信息密度、一次调用成功率与可自愈性设计 MCP 契约：运行时 <span class="font-mono notranslate" translate="no">initialize</span> 指令动态注入、按角色裁剪工具与字段、强制返回 <span class="font-mono notranslate" translate="no">answer_verifiability</span> 可核对块、空结果结构化 <span class="font-mono notranslate" translate="no">next_step</span>、Lucy 接入 Skill 与 v0.43 纯 MCP 中文失败恢复指引。
+            </p>
+          </div>
+          <div class="mini-diagram">
+            <div class="mini-row">
+              <span class="notranslate" translate="no">initialize · role-scoped tools</span>
+              <span class="mini-tag-ok">动态注入裁剪</span>
+            </div>
+            <div class="mini-row">
+              <span class="notranslate" translate="no">answer_verifiability + next_step</span>
+              <span class="mini-tag-ok">可核对 · 自愈</span>
+            </div>
+            <div class="mini-row">
+              <span class="notranslate" translate="no">Lucy 接入 Skill · 中文失败指引</span>
+              <span class="mini-tag-blue">v0.42 / v0.43</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pillar 04 -->
+        <div class="bento-card">
+          <div>
+            <div class="bento-top">
+              <div class="bento-num">04</div>
+              <span class="status-badge badge-roadmap">审计已落地 · Live Report v0.50+</span>
+            </div>
+            <h3>观测审计、Eval 回归与 Live Report 飞轮</h3>
+            <p>
+              SQLite 热审计库、调用链故事线与只读 <span class="font-mono notranslate" translate="no">lucy-ops</span> 自省已落地；v0.43 补齐问询原文/完整 IO 留痕与企业消费计量，v0.45 推进 Eval 选表回归与五域日跑；v0.50+ 上线同源托管、受控刷新的 <span class="notranslate" translate="no">Agent Live Report</span> 平面，闭合平台飞轮。
+            </p>
+          </div>
+          <div class="mini-diagram">
+            <div class="mini-row">
+              <span class="notranslate" translate="no">audit.sqlite · lucy-ops 自省</span>
+              <span class="mini-tag-ok">已落地</span>
+            </div>
+            <div class="mini-row">
+              <span class="notranslate" translate="no">问询完整 IO 留痕 · Eval 五域日跑</span>
+              <span class="mini-tag-blue">v0.43 / v0.45</span>
+            </div>
+            <div class="mini-row">
+              <span class="notranslate" translate="no">Agent Live Report 同源托管刷新</span>
+              <span class="mini-tag-plan">v0.50+ 规划</span>
             </div>
           </div>
         </div>
@@ -1789,14 +2413,14 @@
     </div>
   </section>
 
-  <!-- Section 4: How It Works (Dark Interactive Architecture) -->
+  <!-- Section 4: How Lucy Works (Dark Interactive Architecture) -->
   <section id="how-it-works">
     <div class="container">
       <div class="section-header">
-        <span class="section-kicker">Architecture &amp; Flywheel</span>
-        <h2 class="section-title">从数据资产到受治理回答，一条完整的三环闭环</h2>
+        <span class="section-kicker">How Lucy Works</span>
+        <h2 class="section-title">一条严谨的权威拓扑：编译期、运行时与飞轮闭环</h2>
         <p class="section-desc">
-          点击左侧任意阶段，聚焦右侧对应架构层，查看 <span class="notranslate" translate="no">Lucy</span> 如何在编译期、运行时与报表平面保持同一套权限与口径真相。
+          点击左侧任意阶段，高亮右侧对应架构层。所有外部调用严格遵循 <span class="font-mono notranslate" translate="no">Host Agent → Lucy MCP Proxy → Shared Policy Runtime → KTX → 只读数据源</span>，零旁路。
         </p>
       </div>
 
@@ -1804,26 +2428,26 @@
         <!-- Left 3 Interactive Loop Cards -->
         <div class="loop-steps">
           <button type="button" class="loop-card active" data-target="zone-compile">
-            <span class="loop-badge">01 · 编译与治理</span>
-            <h3>把隐性业务知识编译为 Context Packs</h3>
+            <span class="loop-badge">01 · 编译与治理（已落地）</span>
+            <h3>把企业口径编译为受控 Context Packs</h3>
             <p>
-              连接只读数据源，梳理表粒度、指标公式、业务 Wiki 与回归 Eval，沉淀为可审计、可版本管理的 <span class="notranslate" translate="no">Semantic / Knowledge / Query / Quality Pack</span>。
+              数据工程师在 WebUI 治理台或 Git/YAML 中维护只读连接、语义层、独立指标目录（<span class="font-mono notranslate" translate="no">/metrics</span>）、Wiki/Skill、权限与 Eval 用例，经发布门禁生成标准化资产包，支持一键整批回滚。
             </p>
           </button>
 
           <button type="button" class="loop-card" data-target="zone-runtime">
-            <span class="loop-badge">02 · 受治理运行时</span>
-            <h3>MCP Proxy 与共享 Policy Runtime 门控</h3>
+            <span class="loop-badge">02 · 受治理运行时（已落地 + v0.42）</span>
+            <h3>MCP Proxy 与共享 Policy Runtime 硬门控</h3>
             <p>
-              宿主 Agent 通过 <span class="notranslate" translate="no">:7879</span> 网关发起调用：校验 Bearer Token、问询预算与限流，执行表级 ACL、行级 Row Policy 与歧义门闩后，再路由至 <span class="notranslate" translate="no">KTX</span> 语义查询路径。
+              宿主 Agent 通过 <span class="font-mono notranslate" translate="no">:7879</span> 网关接入，依次经过 Bearer 鉴权、问询预算、表级 ACL、行级 Row Policy、歧义门闩、大表 <span class="font-mono notranslate" translate="no">query_guard</span> 与单连接并发舱壁，再进入 <span class="notranslate" translate="no">KTX</span> 语义查询路径。
             </p>
           </button>
 
           <button type="button" class="loop-card" data-target="zone-flywheel">
-            <span class="loop-badge">03 · 交付与飞轮</span>
-            <h3>Live Report 托管刷新与质量回流</h3>
+            <span class="loop-badge">03 · 观测、回归与交付飞轮（演进中）</span>
+            <h3>全链路审计自省与 Live Report 规划平面</h3>
             <p>
-              Agent 产出经 <span class="notranslate" translate="no">Publish Gate</span> 发布为独立可登录的固定 URL；<span class="notranslate" translate="no">Report Worker</span> 经同一策略引擎定时刷新，所有查询审计与争议持续反哺 <span class="notranslate" translate="no">Quality Pack</span>。
+              当前已具备 SQLite 热审计与 <span class="font-mono notranslate" translate="no">lucy-ops</span> 自省（对象存储归档 180 天+）；v0.43–v0.45 完善全量 IO 留痕与 Eval 日跑；v0.50+ 规划上线 <span class="notranslate" translate="no">Agent Live Report</span> 托管平面（专用 SA 刷新、授权摘要变化即失效旧快照）。
             </p>
           </button>
         </div>
@@ -1833,69 +2457,69 @@
           <!-- Zone 1: Compile -->
           <div class="topo-zone focused" id="zone-compile">
             <div class="topo-zone-head">
-              <span class="topo-zone-title">Layer 01 · Context Compiler &amp; Asset Packs</span>
-              <span class="topo-zone-meta">治理方 (P2) 维护</span>
+              <span class="topo-zone-title">Layer 01 · Lucy WebUI &amp; Core Services（编译与资产层）</span>
+              <span class="topo-zone-meta">已落地 · v0.42 补齐 /metrics</span>
             </div>
             <div class="topo-row-4">
               <div class="topo-box">
                 <strong>只读数据源</strong>
-                <span class="notranslate" translate="no">MySQL · PG · CH · DuckDB</span>
+                <span class="notranslate" translate="no">MySQL · PG · MSSQL · CH</span>
               </div>
               <div class="topo-box">
-                <strong>语义层建模</strong>
-                <span class="notranslate" translate="no">schema · grain · joins</span>
+                <strong>语义与指标</strong>
+                <span class="notranslate" translate="no">YAML · /metrics · joins</span>
               </div>
               <div class="topo-box">
-                <strong>业务知识库</strong>
-                <span class="notranslate" translate="no">wiki/*.md · skills</span>
+                <strong>知识与 Skill</strong>
+                <span class="notranslate" translate="no">wiki/*.md · 接入 Skill</span>
               </div>
               <div class="topo-box">
-                <strong>质量基线</strong>
-                <span class="notranslate" translate="no">evals/*.yaml</span>
+                <strong>质量与发布</strong>
+                <span class="notranslate" translate="no">evals · 门禁 · 整批回滚</span>
               </div>
             </div>
           </div>
 
-          <div class="topo-connector">↓ 编译输出标准化文件包（Semantic · Knowledge · Query · Quality Pack） ↓</div>
+          <div class="topo-connector">↓ Host Agent 经 Bearer Token 入站 · 禁止直连数据源或绕过代理 ↓</div>
 
           <!-- Zone 2: Runtime -->
           <div class="topo-zone" id="zone-runtime">
             <div class="topo-zone-head">
               <span class="topo-zone-title">Layer 02 · Governed MCP Runtime (:7879)</span>
-              <span class="topo-zone-meta">零原始 SQL 旁路</span>
+              <span class="topo-zone-meta">权威顺序：Gateway → Policy → KTX</span>
             </div>
             <div class="topo-row-3">
               <div class="topo-box">
                 <strong class="notranslate" translate="no">Lucy MCP Proxy</strong>
-                <span>Bearer 鉴权 · 限流 · 预算 · 请求审计</span>
+                <span>Bearer 鉴权 · 限流 · 问询预算 · 并发舱壁</span>
               </div>
               <div class="topo-box">
                 <strong class="notranslate" translate="no">Shared Policy Runtime</strong>
-                <span>表级 ACL · 行级 Row Policy · 歧义门闩 · 授权摘要</span>
+                <span>表级 ACL · Row Policy · 歧义门闩 · query_guard</span>
               </div>
               <div class="topo-box">
                 <strong class="notranslate" translate="no">KTX Semantic Path</strong>
-                <span>语义查询执行 · answer_verifiability 披露</span>
+                <span>只读语义执行 · answer_verifiability · next_step</span>
               </div>
             </div>
           </div>
 
-          <div class="topo-connector">↓ 交付宿主 Agent 与同源报表平面 · 全链路写入 audit.sqlite ↓</div>
+          <div class="topo-connector">↓ 全链路写入 audit.sqlite · 异常与争议回流 Quality Pack ↓</div>
 
           <!-- Zone 3: Flywheel -->
           <div class="topo-zone" id="zone-flywheel">
             <div class="topo-zone-head">
-              <span class="topo-zone-title">Layer 03 · Agent Live Report &amp; Data Flywheel</span>
-              <span class="topo-zone-meta">问数方 (P1) · 管理层 (P4)</span>
+              <span class="topo-zone-title">Layer 03 · Audit / Eval &amp; Live Report Plane</span>
+              <span class="topo-zone-meta">审计已落地 · Live Report 规划 v0.50+</span>
             </div>
             <div class="topo-row-2">
               <div class="topo-box">
-                <strong class="notranslate" translate="no">Publish Gate &amp; Report Viewer</strong>
-                <span>固定 URL 同源托管，独立登录查看，授权摘要变动即失效旧快照</span>
+                <strong>观测、审计与 Eval（已落地 → v0.45）</strong>
+                <span>SQLite 热审计 + 对象存储 180d+ 归档 · lucy-ops 自省 · v0.43 完整 IO 留痕 · v0.45 五域日跑</span>
               </div>
-              <div class="topo-box">
-                <strong class="notranslate" translate="no">Report Worker &amp; Quality Flywheel</strong>
-                <span>专用 SA 定时刷新快照；刷新失败、漂移与争议自动回流 Eval</span>
+              <div class="topo-box dashed">
+                <strong class="notranslate" translate="no">Agent Live Report Plane（v0.50+ 规划）</strong>
+                <span>独立 Report Viewer 登录 · Report Worker 内部复用 Policy Runtime（不存 MCP Token）· 授权摘要变动即停返旧快照</span>
               </div>
             </div>
           </div>
@@ -1904,14 +2528,128 @@
     </div>
   </section>
 
-  <!-- Section 5: Deployment -->
+  <!-- Section 5: Shipped Capabilities & Transparent Roadmap -->
+  <section id="roadmap">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">Capabilities &amp; Roadmap</span>
+        <h2 class="section-title">透明的能力交付基线：已落地、在途与演进路线</h2>
+        <p class="section-desc">
+          向客户清晰区分「现在就能用」与「在路上的版本列车」，不把规划能力当成现网承诺，让每一次试点与生产交付都可预期。
+        </p>
+      </div>
+
+      <!-- Interactive Stage Filter -->
+      <div class="roadmap-tabs" role="tablist" aria-label="按阶段筛选能力">
+        <button type="button" class="roadmap-tab active" data-filter="all">全部视图（4 阶段）</button>
+        <button type="button" class="roadmap-tab" data-filter="shipped">已落地基线 (v0.25–v0.41.1)</button>
+        <button type="button" class="roadmap-tab" data-filter="inprogress">当前在途 (v0.42)</button>
+        <button type="button" class="roadmap-tab" data-filter="next">下一阶段 (v0.43–v0.45)</button>
+        <button type="button" class="roadmap-tab" data-filter="longterm">长期闭环 (v0.50+)</button>
+      </div>
+
+      <div class="roadmap-grid">
+        <!-- Stage 1: Shipped -->
+        <div class="roadmap-card" data-stage="shipped">
+          <div class="roadmap-card-head">
+            <span class="roadmap-version">v0.25 – v0.41.1</span>
+            <span class="status-badge badge-shipped">已落地基线 · 可直接演示</span>
+          </div>
+          <div class="roadmap-subtitle">企业级语义治理底座 × 受治理 MCP 运行时 × 审计闭环</div>
+          <ul class="roadmap-list">
+            <li><span class="dot-marker dot-shipped"></span><span><strong>四类 Context Pack 与 WebUI 治理台</strong>：Manifest/Overlay 分层、Wiki/Skill 资产管理、概念注册表 Ops MCP、发布历史与整批恢复。</span></li>
+            <li><span class="dot-marker dot-shipped"></span><span><strong>零旁路权限与防误报防线</strong>：MCP Proxy 统一网关、Role-first 表级 ACL 与行级 Row Policy、禁用原始 SQL / <span class="font-mono notranslate" translate="no">sl_query</span>、多表歧义门闩与问题类型口径绑定。</span></li>
+            <li><span class="dot-marker dot-shipped"></span><span><strong>Agent 交互与可核对契约</strong>：运行时 <span class="font-mono notranslate" translate="no">initialize</span> 动态注入、按角色动态过滤工具与字段、强制 <span class="font-mono notranslate" translate="no">answer_verifiability</span> 可核对块、空结果 <span class="font-mono notranslate" translate="no">next_step</span> 与问询预算热重载。</span></li>
+            <li><span class="dot-marker dot-shipped"></span><span><strong>规模底座与审计自省</strong>：单机万表级隔离底座、SQLite 热审计库与 <span class="font-mono notranslate" translate="no">lucy-ops</span> 自省连接；MySQL / PostgreSQL / SQL Server / ClickHouse / DuckDB / SQLite 实机 <span class="font-mono notranslate" translate="no">verified</span>。</span></li>
+          </ul>
+        </div>
+
+        <!-- Stage 2: v0.42 In Progress -->
+        <div class="roadmap-card" data-stage="inprogress">
+          <div class="roadmap-card-head">
+            <span class="roadmap-version">v0.42</span>
+            <span class="status-badge badge-inprogress">当前在途主线</span>
+          </div>
+          <div class="roadmap-subtitle">生产止血护栏 × 独立指标底座 × 首次问数破冰</div>
+          <ul class="roadmap-list">
+            <li><span class="dot-marker dot-inprogress"></span><span><strong>独立指标目录 <span class="font-mono notranslate" translate="no">/metrics</span></strong>：支持原生 Excel/CSV 导入校验、只读 MCP 指标发现，以及发布门禁与受控逃生恢复。</span></li>
+            <li><span class="dot-marker dot-inprogress"></span><span><strong>大表护栏与并发舱壁</strong>：大表 <span class="font-mono notranslate" translate="no">query_guard</span> 必选过滤列零上游拦截、单连接并发舱壁隔离与短期熔断退避，防止慢查询拖垮业务库。</span></li>
+            <li><span class="dot-marker dot-inprogress"></span><span><strong>多引擎方言与高水位压测</strong>：SQL Server / StarRocks 方言兼容、中文列名反引号校验、分区明细来源路由修正与高水位 503/504 压测基线。</span></li>
+            <li><span class="dot-marker dot-inprogress"></span><span><strong>Lucy 接入 Skill</strong>：优化外部宿主 Agent 首次接入与首问体验，搭配语法报错自愈指引降低冷启动成本。</span></li>
+          </ul>
+        </div>
+
+        <!-- Stage 3: v0.43 - v0.45 -->
+        <div class="roadmap-card" data-stage="next">
+          <div class="roadmap-card-head">
+            <span class="roadmap-version">v0.43 – v0.45</span>
+            <span class="status-badge badge-next">近期列车规划</span>
+          </div>
+          <div class="roadmap-subtitle">全链路 Trace × 中文失败自愈 × AI 准确率飞轮 × Hive 认证</div>
+          <ul class="roadmap-list">
+            <li><span class="dot-marker dot-next"></span><span><strong>v0.43 全链路留痕与自愈</strong>：问询原文采集、完整 IO 留痕与审计追踪视图；上线纯 MCP 中文失败解释与恢复指引；沉淀企业 Agent 数据消费计量底座。</span></li>
+            <li><span class="dot-marker dot-next"></span><span><strong>v0.45 Eval 准确率飞轮</strong>：落地 Eval 选表正确性断言、真实问句回灌与五域日跑回归骨架，以及 CoModel 自动 Join Graph 推断与防扇出标注。</span></li>
+            <li><span class="dot-marker dot-next"></span><span><strong>v0.45 引擎扩展与只读 API</strong>：Hive 隔离 Docker 实机 <span class="font-mono notranslate" translate="no">verified</span> 认证、受治理只读语义数据 API（Phase 1）。</span></li>
+            <li><span class="dot-marker dot-next"></span><span><strong>v0.45 体验全量统一</strong>：WebUI 27 入口 UX/UI 统一规范与万表 B 档常用页体验全包门禁。</span></li>
+          </ul>
+        </div>
+
+        <!-- Stage 4: v0.50+ -->
+        <div class="roadmap-card" data-stage="longterm">
+          <div class="roadmap-card-head">
+            <span class="roadmap-version">v0.50+</span>
+            <span class="status-badge badge-roadmap">长期闭环规划</span>
+          </div>
+          <div class="roadmap-subtitle">指标飞轮 × OSI 标准导出 × Agent Live Report 托管平面</div>
+          <ul class="roadmap-list">
+            <li><span class="dot-marker dot-roadmap"></span><span><strong>Agent Live Report 托管平面</strong>：将宿主 Agent 生成的分析报告托管在同一信任域，提供固定 URL、独立 Report Viewer 登录与自动/定时受控刷新。</span></li>
+            <li><span class="dot-marker dot-roadmap"></span><span><strong>分发权与查询权严格分离</strong>：Report Worker 使用内部 principal 映射报表专用 SA（不保存 MCP Token）；授权摘要变化即立即停返旧快照。</span></li>
+            <li><span class="dot-marker dot-roadmap"></span><span><strong>指标治理飞轮</strong>：指标 Eval 自动化校验、审计高频问询候选指标回流，持续扩大语义资产覆盖率。</span></li>
+            <li><span class="dot-marker dot-roadmap"></span><span><strong>开放标准互操作</strong>：支持 OSI 标准语义资产导出，进一步巩固模型无关与生态开放承诺。</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- North-Star Value Metrics Bar (from vision.md §1.2) -->
+      <div class="metrics-box">
+        <div class="metrics-head">
+          <h3>衡量价值的北极星口径（不止看「回答是否流畅」）</h3>
+          <span class="notranslate" translate="no">North-Star Enterprise Value Metrics</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <strong>口径对齐周期</strong>
+            <p>从业务现场提出问题，到口径定义与回归用例定稿的闭环时长。</p>
+          </div>
+          <div class="metric-item">
+            <strong>首次可信回答时间</strong>
+            <p>从只读库接入到外部 Agent 首次给出与业务签字一致数字的耗时。</p>
+          </div>
+          <div class="metric-item">
+            <strong>语义资产覆盖率</strong>
+            <p>已口径化资产 / 待补语义比例，持续沉淀可复用的企业上下文。</p>
+          </div>
+          <div class="metric-item">
+            <strong>口径用例通过率</strong>
+            <p>业务口径锚定的 Eval 用例集通过率（含选表正确率与零误报拦截）。</p>
+          </div>
+          <div class="metric-item">
+            <strong>生产安全与自愈率</strong>
+            <p>零上游拦截与熔断保护生效比例，以及结构化报错后 Agent 单次自愈率。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Private Deployment -->
   <section id="deployment">
     <div class="container">
       <div class="section-header">
         <span class="section-kicker">Private Deployment</span>
-        <h2 class="section-title">面向运维方（P3）的清晰交付基线</h2>
+        <h2 class="section-title">数据留在自有基础设施：5 分钟 POC 到离线生产交付</h2>
         <p class="section-desc">
-          所有数据留在企业自有基础设施内：从 5 分钟本地 POC 验证，到离线可交付的 Kubernetes 生产环境。
+          单组织私有部署，所有只读数据与审计日志留在企业内网，无外部 SaaS 多租户托管依赖。
         </p>
       </div>
 
@@ -1920,11 +2658,11 @@
           <div>
             <span class="deploy-tag">开发 / Demo / POC</span>
             <h3 class="notranslate" translate="no">Docker Compose</h3>
-            <p>适合本地评估、口径联调与小规模试点，一条命令拉起完整 Demo 数据集与受治理运行时。</p>
+            <p>适合本地评估、口径联调与客户现场演示，一条命令拉起内置 Demo 库与受治理 MCP 运行时。</p>
             <ul class="deploy-list">
-              <li>内置示例库与预置 <span class="notranslate" translate="no">Context Pack</span>，开箱体验问数与拦截</li>
-              <li>本地 <span class="notranslate" translate="no">SQLite</span> 审计持久化，零外部依赖</li>
-              <li>直接对接 <span class="notranslate" translate="no">Claude Code / Cursor / Codex</span> 联调</li>
+              <li>内置冻结示例库与预置 <span class="notranslate" translate="no">Context Pack</span>，开箱体验问数与旁路拦截</li>
+              <li>本地 <span class="notranslate" translate="no">SQLite</span> 热审计持久化与 <span class="font-mono notranslate" translate="no">lucy-ops</span> 自省，零外部依赖</li>
+              <li>直接对接 <span class="notranslate" translate="no">Claude Code / Codex / Cursor</span> 联调验证</li>
             </ul>
           </div>
           <div class="deploy-cmd notranslate" translate="no">docker compose -f deploy/compose/docker-compose.demo.yml up</div>
@@ -1934,11 +2672,11 @@
           <div>
             <span class="deploy-tag">生产交付基线</span>
             <h3 class="notranslate" translate="no">Kubernetes / Helm</h3>
-            <p>面向企业客户私有化交付的单副本稳定基线，支持 <span class="notranslate" translate="no">linux/amd64</span> 离线镜像与内网部署。</p>
+            <p>面向企业客户私有化交付的单副本稳定基线，支持 <span class="notranslate" translate="no">linux/amd64</span> 离线镜像包与纯内网部署。</p>
             <ul class="deploy-list">
-              <li>标准 <span class="notranslate" translate="no">Helm Chart</span>（<span class="notranslate" translate="no">deploy/k8s/helm/lucy/</span>）</li>
-              <li>支持 <span class="notranslate" translate="no">linux/amd64</span> 离线包交付，数据不出内网</li>
-              <li>独立 <span class="notranslate" translate="no">Report Worker</span> 定时刷新与同源安全托管</li>
+              <li>标准 <span class="notranslate" translate="no">Helm Chart</span>（<span class="font-mono notranslate" translate="no">deploy/k8s/helm/lucy/</span>）</li>
+              <li>支持 <span class="notranslate" translate="no">linux/amd64</span> 离线交付与执行层热重载（变更无需重启容器）</li>
+              <li>SQLite 热审计 + S3 兼容对象存储归档（保留 180 天+）</li>
             </ul>
           </div>
           <div class="deploy-cmd notranslate" translate="no">helm upgrade --install lucy deploy/k8s/helm/lucy/ -n lucy --create-namespace</div>
@@ -1947,45 +2685,43 @@
     </div>
   </section>
 
-  <!-- Section 6: Honest Database Matrix & Integrations Marquee -->
+  <!-- Section 7: Honest Database Matrix & Ecosystem Marquee -->
   <section id="integrations">
     <div class="container">
       <div class="section-header">
         <span class="section-kicker">Database Matrix &amp; Ecosystem</span>
-        <h2 class="section-title">透明的数据源支持矩阵与开放接入生态</h2>
+        <h2 class="section-title">透明的数据库支持矩阵与开放 Agent 生态</h2>
         <p class="section-desc">
-          我们明确区分已验证、准入验证中与路线图中的数据源，不夸大兼容范围，保障生产上线可预期。
+          严格对齐仓库唯一真源 <span class="font-mono notranslate" translate="no">database-support-matrix.md</span>：明确区分已实机验证（<span class="font-mono notranslate" translate="no">verified</span>）、受限准入（<span class="font-mono notranslate" translate="no">gated</span>）与规划中（<span class="font-mono notranslate" translate="no">planned / roadmap</span>），绝不夸大兼容承诺。
         </p>
       </div>
     </div>
 
     <div class="marquee-stack">
-      <!-- Row 1: Databases -->
+      <!-- Row 1: Databases (Strictly aligned with database-support-matrix.md; NO Athena) -->
       <div class="marquee-row">
         <div class="marquee-track">
-          <div class="int-pill"><span class="notranslate" translate="no">MySQL</span><span class="status-tag status-verified notranslate" translate="no">Verified</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">PostgreSQL</span><span class="status-tag status-verified notranslate" translate="no">Verified</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">SQL Server</span><span class="status-tag status-verified notranslate" translate="no">Verified · 只读</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">ClickHouse</span><span class="status-tag status-verified notranslate" translate="no">Verified · 只读</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">DuckDB</span><span class="status-tag status-verified notranslate" translate="no">Verified · 本地只读</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">SQLite</span><span class="status-tag status-verified notranslate" translate="no">Verified · 本地文件</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">StarRocks (9030)</span><span class="status-tag status-gated notranslate" translate="no">Gated</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Apache Doris (9030)</span><span class="status-tag status-gated notranslate" translate="no">Gated</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Hive (JDBC)</span><span class="status-tag status-planned notranslate" translate="no">Planned</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Oracle</span><span class="status-tag status-planned notranslate" translate="no">Roadmap</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Amazon Athena</span><span class="status-tag status-planned notranslate" translate="no">Experimental</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">MySQL</span><span class="status-tag status-verified notranslate" translate="no">verified</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">PostgreSQL</span><span class="status-tag status-verified notranslate" translate="no">verified</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">SQL Server</span><span class="status-tag status-verified notranslate" translate="no">verified · 只读</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">ClickHouse</span><span class="status-tag status-verified notranslate" translate="no">verified · 只读</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">DuckDB</span><span class="status-tag status-verified notranslate" translate="no">verified · 本地只读</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">SQLite</span><span class="status-tag status-verified notranslate" translate="no">verified · 本地文件</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">StarRocks (9030)</span><span class="status-tag status-gated notranslate" translate="no">gated</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Apache Doris (9030)</span><span class="status-tag status-gated notranslate" translate="no">gated</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Hive (JDBC)</span><span class="status-tag status-planned notranslate" translate="no">planned · v0.45</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Oracle</span><span class="status-tag status-planned notranslate" translate="no">roadmap</span></div>
           <!-- Duplicate for seamless loop -->
-          <div class="int-pill"><span class="notranslate" translate="no">MySQL</span><span class="status-tag status-verified notranslate" translate="no">Verified</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">PostgreSQL</span><span class="status-tag status-verified notranslate" translate="no">Verified</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">SQL Server</span><span class="status-tag status-verified notranslate" translate="no">Verified · 只读</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">ClickHouse</span><span class="status-tag status-verified notranslate" translate="no">Verified · 只读</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">DuckDB</span><span class="status-tag status-verified notranslate" translate="no">Verified · 本地只读</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">SQLite</span><span class="status-tag status-verified notranslate" translate="no">Verified · 本地文件</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">StarRocks (9030)</span><span class="status-tag status-gated notranslate" translate="no">Gated</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Apache Doris (9030)</span><span class="status-tag status-gated notranslate" translate="no">Gated</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Hive (JDBC)</span><span class="status-tag status-planned notranslate" translate="no">Planned</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Oracle</span><span class="status-tag status-planned notranslate" translate="no">Roadmap</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Amazon Athena</span><span class="status-tag status-planned notranslate" translate="no">Experimental</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">MySQL</span><span class="status-tag status-verified notranslate" translate="no">verified</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">PostgreSQL</span><span class="status-tag status-verified notranslate" translate="no">verified</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">SQL Server</span><span class="status-tag status-verified notranslate" translate="no">verified · 只读</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">ClickHouse</span><span class="status-tag status-verified notranslate" translate="no">verified · 只读</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">DuckDB</span><span class="status-tag status-verified notranslate" translate="no">verified · 本地只读</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">SQLite</span><span class="status-tag status-verified notranslate" translate="no">verified · 本地文件</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">StarRocks (9030)</span><span class="status-tag status-gated notranslate" translate="no">gated</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Apache Doris (9030)</span><span class="status-tag status-gated notranslate" translate="no">gated</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Hive (JDBC)</span><span class="status-tag status-planned notranslate" translate="no">planned · v0.45</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Oracle</span><span class="status-tag status-planned notranslate" translate="no">roadmap</span></div>
         </div>
       </div>
 
@@ -1994,27 +2730,31 @@
         <div class="marquee-track">
           <div class="int-pill"><span class="notranslate" translate="no">Semantic Pack (YAML)</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Knowledge Pack (Wiki &amp; Skills)</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Quality Pack (Evals)</span></div>
+          <div class="int-pill"><span>独立指标目录 <span class="notranslate" translate="no">/metrics</span></span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Table-level ACL</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Row Policy Engine</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">query_guard</span> <span>大表护栏</span></div>
+          <div class="int-pill"><span>单连接并发舱壁</span></div>
           <div class="int-pill"><span>表级歧义门闩</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">answer_verifiability</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">SQLite Audit Log</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">lucy-ops</span> <span>审计自省</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">@kaelio/ktx Engine</span></div>
           <!-- Duplicate -->
           <div class="int-pill"><span class="notranslate" translate="no">Semantic Pack (YAML)</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Knowledge Pack (Wiki &amp; Skills)</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Quality Pack (Evals)</span></div>
+          <div class="int-pill"><span>独立指标目录 <span class="notranslate" translate="no">/metrics</span></span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Table-level ACL</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Row Policy Engine</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">query_guard</span> <span>大表护栏</span></div>
+          <div class="int-pill"><span>单连接并发舱壁</span></div>
           <div class="int-pill"><span>表级歧义门闩</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">answer_verifiability</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">SQLite Audit Log</span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">lucy-ops</span> <span>审计自省</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">@kaelio/ktx Engine</span></div>
         </div>
       </div>
 
-      <!-- Row 3: Host Agents & Surfaces -->
+      <!-- Row 3: Host Agents & Ecosystem -->
       <div class="marquee-row">
         <div class="marquee-track">
           <div class="int-pill"><span class="notranslate" translate="no">Claude Code</span></div>
@@ -2023,8 +2763,8 @@
           <div class="int-pill"><span class="notranslate" translate="no">Hermes</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Openclaw</span></div>
           <div class="int-pill"><span>自定义 <span class="notranslate" translate="no">MCP Client</span></span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Agent Live Report</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Report Viewer</span></div>
+          <div class="int-pill"><span>Lucy 接入 <span class="notranslate" translate="no">Skill</span></span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Agent Live Report</span><span class="status-tag status-planned notranslate" translate="no">v0.50+</span></div>
           <!-- Duplicate -->
           <div class="int-pill"><span class="notranslate" translate="no">Claude Code</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Codex</span></div>
@@ -2032,32 +2772,48 @@
           <div class="int-pill"><span class="notranslate" translate="no">Hermes</span></div>
           <div class="int-pill"><span class="notranslate" translate="no">Openclaw</span></div>
           <div class="int-pill"><span>自定义 <span class="notranslate" translate="no">MCP Client</span></span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Agent Live Report</span></div>
-          <div class="int-pill"><span class="notranslate" translate="no">Report Viewer</span></div>
+          <div class="int-pill"><span>Lucy 接入 <span class="notranslate" translate="no">Skill</span></span></div>
+          <div class="int-pill"><span class="notranslate" translate="no">Agent Live Report</span><span class="status-tag status-planned notranslate" translate="no">v0.50+</span></div>
         </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="matrix-footnote">
+        所有数据库接入均强制固定只读（readonly）；StarRocks / Apache Doris 需完成目标环境实机举证后进入生产放行。
       </div>
     </div>
   </section>
 
-  <!-- Section 7: FAQ -->
+  <!-- Section 8: FAQ -->
   <section id="faq">
     <div class="container">
       <div class="section-header">
         <span class="section-kicker">FAQ</span>
-        <h2 class="section-title">常见问题与能力边界</h2>
+        <h2 class="section-title">常见问题与明确能力边界</h2>
         <p class="section-desc">
-          明确 <span class="notranslate" translate="no">Lucy</span> 擅长什么、不做什么，帮助团队在评估阶段快速判断匹配度。
+          坦诚说明 <span class="notranslate" translate="no">Lucy</span> 擅长什么、当前已交付什么、以及明确不做什么，帮助团队快速完成技术评估。
         </p>
       </div>
 
       <div class="faq-list">
         <div class="faq-item open">
           <button type="button" class="faq-q">
-            <span>Lucy 是另一个自助式 BI，或者自研通用大模型数据 Agent 吗？</span>
+            <span>Lucy 是传统自助 BI，还是独立重型 Data Agent？</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            都不是。Lucy 不做传统拖拽式自助 BI（不做第二个 Tableau），也不重复造通用大模型推理 Agent。Lucy 专注在模型之外的企业专属资产层：上下文编译、受治理的 MCP 运行时，以及 Agent 原生的 Live Report 交付平面。
+            都不是。Lucy 不做拖拽式自助 BI（不做第二个 Tableau），也不与通用大模型和编码 Agent 底座竞争封闭的 Chat UI 与推理规划循环。Lucy 专注在模型之外的企业专属层：<strong>模型无关的语义契约层 × 受治理的 MCP 数据运行时</strong>（并将在 v0.50+ 补齐 Agent 原生的 Live Report 交付平面）。
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-q">
+            <span>为什么说「口径、权限、语境是模型之外的资产」？</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-a">
+            模型能力正在快速商品化，企业真正不可替代的是自身业务口径、权限边界与回归用例。Lucy 将这些资产以标准化 YAML / Markdown 与结构化目录沉淀在模型与客户端之外——无论底层换用闭源前沿模型还是微调开源小模型，或将客户端从 Claude Code 切换到 Codex、Cursor 或自研 Agent，企业的口径与权限资产均可原地复用，上线后不返工。
           </div>
         </div>
 
@@ -2067,75 +2823,68 @@
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            Lucy 复用上游 <span class="notranslate" translate="no">@kaelio/ktx</span> 作为语义查询执行引擎，将自建研发投入集中在企业独有的「业务知识 ↔ 口径 ↔ 权限」绑定、<span class="notranslate" translate="no">:7879</span> MCP Governance Gateway、共享 Policy Runtime、Live Report 托管刷新与回归 Eval 质量飞轮上。
+            遵循「通用能力外购/复用、企业专属结构自建」判据：Lucy 复用上游 <span class="notranslate" translate="no">@kaelio/ktx</span> 作为语义查询执行引擎（不私改上游源码），将自建重心集中在业务知识 ↔ 口径 ↔ 权限的绑定、<span class="font-mono notranslate" translate="no">:7879</span> MCP Governance Gateway、共享 Policy Runtime、大表护栏与并发舱壁、独立指标目录与全链路 Eval 回归上。
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>如何防止 Agent 绕过语义层直接执行任意 SQL？</span>
+            <span>如何防止 Agent 绕过语义层或把生产库查挂？</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            所有外部宿主 Agent 均接入 Lucy MCP Proxy（<span class="notranslate" translate="no">:7879</span>），网关层会执行 Bearer Token 鉴权、限流与问询预算控制，拦截原始 SQL 旁路请求，并强制通过共享 Policy Runtime（表级 ACL、行级 Row Policy、表级歧义门闩）后才进入 KTX 语义查询路径。
+            所有宿主 Agent 必须经由 Lucy MCP Proxy（<span class="font-mono notranslate" translate="no">:7879</span>）入站，系统禁用原始 SQL 与 <span class="font-mono notranslate" translate="no">sl_query</span> 旁路；网关层强制执行 Bearer 鉴权、表级 ACL、行级 Row Policy、问题类型口径绑定与多表歧义门闩。v0.42 进一步加入大表 <span class="font-mono notranslate" translate="no">query_guard</span> 必选过滤列零上游拦截、单连接并发舱壁与短期熔断退避，以及问询预算窗口保护。
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>Agent Live Report 如何保证权限变化后不泄露旧数据？</span>
+            <span>哪些能力现在已经可用，哪些还在路上？</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            Agent 产出的报告需经 <span class="notranslate" translate="no">Publish Gate</span> 同源托管为固定 URL，由 <span class="notranslate" translate="no">Report Worker</span> 使用报表专用 SA 经同一 Policy Runtime 定时刷新快照。系统会持续校验授权摘要，一旦底层表级或行级权限摘要发生变化，立即停止返回旧快照。
+            <strong>已落地（v0.25–v0.41.1）</strong>：四类 Context Pack、WebUI 治理台、MCP Proxy 零旁路权限与行策略、歧义门闩、<span class="font-mono notranslate" translate="no">answer_verifiability</span> 与 <span class="font-mono notranslate" translate="no">next_step</span>、SQLite 审计与 <span class="font-mono notranslate" translate="no">lucy-ops</span> 自省、6 类实机 <span class="font-mono notranslate" translate="no">verified</span> 数据库。<br />
+            <strong>当前在途（v0.42）</strong>：独立指标目录 <span class="font-mono notranslate" translate="no">/metrics</span>、大表 <span class="font-mono notranslate" translate="no">query_guard</span>、并发舱壁与 Lucy 接入 Skill。<br />
+            <strong>后续列车（v0.43–v0.50+）</strong>：完整 IO 留痕与中文失败自愈（v0.43）、Eval 选表日跑与 Hive 认证（v0.45）、以及 Agent Live Report 托管刷新平面（v0.50+）。
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>如果未来更换底层大模型或切换 Agent 客户端，之前的治理工作会白费吗？</span>
+            <span>Lucy 当前明确不做哪些事情（Out of Scope）？</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            不会。口径、权限、业务知识与 Eval 用例全部以标准化文件（<span class="notranslate" translate="no">YAML / Markdown</span>）沉淀在四个 Context Pack 中，完全独立于特定模型厂商或客户端。无论是 Claude Code、Codex、Cursor 还是自研 MCP 客户端，接入即共享同一套事实真相。
+            为了保持生产交付的清晰度与稳定性，当前及近期明确不纳入承诺范围：独立封闭 Chat UI / Data Agent、跨数据源联邦 Join、数据库写操作（DML）、列级自动脱敏、企业级 SSO（LDAP / SAML / OIDC）、SaaS 多租户托管、传统拖拽式自助 BI，以及独立 CLI（<span class="font-mono notranslate" translate="no">--json</span>）入口与大结果集自动落盘句柄。
           </div>
         </div>
 
         <div class="faq-item">
           <button type="button" class="faq-q">
-            <span>Lucy 当前明确不支持哪些场景（Out of Scope）？</span>
+            <span>Agent Live Report 上线后如何保证权限收紧时不泄露旧数据？</span>
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            为了保持中小企业交付的清晰度与稳定性，当前版本明确不做：跨数据源联邦 Join、数据库写操作（DML）、列级动态脱敏、企业级 SSO（LDAP / SAML / OIDC）以及 SaaS 多租户托管。
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button type="button" class="faq-q">
-            <span>企业内部四类角色分别如何使用 Lucy？</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">
-            问数方（P1）在熟悉的宿主 Agent 中获得带可核对披露的回答；治理方（P2）维护 Semantic / Knowledge / Quality Pack 与权限策略；运维方（P3）通过 Docker Compose 或 Kubernetes / Helm 完成私有化与离线交付；管理层（P4）直接登录固定 URL 查看定时刷新的 Live Report。
+            Live Report（规划于 v0.50+）采用同源托管与独立 Report Viewer 登录，不复用管理台权限也不提供匿名链接。Report Worker 在 Lucy 内部复用同一 Policy Runtime 与报表专用 SA 刷新（不保存对话 MCP Token），并为每份快照记录有效分发授权摘要——一旦底层 ACL、Row Policy 或受众授权发生变化，系统立即停止返回整份历史快照，直至按新权限重刷通过。
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Section 8: Final CTA & Footer -->
+  <!-- Section 9: Final CTA & Footer -->
   <section id="cta">
     <div class="container">
       <h2>把口径、权限与语境沉淀为企业的长期资产</h2>
       <p>
-        用 5 分钟拉起本地 <span class="notranslate" translate="no">Docker Compose</span> Demo，验证受治理 <span class="notranslate" translate="no">MCP</span> 查询与 <span class="notranslate" translate="no">Live Report</span> 闭环。
+        5 分钟拉起本地 <span class="notranslate" translate="no">Docker Compose</span> Demo，向团队或客户现场演示受治理 <span class="notranslate" translate="no">MCP</span> 查询、零上游拦截护栏与可核对审计闭环。
       </p>
       <div class="cta-actions">
-        <a href="#deployment" class="btn btn-primary">获取部署命令</a>
-        <a href="#how-it-works" class="btn btn-ghost-dark">回看完整架构图</a>
+        <a href="#deployment" class="btn btn-primary">获取部署命令 →</a>
+        <a href="#roadmap" class="btn btn-ghost-dark">查看能力基线与路线图</a>
       </div>
       <div class="trust-badges">
+        <span>BYO Agent · 模型无关</span>
         <span>只读数据源隔离</span>
         <span>全链路 SQLite 审计</span>
         <span class="notranslate" translate="no">linux/amd64 离线可交付</span>
@@ -2149,7 +2898,15 @@
         <span class="brand-mark notranslate" translate="no" style="width:24px;height:24px;font-size:13px;">L</span>
         <span class="notranslate" translate="no">Lucy</span>
       </div>
-      <div>Data Agent Context Compiler · Governed MCP Runtime · Agent Live Report Plane</div>
+      <div class="footer-links">
+        <a href="#problem-promise">价值主张</a>
+        <a href="#features">四大支柱</a>
+        <a href="#how-it-works">系统架构</a>
+        <a href="#roadmap">能力与路线图</a>
+        <a href="#deployment">私有部署</a>
+        <a href="#integrations">支持矩阵</a>
+      </div>
+      <div class="font-mono" style="font-size:12px;">Semantic Contract Layer · Governed MCP Runtime</div>
     </div>
   </footer>
 
@@ -2170,33 +2927,33 @@
       });
     }
 
-    // 2. Hero Core live-cycling telemetry panels
+    // 2. Hero Core live-cycling telemetry panels (grounded in v0.41.1 + v0.42 capabilities)
     const leftStates = [
       {
-        title: "拦截原始 SQL 旁路",
+        title: "零上游拦截原始 SQL 旁路",
         detail: "Bearer 鉴权 → 表级 ACL + Row Policy → KTX 语义查询路径"
       },
       {
-        title: "表级歧义门闩生效",
-        detail: "检测到同名指标候选，触发澄清与语义层唯一绑定"
+        title: "大表 query_guard 与并发舱壁",
+        detail: "v0.42 必选过滤列零上游拦截，单连接并发隔离与熔断退避"
       },
       {
-        title: "问询预算与限流保护",
-        detail: "按 Token 维度计量配额，保护只读业务库负载稳定"
+        title: "多表歧义门闩与口径绑定",
+        detail: "偏离问题类型口径即零上游拦截，杜绝模型自由发挥"
       }
     ];
     const rightStates = [
       {
         title: "可核对披露与全链路审计",
-        detail: "响应附带 answer_verifiability，写入 .ktx-ui/audit.sqlite"
+        detail: "响应附带 answer_verifiability 与 next_step，落盘 SQLite 热审计"
       },
       {
-        title: "授权摘要驱动快照失效",
-        detail: "Row Policy 变更后，Live Report 自动停止返回旧快照"
+        title: "独立指标目录 /metrics 发现",
+        detail: "v0.42 原生 Excel/CSV 导入校验 + 只读 MCP 指标查询契约"
       },
       {
-        title: "Quality Pack 持续回流",
-        detail: "刷新失败与口径争议沉淀为 evals/*.yaml 回归用例"
+        title: "运行时 initialize 注入与自省",
+        detail: "按角色动态裁剪工具字段，搭配 lucy-ops 审计自省闭环"
       }
     ];
     let cycleIdx = 0;
@@ -2242,7 +2999,25 @@
       });
     });
 
-    // 4. FAQ accordion
+    // 4. Roadmap interactive stage filter
+    const roadmapTabs = document.querySelectorAll(".roadmap-tab");
+    const roadmapCards = document.querySelectorAll(".roadmap-card");
+    roadmapTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const filter = tab.getAttribute("data-filter");
+        roadmapTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        roadmapCards.forEach((card) => {
+          if (filter === "all" || card.getAttribute("data-stage") === filter) {
+            card.classList.remove("hidden");
+          } else {
+            card.classList.add("hidden");
+          }
+        });
+      });
+    });
+
+    // 5. FAQ accordion
     document.querySelectorAll(".faq-q").forEach((btn) => {
       btn.addEventListener("click", () => {
         const item = btn.closest(".faq-item");

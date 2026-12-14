@@ -1,19 +1,50 @@
-# Lucy v0.43 指标清单核心数据模型与存储契约 Spec（Spec 01）
+# Lucy v0.42 指标清单核心数据模型与存储契约 Spec（Spec 01）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | 功能 Spec（v0.43 指标清单第一批 1/4） |
+| 文档类型 | 功能 Spec（v0.42 指标清单套件 1/4） |
 | 稳定 ID | REQ-0240（[需求正文](../backlog/entries/REQ-0240-metric-catalog-schema-and-storage.md)） |
-| 版本 | v1.0 |
+| 版本 | v1.2 |
 | 日期 | 2026-12-11 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-12 委托人定档：Wave 1 随 0.43 第一批发布；在独立分支 `feat/0.43-metric-catalog` 实施与验证，禁止合入 `lucy-v0.42`）；≠ 功能合同收口；≠ 可上线 |
-| 目标版本 | v0.43.0（P0 核心能力·Wave 1，第一批） |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-13；[Build 2 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-13-s5-build2/report.md) · [S5 收口记录](../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)；候选 `b62fc065`，R0＋01–24 全 PASS，500/2000 巡检 p95≤150ms，备份恢复与降版保留通过；MIP 按委托人豁免；目标列车 v0.42.0。≠ 可上线；≠ 发布取证） |
+| 目标版本 | v0.42.0（P0 核心能力·Wave 1） |
 | 配对 Plan | [`lucy-20261211-metric-catalog-schema-plan.md`](../plans/lucy-20261211-metric-catalog-schema-plan.md) |
 | 实施主体 | Lucy：内容根 `metrics/` 可选目录 + `webui/shared/metric-schema.ts` 共享契约 + `webui/server/metric-store.ts` 原子存储层。不改 KTX 源码，不写入 `semantic-layer/` |
-| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3）；2026-12-12 定档随 0.43 第一批发布，在独立分支 `feat/0.43-metric-catalog` 实施与验证、禁止合入 `lucy-v0.42` |
+| 授权边界 | 2026-12-11 委托人发放 Wave 1（01+02）开发授权（S3），并明确要求在独立分支 `feat/v0.50-metric-catalog` 实施与验证、禁止合入 `lucy-v0.41` |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」「第一性原理：主路径可用性优先」 |
 | 与既有 Spec 的关系 | **串联解耦，不吞并、不替代。** 与 `lucy-20261107-question-type-caliber-binding-spec.md`（问法→固定口径路由门禁）正交；继承 `lucy-20261108-concept-registry-ontology-lite-spec.md`（S5.wont）中“不做形式化 KG/OWL、不造第二公式源”的经验，转为面向业务字典与渐进绑表的指标清单资产 |
+| 本次优化计划版本 | v0.45.0（仅后继职责分授增量） |
+| 本次优化批次 | P0 关联基线；增量以 REQ-0253 为准 |
+
+
+## v0.45 职责分授后继合同（2026-12-12）
+
+本条 `v0.42.0` 基础范围、原授权及 MC-G 差异编号保留；当前 S4.2 实测返工状态以头部与 Docker 跑次为准。本次仅添加 v0.45.0 计划标签；未来按职责授权的指标读取、普通维护、绑定及认证／废弃／删除，统一由 [REQ-0253 Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) 与 [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) 承接。0241 基线的 Admin-only 写接口表不是未来职责分授规则，亦未被本次直接改变运行权限。0242 原 MCP 发现仍遵守 Agent 同源 ACL，不用 WebUI 账号职责替代。
+
+后继实现须先补齐本条原存储一致性、字段往返及巡检等相关 MC-G 差异；不得把当前多文件逐次替换当作已实现事务，或用新职责需求替代旧差异收口。后继读投影、跨域移动、预演／幂等／中断恢复的增量验收以 0253 的 SC 为准；基线原 SC 与已有证据不重编号。本段仅登记 v0.45 后继合同，不实施该增量或其 UAT；不替代本条 v0.42 当前跑次。
+
+## 0.42 范围与证据边界（2026-12-12）
+
+- 委托人于 2026-12-12 将 REQ-0240、REQ-0241、REQ-0242 纳入 `v0.42.0`。保留原文件身份与 2026-12-11 独立分支授权历史；REQ-0243 仍为 `v0.50.0` 的 S1 草案，不随本批开发。
+- 本次将 `origin/feat/v0.50-metric-catalog`（核对提交 `4405f686`）既有文档导回 `lucy-v0.42`，只对齐范围与合同。实现提交 `817ff773`（Wave 1）、`8b0917d4`（Wave 2）在前序文档导回时仍独立；本轮已将基础代码合入 `lucy-v0.42`，保留后续合同差异与未验收事实。
+- 文档导回时的 S3／`NOT RUN` 是历史快照，已由本轮 Docker 实测取代，不得当作现值；分支既有单测与静态门禁仍不替代 UAT。当前 S4.2 与未完成矩阵见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
+- 测试关联：[套件](../qa/uat/suites/metric-catalog/suite.md) · [用例](../qa/uat/suites/metric-catalog/cases.md) · [夹具](../qa/uat/suites/metric-catalog/fixtures.md)。SC 编号按对应 Spec 分别解释，不跨 Spec 合并为同一编号。
+- 共享差异编号与完整性结论见 [2026-12-12 套件完整性审查](../reviews/2026-12-12-metric-spec-suite-completeness-review.md)；`MC-Gxx` 在三份 Spec／Plan 与测试台间共用，不另派同义编号。
+
+## 0.42 代码合流历史（2026-12-12）
+
+基础代码合入 `lucy-v0.42` 时的 S3、原生 Excel 待补及 Mac 锁屏阻塞只描述早期合流历史，已被后续实现与本轮 Docker 前台跑次取代，不得当作现值；原授权、源分支与工程检查见[合流记录](../reviews/2026-12-12-metric-v042-merge-record.md)。当前阶段与实测差异见头部及[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)。
+
+## 本轮 Docker UAT 进展（2026-12-12）
+
+规范 golden YAML、nullable 治理输入与 `metric_type/datatype/format` 往返已在真实候选中实测失败（MC-G01／MC-G02）；UAT-MCAT-06 的第二次 rename 故障造成跨域移动半写（与 Spec 02 MC-G03 共用证据）。阶段进入 S4.2；修复后返回 S4.1 复验。证据与测试判定见[本轮跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)；未收口。
+
+## 夹具与验证约定
+
+- 最低充分档：`lean`；选型事实源为 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。普通功能与权限验收使用少量指标/语义层夹具。REQ-0242 巡检性能另设 `scale` 局部性能臂：按合同小批量自建 500 指标＋2000 表元数据，不能用 lean 功能样本推定性能通过；不要求 target-3m／target-10k。
+- 复用策略：优先复用本机 Docker compose 已有 named volume；专属小批量夹具在测试目录隔离创建，测后移除。本任务不执行 ensure、seed 或重灌已有数据。
+- Compose 显式项目名，使用 `docker compose -f deploy/compose/<file>.yml -p <project>`；一次性用例用 `run --rm`，执行会话结束 `down` 并保留 named volume。
 
 ## 闭口层级
 
@@ -44,7 +75,7 @@ Forbidden:
 
 ## 1. 背景与设计原则
 
-企业客户长期使用 Excel 维护业务指标字典，存在三大痛点：与底层物理表脱节、无法被 Data Agent 可靠消费、多人协作无版本留痕。结合 Databricks [Unity Catalog Metric Views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference)、Snowflake Semantic Views 与 [Apache Ossie (OSI)](https://ossie.apache.org/) 的行业收敛模式，Lucy v0.50 采用以下解耦原则：
+企业客户长期使用 Excel 维护业务指标字典，存在三大痛点：与底层物理表脱节、无法被 Data Agent 可靠消费、多人协作无版本留痕。结合 Databricks [Unity Catalog Metric Views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/yaml-reference)、Snowflake Semantic Views 与 [Apache Ossie (OSI)](https://ossie.apache.org/) 的行业收敛模式，Lucy v0.42 采用以下解耦原则：
 
 1. **存储隔离，单向软引用**：指标清单独立落盘于 `<contentRoot>/metrics/<domain>.yaml`，**绝不写入或改写** `semantic-layer/<conn>/<table>.yaml`，不干扰 `ktx sl validate` 与既有语义发布流。
 2. **宽进严出，渐进绑表**：允许业务方先录纯文字口径（`unbound` + `draft`）立即替代 Excel；数据工程师后续按需补齐表引用（`bound`）并认证（`certified`）。
@@ -59,6 +90,13 @@ Forbidden:
   - `<domain>` 必须匹配 `^[a-z][a-z0-9_-]{0,47}$`，禁止路径穿越（`..`）、绝对路径与 symlink。
   - 文件内的顶层 `domain` 字段必须与文件名 `<domain>.yaml` 严格一致；不一致时加载失败关闭（fail-closed）并报结构化错误。
 - **YAML 序列化约束**：遵循 `lucy-20261123-yaml-alias-free-artifacts-spec.md`，禁止输出 YAML anchor/alias，采用确定性字段顺序写入，保证 Git diff 干净可读。
+
+### 2.1 内容生命周期与 Docker 验证边界
+
+- 指标资产属于内容数据，备份范围必须覆盖 `resolveContentPaths` 最终解析出的 `<contentRoot>/metrics/`，不能只打包仓库默认 `config/metrics/`。配置了外置 `LUCY_CONTENT_ROOT` 时，外置指标目录须单独登记并进入同一内容备份清单；通用镜像不承载实例指标资产。
+- 恢复后保留完整规范 YAML、稳定 ID、治理状态与绑表状态，按 SC-01 及 SC-07 重读验证。可选目录缺失仍为空清单；格式异常不能被恢复过程静默删字段或改成已认证。
+- 回退到不识别指标目录的旧版本时保留原目录与文件，不执行清理或销毁；旧运行时不消费指标不等于资产可丢弃。回升后重新按规范加载。
+- 本批只在本机 Docker compose 下验证上述内容生命周期，不据此扩展客户部署形态或宣称交付取证完成。尚无本批备份恢复/回退实测记录。
 
 ## 3. YAML v1.0 数据模型（Normative）
 
@@ -114,6 +152,8 @@ metrics:
         eval_case_id: superstore/profit_margin_by_region
 ```
 
+规范 YAML 是完整合同，不是仅供展示的字段清单：`schema_version` 为字符串 `"1.0"`；条目的 `domain` 由所属域文件注入运行时对象，不要求业务方在每条 YAML 重复填写；`metric_type`、`datatype`、`format`、`governance.updated_at` 必须保留。示例中的可空治理字段须可读取并按确定性规则写回，不能被校验器静默丢弃。完整示例作为 SC-01 的 golden fixture 验证加载→保存→重读，而不是只测简化对象。
+
 ### 3.1 渐进校验规则（宽进严出）
 
 | 状态组合 | 必填字段 | 校验级别 |
@@ -159,7 +199,7 @@ function resolveMetricsDir(contentPaths):
 function loadMetricCatalog(contentPaths):
   dir = resolveMetricsDir(contentPaths)
   if not exists(dir):
-    return { domains: [], metrics: [], errors: [] }     # 零破坏老客户目录
+    return { domains: [], metrics: [] }     # 零破坏老客户目录
 
   assertNotSymlink(dir)
   files = listYamlFilesSorted(dir)
@@ -169,16 +209,18 @@ function loadMetricCatalog(contentPaths):
   for file in files:
     domainFromFile = stripExt(basename(file))
     assertMatches(domainFromFile, DOMAIN_REGEX)
+    assertNotSymlink(file)
     parsed = safeParseYamlNoAliases(readFile(file))
-    validateWithSharedSchema(parsed)                    # webui/shared/metric-schema.ts
     assert parsed.domain == domainFromFile
-    for item in parsed.metrics:
+    normalized = inheritDomainIntoRuntimeItems(parsed)   # YAML 不重复 domain；先继承再校验
+    validateWithSharedSchema(normalized)                 # 全字段往返，禁止静默 strip
+    for item in normalized.metrics:
       expectedId = `${parsed.domain}.${item.name}`
       assert item.id == expectedId
       assert not seenIds.has(item.id)
       seenIds.add(item.id)
       catalog.push(item)
-  return catalog
+  return { domains: collectDomainSummaries(files), metrics: catalog }
 
 function atomicSaveDomainFile(contentPaths, domainDoc):
   validateWithSharedSchema(domainDoc)
@@ -186,6 +228,11 @@ function atomicSaveDomainFile(contentPaths, domainDoc):
   yamlText = stringifyYamlNoAliasesDeterministic(domainDoc)
   writeTempFileAndRename(target, yamlText)
 ```
+
+## 交互合同豁免
+
+- 原因：不改变用户可见 WebUI 表面。本条只定义共享数据契约与安全存储。
+- 不改变：页面路由、导航、按钮、表单、提示与报告查看路径；指标页面由 Spec 02 承担交互合同。
 
 ## 5. 受影响画像
 
@@ -204,16 +251,25 @@ function atomicSaveDomainFile(contentPaths, domainDoc):
 
 | ID | 断言 | 证据形态 |
 |---|---|---|
-| SC-01 | 合法 `metrics/<domain>.yaml`（含 `unbound` 草稿与 `bound` 认证条目）通过 `metric-schema.ts` 校验并正确解析 | 单测 |
+| SC-01 | §3 完整规范 YAML（含字符串版本、父域继承、治理可空字段、`metric_type/datatype/format` 与更新时间）作为 golden fixture 加载→保存→重读，字段不丢失；同时覆盖 `unbound` 草稿与 `bound` 认证条目 | 单测 |
 | SC-02 | `domain` 与文件名不匹配、`id !== ${domain}.${name}`、跨文件/同文件 `id` 重复 → 加载失败关闭 | 单测 |
 | SC-03 | `draft + unbound` 仅填 5 项最小字段通过校验；`bound` 缺少 `measure_ref` 且无 `expression.sql` 被拒绝 | 单测 |
 | SC-04 | 路径穿越（`../`）、非法 `domain` 字符、`metrics/` 为 symlink → 拒绝读写，不越界写盘 | 单测 |
 | SC-05 | YAML 序列化无 anchor/alias，重复保存同对象输出字节级确定性一致 | 单测 |
 | SC-06 | 原子写失败（临时文件或 rename 模拟失败）时原 YAML 字节级不变 | 单测 |
-| SC-07 | 内容根不存在 `metrics/` 目录时，加载返回空集合且无错误；`content-layout.ts` 既有 4 目录行为零变化 | 单测 |
+| SC-07 | 内容根不存在 `metrics/` 目录时，加载返回空集合且无错误；`content-layout.ts` 既有 4 目录行为零变化；默认/外置内容根备份恢复后完整 YAML 与双状态不丢失，降版保留目录后回升可重读 | 单测 |
 | SC-08 | 写入/修改 `metrics/*.yaml` 不触碰 `semantic-layer/` 与 `caliber-bindings/` 任何文件 | 单测 |
 | SC-09 | 本 Spec 差分不修改 `webui/server/proxy/` 与 `webui/config/data-qa-instructions.md` | 差分检查 |
 | SC-10 | `lint:spec-docs` 通过 | 门禁 |
+
+## 合同差异与本轮实测（2026-12-12）
+
+| GAP | 规范合同 | 当前实现与实测 | 闭合要求 |
+|---|---|---|---|
+| MC-G01 | §3 `schema_version: "1.0"` 与整份规范示例可读写 | 真实 golden YAML 加载返回 `METRIC_SCHEMA_INVALID`：仅接受数值版本 `1`、条目未继承父域、nullable 治理字段被拒；合法 nullable API 输入实际返回 400（MCAT-02／04） | 以 SC-01 整份 YAML golden fixture 验证；明确实现兼容，禁止静默把已定合同改成当前实现 |
+| MC-G02 | 指标类型、数据类型、格式及治理更新时间可往返 | API 创建返回 201，但读回剔除 `metric_type/datatype/format`，已实测失败；`governance.updated_at` 的保留仍须专项复验 | SC-01 全字段往返；配合 Spec 03 的 `lucy_metric_read` 格式透传验收 |
+
+上述 MC-G01／MC-G02 已在本轮实测失败；另有 MCAT-06 第二次 rename 故障后的跨域半写，与 Spec 02 MC-G03 共用恢复验收。详见[Docker UAT 跑次](../qa/uat/suites/metric-catalog/runs/2026-12-12-codex-claudecode-docker/report.md)，修复后复验，不以分支既有单测通过替代。
 
 ## 7. 待裁定项（Open Questions）
 
@@ -226,6 +282,8 @@ function atomicSaveDomainFile(contentPaths, domainDoc):
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.1 | 2026-12-12 | 纳入 v0.42.0；导回独立分支合同并保持 S3，登记测试台待执行与代码未合流；补齐夹具复用和文档一致性要求 |
+| v1.2 | 2026-12-13 | UAT Build 2 PASS 后按测试台收口推进 S5（收口记录已落盘）；头部与全部镜像同批登记，2026-12-12 FAIL 保留不改写 |
 | v1.0 | 2026-12-11 | 委托人批准 Wave 1（01+02）零运行时风险管理面方案，明确独立分支验证不合入 `lucy-v0.41`，O1–O2 按默认 A 闭合，推进至 S2 |
 | v0.2-draft | 2026-12-11 | 补齐 REQ-0240 与配对 Plan 关联、字段长度上限、确定性序列化顺序、7 项结构化错误码与 O1–O2 待裁定项 |
 | v0.1-draft | 2026-12-11 | 初版草案落盘：确立 `config/metrics/<domain>.yaml` 独立可选存储、双状态机、Databricks/OSI 对齐字段及与 `caliber-bindings/` 边界 |

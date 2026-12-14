@@ -34,7 +34,9 @@ export type MetricStoreErrorCode =
   | "METRIC_CSV_TOO_MANY_ROWS"
   | "METRIC_CSV_EMPTY"
   | "METRIC_CSV_HEADER_INVALID"
-  | "METRIC_CSV_TOO_LARGE";
+  | "METRIC_CSV_TOO_LARGE"
+  | "METRIC_WRITE_RECOVERY_REQUIRED"
+  | "METRIC_READ_UNSTABLE";
 
 export class MetricStoreError extends Error {
   readonly code: MetricStoreErrorCode;
@@ -222,6 +224,25 @@ function validateDomainFileData(expectedDomain: string, rawObj: unknown, filenam
   }
 
   const record = rawObj as Record<string, unknown>;
+  // Spec 01 §3: the domain file owns the domain. Individual metrics may omit
+  // `domain`; inject it before schema validation so the golden YAML contract
+  // (parent-domain inheritance) is actually enforceable.
+  const normalizedRecord: Record<string, unknown> = {
+    ...record,
+    metrics: Array.isArray(record.metrics)
+      ? record.metrics.map((entry) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+          const metric = entry as Record<string, unknown>;
+          return {
+            ...metric,
+            domain: typeof metric.domain === "string" && metric.domain.trim()
+              ? metric.domain
+              : expectedDomain
+          };
+        })
+      : record.metrics
+  };
+
   if (typeof record.domain === "string" && record.domain.trim() !== expectedDomain) {
     throw new MetricStoreError(
       "METRIC_DOMAIN_MISMATCH",
@@ -265,7 +286,7 @@ function validateDomainFileData(expectedDomain: string, rawObj: unknown, filenam
     }
   }
 
-  const parsed = MetricDomainFileSchema.safeParse(rawObj);
+  const parsed = MetricDomainFileSchema.safeParse(normalizedRecord);
   if (!parsed.success) {
     const issueSummary = parsed.error.issues
       .slice(0, 5)
@@ -290,11 +311,41 @@ function validateDomainFileData(expectedDomain: string, rawObj: unknown, filenam
  */
 export function serializeMetricDomainFile(file: MetricDomainFile): string {
   const sortedMetrics = [...file.metrics].sort((a, b) => a.name.localeCompare(b.name));
-  const ordered: MetricDomainFile = {
+  const ordered = {
     schema_version: METRIC_SCHEMA_VERSION,
     domain: file.domain,
     display_name: file.display_name,
-    metrics: sortedMetrics
+    metrics: sortedMetrics.map((metric) => ({
+      id: metric.id,
+      name: metric.name,
+      display_name: metric.display_name,
+      ...(metric.synonyms.length ? { synonyms: metric.synonyms } : {}),
+      description: metric.description,
+      ...(metric.business_formula ? { business_formula: metric.business_formula } : {}),
+      ...(metric.metric_type ? { metric_type: metric.metric_type } : {}),
+      ...(metric.datatype ? { datatype: metric.datatype } : {}),
+      ...(metric.format ? { format: metric.format } : {}),
+      ...(metric.ai_context ? { ai_context: metric.ai_context } : {}),
+      governance: {
+        status: metric.governance.status,
+        owner: metric.governance.owner,
+        ...(metric.governance.department ? { department: metric.governance.department } : {}),
+        ...(metric.governance.effective_from
+          ? { effective_from: metric.governance.effective_from }
+          : {}),
+        ...(metric.governance.deprecated_reason
+          ? { deprecated_reason: metric.governance.deprecated_reason }
+          : {}),
+        ...(metric.governance.replaced_by
+          ? { replaced_by: metric.governance.replaced_by }
+          : {}),
+        ...(metric.governance.updated_at ? { updated_at: metric.governance.updated_at } : {})
+      },
+      binding: metric.binding,
+      ...(metric.verified_queries?.length
+        ? { verified_queries: metric.verified_queries }
+        : {})
+    }))
   };
   return stringifySafe(ordered, { lineWidth: 0 });
 }
@@ -317,6 +368,229 @@ async function writeMetricDomainFileAtomic(metricsDir: string, file: MetricDomai
   }
 
   return targetPath;
+}
+
+type DomainFileSnapshot = {
+  domain: string;
+  path: string;
+  existed: boolean;
+  bytes: Buffer | null;
+};
+
+type PendingMoveJournal = {
+  version: 1;
+  id: string;
+  createdAt: string;
+  /** Legacy journals written before the status field are treated as `prepared`. */
+  status?: "prepared" | "committed" | "rolled_back";
+  snapshots: Array<{ domain: string; existed: boolean; bytesBase64: string | null }>;
+};
+
+const recoveryInFlight = new Map<string, Promise<void>>();
+let activeMove: Promise<void> | null = null;
+let moveGeneration = 0;
+const activeJournalIds = new Set<string>();
+
+async function snapshotDomainFile(metricsDir: string, domain: string): Promise<DomainFileSnapshot> {
+  const filePath = await resolveSafeDomainFilePath(metricsDir, domain);
+  try {
+    return { domain, path: filePath, existed: true, bytes: await readFile(filePath) };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { domain, path: filePath, existed: false, bytes: null };
+    }
+    throw error;
+  }
+}
+
+async function restoreDomainSnapshot(snapshot: DomainFileSnapshot): Promise<void> {
+  if (!snapshot.existed) {
+    await unlink(snapshot.path).catch((error) => {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    });
+    return;
+  }
+
+  let current: Buffer | null = null;
+  try {
+    current = await readFile(snapshot.path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  if (current && snapshot.bytes && current.equals(snapshot.bytes)) return;
+
+  const tmpPath = path.join(
+    path.dirname(snapshot.path),
+    `.${path.basename(snapshot.path)}.rollback.${process.pid}.${randomBytes(6).toString("hex")}`
+  );
+  try {
+    await writeFile(tmpPath, snapshot.bytes!, { encoding: "utf8", mode: 0o644 });
+    await rename(tmpPath, snapshot.path);
+  } catch (error) {
+    await unlink(tmpPath).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function writeMoveJournal(
+  metricsDir: string,
+  snapshots: DomainFileSnapshot[],
+  id: string
+): Promise<{ id: string; path: string }> {
+  const journalPath = path.join(metricsDir, `.metric-move-${id}.json`);
+  const journal: PendingMoveJournal = {
+    version: 1,
+    id,
+    createdAt: new Date().toISOString(),
+    status: "prepared",
+    snapshots: snapshots.map((snapshot) => ({
+      domain: snapshot.domain,
+      existed: snapshot.existed,
+      bytesBase64: snapshot.bytes?.toString("base64") ?? null
+    }))
+  };
+  await writeFile(journalPath, JSON.stringify(journal), { encoding: "utf8", mode: 0o600 });
+  return { id, path: journalPath };
+}
+
+async function markMoveJournalStatus(
+  journalPath: string,
+  status: PendingMoveJournal["status"]
+): Promise<void> {
+  const journal = JSON.parse(await readFile(journalPath, "utf8")) as PendingMoveJournal;
+  const tmpPath = `${journalPath}.tmp.${process.pid}.${randomBytes(4).toString("hex")}`;
+  try {
+    await writeFile(tmpPath, JSON.stringify({ ...journal, status }), {
+      encoding: "utf8",
+      mode: 0o600
+    });
+    await rename(tmpPath, journalPath);
+  } catch (error) {
+    await unlink(tmpPath).catch(() => undefined);
+    throw error;
+  }
+}
+
+function isPendingMoveJournal(value: unknown): value is PendingMoveJournal {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (record.version !== 1 || typeof record.id !== "string" || typeof record.createdAt !== "string") {
+    return false;
+  }
+  if (
+    record.status !== undefined &&
+    !["prepared", "committed", "rolled_back"].includes(String(record.status))
+  ) {
+    return false;
+  }
+  if (!Array.isArray(record.snapshots)) return false;
+  return record.snapshots.every((snapshot) => {
+    if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return false;
+    const item = snapshot as Record<string, unknown>;
+    return typeof item.domain === "string" &&
+      typeof item.existed === "boolean" &&
+      (item.bytesBase64 === null || typeof item.bytesBase64 === "string");
+  });
+}
+
+async function recoverPendingMoveJournals(metricsDir: string): Promise<void> {
+  let entries;
+  try {
+    entries = await readdir(metricsDir, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.startsWith(".metric-move-") || !entry.name.endsWith(".json")) {
+      continue;
+    }
+    const journalPath = path.join(metricsDir, entry.name);
+    let journal: PendingMoveJournal;
+    try {
+      const parsed = JSON.parse(await readFile(journalPath, "utf8")) as unknown;
+      if (!isPendingMoveJournal(parsed)) throw new Error("invalid journal");
+      journal = parsed;
+    } catch {
+      await rename(journalPath, `${journalPath}.corrupt`).catch(() => undefined);
+      continue;
+    }
+    if (activeJournalIds.has(journal.id)) continue;
+
+    const status = journal.status ?? "prepared";
+    if (status !== "prepared") {
+      await unlink(journalPath).catch(() => undefined);
+      continue;
+    }
+
+    // Validate every snapshot before touching disk. A structurally invalid
+    // journal is quarantined; a valid journal whose restore fails stays in
+    // place so a later attempt can finish the transaction.
+    try {
+      for (const snapshot of journal.snapshots) {
+        assertValidDomainName(snapshot.domain);
+        if (snapshot.bytesBase64 !== null) {
+          Buffer.from(snapshot.bytesBase64, "base64");
+        }
+      }
+    } catch {
+      await rename(journalPath, `${journalPath}.corrupt`).catch(() => undefined);
+      continue;
+    }
+
+    try {
+      for (const snapshot of journal.snapshots) {
+        const filePath = await resolveSafeDomainFilePath(metricsDir, snapshot.domain);
+        await restoreDomainSnapshot({
+          domain: snapshot.domain,
+          path: filePath,
+          existed: snapshot.existed,
+          bytes: snapshot.bytesBase64 === null ? null : Buffer.from(snapshot.bytesBase64, "base64")
+        });
+      }
+    } catch (error) {
+      throw new MetricStoreError(
+        "METRIC_WRITE_RECOVERY_REQUIRED",
+        "跨域移动恢复未完成，已保留恢复日志；请修复权限或数据后重试。",
+        500,
+        { recoveryRequired: true, cause: error instanceof Error ? error.message : String(error) }
+      );
+    }
+    try {
+      await markMoveJournalStatus(journalPath, "rolled_back");
+      await unlink(journalPath);
+    } catch (error) {
+      throw new MetricStoreError(
+        "METRIC_WRITE_RECOVERY_REQUIRED",
+        "跨域移动已恢复，但恢复日志标记或清理失败；请重启服务完成清理。",
+        500,
+        { recoveryRequired: true, cause: error instanceof Error ? error.message : String(error) }
+      );
+    }
+  }
+}
+
+/**
+ * Recover a move that was interrupted after the journal was written but before
+ * both domain files were committed. Recovery is idempotent and runs before any
+ * read/write so callers never observe a half-written move.
+ */
+async function ensurePendingMovesRecovered(metricsDir: string): Promise<void> {
+  const existing = recoveryInFlight.get(metricsDir);
+  if (existing) return existing;
+  const pending = recoverPendingMoveJournals(metricsDir)
+    .finally(() => {
+      recoveryInFlight.delete(metricsDir);
+    });
+  recoveryInFlight.set(metricsDir, pending);
+  return pending;
+}
+
+async function waitForActiveMove(): Promise<void> {
+  while (activeMove) {
+    await activeMove;
+  }
 }
 
 async function readDomainFileIfExists(
@@ -346,6 +620,25 @@ export async function loadMetricCatalog(projectRoot: string): Promise<MetricCata
     return { domains: [], metrics: [], errors: [] };
   }
 
+  // A cross-domain move is two file renames. Readers must observe either the
+  // complete pre-move or complete post-move catalog, never the intermediate
+  // state. The generation changes when a move starts and finishes, so a read
+  // that overlaps a move retries from a fresh snapshot.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await waitForActiveMove();
+    const generation = moveGeneration;
+    await ensurePendingMovesRecovered(metricsDir);
+    const result = await loadMetricCatalogAt(metricsDir);
+    if (generation === moveGeneration && !activeMove) return result;
+  }
+  throw new MetricStoreError(
+    "METRIC_READ_UNSTABLE",
+    "指标目录正在变更，请稍后重试。",
+    503
+  );
+}
+
+async function loadMetricCatalogAt(metricsDir: string): Promise<MetricCatalogLoadResult> {
   let entries;
   try {
     entries = await readdir(metricsDir, { withFileTypes: true });
@@ -421,9 +714,21 @@ export async function getMetricById(projectRoot: string, id: string): Promise<Me
   const parsedId = parseMetricId(id);
   if (!parsedId) return null;
   const metricsDir = await resolveMetricsDir(projectRoot);
-  const file = await readDomainFileIfExists(metricsDir, parsedId.domain);
-  if (!file) return null;
-  return file.metrics.find((m) => m.id === id) ?? null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await waitForActiveMove();
+    const generation = moveGeneration;
+    await ensurePendingMovesRecovered(metricsDir);
+    const file = await readDomainFileIfExists(metricsDir, parsedId.domain);
+    if (generation === moveGeneration && !activeMove) {
+      if (!file) return null;
+      return file.metrics.find((m) => m.id === id) ?? null;
+    }
+  }
+  throw new MetricStoreError(
+    "METRIC_READ_UNSTABLE",
+    "指标目录正在变更，请稍后重试。",
+    503
+  );
 }
 
 export function validateMetricInput(input: MetricItemInput): MetricItem {
@@ -443,18 +748,33 @@ export function validateMetricInput(input: MetricItemInput): MetricItem {
   return result.data;
 }
 
+function withServerTimestamps(
+  input: MetricItemInput,
+  now: string,
+  actor?: string
+): MetricItemInput {
+  return {
+    ...input,
+    updated_at: now,
+    ...(actor ? { updated_by: actor } : {}),
+    governance: {
+      ...input.governance,
+      updated_at: now,
+      ...(actor ? { updated_by: actor } : {})
+    }
+  };
+}
+
 export async function createMetric(
   projectRoot: string,
   input: MetricItemInput,
   options: { domainDisplayName?: string; actor?: string } = {}
 ): Promise<MetricItem> {
+  await waitForActiveMove();
   const now = new Date().toISOString();
-  const metric = validateMetricInput({
-    ...input,
-    updated_at: now,
-    ...(options.actor ? { updated_by: options.actor } : {})
-  });
+  const metric = validateMetricInput(withServerTimestamps(input, now, options.actor));
   const metricsDir = await resolveMetricsDir(projectRoot);
+  await ensurePendingMovesRecovered(metricsDir);
 
   return withMetricDomainLock(metric.domain, async () => {
     const existing = await readDomainFileIfExists(metricsDir, metric.domain);
@@ -485,6 +805,7 @@ export async function updateMetric(
   input: MetricItemInput,
   options: { domainDisplayName?: string; actor?: string } = {}
 ): Promise<MetricItem> {
+  await waitForActiveMove();
   const parsedCurrent = parseMetricId(currentId);
   if (!parsedCurrent) {
     throw new MetricStoreError("METRIC_NOT_FOUND", `指标 "${currentId}" 不存在`, 404);
@@ -492,13 +813,12 @@ export async function updateMetric(
 
   const now = new Date().toISOString();
   const nextMetric = validateMetricInput({
-    ...input,
+    ...withServerTimestamps(input, now, options.actor),
     id: `${input.domain}.${input.name}`,
-    updated_at: now,
-    ...(options.actor ? { updated_by: options.actor } : {})
   });
 
   const metricsDir = await resolveMetricsDir(projectRoot);
+  await ensurePendingMovesRecovered(metricsDir);
   const locks =
     parsedCurrent.domain === nextMetric.domain
       ? [parsedCurrent.domain]
@@ -530,7 +850,10 @@ export async function updateMetric(
       return nextMetric;
     }
 
-    // Cross-domain move: write destination first, then remove from source.
+    // Cross-domain move: both domain files are part of one logical transaction.
+    // Snapshot both, write a recovery journal, then commit. A failure in either
+    // rename restores the snapshots; if the OS also blocks rollback, the journal
+    // remains and the next read/write recovers it before serving state.
     const destExisting = await readDomainFileIfExists(metricsDir, nextMetric.domain);
     const destFile: MetricDomainFile = destExisting ?? {
       schema_version: METRIC_SCHEMA_VERSION,
@@ -546,11 +869,81 @@ export async function updateMetric(
       );
     }
 
-    destFile.metrics.push(nextMetric);
-    await writeMetricDomainFileAtomic(metricsDir, destFile);
+    const [sourceSnapshot, destSnapshot] = await Promise.all([
+      snapshotDomainFile(metricsDir, parsedCurrent.domain),
+      snapshotDomainFile(metricsDir, nextMetric.domain)
+    ]);
+    let resolveMove!: () => void;
+    const moveDone = new Promise<void>((resolve) => {
+      resolveMove = resolve;
+    });
+    const journalId = `${Date.now()}-${randomBytes(6).toString("hex")}`;
+    activeJournalIds.add(journalId);
+    activeMove = moveDone;
+    moveGeneration += 1;
+    let committed = false;
+    let journal: { id: string; path: string } | null = null;
 
-    sourceFile.metrics.splice(sourceIndex, 1);
-    await writeMetricDomainFileAtomic(metricsDir, sourceFile);
+    try {
+      journal = await writeMoveJournal(metricsDir, [sourceSnapshot, destSnapshot], journalId);
+      destFile.metrics.push(nextMetric);
+      sourceFile.metrics.splice(sourceIndex, 1);
+      await writeMetricDomainFileAtomic(metricsDir, destFile);
+      await writeMetricDomainFileAtomic(metricsDir, sourceFile);
+      await markMoveJournalStatus(journal.path, "committed");
+      committed = true;
+      try {
+        await unlink(journal.path);
+      } catch {
+        throw new MetricStoreError(
+          "METRIC_WRITE_RECOVERY_REQUIRED",
+          "跨域移动已提交，但恢复日志清理失败；请重启服务完成清理。",
+          500,
+          { committed: true, recoveryRequired: true }
+        );
+      }
+    } catch (error) {
+      if (committed) throw error;
+      if (!journal) throw error;
+      const rollbackErrors: unknown[] = [];
+      for (const snapshot of [destSnapshot, sourceSnapshot]) {
+        try {
+          await restoreDomainSnapshot(snapshot);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError);
+        }
+      }
+      if (rollbackErrors.length === 0) {
+        try {
+          await markMoveJournalStatus(journal.path, "rolled_back");
+          await unlink(journal.path);
+        } catch {
+          throw new MetricStoreError(
+            "METRIC_WRITE_RECOVERY_REQUIRED",
+            "跨域移动已回滚，但恢复日志清理失败；请重启服务完成清理。",
+            500,
+            { committed: false, recoveryRequired: true }
+          );
+        }
+        throw new MetricStoreError(
+          "METRIC_IMPORT_WRITE_FAILED",
+          "跨域移动写入失败，源域与目标域已恢复原状态。",
+          500,
+          { recoveryRequired: false }
+        );
+      }
+      throw new MetricStoreError(
+        "METRIC_WRITE_RECOVERY_REQUIRED",
+        "跨域移动写入失败且自动回滚未完成，已保留恢复日志；请在权限恢复后重试或重启服务完成恢复。",
+        500,
+        { recoveryRequired: true }
+      );
+    } finally {
+      activeJournalIds.delete(journalId);
+      if (activeMove === moveDone) activeMove = null;
+      moveGeneration += 1;
+      resolveMove();
+    }
     return nextMetric;
   });
 }
@@ -560,11 +953,13 @@ export async function updateMetric(
  * so domain `display_name` metadata is preserved.
  */
 export async function deleteMetric(projectRoot: string, id: string): Promise<{ deleted: true; id: string }> {
+  await waitForActiveMove();
   const parsed = parseMetricId(id);
   if (!parsed) {
     throw new MetricStoreError("METRIC_NOT_FOUND", `指标 "${id}" 不存在`, 404);
   }
   const metricsDir = await resolveMetricsDir(projectRoot);
+  await ensurePendingMovesRecovered(metricsDir);
 
   return withMetricDomainLock(parsed.domain, async () => {
     const file = await readDomainFileIfExists(metricsDir, parsed.domain);
@@ -679,10 +1074,12 @@ export async function bulkUpsertDraftMetrics(
     contextFingerprint?: string;
   }
 ): Promise<MetricBulkUpsertResult> {
+  await waitForActiveMove();
   if (rows.length > 500) {
     throw new MetricStoreError("METRIC_IMPORT_LIMIT_EXCEEDED", "单次导入最多支持 500 行，请拆分后重试。", 413, { limitKind: "businessRows" });
   }
   const metricsDir = await resolveMetricsDir(projectRoot);
+  await ensurePendingMovesRecovered(metricsDir);
   const initialRows = validateImportRows(rows, options.actor);
   const domains = [...new Set(initialRows.flatMap((row) => row.metric ? [row.metric.domain] : []))].sort();
 
@@ -742,8 +1139,23 @@ export async function bulkUpsertDraftMetrics(
     // current targets, including their timestamps, are part of the conflict snapshot.
     const normalizedRows = validatedRows.map(({ item, metric, issues }) => {
       if (!metric) return { row: item.row, source: item.source, input: item.input, issues };
-      const { updated_at: _updatedAt, updated_by: _updatedBy, ...content } = metric;
-      return { row: item.row, source: item.source, metric: content, nameGenerated: item.nameGenerated };
+      const {
+        updated_at: _updatedAt,
+        updated_by: _updatedBy,
+        governance,
+        ...content
+      } = metric;
+      const {
+        updated_at: _governanceUpdatedAt,
+        updated_by: _governanceUpdatedBy,
+        ...governanceContent
+      } = governance;
+      return {
+        row: item.row,
+        source: item.source,
+        metric: { ...content, governance: governanceContent },
+        nameGenerated: item.nameGenerated
+      };
     });
     const previewToken = `mi1:${createHash("sha256").update(JSON.stringify({
       rows: normalizedRows, contextFingerprint: options.contextFingerprint ?? "",

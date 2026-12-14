@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-12T03:12:30.940923+00:00",
+  "reviewer": "product-line Codex Agent",
+  "reviewType": "independent read-only follow-up CR",
+  "initialReview": "docs/reviews/evidence/2026-12-12-three-track-remediation/uat-cross-review.md",
+  "verdict": "ENGINEERING_CR_PASS_WITH_EXPLICIT_RUNTIME_BLOCKERS",
+  "blockingCodeFindingsRemaining": [],
+  "scope": "Final code and deterministic negative assertions; no image upgrade, Docker/database/network access or runtime UAT.",
+  "runtimeUatExecuted": false,
+  "releaseApproved": false,
+  "historicalFailOverridden": false,
+  "independentFullSuiteRerun": false,
+  "reportedFinalEngineeringTestReceipt": {
+    "path": "docs/reviews/evidence/2026-12-12-three-track-environment/engineering-receipt.json",
+    "recordedAt": "2026-12-12T03:11:28.631111+00:00",
+    "passed": 20,
+    "failed": 0,
+    "fingerprintsMatch": true
+  },
+  "independentMemoryProbes": [
+    "hidden structured/text fact carrier -> FAIL",
+    "rounded decimal Number -> BLOCKED",
+    "lossless decimal string mismatch -> FAIL",
+    "complete to incomplete rejected; terminal state stable",
+    "changed completed replay batchRowCount rejected; identical replay accepted"
+  ],
+  "findings": [
+    {
+      "id": "UCR-01",
+      "status": "RESOLVED",
+      "location": "scripts/uat/hezhou-042/preflight.mjs:13-35,83-94",
+      "implementation": "Numeric loopback API/MCP URLs are bound to this exact selected container Config application ports and NetworkSettings published ports before HTTP or credential reads. Localhost/DNS, wrong address family, TLS proxy, mismatched port and unpublished port are blocked.",
+      "negativeEvidence": "Candidate A/B API and MCP port mismatch, localhost, IPv6-vs-IPv4 mismatch, TLS and absent bindings are asserted in engineering.test.mjs."
+    },
+    {
+      "id": "UCR-02",
+      "status": "RESOLVED",
+      "location": "scripts/uat/hezhou-042/generate-fixtures.py:19-101,181-188,237-299",
+      "implementation": "Frozen 17 exact connection/source/physical identities and four fixed-source identities, uniqueness, column/partition identifier allowlist, partition token/type/count budgets and owned-path containment are validated before output or PyArrow load. Frozen physical identity and validated column names make generated SQL identifiers safe within this profile.",
+      "negativeEvidence": "Forged connection/source, duplicate source, traversal/absolute partition paths and unsafe partition keys fail validate-only without creating output. Plan checks and generation path calls were independently read."
+    },
+    {
+      "id": "UCR-03",
+      "status": "RESOLVED",
+      "location": "scripts/uat/hezhou-042/protocol.mjs:41-56",
+      "implementation": "Denial recursively scans all structured, text-JSON and nested fact carriers plus complete flags; selecting one empty carrier no longer masks another.",
+      "negativeEvidence": "Independent in-memory original hidden rows counterexample now returns FAIL; test also covers hidden complete and nested carrier facts."
+    },
+    {
+      "id": "UCR-04",
+      "status": "RESOLVED_BY_BLOCKING_LOSSY_TRANSPORT",
+      "location": "scripts/uat/hezhou-042/protocol.mjs:59-117",
+      "implementation": "DECIMAL/NUMERIC/NUMBER Number input is rejected and comparison returns BLOCKED with lossless_decimal_transport_required; exact decimal comparison requires lossless string or BigInt. Safe integer and physical floating-point inputs retain separately documented type rules; this is not a claim that all JavaScript Number values are lossless decimal transport.",
+      "negativeEvidence": "Independent JSON.parse(9007199254740991.1) reproduction now BLOCKED; lossless string 9007199254740991.1 vs 9007199254740991 is FAIL. Tests include decimal precision differences, unsafe/nonfinite values, NULL/empty/literal NULL and duplicate multiplicity."
+    },
+    {
+      "id": "UCR-05",
+      "status": "RESOLVED_BY_FAIL_CLOSED",
+      "capability": "LOCAL_RUNTIME_STRUCTURE_COLLECTION_BLOCKED_NOT_IMPLEMENTED",
+      "location": "scripts/uat/hezhou-042/preflight.mjs:50-59,151-158",
+      "implementation": "Input contractKnown is separate from localRuntimeVerified. Both collector paths explicitly set localRuntimeVerified=false and localStructureStatus=NOT_COLLECTED; exact-target-structures requires true local proof. No remote/historical verified string is promoted to local runtime proof.",
+      "negativeEvidence": "Remote/historical verified contract with localRuntimeVerified=false remains BLOCKED. Actual local DDL/type/order/partition collection is deliberately not implemented and must be completed before preflight can fully pass."
+    },
+    {
+      "id": "UCR-06",
+      "status": "RESOLVED",
+      "location": "scripts/uat/hezhou-042/protocol.mjs:123-146",
+      "implementation": "Terminal guard precedes incomplete mutation. Completed tasks only accept known identical replay. Follow-up found batchRowCount absent from the fingerprint; the final minimal revision now includes it. Incomplete terminal tasks reject further pages.",
+      "negativeEvidence": "Independent complete-to-incomplete probe rejects without changing terminal state. Changed completed replay batchRowCount=999 now rejects; identical replay remains accepted and row count remains one. Dedicated test added; final receipt is 20/20."
+    },
+    {
+      "id": "UCR-07",
+      "status": "RESOLVED",
+      "location": "scripts/uat/hezhou-042/materialize-plan.mjs:10-21",
+      "implementation": "Compose path must normalize and resolve inside actual deploy/compose as an existing regular file. Lexical escape and symlink components are rejected. Planner remains DRY_RUN_ONLY and never executes mutation commands.",
+      "negativeEvidence": "Existing outside YAML via deploy/compose/../../outside.yml and symlink YAML are negative tests. Asset containment and hash validation, explicit owned project, no apply/execute and no volume deletion were independently read."
+    }
+  ],
+  "remainingCapabilityBlockers": [
+    {
+      "id": "local-target-structure-proof",
+      "status": "BLOCKED_NOT_IMPLEMENTED",
+      "action": "Capture independent local SHOW CREATE/types/column order/partition metadata for all 17 targets and bind proof to the selected candidate/data stack; do not flip localRuntimeVerified by hand."
+    },
+    {
+      "id": "three-exact-ddls",
+      "status": "BLOCKED",
+      "sources": [
+        "admin_vip-1/tj_app_vip_ac",
+        "finance/ods_hsap_cust_rec_headers",
+        "marketingapi/ad_report"
+      ],
+      "action": "Obtain exact physical DDL; retain unknown and skip generation meanwhile."
+    },
+    {
+      "id": "text-serialization",
+      "status": "NOT_VERIFIED",
+      "source": "hive-1/ods_ad_contract_daily_income",
+      "action": "Prove source Serde, field/line delimiters and NULL encoding against actual local reader."
+    },
+    {
+      "id": "native-ddl-key-constraints",
+      "status": "NOT_VERIFIED",
+      "sources": [
+        "doris-main/dm_uid_info_i_d",
+        "tblu/qm_dau_weather_month"
+      ],
+      "action": "Review native CREATE and key constraints before insert/materialization."
+    },
+    {
+      "id": "fixed-views-full-tasks",
+      "status": "NOT_VERIFIED",
+      "action": "Materialize and qualify four fixed source views/exports with SHA, HMS LOCATION, reader permissions and independent multisets before six full-fetch tasks; raw-detail routing UT is separate."
+    },
+    {
+      "id": "dqc-and-unified-uat",
+      "status": "NOT_RUN",
+      "action": "Lock new candidate image, preflight environment and publish/execution state, then run original 47+20 and added skill cases with DQC scan/resource/cold-warm/concurrency evidence. Offline synthetic rows do not prove timeout or release readiness."
+    }
+  ],
+  "fileFingerprints": [
+    {
+      "path": "scripts/uat/hezhou-042/README.md",
+      "sha256": "de945b8b8b4d9abaed5e44a32727c4db66a994700a7708480392b4f4dd065bab"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/engineering.test.mjs",
+      "sha256": "0fbe7956533ec81cf51d0d845f70471c2882c06760bdedf13ea263f50f30ebdf"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/generate-fixtures.py",
+      "sha256": "cccf67651545e3c5ad8c1b426268134ee68d8664d0d086689c21ec6fbcc94ad4"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/materialize-plan.mjs",
+      "sha256": "044ca3ad4f1ad1d3e73a0d10a2990c8477e9c9143dc1649205870dae6291297c"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/preflight.mjs",
+      "sha256": "3b3f34bc87d1bbb6d48e1e3c1282fd97b88f96b8ab507cea675be8b847266273"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/prepare.mjs",
+      "sha256": "7cfc837da1657ea2d267c311f000062164ef2ce36baebee20d861c0d97b02876"
+    },
+    {
+      "path": "scripts/uat/hezhou-042/protocol.mjs",
+      "sha256": "7c12144c429a6d79164ecc9809eb3f0cf3ab78bfa6042c8f181576ffdc01f97b"
+    },
+    {
+      "path": "docs/reviews/evidence/2026-12-12-three-track-environment/engineering-receipt.json",
+      "sha256": "9593b9cf064c287ed63908d069cb3bac0a21b54a1486648b0098087b375eb7f2"
+    },
+    {
+      "path": "docs/qa/uat/suites/hive-partition-upgrade/three-track-environment.md",
+      "sha256": "b1bd77310ebde338fbe109ec9295f4643c9cf778c409f99e561845a5f5c4d509"
+    }
+  ],
+  "writesPerformed": [
+    "this follow-up Markdown and JSON only"
+  ],
+  "baselineOrOtherAgentFilesModified": false
+}

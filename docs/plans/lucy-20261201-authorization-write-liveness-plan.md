@@ -4,20 +4,25 @@
 |---|---|
 | 文档名称 | 授权写入不拖死进程 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.2.1 |
-| 撰写日期 | 2026-12-01，2026-12-02 修订，2026-12-12 套件维护 |
+| 版本 | v1.3 |
+| 架构对齐 | 治理面 §2.4 · 治理面 §5.2 · 治理面 §7.1 |
+| 撰写日期 | 2026-12-14 修订，初稿 2026-12-01，2026-12-02 修订，2026-12-12 套件维护 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) v1.2.1、[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10 与 [awl-r2](../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md) |
+| 基于材料 | [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) v1.3、[统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §10 与 [awl-r2](../qa/uat/suites/authorization-write-liveness/runs/2026-12-06-cursor-awl-r2/report.md) |
 | 适用范围 | 实施与验收计划。运行代码须另获开发授权 |
 | 输出位置 | docs/plans/lucy-20261201-authorization-write-liveness-plan.md |
 | 稳定 ID | REQ-0143 |
-| 状态 | S4｜v1.2.1 实现窄修已落地（2026-12-12；开发授权已获得）：监督器探针完成时刻、启动剩余预算、恢复状态落盘及故障退出退避／熔断已修。10 个 Go 回归（含子用例 14 项）通过，全套仅保留与基线相同的 macOS TestThreeChildBringUp 失败，Linux/amd64 测试包交叉编译通过。未做镜像或 UAT；awl-r2 历史 FAIL 与 171-F 联判顺序保留，不主张规模稳定性已修或功能收口。 |
+| 状态 | S4｜v1.3（2026-12-14 文档复评）。AWL-07 撤权三态、08 加表反馈已有分项证据，10B／C BLOCKED，10D 有缺口，11 条件未触发。整套 FAIL，171-F 顺序不变。 见[测试台](../qa/uat/INDEX.md)。本轮未重建或复跑。 |
 | 授权边界 | 2026-12-02 开发授权仅覆盖 v1.0。2026-12-12 委托人授权优化 Spec 套件并做 CR、不做镜像，前轮 v1.2 仅文档修订；该前轮授权不新增运行代码、注入实现、正式跑次授权。v1.1 守卫 v2 等增量仍待独立授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 后续实现授权 | 2026-12-12 委托人后续明确授权「实现落地」，覆盖本轮发现的 监督器探针／启动／恢复计时、恢复状态落盘及故障退出重试回归；不启动 WAL 迁移或守卫 v2。本轮执行代码修复、独立代码 CR 与本地测试，不做镜像验证；此前「仅文档」描述前轮套件维护。详 [实现修复记录](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md)。 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
+| 前轮文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
+
+## v1.3 执行选择
+
+先按[联验规则](lucy-20261213-req0143-req0202-combined-uat-plan.md#增量验证与证据复用)确定目标，再按[分组](../qa/uat/suites/authorization-write-liveness/cases.md)核对现成能力。优先补齐 AWL-10B／C 的可观测性和注入可用性判断，缺能力直接记录该臂 BLOCKED，不为此准备大卷。可独立补证的 01／03／07／08／09 不必等待故障臂。下文完整验收顺序仍适用于整套结论。
 
 ## 本次实现窄修（v1.2.1）
 
@@ -39,6 +44,8 @@
 ## 实施顺序
 
 ### 现行联验与退场顺序
+
+0.45 架构余量与 REQ-0171 Wave 4a、[REQ-0266](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md)统一排期。保存与监管窗口共享原始证据，分别判定，不改变下述退场次序。
 
 后续获授权执行时，先按 [fixtures](../qa/uat/suites/authorization-write-liveness/fixtures.md#awl-r0-开跑记录) 过 AWL-R0 与 Day-0，再严格按 [Spec「旧保护退场次序」](../specs/lucy-20261201-authorization-write-liveness-spec.md#旧保护退场次序v11沿用任务板-tb-171-f-硬序) 的六步执行；本轮不实施该迁移／退场顺序、不构建镜像、不产生 AWL 跑次；已授权的监督器窄修另见上节。步骤正文只在 Spec，Plan 不另设第二套硬序。
 
@@ -92,7 +99,7 @@ SC-01 至 SC-08 都有规模档跑次。AWL-05 含假死注入和断路器打满
 
 > 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
 
-**增量边界：** 只补后继职责／工具协议变化的活性兼容和证据设计。v1.2.1 当前已授权窄修、S4、awl-r2 历史 FAIL、未镜像／未 UAT 事实均保持；本轮不改监督器、不实现注入、不扩为 WAL／守卫 v2。
+**增量边界：** 只补后继职责／工具协议变化的活性兼容和证据设计。v1.2.1 窄修当轮仅做本地验证，后续跑次见测试台，S4 和 awl-r2 历史 FAIL 保持；本轮不改监督器、不实现注入、不扩为 WAL／守卫 v2。
 
 ### 目标与开工前置
 

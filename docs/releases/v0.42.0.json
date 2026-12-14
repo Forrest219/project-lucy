@@ -10,7 +10,7 @@
       "name": "v042-hive-hezhou-regression",
       "status": "notExecuted",
       "required": true,
-      "reason": "Formal release commit remains PENDING and no formal CI run exists. Local candidate UAT WAS executed on 2026-12-12 and FAILED; not release-ready. Original source full retrieval and mandatory cross-check gaps remain, with zero owner exceptions. See localVerification and mandatory checklist.",
+      "reason": "Formal candidate pending. localVerification preserves the 12-12 failure. 2026-12-13 unified 47＋20 re-verification on fix11q-rc1 passed 67/67 arms. Local restart replay passed on d4459f2e. RG42-20 failed on four calls. APR-042-001 covers tblu. APR-042-002 and APR-042-003 defer native MySQL finance and marketingapi checks to REQ-0268 in 0.43. admin_vip-1 passed separately with verified TLS. See docs/reviews/2026-12-14-v042-followup.md for S1/S3, ACL, restart and scale checks. Representative DQC and unsupported-type coverage remain open.",
       "evidence": "docs/releases/v0.42.0-hezhou-regression-checklist.md",
       "localVerification": {
         "status": "failed",
@@ -29,6 +29,23 @@
         },
         "ownerExceptions": 0,
         "releaseReady": false
+      },
+      "latestLocalVerification": {
+        "status": "pass",
+        "executedAt": "2026-12-13",
+        "evidence": "docs/reviews/2026-12-13-v042-eleven-question-fix-verification.md",
+        "candidate": "0.42.0-fix11q-rc1",
+        "gitCommit": "c243bc03",
+        "originalCaseSlots": 47,
+        "interactivePass": 47,
+        "integrationPass": 20,
+        "combinedPass": 67,
+        "combinedFail": 0,
+        "combinedBlocked": 0,
+        "sixTakeDoubleIdentity": "12/12 COMPLETE + multiset-match",
+        "userPerspective": "38/38 = 100%",
+        "releaseReady": false,
+        "releaseReadyReason": "DQC representativeness, dedicated negative-control fixtures and formal tag CI remain open."
       }
     },
     {
@@ -75,8 +92,10 @@
     }
   ],
   "notes": [
+    "2026-12-14 NO-GO. See docs/reviews/2026-12-14-v042-full-verification.md for H42, scale and engineering runs on d4459f2e. Formal image awaits owner approval.",
+    "Local verification 83bfe640, see docs/reviews/2026-12-14-v042-rc-verification.md. SQL Server and StarRocks image tests deferred by owner. No formal image or release authorized.",
     "Pre-tag ledger placeholder for VERSION=0.42.0 on branch lucy-v0.42 after v0.41.1 scoped Git Latest release.",
-    "Train covers production stability (REQ-0149／0208／0246) and metric catalog (REQ-0240／0241／0242), plus accident REQ-0247, per v0.42.0-scope.md. Metric contracts retargeted and base runtime integrated on 2026-12-12; native Excel and full UAT remain pending, with foreground browser blocked by the locked Mac. REQ-0243 stays on v0.50.0; unfinished 0.41 five-gate core is not wholesale retargeted.",
+    "Scope frozen 2026-12-14 per v0.42.0-scope.md. Metric Build 2 PASS. The 12-13 local Hive run (67 identity arms) does not cover all 20 cross-checks. APR-042-001 accepts only the tblu MySQL missing duplicate for 0.42 and tracks the fix as REQ-0267 in 0.43. APR-042-002 and APR-042-003 defer only the two additional native MySQL checks. Other gates remain open. Git release only, pending owner confirmation.",
     "Hotfixes for the prior tagged line branch from tag v0.41.1, not from this product-line tip. Latest remains v0.41.1 until dual-channel cutover is separately authorized."
   ]
 }

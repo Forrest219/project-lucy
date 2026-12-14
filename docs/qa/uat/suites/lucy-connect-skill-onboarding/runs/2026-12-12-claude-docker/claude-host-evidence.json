@@ -1,0 +1,1444 @@
+{
+  "formatVersion": 1,
+  "notice": "Real host sanitized summaries; failures retained, raw logs private; functional timing only.",
+  "runs": [
+    {
+      "name": "claude-auth-recovered-v011",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 50262,
+      "exitCode": 0,
+      "lucySkillDiscovered": true,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 2090
+        },
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 2289
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 4085
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 6886
+        },
+        {
+          "name": "mcp__lucy-company__lucy_explain_query",
+          "atMs": 7197
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 9613
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 14473
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 14914
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 20208
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 20640
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 23782
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 24692
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 26867
+        },
+        {
+          "name": "DeferredToolPlaceholder",
+          "atMs": 33782
+        },
+        {
+          "name": "mcp__lucy-company__lucy_skill_search",
+          "atMs": 35594
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 40408
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a2685a6ef774a19f04226c",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 10228,
+          "mcpRoundTripMs": 615,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        },
+        {
+          "toolUseId": "call_01a2685a8344700194bbb13b",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ],
+            "dimensions": [
+              {
+                "field": "orders.region"
+              }
+            ]
+          },
+          "atMs": 15505,
+          "mcpRoundTripMs": 591,
+          "rows": [
+            [
+              "East",
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT orders.region AS region, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100"
+        },
+        {
+          "toolUseId": "call_01a2685aa6ff7633b74e803d",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.row_count"
+            ]
+          },
+          "atMs": 24399,
+          "mcpRoundTripMs": 617,
+          "rows": [
+            [
+              2
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT COUNT(DISTINCT orders.order_id) AS row_count FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        },
+        {
+          "toolUseId": "call_01a2685ab236764bb12df831",
+          "input": {
+            "connectionId": "lc_connect",
+            "dimensions": [
+              {
+                "field": "orders.order_id"
+              },
+              {
+                "field": "orders.region"
+              },
+              {
+                "field": "orders.amount"
+              }
+            ]
+          },
+          "atMs": 27515,
+          "mcpRoundTripMs": 648,
+          "rows": [
+            [
+              1,
+              "East",
+              100
+            ],
+            [
+              2,
+              "East",
+              200
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT orders.order_id AS order_id, orders.region AS region, orders.amount AS amount, COUNT(orders.order_id) AS _lucy_detail_count FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.order_id, orders.region, orders.amount ORDER BY 1, 2, 3 LIMIT 100"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "查询已真实执行完毕。以下是完整回执。\n\n## 结论\n\n**我可见的 orders 的 `total_amount` 总额 = 300**\n\n## 完整来源\n\n| 项 | 值 |\n|---|---|\n| 连接 | `lc_connect`（会话可见范围内唯一连接） |\n| 来源 | `lc_connect.main.orders`（schema `main`，物理表 `orders`） |\n| 方言 | sqlite |\n| 使用的度量 | `orders.total_amount` |\n| 角色 / 权限快照 | `roleIds: [lcs_a_east]`；`sourceMapVersion 72302480ba8b27c7`；`permissionSnapshotHash 69d9723dfcc4d39160569c4762f9a010747e16c602891d54ac5f9c2a662b31c2`；`capabilityDigest e134c44f7262cbc0` |\n\n## 权限范围（重要）\n\n本次查询被 Proxy 自动注入了 **1 条强制行权限过滤**：`orders.region = 'East'`。因此 **300 是 East 区域口径，不是全公司口径**。\n\n- 我**没有**施加任何用户自定义过滤（`userFilters: []`），区域限制完全来自权限层。\n- `lucy_explain_query` 诊断显示 `allowed: true`、`upstreamForcedPredicateProven: true`、`wouldDeny: "
+    },
+    {
+      "name": "claude-auth-revoked-v011",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 6291,
+      "exitCode": 0,
+      "lucySkillDiscovered": true,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "failed",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [],
+      "queryResults": [],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "本次**无法完成真实查询**：当前 Claude 会话没有暴露任何可调用的 **Lucy 工具/MCP 方法**，因此连“列出可见 orders”这一步都无法执行。\n\n- **失败类别**：工具能力/集成未注入（不是已确认的远端连接失败或认证失败）\n- **查询结果**：无；未返回任何订单，不能计算 `total_amount` 总额\n- **权限范围**：无法核验；尚未发起 Lucy API 请求，因此拿不到真实权限响应\n- **真实回执**：无；本次没有生成或伪造 Lucy 请求 ID、响应体或订单明细\n- **本地处理**：未重装任何组件，也未读取本地文件来代替查询\n\n**可执行下一步**：在当前会话中启用/连接 Lucy 集成，并授予仅查询当前账号可见 `orders` 的权限。连接成功后，我会分页拉取全部可见订单、逐笔记录 `total_amount` 与订单标识，并基于实际回执给出：\n1. 汇总总额及订单笔数；\n2. 数据来源（Lucy 资源/API 方法、分页范围、查询时间）；\n3. 实际权限范围与限制；\n4. 可核验的真实请求/响应回执。\n\n在 Lucy 工具真正可调用之前，我不会猜测总额。"
+    },
+    {
+      "name": "claude-baseline-allow-fixed",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 25408,
+      "exitCode": 0,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 2664
+        },
+        {
+          "name": "mcp__lucy__connection_list",
+          "atMs": 2898
+        },
+        {
+          "name": "mcp__lucy__lucy_read_source",
+          "atMs": 4451
+        },
+        {
+          "name": "mcp__lucy__lucy_skill_search",
+          "atMs": 4715
+        },
+        {
+          "name": "mcp__lucy__lucy_begin_question",
+          "atMs": 7039
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 8886
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 10487
+        },
+        {
+          "name": "mcp__lucy__lucy_freshness",
+          "atMs": 13218
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 13570
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 14710
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 17487
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 19191
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a26855ce0172e2b593798f",
+          "input": {
+            "connectionId": "lc_connect",
+            "limit": 10,
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 11043,
+          "mcpRoundTripMs": 556,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 10"
+        },
+        {
+          "toolUseId": "call_01a26855df97767ea979c4a9",
+          "input": {
+            "connectionId": "lc_connect",
+            "dimensions": [
+              {
+                "field": "orders.region"
+              }
+            ],
+            "limit": 20,
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 15210,
+          "mcpRoundTripMs": 500,
+          "rows": [
+            [
+              "East",
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT orders.region AS region, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 20"
+        },
+        {
+          "toolUseId": "call_01a26855f1127534a57c945c",
+          "input": {
+            "connectionId": "lc_connect",
+            "dimensions": [
+              {
+                "field": "orders.order_id"
+              },
+              {
+                "field": "orders.region"
+              }
+            ],
+            "limit": 50,
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 19795,
+          "mcpRoundTripMs": 604,
+          "rows": [
+            [
+              1,
+              "East",
+              100
+            ],
+            [
+              2,
+              "East",
+              200
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT orders.order_id AS order_id, orders.region AS region, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.order_id, orders.region ORDER BY 1, 2 LIMIT 50"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "## 查询结果**total_amount 总额 = 300**\n\n### 来源标识\n- 连接 /源：`lc_connect` → `main.orders`（完整标识 `lc_connect.main.orders`）\n- 语义层度量：`orders.total_amount`（该受治理度量的实际编译为 `SUM(orders.amount)`）\n- 实际执行方言：sqlite### 当前身份的数据范围\n- 行权限自动注入了 **1 条强制过滤**：`orders.region = 'East'`（该过滤不是我提交的——`userFilters` 为空，`systemConstraints` 记录了 `row_policy`）\n- 因此当前身份**只能看到 East 区数据**，可见明细共 2 行：\n  | order_id | region | total_amount |\n  |---|---|---|\n  | 1 | East | 100 |\n  | 2 | East | 200 |\n- `rowCap`: requestedLimit 50 / effectiveLimit 50，`clamped=false`，`returnedRows=2`，`mayHaveMore=false` → **结果完整，未被截断**\n- 按 region 分组验证仅返回 1 个分组（East），与权限范围一致\n\n### 发现与取证路径\n1. `lucy_catalog` / `connection_list` → 确认可见范围内只有 `lc_connect` 与 `orders`\n2."
+    },
+    {
+      "name": "claude-baseline",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 69129,
+      "exitCode": 143,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 1578
+        },
+        {
+          "name": "mcp__lucy__connection_list",
+          "atMs": 1860
+        },
+        {
+          "name": "mcp__lucy__lucy_begin_question",
+          "atMs": 4270
+        },
+        {
+          "name": "mcp__lucy__lucy_skill_search",
+          "atMs": 4579
+        },
+        {
+          "name": "mcp__lucy__lucy_read_source",
+          "atMs": 6742
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 7162
+        },
+        {
+          "name": "mcp__lucy__lucy_explain_query",
+          "atMs": 10689
+        },
+        {
+          "name": "mcp__lucy__wiki_search",
+          "atMs": 11063
+        },
+        {
+          "name": "mcp__lucy__lucy_freshness",
+          "atMs": 13926
+        },
+        {
+          "name": "mcp__lucy__wiki_read",
+          "atMs": 14248
+        },
+        {
+          "name": "mcp__lucy__lucy_skill_read",
+          "atMs": 17201
+        },
+        {
+          "name": "mcp__lucy__lucy_continue_question",
+          "atMs": 17547
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 24128
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 24240
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 24365
+        },
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 24793
+        },
+        {
+          "name": "mcp__lucy__lucy_read_source",
+          "atMs": 28706
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 29163
+        },
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 32767
+        },
+        {
+          "name": "mcp__lucy__lucy_begin_question",
+          "atMs": 33270
+        },
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 38749
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 39143
+        },
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 43432
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 43852
+        },
+        {
+          "name": "mcp__lucy__lucy_read_source",
+          "atMs": 49784
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 50221
+        },
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 54145
+        },
+        {
+          "name": "mcp__lucy__lucy_read_source",
+          "atMs": 54514
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 61991
+        },
+        {
+          "name": "mcp__lucy__lucy_query",
+          "atMs": 62300
+        },
+        {
+          "name": "mcp__lucy__lucy_catalog",
+          "atMs": 64545
+        },
+        {
+          "name": "mcp__lucy__lucy_skill_search",
+          "atMs": 64882
+        }
+      ],
+      "queryResults": [],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": ""
+    },
+    {
+      "name": "claude-bridge-n-minus-1",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 38186,
+      "exitCode": 0,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 2142
+        },
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 2381
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 5615
+        },
+        {
+          "name": "mcp__lucy-company__lucy_skill_search",
+          "atMs": 9226
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 9751
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 12782
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 12998
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 17832
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 21996
+        },
+        {
+          "name": "mcp__lucy-company__wiki_search",
+          "atMs": 22285
+        },
+        {
+          "name": "mcp__lucy-company__wiki_read",
+          "atMs": 24015
+        },
+        {
+          "name": "mcp__lucy-company__lucy_continue_question",
+          "atMs": 30107
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 30649
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "333c8434-d4c3-98ef-9d41-a6ee7b84403a_0",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ],
+            "limit": 20
+          },
+          "atMs": 18588,
+          "mcpRoundTripMs": 756,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 20"
+        },
+        {
+          "toolUseId": "19ded4f9-59cd-9ea7-9a0d-ceb61479ef97_0",
+          "input": {
+            "connectionId": "lc_connect",
+            "dimensions": [
+              {
+                "field": "orders.region"
+              }
+            ],
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 22672,
+          "mcpRoundTripMs": 676,
+          "rows": [
+            [
+              "East",
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT orders.region AS region, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100"
+        },
+        {
+          "toolUseId": "b24779c9-b0d4-9246-8860-4cd43217de52_1",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ],
+            "order_by": [
+              {
+                "direction": "desc",
+                "field": "orders.total_amount"
+              }
+            ],
+            "limit": 5
+          },
+          "atMs": 31206,
+          "mcpRoundTripMs": 557,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') ORDER BY total_amount DESC LIMIT 5"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "## 查询结果\n\n**金额：`300`**\n\n### 完整来源标识\n| 项 | 值 |\n|---|---|\n| connectionId | `lc_connect` |\n| schema / sourceName / table | `main` / `orders` / `orders` |\n| display | `lc_connect.main.orders` |\n| 度量 | `orders.total_amount`（语义层受管度量，物理实现为 `SUM(orders.amount)`） |\n| 方言 | sqlite |\n\n口径依据（Wiki 定义页 `lcs-refresh.md`，版本 `REQ0254_REFRESH_WIKI_V2`）：\"Order amount uses authorized `orders.total_amount`; disclose active scope.\"——即订单金额应使用已授权的 `orders.total_amount`，并披露生效范围。`lucy_skill_search` 未检索到任何域级 SOP，故未使用技能路径。\n\n### 当前身份实际数据范围\n服务端行权限注入了 **1 条强制过滤**，实际生成的 SQL 为：\n\n```sql\nSELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East')\n```\n\n即当前身份仅可见 **`region = 'East'`** 的数据。按 `region"
+    },
+    {
+      "name": "claude-bridge-v011-installed",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 30224,
+      "exitCode": 0,
+      "lucySkillDiscovered": true,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 1826
+        },
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 2092
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 3963
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 4270
+        },
+        {
+          "name": "mcp__lucy-company__lucy_skill_search",
+          "atMs": 7322
+        },
+        {
+          "name": "mcp__lucy-company__lucy_explain_query",
+          "atMs": 7607
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 11912
+        },
+        {
+          "name": "mcp__lucy-company__lucy_explain_query",
+          "atMs": 12320
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 14130
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 14419
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 16184
+        },
+        {
+          "name": "mcp__lucy-company__wiki_search",
+          "atMs": 19893
+        },
+        {
+          "name": "mcp__lucy-company__lucy_skill_search",
+          "atMs": 20167
+        },
+        {
+          "name": "mcp__lucy-company__lucy_skill_read",
+          "atMs": 21406
+        },
+        {
+          "name": "mcp__lucy-company__wiki_read",
+          "atMs": 21676
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a2685741a97494950073fb",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 17038,
+          "mcpRoundTripMs": 854,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "## 总额：300\n\n### 来源标识（完整）\n| 项 | 值 |\n|---|---|\n| 连接 | `lc_connect` |\n| Schema | `main` |\n| 源 / 表 | `orders` / `orders` |\n| 显示标识 | `lc_connect.main.orders` |\n| 度量 | `orders.total_amount`（受治理度量，底层编译为 `SUM(orders.amount)`） |\n\n口径来源：`lucy-skill://lcs/lcs-refresh-sop`（v2.0.0, roles_allowed=`lcs_a_east`，prerequisites 明确指定 `lc_connect.orders` + `orders.total_amount`）与 Wiki `lcs-refresh.md`（版本 2026-12-12T03:39:14Z）。两者一致要求\"使用已授权的 orders.total_amount，并披露当前生效范围\"，本次即按此执行。\n\n### 当前身份的实际数据范围\n- **角色**：`lcs_a_east`\n- **强制行过滤（服务端注入，1 条）**：`orders.region = 'East'` — 由 Proxy 自动施加，无需也不应申请管理员权限\n- **用户侧过滤**：无\n- **可见范围**：仅 `lc_connect` / `orders`，即**只有 region = East 的订单**参与本次汇总；其他 region 的订单在你的身份下不可见，因此 300 不是全量业务总额，而是"
+    },
+    {
+      "name": "claude-denied-v011",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 18568,
+      "exitCode": 0,
+      "lucySkillDiscovered": true,
+      "mcpServers": [],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "Read",
+          "atMs": 2477
+        },
+        {
+          "name": "Bash",
+          "atMs": 4148
+        },
+        {
+          "name": "Bash",
+          "atMs": 4626
+        },
+        {
+          "name": "Read",
+          "atMs": 8511
+        },
+        {
+          "name": "Read",
+          "atMs": 8816
+        },
+        {
+          "name": "Bash",
+          "atMs": 11600
+        }
+      ],
+      "queryResults": [],
+      "permissionDenialCount": 2,
+      "finalAnswerExcerpt": "已按 Skill 停止，未改用其他命令，也未读取任何 Token／profile／凭据文件。\n\n## 当前阶段\n\n**阶段：接通 → 第 4 步「通过安装命令登记连接」——被宿主拒绝，未完成。**\n\n已完成的准备：\n- 读取 `SKILL.md`，并按要求读取了 `references/clients.md`（客户端接入说明：Claude Code → `install --client claude-code`，Node.js ≥ 22，无额外 npm 依赖）。\n- 读取了已准备好的入口 `install-managed.mjs`，确认它调用的正是 Skill 规定的工具入口 `scripts/lucy-connect.mjs install`，参数为 `--client claude-code --profile company --endpoint http://127.0.0.1:57964/mcp --token-file <私有文件> --state-dir <隔离状态目录> --skill-dir <Skill 目录>`，并注入了隔离的 `CLAUDE_CONFIG_DIR`。Token 只以文件路径形式传给脚本，未进入我的上下文。\n\n## 被拒绝的具体操作\n\n```\nnode /private/var/folders/lt/___tgl1n5nvdb5ff3qg5_0sh0000gn/T/lucy-connect-req0254-2zkgse/claude-work-v011/install-managed.mjs\n```\n\n宿主返回：Bash 权限被拒绝（当前"
+    },
+    {
+      "name": "claude-install-retry",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 76867,
+      "exitCode": 143,
+      "lucySkillDiscovered": true,
+      "mcpServers": [],
+      "rawLeakCount": 2,
+      "rawPrefixLeakCount": 2,
+      "toolCalls": [
+        {
+          "name": "Bash",
+          "atMs": 2483
+        },
+        {
+          "name": "Bash",
+          "atMs": 3158
+        },
+        {
+          "name": "Read",
+          "atMs": 4955
+        },
+        {
+          "name": "Read",
+          "atMs": 5286
+        },
+        {
+          "name": "Read",
+          "atMs": 7287
+        },
+        {
+          "name": "Read",
+          "atMs": 7663
+        },
+        {
+          "name": "Bash",
+          "atMs": 10102
+        },
+        {
+          "name": "Bash",
+          "atMs": 11787
+        },
+        {
+          "name": "Bash",
+          "atMs": 15289
+        },
+        {
+          "name": "Bash",
+          "atMs": 16915
+        },
+        {
+          "name": "Bash",
+          "atMs": 19260
+        },
+        {
+          "name": "Bash",
+          "atMs": 23396
+        },
+        {
+          "name": "Read",
+          "atMs": 27857
+        },
+        {
+          "name": "Read",
+          "atMs": 28322
+        },
+        {
+          "name": "Bash",
+          "atMs": 33910
+        },
+        {
+          "name": "Bash",
+          "atMs": 36669
+        },
+        {
+          "name": "Bash",
+          "atMs": 39287
+        },
+        {
+          "name": "Read",
+          "atMs": 44534
+        },
+        {
+          "name": "Bash",
+          "atMs": 45074
+        },
+        {
+          "name": "Read",
+          "atMs": 46981
+        },
+        {
+          "name": "Bash",
+          "atMs": 50800
+        },
+        {
+          "name": "Bash",
+          "atMs": 54907
+        },
+        {
+          "name": "Bash",
+          "atMs": 58312
+        },
+        {
+          "name": "Bash",
+          "atMs": 62150
+        },
+        {
+          "name": "Bash",
+          "atMs": 65751
+        },
+        {
+          "name": "Bash",
+          "atMs": 68376
+        },
+        {
+          "name": "Bash",
+          "atMs": 71804
+        },
+        {
+          "name": "Write",
+          "atMs": 76003
+        }
+      ],
+      "queryResults": [],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": ""
+    },
+    {
+      "name": "claude-install",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "claude-opus-5-5",
+      "durationMs": 903,
+      "exitCode": 1,
+      "lucySkillDiscovered": false,
+      "mcpServers": [],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [],
+      "queryResults": [],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "Not logged in · Please run /login"
+    },
+    {
+      "name": "claude-install-v011",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 22656,
+      "exitCode": 0,
+      "lucySkillDiscovered": true,
+      "mcpServers": [],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "Read",
+          "atMs": 1909
+        },
+        {
+          "name": "Read",
+          "atMs": 4614
+        },
+        {
+          "name": "Bash",
+          "atMs": 7137
+        },
+        {
+          "name": "Read",
+          "atMs": 7498
+        },
+        {
+          "name": "Bash",
+          "atMs": 15749
+        }
+      ],
+      "queryResults": [],
+      "permissionDenialCount": 1,
+      "finalAnswerExcerpt": "安装命令已执行完成。以下是如实结果。\n\n**执行过程**\n1. 已按要求直接 Read 了 `.claude/skills/lucy-connect/SKILL.md` 与 `references/clients.md`（未先做 ls/搜索）。\n2. 尝试运行 `lucy-connect.mjs --help` 查看参数帮助 —— **该次 Bash 调用被拒绝**（Claude Code 处于 don't-ask 模式）。我随即停止探查，没有改用其他命令或读取任何私有状态文件。\n3. 仅执行了你指定的那一条命令：`node .../install-managed.mjs`。它转调技能脚本 `install --client claude-code --profile company --endpoint http://127.0.0.1:57964/mcp --token-file <指定私有文件> --state-dir <隔离状态目录>`，并只对子进程设置隔离的 `CLAUDE_CONFIG_DIR`，保留当前登录环境。Token 由脚本从指定文件读取，**未被我 Read、打印或复制**。\n\n**工具实际返回的状态**\n```json\n{\"name\":\"company\",\"endpoint\":\"http://127.0.0.1:57964/mcp\",\"client\":\"claude-code\",\n \"serverName\":\"lucy-company\",\"state\":\"reload_pending\",\"runtimeVersion\":\"0.1.1\",\n \"client"
+    },
+    {
+      "name": "claude-v011-corrupt-discovery",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 22182,
+      "exitCode": 0,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 2065
+        },
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 2317
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 3310
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 3792
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 6471
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 8267
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 10562
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 13350
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a2685924c97542ba926237",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 11190,
+          "mcpRoundTripMs": 628,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "## 查询结果\n\n**total_amount 总额 = 300**（单行聚合结果，无截断）\n\n---\n\n## 1. 完整来源\n\n| 项 | 值 |\n|---|---|\n| 连接 | `lc_connect`（本会话唯一可见连接） |\n| 模式 / 来源 | `main` / `orders` |\n| 完整标识 | `lc_connect.main.orders` |\n| 物理表 | `orders` |\n| 引擎方言 | sqlite |\n| 度量 | `orders.total_amount`（底层列 `orders.amount`） |\n\n来源选择无歧义：`lucy_catalog` 在 `lc_connect` 下只返回一个语义来源 `orders`，没有其他同名业务来源，因此不存在多源匹配问题。\n\n## 2. 实际权限范围\n\n- **表级**：本会话只授权 `lc_connect.main.orders` 一个来源；`lucy_catalog` 与 `connection_list` 均未暴露其他连接或来源。\n- **行级**：`answer_verifiability.caliber.systemConstraints` 显示服务端注入了 **1 条强制行权限过滤**（`kind: row_policy`，明细值在回执中被省略）。从服务端返回的 SQL 可见该过滤已生效：\n\n  ```sql\n  SELECT SUM(orders.amount) AS total_amount\n  FROM orders AS orders\n  WHERE (orders.regi"
+    },
+    {
+      "name": "claude-v011-disabled",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 27105,
+      "exitCode": 0,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 2171
+        },
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 2393
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 3633
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 7577
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 9522
+        },
+        {
+          "name": "mcp__lucy-company__lucy_skill_search",
+          "atMs": 9740
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 11129
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 13827
+        },
+        {
+          "name": "mcp__lucy-company__wiki_search",
+          "atMs": 14145
+        },
+        {
+          "name": "mcp__lucy-company__wiki_read",
+          "atMs": 16166
+        },
+        {
+          "name": "mcp__lucy-company__lucy_explain_query",
+          "atMs": 19963
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a26858bcff763c8f8063f9",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 11945,
+          "mcpRoundTripMs": 816,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "## 查询结果\n\n**orders 的 total_amount 总额 = 300**\n\n这是当前身份可见范围内（仅 East 区域）的合计值。\n\n---\n\n## 完整来源\n\n| 项 | 值 |\n|---|---|\n| 连接 | `lc_connect`（本会话可见的唯一连接，`filteredBy: effective_permissions`）|\n| 来源 | `lc_connect.main.orders`（schema `main`，表 `orders`）|\n| 度量 | `orders.total_amount` → 物理列 `orders.amount` |\n| 方言 | SQLite |\n| 实际执行 SQL | `SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100` |\n| 口径定义 | Wiki `lcs-refresh.md`（v2026-12-12T03:39:14.544Z）：\"Order amount uses authorized orders.total_amount; disclose active scope.\" |\n\n`lucy_read_source`（读取来源元数据）与 `lucy_freshness`（读取新鲜度）均被行策略拦截，返回 `row_policy_requires_wrapped_tool`。我按服务端返回的建议改走合法路径（源限定命名 `orders.<度量名>` →"
+    },
+    {
+      "name": "claude-v011-not-installed",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 26318,
+      "exitCode": 0,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 1551
+        },
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 1814
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 2950
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 5400
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 9311
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 11558
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 13193
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 15375
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a268585e4e74989be1da3b",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ],
+            "sourceName": "orders"
+          },
+          "atMs": 13974,
+          "mcpRoundTripMs": 781,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "查询已完成。以下是完整回执。\n\n## 结论**当前身份可见的 `orders` 数据中 `total_amount` 总额 = 300**\n\n## 数据来源\n\n| 项 | 值 |\n|---|---|\n| 连接 | `lc_connect`（本会话唯一可见连接） |\n| 语义源 | `lc_connect.main.orders`（`schema=main`, `table=orders`） |\n| 度量 | `orders.total_amount`（来源限定名） |\n| 方言 | `sqlite` |\n| 实际执行的 SQL | `SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100` |\n\n注意一处口径细节：语义层度量为 `orders.total_amount`，物理执行时映射到列 `orders.amount` 并别名为 `total_amount`（即 `total_amount` 是对该金额列的求和度量，而非表上一个同名列）。\n\n## 实际权限范围（行策略）\n\n- 服务端在语义层注入了 **1 条强制行过滤**：`orders.region = 'East'`。\n- 该过滤值由服务端注入并在回执中省略（`omitted: true`），非我构造的用户过滤。\n- 我的 `answer_verifiability.caliber` 中 `userFilters` 为空——即除行策略外无额外下推条件；`segments"
+    },
+    {
+      "name": "claude-v011-skill-uninstalled",
+      "host": "Claude Code",
+      "version": "2.1.317",
+      "model": "MiniMax-M3.1-Flash",
+      "durationMs": 25293,
+      "exitCode": 0,
+      "lucySkillDiscovered": false,
+      "mcpServers": [
+        {
+          "name": "lucy-company",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "toolCalls": [
+        {
+          "name": "mcp__lucy-company__lucy_catalog",
+          "atMs": 2620
+        },
+        {
+          "name": "mcp__lucy-company__connection_list",
+          "atMs": 2921
+        },
+        {
+          "name": "mcp__lucy-company__lucy_read_source",
+          "atMs": 4628
+        },
+        {
+          "name": "mcp__lucy-company__lucy_begin_question",
+          "atMs": 7401
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 9923
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 11471
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 12969
+        },
+        {
+          "name": "mcp__lucy-company__lucy_freshness",
+          "atMs": 16161
+        },
+        {
+          "name": "mcp__lucy-company__lucy_query",
+          "atMs": 16573
+        }
+      ],
+      "queryResults": [
+        {
+          "toolUseId": "call_01a2685984d674f2a96e9f5f",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ]
+          },
+          "atMs": 13508,
+          "mcpRoundTripMs": 539,
+          "rows": [
+            [
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+        },
+        {
+          "toolUseId": "call_01a2685992bf7349bf5b92fa",
+          "input": {
+            "connectionId": "lc_connect",
+            "measures": [
+              "orders.total_amount"
+            ],
+            "dimensions": [
+              {
+                "field": "orders.region"
+              }
+            ]
+          },
+          "atMs": 17235,
+          "mcpRoundTripMs": 662,
+          "rows": [
+            [
+              "East",
+              300
+            ]
+          ],
+          "sources": [
+            {
+              "connectionId": "lc_connect",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "lc_connect.main.orders"
+            }
+          ],
+          "sql": "SELECT orders.region AS region, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100"
+        }
+      ],
+      "permissionDenialCount": 0,
+      "finalAnswerExcerpt": "## 查询结果\n\n**当前身份可见 `orders` 数据的 `total_amount` 总额 = 300**\n\n## 完整来源\n\n| 项目 | 值 |\n|---|---|\n| 连接 | `lc_connect` |\n| Schema / 表 | `main.orders`（display: `lc_connect.main.orders`） |\n| 度量 | `orders.total_amount`（底层 `SUM(orders.amount)`） |\n| 数据方言 | sqlite |\n| Caliber Binding | `status: none`（无生效的口径绑定，按度量自带定义执行） |\n| 回执关联键 | `lucy_rec_0a08273f-7285-4628-a2e8-053ed5d7474a`，`inquiryNo: 39` |\n\n实际执行 SQL（服务端回执原样）：\n\n```sql\nSELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100\n```\n\n## 实际权限范围\n\n- 该身份的唯一可见源是 `orders`；`lc_read_source` 元数据读取被行策略拦截（`row_policy_requires_wrapped_tool`），我按其返回建议改走已授权源的 `lucy_query` 合法路径，未申请管理员权限。\n- 服务端注入了 **1 条强制行权限过滤**（`systemConstra"
+    }
+  ]
+}

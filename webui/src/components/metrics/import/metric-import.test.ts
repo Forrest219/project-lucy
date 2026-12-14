@@ -143,6 +143,31 @@ describe("指标 Excel / CSV 格式与映射", () => {
       mapImportSheet(sheet, mapping, true, { 财务: "finance" }).rows[0].domain
     ).toBe("finance");
   });
+  it("表头为空/重复/合并在映射前即给出结构错误", () => {
+    const duplicate = selected(
+      workbook(header.replace(">英文标识<", ">指标名称<"))
+    );
+    expect(mapImportSheet(duplicate, {}, false).structuralError).toContain(
+      "表头重复"
+    );
+
+    const empty = selected(
+      workbook(header.replace(cell("G1", "负责人"), cell("G1", "")))
+    );
+    expect(mapImportSheet(empty, suggestMapping(empty), false).structuralError).toContain(
+      "负责人表头"
+    );
+
+    const merged = selected(
+      workbook(
+        header,
+        '<mergeCells><mergeCell ref="A1:B1"/></mergeCells>'
+      )
+    );
+    expect(mapImportSheet(merged, suggestMapping(merged), false).structuralError).toContain(
+      "合并"
+    );
+  });
   it("隐藏及筛选范围内隐藏行计入业务数据且源行不压紧", () => {
     const result = mapped(
       workbook(

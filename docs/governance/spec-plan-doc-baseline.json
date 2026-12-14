@@ -4149,5 +4149,15 @@
       "file": "docs/plans/lucy-20261116-post-030-dual-caliber-selection-concept-pool.md",
       "rule": "metadata"
     }
+  ],
+  "docs": [
+    {
+      "path": "docs/specs/lucy-20261123-default-business-context-adoption-spec.md",
+      "reason": "status-funnel: 存量文档，配对 Plan 阶段差异由其他会话管理"
+    },
+    {
+      "path": "docs/specs/lucy-20261213-schema-prefixed-field-reference-spec.md",
+      "reason": "index+close-layer: 本会话已补登记与闭口层级，存量告警可豁免"
+    }
   ]
 }

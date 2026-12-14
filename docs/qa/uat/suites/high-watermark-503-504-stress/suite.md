@@ -4,15 +4,15 @@
 |---|---|
 | Suite ID | `UAT-SUITE-HIGH-WATERMARK-503-504-STRESS` |
 | 总账 ID | **REQ-0202**（跨套件对靶：`REQ-0171`／`0172`／`0173`／`0143`／`0162`／`0186`／`0189`） |
-| 目标 | 每次更新／重建镜像后，按 `Tier 1（Day-0）→ Tier 2（并发高压与故障混压）→ Tier 3（万表冷启与批量写）` 复测历史 `503`／`504` 故障签名与高水位冗余，并在 `runs/` 留存可纵向对比的压测档案 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) v1.0 `SC-01`–`SC-07`；[REQ-0202](../../../../backlog/entries/REQ-0202-high-watermark-503-504-stress-suite.md)；性能关联 [UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)（`UAT-MIP`）；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
+| 目标 | v1.2。按变更选择定向验证，完整基准保留 Tier 1–3 及失败短路。 |
+| 合同回链 | [Spec](../../../../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) v1.2 `SC-01`–`SC-08`；[REQ-0202](../../../../backlog/entries/REQ-0202-high-watermark-503-504-stress-suite.md)；性能关联 [UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)（`UAT-MIP`）；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
-| 跑次归档 | [runs/README.md](runs/README.md)（当前 `NOT RUN`） |
+| 跑次归档 | [历史与缺口](runs/README.md) · 整套 FAIL，开发台 S3。2026-12-14 仅复评。 |
 
 ## 必做环境
 
-- **隔离 Docker Compose（`split + WAL`）**：先用 `npm run demo:upgrade:split` 构建单一候选镜像，再按档位叠加 `docker-compose.demo.split-wal.yml` 与资源限制层（**务必带 `--no-build`**），严禁污染日常 demo 主卷。
+- **隔离 Docker Compose（`split + WAL`）**：优先复用核验一致的干净候选镜像，再按档位叠加 `docker-compose.demo.split-wal.yml` 与资源限制层（**务必带 `--no-build`**），严禁污染日常 demo 主卷。
 - **数据水位**：
   - Tier 1／Tier 2：`target-3m`（`npm run uat:scale-baseline:check:target-3m` 退出 `0`）；
   - Tier 3：`target-10k`（`npm run uat:scale-baseline:check:target-10k` 退出 `0`）；
@@ -21,7 +21,9 @@
 - **伴随哨兵（强制）**：全过程后台运行 `node scripts/uat/stability-sentinel.mjs --mode=gate`。
 - **真实入口（强制）**：WebUI 用例须使用**真实前台 Chrome `1920×1080`**，浏览器耗时与 API 耗时分列；MCP 用例须使用真实公开 MCP 入口与独立已授权凭据。
 
-## 必做／可选分工
+## 选例与完整基准
+
+按[联验规则](../../../../plans/lucy-20261213-req0143-req0202-combined-uat-plan.md#增量验证与证据复用)选择分项。定向验证仅做目标档 R0 和所选用例，必须全程保留哨兵，单独标明环境差异与未覆盖项。仅诊断时可使用小样本，不能作为正式分项。下表为完整基准。SC-08 在 REQ-0172 W2 和 REQ-0171 W3 交付后由 GOV3-05 联判，此前 NOT RUN。
 
 | 层级 | 用例 | 属性 | 墙钟预估 | 说明 |
 |---|---|---|---|---|

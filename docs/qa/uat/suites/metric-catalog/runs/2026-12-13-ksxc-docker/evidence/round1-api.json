@@ -1,0 +1,876 @@
+{
+  "at": "2026-12-12T16:47:53.075Z",
+  "kind": "round1-real-docker-api",
+  "candidate": "project-lucy:metric-catalog-uat-20261213",
+  "project": "lucy-metric-v042-uat-20261213",
+  "base": "http://127.0.0.1:55246",
+  "authMode": "bootstrap",
+  "assertions": [
+    {
+      "id": "anonymous/authenticated list",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "id": "SC-01 format create",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "SC-01 metric_type/datatype/format roundtrip",
+      "pass": true,
+      "detail": {
+        "id": "mcatqa.format_roundtrip",
+        "name": "format_roundtrip",
+        "display_name": "隔离验证 format_roundtrip",
+        "domain": "mcatqa",
+        "synonyms": [],
+        "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+        "metric_type": "ratio",
+        "datatype": "Decimal",
+        "format": {
+          "type": "percentage",
+          "decimal_places": 2,
+          "unit": "%"
+        },
+        "governance": {
+          "status": "draft",
+          "owner": "指标 UAT",
+          "updated_at": "2026-12-12T16:47:52.664Z",
+          "updated_by": "mcatqa_admin"
+        },
+        "binding": {
+          "status": "unbound"
+        },
+        "updated_at": "2026-12-12T16:47:52.664Z",
+        "updated_by": "mcatqa_admin"
+      }
+    },
+    {
+      "id": "SC-01 nullable governance accepted",
+      "pass": true,
+      "detail": 201
+    },
+    {
+      "id": "SC-01 server owns governance.updated_at",
+      "pass": true,
+      "detail": {
+        "status": "draft",
+        "owner": "UAT",
+        "updated_at": "2026-12-12T16:47:52.678Z",
+        "updated_by": "mcatqa_admin"
+      }
+    },
+    {
+      "id": "SC-01 golden YAML loads",
+      "pass": true,
+      "detail": {
+        "item": {
+          "id": "mcatgolden.profit_margin",
+          "name": "profit_margin",
+          "display_name": "利润率",
+          "domain": "mcatgolden",
+          "synonyms": [
+            "毛利率",
+            "销售利润率"
+          ],
+          "description": "利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。",
+          "business_formula": "利润总额 / 销售总额（亏损行不可剔除）",
+          "metric_type": "ratio",
+          "datatype": "Decimal",
+          "format": {
+            "type": "percentage",
+            "decimal_places": 2,
+            "unit": "%"
+          },
+          "governance": {
+            "status": "certified",
+            "owner": "财务分析组",
+            "updated_at": "2026-12-11"
+          },
+          "binding": {
+            "status": "bound",
+            "connection": "demo-mysql",
+            "source": "superstore_orders",
+            "measure_ref": "profit_margin",
+            "expression": {
+              "sql": "SUM(profit) / NULLIF(SUM(sales), 0)",
+              "dialect": "ansi_sql"
+            },
+            "default_segments": [
+              "active_rows"
+            ],
+            "default_time_dimension": "order_date",
+            "allowed_dimensions": [
+              "order_year",
+              "region",
+              "category"
+            ]
+          },
+          "ai_context": {
+            "instructions": "凡用户询问“利润率/盈利能力”优先参考本指标。",
+            "caveats": [
+              "必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。",
+              "亏损行（profit < 0）不可过滤。"
+            ]
+          },
+          "verified_queries": [
+            {
+              "question": "去年各区域的利润率分别是多少？",
+              "eval_case_id": "superstore/profit_margin_by_region"
+            }
+          ]
+        },
+        "errors": []
+      }
+    },
+    {
+      "id": "SC-01 golden YAML fields preserved",
+      "pass": true,
+      "detail": {
+        "id": "mcatgolden.profit_margin",
+        "name": "profit_margin",
+        "display_name": "利润率",
+        "domain": "mcatgolden",
+        "synonyms": [
+          "毛利率",
+          "销售利润率"
+        ],
+        "description": "利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。",
+        "business_formula": "利润总额 / 销售总额（亏损行不可剔除）",
+        "metric_type": "ratio",
+        "datatype": "Decimal",
+        "format": {
+          "type": "percentage",
+          "decimal_places": 2,
+          "unit": "%"
+        },
+        "governance": {
+          "status": "certified",
+          "owner": "财务分析组",
+          "updated_at": "2026-12-11"
+        },
+        "binding": {
+          "status": "bound",
+          "connection": "demo-mysql",
+          "source": "superstore_orders",
+          "measure_ref": "profit_margin",
+          "expression": {
+            "sql": "SUM(profit) / NULLIF(SUM(sales), 0)",
+            "dialect": "ansi_sql"
+          },
+          "default_segments": [
+            "active_rows"
+          ],
+          "default_time_dimension": "order_date",
+          "allowed_dimensions": [
+            "order_year",
+            "region",
+            "category"
+          ]
+        },
+        "ai_context": {
+          "instructions": "凡用户询问“利润率/盈利能力”优先参考本指标。",
+          "caveats": [
+            "必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。",
+            "亏损行（profit < 0）不可过滤。"
+          ]
+        },
+        "verified_queries": [
+          {
+            "question": "去年各区域的利润率分别是多少？",
+            "eval_case_id": "superstore/profit_margin_by_region"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SC-06 cross-domain move succeeds",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "id": "SC-06 source removed",
+      "pass": true,
+      "detail": "source 404"
+    },
+    {
+      "id": "SC-06 destination present",
+      "pass": true,
+      "detail": "dest 200"
+    },
+    {
+      "id": "14g zero-action preview",
+      "pass": true,
+      "detail": {
+        "total": 1,
+        "created": 0,
+        "overwritten": 0,
+        "skipped": 1,
+        "protected": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "id": "14g zero-write receipt",
+      "pass": true,
+      "detail": {
+        "total": 1,
+        "created": 0,
+        "overwritten": 0,
+        "skipped": 1,
+        "protected": 0,
+        "invalid": 0
+      }
+    },
+    {
+      "id": "SC-04 health response",
+      "pass": true,
+      "detail": {
+        "firstMs": 3.72,
+        "secondMs": 1.92,
+        "firstSummary": {
+          "total": 6,
+          "certified": 0,
+          "bound": 0,
+          "healthy": 6,
+          "brokenLink": 0,
+          "synonymConflict": 0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "passed": 13,
+    "failed": 0
+  },
+  "records": [
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 4.42,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [],
+          "domains": [],
+          "counts": {
+            "total": 0,
+            "certified": 0,
+            "bound": 0
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 9.34,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.format_roundtrip",
+            "name": "format_roundtrip",
+            "display_name": "隔离验证 format_roundtrip",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "metric_type": "ratio",
+            "datatype": "Decimal",
+            "format": {
+              "type": "percentage",
+              "decimal_places": 2,
+              "unit": "%"
+            },
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T16:47:52.664Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:52.664Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 5.28,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.nullable",
+            "name": "nullable",
+            "display_name": "隔离验证 nullable",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "UAT",
+              "updated_at": "2026-12-12T16:47:52.673Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:52.673Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 5.65,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.timestamp_owner",
+            "name": "timestamp_owner",
+            "display_name": "隔离验证 timestamp_owner",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "UAT",
+              "updated_at": "2026-12-12T16:47:52.678Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:52.678Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 200,
+      "ms": 9.53,
+      "body": {
+        "ok": true,
+        "data": {
+          "items": [
+            {
+              "id": "mcatgolden.profit_margin",
+              "name": "profit_margin",
+              "display_name": "利润率",
+              "domain": "mcatgolden",
+              "synonyms": [
+                "毛利率",
+                "销售利润率"
+              ],
+              "description": "利润总额占销售总额的比例，用于衡量订单与品类的真实盈利水平。",
+              "business_formula": "利润总额 / 销售总额（亏损行不可剔除）",
+              "metric_type": "ratio",
+              "datatype": "Decimal",
+              "format": {
+                "type": "percentage",
+                "decimal_places": 2,
+                "unit": "%"
+              },
+              "governance": {
+                "status": "certified",
+                "owner": "财务分析组",
+                "updated_at": "2026-12-11"
+              },
+              "binding": {
+                "status": "bound",
+                "connection": "demo-mysql",
+                "source": "superstore_orders",
+                "measure_ref": "profit_margin",
+                "expression": {
+                  "sql": "SUM(profit) / NULLIF(SUM(sales), 0)",
+                  "dialect": "ansi_sql"
+                },
+                "default_segments": [
+                  "active_rows"
+                ],
+                "default_time_dimension": "order_date",
+                "allowed_dimensions": [
+                  "order_year",
+                  "region",
+                  "category"
+                ]
+              },
+              "ai_context": {
+                "instructions": "凡用户询问“利润率/盈利能力”优先参考本指标。",
+                "caveats": [
+                  "必须用 SUM(profit) / SUM(sales) 重算，禁止 AVG(profit / sales)。",
+                  "亏损行（profit < 0）不可过滤。"
+                ]
+              },
+              "verified_queries": [
+                {
+                  "question": "去年各区域的利润率分别是多少？",
+                  "eval_case_id": "superstore/profit_margin_by_region"
+                }
+              ]
+            },
+            {
+              "id": "mcatqa.format_roundtrip",
+              "name": "format_roundtrip",
+              "display_name": "隔离验证 format_roundtrip",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+              "metric_type": "ratio",
+              "datatype": "Decimal",
+              "format": {
+                "type": "percentage",
+                "decimal_places": 2,
+                "unit": "%"
+              },
+              "governance": {
+                "status": "draft",
+                "owner": "指标 UAT",
+                "updated_at": "2026-12-12T16:47:52.664Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.nullable",
+              "name": "nullable",
+              "display_name": "隔离验证 nullable",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "UAT",
+                "updated_at": "2026-12-12T16:47:52.673Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            },
+            {
+              "id": "mcatqa.timestamp_owner",
+              "name": "timestamp_owner",
+              "display_name": "隔离验证 timestamp_owner",
+              "domain": "mcatqa",
+              "synonyms": [],
+              "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+              "governance": {
+                "status": "draft",
+                "owner": "UAT",
+                "updated_at": "2026-12-12T16:47:52.678Z"
+              },
+              "binding": {
+                "status": "unbound"
+              }
+            }
+          ],
+          "domains": [
+            {
+              "domain": "mcatgolden",
+              "display_name": "销售与利润指标",
+              "count": 1
+            },
+            {
+              "domain": "mcatqa",
+              "display_name": "mcatqa",
+              "count": 3
+            }
+          ],
+          "counts": {
+            "total": 4,
+            "certified": 1,
+            "bound": 1
+          },
+          "errors": []
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 14.34,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.move_source",
+            "name": "move_source",
+            "display_name": "隔离验证 move_source",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T16:47:53.012Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:53.012Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 7.46,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.move_dest",
+            "name": "move_dest",
+            "display_name": "隔离验证 move_dest",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T16:47:53.028Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:53.028Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/metrics/mcatqa.move_source",
+      "identity": "admin",
+      "status": 200,
+      "ms": 6.62,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatdest.move_source",
+            "name": "move_source",
+            "display_name": "跨域移动目标",
+            "domain": "mcatdest",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T16:47:53.033Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:53.033Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/mcatqa.move_source",
+      "identity": "admin",
+      "status": 404,
+      "ms": 3.34,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "METRIC_NOT_FOUND",
+          "message": "未找到指标 \"mcatqa.move_source\""
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/mcatdest.move_source",
+      "identity": "admin",
+      "status": 200,
+      "ms": 1.9,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatdest.move_source",
+            "name": "move_source",
+            "display_name": "跨域移动目标",
+            "domain": "mcatdest",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T16:47:53.033Z"
+            },
+            "binding": {
+              "status": "unbound"
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics",
+      "identity": "admin",
+      "status": 201,
+      "ms": 3.96,
+      "body": {
+        "ok": true,
+        "data": {
+          "item": {
+            "id": "mcatqa.existing_skip",
+            "name": "existing_skip",
+            "display_name": "隔离验证 existing_skip",
+            "domain": "mcatqa",
+            "synonyms": [],
+            "description": "仅用于本轮真实 Docker 指标模块 UAT。",
+            "governance": {
+              "status": "draft",
+              "owner": "指标 UAT",
+              "updated_at": "2026-12-12T16:47:53.045Z",
+              "updated_by": "mcatqa_admin"
+            },
+            "binding": {
+              "status": "unbound"
+            },
+            "updated_at": "2026-12-12T16:47:53.045Z",
+            "updated_by": "mcatqa_admin"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 4.47,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": true,
+          "summary": {
+            "total": 1,
+            "created": 0,
+            "overwritten": 0,
+            "skipped": 1,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatqa.existing_skip",
+              "display_name": "已有跳过",
+              "domain": "mcatqa",
+              "action": "skip",
+              "reason": "指标已存在，按策略跳过"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:bec00a85965430c23fd91ba39d2f318e41975116f258a1aebeb4cd31ffff7560",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/metrics/import-csv",
+      "identity": "admin",
+      "status": 200,
+      "ms": 3.1,
+      "body": {
+        "ok": true,
+        "data": {
+          "dryRun": false,
+          "summary": {
+            "total": 1,
+            "created": 0,
+            "overwritten": 0,
+            "skipped": 1,
+            "protected": 0,
+            "invalid": 0
+          },
+          "results": [
+            {
+              "row": 2,
+              "id": "mcatqa.existing_skip",
+              "display_name": "已有跳过",
+              "domain": "mcatqa",
+              "action": "skip",
+              "reason": "指标已存在，按策略跳过",
+              "writeStatus": "not_written"
+            }
+          ],
+          "rowErrors": [],
+          "previewToken": "mi1:bec00a85965430c23fd91ba39d2f318e41975116f258a1aebeb4cd31ffff7560",
+          "blocked": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/health",
+      "identity": "admin",
+      "status": 200,
+      "ms": 3.72,
+      "body": {
+        "ok": true,
+        "data": {
+          "checkedAt": "2026-12-12T16:47:53.059Z",
+          "summary": {
+            "total": 6,
+            "certified": 0,
+            "bound": 0,
+            "healthy": 6,
+            "brokenLink": 0,
+            "synonymConflict": 0
+          },
+          "issues": []
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/health",
+      "identity": "admin",
+      "status": 200,
+      "ms": 1.92,
+      "body": {
+        "ok": true,
+        "data": {
+          "checkedAt": "2026-12-12T16:47:53.059Z",
+          "summary": {
+            "total": 6,
+            "certified": 0,
+            "bound": 0,
+            "healthy": 6,
+            "brokenLink": 0,
+            "synonymConflict": 0
+          },
+          "issues": []
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.format_roundtrip",
+      "identity": "admin",
+      "status": 200,
+      "ms": 3.33,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatqa.format_roundtrip"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.nullable",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.27,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatqa.nullable"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.timestamp_owner",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.51,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatqa.timestamp_owner"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatdest.move_source",
+      "identity": "admin",
+      "status": 200,
+      "ms": 2.14,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatdest.move_source"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.move_dest",
+      "identity": "admin",
+      "status": 200,
+      "ms": 1.67,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatqa.move_dest"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/metrics/mcatqa.existing_skip",
+      "identity": "admin",
+      "status": 200,
+      "ms": 1.58,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": true,
+          "id": "mcatqa.existing_skip"
+        }
+      }
+    }
+  ],
+  "credentialsIncluded": false
+}

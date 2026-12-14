@@ -1,0 +1,61 @@
+{
+  "capturedAt": "2026-12-12T03:20:41.712849+00:00",
+  "kind": "Bounded native MySQL physical metadata; source endpoint matched to current Lucy configuration before connection",
+  "passwordNormalization": "none",
+  "credentialValuesPersisted": false,
+  "customerConfigurationOrDataWritten": false,
+  "businessRowsRequested": false,
+  "sources": [
+    {
+      "connectionId": "finance",
+      "schema": "finforai",
+      "sourceName": "ods_hsap_cust_rec_headers",
+      "status": "unknown",
+      "evidenceScope": "current-native-mysql-readonly-structure",
+      "endpointMatchedToCurrentConfiguration": false,
+      "reason": "Known private credential endpoint does not exactly match this current configured MySQL connection"
+    },
+    {
+      "connectionId": "marketingapi",
+      "schema": "jipaas_poc",
+      "sourceName": "ad_report",
+      "status": "unknown",
+      "evidenceScope": "current-native-mysql-readonly-structure",
+      "endpointMatchedToCurrentConfiguration": true,
+      "reason": "One bounded native MySQL metadata attempt failed; no alternate credential or retry",
+      "errorType": "OperationalError"
+    },
+    {
+      "connectionId": "admin_vip-1",
+      "schema": "admin_vip",
+      "sourceName": "tj_app_vip_ac",
+      "status": "unknown",
+      "evidenceScope": "current-native-mysql-readonly-structure",
+      "endpointMatchedToCurrentConfiguration": false,
+      "reason": "Known private credential endpoint does not exactly match this current configured MySQL connection"
+    },
+    {
+      "connectionId": "tblu",
+      "schema": "tblu",
+      "sourceName": "qm_dau_weather_month",
+      "status": "unknown",
+      "evidenceScope": "current-native-mysql-readonly-structure",
+      "endpointMatchedToCurrentConfiguration": false,
+      "reason": "Known private credential endpoint does not exactly match this current configured MySQL connection"
+    }
+  ],
+  "attempts": [
+    {
+      "operation": "management-read-current-connections",
+      "status": "PASS",
+      "elapsedMs": 368.7,
+      "connectionCount": 13
+    },
+    {
+      "operation": "marketingapi/SHOW CREATE TABLE",
+      "status": "ERROR",
+      "elapsedMs": 8010.92,
+      "errorType": "OperationalError"
+    }
+  ]
+}

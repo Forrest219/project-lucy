@@ -4,22 +4,22 @@
 |---|---|
 | 文档名称 | UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS |
 | 文档类型 | Test Report |
-| 版本 | v1.2.1 |
+| 版本 | v1.3 |
 | 撰写日期 | 2026-12-01，2026-12-02 修订，2026-12-12 套件维护 |
 | 撰写人 | Cursor Grok 4.7 |
 | Suite ID | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` |
-| 总账 | REQ-0143 |
+| 总账 | REQ-0143 · [REQ-0266 专项分项](req-0266.md)共享证据、独立判定 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Plan](../../../../plans/lucy-20261201-authorization-write-liveness-plan.md) |
 | 环境 | 本机隔离 Docker 2C/4Gi。至少 500 个 Agent 引用同一被编辑角色、至少 1400 张已启用表。已有 `target-3m` 时用更严档 |
 | 测试台 | [INDEX](../../INDEX.md) · [2026-12-06 隔离 2C／4Gi 补矩阵](runs/2026-12-06-cursor-awl-r2/report.md) · [2026-12-02 前跑](runs/2026-12-02-codex-review-fix.md) |
-| 结果 | FAIL｜隔离 target-3m＋2C／4Gi（digest D）WebUI `confirmed_stall` 替换风暴，矩阵未跑完；开发台仍 S4 |
-| 本轮边界 | 前轮 v1.2 为文档维护；本轮 v1.2.1 按后续实现授权修复监督器计时、恢复状态与故障退出重试，并做本地 Go 回归／交叉编译。不做镜像或 AWL 跑次；历史 FAIL 不变，WAL 迁移与守卫 v2 仍按独立授权执行 |
+| 结果 | FAIL · S4。历史 awl-r2 与后续分项分列，见[用例与证据缺口](cases.md)。 |
+| 本轮边界 | 2026-12-14 仅修订选例与判据，不重建、不复跑、不改变 171-F 或守卫 v2 前置。 |
 
 ## 合同版本与现行证据
 
-- SC-01–08 是 v1.0 既有范围；v1.1 已补守卫退场及候选预算判据，新增 SC-09 的运行代码不在原授权范围。前轮 v1.2 将验收映射与缺口写清；本轮 v1.2.1 仅以本地回归验证监督器窄修，均不替代产品 UAT。
+- SC-01–08 是 v1.0 既有范围；v1.1 已补守卫退场及候选预算判据，新增 SC-09 的运行代码不在原授权范围。前轮 v1.2 将验收映射与缺口写清；此前 v1.2.1 仅以本地回归验证监督器窄修，均不替代产品 UAT。
 - [awl-r2](runs/2026-12-06-cursor-awl-r2/report.md) 在授权写矩阵前就发生自然 `confirmed_stall` 替换风暴，证明该冻结候选的规模档稳定性失败；未执行的写入矩阵仍未验证。此结果不能直接归因为授权写动作，也不外推当前 HEAD。新候选必须记录自己的构建／配置／水位，不能继承旧 FAIL 或假定旧问题已修复。
-- 后续按 [fixtures](fixtures.md) 先登记候选和能力，再过 AWL-R0、Day-0、完整矩阵；长周期／密集负载排在 Day-0 之后。只在重启后偶发得到健康 200 不足以放行写矩阵。
+- 后续按 [fixtures](fixtures.md) 先登记候选和能力，再过 AWL-R0、Day-0 和选定分组，整套验收跑完整矩阵；长周期／密集负载排在 Day-0 之后。只在重启后偶发得到健康 200 不足以放行写矩阵。
 - `2C/4Gi` 是现行通用 UAT 与 awl-r2 对照档；Spec 保留的 `2C/2Gi` 历史分项独立取证，不能用 4Gi 结果代替。先 check，优先复用已有规模卷，资源不足不得重灌数据。
 
 ## 实现窄修证据（v1.2.1，非新跑次）

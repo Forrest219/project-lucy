@@ -46,6 +46,10 @@ roles:
         - lucy_continue_question
         - lucy_skill_search
         - lucy_skill_read
+        - metric_search
+        - metric_get
+        - lucy_metric_search
+        - lucy_metric_read
         - lucy_certified_route
         - lucy_report_template
 

@@ -30,17 +30,26 @@ describe("F-5 ui-usage overview equivalence", () => {
       const now = new Date("2026-11-15T12:00:00Z");
       await queryUiUsageOverview(hours, now); // creates the table
       const db = await getAuditDb();
+      // Keep the pre-fix sample population stable when the 0.42 metrics page is added.
+      const historicalPages = UI_USAGE_PAGES.filter(p => p.pageKey !== "metrics");
       const rand = rng(21);
       const ins = db.prepare("INSERT INTO ui_page_views (ts, admin_id, page_key, menu_id, group_id) VALUES (?,?,?,?,?)");
       db.transaction(() => {
         for (let i = 0; i < 6000; i += 1) {
-          const page = UI_USAGE_PAGES[Math.floor(rand() * UI_USAGE_PAGES.length)];
+          const page = historicalPages[Math.floor(rand() * historicalPages.length)];
           const unknown = rand() < 0.05;
           const ts = new Date(now.getTime() - Math.floor(rand() * 9 * 24 * 3600_000) + (rand() < 0.01 ? 3600_000 * 5 : 0)).toISOString(); // some outside / future of the window
           ins.run(ts, `admin-${Math.floor(rand() * 9)}`, unknown ? UI_PAGE_VIEW_UNKNOWN : page.pageKey, unknown ? null : page.menuId, unknown ? null : page.groupId);
         }
       })();
-      expectMatchesGolden(`ui-usage-overview-${hours}h`, await queryUiUsageOverview(hours, now));
+      const result = await queryUiUsageOverview(hours, now);
+      expect(result.pages.filter(p => p.id === "metrics")).toEqual([{ id: "metrics", label: "指标清单", visits: 0 }]);
+      expect(result.menus.filter(m => m.id === "semantic-metrics")).toEqual([{ id: "semantic-metrics", label: "指标清单", visits: 0 }]);
+      expectMatchesGolden(`ui-usage-overview-${hours}h`, {
+        ...result,
+        pages: result.pages.filter(p => p.id !== "metrics"),
+        menus: result.menus.filter(m => m.id !== "semantic-metrics")
+      });
     });
   }
 

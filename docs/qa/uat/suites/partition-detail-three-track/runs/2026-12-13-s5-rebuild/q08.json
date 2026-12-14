@@ -1,0 +1,32 @@
+{
+ "name": "Q08",
+ "status": 200,
+ "isError": null,
+ "headers": [
+  "stat_date"
+ ],
+ "rows": [
+  [
+   "2026-11-03"
+  ],
+  [
+   "2026-11-03"
+  ],
+  [
+   "2026-11-03"
+  ],
+  [
+   "2026-11-03"
+  ],
+  [
+   "2026-11-03"
+  ]
+ ],
+ "rowCount": 5,
+ "sql": "SELECT dm_user_register_retain_d.`pkg` AS `pkg`, dm_user_register_retain_d.`instl_pid` AS `instl_pid`, dm_user_register_retain_d.`pid_name` AS `pid_name`, dm_user_register_retain_d.`pid_classify_1` AS `pid_classify_1`, dm_user_register_retain_d.`pid_classify_2` AS `pid_classify_2`, dm_user_register_retain_d.`new_user_cnt` AS `new_user_cnt`, dm_user_register_retain_d.`stat_date` AS `stat_date`, dm_user_register_retain_d.`days` AS `days`, 1 AS `_lucy_detail_count` FROM dm.`dm_user_register_retain_d` AS `dm_user_register_retain_d` WHERE dm_user_register_retain_d.`stat_date` = '2026-11-03' ORDER BY 1, 2, 3, 4, 5, 6, 7, 8 LIMIT 5",
+ "meta": {
+  "rowCount": 5,
+  "columnCount": 1,
+  "truncated": true
+ }
+}

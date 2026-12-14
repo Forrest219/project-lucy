@@ -224,6 +224,21 @@ describe("P1-70 actual normal write admission", () => {
     expect(shorter.waitDeadlineMonoMs).toBeCloseTo(mono + 5, 6);
     state.windowId = (state.windowId ?? 0) + 1;
     expect(shorter.budgetCurrent?.()).toBe(false);
+    expect(ctx.inFlightContinuation?.()).toBe(false);
+    state.archivedBusyMsByWindow = { [`${ticket.round}:${ticket.windowId}`]: 0 };
+    expect(ctx.inFlightContinuation?.()).toBe(true);
+    expect(ctx.budgetCurrent?.()).toBe(false);
+    ctx.waited = true;
+    expect(ctx.inFlightContinuation?.()).toBe(false);
+    ctx.waited = false;
+    state.commitUnverified = true;
+    expect(ctx.inFlightContinuation?.()).toBe(false);
+    state.commitUnverified = false;
+    state.round = ticket.round + 1;
+    expect(ctx.inFlightContinuation?.()).toBe(false);
+    state.round = ticket.round;
+    ticket.settled = true;
+    expect(ctx.inFlightContinuation?.()).toBe(false);
   });
 
   it("wakes at actual files-saved while the publish owner is still pending, avoiding reload self-wait", async () => {

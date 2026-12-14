@@ -1,0 +1,17 @@
+▶ root test registry
+  ✔ registers every tracked root test file exactly once (0.754833ms)
+  ✔ registers only files that are still tracked (0.155459ms)
+  ✔ states the runner, environment, side effects and command for every entry (0.410167ms)
+  ✔ gives every exclusion a reason and no gate (0.094584ms)
+  ✔ gives every gated entry a gate command that a workflow really runs (0.475375ms)
+  ✔ registers the deterministic contracts in the workflow-contracts layer (0.081458ms)
+  ✔ keeps the release-only and environment-dependent suites out of the daily contract layer (0.156625ms)
+✔ root test registry (2.694708ms)
+ℹ tests 7
+ℹ suites 1
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71.207042

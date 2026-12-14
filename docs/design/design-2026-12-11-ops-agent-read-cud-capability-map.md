@@ -4,16 +4,16 @@
 |---|---|
 | 文档名称 | Lucy OPS 角色全量 Read / CUD 能力架构与阶段一落盘设计 |
 | 文档类型 | Design（现状盘点 + 能力全景 + 分波规划） |
-| 版本 | v0.2-draft |
+| 版本 | v0.3-draft |
 | 撰写日期 | 2026-12-11 |
-| 修订日期 | 2026-12-12 |
-| 仓库基线 | `project-lucy` `v0.41.1`（分支 `lucy-v0.41`） |
-| 基于材料 | `webui/server/ops/{control-plane,ops-tools,ops-grants,ops-batch}.ts`；`webui/server/ops/probes/registry.ts`；[REQ-0182 设计](design-2026-12-03-ops-full-config-assistant-mcp.md)；[REQ-0182 Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md)；[REQ-0228 Spec](../specs/lucy-20261209-ops-observability-control-surface-spec.md)；[REQ-0231](../backlog/entries/REQ-0231-ops-role-connection-visibility-vs-admin-only-ruling.md) |
+| 修订日期 | 2026-12-13 |
+| 仓库基线 | `project-lucy` `v0.42.0`（分支 `lucy-v0.42`，上一已 tag `v0.41.1`；控制面已落地 15 工具，后端 `P1-90` Schema Manifest 追加 REST API 已 S5.func） |
+| 基于材料 | `webui/server/ops/{control-plane,ops-tools,ops-grants,ops-batch}.ts`；`webui/server/schema-manifest-append.ts`；`webui/server/ops/probes/registry.ts`；[MCP 总纲 v0.8](design-2026-12-11-mcp-capability-architecture-spec.md)；[REQ-0182 Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md)；[REQ-0228 Spec](../specs/lucy-20261209-ops-observability-control-surface-spec.md) |
 | 输出位置 | `docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
-| 状态 | **草稿（供评审与立项对齐）。2026-12-12 仅职责分工设计获局部批准，整稿尚未确权；未获开发授权。** |
-| 本次授权边界 | 仅更新设计文档，按[权限总纲 §3](design-2026-12-12-permission-authorization-architecture-spec.md)记录职责包与能力边界；不开发、不实施权限迁移、不改变既有 Spec 阶段或已收口合同 |
-| 本次优化计划版本 | v0.45.0；仅设计标签，不做实现或UAT；[套件清单](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md) |
-| 后继需求 | [REQ-0251：职责分授与 MCP 能力对齐（S1）](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)；[独立功能 Spec](../specs/lucy-20261212-ops-duty-separation-spec.md)／[Plan](../plans/lucy-20261212-ops-duty-separation-plan.md)已立为草案，尚未实现 |
+| 状态 | **v0.3 草稿（供评审与立项对齐）。2026-12-12 职责分工获局部批准；2026-12-13 委托人批准 `0.43 / 0.45 / 0.50+` 分期架构切分并授权文档优化与起草；整稿尚未终稿确权，未获运行代码开发授权。** |
+| 本次授权边界 | 仅更新设计文档与同步分期映射；不开发、不实施权限迁移、不改变既有 Spec 阶段或已收口合同 |
+| 本次优化计划版本 | `v0.43.0`（P0 语义 Manifest + Wiki）／`v0.45.0`（平台底座与完整配置助手）／`v0.50+`（Skill 与 Eval 全域）；仅设计标签，不做实现或 UAT |
+| 后继需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.43 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.43 Wiki MCP）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP） |
 
 ---
 
@@ -110,12 +110,12 @@
 
 | 资产域（`OpsAssetKind`） | 已落地（`v0.41.1`） | 已有 Spec 待授权 | 新增缺口（WebUI/API 已有，OPS 尚未覆盖） |
 | :--- | :--- | :--- | :--- |
-| **`governance`**<br>运行态 / 连接 / 权限 / 审计 / 调试 | **Read**：`runtime_status`、`connection_status`、`diagnose`、`concept_*`、另授的 `lucy-ops` SQLite<br>**CUD**：`connection_tables`、`concept_*` | **Read**：A3 `audit_coverage`（`REQ-0228`）<br>**CUD**：`role_apply`、`row_policy_apply`（`REQ-0177`）；`agent_apply`、`token_issue`（`REQ-0178`，高危发权仍须所有者治理入口）<br>**动作**：`canary`、`catalog_reload`（`REQ-0228` 切片 C） | **Read**：单连接脱敏 Profile 与已发现表清单明细；MCP 调试台 `acl-preview` 只读决策预演；发布就绪度评估摘要（`release-readiness-package`）；运维步骤明细（`ops-steps`）<br>**CUD／动作**：数据库连接 Profile 新建/编辑/删除（带引用守卫）；Schema Manifest 上传/追加；受控单次连接测试（带速率上限，与冷缓存探针隔离）；MCP 调试台白名单 `live-smoke`；审计清理（`scrub` / `purge`）与证据包导出 |
-| **`semantic`**<br>表语义资产 | **Read**：`semantic_inventory`（仅计数）<br>**CUD**：`source_import`（导入/回滚） | 无 | **Read（高优缺口）**：表语义清单与完成度查询、单表 `_schema/*.yaml` / overlay 只读详情、表 YAML 版本历史与保存前 Diff——缺少对象级 Read 时，OPS Agent 无法精准定位字段问题并生成 `source_import` 补丁 |
-| **`publish`**<br>语义发布 | **Read**：`publish_status`（发布权威/待办总量/最近 reload） | **CUD**：`lucy_ops_semantic_publish`（`REQ-0176`）<br>**待归属**：独立手动 reindex（OQ-16） | **Read**：发布工作台影响面分析（`publish-impact`）、发布门禁校验明细（`publish-gate`）、历史发布记录列表 |
-| **`wiki`**<br>业务 Wiki | **Read**：`wiki_inventory`（全量清单元数据，无正文） | **CUD**：`lucy_ops_wiki_content_apply`、`lucy_ops_wiki_access_apply`（`REQ-0175`） | **Read**：Wiki 文档版本历史查询（正文读取继续走既有 `wiki_read`，维持 D12 跨 ACL 隔离红线） |
-| **`skill`**<br>业务 Skill | **Read**：`skill_inventory`（仅计数） | **CUD**：`skill_reload`（`REQ-0228` 切片 C2b） | **Read & CUD（整域缺口）**：Skill 列表/内容/校验结果只读查询；`lucy_ops_skill_apply`（Skill 文件增删改与静态校验）——目前不在 `REQ-0182` 四波中 |
-| **`eval`**<br>质量评测 | **无（0 工具）** | **无** | **Read & CUD（全域空白，枚举已占坑）**：<br>- **Read**：评测用例/Suite 查询、Eval Run 历史与结果明细、趋势监控（`trend` / `top-failures` / `drift-distribution` / `config`）、现场提问、安全评测候选列表<br>- **CUD**：用例 CRUD 与 Suite 导入、发起/取消 Eval Run、调整 Monitor 黄/红线阈值、抽取/审定/晋升安全评测候选 |
+| **`governance`**<br>运行态 / 连接 / 权限 / 审计 / 调试 | **Read**：`runtime_status`、`connection_status`、`diagnose`、`concept_*`、另授的 `lucy-ops` SQLite<br>**CUD**：`connection_tables`、`concept_*` | **Read**：A3 `audit_coverage`（`REQ-0228`）<br>**CUD（`v0.45.0`）**：`gov_role_apply`、`gov_row_policy_apply`（`REQ-0177`）；`gov_agent_apply`、`gov_token_apply`（`REQ-0178`，高危发权仍须所有者治理入口）<br>**动作（`v0.45.0`）**：`obs_canary_run`、`gov_runtime_reload`（`REQ-0228` 切片 C） | **Read**：单连接脱敏 Profile 与已发现表清单明细；MCP 调试台 `obs_acl_preview` 只读决策预演；发布就绪度评估摘要；运维步骤明细<br>**CUD／动作**：数据库连接 Profile 新建/编辑/删除（带引用守卫）；受控单次连接测试；审计清理与证据包导出 |
+| **`semantic`**<br>表语义资产 | **Read**：`semantic_inventory`（仅计数）<br>**CUD**：`source_import`（update-only 导入/回滚）；后端 `P1-90` REST 表追加已 S5.func | **Read & CUD（`v0.43.0` P0，`REQ-0264`）**：`gov_schema_manifest_apply`（封装 `P1-90` 新增表追加）、`gov_source_semantic_get`（单表 `_schema/*.yaml` / overlay / 版本历史 / Diff 只读） | 表语义批量完成度筛选视图与跨表批量重构辅助（远期按需扩展） |
+| **`publish`**<br>语义发布 | **Read**：`publish_status`（发布权威/待办总量/最近 reload） | **CUD（`v0.45.0`）**：`gov_semantic_publish`（`REQ-0176`，受 W-B/G31/D8 门控）<br>**待归属**：独立手动 reindex（OQ-16） | **Read（`v0.45.0` 配套）**：发布工作台影响面分析（`obs_publish_impact_get`）、发布门禁校验明细、历史发布记录列表 |
+| **`wiki`**<br>业务 Wiki | **Read**：`wiki_inventory`（全量清单元数据，无正文） | **CUD（`v0.43.0` P0，`REQ-0175`）**：`gov_wiki_content_apply`、`gov_wiki_access_apply`（含 `OpsGrant` 精确 key/目录前缀扩展） | **Read**：Wiki 文档版本历史查询（正文读取继续走既有 `wiki_read` / `wiki_get`，维持 D12 跨 ACL 隔离红线） |
+| **`skill`**<br>业务 Skill | **Read**：`skill_inventory`（仅计数）；消费侧 `lucy_skill_search`/`read` | **动作（`v0.45.0`）**：`skill_reload`（`REQ-0228` 切片 C2b）<br>**CUD（`v0.50+`，`REQ-0265`）**：`gov_skill_apply`（封装 `skills/writer.ts` 增删改与静态校验） | Skill 治理态列表/校验结果明细只读（随 `REQ-0265` 一并覆盖） |
+| **`eval`**<br>质量评测 | **无（0 工具）** | **Read & CUD（`v0.50+`，`REQ-0265`）**：`obs_eval_get`、`obs_eval_trend_get`、`gov_eval_suite_apply`、`gov_eval_run_start` | 现场提问、安全评测候选审定与晋升（随 `v0.50+` 后续切片细化） |
 
 ### 3.3 明确不进入 OPS MCP 的安全红线（非目标）
 
@@ -139,16 +139,15 @@
 
 ---
 
-## 5. 阶段一分波落地建议（与现有需求池衔接）
+## 5. 阶段一分版本落地路线（对齐 `v0.43.0 / v0.45.0 / v0.50+`）
 
-结合仓库当前状态，阶段一保留以下 **4 个规划波次**。职责分工的局部批准不等于波次排期、整稿确权或开发授权；各条仍须完成自己的依赖、终稿确权与授权：
+结合 `v0.42.0` 实际代码基线与 2026-12-13 委托人批准的分期架构切分，阶段一按以下 **3 个版本波次**推进（各条仍须独立完成终稿确权与开发授权）：
 
-| 波次 | 目标 | 涵盖条目 / 新增能力 | 交付价值 |
+| 版本波次 | 目标 | 涵盖条目 / 规范工具 | 交付价值 |
 | :--- | :--- | :--- | :--- |
-| **Wave 1：解锁在途核心 CUD** | 释放已写好 Spec 的日常治理写能力与运维动作 | `REQ-0175`（C1a Wiki）→ `REQ-0176`（C1b 语义发布）→ `REQ-0177`（C2 Role/Row Policy）→ `REQ-0178`（C3 Agent/Token）；并行推进 `REQ-0228` 切片 C（`canary` / `catalog reload` / `skill reload`） | 运维高频配置与常规动作不再回 WebUI |
-| **Wave 2：补齐对象级 Read 与 Skill 域** | 解决「只见计数、不见明细」导致的 Agent 无法精准定位与改写问题 | 新增 `semantic` 单表 YAML/完成度/Diff/历史 Read、`publish` 影响面与 gate 明细 Read、`acl-preview` 预演、`skill` 明细 Read + `lucy_ops_skill_apply` | 打通「精准探查 → 生成补丁 → Preview/Commit」的语义/Wiki/Skill 维护闭环 |
-| **Wave 3：激活 `eval` 域（Read + CUD）** | 填补 `OpsAssetKind.eval` 的 0 工具空白 | 新增 `eval` 用例/Suite Read+CUD、Eval Run 触发与结果读取、Monitor 趋势/Top Failures/阈值配置、安全评测候选审定与晋升 | OPS Agent 每次改完语义/Wiki/权限后可直接跑自动化回归验证，形成质量闭环 |
-| **Wave 4：连接生命周期与高阶审计** | 覆盖剩余低频高危运维面 | 连接 Profile 新建/编辑/删除（含引用守卫）、Schema Manifest 上传、受控单次连接测试、`release-readiness-package` 与审计 `export-pack` | 基本对齐 WebUI 全部非 Admin 红线能力，阶段一收口 |
+| **`v0.43.0`（P0 无头运维先行）** | 率先打通最高频的语义 Manifest 与 Wiki 无头维护闭环 | `REQ-0264`（`gov_schema_manifest_apply` 新增表追加 + `gov_source_semantic_get` 单表语义只读）+ `REQ-0175`（`gov_wiki_content_apply` / `gov_wiki_access_apply`），配合既有 `REQ-0161` `lucy_ops_source_import` | 运维人员无需回 WebUI 即可完成新表纳管 Schema Manifest、语义查看/更新与 Wiki 维护 |
+| **`v0.45.0`（平台底座与完整治理闭环）** | 建立单一注册表与职责分授，补齐发布/角色/Agent/Token 与运维动作 | `REQ-0252`（注册表与双轨兼容）+ `REQ-0251`（职责分授）+ `REQ-0176`（`gov_semantic_publish`，前置满足后）+ `REQ-0177`（`gov_role_apply` / `gov_row_policy_apply`）+ `REQ-0178`（`gov_agent_apply` / `gov_token_apply`）+ `REQ-0228` 切片 C（`obs_canary_run` / `gov_runtime_reload`）+ `obs_publish_impact_get` / `obs_acl_preview` | 形成完整的无头配置助手与系统运维动作闭环，消除命名与清单漂移 |
+| **`v0.50+`（高阶域扩展与远期收口）** | 释放 Skill 在线维护、Eval 质量评测全域与低频连接/审计能力 | `REQ-0265`（`gov_skill_apply` + `obs_eval_get` / `obs_eval_trend_get` / `gov_eval_suite_apply` / `gov_eval_run_start`）+ 连接 Profile 生命周期、受控连接测试与审计证据包导出 | 形成“维护语义/Wiki/Skill → 自动跑 Eval 回归”的质量闭环 |
 
 ---
 
@@ -178,5 +177,6 @@
 
 | 日期／版本 | 已批准范围 | 仍未批准／未实施 |
 |---|---|---|
+| 2026-12-13／v0.3-draft | 委托人批准无头运维 `v0.43.0 / v0.45.0 / v0.50+` 分期架构切分并授权文档优化与起草：Schema Manifest 追加/单表语义只读（`REQ-0264`）与 Wiki MCP（`REQ-0175`）提档至 `v0.43.0` 并直接启用 `gov_*` 规范名；`v0.45.0` 承接底座与 C1b/C2/C3；Skill 与 Eval 全域（`REQ-0265`）归入 `v0.50+` | 整稿与各子条尚未终稿确权；无运行代码开发授权；未改运行代码或 UAT 状态 |
 | 2026-12-12／v0.2-draft | 委托人批准本次职责分工：保留 Admin／Ops／Explorer 三档；Ops 下系统运维与数据治理职责包可组合、可分授；业务数据查询范围独立授予；以总纲 §3 为规范正文，本稿矩阵承接 | 整稿与四波尚未整体确权；无新增开发授权；职责包 WebUI 隔离尚未实现；未改运行代码、权限配置或旧 Spec 阶段，未实施权限迁移、工具改名或 UAT |
 | 2026-12-11／v0.1-draft | 初版现状盘点、能力缺口与四波建议落盘，供评审 | 不构成开发授权 |

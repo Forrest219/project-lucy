@@ -1,6 +1,16 @@
 import { z } from "zod";
 
-export const METRIC_SCHEMA_VERSION = 1 as const;
+export const METRIC_SCHEMA_VERSION = "1.0" as const;
+
+/**
+ * Canonical metric YAML version is the string `"1.0"`.
+ * Legacy documents written before the contract fix used the numeric `1`;
+ * they remain readable, but every write normalizes back to `"1.0"`.
+ */
+export const MetricSchemaVersionSchema = z.preprocess(
+  (value) => (value === 1 || value === "1" ? METRIC_SCHEMA_VERSION : value),
+  z.literal(METRIC_SCHEMA_VERSION)
+);
 
 export const METRIC_DOMAIN_RE = /^[a-z][a-z0-9_-]{0,47}$/;
 export const METRIC_NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
@@ -10,6 +20,30 @@ export type MetricGovernanceStatus = (typeof METRIC_GOVERNANCE_STATUSES)[number]
 
 export const METRIC_BINDING_STATUSES = ["unbound", "partial", "bound"] as const;
 export type MetricBindingStatus = (typeof METRIC_BINDING_STATUSES)[number];
+
+export const METRIC_TYPES = [
+  "additive",
+  "ratio",
+  "distinct_count",
+  "derived",
+  "non_additive"
+] as const;
+export type MetricType = (typeof METRIC_TYPES)[number];
+
+export const METRIC_DATATYPES = ["Decimal", "Integer", "Float"] as const;
+export type MetricDatatype = (typeof METRIC_DATATYPES)[number];
+
+export const METRIC_FORMAT_TYPES = ["number", "currency", "percentage"] as const;
+export type MetricFormatType = (typeof METRIC_FORMAT_TYPES)[number];
+
+function optionalTrimmedString(maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .max(maxLength)
+    .nullish()
+    .transform((value) => (value && value.length > 0 ? value : undefined));
+}
 
 const MULTI_STATEMENT_SEMICOLON_RE = /;(?=\s*\S)/;
 
@@ -56,10 +90,12 @@ export function normalizeStringList(items: readonly string[] | undefined): strin
 export const MetricGovernanceSchema = z.object({
   status: z.enum(METRIC_GOVERNANCE_STATUSES).default("draft"),
   owner: z.string().trim().min(1, "负责人不能为空").max(120, "负责人长度不能超过 120 字符"),
-  department: z.string().trim().max(120).optional(),
-  effective_from: z.string().trim().max(64).optional(),
-  deprecated_reason: z.string().trim().max(500).optional(),
-  replaced_by: z.string().trim().max(120).optional()
+  department: optionalTrimmedString(120),
+  effective_from: optionalTrimmedString(64),
+  deprecated_reason: optionalTrimmedString(500),
+  replaced_by: optionalTrimmedString(120),
+  updated_at: optionalTrimmedString(64),
+  updated_by: optionalTrimmedString(120)
 });
 
 export const MetricExpressionSchema = z.object({
@@ -123,6 +159,12 @@ export const MetricAiContextSchema = z.object({
   example_questions: z.array(z.string().trim().min(1).max(300)).max(20).optional()
 });
 
+export const MetricFormatSchema = z.object({
+  type: z.enum(METRIC_FORMAT_TYPES),
+  decimal_places: z.number().int().min(0).max(12).optional(),
+  unit: optionalTrimmedString(32)
+});
+
 export const MetricVerifiedQuerySchema = z.object({
   question: z.string().trim().min(1, "示例问题不能为空").max(500),
   eval_case_id: z.string().trim().max(128).optional(),
@@ -157,6 +199,9 @@ export const MetricItemSchema = z
     description: z.string().trim().min(1, "口径说明不能为空").max(2000, "口径说明不能超过 2000 字符"),
     business_formula: z.string().trim().max(1000, "业务公式不能超过 1000 字符").optional(),
     unit: z.string().trim().max(32).optional(),
+    metric_type: z.enum(METRIC_TYPES).optional(),
+    datatype: z.enum(METRIC_DATATYPES).optional(),
+    format: MetricFormatSchema.optional(),
     governance: MetricGovernanceSchema,
     binding: MetricBindingSchema.default({ status: "unbound" }),
     ai_context: MetricAiContextSchema.optional(),
@@ -226,6 +271,9 @@ export const MetricItemSchema = z
       description: item.description,
       ...(item.business_formula ? { business_formula: item.business_formula } : {}),
       ...(item.unit ? { unit: item.unit } : {}),
+      ...(item.metric_type ? { metric_type: item.metric_type } : {}),
+      ...(item.datatype ? { datatype: item.datatype } : {}),
+      ...(item.format ? { format: item.format } : {}),
       governance: {
         status: item.governance.status,
         owner: item.governance.owner,
@@ -234,7 +282,13 @@ export const MetricItemSchema = z
         ...(item.governance.deprecated_reason
           ? { deprecated_reason: item.governance.deprecated_reason }
           : {}),
-        ...(item.governance.replaced_by ? { replaced_by: item.governance.replaced_by } : {})
+        ...(item.governance.replaced_by ? { replaced_by: item.governance.replaced_by } : {}),
+        ...(item.governance.updated_at || item.updated_at
+          ? { updated_at: item.governance.updated_at ?? item.updated_at }
+          : {}),
+        ...(item.governance.updated_by || item.updated_by
+          ? { updated_by: item.governance.updated_by ?? item.updated_by }
+          : {})
       },
       binding: cleanedBinding,
       ...(cleanedAiContext ? { ai_context: cleanedAiContext } : {}),
@@ -247,12 +301,13 @@ export const MetricItemSchema = z
 export type MetricGovernance = z.infer<typeof MetricGovernanceSchema>;
 export type MetricBinding = z.infer<typeof MetricBindingSchema>;
 export type MetricAiContext = z.infer<typeof MetricAiContextSchema>;
+export type MetricFormat = z.infer<typeof MetricFormatSchema>;
 export type MetricVerifiedQuery = z.infer<typeof MetricVerifiedQuerySchema>;
 export type MetricItem = z.output<typeof MetricItemSchema>;
 export type MetricItemInput = z.input<typeof MetricItemSchema>;
 
 export const MetricDomainFileSchema = z.object({
-  schema_version: z.literal(METRIC_SCHEMA_VERSION),
+  schema_version: MetricSchemaVersionSchema,
   domain: z.string().trim().regex(METRIC_DOMAIN_RE, "业务域标识格式不合法"),
   display_name: z.string().trim().min(1, "业务域显示名不能为空").max(80),
   metrics: z.array(MetricItemSchema).default([])

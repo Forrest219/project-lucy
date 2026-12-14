@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-13T01:06:44.646Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "assertions": [
+    {
+      "id": "15a/15f abort is honest",
+      "pass": true,
+      "detail": "outcome unknown"
+    },
+    {
+      "id": "15f input preserved",
+      "pass": true,
+      "detail": "file input retained"
+    }
+  ],
+  "summary": {
+    "passed": 2,
+    "failed": 0
+  }
+}

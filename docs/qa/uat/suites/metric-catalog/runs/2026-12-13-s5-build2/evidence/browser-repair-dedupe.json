@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-13T01:06:16.787Z",
+  "candidate": "project-lucy:metric-s5-build2-b62fc065",
+  "assertions": [
+    {
+      "id": "15e corrupt file rejected",
+      "pass": true,
+      "detail": [
+        "工作簿结构损坏或不是受支持的原生 Excel 文件，请另存为 .xlsx 或下载模板重填。"
+      ]
+    },
+    {
+      "id": "15b duplicate submit prevented",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "id": "15e repaired import commits 100",
+      "pass": true,
+      "detail": 100
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "failed": 0
+  }
+}

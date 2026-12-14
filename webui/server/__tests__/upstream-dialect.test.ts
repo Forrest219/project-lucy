@@ -368,6 +368,23 @@ describe("REQ-0246 D3 StarRocks dialect hints", () => {
     expect((node.dialectHint as { nonAsciiColumns: string[] }).nonAsciiColumns).toEqual(["中文列名"]);
   });
 
+  it("derives dialectHint from the lucy_read_source YAML payload", () => {
+    const payload = {
+      jsonrpc: "2.0",
+      id: "req-1",
+      result: {
+        structuredContent: {
+          sourceName: "orders",
+          yaml: "name: orders\ntable: lucy_demo.orders\ncolumns:\n  - name: 中文列名\n  - name: 含 空格列\n  - name: plain\nmeasures: []\n"
+        }
+      }
+    };
+    const enriched = enrichPayloadWithStarRocksDialect(payload, "starrocks");
+    const node = (enriched.payload as typeof payload).result.structuredContent as Record<string, unknown>;
+    expect(node.dialect).toBe("starrocks");
+    expect((node.dialectHint as { nonAsciiColumns: string[] }).nonAsciiColumns).toEqual(["中文列名", "含 空格列"]);
+  });
+
   it("writes dialect inside result.content[].text JSON without a second copy", () => {
     const inner = { columns: [{ name: "中文列名" }], rows: [] };
     const payload = {

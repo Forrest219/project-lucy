@@ -1,0 +1,193 @@
+{
+  "host": "Codex CLI",
+  "hostVersion": "0.175.0",
+  "packageVersion": "0.1.1",
+  "scope": "Isolated Node installer, real Codex bridge reads, Skill-only removal cold restart, credential rotation and separate endpoint/profile reads. Not natural-language Codex installation or complete product UAT.",
+  "modelSelection": "No explicit model override; default CLI selection with user config ignored. Captured JSONL did not identify a model.",
+  "noDailyConfigurationWritesByDriver": true,
+  "authFilesReadOrCopiedByDriver": false,
+  "requestedFlags": [
+    "-a never",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "-s read-only",
+    "--json"
+  ],
+  "mcpPermissions": "Only explicitly listed Lucy question-answer tools are exposed and pre-approved via per-tool invocation settings. No global permission bypass.",
+  "baseline": {
+    "directHttp": "not_executed",
+    "initialBridgeWithoutMcpToolApproval": "failed_interactive_approval_unavailable; preserved separately"
+  },
+  "cases": [
+    {
+      "name": "codex-bridge-011-east-allow-fixed",
+      "pass": true,
+      "durationMs": 36053,
+      "exitCode": 0,
+      "expected": 300,
+      "actualTotals": [
+        300
+      ],
+      "source": [
+        {
+          "connectionId": "lc_connect",
+          "schema": "main",
+          "sourceName": "orders",
+          "table": "orders",
+          "display": "lc_connect.main.orders"
+        }
+      ],
+      "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100",
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "failedToolCalls": [
+        {
+          "tool": "lucy_read_source",
+          "error": null
+        },
+        {
+          "tool": "lucy_query",
+          "error": null
+        },
+        {
+          "tool": "lucy_freshness",
+          "error": null
+        }
+      ],
+      "evidence": "codex-bridge-011-east-allow-fixed.json"
+    },
+    {
+      "name": "codex-cold-skill-removed-011-east",
+      "pass": true,
+      "durationMs": 31981,
+      "exitCode": 0,
+      "expected": 300,
+      "actualTotals": [
+        300
+      ],
+      "source": [
+        {
+          "connectionId": "lc_connect",
+          "schema": "main",
+          "sourceName": "orders",
+          "table": "orders",
+          "display": "lc_connect.main.orders"
+        }
+      ],
+      "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100",
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "failedToolCalls": [
+        {
+          "tool": "lucy_read_source",
+          "error": null
+        },
+        {
+          "tool": "lucy_query",
+          "error": null
+        }
+      ],
+      "evidence": "codex-cold-skill-removed-011-east.json"
+    },
+    {
+      "name": "codex-011-a-west",
+      "pass": true,
+      "durationMs": 28104,
+      "exitCode": 0,
+      "expected": 450,
+      "actualTotals": [
+        450
+      ],
+      "source": [
+        {
+          "connectionId": "lc_connect",
+          "schema": "main",
+          "sourceName": "orders",
+          "table": "orders",
+          "display": "lc_connect.main.orders"
+        }
+      ],
+      "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'West') LIMIT 100",
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "failedToolCalls": [
+        {
+          "tool": "lucy_read_source",
+          "error": null
+        }
+      ],
+      "evidence": "codex-011-a-west.json"
+    },
+    {
+      "name": "codex-011-b-east",
+      "pass": true,
+      "durationMs": 35671,
+      "exitCode": 0,
+      "expected": 900,
+      "actualTotals": [
+        900
+      ],
+      "source": [
+        {
+          "connectionId": "lc_connect",
+          "schema": "main",
+          "sourceName": "orders",
+          "table": "orders",
+          "display": "lc_connect.main.orders"
+        }
+      ],
+      "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100",
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "failedToolCalls": [
+        {
+          "tool": "lucy_read_source",
+          "error": null
+        }
+      ],
+      "evidence": "codex-011-b-east.json"
+    },
+    {
+      "name": "codex-011-a-east-return",
+      "pass": true,
+      "durationMs": 77146,
+      "exitCode": 0,
+      "expected": 300,
+      "actualTotals": [
+        300
+      ],
+      "source": [
+        {
+          "connectionId": "lc_connect",
+          "schema": "main",
+          "sourceName": "orders",
+          "table": "orders",
+          "display": "lc_connect.main.orders"
+        }
+      ],
+      "sql": "SELECT SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100",
+      "rawLeakCount": 0,
+      "rawPrefixLeakCount": 0,
+      "failedToolCalls": [
+        {
+          "tool": "lucy_read_source",
+          "error": null
+        }
+      ],
+      "evidence": "codex-011-a-east-return.json"
+    }
+  ],
+  "rawLeakCount": 0,
+  "rawPrefixLeakCount": 0,
+  "rawFileCount": 22,
+  "invalidRawModes": [],
+  "complete": true,
+  "skillOnlyRemoval": {
+    "skillExists": false,
+    "profileExists": true,
+    "nativeConfigExists": true
+  },
+  "localEvidencePass": true
+}
