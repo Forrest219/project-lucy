@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-REQ0246-MULTI-ENGINE-VALIDATION` |
 | 总账 ID | **REQ-0246**（P1，目标列车 `v0.42.0`） |
-| 合同版本 | Spec／Plan **v1.0**（S3｜开发授权已获得；目标 S5） |
+| 合同版本 | Spec **v1.1**／Plan **v1.0**（S3｜开发授权已获得；目标 S5） |
 | 关联 | [Spec](../../../../specs/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-spec.md) · [Plan](../../../../plans/lucy-20261211-multi-engine-object-validation-and-starrocks-dialect-plan.md) · [需求正文](../../../../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) · [S2 终稿确权](../../../../reviews/2026-12-12-req0246-s2-final-confirmation.md) · [S3 开发授权](../../../../reviews/2026-12-12-req0246-s3-development-authorization.md) |
-| 环境 | 本机隔离 Docker `lean`；真实 Microsoft SQL Server 2022（`linux/amd64`）＋ StarRocks all-in-one（`linux/amd64`）＋ 候选 Lucy 镜像；纯 MCP／真实 HTTP 管理 API；无 WebUI 必做臂 |
+| 环境 | 本机隔离 Docker `lean`；真实 Microsoft SQL Server 2022（`linux/amd64`）；StarRocks-only 跑次使用外部 `lucy_ro`（`10.69.65.62:8090`，StarRocks `3.3.19`）；全量栈的 StarRocks all-in-one（`linux/amd64`）保留；候选 Lucy 镜像；纯 MCP／真实 HTTP 管理 API；无 WebUI 必做臂 |
 | 验收面 | `faces=[mcp, api]`、`tier=strict`、`mip exempt`（功能合同，无吞吐／时延预算） |
-| 结果 | **PASS WITH GAP**（2026-12-14 SQL Server-only 跑次 [`2026-12-14T03-25-22-856Z-req0246-multi-engine`](runs/2026-12-14T03-25-22-856Z-req0246-multi-engine/report.md)：`MEV-R0`／`MEV-01`／`MEV-02`／`MEV-06`／`MEV-07`／`MEV-09`／`MEV-10` 自动臂全绿；StarRocks `MEV-03`／`MEV-04`／`MEV-05` 不在本次范围；受控载荷、五入口并发、`smoke:p0:sqlserver-demo` 等手工子臂仍为缺口。历史 2026-12-12 BLOCKED 保留。≠ 可上线） |
+| 结果 | **PASS WITH GAP**（2026-12-14 SQL Server-only 跑次 [`2026-12-14T03-25-22-856Z-req0246-multi-engine`](runs/2026-12-14T03-25-22-856Z-req0246-multi-engine/report.md)：`MEV-R0`／`MEV-01`／`MEV-02`／`MEV-06`／`MEV-07`／`MEV-09`／`MEV-10` 自动臂全绿；**2026-12-14 StarRocks-only 跑次 [`2026-12-14T03-32-09-574Z-req0246-multi-engine`](runs/2026-12-14T03-32-09-574Z-req0246-multi-engine/report.md)：`MEV-R0`／`MEV-03`／`MEV-05` 自动臂全绿，`MEV-04` 受控载荷手工**；受控载荷、五入口并发、`smoke:p0:sqlserver-demo` 等手工子臂仍为缺口。历史 2026-12-12 BLOCKED 保留。≠ 可上线） |
 
 > **注册说明**：本目录由 REQ-0246 Dev Agent D 建立。`docs/qa/uat/INDEX.md` 与
 > `docs/qa/uat/suite-faces.json` 的登记由总账维护人执行（本次写权限仅覆盖

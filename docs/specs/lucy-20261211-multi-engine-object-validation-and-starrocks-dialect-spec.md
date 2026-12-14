@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0246 多引擎对象名校验与 StarRocks 方言兼容加固 Spec |
-| 文档类型 / 版本 | 产品功能合同（多引擎兼容与发布校验加固）／**v1.0（终稿）** |
+| 文档类型 / 版本 | 产品功能合同（多引擎兼容与发布校验加固）／**v1.1（终稿）** |
 | 日期 / 目标版本 | 2026-12-11／**v0.42.0**（核心止血） |
 | 功能编号 / 优先级 | **REQ-0246**／**P1** |
 | 阶段 | S5 |
-| 状态 | S5｜功能合同收口（scoped：2026-12-12 自动化测试 21 文件／284 通过；委托人明示不要求 AMD 部署、以测试通过收口 S5；UAT 跑次 BLOCKED 保留为历史；[S5 收口记录](../reviews/2026-12-12-req0246-s5-closure-record.md)；2026-12-14 本机 KTX 0.16.0 使用 [8 连接夹具](../../scripts/uat/req0246-multi-engine/connections.fixture.yaml) 执行 connection list，含 known_schemas 的 sqlserver 连接加载通过。此证据只覆盖键名容忍性，真实报错样本与运行验证仍待补齐；≠ 可上线） |
+| 状态 | S5｜功能合同收口（scoped）：2026-12-14 自动化测试 21 文件／303 通过（含本轮新增 YAML 载荷单测）；委托人明示不要求 AMD 部署、以测试通过收口 S5；StarRocks-only 真实 UAT（外部 `lucy_ro` `10.69.65.62:8090`）`MEV-R0`／`MEV-03`／`MEV-05` PASS、`MEV-04` 受控载荷手工，[跑次](../qa/uat/suites/req0246-multi-engine/runs/2026-12-14T03-32-09-574Z-req0246-multi-engine/report.md)；SQL Server-only 跑次 [2026-12-14T03-25-22](../qa/uat/suites/req0246-multi-engine/runs/2026-12-14T03-25-22-856Z-req0246-multi-engine/report.md) PASS WITH GAP；2026-12-14 本机 KTX 0.16.0 使用 [8 连接夹具](../../scripts/uat/req0246-multi-engine/connections.fixture.yaml) 执行 connection list，含 known_schemas 的 sqlserver 连接加载通过，此证据只覆盖键名容忍性，真实报错样本与运行验证仍待补齐；历史 2026-12-12 BLOCKED 保留；两项硬前置为发布前事项；[S5 收口记录](../reviews/2026-12-12-req0246-s5-closure-record.md) · [StarRocks S5 收口记录](../reviews/2026-12-14-req0246-starrocks-s5-closure-record.md)；≠ 可上线 |
 | 需求来源 | 生产运维工单 `Lucy平台问题工单-20261211.md`（P2-1 SQL Server 缺 `dbo` 30 次；P2-2 StarRocks 中文列名与括号语法报错 37 + 26 次） |
 | 关联合同 | [SQL Server 表身份对齐](lucy-20261030-sqlserver-table-identity-spec.md) · [SQL Server 通用连接认证](lucy-20261206-sqlserver-connection-full-loop-spec.md) · [StarRocks R1 支持计划](starrocks-r1-support-plan.md) · [语义源字段暴露](lucy-20261107-semantic-source-field-exposure-spec.md) |
 | 需求正文 | [REQ-0246](../backlog/entries/REQ-0246-multi-engine-object-validation-and-starrocks-dialect.md) |
@@ -17,7 +17,7 @@
 ## 终稿确权
 
 - 确权记录：[2026-12-12-req0246-s2-final-confirmation.md](../reviews/2026-12-12-req0246-s2-final-confirmation.md)。
-- 确权范围：本 Spec v1.0 全文与配对 Plan v1.0；不包含任何运行代码、KTX 源码或存量语义 YAML 的自动改写。
+- 确权范围：本 Spec v1.1 全文与配对 Plan v1.0；v1.1 仅登记 StarRocks 真实 UAT 证据与适配／测试修复，合同条文不变；不包含任何运行代码、KTX 源码或存量语义 YAML 的自动改写。
 - 证据等级：三轮 Codex CLI 只读对抗性评审（R1 BLOCK 3 P0／9 P1／8 P2；R2 BLOCK 2 P0／5 P1／10 P2；R3 PASS WITH FINDINGS 0 P0／1 P1／12 P2）＋静态源码可行性核对；不含运行时 Docker／UAT 证据。
 - **S3 生效条件（两项硬前置，未完成不得开发授权）**：① 样本补采回填 D2/D4 词表（StarRocks `Unexpected input '('` 3–5 条、SQL Server 中文 lcid 208 原文、KTX MCP 错误信封样本）；② KTX `known_schemas` 连接级未知键容错实查（不可容忍时回退 `config/known-schemas.yaml`）。若采样推翻现有词表，按变更流程修订本 Spec D2/D4 后再进入开发。
 - 开发授权（S3）仍需委托人单独发放；本确权不构成开发授权，也不构成上线放行。
@@ -369,3 +369,4 @@ function dialectHintFor(identity, turnId, credentialScope, connId, sourceName, f
 | v0.3-draft | 2026-12-11 第 2 轮对抗性评审后修订：补齐第五发布入口（append）、`nonAsciiColumns` 与字段暴露求交、`known_schemas` KTX 键名实查、D1 不可 ack 越权、重试收敛作用域/键/回退、结构化错误码可达性、recovery.action 合并与 `_meta` 镜像；补 R2-8–R2-17 的 P2 条款。 |
 | v0.4-draft | 2026-12-11 第 3 轮（终局）对抗性评审后修订：R3-1 的 D2 交叉核对与 SC-02 双反例；五入口窗口改述、mssql 归一表述与 L1 签名、指纹/串行化、warning 形状、StarRocks 回滚开关、SC-10 代码镜像、标识符字符集、错误信封路径、单次发布聚合预算、guidance 文案取齐。 |
 | v1.0 | 2026-12-12 终稿定稿：冻结 R1–R3 全部裁决与 SC-01–SC-10；登记 S2 终稿确权记录与两项 S3 硬前置；不改变 v0.4 合同内容。 |
+| v1.1 | 2026-12-14 StarRocks 真实 UAT 收口：外部 `lucy_ro` StarRocks（`10.69.65.62:8090`）跑 `MEV-R0`／`MEV-03`／`MEV-05` PASS，`MEV-04` 受控载荷手工；修复 `lucy_read_source` YAML 载荷的方言提示派发与 UAT `MEV-05` 文件名／断言；合同条文不变。 |

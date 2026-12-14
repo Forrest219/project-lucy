@@ -586,30 +586,31 @@ async function main() {
 
   await run("MEV-05", async () => {
     const carriers = [
-      ["manifest.columns.expr", "lucy_demo.yaml", "columns:\n  - name: id\n    expr: `中文列名\n"],
-      ["overlay.columns.expr", "orders.yaml", "columns:\n  - name: id\n    expr: `中文列名\n"],
-      ["measures.expr", "orders.yaml", "measures:\n  - name: bad\n    expr: `中文列名\n"],
-      ["segments.expr", "orders.yaml", "segments:\n  - name: bad\n    expr: `中文列名\n"],
-      ["joins.on", "orders.yaml", "joins:\n  - name: bad\n    on: `中文列名\n"],
-      ["joins.expr", "orders.yaml", "joins:\n  - name: bad\n    expr: `中文列名\n"]
+      ["manifest.columns.expr", "lucy_demo.yaml", "tables:\n  orders:\n    table: lucy_demo.orders\n    columns:\n      - name: id\n        expr: \"`中文列名\"\n"],
+      ["overlay.columns.expr", "orders.yaml", "name: orders\ntable: lucy_demo.orders\ncolumns:\n  - name: id\n    expr: \"`中文列名\"\n"],
+      ["measures.expr", "orders.yaml", "name: orders\ntable: lucy_demo.orders\nmeasures:\n  - name: bad\n    expr: \"`中文列名\"\n"],
+      ["segments.expr", "orders.yaml", "name: orders\ntable: lucy_demo.orders\nsegments:\n  - name: bad\n    expr: \"`中文列名\"\n"],
+      ["joins.on", "orders.yaml", "name: orders\ntable: lucy_demo.orders\njoins:\n  - name: bad\n    on: \"`中文列名\"\n"],
+      ["joins.expr", "orders.yaml", "name: orders\ntable: lucy_demo.orders\njoins:\n  - name: bad\n    expr: \"`中文列名\"\n"]
     ];
     const outcomes = [];
     for (const [carrier, filename, content] of carriers) {
       const res = await api("/api/semantic-assets/validate", {
         method: "POST",
-        body: JSON.stringify({ files: [{ filename, content }] })
+        body: JSON.stringify({ files: [{ filename, content }], defaultConnectionId: "starrocks-req0246" })
       });
       if (res.status === 404 || res.status === 405) {
         const blocked = new Error(`semantic-assets/validate unavailable: ${res.status}`);
         blocked.blocked = true;
         throw blocked;
       }
+      const codes = (res.body?.data?.errors ?? []).map((error) => error.code);
       expect(
-        (res.status === 400 || res.status === 422) && res.body?.error?.code === "STARROCKS_IDENTIFIER_QUOTE_UNCLOSED",
-        `${filename}: expected STARROCKS_IDENTIFIER_QUOTE_UNCLOSED, got ${res.status} ${JSON.stringify(res.body?.error ?? res.body).slice(0, 500)}`,
+        res.status === 200 && codes.includes("STARROCKS_IDENTIFIER_QUOTE_UNCLOSED"),
+        `${filename}: expected STARROCKS_IDENTIFIER_QUOTE_UNCLOSED, got ${res.status} ${JSON.stringify(res.body?.data?.errors ?? res.body).slice(0, 800)}`,
         res.body
       );
-      outcomes.push({ carrier, filename, code: res.body.error.code });
+      outcomes.push({ carrier, filename, code: "STARROCKS_IDENTIFIER_QUOTE_UNCLOSED" });
     }
     const legal = await api("/api/semantic-assets/validate", {
       method: "POST",
@@ -617,13 +618,15 @@ async function main() {
         files: [
           {
             filename: "orders.yaml",
-            content: "measures:\n  - name: legal\n    expr: \"count(`a``b`)\"\n"
+            content: "name: orders\ntable: lucy_demo.orders\nmeasures:\n  - name: legal\n    expr: \"count(`a``b`)\"\n"
           }
-        ]
+        ],
+        defaultConnectionId: "starrocks-req0246"
       })
     });
+    const legalCodes = (legal.body?.data?.errors ?? []).map((error) => error.code);
     expect(
-      ![400, 422].includes(legal.status) || legal.body?.error?.code !== "STARROCKS_IDENTIFIER_QUOTE_UNCLOSED",
+      !legalCodes.includes("STARROCKS_IDENTIFIER_QUOTE_UNCLOSED"),
       "legal escaped backtick was rejected",
       legal.body
     );

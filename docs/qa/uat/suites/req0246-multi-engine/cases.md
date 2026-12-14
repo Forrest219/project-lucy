@@ -235,8 +235,8 @@
    - `segments[].expr`；
    - `joins[].on`；
    - `joins[].expr`。
-   断言 `HTTP 422`（若入口包装为 400，记录实际状态）、
-   `error.code=STARROCKS_IDENTIFIER_QUOTE_UNCLOSED`；
+   断言 `HTTP 200` 且 `data.errors[].code=STARROCKS_IDENTIFIER_QUOTE_UNCLOSED`
+   （`/api/semantic-assets/validate` 入口；发布入口返回 400/422 时记录实际状态）；
    `sourceName` 与字段名出现在错误详情；表达式片段已脱敏。
 2. **合法转义**：提交含 `` `` ``（双反引号）的合法标识符，断言放行。
 3. **单引号字符串**：提交 `'it''s'`、`'\`'` 等字符串，断言不误报。

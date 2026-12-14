@@ -14,6 +14,7 @@
 
 import { resolveConnectionEngine } from "../semantic-table-name.js";
 import { withRecoveryOptions, type DetailRecovery } from "./detail-recovery.js";
+import { parse as parseYaml } from "yaml";
 
 export const UPSTREAM_DIALECT_ERROR_PREFIX = "upstream_dialect_error";
 
@@ -450,11 +451,32 @@ export function starRocksFailClosedDialectHint(): StarRocksFailClosedDialectHint
 
 type ColumnsCarrier = {
   node: Record<string, unknown>;
+  columns: unknown[];
   sync: () => void;
 };
 
 function tryColumnsCarrier(node: Record<string, unknown>): ColumnsCarrier | undefined {
-  return Array.isArray(node.columns) ? { node, sync: () => {} } : undefined;
+  if (Array.isArray(node.columns)) {
+    return { node, columns: node.columns, sync: () => {} };
+  }
+  // `lucy_read_source` returns the source as a YAML string instead of a
+  // `columns` array. Derive the exposed columns from that YAML so the
+  // StarRocks hint is attached to the same structuredContent node.
+  if (typeof node.yaml === "string") {
+    try {
+      const parsed = parseYaml(node.yaml);
+      if (parsed && typeof parsed === "object" && Array.isArray((parsed as Record<string, unknown>).columns)) {
+        return {
+          node,
+          columns: (parsed as Record<string, unknown>).columns as unknown[],
+          sync: () => {}
+        };
+      }
+    } catch {
+      // Malformed YAML is handled by the caller; no hint is derived here.
+    }
+  }
+  return undefined;
 }
 
 function findColumnsCarrier(payload: unknown): ColumnsCarrier | undefined {
@@ -502,7 +524,7 @@ export function enrichPayloadWithStarRocksDialect(
   if (normalizeEngine(engine) !== "starrocks") return { payload, dialectHint: null };
   const carrier = findColumnsCarrier(payload);
   if (!carrier) return { payload, dialectHint: null };
-  const hint = buildStarRocksDialectHint(carrier.node.columns);
+  const hint = buildStarRocksDialectHint(carrier.columns);
   carrier.node.dialect = "starrocks";
   carrier.node.dialectHint = hint;
   carrier.sync();
