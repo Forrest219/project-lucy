@@ -191,6 +191,6 @@
 | target-3m 卷 | PASS（存在） | `lucy-w1a-scale_lucy-demo-data`（2026-12-09 建），宿主 `lucy-w1a-scale-lucy-1` Up 4h healthy |
 | check:target-3m | **未过（退出 2）** | 脚本默认容器名 `compose-lucy-1`／`compose-demo-db-1` 与当前栈不匹配：`compose-demo-db-1` 不存在，W1A 栈无 db 容器。复检命令：`UAT_LUCY_CONTAINER=lucy-w1a-scale-lucy-1 UAT_DEMO_DB_CONTAINER=<db容器> npm run uat:scale-baseline:check:target-3m` |
 | 干净窗口 | **未达标** | 宿主并行多栈：`lucy-req0246-uat-*`（REQ-0246 UAT）、`compose-lucy-1`（uat-098-s4）、`lucy-s5-build2-20261213-*`、`lucy-w1a-scale-lucy-1`、`zealous_shaw`；与「同一时刻至多一个重栈在跑」冲突 |
-| 候选树 | **未冻结** | 工作树含本计划文档改动与并行会话改动（`docs/qa/uat/CONVENTIONS.md`／`INDEX.md`／suites 等）未提交；重建前须处理为 `gitDirty=false` |
+| 候选树 | **部分冻结** | 本计划文档与阶段推进镜像已提交（2026-12-14 `0ae6fa08`，pre-commit PASS）；剩余并行会话改动（`docs/qa/uat/CONVENTIONS.md`／`INDEX.md`／suites 等 5 文件＋未跟踪计划 1 件）待其所有者提交；重建前须全树 `gitDirty=false` |
 
-**G0 判定：暂不进入 Wave 1。** 阻塞按序处理：① 提交本计划文档与阶段推进镜像（`gitDirty=false`）；② 停净并行栈或由委托人确认窗口——其余栈属进行中任务，本计划不代停；③ 以显式容器名复检 target-3m，必要时按 `ensure` 幂等补齐（已合格数据不重灌）。
+**G0 判定：暂不进入 Wave 1。** 阻塞进度：① 本计划文档与阶段推进镜像**已提交**（2026-12-14 `0ae6fa08`，pre-commit PASS）；剩余：② 停净并行栈或由委托人确认窗口——其余栈属进行中任务，本计划不代停；③ 以显式容器名复检 target-3m，必要时按 `ensure` 幂等补齐（已合格数据不重灌）；④ 并行会话工作树改动待其所有者提交后全树 `gitDirty=false`。
