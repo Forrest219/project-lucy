@@ -28,6 +28,13 @@ describe("raw Doris detail multiset preservation", () => {
     rawDetailCountAlias: "_lucy_detail_count"
   };
   const sql = "SELECT t.id AS id, t.duplicate AS duplicate, COUNT(t.id) AS _lucy_detail_count FROM app.orders AS t WHERE t.id = 42 GROUP BY t.id, t.duplicate ORDER BY 1, 2 LIMIT 10";
+  it("preserves rows only when the independently compiled SQL matches the full semantic plan", async () => {
+    const compile = compiler(sql);
+    expect((await compileCheckedDorisDetail({ ...detail, compile, requiredPlan: sql })).ok).toBe(true);
+    for (const plan of [sql.replace("42", "43"), sql.replace("WHERE", "JOIN app.other x ON x.id=t.id WHERE")]) {
+      expect((await compileCheckedDorisDetail({ ...detail, compile, requiredPlan: plan })).ok).toBe(false);
+    }
+  });
   it("removes grouping while retaining the enforced predicate, projection, order and limit", async () => {
     const result = await compileCheckedDorisDetail({ ...detail, hasForcedPolicy: true,
       requiredPredicates: [{ expression: "t.id = 42", sourceAlias: "t" }], compile: compiler(sql) });

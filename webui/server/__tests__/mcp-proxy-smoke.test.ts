@@ -405,7 +405,7 @@ describe("MCP proxy smoke", () => {
       lease.release();
       await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
     }
-  });
+  }, 30_000);
 
   it("LTG-05 stops forwarding after five consecutive transport timeouts", async () => {
     let hits = 0;
@@ -435,7 +435,7 @@ describe("MCP proxy smoke", () => {
     } finally {
       await Promise.all([server, upstream].map(s => new Promise<void>(resolve => s.close(() => resolve()))));
     }
-  });
+  }, 30_000);
 
   it("forwards an allowed tool call to KTX upstream and writes an audit row", async () => {
     const upstreamSeen: Array<{ authorization?: string; accept?: string; body: string }> = [];

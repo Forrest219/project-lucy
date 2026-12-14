@@ -165,22 +165,26 @@ describe("MCP revocation send barrier (T04-3)", () => {
   });
 
   afterEach(async () => {
-    for (const key of ENV_KEYS) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
+    try {
+      toolsListHeld?.destroy();
+      if (proxy) {
+        proxy.closeAllConnections();
+        await new Promise<void>((resolve) => proxy!.close(() => resolve()));
+      }
+      if (upstream) {
+        upstream.closeAllConnections();
+        await new Promise<void>((resolve) => upstream!.close(() => resolve()));
+      }
+      proxy = undefined;
+      upstream = undefined;
+      // In-flight content initialization can create directories as the last stream closes.
+      await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    } finally {
+      for (const key of ENV_KEYS) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
     }
-    toolsListHeld?.destroy();
-    if (proxy) {
-      proxy.closeAllConnections();
-      await new Promise<void>((resolve) => proxy!.close(() => resolve()));
-    }
-    if (upstream) {
-      upstream.closeAllConnections();
-      await new Promise<void>((resolve) => upstream!.close(() => resolve()));
-    }
-    proxy = undefined;
-    upstream = undefined;
-    await rm(projectRoot, { recursive: true, force: true });
   });
 
   type OpenedStream = {

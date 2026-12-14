@@ -11,6 +11,13 @@ describe("published plain source compile input", () => {
   it("uses verified publication bytes and complete grain", async () => {
     expect(await publishedPlainDetailCompileSource(view)).toEqual({ name: "t", table: "s.t", grain: ["id"], columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }], joins: [], measures: [] });
   });
+  it("requires plan equality for published optional segments and relationships", async () => {
+    state.files[overlayPath] = { segments: [{ name: "active", expr: "id > 0" }], joins: [{ to: "other", on: "t.id = other.id" }] };
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+    expect(await publishedPlainDetailCompileSource(view, "verified")).toMatchObject({ requiredPlan: "verified", joins: [] });
+    state.files[overlayPath] = { segments: [{ name: "active" }], where: "id > 0" };
+    expect(await publishedPlainDetailCompileSource(view, "verified")).toBeNull();
+  });
   it("keeps physical rows available with unrequested measures and identity column annotations", async () => {
     state.files[overlayPath] = { grain: ["id"],
       column_overrides: [{ name: "id", descriptions: { db: "identifier" } }, { name: "duplicate", descriptions: { ai: "physical value" } }],

@@ -333,7 +333,8 @@ function plainDetailType(raw: string): "string" | "number" | "time" | "boolean" 
     : /^(string|varchar|char|text)$/.test(type) ? "string" : null;
 }
 
-export async function publishedPlainDetailCompileSource(view: DetailGrainView): Promise<{
+export async function publishedPlainDetailCompileSource(view: DetailGrainView, upstreamPlan?: string): Promise<{
+  requiredPlan?: string;
   name: string; table: string; grain: string[];
   columns: Array<{ name: string; type: "string" | "number" | "time" | "boolean" }>;
   joins: []; measures: [];
@@ -349,6 +350,7 @@ export async function publishedPlainDetailCompileSource(view: DetailGrainView): 
     const definition = manifest.tables[source.sourceName];
     if (!record(definition) || !Array.isArray(definition.columns)
       || typeof definition.table !== "string" || definition.table.toLowerCase() !== source.physicalTable.toLowerCase()) return null;
+    let requiredPlan: string | undefined;
     for (const config of [definition, overlay]) {
       if (!record(config)) continue;
       if (["sql", "filter", "filters", "where"].some((key) => config[key] != null)) return null;
@@ -357,7 +359,17 @@ export async function publishedPlainDetailCompileSource(view: DetailGrainView): 
       // not change source membership. They must not force raw rows back into
       // the upstream GROUP BY adaptation.
       if (config.measures != null && !Array.isArray(config.measures)) return null;
-      if (["joins", "segments", "exclude_columns", "excluded_columns", "disable_joins"]
+      // Named relationships and segments may be unused. Only the same
+      // single-table plan, independently compiled below, can prove that.
+      for (const value of [config.joins, config.segments]) {
+        if (value == null) continue;
+        if (!Array.isArray(value)) return null;
+        if (value.length) {
+          if (!upstreamPlan) return null;
+          requiredPlan = upstreamPlan;
+        }
+      }
+      if (["exclude_columns", "excluded_columns", "disable_joins"]
         .some((key) => {
           const value = config[key];
           return value != null && (!Array.isArray(value) || value.length > 0);
@@ -400,6 +412,6 @@ export async function publishedPlainDetailCompileSource(view: DetailGrainView): 
     }
     const grain = await resolvePublishedDetailGrain(view, connectionId, sourceName);
     if (grain.status !== "ok" || (await detailGrainViewIsCurrent(view)) !== "current") return null;
-    return { name: sourceName, table: source.physicalTable, grain: grain.columns, columns, joins: [], measures: [] };
+    return { name: sourceName, table: source.physicalTable, grain: grain.columns, columns, joins: [], measures: [], ...(requiredPlan ? { requiredPlan } : {}) };
   } catch { return null; }
 }

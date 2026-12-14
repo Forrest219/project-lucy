@@ -1,3 +1,4 @@
+import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { detailFetchAudit } from "./detail-fetch-audit.js";
 import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFetchRequest } from "./detail-fetch-mcp.js";
@@ -5902,7 +5903,19 @@ async function readPublishedDorisDetail(input: {
     }
     const sourceName = view.executionSource.sourceName;
     const forcedExpressions = input.forced ? compileForcedFiltersToUpstreamFilterExprs(input.forced) : [];
-    const result = await readPublishedPlainDorisDetail({ view, query,
+    let upstreamPlan: string | undefined;
+    try {
+      const response: unknown = input.contentType.includes("text/event-stream")
+        ? decodeSseJsonRpcResponse(input.body, input.requestId) : JSON.parse(input.body);
+      if (isPlainRecord(response) && response.id === input.requestId && !response.error
+        && isPlainRecord(response.result) && !response.result.isError) {
+        const sql = extractSqlFromToolResult(response);
+        if (sql && preserveDorisDetailRows(sql, adaptation.injectedMeasure.name)) upstreamPlan = sql;
+      }
+    } catch {
+      // No proof for overlays with optional joins or segments.
+    }
+    const result = await readPublishedPlainDorisDetail({ view, query, upstreamPlan,
       maxLimit: numericLimitForWorkload(queryArgs.limit, input.identity.workloadClass),
       expectedColumns: [...(adaptation.expandedDimensions ?? []).map((field) => field.split(".").at(-1)!), adaptation.injectedMeasure.name],
       rawDetailCountAlias: adaptation.injectedMeasure.name,

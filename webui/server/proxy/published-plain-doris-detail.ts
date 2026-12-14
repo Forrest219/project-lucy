@@ -16,6 +16,7 @@ export type PublishedPlainDorisDetailResult =
 export async function readPublishedPlainDorisDetail(input: {
   view: DetailGrainView;
   query: Record<string, unknown>;
+  upstreamPlan?: string;
   maxLimit: number;
   expectedColumns: readonly string[];
   rawDetailCountAlias: string;
@@ -29,8 +30,11 @@ export async function readPublishedPlainDorisDetail(input: {
   try {
     const { view } = input;
     if (!input.leaseCurrent() || (await detailGrainViewIsCurrent(view)) !== "current") return notApplicable;
-    const source = await publishedPlainDetailCompileSource(view);
-    if (!source) return notApplicable;
+    const segments = input.query.segments;
+    const allowPlan = segments == null || (Array.isArray(segments) && !segments.length);
+    const candidate = await publishedPlainDetailCompileSource(view, allowPlan ? input.upstreamPlan : undefined);
+    if (!candidate) return notApplicable;
+    const { requiredPlan, ...source } = candidate;
     const connection = (await readConnections(view.projectRoot)).find(({ id }) => id === view.executionSource.connectionId);
     if (!connection) return notApplicable;
     const route = resolvePlainDorisDetailRoute(connection, source.table);
@@ -39,7 +43,7 @@ export async function readPublishedPlainDorisDetail(input: {
     if (route.status !== "ok") return unavailable;
 
     const checked = await compileCheckedDorisDetail({
-      source, query: input.query, maxLimit: input.maxLimit,
+      source, requiredPlan, query: input.query, maxLimit: input.maxLimit,
       expectedColumns: input.expectedColumns, rawDetailCountAlias: input.rawDetailCountAlias,
       hasForcedPolicy: input.hasForcedPolicy, requiredPredicates: input.requiredPredicates
     });
