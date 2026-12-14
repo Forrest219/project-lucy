@@ -24,7 +24,11 @@ KTX_RUNTIME_PYTHON="/home/lucy/.ktx/runtime/${KTX_VERSION}/.venv/bin/python"
 
 echo "[g8-image-gate] G8-1 empty volume git init (entrypoint)"
 G8_VOL="$(mktemp -d)"
-chmod 1777 "${G8_VOL}"
+# The container runs as UID 10001 and writes into this host directory. A sticky
+# (1777) temp dir would make those files undeletable by the host runner user, so
+# keep it world-writable without the sticky bit and always clean up via trap.
+chmod 0777 "${G8_VOL}"
+trap 'rm -rf "${G8_VOL:-}"' EXIT
 docker run --rm --platform linux/amd64 \
   -e LUCY_ENTRYPOINT_SEED_ONLY=1 \
   -e LUCY_ALLOW_PLACEHOLDER_KTX=1 \
