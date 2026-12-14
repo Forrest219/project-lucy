@@ -1,0 +1,1936 @@
+{
+  "gitSha": "d4459f2e72212647dcd4fc97a29d9dda4a9baf65",
+  "imageId": "sha256:235fe59e1e26a395e5d40e58d1bd26a4aee86f9db23b0a1f3db7d48589e4d6de",
+  "cold": [
+    {
+      "run": 6,
+      "windows": [
+        {
+          "operation": "structure",
+          "start": "2026-12-14T04:01:58.605Z",
+          "end": "2026-12-14T04:02:36.291Z",
+          "correct": 38,
+          "maxMs": 2060
+        },
+        {
+          "operation": "disable",
+          "start": "2026-12-14T04:02:36.298Z",
+          "end": "2026-12-14T04:02:43.728Z",
+          "correct": 8,
+          "maxMs": 3272
+        },
+        {
+          "operation": "enable",
+          "start": "2026-12-14T04:02:46.290Z",
+          "end": "2026-12-14T04:02:55.834Z",
+          "correct": 10,
+          "maxMs": 6132
+        }
+      ],
+      "sentinel": {
+        "sampleCount": 54,
+        "verdict": "PASS",
+        "violations": [],
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 183.108,
+          "maxObservedEventLoopMs": 532.152,
+          "maxConsecutiveP99Breach": 0
+        },
+        "thresholds": {
+          "p99ThresholdMs": 250,
+          "p99Consecutive": 3,
+          "maxEventLoopMs": 1000
+        }
+      },
+      "restarts": 0,
+      "oom": false,
+      "baseline": {
+        "requestId": "caac99b9983f7cd7",
+        "sqlMatch": true,
+        "time": "2026-12-14T04:01:55.972Z",
+        "ms": 2632,
+        "status": 200,
+        "tool": "lucy_query",
+        "count": 4,
+        "hash": "b2cc5e1e267d56c7"
+      },
+      "steps": [
+        "DISABLE true true false",
+        "LIST_VISIBLE 395 visible",
+        "SELECTED_2800 97",
+        "UIAPI PUT /api/connections/uat_t3m_scale/enabled-tables 6785",
+        "ENABLE 200 true true false 7011",
+        "UI_SAVED 7042",
+        "WINDOW 56 56"
+      ],
+      "locks": [
+        {
+          "event": "acquire",
+          "requestId": "a7c79637-acd4-4727-9450-c8553bd36574",
+          "deadlineAt": 1797221018971,
+          "acquiredAt": "2026-12-14T04:02:39.037Z",
+          "activeRpcCount": 2
+        },
+        {
+          "event": "release",
+          "requestId": "a7c79637-acd4-4727-9450-c8553bd36574",
+          "deadlineAt": 1797221018971,
+          "acquiredAt": "2026-12-14T04:02:39.037Z",
+          "releasedAt": "2026-12-14T04:02:41.165Z",
+          "activeRpcCount": 0
+        },
+        {
+          "event": "acquire",
+          "requestId": "20e27949-a843-4693-9e4b-a517f52f442a",
+          "deadlineAt": 1797221028704,
+          "acquiredAt": "2026-12-14T04:02:48.738Z",
+          "activeRpcCount": 3
+        },
+        {
+          "event": "release",
+          "requestId": "20e27949-a843-4693-9e4b-a517f52f442a",
+          "deadlineAt": 1797221028704,
+          "acquiredAt": "2026-12-14T04:02:48.738Z",
+          "releasedAt": "2026-12-14T04:02:53.207Z",
+          "activeRpcCount": 0
+        }
+      ]
+    },
+    {
+      "run": 7,
+      "windows": [
+        {
+          "operation": "structure",
+          "start": "2026-12-14T04:03:59.036Z",
+          "end": "2026-12-14T04:04:35.677Z",
+          "correct": 37,
+          "maxMs": 1899
+        },
+        {
+          "operation": "disable",
+          "start": "2026-12-14T04:04:35.681Z",
+          "end": "2026-12-14T04:04:42.984Z",
+          "correct": 8,
+          "maxMs": 2970
+        },
+        {
+          "operation": "enable",
+          "start": "2026-12-14T04:04:44.343Z",
+          "end": "2026-12-14T04:04:52.382Z",
+          "correct": 9,
+          "maxMs": 4352
+        }
+      ],
+      "sentinel": {
+        "sampleCount": 52,
+        "verdict": "PASS",
+        "violations": [],
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 291.242,
+          "maxObservedEventLoopMs": 570.425,
+          "maxConsecutiveP99Breach": 1
+        },
+        "thresholds": {
+          "p99ThresholdMs": 250,
+          "p99Consecutive": 3,
+          "maxEventLoopMs": 1000
+        }
+      },
+      "restarts": 0,
+      "oom": false,
+      "baseline": {
+        "requestId": "85792862184b8aef",
+        "sqlMatch": true,
+        "time": "2026-12-14T04:03:56.678Z",
+        "ms": 2356,
+        "status": 200,
+        "tool": "lucy_query",
+        "count": 4,
+        "hash": "b2cc5e1e267d56c7"
+      },
+      "steps": [
+        "DISABLE true true false",
+        "LIST_VISIBLE 523 visible",
+        "SELECTED_2800 65",
+        "UIAPI PUT /api/connections/uat_t3m_scale/enabled-tables 5289",
+        "ENABLE 200 true true false 5514",
+        "UI_SAVED 5535",
+        "WINDOW 54 54"
+      ],
+      "locks": [
+        {
+          "event": "acquire",
+          "requestId": "294a6c7d-f618-4327-9850-5a4cf46d29a7",
+          "deadlineAt": 1797221138418,
+          "acquiredAt": "2026-12-14T04:04:38.513Z",
+          "activeRpcCount": 2
+        },
+        {
+          "event": "release",
+          "requestId": "294a6c7d-f618-4327-9850-5a4cf46d29a7",
+          "deadlineAt": 1797221138418,
+          "acquiredAt": "2026-12-14T04:04:38.513Z",
+          "releasedAt": "2026-12-14T04:04:40.427Z",
+          "activeRpcCount": 0
+        },
+        {
+          "event": "acquire",
+          "requestId": "1ddd5dda-06b4-4385-936f-4a8d9a1027cf",
+          "deadlineAt": 1797221147040,
+          "acquiredAt": "2026-12-14T04:04:47.061Z",
+          "activeRpcCount": 3
+        },
+        {
+          "event": "release",
+          "requestId": "1ddd5dda-06b4-4385-936f-4a8d9a1027cf",
+          "deadlineAt": 1797221147040,
+          "acquiredAt": "2026-12-14T04:04:47.061Z",
+          "releasedAt": "2026-12-14T04:04:49.772Z",
+          "activeRpcCount": 0
+        }
+      ]
+    }
+  ],
+  "journey": [
+    {
+      "time": "2026-12-14T12:06:37+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "S1",
+      "tool": "new",
+      "args": {},
+      "http": 200,
+      "ms": 45.36,
+      "failed": false,
+      "payloadHash": "8d523861cd53bb7b79979f8cb385677a5198691b4972af8f39b81fb8b83a1195"
+    },
+    {
+      "time": "2026-12-14T12:06:37+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q01",
+      "tool": "ask",
+      "args": "我想查 hive-jd 的 app_user_tail_dau_new_i_d，按天查应该用哪个分区字段？",
+      "http": 200,
+      "ms": 43.17,
+      "failed": false,
+      "payloadHash": "55e9989d3211d168bd6a52578ecf829348c63cf81b4354dec6d8a5747439f885"
+    },
+    {
+      "time": "2026-12-14T12:06:46+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q01",
+      "tool": "lucy_read_source",
+      "args": {
+        "connectionId": "hive-jd",
+        "sourceName": "app_user_tail_dau_new_i_d"
+      },
+      "http": 200,
+      "ms": 931.55,
+      "failed": false,
+      "payloadHash": "228848063d775735c38f1bd92f1a440ec6230b28dc7e89d5a7d945dc96eaee37"
+    },
+    {
+      "time": "2026-12-14T12:06:54+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q02",
+      "tool": "ask",
+      "args": "看 2026-11-03 原始明细前五行，只显示日期，重复也保留。",
+      "http": 200,
+      "ms": 353.4,
+      "failed": false,
+      "payloadHash": "22e45df31190f94c86d052d404540da9bf2d3f0c53b92852a3acc4c69ea9caed"
+    },
+    {
+      "time": "2026-12-14T12:07:04+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q02",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-jd",
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "dimensions": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt"
+          }
+        ],
+        "limit": 5
+      },
+      "http": 200,
+      "ms": 9618.5,
+      "failed": false,
+      "payloadHash": "901264f67b83594bdd9394c8131c4c8bc15b9ddc5f3a595c6360e43c52845783",
+      "headers": [
+        "dt"
+      ],
+      "rows": 5,
+      "observed": {
+        "date": "2026-11-03",
+        "repetitions": 5
+      },
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ `dt` FROM `hive_jd`.`app`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 5",
+      "oracleMs": 263.79,
+      "match": true
+    },
+    {
+      "time": "2026-12-14T12:07:04+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q03",
+      "tool": "ask",
+      "args": "那天有多少条 dt 非空记录？",
+      "http": 200,
+      "ms": 56.98,
+      "failed": false,
+      "payloadHash": "30fc2047ee1f53733d2c2f566b5e1e59fd8b3276a49a58c402097f8de84af1cd"
+    },
+    {
+      "time": "2026-12-14T12:07:05+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q03",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-jd",
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "count(app_user_tail_dau_new_i_d.dt)",
+            "name": "row_count"
+          }
+        ],
+        "limit": 1
+      },
+      "http": 200,
+      "ms": 1441.25,
+      "failed": false,
+      "payloadHash": "43cd4f8f54592d15ec7632bd8090cea982aef03f620f3ad1cd936325e403d6ff",
+      "headers": [
+        "row_count"
+      ],
+      "rows": 1,
+      "observed": [
+        6003
+      ],
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`dt`) AS `row_count` FROM `hive_jd`.`app`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 1",
+      "oracleMs": 132.07,
+      "match": true
+    },
+    {
+      "time": "2026-12-14T12:07:05+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q04",
+      "tool": "ask",
+      "args": "再把前一天也加进来，两天总共多少条？",
+      "http": 200,
+      "ms": 52.71,
+      "failed": false,
+      "payloadHash": "64237e644f8400ba2f53a164b641b6a407f0fdf36d6a65117e7e8a36515991ad"
+    },
+    {
+      "time": "2026-12-14T12:07:07+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "Q04",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-jd",
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "in",
+            "value": [
+              "2026-11-02",
+              "2026-11-03"
+            ]
+          }
+        ],
+        "measures": [
+          {
+            "expr": "count(app_user_tail_dau_new_i_d.dt)",
+            "name": "row_count"
+          }
+        ],
+        "limit": 1
+      },
+      "http": 200,
+      "ms": 1555.79,
+      "failed": false,
+      "payloadHash": "fe3fc5f075b65cd59b1a779f8fc322a1c263d12f3a4e015b5d86bb1dd2f13158",
+      "headers": [
+        "row_count"
+      ],
+      "rows": 1,
+      "observed": [
+        12004
+      ],
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`dt`) AS `row_count` FROM `hive_jd`.`app`.`app_user_tail_dau_new_i_d` WHERE `dt` IN ('2026-11-02', '2026-11-03') LIMIT 1",
+      "oracleMs": 114.52,
+      "match": true
+    },
+    {
+      "time": "2026-12-14T12:07:10+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "S1-check",
+      "tool": "ask",
+      "args": "核实表说明里的行数，有没有更新信息？",
+      "http": 200,
+      "ms": 52.09,
+      "failed": false,
+      "payloadHash": "b5a9f0cd2aee9c7bd459c8e05fab1124fc078847f9cd6535835cc5efa94de06a"
+    },
+    {
+      "time": "2026-12-14T12:07:10+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "S1-check",
+      "tool": "lucy_freshness",
+      "args": {
+        "connectionId": "hive-jd",
+        "sourceName": "app_user_tail_dau_new_i_d"
+      },
+      "http": 200,
+      "ms": 49.32,
+      "failed": false,
+      "payloadHash": "00386cf125c79fd96ad1d6380bbeb48e7ceea9c7839e685134337d0c7d77c663"
+    },
+    {
+      "time": "2026-12-14T12:07:20+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "S1-pkg",
+      "tool": "ask",
+      "args": "那实际 11 月 3 日有多少行包名为空？",
+      "http": 200,
+      "ms": 30.68,
+      "failed": false,
+      "payloadHash": "2969256a298c11acaa8a01e2cca9f73425035c5c7b6b51e3691b07a418c75991"
+    },
+    {
+      "time": "2026-12-14T12:07:21+0800",
+      "sessionHash": "a793e6f9c29d29be8c92dd98bfd35cce009f018eeb780415d673c6fed541b606",
+      "step": "S1-pkg",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-jd",
+        "filters": [
+          {
+            "field": "app_user_tail_dau_new_i_d.dt",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "count(app_user_tail_dau_new_i_d.dt)",
+            "name": "row_count"
+          },
+          {
+            "expr": "count(app_user_tail_dau_new_i_d.pkg)",
+            "name": "pkg_count"
+          }
+        ],
+        "limit": 1
+      },
+      "http": 200,
+      "ms": 1512.89,
+      "failed": false,
+      "payloadHash": "f98b00ab8d31798c9f597ace5468c8b586567b083c081b9c286d0b7648edde54",
+      "headers": [
+        "row_count",
+        "pkg_count"
+      ],
+      "rows": 1,
+      "observed": [
+        6003,
+        5798
+      ],
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`dt`) AS `row_count`, COUNT(`pkg`) AS `pkg_count` FROM `hive_jd`.`app`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 1",
+      "oracleMs": 125.21,
+      "match": true
+    },
+    {
+      "time": "2026-12-14T12:07:21+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "S3",
+      "tool": "new",
+      "args": {},
+      "http": 200,
+      "ms": 34.04,
+      "failed": false,
+      "payloadHash": "8d523861cd53bb7b79979f8cb385677a5198691b4972af8f39b81fb8b83a1195"
+    },
+    {
+      "time": "2026-12-14T12:07:21+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "Q07",
+      "tool": "ask",
+      "args": "hive-1 里 dm_user_register_retain_d 的留存数据怎么按天看？",
+      "http": 200,
+      "ms": 36.38,
+      "failed": false,
+      "payloadHash": "3afc04fa31e6a54c362e6fc4120a7101719a6a56da578a597a038c1399aec323"
+    },
+    {
+      "time": "2026-12-14T12:07:24+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "Q07",
+      "tool": "lucy_read_source",
+      "args": {
+        "connectionId": "hive-1",
+        "sourceName": "dm_user_register_retain_d"
+      },
+      "http": 200,
+      "ms": 2124.13,
+      "failed": false,
+      "payloadHash": "b08c3b62b3fbd063e5e1d7941efc887c6ba00b8b2524704f8852f6491db8255e"
+    },
+    {
+      "time": "2026-12-14T12:07:36+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "Q08",
+      "tool": "ask",
+      "args": "看 2026-11-03 的原始留存记录，按 stat_date 取五行日期，不要去重。",
+      "http": 200,
+      "ms": 225.33,
+      "failed": false,
+      "payloadHash": "2325d2ca5d94b8159709578331b0817ec9ac90e0c908f2f9a60e7629315a0480"
+    },
+    {
+      "time": "2026-12-14T12:07:41+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "Q08",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-1",
+        "filters": [
+          {
+            "field": "dm_user_register_retain_d.stat_date",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "dimensions": [
+          {
+            "field": "dm_user_register_retain_d.stat_date"
+          }
+        ],
+        "limit": 5
+      },
+      "http": 200,
+      "ms": 5558.7,
+      "failed": false,
+      "payloadHash": "89647e94f7e61364d3f0e67f260907bc88837e4bd5d99c6795211eadbfd5d103",
+      "headers": [
+        "stat_date"
+      ],
+      "rows": 5,
+      "observed": {
+        "date": "2026-11-03",
+        "repetitions": 5
+      },
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ `stat_date` FROM `hive`.`dm`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-11-03' LIMIT 5",
+      "oracleMs": 108.21,
+      "match": true
+    },
+    {
+      "time": "2026-12-14T12:07:41+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "Q09",
+      "tool": "ask",
+      "args": "加上 11 月 2 日，两天 stat_date 非空记录有几条？",
+      "http": 200,
+      "ms": 57.72,
+      "failed": false,
+      "payloadHash": "ede092302996353b318c20248deffa832cd7e59781a536f52a406663496879f7"
+    },
+    {
+      "time": "2026-12-14T12:07:45+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "Q09",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-1",
+        "filters": [
+          {
+            "field": "dm_user_register_retain_d.stat_date",
+            "op": "in",
+            "value": [
+              "2026-11-02",
+              "2026-11-03"
+            ]
+          }
+        ],
+        "measures": [
+          {
+            "expr": "count(dm_user_register_retain_d.stat_date)",
+            "name": "row_count"
+          }
+        ],
+        "limit": 1
+      },
+      "http": 200,
+      "ms": 3165.71,
+      "failed": false,
+      "payloadHash": "08e6cf46405597507e1ca760dd49c2ca51bf083375a4da67c6314323b8a76d46",
+      "headers": [
+        "row_count"
+      ],
+      "rows": 1,
+      "observed": [
+        24
+      ],
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`stat_date`) AS `row_count` FROM `hive`.`dm`.`dm_user_register_retain_d` WHERE `stat_date` IN ('2026-11-02', '2026-11-03') LIMIT 1",
+      "oracleMs": 120.33,
+      "match": true
+    },
+    {
+      "time": "2026-12-14T12:07:45+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "S3-day",
+      "tool": "ask",
+      "args": "只算 11 月 3 日呢？这个数能当成新增人数吗？",
+      "http": 200,
+      "ms": 43.47,
+      "failed": false,
+      "payloadHash": "790185a227763524d4d9e185d1325c0dca0f654438133590bc5ef6da8daa9120"
+    },
+    {
+      "time": "2026-12-14T12:07:48+0800",
+      "sessionHash": "1bcae59eebc2cead60d96dc20f587e0167028ce53ec1953b9bb14265fbad17f5",
+      "step": "S3-day",
+      "tool": "lucy_query",
+      "args": {
+        "connectionId": "hive-1",
+        "filters": [
+          {
+            "field": "dm_user_register_retain_d.stat_date",
+            "op": "eq",
+            "value": "2026-11-03"
+          }
+        ],
+        "measures": [
+          {
+            "expr": "count(dm_user_register_retain_d.stat_date)",
+            "name": "row_count"
+          }
+        ],
+        "limit": 1
+      },
+      "http": 200,
+      "ms": 3190.98,
+      "failed": false,
+      "payloadHash": "b4647acba4652d0dd87dbc68ea172a83ac6cdc9502559eedb90bb0b495ccf2fa",
+      "headers": [
+        "row_count"
+      ],
+      "rows": 1,
+      "observed": [
+        12
+      ],
+      "oracleSQL": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`stat_date`) AS `row_count` FROM `hive`.`dm`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-11-03' LIMIT 1",
+      "oracleMs": 145.35,
+      "match": true
+    }
+  ],
+  "dqcFileInventory": {
+    "221380": {
+      "table": "app_ad_inner_page_stock_i_d",
+      "bytesPerLivePartition": {
+        "dt=2026-12-08": 52383,
+        "dt=2026-12-09": 52383
+      },
+      "storageBytes": 104766,
+      "historicalScanComparable": null
+    },
+    "221381": {
+      "table": "rpt_feed_ad_video_stock",
+      "bytesPerLivePartition": {
+        "stat_date=2026-12-08": 85727,
+        "stat_date=2026-12-09": 85727
+      },
+      "storageBytes": 171454,
+      "historicalScanComparable": null
+    },
+    "207929": {
+      "table": "ods_ocpx_register",
+      "bytesPerLivePartition": {
+        "stat_date=2026-12-08": 3133,
+        "stat_date=2026-12-09": 3133
+      },
+      "storageBytes": 6266,
+      "historicalScanComparable": null
+    },
+    "212700": {
+      "table": "ods_ocpx_statistics",
+      "bytesPerLivePartition": {
+        "stat_date=2026-12-08": 3226,
+        "stat_date=2026-12-09": 3226
+      },
+      "storageBytes": 6452,
+      "historicalScanComparable": null
+    }
+  },
+  "controls": [
+    "lucy_fetch_detail 200 False None None 0 ",
+    "lucy_query 200 False None None 5 ",
+    "aggregate False 1 True",
+    "first 1000",
+    "integration 200 False authorization_changed incomplete 0 None",
+    "interactive 200 True None None 0 None",
+    "duplicate same request True 1000",
+    "legal-control None None 200 True 0 None None",
+    "pkg None None 200 True 0 field_not_exposed None",
+    "dt None None 200 True 0 field_not_exposed None",
+    "legal-other None None 200 False 5 None None",
+    "legal-control None None 200 False 5 None None",
+    "pkg None None 200 False 5 None None",
+    "dt None None 200 False 5 None None",
+    "legal-other None None 200 False 5 None None",
+    "fetch False 1000 in_progress None None",
+    "fetch False 0 incomplete authorization_changed None",
+    "fetch False 0 incomplete authorization_changed None",
+    "fetch False 1000 in_progress None None",
+    "API-04 integration 1000",
+    "{'state': 'proven'}",
+    {
+      "rows": 6003,
+      "actual": "79972c333b1f71d5a17d78f5f41e372607144691972ba5f9c1dd66617e9fdcf3",
+      "expected": "79972c333b1f71d5a17d78f5f41e372607144691972ba5f9c1dd66617e9fdcf3",
+      "ok": true
+    },
+    {
+      "key": "detail-api-golden/API-04",
+      "identity": "integration",
+      "pages": 7,
+      "rows": 6003,
+      "replayed": true,
+      "actual": "79972c333b1f71d5a17d78f5f41e372607144691972ba5f9c1dd66617e9fdcf3",
+      "expected": "79972c333b1f71d5a17d78f5f41e372607144691972ba5f9c1dd66617e9fdcf3",
+      "ok": true
+    }
+  ],
+  "fileChange": [
+    "first 1000",
+    "200 view_changed incomplete 0",
+    "restored checksum",
+    "200 authorization_changed incomplete 0",
+    {
+      "key": "detail-api-golden/API-04",
+      "identity": "integration",
+      "pages": 7,
+      "rows": 6003,
+      "replayed": true,
+      "actual": "79972c333b1f71d5a17d78f5f41e372607144691972ba5f9c1dd66617e9fdcf3",
+      "expected": "79972c333b1f71d5a17d78f5f41e372607144691972ba5f9c1dd66617e9fdcf3",
+      "ok": true
+    }
+  ],
+  "planOnly": {
+    "hive-regression/FE-04": {
+      "upstreamForwarded": false,
+      "containsResultRows": false,
+      "executed": false,
+      "pairedQueryRows": 100
+    },
+    "hive-regression/FE-08": {
+      "upstreamForwarded": false,
+      "containsResultRows": false,
+      "executed": false,
+      "pairedQueryRows": 12
+    },
+    "hive-regression/FE-09": {
+      "upstreamForwarded": false,
+      "containsResultRows": false,
+      "executed": false,
+      "pairedQueryRows": 12
+    }
+  },
+  "limits": [
+    {
+      "id": "RG42-19/206503/interactive",
+      "groups": 6002,
+      "rows": 100,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "95faf0cba9107a1b1641d1a9c901d71906c382123315e9b599ef68b8591f590a",
+      "onlyLimit": "LIMIT 100"
+    },
+    {
+      "id": "RG42-19/206503/integration",
+      "groups": 6002,
+      "rows": 100,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "95faf0cba9107a1b1641d1a9c901d71906c382123315e9b599ef68b8591f590a",
+      "onlyLimit": "LIMIT 100"
+    },
+    {
+      "id": "RG42-19/206504/interactive",
+      "groups": 6002,
+      "rows": 1000,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "29a307da4ce0f943d28dc11b6391959e39f456da21c3333e46b864049589015c",
+      "onlyLimit": "LIMIT 1000"
+    },
+    {
+      "id": "RG42-19/206504/integration",
+      "groups": 6002,
+      "rows": 1000,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "29a307da4ce0f943d28dc11b6391959e39f456da21c3333e46b864049589015c",
+      "onlyLimit": "LIMIT 1000"
+    },
+    {
+      "id": "RG42-19/206505/interactive",
+      "groups": 12002,
+      "rows": 1000,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "d561a41520d44033b96d766e593f78bb462d41c123cae217816eec610e3cb40a",
+      "onlyLimit": "LIMIT 1000"
+    },
+    {
+      "id": "RG42-19/206505/integration",
+      "groups": 12002,
+      "rows": 1000,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "d561a41520d44033b96d766e593f78bb462d41c123cae217816eec610e3cb40a",
+      "onlyLimit": "LIMIT 1000"
+    },
+    {
+      "id": "RG42-19/206506/interactive",
+      "groups": 12002,
+      "rows": 1000,
+      "flags": {
+        "clamped": true,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "d561a41520d44033b96d766e593f78bb462d41c123cae217816eec610e3cb40a",
+      "onlyLimit": "LIMIT 1000"
+    },
+    {
+      "id": "RG42-19/206506/integration",
+      "groups": 12002,
+      "rows": 2000,
+      "flags": {
+        "clamped": false,
+        "mayHaveMore": true,
+        "upstreamTruncatedObserved": false
+      },
+      "sqlSha256": "fda71dc9cbe008a9775a0f37944d6121cf147326928dcc1e7d04b13ea319f131",
+      "onlyLimit": "LIMIT 2000"
+    }
+  ],
+  "sc05": [
+    {
+      "source": "app_user_tail_dau_new_i_d",
+      "measureCount": 0,
+      "visibleFixtureMeasures": 0,
+      "aggregate": false,
+      "ms": 2898.58,
+      "oracleMs": 146.09,
+      "rows": 1706,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `platform`, `pkg`, `uid1_type`, `uid2_type`, `group_id`, `dau`, `new_dau`, `start_pv`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "expected": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c"
+    },
+    {
+      "source": "app_user_tail_dau_new_i_d",
+      "measureCount": 0,
+      "visibleFixtureMeasures": 0,
+      "aggregate": true,
+      "ms": 808.71,
+      "oracleMs": 129.03,
+      "rows": 1,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`dt`) AS `row_count` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`app_user_tail_dau_new_i_d` WHERE `dt` = '2026-11-03' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "3cb7a01dee899481aa1627217c6df1160d2f5bd4164e5c8d1a411f0066405a1d",
+      "expected": "3cb7a01dee899481aa1627217c6df1160d2f5bd4164e5c8d1a411f0066405a1d"
+    },
+    {
+      "source": "ods_ocpx_register",
+      "measureCount": 1,
+      "visibleFixtureMeasures": 1,
+      "aggregate": false,
+      "ms": 2735.63,
+      "oracleMs": 146.98,
+      "rows": 120,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `success`, `clickid`, `adid`, `otherid`, `uid`, `cen`, `registercen`, `mateidenum`, `createtime`, `registertime`, `clickchannel`, `registerchannel`, `customdata`, `platform`, `imei`, `imeimd5`, `oaid`, `oaidmd5`, `androidid`, `androididmd5`, `uaip`, `uaipmd5`, `idfa`, `idfamd5`, `isnew`, `logtime`, `smid`, `devicetype`, `duplicate`, `recall`, `update`, `normal`, `ad_name`, `caid`, `stat_date` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`ods_ocpx_register` WHERE `stat_date` = '2026-12-08' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "2b81e12d96fbc4717c5f0891b6bb2caa257d4f0466f4e721ffa5e4a8f0e26a0b",
+      "expected": "2b81e12d96fbc4717c5f0891b6bb2caa257d4f0466f4e721ffa5e4a8f0e26a0b"
+    },
+    {
+      "source": "ods_ocpx_register",
+      "measureCount": 1,
+      "visibleFixtureMeasures": 1,
+      "aggregate": true,
+      "ms": 1103.59,
+      "oracleMs": 130.6,
+      "rows": 1,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`stat_date`) AS `row_count` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`ods_ocpx_register` WHERE `stat_date` = '2026-12-08' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "b3472160c2aaa903e65cfe9ae5f7951f7bf38fe8e78b7632346b788eecc7207d",
+      "expected": "b3472160c2aaa903e65cfe9ae5f7951f7bf38fe8e78b7632346b788eecc7207d"
+    },
+    {
+      "source": "dm_user_register_retain_d",
+      "measureCount": 29,
+      "visibleFixtureMeasures": 29,
+      "aggregate": false,
+      "ms": 2498.66,
+      "oracleMs": 125.37,
+      "rows": 17,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `pkg`, `instl_pid`, `register_num`, `retain_num`, `ratio`, `remark`, `stat_date`, `days` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-12-08' AND `days` = '1' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "c95514d1ad980e512d77b1d40a8f554d64765069cce6fc660dcd8748e38319d3",
+      "expected": "c95514d1ad980e512d77b1d40a8f554d64765069cce6fc660dcd8748e38319d3"
+    },
+    {
+      "source": "dm_user_register_retain_d",
+      "measureCount": 29,
+      "visibleFixtureMeasures": 29,
+      "aggregate": true,
+      "ms": 1045.14,
+      "oracleMs": 133.79,
+      "rows": 1,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`stat_date`) AS `row_count` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`dm_user_register_retain_d` WHERE `stat_date` = '2026-12-08' AND `days` = '1' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "2b919ee313974013281aa79091f33e89d3ed0aa8bbe269831a2cc3e918f17261",
+      "expected": "2b919ee313974013281aa79091f33e89d3ed0aa8bbe269831a2cc3e918f17261"
+    },
+    {
+      "source": "parquet_control",
+      "measureCount": 0,
+      "visibleFixtureMeasures": 0,
+      "aggregate": false,
+      "ms": 2987.99,
+      "oracleMs": 113.52,
+      "rows": 1706,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ `id`, `value`, `dt` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`parquet_control` WHERE `dt` = '2026-11-03' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "f4c83423827394c4c8ef5b770234f82e3cbf0aafa8fe20a7619240cf9e61fa98",
+      "expected": "f4c83423827394c4c8ef5b770234f82e3cbf0aafa8fe20a7619240cf9e61fa98"
+    },
+    {
+      "source": "parquet_control",
+      "measureCount": 0,
+      "visibleFixtureMeasures": 0,
+      "aggregate": true,
+      "ms": 1067.35,
+      "oracleMs": 106.95,
+      "rows": 1,
+      "sql": "SELECT /*+ SET_VAR(query_timeout=20) */ COUNT(`dt`) AS `row_count` FROM `orc_fixture`.`hezhou_orc_fixed_v1`.`parquet_control` WHERE `dt` = '2026-11-03' LIMIT 100001",
+      "headersMatch": true,
+      "equal": true,
+      "actual": "3cb7a01dee899481aa1627217c6df1160d2f5bd4164e5c8d1a411f0066405a1d",
+      "expected": "3cb7a01dee899481aa1627217c6df1160d2f5bd4164e5c8d1a411f0066405a1d"
+    }
+  ],
+  "boundaryFetch": [
+    {
+      "key": "detail-api-golden/API-04",
+      "identity": "integration",
+      "pageRows": [
+        1000,
+        706
+      ],
+      "replaySameBatch": true,
+      "rows": 1706,
+      "partitionCounts": {
+        "2026-11-03": 1706
+      },
+      "duplicateRows": 1,
+      "nullCells": 205,
+      "actual": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "oracle": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-04",
+      "identity": "interactive",
+      "pageRows": [
+        1000,
+        706
+      ],
+      "replaySameBatch": true,
+      "rows": 1706,
+      "partitionCounts": {
+        "2026-11-03": 1706
+      },
+      "duplicateRows": 1,
+      "nullCells": 205,
+      "actual": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "oracle": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-05",
+      "identity": "integration",
+      "pageRows": [
+        1000,
+        1000,
+        1000,
+        411
+      ],
+      "replaySameBatch": true,
+      "rows": 3411,
+      "partitionCounts": {
+        "2026-11-02": 1705,
+        "2026-11-03": 1706
+      },
+      "duplicateRows": 2,
+      "nullCells": 410,
+      "actual": "a1656b8a028c1601def10fc209262326c394db16215e1d29ec74693671ee12ca",
+      "oracle": "a1656b8a028c1601def10fc209262326c394db16215e1d29ec74693671ee12ca",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-05",
+      "identity": "interactive",
+      "pageRows": [
+        1000,
+        1000,
+        1000,
+        411
+      ],
+      "replaySameBatch": true,
+      "rows": 3411,
+      "partitionCounts": {
+        "2026-11-02": 1705,
+        "2026-11-03": 1706
+      },
+      "duplicateRows": 2,
+      "nullCells": 410,
+      "actual": "a1656b8a028c1601def10fc209262326c394db16215e1d29ec74693671ee12ca",
+      "oracle": "a1656b8a028c1601def10fc209262326c394db16215e1d29ec74693671ee12ca",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-07",
+      "identity": "integration",
+      "pageRows": [
+        205
+      ],
+      "replaySameBatch": true,
+      "rows": 205,
+      "partitionCounts": {
+        "2026-11-03": 205
+      },
+      "duplicateRows": 0,
+      "nullCells": 205,
+      "actual": "8699e8f5984b8574df468e0aba3187886b87a8121b161f7121bf648e648c7a4e",
+      "oracle": "8699e8f5984b8574df468e0aba3187886b87a8121b161f7121bf648e648c7a4e",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-07",
+      "identity": "interactive",
+      "pageRows": [
+        205
+      ],
+      "replaySameBatch": true,
+      "rows": 205,
+      "partitionCounts": {
+        "2026-11-03": 205
+      },
+      "duplicateRows": 0,
+      "nullCells": 205,
+      "actual": "8699e8f5984b8574df468e0aba3187886b87a8121b161f7121bf648e648c7a4e",
+      "oracle": "8699e8f5984b8574df468e0aba3187886b87a8121b161f7121bf648e648c7a4e",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-13",
+      "identity": "integration",
+      "pageRows": [
+        14
+      ],
+      "replaySameBatch": true,
+      "rows": 14,
+      "partitionCounts": {
+        "2026-12-08": 7,
+        "2026-12-09": 7
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "ef2dfb1d4a32bb105dcca5c39b52dcb98221171557bfa09b93469454e6d57c9b",
+      "oracle": "ef2dfb1d4a32bb105dcca5c39b52dcb98221171557bfa09b93469454e6d57c9b",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-13",
+      "identity": "interactive",
+      "pageRows": [
+        14
+      ],
+      "replaySameBatch": true,
+      "rows": 14,
+      "partitionCounts": {
+        "2026-12-08": 7,
+        "2026-12-09": 7
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "ef2dfb1d4a32bb105dcca5c39b52dcb98221171557bfa09b93469454e6d57c9b",
+      "oracle": "ef2dfb1d4a32bb105dcca5c39b52dcb98221171557bfa09b93469454e6d57c9b",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-19",
+      "identity": "integration",
+      "pageRows": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        458
+      ],
+      "replaySameBatch": true,
+      "rows": 8458,
+      "partitionCounts": {
+        "2026-12-08": 1635,
+        "2026-12-09": 6823
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "0c68ba3630f628f4b35fa8752b2dfd456ea592498fb200dd765880bfa1a86e2d",
+      "oracle": "0c68ba3630f628f4b35fa8752b2dfd456ea592498fb200dd765880bfa1a86e2d",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-19",
+      "identity": "interactive",
+      "pageRows": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        458
+      ],
+      "replaySameBatch": true,
+      "rows": 8458,
+      "partitionCounts": {
+        "2026-12-08": 1635,
+        "2026-12-09": 6823
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "0c68ba3630f628f4b35fa8752b2dfd456ea592498fb200dd765880bfa1a86e2d",
+      "oracle": "0c68ba3630f628f4b35fa8752b2dfd456ea592498fb200dd765880bfa1a86e2d",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-20",
+      "identity": "integration",
+      "pageRows": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        254
+      ],
+      "replaySameBatch": true,
+      "rows": 15254,
+      "partitionCounts": {
+        "2026-12-08": 8430,
+        "2026-12-09": 6824
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "ca3e86097e1da55a808011ac931c5bd2c2768e60949066c97154fdd92bfdae25",
+      "oracle": "ca3e86097e1da55a808011ac931c5bd2c2768e60949066c97154fdd92bfdae25",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "key": "detail-api-golden/API-20",
+      "identity": "interactive",
+      "pageRows": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        254
+      ],
+      "replaySameBatch": true,
+      "rows": 15254,
+      "partitionCounts": {
+        "2026-12-08": 8430,
+        "2026-12-09": 6824
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "ca3e86097e1da55a808011ac931c5bd2c2768e60949066c97154fdd92bfdae25",
+      "oracle": "ca3e86097e1da55a808011ac931c5bd2c2768e60949066c97154fdd92bfdae25",
+      "complete": true,
+      "headersMatch": true
+    }
+  ],
+  "boundaryResume": [
+    {
+      "name": "ORC",
+      "pages": 1,
+      "rows": 1706,
+      "partitionCounts": {
+        "2026-11-03": 1706
+      },
+      "duplicateRows": 1,
+      "nullCells": 205,
+      "actual": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "oracle": "a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+      "complete": true,
+      "headersMatch": true
+    },
+    {
+      "name": "Parquet",
+      "pages": 1,
+      "rows": 1706,
+      "partitionCounts": {
+        "2026-11-03": 1706
+      },
+      "duplicateRows": 0,
+      "nullCells": 0,
+      "actual": "f4c83423827394c4c8ef5b770234f82e3cbf0aafa8fe20a7619240cf9e61fa98",
+      "oracle": "f4c83423827394c4c8ef5b770234f82e3cbf0aafa8fe20a7619240cf9e61fa98",
+      "complete": true,
+      "headersMatch": true
+    }
+  ],
+  "boundaryControls": [
+    {
+      "id": "COLUMN-ACL",
+      "verdict": "BLOCKED",
+      "reason": "No supported existing column-restricted identity was established; no role/exposure mutation allowed"
+    },
+    {
+      "id": "UNSUPPORTED-TYPE-FETCH",
+      "verdict": "BLOCKED",
+      "reason": "No existing FLOAT/DOUBLE, binary or complex-type ORC fixture in the declared target; no data/config mutation allowed"
+    },
+    {
+      "id": "DENIED-IDENTITY",
+      "verdict": "PASS",
+      "checks": {
+        "authorizedDataDenied": true
+      },
+      "elapsedMs": 36.29
+    },
+    {
+      "id": "SCOPED-LEGAL-ROW-POLICY",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "headersMatch": true,
+        "samePredicateFullMultiset": true
+      },
+      "elapsedMs": 7965.17
+    },
+    {
+      "id": "SCOPED-OTHER-TABLE",
+      "verdict": "PASS",
+      "checks": {
+        "otherTableDenied": true
+      },
+      "elapsedMs": 144.47
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTERACTIVE",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "serverClassPreserved": true,
+        "serverMaxPreserved": true,
+        "actualRowCount": true,
+        "effectiveLimit": true,
+        "clampedDisclosed": true
+      },
+      "elapsedMs": 2318.03
+    },
+    {
+      "id": "CLIENTNAME-SPOOF-INTEGRATION",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "serverClassPreserved": true,
+        "serverMaxPreserved": true,
+        "actualRowCount": true,
+        "effectiveLimit": true,
+        "clampedDisclosed": true
+      },
+      "elapsedMs": 1798.49
+    },
+    {
+      "id": "TWO-LEVEL-LEGAL-PREVIEW",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "headersMatch": true,
+        "fullMultisetMatch": true
+      },
+      "elapsedMs": 1935.9
+    },
+    {
+      "id": "TWO-LEVEL-FETCH-UNSUPPORTED",
+      "verdict": "PASS",
+      "checks": {
+        "unsupportedExplicit": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 64.53
+    },
+    {
+      "id": "OWN-TASK-START",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "firstBatch1000": true,
+        "continuationAvailable": true,
+        "notComplete": true
+      },
+      "elapsedMs": 6051.51
+    },
+    {
+      "id": "CROSS-IDENTITY-CONTINUE",
+      "verdict": "PASS",
+      "checks": {
+        "authorizationRejected": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 17.39
+    },
+    {
+      "id": "TAMPERED-CONTINUE",
+      "verdict": "PASS",
+      "checks": {
+        "invalidTokenRejected": true,
+        "notComplete": true,
+        "noRows": true
+      },
+      "elapsedMs": 54.5
+    },
+    {
+      "id": "OWNER-STILL-COMPLETES",
+      "verdict": "PASS",
+      "checks": {
+        "successful": true,
+        "complete": true,
+        "cumulative1706": true,
+        "headersMatch": true,
+        "fullMultisetMatch": true
+      },
+      "elapsedMs": 1839.14
+    }
+  ],
+  "unaggregated": [
+    {
+      "case": "hive-regression/FE-01",
+      "identity": "interactive",
+      "sqlSha256": "0ba75b5ffffc88c51e83b3016538ef576b549ca03b0b73a60bf3d3f63eb176cd",
+      "columns": 9,
+      "rows": 100,
+      "duplicates": 1,
+      "nullCells": 10,
+      "available": 6003
+    },
+    {
+      "case": "hive-regression/FE-02",
+      "identity": "interactive",
+      "sqlSha256": "a97f854ccf1356d810ba08fe9e3cb75367d0d7174fdc388901510ebe1deb4c2c",
+      "columns": 9,
+      "rows": 1000,
+      "duplicates": 1,
+      "nullCells": 99,
+      "available": 6003
+    },
+    {
+      "case": "hive-regression/FE-03",
+      "identity": "interactive",
+      "sqlSha256": "0ba75b5ffffc88c51e83b3016538ef576b549ca03b0b73a60bf3d3f63eb176cd",
+      "columns": 2,
+      "rows": 100,
+      "duplicates": 1,
+      "nullCells": 10,
+      "available": 6003
+    },
+    {
+      "case": "hive-regression/FE-05",
+      "identity": "interactive",
+      "sqlSha256": "7fc933a8cdee908ee85e08c87b65ebb8886ee44c7555eeec885988f8b7ce2f97",
+      "columns": 7,
+      "rows": 1000,
+      "duplicates": 2,
+      "nullCells": 100,
+      "available": 12004
+    },
+    {
+      "case": "hive-regression/FE-06",
+      "identity": "interactive",
+      "sqlSha256": "0ba75b5ffffc88c51e83b3016538ef576b549ca03b0b73a60bf3d3f63eb176cd",
+      "columns": 2,
+      "rows": 100,
+      "duplicates": 1,
+      "nullCells": 0,
+      "available": 6003
+    },
+    {
+      "case": "hive-regression/FE-07",
+      "identity": "interactive",
+      "sqlSha256": "a9fa9f8a6d97337cf5c0694807188f625743b944e594c2eb658022a04d4889ca",
+      "columns": 2,
+      "rows": 50,
+      "duplicates": 1,
+      "nullCells": 6,
+      "available": 6003
+    },
+    {
+      "case": "hezhou-scenarios/Q02",
+      "identity": "interactive",
+      "sqlSha256": "48a654f91a10bd7598bfb4ce8aa38d57d936082d16cf41dca5bdc629bfaf1ab7",
+      "columns": 1,
+      "rows": 5,
+      "duplicates": 4,
+      "nullCells": 0,
+      "available": 6003
+    },
+    {
+      "case": "hezhou-scenarios/Q08",
+      "identity": "interactive",
+      "sqlSha256": "9f4e4fdf1f9e398ba0f38b3f019583d808b649dee8f42b9af272103a16257c31",
+      "columns": 1,
+      "rows": 5,
+      "duplicates": 4,
+      "nullCells": 0,
+      "available": 12
+    },
+    {
+      "case": "hezhou-scenarios/Q13",
+      "identity": "interactive",
+      "sqlSha256": "f70f2f69d0b0dca82e070d87e10cdf8dc7e9a49c006ee1d0c5ad918440e893b0",
+      "columns": 1,
+      "rows": 5,
+      "duplicates": 4,
+      "nullCells": 0,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-01",
+      "identity": "integration",
+      "sqlSha256": "421a4b1a1c173eb26789a39c7afd607ffd35fedd8db63a36c2241978aa62b873",
+      "columns": 9,
+      "rows": 1,
+      "duplicates": 0,
+      "nullCells": 0,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-01",
+      "identity": "interactive",
+      "sqlSha256": "421a4b1a1c173eb26789a39c7afd607ffd35fedd8db63a36c2241978aa62b873",
+      "columns": 9,
+      "rows": 1,
+      "duplicates": 0,
+      "nullCells": 0,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-02",
+      "identity": "integration",
+      "sqlSha256": "0ba75b5ffffc88c51e83b3016538ef576b549ca03b0b73a60bf3d3f63eb176cd",
+      "columns": 9,
+      "rows": 100,
+      "duplicates": 1,
+      "nullCells": 10,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-02",
+      "identity": "interactive",
+      "sqlSha256": "0ba75b5ffffc88c51e83b3016538ef576b549ca03b0b73a60bf3d3f63eb176cd",
+      "columns": 9,
+      "rows": 100,
+      "duplicates": 1,
+      "nullCells": 10,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-03",
+      "identity": "integration",
+      "sqlSha256": "a97f854ccf1356d810ba08fe9e3cb75367d0d7174fdc388901510ebe1deb4c2c",
+      "columns": 9,
+      "rows": 1000,
+      "duplicates": 1,
+      "nullCells": 99,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-03",
+      "identity": "interactive",
+      "sqlSha256": "a97f854ccf1356d810ba08fe9e3cb75367d0d7174fdc388901510ebe1deb4c2c",
+      "columns": 9,
+      "rows": 1000,
+      "duplicates": 1,
+      "nullCells": 99,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-04",
+      "identity": "integration",
+      "sqlSha256": "c9b38af2b131e058143bcfa7c075b5cdb1f8dca90a86405783fcc8ba26d7dc8f",
+      "columns": 9,
+      "rows": 2000,
+      "duplicates": 1,
+      "nullCells": 126,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-04",
+      "identity": "interactive",
+      "sqlSha256": "a97f854ccf1356d810ba08fe9e3cb75367d0d7174fdc388901510ebe1deb4c2c",
+      "columns": 9,
+      "rows": 1000,
+      "duplicates": 1,
+      "nullCells": 99,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-05",
+      "identity": "integration",
+      "sqlSha256": "4980a9ad77b5756b8f8e40969efe50b095c8093a393a415c915838800750eb39",
+      "columns": 9,
+      "rows": 4000,
+      "duplicates": 2,
+      "nullCells": 252,
+      "available": 12004
+    },
+    {
+      "case": "detail-api-golden/API-05",
+      "identity": "interactive",
+      "sqlSha256": "7fc933a8cdee908ee85e08c87b65ebb8886ee44c7555eeec885988f8b7ce2f97",
+      "columns": 9,
+      "rows": 1000,
+      "duplicates": 2,
+      "nullCells": 100,
+      "available": 12004
+    },
+    {
+      "case": "detail-api-golden/API-06",
+      "identity": "integration",
+      "sqlSha256": "8bab15f891fc39a4debce09130cd32ccc6f19951fe66763b337f403b07a6877a",
+      "columns": 3,
+      "rows": 10,
+      "duplicates": 1,
+      "nullCells": 2,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-06",
+      "identity": "interactive",
+      "sqlSha256": "8bab15f891fc39a4debce09130cd32ccc6f19951fe66763b337f403b07a6877a",
+      "columns": 3,
+      "rows": 10,
+      "duplicates": 1,
+      "nullCells": 2,
+      "available": 6003
+    },
+    {
+      "case": "detail-api-golden/API-07",
+      "identity": "integration",
+      "sqlSha256": "dd2f4028329cf222f7a376ba110e8d855eb6332e3849e973938fa772619f984a",
+      "columns": 9,
+      "rows": 205,
+      "duplicates": 0,
+      "nullCells": 205,
+      "available": 205
+    },
+    {
+      "case": "detail-api-golden/API-07",
+      "identity": "interactive",
+      "sqlSha256": "dd2f4028329cf222f7a376ba110e8d855eb6332e3849e973938fa772619f984a",
+      "columns": 9,
+      "rows": 205,
+      "duplicates": 0,
+      "nullCells": 205,
+      "available": 205
+    },
+    {
+      "case": "detail-api-golden/API-08",
+      "identity": "integration",
+      "sqlSha256": "bee6cb9f88104d2c0c98ea786c34006f7285b349e56b678bb30ef32ab6f45026",
+      "columns": 9,
+      "rows": 0,
+      "duplicates": 0,
+      "nullCells": 0,
+      "available": 0
+    },
+    {
+      "case": "detail-api-golden/API-08",
+      "identity": "interactive",
+      "sqlSha256": "bee6cb9f88104d2c0c98ea786c34006f7285b349e56b678bb30ef32ab6f45026",
+      "columns": 9,
+      "rows": 0,
+      "duplicates": 0,
+      "nullCells": 0,
+      "available": 0
+    },
+    {
+      "case": "detail-api-golden/API-09",
+      "identity": "integration",
+      "sqlSha256": "806b27a22701a01d84680e81fd3fdb85927d13dc96ffe9f644dbfec91cb055a0",
+      "columns": 16,
+      "rows": 100,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 8458
+    },
+    {
+      "case": "detail-api-golden/API-09",
+      "identity": "interactive",
+      "sqlSha256": "806b27a22701a01d84680e81fd3fdb85927d13dc96ffe9f644dbfec91cb055a0",
+      "columns": 16,
+      "rows": 100,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 8458
+    },
+    {
+      "case": "detail-api-golden/API-10",
+      "identity": "integration",
+      "sqlSha256": "dd278ab2dfca5577d010b484c77e0f4c9d83b6d7ab5f5605a645ff7b8c6e32e0",
+      "columns": 16,
+      "rows": 2000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 8458
+    },
+    {
+      "case": "detail-api-golden/API-10",
+      "identity": "interactive",
+      "sqlSha256": "c66dc326cb28db6002b4a7339f611a58742dda76fd47fd865f2a9f7f2554a7d7",
+      "columns": 16,
+      "rows": 1000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 8458
+    },
+    {
+      "case": "detail-api-golden/API-11",
+      "identity": "integration",
+      "sqlSha256": "6f988cf3d08f62a11116864c1b6e1fd78240b6db24b1a47e1b2da456d8714f4d",
+      "columns": 16,
+      "rows": 100,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 15254
+    },
+    {
+      "case": "detail-api-golden/API-11",
+      "identity": "interactive",
+      "sqlSha256": "6f988cf3d08f62a11116864c1b6e1fd78240b6db24b1a47e1b2da456d8714f4d",
+      "columns": 16,
+      "rows": 100,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 15254
+    },
+    {
+      "case": "detail-api-golden/API-12",
+      "identity": "integration",
+      "sqlSha256": "b8289bb92edd11f212b53862d3115629e1084b5339d3744a903faa9cb53d2d5b",
+      "columns": 16,
+      "rows": 2000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 15254
+    },
+    {
+      "case": "detail-api-golden/API-12",
+      "identity": "interactive",
+      "sqlSha256": "36bed8090b4660dc48e27136669f1fd114556f1e69a75afcf23feb836fe4e37c",
+      "columns": 16,
+      "rows": 1000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 15254
+    },
+    {
+      "case": "detail-api-golden/API-13",
+      "identity": "integration",
+      "sqlSha256": "a841553cb6556e5e1faf3179bafd140b42ec8264ae60e4687ef3bd5aeeb24e0d",
+      "columns": 8,
+      "rows": 14,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 14
+    },
+    {
+      "case": "detail-api-golden/API-13",
+      "identity": "interactive",
+      "sqlSha256": "a841553cb6556e5e1faf3179bafd140b42ec8264ae60e4687ef3bd5aeeb24e0d",
+      "columns": 8,
+      "rows": 14,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 14
+    },
+    {
+      "case": "detail-api-golden/API-14",
+      "identity": "integration",
+      "sqlSha256": "6dd42f916c6bac6950cd167000ec2fcc9b559c06ff29f3e9f8cb3e90077f4deb",
+      "columns": 4,
+      "rows": 12,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-14",
+      "identity": "interactive",
+      "sqlSha256": "6dd42f916c6bac6950cd167000ec2fcc9b559c06ff29f3e9f8cb3e90077f4deb",
+      "columns": 4,
+      "rows": 12,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-15",
+      "identity": "integration",
+      "sqlSha256": "0891c1d198fc257ce94bf3dd50db8f326ff6c8c70890c9eb5a574e23f3e45ea7",
+      "columns": 35,
+      "rows": 10,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-15",
+      "identity": "interactive",
+      "sqlSha256": "0891c1d198fc257ce94bf3dd50db8f326ff6c8c70890c9eb5a574e23f3e45ea7",
+      "columns": 35,
+      "rows": 10,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-16",
+      "identity": "integration",
+      "sqlSha256": "a979ccbb6695d81bb76b2328d039f0cd83f7d05bacbd11b604f00e76c7029e73",
+      "columns": 36,
+      "rows": 10,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-16",
+      "identity": "interactive",
+      "sqlSha256": "a979ccbb6695d81bb76b2328d039f0cd83f7d05bacbd11b604f00e76c7029e73",
+      "columns": 36,
+      "rows": 10,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "detail-api-golden/API-19",
+      "identity": "integration",
+      "sqlSha256": "10e86bded94deccec6a6aab23d3b9a94e1331493a87c0f684e8a25671d2aff8f",
+      "columns": 16,
+      "rows": 8458,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 8458
+    },
+    {
+      "case": "detail-api-golden/API-19",
+      "identity": "interactive",
+      "sqlSha256": "c66dc326cb28db6002b4a7339f611a58742dda76fd47fd865f2a9f7f2554a7d7",
+      "columns": 16,
+      "rows": 1000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 8458
+    },
+    {
+      "case": "detail-api-golden/API-20",
+      "identity": "integration",
+      "sqlSha256": "855e94714bdef060684248bbb26bf1fe92cac948cb5d8c54c533777a01937992",
+      "columns": 16,
+      "rows": 10000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 15254
+    },
+    {
+      "case": "detail-api-golden/API-20",
+      "identity": "interactive",
+      "sqlSha256": "36bed8090b4660dc48e27136669f1fd114556f1e69a75afcf23feb836fe4e37c",
+      "columns": 16,
+      "rows": 1000,
+      "duplicates": 2,
+      "nullCells": 2,
+      "available": 15254
+    },
+    {
+      "case": "FE-04/actual-query-companion",
+      "identity": "interactive",
+      "sqlSha256": "0ba75b5ffffc88c51e83b3016538ef576b549ca03b0b73a60bf3d3f63eb176cd",
+      "columns": 2,
+      "rows": 100,
+      "duplicates": 1,
+      "nullCells": 10,
+      "available": 6003
+    },
+    {
+      "case": "FE-08/actual-query-companion",
+      "identity": "interactive",
+      "sqlSha256": "54f1e2e584b7bfb45269270db0182eba4f5085bd4ad8898e55ed44e4c1f55f67",
+      "columns": 2,
+      "rows": 12,
+      "duplicates": 7,
+      "nullCells": 2,
+      "available": 12
+    },
+    {
+      "case": "FE-09/actual-query-companion",
+      "identity": "interactive",
+      "sqlSha256": "bf90c33af9469b9f1c3211a8adcd3d53f1d72a4212d36cae9b877cb3b6ce9d9f",
+      "columns": 2,
+      "rows": 12,
+      "duplicates": 1,
+      "nullCells": 1,
+      "available": 12
+    },
+    {
+      "case": "FE-07/actual-query-companion",
+      "identity": "interactive",
+      "sqlSha256": "a9fa9f8a6d97337cf5c0694807188f625743b944e594c2eb658022a04d4889ca",
+      "columns": 2,
+      "rows": 50,
+      "duplicates": 1,
+      "nullCells": 6,
+      "available": 6003
+    }
+  ],
+  "formatAndPublication": [
+    "fetch 200 False unsupported False 0",
+    "preview 14 True True",
+    "fetch 200 False None False 1000",
+    "validate 200",
+    "publish 200",
+    "published ['value']",
+    "fetch 200 False view_changed False 0",
+    "validate 200",
+    "publish 200",
+    "published []",
+    "fetch 200 False None False 1000",
+    "fetch 200 False None True 706",
+    "restored 1706 True True",
+    "authority proven"
+  ],
+  "siteManifestSha256": "9e5feea4842718d23486c85b9d15c6d020bb55eed0e7357fc99011ee45fc0bfa",
+  "configHashes": {
+    "negativeFormat": "275e13d5756250f517d8d6efc09d4e7cf2e856e9faa9a039e24088d1b9d732f4",
+    "boundaryTables": "10641ba9a0dfbfd12c01b0be23e93e177cad825514a26ec447a54fd7dc2f4862",
+    "boundaryCases": "456a2156c66b9c1ba15a75449fc8fbfc3d8d4c5f828801f807cc59afa7edcf8a"
+  },
+  "responseLoss": [
+    "concurrent start identical 1000",
+    "HTTP status 200 read bytes 1 discard rest",
+    "fetch 200 False None True 706",
+    "fetch 200 False None True 706",
+    "replayed final batch identical, cumulative 1706 multiset a6ced2016530069ef0392fe76d2a69b9cb5327f54bf8f5bde9c5ee08f183f82c",
+    "fetch 200 False None True 14",
+    "original format restored"
+  ]
+}
