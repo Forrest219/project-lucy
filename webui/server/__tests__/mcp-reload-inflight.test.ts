@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { ServerResponse } from "node:http";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as work from "../runtime/mcp-process-work.js";
 import { markProcessServing, resetProcessDrainForTests, beginInstanceShutdown, getProcessLifecyclePhase } from "../runtime/process-drain.js";
 
@@ -62,6 +62,32 @@ describe("P1-69 reversible reload admission uses actual MCP work", () => {
 });
 
 describe("HWS-07 enabled tables pre-admission", () => {
+  it("holds through a 6.69s reload but times out before a long controller lease", async () => {
+    vi.useFakeTimers();
+    try {
+      markProcessServing();
+      const lease = work.acquireMcpReloadWindow("tables", Date.now() + 60_000, true);
+      const res = new EventEmitter() as ServerResponse;
+      const first = work.waitForTableReload(res);
+      await vi.advanceTimersByTimeAsync(6_690);
+      expect(res.listenerCount("close")).toBe(1);
+      lease.release();
+      await first;
+      expect(res.listenerCount("close")).toBe(0);
+      const slow = work.acquireMcpReloadWindow("tables-slow", Date.now() + 60_000, true);
+      const second = work.waitForTableReload(res);
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(res.listenerCount("close")).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await second;
+      expect(res.listenerCount("close")).toBe(0);
+      expect(work.admitMcpProcessWork(res).ok).toBe(false);
+      slow.release();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("waits without blocking drain, then admits once", async () => {
     markProcessServing();
     const lease = work.acquireMcpReloadWindow("tables", Date.now() + 1000, true);

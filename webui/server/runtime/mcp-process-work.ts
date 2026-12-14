@@ -41,7 +41,9 @@ const waitingPosts = new Set<() => void>();
 export function waitForTableReload(res: ServerResponse): Promise<void> | undefined {
   if (!tableReload || tableReload !== reloadWindow || instanceIsStopping()
     || waitingPosts.size >= 128 || res.destroyed) return;
-  const ms = Math.min(5_000, tableReload.deadlineAt - Date.now());
+  // Draining in-flight queries plus the KTX restart took 6.69 s at 8k enabled
+  // tables. Keep a bounded pre-admission wait within the controller deadline.
+  const ms = Math.min(10_000, tableReload.deadlineAt - Date.now());
   if (ms <= 0) return;
   return new Promise<void>((resolve) => {
     const done = () => {

@@ -4051,6 +4051,7 @@ type SemanticReadWaitContext = {
   signal: AbortSignal;
   waited: boolean;
   budgetCurrent?: () => boolean;
+  inFlightContinuation?: () => boolean;
   close(): void;
 };
 
@@ -4090,6 +4091,17 @@ function tightenSemanticReadBudget(
   const initialValid = matches(state);
   context.budgetCurrent = () => initialValid && !ticket.settled
     && matches(questionBudget.snapshotScope(ticket.scopeKey));
+  // SC-12: a concurrent continuation archives the preceding window. An
+  // already admitted call still settles there, even across a KTX handshake.
+  // Never carry semantic waiters or a ticket from another question forward.
+  context.inFlightContinuation = () => {
+    if (!initialValid || context.waited || ticket.settled) return false;
+    const current = questionBudget.snapshotScope(ticket.scopeKey);
+    return Boolean(current && !current.processUnavailable && !current.commitUnverified
+      && (current.round ?? 0) === ticket.round && (current.windowId ?? 0) > ticket.windowId
+      && (current.inflight ?? 0) > 0
+      && Object.hasOwn(current.archivedBusyMsByWindow ?? {}, `${ticket.round}:${ticket.windowId}`));
+  };
 }
 
 async function awaitSemanticReadRecovery(
@@ -7030,7 +7042,8 @@ async function handlePostTraced(
     }
     const stopping = ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
     const originalBudgetExpired = (readWait.budgetDeadlineMonoMs !== undefined
-      && questionBudget.monoNow() >= readWait.budgetDeadlineMonoMs) || readWait.budgetCurrent?.() === false;
+      && questionBudget.monoNow() >= readWait.budgetDeadlineMonoMs)
+      || (readWait.budgetCurrent?.() === false && !readWait.inFlightContinuation?.());
     if (request.destroyed || (!cancelUpstreamOnCapture && !readWait.signal.aborted && !stopping && !originalBudgetExpired)) return;
     try {
       // forwardToUpstream invokes this synchronously BEFORE end(body). A
