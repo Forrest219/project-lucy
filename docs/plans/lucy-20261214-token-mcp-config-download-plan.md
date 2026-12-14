@@ -1,0 +1,76 @@
+# Token 签发页 MCP 配置文件下载 Plan
+
+| 字段 | 内容 |
+|---|---|
+| 文档类型 | 实施 Plan |
+| 稳定 ID | REQ-0252（[需求正文](../backlog/entries/REQ-0252-token-mcp-config-download.md)） |
+| 版本 / 日期 | v1.0 / 2026-12-14 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（2026-12-14 委托人明示「批准定稿，启动开发」；[S2](../reviews/2026-12-14-req0252-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0252-s3-development-authorization.md)）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 2026-12-14 终稿已确权且开发授权已获得；仅限 Spec 闭口范围改 WebUI |
+| 验收 | SC-01–SC-04 已由 `token-config-download.test.ts`＋`new-token.test.tsx` 取证（2026-12-14）；SC-05 可选浏览器冒烟未执行；SC-06 文档门禁已过 |
+| 配对 Spec | [`lucy-20261214-token-mcp-config-download-spec.md`](../specs/lucy-20261214-token-mcp-config-download-spec.md) |
+| 夹具档 | `lean`（组件单测为主；可选 Docker demo lean 浏览器冒烟） |
+
+## 目标
+
+在不改 Token API、不改 MCP 片段生成合同、不改导航 IA 的前提下，于 Token 签发成功页为当前客户端 Tab 增加「下载配置文件」次按钮，使治理方可把含明文 Token 的 MCP 配置作为 **统一 `.txt` 文件**外发给问数方；文件名与 branding 产品名、Agent id、生成时刻对齐；同时保持「复制当前配置」主路径不变。
+
+## 开工前置
+
+1. 配对 Spec 完成交互确认（O1／O3 已按委托人建议关闭；余 O2／O4）并获得委托人 S2 终稿确权。
+2. 获得委托人明示 S3 开发授权。
+3. 工作分支基于 `lucy-v0.43`（或委托人指定的同列车功能分支）；改动面仅限 WebUI Token 签发成功页与单测。
+
+## 实施步骤
+
+### Step 1：纯函数与下载辅助
+
+- 抽出 `slugifyForDownloadFilename`、`formatLocalStamp`、`buildTokenConfigDownloadFilename(productTitle, agentId, createdIso)`（对齐 Spec §3.2）。
+- 实现 `downloadTextFile({ filename, content })`：Blob type 固定 `text/plain;charset=utf-8` → object URL → 临时 `<a download>` → `revokeObjectURL`；失败抛错供 UI Toast。
+- 单测覆盖：branding 产品名安全化、Agent id、生成时刻到秒、恒为 `.txt`、正文透传不改写。
+
+### Step 2：成功页 UI
+
+- 在片段区工具条「复制当前配置」旁增加 secondary「下载配置文件」：
+  - `data-testid="snippet-download-button"`
+  - `aria-label`：「下载当前配置文件」
+- 读取 `useBranding()` 的 `productTitle`（与壳层一致）；`agentId`＝`targetUserId`；时间戳＝`generatedToken.created`。
+- `onClick`：取 `activeSnippetContent`＋`buildTokenConfigDownloadFilename(...)` → 下载 → 成功 Toast「配置文件已下载，请通过安全渠道发给对方」；失败 Toast 引导改用复制。
+- Endpoint 不可用分支保持不渲染片段区（从而不出现下载按钮）。
+- 不改页脚唯一 primary「我已保存，关闭」。
+
+### Step 3：回归与门禁
+
+- 扩展 `webui/src/__tests__/new-token.test.tsx`：SC-01–SC-04（含 branding mock）。
+- 可选 Docker lean 浏览器冒烟（SC-05）记入 inbox／评审笔记，不强制独立 UAT 套件。
+- 跑 `npm run lint:spec-docs -- --file` 对本 Spec／Plan；相关 design-system／术语门禁对改动面零新增违规（SC-06）。
+
+## 浏览器验证
+
+- 路由：/admin/agents/:userId/tokens/new、/admin/tokens/new
+- 视口：1440×900
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12
+- 证据：未执行
+
+## 验收
+
+1. SC-01–SC-04：`new-token.test.tsx`（及下载辅助单测）全绿。
+2. SC-05：若执行，须真实前台浏览器＋分列计时；未跑则记 `SKIPPED`／`NOT RUN`，不得主张旅程 UAT PASS。
+3. SC-06：文档与改动面 lint 命令 exit 0。
+4. `git diff` 确认未改 Token 服务端签发、MCP Proxy、导航 `navigation.ts`。
+
+## 完成定义
+
+- Spec SC-01–SC-06 具备可复现证据（SC-05 可按授权跳过但须显式登记）。
+- 常青池／范围单／本 Plan 状态与 Spec「阶段」同码推进。
+- 本条收口不表示可上线；≠ 指标清单第一批核心完成。
+
+## 风险
+
+| 风险 | 缓解 |
+|---|---|
+| 浏览器拦截下载／企业策略禁用 Blob | 失败 Toast＋保留复制主路径 |
+| 文件含明文 Token 经不安全渠道外泄 | Toast 强调安全渠道；页头一次性明文告警不变；不提供关闭后二次下载 |
+| Claude Code 期望 `.mcp.json` 隐藏名 | O1 默认 `mcp.json`；说明文案已提示落盘位置；委托人可改裁 |
+| 与指标列车抢带宽 | 本条为同列车非核心轻量 UX；S3 授权可后置于指标 Wave 验证空窗 |

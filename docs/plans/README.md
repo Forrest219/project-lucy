@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [Token 签发页 MCP 配置文件下载](lucy-20261214-token-mcp-config-download-plan.md) | REQ-0252（P1，`v0.43.0` 同列车非核心·访问交付轻量 UX）。S3｜开发授权已获得（2026-12-14）；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261214-token-mcp-config-download-spec.md) · [正文](../backlog/entries/REQ-0252-token-mcp-config-download.md) · [S2](../reviews/2026-12-14-req0252-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0252-s3-development-authorization.md) |
 | [Moz 集成 I1：问数现场源表上下文移交（Handoff Export） Plan](lucy-20261211-moz-handoff-export-plan.md) | REQ-0248（P1，`v0.45.0` 拟，待开线授权）。S0｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 可上线。[Spec](../specs/lucy-20261211-moz-handoff-export-spec.md) · [正文](../backlog/entries/REQ-0248-moz-handoff-export.md) |
 | [Moz 集成 I2：Moz 成品暂存入驻与血缘权限预填 Plan](lucy-20261211-moz-publish-staging-and-acl-prefill-plan.md) | REQ-0249（P1，`v0.45.0` 拟，待开线授权）。S0｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [正文](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) |
 | [Moz 集成 I3：物理新鲜度／血缘透传与孪生统一体验 Plan](lucy-20261211-moz-freshness-and-unified-journey-plan.md) | REQ-0250（P1，`v0.45.0` 拟，待开线授权）。S0｜v0.1-draft 草案（2026-12-11）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261211-moz-freshness-and-unified-journey-spec.md) · [正文](../backlog/entries/REQ-0250-moz-freshness-and-unified-journey.md) |

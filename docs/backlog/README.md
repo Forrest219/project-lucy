@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0252 | — | 需求 | P1（`v0.43.0` 同列车非核心·访问交付轻量 UX；不入指标核心分母） | Token 签发成功页下载 MCP 配置文件 | S3｜ | v0.43.0 | [正文](entries/REQ-0252-token-mcp-config-download.md) · [Spec](../specs/lucy-20261214-token-mcp-config-download-spec.md) v1.0 · [Plan](../plans/lucy-20261214-token-mcp-config-download-plan.md) v1.0 · [S2](../reviews/2026-12-14-req0252-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0252-s3-development-authorization.md)。2026-12-14 委托人「批准定稿，启动开发」；开发授权已获得；占 0.43 独立 Spec 第 5 槽；≠ 可上线 |
 | REQ-0250 | — | 需求 | P1（Lucy × Moz 孪生闭环集成 I3） | 物理新鲜度／血缘透传与孪生统一体验 | S0｜ | v0.45.0 | [正文](entries/REQ-0250-moz-freshness-and-unified-journey.md) · [Spec](../specs/lucy-20261211-moz-freshness-and-unified-journey-spec.md) · [Plan](../plans/lucy-20261211-moz-freshness-and-unified-journey-plan.md)；对侧 `project-moz` `SPEC-006`；待开线授权；≠ 可上线 |
 | REQ-0249 | — | 需求 | P1（Lucy × Moz 孪生闭环集成 I2） | Moz 成品暂存入驻与血缘权限预填 | S0｜ | v0.45.0 | [正文](entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) · [Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [Plan](../plans/lucy-20261211-moz-publish-staging-and-acl-prefill-plan.md)；对侧 `project-moz` `SPEC-005`；待开线授权；≠ 可上线 |
 | REQ-0248 | — | 需求 | P1（Lucy × Moz 孪生闭环集成 I1） | 问数现场源表上下文移交（Handoff Export） | S0｜ | v0.45.0 | [正文](entries/REQ-0248-moz-handoff-export.md) · [Spec](../specs/lucy-20261211-moz-handoff-export-spec.md) · [Plan](../plans/lucy-20261211-moz-handoff-export-plan.md)；对侧 `project-moz` `SPEC-004`；待开线授权；≠ 可上线 |
