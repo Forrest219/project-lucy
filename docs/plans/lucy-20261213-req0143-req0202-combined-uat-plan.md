@@ -18,6 +18,30 @@
 
 > [REQ-0266 专项](../qa/uat/suites/authorization-write-liveness/req-0266.md)复用 AWL 写窗与监管证据。授权完成时延与 HWS 故障窗吞吐分别判定。
 
+## 增量验证与证据复用
+
+2026-12-14 修订。下方原候选、授权、时间表和复盘仅用于追溯 12 月 13 日会话。后续选例依据 [AWL v1.3](../qa/uat/suites/authorization-write-liveness/cases.md) 与 [HWS v1.2](../qa/uat/suites/high-watermark-503-504-stress/suite.md)。本轮仅评审文档，未重建、未复跑。
+
+| 变动或目标 | 最小验证集合 | 追加条件 |
+|---|---|---|
+| 文档、判定器、采样脚本 | 文档门禁或离线回放已存脱敏数据，不启动规模栈 | 缺原始数据则列缺证，不生成新的产品判定 |
+| 授权保存、角色编译、写窗展示读 | 两套 R0，AWL Day-0、01／03／06 与 HWS-01 | 编译加 AWL-04，排队加 AWL-02／08 与 HWS-02，回执加 AWL-09，收窄或权限计算加 AWL-07 |
+| 监管与故障恢复 | AWL-R0、Day-0、05／06／10，先核对各臂能力 | 影响进程隔离或故障窗吞吐时加 HWS-04 |
+| 行级策略页或公开长流 | HWS-R0、03 对应分臂 | 写链路变化补 01／02，撤权变化补 AWL-07 |
+| 目录换代、审计冷读或吞吐 | HWS-R0、05 或 04，按改动取并集 | 资源结论须 04 两档配对。05 按 SC-05 取合规 4C 档 |
+| 万表启动或批量启用 | 启动选 HWS-06，启用及重载选 07，分别做目标档 R0 | 同时变更取并集。0.42 最终候选仍必验 07，独立重启续取红线不变 |
+| 整套验收或跨层影响不明 | 各套件完整流程，保留条件项触发判断 | HWS 严格按 R0 → Tier 1 → 2 → 3，AWL 保留 171-F 顺序与自身基线 |
+
+**复用单位为一条可复核断言。** 记录 SHA、镜像摘要、容器补丁、阈值、进程模式、权威源、资源、水位、身份、输入、代次、操作 ID、窗口和原始证据位置。匹配时允许一次采集分别判定，例如同一宽角色保存窗供 AWL-01 与 HWS-01 核对展示读及 MCP。AWL 的双身份、三类列表、在途行集和 HWS 的 RSS、硬哨兵分别补证。AWL-02 与 HWS-02 可共用重叠写时间线，不互代合并权限和超队断言。缺证、热补丁、放宽阈值或不同候选不得拼成全绿。
+
+**成本控制。** 先做无容器的变更归类和能力清单，再查卷及最小水位。目标档已满足则跳过造数，仅资源失败只改资源。可共享同一稳定窗口，但两套 R0 分别判定，压力与故障注入不得并行。切资源、权威源、候选或卷后重新核对受影响基线。分列预检、补数、切档、执行和恢复耗时。按原计划完整 HWS 约 95–125 分钟，R0 加 Tier 1 约 20–25 分钟，均不含构建造数和 AWL，非实测承诺。
+
+定向跑次只报告选中分项，列出未选与原因。不得把同候选已失败的完整跑次改名继续闯关。历史 FAIL、豁免和诊断保留原判。原始材料若仅在可清理的 inbox 且已不可读，摘要只作线索。后续将脱敏判据、样本计数、首错、摘要及可复核的持久证据随报告归档。
+
+---
+
+> 以下为 2026-12-13 原执行计划与后续记录。
+
 ## 目标
 
 在 `2C/4Gi` 的 `target-3m` 隔离栈上，完成 REQ-0202 HWS 与 REQ-0143 AWL 的可复用压测执行；把 2,801 表 wide role 保存的 `event_loop_max` 压到 1000ms 以下，同时保持 at-most-once、WAL 单一写者、guard／receipt／rollback 语义不变。
@@ -313,7 +337,7 @@ type WalWorkerResponse =
 - **HWS-01 FAIL**：宽角色预览／保存窗控制面 RSS 树峰值 **913 MiB**，04:06:58 触发 `rss-replace`（generation 15→16）；11 次 admission pause、46 次 429、64 次 503；保存未落盘。同窗纯 MCP 398/398 正常，`OOMKilled=false`、容器 `RestartCount=0`。
 - **Tier 1 一票否决**：`HWS-02`／`HWS-03`、Tier 2、Tier 3 均 **NOT RUN**；AWL 写矩阵 **NOT RUN**，`AWL-10B` **BLOCKED**、`AWL-11` **NOT RUN**。
 - **哨兵 FAIL**：`http_availability` 1 次、`unexpected_restart` 1 次（uptime 346s→15s）。
-- 证据：[HWS 跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-13-codex-combined-hws-awl.md) · [AWL 跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-combined-hws-awl.md) · [`inbox/uat-0143-0202-20261213/`](../../inbox/uat-0143-0202-20261213/)。
+- 证据：[HWS 跑次](../qa/uat/suites/high-watermark-503-504-stress/runs/2026-12-13-codex-combined-hws-awl.md) · [AWL 跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-13-codex-combined-hws-awl.md) · 原始临时目录 `inbox/uat-0143-0202-20261213/`（2026-12-14 复核时本工作区不可用，仅可引用以上报告）。
 - 清理：`lucy-w1a-scale` 栈已 `down`，named volume 保留；pause marker 未手工清除，留作根因证据。
 
 ## 8. 修复轮（2026-12-13）
@@ -415,7 +439,7 @@ type WalWorkerResponse =
 
 ### 9.8 WAL 提交 Worker 化（已批准设计）
 
-- 设计：[`lucy-20261213-wal-commit-worker-design.md`](lucy-20261213-wal-commit-worker-design.md)。
+- 设计：`lucy-20261213-wal-commit-worker-design.md`（原引用，2026-12-14 工作区未找到独立文件，以下保留原记录）。
 - 结论：`better-sqlite3` 同步事务无法在进程内切片；采用 worker thread 拥有 WAL DB 与写服务，主进程只保留 `analyzeNarrowing`／data-plane 回调。
 - 阶段：W0 抽端口 → W1 worker RPC → W2 提交移入 worker → W3 灰度 HWS-01 → W4 默认开启并重跑 HWS-02／03、Tier 2、AWL。
 - 目标：主线程 `event_loop_max <1000ms`、`p99 ≤250ms`；at-most-once、guard／receipt／rollback 语义不变。
