@@ -2206,10 +2206,12 @@ function lucyReadSourceUpstreamArgs(args: unknown): Record<string, unknown> {
 }
 
 /**
- * REQ-030-113 (v1.5) — when exactly one source is visible for the connection,
- * infer `sourceName` and qualify bare field/measure refs. Ambiguous requests are
- * left untouched so the existing `explicit_table_required` / `ambiguous_field`
- * repair path still applies (no ACL widening, no silent source choice).
+ * REQ-030-113 — a single canonical candidate injects `sourceName` (even when no
+ * field changes) and qualifies bare field/measure refs. Candidates key on
+ * connection+schema+canonical name so same-named sources across connections or
+ * schemas never merge. Output aliases and explicit targets stay untouched, and
+ * ambiguous requests keep the existing `explicit_table_required` /
+ * `ambiguous_field` repair path (no ACL widening, no silent source choice).
  */
 export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
@@ -2218,22 +2220,41 @@ export function inferSingleSourceQueryArgs(
   const existingSourceName = firstStringValue(args, ["sourceName", "source_name", "source", "table"]);
   const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
   const sources = (permissions.sources ?? []).filter((source) => !connectionId || source.connectionId === connectionId);
-  const unique = new Map(sources.map((source) => [source.sourceName, source]));
-  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.keys()][0] : undefined);
+  const unique = new Map(
+    sources.map((source) => [`${source.connectionId}::${source.schema}::${source.sourceName}`, source])
+  );
+  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.values()][0].sourceName : undefined);
   if (!sourceName) return { args, normalizedCount: 0 };
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
   const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
-  const qualifyFields = (list: unknown) => {
+  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+  const outputAliases = new Set<string>();
+  if (Array.isArray(args.measures)) {
+    for (const measure of args.measures) {
+      if (measure && typeof measure === "object" && !Array.isArray(measure)) {
+        const record = measure as Record<string, unknown>;
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (name && !SEMANTIC_KEY.test(name)) outputAliases.add(name);
+        const expr = typeof record.expr === "string" ? record.expr.trim() : "";
+        const inlineAlias = expr ? /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr) : null;
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+      }
+    }
+  }
+  const qualifyFieldList = (list: unknown, allowAliases: boolean) => {
     if (!Array.isArray(list)) return list;
     return list.map((item) => {
       if (typeof item === "string") {
-        normalizedCount += 1;
-        return qualify(item);
+        if (allowAliases && outputAliases.has(item)) return item;
+        const value = qualify(item);
+        if (value !== item) normalizedCount += 1;
+        return value;
       }
       if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
         const field = (item as { field: string }).field;
         if (!field.includes(".")) {
+          if (allowAliases && outputAliases.has(field)) return item;
           normalizedCount += 1;
           return { ...(item as Record<string, unknown>), field: qualify(field) };
         }
@@ -2245,16 +2266,67 @@ export function inferSingleSourceQueryArgs(
     "count", "sum", "avg", "min", "max", "distinct", "case", "when", "then", "else", "end",
     "and", "or", "not", "null", "is", "in", "like", "between", "cast", "as", "date", "format",
     "coalesce", "ifnull", "round", "floor", "ceil", "abs", "lower", "upper", "trim", "substring",
-    "concat", "interval", "day", "month", "year"
+    "concat", "interval", "day", "month", "year",
+    "true", "false", "now", "current_date", "current_timestamp", "date_format", "str_to_date",
+    "unix_timestamp", "datediff", "timestampdiff", "extract", "substring_index", "instr",
+    "replace", "mod", "div", "xor", "regexp", "rlike", "asc", "desc", "limit", "offset",
+    "group", "by", "order", "having", "select", "from", "where", "union", "exists", "any",
+    "some", "all"
   ]);
-  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
-  const qualifySqlExpr = (expr: string) => String(expr)
-    .split(/(\s*'(?:[^']|'')*'\s*)/)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(
-      /(?<![\w.])([A-Za-z_][A-Za-z0-9_]*)(?![\w.])/g,
-      (match) => (SQL_WORDS.has(match.toLowerCase()) ? match : `${sourceName}.${match}`)
-    )))
-    .join("");
+  // REQ-030-113 §合同2 — qualify only bindable column nodes; quoted literals,
+  // function calls, `as` aliases, qualifier-adjacent identifiers and SQL
+  // keywords are preserved so unknown expressions reach the original validation
+  // path unchanged.
+  const qualifySqlExpr = (expr: string): string => {
+    const tokens = String(expr).match(/'(?:[^']|'')*'|[A-Za-z_][A-Za-z0-9_]*|\s+|[^\s]/g) ?? [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token) || SQL_WORDS.has(token.toLowerCase())) continue;
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      if (nextSignificant === "(") return String(expr);
+    }
+    let changed = false;
+    let previousSignificant = "";
+    const out: string[] = [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (/^\s+$/.test(token)) {
+        out.push(token);
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token)) {
+        previousSignificant = token;
+        out.push(token);
+        continue;
+      }
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      const shouldQualify = !SQL_WORDS.has(token.toLowerCase())
+        && previousSignificant.toLowerCase() !== "as"
+        && previousSignificant !== "."
+        && nextSignificant !== "."
+        && nextSignificant !== "(";
+      if (shouldQualify) {
+        out.push(`${sourceName}.${token}`);
+        changed = true;
+      } else {
+        out.push(token);
+      }
+      previousSignificant = token;
+    }
+    return changed ? out.join("") : String(expr);
+  };
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
       const value = qualify(measure);
@@ -2287,14 +2359,15 @@ export function inferSingleSourceQueryArgs(
     return measure;
   };
   next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
-  next.dimensions = qualifyFields(args.dimensions);
-  next.order_by = qualifyFields(args.order_by);
-  next.orderBy = qualifyFields(args.orderBy);
+  next.dimensions = qualifyFieldList(args.dimensions, false);
+  next.order_by = qualifyFieldList(args.order_by, true);
+  next.orderBy = qualifyFieldList(args.orderBy, true);
   next.segments = Array.isArray(args.segments)
     ? args.segments.map((segment) => {
         if (typeof segment !== "string") return segment;
-        normalizedCount += 1;
-        return qualify(segment);
+        const value = qualify(segment);
+        if (value !== segment) normalizedCount += 1;
+        return value;
       })
     : args.segments;
   // Structured filters only; free-form strings keep the existing repair path.
@@ -7994,7 +8067,8 @@ async function unknownToolGuidance(
 async function buildDenialRepairPayload(
   identity: Identity,
   reason: string,
-  toolName?: string
+  toolName?: string,
+  originalArgs?: Record<string, unknown>
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -8123,13 +8197,30 @@ async function buildDenialRepairPayload(
   if (hint) parts.push(hint);
   const qualifiedTip = qualifiedReferenceTip(reason, allow.sources);
   if (qualifiedTip) parts.push(qualifiedTip);
+  // REQ-030-113 §合同3 — missing-source denials on the query tools carry a
+  // copy-pasteable tool-args JSON per visible candidate (only verifiable
+  // field combinations; no invented columns, no hidden sources).
+  const examples: Array<{ source: string; args: Record<string, unknown> }> = [];
+  if (reason === "explicit_table_required:<empty>"
+      && (toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && originalArgs && typeof originalArgs === "object" && !Array.isArray(originalArgs)) {
+    const candidateSources = (resolved.permissions.sources ?? [])
+      .filter((source) => allow.sources.includes(source.sourceName))
+      .slice(0, 6);
+    for (const candidate of candidateSources) {
+      const example = inferSingleSourceQueryArgs({ sources: [candidate] } as EffectivePermissions, originalArgs);
+      examples.push({ source: candidate.sourceName, args: example.args });
+      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(example.args)}`);
+    }
+  }
   return {
     text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
     payload: {
       reason,
       failureDimension: "权限拒绝",
       connections: allow.connections,
-      sources: allow.sources
+      sources: allow.sources,
+      ...(examples.length > 0 ? { examples } : {})
     }
   };
 }
@@ -8213,15 +8304,16 @@ async function buildDenialRepairPayload(
         )
       : null;
     registerBeginForCall = beginVisibility?.canRegister === true;
-    // REQ-030-113 (v1.5) — single visible source: infer sourceName and qualify
-    // bare refs before ACL so first-attempt queries do not fail on
-    // explicit_table_required. Ambiguous sources keep the repair path.
+    // REQ-030-113 — a single canonical candidate injects `sourceName` even when
+    // no field changed, and bare refs are qualified before ACL so first-attempt
+    // queries do not fail on explicit_table_required. Ambiguous candidates keep
+    // the repair path.
     if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
         const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
-        if (inferred.normalizedCount > 0) {
+        if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
           beforeSourceInference = deepCopyJson(toolArgs as Record<string, unknown>);
           toolArgs = inferred.args;
           setAuditExecArgs(toolArgs);
@@ -8253,7 +8345,7 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg, toolName)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")

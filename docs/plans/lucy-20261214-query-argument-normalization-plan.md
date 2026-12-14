@@ -5,10 +5,10 @@
 | 文档类型 / 版本 | 实施 Plan / v1.0 |
 | 日期 / 功能编号 | 2026-12-14 / P1-92／REQ-030-113 |
 | 目标版本 | v0.45.0 · 不入核心分母 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权，待开发授权。 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（2026-12-14 并行 Plan）。注入面实现进行中；Day-0／全表／MIP 待跑；套件 NOT RUN。 |
 | 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |
-| 授权边界 | 仅文档和台账。098 既有授权不外推，不开发、不运行验收。 |
+| 授权边界 | 2026-12-14 随并行 Plan 批准 G-DEV-113／G-UAT 跑次与 G-BUILD（≤3 次）。098 既有授权不外推；098 复跑与 S5 另判。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
 | 环境与复用 | Docker lean，优先复用已有卷，仅自建小批量隔离夹具。 |
 | 验收 | [Spec](../specs/lucy-20261214-query-argument-normalization-spec.md) SC-01–08 · [UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION](../qa/uat/suites/query-argument-normalization/suite.md) |
