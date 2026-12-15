@@ -1,0 +1,62 @@
+{
+  "productVersion": "0.42.1",
+  "releaseTag": "v0.42.1",
+  "commit": "PENDING",
+  "releasedAt": "2026-12-15",
+  "deliveryPackage": null,
+  "noDeliveryReason": "v0.42.1 is a scoped Git patch on top of v0.42.0 with no customer amd64 image／Helm delivery package. It only carries the REQ-0235 stage mirror and G8/CI engineering fixes. ≠ productionReady; ≠ 可上线.",
+  "gates": [
+    {
+      "name": "v042-hive-hezhou-regression",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Inherits the v0.42.0 scoped local verification. This patch is docs/CI only and does not rerun the manual hezhou gate."
+    },
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "No formal patch commit yet (commit=PENDING)."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.42.1 tag not cut; tag-run gates not executed."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No locked 0.42.1 release commit; the G8/CI fixes are included for the next tag run."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No self-hosted amd64 runner; customer E2E remains skipped."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package identity."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.42.1."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package SHA／digest for 0.42.1."
+    }
+  ],
+  "notes": [
+    "Patch on top of v0.42.0 (adf116f5). Only REQ-0235 stage mirror and G8/CI engineering fixes; no runtime product change.",
+    "No customer delivery package; ≠ productionReady; ≠ 可上线."
+  ]
+}
