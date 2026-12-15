@@ -106,6 +106,25 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 - **先 check、再决定是否 ensure**：跑 `check:target-10k`（等）前确认 `DOCKER_CONTEXT` 与容器名（非默认栈设 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`）。**仅资源行 FAIL**（未挂 2C／4Gi）→ 挂限额 overlay 重建容器并**保留原卷**，严禁因此重灌；**仅数据水位缺口**才 ensure。细则见 scale-baseline §0.3。
 - 新功能 Spec／配对 Plan／UAT fixtures 须声明最低充分夹具档与复用策略（落盘清单第 23 条）。引导 Plan：[`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md)。
 
+<a id="trunk-and-release"></a>
+
+## 主干开发与发布分支（REQ-0275）
+
+[切换计划](../plans/lucy-20261215-trunk-release-cutover-plan.md) A2 要求先核实建线提交与保护，再用真实 PR 验证必检。当前 0.42 维护线从已推送标签 `v0.42.3` 的提交 `cdca3651794ff2c2c7f34adbfc78cc33eed8def6` 建立。后续维护线按需从经核准的提交切出，创建前核对同名分支、标签、范围差异及保护规则。不得覆盖已有引用。
+
+| 任务 | 起点与 PR 目标 | 完成条件 |
+|---|---|---|
+| 新功能、日常修复、治理 | 从最新 `origin/main` 开单任务短分支，PR 回到 `main` | 主干是唯一日常集成入口。未就绪工作独立保留，继续遵守开发授权、主路径和验收要求。 |
+| 稳定修复与证据 | 从对应 `origin/release/X.Y` 开短分支，PR 回到同一维护线 | 常规修复先合主干。整提交用 `git cherry-pick -x`，部分移植在 PR 写明来源完整 SHA、取舍、测试与目标提交。遇冲突停下复核。 |
+| 紧急修复 | 必要时先向维护线提 PR | 另提主干 PR，登记两端提交。主干已修或不适用时给出验证证据，未对账不得关闭。版本号提交不随业务修复回流。 |
+| 旧线在途任务 | 保留 `lucy-v0.42`、`lucy-v0.43` 及原工作区作为来源 | 停止向旧线集成。按原基线拆分已授权差异，替代 PR 经复核后再处置原 PR。禁止整线回并、重写历史或代清现场。 |
+
+**同机并行**　每个写入任务使用独立 Git worktree。先查 `git worktree list`、`git status -sb` 和远端目标，提交前复查暂存差异。独立分配 Compose 项目名、端口、镜像标签和可写卷。按上文生命周期清场，不影响其他项目。
+
+**合并与验证**　两线均须 PR，先同步基线，管理员同样受保护，禁止强推和删除。四项严格必检为 `spec-and-webui`、`docker-smoke`、`k8s-static`、`k8s-upgrade-gate`。合并前另查 `ci-required` 聚合结果，取消、跳过和缺失均不能作通过。维护线合并后，在冻结的维护分支手动调度 **Lucy CI**，核对 `head_sha` 与合并提交一致。触发条件见 [CI 合同](release-ci.md)。
+
+**版本与发布**　日常 PR 不改产品版本。开发线及维护线各自通过独立版本提交同步数字版本与投影。验收绑定最终提交及镜像摘要，证据回填不得移动标签。推标签前须单独确认具体标签、提交与工作流的镜像写入。预览标签同样可能触发写入。GitHub Release、Latest、交付与部署分别确认。预览、版本倒退或现值未知时禁止更新 Latest。遵守[双通道规则](../roadmap/lucy-20261211-github-releases-dual-channel.md)和[发版流程](../runbooks/lucy-release-train-workflow.md)。
+
 ## 强制流程：Plan Mode
 
 以下改动，必须先输出计划（Claude Code 用 Plan Mode / EnterPlanMode，Codex 用等价的"先列步骤"机制），经人工确认后才能落地：
