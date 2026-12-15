@@ -1,11 +1,15 @@
+import { EventEmitter } from "node:events";
+import type { ServerResponse } from "node:http";
+import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecFileException } from "node:child_process";
 import { reloadKtxMcpAfterConfigWrite, reloadKtxMcpExecutionRuntime, resetKtxMcpReloadChainForTests } from "../ktx-mcp-reload";
 
-import { currentMcpReloadWindow, resetMcpReloadWorkForTests } from "../runtime/mcp-process-work.js";
+import { admitMcpProcessWork, currentMcpReloadWindow, resetMcpReloadWorkForTests } from "../runtime/mcp-process-work.js";
 
 afterEach(() => {
   resetMcpReloadWorkForTests();
+  resetProcessDrainForTests();
   resetKtxMcpReloadChainForTests();
   vi.unstubAllEnvs();
   vi.useRealTimers();
@@ -257,6 +261,62 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     settle(true);
     await vi.waitFor(() => expect(currentMcpReloadWindow()).toBeNull());
     expect(execFileImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("never starts an expired queue entry even when the wall clock moves back", async () => {
+    vi.stubEnv("LUCY_KTX_MCP_RELOAD", "1");
+    vi.useFakeTimers();
+    const started = Date.now();
+    const calls: string[] = [];
+    const execFileImpl = execFileMock((args) => {
+      calls.push(args[1]);
+      return { stdout: args.includes("stop") ? "stopped" : "daemon started" };
+    }) as never;
+    const options = { execFileImpl, timeoutMs: 1000, waitForReady: async () => true, verifyLoaded: async () => true };
+    let release!: (ok: boolean) => void;
+    const verification = new Promise<boolean>(resolve => { release = resolve; });
+    const first = reloadKtxMcpExecutionRuntime("/tmp/owner", { ...options, verifyLoaded: () => verification });
+    await vi.advanceTimersByTimeAsync(0);
+    const owner = currentMcpReloadWindow();
+    expect(owner).not.toBeNull();
+    const expired = reloadKtxMcpExecutionRuntime("/tmp/expired", { ...options, timeoutMs: 25 });
+    await vi.advanceTimersByTimeAsync(25);
+    expect((await expired).status).toBe("failed");
+    expect(currentMcpReloadWindow()).toEqual(owner);
+    vi.setSystemTime(started + 24);
+    const next = reloadKtxMcpExecutionRuntime("/tmp/next", options);
+    release(true);
+    expect((await first).status).toBe("reloaded");
+    expect((await next).status).toBe("reloaded");
+    expect(calls).toEqual(["/tmp/owner", "/tmp/owner", "/tmp/next", "/tmp/next"]);
+    expect(currentMcpReloadWindow()).toBeNull();
+  });
+
+  it("does not issue a late stop when caller timeout wins during drain", async () => {
+    vi.stubEnv("LUCY_KTX_MCP_RELOAD", "1");
+    vi.useFakeTimers();
+    markProcessServing();
+    const res = new EventEmitter() as ServerResponse;
+    const admitted = admitMcpProcessWork(res);
+    if (!admitted.ok) throw admitted.error;
+    const running = admitted.run(async () => {});
+    const execFileImpl = execFileMock(() => ({ stdout: "ok" }));
+    const reload = reloadKtxMcpExecutionRuntime("/tmp/draining", {
+      execFileImpl: execFileImpl as never, timeoutMs: 25, waitForReady: async () => true,
+      verifyLoaded: async () => true
+    });
+    await vi.advanceTimersByTimeAsync(20);
+    // Keep the wall clock behind the deadline as the caller timer fires.
+    vi.setSystemTime(Date.now() - 10);
+    await vi.advanceTimersByTimeAsync(5);
+    expect((await reload).status).toBe("failed");
+    expect(currentMcpReloadWindow()).not.toBeNull();
+    res.emit("finish");
+    await running;
+    vi.setSystemTime(Date.now() - 11);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(execFileImpl).not.toHaveBeenCalled();
+    expect(currentMcpReloadWindow()).toBeNull();
   });
 
   it("includes queue wait in the direct deadline and never restarts a queued expired request", async () => {

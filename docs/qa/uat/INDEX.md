@@ -301,7 +301,7 @@ WebUI：`http://127.0.0.1:55176`
 
 | Suite／子集 | 归属 | 用例 | 最近跑次 | 判定 |
 |---|---|---|---|---|
-| UAT-SUITE-CORE-AVAILABILITY／F69 | P1-69／REQ-030-090 | [cases F69](suites/core-availability/cases.md) | [r6定向](suites/core-availability/runs/2026-11-20-codex-followup-r6-directed.md) | SCOPED PASS WITH GAP（r6 core10／25及直接CLI定向）；v0.1。Codex CLI终稿确权通过；开发授权已获得；实现已落地，组件与真实shell回归通过；候选6本机Docker排空／拒绝／恢复及直接CLI定向已验证，完整F69矩阵仍有缺口；不入核心分母；≠ 功能合同收口；≠ 整套UAT PASS；≠ 可上线。 |
+| UAT-SUITE-CORE-AVAILABILITY／F69 | P1-69／REQ-030-090 | [cases F69](suites/core-availability/cases.md) | [直接 CLI 超时](suites/core-availability/runs/2026-12-15-codex-direct-deadline.md) · [r6定向](suites/core-availability/runs/2026-11-20-codex-followup-r6-directed.md) | SCOPED PASS WITH GAP（r6 core10／25及直接CLI定向）；v0.1。Codex CLI终稿确权通过；开发授权已获得；实现已落地，组件与真实shell回归通过；候选6本机Docker排空／拒绝／恢复及直接CLI定向已验证，完整F69矩阵仍有缺口；不入核心分母；≠ 功能合同收口；≠ 整套UAT PASS；≠ 可上线。 |
 | UAT-SUITE-CORE-AVAILABILITY／FUP校准3 | CA-01／08工程校准 | [后续Plan](../../plans/lucy-20261120-core-availability-followup-plan.md) | [候选3短校准](suites/core-availability/runs/2026-11-20-codex-followup-r3-calibration.md) | FAIL；7次重载拒绝缺少完整所有者／恢复证明，工具时间解析缺陷待全新跑次复验；正式30分钟尚未通过。 |
 | UAT-SUITE-CORE-AVAILABILITY／FUP校准4 | CA-01／08工程校准 | [后续Plan](../../plans/lucy-20261120-core-availability-followup-plan.md) | [候选4短校准](suites/core-availability/runs/2026-11-20-codex-followup-r4-calibration.md) | FAIL；独立证据完整性VALID，7次重载拒绝与原身份恢复闭包通过，1次正常写入期semantic_recovery_required仍为真实业务失败；正式30分钟尚未执行。 |
 | UAT-SUITE-CORE-AVAILABILITY／FUP校准5 | CA-01／08工程校准 | [后续Plan](../../plans/lucy-20261120-core-availability-followup-plan.md) | [候选5短校准](suites/core-availability/runs/2026-11-20-codex-followup-r5-calibration.md) | FAIL；CLI发现2项P2后主控中止后置取证，2次恢复完成／6次中断；不改写为正常产品失败或PASS。 |
