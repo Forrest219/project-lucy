@@ -19,7 +19,7 @@
 
 | 必做 | 可选 |
 |---|---|
-| UAT-IRR-R0、UAT-IRR-01、UAT-IRR-02、UAT-IRR-03、UAT-IRR-04 | UAT-IRR-05（客户额度 20 万行／慢盘，对齐前方 C；资源不足则 BLOCKED 并报委托人） |
+| UAT-IRR-R0、UAT-IRR-01、UAT-IRR-02、UAT-IRR-03、UAT-IRR-04、[UAT-IRR-06](cases.md#uat-irr-06)（2026-12-15 增补） | UAT-IRR-05（客户额度 20 万行／慢盘，对齐前方 C；资源不足则 BLOCKED 并报委托人） |
 
 ## 持续节奏
 

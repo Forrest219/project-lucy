@@ -39,22 +39,33 @@ type Pending = {
   reject: (error: Error) => void;
 };
 
-let worker: Worker | null = null;
+type Writer = {
+  worker: Worker;
+  pending: Map<number, Pending>;
+};
+
+let active: Writer | null = null;
 let nextId = 1;
-const pending = new Map<number, Pending>();
 
 function workerFile(): string {
   return fileURLToPath(new URL("./audit-rebuild-write-worker.mjs", import.meta.url));
 }
 
-function rejectAll(error: Error): void {
-  for (const [, entry] of pending) entry.reject(error);
-  pending.clear();
-}
+function ensureWriter(): Writer {
+  if (active) return active;
+  const worker = new Worker(workerFile());
+  const pending = new Map<number, Pending>();
+  const writer = { worker, pending };
+  active = writer;
 
-function ensureWorker(): Worker {
-  if (worker) return worker;
-  worker = new Worker(workerFile());
+  // closeAuditDb starts shutdown without waiting. The next writer may already
+  // be serving requests when this worker emits error or exit.
+  function retire(error: Error): void {
+    if (active === writer) active = null;
+    for (const entry of pending.values()) entry.reject(error);
+    pending.clear();
+  }
+
   worker.on("message", (msg: {
     id?: number;
     ok?: boolean;
@@ -83,17 +94,11 @@ function ensureWorker(): Worker {
       checkpointed: msg.checkpointed ?? -1
     });
   });
-  worker.on("error", (error) => {
-    rejectAll(error instanceof Error ? error : new Error(String(error)));
-    worker = null;
-  });
+  worker.on("error", retire);
   worker.on("exit", (code) => {
-    if (pending.size > 0) {
-      rejectAll(new Error(`rebuild write worker exited with code ${code}`));
-    }
-    worker = null;
+    retire(new Error(`rebuild write worker exited with code ${code}`));
   });
-  return worker;
+  return writer;
 }
 
 function postWorkerJob(
@@ -102,9 +107,10 @@ function postWorkerJob(
   const id = nextId;
   nextId += 1;
   return new Promise((resolve, reject) => {
+    const { worker, pending } = ensureWriter();
     pending.set(id, { resolve, reject });
     try {
-      ensureWorker().postMessage({ id, ...payload });
+      worker.postMessage({ id, ...payload });
     } catch (error) {
       pending.delete(id);
       reject(error instanceof Error ? error : new Error(String(error)));
@@ -129,9 +135,9 @@ export function runWriteSliceOffThread(
 }
 
 export async function closeRebuildWriteWorker(): Promise<void> {
-  if (!worker) return;
-  const current = worker;
-  worker = null;
+  if (!active) return;
+  const current = active.worker;
+  active = null;
   const id = nextId;
   nextId += 1;
   await new Promise<void>((resolve) => {
