@@ -6,6 +6,8 @@
 // still owns the CUSTOMER RELEASE anti-bypass contract, and it now also reads the daily workflow so
 // that the split cannot be used to walk around the gate: the daily workflow must not be able to
 // publish, and the release workflow must not be reachable from a pull request.
+import { bindCandidate } from "./bind-candidate-image.mjs";
+import { labels, runnerState } from "./release-preflight.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -54,6 +56,14 @@ function transitiveNeeds(name, seen = new Set()) {
 }
 
 const stepsText = (job) => (jobs[job].steps ?? []).map((step) => `${step.run ?? ""}\n${step.uses ?? ""}`).join("\n");
+function nativeCommands(name) {
+  const text = stepsText(name);
+  for (const script of ["build-native-candidate.sh", "gate-native-candidate.sh"]) {
+    assert.ok(text.includes("bash scripts/gates/" + script));
+  }
+  return [text, ...["build-native-candidate.sh", "gate-native-candidate.sh"].map(script =>
+    readFileSync(path.join(REPO_ROOT, "scripts/gates", script), "utf8"))].join("\n");
+}
 const releaseJobs = Object.keys(jobs).filter((name) => /customer-release|release-package|customer-amd64-native/.test(name));
 
 const gate = (snippet) => spawnSync("bash", ["-c", `source "${REPO_ROOT}/scripts/gates/k8s-gate-lib.sh"; ${snippet}`], { cwd: REPO_ROOT, encoding: "utf8" });
@@ -169,7 +179,7 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
   });
 
   it("the native job runs G1, G2, G3, G4, G4b and G8 and records each against the candidate digest", () => {
-    const text = stepsText("customer-amd64-native");
+    const text = nativeCommands("customer-amd64-native");
     for (const name of ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g8-k8s-contract"]) {
       assert.ok(text.includes(name), `native job does not record ${name}`);
       assert.ok(REQUIRED_EXISTING_GATES.includes(name), `${name} must be a required gate for the verifier`);
@@ -181,7 +191,7 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
   });
 
   it("probes the pushed candidate digest with no-build compose and summarizes blockers on failure", () => {
-    const text = stepsText("customer-amd64-native");
+    const text = nativeCommands("customer-amd64-native");
     assert.match(text, /verify-candidate-runtime\.mjs/);
     assert.match(text, /--image-ref "\$\{IMAGE_REF\}"/);
     assert.match(text, /--name candidate-runtime/);
@@ -312,5 +322,103 @@ describe("the daily/release split cannot be used to walk around the release gate
     assert.ok(!/linux\/arm64/.test(dailyWorkflowText), "arm64 must not appear in the daily pipeline");
     assert.ok(!/linux\/arm64/.test(workflowText), "arm64 must not appear in the customer pipeline");
     assert.ok(!/setup-qemu-action|setup-buildx-action/.test(dailyWorkflowText));
+  });
+});
+
+describe("REQ-0274 safe release rehearsal", () => {
+  it("allows only tag pushes or explicit branch candidates to enter the release chain", () => {
+    const formal = "${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'customer-candidate') }}";
+    for (const name of ["customer-amd64-native", "real-e2e", "mcp-inquiry-performance-release",
+      "customer-release-readiness", "release-package"]) {
+      assert.equal(jobs[name].if, formal);
+      assert.ok(!transitiveNeeds(name).has("release-rehearsal"));
+    }
+    const rehearsal = jobs["release-rehearsal"];
+    assert.equal(rehearsal.if, "${{ github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'rehearsal' }}");
+    assert.deepEqual(rehearsal.permissions, { contents: "read" });
+    assert.equal(rehearsal["runs-on"], "ubuntu-24.04");
+    assert.doesNotMatch(JSON.stringify(rehearsal), /secrets\.|login-action|packages|customer-amd64-native-evidence|imagetools|inputs\.release_tag|vars\.|continue-on-error/);
+    const compose = parse(readFileSync(path.join(REPO_ROOT, "deploy/compose/docker-compose.release-rehearsal.yml"), "utf8"));
+    assert.deepEqual(compose.services.registry.ports, ["127.0.0.1::5000"]);
+    assert.ok(rehearsal.steps.some(s => s.if?.startsWith("always()") && s.run?.includes("down -v --remove-orphans")));
+    assert.match(nativeCommands("release-rehearsal"), /build-native-candidate\.sh rehearsal/);
+    assert.match(nativeCommands("customer-amd64-native"), /build-native-candidate\.sh candidate/);
+    const shared = job => jobs[job].steps.filter(s => /gate-native-candidate|verify-candidate-runtime/.test(s.run));
+    assert.equal(shared("release-rehearsal").length, 2);
+    assert.deepEqual(shared("release-rehearsal"), shared("customer-amd64-native"));
+  });
+
+  it("refuses external endpoints before invoking Docker", () => {
+    for (const REGISTRY of ["ghcr.io", "localhost:5000", "127.0.0.1:5000.evil", "127.0.0.1:5000/a", ""]) {
+      const r = spawnSync("bash", ["scripts/gates/build-native-candidate.sh", "rehearsal"],
+        { cwd: REPO_ROOT, env: { REGISTRY, PATH: "/usr/bin:/bin" } });
+      assert.equal(r.status, 2);
+    }
+  });
+
+  it("binds the formal performance stack using upstream outputs and the same check as rehearsal", () => {
+    const step = name => jobs[name].steps.find(s => s.run === "node scripts/gates/bind-candidate-image.mjs");
+    const mip = "mcp-inquiry-performance-release";
+    for (const [key, field] of Object.entries({ IMAGE_REPOSITORY: "repository", IMAGE_REF: "ref", DIGEST: "digest" })) {
+      assert.equal(step(mip).env[key], "${{ needs.customer-amd64-native.outputs.image_" + field + " }}");
+      assert.equal(step("release-rehearsal").env[key], "${{ steps.build-push.outputs." + field + " }}");
+    }
+    assert.match(stepsText(mip), /MIP_CANDIDATE_CONFIG_ID/);
+    assert.doesNotMatch(stepsText(mip), /c\.imageRepository|docker pull/);
+  });
+
+  const config = "sha256:" + "d".repeat(64);
+  const repo = "127.0.0.1:34567/rehearsal/project-lucy";
+  const ref = repo + "@" + DIGEST;
+  const env = { IMAGE_REF: ref, IMAGE_REPOSITORY: repo, DIGEST, GITHUB_SHA: "e".repeat(40), KTX_VERSION: "0.16.0" };
+  const candidate = { gitSha: env.GITHUB_SHA, imageDigest: DIGEST, platform: "linux/amd64", ktxVersion: env.KTX_VERSION };
+  const image = { Id: config, RepoDigests: [ref], Os: "linux", Architecture: "amd64" };
+
+  it("tags only the inspected ID, even when pull writes output", () => {
+    const calls = [];
+    const digest = bindCandidate(env, candidate, config, args => {
+      calls.push(args);
+      return args[0] === "image" ? JSON.stringify([image]) : "untrusted pull output";
+    });
+    assert.equal(digest, DIGEST);
+    assert.deepEqual(calls, [["pull", "--quiet", "--platform", "linux/amd64", ref],
+      ["image", "inspect", ref], ["tag", config, "project-lucy:demo"]]);
+  });
+
+  it("rejects malformed repository, tag, digest, revision, platform and version before pull", () => {
+    let calls = 0;
+    for (const bad of [{ IMAGE_REPOSITORY: "" }, { IMAGE_REPOSITORY: "other/repo" },
+      { IMAGE_REF: repo + ":latest" }, { DIGEST: config }, { GITHUB_SHA: "" }, { KTX_VERSION: "bad" }]) {
+      assert.throws(() => bindCandidate({ ...env, ...bad }, candidate, config, () => calls++));
+    }
+    for (const bad of [{ gitSha: "a".repeat(40) }, { imageDigest: config }, { platform: "linux/arm64" }]) {
+      assert.throws(() => bindCandidate(env, { ...candidate, ...bad }, config, () => calls++));
+    }
+    assert.equal(calls, 0);
+  });
+
+  it("never retags an unrelated config, platform or repository", () => {
+    for (const bad of [{ Id: DIGEST }, { RepoDigests: [] }, { Architecture: "arm64" }]) {
+      const calls = [];
+      assert.throws(() => bindCandidate(env, candidate, config, args => {
+        calls.push(args[0]);
+        return JSON.stringify([{ ...image, ...bad }]);
+      }), /mismatch|differs/);
+      assert.deepEqual(calls, ["pull", "image"]);
+    }
+  });
+
+  it("distinguishes unavailable, missing, offline, busy and idle protected runners across pages", () => {
+    assert.deepEqual(labels, jobs["real-e2e"]["runs-on"]);
+    const runner = { id: 1, labels: labels.map(name => ({ name: name.toUpperCase() })), busy: false, status: "online" };
+    const page = (...runners) => ({ runners, total_count: runners.length });
+    assert.equal(runnerState([]), "UNKNOWN");
+    assert.equal(runnerState([{ total_count: 1, runners: [] }]), "UNKNOWN");
+    assert.equal(runnerState([page()]), "MISSING");
+    assert.equal(runnerState([page({ ...runner, labels: runner.labels.slice(1) })]), "MISSING");
+    assert.equal(runnerState([page({ ...runner, status: "offline" })]), "OFFLINE");
+    assert.equal(runnerState([page({ ...runner, busy: true })]), "BUSY");
+    assert.equal(runnerState([{ total_count: 2, runners: [{ ...runner, id: 2, busy: true }] },
+      { total_count: 2, runners: [runner] }]), "IDLE");
   });
 });

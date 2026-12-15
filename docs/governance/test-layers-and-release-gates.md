@@ -30,6 +30,8 @@ Lucy 的测试分三层，不能互相替代：
 
 REQ-0274 工程检查在安装根目录与 webui 锁定依赖后执行。日常和发布分别运行 `cd webui && npm test -- --shard=1/2` 与 `cd webui && npm test -- --shard=2/2`，保留 pretest 和单 worker。仓库根目录用 `node scripts/gates/vitest-shard-plan.mjs --check --shards 2` 检查 Vitest 实际配置下的文件并集。运行 `npm run test:ci-workflow-contracts`、`npm run test:root-contracts` 校验依赖与故障路径。
 
+操作人发布前执行 `node scripts/gates/release-preflight.mjs` 只读核对 Runner 及性能基线指针。分支手动 `rehearsal` 仅使用回环 Registry。预演与正式候选共用 `bash scripts/gates/build-native-candidate.sh <rehearsal|candidate>` 和 `bash scripts/gates/gate-native-candidate.sh`。预演与正式性能任务共用 `node scripts/gates/bind-candidate-image.mjs` 核对构建输出、身份文件、拉取结果和配置 ID。契约测试沿用 `npm run test:ci-workflow-contracts`。
+
 候选任务在已有镜像门禁后执行 `node scripts/gates/verify-candidate-runtime.mjs --image-ref "$IMAGE_REF" --lucy-version "$LUCY_VERSION" --ktx-version "$KTX_VERSION"`。输入仅限该任务已经在本机验证的摘要引用。探针将临时卷随独立 Compose 项目销毁。失败时执行 `node scripts/gates/summarize-candidate-blockers.mjs --image-ref "$IMAGE_REF"`。摘要仅用于诊断，放行仍依据门禁退出码及证据。
 
 分区明细续轮工具工程检查入口：`node --test scripts/uat/hezhou-042/engineering.test.mjs scripts/uat/hezhou-042/local-structure.test.mjs scripts/uat/hezhou-042/materialize-local.test.mjs scripts/uat/hezhou-042/fixed-views.test.mjs scripts/uat/hezhou-042/materialize-native.test.mjs scripts/uat/hezhou-042/materialize-text.test.mjs`。六文件均为 deterministic 并登记 workflow-contracts，不访问 Docker／网络；实际物化是单独的受控 Compose 执行。101 项工具测试、15 来源数据资格及四视图物理证明不代替新镜像 MCP UAT，见[续轮交接](../reviews/2026-12-12-h42-optimization-round2.md)。
@@ -348,6 +350,7 @@ Recommended CI jobs:
 | spec-and-webui（日常与发布） | 聚合分片结果（非 success 即失败）+ `npm run lint:spec-suite`、`npm run lint:url-driven-input`、`cd webui && npm run build`。P1-61／62／63 的运行时 Vitest 仍由 WebUI 测试运行，entrypoint PID 及 drain 顺序由本机 `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs` 验证 |
 | security-baseline | `npm run security:baseline` |
 | docker-smoke | 与 Vitest 分片并行，`npm run smoke:p0:docker -- --skip-webui-suite`（含 delivery-isolation 双镜像 denylist） |
+| release-rehearsal（release 手动预演） | build-native-candidate.sh rehearsal → gate-native-candidate.sh → verify-candidate-runtime.mjs → bind-candidate-image.mjs。正式性能任务复用最后一步。release-preflight.mjs 仅发布前本机执行 |
 | candidate-runtime（release／customer-amd64-native） | `node scripts/gates/verify-candidate-runtime.mjs --image-ref <repository@sha256:…> --lucy-version <产品版本> --ktx-version <KTX版本>` + `deploy/compose/docker-compose.candidate-amd64-probe.yml`（`--no-build`、唯一 `-p`、隔离卷、回环动态端口）；失败摘要 `node scripts/gates/summarize-candidate-blockers.mjs` |
 | delivery-isolation | `npm run smoke:p0:delivery-isolation`（Lucy 硬门禁；亦由 `smoke:p0` 调用） |
 | headless-config | `npm run smoke:p0:headless-config` |

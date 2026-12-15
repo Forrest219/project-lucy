@@ -23,11 +23,17 @@ Manual inputs (`lucy-release.yml`):
 
 | Input | Default | Purpose |
 |---|---|---|
-| `mode` | `diagnostics` | `diagnostics`（只读诊断，安全默认）/ `ktx-compat`（仅兼容验证）/ `customer-candidate`（进入有写权限的候选链） |
+| `mode` | `diagnostics` | `diagnostics`（只读诊断，安全默认）/ `ktx-compat`（仅兼容验证）/ `rehearsal`（回环 Registry 预演）/ `customer-candidate`（进入有写权限的候选链） |
 | `ktx_version` | `0.16.0` | Candidate bundled `@kaelio/ktx` version |
 | `release_tag` | empty | Optional image/release tag for manual release package |
 
 `release_tag` 经环境变量传入脚本，不直接插进 shell。
+
+### REQ-0274 隔离预演
+
+在已包含预演定义的分支手动选 `mode=rehearsal`。只允许 GitHub hosted amd64，只有 contents 读权限，Registry 绑定 127.0.0.1 随机端口，项目名包含 run ID 和 attempt。复用候选构建、同摘要门禁、运行时探针和性能任务取镜逻辑，存档为 `rehearsal-evidence`。任务结束销毁专用 Registry 和临时卷。预演证据不得用于正式发布。
+
+仅推送 v* tag 或在分支手动选 `customer-candidate` 才进入正式链。手动选 tag 不能触发发布。正式性能任务以构建输出仓库、摘要和引用交叉核对身份文件及镜像配置 ID，拉取后只设置本地 Compose 别名，禁止重新构建。使用受限 Registry 时须另核实 hosted 性能任务有拉取权限。预演不覆盖正式镜像仓库鉴权。
 
 ## 2. Required Gates
 
@@ -50,6 +56,7 @@ Manual inputs (`lucy-release.yml`):
 | `event-loop-gate` | daily | `npm run gate:event-loop`（SC-13/SC-14 客户规模事件循环回归门禁）；纳入 `ci-required` |
 | `webui-pr-smoke` | daily | Playwright Chromium `@pr-smoke`（含零 `pageerror` 与兜底错误页巡检）；纳入 `ci-required` |
 | `ci-required` | daily | 聚合本 workflow 全部日常 job 的 `needs.*.result`；`if: always()`；**不解析测试总数**；任一依赖不是 `success` 即失败。**尚未**纳入分支保护 |
+| `release-rehearsal` | release | 仅分支手动 rehearsal，原生镜像、同摘要探针与性能取镜校验。跳过正式候选、真实 E2E、正式性能、发布判定和晋级 |
 | `customer-amd64-native` | release | tag/manual `mode=customer-candidate`；原生 amd64 **单架构**构建候选镜像（`candidate-amd64-…` tag），G1/G2/G3/G4/G4b/G8 结果按候选 digest 记录；随后用 `verify-candidate-runtime.mjs` 对 **本次** `repository@sha256` 做无构建 compose 探针（镜像 ID／版本／架构／健康／MCP／KTX），禁止回退 tag 或本机重建；失败时 `summarize-candidate-blockers.mjs` 写入 job summary |
 | `real-e2e` | release | tag/manual `mode=customer-candidate`；`[self-hosted, lucy-protected]` runner：同一 digest 部署到隔离单副本 K8s，执行 security / 浏览器 / 真实客户端并签名归档；无该 runner 即不可调度（BLOCKED，不退化为 headless） |
 | `customer-release-readiness` | release | **Required check**：显式依赖 `spec-and-webui` 成功，并独立复验证据与签名归档；`npm run gate:customer-release`。打包仍受本 job 约束 |
@@ -80,6 +87,8 @@ Add `demo-db-smoke` and `postgres-demo-db-smoke` after they pass on a pull reque
 Hosted runners do not satisfy `real-e2e`. That job stays on `[self-hosted, lucy-protected, linux, amd64]` and stays unschedulable until that runner exists. Do not replace it with a headless smoke to make a tag green.
 
 ### Protected runner precheck (read-only, before a tag / customer-candidate run)
+
+发布前在目标 checkout 执行 `node scripts/gates/release-preflight.mjs`。通过本机 gh 只读查询全部分页，不向 Actions 添加管理凭据。缺失、离线、忙碌、未知或性能 LATEST.json 缺失均返回非零。忙碌可待空闲复查。文件存在仍须独立确认基线已接受或 D22 豁免有效。预检仅供操作人判断，不能取代正式门禁。
 
 发布前由操作人只读核对受保护 runner。可用 `gh api --paginate repos/{owner}/{repo}/actions/runners --jq ' .runners[] | [.status,.busy,[.labels[].name]] '` 辅助检查。查询被拒或结果为空时还须核实组织授权，未确认前按阻塞处理，不扩大工作流权限。
 

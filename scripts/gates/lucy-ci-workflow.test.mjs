@@ -396,7 +396,7 @@ describe("release workflow (lucy-release.yml)", () => {
     const mode = on.workflow_dispatch.inputs.mode;
     assert.ok(mode, "the manual entry must ask for a mode");
     assert.equal(mode.default, "diagnostics");
-    assert.deepEqual([...mode.options].sort(), ["customer-candidate", "diagnostics", "ktx-compat"]);
+    assert.deepEqual([...mode.options].sort(), ["customer-candidate", "diagnostics", "ktx-compat", "rehearsal"]);
   });
 
   it("keeps packages:write only on the candidate image job and the promote job", () => {

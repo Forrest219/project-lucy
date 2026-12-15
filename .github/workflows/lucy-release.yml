@@ -25,13 +25,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "diagnostics (read-only, default) | ktx-compat (compatibility only) | customer-candidate (builds and promotes a candidate)"
+        description: "diagnostics (read-only, default) | ktx-compat (compatibility only) | rehearsal (loopback registry only) | customer-candidate (builds and promotes a candidate)"
         required: true
         default: "diagnostics"
         type: choice
         options:
           - diagnostics
           - ktx-compat
+          - rehearsal
           - customer-candidate
       ktx_version:
         description: "Bundled @kaelio/ktx npm version to validate"
@@ -385,6 +386,98 @@ jobs:
       - run: npm ci
       - run: npm run compat:ktx-upgrade -- --baseline 0.16.0 --candidate "$KTX_VERSION"
 
+  release-rehearsal:
+    if: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'rehearsal' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 90
+    env:
+      REGISTRY_PROJECT: lucy-rehearsal-${{ github.run_id }}-${{ github.run_attempt }}
+      REGISTRY_FILE: deploy/compose/docker-compose.release-rehearsal.yml
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Resolve versions
+        id: v
+        run: |
+          set -euo pipefail
+          LUCY_VERSION="$(tr -d '[:space:]' < VERSION)"
+          npm run lint:version
+          echo "lucy=${LUCY_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "date=$(date +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Start ephemeral loopback registry
+        id: registry
+        run: |
+          set -euo pipefail
+          docker compose -p "$REGISTRY_PROJECT" -f "$REGISTRY_FILE" up -d registry
+          address="$(docker compose -p "$REGISTRY_PROJECT" -f "$REGISTRY_FILE" port registry 5000)"
+          [[ "$address" =~ ^127\.0\.0\.1:[0-9]{1,5}$ ]]
+          curl --noproxy '*' --retry 10 --retry-connrefused --retry-delay 1 -fsS "http://$address/v2/"
+          echo "address=$address" >> "$GITHUB_OUTPUT"
+      - name: Build and push only to this runner
+        id: build-push
+        env:
+          REGISTRY: ${{ steps.registry.outputs.address }}
+          LUCY_VERSION: ${{ steps.v.outputs.lucy }}
+        run: bash scripts/gates/build-native-candidate.sh rehearsal
+      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest
+        env:
+          IMAGE_REPOSITORY: ${{ steps.build-push.outputs.repository }}
+          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
+          DIGEST: ${{ steps.build-push.outputs.digest }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+          LUCY_VERSION: ${{ steps.v.outputs.lucy }}
+        run: |
+          bash scripts/gates/gate-native-candidate.sh
+      - name: Candidate runtime probe (digest only, no rebuild)
+        # REQ-0274 / C2: exercise the pushed repository@sha256 with no-build compose.
+        # Never fall back to a tag or a local source rebuild (missing vite / wrong identity).
+        env:
+          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
+          DIGEST: ${{ steps.build-push.outputs.digest }}
+          LUCY_VERSION: ${{ steps.v.outputs.lucy }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+        run: |
+          set -euo pipefail
+          test "${IMAGE_REF##*@}" = "${DIGEST}"
+          rc=0
+          node scripts/gates/verify-candidate-runtime.mjs \
+            --image-ref "${IMAGE_REF}" \
+            --lucy-version "${LUCY_VERSION}" \
+            --ktx-version "${KTX_VERSION}" || rc=$?
+          node scripts/gates/record-gate-result.mjs \
+            --results-dir release/results \
+            --name candidate-runtime \
+            --exit-code "${rc}" \
+            --image-digest "${DIGEST}" >/dev/null
+          exit "${rc}"
+      - name: Verify the exact candidate for the performance stack
+        env:
+          IMAGE_REPOSITORY: ${{ steps.build-push.outputs.repository }}
+          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
+          DIGEST: ${{ steps.build-push.outputs.digest }}
+        run: node scripts/gates/bind-candidate-image.mjs
+      - name: Remove rehearsal registry and temporary data
+        if: always() && steps.registry.outcome != 'skipped'
+        run: docker compose -p "$REGISTRY_PROJECT" -f "$REGISTRY_FILE" down -v --remove-orphans
+      - name: Summarize candidate blockers
+        if: failure()
+        env:
+          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
+        run: node scripts/gates/summarize-candidate-blockers.mjs --image-ref "${IMAGE_REF}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: rehearsal-evidence
+          path: release/
+
   customer-amd64-native:
     # Builds the customer CANDIDATE once, natively on amd64, and runs the full runtime gates against that exact
     # digest. The candidate goes to the (restricted) registry under a `candidate-` tag only: the customer release tag
@@ -397,7 +490,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'customer-candidate') }}
     timeout-minutes: 120
     outputs:
       image_digest: ${{ steps.build-push.outputs.digest }}
@@ -438,87 +531,17 @@ jobs:
           # GHCR package names are lowercase. github.repository_owner keeps the account's case.
           IMAGE_NAMESPACE="$(printf '%s' "${IMAGE_NAMESPACE}" | tr '[:upper:]' '[:lower:]')"
           REPOSITORY="${REGISTRY}/${IMAGE_NAMESPACE}/project-lucy"
-          IMAGE="${REPOSITORY}:${TAG}"
-          # Native amd64 runner: plain docker build. No buildx builder is created and no QEMU/binfmt is involved.
-          docker build \
-            --platform linux/amd64 \
-            --build-arg "KTX_VERSION=${KTX_VERSION}" \
-            --build-arg "LUCY_VERSION=${LUCY_VERSION}" \
-            --build-arg "LUCY_GIT_SHA=${GITHUB_SHA}" \
-            --build-arg "LUCY_GIT_DIRTY=0" \
-            --build-arg "TARGETPLATFORM=linux/amd64" \
-            --build-arg "TARGETARCH=amd64" \
-            --tag "${IMAGE}" \
-            .
-          docker push "${IMAGE}"
-          # Resolve pushed digest via RepoDigests (layers already local; pull is instant)
-          DIGEST="$(docker pull "${IMAGE}" --quiet >/dev/null && docker image inspect "${IMAGE}" --format '{{index .RepoDigests 0}}' | sed 's/.*@//')"
-          {
-            echo "image=${IMAGE}"
-            echo "tag=${TAG}"
-            echo "repository=${REPOSITORY}"
-            echo "digest=${DIGEST}"
-            echo "ref=${REPOSITORY}@${DIGEST}"
-          } >> "$GITHUB_OUTPUT"
-          mkdir -p release/results
-          {
-            echo "git_sha=${GITHUB_SHA}"
-            echo "image=${IMAGE}"
-            echo "manifest_digest=${DIGEST}"
-            echo "lucy_version=${LUCY_VERSION}"
-            echo "ktx_version=${KTX_VERSION}"
-            echo "platforms=linux/amd64"
-            echo "build_host=native-amd64-gha"
-          } > release/image-identity.txt
-          node scripts/gates/write-candidate-identity.mjs --image-digest "${DIGEST}" --ktx-version "${KTX_VERSION}" --out release/candidate-identity.json
+          export REPOSITORY TAG
+          bash scripts/gates/build-native-candidate.sh candidate
       - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest
         env:
+          IMAGE_REPOSITORY: ${{ steps.build-push.outputs.repository }}
           IMAGE_REF: ${{ steps.build-push.outputs.ref }}
           DIGEST: ${{ steps.build-push.outputs.digest }}
           KTX_VERSION: ${{ env.KTX_VERSION }}
           LUCY_VERSION: ${{ steps.v.outputs.lucy }}
         run: |
-          set -uo pipefail
-          overall=0
-          # Each gate's status comes from its own exit code and is recorded against the candidate digest.
-          gate() {
-            local name="$1"; shift
-            set +e; "$@"; local rc=$?; set -e
-            node scripts/gates/record-gate-result.mjs --results-dir release/results --name "${name}" --exit-code "${rc}" --image-digest "${DIGEST}" >/dev/null
-            [ "${rc}" -eq 0 ] || overall=1
-          }
-          set -e
-          # The gates below run their check through `bash -c` with a single-quoted inner
-          # script. The single quotes are deliberate: the OUTER shell must not expand
-          # IMAGE_REF / KTX_VERSION / LUCY_VERSION / GITHUB_SHA, the INNER bash expands them
-          # from the step environment. ShellCheck cannot see that intent through the `gate`
-          # wrapper, and actionlint always prepends a `set -eo pipefail` line to the script
-          # it hands to ShellCheck, so the directive cannot be file-scoped: it has to sit
-          # directly above each affected command.
-          # G1: metadata arch
-          # shellcheck disable=SC2016
-          gate g1-metadata-arch bash -c 'test "$(docker image inspect "${IMAGE_REF}" --format "{{.Os}}/{{.Architecture}}")" = "linux/amd64"'
-          # G2: ELF arch of node + tini (metadata alone is not proof)
-          gate g2-elf-arch bash scripts/release/assert-image-elf-arch.sh "${IMAGE_REF}" amd64
-          # G3: runtime smoke
-          gate g3-runtime-smoke docker run --rm --network=none --platform linux/amd64 --entrypoint /bin/sh "${IMAGE_REF}" -c "echo ok"
-          # G4: ktx CLI version (requires native amd64; segfaults under qemu-user)
-          # shellcheck disable=SC2016
-          gate g4-ktx-version bash -c 'docker run --rm --network=none --platform linux/amd64 --entrypoint ktx "${IMAGE_REF}" --version > release/ktx-version.txt && grep -q "${KTX_VERSION}" release/ktx-version.txt'
-          # G4b: baked Python runtime for offline customers
-          gate g4b-python-runtime docker run --rm --network=none --platform linux/amd64 --entrypoint /bin/sh "${IMAGE_REF}" -c \
-            "test -x /home/lucy/.ktx/runtime/${KTX_VERSION}/.venv/bin/python && /home/lucy/.ktx/runtime/${KTX_VERSION}/.venv/bin/python --version"
-          # LUCY_VERSION baked correctly
-          # shellcheck disable=SC2016
-          gate lucy-version-baked bash -c 'test "$(docker run --rm --network=none --platform linux/amd64 --entrypoint printenv "${IMAGE_REF}" LUCY_VERSION)" = "${LUCY_VERSION}"'
-          # shellcheck disable=SC2016
-          gate lucy-build-revision bash -c 'test "$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d "[:space:]")" = "${GITHUB_SHA}"'
-          # shellcheck disable=SC2016
-          gate lucy-build-revision-not-env bash -c 'test -z "$(docker run --rm --network=none --platform linux/amd64 --entrypoint printenv "${IMAGE_REF}" LUCY_GIT_SHA 2>/dev/null || true)"'
-          # G8: K8s contract gate
-          gate g8-k8s-contract bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
-          docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt
-          exit "${overall}"
+          bash scripts/gates/gate-native-candidate.sh
       - name: Candidate runtime probe (digest only, no rebuild)
         # REQ-0274 / C2: exercise the pushed repository@sha256 with no-build compose.
         # Never fall back to a tag or a local source rebuild (missing vite / wrong identity).
@@ -564,7 +587,7 @@ jobs:
       - k8s-static
       - k8s-upgrade-gate
     timeout-minutes: 240
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'customer-candidate') }}
     outputs:
       run_id: ${{ steps.ids.outputs.run_id }}
     env:
@@ -737,6 +760,7 @@ jobs:
     # BLOCKED — releaseReady stays false unless a D22 waiver covers the candidate.
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'customer-candidate') }}
     needs:
       - customer-amd64-native
     steps:
@@ -756,20 +780,23 @@ jobs:
         with:
           name: customer-amd64-native-evidence
           path: release/
-      - name: Resolve the candidate digest and pull the exact candidate image
-        id: candidate
+      - name: Verify the exact candidate for the performance stack
+        env:
+          IMAGE_REPOSITORY: ${{ needs.customer-amd64-native.outputs.image_repository }}
+          IMAGE_REF: ${{ needs.customer-amd64-native.outputs.image_ref }}
+          DIGEST: ${{ needs.customer-amd64-native.outputs.image_digest }}
+        run: node scripts/gates/bind-candidate-image.mjs
+      - name: Seed isolated stack (full fixtures, scale gates, R0 self-check)
         run: |
           set -euo pipefail
-          DIGEST="$(node -e 'const c=JSON.parse(require("fs").readFileSync("release/candidate-identity.json","utf8"));process.stdout.write(c.imageDigest))')"
-          REPO="$(node -e 'const c=JSON.parse(require("fs").readFileSync("release/candidate-identity.json","utf8"));process.stdout.write(c.imageRepository||c.repository||""))')"
-          IMAGE="$(docker pull "${REPO}@${DIGEST}" --quiet && docker image inspect "${REPO}@${DIGEST}" --format '{{.Id}}')"
-          docker tag "${IMAGE}" project-lucy:demo
-          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
-      - name: Seed isolated stack (full fixtures, scale gates, R0 self-check)
-        run: node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger release --skip-runner
+          export MIP_CANDIDATE_CONFIG_ID
+          MIP_CANDIDATE_CONFIG_ID="$(cat release/image-config-id.txt)"
+          test -n "$MIP_CANDIDATE_CONFIG_ID"
+          node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger release --skip-runner
+          test "$(docker inspect --format '{{.Image}}' lucy-mip-uat-lucy-1)" = "$MIP_CANDIDATE_CONFIG_ID"
       - name: Run and archive the candidate-bound formal matrix
         env:
-          DIGEST: ${{ steps.candidate.outputs.digest }}
+          DIGEST: ${{ needs.customer-amd64-native.outputs.image_digest }}
           LUCY_MCP_URL: http://127.0.0.1:57981/mcp
           MIP_SCALE_PROFILE_SATISFIED: "1"
           MIP_HOST_CONCURRENCY: ${{ vars.LUCY_MIP_HOST_CONCURRENCY }}
@@ -821,7 +848,7 @@ jobs:
       - k8s-upgrade-gate
       - headless-config
       - business-eval-catalog
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'customer-candidate') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -879,7 +906,7 @@ jobs:
       - postgres-demo-db-smoke
       - business-eval-catalog
       - ktx-diff-audit
-    if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'customer-candidate') }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/') && inputs.mode == 'customer-candidate') }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

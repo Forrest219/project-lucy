@@ -73,6 +73,16 @@ export function collectVersionGovernanceErrors() {
   const releaseArtifacts = read("scripts/release/release-artifacts.mjs");
   const releaseWorkflow = read(".github/workflows/lucy-release.yml");
 
+  const nativeBuild = read("scripts/gates/build-native-candidate.sh");
+  const jobs = YAML.parse(releaseWorkflow).jobs;
+  for (const [job, mode] of [["customer-amd64-native", "candidate"], ["release-rehearsal", "rehearsal"]]) {
+    const build = jobs[job]?.steps.find(step => step.id === "build-push");
+    if (!build?.run?.split("\n").some(line => line.trim() === "bash scripts/gates/build-native-candidate.sh " + mode) ||
+        build.env?.LUCY_VERSION !== "${{ steps.v.outputs.lucy }}") {
+      errors.push(job + " must invoke the native build with the resolved Lucy version");
+    }
+  }
+
   const projections = [
     ["package.json version", rootPackage.version],
     ["package-lock.json version", rootLock.version],
@@ -99,13 +109,13 @@ export function collectVersionGovernanceErrors() {
   if (!/SOURCE_BUNDLE_ENTRIES\s*=\s*\[[\s\S]*?"VERSION"/.test(releaseArtifacts)) {
     errors.push("release source bundle does not include repo-root VERSION");
   }
-  if (!releaseWorkflow.includes('--build-arg "LUCY_VERSION=${LUCY_VERSION}"')) {
+  if (!nativeBuild.includes('--build-arg "LUCY_VERSION=${LUCY_VERSION}"')) {
     errors.push("release workflow does not pass LUCY_VERSION into Docker build");
   }
   if (!releaseWorkflow.includes('printenv "${IMAGE_REF}" LUCY_VERSION')) {
     errors.push("release workflow does not verify final image LUCY_VERSION");
   }
-  if (!releaseWorkflow.includes('--build-arg "LUCY_GIT_SHA=${GITHUB_SHA}"')) {
+  if (!nativeBuild.includes('--build-arg "LUCY_GIT_SHA=${GITHUB_SHA}"')) {
     errors.push("release workflow does not pass GITHUB_SHA into the image build revision");
   }
   if (!dockerfile.includes("node scripts/release/lucy-build-revision.mjs")) {

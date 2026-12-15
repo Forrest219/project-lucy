@@ -16,7 +16,7 @@
  * 覆盖：MIP_STACK_PROJECT／MIP_STACK_WEBUI_PORT／MIP_STACK_PROXY_PORT／MIP_STACK_MYSQL_PORT、
  *       UAT_MCP_PERF_TOKEN_FILE（隔离栈 Token 文件，默认 <repo>/../.lucy-secrets/mcp-perf-tokens-uat.json）
  */
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -201,6 +201,10 @@ async function seed(options) {
     startStack(stack, console.log);
   } else {
     console.log("[mip-uat] 隔离栈已在运行，复用");
+  }
+  if (process.env.MIP_CANDIDATE_CONFIG_ID) {
+    const actual = execFileSync("docker", ["inspect", "--format", "{{.Image}}", lucy], { encoding: "utf8" }).trim();
+    if (actual !== process.env.MIP_CANDIDATE_CONFIG_ID) throw new Error("MIP stack image differs from candidate");
   }
   await waitHealthy(stack, { log: console.log });
 
