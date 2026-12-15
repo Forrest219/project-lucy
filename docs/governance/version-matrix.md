@@ -13,7 +13,7 @@
 | Component | Current Baseline | Evidence |
 |---|---|---|
 | **Lucy product version** | **`0.42.2`** | repo-root `VERSION`, `Chart.yaml` `appVersion`, `/api/health.data.lucyVersion`, WebUI 版本信息页 |
-| Lucy source | product line branch `lucy-v0.42`; patch `v0.42.2` on top of `v0.42.1`/`v0.42.0`; prior tagged release `v0.41.1` | see `docs/releases/README.md` / `docs/releases/v0.42.2.json` for the formal tag ledger |
+| Lucy source | Daily integration on `main`. Maintenance on `release/0.42` from `v0.42.3`. | [Release ledger](../releases/README.md) |
 | Lucy package | `project-lucy-eval@0.42.2` | `package.json` (aligned with product version) |
 | WebUI package | `webui@1.0.0` | `webui/package.json` (npm package only; not customer-facing) |
 | Bundled KTX npm package | `@kaelio/ktx@0.16.0` | `Dockerfile`, `docker-compose.yml`, `npm run smoke:p0:docker` |
@@ -30,7 +30,7 @@
 
 ## 1.1 Product line and deployment artifacts are numbered separately
 
-The Lucy product version follows the product line. Branch `lucy-v0.42` is product version `0.42.2` (patch on top of `v0.42.1`/`v0.42.0`). Tags `v0.42.0` and `v0.42.1` freeze their product versions on `main`; `v0.42.2` is the current patch release. Everyday commits do **not** auto-bump it. Shipping a customer package, changing the Helm chart, or upgrading bundled KTX does **not** by itself mint the next product version, and a product-version change does **not** by itself mint a new chart package, image digest, or delivery-package revision. Hotfixes for `0.42.x` branch from the current patch tag; the `v0.42.0` / `lucy-v0.42` line accepts hotfix only.
+The branch-local `VERSION` determines product identity. Only dedicated version changes update its projections. Chart, bundled KTX, image and delivery revisions remain independent. Use a maintenance PR for fixes to 0.42.x.
 
 `Chart.appVersion`, `lucy.version`, `LUCY_VERSION`, and the product segment of a customer image tag are projections of `VERSION`. They name which product is inside a package. They are not the package's own version.
 
@@ -39,12 +39,12 @@ The Lucy product version follows the product line. Branch `lucy-v0.42` is produc
 | Lucy product version (`VERSION`) | The product line changes | `0.42.2` |
 | Helm Chart package (`Chart.version`) | The install package's behavior changes | `0.2.10` (livez/readyz probes). Product version is `0.42.2` on this branch |
 | Bundled KTX | The bundled runtime is upgraded | `0.16.0` |
-| Customer image tag / delivery-package revision | A real build or handoff exists | Latest tagged line has `20261211-r1` (`customer-amd64-0.41.0-20261211-7ac49f8a`, `productionReady=false`). None yet for `0.42.2`. Form: `customer-amd64-<LUCY_VERSION>-<YYYYMMDD>-<gitSha>` |
+| Customer image tag / delivery-package revision | A real build or handoff exists | [0.42.3 integration package](../releases/v0.42.3.json) `20261215-r5`, `productionReady=false`. |
 | Docs-only or demo rebuild | No product bump and no chart bump | `npm run demo:upgrade` |
 
 ### 1.1.1 Active product lines use numeric ordering
 
-**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
+**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.42.3 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
 
 Two consequences:
 

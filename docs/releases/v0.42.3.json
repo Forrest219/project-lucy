@@ -1,0 +1,548 @@
+{
+  "productVersion": "0.42.3",
+  "releaseTag": "v0.42.3",
+  "commit": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+  "releasedAt": "2026-12-15",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261215-r5.tar.gz",
+    "bytes": 495957780,
+    "sha256": "476cc8b48c757ad36130ce0b2f066da462852eb6d10930944eb10db597715a33",
+    "builtFromCommit": "38aa26cfac6fa8903748f9bc951a0fb88fbe5801",
+    "builtFromDiffersFromReleaseCommit": true,
+    "builtFromDiffNote": "Approved r5 delivery-only commit. Four instance sample version fixes and two packaging tools. Product, image and Chart unchanged.",
+    "imageCommit": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+    "image": {
+      "configId": "sha256:7c561a18f865c61200874d43b4dbb2744551cc79d64eba77c16d8cb61aebc1ce",
+      "deliveryMode": "offline",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:b2094379e0eccdc996657772f93a59af4e8a2e8aa2a5e710043553a1e7ed1928",
+      "registryManifestDigest": null,
+      "repository": "project-lucy",
+      "tag": "customer-amd64-0.42.3-20261215-cdca3651",
+      "tarSha256": "4066304874fa35a73f54f210ae771efd4c4e011440ff9ddc60ec0a70b61c47b0"
+    },
+    "revision": "20261215-r5",
+    "helm": {
+      "name": "lucy-helm-v261215-r5.tgz",
+      "bytes": 37557,
+      "sha256": "6734e4ae0fdde7e973a9e5cca194f3d89fbad2b926b661c72306da5a2153f43f"
+    },
+    "productionReady": false,
+    "latest": false,
+    "releases": [
+      {
+        "tag": "lucy-k8s-integration-20261215-r5",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261215-r5",
+        "publishedAt": "2026-12-15T11:23:31Z",
+        "id": 483098588,
+        "latest": false
+      },
+      {
+        "tag": "20261215-r5",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261215-r5",
+        "publishedAt": "2026-12-15T11:23:36Z",
+        "id": 483098584,
+        "latest": false
+      }
+    ]
+  },
+  "runs": [
+    {
+      "id": "49511206749",
+      "trigger": "push",
+      "ref": "refs/tags/v0.42.3",
+      "sha": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/49511206749",
+      "attempt": 1,
+      "status": "queued",
+      "conclusion": null,
+      "checkedAt": "2026-12-15T18:12:14+08:00",
+      "jobs": [
+        {
+          "completed_at": "2026-12-15T09:47:59Z",
+          "conclusion": "success",
+          "id": 152426113316,
+          "name": "release / k8s-static",
+          "started_at": "2026-12-15T09:46:11Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T09:50:07Z",
+          "conclusion": "success",
+          "id": 152426113759,
+          "name": "customer-amd64-native",
+          "started_at": "2026-12-15T09:46:11Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "failure",
+          "id": 152426113849,
+          "name": "release / spec-and-webui",
+          "started_at": "2026-12-15T09:46:11Z",
+          "status": "completed",
+          "step": [
+            "Run npm test"
+          ],
+          "detail": "npm test 失败，api.semantic-batch.test.ts:732 的 imports an untouched absent-overlay template as no_change 超出 5000 ms。10,515 通过、1 失败、5 跳过。相同提交本机单文件 26/26，目标用例 172 ms，不抵扣线上失败。"
+        },
+        {
+          "completed_at": "2026-12-15T10:00:05Z",
+          "conclusion": "success",
+          "id": 152426114067,
+          "name": "release / k8s-upgrade-gate",
+          "started_at": "2026-12-15T09:46:11Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T09:55:00Z",
+          "conclusion": "failure",
+          "id": 152428579622,
+          "name": "mcp-inquiry-performance-release",
+          "started_at": "2026-12-15T09:50:09Z",
+          "status": "completed",
+          "step": [
+            "Run and archive the candidate-bound formal matrix"
+          ],
+          "detail": "正式性能矩阵启动前 BLOCKED，要求真实宿主并发配额至少 50。种子和 R0 预检已通过。仓库变量列表未列出 LUCY_MIP_HOST_CONCURRENCY 与 LUCY_E2E_CLAUDE_MODEL。作业退出 2，未产出正式性能成绩。"
+        },
+        {
+          "completed_at": null,
+          "conclusion": null,
+          "id": 152434752494,
+          "name": "real-e2e",
+          "started_at": "2026-12-15T10:00:05Z",
+          "status": "queued"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441946133,
+          "name": "release / business-eval-catalog",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441946846,
+          "name": "release / headless-config",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441946872,
+          "name": "release / docker-smoke",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441946997,
+          "name": "release / ktx-diff-audit",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441947479,
+          "name": "release / postgres-demo-db-smoke",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441948300,
+          "name": "release / demo-db-smoke",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        },
+        {
+          "completed_at": "2026-12-15T10:11:24Z",
+          "conclusion": "skipped",
+          "id": 152441948714,
+          "name": "release / ktx-upgrade-compat",
+          "started_at": "2026-12-15T10:11:24Z",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "id": "49519971396",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/49519971396",
+      "trigger": "push",
+      "ref": "refs/heads/verify/customer-0423-r4",
+      "sha": "3d0592a98d1f9c5ac6c24e51e178e67292fced41",
+      "scope": "integration H3/H4",
+      "conclusion": "success"
+    },
+    {
+      "id": "49526080107",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/49526080107",
+      "trigger": "push",
+      "ref": "refs/heads/verify/customer-0423-r4",
+      "sha": "770a27ab81646b90ff853f47765ae5d16f12fc83",
+      "scope": "integration G7",
+      "conclusion": "success"
+    },
+    {
+      "id": "49528798594",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/49528798594",
+      "trigger": "push",
+      "ref": "refs/heads/verify/customer-0423-r4",
+      "sha": "6762bea5c5d9d6fc69b8d9ed4f133f65ef1fd473",
+      "scope": "integration public download",
+      "conclusion": "success"
+    }
+  ],
+  "gates": [
+    {
+      "name": "v042-hive-hezhou-regression",
+      "status": "notExecuted",
+      "reason": "正式独立联合门禁未执行。本机 P2 联合复验 FAIL，Hive G1 空列表覆盖无法建立基线。"
+    },
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "reason": "仅推送标签，未向 main 推送该提交。"
+    },
+    {
+      "name": "Required tag checks",
+      "status": "failed",
+      "reason": "spec-and-webui 与正式性能作业失败，汇总门禁未通过。工作流仍在等待 real-e2e。",
+      "run": "49511206749"
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "passed",
+      "run": "49511206749"
+    },
+    {
+      "name": "mcp-inquiry-performance-release",
+      "status": "failed",
+      "run": "49511206749",
+      "reason": "正式性能矩阵启动前 BLOCKED，要求真实宿主并发配额至少 50。种子和 R0 预检已通过。仓库变量列表未列出 LUCY_MIP_HOST_CONCURRENCY 与 LUCY_E2E_CLAUDE_MODEL。作业退出 2，未产出正式性能成绩。"
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "reason": "排队中，未取得通过回执。仓库可见 Runner 为 0，缺少 self-hosted / lucy-protected / linux / amd64。",
+      "observedStatus": "queued"
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "reason": "等待上游任务完成。",
+      "observedStatus": "pending"
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "reason": "等待上游任务完成。",
+      "observedStatus": "pending"
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "passed",
+      "run": "49526080107",
+      "scope": "integration package only. H3/H4 49519971396, G7 49526080107, download 49528798594"
+    }
+  ],
+  "notes": [
+    "2026-12-15 委托人知悉 P2 结果后批准从指定提交直接推送正式标签，允许 Actions 写入候选镜像及门禁通过后的晋级制品。保持 Latest v0.42.0。未改 main、未切 release/0.42、未创建独立 GitHub Release。",
+    "P2 联合复验 FAIL。Hive 空列表覆盖、MIP PR lite 和未覆盖项见 docs/qa/uat/suites/hive-detail-recovery/runs/2026-12-15-0423-p2/report.md。标签授权没有改变这些结论。",
+    "本机 20261215-r3 沿用 P2 同一镜像并复跑门禁。G6 直接严格检查示例因缺少引用文件失败。按示例说明验证 10/10，隔离合成文件严格验证 10/10。没有客户实例凭据验收。正式原生镜像的独立 digest 见 candidateImage。",
+    "原生镜像回执 ZIP 的 SHA256 与 Actions 一致。11 项原生结果均绑定同一摘要。该镜像为 candidate，未获生产放行。",
+    "已按 GHCR 摘要拉取到本机。清单哈希、配置 ID 与原生回执一致。",
+    "从 GHCR 拉回的原生镜像在本机断网复验通过，覆盖启动、健康、帮助、静态资源和 MCP 拒绝／放行。",
+    "正式性能作业 #152428579622 在正式矩阵开始前退出，未满足晋级条件。现场修复应核实真实并发配额、固定模型及受保护 Runner 后再申请同 SHA 复验，不得虚填配额或覆盖标签。",
+    "线上 real-e2e 等待匹配 Runner。该记录为采集时的队列快照，未取消任务。原生候选已写入，customer-release-readiness、release-package 未获放行。",
+    "2026-12-15 另批双发通用集成验证包 20261215-r5。P2 与产品门禁结论不变，未晋级 GHCR 正式镜像，未部署，两个 Latest 均未改动。",
+    "REQ-0275 交接补记。标签创建后，已另批从该标签建立受保护的 release/0.42。上文及 r4、r5 中的报告、计划、清单路径相对本地证据分支 evidence/hive-0423-p2 的 cb17af1302f444f3f41701972e188f89728d2cf6。本次仅同步台账，保留各跑次采集时的状态。"
+  ],
+  "tagObject": "ab38c6fa1bf8cd42652a6bf85405b8de78bbd332",
+  "candidateImage": {
+    "gitSha": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+    "treeDigest": "sha256:36d480babcb0bd8f5a853094f539acb8b1d957c84fb2d27ff2deb115fd9b170a",
+    "imageDigest": "sha256:c8415abf9225ae9d02a91e9a1547da9d1a3dce101a6432d307d91cf8ca2a37c5",
+    "platform": "linux/amd64",
+    "ktxVersion": "0.16.0",
+    "chartVersion": "0.2.10",
+    "job": 152426113759,
+    "artifact": 16864189261,
+    "artifactSha256": "77168d654899779f5bc3311123061c5f812511f750701ad0897992fcf7f0b6ba",
+    "configId": "sha256:5b2894a59f07b06cb7014f17da1caea43b663deac3e9e2b109f22f5748bf5075",
+    "image": "ghcr.io/forrest219/project-lucy:candidate-amd64-0.42.3-20261215-cdca365",
+    "buildHost": "native-amd64-gha",
+    "passed": [
+      "g1-metadata-arch",
+      "g2-elf-arch",
+      "g3-runtime-smoke",
+      "g4-ktx-version",
+      "g4b-python-runtime",
+      "lucy-version-baked",
+      "lucy-build-revision",
+      "lucy-build-revision-not-env",
+      "g5-image-purity",
+      "g8-k8s-contract",
+      "candidate-runtime"
+    ],
+    "runtimeProbe": "passed",
+    "reference": "ghcr.io/forrest219/project-lucy@sha256:c8415abf9225ae9d02a91e9a1547da9d1a3dce101a6432d307d91cf8ca2a37c5",
+    "productionReady": false,
+    "evidenceUrl": "https://github.com/Forrest219/project-lucy/actions/runs/49511206749/artifacts/16864189261",
+    "localDockerSizeBytes": 2202713222,
+    "localOfflineSmoke": "passed"
+  },
+  "localImageVerification": {
+    "tag": "v0.42.3",
+    "tagObject": "ab38c6fa1bf8cd42652a6bf85405b8de78bbd332",
+    "commit": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+    "workflow": "https://github.com/Forrest219/project-lucy/actions/runs/49511206749",
+    "localImage": "project-lucy:customer-amd64-0.42.3-20261215-cdca3651",
+    "platform": {
+      "configId": "sha256:7c561a18f865c61200874d43b4dbb2744551cc79d64eba77c16d8cb61aebc1ce",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:b2094379e0eccdc996657772f93a59af4e8a2e8aa2a5e710043553a1e7ed1928"
+    },
+    "sizeBytes": 2230942808,
+    "revision": "20261215-r3",
+    "localPassed": [
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G4b",
+      "G4c",
+      "G4d",
+      "G5",
+      "offline runtime",
+      "G8",
+      "H1"
+    ],
+    "G6": {
+      "exampleStrict": "FAIL missing referenced file",
+      "example": "10/10",
+      "isolatedSyntheticStrict": "10/10"
+    },
+    "sha256": {
+      "g6-example.log": "c47b23905e71c8ff03416d2a0275b3c1f35b2743f0f9435cb9196c7678fd6a41",
+      "verify.sh": "438d5cda009e1841acba831d9546597746030680be0f781101d1385fbb158721",
+      "g5.json": "abf9289a912a0e5dd674675cd25919d4f50761922cdb3788a3b0e744f921f280",
+      "h1.log": "4976f747c95510ddfa72e85060361fcf1a28f7b36b40094bcc14cd0dde775c4d",
+      "g6-fixture.log": "ea7a0062eee2ecf6e88613965aa1cb4a3860ef40907e5ebf4100c8f060cc89a5",
+      "gates.log": "972cb6f6d7b98f6896ce6e3ab64d9415f403343e7942a8b92b3ddbe6d8136922",
+      "g6.log": "69688881fb316c1b95393839821c48ed913fbc24224571ead9c7b5fd68b21d18",
+      "run.json": "1b7c0ab8f531fd83120fa1ead0bc6ee3bcf9f7f6dc95f04bcc9298c954fcc10b"
+    },
+    "productionReady": false
+  },
+  "integrationDelivery": {
+    "revision": "20261215-r4",
+    "reuse": "20261215-r3",
+    "productionReady": false,
+    "latest": false,
+    "plan": "docs/plans/lucy-20261215-customer-0423-r4-delivery-plan.md",
+    "checklist": "docs/releases/20261215-r4-checklist.md",
+    "baseline": "20261214-r1",
+    "previousLatest": {
+      "product": "v0.42.0",
+      "delivery": "20261211-r2"
+    },
+    "recheck": "G0 reviewed, G1–G5, G6 synthetic 10/10, G8, H1 PASS",
+    "imageArchiveSha256": "4066304874fa35a73f54f210ae771efd4c4e011440ff9ddc60ec0a70b61c47b0",
+    "sha256": {
+      "plan.log": "e13e586b56e230448e06b3bfa152049fa8a0f8c8006c66d84a042fc096164285",
+      "preflight.log": "c7148a1c5a51b4ee65af31a04c24de52ac656a301df2a2c2afc6da1cbbf1b177",
+      "gates.log": "aca356ffdb70211a990996907800844a2b77e1dadadc5734c115f33abae046de",
+      "g5.json": "abf9289a912a0e5dd674675cd25919d4f50761922cdb3788a3b0e744f921f280",
+      "r3-g5.json": "abf9289a912a0e5dd674675cd25919d4f50761922cdb3788a3b0e744f921f280",
+      "g6.log": "14976f9d25ddc7cdabb94385cbc09ae6896300739b77c1cadd69773dc271ca4b",
+      "h1.log": "4976f747c95510ddfa72e85060361fcf1a28f7b36b40094bcc14cd0dde775c4d",
+      "verify.sh": "438d5cda009e1841acba831d9546597746030680be0f781101d1385fbb158721"
+    },
+    "status": "FAIL",
+    "upgrade": {
+      "conclusion": "success",
+      "event": "push",
+      "head_branch": "verify/customer-0423-r4",
+      "head_sha": "3d0592a98d1f9c5ac6c24e51e178e67292fced41",
+      "html_url": "https://github.com/Forrest219/project-lucy/actions/runs/49519971396",
+      "id": 49519971396,
+      "run_attempt": 1
+    },
+    "upgradeLogSha256": "43e2637d6184b33a83eb8a7ebba2b7b3b4b79f636eac504c6843913fb1edb10e",
+    "n1ConfigId": "sha256:556c2cb3292e0b75da580cebbcf1b343b10ebd07b38bddb3d5fff8b92952f375",
+    "failedTransferRun": 49518992182,
+    "packageFailure": "HELM_REQUEST_FAILED: four instance samples request 0.42.0 but Chart.appVersion is 0.42.3",
+    "failureLogSha256": "f86ca42bc214d027c1b67f8b2d2742ffe1e61117d60c926d470f633cbb99d740",
+    "diagnosticSha256": "b010366bd193ebca3a01fb31f466989b46d661dc9cd52876cd4fe723000ddea4",
+    "G7": "NOT RUN",
+    "published": false
+  },
+  "integrationDeliveryR5": {
+    "revision": "20261215-r5",
+    "reuse": "20261215-r3",
+    "productionReady": false,
+    "latest": false,
+    "upgradeRun": 49519971396,
+    "status": "PUBLISHED_INTEGRATION_ONLY",
+    "plan": "docs/plans/lucy-20261215-customer-0423-r4-delivery-plan.md",
+    "checklist": "docs/releases/20261215-r5-checklist.md",
+    "manifest": {
+      "assets": {
+        "lucy-helm-v261215-r5.tgz": {
+          "bytes": 37557,
+          "sha256": "6734e4ae0fdde7e973a9e5cca194f3d89fbad2b926b661c72306da5a2153f43f"
+        },
+        "lucy-k8s-integration-delivery-20261215-r5.tar.gz": {
+          "bytes": 495957780,
+          "sha256": "476cc8b48c757ad36130ce0b2f066da462852eb6d10930944eb10db597715a33"
+        }
+      },
+      "dockerId": "sha256:b2094379e0eccdc996657772f93a59af4e8a2e8aa2a5e710043553a1e7ed1928",
+      "gateRecordSha256": "76ca1f453d812e67a82b525c276792c7392cc396d298c1efe53d03a8e09453f1",
+      "image": {
+        "configId": "sha256:7c561a18f865c61200874d43b4dbb2744551cc79d64eba77c16d8cb61aebc1ce",
+        "deliveryMode": "offline",
+        "indexDigest": null,
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:b2094379e0eccdc996657772f93a59af4e8a2e8aa2a5e710043553a1e7ed1928",
+        "registryManifestDigest": null,
+        "repository": "project-lucy",
+        "tag": "customer-amd64-0.42.3-20261215-cdca3651",
+        "tarSha256": "4066304874fa35a73f54f210ae771efd4c4e011440ff9ddc60ec0a70b61c47b0"
+      },
+      "imageRevision": "20261215-r3",
+      "packagingCommit": "38aa26cfac6fa8903748f9bc951a0fb88fbe5801",
+      "plan": {
+        "builder": "lucy-amd64",
+        "chartVersion": "0.2.10",
+        "commit": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+        "helm": "lucy-helm-v261215-r5.tgz",
+        "image": "project-lucy:customer-amd64-0.42.3-20261215-cdca3651",
+        "ktxVersion": "0.16.0",
+        "latest": false,
+        "package": "lucy-k8s-integration-delivery-20261215-r5.tar.gz",
+        "platform": "linux/amd64",
+        "productionReady": false,
+        "releaseTags": [
+          "lucy-k8s-integration-20261215-r5",
+          "20261215-r5"
+        ],
+        "revision": "20261215-r5",
+        "schemaVersion": 1,
+        "version": "0.42.3"
+      },
+      "verificationSha256": "33447c4e1fb337176f38a991afac876c559a529e3c2b7dab290d5fde961ec1d1"
+    },
+    "localChecks": {
+      "deployTests": "25/25",
+      "nodeTests": "41/41",
+      "negativeCases": 7,
+      "instanceDryRun": "4/4",
+      "discoveryWrites": 0,
+      "K6": "PASS",
+      "G5": "PASS",
+      "G7": "PASS native amd64",
+      "guideFiles": 24
+    },
+    "localSha256": {
+      "audit.log": "4b6eb07e9ba9c9f115c2b2437dc8495be62d454aea0cfc9dc85172ddbda8d7c2",
+      "nested-g5.json": "abf9289a912a0e5dd674675cd25919d4f50761922cdb3788a3b0e744f921f280",
+      "deploy-tests.log": "003cf182f5ca03da6f401b576d2f868dfeb4fb51537460f7266f7e3516aacec4",
+      "node-tests.log": "22a88dab912c269a832ea907a57492dedf43967580d30a9dd4987781eee52794",
+      "source.log": "5d90477f4997ef14314974db950b6822ad092785d4b7b3ce9c0bb5601628582a",
+      "preflight.log": "64d594914dcc99a76df7b960d8567f741ec14e8bb25245c3b97f7b63e37fd067",
+      "verify.log": "1de4acd5ce079a4de80b3766b9a955095fb1295da3c7800b48c768b1396e4cbf"
+    },
+    "baselineBytes": 1316884846,
+    "published": true,
+    "archive": {
+      "conclusion": "success",
+      "event": "push",
+      "head_branch": "verify/customer-0423-r4",
+      "head_sha": "770a27ab81646b90ff853f47765ae5d16f12fc83",
+      "html_url": "https://github.com/Forrest219/project-lucy/actions/runs/49526080107",
+      "id": 49526080107,
+      "run_attempt": 1
+    },
+    "archiveLogSha256": "bda247abbb710d876f07e9463e1df389c96d1f979441e4592b75c23be81fc8ef",
+    "firstArchiveRun": {
+      "id": 49525640661,
+      "result": "FAIL after K6 cleanup removed the reloaded image before supplemental checks"
+    },
+    "extraChecks": "Reloaded same verified tar. No product, image or archive changes.",
+    "releases": [
+      {
+        "tag": "lucy-k8s-integration-20261215-r5",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261215-r5",
+        "publishedAt": "2026-12-15T11:23:31Z",
+        "id": 483098588,
+        "latest": false
+      },
+      {
+        "tag": "20261215-r5",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261215-r5",
+        "publishedAt": "2026-12-15T11:23:36Z",
+        "id": 483098584,
+        "latest": false
+      }
+    ],
+    "assets": {
+      "lucy-k8s-integration-delivery-20261215-r5.tar.gz": {
+        "bytes": 495957780,
+        "digest": "sha256:476cc8b48c757ad36130ce0b2f066da462852eb6d10930944eb10db597715a33"
+      },
+      "lucy-helm-v261215-r5.tgz": {
+        "bytes": 37557,
+        "digest": "sha256:6734e4ae0fdde7e973a9e5cca194f3d89fbad2b926b661c72306da5a2153f43f"
+      },
+      "lucy-k8s-integration-delivery-20261215-r5.tar.gz.sha256": {
+        "bytes": 115,
+        "digest": "sha256:f745bdf875d02e83fa461630cc56c32426443ae2ef8c2e19ce58b70183ab4be9"
+      },
+      "lucy-helm-v261215-r5.tgz.sha256": {
+        "bytes": 91,
+        "digest": "sha256:c4a7a78c810a20b8e900b7c4d87b4a3a7983256e6d6f7afd4ebaa87390543f8c"
+      },
+      "CUSTOMER-VALUES-MUST.md": {
+        "bytes": 1294,
+        "digest": "sha256:15ab7f1cdc79c428338e1ab526e44a709801ccd6d17eeb7a1056b87f0971bc22"
+      },
+      "RELEASE_NOTES.md": {
+        "bytes": 3871,
+        "digest": "sha256:289b04fac5c1ba30522e4885a64fa4dbe97dfaa91419060d9d838960516f859b"
+      },
+      "VERSION-COMPARE.md": {
+        "bytes": 2204,
+        "digest": "sha256:9fc1e90985a702ef25572183ba78381c87cb2c39c590d98ae3fe073603e242f4"
+      }
+    },
+    "publicDownloads": {
+      "jobs": [
+        152487296062,
+        152487296560
+      ],
+      "verified": 14,
+      "run": 49528798594
+    },
+    "sizeComparison": {
+      "previousLayers": 24,
+      "currentLayers": 13,
+      "previousSumBytes": 4232012288,
+      "currentSumBytes": 1604222464,
+      "previousInnerTarBytes": 1322779648,
+      "currentInnerTarBytes": 498364928,
+      "run": 49526580065
+    },
+    "cleanup": "removed staging draft and temporary remote branch"
+  }
+}
