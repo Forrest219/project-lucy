@@ -8,6 +8,14 @@
 | 授权边界 | **开发已授权（委托人 2026-11-18「授权定稿」）。** 限 `proxy/audit.ts`、`inferred-turn-maintainer.ts`、审计 DB 迁移（`inferred_rebuild_state`）及对应 vitest／UAT 脚本。禁止线上升级未另授权 |
 | 验收 | Spec SC-01–SC-08；测试台 `UAT-SUITE-INFERRED-REBUILD-RECOVERY` |
 
+## 2026-12-15 追加修复
+
+[主干修复复验](../qa/uat/suites/inferred-turn-rebuild-recovery/runs/2026-12-15-codex-writer-handoff.md) · 0b29a920，SC-09、SC-10 通过。
+
+委托人批准修复 #85 暴露的并发问题。复用 REQ-030-066，开发范围补充 `proxy/audit-rebuild-write.ts` 与回归用例。先复现旧线程退出影响新任务，再按实例隔离请求表和退出回调。测试临时目录须在关闭数据库后清理。保持原断言和 CI 门禁。
+
+按 SC-09、SC-10 检查关闭重叠与异常。用独立 Compose 项目复验持久化、恢复和交接，记录候选与未测范围。主干 PR 合入后以来源提交定向移植到 0.42 维护线。不得移动已有标签或启动发布流程。
+
 ## 目标
 
 中断后残缺推断结果自动恢复；覆盖判定诚实；完整覆盖后无新日志不空转全量重建。
