@@ -30,6 +30,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer } from "../index";
 
 let projectRoot: string;
+let testApp: App | undefined;
 let previousRoot: string | undefined;
 let previousContentRoot: string | undefined;
 
@@ -96,12 +97,27 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
-  else process.env.KTX_PROJECT_ROOT = previousRoot;
-  if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
-  else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
-  if (projectRoot) {
-    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  const app = testApp;
+  testApp = undefined;
+  try {
+    // An accepted publish can still be indexing. Keep its project alive
+    // until the writer releases the lock, before tearing down this app.
+    const { readPublishCoordinatorLock } = await import("../publish-coordinator.js");
+    await vi.waitFor(async () => {
+      expect(await readPublishCoordinatorLock(projectRoot)).toBeNull();
+    });
+  } finally {
+    try {
+      await app?.close();
+    } finally {
+      if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+      else process.env.KTX_PROJECT_ROOT = previousRoot;
+      if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+      else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
+      if (projectRoot) {
+        await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      }
+    }
   }
 });
 
@@ -134,6 +150,7 @@ function mockKtx(): void {
 async function freshApp(): Promise<App> {
   const { buildServer: build } = await import("../index");
   const app = build();
+  testApp = app;
   await app.ready();
   return app;
 }
