@@ -212,7 +212,12 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  // Drain the proxy writer as well as the admin handle before removing the fixture.
+  const { closeRebuildWriteWorker } = await import("../proxy/audit-rebuild-write.js");
+  const { closeAuditDb } = await import("../proxy/audit.js");
   const { resetAuditDbForTests } = await import("../admin/audit");
+  await closeRebuildWriteWorker();
+  closeAuditDb();
   resetAuditDbForTests();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
@@ -220,7 +225,7 @@ afterEach(async () => {
   else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousAuditDb;
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 describe("preview proof at the real routes (B-1)", () => {
