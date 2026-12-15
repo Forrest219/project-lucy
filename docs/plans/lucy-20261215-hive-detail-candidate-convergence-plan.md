@@ -6,7 +6,7 @@
 | 版本 / 日期 | v0.2 / 2026-12-15 |
 | 需求 | [REQ-0270](../backlog/entries/REQ-0270-hive-detail-execution.md) · [REQ-0271](../backlog/entries/REQ-0271-hive-grain-disclosure.md) · [REQ-0272](../backlog/entries/REQ-0272-visible-source-discovery.md) · [REQ-0212](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md)；发布切线协同 [REQ-0275](../backlog/entries/REQ-0275-trunk-release-cutover.md) |
 | 范围单 | [v0.42.3-scope.md](../releases/v0.42.3-scope.md) |
-| 状态 | S1｜P0 已完成，A1 范围已核对。P1 已授权，R0 工程检查和 Day-0 结果按完整 SHA 独立登记。A5–A7 未执行。Hive 四项仍为 S4.1，历史联合复验 FAIL |
+| 状态 | S1｜P1 已结束，P2 联合复验 FAIL。另批推送 v0.42.3，已从该标签建立维护线。[结果与未通过项](../reviews/2026-12-15-req0275-cutover.md) |
 | 授权边界 | 2026-12-15 委托人批准 P0 差集、合并预演与文档更新。已批准 P1 独立工作区收敛 Hive、最小 CI 发布修复、G5 基础及工程检查与 Day-0。P2–P3、切线操作、客户镜像、标签、Latest 及交付分别授权。禁止并回已占用的 `0.42.1`／`0.42.2`，禁止移动或覆盖既有 tag |
 | 验收 | A1–A7；产品项以 Hive 联合套件与适用 hezhou 清单为准。每项独立留证。UAT／门禁通过 ≠ 可上线，除非另批客户包与 `productionReady`。 |
 | 夹具档 | 默认 `lean`；复用已有 Hive／hd-1214 相关卷，禁止无故抬到 `target-10k` |

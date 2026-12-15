@@ -5,7 +5,7 @@
 | 文档类型 | **全仓唯一需求台 SOT（常青需求池）**。登记所有在途与待选需求／概念实体、可变优先级、开发漏斗阶段同码镜像与目标发版列车。**不是**功能 Spec；**单条入池不构成开发授权** |
 | 版本 / 日期 | v1.0 / 2026-11-26 |
 | 状态 | S3｜生效跟进（2026-11-26 依[常青池与发版列车解耦治理 Plan](../plans/lucy-20261125-evergreen-backlog-and-release-train-plan.md) v1.0 自 0.30 总账无损迁移建成）。**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
-| 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[`docs/releases/v0.42.0-scope.md`](../releases/v0.42.0-scope.md)（上一已 tag／hotfix [`v0.41.0-scope.md`](../releases/v0.41.0-scope.md)；下一计划列车 [`v0.43.0-scope.md`](../releases/v0.43.0-scope.md)；更远预案 [`v0.45.0-scope.md`](../releases/v0.45.0-scope.md)）；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |
+| 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[发版台账](../releases/README.md)；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档。**版本列车 Spec 容量**（切片挂车有独立 Spec ≤5／全局 S4.* ≤3，只警报不阻断）见 [DEVELOPMENT「版本列车 Spec 容量」](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断) |
 
 <a id="042-发布总门禁登记"></a>
@@ -38,7 +38,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0275 | — | 工程治理 | P1（建议，不入核心分母） | 主干开发、发布分支与多终端隔离切换 | S0｜ | v0.42.3 | [正文](entries/REQ-0275-trunk-release-cutover.md) · [切换计划](../plans/lucy-20261215-trunk-release-cutover-plan.md) · [拟定范围](../releases/v0.42.3-scope.md)；方向已批准，执行待批 |
+| REQ-0275 | — | 工程治理 | P1（不入核心分母） | 主干开发、发布分支与多终端隔离切换 | S0｜ | v0.42.3 | [正文](entries/REQ-0275-trunk-release-cutover.md) · [切换计划](../plans/lucy-20261215-trunk-release-cutover-plan.md) · [交接记录](../reviews/2026-12-15-req0275-cutover.md) |
 | REQ-0272 | — | 正确性修复 | P1（建议，不入既有核心分母） | 隐藏字段后仍可发现可见来源信息 | S4.1｜ | v0.42.3 | [正文](entries/REQ-0272-visible-source-discovery.md) · [Spec](../specs/lucy-20261214-visible-source-discovery-spec.md) · [Plan](../plans/lucy-20261214-visible-source-discovery-plan.md) · [UAT](../qa/uat/suites/hive-detail-recovery/suite.md) |
 | REQ-0271 | — | 诊断与治理 | P1（建议，不入既有核心分母） | Hive 来源粒度披露与单表声明引导 | S4.1｜ | v0.42.3 | [正文](entries/REQ-0271-hive-grain-disclosure.md) · [Spec](../specs/lucy-20261214-hive-grain-disclosure-spec.md) · [Plan](../plans/lucy-20261214-hive-grain-disclosure-plan.md) · [UAT](../qa/uat/suites/hive-detail-recovery/suite.md) |
 | REQ-0270 | — | 故障排查 | P1（建议，不入既有核心分母） | Hive 原始明细规划通过后的执行失败与分阶段诊断 | S4.1｜ | v0.42.3 | [正文](entries/REQ-0270-hive-detail-execution.md) · [Spec](../specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md) · [Plan](../plans/lucy-20261214-raw-detail-execution-diagnostics-plan.md) · [UAT](../qa/uat/suites/hive-detail-recovery/suite.md) |

@@ -6,8 +6,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [0.42.3 候选：Hive 维护线收敛到 v0.42.2 底座](lucy-20261215-hive-detail-candidate-convergence-plan.md) | 委托人已批准方向：`v0.42.2` 底座 + `lucy-v0.42` Hive 原料 → 产品号 `0.42.3`。S1｜P0 差集与最小清单已完成，P1 候选复验中。A2–A7 未执行。 |
-| [0.42.3 主干与发布分支切换](lucy-20261215-trunk-release-cutover-plan.md) | REQ-0275 · S0｜方向已批准，切换执行待审。与 Hive 收敛计划协同；打 tag 前 SHA 须一致或可证明等价。 |
+| [0.42.3 候选：Hive 维护线收敛到 v0.42.2 底座](lucy-20261215-hive-detail-candidate-convergence-plan.md) | S1｜P2 未通过。已另批推送标签，未获生产放行。 |
+| [0.42.3 主干与发布分支切换](lucy-20261215-trunk-release-cutover-plan.md) | REQ-0275 · S0｜v0.3，已从标签建维护线，主干按 PR 受控回流。[交接记录](../reviews/2026-12-15-req0275-cutover.md) |
 | [以 516be9f8 生成 0.42 客户 amd64 发布镜像与公共交付包](lucy-20261214-customer-amd64-516be9f8-delivery-plan.md) | S1｜v0.1 草案；待出包授权；拟后缀 `20261214-r1`／`0.42.0`；≠ 可上线。 |
 | [REQ-0143 × REQ-0202 同栈串行 UAT 执行 Plan](lucy-20261213-req0143-req0202-combined-uat-plan.md) | REQ-0143（S4，AWL）× REQ-0202（S3，HWS）；2026-12-14 补充增量选例、证据复用和完整验收边界。保留 12 月 13 日执行记录。[Spec 0143](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Spec 0202](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)。 |
 | [推进到 S5 的分批计划](lucy-20261213-s5-release-train-plan.md) | REQ-0202 × REQ-0143；四个任务 A（W1+W2 worker）→ B（HWS-01+哨兵）→ C（HWS-02/03+Tier 2）→ D（AWL+Tier 3+S5）；3 次 Docker 重建预算、批次门禁、停止条件与完成定义。 |
