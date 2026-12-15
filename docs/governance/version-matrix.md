@@ -12,9 +12,9 @@
 
 | Component | Current Baseline | Evidence |
 |---|---|---|
-| **Lucy product version** | **`0.42.2`** | repo-root `VERSION`, `Chart.yaml` `appVersion`, `/api/health.data.lucyVersion`, WebUI 版本信息页 |
+| **Lucy product version** | **`0.43.0`** | repo-root `VERSION`, `Chart.yaml` `appVersion`, `/api/health.data.lucyVersion`, WebUI 版本信息页 |
 | Lucy source | Daily integration on `main`. Maintenance on `release/0.42` from `v0.42.3`. | [Release ledger](../releases/README.md) |
-| Lucy package | `project-lucy-eval@0.42.2` | `package.json` (aligned with product version) |
+| Lucy package | `project-lucy-eval@0.43.0` | `package.json` (aligned with product version) |
 | WebUI package | `webui@1.0.0` | `webui/package.json` (npm package only; not customer-facing) |
 | Bundled KTX npm package | `@kaelio/ktx@0.16.0` | `Dockerfile`, `docker-compose.yml`, `npm run smoke:p0:docker` |
 | KTX Python runtime | `0.16.0`, feature `core` | `Dockerfile` runs `ktx admin runtime install --yes --feature core` |
@@ -36,15 +36,15 @@ The branch-local `VERSION` determines product identity. Only dedicated version c
 
 | Identity | When it changes | Current |
 |---|---|---|
-| Lucy product version (`VERSION`) | The product line changes | `0.42.2` |
-| Helm Chart package (`Chart.version`) | The install package's behavior changes | `0.2.10` (livez/readyz probes). Product version is `0.42.2` on this branch |
+| Lucy product version (`VERSION`) | The product line changes | `0.43.0` |
+| Helm Chart package (`Chart.version`) | The install package's behavior changes | `0.2.10` (livez/readyz probes). Product version is `0.43.0` on this branch |
 | Bundled KTX | The bundled runtime is upgraded | `0.16.0` |
 | Customer image tag / delivery-package revision | A real build or handoff exists | [0.42.3 integration package](../releases/v0.42.3.json) `20261215-r5`, `productionReady=false`. |
 | Docs-only or demo rebuild | No product bump and no chart bump | `npm run demo:upgrade` |
 
 ### 1.1.1 Active product lines use numeric ordering
 
-**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
+**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.43.0 > 0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
 
 Two consequences:
 

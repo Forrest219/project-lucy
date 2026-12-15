@@ -1,6 +1,6 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.2`; its base release is `v0.42.1`.
+Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.43.0`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
