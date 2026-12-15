@@ -94,6 +94,11 @@ R-CAV为新补充剧本，P1-13负责人在候选验证计划中具名选择并�
 
 P1-69／REQ-030-090：[功能合同](../../../../specs/lucy-20261120-runtime-reload-drain-spec.md)。实际执行与剩余项见[测试台](../../INDEX.md)和[r6 定向](runs/2026-11-20-codex-followup-r6-directed.md)。
 
+[直接 CLI 截止回归](runs/2026-12-15-codex-direct-deadline.md)（SC-05／06／11 子集）
+
+- 队列中的请求先返回超时，随后释放原请求。核对原请求身份和真实终态，超时请求不能再发 stop／start。
+- 在途排空期间先返回超时，随后结束在途工作。核对零迟到命令、屏障撤销，并验证下一次合法重载及 MCP 查询成功。
+
 # CA-03：功能SC与真实验收矩阵
 
 起草时全部新 SC 为 **NOT RUN**。基线7dded5478a05e256aa23d33567b49beb3820ec3b。SC编号属于拟议新功能合同，须M正式登记后才能消费；FUP-04／05只作工程包汇总。默认Docker单实例／纯MCP合法Token，无WebUI Cookie／person／宿主attestation。
