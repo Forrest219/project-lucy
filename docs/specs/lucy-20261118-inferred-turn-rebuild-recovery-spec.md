@@ -16,6 +16,13 @@
 | 实施计划 | [`docs/plans/lucy-20261118-inferred-turn-rebuild-recovery-plan.md`](../plans/lucy-20261118-inferred-turn-rebuild-recovery-plan.md) |
 | 测试台 | [`UAT-SUITE-INFERRED-REBUILD-RECOVERY`](../qa/uat/suites/inferred-turn-rebuild-recovery/suite.md) |
 
+### 2026-12-15 补充验收 · 写入线程交接
+
+运维方在审计库重开后查看推断问询时，新写入的日志必须能被下一轮补算关联。旧线程异步关闭时，已接收的任务仍由原线程结算。旧线程的应答、异常、退出均不得清空新线程引用或拒绝后者的任务。失败任务不得虚报完成。沿用原有持久化、水位与权限合同。
+
+- SC-09　关闭与重新打开重叠时，新线程写入能完成，之后能被复用。旧线程异常只影响自己的未完成任务。
+- SC-10　旧线程正常结束、意外退出、重复关闭后可继续重建。完整补算后核对每条日志唯一关联，下一次无新增时不重算。对应 [UAT-IRR-06](../qa/uat/suites/inferred-turn-rebuild-recovery/cases.md#uat-irr-06)。
+
 ### Changelog
 
 | 版本 | 变更 |
