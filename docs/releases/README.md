@@ -28,6 +28,7 @@
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
 - [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；已登记与 0.42 的并行安排，尚未创建 0.43 分支或制品台账。
+- [v0.44.0-scope.md](v0.44.0-scope.md) — **后续计划列车范围与开线计划**（`v0.44.0`）。首批 REQ-0273 行级策略自定义 SQL 条件（Spec／Plan v0.2 S1 草案），委托人指定 2026-12-15；含 0.43 基线核对与开线步骤。**≠ 开发授权；≠ 可上线**。
 - `v0.42.1.json` — **补丁台账**（REQ-0235 阶段镜像 + G8/CI 修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.1-scope.md` — **补丁范围单**。基线 `v0.42.0` @ `adf116f5`；唯一功能增量 REQ-0235 阶段镜像，工程增量 G8 清理与重复 CI 触发修复。
 - `v0.42.0.json` — **基础版本 tag 台账**（`commit=adf116f5`，`deliveryPackage=null`）。tag run `49230622563` 的 `customer-amd64-native` 与 `release / spec-and-webui` 为红，`real-e2e`／`customer-release-readiness` 跳过；**不**表示可上线或 productionReady。

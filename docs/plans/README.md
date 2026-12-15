@@ -6,7 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [行级策略自定义 SQL 条件 Plan](lucy-20261215-row-policy-sql-conditions-plan.md) | REQ-0273，S1｜v0.1 草案，终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [v0.44.0 范围与开线计划](../releases/v0.44.0-scope.md) |
+| [行级策略自定义 SQL 条件 Plan](lucy-20261215-row-policy-sql-conditions-plan.md) | REQ-0273，S1｜v0.2 草案，终稿未确权，未获开发授权，未执行 UAT。[Spec](../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [v0.44.0 范围与开线计划](../releases/v0.44.0-scope.md) |
 | [REQ-030-113／114 推进至 S5 多 Agent 并行执行 Plan](lucy-20261214-req030-113-114-s5-parallel-plan.md) | 双主线（113 注入面、114 附带交付）多 Agent 编排：Lane A/B/C/D/E 写入范围互斥、`mcp-proxy.ts` 由 A→B 串行交接、G0–G5 门禁与 3 次镜像重建预算；含 seed/判定器校准与 UAT-MIP pr 档上游项。S2｜v0.1 编排草案，开发／跑次授权待明示；098 复跑与 JOINT 不在范围；≠ 可上线。 |
 | [REQ-0266 推进至 S5 多 Agent 并行执行计划](lucy-20261214-req0266-s5-multi-agent-parallel-plan.md) | REQ-0266（v0.45.0 架构余量）。S3｜v0.3；2026-12-14 授权链完整（3 次镜像重建预算 #1 集成／#2 条件修复／#3 收口固化＋开发授权＋UAT 跑次）；三缺陷域 A 配置权威源／B 反馈与完成时延／C 健康 200 停滞监管，Wave 0–4 并行与串行门禁，Wave 0 起跑。[Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [功能 Plan](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md)。≠ 可上线。 |
 | [以 516be9f8 生成 0.42 客户 amd64 发布镜像与公共交付包](lucy-20261214-customer-amd64-516be9f8-delivery-plan.md) | S1｜v0.1 草案；待出包授权；拟后缀 `20261214-r1`／`0.42.0`；≠ 可上线。 |
