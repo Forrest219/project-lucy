@@ -96,6 +96,7 @@ type AuditRow = {
 };
 
 let projectRoot: string;
+let testApp: ReturnType<typeof buildServer> | undefined;
 let previousRoot: string | undefined;
 let previousContentRoot: string | undefined;
 let previousAuditDb: string | undefined;
@@ -187,7 +188,14 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  const app = testApp;
+  testApp = undefined;
+  await app?.close();
+  const { closeRebuildWriteWorker } = await import("../proxy/audit-rebuild-write.js");
+  const { closeAuditDb } = await import("../proxy/audit.js");
   const { resetAuditDbForTests } = await import("../admin/audit");
+  await closeRebuildWriteWorker();
+  closeAuditDb();
   resetAuditDbForTests();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
@@ -195,12 +203,13 @@ afterEach(async () => {
   else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousAuditDb;
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 describe("R4 行权限配置审计 — row-policy attribution in the existing audit channel", () => {
   it("records the table identity, the before/after digest and the affected Agent count", async () => {
     const app = buildServer();
+    testApp = app;
     await app.ready();
 
     const confirmation = await previewConfirmation(app, "East");
@@ -258,6 +267,7 @@ describe("R4 行权限配置审计 — row-policy attribution in the existing au
 
   it("keeps a plain Role edit on its own change type (no row-policy event)", async () => {
     const app = buildServer();
+    testApp = app;
     await app.ready();
 
     await request(app.server)
@@ -272,6 +282,7 @@ describe("R4 行权限配置审计 — row-policy attribution in the existing au
 
   it("reverts the configuration when the terminal audit record cannot be persisted", async () => {
     const app = buildServer();
+    testApp = app;
     await app.ready();
 
     // First save succeeds and becomes the new baseline.
