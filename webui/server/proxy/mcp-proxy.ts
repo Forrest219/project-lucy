@@ -8216,6 +8216,17 @@ async function buildDenialRepairPayload(
     connections: resolved.permissions.connections,
     sources: resolved.permissions.sources
   });
+  // PG-02: the exposure barrier runs before detail planning. A closed view
+  // proves neither a grant problem nor an active release. Keep the ACL denial
+  // and allow list, without guessing a batch or recommending another source.
+  if (toolName === "lucy_query" && reason === "field_exposure_unavailable") {
+    const hint = "暂时无法核验字段可见范围，本次查询未执行。若正在发布，请等待发布完成后重试原请求。"
+      + "若没有发布或重试后仍不可用，请联系治理人员核验。";
+    return {
+      text: ` ${hint}`,
+      payload: { reason, failureDimension: "权限拒绝", connections: allow.connections, sources: allow.sources, hint }
+    };
+  }
   // B15：提示内容必须先通过可用性闭环（真实 Schema / 可见性 / 编译能力 /
   // 参数形态 / 可调用性）。无合法目标时给**事实性错误**与可用候选。
   const { evidence, schemaEvidenceAvailable } = await collectRepairEvidence({
@@ -8473,7 +8484,9 @@ async function buildDenialRepairPayload(
       const unknownTool = errorMsg.startsWith("tool_unclassified:")
         ? await unknownToolGuidance(identity, toolName)
         : null;
-      const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+      // Keep tracking repeats, but do not contradict a conditional retry after activation.
+      const exposureUnavailable = toolName === "lucy_query" && errorMsg === "field_exposure_unavailable";
+      const repeatText = tracked.repeated && !exposureUnavailable ? ` ${REPEAT_REJECTION_HINT}` : "";
       // REQ-0228 A1.0 / Spec §2.1 L1：探针的授权拒绝结构化（稳定码＋工具名），形状与
       // 控制面信封错误一致（`{code,message,detail:{tool}}`），客户端不靠文本匹配。
       const probeDenialData = probeAclDenialData(toolName, errorMsg);

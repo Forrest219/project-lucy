@@ -236,6 +236,26 @@ async function callTool(
 }
 
 describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
+  it("PG-02: a closed exposure view keeps the denial and offers a conditional retry without disclosing a batch", async () => {
+    await withProxy(async (port, upstreamHits) => {
+      const { armSharedIndexMutationBarrier } = await import("../proxy/field-exposure.js");
+      expect(await armSharedIndexMutationBarrier({ projectRoot })).toBe(true);
+      const denied = await callTool(port, TABLE_TOKEN, "lucy_query", {
+        connectionId: CONNECTION, dimensions: [{ field: "orders.dt" }]
+      }, "pg02-closed");
+      expect(denied.isError).toBe(true);
+      expect(denied.data?.reason).toBe("field_exposure_unavailable");
+      expect(denied.text).toContain("若正在发布，请等待发布完成后重试原请求");
+      expect(denied.text).toContain("治理人员核验");
+      expect(JSON.stringify(denied)).not.toMatch(/请改用|同步索引|run_sync_index|rel_|secret/);
+      const repeated = await callTool(port, TABLE_TOKEN, "lucy_query", {
+        connectionId: CONNECTION, dimensions: [{ field: "orders.dt" }]
+      }, "pg02-repeat");
+      expect(repeated.text).toEqual(denied.text);
+      expect(upstreamHits()).toBe(0);
+    });
+  });
+
   it("SC-04: lucy_query naming unexposed column → field_not_exposed; upstream execution = 0 (no scoped row policy)", async () => {
     await withProxy(async (port, upstreamHits) => {
       const before = upstreamHits();
@@ -243,6 +263,7 @@ describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
       expect(denied.status).toBe(200);
       expect(denied.isError).toBe(true);
       expect(denied.text).toContain("field_not_exposed");
+      expect(denied.text).not.toContain("若正在发布");
       expect(upstreamHits()).toBe(before);
       expect(upstreamHits()).toBe(0);
     });
