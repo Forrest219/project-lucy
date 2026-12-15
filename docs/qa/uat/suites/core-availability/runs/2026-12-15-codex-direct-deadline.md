@@ -20,3 +20,9 @@
 | 再发出合法请求 | 重载成功，新增 stop／start 各 1 次，重载前后四次 MCP 查询均成功 |
 
 超时阶段固定 Date.now 以稳定复现定时器与墙钟不一致。受控在途响应和验证回调是夹具，CLI 与 MCP HTTP 调用为真。容器已清理。未复测完整默认 60 秒上界、配置摘要更新、supervisor、跨身份恢复或浏览器路径。F69 整体仍为 SCOPED PASS WITH GAP，本次不改变产品门禁。
+
+## 0.42 维护线独立复验 · 2026-12-15
+
+移植候选 `2f0b7568642d7e6c3c786bd09bee893e6cfe7ce4`，基于 v0.42.3，未改版本或标签。使用该提交 git archive 导出的 server、shared、package.json、tsconfig.json 和 VERSION。在相同依赖镜像的独立离线 Compose 容器中重跑，结束后 down。两组关联单测初跑 125/129，缺少根目录 ktx.yaml 致 4 个就绪证据用例失败。按 Lucy CI 用 ktx.yaml.example 初始化后全量复跑 129/129，类型检查通过。
+
+#89 的两个提交按原序带来源移植为 `f39c8420` 和 `2f0b7568`，移植前后补丁一致。SC-05／06／11 直接 CLI 子集 **SCOPED PASS**。按上文夹具重新启动 KTX 0.16.0 并调用 MCP。排队和排空请求分别在 25 ms 超时，均无迟到命令。实际命令顺序仅为原请求 stop、start 和后续请求 stop、start。四次 connection_list 均成功。保持 F69 原有范围限制和缺口。
