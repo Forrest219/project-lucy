@@ -1,0 +1,56 @@
+{
+  "productVersion": "0.43.0",
+  "releaseTag": "v0.43.0",
+  "commit": "PENDING",
+  "releasedAt": "2026-12-12",
+  "deliveryPackage": null,
+  "noDeliveryReason": "Development placeholder on main. No 0.43.0 release, delivery package, or production approval.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "No formal release commit yet (commit=PENDING)."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.43.0 tag not cut; tag-run gates not executed."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No locked 0.43.0 release commit."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Blocked until a candidate digest exists."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No delivery package identity yet."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.43.0."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package SHA／digest for 0.43.0."
+    }
+  ],
+  "notes": [
+    "The placeholder date is retained from 158265af31b8ad3d7b9ff595860571e20594c298. It does not indicate publication.",
+    "REQ-0275 carries forward version identity only. No legacy feature branch was merged."
+  ]
+}
