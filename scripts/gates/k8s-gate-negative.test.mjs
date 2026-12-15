@@ -103,7 +103,9 @@ test("G8 script asserts UID 10001 and /home/lucy runtime path", async () => {
   assert.match(src, /LUCY_ENTRYPOINT_SEED_ONLY/);
   assert.match(src, /chmod 0777 "\$\{G8_VOL\}"/);
   assert.doesNotMatch(src, /chmod 1777/);
-  assert.match(src, /trap 'rm -rf "\$\{G8_VOL:-\}"' EXIT/);
+  assert.match(src, /cleanup_g8_volume/);
+  assert.match(src, /--user 0:0/);
+  assert.match(src, /trap cleanup_g8_volume EXIT/);
 });
 
 test("assert-image-elf-arch checks python runtime path", async () => {
