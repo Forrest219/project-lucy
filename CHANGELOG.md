@@ -1,8 +1,21 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.1`; its base release is `v0.42.0`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.2`; its base release is `v0.42.1`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## 0.42.2
+
+补丁版本：G8 root 容器清理修复。无客户交付包；**≠ 可上线**；**≠ productionReady**。
+
+### Fixed
+
+- `customer-amd64-native` 的 G8 临时目录清理改为短命 root 容器删除 UID 10001 创建的嵌套文件，避免 tag 门禁在 G1–G8 通过后因 `Permission denied` 判红。
+- cleanup 始终非致命，不再让清理失败掩盖 G8 门禁结果。
+
+发布身份及验证边界见 `docs/releases/v0.42.2.json`。
 
 ---
 
