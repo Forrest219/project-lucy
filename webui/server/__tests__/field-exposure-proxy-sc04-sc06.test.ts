@@ -59,6 +59,10 @@ defaults:
 `;
 
 const SCHEMA_YAML = `tables:
+  restricted:
+    table: dataforai.restricted
+    columns:
+      - name: dt
   orders:
     table: dataforai.orders
     columns:
@@ -236,6 +240,21 @@ async function callTool(
 }
 
 describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
+  it("PG-02: a closed view cannot replace an object denial with publication advice", async () => {
+    await withProxy(async (port, upstreamHits) => {
+      const { armSharedIndexMutationBarrier } = await import("../proxy/field-exposure.js");
+      const query = { connectionId: CONNECTION, dimensions: [{ field: "restricted.dt" }] };
+      const before = await callTool(port, TABLE_TOKEN, "lucy_query", query, "pg02-before");
+      expect(before.data?.reason).toBe("table_forbidden:dataforai.restricted");
+      expect(await armSharedIndexMutationBarrier({ projectRoot })).toBe(true);
+      const during = await callTool(port, TABLE_TOKEN, "lucy_query", query, "pg02-during");
+      expect(during.isError).toBe(true);
+      expect(during.data?.reason).toBe(before.data?.reason);
+      expect(JSON.stringify(during)).not.toMatch(/发布|field_exposure_unavailable|run_sync_index|rel_/);
+      expect(upstreamHits()).toBe(0);
+    });
+  });
+
   it("PG-02: a closed exposure view keeps the denial and offers a conditional retry without disclosing a batch", async () => {
     await withProxy(async (port, upstreamHits) => {
       const { armSharedIndexMutationBarrier } = await import("../proxy/field-exposure.js");

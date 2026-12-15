@@ -5762,7 +5762,10 @@ export async function authorizeAndRewrite(
   const runtime = runtimeOrPreparing;
   const config = runtime.config;
   const policy = aclPolicy(config);
-  if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
+  // PG-02: pin the same snapshot, but never offer publication advice before
+  // proving the caller has access to the requested source.
+  const deferQueryAdmission = toolName === "lucy_query" && policy.tableTouchingTools.has(toolName);
+  if (!deferQueryAdmission && !policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
       return { allowed: false, reason: admission.reason };
@@ -5973,6 +5976,22 @@ export async function authorizeAndRewrite(
         return { allowed: false, reason: `explicit_table_required:${table}` };
       }
     }
+    // Check the source grant before visibility or publication state can change the denial.
+    const requestedConnection = argsRecord && typeof argsRecord === "object" && !Array.isArray(argsRecord)
+      ? firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"])
+      : undefined;
+    if (!allowedTables.includes("*") && sourceMap) {
+      for (const table of requested) {
+        const reason = capabilityDenyReason(toolName, table, resolved.permissions, sourceMap, requestedConnection);
+        if (reason) return { allowed: false, reason };
+      }
+    }
+
+    if (deferQueryAdmission) {
+      const admission = admitToolsCallEntry(toolName, exposureSnapshot);
+      if (!admission.allow) return { allowed: false, reason: admission.reason };
+    }
+
     // REQ-030-012 / D20／D24 — 对象授权已全部通过后：查数面字段暴露（含 tables:["*"]）。
     // 通配表权限仍须做暴露检查；越权路径已在上方 return 原 ACL 码。
     // 插入点：行策略 protectedSources 提前 return 之前；禁止全局化 validateProtectedLucyQueryArgs。
@@ -6055,14 +6074,6 @@ export async function authorizeAndRewrite(
     }
 
     if (!allowedTables.includes("*") && sourceMap) {
-      const requestedConnection = argsRecord && typeof argsRecord === "object" && !Array.isArray(argsRecord)
-        ? firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"])
-        : undefined;
-      for (const table of requested) {
-        const reason = capabilityDenyReason(toolName, table, resolved.permissions, sourceMap, requestedConnection);
-        if (reason) return { allowed: false, reason };
-      }
-
       // Spec 99 §5 / Spec 100 §5 — FinalRows (EffectiveRowGrant AND Constraints) / forced_filters.
       const protectedSources: Array<{ sourceName: string; grant: Extract<RowGrant, { kind: "scoped" }> }> = [];
       for (const table of requested) {
