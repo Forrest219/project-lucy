@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   assertProductVersion,
   collectVersionGovernanceErrors,
+  hasCurrentChartRow,
   isCustomerImageRefForVersion,
   isReleaseTagForVersion
 } from "./lucy-version-governance.mjs";
@@ -99,4 +100,21 @@ test("customer build rejects a LUCY_VERSION override that disagrees with VERSION
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`does not match repo VERSION=${REPO_VERSION_IN_REGEX}`));
   assert.doesNotMatch(result.stdout + result.stderr, /building \(see/);
+});
+
+test("compatibility requires the actual chart and product on the same unique Current row", () => {
+  const row = "| `0.2.10` | `0.42.1` | `0.16.0` | HTTP | **Current** |";
+  const check = text => hasCurrentChartRow(text, "0.2.10", "0.42.1");
+  assert.ok(check(row));
+  assert.ok(!check(row.replace("0.2.10", "0.2.8")));
+  assert.ok(!check(row.replace("Current", "Older") + "\n" + row.replace("0.42.1", "0.42.0")));
+  assert.ok(!check(row + "\n" + row));
+});
+
+test("native candidate uses the current version and stamps the same revision", () => {
+  const recipe = readFileSync(path.join(ROOT, "scripts/release/Dockerfile.g5"), "utf8");
+  assert.equal(recipe.match(/^ARG LUCY_VERSION=(\S+)$/m)?.[1], REPO_VERSION);
+  assert.ok(recipe.includes("node scripts/release/lucy-build-revision.mjs"));
+  assert.match(recipe, /FROM runtime-base AS runtime/);
+  assert.doesNotMatch(recipe, /^COPY \. \.$/m);
 });

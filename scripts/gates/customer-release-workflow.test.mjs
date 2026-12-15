@@ -6,6 +6,7 @@
 // still owns the CUSTOMER RELEASE anti-bypass contract, and it now also reads the daily workflow so
 // that the split cannot be used to walk around the gate: the daily workflow must not be able to
 // publish, and the release workflow must not be reachable from a pull request.
+import { bindCandidate, resolveDigest } from "./bind-candidate-image.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -166,9 +167,9 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
     assert.deepEqual(offenders, []);
   });
 
-  it("the native job runs G1, G2, G3, G4, G4b and G8 and records each against the candidate digest", () => {
+  it("the native job runs G1, G2, G3, G4, G4b, G5 and G8 and records each against the candidate digest", () => {
     const text = stepsText("customer-amd64-native");
-    for (const name of ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g8-k8s-contract"]) {
+    for (const name of ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g5-image-purity", "g8-k8s-contract"]) {
       assert.ok(text.includes(name), `native job does not record ${name}`);
       assert.ok(REQUIRED_EXISTING_GATES.includes(name), `${name} must be a required gate for the verifier`);
     }
@@ -176,6 +177,23 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
     assert.match(text, /record-gate-result\.mjs --results-dir release\/results/);
     assert.match(text, /--platform linux\/amd64/);
     assert.ok(!/continue-on-error/.test(JSON.stringify(jobs["customer-amd64-native"])));
+  });
+
+  it("probes the pushed candidate digest with no-build compose", () => {
+    const text = stepsText("customer-amd64-native");
+    assert.match(text, /verify-candidate-runtime\.mjs/);
+    assert.match(text, /--image-ref "\$\{IMAGE_REF\}"/);
+    assert.match(text, /--name candidate-runtime/);
+    assert.ok(text.includes("--file scripts/release/Dockerfile.g5"));
+    assert.ok(text.includes("bind-candidate-image.mjs resolve"));
+    assert.ok(stepsText("release-package").includes("scripts/gates/image_purity.py --image"));
+    assert.ok(stepsText("spec-and-webui").includes("node scripts/release/runtime-files.mjs"));
+    assert.ok(!/npm run smoke:p0:docker\b/.test(text), "candidate job must not rebuild via smoke:p0:docker");
+    const compose = readFileSync(path.join(REPO_ROOT, "deploy/compose/docker-compose.candidate-amd64-probe.yml"), "utf8");
+    assert.ok(!/^\s*build\s*:/m.test(compose), "candidate compose must declare no build");
+    assert.match(compose, /pull_policy:\s*never/);
+    assert.match(compose, /127\.0\.0\.1::7879/);
+    assert.match(compose, /127\.0\.0\.1::5174/);
   });
 
   it("the local customer build script keeps its amd64-only, non-default-builder behavior", () => {
@@ -296,5 +314,68 @@ describe("the daily/release split cannot be used to walk around the release gate
     assert.ok(!/linux\/arm64/.test(dailyWorkflowText), "arm64 must not appear in the daily pipeline");
     assert.ok(!/linux\/arm64/.test(workflowText), "arm64 must not appear in the customer pipeline");
     assert.ok(!/setup-qemu-action|setup-buildx-action/.test(dailyWorkflowText));
+  });
+});
+
+describe("candidate repository and config identity", () => {
+  it("binds the formal performance stack using upstream outputs", () => {
+    const step = name => jobs[name].steps.find(s => s.run === "node scripts/gates/bind-candidate-image.mjs");
+    const mip = "mcp-inquiry-performance-release";
+    for (const [key, field] of Object.entries({ IMAGE_REPOSITORY: "repository", IMAGE_REF: "ref", DIGEST: "digest" })) {
+      assert.equal(step(mip).env[key], "${{ needs.customer-amd64-native.outputs.image_" + field + " }}");
+    }
+    assert.match(stepsText(mip), /MIP_CANDIDATE_CONFIG_ID/);
+    const stack = readFileSync(path.join(REPO_ROOT, "scripts/uat/lib/mcp-inquiry-performance-docker.mjs"), "utf8");
+    assert.ok(stack.includes("--no-build"));
+    assert.ok(stack.includes("MIP_CANDIDATE_CONFIG_ID"));
+    assert.doesNotMatch(stepsText(mip), /c\.imageRepository|docker pull/);
+  });
+
+  const config = "sha256:" + "d".repeat(64);
+  const repo = "127.0.0.1:34567/rehearsal/project-lucy";
+  const ref = repo + "@" + DIGEST;
+  const env = { IMAGE_REF: ref, IMAGE_REPOSITORY: repo, DIGEST, GITHUB_SHA: "e".repeat(40), KTX_VERSION: "0.16.0" };
+  const candidate = { gitSha: env.GITHUB_SHA, imageDigest: DIGEST, platform: "linux/amd64", ktxVersion: env.KTX_VERSION };
+  const image = { Id: config, RepoDigests: [ref], Os: "linux", Architecture: "amd64" };
+
+  it("tags only the inspected ID, even when pull writes output", () => {
+    const calls = [];
+    const digest = bindCandidate(env, candidate, config, args => {
+      calls.push(args);
+      return args[0] === "image" ? JSON.stringify([image]) : "untrusted pull output";
+    });
+    assert.equal(digest, DIGEST);
+    assert.deepEqual(calls, [["pull", "--quiet", "--platform", "linux/amd64", ref],
+      ["image", "inspect", ref], ["tag", config, "project-lucy:demo"]]);
+  });
+
+  it("rejects malformed repository, tag, digest, revision, platform and version before pull", () => {
+    let calls = 0;
+    for (const bad of [{ IMAGE_REPOSITORY: "" }, { IMAGE_REPOSITORY: "other/repo" },
+      { IMAGE_REF: repo + ":latest" }, { DIGEST: config }, { GITHUB_SHA: "" }, { KTX_VERSION: "bad" }]) {
+      assert.throws(() => bindCandidate({ ...env, ...bad }, candidate, config, () => calls++));
+    }
+    for (const bad of [{ gitSha: "a".repeat(40) }, { imageDigest: config }, { platform: "linux/arm64" }]) {
+      assert.throws(() => bindCandidate(env, { ...candidate, ...bad }, config, () => calls++));
+    }
+    assert.equal(calls, 0);
+  });
+
+  it("never retags an unrelated config, platform or repository", () => {
+    for (const bad of [{ Id: DIGEST }, { RepoDigests: [] }, { Architecture: "arm64" }]) {
+      const calls = [];
+      assert.throws(() => bindCandidate(env, candidate, config, args => {
+        calls.push(args[0]);
+        return JSON.stringify([{ ...image, ...bad }]);
+      }), /mismatch|differs/);
+      assert.deepEqual(calls, ["pull", "image"]);
+    }
+  });
+
+  it("requires a unique exact repository match regardless of digest order", () => {
+    assert.equal(resolveDigest(["other/repo@" + config, ref], repo), DIGEST);
+    for (const bad of [[], [repo + "-other@" + DIGEST], [ref, repo + "@" + config],
+      [repo + "@sha256:bad"], null]) assert.throws(() => resolveDigest(bad, repo));
+    assert.throws(() => resolveDigest([ref], ""));
   });
 });

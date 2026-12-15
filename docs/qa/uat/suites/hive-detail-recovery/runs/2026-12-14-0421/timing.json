@@ -1,0 +1,75 @@
+{
+  "retry": [
+    {
+      "mode": "normal",
+      "http": 200,
+      "elapsedMs": 3626,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": [],
+        "notes": []
+      },
+      "injection": null,
+      "peerProof": null
+    },
+    {
+      "mode": "handshake-delay",
+      "http": 200,
+      "elapsedMs": 5166,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": [],
+        "notes": []
+      },
+      "injection": "post_connect_sleep_before_switch_or_read",
+      "peerProof": null
+    },
+    {
+      "mode": "normal",
+      "http": 200,
+      "elapsedMs": 3632,
+      "expectedSuccess": true,
+      "success": true,
+      "rowCount": 5,
+      "adapter": "lucy_doris_raw_detail",
+      "failed": false,
+      "rawDetailUnavailable": false,
+      "publicHasDetailExecution": false,
+      "recovery": null,
+      "audit": null,
+      "verdict": {
+        "ok": true,
+        "failures": [],
+        "notes": []
+      },
+      "injection": null,
+      "peerProof": null
+    }
+  ],
+  "initialReader": [
+    "handshake-delay start",
+    "handshake-delay post-connect-delay",
+    "handshake-delay dispatch 1644",
+    "handshake-delay query-end 2114 rows 5",
+    "handshake-delay finish 2132 rows",
+    "handshake-delay adapter-rows 5 5"
+  ]
+}

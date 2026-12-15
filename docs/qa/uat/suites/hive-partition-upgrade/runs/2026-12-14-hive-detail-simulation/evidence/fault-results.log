@@ -1,0 +1,14 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{"mode": "normal", "http": 200, "ms": 7536.18, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}
+{"mode": "handshake-delay", "http": 200, "ms": 6384.18, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}
+{"mode": "query-delay", "http": 200, "ms": 16639.02, "planned": true, "expectedSuccess": true, "ok": false, "count": 0, "unavailable": true, "traceVisibleInText": false, "traceInBody": true}
+{"mode": "handshake-stall", "http": 200, "ms": 16485.03, "planned": true, "expectedSuccess": false, "ok": true, "count": 0, "unavailable": true, "traceVisibleInText": false, "traceInBody": true}
+{"mode": "normal", "http": 200, "ms": 5327.37, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}
+{"mode": "query-stall", "http": 200, "ms": 16637.62, "planned": true, "expectedSuccess": false, "ok": true, "count": 0, "unavailable": true, "traceVisibleInText": false, "traceInBody": true}
+{"mode": "normal", "http": 200, "ms": 4413.79, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}
+{"mode": "width", "http": 200, "ms": 5021.2, "planned": true, "expectedSuccess": false, "ok": true, "count": 0, "unavailable": true, "traceVisibleInText": false, "traceInBody": true}
+{"mode": "normal", "http": 200, "ms": 4477.23, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}
+{"mode": "stale", "http": 200, "ms": 4495.64, "planned": true, "expectedSuccess": false, "ok": true, "count": 0, "unavailable": true, "traceVisibleInText": false, "traceInBody": true}
+{"mode": "normal", "http": 200, "ms": 4102.71, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}
+{"mode": "disconnect", "http": 200, "ms": 3987.22, "planned": true, "expectedSuccess": false, "ok": true, "count": 0, "unavailable": true, "traceVisibleInText": false, "traceInBody": true}
+{"mode": "normal", "http": 200, "ms": 4103.32, "planned": true, "expectedSuccess": true, "ok": true, "count": 5, "unavailable": false, "traceVisibleInText": false, "traceInBody": false}

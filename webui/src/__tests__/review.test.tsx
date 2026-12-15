@@ -45,6 +45,45 @@ function notFound(url: string): Response {
   );
 }
 
+function guidanceProven(generation = 3): Response {
+  return okJson({ state: "proven", generation, guidanceVersion: 2 });
+}
+
+function guidanceWaiting(releaseId = "rel_wait"): Response {
+  return okJson({
+    state: "unavailable",
+    reason: "serving_view_not_open",
+    hint: "正在发布，请查看进度，无需再次同步。",
+    action: "check_release_status",
+    guidanceVersion: 2,
+    related: { status: "active", releaseId, phase: "reindexing" }
+  });
+}
+
+function guidanceAdviseSync(): Response {
+  return okJson({
+    state: "unavailable",
+    reason: "baseline_missing",
+    hint: "请在低并发时段到「发布工作台」执行「同步索引」",
+    action: "run_sync_index",
+    guidanceVersion: 2
+  });
+}
+
+function guidanceConflict(): Response {
+  return okJson({
+    state: "unavailable",
+    reason: "observation_conflict",
+    hint: "当前无法确认发布状态，请刷新后核验；暂不建议写入或再次同步。",
+    guidanceVersion: 2,
+    related: { status: "uncertain", reason: "observation_conflict" }
+  });
+}
+
+function isGuidanceUrl(url: string): boolean {
+  return url.includes("/api/semantic-assets/publish-authority");
+}
+
 describe("PublishWorkbench helpers", () => {
   it("maps changed files to boundary checklist prompts", () => {
     expect(
@@ -97,13 +136,21 @@ describe("PublishWorkbench helpers", () => {
 });
 
 describe("PublishWorkbench", () => {
-  it("renders empty-state activation actions without upload or export", async () => {
+  it("renders empty-state activation actions without upload or export in the header", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url === "/api/diff") {
           return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
+        }
+        if (url.includes("/api/semantic-assets/publish-authority")) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: { state: "proven", generation: 3, guidanceVersion: 2 }
+            })
+          );
         }
         return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), {
           status: 404
@@ -122,10 +169,22 @@ describe("PublishWorkbench", () => {
     );
     expect(screen.getByTestId("workbench-sync-index")).toHaveTextContent("同步索引");
     expect(screen.getByTestId("workbench-more-menu")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "上传语义资产" })).not.toBeInTheDocument();
+    // Original header contract: no upload/export in PageHeader (≤2 secondary + 更多).
+    const headerActions = screen.getByTestId("page-header-actions");
+    expect(within(headerActions).queryByRole("button", { name: "上传语义资产" })).not.toBeInTheDocument();
+    expect(within(headerActions).queryByTestId("workbench-upload-semantic-assets")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /导出当前快照/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "校验变更" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "表目录" })).not.toBeInTheDocument();
+    // REQ-0271 GR · upload entry + scope note live in the pending-panel upload zone.
+    const uploadZone = screen.getByTestId("workbench-grain-upload-zone");
+    expect(within(uploadZone).getByRole("button", { name: "上传语义资产" })).toBeInTheDocument();
+    expect(within(uploadZone).getByTestId("workbench-upload-semantic-assets")).toBeInTheDocument();
+    expect(await screen.findByTestId("grain-upload-guidance")).toBeInTheDocument();
+    expect(screen.getByTestId("grain-upload-catalog-link")).toHaveAttribute("href", "/catalog");
+    expect(screen.getByTestId("grain-upload-catalog-link")).toHaveTextContent("打开表目录");
+    // REQ-0212 PG · effective-progress zone coexists with GR upload zone.
+    expect(await screen.findByTestId("detail-publication-guidance")).toBeInTheDocument();
     expect(screen.getByText("生效准备")).toBeInTheDocument();
     expect(screen.getByText("待发布变更")).toBeInTheDocument();
     expect(screen.queryByTestId("workbench-mirror-only-semantic")).not.toBeInTheDocument();
@@ -138,6 +197,20 @@ describe("PublishWorkbench", () => {
         const url = String(input);
         if (url === "/api/diff") {
           return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
+        }
+        if (url.includes("/api/semantic-assets/publish-authority")) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                state: "unavailable",
+                reason: "baseline_missing",
+                hint: "请在低并发时段到「发布工作台」执行「同步索引」",
+                action: "run_sync_index",
+                guidanceVersion: 2
+              }
+            })
+          );
         }
         return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), {
           status: 404
@@ -155,6 +228,9 @@ describe("PublishWorkbench", () => {
     expect(within(headerActions).queryByTestId("workbench-sync-index")).not.toBeInTheDocument();
     expect(within(headerActions).queryByTestId("workbench-publish-and-reindex")).not.toBeInTheDocument();
     expect(within(headerActions).queryByTestId("workbench-validate")).not.toBeInTheDocument();
+    // PG advise_sync points at the existing gate; it must not invent a second write control.
+    expect(await screen.findByTestId("detail-publication-guidance-sync-pointer")).toBeInTheDocument();
+    expect(within(gate).queryAllByTestId("workbench-sync-index")).toHaveLength(1);
   });
 
   it("warns when the ktx mirror still has semantic files missing from the content root", async () => {
@@ -355,6 +431,9 @@ describe("PublishWorkbench", () => {
             })
           );
         }
+        if (isGuidanceUrl(url)) {
+          return guidanceProven();
+        }
         if (url === "/api/semantic-assets/reindex" && init?.method === "POST") {
           bodies.push(JSON.parse(String(init.body ?? "{}")));
           return new Response(
@@ -378,6 +457,12 @@ describe("PublishWorkbench", () => {
     expect(await screen.findByTestId("workbench-empty-state")).toBeInTheDocument();
     expect(screen.getByTestId("workbench-sync-index")).toBeInTheDocument();
     expect(screen.queryByTestId("workbench-upload-semantic-asset")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-sync-index")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
+      )
+    );
     fireEvent.click(within(screen.getByTestId("workbench-more-menu")).getByText("更多"));
     const reindexButton = screen.getByTestId("workbench-reindex");
     expect(reindexButton).toHaveTextContent("全量重建索引");
@@ -387,6 +472,336 @@ describe("PublishWorkbench", () => {
       "reindex 完成，退出码 0"
     );
     expect(bodies).toEqual([{ force: true }]);
+  });
+
+  it("blocks sync / full rebuild / confirm while waiting and allows exactly one write after recovery", async () => {
+    let guidanceMode: "waiting" | "advise" = "waiting";
+    const reindexBodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/diff") {
+          return okJson({ files: [] });
+        }
+        if (isGuidanceUrl(url)) {
+          return guidanceMode === "waiting" ? guidanceWaiting() : guidanceAdviseSync();
+        }
+        if (url === "/api/semantic-assets/reindex" && init?.method === "POST") {
+          reindexBodies.push(JSON.parse(String(init.body ?? "{}")));
+          return okJson({
+            force: false,
+            startedAt: "2026-07-31T00:00:00.000Z",
+            finishedAt: "2026-07-31T00:00:01.000Z",
+            reindex: { ok: true, exitCode: 0, stdout: "indexed", stderr: "" }
+          });
+        }
+        return notFound(url);
+      })
+    );
+
+    renderWorkbench();
+
+    expect(await screen.findByTestId("detail-publication-guidance-body")).toHaveAttribute(
+      "data-kind",
+      "waiting"
+    );
+    const syncBtn = await screen.findByTestId("workbench-sync-index");
+    expect(syncBtn).toBeDisabled();
+    expect(syncBtn).toHaveAttribute("data-publication-write", "blocked");
+    expect(screen.getByTestId("workbench-publication-write-blocked")).toHaveTextContent(
+      "相关发布仍在进行"
+    );
+    expect(screen.getByTestId("workbench-empty-state")).not.toHaveTextContent("可直接同步索引");
+    expect(screen.getByTestId("workbench-empty-state")).not.toHaveTextContent("冒充");
+
+    fireEvent.click(syncBtn);
+    fireEvent.click(within(screen.getByTestId("workbench-more-menu")).getByText("更多"));
+    fireEvent.click(screen.getByTestId("workbench-reindex"));
+    expect(reindexBodies).toEqual([]);
+
+    guidanceMode = "advise";
+    fireEvent.click(screen.getByTestId("workbench-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-sync-index")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
+      )
+    );
+    fireEvent.click(screen.getByTestId("workbench-sync-index"));
+    await waitFor(() => expect(reindexBodies).toEqual([{ force: false }]));
+  });
+
+  it("fail-closes write CTAs when publish-authority read fails (no 404 free pass)", async () => {
+    const reindexBodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/diff") {
+          return okJson({ files: [] });
+        }
+        if (isGuidanceUrl(url)) {
+          return new Response(
+            JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }),
+            { status: 500 }
+          );
+        }
+        if (url === "/api/semantic-assets/reindex" && init?.method === "POST") {
+          reindexBodies.push(JSON.parse(String(init.body ?? "{}")));
+          return okJson({
+            force: false,
+            reindex: { ok: true, exitCode: 0, stdout: "", stderr: "" }
+          });
+        }
+        return notFound(url);
+      })
+    );
+
+    renderWorkbench();
+
+    expect(await screen.findByTestId("detail-publication-guidance-error")).toBeInTheDocument();
+    const syncBtn = await screen.findByTestId("workbench-sync-index");
+    expect(syncBtn).toBeDisabled();
+    fireEvent.click(syncBtn);
+    fireEvent.click(within(screen.getByTestId("workbench-more-menu")).getByText("更多"));
+    fireEvent.click(screen.getByTestId("workbench-reindex"));
+    expect(reindexBodies).toEqual([]);
+  });
+
+  it("after proven success, guidance disconnect blocks writes (0) and keeps GR retain + upload focus", async () => {
+    let guidanceMode: "proven" | "fail" | "recovered" = "proven";
+    const reindexBodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/diff") {
+          return okJson({ files: [] });
+        }
+        if (url === "/api/connections") {
+          return okJson({
+            connections: [{ id: "hive-jd", schemas: ["app"], enabledTables: [] }]
+          });
+        }
+        if (url === "/api/semantic-assets/validate" && init?.method === "POST") {
+          return okJson({
+            valid: false,
+            validationId: "val_retain",
+            files: [
+              {
+                originalFilename: "overlay-missing-table.yaml",
+                kind: "semanticSource",
+                targetPath: "semantic-layer/hive-jd/overlay-missing-table.yaml",
+                exists: false,
+                sizeBytes: 32,
+                sha256: "a".repeat(64),
+                connectionId: "hive-jd",
+                warnings: []
+              }
+            ],
+            changedSources: [],
+            diff: "",
+            warnings: [],
+            errors: [
+              {
+                code: "OVERLAY_MISSING_TABLE",
+                message: "请改用语义维护包（semantic-maintenance-package/v1）",
+                filePath: "overlay-missing-table.yaml"
+              }
+            ]
+          });
+        }
+        if (isGuidanceUrl(url)) {
+          if (guidanceMode === "fail") {
+            return new Response(
+              JSON.stringify({ ok: false, error: { code: "X", message: "disconnect" } }),
+              { status: 500 }
+            );
+          }
+          return guidanceProven(guidanceMode === "recovered" ? 4 : 3);
+        }
+        if (url === "/api/semantic-assets/reindex" && init?.method === "POST") {
+          reindexBodies.push(JSON.parse(String(init.body ?? "{}")));
+          return okJson({
+            force: false,
+            reindex: { ok: true, exitCode: 0, stdout: "", stderr: "" }
+          });
+        }
+        return notFound(url);
+      })
+    );
+
+    renderWorkbench();
+    expect(await screen.findByTestId("detail-publication-guidance-body")).toHaveAttribute(
+      "data-kind",
+      "proven"
+    );
+
+    const uploadZone = screen.getByTestId("workbench-grain-upload-zone");
+    fireEvent.click(within(uploadZone).getByTestId("workbench-upload-semantic-assets"));
+    const connection = await screen.findByTestId("semantic-asset-publish-connection");
+    fireEvent.change(connection, { target: { value: "hive-jd" } });
+    fireEvent.paste(screen.getByTestId("semantic-asset-publish-paste"), {
+      clipboardData: {
+        getData: () => "connection: hive-jd\nschema: app\ngrain: []\n"
+      }
+    });
+    expect(await screen.findByTestId("grain-upload-missing-table-hint")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-close"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("semantic-asset-publish-drawer")).not.toBeInTheDocument()
+    );
+    // Host zone keeps the dry-run after drawer close (GR-E4).
+    expect(
+      within(uploadZone).getByTestId("grain-upload-missing-table-hint")
+    ).toBeInTheDocument();
+    expect(within(uploadZone).getByTestId("grain-upload-retained-files")).toHaveTextContent(
+      "overlay-missing-table.yaml"
+    );
+    const uploadButton = within(uploadZone).getByTestId("workbench-upload-semantic-assets");
+    uploadButton.focus();
+    expect(uploadButton).toHaveFocus();
+
+    guidanceMode = "fail";
+    fireEvent.click(screen.getByTestId("detail-publication-guidance-refresh"));
+    const errorRegion = await screen.findByTestId("detail-publication-guidance-error");
+    expect(errorRegion).toBeInTheDocument();
+    expect(errorRegion).toHaveAttribute("role", "status");
+    expect(errorRegion).not.toHaveAttribute("tabIndex");
+    expect(screen.queryByTestId("detail-publication-guidance-body")).not.toBeInTheDocument();
+    expect(screen.getByTestId("workbench-sync-index")).toHaveAttribute(
+      "data-publication-write",
+      "blocked"
+    );
+    fireEvent.click(screen.getByTestId("workbench-sync-index"));
+    fireEvent.click(within(screen.getByTestId("workbench-more-menu")).getByText("更多"));
+    fireEvent.click(screen.getByTestId("workbench-reindex"));
+    expect(reindexBodies).toEqual([]);
+    // GR retain survives PG disconnect; error region must not autofocus-steal the upload zone.
+    expect(
+      within(uploadZone).getByTestId("grain-upload-missing-table-hint")
+    ).toBeInTheDocument();
+    expect(within(uploadZone).getByTestId("grain-upload-retained-files")).toHaveTextContent(
+      "overlay-missing-table.yaml"
+    );
+    expect(document.activeElement).not.toBe(errorRegion);
+
+    guidanceMode = "recovered";
+    fireEvent.click(screen.getByTestId("detail-publication-guidance-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("detail-publication-guidance-body")).toHaveAttribute(
+        "data-kind",
+        "proven"
+      )
+    );
+    expect(
+      within(uploadZone).getByTestId("grain-upload-missing-table-hint")
+    ).toBeInTheDocument();
+    expect(reindexBodies).toEqual([]);
+  });
+
+  it("keeps confirm drawer submit blocked when guidance flips to conflict after open", async () => {
+    let guidanceMode: "advise" | "conflict" = "advise";
+    const reindexBodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === "/api/diff") {
+          return okJson({
+            files: [
+              {
+                filePath: "semantic-layer/demo/orders.yaml",
+                status: "modified",
+                diff: "+x"
+              }
+            ],
+            pendingDigest: "digest-gate",
+            impact: {
+              pendingDigest: "digest-gate",
+              complete: true,
+              counts: { files: 1, tables: 1, manifests: 0, wikiPages: 0 },
+              tables: [
+                {
+                  identity: { connectionId: "demo", schema: "public", table: "orders" },
+                  reasons: [
+                    {
+                      kind: "overlay_change",
+                      summary: "变更",
+                      source: "pending_disk_change",
+                      filePath: "semantic-layer/demo/orders.yaml",
+                      evidenceRef: "ref-gate"
+                    }
+                  ]
+                }
+              ],
+              wikiChanges: [],
+              schemaChanges: [],
+              relatedScope: [],
+              otherChanges: [],
+              unresolved: []
+            }
+          });
+        }
+        if (url === "/api/validate-changed" && init?.method === "POST") {
+          return okJson({
+            pendingDigest: "digest-gate",
+            results: [
+              {
+                conn: "demo",
+                schema: "public",
+                table: "orders",
+                validation: { ok: true, exitCode: 0, stdout: "", stderr: "" }
+              }
+            ]
+          });
+        }
+        if (url === "/api/sources") {
+          return okJson({ tables: [] });
+        }
+        if (isGuidanceUrl(url)) {
+          return guidanceMode === "advise" ? guidanceAdviseSync() : guidanceConflict();
+        }
+        if (url === "/api/semantic-assets/reindex" && init?.method === "POST") {
+          reindexBodies.push(JSON.parse(String(init.body ?? "{}")));
+          return okJson({
+            force: false,
+            pendingDigest: "digest-gate",
+            reindex: { ok: true, exitCode: 0, stdout: "", stderr: "" }
+          });
+        }
+        return notFound(url);
+      })
+    );
+
+    renderWorkbench();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
+        "data-gate",
+        "ready"
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
+      )
+    );
+    fireEvent.click(screen.getByTestId("workbench-publish-and-reindex"));
+    expect(await screen.findByTestId("publish-sync-confirm-backdrop")).toBeInTheDocument();
+
+    guidanceMode = "conflict";
+    fireEvent.click(screen.getByTestId("workbench-refresh"));
+    await waitFor(() =>
+      expect(screen.getByTestId("publish-sync-confirm-submit")).toBeDisabled()
+    );
+    expect(screen.getByTestId("publish-sync-confirm-blocked-reason")).toHaveTextContent(
+      "发布状态待核验"
+    );
+    fireEvent.click(screen.getByTestId("publish-sync-confirm-submit"));
+    expect(reindexBodies).toEqual([]);
   });
 
   it("does not expose upload or export on the activation workbench", async () => {
@@ -590,6 +1005,9 @@ describe("PublishWorkbench", () => {
         if (url === "/api/sources") {
           return new Response(JSON.stringify({ ok: true, data: { tables: [] } }));
         }
+        if (isGuidanceUrl(url)) {
+          return guidanceProven();
+        }
         return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
       })
     );
@@ -600,6 +1018,12 @@ describe("PublishWorkbench", () => {
     await waitFor(() => expect(validateCalls).toBeGreaterThan(0));
     await waitFor(() =>
       expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute("data-gate", "ready")
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
+      )
     );
     expect(publishCta).not.toBeDisabled();
     expect(screen.getByTestId("publish-gate-next-step")).toHaveTextContent(/校验已通过/);
@@ -1153,6 +1577,9 @@ describe("PublishWorkbench", () => {
         if (url === "/api/sources") {
           return new Response(JSON.stringify({ ok: true, data: { tables: [] } }));
         }
+        if (isGuidanceUrl(url)) {
+          return guidanceProven();
+        }
         return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
       })
     );
@@ -1170,6 +1597,12 @@ describe("PublishWorkbench", () => {
     );
     expect(screen.getByTestId("workbench-validation-rest-files")).toHaveTextContent(
       "其余 2 个文件随本批同步，不逐份做表语义校验。"
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
+      )
     );
     expect(screen.getByTestId("workbench-publish-and-reindex")).not.toBeDisabled();
   });
@@ -1485,6 +1918,9 @@ describe("PublishWorkbench", () => {
           });
         }
         if (url === "/api/sources") return okJson({ tables: [] });
+        if (isGuidanceUrl(url)) {
+          return guidanceProven();
+        }
         return notFound(url);
       })
     );
@@ -1495,6 +1931,12 @@ describe("PublishWorkbench", () => {
       expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
         "data-gate",
         "ready"
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
       )
     );
 
@@ -1659,6 +2101,9 @@ describe("PublishWorkbench", () => {
           });
         }
         if (url === "/api/sources") return okJson({ tables: [] });
+        if (isGuidanceUrl(url)) {
+          return guidanceProven();
+        }
         return notFound(url);
       })
     );
@@ -1669,6 +2114,12 @@ describe("PublishWorkbench", () => {
       expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
         "data-gate",
         "ready"
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("workbench-publish-and-reindex")).toHaveAttribute(
+        "data-publication-write",
+        "allowed"
       )
     );
     expect(screen.getByTestId("workbench-publish-and-reindex")).not.toBeDisabled();

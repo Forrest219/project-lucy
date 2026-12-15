@@ -1,0 +1,55 @@
+role | table (0=A,1=B,2=C) | operation | HTTP | ms | failed | rows | markers
+200 71c5dc970dffcecda36bba193281f4164fcc1f03
+invalid 401
+interactive init 200
+interactive 0 source 200 86.41 False 0 ['governed_overlay']
+interactive 0 explain 200 120.76 False 0 ['governed_overlay']
+interactive 0 detail 200 4184.56 False 5 ['governed_overlay']
+interactive 0 count 200 1098.36 False 1 []
+interactive 1 source 200 135.83 False 0 ['governed_overlay']
+interactive 1 explain 200 449.03 False 0 ['governed_overlay']
+interactive 1 detail 200 3884.34 False 5 ['governed_overlay']
+interactive 1 count 200 1345.28 False 1 []
+interactive 2 source 200 80.58 False 0 ['governed_overlay']
+interactive 2 explain 200 98.39 False 0 ['governed_overlay']
+interactive 2 detail 200 3770.6 False 5 ['governed_overlay']
+interactive 2 count 200 1795.6 False 1 []
+integration init 200
+integration 0 source 200 87.19 False 0 ['governed_overlay']
+integration 0 explain 200 113.99 False 0 ['governed_overlay']
+integration 0 detail 200 5141.93 False 5 ['governed_overlay']
+integration 0 count 200 1366.77 False 1 []
+integration 1 source 200 96.49 False 0 ['governed_overlay']
+integration 1 explain 200 117.76 False 0 ['governed_overlay']
+integration 1 detail 200 4268.8 False 5 ['governed_overlay']
+integration 1 count 200 1249.83 False 1 []
+integration 2 source 200 103.04 False 0 ['governed_overlay']
+integration 2 explain 200 121.1 False 0 ['governed_overlay']
+integration 2 detail 200 3901.53 False 5 ['governed_overlay']
+integration 2 count 200 1071.99 False 1 []
+
+DS source: phase | source | isA | failed | contains start_pv | contains dt | ms
+DS query: phase | tool | field | failed | rows | ms | markers
+200 71c5dc970dffcecda36bba193281f4164fcc1f03
+semantic-assets/publish 422 VALIDATION_GATE_FAILED ['errors', 'release']
+['app_version'] blocked
+blocked-control source True False True True 182.84
+blocked-control source False False True True 104.46
+blocked-control source True False True True 144.9
+blocked-control lucy_query dt False 5 6559.02 ['governed_overlay']
+blocked-control lucy_explain_query start_pv False 0 127.91 ['governed_overlay']
+blocked-control lucy_query start_pv False 5 4224.24 ['governed_overlay']
+['start_pv'] published
+hidden source True False False True 135.36
+hidden source False False True True 82.41
+hidden source True False False True 99.03
+hidden lucy_query dt False 5 5455.53 ['governed_overlay']
+hidden lucy_explain_query start_pv True 0 131.91 ['field_not_exposed']
+hidden lucy_query start_pv True 0 221.95 ['field_not_exposed']
+[] published
+restored source True False True True 168.15
+restored source False False True True 104.74
+restored source True False True True 130.35
+restored lucy_query dt False 5 5347.15 ['governed_overlay']
+restored lucy_explain_query start_pv False 0 773.75 ['governed_overlay']
+restored lucy_query start_pv False 5 4189.05 ['governed_overlay']

@@ -6,8 +6,9 @@
 | 稳定 ID | `REQ-0212` |
 | 类型 | `事故修复`（主路径可用性缺口，任一引擎） |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S0`（登记占位；无独立 Spec） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。未获开发授权；≠ 可上线 |
+| 阶段 | `S4.1`（开发授权已获得） |
+| 目标版本 | [v0.42.3](../../releases/v0.42.3-scope.md) |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。本次已授权开发及 UAT，未授权上线 |
 
 ## 来源与背景
 
@@ -49,8 +50,19 @@
 
 - **2026-12-09 分工裁定**：委托人决定新建 [REQ-0225](REQ-0225-publish-authority-observability-and-recovery.md) 承载发布权威的基线保护、Manifest 上传不挤出基线记录、升级自检、手动重建索引状态显示与影响范围核对原因；本条保留面向 Agent 的拒绝文案、`next_step`／`retryable` 的诚实性，以及管理侧「问数侧发布权威未证明」提示中与 Agent 引导相关的部分。上文「是否并入本条待委托人裁定」两处，以本条裁定为准。
 
+## 2026-12-14 FDE 补充 · 正在发布时的恢复提示
+
+据 `lucy-hive-grain-20261214.md`，发布 `rel_20261214_080842_683_d50aa74c` 处于 reindexing 时出现 `serving_view_not_open`，接口建议 `run_sync_index`。现场未追加同步，原发布随后 confirmed，第 10 代 proven。[管理接口](../../../webui/server/index.ts#L3816) 对所有 unavailable 返回同一动作。
+
+建议按 REQ-0225 的权威判定保护查询。确认相关发布仍在执行时，引导查看该次进度并等待，避免重复同步。终态后重新检查证明，恢复则重试原请求，仍不可用才按原因给恢复动作。无法确认发布状态时不承诺自动恢复。覆盖正在发布、正常完成、结束后仍失效及状态未知，核对管理侧与纯 MCP 引导一致，不向无权限用户暴露发布详情。
+
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 关联：REQ-0183（明细 grain 与过滤值来源引用诚实）、REQ-0191（r3 Finding 2）
-- 配对 Spec / Plan：待立项
+
+## 2026-12-14 模拟复测
+
+[三表专项证据](../../qa/uat/suites/hive-partition-upgrade/runs/2026-12-14-hive-detail-simulation/report.md)。两个独立实例均在维护包发布中返回 run_sync_index，不追加同步也能恢复 proven。首次无基线时明细受保护，需区分两种操作建议。
+
+配对文档 · [Spec](../../specs/lucy-20261214-detail-publication-guidance-spec.md) · [Plan](../../plans/lucy-20261214-detail-publication-guidance-plan.md)

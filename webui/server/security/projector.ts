@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { projectionSchedulerPaused } from "../proxy/audit-test-faults.js";
+import { projectionSchedulerPaused } from "#lucy-hook/proxy/audit-test-faults";
 import type { SecurityStore } from "./store.js";
 import type { SecurityEvent, SecurityResult } from "./types.js";
 

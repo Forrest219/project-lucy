@@ -954,6 +954,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/verify-candidate-runtime.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses mocked Docker and injected network probes only",
+      "command": "node --test scripts/gates/verify-candidate-runtime.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/lucy-ci-workflow.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

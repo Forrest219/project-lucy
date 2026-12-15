@@ -1,0 +1,36 @@
+{
+  "lane": "peer-rc2",
+  "contract": "REQ-0270 EX-02 mid-read peer disconnect",
+  "executionSurface": "local_mysql2_loopback_vitest",
+  "docker": "NOT_USED",
+  "productTreeModified": false,
+  "gitHead": "7a0a223f45845a15008970be8b89719db2336d2c",
+  "vitestExit": 0,
+  "tests": {
+    "file": "inbox/mj270/peer-rc2/tests/peer-real-disconnect.test.ts",
+    "passed": 2,
+    "failed": 0
+  },
+  "judgement": {
+    "reader_arm": "PASS",
+    "adapter_arm": "PASS",
+    "forged_interrupt": false,
+    "contrastsWith": "fault-rc2 force-interrupt-after-controlled-destroy",
+    "observed": [
+      "server writeColumns + writeTextRow",
+      "delay 100-250ms without EOF",
+      "server socket destroy",
+      "readonly Query.emit result count >= 1 before destroy",
+      "product read/interrupt/unconfirmed",
+      "buildRawDetailUnavailableRpc recovery unknown + public zero rows",
+      "temp SQLite audit allowlisted detailExecution",
+      "same-params retry success"
+    ]
+  },
+  "forbidden": [
+    "no artificial finish(fail(...))",
+    "no client stream.destroy for proof",
+    "no customer hosts/credentials/row data",
+    "no Docker / no product edits"
+  ]
+}

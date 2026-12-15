@@ -1,0 +1,46 @@
+{
+  "caseId": "UAT-PARTITION-DETAIL-042",
+  "scope": "SCN-HIVE-DETAIL-PROJECTION-001",
+  "parentBaseline": "BASE-SITE-DETAIL-20261212-V2",
+  "image": {
+    "baseline": "516be9f889ce30037a01b4900d47515c6228abe1",
+    "digest": "sha256:41ae6c681924a88dc896b6d839833abab606f92416ed6e1d0b1891b5b3cbe5e5",
+    "arch": "linux/amd64",
+    "host": "arm64 OrbStack",
+    "ktx": "0.16.0",
+    "candidate": null
+  },
+  "assets": {
+    "incident": {
+      "path": "00-inbox/incidents/20261214-hive-detail-projection/manifest.json",
+      "sha256": "759a0a421ec809e655965e67aeaf0f142a8ffc23c3a36967643f2412ffa7f579"
+    },
+    "scenario": {
+      "path": "10-scenarios/capability/hive-detail-projection/v1/manifest.json",
+      "sha256": "892831759e395be395a5b648c165fdf61720300ca41e8b4f82dabcafc5f2fdaa"
+    },
+    "dataset": {
+      "path": "20-datasets/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "abf81059f52b01b337cb15bfa8c9cf8d4e2f3feb8d0f1cb9ba23cf43f00682d5"
+    },
+    "semantics": {
+      "path": "30-semantics/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "364ed2c3422495c588264e4e778d98a2f99fbb9bfe71c3de66fd3eaf6bf5f5a2"
+    },
+    "suite": {
+      "path": "40-suites/capability/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "988af7938cfd6592feeedc810e4c7816742688a572e2645c9b694497befdd8ef"
+    },
+    "toolchain": {
+      "path": "70-tools/hive-detail-projection/versions/v1/manifest.json",
+      "sha256": "d94a08ddaf95fa16ef6936d48039543d6778b45b585a7cf6658453cecd9e654b"
+    }
+  },
+  "identity": "interactive / orc_uat_full",
+  "synthetic": true,
+  "projects": [
+    "lucy-site-grain270",
+    "lucy-grain270",
+    "lucy-grain270-control"
+  ]
+}

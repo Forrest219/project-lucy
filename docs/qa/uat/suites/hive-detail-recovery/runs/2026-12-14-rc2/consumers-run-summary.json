@@ -1,0 +1,38 @@
+{
+  "lane": "consumer-rc2",
+  "steps": [
+    {
+      "step": "inventory",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "step": "live_client_parse",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "step": "d1_sse",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "step": "pg_api_vitest",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "step": "pg05_consumer",
+      "exit": 0,
+      "ok": true
+    },
+    {
+      "step": "gr_ds_unit",
+      "exit": 0,
+      "ok": true
+    }
+  ],
+  "passed": 6,
+  "failed": 0,
+  "overallExit": 0
+}

@@ -1,0 +1,220 @@
+{
+  "ok": false,
+  "fail": [
+    "disconnect"
+  ],
+  "arms": [
+    {
+      "mode": "normal",
+      "ok": true,
+      "failures": [],
+      "note": "success_arm"
+    },
+    {
+      "mode": "handshake-delay",
+      "ok": true,
+      "failures": [],
+      "note": "success_arm"
+    },
+    {
+      "mode": "query-delay",
+      "ok": true,
+      "failures": [],
+      "note": "success_arm"
+    },
+    {
+      "mode": "handshake-stall",
+      "ok": true,
+      "failures": [],
+      "notes": [
+        "stack_injection=redirect_refused; accept_without_greeting_proof=loopback-verify.mjs handshake-stall (accept without greeting → connect/deadline|driver_error)"
+      ],
+      "audit": {
+        "stage": "connect",
+        "cause": "driver_error",
+        "elapsedMs": 2852,
+        "stageMs": 1,
+        "expectedColumns": null,
+        "actualColumns": null,
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        }
+      },
+      "injection": "redirect_driver_to_local_refused_port",
+      "peerProof": "loopback-verify.mjs handshake-stall (accept without greeting → connect/deadline|driver_error)",
+      "classification": {
+        "handshake_stall_port9": "connection_refused_not_handshake_wait",
+        "handshake_delay": null,
+        "query_delay": null,
+        "disconnect_stack": null,
+        "disconnect_peer": null
+      }
+    },
+    {
+      "mode": "recovery-after-handshake-stall",
+      "ok": true,
+      "note": "recovery_unchanged",
+      "failures": []
+    },
+    {
+      "mode": "catalog-reject",
+      "ok": true,
+      "failures": [],
+      "notes": [],
+      "audit": {
+        "stage": "catalog_switch",
+        "cause": "driver_error",
+        "elapsedMs": 2738,
+        "stageMs": 1,
+        "expectedColumns": null,
+        "actualColumns": null,
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        }
+      },
+      "injection": "synthetic_switch_driver_error_into_callback",
+      "peerProof": null,
+      "classification": {
+        "handshake_stall_port9": null,
+        "handshake_delay": null,
+        "query_delay": null,
+        "disconnect_stack": null,
+        "disconnect_peer": null
+      }
+    },
+    {
+      "mode": "recovery-after-catalog-reject",
+      "ok": true,
+      "note": "recovery_unchanged",
+      "failures": []
+    },
+    {
+      "mode": "query-stall",
+      "ok": true,
+      "failures": [],
+      "notes": [],
+      "audit": {
+        "stage": "read",
+        "cause": "deadline",
+        "elapsedMs": 14697,
+        "stageMs": 11993,
+        "expectedColumns": null,
+        "actualColumns": null,
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "unconfirmed"
+        }
+      },
+      "injection": "stream_pause_after_dispatch_no_resume",
+      "peerProof": null,
+      "classification": {
+        "handshake_stall_port9": null,
+        "handshake_delay": null,
+        "query_delay": null,
+        "disconnect_stack": null,
+        "disconnect_peer": null
+      }
+    },
+    {
+      "mode": "recovery-after-query-stall",
+      "ok": true,
+      "note": "recovery_unchanged",
+      "failures": []
+    },
+    {
+      "mode": "disconnect",
+      "ok": false,
+      "failures": [
+        "missing_audit_detailExecution",
+        "missing_recovery_traceId"
+      ],
+      "notes": [
+        "stack_injection=controlled_client_stream_destroy; peer_proof=loopback-verify.mjs mid-read-disconnect"
+      ],
+      "audit": null,
+      "injection": "client_stream_destroy_after_first_result_controlled",
+      "peerProof": "loopback-verify.mjs mid-read-disconnect",
+      "classification": {
+        "handshake_stall_port9": null,
+        "handshake_delay": null,
+        "query_delay": null,
+        "disconnect_stack": "controlled_client_stream_destroy",
+        "disconnect_peer": "loopback_only"
+      }
+    },
+    {
+      "mode": "recovery-after-disconnect",
+      "ok": true,
+      "note": "recovery_unchanged",
+      "failures": []
+    },
+    {
+      "mode": "width",
+      "ok": true,
+      "failures": [],
+      "notes": [],
+      "audit": {
+        "stage": "shape",
+        "cause": "column_mismatch",
+        "elapsedMs": 2780,
+        "stageMs": 40,
+        "expectedColumns": 5,
+        "actualColumns": 4,
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "sent"
+        }
+      },
+      "injection": "observe_row_pop_one_column",
+      "peerProof": null,
+      "classification": {
+        "handshake_stall_port9": null,
+        "handshake_delay": null,
+        "query_delay": null,
+        "disconnect_stack": null,
+        "disconnect_peer": null
+      }
+    },
+    {
+      "mode": "recovery-after-width",
+      "ok": true,
+      "note": "recovery_unchanged",
+      "failures": []
+    },
+    {
+      "mode": "stale",
+      "ok": true,
+      "failures": [],
+      "notes": [],
+      "audit": {
+        "stage": "view",
+        "cause": "view_stale",
+        "elapsedMs": 2871,
+        "stageMs": 28,
+        "expectedColumns": null,
+        "actualColumns": null,
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "sent"
+        }
+      },
+      "injection": "adapter_revalidation_input_forced_stale",
+      "peerProof": null,
+      "classification": {
+        "handshake_stall_port9": null,
+        "handshake_delay": null,
+        "query_delay": null,
+        "disconnect_stack": null,
+        "disconnect_peer": null
+      }
+    },
+    {
+      "mode": "recovery-after-stale",
+      "ok": true,
+      "note": "recovery_unchanged",
+      "failures": []
+    }
+  ]
+}

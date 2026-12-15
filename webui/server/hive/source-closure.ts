@@ -31,12 +31,19 @@ import { assertReadable } from "../fs-safe.js";
 import { resolveContentPaths } from "../paths.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionKey, type HivePartitionProfile } from "./partition-profile.js";
 import {
+  applyOverlayGrainDisplay,
+  projectManifestGrain,
+  type GrainDisplayOrigin
+} from "./grain-display.js";
+import {
   collectHiveColumnRefs,
   expandPhysicalTables,
   parseHiveExpression,
   parseHiveSql,
   type HiveQuery
 } from "./ast-check.js";
+
+export type { GrainDisplayOrigin } from "./grain-display.js";
 
 // ── failure shape ────────────────────────────────────────────────────────────
 
@@ -109,6 +116,11 @@ export type HiveResolvedSource = {
   /** Raw SQL for `sql:` sources. */
   sql?: string;
   grain: string[];
+  /**
+   * REQ-0271 — origin of the projected `grain` array. Recorded at projection
+   * time; never inferred later from column equality. Not emitted to KTX.
+   */
+  grainDisplayOrigin: GrainDisplayOrigin;
   columns: HiveResolvedColumn[];
   joins: HiveResolvedJoin[];
   measures: HiveResolvedMeasure[];
@@ -159,6 +171,12 @@ export type HiveManifestEntry = {
   descriptions?: Record<string, string>;
   columns: HiveManifestColumn[];
   joins?: HiveManifestJoin[];
+  /**
+   * Catalog-governed grain (REQ-0271). When present and non-empty this is the
+   * display / planner declaration source `catalog_governed`. Empty lists fall
+   * through to PK / inferred-all-columns per existing contracts.
+   */
+  grain?: string[];
 };
 
 export type HiveOverlayColumn = {
@@ -462,7 +480,12 @@ function normalizeManifestJoin(raw: unknown): HiveManifestJoin | null {
 function projectManifestEntry(
   name: string,
   entry: HiveManifestEntry
-): { columns: HiveResolvedColumn[]; grain: string[]; description?: string } {
+): {
+  columns: HiveResolvedColumn[];
+  grain: string[];
+  grainDisplayOrigin: GrainDisplayOrigin;
+  description?: string;
+} {
   const columns: HiveResolvedColumn[] = [];
   for (const column of entry.columns) {
     const type = mapHiveColumnType(column.type);
@@ -478,8 +501,17 @@ function projectManifestEntry(
     });
   }
   const pkColumns = entry.columns.filter((column) => column.pk).map((column) => column.name);
-  const grain = pkColumns.length > 0 ? pkColumns : entry.columns.map((column) => column.name);
-  return { columns, grain, description: resolveDescription(entry.descriptions) };
+  const projected = projectManifestGrain({
+    catalogGrain: entry.grain,
+    primaryKeyColumns: pkColumns,
+    allColumnNames: entry.columns.map((column) => column.name)
+  });
+  return {
+    columns,
+    grain: projected.grain,
+    grainDisplayOrigin: projected.grainDisplayOrigin,
+    description: resolveDescription(entry.descriptions)
+  };
 }
 
 function normalizeOverlayMeasure(raw: unknown): HiveResolvedMeasure | null {
@@ -635,6 +667,9 @@ export function buildHiveSourceClosure(
           detail: `Manifest entry '${key}' declares no columns`
         };
       }
+      const catalogGrain = Object.prototype.hasOwnProperty.call(entry, "grain")
+        ? stringList(entry.grain)
+        : undefined;
       const projected = projectManifestEntry(key, {
         table: physicalTable,
         descriptions: isRecord(entry.descriptions)
@@ -643,7 +678,8 @@ export function buildHiveSourceClosure(
         columns,
         joins: (Array.isArray(entry.joins) ? entry.joins : [])
           .map(normalizeManifestJoin)
-          .filter((join): join is HiveManifestJoin => join !== null)
+          .filter((join): join is HiveManifestJoin => join !== null),
+        ...(catalogGrain !== undefined ? { grain: catalogGrain } : {})
       });
 
       const source: HiveResolvedSource = {
@@ -657,6 +693,7 @@ export function buildHiveSourceClosure(
           : undefined,
         table: physicalTable,
         grain: projected.grain,
+        grainDisplayOrigin: projected.grainDisplayOrigin,
         columns: projected.columns,
         joins: (Array.isArray(entry.joins) ? entry.joins : [])
           .map(normalizeManifestJoin)
@@ -766,6 +803,8 @@ export function buildHiveSourceClosure(
         ),
         sql,
         grain,
+        // Standalone sql sources carry their grain in the overlay document itself.
+        grainDisplayOrigin: "governed_overlay",
         columns,
         joins: (Array.isArray(document.joins) ? document.joins : [])
           .map(normalizeOverlayJoin)
@@ -928,7 +967,14 @@ export function buildHiveSourceClosure(
     }
 
     base.columns = columns;
-    if (overlay.grain && overlay.grain.length > 0) base.grain = overlay.grain;
+    const grainKeyPresent = Object.prototype.hasOwnProperty.call(document, "grain");
+    const nextGrain = applyOverlayGrainDisplay(
+      { grain: base.grain, grainDisplayOrigin: base.grainDisplayOrigin },
+      grainKeyPresent ? document.grain : undefined,
+      { grainKeyPresent }
+    );
+    base.grain = nextGrain.grain;
+    base.grainDisplayOrigin = nextGrain.grainDisplayOrigin;
     base.measures = overlay.measures ?? [];
     base.segments = overlay.segments ?? [];
     if (overlay.descriptions) {

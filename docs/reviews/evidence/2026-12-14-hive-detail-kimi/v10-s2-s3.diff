@@ -1,0 +1,157 @@
+--- a/docs/specs/lucy-20261214-visible-source-discovery-spec.md
++++ b/docs/specs/lucy-20261214-visible-source-discovery-spec.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-03 · AUTH-06 · AUTH-08 · MCP §6.2 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 阶段 | S2 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
++| 阶段 | S3 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
+ | 关联 | [需求](../backlog/entries/REQ-0272-visible-source-discovery.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) · [Plan](../plans/lucy-20261214-visible-source-discovery-plan.md) |
+ 
+ ## 问题与决策
+--- a/docs/specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md
++++ b/docs/specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-08 · AUTH-09 · 治理面 §5.1 · 治理面 §5.2 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 阶段 | S2 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
++| 阶段 | S3 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
+ | 关联 | [需求](../backlog/entries/REQ-0270-hive-detail-execution.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) · [Plan](../plans/lucy-20261214-raw-detail-execution-diagnostics-plan.md) |
+ 
+ ## 问题与决策
+--- a/docs/specs/lucy-20261214-hive-grain-disclosure-spec.md
++++ b/docs/specs/lucy-20261214-hive-grain-disclosure-spec.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-03 · AUTH-06 · AUTH-09 · 治理面 §2.4 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 阶段 | S2 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
++| 阶段 | S3 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
+ | 关联 | [需求](../backlog/entries/REQ-0271-hive-grain-disclosure.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) · [Plan](../plans/lucy-20261214-hive-grain-disclosure-plan.md) |
+ 
+ ## 问题与决策
+--- a/docs/specs/lucy-20261214-detail-publication-guidance-spec.md
++++ b/docs/specs/lucy-20261214-detail-publication-guidance-spec.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-06 · AUTH-09 · 治理面 §2.4 · 治理面 §5.3 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 阶段 | S2 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
++| 阶段 | S3 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
+ | 关联 | [需求](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) · [Plan](../plans/lucy-20261214-detail-publication-guidance-plan.md) |
+ 
+ ## 问题与决策
+--- a/docs/plans/lucy-20261214-visible-source-discovery-plan.md
++++ b/docs/plans/lucy-20261214-visible-source-discovery-plan.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-03 · AUTH-06 · AUTH-08 · MCP §6.2 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
+-| 授权边界 | 设计冻结。待另行授权开发，候选验收未执行。 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
++| 授权边界 | 开发授权已获得。Cursor CLI 实施及 UAT，Codex 审查代码和提交。 |
+ | 验收 | DS-01–DS-05 · [Spec](../specs/lucy-20261214-visible-source-discovery-spec.md) · [需求](../backlog/entries/REQ-0272-visible-source-discovery.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) |
+ 
+ ## 目标
+@@ -18,7 +18,7 @@
+ 
+ ## 开工前置
+ 
+-复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，复核终稿并取得开发授权。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
++复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，核对终稿与本次授权范围。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
+ 
+ ## 实施顺序
+ 
+--- a/docs/plans/lucy-20261214-raw-detail-execution-diagnostics-plan.md
++++ b/docs/plans/lucy-20261214-raw-detail-execution-diagnostics-plan.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-08 · AUTH-09 · 治理面 §5.1 · 治理面 §5.2 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
+-| 授权边界 | 设计冻结。待另行授权开发，候选验收未执行。 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
++| 授权边界 | 开发授权已获得。Cursor CLI 实施及 UAT，Codex 审查代码和提交。 |
+ | 验收 | EX-01–EX-05 · [Spec](../specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md) · [需求](../backlog/entries/REQ-0270-hive-detail-execution.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) |
+ 
+ ## 目标
+@@ -18,7 +18,7 @@
+ 
+ ## 开工前置
+ 
+-复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，复核终稿并取得开发授权。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
++复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，核对终稿与本次授权范围。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
+ 
+ ## 实施顺序
+ 
+--- a/docs/plans/lucy-20261214-hive-grain-disclosure-plan.md
++++ b/docs/plans/lucy-20261214-hive-grain-disclosure-plan.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-03 · AUTH-06 · AUTH-09 · 治理面 §2.4 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
+-| 授权边界 | 设计冻结。待另行授权开发，候选验收未执行。 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
++| 授权边界 | 开发授权已获得。Cursor CLI 实施及 UAT，Codex 审查代码和提交。 |
+ | 验收 | GR-01–GR-04 · [Spec](../specs/lucy-20261214-hive-grain-disclosure-spec.md) · [需求](../backlog/entries/REQ-0271-hive-grain-disclosure.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) |
+ 
+ ## 目标
+@@ -18,7 +18,7 @@
+ 
+ ## 开工前置
+ 
+-复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，复核终稿并取得开发授权。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
++复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，核对终稿与本次授权范围。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
+ 
+ ## 实施顺序
+ 
+--- a/docs/plans/lucy-20261214-detail-publication-guidance-plan.md
++++ b/docs/plans/lucy-20261214-detail-publication-guidance-plan.md
+@@ -8,8 +8,8 @@
+ | 目标版本 | —（未排期，不入既有核心分母） |
+ | 架构对齐 | AUTH-06 · AUTH-09 · 治理面 §2.4 · 治理面 §5.3 |
+ | 夹具档 | Docker lean，复用已核验数据卷，新增身份与故障小批量自建 |
+-| 状态 | S2｜v1.0 终稿已确权，未授权开发 |
+-| 授权边界 | 设计冻结。待另行授权开发，候选验收未执行。 |
++| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，候选验收待执行 |
++| 授权边界 | 开发授权已获得。Cursor CLI 实施及 UAT，Codex 审查代码和提交。 |
+ | 验收 | PG-01–PG-05 · [Spec](../specs/lucy-20261214-detail-publication-guidance-spec.md) · [需求](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/hive-detail-recovery/suite.md) |
+ 
+ ## 目标
+@@ -18,7 +18,7 @@
+ 
+ ## 开工前置
+ 
+-复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，复核终稿并取得开发授权。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
++复核[架构版本](../roadmap/lucy-20261212-product-architecture-framework.md)与[裁定](../governance/arch-decisions.md)，核对终稿与本次授权范围。核对[夹具和输入](../qa/uat/suites/hive-detail-recovery/fixtures.md)，锁定镜像、发布代、身份和策略。保留基线失败回执。
+ 
+ ## 实施顺序
+ 
+--- a/docs/qa/uat/suites/hive-detail-recovery/suite.md
++++ b/docs/qa/uat/suites/hive-detail-recovery/suite.md
+@@ -4,7 +4,7 @@
+ |---|---|
+ | 类型 / 版本 | 联合验收设计 v1.0 · 2026-12-14 |
+ | 验收面 | Docker lean · 纯 MCP、API、真实桌面浏览器 · strict · mip linked · [UAT-MIP pr](../mcp-inquiry-performance/cases.md) |
+-| 候选结果 | **NOT RUN** · 设计已冻结，未授权开发 |
++| 候选结果 | **NOT RUN** · 已授权开发及 UAT，候选未跑 |
+ | 验收入口 | [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md) |
+ 
+ ## 四份合同与分工
+@@ -32,4 +32,4 @@
+ 
+ [两轮 Kimi 对抗评审与修订记录](../../../../reviews/2026-12-14-hive-detail-kimi-review.md) · 候选验收仍待执行。
+ 
+-[联合终审记录](../../../../reviews/2026-12-14-hive-detail-final-review.md) · S2，未排期。
++[联合终审记录](../../../../reviews/2026-12-14-hive-detail-final-review.md) · S3，未排期。

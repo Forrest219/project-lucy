@@ -1,0 +1,13 @@
+{
+  "docs/specs/lucy-20261214-visible-source-discovery-spec.md": "81d2a6b5bbca603b7ab0dad209e0d4455a099c8257d12f7405b05a4d5beea7aa",
+  "docs/specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md": "197dd2ce1763a4dc6fbd1d62a4674b99d89675cb843ab2fd9283b9575089e13c",
+  "docs/specs/lucy-20261214-hive-grain-disclosure-spec.md": "13b0852f3c42bbcbf695e17735db3f92b9f7aaba989e90db0fe65e43087595ff",
+  "docs/specs/lucy-20261214-detail-publication-guidance-spec.md": "3b79e25741ad92b7acbb438745d3f65e40e95de02363dd9aa061183593e6d4db",
+  "docs/plans/lucy-20261214-visible-source-discovery-plan.md": "274309832f5e0761ad7bc8766efdfc7431a71d20a94cc9c95560e837114f822a",
+  "docs/plans/lucy-20261214-raw-detail-execution-diagnostics-plan.md": "c25c0e244bb18c3c65a6a86ebc27ef24c74a7c33cf983d4b7d38bcbe94331bbf",
+  "docs/plans/lucy-20261214-hive-grain-disclosure-plan.md": "e808b8ab87c9ceb43ea76ef4cfbf1f52cb60ccb9eee863e3e7d534834cee50aa",
+  "docs/plans/lucy-20261214-detail-publication-guidance-plan.md": "279fe175f8d460e26ca64bd9ef5aff070442e2ced976e536a818ca2ed449d8a7",
+  "docs/qa/uat/suites/hive-detail-recovery/cases.md": "023dda47b258f9345ad06a14ed8ebb5192cd4a56bad9f24e6243367f33048df7",
+  "docs/qa/uat/suites/hive-detail-recovery/fixtures.md": "f46790d03679457003f8eb3b483d2091e861c3c0e596f72f6b350a70d0621917",
+  "docs/qa/uat/suites/hive-detail-recovery/suite.md": "39089c16457f5393f64f62b6c6a61cb046bfe92a6f2e978a16f15c4136c09237"
+}

@@ -106,7 +106,11 @@ export function createProductionHiveContext(): HiveProxyExecutionContext {
       const profile = closure.value.profilesByPhysicalTable.get(source.table);
       return {
         ok: true, connectionId: input.connection.id, sourceName: source.name, physicalTable: source.table,
-        columns, measures, dimensions, partitionStatus: profile?.status ?? "unknown", partitionKeys: profile?.keys ?? [],
+        columns, measures, dimensions,
+        // REQ-0271 — recorded projection origin + grain for detailEligibility (not emitted to KTX).
+        grain: source.grain,
+        grainDisplayOrigin: source.grainDisplayOrigin,
+        partitionStatus: profile?.status ?? "unknown", partitionKeys: profile?.keys ?? [],
         jdbcInvokeCount: 0, dialect: "hive"
       };
     },

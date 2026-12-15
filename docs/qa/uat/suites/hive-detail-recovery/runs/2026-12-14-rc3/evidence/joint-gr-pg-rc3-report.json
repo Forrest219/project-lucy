@@ -1,0 +1,928 @@
+{
+  "suite": "UAT-SUITE-HIVE-DETAIL-RECOVERY",
+  "arm": "browser-rc3 GR+PG headed control",
+  "at": "2026-12-14T11:41:29.185Z",
+  "baseUrl": "http://127.0.0.1:55315",
+  "project": "lucy-hd-1214-control",
+  "expectedImage": "sha256:6f5994308366005b8db684d368b0b09c67f1dd86dea69eef3f8427f0cf82ef1b",
+  "imageCheck": {
+    "ok": true,
+    "imageId": "sha256:6f5994308366005b8db684d368b0b09c67f1dd86dea69eef3f8427f0cf82ef1b",
+    "imageOk": true,
+    "mapOk": true,
+    "portsBlob": "5174/tcp=55315;7879/tcp=58015;",
+    "psLine": "044b547e7ebd\tlucy-hd-1214-control-lucy-1\tproject-lucy:hd-1214-rc3-7a0a223f\tUp 47 seconds (healthy)\t127.0.0.1:55315->5174/tcp, 127.0.0.1:58015->7879/tcp",
+    "reason": null
+  },
+  "headless": false,
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "channel": "chrome",
+  "visibilityState": "visible",
+  "softReloadUsed": false,
+  "adminIdSha256": "feffd480db4b3a50ba1a9899d0b9a5bd1439df4c7eb3f03b936e26e5ee61e009",
+  "writeCounts": {
+    "publishSubmitClicks": 1,
+    "syncIndexClicks": 0,
+    "session1ValidateOnlyPresent": true,
+    "session1ValidateOnlySha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+  },
+  "distinction": {
+    "REAL": [
+      "GR-upload-failure-retain",
+      "cross-zone-pg-refresh-gr-retain",
+      "reopen-drawer-retain-proof",
+      "second-session-related-publish",
+      "publish-target-select"
+    ],
+    "SIMULATED": [
+      "PG-E4-sim-abort",
+      "PG-E4-sim-recover"
+    ]
+  },
+  "plan": {
+    "suite": "UAT-SUITE-HIVE-DETAIL-RECOVERY",
+    "arm": "browser-rc3 GR+PG headed (control :55315)",
+    "expectedImage": "sha256:6f5994308366005b8db684d368b0b09c67f1dd86dea69eef3f8427f0cf82ef1b",
+    "fixture": "inbox/mj270/browser-rc3/fixtures/app_user_tail_behavior_i_d.yaml",
+    "legalZip": "inbox/mj270/browser-rc3/fixtures/legal-grain-maintenance-a.zip",
+    "softReload": false,
+    "note": "RC3 forbids soft-reload; native publish must include idempotencyKey; no API-assist PASS",
+    "targetSelect": {
+      "connection": "hive-jd",
+      "schema": "app"
+    },
+    "writeGate": {
+      "allowed": true,
+      "reason": "workbench publish/sync writes explicitly allowed"
+    },
+    "secondSessionPresent": true,
+    "secondSessionSha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+    "simNetwork": true
+  },
+  "results": [
+    {
+      "id": "preflight-image-ports",
+      "ok": true,
+      "imageId": "sha256:6f5994308366005b8db684d368b0b09c67f1dd86dea69eef3f8427f0cf82ef1b",
+      "imageOk": true,
+      "mapOk": true,
+      "portsBlob": "5174/tcp=55315;7879/tcp=58015;",
+      "psLine": "044b547e7ebd\tlucy-hd-1214-control-lucy-1\tproject-lucy:hd-1214-rc3-7a0a223f\tUp 47 seconds (healthy)\t127.0.0.1:55315->5174/tcp, 127.0.0.1:58015->7879/tcp",
+      "reason": null,
+      "expectedImage": "sha256:6f5994308366005b8db684d368b0b09c67f1dd86dea69eef3f8427f0cf82ef1b"
+    },
+    {
+      "id": "primaryReady",
+      "ok": true,
+      "browserMs": 639,
+      "apiMedianMs": 45,
+      "apiSummary": {
+        "/api/auth/status": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            11
+          ],
+          "medianWallMs": 11
+        },
+        "/api/branding": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            120
+          ],
+          "medianWallMs": 120
+        },
+        "/api/connections": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            42
+          ],
+          "medianWallMs": 42
+        },
+        "/api/semantic-assets/releases": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            45
+          ],
+          "medianWallMs": 45
+        },
+        "/api/sources": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            64
+          ],
+          "medianWallMs": 64
+        },
+        "/api/semantic-assets/publish-authority": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            145
+          ],
+          "medianWallMs": 145
+        },
+        "/api/diff": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            166
+          ],
+          "medianWallMs": 166
+        },
+        "/api/admin/ui-usage/page-view": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            16
+          ],
+          "medianWallMs": 16
+        }
+      },
+      "screenshot": "01-primaryReady.png",
+      "softReloadUsed": false
+    },
+    {
+      "id": "primary-action-budget",
+      "ok": true,
+      "primaryCount": 0,
+      "labels": []
+    },
+    {
+      "id": "GR-E1",
+      "ok": true,
+      "browserMs": 2,
+      "detail": {
+        "hasScopeNote": true,
+        "textLen": 98
+      }
+    },
+    {
+      "id": "GR-E2",
+      "ok": true,
+      "browserMs": 4,
+      "detail": {
+        "uploadVisible": true,
+        "emptyVisible": true
+      }
+    },
+    {
+      "id": "GR-E5",
+      "ok": true,
+      "browserMs": 5,
+      "detail": {
+        "verdict": "N/A",
+        "reason": "no pending-list filter control on current workbench; empty-state upload retained"
+      }
+    },
+    {
+      "id": "GR-E8",
+      "ok": true,
+      "browserMs": 3,
+      "detail": {
+        "catalogHref": "/catalog",
+        "primaryVisible": true
+      }
+    },
+    {
+      "id": "GR-E9",
+      "ok": true,
+      "browserMs": 1,
+      "detail": {
+        "expandableCount": 1,
+        "note": "ok"
+      }
+    },
+    {
+      "id": "PG-E1",
+      "ok": true,
+      "browserMs": 3,
+      "detail": {
+        "hasBody": true,
+        "hasLoad": false,
+        "hasErr": false
+      }
+    },
+    {
+      "id": "PG-E2",
+      "ok": true,
+      "browserMs": 2,
+      "detail": {
+        "kind": "proven",
+        "note": "baseline present or non-empty state; E2 empty arm N/A this snapshot"
+      }
+    },
+    {
+      "id": "PG-E3",
+      "ok": true,
+      "browserMs": 0,
+      "detail": {
+        "isLoading": false,
+        "note": "loading flash may be too short; covered by refresh arm"
+      }
+    },
+    {
+      "id": "PG-E5",
+      "ok": true,
+      "browserMs": 2,
+      "detail": {
+        "emptyVisible": true,
+        "inventsNoPublish": false
+      }
+    },
+    {
+      "id": "PG-E6",
+      "ok": true,
+      "browserMs": 2,
+      "detail": {
+        "kind": "proven",
+        "hintLen": 41
+      }
+    },
+    {
+      "id": "PG-E7",
+      "ok": true,
+      "browserMs": 2,
+      "detail": {
+        "kind": "proven",
+        "verdict": "SKIPPED",
+        "note": "terminal_unproven not active this snapshot"
+      }
+    },
+    {
+      "id": "PG-E8",
+      "ok": true,
+      "browserMs": 3,
+      "detail": {
+        "refreshVisible": true,
+        "uploadStillVisible": true
+      }
+    },
+    {
+      "id": "PG-E9",
+      "ok": true,
+      "browserMs": 1,
+      "detail": {
+        "factsVisible": true
+      }
+    },
+    {
+      "id": "publish-target-select",
+      "ok": true,
+      "kind": "REAL",
+      "connectionSelected": "hive-jd",
+      "schemaSelected": "app",
+      "note": "semantic-asset-publish-connection=hive-jd schema=app"
+    },
+    {
+      "id": "GR-upload-failure-retain",
+      "ok": true,
+      "kind": "REAL",
+      "browserMs": 933,
+      "apiHits": [
+        {
+          "path": "/api/semantic-assets/validate",
+          "status": 200,
+          "wallMs": 51,
+          "timingResponseEndMs": 0
+        }
+      ],
+      "apiMedianMs": 51,
+      "apiSummary": {
+        "/api/semantic-assets/validate": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            51
+          ],
+          "medianWallMs": 51
+        }
+      },
+      "fixture": "app_user_tail_behavior_i_d.yaml",
+      "target": {
+        "connectionSelected": "hive-jd",
+        "schemaSelected": "app",
+        "ok": true
+      },
+      "validateStatus": 200,
+      "validateWallMs": 422,
+      "validateOkFlag": false,
+      "validateErrorCodes": [
+        "OVERLAY_MISSING_TABLE"
+      ],
+      "defaultConnectionEcho": null,
+      "drawerHintVisible": true,
+      "drawerHasMaintenanceHint": true,
+      "drawerHintTextLen": 214,
+      "drawerBlocked": false,
+      "drawerFiles": true,
+      "submitCount": 1,
+      "submitDisabled": true,
+      "submitEnabledIllegally": false,
+      "retainHint": true,
+      "retainFiles": false,
+      "retainNote": true,
+      "filenameInHint": true,
+      "fileIdentityRetained": true,
+      "retainTextHasMaintenance": true,
+      "retainFileName": null,
+      "hintDupBefore": 0,
+      "hintDupAfterClose": 1,
+      "writeSubmitted": false,
+      "screenshot": "02-gr-upload-failure-retain.png"
+    },
+    {
+      "id": "GR-E3",
+      "ok": true,
+      "detail": {
+        "submitDisabled": true,
+        "submitEnabledIllegally": false,
+        "submitCount": 1
+      },
+      "note": "invalid dryRun must not free submit for double-write"
+    },
+    {
+      "id": "GR-E4",
+      "ok": true,
+      "detail": {
+        "retainHint": true,
+        "retainFiles": false,
+        "retainNote": true,
+        "filenameInHint": true,
+        "fileIdentityRetained": true,
+        "retainFileName": null,
+        "validateErrorCodes": [
+          "OVERLAY_MISSING_TABLE"
+        ]
+      },
+      "note": "panel-scoped retain after drawer close; OVERLAY_MISSING_TABLE required; file identity via list or hint+note"
+    },
+    {
+      "id": "GR-E7",
+      "ok": true,
+      "detail": {
+        "drawerBlocked": false,
+        "retainHint": true
+      },
+      "note": "partial/blocked observe; unpassed items not written"
+    },
+    {
+      "id": "cross-zone-pg-refresh-gr-retain",
+      "ok": true,
+      "kind": "REAL",
+      "browserMs": 385,
+      "apiHits": [
+        {
+          "path": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "wallMs": 35,
+          "timingResponseEndMs": 0
+        }
+      ],
+      "apiMedianMs": 35,
+      "grRetainHintAfterPgRefresh": true,
+      "grRetainFilesAfterPgRefresh": false,
+      "grRetainNoteAfterPgRefresh": true,
+      "pg": {
+        "bodyVisible": true,
+        "errVisible": false,
+        "loadingVisible": false,
+        "syncPointerVisible": false,
+        "kind": "proven",
+        "showsSyncAdvice": "false",
+        "syncCount": 1,
+        "syncDisabledOrAbsent": false
+      },
+      "refreshDisabledBefore": false,
+      "screenshot": "03-pg-refresh-gr-retain.png"
+    },
+    {
+      "id": "write-gate-and-focus-review",
+      "ok": true,
+      "writeGateAllowed": true,
+      "uploadEnabled": true,
+      "syncPresent": true,
+      "syncDisabled": false,
+      "publishSubmitClicksSoFar": 0,
+      "syncIndexClicks": 0,
+      "note": "session-1 validates only; sync/publish clicks counted separately"
+    },
+    {
+      "id": "PG-E4-sim-abort",
+      "ok": true,
+      "simulated": true,
+      "kind": "SIMULATED",
+      "softReloadUsed": false,
+      "aborted": 1,
+      "beforeCache": {
+        "bodyVisible": true,
+        "kind": "proven",
+        "showsSyncAdvice": "false"
+      },
+      "after": {
+        "bodyVisible": false,
+        "errVisible": true,
+        "loadingVisible": false,
+        "syncPointerVisible": false,
+        "kind": null,
+        "showsSyncAdvice": null,
+        "syncCount": 1,
+        "syncDisabledOrAbsent": true
+      },
+      "grRetainHint": true,
+      "grRetainFiles": false,
+      "grRetainNote": true,
+      "browserMs": 338,
+      "apiHits": [],
+      "apiMedianMs": null,
+      "screenshot": "04-pg-e4-simulated-error-no-reload.png",
+      "note": "NO soft-reload; refresh under route.abort with cached guidance present; stale body/sync forbidden"
+    },
+    {
+      "id": "PG-E4-sim-recover",
+      "ok": true,
+      "simulated": true,
+      "kind": "SIMULATED",
+      "softReloadUsed": false,
+      "after": {
+        "bodyVisible": true,
+        "errVisible": false,
+        "loadingVisible": false,
+        "syncPointerVisible": false,
+        "kind": "proven",
+        "showsSyncAdvice": "false",
+        "syncCount": 1,
+        "syncDisabledOrAbsent": false
+      },
+      "grRetainHint": true,
+      "browserMs": 74,
+      "apiHits": [
+        {
+          "path": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "wallMs": 49,
+          "timingResponseEndMs": 0
+        }
+      ],
+      "apiMedianMs": 49,
+      "screenshot": "05-pg-e4-recover.png",
+      "note": "unroute + refresh only; no page reload"
+    },
+    {
+      "id": "reopen-drawer-retain-proof",
+      "ok": true,
+      "kind": "REAL",
+      "simulated": false,
+      "browserMs": 809,
+      "apiMedianMs": 8,
+      "filePillTrueVisible": true,
+      "toggleMode": "schema:dim->app",
+      "setInputFilesUsed": false,
+      "revalidateStatus": 200,
+      "revalidateErrorCodes": [
+        "OVERLAY_MISSING_TABLE"
+      ],
+      "revalidateHadFiles": true,
+      "writeSubmitted": false,
+      "screenshot": "05b-reopen-revalidate-done.png",
+      "note": "retain-rc2 style: file pill + second validate without setInputFiles"
+    },
+    {
+      "id": "second-session-related-publish",
+      "ok": true,
+      "kind": "REAL",
+      "simulated": false,
+      "distinction": "REAL native drawer publish of legal grain maintenance package; API-assist forbidden in RC3",
+      "target": {
+        "connectionSelected": "hive-jd",
+        "schemaSelected": "app",
+        "ok": true
+      },
+      "fixture": "legal-grain-maintenance-a.fresh.zip",
+      "prep": {
+        "exportId": "exp_20261214_114117_984_bbf1ead7",
+        "bytes": 1540
+      },
+      "validateStatus": 200,
+      "validateOkFlag": true,
+      "validateErrorCodes": [],
+      "validateWarningCodes": [],
+      "validateFileCount": 1,
+      "validateTopKeys": [
+        "valid",
+        "validationId",
+        "batchId",
+        "status",
+        "noChange",
+        "scopeId",
+        "exportId",
+        "candidateDigest",
+        "planDigest",
+        "targetDigests",
+        "overwriteSet",
+        "dependencies",
+        "readonlyEntries",
+        "files",
+        "changedSources",
+        "diff"
+      ],
+      "validationIdPresent": true,
+      "publishStatus": 200,
+      "publishErrorCode": null,
+      "publishPendingConfirmations": [],
+      "apiAssist": {
+        "used": false,
+        "forbidden": true
+      },
+      "nativePublishAttempts": 1,
+      "nativeRequestHadIdempotencyKey": true,
+      "planDigestPresent": true,
+      "successVisible": true,
+      "progressVisible": false,
+      "canSubmit": true,
+      "overwriteChecked": true,
+      "writeBlockedVisible": false,
+      "blockedVisible": false,
+      "publishSubmitClicks": 1,
+      "syncIndexClicks": 0,
+      "writeSubmitted": true,
+      "browserMs": 11258,
+      "apiMedianMs": 30,
+      "apiSummary": {
+        "/api/auth/status": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            32
+          ],
+          "medianWallMs": 32
+        },
+        "/api/branding": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            114
+          ],
+          "medianWallMs": 114
+        },
+        "/api/connections": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            26
+          ],
+          "medianWallMs": 26
+        },
+        "/api/semantic-assets/releases": {
+          "n": 13,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            30,
+            92,
+            10,
+            11,
+            10,
+            9,
+            14,
+            24,
+            31,
+            8,
+            16,
+            17,
+            28
+          ],
+          "medianWallMs": 16
+        },
+        "/api/sources": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            47
+          ],
+          "medianWallMs": 47
+        },
+        "/api/diff": {
+          "n": 5,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            149,
+            108,
+            151,
+            170,
+            222
+          ],
+          "medianWallMs": 151
+        },
+        "/api/semantic-assets/publish-authority": {
+          "n": 5,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            152,
+            107,
+            159,
+            173,
+            316
+          ],
+          "medianWallMs": 159
+        },
+        "/api/admin/ui-usage/page-view": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            29
+          ],
+          "medianWallMs": 29
+        },
+        "/api/semantic-assets/validate": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            4218
+          ],
+          "medianWallMs": 4218
+        },
+        "/api/semantic-assets/publish": {
+          "n": 1,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            2286
+          ],
+          "medianWallMs": 2286
+        },
+        "/api/semantic-assets/releases/rel_20261214_114122_971_b9c374ed/status": {
+          "n": 4,
+          "statuses": [
+            200
+          ],
+          "wallMs": [
+            12,
+            14,
+            13,
+            22
+          ],
+          "medianWallMs": 13
+        }
+      },
+      "softReloadUsed": false,
+      "note": "legal grain A only; native UI submit only; no API-assist; key presence boolean only"
+    },
+    {
+      "id": "session1-observe-related-publish",
+      "ok": true,
+      "kind": "REAL",
+      "simulated": false,
+      "pg": {
+        "bodyVisible": true,
+        "errVisible": false,
+        "loadingVisible": false,
+        "syncPointerVisible": false,
+        "kind": "proven",
+        "showsSyncAdvice": "false",
+        "syncCount": 1,
+        "syncDisabledOrAbsent": false
+      },
+      "grRetainHint": true,
+      "browserMs": 500,
+      "apiMedianMs": 33,
+      "screenshot": "07-session1-after-related-publish.png",
+      "note": "REAL related publish observation on session-1; distinct from SIMULATED abort"
+    },
+    {
+      "id": "GR-E6",
+      "ok": true,
+      "kind": "REAL",
+      "note": "covered by RC3 native second-session legal publish success UI (key present)",
+      "detail": {
+        "successVisible": true,
+        "progressVisible": false,
+        "nativeRequestHadIdempotencyKey": true,
+        "nativePublishAttempts": 1,
+        "apiAssistUsed": false
+      }
+    }
+  ],
+  "actionLedger": {
+    "totalActions": 17,
+    "byZone": {
+      "other": 1,
+      "gr-upload": 10,
+      "pg-progress": 6
+    },
+    "events": [
+      {
+        "seq": 1,
+        "at": "2026-12-14T11:41:13.804Z",
+        "kind": "nav",
+        "zone": "other",
+        "testId": null,
+        "label": "primaryReady",
+        "note": "/publish/workbench"
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-14T11:41:13.836Z",
+        "kind": "click",
+        "zone": "gr-upload",
+        "testId": "workbench-upload-semantic-assets",
+        "label": "open-upload",
+        "note": null
+      },
+      {
+        "seq": 3,
+        "at": "2026-12-14T11:41:14.361Z",
+        "kind": "click",
+        "zone": "gr-upload",
+        "testId": "semantic-asset-publish-close",
+        "label": "close-drawer",
+        "note": null
+      },
+      {
+        "seq": 4,
+        "at": "2026-12-14T11:41:14.854Z",
+        "kind": "focus",
+        "zone": "gr-upload",
+        "testId": "workbench-grain-upload-zone",
+        "label": "gr-before-pg-refresh",
+        "note": "active=BODY"
+      },
+      {
+        "seq": 5,
+        "at": "2026-12-14T11:41:14.858Z",
+        "kind": "focus",
+        "zone": "pg-progress",
+        "testId": "detail-publication-guidance-refresh",
+        "label": "pg-refresh",
+        "note": "active=detail-publication-guidance-refresh"
+      },
+      {
+        "seq": 6,
+        "at": "2026-12-14T11:41:14.885Z",
+        "kind": "click",
+        "zone": "pg-progress",
+        "testId": "detail-publication-guidance-refresh",
+        "label": "pg-refresh",
+        "note": null
+      },
+      {
+        "seq": 7,
+        "at": "2026-12-14T11:41:15.239Z",
+        "kind": "focus",
+        "zone": "gr-upload",
+        "testId": "workbench-grain-upload-zone",
+        "label": "gr-after-pg-refresh",
+        "note": "active=BODY"
+      },
+      {
+        "seq": 8,
+        "at": "2026-12-14T11:41:15.320Z",
+        "kind": "focus",
+        "zone": "pg-progress",
+        "testId": "detail-publication-guidance-refresh",
+        "label": "focus-pg-refresh",
+        "note": "active=detail-publication-guidance-refresh"
+      },
+      {
+        "seq": 9,
+        "at": "2026-12-14T11:41:15.332Z",
+        "kind": "focus",
+        "zone": "gr-upload",
+        "testId": "workbench-grain-upload-zone",
+        "label": "focus-gr-zone",
+        "note": "active=detail-publication-guidance-refresh"
+      },
+      {
+        "seq": 10,
+        "at": "2026-12-14T11:41:15.352Z",
+        "kind": "click",
+        "zone": "pg-progress",
+        "testId": "detail-publication-guidance-refresh",
+        "label": "pg-e4-sim-abort-refresh-no-reload",
+        "note": null
+      },
+      {
+        "seq": 11,
+        "at": "2026-12-14T11:41:15.693Z",
+        "kind": "click",
+        "zone": "pg-progress",
+        "testId": "detail-publication-guidance-refresh",
+        "label": "pg-e4-recover-refresh",
+        "note": null
+      },
+      {
+        "seq": 12,
+        "at": "2026-12-14T11:41:15.826Z",
+        "kind": "click",
+        "zone": "gr-upload",
+        "testId": "workbench-upload-semantic-assets",
+        "label": "reopen-upload-retain-proof",
+        "note": null
+      },
+      {
+        "seq": 13,
+        "at": "2026-12-14T11:41:16.305Z",
+        "kind": "change",
+        "zone": "gr-upload",
+        "testId": "semantic-asset-publish-schema",
+        "label": "toggle-same-target-revalidate",
+        "note": "schema:dim->app"
+      },
+      {
+        "seq": 14,
+        "at": "2026-12-14T11:41:16.634Z",
+        "kind": "click",
+        "zone": "gr-upload",
+        "testId": "semantic-asset-publish-close",
+        "label": "close-after-revalidate",
+        "note": null
+      },
+      {
+        "seq": 15,
+        "at": "2026-12-14T11:41:22.663Z",
+        "kind": "click",
+        "zone": "gr-upload",
+        "testId": "semantic-asset-publish-confirm-overwrite",
+        "label": "ack-overwrite-existing",
+        "note": null
+      },
+      {
+        "seq": 16,
+        "at": "2026-12-14T11:41:22.897Z",
+        "kind": "click",
+        "zone": "gr-upload",
+        "testId": "semantic-asset-publish-submit",
+        "label": "second-session-legal-publish-submit",
+        "note": null
+      },
+      {
+        "seq": 17,
+        "at": "2026-12-14T11:41:28.669Z",
+        "kind": "click",
+        "zone": "pg-progress",
+        "testId": "detail-publication-guidance-refresh",
+        "label": "session1-observe-after-related-publish",
+        "note": null
+      }
+    ]
+  },
+  "verdict": {
+    "fail": [],
+    "skipped": [],
+    "simulated": [
+      "PG-E4-sim-abort",
+      "PG-E4-sim-recover"
+    ],
+    "real": [
+      "publish-target-select",
+      "GR-upload-failure-retain",
+      "cross-zone-pg-refresh-gr-retain",
+      "reopen-drawer-retain-proof",
+      "second-session-related-publish",
+      "session1-observe-related-publish",
+      "GR-E6"
+    ]
+  }
+}

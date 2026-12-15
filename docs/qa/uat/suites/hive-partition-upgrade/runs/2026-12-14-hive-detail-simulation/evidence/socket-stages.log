@@ -1,0 +1,13 @@
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 114 rows
+lucy-1  | MJ270 normal width 5 5
+lucy-1  | MJ270 query-delay start
+lucy-1  | MJ270 query-delay dispatch
+lucy-1  | MJ270 socket-resumed 1535
+lucy-1  | MJ270 query-delay end 1536 rows
+lucy-1  | MJ270 query-delay width 5 5
+lucy-1  | MJ270 normal start
+lucy-1  | MJ270 normal dispatch
+lucy-1  | MJ270 normal end 42 rows
+lucy-1  | MJ270 normal width 5 5

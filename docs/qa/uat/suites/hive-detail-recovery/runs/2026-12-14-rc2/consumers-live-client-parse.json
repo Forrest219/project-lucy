@@ -1,0 +1,200 @@
+{
+  "ts": "2026-12-14T10:59:15Z",
+  "liveClient": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/driver/live_client.py",
+  "liveClientSha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161",
+  "scope": "offline desensitized sample parse via frozen live_client.payload/sanitize/failed",
+  "notClaimed": [
+    "live MCP round-trip",
+    "interactive Cursor/Claude host",
+    "row data integrity"
+  ],
+  "checks": [
+    {
+      "sample": "ds_empty_native",
+      "case": "DS-04/05",
+      "failed": false,
+      "columnCount": 0,
+      "columnNames": [],
+      "hasDetailEligibility": false,
+      "detailEligibility": null,
+      "grain": null,
+      "recoveryExecutionStatus": null,
+      "recoveryTraceIdPresent": false,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "ds_empty_yaml",
+      "case": "DS-04/05",
+      "failed": false,
+      "columnCount": 0,
+      "columnNames": [],
+      "hasDetailEligibility": false,
+      "detailEligibility": null,
+      "grain": null,
+      "recoveryExecutionStatus": null,
+      "recoveryTraceIdPresent": false,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "ds_visible_native",
+      "case": "DS-04/05 + GR-02 visible",
+      "failed": false,
+      "columnCount": 4,
+      "columnNames": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "hasDetailEligibility": false,
+      "detailEligibility": null,
+      "grain": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "recoveryExecutionStatus": null,
+      "recoveryTraceIdPresent": false,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "gr_with_summary",
+      "case": "GR-02 with optional detailEligibility",
+      "failed": false,
+      "columnCount": 4,
+      "columnNames": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "hasDetailEligibility": true,
+      "detailEligibility": {
+        "displayOrigin": "governed_overlay",
+        "identity": "declared"
+      },
+      "grain": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "recoveryExecutionStatus": null,
+      "recoveryTraceIdPresent": false,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "gr_without_summary",
+      "case": "GR-02 without optional detailEligibility (old host ignore path)",
+      "failed": false,
+      "columnCount": 4,
+      "columnNames": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "hasDetailEligibility": false,
+      "detailEligibility": null,
+      "grain": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "recoveryExecutionStatus": null,
+      "recoveryTraceIdPresent": false,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "g1_catalog_governed",
+      "case": "G1 catalog_governed declared",
+      "failed": false,
+      "columnCount": 4,
+      "columnNames": [
+        "dt",
+        "platform",
+        "app_version",
+        "uid2_type"
+      ],
+      "hasDetailEligibility": true,
+      "detailEligibility": {
+        "displayOrigin": "catalog_governed",
+        "identity": "declared"
+      },
+      "grain": [
+        "dt",
+        "platform"
+      ],
+      "recoveryExecutionStatus": null,
+      "recoveryTraceIdPresent": false,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "ex_failed_recovery",
+      "case": "EX-05 failed recovery shape",
+      "failed": true,
+      "columnCount": 0,
+      "columnNames": [],
+      "hasDetailEligibility": false,
+      "detailEligibility": null,
+      "grain": null,
+      "recoveryExecutionStatus": "failed",
+      "recoveryTraceIdPresent": true,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "ex_unknown_recovery",
+      "case": "EX-05 unknown recovery shape",
+      "failed": true,
+      "columnCount": 0,
+      "columnNames": [],
+      "hasDetailEligibility": false,
+      "detailEligibility": null,
+      "grain": null,
+      "recoveryExecutionStatus": "unknown",
+      "recoveryTraceIdPresent": true,
+      "sanitizedHasRows": false,
+      "crashed": false,
+      "failures": [],
+      "ok": true
+    },
+    {
+      "sample": "gr_summary_pair",
+      "ok": true,
+      "failures": [],
+      "columnsEqual": true,
+      "grainEqual": true,
+      "summaryDiffer": true
+    }
+  ],
+  "grPair": {
+    "columnsEqual": true,
+    "grainEqual": true,
+    "summaryDiffer": true
+  },
+  "passed": 9,
+  "failed": 0
+}

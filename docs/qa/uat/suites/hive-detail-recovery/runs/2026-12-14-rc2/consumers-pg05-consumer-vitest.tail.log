@@ -1,0 +1,9 @@
+
+ RUN  v4.1.9 inbox/mj270/consumer-rc2
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:59:23
+   Duration  4.03s (transform 2.59s, setup 66ms, import 45ms, tests 3.84s, environment 0ms)
+

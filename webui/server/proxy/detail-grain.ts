@@ -1,3 +1,4 @@
+import { normalizeDetailGrain } from "./normalize-detail-grain.js";
 import { parseDocument } from "yaml";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { resolveProjectRoot } from "../project.js";
@@ -146,13 +147,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Empty is a valid declaration; any invalid member invalidates the WHOLE key. */
-export function normalizeDetailGrain(grain: unknown): string[] | null {
-  if (!Array.isArray(grain)) return null;
-  if (grain.some((column) => typeof column !== "string" || !column.trim()
-    || !/^[\p{L}\p{N}_$]+$/u.test(column.trim()))) return null;
-  return [...new Set(grain.map((column: string) => column.trim()))];
-}
+export { normalizeDetailGrain };
 
 const unavailable = (stage?: string, causeSummary?: string): DetailGrainResolution => ({
   status: "deny",

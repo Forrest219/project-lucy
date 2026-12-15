@@ -1,0 +1,12 @@
+200 516be9f889ce30037a01b4900d47515c6228abe1
+{"status": "blocked", "id": "rel_20261214_084053_558_fd98fa3b", "checks": ["exposure.grain.app_version.app_user_tail_behavior_i_d.app_version"]}
+{"phase": "hidden", "tool": "lucy_read_source", "projection": null, "failed": true, "rows": 0, "fieldInYaml": false, "reasons": [], "ms": 293.57}
+{"phase": "hidden", "tool": "lucy_explain_query", "projection": [{"field": "app_user_tail_behavior_i_d.start_pv"}], "failed": true, "rows": 0, "fieldInYaml": false, "reasons": ["field_not_exposed"], "ms": 105.34}
+{"phase": "hidden", "tool": "lucy_query", "projection": [{"field": "app_user_tail_behavior_i_d.start_pv"}], "failed": true, "rows": 0, "fieldInYaml": false, "reasons": ["field_not_exposed"], "ms": 98.08}
+{"phase": "hidden", "tool": "lucy_query", "projection": [{"field": "app_user_tail_behavior_i_d.dt"}], "failed": false, "rows": 5, "fieldInYaml": false, "reasons": ["governed_overlay"], "ms": 4859.85}
+{"phase": "hidden", "tool": "lucy_query", "projection": [{"field": "app_user_tail_dau_new_i_d.dt"}], "failed": false, "rows": 5, "fieldInYaml": false, "reasons": ["governed_overlay"], "ms": 4899.27}
+{"phase": "restored", "tool": "lucy_read_source", "projection": null, "failed": false, "rows": 0, "fieldInYaml": true, "reasons": [], "ms": 82.89}
+{"phase": "restored", "tool": "lucy_explain_query", "projection": [{"field": "app_user_tail_behavior_i_d.start_pv"}], "failed": false, "rows": 0, "fieldInYaml": false, "reasons": ["governed_overlay"], "ms": 175.05}
+{"phase": "restored", "tool": "lucy_query", "projection": [{"field": "app_user_tail_behavior_i_d.start_pv"}], "failed": false, "rows": 5, "fieldInYaml": false, "reasons": ["governed_overlay"], "ms": 5034.62}
+{"phase": "restored", "tool": "lucy_query", "projection": [{"field": "app_user_tail_behavior_i_d.dt"}], "failed": false, "rows": 5, "fieldInYaml": false, "reasons": ["governed_overlay"], "ms": 4437.42}
+{"phase": "restored", "tool": "lucy_query", "projection": [{"field": "app_user_tail_dau_new_i_d.dt"}], "failed": false, "rows": 5, "fieldInYaml": false, "reasons": ["governed_overlay"], "ms": 4456.54}

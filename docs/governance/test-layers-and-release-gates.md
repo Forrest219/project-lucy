@@ -28,6 +28,11 @@ Lucy 的测试分三层，不能互相替代：
 
 ## 2. Current Commands
 
+### 0.42.3 候选镜像验证
+
+发布流程保留独立源码冒烟。`spec-and-webui` 执行 `node scripts/release/runtime-files.mjs` 和 `python3 -B scripts/gates/test_image_purity.py`。原生候选用 `scripts/release/Dockerfile.g5` 构建，`bind-candidate-image.mjs resolve` 只认唯一同仓库摘要。候选和晋级后以 `python3 -B scripts/gates/image_purity.py --image "$IMAGE_REF" --report <内部回执>` 检查 G5。候选在 G8 后执行 `node scripts/gates/verify-candidate-runtime.mjs --image-ref "$IMAGE_REF" --lucy-version "$LUCY_VERSION" --ktx-version "$KTX_VERSION"`，通过独立 Compose 项目按摘要启动并清理。正式性能任务执行 `node scripts/gates/bind-candidate-image.mjs`，核对构建输出、候选身份和配置 ID，禁止重新构建。测试由 `npm run test:ci-workflow-contracts` 与 `npm run test:root-contracts` 覆盖。
+
+
 分区明细续轮工具工程检查入口：`node --test scripts/uat/hezhou-042/engineering.test.mjs scripts/uat/hezhou-042/local-structure.test.mjs scripts/uat/hezhou-042/materialize-local.test.mjs scripts/uat/hezhou-042/fixed-views.test.mjs scripts/uat/hezhou-042/materialize-native.test.mjs scripts/uat/hezhou-042/materialize-text.test.mjs`。六文件均为 deterministic 并登记 workflow-contracts，不访问 Docker／网络；实际物化是单独的受控 Compose 执行。101 项工具测试、15 来源数据资格及四视图物理证明不代替新镜像 MCP UAT，见[续轮交接](../reviews/2026-12-12-h42-optimization-round2.md)。
 
 REQ-0255／0256 三线优化开发入口（统一镜像运行UAT后置）：`node --test scripts/uat/hezhou-042/engineering.test.mjs` 是无外部服务的前检／协议／夹具计划回归，登记 workflow-contracts；`node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs` 运行 Python 3＋PyYAML 校验与现有 canonical Eval parser，本机依赖须齐备，当前CI未配PyYAML故不冒称daily已覆盖。作者CLI为 `python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <path> [--mode upload|project] [--physical-manifest <json>] [--connection-id <id>] --json`，静态PASS不表示业务／运行验收。`node scripts/uat/hezhou-042/prepare.mjs --out <new-dir>`、`generate-fixtures.py`、`materialize-plan.mjs` 与显式local-only `preflight.mjs` 的详细参数见该目录README；准备和dry-run不物化原环境，不创建Lucy镜像。产品定向测试通过 `cd webui && ./node_modules/.bin/vitest run server/proxy/plain-detail-source-routing.test.ts server/proxy/published-plain-doris-detail.test.ts`，运行MCP／UAT-MIP另按测试台。[总Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)。
@@ -342,7 +347,7 @@ Recommended CI jobs:
 | core-availability-1883-soak（人工，当前无CI job） | 上述正式1800秒／12周期或显式calibration入口；仅同次授权的具名资源与合成数据，CPU短采样／真实I/O故障另窗、全部失败保留；不签整套UAT或发布PASS；离线工具回归仅local，无新增CI job |
 | spec-and-webui（日常与发布） | `npm run lint:spec-suite`、`npm run lint:url-driven-input`、`cd webui && npm test`。P1-61／62／63 的运行时 Vitest 仍由 WebUI 测试运行，entrypoint PID 及 drain 顺序由本机 `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs` 验证 |
 | security-baseline | `npm run security:baseline` |
-| docker-smoke | `npm run smoke:p0:docker`（含 delivery-isolation 双镜像 denylist） |
+| customer-amd64-native、mcp-inquiry-performance-release、release-package | 见 §2 候选镜像验证，G5、同摘要冒烟、取镜绑定和晋级复核 |\n| docker-smoke | `npm run smoke:p0:docker`（含 delivery-isolation 双镜像 denylist） |
 | delivery-isolation | `npm run smoke:p0:delivery-isolation`（Lucy 硬门禁；亦由 `smoke:p0` 调用） |
 | headless-config | `npm run smoke:p0:headless-config` |
 | demo-db-smoke | `npm run smoke:p0:demo`（数据库/演示冒烟，**不是**真实用户 E2E） |

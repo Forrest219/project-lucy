@@ -107,7 +107,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.42.0-scope.md`](releases/v0.42.0-scope.md)（上一已 tag／hotfix [`releases/v0.41.0-scope.md`](releases/v0.41.0-scope.md)） |
+| [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.42.3-scope.md`](releases/v0.42.3-scope.md)（上一已 tag／hotfix [`releases/v0.41.0-scope.md`](releases/v0.41.0-scope.md)） |
 | `governance/DEVELOPMENT.md` | 开发治理总纲：Plan Mode 强制场景、红线、Spec 落位与内容规格（重要功能伪代码）、术语合规 |
 | `governance/project-overview.md` | 项目总览：onboarding、模块索引、当前能力边界（v1.4，持续更新） |
 | `governance/vision.md` | Lucy 产品愿景 |
@@ -161,6 +161,10 @@
 | [治理列表第一页打开 Spec](specs/lucy-20261201-admin-list-first-page-spec.md) | REQ-0145（P1，不入既有核心分母）。S3｜v1.0。终稿已确权；开发授权已获得（委托人 2026-12-01 明示「授权」）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0145-admin-list-first-page.md) · [Plan](plans/lucy-20261201-admin-list-first-page-plan.md) · [场景 UAT](qa/uat/suites/admin-list-first-page/suite.md)。 |
 | [配置写入在途限额 Spec](specs/lucy-20261201-config-write-admission-spec.md) | REQ-0144（P1，不入既有核心分母）。S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0144-config-write-admission.md) · [Plan](plans/lucy-20261201-config-write-admission-plan.md) · [场景 UAT](qa/uat/suites/config-write-admission/suite.md)。 |
 | [授权写入不拖死进程 Spec](specs/lucy-20261201-authorization-write-liveness-spec.md) | REQ-0143。S4｜v1.3（2026-12-14 文档复评）。AWL-07 撤权三态、08 加表反馈已有分项证据，10B／C BLOCKED，10D 有缺口，11 条件未触发。整套 FAIL，171-F 顺序不变。 [正文](backlog/entries/REQ-0143-authorization-write-liveness.md) · [Plan](plans/lucy-20261201-authorization-write-liveness-plan.md) · [UAT](qa/uat/suites/authorization-write-liveness/suite.md) · [套件 CR](reviews/2026-12-12-three-p0-implementation-fixes-cr.md) |
+| [隐藏字段后仍可发现可见来源信息 Spec](specs/lucy-20261214-visible-source-discovery-spec.md) | REQ-0272 · S4.1｜v1.0 开发授权已获得 · [Plan](plans/lucy-20261214-visible-source-discovery-plan.md) · [联合验收](qa/uat/suites/hive-detail-recovery/suite.md) |
+| [原始明细执行失败定位与恢复 Spec](specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md) | REQ-0270 · S4.1｜v1.0 开发授权已获得 · [Plan](plans/lucy-20261214-raw-detail-execution-diagnostics-plan.md) · [联合验收](qa/uat/suites/hive-detail-recovery/suite.md) |
+| [Hive 来源粒度披露与单表声明引导 Spec](specs/lucy-20261214-hive-grain-disclosure-spec.md) | REQ-0271 · S4.1｜v1.0 开发授权已获得 · [Plan](plans/lucy-20261214-hive-grain-disclosure-plan.md) · [联合验收](qa/uat/suites/hive-detail-recovery/suite.md) |
+| [明细查询的发布状态与恢复指引 Spec](specs/lucy-20261214-detail-publication-guidance-spec.md) | REQ-0212 · S4.1｜v1.0 开发授权已获得 · [Plan](plans/lucy-20261214-detail-publication-guidance-plan.md) · [联合验收](qa/uat/suites/hive-detail-recovery/suite.md) |
 | [授权配置缓存失效与宽角色写时延 Spec](specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) | REQ-0266（v0.45.0 架构余量）。S2｜v0.6.1 配置权威源、宽角色反馈与完成时延、停滞监管。[Plan](plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) · [专项用例](qa/uat/suites/authorization-write-liveness/req-0266.md) |
 | [去除敏感表硬编码与全域元数据门禁重构 Spec（阶段一）](specs/lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-spec.md) | REQ-0142（P0）。**S5｜功能合同已收口**｜v1.3。UAT 套件 PASS。≠ 可上线。[正文](backlog/entries/REQ-0142-unhardcode-sensitive-tables-and-unscoped-meta-gate.md) · [收口](reviews/2026-12-01-req0142-s5-closure-record.md)。 |
 | [角色权限保存期间的主路径可用性与自愈归因 Spec](specs/lucy-20261130-role-save-resilience-spec.md) | REQ-0141，S3｜v1.0。终稿已确权；开发授权已获得（委托人 2026-11-30 明示「授权 REQ-0141」）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Plan](plans/lucy-20261130-role-save-resilience-plan.md) · [场景 UAT](qa/uat/suites/role-save-resilience/suite.md)。 |

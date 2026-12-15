@@ -1,0 +1,6 @@
+{
+  "type": "module",
+  "imports": {
+    "#lucy-hook/*": "./server/runtime/production-hooks.ts"
+  }
+}

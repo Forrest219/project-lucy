@@ -1,5 +1,10 @@
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
+import {
+  buildRawDetailUnavailableRpc,
+  unknownDetailExecutionAfterUpstreamSent
+} from "./raw-detail-unavailable-rpc.js";
+
 import { detailFetchAudit } from "./detail-fetch-audit.js";
 import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFetchRequest } from "./detail-fetch-mcp.js";
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
@@ -47,7 +52,7 @@ import path from "node:path";
 /** REQ-0219 v1.2: links ResponseGate diagnostic callbacks to the request's TimeoutDiagnosticsRecorder without leaking memory. */
 const responseGateRecorders = new WeakMap<ServerResponse, TimeoutDiagnosticsRecorder>();
 import { hashRequestBearer, identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
-import { auditTestFaultsEnabled, consumeUpstreamRoute } from "./audit-test-faults.js";
+import { auditTestFaultsEnabled, consumeUpstreamRoute } from "#lucy-hook/proxy/audit-test-faults";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
   AUTHORIZATION_REVOKED_DETAIL,
@@ -154,6 +159,12 @@ import {
   recoveryForUpstreamResponse,
   withRecovery
 } from "./detail-recovery.js";
+import {
+  attachDetailEligibilityToDetailDenial,
+  attachDetailEligibilityToExplainResult,
+  attachDetailEligibilityToReadSourcePayload
+} from "./mcp-grain-disclosure.js";
+import { enrichPlanningDenialWithPublicationGuidance } from "./mcp-detail-publication-guidance.js";
 import { resolveConnectionEngine, resolveKnownSchemas } from "../semantic-table-name.js";
 import {
   applyDialectRecovery,
@@ -3454,6 +3465,17 @@ export function catalogWorkActiveCount(): number {
   return catalogWorkActive;
 }
 
+/**
+ * REQ-0212 PG — test-only seams for outbound ACL recheck after publication read.
+ * Production path never sets these; clear in afterEach.
+ */
+export const publicationGuidanceTestHooks: {
+  /** After publication observation, before outbound ACL recheck (e.g. mid-flight revoke). */
+  beforeOutboundRecheck?: () => void | Promise<void>;
+  /** Treat outbound ACL as unverifiable (throw path); must not block base recovery. */
+  forceOutboundAclUnverifiable?: boolean;
+} = {};
+
 /** 当前占用中的动态指引工作数（只读；供测试与取证）。 */
 export function instructionsWorkActiveCount(): number {
   return instructionsWorkActive;
@@ -4457,8 +4479,8 @@ async function maybeWriteHiveDivertedResponse(input: {
     }
   } catch { /* fail-open */ }
 
-  // REQ-030-012 / SC-21 — Hive lucy_read_source 成功载荷列裁剪（与 KTX 下行共用 field-exposure-discovery）。
-  // 解析／裁剪失败 → fail-closed，禁止原文透传全量 columns（D22）。
+  // REQ-030-012 / SC-21 / REQ-0272 — Hive lucy_read_source 成功载荷列裁剪（与 KTX 下行共用 field-exposure-discovery）。
+  // 解析／裁剪失败 → fail-closed，禁止原文透传全量 columns（D22）。全载体同一可见模型。
   if (input.toolName === "lucy_read_source" && payload.ok !== false) {
     try {
       const { trimDiscoveryPayload } = await import("./field-exposure-discovery.js");
@@ -4497,6 +4519,25 @@ async function maybeWriteHiveDivertedResponse(input: {
           typeof payload.jdbcInvokeCount === "number" ? payload.jdbcInvokeCount : 0,
         dialect: "hive"
       };
+    }
+  }
+
+  // REQ-0271 GR: optional detailEligibility on Hive lucy_read_source success.
+  if (input.toolName === "lucy_read_source" && payload.ok !== false) {
+    try {
+      const sourceName = firstStringValue(args, [
+        "sourceName",
+        "source_name",
+        "source",
+        "table"
+      ]);
+      payload = await attachDetailEligibilityToReadSourcePayload({
+        payload,
+        connectionId: connectionId ?? undefined,
+        sourceName
+      });
+    } catch {
+      // Eligibility is additive; never convert a successful source read into a hard failure.
     }
   }
 
@@ -5898,11 +5939,19 @@ async function readPublishedDorisDetail(input: {
   identity: Identity; view?: DetailGrainView; adaptation?: LucyDetailQueryAdaptation;
   args: unknown; forced?: ForcedFiltersPayload; body: string; contentType: string;
   requestId: string | number;
-}): Promise<string | null> {
-  const failed = () => JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: {
-    isError: true, content: [{ type: "text", text: "Raw detail execution is unavailable. This request has not completed; retry after the source is ready." }],
-    data: { reason: "raw_detail_execution_unavailable" }
-  } });
+  /** Existing request trace — never minted here. */
+  traceId: string;
+}): Promise<{ body: string; argsSummaryPatch?: Record<string, unknown> } | null> {
+  // This helper is only reached after the upstream HTTP round-trip completed, so
+  // upstreamRequest is observed sent. Direct-read dispatch is owned by the reader.
+  const unavailableBody = (detailExecution: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"]) => {
+    const built = buildRawDetailUnavailableRpc({
+      requestId: input.requestId,
+      traceId: input.traceId,
+      detailExecution
+    });
+    return { body: built.body, argsSummaryPatch: built.argsSummaryPatch };
+  };
   if (!input.view || input.adaptation?.mode !== "grain_row_projection" || !isPlainRecord(input.args)) return null;
   try {
     const { view, adaptation } = input;
@@ -5933,13 +5982,21 @@ async function readPublishedDorisDetail(input: {
       rawDetailCountAlias: adaptation.injectedMeasure.name,
       hasForcedPolicy: Boolean(input.forced),
       requiredPredicates: forcedExpressions.map((expression) => ({ expression, sourceAlias: sourceName })),
-      leaseCurrent: current
+      leaseCurrent: current,
+      traceId: input.traceId,
+      upstreamDispatch: "sent"
     });
     if (result.status === "not_applicable") return null;
-    if (result.status === "unavailable") return failed();
-    return JSON.stringify({ jsonrpc: "2.0", id: input.requestId,
-      result: { content: [{ type: "text", text: JSON.stringify(result.payload) }] } });
-  } catch { return failed(); }
+    if (result.status === "unavailable") {
+      return unavailableBody(result.detailExecution ?? unknownDetailExecutionAfterUpstreamSent());
+    }
+    return {
+      body: JSON.stringify({ jsonrpc: "2.0", id: input.requestId,
+        result: { content: [{ type: "text", text: JSON.stringify(result.payload) }] } })
+    };
+  } catch {
+    return unavailableBody(unknownDetailExecutionAfterUpstreamSent());
+  }
 }
 
 async function writeLucySemanticResponse(
@@ -6171,7 +6228,8 @@ async function writeLucySemanticResponse(
     }
   }
 
-  // REQ-030-012 — lucy_read_source 下行列裁剪（与 Hive 共用 field-exposure-discovery）。
+  // REQ-030-012 / REQ-0272 — lucy_read_source 下行列裁剪（与 Hive 共用 field-exposure-discovery）。
+  // JSON／SSE 已按 requestId 解包；trim 对全部已知载体重建，失败不回落原文。
   if (toolName === "lucy_read_source" && !metaFailed) {
     try {
       const { trimDiscoveryPayload } = await import("./field-exposure-discovery.js");
@@ -6208,7 +6266,31 @@ async function writeLucySemanticResponse(
         });
         forceJson = true;
       } else {
-        body = JSON.stringify(trimmed.payload);
+        // REQ-0271 GR: optional detailEligibility on KTX lucy_read_source success.
+        let nextPayload = trimmed.payload;
+        try {
+          const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+            ? (toolArgs as Record<string, unknown>)
+            : {};
+          const primary = sourceRefs[0];
+          if (nextPayload && typeof nextPayload === "object" && !Array.isArray(nextPayload)) {
+            nextPayload = await attachDetailEligibilityToReadSourcePayload({
+              payload: nextPayload as Record<string, unknown>,
+              connectionId:
+                (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined) ??
+                primary?.connectionId,
+              sourceName:
+                (typeof argsRecord.sourceName === "string"
+                  ? argsRecord.sourceName
+                  : typeof argsRecord.source === "string"
+                    ? argsRecord.source
+                    : undefined) ?? primary?.sourceName
+            });
+          }
+        } catch {
+          // Additive only.
+        }
+        body = JSON.stringify(nextPayload);
         forceJson = true;
       }
     } catch {
@@ -7492,14 +7574,146 @@ async function handlePostTraced(
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
-    const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
-    const recovery = toolName === "lucy_query"
+    let recovery = toolName === "lucy_query"
       || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
       ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
       : undefined;
-    const payload = recovery ? { ...(data ?? {}), recovery } : data;
+    // REQ-0212 PG — enrich only when object ACL-authorized and missing proof.
+    // Dual-false caps; scope requires bound connection+source.
+    // Outbound ACL recheck AFTER publication read: withdrawal → library auth denial
+    // (no guidance/status/batch; audit denied). ACL reparse throw → keep base recovery.
+    let effectiveHint = baseHint;
+    let payloadData = data;
+    if (recovery && toolName === "lucy_query" && detailReason === "definition_or_generation_unavailable") {
+      const denialArgs = isPlainRecord(argsBeforeRewrite)
+        ? argsBeforeRewrite
+        : (isPlainRecord(toolArgs) ? toolArgs : undefined);
+      const connectionId = typeof denialArgs?.connectionId === "string" ? denialArgs.connectionId : undefined;
+      const anchor = denialArgs ? firstDetailAnchorField(denialArgs) : null;
+      const sourceName = anchor ? semanticFieldRefParts(anchor)?.source : undefined;
+      let sourceAuthorized = false;
+      let aclVerifiable = false;
+      if (connectionId && sourceName && denialArgs) {
+        try {
+          const recheck = await aclCheck(identity, "lucy_query", denialArgs);
+          aclVerifiable = true;
+          sourceAuthorized = recheck.allowed === true;
+        } catch {
+          // Unverifiable ACL must not block the original planning recovery path.
+          aclVerifiable = false;
+          sourceAuthorized = false;
+        }
+      }
+      // Read publication state only on the authorized missing-proof branch.
+      if (sourceAuthorized && aclVerifiable) {
+        try {
+          const projectRoot = await resolveProjectRoot();
+          const enriched = await enrichPlanningDenialWithPublicationGuidance({
+            baseRecovery: recovery,
+            detailReason,
+            connectionId,
+            sourceName,
+            sourceAuthorized: true,
+            projectRoot
+          });
+          let outboundAuthorized = false;
+          let outboundVerifiable = false;
+          let outboundDenyReason: string | undefined;
+          try {
+            if (publicationGuidanceTestHooks.beforeOutboundRecheck) {
+              await publicationGuidanceTestHooks.beforeOutboundRecheck();
+            }
+            if (publicationGuidanceTestHooks.forceOutboundAclUnverifiable) {
+              throw new Error("publication_guidance_outbound_acl_unverifiable");
+            }
+            const outbound = await aclCheck(identity, "lucy_query", denialArgs);
+            outboundVerifiable = true;
+            outboundAuthorized = outbound.allowed === true;
+            if (!outboundAuthorized) {
+              outboundDenyReason = outbound.reason ?? "denied";
+            }
+          } catch {
+            // Projection only on ACL-verifiable paths; do not deny the base recovery.
+            outboundVerifiable = false;
+            outboundAuthorized = false;
+          }
+          if (outboundVerifiable && !outboundAuthorized) {
+            // Permission withdrawn between observation and send — match library ACL denial.
+            const denyReason = outboundDenyReason ?? "denied";
+            const revokeTracked = await trackRejection(traceContext, denyReason);
+            const repeatText = revokeTracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+            const denialText = `Access denied: ${denyReason}${repeatText}`;
+            const responseBody = JSON.stringify({
+              jsonrpc: "2.0",
+              id: requestId,
+              result: {
+                isError: true,
+                content: [{ type: "text", text: denialText }]
+              }
+            });
+            res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+            res.end(responseBody);
+            recordRequestAudit({
+              ts: new Date().toISOString(),
+              userId: identity.userId,
+              client: identity.client,
+              tool: toolName ?? "tools/call",
+              tables: queryTables.length > 0 ? queryTables : undefined,
+              argsSummary,
+              ...queryMeta,
+              outcome: "denied",
+              errorDetail: denyReason,
+              executionEvidence: executionEvidenceFromObservation({
+                authorizationDenied: true,
+                notExecuted: true
+              }),
+              durationMs: Date.now() - start,
+              responseBytes: Buffer.byteLength(responseBody),
+              requestId,
+              traceId,
+              ...requestMeta,
+              ...(await auditMeta(identity, denyReason))
+            });
+            recordMcpTraceForTool({
+              traceId,
+              identity,
+              toolName: toolName ?? "tools/call",
+              status: "denied",
+              startedAt: new Date(start).toISOString(),
+              turnId: requestMeta.lucyTurnId ?? null,
+              sessionId: requestMeta.lucySessionId ?? null,
+              requestId,
+              argsSummary,
+              allowed: false,
+              reason: denyReason,
+              policySource: "other"
+            });
+            return;
+          }
+          // Project guidance only when outbound ACL still verifies authorization.
+          if (outboundVerifiable && outboundAuthorized && enriched.enriched) {
+            recovery = enriched.recovery;
+            if (enriched.guidanceHint) effectiveHint = enriched.guidanceHint;
+            if (payloadData && isPlainRecord(payloadData.next_step)) {
+              payloadData = {
+                ...payloadData,
+                next_step: {
+                  ...payloadData.next_step,
+                  ...(enriched.guidanceHint ? { message: enriched.guidanceHint } : {}),
+                  ...(enriched.retryable !== undefined ? { retryable: enriched.retryable } : {})
+                }
+              };
+            }
+          }
+        } catch {
+          // Keep original planning recovery / protection on guidance failures.
+        }
+      }
+    }
+    const hint = [effectiveHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const text = `${payloadData && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const payload = recovery ? { ...(payloadData ?? {}), recovery } : payloadData;
     const responseBody = payload
       ? JSON.stringify({ jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data: payload } })
       : jsonRpcToolResult(requestId, text, { isError: true });
@@ -9299,9 +9513,33 @@ async function buildDenialRepairPayload(
           return;
         }
       }
-      const data = toolName === "lucy_explain_query"
+      let data = toolName === "lucy_explain_query"
         ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
         : await lucyFreshness(identity, toolArgs);
+      // REQ-0271 GR: explain attaches detailEligibility only (no execution).
+      if (toolName === "lucy_explain_query" && data && typeof data === "object" && !Array.isArray(data)) {
+        try {
+          const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+            ? (toolArgs as Record<string, unknown>)
+            : {};
+          const explainRefs = await extractSourceRefs("lucy_explain_query", toolArgs).catch(() => []);
+          const primary = explainRefs[0];
+          data = await attachDetailEligibilityToExplainResult({
+            result: data as Record<string, unknown>,
+            connectionId:
+              (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined) ??
+              primary?.connectionId,
+            sourceName: primary?.sourceName,
+            detailPlanning:
+              (data as Record<string, unknown>).detailPlanning &&
+              typeof (data as Record<string, unknown>).detailPlanning === "object"
+                ? ((data as Record<string, unknown>).detailPlanning as Record<string, unknown>)
+                : undefined
+          });
+        } catch {
+          // Additive only.
+        }
+      }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify(data, null, 2));
       const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
       res.writeHead(200, { "content-type": "application/json" });
@@ -11276,9 +11514,27 @@ async function buildDenialRepairPayload(
       forcedFilters: forcedFiltersForAv as ForcedFiltersPayload | undefined
     });
     if (prepared.denyReason) {
-      const data = prepared.detailReason
+      let data = prepared.detailReason
         ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
         : undefined;
+      // REQ-0271 GR: detail denial eligibility / handoff; keep detail_reason.
+      if (data && prepared.detailReason) {
+        try {
+          const denyArgs = isPlainRecord(argsBeforeRewrite ?? toolArgs)
+            ? (argsBeforeRewrite ?? toolArgs) as Record<string, unknown>
+            : {};
+          const anchor = firstDetailAnchorField(denyArgs);
+          const parts = anchor ? semanticFieldRefParts(anchor) : null;
+          data = (await attachDetailEligibilityToDetailDenial({
+            data,
+            connectionId: typeof denyArgs.connectionId === "string" ? denyArgs.connectionId : undefined,
+            sourceName: parts?.source,
+            detailReason: prepared.detailReason
+          })) as typeof data;
+        } catch {
+          // Additive only.
+        }
+      }
       const audit = prepared.detailReason === "detail_grain_internal_error"
         ? { reason: "detail_grain_internal_error", detail: prepared.auditDetail }
         : prepared.auditDetail
@@ -11347,10 +11603,27 @@ async function buildDenialRepairPayload(
       const audit = viewState === "error"
         ? { reason: "detail_grain_internal_error", detail: formatDetailGrainAuditDetail("execution_recheck_error") }
         : { reason: "field_exposure_unavailable", detail: formatDetailGrainAuditDetail("execution_recheck_stale") };
+      let recheckData = await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason);
+      // REQ-0271 GR: publication/unknown summary on stale proof; EX receipts untouched.
+      try {
+        const denyArgs = isPlainRecord(argsBeforeRewrite ?? toolArgs)
+          ? (argsBeforeRewrite ?? toolArgs) as Record<string, unknown>
+          : {};
+        const anchor = firstDetailAnchorField(denyArgs);
+        const parts = anchor ? semanticFieldRefParts(anchor) : null;
+        recheckData = (await attachDetailEligibilityToDetailDenial({
+          data: recheckData,
+          connectionId: typeof denyArgs.connectionId === "string" ? denyArgs.connectionId : undefined,
+          sourceName: parts?.source,
+          detailReason: reason
+        })) as typeof recheckData;
+      } catch {
+        // Additive only.
+      }
       await respondInvalidArguments(
         "field_exposure_unavailable",
         hintForDetailGrainDenial(reason),
-        await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason),
+        recheckData,
         audit
       );
       return;
@@ -11927,8 +12200,14 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "tools/call" && toolName === "lucy_query" && upstream.statusCode === 200) {
     const fallback = await readPublishedDorisDetail({ identity, view: detailExecutionView, adaptation: detailQueryAdaptation,
       args: toolArgs, forced: forcedFiltersForAv as ForcedFiltersPayload | undefined, body: upstreamBody,
-      contentType: String(upstream.headers["content-type"] ?? ""), requestId });
-    if (fallback) { upstreamBody = fallback; upstream.headers["content-type"] = "application/json"; }
+      contentType: String(upstream.headers["content-type"] ?? ""), requestId, traceId });
+    if (fallback) {
+      upstreamBody = fallback.body;
+      if (fallback.argsSummaryPatch) {
+        argsSummary = { ...(argsSummary ?? {}), ...fallback.argsSummaryPatch };
+      }
+      upstream.headers["content-type"] = "application/json";
+    }
   }
 
   if (rpcMethod === "tools/call" && (toolName === "lucy_query" || toolName === "lucy_read_source")) {

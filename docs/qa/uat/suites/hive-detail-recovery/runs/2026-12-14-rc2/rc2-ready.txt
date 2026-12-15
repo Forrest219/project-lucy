@@ -1,0 +1,15 @@
+# RC2 ready
+readyAt=2026-12-14T11:05:53Z
+imageTag=project-lucy:hd-1214-rc2-7a0a223f
+imageId=sha256:ad583f28dd778eeafe5729febe3957a83ed411e5ac0b2e93acb21f97410c5307
+controlImageId=sha256:ad583f28dd778eeafe5729febe3957a83ed411e5ac0b2e93acb21f97410c5307
+mainWebui=http://127.0.0.1:55314
+mainMcp=http://127.0.0.1:58014/mcp
+controlWebui=http://127.0.0.1:55315
+controlMcp=http://127.0.0.1:58015/mcp
+mainVersion={"version": null, "gitSha": "7a0a223f45845a15008970be8b89719db2336d2c", "dirty": null, "buildTime": null}
+controlVersion={"version": null, "gitSha": "7a0a223f45845a15008970be8b89719db2336d2c", "dirty": null, "buildTime": null}
+siteVerifyRowTotal=2332
+skipInit=1
+controlFaultMounts=none
+note=UI agent may use control :55315; main executor owns :55314 matrix+fault

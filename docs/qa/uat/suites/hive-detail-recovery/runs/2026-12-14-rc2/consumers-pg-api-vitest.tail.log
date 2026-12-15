@@ -1,0 +1,9 @@
+
+ RUN  v4.1.9 webui
+
+
+ Test Files  3 passed (3)
+      Tests  66 passed (66)
+   Start at  18:59:17
+   Duration  5.90s (transform 2.54s, setup 161ms, import 1.60s, tests 3.59s, environment 305ms)
+

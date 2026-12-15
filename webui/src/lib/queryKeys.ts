@@ -66,6 +66,8 @@ export const queryKeys = {
     ["semantic-assets", "releases", "recent", { businessChangesOnly }] as const,
   semanticAssetRelease: (releaseId: string) =>
     ["semantic-assets", "releases", releaseId] as const,
+  /** REQ-0212 · workbench effective-progress zone (always guidanceVersion=2). */
+  detailPublicationGuidance: ["semantic-assets", "publish-authority", "guidance", 2] as const,
   // Spec 144 read-only 业务 Skill assets (`GET /api/skills`).
   skills: ["skills"] as const,
   skill: (domain: string, name: string) => ["skills", domain, name] as const,

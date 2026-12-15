@@ -1,0 +1,432 @@
+{
+  "note": "detailExecution is audit-only; public MCP omits it",
+  "recentN": 20,
+  "withDetailExecution": 9,
+  "detailExecutionSamples": [
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "read",
+        "cause": "deadline",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "unconfirmed"
+        },
+        "elapsedMs": 14717,
+        "stageMs": 11987,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch",
+          "elapsedMs",
+          "stageMs"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 15986
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 3
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 4
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "unknown",
+        "cause": "unknown",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        },
+        "elapsedMs": null,
+        "stageMs": null,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 3993
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 3
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "unknown",
+        "cause": "unknown",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        },
+        "elapsedMs": null,
+        "stageMs": null,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 4598
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 5
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "read",
+        "cause": "deadline",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "unconfirmed"
+        },
+        "elapsedMs": 14837,
+        "stageMs": 12026,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch",
+          "elapsedMs",
+          "stageMs"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 16290
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 9
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 15
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "catalog_switch",
+        "cause": "driver_error",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        },
+        "elapsedMs": 16376,
+        "stageMs": 12007,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch",
+          "elapsedMs",
+          "stageMs"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 17896
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 6
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 22
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "read",
+        "cause": "deadline",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "unconfirmed"
+        },
+        "elapsedMs": 14753,
+        "stageMs": 11997,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch",
+          "elapsedMs",
+          "stageMs"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 16092
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 3
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 20
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 1
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "read",
+        "cause": "deadline",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "unconfirmed"
+        },
+        "elapsedMs": 14639,
+        "stageMs": 11994,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch",
+          "elapsedMs",
+          "stageMs"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 15960
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 3
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "unknown",
+        "cause": "unknown",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        },
+        "elapsedMs": null,
+        "stageMs": null,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 3874
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 10
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    },
+    {
+      "outcome": "error",
+      "error_category": "upstream_failed",
+      "detailExecution": {
+        "stage": "unknown",
+        "cause": "unknown",
+        "dispatch": {
+          "upstreamRequest": "sent",
+          "directRead": "not_sent"
+        },
+        "elapsedMs": null,
+        "stageMs": null,
+        "keys": [
+          "stage",
+          "cause",
+          "dispatch"
+        ]
+      },
+      "spans": [
+        {
+          "stage": "admission",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 3748
+        },
+        {
+          "stage": "acl",
+          "status": "ok",
+          "reason_code": "allowed",
+          "duration_ms": 2
+        },
+        {
+          "stage": "upstream_call",
+          "status": "error",
+          "reason_code": "upstream_error",
+          "duration_ms": 4
+        },
+        {
+          "stage": "response_serialize",
+          "status": "ok",
+          "reason_code": null,
+          "duration_ms": 0
+        }
+      ]
+    }
+  ],
+  "stagesSeen": [
+    "catalog_switch",
+    "read",
+    "unknown"
+  ],
+  "causesSeen": [
+    "deadline",
+    "driver_error",
+    "unknown"
+  ]
+}

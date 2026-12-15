@@ -1,0 +1,121 @@
+{
+  "ts": "2026-12-14T10:59:15Z",
+  "lane": "consumer-rc2",
+  "assets": {
+    "live_client_repo": {
+      "path": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/evidence/driver/live_client.py",
+      "exists": true,
+      "isFile": true,
+      "sha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161",
+      "bytes": 4991
+    },
+    "live_client_frozen_copy": {
+      "path": "inbox/mj270/consumer-rc2/fixtures/live_client.frozen.py",
+      "exists": true,
+      "isFile": true,
+      "sha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161",
+      "bytes": 4991
+    },
+    "simulation_receipt": {
+      "path": "docs/qa/uat/suites/hive-partition-upgrade/runs/2026-12-14-hive-detail-simulation/receipt.json",
+      "exists": true,
+      "isFile": true,
+      "sha256": "98dda49826390169c641cf2a7c50481a3d04505bf003da2eee96e6da00b4bf3a",
+      "bytes": 13278
+    },
+    "mj_bundle_manifest": {
+      "path": "inbox/mj270/bundle/50-runs/20261214-hive-detail-projection-516be9f8-r1/manifest.json",
+      "exists": true,
+      "isFile": true,
+      "sha256": "c536691dc9be3d60f3660dab76803c5b8b40bbef3fa814ec90ca2dc2b9908256",
+      "bytes": 4757
+    },
+    "rc1_gr02_evidence": {
+      "path": "docs/reviews/evidence/2026-12-14-hive-detail-cr/rc1-gr02.json",
+      "exists": true,
+      "isFile": true,
+      "sha256": "d5c3d6db11f0ac06ca5fa96f19e163fb6005974495a30034179162ec050b7c08",
+      "bytes": 6042
+    },
+    "pg_panel_new_consumer": {
+      "path": "webui/src/components/semantic-assets/DetailPublicationGuidancePanel.tsx",
+      "exists": true,
+      "isFile": true,
+      "sha256": "6ad1d6ab38c3743db3c5fe51408cf1b45622e309dcf950d2d902711be7cc599d",
+      "bytes": 16048
+    },
+    "pg_api_handler_tests": {
+      "path": "webui/server/__tests__/api.semantic-assets.detail-publication-guidance.test.ts",
+      "exists": true,
+      "isFile": true,
+      "sha256": "977920d4452c984dd8a7b8ad5149592024d4a4fa845f725126bb91c1b974860f",
+      "bytes": 13517
+    },
+    "ds_unit_tests": {
+      "path": "webui/server/__tests__/field-exposure-visible-source-discovery.test.ts",
+      "exists": true,
+      "isFile": true,
+      "sha256": "2ed6f756931affc3f8bce769e79d315f96fd3bff38f6cf9b09c1d74876a93af5",
+      "bytes": 44654
+    },
+    "gr_unit_tests": {
+      "path": "webui/server/proxy/mcp-grain-disclosure.test.ts",
+      "exists": true,
+      "isFile": true,
+      "sha256": "a0370cec94e0a207191ad3b0e92513b4df824152a94a268cd1c5074d4762ddd5",
+      "bytes": 17023
+    },
+    "nutstore_manifest_present": {
+      "path": "lucy-uat-mj/50-runs/20261214-hive-detail-projection-516be9f8-r1/manifest.json",
+      "exists": true,
+      "sha256": "c536691dc9be3d60f3660dab76803c5b8b40bbef3fa814ec90ca2dc2b9908256",
+      "note": "path existence only; no private identity volume opened"
+    }
+  },
+  "availability": {
+    "baseline": "516be9f889ce30037a01b4900d47515c6228abe1",
+    "live_client": {
+      "verdict": "available",
+      "expectedSha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161",
+      "actualSha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161",
+      "match": true
+    },
+    "old_workbench_build": {
+      "status": "unavailable",
+      "searched": [
+        "frozen workbench JS/CSS build tagged 516be9f8",
+        "packaged Cursor/Claude host binary for MCP consumer replay"
+      ],
+      "verdict": "BLOCKED",
+      "condition": "Need frozen 516be9f8 workbench build artifact and named host version to replay UI/host parse; not present in repo evidence trees."
+    },
+    "real_interactive_host_cursor_claude": {
+      "verdict": "BLOCKED",
+      "condition": "Interactive host session against live MCP forbidden in this lane (no connect to running services; no credentials)."
+    },
+    "management_api_old_caller": {
+      "status": "available_as_protocol",
+      "shape": "GET /api/semantic-assets/publish-authority without guidanceVersion (legacy dialect)",
+      "implementation": "exercised via product vitest buildServer + tmp project root (not live Docker stack)",
+      "frozen_standalone_script": null,
+      "verdict": "executable_offline"
+    },
+    "d2_hive_direct": {
+      "verdict": "BLOCKED",
+      "condition": "Requires hive-jd file credentials + candidate Hive direct route + running candidate; Docker/credentials/live stack forbidden here."
+    },
+    "g1_g2_live_tables": {
+      "verdict": "BLOCKED_for_live_probe",
+      "offline_parse": "desensitized G1/G2 payload shapes + grain unit tests available",
+      "condition": "Live F1-derived G1/G2 tables need isolate compose identity; not opened in this lane."
+    },
+    "running_stack_observed_but_not_used": {
+      "names": [
+        "project-lucy-lucy-1",
+        "project-lucy-demo-db-1"
+      ],
+      "policy": "inventory only; scripts must not open 55176/57881 or any other live port"
+    }
+  },
+  "exitPolicy": "0 if live_client SHA matches expected freeze; else 2"
+}

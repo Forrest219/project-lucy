@@ -193,8 +193,8 @@ import {
 } from "./proxy/acl.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
-import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
-import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
+import { registerAuditTestFaultRoutes } from "#lucy-hook/admin/routes/audit-test-faults";
+import { registerAuditTestReconcileRoutes } from "#lucy-hook/admin/routes/audit-test-reconcile";
 import { configureReconciliationPorts } from "./admin/reconciliation.js";
 import {
   createProductionAuditCoveragePort,
@@ -236,7 +236,7 @@ import {
   opsStepReasonFromError
 } from "./runtime/ops-step-journal.js";
 import { registerOpsStepRoutes } from "./admin/ops-steps.js";
-import { opsStepUatBusyError, registerOpsStepUatRoutes } from "./admin/ops-step-uat.js";
+import { opsStepUatBusyError, registerOpsStepUatRoutes } from "#lucy-hook/admin/ops-step-uat";
 import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
 
 async function settleExecutionRuntime(
@@ -372,7 +372,12 @@ import {
   readPublishEvidence,
   type PublishImpact
 } from "./publish-impact.js";
-import { readPublishAuthority } from "./publish-authority.js";
+import {
+  guidanceCapabilitiesForManagementPrincipal,
+  parsePublicationScope,
+  readDetailPublicationGuidance,
+  toPublishAuthorityHttpData
+} from "./detail-publication-guidance.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
 import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
@@ -3811,27 +3816,38 @@ export function buildServer(options: {
     };
   }
 
-  // REQ-0225 P3 — read-only view of the publish authority's verdict. It only
-  // names the reason and the recovery action; nothing here recovers or opens
-  // the data plane (the fail-closed rule stays).
-  app.get("/api/semantic-assets/publish-authority", async () => {
-    const projectRoot = await resolveProjectRoot();
-    const verdict = await readPublishAuthority(projectRoot);
-    if (verdict.state === "proven") {
-      return { ok: true, data: { state: "proven", generation: verdict.generation } };
-    }
-    return {
-      ok: true,
-      data: {
-        state: "unavailable",
-        reason: verdict.reason,
-        ...(verdict.observedGeneration !== undefined
-          ? { observedGeneration: verdict.observedGeneration }
-          : {}),
-        action: "run_sync_index",
-        hint: "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
-      }
+  // REQ-0225 P3 + REQ-0212 — read-only publish authority + publication guidance.
+  // Explicit guidanceVersion=2 enables check_release_status; legacy / omitted
+  // versions only return run_sync_index when sync is confirmed safe. Never
+  // recovers, never opens the data plane, never extends a publish lease.
+  // Capabilities come from the real admin context (fail-closed if absent).
+  // Vary + no-store keep negotiated dialects from sharing a cache entry.
+  app.get<{
+    Querystring: {
+      guidanceVersion?: string | string[];
+      connectionId?: string | string[];
+      sourceName?: string | string[];
     };
+  }>("/api/semantic-assets/publish-authority", async (request, reply) => {
+    const projectRoot = await resolveProjectRoot();
+    const q = request.query ?? {};
+    const adminCtx = request.lucyAdmin;
+    const capabilities = guidanceCapabilitiesForManagementPrincipal({
+      authMode: adminCtx?.authMode,
+      admin: adminCtx?.admin ?? null
+    });
+    const guidance = await readDetailPublicationGuidance({
+      projectRoot,
+      guidanceVersion: q.guidanceVersion,
+      scope: parsePublicationScope({
+        connectionId: q.connectionId,
+        sourceName: q.sourceName
+      }),
+      capabilities
+    });
+    reply.header("Cache-Control", "no-store");
+    reply.header("Vary", "Cookie, Authorization");
+    return { ok: true, data: toPublishAuthorityHttpData(guidance) };
   });
 
   app.get<{
@@ -4786,7 +4802,7 @@ async function startColdControlPlane(options: {
   // REQ-0260 缺陷 B：宽角色 preview 的 source map 全量构建在监听前预热，
   // 避免首个 /admin/roles 预览吃冷盘（AWL-08：2.6s → 门禁 2s 内）。
   await warmPreviewSourceMap();
-  const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
+  const { registerIorUatFixtures } = await import("#lucy-hook/proxy/ior-uat-fixtures");
   registerIorUatFixtures();
   await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();

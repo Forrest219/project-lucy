@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { recordLedgerAppend } from "../proxy/audit-write-health.js";
-import { consumeLedgerAdmitFailure, type AuditTestLedgerScope } from "../proxy/audit-test-faults.js";
+import { consumeLedgerAdmitFailure, type AuditTestLedgerScope } from "#lucy-hook/proxy/audit-test-faults";
 import { getSecurityStore } from "./instance.js";
 import type { SecurityStore } from "./store.js";
 import type { SecurityEvent, SecurityEventInput, SecurityResult } from "./types.js";

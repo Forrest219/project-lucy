@@ -1,0 +1,511 @@
+{
+  "base": "71c5dc970dffcecda36bba193281f4164fcc1f03",
+  "dirty": true,
+  "version": "0.42.1",
+  "image": "sha256:62a84169e1fe971bff3722659ccfd71195b7e899badd5aea697d85c7fe5aa6a4",
+  "fixtures": {
+    "generation": "64123434d59b76ab",
+    "generatorSha256": "dfb73e02743f5bd4153dcae65e1a499f910370fb82b67792c25aca8b5a8eb8d6",
+    "verifiedAt": "2026-12-14T12:40:49Z",
+    "targetTables": 3,
+    "verifiedCounts": {
+      "hive": 3,
+      "doris": 0,
+      "mysql": 0,
+      "sqlite": 0
+    },
+    "tables": [
+      {
+        "id": "017af9db7c7c5a62783b7e11",
+        "rows": 614,
+        "columns": 15,
+        "typedMultisetMatch": true
+      },
+      {
+        "id": "afd4f67fa930cbedd9bc031d",
+        "rows": 1706,
+        "columns": 9,
+        "typedMultisetMatch": true
+      },
+      {
+        "id": "1360a3e50dfa05bf5c392fa0",
+        "rows": 12,
+        "columns": 16,
+        "typedMultisetMatch": true
+      }
+    ],
+    "partitionBoundaryCases": [
+      {
+        "id": "017af9db7c7c5a62783b7e11",
+        "emptyPartition": {
+          "dt": "2026-11-04"
+        },
+        "rows": 0,
+        "partitionRegistration": "ADD PARTITION succeeded during local apply"
+      },
+      {
+        "id": "1360a3e50dfa05bf5c392fa0",
+        "emptyPartition": {
+          "stat_date": "2026-11-04"
+        },
+        "rows": 0,
+        "partitionRegistration": "ADD PARTITION succeeded during local apply"
+      }
+    ],
+    "errors": [],
+    "customerRowsUsed": 0,
+    "rowTotal": 2332,
+    "expectedRowTotal": 2332,
+    "verification": "per-table local bounded reads + typed multiset against generated seed, not Lucy product UAT"
+  },
+  "matrix": [
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 1,
+      "l": 5,
+      "i": 0,
+      "ms": 3922.87,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 5,
+      "l": 5,
+      "i": 0,
+      "ms": 4366.77,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": "full",
+      "l": 5,
+      "i": 0,
+      "ms": 4308.71,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 1,
+      "l": 10,
+      "i": 0,
+      "ms": 4986.9,
+      "ok": true,
+      "rows": 10,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 5,
+      "l": 10,
+      "i": 0,
+      "ms": 3999.32,
+      "ok": true,
+      "rows": 10,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": "full",
+      "l": 10,
+      "i": 0,
+      "ms": 4206.89,
+      "ok": true,
+      "rows": 10,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 1,
+      "l": 100,
+      "i": 0,
+      "ms": 4009.25,
+      "ok": true,
+      "rows": 100,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 5,
+      "l": 100,
+      "i": 0,
+      "ms": 4019.11,
+      "ok": true,
+      "rows": 100,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": "full",
+      "l": 100,
+      "i": 0,
+      "ms": 3990.91,
+      "ok": true,
+      "rows": 100,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_dau_new_i_d",
+      "w": "full",
+      "l": 100,
+      "i": 0,
+      "ms": 4783.53,
+      "ok": true,
+      "rows": 100,
+      "nulls": 78,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_dau_new_i_d",
+      "w": 1,
+      "l": 5,
+      "i": 0,
+      "ms": 3842.28,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "rpt_app_basic_1d_d",
+      "w": 1,
+      "l": 5,
+      "i": 0,
+      "ms": 4364.69,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    }
+  ],
+  "browser": [
+    {
+      "id": "preflight-image-ports",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "primaryReady",
+      "ok": true,
+      "browserMs": 729,
+      "apiMedianMs": 41,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "primary-action-budget",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E1",
+      "ok": true,
+      "browserMs": 4,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E2",
+      "ok": true,
+      "browserMs": 5,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E5",
+      "ok": true,
+      "browserMs": 5,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E8",
+      "ok": true,
+      "browserMs": 6,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E9",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E1",
+      "ok": true,
+      "browserMs": 5,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E2",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E3",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E5",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E6",
+      "ok": true,
+      "browserMs": 4,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E7",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E8",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E9",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "publish-target-select",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "GR-upload-failure-retain",
+      "ok": true,
+      "browserMs": 1030,
+      "apiMedianMs": 78,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "GR-E3",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E4",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E7",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "cross-zone-pg-refresh-gr-retain",
+      "ok": true,
+      "browserMs": 369,
+      "apiMedianMs": 27,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "write-gate-and-focus-review",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E4-sim-abort",
+      "ok": true,
+      "browserMs": 314,
+      "apiMedianMs": null,
+      "simulated": true,
+      "kind": "SIMULATED"
+    },
+    {
+      "id": "PG-E4-sim-recover",
+      "ok": true,
+      "browserMs": 55,
+      "apiMedianMs": 36,
+      "simulated": true,
+      "kind": "SIMULATED"
+    },
+    {
+      "id": "reopen-drawer-retain-proof",
+      "ok": true,
+      "browserMs": 796,
+      "apiMedianMs": 8,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "second-session-related-publish",
+      "ok": true,
+      "browserMs": 10764,
+      "apiMedianMs": 29,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "session1-observe-related-publish",
+      "ok": true,
+      "browserMs": 510,
+      "apiMedianMs": 9,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "GR-E6",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": "REAL"
+    }
+  ],
+  "oldUI": {
+    "ready": 186,
+    "visibility": "visible",
+    "assets": 16,
+    "oldChunk": true,
+    "errors": 0,
+    "api": [
+      [
+        "GET",
+        "/api/auth/status",
+        43
+      ],
+      [
+        "GET",
+        "/api/branding",
+        27
+      ],
+      [
+        "GET",
+        "/api/semantic-assets/releases",
+        46
+      ],
+      [
+        "GET",
+        "/api/diff",
+        139
+      ],
+      [
+        "POST",
+        "/api/admin/ui-usage",
+        255
+      ],
+      [
+        "GET",
+        "/api/sources",
+        559
+      ],
+      [
+        "GET",
+        "/api/semantic-assets/releases",
+        14
+      ]
+    ],
+    "image": "sha256:41ae6c681924a88dc896b6d839833abab606f92416ed6e1d0b1891b5b3cbe5e5",
+    "indexSha256": "f17f43407506e52a5adbaab6ecf191bab12f2ef8238c0c3f30b3214ea1197047"
+  }
+}

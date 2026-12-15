@@ -90,7 +90,8 @@ export function stackRunning(stack) {
 
 export function startStack(stack, log = () => {}) {
   log(`[mip-docker] 启动隔离栈 ${stack.project}（webui:${stack.webuiPort} proxy:${stack.proxyPort} mysql:${stack.mysqlPort}）`);
-  compose(stack, ["up", "-d", "demo-db", "lucy"]);
+  const pinned = process.env.MIP_CANDIDATE_CONFIG_ID;
+  compose(stack, ["up", "-d", ...(pinned ? ["--no-build"] : []), "demo-db", "lucy"]);
 }
 
 /** 等待 WebUI /api/health 明确报告执行层 ready=true。 */

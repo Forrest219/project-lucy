@@ -10,6 +10,10 @@
 
 ## v0.42 Hive／hezhou 三批发布验收
 
+> 2026-12-14 [Hive 三表模拟复测](suites/hive-partition-upgrade/runs/2026-12-14-hive-detail-simulation/report.md) 专项 FAIL。原版 516be9f8 正常矩阵 270/270，通过文件凭据单独验证声明生效。故障归因、粒度提示、发布中恢复动作及隐藏字段后的来源发现仍有缺口。未运行修复候选。
+
+> 2026-12-14 补充取证 · [REQ-0270 明细交错复测](suites/hive-partition-upgrade/runs/2026-12-14-hive-detail-projection/report.md) FAIL（单列同参一次成功、一次失败）。独立现场抽查，不替代三批验收结果。
+
 [2026-12-14 冻结范围补验](../../reviews/2026-12-14-v042-full-verification.md) · 原题 67/67 臂、取全 12/12、其中重启续取 4/4 通过。同版 d4459f2e 补充调用 34/38，admin_vip-1 独立 TLS 复测 3/3，RG42-20 的 tblu、finance、marketingapi 经 APR-042-001 至 003 转 0.43。[同版续验](../../reviews/2026-12-14-v042-followup.md)覆盖 S1/S3、权限、ORC 控制组 12/12、双格式重启、万表冷启动两轮。DQC 代表性及类型负控仍有缺口，保持 NO-GO。
 
 [2026-12-14 干净候选复核](../../reviews/2026-12-14-v042-rc-verification.md) · 六组本地数据跨进程分页对账一致，独立 ORC／Parquet 边界栈公开 MCP 重启通过，只读控制 11 PASS、2 BLOCKED，发布总门禁仍未通过。
@@ -58,6 +62,7 @@
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
 | `UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION` | P1-92／REQ-030-113 | [suites/query-argument-normalization](suites/query-argument-normalization/suite.md) · [用例](suites/query-argument-normalization/cases.md) | Docker lean＋纯 MCP＋原生宿主＋[UAT-MIP](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（用例已定稿，未执行） |
+| `UAT-SUITE-HIVE-DETAIL-RECOVERY` | REQ-0272 · REQ-0270 · REQ-0271 · REQ-0212 | [suites/hive-detail-recovery](suites/hive-detail-recovery/suite.md) · [用例](suites/hive-detail-recovery/cases.md) | Docker lean＋真实前台＋API＋纯 MCP＋[UAT-MIP pr](suites/mcp-inquiry-performance/cases.md) | [0.42.1 复验](suites/hive-detail-recovery/runs/2026-12-14-0421/report.md) · [RC3 原生发布](suites/hive-detail-recovery/runs/2026-12-14-rc3/report.md) · [RC2](suites/hive-detail-recovery/runs/2026-12-14-rc2/report.md) · [RC1](suites/hive-detail-recovery/runs/2026-12-14-rc1-review/report.md) | **FAIL**（短延迟首测 15,249 ms 超过 11,000 ms，复测 5,166 ms。交错及兼容矩阵缺证） |
 | `UAT-SUITE-CODENAME-STOP-BLEEDING` | REQ-0260 | [suites/codename-stop-bleeding](suites/codename-stop-bleeding/suite.md) · [用例](suites/codename-stop-bleeding/cases.md) | Docker lean＋真实前台＋API＋纯 MCP＋隔离 CLI＋[UAT-MIP pr](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（仅设计） |
 | `UAT-SUITE-QUERY-CONTEXT-DELIVERY` | P1-93／REQ-030-114 | [suites/query-context-delivery](suites/query-context-delivery/suite.md) · [用例](suites/query-context-delivery/cases.md) | Docker lean＋纯 MCP＋原生宿主＋[UAT-MIP](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（用例已定稿，未执行） |
 | `UAT-SUITE-INQUIRY-FAILURE-FEEDBACK` | **REQ-0259** | [suites/inquiry-failure-feedback](suites/inquiry-failure-feedback/suite.md) · [S5 收口](../reviews/2026-12-13-req0259-s5-closure-record.md) | lean；隔离 Docker＋Claude Code；mcp/api strict；[夹具](suites/inquiry-failure-feedback/fixtures.md)；mip exempt（无性能 SLA，仍须实际计时与主路径回归） | [2026-12-13 S5 跑次](suites/inquiry-failure-feedback/runs/2026-12-13-iff-38545b73/report.md) | **PASS WITH FINDINGS**（S5｜功能合同已收口）。R0／IFF-01／02A–D／03A–D／04A–D／05A·B／06A–C／07A·B／08A–E／09A–C／10／11A–D／12A–F／13A–E／14A–C／15A–C／16 全 PASS。**IFF-03D 原“产品缺陷”已证伪**：脚本少传 `patch`/`dryRun:false`，200 只是预览；修正后撤权 83ms 生效、旧 token 403 无泄漏、恢复成交。09A 由 `0d5c51f8`＋`d04dfbda` 修通；02D 以重复 schema 触发 `source_map_compile_failed`（403／-32003／中文治理回执）；13C 以合法 `error` 值取得 golden；15A/B 为宿主 Finding。≠ 可上线；≠ 发布取证。 |

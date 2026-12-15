@@ -6,6 +6,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [0.42.3 候选：Hive 维护线收敛到 v0.42.2 底座](lucy-20261215-hive-detail-candidate-convergence-plan.md) | 委托人已批准方向：`v0.42.2` 底座 + `lucy-v0.42` Hive 原料 → 产品号 `0.42.3`。S1｜P0 差集与最小清单已完成，P1 候选复验中。A2–A7 未执行。 |
+| [0.42.3 主干与发布分支切换](lucy-20261215-trunk-release-cutover-plan.md) | REQ-0275 · S0｜方向已批准，切换执行待审。与 Hive 收敛计划协同；打 tag 前 SHA 须一致或可证明等价。 |
 | [以 516be9f8 生成 0.42 客户 amd64 发布镜像与公共交付包](lucy-20261214-customer-amd64-516be9f8-delivery-plan.md) | S1｜v0.1 草案；待出包授权；拟后缀 `20261214-r1`／`0.42.0`；≠ 可上线。 |
 | [REQ-0143 × REQ-0202 同栈串行 UAT 执行 Plan](lucy-20261213-req0143-req0202-combined-uat-plan.md) | REQ-0143（S4，AWL）× REQ-0202（S3，HWS）；2026-12-14 补充增量选例、证据复用和完整验收边界。保留 12 月 13 日执行记录。[Spec 0143](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Spec 0202](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)。 |
 | [推进到 S5 的分批计划](lucy-20261213-s5-release-train-plan.md) | REQ-0202 × REQ-0143；四个任务 A（W1+W2 worker）→ B（HWS-01+哨兵）→ C（HWS-02/03+Tier 2）→ D（AWL+Tier 3+S5）；3 次 Docker 重建预算、批次门禁、停止条件与完成定义。 |
@@ -126,6 +128,10 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 | [访问日志问询列表第一页打开 Plan](lucy-20261201-admin-audit-turns-first-page-plan.md) | REQ-0153，S4｜实现已落地，待验收（2026-12-05）。v1.0；规模档 UAT PASS（[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md)）。≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) · [场景 UAT](../qa/uat/suites/admin-audit-turns-first-page/suite.md)。 |
 | [治理列表第一页打开 Plan](lucy-20261201-admin-list-first-page-plan.md) | REQ-0145。治理列表第一页打开性能实施计划（阶段与 UAT 现值见配对 Spec 头部及测试台 INDEX）。[Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [场景 UAT](../qa/uat/suites/admin-list-first-page/suite.md)。 |
 | [配置写入在途限额 Plan](lucy-20261201-config-write-admission-plan.md) | REQ-0144，S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 可上线。[Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [场景 UAT](../qa/uat/suites/config-write-admission/suite.md)。 |
+| [隐藏字段后仍可发现可见来源信息 Plan](lucy-20261214-visible-source-discovery-plan.md) | REQ-0272 · S4.1｜v1.0 开发授权已获得 · [Spec](../specs/lucy-20261214-visible-source-discovery-spec.md) |
+| [原始明细执行失败定位与恢复 Plan](lucy-20261214-raw-detail-execution-diagnostics-plan.md) | REQ-0270 · S4.1｜v1.0 开发授权已获得 · [Spec](../specs/lucy-20261214-raw-detail-execution-diagnostics-spec.md) |
+| [Hive 来源粒度披露与单表声明引导 Plan](lucy-20261214-hive-grain-disclosure-plan.md) | REQ-0271 · S4.1｜v1.0 开发授权已获得 · [Spec](../specs/lucy-20261214-hive-grain-disclosure-spec.md) |
+| [明细查询的发布状态与恢复指引 Plan](lucy-20261214-detail-publication-guidance-plan.md) | REQ-0212 · S4.1｜v1.0 开发授权已获得 · [Spec](../specs/lucy-20261214-detail-publication-guidance-spec.md) |
 | [授权配置缓存失效与宽角色写时延 Plan](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) | REQ-0266（v0.45.0 架构余量）。S2｜v0.6.1，复用 AWL 证据，按风险联动 HWS。[Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md) |
 | [授权写入不拖死进程 Plan](lucy-20261201-authorization-write-liveness-plan.md) | REQ-0143。S4｜v1.3（2026-12-14 文档复评）。AWL-07 撤权三态、08 加表反馈已有分项证据，10B／C BLOCKED，10D 有缺口，11 条件未触发。整套 FAIL，171-F 顺序不变。 [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [UAT](../qa/uat/suites/authorization-write-liveness/suite.md) · [套件 CR](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md) |
 | [角色权限保存期间的主路径可用性与自愈归因 Plan](lucy-20261130-role-save-resilience-plan.md) | REQ-0141，S5｜v1.1。功能合同收口（2026-12-01，SC-01–06 全部挂证，收口记录见 reviews）。≠ 可上线。[Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [场景 UAT](../qa/uat/suites/role-save-resilience/suite.md)。 |

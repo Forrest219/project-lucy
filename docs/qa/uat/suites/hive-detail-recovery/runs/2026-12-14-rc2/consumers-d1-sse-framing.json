@@ -1,0 +1,187 @@
+{
+  "ts": "2026-12-14T10:59:17Z",
+  "case": "DS-03 · D1",
+  "liveClientSha256": "51679262c492a813fb067f9abb51417d7fddb234b90fd2776ded978877019161",
+  "transport": "ThreadingHTTPServer 127.0.0.1 ephemeral + live_client.request SSE parse",
+  "notClaimed": [
+    "candidate Lucy Proxy negotiation",
+    "real upstream MCP versions",
+    "live hive-detail stack"
+  ],
+  "modes": [
+    {
+      "mode": "whole",
+      "port": 55826,
+      "ok": true,
+      "failures": [],
+      "A1": {
+        "http": 200,
+        "rpcId": 101,
+        "columns": [
+          "dt",
+          "platform"
+        ],
+        "tableCode": "A",
+        "hasHiddenMark": false,
+        "failed": false,
+        "transportError": null
+      },
+      "B": {
+        "http": 200,
+        "rpcId": 202,
+        "columns": [
+          "dt",
+          "platform",
+          "app_version",
+          "uid2_type",
+          "pkg"
+        ],
+        "tableCode": "B",
+        "hasHiddenMark": true,
+        "failed": false,
+        "transportError": null
+      },
+      "A2": {
+        "http": 200,
+        "rpcId": 103,
+        "columns": [
+          "dt",
+          "platform"
+        ],
+        "tableCode": "A",
+        "hasHiddenMark": false,
+        "failed": false,
+        "transportError": null
+      },
+      "chunks": [
+        {
+          "n": 1,
+          "total": 500
+        },
+        {
+          "n": 1,
+          "total": 445
+        },
+        {
+          "n": 1,
+          "total": 500
+        }
+      ],
+      "requestCount": 3
+    },
+    {
+      "mode": "split_between_events",
+      "port": 55830,
+      "ok": true,
+      "failures": [],
+      "A1": {
+        "http": 200,
+        "rpcId": 101,
+        "columns": [
+          "dt",
+          "platform"
+        ],
+        "tableCode": "A",
+        "hasHiddenMark": false,
+        "failed": false,
+        "transportError": null
+      },
+      "B": {
+        "http": 200,
+        "rpcId": 202,
+        "columns": [
+          "dt",
+          "platform",
+          "app_version",
+          "uid2_type",
+          "pkg"
+        ],
+        "tableCode": "B",
+        "hasHiddenMark": true,
+        "failed": false,
+        "transportError": null
+      },
+      "A2": {
+        "http": 200,
+        "rpcId": 103,
+        "columns": [
+          "dt",
+          "platform"
+        ],
+        "tableCode": "A",
+        "hasHiddenMark": false,
+        "failed": false,
+        "transportError": null
+      },
+      "chunks": [
+        {
+          "n": 2,
+          "total": 500
+        },
+        {
+          "n": 2,
+          "total": 445
+        }
+      ],
+      "requestCount": 3
+    },
+    {
+      "mode": "split_mid_event",
+      "port": 55837,
+      "ok": true,
+      "failures": [],
+      "A1": {
+        "http": 200,
+        "rpcId": 101,
+        "columns": [
+          "dt",
+          "platform"
+        ],
+        "tableCode": "A",
+        "hasHiddenMark": false,
+        "failed": false,
+        "transportError": null
+      },
+      "B": {
+        "http": 200,
+        "rpcId": 202,
+        "columns": [
+          "dt",
+          "platform",
+          "app_version",
+          "uid2_type",
+          "pkg"
+        ],
+        "tableCode": "B",
+        "hasHiddenMark": true,
+        "failed": false,
+        "transportError": null
+      },
+      "A2": {
+        "http": 200,
+        "rpcId": 103,
+        "columns": [
+          "dt",
+          "platform"
+        ],
+        "tableCode": "A",
+        "hasHiddenMark": false,
+        "failed": false,
+        "transportError": null
+      },
+      "chunks": [
+        {
+          "n": 2,
+          "total": 500
+        },
+        {
+          "n": 2,
+          "total": 445
+        }
+      ],
+      "requestCount": 3
+    }
+  ],
+  "passed": 3,
+  "failed": 0
+}

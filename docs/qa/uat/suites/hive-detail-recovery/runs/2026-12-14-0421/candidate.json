@@ -1,0 +1,466 @@
+{
+  "image": "sha256:742c8e772b3dab6129fc9e17441448402c6f40ff8a63a7b2577e45526bf0a114",
+  "dirty": true,
+  "serverHashes": {
+    "webui/server/hive/grain-display.ts": "e3ccf562ad9f0dab8e435a7d2ad1d578fea36e7a717834c38acfe48bbc94054c",
+    "webui/server/proxy/detail-grain.ts": "893b1a2d9ed4e55284c39c010ecb8cbd44d5d056e09ec9ea4b28ea577bea9b70",
+    "webui/server/proxy/normalize-detail-grain.ts": "9afc04001d7ab82bdacf6f5caf25673e0b1f7ff2ee6a48e8d7d0459266feea64",
+    "scripts/release/runtime-files.txt": "19535e2998e61f9ac74011316a1a2e583f5472630e6dd3f73887f6df5ff85b0d"
+  },
+  "matrix": [
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 1,
+      "l": 5,
+      "i": 0,
+      "ms": 3962.97,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 5,
+      "l": 5,
+      "i": 0,
+      "ms": 3828.97,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": "full",
+      "l": 5,
+      "i": 0,
+      "ms": 3727.76,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 1,
+      "l": 10,
+      "i": 0,
+      "ms": 3985.87,
+      "ok": true,
+      "rows": 10,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 5,
+      "l": 10,
+      "i": 0,
+      "ms": 3703.6,
+      "ok": true,
+      "rows": 10,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": "full",
+      "l": 10,
+      "i": 0,
+      "ms": 4422.29,
+      "ok": true,
+      "rows": 10,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 1,
+      "l": 100,
+      "i": 0,
+      "ms": 4171.19,
+      "ok": true,
+      "rows": 100,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": 5,
+      "l": 100,
+      "i": 0,
+      "ms": 4121.44,
+      "ok": true,
+      "rows": 100,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_behavior_i_d",
+      "w": "full",
+      "l": 100,
+      "i": 0,
+      "ms": 3741.41,
+      "ok": true,
+      "rows": 100,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_dau_new_i_d",
+      "w": "full",
+      "l": 100,
+      "i": 0,
+      "ms": 4117.06,
+      "ok": true,
+      "rows": 100,
+      "nulls": 78,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "app_user_tail_dau_new_i_d",
+      "w": 1,
+      "l": 5,
+      "i": 0,
+      "ms": 3974.74,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    },
+    {
+      "n": "rpt_app_basic_1d_d",
+      "w": 1,
+      "l": 5,
+      "i": 0,
+      "ms": 4297.62,
+      "ok": true,
+      "rows": 5,
+      "nulls": 0,
+      "adapter": "lucy_doris_raw_detail",
+      "headers": null,
+      "unavailable": false,
+      "traceVisible": false
+    }
+  ],
+  "browser": [
+    {
+      "id": "preflight-image-ports",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "primaryReady",
+      "ok": true,
+      "browserMs": 620,
+      "apiMedianMs": 34,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "primary-action-budget",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E1",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E2",
+      "ok": true,
+      "browserMs": 4,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E5",
+      "ok": true,
+      "browserMs": 4,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E8",
+      "ok": true,
+      "browserMs": 4,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E9",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E1",
+      "ok": true,
+      "browserMs": 3,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E2",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E3",
+      "ok": true,
+      "browserMs": 1,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E5",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E6",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E7",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E8",
+      "ok": true,
+      "browserMs": 2,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E9",
+      "ok": true,
+      "browserMs": 0,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "publish-target-select",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "GR-upload-failure-retain",
+      "ok": true,
+      "browserMs": 994,
+      "apiMedianMs": 55,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "GR-E3",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E4",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "GR-E7",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "cross-zone-pg-refresh-gr-retain",
+      "ok": true,
+      "browserMs": 358,
+      "apiMedianMs": 21,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "write-gate-and-focus-review",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": null
+    },
+    {
+      "id": "PG-E4-sim-abort",
+      "ok": true,
+      "browserMs": 323,
+      "apiMedianMs": null,
+      "simulated": true,
+      "kind": "SIMULATED"
+    },
+    {
+      "id": "PG-E4-sim-recover",
+      "ok": true,
+      "browserMs": 47,
+      "apiMedianMs": 18,
+      "simulated": true,
+      "kind": "SIMULATED"
+    },
+    {
+      "id": "reopen-drawer-retain-proof",
+      "ok": true,
+      "browserMs": 778,
+      "apiMedianMs": 13,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "second-session-related-publish",
+      "ok": true,
+      "browserMs": 10869,
+      "apiMedianMs": 30,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "session1-observe-related-publish",
+      "ok": true,
+      "browserMs": 504,
+      "apiMedianMs": 14,
+      "simulated": false,
+      "kind": "REAL"
+    },
+    {
+      "id": "GR-E6",
+      "ok": true,
+      "browserMs": null,
+      "apiMedianMs": null,
+      "simulated": false,
+      "kind": "REAL"
+    }
+  ],
+  "summary": {
+    "fail": 0,
+    "failIds": [],
+    "visibilityState": "visible",
+    "softReloadUsed": false,
+    "actions": 17,
+    "publishSubmitClicks": 1
+  },
+  "oldUI": {
+    "ready": 157,
+    "visibility": "visible",
+    "assets": 16,
+    "oldChunk": true,
+    "errors": 0,
+    "api": [
+      [
+        "GET",
+        "/api/auth/status",
+        28
+      ],
+      [
+        "GET",
+        "/api/branding",
+        18
+      ],
+      [
+        "GET",
+        "/api/semantic-assets/releases",
+        38
+      ],
+      [
+        "GET",
+        "/api/diff",
+        103
+      ],
+      [
+        "POST",
+        "/api/admin/ui-usage",
+        229
+      ],
+      [
+        "GET",
+        "/api/sources",
+        537
+      ],
+      [
+        "GET",
+        "/api/semantic-assets/releases",
+        9
+      ]
+    ]
+  }
+}

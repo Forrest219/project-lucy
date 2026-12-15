@@ -7,15 +7,21 @@ import {
   validateSemanticAssets
 } from "../../lib/semantic-assets";
 import { ApiError } from "../../lib/apiClient";
+import { connectionsQueryOptions } from "../../lib/connectionQueries";
 import { queryKeys } from "../../lib/queryKeys";
 import type {
   QueryBindRisk,
   SemanticAssetError,
   SemanticAssetFilePreview,
+  SemanticAssetPublishRequest,
   SemanticAssetValidateRequest,
   SemanticAssetReleaseRecord,
   SemanticAssetValidateResponse
 } from "../../lib/types";
+import {
+  findOverlayMissingTableErrors,
+  GrainUploadGuidance
+} from "./GrainUploadGuidance";
 import { SemanticAssetValidationPanel } from "./SemanticAssetValidationPanel";
 import { DiffViewer } from "../DiffViewer";
 import { QueryBindRiskPanel } from "./QueryBindRiskPanel";
@@ -32,6 +38,15 @@ export type SemanticAssetPublishDrawerProps = {
   defaultConnectionId?: string;
   defaultSchema?: string;
   onPublished?: (release: SemanticAssetReleaseRecord) => void;
+  /**
+   * REQ-0271 · notify the host of dry-run results so the workbench upload
+   * zone can retain OVERLAY_MISSING_TABLE / query-bind honesty after close.
+   * Closing the drawer must not force a null clear on the host.
+   */
+  onValidationChange?: (validation: SemanticAssetValidateResponse | null) => void;
+  /** REQ-0212／GR · block republish writes while publication write gate is closed. */
+  writeBlocked?: boolean;
+  writeBlockedReason?: string;
 };
 
 type Stage =
@@ -75,6 +90,17 @@ function requestSignature(
     .map((f) => `${f.filename}:${f.contentBase64.length}:${contentFingerprint(f.contentBase64)}`)
     .join(";");
   return `${defaultConnectionId ?? ""}|${defaultSchema ?? ""}|${filePart}|packages:${packagePart}`;
+}
+
+/** Maintenance-package staging carries planDigest; legacy single-file validate does not. */
+function isMaintenanceBatchValidation(
+  validation: SemanticAssetValidateResponse
+): validation is SemanticAssetValidateResponse & { planDigest: string } {
+  return typeof validation.planDigest === "string" && validation.planDigest.trim() !== "";
+}
+
+function newPublishIdempotencyKey(validationId: string): string {
+  return `idem_${validationId}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 async function readFileAsText(file: File): Promise<string> {
@@ -126,9 +152,15 @@ function ReleaseSummary({ release }: { release: SemanticAssetReleaseRecord }) {
       data-testid="semantic-asset-release-summary"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>Release {release.id}</strong>
+        <strong>
+          发布批次{" "}
+          <code className="notranslate font-mono" translate="no">
+            {release.id}
+          </code>
+        </strong>
         <span
-          className="rounded-pill border border-border-default bg-bg-elevated px-2 py-0.5 text-xs"
+          className="rounded-pill border border-border-default bg-bg-elevated px-2 py-0.5 text-xs notranslate"
+          translate="no"
           data-testid="semantic-asset-release-status"
           data-status={release.status}
         >
@@ -140,7 +172,10 @@ function ReleaseSummary({ release }: { release: SemanticAssetReleaseRecord }) {
       </p>
       {release.changedSources.length > 0 ? (
         <p className="text-xs text-fg-muted">
-          changed sources: {release.changedSources.map((c) => `${c.connectionId}/${c.sourceName}`).join(", ")}
+          变更来源：{" "}
+          <span className="notranslate" translate="no">
+            {release.changedSources.map((c) => `${c.connectionId}/${c.sourceName}`).join(", ")}
+          </span>
         </p>
       ) : null}
       {release.validation.results.length > 0 ? (
@@ -153,14 +188,18 @@ function ReleaseSummary({ release }: { release: SemanticAssetReleaseRecord }) {
               key={`${row.connectionId}-${row.sourceName}`}
               className={row.ok ? "text-success-strong" : "text-danger-strong"}
             >
-              {row.connectionId}/{row.sourceName} — exit {row.exitCode} {row.ok ? "OK" : "FAIL"}
+              <code className="notranslate font-mono" translate="no">
+                {row.connectionId}/{row.sourceName}
+              </code>
+              {row.ok ? " — 通过" : ` — 未通过（退出码 ${row.exitCode}）`}
             </li>
           ))}
         </ul>
       ) : null}
       {release.reindex ? (
         <p className="text-xs text-fg-muted">
-          reindex exit {release.reindex.exitCode} ({release.reindex.ok ? "ok" : "failed"})
+          同步索引
+          {release.reindex.ok ? "完成" : `失败（退出码 ${release.reindex.exitCode}）`}
         </p>
       ) : null}
     </section>
@@ -168,8 +207,18 @@ function ReleaseSummary({ release }: { release: SemanticAssetReleaseRecord }) {
 }
 
 export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProps) {
-  const { open, onClose, defaultConnectionId, defaultSchema, onPublished } = props;
+  const {
+    open,
+    onClose,
+    defaultConnectionId,
+    defaultSchema,
+    onPublished,
+    onValidationChange,
+    writeBlocked = false,
+    writeBlockedReason
+  } = props;
   const queryClient = useQueryClient();
+  const connectionsQuery = useQuery(connectionsQueryOptions());
   const [files, setFiles] = useState<SelectedYamlFile[]>([]);
   const [packages, setPackages] = useState<SelectedPackageFile[]>([]);
   const [stage, setStage] = useState<Stage>({ name: "idle" });
@@ -182,32 +231,91 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
   const [publishGateMessage, setPublishGateMessage] = useState<string | null>(null);
   const [publishNextSteps, setPublishNextSteps] = useState<string[]>([]);
   const [pendingConfirmations, setPendingConfirmations] = useState<string[]>([]);
+  const [selectedConnectionId, setSelectedConnectionId] = useState(defaultConnectionId ?? "");
+  const [selectedSchema, setSelectedSchema] = useState(defaultSchema ?? "");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const signatureRef = useRef("");
+  const validationRef = useRef<SemanticAssetValidateResponse | null>(null);
+  /**
+   * Stable client idempotency key bound to the current validationId.
+   * Same validate → same submit/retry reuses the key; a new validate rotates it.
+   * Required for maintenance-package batch publish (SEMANTIC_IDEMPOTENCY_KEY_REQUIRED).
+   */
+  const idempotencyByValidationRef = useRef<{ validationId: string; key: string } | null>(null);
   const [pollingReleaseId, setPollingReleaseId] = useState<string | null>(null);
+  validationRef.current = validation;
+
+  function resolveIdempotencyKey(validationId: string): string {
+    const current = idempotencyByValidationRef.current;
+    if (current && current.validationId === validationId) return current.key;
+    const key = newPublishIdempotencyKey(validationId);
+    idempotencyByValidationRef.current = { validationId, key };
+    return key;
+  }
+
+  const connectionOptions = connectionsQuery.data?.connections ?? [];
+  const schemaOptionsForConnection = useMemo(() => {
+    const match = connectionOptions.find((row) => row.id === selectedConnectionId);
+    return match?.schemas ?? [];
+  }, [connectionOptions, selectedConnectionId]);
 
   useEffect(() => {
-    if (!open) {
+    if (defaultConnectionId) setSelectedConnectionId(defaultConnectionId);
+  }, [defaultConnectionId]);
+  useEffect(() => {
+    if (defaultSchema) setSelectedSchema(defaultSchema);
+  }, [defaultSchema]);
+  useEffect(() => {
+    if (!selectedSchema) return;
+    if (schemaOptionsForConnection.length === 0) return;
+    if (!schemaOptionsForConnection.includes(selectedSchema)) {
+      setSelectedSchema("");
+    }
+  }, [schemaOptionsForConnection, selectedSchema]);
+
+  useEffect(() => {
+    if (open) return;
+    // GR-E4: keep original files when merge-style validation failed; tip alone
+    // without selected YAML／package is not enough.
+    const currentValidation = validationRef.current;
+    const retainFilesForError =
+      currentValidation != null &&
+      (!currentValidation.valid ||
+        findOverlayMissingTableErrors(currentValidation.errors).length > 0);
+    if (!retainFilesForError) {
       setFiles([]);
       setPackages([]);
-      setStage({ name: "idle" });
+      signatureRef.current = "";
+      idempotencyByValidationRef.current = null;
       setValidation(null);
       setValidationError(null);
-      setConfirmOverwrite(false);
-      setAcknowledgeQueryBindRisk(false);
-      setAllowManifestShadow(false);
-      setExtraQueryBindRisks([]);
-      setPublishGateMessage(null);
-      setPublishNextSteps([]);
-      setPendingConfirmations([]);
-      signatureRef.current = "";
-      setPollingReleaseId(null);
+      setStage({ name: "idle" });
+    } else if (currentValidation) {
+      setStage({ name: "parsed", validation: currentValidation });
     }
+    setConfirmOverwrite(false);
+    setAcknowledgeQueryBindRisk(false);
+    setAllowManifestShadow(false);
+    setExtraQueryBindRisks([]);
+    setPublishGateMessage(null);
+    setPublishNextSteps([]);
+    setPendingConfirmations([]);
+    setPollingReleaseId(null);
+    // Intentionally do not call onValidationChange(null): host retains last
+    // dry-run so OVERLAY_MISSING_TABLE / bind-risk honesty survive close.
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !validation) return;
+    onValidationChange?.(validation);
+  }, [open, validation, onValidationChange]);
+
+  const effectiveConnectionId = selectedConnectionId.trim() || undefined;
+  const effectiveSchema = selectedSchema.trim() || undefined;
+
   const signature = useMemo(
-    () => requestSignature(files, packages, defaultConnectionId, defaultSchema),
-    [files, packages, defaultConnectionId, defaultSchema]
+    () => requestSignature(files, packages, effectiveConnectionId, effectiveSchema),
+    [files, packages, effectiveConnectionId, effectiveSchema]
   );
 
   const validateMutation = useMutation({
@@ -215,18 +323,13 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
       validateSemanticAssets({
         files: payload.files,
         packages: payload.packages,
-        defaultConnectionId,
-        defaultSchema
+        defaultConnectionId: effectiveConnectionId,
+        defaultSchema: effectiveSchema
       })
   });
 
   const publishMutation = useMutation({
-    mutationFn: (input: {
-      validationId: string;
-      confirmOverwrite?: boolean;
-      acknowledgeQueryBindRisk?: boolean;
-      allowManifestShadow?: boolean;
-    }) => publishSemanticAssets(input),
+    mutationFn: (input: SemanticAssetPublishRequest) => publishSemanticAssets(input),
     onSuccess: (data) => {
       setPublishGateMessage(null);
       setStage({ name: "reindexing", release: data.release });
@@ -289,6 +392,12 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
       }
       if (apiError?.code === "PUBLISH_IN_PROGRESS") {
         toast.error("已有发布批次正在进行，请等待当前批次完成。");
+      } else if (apiError?.code === "SEMANTIC_PLAN_DIGEST_MISMATCH") {
+        toast.error("预览后计划已变化，请重新校验并确认后再发布。");
+      } else if (apiError?.code === "SEMANTIC_IDEMPOTENCY_CONFLICT") {
+        toast.error("该幂等键已绑定另一个计划，发布已被拒绝。");
+      } else if (apiError?.code === "SEMANTIC_IDEMPOTENCY_KEY_REQUIRED") {
+        toast.error("批量导入发布必须携带幂等键，请重新校验后再发布。");
       } else {
         toast.error(`发布失败：${err instanceof Error ? err.message : "未知错误"}`);
       }
@@ -344,6 +453,7 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
         {
           onSuccess: (data) => {
             setValidation(data);
+            setConfirmOverwrite(false);
             setExtraQueryBindRisks([]);
             setAcknowledgeQueryBindRisk(false);
             setAllowManifestShadow(false);
@@ -391,15 +501,24 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
   }
 
   function handleSubmit() {
+    if (writeBlocked) return;
     if (!validation || !validation.valid) return;
     if (stage.name === "publishing" || stage.name === "reindexing") return;
+    // Never auto-retry: only one mutate per explicit click. Retries reuse the
+    // same idempotency key for this validationId when the operator clicks again.
     setStage({ name: "publishing" });
-    publishMutation.mutate({
+    const payload: SemanticAssetPublishRequest = {
       validationId: validation.validationId,
       confirmOverwrite,
       ...(acknowledgeQueryBindRisk ? { acknowledgeQueryBindRisk: true } : {}),
       ...(allowManifestShadow ? { allowManifestShadow: true } : {})
-    });
+    };
+    if (isMaintenanceBatchValidation(validation)) {
+      payload.planDigest = validation.planDigest;
+      payload.overwriteTargets = validation.overwriteSet ?? [];
+      payload.idempotencyKey = resolveIdempotencyKey(validation.validationId);
+    }
+    publishMutation.mutate(payload);
   }
 
   const queryBindRisks = useMemo(
@@ -417,6 +536,7 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
     pendingConfirmations.includes("allowManifestShadow");
 
   const canPublish = useMemo(() => {
+    if (writeBlocked) return false;
     if (!validation || !validation.valid) return false;
     if (stage.name === "publishing" || stage.name === "reindexing" || stage.name === "blocked")
       return false;
@@ -425,6 +545,7 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
     if (needsShadowAck && !allowManifestShadow) return false;
     return true;
   }, [
+    writeBlocked,
     validation,
     stage,
     confirmOverwrite,
@@ -455,8 +576,8 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
           <div>
             <p className="pl-eyebrow">语义资产</p>
             <h2 className="pl-panel-title notranslate" translate="no">发布语义资产</h2>
-            <p className="pl-notice notranslate" translate="no">
-              走 staging 验证门禁；发布成功后将自动重建 <code className="notranslate" translate="no">KTX</code> 索引，让 Agent / MCP 读取最新语义资产。
+            <p className="pl-notice">
+              先选择目标连接并上传语义文件；校验通过后确认发布，成功后会同步索引供问数使用。
             </p>
           </div>
           <button
@@ -470,6 +591,63 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
 
         {!showSuccess ? (
           <section className="pl-drawer-body" aria-label="发布表单">
+            <div className="grid gap-2 sm:grid-cols-2" data-testid="semantic-asset-publish-target">
+              <label className="grid gap-1 text-sm">
+                <span>目标连接</span>
+                <select
+                  className="pl-input"
+                  value={selectedConnectionId}
+                  onChange={(event) => setSelectedConnectionId(event.target.value)}
+                  data-testid="semantic-asset-publish-connection"
+                  disabled={connectionsQuery.isFetching && connectionOptions.length === 0}
+                >
+                  <option value="">请选择连接</option>
+                  {connectionOptions.map((row) => (
+                    <option
+                      key={row.id}
+                      value={row.id}
+                      className="notranslate"
+                      translate="no"
+                    >
+                      {row.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm">
+                <span>
+                  <span className="notranslate" translate="no">
+                    Schema
+                  </span>
+                  <span className="ml-1 text-xs text-fg-muted">可选</span>
+                </span>
+                <select
+                  className="pl-input"
+                  value={selectedSchema}
+                  onChange={(event) => setSelectedSchema(event.target.value)}
+                  data-testid="semantic-asset-publish-schema"
+                  disabled={!selectedConnectionId}
+                >
+                  <option value="">未指定</option>
+                  {schemaOptionsForConnection.map((schema) => (
+                    <option
+                      key={schema}
+                      value={schema}
+                      className="notranslate"
+                      translate="no"
+                    >
+                      {schema}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {connectionsQuery.isError ? (
+                <p className="text-xs text-danger-strong sm:col-span-2" role="status">
+                  连接列表读取失败，仍可粘贴或选择文件后重试校验；请稍后刷新页面。
+                </p>
+              ) : null}
+            </div>
+
             <div
               className="pl-upload-dropzone"
               onDragOver={(e) => e.preventDefault()}
@@ -551,6 +729,13 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
               errorMessage={validationError}
             />
 
+            {/* REQ-0271 GR · bind live drawer validation (E4/E7/E9) */}
+            <GrainUploadGuidance
+              showScopeNote={false}
+              validation={validation}
+              compact
+            />
+
             {validation?.files.some((f) => f.exists) ? (
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -584,11 +769,11 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
 
             {validation?.changedSources && validation.changedSources.length > 0 ? (
               <div className="grid gap-1 text-xs text-fg-muted">
-                <strong>Changed sources</strong>
+                <strong>变更来源</strong>
                 <ul className="list-none p-0" data-testid="semantic-asset-changed-sources">
                   {validation.changedSources.map((c) => (
                     <li key={`${c.connectionId}/${c.sourceName}`}>
-                      <code>
+                      <code className="notranslate" translate="no">
                         {c.connectionId}/{c.sourceName}
                       </code>
                     </li>
@@ -599,7 +784,7 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
 
             {validation?.diff ? (
               <details className="text-xs">
-                <summary className="cursor-pointer text-fg-default">查看 unified diff</summary>
+                <summary className="cursor-pointer text-fg-default">查看变更对比</summary>
                 <DiffViewer diff={validation.diff} />
               </details>
             ) : null}
@@ -642,6 +827,15 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
               </p>
             ) : null}
 
+            {writeBlocked && writeBlockedReason ? (
+              <p
+                className="text-xs text-fg-muted"
+                data-testid="semantic-asset-publish-write-blocked"
+              >
+                {writeBlockedReason}
+              </p>
+            ) : null}
+
             <div className="pl-drawer-footer">
               <button className="pl-btn pl-btn--ghost" onClick={onClose}>
                 取消
@@ -651,6 +845,8 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
                 disabled={!canPublish}
                 onClick={handleSubmit}
                 data-testid="semantic-asset-publish-submit"
+                title={writeBlocked ? writeBlockedReason : undefined}
+                aria-disabled={!canPublish}
               >
                 {publishMutation.isPending ? "发布中…" : "发布并重建索引"}
               </button>
@@ -667,7 +863,7 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
                 className="rounded-md border border-success-strong bg-success-soft p-3 text-sm text-success-strong"
                 data-testid="semantic-asset-publish-success"
               >
-                ✓ 已发布 {publishedView.release.files.length} 个文件，reindex 完成。
+                ✓ 已发布 {publishedView.release.files.length} 个文件，同步索引完成。
               </div>
             ) : null}
             {reindexingView ? (
@@ -675,7 +871,7 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
                 className="rounded-md border border-warning bg-warning-soft p-3 text-sm text-warning-strong"
                 data-testid="semantic-asset-publish-reindexing"
               >
-                落盘成功，正在 reindex… 每 1.5s 轮询一次状态。
+                文件已写入，正在同步索引…请稍候，状态会自动刷新。
               </div>
             ) : null}
             <ReleaseSummary release={(publishedView ?? reindexingView)!.release} />

@@ -35,7 +35,7 @@ const candidate = { gitSha: "a".repeat(40), treeDigest: `sha256:${"b".repeat(64)
 const NOW = Date.parse("2026-10-18T12:00:00.000Z");
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-const GATES = ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g8-k8s-contract", "k8s-acceptance", "k8s-upgrade"];
+const GATES = ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g5-image-purity", "g8-k8s-contract", "k8s-acceptance", "k8s-upgrade"];
 const HEALTHY_AUDIT = { vulnerabilities: {}, metadata: { vulnerabilities: { high: 0, critical: 0 } } };
 
 /** Synthetic findings: every expected id is fixed and verified by a scenario that the valid evidence passes. */

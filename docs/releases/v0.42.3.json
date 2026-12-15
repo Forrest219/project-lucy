@@ -1,0 +1,60 @@
+{
+  "productVersion": "0.42.3",
+  "releaseTag": "v0.42.3",
+  "commit": "PENDING",
+  "releasedAt": null,
+  "deliveryPackage": null,
+  "noDeliveryReason": "仅本地 R0 工程候选。未授权客户镜像、交付包或正式发布。",
+  "runs": [],
+  "gates": [
+    {
+      "name": "v042-hive-hezhou-regression",
+      "status": "notExecuted",
+      "reason": "等待同一候选的联合复验及适用清单。"
+    },
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "mcp-inquiry-performance-release",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "reason": "P1 未执行正式发布跑批或客户交付。"
+    }
+  ],
+  "notes": [
+    "基于 v0.42.2，按范围单收敛 Hive、候选身份与 G5 基础。",
+    "历史 0421 联合复验 FAIL。当前候选的本地证据独立归档，未获上线放行。"
+  ]
+}

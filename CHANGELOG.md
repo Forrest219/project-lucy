@@ -1,10 +1,17 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current patch line is `0.42.2`; its base release is `v0.42.1`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the patch candidate is `0.42.3` based on `v0.42.2`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
 ---
+
+## 0.42.3 候选（未发布）
+
+- Hive 明细查询支持按可见字段发现来源，区分粒度声明、发布状态和执行故障，并提供恢复指引。保留字段权限和发送前校验。
+- 保留 0.42.2 的 G8 清理修复。候选冒烟和性能取镜绑定同一摘要，原生候选启用运行文件白名单与 G5 校验。
+
+[补丁范围](docs/releases/v0.42.3-scope.md) · Hive 联合复验与正式发布门禁待验。无客户交付包。
 
 ## 0.42.2
 

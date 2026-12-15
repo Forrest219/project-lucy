@@ -51,6 +51,16 @@ function firstMatch(text, pattern, label) {
   return match[1];
 }
 
+export function hasCurrentChartRow(markdown, chartVersion, productVersion) {
+  const current = markdown.split(/\r?\n/)
+    .filter(line => line.trimStart().startsWith("|"))
+    .map(line => line.split("|").map(cell => cell.trim()))
+    .filter(cells => cells[5]?.startsWith("**Current**"));
+  return current.length === 1
+    && current[0][1] === "`" + chartVersion + "`"
+    && current[0][2] === "`" + productVersion + "`";
+}
+
 export function collectVersionGovernanceErrors() {
   const errors = [];
   const version = read("VERSION").trim();
@@ -73,7 +83,10 @@ export function collectVersionGovernanceErrors() {
   const releaseArtifacts = read("scripts/release/release-artifacts.mjs");
   const releaseWorkflow = read(".github/workflows/lucy-release.yml");
 
+  const candidateFile = "scripts/release/Dockerfile.g5";
+  if (!releaseWorkflow.includes("--file " + candidateFile)) errors.push("release must select the G5 Dockerfile");
   const projections = [
+    ["G5 Dockerfile ARG LUCY_VERSION", firstMatch(read(candidateFile), /^ARG LUCY_VERSION=(\S+)$/m, "G5 Dockerfile ARG LUCY_VERSION")],
     ["package.json version", rootPackage.version],
     ["package-lock.json version", rootLock.version],
     ["package-lock.json packages[''] version", rootLock.packages?.[""]?.version],
@@ -136,9 +149,9 @@ export function collectVersionGovernanceErrors() {
       `K8S_CONTRACT LUCY_VERSION current baseline does not match VERSION=${version}`
     );
   }
-  if (!new RegExp(`\\| \\\`0\\.2\\.8\\\` \\| \\\`${escapeRegExp(version)}\\\` \\|.*?\\| \\*\\*Current\\*\\*`, "s").test(k8sContract)) {
+  if (!hasCurrentChartRow(k8sContract, chart.version, version)) {
     errors.push(
-      `K8S_CONTRACT compatibility matrix has no **Current** row for product ${version}`
+      `K8S_CONTRACT compatibility matrix requires one **Current** row for chart ${chart.version} and product ${version}`
     );
   }
 

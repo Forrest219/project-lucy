@@ -32,6 +32,11 @@ Manual inputs (`lucy-release.yml`):
 
 ## 2. Required Gates
 
+### 0.42.3 候选镜像验证
+
+发布流程保留独立源码冒烟。`spec-and-webui` 执行 `node scripts/release/runtime-files.mjs` 和 `python3 -B scripts/gates/test_image_purity.py`。原生候选用 `scripts/release/Dockerfile.g5` 构建，`bind-candidate-image.mjs resolve` 只认唯一同仓库摘要。候选和晋级后以 `python3 -B scripts/gates/image_purity.py --image "$IMAGE_REF" --report <内部回执>` 检查 G5。候选在 G8 后执行 `node scripts/gates/verify-candidate-runtime.mjs --image-ref "$IMAGE_REF" --lucy-version "$LUCY_VERSION" --ktx-version "$KTX_VERSION"`，通过独立 Compose 项目按摘要启动并清理。正式性能任务执行 `node scripts/gates/bind-candidate-image.mjs`，核对构建输出、候选身份和配置 ID，禁止重新构建。测试由 `npm run test:ci-workflow-contracts` 与 `npm run test:root-contracts` 覆盖。
+
+
 > ⚡ **Customer Image / Package Delivery Gate**: Any release involving Docker or K8s delivery to customers must follow [`docs/runbooks/customer-amd64-image-build-checklist.md`](../runbooks/customer-amd64-image-build-checklist.md)（及适用时 [`customer-v2-upgrade-release-checklist.md`](../runbooks/customer-v2-upgrade-release-checklist.md)）and pass G0–G8, K1–K6, and **H1–H5**. CI enforces **H1** (`k8s-static`)、**H3/H4**（真实 N-1 `k8s-upgrade-gate` on kind）、以及 release 路径上对**最终 registry digest** 的 G2/G4b/G8。H5 仍需在 lucy-test 或等价集群归档证据后才可发「可直接原地升级」包。交付事故经验见 [`docs/lessons/`](../lessons/README.md)（原 preflight 大清单已作废）。
 
 | Job | Workflow | Commands / Coverage |

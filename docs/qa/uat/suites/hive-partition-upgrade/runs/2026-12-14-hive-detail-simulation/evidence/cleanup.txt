@@ -1,0 +1,18 @@
+before=262144
+after=262144
+lucy-grain270 containers=       0
+lucy-grain270_state
+lucy-grain270_state2
+lucy-grain270-control containers=       0
+lucy-grain270-control_state3
+lucy-site-grain270 containers=       0
+lucy-site-grain270_be-data
+lucy-site-grain270_combination-kdc
+lucy-site-grain270_combination-keytabs
+lucy-site-grain270_combination-metastore
+lucy-site-grain270_combination-mysql
+lucy-site-grain270_fe-meta
+lucy-site-grain270_hdfs-data
+lucy-site-grain270_metastore
+project-lucy-lucy-1 Up 2 days (healthy)
+project-lucy-demo-db-1 Up 2 days (healthy)

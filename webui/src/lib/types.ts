@@ -2757,6 +2757,19 @@ export type SemanticAssetValidateResponse = {
   /** REQ-0126 — machine-readable query-bind 摘要（与 warning 同族，可单独消费）。 */
   queryBindRisks?: QueryBindRisk[];
   riskDigest?: string;
+  /**
+   * L25-11 maintenance-package staging fields. Present when validate staged a
+   * semantic-maintenance-package/v1; publish must then carry planDigest,
+   * overwriteTargets, and a client idempotencyKey (SEMANTIC_IDEMPOTENCY_KEY_REQUIRED).
+   */
+  batchId?: string;
+  status?: "staged" | "no_change";
+  noChange?: boolean;
+  scopeId?: string;
+  exportId?: string;
+  candidateDigest?: string;
+  planDigest?: string;
+  overwriteSet?: string[];
 };
 
 export type SemanticAssetReleaseStatus =

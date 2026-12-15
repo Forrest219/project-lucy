@@ -140,11 +140,10 @@ describe("SemanticAssetPublishButton + SemanticAssetPublishDrawer", () => {
     expect(
       screen.getByRole("heading", { name: "发布语义资产" })
     ).toBeInTheDocument();
-    // The KTX index mention is wrapped in <code> so the visible text is
-    // split across nodes; a regex match against the container handles the
-    // element boundary without flagging the KTX term as a forbidden pattern.
     const drawer = screen.getByTestId("semantic-asset-publish-panel");
-    expect(drawer.textContent ?? "").toMatch(/发布成功后.*自动重建.*KTX.*索引/);
+    expect(drawer.textContent ?? "").toMatch(/先选择目标连接并上传语义文件/);
+    expect(drawer.textContent ?? "").toMatch(/同步索引供问数使用/);
+    expect(drawer.textContent ?? "").not.toMatch(/\bstaging\b/i);
     const submit = screen.getByTestId("semantic-asset-publish-submit");
     expect(submit).toHaveTextContent("发布并重建索引");
   });
@@ -532,5 +531,536 @@ describe("SemanticAssetPublishButton + SemanticAssetPublishDrawer", () => {
     expect(screen.getByTestId("semantic-asset-export-summary")).toHaveTextContent(
       "Secrets 已强制排除"
     );
+  });
+
+  it("REQ-0271: uploads a real named file with selected connection and keeps non-missing-table errors accurate", async () => {
+    const validateBodies: unknown[] = [];
+    const handlers: HandlerMap = {
+      "GET /api/connections": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              connections: [
+                { id: "hive-jd", schemas: ["app"], enabledTables: [] },
+                { id: "demo", schemas: ["public"], enabledTables: [] }
+              ]
+            }
+          })
+        ),
+      "POST /api/semantic-assets/validate": (_body) => {
+        validateBodies.push(typeof _body === "string" ? JSON.parse(_body) : _body);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: makeValidateResponse({
+              valid: false,
+              files: [
+                {
+                  originalFilename: "overlay-missing-table.yaml",
+                  kind: "semanticSource",
+                  targetPath: "semantic-layer/hive-jd/overlay-missing-table.yaml",
+                  exists: false,
+                  sizeBytes: 64,
+                  sha256: "e".repeat(64),
+                  connectionId: "hive-jd",
+                  warnings: []
+                }
+              ],
+              errors: [
+                {
+                  code: "YAML_PARSE_FAILED",
+                  message: "无法解析 YAML：缩进不正确",
+                  filePath: "overlay-missing-table.yaml"
+                }
+              ]
+            })
+          })
+        );
+      }
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    const retained: SemanticAssetValidateResponse[] = [];
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer
+          open
+          onClose={() => undefined}
+          onValidationChange={(validation) => {
+            if (validation) retained.push(validation);
+          }}
+        />
+      </Wrapper>
+    );
+
+    const connection = await screen.findByTestId("semantic-asset-publish-connection");
+    await waitFor(() => expect(connection).toHaveTextContent("hive-jd"));
+    fireEvent.change(connection, { target: { value: "hive-jd" } });
+    expect(connection).toHaveValue("hive-jd");
+
+    const fileInput = screen.getByTestId("semantic-asset-publish-file") as HTMLInputElement;
+    const file = new File(
+      ["connection: hive-jd\nschema: app\ngrain: []\n"],
+      "overlay-missing-table.yaml",
+      { type: "text/yaml" }
+    );
+    Object.defineProperty(fileInput, "files", { configurable: true, value: [file] });
+    fireEvent.change(fileInput);
+
+    await waitFor(() => expect(validateBodies.length).toBeGreaterThan(0));
+    const lastBody = validateBodies.at(-1) as {
+      defaultConnectionId?: string;
+      files?: Array<{ filename: string }>;
+    };
+    expect(lastBody.defaultConnectionId).toBe("hive-jd");
+    expect(lastBody.files?.[0]?.filename).toBe("overlay-missing-table.yaml");
+
+    expect(await screen.findByTestId("grain-upload-validation-retain")).toHaveTextContent(
+      "YAML_PARSE_FAILED"
+    );
+    expect(screen.queryByTestId("grain-upload-missing-table-hint")).not.toBeInTheDocument();
+    expect(screen.getByTestId("semantic-asset-publish-files")).toHaveTextContent(
+      "overlay-missing-table.yaml"
+    );
+    expect(retained.at(-1)?.errors[0]?.code).toBe("YAML_PARSE_FAILED");
+  });
+
+  it("REQ-0271: surfaces OVERLAY_MISSING_TABLE maintenance path and notifies host without clearing on close", async () => {
+    const retained: SemanticAssetValidateResponse[] = [];
+    const handlers: HandlerMap = {
+      "GET /api/connections": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              connections: [{ id: "customer-db", schemas: ["chatbi"], enabledTables: [] }]
+            }
+          })
+        ),
+      "POST /api/semantic-assets/validate": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: makeValidateResponse({
+              valid: false,
+              files: [
+                {
+                  originalFilename: "merge_preview.yaml",
+                  kind: "semanticSource",
+                  targetPath: "semantic-layer/customer-db/merge_preview.yaml",
+                  exists: false,
+                  sizeBytes: 12,
+                  sha256: "c".repeat(64),
+                  connectionId: "customer-db",
+                  warnings: []
+                }
+              ],
+              errors: [
+                {
+                  code: "OVERLAY_MISSING_TABLE",
+                  message:
+                    "overlay 缺少必需的 `table` 字段。若这是单表合并预览，请改用语义维护包（semantic-maintenance-package/v1）。",
+                  filePath: "merge_preview.yaml"
+                }
+              ]
+            })
+          })
+        )
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer
+          open
+          onClose={onClose}
+          onValidationChange={(validation) => {
+            if (validation) retained.push(validation);
+          }}
+        />
+      </Wrapper>
+    );
+
+    const textarea = await screen.findByTestId("semantic-asset-publish-paste");
+    fireEvent.paste(textarea, {
+      clipboardData: { getData: () => "name: ghost\n" }
+    });
+
+    expect(await screen.findByTestId("grain-upload-missing-table-hint")).toBeInTheDocument();
+    expect(await screen.findByTestId("grain-upload-retain-note")).toHaveTextContent(
+      "原文件仍保留"
+    );
+    expect(await screen.findByTestId("grain-upload-retained-files")).toHaveTextContent(
+      "merge_preview.yaml"
+    );
+    await waitFor(() => expect(retained.length).toBeGreaterThan(0));
+    expect(retained.at(-1)?.errors[0]?.code).toBe("OVERLAY_MISSING_TABLE");
+    expect(await screen.findByTestId("semantic-asset-publish-files")).toBeInTheDocument();
+
+    rerender(
+      <Wrapper>
+        <SemanticAssetPublishDrawer
+          open={false}
+          onClose={onClose}
+          onValidationChange={(validation) => {
+            if (validation) retained.push(validation);
+          }}
+        />
+      </Wrapper>
+    );
+    // Closing must not force a null clear through onValidationChange.
+    expect(retained.every((row) => row !== null)).toBe(true);
+    expect(retained.at(-1)?.errors[0]?.filePath).toBe("merge_preview.yaml");
+
+    // Reopen: selected files must still be present (not tip-only).
+    rerender(
+      <Wrapper>
+        <SemanticAssetPublishDrawer
+          open
+          onClose={onClose}
+          onValidationChange={(validation) => {
+            if (validation) retained.push(validation);
+          }}
+        />
+      </Wrapper>
+    );
+    expect(await screen.findByTestId("semantic-asset-publish-files")).toBeInTheDocument();
+  });
+
+  it("REQ-0212/GR: writeBlocked disables republish submit while validate remains available", async () => {
+    const publishCalls: unknown[] = [];
+    const handlers: HandlerMap = {
+      "GET /api/connections": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              connections: [{ id: "customer-db", schemas: ["chatbi"], enabledTables: [] }]
+            }
+          })
+        ),
+      "POST /api/semantic-assets/validate": () =>
+        new Response(JSON.stringify({ ok: true, data: makeValidateResponse() })),
+      "POST /api/semantic-assets/publish": (_body) => {
+        publishCalls.push(_body);
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: { code: "BLOCKED", message: "should not publish" }
+          }),
+          { status: 409 }
+        );
+      }
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer
+          open
+          onClose={() => undefined}
+          writeBlocked
+          writeBlockedReason="相关发布仍在进行，请查看进度，无需再次同步。"
+        />
+      </Wrapper>
+    );
+
+    const textarea = await screen.findByTestId("semantic-asset-publish-paste");
+    fireEvent.paste(textarea, {
+      clipboardData: { getData: () => "name: ok\n" }
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("semantic-asset-publish-submit")).toBeDisabled()
+    );
+    expect(screen.getByTestId("semantic-asset-publish-write-blocked")).toHaveTextContent(
+      "相关发布仍在进行"
+    );
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-submit"));
+    expect(publishCalls).toEqual([]);
+  });
+
+  function makeMaintenanceValidateResponse(
+    overrides: Partial<SemanticAssetValidateResponse> = {}
+  ): SemanticAssetValidateResponse {
+    return makeValidateResponse({
+      validationId: "val_batch_001",
+      batchId: "batch_001",
+      status: "staged",
+      noChange: false,
+      scopeId: "scope_001",
+      exportId: "exp_001",
+      candidateDigest: "cand_digest_001",
+      planDigest: "plan_digest_fixed_001",
+      overwriteSet: [
+        "semantic-layer/customer-db/international_country_metrics.yaml"
+      ],
+      files: [
+        {
+          originalFilename: "customer-db/international_country_metrics.yaml",
+          kind: "semanticSource",
+          targetPath: "semantic-layer/customer-db/international_country_metrics.yaml",
+          exists: true,
+          sizeBytes: 84,
+          sha256: "b".repeat(64),
+          connectionId: "customer-db",
+          sourceName: "international_country_metrics",
+          physicalTable: "chatbi.ai_metric_international_country_daily",
+          warnings: []
+        }
+      ],
+      ...overrides
+    });
+  }
+
+  it("RC2/CR: maintenance batch publish sends idempotencyKey+planDigest+overwriteTargets and reuses key on retry", async () => {
+    const publishBodies: Array<Record<string, unknown>> = [];
+    let publishAttempts = 0;
+    const handlers: HandlerMap = {
+      "POST /api/semantic-assets/validate": () =>
+        new Response(JSON.stringify({ ok: true, data: makeMaintenanceValidateResponse() })),
+      "POST /api/semantic-assets/publish": (body) => {
+        publishAttempts += 1;
+        publishBodies.push(JSON.parse(String(body)) as Record<string, unknown>);
+        if (publishAttempts === 1) {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error: {
+                code: "PUBLISH_IN_PROGRESS",
+                message: "已有发布批次正在进行"
+              }
+            }),
+            { status: 409 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              accepted: true,
+              release: makeReleaseRecord({ status: "reindexing" })
+            } satisfies SemanticAssetPublishResponse
+          })
+        );
+      },
+      "GET /api/semantic-assets/releases/rel_20260730_163000_001/status": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              release: makeReleaseRecord({
+                status: "published",
+                reindex: { ok: true, exitCode: 0, stdout: "ok", stderr: "" }
+              })
+            } satisfies SemanticAssetReleaseStatusResponse
+          })
+        )
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer open onClose={() => undefined} />
+      </Wrapper>
+    );
+
+    const input = await screen.findByTestId("semantic-asset-publish-file");
+    const zip = new File([new Uint8Array([1, 2, 3, 4])], "legal-grain-maintenance-a.zip", {
+      type: "application/zip"
+    });
+    fireEvent.change(input, { target: { files: [zip] } });
+    await waitFor(() => screen.getByTestId("semantic-asset-target-paths"));
+
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-confirm-overwrite"));
+    const submit = screen.getByTestId("semantic-asset-publish-submit");
+    await waitFor(() => expect(submit).not.toBeDisabled());
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(publishBodies).toHaveLength(1));
+    expect(publishBodies[0]?.planDigest).toBe("plan_digest_fixed_001");
+    expect(publishBodies[0]?.overwriteTargets).toEqual([
+      "semantic-layer/customer-db/international_country_metrics.yaml"
+    ]);
+    expect(typeof publishBodies[0]?.idempotencyKey).toBe("string");
+    expect(String(publishBodies[0]?.idempotencyKey).length).toBeGreaterThan(8);
+    expect(publishBodies[0]).not.toHaveProperty("SEMANTIC_IDEMPOTENCY_KEY_REQUIRED");
+
+    // User retry of the SAME validation — must reuse the key (no auto second write).
+    await waitFor(() => expect(submit).not.toBeDisabled());
+    fireEvent.click(submit);
+    await waitFor(() => expect(publishBodies).toHaveLength(2));
+    expect(publishBodies[1]?.idempotencyKey).toBe(publishBodies[0]?.idempotencyKey);
+    expect(publishBodies[1]?.planDigest).toBe(publishBodies[0]?.planDigest);
+    expect(publishBodies[1]?.overwriteTargets).toEqual(publishBodies[0]?.overwriteTargets);
+    expect(publishBodies).toHaveLength(2);
+  });
+
+  it("RC2/CR: a new validate cycle rotates the maintenance idempotency key", async () => {
+    const publishBodies: Array<Record<string, unknown>> = [];
+    let validateCount = 0;
+    const handlers: HandlerMap = {
+      "POST /api/semantic-assets/validate": () => {
+        validateCount += 1;
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: makeMaintenanceValidateResponse({
+              validationId: validateCount === 1 ? "val_batch_001" : "val_batch_002",
+              planDigest: validateCount === 1 ? "plan_digest_fixed_001" : "plan_digest_fixed_002"
+            })
+          })
+        );
+      },
+      "POST /api/semantic-assets/publish": (body) => {
+        publishBodies.push(JSON.parse(String(body)) as Record<string, unknown>);
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: { code: "PUBLISH_IN_PROGRESS", message: "busy" }
+          }),
+          { status: 409 }
+        );
+      }
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer open onClose={() => undefined} />
+      </Wrapper>
+    );
+
+    const input = await screen.findByTestId("semantic-asset-publish-file");
+    fireEvent.change(input, {
+      target: {
+        files: [new File([new Uint8Array([1, 2, 3, 4])], "pkg-a.zip", { type: "application/zip" })]
+      }
+    });
+    await waitFor(() => screen.getByTestId("semantic-asset-target-paths"));
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-confirm-overwrite"));
+    await waitFor(() =>
+      expect(screen.getByTestId("semantic-asset-publish-submit")).not.toBeDisabled()
+    );
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-submit"));
+    await waitFor(() => expect(publishBodies).toHaveLength(1));
+
+    fireEvent.change(input, {
+      target: {
+        files: [new File([new Uint8Array([5, 6, 7, 8])], "pkg-b.zip", { type: "application/zip" })]
+      }
+    });
+    await waitFor(() => expect(validateCount).toBe(2));
+    await waitFor(() => screen.getByTestId("semantic-asset-target-paths"));
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-confirm-overwrite"));
+    await waitFor(() =>
+      expect(screen.getByTestId("semantic-asset-publish-submit")).not.toBeDisabled()
+    );
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-submit"));
+    await waitFor(() => expect(publishBodies).toHaveLength(2));
+
+    expect(publishBodies[0]?.validationId).toBe("val_batch_001");
+    expect(publishBodies[1]?.validationId).toBe("val_batch_002");
+    expect(publishBodies[0]?.planDigest).toBe("plan_digest_fixed_001");
+    expect(publishBodies[1]?.planDigest).toBe("plan_digest_fixed_002");
+    expect(publishBodies[1]?.idempotencyKey).not.toBe(publishBodies[0]?.idempotencyKey);
+  });
+
+  it("RC2/CR: legacy single-file publish keeps confirmOverwrite path without requiring idempotencyKey", async () => {
+    const publishBodies: Array<Record<string, unknown>> = [];
+    const handlers: HandlerMap = {
+      "POST /api/semantic-assets/validate": () =>
+        new Response(JSON.stringify({ ok: true, data: makeValidateResponse() })),
+      "POST /api/semantic-assets/publish": (body) => {
+        publishBodies.push(JSON.parse(String(body)) as Record<string, unknown>);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              accepted: true,
+              release: makeReleaseRecord({ status: "reindexing" })
+            } satisfies SemanticAssetPublishResponse
+          })
+        );
+      },
+      "GET /api/semantic-assets/releases/rel_20260730_163000_001/status": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              release: makeReleaseRecord({
+                status: "published",
+                reindex: { ok: true, exitCode: 0, stdout: "ok", stderr: "" }
+              })
+            } satisfies SemanticAssetReleaseStatusResponse
+          })
+        )
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer open onClose={() => undefined} />
+      </Wrapper>
+    );
+    const textarea = await screen.findByTestId("semantic-asset-publish-paste");
+    fireEvent.paste(textarea, {
+      clipboardData: {
+        getData: () =>
+          "name: international_country_metrics\ntable: chatbi.ai_metric_international_country_daily\n"
+      }
+    });
+    await waitFor(() => screen.getByTestId("semantic-asset-target-paths"));
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-submit"));
+    await waitFor(() => expect(publishBodies).toHaveLength(1));
+    expect(publishBodies[0]?.validationId).toBe("val_20260730_163000_001");
+    expect(publishBodies[0]?.idempotencyKey).toBeUndefined();
+    expect(publishBodies[0]?.planDigest).toBeUndefined();
+    expect(publishBodies[0]?.overwriteTargets).toBeUndefined();
+  });
+
+  it("RC2/CR: writeBlocked still rejects maintenance batch publish (permission counterexample)", async () => {
+    const publishCalls: unknown[] = [];
+    const handlers: HandlerMap = {
+      "POST /api/semantic-assets/validate": () =>
+        new Response(JSON.stringify({ ok: true, data: makeMaintenanceValidateResponse() })),
+      "POST /api/semantic-assets/publish": (body) => {
+        publishCalls.push(body);
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "BLOCKED", message: "no" } }),
+          { status: 409 }
+        );
+      }
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer
+          open
+          onClose={() => undefined}
+          writeBlocked
+          writeBlockedReason="相关发布仍在进行，请查看进度，无需再次同步。"
+        />
+      </Wrapper>
+    );
+    const input = await screen.findByTestId("semantic-asset-publish-file");
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File([new Uint8Array([9, 9, 9])], "legal-grain-maintenance-a.zip", {
+            type: "application/zip"
+          })
+        ]
+      }
+    });
+    await waitFor(() => screen.getByTestId("semantic-asset-target-paths"));
+    const overwrite = screen.queryByTestId("semantic-asset-publish-confirm-overwrite");
+    if (overwrite) fireEvent.click(overwrite);
+    const submit = screen.getByTestId("semantic-asset-publish-submit");
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(publishCalls).toEqual([]);
   });
 });

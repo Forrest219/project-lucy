@@ -8,7 +8,7 @@ import {
   consumeTerminalWriteFailure,
   hitAuditTestStopPoint,
   noteAuditOrderDone
-} from "../proxy/audit-test-faults.js";
+} from "#lucy-hook/proxy/audit-test-faults";
 import {
   digestBody,
   type PreparedResponseSummary,
