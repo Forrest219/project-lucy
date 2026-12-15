@@ -84,7 +84,9 @@ describe("release workflow cannot produce a customer release without customer-re
   it("customer-release-readiness is a job and release-package transitively depends on it", () => {
     assert.ok(jobs["customer-release-readiness"]);
     assert.ok(needsOf("release-package").includes("customer-release-readiness"));
-    for (const dep of ["real-e2e", "customer-amd64-native", "demo-db-smoke", "postgres-demo-db-smoke", "k8s-upgrade-gate"]) {
+    assert.ok(needsOf("customer-release-readiness").includes("spec-and-webui"), "readiness must explicitly require spec-and-webui");
+    assert.deepEqual(needsOf("docker-smoke"), [], "release docker-smoke must start without waiting on spec-and-webui");
+    for (const dep of ["real-e2e", "customer-amd64-native", "demo-db-smoke", "postgres-demo-db-smoke", "k8s-upgrade-gate", "spec-and-webui"]) {
       assert.ok(transitiveNeeds("release-package").has(dep), `release-package must (transitively) depend on ${dep}`);
     }
   });
@@ -176,6 +178,20 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
     assert.match(text, /record-gate-result\.mjs --results-dir release\/results/);
     assert.match(text, /--platform linux\/amd64/);
     assert.ok(!/continue-on-error/.test(JSON.stringify(jobs["customer-amd64-native"])));
+  });
+
+  it("probes the pushed candidate digest with no-build compose and summarizes blockers on failure", () => {
+    const text = stepsText("customer-amd64-native");
+    assert.match(text, /verify-candidate-runtime\.mjs/);
+    assert.match(text, /--image-ref "\$\{IMAGE_REF\}"/);
+    assert.match(text, /--name candidate-runtime/);
+    assert.match(text, /summarize-candidate-blockers\.mjs/);
+    assert.ok(!/npm run smoke:p0:docker\b/.test(text), "candidate job must not rebuild via smoke:p0:docker");
+    const compose = readFileSync(path.join(REPO_ROOT, "deploy/compose/docker-compose.candidate-amd64-probe.yml"), "utf8");
+    assert.ok(!/^\s*build\s*:/m.test(compose), "candidate compose must declare no build");
+    assert.match(compose, /pull_policy:\s*never/);
+    assert.match(compose, /127\.0\.0\.1::7879/);
+    assert.match(compose, /127\.0\.0\.1::5174/);
   });
 
   it("the local customer build script keeps its amd64-only, non-default-builder behavior", () => {

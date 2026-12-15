@@ -57,10 +57,47 @@ env:
   LUCY_EXPECTED_KTX_VERSION: ${{ inputs.ktx_version || '0.16.0' }}
 
 jobs:
+  spec-and-webui-vitest:
+    name: release / spec-and-webui-vitest (${{ matrix.shard }}/2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    # Each matrix child emits only its own key after a successful test command.
+    outputs:
+      shard1: ${{ steps.passed.outputs.shard1 }}
+      shard2: ${{ steps.passed.outputs.shard2 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webui/package-lock.json
+      - run: npm ci
+      - run: test -f webui/config/access.yaml || cp webui/config/access.yaml.example webui/config/access.yaml
+      - run: cp ktx.yaml.example ktx.yaml
+      - run: npm ci
+        working-directory: webui
+      - name: Vitest shard ${{ matrix.shard }}/2
+        run: npm test -- --shard=${{ matrix.shard }}/2
+        working-directory: webui
+      - id: passed
+        run: echo "shard${{ matrix.shard }}=passed" >> "$GITHUB_OUTPUT"
+
   spec-and-webui:
     name: release / spec-and-webui
     runs-on: ubuntu-24.04
-    # The serial ~10k-test suite exceeded 20 minutes; retain all test assertions.
+    needs: [spec-and-webui-vitest]
+    if: always()
+    # Lint / audit / build after shard aggregation; retain all assertions.
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -74,6 +111,16 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Require both shard completions
+        env:
+          FIRST: ${{ needs.spec-and-webui-vitest.outputs.shard1 }}
+          SECOND: ${{ needs.spec-and-webui-vitest.outputs.shard2 }}
+        run: test "$FIRST" = passed && test "$SECOND" = passed
+      - name: Vitest shards must have succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          EXPECTED_JOBS: "spec-and-webui-vitest"
+        run: node scripts/gates/ci-required-gate.mjs --needs-json "$NEEDS_JSON" --expect "$EXPECTED_JOBS"
       - run: npm run smoke:p0:upgrade-lucy:test
       - run: npm run lint:version
       - run: npm run lint:release-ledger
@@ -93,11 +140,11 @@ jobs:
       - run: cp ktx.yaml.example ktx.yaml
       - run: npm ci
         working-directory: webui
+      - name: Vitest shard partition contract
+        run: node scripts/gates/vitest-shard-plan.mjs --check --shards 2
       - run: npm run lint:terminology
         working-directory: webui
       - run: npm run lint:url-driven-input
-        working-directory: webui
-      - run: npm test
         working-directory: webui
       - run: npm run build
         working-directory: webui
@@ -172,8 +219,8 @@ jobs:
 
   docker-smoke:
     name: release / docker-smoke
+    # Independent start (REQ-0274 / C1), same as daily: DB smokes still need this job.
     runs-on: ubuntu-24.04
-    needs: spec-and-webui
     # Bound the gate. Without this the job inherits the 360-minute default and a
     # hang blocks the release train for six hours with no diagnosable failure.
     # The legitimate path is ~25 min (two cold image builds + compose + probes).
@@ -195,9 +242,8 @@ jobs:
       # project root and every WebUI test that resolves one fails with
       # PROJECT_NOT_FOUND. Same materialisation as spec-and-webui above.
       - run: cp ktx.yaml.example ktx.yaml
-      # The WebUI suite is spec-and-webui's job and this job depends on it, so
-      # the suite has already run and passed here. Running it a second time
-      # only doubles the chance of a load-sensitive flake reddening the train.
+      # The WebUI suite is owned by release / spec-and-webui (+ vitest shards).
+      # This job keeps the independent local source smoke and docker build probe.
       - run: npm run smoke:p0:docker -- --skip-webui-suite
 
   k8s-static:
@@ -473,8 +519,33 @@ jobs:
           gate g8-k8s-contract bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
           docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt
           exit "${overall}"
-      - name: Container-level smoke (native amd64)
-        run: npm run smoke:p0:docker
+      - name: Candidate runtime probe (digest only, no rebuild)
+        # REQ-0274 / C2: exercise the pushed repository@sha256 with no-build compose.
+        # Never fall back to a tag or a local source rebuild (missing vite / wrong identity).
+        env:
+          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
+          DIGEST: ${{ steps.build-push.outputs.digest }}
+          LUCY_VERSION: ${{ steps.v.outputs.lucy }}
+          KTX_VERSION: ${{ env.KTX_VERSION }}
+        run: |
+          set -euo pipefail
+          test "${IMAGE_REF##*@}" = "${DIGEST}"
+          rc=0
+          node scripts/gates/verify-candidate-runtime.mjs \
+            --image-ref "${IMAGE_REF}" \
+            --lucy-version "${LUCY_VERSION}" \
+            --ktx-version "${KTX_VERSION}" || rc=$?
+          node scripts/gates/record-gate-result.mjs \
+            --results-dir release/results \
+            --name candidate-runtime \
+            --exit-code "${rc}" \
+            --image-digest "${DIGEST}" >/dev/null
+          exit "${rc}"
+      - name: Summarize candidate blockers
+        if: failure()
+        env:
+          IMAGE_REF: ${{ steps.build-push.outputs.ref }}
+        run: node scripts/gates/summarize-candidate-blockers.mjs --image-ref "${IMAGE_REF}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -739,6 +810,7 @@ jobs:
     # verifier and checks the signed archive; every customer release branch depends on this job.
     runs-on: ubuntu-24.04
     needs:
+      - spec-and-webui
       - customer-amd64-native
       - real-e2e
       - mcp-inquiry-performance-release

@@ -38,6 +38,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0274 | — | 工程门禁 | P1（不入核心分母） | CI 与 tag 提速及候选镜像冒烟修复 | S3｜ | — | [正文](entries/REQ-0274-ci-tag-performance.md) · [Plan](../plans/lucy-20261215-ci-tag-performance-plan.md) |
 | REQ-0269 | — | 工程治理 | P1 | 客户 amd64 通用软件包统一 SOP 与跨客户端出包工具 | S1｜ | — | [正文](entries/REQ-0269-unified-delivery.md) · [SOP](../runbooks/lucy-customer-image-delivery-sop.md) |
 | REQ-0268 | — | 验证修复 | P1（建议） | 原生 MySQL 的 finance 与 marketingapi 实查取证 | S0｜ | v0.43.0 | [正文](entries/REQ-0268-native-mysql-sentinel-evidence.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-002) |
 | REQ-0267 | — | 正确性修复 | P1（建议） | 普通 MySQL 原始明细保留重复行 | S0｜ | v0.43.0 | [正文](entries/REQ-0267-mysql-detail-duplicate-preservation.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) |

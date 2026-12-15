@@ -964,6 +964,36 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/summarize-candidate-blockers.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads nothing outside the script; writes nothing",
+      "command": "node --test scripts/gates/summarize-candidate-blockers.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/gates/verify-candidate-runtime.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses mocked Docker and injected network probes only",
+      "command": "node --test scripts/gates/verify-candidate-runtime.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/gates/vitest-shard-plan.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "loads the installed WebUI Vitest project and discovers tests without executing them",
+      "command": "node --test scripts/gates/vitest-shard-plan.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/p1-release-readiness.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

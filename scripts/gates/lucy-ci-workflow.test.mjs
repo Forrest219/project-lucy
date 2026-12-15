@@ -333,6 +333,53 @@ describe("daily workflow (lucy-ci.yml)", () => {
       ["lint:spec", "lint:spec-docs", "lint:uat-verdict", "lint:e2e-ledger"]
     );
   });
+
+  it("requires a successful npm test and a separate completion marker for each shard", () => {
+    for (const { workflow } of [daily, release]) {
+      const job = workflow.jobs["spec-and-webui-vitest"];
+      const steps = job.steps;
+      assert.deepEqual(job.strategy.matrix, { shard: [1, 2] });
+      const testIndex = steps.findIndex(s => s.run === "npm test -- --shard=${{ matrix.shard }}/2");
+      assert.ok(testIndex > 0);
+      assert.equal(steps[testIndex]["working-directory"], "webui");
+      assert.equal(steps[testIndex].if, undefined);
+      assert.equal(steps[testIndex]["continue-on-error"], undefined);
+      assert.equal(steps[testIndex + 1].id, "passed");
+      assert.equal(steps[testIndex + 1].if, undefined);
+      assert.match(steps[testIndex + 1].run, /shard\$\{\{ matrix\.shard \}\}=passed/);
+      const gate = workflow.jobs["spec-and-webui"].steps.find(s => s.name === "Require both shard completions");
+      assert.deepEqual(Object.keys(job.outputs), ["shard1", "shard2"]);
+      assert.deepEqual(Object.values(gate.env), ["${{ needs.spec-and-webui-vitest.outputs.shard1 }}", "${{ needs.spec-and-webui-vitest.outputs.shard2 }}"]);
+      for (const [FIRST, SECOND] of [["passed","passed"],["passed",""],["","passed"],["",""]]) {
+        const result = spawnSync("bash", ["-ec", gate.run], { env: { FIRST, SECOND } });
+        assert.equal(result.status === 0, Boolean(FIRST && SECOND));
+      }
+    }
+  });
+
+  it("shards Vitest across two runners and keeps the protected spec-and-webui check name", () => {
+    const vitest = daily.workflow.jobs["spec-and-webui-vitest"];
+    assert.ok(vitest, "daily workflow must define spec-and-webui-vitest");
+    assert.equal(vitest.strategy?.["fail-fast"], false);
+    assert.deepEqual(vitest.strategy?.matrix?.shard, [1, 2]);
+    assert.match(jobRuns(vitest), /npm test -- --shard=\$\{\{ matrix\.shard \}\}\/2/);
+    assert.ok(!vitest.name, "vitest shards must not rename the protected check context");
+
+    const aggregate = daily.workflow.jobs["spec-and-webui"];
+    assert.deepEqual(needsOf(daily.workflow, "spec-and-webui"), ["spec-and-webui-vitest"]);
+    assert.equal(String(aggregate.if).replace(/\s/g, ""), "always()");
+    assert.match(jobRuns(aggregate), /ci-required-gate\.mjs/);
+    assert.match(jobRuns(aggregate), /vitest-shard-plan\.mjs --check --shards 2/);
+    assert.match(jobRuns(aggregate), /npm run build/);
+    assert.ok(!/npm test\b/.test(jobRuns(aggregate)), "full npm test belongs to the shards, not the aggregate");
+    assert.ok(needsOf(daily.workflow, "ci-required").includes("spec-and-webui-vitest"));
+  });
+
+  it("keeps docker-smoke independent while DB smokes still need it", () => {
+    assert.deepEqual(needsOf(daily.workflow, "docker-smoke"), []);
+    assert.ok(needsOf(daily.workflow, "demo-db-smoke").includes("docker-smoke"));
+    assert.ok(needsOf(daily.workflow, "postgres-demo-db-smoke").includes("docker-smoke"));
+  });
 });
 
 describe("release workflow (lucy-release.yml)", () => {
@@ -394,6 +441,29 @@ describe("release workflow (lucy-release.yml)", () => {
     assert.ok(releasePackageNeeds.includes("customer-release-readiness"));
     assert.ok(release.workflow.jobs["customer-release-readiness"]);
     assert.ok(needsOf(release.workflow, "customer-release-readiness").includes("real-e2e"));
+  });
+
+  it("starts release docker-smoke independently and makes readiness depend on spec-and-webui", () => {
+    assert.deepEqual(needsOf(release.workflow, "docker-smoke"), []);
+    assert.ok(needsOf(release.workflow, "demo-db-smoke").includes("docker-smoke"));
+    assert.ok(needsOf(release.workflow, "postgres-demo-db-smoke").includes("docker-smoke"));
+    assert.ok(needsOf(release.workflow, "customer-release-readiness").includes("spec-and-webui"));
+    assert.ok(needsOf(release.workflow, "release-package").includes("customer-release-readiness"));
+  });
+
+  it("shards release Vitest the same way and keeps the release / spec-and-webui check name", () => {
+    const vitest = release.workflow.jobs["spec-and-webui-vitest"];
+    assert.ok(vitest);
+    assert.deepEqual(vitest.strategy?.matrix?.shard, [1, 2]);
+    assert.equal(vitest.strategy?.["fail-fast"], false);
+    assert.match(String(vitest.name), /release \/ spec-and-webui-vitest/);
+    assert.equal(release.workflow.jobs["spec-and-webui"].name, "release / spec-and-webui");
+    assert.deepEqual(needsOf(release.workflow, "spec-and-webui"), ["spec-and-webui-vitest"]);
+    assert.equal(String(release.workflow.jobs["spec-and-webui"].if).replace(/\s/g, ""), "always()");
+    assert.ok(!/npm test\b/.test(jobRuns(release.workflow.jobs["spec-and-webui"])));
+    assert.match(jobRuns(release.workflow.jobs["spec-and-webui"]), /vitest-shard-plan\.mjs --check --shards 2/);
+    assert.match(jobRuns(release.workflow.jobs["spec-and-webui"]), /ci-required-gate\.mjs/);
+    assert.match(jobRuns(vitest), /npm test -- --shard=\$\{\{ matrix\.shard \}\}\/2/);
   });
 
   it("keeps the customer candidate path behind the explicit mode", () => {

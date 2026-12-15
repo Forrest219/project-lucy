@@ -1,0 +1,20 @@
+# REQ-0274. The CI job supplies the gated digest and a new project for each
+# probe. Docker allocates loopback ports atomically. No host data is mounted.
+services:
+  lucy:
+    image: ${LUCY_CANDIDATE_IMAGE:?candidate digest required}
+    platform: linux/amd64
+    pull_policy: never
+    restart: "no"
+    environment:
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_ALLOW_PLACEHOLDER_KTX: "1"
+      POSTHOG_DISABLED: "1"
+    ports:
+      - "127.0.0.1::5174"
+      - "127.0.0.1::7879"
+    volumes:
+      - candidate-probe-data:/data/lucy
+
+volumes:
+  candidate-probe-data:
