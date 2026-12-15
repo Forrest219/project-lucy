@@ -24,11 +24,20 @@ KTX_RUNTIME_PYTHON="/home/lucy/.ktx/runtime/${KTX_VERSION}/.venv/bin/python"
 
 echo "[g8-image-gate] G8-1 empty volume git init (entrypoint)"
 G8_VOL="$(mktemp -d)"
-# The container runs as UID 10001 and writes into this host directory. A sticky
-# (1777) temp dir would make those files undeletable by the host runner user, so
-# keep it world-writable without the sticky bit and always clean up via trap.
+# The container runs as UID 10001 and creates nested directories owned by that
+# uid. The host runner cannot delete those nested files, so clean up through a
+# short-lived root container and never let cleanup failure mask the gate result.
 chmod 0777 "${G8_VOL}"
-trap 'rm -rf "${G8_VOL:-}"' EXIT
+cleanup_g8_volume() {
+  if [[ -n "${G8_VOL:-}" && -d "${G8_VOL}" ]]; then
+    docker run --rm --platform linux/amd64 --user 0:0 \
+      -v "${G8_VOL}:/data/lucy" \
+      --entrypoint /bin/sh "${IMAGE}" \
+      -c 'rm -rf /data/lucy/* /data/lucy/.[!.]*' >/dev/null 2>&1 || true
+    rm -rf "${G8_VOL}" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup_g8_volume EXIT
 docker run --rm --platform linux/amd64 \
   -e LUCY_ENTRYPOINT_SEED_ONLY=1 \
   -e LUCY_ALLOW_PLACEHOLDER_KTX=1 \
@@ -36,10 +45,10 @@ docker run --rm --platform linux/amd64 \
   "${IMAGE}" >/dev/null
 [[ -d "${G8_VOL}/.git" ]] || {
   echo "FAIL G8-1: /data/lucy/.git was not created on empty volume" >&2
-  rm -rf "${G8_VOL}"
+  cleanup_g8_volume
   exit 1
 }
-rm -rf "${G8_VOL}"
+cleanup_g8_volume
 echo "  ok entrypoint created .git"
 
 echo "[g8-image-gate] G8-2 non-root UID 10001"
