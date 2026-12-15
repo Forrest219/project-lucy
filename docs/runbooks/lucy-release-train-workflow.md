@@ -4,56 +4,57 @@
 |---|---|
 | 文档名称 | Lucy Release Train Workflow |
 | 文档类型 | Release / Process Spec |
-| 版本 | v0.4 |
-| 撰写日期 | 2026-10-23；v0.2 增补配套评审链接与 §7 待办出处；v0.3 按评审意见修订：§4.1 补 `ktx-upgrade-compat` 注脚、§3.0 补 actionlint 配置与退出码口径、§3.2 补 context 新鲜度前置、§3.3 补 Release 非空壳要求、§7 修正工作区口径；v0.4 更正 §3.2 的 context 新鲜度前置条件（推 `lucy-v2.0` 不触发工作流） |
-| 适用范围 | Lucy 2.0 → 2.5 及以后每个版本的分支治理、合并、切线、构建、客户交付与归档 |
-| 配套评审 | [`docs/reviews/2026-10-23-lucy-v2.0-release-readiness-review.md`](../reviews/2026-10-23-lucy-v2.0-release-readiness-review.md)（本版的就绪度评审、待决策项 D1/D2 与执行清单） |
-| 关联 | [`docs/governance/release-ci.md`](../governance/release-ci.md)（CI 门禁定义）· [`docs/governance/version-matrix.md`](../governance/version-matrix.md)（版本与兼容性事实源）· [`docs/runbooks/customer-v2-upgrade-release-checklist.md`](customer-v2-upgrade-release-checklist.md)（客户交付 C01–C20）· [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)（开发治理）· [`docs/plans/2026-10-18-lucy-2.5-upgrade-proposal.md`](../plans/2026-10-18-lucy-2.5-upgrade-proposal.md)（2.5 范围 L25-01–L25-14）· [`docs/plans/2026-10-19-lucy-product-version-2.0.0.md`](../plans/2026-10-19-lucy-product-version-2.0.0.md)（2.0 切线先例） |
-| 本文件不做 | 不重复定义 CI 门禁内容（见 release-ci.md）；不重复定义版本投影清单（见 version-matrix.md §1.1）；不重复定义客户交付清单（见 C01–C20） |
+| 版本 | v0.5 |
+| 撰写日期 | 2026-10-23；v0.2–v0.4 见历史修订；**2026-12-15 v0.5（REQ-0275）**：现行入口改为 `main`＋按需 `release/X.Y`；旧「产品线长分支／五段列车」整段降为历史标识 |
+| 适用范围 | 现行：主干集成、维护线、标签／制品／Release／Latest 分列授权下的发版流程；历史：2.0→2.5 及 `lucy-v0.*` 产品线列车对照 |
+| 配套评审 | [`docs/reviews/2026-10-23-lucy-v2.0-release-readiness-review.md`](../reviews/2026-10-23-lucy-v2.0-release-readiness-review.md)（历史就绪度评审） |
+| 关联 | [`DEVELOPMENT.md`「主干开发与发布分支」](../governance/DEVELOPMENT.md#trunk-and-release)（分支职责唯一正文）· [`release-ci.md`](../governance/release-ci.md)（CI 门禁）· [`version-matrix.md`](../governance/version-matrix.md)· [`customer-v2-upgrade-release-checklist.md`](customer-v2-upgrade-release-checklist.md)· [切线计划](../plans/lucy-20261215-trunk-release-cutover-plan.md)· [双通道／Latest](../roadmap/lucy-20261211-github-releases-dual-channel.md) |
+| 本文件不做 | 不另写第二套分支模型（见 DEVELOPMENT）；不重复 CI job 定义（见 release-ci.md）；不重复版本投影清单；不重复 C01–C20 |
 
-本文件是**流程**事实源：谁在什么分支上、按什么顺序、带着什么证据、经过哪些门，才能产出一个可交付客户的版本。CI 定义"门禁跑什么"，本文件定义"什么时候必须跑、什么算通过、谁负责"。
+## 现行操作顺序
 
----
+1. 按 [DEVELOPMENT](../governance/DEVELOPMENT.md#trunk-and-release) 选取 PR 目标。日常工作回到 `main`。维护线只接经核对的稳定修复、独立版本提交和证据。
+2. 开维护线前记录核准提交、差异和权限，核实保护规则。合并后手动运行 Lucy CI，检查运行提交。切换期特例见[执行记录](../reviews/2026-12-15-req0275-cutover.md)。
+3. 保留产品范围、主路径、授权及发布门禁。版本投影、提交、镜像摘要和证据必须能相互追溯。任何未通过检查须单列。
+4. 推标签会启动具有镜像写权限的发布流程，须事先确认标签及写入范围。发布 GitHub Release、切 Latest、交付和部署分别授权。客户出包以[出包 SOP](lucy-customer-image-delivery-sop.md)为准。
 
-## 0. 一句话模型
+下文旧列车的分支和发版示例仅供复盘。§4、§5 的技术门禁和恢复要求继续适用，以当前工作流和对应合同为准。
 
-发版列车有五段，每段有唯一的放行判据：
+## 历史标识：旧一句话模型（非现行）
+
+> **历史。** 下列五段描述的是 2.0／2.5 时代「长产品线分支＋发版时才前进 main」流程，保留供事故对照。现行不得再把 `lucy-v*` 当日常集成目标。
 
 ```
 P0 冻结  →  P1 合流 main  →  P2 开 2.5 线  →  P3 开发循环  →  P4 切线构建  →  P5 交付归档
-   ↑              ↑                                                        ↑
- 就绪判据      必需检查 + 留痕                                        放行凭据（三元组）
 ```
 
-**不可跳段。** 上一段的放行判据没满足，下一段不启动。
+**当时**不可跳段；**现在**以「现行模型」与 DEVELOPMENT 为准。
 
 ---
 
-## 1. 分支模型
+## 1. 分支模型（历史标识）
+
+> **历史。** 下表反映 `lucy-v2.5`／`lucy-v0.*` 产品线集成分叉；现行分支表见 DEVELOPMENT 与上文「现行模型」。
 
 | 分支 | 角色 | 生命周期 | 允许进入 | 禁止 |
 |---|---|---|---|---|
-| `main` | **发布主线** | 长期 | 已通过 P0 就绪判据的合并；发版批次 | 未经 PR 的直推；未冻结 Spec 的实现；`VERSION` 与实际内容不符的提交 |
-| `lucy-v2.5` | **2.5 集成分支** | 长寿命，与 2.5 同寿 | Spec 已冻结的 L25 实现；回归修复 | 未冻结 Spec 的实现；直接改客户交付物 |
-| `feature/lucy-2.5/<L25-id>-<slug>` | **单需求实现线** | 短命（≤5 天） | 一个 L25 的完整实现 + 测试 + 文档 | 跨需求混改；顺手重构；改无关文件 |
-| `lucy-v2.0` | **已冻结交付证据线** | 已冻结 | 无（只读） | 任何新提交 |
-| `hotfix/lucy-<version>-<slug>` | **线上 P0 修复线** | 短命 | 从 `main` 切出 | 从 `lucy-v2.5` 切（未发布内容不构成 hotfix 基准） |
+| `main` | （历史语义）发版时才前进的发布主线 | 长期 | 已通过 P0 就绪判据的合并；发版批次 | 未经 PR 的直推；未冻结 Spec 的实现；`VERSION` 与实际内容不符的提交 |
+| `lucy-v2.5` | （历史）2.5 集成分支 | 长寿命，与 2.5 同寿 | Spec 已冻结的 L25 实现；回归修复 | 未冻结 Spec 的实现；直接改客户交付物 |
+| `feature/lucy-2.5/<L25-id>-<slug>` | （历史）单需求实现线 | 短命（≤5 天） | 一个 L25 的完整实现 + 测试 + 文档 | 跨需求混改；顺手重构；改无关文件 |
+| `lucy-v2.0` | （历史）已冻结交付证据线 | 已冻结 | 无（只读） | 任何新提交 |
+| `hotfix/lucy-<version>-<slug>` | （历史）线上 P0 修复线 | 短命 | 从 `main` 切出 | 从 `lucy-v2.5` 切（未发布内容不构成 hotfix 基准） |
 
 ### 1.1 命名
 
 沿用仓库既有前缀，不新造：
 
-- 需求实现：`feature/lucy-2.5/L25-09-audit-contract`
-- 缺陷：`fix/<slug>`；审计：`audit/<slug>`；杂项：`chore/<slug>`；文档：`docs/<slug>`
+- （历史示例）需求实现：`feature/lucy-2.5/L25-09-audit-contract`
+- 现行短分支：`feat/<slug>`、`fix/<slug>`；审计：`audit/<slug>`；杂项：`chore/<slug>`；文档：`docs/<slug>`
 - agent 命名空间（`codex/`、`cursor/`）只用于 agent 自发工作，**合并规则与人工分支完全相同**，不得作为跳过复核的理由。
 
-### 1.2 `main` 只在发版时前进（关键约束）
+### 1.2 （历史）`main` 只在发版时前进
 
-`main` 的内容 = **已发布版本 + 已验收并准备发版的批次**。2.5 的日常开发全部发生在 `lucy-v2.5` 上；只有当一个批次准备随下一个版本交付时，才合回 `main`。
-
-**为什么不能把仍标着旧产品版本的分支合回 `main`：** 产品版本按产品线确定，不在出包时才递增。`lucy-v0.30` 的产品版本是 `0.30.0`。若 `main` 装进这一线的能力而 `VERSION` 仍是上一发布值，客户镜像 tag `customer-amd64-<VERSION>-<日期>-<sha>` 的版本段就会与内容不符。
-
-`main` 保持"发布主线"语义，客户永远能从 `main` 复现出已交付的镜像。
+> **历史约束说明，非现行日常模型。** 现行：`main` 为唯一日常集成；维护线按需；禁止把仍标旧产品版本的整线合回 `main` 造成版本段与内容不符——该禁止**仍然有效**。产品版本按独立版本提交与投影治理，不在出包时偷偷递增。
 
 ---
 
@@ -70,20 +71,21 @@ npm run lint:version:test   # 通过：Node 测试全绿（含"错误 tag 被拒
 
 `scripts/release/lucy-version-governance.mjs` 同时强制：产品版本必须是严格 `X.Y.Z`（无 `v` 前缀、无预发布后缀）；客户镜像 tag 与 release tag 必须与 `VERSION` 匹配。
 
-### 2.2 本分支的产品版本是 `0.30.0`
+### 2.2 产品版本落点（现行＋历史）
 
-产品版本按产品线确定。分支 `lucy-v0.30` 的产品版本是 **`0.30.0`**。出包、修改 Chart、升级捆绑 KTX 都不因此再升产品版本。日常开发改上 `lucy-v0.30`；`lucy-v0.25` / `v0.25.0` 只接 hotfix（`hotfix/lucy-0.25.0-<slug>` 从 tag 切）。
+- **现行**　从各分支的 `VERSION` 读取产品版本，日常 PR 不改号。出包、改 Chart、升捆绑 KTX 不单独推导产品版本。
+- **历史标识**：曾按产品线分支钉死版本（例如 `lucy-v0.30`＝`0.30.0`；日常改上该线；上一线只接 hotfix）。该模型已停用为集成入口。
 
 ### 2.3 切线时点
 
-产品版本在产品线确定时写入 `VERSION`，不绑在候选出包上。日常提交不自动改这个号。
-
-- 2026-11-07 起当前产品线 `VERSION` 为 `0.30.0`。候选构建沿用这个号，不同步再切一版。
-- Chart 包版本当前 `0.2.9`（探针改挂 `/api/livez` 与 `/api/readyz`）。只有安装行为变了才升 `version`。`appVersion` 保持与 `VERSION` 相同。
+- **现行**：维护线按需自核验基线建立；版本身份提交与业务提交分开；标签／制品另授权。
+- **历史**：产品版本在产品线开线时写入 `VERSION`，不绑在候选出包上；日常提交不自动改号。下列具体数字（如「2026-11-07 起 `0.30.0`」「Chart `0.2.9`」）仅为当时快照，现值以 `VERSION`／version-matrix 为准。
 
 ---
 
-## 3. 列车五阶段
+## 3. 列车五阶段（历史标识）
+
+> **历史。** §3 记录 2.0→2.5 合流与产品线开发循环。现行开发／维护步骤见文首「现行模型」与 DEVELOPMENT；§3 内命令与人名状态不得当作今天的待办清单。
 
 ### P0 冻结（合并 `lucy-v2.0` → `main` 之前）
 
@@ -285,29 +287,16 @@ gh release create v2.0.0 \
 
 ### 4.1 阻断关系
 
-```
-spec-and-webui ──┬─→ business-eval-catalog ──┐
-                 ├─→ ktx-diff-audit            │
-                 ├─→ docker-smoke ─┬─ demo-db-smoke ─┐
-                 │                 └─ postgres-demo-db-smoke ─┤
-                 └─→ headless-config ───────────────────────┤
-                                                            ├─→ customer-release-readiness ─→ release-package
-k8s-static ─────────────────────────────────────────────────┤             ↑
-k8s-upgrade-gate ──────────────────────────────────────────┘             │
-                                            customer-amd64-native ────────┤
-                                                  real-e2e ────────────────┘
-```
-
-**图外还有第 14 个 job：** `ktx-upgrade-compat`（`npm run compat:ktx-upgrade`）不参与上图阻断链——它的触发条件是 `workflow_dispatch` 且 `inputs.ktx_version != '0.16.0'`，**只在手动触发并更换捆绑 KTX 版本时运行**，默认的 PR / tag 推送均不执行。其上游依赖 `docker-smoke`、`headless-config`、`demo-db-smoke`、`postgres-demo-db-smoke`、`business-eval-catalog`，用途是在合流前验证 KTX 候选版本的兼容性。上图 13 个 job + 本 job = 工作流实际 14 个 job；§4.2 的表按 14 个 job 逐项列出。
+日常 PR 的四项必检与聚合检查见 [CI 合同](../governance/release-ci.md)。发布时 `customer-release-readiness` 依赖原生候选、`real-e2e` 和 `mcp-inquiry-performance-release` 等任务，`release-package` 仅在前置条件满足后晋级同一摘要。完整依赖与执行条件以[发布工作流](../../.github/workflows/lucy-release.yml)为准。
 
 ### 4.2 必过门与阻断范围
 
 | Job | 覆盖 | 阻断范围 |
 |---|---|---|
-| `spec-and-webui` | `lint:version`、`smoke:p0:delivery-isolation`、`lint:spec`、`security:baseline`、术语 lint、WebUI 全量测试与构建 | 合并 `main`、任何发版 |
-| `docker-smoke` | `smoke:p0:docker` | 合并 `main`、任何发版 |
-| `k8s-static` | H1 静态门 + MCP URL 负例矩阵 + 交付包测试 + 负例测试 | 合并 `main`、任何发版 |
-| `k8s-upgrade-gate` | H3/H4：真实 N-1 baseline（ref ≠ HEAD）、Pod `imageID`、UID 0/10001 fixtures、sentinel 保留 | 合并 `main`、任何发版 |
+| `spec-and-webui` | `lint:version`、`smoke:p0:delivery-isolation`、`lint:spec`、`security:baseline`、术语 lint、WebUI 全量测试与构建 | 合并 `main`／`release/X.Y`（现行）、任何发版 |
+| `docker-smoke` | `smoke:p0:docker` | 合并 `main`／`release/X.Y`（现行）、任何发版 |
+| `k8s-static` | H1 静态门 + MCP URL 负例矩阵 + 交付包测试 + 负例测试 | 合并 `main`／`release/X.Y`（现行）、任何发版 |
+| `k8s-upgrade-gate` | H3/H4：真实 N-1 baseline（ref ≠ HEAD）、Pod `imageID`、UID 0/10001 fixtures、sentinel 保留 | 合并 `main`／`release/X.Y`（现行）、任何发版 |
 | `headless-config` | `smoke:p0:headless-config`：无头客户配置（bind mount、`LUCY_CONTENT_ROOT`） | 阻断（`customer-release-readiness` 与 `ktx-upgrade-compat` 的依赖） |
 | `demo-db-smoke` | `smoke:p0:demo`：MySQL demo + 容器内 SQLite 文件探针。**不是**真实用户 E2E 门 | 阻断（`customer-release-readiness` 与 `ktx-upgrade-compat` 的依赖） |
 | `postgres-demo-db-smoke` | `smoke:p0:postgres-demo`：PostgreSQL demo。**不是**真实用户 E2E 门 | 阻断（同上） |
@@ -315,13 +304,13 @@ k8s-upgrade-gate ─────────────────────
 | `real-e2e` | 受保护 runner 上的真实用户 E2E：安全、浏览器旅程、真实客户端、证据签名 | 仅 tag / 手动触发；**唯一放行链的一环** |
 | `customer-release-readiness` | **唯一客户放行聚合门**：独立复验证据与签名归档 | 仅 tag / 手动触发 |
 | `release-package` | 只 promote 已测 digest + 重跑 G1/G2/G4b/G8 + 产出 release notes / SBOM / 部署文档 | 仅 tag / 手动触发 |
-| `ktx-diff-audit` | 上游 KTX 差异审计 | 报告用，不阻断 |
+| `ktx-diff-audit` | 上游 KTX 差异审计 | 参与发布工作流依赖检查 |
 | `business-eval-catalog` | 业务 eval 目录可解析 | 阻断（是 `customer-release-readiness` 的依赖） |
 | `ktx-upgrade-compat` | `compat:ktx-upgrade`：以候选 KTX 版本重跑兼容性面 | **仅手动触发且 `inputs.ktx_version != '0.16.0'` 时运行**；默认 PR / tag 推送不执行 |
 
 ### 4.3 受保护 runner 是硬依赖（当前缺口）
 
-`real-e2e` 跑在 `[self-hosted, lucy-protected, linux, amd64]`。**当前该仓库注册的 self-hosted runner 数量为 0。** 后果是链条性的：
+`real-e2e` 跑在 `[self-hosted, lucy-protected, linux, amd64]`。发布前实时核实仓库和组织的 Runner 可用性。无匹配 Runner 时， 后果是链条性的：
 
 ```
 无受保护 runner
@@ -367,19 +356,12 @@ npm run perf:release-baseline -- --tier release-medium \
   --previous inbox/perf-baselines/formal/LATEST/report.json
 npm run perf:release-baseline:formal-seed -- --from inbox/perf-baselines/<run>
 
-# 合流
-git checkout main && git pull --ff-only
-git merge-base --is-ancestor origin/main lucy-v2.0 && echo "FF possible"
-# 走 PR，不直推
-
-# 开 2.5
-git checkout -b lucy-v2.5 origin/main
-
-# 出包
-bash scripts/gates/build-k8s-delivery-package.sh \
-  --image-tag project-lucy:customer-amd64-<版本>-<日期>-<sha> \
-  --version-suffix <日期>-rN --output <绝对路径>/delivery.tar.gz \
-  [--customer <slug>]
+# 在单独目录开任务，替换示例中的任务名与目录
+git fetch --no-tags origin
+git worktree list
+git worktree add --no-track -b fix/my-task ../lucy-my-task origin/main
+# 若为已确认的维护任务，另选目录和分支，起点与 PR 目标均为对应维护线
+git -C ../lucy-my-task status -sb
 
 # 最终归档独立复验
 python3 scripts/gates/verify-customer-upgrade-package.py \
@@ -388,11 +370,13 @@ python3 scripts/gates/verify-customer-upgrade-package.py \
 
 ---
 
-## 7. 本文件产出的待办（合并前必须清零）
+## 7. 本文件产出的待办（历史标识；非现行切线清单）
+
+> **历史快照（2026-10-23）。** 不得当作 REQ-0275 切换 P1 的现行待办。现行验收见切线计划 A1–A7。
 
 2026-10-23 对仓库与 GitHub 的实际核对结果。**逐条证据与待决策项见配套评审** [`docs/reviews/2026-10-23-lucy-v2.0-release-readiness-review.md`](../reviews/2026-10-23-lucy-v2.0-release-readiness-review.md)。
 
-就 P0 判据本身：**P0-2（工作流文件可加载）已修并校验通过；P0-4（版本投影）与 P0-5（Spec 文档同步）当前为绿；P0-1、P0-3、P0-6、P0-7 尚未满足。**
+就当时 P0 判据本身：**P0-2（工作流文件可加载）已修并校验通过；P0-4（版本投影）与 P0-5（Spec 文档同步）当时为绿；P0-1、P0-3、P0-6、P0-7 当时尚未满足。** 其后状态以 Git／Actions 事实与 DEVELOPMENT 为准，本节不滚动更新。
 
 | # | 事项 | 现状 | 归属 |
 |---|---|---|---|
