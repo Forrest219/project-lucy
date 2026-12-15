@@ -240,13 +240,19 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  const { closeRebuildWriteWorker } = await import("../proxy/audit-rebuild-write.js");
+  const { closeAuditDb } = await import("../proxy/audit.js");
+  const { resetAuditDbForTests } = await import("../admin/audit.js");
+  await closeRebuildWriteWorker();
+  closeAuditDb();
+  resetAuditDbForTests();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
   else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousAuditDb;
-  if (projectRoot) await rm(projectRoot, { recursive: true, force: true });
+  if (projectRoot) await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 describe("P1-64 enabled-tables Source Map ack (SC-06/07)", () => {
