@@ -51,14 +51,14 @@ BUILDER="${BUILDER:-desktop-linux}"
 BUILD_DIR="${BUILD_DIR:-inbox/customer-amd64-build}"
 LOG="${BUILD_DIR}/build.log"
 METADATA="${BUILD_DIR}/buildx-metadata.json"
-# Strip the # syntax= line so BuildKit uses the builtin frontend and does not
-# need a live pull of docker/dockerfile:1.7 during customer builds.
+# Keep the local verification build byte-identical to the native G5 recipe.
 DOCKERFILE_GEN="${BUILD_DIR}/Dockerfile.customer-amd64"
 
 mkdir -p "$BUILD_DIR"
 git rev-parse HEAD > "${BUILD_DIR}/git-head.txt"
 git rev-parse --short HEAD > "${BUILD_DIR}/git-short.txt"
-tail -n +2 Dockerfile > "$DOCKERFILE_GEN"
+node scripts/release/runtime-files.mjs
+cp scripts/release/Dockerfile.g5 "$DOCKERFILE_GEN"
 
 echo "[build-customer-amd64] image=${IMAGE} builder=${BUILDER}"
 echo "[build-customer-amd64] lucy=${LUCY_VERSION} ktx=${KTX_VERSION}"
@@ -98,8 +98,7 @@ docker buildx build \
 build_rc=$?
 set -e
 
-# Never leave demo stack on a customer amd64 builder
-docker buildx use default >/dev/null 2>&1 || true
+# --builder is per invocation. Never change the selected builder.
 
 if [[ "$build_rc" -ne 0 ]]; then
   echo "[build-customer-amd64] FAIL build exit=${build_rc}; last 40 log lines:" >&2
@@ -186,6 +185,10 @@ img_revision_env="$(docker run --rm --platform linux/amd64 --entrypoint printenv
   exit 1
 }
 echo "  ok source revision"
+
+echo "[build-customer-amd64] gate G5 image purity + isolated offline runtime"
+python3 -B scripts/gates/image_purity.py --image "$IMAGE" --report "${BUILD_DIR}/g5.json"
+bash scripts/gates/image-runtime-smoke.sh "$IMAGE"
 
 echo "[build-customer-amd64] gate G8 image K8s contract (image-only, no Helm)"
 bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE}"

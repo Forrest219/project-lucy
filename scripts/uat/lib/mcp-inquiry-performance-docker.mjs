@@ -39,7 +39,10 @@ function composeEnv(stack) {
 }
 
 function compose(stack, args, opts = {}) {
-  return execFileSync("docker", ["compose", "-p", stack.project, "-f", COMPOSE_FILE, "-f", CAPACITY_OVERRIDE, ...args], {
+  // G5 excludes examples from the product. Only the pinned test stack supplies this fixture.
+  const candidate = process.env.MIP_CANDIDATE_CONFIG_ID
+    ? ["-f", new URL("mcp-inquiry-performance-candidate.yml", import.meta.url).pathname] : [];
+  return execFileSync("docker", ["compose", "-p", stack.project, "-f", COMPOSE_FILE, "-f", CAPACITY_OVERRIDE, ...candidate, ...args], {
     stdio: opts.capture ? ["pipe", "pipe", "pipe"] : "inherit",
     env: composeEnv(stack),
     timeout: opts.timeoutMs ?? 600_000,

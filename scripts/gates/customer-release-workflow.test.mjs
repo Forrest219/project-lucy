@@ -199,7 +199,11 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
   it("the local customer build script keeps its amd64-only, non-default-builder behavior", () => {
     const script = readFileSync(path.join(REPO_ROOT, "scripts/release/build-customer-amd64-image.sh"), "utf8");
     assert.match(script, /--platform linux\/amd64/);
-    assert.match(script, /docker buildx use default/);
+    assert.doesNotMatch(script, /docker buildx use /);
+    assert.ok(script.includes('cp scripts/release/Dockerfile.g5 "$DOCKERFILE_GEN"'));
+    assert.ok(script.includes("node scripts/release/runtime-files.mjs"));
+    assert.ok(script.includes('image_purity.py --image "$IMAGE"'));
+    assert.ok(script.includes('image-runtime-smoke.sh "$IMAGE"'));
     assert.ok(!/buildx create/.test(script));
     assert.ok(!/FROM --platform=\$BUILDPLATFORM/.test(readFileSync(path.join(REPO_ROOT, "Dockerfile"), "utf8")));
   });
@@ -326,6 +330,11 @@ describe("candidate repository and config identity", () => {
     }
     assert.match(stepsText(mip), /MIP_CANDIDATE_CONFIG_ID/);
     const stack = readFileSync(path.join(REPO_ROOT, "scripts/uat/lib/mcp-inquiry-performance-docker.mjs"), "utf8");
+    const overlay = parse(readFileSync(path.join(REPO_ROOT, "scripts/uat/lib/mcp-inquiry-performance-candidate.yml"), "utf8"));
+    assert.equal(overlay.services.lucy.image, overlay.services["lucy-data-init"].image);
+    assert.equal(overlay.services.lucy.pull_policy, "never");
+    assert.ok(overlay.services.lucy.volumes.includes("../../examples/docker-demo/project-template:/app/examples/docker-demo/project-template:ro"));
+    assert.ok(stack.includes("mcp-inquiry-performance-candidate.yml"));
     assert.ok(stack.includes("--no-build"));
     assert.ok(stack.includes("MIP_CANDIDATE_CONFIG_ID"));
     assert.doesNotMatch(stepsText(mip), /c\.imageRepository|docker pull/);

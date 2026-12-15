@@ -203,8 +203,10 @@ async function seed(options) {
     console.log("[mip-uat] 隔离栈已在运行，复用");
   }
   if (process.env.MIP_CANDIDATE_CONFIG_ID) {
-    const actual = execFileSync("docker", ["inspect", "--format", "{{.Image}}", lucy], { encoding: "utf8" }).trim();
-    if (actual !== process.env.MIP_CANDIDATE_CONFIG_ID) throw new Error("MIP stack image differs from candidate");
+    for (const container of [lucy, `${stack.project}-lucy-data-init-1`]) {
+      const actual = execFileSync("docker", ["inspect", "--format", "{{.Image}}", container], { encoding: "utf8" }).trim();
+      if (actual !== process.env.MIP_CANDIDATE_CONFIG_ID) throw new Error(`MIP stack image differs from candidate: ${container}`);
+    }
   }
   await waitHealthy(stack, { log: console.log });
 

@@ -1,0 +1,10 @@
+# Paths resolve from deploy/compose/docker-compose.demo.yml.
+services:
+  lucy-data-init:
+    image: ${MIP_CANDIDATE_IMAGE:-project-lucy:demo}
+    pull_policy: never
+  lucy:
+    image: ${MIP_CANDIDATE_IMAGE:-project-lucy:demo}
+    pull_policy: never
+    volumes:
+      - ../../examples/docker-demo/project-template:/app/examples/docker-demo/project-template:ro

@@ -1,0 +1,25 @@
+# Local G5 companion smoke only. No published ports, external network or persistent state.
+services:
+  lucy:
+    image: ${LUCY_VERIFY_IMAGE:?set the exact locally loaded amd64 tag}
+    platform: linux/amd64
+    pull_policy: never
+    network_mode: none
+    tmpfs:
+      - /data/lucy:uid=10001,gid=10001,mode=0700
+    environment:
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_ALLOW_PLACEHOLDER_KTX: "1"
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /tmp/lucy-bootstrap
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        umask 077
+        node -e 'const fs=require("fs"); for(const name of ["lucy-bootstrap","lucy-probe"]) fs.writeFileSync("/tmp/"+name,require("crypto").randomBytes(32).toString("hex"))'
+        LUCY_ENTRYPOINT_SEED_ONLY=1 /app/scripts/runtime/docker-entrypoint.sh
+        test -d /data/lucy/.git
+        test "$$(id -u):$$(id -g)" = 10001:10001
+        node -e 'const fs=require("fs"), p="/data/lucy/webui/config/access.yaml";
+          const h=require("crypto").createHash("sha256").update(fs.readFileSync("/tmp/lucy-probe")).digest("hex");
+          fs.writeFileSync(p,fs.readFileSync(p,"utf8").replace(/sha256:[a-f0-9]{64}/,"sha256:"+h))'
+        exec /app/scripts/runtime/docker-init.sh
