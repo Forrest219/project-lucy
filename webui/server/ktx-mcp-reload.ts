@@ -4,7 +4,7 @@ import { createConnection } from "node:net";
 import { KtxCliError } from "./ktx.js";
 import { resetExecutionRuntimeProbeForTests } from "./admin/mcp-runtime.js";
 import { acknowledgeOpsEvidenceReload } from "./ops-evidence/readiness.js";
-import { acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
+import { acquireMcpReloadWindow, awaitReloadDeadline, McpReloadDeadlineError, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
 
 type ExecFileImpl = typeof execFile;
 
@@ -112,7 +112,8 @@ export function waitForTcpPort(host: string, port: number, timeoutMs: number): P
 
 async function reloadKtxMcpExecutionRuntimeUnqueued(
   projectRoot: string,
-  options: ReloadKtxMcpOptions = {}
+  options: ReloadKtxMcpOptions,
+  caller: { readonly timedOut: boolean }
 ): Promise<KtxMcpReloadResult> {
   if (process.env.LUCY_KTX_MCP_RELOAD === "0") {
     return { status: "skipped", detail: "LUCY_KTX_MCP_RELOAD=0" };
@@ -144,6 +145,9 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
       return { expected: project.connections.map((c) => c.id), digest, evidence };
     })();
     lease.assertCanProceed();
+    // Drain/config reads can outlive the caller. Once stop has started the
+    // owner must still finish the transition and release its own lease.
+    if (caller.timedOut) throw new McpReloadDeadlineError();
     configuration?.evidence.clearExecutionRuntimeObservations();
     const stopped = await runKtx(execFileImpl, ["--project-dir", projectRoot, "mcp", "stop"], projectRoot, remainingReloadMs(deadlineAt, 10_000));
     if (stopped.exitCode !== 0) return { status: "failed", detail: scrubSecrets(stopped.stderr || "KTX MCP stop failed") };
@@ -233,22 +237,21 @@ export function reloadKtxMcpExecutionRuntime(
   options: ReloadKtxMcpOptions = {}
 ): Promise<KtxMcpReloadResult> {
   const deadlineAt = Math.min(options.deadlineAt ?? Infinity, Date.now() + Math.min(options.timeoutMs ?? 60_000, 60_000));
+  // Timer delivery and Date.now() may disagree. A timeout already returned
+  // to this caller is final even if the wall clock still shows time left.
+  const caller = { timedOut: false };
   const runIfStillWithinDeadline = async (): Promise<KtxMcpReloadResult> => {
-    // Caller may have already lost awaitReloadDeadline while waiting on the
-    // shared chain. Never start stop/start for an expired queued request.
-    if (Date.now() >= deadlineAt) {
-      return {
-        status: "failed",
-        detail: "执行层重载超时（超过总截止）；请核对原请求的实际状态后重试"
-      };
+    if (caller.timedOut || Date.now() >= deadlineAt) {
+      return { status: "failed", detail: new McpReloadDeadlineError().message };
     }
-    return reloadKtxMcpExecutionRuntimeUnqueued(projectRoot, { ...options, deadlineAt });
+    return reloadKtxMcpExecutionRuntimeUnqueued(projectRoot, { ...options, deadlineAt }, caller);
   };
   const actual = reloadChain.then(runIfStillWithinDeadline, runIfStillWithinDeadline);
   reloadChain = actual.catch(() => undefined);
-  return awaitReloadDeadline(actual, deadlineAt).catch((error: unknown) => ({
-    status: "failed" as const, detail: error instanceof Error ? error.message : String(error)
-  }));
+  return awaitReloadDeadline(actual, deadlineAt).catch((error: unknown) => {
+    if (error instanceof McpReloadDeadlineError) caller.timedOut = true;
+    return { status: "failed" as const, detail: error instanceof Error ? error.message : String(error) };
+  });
 }
 
 /**
