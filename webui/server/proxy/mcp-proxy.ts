@@ -47,7 +47,7 @@ import path from "node:path";
 /** REQ-0219 v1.2: links ResponseGate diagnostic callbacks to the request's TimeoutDiagnosticsRecorder without leaking memory. */
 const responseGateRecorders = new WeakMap<ServerResponse, TimeoutDiagnosticsRecorder>();
 import { hashRequestBearer, identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
-import { auditTestFaultsEnabled, consumeUpstreamRoute } from "./audit-test-faults.js";
+import { auditTestFaultsEnabled, consumeUpstreamRoute } from "#lucy-hook/proxy/audit-test-faults";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
   AUTHORIZATION_REVOKED_DETAIL,

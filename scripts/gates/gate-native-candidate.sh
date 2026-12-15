@@ -31,6 +31,7 @@ gate lucy-version-baked bash -c 'test "$(docker run --rm --network=none --platfo
 gate lucy-build-revision bash -c 'test "$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d "[:space:]")" = "${GITHUB_SHA}"'
 # shellcheck disable=SC2016
 gate lucy-build-revision-not-env bash -c 'test -z "$(docker run --rm --network=none --platform linux/amd64 --entrypoint printenv "${IMAGE_REF}" LUCY_GIT_SHA 2>/dev/null || true)"'
+gate g5-image-purity python3 -B scripts/gates/image_purity.py --image "${IMAGE_REF}" --report release/g5-candidate.json
 # G8: K8s contract gate
 gate g8-k8s-contract bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
 docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt

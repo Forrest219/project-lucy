@@ -16,6 +16,7 @@ esac
 IMAGE="${REPOSITORY}:${TAG}"
 # Native amd64 runner: plain docker build. No buildx builder is created and no QEMU/binfmt is involved.
 docker build \
+  --file scripts/release/Dockerfile.g5 \
   --platform linux/amd64 \
   --build-arg "KTX_VERSION=${KTX_VERSION}" \
   --build-arg "LUCY_VERSION=${LUCY_VERSION}" \

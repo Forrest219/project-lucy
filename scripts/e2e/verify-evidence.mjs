@@ -260,7 +260,7 @@ export function d03RepositoryVerifiedRef(finding, caseId) {
 // `k8s-acceptance` is the fresh install of the candidate digest on the isolated cluster (read-from-cluster digest);
 // `k8s-upgrade` is the N-1 PVC in-place upgrade to the same digest. The static Helm gate is a separate repo-level
 // workflow dependency (it cannot be bound to an image digest), so it is not listed here.
-export const REQUIRED_EXISTING_GATES = ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g8-k8s-contract", "k8s-acceptance", "k8s-upgrade"];
+export const REQUIRED_EXISTING_GATES = ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g5-image-purity", "g8-k8s-contract", "k8s-acceptance", "k8s-upgrade"];
 
 const SECOND_RANK = { failed: 4, blocked: 3, skipped: 2, dry_run: 2 };
 

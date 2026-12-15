@@ -937,7 +937,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
   try {
     markWriterAdmitted(writerPermit);
     if (effectiveAudit?.enabled) {
-      const { awaitRoleSaveUatPreCommitHold } = await import("../runtime/role-save-uat-hold.js");
+      const { awaitRoleSaveUatPreCommitHold } = await import("#lucy-hook/runtime/role-save-uat-hold");
       await awaitRoleSaveUatPreCommitHold(effectiveAudit.changeType);
     }
     const status = await commitEffectivePolicy({

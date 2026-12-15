@@ -141,6 +141,7 @@ jobs:
       - run: cp ktx.yaml.example ktx.yaml
       - run: npm ci
         working-directory: webui
+      - run: node scripts/release/runtime-files.mjs
       - name: Vitest shard partition contract
         run: node scripts/gates/vitest-shard-plan.mjs --check --shards 2
       - run: npm run lint:terminology
@@ -427,7 +428,7 @@ jobs:
           REGISTRY: ${{ steps.registry.outputs.address }}
           LUCY_VERSION: ${{ steps.v.outputs.lucy }}
         run: bash scripts/gates/build-native-candidate.sh rehearsal
-      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest
+      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G5/G8), results bound to the candidate digest
         env:
           IMAGE_REPOSITORY: ${{ steps.build-push.outputs.repository }}
           IMAGE_REF: ${{ steps.build-push.outputs.ref }}
@@ -533,7 +534,7 @@ jobs:
           REPOSITORY="${REGISTRY}/${IMAGE_NAMESPACE}/project-lucy"
           export REPOSITORY TAG
           bash scripts/gates/build-native-candidate.sh candidate
-      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G8), results bound to the candidate digest
+      - name: Gate native amd64 image (G1/G2/G3/G4/G4b/G5/G8), results bound to the candidate digest
         env:
           IMAGE_REPOSITORY: ${{ steps.build-push.outputs.repository }}
           IMAGE_REF: ${{ steps.build-push.outputs.ref }}
@@ -985,7 +986,7 @@ jobs:
             echo "platforms=linux/amd64"
             echo "promoted_from=${CANDIDATE_REF}"
           } > release/image-identity.txt
-      - name: Re-gate the promoted amd64 digest (G1/G2/G4b/G8)
+      - name: Re-gate the promoted amd64 digest (G1/G2/G4b/G5/G8)
         env:
           IMAGE_REF: ${{ steps.promote.outputs.ref }}
           KTX_VERSION: ${{ env.KTX_VERSION }}
@@ -1007,6 +1008,7 @@ jobs:
           IMAGE_REVISION="$(docker run --rm --network=none --platform linux/amd64 --entrypoint cat "${IMAGE_REF}" /app/BUILD_REVISION | tr -d '[:space:]')"
           test "${IMAGE_REVISION}" = "${GITHUB_SHA}"
           printf '%s\n' "${IMAGE_LUCY_VERSION}" > release/lucy-version.txt
+          python3 -B scripts/gates/image_purity.py --image "${IMAGE_REF}" --report release/g5-promoted.json
           bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE_REF}"
           docker image inspect "${IMAGE_REF}" --format '{{.Id}}' > release/image-config-id.txt
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
