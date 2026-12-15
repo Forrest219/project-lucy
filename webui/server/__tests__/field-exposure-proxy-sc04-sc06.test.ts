@@ -8,7 +8,7 @@
  */
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createServer, type IncomingMessage, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -39,6 +39,7 @@ const ACCESS_YAML = `users:
       tables:
         - dataforai.orders
       tools:
+        - lucy_read_source
         - lucy_query
         - lucy_explain_query
   - id: star_agent
@@ -52,6 +53,7 @@ const ACCESS_YAML = `users:
       tables:
         - "*"
       tools:
+        - lucy_read_source
         - lucy_query
         - lucy_explain_query
 defaults:
@@ -164,11 +166,13 @@ async function activateTrimmedServing(): Promise<void> {
 }
 
 async function withProxy(
-  run: (port: number, upstreamHits: () => number) => Promise<void>
+  run: (port: number, upstreamHits: () => number) => Promise<void>,
+  reply?: (req: IncomingMessage, res: ServerResponse) => void
 ): Promise<void> {
   let hits = 0;
   const upstream: Server = createServer((_req: IncomingMessage, res) => {
     hits += 1;
+    if (reply) return reply(_req, res);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -225,6 +229,7 @@ async function callTool(
     })
   });
   const body = (await res.json()) as {
+    id: string;
     result?: {
       isError?: boolean;
       content?: Array<{ text?: string }>;
@@ -232,6 +237,7 @@ async function callTool(
     };
   };
   return {
+    rpcId: body.id,
     status: res.status,
     isError: body.result?.isError === true,
     text: body.result?.content?.[0]?.text ?? "",
@@ -240,6 +246,49 @@ async function callTool(
 }
 
 describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
+  it.each(["single", "multi", "mismatch", "cut", "duplicate"])(
+    "DS-03: trims exactly one complete id-matched SSE response (%s)",
+    async (kind) => {
+      await withProxy(async (port, hits) => {
+        const reply = await callTool(port, TABLE_TOKEN, "lucy_read_source", {
+          connectionId: CONNECTION, sourceName: "orders"
+        }, kind);
+        expect(hits()).toBe(1);
+        expect(reply.rpcId).toBe(kind);
+        expect(JSON.stringify(reply)).not.toContain("REDACT_ME");
+        if (kind === "single" || kind === "multi") {
+          expect(reply.isError).toBe(false);
+          expect(reply.text).toContain("dt");
+        } else {
+          expect(reply.isError).toBe(true);
+          expect(reply.text).toContain("field_exposure_unavailable");
+        }
+      }, (req, res) => {
+        req.resume();
+        const columns = [{ name: "dt", description: "日期" }, { name: "secret", description: "REDACT_ME" }];
+        const text = JSON.stringify({ sourceName: "orders", columns });
+        const message = (id: string) => JSON.stringify({
+          jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] }
+        });
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.write('data: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"p","progress":1}}\r\n\r\n');
+        if (kind === "mismatch" || kind === "multi") res.write("data: " + message("other") + "\n\n");
+        if (kind === "mismatch") {
+          res.end();
+          return;
+        }
+        if (kind === "duplicate") res.write("data: " + message(kind) + "\n\n");
+        const payload = kind === "multi"
+          ? message(kind).replace(',"result"', ',\r\ndata: "result"')
+          : message(kind);
+        const bytes = Buffer.from("id: unrelated\r\ndata: " + payload + (kind === "cut" ? "" : "\r\n\r\n"));
+        const split = bytes.indexOf(Buffer.from("日")) + 1;
+        res.write(bytes.subarray(0, split));
+        setImmediate(() => res.end(bytes.subarray(split)));
+      });
+    }
+  );
+
   it("PG-02: a closed view cannot replace an object denial with publication advice", async () => {
     await withProxy(async (port, upstreamHits) => {
       const { armSharedIndexMutationBarrier } = await import("../proxy/field-exposure.js");

@@ -3962,6 +3962,30 @@ function instructionsInjectionEnabled(): boolean {
   return process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION !== "false";
 }
 
+/** A source reply must be one complete SSE event for this JSON-RPC id.
+ * EventSource id fields and progress notifications are not response ids. */
+function decodeSourceSseResponse(body: string, requestId: string | number): unknown {
+  let response: unknown;
+  const data: string[] = [];
+  for (const line of body.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/).slice(0, -1)) {
+    if (line === "data" || line.startsWith("data:")) {
+      data.push(line.slice(5).replace(/^ /, ""));
+    }
+    if (line !== "" || !data.length) continue;
+    const text = data.join("\n");
+    data.length = 0;
+    if (!text.trim()) continue;
+    const message: unknown = JSON.parse(text);
+    if (!message || typeof message !== "object" || !("id" in message) || message.id !== requestId) continue;
+    if (response !== undefined || ("result" in message) === ("error" in message)) {
+      throw new Error("Ambiguous source response");
+    }
+    response = message;
+  }
+  if (data.length || response === undefined) throw new Error("Incomplete source response");
+  return response;
+}
+
 function decodeSseMessages(body: string): unknown[] {
   const messages: unknown[] = [];
   for (const line of body.split(/\r?\n/)) {
@@ -6158,7 +6182,9 @@ async function writeLucySemanticResponse(
     };
 
     if (contentType.includes("text/event-stream")) {
-      const payload = decodeSseMessage(originalBody, requestId);
+      const payload = toolName === "lucy_read_source"
+        ? decodeSourceSseResponse(originalBody, requestId)
+        : decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
       const enriched = await enrichWithNextStep(payload);
       body = JSON.stringify(enriched);
@@ -6276,6 +6302,7 @@ async function writeLucySemanticResponse(
           if (nextPayload && typeof nextPayload === "object" && !Array.isArray(nextPayload)) {
             nextPayload = await attachDetailEligibilityToReadSourcePayload({
               payload: nextPayload as Record<string, unknown>,
+              fullInventory: trimmed.fullInventory,
               connectionId:
                 (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined) ??
                 primary?.connectionId,

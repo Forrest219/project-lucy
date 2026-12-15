@@ -309,6 +309,23 @@ describe("REQ-0271 mcp grain disclosure helpers", () => {
     });
   });
 
+  it("reports an invalid key only with a full inventory proof, without copying the key", async () => {
+    const read = (fullInventory?: boolean, identityVisible?: boolean) =>
+      attachDetailEligibilityToReadSourcePayload({
+        connectionId: "hive-jd",
+        sourceName: "invalid_source",
+        fullInventory,
+        identityVisible,
+        payload: { columns: [{ name: "dt" }], grain: ["dt", "nonexistent_column"] }
+      });
+    const full = await read(true);
+    expect(full.detailEligibility).toMatchObject({ identity: "invalid", blockedAt: "identity" });
+    expect(JSON.stringify(full.detailEligibility)).not.toContain("nonexistent_column");
+    expect(await read()).not.toHaveProperty("detailEligibility");
+    expect(await read(false)).not.toHaveProperty("detailEligibility");
+    expect(await read(true, false)).not.toHaveProperty("detailEligibility");
+  });
+
   it("omits summary when identity grain columns are hidden (hidden-dependency review)", async () => {
     const visible = new Set(["dt", "platform"]);
     expect(areIdentityColumnsVisible(["dt", "platform", "secret_key"], visible)).toBe(false);

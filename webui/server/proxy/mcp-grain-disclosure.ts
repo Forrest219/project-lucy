@@ -577,6 +577,8 @@ function primaryViewFromSites(sites: AttachSite[]): SourceDocView {
  * Summary is a sibling of yaml — never written into the YAML definition body.
  */
 export async function attachDetailEligibilityToReadSourcePayload(input: {
+  /** Only from the rechecked discovery lease. Never inferred from wire columns. */
+  fullInventory?: boolean;
   payload: Record<string, unknown>;
   connectionId?: string;
   sourceName?: string;
@@ -622,8 +624,11 @@ export async function attachDetailEligibilityToReadSourcePayload(input: {
     resolved.plannerGrainColumns && resolved.plannerGrainColumns.length > 0
       ? resolved.plannerGrainColumns
       : payloadGrain;
-  const identityVisible =
-    input.identityVisible ?? areIdentityColumnsVisible(identityColumns, visibleNames);
+  // A nonexistent key on a proven, untrimmed source is invalid, not a hidden
+  // column. The summary carries only the diagnosis and never any key names.
+  const invalidFullSource = input.fullInventory === true && resolved.summary?.identity === "invalid";
+  const identityVisible = input.identityVisible
+    ?? (invalidFullSource || areIdentityColumnsVisible(identityColumns, visibleNames));
 
   if (!identityVisible) {
     applySummaryToSites(sites, null);

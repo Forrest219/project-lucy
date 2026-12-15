@@ -112,7 +112,7 @@ export async function trimDiscoveryPayload(options: {
    */
   recheckBeforeSend?: () => void | Promise<void>;
 }): Promise<
-  | { ok: true; payload: unknown; exposureDigest: string | null }
+  | { ok: true; payload: unknown; exposureDigest: string | null; fullInventory?: true }
   | {
       ok: false;
       reason: typeof FIELD_EXPOSURE_UNAVAILABLE;
@@ -171,7 +171,7 @@ export async function trimDiscoveryPayload(options: {
     if (options.recheckBeforeSend) await options.recheckBeforeSend();
     const recheck = await recheckDiscoveryAdmission(authorizedSource, options.toolName, lease);
     if (!recheck.ok) return deny(recheck.reason);
-    return enrichSuccess(options.payload, engine, recheck.exposureDigest);
+    return { ...enrichSuccess(options.payload, engine, recheck.exposureDigest), fullInventory: true };
   }
   const trimmed = applyDiscoveryTrim(
     options.payload,
