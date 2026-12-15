@@ -44,7 +44,7 @@ The branch-local `VERSION` determines product identity. Only dedicated version c
 
 ### 1.1.1 Active product lines use numeric ordering
 
-**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.42.3 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
+**Versions within one Lucy product line increase numerically.** The active `0.x` line is ordered `0.42.3 > 0.42.2 > 0.42.1 > 0.42.0 > 0.41.1 > 0.41.0 > 0.40.0 > 0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`; a later release must not reuse a lower number to represent newer contents.
 
 Two consequences:
 
