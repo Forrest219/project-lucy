@@ -177,7 +177,8 @@ import {
   readHelpNav,
   readHelpPage,
   readHelpPageMarkdown,
-  searchHelpHandbookV2
+  searchHelpHandbookV2,
+  withHelpBrandingHeader
 } from "./help-pages.js";
 import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
@@ -2451,13 +2452,13 @@ export function buildServer(options: {
   }
 
   app.get("/api/help/handbook", async (request, reply) => {
-    const data = await readHelpHandbookCached();
+    const data = await withHelpBrandingHeader(await readHelpHandbookCached());
     if (applyHelpEtag(request, reply, data.etag)) return reply;
     return { ok: true, data };
   });
 
   app.get("/api/help/nav", async (request, reply) => {
-    const data = await readHelpNav();
+    const data = await withHelpBrandingHeader(await readHelpNav());
     if (applyHelpEtag(request, reply, data.etag)) return reply;
     return { ok: true, data };
   });

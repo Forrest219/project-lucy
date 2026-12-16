@@ -537,7 +537,7 @@ export function HelpCenter() {
         <PageHeader
           title="系统手册"
           breadcrumbs={["系统帮助"]}
-          description={handbook.title}
+          description={handbook.headerTitle ?? handbook.title}
           badges={
             <>
               <span>无需登录即可查看</span>
@@ -681,7 +681,7 @@ export function HelpCenter() {
       <PageHeader
         title="系统手册"
         breadcrumbs={page ? ["系统帮助", page.groupTitle] : ["系统帮助"]}
-        description={nav.title}
+        description={nav.headerTitle ?? nav.title}
         badges={
           <>
             <span>无需登录即可查看</span>

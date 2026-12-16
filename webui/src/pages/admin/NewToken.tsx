@@ -6,7 +6,8 @@ import { apiPost, isStaleResponseError } from "../../lib/apiClient";
 import { CLIPBOARD_COPY_FAILED_MESSAGE, copyTextToClipboard } from "../../lib/clipboard";
 import { queryKeys } from "../../lib/queryKeys";
 import type { Agent, CreateTokenResponse, McpEndpointInfo } from "../../lib/types";
-import { buildCodexMcpToml, buildMcpConfig } from "../../lib/mcpEndpoint";
+import { buildCodexMcpToml, buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
+import { useBranding } from "../../lib/useBranding";
 import { PageHeader } from "../../components/PageHeader";
 import { adminAgentsIdentityQueryOptions, projectQueryOptions } from "../../lib/displayQueryOptions";
 
@@ -20,12 +21,17 @@ type ClientSnippet = {
   build: (token: string) => string;
 };
 
-export function buildClientSnippets(token: string, endpoint: string): Record<ClientId, string> {
+export function buildClientSnippets(
+  token: string,
+  endpoint: string,
+  brandSlug?: string
+): Record<ClientId, string> {
+  const serverName = clientServerName(brandSlug);
   return {
-    hermes: buildMcpConfig(endpoint, token),
-    "claude-code": buildMcpConfig(endpoint, token),
-    codex: buildCodexMcpToml(endpoint, token),
-    generic: buildMcpConfig(endpoint, token)
+    hermes: buildMcpConfig(endpoint, token, serverName),
+    "claude-code": buildMcpConfig(endpoint, token, serverName),
+    codex: buildCodexMcpToml(endpoint, token, serverName),
+    generic: buildMcpConfig(endpoint, token, serverName)
   };
 }
 
@@ -131,6 +137,7 @@ export function NewToken() {
   const projectQuery = useQuery({
     ...projectQueryOptions()
   });
+  const { data: branding } = useBranding();
   const endpointInfo: McpEndpointInfo | undefined = projectQuery.data?.mcpEndpoint;
   const endpoint = endpointInfo?.url ?? null;
 
@@ -198,7 +205,9 @@ export function NewToken() {
     }
   }
 
-  const snippets = generatedToken && endpoint ? buildClientSnippets(generatedToken.token, endpoint) : null;
+  const snippets = generatedToken && endpoint
+    ? buildClientSnippets(generatedToken.token, endpoint, branding?.brandSlug)
+    : null;
   const activeSnippetContent = snippets ? snippets[activeSnippet] : "";
 
   async function handleCopySnippet() {
@@ -217,15 +226,15 @@ export function NewToken() {
     return (
       <div className="pl-page-stack max-w-2xl">
         <PageHeader
-          title="Token 已生成"
+          title={<><span className="notranslate" translate="no">Token</span> 已生成</>}
           backAction={
             targetUserId ? (
               <Link to={`/admin/agents/${targetUserId}`} className="pl-page-header-back">
-                ‹ 返回 Agent 详情
+                ‹ 返回 <span className="notranslate" translate="no">Agent</span> 详情
               </Link>
             ) : (
               <Link to="/admin/tokens" className="pl-page-header-back">
-                ‹ 返回 Token 凭据
+                ‹ 返回 <span className="notranslate" translate="no">Token</span> 凭据
               </Link>
             )
           }
@@ -286,7 +295,8 @@ export function NewToken() {
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`pl-admin-tab ${selected ? "pl-admin-tab--active" : ""}`}
+                  className={`pl-admin-tab notranslate ${selected ? "pl-admin-tab--active" : ""}`}
+                  translate="no"
                   onClick={() => setActiveSnippet(tab.id)}
                 >
                   {tab.label}
@@ -294,11 +304,12 @@ export function NewToken() {
               );
             })}
           </div>
-          <p className="text-xs text-fg-muted">
+          <p className="text-xs text-fg-muted notranslate" translate="no">
             {CLIENT_TABS.find((tab) => tab.id === activeSnippet)?.description}
           </p>
           <pre
-            className="pl-diff-viewer text-xs max-h-72 overflow-auto"
+            className="pl-diff-viewer text-xs max-h-72 overflow-auto notranslate"
+            translate="no"
             data-testid="snippet-active"
             data-snippet-id={activeSnippet}
           >
@@ -323,28 +334,28 @@ export function NewToken() {
             {
               code: "MCP_ENDPOINT_UNAVAILABLE",
               message: projectQuery.error instanceof Error
-                ? `无法加载 Lucy MCP endpoint：${projectQuery.error.message}`
-                : "无法加载 Lucy MCP endpoint，请刷新后重试。"
+                ? `无法加载 MCP Endpoint：${projectQuery.error.message}`
+                : "无法加载 MCP Endpoint，请刷新后重试。"
             }
           ];
     return (
       <div className="pl-page-stack max-w-2xl">
         <PageHeader
-          title="Token 已生成"
+          title={<><span className="notranslate" translate="no">Token</span> 已生成</>}
           backAction={
             targetUserId ? (
               <Link to={`/admin/agents/${targetUserId}`} className="pl-page-header-back">
-                ‹ 返回 Agent 详情
+                ‹ 返回 <span className="notranslate" translate="no">Agent</span> 详情
               </Link>
             ) : (
               <Link to="/admin/tokens" className="pl-page-header-back">
-                ‹ 返回 Token 凭据
+                ‹ 返回 <span className="notranslate" translate="no">Token</span> 凭据
               </Link>
             )
           }
           description={
             <>
-              <span className="notranslate" translate="no">⚠</span> Token 已生成，但 Lucy <span className="notranslate" translate="no">MCP</span> <span className="notranslate" translate="no">Endpoint</span> 当前不可用，无法生成可复制的客户端配置片段。
+              <span className="notranslate" translate="no">⚠</span> <span className="notranslate" translate="no">Token</span> 已生成，但 <span className="notranslate" translate="no">MCP</span> <span className="notranslate" translate="no">Endpoint</span> 当前不可用，无法生成可复制的客户端配置片段。
             </>
           }
         />
@@ -353,7 +364,7 @@ export function NewToken() {
           <TokenPlaintext token={generatedToken.token} copied={copied} onCopy={handleCopyToken} />
           <div className="pl-error" data-testid="mcp-endpoint-diagnostic">
             {endpointDiagnostic.map((d, i) => (
-              <div key={`${d.code}-${i}`}>{d.message}</div>
+              <div key={`${d.code}-${i}`} className="notranslate" translate="no">{d.message}</div>
             ))}
           </div>
         </div>
@@ -373,11 +384,11 @@ export function NewToken() {
         backAction={
           routeUserId ? (
             <Link to={`/admin/agents/${routeUserId}`} className="pl-page-header-back">
-              ‹ 返回 Agent 详情
+              ‹ 返回 <span className="notranslate" translate="no">Agent</span> 详情
             </Link>
           ) : (
             <Link to="/admin/tokens" className="pl-page-header-back">
-              ‹ 返回 Token 凭据
+              ‹ 返回 <span className="notranslate" translate="no">Token</span> 凭据
             </Link>
           )
         }

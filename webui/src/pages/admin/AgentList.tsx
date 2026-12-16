@@ -29,7 +29,7 @@ import type {
   CreateAgentBody,
   EffectivePermissionsPreview
 } from "../../lib/types";
-import { buildMcpConfig } from "../../lib/mcpEndpoint";
+import { buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
 import { AgentRoleCapability, AgentRoleField, agentRoleIds, roleSelectionSavable } from "../../components/AgentRoleField";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
@@ -111,8 +111,8 @@ export function formatLastSeen(lastSeen?: string | null): { label: string; title
  * The snippet uses ${LUCY_AGENT_TOKEN} as a placeholder and never
  * embeds a real token or hash, so it can be safely shared.
  */
-export function buildSafeMcpConfig(endpoint: string): string {
-  return buildMcpConfig(endpoint, SAFE_MCP_TOKEN_PLACEHOLDER);
+export function buildSafeMcpConfig(endpoint: string, brandSlug?: string): string {
+  return buildMcpConfig(endpoint, SAFE_MCP_TOKEN_PLACEHOLDER, clientServerName(brandSlug));
 }
 
 /**

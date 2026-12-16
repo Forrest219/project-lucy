@@ -575,7 +575,7 @@ export function McpPlayground() {
           <div className="pl-panel max-w-md">
             <h3 className="pl-panel-title">确认检查接入</h3>
             <p className="pl-notice mt-2">
-              将向本机 Lucy <span className="notranslate" translate="no">MCP</span> 发送一次工具列表请求，并写入访问日志。
+              将向本机 <span className="notranslate" translate="no">MCP</span> 发送一次工具列表请求，并写入访问日志。
               <span className="notranslate" translate="no">Token</span> 只留在本次会话。
             </p>
             <div className="mt-4 flex gap-2 justify-end">

@@ -344,6 +344,7 @@ export type HelpTocItem = {
 export type HelpHandbook = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: typeof HANDBOOK_REL_PATH;
   updatedAt: string;
   etag: string;

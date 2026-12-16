@@ -464,7 +464,7 @@ describe("Help handbook", () => {
       }
     });
     expect(response.body.data.markdown).toContain("## 1. 系统概述与架构拓扑");
-    expect(response.body.data.etag).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(response.body.data.etag).toMatch(/^sha256:[a-f0-9]{64}(?::branding:[^:]+(?::.*)?)?$/);
     expect(response.body.data.updatedAt).toMatch(/T/);
     expect(response.body.data.toc).toEqual(
       expect.arrayContaining([

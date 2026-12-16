@@ -9,10 +9,14 @@ import { BrandingSettings } from "../pages/admin/BrandingSettings";
 import type { BrandingInfo } from "../lib/branding";
 
 const baseBranding: BrandingInfo = {
+  productName: "Lucy",
   productTitle: "Lucy WebUI",
   tagline: "可信 Agent 数据层",
+  brandSlug: "lucy",
+  productNameOverride: "",
   productTitleOverride: "",
   taglineOverride: "",
+  brandSlugOverride: "",
   hasCustomLogo: false,
   logoUrl: null,
   logoContentType: null,
@@ -20,8 +24,10 @@ const baseBranding: BrandingInfo = {
   logoHeight: null,
   updatedAt: null,
   defaults: {
+    productName: "Lucy",
     productTitle: "Lucy WebUI",
-    tagline: "可信 Agent 数据层"
+    tagline: "可信 Agent 数据层",
+    brandSlug: "lucy"
   }
 };
 
@@ -35,13 +41,22 @@ function renderPage(initial: BrandingInfo = baseBranding) {
       return new Response(JSON.stringify({ ok: true, data: initial }), { status: 200 });
     }
     if (url.includes("/api/branding") && init?.method === "PUT" && !url.includes("/logo")) {
-      const body = JSON.parse(String(init.body ?? "{}")) as { productTitle?: string; tagline?: string };
+      const body = JSON.parse(String(init.body ?? "{}")) as {
+        productName?: string;
+        productTitle?: string;
+        tagline?: string;
+        brandSlug?: string;
+      };
       const next: BrandingInfo = {
         ...initial,
-        productTitle: body.productTitle?.trim() || initial.defaults.productTitle,
+        productName: body.productName?.trim() || initial.defaults.productName,
+        productTitle: body.productTitle?.trim() || (body.productName?.trim() ? `${body.productName.trim()} WebUI` : initial.defaults.productTitle),
         tagline: body.tagline?.trim() || initial.defaults.tagline,
+        brandSlug: body.brandSlug?.trim() || initial.defaults.brandSlug,
+        productNameOverride: body.productName?.trim() ?? "",
         productTitleOverride: body.productTitle?.trim() ?? "",
-        taglineOverride: body.tagline?.trim() ?? ""
+        taglineOverride: body.tagline?.trim() ?? "",
+        brandSlugOverride: body.brandSlug?.trim() ?? ""
       };
       return new Response(JSON.stringify({ ok: true, data: next }), { status: 200 });
     }
@@ -84,13 +99,17 @@ describe("BrandingSettings", () => {
     );
     expect(screen.getByRole("button", { name: "上传 Logo" }).className).toMatch(/pl-btn--primary/);
     expect(screen.getByRole("button", { name: "恢复默认 Logo" }).className).toMatch(/pl-btn--secondary/);
+    expect(screen.getByTestId("branding-product-name-help")).toHaveTextContent(
+      "默认值：Lucy"
+    );
     expect(screen.getByTestId("branding-product-title-help")).toHaveTextContent(
       "默认值：Lucy WebUI"
     );
+    expect(screen.getByTestId("branding-slug-help")).toHaveTextContent("lucy-data-agent");
     expect(screen.getByTestId("branding-tagline-help")).toHaveTextContent(
       "默认值：可信 Agent 数据层"
     );
-    const saveButton = screen.getByRole("button", { name: "保存更改" });
+    const saveButton = screen.getByRole("button", { name: "保存品牌文案" });
     expect(saveButton.className).toMatch(/pl-btn--primary/);
     expect(saveButton).toBeDisabled();
     expect(saveButton).toHaveAccessibleDescription("当前没有待保存的更改");
@@ -106,7 +125,7 @@ describe("BrandingSettings", () => {
     renderPage();
     await screen.findByText("当前使用默认字母标识");
     const title = await screen.findByTestId("branding-product-title");
-    const saveButton = screen.getByRole("button", { name: "保存更改" });
+    const saveButton = screen.getByRole("button", { name: "保存品牌文案" });
 
     expect(title).toHaveValue("");
     expect(saveButton).toBeDisabled();
@@ -137,7 +156,7 @@ describe("BrandingSettings", () => {
     await screen.findByText("当前使用默认字母标识");
     const title = await screen.findByTestId("branding-product-title");
     fireEvent.change(title, { target: { value: "Acme Data" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存更改" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存品牌文案" }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         "/api/branding",

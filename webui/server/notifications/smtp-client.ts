@@ -43,6 +43,11 @@ export const SMTP_GREETING_TIMEOUT_MS = 10_000;
 export const SMTP_SOCKET_TIMEOUT_MS = 20_000;
 export const SMTP_SEND_TIMEOUT_MS = 20_000;
 
+function mailboxOf(from: string): string {
+  const match = from.match(/<([^>]+)>/);
+  return (match?.[1] ?? from).trim();
+}
+
 export type SmtpMessage = {
   /** The envelope sender; also the visible `To` (Spec §4.3). */
   from: string;
@@ -223,7 +228,7 @@ export async function sendSmtpMessage(
       // from address) would become an envelope recipient — Lucy would mail
       // itself on every notification. The visible `To` header is what keeps the
       // recipients from seeing each other (Spec §4.3).
-      envelope: { from: message.from, to: message.bcc },
+      envelope: { from: mailboxOf(message.from), to: message.bcc },
       subject: message.subject,
       text: message.text
     });

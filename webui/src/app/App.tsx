@@ -20,7 +20,7 @@ import { AuthProvider, useAuth, useAuthOptional } from "../lib/auth";
 import { ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
-import { useBranding } from "../lib/useBranding";
+import { useBranding, useBrandingDocumentHead } from "../lib/useBranding";
 import { isPublicUiPath } from "../lib/publicAccess";
 import { HelpButton } from "../components/HelpButton";
 import { SidebarAccountMenu } from "../components/SidebarAccountMenu";
@@ -29,7 +29,7 @@ import { setDisplayWriteBeginHandler, setDisplayWriteSettledHandler } from "../l
 import { catalogReloadsQueryOptions, DISPLAY_SCOPE_QUERY_KEYS, mcpRuntimeStatusQueryOptions, projectQueryOptions, sourcesQueryOptions } from "../lib/displayQueryOptions";
 import { prefetchAdminGovernanceListQueries } from "../lib/adminGovernanceListPrefetch";
 import { isChunkLoadError, lazyRoute, type LazyRoute } from "../lib/routeChunkRecovery";
-import { findGroupIdForPathname, navGroups } from "./navigation";
+import { findGroupIdForPathname, findPageLabelForPathname, navGroups } from "./navigation";
 import { NAV_ICONS } from "./navIcons";
 
 // Spec 174 §6 — business pages and large drawers load lazily; AuthProvider, the
@@ -371,6 +371,7 @@ export function AppFrame() {
   const auth = useAuthOptional();
   useUiPageViewBeacon(location.pathname, auth?.status ?? null);
   const { data: branding } = useBranding();
+  useBrandingDocumentHead(findPageLabelForPathname(location.pathname));
   const isHelpRoute = location.pathname === "/help" || location.pathname.startsWith("/help/");
   const appShellClass = [
     "pl-app-shell",
