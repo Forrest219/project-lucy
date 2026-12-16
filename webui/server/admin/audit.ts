@@ -26,6 +26,7 @@ import { hashSessionJti } from "../security/store.js";
 import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
 import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, ensureInquiryCaptureSchema, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
+import { ensureModelUsageFactsSchema } from "../proxy/model-usage-facts.js";
 import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import {
   inquiryKindLabelZh,
@@ -639,6 +640,7 @@ export async function getAuditDb(): Promise<Database.Database> {
   ensureColumn(db, "inferred_turns", "client", "TEXT");
   ensureColumn(db, "inferred_turns", "session_id", "TEXT");
   ensureInquirySerialSchema(db);
+  ensureModelUsageFactsSchema(db);
   db.exec(`
     -- 存量库可能没有 session_id 列 —— 索引必须在 ensureColumn 之后建。
     CREATE INDEX IF NOT EXISTS idx_ct_session ON conversation_turns(session_id);
@@ -2186,7 +2188,11 @@ function attachInquiryNumbers(database: Database.Database, rows: QueryRow[]): Qu
 }
 
 export function presentCallRows(database: Database.Database, rows: QueryRow[]): QueryRow[] {
-  return attachInquiryNumbers(database, attachInferredTurnIds(database, rows));
+  return attachInquiryNumbers(database, attachInferredTurnIds(database, rows)).map((row) => {
+    if (!row || typeof row !== "object" || !("cost_capture_json" in row)) return row;
+    const { cost_capture_json: _costCaptureJson, ...rest } = row as QueryRow & { cost_capture_json?: unknown };
+    return rest as QueryRow;
+  });
 }
 
 /** Same rows as `presentCallRows`, built in slices that yield to the event loop (P1-32 / P1-33). */

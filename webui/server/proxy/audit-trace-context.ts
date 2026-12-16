@@ -8,6 +8,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerResponse } from "node:http";
 import { TraceRecorder, type SpanHandle } from "./audit-trace-span.js";
 import type { TimeoutDiagnosticsRecorder } from "./timeout-diagnostics.js";
+import { CostEndLock } from "./question-cost-clock.js";
+import type { CostEndBoundary } from "./question-cost-contract.js";
 
 const SETTLE_SAFETY_MS = 5 * 60_000;
 
@@ -23,9 +25,15 @@ export class TraceRequestContext {
   private responseSpan: SpanHandle | null = null;
   private settledResolve!: () => void;
   readonly settled: Promise<void> = new Promise<void>((resolve) => { this.settledResolve = resolve; });
+  readonly costLock: CostEndLock;
 
   constructor(readonly recorder: TraceRecorder, timeoutDiagnostics?: TimeoutDiagnosticsRecorder) {
     this.timeoutDiagnostics = timeoutDiagnostics;
+    this.costLock = new CostEndLock(recorder.originMono);
+  }
+
+  lockCostEnd(boundary: CostEndBoundary): void {
+    this.costLock.lock(this.recorder.nowMono(), boundary);
   }
 
   /** 一个请求只允许一行审计行认领 span（防止额外行复用 trace_id）。 */
@@ -63,13 +71,20 @@ export class TraceRequestContext {
       try {
         return originalEnd(...args);
       } finally {
+        this.lockCostEnd("handler_response_end_return");
         this.responseSpan?.end({ status: "ok" });
         this.settle();
       }
     };
-    res.once("close", () => this.settle());
+    res.once("close", () => {
+      this.lockCostEnd("connection_close");
+      this.settle();
+    });
     // 兜底：响应既不 end 也不 close（异常挂起）时，审计行仍须收尾，不让 pending 永久不归零。
-    this.safetyTimer = setTimeout(() => this.settle(), SETTLE_SAFETY_MS);
+    this.safetyTimer = setTimeout(() => {
+      this.lockCostEnd("safety_settle");
+      this.settle();
+    }, SETTLE_SAFETY_MS);
     this.safetyTimer.unref();
   }
 }

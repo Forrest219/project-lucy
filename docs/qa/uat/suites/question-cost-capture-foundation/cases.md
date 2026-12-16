@@ -1,6 +1,6 @@
 # REQ-0257 — QCF-v043 用例
 
-关联：[suite](suite.md) · [fixtures](fixtures.md) · [Spec SC-01–13](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v0.2-draft；原01–10及四处修正保留，追加11–13。以下全为待执行，结果 **NOT RUN**；不是已有自动化结果。`QCF-R0`为前置门，不另增产品SC。
+关联：[suite](suite.md) · [fixtures](fixtures.md) · [Spec SC-01–13](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v1.0；原01–10及四处修正保留，追加11–13。2026-12-16 跑次结果 **BLOCKED**，详见 [runs/2026-12-16-cursor-qcf-v043.md](runs/2026-12-16-cursor-qcf-v043.md)；本地单测不是本套件跑次。`QCF-R0`为前置门，不另增产品SC。
 
 ## QCF-R0 — 精确输入与隔离就绪
 

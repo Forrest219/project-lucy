@@ -13,6 +13,7 @@ import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { purgeTraceEvidence } from "../trace/evidence.js";
 import { sourceAmbiguityStateDir } from "./source-ambiguity-journey.js";
+import { COST_CAPTURE_RETENTION_MS } from "./question-cost-contract.js";
 
 export const AUDIT_RETENTION_DAYS = 365;
 export const INQUIRY_REGISTRATION_TTL_MS = 30 * 60 * 1000;
@@ -56,6 +57,7 @@ export const AUDIT_RETENTION_TABLE_MATRIX: readonly AuditRetentionTableRule[] = 
   { table: "inquiry_registration_requests", class: "inquiry", deletable: true, expiry: "registration-30min" },
   // 调用归属
   { table: "access_log", class: "call", deletable: true, expiry: "owning-inquiry-or-own-ts" },
+  { table: "model_usage_facts", class: "call", deletable: true, expiry: "confirmed-inquiry-or-capture-anchor-365d" },
   { table: "access_log_sources", class: "call", deletable: true, expiry: "owning-call" },
   { table: "access_trace_span", class: "call", deletable: true, expiry: "owning-call" },
   { table: "access_log_attribution_mutations", class: "call", deletable: true, expiry: "owning-call" },
@@ -330,6 +332,13 @@ function deleteInquiry(
     .all(...args)
     .map((row) => Number((row as { id: number }).id));
 
+  if (tableExists(database, "model_usage_facts")) {
+    const deletedFacts = database
+      .prepare(`DELETE FROM model_usage_facts WHERE association = 'confirmed' AND inquiry_key = ?`)
+      .run(key).changes;
+    bump(context, "model_usage_facts", deletedFacts);
+  }
+
   deleteCallRows(context, callIds, counts);
 
   const deleteLinks = tableExists(database, "inferred_turn_access_logs")
@@ -453,6 +462,64 @@ function phaseInquiries(
     if (rows.length < context.batchSize) break;
   }
 
+  return hasMore;
+}
+
+function phaseModelUsageFacts(
+  context: BatchContext,
+  _counts: AuditRetentionResult
+): boolean {
+  const database = context.database;
+  if (!tableExists(database, "model_usage_facts")) return false;
+  const modelCutoff = new Date(context.now.getTime() - COST_CAPTURE_RETENTION_MS).toISOString();
+  const state = readCursor(database, "model_usage_facts", modelCutoff);
+  if (state.done) return false;
+  let hasMore = false;
+  let cursor = state.cursor == null ? "" : String(state.cursor);
+  const expireBefore = Date.parse(modelCutoff);
+
+  while (true) {
+    if (shouldStop(context)) {
+      hasMore = true;
+      break;
+    }
+    const rows = database
+      .prepare(`
+        SELECT producer_key, scope_key, model_call_key
+        FROM model_usage_facts
+        WHERE retention_anchor <= ?
+          AND (producer_key || char(0) || scope_key || char(0) || model_call_key) > ?
+        ORDER BY producer_key ASC, scope_key ASC, model_call_key ASC
+        LIMIT ?
+      `)
+      .all(expireBefore, cursor, context.batchSize) as Array<{
+        producer_key: string;
+        scope_key: string;
+        model_call_key: string;
+      }>;
+    if (rows.length === 0) {
+      writeCursor(database, "model_usage_facts", modelCutoff, cursor, true);
+      break;
+    }
+    const batch = database.transaction(() => {
+      const del = database.prepare(`
+        DELETE FROM model_usage_facts
+        WHERE producer_key = ? AND scope_key = ? AND model_call_key = ?
+          AND retention_anchor <= ?
+      `);
+      let deleted = 0;
+      for (const row of rows) {
+        deleted += del.run(row.producer_key, row.scope_key, row.model_call_key, expireBefore).changes;
+      }
+      return deleted;
+    });
+    bump(context, "model_usage_facts", batch());
+    const last = rows[rows.length - 1];
+    cursor = `${last.producer_key}\0${last.scope_key}\0${last.model_call_key}`;
+    writeCursor(database, "model_usage_facts", modelCutoff, cursor, rows.length < context.batchSize);
+    markBatch(context);
+    if (rows.length < context.batchSize) break;
+  }
   return hasMore;
 }
 
@@ -997,6 +1064,7 @@ export async function runAuditRetention(
   phaseResults.push(phaseRegistrations(context, result));
   phaseResults.push(phaseInferredOrphans(context, result));
   phaseResults.push(phaseInquiries(context, result));
+  phaseResults.push(phaseModelUsageFacts(context, result));
   phaseResults.push(phaseUnlinkedCalls(context, result));
   phaseResults.push(phasePermissionSnapshots(context, result));
   phaseResults.push(phaseSecurityProjections(context, result));

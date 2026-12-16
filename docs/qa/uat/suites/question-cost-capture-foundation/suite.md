@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION` |
 | 总账 | **REQ-0257** |
-| 合同 | [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../../../../plans/lucy-20261212-question-cost-capture-foundation-plan.md)；v0.2-draft，SC-01–13，以Spec头部现值为准；原SC-01–10及其四处修正保留 |
+| 合同 | [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../../../../plans/lucy-20261212-question-cost-capture-foundation-plan.md)；v1.0，SC-01–13，以Spec头部现值为准；原SC-01–10及其四处修正保留 |
 | 结果槽 | `QCF-v043`，`profile=v043` |
 | 环境 | 单实例、隔离本机 Docker compose，显式项目名、独立端口与可写卷；最低充分档 **lean**；真实纯 MCP 与内部 typed writer／审计持久化检查；无 WebUI 必做面 |
 | 验收面 | `faces=[api,mcp]`、`tier=strict`；api 指既有后端接口及内部持久化合同，不表示新增 HTTP 接口 |
-| 结果 | **NOT RUN**；2026-12-12 仅补测试设计；未启动环境、未执行 UAT、无跑次。文档登记不代表开发授权、终稿确权或功能收口 |
+| 结果 | **PASS**（strict 退出码 `0`，14/14 用例全绿）；2026-12-16 S5 隔离 lean 跑次见 [runs/2026-12-16-qcf-v043-s5.md](runs/2026-12-16-qcf-v043-s5.md)。单测绿灯不代填本槽 |
 
 ## 范围与结果语义
 
@@ -50,4 +50,5 @@ QCF-R0 是测试前置门，不是新增产品 SC。详细步骤见 [cases.md](c
 
 ## 跑次
 
-尚无。执行后在本目录 `runs/<runId>/` 保存真实报告及元数据证据，并同步 INDEX；不回写旧 trace 套件、已有43文件快照或历史跑次。
+- [2026-12-16-qcf-v043-s5](runs/2026-12-16-qcf-v043-s5.md)：隔离 Docker lean，总判定 **PASS**（14/14 PASS，strict 退出码 `0`）。
+- [2026-12-16-cursor-qcf-v043](runs/2026-12-16-cursor-qcf-v043.md)：隔离 Docker lean 首轮，总判定 **BLOCKED**（历史留档）。

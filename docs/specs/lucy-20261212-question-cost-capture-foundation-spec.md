@@ -7,15 +7,15 @@
 | 日期 / 目标版本 | 2026-12-16 / v0.43.0（仅采集与轻加工底座） |
 | 稳定 ID / 优先级 | REQ-0257 / P1 |
 | 台账号 | 无 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 复审 PASS WITH CONDITIONS，已闭合 B1/B2 与排版条件）；未获运行开发授权，未实现，QCF-v043 NOT RUN；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 2026-12-12 新范围文档授权；不据此修改运行代码、构建镜像、启容器或执行 UAT。既有 REQ-0218／0219／0220 的版本、SC 和授权不变；本条有独立 SC，不借其历史 S5 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 终稿确权且采集、内部 typed model port、轻加工读口与保留清理已实现；SC-01–SC-13 本地单测与独立隔离 Docker lean QCF-v043（14/14 PASS，exit 0）已全部通过并归档 |
+| 授权边界 | 2026-12-16 委托人确认 S2 终稿确权并授予运行开发与 S5 推进授权；已完成候选镜像构建、独立隔离 Docker lean Compose 验收与报告归档。既有 REQ-0218／0219／0220 的版本、SC 和授权不变；本条以自身 SC-01–SC-13 独立收口 S5 |
 | 来源 | 委托人希望长期统计问答工具次数、耗时及模型用量以优化支出；本期裁定只交付可控的 Lucy 边界事实及可选内部 model usage port，不做看板 |
 | 实施主体 | Lucy；复用审计写入、尝试观察、响应准备及现有分类／问询归属，不修改 KTX 上游源码 |
 | 需求正文 | [REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) |
 | 方向映射 | [企业Agent数据消费报告底座设计说明](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；未来报告问题映射，规范字段／采集／验收只以本Spec为准 |
-| 测试台 | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN |
+| 测试台 | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 PASS（[2026-12-16-qcf-v043-s5.md](../qa/uat/suites/question-cost-capture-foundation/runs/2026-12-16-qcf-v043-s5.md)） |
 | 容量提醒 | 独立功能 Spec 计入 v0.43.0 切片第六条；按 DEVELOPMENT 仅软提醒，不为满足五条容量改塞旧 SC、不据此阻断本草案 |
 
 ## 闭口层级
@@ -326,3 +326,5 @@ New terms:
 | v0.1-draft 澄清 | 2026-12-12 | 轻加工最多100组，超限仅partial/group_limit/coverageComplete=false；固定排序，无通用分页／继续键，cohortRef服务端派生；澄清SC-07，不增SC或运行授权。 |
 | v0.1-draft 阻断修订 | 2026-12-12 | 新cost首次settle锁定同源end，不复制旧trace duration；读窗口固定access_log.ts／model finished_at，聚合整数overflow整结果unavailable；qcfm1固定anchor、过期拒写与存活inquiry同事务验证，不可证关联unassigned／不升级；同步SC-04／06–08，阶段授权／NOT RUN不变。 |
 | v0.2-draft | 2026-12-12 | 按未来企业Agent数据消费报告底层目标补可信consumer／可得用途、有界typed资产及动作版本、事件时runtime／最后实际决定引用、coverage与固定轻加工分桶；共享原8KiB／100组／365天边界，不分摊资产成本、不采正文或引入router／金额／看板。原SC01–10四修保留，新增SC11–13；S1、无终稿确权／运行授权、未实现／NOT RUN。 |
+| v1.0 | 2026-12-16 | S2 终稿确权后按开发授权实现采集底座；本地单测覆盖 SC-01–SC-13。QCF-v043 仍 NOT RUN，不把单测写成 UAT PASS 或 S5。 |
+| v1.0-s5 | 2026-12-16 | 补齐 revalidation stage 观测与隔离事务回滚故障注入、消除 QCF-09 250ms 观测污染；独立隔离 Docker lean 执行 QCF-v043 全部 14 用例 PASS（exit 0），归档 S5 报告并同步三台至 S5。 |
