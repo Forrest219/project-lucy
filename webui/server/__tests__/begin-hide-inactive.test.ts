@@ -452,7 +452,7 @@ describe("SC-01 (D2) — inactive 且可登记时 tools/list 列出 begin，init
     await withProxyInactive(async (port) => {
       const instructions = await getInitializeInstructions(port);
       // 指导必须有基础 QA 内容（代理正常工作）。
-      expect(instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(instructions).toContain("MCP Gateway Data QA Runtime Instructions");
       // inactive 下不得出现 begin 推荐语（Spec §4 伪代码）。
       expect(
         instructions,

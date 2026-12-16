@@ -110,6 +110,11 @@ jobs:
       - run: npm run lint:handbook-coverage
       - run: npm run lint:handbook-tool-surface
       - run: npm run lint:handbook-anchors
+      - name: Codename freeze gate
+        env:
+          LUCY_CODENAME_FREEZE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: npm run lint:codename-freeze
+      - run: npm run lint:codename-freeze:test
       - run: npm run smoke:p0:delivery-isolation
       - name: Materialize private access.yaml stub for lint
         run: |

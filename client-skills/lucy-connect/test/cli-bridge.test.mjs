@@ -49,7 +49,7 @@ async function fixture(t) {
       },
     },
   };
-  return { temporary, source, state, skill, credential, context, entries, registrations, output: () => ordinaryOutput };
+  return { temporary, source, state, skill, credential, context, entries, registrations, release, output: () => ordinaryOutput };
 }
 
 async function companyService(t) {
@@ -183,7 +183,7 @@ for (const client of ['codex', 'claude-code']) {
   test(`${client}: install, remove only Skill, then cold-start the retained registered bridge and query with provenance`, { timeout: 12_000 }, async (t) => {
     const f = await fixture(t);
     const service = await companyService(t);
-    await main(['install', '--client', client, '--profile', 'company', '--endpoint', service.endpoint, '--token-file', f.credential, '--skill-dir', f.skill, '--state-dir', f.state], f.context);
+    await main(['install', '--client', client, '--profile', 'company', '--endpoint', service.endpoint, '--token-file', f.credential, '--skill-dir', f.skill, '--state-dir', f.state, '--manifest-sha256', f.release.manifestSha256], f.context);
     const profile = await loadProfile(f.state, 'company');
     assert.equal(profile.state, 'reload_pending');
     assert.equal(f.output().includes('query_verified'), false);

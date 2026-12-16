@@ -1851,7 +1851,7 @@ function lucyCatalogTool() {
 function lucyReadSourceTool() {
   return {
     name: "lucy_read_source",
-    description: "Read one authorized semantic source through Lucy. This is the stable Lucy wrapper for sl_read_source and is filtered by role/source policy.",
+    description: "Read one authorized semantic source through the MCP gateway. This is the stable server wrapper for sl_read_source and is filtered by role/source policy.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1930,7 +1930,7 @@ function semanticQueryInputProperties(maxLimit: number) {
 function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
-    description: "Run an authorized semantic query through Lucy guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1943,7 +1943,7 @@ function lucyQueryTool(maxLimit: number) {
 function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
-    description: "Diagnostic tool: explain how Lucy would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1973,7 +1973,7 @@ function lucyBeginQuestionTool() {
   return {
     name: "lucy_begin_question",
     description:
-      `Recommended at the start of each new user business question. Prefer the user's original wording in \`question\`; always provide \`intentSummary\`. When multiple visible sources may match the same business term, Lucy allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than ${SOURCE_COUNT_CAP} sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using \`source.measure\` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.`,
+      `Recommended at the start of each new user business question. Prefer the user's original wording in \`question\`; always provide \`intentSummary\`. When multiple visible sources may match the same business term, the server allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than ${SOURCE_COUNT_CAP} sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using \`source.measure\` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -2060,7 +2060,7 @@ function wikiReadTool() {
 function lucySkillSearchTool() {
   return {
     name: "lucy_skill_search",
-    description: "Search available governed Lucy domain skills and SOPs by keyword or business intent.",
+    description: "Search available governed domain skills and SOPs by keyword or business intent.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2076,7 +2076,7 @@ function lucySkillSearchTool() {
 function lucySkillReadTool() {
   return {
     name: "lucy_skill_read",
-    description: "Read the full execution SOP and guidelines of a governed Lucy domain skill.",
+    description: "Read the full execution SOP and guidelines of a governed domain skill.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2768,7 +2768,7 @@ const LUCY_QUERY_MEASURES_HINT =
   "lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection>\",\"measures\":[\"<source>.<measure>\"],\"dimensions\":[{\"field\":\"<source>.<dimension>\"}]}";
 
 const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
-  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). Lucy expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
+  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). The server expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
 
 const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
   "True detail retrieval requires a governed source grain (overlay grain or manifest primary-key grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
@@ -3361,7 +3361,7 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
       mode: "metadata_only",
       semanticLayerUpdatedAt: semanticLayerUpdatedAt ?? null,
       physicalDataUpdatedAt: null,
-      note: "Physical data freshness is not available from the current source contract; Lucy reports this explicitly instead of inventing a timestamp."
+      note: "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
     }
   };
 }
@@ -3675,7 +3675,7 @@ export function staticCoreRuleLines(options: {
   const { catalogTool, questionReportingLines, budgetExhaustedLine } = options;
   return [
     ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
-    "- Use the Lucy MCP Proxy tool surface only; do not invent data when a data tool fails.",
+    "- Use the MCP gateway tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
@@ -3705,11 +3705,11 @@ export function staticCoreRuleLines(options: {
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
-    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
-    "- Some clients may serialize the whole `filters` value as JSON text; Lucy strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
+    "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
     "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
   ];
 }
@@ -3739,7 +3739,7 @@ export function buildBasicInstructions(): string {
   const cached = prebuiltBasicInstructions.get(enabled);
   if (cached) return cached;
   const text = [
-    "# Lucy Data QA Runtime Instructions",
+    "# MCP Gateway Data QA Runtime Instructions",
     "",
     ...staticCoreRuleLines({
       catalogTool: "the catalog tool listed in `tools/list` (`lucy_catalog` where visible)",
@@ -4010,7 +4010,7 @@ async function buildRoleAwareInstructionsUntimed(
         ]
       : [];
     return [
-      "# Lucy Data QA Runtime Instructions",
+      "# MCP Gateway Data QA Runtime Instructions",
       "",
       ...staticCoreRuleLines({
         catalogTool,
@@ -4036,6 +4036,27 @@ async function buildRoleAwareInstructionsUntimed(
     if (work?.signal.aborted) throw err;
     return fallback();
   }
+}
+
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g;
+
+/** REQ-0260 SC-04: instructions may name only tools present in this session's tools/list. */
+export function filterInstructionToolReferences(text: string, visibleTools: ReadonlySet<string>): string {
+  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => (visibleTools.has(name) ? name : "a tool listed in tools/list"));
+}
+
+export async function sessionListedToolNames(identity: Identity, sessionId?: string | null): Promise<Set<string>> {
+  const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
+  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
+  if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
+  return visibleTools;
+}
+
+async function instructionsForSession(identity: Identity, sessionId: string | null | undefined, text: string | undefined): Promise<string | undefined> {
+  if (!text) return text;
+  return filterInstructionToolReferences(text, await sessionListedToolNames(identity, sessionId));
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -7142,7 +7163,7 @@ function localInitializePayload(requestId: string | number, instructions: string
         name: "lucy-mcp-proxy",
         version: "local-fallback"
       },
-      instructions: instructions ?? "Lucy MCP Proxy is available, but role-aware instructions could not be loaded."
+      instructions: instructions ?? "MCP gateway is available, but role-aware instructions could not be loaded."
     }
   };
 }
@@ -12210,7 +12231,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        instructions = decision.text;
+        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text);
       }
       currentTrace()?.mark("local_handler", { status: "ok", attrs: { handler: "initialize_fallback" } });
       const payload = localInitializePayload(requestId, instructions);
@@ -12451,7 +12472,13 @@ async function buildDenialRepairPayload(
       });
       return;
     }
-    const initResult = await writeInitializeResponse(upstream, upstreamBody, res, requestId, decision.text);
+    const initResult = await writeInitializeResponse(
+      upstream,
+      upstreamBody,
+      res,
+      requestId,
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text)) ?? decision.text
+    );
     recordRequestAudit({
       ts: new Date().toISOString(),
       userId: identity.userId,

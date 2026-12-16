@@ -944,6 +944,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/lint-codename-freeze.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory and reads the local git object store",
+      "command": "node --test scripts/gates/lint-codename-freeze.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/handbook-anchor-gate.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

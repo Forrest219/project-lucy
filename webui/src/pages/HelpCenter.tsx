@@ -535,9 +535,9 @@ export function HelpCenter() {
     return (
       <div className="pl-help-page">
         <PageHeader
-          title="系统手册"
+          title={handbook.title}
           breadcrumbs={["系统帮助"]}
-          description={handbook.title}
+          description="系统使用、治理与 MCP 接入文档"
           badges={
             <>
               <span>无需登录即可查看</span>
@@ -679,9 +679,9 @@ export function HelpCenter() {
   return (
     <div className="pl-help-page">
       <PageHeader
-        title="系统手册"
+        title={nav.title}
         breadcrumbs={page ? ["系统帮助", page.groupTitle] : ["系统帮助"]}
-        description={nav.title}
+        description="系统使用、治理与 MCP 接入文档"
         badges={
           <>
             <span>无需登录即可查看</span>

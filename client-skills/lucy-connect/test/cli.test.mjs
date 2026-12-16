@@ -17,7 +17,7 @@ async function fixture(t) {
   const temporary = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'lucy-connect-cli-')));
   t.after(() => fs.rm(temporary, { recursive: true, force: true }));
   const sourceDir = path.join(temporary, 'package');
-  await buildPackage({ sourceDir: SOURCE, outDir: sourceDir });
+  const built = await buildPackage({ sourceDir: SOURCE, outDir: sourceDir });
   const root = path.join(temporary, 'private');
   const skill = path.join(temporary, 'skills/lucy-connect');
   const credential = path.join(temporary, '个人 token.txt');
@@ -41,9 +41,17 @@ async function fixture(t) {
   };
   let stdout = '';
   const context = { credentialStoreMode: 'private-file', sourceDir, native, output: { write: text => { stdout += text; } }, error: { write() {} } };
-  const run = args => main([...args, '--state-dir', root], context);
+  const digestOf = async () => {
+    const { verifyPackage } = await import('../scripts/package.mjs');
+    return (await verifyPackage({ dir: context.sourceDir || sourceDir })).manifestSha256;
+  };
+  const run = async args => {
+    const next = [...args];
+    if (next[0] === 'install' && !next.includes('--manifest-sha256')) next.push('--manifest-sha256', await digestOf());
+    return main([...next, '--state-dir', root], context);
+  };
   const install = extra => run(['install', '--client', 'codex', '--profile', 'personal', '--endpoint', 'http://127.0.0.1:7879/mcp', '--token-file', credential, '--skill-dir', skill, ...(extra || [])]);
-  return { temporary, sourceDir, root, skill, credential, entries, calls, context, run, install, output: () => stdout };
+  return { temporary, sourceDir, root, skill, credential, entries, calls, context, run, install, digestOf, built, output: () => stdout };
 }
 
 test('install registers an independent credential-free runtime and reports only pending host state', async t => {
@@ -333,4 +341,67 @@ test('self-invoked uninstall compares the recorded ownership digest, not the cur
   await assert.rejects(f.run(['uninstall', '--profile', 'personal']), { code: 'PACKAGE_TRUST_DIGEST_MISMATCH' });
   assert.ok(f.entries.has('lucy-personal'));
   assert.equal(JSON.parse(await fs.readFile(path.join(f.skill, 'release.json'), 'utf8')).version, repackedVersion);
+});
+
+test('SC-21 installs into a neutral directory with packageKind and external digest, custom server name, and refuses foreign dirs', async t => {
+  const f = await fixture(t);
+  const digest = await f.digestOf();
+  await assert.rejects(
+    main(['install', '--client', 'codex', '--profile', 'personal', '--endpoint', 'http://127.0.0.1:7879/mcp', '--token-file', f.credential, '--skill-dir', f.skill, '--state-dir', f.root], f.context),
+    { code: 'PACKAGE_TRUST_DIGEST_REQUIRED' }
+  );
+  await assert.rejects(
+    main(['install', '--client', 'codex', '--profile', 'personal', '--endpoint', 'http://127.0.0.1:7879/mcp', '--token-file', f.credential, '--skill-dir', f.skill, '--state-dir', f.root, '--manifest-sha256', '0'.repeat(64)], f.context),
+    { code: 'PACKAGE_TRUST_DIGEST_MISMATCH' }
+  );
+
+  const foreign = path.join(f.temporary, 'skills', 'customer-connect');
+  await fs.mkdir(foreign, { recursive: true });
+  await fs.writeFile(path.join(foreign, 'keep.txt'), 'sentinel');
+  const installAt = dir => f.run(['install', '--client', 'codex', '--profile', 'personal', '--endpoint', 'http://127.0.0.1:7879/mcp', '--token-file', f.credential, '--skill-dir', dir, '--server-name', 'customer-gateway']);
+  await assert.rejects(installAt(foreign), { code: 'SKILL_CONFLICT' });
+  assert.equal(await fs.readFile(path.join(foreign, 'keep.txt'), 'utf8'), 'sentinel');
+  assert.equal(f.entries.size, 0);
+
+  const neutral = path.join(f.temporary, 'skills', 'customer-connect-owned');
+  await installAt(neutral);
+  const profile = await loadProfile(f.root, 'personal');
+  assert.equal(profile.serverName, 'customer-gateway');
+  assert.ok(f.entries.has('customer-gateway'));
+  assert.equal(JSON.parse(await fs.readFile(path.join(neutral, 'release.json'), 'utf8')).packageKind, 'mcp-client-connect-skill');
+  await f.run(['install', '--client', 'codex', '--profile', 'personal', '--endpoint', 'http://127.0.0.1:7879/mcp', '--token-file', f.credential, '--skill-dir', neutral]);
+  assert.equal((await loadProfile(f.root, 'personal')).serverName, 'customer-gateway');
+  assert.ok(f.entries.has('customer-gateway'));
+  await assert.rejects(
+    f.run(['install', '--client', 'codex', '--profile', 'personal', '--endpoint', 'http://127.0.0.1:7879/mcp', '--token-file', f.credential, '--skill-dir', neutral, '--server-name', 'other-gateway']),
+    { code: 'PROFILE_CONFLICT' }
+  );
+  assert.equal((await loadProfile(f.root, 'personal')).serverName, 'customer-gateway');
+  assert.equal(f.entries.has('other-gateway'), false);
+  await installAt(neutral);
+  let doctorExit;
+  f.context.setExitCode = code => { doctorExit = code; };
+  f.context.transportFactory = () => ({
+    async send(message) {
+      if (message.method === 'initialize') return [{ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'test', version: '1' } } }];
+      if (message.method === 'notifications/initialized') return [];
+      if (message.method === 'tools/list') return [{ jsonrpc: '2.0', id: 2, result: { tools: [{ name: 'lucy_query', inputSchema: { type: 'object' } }] } }];
+      throw new Error(`unexpected method ${message.method}`);
+    },
+    async close() {}
+  });
+  await f.run(['doctor', '--profile', 'personal']);
+  assert.equal(doctorExit, undefined);
+  assert.match(f.output(), /DIAG_REACHABLE/);
+  await f.run(['uninstall', '--profile', 'personal']);
+  await assert.rejects(fs.stat(neutral), { code: 'ENOENT' });
+  await f.run(['uninstall', '--profile', 'personal', '--remove-connection']);
+  assert.equal(f.entries.has('customer-gateway'), false);
+
+  const original = await fixture(t);
+  await original.install();
+  assert.equal((await loadProfile(original.root, 'personal')).serverName, 'lucy-personal');
+  await original.install();
+  assert.equal((await loadProfile(original.root, 'personal')).serverName, 'lucy-personal');
+  assert.ok(original.entries.has('lucy-personal'));
 });
