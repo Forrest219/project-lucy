@@ -1,6 +1,6 @@
 # UAT-SUITE-CODENAME-STOP-BLEEDING — 帮助中心、MCP 指令与接入包去代号
 
-REQ-0260 · v0.43.0 · [Spec](../../../../specs/lucy-20261212-codename-stop-bleeding-spec.md) · [Plan](../../../../plans/lucy-20261212-codename-stop-bleeding-plan.md) · **NOT RUN**（S4.1，测试台待测）
+REQ-0260 · v0.43.0 · [Spec](../../../../specs/lucy-20261212-codename-stop-bleeding-spec.md) · [Plan](../../../../plans/lucy-20261212-codename-stop-bleeding-plan.md) · **PASS**（S5，[Build 2](runs/2026-12-16-req0260-docker-uat-build2/report.md) · [首轮底账](runs/2026-12-16-req0260-docker-uat/report.md)）
 
 ## 执行顺序
 

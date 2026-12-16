@@ -9,11 +9,11 @@
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与未公开接口抢救；遵循术语标准 §2.7 可见性定级原则。P0 指显性可见性定级，列车容量归属 `v0.43.0`「同列车非核心」，不占核心止血槽位） |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS）；开发授权已获得。代码与本地工程检查已交付，测试台待测。UAT NOT RUN |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-16 委托人授权收口；UAT Build 2 PASS，SC-01–SC-08 全绿，`mip exempt`）；≠ 可上线；≠ 发布取证 |
 | 台账号 | 无 |
-| 授权边界 | 开发授权已获得。允许改运行代码。正式 UAT 未执行，不宣称 S5。 |
-| 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · NOT RUN |
+| 授权边界 | 功能合同已收口（S5）；本条收口不表示可上线。 |
+| 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · PASS（[Build 2](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/report.md) · [首轮底账](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat/report.md)） |
 | 需求正文 | [REQ-0260](../backlog/entries/REQ-0260-codename-leak-quick-stop-bleeding.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-codename-stop-bleeding-plan.md) |
 | 关联套件 | [REQ-0242 指标只读 MCP 发现](lucy-20261211-metric-binding-mcp-spec.md) · [REQ-0254 接入 Skill](lucy-20261212-lucy-connect-skill-onboarding-spec.md) · [v0.43 品牌配置补全](lucy-20261212-configurable-system-branding-v2-spec.md) · [v0.45 非 MCP 契约去代号](lucy-20261212-system-contracts-decodenaming-spec.md) |
@@ -229,6 +229,7 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0-s5 | 2026-12-16 | 正式 Docker UAT 首轮（`d509b3d1`）暴露 `OBS-01`（`chmod 000` 公开 `/api/branding` 陈旧缓存），修复（`135ce323`）后 Build 2 局部复验 B02+B05 307/307 PASS、C04 回归 22/22 PASS、清理通过；叠加首轮 A01/A03/A08/C06/D07 全绿，SC-01–SC-08 全部通过（`mip exempt`）。委托人授权收口至 S5（≠ 可上线） |
 | v1.0 | 2026-12-16 | 按已确权 v1.0 合同实施冻名门禁、Help 6 态标题、MCP 指引与工具描述中性化、指标别名与接入包解耦定向回归；本地工程检查通过。正式 UAT NOT RUN，阶段记 S4.1 |
 | v0.4-draft | 2026-12-16 | 按 Codex CLI 终审意见修订 B1（与 `REQ-0261` §2.1.1 统一 6 态受控品牌读取表，`missing`/`valid_empty` 消费默认占位 `Lucy WebUI`，仅 `corrupted`/`unreadable` 回退中性标题且不沿用旧缓存）、B3（补齐目标分支基线对比、`tools/list` 能力矩阵子集/并集语义、门禁自身精确防自触发路径及协议顶层键边界）、B5（拆清 `lucy-connect` CLI 与 `REQ-0261` WebUI 配置片段两个独立生成器，删除错链）、并收紧 P3 画像与 SC-04 受限角色矩阵；仅文档修订，维持 S1，未改运行代码 |
 | v0.3-draft | 2026-12-14 | 更新 0.43 依赖与品牌回退判据，登记 lean 四组用例、证据复用和性能触发条件。仅文档修订。 |
