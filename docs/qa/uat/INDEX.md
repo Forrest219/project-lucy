@@ -204,7 +204,7 @@
 
 | Suite | 总账 ID | 用例 | 环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [默认组及 PERF](suites/context-content/cases.md#默认使用业务上下文) | Docker lean＋单原生 MCP 宿主 | [2026-12-13 Kimi 三轮](suites/context-content/runs/2026-12-13-kimi-s3-uat.md) · [此前双宿主](suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md) | **FAIL**（末轮 02E／05／06 失败）。验收修订后未复跑。 |
+| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [默认组及 PERF](suites/context-content/cases.md#默认使用业务上下文) | Docker lean＋单原生 MCP 宿主 | [2026-12-13 Kimi 三轮](suites/context-content/runs/2026-12-13-kimi-s3-uat.md) · [此前双宿主](suites/context-content/runs/2026-12-13-kscc-ctx-default-uat.md)（镜像 `uat-098-fix`＝`70f2303a`，`gitSha=dfc13243`、`gitDirty=false`） | **FAIL**（末轮 02E／05／06 失败）。验收修订后未复跑；S5 依赖 REQ-030-113／REQ-030-114 收口。 |
 
 ## 一键入口（本机）
 

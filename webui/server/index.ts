@@ -204,6 +204,7 @@ import { registerRowPolicyRoutes, type RowPolicyAuthorityLookup } from "./admin/
 import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wizard.js";
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
+import { registerSemanticTaskRoutes } from "./admin/semantic-tasks.js";
 // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（P1-2）。
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
@@ -4539,6 +4540,8 @@ export function buildServer(options: {
   registerRowPolicySetupWizardRoutes(app, options.rowPolicyPreviewAuthority);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app, { walTemplateStore: options.splitWalWrite?.templates });
+  // REQ-030-114 — 任务绑定治理入口（Lane B 地基）。
+  registerSemanticTaskRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
   const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
   const governanceSnapshotSource = readGovernanceAuthority && (async () => {

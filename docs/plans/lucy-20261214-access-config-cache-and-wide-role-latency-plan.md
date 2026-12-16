@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Plan / v0.6.1 |
+| 文档类型 / 版本 | 功能 Plan / v0.6.2 |
 | 日期 | 2026-12-14 |
 | 稳定 ID | REQ-0266 |
 | 目标版本 | v0.45.0 |
 | 排期 | P1 · [0.45 架构余量](../releases/v0.45.0-scope.md) · 与 REQ-0143、REQ-0171 Wave 4a 统一排期 |
 | 架构对齐 | 治理面 §2.4 · 治理面 §5.1 · 治理面 §7.1 |
-| 状态 | S2｜已登记 0.45 联合排期，未重建、未复跑，专项未收口 |
-| 授权边界 | 本轮仅文档评审与验收设计，无镜像、运行代码或测试执行变更 |
+| 状态 | S3｜v0.6.2（2026-12-14 开发授权已获得）。0.45 联合排期与推进编排就绪，按[多 Agent 并行推进计划](lucy-20261214-req0266-s5-multi-agent-parallel-plan.md) Wave 0 起跑。专项未收口 |
+| 授权边界 | 委托人 2026-12-14 明示「授权开发与跑次」。开发授权与正式 UAT 跑次已获得；镜像重建预算 3 次（G-BUILD 台账）。不改 576／640 阈值、不双写者、不手工清锁 |
 | 验收 | AC-A1–A3、AC-B1–B4、AC-C1–C4 挂靠 AWL 分项判定 |
 | 关联 | [Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md) · [历史推进计划](lucy-20261213-s5-release-train-plan.md) |
 
