@@ -44,6 +44,8 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `python3 scripts/uat/core-availability-1883-soak.test.py` | local（验证工具回归） | 固定到达、有界并发、计数守恒、截止／真实本地进程回收、迟到探针全量分母、审计有效关联校验等工具反例；离线测试不代替Docker校准或产品UAT。 |
 | `python3 scripts/uat/readyz-diagnostic-repro.py --baseline-image IMG --candidate-image IMG --out DIR [--seconds 120] [--verify-repair 或 --assess-only [--no-fault]]` | uat（本机隔离Docker；需具名执行授权，不进PR CI） | 默认复现旧版真实FIFO等待；`--verify-repair`验证5秒实际进程回收、120秒探针与两轮仅恢复路径的自动fresh；`--assess-only`验证真实导出／MySQL在途查询TERM／原卷恢复，`--no-fault`为诊断正常对照。仅局部，不覆盖完整F61/F62/F63。runner不在执行时改产品源码，原Spec承接授权修复；不改客户环境，不签发布结论。 |
 | Docker 内 `/app/webui/node_modules/.bin/tsx /app/webui/scripts/row-policy-automatic-enforcement.mts unset`（另跑 `false`／`true`） | runtime + platform（P1-72） | 隔离候选源码与临时项目，真实 bundled KTX／demo MySQL，独立 SQL 对照行域及金额；13 项含默认成交／个人约束／伪造过滤／未包装拒绝／内部入口／explain。要求 demo-db 网络与 `/evidence` 可写挂载；不操作客户数据、不自动接入 CI。 |
+| `node scripts/gates/ci-scope.mjs` / `--verify` | daily | 生成变更分级与检查清单，聚合前核对选择回执 |
+| `node scripts/gates/vitest-shard-plan.mjs --check --shards 2` | daily | 使用项目 Vitest 分配器核对两片覆盖，`CI_TIER=ui` 限定前端及核心集合，`--ui-filters` 打印同源过滤项 |
 | `npm run smoke:fast` | platform + tier 0 fast smoke | 快速静态规范、元数据契约、WebUI L1 及轻量握手（≤45s，PR 阻塞门禁） |
 | `npm run smoke:full` | aggregate + tier 1 full smoke | 全量多数据源容器、License、Token 资产、发布回归、监控审计与 Agent E2E 就绪门禁 |
 | `npm run lint:spec` | platform | spec drift checks for routes/API/skills/evals/access roles |
@@ -334,13 +336,15 @@ Full eval should run in an environment with:
 
 ## 8. CI Mapping
 
-Recommended CI jobs:
+日常工作流执行范围见[日常 CI 分级](release-ci.md#日常-ci-分级req-0274)。下表列出各项选中后的命令。
 
 | Job | Commands |
 |---|---|
 | readyz-diagnostic-repro（人工，当前无CI job） | 上述Python命令；仅在委托人授权的隔离本机执行；不能签署整套F61/F62/F63或发布PASS |
 | core-availability-1883-soak（人工，当前无CI job） | 上述正式1800秒／12周期或显式calibration入口；仅同次授权的具名资源与合成数据，CPU短采样／真实I/O故障另窗、全部失败保留；不签整套UAT或发布PASS；离线工具回归仅local，无新增CI job |
-| spec-and-webui（日常与发布） | `npm run lint:spec-suite`、`npm run lint:url-driven-input`、`cd webui && npm test`。P1-61／62／63 的运行时 Vitest 仍由 WebUI 测试运行，entrypoint PID 及 drain 顺序由本机 `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs` 验证 |
+| ci-scope / ci-required | 计算适用档，核对选择回执、分片回执与所有作业结果。缺失、取消、跳过、失败均阻断 |
+| spec-checks / vitest（日常） | 治理与构建并行于两片 `npm test -- --shard=N/2`。各片保留 pretest 和单 worker，文档档只记录 Vitest 免检 |
+| spec-and-webui（日常汇总，发布直接执行） | `npm run lint:spec-suite`、`npm run lint:url-driven-input`、`cd webui && npm test`。P1-61／62／63 的运行时 Vitest 仍由 WebUI 测试运行，entrypoint PID 及 drain 顺序由本机 `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs` 验证 |
 | security-baseline | `npm run security:baseline` |
 | docker-smoke | `npm run smoke:p0:docker`（含 delivery-isolation 双镜像 denylist） |
 | delivery-isolation | `npm run smoke:p0:delivery-isolation`（Lucy 硬门禁；亦由 `smoke:p0` 调用） |
@@ -371,7 +375,7 @@ Recommended CI jobs:
 
 GitHub Actions implementation: `.github/workflows/lucy-release.yml`.
 
-日常 `lucy-ci.yml` 与发布 `lucy-release.yml` 的 `spec-and-webui` 使用同一 Spec 门禁。发布显示名沿用 `release / spec-and-webui`。两套工作流均先运行术语检查，再运行 `lint:url-driven-input`。
+日常 `spec-checks` 与发布 `spec-and-webui` 使用同一 Spec 门禁。发布显示名沿用 `release / spec-and-webui`。日常由选中分片的 pretest 执行术语和 URL 检查，发布保持原顺序。
 
 本地 hooks 按变更路径触发同一 Spec 门禁。pre-commit 从暂存区读取更改及删除，pre-push 根据 Git 传入的每个 ref 和两端提交确定检查范围。新增 ref 或本机缺少远端基点时按推送提交的整棵树确定范围。检查在临时 Git 快照中使用本机已安装的依赖，保留 UAT 文档及登记，压缩证据、图像和视频按需由专项验证读取。
 

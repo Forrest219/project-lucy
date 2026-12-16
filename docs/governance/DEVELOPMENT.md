@@ -121,7 +121,7 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 
 **同机并行**　每个写入任务使用独立 Git worktree。先查 `git worktree list`、`git status -sb` 和远端目标，提交前复查暂存差异。独立分配 Compose 项目名、端口、镜像标签和可写卷。按上文生命周期清场，不影响其他项目。
 
-**合并与验证**　两线均须 PR，先同步基线，管理员同样受保护，禁止强推和删除。四项严格必检为 `spec-and-webui`、`docker-smoke`、`k8s-static`、`k8s-upgrade-gate`。合并前另查 `ci-required` 聚合结果，取消、跳过和缺失均不能作通过。维护线合并后，在冻结的维护分支手动调度 **Lucy CI**，核对 `head_sha` 与合并提交一致。触发条件见 [CI 合同](release-ci.md)。
+**合并与验证**　两线均须 PR，先同步基线，管理员同样受保护，禁止强推和删除。四项严格必检为 `spec-and-webui`、`docker-smoke`、`k8s-static`、`k8s-upgrade-gate`。合并前另查 `ci-required` 聚合结果与选中清单。按[日常 CI 分级](release-ci.md#日常-ci-分级req-0274)记录的免检项不计实测，作业取消、跳过和缺失均不能作通过。多个 PR 并行时按合并顺序同步基线，避免主干每次前移就批量刷新所有分支。维护线合并后，在冻结的维护分支手动调度 **Lucy CI**，核对 `head_sha` 与合并提交一致。触发条件见 [CI 合同](release-ci.md)。
 
 **版本与发布**　日常 PR 不改产品版本。开发线及维护线各自通过独立版本提交同步数字版本与投影。验收绑定最终提交及镜像摘要，证据回填不得移动标签。推标签前须单独确认具体标签、提交与工作流的镜像写入。预览标签同样可能触发写入。GitHub Release、Latest、交付与部署分别确认。预览、版本倒退或现值未知时禁止更新 Latest。遵守[双通道规则](../roadmap/lucy-20261211-github-releases-dual-channel.md)和[发版流程](../runbooks/lucy-release-train-workflow.md)。
 
