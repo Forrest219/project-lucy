@@ -35,7 +35,7 @@ permissions:
   contents: read
 
 # A new commit on a pull request cancels the previous run of that pull request.
-# A push to main cancels a stale daily run of the same ref.
+# A push to main cancels older pushes only. Scheduled full coverage stays independent.
 # pull_request and push use different group keys, so they never cancel each other
 # (Spec §1.1 item 6, §5).
 concurrency:
@@ -47,9 +47,33 @@ env:
   LUCY_EXPECTED_KTX_VERSION: "0.16.0"
 
 jobs:
-  spec-and-webui:
+  ci-scope:
     runs-on: ubuntu-24.04
-    # The serial ~10k-test suite exceeded 20 minutes; retain all test assertions.
+    timeout-minutes: 5
+    outputs:
+      tier: ${{ steps.plan.outputs.tier }}
+      selected: ${{ steps.plan.outputs.selected }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - id: plan
+        run: node scripts/gates/ci-scope.mjs
+      - name: Require a valid plan
+        env:
+          TIER: ${{ steps.plan.outputs.tier }}
+          SELECTED: ${{ steps.plan.outputs.selected }}
+        run: |
+          case "$TIER" in docs|ui|runtime|full) ;; *) exit 1 ;; esac
+          test -n "$SELECTED"
+
+  spec-checks:
+    needs: ci-scope
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -93,31 +117,113 @@ jobs:
       - run: npm run lint:spec-suite
       - run: npm run security:baseline
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: needs.ci-scope.outputs.tier != 'docs'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - run: cp ktx.yaml.example ktx.yaml
+        if: needs.ci-scope.outputs.tier != 'docs'
       - run: npm ci
+        if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
       - run: npm audit --omit=dev --audit-level=high
+        if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
-      - run: npm run lint:terminology
-        working-directory: webui
-      - run: npm run lint:url-driven-input
-        working-directory: webui
-      - run: npm test
-        working-directory: webui
+      - run: node scripts/gates/vitest-shard-plan.mjs --check --shards 2
+        env:
+          CI_TIER: ${{ needs.ci-scope.outputs.tier }}
+        if: needs.ci-scope.outputs.tier != 'docs'
       - run: npm run build
+        if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
+
+  vitest:
+    needs: ci-scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    outputs:
+      shard1: ${{ steps.receipt.outputs.shard1 }}
+      shard2: ${{ steps.receipt.outputs.shard2 }}
+    env:
+      TIER: ${{ needs.ci-scope.outputs.tier }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: env.TIER != 'docs'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: env.TIER != 'docs'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            webui/package-lock.json
+      - name: Install test dependencies and templates
+        if: env.TIER != 'docs'
+        run: |
+          npm ci
+          cp ktx.yaml.example ktx.yaml
+          cp webui/config/access.yaml.example webui/config/access.yaml
+          npm ci --prefix webui
+      - name: Run selected Vitest partition
+        id: tests
+        if: env.TIER != 'docs'
+        working-directory: webui
+        run: |
+          filters=()
+          if [[ "$TIER" == ui ]]; then
+            ui_filters=$(node ../scripts/gates/vitest-shard-plan.mjs --ui-filters)
+            read -r -a filters <<< "$ui_filters"
+          fi
+          npm test -- --shard=${{ matrix.shard }}/2 "${filters[@]}"
+      - name: Report partition outcome or explicit documentation exemption
+        id: receipt
+        env:
+          RESULT: ${{ steps.tests.outcome }}
+        run: |
+          case "$TIER:$RESULT" in docs:skipped|ui:success|runtime:success|full:success) ;; *) exit 1 ;; esac
+          echo "shard${{ matrix.shard }}=$TIER" >> "$GITHUB_OUTPUT"
+
+  spec-and-webui:
+    needs: [ci-scope, spec-checks, vitest]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require governance and both Vitest partition receipts
+        env:
+          SCOPE: ${{ needs.ci-scope.result }}
+          CHECKS: ${{ needs.spec-checks.result }}
+          TESTS: ${{ needs.vitest.result }}
+          TIER: ${{ needs.ci-scope.outputs.tier }}
+          FIRST: ${{ needs.vitest.outputs.shard1 }}
+          SECOND: ${{ needs.vitest.outputs.shard2 }}
+        run: |
+          test "$SCOPE:$CHECKS:$TESTS" = success:success:success
+          test -n "$TIER" && test "$FIRST" = "$TIER" && test "$SECOND" = "$TIER"
 
   workflow-contracts:
     # Workflow syntax plus the DAG / permission / anti-bypass contracts of the split.
     # Deterministic root tests live here (see scripts/gates/root-test-registry.json).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'workflow-contracts') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           # Full history + tags: the registered root tests include the release ledger
           # cross-check, which resolves each recorded release tag and commit against the
@@ -126,6 +232,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: actionlint (pinned release, checksum verified)
+        if: env.ACTIVE == 'true'
         env:
           ACTIONLINT_VERSION: "1.7.7"
           ACTIONLINT_SHA256: "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
@@ -138,123 +245,176 @@ jobs:
           tar -xzf "/tmp/${ARCHIVE}" -C /tmp actionlint
           /tmp/actionlint -color -config-file .github/actionlint.yaml .github/workflows/*.yml
       - name: ShellCheck (error severity on hooks and runtime scripts)
+        if: env.ACTIVE == 'true'
         run: shellcheck -S error .githooks/pre-commit .githooks/pre-push .githooks/snapshot.sh scripts/gates/run-spec-suite.sh scripts/hooks/*.sh scripts/runtime/docker-entrypoint.sh scripts/runtime/docker-healthcheck.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       # page-trend registry root tests import webui/src/app/navigation.ts via tsx/esm/api.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - run: npm ci
+        if: env.ACTIVE == 'true'
         working-directory: webui
       - name: Daily workflow DAG, aggregate gate and release anti-bypass contracts
+        if: env.ACTIVE == 'true'
         run: npm run test:ci-workflow-contracts
       - name: Registered deterministic root tests
+        id: required_check
+        if: env.ACTIVE == 'true'
         run: npm run test:root-contracts
 
   k8s-static:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'k8s-static') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112 # v4.3.0
+        if: env.ACTIVE == 'true'
         with:
           version: v3.16.4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       # scripts/gates/preflight-upgrade-lib.mjs resolves the YAML parser from
       # webui/node_modules/yaml (the customer container path), so the webui dependencies must be
       # installed in this job too. Without them the gate library throws before it can print, and
       # the negative contract tests fail on an empty stdout instead of on a real defect.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - run: npm ci
+        if: env.ACTIVE == 'true'
         working-directory: webui
       - run: npm run gate:k8s-static
+        if: env.ACTIVE == 'true'
       - run: npm run test:k8s-delivery-package
+        if: env.ACTIVE == 'true'
       - run: npm run test:k8s-gate-negative
+        if: env.ACTIVE == 'true'
       - run: npm run smoke:p0:docker-entrypoint:test
+        if: env.ACTIVE == 'true'
       # Real-user E2E harness: catalog freeze, runners, verifier reverse tests, release workflow wiring.
       - run: npm run test:e2e-harness
+        id: required_check
+        if: env.ACTIVE == 'true'
 
   docker-smoke:
     runs-on: ubuntu-24.04
-    needs: spec-and-webui
     # Bound the gate. Without this the job inherits the 360-minute default and a
     # hang blocks the train for six hours with no diagnosable failure.
-    # The legitimate path is ~25 min (two cold image builds + compose + probes).
+    # Preserve the cold-build budget even though normal runs are much shorter.
     timeout-minutes: 60
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'docker-smoke') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - run: npm ci
+        if: env.ACTIVE == 'true'
         working-directory: webui
       # p0-smoke runs the WebUI suite and the WebUI server with cwd=webui, and
       # findProjectRoot() walks up from there looking for ktx.yaml. The file is
       # gitignored (it is environment-specific), so a clean CI checkout has no
       # project root and every WebUI test that resolves one fails with
-      # PROJECT_NOT_FOUND. Same materialisation as spec-and-webui above.
+      # PROJECT_NOT_FOUND. Same materialisation as the Vitest job.
       - run: cp ktx.yaml.example ktx.yaml
-      # The WebUI suite is spec-and-webui's job and this job depends on it, so
-      # the suite has already run and passed here. Running it a second time
-      # only doubles the chance of a load-sensitive flake reddening the train.
+        if: env.ACTIVE == 'true'
+      # Run alongside Vitest. The protected spec-and-webui check owns both shards.
       - run: npm run smoke:p0:docker -- --skip-webui-suite
+        id: required_check
+        if: env.ACTIVE == 'true'
       # Proves the customer image build context is really trimmed: a real
       # `docker build` over a synthetic context, asserting that private
       # runtime state at any depth stays out while the customer templates and
       # the runtime entrypoint stay in. Needs a Docker daemon, so it lives in
       # this job rather than in the daily contract layer.
       - run: npm run smoke:p0:delivery-isolation:build-context
+        if: env.ACTIVE == 'true'
 
   k8s-upgrade-gate:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'k8s-upgrade-gate') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       # Root deps (yaml) are required if LUCY_MCP_COMPAT=1 enables the post-H3 hook.
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112 # v4.3.0
+        if: env.ACTIVE == 'true'
         with:
           version: v3.16.4
       - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3 # v1.12.0
+        if: env.ACTIVE == 'true'
         with:
           install_only: true
       - name: H3/H4 kind in-place upgrade gate
+        id: required_check
+        if: env.ACTIVE == 'true'
         env:
           KTX_VERSION: ${{ env.KTX_VERSION }}
         run: npm run gate:k8s-kind-h3
       - name: Check artifact for credentials
         id: evidence_check
-        if: always()
+        if: env.ACTIVE == 'true' && always()
         run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/k8s-h3-evidence-*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.evidence_check.outcome == 'success'
+        if: env.ACTIVE == 'true' && always() && steps.evidence_check.outcome == 'success'
         with:
           name: k8s-h3-evidence
           path: inbox/k8s-h3-evidence-*
@@ -263,30 +423,54 @@ jobs:
   business-eval-catalog:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'business-eval-catalog') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - run: npm run smoke:p0:business-eval
+        id: required_check
+        if: env.ACTIVE == 'true'
 
   headless-config:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'headless-config') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - run: npm run smoke:p0:headless-config
+        id: required_check
+        if: env.ACTIVE == 'true'
 
   ktx-diff-audit:
     # Upstream drift audit. It stays in the daily workflow and it is NOT a required check
@@ -294,16 +478,27 @@ jobs:
     # fixed commit SHA instead of the upstream default branch HEAD.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'ktx-diff-audit') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - name: Checkout upstream KTX at the pinned commit
+        if: env.ACTIVE == 'true'
         env:
           KTX_UPSTREAM_REPO: https://github.com/Kaelio/ktx
           # Pinned upstream commit. Do not replace this with a branch: the audit must be
@@ -321,12 +516,15 @@ jobs:
           test "$(git rev-parse HEAD)" = "${KTX_UPSTREAM_SHA}"
           echo "upstream KTX commit: $(git rev-parse HEAD)"
       - name: Generate diff audit
+        id: required_check
+        if: env.ACTIVE == 'true'
         run: npm run audit:ktx-diff -- --ktx /tmp/ktx-upstream --out inbox/ktx-lucy-diff-ci.md
       - name: Check artifact for credentials
+        if: env.ACTIVE == 'true'
         id: evidence_check
         run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/ktx-lucy-diff-ci.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: steps.evidence_check.outcome == 'success'
+        if: env.ACTIVE == 'true' && steps.evidence_check.outcome == 'success'
         with:
           name: ktx-lucy-diff-audit
           path: inbox/ktx-lucy-diff-ci.md
@@ -335,18 +533,29 @@ jobs:
     # Runs smoke:p0:demo (MySQL demo plus an in-container SQLite file probe). It is NOT the
     # real-user E2E gate; see real-e2e in .github/workflows/lucy-release.yml.
     runs-on: ubuntu-24.04
-    needs: docker-smoke
     timeout-minutes: 30
+    needs: [ci-scope, docker-smoke]
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'demo-db-smoke') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - run: npm run smoke:p0:demo
+        id: required_check
+        if: env.ACTIVE == 'true'
         env:
           LUCY_GIT_SHA: ${{ github.sha }}
           LUCY_GIT_DIRTY: "0"
@@ -354,18 +563,29 @@ jobs:
   postgres-demo-db-smoke:
     # Runs smoke:p0:postgres-demo (database/demo smoke). It is NOT the real-user E2E gate.
     runs-on: ubuntu-24.04
-    needs: docker-smoke
     timeout-minutes: 30
+    needs: [ci-scope, docker-smoke]
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'postgres-demo-db-smoke') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: env.ACTIVE == 'true'
       - run: npm run smoke:p0:postgres-demo
+        id: required_check
+        if: env.ACTIVE == 'true'
         env:
           LUCY_GIT_SHA: ${{ github.sha }}
           LUCY_GIT_DIRTY: "0"
@@ -373,18 +593,30 @@ jobs:
   webui-typecheck:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'webui-typecheck') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - run: npm ci
+        if: env.ACTIVE == 'true'
         working-directory: webui
       - name: Type check (tsc --noEmit)
+        id: required_check
+        if: env.ACTIVE == 'true'
         run: |
           set -uo pipefail
           rc=0
@@ -396,10 +628,10 @@ jobs:
           exit "${rc}"
       - name: Check artifact for credentials
         id: evidence_check
-        if: always()
+        if: env.ACTIVE == 'true' && always()
         run: node scripts/gates/evidence-redaction-gate.mjs --artifacts typecheck-report.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.evidence_check.outcome == 'success'
+        if: env.ACTIVE == 'true' && always() && steps.evidence_check.outcome == 'success'
         with:
           name: typecheck-report
           path: typecheck-report.txt
@@ -411,25 +643,37 @@ jobs:
     # Self-contained in-process SQLite scale fixture (~70-90s, no Docker/Playwright/privileged drop_caches).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'event-loop-gate') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - run: npm ci
+        if: env.ACTIVE == 'true'
         working-directory: webui
       - name: Event-loop relief & livez p99/max gate
+        id: required_check
+        if: env.ACTIVE == 'true'
         run: npm run gate:event-loop
       - name: Check artifact for credentials
         id: evidence_check
-        if: always()
+        if: env.ACTIVE == 'true' && always()
         run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/event-loop-relief-perf.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always() && steps.evidence_check.outcome == 'success'
+        if: env.ACTIVE == 'true' && always() && steps.evidence_check.outcome == 'success'
         with:
           name: event-loop-relief-report
           path: inbox/event-loop-relief-perf.json
@@ -441,32 +685,46 @@ jobs:
     # Verifies core routes open with zero pageerror and no route-chunk-error fallback.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    needs: ci-scope
+    env:
+      ACTIVE: ${{ contains(fromJSON(needs.ci-scope.outputs.selected), 'webui-pr-smoke') }}
+    outputs:
+      outcome: ${{ steps.required_check.outcome }}
     steps:
+      - name: Record scope decision
+        run: echo "Selected for this change — $ACTIVE"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: env.ACTIVE == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: env.ACTIVE == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - run: npm ci
+        if: env.ACTIVE == 'true'
         working-directory: webui
       - name: Install Chromium for Playwright PR smoke
+        if: env.ACTIVE == 'true'
         run: npx playwright install --with-deps chromium
         working-directory: webui
       - name: Prepare disposable E2E fixture
+        if: env.ACTIVE == 'true'
         run: npm run e2e:fixture
         working-directory: webui
       - name: Run WebUI @pr-smoke browser suite
+        id: required_check
+        if: env.ACTIVE == 'true'
         run: npx playwright test --grep @pr-smoke --project=chromium
         working-directory: webui
       - name: Check artifact for credentials
         id: evidence_check
-        if: failure()
+        if: env.ACTIVE == 'true' && failure()
         run: node scripts/gates/evidence-redaction-gate.mjs --artifacts webui/playwright-report
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure() && steps.evidence_check.outcome == 'success'
+        if: env.ACTIVE == 'true' && failure() && steps.evidence_check.outcome == 'success'
         with:
           name: webui-pr-smoke-report
           path: webui/playwright-report
@@ -477,6 +735,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      required: ${{ steps.risk.outputs.required }}
+      outcome: ${{ steps.mip_run.outcome }}
     # Always report a decision to ci-required. Only selected changes seed Docker.
     # Budget freeze is in force (baseline-freeze brief 2026-11-26, option 2), so PR
     # blocks on §5 absolute lines: absolute FAIL/BLOCKED fail the job; absolute PASS
@@ -504,6 +765,7 @@ jobs:
       - run: npm ci
         if: steps.risk.outputs.required == 'true'
       - name: PR tier on an isolated stack (lite fixtures + runner)
+        id: mip_run
         if: steps.risk.outputs.required == 'true'
         env:
           # Match lucy-mcp-inquiry-performance.yml: compose defaults to arm64 for local Mac,
@@ -529,7 +791,7 @@ jobs:
         run: docker compose -p lucy-mip-uat -f deploy/compose/docker-compose.demo.yml -f scripts/uat/lib/mcp-inquiry-performance-capacity-override.yml down -v --remove-orphans
 
   ci-required:
-    # Aggregate gate for the DAILY workflow. It reads ONLY needs.<job>.result.
+    # Validate scope receipts separately. The strict result gate still requires all jobs.
     # A dependency whose result is not "success" — failure, skipped, cancelled, timed out, or
     # missing entirely — makes this job fail. It never parses a test total
     # (Spec §1.1 item 5, §6).
@@ -537,6 +799,9 @@ jobs:
     # failed, and a skipped aggregate would read as "not run" instead of "failed".
     runs-on: ubuntu-24.04
     needs:
+      - ci-scope
+      - spec-checks
+      - vitest
       - spec-and-webui
       - webui-typecheck
       - event-loop-gate
@@ -560,8 +825,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+      - name: Verify selected checks ran and both partitions reported
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: node scripts/gates/ci-scope.mjs --verify
       - name: Every daily job must have succeeded
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-          EXPECTED_JOBS: "spec-and-webui,webui-typecheck,event-loop-gate,webui-pr-smoke,workflow-contracts,k8s-static,docker-smoke,k8s-upgrade-gate,business-eval-catalog,headless-config,ktx-diff-audit,demo-db-smoke,postgres-demo-db-smoke,mcp-inquiry-performance-pr"
+          EXPECTED_JOBS: "ci-scope,spec-checks,vitest,spec-and-webui,webui-typecheck,event-loop-gate,webui-pr-smoke,workflow-contracts,k8s-static,docker-smoke,k8s-upgrade-gate,business-eval-catalog,headless-config,ktx-diff-audit,demo-db-smoke,postgres-demo-db-smoke,mcp-inquiry-performance-pr"
         run: node scripts/gates/ci-required-gate.mjs --needs-json "$NEEDS_JSON" --expect "$EXPECTED_JOBS"

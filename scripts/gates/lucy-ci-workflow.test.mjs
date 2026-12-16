@@ -18,6 +18,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { REPO_ROOT } from "../e2e/lib/common.mjs";
+import { selectedJobs } from "./ci-scope.mjs";
 import { mipDecision } from "./mip-pr-risk.mjs";
 
 const readWorkflow = (name) => {
@@ -202,6 +203,51 @@ const PRESERVED_JOB_IDS = [
 ];
 
 describe("daily workflow (lucy-ci.yml)", () => {
+  it("only gates costly steps; every scope still reports to the strict aggregate", () => {
+    const { jobs } = daily.workflow;
+    assert.deepEqual(selectedJobs("full").sort(), Object.keys(jobs).filter(k => !["ci-scope", "ci-required"].includes(k)).sort());
+    assert.deepEqual(selectedJobs("docs"), ["spec-checks", "spec-and-webui", "mcp-inquiry-performance-pr"]);
+    assert.deepEqual(selectedJobs("ui").slice(3), ["vitest", "webui-typecheck", "webui-pr-smoke"]);
+    assert.deepEqual(selectedJobs("runtime").slice(6), ["docker-smoke", "demo-db-smoke", "postgres-demo-db-smoke", "event-loop-gate", "headless-config"]);
+    for (const name of selectedJobs("full")) {
+      if (selectedJobs("docs").includes(name) || name === "vitest") continue;
+      const job = jobs[name];
+      assert.equal(job.if, undefined, name);
+      assert.ok(needsOf(daily.workflow, name).includes("ci-scope"));
+      assert.ok(job.env.ACTIVE.includes("contains(fromJSON(needs.ci-scope.outputs.selected), '" + name + "')"));
+      assert.equal(job.steps.filter(step => step.id === "required_check" && step.run).length, 1);
+      assert.ok(job.outputs.outcome.includes("steps.required_check.outcome"));
+      for (const step of job.steps.slice(1)) assert.match(step.if, /^env\.ACTIVE == 'true'(?: && (?:always\(\)|failure\(\)))?(?: && steps\.evidence_check\.outcome == 'success')?$/, name);
+    }
+    assert.deepEqual(needsOf(daily.workflow, "docker-smoke"), ["ci-scope"]);
+    for (const job of ["demo-db-smoke", "postgres-demo-db-smoke"])
+      assert.deepEqual(needsOf(daily.workflow, job), ["ci-scope", "docker-smoke"]);
+    const mip = jobs["mcp-inquiry-performance-pr"];
+    assert.ok(mip.outputs.outcome.includes("steps.mip_run.outcome"));
+    assert.ok(mip.outputs.required.includes("steps.risk.outputs.required"));
+    assert.match(mip.steps.find(step => step.id === "mip_run").run, /seed --trigger pr --lite/);
+    assert.match(jobRuns(jobs["ci-required"]), /ci-scope\.mjs --verify/);
+    for (const command of ["lint:evidence-redaction", "security:baseline", "lint:spec-suite"]) {
+      const step = jobs["spec-checks"].steps.find(step => step.run === "npm run " + command);
+      assert.ok(step && !step.if, command);
+    }
+  });
+
+  it("preserves protected fan-in, two workers on separate runners and fail-closed receipts", () => {
+    const { vitest, "spec-and-webui": join } = daily.workflow.jobs;
+    assert.deepEqual(join.needs, ["ci-scope", "spec-checks", "vitest"]);
+    assert.equal(join.if, "always()");
+    assert.deepEqual(vitest.strategy.matrix.shard, [1, 2]);
+    assert.equal(vitest.strategy["fail-fast"], false);
+    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2"]);
+    const run = env => spawnSync("bash", ["-e", "-c", join.steps[0].run], { env }).status;
+    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full" };
+    assert.equal(run(valid), 0);
+    for (const field of Object.keys(valid)) assert.notEqual(run({ ...valid, [field]: "" }), 0);
+    for (const result of ["cancelled", "skipped", "failure"]) assert.notEqual(run({ ...valid, TESTS: result }), 0);
+    assert.notEqual(run({ ...valid, SECOND: "docs" }), 0);
+  });
+
   it("keeps every preserved job id", () => {
     for (const id of PRESERVED_JOB_IDS) {
       assert.ok(daily.workflow.jobs[id], `the daily workflow lost the job id ${id}`);
@@ -306,9 +352,9 @@ describe("daily workflow (lucy-ci.yml)", () => {
   });
 
   it("audits production dependencies for high/critical vulnerabilities and forbids dual lockfiles", () => {
-    const specJobRuns = jobRuns(daily.workflow.jobs["spec-and-webui"]);
+    const specJobRuns = jobRuns(daily.workflow.jobs["spec-checks"]);
     const auditMatches = specJobRuns.match(/npm audit --omit=dev --audit-level=high/g) ?? [];
-    assert.equal(auditMatches.length, 2, "spec-and-webui must run npm audit for both root and webui");
+    assert.equal(auditMatches.length, 2, "spec-checks must run npm audit for both root and webui");
     assert.ok(!existsSync(path.join(REPO_ROOT, "pnpm-lock.yaml")), "stale pnpm-lock.yaml must not coexist with package-lock.json");
   });
 
@@ -320,13 +366,13 @@ describe("daily workflow (lucy-ci.yml)", () => {
   });
 
   it("runs server-sync-io gate and shellcheck inside lucy-ci.yml", () => {
-    assert.match(jobRuns(daily.workflow.jobs["spec-and-webui"]), /npm run lint:server-sync-io/);
+    assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /npm run lint:server-sync-io/);
     assert.match(jobRuns(daily.workflow.jobs["workflow-contracts"]), /shellcheck -S error/);
   });
 
   it("runs the complete Spec, UAT and ledger gate in both spec-and-webui jobs", () => {
     for (const { workflow } of [daily, release]) {
-      const steps = workflow.jobs["spec-and-webui"].steps;
+      const steps = workflow.jobs[workflow === daily.workflow ? "spec-checks" : "spec-and-webui"].steps;
       assert.equal(steps.filter((step) => step.run === "npm run lint:spec-suite").length, 1);
     }
     assert.equal(release.workflow.jobs["spec-and-webui"].name, "release / spec-and-webui");
