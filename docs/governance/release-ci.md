@@ -84,6 +84,14 @@ Add `demo-db-smoke` and `postgres-demo-db-smoke` after they pass on a pull reque
 
 Hosted runners do not satisfy `real-e2e`. That job stays on `[self-hosted, lucy-protected, linux, amd64]` and stays unschedulable until that runner exists. Do not replace it with a headless smoke to make a tag green.
 
+### UAT 证据与私有文件检查（REQ-0277）
+
+仓库钩子检查暂存区和待推送的每一笔提交。使用自定义钩子目录时，可用 `git -c core.hooksPath=.githooks commit` 和 `git -c core.hooksPath=.githooks push` 单次启用。首次推送前先更新 origin。CI 在 `spec-and-webui` 内按 PR 的 base/head 或主干推送的 before/after 检查整个范围。手动和定时运行检查当前提交。可用 `node scripts/gates/evidence-redaction-gate.mjs --range origin/main HEAD` 复查，维护任务改用对应维护线。回归命令为 `npm run lint:evidence-redaction:test`。
+
+- 新文件检查完整内容，已有文本检查新增行，改动的 gzip、tar 和 ZIP 在内存展开。tar 和 ZIP 需要 Python 3 标准库。工作流单文件输入及 tar、ZIP 成员总量上限各为 64 MiB，含 gzip 展开的累计上限为 256 MiB、8192 项和四层嵌套。无法读取或超限时先拆分、脱敏或移出仓库。
+- 识别私有路径、常见密钥格式、命令行、认证头、连接串和凭据赋值。保留脱敏回执、指纹、变量引用和模板。单元测试中的短模拟赋值可用，仍检查提供商密钥、认证头和连接串。规则不能证明所有明文都已识别。Lucy CI 的六个上传步骤均在上传前单独检查对应产物，检查失败时禁止上传。其他工作流的产物仍需单独复核，禁止输出凭据或复制原始命中行。
+- 拦截时只显示路径和类别。先处置泄露，再重新生成脱敏证据，确认中间提交也安全。已推送的历史按事故流程处理，禁止自行改写。
+
 ## 3. KTX Upgrade Compatibility
 
 Local candidate check:

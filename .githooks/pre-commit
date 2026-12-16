@@ -26,23 +26,10 @@ fi
 
 echo "[pre-commit] checking staged files..."
 
-# 1. Secret & private runtime file guard (blocking)
-while IFS= read -r -d '' f; do
-  case "$f" in
-    .ktx/secrets/*|*/.ktx/secrets/*|webui/config/access.yaml|*/webui-bootstrap-token|webui-bootstrap-token)
-      if git cat-file -e ":$f" 2>/dev/null; then
-        echo "[pre-commit] FAIL: forbidden private/secret file staged: $f" >&2
-        exit 1
-      fi
-      ;;
-  esac
-done < "$HOOK_PATHS"
-
-if git diff --cached -U0 -- . ':!*.test.*' ':!*.spec.*' ':!docs/*' ':!inbox/*' \
-  | grep -E '^\+.*(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36})' >/dev/null 2>&1; then
-  echo "[pre-commit] FAIL: potential private key or token detected in staged diff." >&2
-  exit 1
-fi
+# 1. Evidence redaction and private-file guard (blocking). Inspects staged blobs,
+# including docs test evidence and gzip, tar and ZIP artifacts, and prints only the
+# offending path and category.
+node "$REPO_ROOT/scripts/gates/evidence-redaction-gate.mjs" --staged
 
 # 2. Path-scoped fast lints
 run_skip_ledger=0
