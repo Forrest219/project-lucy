@@ -289,6 +289,7 @@ import { recoverWikiAccessOperations } from "./wiki-access-recovery.js";
 import { createProjectionScheduler, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
+import { setLedgerSeqResolver } from "./proxy/audit-reconcile.js";
 import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete, whenWebuiReady } from "./runtime/readiness.js";
 import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
 import {
@@ -4780,6 +4781,16 @@ async function startColdControlPlane(options: {
   // the two non-terminal states would only ever refuse a new attempt and never
   // converge (Spec §6.2 / G33).
   await recoverOpsControlPlane();
+
+  // P0-01 / F-02: 账本序号解析器必须在审计库预热前装配，否则 `openProxyAuditDb()`
+  // 首次打开审计库时拿不到账本上界，导致 `attribution_journal_baseline_seq` 缺失、
+  // 对账路由返回 409 `RECONCILIATION_AS_OF_S_UNPROVABLE`（单进程与分进程控制面均适用）。
+  setLedgerSeqResolver(async () => {
+    const store = await getSecurityStore();
+    if (!store.ok) return null;
+    const max = store.value.maxEventSeq();
+    return max.ok ? max.value : null;
+  });
 
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。

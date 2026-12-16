@@ -181,4 +181,51 @@ describe("F-02 归属就地改写日志", () => {
       db.close();
     }
   });
+
+  it("P0-01：审计库先于账本解析器打开时，解析器就绪后补登基线且可证明 as-of S", async () => {
+    const reconcile = await import("../proxy/audit-reconcile");
+    const { openProxyAuditDb, ensureAttributionJournalBaseline } = await import("../proxy/audit");
+    const { proveExactAsOfS } = await import("../proxy/audit-as-of-proof");
+
+    // 模拟冷启动时 warmAuditDatabases 早于 buildProxy：解析器尚未装配。
+    reconcile.setLedgerSeqResolver(null);
+    await openProxyAuditDb();
+
+    const dbBefore = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = dbBefore
+        .prepare(`SELECT value FROM access_log_asof_meta WHERE key = 'attribution_journal_baseline_seq'`)
+        .get() as { value: string } | undefined;
+      expect(row).toBeUndefined();
+      const proofBefore = proveExactAsOfS({
+        db: dbBefore,
+        seqUpperBound: 82842,
+        rows: []
+      });
+      expect(proofBefore.ok).toBe(false);
+      expect(proofBefore.missingSets.revisions).toContain("attribution_journal_baseline_unknown");
+    } finally {
+      dbBefore.close();
+    }
+
+    // 解析器就绪后补登基线，应立即写入并使 as-of 证明通过。
+    reconcile.setLedgerSeqResolver(async () => 82842);
+    await ensureAttributionJournalBaseline();
+
+    const dbAfter = new Database(auditDbPath, { readonly: true });
+    try {
+      const row = dbAfter
+        .prepare(`SELECT value FROM access_log_asof_meta WHERE key = 'attribution_journal_baseline_seq'`)
+        .get() as { value: string } | undefined;
+      expect(row?.value).toBe("82842");
+      const proofAfter = proveExactAsOfS({
+        db: dbAfter,
+        seqUpperBound: 82842,
+        rows: []
+      });
+      expect(proofAfter.ok).toBe(true);
+    } finally {
+      dbAfter.close();
+    }
+  });
 });

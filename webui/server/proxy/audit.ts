@@ -883,6 +883,15 @@ export async function openProxyAuditDb(): Promise<void> {
 }
 
 /**
+ * P0-01 / F-02: 若审计库在账本解析器装配前已打开（例如启动预热早于代理装配），
+ * 在解析器就绪后补登 `attribution_journal_baseline_seq`，避免对账路由持续 409。
+ */
+export async function ensureAttributionJournalBaseline(): Promise<void> {
+  const database = await getDb();
+  await ensureAsOfBaseline(database);
+}
+
+/**
  * REQ-0219 D13: manual retention maintenance reads the same proxy audit
  * connection (schema and migrations already applied by `getDb`).
  */
@@ -914,7 +923,12 @@ export function resolveAuditDbFilePath(
 }
 
 async function getDb(): Promise<Database.Database> {
-  if (db) return db;
+  if (db) {
+    if (!asofBaselineResolved) {
+      await ensureAsOfBaseline(db);
+    }
+    return db;
+  }
   const envDbPath = process.env.LUCY_AUDIT_DB;
   let dbPath: string;
   if (envDbPath && envDbPath.trim().length > 0) {
