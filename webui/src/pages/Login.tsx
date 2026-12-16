@@ -4,7 +4,7 @@ import { useAuth } from "../lib/auth";
 import { consumeLoggedOut } from "../lib/logoutSignal";
 import { ApiError, apiPost } from "../lib/apiClient";
 import { BrandMark } from "../components/BrandMark";
-import { useBranding } from "../lib/useBranding";
+import { useBrandingDocumentHead } from "../lib/useBranding";
 import {
   OIDC_GENERIC_COPY,
   OIDC_LOGIN_ERROR_COPY,
@@ -38,7 +38,7 @@ function oidcStartErrorCopy(error: unknown): string {
 
 export function LoginPage() {
   const { status, loading, login, bootstrap } = useAuth();
-  const { data: branding } = useBranding();
+  const { data: branding } = useBrandingDocumentHead(null);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [adminId, setAdminId] = useState("");

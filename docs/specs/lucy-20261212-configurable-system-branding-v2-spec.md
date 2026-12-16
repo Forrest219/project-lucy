@@ -8,11 +8,11 @@
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类显性可见面：WebUI、浏览器标题／图标、SMTP 邮件与外发配置片段全链路可配置闭环；遵循术语标准 §2.7 可见性定级原则） |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS，B1/B2/B4/B5 全部闭合）；未获运行代码开发授权，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜终稿已确权（2026-12-16 Codex CLI 终审 PASS）；开发授权已获得；UAT PASS WITH FINDINGS 已收口 |
 | 台账号 | 无 |
-| 授权边界 | 仅授权修订 Spec／Plan／UAT 套件设计文档；禁止在获终稿确权与开发授权前修改运行时代码、改动导航结构或执行 UAT |
-| 测试套件 | [UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2](../qa/uat/suites/configurable-system-branding-v2/suite.md) · NOT RUN |
+| 授权边界 | 已获 S2 终稿确权与 S3 开发授权，允许按本 Spec 改运行代码；不增删导航结构；UAT 须独立取证后才能主张测试台结果 |
+| 测试套件 | [UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2](../qa/uat/suites/configurable-system-branding-v2/suite.md) · PASS WITH FINDINGS |
 | 需求正文 | [REQ-0261](../backlog/entries/REQ-0261-configurable-system-branding-v2.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-configurable-system-branding-v2-plan.md) |
 | 前序基础 | [`webui/docs/126-customer-branding-logo-config-spec.md`](../../webui/docs/126-customer-branding-logo-config-spec.md) · [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md) §2.7 |

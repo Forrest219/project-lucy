@@ -1092,6 +1092,7 @@ export type HelpTocItem = {
 export type HelpHandbook = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: string;
   updatedAt: string;
   etag: string;
@@ -1154,6 +1155,7 @@ export type HelpSectionTarget = {
 export type HelpNavResponse = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: string;
   updatedAt: string;
   etag: string;
