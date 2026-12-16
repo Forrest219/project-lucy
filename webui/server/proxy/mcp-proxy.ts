@@ -219,6 +219,10 @@ import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
+import { sourceRefToAsset, normalizeAssetRef } from "./question-cost-assets.js";
+import { emptyNamespace, type CostAssetRef } from "./question-cost-contract.js";
+import type { CostObservedCapture } from "./question-cost-capture.js";
+import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
@@ -1139,7 +1143,13 @@ type TraceContextWithIngress = TraceRequestContext & { ingress?: IngressProjecti
  */
 type AuditCapture = {
   execArgs?: string;
+  executionArgsBytes?: number;
+  requestEnvelopeBytes?: number | null;
+  responsePreparedBytes?: number | null;
+  rpcMethod?: string | null;
   attempts: AuditAttemptRecord[];
+  assetRefs: CostAssetRef[];
+  observed: CostObservedCapture;
 };
 
 const auditCaptureByContext = new WeakMap<TraceRequestContext, AuditCapture>();
@@ -1154,10 +1164,41 @@ function setAuditExecArgs(value: unknown): void {
   if (!capture) return;
   if (value === undefined) return;
   try {
-    capture.execArgs = encodeAuditExecutionArgs(value).json;
+    const encoded = encodeAuditExecutionArgs(value);
+    capture.execArgs = encoded.json;
+    capture.executionArgsBytes = encoded.originalBytes;
+    capture.observed.executionArgsBytes = encoded.originalBytes;
   } catch {
     // Encoding is best-effort; the call must never fail because of audit capture.
   }
+}
+
+function noteCostAsset(ref: CostAssetRef | null): void {
+  const capture = auditCaptureOf();
+  if (!capture || !ref) return;
+  if (capture.assetRefs.length >= 32) {
+    capture.observed.knownDistinctCount = null;
+    capture.observed.coverageState = "partial";
+    return;
+  }
+  capture.assetRefs.push(ref);
+  capture.observed.assetRefs = capture.assetRefs;
+}
+
+function noteCostDecision(
+  stage: CostObservedCapture["decisionStage"],
+  permissionSnapshotRef?: string | null
+): void {
+  const capture = auditCaptureOf();
+  if (!capture) return;
+  const status = getPolicyRuntimeStatus();
+  capture.observed.decisionStage = stage;
+  capture.observed.policyVersion = status.policyVersion || null;
+  if (permissionSnapshotRef !== undefined) {
+    capture.observed.permissionSnapshotRef = permissionSnapshotRef || null;
+  }
+  capture.observed.sourceMapVersion = status.sourceMapVersion || null;
+  capture.observed.effectiveConfigRef = status.accessConfigDigest || null;
 }
 
 function noteAuditAttempt(attempt: AuditAttemptRecord): void {
@@ -1229,6 +1270,8 @@ function recordAudit(
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
     argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
     attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
+    rpcMethod: entry.rpcMethod ?? traceContext?.rpcMethod ?? auditCaptureOf(traceContext)?.rpcMethod,
+    costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
     client: resolved.client,
@@ -1243,10 +1286,52 @@ function recordAudit(
   };
   // P1-36：该请求的 trace 由第一行审计行认领；响应发出后再收尾并同事务写入行与 span。
   const traced = traceContext?.claim(normalized.traceId) === true;
+  const attachCostDraft = (finalEntry: Parameters<typeof writeLog>[0]): Parameters<typeof writeLog>[0] => {
+    const capture = auditCaptureOf(traceContext);
+    const costLock = traceContext?.costLock;
+    return {
+      ...finalEntry,
+      costCaptureDraft: draftFromAuditObservation({
+        ts: finalEntry.ts,
+        userId: finalEntry.userId,
+        tool: finalEntry.tool,
+        evalMark: finalEntry.evalMark,
+        ingressKind: finalEntry.ingressKind,
+        rpcMethod: finalEntry.rpcMethod,
+        instanceId: finalEntry.instanceId,
+        lucyTurnId: finalEntry.lucyTurnId,
+        associationStatus: finalEntry.associationStatus,
+        classificationVersion: finalEntry.classificationVersion,
+        actorId: finalEntry.actorId,
+        actorKind: finalEntry.actorKind,
+        client: finalEntry.client,
+        clientVersion: finalEntry.clientVersion,
+        reportedClient: finalEntry.reportedClient,
+        reportedClientVersion: finalEntry.reportedClientVersion,
+        reconstructed: finalEntry.reconstructedFromLedger === true,
+        attempts: finalEntry.attempts,
+        attemptId: finalEntry.attemptId,
+        parentAttemptId: finalEntry.parentAttemptId,
+        retryOf: finalEntry.retryOf,
+        usageArgs: finalEntry.accessClassificationArgs ?? canonicalExecutionArgs ?? null,
+        originMono: costLock?.originMono ?? null,
+        firstEndMono: costLock?.firstEndMono ?? null,
+        endBoundary: costLock?.endBoundary ?? null,
+        observed: capture?.observed ?? finalEntry.costObserved,
+        sourceRefs: sources,
+        skillUri: finalEntry.skillUri,
+        skillVersion: finalEntry.skillVersion,
+        skillFileVersion: finalEntry.skillFileVersion,
+        skillAction: finalEntry.skillAction,
+        wikiInjectedKeys: finalEntry.wikiInjectedKeys,
+        wikiVersions: finalEntry.wikiVersions
+      })
+    };
+  };
   const ready: Promise<Parameters<typeof writeLog>[0]> = (traced && traceContext
     ? traceContext.settled.then(() => finalizeTracedEntry(traceContext, normalized))
     : Promise.resolve(normalized)
-  ).then((finalEntry) => withRejectionFingerprint(traceContext, finalEntry));
+  ).then((finalEntry) => withRejectionFingerprint(traceContext, attachCostDraft(finalEntry)));
   ready
     .then((finalEntry) => writeLog(finalEntry).then((accessLogId) => {
       if (sources && sources.length > 0) {
@@ -1300,6 +1385,20 @@ function recordDirectWriteRow(input: {
 }
 
 function skillAuditFields(skill: SkillAsset, action: SkillAclAction, decision?: SkillAclDecision) {
+  const version = skill.file_version || skill.version || null;
+  const denied = decision?.allowed === false;
+  noteCostAsset(normalizeAssetRef({
+    kind: "skill",
+    resourceKey: skill.uri,
+    action: denied ? "denied" : action === "discover" ? "discover" : "read",
+    stage: "resolved",
+    versionRef: version,
+    versionSource: version ? "producer_version" : "unknown",
+    extraction: "resolved_producer",
+    confidence: "high",
+    provenance: "skill_registry",
+    namespace: emptyNamespace()
+  }));
   return {
     skillUri: skill.uri,
     skillVersion: skill.version,
@@ -7339,7 +7438,18 @@ async function handlePost(
     }
   });
   const traceContext = new TraceRequestContext(trace, timeoutDiagnostics);
-  auditCaptureByContext.set(traceContext, { attempts: [] });
+  const envelopeBytes = admitted.body ? admitted.body.byteLength : null;
+  auditCaptureByContext.set(traceContext, {
+    attempts: [],
+    requestEnvelopeBytes: envelopeBytes,
+    assetRefs: [],
+    observed: {
+      requestEnvelopeBytes: envelopeBytes,
+      clientName: admitted.identity.client ?? null,
+      clientVersion: admitted.identity.clientVersion ?? null,
+      clientSource: admitted.identity.client ? "header_observed" : "not_observed"
+    }
+  });
   if (admitted.ingress) {
     (traceContext as TraceContextWithIngress).ingress = {
       ...admitted.ingress,
@@ -7491,10 +7601,14 @@ async function handlePostTraced(
     if (!toolName) return { code: "tool_forbidden", message: "Access denied: tool_forbidden" };
     const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
     const current = await aclCheck(identity, toolName, original);
+    noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
+      if (resolved.ok) {
+        noteCostDecision("revalidation", resolved.permissions.snapshotHash);
+      }
       // REQ-0173 T01：恢复重验使用当前授权的规范化视图；目录事实按规范
       // （连接＋Schema＋逻辑来源）键索引，同名不再跨连接或 Schema 扩展可见性。
       const visibleGrant = resolved.ok ? buildVisibleSourceGrant(resolved.permissions) : null;
@@ -7570,6 +7684,12 @@ async function handlePostTraced(
     parsedRpc = parsed;
     rpcMethod = parsed.method as string | undefined;
     traceContext.rpcMethod = rpcMethod;
+    const captureForRpc = auditCaptureOf(traceContext);
+    if (captureForRpc) {
+      captureForRpc.rpcMethod = rpcMethod ?? null;
+      captureForRpc.observed.rpcMethod = rpcMethod ?? null;
+    }
+    noteCostDecision("admission");
     const ingress = (traceContext as TraceContextWithIngress).ingress;
     if (ingress) ingress.ingressKind = ingressKindOf(rpcMethod, req.method ?? "POST");
     requestId = (parsed.id as string | number | undefined) ?? "";
@@ -7668,6 +7788,20 @@ async function handlePostTraced(
     // is audited with its key and wiki version.
     const wikiInjectedKeys = results.map((hit) => hit.key);
     const wikiVersions = results.map((hit) => hit.version ?? "unknown");
+    results.forEach((hit) => {
+      noteCostAsset(normalizeAssetRef({
+        kind: "wiki",
+        resourceKey: hit.key,
+        action: "injected",
+        stage: "response",
+        versionRef: hit.version && hit.version !== "unknown" ? hit.version : null,
+        versionSource: hit.version && hit.version !== "unknown" ? "producer_version" : "unknown",
+        extraction: "resolved_producer",
+        confidence: hit.version && hit.version !== "unknown" ? "high" : "medium",
+        provenance: "wiki_result",
+        namespace: emptyNamespace()
+      }));
+    });
     const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
       query: query ?? "",
       results,
@@ -8203,6 +8337,34 @@ async function writeCertifiedRouteResponse(
       };
     }
   }
+  if (gate.ok) {
+    noteCostAsset(normalizeAssetRef({
+      kind: toolName === "lucy_report_template" ? "template" : "route",
+      resourceKey: gate.routeId,
+      action: "query_attempted",
+      stage: "dispatch",
+      versionRef: gate.version ?? null,
+      versionSource: gate.version ? "producer_version" : "unknown",
+      extraction: "resolved_producer",
+      confidence: "high",
+      provenance: toolName === "lucy_report_template" ? "template_registry" : "route_registry",
+      namespace: emptyNamespace()
+    }));
+  } else if (identifier) {
+    noteCostAsset(normalizeAssetRef({
+      kind: toolName === "lucy_report_template" ? "template" : "route",
+      resourceKey: identifier,
+      action: gate.decision === "permission_denied" ? "denied" : "requested_ref",
+      stage: gate.decision === "permission_denied" ? "resolved" : "requested",
+      versionRef: null,
+      versionSource: "unknown",
+      extraction: "declared_reference",
+      confidence: "low",
+      provenance: "declared_reference",
+      namespace: emptyNamespace()
+    }));
+  }
+  noteCostDecision("pre_dispatch");
 
   const respond = async (payload: unknown, isError: boolean, decisionReason: string, errorDetail?: string): Promise<void> => {
     const publicPayload = isError && isPlainRecord(payload) && typeof payload.error === "string"
@@ -11135,7 +11297,36 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    noteCostDecision("local_read", resolvedPermissions.permissions.snapshotHash);
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
+    if (result.ok && result.data && typeof (result.data as { id?: unknown }).id === "string") {
+      const metricId = (result.data as { id: string }).id;
+      noteCostAsset(normalizeAssetRef({
+        kind: "metric",
+        resourceKey: metricId,
+        action: "read",
+        stage: "resolved",
+        versionRef: null,
+        versionSource: "unknown",
+        extraction: "resolved_producer",
+        confidence: "high",
+        provenance: "metric_catalog",
+        namespace: emptyNamespace()
+      }));
+    } else if (typeof rawArgs?.id === "string" && rawArgs.id.trim()) {
+      noteCostAsset(normalizeAssetRef({
+        kind: "metric",
+        resourceKey: rawArgs.id.trim(),
+        action: result.ok ? "read" : "requested_ref",
+        stage: result.ok ? "resolved" : "requested",
+        versionRef: null,
+        versionSource: "unknown",
+        extraction: result.ok ? "resolved_producer" : "declared_reference",
+        confidence: result.ok ? "high" : "low",
+        provenance: result.ok ? "metric_catalog" : "declared_reference",
+        namespace: emptyNamespace()
+      }));
+    }
     const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
@@ -12751,7 +12942,7 @@ async function buildDenialRepairPayload(
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
-  const capture: AuditCapture = { attempts: [] };
+  const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
   const heldSession = resolveOutboundSession(identity, req.headers);
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
@@ -13430,7 +13621,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
         await runWithBarrier(barrier, async () => {
           let active: ClientRequest | undefined;
-          const capture: AuditCapture = { attempts: [] };
+          const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
           const stop = () => active?.destroy();
           res.once("close", stop);
           try {
@@ -13466,7 +13657,15 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             }
             installGatedResponseForAdmittedRequest(res, {
               ledger, context, requestId: null, isCurrent, config: options.responseCommit,
-              onSettled: options.onOperationSettled
+              onSettled: options.onOperationSettled,
+              onHandlerEnd: (handlerBufferBytes) => {
+                const capture = auditCaptureOf();
+                if (capture) {
+                  capture.responsePreparedBytes = handlerBufferBytes;
+                  capture.observed.responsePreparedBytes = handlerBufferBytes;
+                }
+                currentTraceContext()?.lockCostEnd("handler_response_end_return");
+              }
             });
             res.once("close", () => upstream.destroy());
             pipeResponse(upstream, res);
@@ -13506,6 +13705,14 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         config: options.responseCommit,
         onWorkRegistered: trackMcpResponseCommit,
         onSettled: options.onOperationSettled,
+        onHandlerEnd: (handlerBufferBytes) => {
+          const capture = auditCaptureOf();
+          if (capture) {
+            capture.responsePreparedBytes = handlerBufferBytes;
+            capture.observed.responsePreparedBytes = handlerBufferBytes;
+          }
+          currentTraceContext()?.lockCostEnd("handler_response_end_return");
+        },
         onDiagnosticEvent: (ev) => {
           const diag = responseGateRecorders.get(res);
           if (!diag) return;

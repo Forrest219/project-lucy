@@ -12,7 +12,7 @@
 
 - [企业内部Agent数据消费报告基础](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)：0.43采集目标与未来报告问题映射；规范字段/SC归REQ-0257，本期无报告看板。
 
-- [企业Agent数据消费采集底座 Spec](specs/lucy-20261212-question-cost-capture-foundation-spec.md)：REQ-0257。S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 [Plan](plans/lucy-20261212-question-cost-capture-foundation-plan.md)；[报告问题映射](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)。
+- [企业Agent数据消费采集底座 Spec](specs/lucy-20261212-question-cost-capture-foundation-spec.md)：REQ-0257。S4.1｜v1.0 终稿确权，开发授权已获得；采集、内部 typed model port、轻加工读口与保留清理已实现，SC-01–SC-13 本地单测已执行；QCF-v043 NOT RUN；≠ 功能合同收口；≠ 可上线 [Plan](plans/lucy-20261212-question-cost-capture-foundation-plan.md)；[报告问题映射](design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)。
 
 - [分区明细三线优化总Plan](plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)：本次授权并行实施，统一镜像升级与运行复验后置。产品[REQ-0255 Spec](specs/lucy-20261212-plain-detail-source-routing-spec.md)，作者[REQ-0256 Spec](specs/lucy-20261212-partition-detail-authoring-compatibility-spec.md)，[续轮交接](reviews/2026-12-12-h42-optimization-round2.md)分列15来源物化、四视图物理资格、语义归因及待补证（[首轮历史](reviews/2026-12-12-three-track-remediation-handoff.md)保留），[测试台](qa/uat/suites/partition-detail-three-track/suite.md)当前NOT RUN。
 - [REQ-0263 schema 前缀钉选字段引用](specs/lucy-20261213-schema-prefixed-field-reference-spec.md)：承接发布 checklist FE-07／HH42-G05，S4.1 工程实现与定向单测完成，FE-07 已在 fix11q-rc1 真实纯 MCP 实测通过（[验证报告](reviews/2026-12-13-v042-eleven-question-fix-verification.md)），统一镜像正式跑次与发布核对勾选待发布复验。
