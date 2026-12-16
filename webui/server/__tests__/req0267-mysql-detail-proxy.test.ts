@@ -381,6 +381,99 @@ async function call(port: number, id: string, name: string, args: unknown): Prom
 }
 
 describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
+  it.each(["rotation", "prepare_failure", "disconnect", "revocation", "stale_budget"] as const)(
+    "MD-05/08: delayed ledger prepare with %s never reports a delivered result or repeats the read",
+    async (mode) => {
+      const seen: Seen[] = [];
+      const proxy = await startProxy(seen);
+      const { ReleaseLedger } = await import("../security/ledger");
+      const { questionBudget } = await import("../proxy/question-experience");
+      const ledger = ReleaseLedger.prototype;
+      const originalPrepare = ledger.prepare;
+      let resume!: () => void;
+      const paused = new Promise<void>((resolve) => { resume = resolve; });
+      const prepare = vi.spyOn(ledger, "prepare").mockImplementationOnce(async function (
+        this: InstanceType<typeof ReleaseLedger>, ctx, summary
+      ) {
+        await paused;
+        if (mode === "prepare_failure") return {
+          ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "test failure"
+        };
+        return originalPrepare.call(this, ctx, summary);
+      });
+      const failed = vi.spyOn(ledger, "failed");
+      const delivered = vi.spyOn(ledger, "delivered");
+      const settle = vi.spyOn(questionBudget, "settle");
+      const snapshot = vi.spyOn(questionBudget, "snapshotScope");
+      const id = "md08-" + mode;
+      const secret = path.join(projectRoot, ".ktx", "secrets", "tblu-password");
+      const controller = new AbortController();
+      const request = fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST", signal: controller.signal,
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN_FULL}`, "mcp-session-id": "sess-1" },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call",
+          params: { name: "lucy_query", arguments: ORIGINAL_REQUEST } })
+      }).then(async (res) => ({ status: res.status, body: await res.text() }));
+      try {
+        await vi.waitFor(() => expect(prepare).toHaveBeenCalledTimes(1), { timeout: 5000 });
+        expect(mysqlState.destroyCalls).toBe(1);
+        if (mode === "stale_budget") snapshot.mockReturnValueOnce(null);
+        if (mode === "rotation") await writeFile(secret, "rotated-test-password");
+        if (mode === "revocation") {
+          const { narrowAuthorization } = await import("../proxy/authorization-barrier");
+          await narrowAuthorization({ kind: "all" });
+        }
+        if (mode === "disconnect") {
+          controller.abort();
+          await expect(request).rejects.toMatchObject({ name: "AbortError" });
+          await vi.waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
+        }
+        resume();
+        let bytes = 0;
+        if (mode !== "disconnect") {
+          const response = await request;
+          expect(response.body).not.toContain("WeatherA");
+          bytes = Buffer.byteLength(response.body);
+          if (mode === "prepare_failure") expect(response.status).toBe(503);
+          else if (mode === "revocation") {
+            expect(response.status).toBe(403);
+            expect(response.body).not.toContain("recovery");
+          } else if (mode === "stale_budget") {
+            expect(JSON.parse(response.body).result.isError).toBe(true);
+            expect(response.body).not.toContain("recovery");
+          } else expect(JSON.parse(response.body).result).toMatchObject({
+            isError: true, data: { reason: "raw_detail_execution_unavailable", recovery: expect.any(Object) }
+          });
+        }
+        const db = new Database(process.env.LUCY_AUDIT_DB!, { readonly: true });
+        try {
+          await vi.waitFor(() => {
+            const audit = db.prepare("SELECT outcome, response_row_count, response_bytes FROM access_log WHERE request_id = ?").all(id);
+            expect(audit).toEqual([{ outcome: "error", response_row_count: null, response_bytes: bytes }]);
+          });
+        } finally { db.close(); }
+        expect(failed).toHaveBeenCalledTimes(1);
+        expect(delivered).not.toHaveBeenCalled();
+        expect(settle).toHaveBeenCalledTimes(1);
+        expect(settle.mock.calls[0]?.[2]?.failedKind).toBe(mode === "disconnect" ? "upstream_disconnect" : "tool_is_error");
+        expect(mysqlState.executes.filter(call => call.sql.startsWith("SELECT t."))).toHaveLength(1);
+        await writeFile(secret, "local-test-password");
+        const retry = await call(proxy.port, id + "-retry", "lucy_query", ORIGINAL_REQUEST);
+        expect(JSON.parse(retry.text).rows).toHaveLength(12);
+        expect(seen.some(entry => entry.toolName === "sl_query")).toBe(false);
+      } finally {
+        resume();
+        await request.catch(() => undefined);
+        prepare.mockRestore();
+        failed.mockRestore();
+        delivered.mockRestore();
+        settle.mockRestore();
+        snapshot.mockRestore();
+        await proxy.close();
+      }
+    }
+  );
+
   it("MD-05: rechecks authorization after prepare and never returns execution recovery on revocation", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen);

@@ -70,7 +70,7 @@ import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../au
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
 import {
   beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
-  responseOverflowBytes, type ResponseCommitConfig
+  observeResponseRelease, responseDenied, type ResponseCommitConfig
 } from "../security/response-commit.js";
 import { forwardDurableSubscription } from "../security/sse-subscription.js";
 import { getSecurityStore } from "../security/instance.js";
@@ -6010,6 +6010,7 @@ async function readPublishedDorisDetail(input: {
 async function maybeWritePlainMysqlDetailResponse(input: {
   identity: Identity;
   permissionSnapshotHash?: string;
+  admissionCurrent: () => boolean;
   view?: DetailGrainView;
   adaptation?: LucyDetailQueryAdaptation;
   requestArgs: Record<string, unknown>;
@@ -6044,7 +6045,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   const snapshotHash = input.permissionSnapshotHash;
   const barrier = currentBarrierHandle();
   const leaseCurrent = () =>
-    !input.res.destroyed && !input.res.writableEnded && !input.budgetTicket?.settled
+    !input.res.destroyed && !input.res.writableEnded && !input.budgetTicket?.settled && input.admissionCurrent()
     && (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
   const revalidate = async (): Promise<boolean> => {
     if (!snapshotHash || !leaseCurrent() || input.signal.aborted) return false;
@@ -6087,7 +6088,8 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   if (result.status === "unavailable") {
     const detailExecution = result.detailExecution ?? unknownDetailExecution();
     const connectionAttempted = result.connectionAttempted === true;
-    if (!connectionAttempted) {
+    // A client cancellation says nothing about the health of the shared connection.
+    if (!connectionAttempted || input.signal.aborted || input.res.destroyed) {
       input.circuitPermit?.cancel();
     } else {
       const cause = detailExecution.cause;
@@ -6584,29 +6586,24 @@ async function writeLucySemanticResponse(
     }
   }
 
-  if (options.beforeCommit) {
-    let verdict: Awaited<ReturnType<NonNullable<typeof options.beforeCommit>>>;
-    try {
-      verdict = await options.beforeCommit();
-    } catch {
-      verdict = { ok: false, detailExecution: unknownDetailExecution() };
+  // res.end stages a buffer. Revalidate only after the durable prepare, at
+  // the gate that actually releases it. Do not retry or replace a prepared success.
+  const beforeCommit = options.beforeCommit;
+  const markFailedRelease = () => {
+    if (options.budgetTicket && (!options.budgetTicket.failedKind || options.budgetTicket.failedKind === "no_data")) {
+      options.budgetTicket.failedKind = "tool_is_error";
     }
-    if (!verdict.ok) {
-      const built = buildRawDetailUnavailableRpc({
-        requestId,
-        traceId,
-        detailExecution: verdict.detailExecution,
-        includeRecovery: verdict.detailExecution.cause !== "lease_revoked"
-      });
-      body = built.body;
-      forceJson = true;
-      metaFailed = "raw_detail_execution_unavailable";
-      argsSummary = { ...(argsSummary ?? {}), ...built.argsSummaryPatch };
-      if (options.budgetTicket && !options.budgetTicket.failedKind) {
-        options.budgetTicket.failedKind = "tool_is_error";
-      }
-    }
-  }
+  };
+  const release = options.directRawDetailAdapter ? observeResponseRelease(res, markFailedRelease, beforeCommit ? async () => {
+    const verdict = await beforeCommit();
+    if (verdict.ok) return;
+    const built = buildRawDetailUnavailableRpc({
+      requestId, traceId, detailExecution: verdict.detailExecution,
+      includeRecovery: verdict.detailExecution.cause !== "lease_revoked"
+    });
+    argsSummary = { ...(argsSummary ?? {}), ...built.argsSummaryPatch };
+    return { reason: "raw_detail_execution_unavailable", status: 200, body: Buffer.from(built.body) };
+  } : undefined) : undefined;
 
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
@@ -6644,32 +6641,32 @@ async function writeLucySemanticResponse(
     // audit remains best-effort
   }
 
-  // The database may have returned rows which the gate discarded synchronously.
-  // Keep the read count in detailExecution, never in the delivered response summary.
-  const overflowBytes = options.directRawDetailAdapter ? responseOverflowBytes(res) : undefined;
-  if (overflowBytes !== undefined) {
+  const bufferedMeta = responseAuditMeta(Buffer.from(body), headers["content-type"], {
+    toolName,
+    rowCap: toolName === "lucy_query"
+      ? numericLimitForWorkload((toolArgs as Record<string, unknown> | undefined)?.limit, identity.workloadClass)
+      : undefined
+  });
+  // The finish listener settles the budget synchronously. Classify the
+  // buffered outcome before yielding, with gate failures taking precedence.
+  if (release && options.budgetTicket && !options.budgetTicket.failedKind) {
+    if (outcome !== "ok" || compilerReason) markFailedRelease();
+    else if (bufferedMeta.responseRowCount === 0) {
+      options.budgetTicket.failedKind = "no_data";
+    }
+  }
+  // A successful read is not evidence of delivery. Only this local adapter
+  // waits for the response gate. Keep database row counts in detailExecution.
+  const releaseFailure = release ? await release : undefined;
+  if (releaseFailure) {
     outcome = "error";
-    errorDetail = "response_too_large";
+    errorDetail = releaseFailure.reason;
     errorDetailReplaced = false;
   }
   const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
   const tables = [...new Set([...structuredTables, ...queryTables])];
-  const effectiveRowCap = toolName === "lucy_query"
-    ? numericLimitForWorkload((toolArgs as Record<string, unknown> | undefined)?.limit, identity.workloadClass)
-    : undefined;
-  const responseMeta = overflowBytes !== undefined
-    ? { responseBytes: overflowBytes }
-    : responseAuditMeta(Buffer.from(body), headers["content-type"], {
-        toolName,
-        rowCap: effectiveRowCap
-      });
-  // The response gate may finish while attribution below awaits I/O. Classify
-  // the local result before settlement can observe a spurious full-price success.
-  if (options.directRawDetailAdapter && options.budgetTicket && !options.budgetTicket.failedKind) {
-    if (outcome !== "ok" || compilerReason) options.budgetTicket.failedKind = "tool_is_error";
-    else if (responseMeta.responseRowCount === 0) options.budgetTicket.failedKind = "no_data";
-  }
-  const decisionReason = overflowBytes !== undefined ? "response_too_large" : dialectClassification
+  const responseMeta = releaseFailure ? { responseBytes: releaseFailure.bytes } : bufferedMeta;
+  const decisionReason = releaseFailure ? releaseFailure.reason : dialectClassification
     ? dialectClassification.tag
     : compilerReason
       ? "filter_pushdown"
@@ -9335,7 +9332,7 @@ async function buildDenialRepairPayload(
               flags?.failedKind
               ?? (flags?.timeoutUnconfirmed ? "timed_out" as const : undefined)
               ?? (flags?.clientDisconnected ? "upstream_disconnect" as const : undefined)
-              ?? ticket.failedKind;
+              ?? (responseDenied(res) ? "tool_is_error" as const : ticket.failedKind);
             void questionBudget.settle(ticket, endMonoMs, {
               ...flags,
               ...(failedKind ? { failedKind } : {})
@@ -11647,6 +11644,9 @@ async function buildDenialRepairPayload(
     const handled = await maybeWritePlainMysqlDetailResponse({
       identity,
       permissionSnapshotHash: queryPermissionSnapshotHash,
+      admissionCurrent: () =>
+        !["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase())
+        && (readWait.budgetCurrent?.() !== false || readWait.inFlightContinuation?.() === true),
       view: detailExecutionView,
       adaptation: detailQueryAdaptation,
       requestArgs: argsBeforeRewrite,
