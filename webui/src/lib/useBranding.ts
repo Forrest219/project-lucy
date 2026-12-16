@@ -56,14 +56,20 @@ function faviconLink(): HTMLLinkElement {
 }
 
 export function syncBrowserBranding(branding: BrandingInfo | undefined, pageLabel?: string | null): void {
+  // QA–043 阶段 4：接口返回不完整载荷（例如仅 `{}`）时也按缺省品牌合成，不能让 `.trim()` 抛出并带崩整页渲染。
   const view = branding ?? FALLBACK;
-  document.title = browserDocumentTitle(view.productTitle, pageLabel);
+  const productTitle =
+    typeof view.productTitle === "string" && view.productTitle.trim().length > 0
+      ? view.productTitle
+      : FALLBACK.productTitle;
+  document.title = browserDocumentTitle(productTitle, pageLabel);
   const link = faviconLink();
-  if (view.hasCustomLogo && view.logoUrl) {
+  const logoUrl = typeof view.logoUrl === "string" && view.logoUrl ? view.logoUrl : null;
+  if (view.hasCustomLogo === true && logoUrl) {
     const stamp = view.updatedAt ? encodeURIComponent(view.updatedAt) : "1";
-    const href = view.logoUrl.includes("?") ? view.logoUrl : `${view.logoUrl}?v=${stamp}`;
+    const href = logoUrl.includes("?") ? logoUrl : `${logoUrl}?v=${stamp}`;
     link.href = href;
-    if (view.logoContentType) link.type = view.logoContentType;
+    if (typeof view.logoContentType === "string" && view.logoContentType) link.type = view.logoContentType;
   } else {
     link.href = DEFAULT_FAVICON_HREF;
     link.removeAttribute("type");

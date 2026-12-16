@@ -34,7 +34,9 @@ vi.mock("../proxy/audit.js", () => ({
   writeLog: testState.writeLogMock,
   writeAccessLogSources: testState.writeAccessLogSourcesMock,
   markIngressLive: vi.fn(),
-  markIngressSettled: vi.fn()
+  markIngressSettled: vi.fn(),
+  // P0-01：buildProxy 装配时补登 attribution journal baseline（proxy/mcp-proxy.ts）
+  ensureAttributionJournalBaseline: vi.fn(() => Promise.resolve())
 }));
 
 // Replace the kernel helpers so we can assert what the proxy asked for

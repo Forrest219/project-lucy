@@ -27,8 +27,8 @@ export const BRANDING_QUERY_KEY = ["branding"] as const;
 
 export const DEFAULT_FAVICON_HREF = "/favicon.ico";
 
-export function browserDocumentTitle(productTitle: string, pageLabel?: string | null): string {
-  const title = productTitle.trim() || "Lucy WebUI";
+export function browserDocumentTitle(productTitle: string | null | undefined, pageLabel?: string | null): string {
+  const title = (typeof productTitle === "string" ? productTitle.trim() : "") || "Lucy WebUI";
   const label = pageLabel?.trim();
   if (!label) return title;
   return `${label} · ${title}`;
