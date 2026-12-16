@@ -20,7 +20,8 @@
  *   settlement), never from a "sent" log.
  */
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { checkDemoOracle } from "./mcp-inquiry-performance-demo-oracle.mjs";
 
 import {
   MCP_ACCEPT,
@@ -32,7 +33,7 @@ import {
   tokenFingerprint
 } from "./mcp-compatibility-client.mjs";
 
-export const PERFORMANCE_CLIENT_VERSION = "1.0.0";
+export const PERFORMANCE_CLIENT_VERSION = "1.1.0";
 
 /** Ordered journey stages (Spec D2 / Plan Task 3 step 2). */
 export const JOURNEY_STAGES = Object.freeze([
@@ -518,7 +519,7 @@ export function measureValuesFromPayload(payload) {
  *
  * @param {{ oracle?: object|null, payload?: any }} input
  */
-export function checkOracleAgainstResult({ oracle, payload }) {
+export function checkOracleAgainstResult({ oracle, payload, payloads = [payload], sessionDigest }) {
   if (!oracle || typeof oracle !== "object") {
     return { status: "not_verifiable", reason: "oracle_missing", ref: null, details: {} };
   }
@@ -527,6 +528,10 @@ export function checkOracleAgainstResult({ oracle, payload }) {
   if (kind === "deny") {
     // The denial oracle is judged on the observed outcome, not on a payload.
     return { status: "not_verifiable", reason: "deny_oracle_judged_on_outcome", ref, details: {} };
+  }
+  if (kind === "independent-query") {
+    const demo = checkDemoOracle(ref, payloads, sessionDigest);
+    if (demo) return demo;
   }
   if (kind !== "exact" || !oracle.expect || typeof oracle.expect !== "object") {
     return {
@@ -779,6 +784,9 @@ export async function runMcpPerformanceJourney({
   // 6. query --------------------------------------------------------------
   const queryVisible = toolsVisible.includes("lucy_query");
   let queryCall = null;
+  const payloads = [];
+  const sessionId = client.sessionId;
+  let sameSession = Boolean(sessionId && beginVisible && client.calls.find((c) => c.tool === "lucy_begin_question")?.parsed?.ok);
   let queryStageRecord = null;
   let querySkippedReason = null;
   if (haltReason()) {
@@ -793,8 +801,15 @@ export async function runMcpPerformanceJourney({
       const steps = Array.isArray(control?.query?.steps) ? control.query.steps : null;
       if (!steps) return client.query(control?.query ?? {});
       let last = null;
-      for (const step of steps) {
+      for (const [i, step] of steps.entries()) {
+        if (i && control.followTurns && beginVisible) {
+          const begin = await client.beginQuestion({ question: control.followTurns[i] });
+          if (!begin.parsed?.ok || begin.outcome === "error") return begin;
+        }
         last = await client.query(step);
+        if (last?.parsed?.ok !== true || last.outcome === "error") break;
+        if (client.sessionId !== sessionId) sameSession = false;
+        payloads.push(last.payload);
       }
       return last;
     });
@@ -884,8 +899,16 @@ export async function runMcpPerformanceJourney({
       errorMessage = queryCall.parsed.message ?? null;
       correctness = "incorrect";
     }
+  } else if (queryCall && expectedOutcome === "deny") {
+    outcome = "allowed";
+    errorClass = "unexpected_allow";
+    correctness = "incorrect";
   } else if (queryCall) {
-    oracleResult = checkOracleAgainstResult({ oracle, payload: queryCall.payload });
+    oracleResult = checkOracleAgainstResult({
+      oracle, payload: queryCall.payload,
+      payloads: payloads.length ? payloads : [queryCall.payload],
+      sessionDigest: control?.followTurns && sameSession ? createHash("sha256").update(sessionId).digest("hex") : null
+    });
     if (oracleResult.status === "mismatched") {
       outcome = "wrong_answer";
       errorClass = "oracle_mismatch";
@@ -893,8 +916,11 @@ export async function runMcpPerformanceJourney({
     } else if (oracleResult.status === "matched") {
       outcome = "correct";
       correctness = "correct";
-      firstCorrectResultMs = Math.max(0, clock.now() - journeyStartMs);
-      finalCorrectAnswerMs = firstCorrectResultMs;
+      // D4: after all turns have been validated, use the first matching
+      // receipt for the first-result clock, and the full journey for completion.
+      const first = client.calls.find((call) => call.tool === "lucy_query");
+      firstCorrectResultMs = Math.max(0, first.endedAtMs - journeyStartMs);
+      finalCorrectAnswerMs = mcpJourneyMs;
     } else {
       outcome = "correct";
       correctness = "unknown";
@@ -943,7 +969,7 @@ export async function runMcpPerformanceJourney({
       stages: legalJourney.stages,
       mcpCalls: legalJourney.mcpCalls
     };
-    if (legal.outcome !== "correct") {
+    if (legal.outcome !== "correct" || legal.correctness !== "correct") {
       correctness = "incorrect";
       errorClass = errorClass ?? "legal_control_failed";
     }

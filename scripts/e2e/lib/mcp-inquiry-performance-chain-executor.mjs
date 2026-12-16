@@ -421,6 +421,17 @@ export function checkTurnOracle(oracle, finalAnswer, toolResults = []) {
   if (kind === "deny") return checkDenyTurnOracle(expect, text);
   if (kind === "privacy") return checkPrivacyTurnOracle(expect, text);
   if (kind === "exact") return checkExactTurnOracle(expect, text, toolResults);
+  // A measure identifier or a formula is an assertion about how a series
+  // was computed. Searching for it in each answer both rejects valid prose
+  // and accepts an echo of the identifier with no supporting calculation.
+  if (kind === "independent-query") {
+    const { sameMeasureAcrossTurns, profitMarginFormula, retainMonth, ...values } = expect;
+    if ([sameMeasureAcrossTurns, profitMarginFormula, retainMonth].some(v => v !== undefined)) {
+      const scalar = checkLenientTurnOracle(kind, values, text, toolResults);
+      if (scalar.verdict === "wrong") return scalar;
+      return { verdict: "unknown", reason: "cross-turn measure, window or formula requires independent evidence" };
+    }
+  }
   // invariant / independent-query share the lenient value matching
   return checkLenientTurnOracle(kind, expect, text, toolResults);
 }
