@@ -1,0 +1,40 @@
+{
+  "mysqlDetail": {
+    "ok": true,
+    "ms": 701,
+    "ids": [
+      1,
+      25,
+      49,
+      57,
+      65,
+      73,
+      97,
+      105,
+      113
+    ],
+    "match": true
+  },
+  "mysqlAgg": {
+    "ok": true,
+    "ms": 515,
+    "count": 9
+  },
+  "hiveAgg": {
+    "ok": true,
+    "ms": 2242,
+    "count": 9
+  },
+  "hiveDetail": {
+    "ok": false,
+    "ms": 712,
+    "ids": [],
+    "match": false,
+    "reason": "hive_compile_process_failed"
+  },
+  "hiveMissingPartition": {
+    "ok": false,
+    "reason": "hive_partition_predicate_required",
+    "ms": 678
+  }
+}

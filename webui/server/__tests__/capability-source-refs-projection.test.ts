@@ -120,4 +120,26 @@ describe("capability sourceRefs projection ≡ classic capability collapse", () 
       summarize(classicMergedCapabilitySourceRefsForTests([role]))
     );
   });
+
+  it("SC-14: same source unions grants across tools that only one role holds", () => {
+    const sources = [source("uat_rp_sql_fact", "dataforai.uat_rp_sql_fact", "dataforai")];
+    const roleA = {
+      dataPlaneTools: ["lucy_explain_query", "lucy_query"],
+      sources,
+      sourceGrants: grantsFor(sources, { "dataforai.uat_rp_sql_fact": scoped("NEW") })
+    };
+    const roleB = {
+      dataPlaneTools: ["lucy_query", "lucy_read_source"],
+      sources,
+      sourceGrants: grantsFor(sources, { "dataforai.uat_rp_sql_fact": scoped("xxxxx") })
+    };
+    const merged = mergeCapabilitySourceRefsForTests([roleA, roleB]);
+    const classic = classicMergedCapabilitySourceRefsForTests([roleB, roleA]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.rowGrant.kind).toBe("scoped");
+    if (merged[0]?.rowGrant.kind === "scoped") {
+      expect(merged[0].rowGrant.orArms).toHaveLength(2);
+    }
+    expect(summarize(merged)).toEqual(summarize(classic));
+  });
 });

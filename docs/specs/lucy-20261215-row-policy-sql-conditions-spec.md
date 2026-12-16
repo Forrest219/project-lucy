@@ -7,8 +7,8 @@
 | 日期 | 2026-12-16 |
 | 目标版本 | [v0.44.0](../releases/v0.44.0-scope.md) |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜授权开发中（2026-12-16 终稿确权 PASS_TO_S2 并获开发授权），未执行 UAT |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜UAT 进行中（2026-12-16 隔离 lean 跑次 [BLOCKED](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)：SQL-12 MIP R0 规模基线 FAIL、SQL-17 降级写窗／旧解析器与 SQL-07 Hive 明细冻结等必做臂未全真；S4.2 展示／核对字段修复已复验进候选镜像） |
 | 授权边界 | 已获开发授权，正在 feat/req0273-row-policy-sql 实施 |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-05 |
 | 关联 | [实施计划](../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../qa/uat/suites/row-policy-sql-conditions/suite.md) |

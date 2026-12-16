@@ -88,6 +88,9 @@ type PageMode = "create" | "edit" | "copy";
 type RoleRowPolicyPayload = {
   template?: string;
   predicates?: RoleRowPolicyPredicate[];
+  version?: 2;
+  any_of?: Array<{ all_of: RoleRowPolicyPredicate[] }>;
+  sql_condition?: string;
 };
 
 type RoleSelectorPayload =
@@ -441,11 +444,23 @@ export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
       // P1-1 §3.1：引用形态原样写回——`template` 与内联 `predicates` 可以并存，
       // 只引用模板时 `predicates` 整体缺省（空数组会被服务端判为形状错误）。
       const template = selector.row_policy?.template;
-      const rowPolicy: RoleRowPolicyPayload | undefined = template
-        ? { template, ...(predicates?.length ? { predicates } : {}) }
-        : predicates?.length
-          ? { predicates }
-          : undefined;
+      const sqlCondition = typeof selector.row_policy?.sql_condition === "string" && selector.row_policy.sql_condition.trim()
+        ? selector.row_policy.sql_condition
+        : undefined;
+      const anyOf = selector.row_policy?.version === 2 && Array.isArray(selector.row_policy.any_of) && selector.row_policy.any_of.length > 0
+        ? selector.row_policy.any_of
+        : undefined;
+      // REQ-0273 — SQL 草稿与已保存的 v2 分组必须进入预览／保存载荷；丢掉它们会把
+      // scoped 选择器收成无策略，预览只剩 row_policy_invalid。
+      const rowPolicy: RoleRowPolicyPayload | undefined = sqlCondition
+        ? { ...(template ? { template } : {}), sql_condition: sqlCondition }
+        : anyOf
+          ? { ...(template ? { template } : {}), version: 2, any_of: anyOf }
+          : template
+            ? { template, ...(predicates?.length ? { predicates } : {}) }
+            : predicates?.length
+              ? { predicates }
+              : undefined;
       return {
         connection: selector.connection || undefined,
         schema: selector.schema,
@@ -566,7 +581,12 @@ function RoleBoundarySummary({
     : draft.scope.mode === "catalog_bound"
     ? draft.scope.connections.filter((id) => id !== "*")
     : [...new Set(tables.map((table) => table.connection).filter(Boolean))];
-  const restricted = tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate).length;
+  const restricted = tables.filter((table) =>
+    table.predicates?.length
+    || table.rowPolicyTemplate
+    || Boolean(table.sqlCondition?.trim())
+    || (table.rowPolicyV2?.any_of?.length ?? 0) > 0
+  ).length;
   const incompatible = draft.tools.filter((tool) => ROW_POLICY_INCOMPATIBLE_TOOLS.has(tool));
 
   return (
@@ -859,7 +879,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const rowPolicyPreviewRole = useMemo(() => serializeDraft(draft), [draft]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const rowPolicyPreviewTables = useMemo(
-    () => tables.filter((table) => Boolean(table.rowPolicyTemplate) || (table.predicates?.length ?? 0) > 0),
+    () => tables.filter((table) =>
+      Boolean(table.rowPolicyTemplate)
+      || (table.predicates?.length ?? 0) > 0
+      || Boolean(table.sqlCondition?.trim())
+      || (table.rowPolicyV2?.any_of?.length ?? 0) > 0
+    ),
     [tables]
   );
   /**
@@ -1433,7 +1458,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             {tab.label}
             {tab.key === "tables" && <span className="ml-1 text-xs text-fg-muted">{draft.scope.mode === "catalog_bound" ? "目录" : tables.length}</span>}
             {tab.key === "tools" && <span className="ml-1 text-xs text-fg-muted">{draft.tools.length}</span>}
-            {tab.key === "rowPolicy" && <span className="ml-1 text-xs text-fg-muted">{tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate).length}</span>}
+            {tab.key === "rowPolicy" && <span className="ml-1 text-xs text-fg-muted">{tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate || Boolean(table.sqlCondition?.trim()) || (table.rowPolicyV2?.any_of?.length ?? 0) > 0).length}</span>}
           </button>
         ))}
       </div>

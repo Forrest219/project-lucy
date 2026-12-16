@@ -352,10 +352,16 @@ export function RowPolicyDnfPreview({
       {ROW_POLICY_PREVIEW_BOUNDARY}
     </p>
   );
+  const channelException = !hasReason && (effectiveRowGrant?.kind === "scoped" || thisRoleHasConditions) ? (
+    <p className="text-xs text-fg-muted" data-testid="row-policy-dnf-channel-exception">
+      新渠道默认可见；未知渠道与 NULL 只有满足例外分支才可见。
+    </p>
+  ) : null;
 
   return (
     <div className="grid gap-2" data-testid="row-policy-dnf-preview">
       {boundaryPlacement === "top" ? boundary : null}
+      {channelException}
 
       {hasReason ? (
         <p className="text-sm text-warning-strong" role="status" data-testid="row-policy-dnf-unavailable">

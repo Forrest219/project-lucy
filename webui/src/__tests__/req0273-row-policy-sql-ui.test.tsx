@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { formatDnfPredicate } from "../components/admin/RowPolicyDnfPreview";
 import {
   canSwitchV2ToSimpleForm,
+  derivePermissionImpact,
   formatRowPolicyV2ToSqlClient,
   groupTableGrants,
   rolePermissionDraftHash,
@@ -118,5 +119,53 @@ describe("REQ-0273 — Frontend SQL condition draft, DNF formatting & E10/E11 gu
       }
     };
     expect(rolePermissionDraftHash(base)).not.toBe(rolePermissionDraftHash(changed));
+  });
+
+  it("SC-03 (E18): changing a persisted v2 group is a row-policy range change, not unchanged", () => {
+    const before: RolePermissionDraft = {
+      roleId: "r1",
+      description: "",
+      scope: {
+        mode: "names",
+        tables: [{
+          connection: "mysql_1",
+          schema: "sales",
+          name: "orders",
+          rowPolicyV2: {
+            version: 2,
+            any_of: [{ all_of: [{ field: "account_id", op: "eq", value: "a" }] }]
+          }
+        }]
+      },
+      tools: ["lucy_query"]
+    };
+    const after: RolePermissionDraft = {
+      ...before,
+      scope: {
+        mode: "names",
+        tables: [{
+          connection: "mysql_1",
+          schema: "sales",
+          name: "orders",
+          sqlCondition: "account_id = 'b'"
+        }]
+      }
+    };
+    const impact = derivePermissionImpact(before, after);
+    expect(impact.rowPoliciesChanged).toEqual(["mysql_1/sales/orders"]);
+    expect(impact.risk).toBe("mixed");
+  });
+
+  it("SC-03: sqlCondition drafts remain a configured row policy, not an empty simple form", () => {
+    const grant: TableGrant = {
+      connection: "mysql_1",
+      schema: "sales",
+      name: "orders",
+      sqlCondition: "channel_name NOT IN ('GDT', 'OCEAN') OR account_id = 'xxxxx'"
+    };
+    const grouped = groupTableGrants([grant]);
+    expect(grouped[0]?.row_policy).toEqual({
+      sql_condition: "channel_name NOT IN ('GDT', 'OCEAN') OR account_id = 'xxxxx'"
+    });
   });
 });

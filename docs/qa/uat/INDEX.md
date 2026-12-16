@@ -57,7 +57,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-ROW-POLICY-SQL-CONDITIONS` | REQ-0273 | [suites/row-policy-sql-conditions](suites/row-policy-sql-conditions/suite.md) · [用例](suites/row-policy-sql-conditions/cases.md) · [夹具](suites/row-policy-sql-conditions/fixtures.md) | Docker lean＋真实前台＋API＋纯 MCP＋[UAT-MIP pr](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（v0.44.0，S2 终稿已确权） |
+| `UAT-SUITE-ROW-POLICY-SQL-CONDITIONS` | REQ-0273 | [suites/row-policy-sql-conditions](suites/row-policy-sql-conditions/suite.md) · [用例](suites/row-policy-sql-conditions/cases.md) · [夹具](suites/row-policy-sql-conditions/fixtures.md) | Docker lean＋真实前台＋API＋纯 MCP＋[UAT-MIP pr](suites/mcp-inquiry-performance/cases.md) | [2026-12-16-80f2c892](suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md) | **BLOCKED**（S4.1｜候选 `80f2c892`／镜像 `fb140420…`；SQL-04／05／06／08／10／13／14／15／18 PASS；SQL-12 MIP R0 规模 FAIL、SQL-17 降级写窗与旧解析器、SQL-07 Hive 明细冻结等必做臂未全真；禁止 S5） |
 | `UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION` | P1-92／REQ-030-113 | [suites/query-argument-normalization](suites/query-argument-normalization/suite.md) · [用例](suites/query-argument-normalization/cases.md) | Docker lean＋纯 MCP＋原生宿主＋`mip local` | — | **NOT RUN**（用例已定稿，未执行） |
 | `UAT-SUITE-CODENAME-STOP-BLEEDING` | REQ-0260 | [suites/codename-stop-bleeding](suites/codename-stop-bleeding/suite.md) · [用例](suites/codename-stop-bleeding/cases.md) | Docker lean＋真实前台＋API＋纯 MCP＋隔离 CLI＋`mip exempt` | — | **NOT RUN**（仅设计） |
 | `UAT-SUITE-QUERY-CONTEXT-DELIVERY` | P1-93／REQ-030-114 | [suites/query-context-delivery](suites/query-context-delivery/suite.md) · [用例](suites/query-context-delivery/cases.md) | Docker lean＋纯 MCP＋原生宿主＋`mip local` | — | **NOT RUN**（用例已定稿，未执行） |

@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import {
   loadSourceFieldCatalog,
   bindRowPolicyField,
+  mergeRowGrants,
   parseRowPolicyShape,
   type ResolvedRowPolicyPredicate,
   type RowGrant,
@@ -484,12 +485,20 @@ export function compileFinalRowsBySource(
   // No predicate values ever ride this detail.
   | { ok: false; reason: string; detail?: { reason: "final_rows_limit_exceeded"; axis: FinalRowsLimitFailure["axis"]; count: number; limit: number } } {
   const out: Record<string, RowGrant> = {};
-  const seen = new Set<string>();
+  const mergedBySource = new Map<string, CapabilitySourceRef>();
   for (const source of capabilities) {
     const rawKey = constraintsSourceKey(source.connectionId, source.sourceName);
     const key = internSourceKey ? internSourceKey(rawKey) : rawKey;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const existing = mergedBySource.get(key);
+    if (!existing) {
+      mergedBySource.set(key, source);
+      continue;
+    }
+    // SC-14: the same source can arrive once per tool. Keep the union of grants
+    // instead of the first tool after sort, which may belong to only one role.
+    mergedBySource.set(key, { ...existing, rowGrant: mergeRowGrants(existing.rowGrant, source.rowGrant) });
+  }
+  for (const [key, source] of mergedBySource) {
     const preds = constraintsBySource?.get(key) ?? [];
     // Spec 100 §6 — enforce even when Agent has no `constraints` key (absorbed R).
     const limitFail = enforceFinalRowsLimits(source, preds);

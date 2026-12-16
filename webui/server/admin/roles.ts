@@ -618,6 +618,17 @@ export function buildRowPolicyAuditAttribution(
  * list happens in the runtime, right before the row-policy compiler reads the
  * selector (`proxy/acl.ts`), so the configuration never holds expanded products.
  */
+function formatRowPolicyReject(parsed: { reason: string; position?: number; groupIndex?: number }): string {
+  const parts = [parsed.reason];
+  if (typeof parsed.position === "number" && Number.isFinite(parsed.position)) {
+    parts.push(`position ${parsed.position}`);
+  }
+  if (typeof parsed.groupIndex === "number" && Number.isFinite(parsed.groupIndex)) {
+    parts.push(`group ${parsed.groupIndex}`);
+  }
+  return parts.join("; ");
+}
+
 function validateRowPolicyShapeWithTemplate(
   raw: unknown
 ): { ok: true; value: YamlRowPolicy } | { ok: false; reason: string; position?: number; groupIndex?: number } {
@@ -1093,7 +1104,7 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
       if (rowAccess === "scoped") {
         const parsed = validateRowPolicyShapeWithTemplate(raw.row_policy);
         if (!parsed.ok) {
-          return { ok: false, reason: `table selector scoped requires valid row_policy (${parsed.reason})` };
+          return { ok: false, reason: `table selector scoped requires valid row_policy (${formatRowPolicyReject(parsed)})` };
         }
         rowPolicy = parsed.value;
       }

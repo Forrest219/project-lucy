@@ -20,7 +20,9 @@ import {
   rowGrantArmsDigest,
   type ResolvedRowPolicyPredicate
 } from "../proxy/row-policy.js";
+import { digestImpact } from "../admin/row-policy-confirmation.js";
 import {
+  compileFinalRowsBySource,
   isAndGroupUnsatisfiable,
   parseAgentConstraintsShape
 } from "../proxy/agent-constraints.js";
@@ -385,5 +387,63 @@ describe("REQ-0273 — Persistence, algebra, execution & redaction (SC-05 / SC-0
     if (m1.kind === "scoped" && m2.kind === "scoped") {
       expect(m1.digest).toBe(m2.digest);
     }
+  });
+
+  it("SC-13: impact digest changes when participating grants or personal limits change", () => {
+    const tables = [{ connectionId: "demo-mysql", schema: "dataforai", sourceName: "uat_rp_sql_fact" }];
+    const agentIds = ["uat_rp_sql_q"];
+    const base = digestImpact({
+      tables,
+      agentIds,
+      dependencies: {
+        agents: [{ id: "uat_rp_sql_q", constraints: null }],
+        roles: [{ id: "uat_rp_sql_example", selectors: [{ row_policy: { version: 2 } }] }],
+        templates: []
+      }
+    });
+    const personalChanged = digestImpact({
+      tables,
+      agentIds,
+      dependencies: {
+        agents: [{ id: "uat_rp_sql_q", constraints: { sources: [{ predicates: [{ field: "team", op: "eq", value: "A" }] }] } }],
+        roles: [{ id: "uat_rp_sql_example", selectors: [{ row_policy: { version: 2 } }] }],
+        templates: []
+      }
+    });
+    const grantChanged = digestImpact({
+      tables,
+      agentIds,
+      dependencies: {
+        agents: [{ id: "uat_rp_sql_q", constraints: null }],
+        roles: [{ id: "uat_rp_sql_example", selectors: [{ row_policy: { version: 2, any_of: [] } }] }],
+        templates: []
+      }
+    });
+    expect(personalChanged).not.toBe(base);
+    expect(grantChanged).not.toBe(base);
+  });
+
+  it("SC-14: final rows union grants that arrive on different tools for the same source", () => {
+    const armA = [{ field: "channel_name", sourceName: "uat_rp_sql_fact", op: "eq" as const, value: "NEW" }];
+    const armB = [{ field: "account_id", sourceName: "uat_rp_sql_fact", op: "eq" as const, value: "acct" }];
+    const compiled = compileFinalRowsBySource([
+      {
+        connectionId: "demo-mysql",
+        sourceName: "uat_rp_sql_fact",
+        physicalTable: "dataforai.uat_rp_sql_fact",
+        rowGrant: { kind: "scoped", digest: "aaaa", predicates: armA, orArms: [armA] }
+      },
+      {
+        connectionId: "demo-mysql",
+        sourceName: "uat_rp_sql_fact",
+        physicalTable: "dataforai.uat_rp_sql_fact",
+        rowGrant: { kind: "scoped", digest: "bbbb", predicates: armB, orArms: [armB] }
+      }
+    ], undefined);
+    expect(compiled.ok).toBe(true);
+    if (!compiled.ok) return;
+    const grant = compiled.finalRowsBySource["demo-mysql\0uat_rp_sql_fact"];
+    expect(grant?.kind).toBe("scoped");
+    if (grant?.kind === "scoped") expect(grant.orArms).toHaveLength(2);
   });
 });

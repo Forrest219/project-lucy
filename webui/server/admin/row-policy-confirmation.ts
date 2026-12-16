@@ -147,12 +147,15 @@ export function normalizeAffectedAgentIds(agentIds: string[]): string[] {
 export function digestImpact(impact: {
   tables: RowPolicyConfirmationTable[];
   agentIds: string[];
+  /** REQ-0273 SC-13 — participating grants, templates and personal limits. */
+  dependencies?: unknown;
 }): string {
   return sha256Hex(
     stableJson({
       vocabulary: ROW_POLICY_CONFIRMATION_VOCABULARY_VERSION,
       tables: normalizeAffectedTables(impact.tables),
-      agentIds: normalizeAffectedAgentIds(impact.agentIds)
+      agentIds: normalizeAffectedAgentIds(impact.agentIds),
+      dependencies: impact.dependencies ?? null
     })
   );
 }

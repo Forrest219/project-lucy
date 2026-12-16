@@ -272,6 +272,18 @@ export class ControlledDowngradeWindow {
   exitWindow(): void {
     this.session = null;
   }
+
+  exportState(): DowngradeSessionState | null {
+    return this.session
+      ? { ...this.session, plannedSteps: this.session.plannedSteps.map((step) => ({ ...step })) }
+      : null;
+  }
+
+  restoreState(session: DowngradeSessionState | null): void {
+    this.session = session
+      ? { ...session, plannedSteps: session.plannedSteps.map((step) => ({ ...step })) }
+      : null;
+  }
 }
 
 // ── Part 2: Checkpoint & Hash-Chained Replayable Revocation Ledger (SC-18) ───
@@ -404,6 +416,44 @@ export class CheckpointRevocationLedger {
 
   exportRange(afterSeq: number, upToSeq: number): ChainedRevocationLogEntry[] {
     return this.entries.filter((e) => e.seq > afterSeq && e.seq <= upToSeq).map((e) => ({ ...e }));
+  }
+
+  exportState(): {
+    entries: ChainedRevocationLogEntry[];
+    latestSeq: number;
+    latestHash: string;
+    cutoverFrozen: boolean;
+    seenOperations: Array<[string, string]>;
+  } {
+    return {
+      entries: this.entries.map((entry) => ({ ...entry, canonical_replay_payload: { ...entry.canonical_replay_payload, targetState: { ...entry.canonical_replay_payload.targetState } } })),
+      latestSeq: this.latestSeq,
+      latestHash: this.latestHash,
+      cutoverFrozen: this.cutoverFrozen,
+      seenOperations: [...this.seenOperations.entries()]
+    };
+  }
+
+  restoreState(state: {
+    entries?: ChainedRevocationLogEntry[];
+    latestSeq?: number;
+    latestHash?: string;
+    cutoverFrozen?: boolean;
+    seenOperations?: Array<[string, string]>;
+  } | null | undefined): void {
+    this.entries = Array.isArray(state?.entries) ? state!.entries.map((entry) => ({ ...entry })) : [];
+    this.latestSeq = typeof state?.latestSeq === "number" ? state.latestSeq : 0;
+    this.latestHash = typeof state?.latestHash === "string" ? state.latestHash : GENESIS_LOG_HASH;
+    this.cutoverFrozen = state?.cutoverFrozen === true;
+    this.seenOperations = new Map(Array.isArray(state?.seenOperations) ? state!.seenOperations : []);
+  }
+
+  replaceEntries(entries: ChainedRevocationLogEntry[] | null): void {
+    if (entries === null) {
+      this.entries = [];
+      return;
+    }
+    this.entries = entries.map((entry) => ({ ...entry }));
   }
 }
 

@@ -428,6 +428,8 @@ async function writeAccessYamlInBarrier(
     guardSync: resolveAccessWriteGuardSync(guardSync),
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
+      const { recordCommittedAccessWrite } = await import("./row-policy-recovery-runtime.js");
+      await recordCommittedAccessWrite(projectRoot, toWrite, audit);
     }
   });
 }

@@ -6,7 +6,7 @@
 | 日期 | 2026-12-16 |
 | 稳定 ID | REQ-0273 |
 | 目标版本 | [v0.44.0 范围单与主干集成计划](../releases/v0.44.0-scope.md) |
-| 状态 | S3｜授权开发中（2026-12-16 终稿确权 PASS_TO_S2 并获开发授权），未执行 UAT |
+| 状态 | S4.1｜UAT 进行中（2026-12-16 跑次 BLOCKED；见 [runs/2026-12-16-80f2c892](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)） |
 | 授权边界 | 已获开发授权，在独立功能工作树 feat/req0273-row-policy-sql 实施 |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-05 |
 | 验收 | [Spec](../specs/lucy-20261215-row-policy-sql-conditions-spec.md) SC-01 至 SC-18 · [验收套件](../qa/uat/suites/row-policy-sql-conditions/suite.md) |

@@ -1385,21 +1385,25 @@ function mergeCapabilitySourceRefs(roles: CapabilityProjectionRole[]): Capabilit
       a.tool.localeCompare(b.tool) ||
       canonicalSourceKeyDisplay(a).localeCompare(canonicalSourceKeyDisplay(b))
   );
-  const out: CapabilitySourceRef[] = [];
-  const seenSource = new Set<string>();
+  // SC-14: one source keeps the union of every tool/role grant. Taking the
+  // first tool after sort would drop a later tool that only one role holds.
+  const bySource = new Map<string, CapabilitySourceRef>();
   for (const item of sorted) {
     const sourceKey = constraintsSourceKey(item.connectionId, item.sourceName);
-    if (seenSource.has(sourceKey)) continue;
-    seenSource.add(sourceKey);
-    out.push({
-      connectionId: item.connectionId,
-      sourceName: item.sourceName,
-      schema: item.schema,
-      physicalTable: item.physicalTable,
-      rowGrant: item.rowGrant
-    });
+    const existing = bySource.get(sourceKey);
+    if (!existing) {
+      bySource.set(sourceKey, {
+        connectionId: item.connectionId,
+        sourceName: item.sourceName,
+        schema: item.schema,
+        physicalTable: item.physicalTable,
+        rowGrant: item.rowGrant
+      });
+      continue;
+    }
+    existing.rowGrant = mergeRowGrants(existing.rowGrant, item.rowGrant);
   }
-  return out;
+  return [...bySource.values()];
 }
 
 /** RoleCapabilities(r) = (r.allow.tools ∩ DataPlane) \ AbsoluteDeny × SourcesGrantedBy(r). */
@@ -1450,21 +1454,23 @@ function classicMergedCapabilitySourceRefs(roles: CapabilityProjectionRole[]): C
   const capabilities = dedupeCapabilities(
     roles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
   );
-  const out: CapabilitySourceRef[] = [];
-  const seenSource = new Set<string>();
+  const bySource = new Map<string, CapabilitySourceRef>();
   for (const capability of capabilities) {
     const sourceKey = constraintsSourceKey(capability.connectionId, capability.sourceName);
-    if (seenSource.has(sourceKey)) continue;
-    seenSource.add(sourceKey);
-    out.push({
-      connectionId: capability.connectionId,
-      sourceName: capability.sourceName,
-      schema: capability.schema,
-      physicalTable: capability.physicalTable,
-      rowGrant: capability.rowGrant
-    });
+    const existing = bySource.get(sourceKey);
+    if (!existing) {
+      bySource.set(sourceKey, {
+        connectionId: capability.connectionId,
+        sourceName: capability.sourceName,
+        schema: capability.schema,
+        physicalTable: capability.physicalTable,
+        rowGrant: capability.rowGrant
+      });
+      continue;
+    }
+    existing.rowGrant = mergeRowGrants(existing.rowGrant, capability.rowGrant);
   }
-  return out;
+  return [...bySource.values()];
 }
 
 export function capabilitySourceRefsFromRoleForTests(role: CapabilityProjectionRole): CapabilitySourceRef[] {

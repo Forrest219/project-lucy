@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { apiGet } from "../lib/apiClient";
+import { apiGet, apiPost } from "../lib/apiClient";
 import {
   batchItemForTable,
   chunkTableGrants,
@@ -16,6 +16,7 @@ import type { RowPolicyPredicateDraft, TableGrant } from "../lib/rolePermissionD
 import {
   canSwitchV2ToSimpleForm,
   formatRowPolicyV2ToSqlClient,
+  groupTableGrants,
   permissionTableKey
 } from "../lib/rolePermissionDraft";
 import {
@@ -23,6 +24,7 @@ import {
   type RowPolicyPreviewConfirmation,
   type RowPolicyPreviewEntry,
   type RowPolicyPreviewOperation,
+  type RowPolicyPreviewResponse,
 } from "../lib/rowPolicyPreview";
 import {
   RowPolicyDnfPreview,
@@ -364,7 +366,7 @@ export function RoleRowPolicyPanel({
     setActiveKey(null);
   }
 
-  function apply() {
+  async function apply() {
     if (!activeTable || sourceQuery.isError || !sourceQuery.data) return;
     if (drawerMode === "sql") {
       const trimmed = drawerSql.trim();
@@ -373,13 +375,36 @@ export function RoleRowPolicyPanel({
         setError("SQL 条件不能为空；如需恢复全部行，请点击下方「清除内联条件（恢复全部行）」。");
         return;
       }
-      onChange(
-        tables.map((table) =>
-          permissionTableKey(table) === activeKey
-            ? { ...table, predicates: undefined, rowPolicyV2: undefined, sqlCondition: trimmed }
-            : table
-        )
+      const nextTables = tables.map((table) =>
+        permissionTableKey(table) === activeKey
+          ? { ...table, predicates: undefined, rowPolicyV2: undefined, sqlCondition: trimmed }
+          : table
       );
+      const base = previewRole && typeof previewRole === "object" ? previewRole as Record<string, unknown> : {};
+      const allow = base.allow && typeof base.allow === "object" ? base.allow as Record<string, unknown> : {};
+      try {
+        const preview = await apiPost<RowPolicyPreviewResponse>("/api/admin/roles/preview-row-policy", {
+          roleId: roleId?.trim() || "__draft__",
+          role: { ...base, allow: { ...allow, tableSelectors: groupTableGrants(nextTables) } },
+          tables: [{ connection: activeTable.connection, schema: activeTable.schema, name: activeTable.name }],
+          requestedOnly: true
+        });
+        const entry = preview.tables?.find((item) =>
+          item.requested.connection === activeTable.connection
+          && item.requested.schema === activeTable.schema
+          && item.requested.name === activeTable.name
+        );
+        const reject = entry?.error?.message || preview.failure?.error?.message;
+        if (reject) {
+          const unresolved = /row_policy_field_(unresolved|unknown)/.test(reject);
+          setError(unresolved ? `${reject}；请核对字段` : reject);
+          return;
+        }
+      } catch (previewError) {
+        setError(previewError instanceof Error ? previewError.message : "最终行约束预览失败");
+        return;
+      }
+      onChange(nextTables);
       setActiveKey(null);
       return;
     }
@@ -441,14 +466,21 @@ export function RoleRowPolicyPanel({
     const inlineCount = table.predicates?.length ?? 0;
     const templateName = table.rowPolicyTemplate;
     const hasTemplate = Boolean(templateName);
-    const hasPolicy = hasTemplate || inlineCount > 0;
+    const hasPolicy = tableHasRowPolicy(table);
     const templateOptions = templateOptionsForTable(table);
     const templateQueryFailed = templateQueryFailedFor(table);
     const batchItem = templateBatchItemFor(table);
     const badge = hasTemplate && inlineCount === 0
       ? { text: "已引用行策略模板", state: "done" as const }
       : hasPolicy
-        ? { text: `已配置 ${inlineCount} 条条件`, state: "done" as const }
+        ? {
+            text: table.sqlCondition?.trim()
+              ? "已填写 SQL 条件"
+              : (table.rowPolicyV2?.any_of?.length ?? 0) > 0
+                ? "已配置分组条件"
+                : `已配置 ${inlineCount} 条条件`,
+            state: "done" as const
+          }
         : unavailableReason
           ? { text: "受限状态未知", state: "warning" as const }
           : grant?.kind === "all"
@@ -765,6 +797,12 @@ export function RoleRowPolicyPanel({
                     </>
                   )}
                   {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+                  {(() => {
+                    const entry = activeTable ? previewEntryFor(activeTable) : undefined;
+                    const reason = previewUnavailableReason(entry, previewQuery.isError);
+                    if (!reason || reason.includes("字段目录")) return null;
+                    return <p className="text-sm text-danger" role="alert" data-testid="row-policy-drawer-preview-error">{reason}</p>;
+                  })()}
                 </div>
               ) : null}
             </div>

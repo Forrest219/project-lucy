@@ -723,18 +723,19 @@ export function derivePermissionImpact(
     .filter((key) => beforeByKey.has(key) && afterByKey.has(key))
     .filter((key) => policyHash(beforeByKey.get(key)) !== policyHash(afterByKey.get(key)));
   const rowPolicyExpanded = rowPoliciesChanged.some((key) => {
-    const beforePolicy = beforeByKey.get(key)?.predicates?.length ?? 0;
-    const afterPolicy = afterByKey.get(key)?.predicates?.length ?? 0;
-    if (beforePolicy > 0 && (afterPolicy === 0 || policyHash(beforeByKey.get(key)) !== policyHash(afterByKey.get(key)))) return true;
+    const beforeHash = policyHash(beforeByKey.get(key));
+    const afterHash = policyHash(afterByKey.get(key));
+    // REQ-0273：SQL／v2 与旧谓词一样参与扩缩判定；只改分组也算范围变化。
+    if (beforeHash && (!afterHash || beforeHash !== afterHash)) return true;
     // P1-1 §3.1：移除模板引用 = 移除一层限制 = 放宽。
-    return beforePolicy === 0 && Boolean(beforeByKey.get(key)?.rowPolicyTemplate) && !afterByKey.get(key)?.rowPolicyTemplate;
+    return Boolean(beforeByKey.get(key)?.rowPolicyTemplate) && !afterByKey.get(key)?.rowPolicyTemplate;
   });
   const rowPolicyContracted = rowPoliciesChanged.some((key) => {
-    const beforePolicy = beforeByKey.get(key)?.predicates?.length ?? 0;
-    const afterPolicy = afterByKey.get(key)?.predicates?.length ?? 0;
-    if (afterPolicy > 0 && (beforePolicy === 0 || policyHash(beforeByKey.get(key)) !== policyHash(afterByKey.get(key)))) return true;
+    const beforeHash = policyHash(beforeByKey.get(key));
+    const afterHash = policyHash(afterByKey.get(key));
+    if (afterHash && (!beforeHash || beforeHash !== afterHash)) return true;
     // P1-1 §3.1：新增模板引用 = 新增一层限制 = 收紧。
-    return afterPolicy === 0 && Boolean(afterByKey.get(key)?.rowPolicyTemplate) && !beforeByKey.get(key)?.rowPolicyTemplate;
+    return Boolean(afterByKey.get(key)?.rowPolicyTemplate) && !beforeByKey.get(key)?.rowPolicyTemplate;
   });
   const beforeTools = new Set(before.tools);
   const afterTools = new Set(after.tools);

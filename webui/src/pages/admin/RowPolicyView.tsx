@@ -53,7 +53,7 @@ import {
 } from "../../lib/adminGovernanceListQueries";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
-import { RowPolicyDnfPreview, type RowPolicyDnfGrant } from "../../components/admin/RowPolicyDnfPreview";
+import { formatDnfPredicate, RowPolicyDnfPreview, type RowPolicyDnfGrant } from "../../components/admin/RowPolicyDnfPreview";
 import { RowPolicySetupWizard } from "../../components/admin/RowPolicySetupWizard";
 import {
   RowPolicySnapshotBadge,
@@ -655,9 +655,14 @@ export function RowPolicyView() {
             </span>
           </div>
           {listQuery.isError ? (
-            <p className="text-sm text-warning-strong" data-testid="row-policy-view-list-error">
-              表清单读取失败：{(listQuery.error as Error).message}
-            </p>
+            <div className="grid gap-2" data-testid="row-policy-view-list-error">
+              <p className="text-sm text-warning-strong">
+                表清单读取失败：{(listQuery.error as Error).message}
+              </p>
+              <button type="button" className="pl-btn pl-btn--secondary justify-self-start" onClick={() => void listQuery.refetch()}>
+                重试
+              </button>
+            </div>
           ) : listQuery.isPending ? (
             <p className="text-sm text-fg-muted" data-testid="row-policy-view-list-loading">
               正在读取表清单…
@@ -760,9 +765,14 @@ export function RowPolicyView() {
           <section className="pl-panel mb-0 min-w-0" data-testid="row-policy-view-detail">
             <h2 className="pl-panel-title">单表详情</h2>
             {detailQuery.isError ? (
-              <p className="text-sm text-warning-strong" data-testid="row-policy-view-detail-error">
-                单表详情读取失败：{(detailQuery.error as Error).message}
-              </p>
+              <div className="grid gap-2" data-testid="row-policy-view-detail-error">
+                <p className="text-sm text-warning-strong">
+                  单表详情读取失败：{(detailQuery.error as Error).message}
+                </p>
+                <button type="button" className="pl-btn pl-btn--secondary justify-self-start" onClick={() => void detailQuery.refetch()}>
+                  重试
+                </button>
+              </div>
             ) : !detail ? (
               <p className="text-sm text-fg-muted">读取单表详情中…</p>
             ) : (
@@ -909,11 +919,19 @@ export function RowPolicyView() {
                                       {role.inlinePredicates.length > 0 ? (
                                         <ul className="grid gap-0.5 text-xs notranslate" translate="no">
                                           {role.inlinePredicates.map((predicate, index) => (
-                                            <li key={index}>
-                                              {predicate.field}{" "}
-                                              {predicate.op === "eq"
-                                                ? `等于 ${String(predicate.value ?? "")}`
-                                                : `属于 ${(predicate.values ?? []).map((item) => String(item)).join("、")}`}
+                                            <li key={index}>{formatDnfPredicate(predicate)}</li>
+                                          ))}
+                                        </ul>
+                                      ) : null}
+                                      {role.rowGrant?.kind === "scoped" && (role.rowGrant.orArms?.length ?? 0) > 0 ? (
+                                        <ul
+                                          className="grid gap-0.5 text-xs notranslate"
+                                          translate="no"
+                                          data-testid={`row-policy-view-role-arms-${role.roleId}`}
+                                        >
+                                          {(role.rowGrant.orArms ?? []).map((arm, armIndex) => (
+                                            <li key={armIndex}>
+                                              {arm.map((predicate) => formatDnfPredicate(predicate)).join(" 且 ")}
                                             </li>
                                           ))}
                                         </ul>
@@ -934,6 +952,25 @@ export function RowPolicyView() {
                     )}
                   </section>
                 </RowPolicyDnfPreview>
+                  <section className="grid gap-2" data-testid="row-policy-view-personal-limits">
+                    <h3 className="text-sm font-medium">个人行限制</h3>
+                    {detail.agents.length === 0 ? (
+                      <p className="text-xs text-fg-muted">
+                        没有可展示的 <span className="notranslate" translate="no">Agent</span> 个人行限制。
+                      </p>
+                    ) : (
+                      <ul className="grid gap-1 text-xs">
+                        {detail.agents.map((agent) => (
+                          <li key={agent.agentId} className="notranslate" translate="no">
+                            {agent.agentId}：
+                            {agent.constraints.length === 0
+                              ? "无个人行限制"
+                              : agent.constraints.map((predicate) => formatDnfPredicate(predicate)).join(" 且 ")}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
               </div>
             )}
           </section>
