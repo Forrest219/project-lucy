@@ -86,6 +86,41 @@ export type GatedResponseInput = {
   onDiagnosticEvent?: (event: { kind: "response_timeout" | "client_closed" | "client_closed_before_send" | "client_closed_before_finish"; wallClockMs?: number }) => void;
 };
 
+type ReleaseFailure = { reason: string; bytes: number };
+type ReleaseGuard = () => Promise<{ reason: string; status: number; body: Buffer } | undefined>;
+type ReleaseObserver = {
+  beforeFlush?: ReleaseGuard;
+  onFailure: () => void;
+  failure?: ReleaseFailure;
+  finish: (failure?: ReleaseFailure) => void;
+};
+
+// Only handlers needing a post-prepare check opt in. Never expose buffered data.
+const releaseObservers = new WeakMap<ServerResponse, ReleaseObserver>();
+// The revocation barrier may answer directly, even before a reader registers.
+const externalDenials = new WeakMap<ServerResponse, ReleaseFailure>();
+export function noteResponseDenial(res: ServerResponse, reason: string, bytes: number): void {
+  externalDenials.set(res, { reason, bytes });
+  releaseObservers.get(res)?.onFailure();
+}
+
+export function responseDenied(res: ServerResponse): boolean {
+  return externalDenials.has(res);
+}
+
+export function observeResponseRelease(
+  res: ServerResponse, onFailure: () => void, beforeFlush?: ReleaseGuard
+): Promise<ReleaseFailure | undefined> {
+  return new Promise((finish) => {
+    if (res.destroyed || res.writableEnded) {
+      onFailure();
+      finish(externalDenials.get(res) ?? { reason: "response_ended_externally", bytes: 0 });
+      return;
+    }
+    releaseObservers.set(res, { beforeFlush, finish, onFailure });
+  });
+}
+
 function errorBody(
   requestId: string | number | null | undefined,
   rpcCode: number,
@@ -266,12 +301,17 @@ class ResponseGate {
   }
 
   /** Discard buffered content, answer with a content-free error, close the operation. */
-  private fail(reason: string, status: number, body: Buffer): void {
+  private fail(reason: string, status: number, body: Buffer, headers?: Record<string, string>): void {
     if (this.settled) return;
     this.settled = true;
     this.stopClock();
     this.discard();
-    sendError(this.send, this.res, status, body);
+    const observer = releaseObservers.get(this.res);
+    if (observer) {
+      observer.failure = { reason, bytes: body.byteLength };
+      observer.onFailure();
+    }
+    sendError(this.send, this.res, status, body, headers);
     void this.terminal("failed", reason);
   }
 
@@ -309,10 +349,8 @@ class ResponseGate {
 
     if (!this.input.isCurrent()) {
       // The barrier already answered (or will, through the wrapped send). Never prepare for it.
-      this.settled = true;
-      this.discard();
-      sendError(this.send, this.res, 403, errorBody(this.input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked"));
-      void this.terminal("failed", "authorization_revoked");
+      this.fail("authorization_revoked", 403,
+        errorBody(this.input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked"));
       return;
     }
 
@@ -320,23 +358,27 @@ class ResponseGate {
       ? { ok: false as const, code: "SECURITY_STORE_UNAVAILABLE" as const }
       : await this.input.ledger.prepare(this.input.context, summary);
     if (this.settled) return; // closed while the record was being written
-    this.settled = true;
     if (!prepared.ok) {
       console.error(`[lucy-proxy] audit prepare failed op=${this.input.context.operationId} reason=${prepared.code}`);
-      this.discard();
-      sendError(this.send, this.res, 503, errorBody(
-        this.input.requestId,
-        -32004,
-        "Audit unavailable; no content was released",
-        AUDIT_UNAVAILABLE_CODE
+      this.fail("audit_prepare_failed", 503, errorBody(
+        this.input.requestId, -32004, "Audit unavailable; no content was released", AUDIT_UNAVAILABLE_CODE
       ), { "cache-control": "no-store", "retry-after": "1" });
-      void this.terminal("failed", "audit_prepare_failed");
       return;
     }
 
+    const guard = releaseObservers.get(this.res)?.beforeFlush;
+    if (guard) {
+      const rejection = await guard();
+      if (this.settled) return; // disconnect while revalidating
+      if (rejection) {
+        this.fail(rejection.reason, rejection.status, rejection.body);
+        return;
+      }
+    }
     if (this.stopForTest("response_before_send")) return;
     // Synchronous from here: recheck, then flush, with nothing in between.
     if (this.res.destroyed || this.res.writableEnded) {
+      this.settled = true;
       this.discard();
       try {
         this.input.onDiagnosticEvent?.({ kind: "client_closed_before_send" });
@@ -347,11 +389,11 @@ class ResponseGate {
       return;
     }
     if (!this.input.isCurrent()) {
-      this.discard();
-      sendError(this.send, this.res, 403, errorBody(this.input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked"));
-      void this.terminal("failed", "authorization_revoked_after_prepare");
+      this.fail("authorization_revoked_after_prepare", 403,
+        errorBody(this.input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked"));
       return;
     }
+    this.settled = true;
     this.watchDelivery();
     if (consumeResponseWriteFailure(this.input.context.operationId)) {
       // REQ-0219 Wf — transport write failure: nothing is sent, the connection drops.
@@ -377,6 +419,8 @@ class ResponseGate {
     } catch (error) {
       if (!(error instanceof AuditTestFaultError)) throw error;
       this.discard();
+      releaseObservers.get(this.res)?.finish({ reason: "interrupted", bytes: 0 });
+      releaseObservers.delete(this.res);
       this.terminalWritten = true;
       this.terminalFinished = true;
       this.finishActualWork();
@@ -411,6 +455,19 @@ class ResponseGate {
   private async terminal(kind: "delivered" | "failed", reason?: string): Promise<void> {
     if (this.terminalWritten) return;
     this.terminalWritten = true;
+    const denial = externalDenials.get(this.res);
+    if (denial) {
+      kind = "failed";
+      reason = denial.reason;
+    }
+    const observer = releaseObservers.get(this.res);
+    if (observer) {
+      releaseObservers.delete(this.res);
+      const failure = externalDenials.get(this.res) ?? observer.failure
+        ?? (kind === "failed" ? { reason: reason ?? "failed", bytes: 0 } : undefined);
+      if (failure) observer.onFailure();
+      observer.finish(failure);
+    }
     const operationId = this.input.context.operationId;
     try {
       await awaitAuditOrderTurn("terminal", operationId);

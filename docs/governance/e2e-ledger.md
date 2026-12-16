@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0267 | REQ-0267 | [Spec](../specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md) · [Plan](../plans/lucy-20261215-mysql-detail-duplicate-preservation-plan.md) | [UAT-SUITE-MYSQL-DETAIL-DUPLICATE-PRESERVATION](../qa/uat/suites/mysql-detail-duplicate-preservation/suite.md) | [INDEX](../qa/uat/INDEX.md) | v0.43.0，承接 RG42-20 普通 MySQL 缺行回归。[复验](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-6c4952c1/report.md)。 |
 | REQ-0262 | REQ-0262 | [Spec](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) · [Plan](../plans/lucy-20261212-system-contracts-decodenaming-plan.md) | `not_registered`（S1 草案待立套件） | — | v0.45.0；非 MCP 系统功能契约与内置标识去项目名化迁移（与 REQ-0252 姊妹配套）；2026-12-12 仅授权起草套件，终稿未确权，未获开发授权。 |
 | REQ-0261 | REQ-0261 | [Spec](../specs/lucy-20261212-configurable-system-branding-v2-spec.md) · [Plan](../plans/lucy-20261212-configurable-system-branding-v2-plan.md) | `not_registered`（S1 草案待立套件） | — | v0.43.0；全链路可配置品牌外观与默认占位解耦（Branding v2）；2026-12-12 仅授权起草套件，终稿未确权，未获开发授权。 |
 | REQ-0266 | REQ-0266 | [Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [Plan](../plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) | [UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS](../qa/uat/suites/authorization-write-liveness/suite.md) | [INDEX](../qa/uat/INDEX.md) | S2｜v0.6.1 · v0.45.0 架构余量，与 REQ-0143、REQ-0171 Wave 4a 统一排期。[专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md)，复用 AWL 分项，不新增跑次。 |

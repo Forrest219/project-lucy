@@ -1,0 +1,7 @@
+{"kind":"revoked","connectionId":960,"sent":0,"closed":1,"ms":26.882789999999986,"connectMs":18.32763899999999,"throughPrepareMs":7.685940000000016,"cause":"lease_revoked","exact":true}
+{"kind":"abort","connectionId":961,"sent":0,"closed":1,"ms":6.1321430000000134,"connectMs":3.5745100000000036,"throughPrepareMs":2.3844239999999957,"cause":"interrupt","exact":true}
+{"kind":"good","connectionId":962,"sent":1,"closed":1,"ms":18.269179999999977,"connectMs":3.330968999999982,"throughPrepareMs":2.0565890000000024,"exact":true}
+{"kind":"good","connectionId":963,"sent":1,"closed":1,"ms":21.54518999999999,"connectMs":8.482776000000001,"throughPrepareMs":1.6686300000000074,"exact":true}
+{"kind":"good","connectionId":964,"sent":1,"closed":1,"ms":10.559324000000004,"connectMs":4.6659310000000005,"throughPrepareMs":1.7635879999999986,"exact":true}
+{"kind":"good","connectionId":965,"sent":1,"closed":1,"ms":7.958482000000004,"connectMs":2.773425000000003,"throughPrepareMs":1.5494209999999953,"exact":true}
+{"kind":"good","connectionId":966,"sent":1,"closed":1,"ms":9.893280000000004,"connectMs":3.4374270000000138,"throughPrepareMs":2.373215999999985,"exact":true}

@@ -1,0 +1,6 @@
+0fa092b8907d087a7999be03000c5c95188bb85a1d85ab500c9bd22472f065b3  docs/specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md
+7916c335cb46268b2d779b76dfea50a68bd96989114511e2decf0d9f734b90af  docs/plans/lucy-20261215-mysql-detail-duplicate-preservation-plan.md
+9e533f8e450ca732e65aa02848f542f16ac8c3853eb242ee905dde4090db4f6c  docs/qa/uat/suites/mysql-detail-duplicate-preservation/suite.md
+5ad689eb82bcd85218e4099736a7439fe2a04bcb08141e2ad51c2d163824601d  docs/qa/uat/suites/mysql-detail-duplicate-preservation/fixtures.md
+edc5aa77bef60ff72ec86bd4a537c68f492e0e9e3907d6e811836be5832a9a62  docs/qa/uat/suites/mysql-detail-duplicate-preservation/cases.md
+caad033c450457bab2e54a4ac4b76ecbec2cb56e483f8aa7a718dc6232cb4ee0  docs/backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md
