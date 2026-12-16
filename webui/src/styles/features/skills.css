@@ -155,6 +155,12 @@
 
   .pl-agent-role-meta { @apply truncate text-xs text-fg-muted; max-width: 100%; }
 
+  .pl-agent-create-modal { @apply max-w-3xl; }
+
+  .pl-agent-create-basics { @apply grid grid-cols-1 items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]; }
+
+  .pl-agent-create-modal .pl-skill-role-options { @apply max-h-80; }
+
   .pl-skill-structured-grid { @apply grid gap-3 md:grid-cols-2; }
 
   .pl-skill-list-field { @apply grid content-start gap-2 rounded-md border border-border-default bg-bg-base p-3; }
