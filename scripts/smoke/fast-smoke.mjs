@@ -24,7 +24,7 @@ if (help) {
   node scripts/smoke/fast-smoke.mjs --out inbox/fast-smoke-evidence.json
   node scripts/smoke/fast-smoke.mjs --skip-ui
 
-Fast Smoke (Tier 0 / L1 Gate) execution for Project Lucy.
+Fast Smoke (Tier 0 / L1 Gate) execution for the semantic data platform.
 Checks static governance, metadata, L1 UI contracts, and in-memory MCP handshake.`);
   process.exit(0);
 }

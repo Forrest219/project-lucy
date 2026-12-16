@@ -15,7 +15,7 @@ description: Connect a user's AI client to a Lucy data service, configure a pers
 4. 通过安装命令登记连接。文件输入示例：
 
    ```text
-   node <skill>/scripts/lucy-connect.mjs install --client codex --profile company --endpoint https://lucy.example.com/mcp --token-file <private-file>
+   node <skill>/scripts/lucy-connect.mjs install --client codex --profile company --endpoint https://lucy.example.com/mcp --manifest-sha256 <供应方外部摘要> --token-file <private-file>
    ```
 
    `company` 是用户选择的本机配置名称，示例域名不是实际 Lucy 服务。Claude Code 使用 `--client claude-code`；凭据不放进命令值。需要其他命令参数时先看工具帮助，不虚构命令。

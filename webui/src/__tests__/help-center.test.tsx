@@ -26,7 +26,7 @@ function renderHelp(path = "/help") {
           ok: true,
           data: {
             id: "system-handbook",
-            title: "Project Lucy 系统使用与运维手册",
+            title: "Lucy WebUI · 系统使用与运维手册",
             sourcePath: "docs/SYSTEM_HANDBOOK.md",
             updatedAt: "2026-07-29T12:00:00.000Z",
             etag: "sha256:abc",
@@ -90,7 +90,7 @@ function renderHelp(path = "/help") {
               { id: "webui-entry-map", level: 3, title: "1.5 WebUI 入口速查（运行状态侧栏地图）" }
             ],
             markdown: [
-              "# Project Lucy 系统使用与运维手册",
+              "# Lucy WebUI · 系统使用与运维手册",
               "",
               "| 项 | 内容 |",
               "|---|---|",
@@ -425,7 +425,7 @@ describe("HelpCenter", () => {
   it("renders the handbook TOC and markdown content", async () => {
     const { fetchMock } = renderHelp();
 
-    expect(await screen.findByRole("heading", { name: "系统手册" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lucy WebUI · 系统使用与运维手册" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "常见问题速查" })).toHaveAttribute("href", "/help?section=faq-quick-reference");
     expect(screen.getByRole("link", { name: "系统概述与架构拓扑" })).toHaveAttribute("href", "/help?section=system-overview");
     expect(screen.getByRole("link", { name: "运行状态 · 系统概览与上线检查" })).toHaveAttribute("href", "/help?section=deployment-checklist");
@@ -602,7 +602,7 @@ describe("HelpCenter", () => {
 
     renderHelp("/help?section=does-not-exist");
 
-    expect(await screen.findByRole("heading", { name: "系统手册" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lucy WebUI · 系统使用与运维手册" })).toBeInTheDocument();
     // Give the rAF callback (if scheduled) a chance to run.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(scrollIntoView).not.toHaveBeenCalled();
@@ -1043,7 +1043,7 @@ function renderHandbook(path = "/help", envelope: HandbookEnvelope) {
           ok: true,
           data: {
             id: "system-handbook",
-            title: "Project Lucy 系统使用与运维手册",
+            title: "Lucy WebUI · 系统使用与运维手册",
             sourcePath: "docs/SYSTEM_HANDBOOK.md",
             updatedAt: "2026-10-19T00:00:00.000Z",
             etag: "sha256:real-handbook",
@@ -1247,7 +1247,7 @@ describe("HelpCenter · 真实手册回归", () => {
 
     renderRealHandbook("/help?section=does-not-exist");
 
-    expect(await screen.findByRole("heading", { name: "系统手册" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lucy WebUI · 系统使用与运维手册" })).toBeInTheDocument();
     expect(screen.queryByText("系统手册加载失败。")).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(scrolled).toEqual([]);
@@ -1261,7 +1261,7 @@ describe("HelpCenter · 真实手册回归", () => {
 // 「目录」之后排在前面的 H3 正文（历史版本的 §0.0 / §0.4）整段吞掉。
 
 const HANDBOOK_WITH_TOC_MARKDOWN = [
-  "# Project Lucy 系统使用与运维手册",
+  "# Lucy WebUI · 系统使用与运维手册",
   "",
   "| 项 | 内容 |",
   "| --- | --- |",

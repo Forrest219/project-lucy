@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -8,6 +9,7 @@ import {
   parseHelpToc,
   readHelpHandbook,
   resolveHelpAppRoot,
+  resolveHelpEntryTitle,
   resolveLegacySectionId,
   type HelpHandbook,
   type HelpSearchItem,
@@ -123,6 +125,7 @@ type HelpDocsModel = {
 type HelpCacheEntry = {
   mtimeMs: number;
   size: number;
+  entryTitle: string;
   model: HelpDocsModel;
 };
 
@@ -403,7 +406,7 @@ export function formatHelpPageMarkdown(page: HelpPage): string {
   );
 }
 
-export function buildHelpDocsModel(handbook: HelpHandbook): HelpDocsModel {
+export function buildHelpDocsModel(handbook: HelpHandbook, entryTitle = handbook.title): HelpDocsModel {
   const body = stripLeadingHandbookPreface(handbook.markdown);
   const toc = handbook.toc;
   const slices = splitHandbookSections(body, toc);
@@ -624,7 +627,7 @@ export function buildHelpDocsModel(handbook: HelpHandbook): HelpDocsModel {
 
   const nav: HelpNavResponse = {
     id: "system-handbook",
-    title: handbook.title,
+    title: entryTitle,
     sourcePath: handbook.sourcePath,
     updatedAt: handbook.updatedAt,
     etag: handbook.etag,
@@ -635,9 +638,9 @@ export function buildHelpDocsModel(handbook: HelpHandbook): HelpDocsModel {
   };
 
   const llmsLines: string[] = [
-    `# ${handbook.title}`,
+    `# ${entryTitle}`,
     "",
-    "> Project Lucy 系统使用、治理与 MCP 接入文档索引（机器可读入口）。",
+    `> ${entryTitle}（机器可读入口）。`,
     "",
     "## Retrieval Order",
     "- Index: /api/help/llms.txt",
@@ -681,14 +684,17 @@ async function readHelpDocsModel(appRoot = resolveHelpAppRoot()): Promise<HelpDo
     throw error;
   }
 
+  const entryTitle = await resolveHelpEntryTitle();
   const cached = helpDocsCache.get(target);
-  if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size) {
+  if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size && cached.entryTitle === entryTitle) {
     return cached.model;
   }
 
   const handbook = await readHelpHandbook(appRoot);
-  const model = buildHelpDocsModel(handbook);
-  helpDocsCache.set(target, { mtimeMs: info.mtimeMs, size: info.size, model });
+  const etag = `sha256:${createHash("sha256").update(`${handbook.etag}\0${entryTitle}`).digest("hex")}`;
+  const titled = { ...handbook, title: entryTitle, etag };
+  const model = buildHelpDocsModel(titled, entryTitle);
+  helpDocsCache.set(target, { mtimeMs: info.mtimeMs, size: info.size, entryTitle, model });
   return model;
 }
 

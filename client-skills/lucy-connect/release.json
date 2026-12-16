@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "lucy-connect",
+  "packageKind": "mcp-client-connect-skill",
   "version": "0.2.6",
   "minimumNodeMajor": 22,
   "lucyCompatibility": ">=0.42.0 <0.43.0",

@@ -272,6 +272,78 @@ export async function readBrandingLogoBytesCached(
   return logo;
 }
 
+export type BrandingReadKind =
+  | "missing"
+  | "valid_empty"
+  | "valid_override"
+  | "corrupted"
+  | "unreadable";
+
+export type BrandingReadState = {
+  kind: BrandingReadKind;
+  config: BrandingConfig;
+};
+
+function brandingHasOverride(config: BrandingConfig): boolean {
+  return Boolean(config.productTitle.trim() || config.tagline.trim() || config.logo);
+}
+
+function brandingFieldsCorrupt(raw: unknown): boolean {
+  if (raw === null || raw === undefined) return false;
+  if (typeof raw !== "object" || Array.isArray(raw)) return true;
+  const doc = raw as Record<string, unknown>;
+  for (const field of ["productTitle", "tagline", "productName", "brandSlug"]) {
+    if (doc[field] !== undefined && doc[field] !== null && typeof doc[field] !== "string") return true;
+  }
+  if (
+    doc.version !== undefined &&
+    doc.version !== null &&
+    typeof doc.version !== "string" &&
+    (typeof doc.version !== "number" || !Number.isFinite(doc.version))
+  ) {
+    return true;
+  }
+  if (doc.logo !== undefined && doc.logo !== null && (typeof doc.logo !== "object" || Array.isArray(doc.logo))) return true;
+  return false;
+}
+
+/**
+ * REQ-0260 / REQ-0261 统一 6 态受控读取。损坏或不可读时不沿用缓存，调用方自行决定回退。
+ * `recovered_after_refresh` 不是独立 kind：修复后下一次读取立即回到 valid_* / missing。
+ */
+export async function readBrandingState(projectRoot: string): Promise<BrandingReadState> {
+  try {
+    const paths = await loadContentPaths();
+    let abs: string;
+    try {
+      abs = await assertReadable(paths, projectRoot, BRANDING_YAML_REL);
+    } catch (error) {
+      if (error instanceof ForbiddenPathError) return { kind: "unreadable", config: emptyConfig() };
+      throw error;
+    }
+    let text: string;
+    try {
+      text = await readFile(abs, "utf8");
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return { kind: "missing", config: emptyConfig() };
+      return { kind: "unreadable", config: emptyConfig() };
+    }
+    let parsed: unknown;
+    try {
+      parsed = parse(text);
+    } catch {
+      return { kind: "corrupted", config: emptyConfig() };
+    }
+    if (brandingFieldsCorrupt(parsed)) return { kind: "corrupted", config: emptyConfig() };
+    const config = normalizeConfig(parsed);
+    return { kind: brandingHasOverride(config) ? "valid_override" : "valid_empty", config };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { kind: "missing", config: emptyConfig() };
+    return { kind: "unreadable", config: emptyConfig() };
+  }
+}
+
 export async function loadBrandingConfig(projectRoot?: string): Promise<BrandingConfig> {
   const root = projectRoot ?? (await resolveProjectRoot());
   try {

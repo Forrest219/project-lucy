@@ -17,6 +17,7 @@ import {
   searchHelpMarkdown,
   HelpQueryTooLongError
 } from "../help";
+import { clearHelpCacheForTests, readHelpLlmsTxt, readHelpNav } from "../help-pages";
 
 /** 真实随应用发布的手册（测试文件位于 <root>/webui/server/__tests__/）。 */
 const realAppRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -147,7 +148,7 @@ async function buildFreshServer() {
 describe("Help handbook", () => {
   it("parses H2-H4 headings into a stable TOC", () => {
     const toc = parseHelpToc([
-      "# Project Lucy 系统使用与运维手册",
+      "# 系统使用与运维手册",
       "## 0. 常见问题速查",
       "## 1. 系统概述与架构拓扑",
       "### 1.1 Lucy 是什么",
@@ -436,7 +437,7 @@ describe("Help handbook", () => {
   it("reads only the bundled docs/SYSTEM_HANDBOOK.md and returns the API envelope", async () => {
     await makeProject();
     appRoot = await makeRoot("lucy-help-app-", [
-      "# Project Lucy 系统使用与运维手册",
+      "# 系统使用与运维手册",
       "",
       "## 1. 系统概述与架构拓扑",
       "",
@@ -459,7 +460,7 @@ describe("Help handbook", () => {
       ok: true,
       data: {
         id: "system-handbook",
-        title: "Project Lucy 系统使用与运维手册",
+        title: "Lucy WebUI · 系统使用与运维手册",
         sourcePath: "docs/SYSTEM_HANDBOOK.md"
       }
     });
@@ -509,7 +510,7 @@ describe("Help handbook", () => {
 
   it("exposes the YAML delivery standard anchors and content markers via the API", async () => {
     const fixture = [
-      "# Project Lucy 系统使用与运维手册",
+      "# 系统使用与运维手册",
       "",
       "## 1. 系统概述与架构拓扑",
       "",
@@ -1041,7 +1042,7 @@ describe("Help search", () => {
 
   it("ranks title hits first and returns plain-text snippets", () => {
     const markdown = [
-      "# Project Lucy 系统使用与运维手册",
+      "# 系统使用与运维手册",
       "",
       "## 质量评测",
       "",
@@ -1360,5 +1361,68 @@ describe("Help handbook section id contract", () => {
     // 未登记的 id 原样返回；原型链上的属性名不能被误当成 legacy id。
     expect(resolveLegacySectionId("not-a-legacy-id")).toBe("not-a-legacy-id");
     expect(resolveLegacySectionId("constructor")).toBe("constructor");
+  });
+
+  it("SC-02/SC-05: help entry titles follow the 6-state branding table and stay 200", async () => {
+    await makeProject();
+    appRoot = await makeRoot("lucy-help-brand-", [
+      "# 系统使用与运维手册",
+      "",
+      "## 1. 系统概述与架构拓扑",
+      "",
+      "正文"
+    ].join("\n"));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    process.env.LUCY_APP_ROOT = appRoot;
+    const brandingFile = path.join(projectRoot!, "webui", "config", "branding.yaml");
+    await mkdir(path.dirname(brandingFile), { recursive: true });
+
+    const app = await buildFreshServer();
+    await app.ready();
+    try {
+      const assertTitle = async (expected: string) => {
+        clearHelpCacheForTests();
+        for (const url of ["/api/help/handbook", "/api/help/nav", "/api/help/llms.txt", "/api/help/llms-full.txt", "/api/help/search?q=正文", "/api/help/pages/system-overview"]) {
+          const response = await app.inject({ method: "GET", url });
+          expect(response.statusCode, `${url} ${response.statusCode} ${response.body}`).toBe(200);
+          const text = response.body;
+          expect(text).not.toContain("Project Lucy");
+          if (url.includes("handbook") || url.includes("nav")) {
+            expect(response.json().data.title).toBe(expected);
+          } else if (url.includes("llms.txt")) {
+            expect(text).toContain(expected);
+          }
+        }
+        const handbook = await app.inject({ method: "GET", url: "/api/help/handbook" });
+        expect(handbook.statusCode).toBe(200);
+        expect(handbook.json().data.markdown).toMatch(/^# 系统使用与运维手册/m);
+      };
+
+      await assertTitle("Lucy WebUI · 系统使用与运维手册");
+
+      await writeFile(brandingFile, "productTitle: \"\"\n", "utf8");
+      await assertTitle("Lucy WebUI · 系统使用与运维手册");
+
+      await writeFile(brandingFile, "productTitle: 星辰数据\n", "utf8");
+      await assertTitle("星辰数据 · 系统使用与运维手册");
+      const brandedNav = await readHelpNav(appRoot);
+      const brandedLlms = await readHelpLlmsTxt(appRoot);
+      expect(brandedNav.title).toBe("星辰数据 · 系统使用与运维手册");
+      expect(brandedLlms.text).toContain("星辰数据 · 系统使用与运维手册");
+
+      await writeFile(brandingFile, "productTitle: [broken\n", "utf8");
+      await assertTitle("系统使用与运维手册");
+
+      await rm(brandingFile, { force: true });
+      await mkdir(brandingFile, { recursive: true });
+      await assertTitle("系统使用与运维手册");
+      await rm(brandingFile, { recursive: true, force: true });
+
+      await writeFile(brandingFile, "productTitle: 星辰数据\n", "utf8");
+      await assertTitle("星辰数据 · 系统使用与运维手册");
+    } finally {
+      await app.close();
+    }
   });
 });
