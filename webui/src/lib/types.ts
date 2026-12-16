@@ -1,3 +1,5 @@
+import type { TraceCallSummaryBlock } from "./audit-inquiry-trace-contract";
+
 export type CompletionStatus = "not_started" | "partial" | "done" | "validation_failed";
 
 export type AuthoredText = {
@@ -2078,6 +2080,8 @@ export type AuditTurnCallLog = {
   responseRowCount?: number;
   responseColumnCount?: number;
   responseBytes?: number;
+  /** REQ-0220 Appendix A call trace summary */
+  trace?: TraceCallSummaryBlock;
 };
 
 export type AuditTurnDetailResponse = {

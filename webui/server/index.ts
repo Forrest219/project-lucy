@@ -287,7 +287,7 @@ import { loadWikiAccessConfigSnapshot } from "./wiki-access-effects.js";
 import { recoverWikiAccessOperations } from "./wiki-access-recovery.js";
 import { createProjectionScheduler, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
-import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
+import { attachTraceReadOwnerAdapter, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
 import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete, whenWebuiReady } from "./runtime/readiness.js";
 import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
 import {
@@ -4902,6 +4902,10 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
     onOperationSettled: () => projection.trigger()
   });
+  // REQ-0220 DTO-2a: the default Docker composition process owns both the WebUI
+  // HTTP server and the proxy live registry, so the trace-read adapter is the
+  // same-owner registry (no IPC, no per-token cache).
+  attachTraceReadOwnerAdapter();
   proxy.on("close", stopBackgroundWork);
   projection.start();
   await new Promise<void>((resolve, reject) => {

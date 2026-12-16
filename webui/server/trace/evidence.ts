@@ -1090,6 +1090,45 @@ async function deletePurgeChunks(
  * purge resumes idempotently on the next call. `hasMore` reports whether the
  * store is still above retention caps after this pass.
  */
+
+/** Write the D9 eviction disclosure row when the maintenance log table exists. */
+function writeTraceEvictionMaintenanceLog(
+  database: Database.Database,
+  now: Date,
+  result: {
+    candidateTraceCount: number;
+    deletedTraceEvents: number;
+    deletedEvidenceEvents: number;
+    evictedTraceRange: { from: string; to: string } | null;
+    reason: string;
+  }
+): void {
+  try {
+    const exists = database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'audit_maintenance_log'")
+      .get();
+    if (!exists) return;
+    const from = result.evictedTraceRange?.from ?? null;
+    const to = result.evictedTraceRange?.to ?? null;
+    database
+      .prepare(`
+        INSERT INTO audit_maintenance_log
+          (ts, event_type, actor, reason, request_id, algorithm_version,
+           scanned, matched, updated, before_digest, after_digest)
+        VALUES (?, 'trace_evidence_eviction', 'system', ?, NULL, 'trace-evidence-eviction/v1', ?, ?, ?, '', '')
+      `)
+      .run(
+        now.toISOString(),
+        `range=${from ?? "-"}..${to ?? "-"} traces=${result.candidateTraceCount} trace_events=${result.deletedTraceEvents} evidence_events=${result.deletedEvidenceEvents} caps=${result.reason}`,
+        result.candidateTraceCount,
+        result.deletedTraceEvents,
+        result.deletedEvidenceEvents
+      );
+  } catch {
+    // Disclosure must never break the eviction path; the read API degrades locally.
+  }
+}
+
 export async function purgeTraceEvidence(
   database: Database.Database,
   options: PurgeTraceEvidenceOptions = {}
@@ -1162,6 +1201,19 @@ export async function purgeTraceEvidence(
   const hasMore =
     countTraceStoreRows(database) > maxRows || estimateTraceStoreFileBytes(database) > maxBytes;
   lastPurgeDurationMs = performance.now() - purgeStartedAt;
+
+  // REQ-0220 D9 / DTO-3 consistency: every real eviction entry point (maintenance
+  // worker, proxy lazy purge, audit retention) records the same disclosure row
+  // in the maintenance log so the read API reports evicted ranges uniformly.
+  if (deleted.deletedTraceEvents > 0 || deleted.deletedEvidenceEvents > 0) {
+    writeTraceEvictionMaintenanceLog(database, now, {
+      candidateTraceCount: selection.candidates.length,
+      deletedTraceEvents: deleted.deletedTraceEvents,
+      deletedEvidenceEvents: deleted.deletedEvidenceEvents,
+      evictedTraceRange: deleted.evictedTraceRange,
+      reason
+    });
+  }
 
   return {
     deletedTraceEvents: deleted.deletedTraceEvents,

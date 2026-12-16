@@ -19,6 +19,14 @@ import { getSecurityStore } from "../security/instance.js";
 import { projectionStatus, runProjection, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { selectInquiryPackCallRows } from "./audit-inquiry-pack-rows.js";
+import {
+  handleTraceCallsList,
+  handleTraceFacets,
+  handleTraceTurnDetail,
+  handleTraceTurnsList,
+  traceSchemaMode,
+  traceSchemaUnsupportedResult
+} from "./audit-inquiry-trace-read.js";
 import { mapSlicesYielding, yieldToEventLoop } from "./yield-slices.js";
 import { formatAuditLocalTimestamp as formatAuditLocalTimestampIn } from "./audit-local-timestamp.js";
 import { ActorUnresolvedError, trustedActorFromRequest } from "../security/request-actor.js";
@@ -39,6 +47,7 @@ import { buildCallStoryLine } from "../../src/lib/audit-call-storyline.js";
 import {
   ensureBackfillBeforeAllocate,
   ensureInquirySerialSchema,
+  ensureMembershipGeneration,
   lookupInquiryNo,
   resolveTurnCorrelationKey
 } from "./audit-inquiry-serial.js";
@@ -640,6 +649,7 @@ export async function getAuditDb(): Promise<Database.Database> {
   ensureColumn(db, "inferred_turns", "client", "TEXT");
   ensureColumn(db, "inferred_turns", "session_id", "TEXT");
   ensureInquirySerialSchema(db);
+  ensureMembershipGeneration(db);
   ensureModelUsageFactsSchema(db);
   db.exec(`
     -- 存量库可能没有 session_id 列 —— 索引必须在 ensureColumn 之后建。
@@ -4534,11 +4544,32 @@ export function registerAuditRoutes(app: FastifyInstance) {
       limit?: string;
       offset?: string;
       includeAuthFailures?: string;
+      traceSchema?: string;
+      traceDetail?: string;
+      readToken?: string;
     };
-  }>("/api/admin/audit", async (request) => {
+  }>("/api/admin/audit", async (request, reply) => {
     // P1-84 SC-07：列表读含全表扫描（scale 下单同步段秒级），同样属重审计扫描。
     notePublicEntryHeavyWork("heavyAuditScans");
     const q = request.query;
+    const schemaMode = traceSchemaMode(q as Record<string, any>);
+    if (schemaMode === "unsupported") {
+      const result = traceSchemaUnsupportedResult();
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
+    if (schemaMode === "trace") {
+      const traceDb = await getAuditDb();
+      const result = await handleTraceCallsList({
+        query: q as Record<string, any>,
+        database: traceDb,
+        request
+      });
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
     // Spec 162 §8 / SC-21 — the same time filter returns auth failures on the
@@ -4769,13 +4800,47 @@ export function registerAuditRoutes(app: FastifyInstance) {
 
   // GET /api/admin/audit/export — 调用流水 CSV (Spec 137 / 141 / 162 §8)
   app.get<{
-    Querystring: AccessLogFilterQuery & { bom?: string; cursor?: string; limit?: string };
+    Querystring: AccessLogFilterQuery & { bom?: string; cursor?: string; limit?: string; maxId?: string };
   }>("/api/admin/audit/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
       const database = await getAuditDb();
       const resolved = resolveCallIdentityQuery(database, q);
       const { conditions, params } = buildAccessLogFilter(resolved);
+
+      // REQ-0220 D11 — optional inclusive upper bound so a large download and
+      // its follow-up pages share one frozen snapshot upper edge. CSV columns
+      // and bytes are unchanged.
+      let boundMaxId: number | null = null;
+      if (q.maxId !== undefined && q.maxId !== "") {
+        const rawMaxId = String(q.maxId).trim();
+        if (!/^(0|[1-9]\d*)$/.test(rawMaxId)) {
+          reply.code(400);
+          reply.header("Cache-Control", "private, no-store");
+          return {
+            ok: false,
+            error: {
+              code: "AUDIT_TRACE_QUERY_INVALID",
+              message: "请求参数无效，请检查筛选条件后重试",
+              retryable: false
+            }
+          };
+        }
+        boundMaxId = Number(rawMaxId);
+        if (!Number.isSafeInteger(boundMaxId)) {
+          reply.code(400);
+          reply.header("Cache-Control", "private, no-store");
+          return {
+            ok: false,
+            error: {
+              code: "AUDIT_TRACE_QUERY_INVALID",
+              message: "请求参数无效，请检查筛选条件后重试",
+              retryable: false
+            }
+          };
+        }
+        conditions.push(`id <= ${boundMaxId}`);
+      }
 
       // SC-18 — page size defaults to 10,000; `cursor` resumes after the last
       // row of the previous page so the second page can read row 10,001.
@@ -4803,6 +4868,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       // without switching client.
       reply.header("X-Lucy-Export-Row-Count", String(rows.length));
       if (nextCursor) reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+      const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
+      reply.header("X-Lucy-Export-Max-Id", String(responseMaxId));
       return reply.send(withBom);
     });
   });
@@ -5076,9 +5143,29 @@ export function registerAuditRoutes(app: FastifyInstance) {
     Querystring: TurnFilterQuery & {
       limit?: string;
       offset?: string;
+      traceSchema?: string;
+      readToken?: string;
     };
   }>("/api/admin/audit/turns", async (request, reply) => {
     const q = request.query;
+    const schemaMode = traceSchemaMode(q as Record<string, any>);
+    if (schemaMode === "unsupported") {
+      const result = traceSchemaUnsupportedResult();
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
+    if (schemaMode === "trace") {
+      const traceDb = await getAuditDb();
+      const result = await handleTraceTurnsList({
+        query: q as Record<string, any>,
+        database: traceDb,
+        request
+      });
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
 
@@ -5099,6 +5186,24 @@ export function registerAuditRoutes(app: FastifyInstance) {
       ok: true,
       data: { ...result, projection, inferredRebuild: inferredRebuildStatus() }
     };
+  });
+
+  // GET /api/admin/audit/facets — trace mode bounded facet counts (REQ-0220 Appendix A.1/A.2).
+  app.get<{ Querystring: Record<string, any> }>("/api/admin/audit/facets", async (request, reply) => {
+    notePublicEntryHeavyWork("heavyAuditScans");
+    const q = request.query as Record<string, any>;
+    const schemaMode = traceSchemaMode(q);
+    if (schemaMode !== "trace") {
+      const result = traceSchemaUnsupportedResult();
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
+    const facetDb = await getAuditDb();
+    const result = await handleTraceFacets({ query: q, database: facetDb, request });
+    reply.code(result.status);
+    reply.header("Cache-Control", "private, no-store");
+    return result.body;
   });
 
   // GET /api/admin/audit/turns/export — 问询记录 CSV (Spec 140 / 141)
@@ -5156,7 +5261,26 @@ export function registerAuditRoutes(app: FastifyInstance) {
   });
 
   // GET /api/admin/audit/turns/:turnId — single turn detail (inferred or reported).
-  app.get<{ Params: { turnId: string }; Querystring: { hours?: string } }>("/api/admin/audit/turns/:turnId", async (request, reply) => {
+  app.get<{ Params: { turnId: string }; Querystring: Record<string, any> }>("/api/admin/audit/turns/:turnId", async (request, reply) => {
+    const schemaMode = traceSchemaMode(request.query as Record<string, any>);
+    if (schemaMode === "unsupported") {
+      const result = traceSchemaUnsupportedResult();
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
+    if (schemaMode === "trace") {
+      const traceDb = await getAuditDb();
+      const result = await handleTraceTurnDetail({
+        query: request.query as Record<string, any>,
+        params: request.params,
+        database: traceDb,
+        request
+      });
+      reply.code(result.status);
+      reply.header("Cache-Control", "private, no-store");
+      return result.body;
+    }
     const windowHours = parseWindowHours(request.query.hours);
     const database = await getAuditDb();
     const turnId = resolveTurnCorrelationKey(database, request.params.turnId);

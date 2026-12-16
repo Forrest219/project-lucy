@@ -642,6 +642,65 @@ export class SecurityStore {
   }
 
   /**
+   * REQ-0220 DTO-2b — bounded as-of read: every event of the given operations
+   * with `seq <= maxSeq`, ordered by sequence. Read-only, uses the existing
+   * operation index; never raises the bound or writes to the store.
+   */
+  listEventsByOperationsAt(
+    operationIds: readonly string[],
+    maxSeq: number
+  ): SecurityResult<Record<string, SecurityEvent[]>> {
+    return this.read((db) => {
+      const grouped: Record<string, SecurityEvent[]> = {};
+      const chunk = 400;
+      for (let offset = 0; offset < operationIds.length; offset += chunk) {
+        const ids = operationIds.slice(offset, offset + chunk);
+        const marks = ids.map(() => "?").join(", ");
+        const rows = db
+          .prepare(
+            `SELECT * FROM security_events
+              WHERE operation_id IN (${marks}) AND seq <= ?
+              ORDER BY seq ASC`
+          )
+          .all(...ids, maxSeq) as Row[];
+        for (const row of rows) {
+          const event = eventFromRow(row);
+          const list = grouped[event.operationId];
+          if (list) list.push(event);
+          else grouped[event.operationId] = [event];
+        }
+      }
+      return grouped;
+    });
+  }
+
+  /**
+   * REQ-0220 DTO-2b — first durable sequence per operation (read-only).
+   * A first sequence above the captured ledger bound identifies a cross-boundary
+   * new operation that must be excluded from an older read view.
+   */
+  firstSeqByOperations(operationIds: readonly string[]): SecurityResult<Record<string, number>> {
+    return this.read((db) => {
+      const result: Record<string, number> = {};
+      const chunk = 500;
+      for (let offset = 0; offset < operationIds.length; offset += chunk) {
+        const ids = operationIds.slice(offset, offset + chunk);
+        const marks = ids.map(() => "?").join(", ");
+        const rows = db
+          .prepare(
+            `SELECT operation_id, MIN(seq) AS first_seq
+               FROM security_events
+              WHERE operation_id IN (${marks})
+              GROUP BY operation_id`
+          )
+          .all(...ids) as Array<{ operation_id: string; first_seq: number }>;
+        for (const row of rows) result[row.operation_id] = row.first_seq;
+      }
+      return result;
+    });
+  }
+
+  /**
    * REQ-0219 D4 — bounded, read-only `received` scan for ingress reconciliation.
    *
    * `security_events` has no index on `created_at`; the only usable cursor is

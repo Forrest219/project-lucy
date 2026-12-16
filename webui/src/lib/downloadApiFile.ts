@@ -13,10 +13,41 @@
 
 export const LARGE_DOWNLOAD_BYTES = 100 * 1024 * 1024;
 
+export type DownloadApiFileHeaders = {
+  /** `X-Lucy-Export-Row-Count` (rows in this page), when present. */
+  rowCount: number | null;
+  /** `X-Lucy-Export-Next-Cursor`, when this page has more rows. */
+  nextCursor: string | null;
+  /** `X-Lucy-Export-Max-Id`, the frozen snapshot upper edge. */
+  maxId: string | null;
+};
+
 export type DownloadApiFileResult =
-  | { ok: true; filename: string; size: number; native?: undefined }
-  | { ok: true; native: true; filename: string; size?: undefined }
+  | { ok: true; filename: string; size: number; native?: undefined; headers?: DownloadApiFileHeaders; href?: string }
+  | { ok: true; native: true; filename: string; size?: undefined; headers?: DownloadApiFileHeaders; href?: string }
   | { ok: false; message: string; status?: number };
+
+function readExportHeaders(response: Response): DownloadApiFileHeaders | undefined {
+  const rowCountRaw = response.headers.get("x-lucy-export-row-count");
+  const nextCursor = response.headers.get("x-lucy-export-next-cursor");
+  const maxId = response.headers.get("x-lucy-export-max-id");
+  const rowCount = rowCountRaw !== null && /^\d+$/.test(rowCountRaw.trim()) ? Number(rowCountRaw.trim()) : null;
+  if (rowCount === null && !nextCursor && !maxId) return undefined;
+  return {
+    rowCount,
+    nextCursor: nextCursor && nextCursor.trim() ? nextCursor.trim() : null,
+    maxId: maxId && maxId.trim() ? maxId.trim() : null
+  };
+}
+
+function withQueryParam(href: string, key: string, value: string): string {
+  const [base, hash] = href.split("#", 2);
+  const [pathPart, queryPart] = (base ?? href).split("?", 2);
+  const params = new URLSearchParams(queryPart ?? "");
+  params.set(key, value);
+  const query = params.toString();
+  return `${pathPart}${query ? `?${query}` : ""}${hash ? `#${hash}` : ""}`;
+}
 
 function filenameFromContentDisposition(header: string | null): string | null {
   if (!header) return null;
@@ -65,11 +96,15 @@ export async function downloadApiFile(href: string, fallbackFilename: string): P
   }
 
   const filename = filenameFromContentDisposition(response.headers.get("content-disposition")) ?? fallbackFilename;
+  const headers = readExportHeaders(response);
+  // D11: the browser's second request (large-file hand-off) carries the same
+  // frozen `maxId` bound; the first response headers are read before cancel.
+  const finalHref = headers?.maxId ? withQueryParam(href, "maxId", headers.maxId) : href;
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > LARGE_DOWNLOAD_BYTES) {
     void response.body?.cancel();
-    clickAnchor(href, filename);
-    return { ok: true, native: true, filename };
+    clickAnchor(finalHref, filename);
+    return { ok: true, native: true, filename, headers, href: finalHref };
   }
 
   const blob = await response.blob();
@@ -80,5 +115,5 @@ export async function downloadApiFile(href: string, fallbackFilename: string): P
   } finally {
     URL.revokeObjectURL(url);
   }
-  return { ok: true, filename, size: blob.size };
+  return { ok: true, filename, size: blob.size, headers, href: finalHref };
 }
