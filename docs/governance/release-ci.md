@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy Release CI |
 | 文档类型 | Release / CI Spec |
-| 版本 | v0.8（2026-12-16，REQ-0274 日常 CI 分级） |
+| 版本 | v0.9（2026-12-16，REQ-0274 日常 CI 分级、复验与统计） |
 | 撰写日期 | 2026-06-22；2026-07-06；2026-09-02 v0.3 最终 digest 门禁与 Required checks；2026-10-29 v0.4 日常门禁钉 ubuntu-24.04、PR 取消并发，并修正 registry 与单架构口径；2026-10-29 v0.5 日常／发布／类型检查分层为三个 workflow，并修正 compose source bundle 的交付边界；2026-11-26 v0.6 日常 push 曾临时挂 `lucy-v0.35`；**2026-12-15 v0.7（REQ-0275）**：现行入口改为全 PR＋`main` push＋`workflow_dispatch`；`release/X.Y` 合并后手动调度日常 CI 并核 `head_sha`；旧产品线 push 触发仅作历史标识 |
 | 适用范围 | GitHub Actions 日常门禁与 release gates、Docker image build、KTX upgrade compatibility |
 | 分支职责正文 | [`DEVELOPMENT.md`「主干开发与发布分支（REQ-0275）」](DEVELOPMENT.md#trunk-and-release)；本文件只定义 CI 触发与门禁，不另写集成模型 |
@@ -35,7 +35,14 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 
 `spec-checks`、三分片和 Docker 并行，双库仍依赖 Docker。保留所有 Job 和四个受保护名称，未选项只记录适用性，不宣称实测。查看 Actions 摘要中的选中与排除清单。聚合独立核验分档、三个分片回执及各检查关键步骤的执行结果（含 MIP 独立选择），再要求所有 Job 成功。分级错误时按[计划](../plans/lucy-20261216-ci-tiers-plan.md)回退。维护线按自身工作流执行。
 
-Manual inputs (`lucy-release.yml`):
+### 日常 CI 用时与失败统计
+
+按[日常 PR 复验与停止条件](DEVELOPMENT.md#daily-ci-review)处理失败。记录真实目标为 `main` 的 PR，按 `ci-scope` 输出分档。回放、主干推送、定时和手动任务分列。每次运行保留 PR、SHA、运行链接及尝试号，缺失分档或关联信息时单列待核。
+
+- 每档积累至少 10 次首轮成功运行后再报告 P50 和 P90。时间从工作流创建算到聚合完成，包含排队。P50 目标为 docs ≤2 分钟、ui 和 runtime ≤10 分钟、full ≤15 分钟。样本不足时只列单次实测。
+- 失败、取消和重跑单列。首个失败作业结束距工作流创建的时间反映反馈速度。按 PR 记录重跑次数及从首次提交检查到最终结果的总等待，不能用复验通过覆盖首次失败。区分调度等待、最慢分片、镜像构建与导入、升级回滚及汇总耗时。并行作业执行时间之和只用于估算 runner 用量。
+
+### 发布工作流手动输入（`lucy-release.yml`）
 
 | Input | Default | Purpose |
 |---|---|---|
