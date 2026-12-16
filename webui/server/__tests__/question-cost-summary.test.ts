@@ -7,11 +7,15 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createVerifiedCostContext,
   createVerifiedCostReadContext,
+  issueProducerCapability,
   registerModelUsageProducer,
-  resetModelUsageProducersForTests
+  resetModelUsageProducersForTests,
+  resetProducerCapabilitiesForTests
 } from "../proxy/question-cost-contract.js";
 import { encodeCostCaptureJson } from "../proxy/question-cost-capture.js";
+import { writeModelUsageFinal } from "../proxy/model-usage-facts.js";
 import { readCostCaptureSummary } from "../admin/question-cost-summary.js";
 
 let projectRoot: string;
@@ -314,5 +318,133 @@ describe("REQ-0257 summary reader", () => {
     expect(empty.state).toBe("no_data");
     expect(empty.capability).toBe("unknown");
     resetModelUsageProducersForTests();
+  });
+
+  it("SC-07/10/13: enforces scope isolation on model source, NULL-first BINARY order, and historyCoverage reasons", async () => {
+    const audit = await import("../proxy/audit.js");
+    const db = await audit.getAuditDatabase();
+
+    // NULL-first BINARY ordering on (inquiryKey, association, invocationKind, usageClass)
+    insertCall(db, {
+      ts: "2026-06-01T00:01:00.000Z",
+      requestId: "ord-b",
+      costJson: encodeCostCaptureJson({
+        association: "confirmed",
+        inquiryKey: "inq-b",
+        rpcMethod: "tools/call",
+        tool: "lucy_query",
+        requestEnvelopeBytes: 10
+      })
+    });
+    insertCall(db, {
+      ts: "2026-06-01T00:02:00.000Z",
+      requestId: "ord-null",
+      costJson: encodeCostCaptureJson({
+        association: "unassigned",
+        inquiryKey: null,
+        rpcMethod: "tools/call",
+        tool: "lucy_query",
+        requestEnvelopeBytes: 20
+      })
+    });
+    insertCall(db, {
+      ts: "2026-06-01T00:03:00.000Z",
+      requestId: "ord-a",
+      costJson: encodeCostCaptureJson({
+        association: "confirmed",
+        inquiryKey: "inq-a",
+        rpcMethod: "tools/call",
+        tool: "lucy_query",
+        requestEnvelopeBytes: 30
+      })
+    });
+    const ordered = readCostCaptureSummary(readCtx(), {
+      source: "lucy_boundary",
+      since: "2026-06-01T00:00:00.000Z",
+      until: "2026-06-02T00:00:00.000Z"
+    }, db, { nowMs: Date.parse("2026-06-02T00:00:00.000Z") });
+    expect(ordered.state).toBe("ok");
+    expect(ordered.historyCoverage).toBe("complete");
+    expect(ordered.groups.map((g) => g.key.inquiryKey)).toEqual([null, "inq-a", "inq-b"]);
+
+    // outside_retention detection
+    const outside = readCostCaptureSummary(readCtx(), {
+      source: "lucy_boundary",
+      since: "2024-01-01T00:00:00.000Z",
+      until: "2024-01-02T00:00:00.000Z"
+    }, db, { nowMs: Date.parse("2026-06-02T00:00:00.000Z") });
+    expect(outside.historyCoverage).toBe("partial");
+    expect(outside.historyReason).toBe("outside_retention");
+
+    // Cross-scope isolation on model_usage_facts even with canReadAll=true
+    registerModelUsageProducer({
+      producerKey: "scope-prod",
+      providers: ["p"],
+      models: ["m"],
+      usageSchemaKeys: ["s"]
+    });
+    const producerCapability = issueProducerCapability("scope-prod");
+    const now = Date.parse("2026-06-01T12:00:00.000Z");
+    const ctxOtherScope = createVerifiedCostContext({
+      instanceKey: "inst-b",
+      principalKey: "agent-a",
+      scopeKey: "scope-other",
+      producerKey: "scope-prod",
+      producerCapability,
+      nowMs: now - 1000
+    });
+    const writeRes = writeModelUsageFinal(
+      ctxOtherScope,
+      {
+        modelCallKey: ctxOtherScope.modelCallKey,
+        revision: 0,
+        snapshotKind: "final",
+        provider: "p",
+        model: "m",
+        usageSchemaKey: "s",
+        observedAt: now,
+        finishedAt: now,
+        elapsedMs: 10,
+        inputTokens: 100,
+        outputTokens: 50,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        reasoningTokens: 0,
+        totalTokens: 150,
+        missingReasons: {},
+        observability: "producer_observed"
+      },
+      db,
+      now
+    );
+    expect(writeRes.status).toBe("inserted");
+
+    const fromScopeA = readCostCaptureSummary(readCtx(), {
+      source: "scope-prod",
+      since: "2026-06-01T00:00:00.000Z",
+      until: "2026-06-02T00:00:00.000Z"
+    }, db, { nowMs: now });
+    expect(fromScopeA.state).toBe("no_data");
+    expect(fromScopeA.groups).toHaveLength(0);
+
+    const fromOtherScope = readCostCaptureSummary(
+      createVerifiedCostReadContext({
+        scopeKey: "scope-other",
+        principalKeys: [],
+        canReadAll: true,
+        auditReadCapability: "audit_read"
+      }),
+      {
+        source: "scope-prod",
+        since: "2026-06-01T00:00:00.000Z",
+        until: "2026-06-02T00:00:00.000Z"
+      },
+      db,
+      { nowMs: now }
+    );
+    expect(fromOtherScope.state).toBe("ok");
+    expect(fromOtherScope.groups[0].model?.totalTokens.sum).toBe(150);
+    resetModelUsageProducersForTests();
+    resetProducerCapabilitiesForTests();
   });
 });

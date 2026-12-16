@@ -17,7 +17,7 @@
 | resolved 必填项 | 要求 |
 |---|---|
 | runId／profile／resultSlot | 唯一 runId；`v043`；`QCF-v043` |
-| caseSet／caseSetDigest | QCF-R0、QCF-01–13精确全集，v0.2-draft及规范化摘要；不以通配符略过子项 |
+| caseSet／caseSetDigest | QCF-R0、QCF-01–13精确全集，v1.0及规范化摘要；不以通配符略过子项 |
 | candidate／baseline | 实际源码 SHA／dirty 状态／patch 摘要、镜像 digest、KTX 版本；局部开销基线须同机同资源同形，不用产品版本号代替镜像身份 |
 | environment | compose 文件与解析摘要、项目、端口／URL、instance、实际卷／内容根、资源与时区；与运行时核对一致 |
 | authorization／owner | 本次执行人与有效窗口、运行开发／测试基建的已有授权引用；缺失如实标注，不从套件登记推导授权 |

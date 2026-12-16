@@ -1176,17 +1176,27 @@ function setAuditExecArgs(value: unknown): void {
 function noteCostAsset(ref: CostAssetRef | null): void {
   const capture = auditCaptureOf();
   if (!capture || !ref) return;
-  if (capture.assetRefs.length >= 32) return;
+  if (capture.assetRefs.length >= 32) {
+    capture.observed.knownDistinctCount = null;
+    capture.observed.coverageState = "partial";
+    return;
+  }
   capture.assetRefs.push(ref);
   capture.observed.assetRefs = capture.assetRefs;
 }
 
-function noteCostDecision(stage: CostObservedCapture["decisionStage"]): void {
+function noteCostDecision(
+  stage: CostObservedCapture["decisionStage"],
+  permissionSnapshotRef?: string | null
+): void {
   const capture = auditCaptureOf();
   if (!capture) return;
   const status = getPolicyRuntimeStatus();
   capture.observed.decisionStage = stage;
   capture.observed.policyVersion = status.policyVersion || null;
+  if (permissionSnapshotRef !== undefined) {
+    capture.observed.permissionSnapshotRef = permissionSnapshotRef || null;
+  }
   capture.observed.sourceMapVersion = status.sourceMapVersion || null;
   capture.observed.effectiveConfigRef = status.accessConfigDigest || null;
 }
@@ -1376,32 +1386,19 @@ function recordDirectWriteRow(input: {
 
 function skillAuditFields(skill: SkillAsset, action: SkillAclAction, decision?: SkillAclDecision) {
   const version = skill.file_version || skill.version || null;
+  const denied = decision?.allowed === false;
   noteCostAsset(normalizeAssetRef({
     kind: "skill",
     resourceKey: skill.uri,
-    action: action === "discover" ? "discover" : "read",
-    stage: decision && decision.allowed === false ? "resolved" : "resolved",
+    action: denied ? "denied" : action === "discover" ? "discover" : "read",
+    stage: "resolved",
     versionRef: version,
     versionSource: version ? "producer_version" : "unknown",
     extraction: "resolved_producer",
-    confidence: decision?.allowed === false ? "medium" : "high",
+    confidence: "high",
     provenance: "skill_registry",
     namespace: emptyNamespace()
   }));
-  if (decision?.allowed === false) {
-    noteCostAsset(normalizeAssetRef({
-      kind: "skill",
-      resourceKey: skill.uri,
-      action: "denied",
-      stage: "resolved",
-      versionRef: version,
-      versionSource: version ? "producer_version" : "unknown",
-      extraction: "resolved_producer",
-      confidence: "medium",
-      provenance: "skill_registry",
-      namespace: emptyNamespace()
-    }));
-  }
   return {
     skillUri: skill.uri,
     skillVersion: skill.version,
@@ -11296,6 +11293,7 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    noteCostDecision("local_read", resolvedPermissions.permissions.snapshotHash);
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
     if (result.ok && result.data && typeof (result.data as { id?: unknown }).id === "string") {
       const metricId = (result.data as { id: string }).id;

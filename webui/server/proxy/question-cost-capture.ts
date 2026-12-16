@@ -39,7 +39,58 @@ import {
 } from "./question-cost-assets.js";
 import { emptyNamespace } from "./question-cost-contract.js";
 
-const PROCESS_BOOT_ID = process.env.LUCY_INSTANCE_ID?.trim() || `boot-${randomUUID().slice(0, 12)}`;
+const PROCESS_BOOT_ID = `boot-${randomUUID().slice(0, 12)}`;
+const MAX_TIMING_SAMPLES = 1_000;
+
+type SyncCaptureTimingState = {
+  count: number;
+  sumNs: bigint;
+  samplesNs: number[];
+};
+
+const syncCaptureTiming: SyncCaptureTimingState = {
+  count: 0,
+  sumNs: 0n,
+  samplesNs: []
+};
+
+export function isCostCaptureEnabled(): boolean {
+  const raw = process.env.LUCY_COST_CAPTURE_DISABLED?.trim().toLowerCase();
+  return raw !== "1" && raw !== "true" && raw !== "yes";
+}
+
+export function recordSyncCaptureSample(durationNs: bigint): void {
+  syncCaptureTiming.count += 1;
+  syncCaptureTiming.sumNs += durationNs;
+  if (process.env.LUCY_COST_CAPTURE_TIMING_PROBE === "1") {
+    if (syncCaptureTiming.samplesNs.length >= MAX_TIMING_SAMPLES) {
+      syncCaptureTiming.samplesNs.shift();
+    }
+    syncCaptureTiming.samplesNs.push(Number(durationNs));
+  }
+}
+
+export function getSyncCaptureStats(): {
+  enabled: boolean;
+  count: number;
+  sumNs: string;
+  meanMs: number | null;
+  samplesNs: number[];
+} {
+  return {
+    enabled: isCostCaptureEnabled(),
+    count: syncCaptureTiming.count,
+    sumNs: syncCaptureTiming.sumNs.toString(),
+    meanMs: syncCaptureTiming.count > 0 ? Number(syncCaptureTiming.sumNs) / syncCaptureTiming.count / 1e6 : null,
+    samplesNs: [...syncCaptureTiming.samplesNs]
+  };
+}
+
+export function resetSyncCaptureStats(): void {
+  syncCaptureTiming.count = 0;
+  syncCaptureTiming.sumNs = 0n;
+  syncCaptureTiming.samplesNs = [];
+}
 
 export function costCaptureBootId(): string {
   return PROCESS_BOOT_ID;
@@ -145,11 +196,15 @@ function elapsedOf(draft: CostCaptureDraft): {
 }
 
 export function encodeCostCaptureJson(draft: CostCaptureDraft): string | null {
+  const started = process.hrtime.bigint();
   try {
+    if (!isCostCaptureEnabled()) return null;
     const record = buildCostCaptureRecord(draft);
     return serializeWithBudget(record);
   } catch {
     return null;
+  } finally {
+    recordSyncCaptureSample(process.hrtime.bigint() - started);
   }
 }
 
@@ -184,9 +239,10 @@ export function buildCostCaptureRecord(draft: CostCaptureDraft): CostCaptureReco
   const omittedAttemptCount = knownCount == null ? 0 : Math.max(0, knownCount - retainedAttempts.length);
 
   const prioritized = dedupeAndPrioritizeAssetRefs(draft.assetRefs ?? []);
+  const explicitUnknownDistinct = draft.knownDistinctCount === null;
   const coverage = coverageAfterRetention({
     retainedCount: prioritized.retained.length,
-    knownDistinctCount: draft.knownDistinctCount ?? prioritized.knownDistinctCount,
+    knownDistinctCount: explicitUnknownDistinct ? null : (draft.knownDistinctCount ?? prioritized.knownDistinctCount),
     droppedInvalid: prioritized.droppedInvalid,
     observed: (draft.assetRefs?.length ?? 0) > 0 || draft.coverageState === "complete" || draft.coverageState === "partial",
     applicable: draft.coverageState !== "not_applicable"
@@ -198,7 +254,7 @@ export function buildCostCaptureRecord(draft: CostCaptureDraft): CostCaptureReco
     coverage.missingReason = "not_observed";
   }
 
-  const instanceKey = boundedText(draft.instanceKey ?? costCaptureBootId(), 128);
+  const instanceKey = boundedText(draft.instanceKey ?? process.env.LUCY_INSTANCE_ID?.trim() ?? null, 128);
   const principalKey = boundedText(draft.principalKey, 128);
   const agentKey = principalKey;
   const actorId = boundedText(draft.actorId, 128);
@@ -277,23 +333,46 @@ export function buildCostCaptureRecord(draft: CostCaptureDraft): CostCaptureReco
       },
       assetRefs: prioritized.retained,
       resourceCoverage: coverage,
-      captureCohort: {
-        captureRuleVersion: COST_CAPTURE_RULE_VERSION,
-        attributionRuleVersion: boundedText(draft.attributionRuleVersion, 128),
-        runtimeRefs: {
-          lucyVersion: versionRef(draft.lucyVersion ?? process.env.npm_package_version ?? "0.43.0", "process_runtime"),
-          buildRef: versionRef(draft.buildRef ?? process.env.LUCY_BUILD_REF, "build_metadata"),
-          ktxVersion: versionRef(draft.ktxVersion ?? process.env.LUCY_BUNDLED_KTX_VERSION, "process_runtime")
-        },
-        executionRefs: {
+      captureCohort: (() => {
+        const runtimeRefs = {
+          lucyVersion: versionRef(
+            draft.lucyVersion ?? process.env.LUCY_VERSION?.trim() ?? process.env.npm_package_version?.trim() ?? null,
+            "process_runtime"
+          ),
+          buildRef: versionRef(draft.buildRef ?? process.env.LUCY_BUILD_REF?.trim() ?? null, "build_metadata"),
+          ktxVersion: versionRef(draft.ktxVersion ?? process.env.LUCY_BUNDLED_KTX_VERSION?.trim() ?? null, "process_runtime")
+        };
+        const executionRefs = {
           decisionStage,
           policyVersion: versionRef(draft.policyVersion, "execution_decision"),
           permissionSnapshotRef: versionRef(draft.permissionSnapshotRef, "execution_decision"),
           sourceMapVersion: versionRef(draft.sourceMapVersion, "executed_resolver"),
           effectiveConfigRef: versionRef(draft.effectiveConfigRef, "execution_decision")
-        },
-        completeness: draft.policyVersion || draft.sourceMapVersion ? "partial" : "not_observed"
-      },
+        };
+        const allRefs = [
+          runtimeRefs.lucyVersion.ref,
+          runtimeRefs.buildRef.ref,
+          runtimeRefs.ktxVersion.ref,
+          executionRefs.policyVersion.ref,
+          executionRefs.permissionSnapshotRef.ref,
+          executionRefs.sourceMapVersion.ref,
+          executionRefs.effectiveConfigRef.ref
+        ];
+        const observedCount = allRefs.filter(Boolean).length;
+        const cohortCompleteness: "complete" | "partial" | "not_observed" =
+          observedCount === allRefs.length && decisionStage !== "unknown"
+            ? "complete"
+            : observedCount > 0 || decisionStage !== "unknown"
+              ? "partial"
+              : "not_observed";
+        return {
+          captureRuleVersion: COST_CAPTURE_RULE_VERSION,
+          attributionRuleVersion: boundedText(draft.attributionRuleVersion, 128),
+          runtimeRefs,
+          executionRefs,
+          completeness: cohortCompleteness
+        };
+      })(),
       outcomeRefs: {
         audit: "parent_access_log",
         derivationVersion: boundedText(draft.derivationVersion, 128),
@@ -417,6 +496,7 @@ export function draftFromAuditObservation(input: {
   skillVersion?: string | null;
   skillFileVersion?: string | null;
   skillAction?: string | null;
+  wikiItems?: Array<{ key: string; version?: string | null }> | null;
   wikiInjectedKeys?: string[] | null;
   wikiVersions?: string[] | null;
 }): CostCaptureDraft {
@@ -441,7 +521,7 @@ export function draftFromAuditObservation(input: {
         physicalTable: source.physicalTable,
         extractionMethod: source.extractionMethod,
         confidence: source.confidence,
-        instanceKey: input.instanceId ?? costCaptureBootId(),
+        instanceKey: input.instanceId ?? process.env.LUCY_INSTANCE_ID?.trim() ?? null,
         projectKey: null,
         action: "query_attempted",
         stage: "dispatch"
@@ -449,7 +529,8 @@ export function draftFromAuditObservation(input: {
       if (ref) refs.push(ref);
     }
   }
-  if (input.skillUri) {
+  const hasObservedSkill = refs.some((ref) => ref.kind === "skill" && ref.resourceKey === input.skillUri);
+  if (input.skillUri && !hasObservedSkill) {
     const version = input.skillFileVersion || input.skillVersion || null;
     const action = input.skillAction === "discover" ? "discover" : input.skillAction === "read" ? "read" : "requested_ref";
     const skillRef = normalizeAssetRef({
@@ -466,11 +547,30 @@ export function draftFromAuditObservation(input: {
     });
     if (skillRef) refs.push(skillRef);
   }
-  if (input.wikiInjectedKeys?.length) {
+  const hasObservedWiki = refs.some((ref) => ref.kind === "wiki");
+  if (!hasObservedWiki && input.wikiItems?.length) {
+    for (const item of input.wikiItems) {
+      const version = item.version && item.version !== "unknown" ? item.version : null;
+      const wikiRef = normalizeAssetRef({
+        kind: "wiki",
+        resourceKey: item.key,
+        action: "injected",
+        stage: "response",
+        versionRef: version,
+        versionSource: version ? "producer_version" : "unknown",
+        extraction: "resolved_producer",
+        confidence: version ? "high" : "medium",
+        provenance: "wiki_result",
+        namespace: emptyNamespace()
+      });
+      if (wikiRef) refs.push(wikiRef);
+    }
+  } else if (!hasObservedWiki && input.wikiInjectedKeys?.length) {
+    const pairedLengthsMatch =
+      Array.isArray(input.wikiVersions) && input.wikiVersions.length === input.wikiInjectedKeys.length;
     input.wikiInjectedKeys.forEach((key, index) => {
-      const version = input.wikiVersions?.[index] && input.wikiVersions[index] !== "unknown"
-        ? input.wikiVersions[index]
-        : null;
+      const rawVersion = pairedLengthsMatch ? input.wikiVersions?.[index] : null;
+      const version = rawVersion && rawVersion !== "unknown" ? rawVersion : null;
       const wikiRef = normalizeAssetRef({
         kind: "wiki",
         resourceKey: key,
@@ -488,7 +588,7 @@ export function draftFromAuditObservation(input: {
   }
   return {
     observedAt: input.ts,
-    instanceKey: input.instanceId ?? costCaptureBootId(),
+    instanceKey: input.instanceId ?? process.env.LUCY_INSTANCE_ID?.trim() ?? null,
     principalKey: input.userId,
     inquiryKey: input.lucyTurnId,
     association,

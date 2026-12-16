@@ -16,10 +16,14 @@ import {
 } from "../proxy/question-cost-contract.js";
 import {
   buildCostCaptureRecord,
+  costCaptureBootId,
   draftFromAuditObservation,
   encodeCostCaptureJson,
+  getSyncCaptureStats,
+  resetSyncCaptureStats,
   summarizeAttempts
 } from "../proxy/question-cost-capture.js";
+import { normalizeAssetRef } from "../proxy/question-cost-assets.js";
 let projectRoot: string;
 let previousRoot: string | undefined;
 let previousAuditDb: string | undefined;
@@ -282,5 +286,58 @@ describe("REQ-0257 capture contract", () => {
       firstEndMono: null
     });
     expect(buildCostCaptureRecord(draft).handlerElapsedMs).toBeNull();
+  });
+
+  it("SC-12/SC-13: oversized namespace drops entire ref, wiki mismatch does not guess, bootId != instanceKey, toggle & timing probe work", () => {
+    const oversizedNs = normalizeAssetRef({
+      kind: "table",
+      resourceKey: "orders",
+      namespace: {
+        instanceKey: "inst-1",
+        projectKey: null,
+        connectionId: "c".repeat(140),
+        catalog: null,
+        schema: "public"
+      }
+    });
+    expect(oversizedNs).toBeNull();
+
+    const record = buildCostCaptureRecord(
+      draftFromAuditObservation({
+        instanceId: null,
+        wikiInjectedKeys: ["wiki-a", "wiki-b"],
+        wikiVersions: ["v1"] // length mismatch: must NOT guess parallel index
+      })
+    );
+    expect(record.context.instanceKey).toBeNull();
+    expect(record.bootId).toBe(costCaptureBootId());
+    expect(record.bootId.startsWith("boot-")).toBe(true);
+    expect(record.consumption.assetRefs.every((ref) => ref.versionRef === null && ref.versionSource === "unknown")).toBe(true);
+
+    const completeCohort = buildCostCaptureRecord({
+      lucyVersion: "0.43.0",
+      buildRef: "sha-abc",
+      ktxVersion: "1.2.3",
+      decisionStage: "revalidation",
+      policyVersion: "pv-2",
+      permissionSnapshotRef: "ps-2",
+      sourceMapVersion: "sm-2",
+      effectiveConfigRef: "cfg-2"
+    });
+    expect(completeCohort.consumption.captureCohort.completeness).toBe("complete");
+
+    resetSyncCaptureStats();
+    process.env.LUCY_COST_CAPTURE_TIMING_PROBE = "1";
+    process.env.LUCY_COST_CAPTURE_DISABLED = "1";
+    try {
+      expect(encodeCostCaptureJson({ principalKey: "u1" })).toBeNull();
+      const stats = getSyncCaptureStats();
+      expect(stats.enabled).toBe(false);
+      expect(stats.count).toBe(1);
+      expect(stats.samplesNs.length).toBe(1);
+    } finally {
+      delete process.env.LUCY_COST_CAPTURE_DISABLED;
+      delete process.env.LUCY_COST_CAPTURE_TIMING_PROBE;
+    }
   });
 });

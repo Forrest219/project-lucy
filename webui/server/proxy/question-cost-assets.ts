@@ -76,12 +76,26 @@ export function isSafeResourceKey(value: string): boolean {
 export function normalizeAssetRef(input: Partial<CostAssetRef> & { kind: AssetKind; resourceKey: string }): CostAssetRef | null {
   const resourceKey = boundedText(input.resourceKey, COST_CAPTURE_RESOURCE_KEY_MAX_BYTES);
   if (!resourceKey || !isSafeResourceKey(resourceKey)) return null;
+  const instanceKey = boundNs(input.namespace?.instanceKey);
+  const projectKey = boundNs(input.namespace?.projectKey);
+  const connectionId = boundNs(input.namespace?.connectionId);
+  const catalog = boundNs(input.namespace?.catalog);
+  const schema = boundNs(input.namespace?.schema);
+  if (
+    instanceKey === "oversize" ||
+    projectKey === "oversize" ||
+    connectionId === "oversize" ||
+    catalog === "oversize" ||
+    schema === "oversize"
+  ) {
+    return null;
+  }
   const namespace: CostAssetNamespace = {
-    instanceKey: boundNs(input.namespace?.instanceKey),
-    projectKey: boundNs(input.namespace?.projectKey),
-    connectionId: boundNs(input.namespace?.connectionId),
-    catalog: boundNs(input.namespace?.catalog),
-    schema: boundNs(input.namespace?.schema)
+    instanceKey,
+    projectKey,
+    connectionId,
+    catalog,
+    schema
   };
   const versionRef = input.versionRef
     ? boundedText(input.versionRef, COST_CAPTURE_VERSION_REF_MAX_BYTES)
@@ -104,9 +118,12 @@ export function normalizeAssetRef(input: Partial<CostAssetRef> & { kind: AssetKi
   return ref;
 }
 
-function boundNs(value: string | null | undefined): string | null {
-  if (value == null || value === "") return null;
-  return boundedText(value, COST_CAPTURE_ID_MAX_BYTES);
+function boundNs(value: string | null | undefined): string | null | "oversize" {
+  if (value == null) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const bounded = boundedText(trimmed, COST_CAPTURE_ID_MAX_BYTES);
+  return bounded ?? "oversize";
 }
 
 export function dedupeAndPrioritizeAssetRefs(refs: readonly CostAssetRef[]): {
