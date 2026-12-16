@@ -2892,6 +2892,8 @@ describe("MCP proxy smoke", () => {
     }
   });
 
+  // The budget boundary alone requires 60 sequential HTTP round trips plus
+  // stop and resume. Bound each request separately from the whole scenario.
   it("enforces Spec 162 question binding, budget, filter pushdown, and applied version", async () => {
     process.env.LUCY_BUDGET_AUTO_ESCAPE = "0";
     const upstreamIds: string[] = [];
@@ -2951,6 +2953,7 @@ describe("MCP proxy smoke", () => {
     const post = async (id: string, name: string, args: Record<string, unknown>, headers: Record<string, string> = {}) => {
       const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
+        signal: AbortSignal.timeout(5_000),
         headers: {
           "content-type": "application/json",
           authorization: `Bearer ${TOKEN}`,
@@ -2996,6 +2999,9 @@ describe("MCP proxy smoke", () => {
         const ok = await post(`budget-${i}`, "lucy_query", queryArgs, { "mcp-session-id": "session-budget" });
         expect(ok.result?.isError).not.toBe(true);
       }
+      expect(upstreamIds.filter(id => /^budget-\d+$/.test(id))).toEqual(
+        Array.from({ length: QUESTION_BUDGET_MAX_CALLS }, (_, i) => "budget-" + i)
+      );
       const stopped = await post("budget-stop", "lucy_query", queryArgs, { "mcp-session-id": "session-budget" });
       const stoppedPayload = JSON.parse(stopped.result?.content?.[0]?.text ?? "{}") as { reason?: string; partial?: boolean; continuable?: boolean };
       expect(stoppedPayload.reason).toBe("question_budget_exhausted");
@@ -3051,5 +3057,5 @@ describe("MCP proxy smoke", () => {
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
     }
-  });
+  }, 20_000);
 });
