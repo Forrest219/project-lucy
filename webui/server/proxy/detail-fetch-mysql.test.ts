@@ -601,6 +601,45 @@ describe("REQ-0267 plain MySQL prepared detail reader", () => {
     expect(state.destroyCount).toBe(1);
   });
 
+  it("MD-06: cancellation inside the factory settles a silent handshake without waiting for timeout", async () => {
+    const controller = new AbortController();
+    const destroy = vi.fn();
+    const factory = (() => {
+      controller.abort();
+      return { once() {}, on() {}, destroy };
+    }) as unknown as MysqlDetailConnectionOptions["createConnectionImpl"];
+    const result = await readMysqlPublishedDetail(baseInput(factory, {
+      signal: controller.signal, timeoutMs: 1000
+    }));
+    expect(failure(result)).toMatchObject({
+      stage: "connect", cause: "interrupt", dispatch: { directRead: "not_sent" }
+    });
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("MD-08: abort, late results and duplicate termination settle once and cannot pollute the next session", async () => {
+    const controller = new AbortController();
+    const state = newState();
+    const first = new DetailExecutionDiagnostic("first");
+    state.override = (call) => call.phase === "statement"
+      ? { onExecute: () => controller.abort(), rows: [["discard", "late"]] }
+      : undefined;
+    const result = await readMysqlPublishedDetail(baseInput(fakeFactory(state), {
+      signal: controller.signal, diagnostic: first
+    }));
+    const latched = failure(result);
+    expect(latched).toMatchObject({ cause: "interrupt", dispatch: { directRead: "unconfirmed" } });
+    expect(state.destroyCount).toBe(1);
+    expect(state.events).toEqual(["prepared", "statement"]);
+    state.override = undefined;
+    const next = await readMysqlPublishedDetail(baseInput(fakeFactory(state)));
+    expect(next.ok && next.rows).toHaveLength(4);
+    expect(JSON.stringify(next)).not.toContain("discard");
+    expect(state.createCount).toBe(2);
+    expect(state.destroyCount).toBe(2);
+    expect(first.record).toEqual(latched);
+  });
+
   it("fails expired deadlines before creating any connection", async () => {
     const state = newState();
     const result = await readMysqlPublishedDetail(baseInput(fakeFactory(state), { timeoutMs: 0 }));

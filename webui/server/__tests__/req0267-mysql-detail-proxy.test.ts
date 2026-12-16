@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -31,6 +32,8 @@ const mysqlState = vi.hoisted(() => ({
   createCalls: 0,
   destroyCalls: 0,
   prepared: [] as string[],
+  onPrepared: undefined as (() => void) | undefined,
+  onRows: undefined as (() => void) | undefined,
   extraBlob: false,
   executes: [] as Array<{ sql: string; values: unknown[]; options: Record<string, unknown> }>,
   fail: null as null | "metadata_drift" | "sql_reject" | "connect_error"
@@ -62,6 +65,7 @@ vi.mock("mysql2", () => ({
       },
       prepare(sql: string, ready: (error: null, statement: unknown) => void) {
         mysqlState.prepared.push(sql);
+        mysqlState.onPrepared?.();
         queueMicrotask(() => ready(null, {
           execute: (values: unknown[]) => connection.execute({ sql, values }),
           close() {}
@@ -138,6 +142,7 @@ vi.mock("mysql2", () => ({
           for (const row of rows.slice(0, limit)) {
             emitCommand("result", indexes.map((index) => row[index] ?? null));
           }
+          mysqlState.onRows?.();
           emitCommand("end");
         });
         return command;
@@ -261,6 +266,8 @@ beforeEach(async () => {
   mysqlState.createCalls = 0;
   mysqlState.destroyCalls = 0;
   mysqlState.prepared = [];
+  mysqlState.onPrepared = undefined;
+  mysqlState.onRows = undefined;
   mysqlState.extraBlob = false;
   mysqlState.executes = [];
   mysqlState.fail = null;
@@ -374,6 +381,71 @@ async function call(port: number, id: string, name: string, args: unknown): Prom
 }
 
 describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
+  it("MD-05: rechecks authorization after prepare and never returns execution recovery on revocation", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const acl = await import("../proxy/acl");
+    const effective = acl.effectivePermissions;
+    const check = vi.spyOn(acl, "effectivePermissions");
+    mysqlState.onPrepared = () => {
+      check.mockImplementationOnce(async (...args) => {
+        const resolved = await effective(...args);
+        return resolved.ok ? {
+          ...resolved, permissions: { ...resolved.permissions, snapshotHash: "new-generation" }
+        } : resolved;
+      });
+    };
+    try {
+      const failed = await call(proxy.port, "md05-revoked", "lucy_query", ORIGINAL_REQUEST);
+      expect(failed.result.isError).toBe(true);
+      expect(failed.result.data?.recovery).toBeUndefined();
+      expect(mysqlState.prepared).toHaveLength(1);
+      expect(mysqlState.executes.some(call => call.sql.startsWith("SELECT t."))).toBe(false);
+      expect(mysqlState.destroyCalls).toBe(1);
+      mysqlState.onPrepared = undefined;
+      const recovered = await call(proxy.port, "md05-restored", "lucy_query", ORIGINAL_REQUEST);
+      expect(JSON.parse(recovered.text).rows).toHaveLength(12);
+      expect(mysqlState.executes.filter(call => call.sql.startsWith("SELECT t."))).toHaveLength(1);
+      expect(seen.some(entry => entry.toolName === "sl_query")).toBe(false);
+    } finally {
+      check.mockRestore();
+      await proxy.close();
+    }
+  });
+
+  it.each(["onPrepared", "onRows"] as const)(
+    "MD-05: rejects configuration drift at %s without replay and recovers on a fresh connection",
+    async (stage) => {
+      const seen: Seen[] = [];
+      const proxy = await startProxy(seen);
+      const config = path.join(projectRoot, "ktx.yaml");
+      const secret = path.join(projectRoot, ".ktx", "secrets", "tblu-password");
+      mysqlState[stage] = () => {
+        if (stage === "onPrepared") writeFileSync(config, KTX_YAML.replace("port: 3306", "port: 3307"));
+        else writeFileSync(secret, "rotated-test-password");
+      };
+      try {
+        const failed = await call(proxy.port, "md05-" + stage, "lucy_query", ORIGINAL_REQUEST);
+        expect(failed.result.isError).toBe(true);
+        expect(failed.result.data?.reason).toBe("raw_detail_execution_unavailable");
+        expect(JSON.stringify(failed)).not.toContain("WeatherA");
+        const businessReads = () => mysqlState.executes.filter((call) => call.sql.startsWith("SELECT t."));
+        const sent = stage === "onPrepared" ? 0 : 1;
+        expect(businessReads()).toHaveLength(sent);
+        expect(mysqlState.destroyCalls).toBe(1);
+        mysqlState[stage] = undefined;
+        await writeFile(config, KTX_YAML);
+        await writeFile(secret, "local-test-password");
+        const recovered = await call(proxy.port, "md05-retry", "lucy_query", ORIGINAL_REQUEST);
+        expect(JSON.parse(recovered.text).rows).toEqual(F0_ROWS.map(row => [row[1], row[3]]));
+        expect(mysqlState.createCalls).toBe(2);
+        expect(mysqlState.destroyCalls).toBe(2);
+        expect(businessReads()).toHaveLength(sent + 1);
+        expect(seen.some((entry) => entry.toolName === "sl_query")).toBe(false);
+      } finally { await proxy.close(); }
+    }
+  );
+
   it("MD-08: records a response buffer rejection without reporting delivered rows", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen, 512);

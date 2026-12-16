@@ -41,7 +41,9 @@ export function buildRawDetailUnavailableRpc(input: {
         detailExecution: input.detailExecution,
         traceId: input.traceId
       });
-  const text = recovery?.hint ?? rawDetailExecutionHint(input.traceId);
+  const text = input.includeRecovery === false
+    ? "本次明细请求的授权已失效。"
+    : recovery?.hint ?? rawDetailExecutionHint(input.traceId);
   const data: RawDetailUnavailableRpc["result"]["data"] = {
     reason: "raw_detail_execution_unavailable"
   };

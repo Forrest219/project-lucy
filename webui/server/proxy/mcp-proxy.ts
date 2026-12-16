@@ -6009,6 +6009,7 @@ async function readPublishedDorisDetail(input: {
  */
 async function maybeWritePlainMysqlDetailResponse(input: {
   identity: Identity;
+  permissionSnapshotHash?: string;
   view?: DetailGrainView;
   adaptation?: LucyDetailQueryAdaptation;
   requestArgs: Record<string, unknown>;
@@ -6038,11 +6039,13 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   if (!input.view || input.adaptation?.mode !== "grain_row_projection") return false;
   if (!isPlainRecord(input.requestArgs)) return false;
 
-  const initialPermissions = await effectivePermissions(input.identity).catch(() => null);
-  const snapshotHash = initialPermissions?.ok ? initialPermissions.permissions.snapshotHash : null;
+  // Pin the generation used before ACL and row-filter rewriting. Taking a
+  // fresh baseline here could bless a changed policy with the old predicates.
+  const snapshotHash = input.permissionSnapshotHash;
   const barrier = currentBarrierHandle();
   const leaseCurrent = () =>
-    (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
+    !input.res.destroyed && !input.res.writableEnded && !input.budgetTicket?.settled
+    && (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
   const revalidate = async (): Promise<boolean> => {
     if (!snapshotHash || !leaseCurrent() || input.signal.aborted) return false;
     const current = await effectivePermissions(input.identity).catch(() => null);
@@ -6051,8 +6054,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
     return authorized && leaseCurrent() && !input.signal.aborted;
   };
 
-  const trackLocalRead = requestWouldHitUpstreamSemanticExecution("lucy_query");
-  if (trackLocalRead) trackUpstreamSemanticEnter();
+  let trackingLocalRead = false;
   let result: Awaited<ReturnType<typeof readPublishedPlainMysqlDetail>>;
   try {
     result = await readPublishedPlainMysqlDetail({
@@ -6064,12 +6066,18 @@ async function maybeWritePlainMysqlDetailResponse(input: {
       ...(input.forcedFilters ? { forcedFilters: input.forcedFilters } : {}),
       leaseCurrent,
       revalidate,
+      onConnectionAttempt() {
+        if (requestWouldHitUpstreamSemanticExecution("lucy_query")) {
+          trackUpstreamSemanticEnter();
+          trackingLocalRead = true;
+        }
+      },
       signal: input.signal,
       ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
       traceId: input.traceId
     });
   } finally {
-    if (trackLocalRead) trackUpstreamSemanticLeave();
+    if (trackingLocalRead) trackUpstreamSemanticLeave();
   }
   if (result.status === "not_applicable") return false;
 
@@ -6091,7 +6099,8 @@ async function maybeWritePlainMysqlDetailResponse(input: {
     const built = buildRawDetailUnavailableRpc({
       requestId: input.requestId,
       traceId: input.traceId,
-      detailExecution
+      detailExecution,
+      includeRecovery: detailExecution.cause !== "lease_revoked"
     });
     argsSummary = { ...(argsSummary ?? {}), ...built.argsSummaryPatch };
     responseBody = built.body;
@@ -6142,6 +6151,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
         forcedFilters: input.forcedFilters,
         detailAdaptation: input.adaptation,
         directRawDetailAdapter: "lucy_mysql_raw_detail",
+        directRead: result.status === "ok" ? "sent" : result.detailExecution?.dispatch.directRead,
         budgetTicket: input.budgetTicket,
         budgetAutoEscape: input.budgetAutoEscape,
         queryGuardWarning: input.queryGuardWarning,
@@ -6180,6 +6190,7 @@ async function writeLucySemanticResponse(
     detailAdaptation?: LucyDetailQueryAdaptation;
     /** True when this response came from the local plain-MySQL raw-detail reader. */
     directRawDetailAdapter?: "lucy_mysql_raw_detail";
+    directRead?: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"]["dispatch"]["directRead"];
     /** Final async revalidation immediately before the first response write. */
     beforeCommit?: () => Promise<
       | { ok: true }
@@ -6557,7 +6568,9 @@ async function writeLucySemanticResponse(
     forceJson = true;
   }
 
-  const recovery = toolName === "lucy_query" ? recoveryForUpstreamResponse({
+  // A local failure already carries the reader's decision, including the
+  // deliberate absence of recovery on revocation. Never infer a KTX retry.
+  const recovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
     payload: observedUpstreamPayload,
     upstreamStatus: upstreamHttpStatus,
     notExecuted: Boolean(compilerReason),
@@ -6582,7 +6595,8 @@ async function writeLucySemanticResponse(
       const built = buildRawDetailUnavailableRpc({
         requestId,
         traceId,
-        detailExecution: verdict.detailExecution
+        detailExecution: verdict.detailExecution,
+        includeRecovery: verdict.detailExecution.cause !== "lease_revoked"
       });
       body = built.body;
       forceJson = true;
@@ -6649,6 +6663,12 @@ async function writeLucySemanticResponse(
         toolName,
         rowCap: effectiveRowCap
       });
+  // The response gate may finish while attribution below awaits I/O. Classify
+  // the local result before settlement can observe a spurious full-price success.
+  if (options.directRawDetailAdapter && options.budgetTicket && !options.budgetTicket.failedKind) {
+    if (outcome !== "ok" || compilerReason) options.budgetTicket.failedKind = "tool_is_error";
+    else if (responseMeta.responseRowCount === 0) options.budgetTicket.failedKind = "no_data";
+  }
   const decisionReason = overflowBytes !== undefined ? "response_too_large" : dialectClassification
     ? dialectClassification.tag
     : compilerReason
@@ -6678,9 +6698,9 @@ async function writeLucySemanticResponse(
   // ⚠️ 编译器改写下推失败（compilerReason）时请求**未真正执行**，因此只记
   // `notExecuted`，不记 `failed` —— 那是入参/语义失败而非执行失败。
   const upstreamExecutionEvidence = executionEvidenceFromObservation(
-    compilerReason
+    compilerReason || options.directRead === "not_sent"
       ? { notExecuted: true, authorizationAllowed: true }
-      : recovery?.executionStatus === "unknown"
+      : recovery?.executionStatus === "unknown" || options.directRead === "unconfirmed"
         ? { authorizationAllowed: true }
         : outcome === "ok"
         ? { executed: true, authorizationAllowed: true }
@@ -7248,6 +7268,7 @@ async function handlePostTraced(
   let originalUserFilters: unknown;
   let queryGuardWarning: QueryGuardWarning | undefined;
   let guardConnectionIdForCircuit = "";
+  let queryPermissionSnapshotHash: string | undefined;
   // P0-4 —— 改写前完整口径快照＋门禁当拍 pin 证据（随请求携带，禁止响应期重读）。
   let argsBeforeRewrite: Record<string, unknown> | undefined;
   let beforeSourceInference: Record<string, unknown> | undefined;
@@ -8474,6 +8495,7 @@ async function buildDenialRepairPayload(
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
+        queryPermissionSnapshotHash = inferredPermissions.permissions.snapshotHash;
         const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
         if (inferred.normalizedCount > 0) {
           beforeSourceInference = deepCopyJson(toolArgs as Record<string, unknown>);
@@ -11624,6 +11646,7 @@ async function buildDenialRepairPayload(
   ) {
     const handled = await maybeWritePlainMysqlDetailResponse({
       identity,
+      permissionSnapshotHash: queryPermissionSnapshotHash,
       view: detailExecutionView,
       adaptation: detailQueryAdaptation,
       requestArgs: argsBeforeRewrite,
@@ -13088,6 +13111,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const protocolOnly = admitted.route === "mcp" && req.method === "POST" &&
         (shape.method === "notifications/initialized" || shape.method === "ping");
       const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp, { checksCatalogScope: !protocolOnly });
+      // beginGuardedRequest synchronously releases the pending admission
+      // and installs its own close/finish guard. Retire the old listener now.
+      res.off("close", authorizationStamp.release);
       if (req.method === "POST" && shape.method === "tools/call") {
         pendingMcpCalls += 1;
         setChannelDemand("mcp", true);

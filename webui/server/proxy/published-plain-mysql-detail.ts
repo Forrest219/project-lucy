@@ -108,7 +108,10 @@ export async function planPublishedPlainMysqlDetail(input: {
   leaseCurrent?: () => boolean;
   signal?: AbortSignal;
 }): Promise<PlainMysqlDetailPlanResult> {
-  if (!isPlainMysqlDetailRequestShape(input.requestArgs)) return { status: "not_applicable" };
+  if (!isPlainMysqlDetailRequestShape(input.requestArgs)
+    || hasPlainMysqlComplexFieldReference(input.requestArgs, input.view.executionSource.sourceName)) {
+    return { status: "not_applicable" };
+  }
   const connectionId = input.connectionId ?? input.view.executionSource.connectionId;
   const family = await readPlainMysqlConnectionFamily(input.view.projectRoot, connectionId);
   if (family.status === "not_applicable") return { status: "not_applicable" };
@@ -140,10 +143,6 @@ export async function planPublishedPlainMysqlDetail(input: {
     return { status: "not_applicable" };
   }
   const source = sourceResult.source;
-  if (hasPlainMysqlComplexFieldReference(input.requestArgs, source.name)) {
-    // Explicit joins/calculated expressions belong to the existing semantic path.
-    return { status: "not_applicable" };
-  }
   const physicalColumns = (source.physicalColumns ?? source.columns).map((column) => ({
     name: column.name,
     type: column.type,
@@ -193,6 +192,7 @@ export async function readPublishedPlainMysqlDetail(input: {
   leaseCurrent: () => boolean;
   /** Recheck authorization generation and publication in addition to lease. */
   revalidate?: () => Promise<boolean>;
+  onConnectionAttempt?: () => void;
   signal?: AbortSignal;
   /** Remaining original request deadline in milliseconds (bounded by reader). */
   timeoutMs?: number;
@@ -233,7 +233,10 @@ export async function readPublishedPlainMysqlDetail(input: {
       leaseCurrent: input.leaseCurrent,
       signal: input.signal
     });
-    if (planned.status === "not_applicable") return { status: "not_applicable" };
+    if (planned.status === "not_applicable") {
+      ctx.close();
+      return { status: "not_applicable" };
+    }
     if (planned.status === "unavailable") return fail(planned.stage, planned.cause, false);
 
     const { snapshot, source, plan } = planned;
@@ -285,16 +288,18 @@ export async function readPublishedPlainMysqlDetail(input: {
       return { ok: true };
     };
 
-    const preDispatch = await makeRecheck();
-    if (!preDispatch.ok) return fail(preDispatch.stage, preDispatch.cause, false);
-
+    // The reader runs makeRecheck under its original deadline immediately
+    // before opening the socket. Do not repeat the same disk/ACL pass here.
     const publishedColumns: PublishedMysqlColumn[] = source.columns;
     const readerTimeoutMs = remainingTimeoutMs();
     if (readerTimeoutMs !== undefined && (!Number.isFinite(readerTimeoutMs) || readerTimeoutMs <= 0)) {
       return fail("read", "deadline", false);
     }
-    connectionAttempted = true;
     const result = await readMysqlPublishedDetail({
+      onConnectionAttempt() {
+        input.onConnectionAttempt?.();
+        connectionAttempted = true;
+      },
       connection: {
         host: snapshot.host,
         port: snapshot.port,
@@ -324,7 +329,7 @@ export async function readPublishedPlainMysqlDetail(input: {
       return {
         status: "unavailable",
         ...(result.detailExecution ? { detailExecution: result.detailExecution } : {}),
-        connectionAttempted: true
+        connectionAttempted
       };
     }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DetailGrainView } from "./detail-grain.js";
-import type { MysqlPublishedDetailResult } from "./detail-fetch-mysql.js";
+import type { MysqlPublishedDetailResult, readMysqlPublishedDetail } from "./detail-fetch-mysql.js";
 
 const state = vi.hoisted(() => ({
   viewCurrent: true as boolean | (() => boolean),
@@ -53,7 +53,14 @@ vi.mock("./plain-mysql-detail-connection.js", () => ({
   })
 }));
 vi.mock("./detail-fetch-mysql.js", () => ({
-  readMysqlPublishedDetail: vi.fn(async (input: Record<string, unknown>) => {
+  readMysqlPublishedDetail: vi.fn(async (input: Parameters<typeof readMysqlPublishedDetail>[0]) => {
+    const check = await input.beforeConnect?.();
+    if (check && !check.ok) {
+      const detailExecution = input.diagnostic?.captureFirst(check.stage, check.cause);
+      input.diagnostic?.close();
+      return { ok: false, detailExecution };
+    }
+    input.onConnectionAttempt?.();
     state.readCalls.push(input);
     if (state.markDirect) {
       (input.diagnostic as { markDirect?: (value: string) => void } | undefined)?.markDirect?.("sent");
@@ -138,6 +145,27 @@ describe("REQ-0267 published plain MySQL detail planning", () => {
       requestArgs: { connectionId: "tblu", filters: [{ field: "qm.month", op: "eq", value: "2026-09" }] }
     }))).toEqual({ status: "not_applicable" });
     expect(state.sourceCalls).toBe(0);
+  });
+
+  it("MD-08: skips connection, ACL rechecks and execution accounting for unrelated routes", async () => {
+    const revalidate = vi.fn(async () => true);
+    const onConnectionAttempt = vi.fn();
+    const { readPlainMysqlConnectionFamily } = await import("./plain-mysql-detail-connection.js");
+    vi.mocked(readPlainMysqlConnectionFamily).mockClear();
+    for (const patch of [{ measures: ["qm.amount"] }, { segments: ["active"] },
+      { dimensions: [{ field: "other.id" }] }]) {
+      const result = await readPublishedPlainMysqlDetail(input({
+        requestArgs: { ...requestArgs, ...patch }, revalidate, onConnectionAttempt
+      }));
+      expect(result.status).toBe("not_applicable");
+    }
+    expect(readPlainMysqlConnectionFamily).not.toHaveBeenCalled();
+    state.family = { status: "not_applicable" };
+    expect((await readPublishedPlainMysqlDetail(input({ revalidate, onConnectionAttempt }))).status).toBe("not_applicable");
+    expect(revalidate).not.toHaveBeenCalled();
+    expect(onConnectionAttempt).not.toHaveBeenCalled();
+    expect(state.sourceCalls).toBe(0);
+    expect(state.readCalls).toEqual([]);
   });
 
   it("keeps explicit other engines not applicable and reports family conflicts as controlled failures", async () => {

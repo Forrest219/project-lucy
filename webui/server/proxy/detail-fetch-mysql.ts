@@ -169,6 +169,7 @@ export async function readMysqlPublishedDetail(input: {
   maxBytes?: number;
   timeoutMs?: number;
   beforeConnect?: () => Promise<MysqlDispatchRecheck>;
+  onConnectionAttempt?: () => void;
   beforeDispatch?: () => Promise<MysqlDispatchRecheck>;
   leaseCurrent?: () => boolean;
   signal?: AbortSignal;
@@ -228,6 +229,7 @@ export async function readMysqlPublishedDetail(input: {
   const factory = input.connection.createConnectionImpl ?? createConnection;
   let connection: MysqlConnectionLike;
   try {
+    input.onConnectionAttempt?.();
     connection = factory({
       host: input.connection.host,
       port: input.connection.port,
@@ -285,11 +287,6 @@ export async function readMysqlPublishedDetail(input: {
     deadlineReject?.(new MysqlSessionFailure("interrupt"));
     destroyConnection();
   };
-  if (input.signal) {
-    if (input.signal.aborted) onAbort();
-    else input.signal.addEventListener("abort", onAbort, { once: true });
-  }
-
   const connectPromise = new Promise<void>((resolve, reject) => {
     let connectSettled = false;
     deadlineReject = (failure) => {
@@ -324,6 +321,13 @@ export async function readMysqlPublishedDetail(input: {
       rejectActive(new MysqlSessionFailure("interrupt"));
     });
   });
+
+  // A synchronous factory may already have triggered cancellation. Register
+  // handshake rejection and the error sink before destroying that connection.
+  if (input.signal) {
+    if (input.signal.aborted) onAbort();
+    else input.signal.addEventListener("abort", onAbort, { once: true });
+  }
 
   const timer = setTimeout(() => {
     if (closed) return;
@@ -372,6 +376,7 @@ export async function readMysqlPublishedDetail(input: {
         return;
       }
       command.on("fields", (fieldList: unknown) => {
+        if (settled) return;
         fields = Array.isArray(fieldList) ? fieldList.map(mapField) : [];
       });
       command.on("result", (row: unknown) => {
