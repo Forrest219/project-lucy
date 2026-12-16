@@ -1,0 +1,413 @@
+{
+  "count": 167,
+  "uniqueTraces": 167,
+  "images": {
+    "old": "sha256:a26bc6d9a152c4ecccaf52290b1eea960caab660263351063764bbef4106a85b",
+    "candidate": "sha256:83af886e22f21b798c5e0573a40130767260696dcf2f270c75f5608b2471200b"
+  },
+  "snapshot": {
+    "candidate": {
+      "hashes": {
+        "ktx.yaml": "6eadd8ee7b6ba2283bf83459f3ef91e3811d30446c92c9526bcbaa252efb920e",
+        "access.yaml": "f66fec3e0d2c17fb9c6ef2ca71414db6a30af631c64bc39bc44c62514d4ab3ac",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "a3e927ffff46b808539eaa5c4cf054e0aab1200bddb288e95b1f0232cfe267e3",
+        "serving-generation.json": "47bc82e0c8a28f94a6a7ab265dcbb1e7a2f07c00b08e68d0f78f76944e6679ab",
+        "expected-ledgers.json": "0f114cac1678e1b8b176bd8375d4bf48c56bc7480bf264422ae6bba00e4aa6fa"
+      },
+      "generation": "gen-rel_20261216_023130_759_8c24197a OPEN true true true"
+    },
+    "conflict": {
+      "hashes": {
+        "ktx.yaml": "b9815ac513be6781dd94abbb80674be03df919d3ee44aa1b8349727efa1d603b",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "explicit": {
+      "hashes": {
+        "ktx.yaml": "78ec92ae035d2900ef617b004cb4d710a859a2ade50e38ee74f3098b4f5da408",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "mysql57-driver": {
+      "hashes": {
+        "ktx.yaml": "8d28d83115462318a07d350d3951850d4d4e029f20b1cb507f56066f50e15605",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "mysql57-explicit": {
+      "hashes": {
+        "ktx.yaml": "78ec92ae035d2900ef617b004cb4d710a859a2ade50e38ee74f3098b4f5da408",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "mysql80-driver": {
+      "hashes": {
+        "ktx.yaml": "238137f4d268d26542f5663183eefc461c960a9a80bc8a89630446c1a133b641",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "mysql80-explicit": {
+      "hashes": {
+        "ktx.yaml": "d72d514c2cbf0be7f3c0fa00d1ce8ec7442649adab7ad2e4adc7ec6b74669ee5",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "old": {
+      "hashes": {
+        "ktx.yaml": "6eadd8ee7b6ba2283bf83459f3ef91e3811d30446c92c9526bcbaa252efb920e",
+        "access.yaml": "f66fec3e0d2c17fb9c6ef2ca71414db6a30af631c64bc39bc44c62514d4ab3ac",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "a3e927ffff46b808539eaa5c4cf054e0aab1200bddb288e95b1f0232cfe267e3",
+        "serving-generation.json": "47bc82e0c8a28f94a6a7ab265dcbb1e7a2f07c00b08e68d0f78f76944e6679ab",
+        "expected-ledgers.json": "0f114cac1678e1b8b176bd8375d4bf48c56bc7480bf264422ae6bba00e4aa6fa"
+      },
+      "generation": "gen-rel_20261216_023130_759_8c24197a OPEN true true true"
+    },
+    "probe": {
+      "hashes": {
+        "ktx.yaml": "6eadd8ee7b6ba2283bf83459f3ef91e3811d30446c92c9526bcbaa252efb920e",
+        "access.yaml": "f66fec3e0d2c17fb9c6ef2ca71414db6a30af631c64bc39bc44c62514d4ab3ac",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "a3e927ffff46b808539eaa5c4cf054e0aab1200bddb288e95b1f0232cfe267e3",
+        "serving-generation.json": "47bc82e0c8a28f94a6a7ab265dcbb1e7a2f07c00b08e68d0f78f76944e6679ab",
+        "expected-ledgers.json": "0f114cac1678e1b8b176bd8375d4bf48c56bc7480bf264422ae6bba00e4aa6fa"
+      },
+      "generation": "gen-rel_20261216_023130_759_8c24197a OPEN true true true"
+    },
+    "relay-driver-candidate": {
+      "hashes": {
+        "ktx.yaml": "b966e0801b9ce711256a31bbe0e4a0bf4c537c61df5d7c6edc58f251a6e3444d",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "relay-driver-old": {
+      "hashes": {
+        "ktx.yaml": "b966e0801b9ce711256a31bbe0e4a0bf4c537c61df5d7c6edc58f251a6e3444d",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "relay-explicit-candidate": {
+      "hashes": {
+        "ktx.yaml": "6c2437a117ddde291237f07efccb62c64ae74b2ad6d87cda17c3d9ce74b6b6bb",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "relay-explicit-old": {
+      "hashes": {
+        "ktx.yaml": "6c2437a117ddde291237f07efccb62c64ae74b2ad6d87cda17c3d9ce74b6b6bb",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "split": {
+      "hashes": {
+        "ktx.yaml": "6eadd8ee7b6ba2283bf83459f3ef91e3811d30446c92c9526bcbaa252efb920e",
+        "access.yaml": "54c1625435d13aaa00ef3e62c9dd9d9059cad7ae671b342805ec63aeaf122e68",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "a3e927ffff46b808539eaa5c4cf054e0aab1200bddb288e95b1f0232cfe267e3",
+        "serving-generation.json": "47bc82e0c8a28f94a6a7ab265dcbb1e7a2f07c00b08e68d0f78f76944e6679ab",
+        "expected-ledgers.json": "0f114cac1678e1b8b176bd8375d4bf48c56bc7480bf264422ae6bba00e4aa6fa"
+      },
+      "generation": "gen-rel_20261216_023130_759_8c24197a OPEN true true true"
+    },
+    "timezone": {
+      "hashes": {
+        "ktx.yaml": "65e60cd9825cdc3a894217d5ee3218d7cdd4c3d779de1ea1fdc70fbcfd91f02a",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    },
+    "tls": {
+      "hashes": {
+        "ktx.yaml": "bdac4be222bc105ed47dcca93283c27d6322d42ead12980c8a006e0aff54f469",
+        "access.yaml": "da295847ddeaa84c4a7a38f9aa08d7ceffa91b6322162378fce7fe7860d4e39f",
+        "tblu.yaml": "cc540a12cfec43c7f10ef2a57a7a42b7a1fdae0eb8320b47c1dda990f729c832",
+        "md267_scoped.yaml": "fa372c00c20670bcf53bade883c9cce8c5194befab5b8d2ccdf7242cbb930ca7",
+        "serving-generation.json": "a2b14d275018ce83502c95ebebdce65c1ea4b55db44693fd479214823862fca9",
+        "expected-ledgers.json": "902e76d96101015fb68c43237bff7525c0e1084d9b480f40cfb76a7f7cb8cab8"
+      },
+      "generation": "gen-idx_20261216_023529_252_50894a56 OPEN false false false"
+    }
+  },
+  "revisions": {
+    "old": "52fa7bb8863516bc0f3e10fed5c8d33c36b58387",
+    "candidate": "99be12f9041ae4dac6b5f7cfa6726c6b2ce6cf28"
+  },
+  "reader": [
+    {
+      "tenant": "A",
+      "expectedBytes": 8388607,
+      "bytes": 8388607,
+      "exact": true,
+      "rows": 8,
+      "ms": 68
+    },
+    {
+      "tenant": "A",
+      "expectedBytes": 8388608,
+      "bytes": 8388608,
+      "exact": true,
+      "rows": 8,
+      "ms": 50
+    },
+    {
+      "tenant": "A",
+      "expectedBytes": 8388609,
+      "bytes": null,
+      "exact": true,
+      "rows": 0,
+      "cause": "byte_limit",
+      "ms": 30
+    },
+    {
+      "tenant": "B",
+      "expectedBytes": 8388607,
+      "bytes": 8388607,
+      "exact": true,
+      "rows": 8,
+      "ms": 49
+    },
+    {
+      "tenant": "B",
+      "expectedBytes": 8388608,
+      "bytes": 8388608,
+      "exact": true,
+      "rows": 8,
+      "ms": 49
+    },
+    {
+      "tenant": "B",
+      "expectedBytes": 8388609,
+      "bytes": null,
+      "exact": true,
+      "rows": 0,
+      "cause": "byte_limit",
+      "ms": 44
+    }
+  ],
+  "budgets": {
+    "dc": {
+      "scopes": 53,
+      "calls": 66,
+      "attempts": 69,
+      "currentMax": 0,
+      "peakMax": 1
+    },
+    "matrix": {
+      "scopes": 14,
+      "calls": 23,
+      "attempts": 32,
+      "currentMax": 0,
+      "peakMax": 1
+    }
+  },
+  "guardedPrepare": [
+    {
+      "kind": "revoked",
+      "connectionId": 135,
+      "sent": 0,
+      "closed": 1,
+      "ms": 53.58680799999999,
+      "connectMs": 46.239723999999995,
+      "throughPrepareMs": 7.0005820000000085,
+      "cause": "lease_revoked",
+      "exact": true
+    },
+    {
+      "kind": "abort",
+      "connectionId": 136,
+      "sent": 0,
+      "closed": 1,
+      "ms": 4.410149999999987,
+      "connectMs": 2.533973000000003,
+      "throughPrepareMs": 1.7426759999999888,
+      "cause": "interrupt",
+      "exact": true
+    },
+    {
+      "kind": "good",
+      "connectionId": 137,
+      "sent": 1,
+      "closed": 1,
+      "ms": 23.835679,
+      "connectMs": 3.74939599999999,
+      "throughPrepareMs": 1.7986769999999979,
+      "exact": true
+    },
+    {
+      "kind": "good",
+      "connectionId": 138,
+      "sent": 1,
+      "closed": 1,
+      "ms": 6.901580999999993,
+      "connectMs": 2.437805999999995,
+      "throughPrepareMs": 1.3282159999999976,
+      "exact": true
+    },
+    {
+      "kind": "good",
+      "connectionId": 139,
+      "sent": 1,
+      "closed": 1,
+      "ms": 6.5432460000000106,
+      "connectMs": 2.358722,
+      "throughPrepareMs": 1.0766310000000203,
+      "exact": true
+    },
+    {
+      "kind": "good",
+      "connectionId": 140,
+      "sent": 1,
+      "closed": 1,
+      "ms": 6.108784999999983,
+      "connectMs": 2.129929000000004,
+      "throughPrepareMs": 1.0610479999999995,
+      "exact": true
+    },
+    {
+      "kind": "good",
+      "connectionId": 141,
+      "sent": 1,
+      "closed": 1,
+      "ms": 5.936743000000007,
+      "connectMs": 1.9196780000000047,
+      "throughPrepareMs": 1.114007000000015,
+      "exact": true
+    }
+  ],
+  "timings": [],
+  "phaseCounts": {
+    "baseline": 12,
+    "candidate": 155
+  },
+  "ledger": [
+    {
+      "rows": 12,
+      "audit": 392,
+      "outcome": "ok",
+      "committed": "delivered",
+      "case": "md05-ledger-credential"
+    },
+    {
+      "rows": 12,
+      "audit": 402,
+      "outcome": "ok",
+      "committed": "delivered",
+      "case": "md05-ledger-endpoint"
+    },
+    {
+      "rows": 12,
+      "audit": 412,
+      "outcome": "ok",
+      "committed": "delivered",
+      "case": "md05-ledger-generation"
+    }
+  ],
+  "issues": [
+    [
+      "cap1",
+      "md06-holder",
+      "denied"
+    ],
+    [
+      "pause-ledger",
+      "md05-ledger-credential",
+      "interactive"
+    ],
+    [
+      "pause-ledger",
+      "md05-ledger-endpoint",
+      "interactive"
+    ],
+    [
+      "pause-ledger",
+      "md05-ledger-generation",
+      "interactive"
+    ]
+  ],
+  "terminalCounts": {
+    "delivered": 156,
+    "failed": 11
+  },
+  "acknowledged": 167,
+  "uniqueOperations": 167,
+  "initialFailures": [
+    "Port relay inherited non-applicable WebUI health check. Protocol connection and actual queries checked separately.",
+    "Role update control returned 409 (row policy preview), then 400 (model v2 required). No change activated. Retried with actual preview proof.",
+    "cap1 delayed both I and J completion. Holder timed out. cap2 delayed only I."
+  ],
+  "unpaired": [
+    {
+      "id": 288,
+      "ts": "2026-12-16T02:35:18.961Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "user_id": "md267_interactive",
+      "response_row_count": 12,
+      "trace_id": "trace_85c88f47-3e18-457f-9af0-6c02ca85c289"
+    },
+    {
+      "id": 293,
+      "ts": "2026-12-16T02:35:45.360Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "user_id": "md267_interactive",
+      "response_row_count": 12,
+      "trace_id": "trace_77970cc1-00ea-4551-a8da-2f95b2364c4e"
+    }
+  ]
+}

@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 配对 Plan / v1.1，2026-12-16 |
-| 状态 | S4.2｜专项验收 FAIL，双身份原例 12/12，PR 档 MIP 与稳定性哨兵失败，时序和兼容矩阵待补。 |
-| 授权边界 | [REQ-0267](../backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md) 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。2026-12-16 委托人批准按主干标准优化，含迁移、修复和[主干复验](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-75967c04/report.md)。 |
+| 文档类型 / 版本 | 配对 Plan / v1.2，2026-12-16 |
+| 状态 | S4.2｜专项验收未通过。双身份原例 12/12，审计准备期间的三项旧行泄露已修复，性能与兼容证据见最新跑次。 |
+| 授权边界 | [REQ-0267](../backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md) 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。2026-12-16 委托人批准按主干标准优化，含迁移、修复和[主干复验](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-75967c04/report.md)。同日授权并行优化和验证，见[复验记录](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-6c4952c1/report.md)。 |
 | 定稿依据 | [评审与终审记录](../reviews/2026-12-15-req0267-design-review.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 · AUTH-11 |
 | 验收 | [Spec](../specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md) SC-01 至 SC-08 · [专项测试](../qa/uat/suites/mysql-detail-duplicate-preservation/suite.md) · [局部计时](../governance/DEVELOPMENT.md#mip-分级验收) |
@@ -20,6 +20,8 @@
 3. 审查 `planLucyDetailQuery` 到 `forwardToKtxWithSession` 的分流点、上游强制条件、会话、审计及原结果处理。逐项列出校验所有者、原路径、替代点和正反例。无法等价执行时停止接入，回设计复核，不能用第二次数据查询补证。
 
 ## 工作分解与验收
+
+先复现审计准备等待窗口，再以相同请求重跑。冻结候选后分离功能和性能验证，主干与候选使用同一测量代码。区分满额即时拒绝、真实等待、终态回写和许可释放。每条变更须有独立失败及恢复证据，发布代文件漂移和真实切代分列。共享响应提交仍须 `mip linked`。
 
 | 阶段 | 实施责任及改动面 | 退出证据 |
 |---|---|---|

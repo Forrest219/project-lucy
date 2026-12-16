@@ -1,0 +1,2144 @@
+[
+  {
+    "us": 56847248327,
+    "utc": 1797388494423,
+    "pid": 266,
+    "event": "prepare",
+    "id": 374
+  },
+  {
+    "us": 56847248598,
+    "utc": 1797388494423,
+    "pid": 266,
+    "event": "prepared",
+    "id": 374
+  },
+  {
+    "us": 56847248773,
+    "utc": 1797388494424,
+    "pid": 266,
+    "event": "pause",
+    "id": 374,
+    "cmd": "prepared-credential-pause-file"
+  },
+  {
+    "us": 56847414022,
+    "utc": 1797388494589,
+    "pid": 266,
+    "event": "resume",
+    "id": 374,
+    "cmd": "prepared-credential-pause-file"
+  },
+  {
+    "us": 56847416199,
+    "utc": 1797388494591,
+    "pid": 266,
+    "event": "destroy",
+    "id": 374,
+    "closed": false
+  },
+  {
+    "us": 56848636622,
+    "utc": 1797388495811,
+    "pid": 266,
+    "event": "prepare",
+    "id": 379
+  },
+  {
+    "us": 56848636733,
+    "utc": 1797388495812,
+    "pid": 266,
+    "event": "prepared",
+    "id": 379
+  },
+  {
+    "us": 56848639406,
+    "utc": 1797388495814,
+    "pid": 266,
+    "event": "execute",
+    "id": 379
+  },
+  {
+    "us": 56848639953,
+    "utc": 1797388495815,
+    "pid": 266,
+    "event": "returned",
+    "id": 379
+  },
+  {
+    "us": 56848640054,
+    "utc": 1797388495815,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 379
+  },
+  {
+    "us": 56848640178,
+    "utc": 1797388495815,
+    "pid": 266,
+    "event": "destroy",
+    "id": 379,
+    "closed": false
+  },
+  {
+    "us": 56849701875,
+    "utc": 1797388496877,
+    "pid": 266,
+    "event": "prepare",
+    "id": 382
+  },
+  {
+    "us": 56849702119,
+    "utc": 1797388496877,
+    "pid": 266,
+    "event": "prepared",
+    "id": 382
+  },
+  {
+    "us": 56849705822,
+    "utc": 1797388496881,
+    "pid": 266,
+    "event": "execute",
+    "id": 382
+  },
+  {
+    "us": 56849706476,
+    "utc": 1797388496881,
+    "pid": 266,
+    "event": "returned",
+    "id": 382
+  },
+  {
+    "us": 56849706695,
+    "utc": 1797388496882,
+    "pid": 266,
+    "event": "pause",
+    "id": 382,
+    "cmd": "returned-credential-pause-file"
+  },
+  {
+    "us": 56849979220,
+    "utc": 1797388497154,
+    "pid": 266,
+    "event": "resume",
+    "id": 382,
+    "cmd": "returned-credential-pause-file"
+  },
+  {
+    "us": 56849979258,
+    "utc": 1797388497154,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 382
+  },
+  {
+    "us": 56849979420,
+    "utc": 1797388497154,
+    "pid": 266,
+    "event": "destroy",
+    "id": 382,
+    "closed": false
+  },
+  {
+    "us": 56851690501,
+    "utc": 1797388498865,
+    "pid": 266,
+    "event": "prepare",
+    "id": 387
+  },
+  {
+    "us": 56851690662,
+    "utc": 1797388498866,
+    "pid": 266,
+    "event": "prepared",
+    "id": 387
+  },
+  {
+    "us": 56851692159,
+    "utc": 1797388498867,
+    "pid": 266,
+    "event": "execute",
+    "id": 387
+  },
+  {
+    "us": 56851692409,
+    "utc": 1797388498867,
+    "pid": 266,
+    "event": "returned",
+    "id": 387
+  },
+  {
+    "us": 56851692456,
+    "utc": 1797388498867,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 387
+  },
+  {
+    "us": 56851692516,
+    "utc": 1797388498867,
+    "pid": 266,
+    "event": "destroy",
+    "id": 387,
+    "closed": false
+  },
+  {
+    "us": 56853966633,
+    "utc": 1797388501141,
+    "pid": 266,
+    "event": "prepare",
+    "id": 392
+  },
+  {
+    "us": 56853966754,
+    "utc": 1797388501142,
+    "pid": 266,
+    "event": "prepared",
+    "id": 392
+  },
+  {
+    "us": 56853966944,
+    "utc": 1797388501142,
+    "pid": 266,
+    "event": "pause",
+    "id": 392,
+    "cmd": "prepared-endpoint-pause-file"
+  },
+  {
+    "us": 56854114697,
+    "utc": 1797388501290,
+    "pid": 266,
+    "event": "resume",
+    "id": 392,
+    "cmd": "prepared-endpoint-pause-file"
+  },
+  {
+    "us": 56854116386,
+    "utc": 1797388501291,
+    "pid": 266,
+    "event": "destroy",
+    "id": 392,
+    "closed": false
+  },
+  {
+    "us": 56855559572,
+    "utc": 1797388502734,
+    "pid": 266,
+    "event": "prepare",
+    "id": 396
+  },
+  {
+    "us": 56855559708,
+    "utc": 1797388502735,
+    "pid": 266,
+    "event": "prepared",
+    "id": 396
+  },
+  {
+    "us": 56855562214,
+    "utc": 1797388502737,
+    "pid": 266,
+    "event": "execute",
+    "id": 396
+  },
+  {
+    "us": 56855562474,
+    "utc": 1797388502737,
+    "pid": 266,
+    "event": "returned",
+    "id": 396
+  },
+  {
+    "us": 56855562535,
+    "utc": 1797388502737,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 396
+  },
+  {
+    "us": 56855562607,
+    "utc": 1797388502737,
+    "pid": 266,
+    "event": "destroy",
+    "id": 396,
+    "closed": false
+  },
+  {
+    "us": 56858132155,
+    "utc": 1797388505307,
+    "pid": 266,
+    "event": "prepare",
+    "id": 401
+  },
+  {
+    "us": 56858132255,
+    "utc": 1797388505307,
+    "pid": 266,
+    "event": "prepared",
+    "id": 401
+  },
+  {
+    "us": 56858133444,
+    "utc": 1797388505308,
+    "pid": 266,
+    "event": "execute",
+    "id": 401
+  },
+  {
+    "us": 56858133600,
+    "utc": 1797388505308,
+    "pid": 266,
+    "event": "returned",
+    "id": 401
+  },
+  {
+    "us": 56858133642,
+    "utc": 1797388505308,
+    "pid": 266,
+    "event": "pause",
+    "id": 401,
+    "cmd": "returned-endpoint-pause-file"
+  },
+  {
+    "us": 56858358423,
+    "utc": 1797388505533,
+    "pid": 266,
+    "event": "resume",
+    "id": 401,
+    "cmd": "returned-endpoint-pause-file"
+  },
+  {
+    "us": 56858358458,
+    "utc": 1797388505533,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 401
+  },
+  {
+    "us": 56858358605,
+    "utc": 1797388505533,
+    "pid": 266,
+    "event": "destroy",
+    "id": 401,
+    "closed": false
+  },
+  {
+    "us": 56860158817,
+    "utc": 1797388507334,
+    "pid": 266,
+    "event": "prepare",
+    "id": 406
+  },
+  {
+    "us": 56860158937,
+    "utc": 1797388507334,
+    "pid": 266,
+    "event": "prepared",
+    "id": 406
+  },
+  {
+    "us": 56860161903,
+    "utc": 1797388507337,
+    "pid": 266,
+    "event": "execute",
+    "id": 406
+  },
+  {
+    "us": 56860162127,
+    "utc": 1797388507337,
+    "pid": 266,
+    "event": "returned",
+    "id": 406
+  },
+  {
+    "us": 56860162184,
+    "utc": 1797388507337,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 406
+  },
+  {
+    "us": 56860162242,
+    "utc": 1797388507337,
+    "pid": 266,
+    "event": "destroy",
+    "id": 406,
+    "closed": false
+  },
+  {
+    "us": 56863870167,
+    "utc": 1797388511045,
+    "pid": 266,
+    "event": "prepare",
+    "id": 410
+  },
+  {
+    "us": 56863870284,
+    "utc": 1797388511045,
+    "pid": 266,
+    "event": "prepared",
+    "id": 410
+  },
+  {
+    "us": 56863870429,
+    "utc": 1797388511045,
+    "pid": 266,
+    "event": "pause",
+    "id": 410,
+    "cmd": "prepared-generation-pause-file"
+  },
+  {
+    "us": 56864068369,
+    "utc": 1797388511243,
+    "pid": 266,
+    "event": "resume",
+    "id": 410,
+    "cmd": "prepared-generation-pause-file"
+  },
+  {
+    "us": 56864079407,
+    "utc": 1797388511254,
+    "pid": 266,
+    "event": "destroy",
+    "id": 410,
+    "closed": false
+  },
+  {
+    "us": 56866082471,
+    "utc": 1797388513257,
+    "pid": 266,
+    "event": "prepare",
+    "id": 416
+  },
+  {
+    "us": 56866082595,
+    "utc": 1797388513257,
+    "pid": 266,
+    "event": "prepared",
+    "id": 416
+  },
+  {
+    "us": 56866083919,
+    "utc": 1797388513259,
+    "pid": 266,
+    "event": "execute",
+    "id": 416
+  },
+  {
+    "us": 56866084273,
+    "utc": 1797388513259,
+    "pid": 266,
+    "event": "returned",
+    "id": 416
+  },
+  {
+    "us": 56866084331,
+    "utc": 1797388513259,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 416
+  },
+  {
+    "us": 56866084498,
+    "utc": 1797388513259,
+    "pid": 266,
+    "event": "destroy",
+    "id": 416,
+    "closed": false
+  },
+  {
+    "us": 56867872067,
+    "utc": 1797388515047,
+    "pid": 266,
+    "event": "prepare",
+    "id": 419
+  },
+  {
+    "us": 56867872283,
+    "utc": 1797388515047,
+    "pid": 266,
+    "event": "prepared",
+    "id": 419
+  },
+  {
+    "us": 56867874876,
+    "utc": 1797388515050,
+    "pid": 266,
+    "event": "execute",
+    "id": 419
+  },
+  {
+    "us": 56867875278,
+    "utc": 1797388515050,
+    "pid": 266,
+    "event": "returned",
+    "id": 419
+  },
+  {
+    "us": 56867875365,
+    "utc": 1797388515050,
+    "pid": 266,
+    "event": "pause",
+    "id": 419,
+    "cmd": "returned-generation-pause-file"
+  },
+  {
+    "us": 56868021703,
+    "utc": 1797388515197,
+    "pid": 266,
+    "event": "resume",
+    "id": 419,
+    "cmd": "returned-generation-pause-file"
+  },
+  {
+    "us": 56868021739,
+    "utc": 1797388515197,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 419
+  },
+  {
+    "us": 56868022026,
+    "utc": 1797388515197,
+    "pid": 266,
+    "event": "destroy",
+    "id": 419,
+    "closed": false
+  },
+  {
+    "us": 56869627799,
+    "utc": 1797388516803,
+    "pid": 266,
+    "event": "prepare",
+    "id": 424
+  },
+  {
+    "us": 56869627927,
+    "utc": 1797388516803,
+    "pid": 266,
+    "event": "prepared",
+    "id": 424
+  },
+  {
+    "us": 56869631801,
+    "utc": 1797388516807,
+    "pid": 266,
+    "event": "execute",
+    "id": 424
+  },
+  {
+    "us": 56869632189,
+    "utc": 1797388516807,
+    "pid": 266,
+    "event": "returned",
+    "id": 424
+  },
+  {
+    "us": 56869632276,
+    "utc": 1797388516807,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 424
+  },
+  {
+    "us": 56869632403,
+    "utc": 1797388516807,
+    "pid": 266,
+    "event": "destroy",
+    "id": 424,
+    "closed": false
+  },
+  {
+    "us": 56871477163,
+    "utc": 1797388518652,
+    "pid": 266,
+    "event": "prepare",
+    "id": 428
+  },
+  {
+    "us": 56871477275,
+    "utc": 1797388518652,
+    "pid": 266,
+    "event": "prepared",
+    "id": 428
+  },
+  {
+    "us": 56871477440,
+    "utc": 1797388518652,
+    "pid": 266,
+    "event": "pause",
+    "id": 428,
+    "cmd": "prepared-access-pause-acl"
+  },
+  {
+    "us": 56871652453,
+    "utc": 1797388518827,
+    "pid": 266,
+    "event": "resume",
+    "id": 428,
+    "cmd": "prepared-access-pause-acl"
+  },
+  {
+    "us": 56871654344,
+    "utc": 1797388518829,
+    "pid": 266,
+    "event": "execute",
+    "id": 428
+  },
+  {
+    "us": 56871654794,
+    "utc": 1797388518830,
+    "pid": 266,
+    "event": "returned",
+    "id": 428
+  },
+  {
+    "us": 56871654870,
+    "utc": 1797388518830,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 428
+  },
+  {
+    "us": 56871654932,
+    "utc": 1797388518830,
+    "pid": 266,
+    "event": "destroy",
+    "id": 428,
+    "closed": false
+  },
+  {
+    "us": 56897925751,
+    "utc": 1797388545101,
+    "pid": 266,
+    "event": "prepare",
+    "id": 443
+  },
+  {
+    "us": 56897925990,
+    "utc": 1797388545101,
+    "pid": 266,
+    "event": "prepared",
+    "id": 443
+  },
+  {
+    "us": 56897926132,
+    "utc": 1797388545101,
+    "pid": 266,
+    "event": "pause",
+    "id": 443,
+    "cmd": "prepared-access-pause-acl-2"
+  },
+  {
+    "us": 56898026873,
+    "utc": 1797388545202,
+    "pid": 266,
+    "event": "resume",
+    "id": 443,
+    "cmd": "prepared-access-pause-acl-2"
+  },
+  {
+    "us": 56898028590,
+    "utc": 1797388545203,
+    "pid": 266,
+    "event": "execute",
+    "id": 443
+  },
+  {
+    "us": 56898029148,
+    "utc": 1797388545204,
+    "pid": 266,
+    "event": "returned",
+    "id": 443
+  },
+  {
+    "us": 56898029199,
+    "utc": 1797388545204,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 443
+  },
+  {
+    "us": 56898029439,
+    "utc": 1797388545204,
+    "pid": 266,
+    "event": "destroy",
+    "id": 443,
+    "closed": false
+  },
+  {
+    "us": 56932716848,
+    "utc": 1797388579892,
+    "pid": 266,
+    "event": "prepare",
+    "id": 462
+  },
+  {
+    "us": 56932717019,
+    "utc": 1797388579892,
+    "pid": 266,
+    "event": "prepared",
+    "id": 462
+  },
+  {
+    "us": 56932717157,
+    "utc": 1797388579892,
+    "pid": 266,
+    "event": "pause",
+    "id": 462,
+    "cmd": "prepared-access-pause-acl-3"
+  },
+  {
+    "us": 56933246974,
+    "utc": 1797388580422,
+    "pid": 266,
+    "event": "destroy",
+    "id": 462,
+    "closed": false
+  },
+  {
+    "us": 56933694373,
+    "utc": 1797388580869,
+    "pid": 266,
+    "event": "resume",
+    "id": 462,
+    "cmd": "prepared-access-pause-acl-3"
+  },
+  {
+    "us": 56936538015,
+    "utc": 1797388583713,
+    "pid": 266,
+    "event": "prepare",
+    "id": 468
+  },
+  {
+    "us": 56936538163,
+    "utc": 1797388583713,
+    "pid": 266,
+    "event": "prepared",
+    "id": 468
+  },
+  {
+    "us": 56936539853,
+    "utc": 1797388583715,
+    "pid": 266,
+    "event": "execute",
+    "id": 468
+  },
+  {
+    "us": 56936540127,
+    "utc": 1797388583715,
+    "pid": 266,
+    "event": "returned",
+    "id": 468
+  },
+  {
+    "us": 56936540190,
+    "utc": 1797388583715,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 468
+  },
+  {
+    "us": 56936540381,
+    "utc": 1797388583715,
+    "pid": 266,
+    "event": "destroy",
+    "id": 468,
+    "closed": false
+  },
+  {
+    "us": 56939588598,
+    "utc": 1797388586763,
+    "pid": 266,
+    "event": "prepare",
+    "id": 473
+  },
+  {
+    "us": 56939588949,
+    "utc": 1797388586764,
+    "pid": 266,
+    "event": "prepared",
+    "id": 473
+  },
+  {
+    "us": 56939594248,
+    "utc": 1797388586769,
+    "pid": 266,
+    "event": "execute",
+    "id": 473
+  },
+  {
+    "us": 56939594694,
+    "utc": 1797388586770,
+    "pid": 266,
+    "event": "returned",
+    "id": 473
+  },
+  {
+    "us": 56939594946,
+    "utc": 1797388586770,
+    "pid": 266,
+    "event": "pause",
+    "id": 473,
+    "cmd": "returned-access-pause-acl-3"
+  },
+  {
+    "us": 56939969079,
+    "utc": 1797388587144,
+    "pid": 266,
+    "event": "destroy",
+    "id": 473,
+    "closed": false
+  },
+  {
+    "us": 56940343703,
+    "utc": 1797388587519,
+    "pid": 266,
+    "event": "resume",
+    "id": 473,
+    "cmd": "returned-access-pause-acl-3"
+  },
+  {
+    "us": 56940343733,
+    "utc": 1797388587519,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 473
+  },
+  {
+    "us": 56942331562,
+    "utc": 1797388589506,
+    "pid": 266,
+    "event": "prepare",
+    "id": 478
+  },
+  {
+    "us": 56942331702,
+    "utc": 1797388589507,
+    "pid": 266,
+    "event": "prepared",
+    "id": 478
+  },
+  {
+    "us": 56942333647,
+    "utc": 1797388589509,
+    "pid": 266,
+    "event": "execute",
+    "id": 478
+  },
+  {
+    "us": 56942334080,
+    "utc": 1797388589509,
+    "pid": 266,
+    "event": "returned",
+    "id": 478
+  },
+  {
+    "us": 56942334149,
+    "utc": 1797388589509,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 478
+  },
+  {
+    "us": 56942334230,
+    "utc": 1797388589509,
+    "pid": 266,
+    "event": "destroy",
+    "id": 478,
+    "closed": false
+  },
+  {
+    "us": 56944155464,
+    "utc": 1797388591330,
+    "pid": 266,
+    "event": "prepare",
+    "id": 482
+  },
+  {
+    "us": 56944155854,
+    "utc": 1797388591331,
+    "pid": 266,
+    "event": "prepared",
+    "id": 482
+  },
+  {
+    "us": 56944156096,
+    "utc": 1797388591331,
+    "pid": 266,
+    "event": "pause",
+    "id": 482,
+    "cmd": "prepared-policy-pause-acl-3"
+  },
+  {
+    "us": 56944515649,
+    "utc": 1797388591691,
+    "pid": 266,
+    "event": "destroy",
+    "id": 482,
+    "closed": false
+  },
+  {
+    "us": 56944749212,
+    "utc": 1797388591924,
+    "pid": 266,
+    "event": "resume",
+    "id": 482,
+    "cmd": "prepared-policy-pause-acl-3"
+  },
+  {
+    "us": 56946657734,
+    "utc": 1797388593833,
+    "pid": 266,
+    "event": "prepare",
+    "id": 487
+  },
+  {
+    "us": 56946657866,
+    "utc": 1797388593833,
+    "pid": 266,
+    "event": "prepared",
+    "id": 487
+  },
+  {
+    "us": 56946659613,
+    "utc": 1797388593834,
+    "pid": 266,
+    "event": "execute",
+    "id": 487
+  },
+  {
+    "us": 56946659896,
+    "utc": 1797388593835,
+    "pid": 266,
+    "event": "returned",
+    "id": 487
+  },
+  {
+    "us": 56946659963,
+    "utc": 1797388593835,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 487
+  },
+  {
+    "us": 56946660023,
+    "utc": 1797388593835,
+    "pid": 266,
+    "event": "destroy",
+    "id": 487,
+    "closed": false
+  },
+  {
+    "us": 56949144994,
+    "utc": 1797388596320,
+    "pid": 266,
+    "event": "prepare",
+    "id": 492
+  },
+  {
+    "us": 56949145196,
+    "utc": 1797388596320,
+    "pid": 266,
+    "event": "prepared",
+    "id": 492
+  },
+  {
+    "us": 56949149437,
+    "utc": 1797388596324,
+    "pid": 266,
+    "event": "execute",
+    "id": 492
+  },
+  {
+    "us": 56949150760,
+    "utc": 1797388596326,
+    "pid": 266,
+    "event": "returned",
+    "id": 492
+  },
+  {
+    "us": 56949150903,
+    "utc": 1797388596326,
+    "pid": 266,
+    "event": "pause",
+    "id": 492,
+    "cmd": "returned-policy-pause-acl-3"
+  },
+  {
+    "us": 56949392673,
+    "utc": 1797388596568,
+    "pid": 266,
+    "event": "destroy",
+    "id": 492,
+    "closed": false
+  },
+  {
+    "us": 56949554129,
+    "utc": 1797388596729,
+    "pid": 266,
+    "event": "resume",
+    "id": 492,
+    "cmd": "returned-policy-pause-acl-3"
+  },
+  {
+    "us": 56949554185,
+    "utc": 1797388596729,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 492
+  },
+  {
+    "us": 56951466688,
+    "utc": 1797388598642,
+    "pid": 266,
+    "event": "prepare",
+    "id": 497
+  },
+  {
+    "us": 56951467056,
+    "utc": 1797388598642,
+    "pid": 266,
+    "event": "prepared",
+    "id": 497
+  },
+  {
+    "us": 56951505257,
+    "utc": 1797388598680,
+    "pid": 266,
+    "event": "execute",
+    "id": 497
+  },
+  {
+    "us": 56951506424,
+    "utc": 1797388598681,
+    "pid": 266,
+    "event": "returned",
+    "id": 497
+  },
+  {
+    "us": 56951506645,
+    "utc": 1797388598682,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 497
+  },
+  {
+    "us": 56951506812,
+    "utc": 1797388598682,
+    "pid": 266,
+    "event": "destroy",
+    "id": 497,
+    "closed": false
+  },
+  {
+    "event": "before",
+    "utc": 1797388620269,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 0,
+      "peak": 1
+    },
+    "acquired": 22,
+    "released": 22,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 0,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 0
+  },
+  {
+    "us": 56973443746,
+    "utc": 1797388620619,
+    "pid": 266,
+    "event": "prepare",
+    "id": 513
+  },
+  {
+    "us": 56973444188,
+    "utc": 1797388620619,
+    "pid": 266,
+    "event": "prepared",
+    "id": 513
+  },
+  {
+    "us": 56973449682,
+    "utc": 1797388620625,
+    "pid": 266,
+    "event": "execute",
+    "id": 513
+  },
+  {
+    "us": 56973652247,
+    "utc": 1797388620827,
+    "pid": 266,
+    "event": "prepare",
+    "id": 516
+  },
+  {
+    "us": 56973652527,
+    "utc": 1797388620827,
+    "pid": 266,
+    "event": "prepared",
+    "id": 516
+  },
+  {
+    "us": 56973655985,
+    "utc": 1797388620831,
+    "pid": 266,
+    "event": "execute",
+    "id": 516
+  },
+  {
+    "us": 56973656677,
+    "utc": 1797388620832,
+    "pid": 266,
+    "event": "returned",
+    "id": 516
+  },
+  {
+    "us": 56973656895,
+    "utc": 1797388620832,
+    "pid": 266,
+    "event": "pause",
+    "id": 516,
+    "cmd": "returned-cap1"
+  },
+  {
+    "event": "held",
+    "utc": 1797388621445,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 24,
+    "released": 22,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "us": 56977137398,
+    "utc": 1797388624312,
+    "pid": 266,
+    "event": "destroy",
+    "id": 516,
+    "closed": false
+  },
+  {
+    "event": "client-close",
+    "utc": 1797388624312,
+    "http": null,
+    "full": "question_budget_concurrency_exceeded"
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388624490,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 24,
+    "released": 22,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388624850,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 24,
+    "released": 22,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388625203,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 24,
+    "released": 22,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388625561,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 1,
+      "peak": 2
+    },
+    "acquired": 24,
+    "released": 23,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 1
+  },
+  {
+    "us": 56978557082,
+    "utc": 1797388625732,
+    "pid": 266,
+    "event": "prepare",
+    "id": 519
+  },
+  {
+    "us": 56978557231,
+    "utc": 1797388625732,
+    "pid": 266,
+    "event": "prepared",
+    "id": 519
+  },
+  {
+    "us": 56978559899,
+    "utc": 1797388625735,
+    "pid": 266,
+    "event": "execute",
+    "id": 519
+  },
+  {
+    "us": 56978560183,
+    "utc": 1797388625735,
+    "pid": 266,
+    "event": "returned",
+    "id": 519
+  },
+  {
+    "us": 56978560238,
+    "utc": 1797388625735,
+    "pid": 266,
+    "event": "pause",
+    "id": 519,
+    "cmd": "returned-cap1"
+  },
+  {
+    "us": 56984164533,
+    "utc": 1797388631339,
+    "pid": 266,
+    "event": "resume",
+    "id": 516,
+    "cmd": "returned-cap1"
+  },
+  {
+    "us": 56984164568,
+    "utc": 1797388631339,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 516
+  },
+  {
+    "us": 56985421249,
+    "utc": 1797388632596,
+    "pid": 266,
+    "event": "destroy",
+    "id": 513,
+    "closed": false
+  },
+  {
+    "us": 56989070969,
+    "utc": 1797388636246,
+    "pid": 266,
+    "event": "resume",
+    "id": 519,
+    "cmd": "returned-cap1"
+  },
+  {
+    "us": 56989071028,
+    "utc": 1797388636246,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 519
+  },
+  {
+    "us": 56989071262,
+    "utc": 1797388636246,
+    "pid": 266,
+    "event": "destroy",
+    "id": 519,
+    "closed": false
+  },
+  {
+    "event": "j-after",
+    "utc": 1797388636301,
+    "exact": true,
+    "reason": null,
+    "pending": false
+  },
+  {
+    "us": 56989196120,
+    "utc": 1797388636371,
+    "pid": 266,
+    "event": "returned",
+    "id": 513
+  },
+  {
+    "us": 56989196280,
+    "utc": 1797388636371,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 513
+  },
+  {
+    "event": "settled",
+    "utc": 1797388637506,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 0,
+      "peak": 2
+    },
+    "acquired": 25,
+    "released": 25,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 0
+  },
+  {
+    "us": 56991765125,
+    "utc": 1797388638940,
+    "pid": 266,
+    "event": "prepare",
+    "id": 530
+  },
+  {
+    "us": 56991765294,
+    "utc": 1797388638940,
+    "pid": 266,
+    "event": "prepared",
+    "id": 530
+  },
+  {
+    "us": 56991767287,
+    "utc": 1797388638942,
+    "pid": 266,
+    "event": "execute",
+    "id": 530
+  },
+  {
+    "us": 56991767737,
+    "utc": 1797388638943,
+    "pid": 266,
+    "event": "returned",
+    "id": 530
+  },
+  {
+    "us": 56991767836,
+    "utc": 1797388638943,
+    "pid": 266,
+    "event": "deliver-end",
+    "id": 530
+  },
+  {
+    "us": 56991767898,
+    "utc": 1797388638943,
+    "pid": 266,
+    "event": "destroy",
+    "id": 530,
+    "closed": false
+  },
+  {
+    "event": "before",
+    "utc": 1797388686722,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 0,
+      "peak": 0
+    },
+    "acquired": 0,
+    "released": 0,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 0,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 0
+  },
+  {
+    "us": 57039847781,
+    "utc": 1797388687023,
+    "pid": 241,
+    "event": "prepare",
+    "id": 559
+  },
+  {
+    "us": 57039848261,
+    "utc": 1797388687023,
+    "pid": 241,
+    "event": "prepared",
+    "id": 559
+  },
+  {
+    "us": 57039858640,
+    "utc": 1797388687034,
+    "pid": 241,
+    "event": "execute",
+    "id": 559
+  },
+  {
+    "us": 57040014916,
+    "utc": 1797388687190,
+    "pid": 241,
+    "event": "prepare",
+    "id": 561
+  },
+  {
+    "us": 57040015130,
+    "utc": 1797388687190,
+    "pid": 241,
+    "event": "prepared",
+    "id": 561
+  },
+  {
+    "us": 57040018291,
+    "utc": 1797388687193,
+    "pid": 241,
+    "event": "execute",
+    "id": 561
+  },
+  {
+    "us": 57040018887,
+    "utc": 1797388687194,
+    "pid": 241,
+    "event": "returned",
+    "id": 561
+  },
+  {
+    "us": 57040018974,
+    "utc": 1797388687194,
+    "pid": 241,
+    "event": "pause",
+    "id": 561,
+    "cmd": "returned-cap2"
+  },
+  {
+    "event": "held",
+    "utc": 1797388687450,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 2,
+    "released": 0,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "event": "client-close",
+    "utc": 1797388690698,
+    "http": null,
+    "full": "question_budget_concurrency_exceeded"
+  },
+  {
+    "us": 57043530522,
+    "utc": 1797388690705,
+    "pid": 241,
+    "event": "destroy",
+    "id": 561,
+    "closed": false
+  },
+  {
+    "us": 57043554745,
+    "utc": 1797388690730,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 561
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388690881,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 2,
+    "released": 0,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388691236,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 2,
+      "peak": 2
+    },
+    "acquired": 2,
+    "released": 0,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 2
+  },
+  {
+    "event": "waiting",
+    "utc": 1797388691592,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 1,
+      "peak": 2
+    },
+    "acquired": 2,
+    "released": 1,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 1
+  },
+  {
+    "us": 57044577807,
+    "utc": 1797388691753,
+    "pid": 241,
+    "event": "prepare",
+    "id": 565
+  },
+  {
+    "us": 57044578034,
+    "utc": 1797388691753,
+    "pid": 241,
+    "event": "prepared",
+    "id": 565
+  },
+  {
+    "us": 57044582341,
+    "utc": 1797388691757,
+    "pid": 241,
+    "event": "execute",
+    "id": 565
+  },
+  {
+    "us": 57044583568,
+    "utc": 1797388691758,
+    "pid": 241,
+    "event": "returned",
+    "id": 565
+  },
+  {
+    "us": 57044583745,
+    "utc": 1797388691759,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 565
+  },
+  {
+    "us": 57044584289,
+    "utc": 1797388691759,
+    "pid": 241,
+    "event": "destroy",
+    "id": 565,
+    "closed": false
+  },
+  {
+    "us": 57044584722,
+    "utc": 1797388691760,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 565
+  },
+  {
+    "event": "j-after",
+    "utc": 1797388691820,
+    "exact": true,
+    "reason": null,
+    "pending": true
+  },
+  {
+    "us": 57044740978,
+    "utc": 1797388691916,
+    "pid": 241,
+    "event": "resume",
+    "id": 561,
+    "cmd": "returned-cap2"
+  },
+  {
+    "us": 57044741058,
+    "utc": 1797388691916,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 561
+  },
+  {
+    "us": 57044741715,
+    "utc": 1797388691917,
+    "pid": 241,
+    "event": "returned",
+    "id": 559
+  },
+  {
+    "us": 57044741862,
+    "utc": 1797388691917,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 559
+  },
+  {
+    "us": 57044742064,
+    "utc": 1797388691917,
+    "pid": 241,
+    "event": "destroy",
+    "id": 559,
+    "closed": false
+  },
+  {
+    "us": 57044742661,
+    "utc": 1797388691918,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 559
+  },
+  {
+    "event": "settled",
+    "utc": 1797388693419,
+    "limits": {
+      "tokenCapacity": 1,
+      "agent": 1,
+      "connection": 2,
+      "global": 2
+    },
+    "global": {
+      "active": 0,
+      "peak": 2
+    },
+    "acquired": 3,
+    "released": 3,
+    "rejectedByScope": {
+      "tokenCapacity": 0,
+      "agent": 0,
+      "connection": 1,
+      "global": 0,
+      "workload": 0
+    },
+    "activeAgents": 0
+  },
+  {
+    "us": 57047556780,
+    "utc": 1797388694732,
+    "pid": 241,
+    "event": "prepare",
+    "id": 570
+  },
+  {
+    "us": 57047557019,
+    "utc": 1797388694732,
+    "pid": 241,
+    "event": "prepared",
+    "id": 570
+  },
+  {
+    "us": 57047559212,
+    "utc": 1797388694734,
+    "pid": 241,
+    "event": "execute",
+    "id": 570
+  },
+  {
+    "us": 57047559959,
+    "utc": 1797388694735,
+    "pid": 241,
+    "event": "returned",
+    "id": 570
+  },
+  {
+    "us": 57047560101,
+    "utc": 1797388694735,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 570
+  },
+  {
+    "us": 57047560431,
+    "utc": 1797388694735,
+    "pid": 241,
+    "event": "destroy",
+    "id": 570,
+    "closed": false
+  },
+  {
+    "us": 57047561175,
+    "utc": 1797388694736,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 570
+  },
+  {
+    "us": 57086879986,
+    "utc": 1797388734055,
+    "pid": 241,
+    "event": "prepare",
+    "id": 592
+  },
+  {
+    "us": 57086880378,
+    "utc": 1797388734055,
+    "pid": 241,
+    "event": "prepared",
+    "id": 592
+  },
+  {
+    "us": 57086882579,
+    "utc": 1797388734057,
+    "pid": 241,
+    "event": "execute",
+    "id": 592
+  },
+  {
+    "us": 57086883260,
+    "utc": 1797388734058,
+    "pid": 241,
+    "event": "returned",
+    "id": 592
+  },
+  {
+    "us": 57086883351,
+    "utc": 1797388734058,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 592
+  },
+  {
+    "us": 57086883656,
+    "utc": 1797388734059,
+    "pid": 241,
+    "event": "destroy",
+    "id": 592,
+    "closed": false
+  },
+  {
+    "us": 57086884045,
+    "utc": 1797388734059,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 592
+  },
+  {
+    "us": 57086892041,
+    "utc": 1797388734067,
+    "pid": 241,
+    "event": "pause",
+    "id": null,
+    "cmd": "ledger-credential-pause-ledger",
+    "at": "sqlite-insert-response_prepared"
+  },
+  {
+    "us": 57087026627,
+    "utc": 1797388734201,
+    "pid": 241,
+    "event": "resume",
+    "id": null,
+    "cmd": "ledger-credential-pause-ledger"
+  },
+  {
+    "us": 57089467598,
+    "utc": 1797388736642,
+    "pid": 241,
+    "event": "prepare",
+    "id": 598
+  },
+  {
+    "us": 57089467853,
+    "utc": 1797388736643,
+    "pid": 241,
+    "event": "prepared",
+    "id": 598
+  },
+  {
+    "us": 57089470878,
+    "utc": 1797388736646,
+    "pid": 241,
+    "event": "execute",
+    "id": 598
+  },
+  {
+    "us": 57089471610,
+    "utc": 1797388736646,
+    "pid": 241,
+    "event": "returned",
+    "id": 598
+  },
+  {
+    "us": 57089471708,
+    "utc": 1797388736647,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 598
+  },
+  {
+    "us": 57089471932,
+    "utc": 1797388736647,
+    "pid": 241,
+    "event": "destroy",
+    "id": 598,
+    "closed": false
+  },
+  {
+    "us": 57089472241,
+    "utc": 1797388736647,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 598
+  },
+  {
+    "us": 57093234980,
+    "utc": 1797388740410,
+    "pid": 241,
+    "event": "prepare",
+    "id": 602
+  },
+  {
+    "us": 57093235593,
+    "utc": 1797388740410,
+    "pid": 241,
+    "event": "prepared",
+    "id": 602
+  },
+  {
+    "us": 57093238335,
+    "utc": 1797388740413,
+    "pid": 241,
+    "event": "execute",
+    "id": 602
+  },
+  {
+    "us": 57093238909,
+    "utc": 1797388740414,
+    "pid": 241,
+    "event": "returned",
+    "id": 602
+  },
+  {
+    "us": 57093239270,
+    "utc": 1797388740414,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 602
+  },
+  {
+    "us": 57093239637,
+    "utc": 1797388740414,
+    "pid": 241,
+    "event": "destroy",
+    "id": 602,
+    "closed": false
+  },
+  {
+    "us": 57093240163,
+    "utc": 1797388740415,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 602
+  },
+  {
+    "us": 57093245668,
+    "utc": 1797388740421,
+    "pid": 241,
+    "event": "pause",
+    "id": null,
+    "cmd": "ledger-endpoint-pause-ledger",
+    "at": "sqlite-insert-response_prepared"
+  },
+  {
+    "us": 57093493772,
+    "utc": 1797388740669,
+    "pid": 241,
+    "event": "resume",
+    "id": null,
+    "cmd": "ledger-endpoint-pause-ledger"
+  },
+  {
+    "us": 57096135612,
+    "utc": 1797388743310,
+    "pid": 241,
+    "event": "prepare",
+    "id": 608
+  },
+  {
+    "us": 57096135782,
+    "utc": 1797388743311,
+    "pid": 241,
+    "event": "prepared",
+    "id": 608
+  },
+  {
+    "us": 57096137943,
+    "utc": 1797388743313,
+    "pid": 241,
+    "event": "execute",
+    "id": 608
+  },
+  {
+    "us": 57096138252,
+    "utc": 1797388743313,
+    "pid": 241,
+    "event": "returned",
+    "id": 608
+  },
+  {
+    "us": 57096138304,
+    "utc": 1797388743313,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 608
+  },
+  {
+    "us": 57096138456,
+    "utc": 1797388743313,
+    "pid": 241,
+    "event": "destroy",
+    "id": 608,
+    "closed": false
+  },
+  {
+    "us": 57096138940,
+    "utc": 1797388743314,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 608
+  },
+  {
+    "us": 57098782696,
+    "utc": 1797388745958,
+    "pid": 241,
+    "event": "prepare",
+    "id": 612
+  },
+  {
+    "us": 57098782879,
+    "utc": 1797388745958,
+    "pid": 241,
+    "event": "prepared",
+    "id": 612
+  },
+  {
+    "us": 57098786129,
+    "utc": 1797388745961,
+    "pid": 241,
+    "event": "execute",
+    "id": 612
+  },
+  {
+    "us": 57098786850,
+    "utc": 1797388745962,
+    "pid": 241,
+    "event": "returned",
+    "id": 612
+  },
+  {
+    "us": 57098786958,
+    "utc": 1797388745962,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 612
+  },
+  {
+    "us": 57098787078,
+    "utc": 1797388745962,
+    "pid": 241,
+    "event": "destroy",
+    "id": 612,
+    "closed": false
+  },
+  {
+    "us": 57098787458,
+    "utc": 1797388745962,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 612
+  },
+  {
+    "us": 57098791977,
+    "utc": 1797388745967,
+    "pid": 241,
+    "event": "pause",
+    "id": null,
+    "cmd": "ledger-generation-pause-ledger",
+    "at": "sqlite-insert-response_prepared"
+  },
+  {
+    "us": 57098922356,
+    "utc": 1797388746097,
+    "pid": 241,
+    "event": "resume",
+    "id": null,
+    "cmd": "ledger-generation-pause-ledger"
+  },
+  {
+    "us": 57101358661,
+    "utc": 1797388748534,
+    "pid": 241,
+    "event": "prepare",
+    "id": 617
+  },
+  {
+    "us": 57101359232,
+    "utc": 1797388748534,
+    "pid": 241,
+    "event": "prepared",
+    "id": 617
+  },
+  {
+    "us": 57101364144,
+    "utc": 1797388748539,
+    "pid": 241,
+    "event": "execute",
+    "id": 617
+  },
+  {
+    "us": 57101364949,
+    "utc": 1797388748540,
+    "pid": 241,
+    "event": "returned",
+    "id": 617
+  },
+  {
+    "us": 57101365157,
+    "utc": 1797388748540,
+    "pid": 241,
+    "event": "deliver-end",
+    "id": 617
+  },
+  {
+    "us": 57101365399,
+    "utc": 1797388748540,
+    "pid": 241,
+    "event": "destroy",
+    "id": 617,
+    "closed": false
+  },
+  {
+    "us": 57101366283,
+    "utc": 1797388748541,
+    "pid": 241,
+    "event": "socket-close",
+    "id": 617
+  }
+]

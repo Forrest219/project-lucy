@@ -7,7 +7,7 @@
       "dir": "mysql-detail-duplicate-preservation",
       "faces": ["mcp"],
       "tier": "strict",
-      "mip": { "status": "linked" }
+      "mip": { "status": "linked", "reason": "变更共享授权屏障、响应提交与预算结算。保留专项和首败，局部计时仅作补充。" }
     },
     "UAT-SUITE-CODENAME-STOP-BLEEDING": {
       "dir": "codename-stop-bleeding",
