@@ -2,7 +2,7 @@
 
 [REQ-0273](../../../../backlog/entries/REQ-0273-row-policy-sql-conditions.md) · [Spec](../../../../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [Plan](../../../../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [测试台](../../INDEX.md)
 
-草案，**NOT RUN**。目标 v0.44.0。覆盖 WebUI、API 和纯 MCP。执行前记录候选 SHA、工作树、版本、KTX 版本、引擎、策略版本和夹具摘要。遵循[验收约定](../../CONVENTIONS.md)。
+终稿已确权（S2），**NOT RUN**。目标 v0.44.0。覆盖 WebUI、API 和纯 MCP。执行前记录候选 SHA、工作树、版本、KTX 版本、引擎、策略版本和夹具摘要。遵循[验收约定](../../CONVENTIONS.md)。
 
 ## 执行顺序
 

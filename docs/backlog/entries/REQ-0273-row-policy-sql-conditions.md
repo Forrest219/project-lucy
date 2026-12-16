@@ -3,7 +3,7 @@
 | 项目 | 登记 |
 |---|---|
 | 来源 | 2026-12-15 委托人提出渠道排除与账号例外场景 |
-| 阶段 | S1｜草案，终稿未确权，未获开发授权，未执行 UAT |
+| 阶段 | S2｜终稿已确权（2026-12-16 Codex 独立终审 PASS_TO_S2），待开发授权，未执行 UAT |
 | 目标版本 | [v0.44.0 范围与主干集成计划](../../releases/v0.44.0-scope.md)，2026-12-15 委托人指定 |
 | 配对文档 | [Spec](../../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [Plan](../../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../../qa/uat/suites/row-policy-sql-conditions/suite.md) |
 | 优先级 | P1（建议） |
@@ -127,3 +127,5 @@ row_policy:
 2026-12-15 经 Codex 独立复核后修订文档至 Spec／Plan v0.2：补齐确认并发绑定、跨工具同来源合并、诊断脱敏、元数据证明、持久加载与降级接管、撤权失败与重放六项合同，以及画像六列表与产品级结论、数值与标识符兼容边界、预览三模式、限额计数和术语同步；验收扩至 SC-01 至 SC-18，见[用例](../../qa/uat/suites/row-policy-sql-conditions/cases.md)。仍为 S1 草案，未获开发授权，未执行 UAT。
 
 2026-12-16 按 REQ-0275 主干规范将文档迁至 `origin/main` 基线（替代分支 `docs/req0273-row-policy-sql` → `main`）：原 `docs/v0.44-row-policy-sql` 保留为来源，范围单与 Plan 的目标分支改为 main 单任务短分支 + PR，功能合同内容不变。
+
+2026-12-16 补齐交互六问 Q1–Q6 并按 Codex 独立终审修订至 Spec／Plan v0.5：闭合受控旧版清单（`v0.42.x`/`v0.43.x`）、降级维护写窗与逐笔预推预期摘要链（严禁事后采当前态，覆盖末笔转换后篡改窗，SC-17）；补齐检查点起始水位与原子结束水位 `(target_end_seq, target_end_hash)`、链式哈希与完整 `canonical_replay_payload`、四类完整性阻断及切回前冻结写窗零增量同步（SC-18）；明确 Explain 脱敏白名单骨架 `{field, op, valueCount, redacted: true}` 与旧客户端兼容验收（SC-15）；定值输入硬上限并补齐编译输出超 4 MiB fail-closed 兜底、对齐 `UAT-MIP pr` 绝对上限与中位数口径（SC-12）。
