@@ -1,12 +1,12 @@
+import { buildAdminPassword } from "./run-credentials.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { requestMcp } from "./request-mcp.mjs";
 import path from "node:path";
 
 const BASE = "http://127.0.0.1:55251";
 const CONTAINER = "lucy-s5-build2-20261213-lucy-1";
 const OUT = path.resolve("inbox/metric-s5-build2/evidence");
 await mkdir(OUT, { recursive: true });
-const token = "lucy-demo-agent-token";
 const assertions = [];
 function check(id, pass, detail) {
   assertions.push({ id, pass: Boolean(pass), detail });
@@ -15,7 +15,7 @@ async function adminLogin() {
   const response = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json", origin: BASE },
-    body: JSON.stringify({ adminId: "s5b2_admin", password: "S5Build2!20261213" })
+    body: JSON.stringify({ adminId: "s5b2_admin", password: buildAdminPassword })
   });
   return response.headers.get("set-cookie")?.split(";")[0] ?? "";
 }
@@ -30,14 +30,7 @@ async function admin(cookie, method, pathname, body) {
   return { status: response.status, body: data };
 }
 async function mcp(body) {
-  const encoded = Buffer.from(JSON.stringify(body)).toString("base64");
-  const output = execFileSync("docker", ["exec", CONTAINER, "node", "-e", `
-    const body=Buffer.from(${JSON.stringify(encoded)},'base64').toString('utf8');
-    fetch('http://127.0.0.1:7879/mcp',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer ${token}'},body})
-      .then(async r=>console.log(JSON.stringify({httpStatus:r.status,body:await r.text()})))
-      .catch(e=>{console.error(e.message);process.exit(1)});
-  `], { encoding: "utf8" });
-  const parsed = JSON.parse(output.trim());
+  const parsed = requestMcp(CONTAINER, body);
   let data = null;
   try { data = JSON.parse(parsed.body); } catch { data = parsed.body; }
   return { httpStatus: parsed.httpStatus, body: data, text: parsed.body };
