@@ -16,7 +16,7 @@
 
 字节量分别验 `requestEnvelopeBytes`（已接受请求包）、`executionArgsBytes`（掩码后 canonical 参数、截断前）与 `responsePreparedBytes`（`handler_buffer` 准备缓冲件）；互不替代。准备不等于 delivered。本地 `handlerElapsedMs` 附 `endBoundary`，不含异步 gate.prepare／finish，不代表宿主最终答案或用户完整等待；缺失值保留 null 与原因，legacy 不猜测回填。
 
-`mip exempt`：本套件不主张问询端到端、暖态 p95 或宿主性能。QCF-09 仅验 Spec SC-09 的采集器局部同步开销与合法纯 MCP 主路径不退化；以后若另作 MCP 性能主张，须另挂 [UAT-MIP](../mcp-inquiry-performance/suite.md) 真实跑次，不能以本槽代填。
+**MIP 分级与局部对照口径（对齐 `DEVELOPMENT.md`「MIP 分级验收」）**：当前设计阶段将本条归为**普通 MCP 变更（低/中风险设计判断）**——前提是实现严格遵守 SC-09（无新增网络调用、`await` 或全 payload 复制，仅做有界同步元数据采集与同事务落盘）。**不无条件预判豁免**：开工与合入前须按实际 diff 复核；若实现触及代理热路径共享锁、请求放大或跨请求共享机制，须按治理升级对应受影响场景的专项 [UAT-MIP](../mcp-inquiry-performance/suite.md) 实测。无论是否触发专项 MIP，QCF-09 均必做两类分离证据：① 300 次采集器局部同步开销均值门（`≤max(1ms, 基线5%)`）；② 同环境、同身份、同数据的**真实 MCP 基线／候选局部对照**（记录请求耗时、成功／错误数与调用次数），且本槽不替代完整版本 MIP。
 
 ## 精确必做矩阵
 

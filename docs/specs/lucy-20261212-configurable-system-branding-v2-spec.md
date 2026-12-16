@@ -2,16 +2,17 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.1-draft |
+| 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 稳定 ID | REQ-0261 |
-| 日期 | 2026-12-12 |
+| 日期 | 2026-12-16 |
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类显性可见面：WebUI、浏览器标题／图标、SMTP 邮件与外发配置片段全链路可配置闭环；遵循术语标准 §2.7 可见性定级原则） |
-| 阶段 | S1 |
-| 状态 | S1｜草案；委托人 2026-12-12 批准将全链路可配置品牌外观补全挂入 v0.43.0 并授权起草套件；终稿未确权，未获运行代码开发授权，未执行 UAT |
+| 阶段 | S2 |
+| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS，B1/B2/B4/B5 全部闭合）；未获运行代码开发授权，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 台账号 | 无 |
-| 授权边界 | 仅授权起草 Spec／Plan 文档；禁止在获终稿确权与开发授权前修改运行时代码、改动导航结构或执行 UAT |
+| 授权边界 | 仅授权修订 Spec／Plan／UAT 套件设计文档；禁止在获终稿确权与开发授权前修改运行时代码、改动导航结构或执行 UAT |
+| 测试套件 | [UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2](../qa/uat/suites/configurable-system-branding-v2/suite.md) · NOT RUN |
 | 需求正文 | [REQ-0261](../backlog/entries/REQ-0261-configurable-system-branding-v2.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-configurable-system-branding-v2-plan.md) |
 | 前序基础 | [`webui/docs/126-customer-branding-logo-config-spec.md`](../../webui/docs/126-customer-branding-logo-config-spec.md) · [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md) §2.7 |
@@ -44,16 +45,29 @@
 
 | 字段 | 类型与约束 | 生效派生规则（`effective*`） |
 |---|---|---|
-| `productName` | 可选字符串；trim 后 ≤ 32 Unicode 字符，禁控制字符 | 1. 若 `productName` 非空 → 取该值；<br>2. 否则若 `productTitle` 非空 → 剥离末尾可选 `" WebUI"`／`" Console"` 后取之（兼容存量 v1 已配置客户，无需重配）；<br>3. 否则 → 返回 `DEFAULT_PRODUCT_NAME`（`"Lucy"`） |
-| `productTitle` | 可选字符串；trim 后 ≤ 64 Unicode 字符，禁控制字符 | 1. 若 `productTitle` 非空 → 取该值；<br>2. 否则若 `productName` 非空 → 返回 `${productName} WebUI`（或客户同值展示）；<br>3. 否则 → 返回 `DEFAULT_PRODUCT_TITLE`（`"Lucy WebUI"`） |
+| `productName` | 可选字符串；`PUT /api/branding` 显式提交非空值时 trim 后 ≤ 32 Unicode 字符，禁控制字符 | 1. 若 `productName` 非空 → 取该值；<br>2. 否则若 `productTitle` 非空 → 先 `trim`；若整串为 `"WebUI"`／`"Console"`（大小写不敏感）或以空白＋`"WebUI"`／`"Console"` 结尾，剥离至多一次再 `trim`；若剥离后非空则**原样采用**（含超过 32 字符的存量 v1 合法标题，读取展示不静默截断，避免既有合法 v1 配置失效），若剥离后为空（如 `"WebUI"`、`" WebUI"`、`"console"`）→ 回退 `DEFAULT_PRODUCT_NAME`；<br>3. 否则 → 返回 `DEFAULT_PRODUCT_NAME`（`"Lucy"`） |
+| `productTitle` | 可选字符串；trim 后 ≤ 64 Unicode 字符，禁控制字符 | **唯一派生规则**：1. 若 `productTitle` 非空 → 取该值；<br>2. 否则若 `productName` 非空 → 固定返回 `${productName} WebUI`；<br>3. 否则 → 返回 `DEFAULT_PRODUCT_TITLE`（`"Lucy WebUI"`） |
 | `tagline` | 可选字符串；trim 后 ≤ 64 Unicode 字符，禁控制字符 | 非空取覆盖值，否则返回 `DEFAULT_TAGLINE`（`"可信 Agent 数据层"`） |
-| `brandSlug` | 可选字符串；非空时须匹配 `/^[a-z][a-z0-9-]{1,31}$/`（禁前导／尾随连字符） | 1. 若 `brandSlug` 非空 → 取该值；<br>2. 否则尝试将 `effectiveProductName` 转为小写 ASCII slug（仅当含至少 2 个 ASCII 字母数字时采用）；<br>3. 否则（如纯中文产品名且未填 `brandSlug`）→ 回退 `DEFAULT_BRAND_SLUG`（`"lucy"`） |
+| `brandSlug` | 可选字符串；非空时须匹配 `/^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])$/`（长度 2–32，小写字母开头、字母或数字结尾，禁前导／尾随连字符） | 1. 若 `brandSlug` 非空 → 取该值；<br>2. 否则执行确定性派生：`effectiveProductName.toLowerCase()` → 将连续非 `[a-z0-9]` 替换为单 `-` → 去首尾 `-` → 去前导 `[0-9-]+` → 截断至 32 字符并再次去尾随 `-`；若结果通过上述同一正则校验则采用；<br>3. 否则（如纯中文、数字开头剥离后不足 2 字符或全符号）→ 回退 `DEFAULT_BRAND_SLUG`（`"lucy"`） |
 | `logo` | 与 v1 完全一致：仅允许 PNG / JPEG / GIF，宽高在 32 至 160 像素区间，体积 ≤ 512 KB | **继续禁止 SVG**（防同源脚本／XSS 风险），超尺寸或非法魔数直接 400 `BRANDING_INVALID` 拒绝 |
+
+### 2.1.1 品牌配置受控读取状态表（与 `REQ-0260` 统一）
+
+服务端提供 `readBrandingState(projectRoot)`（区分状态而非将所有异常折叠为空配置），所有消费面按同一状态表行为一致：
+
+| 读取状态 | 触发条件 | WebUI / `/api/branding` | `/help` 页头与机器索引导语 | SMTP 通知邮件 | 缓存与恢复要求 |
+|---|---|---|---|---|---|
+| `missing` | `branding.yaml` 不存在（`ENOENT`） | 消费默认占位（`Lucy` / `Lucy WebUI` / `lucy`），不落盘 | 消费默认占位（`Lucy WebUI · 系统使用与运维手册`）；正文 H1 保持中性 | 消费默认占位（`Lucy`） | 与无覆盖部署一致 |
+| `valid_empty` | 文件存在且有效 YAML，覆盖字段均为空 | 同 `missing` | 同 `missing` | 同 `missing` | 同 `missing` |
+| `valid_override` | 有效 v1 或 v2 覆盖 | 消费生效覆盖与派生值 | 消费生效 `productTitle`（正文 H1 保持中性） | 消费生效 `productName` | 写屏障 + `mtime/size` 刷新 |
+| `corrupted` | YAML 语法损坏、非对象或字段类型非法 | 不沿用陈旧缓存，回退默认占位并记结构化诊断日志 | **不沿用陈旧缓存**，回退中性标题 `系统使用与运维手册`，保持 200 可达 | **不沿用陈旧缓存**，回退中性词 `"数据治理平台"`，不阻断发信 | 文件修复后下一次读取/刷新立即恢复 |
+| `unreadable` | 路径越界、`EACCES` 或 IO 异常 | 同 `corrupted` | 同 `corrupted`（保持 break-glass 200 可达） | 同 `corrupted` | 权限/路径恢复后立即恢复 |
+| `recovered_after_refresh` | 损坏/不可读修复或重新 `PUT` 写入后 | 立即返回最新生效品牌 | 立即返回最新生效品牌 | 立即返回最新生效品牌 | 零陈旧缓存残留 |
 
 ### 2.2 `GET /api/branding` 与 `PUT /api/branding`
 
 - `GET /api/branding`（公开只读，复用代次写屏障＋`mtime/size` 缓存）：在既有 `BrandingPublicView` 响应上向后兼容增补 `productName`、`productNameOverride`、`brandSlug`、`brandSlugOverride` 及 `defaults.productName`、`defaults.brandSlug`。
-- `PUT /api/branding`（需合法管理会话，遵守现有所有者／写权限控制，并写入 `auditedWriteFile` 配置审计）：支持同时或增量提交 `{ productName?, productTitle?, tagline?, brandSlug? }`；非法 `brandSlug`、超长或含控制字符时 fail-closed 返回 400 `BRANDING_INVALID`，不产生半写文件，不推进已提交缓存状态。
+- `PUT /api/branding`（需合法管理会话，遵守现有所有者／写权限控制，并写入 `auditedWriteFile` 配置审计）：支持同时或增量提交 `{ productName?, productTitle?, tagline?, brandSlug? }`；**增量提交未传入的字段及 Logo 上传／删除操作必须完整保留磁盘上既有的其他覆盖字段，不得清空或静默截断存量合法 v1 字段**；非法 `brandSlug`、超长或含控制字符时 fail-closed 返回 400 `BRANDING_INVALID`，不产生半写文件，不推进已提交缓存状态。
 
 ## 3. 六处漏网展示面统一收口契约
 
@@ -67,10 +81,11 @@
    - 表达标准协议概念时使用中性词（如 `无法加载 MCP Endpoint`），确需指代当前服务端实例时读取 `branding.productName`，不再硬编码 `"Lucy MCP"`；所有 `MCP`、`Endpoint`、`Token` 等英文术语节点保持 `translate="no" className="notranslate"`。
 4. **外发 Agent 辅助生成提示词（`webui/src/lib/authoringHowTo.ts`）**：
    - Schema Manifest 生成提示词与中文口径 Markdown 生成提示词改为接收 `productName` 参数（如 `"生成一份 ${productName} 可以上传的 Schema Manifest"`），复制内容即时跟随当前生效品牌。
-5. **客户端 MCP 配置片段生成器（`webui/src/lib/setupAssistant.ts`）**：
+5. **WebUI 客户端 MCP 配置片段生成器（`webui/src/lib/setupAssistant.ts`）**：
    - 生成 Claude Desktop／Cursor／Codex 等配置片段时，默认 Server 键名由 `brandSlug` 派生：有 `connectionId` 时为 `${brandSlug}-${connectionId}`，通用入口为 `${brandSlug}-data-agent`（未配置品牌覆盖时保持 `lucy-data-agent` 兼容预期）。
+   - **与接入包 CLI 边界分离**：本生成器仅负责 WebUI 页面展示与复制的新片段，**绝不因品牌变更静默改写用户本地宿主中既有的连接登记**；独立客户端接入包 CLI（`client-skills/lucy-connect`）的默认 `lucy-<profile>` 与显式 `--server-name` 合同由 `REQ-0260` SC-07 / `REQ-0254` SC-21 独立持有，两者互不混用。
 6. **帮助中心 `/help` 标题与导语**：
-   - 页面顶栏与手册总标题消费生效 `productName`／`productTitle`；代码块中的真实示例文件名、CLI 参数和协议字段保持原样，禁止对代码块做盲目全局字符串替换。
+   - 遵循 §2.1.1 受控读取状态表：手册正文 H1 保持中性；页头与机器索引导语在 `missing`/`valid_empty`/`valid_override` 状态消费生效 `productTitle`，在 `corrupted`/`unreadable` 状态不沿用旧缓存并安全回退中性标题（200 可达）；代码块中的真实示例文件名、CLI 参数和协议字段保持原样，禁止对代码块做盲目全局字符串替换。
 
 ## 核心流程（伪代码）
 
@@ -84,7 +99,9 @@ resolveEffectiveBranding(config):
   if rawName != "":
     productName = rawName
   else if rawTitle != "":
-    productName = stripTrailingConsoleSuffix(rawTitle, [" WebUI", " Console"])
+    # 先 trim；若整串为 "WebUI"/"Console"（大小写不敏感）或以空白+"WebUI"/"Console" 结尾，剥离至多一次再 trim
+    stripped = stripTrailingConsoleSuffixCaseInsensitive(rawTitle) # e.g. "星辰 WebUI" -> "星辰"; "WebUI"/" WebUI"/"console" -> ""
+    productName = stripped != "" ? stripped : DEFAULT_PRODUCT_NAME
   else:
     productName = DEFAULT_PRODUCT_NAME # "Lucy" (placeholder, never persisted)
 
@@ -208,12 +225,12 @@ New terms:
 | ID | 验收标准（可证伪断言） | 验证形态 |
 |---|---|---|
 | SC-01 | **默认值不落盘与单点可换名**：全新或清空覆盖后的 `branding.yaml` 存空字符串覆盖值，`GET /api/branding` 返回默认 `productName="Lucy"`、`brandSlug="lucy"`；单测注入模拟的新默认常量时，无覆盖值的实例无需迁移即在全部派生字段返回新默认名，已有覆盖值的实例保持客户自定义值不变。 | 服务端单测 |
-| SC-02 | **v1 存量兼容**：仅含 v1 `{ version: "1", productTitle: "星辰数据 WebUI", tagline: "企业数据层" }` 的既有配置文件在升级后无需手工编辑，`effectiveProductName` 自动解析为 `"星辰数据"`，侧栏、登录页、页面文案平滑生效。 | 服务端单测 |
-| SC-03 | **SMTP 邮件全模板联动与故障隔离**：配置 `productName="星辰数据"` 后，触发 `smtp_test`、`audit_ledger_unavailable`、`audit_ledger_recovered` 三类邮件，真实本地 SMTP 捕获的发件显示名、Subject 与正文均展示 `"星辰数据"` 且不含 `"Lucy"`；人为损坏 `branding.yaml` 时告警邮件仍以 `"数据治理平台"` 回退成功投递。 | SMTP 集成测试 |
+| SC-02 | **v1 存量兼容与派生边界**：覆盖短 v1 标题（`productTitle: "星辰数据 WebUI"` → `productName="星辰数据"`）、超过 32 字符的存量合法 v1 标题（剥离后原样展示不截断不报错）、仅后缀标题（`" WebUI"` → 回退默认）、空白与大小写后缀；旧客户端增量 `PUT { productTitle, tagline }` 及 Logo 上传／删除后已存的 `productName`/`brandSlug` 覆盖值不丢失；仅填 `productName` 时 `productTitle` 唯一派生为 `${productName} WebUI`。 | 服务端单测 |
+| SC-03 | **SMTP 邮件全模板联动与故障隔离**：配置 `productName="星辰数据"` 后，触发 `smtp_test`、`audit_ledger_unavailable`、`audit_ledger_recovered` 三类邮件，真实本地 SMTP 捕获的发件显示名、Subject 与正文均展示 `"星辰数据"` 且不含 `"Lucy"`；人为损坏或设不可读 `branding.yaml` 时不沿用旧缓存，告警邮件以 `"数据治理平台"` 回退成功投递，修复文件刷新后立即恢复。 | SMTP 集成测试 |
 | SC-04 | **浏览器 `<title>` 与 Favicon 联动及恢复**：在真实前台浏览器更新产品名称并上传合法 PNG Logo 后，`document.title` 与 `<link rel="icon">` 即时更新（刷新后保持）；删除自定义 Logo 并清空文案保存后，标题与图标立即恢复默认，且上传 SVG／超限图片被 400 拒绝、不污染原生效状态。 | 前台浏览器 UAT（含页面／API 分列计时） |
-| SC-05 | **客户端配置片段 `serverName` 派生**：配置 `brandSlug="acme"` 后，接入向导／新建 Token／设置助手生成的 MCP 客户端配置片段键名为 `acme-data-agent`（或 `acme-<connectionId>`）；纯中文产品名且未填 `brandSlug` 时安全回退合法 ASCII 默认值，绝不生成导致宿主解析失败的非法键名。 | 组件／单测 + 前台浏览器 |
-| SC-06 | **业务页提示与外发 `authoringHowTo` 联动**：配置 `productName="星辰数据"` 后，`Onboarding`、`Step6ConnectAgent`、`NewToken`、`McpPlayground`、`/help` 抬头及复制出的 `authoringHowTo` 提示词均不再出现硬编码 `"Lucy"`，专业英文节点均具备 `translate="no"` 与 `notranslate`。 | 组件单测 + `lint:terminology` |
-| SC-07 | **输入校验失败关闭与配置审计**：提交含控制字符、超长文案或非法 `brandSlug`（如含空格、大写、路径斜杠）时返回 400 `BRANDING_INVALID`，磁盘与缓存现值不变；合法修改产生精确的 `config-audit` 审计记录。 | 服务端单测 |
+| SC-05 | **WebUI 客户端配置片段 `serverName` 派生与既有登记兼容**：配置 `brandSlug="acme"` 后，接入向导／新建 Token／设置助手生成的 MCP 客户端配置片段键名为 `acme-data-agent`（或 `acme-<connectionId>`）；验证数字开头、尾连字符、超 32 字符、纯中文及中英混合名称的唯一规范化与回退合法 ASCII 默认值；品牌变更不影响既有已登记宿主连接继续工作，不越界改写 `lucy-connect` 接入包默认 `lucy-<profile>`。 | 组件／单测 + 前台浏览器 |
+| SC-06 | **业务页提示、`/help` 6 状态与外发 `authoringHowTo` 联动**：配置 `productName="星辰数据"` 后，`Onboarding`、`Step6ConnectAgent`、`NewToken`、`McpPlayground`、`/help` 抬头及复制出的 `authoringHowTo` 提示词均不再出现硬编码 `"Lucy"`，专业英文节点均具备 `translate="no"` 与 `notranslate`；验证 §2.1.1 全部 6 种 `branding.yaml` 状态（缺失、空配置、有效覆盖、损坏、不可读、刷新恢复）下 `/help` 行为与不沿用陈旧缓存。 | 组件单测 + 接口单测 + `lint:terminology` |
+| SC-07 | **输入校验失败关闭与配置审计**：提交含控制字符、超长文案（`productName > 32`、`productTitle/tagline > 64`）或非法 `brandSlug`（如空格、大写、数字开头、尾随连字符、路径斜杠、单字符）时返回 400 `BRANDING_INVALID`，磁盘与缓存现值不变；合法修改产生精确的 `config-audit` 审计记录，且默认值永不落盘。 | 服务端单测 |
 | SC-08 | **写屏障缓存一致性**：开启 `LUCY_PUBLIC_ENTRY_FASTPATH` 下，`PUT /api/branding` 或 `DELETE /api/branding/logo` 返回后的第一笔并发公开 `GET /api/branding` 立即读到新值（零陈旧缓存窗口），且 `/api/auth/*` 不引入任何共享缓存。 | 服务端并发单测 |
 | SC-09 | **协议面正交不变性（主路径保护）**：在修改 `productName`、`productTitle`、`brandSlug` 与 Logo 前后，同一 Agent Token 调用 `/mcp` `initialize`、`tools/list` 及执行真实查询，`tools/list` 工具名集合、Resource URI、`access.yaml` 授权裁决结果与查询真值 100% 不变。 | Docker 纯 MCP 正反对照 |
 | SC-10 | `lint:spec-docs`、`lint:design-system`、`lint:terminology`、`lint:ia-boundary` 全部通过。 | 静态门禁 |
@@ -222,4 +239,5 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-16 | 按 Codex CLI 终审意见修订 B1（统一 6 态受控品牌读取表，明确 `missing`/`valid_empty` 与 `corrupted`/`unreadable` 语义及零陈旧缓存）、B2（长 v1 标题保留、唯一 `productTitle` 派生、统一 `brandSlug` 正则与确定性规范化、增量 PUT/Logo 保留既有字段）、B4（登记测试台套件 `UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2`）、B5（明确 WebUI 配置片段与 `lucy-connect` 接入包两个独立生成器边界）；仅文档修订，维持 S1，未改运行代码 |
 | v0.1-draft | 2026-12-12 | 承接委托人批准的分层演进方案起草 `v0.43.0` 全链路可配置品牌外观补全 Spec（默认以 `Lucy` 占位，收口 6 处漏网展示面）；仅文档落盘，未改运行代码、未执行 UAT |

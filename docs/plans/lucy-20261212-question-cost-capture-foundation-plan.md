@@ -3,12 +3,12 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 企业 Agent 数据消费采集底座 Plan（含问询成本） |
-| 文档类型 / 版本 | 实施 Plan 草案 / v0.2-draft |
-| 日期 / 目标版本 | 2026-12-12 / v0.43.0（仅采集与轻加工底座） |
+| 文档类型 / 版本 | 实施 Plan / v1.0 |
+| 日期 / 目标版本 | 2026-12-16 / v0.43.0（仅采集与轻加工底座） |
 | 稳定 ID | REQ-0257 |
-| 基于材料 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) v0.2-draft；[REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)；[未来报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；规范字段／SC仅以Spec为准 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 基于材料 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) v1.0；[REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)；[未来报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；规范字段／SC仅以Spec为准 |
+| 阶段 | S2 |
+| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 复审通过）；未获运行开发授权，未实现，QCF-v043 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 2026-12-12仅新范围文档起草、评审与套件登记；未获开发授权前不得改运行代码、构建镜像、启动Compose或执行UAT。不改0218／0219／0220原版本、SC、授权或历史证据；不新建HTTP／MCP／宿主适配器／看板 |
 | 验收 | 本Spec SC-01–SC-13；原SC01–10四修保留、新增11–13；[UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN；QCF-R0仅QA前置 |
 | 容量 | v0.43.0独立第六Spec，软提醒；不为凑五条合入旧合同／旧SC |
