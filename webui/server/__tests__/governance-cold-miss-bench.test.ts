@@ -13,8 +13,9 @@ import { buildServer } from "../index";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit";
 import { resetGovernanceUsageCachesForTests } from "../admin/governance-observability";
 
-const AGENT_COUNT = Number(process.env.LUCY_UEP_BENCH_AGENTS ?? 500);
-const CALLS_PER_AGENT = Number(process.env.LUCY_UEP_BENCH_CALLS ?? 6); // 默认 ≈3000 行 / 7d 窗
+// 日常基准默认 250 个 Agent。用 LUCY_UEP_BENCH_AGENTS=500 对照原规模，正式 UEP-05 另行验收。
+const AGENT_COUNT = Number(process.env.LUCY_UEP_BENCH_AGENTS ?? 250);
+const CALLS_PER_AGENT = Number(process.env.LUCY_UEP_BENCH_CALLS ?? 6); // 默认 1500 行 / 7d 窗
 
 let projectRoot: string;
 let previousRoot: string | undefined;
@@ -95,7 +96,7 @@ afterEach(async () => {
 });
 
 describe("REQ-0159 — cold-miss per-endpoint wall clock (local bench, NOT UEP-05)", () => {
-  it("measures cold build per endpoint at ~500 configured agents", async () => {
+  it(`measures cold build per endpoint at ${AGENT_COUNT} configured agents`, async () => {
     const app = buildServer();
     await app.ready();
     const urls: Array<[string, string]> = [
