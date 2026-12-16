@@ -17,6 +17,7 @@ import {
   sha256Hex,
   validateResolvedManifest
 } from "./qcf-fixtures.mjs";
+import { createLiveContext, runLiveCase } from "./qcf-live.mjs";
 
 function parseArgs(argv) {
   const flags = {};
@@ -168,35 +169,51 @@ export async function runQcfSuite(argv) {
   const probe = await probeMcpRuntime(manifest.environment.mcpUrl);
   const evidenceLines = [];
   const caseResults = {};
+  let liveCtx = null;
+  let liveSetupError = null;
+  if (probe.reachable) {
+    try {
+      liveCtx = await createLiveContext(manifest);
+    } catch (error) {
+      liveSetupError = error instanceof Error ? error.message : String(error);
+    }
+  }
 
   for (const caseId of caseSelection.selected) {
-    if (caseId === "QCF-R0") {
-      const r0Status = probe.reachable ? "PASS" : "BLOCKED";
-      const r0Reason = probe.reachable
-        ? "isolated resolved manifest verified and MCP runtime reachable"
-        : `isolated MCP runtime unreachable at ${manifest.environment.mcpUrl}: ${probe.error ?? "no_response"}`;
+    if (!probe.reachable) {
       caseResults[caseId] = {
-        status: r0Status,
-        reason: r0Reason,
+        status: "BLOCKED",
+        reason: `isolated MCP runtime unreachable at ${manifest.environment.mcpUrl}: ${probe.error ?? "no_response"}`,
         runtimeProbe: probe
       };
-    } else if (!probe.reachable) {
+    } else if (!liveCtx) {
       caseResults[caseId] = {
         status: "BLOCKED",
-        reason: `QCF-R0 blocked: MCP runtime unreachable at ${manifest.environment.mcpUrl}`
+        reason: `live isolated stack auth/setup failed: ${liveSetupError ?? "unknown"}`,
+        runtimeProbe: probe
       };
     } else {
-      // Live Docker execution hooks are wired per case once isolated stack is up; never fabricate PASS without executed assertions.
-      caseResults[caseId] = {
-        status: "BLOCKED",
-        reason: "live Docker case assertions require --execute-live against an active isolated QCF stack with auth token"
-      };
+      try {
+        const live = await runLiveCase(caseId, liveCtx, manifest);
+        caseResults[caseId] = {
+          status: live.status,
+          reason: live.reason,
+          evidence: live.evidence ?? null,
+          runtimeProbe: caseId === "QCF-R0" ? probe : undefined
+        };
+      } catch (error) {
+        caseResults[caseId] = {
+          status: "BLOCKED",
+          reason: `live assertion driver error: ${error instanceof Error ? error.message : String(error)}`
+        };
+      }
     }
     evidenceLines.push(
       JSON.stringify({
         caseId,
         status: caseResults[caseId].status,
         reason: caseResults[caseId].reason,
+        evidence: caseResults[caseId].evidence ?? null,
         resolvedManifestSha256,
         expectedSha256,
         recordedAt: new Date().toISOString()

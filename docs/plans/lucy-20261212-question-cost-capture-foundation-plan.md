@@ -8,9 +8,9 @@
 | 稳定 ID | REQ-0257 |
 | 基于材料 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) v1.0；[REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)；[未来报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；规范字段／SC仅以Spec为准 |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 终稿确权，开发授权已获得；采集、内部 typed model port、轻加工读口与保留清理已实现，SC-01–SC-13 本地单测已执行；QCF-v043 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4.1｜v1.0 终稿确权，开发授权已获得；采集、内部 typed model port、轻加工读口与保留清理已实现，SC-01–SC-13 本地单测已执行；QCF-v043 BLOCKED；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 2026-12-16 委托人确认终稿确权并授予运行开发授权。本实现不构建镜像、不启动 Compose、不执行 QCF-v043。不改0218／0219／0220原版本、SC、授权或历史证据；不新建HTTP／MCP／宿主适配器／看板 |
-| 验收 | 本Spec SC-01–SC-13；原SC01–10四修保留、新增11–13；[UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN；QCF-R0仅QA前置 |
+| 验收 | 本Spec SC-01–SC-13；原SC01–10四修保留、新增11–13；[UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 BLOCKED；QCF-R0仅QA前置 |
 | 容量 | v0.43.0独立第六Spec，软提醒；不为凑五条合入旧合同／旧SC |
 
 ## 目标

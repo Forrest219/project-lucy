@@ -8,7 +8,7 @@
 | 结果槽 | `QCF-v043`，`profile=v043` |
 | 环境 | 单实例、隔离本机 Docker compose，显式项目名、独立端口与可写卷；最低充分档 **lean**；真实纯 MCP 与内部 typed writer／审计持久化检查；无 WebUI 必做面 |
 | 验收面 | `faces=[api,mcp]`、`tier=strict`；api 指既有后端接口及内部持久化合同，不表示新增 HTTP 接口 |
-| 结果 | **NOT RUN**；实现已交付，QCF-v043 待统一候选执行；未启动环境、未执行 UAT、无跑次。单测绿灯不代表本槽 PASS |
+| 结果 | **BLOCKED**；2026-12-16 隔离 lean 跑次见 [runs/2026-12-16-cursor-qcf-v043.md](runs/2026-12-16-cursor-qcf-v043.md)。QCF-R0 PASS，QCF-01–13 必做臂未齐，不得记 PASS。单测绿灯不代表本槽 PASS |
 
 ## 范围与结果语义
 
@@ -50,4 +50,4 @@ QCF-R0 是测试前置门，不是新增产品 SC。详细步骤见 [cases.md](c
 
 ## 跑次
 
-尚无。执行后在本目录 `runs/<runId>/` 保存真实报告及元数据证据，并同步 INDEX；不回写旧 trace 套件、已有43文件快照或历史跑次。
+- [2026-12-16-cursor-qcf-v043](runs/2026-12-16-cursor-qcf-v043.md)：隔离 Docker lean，总判定 **BLOCKED**。

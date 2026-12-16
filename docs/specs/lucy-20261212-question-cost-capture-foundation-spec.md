@@ -8,14 +8,14 @@
 | 稳定 ID / 优先级 | REQ-0257 / P1 |
 | 台账号 | 无 |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 终稿确权，开发授权已获得；采集、内部 typed model port、轻加工读口与保留清理已实现，SC-01–SC-13 本地单测已执行；QCF-v043 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4.1｜v1.0 终稿确权，开发授权已获得；采集、内部 typed model port、轻加工读口与保留清理已实现，SC-01–SC-13 本地单测已执行；QCF-v043 BLOCKED；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 2026-12-16 委托人确认 S2 终稿确权并授予运行开发授权。本实现不构建镜像、不启容器、不执行 QCF-v043。既有 REQ-0218／0219／0220 的版本、SC 和授权不变；本条有独立 SC，不借其历史 S5 |
 | 来源 | 委托人希望长期统计问答工具次数、耗时及模型用量以优化支出；本期裁定只交付可控的 Lucy 边界事实及可选内部 model usage port，不做看板 |
 | 实施主体 | Lucy；复用审计写入、尝试观察、响应准备及现有分类／问询归属，不修改 KTX 上游源码 |
 | 需求正文 | [REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-question-cost-capture-foundation-plan.md) |
 | 方向映射 | [企业Agent数据消费报告底座设计说明](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；未来报告问题映射，规范字段／采集／验收只以本Spec为准 |
-| 测试台 | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN |
+| 测试台 | [UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 BLOCKED |
 | 容量提醒 | 独立功能 Spec 计入 v0.43.0 切片第六条；按 DEVELOPMENT 仅软提醒，不为满足五条容量改塞旧 SC、不据此阻断本草案 |
 
 ## 闭口层级
