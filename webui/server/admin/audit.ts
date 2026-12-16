@@ -27,6 +27,7 @@ import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
 import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, ensureInquiryCaptureSchema, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
 import { ensureModelUsageFactsSchema } from "../proxy/model-usage-facts.js";
+import { redactGeneratedSqlForAudit, redactRowPolicyAuditSummary } from "../proxy/audit-privacy.js";
 import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import {
   inquiryKindLabelZh,
@@ -453,7 +454,11 @@ function redactSensitive(value: unknown): unknown {
   // `SECRET_KEY_RE` allowlist (covers `password_hash`, `client_secret`,
   // `set-cookie`, etc.) and runs `redactAuditText` on every leaf string,
   // so scrypt-shaped values and bearer tokens never leak either.
-  return redactAuditSummary("audit_export", value);
+  const redacted = redactAuditSummary("audit_export", value);
+  if (redacted && typeof redacted === "object" && !Array.isArray(redacted)) {
+    return redactRowPolicyAuditSummary(redacted as Record<string, unknown>);
+  }
+  return redacted;
 }
 
 function redactJsonString(value: string | null): string | null {
@@ -1786,8 +1791,12 @@ export function renderAccessLogCsv(rows: QueryRow[]): string {
         csvCell(row.query_hash),
         row.query_length ?? "",
         csvCell(row.query_operation),
-        csvCell(row.query_preview),
-        csvCell(row.generated_sql),
+        csvCell(redactGeneratedSqlForAudit(row.query_preview, (() => {
+          try { return row.args_summary ? JSON.parse(row.args_summary) : undefined; } catch { return undefined; }
+        })()) ?? null),
+        csvCell(redactGeneratedSqlForAudit(row.generated_sql, (() => {
+          try { return row.args_summary ? JSON.parse(row.args_summary) : undefined; } catch { return undefined; }
+        })()) ?? null),
         csvCell(row.outcome),
         csvCell(redactJsonString(row.error_detail)),
         row.duration_ms,
@@ -4651,9 +4660,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       queryHash: row.query_hash ?? undefined,
       queryLength: row.query_length ?? undefined,
       queryOperation: row.query_operation ?? undefined,
-      queryPreview: row.query_preview ?? undefined,
+      queryPreview: redactGeneratedSqlForAudit(row.query_preview, row.args_summary ? (() => { try { return JSON.parse(row.args_summary); } catch { return undefined; } })() : undefined),
       queryArtifactRef: row.query_artifact_ref ?? undefined,
-      generatedSql: row.generated_sql ?? undefined,
+      generatedSql: redactGeneratedSqlForAudit(row.generated_sql, row.args_summary ? (() => { try { return JSON.parse(row.args_summary); } catch { return undefined; } })() : undefined),
       outcome: row.outcome as "ok" | "error" | "denied",
       errorDetail: row.error_detail ? redactJsonString(row.error_detail) ?? undefined : undefined,
       durationMs: row.duration_ms,
@@ -5244,7 +5253,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         accessGrade: accessGrade(row.tool),
         argsSummary,
         errorDetail: row.error_detail ? redactJsonString(row.error_detail) ?? undefined : undefined,
-        generatedSql: row.generated_sql ?? undefined,
+        generatedSql: redactGeneratedSqlForAudit(row.generated_sql, argsSummary),
         responseRowCount: row.response_row_count ?? undefined,
         responseColumnCount: row.response_column_count ?? undefined,
         responseBytes: row.response_bytes ?? undefined,

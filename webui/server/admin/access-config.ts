@@ -197,13 +197,25 @@ export interface YamlRowPolicy {
    */
   template?: string;
   /**
-   * 内联谓词。引用模板时可缺省（此时模板谓词单独生效）；不引用模板时必须非空。
+   * 内联谓词（v1 单组 AND）。引用模板时可缺省（此时模板谓词单独生效）；不引用模板时必须非空。
    */
   predicates?: Array<{
     field: string;
-    op: "eq" | "in";
+    op: "eq" | "in" | "not_in";
     value?: string | number | boolean;
     values?: Array<string | number | boolean>;
+  }>;
+  /**
+   * REQ-0273 — v2 结构化分组（OR-of-AND），与 `predicates` 互斥。
+   */
+  version?: 2;
+  any_of?: Array<{
+    all_of: Array<{
+      field: string;
+      op: "eq" | "in" | "not_in";
+      value?: string | number | boolean;
+      values?: Array<string | number | boolean>;
+    }>;
   }>;
 }
 
@@ -416,6 +428,8 @@ async function writeAccessYamlInBarrier(
     guardSync: resolveAccessWriteGuardSync(guardSync),
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
+      const { recordCommittedAccessWrite } = await import("./row-policy-recovery-runtime.js");
+      await recordCommittedAccessWrite(projectRoot, toWrite, audit);
     }
   });
 }

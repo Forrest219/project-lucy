@@ -237,7 +237,7 @@ export function validateRowPolicyTemplateDefinition(
       ]
     };
   }
-  const parsed = parseRowPolicyShape({ predicates: record.predicates });
+  const parsed = parseRowPolicyShape({ predicates: record.predicates }, { allowV2: false });
   if (!parsed.ok) {
     return {
       ok: false,
@@ -302,7 +302,11 @@ export type RowPolicySelectorExpansion =
   | {
       ok: true;
       /** The expanded `row_policy` shape, or `undefined` when the selector has none. */
-      rowPolicy?: { predicates: RowPolicyPredicateInput[] };
+      rowPolicy?: {
+        predicates?: RowPolicyPredicateInput[];
+        version?: 2;
+        any_of?: Array<{ all_of: RowPolicyPredicateInput[] }>;
+      };
       templateName?: string;
       templatePredicateCount: number;
       inlinePredicateCount: number;
@@ -341,7 +345,7 @@ export function expandRowPolicySelector(
   }
   const record = raw as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (key !== "template" && key !== "predicates") {
+    if (key !== "template" && key !== "predicates" && key !== "version" && key !== "any_of") {
       return {
         ok: false,
         issues: [
@@ -399,9 +403,69 @@ export function expandRowPolicySelector(
     };
   }
 
+  const hasV2 =
+    Object.prototype.hasOwnProperty.call(record, "version") ||
+    Object.prototype.hasOwnProperty.call(record, "any_of");
+
+  if (hasV2) {
+    // Reject mixed legacy predicates or persisted sql_condition on v2.
+    const v2Candidate: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(record)) {
+      if (k === "template") continue;
+      v2Candidate[k] = v;
+    }
+    const v2Parsed = parseRowPolicyShape(v2Candidate, { allowV2: true });
+    if (!v2Parsed.ok) {
+      return {
+        ok: false,
+        issues: [
+          {
+            code: v2Parsed.reason,
+            roleId: context?.roleId,
+            templateName: reference,
+            detail: `inline v2 row_policy rejected (${v2Parsed.reason})`
+          }
+        ]
+      };
+    }
+    if (reference === undefined) {
+      return {
+        ok: true,
+        templatePredicateCount: 0,
+        inlinePredicateCount: v2Parsed.predicates.length,
+        inlinePredicates: v2Parsed.predicates
+      };
+    }
+    const template = templates[reference] ?? null;
+    if (!template) {
+      return {
+        ok: false,
+        issues: [{ code: ROW_POLICY_TEMPLATE_ISSUE_CODES.unresolved, roleId: context?.roleId, templateName: reference }]
+      };
+    }
+    if (template.predicates.length === 0) {
+      return {
+        ok: false,
+        issues: [{ code: ROW_POLICY_TEMPLATE_ISSUE_CODES.predicatesRequired, roleId: context?.roleId, templateName: reference }]
+      };
+    }
+    // REQ-0273 §4: Template AND (Group1 OR Group2 ...) → distribute template into each AND group without flattening.
+    const expandedGroups = v2Parsed.groups.map((group) => ({
+      all_of: [...template.predicates, ...group]
+    }));
+    return {
+      ok: true,
+      rowPolicy: { version: 2, any_of: expandedGroups },
+      templateName: reference,
+      templatePredicateCount: template.predicates.length,
+      inlinePredicateCount: v2Parsed.predicates.length,
+      inlinePredicates: v2Parsed.predicates
+    };
+  }
+
   const inlineParsed = record.predicates === undefined
     ? { ok: true as const, predicates: [] as RowPolicyPredicateInput[] }
-    : parseRowPolicyShape({ predicates: record.predicates });
+    : parseRowPolicyShape({ predicates: record.predicates }, { allowV2: false });
   if (!inlineParsed.ok) {
     return {
       ok: false,

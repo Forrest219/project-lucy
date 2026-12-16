@@ -52,6 +52,10 @@ export function normalizeRef(value: string): string {
 export interface SourceFieldCatalog {
   columns: Set<string>;
   measures: Set<string>;
+  /** Normalized column name → declared SQL data type (lowercase) from Schema Manifest or overlay. */
+  columnTypes?: Map<string, string>;
+  /** Normalized column name → declared collation (lowercase) when present in Schema Manifest. */
+  columnCollations?: Map<string, string>;
 }
 
 const AGGREGATE_CALL_RE =
@@ -126,13 +130,28 @@ export function isProvenRowLevelExpr(
   return true;
 }
 
-export type OverlayField = { name?: string; expr?: unknown };
+export type OverlayField = { name?: string; expr?: unknown; type?: unknown; data_type?: unknown; dataType?: unknown };
+
+function extractColumnType(col: Record<string, unknown>): string | undefined {
+  const raw = col.type ?? col.data_type ?? col.dataType;
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function extractColumnCollation(col: Record<string, unknown>): string | undefined {
+  const raw = col.collation ?? col.collate;
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
 
 export function addProvenOverlayFields(
   fields: OverlayField[] | undefined,
   sourceName: string,
   physical: Set<string>,
-  into: Set<string>
+  into: Set<string>,
+  columnTypes?: Map<string, string>
 ): void {
   for (const field of fields ?? []) {
     if (typeof field?.name !== "string" || !field.name.trim()) continue;
@@ -140,10 +159,18 @@ export function addProvenOverlayFields(
     // Overlay name that is already a physical column: allow (documentation / alias).
     if (physical.has(name) && (field.expr === undefined || field.expr === null || field.expr === "")) {
       into.add(name);
+      if (columnTypes && !columnTypes.has(name)) {
+        const declaredType = extractColumnType(field as Record<string, unknown>);
+        if (declaredType) columnTypes.set(name, declaredType);
+      }
       continue;
     }
     if (isProvenRowLevelExpr(field.expr, sourceName, physical)) {
       into.add(name);
+      if (columnTypes) {
+        const declaredType = extractColumnType(field as Record<string, unknown>);
+        if (declaredType) columnTypes.set(name, declaredType);
+      }
     }
   }
 }
@@ -544,7 +571,7 @@ function indexManifestTables(tables: Record<string, unknown>): ReadonlyMap<strin
  */
 function validateManifestTableEntry(
   entry: unknown
-): { ok: true; columns: Set<string> } | { ok: false; failure: ShapeFailure } {
+): { ok: true; columns: Set<string>; columnTypes: Map<string, string>; columnCollations: Map<string, string> } | { ok: false; failure: ShapeFailure } {
   if (!isPlainObject(entry)) {
     return { ok: false, failure: { stage: "parse", reason: "manifest_table_entry_invalid" } };
   }
@@ -559,6 +586,8 @@ function validateManifestTableEntry(
     };
   }
   const physical = new Set<string>();
+  const columnTypes = new Map<string, string>();
+  const columnCollations = new Map<string, string>();
   for (const col of columns) {
     if (!isPlainObject(col)) {
       return { ok: false, failure: { stage: "parse", reason: "manifest_column_invalid" } };
@@ -577,12 +606,18 @@ function validateManifestTableEntry(
       };
     }
     physical.add(normalized);
+    const declaredType = extractColumnType(col);
+    if (declaredType) columnTypes.set(normalized, declaredType);
+    const declaredCollation = extractColumnCollation(col);
+    if (declaredCollation) columnCollations.set(normalized, declaredCollation);
   }
-  return { ok: true, columns: physical };
+  return { ok: true, columns: physical, columnTypes, columnCollations };
 }
 
 interface PhysicalColumnsOutcome {
   columns: Set<string>;
+  columnTypes?: Map<string, string>;
+  columnCollations?: Map<string, string>;
   status: "loaded" | "manifest_unavailable";
   stage?: RowPolicyCatalogStage;
   reason?: string;
@@ -747,6 +782,8 @@ async function loadPhysicalColumnsWithProvenance(
     }
     return {
       columns: validated.columns,
+      columnTypes: validated.columnTypes,
+      columnCollations: validated.columnCollations,
       status: "loaded",
       manifestPath: resolved.relPath,
       contentDigest: resolved.contentDigest
@@ -798,6 +835,8 @@ async function loadPhysicalColumnsWithProvenance(
     if (columns.size === 0) continue;
     return {
       columns,
+      columnTypes: validated.columnTypes,
+      columnCollations: validated.columnCollations,
       status: "loaded",
       manifestPath: resolved.relPath,
       contentDigest: resolved.contentDigest
@@ -819,6 +858,7 @@ interface OverlayOutcome {
   /** Proven overlay fields and measures. */
   columns: Set<string>;
   measures: Set<string>;
+  columnTypes: Map<string, string>;
   /** Digest of the overlay CONTENT (absent when the overlay is optional and missing). */
   contentDigest?: string;
   /** Set when the overlay could not be used. */
@@ -844,6 +884,7 @@ async function loadOverlayWithProvenance(
 ): Promise<OverlayOutcome> {
   const columns = new Set<string>();
   const measures = new Set<string>();
+  const columnTypes = new Map<string, string>();
   const overlayPath = path.join(
     (await loadContentPaths()).semanticLayer,
     connectionId,
@@ -857,11 +898,12 @@ async function loadOverlayWithProvenance(
   } catch (error) {
     if (isMissingFileError(error)) {
       // The overlay is optional. Nothing to add, nothing to blame.
-      return { columns, measures };
+      return { columns, measures, columnTypes };
     }
     return {
       columns,
       measures,
+      columnTypes,
       failure: { stage: "catalog", reason: `overlay_unreadable:${relPath}:${errorMessage(error)}` }
     };
   }
@@ -873,18 +915,20 @@ async function loadOverlayWithProvenance(
     return {
       columns,
       measures,
+      columnTypes,
       failure: { stage: "parse", reason: `overlay_unparsable:${relPath}:${errorMessage(error)}` }
     };
   }
 
   if (yaml === null || yaml === undefined) {
     // An empty overlay document carries no fields; treat it as an absent overlay.
-    return { columns, measures, contentDigest: contentDigestOf(content) };
+    return { columns, measures, columnTypes, contentDigest: contentDigestOf(content) };
   }
   if (!isPlainObject(yaml)) {
     return {
       columns,
       measures,
+      columnTypes,
       failure: { stage: "catalog", reason: `overlay_root_invalid:${relPath}` }
     };
   }
@@ -896,6 +940,7 @@ async function loadOverlayWithProvenance(
       return {
         columns,
         measures,
+        columnTypes,
         failure: { stage: "catalog", reason: `overlay_${key}_not_array:${relPath}` }
       };
     }
@@ -904,6 +949,7 @@ async function loadOverlayWithProvenance(
         return {
           columns,
           measures,
+          columnTypes,
           failure: { stage: "catalog", reason: `overlay_${key}_item_invalid:${relPath}` }
         };
       }
@@ -911,21 +957,22 @@ async function loadOverlayWithProvenance(
         return {
           columns,
           measures,
+          columnTypes,
           failure: { stage: "catalog", reason: `overlay_${key}_name_invalid:${relPath}` }
         };
       }
     }
   }
 
-  addProvenOverlayFields(yaml.columns as OverlayField[] | undefined, sourceName, physicalColumns, columns);
-  addProvenOverlayFields(yaml.dimensions as OverlayField[] | undefined, sourceName, physicalColumns, columns);
+  addProvenOverlayFields(yaml.columns as OverlayField[] | undefined, sourceName, physicalColumns, columns, columnTypes);
+  addProvenOverlayFields(yaml.dimensions as OverlayField[] | undefined, sourceName, physicalColumns, columns, columnTypes);
   for (const measure of (yaml.measures as Array<{ name?: unknown }> | undefined) ?? []) {
     if (typeof measure?.name === "string" && measure.name.trim()) {
       measures.add(normalizeRef(measure.name));
     }
   }
 
-  return { columns, measures, contentDigest: contentDigestOf(content) };
+  return { columns, measures, columnTypes, contentDigest: contentDigestOf(content) };
 }
 
 async function buildCachedCatalog(
@@ -937,12 +984,22 @@ async function buildCachedCatalog(
   const physical = await loadPhysicalColumnsWithProvenance(connectionId, sourceName, schema, phase);
   const columns = new Set<string>(physical.columns);
   const measures = new Set<string>();
+  const columnTypes = new Map<string, string>(physical.columnTypes ?? []);
+  const columnCollations = new Map<string, string>(physical.columnCollations ?? []);
 
   const overlay = await loadOverlayWithProvenance(connectionId, sourceName, physical.columns);
   for (const name of overlay.columns) columns.add(name);
   for (const name of overlay.measures) measures.add(name);
+  for (const [name, declaredType] of overlay.columnTypes) {
+    if (!columnTypes.has(name)) columnTypes.set(name, declaredType);
+  }
 
-  const built: SourceFieldCatalog = { columns, measures };
+  const built: SourceFieldCatalog = {
+    columns,
+    measures,
+    ...(columnTypes.size > 0 ? { columnTypes } : {}),
+    ...(columnCollations.size > 0 ? { columnCollations } : {})
+  };
   const catalog = columns.size === 0 && measures.size === 0 ? null : built;
 
   if (physical.status === "loaded" && !overlay.failure) {

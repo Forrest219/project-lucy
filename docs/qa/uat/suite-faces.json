@@ -9,6 +9,12 @@
       "tier": "strict",
       "mip": { "status": "exempt", "reason": "品牌文案、Logo 与邮件模板渲染不改 MCP 查询执行算法；SC-09 仍须改名前后纯 MCP 对照。" }
     },
+    "UAT-SUITE-ROW-POLICY-SQL-CONDITIONS": {
+      "dir": "row-policy-sql-conditions",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": { "status": "linked" }
+    },
     "UAT-SUITE-CODENAME-STOP-BLEEDING": {
       "dir": "codename-stop-bleeding",
       "faces": ["webui", "api", "mcp"],

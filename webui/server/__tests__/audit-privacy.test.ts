@@ -4,6 +4,7 @@ import {
   looksLikeSql,
   redactQuestionText,
   scrubArgsSummaryJson,
+  redactGeneratedSqlForAudit,
   summarizeArgsForAudit
 } from "../proxy/audit-privacy";
 
@@ -63,6 +64,33 @@ describe("audit-privacy Spec 137", () => {
     });
     expect(JSON.stringify(invalidStructured)).not.toContain("Sensitive Customer");
     expect(JSON.stringify(invalidStructured)).not.toContain("Secret Name");
+  });
+
+  it("REQ-0273 SC-15: summarizeArgsForAudit redacts forced_filters policy literals", () => {
+    const summary = summarizeArgsForAudit("lucy_query", {
+      connectionId: "demo-mysql",
+      forced_filters: {
+        or: [
+          { and: [{ field: "uat_rp_sql_fact.channel_name", op: "not_in", values: ["GDT", "OCEAN"] }] },
+          { and: [{ field: "uat_rp_sql_fact.account_id", op: "eq", value: "secret_acct_999" }] }
+        ]
+      }
+    });
+    expect(summary.forced_filters).toEqual({
+      redacted: true,
+      or: [
+        { and: [{ field: "uat_rp_sql_fact.channel_name", op: "not_in", valueCount: 2, redacted: true }] },
+        { and: [{ field: "uat_rp_sql_fact.account_id", op: "eq", valueCount: 1, redacted: true }] }
+      ]
+    });
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain("GDT");
+    expect(serialized).not.toContain("OCEAN");
+    expect(serialized).not.toContain("secret_acct_999");
+    expect(redactGeneratedSqlForAudit(
+      "SELECT COUNT(*) FROM dataforai.uat_rp_sql_fact WHERE account_id = 'secret_acct_999'",
+      summary
+    )).toBe("SELECT COUNT(*) FROM dataforai.uat_rp_sql_fact WHERE account_id = '[redacted]'");
   });
 
   it("looksLikeSql rejects NL table list and accepts SELECT", () => {
