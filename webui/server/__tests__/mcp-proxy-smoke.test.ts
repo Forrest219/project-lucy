@@ -1743,12 +1743,22 @@ describe("MCP proxy smoke", () => {
   it("P1-82: a client that disconnects mid-query does not free its slot early; the slot returns after the hold", async () => {
     process.env.LUCY_MCP_META_TOKEN_MAX_INFLIGHT = "1";
     process.env.LUCY_MCP_META_GLOBAL_MAX_INFLIGHT = "4";
-    process.env.LUCY_MCP_CANCEL_HOLD_MS = "600";
+    // Allow a real HTTP retry to reach admission even on a loaded runner.
+    // Check the elapsed hold independently of the retry's response time.
+    const holdMs = 2000;
+    process.env.LUCY_MCP_CANCEL_HOLD_MS = String(holdMs);
     const upstreamSeen: string[] = [];
+    let downstreamClosed = false;
+    let upstreamClosed = false;
+    let finishFirst!: () => void;
+    const firstCanFinish = new Promise<void>(resolve => { finishFirst = resolve; });
     const upstream = createServer(async (req, res) => {
       const body = JSON.parse(await readRequestBody(req)) as Record<string, unknown>;
       upstreamSeen.push(String(body.id));
-      if (upstreamSeen.length === 1) { await new Promise((resolve) => setTimeout(resolve, 600)); }
+      if (upstreamSeen.length === 1) {
+        res.once("close", () => { upstreamClosed = true; });
+        await firstCanFinish; // A downstream disconnect need not cancel work already dispatched.
+      }
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: "ok" }] } }));
     });
@@ -1768,27 +1778,39 @@ describe("MCP proxy smoke", () => {
     });
     try {
       const abort = new AbortController();
+      server.once("request", (_req, res) => {
+        res.once("close", () => { downstreamClosed = !res.writableFinished; });
+      });
       const first = call("hold-first", abort.signal).then((r) => r.text()).catch(() => "aborted");
       const deadline = Date.now() + 2000;
       while (upstreamSeen.length === 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(upstreamSeen).toHaveLength(1);
+      const abortAt = performance.now();
       abort.abort();
       expect(await first).toBe("aborted");
-      // Even after the upstream socket is gone the slot stays held: an immediate retry is refused.
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await vi.waitFor(() => expect(downstreamClosed).toBe(true), { timeout: 2000, interval: 10 });
+      finishFirst();
+      await vi.waitFor(() => expect(upstreamClosed).toBe(true), { timeout: 2000, interval: 10 });
+      expect(getMcpMetaExecutionCapacity().snapshot().globalActive).toBe(1);
       const early = await call("hold-early").then((r) => r.json()) as { result: { isError?: boolean; _meta?: { lucy?: { capacityScope?: string } } } };
       expect(early.result.isError).toBe(true);
       expect(early.result._meta?.lucy?.capacityScope).toBe("token");
-      // Real end (upstream finished) plus the hold: the slot comes back and the retry succeeds.
+      expect(upstreamSeen).toHaveLength(1);
+      // The rejected request must not have been forwarded. Verify release and recovery too.
       const until = Date.now() + 5000;
       while (getMcpMetaExecutionCapacity().snapshot().globalActive > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 25));
       expect(getMcpMetaExecutionCapacity().snapshot().globalActive).toBe(0);
+      expect(performance.now() - abortAt).toBeGreaterThanOrEqual(holdMs - 1);
       const later = await call("hold-later").then((r) => r.json()) as { result: { isError?: boolean } };
       expect(later.result.isError).not.toBe(true);
+      expect(upstreamSeen).toHaveLength(2);
     } finally {
+      finishFirst();
+      upstream.closeAllConnections();
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
     }
-  });
+  }, 12_000);
 
   it("P1-82: an upstream that keeps dripping bytes is cut at the hard deadline and the lease is freed", async () => {
     process.env.LUCY_PROXY_UPSTREAM_HARD_DEADLINE_MS = "400";
