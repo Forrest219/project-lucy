@@ -121,4 +121,18 @@ describe("data QA fallback instructions contract", () => {
     expect(standard).toContain("| Access Class | 接入类别 |");
     expect(standard).toContain("| Capture Path | 采集路径 |");
   });
+
+  // REQ-0259 D3 —— 失败反馈消费规则：SOT 须写清 `feedback` 的字段含义与优先级，
+  // 并且不得因此引入强制工具调用。
+  it("states the failure feedback consumption rule", async () => {
+    const text = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+
+    expect(text).toContain("带 `feedback`");
+    expect(text).toContain("`category`");
+    expect(text).toContain("`userMessage`／`impact`／`userAction`");
+    expect(text).toContain("不要自行猜测失败原因");
+    expect(text).toContain("以后两者为准");
+    // 失败解释是载荷自带的，不得要求额外工具调用。
+    expect(text).not.toContain("必须调用 `lucy_explain_query`");
+  });
 });

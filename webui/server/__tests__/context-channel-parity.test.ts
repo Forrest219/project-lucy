@@ -175,11 +175,20 @@ describe("context channel parity (Spec §4.2/§4.4)", () => {
       [call(t, "lucy_skill_read", { skill_name: "parity-sop" }), call(t, "lucy_skill_read", { skill_name: "nope" })],
       [call(t, "wiki_read", { key: "global/parity.md" }), call(t, "wiki_read", { key: "global/nope.md" })]
     ];
+    // Request-local trace IDs are unique. Compare every other byte of the denial payload.
+    function normalizeTrace(text: string) {
+      const feedback = JSON.parse(text).result?.data?.feedback;
+      if (!feedback) return JSON.parse(text);
+      expect(feedback.traceId).toMatch(/^trace_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+      expect(feedback.userAction).toContain(feedback.traceId);
+      expect(JSON.parse(text).result.content[0].text).toContain(feedback.traceId);
+      return JSON.parse(text.replaceAll(feedback.traceId, "<trace>"));
+    }
     for (const [denied, unknown] of pairs) {
       const [d, u] = [await denied, await unknown];
       expect(d.text).not.toContain(CANARY);
       expect(d.text).toContain("context_not_available");
-      expect(JSON.parse(d.text)).toEqual(JSON.parse(u.text));
+      expect(normalizeTrace(d.text)).toEqual(normalizeTrace(u.text));
     }
   });
 

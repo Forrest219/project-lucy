@@ -222,7 +222,8 @@ describe("L25-16 控制面工具接入 MCP 调用链", () => {
       const result = body.result as Record<string, unknown>;
       expect(result.isError).toBe(true);
       const content = result.content as Array<{ text?: string }>;
-      expect(String(content[0]?.text ?? "")).toContain("tool_unclassified:lucy_ops_semantic_publish");
+      expect(result.data).toMatchObject({ reason: "tool_unclassified", feedback: { category: "input" } });
+      expect(String(content[0]?.text ?? "")).not.toContain("lucy_ops_semantic_publish");
       expect(harness.upstreamBodies).toHaveLength(0);
     } finally {
       await harness.close();
@@ -241,7 +242,8 @@ describe("L25-16 控制面工具接入 MCP 调用链", () => {
       const result = body.result as Record<string, unknown>;
       expect(result.isError).toBe(true);
       const content = result.content as Array<{ text?: string }>;
-      expect(String(content[0]?.text ?? "")).toContain("ops_not_granted:lucy_ops_connection_tables");
+      expect(result.data).toMatchObject({ reason: "ops_not_granted", feedback: { category: "authorization" } });
+      expect(String(content[0]?.text ?? "")).not.toContain("lucy_ops_connection_tables");
       expect(harness.upstreamBodies).toHaveLength(0);
     } finally {
       await harness.close();

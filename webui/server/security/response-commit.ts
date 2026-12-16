@@ -15,6 +15,10 @@ import {
   type ReleaseLedger,
   type ReleaseOperationContext
 } from "./ledger.js";
+import {
+  stringifyInquiryResponse,
+  type InquiryFailureCategory
+} from "../proxy/inquiry-feedback.js";
 
 /**
  * T07 / Spec §5.1 — "durable first, release after".
@@ -86,15 +90,35 @@ export type GatedResponseInput = {
   onDiagnosticEvent?: (event: { kind: "response_timeout" | "client_closed" | "client_closed_before_send" | "client_closed_before_finish"; wallClockMs?: number }) => void;
 };
 
+/**
+ * REQ-0259 —— 固定错误码 → 可信理由码 + 类别（**精确表**，不从事务文本猜测）。
+ */
+const ERROR_CODE_FEEDBACK: Record<string, { reason: string; category: InquiryFailureCategory }> = {
+  [AUDIT_UNAVAILABLE_CODE]: { reason: "audit_unavailable", category: "availability" },
+  [RESPONSE_TIMEOUT_CODE]: { reason: "response_timeout", category: "availability" },
+  [RESPONSE_TOO_LARGE_CODE]: { reason: "response_too_large", category: "unsupported" },
+  authorization_revoked: { reason: "authorization_revoked", category: "authorization" }
+};
+
+/**
+ * REQ-0259 —— 闸门固定失败体。
+ *
+ * 数字码、`id`、`data.code`（机器码）与 HTTP 状态**保持不变**；人类可见文本换成
+ * 固定中文（原因／影响／下一步），反馈进 `error.data.feedback`。
+ * 既有英文 `message` 只作为调用点的既有文案来源保留在调用点，不再进入公开回包。
+ */
 function errorBody(
   requestId: string | number | null | undefined,
   rpcCode: number,
   message: string,
   code: string
 ): Buffer {
-  return Buffer.from(
-    JSON.stringify({ jsonrpc: "2.0", id: requestId ?? null, error: { code: rpcCode, message, data: { code } } })
+  const mapping = ERROR_CODE_FEEDBACK[code];
+  const body = stringifyInquiryResponse(
+    { jsonrpc: "2.0", id: requestId ?? null, error: { code: rpcCode, message, data: { code } } },
+    { origin: "local", reason: mapping?.reason ?? code, category: mapping?.category }
   );
+  return Buffer.from(body, "utf8");
 }
 
 function sendError(
