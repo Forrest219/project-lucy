@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, writeFile, rm, cp } from "node:fs/promises";
+import { readFile, mkdir, mkdtemp, writeFile, rm, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -121,6 +121,74 @@ test("kind H3 gate requires distinct N-1 and N config IDs", async () => {
   assert.match(src, /n1-baseline\.txt/);
   assert.match(src, /config IDs must differ/);
   assert.match(src, /K8S_GATE_N1_REF/);
+});
+
+test("daily kind waits for both isolated upgrades and rejects failures or missing rollback evidence", async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "lucy-kind-pair-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const gates = path.join(root, "scripts/gates");
+  const chart = path.join(root, "deploy/k8s/helm/lucy");
+  const values = path.join(root, "deploy/k8s/gate");
+  for (const dir of [gates, chart, values]) await mkdir(dir, { recursive: true });
+  for (const script of ["k8s-kind-h3-gate.sh", "k8s-gate-lib.sh"])
+    await cp(path.join(repoRoot, "scripts/gates", script), path.join(gates, script));
+  for (const file of ["values.gate-ci.yaml", "values.gate-ci-n1-probes.yaml", "n1-baseline.txt"])
+    await writeFile(path.join(values, file), "baseline\n");
+  const stub = (name, body) => writeFile(path.join(gates, name), "#!/bin/bash\nset -eu\n" + body, { mode: 0o755 });
+  await stub("git", "echo head");
+  await stub("docker", 'echo "$3"');
+  await stub("helm", "exit 0");
+  await stub("kubectl", "echo 1");
+  await stub("kind", 'echo "$*" >> "$TRACE"');
+  await stub("k8s-upgrade-gate.sh", `
+    [[ "$*" == *--test-rollback* ]]
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --namespace) ns="$2" ;;
+        --evidence-dir) dir="$2" ;;
+        --fixture-uid) id="$2" ;;
+      esac
+      shift
+    done
+    [[ "$ns" == "lucy-gate-uid$id" && "$dir" == */uid"$id" ]]
+    echo "start $id" >> "$TRACE"
+    if [[ "$MODE" != serial ]]; then
+      for i in {1..200}; do
+        if [[ "$(grep -c '^start ' "$TRACE")" == 2 ]]; then break; fi
+        sleep 0.02
+      done
+      [[ "$(grep -c '^start ' "$TRACE")" == 2 ]]
+    fi
+    if [[ "$MODE" == "$id" ]]; then exit 19; fi
+    echo old > "$dir/imageid-pre.txt"
+    echo new > "$dir/imageid-target.txt"
+    if [[ "$MODE:$id" != missing:10001 ]]; then echo old > "$dir/imageid-rollback.txt"; fi
+    echo "end $id" >> "$TRACE"
+  `);
+  for (const mode of ["success", "0", "10001", "missing", "serial"]) {
+    const cwd = path.join(root, mode);
+    await mkdir(cwd);
+    // Give each run a fresh evidence tree even within one wall-clock second.
+    await cp(path.join(root, "scripts"), path.join(cwd, "scripts"), { recursive: true });
+    await cp(path.join(root, "deploy"), path.join(cwd, "deploy"), { recursive: true });
+    const trace = path.join(cwd, "trace");
+    const result = run("bash", ["scripts/gates/k8s-kind-h3-gate.sh"], {
+      cwd, timeout: 15000, env: {
+        PATH: gates + path.delimiter + process.env.PATH, MODE: mode, TRACE: trace,
+        K8S_GATE_SKIP_BUILD: "1", K8S_GATE_N1_CHART: chart, K8S_GATE_PARALLEL: "1",
+        LUCY_MCP_COMPAT: mode === "serial" ? "1" : "0"
+      }
+    });
+    const events = (await readFile(trace, "utf8")).trim().split("\n");
+    assert.equal(result.status, ["success", "serial"].includes(mode) ? 0 : 1, mode + result.stderr);
+    assert.equal(events.filter(e => e.startsWith("delete cluster")).length, 1);
+    assert.match(events.at(-1), /^delete cluster/);
+    assert.equal(events.filter(e => e.startsWith("load docker-image")).length, mode === "serial" ? 2 : 1);
+    for (const uid of ["0", "10001"]) assert.equal(events.includes("end " + uid), uid !== mode);
+    if (mode === "serial") assert.ok(events.indexOf("end 0") < events.indexOf("start 10001"));
+    if (mode === "missing") assert.match(result.stderr, /missing uid10001 rollback/);
+    if (["0", "10001"].includes(mode)) assert.match(result.stderr, /fixtures failed/);
+  }
 });
 
 test("upgrade gate records Pod imageID not only Deployment image string", async () => {

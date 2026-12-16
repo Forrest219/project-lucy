@@ -21,7 +21,6 @@ function startProxyStub({
   rawSqlReason = "raw_query_forbidden",
   enforceRuntimeArgumentValidation = true,
   enforceConcurrencyLimit = true,
-  queryDelayMs = 25,
   lucyContract = "lucy-r1-controlled-data-service",
   forbiddenToolReason = "tool_forbidden",
   concurrencyReason = "query_concurrency_exceeded",
@@ -30,6 +29,10 @@ function startProxyStub({
   const sockets = new Set();
   let activeQueries = 0;
   const maxConcurrentQueries = 4;
+  // Hold only the concurrency probes until the excess request arrives. A fixed
+  // 25 ms response window can be shorter than socket scheduling under CI load.
+  const burst = Promise.withResolvers();
+  let arrivals = 0;
   function inputSchemaFor(name) {
     const requiredByTool = {
       lucy_catalog: [],
@@ -162,6 +165,8 @@ function startProxyStub({
         return;
       }
       if (name === "lucy_query") {
+        const probe = /^concurrency-\d+$/.test(body.params?.arguments?.contractProbe);
+        if (probe && ++arrivals === maxConcurrentQueries + 1) burst.resolve();
         if (enforceConcurrencyLimit && activeQueries >= maxConcurrentQueries) {
           const text = concurrencyEnvelope === "budget_json"
             ? JSON.stringify({ reason: concurrencyReason, partial: true, retryable: true, retryAfterMs: 1000, next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxConcurrentQueries } })
@@ -170,9 +175,15 @@ function startProxyStub({
           return;
         }
         activeQueries += 1;
+        let timer;
         try {
-          await new Promise((resolveDelay) => setTimeout(resolveDelay, queryDelayMs));
+          if (probe) {
+            await Promise.race([burst.promise, new Promise(resolve => {
+              timer = setTimeout(resolve, 2000);
+            })]);
+          }
         } finally {
+          clearTimeout(timer);
           activeQueries -= 1;
         }
         const requestedLimit = body.params?.arguments?.limit;

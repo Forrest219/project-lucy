@@ -884,6 +884,26 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/ci-scope.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "isolated Git diff fixtures under the system temporary directory",
+      "command": "node --test scripts/gates/ci-scope.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/gates/vitest-shard-plan.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the WebUI test inventory and installed Vitest sequencer",
+      "command": "node --test scripts/gates/vitest-shard-plan.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/ci-required-gate.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
