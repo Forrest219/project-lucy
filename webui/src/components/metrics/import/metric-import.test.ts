@@ -167,6 +167,46 @@ describe("指标 Excel / CSV 格式与映射", () => {
     expect(mapImportSheet(merged, suggestMapping(merged), false).structuralError).toContain(
       "合并"
     );
+
+    // P2-01: 真实 Excel 合并 A1:B1 时 B1 单元格为空，必须精准提示合并范围而非“B1 表头为空”
+    const realMergedHeader = selected(
+      workbook(
+        header.replace(cell("B1", "英文标识"), "") + dataRow(),
+        '<mergeCells><mergeCell ref="A1:B1"/></mergeCells>'
+      )
+    );
+    const mergedErr = mapImportSheet(
+      realMergedHeader,
+      suggestMapping(realMergedHeader),
+      false
+    ).structuralError;
+    expect(mergedErr).toContain("合并");
+    expect(mergedErr).toContain("A1:B1");
+    expect(mergedErr).not.toContain("B1 表头为空");
+
+    // 对照：普通空列 B1（无合并）仍提示 B1 表头为空
+    const plainEmptyB1 = selected(
+      workbook(header.replace(cell("B1", "英文标识"), "") + dataRow())
+    );
+    expect(
+      mapImportSheet(plainEmptyB1, suggestMapping(plainEmptyB1), false)
+        .structuralError
+    ).toContain("B1 表头为空");
+
+    // 对照：数据区合并 E2:F2 提示包含具体合并范围
+    const dataMerged = selected(
+      workbook(
+        header + dataRow(),
+        '<mergeCells><mergeCell ref="E2:F2"/></mergeCells>'
+      )
+    );
+    const dataMergedErr = mapImportSheet(
+      dataMerged,
+      suggestMapping(dataMerged),
+      false
+    ).structuralError;
+    expect(dataMergedErr).toContain("合并");
+    expect(dataMergedErr).toContain("E2:F2");
   });
   it("隐藏及筛选范围内隐藏行计入业务数据且源行不压紧", () => {
     const result = mapped(

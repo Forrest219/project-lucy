@@ -3963,6 +3963,37 @@ function buildAuthFailureWhere(q: {
   };
 }
 
+const CALL_SCOPED_ACCESS_GRADES = new Set([
+  "query",
+  "metadata",
+  "governance",
+  "protocol",
+  "connect"
+]);
+
+export function shouldIncludeAuthFailures(
+  q: AccessLogFilterQuery & { includeAuthFailures?: string }
+): boolean {
+  if (q.includeAuthFailures === "0" || q.includeAuthFailures === "false") return false;
+  if (q.includeAuthFailures === "1" || q.includeAuthFailures === "true") return true;
+  const hasText = (v?: string) => Boolean(v && v.trim());
+  const grade = q.accessGrade?.trim().toLowerCase();
+  const hasCallOnlyFilter =
+    hasText(q.callSource) ||
+    hasText(q.outcome) ||
+    hasText(q.primaryStatus) ||
+    hasText(q.tool) ||
+    hasText(q.tableSearch) ||
+    hasText(q.sessionId) ||
+    hasText(q.turnId) ||
+    hasText(q.eventId) ||
+    hasText(q.key) ||
+    hasText(q.platform) ||
+    hasText(q.deviceName) ||
+    Boolean(grade && CALL_SCOPED_ACCESS_GRADES.has(grade));
+  return !hasCallOnlyFilter;
+}
+
 export function countAuthFailures(
   database: Awaited<ReturnType<typeof getAuditDb>>,
   q: { since?: string; until?: string; user?: string; clientIp?: string }
@@ -4538,7 +4569,11 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // Spec 162 §8 / SC-21 — the same time filter returns auth failures on the
     // same timeline. They are a distinct event type, never rewritten as a
     // `lucy_query` failure, and never written into access_log.
-    const includeAuthFailures = q.includeAuthFailures !== "0" && q.includeAuthFailures !== "false";
+    // P1-01 — auth_failure_log has no callSource / outcome / tool / primaryStatus
+    // columns; when the caller filters by call-only dimensions without explicitly
+    // requesting includeAuthFailures=1, exclude unrelated auth failures so the
+    // filtered call count and rendered list stay consistent.
+    const includeAuthFailures = shouldIncludeAuthFailures(q);
 
     const database = await getAuditDb();
     const resolved = resolveCallIdentityQuery(database, q);
