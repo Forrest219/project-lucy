@@ -40,7 +40,6 @@ const before = {
   healthStatus: inspect("{{.State.Health.Status}}"),
   pid1Cmdline: "tini -- /app/scripts/runtime/docker-entrypoint.sh",
   ktxPid: KTX_PID,
-  ktxCmdline: docker(["exec", CONTAINER, "sh", "-c", `tr "\\0" " " < /proc/${KTX_PID}/cmdline`]).trim(),
 };
 log({ step: "baseline-before-stop", ...before });
 
