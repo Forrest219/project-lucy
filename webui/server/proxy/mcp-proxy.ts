@@ -7897,7 +7897,8 @@ async function handlePostTraced(
         capture: inquiryCapture,
         headerKey: explicitTurnId ?? undefined,
         rpcRequestId: requestId,
-        tool: toolName
+        tool: toolName,
+        workloadClass: resolveWorkloadClass(identity.workloadClass)
       });
     } catch (err) {
       // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
@@ -10180,7 +10181,8 @@ async function buildDenialRepairPayload(
             tool: toolName,
             text: rawQuestion,
             followUp: inquiryCapture?.followUp,
-            rpcRequestId: requestId
+            rpcRequestId: requestId,
+            workloadClass: resolveWorkloadClass(identity.workloadClass)
           });
           turnId = registered.inquiry.turnId;
           inquiryNo = registered.inquiry.inquiryNo ?? 0;
@@ -10481,7 +10483,8 @@ async function buildDenialRepairPayload(
               questionTextSuppressed,
               compareKey: activeCompareKey,
               questionOriginalLength,
-              questionTruncated
+              questionTruncated,
+              workloadClass: resolveWorkloadClass(identity.workloadClass)
             });
           } catch (err) {
             console.error("[lucy-proxy] failed to write conversation turn", err);

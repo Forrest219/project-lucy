@@ -2102,6 +2102,16 @@
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/iqc-harness.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic metadata and fake host scripts under a temporary directory; short-lived loopback HTTP server; no Docker or shared demo",
+      "command": "node --test scripts/uat/__tests__/iqc-harness.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     }
   ]
 }
