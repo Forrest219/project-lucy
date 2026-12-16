@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readBrandingState } from "../branding.js";
+import { loadBrandingConfigCached, readBrandingState } from "../branding.js";
 
 let projectRoot = "";
 let previousRoot: string | undefined;
@@ -59,5 +59,22 @@ describe("readBrandingState 6-state contract", () => {
     const state = await readBrandingState(projectRoot);
     expect(state.kind).toBe("valid_override");
     expect(state.config.productTitle).toBe("星辰数据");
+  });
+
+  it("loadBrandingConfigCached drops stale brand when branding.yaml becomes unreadable (chmod 000) and recovers on restore", async () => {
+    await writeFile(brandingPath(), "productTitle: 星河数据门户\n", "utf8");
+    const warm = await loadBrandingConfigCached(projectRoot);
+    expect(warm.productTitle).toBe("星河数据门户");
+
+    await chmod(brandingPath(), 0o000);
+    try {
+      const unreadable = await loadBrandingConfigCached(projectRoot);
+      expect(unreadable.productTitle).toBe("");
+    } finally {
+      await chmod(brandingPath(), 0o644);
+    }
+
+    const recovered = await loadBrandingConfigCached(projectRoot);
+    expect(recovered.productTitle).toBe("星河数据门户");
   });
 });
