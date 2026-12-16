@@ -92,6 +92,7 @@ describe("copyTextToClipboard", () => {
 
     expect(result).toEqual({ ok: true });
     expect(writeText).toHaveBeenCalledWith("hello");
+    expect(writeText).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to execCommand when the origin is not a secure context", async () => {
