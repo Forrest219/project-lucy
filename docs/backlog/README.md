@@ -14,6 +14,8 @@
 
 **2026-12-14 RG42-20 处置更新**。finance、marketingapi 经原生 MySQL 取证核对，按 APR-042-002／003 不阻断 0.42，转 [REQ-0268](entries/REQ-0268-native-mysql-sentinel-evidence.md)（0.43）。普通 MySQL 的 `tblu.qm_dau_weather_month` 明细应为 12 行，实返 11 行。委托人更正为本项不阻断 0.42，按 [APR-042-001](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) 登记，修复列入 [REQ-0267](entries/REQ-0267-mysql-detail-duplicate-preservation.md)（0.43）。其他质量红线不变。
 
+**2026-12-16 REQ-0268 暂缓跟进**。委托人批准：finance／marketingapi 暂缓忽略，待能复现再取证，并暂时终止跟进。来源分层见[正文](entries/REQ-0268-native-mysql-sentinel-evidence.md)。阶段仍为 S0。原 FAIL／BLOCKED 保留。本次不改测试台判定，不授权改运行代码。
+
 2026-12-14 委托人批准[范围冻结与质量红线](../releases/v0.42.0-scope.md#freeze042)。授权修复及完整发布验证。REQ-0202 HWS-07 重载窗口纯 MCP 连续性和 REQ-0255 关联的重启续取一致性列为必验，禁止豁免。REQ-0235 纳入验收，REQ-0247 独立跟踪，REQ-0260 去代号顺延 0.43。授权性能专项登记为 REQ-0266。扩展回归中 P1-70 发现恢复等待前的字段自动补全可能掩盖等待后新增的同名字段，纳入本次权限与问数正确性修复。
 
 补充依据：[0.42客户Skill与语义规范探查](../reviews/2026-12-12-v042-customer-skill-semantic-audit.md)。后续作者包更新先对齐REQ-0180／0181并与原来源联合复验；本次不自动调入其完整未来范围，不改变Spec阶段。
@@ -42,7 +44,7 @@
 | REQ-0274 | — | 工程治理 | P1（不入核心分母） | 日常 CI 分级与并行提速 | S3｜ | — | [正文](entries/REQ-0274-ci-tag-performance.md) · [实施计划](../plans/lucy-20261216-ci-tiers-plan.md) |
 | REQ-0275 | — | 工程治理 | P1（不入核心分母） | 主干开发、发布分支与多终端隔离切换 | S0｜ | v0.42.3 | [正文](entries/REQ-0275-trunk-release-cutover.md) · [切换计划](../plans/lucy-20261215-trunk-release-cutover-plan.md) · [交接记录](../reviews/2026-12-15-req0275-cutover.md) |
 | REQ-0269 | — | 工程治理 | P1 | 客户 amd64 通用软件包统一 SOP 与跨客户端出包工具 | S1｜ | — | [正文](entries/REQ-0269-unified-delivery.md) · [SOP](../runbooks/lucy-customer-image-delivery-sop.md) |
-| REQ-0268 | — | 验证修复 | P1（建议） | 原生 MySQL 的 finance 与 marketingapi 实查取证 | S0｜ | v0.43.0 | [正文](entries/REQ-0268-native-mysql-sentinel-evidence.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-002) |
+| REQ-0268 | — | 验证修复 | P1（建议） | 原生 MySQL 的 finance 与 marketingapi 实查取证 | S0｜ | v0.43.0 | [正文](entries/REQ-0268-native-mysql-sentinel-evidence.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-002)；2026-12-16 委托人暂缓跟进，来源分层见正文。阶段仍 S0 |
 | REQ-0267 | — | 正确性修复 | P1（建议） | 普通 MySQL 原始明细保留重复行 | S0｜ | v0.43.0 | [正文](entries/REQ-0267-mysql-detail-duplicate-preservation.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) · [MIP 归因与修复计划](../plans/lucy-20261216-mip-regression-attribution-plan.md) |
 | REQ-0266 | — | 稳定性修复 | P1 | 授权配置缓存失效与宽角色写时延 | S2｜ | v0.45.0 | [正文](entries/REQ-0266-access-config-cache-and-wide-role-latency.md) · [Spec](../specs/lucy-20261214-access-config-cache-and-wide-role-latency-spec.md) · [Plan](../plans/lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) · [专项用例](../qa/uat/suites/authorization-write-liveness/req-0266.md)；[0.45 架构余量](../releases/v0.45.0-scope.md)，与 REQ-0143、REQ-0171 Wave 4a 统一排期。 |
 | REQ-0265 | — | 需求 | P1（`v0.50+` 远期高阶域扩展） | Skill 在线维护与 Eval 质量评测全域 MCP（`gov_skill_apply`、`obs_eval_*`、`gov_eval_*`） | S1｜ | v0.50.0 | [正文](entries/REQ-0265-ops-skill-and-eval-domain-mcp.md) · [Spec](../specs/lucy-20261213-ops-skill-and-eval-domain-mcp-spec.md) · [Plan](../plans/lucy-20261213-ops-skill-and-eval-domain-mcp-plan.md) · [0.50 范围单](../releases/v0.50.0-scope.md)；2026-12-13 仅授权起草远期套件，终稿未确权，未获开发授权，未执行 UAT。 |
