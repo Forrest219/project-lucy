@@ -258,11 +258,11 @@ export async function readBrandingLogoBytesCached(
   const state = await readBrandingState(projectRoot);
   logoCache = null;
   if (state.kind !== "valid_override" || !state.config.logo || !yamlStat) return null;
+  const logoConfig = state.config.logo;
   const logo = await readBrandingLogoBytes(projectRoot).catch(() => null);
   if (!logo) return null;
-  const config = state.config;
   try {
-    const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(config.logo.filename));
+    const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(logoConfig.filename));
     const logoStat = await statKeyOf(logoAbs);
     if (logoStat) {
       logoCache = {
@@ -270,7 +270,7 @@ export async function readBrandingLogoBytesCached(
         generation: brandingGeneration,
         yamlStat,
         logoStat,
-        logoFilename: config.logo.filename,
+        logoFilename: logoConfig.filename,
         buffer: logo.buffer,
         contentType: logo.contentType,
         updatedAt: logo.updatedAt
