@@ -105,3 +105,12 @@ docs/qa/uat/suites/mcp-inquiry-performance/evidence/**/attempts.ndjson.gz
 
 # Caliber 运行时绑定代次（生成物，不入库）
 config/caliber-bindings/
+
+# Private runtime files. Keep sanitized templates available.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+webui-bootstrap-token
+webui-bootstrap-token.json
