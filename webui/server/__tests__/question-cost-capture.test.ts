@@ -340,4 +340,64 @@ describe("REQ-0257 capture contract", () => {
       delete process.env.LUCY_COST_CAPTURE_TIMING_PROBE;
     }
   });
+
+  it("SC-08: auditTxAbortFailures rolls back access_log and cost_capture_json atomically", async () => {
+    const audit = await import("../proxy/audit.js");
+    const faults = await import("../proxy/audit-test-faults.js");
+    const db = await audit.getAuditDatabase();
+    faults.resetAuditTestFaultsForTests();
+    faults.configureAuditTestFaultsForTests({ auditTxAbortFailures: 1 });
+    try {
+      await expect(
+        audit.writeLog({
+          ts: new Date().toISOString(),
+          userId: "u-abort",
+          client: "test-client",
+          tool: "lucy_query",
+          outcome: "ok",
+          durationMs: 5,
+          requestId: "req-tx-abort-1",
+          operationId: "op-tx-abort-1",
+          ingressKind: "tools_call",
+          rpcMethod: "tools/call",
+          costObserved: {
+            requestEnvelopeBytes: 120,
+            executionArgsBytes: 42,
+            responsePreparedBytes: 88
+          }
+        })
+      ).rejects.toThrow(/audit_tx_abort_failure/);
+
+      const abortedRow = db
+        .prepare("SELECT id, cost_capture_json FROM access_log WHERE operation_id = ?")
+        .get("op-tx-abort-1") as { id: number; cost_capture_json: string | null } | undefined;
+      expect(abortedRow).toBeUndefined();
+
+      const okId = await audit.writeLog({
+        ts: new Date().toISOString(),
+        userId: "u-abort",
+        client: "test-client",
+        tool: "lucy_query",
+        outcome: "ok",
+        durationMs: 7,
+        requestId: "req-tx-ok-1",
+        operationId: "op-tx-ok-1",
+        ingressKind: "tools_call",
+        rpcMethod: "tools/call",
+        costObserved: {
+          requestEnvelopeBytes: 120,
+          executionArgsBytes: 42,
+          responsePreparedBytes: 88
+        }
+      });
+      expect(okId).toBeGreaterThan(0);
+      const saved = db
+        .prepare("SELECT id, cost_capture_json FROM access_log WHERE operation_id = ?")
+        .get("op-tx-ok-1") as { id: number; cost_capture_json: string | null } | undefined;
+      expect(saved?.cost_capture_json).toBeTruthy();
+    } finally {
+      faults.resetAuditTestFaultsForTests();
+      audit.closeAuditDb();
+    }
+  });
 });

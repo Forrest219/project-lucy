@@ -7601,10 +7601,14 @@ async function handlePostTraced(
     if (!toolName) return { code: "tool_forbidden", message: "Access denied: tool_forbidden" };
     const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
     const current = await aclCheck(identity, toolName, original);
+    noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
+      if (resolved.ok) {
+        noteCostDecision("revalidation", resolved.permissions.snapshotHash);
+      }
       // REQ-0173 T01：恢复重验使用当前授权的规范化视图；目录事实按规范
       // （连接＋Schema＋逻辑来源）键索引，同名不再跨连接或 Schema 扩展可见性。
       const visibleGrant = resolved.ok ? buildVisibleSourceGrant(resolved.permissions) : null;

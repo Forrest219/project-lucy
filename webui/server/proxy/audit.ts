@@ -32,7 +32,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
-import { enterAuditTestProjectionWrite } from "./audit-test-faults.js";
+import { AuditTestFaultError, auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { encodeCostCaptureJson, draftFromAuditObservation, type CostObservedCapture } from "./question-cost-capture.js";
 import { ensureModelUsageFactsSchema } from "./model-usage-facts.js";
 import type { CostCaptureDraft } from "./question-cost-contract.js";
@@ -1712,7 +1712,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     ? entry.lucyTurnId.trim()
     : null;
   const spans = entry.spans ?? [];
-  if (spans.length === 0 && !inquiryTurnId) {
+  if (spans.length === 0 && !inquiryTurnId && !auditTestFaultsEnabled()) {
     const inserted = insertStmt.run(rowParams);
     if (inserted.changes === 0 && entry.operationId) {
       const existing = operationIdStmt!.get(entry.operationId) as { id: number } | undefined;
@@ -1722,6 +1722,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   }
   // P1-36 D4：行与全部 span 同一事务提交；任一失败整笔回滚（无孤儿行 / 孤儿 span）。
   // REQ-0218 D15：问询级接入类别与调用行在同一事务更新（probe 只升不降）。
+  // REQ-0257 QCF-08：隔离故障点 auditTxAbortFailures 在 INSERT 后事务提交前触发异常，验证同事务原子回滚。
   const stmt = insertStmt;
   const spanStmt = spans.length > 0 ? (spanInsertStmt ??= database.prepare(SPAN_INSERT_SQL)) : null;
   const inquiryStmt = inquiryTurnId
@@ -1744,6 +1745,9 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     for (const span of spans) spanStmt!.run({ ...span, accessLogId });
     if (inquiryStmt && inquiryTurnId) {
       inquiryStmt.run({ accessClass: callAccessClass, turnId: inquiryTurnId });
+    }
+    if (auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)) {
+      throw new AuditTestFaultError("audit_tx_abort_failure");
     }
     return accessLogId;
   });

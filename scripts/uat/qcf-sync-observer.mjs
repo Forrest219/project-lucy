@@ -1,9 +1,9 @@
 /**
- * QCF-v043 UAT observer. Reads the live process sync-capture hook.
+ * QCF-v043 UAT observer. Reads the live process sync-capture hook on demand.
  * Writes metadata-only samples; no request bodies, SQL, or credentials.
  *
- * Loaded after process start delay so the app can register tsx first.
- * Failed imports do not overwrite a previously successful snapshot.
+ * Triggered only by SIGUSR2 (no periodic polling timer) so QCF-09 real-MCP
+ * benchmark calls are never contaminated by background synchronous file I/O.
  */
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 
@@ -46,9 +46,6 @@ async function sample() {
   }
 }
 
-setTimeout(() => {
+process.on("SIGUSR2", () => {
   void sample();
-  setInterval(() => {
-    void sample();
-  }, 250).unref();
-}, 4000).unref();
+});

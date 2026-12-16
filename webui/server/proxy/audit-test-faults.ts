@@ -39,6 +39,8 @@ export type AuditTestLedgerScope = "post" | "sse";
 export type AuditTestFaultConfig = {
   /** Fail the next N projection (access_log) writes. */
   projectionWriteFailures?: number;
+  /** Abort the next N access_log SQLite transactions after INSERT (before commit), proving atomic rollback. */
+  auditTxAbortFailures?: number;
   /** Fail the next N terminal-state writes (delivered / failed). */
   terminalWriteFailures?: number;
   /** Keep the projection scheduler paused so the cursor lags. */
@@ -71,6 +73,7 @@ export type AuditTestFaultConfig = {
 
 export type AuditTestFaultKind =
   | "projection_write_failure"
+  | "audit_tx_abort_failure"
   | "terminal_write_failure"
   | "response_write_failure"
   | "response_prepare_failure"
@@ -90,7 +93,7 @@ export type AuditTestFaultEvent = {
 };
 
 export class AuditTestFaultError extends Error {
-  constructor(readonly stopPoint: AuditTestStopPoint | "projection_write_failure" | "projection_suppressed") {
+  constructor(readonly stopPoint: AuditTestStopPoint | "projection_write_failure" | "projection_suppressed" | "audit_tx_abort_failure") {
     super(`audit_test_stop_point:${stopPoint}`);
     this.name = "AuditTestFaultError";
   }
@@ -125,7 +128,7 @@ export function normalizeAuditTestFaultConfig(raw: unknown): AuditTestFaultConfi
   const input = raw as Record<string, unknown>;
   const out: AuditTestFaultConfig = {};
   const numeric = [
-    "projectionWriteFailures", "terminalWriteFailures", "responseWriteFailures", "responsePrepareFailures",
+    "projectionWriteFailures", "auditTxAbortFailures", "terminalWriteFailures", "responseWriteFailures", "responsePrepareFailures",
     "projectionWriteDelayMs", "projectionWriteDelayCount", "commitGateOversize", "orderWaitMs", "stopHoldMs"
   ] as const;
   for (const key of numeric) {
@@ -223,7 +226,7 @@ function note(kind: AuditTestFaultKind, operationId?: string, detail?: string): 
 }
 
 function take(
-  key: "projectionWriteFailures" | "terminalWriteFailures" | "responseWriteFailures" |
+  key: "projectionWriteFailures" | "auditTxAbortFailures" | "terminalWriteFailures" | "responseWriteFailures" |
     "responsePrepareFailures" | "commitGateOversize"
 ): boolean {
   const current = active();
@@ -238,6 +241,12 @@ function take(
 export function consumeProjectionWriteFailure(operationId?: string): boolean {
   if (!take("projectionWriteFailures")) return false;
   note("projection_write_failure", operationId);
+  return true;
+}
+
+export function consumeAuditTxAbortFailure(operationId?: string): boolean {
+  if (!take("auditTxAbortFailures")) return false;
+  note("audit_tx_abort_failure", operationId);
   return true;
 }
 
