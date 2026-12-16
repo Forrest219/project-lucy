@@ -68,7 +68,10 @@ describe("REQ-0219 A1 — admission direct-write rows carry the operation ID", (
       readBody: async () => Buffer.alloc(0),
       ingress: { operationId: "mcp_route_404", endpointId: "mcp-http" }
     });
-    expect(writes[0]).toMatchObject({ status: 404, body: JSON.stringify({ error: "Not found" }) });
+    expect(writes[0].status).toBe(404);
+    expect(JSON.parse(writes[0].body)).toMatchObject({
+      error: expect.stringContaining("请求条件"), feedback: { category: "input" }
+    });
     expect(entries[0]).toMatchObject({
       operationId: "mcp_route_404",
       ingressKind: "admission_reject",

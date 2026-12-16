@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assertContextDenialParity } from "./context-denial-parity.mjs";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -147,13 +148,7 @@ async function verifyContextAcl(sessionId) {
   try {
     const denied = await rpc(sessionId, "tools/call", { name: "wiki_read", arguments: { key: deniedKey } });
     const unknown = await rpc(sessionId, "tools/call", { name: "wiki_read", arguments: { key: "global/smoke-acl-unknown.md" } });
-    if (denied.body?.result?.isError !== true || toolText(denied.body) !== "context_not_available") {
-      throw new Error(`unauthorized wiki_read must return context_not_available, got: ${denied.text}`);
-    }
-    if (denied.text.includes(canary)) throw new Error("unauthorized wiki_read leaked the page body");
-    if (toolText(unknown.body) !== toolText(denied.body)) {
-      throw new Error("unauthorized and unknown wiki_read responses must be identical");
-    }
+    assertContextDenialParity(denied, unknown, canary);
     console.log("[p0-postgres-demo-smoke] unauthorized role gets context_not_available (same as unknown key)");
   } finally {
     await run("docker", composeArgs(["exec", "-T", "lucy", "rm", "-f", `/data/lucy/config/wiki/${deniedKey}`]), { capture: true }).catch(() => undefined);

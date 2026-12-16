@@ -400,9 +400,24 @@ not for agents
       method: "resources/read",
       params: { uri: "lucy-skill://superstore/mock-profit-skill" }
     });
-    const readJson = await read.json() as { result?: { contents?: Array<{ text?: string }> }; error?: { code?: number; message?: string } };
+    const readJson = await read.json() as {
+      result?: { contents?: Array<{ text?: string }> };
+      error?: {
+        code?: number;
+        message?: string;
+        data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+      };
+    };
     // Spec §4.2: discover (lucy_skill_search) does not grant read (lucy_skill_read).
-    expect(readJson.error).toMatchObject({ code: -32003, message: "context_not_available" });
+    expect(readJson.error?.code).toBe(-32003);
+    expect(readJson.error?.message).toMatch(/[一-龥]/);
+    expect(readJson.error?.message).toContain("下一步");
+    expect(readJson.error?.data?.reason).toBe("context_not_available");
+    expect(readJson.error?.data?.feedback).toMatchObject({
+      version: 1,
+      category: "authorization",
+      userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+    });
     expect(JSON.stringify(readJson)).not.toContain("Mock Profit Analysis SOP");
 
     // Same external shape as an unknown URI: no existence oracle.
@@ -412,8 +427,20 @@ not for agents
       method: "resources/read",
       params: { uri: "lucy-skill://superstore/does-not-exist" }
     });
-    const unknownJson = await unknown.json() as { error?: { code?: number; message?: string } };
-    expect(unknownJson.error).toEqual({ ...readJson.error, data: { reason: "context_not_available" } });
+    const unknownJson = await unknown.json() as {
+      error?: {
+        code?: number;
+        message?: string;
+        data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+      };
+    };
+    expect(unknownJson.error).toEqual(readJson.error);
+    expect(unknownJson.error?.data?.reason).toBe("context_not_available");
+    expect(unknownJson.error?.data?.feedback).toMatchObject({
+      version: 1,
+      category: "authorization",
+      userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+    });
   });
 
   it("hides draft skills from all agent channels (Spec 144)", { timeout: 20000 }, async () => {    const post = (body: unknown) =>
@@ -453,9 +480,22 @@ not for agents
       method: "resources/read",
       params: { uri: "lucy-skill://superstore/mock-draft-skill" },
     });
-    const draftReadJson = (await readRes.json()) as { error?: { code: number; message: string } };
+    const draftReadJson = (await readRes.json()) as {
+      error?: {
+        code?: number;
+        message?: string;
+        data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+      };
+    };
     expect(draftReadJson.error?.code).toBe(-32003);
-    expect(draftReadJson.error?.message).toBe("context_not_available");
+    expect(draftReadJson.error?.message).toMatch(/[一-龥]/);
+    expect(draftReadJson.error?.message).toContain("下一步");
+    expect(draftReadJson.error?.data?.reason).toBe("context_not_available");
+    expect(draftReadJson.error?.data?.feedback).toMatchObject({
+      version: 1,
+      category: "authorization",
+      userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+    });
 
     // lucy_skill_read of a draft is denied
     const toolRes = await post({
@@ -465,10 +505,22 @@ not for agents
       params: { name: "lucy_skill_read", arguments: { skill_name: "mock-draft-skill" } },
     });
     const toolJson = (await toolRes.json()) as {
-      result?: { isError?: boolean; content?: Array<{ text: string }> };
+      result?: {
+        isError?: boolean;
+        content?: Array<{ text: string }>;
+        data?: { feedback?: { version?: number; category?: string; userMessage?: string } };
+      };
     };
     expect(toolJson.result?.isError).toBe(true);
-    expect(toolJson.result?.content?.[0]?.text).toBe("context_not_available");
+    expect(toolJson.result?.data?.feedback).toMatchObject({
+      version: 1,
+      category: "authorization",
+      userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+    });
+    const toolText = toolJson.result?.content?.[0]?.text ?? "";
+    expect(toolText).toMatch(/[一-龥]/);
+    expect(toolText).toContain("下一步");
+    expect(JSON.stringify(toolJson)).not.toContain("not for agents");
 
     // lucy_skill_search must not match drafts
     const searchRes = await post({
