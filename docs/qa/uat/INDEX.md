@@ -57,7 +57,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-MYSQL-DETAIL-DUPLICATE-PRESERVATION` | REQ-0267 | [专项套件](suites/mysql-detail-duplicate-preservation/suite.md) · [用例](suites/mysql-detail-duplicate-preservation/cases.md) | Docker lean＋纯 MCP 双身份 · [UAT-MIP pr](suites/mcp-inquiry-performance/suite.md) | [2026-12-15 双身份实测](suites/mysql-detail-duplicate-preservation/runs/2026-12-15-e9613ea0-dirty/report.md) | **BLOCKED**（原例 12/12，字节边界、时序与兼容矩阵待补，MD-08 专项性能待补。历史 MIP 执行器 FAIL，0 次尝试） |
+| `UAT-SUITE-MYSQL-DETAIL-DUPLICATE-PRESERVATION` | REQ-0267 | [专项套件](suites/mysql-detail-duplicate-preservation/suite.md) · [用例](suites/mysql-detail-duplicate-preservation/cases.md) | Docker lean＋纯 MCP 双身份 · [UAT-MIP pr](suites/mcp-inquiry-performance/suite.md) | [主干复验](suites/mysql-detail-duplicate-preservation/runs/2026-12-16-75967c04/report.md) · [旧候选](suites/mysql-detail-duplicate-preservation/runs/2026-12-15-e9613ea0-dirty/report.md) | **FAIL**（双身份 12/12，MD-08 PR 档与稳定性哨兵失败，MD-05–07 证据不全） |
 | `UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION` | P1-92／REQ-030-113 | [suites/query-argument-normalization](suites/query-argument-normalization/suite.md) · [用例](suites/query-argument-normalization/cases.md) | Docker lean＋纯 MCP＋原生宿主＋`mip local` | — | **NOT RUN**（用例已定稿，未执行） |
 | `UAT-SUITE-CODENAME-STOP-BLEEDING` | REQ-0260 | [suites/codename-stop-bleeding](suites/codename-stop-bleeding/suite.md) · [用例](suites/codename-stop-bleeding/cases.md) | Docker lean＋真实前台＋API＋纯 MCP＋隔离 CLI＋`mip exempt` | — | **NOT RUN**（仅设计） |
 | `UAT-SUITE-QUERY-CONTEXT-DELIVERY` | P1-93／REQ-030-114 | [suites/query-context-delivery](suites/query-context-delivery/suite.md) · [用例](suites/query-context-delivery/cases.md) | Docker lean＋纯 MCP＋原生宿主＋`mip local` | — | **NOT RUN**（用例已定稿，未执行） |

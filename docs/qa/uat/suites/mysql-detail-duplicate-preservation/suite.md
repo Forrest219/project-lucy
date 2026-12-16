@@ -6,7 +6,7 @@
 | 验收面 | strict / mcp，Docker lean，真实纯 MCP 双身份，无 WebUI 变更 |
 | 输入 | [夹具](fixtures.md) · [必测用例](cases.md) · [RG42-20 历史入口](../hive-partition-upgrade/suite.md) |
 | 性能 | `mip linked` · 完整改动涉及共享代理的执行路径、权限复核和预算结算。须跑同候选 [UAT-MIP pr](../mcp-inquiry-performance/suite.md) 和 MD-08 受影响场景专项对照。 |
-| 判定 | **BLOCKED**。[2026-12-15 双身份实测](runs/2026-12-15-e9613ea0-dirty/report.md)原例 12/12。MD-03、05、06、07、08 尚缺必做证据。历史 MIP 执行器 FAIL，0 次尝试，保留原记录，主干候选独立复验。[工程回归](../../../../reviews/2026-12-15-req0267-fix-verification.md)单独记录。[历史实查](../../../../reviews/evidence/2026-12-14-v042-full.json#L4754-L4795) FAIL 单独保留。 |
+| 判定 | **FAIL**。[主干复验](runs/2026-12-16-75967c04/report.md)双身份原例 12/12，MD-05–07 未完成，MD-08 PR 档和稳定性哨兵失败。[2026-12-15 双身份实测](runs/2026-12-15-e9613ea0-dirty/report.md)保留 BLOCKED 及执行器零尝试失败。[工程回归](../../../../reviews/2026-12-15-req0267-fix-verification.md)单独记录。[历史实查](../../../../reviews/evidence/2026-12-14-v042-full.json#L4754-L4795) FAIL 单独保留。 |
 
 先锁定候选提交、镜像摘要、架构、配置及权限代、数据和请求摘要、有效限额、客户端版本和局部对照请求。修复前复现与候选分别记录。真实客户端独立建会话，经公开入口调用，逐例检查协议错误、业务载荷、独立真值、实际派发与审计。Day-0 先跑 MD-01 原请求、04 行列正反对照、07 聚合与 Doris/Hive。之后完成全套和性能对照。禁止用 mock、直接查库、规划或代码审查替代 MCP。
 

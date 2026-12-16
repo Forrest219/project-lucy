@@ -2,11 +2,11 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能修复 Spec / v1.0，2026-12-15 |
+| 文档类型 / 版本 | 功能修复 Spec / v1.1，2026-12-16 |
 | 需求 | [REQ-0267](../backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md) · 建议 P1 · [v0.43.0](../releases/v0.43.0-scope.md) |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜专项验收 BLOCKED，原例双身份均返回 12 行，边界、时序、兼容及性能证据待补。 |
-| 授权边界 | 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜专项验收 FAIL，双身份原例 12/12，PR 档 MIP 与稳定性哨兵失败，时序和兼容矩阵待补。 |
+| 授权边界 | 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。2026-12-16 委托人批准按主干标准优化，含迁移、修复和[主干复验](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-75967c04/report.md)。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 · AUTH-11 |
 | 工程回归 | [审核修复与验证记录](../reviews/2026-12-15-req0267-fix-verification.md) |
 | 定稿依据 | [两轮 Kimi Code 评审与 Codex CLI 终审](../reviews/2026-12-15-req0267-design-review.md) |
@@ -25,7 +25,9 @@
 
 [RG42-20 原请求](../qa/uat/suites/hive-partition-upgrade/v0.42-original-incident-inputs.json#L407-L428) 选 `start_time, app_name`，按 `month = '2026-09'` 过滤，limit 100。[同参数回执](../reviews/evidence/2026-12-14-v042-full.json#L4741-L4795)中规划通过，interactive 实查 HTTP 200 却只有 11 行。独立真值 12 行含一个重复副本。五列是扩展 SQL 的分组键，计数不能恢复每条物理记录。[APR-042-001](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001) 只处理 0.42 发布风险。
 
-源码基线 `adc4e158`。下文为目标设计。现状在 [mcp-proxy.ts:2915–2943](../../webui/server/proxy/mcp-proxy.ts#L2915-L2943) 合并粒度与投影并注入计数，[11510–11550](../../webui/server/proxy/mcp-proxy.ts#L11510-L11550) 校验激活视图后设置执行参数，[12200–12231](../../webui/server/proxy/mcp-proxy.ts#L12200-L12231) 转发后才尝试 Doris 读取。[路由:23–31](../../webui/server/proxy/plain-detail-source-routing.ts#L23-L31) 排除单库普通 MySQL，符合 [REQ-0255](lucy-20261212-plain-detail-source-routing-spec.md#L20) 边界。本条落实 [REQ-0124 的行语义](lucy-20261128-true-detail-query-no-groupby-padding-spec.md#L86-L87)，不把 MySQL 冒充 Doris，也不改 KTX。
+主干候选 `75967c04` 在[转发前](../../webui/server/proxy/mcp-proxy.ts#L11618-L11659)处理符合条件的 MySQL 明细。外层超限时，[响应门禁](../../webui/server/security/response-commit.ts#L92)向[访问审计](../../webui/server/proxy/mcp-proxy.ts#L6635-L6655)传递实际错误响应大小。读取器和传输层分别验收，均维持默认上限。
+
+历史问题基线 `adc4e158`，本段行号仅适用于该提交。旧版在 [mcp-proxy.ts:2915–2943](../../webui/server/proxy/mcp-proxy.ts#L2915-L2943) 合并粒度与投影并注入计数，[11510–11550](../../webui/server/proxy/mcp-proxy.ts#L11510-L11550) 校验激活视图后设置执行参数，[12200–12231](../../webui/server/proxy/mcp-proxy.ts#L12200-L12231) 转发后才尝试 Doris 读取。[路由:23–31](../../webui/server/proxy/plain-detail-source-routing.ts#L23-L31) 排除单库普通 MySQL，符合 [REQ-0255](lucy-20261212-plain-detail-source-routing-spec.md#L20) 边界。本条落实 [REQ-0124 的行语义](lucy-20261128-true-detail-query-no-groupby-padding-spec.md#L86-L87)，不把 MySQL 冒充 Doris，也不改 KTX。
 
 ## 受影响画像
 

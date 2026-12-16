@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 配对 Plan / v1.0，2026-12-15 |
-| 状态 | S4.1｜专项验收 BLOCKED，原例双身份均返回 12 行，边界、时序、兼容及性能证据待补。 |
-| 授权边界 | [REQ-0267](../backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md) 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。 |
+| 文档类型 / 版本 | 配对 Plan / v1.1，2026-12-16 |
+| 状态 | S4.2｜专项验收 FAIL，双身份原例 12/12，PR 档 MIP 与稳定性哨兵失败，时序和兼容矩阵待补。 |
+| 授权边界 | [REQ-0267](../backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md) 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。2026-12-16 委托人批准按主干标准优化，含迁移、修复和[主干复验](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-75967c04/report.md)。 |
 | 定稿依据 | [评审与终审记录](../reviews/2026-12-15-req0267-design-review.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 · AUTH-11 |
 | 验收 | [Spec](../specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md) SC-01 至 SC-08 · [专项测试](../qa/uat/suites/mysql-detail-duplicate-preservation/suite.md) · [局部计时](../governance/DEVELOPMENT.md#mip-分级验收) |
@@ -15,7 +15,7 @@
 
 ## 开工前置
 
-1. 委托人另行批准开发，指定目标分支、候选与实施责任人。当前参考 `lucy-v0.42@adc4e158`，目标版本 v0.43.0。重读目标分支的发布视图、查询守卫、连接配置、响应及审计差异，不能直接套用行号。
+1. 目标版本 v0.43.0。Codex 从 `origin/main@b109eceb` 建立独立短分支 `codex/req0267-mysql-detail-main`，核对查询守卫、连接配置、响应和审计差异后冻结候选 `75967c04`。同步主干 `52fa7bb8` 后复核实际差异，维持 `mip linked`。独立复审和验收通过后经 PR 回主干。
 2. 按[夹具](../qa/uat/suites/mysql-detail-duplicate-preservation/fixtures.md)核验 Docker lean，优先复用已核验隔离卷，其余小批量自建。冻结原请求、结构、合成数据、配置、授权及身份摘要。保留 0.42 失败，不改原历史预期。记录改动前合法查询矩阵与 原请求局部计时。
 3. 审查 `planLucyDetailQuery` 到 `forwardToKtxWithSession` 的分流点、上游强制条件、会话、审计及原结果处理。逐项列出校验所有者、原路径、替代点和正反例。无法等价执行时停止接入，回设计复核，不能用第二次数据查询补证。
 
