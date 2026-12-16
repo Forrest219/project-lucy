@@ -7,9 +7,9 @@
 | 日期 | 2026-12-16 |
 | 目标版本 | [v0.44.0](../releases/v0.44.0-scope.md) |
 | 台账号 | 无 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（2026-12-16 Codex 独立终审 PASS_TO_S2），待开发授权，未执行 UAT |
-| 授权边界 | 终稿已确权，未获开发授权。未改运行代码，现行配置仍只接受 eq、in |
+| 阶段 | S3 |
+| 状态 | S3｜授权开发中（2026-12-16 终稿确权 PASS_TO_S2 并获开发授权），未执行 UAT |
+| 授权边界 | 已获开发授权，正在 feat/req0273-row-policy-sql 实施 |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-05 |
 | 关联 | [实施计划](../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../qa/uat/suites/row-policy-sql-conditions/suite.md) |
 

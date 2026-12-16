@@ -237,16 +237,35 @@ function racsObjectProtocolAvailable(detail: RoleDetailType | null, mode: PageMo
 
 function copyPredicates(selector: RoleSelectorWithTemplate): RowPolicyPredicateDraft[] | undefined {
   if (selector.row_access !== "scoped" || !selector.row_policy?.predicates?.length) return undefined;
-  return selector.row_policy.predicates.map((predicate) => ({
-    field: String(predicate.field),
-    op: predicate.op,
-    // REQ-0172 CR-02 — 回显精确保留：标量类型（number/boolean/string）、字符串空白
-    // 与 in 有序成员原样进草稿，只浅拷贝切断与服务端响应对象的引用共享；
-    // 禁止 String 强转（会把 1/false 变成 "1"/"false"，真实保存时写回错误类型）。
-    value: predicate.op === "in"
-      ? [...(predicate.values ?? [])]
-      : (predicate.value ?? ""),
-  }));
+  return selector.row_policy.predicates
+    .filter((predicate): predicate is typeof predicate & { op: "eq" | "in" } => predicate.op === "eq" || predicate.op === "in")
+    .map((predicate) => ({
+      field: String(predicate.field),
+      op: predicate.op,
+      // REQ-0172 CR-02 — 回显精确保留：标量类型（number/boolean/string）、字符串空白
+      // 与 in 有序成员原样进草稿，只浅拷贝切断与服务端响应对象的引用共享；
+      // 禁止 String 强转（会把 1/false 变成 "1"/"false"，真实保存时写回错误类型）。
+      value: predicate.op === "in"
+        ? [...(predicate.values ?? [])]
+        : (predicate.value ?? ""),
+    }));
+}
+
+/** REQ-0273 — 服务端回读的 v2 分组策略原样进草稿，避免编辑或复制丢组。 */
+function copyRowPolicyV2(selector: RoleSelectorWithTemplate): TableGrant["rowPolicyV2"] {
+  if (selector.row_access !== "scoped") return undefined;
+  const rp = selector.row_policy;
+  if (!rp || rp.version !== 2 || !Array.isArray(rp.any_of) || rp.any_of.length === 0) return undefined;
+  return {
+    version: 2,
+    any_of: rp.any_of.map((group) => ({
+      all_of: group.all_of.map((pred) =>
+        pred.op === "eq"
+          ? { field: String(pred.field), op: "eq" as const, value: pred.value }
+          : { field: String(pred.field), op: pred.op, values: [...(pred.values ?? [])] }
+      )
+    }))
+  };
 }
 
 /**
@@ -270,6 +289,7 @@ function explicitTables(selectors: RoleSelectorWithTemplate[] | undefined): Tabl
         schema: selector.schema,
         name,
         predicates: copyPredicates(selector),
+        rowPolicyV2: copyRowPolicyV2(selector),
         rowPolicyTemplate: copyTemplate(selector),
       });
     }

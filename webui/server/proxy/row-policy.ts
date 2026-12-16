@@ -39,7 +39,13 @@ export {
   type SourceFieldCatalog
 } from "./row-policy-catalog.js";
 
-export type RowPolicyOp = "eq" | "in";
+import {
+  canonicalizeRowPolicyV2,
+  validateRowPolicyV2Limits,
+  type RowPolicyV2Group
+} from "./row-policy-sql.js";
+
+export type RowPolicyOp = "eq" | "in" | "not_in";
 
 export interface RowPolicyPredicateInput {
   field: string;
@@ -62,18 +68,22 @@ export type RowGrant =
   | {
       kind: "scoped";
       digest: string;
-      /** Flattened predicates (debug / digest input). */
+      /** Flattened predicates (debug / legacy digest input). */
       predicates: ResolvedRowPolicyPredicate[];
-      /** OR arms: each arm is one Role's AND predicates. */
+      /** OR arms: each arm is one AND group. */
       orArms: ResolvedRowPolicyPredicate[][];
       /**
-       * REQ-0172 SC-01 — bound AND arms bucketed ONCE at compile time, keyed
-       * by {@link rowGrantSourceScopeKey}. Per-source lookups hit their bucket
-       * directly instead of rescanning {@link predicates} per matched source,
-       * and same-named tables on a different schema/connection never mix.
-       * Absent on merged grants — those keep the legacy sourceName filter.
+       * REQ-0172 SC-01 — single-arm legacy bucket map keyed by {@link rowGrantSourceScopeKey}.
+       * Present for single-group grants for backward compatibility.
        */
       bySource?: ReadonlyMap<string, ResolvedRowPolicyPredicate[]>;
+      /**
+       * REQ-0273 — grouped OR-of-AND arms per canonical source, keyed by {@link rowGrantSourceScopeKey}.
+       * Preserves group boundaries without flattening across OR arms.
+       */
+      bySourceArms?: ReadonlyMap<string, ResolvedRowPolicyPredicate[][]>;
+      /** Policy schema version (1 = legacy single AND group, 2 = OR-of-AND with not_in). */
+      version?: 1 | 2;
     };
 
 export interface ForcedFiltersPayload {
@@ -235,14 +245,132 @@ export function formatRowPolicyAttribution(attribution: RowPolicyFieldAttributio
   return parts.join(";");
 }
 
+function parseSinglePredicate(
+  item: unknown,
+  options: { allowNotIn: boolean; requireHomogeneousList: boolean }
+): { ok: true; predicate: RowPolicyPredicateInput } | { ok: false; reason: string } {
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    return { ok: false, reason: "row_policy_predicate_invalid" };
+  }
+  const pred = item as Record<string, unknown>;
+  for (const key of Object.keys(pred)) {
+    if (key !== "field" && key !== "op" && key !== "value" && key !== "values") {
+      return { ok: false, reason: "row_policy_invalid_key" };
+    }
+  }
+  if (typeof pred.field !== "string") return { ok: false, reason: "row_policy_field_unresolved:empty" };
+  const allowedOps = options.allowNotIn ? ["eq", "in", "not_in"] : ["eq", "in"];
+  if (typeof pred.op !== "string" || !allowedOps.includes(pred.op)) {
+    return { ok: false, reason: "row_policy_op_forbidden" };
+  }
+  // Spec §3.1: forbid supplying both `value` and `values`.
+  if (pred.value !== undefined && pred.values !== undefined) {
+    return { ok: false, reason: "row_policy_predicate_invalid" };
+  }
+  if (pred.op === "eq") {
+    if (!isScalar(pred.value) || (typeof pred.value === "number" && !Number.isFinite(pred.value))) {
+      return { ok: false, reason: "row_policy_value_invalid" };
+    }
+    return { ok: true, predicate: { field: pred.field, op: "eq", value: pred.value } };
+  }
+  const values = Array.isArray(pred.values)
+    ? pred.values
+    : !options.allowNotIn && Array.isArray(pred.value)
+      ? pred.value
+      : undefined;
+  if (!values || values.length === 0 || values.some((v) => !isScalar(v) || (typeof v === "number" && !Number.isFinite(v)))) {
+    return { ok: false, reason: "row_policy_values_invalid" };
+  }
+  if (options.requireHomogeneousList) {
+    const firstType = typeof values[0];
+    if (values.some((v) => typeof v !== firstType)) {
+      return { ok: false, reason: "row_policy_type_mismatch" };
+    }
+  }
+  return {
+    ok: true,
+    predicate: {
+      field: pred.field,
+      op: pred.op as RowPolicyOp,
+      values: values as Array<string | number | boolean>
+    }
+  };
+}
+
 export function parseRowPolicyShape(
-  raw: unknown
-): { ok: true; predicates: RowPolicyPredicateInput[] } | { ok: false; reason: string } {
+  raw: unknown,
+  options?: { allowV2?: boolean }
+):
+  | { ok: true; version: 1 | 2; predicates: RowPolicyPredicateInput[]; groups: RowPolicyPredicateInput[][] }
+  | { ok: false; reason: string } {
+  const allowV2 = options?.allowV2 ?? true;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, reason: "row_policy_invalid" };
   }
   const record = raw as Record<string, unknown>;
-  for (const key of Object.keys(record)) {
+  const keys = Object.keys(record);
+
+  // Persisted `sql_condition` is always forbidden (fail-closed per SC-17).
+  if (Object.prototype.hasOwnProperty.call(record, "sql_condition")) {
+    return { ok: false, reason: "row_policy_invalid_key" };
+  }
+
+  const hasV2Keys =
+    Object.prototype.hasOwnProperty.call(record, "version") ||
+    Object.prototype.hasOwnProperty.call(record, "any_of");
+
+  if (hasV2Keys) {
+    if (!allowV2) {
+      return { ok: false, reason: "row_policy_invalid_key" };
+    }
+    // Mutually exclusive with legacy `predicates`.
+    if (Object.prototype.hasOwnProperty.call(record, "predicates")) {
+      return { ok: false, reason: "row_policy_invalid_key" };
+    }
+    for (const key of keys) {
+      if (key !== "version" && key !== "any_of") {
+        return { ok: false, reason: "row_policy_invalid_key" };
+      }
+    }
+    if (record.version !== 2) {
+      return { ok: false, reason: "row_policy_version_unsupported" };
+    }
+    if (!Array.isArray(record.any_of) || record.any_of.length === 0) {
+      return { ok: false, reason: "row_policy_predicates_required" };
+    }
+    const groups: RowPolicyV2Group[] = [];
+    for (const rawGroup of record.any_of) {
+      if (!rawGroup || typeof rawGroup !== "object" || Array.isArray(rawGroup)) {
+        return { ok: false, reason: "row_policy_predicate_invalid" };
+      }
+      const groupObj = rawGroup as Record<string, unknown>;
+      for (const gk of Object.keys(groupObj)) {
+        if (gk !== "all_of") return { ok: false, reason: "row_policy_invalid_key" };
+      }
+      if (!Array.isArray(groupObj.all_of) || groupObj.all_of.length === 0) {
+        return { ok: false, reason: "row_policy_predicates_required" };
+      }
+      const allOf: RowPolicyPredicateInput[] = [];
+      for (const item of groupObj.all_of) {
+        const parsedPred = parseSinglePredicate(item, { allowNotIn: true, requireHomogeneousList: true });
+        if (!parsedPred.ok) return parsedPred;
+        allOf.push(parsedPred.predicate);
+      }
+      groups.push({ all_of: allOf });
+    }
+    const limitErr = validateRowPolicyV2Limits(groups);
+    if (limitErr) return { ok: false, reason: limitErr.reason };
+    const canonical = canonicalizeRowPolicyV2({ version: 2, any_of: groups });
+    const groupArrays = canonical.any_of.map((g) => g.all_of);
+    return {
+      ok: true,
+      version: 2,
+      predicates: groupArrays.flat(),
+      groups: groupArrays
+    };
+  }
+
+  for (const key of keys) {
     if (key !== "predicates") return { ok: false, reason: "row_policy_invalid_key" };
   }
   if (!Array.isArray(record.predicates) || record.predicates.length === 0) {
@@ -250,32 +378,11 @@ export function parseRowPolicyShape(
   }
   const predicates: RowPolicyPredicateInput[] = [];
   for (const item of record.predicates) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      return { ok: false, reason: "row_policy_predicate_invalid" };
-    }
-    const pred = item as Record<string, unknown>;
-    if (typeof pred.field !== "string") return { ok: false, reason: "row_policy_field_unresolved:empty" };
-    if (pred.op !== "eq" && pred.op !== "in") return { ok: false, reason: "row_policy_op_forbidden" };
-    if (pred.op === "eq") {
-      if (!isScalar(pred.value)) return { ok: false, reason: "row_policy_value_invalid" };
-      predicates.push({ field: pred.field, op: "eq", value: pred.value });
-      continue;
-    }
-    const values = Array.isArray(pred.values)
-      ? pred.values
-      : Array.isArray(pred.value)
-        ? pred.value
-        : undefined;
-    if (!values || values.length === 0 || values.some((v) => !isScalar(v))) {
-      return { ok: false, reason: "row_policy_values_invalid" };
-    }
-    predicates.push({
-      field: pred.field,
-      op: "in",
-      values: values as Array<string | number | boolean>
-    });
+    const parsedPred = parseSinglePredicate(item, { allowNotIn: false, requireHomogeneousList: false });
+    if (!parsedPred.ok) return parsedPred;
+    predicates.push(parsedPred.predicate);
   }
-  return { ok: true, predicates };
+  return { ok: true, version: 1, predicates, groups: [predicates] };
 }
 
 export function rowGrantDigest(predicates: ResolvedRowPolicyPredicate[]): string {
@@ -289,6 +396,35 @@ export function rowGrantDigest(predicates: ResolvedRowPolicyPredicate[]): string
     }))
     .sort((a, b) => `${a.sourceName}.${a.field}`.localeCompare(`${b.sourceName}.${b.field}`) || a.op.localeCompare(b.op));
   return createHash("sha256").update(JSON.stringify(normalized)).digest("hex").slice(0, 16);
+}
+
+/**
+ * REQ-0273 — Group-aware digest that distinguishes AND vs OR boundaries and operators.
+ * For single-arm legacy eq/in grants, delegates to {@link rowGrantDigest} to preserve
+ * existing digest stability.
+ */
+export function rowGrantArmsDigest(orArms: ResolvedRowPolicyPredicate[][]): string {
+  const hasV2Feature =
+    orArms.length > 1 ||
+    orArms.some((arm) => arm.some((p) => p.op === "not_in"));
+  if (!hasV2Feature) {
+    return rowGrantDigest(orArms[0] ?? []);
+  }
+  const normalizedArms = orArms
+    .map((arm) =>
+      arm
+        .map((p) => ({
+          field: normalizeRef(p.field),
+          sourceName: normalizeRef(p.sourceName),
+          op: p.op,
+          value: p.value,
+          values: p.values ? [...p.values].map((v) => (typeof v === "string" ? v : v)).sort() : undefined
+        }))
+        .sort((a, b) => `${a.sourceName}.${a.field}`.localeCompare(`${b.sourceName}.${b.field}`) || a.op.localeCompare(b.op))
+    )
+    .map((arm) => JSON.stringify(arm))
+    .sort();
+  return createHash("sha256").update(JSON.stringify({ v: 2, orArms: normalizedArms })).digest("hex").slice(0, 16);
 }
 
 /** Cooperative slicing variant for 200-table × 200-predicate grants. */
@@ -437,13 +573,8 @@ export async function compileScopedRowGrant(
   const parsed = parseRowPolicyShape(rowPolicyRaw);
   if (!parsed.ok) return parsed;
 
-  // REQ-0172 SC-01 — defensive EXACT dedupe of THIS selector's AND list after
-  // shape validation and before binding: identical clones produced by the old
-  // shared-group serialization fan-out collapse to the first occurrence, so a
-  // 200-table group carrying one shared predicate binds 200 times, not
-  // 200 × duplication. Only provably identical predicates fold — real overflow
-  // still fails closed at enforceFinalRowsLimits with the deduped count.
-  const inputPredicates = exactDistinctRowPolicyPredicates(parsed.predicates);
+  // REQ-0172 / REQ-0273 — defensive EXACT dedupe within EACH AND group independently.
+  const inputGroups = parsed.groups.map((group) => exactDistinctRowPolicyPredicates(group));
 
   // REQ-0132 §2.3: bounded concurrent catalog loading (default 8) — avoids serial stat() storms
   // when compiling row grants for many sources in one pass.
@@ -468,77 +599,100 @@ export async function compileScopedRowGrant(
   await Promise.all(Array.from({ length: Math.min(CATALOG_CONCURRENCY, sources.length) }, () => loadNext()));
 
   const resolved: ResolvedRowPolicyPredicate[] = [];
-  // REQ-0172 SC-01 — one bucketing pass while binding: each canonical source
-  // gets its own AND arm in `bySource`. Per-source consumers later take the
-  // arm by {@link rowGrantSourceScopeKey} in O(1) instead of rescanning the
-  // whole flat list per matched source (200 tables × 200 predicates was
-  // 40,000 visits), and same-named tables across schemas/connections never
-  // share a bucket.
+  // REQ-0172 + REQ-0273 — bucket bound AND arms per canonical source.
+  // `bySourceArms` ALWAYS preserves OR group boundaries; `bySource` is populated
+  // for single-group grants to keep legacy consumers/tests compatible.
   const bySource = new Map<string, ResolvedRowPolicyPredicate[]>();
+  const bySourceArms = new Map<string, ResolvedRowPolicyPredicate[][]>();
+  const allOrArms: ResolvedRowPolicyPredicate[][] = inputGroups.map(() => []);
+
   for (let i = 0; i < sources.length; i++) {
     await yieldToEventLoop();
     const source = sources[i];
     const catalogResult = catalogResults.get(i)!;
-    const arm: ResolvedRowPolicyPredicate[] = [];
-    for (let predIndex = 0; predIndex < inputPredicates.length; predIndex += 1) {
-      if (predIndex % 8 === 0 && predIndex > 0) await yieldToEventLoop();
-      const pred = inputPredicates[predIndex];
-      const bound = bindRowPolicyField(pred.field, source.sourceName, catalogResult.catalog, {
-        connectionId: source.connectionId,
-        schema: source.schemaDisplay ?? source.schema ?? "",
-        catalogStatus: catalogResult.status,
-        catalogStage:
-          catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined
-      });
-      if (!bound.ok) return { ok: false, reason: bound.reason, attribution: bound.attribution };
-      arm.push({
-        field: bound.field,
-        sourceName: bound.sourceName,
-        op: pred.op,
-        value: pred.value,
-        values: pred.values
-      });
+    const sourceArms: ResolvedRowPolicyPredicate[][] = [];
+
+    for (let gIdx = 0; gIdx < inputGroups.length; gIdx += 1) {
+      const groupPreds = inputGroups[gIdx]!;
+      const arm: ResolvedRowPolicyPredicate[] = [];
+      for (let predIndex = 0; predIndex < groupPreds.length; predIndex += 1) {
+        if (predIndex % 8 === 0 && predIndex > 0) await yieldToEventLoop();
+        const pred = groupPreds[predIndex]!;
+        const bound = bindRowPolicyField(pred.field, source.sourceName, catalogResult.catalog, {
+          connectionId: source.connectionId,
+          schema: source.schemaDisplay ?? source.schema ?? "",
+          catalogStatus: catalogResult.status,
+          catalogStage:
+            catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined
+        });
+        if (!bound.ok) return { ok: false, reason: bound.reason, attribution: bound.attribution };
+        arm.push({
+          field: bound.field,
+          sourceName: bound.sourceName,
+          op: pred.op,
+          value: pred.value,
+          values: pred.values
+        });
+      }
+      const distinctArm = exactDistinctRowPolicyPredicates(arm);
+      sourceArms.push(distinctArm);
+      allOrArms[gIdx]!.push(...distinctArm);
+      resolved.push(...distinctArm);
     }
-    // Same canonical source / same AND group: fold bindings proven identical
-    // after binding, keyed on the EXACT field string the binder returned —
-    // forced_filters forwards that string verbatim, so only predicates that
-    // forward the identical filter may fold. `fin_ledger.region` and `region`
-    // fold (the binder strips the qualifier and returns the same field);
-    // `region` and `REGION` both bind but forward different strings and both
-    // survive — folding them would silently drop a granted restriction.
-    const distinctArm = exactDistinctRowPolicyPredicates(arm);
-    // A repeated (connection, schema, source) entry keeps its first arm —
-    // both arms are exact-folded from the same inputs, so they are identical.
+
     const scopeKey = rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName);
-    if (!bySource.has(scopeKey)) bySource.set(scopeKey, distinctArm);
-    resolved.push(...distinctArm);
+    if (!bySourceArms.has(scopeKey)) bySourceArms.set(scopeKey, sourceArms);
+    if (sourceArms.length === 1 && !bySource.has(scopeKey)) {
+      bySource.set(scopeKey, sourceArms[0]!);
+    }
   }
 
-  // Multi-source selector: digest over all (source, predicate) pairs; runtime injects per requested source.
+  const digest = parsed.version === 2
+    ? rowGrantArmsDigest(allOrArms)
+    : await rowGrantDigestSliced(resolved);
+
   return {
     ok: true,
     grant: {
       kind: "scoped",
-      digest: await rowGrantDigestSliced(resolved),
+      version: parsed.version,
+      digest,
       predicates: resolved,
-      orArms: [resolved],
-      bySource
+      orArms: allOrArms,
+      ...(parsed.version === 1 ? { bySource } : {}),
+      bySourceArms
     }
   };
 }
 
 /**
- * Merge capability row grants for the same (tool, source).
- * OR semantics: all wins; scoped arms concatenate.
+ * Merge capability row grants for the same (tool, source) or across tools for the same source.
+ * OR semantics: all wins; scoped arms concatenate with exact-arm deduplication so merging
+ * identical grants across tools never inflates branch count (REQ-0273 SC-09 / SC-14).
  */
 export function mergeRowGrants(a: RowGrant, b: RowGrant): RowGrant {
   if (a.kind === "all" || b.kind === "all") return { kind: "all" };
+  const combinedArms = [...a.orArms, ...b.orArms];
+  const seenArms = new Set<string>();
+  const dedupedArms: ResolvedRowPolicyPredicate[][] = [];
+  for (const arm of combinedArms) {
+    const key = JSON.stringify(
+      arm.map((p) => `${normalizeRef(p.sourceName)}\0${exactRowPredicateKey(p)}`).sort()
+    );
+    if (seenArms.has(key)) continue;
+    seenArms.add(key);
+    dedupedArms.push(arm);
+  }
   const digests = [a.digest, b.digest].sort();
+  const isIdenticalDigest = a.digest === b.digest && dedupedArms.length === a.orArms.length;
   return {
     kind: "scoped",
-    digest: createHash("sha256").update(digests.join("|")).digest("hex").slice(0, 16),
-    predicates: [...a.predicates, ...b.predicates],
-    orArms: [...a.orArms, ...b.orArms]
+    version: a.version === 2 || b.version === 2 ? 2 : a.version ?? b.version,
+    digest: isIdenticalDigest
+      ? a.digest
+      : createHash("sha256").update(digests.join("|")).digest("hex").slice(0, 16),
+    predicates: dedupedArms.flat(),
+    orArms: dedupedArms
   };
 }
 
@@ -632,8 +786,24 @@ export function validateProtectedLucyQueryArgs(args: unknown): string | undefine
 }
 
 /**
- * ADR §2.1.1 E1–E5 — local explain diagnostics for protected / unprotected sources.
- * Does not execute queries or forward upstream.
+ * REQ-0273 SC-15 — Redacted forced filter leaf for question-side Explain diagnostics.
+ * Preserves nested `{ or: [{ and: [...] }] }` skeleton for legacy client compatibility
+ * while stripping all policy literal `value` / `values`.
+ */
+export interface RedactedForcedFilterLeaf {
+  field: string;
+  op: RowPolicyOp;
+  valueCount: number;
+  redacted: true;
+}
+
+export interface RedactedForcedFiltersPayload {
+  or: Array<{ and: RedactedForcedFilterLeaf[] }>;
+}
+
+/**
+ * ADR §2.1.1 E1–E5 & REQ-0273 SC-15 — local explain diagnostics for protected / unprotected sources.
+ * Does not execute queries or forward upstream. Never exposes policy literal values.
  */
 export interface ExplainForcedPredicateDiagnostics {
   /** E5 — client-readable semantics */
@@ -644,11 +814,18 @@ export interface ExplainForcedPredicateDiagnostics {
   containsResultRows: false;
   /** E3 — FinalRows ≠ TRUE when any requested source is scoped */
   finalRowsNonTrue: boolean;
-  /** E3 — ForcedPredicateAST summary / digests (null when FinalRows is TRUE) */
+  /** E3 — Redacted ForcedPredicateAST summary / digests (null when FinalRows is TRUE) */
   forcedPredicateAst: null | {
+    redacted: true;
     digests: string[];
-    forcedFilters: ForcedFiltersPayload;
-    sources: Array<{ connectionId: string; sourceName: string; digest: string }>;
+    forcedFilters: RedactedForcedFiltersPayload;
+    sources: Array<{
+      connectionId: string;
+      sourceName: string;
+      digest: string;
+      armCount: number;
+      predicateCount: number;
+    }>;
   };
   /** E4 — execution path for lucy_query (explain itself may still succeed) */
   executionPath: {
@@ -691,16 +868,18 @@ export function buildExplainForcedPredicateDiagnostics(input: {
       if (connectionId && normalizeRef(cap.connectionId) !== connectionId) return false;
       return true;
     });
-    const match = matches[0];
-    if (!match) continue;
+    if (matches.length === 0) continue;
+    const match = matches[0]!;
     const key = `${normalizeRef(match.connectionId)}\0${normalizeRef(match.sourceName)}`;
-    const finalRows = input.finalRowsBySource?.[key] ?? match.rowGrant;
+    // REQ-0273 SC-14: merge across all matched tools for the same canonical source if finalRowsBySource is absent.
+    const mergedFromCaps = matches.slice(1).reduce<RowGrant>((acc, cap) => mergeRowGrants(acc, cap.rowGrant), matches[0]!.rowGrant);
+    const finalRows = input.finalRowsBySource?.[key] ?? mergedFromCaps;
     if (finalRows.kind === "scoped") {
       if (
         !protectedSources.some(
           (item) =>
-            item.sourceName === normalizeRef(match.sourceName) &&
-            item.connectionId === normalizeRef(match.connectionId)
+            normalizeRef(item.sourceName) === normalizeRef(match.sourceName) &&
+            normalizeRef(item.connectionId) === normalizeRef(match.connectionId)
         )
       ) {
         protectedSources.push({
@@ -716,19 +895,44 @@ export function buildExplainForcedPredicateDiagnostics(input: {
   const finalRowsNonTrue = protectedSources.length > 0;
   let forcedPredicateAst: ExplainForcedPredicateDiagnostics["forcedPredicateAst"] = null;
   if (finalRowsNonTrue) {
-    const or: ForcedFiltersPayload["or"] = [];
+    const or: RedactedForcedFiltersPayload["or"] = [];
+    const sourcesSummary: Array<{
+      connectionId: string;
+      sourceName: string;
+      digest: string;
+      armCount: number;
+      predicateCount: number;
+    }> = [];
     for (const item of protectedSources) {
       const payload = buildForcedFiltersPayload(item.grant, item.sourceName);
-      if (payload) or.push(...payload.or);
-    }
-    forcedPredicateAst = {
-      digests: protectedSources.map((item) => item.digest),
-      forcedFilters: { or },
-      sources: protectedSources.map((item) => ({
+      const armCount = payload?.or.length ?? 0;
+      let predicateCount = 0;
+      if (payload) {
+        for (const arm of payload.or) {
+          predicateCount += arm.and.length;
+          or.push({
+            and: arm.and.map((leaf) => ({
+              field: leaf.field,
+              op: leaf.op,
+              valueCount: leaf.op === "eq" ? 1 : (leaf.values?.length ?? 0),
+              redacted: true as const
+            }))
+          });
+        }
+      }
+      sourcesSummary.push({
         connectionId: item.connectionId,
         sourceName: item.sourceName,
-        digest: item.digest
-      }))
+        digest: item.digest,
+        armCount,
+        predicateCount
+      });
+    }
+    forcedPredicateAst = {
+      redacted: true,
+      digests: protectedSources.map((item) => item.digest),
+      forcedFilters: { or },
+      sources: sourcesSummary
     };
   }
 
@@ -781,6 +985,12 @@ export function compileForcedFiltersToUpstreamFilterExprs(
           throw new Error(`forced_filters in missing values for ${field}`);
         }
         andParts.push(`${field} IN (${leaf.values.map((v) => sqlLiteral(v)).join(", ")})`);
+      } else if (leaf.op === "not_in") {
+        if (!leaf.values?.length) {
+          throw new Error(`forced_filters not_in missing values for ${field}`);
+        }
+        // REQ-0273: emit `NOT (field IN (...))` so both MySQL and Hive AST checks preserve parentheses.
+        andParts.push(`NOT (${field} IN (${leaf.values.map((v) => sqlLiteral(v)).join(", ")}))`);
       } else {
         throw new Error(`forced_filters op forbidden: ${String((leaf as { op?: unknown }).op)}`);
       }
@@ -869,15 +1079,49 @@ export function isScopeIntersectionEmpty(
 
   // Empty if every OR arm conflicts with at least one user constraint.
   return forcedFilters.or.every((arm) => {
+    const byField = new Map<string, { positive: Set<string> | null; excluded: Set<string> }>();
     for (const leaf of arm.and ?? []) {
       const field = typeof leaf.field === "string" ? leaf.field.trim() : "";
       if (!field) continue;
+      const entry = byField.get(field) ?? { positive: null, excluded: new Set<string>() };
+      if (leaf.op === "not_in") {
+        const raw = Array.isArray(leaf.values) ? leaf.values : [];
+        for (const v of raw) entry.excluded.add(normalizeConstraintValue(v));
+      } else {
+        const armValues = valuesFromLeaf(leaf);
+        if (armValues) {
+          if (entry.positive === null) {
+            entry.positive = armValues;
+          } else {
+            const next = new Set<string>();
+            for (const v of entry.positive) {
+              if (armValues.has(v)) next.add(v);
+            }
+            entry.positive = next;
+          }
+        }
+      }
+      byField.set(field, entry);
+    }
+
+    for (const [field, entry] of byField.entries()) {
       const userValues = userConstraints.get(field);
       if (!userValues) continue;
       if (userValues.size === 0) return true;
-      const armValues = valuesFromLeaf(leaf);
-      if (!armValues) continue;
-      if (!setsIntersect(userValues, armValues)) return true;
+      // Intersect user positive set with arm positive set (if present), then subtract arm excluded set.
+      let effective: Set<string>;
+      if (entry.positive !== null) {
+        effective = new Set<string>();
+        for (const v of userValues) {
+          if (entry.positive.has(v)) effective.add(v);
+        }
+      } else {
+        effective = new Set(userValues);
+      }
+      for (const ex of entry.excluded) {
+        effective.delete(ex);
+      }
+      if (effective.size === 0) return true;
     }
     return false;
   });

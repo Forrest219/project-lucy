@@ -13,7 +13,11 @@ import {
 } from "../lib/rowPolicyTemplateBatch";
 import type { SourceDetail } from "../lib/types";
 import type { RowPolicyPredicateDraft, TableGrant } from "../lib/rolePermissionDraft";
-import { permissionTableKey } from "../lib/rolePermissionDraft";
+import {
+  canSwitchV2ToSimpleForm,
+  formatRowPolicyV2ToSqlClient,
+  permissionTableKey
+} from "../lib/rolePermissionDraft";
 import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
@@ -59,7 +63,12 @@ function tableIdentityOf(table: TableGrant): TableIdentity {
 }
 
 function tableHasRowPolicy(table: TableGrant): boolean {
-  return Boolean(table.rowPolicyTemplate) || (table.predicates?.length ?? 0) > 0;
+  return (
+    Boolean(table.rowPolicyTemplate) ||
+    (table.predicates?.length ?? 0) > 0 ||
+    Boolean(table.sqlCondition?.trim()) ||
+    (table.rowPolicyV2?.any_of?.length ?? 0) > 0
+  );
 }
 
 function templateOptionsFor(
@@ -168,6 +177,8 @@ export function RoleRowPolicyPanel({
   const drawerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const activeTable = tables.find((table) => permissionTableKey(table) === activeKey) ?? null;
   const [drawerPredicates, setDrawerPredicates] = useState<RowPolicyPredicateDraft[]>([]);
+  const [drawerMode, setDrawerMode] = useState<"simple" | "sql">("simple");
+  const [drawerSql, setDrawerSql] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const normalizedPanelSearch = panelSearch.trim().toLowerCase();
@@ -304,9 +315,20 @@ export function RoleRowPolicyPanel({
   }
 
   useEffect(() => {
-    setDrawerPredicates(activeTable?.predicates?.map((predicate) => ({ ...predicate, value: Array.isArray(predicate.value) ? [...predicate.value] : predicate.value })) ?? []);
+    setDrawerPredicates(
+      activeTable?.predicates?.map((predicate) => ({
+        ...predicate,
+        value: Array.isArray(predicate.value) ? [...predicate.value] : predicate.value
+      })) ?? []
+    );
+    const hasSqlOrV2 = Boolean(activeTable?.sqlCondition?.trim()) || (activeTable?.rowPolicyV2?.any_of?.length ?? 0) > 0;
+    setDrawerMode(hasSqlOrV2 ? "sql" : "simple");
+    setDrawerSql(
+      activeTable?.sqlCondition ??
+      (activeTable?.rowPolicyV2 ? formatRowPolicyV2ToSqlClient(activeTable.rowPolicyV2) : "")
+    );
     setError(null);
-  }, [activeKey, activeTable?.predicates]);
+  }, [activeKey, activeTable?.predicates, activeTable?.sqlCondition, activeTable?.rowPolicyV2]);
 
   const sourceUrl = activeTable
     ? `/api/sources/${encodeURIComponent(activeTable.connection)}/${encodeURIComponent(activeTable.schema)}/${encodeURIComponent(activeTable.name)}`
@@ -323,8 +345,44 @@ export function RoleRowPolicyPanel({
     setError(null);
   }
 
+  const simpleSwitchCheck = useMemo(() => {
+    if (activeTable?.sqlCondition?.trim()) {
+      return { allowed: false as const, reason: "已填写 SQL 条件草稿；请先保存或显式清除后再切回简单表单" };
+    }
+    return canSwitchV2ToSimpleForm(activeTable?.rowPolicyV2);
+  }, [activeTable?.rowPolicyV2, activeTable?.sqlCondition]);
+
+  function clearInlinePolicy() {
+    if (!activeTable) return;
+    onChange(
+      tables.map((table) =>
+        permissionTableKey(table) === activeKey
+          ? { ...table, predicates: undefined, rowPolicyV2: undefined, sqlCondition: undefined }
+          : table
+      )
+    );
+    setActiveKey(null);
+  }
+
   function apply() {
     if (!activeTable || sourceQuery.isError || !sourceQuery.data) return;
+    if (drawerMode === "sql") {
+      const trimmed = drawerSql.trim();
+      if (!trimmed) {
+        // REQ-0273 E11: blank SQL input must fail instead of silently downgrading to all rows.
+        setError("SQL 条件不能为空；如需恢复全部行，请点击下方「清除内联条件（恢复全部行）」。");
+        return;
+      }
+      onChange(
+        tables.map((table) =>
+          permissionTableKey(table) === activeKey
+            ? { ...table, predicates: undefined, rowPolicyV2: undefined, sqlCondition: trimmed }
+            : table
+        )
+      );
+      setActiveKey(null);
+      return;
+    }
     // REQ-0172 CR-02 — 未编辑的谓词成员回写原对象（类型/空白/in 顺序不丢失）；
     // 仅用户真实编辑（字段/运算符/取值任一变化）的成员走文本输入规范化，
     // 输入体验与既有行为完全一致。
@@ -353,7 +411,12 @@ export function RoleRowPolicyPanel({
       }
     }
     onChange(tables.map((table) => permissionTableKey(table) === activeKey
-      ? { ...table, predicates: normalized.length > 0 ? normalized : undefined }
+      ? {
+          ...table,
+          predicates: normalized.length > 0 ? normalized : undefined,
+          rowPolicyV2: undefined,
+          sqlCondition: undefined
+        }
       : table));
     setActiveKey(null);
   }
@@ -564,59 +627,143 @@ export function RoleRowPolicyPanel({
                       ，下面直接写的条件与模板条件取交集。
                     </p>
                   ) : null}
-                  {drawerPredicates.length === 0 ? (
-                    <p className="text-sm text-fg-muted">
-                      {activeTable?.rowPolicyTemplate
-                        ? "当前没有直接写的条件；这张表的行限制来自引用的模板。"
-                        : "当前为全部行。添加条件后保存为限定行。"}
+
+                  <div
+                    className="pl-segmented-control pl-segmented-control--cols-2"
+                    role="group"
+                    aria-label="编辑方式"
+                    data-testid="row-policy-editor-mode"
+                  >
+                    <button
+                      type="button"
+                      className={`pl-segmented-control-item${drawerMode === "simple" ? " pl-segmented-control-item--active" : ""}`}
+                      aria-pressed={drawerMode === "simple"}
+                      aria-disabled={drawerMode === "sql" && !simpleSwitchCheck.allowed ? "true" : undefined}
+                      aria-describedby={drawerMode === "sql" && !simpleSwitchCheck.allowed ? "row-policy-simple-switch-hint" : undefined}
+                      data-testid="row-policy-mode-simple"
+                      onClick={() => {
+                        if (drawerMode === "sql" && !simpleSwitchCheck.allowed) return;
+                        if (drawerMode === "sql" && simpleSwitchCheck.allowed && simpleSwitchCheck.predicates.length > 0) {
+                          setDrawerPredicates(simpleSwitchCheck.predicates);
+                        }
+                        setDrawerMode("simple");
+                        setError(null);
+                      }}
+                    >
+                      简单表单
+                    </button>
+                    <button
+                      type="button"
+                      className={`pl-segmented-control-item${drawerMode === "sql" ? " pl-segmented-control-item--active" : ""}`}
+                      aria-pressed={drawerMode === "sql"}
+                      data-testid="row-policy-mode-sql"
+                      onClick={() => {
+                        setDrawerMode("sql");
+                        setError(null);
+                      }}
+                    >
+                      SQL 条件
+                    </button>
+                  </div>
+
+                  {drawerMode === "sql" && !simpleSwitchCheck.allowed ? (
+                    <p id="row-policy-simple-switch-hint" className="text-xs text-fg-muted" data-testid="row-policy-simple-switch-hint">
+                      {simpleSwitchCheck.reason}
                     </p>
                   ) : null}
-                  {drawerPredicates.map((predicate, index) => (
-                    <div key={index} className="grid gap-2 rounded-md border border-border-default p-3">
+
+                  {drawerMode === "sql" ? (
+                    <div className="grid gap-2" data-testid="row-policy-sql-editor">
                       <label className="grid gap-1 text-sm">
-                        <span>字段</span>
-                        <select
-                          aria-label={`${activeTable?.name ?? "表"} 条件 ${index + 1} 字段`}
-                          className="pl-input notranslate"
+                        <span>SQL 条件（仅填写布尔条件，无需写 WHERE）</span>
+                        <textarea
+                          aria-label={`${activeTable?.name ?? "表"} SQL 条件`}
+                          className="pl-input notranslate min-h-[112px] font-mono text-xs"
                           translate="no"
-                          value={predicate.field}
-                          onChange={(event) => updatePredicate(index, { field: event.target.value })}
-                        >
-                          <option value="">请选择物理字段</option>
-                          {!columns.includes(predicate.field) && predicate.field ? <option value={predicate.field}>{predicate.field}（待修复）</option> : null}
-                          {columns.map((column) => <option key={column} value={column}>{column}</option>)}
-                        </select>
-                      </label>
-                      <label className="grid gap-1 text-sm">
-                        <span>条件</span>
-                        <select
-                          aria-label={`${activeTable?.name ?? "表"} 条件 ${index + 1} 运算符`}
-                          className="pl-input"
-                          value={predicate.op}
-                          onChange={(event) => updatePredicate(index, { op: event.target.value as "eq" | "in", value: event.target.value === "in" ? [] : "" })}
-                        >
-                          <option value="eq">等于</option>
-                          <option value="in">属于</option>
-                        </select>
-                      </label>
-                      <label className="grid gap-1 text-sm">
-                        <span>{predicate.op === "in" ? "取值（逗号分隔）" : "取值"}</span>
-                        <input
-                          aria-label={`${activeTable?.name ?? "表"} 条件 ${index + 1} 取值`}
-                          className="pl-input"
-                          value={Array.isArray(predicate.value) ? predicate.value.join(", ") : String(predicate.value)}
-                          onChange={(event) => updatePredicate(index, { value: predicate.op === "in" ? event.target.value.split(",") : event.target.value })}
+                          value={drawerSql}
+                          onChange={(event) => {
+                            setDrawerSql(event.target.value);
+                            setError(null);
+                          }}
+                          placeholder="例如：channel_name NOT IN ('GDT', 'OCEAN') OR account_id = 'xxxxx'"
+                          data-testid="row-policy-sql-textarea"
                         />
                       </label>
+                      <p className="text-xs text-fg-muted">
+                        支持当前表行级字段、<span className="notranslate" translate="no">=</span>、<span className="notranslate" translate="no">IN</span>、<span className="notranslate" translate="no">NOT IN</span>、<span className="notranslate" translate="no">AND</span>、<span className="notranslate" translate="no">OR</span> 与括号（仅组间 OR、组内 AND）。新渠道默认可见，NULL 需满足例外分支才可见。
+                      </p>
+                      {columns.length > 0 ? (
+                        <p className="text-xs text-fg-muted">
+                          可用物理字段：
+                          <span className="notranslate" translate="no">{columns.slice(0, 12).join(", ")}{columns.length > 12 ? "…" : ""}</span>
+                        </p>
+                      ) : null}
                       <button
                         type="button"
                         className="pl-btn pl-btn--ghost justify-self-start text-xs text-danger"
-                        aria-label={`删除 ${activeTable?.name ?? "表"} 条件 ${index + 1}`}
-                        onClick={() => setDrawerPredicates((current) => current.filter((_, currentIndex) => currentIndex !== index))}
-                      >删除条件</button>
+                        onClick={clearInlinePolicy}
+                        data-testid="row-policy-clear-inline"
+                      >
+                        清除内联条件（恢复全部行）
+                      </button>
                     </div>
-                  ))}
-                  <button type="button" className="pl-btn pl-btn--secondary justify-self-start text-sm" onClick={() => setDrawerPredicates((current) => [...current, { field: "", op: "eq", value: "" }])}>添加条件</button>
+                  ) : (
+                    <>
+                      {drawerPredicates.length === 0 ? (
+                        <p className="text-sm text-fg-muted">
+                          {activeTable?.rowPolicyTemplate
+                            ? "当前没有直接写的条件；这张表的行限制来自引用的模板。"
+                            : "当前为全部行。添加条件后保存为限定行。"}
+                        </p>
+                      ) : null}
+                      {drawerPredicates.map((predicate, index) => (
+                        <div key={index} className="grid gap-2 rounded-md border border-border-default p-3">
+                          <label className="grid gap-1 text-sm">
+                            <span>字段</span>
+                            <select
+                              aria-label={`${activeTable?.name ?? "表"} 条件 ${index + 1} 字段`}
+                              className="pl-input notranslate"
+                              translate="no"
+                              value={predicate.field}
+                              onChange={(event) => updatePredicate(index, { field: event.target.value })}
+                            >
+                              <option value="">请选择物理字段</option>
+                              {!columns.includes(predicate.field) && predicate.field ? <option value={predicate.field}>{predicate.field}（待修复）</option> : null}
+                              {columns.map((column) => <option key={column} value={column}>{column}</option>)}
+                            </select>
+                          </label>
+                          <label className="grid gap-1 text-sm">
+                            <span>条件</span>
+                            <select
+                              aria-label={`${activeTable?.name ?? "表"} 条件 ${index + 1} 运算符`}
+                              className="pl-input"
+                              value={predicate.op}
+                              onChange={(event) => updatePredicate(index, { op: event.target.value as "eq" | "in", value: event.target.value === "in" ? [] : "" })}
+                            >
+                              <option value="eq">等于</option>
+                              <option value="in">属于</option>
+                            </select>
+                          </label>
+                          <label className="grid gap-1 text-sm">
+                            <span>{predicate.op === "in" ? "取值（逗号分隔）" : "取值"}</span>
+                            <input
+                              aria-label={`${activeTable?.name ?? "表"} 条件 ${index + 1} 取值`}
+                              className="pl-input"
+                              value={Array.isArray(predicate.value) ? predicate.value.join(", ") : String(predicate.value)}
+                              onChange={(event) => updatePredicate(index, { value: predicate.op === "in" ? event.target.value.split(",") : event.target.value })}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="pl-btn pl-btn--ghost justify-self-start text-xs text-danger"
+                            aria-label={`删除 ${activeTable?.name ?? "表"} 条件 ${index + 1}`}
+                            onClick={() => setDrawerPredicates((current) => current.filter((_, currentIndex) => currentIndex !== index))}
+                          >删除条件</button>
+                        </div>
+                      ))}
+                      <button type="button" className="pl-btn pl-btn--secondary justify-self-start text-sm" onClick={() => setDrawerPredicates((current) => [...current, { field: "", op: "eq", value: "" }])}>添加条件</button>
+                    </>
+                  )}
                   {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
                 </div>
               ) : null}

@@ -66,14 +66,14 @@ import { RowPolicyAuthoringModeBadge } from "../../components/admin/RowPolicyTem
 type RowGrantView = {
   kind: "all" | "scoped";
   digest?: string;
-  orArms?: Array<Array<{ field: string; op: "eq" | "in"; value?: string | number | boolean; values?: Array<string | number | boolean> }>>;
+  orArms?: Array<Array<{ field: string; op: "eq" | "in" | "not_in"; value?: string | number | boolean; values?: Array<string | number | boolean> }>>;
 };
 
 type RoleBranchView = {
   roleId: string;
   rowAccess: "all" | "scoped" | null;
   templateRefs: string[];
-  inlinePredicates: Array<{ field: string; op: "eq" | "in"; value?: string | number | boolean; values?: Array<string | number | boolean> }>;
+  inlinePredicates: Array<{ field: string; op: "eq" | "in" | "not_in"; value?: string | number | boolean; values?: Array<string | number | boolean> }>;
   rowGrant: RowGrantView | null;
   error?: string;
 };
@@ -81,7 +81,7 @@ type RoleBranchView = {
 type AgentBranchView = {
   agentId: string;
   enabled: boolean;
-  constraints: Array<{ field: string; op: "eq" | "in"; value?: string | number | boolean; values?: Array<string | number | boolean> }>;
+  constraints: Array<{ field: string; op: "eq" | "in" | "not_in"; value?: string | number | boolean; values?: Array<string | number | boolean> }>;
   finalRows: RowGrantView | null;
   error?: string;
 };

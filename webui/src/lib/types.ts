@@ -1253,16 +1253,24 @@ export type RoleUserReference = {
   tokenCount: number;
 };
 
-/** Spec 99 — Role Admin / access.yaml selector row_policy predicate. */
+/** Spec 99 + REQ-0273 — Role Admin / access.yaml selector row_policy predicate. */
 export type RoleRowPolicyPredicate = {
   field: string;
-  op: "eq" | "in";
+  op: "eq" | "in" | "not_in";
   value?: string | number | boolean;
   values?: Array<string | number | boolean>;
 };
 
+export type RoleRowPolicyV2Group = {
+  all_of: RoleRowPolicyPredicate[];
+};
+
 export type RoleRowPolicy = {
-  predicates: RoleRowPolicyPredicate[];
+  template?: string;
+  predicates?: RoleRowPolicyPredicate[];
+  version?: 2;
+  any_of?: RoleRowPolicyV2Group[];
+  sql_condition?: string;
 };
 
 export type RoleSelector =

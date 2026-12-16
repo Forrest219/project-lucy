@@ -773,13 +773,24 @@ describe("AC-SEC-ROW / BYPASS", () => {
     expect(diagnostics.upstreamForwarded).toBe(false);
     expect(diagnostics.containsResultRows).toBe(false);
     expect(diagnostics.finalRowsNonTrue).toBe(true);
+    expect(diagnostics.forcedPredicateAst?.redacted).toBe(true);
     expect(diagnostics.forcedPredicateAst?.digests.length).toBeGreaterThan(0);
-    expect(diagnostics.forcedPredicateAst?.forcedFilters).toEqual(
-      buildForcedFiltersPayload(
-        resolved.permissions.capabilities.find((c) => c.rowGrant.kind === "scoped")!.rowGrant,
-        "fin_ledger"
-      )
+    // REQ-0273 SC-15: Explain redacts literal values while keeping nested skeleton for legacy clients.
+    const rawForced = buildForcedFiltersPayload(
+      resolved.permissions.capabilities.find((c) => c.rowGrant.kind === "scoped")!.rowGrant,
+      "fin_ledger"
     );
+    expect(diagnostics.forcedPredicateAst?.forcedFilters).toEqual({
+      or: (rawForced?.or ?? []).map((arm) => ({
+        and: arm.and.map((leaf) => ({
+          field: leaf.field,
+          op: leaf.op,
+          valueCount: leaf.op === "eq" ? 1 : (leaf.values?.length ?? 0),
+          redacted: true
+        }))
+      }))
+    });
+    expect(JSON.stringify(diagnostics.forcedPredicateAst)).not.toContain("East");
     expect(diagnostics.executionPath.wouldDeny).toBe(false);
     expect(diagnostics.executionPath.denyReason).toBeUndefined();
   });

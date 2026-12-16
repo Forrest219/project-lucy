@@ -45,6 +45,7 @@ import {
   compileScopedRowGrant,
   formatRowPolicyAttribution,
   mergeRowGrants,
+  rowGrantArmsDigest,
   rowGrantDigest,
   rowGrantSourceScopeKey,
   validateProtectedLucyQueryArgs,
@@ -1615,6 +1616,26 @@ export function scopedGrantForSource(
   multiSourceGrant: Extract<RowGrant, { kind: "scoped" }>,
   source: { connectionId: string; schema: string; sourceName: string }
 ): RowGrant {
+  const bySourceArms = multiSourceGrant.bySourceArms;
+  if (bySourceArms) {
+    const arms = bySourceArms.get(rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName));
+    if (arms && arms.length > 0) {
+      const flat = arms.flat();
+      return {
+        kind: "scoped",
+        version: multiSourceGrant.version,
+        digest: rowGrantArmsDigest(arms),
+        predicates: flat,
+        orArms: arms
+      };
+    }
+    return {
+      kind: "scoped",
+      digest: rowGrantDigest([]),
+      predicates: [],
+      orArms: []
+    };
+  }
   const bySource = multiSourceGrant.bySource;
   if (bySource) {
     const arm = bySource.get(rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName));

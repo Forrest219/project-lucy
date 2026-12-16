@@ -3,7 +3,7 @@
 | 项目 | 登记 |
 |---|---|
 | 来源 | 2026-12-15 委托人提出渠道排除与账号例外场景 |
-| 阶段 | S2｜终稿已确权（2026-12-16 Codex 独立终审 PASS_TO_S2），待开发授权，未执行 UAT |
+| 阶段 | S3｜授权开发中（2026-12-16 终稿确权 PASS_TO_S2 并获开发授权），未执行 UAT |
 | 目标版本 | [v0.44.0 范围与主干集成计划](../../releases/v0.44.0-scope.md)，2026-12-15 委托人指定 |
 | 配对文档 | [Spec](../../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [Plan](../../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../../qa/uat/suites/row-policy-sql-conditions/suite.md) |
 | 优先级 | P1（建议） |

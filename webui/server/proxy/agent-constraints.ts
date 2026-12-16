@@ -76,8 +76,11 @@ function intersectDomains(a: Set<string>, b: Set<string>): Set<string> {
 }
 
 /**
- * Spec 100 §5.4 — same-field literal unsatisfiability on an AND group.
+ * Spec 100 §5.4 + REQ-0273 §4 — same-field literal unsatisfiability on an AND group.
  * Values compared with typed strict equality (no case fold).
+ * Positive constraints (`eq`/`in`) intersect first; `not_in` exclusions are unioned
+ * and subtracted from the positive domain. An exclusion-only group is never pruned
+ * as unsatisfiable.
  */
 export function isAndGroupUnsatisfiable(predicates: ResolvedRowPolicyPredicate[]): boolean {
   const byField = new Map<string, ResolvedRowPolicyPredicate[]>();
@@ -89,8 +92,18 @@ export function isAndGroupUnsatisfiable(predicates: ResolvedRowPolicyPredicate[]
   }
 
   for (const group of byField.values()) {
-    let domain: Set<string> | null = null;
+    let positiveDomain: Set<string> | null = null;
+    const excludedDomain = new Set<string>();
     for (const pred of group) {
+      if (pred.op === "not_in") {
+        const values = pred.values ?? [];
+        if (values.length === 0) return true;
+        for (const value of values) {
+          if (!isScalar(value)) return true;
+          excludedDomain.add(scalarEncode(value));
+        }
+        continue;
+      }
       let next: Set<string>;
       if (pred.op === "eq") {
         if (pred.value === undefined || !isScalar(pred.value)) return true;
@@ -101,12 +114,16 @@ export function isAndGroupUnsatisfiable(predicates: ResolvedRowPolicyPredicate[]
         next = new Set(values.map(scalarEncode));
         if (next.size === 0) return true;
       }
-      if (domain === null) {
-        domain = next;
+      if (positiveDomain === null) {
+        positiveDomain = next;
       } else {
-        domain = intersectDomains(domain, next);
+        positiveDomain = intersectDomains(positiveDomain, next);
       }
-      if (domain.size === 0) return true;
+      if (positiveDomain.size === 0) return true;
+    }
+    if (positiveDomain !== null && excludedDomain.size > 0) {
+      const remaining = [...positiveDomain].filter((item) => !excludedDomain.has(item));
+      if (remaining.length === 0) return true;
     }
   }
   return false;
@@ -142,7 +159,7 @@ export function parseAgentConstraintsShape(
     if (!Array.isArray(binding.names) || binding.names.length === 0 || binding.names.some((n) => typeof n !== "string" || !n.trim())) {
       return { ok: false, reason: "constraints_invalid_shape" };
     }
-    const parsed = parseRowPolicyShape({ predicates: binding.predicates });
+    const parsed = parseRowPolicyShape({ predicates: binding.predicates }, { allowV2: false });
     if (!parsed.ok) {
       // Map row_policy shape failures to constraints_invalid_shape except field/op codes tests expect.
       if (parsed.reason.startsWith("row_policy_op_forbidden") || parsed.reason.startsWith("row_policy_field_unresolved")) {
