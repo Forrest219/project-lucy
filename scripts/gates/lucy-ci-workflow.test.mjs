@@ -14,6 +14,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { REPO_ROOT } from "../e2e/lib/common.mjs";
+import { mipDecision } from "./mip-pr-risk.mjs";
 
 const readWorkflow = (name) => {
   const text = readFileSync(path.join(REPO_ROOT, ".github/workflows", name), "utf8");
@@ -431,5 +432,56 @@ describe("type check job (lucy-ci.yml webui-typecheck)", () => {
     assert.deepEqual(workflowFlags, scriptFlags, "the workflow command and the npm script drifted apart");
     assert.match(workflowCommand, /-p webui\/tsconfig\.json/);
     assert.match(script, /-p tsconfig\.json/);
+  });
+});
+
+describe("MIP PR risk selection", () => {
+  const base = "a".repeat(40);
+  const pr = { pull_request: { base: { sha: base } } };
+
+  it("keeps ci-required strict and conditions all expensive steps, including teardown", () => {
+    const job = daily.workflow.jobs["mcp-inquiry-performance-pr"];
+    assert.equal(job.if, undefined);
+    const risk = job.steps.findIndex((step) => step.id === "risk");
+    assert.ok(risk > 0);
+    assert.equal(job.steps[risk].run, "node scripts/gates/mip-pr-risk.mjs");
+    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"],
+      "${{ github.event_name == 'push' && '0' || '2' }}");
+    const selected = job.steps.slice(risk + 1);
+    assert.equal(selected.length, 4);
+    assert.match(selected[1].run, /seed --trigger pr --lite/);
+    for (const [index, step] of selected.entries()) {
+      assert.equal(step.if, (index >= 2 ? "always() && " : "") + "steps.risk.outputs.required == 'true'");
+    }
+    assert.match(jobRuns(release.workflow.jobs["mcp-inquiry-performance-release"]), /--trigger release/);
+    assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
+  });
+
+  it("selects shared paths in mixed diffs and ignores local fixes, docs and tests", () => {
+    const changes = ["docs/specs/sample.md", "webui/server/proxy/plain-mysql-detail-compile.ts",
+      "webui/server/proxy/catalog-cache.test.ts", "webui/server/proxy/mcp-proxy.ts"];
+    const diff = (other, patch) => (sha, options, paths) => {
+      assert.equal(sha, base);
+      if (paths) return patch;
+      assert.ok(options.includes("--no-renames"));
+      return [...changes, other].join("\0");
+    };
+    assert.equal(mipDecision("pull_request", pr, diff("", "+  case 'is_null':"))[0], false);
+    for (const file of ["proxy/acl.ts", "proxy/catalog-cache.ts", "proxy/admission.ts",
+      "runtime/mcp-execution-capacity.ts", "runtime/shared-priority-scheduler.ts", "ktx-runtime.ts"]) {
+      assert.equal(mipDecision("push", { before: base }, diff("webui/server/" + file, ""))[0], true, file);
+    }
+    for (const patch of ["+await dispatch(request)", "-  await checkAuthorization()", "+Promise.all(work)"]) {
+      assert.equal(mipDecision("pull_request", pr, diff("", patch))[0], true);
+    }
+  });
+
+  it("supports escalation and does not downgrade a missing or unreadable comparison", () => {
+    assert.equal(mipDecision("schedule", {})[0], false);
+    assert.equal(mipDecision("workflow_dispatch", { inputs: { mip_required: "true" } })[0], true);
+    assert.equal(mipDecision("workflow_dispatch", { inputs: { mip_required: "false" } })[0], false);
+    assert.equal(mipDecision("pull_request", { pull_request: { base: { sha: base }, labels: [{ name: "mip-required" }] } })[0], true);
+    assert.equal(mipDecision("push", { before: "0".repeat(40) })[0], true);
+    assert.throws(() => mipDecision("pull_request", pr, () => { throw new Error("no diff"); }), /no diff/);
   });
 });

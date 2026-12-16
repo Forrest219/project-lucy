@@ -159,3 +159,21 @@ test("MCP linked means a labeled Markdown link to a real MIP document", (t) => {
   assert.deepEqual(evaluate(t, { files: { ...files, [SUITE]: link }, entry }).errors, ["mip-linked-requires-reference"]);
   assert.deepEqual(evaluate(t, { files: { ...files, [SUITE]: link, [MIP]: "# MIP" }, entry }).errors, []);
 });
+
+test("local MCP acceptance needs measured control and candidate in a real run, without a MIP report", (t) => {
+  const entry = { faces: ["mcp"], mip: { status: "local", reason: "单源参数修复" } };
+  const timing = "| MCP 计时 | 合法请求 | 0.48 s | 421–510 ms |";
+  const check = (report, overrides = {}) => evaluate(t, {
+    entry, files: { [REPORT]: report, [SUITE]: timing }, ...overrides,
+  }).errors;
+  assert.deepEqual(check(timing), []);
+  assert.deepEqual(check(timing, { text: row({ verdict: "**PASS WITH GAP**" }) }), []);
+  assert.deepEqual(check(timing, { entry: { ...entry, mip: { status: "local" } } }), ["mip-local-requires-reason"]);
+  for (const report of ["", "<!--" + timing + "-->", "~~~\n" + timing + "\n~~~",
+    timing.replace("0.48 s", "—"), timing.replace("421–510 ms", "NOT RUN"), timing.replace("合法请求", "")]) {
+    assert.deepEqual(check(report), ["mip-local-requires-timing"]);
+  }
+  assert.deepEqual(check(timing, { entry: { ...entry, mip: { status: "linked" } } }), ["mip-linked-requires-reference"]);
+  assert.deepEqual(check(timing, { entry: { ...entry, faces: ["mcp", "webui"] } }), ["webui-pass-requires-browser-evidence"]);
+  assert.deepEqual(check("", { text: row({ verdict: "**BLOCKED**" }) }), []);
+});

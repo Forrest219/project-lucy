@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0254` |
 | 类型 | 需求 |
 | 优先级 | P1（`v0.42.0` 升级目标：用户接入；同列车非核心跟踪） |
-| 阶段 | S4.1 |
+| 阶段 | S5 |
 | 目标版本 | `v0.42.0` |
 | 授权边界 | 委托人 2026-12-12 在套件起草后明确授权落地开发并进行 CR；开发授权已获得。本轮后续已获隔离 Docker 与 Claude Code 验证授权；仅专属测试身份和合成数据，不公开发布；实测结果由测试台登记 |
 
@@ -40,6 +40,10 @@
 
 委托人已追加授权Docker验证并使用Claude Code。隔离A/B及真实Claude Code／Codex主路径已有证据；0.1.0安全失败、0.1.1修订复测、完整矩阵及MIP缺口见[本轮报告](../../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-claude-docker/report.md)。该历史跑次FAIL（其余必做臂BLOCKED），不构成公开发行或功能收口。
 
-## 当前修复复验
+## 2026-12-13 功能收口
 
-现值S4.1；已执行授权修复，Claude Code协助开发、测试与CR；106项工程测试通过，最终0.2.6两宿主主路径复验通过。完整UAT为BLOCKED，完整矩阵、审计关联与正式MIP仍待补齐，未推进S5；[修复报告](../../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md)。
+[收口记录](../../reviews/2026-12-13-req0254-s5-closure-record.md)与[跑次](../../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-13-s5-rebuild/report.md)已登记 PASS WITH GAP。MIP 按委托人不强制，原宿主矩阵等缺口保留。
+
+## 2026-12-12 修复复验（历史）
+
+当时为 S4.1；已执行授权修复，Claude Code协助开发、测试与CR；106项工程测试通过，最终0.2.6两宿主主路径复验通过。完整UAT为BLOCKED，完整矩阵、审计关联与正式MIP仍待补齐，未推进S5；[修复报告](../../qa/uat/suites/lucy-connect-skill-onboarding/runs/2026-12-12-remediation/report.md)。

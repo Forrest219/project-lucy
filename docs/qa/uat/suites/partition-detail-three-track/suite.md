@@ -8,7 +8,7 @@
 | 判定 | **PASS WITH GAP**；Q08／Q13／FE-09 保留重复与 NULL，API-15 35 列保留字明细可执行，API-20 16 列明细与取全首页取得；4 来源（admin_vip／tblu 历史 DDL、finance／marketingapi unknown）、四视图发布、完整取全与真实作者消费为 gap；见[当前 S5 跑次](runs/2026-12-13-s5-rebuild/report.md) |
 | 验收面 | Docker lean，纯MCP／正式管理API；作者宿主生成与目标身份消费分列；不主张现有WebUI页面已验 |
 | 夹具 | [fixtures](fixtures.md)，复用named volume，未知物理类型/资格不伪造 |
-| 性能 | mip linked：后续绑定[UAT-MIP](../mcp-inquiry-performance/suite.md)相应候选对比；当前未执行，不代填历史跑次 |
+| 性能 | `mip exempt`。2026-12-13 委托人确认本次产品路由与作者兼容复验不强制 MIP，不主张性能通过。完整 [UAT-MIP](../mcp-inquiry-performance/suite.md) 归版本候选。 |
 
 ## 执行顺序
 
