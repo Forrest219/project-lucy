@@ -57,6 +57,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-ROW-POLICY-SQL-CONDITIONS` | REQ-0273 | [suites/row-policy-sql-conditions](suites/row-policy-sql-conditions/suite.md) · [用例](suites/row-policy-sql-conditions/cases.md) · [夹具](suites/row-policy-sql-conditions/fixtures.md) | Docker lean＋真实前台＋API＋纯 MCP＋[UAT-MIP pr](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（v0.44.0 草案） |
 | `UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION` | P1-92／REQ-030-113 | [suites/query-argument-normalization](suites/query-argument-normalization/suite.md) · [用例](suites/query-argument-normalization/cases.md) | Docker lean＋纯 MCP＋原生宿主＋[UAT-MIP](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（用例已定稿，未执行） |
 | `UAT-SUITE-CODENAME-STOP-BLEEDING` | REQ-0260 | [suites/codename-stop-bleeding](suites/codename-stop-bleeding/suite.md) · [用例](suites/codename-stop-bleeding/cases.md) | Docker lean＋真实前台＋API＋纯 MCP＋隔离 CLI＋[UAT-MIP pr](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（仅设计） |
 | `UAT-SUITE-QUERY-CONTEXT-DELIVERY` | P1-93／REQ-030-114 | [suites/query-context-delivery](suites/query-context-delivery/suite.md) · [用例](suites/query-context-delivery/cases.md) | Docker lean＋纯 MCP＋原生宿主＋[UAT-MIP](suites/mcp-inquiry-performance/cases.md) | — | **NOT RUN**（用例已定稿，未执行） |
