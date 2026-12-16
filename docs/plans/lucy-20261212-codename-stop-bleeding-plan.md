@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.3-draft |
+| 文档类型 / 版本 | Plan / v1.0 |
 | 架构对齐 | MCP §2.2 · MCP §6.3 · MCP ADR-04 · MCP Phase 1 · AR-04 · ADJ-001 · ADJ-002 |
-| 日期 | 2026-12-14 |
+| 日期 | 2026-12-16 |
 | 稳定 ID | REQ-0260 |
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与抢救） |
-| 状态 | S1｜2026-12-14 顺延 v0.43.0，已按批准意见修订轻量验收方案。终稿未确权，未获运行开发授权。 |
+| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS）；未获运行开发授权，UAT NOT RUN |
 | 授权边界 | 仅授权修订文档与测试设计。开发授权前不改运行代码、不执行 UAT。 |
 | 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · NOT RUN |
 | 验收 | [Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md) SC-01–SC-08；全部未执行 |
@@ -27,7 +27,7 @@
 ## 后续实施步骤（开发授权后执行）
 
 1. **冻名静态门禁**：新增冻名扫描脚本与正反单测（TS／JS 仅扫字符串字面量与模板字符串，注释不参与判定），校验零 `"Project Lucy"` 运行时泄漏及零新增基线外 `lucy_*` 工具／头／协议键／URI scheme，并以单测断言基线与运行时真实 `tools/list` 暴露集对齐（不重构运行时清单结构）；本步同时清零已知存量泄漏点：`scripts/smoke/fast-smoke.mjs` 帮助文本、`scripts/eval/eval-runner.mjs` USAGE 文本、`scripts/smoke/p1-agent-e2e.mjs` Agent 提示词；同步在 `package.json`、`root-test-registry.json` 与 `docs/governance/test-layers-and-release-gates.md` 登记。
-2. **帮助中心去立项代号**：清理 `docs/SYSTEM_HANDBOOK.md` 标题与正文首段、`webui/server/help-pages.ts` 机器索引导语、`webui/server/help.ts` 标题回退值中的 `"Project Lucy"`；手册正文 H1 改中性标题，页头与索引导语先保留受控读取状态，仅文件有效时使用生效产品标题（默认占位 `Lucy WebUI`）并提供无异常中性回退，`branding.yaml` 缺失／损坏负控不返回 500；同步更新 `webui/server/__tests__/help.test.ts` 依赖旧标题的夹具与断言。
+2. **帮助中心去立项代号**：清理 `docs/SYSTEM_HANDBOOK.md` 标题与正文首段、`webui/server/help-pages.ts` 机器索引导语、`webui/server/help.ts` 标题回退值中的 `"Project Lucy"`；手册正文 H1 改中性标题，页头与索引导语采用与 `REQ-0261` §2.1.1 统一的 6 态受控读取（`missing`/`valid_empty` 消费默认占位 `Lucy WebUI`，`valid_override` 消费自定义品牌，`corrupted`/`unreadable` 禁止沿用旧缓存并回退中性标题，不返回 500，`recovered_after_refresh` 立即恢复）；同步更新 `webui/server/__tests__/help.test.ts` 依赖旧标题的夹具与断言。
 3. **运行时指令与工具描述自称清零**：更新 `webui/config/data-qa-instructions.md`、`webui/server/proxy/` 指令拼装（含 `# Lucy Data QA Runtime Instructions` 类标题、`staticCoreRuleLines` 散文与角色感知加载失败回退文案）及可见工具 `description` 中的系统自称主语为「服务端／MCP 网关」，核对存量已上线工具名引用保持零漂移；当指标灰度开启时指引仅引用 `metric_search`／`metric_get`；同步更新 `webui/server/__tests__/mcp-proxy-instructions.test.ts` 等依赖旧自称的断言。
 4. **联动验收**。按下表分开执行指标回归和接入包解耦，不重复整套宿主或指标规模矩阵。
 
