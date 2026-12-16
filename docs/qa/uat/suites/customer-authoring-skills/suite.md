@@ -14,7 +14,7 @@
 | 环境 | 真实 Claude Code＋仓库外独立 kit＋隔离 Docker demo lean（Lucy 0.40.0 验证基线，实际候选摘要冻结）；五路由前台 1920×1080；消费者无 WebUI 会话 |
 | 结果 | NOT RUN。Spec S1，仅文档；未产生模型、浏览器、CI 或兼容通过证据 |
 | 测试台 | [INDEX](../../INDEX.md) |
-| MIP | exempt，仅限 Spec §6.1 diff 白名单；本条不改 MCP 运行面。白名单外先修订，触及工具面／Proxy／权限／问数指引则撤销豁免并补 MIP |
+| MIP | exempt，仅限 Spec §6.1 diff 白名单；本条不改 MCP 运行面。白名单外先修订，触及工具面／Proxy／权限／问数指引则撤销原豁免并按[分级规则](../../../../governance/DEVELOPMENT.md#mip-分级验收)重新定档 |
 
 ## 分母与夹具
 

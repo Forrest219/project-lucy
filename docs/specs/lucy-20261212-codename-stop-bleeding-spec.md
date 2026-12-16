@@ -129,7 +129,7 @@ buildMcpInitializeInstructions(sessionIdentity, visibleTools):
 - 容器生命周期：使用 `docker compose -f deploy/compose/<file>.yml -p <project>` 显式项目名管理；一次性验证用 `run --rm`，验证会话结束执行 `docker compose down` 保留卷。
 - 验证分层：Day-0 先验纯 MCP 握手与一笔合法 `lucy_catalog` → `lucy_read_source` → `lucy_query` 查数成交，以及前台真实浏览器打开 `/help`（记录导航至主内容就绪耗时，与 `/api/help/*` 接口耗时分列）；Day-0 同时覆盖 `branding.yaml` 缺失与损坏两种负控下 `/help` 与 `/api/help/*` 仍 200 可达，匿名与登录态分列取证。
 
-- [四组用例](../qa/uat/suites/codename-stop-bleeding/cases.md)覆盖 SC-01–08。环境就绪后首轮 5–10 分钟，计入功能验证 30 分钟目标。仅文案、描述与接入包改动不单建规模夹具、不做长稳。MCP 改动关联同候选 UAT-MIP pr，算法或并发变化按 [Plan](../plans/lucy-20261212-codename-stop-bleeding-plan.md#验收)追加专项。
+- [四组用例](../qa/uat/suites/codename-stop-bleeding/cases.md)覆盖 SC-01–08。环境就绪后首轮 5–10 分钟，计入功能验证 30 分钟目标。仅文案、描述与接入包改动不单建规模夹具、不做长稳。冻名与文案按 [MIP 分级验收](../governance/DEVELOPMENT.md#mip-分级验收)免独立 MIP，算法或并发变化按 [Plan](../plans/lucy-20261212-codename-stop-bleeding-plan.md#验收)追加专项。
 - Help 须在取生效标题前保留受控读取状态。现有 `loadBrandingConfig` 可能将缺失和路径不可读折叠为空配置，不能仅凭空标题推断文件有效。缓存刷新后不得沿用上一次品牌，其他页面默认值不变。
 
 ## Terminology Compliance

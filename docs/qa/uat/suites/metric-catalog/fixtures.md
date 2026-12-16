@@ -90,7 +90,7 @@
 
 优先复用已有达标的隔离元数据卷，保存生成方式、数量断言与指纹。首跑前冻结采样次数、计时边界与缓存重置方式：冷读、暖缓存、文件变化后失效重算三分支各不少于20个有效尝试，保存所有失败/超时，不删除慢样本；p95按nearest-rank（升序第`ceil(0.95 × N)`项）复算，原始样本与汇总同时留证。冷计算/失效重算与缓存命中分别对照p95 ≤150ms合同，不能仅用热缓存数字证明全量计算预算；缓存失效方式不得靠改变实现绕过正常读取路径。
 
-`UAT-MCAT-25` 引用 [MIP fixtures](../mcp-inquiry-performance/fixtures.md) 与 [MIP suite](../mcp-inquiry-performance/suite.md) 的既有题库、档位和选择器。执行人须先确定本次适用档，不在本套件复制或调低其规模、样本与预算；缺档位或有效基线时 MIP 对应项 BLOCKED。
+仅在版本取证时，`UAT-MCAT-25` 引用 [MIP fixtures](../mcp-inquiry-performance/fixtures.md) 与 [MIP suite](../mcp-inquiry-performance/suite.md) 的既有题库、档位和选择器。执行人须先确定本次适用档，不在本套件复制或调低其规模、样本与预算；缺档位或有效基线时 MIP 对应项 BLOCKED。
 
 ## 故障注入、基线与清理
 
