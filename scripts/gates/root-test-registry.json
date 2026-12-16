@@ -914,6 +914,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/evidence-redaction-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic files, archives and temporary local Git repositories under a temporary directory",
+      "command": "node --test scripts/gates/evidence-redaction-gate.test.mjs",
+      "gate": "spec-and-webui",
+      "gateCommand": "npm run lint:evidence-redaction:test",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/handbook-anchor-gate.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

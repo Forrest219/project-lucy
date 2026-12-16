@@ -82,7 +82,7 @@ function hookFixture(t) {
   succeed("config", "user.name", "Lucy hook fixture");
   succeed("config", "user.email", "hook-fixture@example.invalid");
   succeed("config", "commit.gpgsign", "false");
-  for (const file of [".githooks/pre-commit", ".githooks/pre-push", ".githooks/snapshot.sh", "scripts/gates/run-spec-suite.sh"]) {
+  for (const file of [".githooks/pre-commit", ".githooks/pre-push", ".githooks/snapshot.sh", "scripts/gates/run-spec-suite.sh", "scripts/gates/evidence-redaction-gate.mjs"]) {
     copyFileSync(path.join(REPO_ROOT, file), path.join(repo, file));
   }
   writeFileSync(path.join(repo, "package.json"), JSON.stringify({
@@ -452,10 +452,11 @@ describe("MIP PR risk selection", () => {
     assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"],
       "${{ github.event_name == 'push' && '0' || '2' }}");
     const selected = job.steps.slice(risk + 1);
-    assert.equal(selected.length, 4);
+    assert.equal(selected.length, 5);
     assert.match(selected[1].run, /seed --trigger pr --lite/);
     for (const [index, step] of selected.entries()) {
-      assert.equal(step.if, (index >= 2 ? "always() && " : "") + "steps.risk.outputs.required == 'true'");
+      const uploadGuard = index === 3 ? " && steps.evidence_check.outcome == 'success'" : "";
+      assert.equal(step.if, (index >= 2 ? "always() && " : "") + "steps.risk.outputs.required == 'true'" + uploadGuard);
     }
     assert.match(jobRuns(release.workflow.jobs["mcp-inquiry-performance-release"]), /--trigger release/);
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
@@ -488,6 +489,21 @@ describe("MIP PR risk selection", () => {
     assert.equal(mipDecision("push", { before: "0".repeat(40) })[0], true);
     assert.throws(() => mipDecision("pull_request", pr, () => { throw new Error("no diff"); }), /no diff/);
   });
+});
+
+it("scans each daily upload path and requires a successful scan even after a failed job step", () => {
+  let uploads = 0;
+  for (const job of Object.values(readWorkflow("lucy-ci.yml").workflow.jobs)) {
+    for (const [index, step] of job.steps.entries()) {
+      if (!step.uses?.startsWith("actions/upload-artifact@")) continue;
+      uploads++;
+      const check = job.steps[index - 1];
+      assert.equal(check.id, "evidence_check");
+      assert.equal(check.run, "node scripts/gates/evidence-redaction-gate.mjs --artifacts " + step.with.path);
+      assert.equal(step.if, (check.if ? check.if + " && " : "") + "steps.evidence_check.outcome == 'success'");
+    }
+  }
+  assert.equal(uploads, 6);
 });
 
 describe("MIP isolation and incremental attribution", () => {
