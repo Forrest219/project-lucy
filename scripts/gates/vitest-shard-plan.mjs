@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Consult Vitest's installed sequencer and project config. "list --filesOnly"
-// alone ignores --shard, so it cannot prove either partition (REQ-0274).
+// alone ignores --shard, so it cannot prove each partition (REQ-0274).
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT, parseArgv } from "../e2e/lib/common.mjs";
 
-export function assertVitestShardPlan({ files, shards }, count = 2) {
+const count = 3;
+
+export function assertVitestShardPlan({ files, shards }) {
   if (shards.length !== count || shards.some(s => !s.length)) throw new Error("missing or empty shard");
   const remaining = new Set(files);
   if (remaining.size !== files.length) throw new Error("duplicate test specification");
@@ -32,8 +34,8 @@ export async function planVitestShards(filters = []) {
       }
     }
     const shards = [];
-    for (const index of [1, 2]) {
-      const config = { ...ctx.config, shard: { index, count: 2 } };
+    for (let index = 1; index <= count; index++) {
+      const config = { ...ctx.config, shard: { index, count } };
       const sequencer = new config.sequence.sequencer({ config });
       shards.push(paths(await sequencer.shard([...specs])));
     }
@@ -49,7 +51,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(0);
   }
   const args = parseArgv(process.argv.slice(2), { check: "boolean", shards: "value" });
-  if (args.shards !== "2" || !args.check) throw new Error("expected --check --shards 2");
+  if (args.shards !== String(count) || !args.check) throw new Error("expected --check --shards 3");
   const plan = await planVitestShards(process.env.CI_TIER === "ui" ? uiFilters : []);
   assertVitestShardPlan(plan);
   console.log("Vitest test files:", plan.files.length, "shards:", plan.shards.map(s => s.length));

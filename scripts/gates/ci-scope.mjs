@@ -43,7 +43,7 @@ export function classify(paths) {
 // Disable rename detection so both paths count. Reject symlinks, submodules,
 // executables, type changes and malformed raw records even under docs/.
 export function diffPaths(base, cwd) {
-  const raw = execFileSync("git", ["diff", "--raw", "-z", "--no-renames", "--no-ext-diff",
+  const raw = execFileSync("git", ["diff", "--raw", "--no-abbrev", "-z", "--no-renames", "--no-ext-diff",
     "--ignore-submodules=none", base, "HEAD", "--"], { cwd, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   const entries = raw.split("\0");
   if (entries.pop() !== "" || entries.length % 2) throw new Error("Malformed Git diff");
@@ -80,7 +80,7 @@ export function verify(needs) {
   const mip = needs["mcp-inquiry-performance-pr"]?.outputs;
   if (!["true", "false"].includes(mip?.required) || mip.outcome !== (mip.required === "true" ? "success" : "skipped"))
     throw new Error("Missing or inconsistent MIP execution receipt");
-  for (const shard of ["shard1", "shard2"]) {
+  for (const shard of ["shard1", "shard2", "shard3"]) {
     if (needs.vitest?.outputs?.[shard] !== tier) throw new Error("Invalid partition receipt: " + shard);
   }
 }
