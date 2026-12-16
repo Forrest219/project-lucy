@@ -64,6 +64,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - name: Evidence redaction gate
+        env:
+          LUCY_REDACTION_EVENT: ${{ github.event_name }}
+          LUCY_REDACTION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LUCY_REDACTION_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: npm run lint:evidence-redaction
+      - name: Evidence redaction gate regression tests
+        run: npm run lint:evidence-redaction:test
       - run: npm run smoke:p0:upgrade-lucy:test
       - run: npm run lint:version
       - run: npm run lint:release-ledger
@@ -241,8 +249,12 @@ jobs:
         env:
           KTX_VERSION: ${{ env.KTX_VERSION }}
         run: npm run gate:k8s-kind-h3
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Check artifact for credentials
+        id: evidence_check
         if: always()
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/k8s-h3-evidence-*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.evidence_check.outcome == 'success'
         with:
           name: k8s-h3-evidence
           path: inbox/k8s-h3-evidence-*
@@ -310,7 +322,11 @@ jobs:
           echo "upstream KTX commit: $(git rev-parse HEAD)"
       - name: Generate diff audit
         run: npm run audit:ktx-diff -- --ktx /tmp/ktx-upstream --out inbox/ktx-lucy-diff-ci.md
+      - name: Check artifact for credentials
+        id: evidence_check
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/ktx-lucy-diff-ci.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.evidence_check.outcome == 'success'
         with:
           name: ktx-lucy-diff-audit
           path: inbox/ktx-lucy-diff-ci.md
@@ -376,10 +392,14 @@ jobs:
           echo "tsc exit code: ${rc}"
           echo "diagnostics: $(grep -c ': error TS' typecheck-report.txt || true)"
           echo "files with diagnostics: $(grep ': error TS' typecheck-report.txt | sed 's/: error TS.*//' | sed 's/(.*//' | sort -u | wc -l)"
-          cat typecheck-report.txt
+          # Raw diagnostics are only available via the checked artifact.
           exit "${rc}"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Check artifact for credentials
+        id: evidence_check
         if: always()
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts typecheck-report.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.evidence_check.outcome == 'success'
         with:
           name: typecheck-report
           path: typecheck-report.txt
@@ -404,8 +424,12 @@ jobs:
         working-directory: webui
       - name: Event-loop relief & livez p99/max gate
         run: npm run gate:event-loop
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Check artifact for credentials
+        id: evidence_check
         if: always()
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts inbox/event-loop-relief-perf.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.evidence_check.outcome == 'success'
         with:
           name: event-loop-relief-report
           path: inbox/event-loop-relief-perf.json
@@ -437,8 +461,12 @@ jobs:
       - name: Run WebUI @pr-smoke browser suite
         run: npx playwright test --grep @pr-smoke --project=chromium
         working-directory: webui
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Check artifact for credentials
+        id: evidence_check
         if: failure()
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts webui/playwright-report
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure() && steps.evidence_check.outcome == 'success'
         with:
           name: webui-pr-smoke-report
           path: webui/playwright-report
@@ -485,8 +513,12 @@ jobs:
           LUCY_GIT_SHA: ${{ github.sha }}
           LUCY_GIT_DIRTY: "0"
         run: node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Check artifact for credentials
+        id: evidence_check
         if: always() && steps.risk.outputs.required == 'true'
+        run: node scripts/gates/evidence-redaction-gate.mjs --artifacts docs/qa/uat/suites/mcp-inquiry-performance/evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.risk.outputs.required == 'true' && steps.evidence_check.outcome == 'success'
         with:
           name: mcp-inquiry-performance-pr-evidence
           path: docs/qa/uat/suites/mcp-inquiry-performance/evidence/
