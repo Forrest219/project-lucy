@@ -233,19 +233,41 @@ describe("daily workflow (lucy-ci.yml)", () => {
     }
   });
 
-  it("preserves protected fan-in, two workers on separate runners and fail-closed receipts", () => {
+  it("preserves protected fan-in, three workers on separate runners and fail-closed receipts", () => {
     const { vitest, "spec-and-webui": join } = daily.workflow.jobs;
     assert.deepEqual(join.needs, ["ci-scope", "spec-checks", "vitest"]);
     assert.equal(join.if, "always()");
-    assert.deepEqual(vitest.strategy.matrix.shard, [1, 2]);
+    assert.deepEqual(vitest.strategy.matrix.shard, [1, 2, 3]);
     assert.equal(vitest.strategy["fail-fast"], false);
-    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2"]);
+    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2", "shard3"]);
     const run = env => spawnSync("bash", ["-e", "-c", join.steps[0].run], { env }).status;
-    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full" };
+    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full", THIRD: "full" };
     assert.equal(run(valid), 0);
     for (const field of Object.keys(valid)) assert.notEqual(run({ ...valid, [field]: "" }), 0);
     for (const result of ["cancelled", "skipped", "failure"]) assert.notEqual(run({ ...valid, TESTS: result }), 0);
-    assert.notEqual(run({ ...valid, SECOND: "docs" }), 0);
+    for (const [index, field] of ["FIRST", "SECOND", "THIRD"].entries()) {
+      assert.notEqual(run({ ...valid, [field]: "docs" }), 0);
+      assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs.shard" + (index + 1)));
+    }
+    assert.match(jobRuns(vitest), /matrix\.shard }}\/3 /);
+    assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /--check --shards 3/);
+  });
+
+  it("limits sparse checkout to the standalone scope and aggregate gates", () => {
+    const { jobs } = daily.workflow;
+    for (const [name, job] of Object.entries(jobs)) {
+      const checkout = job.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+      const sparse = checkout?.with?.["sparse-checkout"];
+      if (!["ci-scope", "ci-required"].includes(name)) {
+        assert.equal(sparse, undefined, name);
+        continue;
+      }
+      assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
+      const scripts = ["/scripts/gates/ci-scope.mjs"];
+      if (name === "ci-required") scripts.push("/scripts/gates/ci-required-gate.mjs");
+      assert.deepEqual(sparse.trim().split("\n"), scripts);
+    }
+    assert.equal(jobs["k8s-upgrade-gate"].steps.find(s => s.id === "required_check").env.K8S_GATE_PARALLEL, "1");
   });
 
   it("keeps every preserved job id", () => {
