@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { access, constants as fsConstants, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { parse, stringify } from "yaml";
@@ -144,7 +144,7 @@ function serializeConfig(config: BrandingConfig): string {
 // 校验（外部修改的下一次首读即生效）。`LUCY_PUBLIC_ENTRY_FASTPATH=0` 关闭缓存
 // （feature-off 对照臂）。禁对 `/api/auth/*` 做任何共享缓存（见 guard.ts）。
 
-type StatKey = { mtimeMs: number; size: number };
+type StatKey = { mtimeMs: number; ctimeMs: number; size: number; mode: number };
 
 let brandingGeneration = 0;
 
@@ -157,10 +157,16 @@ function fastPathEnabled(): boolean {
   return process.env.LUCY_PUBLIC_ENTRY_FASTPATH !== "0";
 }
 
+function sameStatKey(a: StatKey, b: StatKey): boolean {
+  return a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs && a.size === b.size && a.mode === b.mode;
+}
+
 async function statKeyOf(absPath: string): Promise<StatKey | null> {
   try {
     const info = await stat(absPath);
-    return info.isFile() ? { mtimeMs: info.mtimeMs, size: info.size } : null;
+    if (!info.isFile()) return null;
+    await access(absPath, fsConstants.R_OK);
+    return { mtimeMs: info.mtimeMs, ctimeMs: info.ctimeMs, size: info.size, mode: info.mode };
   } catch {
     return null;
   }
@@ -175,16 +181,16 @@ type BrandingConfigCache = {
 
 let configCache: BrandingConfigCache | null = null;
 
-/** 带代次与首读 mtime/size 校验的配置读（公开 GET /api/branding 用；写路径直接读盘）。 */
+/** 带代次与首读 stat/可读性校验的配置读（公开 GET /api/branding 用；写路径直接读盘）。 */
 export async function loadBrandingConfigCached(projectRoot: string): Promise<BrandingConfig> {
-  if (!fastPathEnabled()) return loadBrandingConfig(projectRoot);
+  if (!fastPathEnabled()) return (await readBrandingState(projectRoot)).config;
   const paths = await loadContentPaths();
   let abs: string;
   try {
     abs = await assertReadable(paths, projectRoot, BRANDING_YAML_REL);
   } catch {
     configCache = null;
-    return loadBrandingConfig(projectRoot);
+    return (await readBrandingState(projectRoot)).config;
   }
   const yamlStat = await statKeyOf(abs);
   if (
@@ -192,15 +198,17 @@ export async function loadBrandingConfigCached(projectRoot: string): Promise<Bra
     configCache.projectRoot === projectRoot &&
     configCache.generation === brandingGeneration &&
     yamlStat &&
-    configCache.yamlStat.mtimeMs === yamlStat.mtimeMs &&
-    configCache.yamlStat.size === yamlStat.size
+    sameStatKey(configCache.yamlStat, yamlStat)
   ) {
     return configCache.config;
   }
-  const config = await loadBrandingConfig(projectRoot);
-  if (yamlStat) configCache = { projectRoot, generation: brandingGeneration, yamlStat, config };
-  else configCache = null;
-  return config;
+  const state = await readBrandingState(projectRoot);
+  if (yamlStat && (state.kind === "valid_empty" || state.kind === "valid_override")) {
+    configCache = { projectRoot, generation: brandingGeneration, yamlStat, config: state.config };
+  } else {
+    configCache = null;
+  }
+  return state.config;
 }
 
 type LogoCache = {
@@ -235,26 +243,26 @@ export async function readBrandingLogoBytesCached(
     logoCache.projectRoot === projectRoot &&
     logoCache.generation === brandingGeneration &&
     yamlStat &&
-    logoCache.yamlStat.mtimeMs === yamlStat.mtimeMs &&
-    logoCache.yamlStat.size === yamlStat.size
+    sameStatKey(logoCache.yamlStat, yamlStat)
   ) {
-    // 代次与 YAML 均未变；Logo 文件的外部修改仍按首读 mtime/size 校验。
+    // 代次与 YAML 均未变；Logo 文件的外部修改仍按首读 stat 与可读性校验。
     try {
       const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(logoCache.logoFilename));
       const logoStat = await statKeyOf(logoAbs);
-      if (logoStat && logoCache.logoStat.mtimeMs === logoStat.mtimeMs && logoCache.logoStat.size === logoStat.size) {
+      if (logoStat && sameStatKey(logoCache.logoStat, logoStat)) {
         return { buffer: logoCache.buffer, contentType: logoCache.contentType, updatedAt: logoCache.updatedAt };
       }
     } catch { /* fall through to uncached read */ }
     logoCache = null;
   }
-  const logo = await readBrandingLogoBytes(projectRoot);
+  const state = await readBrandingState(projectRoot);
   logoCache = null;
-  if (!logo || !yamlStat) return logo;
-  const config = await loadBrandingConfig(projectRoot);
-  if (!config.logo) return logo;
+  if (state.kind !== "valid_override" || !state.config.logo || !yamlStat) return null;
+  const logoConfig = state.config.logo;
+  const logo = await readBrandingLogoBytes(projectRoot).catch(() => null);
+  if (!logo) return null;
   try {
-    const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(config.logo.filename));
+    const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(logoConfig.filename));
     const logoStat = await statKeyOf(logoAbs);
     if (logoStat) {
       logoCache = {
@@ -262,7 +270,7 @@ export async function readBrandingLogoBytesCached(
         generation: brandingGeneration,
         yamlStat,
         logoStat,
-        logoFilename: config.logo.filename,
+        logoFilename: logoConfig.filename,
         buffer: logo.buffer,
         contentType: logo.contentType,
         updatedAt: logo.updatedAt
@@ -270,6 +278,78 @@ export async function readBrandingLogoBytesCached(
     }
   } catch { /* uncacheable */ }
   return logo;
+}
+
+export type BrandingReadKind =
+  | "missing"
+  | "valid_empty"
+  | "valid_override"
+  | "corrupted"
+  | "unreadable";
+
+export type BrandingReadState = {
+  kind: BrandingReadKind;
+  config: BrandingConfig;
+};
+
+function brandingHasOverride(config: BrandingConfig): boolean {
+  return Boolean(config.productTitle.trim() || config.tagline.trim() || config.logo);
+}
+
+function brandingFieldsCorrupt(raw: unknown): boolean {
+  if (raw === null || raw === undefined) return false;
+  if (typeof raw !== "object" || Array.isArray(raw)) return true;
+  const doc = raw as Record<string, unknown>;
+  for (const field of ["productTitle", "tagline", "productName", "brandSlug"]) {
+    if (doc[field] !== undefined && doc[field] !== null && typeof doc[field] !== "string") return true;
+  }
+  if (
+    doc.version !== undefined &&
+    doc.version !== null &&
+    typeof doc.version !== "string" &&
+    (typeof doc.version !== "number" || !Number.isFinite(doc.version))
+  ) {
+    return true;
+  }
+  if (doc.logo !== undefined && doc.logo !== null && (typeof doc.logo !== "object" || Array.isArray(doc.logo))) return true;
+  return false;
+}
+
+/**
+ * REQ-0260 / REQ-0261 统一 6 态受控读取。损坏或不可读时不沿用缓存，调用方自行决定回退。
+ * `recovered_after_refresh` 不是独立 kind：修复后下一次读取立即回到 valid_* / missing。
+ */
+export async function readBrandingState(projectRoot: string): Promise<BrandingReadState> {
+  try {
+    const paths = await loadContentPaths();
+    let abs: string;
+    try {
+      abs = await assertReadable(paths, projectRoot, BRANDING_YAML_REL);
+    } catch (error) {
+      if (error instanceof ForbiddenPathError) return { kind: "unreadable", config: emptyConfig() };
+      throw error;
+    }
+    let text: string;
+    try {
+      text = await readFile(abs, "utf8");
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return { kind: "missing", config: emptyConfig() };
+      return { kind: "unreadable", config: emptyConfig() };
+    }
+    let parsed: unknown;
+    try {
+      parsed = parse(text);
+    } catch {
+      return { kind: "corrupted", config: emptyConfig() };
+    }
+    if (brandingFieldsCorrupt(parsed)) return { kind: "corrupted", config: emptyConfig() };
+    const config = normalizeConfig(parsed);
+    return { kind: brandingHasOverride(config) ? "valid_override" : "valid_empty", config };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { kind: "missing", config: emptyConfig() };
+    return { kind: "unreadable", config: emptyConfig() };
+  }
 }
 
 export async function loadBrandingConfig(projectRoot?: string): Promise<BrandingConfig> {
