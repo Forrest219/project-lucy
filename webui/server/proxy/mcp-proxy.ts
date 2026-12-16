@@ -1,5 +1,11 @@
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
+import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
+import {
+  attachSuccessfulDetailExecutionToArgsSummary,
+  unknownDetailExecution
+} from "./detail-execution-diagnostics.js";
+import { buildRawDetailUnavailableRpc } from "./raw-detail-unavailable-rpc.js";
 import { detailFetchAudit } from "./detail-fetch-audit.js";
 import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFetchRequest } from "./detail-fetch-mcp.js";
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
@@ -64,7 +70,7 @@ import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../au
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
 import {
   beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
-  type ResponseCommitConfig
+  responseOverflowBytes, type ResponseCommitConfig
 } from "../security/response-commit.js";
 import { forwardDurableSubscription } from "../security/sse-subscription.js";
 import { getSecurityStore } from "../security/instance.js";
@@ -2336,7 +2342,7 @@ function sqlLiteral(value: unknown): string {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "contains" | "like" | "starts_with" | "ends_with";
+type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
 
 function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
   const raw = op === undefined ? "=" : String(op).trim().toLowerCase().replaceAll("-", "_").replaceAll(" ", "_");
@@ -2388,6 +2394,14 @@ function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
     case "endswith":
     case "suffix":
       return "ends_with";
+    case "is_null":
+    case "isnull":
+    case "null":
+      return "is_null";
+    case "is_not_null":
+    case "isnotnull":
+    case "not_null":
+      return "is_not_null";
     default:
       return undefined;
   }
@@ -2408,6 +2422,9 @@ function normalizeLucyFilterForUpstream(item: unknown): unknown {
   const field = String(item.field).trim();
   const op = normalizeLucyFilterOp(item.op);
   if (!op) return item;
+  if (op === "is_null" || op === "is_not_null") {
+    return `${field} ${op === "is_null" ? "IS NULL" : "IS NOT NULL"}`;
+  }
   if (op === "in") {
     const rawValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
     return `${field} IN (${rawValues.map(sqlLiteral).join(", ")})`;
@@ -2627,6 +2644,12 @@ function invalidFilterFieldReason(toolName: string, record: Record<string, unkno
       const op = normalizeLucyFilterOp(item.op);
       if (!op) {
         return `invalid_arguments:${toolName}:filters_op_unsupported`;
+      }
+      if (op === "is_null" || op === "is_not_null") {
+        if (item.value != null || item.values != null) {
+          return `invalid_arguments:${toolName}:filters_value_not_allowed`;
+        }
+        continue;
       }
       if (op === "in") {
         const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
@@ -3166,17 +3189,52 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
   let detailPlanning: Record<string, unknown> | undefined;
   if (!hasNonEmptyLucyMeasures(args) && isPlainRecord(args) && isFormedLucyDetailQuery(args)) {
     const prepared = await planLucyDetailQuery(args, { userFilters: args.filters, forcedFilters });
+    let localRawDetailPlan: Record<string, unknown> | undefined;
+    if (!prepared.denyReason && prepared.view && prepared.adaptation?.mode === "grain_row_projection" && isPlainRecord(args)) {
+      const mysqlPlan = await planPublishedPlainMysqlDetail({
+        view: prepared.view,
+        connectionId: prepared.view.executionSource.connectionId,
+        requestArgs: args,
+        effectiveLimit: numericLimitForWorkload(args.limit, identity.workloadClass),
+        hasForcedPolicy: Boolean(forcedFilters),
+        ...(forcedFilters ? { forcedFilters } : {})
+      }).catch(() => null);
+      if (mysqlPlan && mysqlPlan.status !== "not_applicable") {
+        localRawDetailPlan = mysqlPlan.status === "ok"
+          ? {
+              adapter: "lucy_mysql_raw_detail",
+              eligible: true,
+              projection: mysqlPlan.plan.headers
+            }
+          : {
+              adapter: "lucy_mysql_raw_detail",
+              eligible: false,
+              reason: "raw_detail_execution_unavailable",
+              stage: mysqlPlan.stage,
+              cause: mysqlPlan.cause
+            };
+      }
+    }
     detailPlanning = prepared.denyReason
       ? {
           available: false, denyReason: prepared.denyReason,
           ...(prepared.detailReason ? await detailFailureData(identity, args, prepared.detailReason) : {})
         }
-      : {
-          available: true, mode: prepared.adaptation?.mode,
-          ...(prepared.adaptation?.grainOrigin ? { grainOrigin: prepared.adaptation.grainOrigin } : {}),
-          grainFields: prepared.adaptation?.grainFields ?? [],
-          expandedDimensions: prepared.adaptation?.expandedDimensions ?? []
-        };
+      : (() => {
+          const localEligible = localRawDetailPlan?.eligible === true;
+          const requestedProjection = localEligible && Array.isArray(args.dimensions)
+            ? args.dimensions
+                .map((item) => isPlainRecord(item) && typeof item.field === "string" ? item.field.trim() : "")
+                .filter(Boolean)
+            : undefined;
+          return {
+            available: true, mode: prepared.adaptation?.mode,
+            ...(prepared.adaptation?.grainOrigin ? { grainOrigin: prepared.adaptation.grainOrigin } : {}),
+            grainFields: prepared.adaptation?.grainFields ?? [],
+            expandedDimensions: requestedProjection ?? prepared.adaptation?.expandedDimensions ?? [],
+            ...(localRawDetailPlan ? { rawDetailExecution: localRawDetailPlan } : {})
+          };
+        })();
   }
 
   return {
@@ -5542,7 +5600,8 @@ function withLucyResultMeta(
   budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] },
   workloadClass?: unknown,
   queryGuardWarning?: QueryGuardWarning,
-  queryGuardConfig?: QueryGuardConfig
+  queryGuardConfig?: QueryGuardConfig,
+  directRawDetailAdapter?: "lucy_mysql_raw_detail"
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -5732,7 +5791,7 @@ function withLucyResultMeta(
           ...(lucyNextStep ? { next_step: lucyNextStep } : {}),
           ...(nextStepSkippedReason ? { next_step_skipped_reason: nextStepSkippedReason } : {}),
           ...(appliedLucyVersion(toolName, argsRecord, sourceRefs) ?? {}),
-          ...(detailAdaptation
+          ...(detailAdaptation && !directRawDetailAdapter
             ? {
                 detailMode: {
                   adapted: true,
@@ -5752,6 +5811,7 @@ function withLucyResultMeta(
                 }
               }
             : {}),
+          ...(directRawDetailAdapter ? { executionAdapter: directRawDetailAdapter } : {}),
           ...(budgetAutoEscape && budgetAutoEscape.rounds.length > 0
             ? { budgetAutoEscape }
             : {}),
@@ -5942,6 +6002,159 @@ async function readPublishedDorisDetail(input: {
   } catch { return failed(); }
 }
 
+/**
+ * REQ-0267 — plain MySQL raw-detail branch before any KTX dispatch.
+ * All authorization, planning, lease, budget and result governance beyond
+ * the dedicated compiler/reader is reused through writeLucySemanticResponse.
+ */
+async function maybeWritePlainMysqlDetailResponse(input: {
+  identity: Identity;
+  view?: DetailGrainView;
+  adaptation?: LucyDetailQueryAdaptation;
+  requestArgs: Record<string, unknown>;
+  effectiveLimit: number;
+  hasForcedPolicy: boolean;
+  forcedFilters?: ForcedFiltersPayload;
+  requestId: string | number;
+  res: ServerResponse;
+  start: number;
+  requestMeta: Partial<Parameters<typeof writeLog>[0]>;
+  argsSummary?: Record<string, unknown>;
+  queryMeta: Partial<Parameters<typeof writeLog>[0]>;
+  queryTables: string[];
+  traceId: string;
+  originalUserFilters?: unknown;
+  argsBeforeRewrite?: Record<string, unknown>;
+  requestPinnedCaliber?: RequestPinnedCaliberEvidence;
+  sourceSelection?: SourceSelectionDisclosure;
+  scopeIntersectionEmpty?: boolean;
+  budgetTicket?: BudgetTicket;
+  budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] };
+  queryGuardWarning?: QueryGuardWarning;
+  circuitPermit?: ConnectionCircuitPermit;
+  signal: AbortSignal;
+  timeoutMs?: number;
+}): Promise<boolean> {
+  if (!input.view || input.adaptation?.mode !== "grain_row_projection") return false;
+  if (!isPlainRecord(input.requestArgs)) return false;
+
+  const initialPermissions = await effectivePermissions(input.identity).catch(() => null);
+  const snapshotHash = initialPermissions?.ok ? initialPermissions.permissions.snapshotHash : null;
+  const barrier = currentBarrierHandle();
+  const leaseCurrent = () =>
+    (barrier?.isCurrent() ?? true) && (barrier?.sendAdmission() ?? "allow") === "allow";
+  const revalidate = async (): Promise<boolean> => {
+    if (!snapshotHash || !leaseCurrent() || input.signal.aborted) return false;
+    const current = await effectivePermissions(input.identity).catch(() => null);
+    const authorized = Boolean(current?.ok && current.permissions.snapshotHash === snapshotHash);
+    // Recheck the synchronous barrier after every await before the caller can dispatch.
+    return authorized && leaseCurrent() && !input.signal.aborted;
+  };
+
+  const trackLocalRead = requestWouldHitUpstreamSemanticExecution("lucy_query");
+  if (trackLocalRead) trackUpstreamSemanticEnter();
+  let result: Awaited<ReturnType<typeof readPublishedPlainMysqlDetail>>;
+  try {
+    result = await readPublishedPlainMysqlDetail({
+      view: input.view,
+      connectionId: input.view.executionSource.connectionId,
+      requestArgs: input.requestArgs,
+      effectiveLimit: input.effectiveLimit,
+      hasForcedPolicy: input.hasForcedPolicy,
+      ...(input.forcedFilters ? { forcedFilters: input.forcedFilters } : {}),
+      leaseCurrent,
+      revalidate,
+      signal: input.signal,
+      ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
+      traceId: input.traceId
+    });
+  } finally {
+    if (trackLocalRead) trackUpstreamSemanticLeave();
+  }
+  if (result.status === "not_applicable") return false;
+
+  let argsSummary = input.argsSummary;
+  let responseBody: string;
+  const commitGuard = result.status === "ok" ? result.commitGuard : undefined;
+  if (result.status === "unavailable") {
+    const detailExecution = result.detailExecution ?? unknownDetailExecution();
+    const connectionAttempted = result.connectionAttempted === true;
+    if (!connectionAttempted) {
+      input.circuitPermit?.cancel();
+    } else {
+      const cause = detailExecution.cause;
+      const directRead = detailExecution.dispatch.directRead;
+      const failed = cause === "deadline" || cause === "interrupt"
+        || (cause === "unknown" && directRead === "unconfirmed");
+      input.circuitPermit?.complete(failed);
+    }
+    const built = buildRawDetailUnavailableRpc({
+      requestId: input.requestId,
+      traceId: input.traceId,
+      detailExecution
+    });
+    argsSummary = { ...(argsSummary ?? {}), ...built.argsSummaryPatch };
+    responseBody = built.body;
+  } else {
+    input.circuitPermit?.complete(false);
+    argsSummary = attachSuccessfulDetailExecutionToArgsSummary(argsSummary, {
+      elapsedMs: Date.now() - input.start,
+      rowCount: result.payload.totalRows
+    });
+    responseBody = JSON.stringify({
+      jsonrpc: "2.0",
+      id: input.requestId,
+      result: {
+        content: [{ type: "text", text: JSON.stringify(result.payload) }]
+      }
+    });
+  }
+
+  // Synthetic local response: same content type KTX would return, passed
+  // through the existing metadata, answer_verifiability, projection, audit
+  // and budget settlement pipeline.
+  const localUpstream = {
+    statusCode: 200,
+    headers: { "content-type": "application/json" }
+  } as unknown as IncomingMessage;
+  try {
+    await writeLucySemanticResponse(
+      input.identity,
+      localUpstream,
+      responseBody,
+      input.res,
+      input.requestId,
+      "lucy_query",
+      input.requestArgs,
+      input.start,
+      input.requestMeta,
+      argsSummary,
+      input.queryMeta,
+      input.queryTables,
+      input.traceId,
+      undefined,
+      {
+        scopeIntersectionEmpty: input.scopeIntersectionEmpty,
+        originalUserFilters: input.originalUserFilters,
+        argsBeforeRewrite: input.argsBeforeRewrite,
+        requestPinnedCaliber: input.requestPinnedCaliber,
+        sourceSelection: input.sourceSelection,
+        forcedFilters: input.forcedFilters,
+        detailAdaptation: input.adaptation,
+        directRawDetailAdapter: "lucy_mysql_raw_detail",
+        budgetTicket: input.budgetTicket,
+        budgetAutoEscape: input.budgetAutoEscape,
+        queryGuardWarning: input.queryGuardWarning,
+        connectionId: input.view.executionSource.connectionId,
+        ...(commitGuard ? { beforeCommit: commitGuard } : {})
+      }
+    );
+  } finally {
+    if (result.status === "ok") result.dispose();
+  }
+  return true;
+}
+
 async function writeLucySemanticResponse(
   identity: Identity,
   upstream: IncomingMessage,
@@ -5965,6 +6178,13 @@ async function writeLucySemanticResponse(
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
     detailAdaptation?: LucyDetailQueryAdaptation;
+    /** True when this response came from the local plain-MySQL raw-detail reader. */
+    directRawDetailAdapter?: "lucy_mysql_raw_detail";
+    /** Final async revalidation immediately before the first response write. */
+    beforeCommit?: () => Promise<
+      | { ok: true }
+      | { ok: false; detailExecution: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"] }
+    >;
     budgetTicket?: BudgetTicket;
     /** REQ-0125／D5：自动续窗披露，写入 `_meta.lucy.budgetAutoEscape`。 */
     budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] };
@@ -6075,7 +6295,8 @@ async function writeLucySemanticResponse(
         options.budgetAutoEscape,
         identity.workloadClass,
         options.queryGuardWarning,
-        options.queryGuardConfig
+        options.queryGuardConfig,
+        options.directRawDetailAdapter
       );
     };
 
@@ -6350,6 +6571,29 @@ async function writeLucySemanticResponse(
     }
   }
 
+  if (options.beforeCommit) {
+    let verdict: Awaited<ReturnType<NonNullable<typeof options.beforeCommit>>>;
+    try {
+      verdict = await options.beforeCommit();
+    } catch {
+      verdict = { ok: false, detailExecution: unknownDetailExecution() };
+    }
+    if (!verdict.ok) {
+      const built = buildRawDetailUnavailableRpc({
+        requestId,
+        traceId,
+        detailExecution: verdict.detailExecution
+      });
+      body = built.body;
+      forceJson = true;
+      metaFailed = "raw_detail_execution_unavailable";
+      argsSummary = { ...(argsSummary ?? {}), ...built.argsSummaryPatch };
+      if (options.budgetTicket && !options.budgetTicket.failedKind) {
+        options.budgetTicket.failedKind = "tool_is_error";
+      }
+    }
+  }
+
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
   headers["content-length"] = responseBytes;
@@ -6386,16 +6630,26 @@ async function writeLucySemanticResponse(
     // audit remains best-effort
   }
 
+  // The database may have returned rows which the gate discarded synchronously.
+  // Keep the read count in detailExecution, never in the delivered response summary.
+  const overflowBytes = options.directRawDetailAdapter ? responseOverflowBytes(res) : undefined;
+  if (overflowBytes !== undefined) {
+    outcome = "error";
+    errorDetail = "response_too_large";
+    errorDetailReplaced = false;
+  }
   const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
   const tables = [...new Set([...structuredTables, ...queryTables])];
   const effectiveRowCap = toolName === "lucy_query"
     ? numericLimitForWorkload((toolArgs as Record<string, unknown> | undefined)?.limit, identity.workloadClass)
     : undefined;
-  const responseMeta = responseAuditMeta(Buffer.from(body), headers["content-type"], {
-    toolName,
-    rowCap: effectiveRowCap
-  });
-  const decisionReason = dialectClassification
+  const responseMeta = overflowBytes !== undefined
+    ? { responseBytes: overflowBytes }
+    : responseAuditMeta(Buffer.from(body), headers["content-type"], {
+        toolName,
+        rowCap: effectiveRowCap
+      });
+  const decisionReason = overflowBytes !== undefined ? "response_too_large" : dialectClassification
     ? dialectClassification.tag
     : compilerReason
       ? "filter_pushdown"
@@ -11361,6 +11615,48 @@ async function buildDenialRepairPayload(
       traceContext.timeoutDiagnostics?.setRequestFingerprint(toolName, argsBeforeRewrite ?? toolArgs);
     }
   } catch { /* fail-open */ }
+  if (
+    rpcMethod === "tools/call"
+    && toolName === "lucy_query"
+    && detailExecutionView
+    && detailQueryAdaptation?.mode === "grain_row_projection"
+    && isPlainRecord(argsBeforeRewrite)
+  ) {
+    const handled = await maybeWritePlainMysqlDetailResponse({
+      identity,
+      view: detailExecutionView,
+      adaptation: detailQueryAdaptation,
+      requestArgs: argsBeforeRewrite,
+      effectiveLimit: numericLimitForWorkload(argsBeforeRewrite.limit, identity.workloadClass),
+      hasForcedPolicy: Boolean(forcedFiltersForAv),
+      forcedFilters: forcedFiltersForAv as ForcedFiltersPayload | undefined,
+      requestId,
+      res,
+      start,
+      requestMeta,
+      argsSummary,
+      queryMeta,
+      queryTables,
+      traceId,
+      originalUserFilters,
+      argsBeforeRewrite,
+      requestPinnedCaliber,
+      sourceSelection: sourceSelectionForAv,
+      scopeIntersectionEmpty,
+      budgetTicket: activeBudgetTicket,
+      budgetAutoEscape: budgetAutoEscapes.length > 0
+        ? { applied: true, rounds: budgetAutoEscapes }
+        : undefined,
+      queryGuardWarning,
+      circuitPermit: circuitAttempt.permit,
+      signal: readWait.signal,
+      timeoutMs: Math.min(12_000, Math.floor(
+        Math.min(readWait.waitDeadlineMonoMs, readWait.budgetDeadlineMonoMs ?? Number.POSITIVE_INFINITY)
+        - questionBudget.monoNow()
+      ))
+    });
+    if (handled) return;
+  }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
     if (rpcMethod === "initialize") {

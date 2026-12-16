@@ -1,0 +1,30 @@
+{
+  "status": "FAIL",
+  "runId": "mip-mxos1hwc-ltbodp",
+  "trigger": "pr",
+  "tier": "pr",
+  "lane": "mcp",
+  "reasons": {
+    "SIMPLE_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "FOLLOW_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "FOLLOW_REGION_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "FOLLOW_JOIN_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "JOIN_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "DENIAL_NO_QUERY_WARM:env:COMPAT_TOKEN_NO_QUERY: TOKEN_MISSING": 20,
+    "DENIAL_READONLY_OPS_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "DENIAL_OPS_SUPERSTORE_WARM:env:COMPAT_TOKEN_DEMO_OPS: TOKEN_MISSING": 20,
+    "DENIAL_FROZEN_W0_WARM:env:COMPAT_TOKEN_FROZEN_W0: TOKEN_MISSING": 20,
+    "DENIAL_UNKNOWN_JOIN_WARM:env:COMPAT_TOKEN_READONLY: TOKEN_MISSING": 20,
+    "DENIAL_CROSS_CONN_WARM:env:COMPAT_TOKEN_DUAL_CONN: TOKEN_MISSING": 20
+  },
+  "attemptCount": 0,
+  "digests": {
+    "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+    "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "fixtureDigest": null,
+    "candidateFingerprint": "git:e9613ea07df6af5e36866225379d2f75bb593866+dirty",
+    "environmentFingerprint": "sha256:cddec0a30c2243e9f811a1b21c5cdcc3d032a28ecf1522c4287e03b114582e48"
+  }
+}

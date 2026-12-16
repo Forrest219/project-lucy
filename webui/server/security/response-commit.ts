@@ -86,6 +86,13 @@ export type GatedResponseInput = {
   onDiagnosticEvent?: (event: { kind: "response_timeout" | "client_closed" | "client_closed_before_send" | "client_closed_before_finish"; wallClockMs?: number }) => void;
 };
 
+// The proxy audits immediately after end(). Expose only a synchronous buffer
+// rejection and the size of the replacement envelope, never buffered content.
+const responseOverflows = new WeakMap<ServerResponse, number>();
+export function responseOverflowBytes(res: ServerResponse): number | undefined {
+  return responseOverflows.get(res);
+}
+
 function errorBody(
   requestId: string | number | null | undefined,
   rpcCode: number,
@@ -271,6 +278,7 @@ class ResponseGate {
     this.settled = true;
     this.stopClock();
     this.discard();
+    if (reason === "response_too_large") responseOverflows.set(this.res, body.byteLength);
     sendError(this.send, this.res, status, body);
     void this.terminal("failed", reason);
   }

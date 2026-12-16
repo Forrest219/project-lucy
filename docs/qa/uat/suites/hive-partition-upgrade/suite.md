@@ -10,6 +10,7 @@
 
 ## 0.42 三批发布验收
 
+tblu 的[原两列请求](v0.42-original-incident-inputs.json#L410-L428)与 [11/12 失败](../../../../reviews/evidence/2026-12-14-v042-full.json#L4754-L4795)保留。[REQ-0267 专项套件](../mysql-detail-duplicate-preservation/suite.md) MD-01 [2026-12-15 复测](../mysql-detail-duplicate-preservation/runs/2026-12-15-e9613ea0-dirty/report.md)双身份均为 12/12。专项整体 BLOCKED，历史 FAIL 保留。
 [发布 checklist](../../../../releases/v0.42.0-hezhou-regression-checklist.md) · [47题冻结输入](v0.42-frozen-cases.json) · [原事件补充输入](v0.42-original-incident-inputs.json)。2026-12-12 [授权候选跑次](runs/2026-12-12-v042-three-batch/report.md) **FAIL**：完整任务合并36PASS／11FAIL，20项横向4PASS／6FAIL／10BLOCKED，原来源取全及代表性等差距未闭合。仅纯MCP实测，不主张WebUI或UAT-MIP通过；既有功能合同范围的历史结论保留。
 
 ## 现场历史调用补充取证

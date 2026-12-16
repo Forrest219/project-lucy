@@ -1,4 +1,7 @@
 /** REQ-0236：把已有拒绝原因和执行结果投影成公开 recovery，不新增内部分类。 */
+/** REQ-0270：原始明细执行诊断投影到既有 recovery 字段；公开正文不携带 detailExecution。 */
+
+import type { DetailExecutionRecord } from "./detail-execution-diagnostics.js";
 
 export type RecoveryOwner = "asker" | "governance" | "operations";
 export type RecoveryAction = "fix_input" | "retry_same_request" | "handoff";
@@ -14,6 +17,96 @@ export type DetailRecovery = {
   /** REQ-0246 D2/D4 — 固定模板提示；旧 recovery 不携带该键。 */
   hint?: string;
 };
+
+/** REQ-0270 — host-visible handoff text; same traceId as recovery / audit. */
+export function rawDetailExecutionHint(traceId: string): string {
+  return `本次明细未完成，请将追踪 ID ${traceId} 交给运维人员。`;
+}
+
+const CONFIG_CAUSES = new Set([
+  "unsupported_option",
+  "file_ref_missing",
+  "config_drift"
+]);
+
+const VALIDATION_CAUSES = new Set([
+  "route_mismatch",
+  "compile_rejected",
+  "column_mismatch",
+  "row_limit",
+  "byte_limit",
+  "type_error",
+  "view_stale",
+  "lease_revoked"
+]);
+
+/**
+ * REQ-0270 — map a latched detailExecution record onto the public recovery contract.
+ * Does not auto-replay. Permission denials must not call this helper.
+ */
+export function recoveryForRawDetailExecution(input: {
+  detailExecution: DetailExecutionRecord;
+  traceId: string;
+}): DetailRecovery | undefined {
+  if (!input.traceId) return undefined;
+  const { detailExecution: diag } = input;
+  const hint = rawDetailExecutionHint(input.traceId);
+  const upstreamSent = diag.dispatch.upstreamRequest !== "not_sent";
+  const directSent = diag.dispatch.directRead !== "not_sent";
+  const anySent = upstreamSent || directSent;
+
+  if (CONFIG_CAUSES.has(diag.cause) || diag.stage === "config") {
+    return {
+      owner: "operations",
+      action: "handoff",
+      phase: anySent ? "executing" : "planning",
+      executionStatus: anySent ? "failed" : "not_executed",
+      traceId: input.traceId,
+      hint
+    };
+  }
+
+  if (VALIDATION_CAUSES.has(diag.cause)) {
+    const preExec = !anySent && (diag.cause === "view_stale" || diag.cause === "lease_revoked"
+      || diag.cause === "route_mismatch" || diag.cause === "compile_rejected");
+    return {
+      owner: "operations",
+      action: "handoff",
+      phase: anySent || diag.cause === "compile_rejected" || diag.cause === "route_mismatch"
+        ? "executing"
+        : preExec ? "planning" : "executing",
+      // Upstream already sent ⇒ cannot claim the whole request was not_executed.
+      executionStatus: !anySent && (diag.cause === "lease_revoked" || diag.cause === "view_stale")
+        ? "not_executed"
+        : "failed",
+      traceId: input.traceId,
+      hint
+    };
+  }
+
+  // Timeout / disconnect after dispatch with no determined result.
+  if (diag.cause === "deadline" || diag.dispatch.directRead === "unconfirmed"
+    || diag.dispatch.upstreamRequest === "unconfirmed") {
+    return {
+      owner: "operations",
+      action: "retry_same_request",
+      phase: "executing",
+      executionStatus: "unknown",
+      traceId: input.traceId,
+      hint
+    };
+  }
+
+  // Transient driver / interrupt faults — asker may retry the same request.
+  return {
+    owner: "operations",
+    action: "retry_same_request",
+    phase: anySent ? "executing" : "planning",
+    executionStatus: "failed",
+    traceId: input.traceId,
+    hint
+  };
+}
 
 const HANDOFF_REASONS = new Set([
   "no_grain",
