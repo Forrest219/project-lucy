@@ -2,6 +2,8 @@
 -- DO NOT EDIT BY HAND. Re-run the generator to refresh.
 -- Seed=42 Rows=1000 Generated=2026-06-23T03:33:31.507Z
 
+/*!50503 SET NAMES utf8mb4 */;
+
 CREATE TABLE IF NOT EXISTS superstore_orders (
   row_id INT PRIMARY KEY,
   order_id VARCHAR(64) NOT NULL,

@@ -10,6 +10,8 @@
 | 运行环境 | 本机隔离 Docker compose、真实 KTX／数据库、Public MCP、≥1 真实 Agent；全局规模档须先通过规模基线断言 |
 | 当前判定 | [测试台](../../INDEX.md) **SEED_ONLY**，保留[正式 nightly 失败记录](runs/2026-12-08-kscc-nightly-record.md)。分级不改变跑次结论。 |
 
+**增量复核**　日常功能按[实际影响分级](../../../../governance/DEVELOPMENT.md#mip-分级验收)。专项保留原始判定，逐项另附[配对归因](../../../../plans/lucy-20261216-mip-regression-attribution-plan.md)。PR lite 通过不覆盖真实 Agent。独立复核只针对绑定提交和场景。
+
 ## 目标
 
 验证 Spec SC-01–SC-15：真实用户自然提问到正确完整答复可计时、可按场景复算、可与已接受基线比较，并能通过持续门禁发现绝对越线和相对回退。套件只测性能与证据，不实施或验收某个具体产品优化。
