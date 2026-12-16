@@ -446,6 +446,9 @@ jobs:
           if-no-files-found: ignore
 
   mcp-inquiry-performance-pr:
+    permissions:
+      contents: read
+      pull-requests: read
     # Always report a decision to ci-required. Only selected changes seed Docker.
     # Budget freeze is in force (baseline-freeze brief 2026-11-26, option 2), so PR
     # blocks on §5 absolute lines: absolute FAIL/BLOCKED fail the job; absolute PASS
@@ -466,6 +469,9 @@ jobs:
           cache: npm
       - name: Select high-risk MCP changes
         id: risk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIP_REVIEWERS: ${{ vars.MIP_REVIEWERS }}
         run: node scripts/gates/mip-pr-risk.mjs
       - run: npm ci
         if: steps.risk.outputs.required == 'true'

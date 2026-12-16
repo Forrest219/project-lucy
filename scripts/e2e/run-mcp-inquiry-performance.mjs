@@ -38,6 +38,8 @@ import {
   runMcpPerformanceJourney,
   summarizeRoleFairness
 } from "./lib/mcp-inquiry-performance-client.mjs";
+import { prepareOpsControl, reconcileOpsJourney } from "./lib/mcp-inquiry-performance-ops-oracle.mjs";
+import { followControl } from "./lib/mcp-inquiry-performance-demo-oracle.mjs";
 import { resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
 import {
   ABSOLUTE_BUDGETS,
@@ -536,7 +538,7 @@ export function resolveScenarioPlan({ scenario, questionBank, scaleProfileSatisf
     identityId: identity?.id ?? null,
     role: identity?.role ?? null,
     tokenRef: identity?.tokenRef ?? null,
-    control: control ? { ...control, identityId: identity.id, role: identity.role ?? null } : null,
+    control: control ? { ...followControl(control, oracle, questionCase.turns), identityId: identity.id, role: identity.role ?? null } : null,
     oracle,
     oracleRef: scenario.oracleRef ?? null,
     expectedOutcome,
@@ -1044,6 +1046,8 @@ export async function executeScenarioGroup({
           });
         }
       }
+      const context = prepareOpsControl(plan, env.UAT_LUCY_CONTAINER, deps.readOpsSnapshot);
+      const legalContext = prepareOpsControl(plan.legalControl, env.UAT_LUCY_CONTAINER, deps.readOpsSnapshot);
       // The legal control runs in the same window as the denial (Spec D16).
       const [journey, legalJourney] = await Promise.all([
         runMcpPerformanceJourney({
@@ -1055,7 +1059,7 @@ export async function executeScenarioGroup({
             cacheState: plan.cacheState,
             concurrencyGroup: plan.concurrencyGroup
           },
-          control: plan.control,
+          control: context?.control ?? plan.control,
           oracle: plan.oracle,
           expectedOutcome: plan.expectedOutcome,
           deadlineMs: deps.deadlineMs ?? null,
@@ -1072,7 +1076,7 @@ export async function executeScenarioGroup({
                 concurrencyGroup: plan.concurrencyGroup
               },
               control: {
-                ...plan.legalControl.control,
+                ...(legalContext?.control ?? plan.legalControl.control),
                 identityId: plan.legalControl.identityId,
                 role: plan.legalControl.role
               },
@@ -1084,6 +1088,8 @@ export async function executeScenarioGroup({
           : Promise.resolve(null)
       ]);
 
+      reconcileOpsJourney(journey, context);
+      reconcileOpsJourney(legalJourney, legalContext);
       const retryable = isRetryable(journey) || isRetryable(legalJourney);
       const attemptId = `${planItemId}-r${retry}`;
       const receipts = tracker.receipts.filter(
@@ -1399,7 +1405,7 @@ export async function runMcpInquiryPerformance(options, deps = {}) {
         clientModel: `${options.clientFingerprint ?? "unknown"}::${options.modelFingerprint ?? "unknown"}`,
         environment: digests.environmentFingerprint,
         expectedOutcome: "allow",
-        plannedCount: result.controlAttempts.length,
+        plannedCount: result.concurrency.plannedAttempts,
         attempts: result.controlAttempts,
         initializeSamples: result.controlAttempts
           .map((a) => a.initializeRttMs)
@@ -1444,8 +1450,7 @@ export async function runMcpInquiryPerformance(options, deps = {}) {
 
   let status = verdict.status;
   const reasons = [...(verdict.reasons ?? []), ...problems, ...gateReasons];
-  if (gateReasons.length && status === "PASS") status = "BLOCKED";
-  if (problems.length && status === "PASS") status = "BLOCKED";
+  if ((gateReasons.length || problems.length) && ["PASS", "SEED_ONLY"].includes(status)) status = "BLOCKED";
 
   const evidence = deps.writeEvidence
     ? deps.writeEvidence({ runId, attempts: allAttempts, options })
@@ -1454,7 +1459,7 @@ export async function runMcpInquiryPerformance(options, deps = {}) {
   return {
     status,
     exitCode:
-      status === "PASS"
+      status === "PASS" || (status === "SEED_ONLY" && options.trigger === "pr")
         ? EXIT_CODES.passed
         : status === "BLOCKED"
           ? EXIT_CODES.blocked
@@ -1653,6 +1658,22 @@ export function validateAttemptRecord(attempt) {
 // CLI entry
 // ---------------------------------------------------------------------------
 
+export function runnerSummary(result) {
+  return {
+    status: result.status,
+    runId: result.runId,
+    trigger: result.trigger,
+    tier: result.tier,
+    lane: result.lane ?? "mcp",
+    reasons: result.reasons,
+    attemptCount: result.attempts.length,
+    evidencePath: result.evidence?.file ?? null,
+    attemptsDigest: sha256FileDigest(result.evidence?.file),
+    perScenario: result.verdict?.perScenario,
+    digests: result.digests
+  };
+}
+
 export async function main(argv = process.argv.slice(2)) {
   let parsed;
   try {
@@ -1735,24 +1756,9 @@ export async function main(argv = process.argv.slice(2)) {
       writeAttemptsNdjson({ runId, attempts, evidenceDir: options.evidenceDir }),
     ...chainDeps
   });
-  process.stdout.write(
-    `${JSON.stringify(
-      {
-        status: result.status,
-        runId: result.runId,
-        trigger: result.trigger,
-        tier: result.tier,
-        lane: result.lane ?? "mcp",
-        reasons: result.reasons,
-        attemptCount: result.attempts.length,
-        evidencePath: result.evidence?.file ?? null,
-        digests: result.digests
-      },
-      null,
-      2
-    )}\n`
-  );
-  process.exit(result.exitCode ?? EXIT_CODES.failed);
+  // Let stdout drain when the orchestrator consumes the structured result through a pipe.
+  process.stdout.write(`${JSON.stringify(runnerSummary(result), null, 2)}\n`);
+  process.exitCode = result.exitCode ?? EXIT_CODES.failed;
 }
 
 const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

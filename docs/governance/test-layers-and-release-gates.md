@@ -378,3 +378,15 @@ GitHub Actions implementation: `.github/workflows/lucy-release.yml`.
 For customer signoff, treat `security-baseline`, `docker-smoke`（含 delivery-isolation）、`headless-config`, `demo-db-smoke`, `postgres-demo-db-smoke`, and `business-eval-catalog` as the headless gate set. **Headless gates are necessary but never sufficient for a customer release**: the customer release additionally requires `real-e2e` + `customer-release-readiness` on the same candidate digest (Spec 20261018 §8.3); a green headless set can not be presented as an E2E pass. Optional Agent Chat smokes are maintainer-only and are stripped from the customer source bundle. `spec-and-webui` checks are internal quality gates.
 
 P1-65 Wiki ACL 收口复核入口（2026-11-20）：上述 `wiki-upload-acl-recheck.mjs` 是已授权后手动执行的 demo／前台浏览器 UAT，不映射到 CI job；断言 helper 的 Node 测试为本机补充，不新增 required check。
+
+### MIP 增量复核
+
+普通功能继续在本套件记录局部对照，无需设置审阅名单或准备专项夹具。以下机制仅用于共享代理文件被保守选中时的隔离复核、已测越线的逐项归因。执行边界见 [DEVELOPMENT](DEVELOPMENT.md#mip-分级验收)。示例和反例见 [workflow 合同测试](../../scripts/gates/lucy-ci-workflow.test.mjs)。
+
+**可信来源**　管理员可在 GitHub 仓库变量 `MIP_REVIEWERS` 登记独立性能复核者的登录名，以逗号分隔。PR 筛选使用只读权限查询 GitHub Reviews。仅采信名单内、非 PR 作者、真实用户对当前 head 的最新有效批准，批准时间须在七天内。复核者在批准正文中单独写一行对应声明，核对候选实际差异、跑次和证据摘要。批准后重新运行同一 PR 检查。未配置、读取失败、审阅超一页、撤销、基线或候选变更、过期、摘要不符均不授予降档。手动强制、`mip-required`、推送及正式任务不使用隔离降档。
+
+**隔离复核**　仅适用于唯一生产文件为 `webui/server/proxy/mcp-proxy.ts` 的局部分支。另可附测试和证据。共享控制、响应提交及混合生产差异保留专项。功能跑次目录只新增一份 `mip-isolation.json`，含 `base`（40 位 SHA）、`file`、`branch`、`reason`、`sharedImpact=false` 与 `controls` 数组。每条列出 `kind`（须覆盖 matched、unmatched、denied、recovered）、`scenario`、`runId`、`attemptsSha256`、`controlMs`、`candidateMs`、`correct=true`、`regression=false`。复核者核对原始记录后写 `MIP-ISOLATED <base SHA> <JSON 文件原始字节的 SHA-256>`。CI 核验 [审阅与摘要](../../scripts/gates/mip-review.mjs)。通过只表示采用局部计时。对真实共享路径和明确承诺仍须强制触发专项。
+
+**单项归因**　`node scripts/gates/mip-pair.mjs <单组 JSON>` 复算 PR 单并发指标。按 `base`、`head`、`scenario`、`identity`、`temperature`（warm 或 cold）及 `metric` 分组。暖态 initialize 用 P50，denial、simple、complex 分别用拒绝和首条正确结果 P95，agent-simple、agent-complex 按 D6、D8。小样本 Agent 不报正式 P95。其余指标继续由完整判定器复核。`runs` 按 A、B 或 A、B、B、A 排列，每项含提交 `sha`、独立 `runId`、剔除产品标识后其余环境与题库等可比维度的 `fingerprint`、`attemptsSha256`、原始毫秒数组 `ms`、`planned`、`errors`、`unknown`、`sentinel`。两项摘要均为 SHA-256。异常或缺证不得推为存量。
+
+独立复核者可在批准正文写 `MIP-ATTRIBUTION <单行 JSON>`。除上述输入，还须给出 `affectedFile`、`cause`、`issue`、`owner`、`retest`、`releaseImpact`，确认 `unrelated=true` 和 `commitmentBreached=false`。CI 分列 REGRESSION、UNRESOLVED、NO_INCREMENT、REVIEW_REQUIRED 与已复核的 EXISTING。只对确认的场景登记存量，保留所有原始结果。增量结论不能消除当次专项的失败退出码。PR lite 不执行模型调用，D11 的真实 Agent 须另附。版本发布、升级、nightly、基线和 D22 维持原合同。

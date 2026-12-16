@@ -494,8 +494,15 @@ export function checkAttemptOutcomes(attempts = [], { lane = "mcp", expectedOutc
     const cls = classified?.get(a.attemptId) ?? null;
     if (cls && CLASSIFIER_OWNED.has(cls)) continue;
     const outcome = a.outcome ?? "missing_evidence";
+    if (lane === "mcp" && ["correct", "denied", "allowed"].includes(outcome)) {
+      if (a.correctness === "unknown" || a.oracle?.status === "not_verifiable") {
+        blockedReasons.push(`${id}: unverified oracle (${a.oracle?.reason ?? "unknown"})`);
+      } else if (a.correctness === "incorrect" || a.oracle?.status === "mismatched") {
+        failReasons.push(`${id}: incorrect MCP response`);
+      }
+    }
     if (outcome === "correct") {
-      // dealt correctly
+      if (expectedOutcome === "deny") failReasons.push(`${id}: expected denial but query was allowed`);
     } else if (outcome === "denied") {
       if (expectedOutcome !== "deny") failReasons.push(`${id}: unexpected denial`);
     } else if (outcome === "allowed") {
@@ -1332,7 +1339,9 @@ function countOutcomes(attempts) {
     const o = a.outcome ?? "missing_evidence";
     if (o === "correct" || o === "denied" || o === "allowed") {
       counts.completed += 1;
-      counts.correct += 1;
+      if (a.correctness === "unknown" || a.oracle?.status === "not_verifiable") counts.missingEvidence += 1;
+      else if (a.correctness === "incorrect" || a.oracle?.status === "mismatched") counts.failed += 1;
+      else counts.correct += 1;
     } else if (o === "timeout") {
       counts.failed += 1;
       counts.timeout += 1;
