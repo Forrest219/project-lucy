@@ -8,6 +8,8 @@
 | 目标版本 | v0.42.3 |
 | 来源与授权 | 2026-12-15 委托人同意借鉴 OpenAI Codex，要求在 0.42.3 落地，先排计划、等另一 Agent 当前任务结束后执行。已交接。另批从 v0.42.3 建维护线，主干按 PR 受控回流。产品验收及渠道独立。 |
 
+2026-12-16 委托人批准永久封存 `lucy-v0.42`、`lucy-v0.43`，保留 `main` 和 `release/0.42`。见[封存核验](../../reviews/2026-12-15-req0275-cutover.md#legacy-branch-archive)。产品版本计划和单项授权不变。
+
 两三人和多个写入终端需要独立工作目录、统一开发基线，并能在旧版验收期间继续开发。现有产品线分支与发布标签分叉，直接合并会引入版本冲突和额外功能。
 
 由 [实施计划](../../plans/lucy-20261215-trunk-release-cutover-plan.md) 定义切换验收、修复回流与恢复，按 [补丁范围](https://github.com/Forrest219/project-lucy/blob/cdca3651794ff2c2c7f34adbfc78cc33eed8def6/docs/releases/v0.42.3-scope.md) 核对增量。工程切换、产品门禁、Tag、GitHub Release、Latest 分列。不得据本项改动业务行为、处置其他工作区或代替产品验收。

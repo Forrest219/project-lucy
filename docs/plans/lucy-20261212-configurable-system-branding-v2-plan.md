@@ -2,14 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.1-draft |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | Plan / v1.0 |
+| 日期 | 2026-12-16 |
 | 稳定 ID | REQ-0261 |
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类显性可见面全链路品牌可配置闭环） |
-| 状态 | S1｜配对 Spec 草案；委托人 2026-12-12 批准挂入 v0.43.0 并授权起草套件；终稿未确权，未获运行代码开发授权，未执行 UAT |
-| 授权边界 | 本次仅获 Spec／Plan 文档起草授权；禁止在取得终稿确权与开发授权前修改运行时代码、修改导航或执行 UAT |
+| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS）；未获运行代码开发授权，UAT NOT RUN |
+| 授权边界 | 本次仅获 Spec／Plan／UAT 套件文档修订授权；禁止在取得终稿确权与开发授权前修改运行时代码、修改导航或执行 UAT |
+| 测试套件 | [UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2](../qa/uat/suites/configurable-system-branding-v2/suite.md) · NOT RUN |
 | 验收 | [Spec](../specs/lucy-20261212-configurable-system-branding-v2-spec.md) SC-01–SC-10；全部未执行 |
 
 ## 目标
@@ -19,7 +20,7 @@
 ## 开工前置
 
 1. 配对 Spec（含 `/admin/branding` 交互合同与 Q1–Q6 评审）通过终稿确权（S2），并另获委托人运行开发授权（S3）。
-2. 与 `v0.42.0` `REQ-0260`（`/help` 立项前缀止血）基线对齐，不在 `0.43` 分支引入任何导航 IA 变更（复用既有 `/admin/branding` 路由）。
+2. 与 `v0.43.0` `REQ-0260`（`/help` 立项前缀止血与 6 态受控读取表）基线对齐，明确 WebUI 配置片段（`setupAssistant.ts`）与 `lucy-connect` 接入包为两个独立生成器，不在 `0.43` 引入任何导航 IA 变更（复用既有 `/admin/branding` 路由）。
 3. 最低充分夹具档 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），复用本机已有 Docker named volume，邮件验证挂载既有 `deploy/compose/docker-compose.smtp.yml` 本地捕获夹具。
 
 ## 后续实施步骤（开发授权后执行）
@@ -51,6 +52,6 @@
 
 | 风险 | 缓解与验收约束 |
 |---|---|
-| 纯中文产品名被直接拼进客户端 `.mcp.json` `serverName` 导致部分宿主配置解析报错 | `effectiveBrandSlug` 强制只输出 `/^[a-z][a-z0-9-]{1,31}$/`，纯中文且未填显式 slug 时安全回退 ASCII 默认值（SC-05） |
+| 纯中文产品名被直接拼进客户端 `.mcp.json` `serverName` 导致部分宿主配置解析报错 | `effectiveBrandSlug` 强制只输出 `/^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])$/`，纯中文／数字开头／尾连字符等异常输入经统一规范化失败后安全回退 ASCII 默认值（SC-05），且不改写既有宿主登记 |
 | 自定义 Favicon 引入 SVG 脚本执行或删除 Logo 后浏览器缓存旧图标不回退 | 继续硬禁 SVG（仅允许魔数校验通过的 PNG／JPEG／GIF），图标 URL 绑定 `updatedAt` 版本参数，删除时显式重置默认图标节点（SC-04） |
 | 有人误把品牌名注入进 MCP 工具名或错误码，导致客户改名破坏 Agent 协议 | SC-09 强制在改名后执行纯 MCP `tools/list` 与查询快照等价断言，严守展示层与协议层正交红线 |
