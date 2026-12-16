@@ -1,4 +1,4 @@
-{"ts":"2026-12-06T17:22:58.064Z","step":"baseline-before-stop","startedAt":"2026-12-06T17:21:27.195821631Z","restartCount":0,"healthStatus":"healthy","pid1Cmdline":"tini -- /app/scripts/runtime/docker-entrypoint.sh","ktxPid":"500","ktxCmdline":"node /usr/local/bin/ktx mcp start --project-dir /data/lucy --host 127.0.0.1 --port 7878 --token 2da2b1272ebe0c019a84279808807637b076531b5b481d01c3a06d697ac9220a --foreground"}
+{"ts":"2026-12-06T17:22:58.064Z","step":"baseline-before-stop","startedAt":"2026-12-06T17:21:27.195821631Z","restartCount":0,"healthStatus":"healthy","pid1Cmdline":"tini -- /app/scripts/runtime/docker-entrypoint.sh","ktxPid":"500","ktxCmdline": "[REDACTED]"}
 {"ts":"2026-12-06T17:22:58.142Z","step":"kill-STOP","ktxPid":"500","result":"STOP_OK","stoppedAtEpochMs":1796577778142}
 {"ts":"2026-12-06T17:22:58.180Z","step":"poll","tMs":33,"healthStatus":200,"healthHttpStatus":"ok","selfHealPhase":"normal","readyzStatus":200,"sourcesProbe":{"status":401,"wallMs":5,"error":null}}
 {"ts":"2026-12-06T17:23:00.185Z","step":"poll","tMs":2043,"healthStatus":200,"healthHttpStatus":"ok","selfHealPhase":"normal","readyzStatus":200}
