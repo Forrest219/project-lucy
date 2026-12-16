@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [MIP 性能回退归因与 MySQL 明细修复](lucy-20261216-mip-regression-attribution-plan.md) | REQ-0267 × REQ-030-099 · 实施中。分开验证功能正确性、候选增量和版本性能。 |
 | [0.42.3 主干与发布分支切换](lucy-20261215-trunk-release-cutover-plan.md) | REQ-0275 · S0｜v0.3，已从标签建维护线，主干按 PR 受控回流。[交接记录](../reviews/2026-12-15-req0275-cutover.md) |
 | [以 516be9f8 生成 0.42 客户 amd64 发布镜像与公共交付包](lucy-20261214-customer-amd64-516be9f8-delivery-plan.md) | S1｜v0.1 草案；待出包授权；拟后缀 `20261214-r1`／`0.42.0`；≠ 可上线。 |
 | [REQ-0143 × REQ-0202 同栈串行 UAT 执行 Plan](lucy-20261213-req0143-req0202-combined-uat-plan.md) | REQ-0143（S4，AWL）× REQ-0202（S3，HWS）；2026-12-14 补充增量选例、证据复用和完整验收边界。保留 12 月 13 日执行记录。[Spec 0143](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Spec 0202](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)。 |

@@ -6,6 +6,10 @@
 //   - the release workflow no longer has a daily trigger and owns packages:write alone,
 //   - the type check (`webui-typecheck`) runs in the daily workflow and is gated by ci-required,
 //   - a pull request run and a push run of the same sha never cancel each other.
+import { createHash } from "node:crypto";
+import { reviewedIsolation, reviewedPairs, loadReviews } from "./mip-review.mjs";
+import { compareMetric } from "./mip-pair.mjs";
+
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -500,4 +504,104 @@ it("scans each daily upload path and requires a successful scan even after a fai
     }
   }
   assert.equal(uploads, 6);
+});
+
+describe("MIP isolation and incremental attribution", () => {
+  const base = "a".repeat(40), head = "b".repeat(40);
+  const pr = { base: { sha: base }, head: { sha: head }, user: { login: "author" } };
+  const proxy = "webui/server/proxy/mcp-proxy.ts";
+  const evidence = JSON.stringify({ base, file: proxy, branch: "single-source detail", sharedImpact: false,
+    reason: "unchanged fallback and no shared IO",
+    controls: ["matched", "unmatched", "denied", "recovered"].map(kind => ({
+      kind, scenario: kind + "-01", runId: "A-B", attemptsSha256: "a".repeat(64),
+      controlMs: 11, candidateMs: 12, correct: true, regression: false
+    })) });
+  const now = Date.parse("2026-12-16T01:00:00Z");
+  const approval = { id: 1, user: { login: "perf", type: "User" }, state: "APPROVED",
+    commit_id: head, submitted_at: new Date(now - 1000).toISOString(),
+    body: "MIP-ISOLATED " + base + " " + createHash("sha256").update(evidence).digest("hex") };
+  const gate = (changes, isolated) => mipDecision("pull_request", { pull_request: pr },
+    (_, options) => options.includes("-z") ? proxy + "\0" : changes, isolated)[0];
+
+  it("accepts only independently reviewed isolated dispatch on this base and head", async () => {
+    const verify = (reviews, content = evidence, files = [proxy]) =>
+      reviewedIsolation(pr, files, content, reviews, ["perf", "author"], now);
+    assert.equal(gate("+dispatchDetail()", verify([approval])), false);
+    assert.equal(gate("+dispatchDetail()", verify([])), true);
+    for (const delta of [{ state: "DISMISSED" }, { user: { login: "author", type: "User" } },
+      { commit_id: base }, { submitted_at: "2026-12-01" }, { body: "MIP-ISOLATED" }]) {
+      assert.equal(verify([{ ...approval, ...delta }]), false);
+    }
+    assert.equal(verify([approval, { ...approval, id: 2, state: "CHANGES_REQUESTED" }]), false);
+    assert.equal(verify([approval], evidence + " "), false);
+    assert.equal(verify([approval], "invalid"), false);
+    assert.equal(verify([approval], evidence, [proxy, "webui/server/other.ts"]), false);
+    assert.equal(verify([approval], evidence.replace("matched", "deleted")), false);
+    assert.equal(reviewedIsolation({ ...pr, base: { sha: head } }, [proxy], evidence, [approval], ["perf"], now), false);
+    assert.deepEqual(await loadReviews({ pull_request: pr }, [proxy], () => evidence, {}), {});
+    for (const patch of ["+checkPermissions()", "-budget.consume()", "+cache.clear()", "+scheduler()", "", "Binary files differ"]) {
+      assert.equal(gate(patch, true), true);
+    }
+    assert.equal(gate("+const help = 'More information'", false), false);
+    assert.equal(mipDecision("pull_request", { pull_request: { ...pr, labels: [{ name: "mip-required" }] } },
+      () => "", true)[0], true);
+    assert.equal(mipDecision("push", { before: base }, () => "webui/server/security/response-commit.ts")[0], true);
+  });
+
+  function paired(a, b, metric = "denial", n = 20) {
+    return { base, head, metric, scenario: "s1", identity: "i", temperature: "warm",
+      runs: [base, head, head, base].map((sha, i) => ({
+        sha, runId: "r" + i, ms: Array(n).fill(sha === base ? a : b), planned: n, errors: 0,
+        unknown: 0, sentinel: "PASS", fingerprint: "c".repeat(64), attemptsSha256: String(i).repeat(64)
+      })) };
+  }
+
+  it("requires both D8 thresholds and separately detects candidate-only absolute failures", () => {
+    for (const [a, b, status] of [[100, 150, "NO_INCREMENT"], [250, 300, "NO_INCREMENT"],
+      [250, 301, "REGRESSION"], [499, 501, "REGRESSION"], [600, 760, "REGRESSION"]]) {
+      assert.equal(compareMetric(paired(a, b)).status, status);
+    }
+    const small = compareMetric(paired(9000, 11001, "agent-simple", 3));
+    assert.equal(small.status, "REGRESSION");
+    assert.equal(small.comparisons[0].b.p95, null);
+    assert.equal(compareMetric(paired(9000, 11000, "agent-simple", 3)).status, "NO_INCREMENT");
+    const tail = paired(9000, 9000, "agent-simple");
+    tail.runs[1].ms.splice(18, 2, 12100, 12100);
+    assert.equal(compareMetric(tail).status, "REGRESSION");
+  });
+
+  it("never infers a pre-existing issue from two slow runs, missing samples or drift", () => {
+    for (const delta of [{ unknown: 1 }, { errors: -1 }, { planned: 19 }, { sentinel: "FAIL" },
+      { fingerprint: "d".repeat(64) }, { ms: [] }, { ms: Array(20).fill(null) }, { runId: "r1" }]) {
+      const g = paired(510, 511);
+      Object.assign(g.runs[2], delta);
+      assert.equal(compareMetric(g).status, "UNRESOLVED");
+    }
+    const g = paired(510, 511);
+    g.runs[1].errors = 1;
+    assert.equal(compareMetric(g).status, "REGRESSION");
+    g.runs[0].errors = 1;
+    assert.equal(compareMetric(g).status, "UNRESOLVED");
+    g.runs[0].errors = g.runs[1].errors = 0;
+    g.runs.length = 2;
+    assert.equal(compareMetric(g).status, "UNRESOLVED");
+    const reverse = paired(510, 511);
+    reverse.runs[2].ms.fill(420);
+    assert.equal(compareMetric(reverse).status, "UNRESOLVED");
+  });
+
+  it("separates independently reviewed existing overruns from candidate regressions", () => {
+    const group = paired(510, 511);
+    group.affectedFile = proxy;
+    const review = data => reviewedPairs(pr, [proxy], [{ ...approval, body: "MIP-ATTRIBUTION " + JSON.stringify(data) }], ["perf"], now)[0];
+    assert.equal(review(group).status, "REVIEW_REQUIRED");
+    Object.assign(group, { cause: "same fixture lock", issue: "issue-1", owner: "qa", retest: "next build",
+      releaseImpact: "blocked", affectedFile: proxy, unrelated: true, commitmentBreached: false });
+    assert.equal(review(group).status, "EXISTING");
+    assert.equal(review({ ...group, head: base }), undefined);
+    assert.equal(review({ ...group, affectedFile: "unrelated.ts" }), undefined);
+    assert.equal(review({ ...group, commitmentBreached: true }).status, "REVIEW_REQUIRED");
+    group.runs[1].ms.fill(800);
+    assert.equal(review(group).status, "REGRESSION");
+  });
 });
