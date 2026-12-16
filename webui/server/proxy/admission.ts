@@ -3,6 +3,11 @@ import { formatIdentityCompilerReason, resolveAdmissionSubject, type AdmissionSu
 import { writeAuthFailureLog, type IngressRefusalReason, type writeLog } from "./audit.js";
 import { identifyRequestDetailed, type IdentifyBearer, type Identity } from "./identity.js";
 import { extractRequestClientMeta } from "./request-client-meta.js";
+import {
+  stringifyInquiryResponse,
+  type InquiryFailureCategory,
+  type InquiryFeedbackContext
+} from "./inquiry-feedback.js";
 /**
  * T04-1 / Spec §3.3 — the single MCP admission gate.
  *
@@ -116,15 +121,58 @@ function classifyRoute(req: IncomingMessage): { route: McpRoute | null; pathKnow
   return { route: null, pathKnown: false };
 }
 
-function writeJson(res: ServerResponse, status: number, payload: unknown, extra: Record<string, string> = {}): number {
-  const body = JSON.stringify(payload);
-  res.writeHead(status, { "content-type": "application/json", "content-length": Buffer.byteLength(body), ...extra });
-  res.end(body);
-  return Buffer.byteLength(body);
+/**
+ * REQ-0259 —— 失败信封序列化。
+ *
+ * 失败体统一经 `stringifyInquiryResponse` 投影：固定中文原因／影响／下一步进 `feedback`，
+ * 人类可见文本（`error` / `error.message`）换成同一份中文。
+ * **只投影失败体**：成功路径不经过这里（本文件只写失败体）。
+ *
+ * 非 RPC 失败体的 `detail` 是既有**机器码槽位**（客户端据此判定失败类型），
+ * 反馈模块只改写人类可见文本，因此投影后把机器码原样补回，既有契约不变。
+ */
+function stringifyFailure(payload: unknown, feedback: InquiryFeedbackContext): string {
+  const text = stringifyInquiryResponse(payload, feedback);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return text;
+  const detail = (payload as { detail?: unknown }).detail;
+  if (typeof detail !== "string") return text;
+  try {
+    const projected = JSON.parse(text) as Record<string, unknown>;
+    projected.detail = detail;
+    return JSON.stringify(projected);
+  } catch {
+    return text;
+  }
 }
 
-function rpcError(id: string | number | null, code: number, message: string) {
-  return { jsonrpc: "2.0", id, error: { code, message } };
+function writeJson(
+  res: ServerResponse,
+  status: number,
+  payload: unknown,
+  extra: Record<string, string> = {},
+  feedback?: InquiryFeedbackContext
+): number {
+  const body = feedback ? stringifyFailure(payload, feedback) : JSON.stringify(payload);
+  const bytes = Buffer.byteLength(body, "utf8");
+  res.writeHead(status, { "content-type": "application/json", "content-length": bytes, ...extra });
+  res.end(body);
+  return bytes;
+}
+
+/**
+ * JSON-RPC 错误信封。`reason` 是**生产者自产的安全机器码**（已知公开码），
+ * 放进 `error.data.reason` 后由反馈模块白名单保留；表外码自动丢弃，
+ * 因此不会把角色 ID／诊断后缀带进公开回包。
+ */
+function rpcError(
+  id: string | number | null,
+  code: number,
+  message: string,
+  reason?: string
+) {
+  const error: { code: number; message: string; data?: { reason: string } } = { code, message };
+  if (reason) error.data = { reason };
+  return { jsonrpc: "2.0", id, error };
 }
 
 function originAllowed(req: IncomingMessage): boolean {
@@ -250,7 +298,7 @@ function peekEnvelope(body: Buffer): Peeked {
 
 type EnvelopeCheck =
   | { ok: true; method: string }
-  | { ok: false; status: number; code: number; message: string; detail: string };
+  | { ok: false; status: number; code: number; message: string; detail: string; category?: InquiryFailureCategory };
 
 /** Exactly one JSON-RPC object carrying an allowlisted method; no batch, no bare scalars. */
 function validateEnvelope(body: Buffer): EnvelopeCheck {
@@ -258,37 +306,58 @@ function validateEnvelope(body: Buffer): EnvelopeCheck {
   try {
     parsed = JSON.parse(body.toString());
   } catch {
-    return { ok: false, status: 400, code: -32700, message: "Parse error", detail: "envelope_parse_error" };
+    return { ok: false, status: 400, code: -32700, message: "Parse error", detail: "envelope_parse_error", category: "input" };
   }
   if (Array.isArray(parsed)) {
-    return { ok: false, status: 400, code: -32600, message: "Invalid Request: batch is not supported", detail: "envelope_batch_rejected" };
+    return { ok: false, status: 400, code: -32600, message: "Invalid Request: batch is not supported", detail: "envelope_batch_rejected", category: "input" };
   }
   if (!parsed || typeof parsed !== "object") {
-    return { ok: false, status: 400, code: -32600, message: "Invalid Request", detail: "envelope_not_object" };
+    return { ok: false, status: 400, code: -32600, message: "Invalid Request", detail: "envelope_not_object", category: "input" };
   }
   const envelope = parsed as { jsonrpc?: unknown; id?: unknown; method?: unknown };
   const idOk = envelope.id === undefined || envelope.id === null
     || typeof envelope.id === "string" || typeof envelope.id === "number";
   if (envelope.jsonrpc !== "2.0" || typeof envelope.method !== "string" || !idOk) {
-    return { ok: false, status: 400, code: -32600, message: "Invalid Request", detail: "envelope_invalid" };
+    return { ok: false, status: 400, code: -32600, message: "Invalid Request", detail: "envelope_invalid", category: "input" };
   }
   if (!ALLOWED_RPC_METHODS.has(envelope.method)) {
-    return { ok: false, status: 404, code: -32601, message: "Method not found", detail: "envelope_method_unknown" };
+    return { ok: false, status: 404, code: -32601, message: "Method not found", detail: "envelope_method_unknown", category: "input" };
   }
   return { ok: true, method: envelope.method };
 }
+
+/**
+ * 已通过身份校验、但被授权／信封门禁拒绝的请求。
+ * `denial.reason` 是**对外安全码**（无角色 ID、无诊断后缀）；`denial.detail` 仍按原样进审计行。
+ */
+type AdmissionDenial = {
+  status: number;
+  code: number;
+  message: string;
+  detail: string;
+  /** 对外安全理由码；缺省时用 `detail`（反馈模块只做精确表查找，不会回显原文）。 */
+  reason?: string;
+  /** 生产者已判定的可信类别（不从事务文本猜测）。 */
+  category?: InquiryFailureCategory;
+};
 
 async function denyAdmitted(
   audit: AdmissionAudit,
   req: IncomingMessage,
   res: ServerResponse,
   identity: Identity,
-  denial: { status: number; code: number; message: string; detail: string },
+  denial: AdmissionDenial,
   peeked: Peeked,
   extra?: { compilerReason?: string },
   ingress?: AdmissionIngress
 ): Promise<void> {
-  const responseBytes = writeJson(res, denial.status, rpcError(peeked.rpcId, denial.code, denial.message));
+  const responseBytes = writeJson(
+    res,
+    denial.status,
+    rpcError(peeked.rpcId, denial.code, denial.message, denial.reason),
+    {},
+    { origin: "local", reason: denial.reason ?? denial.detail, category: denial.category }
+  );
   const network = extractRequestClientMeta(req);
   audit.record({
     ts: new Date().toISOString(),
@@ -317,8 +386,12 @@ async function denyAdmitted(
   });
 }
 
-function accessDenied(detail: string, message = detail) {
-  return { status: 403, code: -32003, message: `Access denied: ${message}`, detail };
+function accessDenied(
+  detail: string,
+  message = detail,
+  options?: { reason?: string; category?: InquiryFailureCategory }
+) {
+  return { status: 403, code: -32003, message: `Access denied: ${message}`, detail, ...options };
 }
 
 export async function admitMcpRequest(
@@ -330,7 +403,13 @@ export async function admitMcpRequest(
   const { route } = classifyRoute(req);
   if (!route || (route === "skills" && !options.skillsPassthroughEnabled)) {
     recordIngressRefusal(req, "route_not_found");
-    const responseBytes = writeJson(res, 404, { error: "Not found" });
+    const responseBytes = writeJson(
+      res,
+      404,
+      { error: "Not found" },
+      {},
+      { origin: "local", reason: "route_not_found" }
+    );
     recordDirectWrite(audit, req, responseBytes, {
       ingress: options.ingress,
       userId: "",
@@ -343,7 +422,13 @@ export async function admitMcpRequest(
   const httpMethod = (req.method ?? "").toUpperCase();
   if (!MCP_METHODS.has(httpMethod)) {
     recordIngressRefusal(req, "method_not_allowed");
-    const responseBytes = writeJson(res, 405, { error: "Method not allowed" }, { allow: ALLOW_HEADER });
+    const responseBytes = writeJson(
+      res,
+      405,
+      { error: "Method not allowed" },
+      { allow: ALLOW_HEADER },
+      { origin: "local", reason: "method_not_allowed" }
+    );
     recordDirectWrite(audit, req, responseBytes, {
       ingress: options.ingress,
       userId: "",
@@ -355,7 +440,13 @@ export async function admitMcpRequest(
   }
   if (!originAllowed(req)) {
     recordIngressRefusal(req, "origin_not_allowed");
-    const responseBytes = writeJson(res, 403, rpcError(null, -32003, "Access denied: origin_not_allowed"));
+    const responseBytes = writeJson(
+      res,
+      403,
+      rpcError(null, -32003, "Access denied: origin_not_allowed", "origin_not_allowed"),
+      {},
+      { origin: "local", reason: "origin_not_allowed" }
+    );
     recordDirectWrite(audit, req, responseBytes, {
       ingress: options.ingress,
       userId: "",
@@ -370,7 +461,13 @@ export async function admitMcpRequest(
   const identify = await (options.identifyBearer ?? identifyRequestDetailed)(req.headers.authorization, sessionId);
   if (!identify.ok) {
     recordAuthFailure(req, identify);
-    const responseBytes = writeJson(res, 401, rpcError(null, -32001, "Unauthorized"));
+    const responseBytes = writeJson(
+      res,
+      401,
+      rpcError(null, -32001, "Unauthorized", "unauthorized"),
+      {},
+      { origin: "local", reason: "unauthorized" }
+    );
     recordDirectWrite(audit, req, responseBytes, {
       ingress: options.ingress,
       userId: identify.userId ?? "",
@@ -400,10 +497,16 @@ export async function admitMcpRequest(
     }
     if (!received.ok) {
       console.error(`[lucy-proxy] ingress received append failed reason=${received.reason}`);
-      const responseBytes = writeJson(res, 503, {
-        error: "Audit unavailable; no content was released",
-        detail: "AUDIT_UNAVAILABLE"
-      }, { "cache-control": "no-store", "retry-after": "1" });
+      const responseBytes = writeJson(
+        res,
+        503,
+        {
+          error: "Audit unavailable; no content was released",
+          detail: "AUDIT_UNAVAILABLE"
+        },
+        { "cache-control": "no-store", "retry-after": "1" },
+        { origin: "local", reason: "audit_unavailable" }
+      );
       recordDirectWrite(audit, req, responseBytes, {
         ingress: options.ingress,
         userId: identity.userId,
@@ -422,13 +525,15 @@ export async function admitMcpRequest(
   const resolved = await resolveAdmissionSubject(identity.userId);
   if (!resolved.ok) {
     const outward = resolved.reason.startsWith("role_resolution_failed") ? "role_resolution_failed" : resolved.reason;
+    // 角色/Agent 解析失败是**配置未就绪**（治理类），不是“用户无权”；其余解析拒绝按授权类。
+    const category: InquiryFailureCategory = outward === "role_resolution_failed" ? "governance" : "authorization";
     const compilerReason = formatIdentityCompilerReason(resolved.diagnostic);
     await denyAdmitted(
       audit,
       req,
       res,
       identity,
-      { ...accessDenied(resolved.reason, outward) },
+      { ...accessDenied(resolved.reason, outward), reason: outward, category },
       peeked,
       compilerReason ? { compilerReason } : undefined,
       options.ingress

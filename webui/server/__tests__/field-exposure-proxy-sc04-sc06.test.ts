@@ -242,7 +242,7 @@ describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
       const denied = await callTool(port, TABLE_TOKEN, "lucy_query", UNEXPOSED_QUERY, "sc04-query");
       expect(denied.status).toBe(200);
       expect(denied.isError).toBe(true);
-      expect(denied.text).toContain("field_not_exposed");
+      expect(denied.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
       expect(upstreamHits()).toBe(before);
       expect(upstreamHits()).toBe(0);
     });
@@ -254,7 +254,7 @@ describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
       const denied = await callTool(port, STAR_TOKEN, "lucy_query", UNEXPOSED_QUERY, "sc04-star");
       expect(denied.status).toBe(200);
       expect(denied.isError).toBe(true);
-      expect(denied.text).toContain("field_not_exposed");
+      expect(denied.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
       expect(upstreamHits()).toBe(before);
       expect(upstreamHits()).toBe(0);
     });
@@ -272,7 +272,7 @@ describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
       );
       expect(denied.status).toBe(200);
       expect(denied.isError).toBe(true);
-      expect(denied.text).toContain("field_not_exposed");
+      expect(denied.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
       expect(upstreamHits()).toBe(before);
       expect(upstreamHits()).toBe(0);
     });
@@ -290,7 +290,7 @@ describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
       );
       expect(denied.status).toBe(200);
       expect(denied.isError).toBe(true);
-      expect(denied.text).toContain("field_not_exposed");
+      expect(denied.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
       expect(upstreamHits()).toBe(before);
       expect(upstreamHits()).toBe(0);
     });

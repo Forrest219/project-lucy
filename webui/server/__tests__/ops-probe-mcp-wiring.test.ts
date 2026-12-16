@@ -296,7 +296,9 @@ describe("REQ-0228 A1.0 探针经真实 MCP 代理", () => {
     try {
       const { body } = await rpc(harness, PROBE_TOKEN, "tools/call", { name: "lucy_ops_unregistered_probe", arguments: {} });
       expect(body.result.isError).toBe(true);
-      expect(body.result.data).toMatchObject({ reason: "tool_unclassified", unknownTool: "lucy_ops_unregistered_probe" });
+      expect(body.result.data).toMatchObject({ reason: "tool_unclassified", feedback: { category: "input" } });
+      expect(body.result.data).not.toHaveProperty("unknownTool");
+      expect(JSON.stringify(body.result)).not.toContain("lucy_ops_unregistered_probe");
     } finally {
       await harness.close();
     }

@@ -304,10 +304,22 @@ describe("BY-01 mock-KTX row ⊆ forced domain", () => {
         })
       });
       const rpc = await res.json() as {
-        result?: { isError?: boolean; content?: Array<{ text?: string }> };
+        result?: {
+          isError?: boolean;
+          content?: Array<{ text?: string }>;
+          data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+        };
       };
       expect(rpc.result?.isError).toBe(true);
-      expect(rpc.result?.content?.[0]?.text).toMatch(/filters_string_forbidden_on_scoped/);
+      expect(rpc.result?.data?.reason).toBe("invalid_arguments");
+      expect(rpc.result?.data?.feedback).toMatchObject({
+        version: 1,
+        category: "authorization",
+        userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+      });
+      const visibleText = rpc.result?.content?.[0]?.text ?? "";
+      expect(visibleText).toMatch(/[一-龥]/);
+      expect(visibleText).toContain("下一步");
       expect(upstreamSeen).toHaveLength(0);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
