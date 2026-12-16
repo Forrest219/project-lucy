@@ -63,7 +63,8 @@
      - T2 业务侧 Agent 同步：已向工单方发出 P1-1 定性纠正回复，推动 `comate-adk` / `kscc-code` / `kscc-script` / `wps` 等维护方约束 prompt/skill 改走 `lucy_read_source` / `lucy_catalog` / `lucy_explain_query`。
      - T3 7 天观察窗复查（预计 `2026-12-23` 起）：只读复查 `8276` 审计导出，统计 `__probe__` 等 11 类哨兵字段频次及占 `lucy_query` error 比例。
    - **阶段 2（暂缓，观察窗后再裁定，未获授权前不改运行代码）**：
-     - 触发条件：仅当 7 天复查后外部 Agent 仍持续发送哨兵探针，导致 `upstream_error` 告警/SLO 失真或消耗重查询预算时，再另行授权在 `webui/config/data-qa-instructions.md` 补强禁止项并在 `webui/server/proxy/mcp-proxy.ts` 增加前置 `invalid_arguments` 校验（须避免误杀真实双下划线业务列）。
+     - 前置约束（2026-12-16 对照实验实证）：在 [REQ-0278](REQ-0278-row-policy-scoped-metadata-main-path.md) 打通 `row_access: scoped` 源的 `lucy_read_source` 只读元数据主路径前，**不得在代理层硬拦 `__probe__`**（否则会堵死受限角色获取列清单的唯一逃生路）。
+     - 触发条件：仅当 `REQ-0278` 落地且 7 天复查后外部 Agent 仍持续发送哨兵探针，导致 `upstream_error` 告警/SLO 失真或消耗重查询预算时，再另行授权在 `webui/config/data-qa-instructions.md` 补强禁止项并在 `webui/server/proxy/mcp-proxy.ts` 增加前置 `invalid_arguments` 校验（须避免误杀真实双下划线业务列）；确定性字段校验错误归因另由 [REQ-0279](REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md) 统筹。
      - 若观察窗内报错基本归零且无误报，直接收口关闭本条目。
    - **阶段 3（低优先级／可选）**：仅当存在明确元数据最小暴露安全要求或出现随机假列名绕过探测时，再与 KTX 协商收敛报错中的全量 `Available:` 列清单。
 
@@ -80,6 +81,8 @@
 - 现场取证 Runbook：[docs/runbooks/req-0247-ktx-probe-leak-forensics.md](../../runbooks/req-0247-ktx-probe-leak-forensics.md)
 - 取证报告与工单 P1-1 答复稿：[docs/reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md)
 - 调用方归属与 xuhan 校对清单（待校对）：[docs/reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)
+- 行权限产品缺口对照实验报告：[docs/reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
+- 衍生产品缺口条目：[REQ-0278](REQ-0278-row-policy-scoped-metadata-main-path.md)（P0）· [REQ-0279](REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md)（P1）· [REQ-0280](REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md)（P1）
 - 行权限产品缺口对照实验报告（隔离栈 A/B/C/D）：[docs/reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
 - Nutstore 工单回复：`20-现场故障与取证/20261211-ops 问题/20261216-P1-1问题回复-__probe__报错定性纠正.md`（其中调用方归属措辞待与徐韩校对后修订）
 - 证据包（tmp）：`inbox/req-0247-forensics/20261216-2021/`（manifest.md / samples.jsonl / repro.md / redaction.md / stats.json）
