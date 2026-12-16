@@ -1,3 +1,4 @@
+import { buildAdminPassword } from "./run-credentials.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -8,7 +9,7 @@ const PROJECT = "lucy-s5-build2-20261213";
 const CONTAINER = `${PROJECT}-lucy-1`;
 const OUT = path.resolve("inbox/metric-s5-build2/evidence");
 const ADMIN_ID = "s5b2_admin";
-const ADMIN_PASSWORD = "S5Build2!20261213";
+const ADMIN_PASSWORD = buildAdminPassword;
 const METRICS_DIR = "/data/lucy/config/metrics";
 const COMPOSE = [
   "compose", "--env-file", "/dev/null", "-p", PROJECT,
