@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | S3｜2026-12-16 实施已授权，首轮 PR 已实测，第二轮调优中 |
+| 状态 | S3｜2026-12-16 日常分级已合入，分档时延持续采样，冻结新增调优范围 |
 | 授权边界 | 在独立分支实施经委托人确认的四档 PR 与主干推送策略，保留现有保护和发布合同 |
 | 验收 | 工作流与选择器回归、全量分片、远端分类样本、失败阻断和分档时延 |
 
@@ -70,3 +70,9 @@ PR 加 ci-full 再同步，或对同候选手动全量，MIP 另勾选 mip_requi
 [文档运行 #285](https://github.com/Forrest219/project-lucy/actions/runs/49754037903) 在多条 PR 同时验证时用时 182 秒，其中关键路径各作业从创建到开始共 130 秒。应将批量入队的压力样本与单条提交分列，按合并次序刷新分支。提前取消旧提交只限同一 PR。未选任务仍需返回免检回执，不可把依赖的 skipped、取消或缺失算作成功。
 
 [全量运行 #289](https://github.com/Forrest219/project-lucy/actions/runs/49755424324) 的第二片通过，第三片首个管理审计用例触发默认 5 秒超时。该用例原先将三条日志写入、服务模块冷加载、HTTP 与 CSV 验证共用一个计时器。仅将此用例的日志夹具和服务导入移入独立的 beforeEach，准备失败仍阻断。接口请求、脱敏断言及关闭服务仍受原 5 秒限制。其他 28 个审计用例的环境与模块初始化次序不变。
+
+## 2026-12-16 日常分级落地与复盘
+
+[#103](https://github.com/Forrest219/project-lucy/pull/103) 合入 `07d2f4ea`。[PR 最终全量](https://github.com/Forrest219/project-lucy/actions/runs/49757554873) 用时 9 分 45 秒，[主干推送](https://github.com/Forrest219/project-lucy/actions/runs/49764557015) 用时 12 分 28 秒。原 #83 已由该实现覆盖。[#98 首轮](https://github.com/Forrest219/project-lucy/actions/runs/49764957146) 的并发测试与稳定性哨兵失败保留，[修复后](https://github.com/Forrest219/project-lucy/actions/runs/49768203631) 全量用时 11 分 50 秒。上述单次结果不支持分档达标结论。
+
+[#99](https://github.com/Forrest219/project-lucy/actions/runs/49770790040) 首次出现旧版镜像下载和单测失败，复验改为另一条断连测试失败，转业务分支单独处理。日常操作遵循[复验与停止条件](../governance/DEVELOPMENT.md#daily-ci-review)，用时按[统一口径](../governance/release-ci.md#日常-ci-用时与失败统计)记录。保留四项严格保护和独立聚合。夜间配置检查与旧版镜像下载恢复各自独立评审，未合入的草稿不作为主干行为。
