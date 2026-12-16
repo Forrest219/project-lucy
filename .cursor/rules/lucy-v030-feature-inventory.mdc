@@ -1,9 +1,11 @@
 ---
-description: Lucy 0.30 执行总账（SOT）与评审门禁——本分支 agent 必须遵从
+description: Lucy 0.30 历史执行总账（SOT）与评审门禁——仅适用于声称做 0.30 的历史任务
 alwaysApply: true
 ---
 
 # Lucy 0.30 功能清单遵从
+
+> **历史规则。** 现行分支与开工规则见 [`docs/governance/DEVELOPMENT.md`](../../docs/governance/DEVELOPMENT.md)「主干开发与发布分支（REQ-0275）」；现行需求台见 [`docs/backlog/README.md`](../../docs/backlog/README.md)。本规则只适用于声称做「0.30」的历史任务，不再适用于现行主干任务。
 
 在产品线 `0.30.0` / 分支 `lucy-v0.30` / 声称做「0.30」的任务上：
 
