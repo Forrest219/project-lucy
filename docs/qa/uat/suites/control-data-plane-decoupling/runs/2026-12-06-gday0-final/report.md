@@ -61,5 +61,5 @@
 | [day0-mcp-init.json](evidence/day0-mcp-init.json) | MCP initialize 响应 |
 | [day0-mcp-tools.json](evidence/day0-mcp-tools.json) | MCP tools/list 响应 |
 | [day0-mcp-query.json](evidence/day0-mcp-query.json) | MCP lucy_query 实跑 |
-| [day0-token-issue.json](evidence/day0-token-issue.json) | Token 签发回执 |
+| [day0-token-issue.json](evidence/day0-token-issue.json) | Token 签发回执（2026-12-16 仅保留写入状态、日期、操作标识、版本和生效回执，原 HTTP 200 见上表） |
 | [image-digest.txt](evidence/image-digest.txt) | 候选镜像 digest |
