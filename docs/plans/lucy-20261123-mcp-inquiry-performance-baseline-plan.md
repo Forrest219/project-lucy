@@ -237,6 +237,8 @@ node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger nightly
 
 **步骤：**
 
+按[归因计划 A3–A5](lucy-20261216-mip-regression-attribution-plan.md)先验证执行器与哨兵的双向失败、信号、缺证、种子及真值负控。对疑似存量执行同指标反序复验，独立复核前保留阻断。PR lite 仅登记 MCP，真实 Agent 另验。发布和升级不消费增量结论。
+
 1. 按 [MIP 分级验收](../governance/DEVELOPMENT.md#mip-分级验收)，普通改动只做风险判断和功能计时，高风险 PR 接入最小双测程；小样本 Agent 只作绝对上限与中位数判定，不显示正式 P95 PASS。缺必需真实宿主时检查结果为 BLOCKED，不能静默跳过。**前置检查：预算冻结记录缺失时 PR 只报告、不阻断合入**（Spec §7）；冻结就绪后才阻断。
 2. 每日 workflow 执行完整矩阵（含 `SOAK` 持续压力与 `LONG_FOLLOW` 长追问）并保存公开证据；同一候选的后续跑次只能读取已接受基线，不自动晋级。持续压力档的墙钟与成本须在 workflow 预算内，超时判失败而不是截断窗口。
 3. 出包与升级聚合器正常放行只接受本条完整正式 PASS；`SEED_ONLY／FAIL／BLOCKED／NOT RUN` 均令 releaseReady=false，**唯一例外是 D22 的有效豁免，输出 `releaseReady=waived`（不是 PASS），聚合器放行其绑定候选**：出包清单置顶标注、不写基线、不晋级 `LATEST.json`、到期或候选变化即失效；聚合器读取 `waivers/` 并由 verifier 复核。

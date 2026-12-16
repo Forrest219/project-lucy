@@ -159,7 +159,8 @@ export async function runFormalPerformance({ options, runId, contract, questionB
   const mcpBaseline = baseline && { scenarios: baseline.scenarios.filter(({ lane }) => lane === "mcp") };
   const mcp = await mcpRunner(options, {
     ...common,
-    env: compat,
+    env: { ...compat, UAT_LUCY_CONTAINER: env.UAT_LUCY_CONTAINER ??
+      (options.mcpUrl === "http://127.0.0.1:57981/mcp" ? "lucy-mip-uat-lucy-1" : undefined) },
     concurrencyTokens: roster.concurrencyTokens,
     baselineDocument: mcpBaseline,
     digests: { ...fingerprints, candidateFingerprint },
