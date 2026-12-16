@@ -4,13 +4,13 @@
 |---|---|
 | 文档类型 | 常青需求池单条正文（事故修复轻量条目；2026-12-16 现场取证后纠正定性）。不是独立产品功能 Spec，不构成开发授权。文件名沿用 v0.1 稳定路径，不代表原定性 |
 | 稳定 ID | `REQ-0247` |
-| 版本 | v0.3-caller-attribution-20261216（v0.1 2026-12-11 入池；v0.2 取证定性纠正；v0.3 补充调用方令牌归属与真实使用核对，待与徐韩校对） |
+| 版本 | v0.4-rowperm-gap-experiments-20261216（v0.1 2026-12-11 入池；v0.2 取证定性纠正；v0.3 补充调用方令牌归属与真实使用核对，待与徐韩校对；v0.4 补充隔离栈 4 组行权限产品缺口对照实验） |
 | 类型 | 事故修复（定性已纠正：调用方输入行为导致的校验报错，非 KTX 编译器缺陷） |
 | 优先级 | P0（`v0.42.0` 生产止血事故修复跟踪项；不占独立产品 Spec 槽位） |
 | 阶段 | S0（现场取证完成；2026-12-16 委托人批准先执行阶段 1 零代码调用方治理＋7 天观察窗，观察后再裁定是否做阶段 2；未获开发授权） |
 | 目标版本 | —（2026-12-14 独立跟踪，不阻断 0.42） |
 | 授权边界 | 入池不等于开发授权。未获开发授权前禁止改运行代码 |
-| 现场取证 | [REQ-0247 现场取证 Runbook](../../runbooks/req-0247-ktx-probe-leak-forensics.md) · [取证报告](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md) · [调用方归属与 xuhan 校对清单](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)（待校对） · 证据包 `inbox/req-0247-forensics/20261216-2021/`（tmp，可删；结论已回写本正文与取证报告） |
+| 现场取证 | [REQ-0247 现场取证 Runbook](../../runbooks/req-0247-ktx-probe-leak-forensics.md) · [取证报告](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md) · [调用方归属与 xuhan 校对清单](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)（待校对） · [行权限产品缺口对照实验（A/B/C/D，隔离栈）](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md) · 证据包 `inbox/req-0247-forensics/20261216-2021/` 与实验证据 `inbox/req-0247-rowperm-exp/evidence/`（tmp，可删；结论已回写本正文与相关报告） |
 
 ## 现场取证结论（2026-12-16，生产 8276 审计只读）
 
@@ -34,6 +34,16 @@
 | T4 | 源表存在 `__probe__` 列名冲突 | **falsified** | 报错明确源无此列；错误随调用方任选哨兵名变化 |
 | T5 | 版本/配置相关（仅 KTX 0.16.0） | **unproven** | 仅观测到生产 0.16.0；机制是输入校验回显，非内部生成列 |
 | T6 | 调用方哨兵字段探测（schema/connection probing） | **proven** | 入站 `args_summary` 原文、11 种哨兵名、7/27 会话跨连接探测、20/27 会话随后正常查数成功 |
+
+## 行权限产品缺口对照实验（2026-12-16 晚，隔离栈 A/B/C/D）
+
+为定位「为什么一线会写验证脚本、发临时令牌、用 `__probe__` 试探」，在本机隔离 compose 栈（独立项目 `lucy-req0247-exp`、镜像自 main `e5043910`，跑完 `down -v`，不碰共享容器/卷/生产 8276）用受限角色 `exp_sales_east`（`row_access: scoped`，`region = 'East'`）跑完 4 组对照实验；完整原始请求/响应与审计记录见[实验报告](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)与 `inbox/req-0247-rowperm-exp/evidence/`。关键发现：
+
+1. **受限身份的元数据通路断裂（A 组）**：`lucy_read_source` 在 scoped 源被 `row_policy_requires_wrapped_tool` 拒绝，且文案自相矛盾地说「可用来源：superstore_orders。请改用当前角色已授权的来源：superstore_orders」；`discover_data`/`entity_details` 被 `unscoped_metadata_requires_full_inventory` 隐藏/拒绝并给出「下一跳：lucy_catalog → lucy_read_source → lucy_query」——指向恰好被拒的 `lucy_read_source`（对照组无行权限角色 `lucy_read_source` 正常返回完整 YAML，证明断点只在行权限源）；`lucy_catalog` 不提供列/度量、也不提示该表有行权限限制；仅 `lucy_explain_query` 能看到 `forcedPredicateAst`。
+2. **探针回执与审计（B 组，最新 main 含 REQ-0259）**：`__probe__` 的 MCP 回执被包装为通用中文「失败原因尚未确认…请重试同一请求（保持相同请求条件）」+ trace id，**不再向 Agent 吐 `Available:` 全量列**；审计 `decision_reason` 仍记 `upstream_error`，`error_detail` 仅存 `[external_text bytes=333 sha256=…]` 占位；`forced_filters`/强制谓词照常注入（审计 args_summary 或上游 KTX 参数日志可见）；完整 35 列 `Available:` 仍在容器内 KTX 日志。`measures[].expr` 被 scoped 拒绝时以「权限拒绝/请改用已授权来源」呈现（`invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped`）。
+3. **越界部门问数体验（C 组）**：按 dimension 查 `region=Southwest` 返回 `scope_intersection_empty` 披露（0 行、与行权限范围无交集），但 `next_tools` 推荐的 `lucy_read_source`/`lucy_freshness` 在本角色均被 `row_policy_requires_wrapped_tool` 拒绝；不带维度的聚合越界返回单行 `[[null]]` 且**不触发** `scope_intersection_empty`；`answer_verifiability.systemConstraints` 声明「行权限注入 1 条强制过滤（值已省略）」而无「我的行范围」自查字段（值仅间接出现在 `sql`）。
+4. **管理员配后验证路径（D 组）**：`preview-row-policy` / `authorization-summary` / `row-policy/views/table` 能静态核对每角色/每 Agent 的 `rowGrant`/`finalRows` 与保存前确认；但 `acl-preview` 只答 allow/deny 不露最终注入谓词（越界 `lucy_query` 直接答 allowed）；`authorization-summary` 把运行期必拒的 `lucy_read_source`/`lucy_freshness`/`entity_details`/`sl_validate` 仍列为 granted 能力；`row_policy_requires_wrapped_tool`/`unscoped_metadata_requires_full_inventory` 在管理台 `decisionReasonLabel` 为「未识别裁决原因」；`roles/:roleId` 的 `data.role` 缺 `permission_model_version` 导致回传预览 400；`live-smoke` 需 Bearer Token 且仅允许 `tools/list` → **要验运行期行为只能签临时 PAT + curl**，与生产中 8 个 `verify-*` 令牌 + curl 的习惯吻合。
+5. 以上为产品缺口证据，**不是已裁定方案**；是否立项/改代码仍按本条目阶段 1 观察窗与授权边界执行（当前未获开发授权，未改运行代码）。
 
 ## 来源与背景
 
@@ -70,6 +80,8 @@
 - 现场取证 Runbook：[docs/runbooks/req-0247-ktx-probe-leak-forensics.md](../../runbooks/req-0247-ktx-probe-leak-forensics.md)
 - 取证报告与工单 P1-1 答复稿：[docs/reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md)
 - 调用方归属与 xuhan 校对清单（待校对）：[docs/reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)
+- 行权限产品缺口对照实验报告（隔离栈 A/B/C/D）：[docs/reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
 - Nutstore 工单回复：`20-现场故障与取证/20261211-ops 问题/20261216-P1-1问题回复-__probe__报错定性纠正.md`（其中调用方归属措辞待与徐韩校对后修订）
 - 证据包（tmp）：`inbox/req-0247-forensics/20261216-2021/`（manifest.md / samples.jsonl / repro.md / redaction.md / stats.json）
+- 对照实验证据（tmp）：`inbox/req-0247-rowperm-exp/evidence/`（environment/setup/expA/expB/expC/expD/audit-rows-final）
 - 现场工单：`20-现场故障与取证/20261211-ops 问题/Lucy平台问题工单-20261211.md`（P1-1）
