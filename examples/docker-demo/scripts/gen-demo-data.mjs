@@ -279,6 +279,9 @@ async function main() {
   lines.push(`-- Seed=${SEED} Rows=${ROWS} Generated=${baseline.generated_at}`);
   lines.push("");
 
+  // Pin the import encoding even when the MySQL CLI starts in a C locale.
+  if (!SCHEMA) lines.push("/*!50503 SET NAMES utf8mb4 */;", "");
+
   // schema (unchanged)
   const t = (name) => (SCHEMA ? `${SCHEMA}.${name}` : name);
   const deletedFlagType = SCHEMA ? "SMALLINT" : "TINYINT";

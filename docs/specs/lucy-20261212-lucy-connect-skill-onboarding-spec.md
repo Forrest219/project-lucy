@@ -264,7 +264,7 @@ SC-18 的“减少手工操作”以首次取得官方入口到首问完成之�
 
 最低充分夹具档为 `lean`，优先复用已有 Docker named volume；仅自建最小独立身份、两实例及哨兵数据用于隔离和真值验证，不执行万表 seed。水位与复用规则只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续容器操作使用 `docker compose -f deploy/compose/<file>.yml -p <明确项目名>`；一次性容器 `run --rm`，会话结束 `down` 保留卷。
 
-本条无 WebUI 页面改动，验收使用真实 Agent／MCP 入口并记录即时计时；无 shell 宿主也必须按其手工接入入口验证。涉及 MCP 行为或代理改动时按 [UAT 约定](../qa/uat/CONVENTIONS.md) 挂接真实 `UAT-MIP` 基线对照，不在本次造性能豁免或假跑次。新增 WebUI 下载入口或按钮属于范围变化，须先修订交互合同并补前台浏览器＋页面／API 分列计时，不由本 Spec 顺带授权。
+本条无 WebUI 页面改动，验收使用真实 Agent／MCP 入口并记录即时计时；无 shell 宿主也必须按其手工接入入口验证。本范围适用 2026-12-13 具名豁免，保留真实安装前后计时。后续改变 MCP 行为或代理时按[实际风险](../governance/DEVELOPMENT.md#mip-分级验收)重新定档。新增 WebUI 下载入口或按钮属于范围变化，须先修订交互合同并补前台浏览器＋页面／API 分列计时，不由本 Spec 顺带授权。
 
 ## 11. Terminology Compliance
 

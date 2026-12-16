@@ -20,6 +20,8 @@ Workflow files:
 
 所有目标分支的 PR 都会触发日常 CI。维护线没有 push 自动验证，合并后选择对应分支手动运行 **Lucy CI**，核对 `head_sha`。不得选择有写权限的发布流程代替日常验证。旧产品线的临时 push 触发已移除。
 
+**Lucy CI 的 MIP 选项**。PR 和主干推送执行[风险筛选](test-layers-and-release-gates.md)，评审发现未覆盖的高风险变更时，在下次 PR 同步前加 `mip-required` 标签，或对同一候选手动运行 Lucy CI 并勾选 `mip_required`。单独加标签不会触发新的工作流。维护线合并后的手动验证如涉及高风险变更也须勾选。未经实测的筛选结果不得当作性能证据。[增量复核](test-layers-and-release-gates.md#mip-增量复核)只适用于日常 PR。执行器、结构化判定、原始尝试和哨兵须相符。PR 仅缺已接受基线时可报告 SEED_ONLY。正式发布和升级不接受增量结论替代原门禁。
+
 pull request 与 push 使用不同的 concurrency group，互相不取消。
 
 Manual inputs (`lucy-release.yml`):
@@ -39,6 +41,7 @@ Manual inputs (`lucy-release.yml`):
 | Job | Workflow | Commands / Coverage |
 |---|---|---|
 | `spec-and-webui` | daily / release | 两套工作流均执行 `npm run lint:spec-suite`、`npm run security:baseline`、`webui npm test` 和 `webui npm run build`。发布显示名为 `release / spec-and-webui` |
+| `mcp-inquiry-performance-pr` | daily | 始终纳入 `ci-required`，按 [MIP 分级验收](DEVELOPMENT.md#mip-分级验收)选择是否运行 PR 档。完整 nightly 和 release 独立运行。 |
 | `workflow-contracts` | daily | actionlint（固定版本 + 校验和）；`npm run test:ci-workflow-contracts`（DAG / 权限 / 聚合反例 / root 测试登记）；`npm run test:root-contracts` |
 | `business-eval-catalog` | daily | `npm run smoke:p0:business-eval` |
 | `ktx-diff-audit` | daily | 固定上游 commit SHA 后 checkout upstream KTX 并运行 `npm run audit:ktx-diff`；**不是** Required check |

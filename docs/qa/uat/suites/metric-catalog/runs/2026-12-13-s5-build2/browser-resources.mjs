@@ -1,3 +1,4 @@
+import { buildAdminPassword } from "./run-credentials.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "/Users/zhangxingchen/Projects/project-lucy/webui/node_modules/playwright/index.mjs";
@@ -9,7 +10,7 @@ await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
 await context.request.post(`${BASE}/api/auth/login`, {
-  data: { adminId: "s5b2_admin", password: "S5Build2!20261213" }
+  data: { adminId: "s5b2_admin", password: buildAdminPassword }
 });
 
 const cases = [

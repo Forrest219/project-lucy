@@ -32,7 +32,7 @@ Lucy 的测试分三层，不能互相替代：
 
 REQ-0255／0256 三线优化开发入口（统一镜像运行UAT后置）：`node --test scripts/uat/hezhou-042/engineering.test.mjs` 是无外部服务的前检／协议／夹具计划回归，登记 workflow-contracts；`node --test scripts/authoring-skills/partition-detail-compatibility.test.mjs` 运行 Python 3＋PyYAML 校验与现有 canonical Eval parser，本机依赖须齐备，当前CI未配PyYAML故不冒称daily已覆盖。作者CLI为 `python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <path> [--mode upload|project] [--physical-manifest <json>] [--connection-id <id>] --json`，静态PASS不表示业务／运行验收。`node scripts/uat/hezhou-042/prepare.mjs --out <new-dir>`、`generate-fixtures.py`、`materialize-plan.mjs` 与显式local-only `preflight.mjs` 的详细参数见该目录README；准备和dry-run不物化原环境，不创建Lucy镜像。产品定向测试通过 `cd webui && ./node_modules/.bin/vitest run server/proxy/plain-detail-source-routing.test.ts server/proxy/published-plain-doris-detail.test.ts`，运行MCP／UAT-MIP另按测试台。[总Plan](../plans/lucy-20261212-partition-detail-three-track-remediation-plan.md)。
 
-`REQ-0254` 接入包工程入口（不依赖 Docker，不代表真实宿主 UAT）：`npm run test:lucy-connect` 运行私有存储、配置拥有项、CLI 生命周期、独立发行及短生命周期 loopback MCP 协议测试；`npm run package:lucy-connect -- build --out <目录>` 构建独立目录包，`npm run package:lucy-connect -- verify --dir <目录> [--sha256 <外部清单摘要>]` 验证清单及全部文件。测试仅使用合成凭据和临时用户目录；loopback 测试须允许本机监听。真实宿主首次问数及 Docker／UAT-MIP 仍见本套件测试台。
+`REQ-0254` 接入包工程入口（不依赖 Docker，不代表真实宿主 UAT）：`npm run test:lucy-connect` 运行私有存储、配置拥有项、CLI 生命周期、独立发行及短生命周期 loopback MCP 协议测试；`npm run package:lucy-connect -- build --out <目录>` 构建独立目录包，`npm run package:lucy-connect -- verify --dir <目录> [--sha256 <外部清单摘要>]` 验证清单及全部文件。测试仅使用合成凭据和临时用户目录；loopback 测试须允许本机监听。真实宿主首次问数、Docker 验证及本次 MIP 豁免见本套件测试台。
 
 P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-racs-<name> RACS_SECRET_DIR=/private/tmp/<private-dir> node scripts/uat/racs-browser-functional.mjs inbox/p1-58-59-finalization-20261120/<run>`（真实前台Chrome）；夹具 `npx tsx scripts/uat/racs-fixture.mts <out> <1|2|5>`；候选／实例 `python3 scripts/uat/racs-candidate.py <name>`／`python3 scripts/uat/racs-instance.py <name> <fixture> <image> <port>`。`roles-agent-concurrency-scale.mts`与`racs-functional.mts`保留完整模块／事务入口，完整长测按委托人决议延期，未完成不得主张PASS。仅隔离本机，凭据不入库；无新增CI或发布入口。
 
@@ -348,7 +348,7 @@ Recommended CI jobs:
 | demo-db-smoke | `npm run smoke:p0:demo`（数据库/演示冒烟，**不是**真实用户 E2E） |
 | postgres-demo-db-smoke | `npm run smoke:p0:postgres-demo`（同上） |
 | real-e2e | 受保护 runner：同一候选 digest 部署到隔离单副本 K8s 后执行 `e2e:real:security` / `e2e:real:management` / `e2e:real:agent`（Spec 20261018 §6） |
-| mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | 预算已冻结（2026-11-26 选项 2）：`node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite`；PR 按绝对线阻断（绝对 FAIL／BLOCKED 失败，SEED_ONLY 只报告） |
+| mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | [风险筛选](../../scripts/gates/mip-pr-risk.mjs)按 PR 合并差异或 main 推送差异识别共享热路径和测程合同，普通项仅返回筛选结果，不产出 MIP PASS。未知基线保守选中，差异读取失败阻断。定时任务由独立 nightly 覆盖。评审须补判新增路径和性能承诺，自动筛选未覆盖时在 PR 同步前加 `mip-required` 标签或以同候选手动勾选 `mip_required`，核对实测后合入。选中才执行 `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite`，绝对 FAIL／BLOCKED 阻断，SEED_ONLY 只报告。专项 A/B 另验 |
 | mcp-inquiry-performance（每日 workflow `lucy-mcp-inquiry-performance.yml`） | 全量 seed、两档断言及 R0 后执行正式入口 `--trigger nightly`。真实 Agent 与 MCP 各自计样，SOAK 与 LONG_FOLLOW 共享跑次和链证据。基线只读。 |
 | mcp-inquiry-performance-release（lucy-release.yml） | 对候选镜像执行正式入口 `--trigger release`，按实际 runId 和 digest 打包原始尝试与正式报告。发布聚合器按现行门禁复算。 |
 | customer-release-readiness | **客户发布唯一聚合门禁**：`npm run gate:customer-release`，由唯一 verifier 校验证据与签名归档；所有客户发布分支依赖它 |
@@ -378,3 +378,15 @@ GitHub Actions implementation: `.github/workflows/lucy-release.yml`.
 For customer signoff, treat `security-baseline`, `docker-smoke`（含 delivery-isolation）、`headless-config`, `demo-db-smoke`, `postgres-demo-db-smoke`, and `business-eval-catalog` as the headless gate set. **Headless gates are necessary but never sufficient for a customer release**: the customer release additionally requires `real-e2e` + `customer-release-readiness` on the same candidate digest (Spec 20261018 §8.3); a green headless set can not be presented as an E2E pass. Optional Agent Chat smokes are maintainer-only and are stripped from the customer source bundle. `spec-and-webui` checks are internal quality gates.
 
 P1-65 Wiki ACL 收口复核入口（2026-11-20）：上述 `wiki-upload-acl-recheck.mjs` 是已授权后手动执行的 demo／前台浏览器 UAT，不映射到 CI job；断言 helper 的 Node 测试为本机补充，不新增 required check。
+
+### MIP 增量复核
+
+普通功能继续在本套件记录局部对照，无需设置审阅名单或准备专项夹具。以下机制仅用于共享代理文件被保守选中时的隔离复核、已测越线的逐项归因。执行边界见 [DEVELOPMENT](DEVELOPMENT.md#mip-分级验收)。示例和反例见 [workflow 合同测试](../../scripts/gates/lucy-ci-workflow.test.mjs)。
+
+**可信来源**　管理员可在 GitHub 仓库变量 `MIP_REVIEWERS` 登记独立性能复核者的登录名，以逗号分隔。PR 筛选使用只读权限查询 GitHub Reviews。仅采信名单内、非 PR 作者、真实用户对当前 head 的最新有效批准，批准时间须在七天内。复核者在批准正文中单独写一行对应声明，核对候选实际差异、跑次和证据摘要。批准后重新运行同一 PR 检查。未配置、读取失败、审阅超一页、撤销、基线或候选变更、过期、摘要不符均不授予降档。手动强制、`mip-required`、推送及正式任务不使用隔离降档。
+
+**隔离复核**　仅适用于唯一生产文件为 `webui/server/proxy/mcp-proxy.ts` 的局部分支。另可附测试和证据。共享控制、响应提交及混合生产差异保留专项。功能跑次目录只新增一份 `mip-isolation.json`，含 `base`（40 位 SHA）、`file`、`branch`、`reason`、`sharedImpact=false` 与 `controls` 数组。每条列出 `kind`（须覆盖 matched、unmatched、denied、recovered）、`scenario`、`runId`、`attemptsSha256`、`controlMs`、`candidateMs`、`correct=true`、`regression=false`。复核者核对原始记录后写 `MIP-ISOLATED <base SHA> <JSON 文件原始字节的 SHA-256>`。CI 核验 [审阅与摘要](../../scripts/gates/mip-review.mjs)。通过只表示采用局部计时。对真实共享路径和明确承诺仍须强制触发专项。
+
+**单项归因**　`node scripts/gates/mip-pair.mjs <单组 JSON>` 复算 PR 单并发指标。按 `base`、`head`、`scenario`、`identity`、`temperature`（warm 或 cold）及 `metric` 分组。暖态 initialize 用 P50，denial、simple、complex 分别用拒绝和首条正确结果 P95，agent-simple、agent-complex 按 D6、D8。小样本 Agent 不报正式 P95。其余指标继续由完整判定器复核。`runs` 按 A、B 或 A、B、B、A 排列，每项含提交 `sha`、独立 `runId`、剔除产品标识后其余环境与题库等可比维度的 `fingerprint`、`attemptsSha256`、原始毫秒数组 `ms`、`planned`、`errors`、`unknown`、`sentinel`。两项摘要均为 SHA-256。异常或缺证不得推为存量。
+
+独立复核者可在批准正文写 `MIP-ATTRIBUTION <单行 JSON>`。除上述输入，还须给出 `affectedFile`、`cause`、`issue`、`owner`、`retest`、`releaseImpact`，确认 `unrelated=true` 和 `commitmentBreached=false`。CI 分列 REGRESSION、UNRESOLVED、NO_INCREMENT、REVIEW_REQUIRED 与已复核的 EXISTING。只对确认的场景登记存量，保留所有原始结果。增量结论不能消除当次专项的失败退出码。PR lite 不执行模型调用，D11 的真实 Agent 须另附。版本发布、升级、nightly、基线和 D22 维持原合同。

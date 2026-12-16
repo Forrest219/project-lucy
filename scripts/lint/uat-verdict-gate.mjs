@@ -88,12 +88,22 @@ export function isRunReport(rel) {
   return !/(?:^|\/)readme\.md$/i.test(rel);
 }
 
-function hasBrowserEvidence(report) {
+function measured(value) {
   const duration = /^([0-9]+(?:\.[0-9]+)?)(?:[–-]([0-9]+(?:\.[0-9]+)?))?\s*(?:ms|s)$/;
-  const measured = (value) => {
-    const match = duration.exec(value ?? "");
-    return match && Number(match[1]) > 0 && (!match[2] || Number(match[2]) >= Number(match[1]));
-  };
+  const match = duration.exec(value ?? "");
+  return match && Number(match[1]) > 0 && (!match[2] || Number(match[2]) >= Number(match[1]));
+}
+
+function hasLocalMcpTiming(report) {
+  return markdownLines(report).some((line) => {
+    if (!line.startsWith("|")) return false;
+    const [label, scenario, control, candidate] = markdownCells(line);
+    return label === "MCP 计时" && /[\p{L}\p{N}]/u.test(scenario ?? "")
+      && measured(control) && measured(candidate);
+  });
+}
+
+function hasBrowserEvidence(report) {
   const lines = markdownLines(report);
   for (let i = 2; i < lines.length; i++) {
     if (!lines[i].startsWith("|")) continue;
@@ -183,10 +193,13 @@ export function evaluateSuiteRows({ rows, registry, uatDir }) {
     }
     if (entry.faces.includes("mcp")) {
       const mip = entry.mip;
-      if (!mip || !["linked", "exempt"].includes(mip.status)) {
-        emit("mcp-pass-requires-mip-linkage", "验收面含 mcp 且通过，须登记 mip linked／exempt");
-      } else if (mip.status === "exempt" && !(typeof mip.reason === "string" && mip.reason.trim().length >= 4)) {
-        emit("mip-exempt-requires-reason", "mip exempt 须写明豁免原因");
+      if (!mip || !["local", "linked", "exempt"].includes(mip.status)) {
+        emit("mcp-pass-requires-mip-linkage", "验收面含 mcp 且通过，须登记 mip local／linked／exempt");
+      } else if (mip.status !== "linked" && !(typeof mip.reason === "string" && mip.reason.trim().length >= 4)) {
+        emit(`mip-${mip.status}-requires-reason`, `mip ${mip.status} 须写明分级理由`);
+      } else if (mip.status === "local" && !reports.some((rel) =>
+        hasLocalMcpTiming(readFileSync(path.join(uatDir, rel), "utf8")))) {
+        emit("mip-local-requires-timing", "本套件跑次须列出 MCP 计时、场景、对照耗时与候选耗时");
       } else if (mip.status === "linked" && !hasMipReference(uatDir, dir, reports)) {
         emit("mip-linked-requires-reference", "mip linked 须从套件或跑次链接到实际 UAT-MIP 文档");
       }

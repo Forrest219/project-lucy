@@ -263,7 +263,7 @@ Wave A 只交付 §4.6 一条数据库四资产完整案例，以及 CAS-05 的 
 - 本条 Spec／Plan／REQ-0180／REQ-0181、审查处理及 v02／v03 文档验证记录、现有 docs／plans／backlog 索引、本条 UAT Suite、INDEX、suite-faces.json 和 e2e-ledger 的本条登记。
 - `package.json` 仅增加 authoring:check／authoring:pack／authoring:eval 三个 scripts；`.github/workflows/lucy-ci.yml` 仅在现有 spec-and-webui job 追加无模型调用的 authoring:check；`docs/governance/test-layers-and-release-gates.md` 对应命令与 CI Mapping 登记。不得改公共依赖、其他 job 或既有检查。
 
-白名单外的本条改动一律暂停纳入并先修订 Spec／评估 MIP；其中触及 MCP 工具列表、Proxy、语义读取、权限或问数指引时撤销本豁免并补 MIP。`webui/config/data-qa-instructions.md`、`webui/server/proxy/**`（含 initialize）、`webui/server/**`、`scripts/eval/**`、`scripts/runtime/**` 和运行时 access 配置均禁止借本条修改。单独他人任务的脏改动按任务归属分开，不能混入本条 diff 规避白名单。
+白名单外的本条改动一律暂停纳入并先修订 Spec／评估 MIP；其中触及 MCP 工具列表、Proxy、语义读取、权限或问数指引时撤销本豁免，按[分级规则](../governance/DEVELOPMENT.md#mip-分级验收)复核局部对照或专项 MIP。`webui/config/data-qa-instructions.md`、`webui/server/proxy/**`（含 initialize）、`webui/server/**`、`scripts/eval/**`、`scripts/runtime/**` 和运行时 access 配置均禁止借本条修改。单独他人任务的脏改动按任务归属分开，不能混入本条 diff 规避白名单。
 
 ### 6.2 当前正式 Role 与身份
 
