@@ -33,7 +33,7 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 | runtime | 服务端明确列出的低风险模块、运行时读取的 `docs/SYSTEM_HANDBOOK.md` | 换用完整 Vitest，增加 Docker、双库、事件循环与无界面配置 |
 | full | 共享权限、代理、依赖、迁移、部署、工作流及其余路径 | 工作流契约和根测试、K8s 静态与升级回滚、业务评估目录和 KTX 审计 |
 
-`spec-checks`、双分片和 Docker 并行，双库仍依赖 Docker。保留所有 Job 和四个受保护名称，未选项只记录适用性，不宣称实测。查看 Actions 摘要中的选中与排除清单。聚合独立核验分档、两个分片回执及各检查关键步骤的执行结果（含 MIP 独立选择），再要求所有 Job 成功。分级错误时按[计划](../plans/lucy-20261216-ci-tiers-plan.md)回退。维护线按自身工作流执行。
+`spec-checks`、三分片和 Docker 并行，双库仍依赖 Docker。保留所有 Job 和四个受保护名称，未选项只记录适用性，不宣称实测。查看 Actions 摘要中的选中与排除清单。聚合独立核验分档、三个分片回执及各检查关键步骤的执行结果（含 MIP 独立选择），再要求所有 Job 成功。分级错误时按[计划](../plans/lucy-20261216-ci-tiers-plan.md)回退。维护线按自身工作流执行。
 
 Manual inputs (`lucy-release.yml`):
 
@@ -51,7 +51,7 @@ Manual inputs (`lucy-release.yml`):
 
 | Job | Workflow | Commands / Coverage |
 |---|---|---|
-| `spec-and-webui` | daily / release | 日常汇总 ci-scope、spec-checks 和 vitest 双分片。发布保留原全量 Spec、安全、单测和构建。发布显示名为 `release / spec-and-webui` |
+| `spec-and-webui` | daily / release | 日常汇总 ci-scope、spec-checks 和 vitest 三分片。发布保留原全量 Spec、安全、单测和构建。发布显示名为 `release / spec-and-webui` |
 | `mcp-inquiry-performance-pr` | daily | 始终纳入 `ci-required`，按 [MIP 分级验收](DEVELOPMENT.md#mip-分级验收)选择是否运行 PR 档。完整 nightly 和 release 独立运行。 |
 | `workflow-contracts` | daily | actionlint（固定版本 + 校验和）；`npm run test:ci-workflow-contracts`（DAG / 权限 / 聚合反例 / root 测试登记）；`npm run test:root-contracts` |
 | `business-eval-catalog` | daily | `npm run smoke:p0:business-eval` |

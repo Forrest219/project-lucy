@@ -58,6 +58,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
+          sparse-checkout: /scripts/gates/ci-scope.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "22"
@@ -130,7 +132,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
-      - run: node scripts/gates/vitest-shard-plan.mjs --check --shards 2
+      - run: node scripts/gates/vitest-shard-plan.mjs --check --shards 3
         env:
           CI_TIER: ${{ needs.ci-scope.outputs.tier }}
         if: needs.ci-scope.outputs.tier != 'docs'
@@ -145,10 +147,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     outputs:
       shard1: ${{ steps.receipt.outputs.shard1 }}
       shard2: ${{ steps.receipt.outputs.shard2 }}
+      shard3: ${{ steps.receipt.outputs.shard3 }}
     env:
       TIER: ${{ needs.ci-scope.outputs.tier }}
     steps:
@@ -182,7 +185,7 @@ jobs:
             ui_filters=$(node ../scripts/gates/vitest-shard-plan.mjs --ui-filters)
             read -r -a filters <<< "$ui_filters"
           fi
-          npm test -- --shard=${{ matrix.shard }}/2 "${filters[@]}"
+          npm test -- --shard=${{ matrix.shard }}/3 "${filters[@]}"
       - name: Report partition outcome or explicit documentation exemption
         id: receipt
         env:
@@ -197,7 +200,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require governance and both Vitest partition receipts
+      - name: Require governance and all Vitest partition receipts
         env:
           SCOPE: ${{ needs.ci-scope.result }}
           CHECKS: ${{ needs.spec-checks.result }}
@@ -205,9 +208,10 @@ jobs:
           TIER: ${{ needs.ci-scope.outputs.tier }}
           FIRST: ${{ needs.vitest.outputs.shard1 }}
           SECOND: ${{ needs.vitest.outputs.shard2 }}
+          THIRD: ${{ needs.vitest.outputs.shard3 }}
         run: |
           test "$SCOPE:$CHECKS:$TESTS" = success:success:success
-          test -n "$TIER" && test "$FIRST" = "$TIER" && test "$SECOND" = "$TIER"
+          test -n "$TIER" && test "$FIRST" = "$TIER" && test "$SECOND" = "$TIER" && test "$THIRD" = "$TIER"
 
   workflow-contracts:
     # Workflow syntax plus the DAG / permission / anti-bypass contracts of the split.
@@ -408,6 +412,7 @@ jobs:
         if: env.ACTIVE == 'true'
         env:
           KTX_VERSION: ${{ env.KTX_VERSION }}
+          K8S_GATE_PARALLEL: "1"
         run: npm run gate:k8s-kind-h3
       - name: Check artifact for credentials
         id: evidence_check
@@ -822,10 +827,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          sparse-checkout: |
+            /scripts/gates/ci-scope.mjs
+            /scripts/gates/ci-required-gate.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-      - name: Verify selected checks ran and both partitions reported
+      - name: Verify selected checks ran and all partitions reported
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: node scripts/gates/ci-scope.mjs --verify
