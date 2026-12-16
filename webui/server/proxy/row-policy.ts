@@ -227,6 +227,80 @@ export function bindRowPolicyField(
   };
 }
 
+export type RowPolicyColumnTypeFamily = "string" | "number" | "boolean" | "unsupported" | "unknown";
+
+const STRING_COLUMN_TYPES = new Set([
+  "string", "varchar", "char", "character", "character varying", "text",
+  "tinytext", "mediumtext", "longtext", "nvarchar", "nchar", "clob",
+  "enum", "set", "uuid", "citext",
+  "date", "datetime", "timestamp", "timestamp without time zone",
+  "timestamp with time zone", "timestamptz", "time"
+]);
+
+const NUMBER_COLUMN_TYPES = new Set([
+  "number", "numeric", "decimal", "dec", "fixed",
+  "int", "integer", "bigint", "smallint", "tinyint", "mediumint",
+  "int2", "int4", "int8", "uint8", "uint16", "uint32", "uint64",
+  "float", "float4", "float8", "double", "double precision", "real",
+  "serial", "bigserial"
+]);
+
+const BOOLEAN_COLUMN_TYPES = new Set(["boolean", "bool"]);
+
+const UNSUPPORTED_COLUMN_TYPES = new Set([
+  "json", "jsonb", "array", "map", "struct", "uniontype",
+  "binary", "varbinary", "blob", "tinyblob", "mediumblob", "longblob", "bytea",
+  "geometry", "point", "linestring", "polygon"
+]);
+
+/**
+ * REQ-0273 §2 — classify a schema column type string into a scalar comparison
+ * family. Unknown / complex / binary types never silently match a literal.
+ */
+export function classifyRowPolicyColumnType(rawType: string): RowPolicyColumnTypeFamily {
+  const normalized = rawType
+    .trim()
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\b(unsigned|signed|zerofill|not\s+null|null)\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!normalized) return "unknown";
+  if (STRING_COLUMN_TYPES.has(normalized)) return "string";
+  if (NUMBER_COLUMN_TYPES.has(normalized)) return "number";
+  if (BOOLEAN_COLUMN_TYPES.has(normalized)) return "boolean";
+  if (UNSUPPORTED_COLUMN_TYPES.has(normalized)) return "unsupported";
+  return "unknown";
+}
+
+/**
+ * REQ-0273 §2 — verify predicate literal scalar type(s) against authoritative
+ * column type metadata when declared in the Schema Manifest / overlay.
+ * Never echoes policy literal values in the returned failure reason.
+ */
+export function validatePredicateAgainstColumnType(
+  pred: RowPolicyPredicateInput,
+  fieldName: string,
+  catalog: SourceFieldCatalog | null
+): { ok: true } | { ok: false; reason: "row_policy_type_mismatch" } {
+  const rawType = catalog?.columnTypes?.get(normalizeRef(fieldName));
+  if (!rawType) return { ok: true };
+  const family = classifyRowPolicyColumnType(rawType);
+  if (family === "unsupported" || family === "unknown") {
+    return { ok: false, reason: "row_policy_type_mismatch" };
+  }
+  const values = pred.op === "eq"
+    ? (pred.value === undefined ? [] : [pred.value])
+    : (pred.values ?? []);
+  for (const val of values) {
+    if (typeof val !== family) {
+      return { ok: false, reason: "row_policy_type_mismatch" };
+    }
+  }
+  return { ok: true };
+}
+
 /**
  * R5 — human/machine readable rendering of the attribution, appended to the
  * failure reason so the four-tuple travels with the error.
@@ -268,7 +342,7 @@ function parseSinglePredicate(
     return { ok: false, reason: "row_policy_predicate_invalid" };
   }
   if (pred.op === "eq") {
-    if (!isScalar(pred.value) || (typeof pred.value === "number" && !Number.isFinite(pred.value))) {
+    if (!isScalar(pred.value) || (options.allowNotIn && typeof pred.value === "number" && !Number.isFinite(pred.value))) {
       return { ok: false, reason: "row_policy_value_invalid" };
     }
     return { ok: true, predicate: { field: pred.field, op: "eq", value: pred.value } };
@@ -278,7 +352,7 @@ function parseSinglePredicate(
     : !options.allowNotIn && Array.isArray(pred.value)
       ? pred.value
       : undefined;
-  if (!values || values.length === 0 || values.some((v) => !isScalar(v) || (typeof v === "number" && !Number.isFinite(v)))) {
+  if (!values || values.length === 0 || values.some((v) => !isScalar(v) || (options.allowNotIn && typeof v === "number" && !Number.isFinite(v)))) {
     return { ok: false, reason: "row_policy_values_invalid" };
   }
   if (options.requireHomogeneousList) {
@@ -626,6 +700,20 @@ export async function compileScopedRowGrant(
             catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined
         });
         if (!bound.ok) return { ok: false, reason: bound.reason, attribution: bound.attribution };
+        const typeCheck = validatePredicateAgainstColumnType(pred, bound.field, catalogResult.catalog);
+        if (!typeCheck.ok) {
+          return {
+            ok: false,
+            reason: typeCheck.reason,
+            attribution: attributeBindingFailure(typeCheck.reason, pred.field, source.sourceName, {
+              connectionId: source.connectionId,
+              schema: source.schemaDisplay ?? source.schema ?? "",
+              catalogStatus: catalogResult.status,
+              catalogStage:
+                catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined
+            })
+          };
+        }
         arm.push({
           field: bound.field,
           sourceName: bound.sourceName,
@@ -1009,6 +1097,15 @@ function normalizeConstraintValue(value: unknown): string {
   return String(value);
 }
 
+/**
+ * Conservative equivalence key when collation / PAD SPACE semantics are not
+ * proven: two strings that match after trimEnd + lowercase MAY be equal in
+ * MySQL/SQLServer CI collations, so we must NOT prune them as disjoint.
+ */
+function looseConstraintKey(value: string): string {
+  return value.trimEnd().toLowerCase();
+}
+
 function valuesFromLeaf(leaf: { op: string; value?: unknown; values?: unknown[] }): Set<string> | null {
   if (leaf.op === "eq") {
     if (leaf.value === undefined || leaf.value === null) return null;
@@ -1022,11 +1119,15 @@ function valuesFromLeaf(leaf: { op: string; value?: unknown; values?: unknown[] 
   return null;
 }
 
-function setsIntersect(a: Set<string>, b: Set<string>): boolean {
+function conservativePositiveIntersect(a: Set<string>, b: Set<string>): Set<string> {
+  const bLoose = new Set([...b].map(looseConstraintKey));
+  const next = new Set<string>();
   for (const value of a) {
-    if (b.has(value)) return true;
+    if (b.has(value) || bLoose.has(looseConstraintKey(value))) {
+      next.add(value);
+    }
   }
-  return false;
+  return next;
 }
 
 /** Extract eq/in field constraints from lucy_query user filters (structured only). */
@@ -1052,19 +1153,17 @@ function extractUserEqInConstraints(filters: unknown): Map<string, Set<string>> 
       byField.set(field, values);
       continue;
     }
-    // Multiple user constraints on same field AND together → keep intersection.
-    const next = new Set<string>();
-    for (const value of existing) {
-      if (values.has(value)) next.add(value);
-    }
-    byField.set(field, next);
+    // Multiple user constraints on same field AND together → conservative intersection.
+    byField.set(field, conservativePositiveIntersect(existing, values));
   }
   return byField;
 }
 
 /**
- * True when FinalRows = (forced OR arms) AND user eq/in filters has empty
- * intersection. Only eq/in are considered; unknown filter shapes do not trigger.
+ * True when FinalRows = (forced OR arms) AND user eq/in filters has provably
+ * empty intersection. Only eq/in are considered; unknown filter shapes or
+ * collation-ambiguous string pairs (differing only by case/trailing space) do
+ * not trigger early pruning (REQ-0273 §2/§5).
  */
 export function isScopeIntersectionEmpty(
   userArgs: unknown,
@@ -1090,15 +1189,9 @@ export function isScopeIntersectionEmpty(
       } else {
         const armValues = valuesFromLeaf(leaf);
         if (armValues) {
-          if (entry.positive === null) {
-            entry.positive = armValues;
-          } else {
-            const next = new Set<string>();
-            for (const v of entry.positive) {
-              if (armValues.has(v)) next.add(v);
-            }
-            entry.positive = next;
-          }
+          entry.positive = entry.positive === null
+            ? armValues
+            : conservativePositiveIntersect(entry.positive, armValues);
         }
       }
       byField.set(field, entry);
@@ -1108,16 +1201,10 @@ export function isScopeIntersectionEmpty(
       const userValues = userConstraints.get(field);
       if (!userValues) continue;
       if (userValues.size === 0) return true;
-      // Intersect user positive set with arm positive set (if present), then subtract arm excluded set.
-      let effective: Set<string>;
-      if (entry.positive !== null) {
-        effective = new Set<string>();
-        for (const v of userValues) {
-          if (entry.positive.has(v)) effective.add(v);
-        }
-      } else {
-        effective = new Set(userValues);
-      }
+      // Conservative positive intersection, then subtract only exact-matched exclusions.
+      const effective = entry.positive !== null
+        ? conservativePositiveIntersect(userValues, entry.positive)
+        : new Set(userValues);
       for (const ex of entry.excluded) {
         effective.delete(ex);
       }

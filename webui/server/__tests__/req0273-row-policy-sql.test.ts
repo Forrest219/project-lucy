@@ -18,7 +18,9 @@ import {
   mergeRowGrants,
   parseRowPolicyShape,
   rowGrantArmsDigest,
-  type ResolvedRowPolicyPredicate
+  validatePredicateAgainstColumnType,
+  type ResolvedRowPolicyPredicate,
+  type SourceFieldCatalog
 } from "../proxy/row-policy.js";
 import { digestImpact } from "../admin/row-policy-confirmation.js";
 import {
@@ -445,5 +447,71 @@ describe("REQ-0273 — Persistence, algebra, execution & redaction (SC-05 / SC-0
     const grant = compiled.finalRowsBySource["demo-mysql\0uat_rp_sql_fact"];
     expect(grant?.kind).toBe("scoped");
     if (grant?.kind === "scoped") expect(grant.orArms).toHaveLength(2);
+  });
+
+  it("SQL-02 / SQL-16: validatePredicateAgainstColumnType rejects literal/column type mismatches with zero literal leakage", () => {
+    const catalog: SourceFieldCatalog = {
+      columns: new Set(["id", "channel_name", "amount", "is_active", "extra_json", "weird_col"]),
+      measures: new Set(),
+      columnTypes: new Map([
+        ["id", "bigint"],
+        ["channel_name", "varchar(64)"],
+        ["amount", "decimal(12,2)"],
+        ["is_active", "boolean"],
+        ["extra_json", "json"],
+        ["weird_col", "geo_point_custom"]
+      ])
+    };
+
+    // Valid matching types pass
+    expect(validatePredicateAgainstColumnType({ field: "id", op: "eq", value: 42 }, "id", catalog).ok).toBe(true);
+    expect(
+      validatePredicateAgainstColumnType({ field: "channel_name", op: "not_in", values: ["GDT", "OCEAN"] }, "channel_name", catalog).ok
+    ).toBe(true);
+    expect(validatePredicateAgainstColumnType({ field: "is_active", op: "eq", value: true }, "is_active", catalog).ok).toBe(true);
+
+    // String literal against bigint column → row_policy_type_mismatch, zero literal leak
+    const secretLit = "SECRET_ABC_9876";
+    const strOnInt = validatePredicateAgainstColumnType({ field: "id", op: "eq", value: secretLit }, "id", catalog);
+    expect(strOnInt.ok).toBe(false);
+    if (!strOnInt.ok) {
+      expect(strOnInt.reason).toBe("row_policy_type_mismatch");
+      expect(JSON.stringify(strOnInt)).not.toContain(secretLit);
+    }
+
+    // Number literal against varchar column → row_policy_type_mismatch
+    const numOnStr = validatePredicateAgainstColumnType({ field: "channel_name", op: "eq", value: 99999 }, "channel_name", catalog);
+    expect(numOnStr.ok).toBe(false);
+    if (!numOnStr.ok) {
+      expect(numOnStr.reason).toBe("row_policy_type_mismatch");
+      expect(JSON.stringify(numOnStr)).not.toContain("99999");
+    }
+
+    // Unsupported complex column type (json) & drifted unknown type → fail closed
+    const onJson = validatePredicateAgainstColumnType({ field: "extra_json", op: "eq", value: "x" }, "extra_json", catalog);
+    expect(onJson.ok).toBe(false);
+    if (!onJson.ok) expect(onJson.reason).toBe("row_policy_type_mismatch");
+
+    const onDrifted = validatePredicateAgainstColumnType({ field: "weird_col", op: "eq", value: "x" }, "weird_col", catalog);
+    expect(onDrifted.ok).toBe(false);
+    if (!onDrifted.ok) expect(onDrifted.reason).toBe("row_policy_type_mismatch");
+  });
+
+  it("SQL-16: isScopeIntersectionEmpty stays conservative on collation-ambiguous case/trailing-space strings", () => {
+    const forced = {
+      or: [{ and: [{ field: "orders.channel_name", op: "eq" as const, value: "GDT" }] }]
+    };
+    // Case difference: might match under CI collation → must NOT short-circuit to empty
+    expect(
+      isScopeIntersectionEmpty({ filters: [{ field: "orders.channel_name", op: "eq", value: "gdt" }] }, forced)
+    ).toBe(false);
+    // Trailing space difference: might match under PAD SPACE collation → must NOT short-circuit to empty
+    expect(
+      isScopeIntersectionEmpty({ filters: [{ field: "orders.channel_name", op: "eq", value: "GDT  " }] }, forced)
+    ).toBe(false);
+    // Provably disjoint strings still short-circuit to empty
+    expect(
+      isScopeIntersectionEmpty({ filters: [{ field: "orders.channel_name", op: "eq", value: "TOUTIAO" }] }, forced)
+    ).toBe(true);
   });
 });

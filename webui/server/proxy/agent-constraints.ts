@@ -8,6 +8,7 @@ import {
   bindRowPolicyField,
   mergeRowGrants,
   parseRowPolicyShape,
+  validatePredicateAgainstColumnType,
   type ResolvedRowPolicyPredicate,
   type RowGrant,
   type RowPolicyPredicateInput
@@ -318,6 +319,8 @@ export async function compileAgentConstraints(
       for (const pred of binding.predicates) {
         const bound = bindRowPolicyField(pred.field, source.sourceName, catalog);
         if (!bound.ok) return { ok: false, reason: bound.reason };
+        const typeCheck = validatePredicateAgainstColumnType(pred, bound.field, catalog);
+        if (!typeCheck.ok) return { ok: false, reason: typeCheck.reason };
         resolved.push({
           field: bound.field,
           sourceName: bound.sourceName,
