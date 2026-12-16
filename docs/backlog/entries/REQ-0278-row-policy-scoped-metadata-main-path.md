@@ -5,9 +5,9 @@
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0278` |
 | 类型 | `事故修复` |
-| 优先级 | `P0`（第一性原理：主路径可用性优先；建议评估纳入 `v0.43.0` 前置修复，避免 0.43 升级后行权限用户元数据路径彻底断路） |
-| 阶段 | `S0`（未立独立 Spec；待授权起草 Spec／Plan；未获开发授权） |
-| 目标版本 | `v0.43.0`（建议，待委托人确认挂车） |
+| 优先级 | `P0`（第一性原理：主路径可用性优先；2026-12-16 委托人指定纳入 `v0.43.0` 升级核心能力，防 0.43 升级后行权限用户元数据路径彻底断路） |
+| 阶段 | `S2`（Spec v1.0 终稿已确权；阶段以 Spec 头部为唯一事实源；待配对 Plan 与开发授权；未获开发授权） |
+| 目标版本 | `v0.43.0`（核心能力／发版阻断项） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权 |
 
 ## 来源与背景
@@ -35,4 +35,5 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 一手对照实验证据：[2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
 - 关联事故与姊妹条目：[REQ-0247](REQ-0247-ktx-probe-column-compiler-leak-fix.md) · [REQ-0279](REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md) · [REQ-0280](REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md)
-- 配对 Spec / Plan：待立项
+- 目标版本范围单：[v0.43.0 发版范围单](../../releases/v0.43.0-scope.md)
+- 配对 Spec / Plan：[Spec](../../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（v1.0，S2 终稿已确权）· Plan 待起草
