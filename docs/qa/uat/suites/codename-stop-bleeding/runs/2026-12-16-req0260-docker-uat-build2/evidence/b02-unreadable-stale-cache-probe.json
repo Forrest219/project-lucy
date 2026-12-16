@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-16T15:04:10.789Z",
+  "candidateSha": "135ce3238d41010f77d750ab435b315a953c7530",
+  "probe": "unreadable branding.yaml after valid_override cache warm",
+  "statBeforeChmod": "mtime=1797433450 size=84 mode=644",
+  "statAfterChmod": "mtime=1797433450 size=84 mode=0",
+  "statUnchangedByChmod": false,
+  "mtimeSizeUnchangedByChmod": true,
+  "brandingApi": {
+    "warmProductTitle": "星河数据门户",
+    "unreadableProductTitle": "Lucy WebUI",
+    "unreadableStale": false
+  },
+  "helpApi": {
+    "unreadableNavTitle": "系统使用与运维手册",
+    "unreadableLlmsFirstLine": "# 系统使用与运维手册"
+  },
+  "cleanup": "absent"
+}
