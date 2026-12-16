@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import * as claude from "./adapters/claude-code.mjs";
+import { requireFormalHostConfig } from "./lib/mcp-formal-host-config.mjs";
 import { locateBinary } from "./adapters/_contract.mjs";
 import { EXIT_CODES, REPO_ROOT } from "./lib/common.mjs";
 import { runAgentPerformanceJourneys } from "./lib/mcp-inquiry-performance-agent.mjs";
@@ -320,8 +321,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const exported = privateJson(env.UAT_COMPAT_TOKEN_FILE || path.join(secretsDir, "mcp-compat-tokens-uat.json"));
   const compat = exported.tokens ?? exported;
   const roster = buildFormalRoster(perf, compat);
-  if (!(Number(env.MIP_HOST_CONCURRENCY) >= 50)) throw new Error("the real host concurrency quota must be at least 50");
-  if (!env.LUCY_E2E_CLAUDE_MODEL?.trim()) throw new Error("set the fixed model for the real Agent host");
+  requireFormalHostConfig(env);
   const host = formalHost(env);
   const contract = loadScenarioContract(options.contractPath);
   const questionBank = loadQuestionBank(options.questionBankPath);

@@ -44,6 +44,11 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      - name: Check formal host settings before building the isolated stack
+        env:
+          MIP_HOST_CONCURRENCY: ${{ vars.LUCY_MIP_HOST_CONCURRENCY }}
+          LUCY_E2E_CLAUDE_MODEL: ${{ vars.LUCY_E2E_CLAUDE_MODEL }}
+        run: node scripts/e2e/lib/mcp-formal-host-config.mjs
       - run: npm ci
       - name: Install the real Agent host
         env:
