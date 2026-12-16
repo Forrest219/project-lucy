@@ -254,7 +254,7 @@ describe("L25-05 fixed templates", () => {
       observedAt: "2026-10-26T00:00:00.000Z",
       incidentId: "3f2a91bc-0000-4000-8000-000000000000"
     });
-    expect(subject).toBe("Lucy 审计账本不可用");
+    expect(subject).toBe("客户 A 的 Lucy 审计账本不可用");
     expect(text).toContain("客户 A 的 Lucy");
     expect(text).toContain("2026-10-26T00:00:00.000Z");
     expect(text).toContain("3f2a91bc");

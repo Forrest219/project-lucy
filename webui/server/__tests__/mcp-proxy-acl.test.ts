@@ -30,7 +30,9 @@ vi.mock("../proxy/audit.js", () => ({
   writeAccessLogSources: testState.writeAccessLogSourcesMock,
   writeAuthFailureLog: vi.fn(() => Promise.resolve()),
   markIngressLive: vi.fn(),
-  markIngressSettled: vi.fn()
+  markIngressSettled: vi.fn(),
+  // P0-01：buildProxy 装配时补登 attribution journal baseline（proxy/mcp-proxy.ts）
+  ensureAttributionJournalBaseline: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock("../admin/audit.js", () => ({

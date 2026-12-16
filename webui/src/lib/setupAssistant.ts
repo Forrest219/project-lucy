@@ -377,10 +377,12 @@ export const MCP_ENDPOINT_PLACEHOLDER = "<LUCY_PUBLIC_MCP_URL>";
 export function buildClientConfigs(
   endpointUrl: string,
   token: string = MCP_TOKEN_PLACEHOLDER,
-  connectionId?: string
+  connectionId?: string,
+  brandSlug: string = "lucy"
 ): Record<ClientType, ClientConfigItem> {
   const safeEndpoint = endpointUrl.trim() || MCP_ENDPOINT_PLACEHOLDER;
-  const serverName = connectionId ? `lucy-${connectionId}` : "lucy-data-agent";
+  const slug = brandSlug.trim() || "lucy";
+  const serverName = connectionId ? `${slug}-${connectionId}` : `${slug}-data-agent`;
 
   const cursorJson = JSON.stringify(
     {

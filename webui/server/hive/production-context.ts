@@ -3,14 +3,17 @@ import { checkHiveSql } from "./ast-check.js";
 import { compileHiveQuery } from "./compile-bridge.js";
 import { hiveWorkerConnection } from "./connection-runtime.js";
 import { checkHivePartitionGate } from "./partition-gate.js";
-import { bindHiveQuerySources, buildHiveCompilerQuery, normalizeHiveQueryArgs } from "./row-policy.js";
+import { adaptHiveDetailQueryForCompiler, bindHiveQuerySources, buildHiveCompilerQuery, normalizeHiveQueryArgs } from "./row-policy.js";
 import { bindHs2Connection, getManagedHs2Worker } from "./hs2-worker.js";
 import { buildHiveSourceClosure, readHivePublishedGeneration, toCompilerSources } from "./source-closure.js";
 import type { HiveProxyExecutionContext } from "./proxy-hook.js";
 
 const fail = (reason: string, detail = reason) => ({ ok: false as const, reason, detail });
 
-export function createProductionHiveContext(): HiveProxyExecutionContext {
+export function createProductionHiveContext(deps?: {
+  compile?: typeof compileHiveQuery;
+}): HiveProxyExecutionContext {
+  const compileImpl = deps?.compile ?? compileHiveQuery;
   return {
     async compiledSqlForCall(input) {
       const { connection, projectRoot, authority } = input;
@@ -41,12 +44,16 @@ export function createProductionHiveContext(): HiveProxyExecutionContext {
         request: normalized.request, bindings: logical, forced: { filters: [], digests: [] }, maxLimit
       });
       if (!bare.ok) return fail(bare.reason);
-      const compile = (query: typeof bare.query) => compileHiveQuery({
+      const adapted = adaptHiveDetailQueryForCompiler({
+        query: bare.query,
+        compilerSources: toCompilerSources(physicalSources)
+      });
+      const compile = (query: typeof adapted.query) => compileImpl({
         query,
-        sources: toCompilerSources(physicalSources),
+        sources: adapted.compilerSources,
         policy: { predefinedMeasuresOnly: authority.predefinedMeasuresOnly, maxLimit }
       });
-      const first = await compile(bare.query);
+      const first = await compile(adapted.query);
       if (!first.ok) return fail(first.reason);
       const sourceAliasToPhysical = new Map(physicalSources.map((source) => [source.name, source.table!]));
       const agentAst = checkHiveSql({ allowedPhysicalTables: [...allowed], sourceAliasToPhysical, maxLimit, sql: first.sql });
@@ -78,7 +85,7 @@ export function createProductionHiveContext(): HiveProxyExecutionContext {
         }));
         const filters = compileForcedFiltersToUpstreamFilterExprs({ or });
         if (filters.length === 0 || aliases.size !== 1) return fail("hive_forced_filter_invalid");
-        const rebuilt = await compile({ ...bare.query, filters: [...filters, ...bare.query.filters] });
+        const rebuilt = await compile({ ...adapted.query, filters: [...filters, ...adapted.query.filters] });
         if (!rebuilt.ok) return fail(rebuilt.reason);
         const [sourceAlias] = aliases;
         const ast = checkHiveSql({

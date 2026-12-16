@@ -22,7 +22,8 @@ import {
   previewRowPolicyDraft,
   RowPolicyPreviewAbortedError,
   type RowPolicyPreviewOutcome,
-  type RowPolicyPreviewProofOptions
+  type RowPolicyPreviewProofOptions,
+  type RowPolicyPreviewTableOutcome
 } from "../proxy/row-policy-preview.js";
 import {
   PREVIEW_PROOF_OPERATIONS,
@@ -37,6 +38,39 @@ interface PreviewTableInput {
   connection?: unknown;
   schema?: unknown;
   name?: unknown;
+}
+
+function rowPolicyRejectReason(message: string): string | null {
+  const match = message.match(/\b(row_policy_[a-z0-9_]+)\b/);
+  return match ? match[1]! : null;
+}
+
+function previewOutcomeForRowPolicyReject(
+  tables: Array<{ connection: string; schema: string; name: string }>,
+  confirmationOnly: boolean,
+  code: string,
+  message: string
+): RowPolicyPreviewOutcome {
+  const reason = rowPolicyRejectReason(message) ?? code;
+  const error = { code, message, reason };
+  const tableOutcomes: RowPolicyPreviewTableOutcome[] = confirmationOnly
+    ? []
+    : tables.map((table) => ({
+        tableKey: { connectionId: table.connection, schema: table.schema, sourceName: table.name },
+        requested: table,
+        catalog: { status: "loaded", catalogLoaded: true },
+        error
+      }));
+  const first = tables[0] ?? { connection: "", schema: "", name: "" };
+  return {
+    ok: false,
+    candidateDigest: "",
+    basePolicyVersion: "",
+    ...(confirmationOnly
+      ? { failure: { table: first, error } }
+      : {}),
+    tables: tableOutcomes
+  };
 }
 
 function normalizeTables(input: unknown): Array<{ connection: string; schema: string; name: string }> {
@@ -211,6 +245,11 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
       if (!removeRole && body.role !== undefined && body.role !== null) {
         const shape = validateRoleShape(body.role);
         if (!shape.ok) {
+          if (rowPolicyRejectReason(shape.reason)) {
+            outcome = previewOutcomeForRowPolicyReject(tables, confirmationOnly, "INVALID_ROLE", shape.reason);
+            reply.type("application/json; charset=utf-8");
+            return reply.send(Readable.from(serializeRowPolicyPreviewSuccessBody(outcome, undefined, () => clientGone), { objectMode: false }));
+          }
           return reply.status(400).send({
             ok: false,
             error: { code: "INVALID_ROLE", message: shape.reason }
@@ -221,6 +260,14 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
         // normalizes it, so the candidate digests can match.
         const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined, previewWindow.roleCompileMemo);
         if (!normalized.ok) {
+          // REQ-0273 E4: a SQL / v2 reject is a preview diagnostic, not a catalog
+          // outage. Save still fail-closes with 400; the editor must see the
+          // stable `row_policy_*` reason on the table card.
+          if (rowPolicyRejectReason(normalized.message)) {
+            outcome = previewOutcomeForRowPolicyReject(tables, confirmationOnly, normalized.code, normalized.message);
+            reply.type("application/json; charset=utf-8");
+            return reply.send(Readable.from(serializeRowPolicyPreviewSuccessBody(outcome, undefined, () => clientGone), { objectMode: false }));
+          }
           return reply.status(normalized.status).send({
             ok: false,
             error: {

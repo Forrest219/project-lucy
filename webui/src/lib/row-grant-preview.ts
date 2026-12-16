@@ -18,8 +18,9 @@ function formatPredicateShort(pred: unknown): string | null {
   if (record.op === "eq") {
     return `${field}=${String(record.value ?? "")}`;
   }
-  if (record.op === "in" && Array.isArray(record.values)) {
-    return `${field} in [${record.values.map((item) => String(item)).join(",")}]`;
+  if ((record.op === "in" || record.op === "not_in") && Array.isArray(record.values)) {
+    const rendered = record.values.map((item) => String(item)).join(",");
+    return record.op === "not_in" ? `${field} not in [${rendered}]` : `${field} in [${rendered}]`;
   }
   return field;
 }

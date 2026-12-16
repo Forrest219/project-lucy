@@ -1,0 +1,521 @@
+{
+  "startedAt": "2026-12-16T13:11:57.720Z",
+  "cases": {
+    "TRUTH": {
+      "mysql": [
+        "120",
+        "72",
+        "36",
+        "18",
+        "9",
+        "1,25,49,57,65,73,97,105,113",
+        "1",
+        "0",
+        "30"
+      ],
+      "hiveExample": "72",
+      "hiveBatch": "9"
+    },
+    "DAY0": {
+      "health": {
+        "status": "ok",
+        "lucyVersion": "0.43.0",
+        "gitSha": "80f2c89220636fde98d1cabc2061648ccce90742",
+        "gitDirty": false,
+        "ktx": true,
+        "ktxVersion": "0.16.0"
+      },
+      "enabledStatus": 404,
+      "enabledHasFact": false
+    },
+    "SQL-01": {
+      "version": 2,
+      "anyOfLen": 2,
+      "hasSql": false,
+      "ops": [
+        [],
+        []
+      ]
+    },
+    "SQL-02": {
+      "denials": {
+        "syntax": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_sql_syntax_error",
+          "leaked": false
+        },
+        "notDnf": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_group_not_dnf",
+          "leaked": false
+        },
+        "emptyList": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_sql_syntax_error",
+          "leaked": false
+        },
+        "nullLit": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_type_mismatch",
+          "leaked": false
+        },
+        "chinese": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_sql_syntax_error",
+          "leaked": false
+        },
+        "keyword": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_sql_syntax_error",
+          "leaked": false
+        },
+        "unknownField": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_field_unresolved",
+          "leaked": false
+        }
+      }
+    },
+    "SQL-04": {
+      "full": {
+        "status": 200,
+        "confirmation": true,
+        "tables": 1,
+        "ms": 29
+      },
+      "requestedOnly": {
+        "status": 200,
+        "confirmation": false,
+        "tables": 1,
+        "ms": 31
+      },
+      "confirmationOnly": {
+        "status": 200,
+        "confirmation": true,
+        "tables": 0,
+        "ms": 25
+      },
+      "bothFlags": {
+        "status": 200,
+        "confirmation": true,
+        "tables": 0,
+        "ms": 24
+      }
+    },
+    "SQL-05": {
+      "exampleCount": 72,
+      "exampleMs": 650,
+      "exampleOk": true,
+      "plusTmplCount": 72,
+      "plusTmplOk": true,
+      "plusACount": 36,
+      "plusAOk": true,
+      "plusBatchCount": 9,
+      "plusBatchIds": [],
+      "gdtIds": [],
+      "gdtOtherCount": 0,
+      "gdtOtherOk": true,
+      "allRoleExists": false
+    },
+    "SQL-06": {
+      "exampleCount": 72,
+      "exampleMs": 548,
+      "exampleOk": true,
+      "detailRows": 0,
+      "detailOk": false,
+      "detailMs": 32,
+      "emptyChannelCount": 24,
+      "emptyChannelOk": true,
+      "leak": {
+        "hasExampleSql": false,
+        "hasAccountLiteral": true
+      }
+    },
+    "SQL-07": {
+      "exampleAcrossPartitions": 72,
+      "exampleOk": true,
+      "exampleMs": 2910,
+      "batch1Example": 36,
+      "batch1Ok": true,
+      "filteredCount": 9,
+      "filteredOk": true,
+      "filteredMs": 3004,
+      "freezeIds": [],
+      "freezeOk": false,
+      "freezeMs": 16,
+      "missingPartition": {
+        "ok": false,
+        "reason": "tool_is_error",
+        "count": 0
+      }
+    },
+    "SQL-08": {
+      "beforeCount": 72,
+      "revoke": 200,
+      "afterRevoke": {
+        "ok": false,
+        "reason": "tool_is_error",
+        "count": 0
+      },
+      "restore": 200,
+      "afterRestoreCount": 72
+    },
+    "SQL-09": {
+      "resave": [
+        {
+          "save": 200,
+          "version": 2,
+          "anyOfLen": 2,
+          "hasSql": false
+        },
+        {
+          "save": 200,
+          "version": 2,
+          "anyOfLen": 2,
+          "hasSql": false
+        },
+        {
+          "save": 200,
+          "version": 2,
+          "anyOfLen": 2,
+          "hasSql": false
+        }
+      ],
+      "oldClientOverwrite": {
+        "dry": 200,
+        "commit": 409,
+        "code": "ROW_POLICY_PREVIEW_REQUIRED",
+        "versionAfter": 2,
+        "anyOfAfter": 2
+      }
+    },
+    "SQL-10": {
+      "status": 200,
+      "hasExampleSql": false,
+      "hasAccountLiteralInForced": false,
+      "generatedHasAccount": false,
+      "sampleForced": {
+        "redacted": true,
+        "or": [
+          {
+            "and": [
+              {
+                "field": "uat_rp_sql_fact.channel_name",
+                "op": "not_in",
+                "valueCount": 2,
+                "redacted": true
+              }
+            ]
+          },
+          {
+            "and": [
+              {
+                "field": "uat_rp_sql_fact.account_id",
+                "op": "eq",
+                "valueCount": 1,
+                "redacted": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "SQL-12": {
+      "mysql": {
+        "list100": {
+          "bytes": 607,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 16
+        },
+        "list101": {
+          "bytes": 614,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 3
+        },
+        "depth8": {
+          "bytes": 36,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 15
+        },
+        "depth9": {
+          "bytes": 38,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        },
+        "value256": {
+          "bytes": 273,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 14
+        },
+        "value257": {
+          "bytes": 274,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        },
+        "bytes8192": {
+          "bytes": 8192,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 16
+        },
+        "bytes8193": {
+          "bytes": 8193,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        },
+        "values512": {
+          "bytes": 4132,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 16
+        },
+        "values513": {
+          "bytes": 4149,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        }
+      },
+      "hive": {
+        "list100": {
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 11
+        },
+        "list101": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 1
+        },
+        "depth8": {
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 11
+        },
+        "depth9": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        },
+        "value256": {
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 11
+        },
+        "value257": {
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        }
+      },
+      "liveSave": 200,
+      "execLimits": {
+        "branches16": {
+          "status": 200,
+          "dataOk": true,
+          "reason": null
+        },
+        "branches17": {
+          "status": 400,
+          "dataOk": null,
+          "reason": "INVALID_ROLE"
+        },
+        "pred32": {
+          "status": 200,
+          "dataOk": true,
+          "reason": null
+        },
+        "pred33": {
+          "status": 400,
+          "dataOk": null,
+          "reason": "INVALID_ROLE"
+        }
+      }
+    },
+    "SQL-13": {
+      "proof": {
+        "personalReject": {
+          "draft": 200,
+          "commit": 409,
+          "code": "ROW_POLICY_PREVIEW_REQUIRED"
+        },
+        "unrelatedSave": 200,
+        "unrelatedReuse": {
+          "draft": 200,
+          "commit": 200,
+          "code": null
+        },
+        "hadProof": true
+      },
+      "noProof": {
+        "personalReject": {
+          "draft": 200,
+          "commit": 409,
+          "code": "ROW_POLICY_PREVIEW_REQUIRED"
+        },
+        "unrelatedSave": 200,
+        "unrelatedReuse": {
+          "draft": 200,
+          "commit": 200,
+          "code": null
+        },
+        "hadProof": true
+      }
+    },
+    "SQL-14": {
+      "saveA": 200,
+      "saveB": 200,
+      "order1": 24,
+      "order2": 24,
+      "same": true,
+      "explainKeys": [
+        "redacted",
+        "digests",
+        "forcedFilters",
+        "sources"
+      ],
+      "redacted": true
+    },
+    "SQL-15": {
+      "redacted": true,
+      "digests": true,
+      "sources": [
+        {
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_rp_sql_fact",
+          "digest": "2e72942dad5f95d9",
+          "armCount": 2,
+          "predicateCount": 2
+        }
+      ],
+      "orLen": 2,
+      "leafKeys": [
+        "field",
+        "op",
+        "redacted",
+        "valueCount"
+      ],
+      "leafRedacted": true,
+      "leak": {
+        "hasExampleSql": false,
+        "hasAccountLiteral": false
+      },
+      "finalRowsNonTrue": true
+    },
+    "SQL-16": {
+      "boundTruth": [
+        "1",
+        "2",
+        "3"
+      ],
+      "boundSave": 200,
+      "boundCount": 1,
+      "boundOk": true,
+      "boundMs": 535
+    },
+    "SQL-17": {
+      "mixedPreview": {
+        "status": 200,
+        "dataOk": false,
+        "reason": "row_policy_invalid_key"
+      },
+      "scan": {
+        "status": 200,
+        "v2Count": 10,
+        "blockingCount": 5,
+        "canAttempt": null
+      },
+      "enter": {
+        "status": 409,
+        "code": "downgrade_blocked_non_convertible_v2"
+      }
+    },
+    "SQL-18": {
+      "checkpoint": {
+        "status": 200,
+        "seq": 48,
+        "hasHash": true,
+        "sha": true
+      },
+      "previewCutover": {
+        "status": 200,
+        "ok": true,
+        "code": null
+      },
+      "tamper": {
+        "entryCount": 48,
+        "hasCheckpoint": true,
+        "hasPlan": true,
+        "hashTamper": {
+          "status": 200,
+          "code": null
+        },
+        "truncated": {
+          "status": 409,
+          "code": "checkpoint_preview_required"
+        }
+      },
+      "queryDuring": {
+        "ok": true,
+        "count": 72
+      },
+      "cutover": {
+        "status": 409,
+        "ok": false,
+        "code": "checkpoint_preview_required"
+      },
+      "recoverPreview": {
+        "status": 200,
+        "ok": true
+      },
+      "recoverCutover": {
+        "status": 200,
+        "ok": true,
+        "code": null
+      }
+    },
+    "RESTORE": {
+      "exampleCount": 72,
+      "ok": true
+    }
+  },
+  "health": {
+    "status": "ok",
+    "lucyVersion": "0.43.0",
+    "gitSha": "80f2c89220636fde98d1cabc2061648ccce90742",
+    "gitDirty": false,
+    "ktx": true,
+    "ktxVersion": "0.16.0"
+  },
+  "finishedAt": "2026-12-16T13:12:34.988Z"
+}

@@ -403,9 +403,12 @@ export function partitionToolsForDisplay(tools: string[]): {
 // ─── Row boundary ─────────────────────────────────────────────────────────────
 
 function predicateText(predicate: { field: string; op: string; value?: unknown; values?: unknown[] }): string {
-  if (predicate.op === "in") {
+  if (predicate.op === "in" || predicate.op === "not_in") {
     const values = Array.isArray(predicate.values) ? predicate.values : [];
-    return `${predicate.field} in [${values.map((item) => String(item)).join(",")}]`;
+    const rendered = values.map((item) => String(item)).join(",");
+    return predicate.op === "not_in"
+      ? `${predicate.field} not in [${rendered}]`
+      : `${predicate.field} in [${rendered}]`;
   }
   return `${predicate.field}=${String(predicate.value ?? "")}`;
 }

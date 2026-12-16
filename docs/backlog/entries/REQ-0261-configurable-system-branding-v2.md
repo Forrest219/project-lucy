@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0261` |
 | 类型 | 需求 |
 | 优先级 | P0（人类显性可见面：`v0.43.0` 全链路品牌可配置闭环；不入 0.40 五道闸历史分母） |
-| 阶段 | S1 |
+| 阶段 | S5 |
 | 目标版本 | v0.43.0 |
 | 关联制品 | [Spec](../../specs/lucy-20261212-configurable-system-branding-v2-spec.md) · [Plan](../../plans/lucy-20261212-configurable-system-branding-v2-plan.md) · 前序基础 `webui/docs/126-customer-branding-logo-config-spec.md` |
-| 授权边界 | 2026-12-12 委托人批准去代号分层建议并指定长期演进的品牌配置闭环挂 `v0.43.0`，授权起草 Spec 套件；本次仅完成文档起草，终稿未确权，未获运行代码开发授权，未执行 UAT |
+| 授权边界 | 2026-12-16 终稿已确权且开发授权已获得；UAT PASS WITH FINDINGS 已收口 |
 
 ## 来源与背景
 

@@ -8,12 +8,22 @@
 // their Agent platform.
 
 export const MCP_TOKEN_PLACEHOLDER = "<LUCY_AGENT_TOKEN>";
+export const DEFAULT_BRAND_SLUG = "lucy";
 
-export function buildMcpConfig(endpoint: string, tokenPlaceholder: string = MCP_TOKEN_PLACEHOLDER): string {
+export function clientServerName(brandSlug: string = DEFAULT_BRAND_SLUG, connectionId?: string): string {
+  const slug = brandSlug.trim() || DEFAULT_BRAND_SLUG;
+  return connectionId ? `${slug}-${connectionId}` : `${slug}-data-agent`;
+}
+
+export function buildMcpConfig(
+  endpoint: string,
+  tokenPlaceholder: string = MCP_TOKEN_PLACEHOLDER,
+  serverName: string = clientServerName()
+): string {
   return JSON.stringify(
     {
       mcpServers: {
-        lucy: {
+        [serverName]: {
           type: "http",
           url: endpoint,
           headers: {
@@ -27,10 +37,14 @@ export function buildMcpConfig(endpoint: string, tokenPlaceholder: string = MCP_
   );
 }
 
-export function buildCodexMcpToml(endpoint: string, tokenPlaceholder: string = MCP_TOKEN_PLACEHOLDER): string {
+export function buildCodexMcpToml(
+  endpoint: string,
+  tokenPlaceholder: string = MCP_TOKEN_PLACEHOLDER,
+  serverName: string = clientServerName()
+): string {
   return [
     "# In ~/.codex/config.toml",
-    "[mcp_servers.lucy]",
+    `[mcp_servers.${serverName}]`,
     `url = "${endpoint}"`,
     'type = "http"',
     `headers = { Authorization = "Bearer ${tokenPlaceholder}" }`

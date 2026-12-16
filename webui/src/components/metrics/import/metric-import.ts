@@ -213,8 +213,22 @@ export function mapImportSheet(
   if (headers.every((cell) => !cell.value.trim())) {
     return mappingError("所选工作表的首行表头为空，请在第 1 行填写模板表头后重试。");
   }
+  const formatMergeRange = (merge: ImportSheetData["merges"][number]) =>
+    `${columnLabel(merge.fromColumn)}${merge.fromRow}:${columnLabel(merge.toColumn)}${merge.toRow}`;
   const emptyHeader = headers.find((cell) => !cell.value.trim());
   if (emptyHeader) {
+    const headerMerge = sheet.merges.find(
+      (merge) =>
+        merge.fromRow <= 1 &&
+        merge.toRow >= 1 &&
+        emptyHeader.column >= merge.fromColumn &&
+        emptyHeader.column <= merge.toColumn
+    );
+    if (headerMerge) {
+      return mappingError(
+        `表头包含合并单元格（${formatMergeRange(headerMerge)}），请取消合并并按模板重填后再导入。`
+      );
+    }
     return mappingError(
       `${emptyHeader.address} 表头为空，请补充表头后重新导入。`
     );
@@ -261,15 +275,14 @@ export function mapImportSheet(
   if (result.ignoredColumns.length && !ignoredConfirmed)
     return mappingError("请明确确认忽略所有未映射的额外列。");
   const mappedSet = new Set(mappedColumns);
-  if (
-    sheet.merges.some((merge) =>
-      mappedColumns.some(
-        (column) => column >= merge.fromColumn && column <= merge.toColumn
-      )
+  const conflictingMerges = sheet.merges.filter((merge) =>
+    mappedColumns.some(
+      (column) => column >= merge.fromColumn && column <= merge.toColumn
     )
-  )
+  );
+  if (conflictingMerges.length > 0)
     return mappingError(
-      "表头或已映射数据区包含合并单元格，请取消合并并按模板重填后再导入。"
+      `表头或已映射数据区包含合并单元格（${conflictingMerges.map(formatMergeRange).join("、")}），请取消合并并按模板重填后再导入。`
     );
   const rows = new Map<number, Map<number, ImportCell>>();
   for (const cell of sheet.cells) {
