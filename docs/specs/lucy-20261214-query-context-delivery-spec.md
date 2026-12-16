@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 日期 / 功能编号 | 2026-12-14 / P1-93／REQ-030-114 |
 | 目标版本 | v0.45.0 · 不入核心分母 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（委托人 2026-12-14 批准执行 [REQ-030-113／114 并行 Plan](../plans/lucy-20261214-req030-113-114-s5-parallel-plan.md)）。实现待 proxy 交接后开工；套件 NOT RUN。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜开发授权已获得（委托人 2026-12-14 批准执行 [REQ-030-113／114 并行 Plan](../plans/lucy-20261214-req030-113-114-s5-parallel-plan.md)）。实现已落地（异步任务注册、管理 CRUD、`contextTask` 校验与剥离、`contextTasks`／`businessContext` 生成、`lucy/contextBlocks` 能力协商与 B／N／D 预算）；proxy 冒烟 8/8 PASS（`51b88812`）；QCD-02／03／05／06／07／08 正式判定与 MIP pr 档待跑；套件 NOT RUN。 |
 | 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |
 | 授权边界 | 2026-12-14 随并行 Plan 批准 G-DEV-114／G-UAT 跑次与 G-BUILD（≤3 次）。098 既有授权不外推；098 复跑与 S5 另判。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-04 · AUTH-05 |
@@ -18,7 +18,7 @@
 
 - 层级：功能合同
 - 本条承诺：在来源读取及查询结果中按绑定交付获授权口径和 Skill 正文。
-- 本条出口：SC-01–08 必做全过，独立 UAT、局部性能对照、恢复及清理证据齐全。按 [MIP 分级验收](../governance/DEVELOPMENT.md#mip-分级验收)执行 `mip local`。仅附带已有授权范围内的上下文，QCD-08 保留逐工具预算、读取次数和耗时对照。
+- 本条出口：SC-01–08 必做全过，独立 UAT、局部性能对照、恢复及清理证据齐全。按 [MIP 分级验收](../governance/DEVELOPMENT.md#mip-分级验收)登记 `mip linked`：B／N／D 预算与全局响应提交，不适用隔离降档。PR 档 MIP 为合入前置（只判绝对上限与中位数，不声称正式 P95、不放行出包），版本候选再跑完整 MIP。QCD-08 保留逐工具预算、读取次数和耗时对照。
 - 不在本条出口：另一专项的实现、[098](lucy-20261123-default-business-context-adoption-spec.md) 的整体采纳判定、WebUI、部署变更、所有模型效果保证。
 - 上线关系：本条收口不表示可上线。
 

@@ -2,12 +2,12 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 执行编排 Plan / v0.7 |
+| 文档类型 / 版本 | 执行编排 Plan / v0.8 |
 | 日期 / 功能编号 | 2026-12-14 / P1-92（REQ-030-113）· P1-93（REQ-030-114） |
 | 撰写人 / 委托人 | KSXC / xingchen |
 | 目标版本 | v0.45.0 · 不入核心分母 |
-| 阶段 | S3 |
-| 状态 | S3｜v0.5 授权链完整。Lane A 完成（含修复示例＋临时表达式字符串分词器）；Lane C 完成；G1 Day-0 18/18 PASS；**G2 协议面 17/18**（QAN-02／04／06 全过；唯一 FAIL＝QAN-04c 联接语义发现）；镜像重建 #1（011a9c02）＋#2（4a4e47ec）已用；QAN-07 原生宿主／QAN-08／MIP pr 档／Lane B 待跑；套件 NOT RUN。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v0.8 授权链完整。Lane A 完成（零字段改写注入来源、复合键不合并同名、别名保真、规范化幂等；单测 11/11）；Lane C 完成（seed／真值 7／2／3／3）；G1 Day-0 18/18 PASS；**G2 协议面 17/18**（QAN-02／04／06 全过；唯一 FAIL＝QAN-04c 联接语义发现）；Lane B 完成（任务注册＋管理 CRUD＋proxy 接线，冒烟 8/8 PASS，`51b88812`）；镜像重建 #1（011a9c02）／#2（4a4e47ec）／#3（51b88812）已用满预算；QAN-07 原生宿主／QAN-08／QCD 正式判定／MIP pr 档待跑；套件 NOT RUN。 |
 | 授权边界 | 2026-12-14 委托人明示批准 G-DEV-113／G-DEV-114、G-UAT 跑次与 G-BUILD（≤3 次，台账管理）。098 的既有授权与三轮额度不外推；其复跑、JOINT 与 S5 判定不在本 Plan 范围。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-04 · AUTH-05 |
 | 环境与复用 | Docker lean，复用 named volume，独立项目名；仅自建小批量隔离夹具，不改写 098 原表与既有跑次。 |
@@ -50,7 +50,7 @@
 | **A · 113 注入面** | 实现 113 合同 | `webui/server/proxy/mcp-proxy.ts` 推断段（`inferSingleSourceQueryArgs` 及其调用点、歧义拒绝与修复示例构造）；`webui/server/__tests__/query-source-inference.test.ts` | 零字段改写也注入来源、缺连接跨连接同名不合并、规范化幂等、显式路径不受扰的定向单测；显式基线样本 | 单测全绿＋113 Day-0（[QAN-01／03／05](../qa/uat/suites/query-argument-normalization/cases.md) 及合法恢复）PASS 后移交 proxy 文件 |
 | **B · 114 附带交付** | 实现 114 合同 | `webui/server/proxy/mcp-proxy.ts` 响应装配段（`contextTask` 校验、`contextTasks`／`businessContext` 生成、B／N／D 预算、能力协商）；新增 114 单测文件 | 08a 旧报文逐字节对照、08b 分块解析回放、预算边界样本 | 08a／08b 对照 PASS＋114 Day-0（[QCD-01／03／05](../qa/uat/suites/query-context-delivery/cases.md) 及合法恢复）PASS |
 | **C · 夹具与判定器** | 测试基建 | `scripts/uat/seed-context-default.mjs` 扩展（o-10、C／C_only、D、E、任务绑定 S／T／W、F1–F4 控制）与 QAN／QCD 判定器脚本及单测 | 扩展 seed 与独立真值；校准回执（含 C6-1–C6-12 正反合成轨迹） | 校准全绿后才允许跑正式题；不改 098 原表 |
-| **D · MIP 与基线** | 性能档 | 不改产品代码；按 UAT-MIP pr 档出跑次 | 两套件 mip 关联跑次与基线对照 | 报告链接缺失或未跑不得收口 |
+| **D · MIP 与基线** | 性能档 | 不改产品代码；按 UAT-MIP pr 档出跑次 | 两套件 `mip linked` 关联跑次与基线对照 | PR 档为合入前置；链接缺失或未跑不得收口；版本候选再跑完整 MIP |
 | **E · 协调与登记** | 候选与台账 | 台账终态（INDEX／e2e-ledger／scope／Spec 头部）只允许本 Lane 写入 | 冻结候选、开关记录、清理回执 | 双 Lane 回执齐＋指纹一致才合流；未合流不登记测试台判定 |
 
 **共享文件串行交接**：A、B 同触 `mcp-proxy.ts`。A 的推断段合入并回归后，B 才开始改响应装配段；交接时由 E 复跑两组单测确认无回归。夹具、判定器、性能 Lane 与实现并行，不占 proxy 文件。
@@ -61,8 +61,8 @@
 |---|---|---|
 | **G0** | 基建就绪：seed 扩展真值核对、判定器校准全绿、宿主与 114 分块能力预检 | Lane C 交付＋宿主预检 |
 | **G1** | 113 实现＋单测＋Day-0（真实 /mcp 固定报文） | G-DEV-113＋G-UAT |
-| **G2** | 113 全表 QAN-01–08＋MIP pr 档；B 接管 proxy 段 | G1＋G-DEV-114 |
-| **G3** | 114 实现＋08a／08b＋Day-0→全表 QCD-01–08＋MIP pr 档 | G2 |
+| **G2** | 113 全表 QAN-01–08＋PR 档 MIP（合入前置）；B 接管 proxy 段 | G1＋G-DEV-114 |
+| **G3** | 114 实现＋08a／08b＋Day-0→全表 QCD-01–08＋PR 档 MIP（合入前置） | G2 |
 | **G4** | 113／114 各自独立收口报告→测试台分别登记 S5 | G3＋清理回执 |
 | **G5** | 向 098 移交两份收口证据（复跑、JOINT 与 098 S5 另判，不在本 Plan） | G4 |
 
@@ -80,8 +80,8 @@
 
 | 主线 | S5 准入 |
 |---|---|
-| **113** | QAN-01–08 每子项全过（每分支 ≥3 次、逐样本列值）＋MIP pr 档＋落盘跑次＋清理完成；测试台登记 `PASS` 后推进 |
-| **114** | QCD-01–08 全过（02a／02b、05a–h、07b–h 必做；正常组与受控降级组分列）＋MIP pr 档＋落盘跑次＋清理完成 |
+| **113** | QAN-01–08 每子项全过（每分支 ≥3 次、逐样本列值）＋PR 档 MIP（合入前置，链接带 `UAT-MIP` 标识）＋落盘跑次＋清理完成；测试台登记 `PASS` 后推进 |
+| **114** | QCD-01–08 全过（02a／02b、05a–h、07b–h 必做；正常组与受控降级组分列）＋PR 档 MIP（合入前置，链接带 `UAT-MIP` 标识）＋落盘跑次＋清理完成 |
 
 ## 完成定义
 
@@ -113,6 +113,4 @@
 | 2026-12-14 | G1 | Day-0 18/18 PASS：QAN-01 显式首查 7／零字段改写→推断 7／幂等重提交 7／分组已签收 4・待处理 3／语义键 2；QAN-03 双源首轮拒绝列 A・B 且零下游、按候选 JSON 示例原样重放得 7；QAN-05 权限回收 `table_forbidden`、撤销后裸查推断存活 A＝7、恢复后新代次重提 B＝1、双源歧义恢复、行域 4／零泄露 | `inbox/uat-qan-2026-12-14/runs/2026-12-14-qan-day0.md`＋`day0-evidence.json`（nonce 238863ec） |
 | 2026-12-14 | G-BUILD | 镜像重建 #1：Day-0 集成候选（Lane A＋修复示例，gitDirty=false）＝`011a9c02` | `docker compose build lucy`（project lucy-qan-uat） |
 | 待办 | G2 | QAN-07 原生宿主自然题（需 kscc／Kimi Code 会话）；QAN-08 待 Lane B 后重跑＋MIP pr 档；QAN-04c 联接语义归因 | — |
-| 待办 | Lane B | 114 附带交付实现（G2 交接后开工） | — |
-| 待办 | Lane B | 114 附带交付实现（G2 交接后开工） | — |
-| 待办 | Lane B | 114 附带交付实现（G2 交接后开工） | — |
+| 待办 | 收口 | 113 修复 QAN-04c 后重跑；114 补 QCD-02／03／05／06／07／08 正式判定；两套件跑次落 `docs/qa/uat/suites/*/runs/` 并登记 INDEX；清理回执归档 | — |
