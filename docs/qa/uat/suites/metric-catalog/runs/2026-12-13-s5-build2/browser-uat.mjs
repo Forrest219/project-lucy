@@ -1,3 +1,4 @@
+import { buildAdminPassword, buildOpsPassword } from "./run-credentials.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "/Users/zhangxingchen/Projects/project-lucy/webui/node_modules/playwright/index.mjs";
@@ -5,7 +6,7 @@ import { chromium } from "/Users/zhangxingchen/Projects/project-lucy/webui/node_
 const BASE = "http://127.0.0.1:55251";
 const OUT = path.resolve("inbox/metric-s5-build2/evidence");
 const ADMIN_ID = "s5b2_admin";
-const ADMIN_PASSWORD = "S5Build2!20261213";
+const ADMIN_PASSWORD = buildAdminPassword;
 
 await mkdir(OUT, { recursive: true });
 
@@ -184,13 +185,13 @@ await context.request.post(`${BASE}/api/admin/admins`, {
   data: {
     adminId: "s5_ops",
     displayName: "S5 Ops",
-    password: "S5Ops!20261213",
+    password: buildOpsPassword,
     role: "operator"
   }
 }).catch(() => undefined);
 const opsContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
 const opsLogin = await opsContext.request.post(`${BASE}/api/auth/login`, {
-  data: { adminId: "s5_ops", password: "S5Ops!20261213" }
+  data: { adminId: "s5_ops", password: buildOpsPassword }
 });
 const opsPage = await opsContext.newPage();
 await opsPage.goto(`${BASE}/metrics`, { waitUntil: "domcontentloaded" });
