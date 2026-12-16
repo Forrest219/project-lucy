@@ -26,6 +26,7 @@ describe("connection-errors", () => {
   it("classifies uv runtime download failure", () => {
     const g = classifyConnectionError("ktx could not download uv 0.11.21");
     expect(g.category).toBe("ktx_runtime_uv");
+    expect(g.actions.some(action => action.includes("ktxRuntime.ready"))).toBe(true);
   });
 
   it("formatConnectionErrorMessage includes actionable hint", () => {
