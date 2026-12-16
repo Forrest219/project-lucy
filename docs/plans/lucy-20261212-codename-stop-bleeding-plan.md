@@ -9,10 +9,10 @@
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与抢救） |
-| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS）；未获运行开发授权，UAT NOT RUN |
-| 授权边界 | 仅授权修订文档与测试设计。开发授权前不改运行代码、不执行 UAT。 |
-| 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · NOT RUN |
-| 验收 | [Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md) SC-01–SC-08；全部未执行 |
+| 状态 | S5｜功能合同已收口（2026-12-16 UAT Build 2 PASS，SC-01–SC-08 全绿，`mip exempt`）；≠ 可上线 |
+| 授权边界 | 功能合同已收口（S5）；本条收口不表示可上线。 |
+| 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · PASS（[Build 2](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/report.md) · [首轮底账](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat/report.md)） |
+| 验收 | [Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md) SC-01–SC-08 全通过；`mip exempt` |
 
 ## 目标
 
@@ -56,11 +56,11 @@
 - 路由：/help
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7
-- 证据：未执行
+- 证据：docs/reviews/2026-12-16-req0260-s5-closure-record.md
 
 ## 完成定义
 
-当前只登记设计。后续逐项关联 SC-01–08、真实前台分列计时、纯 MCP 真值及适用专项证据，全部通过再按治理推进。缺证按测试台判定，不得以降级断言收口。功能验收不代表可上线。
+SC-01–SC-08 全部通过（[首轮底账](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat/report.md)＋[Build 2 复验](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/report.md)），OBS-01 已修复闭环，清理完成，委托人授权收口至 S5（≠ 可上线）。
 
 ## 风险
 
@@ -75,6 +75,8 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0-s5 | 2026-12-16 | OBS-01 修复（`135ce323`）后 Build 2 复验 B02+B05 307/307 PASS、C04 回归 22/22 PASS，叠加首轮 A01/A03/A08/C06/D07 全绿，委托人授权收口至 S5（≠ 可上线）。 |
+| v1.0 | 2026-12-16 | 按已确权合同完成实施与本地工程检查。正式 UAT NOT RUN，阶段记 S4.1。 |
 | v0.3-draft | 2026-12-14 | 更新 0.43 依赖与品牌回退判据，登记 lean 四组用例、证据复用和性能触发条件。仅文档修订。 |
 | v0.2-draft | 2026-12-12 | 配对 Spec v0.2-draft 审阅修订同步：补 `docs/SYSTEM_HANDBOOK.md` 与 `scripts` 存量泄漏清理、基线 JSON＋测试 harness 对齐（0.42 不实现 `REQ-0252` ToolRegistry，注册表收口归 Phase 1）、测试夹具同步、SC-06／SC-07 依赖降级出口与品牌负控取证；对齐架构 v0.7 ADR-04（`serverInfo` 与注册表归 `REQ-0252`）；仅文档修订，不改运行代码、未执行 UAT |
 | v0.1-draft | 2026-12-12 | 承接委托人批准的 `v0.42.0` 快速止血与未公开接口抢救范围起草配对 Plan；仅文档落盘，未改运行代码、未执行 UAT |

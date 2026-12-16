@@ -33,7 +33,7 @@ function parse(argv) {
   const command = argv[0] || 'help';
   if (!COMMANDS.has(command)) throw new InputError('INVALID_COMMAND', '未知命令；运行 help 查看接入步骤。');
   const opts = {};
-  const allowed = new Set(['client', 'profile', 'endpoint', 'token-file', 'state-dir', 'skill-dir', 'remove-connection', 'replace-credential', 'credential-store']);
+  const allowed = new Set(['client', 'profile', 'endpoint', 'token-file', 'state-dir', 'skill-dir', 'server-name', 'manifest-sha256', 'remove-connection', 'replace-credential', 'credential-store']);
   for (let i = 1; i < argv.length; i++) {
     const key = argv[i].startsWith('--') ? argv[i].slice(2) : '';
     if (!allowed.has(key) || Object.hasOwn(opts, key)) throw new InputError('INVALID_OPTION', '存在未知或重复参数；凭据不能通过命令参数传入。');
@@ -44,6 +44,8 @@ function parse(argv) {
     }
   }
   if (opts.profile && !/^[a-z][a-z0-9-]{0,47}$/.test(opts.profile)) throw new InputError('INVALID_PROFILE', '接入配置名称须为小写字母开头的字母、数字或连字符，最长48字符。');
+  if (opts['server-name'] && !/^[A-Za-z][A-Za-z0-9._-]{0,63}$/.test(opts['server-name'])) throw new InputError('INVALID_SERVER_NAME', '服务登记名须为 ASCII 标识，以字母开头，最长64字符。');
+  if (opts['manifest-sha256'] && !/^[a-f0-9]{64}$/.test(opts['manifest-sha256'])) throw new InputError('PACKAGE_TRUST_DIGEST_INVALID', '清单摘要须为 64 位小写十六进制。');
   return { command, opts };
 }
 async function readCredential(file, input, errorOutput) {
@@ -84,9 +86,10 @@ async function maybeLoad(root, name) {
   try { return await loadProfile(root, name); }
   catch (error) { if (['ENOENT', 'PROFILE_NOT_FOUND', 'NOT_FOUND'].includes(error.code)) return null; throw error; }
 }
-async function installSkillCopy(source, destination, verifyPackage, ownedDigest) {
+async function installSkillCopy(source, destination, verifyPackage, ownedDigest, expectedManifestSha256) {
   destination = path.resolve(destination);
-  if (path.basename(destination) !== 'lucy-connect') throw new InputError('SKILL_PATH', 'Skill 安装目录须以 lucy-connect 命名。');
+  const root = path.parse(destination).root;
+  if (destination === root || destination === path.dirname(destination)) throw new InputError('SKILL_PATH', 'Skill 安装目录不能是文件系统根目录。');
   // Refuse symlink ancestors rather than writing through an unrelated location.
   let current = destination;
   while (current !== path.dirname(current)) {
@@ -95,13 +98,21 @@ async function installSkillCopy(source, destination, verifyPackage, ownedDigest)
     current = path.dirname(current);
   }
   let previous;
-  const incoming = await verifyPackage({ dir: source });
+  const incoming = await verifyPackage({ dir: source, expectedManifestSha256 });
   try {
-    await fs.lstat(destination);
-    const existing = await verifyPackage({ dir: destination });
-    if (existing.manifestSha256 === incoming.manifestSha256) return incoming;
-    if (existing.manifestSha256 !== ownedDigest) throw new InputError('SKILL_CONFLICT', '现有 Skill 版本或内容不同，已保留；请先核对旧指导目录，已有 MCP 运行文件不会删除。');
-    previous = existing;
+    const existingStat = await fs.lstat(destination);
+    if (!existingStat.isDirectory() || existingStat.isSymbolicLink()) throw new InputError('SKILL_CONFLICT', 'Skill 安装路径不是本工具拥有的目录，已保留原文件。');
+    const entries = await fs.readdir(destination);
+    if (entries.length === 0) {
+      /* empty directory may receive a first install */
+    } else {
+      let existing;
+      try { existing = await verifyPackage({ dir: destination }); }
+      catch { throw new InputError('SKILL_CONFLICT', '目标目录不属于本接入包，已保留原文件。'); }
+      if (existing.manifestSha256 === incoming.manifestSha256) return incoming;
+      if (existing.manifestSha256 !== ownedDigest) throw new InputError('SKILL_CONFLICT', '现有 Skill 版本或内容不同，已保留；请先核对旧指导目录，已有 MCP 运行文件不会删除。');
+      previous = existing;
+    }
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
   const parent = path.dirname(destination);
   await fs.mkdir(parent, { recursive: true });
@@ -118,6 +129,13 @@ async function installSkillCopy(source, destination, verifyPackage, ownedDigest)
       await fs.rename(destination, backup);
     }
     try {
+      const existing = await fs.lstat(destination).catch(() => null);
+      if (existing) {
+        if (!existing.isDirectory() || existing.isSymbolicLink() || (await fs.readdir(destination)).length !== 0) {
+          throw new InputError('SKILL_CONFLICT', '目标目录不属于本接入包，已保留原文件。');
+        }
+        await fs.rmdir(destination);
+      }
       await fs.mkdir(destination); // Claim a previously absent name, without overwriting another install.
       await fs.rename(staged, destination);
     } catch (error) {
@@ -142,8 +160,9 @@ export async function main(argv = process.argv.slice(2), context = {}) {
   if(['install','uninstall','repair-credentials'].includes(command)&&!context[TRANSACTION]) {
     if(command==='install') {
       validateEndpoint(opts.endpoint);
+      if (!opts['manifest-sha256']) throw new InputError('PACKAGE_TRUST_DIGEST_REQUIRED', '安装须提供供应方外部转交的 --manifest-sha256。');
       const {verifyPackage}=await import('./package.mjs');
-      await verifyPackage({dir:context.sourceDir||SOURCE});
+      await verifyPackage({dir:context.sourceDir||SOURCE, expectedManifestSha256: opts['manifest-sha256']});
     }
     return withStoreTransaction(root,()=>main(argv,{...context,[TRANSACTION]:true}),{create:command==='install'});
   }
@@ -155,7 +174,7 @@ export async function main(argv = process.argv.slice(2), context = {}) {
   if (!['keychain', 'private-file'].includes(credentialMode)) throw new InputError('CREDENTIAL_STORE_INVALID', '凭据存储方式无效。');
   const say = value => output.write(JSON.stringify(value) + '\n');
   if (command === 'help') {
-    output.write('Lucy 接入：install --client codex|claude-code --profile 名称 --endpoint URL [--token-file 路径]\nstatus|doctor|uninstall --profile 名称；list；manual --client 客户端 --endpoint URL\nrepair-lock 核对已退出写进程并修复遗留锁；repair-credentials --profile 名称只清理未引用的本工具系统凭据。\n默认使用 macOS 系统钥匙串；--credential-store private-file 是显式明文兼容模式，不提供模型读取隔离。其他未认证系统使用 manual。\n可选 --state-dir 私有目录；uninstall 默认只移除 Skill，--remove-connection 明确移除本连接。\n'); return;
+    output.write('接入：install --client codex|claude-code --profile 名称 --endpoint URL --manifest-sha256 摘要 [--token-file 路径] [--server-name 登记名]\nstatus|doctor|uninstall --profile 名称；list；manual --client 客户端 --endpoint URL\nrepair-lock 核对已退出写进程并修复遗留锁；repair-credentials --profile 名称只清理未引用的本工具系统凭据。\n默认使用 macOS 系统钥匙串；--credential-store private-file 是显式明文兼容模式，不提供模型读取隔离。其他未认证系统使用 manual。\n可选 --state-dir 私有目录；未传 --server-name 时保持 lucy-<profile> 占位；uninstall 默认只移除 Skill，--remove-connection 明确移除本连接。\n'); return;
   }
   if (Number(process.versions.node.split('.')[0]) < 22) throw new InputError('NODE_VERSION', '接入工具需要 Node.js 22 或更高版本；也可使用客户端原有的手工 MCP 配置。');
   if (command === 'list') { say(await listProfiles(root)); return; }
@@ -188,7 +207,8 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     const endpoint = validateEndpoint(opts.endpoint);
     const source = context.sourceDir || SOURCE;
     const { verifyPackage } = await import('./package.mjs');
-    const release = await verifyPackage({ dir: source });
+    if (!opts['manifest-sha256']) throw new InputError('PACKAGE_TRUST_DIGEST_REQUIRED', '安装须提供供应方外部转交的 --manifest-sha256。');
+    const release = await verifyPackage({ dir: source, expectedManifestSha256: opts['manifest-sha256'] });
     const old = await maybeLoad(root, opts.profile);
     const namespace = context.clientNamespace || await clientNamespace(opts.client);
     if (old && old.clientNamespace !== namespace) throw new InputError('CLIENT_NAMESPACE_CHANGED', '客户端配置位置与最初登记不同；请恢复原 CODEX_HOME／CLAUDE_CONFIG_DIR 后重试，或为新位置使用新的接入配置名称。');
@@ -201,11 +221,12 @@ export async function main(argv = process.argv.slice(2), context = {}) {
     const version = await clients.clientVersion(opts.client);
     const runtime = await installRuntime(root, source, { version: release.version, files: RUNTIME_FILES });
     const registration = { command: process.execPath, args: [path.join(runtime.runtimeDir, 'scripts/lucy-connect.mjs'), 'bridge', '--profile', opts.profile, '--state-dir', root] };
-    const serverName = `lucy-${opts.profile}`;
+    if (old?.serverName && opts['server-name'] && opts['server-name'] !== old.serverName) throw new InputError('PROFILE_CONFLICT', '该接入配置已登记其他服务名；不会静默改写既有宿主登记。');
+    const serverName = opts['server-name'] || old?.serverName || `lucy-${opts.profile}`;
     const existing = await clients.inspectConnection(opts.client, serverName);
     if (existing && !clients.matchesRegistration(existing, registration) && !clients.matchesRegistration(existing, old?.registration)) throw new InputError('CONNECTION_CONFLICT', '同名连接不属于当前接入配置，现值已保留；请使用新的名称。');
     const skillDir = path.resolve(opts['skill-dir'] || (opts.client === 'codex' ? path.join(os.homedir(), '.agents/skills/lucy-connect') : path.join(os.homedir(), '.claude/skills/lucy-connect')));
-    await installSkillCopy(source, skillDir, verifyPackage, old?.skillManifestSha256);
+    await installSkillCopy(source, skillDir, verifyPackage, old?.skillManifestSha256, opts['manifest-sha256']);
     const binding = credentialBinding(root,opts.profile,{endpoint,clientNamespace:namespace});
     for(const ref of [...(old?.credentialRef?[old.credentialRef]:[]),...(old?.retiredCredentialRefs||[])])await recordCredentialAllocation(root,opts.profile,ref,{endpoint,clientNamespace:namespace});
     const credentialRef = credentialMode === 'keychain' ? (old?.credentialRef && !opts['replace-credential'] ? old.credentialRef : await credentials.put(token,binding)) : undefined;

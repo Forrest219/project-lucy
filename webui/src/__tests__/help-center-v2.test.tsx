@@ -9,7 +9,7 @@ import type { HelpNavResponse, HelpPage } from "../lib/types";
 
 const MOCK_NAV: HelpNavResponse = {
   id: "system-handbook",
-  title: "Project Lucy 系统使用与运维手册",
+  title: "Lucy WebUI · 系统使用与运维手册",
   sourcePath: "docs/SYSTEM_HANDBOOK.md",
   updatedAt: "2026-12-04T09:00:00.000Z",
   etag: "sha256:test-v2",
@@ -205,7 +205,9 @@ describe("HelpCenter V2 (3-column AI-Native docs)", () => {
     // Bottom Prev / Next pager navigates to AI Resources
     const nextCard = screen.getByRole("link", { name: /下一篇/ });
     fireEvent.click(nextCard);
-    expect(await screen.findByText(/使用/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector(".pl-help-article-title")?.textContent).toBe("AI Resources · Agent 文档接入");
+    });
   });
 
   it("clears search when clicking a sidebar page link", async () => {
