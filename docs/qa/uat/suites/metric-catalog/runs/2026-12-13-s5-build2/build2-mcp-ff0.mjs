@@ -1,3 +1,4 @@
+import { requestMcp } from "./request-mcp.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -32,26 +33,9 @@ async function waitHealthy() {
   throw new Error("health timeout");
 }
 async function mcp(name, args) {
-  const encoded = Buffer.from(
-    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })
-  ).toString("base64");
-  const output = execFileSync(
-    "docker",
-    [
-      "exec",
-      CONTAINER,
-      "node",
-      "-e",
-      `
-      const body=Buffer.from(${JSON.stringify(encoded)},'base64').toString('utf8');
-      fetch('http://127.0.0.1:7879/mcp',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer lucy-demo-agent-token'},body})
-        .then(async r=>console.log(JSON.stringify({httpStatus:r.status,body:await r.text()})))
-        .catch(e=>{console.error(e.message);process.exit(1)});
-      `
-    ],
-    { encoding: "utf8" }
-  );
-  return JSON.parse(output.trim());
+  return requestMcp(CONTAINER, {
+    jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args }
+  });
 }
 
 const calls = [];

@@ -90,3 +90,14 @@ Build 1 与旧 Build 2 镜像虽然源码正确，但 `LUCY_GIT_SHA` 沿用了�
 
 Build 2 在同一冻结候选 `b62fc065` 上完成 26 个主用例、13/14/15 子矩阵、浏览器 E1–E9、真实 KSXC Agent、Feature Flag、ACL、备份恢复、降版保留、500/2000 性能与发布门禁，全部 PASS（豁免项除外）。S5 收口记录见
 [`2026-12-13-req0240-0241-0242-s5-closure-record.md`](../../../../../../reviews/2026-12-13-req0240-0241-0242-s5-closure-record.md)。
+
+## 2026-12-16 回放凭据调整（REQ-0277）
+
+原有结果与运行日期保留。仅在原 Build 2 隔离夹具回放时，将驱动及辅助模块一起放入原工作目录。先在同一专用子 shell 关闭命令跟踪，再用以下命令生成本次测试的管理员口令。引导和后续登录复用该环境变量，临时 owner 和 Ops 口令分别随机生成。两个 MCP 驱动另需在运行时由受控环境注入与隔离夹具匹配的 LUCY_BUILD2_MCP_TOKEN。仅通过标准输入传给容器内请求进程，未设置则在发请求或调整服务前终止。结束后退出子 shell。禁止打印环境或保存口令。
+
+```sh
+set +x
+export LUCY_BUILD2_ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url")+"aA1!")')"
+```
+
+重置脚本仅供已批准清空的专属测试栈使用。回放仍需与原报告匹配的隔离镜像、依赖及卷。本次调整没有重跑原验收。
