@@ -4,13 +4,13 @@
 |---|---|
 | 文档类型 | 常青需求池单条正文（事故修复轻量条目；2026-12-16 现场取证后纠正定性）。不是独立产品功能 Spec，不构成开发授权。文件名沿用 v0.1 稳定路径，不代表原定性 |
 | 稳定 ID | `REQ-0247` |
-| 版本 | v0.2-forensics-20261216（v0.1 2026-12-11 入池） |
+| 版本 | v0.3-caller-attribution-20261216（v0.1 2026-12-11 入池；v0.2 取证定性纠正；v0.3 补充调用方令牌归属与真实使用核对，待与徐韩校对） |
 | 类型 | 事故修复（定性已纠正：调用方输入行为导致的校验报错，非 KTX 编译器缺陷） |
 | 优先级 | P0（`v0.42.0` 生产止血事故修复跟踪项；不占独立产品 Spec 槽位） |
-| 阶段 | S0（现场取证完成；是否立项做入参守卫待委托人裁定；未获开发授权） |
+| 阶段 | S0（现场取证完成；2026-12-16 委托人批准先执行阶段 1 零代码调用方治理＋7 天观察窗，观察后再裁定是否做阶段 2；未获开发授权） |
 | 目标版本 | —（2026-12-14 独立跟踪，不阻断 0.42） |
 | 授权边界 | 入池不等于开发授权。未获开发授权前禁止改运行代码 |
-| 现场取证 | [REQ-0247 现场取证 Runbook](../../runbooks/req-0247-ktx-probe-leak-forensics.md) · [取证报告](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md) · 证据包 `inbox/req-0247-forensics/20261216-2021/`（tmp，可删；结论已回写本正文与取证报告） |
+| 现场取证 | [REQ-0247 现场取证 Runbook](../../runbooks/req-0247-ktx-probe-leak-forensics.md) · [取证报告](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md) · [调用方归属与 xuhan 校对清单](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)（待校对） · 证据包 `inbox/req-0247-forensics/20261216-2021/`（tmp，可删；结论已回写本正文与取证报告） |
 
 ## 现场取证结论（2026-12-16，生产 8276 审计只读）
 
@@ -22,7 +22,7 @@
 4. **错误形态与影响面**：`error_detail` 含 `__probe__` 共 **141 行 / 64 个 request_id / 78 个 (request_id, lucy_turn_id) 对** / 59 张表 / 6 个账号，占 `lucy_query` error（2,717 行）的 **5.2%**。形态：KTX 源字段校验 `Column '__probe__' does not exist in source '…'. Available: …` **138 行**、StarRocks 引擎 `Column '__probe__' cannot be resolved` **2 行**、KTX 度量校验 `Measure '…__probe__' is not a pre-defined measure` **1 行**。工单“81 次”接近去重后的 (request_id, turn) 计数（实测 78）或较早快照口径。
 5. **未进入编译**：141 行 `generated_sql` 全部为空；抽检 `/api/admin/audit/query-artifacts` 返回 `ERR_QUERY_ARTIFACT_NOT_FOUND`。报错发生在 KTX 源校验阶段。
 6. **行为特征**：27 个含 `__probe__` 的会话中 7 个对 >1 个 `connectionId` 发同型探针（`sql_server` 161 行、`rds-test` 57、`kc-starrocks` 49、`fin_mysql` 11）；典型会话 `5573fbde-…` 依次试 4 个连接，同会话随后完成 24 次成功 `lucy_query`；20/27 探针会话在探针后有正常成功查询。属于 agent 用“发不存在字段 → 读报错 `Available:` 清单”猜表/猜连接的行为。
-7. **持续发生**：延伸窗 12-08..12-17 仍有 10 行（12-08 5 行、12-16 5 行）。其中 1 个账号 token 标签为 `rowperm-verify-20261118`、client 含 `probe`，另有 `lucy_admin` 账号，疑似平台验证/管理员脚本；其余为业务账号 + 对话型 agent（comate-adk / kscc-script / wps / 未上报 client）。
+7. **持续发生与调用方归属（2026-12-16 晚补充，待与徐韩校对）**：延伸窗 12-08..12-17 仍有 10 行（12-08 5 行、12-16 5 行）。探针主力令牌 `rowperm-verify-20261118` 归属 agent `xuhan`（徐韩，角色 `salesops_internet`＝互联网销管业务BP），是其名下 8 个令牌中唯一 `available` 且长期有效（2026-11-18 → 2027-05-17）的令牌；11-18~12-16 共 829 次调用中，既有 6 个已上报原文的真实业务问询轮次（共 103 次调用：千寻/库洛科技/边缘云事业部账单收入等），也有 154 次 `__probe__` 探针（0 成功）与 12-01 起的 curl 批量验证流量，定性为**业务问数与验证脚本混用**；此前“疑似平台验证/管理员脚本”的表述撤回。`lucy_admin` 账号另有 13 行；其余为业务账号 + 对话型 agent（comate-adk / kscc-script / wps / 未上报 client）。详见[调用方归属与 xuhan 校对清单](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)。
 
 ### 触发条件假设验证（Runbook §5）
 
@@ -45,13 +45,17 @@
 ## 处置策略（2026-12-16 修正版）
 
 1. **Step 1 — 现场取证（已完成）**：结论、统计、样本索引与假设验证见上及[取证报告](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md)。
-2. **Step 2 — 原方案撤销，后续待裁定**：
+2. **Step 2 — 原方案撤销，按阶段 1 零代码治理先行（2026-12-16 委托人批准）**：
    - **撤销**：原“在 `webui/server/proxy/mcp-proxy.ts` 捕获该错误并归为 `ktx_internal_probe_leak`”不实施。该错误是调用方入参错误，不是内部编译故障；贴内部故障标签会误导排障与回归判断。
    - **不再作为 KTX 上游编译器 bug 提交**：KTX 校验回显调用方字段名 + `Available:` 列清单属输入校验行为；如需收敛回显文案，与 KTX 另行协商。
-   - **候选治理方向（均需另行裁定/授权，未获授权前不改运行代码）**：
-     - A. 调用方治理（零代码，优先）：平台验证脚本先停用哨兵探针；业务侧 agent 提示词/技能约束改用 `lucy_read_source` / `lucy_catalog` / `lucy_explain_query` 获取字段与连接。
-     - B. Lucy 侧入参前置校验：对 `dimensions[].field` / `measures[]` / `measures[].expr` 中形如 `__…__` 的明显哨兵字段（需覆盖多种变体，不能只匹配 `__probe__`）返回 `invalid_arguments` 类可操作提示，不计 `upstream_error`。
-     - C. 与 KTX 协商收敛报错中的全量 `Available:` 列清单，减少“用报错枚举字段”的正反馈。
+   - **阶段 1（已批准执行，零代码改动）**：
+     - T1 调用方令牌归属核对与整改（先校对，不贸然停令牌）：`rowperm-verify-20261118` 归属 xuhan（徐韩，销管业务BP）且与真实业务问数混用（6 个已上报问询轮次、154 次探针、829 次总调用），先与本人核对其验证脚本/真实用途；建议拆令牌（个人业务 PAT＋短有效期验证专用令牌）并改造探针调用，改走 `lucy_catalog` / `lucy_read_source` / `lucy_freshness`；`lucy_admin` 关联脚本另行排查（本仓库 `scripts/` 与 `webui/` 已核查无 `rowperm-verify` 字面量，需在脚本侧收口）。校对清单见[调用方归属与 xuhan 校对清单](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)。
+     - T2 业务侧 Agent 同步：已向工单方发出 P1-1 定性纠正回复，推动 `comate-adk` / `kscc-code` / `kscc-script` / `wps` 等维护方约束 prompt/skill 改走 `lucy_read_source` / `lucy_catalog` / `lucy_explain_query`。
+     - T3 7 天观察窗复查（预计 `2026-12-23` 起）：只读复查 `8276` 审计导出，统计 `__probe__` 等 11 类哨兵字段频次及占 `lucy_query` error 比例。
+   - **阶段 2（暂缓，观察窗后再裁定，未获授权前不改运行代码）**：
+     - 触发条件：仅当 7 天复查后外部 Agent 仍持续发送哨兵探针，导致 `upstream_error` 告警/SLO 失真或消耗重查询预算时，再另行授权在 `webui/config/data-qa-instructions.md` 补强禁止项并在 `webui/server/proxy/mcp-proxy.ts` 增加前置 `invalid_arguments` 校验（须避免误杀真实双下划线业务列）。
+     - 若观察窗内报错基本归零且无误报，直接收口关闭本条目。
+   - **阶段 3（低优先级／可选）**：仅当存在明确元数据最小暴露安全要求或出现随机假列名绕过探测时，再与 KTX 协商收敛报错中的全量 `Available:` 列清单。
 
 ## 边界
 
@@ -65,5 +69,7 @@
 - 目标版本范围单：[docs/releases/v0.42.0-scope.md](../../releases/v0.42.0-scope.md)
 - 现场取证 Runbook：[docs/runbooks/req-0247-ktx-probe-leak-forensics.md](../../runbooks/req-0247-ktx-probe-leak-forensics.md)
 - 取证报告与工单 P1-1 答复稿：[docs/reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md](../../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md)
+- 调用方归属与 xuhan 校对清单（待校对）：[docs/reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)
+- Nutstore 工单回复：`20-现场故障与取证/20261211-ops 问题/20261216-P1-1问题回复-__probe__报错定性纠正.md`（其中调用方归属措辞待与徐韩校对后修订）
 - 证据包（tmp）：`inbox/req-0247-forensics/20261216-2021/`（manifest.md / samples.jsonl / repro.md / redaction.md / stats.json）
 - 现场工单：`20-现场故障与取证/20261211-ops 问题/Lucy平台问题工单-20261211.md`（P1-1）
