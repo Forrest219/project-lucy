@@ -1,3 +1,4 @@
+import { buildAdminPassword } from "./run-credentials.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -69,7 +70,7 @@ async function login() {
   const response = await fetch(`${BASE}/api/auth/login`, {
     method: "POST",
     headers: { "content-type": "application/json", origin: BASE },
-    body: JSON.stringify({ adminId: "s5b2_admin", password: "S5Build2!20261213" })
+    body: JSON.stringify({ adminId: "s5b2_admin", password: buildAdminPassword })
   });
   if (response.status !== 200) throw new Error(`login ${response.status}`);
   return response.headers.get("set-cookie")?.split(";")[0] ?? "";
