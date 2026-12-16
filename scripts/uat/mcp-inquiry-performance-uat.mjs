@@ -16,8 +16,8 @@
  * 覆盖：MIP_STACK_PROJECT／MIP_STACK_WEBUI_PORT／MIP_STACK_PROXY_PORT／MIP_STACK_MYSQL_PORT、
  *       UAT_MCP_PERF_TOKEN_FILE（隔离栈 Token 文件，默认 <repo>/../.lucy-secrets/mcp-perf-tokens-uat.json）
  */
-import { spawnSync } from "node:child_process";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -39,6 +39,13 @@ import {
   persistMipAdminCredentials,
 } from "./lib/mip-admin-bootstrap.mjs";
 
+import {
+  DEFAULT_EVIDENCE_DIR, loadQuestionBank, loadScenarioContract, resolveScenarioPlan, selectScenarios,
+  sampleFloorFor, validateAttemptRecord, sha256FileDigest
+} from "../e2e/run-mcp-inquiry-performance.mjs";
+import { judgeAbsolute, MCP_RELATIVE, SAMPLE_FLOORS } from "../e2e/lib/mcp-inquiry-performance.mjs";
+import { RUN_ID_RE } from "../e2e/lib/common.mjs";
+
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function parseArgs(argv) {
@@ -53,7 +60,8 @@ function parseArgs(argv) {
     else if (a === "--help" || a === "-h") options.command = "help";
     else {
       console.error(`[mip-uat] 未知参数：${a}`);
-      options.command = "help";
+      options.command = null;
+      return options;
     }
   }
   return options;
@@ -185,6 +193,148 @@ async function ensureMipStackAdmin(stack, paths) {
   return result;
 }
 
+/** Only a complete PR seed may lack a relative baseline. It remains SEED_ONLY. */
+export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir = DEFAULT_EVIDENCE_DIR, contract }) {
+  if (child?.error || child?.signal || child?.status !== 0) {
+    throw new Error(`runner failed (exit=${child?.status}, signal=${child?.signal ?? "-"}, status=${summary?.status ?? "UNKNOWN"})`);
+  }
+  const gate = sentinel?.summary;
+  if (sentinel?.passed !== true || sentinel.exitCode !== 0 || gate?.mode !== "gate" || gate.verdict !== "PASS" ||
+      !Number.isInteger(gate.sampleCount) || gate.sampleCount < 1 || !Array.isArray(gate.violations) || gate.violations.length) {
+    throw new Error(`伴随稳定性哨兵门禁 FAIL（详见 ${sentinel?.outPath ?? "missing summary"}）`);
+  }
+  const tier = trigger === "pr" ? "pr" : "formal";
+  if (!summary || (summary.status !== "PASS" && !(trigger === "pr" && summary.status === "SEED_ONLY")) ||
+      summary.trigger !== trigger || summary.tier !== tier || summary.lane !== "mcp" ||
+      !Array.isArray(summary.reasons) || summary.reasons.length || !RUN_ID_RE.test(summary.runId ?? "") ||
+      !Number.isInteger(summary.attemptCount) || summary.attemptCount < 1) {
+    throw new Error("runner result missing, inconsistent or unsuccessful");
+  }
+  const file = path.join(evidenceDir, summary.runId, "attempts.ndjson");
+  if (summary.evidencePath !== file || !summary.attemptsDigest || summary.attemptsDigest !== sha256FileDigest(file)) {
+    throw new Error("runner evidence missing or digest mismatch");
+  }
+  const expected = new Map();
+  const questionBank = loadQuestionBank();
+  const { scenarios } = selectScenarios({ contract: contract ?? loadScenarioContract(), trigger });
+  for (const scenario of scenarios) {
+    const plan = resolveScenarioPlan({ scenario, questionBank, scaleProfileSatisfied: true });
+    if (plan.problems.length) throw new Error("unresolved runner scenario");
+    const floor = Math.max(sampleFloorFor(scenario, tier), SAMPLE_FLOORS[tier].mcp, plan.lanes * plan.waves);
+    for (const item of [plan, plan.legalControl].filter(Boolean)) {
+      expected.set(item.scenarioId, {
+        floor, budgetClass: item.budgetClass, deny: item.expectedOutcome === "deny", oracleRef: item.oracle.ref,
+        cacheState: plan.cacheState, concurrencyGroup: plan.concurrencyGroup, samples: []
+      });
+    }
+  }
+  const ids = new Map();
+  const planned = new Set();
+  const validTime = (ms) => Number.isFinite(ms) && ms >= 0;
+  for (const line of readFileSync(file, "utf8").trimEnd().split("\n")) {
+    const a = JSON.parse(line);
+    const spec = expected.get(a?.scenarioId);
+    if (!spec || a.runId !== summary.runId || a.lane !== "mcp" || !validateAttemptRecord(a).ok ||
+        !a.attemptId || ids.has(a.attemptId) || !a.planItemId || planned.has(a.planItemId) ||
+        a.budgetClass !== spec.budgetClass || a.cacheState !== spec.cacheState || a.concurrencyGroup !== spec.concurrencyGroup ||
+        a.correctness !== "correct" || a.oracle?.status !== "matched" || a.oracle.ref !== spec.oracleRef ||
+        a.outcome !== (spec.deny ? "denied" : "correct") || !a.mcpCalls.length || !a.stages.length ||
+        !validTime(a.initializeRttMs) || !validTime(a.journeyMs) || !validTime(a.turnWallClockMs) ||
+        (!spec.deny && !validTime(a.firstCorrectResultMs))) throw new Error("invalid or conflicting attempt evidence");
+    ids.set(a.attemptId, { control: a.legalControlAttemptId, parent: a.pairedDenialAttemptId, deny: spec.deny });
+    planned.add(a.planItemId);
+    spec.samples.push({ journeyMs: a.journeyMs, turnWallClockMs: a.turnWallClockMs,
+      initializeRttMs: a.initializeRttMs, firstCorrectResultMs: a.firstCorrectResultMs });
+  }
+  for (const [id, { control, parent, deny }] of ids) {
+    if ((deny && ids.get(control)?.parent !== id) || (parent && ids.get(parent)?.control !== id)) {
+      throw new Error("denial/control evidence mismatch");
+    }
+  }
+  if (ids.size !== summary.attemptCount || Object.keys(summary.perScenario ?? {}).length !== expected.size) {
+    throw new Error("runner evidence count mismatch");
+  }
+  let seedOnly = false;
+  for (const [id, { floor, samples, budgetClass, cacheState, concurrencyGroup }] of expected) {
+    const group = summary.perScenario[id];
+    const count = samples.length;
+    const recomputed = judgeAbsolute({
+      tier, lane: "mcp", budgetClass, cacheState, concurrencyGroup, turns: samples,
+      latencies: samples.map((a) => a.journeyMs),
+      initializeSamples: samples.map((a) => a.initializeRttMs),
+      firstCorrectResultSamples: samples.map((a) => a.firstCorrectResultMs).filter(Number.isFinite)
+    });
+    if (count < floor || recomputed.verdict !== "PASS" || group?.scenarioId !== id || group.lane !== "mcp" || group.verdict !== "PASS" ||
+        group.absolute?.verdict !== "PASS" || !["PASS", "SEED_ONLY"].includes(group.relative?.verdict) ||
+        group.effectiveVerdict !== group.relative.verdict || group.counts?.started !== count ||
+        group.counts.correct !== count || group.counts.planned !== count || group.counts.completed !== count ||
+        group.counts.failed !== 0 || group.counts.missingEvidence !== 0 || group.counts.timeout !== 0) {
+      throw new Error(`runner scenario evidence missing or inconsistent: ${id}`);
+    }
+    if (group.effectiveVerdict === "SEED_ONLY") {
+      if (group.relative.deltas !== null) throw new Error("unexpected relative comparison for SEED_ONLY");
+      seedOnly = true;
+    } else {
+      const p95 = group.relative.deltas?.p95Ms;
+      if (!validTime(p95?.baselineMs) || p95.currentMs !== recomputed.summary.p95Ms ||
+          p95.deltaMs !== p95.currentMs - p95.baselineMs ||
+          p95.ratio !== (p95.baselineMs > 0 ? p95.deltaMs / p95.baselineMs : 0) ||
+          (p95.deltaMs > MCP_RELATIVE.absMs && p95.ratio > MCP_RELATIVE.ratio)) {
+        throw new Error("runner relative comparison mismatch");
+      }
+    }
+  }
+  if (seedOnly !== (summary.status === "SEED_ONLY")) throw new Error("runner status conflicts with scenario verdicts");
+  return summary.status;
+}
+
+export async function runWithSentinel({ trigger, sentinel, env, args = ["scripts/e2e/run-mcp-inquiry-performance.mjs", "--trigger", trigger] }) {
+  let proc, interrupted, timer, child, sentinelResult;
+  let stdout = "";
+  const abort = (signal) => {
+    if (interrupted) return;
+    interrupted = signal;
+    if (proc?.exitCode === null && !proc.signalCode) {
+      proc.kill(signal);
+      timer = setTimeout(() => proc.kill("SIGKILL"), 5000);
+      timer.unref();
+    }
+  };
+  process.on("SIGTERM", abort);
+  process.on("SIGINT", abort);
+  try {
+    try {
+      proc = spawn(process.execPath, args, { cwd: REPO_ROOT, env, stdio: ["ignore", "pipe", "inherit"] });
+      proc.stdout.setEncoding("utf8");
+      proc.stdout.on("data", (chunk) => { stdout += chunk; });
+      child = await new Promise((resolve) => {
+        proc.once("error", (error) => resolve({ error }));
+        proc.once("close", (status, signal) => resolve({ status, signal }));
+      });
+    } finally {
+      clearTimeout(timer);
+      sentinelResult = await sentinel.stop();
+    }
+  } finally {
+    process.off("SIGTERM", abort);
+    process.off("SIGINT", abort);
+  }
+  if (interrupted) throw new Error(`runner interrupted: ${interrupted}`);
+  let summary;
+  try { summary = JSON.parse(stdout); } catch { summary = null; }
+  console.log(`[mip-uat] runner exit=${child.status} signal=${child.signal ?? "-"} status=${summary?.status ?? "UNKNOWN"} ` +
+    `sentinel=${sentinelResult.summary?.verdict ?? "UNKNOWN"} out=${sentinelResult.outPath}`);
+  if (summary && RUN_ID_RE.test(summary.runId ?? "")) {
+    const dir = path.join(DEFAULT_EVIDENCE_DIR, summary.runId);
+    if (summary.evidencePath === path.join(dir, "attempts.ndjson")) {
+      writeFileSync(path.join(dir, "runner.json"), stdout, { flag: "wx" });
+      writeFileSync(path.join(dir, "sentinel.json"), JSON.stringify(sentinelResult.summary ?? null), { flag: "wx" });
+    }
+    process.stdout.write(stdout);
+  }
+  return validateMipRun({ trigger, child, sentinel: sentinelResult, summary });
+}
+
 async function seed(options) {
   const stack = stackFromEnv();
   const tokenFile = process.env.UAT_MCP_PERF_TOKEN_FILE ||
@@ -283,7 +433,8 @@ async function seed(options) {
       // 不把明文写进 argv／证据。
       ...readJsonTokens(compatTokenFile),
     });
-    const sentinelDir = path.join(REPO_ROOT, "inbox", `mip-sentinel-${Date.now()}`);
+    mkdirSync(path.join(REPO_ROOT, "inbox"), { recursive: true });
+    const sentinelDir = mkdtempSync(path.join(REPO_ROOT, "inbox", "mip-sentinel-"));
     const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim() || mipAdmin.adminId;
     const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim() || adminPaths.sentinelPasswordFile;
     const sentinel = startSoakSentinel({
@@ -296,54 +447,26 @@ async function seed(options) {
       logPath: path.join(sentinelDir, "stability-sentinel.jsonl"),
     });
     console.log(`[mip-uat] 伴随稳定性哨兵已启动 pid=${sentinel.pid} out=${sentinelDir}`);
-    // N3: 捕获 Ctrl+C / SIGTERM，确保退出前收尾伴随哨兵，不留孤儿进程。
-    const onAbortSignal = (sig) => {
-      console.warn(`[mip-uat] 收到 ${sig}，正在停止伴随稳定性哨兵…`);
-      void sentinel.stop().finally(() => process.exit(130));
-    };
-    process.once("SIGINT", onAbortSignal);
-    process.once("SIGTERM", onAbortSignal);
-    let r;
-    let sentinelResult;
-    try {
-      r = spawnSync("node", ["scripts/e2e/run-mcp-inquiry-performance.mjs", "--trigger", options.trigger], {
-        stdio: "inherit", env: runnerEnv, cwd: REPO_ROOT,
-      });
-    } finally {
-      process.off("SIGINT", onAbortSignal);
-      process.off("SIGTERM", onAbortSignal);
-      sentinelResult = await sentinel.stop();
-    }
-    console.log(
-      `[mip-uat] 伴随稳定性哨兵 verdict=${sentinelResult.summary?.verdict ?? "UNKNOWN"} ` +
-      `samples=${sentinelResult.summary?.sampleCount ?? 0} violations=${sentinelResult.summary?.violations?.length ?? "-"} ` +
-      `out=${sentinelResult.outPath}`
-    );
-    // runner 退出码非 0 不必然是失败：SEED_ONLY／BLOCKED 也可能非 0。输出证据已落盘，
-    // 由 verifier／人工读证据判定；此处不吞掉退出码。
-    console.log(`[mip-uat] runner exit=${r.status}`);
-    if (r.status !== 0) console.log("[mip-uat] 注意：runner 非 0 退出——读 evidence/ 与 stdout 判定（SEED_ONLY 预期不是 PASS）");
-    if (!sentinelResult.passed) {
-      throw new Error(`伴随稳定性哨兵门禁 FAIL（详见 ${sentinelResult.outPath}）`);
-    }
+    await runWithSentinel({ trigger: options.trigger, sentinel, env: runnerEnv });
   } else {
     console.log("[mip-uat] --skip-runner：跳过 baseline-seed 跑次");
   }
-
-  if (options.down) {
-    stopStack(stack, console.log);
-  } else {
-    console.log("[mip-uat] 隔离栈保留（--down 可清理）");
-  }
 }
 
-const options = parseArgs(process.argv.slice(2));
-if (options.command === "help" || !options.command) {
-  console.log("用法：node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <pr|nightly|release> [--down] [--skip-runner]");
-  process.exit(options.command ? 0 : 2);
-} else {
-  seed(options).catch((err) => {
-    console.error(`[mip-uat] 执行失败：${err?.message || err}`);
-    process.exit(1);
-  });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.command === "help" || !options.command) {
+    console.log("用法：node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <pr|nightly|release> [--down] [--skip-runner]");
+    process.exitCode = options.command ? 0 : 2;
+  } else {
+    try {
+      if (options.lite && options.trigger !== "pr") throw new Error("--lite is only valid for PR runs");
+      await seed(options);
+      if (options.down) stopStack(stackFromEnv(), console.log);
+      else console.log("[mip-uat] 隔离栈保留（--down 可清理）");
+    } catch (err) {
+      console.error(`[mip-uat] 执行失败：${err?.message || err}`);
+      process.exitCode = 1;
+    }
+  }
 }
