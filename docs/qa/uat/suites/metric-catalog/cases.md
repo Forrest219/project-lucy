@@ -1,6 +1,6 @@
 # Cases — UAT-SUITE-METRIC-CATALOG
 
-> 以下为完整可复现剧本；最新实测为 **FAIL**，逐项结果、未执行分支与证据见 [Docker / Claude Code 跑次](runs/2026-12-12-codex-claudecode-docker/report.md)。执行前阅读 [suite](suite.md) 与 [fixtures](fixtures.md)，不可用局部通过覆盖完整矩阵。
+> 以下为完整可复现剧本；[12 月 13 日 Build 2](runs/2026-12-13-s5-build2/report.md) 功能必做项 **PASS**，25 具名豁免。12 月 12 日历史实测为 **FAIL**，逐项结果、未执行分支与证据见 [Docker / Claude Code 跑次](runs/2026-12-12-codex-claudecode-docker/report.md)。执行前阅读 [suite](suite.md) 与 [fixtures](fixtures.md)，不可用局部通过覆盖完整矩阵。
 > 合同编号分别为 REQ-0240 / Spec 01、REQ-0241 / Spec 02、REQ-0242 / Spec 03；SC 编号按各自 Spec 解释。
 
 ## 用例总表与 SC 映射
@@ -34,14 +34,14 @@
 | UAT-MCAT-24 | 静态门禁、技术标识与变更归属 | 门禁 / 浏览器 / 分项 diff | Spec 01 SC-09/10；Spec 02 SC-08/11/12；Spec 03 SC-12 |
 | UAT-MCAT-25 | MCP 性能基线与 MIP 关联取证 | 真实 Agent / Public MCP | Spec 03 MCP 体验底线；UAT-MIP-* |
 
-建议顺序：R0 → 01–06 → 07–15 → 16–18 → 19–23 → 24/25。全部必做；21/22按已确认A方案执行，各项现值以最新跑次为准。
+建议顺序：R0 → 01–06 → 07–15 → 16–18 → 19–23 → 24。25 只供版本取证使用；21/22按已确认A方案执行，各项现值以最新跑次为准。
 
 ## UAT-MCAT-R0 — 候选、夹具、身份与基线门禁
 
 1. 记录实际候选 SHA / image digest、产品版本、Spec 版本、Docker context、Compose 项目与挂载；确认实际候选含指标实现。只在 `lucy-v0.42` 放入文档但无运行实现时，此项 BLOCKED。
 2. 按 fixtures 固定隔离内容根、真实库黄金值、Admin/Ops/无治理权限 WebUI 身份及 sales/finance 纯 MCP 身份；保存不含密钥的权限摘要。
 3. 用真实前台 1920×1080 打开现有 `/catalog` 并记录页面/API分列基线；用纯 MCP 依次 initialize、tools/list、catalog、read_source、query，保存结果与计时基线。
-4. 引用2026-12-12 O1=A/O2=A具名裁定与同步后的Spec，记录故障注入方案/恢复方法、MIP适用选择器；不把决策确认或源码实现写成测试通过。
+4. 引用2026-12-12 O1=A/O2=A具名裁定与同步后的Spec，记录故障注入方案/恢复方法、局部巡检预算；不把决策确认或源码实现写成测试通过。
 
 期望：候选与数据可追溯，已有合法页面/查数路径可成交，夹具隔离且基线完整；必要入口或基线缺失记 BLOCKED。运行失败按真实原因保留，不换高权限身份修饰结果。
 
@@ -275,7 +275,7 @@
 
 期望：门禁与人工可见核查分别留证，违规有明确文件/规则与处置；本项不能代替07–23的真实用户场景。
 
-## UAT-MCAT-25 — MIP关联取证
+## UAT-MCAT-25 — MIP关联取证（版本级）
 
 1. 按[UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)选择本次适用选择器与档位，绑定同候选、同身份、同题库及可比较基线；不在本套件改写样本或性能预算。
 2. 执行适用`UAT-MIP-*`，同时保留Agent lane与MCP lane结果；将实际报告链接回本套件跑次，注明覆盖范围、失败/重试和基线差。

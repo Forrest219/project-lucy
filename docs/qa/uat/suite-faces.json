@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
+  "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
     "UAT-SUITE-MYSQL-DETAIL-DUPLICATE-PRESERVATION": {
@@ -13,19 +13,19 @@
       "dir": "codename-stop-bleeding",
       "faces": ["webui", "api", "mcp"],
       "tier": "strict",
-      "mip": { "status": "linked" }
+      "mip": { "status": "exempt", "reason": "冻名与文案不改执行算法，随 A–D 核对工具和接入兼容性。" }
     },
     "UAT-SUITE-QUERY-CONTEXT-DELIVERY": {
       "dir": "query-context-delivery",
       "faces": ["mcp"],
       "tier": "strict",
-      "mip": { "status": "linked" }
+      "mip": { "status": "local", "reason": "仅附带已有授权范围内的上下文，QCD-08 保留逐工具预算、读取次数和耗时对照。" }
     },
     "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION": {
       "dir": "query-argument-normalization",
       "faces": ["mcp"],
       "tier": "strict",
-      "mip": { "status": "linked" }
+      "mip": { "status": "local", "reason": "仅规范查询参数，QAN-08 保留显式、推断、拒绝与重放的耗时和调用对照。" }
     },
     "UAT-SUITE-INQUIRY-FAILURE-FEEDBACK": {
       "dir": "inquiry-failure-feedback",
@@ -82,9 +82,7 @@
         "mcp"
       ],
       "tier": "strict",
-      "mip": {
-        "status": "linked"
-      }
+      "mip": { "status": "local", "reason": "单源治理查询绑定修复，不改快照算法或缓存，OGQS-09 保留冷暖与拒绝恢复对照。" }
     },
     "UAT-SUITE-SEMANTIC-EXECUTION-GATE-ESCAPE": {
       "dir": "semantic-execution-gate-escape",
@@ -1442,7 +1440,8 @@
       ],
       "tier": "strict",
       "mip": {
-        "status": "linked"
+        "status": "exempt",
+        "reason": "2026-12-13 委托人确认本次产品路由与作者兼容复验不强制 MIP，不主张性能通过。"
       }
     }
   }

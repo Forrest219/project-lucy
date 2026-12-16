@@ -78,7 +78,7 @@ Wave B 的 SC-04、11、12、13、14 转入 [REQ-0181](../backlog/entries/REQ-01
 1. 独立复核 v0.4 保留的 runner、指纹、交互和白名单及 P1-B 差集；正式六问当前未评，设计自查不代替交互评审；Spec 终稿确权和开发授权分别取得。
 2. 在确权时附非空冻结清单：维护责任人、获包具体位置／渠道及制品标识、Claude Code 实际版本、本地依赖版本、验收镜像摘要／revision；缺项保持 S1，不能延后到开发中再补。正式执行时核对同一清单，不从发版名或 latest 推导兼容。
 3. 验收角色固定为当前实例新建的普通正式 Role：cas_allow、cas_no_object、cas_no_channel；管理员单独。不能替换成模板、Admin／Ops／Explorer 或 lucy_config。
-4. 依据 Spec §6.1 在实现前核对任务 diff；本条不得改公共 runner、Proxy、initialize、data-qa-instructions 或运行时配置。白名单外先修订，运行面变更撤销 MIP exempt。
+4. 依据 Spec §6.1 在实现前核对任务 diff；本条不得改公共 runner、Proxy、initialize、data-qa-instructions 或运行时配置。白名单外先修订，运行面变更撤销 MIP exempt，按[实际风险](../governance/DEVELOPMENT.md#mip-分级验收)重新定档。
 5. 客户历史包 GAP-01 保持未取证，只有 REQ-0181 的真实盘点可以关闭；本条不把文字排除当成迁移验收。
 
 ## 3. 实施步骤（本轮不执行）
