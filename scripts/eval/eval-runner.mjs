@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/eval/eval-runner.mjs — Project Lucy eval runner with pluggable Agent adapters
+// scripts/eval/eval-runner.mjs — eval runner with pluggable Agent adapters
 // T-A.2~T-A.8: MCP config gen · claude CLI spawn · output parsing · SQL pattern checks
 //              · 9-type result matchers · text response matcher · shell wrapper is sibling
 
@@ -23,7 +23,7 @@ const SHOULD_CLEANUP_EVAL_MCP_CONFIG = !process.env.EVAL_MCP_CONFIG;
 
 const USAGE = `Usage: node scripts/eval/eval-runner.mjs [options]
 
-Project Lucy eval runner — drives a configurable Agent CLI against KTX MCP tools
+Eval runner — drives a configurable Agent CLI against KTX MCP tools
 and checks the produced SQL / result / text against expected_result.
 
 Options:

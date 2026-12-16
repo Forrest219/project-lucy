@@ -9,10 +9,10 @@
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与未公开接口抢救；遵循术语标准 §2.7 可见性定级原则。P0 指显性可见性定级，列车容量归属 `v0.43.0`「同列车非核心」，不占核心止血槽位） |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS，B1/B3/B5 全部闭合）；未获运行开发授权，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS）；开发授权已获得。代码与本地工程检查已交付，测试台待测。UAT NOT RUN |
 | 台账号 | 无 |
-| 授权边界 | 仅授权修订文档与测试设计。开发授权前不改运行代码、不执行 UAT。 |
+| 授权边界 | 开发授权已获得。允许改运行代码。正式 UAT 未执行，不宣称 S5。 |
 | 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · NOT RUN |
 | 需求正文 | [REQ-0260](../backlog/entries/REQ-0260-codename-leak-quick-stop-bleeding.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-codename-stop-bleeding-plan.md) |
@@ -229,6 +229,7 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0 | 2026-12-16 | 按已确权 v1.0 合同实施冻名门禁、Help 6 态标题、MCP 指引与工具描述中性化、指标别名与接入包解耦定向回归；本地工程检查通过。正式 UAT NOT RUN，阶段记 S4.1 |
 | v0.4-draft | 2026-12-16 | 按 Codex CLI 终审意见修订 B1（与 `REQ-0261` §2.1.1 统一 6 态受控品牌读取表，`missing`/`valid_empty` 消费默认占位 `Lucy WebUI`，仅 `corrupted`/`unreadable` 回退中性标题且不沿用旧缓存）、B3（补齐目标分支基线对比、`tools/list` 能力矩阵子集/并集语义、门禁自身精确防自触发路径及协议顶层键边界）、B5（拆清 `lucy-connect` CLI 与 `REQ-0261` WebUI 配置片段两个独立生成器，删除错链）、并收紧 P3 画像与 SC-04 受限角色矩阵；仅文档修订，维持 S1，未改运行代码 |
 | v0.3-draft | 2026-12-14 | 更新 0.43 依赖与品牌回退判据，登记 lean 四组用例、证据复用和性能触发条件。仅文档修订。 |
 | v0.2.1-draft | 2026-12-13 | 终稿确权前评审修正（委托人复核意见，三条均属实）：伪代码清除 `toolRegistry.listedTools()` 残留、改为基线 JSON 驱动并把 headers／protocolKeys 拆为独立循环（对齐 §2.1 第 2 条与 ADJ-002）；`renderHelpEntryTitle` 拆为「手册正文 H1（中性）」与「页头／索引导语标题（品牌驱动）」两个输出（对齐 SC-05）；R-FREEZE-02 措辞去除「注册表声明」；R-FREEZE-03 补顶层键限定与存量合法键盘点防误拦说明。仅文档修订，不改运行代码、未执行 UAT |
