@@ -354,6 +354,15 @@ async function startProxy(seen: Seen[], maxBufferBytes?: number): Promise<{ port
   };
 }
 
+function expectDetailFeedback(result: { data?: Record<string, unknown>; content?: Array<{ text?: string }> }) {
+  const traceId = (result.data?.recovery as { traceId?: string } | undefined)?.traceId;
+  expect(traceId).toMatch(/^trace_/);
+  expect(result.data?.feedback).toMatchObject({ version: 1, category: "availability", traceId });
+  expect(result.content?.[0]?.text).toContain("本次明细未完成");
+  expect(result.content?.[0]?.text).toContain("下一步");
+  expect(JSON.stringify(result)).not.toContain("detailExecution");
+}
+
 async function call(port: number, id: string, name: string, args: unknown): Promise<{
   text: string;
   result: {
@@ -441,9 +450,13 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
           } else if (mode === "stale_budget") {
             expect(JSON.parse(response.body).result.isError).toBe(true);
             expect(response.body).not.toContain("recovery");
-          } else expect(JSON.parse(response.body).result).toMatchObject({
-            isError: true, data: { reason: "raw_detail_execution_unavailable", recovery: expect.any(Object) }
-          });
+          } else {
+            const result = JSON.parse(response.body).result;
+            expect(result).toMatchObject({
+              isError: true, data: { reason: "raw_detail_execution_unavailable", recovery: expect.any(Object) }
+            });
+            expectDetailFeedback(result);
+          }
         }
         const db = new Database(process.env.LUCY_AUDIT_DB!, { readonly: true });
         try {
@@ -492,6 +505,11 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
       const failed = await call(proxy.port, "md05-revoked", "lucy_query", ORIGINAL_REQUEST);
       expect(failed.result.isError).toBe(true);
       expect(failed.result.data?.recovery).toBeUndefined();
+      expect(failed.result.data?.feedback).toMatchObject({
+        category: "unknown", userMessage: "本次明细未完成，发送前校验未通过。"
+      });
+      expect(failed.text).not.toContain("授权已失效");
+      expect(failed.text).not.toContain("重试");
       expect(mysqlState.prepared).toHaveLength(1);
       expect(mysqlState.executes.some(call => call.sql.startsWith("SELECT t."))).toBe(false);
       expect(mysqlState.destroyCalls).toBe(1);
@@ -521,6 +539,7 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
         const failed = await call(proxy.port, "md05-" + stage, "lucy_query", ORIGINAL_REQUEST);
         expect(failed.result.isError).toBe(true);
         expect(failed.result.data?.reason).toBe("raw_detail_execution_unavailable");
+        expectDetailFeedback(failed.result);
         expect(JSON.stringify(failed)).not.toContain("WeatherA");
         const businessReads = () => mysqlState.executes.filter((call) => call.sql.startsWith("SELECT t."));
         const sent = stage === "onPrepared" ? 0 : 1;
@@ -744,6 +763,7 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
       expect(response.result.isError).toBe(true);
       expect(response.text).toContain("本次明细未完成");
       expect(response.result.data?.reason).toBe("raw_detail_execution_unavailable");
+      expectDetailFeedback(response.result);
       const recovery = response.result.data?.recovery as { owner?: string; action?: string; traceId?: string } | undefined;
       expect(recovery?.owner).toBe("operations");
       expect(recovery?.traceId).toMatch(/^trace_/);
@@ -760,6 +780,7 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
       const response = await call(proxy.port, "md06-sql", "lucy_query", ORIGINAL_REQUEST);
       expect(response.result.isError).toBe(true);
       expect(response.result.data?.reason).toBe("raw_detail_execution_unavailable");
+      expectDetailFeedback(response.result);
       expect(mysqlState.executes.filter((call) => call.sql.startsWith("SELECT t."))).toHaveLength(1);
       expect(mysqlState.destroyCalls).toBe(1);
       expect(seen.filter((entry) => entry.toolName === "sl_query")).toHaveLength(0);
@@ -774,6 +795,7 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
       const response = await call(proxy.port, "connect-fail", "lucy_query", ORIGINAL_REQUEST);
       expect(response.result.isError).toBe(true);
       expect(response.result.data?.reason).toBe("raw_detail_execution_unavailable");
+      expectDetailFeedback(response.result);
       expect(mysqlState.executes).toHaveLength(0);
       expect(seen.filter((entry) => entry.toolName === "sl_query")).toHaveLength(0);
     } finally { await proxy.close(); }

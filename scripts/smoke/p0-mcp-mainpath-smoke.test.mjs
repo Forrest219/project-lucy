@@ -1,3 +1,4 @@
+import { assertContextDenialParity } from "./context-denial-parity.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -304,4 +305,31 @@ describe("p0-mcp-mainpath-smoke", () => {
     assert.equal(percentile([10, 20, 30, 40, 50], 95), 50);
     assert.equal(percentile([], 50), 0);
   });
+});
+
+it("accepts localized wiki denials differing only by trace, never an unknown-object oracle", () => {
+  function denial(id) {
+    const traceId = "trace_00000000-0000-4000-8000-" + String(id).padStart(12, "0");
+    const userAction = "请提供追踪编号 " + traceId;
+    const result = {
+      isError: true,
+      data: { reason: "context_not_available", feedback: { traceId, category: "authorization", userAction } },
+      content: [{ type: "text", text: "当前无权访问。" + userAction }]
+    };
+    return { res: { ok: true }, body: { id, result }, text: JSON.stringify(result) };
+  }
+  assert.doesNotThrow(() => assertContextDenialParity(denial(1), denial(2), "canary"));
+  for (const change of [
+    r => { r.isError = false; },
+    r => { r.data.reason = "internal_error"; },
+    r => { r.data.feedback.category = "unknown"; },
+    r => { r.data.feedback.traceId = "invalid"; },
+    r => { r.data.privateDetail = "hidden"; },
+    r => { r.content[0].text += "different"; }
+  ]) {
+    const unknown = denial(2);
+    change(unknown.body.result);
+    assert.throws(() => assertContextDenialParity(denial(1), unknown, "canary"));
+  }
+  assert.throws(() => assertContextDenialParity(denial(1), denial(2), "当前"), /leaked/);
 });

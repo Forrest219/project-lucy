@@ -121,7 +121,7 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 
 **同机并行**　每个写入任务使用独立 Git worktree。先查 `git worktree list`、`git status -sb` 和远端目标，提交前复查暂存差异。独立分配 Compose 项目名、端口、镜像标签和可写卷。按上文生命周期清场，不影响其他项目。
 
-**合并与验证**　两线均须 PR，先同步基线，管理员同样受保护，禁止强推和删除。四项严格必检为 `spec-and-webui`、`docker-smoke`、`k8s-static`、`k8s-upgrade-gate`。合并前另查 `ci-required` 聚合结果，取消、跳过和缺失均不能作通过。维护线合并后，在冻结的维护分支手动调度 **Lucy CI**，核对 `head_sha` 与合并提交一致。触发条件见 [CI 合同](release-ci.md)。
+**合并与验证**　两线均须 PR，先同步基线，管理员同样受保护，禁止强推和删除。四项严格必检为 `spec-and-webui`、`docker-smoke`、`k8s-static`、`k8s-upgrade-gate`。合并前另查 `ci-required` 聚合结果与选中清单。按[日常 CI 分级](release-ci.md#日常-ci-分级req-0274)记录的免检项不计实测，作业取消、跳过和缺失均不能作通过。多个 PR 并行时按合并顺序同步基线，避免主干每次前移就批量刷新所有分支。维护线合并后，在冻结的维护分支手动调度 **Lucy CI**，核对 `head_sha` 与合并提交一致。触发条件见 [CI 合同](release-ci.md)。
 
 **版本与发布**　日常 PR 不改产品版本。开发线及维护线各自通过独立版本提交同步数字版本与投影。验收绑定最终提交及镜像摘要，证据回填不得移动标签。推标签前须单独确认具体标签、提交与工作流的镜像写入。预览标签同样可能触发写入。GitHub Release、Latest、交付与部署分别确认。预览、版本倒退或现值未知时禁止更新 Latest。遵守[双通道规则](../roadmap/lucy-20261211-github-releases-dual-channel.md)和[发版流程](../runbooks/lucy-release-train-workflow.md)。
 
@@ -532,7 +532,7 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 | 11 | **功能 Spec 含「闭口层级」**。层级只能是「功能合同」或「发布取证」，并写明本条承诺、本条出口、不在本条出口、上线关系。功能合同写「本条收口不表示可上线」；发布取证写「本条通过不表示各模块无问题」 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `close-layer`） |
 | 12 | **已作废的状态句不得裸写**。「未执行且不排期」「未执行且未排期」「不可交付 UAT」若出现，作废标记必须紧贴该句。「未作废」和同一行里另一件事的「作废」不算。本规则不走基线豁免 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `stale-status`） |
 | 13 | **触发的 Spec 写交互合同或豁免**。触发、豁免、文法以本 Spec 为准；机器门禁是 `lint:spec-docs` | [`lucy-20261107-ui-interaction-contract-gate-spec.md`](../specs/lucy-20261107-ui-interaction-contract-gate-spec.md) | `lint:spec-docs`（规则 `interaction-contract`） |
-| 14 | **新功能／修复／概念探索：先入常青需求池（SOT）并落需求正文（`docs/backlog/entries/`）**。无池内稳定 ID 行不得改运行代码，也不得写进 `user-facing`／Fixes 主张交付。「不入核心分母」与 `目标版本` 须写在池内属性上，不得省略入账 | 本文件「产品线执行总账（SOT）」；常青需求池见 [`docs/backlog/README.md`](../backlog/README.md)，现行版本视图见 [`docs/releases/v0.35.0-scope.md`](../releases/v0.35.0-scope.md) | `lint:spec-docs`（元数据／词表／作废句）＋人工／出门差集补录 |
+| 14 | **新功能／修复／概念探索：先入常青需求池（SOT）并落需求正文（`docs/backlog/entries/`）**。无池内稳定 ID 行不得改运行代码，也不得写进 `user-facing`／Fixes 主张交付。「不入核心分母」与 `目标版本` 须写在池内属性上，不得省略入账 | 本文件「产品线执行总账（SOT）」；常青需求池见 [`docs/backlog/README.md`](../backlog/README.md)，版本范围与台账见 [`docs/releases/README.md`](../releases/README.md) | `lint:spec-docs`（元数据／词表／作废句）＋人工／出门差集补录 |
 | 15 | **端到端三台账**：需求台＝常青需求池；开发台＝Spec 头部阶段／状态；测试台＝`docs/qa/uat/INDEX.md`。主张 UAT／客户场景复现必须挂测试台；勾连与缺口见 [`e2e-ledger.md`](e2e-ledger.md) | 本文件「端到端三台账」 | `npm run lint:e2e-ledger`（按稳定 ID 校验勾连、套件与跑次归属） |
 | 16 | **主路径可用性优先**：新功能／门禁不得把最终用户主路径变成无逃生不可用；Spec／UAT 须同时覆盖「约束生效」与「合法用户仍可用」（含纯 MCP 部署实况）。只验「拦住」不得收口 | 本文件「第一性原理：主路径可用性优先」 | 无（评审／出门人工；错题举一反三） |
 | 17 | **新功能 Spec 必含「受影响画像」小节**：4 画像（问数方／治理方／运维方／管理层）逐行判定 `↑`／`＝`／`↓`，写明变更前后体验与**可核对依据**；判 `↓` 必须写补偿路径并挂验收编号，否则不得收口。事实源与模板见 [`user-personas.md`](user-personas.md) | 本文件「Review 要求」＋ [`user-personas.md`](user-personas.md) §4／§5 | 无（评审／出门人工；`lint:spec-docs` 的 `persona-impact` 规则属第二阶段，**未实现**） |

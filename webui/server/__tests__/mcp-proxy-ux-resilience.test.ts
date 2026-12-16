@@ -15,6 +15,7 @@ import { publishDetailFixture } from "./helpers/detail-publish.js";
 const TOKEN_A = "ux-token-a";
 const TOKEN_B = "ux-token-b";
 const INTERNAL_TOKEN = "ux-internal-token";
+const FEEDBACK_CANARY = "PRIVATE_SQL_SECRET_should_never_be_public";
 
 const hash = (token: string) => "sha256:" + createHash("sha256").update(token).digest("hex");
 
@@ -118,7 +119,7 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 type Seen = { rpcMethod?: string; toolName?: string; args?: unknown };
 
-type UpstreamMode = "ok" | "status500" | "hang" | "drop" | "truncated" | "null" | "status504" | "legacy-error" | "refused";
+type UpstreamMode = "ok" | "status500" | "hang" | "drop" | "truncated" | "null" | "status504" | "legacy-error" | "refused" | "injected-error" | "injected-sse-error" | "injected-http-error";
 
 async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledgers?: Record<string, string>; upstreamMode?: UpstreamMode } = {}): Promise<{ close: () => Promise<void>; port: number }> {
   if (options.publish !== false) await publishDetailFixture(projectRoot, options.ledgers);
@@ -140,6 +141,22 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
         { name: "sl_query", description: "internal", inputSchema: { type: "object" } },
         { name: "sl_read_source", description: "internal", inputSchema: { type: "object" } }
       ] } }));
+      return;
+    }
+    if ((params?.name === "sl_query" || params?.name === "sl_read_source")
+      && (options.upstreamMode === "injected-error" || options.upstreamMode === "injected-sse-error" || options.upstreamMode === "injected-http-error")) {
+      const failure = {
+        jsonrpc: "2.0", id: body?.id,
+        result: {
+          ...(options.upstreamMode === "injected-http-error" ? {} : { isError: true }),
+          content: [{ type: "text", text: `${FEEDBACK_CANARY} SELECT password FROM private_table` }],
+          data: { rawError: FEEDBACK_CANARY, traceId: FEEDBACK_CANARY },
+          _meta: { privateDiagnostic: FEEDBACK_CANARY }
+        }
+      };
+      const sse = options.upstreamMode === "injected-sse-error";
+      res.writeHead(options.upstreamMode === "injected-http-error" ? 500 : 200, { "content-type": sse ? "text/event-stream" : "application/json" });
+      res.end(sse ? `event: message\ndata: ${JSON.stringify(failure)}\n\n` : JSON.stringify(failure));
       return;
     }
     if (params?.name === "sl_query" && options.upstreamMode === "hang") return;
@@ -189,14 +206,15 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
   };
 }
 
-async function call(port: number, token: string, id: string, name: string, args?: unknown, session = "sess-1"): Promise<{ text: string; data?: Record<string, unknown> }> {
+async function call(port: number, token: string, id: string, name: string, args?: unknown, session = "sess-1"): Promise<{ text: string; data?: Record<string, unknown>; wire: string; headers: Headers; status: number }> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "mcp-session-id": session },
     body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, ...(args === undefined ? {} : { arguments: args }) } })
   });
-  const body = await res.json() as { result?: { content?: Array<{ text?: string }>; data?: Record<string, unknown> } };
-  return { text: body.result?.content?.[0]?.text ?? "", data: body.result?.data };
+  const wire = await res.text();
+  const body = JSON.parse(wire) as { result?: { content?: Array<{ text?: string }>; data?: Record<string, unknown> } };
+  return { text: body.result?.content?.[0]?.text ?? "", data: body.result?.data, wire, headers: res.headers, status: res.status };
 }
 
 async function listTools(port: number, token: string): Promise<string[]> {
@@ -228,6 +246,87 @@ const VALID_QUERY = {
   dimensions: [{ field: "superstore_orders.region" }]
 };
 
+describe("REQ-0259 Codex whole-response review probes", () => {
+  it("scrubs an HTTP failure even when upstream omitted isError", async () => {
+    const proxy = await startProxy([], { upstreamMode: "injected-http-error" });
+    try {
+      const out = await call(proxy.port, TOKEN_A, "http-error-no-flag", "lucy_read_source", {
+        connectionId: "mysql-aliyun", sourceName: "superstore_orders"
+      });
+      expect(out.status).toBe(500);
+      expect(out.data?.feedback).toMatchObject({ category: "unknown" });
+      expect(out.wire).not.toContain(FEEDBACK_CANARY);
+      expect(out.text).toContain("下一步");
+      expect(JSON.parse(out.wire).result.isError).toBeUndefined();
+    } finally { await proxy.close(); }
+  });
+
+  it("provides input feedback for invalid frozen-detail arguments without upstream execution", async () => {
+    const savedConfig = process.env.LUCY_FROZEN_DETAIL_CONFIG;
+    process.env.LUCY_FROZEN_DETAIL_CONFIG = "/synthetic/not-read-for-invalid-arguments";
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      const out = await call(proxy.port, TOKEN_A, "frozen-invalid", "lucy_fetch_detail", {});
+      expect(JSON.parse(out.wire).result.isError).toBe(true);
+      expect(out.data?.feedback).toMatchObject({ category: "input" });
+      expect(out.text).toContain("下一步");
+      expect(seen.filter((s) => s.rpcMethod === "tools/call")).toHaveLength(0);
+    } finally {
+      await proxy.close();
+      if (savedConfig === undefined) delete process.env.LUCY_FROZEN_DETAIL_CONFIG;
+      else process.env.LUCY_FROZEN_DETAIL_CONFIG = savedConfig;
+    }
+  });
+
+  it("does not expose a Hive driver's private diagnostic, and discloses uncertain execution", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const hive = await import("../hive/proxy-hook.js");
+    const spy = vi.spyOn(hive, "resolveAndMaybeServeHiveTool").mockResolvedValue({
+      action: "serve_hive", connection: {}, response: {
+        handled: true, result: null, payload: {
+          ok: false, reason: "hive_jdbc_timeout", detail: FEEDBACK_CANARY,
+          stage: "jdbc", jdbcInvokeCount: 1, upstreamMayHaveExecuted: true, dialect: "hive"
+        }
+      }
+    } as unknown as Awaited<ReturnType<typeof hive.resolveAndMaybeServeHiveTool>>);
+    try {
+      const out = await call(proxy.port, TOKEN_A, "hive-private-error", "lucy_read_source", {
+        connectionId: "mysql-aliyun", sourceName: "superstore_orders"
+      });
+      expect(out.data?.feedback).toMatchObject({ category: "availability", impact: expect.stringContaining("尚未确认") });
+      expect(out.wire).not.toContain(FEEDBACK_CANARY);
+      expect(JSON.parse(out.text)).toMatchObject({ reason: "hive_jdbc_timeout", jdbcInvokeCount: 1, upstreamMayHaveExecuted: true, dialect: "hive" });
+      expect(seen.filter((s) => s.rpcMethod === "tools/call")).toHaveLength(0);
+    } finally { spy.mockRestore(); await proxy.close(); }
+  });
+
+  it.each(["injected-error", "injected-sse-error"] as const)(
+    "%s has visible Chinese feedback and no raw upstream diagnostics", async (upstreamMode) => {
+      const seen: Seen[] = [];
+      const proxy = await startProxy(seen, { upstreamMode });
+      try {
+        const out = await call(proxy.port, TOKEN_A, "反馈关联 id", "lucy_read_source", {
+          connectionId: "mysql-aliyun", sourceName: "superstore_orders"
+        });
+        const envelope = JSON.parse(out.wire);
+        expect(envelope.id).toBe("反馈关联 id");
+        expect(envelope.result.isError).toBe(true);
+        expect(out.data?.feedback).toMatchObject({ version: 1, category: "unknown" });
+        expect(out.text).toMatch(/[一-龥]/);
+        expect(out.text).toContain("下一步");
+        expect(out.wire).not.toContain(FEEDBACK_CANARY);
+        expect(out.wire).not.toContain("SELECT password");
+        expect(out.headers.get("content-type")).toContain("application/json");
+        expect(Number(out.headers.get("content-length"))).toBe(Buffer.byteLength(out.wire));
+        expect(out.headers.has("transfer-encoding")).toBe(false);
+        expect(seen.filter((s) => s.toolName === "sl_read_source")).toHaveLength(1);
+      } finally { await proxy.close(); }
+    }
+  );
+});
+
 describe("REQ-0183 review regressions", () => {
   const overlayFile = () => path.join(projectRoot, "semantic-layer/mysql-aliyun/superstore_orders.yaml");
   const detailArgs = { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }], limit: 10 };
@@ -258,6 +357,7 @@ describe("REQ-0183 review regressions", () => {
       await rm(path.join(projectRoot, ".ktx-ui/publish-workbench/blobs"), { recursive: true });
       const out = await call(proxy.port, TOKEN_A, "blob-loss", "lucy_query", detailArgs);
       expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      expect(out.data?.feedback).toMatchObject({ category: "governance" });
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally { await proxy.close(); }
   });
@@ -319,6 +419,7 @@ describe("REQ-0183 review regressions", () => {
     try {
       const out = await call(proxy.port, TOKEN_A, "hidden-grain", "lucy_query", detailArgs);
       expect(out.data?.detail_reason).toBe("grain_not_exposed");
+      expect(out.data?.feedback).toMatchObject({ category: "authorization" });
       expect(out.data?.recovery).toBeUndefined();
       expect(JSON.stringify(out)).not.toContain("secret");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
@@ -470,7 +571,8 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         "lucy_query",
         { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
       );
-      expect(out.text).toContain("detail_true_rows_unavailable");
+      expect(out.data?.reason).toBe("detail_true_rows_unavailable");
+      expect(out.data?.feedback).toMatchObject({ category: "governance" });
       expect(out.data?.detail_reason).toBe("no_grain");
       expect(out.data?.recovery).toMatchObject({
         owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
@@ -553,7 +655,8 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         "lucy_query",
         { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
       );
-      expect(out.text).toContain("detail_true_rows_unavailable");
+      expect(out.data?.reason).toBe("detail_true_rows_unavailable");
+      expect(out.data?.feedback).toMatchObject({ category: "governance" });
       expect(out.data?.detail_reason).toBe("row_identity_unproven");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally {
@@ -614,8 +717,10 @@ describe("SC-04 未知工具名", () => {
       const bare = await call(proxy.port, TOKEN_A, "s04-bare", "lucy_frobnicate");
       const withArgs = await call(proxy.port, TOKEN_A, "s04-args", "lucy_frobnicate", VALID_QUERY);
       for (const [id, out] of [["s04-bare", bare], ["s04-args", withArgs]] as const) {
-        expect(out.text).toContain("tool_unclassified:lucy_frobnicate");
-        expect(out.text).toMatch(/Do not guess tool names/);
+        expect(out.data?.reason).toBe("tool_unclassified");
+        expect(out.data?.feedback).toMatchObject({ category: "input" });
+        expect(out.text).toContain("不要猜测工具名");
+        expect(out.wire).not.toContain("lucy_frobnicate");
         const row = await auditRow(id);
         expect(row.decision_reason).toBe("tool_unclassified:lucy_frobnicate");
       }
@@ -717,14 +822,17 @@ describe("REQ-0236 execution recovery", () => {
       const data = rpc.error?.data ?? rpc.result?.data;
       const row = await auditRow(id);
       expect(data).toMatchObject({ recovery: { executionStatus: expected, traceId: row.trace_id } });
+      if (mode === "truncated" || mode === "null") expect(data).toMatchObject({ feedback: { category: "unknown" } });
     } finally { await proxy.close(); }
   });
 
-  it("keeps a legacy scalar error data value in the wire response", async () => {
+  it("keeps the scalar data type while replacing untrusted diagnostic text", async () => {
     const proxy = await startProxy([], { upstreamMode: "legacy-error" });
     try {
       const rpc = await callForRecovery(proxy.port, "upstream-legacy-error");
-      expect(rpc.error?.data).toBe("legacy diagnostic");
+      expect(typeof rpc.error?.data).toBe("string");
+      expect(rpc.error?.data).toBe("上游未提供可安全展示的诊断信息。");
+      expect(JSON.stringify(rpc)).not.toContain("legacy diagnostic");
     } finally { await proxy.close(); }
   });
 

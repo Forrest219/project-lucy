@@ -39,6 +39,7 @@
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
 | REQ-0277 | — | 工程治理 | P0（不入核心分母） | UAT 凭据脱敏与提交检查 | S0｜ | — | [正文](entries/REQ-0277-uat-evidence-redaction.md) |
+| REQ-0274 | — | 工程治理 | P1（不入核心分母） | 日常 CI 分级与并行提速 | S3｜ | — | [正文](entries/REQ-0274-ci-tag-performance.md) · [实施计划](../plans/lucy-20261216-ci-tiers-plan.md) |
 | REQ-0275 | — | 工程治理 | P1（不入核心分母） | 主干开发、发布分支与多终端隔离切换 | S0｜ | v0.42.3 | [正文](entries/REQ-0275-trunk-release-cutover.md) · [切换计划](../plans/lucy-20261215-trunk-release-cutover-plan.md) · [交接记录](../reviews/2026-12-15-req0275-cutover.md) |
 | REQ-0269 | — | 工程治理 | P1 | 客户 amd64 通用软件包统一 SOP 与跨客户端出包工具 | S1｜ | — | [正文](entries/REQ-0269-unified-delivery.md) · [SOP](../runbooks/lucy-customer-image-delivery-sop.md) |
 | REQ-0268 | — | 验证修复 | P1（建议） | 原生 MySQL 的 finance 与 marketingapi 实查取证 | S0｜ | v0.43.0 | [正文](entries/REQ-0268-native-mysql-sentinel-evidence.md) · [发布处置](../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-002) |

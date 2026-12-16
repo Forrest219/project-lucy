@@ -18,6 +18,8 @@
     "lint:spec": "node scripts/lint-spec.mjs",
     "lint:spec-docs": "node scripts/lint-spec-docs.mjs",
     "lint:spec-suite": "bash scripts/gates/run-spec-suite.sh",
+    "lint:evidence-redaction": "node scripts/gates/evidence-redaction-gate.mjs --ci",
+    "lint:evidence-redaction:test": "node --test scripts/gates/evidence-redaction-gate.test.mjs",
     "lint:yaml-alias": "node scripts/lint/yaml-alias-gate.mjs",
     "lint:skip-ledger": "node scripts/lint/skip-ledger-id-gate.mjs",
     "lint:skip-ledger:test": "node --test scripts/lint/skip-ledger-id-gate.test.mjs",

@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy Release CI |
 | 文档类型 | Release / CI Spec |
-| 版本 | v0.7 |
+| 版本 | v0.8（2026-12-16，REQ-0274 日常 CI 分级） |
 | 撰写日期 | 2026-06-22；2026-07-06；2026-09-02 v0.3 最终 digest 门禁与 Required checks；2026-10-29 v0.4 日常门禁钉 ubuntu-24.04、PR 取消并发，并修正 registry 与单架构口径；2026-10-29 v0.5 日常／发布／类型检查分层为三个 workflow，并修正 compose source bundle 的交付边界；2026-11-26 v0.6 日常 push 曾临时挂 `lucy-v0.35`；**2026-12-15 v0.7（REQ-0275）**：现行入口改为全 PR＋`main` push＋`workflow_dispatch`；`release/X.Y` 合并后手动调度日常 CI 并核 `head_sha`；旧产品线 push 触发仅作历史标识 |
 | 适用范围 | GitHub Actions 日常门禁与 release gates、Docker image build、KTX upgrade compatibility |
 | 分支职责正文 | [`DEVELOPMENT.md`「主干开发与发布分支（REQ-0275）」](DEVELOPMENT.md#trunk-and-release)；本文件只定义 CI 触发与门禁，不另写集成模型 |
@@ -22,7 +22,18 @@ Workflow files:
 
 **Lucy CI 的 MIP 选项**。PR 和主干推送执行[风险筛选](test-layers-and-release-gates.md)，评审发现未覆盖的高风险变更时，在下次 PR 同步前加 `mip-required` 标签，或对同一候选手动运行 Lucy CI 并勾选 `mip_required`。单独加标签不会触发新的工作流。维护线合并后的手动验证如涉及高风险变更也须勾选。未经实测的筛选结果不得当作性能证据。[增量复核](test-layers-and-release-gates.md#mip-增量复核)只适用于日常 PR。执行器、结构化判定、原始尝试和哨兵须相符。PR 仅缺已接受基线时可报告 SEED_ONLY。正式发布和升级不接受增量结论替代原门禁。
 
-pull request 与 push 使用不同的 concurrency group，互相不取消。
+### 日常 CI 分级（REQ-0274）
+
+PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线与实际检出树。删除计入，重命名算两端，混合取最高档。异常路径、空差异、非常规文件、无有效基线和未识别改动走全量，差异读取失败阻断。定时、手动、PR 在同步前加 `ci-full` 标签均走全量。MIP 独立按上节判定。每类事件单独取消同组旧运行，主干推送不会取消定时全量。PR 仅加标签不会自动重跑。
+
+| 档位 | 命中范围 | 在上一档基础上增加的验证 |
+|---|---|---|
+| docs | `docs/**/*.md`（SYSTEM_HANDBOOK.md 例外）、`docs/qa/uat/suite-faces.json`、根 README.md 和 AGENTS.md | 版本、台账、Spec、UAT、手册、凭据、安全、根依赖审计及 MIP 筛选 |
+| ui | `webui/src` 普通 ts、tsx、css | 构建、WebUI 依赖审计、类型检查、Chromium、全部前端测试及 ACL 能力和版本路由回归 |
+| runtime | 服务端明确列出的低风险模块、运行时读取的 `docs/SYSTEM_HANDBOOK.md` | 换用完整 Vitest，增加 Docker、双库、事件循环与无界面配置 |
+| full | 共享权限、代理、依赖、迁移、部署、工作流及其余路径 | 工作流契约和根测试、K8s 静态与升级回滚、业务评估目录和 KTX 审计 |
+
+`spec-checks`、三分片和 Docker 并行，双库仍依赖 Docker。保留所有 Job 和四个受保护名称，未选项只记录适用性，不宣称实测。查看 Actions 摘要中的选中与排除清单。聚合独立核验分档、三个分片回执及各检查关键步骤的执行结果（含 MIP 独立选择），再要求所有 Job 成功。分级错误时按[计划](../plans/lucy-20261216-ci-tiers-plan.md)回退。维护线按自身工作流执行。
 
 Manual inputs (`lucy-release.yml`):
 
@@ -40,7 +51,7 @@ Manual inputs (`lucy-release.yml`):
 
 | Job | Workflow | Commands / Coverage |
 |---|---|---|
-| `spec-and-webui` | daily / release | 两套工作流均执行 `npm run lint:spec-suite`、`npm run security:baseline`、`webui npm test` 和 `webui npm run build`。发布显示名为 `release / spec-and-webui` |
+| `spec-and-webui` | daily / release | 日常汇总 ci-scope、spec-checks 和 vitest 三分片。发布保留原全量 Spec、安全、单测和构建。发布显示名为 `release / spec-and-webui` |
 | `mcp-inquiry-performance-pr` | daily | 始终纳入 `ci-required`，按 [MIP 分级验收](DEVELOPMENT.md#mip-分级验收)选择是否运行 PR 档。完整 nightly 和 release 独立运行。 |
 | `workflow-contracts` | daily | actionlint（固定版本 + 校验和）；`npm run test:ci-workflow-contracts`（DAG / 权限 / 聚合反例 / root 测试登记）；`npm run test:root-contracts` |
 | `business-eval-catalog` | daily | `npm run smoke:p0:business-eval` |
@@ -54,7 +65,7 @@ Manual inputs (`lucy-release.yml`):
 | `webui-typecheck` | daily | `tsc --noEmit --incremental false -p webui/tsconfig.json`；零基线达成后已并入日常 workflow 并纳入 `ci-required` |
 | `event-loop-gate` | daily | `npm run gate:event-loop`（SC-13/SC-14 客户规模事件循环回归门禁）；纳入 `ci-required` |
 | `webui-pr-smoke` | daily | Playwright Chromium `@pr-smoke`（含零 `pageerror` 与兜底错误页巡检）；纳入 `ci-required` |
-| `ci-required` | daily | 聚合本 workflow 全部日常 job 的 `needs.*.result`；`if: always()`；**不解析测试总数**；任一依赖不是 `success` 即失败。**尚未**纳入分支保护 |
+| `ci-required` | daily | 先验证选择与分片回执，再聚合本 workflow 全部日常 job 的 `needs.*.result`；`if: always()`；**不解析测试总数**；任一依赖不是 `success` 即失败。**尚未**纳入分支保护 |
 | `customer-amd64-native` | release | tag/manual `mode=customer-candidate`；原生 amd64 **单架构**构建候选镜像（`candidate-amd64-…` tag），G1/G2/G3/G4/G4b/G8 结果按候选 digest 记录 |
 | `real-e2e` | release | tag/manual `mode=customer-candidate`；`[self-hosted, lucy-protected]` runner：同一 digest 部署到隔离单副本 K8s，执行 security / 浏览器 / 真实客户端并签名归档；无该 runner 即不可调度（BLOCKED，不退化为 headless） |
 | `customer-release-readiness` | release | **Required check**：独立复验证据与签名归档；`npm run gate:customer-release` |
@@ -63,9 +74,9 @@ Manual inputs (`lucy-release.yml`):
 
 日常 job 在 `lucy-ci.yml` 里跑；发布链在 `lucy-release.yml` 里**在同一个 SHA 上重跑**所需的日常与交付门禁，不从最近一次任意成功 run 推定通过，也不通过 `workflow_run` 跨信任边界启动发布。发布 workflow 里与日常 workflow 同名的 job 使用 `release / ` 前缀的显示名，两个 workflow 不会产生同名 check。
 
-Hosted jobs use `ubuntu-24.04` and Node 22. 每个日常 job 都有 `timeout-minutes`。pull request 的新提交取消同一 PR 的旧 run；push 到 `main` 取消该 ref 上过时的日常 run；pull request 与 push 互不取消；**发布运行不自动取消**。对 `release/*` 的手动日常 run 须单独核对，不与 PR 组互相取消冒充通过。
+Hosted jobs use `ubuntu-24.04` and Node 22. 每个日常 job 都有 `timeout-minutes`。pull request 的新提交取消同一 PR 的旧 run；push 到 `main` 取消该 ref 上过时的 push run；pull request 与 push 互不取消；**发布运行不自动取消**。对 `release/*` 的手动日常 run 须单独核对，不与 PR 组互相取消冒充通过。
 
-`demo-db-smoke` and `postgres-demo-db-smoke` run on every pull request and on `main`. They are not branch-protection required checks until one green run is recorded; do not mark a red workflow as accepted by ignoring them.
+两个数据库冒烟在 runtime 和 full 档执行。入选后任一失败阻断聚合，四项分支保护绿灯不能替代聚合检查。
 
 ### Branch protection Required checks
 
@@ -83,6 +94,14 @@ Hosted jobs use `ubuntu-24.04` and Node 22. 每个日常 job 都有 `timeout-min
 Add `demo-db-smoke` and `postgres-demo-db-smoke` after they pass on a pull request. Release paths additionally require the final digest gates inside `release-package` and `npm run gate:k8s-package` for an offline package.
 
 Hosted runners do not satisfy `real-e2e`. That job stays on `[self-hosted, lucy-protected, linux, amd64]` and stays unschedulable until that runner exists. Do not replace it with a headless smoke to make a tag green.
+
+### UAT 证据与私有文件检查（REQ-0277）
+
+仓库钩子检查暂存区和待推送的每一笔提交。使用自定义钩子目录时，可用 `git -c core.hooksPath=.githooks commit` 和 `git -c core.hooksPath=.githooks push` 单次启用。首次推送前先更新 origin。日常 CI 在 `spec-checks` 内按 PR 的 base/head 或主干推送的 before/after 检查整个范围。手动和定时运行检查当前提交。可用 `node scripts/gates/evidence-redaction-gate.mjs --range origin/main HEAD` 复查，维护任务改用对应维护线。回归命令为 `npm run lint:evidence-redaction:test`。
+
+- 新文件检查完整内容，已有文本检查新增行，改动的 gzip、tar 和 ZIP 在内存展开。tar 和 ZIP 需要 Python 3 标准库。工作流单文件输入及 tar、ZIP 成员总量上限各为 64 MiB，含 gzip 展开的累计上限为 256 MiB、8192 项和四层嵌套。无法读取或超限时先拆分、脱敏或移出仓库。
+- 识别私有路径、常见密钥格式、命令行、认证头、连接串和凭据赋值。保留脱敏回执、指纹、变量引用和模板。单元测试中的短模拟赋值可用，仍检查提供商密钥、认证头和连接串。规则不能证明所有明文都已识别。Lucy CI 的六个上传步骤均在上传前单独检查对应产物，检查失败时禁止上传。其他工作流的产物仍需单独复核，禁止输出凭据或复制原始命中行。
+- 拦截时只显示路径和类别。先处置泄露，再重新生成脱敏证据，确认中间提交也安全。已推送的历史按事故流程处理，禁止自行改写。
 
 ## 3. KTX Upgrade Compatibility
 

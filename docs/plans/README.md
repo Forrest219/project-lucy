@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [日常 CI 分级与并行实施计划](lucy-20261216-ci-tiers-plan.md) | REQ-0274 · S3｜主干移植、分级选择、保护迁移及回退。 |
 | [MIP 性能回退归因与 MySQL 明细修复](lucy-20261216-mip-regression-attribution-plan.md) | REQ-0267 × REQ-030-099 · 实施中。分开验证功能正确性、候选增量和版本性能。 |
 | [普通 MySQL 明细保留重复行](lucy-20261215-mysql-detail-duplicate-preservation-plan.md) | REQ-0267 · v0.43.0 · S4.2｜专项验收未通过。双身份原例 12/12，审计准备期间的三项旧行泄露已修复，性能与兼容证据见最新跑次。[Spec](../specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md) |
 | [0.42.3 主干与发布分支切换](lucy-20261215-trunk-release-cutover-plan.md) | REQ-0275 · S0｜v0.3，已从标签建维护线，主干按 PR 受控回流。[交接记录](../reviews/2026-12-15-req0275-cutover.md) |

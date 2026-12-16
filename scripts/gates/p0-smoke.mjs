@@ -22,10 +22,7 @@ function resolveLucyGitSha() {
 
 const args = new Set(process.argv.slice(2));
 const runDocker = args.has("--docker");
-// The WebUI suite is the job of the spec-and-webui gate. The docker-smoke CI
-// job depends on spec-and-webui, so the suite has already run and passed by
-// the time this gate starts - running it a second time only doubles the
-// chance of a load-sensitive suite flake turning into a red release train.
+// Daily Docker smoke runs alongside the Vitest partitions gated by spec-and-webui.
 const skipWebuiSuite = args.has("--skip-webui-suite");
 const expectedKtxVersion = process.env.LUCY_EXPECTED_KTX_VERSION ?? "0.16.0";
 let tempDockerConfig;

@@ -529,7 +529,8 @@ describe("P0-1 Proxy 口径绑定门禁", () => {
     await withProxy(async (port) => {
       const begun = await callToolText(port, "lucy_begin_question", { intentSummary: "查一下资产台数" });
       expect(begun.isError).toBe(true);
-      expect(begun.text).toContain("failed to persist");
+      expect(begun.data).toMatchObject({ reason: "persist_failed", feedback: { category: "availability" } });
+      expect(begun.text).toContain("运维");
       const queried = await callToolText(port, "lucy_query", {
         connectionId: CONNECTION,
         measures: ["orders.order_count"]

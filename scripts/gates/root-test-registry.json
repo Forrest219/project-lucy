@@ -884,6 +884,26 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/ci-scope.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "isolated Git diff fixtures under the system temporary directory",
+      "command": "node --test scripts/gates/ci-scope.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/gates/vitest-shard-plan.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the WebUI test inventory and installed Vitest sequencer",
+      "command": "node --test scripts/gates/vitest-shard-plan.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/ci-required-gate.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -911,6 +931,16 @@
       "command": "node --test scripts/gates/customer-release-workflow.test.mjs",
       "gate": "k8s-static",
       "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/gates/evidence-redaction-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic files, archives and temporary local Git repositories under a temporary directory",
+      "command": "node --test scripts/gates/evidence-redaction-gate.test.mjs",
+      "gate": "spec-and-webui",
+      "gateCommand": "npm run lint:evidence-redaction:test",
       "reason": null
     },
     {

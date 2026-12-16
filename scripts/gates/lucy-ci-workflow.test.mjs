@@ -18,6 +18,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { REPO_ROOT } from "../e2e/lib/common.mjs";
+import { selectedJobs } from "./ci-scope.mjs";
 import { mipDecision } from "./mip-pr-risk.mjs";
 
 const readWorkflow = (name) => {
@@ -82,7 +83,7 @@ function hookFixture(t) {
   succeed("config", "user.name", "Lucy hook fixture");
   succeed("config", "user.email", "hook-fixture@example.invalid");
   succeed("config", "commit.gpgsign", "false");
-  for (const file of [".githooks/pre-commit", ".githooks/pre-push", ".githooks/snapshot.sh", "scripts/gates/run-spec-suite.sh"]) {
+  for (const file of [".githooks/pre-commit", ".githooks/pre-push", ".githooks/snapshot.sh", "scripts/gates/run-spec-suite.sh", "scripts/gates/evidence-redaction-gate.mjs"]) {
     copyFileSync(path.join(REPO_ROOT, file), path.join(repo, file));
   }
   writeFileSync(path.join(repo, "package.json"), JSON.stringify({
@@ -202,6 +203,73 @@ const PRESERVED_JOB_IDS = [
 ];
 
 describe("daily workflow (lucy-ci.yml)", () => {
+  it("only gates costly steps; every scope still reports to the strict aggregate", () => {
+    const { jobs } = daily.workflow;
+    assert.deepEqual(selectedJobs("full").sort(), Object.keys(jobs).filter(k => !["ci-scope", "ci-required"].includes(k)).sort());
+    assert.deepEqual(selectedJobs("docs"), ["spec-checks", "spec-and-webui", "mcp-inquiry-performance-pr"]);
+    assert.deepEqual(selectedJobs("ui").slice(3), ["vitest", "webui-typecheck", "webui-pr-smoke"]);
+    assert.deepEqual(selectedJobs("runtime").slice(6), ["docker-smoke", "demo-db-smoke", "postgres-demo-db-smoke", "event-loop-gate", "headless-config"]);
+    for (const name of selectedJobs("full")) {
+      if (selectedJobs("docs").includes(name) || name === "vitest") continue;
+      const job = jobs[name];
+      assert.equal(job.if, undefined, name);
+      assert.ok(needsOf(daily.workflow, name).includes("ci-scope"));
+      assert.ok(job.env.ACTIVE.includes("contains(fromJSON(needs.ci-scope.outputs.selected), '" + name + "')"));
+      assert.equal(job.steps.filter(step => step.id === "required_check" && step.run).length, 1);
+      assert.ok(job.outputs.outcome.includes("steps.required_check.outcome"));
+      for (const step of job.steps.slice(1)) assert.match(step.if, /^env\.ACTIVE == 'true'(?: && (?:always\(\)|failure\(\)))?(?: && steps\.evidence_check\.outcome == 'success')?$/, name);
+    }
+    assert.deepEqual(needsOf(daily.workflow, "docker-smoke"), ["ci-scope"]);
+    for (const job of ["demo-db-smoke", "postgres-demo-db-smoke"])
+      assert.deepEqual(needsOf(daily.workflow, job), ["ci-scope", "docker-smoke"]);
+    const mip = jobs["mcp-inquiry-performance-pr"];
+    assert.ok(mip.outputs.outcome.includes("steps.mip_run.outcome"));
+    assert.ok(mip.outputs.required.includes("steps.risk.outputs.required"));
+    assert.match(mip.steps.find(step => step.id === "mip_run").run, /seed --trigger pr --lite/);
+    assert.match(jobRuns(jobs["ci-required"]), /ci-scope\.mjs --verify/);
+    for (const command of ["lint:evidence-redaction", "security:baseline", "lint:spec-suite"]) {
+      const step = jobs["spec-checks"].steps.find(step => step.run === "npm run " + command);
+      assert.ok(step && !step.if, command);
+    }
+  });
+
+  it("preserves protected fan-in, three workers on separate runners and fail-closed receipts", () => {
+    const { vitest, "spec-and-webui": join } = daily.workflow.jobs;
+    assert.deepEqual(join.needs, ["ci-scope", "spec-checks", "vitest"]);
+    assert.equal(join.if, "always()");
+    assert.deepEqual(vitest.strategy.matrix.shard, [1, 2, 3]);
+    assert.equal(vitest.strategy["fail-fast"], false);
+    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2", "shard3"]);
+    const run = env => spawnSync("bash", ["-e", "-c", join.steps[0].run], { env }).status;
+    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full", THIRD: "full" };
+    assert.equal(run(valid), 0);
+    for (const field of Object.keys(valid)) assert.notEqual(run({ ...valid, [field]: "" }), 0);
+    for (const result of ["cancelled", "skipped", "failure"]) assert.notEqual(run({ ...valid, TESTS: result }), 0);
+    for (const [index, field] of ["FIRST", "SECOND", "THIRD"].entries()) {
+      assert.notEqual(run({ ...valid, [field]: "docs" }), 0);
+      assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs.shard" + (index + 1)));
+    }
+    assert.match(jobRuns(vitest), /matrix\.shard }}\/3 /);
+    assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /--check --shards 3/);
+  });
+
+  it("limits sparse checkout to the standalone scope and aggregate gates", () => {
+    const { jobs } = daily.workflow;
+    for (const [name, job] of Object.entries(jobs)) {
+      const checkout = job.steps.find(step => step.uses?.startsWith("actions/checkout@"));
+      const sparse = checkout?.with?.["sparse-checkout"];
+      if (!["ci-scope", "ci-required"].includes(name)) {
+        assert.equal(sparse, undefined, name);
+        continue;
+      }
+      assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
+      const scripts = ["/scripts/gates/ci-scope.mjs"];
+      if (name === "ci-required") scripts.push("/scripts/gates/ci-required-gate.mjs");
+      assert.deepEqual(sparse.trim().split("\n"), scripts);
+    }
+    assert.equal(jobs["k8s-upgrade-gate"].steps.find(s => s.id === "required_check").env.K8S_GATE_PARALLEL, "1");
+  });
+
   it("keeps every preserved job id", () => {
     for (const id of PRESERVED_JOB_IDS) {
       assert.ok(daily.workflow.jobs[id], `the daily workflow lost the job id ${id}`);
@@ -306,9 +374,9 @@ describe("daily workflow (lucy-ci.yml)", () => {
   });
 
   it("audits production dependencies for high/critical vulnerabilities and forbids dual lockfiles", () => {
-    const specJobRuns = jobRuns(daily.workflow.jobs["spec-and-webui"]);
+    const specJobRuns = jobRuns(daily.workflow.jobs["spec-checks"]);
     const auditMatches = specJobRuns.match(/npm audit --omit=dev --audit-level=high/g) ?? [];
-    assert.equal(auditMatches.length, 2, "spec-and-webui must run npm audit for both root and webui");
+    assert.equal(auditMatches.length, 2, "spec-checks must run npm audit for both root and webui");
     assert.ok(!existsSync(path.join(REPO_ROOT, "pnpm-lock.yaml")), "stale pnpm-lock.yaml must not coexist with package-lock.json");
   });
 
@@ -320,13 +388,13 @@ describe("daily workflow (lucy-ci.yml)", () => {
   });
 
   it("runs server-sync-io gate and shellcheck inside lucy-ci.yml", () => {
-    assert.match(jobRuns(daily.workflow.jobs["spec-and-webui"]), /npm run lint:server-sync-io/);
+    assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /npm run lint:server-sync-io/);
     assert.match(jobRuns(daily.workflow.jobs["workflow-contracts"]), /shellcheck -S error/);
   });
 
   it("runs the complete Spec, UAT and ledger gate in both spec-and-webui jobs", () => {
     for (const { workflow } of [daily, release]) {
-      const steps = workflow.jobs["spec-and-webui"].steps;
+      const steps = workflow.jobs[workflow === daily.workflow ? "spec-checks" : "spec-and-webui"].steps;
       assert.equal(steps.filter((step) => step.run === "npm run lint:spec-suite").length, 1);
     }
     assert.equal(release.workflow.jobs["spec-and-webui"].name, "release / spec-and-webui");
@@ -452,10 +520,11 @@ describe("MIP PR risk selection", () => {
     assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"],
       "${{ github.event_name == 'push' && '0' || '2' }}");
     const selected = job.steps.slice(risk + 1);
-    assert.equal(selected.length, 4);
+    assert.equal(selected.length, 5);
     assert.match(selected[1].run, /seed --trigger pr --lite/);
     for (const [index, step] of selected.entries()) {
-      assert.equal(step.if, (index >= 2 ? "always() && " : "") + "steps.risk.outputs.required == 'true'");
+      const uploadGuard = index === 3 ? " && steps.evidence_check.outcome == 'success'" : "";
+      assert.equal(step.if, (index >= 2 ? "always() && " : "") + "steps.risk.outputs.required == 'true'" + uploadGuard);
     }
     assert.match(jobRuns(release.workflow.jobs["mcp-inquiry-performance-release"]), /--trigger release/);
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
@@ -488,6 +557,21 @@ describe("MIP PR risk selection", () => {
     assert.equal(mipDecision("push", { before: "0".repeat(40) })[0], true);
     assert.throws(() => mipDecision("pull_request", pr, () => { throw new Error("no diff"); }), /no diff/);
   });
+});
+
+it("scans each daily upload path and requires a successful scan even after a failed job step", () => {
+  let uploads = 0;
+  for (const job of Object.values(readWorkflow("lucy-ci.yml").workflow.jobs)) {
+    for (const [index, step] of job.steps.entries()) {
+      if (!step.uses?.startsWith("actions/upload-artifact@")) continue;
+      uploads++;
+      const check = job.steps[index - 1];
+      assert.equal(check.id, "evidence_check");
+      assert.equal(check.run, "node scripts/gates/evidence-redaction-gate.mjs --artifacts " + step.with.path);
+      assert.equal(step.if, (check.if ? check.if + " && " : "") + "steps.evidence_check.outcome == 'success'");
+    }
+  }
+  assert.equal(uploads, 6);
 });
 
 describe("MIP isolation and incremental attribution", () => {

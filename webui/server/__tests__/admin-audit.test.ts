@@ -77,8 +77,12 @@ afterEach(async () => {
   await rm(projectRoot, { recursive: true, force: true });
 });
 
-describe("GET /api/admin/audit", () => {
-  it("hides protocol calls by default, keeps CIO summary counts, and exports redacted rich CSV", async () => {
+describe("GET /api/admin/audit with mixed calls", () => {
+  let buildServer: typeof import("../index").buildServer;
+
+  // Seed this scenario and load the server after the isolated environment is
+  // ready. Keep all HTTP requests and CSV assertions on the default test timer.
+  beforeEach(async () => {
     const { writeLog } = await import("../proxy/audit");
     await writeLog({
       ts: "2026-06-21T09:00:00.000Z",
@@ -148,7 +152,10 @@ describe("GET /api/admin/audit", () => {
       decisionReason: "tool_denied"
     });
 
-    const { buildServer } = await import("../index");
+    ({ buildServer } = await import("../index"));
+  });
+
+  it("hides protocol calls by default, keeps CIO summary counts, and exports redacted rich CSV", async () => {
     const app = buildServer();
     await app.ready();
     try {
@@ -269,7 +276,9 @@ describe("GET /api/admin/audit", () => {
       await app.close();
     }
   });
+});
 
+describe("GET /api/admin/audit", () => {
   it("filters calls, CSV, and evidence packs by user plus exact token hash prefix", async () => {
     const { writeLog } = await import("../proxy/audit");
     await writeLog({

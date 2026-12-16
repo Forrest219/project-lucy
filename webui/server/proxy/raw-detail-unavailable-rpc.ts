@@ -4,6 +4,7 @@
  * is attached only to args_summary for authorized audit readers.
  */
 
+import type { InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   attachDetailExecutionToArgsSummary,
   type DetailExecutionRecord
@@ -32,17 +33,22 @@ export function buildRawDetailUnavailableRpc(input: {
   requestId: string | number;
   traceId: string;
   detailExecution: DetailExecutionRecord;
-  /** When false, omit recovery (authorization paths must not use this helper). */
-  includeRecovery?: boolean;
-}): { body: string; recovery?: DetailRecovery; argsSummaryPatch: Record<string, unknown> } {
-  const recovery = input.includeRecovery === false
+}): {
+  body: string;
+  recovery?: DetailRecovery;
+  failureFeedback: InquiryFeedbackContext;
+  argsSummaryPatch: Record<string, unknown>;
+} {
+  // A lease may end on cancellation or a budget cutoff, as well as a permission change.
+  const revoked = input.detailExecution.cause === "lease_revoked";
+  const recovery = revoked
     ? undefined
     : recoveryForRawDetailExecution({
         detailExecution: input.detailExecution,
         traceId: input.traceId
       });
-  const text = input.includeRecovery === false
-    ? "本次明细请求的授权已失效。"
+  const text = revoked
+    ? "本次明细未完成，发送前校验未通过。"
     : recovery?.hint ?? rawDetailExecutionHint(input.traceId);
   const data: RawDetailUnavailableRpc["result"]["data"] = {
     reason: "raw_detail_execution_unavailable"
@@ -59,6 +65,15 @@ export function buildRawDetailUnavailableRpc(input: {
   };
   return {
     body: JSON.stringify(envelope),
+    // Only the local reader knows why this call failed. Do not infer trust
+    // from a reason supplied in an upstream JSON-RPC envelope.
+    failureFeedback: {
+      origin: "local",
+      reason: data.reason,
+      category: revoked ? "unknown" : "availability",
+      traceId: input.traceId,
+      recovery
+    },
     recovery,
     argsSummaryPatch: attachDetailExecutionToArgsSummary({}, input.detailExecution)
   };

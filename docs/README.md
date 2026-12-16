@@ -29,7 +29,7 @@
 - [MCP 冻结 R1 与现行契约双 Profile 校验 Spec](specs/lucy-20261212-mcp-contract-profile-validation-spec.md)：REQ-0205，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-contract-profile-validation-plan.md)。
 - [单实例一致恢复点与安全恢复 Spec](specs/lucy-20261212-instance-consistent-backup-recovery-spec.md)：REQ-0174，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-instance-consistent-backup-recovery-plan.md)。
 
-- [0.43 trace 范围与并行开发安排](releases/v0.43.0-scope.md)：REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；当前活跃开发线仍为 0.42。
+- [0.43 trace 范围与并行开发安排](releases/v0.43.0-scope.md)：REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；日常工作在主干 `main`（开发版本 `0.43.0`），0.42 维护线为 `release/0.42`。
 - [Trace 0.43 开发交接与验收执行计划](plans/lucy-20261212-trace-development-handoff-plan.md)：v1.2保留原五条终审，0257补企业Agent数据消费元数据及SC11–13；本期无看板/报告渲染，CLI终稿仍待授权，最初43文件包与最新采集包顺序交接。
 
 - [治理统计查询来源解析与快照绑定 Spec](specs/lucy-20261212-ops-governance-query-snapshot-spec.md)：REQ-0230，S1｜v0.1-draft；独立真值、冷启动／多代与纯 MCP 恢复合同；本次设计计划 v0.45.0，影响版本待运行复核。仅获起草授权，终稿未确权，未获开发授权。[Plan](plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [UAT](qa/uat/suites/ops-governance-query-snapshot/suite.md) · [核查记录](reviews/2026-12-12-req0230-draft-evidence-review.md)。
