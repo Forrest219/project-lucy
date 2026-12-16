@@ -175,3 +175,20 @@ test("false-positive defense: unknown kind stays unknown", () => {
   assert.equal(result.verdict, "unknown");
   assert.match(result.reason, /coverage/);
 });
+
+test("FOLLOW metadata needs cross-turn evidence, not literal implementation details in an answer", () => {
+  const controls = [
+    { sameSession: true, sameMeasureAcrossTurns: "superstore_orders.total_sales" },
+    { sameSession: true, retainMonth: "2025-11", retainRegionDimension: true, profitMarginFormula: "SUM/SUM" }
+  ];
+  for (const expect of controls) {
+    const oracle = { kind: "independent-query", expect };
+    for (const answer of ["11 月销售额 35,850.19", "2025-11 superstore_orders.total_sales SUM/SUM"]) {
+      assert.equal(checkTurnOracle(oracle, answer).verdict, "unknown");
+    }
+    assert.equal(checkTurnOracle(oracle, "").verdict, "wrong");
+    const mixed = { ...oracle, expect: { ...expect, total_sales: 35850.1895 } };
+    assert.equal(checkTurnOracle(mixed, "11 月销售额 12.50").verdict, "wrong");
+    assert.equal(checkTurnOracle(mixed, "11 月销售额 35,850.19").verdict, "unknown");
+  }
+});
