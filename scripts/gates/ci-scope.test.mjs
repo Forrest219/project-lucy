@@ -73,19 +73,24 @@ test("real Git raw diff counts deleted paths and rejects symlink changes", t => 
   assert.equal(classify(diffPaths(b, cwd)).tier, "docs");
   symlinkSync("renamed.md", path.join(cwd, "docs/link.md"));
   commit();
+  git("sparse-checkout", "set", "--no-cone", "/scripts/gates/ci-scope.mjs");
+  assert.deepEqual(diffPaths(a, cwd), []); // includes a symlink outside the sparse checkout
   assert.equal(classify(diffPaths(c, cwd)).tier, "full");
+  git("checkout", "--detach", "-q", b);
+  assert.deepEqual(diffPaths(a, cwd), ["app.js", "docs/renamed.md"]);
+  assert.equal(classify(diffPaths(a, cwd)).tier, "full");
 });
 
-test("scope receipts must match the plan including both partitions and all exclusions", () => {
+test("scope receipts must match the plan including all partitions and all exclusions", () => {
   for (const tier of ["docs", "ui", "runtime", "full"]) {
     const selected = selectedJobs(tier);
     const needs = Object.fromEntries(selectedJobs("full").map(job => [job, { outputs: { outcome: selected.includes(job) ? "success" : "skipped" } }]));
     needs["ci-scope"] = { outputs: { tier, selected: JSON.stringify(selected) } };
     needs["mcp-inquiry-performance-pr"].outputs = { required: "false", outcome: "skipped" };
-    needs.vitest.outputs = { shard1: tier, shard2: tier };
+    needs.vitest.outputs = { shard1: tier, shard2: tier, shard3: tier };
     assert.doesNotThrow(() => verify(needs));
     for (const [key, field] of [["ci-scope", "tier"], ["ci-scope", "selected"], ["vitest", "shard1"],
-      ["vitest", "shard2"], ["docker-smoke", "outcome"], ["k8s-static", "outcome"],
+      ["vitest", "shard2"], ["vitest", "shard3"], ["docker-smoke", "outcome"], ["k8s-static", "outcome"],
       ["mcp-inquiry-performance-pr", "required"]]) {
       const broken = structuredClone(needs);
       delete broken[key].outputs[field];

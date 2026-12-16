@@ -6,9 +6,10 @@ describe("vitest shard plan", () => {
   it("rejects empty, missing, overlapping, incomplete or substituted shards", () => {
     const files = ["a", "b", "c"];
     for (const shards of [
-      [files, []], [files], [["a", "b"], ["b", "c"]], [["a"], ["c"]], [["a", "b"], ["d"]]
+      [files, [], []], [["a"], ["b", "c"]], [["a"], ["a", "b"], ["c"]], [["a"], ["b"], ["d"]]
     ]) assert.throws(() => assertVitestShardPlan({ files, shards }));
-    assertVitestShardPlan({ files, shards: [["a", "b"], ["c"]] });
+    assert.throws(() => assertVitestShardPlan({ files: [...files, "d"], shards: [["a"], ["b"], ["c"]] }));
+    assertVitestShardPlan({ files, shards: [["a"], ["b"], ["c"]] });
   });
 
   it("partitions the actual WebUI project with its installed Vitest sequencer", async () => {
