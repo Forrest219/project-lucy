@@ -82,9 +82,10 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     if (root) await rm(root, { recursive: true, force: true });
   });
 
-  it("SC-05 & SC-06: Feature Flag defaults to disabled and hides tools when off or 0 certified metrics exist", async () => {
+  it("SC-05 & SC-06: Feature Flag defaults to enabled (v0.43.0) and hides tools when explicitly off or 0 certified metrics exist", async () => {
     delete process.env.LUCY_METRICS_MCP_ENABLED;
-    expect(isMetricsMcpEnabled()).toBe(false);
+    expect(isMetricsMcpEnabled()).toBe(true);
+    expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "" })).toBe(true);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "0" })).toBe(false);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "false" })).toBe(false);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "1" })).toBe(true);
