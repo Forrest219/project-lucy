@@ -1,6 +1,6 @@
 # REQ-0257 — 夹具、执行交接与元数据 oracle
 
-关联：[suite](suite.md) · [cases](cases.md) · [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v0.2-draft；精确必做R0＋01–13，保留原十项及四修。状态：**NOT RUN**；本文件是待交付设计，当前未造数、未启动Docker、无UAT结果。
+关联：[suite](suite.md) · [cases](cases.md) · [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v1.0；精确必做R0＋01–13，保留原十项及四修。状态：**NOT RUN**；实现已交付，当前未为 UAT 造数、未启动 Docker、无 UAT 结果。
 
 ## 最低充分档与安全落点
 

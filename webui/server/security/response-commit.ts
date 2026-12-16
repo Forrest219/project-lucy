@@ -88,6 +88,8 @@ export type GatedResponseInput = {
   onWorkRegistered?: (settled: Promise<void>) => void;
   /** REQ-0219 v1.2: read-only diagnostic hook for response_timeout / client_closed* without changing gate behavior. */
   onDiagnosticEvent?: (event: { kind: "response_timeout" | "client_closed" | "client_closed_before_send" | "client_closed_before_finish"; wallClockMs?: number }) => void;
+  /** REQ-0257: sync handler_buffer byte snapshot at gate end-return; no extra await. */
+  onHandlerEnd?: (handlerBufferBytes: number) => void;
 };
 
 /**
@@ -232,6 +234,11 @@ class ResponseGate {
       if (this.settled) return res;
       this.ended = true;
       trailingCallback(args)?.();
+      try {
+        this.input.onHandlerEnd?.(this.bytes);
+      } catch {
+        // Cost capture must never affect response commit.
+      }
       this.commitsInFlight += 1;
       void this.commit().catch((error: unknown) => {
         // A thrown prepare is still fail-closed; never retire while the real write is pending.

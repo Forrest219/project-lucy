@@ -328,6 +328,14 @@ export class TraceRecorder {
   readonly traceId: string;
   private readonly monoNow: () => number;
   private readonly mono0: number;
+
+  get originMono(): number {
+    return this.mono0;
+  }
+
+  nowMono(): number {
+    return this.monoNow();
+  }
   private readonly wall0: number;
   private readonly spans: OpenSpan[] = [];
   private readonly root: OpenSpan;

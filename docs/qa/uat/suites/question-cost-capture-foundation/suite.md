@@ -4,11 +4,11 @@
 |---|---|
 | Suite ID | `UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION` |
 | 总账 | **REQ-0257** |
-| 合同 | [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../../../../plans/lucy-20261212-question-cost-capture-foundation-plan.md)；v0.2-draft，SC-01–13，以Spec头部现值为准；原SC-01–10及其四处修正保留 |
+| 合同 | [Spec](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md) · [Plan](../../../../plans/lucy-20261212-question-cost-capture-foundation-plan.md)；v1.0，SC-01–13，以Spec头部现值为准；原SC-01–10及其四处修正保留 |
 | 结果槽 | `QCF-v043`，`profile=v043` |
 | 环境 | 单实例、隔离本机 Docker compose，显式项目名、独立端口与可写卷；最低充分档 **lean**；真实纯 MCP 与内部 typed writer／审计持久化检查；无 WebUI 必做面 |
 | 验收面 | `faces=[api,mcp]`、`tier=strict`；api 指既有后端接口及内部持久化合同，不表示新增 HTTP 接口 |
-| 结果 | **NOT RUN**；2026-12-12 仅补测试设计；未启动环境、未执行 UAT、无跑次。文档登记不代表开发授权、终稿确权或功能收口 |
+| 结果 | **NOT RUN**；实现已交付，QCF-v043 待统一候选执行；未启动环境、未执行 UAT、无跑次。单测绿灯不代表本槽 PASS |
 
 ## 范围与结果语义
 
@@ -16,7 +16,7 @@
 
 字节量分别验 `requestEnvelopeBytes`（已接受请求包）、`executionArgsBytes`（掩码后 canonical 参数、截断前）与 `responsePreparedBytes`（`handler_buffer` 准备缓冲件）；互不替代。准备不等于 delivered。本地 `handlerElapsedMs` 附 `endBoundary`，不含异步 gate.prepare／finish，不代表宿主最终答案或用户完整等待；缺失值保留 null 与原因，legacy 不猜测回填。
 
-`mip exempt`：本套件不主张问询端到端、暖态 p95 或宿主性能。QCF-09 仅验 Spec SC-09 的采集器局部同步开销与合法纯 MCP 主路径不退化；以后若另作 MCP 性能主张，须另挂 [UAT-MIP](../mcp-inquiry-performance/suite.md) 真实跑次，不能以本槽代填。
+**MIP 分级与局部对照口径（对齐 `DEVELOPMENT.md`「MIP 分级验收」）**：当前设计阶段将本条归为**普通 MCP 变更（低/中风险设计判断）**——前提是实现严格遵守 SC-09（无新增网络调用、`await` 或全 payload 复制，仅做有界同步元数据采集与同事务落盘）。**不无条件预判豁免**：开工与合入前须按实际 diff 复核；若实现触及代理热路径共享锁、请求放大或跨请求共享机制，须按治理升级对应受影响场景的专项 [UAT-MIP](../mcp-inquiry-performance/suite.md) 实测。无论是否触发专项 MIP，QCF-09 均必做两类分离证据：① 300 次采集器局部同步开销均值门（`≤max(1ms, 基线5%)`）；② 同环境、同身份、同数据的**真实 MCP 基线／候选局部对照**（记录请求耗时、成功／错误数与调用次数），且本槽不替代完整版本 MIP。
 
 ## 精确必做矩阵
 
