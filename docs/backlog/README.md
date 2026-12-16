@@ -38,6 +38,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0277 | — | 工程治理 | P0（不入核心分母） | UAT 凭据脱敏与提交检查 | S0｜ | — | [正文](entries/REQ-0277-uat-evidence-redaction.md) |
 | REQ-0275 | — | 工程治理 | P1（不入核心分母） | 主干开发、发布分支与多终端隔离切换 | S0｜ | v0.42.3 | [正文](entries/REQ-0275-trunk-release-cutover.md) · [切换计划](../plans/lucy-20261215-trunk-release-cutover-plan.md) · [交接记录](../reviews/2026-12-15-req0275-cutover.md) |
 | REQ-0272 | — | 正确性修复 | P1（建议，不入既有核心分母） | 隐藏字段后仍可发现可见来源信息 | S4.1｜ | v0.42.3 | [正文](entries/REQ-0272-visible-source-discovery.md) · [Spec](../specs/lucy-20261214-visible-source-discovery-spec.md) · [Plan](../plans/lucy-20261214-visible-source-discovery-plan.md) · [UAT](../qa/uat/suites/hive-detail-recovery/suite.md) |
 | REQ-0271 | — | 诊断与治理 | P1（建议，不入既有核心分母） | Hive 来源粒度披露与单表声明引导 | S4.1｜ | v0.42.3 | [正文](entries/REQ-0271-hive-grain-disclosure.md) · [Spec](../specs/lucy-20261214-hive-grain-disclosure-spec.md) · [Plan](../plans/lucy-20261214-hive-grain-disclosure-plan.md) · [UAT](../qa/uat/suites/hive-detail-recovery/suite.md) |
