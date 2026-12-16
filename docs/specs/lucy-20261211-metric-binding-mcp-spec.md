@@ -157,8 +157,8 @@ Forbidden:
 ## 2. MCP Proxy 旁路只读接入
 
 ### 2.1 Feature Flag 与零回退成本
-- 新增环境变量 `LUCY_METRICS_MCP_ENABLED`（默认 `0` 关闭，灰度开启为 `1`）。
-- 当 `LUCY_METRICS_MCP_ENABLED=0` 或 `metrics/` 目录不存在、或无任何 `certified` 指标时，`tools/list` **不暴露**指标工具，运行时指令与查数路径保持同一 v0.42 候选的既有行为。
+- 新增环境变量 `LUCY_METRICS_MCP_ENABLED`（`v0.42.0` 默认 `0` 关闭灰度；自 `v0.43.0` 起按委托人 2026-12-16 批准改为默认 `1` 开启，显式设 `0`/`false` 可一键回退关闭）。
+- 当 `LUCY_METRICS_MCP_ENABLED=0` 或 `metrics/` 目录不存在、或无任何 `certified` 指标时，`tools/list` **不暴露**指标工具，运行时指令与查数路径保持既有行为。
 
 ### 2.2 新增只读 MCP 工具（仅归属轻元数据预算桶）
 
