@@ -20,6 +20,8 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
+import { prepareOpsControl, reconcileOpsJourney } from "../lib/mcp-inquiry-performance-ops-oracle.mjs";
+import { validateMipRun, runWithSentinel } from "../../uat/mcp-inquiry-performance-uat.mjs";
 
 import {
   ATTEMPT_REQUIRED_FIELDS,
@@ -41,7 +43,9 @@ import {
   resolveScenarioPlan,
   runDryRun,
   runMcpInquiryPerformance,
+  runnerSummary,
   selectScenarios,
+  sha256FileDigest,
   validateAttemptRecord,
   writeAttemptsNdjson
 } from "../run-mcp-inquiry-performance.mjs";
@@ -330,6 +334,45 @@ describe("P1-78 Task 3 — deterministic Public MCP journey", () => {
       false,
       "no fabricated query call"
     );
+  });
+
+  test("D3: an allowed response to a denial scenario is a failure", async () => {
+    const { journey } = await runJourney({ journey: { expectedOutcome: "deny", oracle: { kind: "deny" } } });
+    assert.equal(journey.outcome, "allowed");
+    assert.equal(journey.correctness, "incorrect");
+  });
+
+  test("D3: a later multi-connection step cannot hide a failed first query", async () => {
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 5 });
+    let queries = 0;
+    const { journey } = await runJourney({
+      clock, fetchImpl: (url, init) => {
+        if (JSON.parse(init.body).params?.name === "lucy_query" && ++queries === 1) throw new Error("first step");
+        return fake.fetchImpl(url, init);
+      },
+      journey: { control: { query: { steps: [{ connectionId: "a" }, { connectionId: "b" }] } } }
+    });
+    assert.equal(journey.outcome, "crash");
+    assert.equal(queries, 1);
+  });
+
+  test("the regional JOIN compares every manager, distinct order count and sales value against the demo fixture", () => {
+    const oracle = { kind: "independent-query", ref: "sql:demo-mysql.superstore_orders_people_by_region" };
+    const rows = [
+      ["East", "Alice", "550670.8159", 371], ["Southwest", "David", "242646.2038", 184],
+      ["Central South", "Bob", "363958.9831", 232], ["Northeast", "Cathy", "302200.0925", 213]
+    ];
+    const check = (actual) => checkOracleAgainstResult({ oracle, payload: {
+      connectionId: "demo-mysql", headers: ["region", "regional_manager", "total_sales", "order_count"],
+      rows: actual, totalRows: actual.length
+    } });
+    assert.equal(check(rows).status, "matched");
+    for (const bad of [
+      rows.slice(1), [...rows.slice(1), rows[1]], [["East", "Bob", "550670.8159", 371], ...rows.slice(1)],
+      [["East", "Alice", "550670.8158", 371], ...rows.slice(1)], [["East", "Alice", null, 371], ...rows.slice(1)]
+    ]) assert.equal(check(bad).status, "mismatched");
+    assert.equal(checkOracleAgainstResult({ oracle, payload: {} }).status, "not_verifiable");
   });
 
   test("a wrong answer never passes and an undecidable oracle stays unverified", async () => {
@@ -962,6 +1005,204 @@ describe("P1-78 Task 3 — execution", () => {
     modelFingerprint: "test-model"
   };
 
+  test("PR SEED_ONLY is report-only solely for a complete absolute pass", async () => {
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 5 });
+    const run = (scenarioIds) => runMcpInquiryPerformance({ ...baseOptions, scenarioIds },
+      { fetchImpl: fake.fetchImpl, now: clock.now });
+    const seed = await run(["SIMPLE_WARM"]);
+    assert.equal(seed.status, "SEED_ONLY");
+    assert.equal(seed.exitCode, 0);
+    assert.equal(seed.verdict.releaseReady, false);
+    const incomplete = await run(["SIMPLE_WARM", "UNKNOWN_SCENARIO"]);
+    assert.equal(incomplete.status, "BLOCKED");
+    assert.notEqual(incomplete.exitCode, 0);
+    const follow = await run(["FOLLOW_WARM"]);
+    assert.equal(follow.status, "BLOCKED");
+    assert.equal(follow.attempts.length, 20);
+    assert.equal(follow.verdict.perScenario.FOLLOW_WARM.counts.correct, 0);
+    assert.equal(follow.verdict.perScenario.FOLLOW_WARM.counts.missingEvidence, 20);
+  });
+
+  test("UAT requires matching process, sentinel, verdict and attempts evidence", async (t) => {
+    const dir = tmpDir();
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 5 });
+    const contract = parse(readFileSync(CONTRACT_PATH, "utf8"));
+    contract.scenarios = contract.scenarios.filter(({ scenarioId }) => scenarioId === "SIMPLE_WARM");
+    const result = await runMcpInquiryPerformance(baseOptions, {
+      contract, fetchImpl: fake.fetchImpl, now: clock.now, runId: "mip-fault-tests",
+      writeEvidence: ({ runId, attempts }) => writeAttemptsNdjson({ runId, attempts, evidenceDir: dir })
+    });
+    const summary = runnerSummary(result);
+    const sentinel = { exitCode: 0, passed: true, summary: { mode: "gate", verdict: "PASS", sampleCount: 1, violations: [] } };
+    const check = (changes = {}) => validateMipRun({
+      trigger: "pr", evidenceDir: dir, contract, child: { status: 0 }, sentinel, summary, ...changes
+    });
+    assert.equal(check(), "SEED_ONLY");
+    const pass = runnerSummary(await runMcpInquiryPerformance(baseOptions, {
+      contract, fetchImpl: fake.fetchImpl, now: clock.now, runId: "mip-pass-test",
+      baselineDocument: { scenarios: [{ scenarioId: "SIMPLE_WARM", sampleCount: 20, p50Ms: 30,
+        p95Ms: 40, medianMs: 30, evidenceBodyDigest: "sha256:fixture" }] },
+      writeEvidence: ({ runId, attempts }) => writeAttemptsNdjson({ runId, attempts, evidenceDir: dir })
+    }));
+    assert.equal(check({ summary: pass }), "PASS");
+    pass.perScenario.SIMPLE_WARM.relative.deltas = null;
+    assert.throws(() => check({ summary: pass }), /comparison mismatch/);
+    for (const child of [{ status: 1 }, { status: 2 }, { status: null, signal: "SIGTERM" }, { status: 0, error: "spawn" }]) {
+      assert.throws(() => check({ child }));
+    }
+    for (const bad of [null, { ...sentinel, exitCode: 1 }, { ...sentinel, passed: false },
+      ...[{ verdict: "FAIL" }, { violations: ["slow"] }, { sampleCount: 0 }].map((patch) =>
+        ({ ...sentinel, summary: { ...sentinel.summary, ...patch } }))]) {
+      assert.throws(() => check({ sentinel: bad }));
+    }
+    for (const patch of [{ status: "FAIL" }, { status: "BLOCKED" }, { status: "NOT RUN" }, { status: "PASS" },
+      { trigger: "nightly" }, { reasons: ["missing token"] }, { attemptCount: 0 }, { attemptCount: 21 },
+      { perScenario: {} }, { evidencePath: null }, { attemptsDigest: null }, { runId: "another-run" }]) {
+      assert.throws(() => check({ summary: { ...summary, ...patch } }));
+    }
+    assert.throws(() => check({ summary: null }));
+    assert.throws(() => check({ contract: parse(readFileSync(CONTRACT_PATH, "utf8")) }));
+    assert.throws(() => check({ trigger: "release", summary: { ...summary, trigger: "release", tier: "formal" } }));
+    for (const key of ["started", "planned", "correct", "completed", "failed", "missingEvidence"]) {
+      const conflict = structuredClone(summary);
+      delete conflict.perScenario.SIMPLE_WARM.counts[key];
+      assert.throws(() => check({ summary: conflict }));
+    }
+    const rewrite = (changes) => {
+      const raw = result.attempts.map((a) => JSON.stringify({ ...a, ...changes })).join("\n") + "\n";
+      writeFileSync(summary.evidencePath, raw);
+      return check({ summary: { ...summary, attemptsDigest: sha256FileDigest(summary.evidencePath) } });
+    };
+    assert.throws(() => rewrite({ initializeRttMs: 201 }), /inconsistent/);
+    assert.throws(() => rewrite({ firstCorrectResultMs: 5001 }), /inconsistent/);
+    assert.throws(() => rewrite({ correctness: "unknown" }), /conflicting/);
+    assert.throws(() => rewrite({ planItemId: "duplicate" }), /conflicting/);
+    writeFileSync(summary.evidencePath, "{}\n");
+    assert.throws(() => check());
+    rmSync(summary.evidencePath);
+    assert.throws(() => check());
+  });
+
+  test("UAT stops the sentinel on nonzero exit, signal and missing or malformed JSON", async () => {
+    for (const code of ["process.exit(1)", "process.kill(process.pid, 'SIGTERM')", "", "console.log('PASS')"]) {
+      let stopped = 0;
+      const sentinel = { async stop() { stopped++; return { passed: true, exitCode: 0 }; } };
+      await assert.rejects(runWithSentinel({ trigger: "pr", sentinel, args: ["-e", code] }));
+      assert.equal(stopped, 1);
+    }
+  });
+
+  test("the orchestrator propagates its own interrupt and waits for sentinel cleanup", async () => {
+    const signals = ["SIGINT", "SIGTERM"];
+    for (const signal of signals) {
+      const previous = process.listenerCount(signal);
+      let stopped = 0;
+      const sentinel = { async stop() { stopped++; return { passed: true }; } };
+      const pending = runWithSentinel({ trigger: "pr", sentinel, args: ["-e", "setTimeout(()=>{}, 10000)"] });
+      process.emit(signal, signal);
+      await assert.rejects(pending, /interrupted/);
+      assert.equal(stopped, 1);
+      assert.equal(process.listenerCount(signal), previous);
+    }
+  });
+
+  test("FOLLOW executes the original three turns on one initialized MCP session", async () => {
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 5 });
+    const queries = [], begins = [];
+    const fetchImpl = async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (body.method === "initialize") return jsonResponse(200, { result: {} }, { "mcp-session-id": "one-session" });
+      assert.equal(init.headers["mcp-session-id"], "one-session");
+      if (body.params?.name === "lucy_begin_question") begins.push(body.params.arguments.question);
+      if (body.params?.name !== "lucy_query") return fake.fetchImpl(url, init);
+      queries.push(body.params.arguments);
+      const payload = { connectionId: "demo-mysql", headers: ["total_sales"], rows: [[queries.length === 2 ? 24344.7728 : 35850.1895]] };
+      return jsonResponse(200, { result: { content: [{ type: "text", text: JSON.stringify(payload) }] } });
+    };
+    const result = await runMcpInquiryPerformance({ ...baseOptions, scenarioIds: ["FOLLOW_WARM"] },
+      { fetchImpl, now: clock.now, sampleCountOverride: 1 });
+    assert.equal(result.attempts[0].correctness, "correct");
+    assert.deepEqual(begins, ["查询 2025 年 11 月订单销售额", "那 12 月呢？", "和上月相比呢？"]);
+    assert.deepEqual(queries.map((q) => q.filters[0].value), ["2025-11-01", "2025-12-01", "2025-11-01"]);
+    assert.ok(result.attempts[0].oracle.details.monthOverMonth < 0);
+    assert.ok(result.attempts[0].firstCorrectResultMs < result.attempts[0].finalCorrectAnswerMs);
+  });
+
+  test("FOLLOW requires each region, SUM/SUM and the declared returns path, on the same session", () => {
+    const payload = (headers, rows) => ({ connectionId: "demo-mysql", headers, rows });
+    const sale = (n) => payload(["total_sales"], [[n]]);
+    const regions = [
+      ["Central South", 12808.3974, 0.22889374], ["East", 12409.4956, 0.22976202],
+      ["Northeast", 4274.1399, 0.21692898], ["Southwest", 6358.1566, 0.13236220]
+    ];
+    const managers = [
+      [null, "Central South", "Bob", 351188.6674], [null, "East", "Alice", 527199.005],
+      [null, "Northeast", "Cathy", 289765.0328], [null, "Southwest", "David", 221650.6539],
+      ["是", "Central South", "Bob", 12770.3157], ["是", "East", "Alice", 23471.8109],
+      ["是", "Northeast", "Cathy", 12435.0597], ["是", "Southwest", "David", 20995.5499]
+    ];
+    for (const [ref, payloads] of [
+      ["sql:demo-mysql.superstore_orders.sales_2025_11_by_region_margin", [
+        sale(35850.1895), payload(["region", "total_sales"], regions.map((r) => r.slice(0, 2))),
+        payload(["region", "total_sales", "profit_margin"], regions)
+      ]],
+      ["sql:demo-mysql.superstore_declared_joins_path", [
+        sale(1459476.0953), payload(["region", "returned", "total_sales"], managers.map(([flag, area, , sum]) => [area, flag, sum])),
+        payload(["returned", "region", "regional_manager", "total_sales"], managers)
+      ]]
+    ]) {
+      const oracle = { kind: "independent-query", ref };
+      assert.equal(checkOracleAgainstResult({ oracle, payloads }).status, "not_verifiable");
+      assert.equal(checkOracleAgainstResult({ oracle, payloads, sessionDigest: "same" }).status, "matched");
+      payloads[2].rows[0][2] = "wrong";
+      assert.equal(checkOracleAgainstResult({ oracle, payloads, sessionDigest: "same" }).status, "mismatched");
+    }
+  });
+
+  test("OPS verifies one complete event prefix, both connections and the exact governance snapshot", () => {
+    const bank = parse(readFileSync(QUESTION_BANK_PATH, "utf8"));
+    const head = { eventId: 10, fromDay: "2026-12-01", endDay: "2026-12-07" };
+    const snapshot = "e99b2c08-8b23-448e-909c-66fdf8d9d8ce";
+    const read = (_, args) => {
+      if (args.mode === "start") return head;
+      if (args.mode === "population") return args.snapshotId === snapshot ? { agent_count: 7, available_token_count: 3 } : null;
+      return { head: { ...head, eventId: 12 }, initial: [{ tool: "a", call_count: 4, denied_count: 1 }],
+        changes: [{ tool: "a", denied: 1 }, { tool: "b", denied: 0 }] };
+    };
+    const check = (id, payload, orders = 1000, reader = read) => {
+      const c = bank.cases.find((entry) => entry.id === id);
+      const context = prepareOpsControl({ oracle: c.oracle, control: c.mcpControls[0] }, "dummy", reader);
+      if (id === "QB-OPS-06") assert.equal(context.control.query.sourceName, "ops_agents");
+      if (id === "QB-OPS-01" && context.before) assert.deepEqual(context.control.query.filters.map((f) => f.value), [head.fromDay, head.endDay]);
+      const call = (value) => ({ tool: "lucy_query", payload: value, parsed: { ok: true } });
+      const mcpCalls = [call({ ...payload, connectionId: "lucy-ops" })];
+      if (id === "QB-DB-01") mcpCalls.unshift(call({ connectionId: "demo-mysql", headers: ["order_count"], rows: [[orders]] }));
+      mcpCalls[0].endedAtMs = 777;
+      const journey = { outcome: "correct", correctness: "unknown", mcpCalls, questionStartedAt: 10, mcpJourneyMs: 777 };
+      reconcileOpsJourney(journey, context);
+      if (journey.correctness === "correct") {
+        assert.equal(journey.firstCorrectResultMs, 767);
+        assert.equal(journey.finalCorrectAnswerMs, 777);
+      }
+      return journey.correctness;
+    };
+    const tools = { headers: ["tool", "call_count", "denied_count"], rows: [["a", 5, 2]] };
+    assert.equal(check("QB-OPS-01", tools), "correct");
+    assert.equal(check("QB-OPS-01", { ...tools, rows: [["a", 4, 1], ["b", 1, 0]] }), "incorrect");
+    assert.equal(check("QB-OPS-01", tools, 1000, () => null), "unknown");
+    const calls = { headers: ["call_count"], rows: [[6]] };
+    assert.equal(check("QB-DB-01", calls), "correct");
+    assert.equal(check("QB-DB-01", calls, 999), "incorrect");
+    const population = { sql: `WHERE ops_agents.snapshot_id = '${snapshot}'`, headers: ["agent_count", "available_token_count"], rows: [[7, 3]] };
+    assert.equal(check("QB-OPS-06", population), "correct");
+    assert.equal(check("QB-OPS-06", { ...population, sql: "" }), "unknown");
+    assert.equal(check("QB-OPS-06", { ...population, rows: [[0, null]] }), "incorrect");
+  });
+
   test("runs the denial scenario together with its legal control in the same window", async () => {
     const clock = makeClock();
     const fake = makeFakeMcp({
@@ -1120,7 +1361,7 @@ describe("P1-78 Task 3 — execution", () => {
       `the receipts must not prove 20 lanes in flight (got ${report.actualInFlightPeak})`
     );
     assert.equal(report.achieved, false);
-    assert.notEqual(result.status, "PASS");
+    assert.equal(result.status, "BLOCKED");
     assert.ok(
       result.reasons.some((r) => /in-flight peak/.test(r)),
       `the concurrency failure must be reported: ${JSON.stringify(result.reasons)}`

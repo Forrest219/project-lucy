@@ -365,6 +365,8 @@ runMcpInquiryPerformance(trigger, candidate, baselinePointer):
 
 新增命令与 CI job 实现时必须登记 `docs/governance/test-layers-and-release-gates.md` 的 Current Commands 与 CI Mapping。每日任务至少连续两次无人值守产生有效记录，第二次能引用第一次已接受基线，才能声称“持续运行”。
 
+**PR 归因补充（2026-12-16）**　按[分级验收](../governance/DEVELOPMENT.md#mip-分级验收)判断实际影响。主干配对仅用于解释增量。相同场景、身份、冷热、测程和资源指纹逐组执行 D6、D8，失败与未知保留在全分母。未独立核实的存量候选不得豁免。PR lite 只覆盖 MCP，D11 所需真实 Agent 另附跑次。执行器失败、信号中断、哨兵失败、尝试缺失或证据矛盾均阻断。绝对判据全部通过且仅缺已接受基线时 PR 可只报告 `SEED_ONLY`。正式门禁、基线接受与 D22 范围不变。
+
 ## 8. 优化交接合同
 
 性能 FAIL 报告必须输出：场景、候选与基线指纹、全部原始失败、分位差、首个越线里程碑、可观测阶段、未归因区间及建议排查方向。报告只定位，不在本条实施修复。
