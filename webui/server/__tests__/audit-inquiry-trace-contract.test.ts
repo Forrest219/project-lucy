@@ -615,21 +615,21 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     }
   });
 
-  it("bounds CSV export with maxId and reports X-Lucy-Export-Max-Id without changing bytes", async () => {
+  it("bounds CSV export with maxId and reports X-Export-Max-Id without changing bytes", async () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
       const plain = await request(app.server)
         .get("/api/admin/audit/export?user=trace-user")
         .expect(200);
-      expect(plain.headers["x-lucy-export-max-id"]).toMatch(/^\d+$/);
-      const maxId = Number(plain.headers["x-lucy-export-max-id"]);
+      expect(plain.headers["x-export-max-id"]).toMatch(/^\d+$/);
+      const maxId = Number(plain.headers["x-export-max-id"]);
       expect(maxId).toBeGreaterThan(0);
 
       const bounded = await request(app.server)
         .get(`/api/admin/audit/export?user=trace-user&maxId=${maxId}`)
         .expect(200);
-      expect(bounded.headers["x-lucy-export-max-id"]).toBe(String(maxId));
+      expect(bounded.headers["x-export-max-id"]).toBe(String(maxId));
       expect(bounded.text).toBe(plain.text);
 
       const invalid = await request(app.server)

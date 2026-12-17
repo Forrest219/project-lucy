@@ -4954,7 +4954,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("X-Lucy-Export-Row-Count", String(rows.length));
       if (nextCursor) reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
       const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
-      reply.header("X-Lucy-Export-Max-Id", String(responseMaxId));
+      reply.header("X-Export-Max-Id", String(responseMaxId));
       return reply.send(withBom);
     });
   });

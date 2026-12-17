@@ -223,6 +223,7 @@ export function readMembershipGeneration(db: Database.Database): number {
  * never invalidates an existing read view.
  */
 export function bumpMembershipGeneration(db: Database.Database): number {
+  if (!tableExists(db, "inquiry_serial_meta")) return 0;
   db.prepare(`
     INSERT INTO inquiry_serial_meta (key, value) VALUES (?, '1')
     ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)

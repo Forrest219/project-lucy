@@ -2062,9 +2062,10 @@ export function Audit() {
   const sqlSentParam = searchParams.get("sqlSent") ?? "";
   const sqlExecParam = searchParams.get("sqlExec") ?? "";
   const deliveryStateParam = searchParams.get("deliveryState") ?? "";
+  const [drawerOpenedFromList, setDrawerOpenedFromList] = useState(false);
   const directTurnId = (searchParams.get("turnId") ?? "").trim();
   const directEventId = eventId.trim();
-  const isDirectLink = Boolean(directTurnId || directEventId);
+  const isDirectLink = Boolean(directEventId || (directTurnId && !drawerOpenedFromList));
   // D13: an event-id deep link always lands on the calls tab; other views keep
   // their existing legacy `view`/`tab` semantics.
   const tab = directEventId ? "calls" : parseAuditView(searchParams);
@@ -2345,6 +2346,7 @@ export function Audit() {
   }, [tab, drawerTurnId, keySearch]);
 
   function openTurnDrawer(turnId: string) {
+    setDrawerOpenedFromList(true);
     setSelectedTurnId(turnId);
     setTurnDrawerOpen(true);
     const next = new URLSearchParams(searchParams);
@@ -2371,6 +2373,7 @@ export function Audit() {
   function handleTurnDrawerOpenChange(open: boolean) {
     setTurnDrawerOpen(open);
     if (!open) {
+      setDrawerOpenedFromList(false);
       setSelectedTurnId(null);
       const next = new URLSearchParams(searchParams);
       next.delete("turnId");
