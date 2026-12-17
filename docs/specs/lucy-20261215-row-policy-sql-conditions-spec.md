@@ -5,7 +5,7 @@
 | 文档类型 / 版本 | 功能 Spec / v0.5 |
 | 稳定 ID | [REQ-0273](../backlog/entries/REQ-0273-row-policy-sql-conditions.md) |
 | 日期 | 2026-12-16 |
-| 目标版本 | [v0.44.0](../releases/v0.44.0-scope.md) |
+| 目标版本 | [v0.43.0](../releases/v0.43.0-scope.md) |
 | 台账号 | 无 |
 | 阶段 | S5 |
 | 状态 | S5｜功能合同已收口（2026-12-17 隔离 lean 复验 [PASS WITH FINDINGS](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-17-33bf71ab/report.md)：SQL-01 至 SQL-18 全项有终候选或合同允许的隔离替身／定向单测证据，首轮 BLOCKED 的 SQL-12／SQL-17／SQL-07 与 E16／E22 已闭合；保留 Finding 见[收口记录](../reviews/2026-12-17-req0273-s5-closure-record.md)）；≠ 可上线；≠ 发布取证 |
