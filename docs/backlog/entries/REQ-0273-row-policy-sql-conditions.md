@@ -3,9 +3,9 @@
 | 项目 | 登记 |
 |---|---|
 | 来源 | 2026-12-15 委托人提出渠道排除与账号例外场景 |
-| 阶段 | S4.1｜UAT 进行中（2026-12-16 跑次 BLOCKED；MIP R0／降级写窗等必做臂未全真） |
+| 阶段 | S5｜功能合同已收口（2026-12-17 终候选 `33bf71ab` 复验 PASS WITH FINDINGS；≠ 可上线；≠ 发布取证） |
 | 目标版本 | [v0.44.0 范围与主干集成计划](../../releases/v0.44.0-scope.md)，2026-12-15 委托人指定 |
-| 配对文档 | [Spec](../../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [Plan](../../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../../qa/uat/suites/row-policy-sql-conditions/suite.md) |
+| 配对文档 | [Spec](../../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [Plan](../../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../../qa/uat/suites/row-policy-sql-conditions/suite.md) · [S5 收口记录](../../reviews/2026-12-17-req0273-s5-closure-record.md) |
 | 优先级 | P1（建议） |
 | 需求台 | [常青需求池](../README.md) |
 
@@ -129,3 +129,5 @@ row_policy:
 2026-12-16 按 REQ-0275 主干规范将文档迁至 `origin/main` 基线（替代分支 `docs/req0273-row-policy-sql` → `main`）：原 `docs/v0.44-row-policy-sql` 保留为来源，范围单与 Plan 的目标分支改为 main 单任务短分支 + PR，功能合同内容不变。
 
 2026-12-16 补齐交互六问 Q1–Q6 并按 Codex 独立终审修订至 Spec／Plan v0.5：闭合受控旧版清单（`v0.42.x`/`v0.43.x`）、降级维护写窗与逐笔预推预期摘要链（严禁事后采当前态，覆盖末笔转换后篡改窗，SC-17）；补齐检查点起始水位与原子结束水位 `(target_end_seq, target_end_hash)`、链式哈希与完整 `canonical_replay_payload`、四类完整性阻断及切回前冻结写窗零增量同步（SC-18）；明确 Explain 脱敏白名单骨架 `{field, op, valueCount, redacted: true}` 与旧客户端兼容验收（SC-15）；定值输入硬上限并补齐编译输出超 4 MiB fail-closed 兜底、对齐 `UAT-MIP pr` 绝对上限与中位数口径（SC-12）。
+
+2026-12-17 终候选 `33bf71ab` 隔离 lean 复验（[跑次](../../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-17-33bf71ab/report.md) · [首轮底账](../../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)）判定 **PASS WITH FINDINGS** 并收口 S5（功能合同；≠ 可上线；≠ 发布取证）：首轮 BLOCKED 的 SQL-12 R0 规模基线＋`UAT-MIP pr` MCP lane、SQL-17 三步降级与旧解析器直读、SQL-07 Hive 冻结明细及 E16／E22 浏览器故障注入均已闭合；保留 Finding 见[收口记录](../../reviews/2026-12-17-req0273-s5-closure-record.md)。

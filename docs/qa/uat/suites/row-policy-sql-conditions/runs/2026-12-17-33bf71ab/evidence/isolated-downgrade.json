@@ -1,0 +1,106 @@
+{
+  "startedAt": "2026-12-16T17:00:01.715Z",
+  "authStatus": {
+    "mode": "bootstrap",
+    "me": null,
+    "authEnabled": true,
+    "methods": [
+      "local"
+    ]
+  },
+  "seedLogin": 400,
+  "bootstrap": 200,
+  "login": 200,
+  "seed": {
+    "previewOk": true,
+    "previewStatus": 200,
+    "previewError": null,
+    "dry": 200,
+    "dryError": null,
+    "commit": 200,
+    "commitOk": true,
+    "commitError": null
+  },
+  "scanBefore": {
+    "v2Count": 1,
+    "convertibleCount": 1,
+    "blockingCount": 0,
+    "entries": [
+      {
+        "roleId": "sql17_convertible_only",
+        "selectorIndex": 0,
+        "connection": "demo-mysql",
+        "schema": "dataforai",
+        "names": [
+          "superstore_orders"
+        ],
+        "convertible": true
+      }
+    ],
+    "canAttemptDowngrade": true,
+    "readyForLegacyVersion": false,
+    "supportedLegacyVersions": [
+      "v0.42.x",
+      "v0.43.x"
+    ]
+  },
+  "enter": {
+    "status": 200,
+    "ok": true,
+    "error": null,
+    "session": {
+      "active": true,
+      "preDigest": "6719d8dbbb63ef0a741bb26e5354ba6343667ea49917321f34f9a487a9bc669a",
+      "expectedPostDigest": "f484d6b9459df48c7af7dca68da48d287b9ebdae18355faed9344fa7dda3d732",
+      "plannedSteps": 1
+    }
+  },
+  "convert": {
+    "ok": true,
+    "steps": [
+      {
+        "status": 200,
+        "ok": true,
+        "data": {
+          "ok": true,
+          "stepIndex": 1,
+          "actualDigest": "f484d6b9459df48c7af7dca68da48d287b9ebdae18355faed9344fa7dda3d732",
+          "done": true
+        },
+        "error": null
+      }
+    ]
+  },
+  "complete": {
+    "status": 200,
+    "ok": true,
+    "data": {
+      "ok": true,
+      "postDigest": "f484d6b9459df48c7af7dca68da48d287b9ebdae18355faed9344fa7dda3d732"
+    },
+    "error": null
+  },
+  "scanAfter": {
+    "v2Count": 0,
+    "convertibleCount": 0,
+    "blockingCount": 0,
+    "entries": [],
+    "canAttemptDowngrade": true,
+    "readyForLegacyVersion": true,
+    "supportedLegacyVersions": [
+      "v0.42.x",
+      "v0.43.x"
+    ]
+  },
+  "assertions": {
+    "seededV2": true,
+    "seededConvertible": true,
+    "zeroBlocking": true,
+    "convertCompleted": true,
+    "completeOk": true,
+    "postDigestMatchesPlan": true,
+    "scanAfterZeroV2": true,
+    "readyForLegacyVersion": true
+  },
+  "finishedAt": "2026-12-16T17:00:01.968Z"
+}

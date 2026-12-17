@@ -1,0 +1,62 @@
+{
+  "startedAt": "2026-12-16T16:59:09.261Z",
+  "origin": "http://127.0.0.1:55193",
+  "e22": {
+    "list": {
+      "faultInjected": true,
+      "faultResponseCount": 6,
+      "sawErrorState": true,
+      "errorText": "表清单读取失败：E22 injected table-list read failure 重试",
+      "screenshotError": "evidence/e22-list-error.png",
+      "retrySuccessCount": 1,
+      "recovered": true,
+      "renderedRowCount": 18,
+      "screenshotRecovered": "evidence/e22-list-recovered.png"
+    },
+    "detail": {
+      "target": "demo-mysql/dataforai/uat_rp_sql_fact",
+      "faultInjected": true,
+      "faultResponseCount": 4,
+      "sawErrorState": true,
+      "errorText": "单表详情读取失败：E22 injected single-table detail read failure 重试",
+      "screenshotError": "evidence/e22-detail-error.png",
+      "retrySuccessCount": 1,
+      "recovered": true,
+      "identityText": "demo-mysql/dataforai/uat_rp_sql_fact 复制",
+      "screenshotRecovered": "evidence/e22-detail-recovered.png"
+    },
+    "pass": true
+  },
+  "e16": {
+    "saveReceipt": {
+      "httpStatus": 200,
+      "operationId": "c69c1fda-c4ce-4f73-a71d-cbcd2f17f2a5",
+      "policyRev": 1
+    },
+    "injectedRuntimeAckFalse": true,
+    "sawActivatingState": true,
+    "activatingText": "配置已保存，正在确认 MCP 已应用新权限。 请求编号（operationId）：c69c1fda-c4ce-4f73-a71d-cbcd2f17f2a5 权限字段不会自动合并；请手动比较后重新预览并确认保存。不提供强制覆盖。 读取最新值 重新预览 核对中… 放弃本地修改 关闭提示",
+    "screenshotActivating": "evidence/e16-activating-state.png",
+    "sawPendingRecoveryState": true,
+    "pendingText": "配置已保存，MCP 权限生效仍待确认。请核对操作状态。 请求编号（operationId）：c69c1fda-c4ce-4f73-a71d-cbcd2f17f2a5 权限字段不会自动合并；请手动比较后重新预览并确认保存。不提供强制覆盖。 读取最新值 重新预览 再次核对保存结果 放弃本地修改 关闭提示",
+    "recheckButtonLabel": "再次核对保存结果",
+    "recheckButtonEnabled": true,
+    "screenshotPending": "evidence/e16-pending-state.png",
+    "autoPollStatusCalls": 14,
+    "autoPollOutcomes": [
+      "committed"
+    ],
+    "realStatusSawCommitted": true,
+    "recheckStatusCalls": 1,
+    "recheckTriggeredRealStatus": true,
+    "panelClearedAfterRecheck": true,
+    "dirtyBarClearedAfterRecheck": true,
+    "descriptionPersisted": true,
+    "screenshotCleared": "evidence/e16-recovered-state.png",
+    "pass": true
+  },
+  "consoleErrors": [],
+  "loginStatus": 200,
+  "pass": true,
+  "finishedAt": "2026-12-16T16:59:44.364Z"
+}
