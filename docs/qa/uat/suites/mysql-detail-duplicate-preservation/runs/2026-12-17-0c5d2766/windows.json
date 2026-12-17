@@ -1,0 +1,58 @@
+{
+  "candidate": "0c5d2766",
+  "image": "sha256:47c9b43eaac6e68241e2965ff94c75803f7938a35b467e174dd5b75ae0b20192",
+  "cases": [
+    {
+      "md": "MD-05",
+      "sc": "SC-05",
+      "name": "response_before_send-generation",
+      "identity": "interactive",
+      "verdict": "FAIL",
+      "started": "2026-12-17T05:59:31.494Z",
+      "reason": "old result was delivered after a publish generation change"
+    },
+    {
+      "md": "MD-05",
+      "sc": "SC-05",
+      "name": "recovery-after-window",
+      "identity": "interactive",
+      "verdict": "FAIL",
+      "started": "2026-12-17T05:59:40.893Z",
+      "reason": "recovery failed: The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed. The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n本次问询涉及的口径"
+    },
+    {
+      "md": "MD-08",
+      "sc": "SC-08",
+      "name": "audit-one-terminal",
+      "identity": "interactive",
+      "verdict": "FAIL",
+      "started": "2026-12-17T05:59:44.795Z",
+      "reason": "query 0 failed"
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "pass": 0,
+    "fail": 3
+  },
+  "requests": [
+    {
+      "md": "MD-05",
+      "case": "window",
+      "releaseId": "rel_20261217_055938_899_3316addf",
+      "http": null,
+      "ms": 66.29,
+      "isError": false,
+      "reason": null,
+      "rows": 0
+    },
+    {
+      "md": "MD-05",
+      "case": "recovery",
+      "http": 200,
+      "ms": 30.41,
+      "isError": true,
+      "rows": 0
+    }
+  ]
+}

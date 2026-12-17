@@ -65,12 +65,13 @@ describe("REQ-0219 Wf control surface", () => {
     const app = {
       get: (path: string) => routes.push(`GET ${path}`),
       put: (path: string) => routes.push(`PUT ${path}`),
-      delete: (path: string) => routes.push(`DELETE ${path}`)
+      delete: (path: string) => routes.push(`DELETE ${path}`),
+      post: (path: string) => routes.push(`POST ${path}`)
     } as never;
     expect(registerAuditTestFaultRoutes(app, { NODE_ENV: "test" } as NodeJS.ProcessEnv)).toBe(false);
     expect(routes).toEqual([]);
     expect(registerAuditTestFaultRoutes(app, { LUCY_AUDIT_TEST_FAULTS: "1" } as NodeJS.ProcessEnv)).toBe(true);
-    expect(routes).toHaveLength(3);
+    expect(routes).toHaveLength(4);
   });
 });
 

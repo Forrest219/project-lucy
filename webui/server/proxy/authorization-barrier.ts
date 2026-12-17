@@ -1,3 +1,4 @@
+import { noteResponseDenial } from "../security/response-commit.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { ClientRequest, ServerResponse } from "node:http";
@@ -343,6 +344,7 @@ class GuardedRequest implements BarrierHandle {
       return;
     }
     const body = deniedBody();
+    noteResponseDenial(res, AUTHORIZATION_REVOKED_DETAIL, Buffer.byteLength(body));
     this.send.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
     this.send.end(body);
   }
@@ -355,6 +357,7 @@ class GuardedRequest implements BarrierHandle {
       return;
     }
     const body = policyScopeUnverifiedBody(null);
+    noteResponseDenial(res, "policy_scope_unverified", Buffer.byteLength(body));
     this.send.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
     this.send.end(body);
   }

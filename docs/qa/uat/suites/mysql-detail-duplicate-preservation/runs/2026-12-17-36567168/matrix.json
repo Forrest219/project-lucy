@@ -1,0 +1,95 @@
+{
+  "candidate": "36567168",
+  "image": "sha256:3fe515e5aa797a3b3f832d2a963708889a8b7350a1da79c61157e305a72e7ab0",
+  "results": [
+    {
+      "host": "uat-mysql57",
+      "label": "5.7-driver",
+      "release": "rel_20261217_072618_730_507191dc",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 92.16
+    },
+    {
+      "host": "uat-mysql57",
+      "label": "5.7-explicit",
+      "release": "rel_20261217_072628_444_ff1859f4",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 93.46
+    },
+    {
+      "host": "uat-mysql80",
+      "label": "8.0-driver",
+      "release": "rel_20261217_072638_295_480a2432",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 95.07
+    },
+    {
+      "host": "uat-mysql80",
+      "label": "8.0-explicit",
+      "release": "rel_20261217_072648_182_94ac00e4",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 88.39
+    },
+    {
+      "host": "demo-db",
+      "label": "8.4-driver",
+      "release": "rel_20261217_072658_127_3fef7af1",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 77.41
+    },
+    {
+      "host": "demo-db",
+      "label": "8.4-explicit",
+      "release": "rel_20261217_072707_924_faf529aa",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 92.94
+    }
+  ],
+  "counts": {
+    "total": 6,
+    "pass": 6,
+    "fail": 0
+  }
+}

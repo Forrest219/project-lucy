@@ -1,0 +1,13 @@
+name: f1_quota
+table: tblu.f1_quota
+grain:
+  - id
+columns:
+  - name: id
+    type: number
+  - name: tenant
+    type: string
+  - name: seq
+    type: number
+  - name: amount
+    type: number
