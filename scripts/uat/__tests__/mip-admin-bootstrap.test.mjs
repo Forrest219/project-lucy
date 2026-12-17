@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -166,16 +167,43 @@ describe("isolated stack startup prerequisites", () => {
     assert.equal(readFileSync(paths.bootstrapTokenFile, "utf8"), token);
   });
 
-  it("waits for the execution process rather than accepting a version-only HTTP 200", async () => {
+  for (const stage of ["fetch", "json"]) {
+    it(`keeps a standalone CLI alive and aborts a stalled ${stage} at the overall deadline`, () => {
+      const moduleUrl = new URL("../lib/mcp-inquiry-performance-docker.mjs", import.meta.url);
+      // The test runner itself would mask a missing event-loop handle.
+      const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
+        import assert from "node:assert/strict";
+        import { waitHealthy, DEFAULT_STACK } from ${JSON.stringify(moduleUrl.href)};
+        let signal;
+        globalThis.fetch = async (_, init) => {
+          signal = init.signal;
+          const stall = () => new Promise(() => {});
+          return "${stage}" === "fetch" ? stall() : { ok: true, json: stall };
+        };
+        await assert.rejects(waitHealthy(DEFAULT_STACK, { timeoutMs: 100 }), /健康检查超时.*probe timeout/);
+        assert.equal(signal.aborted, true);
+      `], { encoding: "utf8", timeout: 4000 });
+      assert.ifError(child.error);
+      assert.equal(child.status, 0, child.stderr);
+    });
+  }
+
+  it("retries startup errors and requires HTTP success and explicit runtime readiness", async () => {
     const { waitHealthy, DEFAULT_STACK } = await import("../lib/mcp-inquiry-performance-docker.mjs");
     const original = globalThis.fetch;
-    let calls = 0;
-    globalThis.fetch = async () => ({ ok: true, json: async () => (++calls < 3
-      ? { ok: true, data: { gitSha: "candidate", ktxRuntime: { ready: false } } }
-      : { ok: true, data: { gitSha: "candidate", ktxRuntime: { ready: true } } }) });
+    const ready = { ok: true, data: { ktxRuntime: { ready: true } } };
+    const responses = [
+      () => { throw new Error("connection refused"); },
+      () => jsonResponse(503, ready),
+      () => ({ ok: true, json: async () => { throw new SyntaxError(); } }),
+      () => jsonResponse(200, { ok: true, data: { gitSha: "candidate" } }),
+      () => jsonResponse(200, { ok: true, data: { ktxRuntime: { ready: false } } }),
+      () => jsonResponse(200, ready),
+    ];
+    globalThis.fetch = async () => responses.shift()();
     try {
       await waitHealthy(DEFAULT_STACK, { timeoutMs: 1000, pollIntervalMs: 1 });
-      assert.equal(calls, 3);
+      assert.equal(responses.length, 0);
     } finally {
       globalThis.fetch = original;
     }

@@ -1,0 +1,727 @@
+{
+  "at": "2026-12-16T13:31:26.430Z",
+  "note": "Isolated HOME and CODEX_HOME copy of host config; token file and config content never recorded",
+  "custom": {
+    "install": {
+      "status": 0,
+      "profile": {
+        "serverName": "customer-gateway",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/skills/customer-gateway-owned",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-custom/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "628b554d-03cc-4741-9ab5-65ca23cd0712"
+      },
+      "codexNamesAfter": [
+        "computer-use",
+        "customer-gateway",
+        "dataops",
+        "lucy",
+        "node_repl",
+        "tableau",
+        "user-lucy-mj-test"
+      ]
+    },
+    "upgrade": {
+      "status": 0,
+      "profile": {
+        "serverName": "customer-gateway",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/skills/customer-gateway-owned",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-custom/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "49eb9aa9-1bdc-49af-a639-a6d12511c630"
+      },
+      "manifestDigestAfter": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28",
+      "codexNamesAfter": [
+        "computer-use",
+        "customer-gateway",
+        "dataops",
+        "lucy",
+        "node_repl",
+        "tableau",
+        "user-lucy-mj-test"
+      ]
+    },
+    "doctor": {
+      "status": 0,
+      "output": "{\"diagnostic\":\"reachable\",\"phase\":\"discovery\",\"category\":\"none\",\"code\":\"DIAG_REACHABLE\",\"message\":\"独立诊断已完成：初始化握手与工具列举均成功。\",\"next\":\"这只是独立诊断会话，不代表宿主已接通；请回到目标客户端完成一次真实授权问数后再判断接入是否完成。\",\"nextAction\":\"verify-in-host\",\"hostVerified\":false,\"toolCount\":18,\"hostState\":\"reload_pending\"}\n"
+    },
+    "uninstall": {
+      "skillRemoved": true,
+      "connectionRetainedAfterSkillUninstall": true,
+      "connectionRemoved": true,
+      "profile": null,
+      "codexNamesAfter": [
+        "computer-use",
+        "dataops",
+        "lucy",
+        "node_repl",
+        "tableau",
+        "user-lucy-mj-test"
+      ]
+    }
+  },
+  "original": {
+    "install1": {
+      "status": 0,
+      "profile": {
+        "serverName": "lucy-personal",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/home/.agents/skills/lucy-connect",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-orig/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "d5dedca4-d984-415c-a261-4353f3b0f895"
+      },
+      "names": [
+        "computer-use",
+        "dataops",
+        "lucy",
+        "lucy-personal",
+        "node_repl",
+        "tableau",
+        "user-lucy-mj-test"
+      ]
+    },
+    "upgrade": {
+      "status": 0,
+      "profile": {
+        "serverName": "lucy-personal",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/home/.agents/skills/lucy-connect",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-orig/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "30fc249f-6b96-4f7d-acc4-7bffd600997a"
+      },
+      "names": [
+        "computer-use",
+        "dataops",
+        "lucy",
+        "lucy-personal",
+        "node_repl",
+        "tableau",
+        "user-lucy-mj-test"
+      ],
+      "registrationBlockKept": true
+    }
+  },
+  "negative": {
+    "codexBefore": {
+      "names": [
+        "computer-use",
+        "dataops",
+        "lucy",
+        "lucy-personal",
+        "node_repl",
+        "tableau",
+        "user-lucy-mj-test"
+      ]
+    },
+    "badDigest": {
+      "status": 1,
+      "code": "PACKAGE_TRUST_DIGEST_MISMATCH",
+      "skillDirExists": false,
+      "configUnchanged": true,
+      "stateExists": false
+    },
+    "badPackageKind": {
+      "status": 1,
+      "code": "PACKAGE_METADATA_INVALID",
+      "skillDirExists": false,
+      "configUnchanged": true,
+      "stateExists": false
+    },
+    "foreignDir": {
+      "status": 1,
+      "code": "SKILL_CONFLICT",
+      "sentinelDigest": "aff268d76c1d0ec4b9fb6328973e5a824fd1682d54b207e50da850c1a8f22f93",
+      "filesUnchanged": true,
+      "configUnchanged": true,
+      "namesUnchanged": true,
+      "stateDirNote": "runtime cache materialized before skill copy conflict; no profile persisted"
+    }
+  },
+  "assertions": [
+    {
+      "id": "pkg.v1.build",
+      "pass": true,
+      "detail": {
+        "status": 0
+      }
+    },
+    {
+      "id": "pkg.v1.releasePackageKind",
+      "pass": true,
+      "detail": {
+        "packageKind": "mcp-client-connect-skill",
+        "version": "0.2.6"
+      }
+    },
+    {
+      "id": "pkg.v1.externalDigestEqualsReleaseJsonDigest",
+      "pass": true,
+      "detail": {
+        "digest1": "2461d9afdd509073d5d039c902abb2de28212083abfc7066dfbe6cc8a0a731c1"
+      }
+    },
+    {
+      "id": "pkg.v2.distinctDigest",
+      "pass": true,
+      "detail": {
+        "digest1": "2461d9afdd509073d5d039c902abb2de28212083abfc7066dfbe6cc8a0a731c1",
+        "digest2": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28"
+      }
+    },
+    {
+      "id": "custom.install.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "custom.install.profileServerName",
+      "pass": true,
+      "detail": {
+        "serverName": "customer-gateway",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/skills/customer-gateway-owned",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-custom/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "628b554d-03cc-4741-9ab5-65ca23cd0712"
+      }
+    },
+    {
+      "id": "custom.install.registered",
+      "pass": true,
+      "detail": {
+        "names": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.install.unrelatedPreserved",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.install.neutralDir",
+      "pass": true,
+      "detail": {
+        "skillDir": "skills/customer-gateway-owned"
+      }
+    },
+    {
+      "id": "custom.install.neutralReleasePackageKind",
+      "pass": true,
+      "detail": {
+        "packageKind": "mcp-client-connect-skill"
+      }
+    },
+    {
+      "id": "custom.install.noTokenInOutput",
+      "pass": true,
+      "detail": {
+        "leaked": false
+      }
+    },
+    {
+      "id": "custom.upgrade.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "custom.upgrade.skillManifestUpdated",
+      "pass": true,
+      "detail": {
+        "expected": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28",
+        "got": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28"
+      }
+    },
+    {
+      "id": "custom.upgrade.serverNameKept",
+      "pass": true,
+      "detail": {
+        "serverName": "customer-gateway",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/skills/customer-gateway-owned",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-custom/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "49eb9aa9-1bdc-49af-a639-a6d12511c630"
+      }
+    },
+    {
+      "id": "custom.upgrade.noDuplicateRegistration",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.upgrade.unrelatedPreserved",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.doctor.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0
+      }
+    },
+    {
+      "id": "custom.doctor.reachable",
+      "pass": true,
+      "detail": {
+        "out": "{\"diagnostic\":\"reachable\",\"phase\":\"discovery\",\"category\":\"none\",\"code\":\"DIAG_REACHABLE\",\"message\":\"独立诊断已完成：初始化握手与工具列举均成功。\",\"next\":\"这只是独立诊断会话，不代表宿主已接通；请回到目标客户端完成一次真实授权问数后再判断接入是否完成。\",\"nextAction\":\"verify-in-host\",\"hostVerified\":false,\"toolCount\":18,\"hostState\":\"reload_pending\"}\n"
+      }
+    },
+    {
+      "id": "custom.doctor.hostNotFakeVerified",
+      "pass": true,
+      "detail": {
+        "hostVerified": false
+      }
+    },
+    {
+      "id": "custom.doctor.noToken",
+      "pass": true,
+      "detail": {
+        "leaked": false
+      }
+    },
+    {
+      "id": "custom.uninstallSkill.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "custom.uninstallSkill.skillDirRemoved",
+      "pass": true,
+      "detail": {
+        "exists": false
+      }
+    },
+    {
+      "id": "custom.uninstallSkill.connectionRetained",
+      "pass": true,
+      "detail": {
+        "names": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.uninstallSkill.unrelatedPreserved",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "customer-gateway",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.uninstallConnection.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "custom.uninstallConnection.connectionRemoved",
+      "pass": true,
+      "detail": {
+        "names": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "custom.uninstallConnection.profileRemoved",
+      "pass": true,
+      "detail": {
+        "profile": null
+      }
+    },
+    {
+      "id": "custom.uninstallConnection.unrelatedPreserved",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "original.install.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "original.install.defaultServerName",
+      "pass": true,
+      "detail": {
+        "serverName": "lucy-personal",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/home/.agents/skills/lucy-connect",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-orig/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "d5dedca4-d984-415c-a261-4353f3b0f895"
+      }
+    },
+    {
+      "id": "original.install.defaultSkillDir",
+      "pass": true,
+      "detail": {
+        "skillDir": ".agents/skills/lucy-connect"
+      }
+    },
+    {
+      "id": "original.install.registered",
+      "pass": true,
+      "detail": {
+        "names": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "lucy-personal",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "original.install.unrelatedPreserved",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "lucy-personal",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "original.upgrade.exit0",
+      "pass": true,
+      "detail": {
+        "status": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "original.upgrade.keepsDefaultName",
+      "pass": true,
+      "detail": {
+        "serverName": "lucy-personal",
+        "state": "reload_pending",
+        "client": "codex",
+        "skillDir": "/private/tmp/req0260-d07-lfUSK7/home/.agents/skills/lucy-connect",
+        "runtimeDir": "/private/tmp/req0260-d07-lfUSK7/state-orig/runtime/0.2.6-a7a33623f063932ad5b51791b841c256e83fe268f9f626c26effbef7d3e3e5ce",
+        "schemaVersion": 1,
+        "revision": "30fc249f-6b96-4f7d-acc4-7bffd600997a"
+      }
+    },
+    {
+      "id": "original.upgrade.noNewNames",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "lucy-personal",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "lucy-personal",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "original.upgrade.registrationKept",
+      "pass": true,
+      "detail": {
+        "before": "c9866e69baf183745f2aafeb0bc4b58e8e5b3e438ed7f8bb2d16ac959e13e2ab",
+        "after": "c9866e69baf183745f2aafeb0bc4b58e8e5b3e438ed7f8bb2d16ac959e13e2ab"
+      }
+    },
+    {
+      "id": "original.upgrade.unrelatedPreserved",
+      "pass": true,
+      "detail": {
+        "before": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ],
+        "after": [
+          "computer-use",
+          "dataops",
+          "lucy",
+          "lucy-personal",
+          "node_repl",
+          "tableau",
+          "user-lucy-mj-test"
+        ]
+      }
+    },
+    {
+      "id": "original.upgrade.skillManifest",
+      "pass": true,
+      "detail": {
+        "expected": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28",
+        "got": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28"
+      }
+    },
+    {
+      "id": "negative.badDigest.rejected",
+      "pass": true,
+      "detail": {
+        "status": 1,
+        "out": "{\"error\":\"PACKAGE_TRUST_DIGEST_MISMATCH\",\"message\":\"接入包完整性或来源校验未通过；请重新取得可信版本并核对外部清单摘要。\"}\n"
+      }
+    },
+    {
+      "id": "negative.badDigest.noSkillDir",
+      "pass": true,
+      "detail": {
+        "exists": false
+      }
+    },
+    {
+      "id": "negative.badDigest.configUnchanged",
+      "pass": true,
+      "detail": {
+        "cfgSame": true
+      }
+    },
+    {
+      "id": "negative.badDigest.noProfileOrState",
+      "pass": true,
+      "detail": {
+        "profiles": [],
+        "stateExists": false
+      }
+    },
+    {
+      "id": "negative.badPackageKind.rejected",
+      "pass": true,
+      "detail": {
+        "status": 1,
+        "out": "{\"error\":\"PACKAGE_METADATA_INVALID\",\"message\":\"接入包完整性或来源校验未通过；请重新取得可信版本并核对外部清单摘要。\"}\n"
+      }
+    },
+    {
+      "id": "negative.badPackageKind.noSkillDir",
+      "pass": true,
+      "detail": {
+        "exists": false
+      }
+    },
+    {
+      "id": "negative.badPackageKind.configUnchanged",
+      "pass": true,
+      "detail": {
+        "cfgSame": true
+      }
+    },
+    {
+      "id": "negative.badPackageKind.noProfileOrState",
+      "pass": true,
+      "detail": {
+        "profiles": [],
+        "stateExists": false
+      }
+    },
+    {
+      "id": "negative.foreignDir.rejected",
+      "pass": true,
+      "detail": {
+        "status": 1,
+        "out": "{\"error\":\"SKILL_CONFLICT\",\"message\":\"目标目录不属于本接入包，已保留原文件。\"}\n"
+      }
+    },
+    {
+      "id": "negative.foreignDir.sentinelAndFilesIntact",
+      "pass": true,
+      "detail": {
+        "files": {
+          "sentinel.txt": "aff268d76c1d0ec4b9fb6328973e5a824fd1682d54b207e50da850c1a8f22f93"
+        }
+      }
+    },
+    {
+      "id": "negative.foreignDir.configAndRegistryUnchanged",
+      "pass": true,
+      "detail": {
+        "cfgSame": true,
+        "namesSame": true
+      }
+    },
+    {
+      "id": "negative.foreignDir.noProfileOrRegistration",
+      "pass": true,
+      "detail": {
+        "profile": null,
+        "registered": false
+      }
+    }
+  ],
+  "package": {
+    "dir": "pkg-v1",
+    "version": "0.2.6",
+    "packageKind": "mcp-client-connect-skill",
+    "manifestSha256": "2461d9afdd509073d5d039c902abb2de28212083abfc7066dfbe6cc8a0a731c1",
+    "fileCount": 11,
+    "v2": {
+      "manifestSha256": "3903a6129b9cdf2e23af8fb4397576e8803daafcb113a930118c8e9dcd8c6f28"
+    }
+  },
+  "summary": {
+    "passed": 51,
+    "failed": 0,
+    "total": 51
+  },
+  "tempRoot": "/private/tmp/req0260-d07-lfUSK7"
+}

@@ -1092,6 +1092,7 @@ export type HelpTocItem = {
 export type HelpHandbook = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: string;
   updatedAt: string;
   etag: string;
@@ -1154,6 +1155,7 @@ export type HelpSectionTarget = {
 export type HelpNavResponse = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: string;
   updatedAt: string;
   etag: string;
@@ -1985,6 +1987,8 @@ export type AuditProjectionStatus = {
 
 export type AuditResponse = {
   total: number;
+  /** 独立鉴权失败记录总数（当时间线合表包含 auth_failure 时由后端返回）。 */
+  authFailureCount?: number;
   entries: AuditLogEntry[];
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
   projection?: AuditProjectionStatus;

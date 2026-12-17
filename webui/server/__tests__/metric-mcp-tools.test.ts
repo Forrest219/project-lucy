@@ -82,9 +82,10 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     if (root) await rm(root, { recursive: true, force: true });
   });
 
-  it("SC-05 & SC-06: Feature Flag defaults to disabled and hides tools when off or 0 certified metrics exist", async () => {
+  it("SC-05 & SC-06: Feature Flag defaults to enabled (v0.43.0) and hides tools when explicitly off or 0 certified metrics exist", async () => {
     delete process.env.LUCY_METRICS_MCP_ENABLED;
-    expect(isMetricsMcpEnabled()).toBe(false);
+    expect(isMetricsMcpEnabled()).toBe(true);
+    expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "" })).toBe(true);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "0" })).toBe(false);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "false" })).toBe(false);
     expect(isMetricsMcpEnabled({ LUCY_METRICS_MCP_ENABLED: "1" })).toBe(true);
@@ -531,14 +532,20 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     expect(canonicalMetricToolName(METRIC_READ_ALIAS)).toBe(METRIC_READ_TOOL);
     expect(classifyTool(METRIC_SEARCH_TOOL)).toBe("Meta");
     expect(classifyTool(METRIC_READ_TOOL)).toBe("Meta");
+    expect(classifyTool(METRIC_SEARCH_ALIAS)).toBe(classifyTool(METRIC_SEARCH_TOOL));
+    expect(classifyTool(METRIC_READ_ALIAS)).toBe(classifyTool(METRIC_READ_TOOL));
 
     // Light metadata tier (NOT query tier)
     expect(classifyBudgetTier(METRIC_SEARCH_TOOL)).toBe("metadata");
     expect(classifyBudgetTier(METRIC_READ_TOOL)).toBe("metadata");
+    expect(classifyBudgetTier(METRIC_SEARCH_ALIAS)).toBe("metadata");
+    expect(classifyBudgetTier(METRIC_READ_ALIAS)).toBe("metadata");
 
     // Usage classification
     expect(accessGrade(METRIC_SEARCH_TOOL)).toBe("browse");
     expect(accessGrade(METRIC_READ_TOOL)).toBe("prepare");
+    expect(accessGrade(METRIC_SEARCH_ALIAS)).toBe(accessGrade(METRIC_SEARCH_TOOL));
+    expect(accessGrade(METRIC_READ_ALIAS)).toBe(accessGrade(METRIC_READ_TOOL));
 
     // [C4] main path protection in data-qa-instructions.md
     const instructionsPath = path.resolve(import.meta.dirname, "../../config/data-qa-instructions.md");

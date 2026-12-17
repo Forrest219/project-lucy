@@ -83,6 +83,35 @@ function stubNewTokenFetch(opts: FetchOptions = {}) {
           })
         );
       }
+      if (url === "/api/branding") {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              productName: "Lucy",
+              productTitle: "Lucy WebUI",
+              tagline: "可信 Agent 数据层",
+              brandSlug: "lucy",
+              productNameOverride: "",
+              productTitleOverride: "",
+              taglineOverride: "",
+              brandSlugOverride: "",
+              hasCustomLogo: false,
+              logoUrl: null,
+              logoContentType: null,
+              logoWidth: null,
+              logoHeight: null,
+              updatedAt: null,
+              defaults: {
+                productName: "Lucy",
+                productTitle: "Lucy WebUI",
+                tagline: "可信 Agent 数据层",
+                brandSlug: "lucy"
+              }
+            }
+          })
+        );
+      }
       if (url === "/api/admin/agents/zhangsan/tokens" && init?.method === "POST") {
         return new Response(
           JSON.stringify({
@@ -361,7 +390,7 @@ describe("NewToken", () => {
     fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
 
     expect(await screen.findByText("lucy_oneshot_token")).toBeInTheDocument();
-    expect(screen.getByText(/无法加载 Lucy MCP endpoint/)).toBeInTheDocument();
+    expect(screen.getByText(/无法加载 MCP Endpoint/)).toBeInTheDocument();
     expect(screen.queryByTestId("snippet-active")).not.toBeInTheDocument();
   });
 

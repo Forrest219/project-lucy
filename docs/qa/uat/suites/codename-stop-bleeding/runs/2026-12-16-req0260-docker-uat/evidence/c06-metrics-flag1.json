@@ -1,0 +1,623 @@
+{
+  "at": "2026-12-16T13:34:43.901Z",
+  "flag": "1",
+  "candidateSha": "d509b3d1297128a7ee1b8000f9165eb0337116a0",
+  "image": "project-lucy:req0260-uat-d509b3d1",
+  "mcpUrl": "http://127.0.0.1:57981/mcp",
+  "fixtures": {
+    "created": [],
+    "getMetricsStatus": 200,
+    "count": 4,
+    "certifiedIds": [
+      "req0260.dict_only",
+      "req0260.orders_total",
+      "req0260.returns_total"
+    ]
+  },
+  "sessions": {
+    "uat_full": {
+      "initialize": {
+        "httpStatus": 200,
+        "ms": 15.53,
+        "instructionsLength": 13397
+      },
+      "toolsList": {
+        "count": 20,
+        "names": [
+          "connection_list",
+          "dictionary_search",
+          "discover_data",
+          "entity_details",
+          "kx_catalog",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_certified_route",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_freshness",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_report_template",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "metric_get",
+          "metric_search",
+          "wiki_read",
+          "wiki_search"
+        ],
+        "metricNames": [
+          "metric_get",
+          "metric_search"
+        ]
+      },
+      "instructions": {
+        "refs": [
+          "lucy_catalog",
+          "lucy_certified_route",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_freshness",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_report_template",
+          "lucy_skill_read",
+          "lucy_skill_search"
+        ],
+        "dangling": []
+      },
+      "searchCanonical": {
+        "isError": false,
+        "ids": [
+          "req0260.dict_only",
+          "req0260.orders_total",
+          "req0260.returns_total"
+        ],
+        "ms": 9.67,
+        "bytes": 1134
+      },
+      "searchAlias": {
+        "isError": false,
+        "ids": [
+          "req0260.dict_only",
+          "req0260.orders_total",
+          "req0260.returns_total"
+        ],
+        "ms": 12.4,
+        "bytes": 1134
+      },
+      "getOrders": {
+        "isError": false,
+        "ms": 12.31,
+        "bytes": 403,
+        "payload": "{\"id\":\"req0260.orders_total\",\"name\":\"orders_total\",\"display_name\":\"REQ0260 订单销售总额\",\"domain\":\"req0260\",\"synonyms\":[\"REQ0260MCP词\",\"REQ0260订单词\"],\"description\":\"REQ0260MCP词 绑定 superstore_orders 的已认证指标（全权限与受限角色均授权）。\",\"binding\":{\"status\":\"bound\",\"connection\":\"demo-mysql\",\"source\":\"dataforai.superstore_orders\",\"measure_ref\":\"total_sales\"}}"
+      },
+      "getReturns": {
+        "isError": false,
+        "error": null,
+        "ms": 12.32,
+        "snippet": "{\n  \"id\": \"req0260.returns_total\",\n  \"name\": \"returns_total\",\n  \"display_name\": \"REQ0260 退货金额\",\n  \"domain\": \"req0260\",\n  \"synonyms\": [\n    \"REQ0260MCP词\",\n    \"REQ0260退货词\"\n  ],\n  \"description\": \"REQ0260MCP词 绑定 superstore_returns 的已认证指标（仅全权限角"
+      },
+      "getDict": {
+        "isError": false,
+        "ms": 14.11,
+        "bytes": 278,
+        "keys": [
+          "id",
+          "name",
+          "display_name",
+          "domain",
+          "synonyms",
+          "description",
+          "governance"
+        ]
+      }
+    },
+    "uat_limited": {
+      "initialize": {
+        "httpStatus": 200,
+        "ms": 13.08,
+        "instructionsLength": 13278
+      },
+      "toolsList": {
+        "count": 13,
+        "names": [
+          "connection_list",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "metric_get",
+          "metric_search",
+          "wiki_read",
+          "wiki_search"
+        ],
+        "metricNames": [
+          "metric_get",
+          "metric_search"
+        ]
+      },
+      "instructions": {
+        "refs": [
+          "lucy_catalog",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_skill_read",
+          "lucy_skill_search"
+        ],
+        "dangling": []
+      },
+      "searchCanonical": {
+        "isError": false,
+        "ids": [
+          "req0260.dict_only",
+          "req0260.orders_total"
+        ],
+        "ms": 11.69,
+        "bytes": 705
+      },
+      "searchAlias": {
+        "isError": false,
+        "ids": [
+          "req0260.dict_only",
+          "req0260.orders_total"
+        ],
+        "ms": 11.18,
+        "bytes": 705
+      },
+      "getOrders": {
+        "isError": false,
+        "ms": 9.57,
+        "bytes": 403,
+        "payload": "{\"id\":\"req0260.orders_total\",\"name\":\"orders_total\",\"display_name\":\"REQ0260 订单销售总额\",\"domain\":\"req0260\",\"synonyms\":[\"REQ0260MCP词\",\"REQ0260订单词\"],\"description\":\"REQ0260MCP词 绑定 superstore_orders 的已认证指标（全权限与受限角色均授权）。\",\"binding\":{\"status\":\"bound\",\"connection\":\"demo-mysql\",\"source\":\"dataforai.superstore_orders\",\"measure_ref\":\"total_sales\"}}"
+      },
+      "getReturns": {
+        "isError": true,
+        "error": "metric_not_found",
+        "ms": 16.86,
+        "snippet": "{\"error\":\"metric_not_found\",\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。（追踪编号：trace_70ba07e9-f40d-411e-9cd8-6606799c5135）\"}"
+      },
+      "getDict": {
+        "isError": false,
+        "ms": 11.28,
+        "bytes": 278,
+        "keys": [
+          "id",
+          "name",
+          "display_name",
+          "domain",
+          "synonyms",
+          "description",
+          "governance"
+        ]
+      }
+    }
+  },
+  "flag1": {
+    "certified": [
+      "req0260.dict_only",
+      "req0260.orders_total",
+      "req0260.returns_total"
+    ]
+  },
+  "assertions": [
+    {
+      "id": "c06.fixture.req0260.orders_total.exists",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "c06.fixture.req0260.returns_total.exists",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "c06.fixture.req0260.dict_only.exists",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "c06.fixture.req0260.draft_hidden.exists",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "c06.fixture.hasCertifiedMetrics",
+      "pass": true,
+      "detail": {
+        "certified": [
+          "req0260.dict_only",
+          "req0260.orders_total",
+          "req0260.returns_total"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_full.init.http200",
+      "pass": true,
+      "detail": {
+        "http": 200,
+        "ms": 15.53
+      }
+    },
+    {
+      "id": "c06.uat_full.tools.canonicalListed",
+      "pass": true,
+      "detail": {
+        "names": [
+          "connection_list",
+          "dictionary_search",
+          "discover_data",
+          "entity_details",
+          "kx_catalog",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_certified_route",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_freshness",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_report_template",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "metric_get",
+          "metric_search",
+          "wiki_read",
+          "wiki_search"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_full.tools.aliasesNotListed",
+      "pass": true,
+      "detail": {
+        "names": [
+          "connection_list",
+          "dictionary_search",
+          "discover_data",
+          "entity_details",
+          "kx_catalog",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_certified_route",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_freshness",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_report_template",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "metric_get",
+          "metric_search",
+          "wiki_read",
+          "wiki_search"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_full.instructions.noMetricAliases",
+      "pass": true,
+      "detail": {
+        "snippet": [
+          "metric, multi-period, or multi-scenario questions, build an answerability dependency m",
+          "metric analysis, pass real business measures."
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_full.instructions.refsSubsetVisible",
+      "pass": true,
+      "detail": {
+        "refs": [
+          "lucy_catalog",
+          "lucy_certified_route",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_freshness",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_report_template",
+          "lucy_skill_read",
+          "lucy_skill_search"
+        ],
+        "dangling": []
+      }
+    },
+    {
+      "id": "c06.uat_full.search.canonical.items",
+      "pass": true,
+      "detail": {
+        "ids": [
+          "req0260.dict_only",
+          "req0260.orders_total",
+          "req0260.returns_total"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_full.search.alias.parity",
+      "pass": true,
+      "detail": {
+        "canonicalIds": [
+          "req0260.dict_only",
+          "req0260.orders_total",
+          "req0260.returns_total"
+        ],
+        "aliasIds": [
+          "req0260.dict_only",
+          "req0260.orders_total",
+          "req0260.returns_total"
+        ],
+        "canonicalIsError": false,
+        "aliasIsError": false
+      }
+    },
+    {
+      "id": "c06.uat_full.search.lightMetadata",
+      "pass": true,
+      "detail": {
+        "bytes": 1134,
+        "hasSql": false,
+        "hasRows": false
+      }
+    },
+    {
+      "id": "c06.uat_full.get.orders.ok",
+      "pass": true,
+      "detail": {
+        "isError": false,
+        "keys": [
+          "id",
+          "name",
+          "display_name",
+          "domain",
+          "synonyms",
+          "description",
+          "binding"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_full.get.orders.aliasParity",
+      "pass": true,
+      "detail": {
+        "canonicalIsError": false,
+        "aliasIsError": false
+      }
+    },
+    {
+      "id": "c06.uat_full.get.orders.lightMetadata",
+      "pass": true,
+      "detail": {
+        "bytes": 403
+      }
+    },
+    {
+      "id": "c06.uat_full.get.returns.ok",
+      "pass": true,
+      "detail": {
+        "isError": false
+      }
+    },
+    {
+      "id": "c06.uat_full.get.returns.aliasParity",
+      "pass": true,
+      "detail": {
+        "canonicalIsError": false,
+        "aliasIsError": false
+      }
+    },
+    {
+      "id": "c06.uat_full.get.unbound.lightTextOnly",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "id",
+          "name",
+          "display_name",
+          "domain",
+          "synonyms",
+          "description",
+          "governance"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_limited.init.http200",
+      "pass": true,
+      "detail": {
+        "http": 200,
+        "ms": 13.08
+      }
+    },
+    {
+      "id": "c06.uat_limited.tools.canonicalListed",
+      "pass": true,
+      "detail": {
+        "names": [
+          "connection_list",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "metric_get",
+          "metric_search",
+          "wiki_read",
+          "wiki_search"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_limited.tools.aliasesNotListed",
+      "pass": true,
+      "detail": {
+        "names": [
+          "connection_list",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "metric_get",
+          "metric_search",
+          "wiki_read",
+          "wiki_search"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_limited.instructions.noMetricAliases",
+      "pass": true,
+      "detail": {
+        "snippet": [
+          "metric, multi-period, or multi-scenario questions, build an answerability dependency m",
+          "metric analysis, pass real business measures."
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_limited.instructions.refsSubsetVisible",
+      "pass": true,
+      "detail": {
+        "refs": [
+          "lucy_catalog",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_skill_read",
+          "lucy_skill_search"
+        ],
+        "dangling": []
+      }
+    },
+    {
+      "id": "c06.uat_limited.search.canonical.items",
+      "pass": true,
+      "detail": {
+        "ids": [
+          "req0260.dict_only",
+          "req0260.orders_total"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_limited.search.alias.parity",
+      "pass": true,
+      "detail": {
+        "canonicalIds": [
+          "req0260.dict_only",
+          "req0260.orders_total"
+        ],
+        "aliasIds": [
+          "req0260.dict_only",
+          "req0260.orders_total"
+        ],
+        "canonicalIsError": false,
+        "aliasIsError": false
+      }
+    },
+    {
+      "id": "c06.uat_limited.search.lightMetadata",
+      "pass": true,
+      "detail": {
+        "bytes": 705,
+        "hasSql": false,
+        "hasRows": false
+      }
+    },
+    {
+      "id": "c06.uat_limited.get.orders.ok",
+      "pass": true,
+      "detail": {
+        "isError": false,
+        "keys": [
+          "id",
+          "name",
+          "display_name",
+          "domain",
+          "synonyms",
+          "description",
+          "binding"
+        ]
+      }
+    },
+    {
+      "id": "c06.uat_limited.get.orders.aliasParity",
+      "pass": true,
+      "detail": {
+        "canonicalIsError": false,
+        "aliasIsError": false
+      }
+    },
+    {
+      "id": "c06.uat_limited.get.orders.lightMetadata",
+      "pass": true,
+      "detail": {
+        "bytes": 403
+      }
+    },
+    {
+      "id": "c06.uat_limited.get.returns.deniedNoSideChannel",
+      "pass": true,
+      "detail": {
+        "isError": true,
+        "error": "metric_not_found",
+        "snippet": "{\"error\":\"metric_not_found\",\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。（追踪编号：trace_70ba07e9"
+      }
+    },
+    {
+      "id": "c06.uat_limited.get.returns.aliasSameDenial",
+      "pass": true,
+      "detail": {
+        "canonicalIsError": true,
+        "aliasIsError": true,
+        "aliasError": "metric_not_found",
+        "canonicalSnippet": "{\"error\":\"metric_not_found\",\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。（追踪编号：trace_70ba07e9",
+        "aliasSnippet": "{\"error\":\"metric_not_found\",\"message\":\"当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。（追踪编号：trace_ae5f4b71"
+      }
+    },
+    {
+      "id": "c06.uat_limited.get.unbound.lightTextOnly",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "id",
+          "name",
+          "display_name",
+          "domain",
+          "synonyms",
+          "description",
+          "governance"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "passed": 33,
+    "failed": 0,
+    "total": 33
+  }
+}

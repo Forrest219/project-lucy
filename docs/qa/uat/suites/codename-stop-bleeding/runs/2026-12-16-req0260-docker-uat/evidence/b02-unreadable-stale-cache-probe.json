@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-16T13:36:39.797Z",
+  "candidateSha": "d509b3d1297128a7ee1b8000f9165eb0337116a0",
+  "probe": "unreadable branding.yaml after valid_override cache warm",
+  "statBeforeChmod": "mtime=1797428199 size=84 mode=644",
+  "statAfterChmod": "mtime=1797428199 size=84 mode=0",
+  "statUnchangedByChmod": false,
+  "mtimeSizeUnchangedByChmod": true,
+  "brandingApi": {
+    "warmProductTitle": "星河数据门户",
+    "unreadableProductTitle": "星河数据门户",
+    "unreadableStale": true
+  },
+  "helpApi": {
+    "unreadableNavTitle": "系统使用与运维手册",
+    "unreadableLlmsFirstLine": "# 系统使用与运维手册"
+  },
+  "cleanup": "absent"
+}

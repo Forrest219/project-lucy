@@ -17,6 +17,7 @@
 #   K8S_GATE_SKIP_BUILD=1    skip docker build (images must already exist and differ)
 #   K8S_GATE_SKIP_H4=1       skip H4 rollback inside upgrade gate
 #   K8S_GATE_KEEP_CLUSTER=1  do not delete kind cluster on exit
+#   K8S_GATE_PARALLEL=1     daily CI only: overlap the two isolated default fixtures
 #   K8S_GATE_FIXTURES        space-separated: "uid0 uid10001" (default both)
 set -Eeuo pipefail
 
@@ -41,6 +42,12 @@ SKIP_BUILD="${K8S_GATE_SKIP_BUILD:-0}"
 SKIP_H4="${K8S_GATE_SKIP_H4:-0}"
 KEEP_CLUSTER="${K8S_GATE_KEEP_CLUSTER:-0}"
 FIXTURES="${K8S_GATE_FIXTURES:-uid0 uid10001}"
+
+PARALLEL=0
+if [[ "${K8S_GATE_PARALLEL:-0}" == 1 && "$FIXTURES" == "uid0 uid10001" &&
+      "${LUCY_MCP_COMPAT:-0}" != 1 && "$SKIP_H4" == 0 ]]; then
+  PARALLEL=1
+fi
 
 N1_WORKTREE=""
 EVIDENCE_ROOT=""
@@ -205,8 +212,12 @@ log "creating kind cluster ${CLUSTER_NAME}"
 kind create cluster --name "${CLUSTER_NAME}" --wait 300s
 
 log "loading images into kind"
-kind load docker-image "${IMAGE_REPO}:${IMAGE_N1_TAG}" --name "${CLUSTER_NAME}"
-kind load docker-image "${IMAGE_REPO}:${IMAGE_N_TAG}" --name "${CLUSTER_NAME}"
+if [[ "$PARALLEL" == 1 ]]; then
+  kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" "$IMAGE_REPO:$IMAGE_N_TAG" --name "$CLUSTER_NAME"
+else
+  kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" --name "$CLUSTER_NAME"
+  kind load docker-image "$IMAGE_REPO:$IMAGE_N_TAG" --name "$CLUSTER_NAME"
+fi
 
 run_fixture() {
   local fixture="$1"
@@ -269,8 +280,32 @@ run_fixture() {
   log "fixture ${fixture} OK"
 }
 
-for fixture in ${FIXTURES}; do
-  run_fixture "${fixture}"
-done
+if [[ "$PARALLEL" == 1 ]]; then
+  # Do not call run_fixture in an if/|| context: Bash would mask errexit
+  # inside it. Each child owns only its temporary values file.
+  pids=()
+  for fixture in uid0 uid10001; do
+    (
+      trap 'if [[ -n "$UPGRADE_VALUES" ]]; then rm -f "$UPGRADE_VALUES"; fi' EXIT
+      run_fixture "$fixture"
+    ) &
+    pids+=("$!")
+  done
+  # Drain both children before diagnostics, worktree or cluster cleanup.
+  failed=0
+  for pid in "${pids[@]}"; do
+    wait "$pid" || failed=1
+  done
+  [[ "$failed" == 0 ]] || fail "one or more H3/H4 fixtures failed"
+  for fixture in uid0 uid10001; do
+    for stage in pre target rollback; do
+      [[ -s "$EVIDENCE_ROOT/$fixture/imageid-$stage.txt" ]] || fail "missing $fixture $stage evidence"
+    done
+  done
+else
+  for fixture in $FIXTURES; do
+    run_fixture "$fixture"
+  done
+fi
 
 log "kind H3/H4 gate OK (evidence: ${EVIDENCE_ROOT})"

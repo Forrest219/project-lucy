@@ -1,0 +1,150 @@
+{
+  "tmp": "/var/folders/tv/2lzs4s3n4g5cj6r0g0yx08cr0000gq/T/req0260-a01-MArwxg",
+  "failures": 0,
+  "results": [
+    {
+      "name": "clean-copy (expect pass)",
+      "ok": true,
+      "status": 0,
+      "codes": [],
+      "sample": []
+    },
+    {
+      "name": "new listed tool lucy_foo",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-02"
+      ],
+      "sample": [
+        "R-FREEZE-02: new lucy_* tool lucy_foo is forbidden"
+      ]
+    },
+    {
+      "name": "new call-only alias lucy_foo_alias",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-02"
+      ],
+      "sample": [
+        "R-FREEZE-02: new lucy_* call-only alias lucy_foo_alias is forbidden"
+      ]
+    },
+    {
+      "name": "new header X-Lucy-Foo",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-03"
+      ],
+      "sample": [
+        "R-FREEZE-03: new X-Lucy-* header x-lucy-foo is forbidden"
+      ]
+    },
+    {
+      "name": "new protocol top-level key lucy_foo_version (yaml)",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-03"
+      ],
+      "sample": [
+        "R-FREEZE-03: new lucy_* schema protocol key lucy_foo_version is forbidden"
+      ]
+    },
+    {
+      "name": "new uri scheme lucy-foo://",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-04"
+      ],
+      "sample": [
+        "R-FREEZE-04: new lucy-* URI scheme lucy-foo is forbidden"
+      ]
+    },
+    {
+      "name": "Project Lucy in non-controlled scripts/",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-01"
+      ],
+      "sample": [
+        "R-FREEZE-01: internal codename leaked in scripts/uat/zz-a01-leak.mjs"
+      ]
+    },
+    {
+      "name": "Project Lucy in docs/SYSTEM_HANDBOOK.md",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-01"
+      ],
+      "sample": [
+        "R-FREEZE-01: internal codename leaked in docs/SYSTEM_HANDBOOK.md"
+      ]
+    },
+    {
+      "name": "Project Lucy in controlled exclude script path (self exempt)",
+      "ok": true,
+      "status": 0,
+      "codes": [],
+      "sample": []
+    },
+    {
+      "name": "baseline growth (+lucy_new_tool)",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-BASE"
+      ],
+      "sample": [
+        "R-FREEZE-BASE: baseline must be monotonically shrinking; listedTools added lucy_new_tool"
+      ]
+    },
+    {
+      "name": "baseline rename swap (lucy_query -> lucy_query_renamed)",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-BASE",
+        "R-FREEZE-02"
+      ],
+      "sample": [
+        "R-FREEZE-BASE: baseline must be monotonically shrinking; listedTools added lucy_query_renamed",
+        "R-FREEZE-02: new lucy_* tool lucy_query is forbidden"
+      ]
+    },
+    {
+      "name": "stale baseline header (remove usage x-lucy-ipc-error)",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-STALE"
+      ],
+      "sample": [
+        "R-FREEZE-STALE: header x-lucy-ipc-error no longer exists"
+      ]
+    },
+    {
+      "name": "comment-only Project Lucy not flagged (expect pass)",
+      "ok": true,
+      "status": 0,
+      "codes": [],
+      "sample": []
+    },
+    {
+      "name": "bad base ref (explicit run)",
+      "ok": true,
+      "status": 1,
+      "codes": [
+        "R-FREEZE-BASE"
+      ],
+      "sample": [
+        "R-FREEZE-BASE: failed to read base baseline from definitely-missing-ref: base ref definitely-missing-ref is unreadable"
+      ]
+    }
+  ]
+}

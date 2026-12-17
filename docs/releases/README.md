@@ -4,6 +4,8 @@
 
 `git tag` 只表达**意图**（"我打算在这个点发布"），台账表达**事实**（"发布的就是这个提交，交付物是这些摘要，门禁跑了这些"）。两者必须都在，才能追溯。
 
+**分支现状**　日常开发走 `main`，0.42 维护走 `release/0.42`。`lucy-v0.42`、`lucy-v0.43` 已于 2026-12-16 [永久封存](../reviews/2026-12-15-req0275-cutover.md#legacy-branch-archive)。历史范围单中的旧分支名只用于追溯。
+
 ## 怎么用
 
 | 想问 | 去哪看 |
@@ -29,7 +31,7 @@
 
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
-- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；已登记与 0.42 的并行安排，旧线仅保留为来源，开发版本独立提 PR。
+- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；主干开发版本为 `0.43.0`，与 0.42 维护并行。
 - [v0.44.0-scope.md](v0.44.0-scope.md) — **后续计划列车范围与主干集成计划**（`v0.44.0`）。首批 REQ-0273 行级策略自定义 SQL 条件（Spec／Plan v0.2 S1 草案），委托人指定 2026-12-15；按主干规范从最新 `origin/main` 开短分支、PR 回 `main`。**≠ 开发授权；≠ 可上线**。
 - `v0.42.2.json` — **补丁台账**（G8 root 清理修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.2-scope.md` — **补丁范围单**。基线 `v0.42.1`；唯一工程增量 G8 root 容器清理，不改运行时代码。

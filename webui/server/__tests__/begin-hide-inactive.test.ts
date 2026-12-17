@@ -452,7 +452,7 @@ describe("SC-01 (D2) — inactive 且可登记时 tools/list 列出 begin，init
     await withProxyInactive(async (port) => {
       const instructions = await getInitializeInstructions(port);
       // 指导必须有基础 QA 内容（代理正常工作）。
-      expect(instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(instructions).toContain("MCP Gateway Data QA Runtime Instructions");
       // inactive 下不得出现 begin 推荐语（Spec §4 伪代码）。
       expect(
         instructions,
@@ -669,7 +669,8 @@ describe("P1-60 final-review regressions", () => {
     await withProxyInactive(async (port) => {
       const result = await callBegin(port, intent);
       expect(result.isError).toBe(true);
-      expect(result.text).toContain("lucy_begin_question requires intentSummary");
+      expect(result.text).toContain("请补充本次问询的 intentSummary");
+      expect(result.data).toMatchObject({ reason: "invalid_arguments", feedback: { category: "input" } });
       expect(testState.writeConversationTurnMock).not.toHaveBeenCalled();
       const query = await callQuery(port);
       expect(query.isError).toBe(false);
@@ -783,7 +784,8 @@ describe("REQ-0218 T02 — §2.1 矩阵交叉情形", () => {
       expect(await listTools(port)).not.toContain("lucy_begin_question");
       const result = await callBegin(port);
       expect(result.isError).toBe(true);
-      expect(result.text).toContain("Access denied: tool_forbidden_global");
+      expect(result.data).toMatchObject({ reason: "tool_forbidden_global", feedback: { category: "authorization" } });
+      expect(result.text).toContain("访问权限");
       const db = new Database(auditDbPath, { readonly: true });
       try {
         expect(db.prepare("SELECT COUNT(*) AS n FROM conversation_turns").get()).toEqual({ n: 0 });

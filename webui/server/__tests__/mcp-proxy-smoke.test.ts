@@ -1259,11 +1259,23 @@ describe("MCP proxy smoke", () => {
       const text = await res.text();
       const parsed = JSON.parse(text) as {
         id: string;
-        result: { isError?: boolean; content: Array<{ text: string }> };
+        result: {
+          isError?: boolean;
+          content: Array<{ text: string }>;
+          data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+        };
       };
       expect(parsed.id).toBe("sse-legacy-sl-query");
       expect(parsed.result.isError).toBe(true);
-      expect(parsed.result.content[0]?.text ?? "").toContain("tool_absolute_deny:sl_query");
+      expect(parsed.result.data?.reason).toBe("tool_absolute_deny");
+      expect(parsed.result.data?.feedback).toMatchObject({
+        version: 1,
+        category: "authorization",
+        userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+      });
+      const denyText = parsed.result.content[0]?.text ?? "";
+      expect(denyText).toMatch(/[一-龥]/);
+      expect(denyText).toContain("下一步");
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
@@ -1540,9 +1552,23 @@ describe("MCP proxy smoke", () => {
           })
         });
         expect(res.status).toBe(200);
-        const body = await res.json() as { result: { isError?: boolean; content?: Array<{ text?: string }> } };
+        const body = await res.json() as {
+          result: {
+            isError?: boolean;
+            content?: Array<{ text?: string }>;
+            data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+          };
+        };
         expect(body.result.isError).toBe(true);
-        expect(body.result.content?.[0]?.text ?? "").toContain(call.reason);
+        expect(body.result.data?.reason).toBe("invalid_arguments");
+        expect(body.result.data?.feedback).toMatchObject({
+          version: 1,
+          category: "input",
+          userMessage: "本次问询的请求条件不完整，或无法唯一确定目标。"
+        });
+        const invalidText = body.result.content?.[0]?.text ?? "";
+        expect(invalidText).toMatch(/[一-龥]/);
+        expect(invalidText).toContain("下一步");
       }
 
       expect(upstreamSeen).toHaveLength(0);
@@ -1625,9 +1651,32 @@ describe("MCP proxy smoke", () => {
         body: queryBody("lucy-query-concurrent-denied")
       });
       expect(deniedRes.status).toBe(200);
-      const deniedBody = await deniedRes.json() as { result: { isError?: boolean; content?: Array<{ text: string }> } };
+      const deniedBody = await deniedRes.json() as {
+        result: {
+          isError?: boolean;
+          content?: Array<{ text: string }>;
+          data?: {
+            reason?: string;
+            retryable?: boolean;
+            next_step?: { action?: string };
+            feedback?: { version?: number; category?: string; userMessage?: string };
+          };
+        };
+      };
       expect(deniedBody.result.isError).toBe(true);
-      expect(deniedBody.result.content?.[0]?.text).toContain("question_budget_concurrency_exceeded");
+      expect(deniedBody.result.data).toMatchObject({
+        reason: "question_budget_concurrency_exceeded",
+        retryable: true,
+        next_step: { action: "reduce_concurrency_and_retry" },
+        feedback: {
+          version: 1,
+          category: "capacity",
+          userMessage: "当前并发数或系统资源已达上限，本次问询未能完成。"
+        }
+      });
+      const deniedText = deniedBody.result.content?.[0]?.text ?? "";
+      expect(deniedText).toMatch(/[一-龥]/);
+      expect(deniedText).toContain("下一步");
       expect(upstreamSeen).toHaveLength(1);
 
       const deniedAudit = await waitForAuditRow("lucy-query-concurrent-denied");
@@ -1821,9 +1870,33 @@ describe("MCP proxy smoke", () => {
       const startedAt = performance.now();
       const denied = await call("cap-denied");
       const deniedMs = performance.now() - startedAt;
-      const deniedBody = await denied.json() as { result: { isError?: boolean; content?: Array<{ text: string }>; _meta?: { lucy?: { capacityScope?: string; retryAfterMs?: number } } } };
+      const deniedBody = await denied.json() as {
+        result: {
+          isError?: boolean;
+          content?: Array<{ text: string }>;
+          data?: {
+            reason?: string;
+            retryable?: boolean;
+            next_step?: { action?: string };
+            feedback?: { version?: number; category?: string; userMessage?: string };
+          };
+          _meta?: { lucy?: { capacityScope?: string; retryAfterMs?: number } };
+        };
+      };
       expect(deniedBody.result.isError).toBe(true);
-      expect(deniedBody.result.content?.[0]?.text).toContain("meta_concurrency_exceeded");
+      expect(deniedBody.result.data).toMatchObject({
+        reason: "meta_concurrency_exceeded",
+        retryable: true,
+        next_step: { action: "reduce_concurrency_and_retry" },
+        feedback: {
+          version: 1,
+          category: "capacity",
+          userMessage: "当前并发数或系统资源已达上限，本次问询未能完成。"
+        }
+      });
+      const deniedText = deniedBody.result.content?.[0]?.text ?? "";
+      expect(deniedText).toMatch(/[一-龥]/);
+      expect(deniedText).toContain("下一步");
       expect(deniedBody.result._meta?.lucy).toMatchObject({ capacityScope: "token", retryAfterMs: 1_000 });
       expect(deniedMs).toBeLessThan(1000);
       expect(upstreamSeen).toHaveLength(1); // refused before any upstream work
@@ -1944,7 +2017,7 @@ describe("MCP proxy smoke", () => {
       const initBody = await initRes.json() as { result: { serverInfo: { version: string }; instructions: string } };
       expect(initBody.result.serverInfo.version).toBe("local-fallback");
       // protocol_fallback：上游不可用时走基础指引，不拼动态 Visible Scope（见 decideInstructions）。
-      expect(initBody.result.instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(initBody.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
       expect(initBody.result.instructions).not.toContain("## Visible Scope");
 
       const listRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
@@ -2453,9 +2526,22 @@ describe("MCP proxy smoke", () => {
         })
       });
       expect(readDenied.status).toBe(200);
-      const readDeniedBody = await readDenied.json() as { result: { isError?: boolean; content: Array<{ text: string }> } };
+      const readDeniedBody = await readDenied.json() as {
+        result: {
+          isError?: boolean;
+          content: Array<{ text: string }>;
+          data?: { feedback?: { version?: number; category?: string; userMessage?: string } };
+        };
+      };
       expect(readDeniedBody.result.isError).toBe(true);
-      expect(readDeniedBody.result.content[0]?.text).toBe("context_not_available");
+      expect(readDeniedBody.result.data?.feedback).toMatchObject({
+        version: 1,
+        category: "authorization",
+        userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+      });
+      const readDeniedText = readDeniedBody.result.content[0]?.text ?? "";
+      expect(readDeniedText).toMatch(/[一-龥]/);
+      expect(readDeniedText).toContain("下一步");
 
       const search = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
@@ -2516,9 +2602,22 @@ describe("MCP proxy smoke", () => {
         })
       });
       expect(kxReadDenied.status).toBe(200);
-      const kxReadDeniedBody = await kxReadDenied.json() as { result: { isError?: boolean; content: Array<{ text: string }> } };
+      const kxReadDeniedBody = await kxReadDenied.json() as {
+        result: {
+          isError?: boolean;
+          content: Array<{ text: string }>;
+          data?: { feedback?: { version?: number; category?: string; userMessage?: string } };
+        };
+      };
       expect(kxReadDeniedBody.result.isError).toBe(true);
-      expect(kxReadDeniedBody.result.content[0]?.text).toBe("context_not_available");
+      expect(kxReadDeniedBody.result.data?.feedback).toMatchObject({
+        version: 1,
+        category: "authorization",
+        userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+      });
+      const kxReadDeniedText = kxReadDeniedBody.result.content[0]?.text ?? "";
+      expect(kxReadDeniedText).toMatch(/[一-龥]/);
+      expect(kxReadDeniedText).toContain("下一步");
 
       const pocSearch = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
@@ -2548,9 +2647,22 @@ describe("MCP proxy smoke", () => {
         })
       });
       expect(pocReadDenied.status).toBe(200);
-      const pocReadDeniedBody = await pocReadDenied.json() as { result: { isError?: boolean; content: Array<{ text: string }> } };
+      const pocReadDeniedBody = await pocReadDenied.json() as {
+        result: {
+          isError?: boolean;
+          content: Array<{ text: string }>;
+          data?: { feedback?: { version?: number; category?: string; userMessage?: string } };
+        };
+      };
       expect(pocReadDeniedBody.result.isError).toBe(true);
-      expect(pocReadDeniedBody.result.content[0]?.text).toBe("context_not_available");
+      expect(pocReadDeniedBody.result.data?.feedback).toMatchObject({
+        version: 1,
+        category: "authorization",
+        userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+      });
+      const pocReadDeniedText = pocReadDeniedBody.result.content[0]?.text ?? "";
+      expect(pocReadDeniedText).toMatch(/[一-龥]/);
+      expect(pocReadDeniedText).toContain("下一步");
 
       expect(upstreamSeen).toHaveLength(3);
       const deniedAudit = await waitForAuditRow("wiki-read-denied");
@@ -2878,9 +2990,20 @@ describe("MCP proxy smoke", () => {
       });
       expect(listRes.status).toBe(200);
       expect(listRes.headers.get("content-type")).toContain("application/json");
-      const listBody = await listRes.json() as { error?: { message?: string; data?: { reason?: string } } };
-      expect(listBody.error?.message).toBe("tools/list filtering failed");
-      expect(listBody.error?.data?.reason).toContain("tools_list_filter_failed");
+      const listBody = await listRes.json() as {
+        error?: {
+          message?: string;
+          data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string } };
+        };
+      };
+      expect(listBody.error?.message).toMatch(/[一-龥]/);
+      expect(listBody.error?.message).toContain("下一步");
+      expect(listBody.error?.data?.reason).toBe("tools_list_filter_failed");
+      expect(listBody.error?.data?.feedback).toMatchObject({
+        version: 1,
+        category: "governance",
+        userMessage: "本次问询涉及的口径或数据目录配置需要确认。"
+      });
 
       const audit = await waitForAuditRow("tools-list-fail-closed");
       expect(audit.outcome).toBe("ok");
@@ -2892,6 +3015,8 @@ describe("MCP proxy smoke", () => {
     }
   });
 
+  // The budget boundary alone requires 60 sequential HTTP round trips plus
+  // stop and resume. Bound each request separately from the whole scenario.
   it("enforces Spec 162 question binding, budget, filter pushdown, and applied version", async () => {
     process.env.LUCY_BUDGET_AUTO_ESCAPE = "0";
     const upstreamIds: string[] = [];
@@ -2951,6 +3076,7 @@ describe("MCP proxy smoke", () => {
     const post = async (id: string, name: string, args: Record<string, unknown>, headers: Record<string, string> = {}) => {
       const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
+        signal: AbortSignal.timeout(5_000),
         headers: {
           "content-type": "application/json",
           authorization: `Bearer ${TOKEN}`,
@@ -2996,6 +3122,9 @@ describe("MCP proxy smoke", () => {
         const ok = await post(`budget-${i}`, "lucy_query", queryArgs, { "mcp-session-id": "session-budget" });
         expect(ok.result?.isError).not.toBe(true);
       }
+      expect(upstreamIds.filter(id => /^budget-\d+$/.test(id))).toEqual(
+        Array.from({ length: QUESTION_BUDGET_MAX_CALLS }, (_, i) => "budget-" + i)
+      );
       const stopped = await post("budget-stop", "lucy_query", queryArgs, { "mcp-session-id": "session-budget" });
       const stoppedPayload = JSON.parse(stopped.result?.content?.[0]?.text ?? "{}") as { reason?: string; partial?: boolean; continuable?: boolean };
       expect(stoppedPayload.reason).toBe("question_budget_exhausted");
@@ -3051,5 +3180,5 @@ describe("MCP proxy smoke", () => {
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
     }
-  });
+  }, 20_000);
 });

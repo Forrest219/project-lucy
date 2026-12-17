@@ -21,6 +21,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
+import { stringifyInquiryResponse, isFailurePayload, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -84,7 +85,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
@@ -152,7 +153,8 @@ import {
   recoveryForDispatchFailure,
   recoveryForPlanningDenial,
   recoveryForUpstreamResponse,
-  withRecovery
+  withRecovery,
+  type DetailRecovery
 } from "./detail-recovery.js";
 import { resolveConnectionEngine, resolveKnownSchemas } from "../semantic-table-name.js";
 import {
@@ -217,6 +219,10 @@ import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
+import { sourceRefToAsset, normalizeAssetRef } from "./question-cost-assets.js";
+import { emptyNamespace, type CostAssetRef } from "./question-cost-contract.js";
+import type { CostObservedCapture } from "./question-cost-capture.js";
+import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
@@ -1137,7 +1143,13 @@ type TraceContextWithIngress = TraceRequestContext & { ingress?: IngressProjecti
  */
 type AuditCapture = {
   execArgs?: string;
+  executionArgsBytes?: number;
+  requestEnvelopeBytes?: number | null;
+  responsePreparedBytes?: number | null;
+  rpcMethod?: string | null;
   attempts: AuditAttemptRecord[];
+  assetRefs: CostAssetRef[];
+  observed: CostObservedCapture;
 };
 
 const auditCaptureByContext = new WeakMap<TraceRequestContext, AuditCapture>();
@@ -1152,10 +1164,41 @@ function setAuditExecArgs(value: unknown): void {
   if (!capture) return;
   if (value === undefined) return;
   try {
-    capture.execArgs = encodeAuditExecutionArgs(value).json;
+    const encoded = encodeAuditExecutionArgs(value);
+    capture.execArgs = encoded.json;
+    capture.executionArgsBytes = encoded.originalBytes;
+    capture.observed.executionArgsBytes = encoded.originalBytes;
   } catch {
     // Encoding is best-effort; the call must never fail because of audit capture.
   }
+}
+
+function noteCostAsset(ref: CostAssetRef | null): void {
+  const capture = auditCaptureOf();
+  if (!capture || !ref) return;
+  if (capture.assetRefs.length >= 32) {
+    capture.observed.knownDistinctCount = null;
+    capture.observed.coverageState = "partial";
+    return;
+  }
+  capture.assetRefs.push(ref);
+  capture.observed.assetRefs = capture.assetRefs;
+}
+
+function noteCostDecision(
+  stage: CostObservedCapture["decisionStage"],
+  permissionSnapshotRef?: string | null
+): void {
+  const capture = auditCaptureOf();
+  if (!capture) return;
+  const status = getPolicyRuntimeStatus();
+  capture.observed.decisionStage = stage;
+  capture.observed.policyVersion = status.policyVersion || null;
+  if (permissionSnapshotRef !== undefined) {
+    capture.observed.permissionSnapshotRef = permissionSnapshotRef || null;
+  }
+  capture.observed.sourceMapVersion = status.sourceMapVersion || null;
+  capture.observed.effectiveConfigRef = status.accessConfigDigest || null;
 }
 
 function noteAuditAttempt(attempt: AuditAttemptRecord): void {
@@ -1227,6 +1270,8 @@ function recordAudit(
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
     argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
     attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
+    rpcMethod: entry.rpcMethod ?? traceContext?.rpcMethod ?? auditCaptureOf(traceContext)?.rpcMethod,
+    costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
     client: resolved.client,
@@ -1241,10 +1286,52 @@ function recordAudit(
   };
   // P1-36：该请求的 trace 由第一行审计行认领；响应发出后再收尾并同事务写入行与 span。
   const traced = traceContext?.claim(normalized.traceId) === true;
+  const attachCostDraft = (finalEntry: Parameters<typeof writeLog>[0]): Parameters<typeof writeLog>[0] => {
+    const capture = auditCaptureOf(traceContext);
+    const costLock = traceContext?.costLock;
+    return {
+      ...finalEntry,
+      costCaptureDraft: draftFromAuditObservation({
+        ts: finalEntry.ts,
+        userId: finalEntry.userId,
+        tool: finalEntry.tool,
+        evalMark: finalEntry.evalMark,
+        ingressKind: finalEntry.ingressKind,
+        rpcMethod: finalEntry.rpcMethod,
+        instanceId: finalEntry.instanceId,
+        lucyTurnId: finalEntry.lucyTurnId,
+        associationStatus: finalEntry.associationStatus,
+        classificationVersion: finalEntry.classificationVersion,
+        actorId: finalEntry.actorId,
+        actorKind: finalEntry.actorKind,
+        client: finalEntry.client,
+        clientVersion: finalEntry.clientVersion,
+        reportedClient: finalEntry.reportedClient,
+        reportedClientVersion: finalEntry.reportedClientVersion,
+        reconstructed: finalEntry.reconstructedFromLedger === true,
+        attempts: finalEntry.attempts,
+        attemptId: finalEntry.attemptId,
+        parentAttemptId: finalEntry.parentAttemptId,
+        retryOf: finalEntry.retryOf,
+        usageArgs: finalEntry.accessClassificationArgs ?? canonicalExecutionArgs ?? null,
+        originMono: costLock?.originMono ?? null,
+        firstEndMono: costLock?.firstEndMono ?? null,
+        endBoundary: costLock?.endBoundary ?? null,
+        observed: capture?.observed ?? finalEntry.costObserved,
+        sourceRefs: sources,
+        skillUri: finalEntry.skillUri,
+        skillVersion: finalEntry.skillVersion,
+        skillFileVersion: finalEntry.skillFileVersion,
+        skillAction: finalEntry.skillAction,
+        wikiInjectedKeys: finalEntry.wikiInjectedKeys,
+        wikiVersions: finalEntry.wikiVersions
+      })
+    };
+  };
   const ready: Promise<Parameters<typeof writeLog>[0]> = (traced && traceContext
     ? traceContext.settled.then(() => finalizeTracedEntry(traceContext, normalized))
     : Promise.resolve(normalized)
-  ).then((finalEntry) => withRejectionFingerprint(traceContext, finalEntry));
+  ).then((finalEntry) => withRejectionFingerprint(traceContext, attachCostDraft(finalEntry)));
   ready
     .then((finalEntry) => writeLog(finalEntry).then((accessLogId) => {
       if (sources && sources.length > 0) {
@@ -1298,6 +1385,20 @@ function recordDirectWriteRow(input: {
 }
 
 function skillAuditFields(skill: SkillAsset, action: SkillAclAction, decision?: SkillAclDecision) {
+  const version = skill.file_version || skill.version || null;
+  const denied = decision?.allowed === false;
+  noteCostAsset(normalizeAssetRef({
+    kind: "skill",
+    resourceKey: skill.uri,
+    action: denied ? "denied" : action === "discover" ? "discover" : "read",
+    stage: "resolved",
+    versionRef: version,
+    versionSource: version ? "producer_version" : "unknown",
+    extraction: "resolved_producer",
+    confidence: "high",
+    provenance: "skill_registry",
+    namespace: emptyNamespace()
+  }));
   return {
     skillUri: skill.uri,
     skillVersion: skill.version,
@@ -1702,7 +1803,7 @@ function pipeResponse(
     }
     if (!res.headersSent) {
       const reason = err instanceof UpstreamBodyLimitError ? err.reason : "response_too_large";
-      const body = JSON.stringify({
+      const body = renderFailureBody({
         jsonrpc: "2.0",
         error: {
           code: -32000,
@@ -1712,7 +1813,7 @@ function pipeResponse(
             retryable: false
           }
         }
-      });
+      }, { origin: "local", reason, category: reason === "memory_pressure" ? "capacity" : "unsupported", retryable: false });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
       res.end(body);
       return;
@@ -1750,7 +1851,7 @@ function lucyCatalogTool() {
 function lucyReadSourceTool() {
   return {
     name: "lucy_read_source",
-    description: "Read one authorized semantic source through Lucy. This is the stable Lucy wrapper for sl_read_source and is filtered by role/source policy.",
+    description: "Read one authorized semantic source through the MCP gateway. This is the stable server wrapper for sl_read_source and is filtered by role/source policy.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1829,7 +1930,7 @@ function semanticQueryInputProperties(maxLimit: number) {
 function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
-    description: "Run an authorized semantic query through Lucy guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1842,7 +1943,7 @@ function lucyQueryTool(maxLimit: number) {
 function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
-    description: "Diagnostic tool: explain how Lucy would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1872,7 +1973,7 @@ function lucyBeginQuestionTool() {
   return {
     name: "lucy_begin_question",
     description:
-      `Recommended at the start of each new user business question. Prefer the user's original wording in \`question\`; always provide \`intentSummary\`. When multiple visible sources may match the same business term, Lucy allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than ${SOURCE_COUNT_CAP} sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using \`source.measure\` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.`,
+      `Recommended at the start of each new user business question. Prefer the user's original wording in \`question\`; always provide \`intentSummary\`. When multiple visible sources may match the same business term, the server allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than ${SOURCE_COUNT_CAP} sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using \`source.measure\` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -1959,7 +2060,7 @@ function wikiReadTool() {
 function lucySkillSearchTool() {
   return {
     name: "lucy_skill_search",
-    description: "Search available governed Lucy domain skills and SOPs by keyword or business intent.",
+    description: "Search available governed domain skills and SOPs by keyword or business intent.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1975,7 +2076,7 @@ function lucySkillSearchTool() {
 function lucySkillReadTool() {
   return {
     name: "lucy_skill_read",
-    description: "Read the full execution SOP and guidelines of a governed Lucy domain skill.",
+    description: "Read the full execution SOP and guidelines of a governed domain skill.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2667,7 +2768,7 @@ const LUCY_QUERY_MEASURES_HINT =
   "lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection>\",\"measures\":[\"<source>.<measure>\"],\"dimensions\":[{\"field\":\"<source>.<dimension>\"}]}";
 
 const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
-  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). Lucy expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
+  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). The server expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
 
 const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
   "True detail retrieval requires a governed source grain (overlay grain or manifest primary-key grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
@@ -3260,7 +3361,7 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
       mode: "metadata_only",
       semanticLayerUpdatedAt: semanticLayerUpdatedAt ?? null,
       physicalDataUpdatedAt: null,
-      note: "Physical data freshness is not available from the current source contract; Lucy reports this explicitly instead of inventing a timestamp."
+      note: "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
     }
   };
 }
@@ -3574,7 +3675,7 @@ export function staticCoreRuleLines(options: {
   const { catalogTool, questionReportingLines, budgetExhaustedLine } = options;
   return [
     ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
-    "- Use the Lucy MCP Proxy tool surface only; do not invent data when a data tool fails.",
+    "- Use the MCP gateway tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
@@ -3594,6 +3695,7 @@ export function staticCoreRuleLines(options: {
     "- Distinguish no fact row, NULL/blank source field, and values inferred from cumulative deltas. Do not collapse all three states into `—`.",
     "- If a key data tool call fails, the final answer must say whether a retry succeeded, whether the failure affects the conclusion, and which values remain uncertain. Do not give numeric conclusions when no successful fact data was returned.",
     "- When `lucy_query` fails with `recovery`: `fix_input` means correct the request; `handoff` means pass `traceId` to `owner` and retry the same request after they act; `retry_same_request` may be retried now. `executionStatus=unknown` means the request was sent and the result is unconfirmed, so do not treat it as complete. `definition_or_generation_unavailable` does not mean an internal fault was distinguished.",
+    "- When a failed response carries `feedback`, it is the server's own failure explanation: `category` classifies the failure (authentication / authorization / input / governance / budget / capacity / availability / unsupported / unknown) and `userMessage` / `impact` / `userAction` state what happened, what it affects and what to do next. Read `feedback` before deciding to retry, never invent a failure cause and never rewrite `category`; when `feedback` disagrees with the existing `recovery` or a structured `next_step`, those stay authoritative. In the final answer, explain the cause, impact and next step in the user's language; do not only echo English or codes. Preserve verified authorized partial results, disclose unconfirmed execution, and add no tool, Skill or WebUI prerequisites.",
     "- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
     // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
@@ -3603,11 +3705,11 @@ export function staticCoreRuleLines(options: {
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
-    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
-    "- Some clients may serialize the whole `filters` value as JSON text; Lucy strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
+    "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
     "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
   ];
 }
@@ -3637,7 +3739,7 @@ export function buildBasicInstructions(): string {
   const cached = prebuiltBasicInstructions.get(enabled);
   if (cached) return cached;
   const text = [
-    "# Lucy Data QA Runtime Instructions",
+    "# MCP Gateway Data QA Runtime Instructions",
     "",
     ...staticCoreRuleLines({
       catalogTool: "the catalog tool listed in `tools/list` (`lucy_catalog` where visible)",
@@ -3908,7 +4010,7 @@ async function buildRoleAwareInstructionsUntimed(
         ]
       : [];
     return [
-      "# Lucy Data QA Runtime Instructions",
+      "# MCP Gateway Data QA Runtime Instructions",
       "",
       ...staticCoreRuleLines({
         catalogTool,
@@ -3934,6 +4036,27 @@ async function buildRoleAwareInstructionsUntimed(
     if (work?.signal.aborted) throw err;
     return fallback();
   }
+}
+
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g;
+
+/** REQ-0260 SC-04: instructions may name only tools present in this session's tools/list. */
+export function filterInstructionToolReferences(text: string, visibleTools: ReadonlySet<string>): string {
+  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => (visibleTools.has(name) ? name : "a tool listed in tools/list"));
+}
+
+export async function sessionListedToolNames(identity: Identity, sessionId?: string | null): Promise<Set<string>> {
+  const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
+  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
+  if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
+  return visibleTools;
+}
+
+async function instructionsForSession(identity: Identity, sessionId: string | null | undefined, text: string | undefined): Promise<string | undefined> {
+  if (!text) return text;
+  return filterInstructionToolReferences(text, await sessionListedToolNames(identity, sessionId));
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -4212,15 +4335,332 @@ export const __semanticReadWaitTest = {
   awaitRecovery: awaitSemanticReadRecovery
 };
 
-function jsonRpcToolResult(requestId: string | number, text: string, options: { isError?: boolean } = {}): string {
-  return JSON.stringify({
+/* ------------------------------------------------------------------ *
+ * REQ-0259 —— 失败反馈接线（main proxy）
+ *
+ * 反馈对象、中文可见文案与上游清洗全部由纯模块 `inquiry-feedback.ts`
+ * 生成（单一事实来源）。本文件只负责三件事：
+ *  1. 在既有失败序列化点把**生产者自产的可信理由码**交给反馈模块；
+ *  2. 把反馈模块生成的结果放回**本地生产者自己构造**的信封，使既有
+ *     机器字段（JSON-RPC 数字码／id／isError、recovery／next_step／续查
+ *     凭据、已授权修复参数、审计字段）逐字保留，不被反馈白名单裁剪；
+ *  3. 上游原文路径（origin=upstream）直接采用反馈模块的清洗结果。
+ * ------------------------------------------------------------------ */
+
+type FailureBodyOptions = {
+  /**
+   * 载荷形状无法自动识别为失败时显式按失败处理。
+   * 例：预算硬停止的 result 没有 isError，但确实是语义失败。
+   */
+  assumeFailure?: boolean;
+  /**
+   * 生产者自建的**可信公开模板**（含机器理由码与修复指引）。
+   * 反馈模块按固定模板替换可见文本；本选项把可信模板保留为前缀，
+   * 中文三段（原因／影响／下一步）追加在其后 —— 不回显任何不可信原文。
+   */
+  visiblePrefix?: string;
+};
+
+/** JSON-RPC 承载节点：`result` 优先，其次 `error`。 */
+function failureCarrierKey(envelope: unknown): "result" | "error" | undefined {
+  if (!isPlainRecord(envelope)) return undefined;
+  if (isPlainRecord(envelope.result)) return "result";
+  if (isPlainRecord(envelope.error)) return "error";
+  return undefined;
+}
+
+/**
+ * 组合可见文本内容。
+ *
+ * - 本地**机器载荷**（JSON 文本）：反馈模块的清洗结果 + 生产者原键 ——
+ *   已授权修复字段（如 `budgetAutoEscape`）不得因为反馈白名单而丢失；
+ * - 其它文本：保留生产者自建的**可信公开模板**为前缀（机器理由码、修复指引），
+ *   反馈模块生成的中文三段（原因／影响／下一步）紧随其后；
+ * - 不可信原文由反馈模块的固定模板整体替换，绝不追加。
+ */
+function composeVisibleContent(
+  originalContent: unknown,
+  renderedContent: unknown,
+  visiblePrefix?: string
+): unknown {
+  if (!Array.isArray(renderedContent)) return renderedContent;
+  const originalItems = Array.isArray(originalContent) ? originalContent : [];
+  let applied = false;
+  return renderedContent.map((item, index) => {
+    if (applied || !isPlainRecord(item) || item.type !== "text" || typeof item.text !== "string") return item;
+    applied = true;
+    const originalItem = originalItems[index];
+    const originalText = isPlainRecord(originalItem) && typeof originalItem.text === "string"
+      ? originalItem.text
+      : undefined;
+    if (originalText) {
+      const originalPayload = parseJsonObject(originalText);
+      const renderedPayload = parseJsonObject(item.text);
+      if (originalPayload) {
+        return { ...item, text: JSON.stringify({ ...originalPayload, ...(renderedPayload ?? { message: item.text }) }) };
+      }
+    }
+    if (!visiblePrefix) return item;
+    if (item.text.trim().startsWith("{")) return item;
+    return { ...item, text: `${visiblePrefix}\n${item.text}` };
+  });
+}
+
+/** 解析 JSON 对象文本；不是对象时返回 undefined。 */
+function parseJsonObject(text: string): Record<string, unknown> | undefined {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return isPlainRecord(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 把反馈模块生成的结果放回**本地生产者自己构造**的信封。
+ *
+ * 只搬运两样东西：承载节点的中文可见文本与唯一一份 `feedback` 对象；
+ * 其余机器字段一律沿用生产者原值（含反馈白名单之外的已授权修复参数，
+ * 例如 ACL 拒绝的 `nextTools` / `sources` / `connections`）。
+ */
+function mergeRenderedFailure(original: unknown, rendered: unknown, visiblePrefix?: string): unknown {
+  if (!isPlainRecord(original) || !isPlainRecord(rendered)) return rendered;
+  const carrierKey = failureCarrierKey(original);
+  if (!carrierKey) {
+    // 非 JSON-RPC 形状（准入拒绝／代理内部错误）：顶层 feedback，保留 error/detail/ok 形状。
+    const merged: Record<string, unknown> = { ...original };
+    if (isPlainRecord(original.error) && isPlainRecord(rendered.error)) {
+      merged.error = { ...original.error, message: rendered.error.message };
+    } else if (typeof original.error === "string" && typeof rendered.error === "string") {
+      merged.error = rendered.error;
+    }
+    if (typeof original.detail === "string" && typeof rendered.detail === "string") {
+      merged.detail = original.detail;
+    }
+    if (rendered.feedback !== undefined) merged.feedback = rendered.feedback;
+    return merged;
+  }
+  const originalCarrier = original[carrierKey];
+  const renderedCarrier = rendered[carrierKey];
+  if (!isPlainRecord(originalCarrier) || !isPlainRecord(renderedCarrier)) return rendered;
+  const mergedCarrier: Record<string, unknown> = { ...originalCarrier };
+  if (renderedCarrier.content !== undefined) {
+    mergedCarrier.content = composeVisibleContent(originalCarrier.content, renderedCarrier.content, visiblePrefix);
+  }
+  if (typeof originalCarrier.message === "string" && typeof renderedCarrier.message === "string") {
+    mergedCarrier.message = renderedCarrier.message;
+  }
+  const originalData = originalCarrier.data;
+  const renderedData = renderedCarrier.data;
+  if (isPlainRecord(renderedData) && "feedback" in renderedData) {
+    const feedback = renderedData.feedback;
+    if (isPlainRecord(originalData)) mergedCarrier.data = { ...originalData, feedback };
+    else if (originalData === undefined) mergedCarrier.data = { feedback };
+    else {
+      // `data` 已被非对象占用：原样保留，`feedback` 落在承载节点平级。
+      mergedCarrier.data = originalData;
+      mergedCarrier.feedback = feedback;
+    }
+  } else if (renderedCarrier.feedback !== undefined) {
+    mergedCarrier.feedback = renderedCarrier.feedback;
+  }
+  return { ...original, [carrierKey]: mergedCarrier };
+}
+
+/**
+ * 把反馈模块的生成结果并入失败信封（返回对象形态）。
+ *
+ * 成功载荷原样透传（不重排、不重解析）；失败载荷由反馈模块生成中文解释与
+ * 唯一一份 `feedback`，再按 origin 决定是否采用反馈模块的清洗结果。
+ */
+function applyFailureFeedback(
+  envelope: unknown,
+  context: InquiryFeedbackContext,
+  options?: FailureBodyOptions
+): unknown {
+  if (!options?.assumeFailure && !isFailurePayload(envelope)) return envelope;
+  const renderedText = stringifyInquiryResponse(envelope, context, options);
+  let rendered: unknown;
+  try {
+    rendered = JSON.parse(renderedText);
+  } catch {
+    // 反馈模块自身已保证兜底；这里再兜一层，绝不回显原始异常。
+    return renderedText;
+  }
+  return context.origin === "upstream" ? rendered : mergeRenderedFailure(envelope, rendered, options?.visiblePrefix);
+}
+
+/** 失败信封的最终序列化入口（返回字符串）。 */
+function renderFailureBody(
+  envelope: unknown,
+  context: InquiryFeedbackContext,
+  options?: FailureBodyOptions
+): string {
+  try {
+    const merged = applyFailureFeedback(envelope, context, options);
+    return typeof merged === "string" ? merged : JSON.stringify(merged);
+  } catch {
+    return stringifyInquiryResponse(envelope, context, options);
+  }
+}
+
+/**
+ * 上游失败信封的**最终定稿**（在 withRecovery 之后调用）。
+ *
+ * 上游失败的理由码由本地分类给出（上游原文只进审计），因此按本地 origin 投影；
+ * 恢复字段用最终权威值，保证反馈文案与 `recovery` / `executionStatus` 一致。
+ */
+function reFinalizeUpstreamFailure(
+  body: string,
+  reason: string,
+  recovery: unknown,
+  traceId?: string
+): string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return body;
+  }
+  const recoveryRecord = isPlainRecord(recovery) ? recovery : undefined;
+  const merged = applyFailureFeedback(parsed, {
+    origin: "local",
+    reason,
+    category: "availability",
+    recovery: recoveryRecord,
+    traceId: recoveryRecord?.traceId ?? traceId
+  });
+  return typeof merged === "string" ? merged : JSON.stringify(merged);
+}
+
+/**
+ * REQ-0259 —— `tools/call` 上游失败内容的投影。
+ *
+ * 只有真正失败（JSON-RPC `error` 信封或 `result.isError`）才投影，成功内容
+ * 原样透传。上游原文不可信，按 origin=upstream 清洗：可见文本换成固定中文
+ * 模板，只保留安全码与机器字段，绝不回显上游 SQL／堆栈／路径。
+ */
+function projectUpstreamToolFailure(body: string, requestId: string | number, assumeFailure = false): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return renderFailureBody({ jsonrpc: "2.0", id: requestId, error: {
+      code: -32603, message: "upstream_protocol_error", data: { reason: "upstream_protocol_error" }
+    } }, { origin: "local", reason: "upstream_protocol_error", category: "unknown" });
+  }
+  if (!isPlainRecord(parsed)) return renderFailureBody({ jsonrpc: "2.0", id: requestId,
+    error: { code: -32603, message: "upstream_protocol_error" }
+  }, { origin: "local", category: "unknown" });
+  const failed = isPlainRecord(parsed.error)
+    || (isPlainRecord(parsed.result) && parsed.result.isError === true);
+  if (!failed && !assumeFailure) return undefined;
+  // 上游正文不可信，但 `data.reason` 里的**能力边界码**是 Lucy 已声明的精确
+  // 允许列表（例如 detail_take_all_unsupported）。把它交给反馈模块做窄映射；
+  // 授权/输入/治理类 reason 仍会在 resolveCategory 中降级 unknown。
+  const carrier = isPlainRecord(parsed.result)
+    ? parsed.result
+    : isPlainRecord(parsed.error)
+      ? parsed.error
+      : undefined;
+  const upstreamReason =
+    carrier && isPlainRecord(carrier.data) && typeof carrier.data.reason === "string"
+      ? carrier.data.reason
+      : undefined;
+  return renderFailureBody(
+    parsed,
+    { origin: "upstream", ...(upstreamReason ? { reason: upstreamReason } : {}) },
+    { assumeFailure }
+  );
+}
+
+/** Only producer-owned stable reason classes enter public diagnostics. */
+function publicFailureCode(reason: string): string {
+  const code = reason.split(":", 1)[0];
+  return /^[A-Za-z0-9_-]{1,80}$/.test(code) ? code : "unknown";
+}
+
+/** Finalize an already bounded/decoded reply before its original send gate. */
+function finalizeDecodedFailure(
+  body: string,
+  context: InquiryFeedbackContext = { origin: "upstream" },
+  trustedRecovery?: DetailRecovery,
+  trustedRetryable?: boolean,
+  dialectMeta = false,
+  assumeFailure = false
+): string {
+  let payload: unknown;
+  try { payload = JSON.parse(body); } catch { return body; }
+  if (!isPlainRecord(payload)) return body;
+  if (!assumeFailure && !isPlainRecord(payload.error) && !(isPlainRecord(payload.result) && payload.result.isError === true)) return body;
+  // 上游正文不可信，但 `data.reason` 的能力边界码是精确允许列表；
+  // 只有调用方尚未给出 reason 时才补入，避免覆盖本地可信判定。
+  const reasonCarrier = isPlainRecord(payload.result)
+    ? payload.result
+    : isPlainRecord(payload.error)
+      ? payload.error
+      : undefined;
+  const upstreamReason =
+    !context.reason && reasonCarrier && isPlainRecord(reasonCarrier.data) &&
+      typeof reasonCarrier.data.reason === "string"
+      ? reasonCarrier.data.reason
+      : undefined;
+  const effectiveContext: InquiryFeedbackContext = upstreamReason
+    ? { ...context, reason: upstreamReason }
+    : context;
+  const projected = renderFailureBody(payload, {
+    ...effectiveContext,
+    ...(trustedRecovery ? { recovery: trustedRecovery, traceId: trustedRecovery.traceId } : {}),
+    ...(trustedRetryable !== undefined ? { retryable: trustedRetryable } : {})
+  }, { assumeFailure });
+  if (context.origin === "local") return projected;
+  // Raw upstream recovery is not authority. Reattach only Lucy-owned guidance.
+  let finalBody = trustedRecovery ? withRecovery(projected, trustedRecovery) : projected;
+  if (trustedRetryable !== undefined || (dialectMeta && trustedRecovery)) {
+    const safe = JSON.parse(finalBody) as Record<string, unknown>;
+    const carrier = isPlainRecord(safe.result) ? safe.result : isPlainRecord(safe.error) ? safe.error : undefined;
+    if (carrier) {
+      if (isPlainRecord(carrier.data) && trustedRetryable !== undefined) carrier.data.retryable = trustedRetryable;
+      if (dialectMeta && trustedRecovery) {
+        if (isPlainRecord(carrier.data)) carrier.data.ok = false;
+        safe._meta = { lucy: { retryable: trustedRetryable,
+          ...(trustedRecovery.hint ? { recovery: { hint: trustedRecovery.hint } } : {})
+        } };
+      }
+    }
+    finalBody = JSON.stringify(safe);
+  }
+  if (effectiveContext.category !== undefined) {
+    // Refine only after raw upstream bytes have been scrubbed; this context is Lucy-owned.
+    return renderFailureBody(JSON.parse(finalBody), {
+      ...effectiveContext, origin: "local",
+      ...(trustedRecovery ? { recovery: trustedRecovery, traceId: trustedRecovery.traceId } : {}),
+      ...(trustedRetryable !== undefined ? { retryable: trustedRetryable } : {})
+    });
+  }
+  return finalBody;
+}
+
+function jsonRpcToolResult(
+  requestId: string | number,
+  text: string,
+  options: { isError?: boolean; feedback?: InquiryFeedbackContext; assumeFailure?: boolean } = {}
+): string {
+  const envelope = {
     jsonrpc: "2.0",
     id: requestId,
     result: {
       ...(options.isError ? { isError: true } : {}),
+      ...(options.isError && options.feedback?.origin === "local" &&
+        (text === CONTEXT_NOT_AVAILABLE || text === CONTEXT_ROLE_REQUIRED)
+        ? { data: { reason: text } } : {}),
       content: [{ type: "text", text }]
     }
-  });
+  };
+  if (!options.feedback && !options.isError && !options.assumeFailure) return JSON.stringify(envelope);
+  return renderFailureBody(envelope, options.feedback ?? { origin: "local" }, { assumeFailure: options.assumeFailure });
 }
 
 /**
@@ -4501,7 +4941,29 @@ async function maybeWriteHiveDivertedResponse(input: {
   }
 
   const isError = payload.ok === false;
-  let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(payload, null, 2), { isError });
+  const hiveReason = typeof payload.reason === "string" ? publicFailureCode(payload.reason) : "unknown";
+  const hiveCategory = ({
+    hive_jdbc_timeout: "availability", hive_jdbc_not_configured: "governance",
+    hive_connection_id_conflict: "governance", missing_compiled_sql: "governance",
+    field_exposure_unavailable: "governance", hive_partition_status_unknown: "governance",
+    hive_partition_predicate_required: "input", hive_partition_predicate_skip_level: "input",
+    table_forbidden: "authorization", authorization_revoked: "authorization"
+  } as Record<string, string>)[hiveReason] ?? "unknown";
+  // The bridge's JDBC detail is external text. Keep only its declared public facts.
+  const publicHivePayload = isError ? {
+    ok: false, reason: hiveReason,
+    stage: payload.stage,
+    jdbcInvokeCount: payload.jdbcInvokeCount,
+    upstreamMayHaveExecuted: payload.upstreamMayHaveExecuted,
+    dialect: "hive"
+  } : payload;
+  let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(publicHivePayload, null, 2), {
+    isError,
+    ...(isError ? { feedback: {
+      origin: "local", reason: hiveReason, category: hiveCategory, traceId: input.traceId,
+      ...(payload.upstreamMayHaveExecuted === true ? { recovery: { executionStatus: "unknown" } } : {})
+    } } : {})
+  });
   let hiveAvFailedReason: string | undefined;
   // P0-4／SC-17 — Hive 成功 lucy_query 必须投影可核对块（禁止旁路静默无块）。
   if (!isError && input.toolName === "lucy_query") {
@@ -4530,6 +4992,9 @@ async function maybeWriteHiveDivertedResponse(input: {
       responseBody = applied.finalWire;
     }
   }
+  if (hiveAvFailedReason) responseBody = finalizeDecodedFailure(responseBody, {
+    origin: "local", reason: hiveAvFailedReason, category: "governance", traceId: input.traceId
+  });
   input.res.writeHead(200, {
     "content-type": "application/json",
     "content-length": Buffer.byteLength(responseBody)
@@ -4810,16 +5275,23 @@ async function filterWikiSearchPayload(identity: Identity, payload: unknown): Pr
   return { payload: { ...record, result: rewrittenResult }, filtered };
 }
 
-function rpcErrorResponse(requestId: string | number, message: string, reason: string): Record<string, unknown> {
-  return {
+function rpcErrorResponse(
+  requestId: string | number,
+  message: string,
+  reason: string,
+  feedback?: InquiryFeedbackContext
+): Record<string, unknown> {
+  const envelope = {
     jsonrpc: "2.0",
     id: requestId,
     error: {
       code: -32003,
       message,
-      data: { reason }
+      data: { reason: publicFailureCode(reason) }
     }
   };
+  const merged = applyFailureFeedback(envelope, feedback ?? { origin: "local", reason: publicFailureCode(reason) });
+  return isPlainRecord(merged) ? merged : envelope;
 }
 
 /** Spec §4.4 — identical external text for unauthorized / unknown / draft / deprecated context objects. */
@@ -4829,7 +5301,7 @@ function contextExternalReason(internalReason: string | undefined): string {
 
 function contextUnavailableRpc(requestId: string | number, internalReason: string | undefined): Record<string, unknown> {
   const reason = contextExternalReason(internalReason);
-  return rpcErrorResponse(requestId, reason, reason);
+  return rpcErrorResponse(requestId, reason, reason, { origin: "local", reason, category: reason === CONTEXT_ROLE_REQUIRED ? "governance" : "authorization" });
 }
 
 function upstreamFailureReason(error: unknown): "source_timeout" | "upstream_unavailable" {
@@ -4985,7 +5457,9 @@ function upstreamErrorResponse(
   session: UpstreamSessionState | undefined
 ): string {
   const sessionRequired = failure.reason === "upstream_session_required";
-  return JSON.stringify({
+  // REQ-0259：理由码由本地分类给出（上游原文只进审计，不进公开信封），
+  // 因此按本地 origin 投影；既有 upstreamStatus/hint/session 机器字段原样保留。
+  const envelope = {
     jsonrpc: "2.0",
     id: requestId,
     error: {
@@ -5004,6 +5478,11 @@ function upstreamErrorResponse(
           : undefined
       }
     }
+  };
+  return renderFailureBody(envelope, {
+    origin: "local",
+    reason: failure.reason,
+    category: "availability"
   });
 }
 
@@ -5843,7 +6322,10 @@ async function writeUpstreamFailureResponse(
       traceId: context.traceId
     })
     : undefined;
-  const responseBody = recovery ? withRecovery(failure.responseBody, recovery) : failure.responseBody;
+  const recoveredBody = recovery ? withRecovery(failure.responseBody, recovery) : failure.responseBody;
+  // REQ-0259 —— withRecovery 之后**重新定稿**：最终公开反馈必须反映最终的
+  // recovery / executionStatus，而不是初次投影时的旧字段。
+  const responseBody = reFinalizeUpstreamFailure(recoveredBody, failure.reason, recovery, context.traceId);
   const responseBytes = Buffer.byteLength(responseBody);
   context.res.writeHead(200, {
     ...bufferedJsonHeaders(context.upstream),
@@ -5899,10 +6381,10 @@ async function readPublishedDorisDetail(input: {
   args: unknown; forced?: ForcedFiltersPayload; body: string; contentType: string;
   requestId: string | number;
 }): Promise<string | null> {
-  const failed = () => JSON.stringify({ jsonrpc: "2.0", id: input.requestId, result: {
+  const failed = () => renderFailureBody({ jsonrpc: "2.0", id: input.requestId, result: {
     isError: true, content: [{ type: "text", text: "Raw detail execution is unavailable. This request has not completed; retry after the source is ready." }],
     data: { reason: "raw_detail_execution_unavailable" }
-  } });
+  } }, { origin: "local", reason: "raw_detail_execution_unavailable", category: "availability" });
   if (!input.view || input.adaptation?.mode !== "grain_row_projection" || !isPlainRecord(input.args)) return null;
   try {
     const { view, adaptation } = input;
@@ -5971,6 +6453,7 @@ async function writeLucySemanticResponse(
     queryGuardWarning?: QueryGuardWarning;
     queryGuardConfig?: QueryGuardConfig;
     connectionId?: string;
+    failureFeedback?: InquiryFeedbackContext;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -6008,6 +6491,10 @@ async function writeLucySemanticResponse(
   let body = originalBody;
   let metaFailed: string | undefined;
   let compilerReason: string | undefined;
+  let emptyResultError = false;
+  let semanticFailureContext: InquiryFeedbackContext | undefined = options.failureFeedback;
+  let semanticDialectRecovery: DetailRecovery | undefined;
+  let semanticDialectRetryable: boolean | undefined;
   let dialectClassification: DialectClassification | undefined;
   let observedUpstreamPayload: unknown;
   let preservedGeneratedSql: string | undefined;
@@ -6050,6 +6537,7 @@ async function writeLucySemanticResponse(
           ? ((enveloped as Record<string, unknown>).result as Record<string, unknown>)
           : undefined;
       const inspectedEarly = inspectRowsAndColumns(resultRecord ?? payload);
+      emptyResultError = toolName === "lucy_query" && resultRecord?.isError === true && inspectedEarly.rows === 0;
       // Spec 20261107 D13／D5／R2-02／R3 —— 统一成功判定通过后才求值。
       // 顺序：isEmptyResultNextStepEligible → allowedToolNames → build／注入。
       const shouldResolveVisibleTools = isEmptyResultNextStepEligible({
@@ -6107,6 +6595,7 @@ async function writeLucySemanticResponse(
       body = JSON.stringify(enriched);
       forceJson = true;
       // P0-4／SC-21／C2 — SSE 最终写回与 JSON 同一装配合同；缺 raw → B-ASSEMBLE。
+      const beforeAnswerVerifiability = body;
       body = applyLucyQueryAnswerVerifiabilityOrFailClosed({
         toolName,
         originalEnvelopeWire,
@@ -6117,10 +6606,14 @@ async function writeLucySemanticResponse(
         options: avOptions,
         currentBody: body
       });
+      if (body !== beforeAnswerVerifiability) semanticFailureContext = {
+        origin: "local", reason: "answer_verifiability_assemble_failed", category: "governance", traceId
+      };
     } else if (contentType.includes("application/json")) {
       const enriched = await enrichWithNextStep(JSON.parse(originalBody));
       body = JSON.stringify(enriched);
       forceJson = true;
+      const beforeAnswerVerifiability = body;
       body = applyLucyQueryAnswerVerifiabilityOrFailClosed({
         toolName,
         originalEnvelopeWire,
@@ -6131,6 +6624,9 @@ async function writeLucySemanticResponse(
         options: avOptions,
         currentBody: body
       });
+      if (body !== beforeAnswerVerifiability) semanticFailureContext = {
+        origin: "local", reason: "answer_verifiability_assemble_failed", category: "governance", traceId
+      };
     } else {
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
     }
@@ -6143,10 +6639,12 @@ async function writeLucySemanticResponse(
     }
   } catch (err) {
     // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
+    const validProtocolReply = isJsonRpcShaped(decodeUpstreamPayload(originalBody, contentType, requestId));
     metaFailed = formatAuditErrorWithExternal("lucy_result_meta_failed", err instanceof Error ? err.message : String(err));
     // REQ-030-012 / D22 — 发现面裁剪失败路径禁止原文透传；meta 失败时对 read_source 亦 fail-closed。
     if (toolName === "lucy_read_source") {
-      body = JSON.stringify({
+      semanticFailureContext = { origin: "local", reason: "field_exposure_unavailable", category: validProtocolReply ? "governance" : "unknown", traceId };
+      body = renderFailureBody({
         jsonrpc: "2.0",
         id: requestId,
         result: {
@@ -6156,10 +6654,11 @@ async function writeLucySemanticResponse(
             ? { detail: { dialectHint: starRocksFailClosedDialectHint() } }
             : {})
         }
-      });
+      }, { origin: "local", reason: "field_exposure_unavailable", category: validProtocolReply ? "governance" : "unknown", traceId });
       forceJson = true;
     } else if (toolName === "lucy_query" && upstreamHttpStatus === 200) {
       // P0-4／D6／B-ASSEMBLE — HTTP 200 成功查数路径禁止回落原文静默无块。
+      semanticFailureContext = { origin: "local", reason: "answer_verifiability_assemble_failed", category: validProtocolReply ? "governance" : "unknown", traceId };
       body = buildAnswerVerifiabilityErrorEnvelope({
         requestId,
         reason: "answer_verifiability_assemble_failed",
@@ -6197,7 +6696,8 @@ async function writeLucySemanticResponse(
         engine: dialectEngine
       });
       if (!trimmed.ok) {
-        body = JSON.stringify({
+        semanticFailureContext = { origin: "local", reason: trimmed.reason, category: "governance", traceId };
+        body = renderFailureBody({
           jsonrpc: "2.0",
           id: requestId,
           result: {
@@ -6205,14 +6705,15 @@ async function writeLucySemanticResponse(
             content: [{ type: "text", text: trimmed.reason }],
             ...(trimmed.dialectHint ? { detail: { dialectHint: trimmed.dialectHint } } : {})
           }
-        });
+        }, { origin: "local", reason: trimmed.reason, category: "governance", traceId });
         forceJson = true;
       } else {
         body = JSON.stringify(trimmed.payload);
         forceJson = true;
       }
     } catch {
-      body = JSON.stringify({
+      semanticFailureContext = { origin: "local", reason: "field_exposure_unavailable", category: "governance", traceId };
+      body = renderFailureBody({
         jsonrpc: "2.0",
         id: requestId,
         result: {
@@ -6222,7 +6723,7 @@ async function writeLucySemanticResponse(
             ? { detail: { dialectHint: starRocksFailClosedDialectHint() } }
             : {})
         }
-      });
+      }, { origin: "local", reason: "field_exposure_unavailable", category: "governance", traceId });
       forceJson = true;
     }
   }
@@ -6281,6 +6782,11 @@ async function writeLucySemanticResponse(
         retryable = decision.retryable;
         hint = decision.hint;
       }
+      semanticDialectRetryable = retryable;
+      semanticDialectRecovery = {
+        owner: dialectClassification.owner, action: dialectClassification.action,
+        phase: "executing", executionStatus: "failed", traceId, hint
+      };
       const applied = applyDialectRecovery(body, dialectClassification, { traceId, retryable, hint });
       if (applied.changed) {
         body = applied.body;
@@ -6325,14 +6831,15 @@ async function writeLucySemanticResponse(
         ? pushdownClosure.text
         : null) ??
       "这次过滤条件无法下推。请改成等值、包含或枚举条件后再查。";
-    body = JSON.stringify({
+    semanticFailureContext = { origin: "local", reason: "filter_pushdown", category: "input", traceId };
+    body = renderFailureBody({
       jsonrpc: "2.0",
       id: requestId,
       result: {
         isError: true,
         content: [{ type: "text", text: hint }]
       }
-    });
+    }, { origin: "local", reason: "filter_pushdown", category: "input", traceId }, { visiblePrefix: hint });
     forceJson = true;
   }
 
@@ -6347,6 +6854,21 @@ async function writeLucySemanticResponse(
     if (rewritten !== body) {
       body = rewritten;
       forceJson = true;
+    }
+  }
+
+  const finalized = finalizeDecodedFailure(body, semanticFailureContext ?? {
+    origin: "upstream",
+    ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
+    traceId
+  }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
+  if (finalized !== body) { body = finalized; forceJson = true; }
+  // Recreate only our own skip marker. Never copy arbitrary upstream metadata.
+  if (emptyResultError && !semanticFailureContext && forceJson) {
+    const safe = JSON.parse(body);
+    if (isPlainRecord(safe?.result) && safe.result.isError === true) {
+      safe.result._meta = { lucy: { next_step_skipped_reason: "result_is_error" } };
+      body = JSON.stringify(safe);
     }
   }
 
@@ -6579,15 +7101,9 @@ async function collectRepairEvidence(input: {
 }
 
 function toolsListErrorResponse(requestId: string | number, detail: string): Record<string, unknown> {
-  return {
-    jsonrpc: "2.0",
-    id: requestId,
-    error: {
-      code: -32003,
-      message: "tools/list filtering failed",
-      data: { reason: detail }
-    }
-  };
+  return rpcErrorResponse(requestId, "tools/list filtering failed", detail, {
+    origin: "local", reason: publicFailureCode(detail), category: "governance"
+  });
 }
 
 /**
@@ -6624,11 +7140,11 @@ function compileDeniedToolsListEnvelope(
     ? "Access denied: role_resolution_failed"
     : `Access denied: ${reason}`;
   return {
-    body: JSON.stringify({
+    body: renderFailureBody({
       jsonrpc: "2.0",
       id: requestId,
-      error: { code: -32003, message }
-    }),
+      error: { code: -32003, message, data: { reason: publicFailureCode(reason) } }
+    }, { origin: "local", reason: publicFailureCode(reason), category: "governance" }),
     statusCode: 403,
     message
   };
@@ -6647,7 +7163,7 @@ function localInitializePayload(requestId: string | number, instructions: string
         name: "lucy-mcp-proxy",
         version: "local-fallback"
       },
-      instructions: instructions ?? "Lucy MCP Proxy is available, but role-aware instructions could not be loaded."
+      instructions: instructions ?? "MCP gateway is available, but role-aware instructions could not be loaded."
     }
   };
 }
@@ -6758,6 +7274,10 @@ async function writeToolsListResponse(
     forceJson = true;
   }
 
+  const finalized = finalizeDecodedFailure(body, filterFailed
+    ? { origin: "local", reason: "tools_list_filter_failed", category: "governance" }
+    : { origin: "upstream" }, undefined, undefined, false, (upstream.statusCode ?? 200) >= 400);
+  if (finalized !== body) { body = finalized; forceJson = true; }
   if (!filterFailed) rememberToolsListNames(identity, body);
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
@@ -6824,6 +7344,18 @@ async function writeInitializeResponse(
     // REQ-0219 §2.1 — err.message 可能含外部内容，替换为受控占位。
     errorDetail = formatAuditErrorWithExternal("instructions_injection_failed", err instanceof Error ? err.message : String(err));
     body = originalBody;
+  }
+
+  const decoded = decodeUpstreamPayload(body, forceJson ? "application/json" : contentType, requestId);
+  if (isPlainRecord(decoded) && ((upstream.statusCode ?? 200) >= 400 || isPlainRecord(decoded.error)
+      || (isPlainRecord(decoded.result) && decoded.result.isError === true))) {
+    body = renderFailureBody(decoded, { origin: "upstream" }, { assumeFailure: (upstream.statusCode ?? 200) >= 400 });
+    forceJson = true;
+  } else if (!isPlainRecord(decoded) || !isPlainRecord(decoded.result)) {
+    body = renderFailureBody({ jsonrpc: "2.0", id: requestId,
+      error: { code: -32603, message: "upstream_protocol_error", data: { reason: "upstream_protocol_error" } }
+    }, { origin: "local", category: "unknown", reason: "upstream_protocol_error" });
+    forceJson = true;
   }
 
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
@@ -6927,7 +7459,18 @@ async function handlePost(
     }
   });
   const traceContext = new TraceRequestContext(trace, timeoutDiagnostics);
-  auditCaptureByContext.set(traceContext, { attempts: [] });
+  const envelopeBytes = admitted.body ? admitted.body.byteLength : null;
+  auditCaptureByContext.set(traceContext, {
+    attempts: [],
+    requestEnvelopeBytes: envelopeBytes,
+    assetRefs: [],
+    observed: {
+      requestEnvelopeBytes: envelopeBytes,
+      clientName: admitted.identity.client ?? null,
+      clientVersion: admitted.identity.clientVersion ?? null,
+      clientSource: admitted.identity.client ? "header_observed" : "not_observed"
+    }
+  });
   if (admitted.ingress) {
     (traceContext as TraceContextWithIngress).ingress = {
       ...admitted.ingress,
@@ -7079,10 +7622,14 @@ async function handlePostTraced(
     if (!toolName) return { code: "tool_forbidden", message: "Access denied: tool_forbidden" };
     const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
     const current = await aclCheck(identity, toolName, original);
+    noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
+      if (resolved.ok) {
+        noteCostDecision("revalidation", resolved.permissions.snapshotHash);
+      }
       // REQ-0173 T01：恢复重验使用当前授权的规范化视图；目录事实按规范
       // （连接＋Schema＋逻辑来源）键索引，同名不再跨连接或 Schema 扩展可见性。
       const visibleGrant = resolved.ok ? buildVisibleSourceGrant(resolved.permissions) : null;
@@ -7158,6 +7705,12 @@ async function handlePostTraced(
     parsedRpc = parsed;
     rpcMethod = parsed.method as string | undefined;
     traceContext.rpcMethod = rpcMethod;
+    const captureForRpc = auditCaptureOf(traceContext);
+    if (captureForRpc) {
+      captureForRpc.rpcMethod = rpcMethod ?? null;
+      captureForRpc.observed.rpcMethod = rpcMethod ?? null;
+    }
+    noteCostDecision("admission");
     const ingress = (traceContext as TraceContextWithIngress).ingress;
     if (ingress) ingress.ingressKind = ingressKindOf(rpcMethod, req.method ?? "POST");
     requestId = (parsed.id as string | number | undefined) ?? "";
@@ -7256,6 +7809,20 @@ async function handlePostTraced(
     // is audited with its key and wiki version.
     const wikiInjectedKeys = results.map((hit) => hit.key);
     const wikiVersions = results.map((hit) => hit.version ?? "unknown");
+    results.forEach((hit) => {
+      noteCostAsset(normalizeAssetRef({
+        kind: "wiki",
+        resourceKey: hit.key,
+        action: "injected",
+        stage: "response",
+        versionRef: hit.version && hit.version !== "unknown" ? hit.version : null,
+        versionSource: hit.version && hit.version !== "unknown" ? "producer_version" : "unknown",
+        extraction: "resolved_producer",
+        confidence: hit.version && hit.version !== "unknown" ? "high" : "medium",
+        provenance: "wiki_result",
+        namespace: emptyNamespace()
+      }));
+    });
     const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
       query: query ?? "",
       results,
@@ -7351,7 +7918,8 @@ async function handlePostTraced(
         capture: inquiryCapture,
         headerKey: explicitTurnId ?? undefined,
         rpcRequestId: requestId,
-        tool: toolName
+        tool: toolName,
+        workloadClass: resolveWorkloadClass(identity.workloadClass)
       });
     } catch (err) {
       // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
@@ -7500,9 +8068,25 @@ async function handlePostTraced(
       ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
       : undefined;
     const payload = recovery ? { ...(data ?? {}), recovery } : data;
-    const responseBody = payload
-      ? JSON.stringify({ jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data: payload } })
-      : jsonRpcToolResult(requestId, text, { isError: true });
+    // REQ-0259 —— 既有机器理由码必须留在公开信封里（它本来就在可见文本中），
+    // 否则中文文案会把它整体丢掉。
+    const publicPayload = { ...(payload ?? {}), reason: ["no_grain", "row_identity_unproven", "definition_invalid"].includes(detailReason ?? "") ? "detail_true_rows_unavailable" : publicFailureCode(invalidArgumentsReason) };
+    const governanceReasons = new Set(["no_grain", "row_identity_unproven", "definition_invalid", "definition_or_generation_unavailable"]);
+    const authorizationReasons = new Set(["grain_not_exposed", "field_not_exposed", "row_policy", "acl_denied", "authorization"]);
+    const denialCategory = recovery?.owner === "governance" || governanceReasons.has(detailReason ?? "")
+      ? "governance" : authorizationReasons.has(detailReason ?? "") ? "authorization" : "input";
+    const responseBody = renderFailureBody(
+      { jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data: publicPayload } },
+      {
+        origin: "local",
+        reason: invalidArgumentsReason,
+        category: denialCategory,
+        recovery,
+        traceId
+      },
+      // 仅保留已授权修复提示；原始理由后缀只进审计。
+      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+    );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
@@ -7580,7 +8164,7 @@ async function handlePostTraced(
       const parsed = parseAndStripGovFilters(record.filters, { connectionId, sourceName });
       if (isGovFilterError(parsed)) {
         const reason = parsed.reason;
-        const responseBody = jsonRpcToolResult(requestId, `Invalid arguments: ${reason}`, { isError: true });
+        const responseBody = jsonRpcToolResult(requestId, `Invalid arguments: ${reason}`, { isError: true, feedback: { origin: "local", category: "input", reason: publicFailureCode(reason), traceId } });
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -7640,7 +8224,7 @@ async function handlePostTraced(
             const reason = error instanceof GovernanceSnapshotUnreadyError
               ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
               : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
-            const responseBody = jsonRpcToolResult(requestId, reason, { isError: true });
+            const responseBody = jsonRpcToolResult(requestId, reason, { isError: true, feedback: { origin: "local", category: "governance", reason: OPS_EVIDENCE_GOVERNANCE_UNREADY, traceId } });
             res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
             res.end(responseBody);
             recordRequestAudit({
@@ -7775,9 +8359,39 @@ async function writeCertifiedRouteResponse(
       };
     }
   }
+  if (gate.ok) {
+    noteCostAsset(normalizeAssetRef({
+      kind: toolName === "lucy_report_template" ? "template" : "route",
+      resourceKey: gate.routeId,
+      action: "query_attempted",
+      stage: "dispatch",
+      versionRef: gate.version ?? null,
+      versionSource: gate.version ? "producer_version" : "unknown",
+      extraction: "resolved_producer",
+      confidence: "high",
+      provenance: toolName === "lucy_report_template" ? "template_registry" : "route_registry",
+      namespace: emptyNamespace()
+    }));
+  } else if (identifier) {
+    noteCostAsset(normalizeAssetRef({
+      kind: toolName === "lucy_report_template" ? "template" : "route",
+      resourceKey: identifier,
+      action: gate.decision === "permission_denied" ? "denied" : "requested_ref",
+      stage: gate.decision === "permission_denied" ? "resolved" : "requested",
+      versionRef: null,
+      versionSource: "unknown",
+      extraction: "declared_reference",
+      confidence: "low",
+      provenance: "declared_reference",
+      namespace: emptyNamespace()
+    }));
+  }
+  noteCostDecision("pre_dispatch");
 
   const respond = async (payload: unknown, isError: boolean, decisionReason: string, errorDetail?: string): Promise<void> => {
-    const responseBody = jsonRpcToolResult(requestId, JSON.stringify(payload, null, 2), isError ? { isError: true } : {});
+    const publicPayload = isError && isPlainRecord(payload) && typeof payload.error === "string"
+      ? { ...payload, error: publicFailureCode(payload.error) } : payload;
+    const responseBody = jsonRpcToolResult(requestId, JSON.stringify(publicPayload, null, 2), isError ? { isError: true, feedback: { origin: "local", reason: publicFailureCode(decisionReason), ...(!gate.ok ? { category: gate.decision === "permission_denied" ? "authorization" : "input" } : {}) } } : {});
     res.writeHead(200, { "content-type": "application/json" });
     res.end(responseBody);
     const denied = decisionReason.includes("required") || decisionReason.includes("forbidden");
@@ -8135,10 +8749,21 @@ async function buildDenialRepairPayload(
 }
 
   if (rpcMethod === "tools/call" && toolName === DETAIL_FETCH_TOOL && frozenDetailConfigured()) {
-    const result = await handleFrozenDetailCall(identity, toolArgs).catch(() => ({
-      isError: true, content: [{ type: "text", text: "本批暂未确认。请使用同一请求重试。" }]
-    }));
-    const body = JSON.stringify({ jsonrpc: "2.0", id: requestId, result });
+    let unconfirmed = false;
+    const result = await handleFrozenDetailCall(identity, toolArgs).catch(() => {
+      unconfirmed = true;
+      return { isError: true, content: [{ type: "text", text: "本批暂未确认。请使用同一请求重试。" }] };
+    });
+    const receipt = "structuredContent" in result ? result.structuredContent : undefined;
+    const incomplete = receipt?.status === "incomplete";
+    const reason = incomplete ? receipt?.incompleteReason ?? "unknown" : unconfirmed ? "detail_fetch_unconfirmed" : "invalid_arguments";
+    const category = ({ unsupported: "unsupported", row_too_wide: "unsupported", view_changed: "governance",
+      authorization_changed: "authorization", expired: "input", invalid_arguments: "input", budget: "budget"
+    } as Record<string, string>)[reason] ?? "unknown";
+    const body = renderFailureBody({ jsonrpc: "2.0", id: requestId, result }, {
+      origin: "local", reason, category, traceId,
+      ...(unconfirmed ? { recovery: { action: "retry_same_request", executionStatus: "unknown" } } : {})
+    }, { assumeFailure: incomplete, visiblePrefix: incomplete ? result.content[0]?.text : undefined });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
     res.end(body);
     const audit = detailFetchAudit(result);
@@ -8271,15 +8896,33 @@ async function buildDenialRepairPayload(
         : namedTableDenial
         ? `${(denial?.text ?? " 该资产需管理员逐表授权。").trimStart()}${repeatText}`
         : `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
-      const responseBody = JSON.stringify({
-        jsonrpc: "2.0",
-        id: requestId,
-        result: {
-          isError: true,
-          content: [{ type: "text", text: visibleDenial }],
-          ...(denial ? { data: denial.payload } : unknownTool ? { data: unknownTool.payload } : probeDenialData ? { data: probeDenialData } : {})
-        }
-      });
+      const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
+      const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
+      const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
+      // REQ-0259 —— ACL 拒绝是可信的身份裁决：机器理由码与已授权修复参数
+      // （sources/connections/nextTools）原样保留，可见文本追加中文三段。
+      const denialCategory: "input" | "governance" | "authorization" = unknownTool
+        ? "input"
+        : semanticStaleDenial
+        ? "governance"
+        : "authorization";
+      const responseBody = renderFailureBody(
+        {
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            isError: true,
+            content: [{ type: "text", text: visibleDenial }],
+            data: denialData
+          }
+        },
+        {
+          origin: "local",
+          reason: errorMsg,
+          category: denialCategory
+        },
+        { visiblePrefix: [semanticStaleDenial ? SEMANTIC_EXECUTION_STALE_MESSAGE : unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : denial?.text, repeatText].filter(Boolean).join(" ") || undefined }
+      );
       res.writeHead(200, { "content-type": "application/json" });
       res.end(responseBody);
       recordRequestAudit({
@@ -8365,7 +9008,7 @@ async function buildDenialRepairPayload(
       if (caliberGate.kind === "deny") {
         const denial: CaliberBindingDenial = caliberGate.denial;
         const caliberRepeatText = await repeatRejectionSuffix(traceContext, denial.code);
-        const responseBody = JSON.stringify({
+        const responseBody = renderFailureBody({
           jsonrpc: "2.0",
           id: requestId,
           result: {
@@ -8373,7 +9016,7 @@ async function buildDenialRepairPayload(
             content: [{ type: "text", text: `${denial.text}${caliberRepeatText}` }],
             data: denial.payload
           }
-        });
+        }, { origin: "local", reason: denial.code, category: "governance", traceId }, { visiblePrefix: denial.text });
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -8443,15 +9086,24 @@ async function buildDenialRepairPayload(
           candidates: [] as unknown[],
           repair: { usableTargets: [], rejected: [], factualError: "当前没有可用的合法目标：目录或权限不可读。", text: "当前没有可用的合法目标：目录或权限不可读。" }
         };
-        const responseBody = JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          result: {
-            isError: true,
-            content: [{ type: "text", text: denialText }],
-            data: denialPayload
-          }
-        });
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: denialText }],
+              data: denialPayload
+            }
+          },
+          {
+            origin: "local",
+            reason: "source_ambiguity_gate",
+            // 目录或权限状态不可读属于治理配置缺口。
+            category: "governance"
+          },
+          { visiblePrefix: "当前目录或权限配置尚未就绪，请交治理负责人核对后再查询。" }
+        );
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -8556,7 +9208,7 @@ async function buildDenialRepairPayload(
         }
         if (sagOutcome.kind === "deny_caliber_unresolved") {
           const unresolvedRepeatText = await repeatRejectionSuffix(traceContext, "caliber_binding_unresolved");
-          const responseBody = JSON.stringify({
+          const responseBody = renderFailureBody({
             jsonrpc: "2.0",
             id: requestId,
             result: {
@@ -8564,7 +9216,7 @@ async function buildDenialRepairPayload(
               content: [{ type: "text", text: `${sagOutcome.text}${unresolvedRepeatText}` }],
               data: { reason: "caliber_binding_unresolved", failureDimension: "口径绑定" }
             }
-          });
+          }, { origin: "local", reason: "caliber_binding_unresolved", category: "governance", traceId });
           res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
           res.end(responseBody);
           recordRequestAudit({
@@ -8606,7 +9258,7 @@ async function buildDenialRepairPayload(
         if (sagOutcome.kind === "deny") {
           const denial: SourceAmbiguityDenial = sagOutcome.denial;
           const denialText = `Access denied: ${denial.reason}（${denial.message}）${await repeatRejectionSuffix(traceContext, denial.reason)}`;
-          const responseBody = JSON.stringify({
+          const responseBody = renderFailureBody({
             jsonrpc: "2.0",
             id: requestId,
             result: {
@@ -8614,7 +9266,7 @@ async function buildDenialRepairPayload(
               content: [{ type: "text", text: denialText }],
               data: denial
             }
-          });
+          }, { origin: "local", reason: denial.reason, category: "input", traceId }, { visiblePrefix: denial.message });
           res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
           res.end(responseBody);
           recordRequestAudit({
@@ -8729,7 +9381,7 @@ async function buildDenialRepairPayload(
       });
       const isError = envelope.ok === false;
       const payload = envelope.ok ? envelope.data : envelope.error;
-      const responseBody = JSON.stringify({
+      const responseBody = renderFailureBody({
         jsonrpc: "2.0",
         id: requestId,
         result: {
@@ -8737,7 +9389,7 @@ async function buildDenialRepairPayload(
           content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
           data: payload
         }
-      });
+      }, { origin: "local", reason: envelope.ok ? undefined : envelope.error.code });
       res.writeHead(200, {
         "content-type": "application/json",
         "content-length": Buffer.byteLength(responseBody)
@@ -8871,7 +9523,19 @@ async function buildDenialRepairPayload(
           retryable: budgetDecision.retryable,
           retryAfterMs: budgetDecision.retryAfterMs,
           next_step: budgetDecision.nextStep
-        }), { isError: true });
+        }), {
+          isError: true,
+          // REQ-0259 —— 预算拒绝：既有机器载荷保持可解析（reason/partial/
+          // retryable/retryAfterMs/next_step 全部保留），反馈对象另附在承载节点。
+          feedback: {
+            origin: "local",
+            reason: budgetDecision.reason,
+            category: "budget",
+            nextStep: budgetDecision.nextStep as InquiryFeedbackContext["nextStep"],
+            retryable: budgetDecision.retryable,
+            retryAfterMs: budgetDecision.retryAfterMs
+          }
+        });
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -8898,11 +9562,19 @@ async function buildDenialRepairPayload(
         // and recorded as an error, so a storage fault can never be read back
         // as a legitimate `budget_stopped` credential.
         if (isBudgetUnavailable(budgetDecision)) {
-          const failureBody = JSON.stringify({
-            jsonrpc: "2.0",
-            id: requestId,
-            error: { code: -32000, message: "audit_unavailable", data: { reason: budgetDecision.reason } }
-          });
+          // REQ-0259 —— 预算存储不可用（503）：本地可信判定 → availability。
+          const failureBody = renderFailureBody(
+            {
+              jsonrpc: "2.0",
+              id: requestId,
+              error: { code: -32000, message: "audit_unavailable", data: { reason: budgetDecision.reason } }
+            },
+            {
+              origin: "local",
+              reason: "audit_unavailable",
+              category: "availability"
+            }
+          );
           res.writeHead(503, {
             "content-type": "application/json",
             "content-length": Buffer.byteLength(failureBody)
@@ -8927,26 +9599,35 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        const responseBody = JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          result: {
-            content: [{
-              type: "text",
-              text: JSON.stringify({
-                reason: budgetDecision.reason,
-                partial: budgetDecision.partial,
-                continueToken: budgetDecision.continueToken,
-                continuable: budgetDecision.continuable,
-                // P1-74 / D4：结构化下一步（软信封；预算终止不是权限拒绝）。
-                ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {}),
-                ...(budgetAutoEscapes.length > 0
-                  ? { budgetAutoEscape: { applied: false, rounds: budgetAutoEscapes } }
-                  : {})
-              })
-            }]
-          }
+        const budgetStopPayload = JSON.stringify({
+          reason: budgetDecision.reason,
+          partial: budgetDecision.partial,
+          continueToken: budgetDecision.continueToken,
+          continuable: budgetDecision.continuable,
+          // P1-74 / D4：结构化下一步（软信封；预算终止不是权限拒绝）。
+          ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {}),
+          ...(budgetAutoEscapes.length > 0
+            ? { budgetAutoEscape: { applied: false, rounds: budgetAutoEscapes } }
+            : {})
         });
+        // REQ-0259 —— 预算硬停止：信封没有 isError，但确实是语义失败；
+        // 既有续查凭据与 next_step 原样保留（文本仍是可解析的机器载荷）。
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              content: [{ type: "text", text: budgetStopPayload }]
+            }
+          },
+          {
+            origin: "local",
+            reason: budgetDecision.reason,
+            category: "budget",
+            nextStep: budgetDecision.nextStep as InquiryFeedbackContext["nextStep"]
+          },
+          { assumeFailure: true }
+        );
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -9105,11 +9786,11 @@ async function buildDenialRepairPayload(
         if (errorDetail === "client_disconnected") {
           if (!res.destroyed && !res.writableEnded) res.destroy();
         } else {
-          const busyBody = JSON.stringify({
+          const busyBody = renderFailureBody({
             jsonrpc: "2.0",
             id: requestId,
             result: { isError: true, content: [{ type: "text", text: "目录读取繁忙，请稍后重试。" }] }
-          });
+          }, { origin: "local", reason: "catalog_busy", category: "capacity", traceId }, { visiblePrefix: "目录读取繁忙，请稍后重试。" });
           res.writeHead(200, { "content-type": "application/json" });
           res.end(busyBody);
         }
@@ -9262,7 +9943,7 @@ async function buildDenialRepairPayload(
         const block = await readSemanticRecoveryDenial(toolArgs, readWait, requestId, revalidateSemanticRead);
         if (block) {
           const responseBody = block.code === SERVICE_DRAINING
-            ? JSON.stringify({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } })
+            ? renderFailureBody({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } }, { origin: "local", reason: SERVICE_DRAINING, category: "availability", traceId })
             : jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
           res.writeHead(block.code === SERVICE_DRAINING ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
           res.end(responseBody);
@@ -9359,7 +10040,7 @@ async function buildDenialRepairPayload(
       const allowed = Boolean(decision.allowed && page);
       const responseBody = allowed && page
         ? jsonRpcToolResult(requestId, JSON.stringify({ key: page.key, title: page.title, content: page.body }, null, 2))
-        : jsonRpcToolResult(requestId, contextExternalReason(decision.reason), { isError: true });
+        : jsonRpcToolResult(requestId, contextExternalReason(decision.reason), { isError: true, feedback: { origin: "local", reason: contextExternalReason(decision.reason), category: contextExternalReason(decision.reason) === CONTEXT_ROLE_REQUIRED ? "governance" : "authorization", traceId } });
       res.writeHead(200, { "content-type": "application/json" });
       res.end(responseBody);
       recordRequestAudit({
@@ -9457,11 +10138,11 @@ async function buildDenialRepairPayload(
     }
     if (toolName === "lucy_begin_question") {
       const respondMissingBeginIntent = async (): Promise<void> => {
-        const responseBody = JSON.stringify({
+        const responseBody = renderFailureBody({
           jsonrpc: "2.0",
           id: requestId,
-          result: { isError: true, content: [{ type: "text", text: "lucy_begin_question requires intentSummary" }] }
-        });
+          result: { isError: true, content: [{ type: "text", text: "lucy_begin_question requires intentSummary" }], data: { reason: "invalid_arguments" } }
+        }, { origin: "local", reason: "invalid_arguments", category: "input", traceId }, { visiblePrefix: "请补充本次问询的 intentSummary。" });
         res.writeHead(200, { "content-type": "application/json" });
         res.end(responseBody);
         recordRequestAudit({
@@ -9521,14 +10202,15 @@ async function buildDenialRepairPayload(
             tool: toolName,
             text: rawQuestion,
             followUp: inquiryCapture?.followUp,
-            rpcRequestId: requestId
+            rpcRequestId: requestId,
+            workloadClass: resolveWorkloadClass(identity.workloadClass)
           });
           turnId = registered.inquiry.turnId;
           inquiryNo = registered.inquiry.inquiryNo ?? 0;
           sessionMissing = registered.sessionMissing;
         } catch (err) {
           console.error("[lucy-proxy] failed to write registered inquiry turn", err);
-          const responseBody = JSON.stringify({
+          const responseBody = renderFailureBody({
             jsonrpc: "2.0",
             id: requestId,
             result: {
@@ -9536,7 +10218,7 @@ async function buildDenialRepairPayload(
               content: [{ type: "text", text: "lucy_begin_question failed to persist; the inquiry was not recorded" }],
               data: { reason: "persist_failed", trace: traceId }
             }
-          });
+          }, { origin: "local", reason: "persist_failed", category: "availability", traceId });
           res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
           res.end(responseBody);
           recordRequestAudit({
@@ -9648,7 +10330,7 @@ async function buildDenialRepairPayload(
           const message = caliberParticipation === "inactive"
             ? "当前未启用问询上报，可直接按现有权限查询。"
             : "本次问询的口径绑定状态不可信，本次开题未提交。";
-          const responseBody = JSON.stringify({
+          const responseBody = renderFailureBody({
             jsonrpc: "2.0",
             id: requestId,
             result: {
@@ -9656,7 +10338,7 @@ async function buildDenialRepairPayload(
               content: [{ type: "text", text: message }],
               data: { reason, trace: traceId }
             }
-          });
+          }, { origin: "local", reason, category: reason === "begin_not_available" ? "unsupported" : "governance", traceId }, { visiblePrefix: message });
           res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
           res.end(responseBody);
           recordRequestAudit({
@@ -9720,7 +10402,7 @@ async function buildDenialRepairPayload(
       });
       if (!activation.ok) {
         const denial = activation.denial;
-        const responseBody = JSON.stringify({
+        const responseBody = renderFailureBody({
           jsonrpc: "2.0",
           id: requestId,
           result: {
@@ -9728,7 +10410,7 @@ async function buildDenialRepairPayload(
             content: [{ type: "text", text: denial.text }],
             data: denial.payload
           }
-        });
+        }, { origin: "local", reason: denial.code, category: "governance", traceId }, { visiblePrefix: denial.text });
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -9822,7 +10504,8 @@ async function buildDenialRepairPayload(
               questionTextSuppressed,
               compareKey: activeCompareKey,
               questionOriginalLength,
-              questionTruncated
+              questionTruncated,
+              workloadClass: resolveWorkloadClass(identity.workloadClass)
             });
           } catch (err) {
             console.error("[lucy-proxy] failed to write conversation turn", err);
@@ -9880,7 +10563,7 @@ async function buildDenialRepairPayload(
 
       if (!beginOutcome.ok && beginOutcome.code === "caliber_binding_unresolved") {
         const denialText = "Access denied: caliber_binding_unresolved（口径绑定无法解析）：绑定注册表状态不可信，本次开题未提交";
-        const responseBody = JSON.stringify({
+        const responseBody = renderFailureBody({
           jsonrpc: "2.0",
           id: requestId,
           result: {
@@ -9888,7 +10571,7 @@ async function buildDenialRepairPayload(
             content: [{ type: "text", text: denialText }],
             data: { reason: "caliber_binding_unresolved", failureDimension: "口径绑定" }
           }
-        });
+        }, { origin: "local", reason: "caliber_binding_unresolved", category: "governance", traceId });
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         recordRequestAudit({
@@ -9929,11 +10612,11 @@ async function buildDenialRepairPayload(
       }
 
       if (!beginOutcome.ok && beginOutcome.code === "persist_failed") {
-        const responseBody = JSON.stringify({
+        const responseBody = renderFailureBody({
           jsonrpc: "2.0",
           id: requestId,
-          result: { isError: true, content: [{ type: "text", text: "lucy_begin_question failed to persist; the turn was not recorded" }] }
-        });
+          result: { isError: true, content: [{ type: "text", text: "lucy_begin_question failed to persist; the turn was not recorded" }], data: { reason: "persist_failed" } }
+        }, { origin: "local", reason: "persist_failed", category: "availability", traceId });
         res.writeHead(200, { "content-type": "application/json" });
         res.end(responseBody);
         recordRequestAudit({
@@ -10082,11 +10765,11 @@ async function buildDenialRepairPayload(
       await ensureSkillAuditReady();
     } catch (error) {
       console.error("[lucy-proxy] Skill audit schema unavailable; denying content read", error);
-      const responseBody = JSON.stringify({
+      const responseBody = renderFailureBody({
         jsonrpc: "2.0",
         id: requestId,
         error: { code: -32003, message: "Access denied: skill_audit_unavailable" }
-      });
+      }, { origin: "local", reason: "skill_audit_unavailable", category: "availability", traceId });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       if (!requestAuditWritten) {
@@ -10463,7 +11146,7 @@ async function buildDenialRepairPayload(
       : await getSkillByName(target, undefined, undefined, { fresh: true });
 
     if (!skill) {
-      const responseBody = jsonRpcToolResult(requestId, contextExternalReason("skill_not_found"), { isError: true });
+      const responseBody = jsonRpcToolResult(requestId, contextExternalReason("skill_not_found"), { isError: true, feedback: { origin: "local", reason: CONTEXT_NOT_AVAILABLE, category: "authorization", traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -10485,7 +11168,7 @@ async function buildDenialRepairPayload(
 
     const decision = await canAccessSkill(identity, skill, "read");
     if (!decision.allowed) {
-      const responseBody = jsonRpcToolResult(requestId, contextExternalReason(decision.reason), { isError: true });
+      const responseBody = jsonRpcToolResult(requestId, contextExternalReason(decision.reason), { isError: true, feedback: { origin: "local", reason: contextExternalReason(decision.reason), category: contextExternalReason(decision.reason) === CONTEXT_ROLE_REQUIRED ? "governance" : "authorization", traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -10551,7 +11234,7 @@ async function buildDenialRepairPayload(
     const resolvedPermissions = await effectivePermissions(identity).catch(() => null);
     if (!resolvedPermissions?.ok) {
       const errPayload = JSON.stringify({ error: "metric_not_found", message: "未找到可见的已认证指标" });
-      const responseBody = jsonRpcToolResult(requestId, errPayload, { isError: true });
+      const responseBody = jsonRpcToolResult(requestId, errPayload, { isError: true, feedback: { origin: "local", reason: "permissions_unavailable", category: "governance", traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -10575,7 +11258,7 @@ async function buildDenialRepairPayload(
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
-    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" ? "input" : result.error === "metric_not_found" ? "authorization" : "unknown", traceId } });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -10619,7 +11302,7 @@ async function buildDenialRepairPayload(
     const resolvedPermissions = await effectivePermissions(identity).catch(() => null);
     if (!resolvedPermissions?.ok) {
       const errPayload = JSON.stringify({ error: "metric_not_found", message: "未找到可见的已认证指标" });
-      const responseBody = jsonRpcToolResult(requestId, errPayload, { isError: true });
+      const responseBody = jsonRpcToolResult(requestId, errPayload, { isError: true, feedback: { origin: "local", reason: "permissions_unavailable", category: "governance", traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -10638,12 +11321,41 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    noteCostDecision("local_read", resolvedPermissions.permissions.snapshotHash);
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
+    if (result.ok && result.data && typeof (result.data as { id?: unknown }).id === "string") {
+      const metricId = (result.data as { id: string }).id;
+      noteCostAsset(normalizeAssetRef({
+        kind: "metric",
+        resourceKey: metricId,
+        action: "read",
+        stage: "resolved",
+        versionRef: null,
+        versionSource: "unknown",
+        extraction: "resolved_producer",
+        confidence: "high",
+        provenance: "metric_catalog",
+        namespace: emptyNamespace()
+      }));
+    } else if (typeof rawArgs?.id === "string" && rawArgs.id.trim()) {
+      noteCostAsset(normalizeAssetRef({
+        kind: "metric",
+        resourceKey: rawArgs.id.trim(),
+        action: result.ok ? "read" : "requested_ref",
+        stage: result.ok ? "resolved" : "requested",
+        versionRef: null,
+        versionSource: "unknown",
+        extraction: result.ok ? "resolved_producer" : "declared_reference",
+        confidence: result.ok ? "high" : "low",
+        provenance: result.ok ? "metric_catalog" : "declared_reference",
+        namespace: emptyNamespace()
+      }));
+    }
     const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
-    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" ? "input" : result.error === "metric_not_found" ? "authorization" : "unknown", traceId } });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -10861,7 +11573,7 @@ async function buildDenialRepairPayload(
     const block = await readSemanticRecoveryDenial(toolArgs, readWait, requestId, revalidateSemanticRead);
     if (block) {
       const responseBody = block.code === SERVICE_DRAINING
-        ? JSON.stringify({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } })
+        ? renderFailureBody({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } }, { origin: "local", reason: SERVICE_DRAINING, category: "availability", traceId })
         : jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
       res.writeHead(block.code === SERVICE_DRAINING ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
@@ -10924,26 +11636,20 @@ async function buildDenialRepairPayload(
           await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
         }
         const reason = "missing_required_filter";
-        const responseBody = JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          result: {
-            isError: true,
-            content: [{
-              type: "text",
-              text: `Access denied: ${reason}; source=${guardDecision.source}; required=${guardDecision.requiredFilterColumns.join(",")}${guardDecision.recommendedWindowHint ? `; hint=${guardDecision.recommendedWindowHint}` : ""}`
-            }],
-            data: {
-              reason,
-              retryable: true,
-              source: guardDecision.source,
-              requiredFilterColumns: guardDecision.requiredFilterColumns,
-              ...(guardDecision.recommendedWindowHint
-                ? { recommendedWindowHint: guardDecision.recommendedWindowHint }
-                : {})
-            },
-            _meta: {
-              lucy: {
+        // REQ-0259 —— 缺必需过滤是**入参问题**，不是权限拒绝：可见文本不再写
+        // “Access denied”，改为事实性中文 + 反馈模块的中文三段。
+        const guardVisibleText = `缺少必需过滤条件：source=${guardDecision.source}; required=${guardDecision.requiredFilterColumns.join(",")}${guardDecision.recommendedWindowHint ? `; hint=${guardDecision.recommendedWindowHint}` : ""}`;
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{
+                type: "text",
+                text: guardVisibleText
+              }],
+              data: {
                 reason,
                 retryable: true,
                 source: guardDecision.source,
@@ -10951,10 +11657,28 @@ async function buildDenialRepairPayload(
                 ...(guardDecision.recommendedWindowHint
                   ? { recommendedWindowHint: guardDecision.recommendedWindowHint }
                   : {})
+              },
+              _meta: {
+                lucy: {
+                  reason,
+                  retryable: true,
+                  source: guardDecision.source,
+                  requiredFilterColumns: guardDecision.requiredFilterColumns,
+                  ...(guardDecision.recommendedWindowHint
+                    ? { recommendedWindowHint: guardDecision.recommendedWindowHint }
+                    : {})
+                }
               }
             }
-          }
-        });
+          },
+          {
+            origin: "local",
+            reason,
+            category: "input",
+            retryable: true
+          },
+          { visiblePrefix: guardVisibleText }
+        );
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         if (!requestAuditWritten) {
@@ -11001,24 +11725,37 @@ async function buildDenialRepairPayload(
           await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
         }
         const reason = "source_circuit_open";
-        const responseBody = JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          result: {
-            isError: true,
-            content: [{ type: "text", text: `Access denied: ${reason}; connection=${guardConnectionId}; retry_after_ms=${circuit.retryAfterMs}` }],
-            data: { reason, retryable: true, retryAfterMs: circuit.retryAfterMs, sourceConnectionId: guardConnectionId },
-            _meta: {
-              lucy: {
-                reason,
-                retryable: true,
-                retryAfterMs: circuit.retryAfterMs,
-                capacityScope: "connection",
-                sourceConnectionId: guardConnectionId
+        // REQ-0259 —— 熔断是**可用性**问题，不是权限拒绝：可见文本改为事实性
+        // 中文 + 反馈模块的中文三段；retryAfterMs / capacityScope 原样保留。
+        const circuitVisibleText = `来源暂不可用（熔断中）：connection=${guardConnectionId}; retry_after_ms=${circuit.retryAfterMs}`;
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: circuitVisibleText }],
+              data: { reason, retryable: true, retryAfterMs: circuit.retryAfterMs, sourceConnectionId: guardConnectionId },
+              _meta: {
+                lucy: {
+                  reason,
+                  retryable: true,
+                  retryAfterMs: circuit.retryAfterMs,
+                  capacityScope: "connection",
+                  sourceConnectionId: guardConnectionId
+                }
               }
             }
-          }
-        });
+          },
+          {
+            origin: "local",
+            reason,
+            category: "availability",
+            retryable: true,
+            retryAfterMs: circuit.retryAfterMs
+          },
+          { visiblePrefix: circuitVisibleText }
+        );
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
         if (!requestAuditWritten) {
@@ -11073,31 +11810,45 @@ async function buildDenialRepairPayload(
           )
           .catch(() => undefined);
       }
-      const responseBody = JSON.stringify({
-        jsonrpc: "2.0",
-        id: requestId,
-        result: {
-          isError: true,
-          content: [{
-            type: "text",
-            text: `Access denied: ${reason}; active=${workloadGate.active}; max=${workloadGate.max}; ${capacityDetail}`
-          }],
-          data: {
-            reason,
-            retryable: true,
-            retryAfterMs: workloadGate.retryAfterMs,
-            next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
-          },
-          _meta: {
-            lucy: {
-              capacityScope: workloadGate.scope,
-              retryAfterMs: workloadGate.retryAfterMs,
+      // REQ-0259 —— 并发容量闸是**容量**问题，不是权限拒绝：可见文本改为
+      // 事实性中文 + 反馈模块的中文三段；next_step/retryAfterMs 原样保留。
+      const workloadVisibleText = `查询并发已达上限：active=${workloadGate.active}; max=${workloadGate.max}; ${capacityDetail}`;
+      const responseBody = renderFailureBody(
+        {
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            isError: true,
+            content: [{
+              type: "text",
+              text: workloadVisibleText
+            }],
+            data: {
+              reason,
               retryable: true,
+              retryAfterMs: workloadGate.retryAfterMs,
               next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+            },
+            _meta: {
+              lucy: {
+                capacityScope: workloadGate.scope,
+                retryAfterMs: workloadGate.retryAfterMs,
+                retryable: true,
+                next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+              }
             }
           }
-        }
-      });
+        },
+        {
+          origin: "local",
+          reason,
+          category: "capacity",
+          retryable: true,
+          retryAfterMs: workloadGate.retryAfterMs,
+          nextStep: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+        },
+        { visiblePrefix: workloadVisibleText }
+      );
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       if (!requestAuditWritten) {
@@ -11154,32 +11905,46 @@ async function buildDenialRepairPayload(
       } else if (activeBudgetTicket) {
         await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
       }
-      const responseBody = JSON.stringify({
-        jsonrpc: "2.0",
-        id: requestId,
-        result: {
-          isError: true,
-          content: [{
-            type: "text",
-            text: `Access denied: ${reason}; active=${slot.active}; max=${slot.max}; ${capacityDetail}`
-          }],
-          // REQ-0122 D2：与预算层同形的可执行缩并发信封。
-          data: {
-            reason,
-            retryable: true,
-            retryAfterMs: slot.retryAfterMs,
-            next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxInflight }
-          },
-          _meta: {
-            lucy: {
-              capacityScope: slot.scope,
-              retryAfterMs: slot.retryAfterMs,
+      // REQ-0259 —— 并发容量闸是**容量**问题，不是权限拒绝：可见文本改为
+      // 事实性中文 + 反馈模块的中文三段；next_step/retryAfterMs 原样保留。
+      const slotVisibleText = `查询并发已达上限：active=${slot.active}; max=${slot.max}; ${capacityDetail}`;
+      const responseBody = renderFailureBody(
+        {
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            isError: true,
+            content: [{
+              type: "text",
+              text: slotVisibleText
+            }],
+            // REQ-0122 D2：与预算层同形的可执行缩并发信封。
+            data: {
+              reason,
               retryable: true,
+              retryAfterMs: slot.retryAfterMs,
               next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxInflight }
+            },
+            _meta: {
+              lucy: {
+                capacityScope: slot.scope,
+                retryAfterMs: slot.retryAfterMs,
+                retryable: true,
+                next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxInflight }
+              }
             }
           }
-        }
-      });
+        },
+        {
+          origin: "local",
+          reason,
+          category: "capacity",
+          retryable: true,
+          retryAfterMs: slot.retryAfterMs,
+          nextStep: { action: "reduce_concurrency_and_retry", max_inflight: maxInflight }
+        },
+        { visiblePrefix: slotVisibleText }
+      );
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       let sourceRefs: SourceRef[] = [];
@@ -11400,7 +12165,7 @@ async function buildDenialRepairPayload(
   } catch (err) {
     if (err instanceof UpstreamBodyLimitError) {
       const reason = err.reason;
-      const responseBody = JSON.stringify({
+      const responseBody = renderFailureBody({
         jsonrpc: "2.0",
         id: requestId,
         result: {
@@ -11409,7 +12174,7 @@ async function buildDenialRepairPayload(
           data: { reason, retryable: false },
           _meta: { lucy: { reason, retryable: false } }
         }
-      });
+      }, { origin: "local", reason, category: reason === "memory_pressure" ? "capacity" : "unsupported", retryable: false, traceId });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       if (!requestAuditWritten) {
@@ -11469,7 +12234,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        instructions = decision.text;
+        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text);
       }
       currentTrace()?.mark("local_handler", { status: "ok", attrs: { handler: "initialize_fallback" } });
       const payload = localInitializePayload(requestId, instructions);
@@ -11561,7 +12326,7 @@ async function buildDenialRepairPayload(
         if (isConnectionCircuitFailure({ reason, transportError: err })) circuitAttempt.permit?.complete(true);
       }
       let responseBody = draining
-        ? JSON.stringify({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } })
+        ? renderFailureBody({ ok: false, error: { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE } }, { origin: "local", reason: SERVICE_DRAINING, category: "availability", traceId })
         : JSON.stringify(rpcErrorResponse(requestId, "KTX upstream unavailable", upstreamFailureReason(err)));
       const recovery = !draining && toolName === "lucy_query" && !(err instanceof AuthorizationRevokedError)
         ? recoveryForDispatchFailure({ requestSent: wasUpstreamRequestSent(), traceId })
@@ -11710,7 +12475,13 @@ async function buildDenialRepairPayload(
       });
       return;
     }
-    const initResult = await writeInitializeResponse(upstream, upstreamBody, res, requestId, decision.text);
+    const initResult = await writeInitializeResponse(
+      upstream,
+      upstreamBody,
+      res,
+      requestId,
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text)) ?? decision.text
+    );
     recordRequestAudit({
       ts: new Date().toISOString(),
       userId: identity.userId,
@@ -11881,6 +12652,11 @@ async function buildDenialRepairPayload(
       }
     }
 
+    const finalized = finalizeDecodedFailure(body, filterFailed
+      ? { origin: "local", reason: "wiki_search_filter_failed", category: "governance" }
+      : { origin: "upstream" }, undefined, undefined, false, (upstream.statusCode ?? 200) >= 400);
+    if (finalized !== body) { body = finalized; forceJson = true; }
+
     const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
     const responseBytes = Buffer.byteLength(body);
     headers["content-length"] = responseBytes;
@@ -11924,11 +12700,15 @@ async function buildDenialRepairPayload(
     return;
   }
 
+  let publishedDetailFeedback: InquiryFeedbackContext | undefined;
   if (rpcMethod === "tools/call" && toolName === "lucy_query" && upstream.statusCode === 200) {
     const fallback = await readPublishedDorisDetail({ identity, view: detailExecutionView, adaptation: detailQueryAdaptation,
       args: toolArgs, forced: forcedFiltersForAv as ForcedFiltersPayload | undefined, body: upstreamBody,
       contentType: String(upstream.headers["content-type"] ?? ""), requestId });
-    if (fallback) { upstreamBody = fallback; upstream.headers["content-type"] = "application/json"; }
+    if (fallback) {
+      upstreamBody = fallback; upstream.headers["content-type"] = "application/json";
+      publishedDetailFeedback = { origin: "local", reason: "raw_detail_execution_unavailable", category: "availability", traceId };
+    }
   }
 
   if (rpcMethod === "tools/call" && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
@@ -11978,7 +12758,8 @@ async function buildDenialRepairPayload(
           : undefined,
         queryGuardWarning,
         queryGuardConfig,
-        connectionId: guardConnectionIdForCircuit
+        connectionId: guardConnectionIdForCircuit,
+        failureFeedback: publishedDetailFeedback
       }
     );
     return;
@@ -12046,6 +12827,13 @@ async function buildDenialRepairPayload(
         // we successfully rewrite below. On decode failure, pass through as-is.
         forceJson = false;
       }
+    }
+
+    // REQ-0259 —— 只有失败的上游内容才按不可信来源投影（成功内容原样透传）。
+    // 投影后的字节才是最终发送字节，随后重算 UTF-8 content-length。
+    if (forceJson || contentType.includes("application/json")) {
+      const projected = projectUpstreamToolFailure(outBody.toString(), requestId, (upstream.statusCode ?? 200) >= 400);
+      if (projected !== undefined) outBody = Buffer.from(projected);
     }
 
     if (forceJson) {
@@ -12184,7 +12972,7 @@ async function buildDenialRepairPayload(
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
-  const capture: AuditCapture = { attempts: [] };
+  const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
   const heldSession = resolveOutboundSession(identity, req.headers);
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
@@ -12612,6 +13400,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const max = store.value.maxEventSeq();
     return max.ok ? max.value : null;
   });
+  void ensureAttributionJournalBaseline();
 
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
@@ -12646,10 +13435,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         return;
       }
       if (phase === "BOOTING" || (phase === "SERVING" && !ready)) {
-        const responseBody = JSON.stringify({ ok: false, error: {
+        const responseBody = renderFailureBody({ ok: false, error: {
           code: "ACCESS_RECOVERY_REQUIRED",
           message: "访问控制配置尚未就绪，请在服务恢复后重试。"
-        } });
+        } }, { origin: "local", reason: "ACCESS_RECOVERY_REQUIRED", category: "governance" });
         res.writeHead(503, {
           "content-type": "application/json",
           "cache-control": "no-store"
@@ -12671,10 +13460,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const work = req.method === "GET" ? null : admitMcpProcessWork(res);
     if ((work && !work.ok) || phase === "DRAINING" || phase === "STOPPING" || phase === "STOPPED") {
       const denied = work && !work.ok ? work.error : null;
-      const responseBody = JSON.stringify({ ok: false, error: {
+      const responseBody = renderFailureBody({ ok: false, error: {
         code: denied?.code ?? SERVICE_DRAINING, message: denied?.message ?? SERVICE_DRAINING_MESSAGE,
         ...(denied && "requestId" in denied ? { requestId: denied.requestId, deadlineAt: denied.deadlineAt, rejectedAt: denied.rejectedAt } : {})
-      } });
+      } }, { origin: "local", reason: denied?.code ?? SERVICE_DRAINING, category: "availability" });
       res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(responseBody);
       recordDirectWriteRow({
@@ -12688,8 +13477,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
     const idleReloadError = req.method === "GET" ? mcpReloadAdmissionError() : null;
     if (idleReloadError) {
-      const responseBody = JSON.stringify({ ok: false, error: { code: idleReloadError.code, message: idleReloadError.message,
-        requestId: idleReloadError.requestId, deadlineAt: idleReloadError.deadlineAt, rejectedAt: idleReloadError.rejectedAt } });
+      const responseBody = renderFailureBody({ ok: false, error: { code: idleReloadError.code, message: idleReloadError.message,
+        requestId: idleReloadError.requestId, deadlineAt: idleReloadError.deadlineAt, rejectedAt: idleReloadError.rejectedAt } }, { origin: "local", reason: idleReloadError.code, category: "availability" });
       res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(responseBody);
       recordDirectWriteRow({
@@ -12863,7 +13652,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
         await runWithBarrier(barrier, async () => {
           let active: ClientRequest | undefined;
-          const capture: AuditCapture = { attempts: [] };
+          const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
           const stop = () => active?.destroy();
           res.once("close", stop);
           try {
@@ -12899,7 +13688,15 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             }
             installGatedResponseForAdmittedRequest(res, {
               ledger, context, requestId: null, isCurrent, config: options.responseCommit,
-              onSettled: options.onOperationSettled
+              onSettled: options.onOperationSettled,
+              onHandlerEnd: (handlerBufferBytes) => {
+                const capture = auditCaptureOf();
+                if (capture) {
+                  capture.responsePreparedBytes = handlerBufferBytes;
+                  capture.observed.responsePreparedBytes = handlerBufferBytes;
+                }
+                currentTraceContext()?.lockCostEnd("handler_response_end_return");
+              }
             });
             res.once("close", () => upstream.destroy());
             pipeResponse(upstream, res);
@@ -12939,6 +13736,14 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         config: options.responseCommit,
         onWorkRegistered: trackMcpResponseCommit,
         onSettled: options.onOperationSettled,
+        onHandlerEnd: (handlerBufferBytes) => {
+          const capture = auditCaptureOf();
+          if (capture) {
+            capture.responsePreparedBytes = handlerBufferBytes;
+            capture.observed.responsePreparedBytes = handlerBufferBytes;
+          }
+          currentTraceContext()?.lockCostEnd("handler_response_end_return");
+        },
         onDiagnosticEvent: (ev) => {
           const diag = responseGateRecorders.get(res);
           if (!diag) return;
@@ -13003,7 +13808,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         const statusCode = err instanceof BodyTooLargeError ? err.statusCode : 502;
         // Use fixed code form for audit; BodyTooLargeError.message has spaces which don't pass gatekeeper.
         const detail = err instanceof BodyTooLargeError ? "request_body_too_large" : "proxy_error";
-        const responseBody = JSON.stringify({ error: "Proxy error", detail });
+        const responseBody = renderFailureBody({ error: "Proxy error", detail }, { origin: "local", reason: detail, category: err instanceof BodyTooLargeError ? "unsupported" : "availability" });
         res.writeHead(statusCode, { "content-type": "application/json" });
         res.end(responseBody);
         recordDirectWriteRow({

@@ -258,10 +258,13 @@ describe("Spec 174 T3 — display snapshot cache (SC-03/04/13/15)", () => {
       await gate.promise;
       return "x";
     }));
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    await expect(getDisplaySnapshot("cap-extra", ["D"], async () => "y", { budget: quickBudget() })).rejects.toMatchObject({ reason: "build_capacity", display: { state: "pending" } });
-    gates.forEach((gate) => gate.resolve());
-    await Promise.all(running);
+    try {
+      await vi.waitFor(() => expect(displaySnapshotDiagnostics().inflightBuilds).toBe(MAX_CONCURRENT_DISPLAY_BUILDS));
+      await expect(getDisplaySnapshot("cap-extra", ["D"], async () => "y", { budget: quickBudget() })).rejects.toMatchObject({ reason: "build_capacity", display: { state: "pending" } });
+    } finally {
+      gates.forEach((gate) => gate.resolve());
+      await Promise.all(running);
+    }
 
     await withDisplayWriteBarrier(["P"], async () => {
       await withDisplayWriteBarrier(["P"], async () => undefined);
@@ -324,15 +327,25 @@ describe("Spec 174 R1 — unverified reconciliation never bypasses the safe retu
       return "x";
     };
     const sameKey = Array.from({ length: 6 }, () => getDisplaySnapshot("same", ["D"], build));
-    const otherKeys = Array.from({ length: 8 }, (_, index) => getDisplaySnapshot(`other-${index}`, ["D"], build, { budget: quickBudget() }));
-    const all = Promise.allSettled([...sameKey, ...otherKeys]);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(displaySnapshotDiagnostics().inflightBuilds).toBeLessThanOrEqual(MAX_CONCURRENT_DISPLAY_BUILDS);
-    gate.resolve();
-    const settled = await all;
-    expect(maxInflight).toBeLessThanOrEqual(MAX_CONCURRENT_DISPLAY_BUILDS);
-    expect(settled.slice(0, 6).every((result) => result.status === "fulfilled")).toBe(true);
-    expect(settled.filter((result) => result.status === "rejected").length).toBeGreaterThan(0);
+    const otherKeys = Array.from({ length: MAX_CONCURRENT_DISPLAY_BUILDS - 1 }, (_, index) =>
+      getDisplaySnapshot(`other-${index}`, ["D"], build));
+    const admitted = Promise.allSettled([...sameKey, ...otherKeys]);
+    try {
+      await vi.waitFor(() => expect(displaySnapshotDiagnostics().inflightBuilds).toBe(MAX_CONCURRENT_DISPLAY_BUILDS));
+      // Hold every slot until overflow settles. One attempt prevents legitimate recovery
+      // after a slot is released from masking the capacity check.
+      const overflow = Array.from({ length: 5 }, (_, index) =>
+        getDisplaySnapshot(`overflow-${index}`, ["D"], build, { budget: createDisplayRequestBudget(1) }));
+      const settled = await Promise.allSettled(overflow);
+      for (const result of settled) {
+        expect(result).toMatchObject({ status: "rejected", reason: pendingError("build_capacity") });
+      }
+    } finally {
+      gate.resolve();
+      await admitted;
+    }
+    expect(maxInflight).toBe(MAX_CONCURRENT_DISPLAY_BUILDS);
+    expect((await admitted).every((result) => result.status === "fulfilled")).toBe(true);
     expect(displaySnapshotDiagnostics().inflightBuilds).toBe(0);
   });
 
