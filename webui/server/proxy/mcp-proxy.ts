@@ -272,7 +272,7 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallGuard } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
   renderReadSourceFailure,
@@ -8523,7 +8523,7 @@ async function writeCertifiedRouteResponse(
       ts: new Date().toISOString(),
       userId: identity.userId,
       client: identity.client,
-      tool: toolName,
+      tool: toolName ?? "tools/call",
       argsSummary,
       ...queryMeta,
       outcome: isError ? (denied ? "denied" : "error") : "ok",
@@ -8537,7 +8537,7 @@ async function writeCertifiedRouteResponse(
     recordMcpTraceForTool({
       traceId,
       identity,
-      toolName,
+      toolName: toolName ?? "tools/call",
       status: isError ? (denied ? "denied" : "error") : "ok",
       startedAt: new Date(start).toISOString(),
       turnId: requestMeta.lucyTurnId ?? null,
@@ -8959,6 +8959,88 @@ async function buildDenialRepairPayload(
 
   // Spec 162 §7.8 — count(*) / count(1) with no source is repaired before the
   // empty-source ACL deny. A named table still reaches aclCheck.
+  const respondGuardStop = async (failure: {
+    reason: string;
+    repair: string;
+    failureDimension: LucyCallFailureDimension;
+    data?: Record<string, unknown>;
+  }): Promise<void> => {
+    const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
+      reason: failure.reason,
+      repair: failure.repair,
+      failureDimension: failure.failureDimension,
+      ...(failure.data ?? {})
+    }), { isError: true });
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "tools/call",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "error",
+      decisionReason: failure.reason,
+      errorDetail: failure.repair,
+      failureDimension: failure.failureDimension,
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, failure.reason)),
+    });
+    recordMcpTraceForTool({
+      traceId,
+      identity,
+      toolName: toolName ?? "tools/call",
+      status: "error",
+      startedAt: new Date(start).toISOString(),
+      turnId: requestMeta.lucyTurnId ?? null,
+      sessionId: requestMeta.lucySessionId ?? null,
+      requestId,
+      argsSummary,
+      allowed: false,
+      reason: failure.reason,
+      policySource: "other"
+    });
+  };
+
+  // REQ-0282 §3.4.1 — `lucy_read_source` is resolved BEFORE the ACL gate: the
+  // request may name an authorized physical table (or `conn.source`) that is
+  // not itself a semantic source. Resolution + candidate-level full target
+  // authorization share one coherent snapshot; only canonical execution
+  // arguments reach the generic ACL below.
+  if (
+    rpcMethod === "tools/call"
+    && toolName === "lucy_read_source"
+    && queryGuardrailsEnabled()
+    && toolArgs
+    && typeof toolArgs === "object"
+  ) {
+    const projectRoot = await resolveProjectRoot();
+    const contentPaths = await loadContentPaths();
+    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
+      identity,
+      rawArgs: toolArgs,
+      projectRoot,
+      semanticLayerDir,
+      signal: readWait.signal
+    });
+    if (readResolution.status !== "resolved") {
+      await respondGuardStop(renderReadSourceFailure(readResolution));
+      return;
+    }
+    readSourceBundle = readResolution.bundle;
+    toolArgs = {
+      ...(toolArgs as Record<string, unknown>),
+      ...readResolution.target.execArgs
+    };
+    argsSummary = preserveBudgetAuditArgs(argsSummary, summarizeArgsForAudit(toolName, toolArgs as Record<string, unknown>));
+  }
+
   if (rpcMethod === "tools/call" && toolName && queryGuardrailsEnabled()) {
     const countStop = countWithoutSourceBeforeAcl(toolName, toolArgs);
     if (countStop) {
@@ -11663,33 +11745,9 @@ async function buildDenialRepairPayload(
     let guard: LucyCallGuard;
     let sharedCatalogCurrent = true;
     if (toolName === "lucy_read_source") {
-      // REQ-0282 §3.4 — resolve (nameKind-constrained) on the coherent bundle,
-      // then authorize each candidate on the SAME snapshot. The legacy
-      // readable-name short circuit (physical table / wildcard / `conn.source`)
-      // no longer decides forwarding.
-      const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
-        identity,
-        rawArgs: toolArgs,
-        projectRoot,
-        semanticLayerDir,
-        signal: readWait.signal
-      });
-      if (readResolution.status === "resolved") {
-        readSourceBundle = readResolution.bundle;
-        guard = {
-          action: "allow",
-          args: { ...(toolArgs as Record<string, unknown>), ...readResolution.target.execArgs }
-        };
-      } else {
-        const failure = renderReadSourceFailure(readResolution);
-        guard = {
-          action: "stop",
-          reason: failure.reason,
-          repair: failure.repair,
-          failureDimension: failure.failureDimension,
-          ...(failure.data ? { data: failure.data } : {})
-        };
-      }
+      // REQ-0282 §3.4 — already resolved before the ACL gate; forwarding uses
+      // the canonical execution arguments bound above.
+      guard = { action: "allow", args: toolArgs as Record<string, unknown> };
     } else if (resolution.integrityError) {
       guard = {
         action: "stop",
