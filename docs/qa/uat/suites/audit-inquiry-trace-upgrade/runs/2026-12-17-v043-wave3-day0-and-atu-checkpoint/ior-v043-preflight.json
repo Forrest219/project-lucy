@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "UAT-SUITE-LUCY-IO-FULL-RECORD",
+  "profile": "v043",
+  "resultSlot": "IOR-v043",
+  "verdict": "READY",
+  "checkedAt": "2026-12-17T03:08:10.090Z",
+  "resolvedManifestSha256": "4d05f405619aea2d28fca5e9c65d0573051cfc83e3fa4df51fc917a86bbdb713",
+  "caseSetDigest": "5a74c0d3c0c5307f7a3ebe26354d4ae5a230f82fcdd93abcb7094088e53c5a14",
+  "selectedCases": [
+    "IOR-R0",
+    "IOR-01",
+    "IOR-02",
+    "IOR-03",
+    "IOR-04",
+    "IOR-05",
+    "IOR-06",
+    "IOR-07",
+    "IOR-08",
+    "IOR-09",
+    "IOR-10",
+    "IOR-11",
+    "IOR-12",
+    "IOR-13",
+    "IOR-14",
+    "IOR-15",
+    "IOR-16",
+    "IOR-17",
+    "IOR-18",
+    "IOR-19",
+    "IOR-20",
+    "IOR-21",
+    "IOR-22"
+  ],
+  "partialSelection": false,
+  "structuralErrors": [],
+  "blockedReasons": [],
+  "probes": {
+    "webui": {
+      "reachable": true,
+      "status": 200,
+      "elapsedMs": 42.39
+    },
+    "mcp": {
+      "reachable": true,
+      "status": 401,
+      "elapsedMs": 4.79
+    }
+  }
+}
