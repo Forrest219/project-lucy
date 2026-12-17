@@ -926,9 +926,9 @@ test(ROW25_OWNER_SYMBOLS["ROW25-V17"], async ({}, testInfo) => {
     jsonrpc: "2.0",
     id: 1,
     method: "tools/call",
-    params: { name: "lucy_begin_question", arguments: { question: "ROW25-V17", intentSummary: "ROW25-V17 unwrapped read" } }
+    params: { name: "lucy_begin_question", arguments: { question: "ROW25-V17", intentSummary: "ROW25-V17 scoped read and unwrapped deny" } }
   });
-  const denied = await mcpCall(token, {
+  const scopedRead = await mcpCall(token, {
     jsonrpc: "2.0",
     id: 2,
     method: "tools/call",
@@ -937,23 +937,38 @@ test(ROW25_OWNER_SYMBOLS["ROW25-V17"], async ({}, testInfo) => {
       arguments: { connectionId: CONNECTION_ID, source: `${FACT.schema}.${FACT.name}` }
     }
   });
+  const scopedPayload = readToolPayload(scopedRead);
+  const denied = await mcpCall(token, {
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: {
+      name: "entity_details",
+      arguments: { connectionId: CONNECTION_ID, entity: `${FACT.schema}.${FACT.name}` }
+    }
+  });
   const deniedPayload = readToolPayload(denied);
   assertion(
     testInfo,
     "deny",
-    denied.text.includes("row_policy_requires_wrapped_tool") || deniedPayload.refusal === "row_policy_requires_wrapped_tool",
-    `read_source status=${denied.status} refusal=${deniedPayload.refusal}`
+    denied.text.includes("unscoped_metadata_requires_full_inventory") ||
+      denied.text.includes("row_policy_requires_wrapped_tool") ||
+      deniedPayload.refusal !== null,
+    `entity_details status=${denied.status} refusal=${deniedPayload.refusal}`
   );
   const wrapped = await queryRegions(token, "ROW25-V17 wrapped lucy_query");
   assertion(
     testInfo,
     "allow_control",
-    wrapped.refusal === null || !wrapped.refusal.includes("row_policy_requires_wrapped_tool"),
-    `lucy_query must not be refused as an unwrapped tool, refusal=${wrapped.refusal}`
+    scopedPayload.ok &&
+      scopedPayload.refusal === null &&
+      scopedPayload.rows.length === 0 &&
+      (wrapped.refusal === null || !wrapped.refusal.includes("row_policy_requires_wrapped_tool")),
+    `scoped lucy_read_source ok=${scopedPayload.ok} refusal=${scopedPayload.refusal}; lucy_query refusal=${wrapped.refusal}`
   );
   assertion(testInfo, "consistency", wrapped.ok && isEastOnly(wrapped.regions), `wrapped query regions=${JSON.stringify(wrapped.regions)} refusal=${wrapped.refusal}`);
-  assertion(testInfo, "no_side_effect", deniedPayload.rows.length === 0, "unwrapped read returned rows");
-  assertNoLeak(testInfo, `${denied.text}\n${wrapped.raw}`, "unwrapped refusal carries no credential");
+  assertion(testInfo, "no_side_effect", deniedPayload.rows.length === 0 && scopedPayload.rows.length === 0, "unwrapped or scoped metadata read returned rows");
+  assertNoLeak(testInfo, `${scopedRead.text}\n${denied.text}\n${wrapped.raw}`, "scoped metadata or unwrapped refusal carries no credential");
 });
 
 test(ROW25_OWNER_SYMBOLS["ROW25-V18"], async ({ browser }, testInfo) => {

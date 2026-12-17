@@ -20,6 +20,11 @@ import {
   starRocksFailClosedDialectHint,
   type StarRocksFailClosedDialectHint
 } from "./upstream-dialect.js";
+import {
+  projectScopedReadSourcePayload,
+  SCOPED_METADATA_PROJECTION_FAILED,
+  type ScopedProjectionErrorReason
+} from "./scoped-read-source-projection.js";
 
 export type DiscoveryAdmitResult =
   | { allow: true; snapshot: ActivatedSnapshot; source: SourceRef }
@@ -74,11 +79,17 @@ export async function trimDiscoveryPayload(options: {
   carrierKind?: "read_source_columns" | "hive_columns";
   /** 连接引擎；缺省时按 connectionId 从 ktx.yaml 解析（D3）。 */
   engine?: string | null;
+  /**
+   * REQ-0278 §4.2 — Set when ACL allowed `lucy_read_source` on a row-policy
+   * protected (`FinalRows ≠ TRUE`) source. Enforces recursive typed-whitelist
+   * multi-carrier projection even when `fullInventory` is true.
+   */
+  rowPolicyScopedReadSource?: boolean;
 }): Promise<
   | { ok: true; payload: unknown; exposureDigest: string | null }
   | {
       ok: false;
-      reason: typeof FIELD_EXPOSURE_UNAVAILABLE;
+      reason: ScopedProjectionErrorReason;
       /** D3 fail-closed：StarRocks 源固定提示，不含列名清单。 */
       dialectHint?: StarRocksFailClosedDialectHint;
     }
@@ -88,7 +99,16 @@ export async function trimDiscoveryPayload(options: {
   const connectionId = options.connectionId?.trim() ?? "";
   const schema = options.schema?.trim() ?? "";
   const sourceName = options.sourceName?.trim() ?? "";
+  const scopedMode = options.rowPolicyScopedReadSource === true && options.toolName === "lucy_read_source";
+
   if (!connectionId || !sourceName) {
+    if (scopedMode) {
+      return {
+        ok: false,
+        reason: SCOPED_METADATA_PROJECTION_FAILED,
+        ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
+      };
+    }
     // Incomplete identity: fail-closed when instance has trimmed／期望故障（D22／SC-21）。
     const { snapshotHasAnyTrimmedOrExpectedFault } = await import("./field-exposure.js");
     if (snapshotHasAnyTrimmedOrExpectedFault(snapshot)) {
@@ -111,6 +131,27 @@ export async function trimDiscoveryPayload(options: {
       reason: admitted.reason,
       ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
     };
+  }
+  if (scopedMode) {
+    const projectRoot = await resolveProjectRoot().catch(() => undefined);
+    const projected = await projectScopedReadSourcePayload({
+      payload: options.payload,
+      carrierKind: options.carrierKind ?? "read_source_columns",
+      connectionId,
+      sourceName,
+      schema: schema || undefined,
+      engine,
+      projectRoot,
+      exposureDecision: admitted.decision
+    });
+    if (!projected.ok) {
+      return {
+        ok: false,
+        reason: projected.reason,
+        ...(engine === "starrocks" ? { dialectHint: starRocksFailClosedDialectHint() } : {})
+      };
+    }
+    return enrichSuccess(projected.payload, engine, admitted.exposure.digest);
   }
   if (admitted.decision.fullInventory) {
     return enrichSuccess(options.payload, engine, admitted.exposure.digest);

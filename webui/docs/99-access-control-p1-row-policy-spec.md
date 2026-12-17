@@ -231,9 +231,9 @@ FinalRows(sourceKey) =
 | 工具 | 受保护源 |
 |---|---|
 | `lucy_query` | 唯一**取数**注入通道 → `sl_query` + `forced_filters`（§6） |
-| `lucy_read_source` | **deny** `row_policy_requires_wrapped_tool` |
-| `entity_details` / `sl_validate` | **deny** `row_policy_requires_wrapped_tool` |
-| `lucy_freshness` | **deny** `row_policy_requires_wrapped_tool` |
+| `lucy_read_source` | **allow**（`REQ-0278`：须经 Proxy 递归类型白名单多载体安全投影与本地权威来源绑定，零业务行数据，失败 `fail-closed`） |
+| `entity_details` / `sl_validate` | **deny** `row_policy_requires_wrapped_tool`（纵深强拒保留；未过全库清单时先由全库清单门禁拒绝） |
+| `lucy_freshness` | **allow**（`REQ-0278`：本地 `metadata_only`，零 DB／零上游查询） |
 | `lucy_explain_query` | **严格本地安全响应**（ADR E1–E5）；非取数；BY-18 |
 | `sl_*` AbsoluteDeny | 不变（Spec 98） |
 
@@ -323,7 +323,7 @@ upstream_forced_predicate_proven ∈ { false, true }
 | Code | 语义 |
 |---|---|
 | （全部 Spec 98 §10.2） | 继承 |
-| `row_policy_requires_wrapped_tool` | 受保护源上非 `lucy_query` 取数通道（含未包装、`lucy_read_source`、`lucy_freshness`） |
+| `row_policy_requires_wrapped_tool` | 受保护源上未包装的上游元数据工具（`entity_details`、`sl_validate`；`REQ-0278` 起 `lucy_read_source` 经安全投影放行、`lucy_freshness` 经本地 `metadata_only` 放行） |
 | `row_policy_upstream_unproven` | 取数且 FinalRows≠TRUE 且 proven≠true |
 | `row_policy_query_shape_forbidden` | 受保护源禁止查询形态（括号/自连接/LEFT JOIN/聚合·HAVING/子查询等） |
 | `row_policy_field_unresolved` | `predicates[].field` 无法绑定到当前源已知字段（§3.2） |

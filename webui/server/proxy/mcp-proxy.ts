@@ -226,6 +226,8 @@ import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
+  filterReachableNextTools,
+  type NextToolReachabilityGates,
   classifyFailure,
   denialAllowList,
   filterPushdownGuardEnabled,
@@ -3327,9 +3329,13 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
   const connectionId = String(record.connectionId ?? record.connection_id ?? record.connection ?? "").trim().toLowerCase();
   const sourceName = String(record.sourceName ?? record.source_name ?? record.source ?? record.table ?? "").trim().toLowerCase();
   const catalog = await lucyCatalog(identity);
-  const source = catalog.sources.find((item) => (
-    item.connectionId === connectionId && item.sourceName === sourceName
-  ));
+  const source = catalog.sources.find((item) => {
+    if (item.connectionId !== connectionId) return false;
+    if (item.sourceName === sourceName) return true;
+    if (item.table.toLowerCase() === sourceName) return true;
+    const qualified = item.schema ? `${item.schema}.${item.sourceName}`.toLowerCase() : "";
+    return qualified !== "" && qualified === sourceName;
+  });
   if (!source) {
     return {
       sourceName,
@@ -4577,7 +4583,7 @@ function projectUpstreamToolFailure(body: string, requestId: string | number, as
 }
 
 /** Only producer-owned stable reason classes enter public diagnostics. */
-function publicFailureCode(reason: string): string {
+export function publicFailureCode(reason: string): string {
   const code = reason.split(":", 1)[0];
   return /^[A-Za-z0-9_-]{1,80}$/.test(code) ? code : "unknown";
 }
@@ -4768,6 +4774,7 @@ async function maybeWriteHiveDivertedResponse(input: {
   requestPinnedCaliber?: RequestPinnedCaliberEvidence;
   sourceSelection?: SourceSelectionDisclosure;
   forcedFilters?: unknown;
+  rowPolicyScopedReadSource?: boolean;
   circuitPermit?: ConnectionCircuitPermit;
   /**
    * 审计写入回调 —— 由 `handlePost` 传入。
@@ -4914,7 +4921,8 @@ async function maybeWriteHiveDivertedResponse(input: {
         connectionId: connectionId ?? undefined,
         schema: firstStringValue(args, ["schema"]),
         sourceName,
-        carrierKind: "hive_columns"
+        carrierKind: "hive_columns",
+        rowPolicyScopedReadSource: input.rowPolicyScopedReadSource
       });
       if (!trimmed.ok) {
         payload = {
@@ -4945,7 +4953,8 @@ async function maybeWriteHiveDivertedResponse(input: {
   const hiveCategory = ({
     hive_jdbc_timeout: "availability", hive_jdbc_not_configured: "governance",
     hive_connection_id_conflict: "governance", missing_compiled_sql: "governance",
-    field_exposure_unavailable: "governance", hive_partition_status_unknown: "governance",
+    field_exposure_unavailable: "governance", scoped_metadata_projection_failed: "governance",
+    hive_partition_status_unknown: "governance",
     hive_partition_predicate_required: "input", hive_partition_predicate_skip_level: "input",
     table_forbidden: "authorization", authorization_revoked: "authorization"
   } as Record<string, string>)[hiveReason] ?? "unknown";
@@ -6021,7 +6030,8 @@ function withLucyResultMeta(
   budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] },
   workloadClass?: unknown,
   queryGuardWarning?: QueryGuardWarning,
-  queryGuardConfig?: QueryGuardConfig
+  queryGuardConfig?: QueryGuardConfig,
+  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">
 ): unknown {
   const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
@@ -6093,7 +6103,8 @@ function withLucyResultMeta(
       scopeIntersectionEmpty,
       provenance: nextStepProvenance,
       filtersSummary: originalUserFilters === undefined ? null : summarizeFilters(originalUserFilters),
-      visibleTools
+      visibleTools,
+      reachabilityGates
     });
     if (nextStep) {
       const content = Array.isArray(resultRecord.content) ? resultRecord.content : [];
@@ -6454,6 +6465,7 @@ async function writeLucySemanticResponse(
     queryGuardConfig?: QueryGuardConfig;
     connectionId?: string;
     failureFeedback?: InquiryFeedbackContext;
+    rowPolicyScopedReadSource?: boolean;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -6549,6 +6561,26 @@ async function writeLucySemanticResponse(
       const visibleTools = shouldResolveVisibleTools
         ? await allowedToolNames(identity).catch(() => [] as string[])
         : ([] as string[]);
+      let reachabilityGates: Omit<NextToolReachabilityGates, "allowedTools"> | undefined;
+      if (shouldResolveVisibleTools) {
+        const primaryRef = sourceRefs[0];
+        const targetConn = options.connectionId || toolConnectionId(toolArgs) || primaryRef?.connectionId;
+        const targetSrc = primaryRef?.sourceName;
+        const resolvedPerms = await effectivePermissions(identity).catch(() => null);
+        const { admitReadSourceDiscovery } = await import("./field-exposure-discovery.js");
+        const exposureAdmit = await admitReadSourceDiscovery({
+          connectionId: targetConn,
+          schema: primaryRef?.schema,
+          sourceName: targetSrc
+        }).catch(() => ({ allow: false as const }));
+        reachabilityGates = {
+          connectionId: targetConn,
+          sourceName: targetSrc,
+          capabilities: resolvedPerms?.ok ? resolvedPerms.permissions.capabilities : undefined,
+          fieldExposureHealthy: exposureAdmit.allow,
+          sourcePresentAndEnabled: sourceRefs.length > 0
+        };
+      }
       return withLucyResultMeta(
         payload,
         requestId,
@@ -6563,7 +6595,8 @@ async function writeLucySemanticResponse(
         options.budgetAutoEscape,
         identity.workloadClass,
         options.queryGuardWarning,
-        options.queryGuardConfig
+        options.queryGuardConfig,
+        reachabilityGates
       );
     };
 
@@ -6683,17 +6716,19 @@ async function writeLucySemanticResponse(
         toolName,
         payload: parsedBody,
         connectionId:
-          (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined) ??
-          primary?.connectionId,
+          primary?.connectionId ??
+          (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined),
         schema: primary?.schema,
         sourceName:
+          primary?.sourceName ??
           (typeof argsRecord.sourceName === "string"
             ? argsRecord.sourceName
             : typeof argsRecord.source === "string"
               ? argsRecord.source
-              : undefined) ?? primary?.sourceName,
+              : undefined),
         carrierKind: "read_source_columns",
-        engine: dialectEngine
+        engine: dialectEngine,
+        rowPolicyScopedReadSource: options.rowPolicyScopedReadSource
       });
       if (!trimmed.ok) {
         semanticFailureContext = { origin: "local", reason: trimmed.reason, category: "governance", traceId };
@@ -7544,6 +7579,7 @@ async function handlePostTraced(
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
   let forcedFiltersForAv: unknown;
+  let rowPolicyScopedReadSource = false;
   /** P1-89 §2.4：拉数技术性投影披露（仅 lucy_query）。 */
   let detailQueryAdaptation: LucyDetailQueryAdaptation | undefined;
   let detailExecutionView: DetailGrainView | undefined;
@@ -8645,9 +8681,67 @@ async function buildDenialRepairPayload(
   const passedFullInventory = shouldEvaluateGate
     ? await hasFullInventoryAccessForIdentity(identity).catch(() => false)
     : true;
+  // REQ-0278 §4.4 — Shared 4-gate reachability filter for ACL denial `data.nextTools`.
+  const resolveDenialNextTools = async (candidates: readonly string[]): Promise<string[]> => {
+    const actualAllowed = await allowedToolNames(identity).catch(() => [] as string[]);
+    const { admitReadSourceDiscovery } = await import("./field-exposure-discovery.js");
+    const exposureAdmit = await admitReadSourceDiscovery({}).catch(() => ({ allow: false as const }));
+    return filterReachableNextTools(candidates, {
+      allowedTools: actualAllowed,
+      capabilities: resolved.permissions.capabilities,
+      fieldExposureHealthy: exposureAdmit.allow,
+      sourcePresentAndEnabled: allow.sources.length > 0
+    });
+  };
+
+  // REQ-0278 §4.3 — Frozen denial contracts for row-policy protected sources:
+  // eliminate misleading same-source replacement copy & align failureDimension + nextTools.
+  if (
+    reason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
+    reason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped" ||
+    reason === "row_policy_query_shape_forbidden"
+  ) {
+    const nextTools = await resolveDenialNextTools(["lucy_read_source", "lucy_query"]);
+    const lead =
+      reason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped"
+        ? "当前数据源受行权限保护，查询不允许在 measures 中使用自定义表达式（expr）。"
+        : reason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+          ? "当前数据源受行权限保护，查询不允许使用字符串形态的 filters 条件，请改为结构化条件数组。"
+          : "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。";
+    const nextText = nextTools.length > 0
+      ? `下一跳：${nextTools.join(" → ")}。`
+      : "当前身份下暂无可用的下一步工具，请联系管理员检查角色工具授权或数据源配置。";
+    return {
+      text: ` ${lead}${nextText}`,
+      payload: {
+        reason,
+        failureDimension: "参数形态受限",
+        connections: allow.connections,
+        sources: allow.sources,
+        nextTools
+      }
+    };
+  }
+  if (reason === "row_policy_requires_wrapped_tool") {
+    const nextTools = await resolveDenialNextTools(["lucy_catalog", "lucy_read_source", "lucy_freshness", "lucy_query"]);
+    const lead = "当前数据源受行权限保护，不允许直接调用未包装的上游元数据工具，请勿继续重试。";
+    const nextText = nextTools.length > 0
+      ? `下一跳：${nextTools.join(" → ")}。`
+      : "当前身份下暂无可用的受控工具，请联系管理员检查角色工具授权或数据源配置。";
+    return {
+      text: ` ${lead}${nextText}`,
+      payload: {
+        reason,
+        failureDimension: "权限拒绝",
+        connections: allow.connections,
+        sources: allow.sources,
+        nextTools
+      }
+    };
+  }
+
   if (shouldEvaluateGate && !passedFullInventory) {
-    const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
-    const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));
+    const nextTools = await resolveDenialNextTools(["lucy_catalog", "lucy_read_source", "lucy_query"]);
     // D5 — 零已授权来源：只保留 B15 事实性兜底这句话本身；即使仍有已授权
     // 连接，也不在它前后拼「可用连接」「可用来源」、连接名或 source 名。
     if (allow.sources.length === 0) {
@@ -8666,7 +8760,7 @@ async function buildDenialRepairPayload(
       + "当前身份下这些工具不会成功，不影响已授权数据源查询。";
     text += nextTools.length > 0
       ? `下一跳：${nextTools.join(" → ")}。`
-      : "当前身份没有可替代的查数工具。";
+      : "当前身份没有可替代的查数工具，请联系管理员检查角色授权或配置。";
     return {
       text: ` ${text}`,
       payload: {
@@ -8680,13 +8774,12 @@ async function buildDenialRepairPayload(
   }
   // P1-88 / REQ-030-109 — 全域元数据拒绝及未勾选 `discover_data` /
   // `dictionary_search` 触发 `tool_not_allowed:*` 时的逃生引导：区分「全局敏感元数据
-  // 搜索受限 / 未开放」与「已授权数据源可查」，`nextTools` 按身份实际 `allowedToolNames`
+  // 搜索受限 / 未开放」与「已授权数据源可查」，`nextTools` 按身份实际四重门禁
   // 过滤（未授 `lucy_read_source` 不得推荐）；来源清单只拼接一次；零来源走 B15 事实性
   // 兜底，不输出「请查询下方可用来源」的死路文案。
   // REQ-0147 — 已过全库清单的身份仍走本分支（含仅因角色未开放搜索工具的拒绝）。
   if (isSensitiveMetadataDenial || isUncheckedMetadataSearchDenial) {
-    const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
-    const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));
+    const nextTools = await resolveDenialNextTools(["lucy_catalog", "lucy_read_source", "lucy_query"]);
     const parts: string[] = [];
     const lead =
       isSensitiveMetadataDenial
@@ -8701,7 +8794,7 @@ async function buildDenialRepairPayload(
       parts.push(`可用来源：${allow.sources.join("、")}。`);
       parts.push(
         `${lead}，不影响已授权数据源查询。${retryGuard}`
-        + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "。")
+        + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "，当前身份暂无可用替代工具，请联系管理员检查配置。")
       );
     } else {
       if (closure.factualError) parts.push(closure.factualError);
@@ -8899,11 +8992,17 @@ async function buildDenialRepairPayload(
       const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
       const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
       const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
-      // REQ-0259 —— ACL 拒绝是可信的身份裁决：机器理由码与已授权修复参数
+      // REQ-0259 / REQ-0278 —— ACL 拒绝是可信的身份裁决：机器理由码与已授权修复参数
       // （sources/connections/nextTools）原样保留，可见文本追加中文三段。
-      const denialCategory: "input" | "governance" | "authorization" = unknownTool
+      const isRowPolicyInputDenial =
+        errorMsg === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
+        errorMsg === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped" ||
+        errorMsg === "row_policy_query_shape_forbidden" ||
+        errorMsg === "row_policy_source_ambiguous";
+      const isRowPolicyGovernanceDenial = errorMsg === "row_policy_forced_filters_empty";
+      const denialCategory: "input" | "governance" | "authorization" = unknownTool || isRowPolicyInputDenial
         ? "input"
-        : semanticStaleDenial
+        : semanticStaleDenial || isRowPolicyGovernanceDenial
         ? "governance"
         : "authorization";
       const responseBody = renderFailureBody(
@@ -8921,7 +9020,7 @@ async function buildDenialRepairPayload(
           reason: errorMsg,
           category: denialCategory
         },
-        { visiblePrefix: [semanticStaleDenial ? SEMANTIC_EXECUTION_STALE_MESSAGE : unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : denial?.text, repeatText].filter(Boolean).join(" ") || undefined }
+        { visiblePrefix: [semanticStaleDenial ? SEMANTIC_EXECUTION_STALE_MESSAGE : unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : denial?.text?.trim(), repeatText.trim()].filter(Boolean).join(" ") || undefined }
       );
       res.writeHead(200, { "content-type": "application/json" });
       res.end(responseBody);
@@ -8963,6 +9062,7 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    rowPolicyScopedReadSource = Boolean("rowPolicyScopedReadSource" in decision && decision.rowPolicyScopedReadSource === true);
     // ─── P0-1 问题类型口径绑定：注入前门禁 ───
     // 闸序（Spec D6）：**ACL →（若有可解析 Active Binding）口径集合 → 行权限注入／
     // 既有 guardrails**。偏离 → `caliber_binding_violation`，**不转发上游**。
@@ -12028,6 +12128,7 @@ async function buildDenialRepairPayload(
       requestPinnedCaliber,
       sourceSelection: sourceSelectionForAv,
       forcedFilters: forcedFiltersForAv,
+      rowPolicyScopedReadSource,
       circuitPermit: circuitAttempt.permit,
       recordAuditEntry: recordRequestAudit
     });
@@ -12069,6 +12170,25 @@ async function buildDenialRepairPayload(
     if (toolName === "lucy_read_source") {
       upstreamTool = "sl_read_source";
       upstreamArgs = lucyReadSourceUpstreamArgs(toolArgs);
+      const rawConn = typeof upstreamArgs.connectionId === "string" ? upstreamArgs.connectionId.trim() : "";
+      const rawSource = typeof upstreamArgs.sourceName === "string" ? upstreamArgs.sourceName.trim() : "";
+      if (rawConn && rawSource) {
+        const sourceMap = await committedSourceMap().catch(() => null);
+        if (sourceMap && !sourceMap.compileError) {
+          const direct = await resolveCanonicalSourceKey(rawConn, rawSource, { sourceMap }).catch(() => null);
+          if (direct?.sourceName) {
+            upstreamArgs = { ...upstreamArgs, sourceName: direct.sourceName };
+          } else {
+            const parts = rawSource.split(".");
+            if (parts.length === 2 && parts[0] && parts[1]) {
+              const short = await resolveCanonicalSourceKey(rawConn, parts[1], { sourceMap }).catch(() => null);
+              if (short && short.schema.toLowerCase() === parts[0].toLowerCase()) {
+                upstreamArgs = { ...upstreamArgs, sourceName: short.sourceName };
+              }
+            }
+          }
+        }
+      }
     } else if (toolName === "lucy_query") {
       upstreamTool = "sl_query";
       upstreamArgs = lucyQueryUpstreamArgs(toolArgs, identity.workloadClass);
@@ -12751,6 +12871,7 @@ async function buildDenialRepairPayload(
         requestPinnedCaliber,
         sourceSelection: sourceSelectionForAv,
         forcedFilters: forcedFiltersForAv,
+        rowPolicyScopedReadSource,
         detailAdaptation: detailQueryAdaptation,
         budgetTicket: activeBudgetTicket,
         budgetAutoEscape: budgetAutoEscapes.length > 0
