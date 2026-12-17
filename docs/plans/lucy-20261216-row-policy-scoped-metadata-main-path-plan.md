@@ -7,8 +7,8 @@
 | 稳定 ID | `REQ-0278` |
 | 关联 Spec | [行权限受限源只读元数据主路径打通与拒绝文案修正 Spec](../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（v1.0） |
 | 目标版本 | `v0.43.0`（核心能力／发版阻断项） |
-| 状态 | S2｜Plan v1.0 初稿已起草（2026-12-16）；配对 Spec v1.0 已确权，待跨模型交叉审阅与显式开发授权；未修改运行代码；UAT：NOT RUN；≠ 可上线。 |
-| 授权边界 | 仅限 Spec 套件与计划文档完善；未获显式开发授权前严禁修改 `webui/server` 等运行代码。 |
+| 状态 | S3｜Plan v1.0 终稿已定稿（2026-12-16）；配对 Spec v1.0 与测试台套件已完成核验并获委托人显式开发授权，推进独立开发分支 `feat/req-0278-row-policy-scoped-metadata`；UAT：NOT RUN；≠ 可上线。 |
+| 授权边界 | 已获委托人显式开发授权；运行代码改动仅在独立开发 worktree（`feat/req-0278-row-policy-scoped-metadata`）实施，不触碰主工作区。 |
 | 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
 | 验收 | Spec §7 `SC-01`–`SC-09` · [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（NOT RUN）· 受影响场景 MIP 验收 PASS |
 

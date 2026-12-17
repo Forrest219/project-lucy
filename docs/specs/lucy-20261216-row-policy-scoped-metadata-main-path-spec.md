@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿已确权（2026-12-16）。历经 Codex CLI R1–R6 六轮对抗审阅并闭合 R6 全部 2 项收口意见（`queryGuard.mode` 对齐 `off/warn/require` 及 `recommendedWindowHint` 绑定 `ktx.yaml` 生效配置），委托人明示确权定稿并纳入 `v0.43.0` 升级核心能力；配对 Plan v1.0 与测试台套件已起草，待交叉审阅与开发授权；未获运行代码开发授权；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S3 |
+| 状态 | S3｜Spec v1.0 与配对 Plan v1.0、测试台套件均已终稿定稿（2026-12-16）；委托人已明示授权推进运行代码开发（分支 `feat/req-0278-row-policy-scoped-metadata`）；UAT：NOT RUN；≠ 可上线。 |
 | 关联需求 | [REQ-0278](../backlog/entries/REQ-0278-row-policy-scoped-metadata-main-path.md) |
 | 关联范围单 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md) |
 | 关联 Plan | [行权限受限源只读元数据主路径打通与拒绝文案修正 Plan](../plans/lucy-20261216-row-policy-scoped-metadata-main-path-plan.md)（v1.0） |
