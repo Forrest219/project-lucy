@@ -1699,9 +1699,16 @@ function buildFeedbackForEnvelope(
       retryAfterMs: base.retryAfterMs ?? derived.retryAfterMs
     };
     // context.reason 权威（给出但不可识别时按 unknown，不改从载荷里另找码）。
+    // REQ-0278 §4.3：保留精确的带后缀受限源参数形态拒绝码，避免被 normalizeReason 截断后丢失专用中文反馈。
     const hasReason = base.reason !== undefined && base.reason !== null;
     if (hasReason) {
-      return buildInquiryFeedback({ ...merged, reason: normalizeReason(base.reason) });
+      const rawReason = typeof base.reason === "string" ? base.reason.trim() : "";
+      const preservedReason =
+        rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+          ? rawReason
+          : normalizeReason(base.reason);
+      return buildInquiryFeedback({ ...merged, reason: preservedReason });
     }
     // context.reason 缺失时：只接受**精确已知公开码**。
     const derivedCode = extractKnownPublicCode(payload);

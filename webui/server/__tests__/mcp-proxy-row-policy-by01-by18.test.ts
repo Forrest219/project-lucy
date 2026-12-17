@@ -312,10 +312,12 @@ describe("BY-01 mock-KTX row ⊆ forced domain", () => {
       };
       expect(rpc.result?.isError).toBe(true);
       expect(rpc.result?.data?.reason).toBe("invalid_arguments");
+      // REQ-0278 §4.3 — filters string on scoped source is classified as `input`
+      // with dedicated guidance (no longer misclassified as `authorization`).
       expect(rpc.result?.data?.feedback).toMatchObject({
         version: 1,
-        category: "authorization",
-        userMessage: "当前身份不具备完成本次问询所需的访问权限。"
+        category: "input",
+        userMessage: "当前数据源受行权限保护，查询不允许使用字符串形态的 filters 条件。"
       });
       const visibleText = rpc.result?.content?.[0]?.text ?? "";
       expect(visibleText).toMatch(/[一-龥]/);
