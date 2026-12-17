@@ -1,0 +1,351 @@
+/**
+ * REQ-0282 SC-09 — KTX hidden-column arm via official validate + publish path.
+ *
+ * Verifies end-to-end in-process against the real demo `superstore_orders`
+ * overlay & schema manifest:
+ * 1. B1 negative control: hiding join-referenced `region` is rejected.
+ * 2. Official `validateSemanticAssets` + `publishSemanticAssets` for
+ *    unreferenced `customer_name` promotes `_exposure/superstore_orders.yaml`,
+ *    confirms a new `ServingGeneration` (`OPEN`), and strips `customer_name` +
+ *    samples/enums under `rowPolicyScopedReadSource: true` across KTX payloads.
+ * 3. Official restore (`excluded_columns: []`) restores `customer_name`.
+ */
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { invalidateContentPathsCache } from "../paths.js";
+import {
+  loadServingGeneration,
+  resetFieldExposureRuntimeForTests
+} from "../proxy/field-exposure.js";
+import { trimDiscoveryPayload } from "../proxy/field-exposure-discovery.js";
+
+const REPO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../.."
+);
+const DEMO_TEMPLATE = path.join(
+  REPO_ROOT,
+  "examples/docker-demo/project-template"
+);
+
+const CONNECTION = "demo-mysql";
+const SCHEMA = "dataforai";
+const SOURCE = "superstore_orders";
+
+function buildLedgerYaml(excludedColumns: string[]): string {
+  const lines = [
+    "version: 1",
+    "source:",
+    `  connectionId: ${CONNECTION}`,
+    `  schema: ${SCHEMA}`,
+    `  sourceName: ${SOURCE}`
+  ];
+  if (excludedColumns.length === 0) {
+    lines.push("excluded_columns: []");
+  } else {
+    lines.push("excluded_columns:");
+    for (const col of excludedColumns) lines.push(`  - ${col}`);
+  }
+  lines.push(`updated_at: ${new Date().toISOString()}`, "");
+  return lines.join("\n");
+}
+
+async function waitForReleaseConfirmed(
+  readRelease: (root: string, id: string) => Promise<{ status?: string; activationStatus?: string } | null>,
+  projectRoot: string,
+  releaseId: string
+): Promise<{ status?: string; activationStatus?: string } | null> {
+  const deadline = Date.now() + 10_000;
+  let last: { status?: string; activationStatus?: string } | null = null;
+  while (Date.now() < deadline) {
+    last = await readRelease(projectRoot, releaseId);
+    if (last && last.status === "published" && last.activationStatus === "confirmed") {
+      return last;
+    }
+    if (last && (last.status === "failed" || last.status === "rolled_back")) {
+      return last;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  return last;
+}
+
+describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () => {
+  let projectRoot = "";
+  let prevProjectRoot: string | undefined;
+  let prevContentRoot: string | undefined;
+
+  beforeEach(async () => {
+    vi.resetModules();
+    prevProjectRoot = process.env.KTX_PROJECT_ROOT;
+    prevContentRoot = process.env.LUCY_CONTENT_ROOT;
+    projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-req0282-sc09-ktx-"));
+    await mkdir(path.join(projectRoot, "semantic-layer", CONNECTION, "_schema"), {
+      recursive: true
+    });
+    await cp(
+      path.join(DEMO_TEMPLATE, "semantic-layer", CONNECTION, "_schema", "dataforai.yaml"),
+      path.join(projectRoot, "semantic-layer", CONNECTION, "_schema", "dataforai.yaml")
+    );
+    await cp(
+      path.join(DEMO_TEMPLATE, "semantic-layer", CONNECTION, "superstore_orders.yaml"),
+      path.join(projectRoot, "semantic-layer", CONNECTION, "superstore_orders.yaml")
+    );
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      [
+        "connections:",
+        `  ${CONNECTION}:`,
+        "    driver: mysql",
+        "    host: 127.0.0.1",
+        "    port: 3306",
+        "    database: dataforai",
+        "    username: lucy",
+        "    password: dummy",
+        "    schemas:",
+        `      - ${SCHEMA}`,
+        "    enabled_tables:",
+        `      - ${SCHEMA}.${SOURCE}`,
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    invalidateContentPathsCache();
+    resetFieldExposureRuntimeForTests();
+
+    vi.doMock("../ktx", async () => {
+      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
+      return {
+        ...actual,
+        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }))
+      };
+    });
+  });
+
+  afterEach(async () => {
+    vi.doUnmock("../ktx");
+    resetFieldExposureRuntimeForTests();
+    invalidateContentPathsCache();
+    if (prevProjectRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+    else process.env.KTX_PROJECT_ROOT = prevProjectRoot;
+    if (prevContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+    else process.env.LUCY_CONTENT_ROOT = prevContentRoot;
+    if (projectRoot) {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects hiding join-referenced column `region` via B1 publish gate", async () => {
+    const { validateSemanticAssets, publishSemanticAssets } = await import("../semantic-assets");
+    const validated = await validateSemanticAssets(projectRoot, {
+      defaultConnectionId: CONNECTION,
+      files: [
+        {
+          filename: `${SOURCE}.yaml`,
+          content: buildLedgerYaml(["region"])
+        }
+      ]
+    });
+    expect(validated.errors).toEqual([]);
+    expect(validated.valid).toBe(true);
+    expect(validated.validationId).toBeTruthy();
+
+    await expect(
+      publishSemanticAssets(projectRoot, {
+        validationId: validated.validationId!,
+        confirmOverwrite: true
+      })
+    ).rejects.toThrow();
+  });
+
+  it("publishes unreferenced hidden column `customer_name`, strips it under scoped KTX projection, and restores cleanly", async () => {
+    const {
+      validateSemanticAssets,
+      publishSemanticAssets,
+      readSemanticAssetRelease
+    } = await import("../semantic-assets");
+
+    const validated = await validateSemanticAssets(projectRoot, {
+      defaultConnectionId: CONNECTION,
+      files: [
+        {
+          filename: `${SOURCE}.yaml`,
+          content: buildLedgerYaml(["customer_name"])
+        }
+      ]
+    });
+    expect(validated.errors).toEqual([]);
+    expect(validated.valid).toBe(true);
+
+    const published = await publishSemanticAssets(projectRoot, {
+      validationId: validated.validationId!,
+      confirmOverwrite: true
+    });
+    expect(published.accepted).toBe(true);
+    const terminal = await waitForReleaseConfirmed(
+      readSemanticAssetRelease,
+      projectRoot,
+      published.release.id
+    );
+    expect(terminal?.status).toBe("published");
+    expect(terminal?.activationStatus).toBe("confirmed");
+
+    const ledgerOnDisk = await readFile(
+      path.join(projectRoot, "semantic-layer", CONNECTION, "_exposure", `${SOURCE}.yaml`),
+      "utf8"
+    );
+    expect(ledgerOnDisk).toContain("customer_name");
+
+    const activeSnapshot = await loadServingGeneration({ projectRoot, forceReload: true });
+    expect(activeSnapshot.admissionMode).toBe("OPEN");
+    expect(activeSnapshot.generationId).toBe(`gen-${published.release.id}`);
+
+    // Build a REAL KTX 0.16.0 `{ sourceName, yaml }` carrier (matching both
+    // `content[0].text` and `structuredContent` emitted by `sl_read_source`),
+    // merging the actual demo `dataforai.yaml` + `superstore_orders.yaml` plus
+    // injected sample/enum fields to prove recursive stripping.
+    const schemaYaml = await readFile(
+      path.join(projectRoot, "semantic-layer", CONNECTION, "_schema", "dataforai.yaml"),
+      "utf8"
+    );
+    const overlayYaml = await readFile(
+      path.join(projectRoot, "semantic-layer", CONNECTION, `${SOURCE}.yaml`),
+      "utf8"
+    );
+    const { parse: parseYaml, stringify: stringifyYaml } = await import("yaml");
+    const schemaDoc = parseYaml(schemaYaml) as { tables: Record<string, { table: string; columns: Array<Record<string, unknown>> }> };
+    const overlayDoc = parseYaml(overlayYaml) as Record<string, unknown>;
+    const mergedColumns = [
+      ...schemaDoc.tables[SOURCE]!.columns.map((col) =>
+        col.name === "customer_name"
+          ? { ...col, sample_values: ["Alice", "Bob"] }
+          : col.name === "region"
+            ? { ...col, enum_values: ["East", "West"] }
+            : col
+      ),
+      ...((overlayDoc.columns as Array<Record<string, unknown>>) ?? [])
+    ];
+    const ktxMergedYaml = stringifyYaml({
+      name: SOURCE,
+      table: `${SCHEMA}.${SOURCE}`,
+      grain: overlayDoc.grain,
+      columns: mergedColumns,
+      measures: overlayDoc.measures,
+      segments: overlayDoc.segments,
+      joins: overlayDoc.joins
+    });
+    const ktxCarrier = { sourceName: SOURCE, yaml: ktxMergedYaml };
+    const upstreamKtxEnvelope = {
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [{ type: "text", text: JSON.stringify(ktxCarrier) }],
+        structuredContent: structuredClone(ktxCarrier)
+      }
+    };
+
+    const trimmed = await trimDiscoveryPayload({
+      toolName: "lucy_read_source",
+      payload: structuredClone(upstreamKtxEnvelope),
+      connectionId: CONNECTION,
+      schema: SCHEMA,
+      sourceName: SOURCE,
+      carrierKind: "read_source_columns",
+      engine: "mysql",
+      rowPolicyScopedReadSource: true,
+      snapshot: activeSnapshot
+    });
+    expect(trimmed.ok).toBe(true);
+    if (!trimmed.ok) throw new Error(trimmed.reason);
+
+    const projectedResult = (trimmed.payload as {
+      result: { content: Array<{ text: string }>; structuredContent: { columns: Array<{ name: string }> } };
+    }).result;
+    const textPayload = JSON.parse(projectedResult.content[0]!.text) as { columns: Array<{ name: string }> };
+    expect(textPayload.columns.length).toBe(mergedColumns.length - 1);
+    expect(projectedResult.structuredContent.columns.length).toBe(mergedColumns.length - 1);
+
+    const serialized = JSON.stringify(trimmed.payload);
+    expect(serialized).not.toContain("customer_name");
+    expect(serialized).not.toContain("sample_values");
+    expect(serialized).not.toContain("enum_values");
+    expect(serialized).not.toContain("Alice");
+    expect(serialized).toContain("order_id");
+    expect(serialized).toContain("region");
+
+    // Smuggled banned row-data key inside KTX `yaml` string must fail closed.
+    const smuggledYaml = stringifyYaml({
+      name: SOURCE,
+      columns: [{ name: "order_id", type: "string" }],
+      rows: [{ order_id: "SECRET-ROW-1" }]
+    });
+    const smuggledEnvelope = {
+      jsonrpc: "2.0",
+      id: 2,
+      result: {
+        content: [{ type: "text", text: JSON.stringify({ sourceName: SOURCE, yaml: smuggledYaml }) }]
+      }
+    };
+    const smuggledRes = await trimDiscoveryPayload({
+      toolName: "lucy_read_source",
+      payload: smuggledEnvelope,
+      connectionId: CONNECTION,
+      schema: SCHEMA,
+      sourceName: SOURCE,
+      carrierKind: "read_source_columns",
+      engine: "mysql",
+      rowPolicyScopedReadSource: true,
+      snapshot: activeSnapshot
+    });
+    expect(smuggledRes.ok).toBe(false);
+
+    // Official cleanup: publish empty excluded_columns ledger.
+    const restoreValidated = await validateSemanticAssets(projectRoot, {
+      defaultConnectionId: CONNECTION,
+      files: [
+        {
+          filename: `${SOURCE}.yaml`,
+          content: buildLedgerYaml([])
+        }
+      ]
+    });
+    expect(restoreValidated.errors).toEqual([]);
+    expect(restoreValidated.valid).toBe(true);
+    const restorePublished = await publishSemanticAssets(projectRoot, {
+      validationId: restoreValidated.validationId!,
+      confirmOverwrite: true
+    });
+    const restoreTerminal = await waitForReleaseConfirmed(
+      readSemanticAssetRelease,
+      projectRoot,
+      restorePublished.release.id
+    );
+    expect(restoreTerminal?.status).toBe("published");
+    expect(restoreTerminal?.activationStatus).toBe("confirmed");
+
+    const restoredSnapshot = await loadServingGeneration({ projectRoot, forceReload: true });
+    const restored = await trimDiscoveryPayload({
+      toolName: "lucy_read_source",
+      payload: structuredClone(upstreamKtxEnvelope),
+      connectionId: CONNECTION,
+      schema: SCHEMA,
+      sourceName: SOURCE,
+      carrierKind: "read_source_columns",
+      engine: "mysql",
+      rowPolicyScopedReadSource: true,
+      snapshot: restoredSnapshot
+    });
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) throw new Error(restored.reason);
+    const restoredCols = JSON.parse(
+      (restored.payload as { result: { content: Array<{ text: string }> } }).result.content[0]!.text
+    ).columns as Array<{ name: string }>;
+    expect(restoredCols.length).toBe(mergedColumns.length);
+    expect(restoredCols.some((c) => c.name === "customer_name")).toBe(true);
+  }, 30_000);
+});

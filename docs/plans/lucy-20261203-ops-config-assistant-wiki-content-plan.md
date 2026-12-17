@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.3-draft |
-| 本次优化计划版本 | v0.43.0（2026-12-13 提档为 P0 无头运维先行项，走并行轨 `feat/v043-ops-mcp`） |
-| 本次优化批次 | 0.43-无头运维 MCP（原 P1-A） |
-| 本轮文档授权 | 2026-12-13 委托人批准 `0.43 / 0.45 / 0.50+` 分期架构切分并授权文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 版本 | v0.4-draft |
+| 本次优化计划版本 | v0.44.0（2026-12-17 委托人批准自 v0.43.0 推迟至 v0.44.0；按主干规范从 `origin/main` 开单任务短分支 `feat/req0175-wiki-content-mcp`、PR 回 `main`） |
+| 本次优化批次 | 0.44-无头运维 MCP（原 P1-A） |
+| 本轮文档授权 | 2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干仓库规范同步套件；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
-| 状态 | S0｜v0.3-draft。目标版本提档至 v0.43.0 并对齐规范工具名；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-13 仅文档优化授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
+| 状态 | S0｜v0.4-draft。2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干开发规范（REQ-0275）维护；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 授权边界 | 2026-12-17 仅文档同步授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；当前 NOT RUN |
 | 关联 Spec | [Wiki 正文 Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) |
 
@@ -29,7 +29,7 @@
 | 1 | 扩展 `webui/server/ops/ops-grants.ts`（`OpsGrant` 增加 `wiki_keys` / `wiki_path_prefixes` 精确范围字段），登记 `gov_wiki_content_apply` 至 `CONTROL_PLANE_TOOLS`（按集合路由，同步 `admin/mcp-tools.ts`）；包装 upload／PUT／restore | SC-01–04、SC-13 |
 | 2 | grant 匹配、预览提交、锁内权威复核、审计 MCP 来源 | SC-02、07、10、15 |
 | 3 | （可选）`gov_wiki_access_apply` 同波分授 | SC-05–06、SC-14 |
-| 4 | 问数与 WebUI 回归；UAT 套件（并行轨 `feat/v043-ops-mcp`） | SC-08–12、SC-16–17 |
+| 4 | 问数与 WebUI 回归；UAT 套件（按主干规范从最新 `origin/main` 开单任务短分支 `feat/req0175-wiki-content-mcp`、PR 回 `main`） | SC-08–12、SC-16–17 |
 
 ## 浏览器验证
 

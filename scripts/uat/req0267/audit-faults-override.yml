@@ -1,0 +1,5 @@
+# Isolated REQ-0267 suite only: mount the test-only audit fault control.
+services:
+  lucy:
+    environment:
+      LUCY_AUDIT_TEST_FAULTS: "1"

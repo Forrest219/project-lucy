@@ -2,7 +2,6 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
-import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let projectRoot: string;
@@ -11,7 +10,35 @@ let previousRoot: string | undefined;
 let previousContentRoot: string | undefined;
 let previousAuditDb: string | undefined;
 
-type AppLike = ReturnType<typeof import("../index").buildServer>;
+type AppLike = Awaited<ReturnType<typeof import("../index").buildServer>>;
+
+function request(app: AppLike) {
+  return {
+    get(url: string) {
+      return {
+        async expect(statusCode: number) {
+          const res = await app.inject({ method: "GET", url });
+          expect(res.statusCode).toBe(statusCode);
+          let body: any = undefined;
+          const contentType = String(res.headers["content-type"] ?? "");
+          if (contentType.includes("application/json")) {
+            try {
+              body = res.json();
+            } catch {
+              body = undefined;
+            }
+          }
+          return {
+            status: res.statusCode,
+            headers: res.headers,
+            text: res.body,
+            body
+          };
+        }
+      };
+    }
+  };
+}
 
 async function seedBaseAccessClass(at: (offsetMs: number) => string): Promise<void> {
   const db = new Database(auditDbPath);
@@ -213,7 +240,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const res = await request(app.server)
+      const res = await request(app)
         .get("/api/admin/audit/turns?user=trace-user&source=reported")
         .expect(200);
       expect(res.body.ok).toBe(true);
@@ -233,7 +260,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const res = await request(app.server)
+      const res = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=2")
         .expect(200);
       const data = res.body.data;
@@ -289,7 +316,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const first = await request(app.server)
+      const first = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
         .expect(200);
       const token = first.body.data.traceRead.readToken as string;
@@ -304,7 +331,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
         until: first.body.data.traceRead.filters.until,
         readToken: token
       });
-      const second = await request(app.server)
+      const second = await request(app)
         .get(`/api/admin/audit/turns?${echo.toString()}`)
         .expect(200);
       expect(second.body.data.total).toBe(first.body.data.total);
@@ -330,7 +357,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
         requestId: "trace-req-late",
         lucyTurnId: "lucy_trace_late"
       });
-      const afterAppend = await request(app.server)
+      const afterAppend = await request(app)
         .get(`/api/admin/audit/turns?${echo.toString()}`)
         .expect(200);
       expect(afterAppend.body.data.total).toBe(first.body.data.total);
@@ -347,7 +374,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
         until: first.body.data.traceRead.filters.until,
         readToken: token
       });
-      const mismatch = await request(app.server)
+      const mismatch = await request(app)
         .get(`/api/admin/audit/turns?${changed.toString()}`)
         .expect(400);
       expect(mismatch.body.error.code).toBe("AUDIT_READ_TOKEN_INVALID");
@@ -360,7 +387,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const first = await request(app.server)
+      const first = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
         .expect(200);
       const token = first.body.data.traceRead.readToken as string;
@@ -383,13 +410,13 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
       } finally {
         db.close();
       }
-      const invalidated = await request(app.server)
+      const invalidated = await request(app)
         .get(`/api/admin/audit/turns?${qs.toString()}`)
         .expect(409);
       expect(invalidated.body.error.code).toBe("AUDIT_READ_VIEW_INVALIDATED");
 
       // A fresh read after the bump is valid again.
-      const freshRes = await request(app.server)
+      const freshRes = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
         .expect(200);
       const freshToken = freshRes.body.data.traceRead.readToken as string;
@@ -408,7 +435,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
       const audit = await import("../proxy/audit");
       audit.resetLiveIngressForTests();
       audit.attachTraceReadOwnerAdapter();
-      const expired = await request(app.server)
+      const expired = await request(app)
         .get(`/api/admin/audit/turns?${freshQs.toString()}`)
         .expect(409);
       expect(expired.body.error.code).toBe("AUDIT_READ_VIEW_EXPIRED");
@@ -421,12 +448,12 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp({ attachAdapter: false });
     try {
-      const unavailable = await request(app.server)
+      const unavailable = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported")
         .expect(503);
       expect(unavailable.body.error.code).toBe("AUDIT_TRACE_READ_UNAVAILABLE");
 
-      const legacy = await request(app.server)
+      const legacy = await request(app)
         .get("/api/admin/audit/turns?user=trace-user&source=reported")
         .expect(200);
       expect(legacy.body.data.total).toBe(3);
@@ -439,17 +466,17 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const unsupported = await request(app.server)
+      const unsupported = await request(app)
         .get("/api/admin/audit/turns?traceSchema=2")
         .expect(400);
       expect(unsupported.body.error.code).toBe("AUDIT_TRACE_SCHEMA_UNSUPPORTED");
 
-      const badEnum = await request(app.server)
+      const badEnum = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&accessClass=bogus")
         .expect(400);
       expect(badEnum.body.error.code).toBe("AUDIT_TRACE_QUERY_INVALID");
 
-      const badShapeOnCalls = await request(app.server)
+      const badShapeOnCalls = await request(app)
         .get("/api/admin/audit?traceSchema=1&shape=fail_then_ok")
         .expect(400);
       expect(badShapeOnCalls.body.error.code).toBe("AUDIT_TRACE_QUERY_INVALID");
@@ -462,7 +489,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const list = await request(app.server)
+      const list = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
         .expect(200);
       const traceRead = list.body.data.traceRead;
@@ -476,7 +503,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
         readToken: traceRead.readToken
       };
 
-      const facets = await request(app.server)
+      const facets = await request(app)
         .get(`/api/admin/audit/facets?${new URLSearchParams({ ...base, facet: "accessClass", accessClass: "interactive" })}`)
         .expect(200);
       expect(facets.body.data).toMatchObject({
@@ -496,12 +523,12 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
       expect(values.probe).toBe(1);
       expect(values.unclassified).toBe(0);
 
-      const missingToken = await request(app.server)
+      const missingToken = await request(app)
         .get("/api/admin/audit/facets?traceSchema=1&view=turns&facet=accessClass")
         .expect(400);
       expect(missingToken.body.error.code).toBe("AUDIT_READ_TOKEN_INVALID");
 
-      const shapeFacet = await request(app.server)
+      const shapeFacet = await request(app)
         .get(`/api/admin/audit/facets?${new URLSearchParams({ ...base, facet: "shape" })}`)
         .expect(400);
       expect(shapeFacet.body.error.code).toBe("AUDIT_TRACE_QUERY_INVALID");
@@ -514,7 +541,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const calls = await request(app.server)
+      const calls = await request(app)
         .get("/api/admin/audit?traceSchema=1&user=trace-user&includeAuthFailures=0&limit=50")
         .expect(200);
       expect(calls.body.data.traceRead.schema_version).toBe(1);
@@ -530,7 +557,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
       expect(callEntry.trace.step).toBeUndefined();
 
       const eventId = callEntry.id as number;
-      const step = await request(app.server)
+      const step = await request(app)
         .get(`/api/admin/audit?eventId=${eventId}&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step`)
         .expect(200);
       expect(step.body.data.total).toBe(1);
@@ -557,7 +584,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
       expect(stepDto.deliveryOutcome.state).toBe("unknown");
 
       // traceDetail=step only allows exact single-row reads.
-      const badStep = await request(app.server)
+      const badStep = await request(app)
         .get(`/api/admin/audit?eventId=${eventId}&includeAuthFailures=0&limit=2&traceSchema=1&traceDetail=step`)
         .expect(400);
       expect(badStep.body.error.code).toBe("AUDIT_TRACE_QUERY_INVALID");
@@ -570,7 +597,7 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const detail = await request(app.server)
+      const detail = await request(app)
         .get("/api/admin/audit/turns/lucy_trace_a?traceSchema=1&stepLimit=2&stepOffset=0&nextLimit=1")
         .expect(200);
       const data = detail.body.data;
@@ -597,16 +624,16 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
       expect(data.trace.observedAt).toMatch(/Z$/);
 
       // The detail route does not accept the list read token.
-      const list = await request(app.server)
+      const list = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
         .expect(200);
       const token = list.body.data.traceRead.readToken as string;
-      const rejected = await request(app.server)
+      const rejected = await request(app)
         .get(`/api/admin/audit/turns/lucy_trace_a?traceSchema=1&readToken=${encodeURIComponent(token)}`)
         .expect(400);
       expect(rejected.body.error.code).toBe("AUDIT_TRACE_QUERY_INVALID");
 
-      const missing = await request(app.server)
+      const missing = await request(app)
         .get("/api/admin/audit/turns/lucy_missing_turn?traceSchema=1")
         .expect(404);
       expect(missing.body.error.code).toBe("AUDIT_RECORD_NOT_FOUND");
@@ -619,20 +646,20 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     try {
-      const plain = await request(app.server)
+      const plain = await request(app)
         .get("/api/admin/audit/export?user=trace-user")
         .expect(200);
       expect(plain.headers["x-export-max-id"]).toMatch(/^\d+$/);
       const maxId = Number(plain.headers["x-export-max-id"]);
       expect(maxId).toBeGreaterThan(0);
 
-      const bounded = await request(app.server)
+      const bounded = await request(app)
         .get(`/api/admin/audit/export?user=trace-user&maxId=${maxId}`)
         .expect(200);
       expect(bounded.headers["x-export-max-id"]).toBe(String(maxId));
       expect(bounded.text).toBe(plain.text);
 
-      const invalid = await request(app.server)
+      const invalid = await request(app)
         .get("/api/admin/audit/export?user=trace-user&maxId=abc")
         .expect(400);
       expect(invalid.body.error.code).toBe("AUDIT_TRACE_QUERY_INVALID");

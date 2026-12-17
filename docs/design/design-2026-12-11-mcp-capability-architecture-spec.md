@@ -6,13 +6,13 @@
 | 文档类型 | Architecture & Governance Specification（顶层体系设计） |
 | 版本 | v0.10-draft |
 | 撰写日期 | 2026-12-11 |
-| 本轮修订 | 2026-12-17 v0.10：按委托人确认的架构与产品审阅裁决（[ADJ-004](../governance/arch-decisions.md)／[ADJ-005](../governance/arch-decisions.md)）完成 `v0.44.0` 无感升级收口——拍板 ADR-01～04（保持 `data_detail_fetch` 独立、`active` 口径绑定优先内联或兜底 `data_session_begin`、探针按同构与高敏边界 6 合 3 且空参按已授裁剪、MCP 错误信封层标识并入 `0.44`），冻结 6 个标准前缀白名单（补齐 `metric_`），明确标准会话默认 `canonical` profile、`instructions` 历史规程旧名映射桥、全响应面（含 `next_step`/`recovery`/`feedback`）工具名同源派生，以及 `data_catalog_list` 万表关键词分页与 `data_schema_get` 多表批量读取＋承接 `0.43` `REQ-0278`／`REQ-0282`；同日 v0.9：将 `REQ-0252`／`REQ-0200`／`REQ-0205` 自 `v0.45.0` 提前至 `v0.44.0` |
-| 仓库基线 | `project-lucy` `main`（`0.43.0` 开发基线；控制面已落地 15 工具，指标发现已落地 `metric_search`／`metric_get`，`0.43` 已合入 `REQ-0278`／`REQ-0282` 元数据主路径合同） |
+| 本轮修订 | 2026-12-17 v0.10：按委托人确认的架构与产品审阅裁决（[ADJ-004](../governance/arch-decisions.md)／[ADJ-005](../governance/arch-decisions.md)）完成 `v0.44.0` 无感升级收口——拍板 ADR-01～04（保持 `data_detail_fetch` 独立、`active` 口径绑定优先内联或兜底 `data_session_begin`、探针按同构与高敏边界 6 合 3 且空参按已授裁剪、MCP 错误信封层标识并入 `0.44`），冻结 6 个标准前缀白名单（补齐 `metric_`），明确标准会话默认 `canonical` profile、`instructions` 历史规程旧名映射桥、全响应面（含 `next_step`/`recovery`/`feedback`）工具名同源派生，以及 `data_catalog_list` 万表关键词分页与 `data_schema_get` 多表批量读取＋承接 `0.43` `REQ-0278`／`REQ-0282`；同日将 `REQ-0252`／`REQ-0200`／`REQ-0205` 自 `v0.45.0` 提前至 `v0.44.0`，并将无头运维先行项 `REQ-0264`／`REQ-0175` 自 `v0.43.0` 推迟至 `v0.44.0` |
+| 仓库基线 | `project-lucy` `main`（主干开发规范 REQ-0275，当前 `VERSION=0.43.0`；控制面已落地 15 工具，指标发现已落地 `metric_search`／`metric_get`，`0.43` 已合入 `REQ-0278`／`REQ-0282` 元数据主路径合同） |
 | 关联文档 | `webui/docs/00-product-terminology-standard.md`；`docs/governance/user-personas.md`；`docs/governance/arch-decisions.md`；`docs/design/design-2026-12-12-permission-authorization-architecture-spec.md`；`docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
-| 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.43 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.43 Wiki MCP）；[REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md)（0.44 单一注册表与 MCP 工具去代号）；[REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)（0.44 授权门禁顺序）；[REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md)（0.44 双 Profile 校验）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP）；现有三档合同仍见 REQ-0170 |
+| 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.44 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.44 Wiki MCP）；[REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md)（0.44 单一注册表与 MCP 工具去代号）；[REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)（0.44 授权门禁顺序）；[REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md)（0.44 双 Profile 校验）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP）；现有三档合同仍见 REQ-0170 |
 | 输出位置 | `docs/design/design-2026-12-11-mcp-capability-architecture-spec.md` |
-| 状态 | **v0.10 草稿；三档角色、职责分授及兼岗原则的原批准不变，其正文现归权限与授权总纲§3。2026-12-17 委托人确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0` 并批准 ADR-01～04 及 P1 问数无感升级架构裁决（ADJ-004／005）；各下位 Spec 终稿确权与运行代码开发授权仍按治理独立办理。** |
-| 下位套件计划 | `v0.43.0`（P0 语义 Manifest + Wiki 无头运维）／`v0.44.0`（MCP 工具注册表、统一分类去代号、鉴权顺序与双 Profile 校验：`REQ-0252`／`REQ-0200`／`REQ-0205`）／`v0.45.0`（[职责分授、非 MCP 去代号与治理闭环](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)）／`v0.50+`（Skill 与 Eval 高阶域） |
+| 状态 | **v0.10 草稿；三档角色、职责分授及兼岗原则的原批准不变，其正文现归权限与授权总纲§3。2026-12-17 委托人批准将无头运维先行项 `REQ-0264`／`REQ-0175` 推迟至 `v0.44.0`，并确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0`、批准 ADR-01～04 及 P1 问数无感升级架构裁决（ADJ-004／005）；各下位 Spec 终稿确权与运行代码开发授权仍按治理独立办理。** |
+| 下位套件计划 | `v0.44.0`（P0 语义 Manifest + Wiki 无头运维，以及 MCP 工具注册表、统一分类去代号、鉴权顺序与双 Profile 校验：`REQ-0264`／`REQ-0175`／`REQ-0252`／`REQ-0200`／`REQ-0205`）／`v0.45.0`（[职责分授、非 MCP 去代号与治理闭环](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)）／`v0.50+`（Skill 与 Eval 高阶域） |
 | 授权边界 | 本次仅更新设计、Spec／Plan 与需求登记；不做实现或 UAT。未修改运行代码、配置或既有授权；职责包粒度的 WebUI 隔离尚未实现。REQ-0170 阶段及验收范围不变 |
 
 ---
@@ -166,14 +166,13 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 ---
 
 
-### 1.6 分期版本切分（`v0.43.0` / `v0.44.0` / `v0.45.0` / `v0.50+`）
+### 1.6 分期版本切分（`v0.44.0` / `v0.45.0` / `v0.50+`）
 
-结合 `v0.42.0` 实际代码基线（控制面 `CONTROL_PLANE_TOOLS` 已落地 15 工具，含 S5 `lucy_ops_source_import` update-only 导入；后端 `P1-90` `POST /api/schema-manifests/:conn/:schema/tables` 已 S5.func 但无 MCP 封装；Wiki 写入与 `skills/writer.ts` 后端服务均已就绪），在 2026-12-13 委托人批准分期切分基础上，2026-12-17 确认将 MCP 工具注册表与协议去代号套件提前至 `v0.44.0`，形成四段版本切分：
+结合现行主干代码基线（控制面 `CONTROL_PLANE_TOOLS` 已落地 15 工具，含 S5 `lucy_ops_source_import` update-only 导入；后端 `P1-90` `POST /api/schema-manifests/:conn/:schema/tables` 已 S5.func 但无 MCP 封装；Wiki 写入与 `skills/writer.ts` 后端服务均已就绪），在 2026-12-13 委托人批准分期切分基础上，2026-12-17 批准将无头运维先行项推迟至 `v0.44.0`，并确认将 MCP 工具注册表与协议去代号套件提前至 `v0.44.0`：
 
-1. **`v0.43.0`（P0 无头运维先行：语义 Manifest + Wiki）**：优先打通高频运维闭环——迁入 Wiki 正文/访问 MCP（`REQ-0175`）并新建 Schema Manifest 新增表追加与单表语义只读 MCP（`REQ-0264`），与既有 `REQ-0161`（`lucy_ops_source_import`）形成“读现状 → 追加新表/更新语义/维护 Wiki → 校验”的无头闭环；`0.43` 新工具**直接采用 `gov_*` 规范名**，不新增 `lucy_ops_*` 命名债务。
-2. **`v0.44.0`（单一工具注册表、统一分类与 MCP 协议去代号）**：统一自 `v0.45.0` 提前承接 `REQ-0252`（单一 `ToolRegistry`、全量工具去 `lucy_*` 前缀并按 `data_*`/`wiki_*`/`skill_*`/`metric_*`/`gov_*`/`obs_*` 分类、`legacy_aliases` 双轨兼容、`skill://` URI、`serverInfo.name` 中性化、按会话 profile 同源派生 `instructions`）、`REQ-0200`（未授权工具拒绝先于参数校验）与 `REQ-0205`（冻结 R1 与现行契约双 Profile 校验）。
-3. **`v0.45.0`（职责分授、非 MCP 去代号与完整治理闭环）**：延续 2026-12-12 批准的 [P0／P1 套件清单](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)，落地职责分授（`REQ-0251`）、非 MCP 去代号（`REQ-0262`）、语义整批发布（`REQ-0176`，仍受 L25-16 W-B/G31/D8 前置门控）、窄包角色/行策略（`REQ-0177`）、Agent/Token 运维（`REQ-0178`）及 `REQ-0228` 切片 C 运维动作。
-4. **`v0.50+`（高阶域扩展与终态收敛）**：承接 Skill 在线维护（`gov_skill_apply`）与 Eval 质量评测全域读写（`obs_eval_*` / `gov_eval_*`，统归 `REQ-0265`），以及 Phase 3 旧别名退场与协议终态收敛。
+1. **`v0.44.0`（P0 无头运维先行 + 单一工具注册表与 MCP 协议去代号）**：优先打通高频运维闭环——迁入 Wiki 正文/访问 MCP（`REQ-0175`）与 Schema Manifest 新增表追加与单表语义只读 MCP（`REQ-0264`），与既有 `REQ-0161`（`lucy_ops_source_import`）形成“读现状 → 追加新表/更新语义/维护 Wiki → 校验”的无头闭环；`0.44` 新工具**直接采用 `gov_*` 规范名**，不新增 `lucy_ops_*` 命名债务。同列车统一自 `v0.45.0` 提前承接 `REQ-0252`（单一 `ToolRegistry`、全量工具去 `lucy_*` 前缀并按 `data_*`/`wiki_*`/`skill_*`/`metric_*`/`gov_*`/`obs_*` 分类、`legacy_aliases` 双轨兼容、`skill://` URI、`serverInfo.name` 中性化、按会话 profile 同源派生 `instructions`）、`REQ-0200`（未授权工具拒绝先于参数校验）与 `REQ-0205`（冻结 R1 与现行契约双 Profile 校验）。
+2. **`v0.45.0`（职责分授、非 MCP 去代号与完整治理闭环）**：延续 2026-12-12 批准的 [P0／P1 套件清单](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)，落地职责分授（`REQ-0251`）、非 MCP 去代号（`REQ-0262`）、语义整批发布（`REQ-0176`，仍受 L25-16 W-B/G31/D8 前置门控）、窄包角色/行策略（`REQ-0177`）、Agent/Token 运维（`REQ-0178`）及 `REQ-0228` 切片 C 运维动作。
+3. **`v0.50+`（高阶域扩展与终态收敛）**：承接 Skill 在线维护（`gov_skill_apply`）与 Eval 质量评测全域读写（`obs_eval_*` / `gov_eval_*`，统归 `REQ-0265`），以及 Phase 3 旧别名退场与协议终态收敛。
 
 本次授权仅覆盖文档优化与 Spec／Plan 起草；既有 0.42／0.43 基础范围与证据保持不变。目标版本标签不等于终稿确权、运行开发授权、UAT 通过或上线放行。
 
@@ -334,12 +333,12 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 
 ### 4.5 增量波次规范命名预留与目标版本映射（衔接在途与新建设计）
 
-为防止后续新增需求继续产出 `lucy_ops_*` 债务，自 `v0.43.0` 起所有新增运维工具直接按本规范启用 `gov_*` / `obs_*` 命名：
+为防止后续新增需求继续产出 `lucy_ops_*` 债务，自 `v0.44.0` 起所有新增运维工具直接按本规范启用 `gov_*` / `obs_*` 命名：
 
 | 目标版本 | 规划来源 | 资产域 | 预留规范工具名 | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
-| **`v0.43.0`** | `REQ-0264` | `semantic` | `gov_schema_manifest_apply`、`gov_source_semantic_get` | Schema Manifest 新增表追加（封装 `P1-90`）与单表语义 YAML/overlay/历史/Diff 只读 |
-| **`v0.43.0`** | `REQ-0175` (C1a) | `wiki` | `gov_wiki_content_apply`、`gov_wiki_access_apply` | Wiki 正文与访问策略受控写入（含 `OpsGrant` 精确 key/目录前缀扩展） |
+| **`v0.44.0`** | `REQ-0264` | `semantic` | `gov_schema_manifest_apply`、`gov_source_semantic_get` | Schema Manifest 新增表追加（封装 `P1-90`）与单表语义 YAML/overlay/历史/Diff 只读 |
+| **`v0.44.0`** | `REQ-0175` (C1a) | `wiki` | `gov_wiki_content_apply`、`gov_wiki_access_apply` | Wiki 正文与访问策略受控写入（含 `OpsGrant` 精确 key/目录前缀扩展） |
 | **`v0.45.0`** | `REQ-0176` (C1b) | `publish` | `gov_semantic_publish`、`obs_publish_impact_get` | 语义整批发布（受 W-B/G31/D8 门控）与发布影响面/门禁只读查询 |
 | **`v0.45.0`** | `REQ-0177` (C2) | `governance` | `gov_role_apply`、`gov_row_policy_apply` | 窄包授权角色与行策略受控写入 |
 | **`v0.45.0`** | `REQ-0178` (C3) | `governance` | `gov_agent_apply`、`gov_token_apply` | Agent 绑定与 Token 签发/吊销 |
@@ -423,7 +422,7 @@ MCP 协议提供三大一等原语，设计上应各司其职，避免将所有�
 
 | 阶段 | 目标版本 | 核心目标 | 关键动作 | 外部影响 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Phase 0：定稿冻名与 P0 无头运维先行** | `v0.42` / `v0.43.0` | 遏制命名债务增长，率先落地语义 Manifest 与 Wiki 无头运维 | 1. `v0.42` 抢救 `metric_search`/`metric_get` 并冻结新 `lucy_*` 暴露名<br>2. `v0.43.0` 落地 `REQ-0264`（`gov_schema_manifest_apply` / `gov_source_semantic_get`）与 `REQ-0175`（`gov_wiki_content_apply` / `gov_wiki_access_apply`），直接采用规范名 | 存量工具零破坏；新运维能力直接启用规范名 |
+| **Phase 0：定稿冻名与 P0 无头运维先行** | `v0.42` / `v0.44.0` | 遏制命名债务增长，率先落地语义 Manifest 与 Wiki 无头运维 | 1. `v0.42` 抢救 `metric_search`/`metric_get` 并冻结新 `lucy_*` 暴露名<br>2. `v0.44.0` 落地 `REQ-0264`（`gov_schema_manifest_apply` / `gov_source_semantic_get`）与 `REQ-0175`（`gov_wiki_content_apply` / `gov_wiki_access_apply`），直接采用规范名 | 存量工具零破坏；新运维能力直接启用规范名 |
 | **Phase 1：注册表内部收口**<br>*(v0.44.0 Step A，零破坏)* | `v0.44.0` | 建立单一事实源，消除前缀硬编码并对齐鉴权与双 Profile 校验 | 1. 先落地 `REQ-0200`（工具及子动作鉴权前置）与 `REQ-0205`（双 Profile 独立校验器就位）<br>2. `REQ-0252` Step A 落地声明式 `ToolRegistry` 替代 5 处分散清单，接通问询追踪／消费统计 `capability_id` 归因与 WebUI 角色工具双轨归一化<br>3. 修正 `lucy_certified_route` 归入 `DataPlane`；隔离演示角色模板（`REQ-0251` 职责分授留 `v0.45.0`） | 存量 `access.yaml` v2 原样可读；Step A 期间默认外部面零变化 |
 | **Phase 2：默认规范面无感切换与治理闭环** | `v0.44.0`（Step B：MCP 默认 `canonical` 无感切换）<br>`v0.45.0`（职责分授、非 MCP 与治理闭环） | 标准 Agent 会话默认获得零代号规范工具面且 P1 问数 100% 无感；后续在 0.45 完成职责分授与配置助手 C1b/C2/C3 | 1. `v0.44.0`（`REQ-0252` Step B）：标准会话默认暴露 `canonical` 规范工具集（保留 `X-MCP-Tool-Profile: legacy` 逃生与 `tools/call` `legacy_aliases` 兼容），启用最小主能力准入＋子视图按权裁剪、`skill://` 双轨、`serverInfo.name`（`semantic-mcp-gateway`）、错误信封 `originLayer` 中性化、`instructions`（含历史规程旧名映射桥）与错误恢复回执工具名全链路同源派生，同步内置 `skills/`<br>2. `v0.45.0`：`REQ-0251` 职责分授、`REQ-0262` 非 MCP 契约与 `access.yaml` v3 兼容迁移<br>3. `v0.45.0`：落地 `REQ-0176`（前置满足后）、`REQ-0177`、`REQ-0178` 与 `REQ-0228` 切片 C | P1 问数用户零改配无感切新且减少前置 RTT；旧脚本/规程零断路 |
 | **Phase 3：高阶域扩展与终态收敛** | `v0.50+` | 释放 Skill/Eval 全域并清理历史包袱 | 1. 落地 `REQ-0265`（Skill 写入 `gov_skill_apply` 与 Eval 全域 `obs_eval_*` / `gov_eval_*`）<br>2. 审计确认旧名调用归零后下线 `legacy_aliases` 与冗余旧工具 | 协议面收敛至高内聚标准工具集 |
@@ -452,7 +451,7 @@ MCP 协议提供三大一等原语，设计上应各司其职，避免将所有�
 | 类别 | 契约 | 受影响 REQ 与动作 |
 |---|---|---|
 | 新增 | 无新增工具或协议契约 | 仅调整发版列车排期归属 |
-| 变更 | MCP 工具注册表、统一分类去代号、鉴权顺序与双 Profile 校验目标版本由 `v0.45.0` 提前至 `v0.44.0` | `REQ-0252`、`REQ-0200`、`REQ-0205` 及其 Spec／Plan／需求条目、`v0.44.0-scope.md`、`v0.45.0-scope.md`、`v0.50.0-scope.md`、能力图谱与全仓索引同步更新；`REQ-0262` 与 `REQ-0251` 仍留 `v0.45.0`；均维持 S1 草案，不改变授权边界 |
+| 变更 | MCP 工具注册表、统一分类去代号、鉴权顺序与双 Profile 校验目标版本由 `v0.45.0` 提前至 `v0.44.0`；同日对齐无头运维先行项 `REQ-0264`／`REQ-0175` 自 `v0.43.0` 推迟至 `v0.44.0` | `REQ-0252`、`REQ-0200`、`REQ-0205` 及其 Spec／Plan／需求条目、`v0.44.0-scope.md`、`v0.45.0-scope.md`、`v0.50.0-scope.md`、能力图谱与全仓索引同步更新；`REQ-0262` 与 `REQ-0251` 仍留 `v0.45.0`；`REQ-0264`／`REQ-0175` 维持原草案阶段，不改变授权边界 |
 | 废止 | 无 | 无 |
 
 ## v0.8 影响面三清单（2026-12-13）
@@ -487,8 +486,8 @@ New terms:
 
 | 版本 | 日期 | 变更与授权边界 |
 |---|---|---|
-| v0.10-draft | 2026-12-17 | 按委托人确认的架构与产品审阅裁决（`ADJ-004`／`ADJ-005`）拍板 ADR-01～04、补齐 `metric_` 前缀白名单、明确标准会话默认 `canonical` profile 与 `instructions` 历史规程映射桥、将错误恢复回执工具名同源派生与 MCP 错误信封 `originLayer` 中性化纳入 `v0.44.0` `REQ-0252`，并增补 `data_catalog_list`／`data_schema_get` 提速与 `0.43` `REQ-0278`／`REQ-0282` 承接规则；维持文档设计态，无运行代码改动 |
-| v0.9-draft | 2026-12-17 | 按委托人确认将 MCP 工具去代号与统一注册表／分类／鉴权顺序／双 Profile 校验套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）统一自 `v0.45.0` 提前至 `v0.44.0`；姊妹合同 `REQ-0262` 与职责分授 `REQ-0251` 仍留 `v0.45.0`；仅文档归属与排期同步，维持 S1 草案，无运行代码开发授权 |
+| v0.10-draft | 2026-12-17 | 按委托人确认的架构与产品审阅裁决（`ADJ-004`／`ADJ-005`）拍板 ADR-01～04、补齐 `metric_` 前缀白名单、明确标准会话默认 `canonical` profile 与 `instructions` 历史规程映射桥、将错误恢复回执工具名同源派生与 MCP 错误信封 `originLayer` 中性化纳入 `v0.44.0` `REQ-0252`，并增补 `data_catalog_list`／`data_schema_get` 提速与 `0.43` `REQ-0278`／`REQ-0282` 承接规则；同日对齐无头运维先行项 `REQ-0264`／`REQ-0175` 自 `v0.43.0` 推迟至 `v0.44.0`。维持文档设计态，无运行代码改动 |
+| v0.9-draft | 2026-12-17 | 按委托人确认将 MCP 工具去代号与统一注册表／分类／鉴权顺序／双 Profile 校验套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）统一自 `v0.45.0` 提前至 `v0.44.0`；并批准将无头运维先行项 `REQ-0264`／`REQ-0175` 自 `v0.43.0` 推迟至 `v0.44.0`。姊妹合同 `REQ-0262` 与职责分授 `REQ-0251` 仍留 `v0.45.0`；仅文档归属与排期同步，维持 S1 草案，无运行代码开发授权 |
 | v0.8-draft | 2026-12-13 | 承接委托人批准的无头运维分期架构切分：基线升级至 `v0.42.0`；补入 `v0.43.0` Schema Manifest 新增表追加与单表语义只读（`REQ-0264`）及提档 Wiki MCP（`REQ-0175`，直接启用 `gov_*` 规范名）；`v0.45.0` 承接平台底座与 C1b/C2/C3 闭环；`v0.50+` 承接 Skill 维护与 Eval 全域（`REQ-0265`）；仅文档优化与起草，无运行代码开发授权 |
 | v0.7-draft | 2026-12-12 | 承接委托人批准的 `0.42`／`0.43`／`0.45` 去代号演进方案：补入 `v0.42` 指标发现规范工具 `metric_search`／`metric_get`，明确协议层与 `branding.yaml` 正交隔离、`initialize` `serverInfo` 中性化与 `instructions` 按会话协商 profile 同源渲染工具名，并将 ADR-04 与 `v0.45.0` 姊妹合同 REQ-0262 对齐；仅文档优化，无运行授权变更 |
 | v0.6-draft | 2026-12-12 | REQ-0258：按已批准计划与roadmap架构框架迁出职责正文，保留原锚点与批准记录；注册表接口改引用REQ-0252的组合授权及分档预算。整稿待决ADR与未实施边界不变 |

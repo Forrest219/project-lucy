@@ -166,6 +166,106 @@ describe("REQ-0278 Contract 2 — projectScopedReadSourcePayload (KTX & Hive)", 
     });
   });
 
+  it("SC-09: projects the real KTX {sourceName, yaml} carrier and strips hidden columns/measures/segments", async () => {
+    const yamlDoc = [
+      "name: superstore_orders",
+      "table: dataforai.superstore_orders",
+      "grain:",
+      "  - row_id",
+      "columns:",
+      "  - name: row_id",
+      "    type: number",
+      "  - name: customer_name",
+      "    type: string",
+      "  - name: region",
+      "    type: string",
+      "measures:",
+      "  - name: total_sales",
+      "    expr: sum(sales)",
+      "  - name: customer_count",
+      "    expr: count(distinct customer_name)",
+      "segments:",
+      "  - name: east_rows",
+      "    expr: region = 'East'",
+      "  - name: customer_segment",
+      "    expr: customer_name = 'Alice'",
+      ""
+    ].join("\n");
+    const localSource: LocalAuthoritativeSource = {
+      measures: new Map([
+        ["total_sales", { expr: "sum(sales)" }],
+        ["customer_count", { expr: "count(distinct customer_name)" }]
+      ]),
+      segments: new Map([
+        ["east_rows", { expr: "region = 'East'" }],
+        ["customer_segment", { expr: "customer_name = 'Alice'" }]
+      ])
+    };
+    const carrier = { sourceName: "superstore_orders", yaml: yamlDoc };
+    const envelope = {
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [{ type: "text", text: JSON.stringify(carrier) }],
+        structuredContent: carrier
+      }
+    };
+
+    const res = await projectScopedReadSourcePayload({
+      payload: envelope,
+      carrierKind: "read_source_columns",
+      connectionId: "demo-mysql",
+      sourceName: "superstore_orders",
+      schema: "dataforai",
+      engine: "mysql",
+      exposureDecision: TRIMMED_EXPOSURE(["customer_name"]),
+      authoritativeSource: localSource,
+      authoritativeQueryGuard: null
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const out = res.payload as {
+      result: {
+        content: Array<{ type: string; text: string }>;
+        structuredContent: Record<string, unknown>;
+      };
+    };
+    const fromText = JSON.parse(out.result.content[0]!.text) as Record<string, unknown>;
+    expect(fromText).toEqual(out.result.structuredContent);
+    expect(fromText).not.toHaveProperty("yaml");
+    expect((fromText.columns as Array<{ name: string }>).map((c) => c.name)).toEqual(["row_id", "region"]);
+    expect((fromText.measures as Array<{ name: string }>).map((m) => m.name)).toEqual(["total_sales"]);
+    expect((fromText.segments as Array<{ name: string }>).map((s) => s.name)).toEqual(["east_rows"]);
+    expect(fromText.grain).toEqual(["row_id"]);
+    expect(fromText.table).toBe("dataforai.superstore_orders");
+    expect(JSON.stringify(fromText)).not.toContain("customer_name");
+  });
+
+  it("SC-09: fails closed on invalid or empty KTX yaml carriers", async () => {
+    for (const yamlText of ["columns: [", ""]) {
+      const carrier = { sourceName: "superstore_orders", yaml: yamlText };
+      const res = await projectScopedReadSourcePayload({
+        payload: {
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            content: [{ type: "text", text: JSON.stringify(carrier) }],
+            structuredContent: carrier
+          }
+        },
+        carrierKind: "read_source_columns",
+        connectionId: "demo-mysql",
+        sourceName: "superstore_orders",
+        engine: "mysql",
+        exposureDecision: FULL_EXPOSURE,
+        authoritativeSource: SAMPLE_LOCAL_SOURCE,
+        authoritativeQueryGuard: null
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.reason).toBe(SCOPED_METADATA_PROJECTION_FAILED);
+    }
+  });
+
   it("INJ-01: fails closed on any banned row-data key anywhere in tree (rows/data/preview_rows/records)", async () => {
     for (const bannedKey of ["rows", "data", "preview_rows", "sample_rows", "records", "result_rows"]) {
       const payload = {

@@ -1,12 +1,40 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const state = vi.hoisted(() => ({ files: {} as Record<string, unknown>, current: true }));
+const state = vi.hoisted(() => ({
+  files: {} as Record<string, unknown>,
+  current: true,
+  rawBytes: {} as Record<string, string>,
+  unavailable: new Set<string>()
+}));
 vi.mock("./acl.js", () => ({ committedSourceMap: vi.fn(), resolveCanonicalSourceKey: vi.fn(async () => ({ connectionId: "c", sourceName: "t", schema: "s", physicalTable: "s.t" })) }));
-vi.mock("../publish-authority.js", () => ({ comparePublishAuthority: vi.fn(() => state.current ? "match" : "mismatch"), expectationFromProof: vi.fn(), readPublishAuthority: vi.fn(async () => ({ state: "proven" })), readVerifiedCoveredBytes: vi.fn(async (_root: string, _proof: unknown, path: string) => path in state.files ? { state: "ok", bytes: Buffer.from(JSON.stringify(state.files[path])) } : { state: "absent" }) }));
+vi.mock("../publish-authority.js", () => ({
+  comparePublishAuthority: vi.fn(() => state.current ? "match" : "mismatch"),
+  expectationFromProof: vi.fn(),
+  readPublishAuthority: vi.fn(async () => ({ state: "proven" })),
+  readVerifiedCoveredBytes: vi.fn(async (_root: string, _proof: unknown, path: string) => {
+    if (state.unavailable.has(path)) return { state: "unavailable" };
+    if (path in state.rawBytes) return { state: "ok", bytes: Buffer.from(state.rawBytes[path]!) };
+    return path in state.files
+      ? { state: "ok", bytes: Buffer.from(JSON.stringify(state.files[path])) }
+      : { state: "absent" };
+  })
+}));
 vi.mock("./field-exposure.js", () => ({ admitToolsCallEntry: vi.fn(() => ({ allow: true })), loadServingGeneration: vi.fn(async () => ({ generationId: "g", exposureLedgersBySource: new Map() })) }));
-import { publishedPlainDetailCompileSource, publishedPartitionProfile, publishedPartitionKeysVisible, type DetailGrainView } from "./detail-grain.js";
+import {
+  publishedPlainDetailCompileSource,
+  publishedPlainDetailCompileSourceDetailed,
+  publishedPartitionProfile,
+  publishedPartitionKeysVisible,
+  type DetailGrainView
+} from "./detail-grain.js";
+import { compilePlainMysqlDetail } from "./plain-mysql-detail-compile.js";
 const sourcePath = "semantic-layer/c/_schema/s.yaml", overlayPath = "semantic-layer/c/t.yaml";
 const view = { projectRoot: "/test", executionSource: { connectionId: "c", sourceName: "t" }, proof: { coveredFiles: { [sourcePath]: true, [overlayPath]: true } }, sourceMap: {}, exposureSnapshot: { generationId: "g", exposureLedgersBySource: new Map() } } as unknown as DetailGrainView;
-beforeEach(() => { state.current = true; state.files = { [sourcePath]: { tables: { t: { table: "s.t", grain: ["id"], columns: [{ name: "id", type: "bigint" }, { name: "duplicate", type: "string" }] } } } }; });
+beforeEach(() => {
+  state.current = true;
+  state.rawBytes = {};
+  state.unavailable = new Set();
+  state.files = { [sourcePath]: { tables: { t: { table: "s.t", grain: ["id"], columns: [{ name: "id", type: "bigint" }, { name: "duplicate", type: "string" }] } } } };
+});
 describe("published plain source compile input", () => {
   it("uses verified publication bytes and complete grain", async () => {
     expect(await publishedPlainDetailCompileSource(view)).toEqual({ name: "t", table: "s.t", grain: ["id"], columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }], joins: [], measures: [] });
@@ -18,6 +46,26 @@ describe("published plain source compile input", () => {
     state.files[overlayPath] = { segments: [{ name: "active" }], where: "id > 0" };
     expect(await publishedPlainDetailCompileSource(view, "verified")).toBeNull();
   });
+  it("allows independently compiled unused relationships and reports physical metadata only when requested", async () => {
+    state.files[overlayPath] = { segments: [{ name: "active", expr: "id > 0" }], joins: [{ to: "other", on: "t.id = other.id" }] };
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+    const compiled = await publishedPlainDetailCompileSource(view, undefined, {
+      allowUnusedRelationships: true,
+      withMetadata: true
+    });
+    expect(compiled).toMatchObject({
+      grain: ["id"],
+      columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }],
+      physicalColumns: [
+        { name: "id", type: "number", rawType: "bigint" },
+        { name: "duplicate", type: "string", rawType: "string" }
+      ]
+    });
+    expect(compiled).not.toHaveProperty("physicalColumns.0.nullable");
+    expect(await publishedPlainDetailCompileSource(view, undefined, { allowUnusedRelationships: true }))
+      .toEqual({ name: "t", table: "s.t", grain: ["id"], columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }], joins: [], measures: [] });
+  });
+
   it("keeps physical rows available with unrequested measures and identity column annotations", async () => {
     const baseline = await publishedPlainDetailCompileSource(view);
     expect(baseline).toMatchObject({ grain: ["id"], measures: [],
@@ -41,6 +89,90 @@ describe("published plain source compile input", () => {
     delete state.files[overlayPath]; const table = (state.files[sourcePath] as { tables: { t: { sql?: string; columns: Array<{type: string}> } } }).tables.t; table.sql = "SELECT 1"; expect(await publishedPlainDetailCompileSource(view)).toBeNull();
     delete table.sql; table.columns[0]!.type = "unknown_type"; expect(await publishedPlainDetailCompileSource(view)).toBeNull();
     table.columns[0]!.type = "bigint"; state.current = false; expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+  });
+});
+
+describe("REQ-0267 published source compile result (MySQL strict)", () => {
+  const mysqlOptions = { allowUnusedRelationships: true, withMetadata: true, mysqlTypes: true } as const;
+
+  it("allows unused MySQL non-scalar columns but keeps them unusable in plans and policies", async () => {
+    state.files[sourcePath] = {
+      tables: {
+        t: {
+          table: "s.t",
+          grain: ["id"],
+          columns: [
+            { name: "id", type: "bigint" },
+            { name: "duplicate", type: "string" },
+            { name: "payload", type: "blob" }
+          ]
+        }
+      }
+    };
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+    const result = await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions);
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.source).toMatchObject({
+      grain: ["id"],
+      columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }],
+      physicalColumns: [
+        { name: "id", type: "number", rawType: "bigint" },
+        { name: "duplicate", type: "string", rawType: "string" }
+      ]
+    });
+    const source = result.source;
+    const baseRequest = { dimensions: [{ field: "t.id" }, { field: "t.duplicate" }] };
+    expect(compilePlainMysqlDetail({
+      source, request: baseRequest, maxLimit: 10, hasForcedPolicy: false
+    }).ok).toBe(true);
+    const rejectedRequests: Array<Record<string, unknown>> = [];
+    rejectedRequests.push({ dimensions: [{ field: "t.payload" }] });
+    rejectedRequests.push({ dimensions: [{ field: "t.id" }], filters: [{ field: "t.payload", op: "is_null" }] });
+    rejectedRequests.push({ dimensions: [{ field: "t.id" }], order_by: [{ field: "t.payload", direction: "asc" }] });
+    for (const request of rejectedRequests) {
+      expect(compilePlainMysqlDetail({ source, request, maxLimit: 10, hasForcedPolicy: false }))
+        .toEqual({ ok: false, cause: "compile_rejected" });
+    }
+    expect(compilePlainMysqlDetail({
+      source,
+      request: baseRequest,
+      maxLimit: 10,
+      hasForcedPolicy: true,
+      forcedFilters: { or: [{ and: [{ field: "t.payload", op: "eq", value: "x" }] }] }
+    })).toEqual({ ok: false, cause: "compile_rejected" });
+  });
+
+  it("distinguishes complex sources from definition and publication failures", async () => {
+    state.files[overlayPath] = { sql: "SELECT * FROM s.t" };
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "complex" });
+
+    delete state.files[overlayPath];
+    const table = (state.files[sourcePath] as { tables: { t: { columns: Array<Record<string, unknown>> } } }).tables.t;
+    table.columns.push({ name: "broken" });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "unavailable", reason: "definition_invalid" });
+
+    table.columns.pop();
+    table.columns.push({ name: "weird", type: "not_a_mysql_type" });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "unavailable", reason: "definition_invalid" });
+
+    table.columns.pop();
+    state.unavailable.add(sourcePath);
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "unavailable", reason: "publication_unavailable" });
+
+    state.unavailable = new Set();
+    state.rawBytes[sourcePath] = "tables: [";
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "unavailable", reason: "publication_unavailable" });
+
+    delete state.rawBytes[sourcePath];
+    state.current = false;
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "unavailable", reason: "view_stale" });
   });
 });
 
