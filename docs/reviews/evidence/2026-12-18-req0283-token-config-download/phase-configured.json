@@ -1,0 +1,492 @@
+{
+  "phase": "configured",
+  "base": "http://127.0.0.1:55183",
+  "startedAt": "2026-12-17T17:47:35.441Z",
+  "viewport": "1440x900",
+  "browser": "Google Chrome 159.0.8154.107 headful",
+  "checks": [
+    {
+      "id": "E1.heading",
+      "desc": "E1 签发页：所属 Agent 上下文可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E1.fields",
+      "desc": "E1 Token 标签／过期预设可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E1.noDownload",
+      "desc": "E1 首访无下载按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E2.loading",
+      "desc": "E2 生成中：「生成 Token」进入「生成中…」且禁用",
+      "ok": true,
+      "detail": "{\"text\":\"生成中…\",\"disabled\":true,\"plaintextCount\":0,\"observedAfterMs\":41}"
+    },
+    {
+      "id": "E2.noFakeSuccess",
+      "desc": "E2 生成中未伪装已成功（无明文/无下载按钮）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E4.noFallbackNoticeConfigured",
+      "desc": "E6 已配置 Endpoint 时不渲染 fallback 告警",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E4E5E6.btn",
+      "desc": "下载按钮文案/aria-label/secondary",
+      "ok": true,
+      "detail": "pl-btn pl-btn--secondary text-sm"
+    },
+    {
+      "id": "E4E5E6.copy",
+      "desc": "复制当前配置与下载按钮并列且同为 secondary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E4E5E6.primary",
+      "desc": "页脚唯一 primary 为「我已保存，关闭」；不以下载作为第二 primary",
+      "ok": true,
+      "detail": "[\"我已保存，关闭\"]"
+    },
+    {
+      "id": "E4E5E6.plaintext",
+      "desc": "Token 明文与一次性告警可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E4E5E6.clientInfo",
+      "desc": "当前客户端说明与配置预览可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E4E5E6.download",
+      "desc": "真实浏览器收到下载文件（非空）",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt / 247 chars"
+    },
+    {
+      "id": "E4E5E6.filename",
+      "desc": "文件名＝{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt",
+      "ok": true,
+      "detail": "got=Lucy-WebUI-token-demo_agent-20261217-080000.txt expected=Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E4E5E6.content",
+      "desc": "下载正文与当前 Tab 预览完全一致",
+      "ok": true,
+      "detail": "download=247 preview=247"
+    },
+    {
+      "id": "E4E5E6.toast",
+      "desc": "成功 Toast 文案准确",
+      "ok": true,
+      "detail": "配置文件已下载，请通过安全渠道发给对方 @86ms"
+    },
+    {
+      "id": "E4E5E6.tabBodyChanged",
+      "desc": "切换 Codex 后正文变化",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E4E5E6.tabFilenameSame",
+      "desc": "同一次签发切换 Tab 后文件名不变",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E4E5E6.tabContent",
+      "desc": "切换 Tab 后正文与当前预览一致",
+      "ok": true,
+      "detail": "chars=208"
+    },
+    {
+      "id": "E4E5E6.copyPath",
+      "desc": "复制当前配置主路径仍可用且写入当前预览正文",
+      "ok": true,
+      "detail": "clipboardChars=208 toast=客户端配置已复制"
+    },
+    {
+      "id": "E4E5E6.noteLabel",
+      "desc": "生成响应用于断言（label）",
+      "ok": true,
+      "detail": "req0283-e2-loading"
+    },
+    {
+      "id": "E3.signFailureToast",
+      "desc": "E3 签发失败（真实 409 重复 label）弹出失败 Toast 且不进入成功页",
+      "ok": true,
+      "detail": "Token label 'req0283-e2-loading' already exists for this agent"
+    },
+    {
+      "id": "E6.runtimeAckVisible",
+      "desc": "E6 runtimeAck=false（响应改写模拟）时运行态告警可见且仍可下载",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E6.runtimeAckDownloadWorks",
+      "desc": "E6 runtimeAck 告警不阻断下载",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E7.heading",
+      "desc": "E7 独立签发页：须先选所属 Agent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E7.disabledBeforeAgent",
+      "desc": "E7 未选 Agent 时「生成 Token」禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E7.fields",
+      "desc": "E7 标签／过期预设可见且无下载按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E8.loading",
+      "desc": "E8 生成中：「生成 Token」进入「生成中…」且禁用",
+      "ok": true,
+      "detail": "{\"text\":\"生成中…\",\"disabled\":true,\"plaintextCount\":0,\"observedAfterMs\":47}"
+    },
+    {
+      "id": "E8.noFakeSuccess",
+      "desc": "E8 生成中未伪装已成功（无明文/无下载按钮）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10.noFallbackNoticeConfigured",
+      "desc": "E12 已配置 Endpoint 时不渲染 fallback 告警",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10E11E12.btn",
+      "desc": "下载按钮文案/aria-label/secondary",
+      "ok": true,
+      "detail": "pl-btn pl-btn--secondary text-sm"
+    },
+    {
+      "id": "E10E11E12.copy",
+      "desc": "复制当前配置与下载按钮并列且同为 secondary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10E11E12.primary",
+      "desc": "页脚唯一 primary 为「我已保存，关闭」；不以下载作为第二 primary",
+      "ok": true,
+      "detail": "[\"我已保存，关闭\"]"
+    },
+    {
+      "id": "E10E11E12.plaintext",
+      "desc": "Token 明文与一次性告警可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10E11E12.clientInfo",
+      "desc": "当前客户端说明与配置预览可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10E11E12.download",
+      "desc": "真实浏览器收到下载文件（非空）",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt / 247 chars"
+    },
+    {
+      "id": "E10E11E12.filename",
+      "desc": "文件名＝{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt",
+      "ok": true,
+      "detail": "got=Lucy-WebUI-token-demo_agent-20261217-080000.txt expected=Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E10E11E12.content",
+      "desc": "下载正文与当前 Tab 预览完全一致",
+      "ok": true,
+      "detail": "download=247 preview=247"
+    },
+    {
+      "id": "E10E11E12.toast",
+      "desc": "成功 Toast 文案准确",
+      "ok": true,
+      "detail": "配置文件已下载，请通过安全渠道发给对方 @85ms"
+    },
+    {
+      "id": "E10E11E12.tabBodyChanged",
+      "desc": "切换 Codex 后正文变化",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10E11E12.tabFilenameSame",
+      "desc": "同一次签发切换 Tab 后文件名不变",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E10E11E12.tabContent",
+      "desc": "切换 Tab 后正文与当前预览一致",
+      "ok": true,
+      "detail": "chars=208"
+    },
+    {
+      "id": "E10E11E12.copyPath",
+      "desc": "复制当前配置主路径仍可用且写入当前预览正文",
+      "ok": true,
+      "detail": "clipboardChars=208 toast=客户端配置已复制"
+    },
+    {
+      "id": "E10E11E12.noteLabel",
+      "desc": "生成响应用于断言（label）",
+      "ok": true,
+      "detail": "req0283-e8-loading"
+    },
+    {
+      "id": "E9.signFailureToast",
+      "desc": "E9 签发失败（真实 409 重复 label）弹出失败 Toast 且不进入成功页",
+      "ok": true,
+      "detail": "Token label 'req0283-e8-loading' already exists for this agent"
+    },
+    {
+      "id": "E12.runtimeAckVisible",
+      "desc": "E12 runtimeAck=false（响应改写模拟）时运行态告警可见且仍可下载",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12.runtimeAckDownloadWorks",
+      "desc": "E12 runtimeAck 告警不阻断下载",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    }
+  ],
+  "timings": [
+    {
+      "phase": "configured",
+      "state": "E1.navToForm",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 167,
+      "apiMs": "/api/auth/status=3ms, /api/branding=3ms, /api/project=3ms",
+      "note": "navigation → form heading visible"
+    },
+    {
+      "phase": "configured",
+      "state": "E4.generateToReady",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 985,
+      "apiMs": 976,
+      "note": "click 生成 Token → 下载按钮/成功页可见；apiMs=click→POST 响应；/api/auth/status=3ms, /api/branding=3ms, /api/project=3ms, /api/admin/agents/demo_agent/tokens=951ms, /api/admin/ui-usage/page-view=14ms"
+    },
+    {
+      "phase": "configured",
+      "state": "E4E5E6.downloadToFile",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 57,
+      "apiMs": null,
+      "note": "click → Playwright download event"
+    },
+    {
+      "phase": "configured",
+      "state": "E4E5E6.downloadToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 86,
+      "apiMs": null,
+      "note": "click → success Toast visible"
+    },
+    {
+      "phase": "configured",
+      "state": "E4E5E6.copyToToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 100,
+      "apiMs": null,
+      "note": "click → copy Toast visible"
+    },
+    {
+      "phase": "configured",
+      "state": "E3.signFailureToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 103,
+      "apiMs": 103,
+      "note": "click → real 409 error Toast；Token label 'req0283-e2-loading' already exists for this agent"
+    },
+    {
+      "phase": "configured",
+      "state": "E7.navToForm",
+      "route": "/admin/tokens/new",
+      "browserMs": 100,
+      "apiMs": "/api/auth/status=2ms, /api/branding=5ms, /api/admin/agents=20ms, /api/project=4ms",
+      "note": "navigation → form heading visible"
+    },
+    {
+      "phase": "configured",
+      "state": "E10.generateToReady",
+      "route": "/admin/tokens/new",
+      "browserMs": 966,
+      "apiMs": 959,
+      "note": "click 生成 Token → 下载按钮/成功页可见；apiMs=click→POST 响应；/api/auth/status=2ms, /api/branding=5ms, /api/admin/agents=20ms, /api/project=4ms, /api/admin/agents/demo_agent/tokens=939ms, /api/admin/ui-usage/page-view=4ms, /api/admin/agents=1ms"
+    },
+    {
+      "phase": "configured",
+      "state": "E10E11E12.downloadToFile",
+      "route": "/admin/tokens/new",
+      "browserMs": 17,
+      "apiMs": null,
+      "note": "click → Playwright download event"
+    },
+    {
+      "phase": "configured",
+      "state": "E10E11E12.downloadToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 85,
+      "apiMs": null,
+      "note": "click → success Toast visible"
+    },
+    {
+      "phase": "configured",
+      "state": "E10E11E12.copyToToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 101,
+      "apiMs": null,
+      "note": "click → copy Toast visible"
+    },
+    {
+      "phase": "configured",
+      "state": "E9.signFailureToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 106,
+      "apiMs": 106,
+      "note": "click → real 409 error Toast；Token label 'req0283-e8-loading' already exists for this agent"
+    }
+  ],
+  "downloads": [
+    {
+      "state": "E4E5E6",
+      "tab": "Hermes",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 247,
+      "chars": 247,
+      "equalsPreview": true,
+      "toast": "配置文件已下载，请通过安全渠道发给对方",
+      "downloadMs": 57
+    },
+    {
+      "state": "E4E5E6",
+      "tab": "Codex",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 208,
+      "chars": 208,
+      "equalsPreview": true,
+      "filenameSameAsHermes": true
+    },
+    {
+      "state": "E10E11E12",
+      "tab": "Hermes",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 247,
+      "chars": 247,
+      "equalsPreview": true,
+      "toast": "配置文件已下载，请通过安全渠道发给对方",
+      "downloadMs": 17
+    },
+    {
+      "state": "E10E11E12",
+      "tab": "Codex",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 208,
+      "chars": 208,
+      "equalsPreview": true,
+      "filenameSameAsHermes": true
+    }
+  ],
+  "toasts": [
+    {
+      "phase": "configured",
+      "state": "E4E5E6",
+      "kind": "download-success",
+      "text": "配置文件已下载，请通过安全渠道发给对方",
+      "ms": 86
+    },
+    {
+      "phase": "configured",
+      "state": "E4E5E6",
+      "kind": "copy-success",
+      "text": "客户端配置已复制",
+      "ms": 84
+    },
+    {
+      "phase": "configured",
+      "state": "E3.signFailure",
+      "kind": "error",
+      "text": "Token label 'req0283-e2-loading' already exists for this agent",
+      "ms": 88
+    },
+    {
+      "phase": "configured",
+      "state": "E10E11E12",
+      "kind": "download-success",
+      "text": "配置文件已下载，请通过安全渠道发给对方",
+      "ms": 85
+    },
+    {
+      "phase": "configured",
+      "state": "E10E11E12",
+      "kind": "copy-success",
+      "text": "客户端配置已复制",
+      "ms": 83
+    }
+  ],
+  "screenshots": [
+    "inbox/req0283-evidence/configured-E1-form.png",
+    "inbox/req0283-evidence/configured-E4E5E6-success.png",
+    "inbox/req0283-evidence/configured-E3-sign-failure-toast.png",
+    "inbox/req0283-evidence/configured-E6-runtimeack-warning.png",
+    "inbox/req0283-evidence/configured-E7-form.png",
+    "inbox/req0283-evidence/configured-E10E11E12-success.png",
+    "inbox/req0283-evidence/configured-E12-runtimeack-warning.png"
+  ],
+  "notes": [
+    "configured token runtimeAck=true",
+    "E6.runtimeAck simulated by rewriting POST /tokens response runtimeAck=false"
+  ],
+  "branding": {
+    "productTitle": "Lucy WebUI",
+    "defaultProductTitle": "Lucy WebUI",
+    "productSlug": "Lucy-WebUI"
+  },
+  "health": {
+    "ok": true,
+    "gitSha": "3adb0ae933e08949d0d38055e93defe86e82eba8",
+    "gitDirty": false
+  },
+  "endpoint": {
+    "url": "http://127.0.0.1:57883/mcp",
+    "status": "configured",
+    "source": "env",
+    "configured": true,
+    "diagnostics": []
+  },
+  "finishedAt": "2026-12-17T17:47:41.096Z",
+  "ok": true
+}
