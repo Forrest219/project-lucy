@@ -101,6 +101,7 @@ jobs:
       - run: npm run smoke:p0:upgrade-lucy:test
       - run: npm run lint:version
       - run: npm run lint:release-ledger
+      - run: npm run lint:release-consistency
       - run: npm run lint:yaml-alias
       - run: npm run lint:skip-ledger
       - run: npm run lint:server-sync-io
