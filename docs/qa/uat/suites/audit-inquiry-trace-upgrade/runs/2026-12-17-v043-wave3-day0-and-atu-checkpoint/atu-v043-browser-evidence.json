@@ -1,0 +1,64 @@
+{
+  "runAt": "2026-12-17T03:12:01.440Z",
+  "candidate": {
+    "imageTag": "project-lucy:v043.0-cand-1804c98a",
+    "imageId": "sha256:b7453ebf6607f080d4c6b6932612f8091b594d505266b1d03ed60c05a6f7a8f8",
+    "gitSha": "1804c98a7388c3c814d86262ccd2746fdd5f267d"
+  },
+  "browser": {
+    "headed": true,
+    "channel": "chrome",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "version": "159.0.8154.107",
+    "foregroundState": {
+      "visibility": "visible",
+      "hasFocus": true
+    }
+  },
+  "foregroundTimingsMs": {
+    "auditPageLoad": 336.37,
+    "turnsAllRender": 243.22,
+    "turnDrawerOpen": 73.39,
+    "callsTabSwitch": 338.37
+  },
+  "steps": {
+    "initialLoad": {
+      "pass": true,
+      "url": "http://127.0.0.1:55243/admin/audit",
+      "navLinkCount": 29
+    },
+    "turnsAllList": {
+      "pass": true,
+      "rowCount": 5
+    },
+    "turnDrawerAndNoTableFlicker": {
+      "pass": false,
+      "tableStillPresent": true,
+      "drawerHasTraceContent": true
+    },
+    "copyInquiryIdToast": {
+      "pass": false
+    },
+    "callsTab": {
+      "pass": true,
+      "callRows": 28
+    },
+    "csvExport": {
+      "pass": true,
+      "status": 200,
+      "xExportMaxId": "37"
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "screenshots": [
+    "atu-01-turns-list.png",
+    "atu-02-turn-drawer.png",
+    "atu-03-calls-tab.png"
+  ],
+  "overallPass": false
+}
