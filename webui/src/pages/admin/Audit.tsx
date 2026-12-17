@@ -3225,6 +3225,139 @@ export function Audit() {
         </div>
       ) : null}
 
+      <div className="flex flex-wrap items-center gap-3" data-testid="audit-trace-filter-strip">
+        <div
+          className="pl-segmented-control pl-segmented-control--auto"
+          role="group"
+          aria-label="接入类别"
+          data-testid="audit-access-class-filter"
+        >
+          {TRACE_ACCESS_CLASS_FILTER_VALUES.map((value) => {
+            const active = accessClass === value;
+            const label = value === "all" ? "全部" : TRACE_ACCESS_CLASS_LABELS[value];
+            return (
+              <button
+                key={value}
+                type="button"
+                className={`pl-segmented-control-item${active ? " pl-segmented-control-item--active" : ""}`}
+                data-testid={`audit-access-class-${value}`}
+                aria-pressed={active}
+                onClick={() => updateParam("accessClass", !isDirectLink && value === defaultAccessClass ? "" : value)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {tab === "turns" ? (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="结果形态快捷筛选" data-testid="audit-shape-filters">
+            {TRACE_SHAPE_VALUES.map((shape) => {
+              const active = shapeParam === shape;
+              return (
+                <button
+                  key={shape}
+                  type="button"
+                  className={`pl-btn pl-btn--sm ${active ? "pl-btn--secondary" : "pl-btn--ghost"}`}
+                  data-testid={`audit-shape-${shape}`}
+                  aria-pressed={active}
+                  onClick={() => updateParam("shape", active ? "" : shape)}
+                >
+                  {TRACE_SHAPE_LABELS[shape]}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      {isDirectLink ? (() => {
+        const directTurnMissingFromList = tab === "turns"
+          && Boolean(directTurnId)
+          && !turnsQuery.isLoading
+          && !filteredTurnEntries.some(
+            (entry) => entry.id === directTurnId || (entry.inquiryNo != null && String(entry.inquiryNo) === directTurnId)
+          );
+        const directEventEntry = directEventQuery.data?.entries?.[0] ?? null;
+        const directEventMissingFromList = tab === "calls"
+          && directEventNumeric !== null
+          && !callsQuery.isLoading
+          && Boolean(directEventEntry)
+          && !callEntries.some((entry) => entry.id === directEventNumeric);
+        const directEventNotFound = tab === "calls"
+          && directEventNumeric !== null
+          && !directEventQuery.isLoading
+          && (directEventQuery.isError || !directEventEntry);
+        return (
+          <div className="pl-notice grid gap-2 text-xs" data-testid="audit-direct-link-notice">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>已按链接直达，已临时显示全部接入类别。</span>
+              {directTurnMissingFromList || directEventMissingFromList ? (
+                <>
+                  <span data-testid="audit-direct-link-excluded">已按链接直达，当前筛选未包含该记录</span>
+                  <button
+                    type="button"
+                    className="pl-btn pl-btn--ghost text-xs h-6 px-1.5"
+                    data-testid="audit-direct-link-clear-filters"
+                    onClick={clearFilters}
+                  >
+                    清除筛选
+                  </button>
+                </>
+              ) : null}
+              {directEventNotFound ? (
+                <span data-testid="audit-direct-link-expired">记录已过期或不存在</span>
+              ) : null}
+            </div>
+            {tab === "calls" && directEventEntry ? (
+              <div className="pl-card grid gap-2 p-2.5" data-testid="audit-direct-event-card">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-fg-default">
+                    事件 <span className="notranslate font-mono" translate="no">#{directEventEntry.id}</span>
+                  </span>
+                  {directEventEntry.trace?.accessClass ? (
+                    <TraceAccessClassBadge accessClass={directEventEntry.trace.accessClass} />
+                  ) : null}
+                  {directEventEntry.lucyTurnId || directEventEntry.inferredTurnId ? (
+                    <button
+                      type="button"
+                      className="pl-btn pl-btn--secondary text-xs h-6 px-2"
+                      data-testid="audit-direct-event-open-turn"
+                      onClick={() => openTurnDrawer((directEventEntry.lucyTurnId || directEventEntry.inferredTurnId)!)}
+                    >
+                      查看所属问询
+                    </button>
+                  ) : (
+                    <span className="text-fg-muted" data-testid="audit-direct-event-unassigned">未归属问询</span>
+                  )}
+                </div>
+                {directEventEntry.trace?.step ? (
+                  <TraceStepView step={directEventEntry.trace.step} />
+                ) : (
+                  <TraceStepPanel eventId={directEventEntry.id} />
+                )}
+              </div>
+            ) : null}
+          </div>
+        );
+      })() : null}
+
+      {activeTraceFallback ? (
+        <div className="pl-notice text-xs" data-testid="audit-trace-fallback-notice">
+          增强记录暂不可用，当前已回退原访问日志列表。
+        </div>
+      ) : null}
+
+      <TraceCompletenessNotices completeness={activeTraceRead?.completeness} />
+
+      <TraceFacetPanel
+        facets={facetState.facets}
+        stale={facetState.stale}
+        onManualRefresh={facetState.manualRefresh}
+        selected={facetSelected}
+        onSelect={handleFacetSelect}
+      />
+
       {tab === "turns" && (
         <AsyncRegion
           status={asyncStatus(turnsQuery)}
@@ -3238,6 +3371,11 @@ export function Audit() {
             <div className="text-sm text-fg-muted">
               {turnTotal === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, turnTotal)} / 共 ${turnTotal} 条`}
             </div>
+            <TraceHiddenAccessNotice
+              hiddenCounts={turnsQuery.data?.traceRead?.hiddenCounts}
+              selected={accessClass}
+              onSelectAll={() => updateParam("accessClass", "all")}
+            />
             {turnSummary ? (
               <div className="text-sm text-fg-muted" data-testid="audit-turns-coverage-summary">
                 {turnCoverageSummary}
@@ -3480,6 +3618,7 @@ export function Audit() {
         open={turnDrawerOpen}
         onOpenChange={handleTurnDrawerOpenChange}
         agentNameById={agentNameById}
+        onNavigateTurn={navigateTurn}
       />
     </div>
   );
