@@ -118,7 +118,20 @@ try {
   const deny = (reason: string) => (value: any) => { assert(value.error || value.result?.isError, JSON.stringify(value)); assert(JSON.stringify(value).includes(reason), JSON.stringify(value)); return reason; };
   await timed("string-bypass", () => call("east", "lucy_query", { ...query, filters: ["region = 'Southwest' OR 1=1"] }), deny("filters_string_forbidden_on_scoped"));
   await timed("or-bypass", () => call("east", "lucy_query", { ...query, filters: [{ or: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }), deny("filters_field_required"));
-  for (const name of ["lucy_read_source", "lucy_freshness"]) await timed(name, () => call("east", name, { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), deny("row_policy_requires_wrapped_tool"));
+  await timed("scoped-read-source", () => call("east", "lucy_read_source", { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), (value: any) => {
+    assert(!value.error && !value.result?.isError, JSON.stringify(value).slice(0, 1200));
+    const parsed = JSON.parse(value.result?.content?.[0]?.text ?? "{}");
+    assert(!("rows" in parsed) && !("data" in parsed) && !("sample_values" in parsed), "scoped lucy_read_source must not leak rows or samples");
+    return { allowed: true, projected: true };
+  });
+  await timed("scoped-freshness", () => call("east", "lucy_freshness", { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), (value: any) => {
+    assert(!value.error && !value.result?.isError, JSON.stringify(value).slice(0, 1200));
+    const parsed = JSON.parse(value.result?.content?.[0]?.text ?? "{}");
+    assert.equal(parsed.mode, "metadata_only");
+    assert.equal(parsed.physicalDataUpdatedAt, null);
+    return { mode: parsed.mode, physicalDataUpdatedAt: parsed.physicalDataUpdatedAt };
+  });
+  for (const name of ["entity_details", "sl_validate"]) await timed(name, () => call("east", name, { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), deny("unscoped_metadata_requires_full_inventory"));
   await timed("raw-upstream-tool", () => call("east", "sl_query", query), deny("tool_absolute_deny:sl_query"));
   await timed("internal-query", async () => {
     const outcome = await forwardAuthorizedLucyQuery({ userId: "east", tokenLabel: "isolated-uat", tokenHashPrefix: hash(tokens.east!).slice(7, 19) }, query);

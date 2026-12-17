@@ -4578,8 +4578,14 @@ function projectUpstreamToolFailure(body: string, requestId: string | number, as
   );
 }
 
+const PRESERVED_PUBLIC_FAILURE_CODES = new Set([
+  "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
+  "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+]);
+
 /** Only producer-owned stable reason classes enter public diagnostics. */
 function publicFailureCode(reason: string): string {
+  if (PRESERVED_PUBLIC_FAILURE_CODES.has(reason)) return reason;
   const code = reason.split(":", 1)[0];
   return /^[A-Za-z0-9_-]{1,80}$/.test(code) ? code : "unknown";
 }
@@ -9014,7 +9020,7 @@ async function buildDenialRepairPayload(
           reason: errorMsg,
           category: denialCategory
         },
-        { visiblePrefix: [semanticStaleDenial ? SEMANTIC_EXECUTION_STALE_MESSAGE : unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : denial?.text, repeatText].filter(Boolean).join(" ") || undefined }
+        { visiblePrefix: [semanticStaleDenial ? SEMANTIC_EXECUTION_STALE_MESSAGE : unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : denial?.text?.trim(), repeatText.trim()].filter(Boolean).join(" ") || undefined }
       );
       res.writeHead(200, { "content-type": "application/json" });
       res.end(responseBody);

@@ -311,7 +311,7 @@ describe("BY-01 mock-KTX row ⊆ forced domain", () => {
         };
       };
       expect(rpc.result?.isError).toBe(true);
-      expect(rpc.result?.data?.reason).toBe("invalid_arguments");
+      expect(rpc.result?.data?.reason).toBe("invalid_arguments:lucy_query:filters_string_forbidden_on_scoped");
       // REQ-0278 §4.3 — filters string on scoped source is classified as `input`
       // with dedicated guidance (no longer misclassified as `authorization`).
       expect(rpc.result?.data?.feedback).toMatchObject({
