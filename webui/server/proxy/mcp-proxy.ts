@@ -3329,9 +3329,13 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
   const connectionId = String(record.connectionId ?? record.connection_id ?? record.connection ?? "").trim().toLowerCase();
   const sourceName = String(record.sourceName ?? record.source_name ?? record.source ?? record.table ?? "").trim().toLowerCase();
   const catalog = await lucyCatalog(identity);
-  const source = catalog.sources.find((item) => (
-    item.connectionId === connectionId && item.sourceName === sourceName
-  ));
+  const source = catalog.sources.find((item) => {
+    if (item.connectionId !== connectionId) return false;
+    if (item.sourceName === sourceName) return true;
+    if (item.table.toLowerCase() === sourceName) return true;
+    const qualified = item.schema ? `${item.schema}.${item.sourceName}`.toLowerCase() : "";
+    return qualified !== "" && qualified === sourceName;
+  });
   if (!source) {
     return {
       sourceName,
