@@ -49,7 +49,7 @@
 
 - 定向单测：`req0282-read-source-resolution.test.ts` 17/17；`query-guardrails`／`ambiguous-source-hint`／`ambiguity-catalog-share`／`mcp-proxy-smoke` 80/80；全量 server 套件 7361 通过（2 个既有 flaky 单独复跑通过）。
 - `tsc --noEmit` exit 0；spec lint／skip-ledger／server-sync-io 门禁 PASS。
-- **SC-09 未跑**：`REQ-0278`（`feat/req-0278-row-policy-scoped-metadata`）尚未合入 `main`；按 Spec §3.4.3 本条只能登记 `S4.1`。
+- **SC-09**：`REQ-0278` 后已合入 `main`；KTX 臂另见 [2026-12-17-req0282-sc09-ktx](../2026-12-17-req0282-sc09-ktx/report.md)（10/10 PASS）。Hive 出口、隐藏列/样本快照与并发注入仍未覆盖，按 Spec §3.4.3 本条只能登记 `S4.1`。
 - 未评 WebUI（本条纯 MCP 面）；`MIP` 按核心链路调整在定向单测与纯 MCP 对照中记录，未做万表档。
 
 ## 4. 受影响场景 MIP 对照（`mip: local`）
