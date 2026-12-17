@@ -148,6 +148,33 @@ function renderPage(options: {
     if (url === "/api/eval/runs/summary?days=30") {
       return new Response(JSON.stringify({ ok: true, data: evalSummary }));
     }
+    if (url === "/api/branding") {
+      return new Response(JSON.stringify({
+        ok: true,
+        data: {
+          productName: "Lucy",
+          productTitle: "Lucy WebUI",
+          tagline: "可信 Agent 数据层",
+          brandSlug: "lucy",
+          productNameOverride: "",
+          productTitleOverride: "",
+          taglineOverride: "",
+          brandSlugOverride: "",
+          hasCustomLogo: false,
+          logoUrl: null,
+          logoContentType: null,
+          logoWidth: null,
+          logoHeight: null,
+          updatedAt: null,
+          defaults: {
+            productName: "Lucy",
+            productTitle: "Lucy WebUI",
+            tagline: "可信 Agent 数据层",
+            brandSlug: "lucy"
+          }
+        }
+      }));
+    }
     // Spec 128 Task 7: Overview ACL denials from governance audit aggregate.
     if (url.startsWith("/api/admin/governance/overview")) {
       return new Response(JSON.stringify({
@@ -316,7 +343,7 @@ describe("Onboarding", () => {
     // Fallback is copyable for local npm-run-dev, but MCP is not "ready".
     expect(screen.getByRole("button", { name: "复制 MCP 配置" })).not.toBeDisabled();
     expect(screen.getByTestId("ops-service-health-critical")).toBeInTheDocument();
-    expect(screen.getByText(/Lucy MCP 未就绪|Endpoint 配置/)).toBeInTheDocument();
+    expect(screen.getByText(/MCP 未就绪|Endpoint 配置/)).toBeInTheDocument();
   });
 
   it("disables the MCP copy button when the runtime endpoint is invalid", async () => {
@@ -704,7 +731,7 @@ describe("Onboarding", () => {
     expect(document.querySelector('[data-testid="ops-service-health-summary"]')).toBeNull();
   });
 
-  it("renders the danger alert with component-specific copy when Lucy MCP is unavailable", async () => {
+  it("renders the danger alert with component-specific copy when MCP is unavailable", async () => {
     renderPage({
       mcpEndpoint: {
         url: null,
@@ -717,7 +744,7 @@ describe("Onboarding", () => {
       }
     });
     const alert = await screen.findByTestId("ops-service-health-critical");
-    expect(alert.textContent ?? "").toContain("Lucy MCP 未就绪，请检查 Endpoint 配置。");
+    expect(alert.textContent ?? "").toContain("MCP 未就绪，请检查 Endpoint 配置。");
     expect(document.querySelector('[data-testid="ops-service-health-summary"]')).toBeNull();
   });
 

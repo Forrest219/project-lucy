@@ -529,3 +529,106 @@ export function hiveScopeContradiction(
   if (!forcedPayload) return false;
   return isScopeIntersectionEmpty({ filters: request.filters }, forcedPayload);
 }
+
+/**
+ * Technical count measure name injected for single-source Hive detail queries
+ * (`measures: []` with non-empty `dimensions`). Mirrors the KTX detail adapter
+ * convention, but without a leading underscore: Hive's parser rejects
+ * `AS _lucy_detail_count` as a selection-target alias (verified on HS2 4.0.0),
+ * while `AS lucy_detail_count` parses and executes. Keeps
+ * `predefinedMeasuresOnly: true` strictly enforced for agent-supplied measures.
+ */
+export const HIVE_DETAIL_COUNT_MEASURE_NAME = "lucy_detail_count";
+
+export type HiveDetailAdaptationResult =
+  | {
+      adapted: false;
+      query: HiveCompilerQuery;
+      compilerSources: Array<Record<string, unknown>>;
+    }
+  | {
+      adapted: true;
+      query: HiveCompilerQuery;
+      compilerSources: Array<Record<string, unknown>>;
+      sourceAlias: string;
+      anchorColumn: string;
+    };
+
+/**
+ * REQ-0273 SQL-07 — adapt a single-source Hive detail query (`measures: []` +
+ * `dimensions: [...]`) so `ktx-daemon semantic-query` (which requires non-empty
+ * `measures`) can compile it without relaxing `predefinedMeasuresOnly: true`.
+ *
+ * Injects a server-synthesized technical count measure on the target source
+ * definition and references it by name in `query.measures`. Returns
+ * `adapted: false` when the query already has measures, has no dimensions,
+ * spans multiple sources, or references an unbound/hidden anchor column.
+ */
+export function adaptHiveDetailQueryForCompiler(input: {
+  query: HiveCompilerQuery;
+  compilerSources: Array<Record<string, unknown>>;
+}): HiveDetailAdaptationResult {
+  const { query, compilerSources } = input;
+  if (query.measures.length > 0 || query.dimensions.length === 0) {
+    return { adapted: false, query, compilerSources };
+  }
+
+  const aliases = new Set<string>();
+  let firstColumn = "";
+  for (const dim of query.dimensions) {
+    const dot = dim.field.indexOf(".");
+    if (dot <= 0 || dot >= dim.field.length - 1) {
+      return { adapted: false, query, compilerSources };
+    }
+    const alias = dim.field.slice(0, dot);
+    const col = dim.field.slice(dot + 1);
+    aliases.add(alias);
+    if (!firstColumn) firstColumn = col;
+  }
+  if (aliases.size !== 1 || !firstColumn) {
+    return { adapted: false, query, compilerSources };
+  }
+  const [sourceAlias] = aliases;
+  const targetIndex = compilerSources.findIndex((source) => source.name === sourceAlias);
+  if (targetIndex < 0) {
+    return { adapted: false, query, compilerSources };
+  }
+
+  const targetSource = compilerSources[targetIndex]!;
+  const columns = Array.isArray(targetSource.columns)
+    ? (targetSource.columns as Array<Record<string, unknown>>)
+    : [];
+  const columnMeta = columns.find((col) => col.name === firstColumn);
+  if (!columnMeta || columnMeta.visibility === "hidden") {
+    return { adapted: false, query, compilerSources };
+  }
+
+  const existingMeasures = Array.isArray(targetSource.measures)
+    ? (targetSource.measures as Array<Record<string, unknown>>)
+    : [];
+  const hasTechnicalMeasure = existingMeasures.some((m) => m.name === HIVE_DETAIL_COUNT_MEASURE_NAME);
+  const nextSources = compilerSources.map((source, idx) => {
+    if (idx !== targetIndex || hasTechnicalMeasure) return source;
+    return {
+      ...source,
+      measures: [
+        ...existingMeasures,
+        {
+          name: HIVE_DETAIL_COUNT_MEASURE_NAME,
+          expr: `count(${sourceAlias}.${firstColumn})`
+        }
+      ]
+    };
+  });
+
+  return {
+    adapted: true,
+    query: {
+      ...query,
+      measures: [`${sourceAlias}.${HIVE_DETAIL_COUNT_MEASURE_NAME}`]
+    },
+    compilerSources: nextSources,
+    sourceAlias: sourceAlias!,
+    anchorColumn: firstColumn
+  };
+}

@@ -30,6 +30,7 @@ import {
   overlayRoleDraft,
   partitionToolsForDisplay,
   playgroundUrlForTable,
+  rowGrantLabel,
   rowPolicyViewUrlForTable,
   type AuthorizationDerivationInput
 } from "../admin/authorization-summary";
@@ -1457,4 +1458,15 @@ describe("REQ-0172 W3 / SC-06 — 授权摘要共享角色 memo（200 共享来�
     expect(tables[0].roleIds).toEqual([]);
     expect(tables[0].rowSummary.templateRefs).toEqual([]);
   }, 30000);
+});
+
+describe("REQ-0273 authorization summary keeps NOT IN values", () => {
+  it("renders not_in with its values instead of an empty equality", () => {
+    expect(rowGrantLabel({
+      kind: "scoped",
+      digest: "d1",
+      predicates: [{ field: "channel_name", sourceName: "uat_rp_sql_fact", op: "not_in", values: ["GDT", "OCEAN"] }],
+      orArms: [[{ field: "channel_name", sourceName: "uat_rp_sql_fact", op: "not_in", values: ["GDT", "OCEAN"] }]]
+    })).toBe("channel_name not in [GDT,OCEAN]");
+  });
 });

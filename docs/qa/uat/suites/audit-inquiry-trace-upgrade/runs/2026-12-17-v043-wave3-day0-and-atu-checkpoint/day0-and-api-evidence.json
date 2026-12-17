@@ -1,0 +1,111 @@
+{
+  "runAt": "2026-12-17T03:06:19.577Z",
+  "candidate": {
+    "imageTag": "project-lucy:v043.0-cand-1804c98a",
+    "imageId": "sha256:b7453ebf6607f080d4c6b6932612f8091b594d505266b1d03ed60c05a6f7a8f8",
+    "gitSha": "1804c98a7388c3c814d86262ccd2746fdd5f267d",
+    "ktxVersion": "0.16.0"
+  },
+  "stack": {
+    "composeProject": "lucy-v043-trace",
+    "webui": "http://127.0.0.1:55243",
+    "mcp": "http://127.0.0.1:57943/mcp"
+  },
+  "checks": {
+    "health": {
+      "status": 200,
+      "ms": 23.95
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4.25,
+      "ok": true
+    },
+    "adminBootstrap": {
+      "status": 200,
+      "ok": true,
+      "ms": 63.59
+    },
+    "productionFaultsRouteDisabled": {
+      "status": 404,
+      "pass": true
+    },
+    "mcpInitialize": {
+      "status": 200,
+      "ms": 45.65,
+      "hasSessionId": true,
+      "toolCount": 11,
+      "hasBeginQuestion": true,
+      "hasLucyQuery": true
+    },
+    "mcpQueries": {
+      "reportedTurnId": null,
+      "beginQuestionStatus": 200,
+      "q1Ok": true,
+      "q1Ms": 497.46,
+      "q2Ok": true,
+      "q2Ms": 607.06,
+      "qDeniedIsError": true,
+      "pureMcpSuccess": 5,
+      "pureMcpTotal": 5,
+      "pureMcpLatenciesMs": [
+        431.53,
+        410.5,
+        324.07,
+        370.81,
+        421.91
+      ]
+    },
+    "apiContractsAndTimings": {
+      "turnsTraceMode": {
+        "status": 200,
+        "ms": 29.25,
+        "total": 0,
+        "entryCount": 0,
+        "hasTraceRead": true,
+        "schemaVersion": 1,
+        "hasReadToken": true,
+        "hiddenCounts": {
+          "interactive": 0,
+          "integration": 0,
+          "probe": 0,
+          "unclassified": 2
+        }
+      },
+      "facets": {
+        "status": 400,
+        "ms": 14.19,
+        "ok": false,
+        "bucketCount": null
+      },
+      "callsTraceMode": {
+        "status": 200,
+        "ms": 52.85,
+        "entryCount": 18,
+        "hasTraceRead": true
+      },
+      "turnDetail": null,
+      "csvExportMaxId": {
+        "plainStatus": 200,
+        "plainMs": 107.7,
+        "xExportMaxId": "24",
+        "forbiddenXLukyHeaderAbsent": true,
+        "boundedStatus": 200,
+        "boundedMs": 8.41,
+        "byteIdentical": true
+      },
+      "exportV2TrcComplete": {
+        "completeStatus": 200,
+        "completeMs": 21.97,
+        "diagWithoutConfirmStatus": 400,
+        "diagConfirmedStatus": 200,
+        "unauthStatus": 401
+      },
+      "auditStatus": {
+        "status": 200,
+        "ms": 3.19,
+        "ok": true
+      }
+    }
+  }
+}

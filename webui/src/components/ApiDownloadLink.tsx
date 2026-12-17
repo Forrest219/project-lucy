@@ -1,6 +1,6 @@
 import { useRef, useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
 import { toast } from "sonner";
-import { downloadApiFile } from "../lib/downloadApiFile";
+import { downloadApiFile, type DownloadApiFileResult } from "../lib/downloadApiFile";
 
 type ApiDownloadLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "download"> & {
   href: string;
@@ -8,6 +8,13 @@ type ApiDownloadLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"
   fallbackFilename: string;
   /** Prefix of the failure toast, e.g. "导出失败". */
   failurePrefix?: string;
+  /** Resolves the URL at click time (e.g. a frozen export snapshot). */
+  resolveHref?: () => string | null;
+  /** Called after a successful in-page download (not native/modifier clicks). */
+  onDownloaded?: (
+    result: Extract<DownloadApiFileResult, { ok: true }>,
+    href: string
+  ) => void;
 };
 
 /**
@@ -18,7 +25,7 @@ type ApiDownloadLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"
  * HTTP result is read first and a refusal becomes a visible error (P1-42).
  */
 export function ApiDownloadLink(props: ApiDownloadLinkProps) {
-  const { href, fallbackFilename, failurePrefix = "下载失败", onClick, children, ...rest } = props;
+  const { href, fallbackFilename, failurePrefix = "下载失败", resolveHref, onDownloaded, onClick, children, ...rest } = props;
   const [busy, setBusy] = useState(false);
   const runningRef = useRef(false);
 
@@ -31,8 +38,14 @@ export function ApiDownloadLink(props: ApiDownloadLinkProps) {
     runningRef.current = true;
     setBusy(true);
     try {
-      const result = await downloadApiFile(href, fallbackFilename);
-      if (!result.ok) toast.error(`${failurePrefix}：${result.message}`);
+      const target = resolveHref ? resolveHref() : href;
+      if (!target) return;
+      const result = await downloadApiFile(target, fallbackFilename);
+      if (!result.ok) {
+        toast.error(`${failurePrefix}：${result.message}`);
+        return;
+      }
+      onDownloaded?.(result, target);
     } finally {
       runningRef.current = false;
       setBusy(false);

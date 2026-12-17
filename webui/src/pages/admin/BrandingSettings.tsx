@@ -19,8 +19,10 @@ async function fileToBase64(file: File): Promise<string> {
 export function BrandingSettings() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [productName, setProductName] = useState("");
   const [productTitle, setProductTitle] = useState("");
   const [tagline, setTagline] = useState("");
+  const [brandSlug, setBrandSlug] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const query = useQuery({
@@ -30,15 +32,19 @@ export function BrandingSettings() {
 
   useEffect(() => {
     if (!query.data) return;
+    setProductName(query.data.productNameOverride);
     setProductTitle(query.data.productTitleOverride);
     setTagline(query.data.taglineOverride);
+    setBrandSlug(query.data.brandSlugOverride);
   }, [query.data]);
 
   const saveTextMutation = useMutation({
     mutationFn: () =>
       apiPut<BrandingInfo>("/api/branding", {
+        productName,
         productTitle,
-        tagline
+        tagline,
+        brandSlug
       }),
     onSuccess: (data) => {
       setFormError(null);
@@ -82,14 +88,29 @@ export function BrandingSettings() {
   });
 
   const branding = query.data;
-  const previewTitle = productTitle.trim() || branding?.defaults.productTitle || "Lucy WebUI";
+  const previewTitle = productTitle.trim()
+    || (productName.trim() ? `${productName.trim()} WebUI` : branding?.defaults.productTitle)
+    || "Lucy WebUI";
   const previewTagline = tagline.trim() || branding?.defaults.tagline || "可信 Agent 数据层";
   const previewLogoUrl = branding?.logoUrl ?? null;
+  const defaultProductName = branding?.defaults.productName ?? "Lucy";
   const defaultProductTitle = branding?.defaults.productTitle ?? "Lucy WebUI";
   const defaultTagline = branding?.defaults.tagline ?? "可信 Agent 数据层";
+  const defaultBrandSlug = branding?.defaults.brandSlug ?? "lucy";
+  const previewSlug = brandSlug.trim() || branding?.brandSlug || defaultBrandSlug;
   const isTextDirty = Boolean(
     branding &&
-      (productTitle !== branding.productTitleOverride || tagline !== branding.taglineOverride)
+      (productName !== branding.productNameOverride ||
+        productTitle !== branding.productTitleOverride ||
+        tagline !== branding.taglineOverride ||
+        brandSlug !== branding.brandSlugOverride)
+  );
+  const usingDefaultPlaceholder = Boolean(
+    branding &&
+      !branding.productNameOverride &&
+      !branding.productTitleOverride &&
+      !branding.taglineOverride &&
+      !branding.brandSlugOverride
   );
   const saveStatus = saveTextMutation.isPending
     ? "正在保存更改…"
@@ -119,11 +140,17 @@ export function BrandingSettings() {
         title="品牌外观"
         description={
           <>
-            配置客户 <span className="notranslate" translate="no">Logo</span>、产品名称与品牌副标题。
+            配置客户 <span className="notranslate" translate="no">Logo</span>、产品简称、产品名称、副标题与客户端配置标识。
           </>
         }
         breadcrumbs={["系统设置"]}
       />
+
+      {query.isLoading && (
+        <div className="pl-card p-4 text-sm text-fg-muted" data-testid="branding-loading" aria-busy="true">
+          正在读取品牌配置…
+        </div>
+      )}
 
       {query.isError && (
         <div className="pl-card p-4 text-sm text-danger" role="alert">
@@ -141,7 +168,7 @@ export function BrandingSettings() {
         <div className="grid gap-6">
           <section className="pl-card grid gap-4 p-5" data-testid="branding-logo-section">
             <div className="grid gap-1">
-              <h2 className="text-base font-semibold">客户 Logo</h2>
+              <h2 className="text-base font-semibold">客户 <span className="notranslate" translate="no">Logo</span></h2>
               <p className="text-sm text-fg-muted" id="branding-logo-help">
                 支持{" "}
                 <span translate="no" className="notranslate">
@@ -157,7 +184,7 @@ export function BrandingSettings() {
             <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border-default bg-bg-subtle p-4">
               <BrandMark productTitle={previewTitle} logoUrl={previewLogoUrl} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">当前 Logo</p>
+                <p className="text-sm font-medium">当前 <span className="notranslate" translate="no">Logo</span></p>
                 <p
                   className="text-xs text-fg-muted notranslate"
                   translate="no"
@@ -168,7 +195,7 @@ export function BrandingSettings() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="sr-only" htmlFor="branding-logo-input">
-                  选择客户 Logo 文件
+                  选择客户 <span className="notranslate" translate="no">Logo</span> 文件
                 </label>
                 <input
                   id="branding-logo-input"
@@ -192,8 +219,8 @@ export function BrandingSettings() {
                   {uploadMutation.isPending
                     ? "上传中…"
                     : branding?.hasCustomLogo
-                      ? "更换 Logo"
-                      : "上传 Logo"}
+                      ? <>更换 <span className="notranslate" translate="no">Logo</span></>
+                      : <>上传 <span className="notranslate" translate="no">Logo</span></>}
                 </button>
                 <button
                   type="button"
@@ -204,7 +231,7 @@ export function BrandingSettings() {
                   aria-describedby="branding-logo-status"
                   onClick={() => deleteMutation.mutate()}
                 >
-                  恢复默认 Logo
+                  恢复默认 <span className="notranslate" translate="no">Logo</span>
                 </button>
               </div>
             </div>
@@ -213,9 +240,36 @@ export function BrandingSettings() {
           <section className="pl-card grid gap-4 p-5" data-testid="branding-text-section">
             <div className="grid gap-1">
               <h2 className="text-base font-semibold">产品名称与副标题</h2>
-              <p className="text-sm text-fg-muted">留空则使用默认文案。最长 64 个字符。</p>
+              <p className="text-sm text-fg-muted" data-testid="branding-default-status">
+                {usingDefaultPlaceholder
+                  ? "当前使用默认品牌占位。留空保存即可恢复默认。"
+                  : "留空则使用默认文案。产品简称最长 32 个字符，其余文案最长 64 个字符。"}
+              </p>
             </div>
             <form className="grid gap-3" onSubmit={onSaveText}>
+              <label className="grid gap-1">
+                <span className="text-sm font-medium">产品简称</span>
+                <input
+                  className="pl-input notranslate"
+                  translate="no"
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  placeholder="输入自定义产品简称"
+                  maxLength={32}
+                  aria-describedby="branding-product-name-help"
+                  data-testid="branding-product-name"
+                />
+                <p
+                  className="text-xs text-fg-muted"
+                  id="branding-product-name-help"
+                  data-testid="branding-product-name-help"
+                >
+                  默认值：
+                  <span className="notranslate" translate="no">
+                    {defaultProductName}
+                  </span>
+                </p>
+              </label>
               <label className="grid gap-1">
                 <span className="text-sm font-medium">产品名称</span>
                 <input
@@ -262,6 +316,34 @@ export function BrandingSettings() {
                   </span>
                 </p>
               </label>
+              <label className="grid gap-1">
+                <span className="text-sm font-medium">客户端配置标识</span>
+                <input
+                  className="pl-input notranslate"
+                  translate="no"
+                  value={brandSlug}
+                  onChange={(e) => setBrandSlug(e.target.value)}
+                  placeholder="输入客户端配置标识"
+                  maxLength={32}
+                  aria-describedby="branding-slug-help"
+                  data-testid="branding-brand-slug"
+                />
+                <p
+                  className="text-xs text-fg-muted"
+                  id="branding-slug-help"
+                  data-testid="branding-slug-help"
+                >
+                  仅小写字母、数字与连字符，2–32 位。留空默认值：
+                  <span className="notranslate" translate="no">
+                    {defaultBrandSlug}
+                  </span>
+                  。将生成客户端服务键名{" "}
+                  <span className="notranslate" translate="no">
+                    {previewSlug}-data-agent
+                  </span>
+                  。
+                </p>
+              </label>
               <div className="flex items-center justify-between gap-3 border-t border-border-default pt-4">
                 <p className="text-xs text-fg-muted" id="branding-save-status" aria-live="polite">
                   {saveStatus}
@@ -274,7 +356,7 @@ export function BrandingSettings() {
                   aria-busy={saveTextMutation.isPending}
                   aria-describedby="branding-save-status"
                 >
-                  {saveTextMutation.isPending ? "保存中…" : "保存更改"}
+                  {saveTextMutation.isPending ? "保存中…" : "保存品牌文案"}
                 </button>
               </div>
             </form>

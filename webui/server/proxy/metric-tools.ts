@@ -23,12 +23,13 @@ export function canonicalMetricToolName(toolName: string | undefined): string | 
 export const METRIC_NOT_FOUND_MESSAGE = "未找到可见的已认证指标";
 
 /**
- * Feature Flag: `LUCY_METRICS_MCP_ENABLED` (default `0` / disabled).
- * Enabled only when explicitly set to `"1"` or `"true"` (case-insensitive).
+ * Feature Flag: `LUCY_METRICS_MCP_ENABLED` (default `1` / enabled since v0.43.0).
+ * Disabled only when explicitly set to `"0"` or `"false"` (case-insensitive).
  */
 export function isMetricsMcpEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = env.LUCY_METRICS_MCP_ENABLED?.trim().toLowerCase();
-  return raw === "1" || raw === "true";
+  if (raw === "0" || raw === "false") return false;
+  return true;
 }
 
 /**

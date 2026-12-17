@@ -1,0 +1,39 @@
+{
+  "status": 200,
+  "keys": [
+    "roleIds",
+    "snapshotHash",
+    "sourceMapVersion",
+    "tools",
+    "connections",
+    "sources",
+    "legacyAllow",
+    "capabilityDigest",
+    "capabilities"
+  ],
+  "capCount": 3,
+  "caps": [
+    {
+      "tool": "lucy_explain_query",
+      "source": "uat_rp_sql_fact",
+      "kind": "scoped",
+      "arms": null,
+      "digest": "b30c6205ae4e728e"
+    },
+    {
+      "tool": "lucy_query",
+      "source": "uat_rp_sql_fact",
+      "kind": "scoped",
+      "arms": null,
+      "digest": "adb7af1d0a258180"
+    },
+    {
+      "tool": "lucy_read_source",
+      "source": "uat_rp_sql_fact",
+      "kind": "scoped",
+      "arms": null,
+      "digest": "c92634ea513569f8"
+    }
+  ],
+  "finals": {}
+}

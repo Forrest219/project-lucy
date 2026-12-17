@@ -2,6 +2,23 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { effectiveProductTitle, readBrandingState } from "./branding.js";
+import { resolveProjectRoot } from "./project.js";
+
+export const NEUTRAL_HANDBOOK_TITLE = "系统使用与运维手册";
+
+export async function resolveHelpEntryTitle(): Promise<string> {
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const state = await readBrandingState(projectRoot);
+    if (state.kind === "missing" || state.kind === "valid_empty" || state.kind === "valid_override") {
+      return `${effectiveProductTitle(state.config)} · ${NEUTRAL_HANDBOOK_TITLE}`;
+    }
+  } catch {
+    /* branding failure must not take /help offline */
+  }
+  return NEUTRAL_HANDBOOK_TITLE;
+}
 
 const HANDBOOK_REL_PATH = "docs/SYSTEM_HANDBOOK.md";
 const DEFAULT_APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -344,6 +361,7 @@ export type HelpTocItem = {
 export type HelpHandbook = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: typeof HANDBOOK_REL_PATH;
   updatedAt: string;
   etag: string;
@@ -577,7 +595,7 @@ export async function readHelpHandbook(appRoot = resolveHelpAppRoot()): Promise<
     throw error;
   }
 
-  const title = markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? "Project Lucy 系统使用与运维手册";
+  const title = markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? "系统使用与运维手册";
   const hash = createHash("sha256").update(markdown).digest("hex");
   return {
     id: "system-handbook",

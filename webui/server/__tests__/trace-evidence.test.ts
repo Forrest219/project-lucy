@@ -761,3 +761,203 @@ describe("trace/evidence — purge candidate selection streams the trace list", 
     }
   });
 });
+
+function createMaintenanceLogTable(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS audit_maintenance_log (
+      id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+      ts                 TEXT    NOT NULL,
+      event_type         TEXT    NOT NULL,
+      actor              TEXT    NOT NULL,
+      reason             TEXT    NOT NULL,
+      request_id         TEXT,
+      algorithm_version  TEXT    NOT NULL,
+      scanned            INTEGER NOT NULL,
+      matched            INTEGER NOT NULL,
+      updated            INTEGER NOT NULL,
+      before_digest      TEXT    NOT NULL,
+      after_digest       TEXT    NOT NULL
+    )
+  `);
+}
+
+function writeRecentTrace(db: Database.Database, traceId: string, count = 1): void {
+  for (let index = 0; index < count; index += 1) {
+    writeTraceEvent(db, {
+      traceId,
+      spanId: `${traceId}-span-${index}`,
+      spanType: "mcp_tools_call",
+      actorKind: "agent",
+      actorId: "a1",
+      status: "ok",
+      startedAt: new Date().toISOString()
+    });
+  }
+}
+
+describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => {
+  let db: Database.Database;
+  let cleanup: () => void;
+
+  beforeEach(() => {
+    ({ db, cleanup } = createTempDb());
+    ensureTraceEvidenceSchema(db);
+  });
+  afterEach(() => cleanup());
+
+  it("purges when only maxBytes is exceeded (active iterator regression) and reports whole-store vs auxiliary bytes", async () => {
+    for (let index = 0; index < 5; index += 1) writeRecentTrace(db, `trace-bytes-${index}`);
+    // Non-trace obligation-like payload occupies pages that trace purge must
+    // never delete or count as reclaimable auxiliary trace bytes.
+    db.exec(`CREATE TABLE obligation_payload (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)`);
+    const insertObligation = db.prepare(`INSERT INTO obligation_payload (payload) VALUES (?)`);
+    for (let index = 0; index < 80; index += 1) insertObligation.run("y".repeat(4096));
+    db.pragma("wal_checkpoint(TRUNCATE)");
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date(),
+      retentionDays: 365,
+      maxRows: 500_000,
+      maxBytes: 1,
+      incrementalVacuumPages: 0
+    });
+
+    expect(result.candidateTraceCount).toBe(5);
+    expect(result.deletedTraceEvents).toBe(5);
+    expect(result.reason).toBe("max_bytes");
+    expect(result.reason).not.toBe("noop");
+    expect(result.capacity.readError).toBeNull();
+    expect(result.capacity.storeBytes).not.toBeNull();
+    expect(result.capacity.auxiliaryTraceBytes).not.toBeNull();
+    expect(result.capacity.storeBytes as number).toBeGreaterThan(1);
+    expect(result.capacity.auxiliaryTraceBytes as number).toBeLessThan(result.capacity.storeBytes as number);
+    // Whole store is still over maxBytes because the obligation table remains.
+    expect(result.hasMore).toBe(true);
+    const obligationCount = db.prepare(`SELECT COUNT(*) AS cnt FROM obligation_payload`).get() as { cnt: number };
+    expect(obligationCount.cnt).toBe(80);
+  });
+
+  it("keeps noop when both row and byte caps are satisfied", async () => {
+    writeRecentTrace(db, "trace-under-cap");
+    createMaintenanceLogTable(db);
+    const result = await purgeTraceEvidence(db, {
+      now: new Date(),
+      retentionDays: 365,
+      maxRows: 500_000,
+      maxBytes: 1_000_000_000,
+      incrementalVacuumPages: 0
+    });
+    expect(result.reason).toBe("noop");
+    expect(result.deletedTraceEvents).toBe(0);
+    expect(result.hasMore).toBe(false);
+    expect(result.maintenanceLogId).toBeNull();
+    expect((db.prepare(`SELECT COUNT(*) AS cnt FROM audit_maintenance_log`).get() as { cnt: number }).cnt).toBe(0);
+  });
+
+  it("reports over-cap honestly when every trace is protected and deletes nothing", async () => {
+    writeRecentTrace(db, "trace-override");
+    writeRecentTrace(db, "trace-promoted");
+    writeRecentTrace(db, "trace-explicit");
+    writeEvidenceEvents(db, [
+      { traceId: "trace-override", evidenceKind: "review", evidenceRef: "r1", relation: "reviewer_override", metadata: {} },
+      { traceId: "trace-promoted", evidenceKind: "review", evidenceRef: "r2", relation: "promoted", metadata: {} }
+    ]);
+    createMaintenanceLogTable(db);
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date(),
+      retentionDays: 365,
+      maxRows: 500_000,
+      maxBytes: 1,
+      protectedTraceIds: ["trace-explicit"],
+      incrementalVacuumPages: 0
+    });
+
+    expect(result.candidateTraceCount).toBe(0);
+    expect(result.deletedTraceEvents).toBe(0);
+    expect(result.protectedTraceCount).toBeGreaterThanOrEqual(3);
+    expect(result.reason).toBe("max_bytes");
+    expect(result.hasMore).toBe(true);
+    expect(result.capacity.storeBytes as number).toBeGreaterThan(1);
+    expect(result.maintenanceLogId).toBeNull();
+    const remaining = db.prepare(`SELECT trace_id AS id FROM trace_events ORDER BY trace_id`).all() as Array<{ id: string }>;
+    expect(remaining.map((row) => row.id)).toEqual(["trace-explicit", "trace-override", "trace-promoted"]);
+    expect((db.prepare(`SELECT COUNT(*) AS cnt FROM audit_maintenance_log`).get() as { cnt: number }).cnt).toBe(0);
+  });
+
+  it("never coerces unreadable capacity to 0 and keeps capped status unknown", async () => {
+    writeRecentTrace(db, "trace-capacity-unreadable");
+    const originalPragma = db.pragma.bind(db);
+    Object.defineProperty(db, "pragma", {
+      configurable: true,
+      writable: true,
+      value: (sql: string, options?: { simple?: boolean }) => {
+        if (String(sql) === "page_count") throw new Error("forced_page_count_busy");
+        return originalPragma(sql, options);
+      }
+    });
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date(),
+      retentionDays: 365,
+      maxRows: 500_000,
+      maxBytes: 1,
+      incrementalVacuumPages: 0
+    });
+
+    expect(result.capacity.storeBytes).toBeNull();
+    expect(result.capacity.readError).toContain("forced_page_count_busy");
+    expect(result.reason).toBe("capacity_unavailable");
+    expect(result.deletedTraceEvents).toBe(0);
+    expect(result.hasMore).toBe(true);
+    expect((db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events`).get() as { cnt: number }).cnt).toBe(1);
+  });
+
+  it("writes one shared trace_evidence_eviction maintenance log per actual deletion and none on no-op rerun", async () => {
+    createMaintenanceLogTable(db);
+    writeRecentTrace(db, "trace-logged", 2);
+    writeEvidenceEvents(db, [
+      { traceId: "trace-logged", evidenceKind: "access_policy", evidenceRef: "ref", relation: "used", metadata: {} }
+    ]);
+
+    const first = await purgeTraceEvidence(db, {
+      now: new Date(),
+      retentionDays: 365,
+      maxRows: 500_000,
+      maxBytes: 1,
+      incrementalVacuumPages: 0
+    });
+    expect(first.deletedTraceEvents).toBe(2);
+    expect(first.deletedEvidenceEvents).toBe(1);
+    expect(first.maintenanceLogId).not.toBeNull();
+
+    type LogRow = {
+      ts: string; event_type: string; actor: string; reason: string; algorithm_version: string;
+      scanned: number; matched: number; updated: number;
+    };
+    const logs = db.prepare(`SELECT ts, event_type, actor, reason, algorithm_version, scanned, matched, updated
+      FROM audit_maintenance_log ORDER BY id`).all() as LogRow[];
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      event_type: "trace_evidence_eviction",
+      actor: "system:audit-retention",
+      algorithm_version: "req-0219-retention-v1",
+      scanned: 1,
+      matched: 2,
+      updated: 1
+    });
+    expect(logs[0].reason).toMatch(/^range=\S+\.\.\S+ traces=1 trace_events=2 evidence_events=1 caps=max_bytes$/);
+
+    const second = await purgeTraceEvidence(db, {
+      now: new Date(),
+      retentionDays: 365,
+      maxRows: 500_000,
+      maxBytes: 1,
+      incrementalVacuumPages: 0
+    });
+    expect(second.deletedTraceEvents).toBe(0);
+    expect(second.deletedEvidenceEvents).toBe(0);
+    expect(second.maintenanceLogId).toBeNull();
+    expect((db.prepare(`SELECT COUNT(*) AS cnt FROM audit_maintenance_log`).get() as { cnt: number }).cnt).toBe(1);
+  });
+});

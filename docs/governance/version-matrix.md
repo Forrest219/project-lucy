@@ -14,6 +14,7 @@
 |---|---|---|
 | **Lucy product version** | **`0.43.0`** | repo-root `VERSION`, `Chart.yaml` `appVersion`, `/api/health.data.lucyVersion`, WebUI 版本信息页 |
 | Lucy source | Daily integration on `main`. Maintenance on `release/0.42` from `v0.42.3`. | [Release ledger](../releases/README.md) |
+| Archived branches | `lucy-v0.42` and `lucy-v0.43` permanently read-only since 2026-12-16. | [Archive record](../reviews/2026-12-15-req0275-cutover.md#legacy-branch-archive) |
 | Lucy package | `project-lucy-eval@0.43.0` | `package.json` (aligned with product version) |
 | WebUI package | `webui@1.0.0` | `webui/package.json` (npm package only; not customer-facing) |
 | Bundled KTX npm package | `@kaelio/ktx@0.16.0` | `Dockerfile`, `docker-compose.yml`, `npm run smoke:p0:docker` |

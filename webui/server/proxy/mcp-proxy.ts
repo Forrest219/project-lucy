@@ -91,7 +91,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
@@ -225,6 +225,10 @@ import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
+import { sourceRefToAsset, normalizeAssetRef } from "./question-cost-assets.js";
+import { emptyNamespace, type CostAssetRef } from "./question-cost-contract.js";
+import type { CostObservedCapture } from "./question-cost-capture.js";
+import { draftFromAuditObservation } from "./question-cost-capture.js";
 import { TraceRecorder, completeTrace, mapReasonCode, type SpanHandle, type TraceStage } from "./audit-trace-span.js";
 import {
   buildEmptyResultNextStep,
@@ -1145,7 +1149,13 @@ type TraceContextWithIngress = TraceRequestContext & { ingress?: IngressProjecti
  */
 type AuditCapture = {
   execArgs?: string;
+  executionArgsBytes?: number;
+  requestEnvelopeBytes?: number | null;
+  responsePreparedBytes?: number | null;
+  rpcMethod?: string | null;
   attempts: AuditAttemptRecord[];
+  assetRefs: CostAssetRef[];
+  observed: CostObservedCapture;
 };
 
 const auditCaptureByContext = new WeakMap<TraceRequestContext, AuditCapture>();
@@ -1160,10 +1170,41 @@ function setAuditExecArgs(value: unknown): void {
   if (!capture) return;
   if (value === undefined) return;
   try {
-    capture.execArgs = encodeAuditExecutionArgs(value).json;
+    const encoded = encodeAuditExecutionArgs(value);
+    capture.execArgs = encoded.json;
+    capture.executionArgsBytes = encoded.originalBytes;
+    capture.observed.executionArgsBytes = encoded.originalBytes;
   } catch {
     // Encoding is best-effort; the call must never fail because of audit capture.
   }
+}
+
+function noteCostAsset(ref: CostAssetRef | null): void {
+  const capture = auditCaptureOf();
+  if (!capture || !ref) return;
+  if (capture.assetRefs.length >= 32) {
+    capture.observed.knownDistinctCount = null;
+    capture.observed.coverageState = "partial";
+    return;
+  }
+  capture.assetRefs.push(ref);
+  capture.observed.assetRefs = capture.assetRefs;
+}
+
+function noteCostDecision(
+  stage: CostObservedCapture["decisionStage"],
+  permissionSnapshotRef?: string | null
+): void {
+  const capture = auditCaptureOf();
+  if (!capture) return;
+  const status = getPolicyRuntimeStatus();
+  capture.observed.decisionStage = stage;
+  capture.observed.policyVersion = status.policyVersion || null;
+  if (permissionSnapshotRef !== undefined) {
+    capture.observed.permissionSnapshotRef = permissionSnapshotRef || null;
+  }
+  capture.observed.sourceMapVersion = status.sourceMapVersion || null;
+  capture.observed.effectiveConfigRef = status.accessConfigDigest || null;
 }
 
 function noteAuditAttempt(attempt: AuditAttemptRecord): void {
@@ -1235,6 +1276,8 @@ function recordAudit(
     ingressKind: entry.ingressKind ?? ingress?.ingressKind,
     argsExec: entry.argsExec ?? auditCaptureOf(traceContext)?.execArgs,
     attempts: attemptsForEntry(entry.attempts, auditCaptureOf(traceContext)),
+    rpcMethod: entry.rpcMethod ?? traceContext?.rpcMethod ?? auditCaptureOf(traceContext)?.rpcMethod,
+    costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
     client: resolved.client,
@@ -1249,10 +1292,52 @@ function recordAudit(
   };
   // P1-36：该请求的 trace 由第一行审计行认领；响应发出后再收尾并同事务写入行与 span。
   const traced = traceContext?.claim(normalized.traceId) === true;
+  const attachCostDraft = (finalEntry: Parameters<typeof writeLog>[0]): Parameters<typeof writeLog>[0] => {
+    const capture = auditCaptureOf(traceContext);
+    const costLock = traceContext?.costLock;
+    return {
+      ...finalEntry,
+      costCaptureDraft: draftFromAuditObservation({
+        ts: finalEntry.ts,
+        userId: finalEntry.userId,
+        tool: finalEntry.tool,
+        evalMark: finalEntry.evalMark,
+        ingressKind: finalEntry.ingressKind,
+        rpcMethod: finalEntry.rpcMethod,
+        instanceId: finalEntry.instanceId,
+        lucyTurnId: finalEntry.lucyTurnId,
+        associationStatus: finalEntry.associationStatus,
+        classificationVersion: finalEntry.classificationVersion,
+        actorId: finalEntry.actorId,
+        actorKind: finalEntry.actorKind,
+        client: finalEntry.client,
+        clientVersion: finalEntry.clientVersion,
+        reportedClient: finalEntry.reportedClient,
+        reportedClientVersion: finalEntry.reportedClientVersion,
+        reconstructed: finalEntry.reconstructedFromLedger === true,
+        attempts: finalEntry.attempts,
+        attemptId: finalEntry.attemptId,
+        parentAttemptId: finalEntry.parentAttemptId,
+        retryOf: finalEntry.retryOf,
+        usageArgs: finalEntry.accessClassificationArgs ?? canonicalExecutionArgs ?? null,
+        originMono: costLock?.originMono ?? null,
+        firstEndMono: costLock?.firstEndMono ?? null,
+        endBoundary: costLock?.endBoundary ?? null,
+        observed: capture?.observed ?? finalEntry.costObserved,
+        sourceRefs: sources,
+        skillUri: finalEntry.skillUri,
+        skillVersion: finalEntry.skillVersion,
+        skillFileVersion: finalEntry.skillFileVersion,
+        skillAction: finalEntry.skillAction,
+        wikiInjectedKeys: finalEntry.wikiInjectedKeys,
+        wikiVersions: finalEntry.wikiVersions
+      })
+    };
+  };
   const ready: Promise<Parameters<typeof writeLog>[0]> = (traced && traceContext
     ? traceContext.settled.then(() => finalizeTracedEntry(traceContext, normalized))
     : Promise.resolve(normalized)
-  ).then((finalEntry) => withRejectionFingerprint(traceContext, finalEntry));
+  ).then((finalEntry) => withRejectionFingerprint(traceContext, attachCostDraft(finalEntry)));
   ready
     .then((finalEntry) => writeLog(finalEntry).then((accessLogId) => {
       if (sources && sources.length > 0) {
@@ -1306,6 +1391,20 @@ function recordDirectWriteRow(input: {
 }
 
 function skillAuditFields(skill: SkillAsset, action: SkillAclAction, decision?: SkillAclDecision) {
+  const version = skill.file_version || skill.version || null;
+  const denied = decision?.allowed === false;
+  noteCostAsset(normalizeAssetRef({
+    kind: "skill",
+    resourceKey: skill.uri,
+    action: denied ? "denied" : action === "discover" ? "discover" : "read",
+    stage: "resolved",
+    versionRef: version,
+    versionSource: version ? "producer_version" : "unknown",
+    extraction: "resolved_producer",
+    confidence: "high",
+    provenance: "skill_registry",
+    namespace: emptyNamespace()
+  }));
   return {
     skillUri: skill.uri,
     skillVersion: skill.version,
@@ -1758,7 +1857,7 @@ function lucyCatalogTool() {
 function lucyReadSourceTool() {
   return {
     name: "lucy_read_source",
-    description: "Read one authorized semantic source through Lucy. This is the stable Lucy wrapper for sl_read_source and is filtered by role/source policy.",
+    description: "Read one authorized semantic source through the MCP gateway. This is the stable server wrapper for sl_read_source and is filtered by role/source policy.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1837,7 +1936,7 @@ function semanticQueryInputProperties(maxLimit: number) {
 function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
-    description: "Run an authorized semantic query through Lucy guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1850,7 +1949,7 @@ function lucyQueryTool(maxLimit: number) {
 function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
-    description: "Diagnostic tool: explain how Lucy would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1880,7 +1979,7 @@ function lucyBeginQuestionTool() {
   return {
     name: "lucy_begin_question",
     description:
-      `Recommended at the start of each new user business question. Prefer the user's original wording in \`question\`; always provide \`intentSummary\`. When multiple visible sources may match the same business term, Lucy allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than ${SOURCE_COUNT_CAP} sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using \`source.measure\` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.`,
+      `Recommended at the start of each new user business question. Prefer the user's original wording in \`question\`; always provide \`intentSummary\`. When multiple visible sources may match the same business term, the server allows the query but discloses the selection in answer_verifiability.sourceSelection (tell the user which source you used and that it was unconfirmed). source_ambiguity_gate is returned only for hard failures (unresolved refs, catalog health, cross-connection, more than ${SOURCE_COUNT_CAP} sources, or no source-qualified reference at all while the business term matches several sources); then retry as a single-source query using \`source.measure\` keys. Skipping begin does not bypass these hard checks. Do not call for protocol checks or tool discovery only.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -1967,7 +2066,7 @@ function wikiReadTool() {
 function lucySkillSearchTool() {
   return {
     name: "lucy_skill_search",
-    description: "Search available governed Lucy domain skills and SOPs by keyword or business intent.",
+    description: "Search available governed domain skills and SOPs by keyword or business intent.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1983,7 +2082,7 @@ function lucySkillSearchTool() {
 function lucySkillReadTool() {
   return {
     name: "lucy_skill_read",
-    description: "Read the full execution SOP and guidelines of a governed Lucy domain skill.",
+    description: "Read the full execution SOP and guidelines of a governed domain skill.",
     inputSchema: {
       type: "object",
       properties: {
@@ -2692,7 +2791,7 @@ const LUCY_QUERY_MEASURES_HINT =
   "lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection>\",\"measures\":[\"<source>.<measure>\"],\"dimensions\":[{\"field\":\"<source>.<dimension>\"}]}";
 
 const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
-  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). Lucy expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
+  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). The server expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
 
 const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
   "True detail retrieval requires a governed source grain (overlay grain or manifest primary-key grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
@@ -3320,7 +3419,7 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
       mode: "metadata_only",
       semanticLayerUpdatedAt: semanticLayerUpdatedAt ?? null,
       physicalDataUpdatedAt: null,
-      note: "Physical data freshness is not available from the current source contract; Lucy reports this explicitly instead of inventing a timestamp."
+      note: "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
     }
   };
 }
@@ -3634,7 +3733,7 @@ export function staticCoreRuleLines(options: {
   const { catalogTool, questionReportingLines, budgetExhaustedLine } = options;
   return [
     ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
-    "- Use the Lucy MCP Proxy tool surface only; do not invent data when a data tool fails.",
+    "- Use the MCP gateway tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
@@ -3664,11 +3763,11 @@ export function staticCoreRuleLines(options: {
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
-    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
-    "- Some clients may serialize the whole `filters` value as JSON text; Lucy strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
+    "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
     "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
   ];
 }
@@ -3698,7 +3797,7 @@ export function buildBasicInstructions(): string {
   const cached = prebuiltBasicInstructions.get(enabled);
   if (cached) return cached;
   const text = [
-    "# Lucy Data QA Runtime Instructions",
+    "# MCP Gateway Data QA Runtime Instructions",
     "",
     ...staticCoreRuleLines({
       catalogTool: "the catalog tool listed in `tools/list` (`lucy_catalog` where visible)",
@@ -3969,7 +4068,7 @@ async function buildRoleAwareInstructionsUntimed(
         ]
       : [];
     return [
-      "# Lucy Data QA Runtime Instructions",
+      "# MCP Gateway Data QA Runtime Instructions",
       "",
       ...staticCoreRuleLines({
         catalogTool,
@@ -3995,6 +4094,27 @@ async function buildRoleAwareInstructionsUntimed(
     if (work?.signal.aborted) throw err;
     return fallback();
   }
+}
+
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g;
+
+/** REQ-0260 SC-04: instructions may name only tools present in this session's tools/list. */
+export function filterInstructionToolReferences(text: string, visibleTools: ReadonlySet<string>): string {
+  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => (visibleTools.has(name) ? name : "a tool listed in tools/list"));
+}
+
+export async function sessionListedToolNames(identity: Identity, sessionId?: string | null): Promise<Set<string>> {
+  const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
+  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
+  if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
+  return visibleTools;
+}
+
+async function instructionsForSession(identity: Identity, sessionId: string | null | undefined, text: string | undefined): Promise<string | undefined> {
+  if (!text) return text;
+  return filterInstructionToolReferences(text, await sessionListedToolNames(identity, sessionId));
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -7317,7 +7437,7 @@ function localInitializePayload(requestId: string | number, instructions: string
         name: "lucy-mcp-proxy",
         version: "local-fallback"
       },
-      instructions: instructions ?? "Lucy MCP Proxy is available, but role-aware instructions could not be loaded."
+      instructions: instructions ?? "MCP gateway is available, but role-aware instructions could not be loaded."
     }
   };
 }
@@ -7613,7 +7733,18 @@ async function handlePost(
     }
   });
   const traceContext = new TraceRequestContext(trace, timeoutDiagnostics);
-  auditCaptureByContext.set(traceContext, { attempts: [] });
+  const envelopeBytes = admitted.body ? admitted.body.byteLength : null;
+  auditCaptureByContext.set(traceContext, {
+    attempts: [],
+    requestEnvelopeBytes: envelopeBytes,
+    assetRefs: [],
+    observed: {
+      requestEnvelopeBytes: envelopeBytes,
+      clientName: admitted.identity.client ?? null,
+      clientVersion: admitted.identity.clientVersion ?? null,
+      clientSource: admitted.identity.client ? "header_observed" : "not_observed"
+    }
+  });
   if (admitted.ingress) {
     (traceContext as TraceContextWithIngress).ingress = {
       ...admitted.ingress,
@@ -7766,10 +7897,14 @@ async function handlePostTraced(
     if (!toolName) return { code: "tool_forbidden", message: "Access denied: tool_forbidden" };
     const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
     const current = await aclCheck(identity, toolName, original);
+    noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
+      if (resolved.ok) {
+        noteCostDecision("revalidation", resolved.permissions.snapshotHash);
+      }
       // REQ-0173 T01：恢复重验使用当前授权的规范化视图；目录事实按规范
       // （连接＋Schema＋逻辑来源）键索引，同名不再跨连接或 Schema 扩展可见性。
       const visibleGrant = resolved.ok ? buildVisibleSourceGrant(resolved.permissions) : null;
@@ -7845,6 +7980,12 @@ async function handlePostTraced(
     parsedRpc = parsed;
     rpcMethod = parsed.method as string | undefined;
     traceContext.rpcMethod = rpcMethod;
+    const captureForRpc = auditCaptureOf(traceContext);
+    if (captureForRpc) {
+      captureForRpc.rpcMethod = rpcMethod ?? null;
+      captureForRpc.observed.rpcMethod = rpcMethod ?? null;
+    }
+    noteCostDecision("admission");
     const ingress = (traceContext as TraceContextWithIngress).ingress;
     if (ingress) ingress.ingressKind = ingressKindOf(rpcMethod, req.method ?? "POST");
     requestId = (parsed.id as string | number | undefined) ?? "";
@@ -7943,6 +8084,20 @@ async function handlePostTraced(
     // is audited with its key and wiki version.
     const wikiInjectedKeys = results.map((hit) => hit.key);
     const wikiVersions = results.map((hit) => hit.version ?? "unknown");
+    results.forEach((hit) => {
+      noteCostAsset(normalizeAssetRef({
+        kind: "wiki",
+        resourceKey: hit.key,
+        action: "injected",
+        stage: "response",
+        versionRef: hit.version && hit.version !== "unknown" ? hit.version : null,
+        versionSource: hit.version && hit.version !== "unknown" ? "producer_version" : "unknown",
+        extraction: "resolved_producer",
+        confidence: hit.version && hit.version !== "unknown" ? "high" : "medium",
+        provenance: "wiki_result",
+        namespace: emptyNamespace()
+      }));
+    });
     const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
       query: query ?? "",
       results,
@@ -8038,7 +8193,8 @@ async function handlePostTraced(
         capture: inquiryCapture,
         headerKey: explicitTurnId ?? undefined,
         rpcRequestId: requestId,
-        tool: toolName
+        tool: toolName,
+        workloadClass: resolveWorkloadClass(identity.workloadClass)
       });
     } catch (err) {
       // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
@@ -8478,6 +8634,34 @@ async function writeCertifiedRouteResponse(
       };
     }
   }
+  if (gate.ok) {
+    noteCostAsset(normalizeAssetRef({
+      kind: toolName === "lucy_report_template" ? "template" : "route",
+      resourceKey: gate.routeId,
+      action: "query_attempted",
+      stage: "dispatch",
+      versionRef: gate.version ?? null,
+      versionSource: gate.version ? "producer_version" : "unknown",
+      extraction: "resolved_producer",
+      confidence: "high",
+      provenance: toolName === "lucy_report_template" ? "template_registry" : "route_registry",
+      namespace: emptyNamespace()
+    }));
+  } else if (identifier) {
+    noteCostAsset(normalizeAssetRef({
+      kind: toolName === "lucy_report_template" ? "template" : "route",
+      resourceKey: identifier,
+      action: gate.decision === "permission_denied" ? "denied" : "requested_ref",
+      stage: gate.decision === "permission_denied" ? "resolved" : "requested",
+      versionRef: null,
+      versionSource: "unknown",
+      extraction: "declared_reference",
+      confidence: "low",
+      provenance: "declared_reference",
+      namespace: emptyNamespace()
+    }));
+  }
+  noteCostDecision("pre_dispatch");
 
   const respond = async (payload: unknown, isError: boolean, decisionReason: string, errorDetail?: string): Promise<void> => {
     const publicPayload = isError && isPlainRecord(payload) && typeof payload.error === "string"
@@ -10294,7 +10478,8 @@ async function buildDenialRepairPayload(
             tool: toolName,
             text: rawQuestion,
             followUp: inquiryCapture?.followUp,
-            rpcRequestId: requestId
+            rpcRequestId: requestId,
+            workloadClass: resolveWorkloadClass(identity.workloadClass)
           });
           turnId = registered.inquiry.turnId;
           inquiryNo = registered.inquiry.inquiryNo ?? 0;
@@ -10595,7 +10780,8 @@ async function buildDenialRepairPayload(
               questionTextSuppressed,
               compareKey: activeCompareKey,
               questionOriginalLength,
-              questionTruncated
+              questionTruncated,
+              workloadClass: resolveWorkloadClass(identity.workloadClass)
             });
           } catch (err) {
             console.error("[lucy-proxy] failed to write conversation turn", err);
@@ -11411,7 +11597,36 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    noteCostDecision("local_read", resolvedPermissions.permissions.snapshotHash);
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
+    if (result.ok && result.data && typeof (result.data as { id?: unknown }).id === "string") {
+      const metricId = (result.data as { id: string }).id;
+      noteCostAsset(normalizeAssetRef({
+        kind: "metric",
+        resourceKey: metricId,
+        action: "read",
+        stage: "resolved",
+        versionRef: null,
+        versionSource: "unknown",
+        extraction: "resolved_producer",
+        confidence: "high",
+        provenance: "metric_catalog",
+        namespace: emptyNamespace()
+      }));
+    } else if (typeof rawArgs?.id === "string" && rawArgs.id.trim()) {
+      noteCostAsset(normalizeAssetRef({
+        kind: "metric",
+        resourceKey: rawArgs.id.trim(),
+        action: result.ok ? "read" : "requested_ref",
+        stage: result.ok ? "resolved" : "requested",
+        versionRef: null,
+        versionSource: "unknown",
+        extraction: result.ok ? "resolved_producer" : "declared_reference",
+        confidence: result.ok ? "high" : "low",
+        provenance: result.ok ? "metric_catalog" : "declared_reference",
+        namespace: emptyNamespace()
+      }));
+    }
     const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
@@ -12341,7 +12556,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        instructions = decision.text;
+        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text);
       }
       currentTrace()?.mark("local_handler", { status: "ok", attrs: { handler: "initialize_fallback" } });
       const payload = localInitializePayload(requestId, instructions);
@@ -12582,7 +12797,13 @@ async function buildDenialRepairPayload(
       });
       return;
     }
-    const initResult = await writeInitializeResponse(upstream, upstreamBody, res, requestId, decision.text);
+    const initResult = await writeInitializeResponse(
+      upstream,
+      upstreamBody,
+      res,
+      requestId,
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text)) ?? decision.text
+    );
     recordRequestAudit({
       ts: new Date().toISOString(),
       userId: identity.userId,
@@ -13073,7 +13294,7 @@ async function buildDenialRepairPayload(
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
-  const capture: AuditCapture = { attempts: [] };
+  const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
   const heldSession = resolveOutboundSession(identity, req.headers);
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
@@ -13501,6 +13722,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const max = store.value.maxEventSeq();
     return max.ok ? max.value : null;
   });
+  void ensureAttributionJournalBaseline();
 
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
@@ -13755,7 +13977,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
         await runWithBarrier(barrier, async () => {
           let active: ClientRequest | undefined;
-          const capture: AuditCapture = { attempts: [] };
+          const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
           const stop = () => active?.destroy();
           res.once("close", stop);
           try {
@@ -13791,7 +14013,15 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             }
             installGatedResponseForAdmittedRequest(res, {
               ledger, context, requestId: null, isCurrent, config: options.responseCommit,
-              onSettled: options.onOperationSettled
+              onSettled: options.onOperationSettled,
+              onHandlerEnd: (handlerBufferBytes) => {
+                const capture = auditCaptureOf();
+                if (capture) {
+                  capture.responsePreparedBytes = handlerBufferBytes;
+                  capture.observed.responsePreparedBytes = handlerBufferBytes;
+                }
+                currentTraceContext()?.lockCostEnd("handler_response_end_return");
+              }
             });
             res.once("close", () => upstream.destroy());
             pipeResponse(upstream, res);
@@ -13831,6 +14061,14 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         config: options.responseCommit,
         onWorkRegistered: trackMcpResponseCommit,
         onSettled: options.onOperationSettled,
+        onHandlerEnd: (handlerBufferBytes) => {
+          const capture = auditCaptureOf();
+          if (capture) {
+            capture.responsePreparedBytes = handlerBufferBytes;
+            capture.observed.responsePreparedBytes = handlerBufferBytes;
+          }
+          currentTraceContext()?.lockCostEnd("handler_response_end_return");
+        },
         onDiagnosticEvent: (ev) => {
           const diag = responseGateRecorders.get(res);
           if (!diag) return;

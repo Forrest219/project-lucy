@@ -439,3 +439,18 @@ export function findGroupIdForPathname(pathname: string): string | undefined {
   }
   return undefined;
 }
+
+/** Browser tab label. Overview first screen uses productTitle only. */
+export function findPageLabelForPathname(pathname: string): string | null {
+  if (pathname === "/overview" || pathname === "/") return null;
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (item.active(pathname)) {
+        return item.to === "/overview" ? null : item.label;
+      }
+    }
+  }
+  if (pathname === "/help" || pathname.startsWith("/help/")) return "系统手册";
+  if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) return "接入向导";
+  return null;
+}

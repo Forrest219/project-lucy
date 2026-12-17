@@ -13,12 +13,19 @@
 
 export type NotificationTemplateEvent = "audit_ledger_unavailable" | "audit_ledger_recovered" | "smtp_test";
 
-/** The subject is a closed set: one value per event, never composed. */
-export const NOTIFICATION_SUBJECTS: Record<NotificationTemplateEvent, string> = {
-  audit_ledger_unavailable: "Lucy 审计账本不可用",
-  audit_ledger_recovered: "Lucy 审计账本已恢复",
-  smtp_test: "Lucy SMTP 测试邮件"
-};
+export const FALLBACK_NOTIFICATION_PRODUCT_NAME = "数据治理平台";
+
+export function notificationSubjects(productName: string): Record<NotificationTemplateEvent, string> {
+  const name = productName.trim() || FALLBACK_NOTIFICATION_PRODUCT_NAME;
+  return {
+    audit_ledger_unavailable: `${name} 审计账本不可用`,
+    audit_ledger_recovered: `${name} 审计账本已恢复`,
+    smtp_test: `${name} SMTP 测试邮件`
+  };
+}
+
+/** Compatibility alias: callers that still read the closed set get default placeholder subjects. */
+export const NOTIFICATION_SUBJECTS: Record<NotificationTemplateEvent, string> = notificationSubjects("Lucy");
 
 const MAX_INSTANCE_NAME_CHARS = 64;
 /** The control characters are stripped, not escaped: a display name is not markup. */
@@ -49,15 +56,21 @@ export function shortIncidentId(incidentId: string | null): string {
   return incidentId.replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "-";
 }
 
-const OBSERVATION_NOTE = "观测范围：仅当前 Lucy 进程；重启前或其它环境发生的事故不在本次观测范围内。";
+function observationNote(productName: string): string {
+  return `观测范围：仅当前 ${productName} 进程；重启前或其它环境发生的事故不在本次观测范围内。`;
+}
 
-const RECOVERY_ENTRY =
-  "处理入口：所有者在 Lucy 管理端查看审计健康状态与通知队列（/api/admin/notifications/status）。本邮件只是提醒，不替代审计记录。";
+function recoveryEntry(productName: string): string {
+  return `处理入口：所有者在 ${productName} 管理端查看审计健康状态与通知队列（/api/admin/notifications/status）。本邮件只是提醒，不替代审计记录。`;
+}
 
-const RECOVERED_NOTE =
-  "本邮件只说明账本已恢复；审计记录以 Lucy 内的审计账本为准，不以邮件为准。";
+function recoveredNote(productName: string): string {
+  return `本邮件只说明账本已恢复；审计记录以 ${productName} 内的审计账本为准，不以邮件为准。`;
+}
 
-const TEST_NOTE = "这是 Lucy 的 SMTP 测试邮件，用于确认发信链路可用；它不是审计事件。";
+function testNote(productName: string): string {
+  return `这是 ${productName} 的 SMTP 测试邮件，用于确认发信链路可用；它不是审计事件。`;
+}
 
 /**
  * Render the fixed template. The subject comes from the closed set; the body
@@ -68,8 +81,9 @@ export function renderNotificationTemplate(input: NotificationTemplateInput): {
   text: string;
 } {
   const instanceName = sanitizeInstanceName(input.instanceName);
+  const productName = instanceName || FALLBACK_NOTIFICATION_PRODUCT_NAME;
   const incident = shortIncidentId(input.incidentId);
-  const subject = NOTIFICATION_SUBJECTS[input.event];
+  const subject = notificationSubjects(productName)[input.event];
 
   const lines: string[] = [];
   if (instanceName) lines.push(instanceName);
@@ -78,10 +92,10 @@ export function renderNotificationTemplate(input: NotificationTemplateInput): {
   lines.push(`事件时间：${input.observedAt}`);
   if (input.event !== "smtp_test") {
     lines.push(`事故短 id：${incident}`);
-    lines.push(OBSERVATION_NOTE);
-    lines.push(input.event === "audit_ledger_recovered" ? RECOVERED_NOTE : RECOVERY_ENTRY);
+    lines.push(observationNote(productName));
+    lines.push(input.event === "audit_ledger_recovered" ? recoveredNote(productName) : recoveryEntry(productName));
   } else {
-    lines.push(TEST_NOTE);
+    lines.push(testNote(productName));
   }
 
   return { subject, text: lines.join("\n") };

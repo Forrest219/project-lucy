@@ -37,7 +37,7 @@ import { Link } from "react-router-dom";
 
 export interface RowPolicyDnfPredicate {
   field: string;
-  op: "eq" | "in";
+  op: "eq" | "in" | "not_in";
   value?: string | number | boolean;
   values?: Array<string | number | boolean>;
 }
@@ -45,7 +45,7 @@ export interface RowPolicyDnfPredicate {
 /** Inline draft predicates from Role editor. Scalar members keep their read-back types. */
 export interface RowPolicyThisRolePredicate {
   field: string;
-  op: "eq" | "in";
+  op: "eq" | "in" | "not_in";
   value?: string | number | boolean | Array<string | number | boolean>;
   values?: Array<string | number | boolean>;
 }
@@ -143,14 +143,15 @@ function formatValue(value: unknown): string {
   return String(value ?? "");
 }
 
-/** Terminology: 等于 / 属于 (webui/docs/00-product-terminology-standard.md). */
+/** Terminology: 等于 / 属于 / 不属于 (webui/docs/00-product-terminology-standard.md). */
 export function formatDnfPredicate(predicate: RowPolicyDnfPredicate): string {
   const field = predicate.field;
   if (predicate.op === "eq") {
     return `${field} 等于 ${formatValue(predicate.value)}`;
   }
   const values = Array.isArray(predicate.values) ? predicate.values : [];
-  return `${field} 属于 ${values.map((value) => formatValue(value)).join("、")}`;
+  const label = predicate.op === "not_in" ? "不属于" : "属于";
+  return `${field} ${label} ${values.map((value) => formatValue(value)).join("、")}`;
 }
 
 function formatThisRolePredicate(predicate: RowPolicyThisRolePredicate): string {
@@ -166,7 +167,8 @@ function formatThisRolePredicate(predicate: RowPolicyThisRolePredicate): string 
       : predicate.value !== undefined
         ? [predicate.value]
         : [];
-  return `${field} 属于 ${values.map((value) => formatValue(value)).join("、")}`;
+  const label = predicate.op === "not_in" ? "不属于" : "属于";
+  return `${field} ${label} ${values.map((value) => formatValue(value)).join("、")}`;
 }
 
 function DnfGrantBody({
@@ -350,10 +352,16 @@ export function RowPolicyDnfPreview({
       {ROW_POLICY_PREVIEW_BOUNDARY}
     </p>
   );
+  const channelException = !hasReason && (effectiveRowGrant?.kind === "scoped" || thisRoleHasConditions) ? (
+    <p className="text-xs text-fg-muted" data-testid="row-policy-dnf-channel-exception">
+      新渠道默认可见；未知渠道与 NULL 只有满足例外分支才可见。
+    </p>
+  ) : null;
 
   return (
     <div className="grid gap-2" data-testid="row-policy-dnf-preview">
       {boundaryPlacement === "top" ? boundary : null}
+      {channelException}
 
       {hasReason ? (
         <p className="text-sm text-warning-strong" role="status" data-testid="row-policy-dnf-unavailable">

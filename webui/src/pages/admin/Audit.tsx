@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { apiGet } from "../../lib/apiClient";
+import { apiGet, ApiError } from "../../lib/apiClient";
 import { adminAgentsIdentityQueryOptions } from "../../lib/displayQueryOptions";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { formatConfigAuditTs } from "../../lib/configAuditLabels";
@@ -46,6 +46,76 @@ import {
   type CallStoryInput
 } from "../../lib/audit-call-storyline";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
+import {
+  TRACE_ACCESS_CLASS_LABELS,
+  TRACE_DELIVERY_STATE_LABELS,
+  TRACE_OUTCOME_LABELS,
+  TRACE_QUESTION_STATE_LABELS,
+  TRACE_SHAPE_LABELS,
+  TRACE_SHAPE_VALUES,
+  TRACE_SQL_EXEC_LABELS,
+  TRACE_SQL_SENT_LABELS,
+  TRACE_TRUNCATED_LABELS,
+  TRACE_ACCESS_CLASS_FILTER_VALUES,
+  TRACE_READ_UNAVAILABLE_CODE,
+  TRACE_SCHEMA_UNSUPPORTED_CODE,
+  type TraceAccessClassFilter,
+  type TraceCallSummaryBlock,
+  type TraceEntryListBlock,
+  type TraceFacetName,
+  type TraceReadBlock,
+  type TraceResultShape,
+  type TraceStepDTO,
+  type TraceTurnDetailBlock
+} from "../../lib/audit-inquiry-trace-contract";
+import {
+  TraceAccessClassBadge,
+  TraceCompletenessNotices,
+  TraceFacetPanel,
+  TraceHiddenAccessNotice,
+  TraceStepPanel,
+  TraceStepView,
+  useTraceFacets
+} from "../../components/AuditTrace";
+
+type TraceEntryLike = AuditTurnEntry & { trace?: TraceEntryListBlock };
+type TraceTurnsData = AuditTurnsResponse & {
+  traceRead?: TraceReadBlock;
+  entries: TraceEntryLike[];
+  __traceFallback?: boolean;
+};
+type TraceCallEntryLike = AuditLogEntry & {
+  trace?: TraceCallSummaryBlock & { step?: TraceStepDTO };
+};
+type TraceCallsData = AuditResponse & {
+  traceRead?: TraceReadBlock;
+  entries: TraceCallEntryLike[];
+  __traceFallback?: boolean;
+};
+type TraceTurnDetailData = AuditTurnDetailResponse & {
+  trace?: TraceTurnDetailBlock;
+  accessLogs: Array<AuditTurnDetailResponse["accessLogs"][number] & {
+    trace?: TraceCallSummaryBlock;
+  }>;
+};
+
+async function fetchTraceWithLegacyFallback<T extends object>(
+  traceUrl: string,
+  legacyUrl: string
+): Promise<T> {
+  try {
+    return await apiGet<T>(traceUrl);
+  } catch (error) {
+    if (
+      error instanceof ApiError
+      && (error.code === TRACE_READ_UNAVAILABLE_CODE || error.code === TRACE_SCHEMA_UNSUPPORTED_CODE)
+    ) {
+      const legacy = await apiGet<T>(legacyUrl);
+      return { ...legacy, __traceFallback: true } as T;
+    }
+    throw error;
+  }
+}
 
 // 202608-01 — Trace / Evidence Kernel read model
 type LucySpanTypeView =
@@ -790,22 +860,45 @@ function TurnDetailDrawer({
   hours,
   open,
   onOpenChange,
-  agentNameById
+  agentNameById,
+  onNavigateTurn
 }: {
   turnId: string | null;
   hours: WindowHours;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   agentNameById: Map<string, string>;
+  onNavigateTurn?: (turnId: string) => void;
 }) {
   const [showConnectCalls, setShowConnectCalls] = useState(false);
   const [expandedCallId, setExpandedCallId] = useState<number | null>(null);
+  const [stepLimit, setStepLimit] = useState(50);
+  const [nextLimit, setNextLimit] = useState(20);
+  useEffect(() => {
+    setStepLimit(50);
+    setNextLimit(20);
+    setExpandedCallId(null);
+  }, [turnId]);
+  const detailQueryString = buildQuery({
+    traceSchema: "1",
+    hours,
+    stepLimit,
+    stepOffset: 0,
+    nextLimit,
+    nextOffset: 0
+  });
   const query = useQuery({
-    queryKey: ["admin", "audit", "turn", turnId, hours],
-    queryFn: () => apiGet<AuditTurnDetailResponse>(`/api/admin/audit/turns/${encodeURIComponent(turnId ?? "")}?hours=${hours}`),
+    queryKey: ["admin", "audit", "turn", turnId, hours, stepLimit, nextLimit],
+    queryFn: () =>
+      fetchTraceWithLegacyFallback<TraceTurnDetailData>(
+        `/api/admin/audit/turns/${encodeURIComponent(turnId ?? "")}?${detailQueryString}`,
+        `/api/admin/audit/turns/${encodeURIComponent(turnId ?? "")}?hours=${hours}`
+      ),
     enabled: open && Boolean(turnId)
   });
   const detail = query.data;
+  const detailErrorCode = query.error instanceof ApiError ? query.error.code : null;
+  const trace = detail?.trace;
   const drawerSources = Array.isArray(detail?.sources)
     ? (detail.sources as Array<{ connectionId?: string; physical_table?: string; physicalTable?: string }>)
     : [];
@@ -852,13 +945,20 @@ function TurnDetailDrawer({
           </header>
 
           {!detail ? (
-            <AsyncRegion
-              status={asyncStatus(query)}
-              label="问询详情"
-              error={query.error}
-              onRetry={() => void query.refetch()}
-              minHeight={160}
-            />
+            <>
+              <AsyncRegion
+                status={asyncStatus(query)}
+                label="问询详情"
+                error={query.error}
+                onRetry={() => void query.refetch()}
+                minHeight={160}
+              />
+              {detailErrorCode === "AUDIT_RECORD_NOT_FOUND" ? (
+                <div className="pl-notice text-xs" data-testid="audit-turn-drawer-expired">
+                  记录已过期或不存在
+                </div>
+              ) : null}
+            </>
           ) : null}
 
           {detail ? (
@@ -866,6 +966,134 @@ function TurnDetailDrawer({
               {detail.source === "inferred" ? (
                 <section className="pl-card text-xs text-fg-muted" data-testid="audit-turn-inferred-disclaimer">
                   没有客户端上报的原文。问询摘要不是用户原话，涉及的数据表见明细。
+                </section>
+              ) : null}
+
+              {trace ? (
+                <section className="pl-card grid gap-1.5 text-xs" data-testid="audit-turn-question-card">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-fg-default">原话</span>
+                    <TraceAccessClassBadge accessClass={trace.accessClass} />
+                    <span className="pl-status-badge pl-status-neutral" data-testid="audit-turn-question-state">
+                      {TRACE_QUESTION_STATE_LABELS[trace.question.state]}
+                    </span>
+                  </div>
+                  {trace.question.state === "reported" ? (
+                    trace.question.text !== null ? (
+                      <>
+                        <pre
+                          className="whitespace-pre-wrap break-words font-sans text-sm text-fg-default"
+                          data-testid="audit-turn-question-text"
+                        >
+                          {trace.question.text}
+                        </pre>
+                        {trace.question.truncated ? (
+                          <div className="text-fg-muted" data-testid="audit-turn-question-truncated">
+                            原文已被截断，原始长度{" "}
+                            <span className="tabular-nums">{trace.question.originalCodePointLength ?? "未知"}</span>{" "}
+                            码点
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <div className="text-fg-muted" data-testid="audit-turn-question-unreported">
+                        未上报问询原文
+                      </div>
+                    )
+                  ) : trace.question.state === "suppressed" ? (
+                    <div className="text-fg-muted" data-testid="audit-turn-question-suppressed">
+                      原文未存储（预览开关关闭）
+                    </div>
+                  ) : trace.question.state === "legacy" ? (
+                    <div className="text-fg-muted" data-testid="audit-turn-question-legacy">
+                      改造前记录，未采集
+                    </div>
+                  ) : (
+                    <div className="text-fg-muted" data-testid="audit-turn-question-unreported">
+                      未上报问询原文
+                    </div>
+                  )}
+                </section>
+              ) : null}
+
+              {trace ? (
+                <section className="pl-card grid gap-1.5 text-xs" data-testid="audit-turn-chain-card">
+                  <div className="text-sm font-semibold text-fg-default">追问关系</div>
+                  <div className="flex flex-wrap items-center gap-2" data-testid="audit-turn-chain-previous">
+                    {trace.previous ? (
+                      <>
+                        {trace.previous.relation === "follow_up" ? (
+                          <span>
+                            追问自：问询 ID{" "}
+                            <span className="tabular-nums" data-testid="audit-turn-previous-inquiry-no">
+                              {trace.previous.inquiryNo ?? "—"}
+                            </span>
+                          </span>
+                        ) : (
+                          <span>
+                            同会话前序：问询 ID{" "}
+                            <span className="tabular-nums" data-testid="audit-turn-previous-inquiry-no">
+                              {trace.previous.inquiryNo ?? "—"}
+                            </span>
+                            （关系未声明）
+                          </span>
+                        )}
+                        {trace.previous.expired ? (
+                          <span className="pl-status-badge pl-status-partial" data-testid="audit-turn-previous-expired">
+                            前序已过期
+                          </span>
+                        ) : trace.previous.correlationKey && onNavigateTurn ? (
+                          <button
+                            type="button"
+                            className="pl-btn pl-btn--ghost text-xs h-6 px-1.5"
+                            data-testid="audit-turn-previous-jump"
+                            onClick={() => onNavigateTurn(trace.previous!.correlationKey!)}
+                          >
+                            查看前序
+                          </button>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-fg-muted">无前序</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2" data-testid="audit-turn-chain-next">
+                    <span className="text-fg-muted">后续追问</span>
+                    {trace.next.length === 0 ? (
+                      <span className="text-fg-muted">无</span>
+                    ) : (
+                      trace.next.map((ref, index) => (
+                        ref.expired || !ref.correlationKey || !onNavigateTurn ? (
+                          <span key={`${ref.correlationKey ?? "next"}-${index}`}>
+                            问询 ID <span className="tabular-nums">{ref.inquiryNo ?? "—"}</span>
+                          </span>
+                        ) : (
+                          <button
+                            key={`${ref.correlationKey}-${index}`}
+                            type="button"
+                            className="pl-btn pl-btn--ghost text-xs h-6 px-1.5"
+                            data-testid={`audit-turn-next-jump-${ref.inquiryNo ?? index}`}
+                            onClick={() => onNavigateTurn(ref.correlationKey!)}
+                          >
+                            问询 ID{" "}
+                            <span className="tabular-nums">
+                              {ref.inquiryNo ?? "—"}
+                            </span>
+                          </button>
+                        )
+                      ))
+                    )}
+                    {trace.nextPage?.hasMore ? (
+                      <button
+                        type="button"
+                        className="pl-btn pl-btn--ghost text-xs h-6 px-1.5"
+                        data-testid="audit-turn-next-more"
+                        onClick={() => setNextLimit((value) => Math.min(100, value + 20))}
+                      >
+                        加载更多后续追问（共 {trace.nextPage.total} 条）
+                      </button>
+                    ) : null}
+                  </div>
                 </section>
               ) : null}
 
@@ -965,17 +1193,36 @@ function TurnDetailDrawer({
 
               <section className="pl-card grid gap-3" data-testid="audit-turn-calls-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-fg-default">调用明细</h3>
-                  <label className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
-                    <input
-                      type="checkbox"
-                      className="pl-checkbox"
-                      checked={showConnectCalls}
-                      onChange={(event) => setShowConnectCalls(event.target.checked)}
-                      data-testid="audit-turn-calls-show-connect"
-                    />
-                    显示连接级
-                  </label>
+                  <h3 className="text-sm font-semibold text-fg-default">
+                    调用明细
+                    {trace?.stepsPage ? (
+                      <span className="ml-2 text-xs font-normal text-fg-muted" data-testid="audit-turn-steps-page">
+                        共 {trace.stepsPage.total} 步
+                      </span>
+                    ) : null}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {trace?.stepsPage?.hasMore ? (
+                      <button
+                        type="button"
+                        className="pl-btn pl-btn--ghost text-xs h-6 px-1.5"
+                        data-testid="audit-turn-steps-more"
+                        onClick={() => setStepLimit((value) => Math.min(100, value + 50))}
+                      >
+                        加载更多调用
+                      </button>
+                    ) : null}
+                    <label className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                      <input
+                        type="checkbox"
+                        className="pl-checkbox"
+                        checked={showConnectCalls}
+                        onChange={(event) => setShowConnectCalls(event.target.checked)}
+                        data-testid="audit-turn-calls-show-connect"
+                      />
+                      显示连接级
+                    </label>
+                  </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="pl-data-grid pl-data-table pl-audit-table w-full" data-testid="audit-turn-calls-table">
@@ -1067,6 +1314,17 @@ function TurnDetailDrawer({
                                         <span className={log.errorDetail ? "text-danger" : "text-fg-muted"}>
                                           {log.errorDetail ?? "—"}
                                         </span>
+                                      </div>
+                                      {log.trace ? (
+                                        <div className="text-fg-muted">
+                                          接入类别{" "}
+                                          {TRACE_ACCESS_CLASS_LABELS[log.trace.accessClass]}
+                                          {" · "}交付终态{" "}
+                                          {TRACE_DELIVERY_STATE_LABELS[log.trace.deliveryOutcome.state]}
+                                        </div>
+                                      ) : null}
+                                      <div className="pl-card p-2" data-testid={`audit-turn-call-step-${log.id}`}>
+                                        <TraceStepPanel eventId={log.id} />
                                       </div>
                                     </div>
                                   </td>
@@ -1277,15 +1535,22 @@ function EntryRow({
   entry,
   index,
   agentNameById,
-  onOpenTurn
+  onOpenTurn,
+  forceExpand
 }: {
   entry: AuditLogEntry;
   index: number;
   agentNameById: Map<string, string>;
   onOpenTurn: (turnId: string) => void;
+  forceExpand?: boolean;
 }) {
   const [searchParams] = useSearchParams();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(Boolean(forceExpand));
+  useEffect(() => {
+    if (forceExpand) setExpanded(true);
+  }, [forceExpand]);
+  const entryTrace = (entry as TraceCallEntryLike).trace;
+  const turnKey = (entry.lucyTurnId ?? (entry as { inferredTurnId?: string }).inferredTurnId ?? (entry.inquiryNo != null ? String(entry.inquiryNo) : "")) || "";
   // 八桶主状态（不是旧三桶 outcome）。历史行 → unknown。
   const primaryStatus = entry.primaryStatus ?? "unknown";
   const redactedArgs = entry.argsSummary ? redactValue(entry.argsSummary) : null;
@@ -1707,6 +1972,47 @@ function EntryRow({
                   </span>
                 </AuditDetailField>
               </AuditDetailSection>
+
+              {!isAuthFailure ? (
+                <AuditDetailSection title="步骤详情" testId={`audit-detail-step-${entry.id}`}>
+                  <div className="grid gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {entryTrace ? (
+                        <>
+                          <TraceAccessClassBadge accessClass={entryTrace.accessClass} />
+                          <span className="pl-status-badge pl-status-neutral" data-testid={`audit-call-question-state-${entry.id}`}>
+                            {TRACE_QUESTION_STATE_LABELS[entryTrace.questionState]}
+                          </span>
+                        </>
+                      ) : null}
+                      {turnKey ? (
+                        <button
+                          type="button"
+                          className="pl-btn pl-btn--ghost text-xs h-6 px-1.5"
+                          data-testid={`audit-call-open-turn-${entry.id}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onOpenTurn(turnKey);
+                          }}
+                        >
+                          查看所属问询
+                        </button>
+                      ) : (
+                        <span className="text-fg-muted" data-testid={`audit-call-unassigned-${entry.id}`}>
+                          未归属问询
+                        </span>
+                      )}
+                    </div>
+                    {entryTrace ? (
+                      <div className="pl-card p-2">
+                        <TraceStepPanel eventId={entry.id} />
+                      </div>
+                    ) : (
+                      <div className="text-fg-muted">步骤详情暂不可用</div>
+                    )}
+                  </div>
+                </AuditDetailSection>
+              ) : null}
             </div>
           </td>
         </tr>
@@ -1748,9 +2054,39 @@ export function Audit() {
   const eventId = searchParams.get("eventId") ?? "";
   const includeProtocol = searchParams.get("includeProtocol") === "true" || callSource === "playground";
   const slowOnly = searchParams.get("slowOnly") === "1";
-  const tab = parseAuditView(searchParams);
+  // REQ-0220 D2/D4/D13 — URL-driven enhancement parameters.
+  const accessClassParam = searchParams.get("accessClass") ?? "";
+  const shapeParam = searchParams.get("shape") ?? "";
+  const questionStateParam = searchParams.get("questionState") ?? "";
+  const truncatedParam = searchParams.get("truncated") ?? "";
+  const sqlSentParam = searchParams.get("sqlSent") ?? "";
+  const sqlExecParam = searchParams.get("sqlExec") ?? "";
+  const deliveryStateParam = searchParams.get("deliveryState") ?? "";
+  const [drawerOpenedFromList, setDrawerOpenedFromList] = useState(false);
+  const directTurnId = (searchParams.get("turnId") ?? "").trim();
+  const directEventId = eventId.trim();
+  const isDirectLink = Boolean(directEventId || (directTurnId && !drawerOpenedFromList));
+  // D13: an event-id deep link always lands on the calls tab; other views keep
+  // their existing legacy `view`/`tab` semantics.
+  const tab = directEventId ? "calls" : parseAuditView(searchParams);
   const range = parseRangePreset(searchParams);
   const hours = rangeToHours(range);
+  const defaultAccessClass: TraceAccessClassFilter = tab === "turns" ? "interactive" : "all";
+  const accessClass: TraceAccessClassFilter = (
+    TRACE_ACCESS_CLASS_FILTER_VALUES as readonly string[]
+  ).includes(accessClassParam)
+    ? (accessClassParam as TraceAccessClassFilter)
+    : (isDirectLink ? "all" : defaultAccessClass);
+  const hasActiveEnhancedFilters = Boolean(
+    (accessClassParam && accessClassParam !== defaultAccessClass)
+    || (isDirectLink && accessClass !== defaultAccessClass)
+    || shapeParam
+    || questionStateParam
+    || truncatedParam
+    || sqlSentParam
+    || sqlExecParam
+    || deliveryStateParam
+  );
 
   // ── 局部状态镜像（Spec §5.2／§5.3）──────────────────────────────────────
   //
@@ -2010,6 +2346,7 @@ export function Audit() {
   }, [tab, drawerTurnId, keySearch]);
 
   function openTurnDrawer(turnId: string) {
+    setDrawerOpenedFromList(true);
     setSelectedTurnId(turnId);
     setTurnDrawerOpen(true);
     const next = new URLSearchParams(searchParams);
@@ -2024,9 +2361,19 @@ export function Audit() {
     setSearchParams(next);
   }
 
+  /** Drawer chain navigation: keep the drawer open on the referenced inquiry. */
+  function navigateTurn(turnId: string) {
+    setSelectedTurnId(turnId);
+    setTurnDrawerOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.set("turnId", turnId);
+    setSearchParams(next);
+  }
+
   function handleTurnDrawerOpenChange(open: boolean) {
     setTurnDrawerOpen(open);
     if (!open) {
+      setDrawerOpenedFromList(false);
       setSelectedTurnId(null);
       const next = new URLSearchParams(searchParams);
       next.delete("turnId");
@@ -2055,6 +2402,7 @@ export function Audit() {
       || (since && since !== rangeDefaultSince)
       || slowOnly
       || (includeProtocol && callSource !== "playground")
+      || hasActiveEnhancedFilters
   );
 
   function clearFilters() {
@@ -2068,6 +2416,8 @@ export function Audit() {
     const keepTurnId = searchParams.get("turnId");
     const keepObject = searchParams.get("object");
     const keepEventId = searchParams.get("eventId");
+    // REQ-0220: clearing filters also drops the temporary all-classes override of
+    // a direct link and every enhanced filter dimension.
     if (keepTurnId) next.set("turnId", keepTurnId);
     if (keepObject) next.set("object", keepObject);
     if (keepEventId) next.set("eventId", keepEventId);
@@ -2108,7 +2458,7 @@ export function Audit() {
 
   const resolvedUserFilter = resolveAgentFilterParam(user, agentsQuery.data?.agents ?? []);
 
-  const turnsQueryStr = buildQuery({
+  const turnsBaseParams = {
     user: resolvedUserFilter || undefined,
     source: turnSource === "inferred" || turnSource === "reported" ? turnSource : "all",
     hours,
@@ -2120,18 +2470,33 @@ export function Audit() {
     outcome: outcome || undefined,
     q: turnSearch.trim() || undefined,
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined,
+    tool: tool || undefined,
+    // REQ-0220 D2/D4 — enhanced filters.
+    accessClass,
+    shape: shapeParam || undefined,
+    questionState: questionStateParam || undefined,
+    truncated: truncatedParam || undefined,
+    sqlSent: sqlSentParam || undefined,
+    sqlExec: sqlExecParam || undefined,
+    deliveryState: deliveryStateParam || undefined,
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE
-  });
+  };
+  const turnsLegacyQueryStr = buildQuery(turnsBaseParams);
+  const turnsQueryStr = buildQuery({ ...turnsBaseParams, traceSchema: "1" });
 
   const turnsQuery = useQuery({
     queryKey: ["admin", "audit", "turns", turnsQueryStr],
-    queryFn: () => apiGet<AuditTurnsResponse>(`/api/admin/audit/turns${turnsQueryStr}`),
+    queryFn: () =>
+      fetchTraceWithLegacyFallback<TraceTurnsData>(
+        `/api/admin/audit/turns${turnsQueryStr}`,
+        `/api/admin/audit/turns${turnsLegacyQueryStr}`
+      ),
     enabled: tab === "turns",
     refetchInterval: refreshPaused ? false : 30_000
   });
 
-  const callsQueryStr = buildQuery({
+  const callsBaseParams = {
     user: resolvedUserFilter || user || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: tool || undefined,
@@ -2150,15 +2515,80 @@ export function Audit() {
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined,
     accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
     includeProtocol,
+    // REQ-0220 D2/A.2 — calls default to all access classes.
+    accessClass,
+    questionState: questionStateParam || undefined,
+    truncated: truncatedParam || undefined,
+    sqlSent: sqlSentParam || undefined,
+    sqlExec: sqlExecParam || undefined,
+    deliveryState: deliveryStateParam || undefined,
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE
-  });
+  };
+  const callsLegacyQueryStr = buildQuery(callsBaseParams);
+  const callsQueryStr = buildQuery({ ...callsBaseParams, traceSchema: "1" });
 
   const callsQuery = useQuery({
     queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly],
-    queryFn: () => apiGet<AuditResponse>(`/api/admin/audit${callsQueryStr}`),
+    queryFn: () =>
+      fetchTraceWithLegacyFallback<TraceCallsData>(
+        `/api/admin/audit${callsQueryStr}`,
+        `/api/admin/audit${callsLegacyQueryStr}`
+      ),
     enabled: tab === "calls",
     refetchInterval: refreshPaused ? false : 30_000
+  });
+  const activeTraceRead: TraceReadBlock | undefined = tab === "turns"
+    ? turnsQuery.data?.traceRead
+    : callsQuery.data?.traceRead;
+  const activeTraceFallback = Boolean(tab === "turns" ? turnsQuery.data?.__traceFallback : callsQuery.data?.__traceFallback);
+  const facetState = useTraceFacets({
+    view: tab,
+    traceRead: activeTraceRead,
+    filterSignature: `${tab}|${tab === "turns" ? turnsQueryStr : callsQueryStr}`,
+    requestListRefresh: () => {
+      if (tab === "turns") void turnsQuery.refetch();
+      else void callsQuery.refetch();
+    }
+  });
+  const facetSelected: Partial<Record<TraceFacetName, string>> = {
+    accessClass,
+    outcome,
+    tool,
+    questionState: questionStateParam,
+    truncated: truncatedParam,
+    sqlSent: sqlSentParam,
+    sqlExec: sqlExecParam,
+    deliveryState: deliveryStateParam
+  };
+  function handleFacetSelect(facet: TraceFacetName, value: string) {
+    if (facet === "accessClass") {
+      updateParam("accessClass", accessClass === value ? "" : value);
+    } else if (facet === "outcome") {
+      updateParam("outcome", outcome === value ? "" : value);
+    } else if (facet === "tool") {
+      updateParam("tool", tool === value ? "" : value);
+    } else if (facet === "questionState") {
+      updateParam("questionState", questionStateParam === value ? "" : value);
+    } else if (facet === "truncated") {
+      updateParam("truncated", truncatedParam === value ? "" : value);
+    } else if (facet === "sqlSent") {
+      updateParam("sqlSent", sqlSentParam === value ? "" : value);
+    } else if (facet === "sqlExec") {
+      updateParam("sqlExec", sqlExecParam === value ? "" : value);
+    } else if (facet === "deliveryState") {
+      updateParam("deliveryState", deliveryStateParam === value ? "" : value);
+    }
+  }
+  const directEventNumeric = /^\d+$/.test(directEventId) ? Number(directEventId) : null;
+  const directEventQuery = useQuery({
+    queryKey: ["admin", "audit", "direct-event", directEventNumeric],
+    queryFn: () =>
+      apiGet<TraceCallsData>(
+        `/api/admin/audit?eventId=${directEventNumeric}&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step&accessClass=all`
+      ),
+    enabled: tab === "calls" && directEventNumeric !== null,
+    retry: false
   });
 
   const turnEntries = turnsQuery.data?.entries ?? [];
@@ -2283,6 +2713,92 @@ export function Audit() {
         title: "导出当前筛选的调用流水"
       };
 
+  // ── D11 export follow-up page state ───────────────────────────────────────
+  const [exportPrompt, setExportPrompt] = useState<{
+    rowCount: number | null;
+    maxId: string | null;
+    largeFile: boolean;
+    nextHref: string | null;
+    baseQs: string;
+  } | null>(null);
+  const exportGenerationRef = useRef(0);
+  const exportSnapshotRef = useRef<{ baseQs: string; generation: number } | null>(null);
+
+  // Filter changes clear the follow-up prompt and invalidate in-flight responses.
+  useEffect(() => {
+    exportGenerationRef.current += 1;
+    exportSnapshotRef.current = null;
+    setExportPrompt(null);
+  }, [tab, callExportFilterQuery]);
+
+  function buildCallExportSnapshotBase(): string {
+    const clickNow = Date.now();
+    const snapshotSince = localDateTimeValueToIso(since)
+      || new Date(clickNow - hours * 3_600_000).toISOString();
+    const snapshotUntil = localDateTimeValueToIso(until)
+      || new Date(clickNow).toISOString();
+    return buildQuery({
+      user: resolvedUserFilter || user || undefined,
+      tokenHashPrefix: tokenHashPrefix || undefined,
+      tool: tool || undefined,
+      outcome: outcome || undefined,
+      since: snapshotSince,
+      until: snapshotUntil,
+      tableSearch: tableSearch.trim() || undefined,
+      sessionId: sessionId || undefined,
+      clientIp: clientIp || undefined,
+      deviceName: deviceNameFilter || undefined,
+      key: keySearch.trim() || undefined,
+      eventId: eventId.trim() || undefined,
+      platform: platform || undefined,
+      callSource: callSource || undefined,
+      accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
+      includeProtocol
+    });
+  }
+
+  function resolveCallsExportHref(): string {
+    const baseQs = buildCallExportSnapshotBase();
+    const generation = ++exportGenerationRef.current;
+    exportSnapshotRef.current = { baseQs, generation };
+    setExportPrompt(null);
+    return `/api/admin/audit/export?${baseQs}`;
+  }
+
+  function resolveCallsNextPageHref(): string | null {
+    const current = exportPrompt;
+    if (!current?.nextHref) return null;
+    const generation = ++exportGenerationRef.current;
+    exportSnapshotRef.current = { baseQs: current.baseQs, generation };
+    return current.nextHref;
+  }
+
+  function handleCallsExportDownloaded(
+    result: Extract<Parameters<NonNullable<Parameters<typeof ApiDownloadLink>[0]["onDownloaded"]>>[0], { ok: true }>,
+    _usedHref: string
+  ) {
+    const snapshot = exportSnapshotRef.current;
+    if (!snapshot || snapshot.generation !== exportGenerationRef.current) return;
+    const headers = result.headers;
+    const rowCount = headers?.rowCount ?? null;
+    const nextCursor = headers?.nextCursor ?? null;
+    const maxId = headers?.maxId ?? null;
+    const largeFile = result.native === true;
+    if (!nextCursor && !largeFile) {
+      setExportPrompt(null);
+      return;
+    }
+    let baseQs = snapshot.baseQs;
+    if (maxId && !/[?&]maxId=/.test(baseQs)) {
+      baseQs = `${baseQs ? `${baseQs}&` : ""}maxId=${encodeURIComponent(maxId)}`;
+    }
+    const nextHref = nextCursor
+      ? `/api/admin/audit/export?${baseQs}${baseQs ? "&" : ""}cursor=${encodeURIComponent(nextCursor)}`
+      : null;
+    exportSnapshotRef.current = { baseQs, generation: snapshot.generation };
+    setExportPrompt({ rowCount, maxId, largeFile, nextHref, baseQs });
+  }
+
   const tabLink = (nextTab: AuditTab) => {
     const next = new URLSearchParams(searchParams);
     next.delete("tab");
@@ -2330,12 +2846,40 @@ export function Audit() {
               className="pl-btn pl-btn--secondary text-sm"
               data-testid="audit-export-current"
               title={currentExport.title}
+              resolveHref={tab === "calls" ? resolveCallsExportHref : undefined}
+              onDownloaded={tab === "calls" ? handleCallsExportDownloaded : undefined}
             >
               导出
             </ApiDownloadLink>
           </div>
         }
       />
+
+      {exportPrompt ? (
+        <div className="pl-notice flex flex-wrap items-center gap-3 text-xs" data-testid="audit-export-pagination-notice">
+          {exportPrompt.largeFile ? (
+            <span data-testid="audit-export-large-file-note">文件较大，已交由浏览器下载</span>
+          ) : null}
+          {exportPrompt.nextHref ? (
+            <>
+              <span data-testid="audit-export-pagination-count">
+                已导出 {exportPrompt.rowCount ?? 0} 条（达到每页上限），还有后续记录
+              </span>
+              <ApiDownloadLink
+                href={exportPrompt.nextHref}
+                fallbackFilename="audit-export.csv"
+                failurePrefix="导出失败"
+                className="pl-btn pl-btn--secondary text-xs"
+                data-testid="audit-export-next-page"
+                resolveHref={resolveCallsNextPageHref}
+                onDownloaded={handleCallsExportDownloaded}
+              >
+                下载下一页
+              </ApiDownloadLink>
+            </>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3" role="group" aria-label="审计证据包">
         {packV2SupersetFiltersActive ? (
@@ -2828,9 +3372,17 @@ export function Audit() {
         >
         <>
           <div className="text-sm text-fg-muted" data-testid="audit-calls-summary">
-            {isCallsSlowFiltered
-              ? `本页慢调用 ${callEntries.length} 条（筛选前共 ${callTotal} 条）`
-              : (callTotal === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, callTotal)} / 共 ${callTotal} 条`)}
+            {(() => {
+              const authFailureTotal = callsQuery.data?.authFailureCount ?? 0;
+              const pageAuthFailureCount = callEntries.filter((entry) => entry.eventType === "auth_failure").length;
+              const callCountLabel = isCallsSlowFiltered
+                ? `本页慢调用 ${callEntries.length} 条（筛选前共 ${callTotal} 条）`
+                : (callTotal === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, callTotal)} / 共 ${callTotal} 条`);
+              if (authFailureTotal > 0 && !isCallsSlowFiltered) {
+                return `调用记录 ${callCountLabel} · 独立鉴权失败共 ${authFailureTotal} 条（本页 ${pageAuthFailureCount} 条，不计入调用筛选总数）`;
+              }
+              return callCountLabel;
+            })()}
           </div>
           {/* 八桶主状态汇总（B27）。旧三桶 outcome 只作 legacy 直方图单列，
               不作为执行状态 —— 两者不混在同一处。 */}

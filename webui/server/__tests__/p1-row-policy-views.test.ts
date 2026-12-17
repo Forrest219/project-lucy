@@ -789,4 +789,41 @@ describe("REQ-0172 SC-06 — 清单授权折叠与角色组合并集", () => {
     expect(list.tables).toHaveLength(1);
     expect(list.tables[0].grantStatus).toBe("all");
   });
+
+  it("REQ-0273：v2 叠加模板后，单表视图仍保留模板引用", async () => {
+    projectRoot = await makeProject(`row_policy_templates:
+  by_region:
+    predicates:
+      - field: region
+        op: eq
+        value: East
+roles:
+  tmpl_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: scoped
+          row_policy:
+            template: by_region
+            version: 2
+            any_of:
+              - all_of:
+                  - field: status
+                    op: eq
+                    value: SETTLED
+${TOOLS}
+users:
+${agent("agent_a", ["tmpl_role"])}
+`);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { readRowPolicyTableView } = await loadViews();
+    const view = await readRowPolicyTableView(projectRoot, TABLE);
+    const branch = view.roles.find((role) => role.roleId === "tmpl_role");
+    expect(branch?.templateRefs).toEqual(["by_region"]);
+    expect(branch?.rowGrant?.kind).toBe("scoped");
+  });
 });

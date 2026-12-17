@@ -43,6 +43,7 @@ import { parseAccessConfigText } from "../proxy/identity.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
+import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import { requireOwnerForOps } from "../auth/guard.js";
@@ -617,15 +618,32 @@ export function buildRowPolicyAuditAttribution(
  * list happens in the runtime, right before the row-policy compiler reads the
  * selector (`proxy/acl.ts`), so the configuration never holds expanded products.
  */
+function formatRowPolicyReject(parsed: { reason: string; position?: number; groupIndex?: number }): string {
+  const parts = [parsed.reason];
+  if (typeof parsed.position === "number" && Number.isFinite(parsed.position)) {
+    parts.push(`position ${parsed.position}`);
+  }
+  if (typeof parsed.groupIndex === "number" && Number.isFinite(parsed.groupIndex)) {
+    parts.push(`group ${parsed.groupIndex}`);
+  }
+  return parts.join("; ");
+}
+
 function validateRowPolicyShapeWithTemplate(
   raw: unknown
-): { ok: true; value: YamlRowPolicy } | { ok: false; reason: string } {
+): { ok: true; value: YamlRowPolicy } | { ok: false; reason: string; position?: number; groupIndex?: number } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, reason: "row_policy_invalid" };
   }
   const record = raw as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (key !== "predicates" && key !== "template") {
+    if (
+      key !== "predicates" &&
+      key !== "template" &&
+      key !== "version" &&
+      key !== "any_of" &&
+      key !== "sql_condition"
+    ) {
       return { ok: false, reason: "row_policy_invalid_key" };
     }
   }
@@ -636,11 +654,60 @@ function validateRowPolicyShapeWithTemplate(
     }
     template = record.template.trim();
   }
+
+  const hasSqlCondition = Object.prototype.hasOwnProperty.call(record, "sql_condition");
+  const hasV2Keys =
+    Object.prototype.hasOwnProperty.call(record, "version") ||
+    Object.prototype.hasOwnProperty.call(record, "any_of");
+  const hasLegacyPredicates = Object.prototype.hasOwnProperty.call(record, "predicates");
+
+  // Spec §3.1 / §3.3: `sql_condition`, structured v2 (`version`/`any_of`), and legacy `predicates` are mutually exclusive.
+  const modeCount = Number(hasSqlCondition) + Number(hasV2Keys) + Number(hasLegacyPredicates);
+  if (modeCount > 1) {
+    return { ok: false, reason: "row_policy_invalid_key" };
+  }
+
+  if (hasSqlCondition) {
+    if (typeof record.sql_condition !== "string") {
+      return { ok: false, reason: "row_policy_sql_syntax_error", position: 1 };
+    }
+    const parsedSql = parseRowPolicySqlCondition(record.sql_condition);
+    if (!parsedSql.ok) {
+      return {
+        ok: false,
+        reason: parsedSql.reason,
+        position: parsedSql.position,
+        groupIndex: parsedSql.groupIndex
+      };
+    }
+    // Never persist `sql_condition` raw text — normalize immediately to persisted v2 structure.
+    const value: YamlRowPolicy = {
+      version: 2,
+      any_of: parsedSql.policy.any_of
+    };
+    if (template !== undefined) value.template = template;
+    return { ok: true, value };
+  }
+
+  if (hasV2Keys) {
+    const parsedV2 = parseRowPolicyShape(
+      { version: record.version, any_of: record.any_of },
+      { allowV2: true }
+    );
+    if (!parsedV2.ok) return { ok: false, reason: parsedV2.reason };
+    const value: YamlRowPolicy = {
+      version: 2,
+      any_of: parsedV2.groups.map((all_of) => ({ all_of }))
+    };
+    if (template !== undefined) value.template = template;
+    return { ok: true, value };
+  }
+
   if (record.predicates === undefined) {
     if (template === undefined) return { ok: false, reason: "row_policy_predicates_required" };
     return { ok: true, value: { template } };
   }
-  const parsed = parseRowPolicyShape({ predicates: record.predicates });
+  const parsed = parseRowPolicyShape({ predicates: record.predicates }, { allowV2: false });
   if (!parsed.ok) return { ok: false, reason: parsed.reason };
   const value: YamlRowPolicy = { predicates: parsed.predicates };
   if (template !== undefined) value.template = template;
@@ -1037,7 +1104,7 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
       if (rowAccess === "scoped") {
         const parsed = validateRowPolicyShapeWithTemplate(raw.row_policy);
         if (!parsed.ok) {
-          return { ok: false, reason: `table selector scoped requires valid row_policy (${parsed.reason})` };
+          return { ok: false, reason: `table selector scoped requires valid row_policy (${formatRowPolicyReject(parsed)})` };
         }
         rowPolicy = parsed.value;
       }

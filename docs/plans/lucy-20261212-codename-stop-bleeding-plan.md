@@ -2,17 +2,17 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.3-draft |
+| 文档类型 / 版本 | Plan / v1.0 |
 | 架构对齐 | MCP §2.2 · MCP §6.3 · MCP ADR-04 · MCP Phase 1 · AR-04 · ADJ-001 · ADJ-002 |
-| 日期 | 2026-12-14 |
+| 日期 | 2026-12-16 |
 | 稳定 ID | REQ-0260 |
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与抢救） |
-| 状态 | S1｜2026-12-14 顺延 v0.43.0，已按批准意见修订轻量验收方案。终稿未确权，未获运行开发授权。 |
-| 授权边界 | 仅授权修订文档与测试设计。开发授权前不改运行代码、不执行 UAT。 |
-| 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · NOT RUN |
-| 验收 | [Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md) SC-01–SC-08；全部未执行 |
+| 状态 | S5｜功能合同已收口（2026-12-16 UAT Build 2 PASS，SC-01–SC-08 全绿，`mip exempt`）；≠ 可上线 |
+| 授权边界 | 功能合同已收口（S5）；本条收口不表示可上线。 |
+| 测试套件 | [UAT-SUITE-CODENAME-STOP-BLEEDING](../qa/uat/suites/codename-stop-bleeding/suite.md) · PASS（[Build 2](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/report.md) · [首轮底账](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat/report.md)） |
+| 验收 | [Spec](../specs/lucy-20261212-codename-stop-bleeding-spec.md) SC-01–SC-08 全通过；`mip exempt` |
 
 ## 目标
 
@@ -27,7 +27,7 @@
 ## 后续实施步骤（开发授权后执行）
 
 1. **冻名静态门禁**：新增冻名扫描脚本与正反单测（TS／JS 仅扫字符串字面量与模板字符串，注释不参与判定），校验零 `"Project Lucy"` 运行时泄漏及零新增基线外 `lucy_*` 工具／头／协议键／URI scheme，并以单测断言基线与运行时真实 `tools/list` 暴露集对齐（不重构运行时清单结构）；本步同时清零已知存量泄漏点：`scripts/smoke/fast-smoke.mjs` 帮助文本、`scripts/eval/eval-runner.mjs` USAGE 文本、`scripts/smoke/p1-agent-e2e.mjs` Agent 提示词；同步在 `package.json`、`root-test-registry.json` 与 `docs/governance/test-layers-and-release-gates.md` 登记。
-2. **帮助中心去立项代号**：清理 `docs/SYSTEM_HANDBOOK.md` 标题与正文首段、`webui/server/help-pages.ts` 机器索引导语、`webui/server/help.ts` 标题回退值中的 `"Project Lucy"`；手册正文 H1 改中性标题，页头与索引导语先保留受控读取状态，仅文件有效时使用生效产品标题（默认占位 `Lucy WebUI`）并提供无异常中性回退，`branding.yaml` 缺失／损坏负控不返回 500；同步更新 `webui/server/__tests__/help.test.ts` 依赖旧标题的夹具与断言。
+2. **帮助中心去立项代号**：清理 `docs/SYSTEM_HANDBOOK.md` 标题与正文首段、`webui/server/help-pages.ts` 机器索引导语、`webui/server/help.ts` 标题回退值中的 `"Project Lucy"`；手册正文 H1 改中性标题，页头与索引导语采用与 `REQ-0261` §2.1.1 统一的 6 态受控读取（`missing`/`valid_empty` 消费默认占位 `Lucy WebUI`，`valid_override` 消费自定义品牌，`corrupted`/`unreadable` 禁止沿用旧缓存并回退中性标题，不返回 500，`recovered_after_refresh` 立即恢复）；同步更新 `webui/server/__tests__/help.test.ts` 依赖旧标题的夹具与断言。
 3. **运行时指令与工具描述自称清零**：更新 `webui/config/data-qa-instructions.md`、`webui/server/proxy/` 指令拼装（含 `# Lucy Data QA Runtime Instructions` 类标题、`staticCoreRuleLines` 散文与角色感知加载失败回退文案）及可见工具 `description` 中的系统自称主语为「服务端／MCP 网关」，核对存量已上线工具名引用保持零漂移；当指标灰度开启时指引仅引用 `metric_search`／`metric_get`；同步更新 `webui/server/__tests__/mcp-proxy-instructions.test.ts` 等依赖旧自称的断言。
 4. **联动验收**。按下表分开执行指标回归和接入包解耦，不重复整套宿主或指标规模矩阵。
 
@@ -56,11 +56,11 @@
 - 路由：/help
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7
-- 证据：未执行
+- 证据：docs/reviews/2026-12-16-req0260-s5-closure-record.md
 
 ## 完成定义
 
-当前只登记设计。后续逐项关联 SC-01–08、真实前台分列计时、纯 MCP 真值及适用专项证据，全部通过再按治理推进。缺证按测试台判定，不得以降级断言收口。功能验收不代表可上线。
+SC-01–SC-08 全部通过（[首轮底账](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat/report.md)＋[Build 2 复验](../qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/report.md)），OBS-01 已修复闭环，清理完成，委托人授权收口至 S5（≠ 可上线）。
 
 ## 风险
 
@@ -75,6 +75,8 @@
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0-s5 | 2026-12-16 | OBS-01 修复（`135ce323`）后 Build 2 复验 B02+B05 307/307 PASS、C04 回归 22/22 PASS，叠加首轮 A01/A03/A08/C06/D07 全绿，委托人授权收口至 S5（≠ 可上线）。 |
+| v1.0 | 2026-12-16 | 按已确权合同完成实施与本地工程检查。正式 UAT NOT RUN，阶段记 S4.1。 |
 | v0.3-draft | 2026-12-14 | 更新 0.43 依赖与品牌回退判据，登记 lean 四组用例、证据复用和性能触发条件。仅文档修订。 |
 | v0.2-draft | 2026-12-12 | 配对 Spec v0.2-draft 审阅修订同步：补 `docs/SYSTEM_HANDBOOK.md` 与 `scripts` 存量泄漏清理、基线 JSON＋测试 harness 对齐（0.42 不实现 `REQ-0252` ToolRegistry，注册表收口归 Phase 1）、测试夹具同步、SC-06／SC-07 依赖降级出口与品牌负控取证；对齐架构 v0.7 ADR-04（`serverInfo` 与注册表归 `REQ-0252`）；仅文档修订，不改运行代码、未执行 UAT |
 | v0.1-draft | 2026-12-12 | 承接委托人批准的 `v0.42.0` 快速止血与未公开接口抢救范围起草配对 Plan；仅文档落盘，未改运行代码、未执行 UAT |

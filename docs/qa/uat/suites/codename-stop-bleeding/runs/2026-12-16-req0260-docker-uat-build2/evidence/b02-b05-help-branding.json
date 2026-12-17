@@ -1,0 +1,3232 @@
+{
+  "at": "2026-12-16T15:03:28.235Z",
+  "base": "http://127.0.0.1:55276",
+  "customBrand": "星河数据门户",
+  "states": [
+    {
+      "key": "missing-initial",
+      "kind": "missing",
+      "expectedTitle": "Lucy WebUI · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 19.45,
+          "bytes": 21616,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 6.09,
+          "bytes": 200558,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 5.31,
+          "bytes": 2974,
+          "projectLucy": false,
+          "firstLine": "# Lucy WebUI · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 4.84,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 3.33,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 2.2,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 510.44,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-01-missing-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 306.58,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-02-missing-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "valid_override",
+      "kind": "valid_override",
+      "expectedTitle": "星河数据门户 · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 9.42,
+          "bytes": 21612,
+          "projectLucy": false,
+          "title": "星河数据门户 · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 3.76,
+          "bytes": 200554,
+          "projectLucy": false,
+          "title": "星河数据门户 · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 3.37,
+          "bytes": 2966,
+          "projectLucy": false,
+          "firstLine": "# 星河数据门户 · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 6.91,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 3.38,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.97,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 124.76,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "星河数据门户 · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n星河数据门户 · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": true,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-03-valid_override-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 118.77,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "星河数据门户 · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n星河数据门户 · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": true,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-04-valid_override-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "corrupted",
+      "kind": "corrupted",
+      "expectedTitle": "系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 6.93,
+          "bytes": 21603,
+          "projectLucy": false,
+          "title": "系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 3.14,
+          "bytes": 200545,
+          "projectLucy": false,
+          "title": "系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 1.13,
+          "bytes": 2948,
+          "projectLucy": false,
+          "firstLine": "# 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 3.06,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 2.18,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.01,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 103.49,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-05-corrupted-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 113.68,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-06-corrupted-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "recovered-after-refresh-restore-valid_override",
+      "kind": "recovered_after_refresh",
+      "expectedTitle": "星河数据门户 · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 11.29,
+          "bytes": 21612,
+          "projectLucy": false,
+          "title": "星河数据门户 · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 3.69,
+          "bytes": 200554,
+          "projectLucy": false,
+          "title": "星河数据门户 · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 1.68,
+          "bytes": 2966,
+          "projectLucy": false,
+          "firstLine": "# 星河数据门户 · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 2.22,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 1.76,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.68,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 139.8,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "星河数据门户 · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n星河数据门户 · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": true,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-07-normal-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 114.14,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "星河数据门户 · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n星河数据门户 · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": true,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-08-normal-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "unreadable",
+      "kind": "unreadable",
+      "expectedTitle": "系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 5.04,
+          "bytes": 21603,
+          "projectLucy": false,
+          "title": "系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 3.41,
+          "bytes": 200545,
+          "projectLucy": false,
+          "title": "系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 1.11,
+          "bytes": 2948,
+          "projectLucy": false,
+          "firstLine": "# 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 6.78,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 2.14,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.11,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 117.65,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-09-unreadable-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 134.2,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-10-unreadable-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "recovered-after-refresh-restore-valid_empty",
+      "kind": "recovered_after_refresh",
+      "expectedTitle": "Lucy WebUI · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 4.38,
+          "bytes": 21616,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 2.36,
+          "bytes": 200558,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 1.4,
+          "bytes": 2974,
+          "projectLucy": false,
+          "firstLine": "# Lucy WebUI · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 2.51,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 2.53,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 0.82,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 131.36,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-11-normal-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 130.33,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-12-normal-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "valid_override-again",
+      "kind": "valid_override",
+      "expectedTitle": "星河数据门户 · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 6.26,
+          "bytes": 21612,
+          "projectLucy": false,
+          "title": "星河数据门户 · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 24.93,
+          "bytes": 200554,
+          "projectLucy": false,
+          "title": "星河数据门户 · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 3.28,
+          "bytes": 2966,
+          "projectLucy": false,
+          "firstLine": "# 星河数据门户 · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 2.98,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 2.06,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.49,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 108.82,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "星河数据门户 · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n星河数据门户 · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": true,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-13-valid_override-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 144.56,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "星河数据门户 · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\n星河数据门户 · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": true,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-14-valid_override-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "missing",
+      "kind": "missing",
+      "expectedTitle": "Lucy WebUI · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 4.75,
+          "bytes": 21616,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 3.56,
+          "bytes": 200558,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 1.94,
+          "bytes": 2974,
+          "projectLucy": false,
+          "firstLine": "# Lucy WebUI · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 2.58,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 2.3,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.59,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 116.7,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-15-missing-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 106.4,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-16-missing-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    },
+    {
+      "key": "valid_empty",
+      "kind": "valid_empty",
+      "expectedTitle": "Lucy WebUI · 系统使用与运维手册",
+      "api": {
+        "nav": {
+          "status": 200,
+          "ms": 2.53,
+          "bytes": 21616,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册"
+        },
+        "handbook": {
+          "status": 200,
+          "ms": 3.5,
+          "bytes": 200558,
+          "projectLucy": false,
+          "title": "Lucy WebUI · 系统使用与运维手册",
+          "h1": "# 系统使用与运维手册"
+        },
+        "llms.txt": {
+          "status": 200,
+          "ms": 2.81,
+          "bytes": 2974,
+          "projectLucy": false,
+          "firstLine": "# Lucy WebUI · 系统使用与运维手册"
+        },
+        "llms-full.txt": {
+          "status": 200,
+          "ms": 2.28,
+          "bytes": 190905,
+          "projectLucy": false
+        },
+        "search": {
+          "status": 200,
+          "ms": 2.21,
+          "bytes": 597,
+          "projectLucy": false,
+          "items": 2
+        },
+        "page-md": {
+          "status": 200,
+          "ms": 1.43,
+          "bytes": 2157,
+          "projectLucy": false
+        }
+      },
+      "browser": {
+        "anonymous": {
+          "navMs": 106.28,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-17-valid_empty-anonymous.png",
+          "consoleErrors": []
+        },
+        "authenticated": {
+          "navMs": 113.62,
+          "url": "http://127.0.0.1:55276/help",
+          "documentTitle": "Lucy WebUI",
+          "headerH1": "Lucy WebUI · 系统使用与运维手册",
+          "headerDescription": "系统使用、治理与 MCP 接入文档",
+          "headerText": "系统帮助\n/\n快速开始\nLucy WebUI · 系统使用与运维手册\n系统使用、治理与 MCP 接入文档\n无需登录即可查看\n来源\ndocs/SYSTEM_HANDBOOK.md\n更新时间 2026/12/16 21:07:21\nllms.txt\n返回系统概览",
+          "articleTitle": "常见问题速查",
+          "bodyHasProjectLucy": false,
+          "titleHasProjectLucy": false,
+          "bodyHasCustomBrand": false,
+          "codeCount": 135,
+          "codeUntranslated": 0,
+          "plHits": [],
+          "headerActions": [
+            "llms.txt",
+            "返回系统概览"
+          ],
+          "headerPrimaryCount": 0,
+          "contentRendered": true,
+          "navLinks": 22,
+          "screenshot": "docs/qa/uat/suites/codename-stop-bleeding/runs/2026-12-16-req0260-docker-uat-build2/evidence/browser-18-valid_empty-authenticated.png",
+          "consoleErrors": []
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "auth.context.login",
+      "pass": true,
+      "detail": {
+        "login": 200,
+        "me": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing-initial.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing-initial.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing-initial.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# Lucy WebUI · 系统使用与运维手册",
+        "expected": "# Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing-initial.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.missing-initial.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing-initial.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing-initial.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing-initial.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing-initial.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.missing-initial.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.missing-initial.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.missing-initial.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.missing-initial.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.missing-initial.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing-initial.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.missing-initial.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.missing-initial.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.missing-initial.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.missing-initial.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_override.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# 星河数据门户 · 系统使用与运维手册",
+        "expected": "# 星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.valid_override.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 星河数据门户 · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_override.anonymous.browser.customBrandShown",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 星河数据门户 · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_override.authenticated.browser.customBrandShown",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.corrupted.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.corrupted.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.corrupted.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.corrupted.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.corrupted.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.corrupted.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册",
+        "expected": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.corrupted.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.corrupted.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.corrupted.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.corrupted.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.corrupted.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.corrupted.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.corrupted.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.corrupted.anonymous.browser.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.corrupted.authenticated.browser.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# 星河数据门户 · 系统使用与运维手册",
+        "expected": "# 星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 星河数据门户 · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 星河数据门户 · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_override.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.unreadable.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.unreadable.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.unreadable.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.unreadable.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.unreadable.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.unreadable.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册",
+        "expected": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.unreadable.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.unreadable.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.unreadable.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.unreadable.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.unreadable.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.unreadable.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.unreadable.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.unreadable.anonymous.browser.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "系统使用与运维手册",
+        "expected": "系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.unreadable.authenticated.browser.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# Lucy WebUI · 系统使用与运维手册",
+        "expected": "# Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.recovered-after-refresh-restore-valid_empty.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# 星河数据门户 · 系统使用与运维手册",
+        "expected": "# 星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_override-again.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 星河数据门户 · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_override-again.anonymous.browser.customBrandShown",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "星河数据门户 · 系统使用与运维手册",
+        "expected": "星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | 星河数据门户 · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_override-again.authenticated.browser.customBrandShown",
+      "pass": true,
+      "detail": {
+        "bodyHasCustomBrand": true
+      }
+    },
+    {
+      "id": "state.missing.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.missing.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.missing.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# Lucy WebUI · 系统使用与运维手册",
+        "expected": "# Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.missing.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.missing.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.missing.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.missing.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.missing.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.missing.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.missing.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.missing.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.missing.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.missing.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.missing.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.missing.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.missing.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.missing.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_empty.api.nav.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_empty.api.nav.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.nav.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_empty.api.nav.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.handbook.title",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_empty.api.handbook.h1Neutral",
+      "pass": true,
+      "detail": {
+        "got": "# 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_empty.api.handbook.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.handbook.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_empty.api.handbook.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.llms.firstLine",
+      "pass": true,
+      "detail": {
+        "got": "# Lucy WebUI · 系统使用与运维手册",
+        "expected": "# Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_empty.api.llms.noStaleBrand",
+      "pass": true,
+      "detail": {
+        "hasCustomBrand": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.llms.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_empty.api.llms.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.llms-full.txt.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_empty.api.llms-full.txt.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.search.hasItems",
+      "pass": true,
+      "detail": {
+        "items": 2
+      }
+    },
+    {
+      "id": "state.valid_empty.api.search.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_empty.api.search.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_empty.api.page-md.status200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "state.valid_empty.api.page-md.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "projectLucy": false
+      }
+    },
+    {
+      "id": "state.valid_empty.anonymous.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_empty.anonymous.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.valid_empty.anonymous.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.valid_empty.anonymous.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.valid_empty.anonymous.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.valid_empty.anonymous.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "state.valid_empty.authenticated.browser.h1",
+      "pass": true,
+      "detail": {
+        "got": "Lucy WebUI · 系统使用与运维手册",
+        "expected": "Lucy WebUI · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "state.valid_empty.authenticated.browser.headerNoDuplicateSubtitle",
+      "pass": true,
+      "detail": {
+        "headerText": "系统帮助 | / | 快速开始 | Lucy WebUI · 系统使用与运维手册 | 系统使用、治理与 MCP 接入文档 | 无需登录即可查看 | 来源 | docs/SYSTEM_HANDBOOK.md | 更新时间 2026/12/16 21:07:21 | llms.txt | 返回系统概览",
+        "desc": "系统使用、治理与 MCP 接入文档"
+      }
+    },
+    {
+      "id": "state.valid_empty.authenticated.browser.noProjectLucy",
+      "pass": true,
+      "detail": {
+        "body": false,
+        "title": false
+      }
+    },
+    {
+      "id": "state.valid_empty.authenticated.browser.noLoadingFlickerLucy",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "state.valid_empty.authenticated.browser.articleRendered",
+      "pass": true,
+      "detail": {
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "state.valid_empty.authenticated.browser.codeTranslateDefense",
+      "pass": true,
+      "detail": {
+        "codeCount": 135,
+        "untranslated": 0
+      }
+    },
+    {
+      "id": "interaction.E1.header",
+      "pass": true,
+      "detail": {
+        "h1": "星河数据门户 · 系统使用与运维手册",
+        "description": "系统使用、治理与 MCP 接入文档",
+        "navLinkCount": 22,
+        "llmsLink": "/api/help/llms.txt",
+        "primaryButtons": 0,
+        "actionLabels": [
+          "llms.txt",
+          "返回系统概览"
+        ],
+        "articleTitle": "常见问题速查"
+      }
+    },
+    {
+      "id": "interaction.E6.noPrimaryAction",
+      "pass": true,
+      "detail": {
+        "primary": 0,
+        "actions": [
+          "llms.txt",
+          "返回系统概览"
+        ]
+      }
+    },
+    {
+      "id": "interaction.E7.headerEqualsLlms",
+      "pass": true,
+      "detail": {
+        "h1": "星河数据门户 · 系统使用与运维手册",
+        "llms": "# 星河数据门户 · 系统使用与运维手册"
+      }
+    },
+    {
+      "id": "interaction.E4.zeroResultExplained",
+      "pass": true,
+      "detail": {
+        "emptyText": "未找到与「zzzz-no-such-term-0260」相关的手册内容。",
+        "buttons": [
+          "清除搜索"
+        ],
+        "afterClearSearchResults": 0,
+        "afterClearArticleVisible": true
+      }
+    },
+    {
+      "id": "interaction.E4.clearRestoresContent",
+      "pass": true,
+      "detail": {
+        "searchResults": 0,
+        "article": true
+      }
+    },
+    {
+      "id": "interaction.E5.searchSuccessAndNavigate",
+      "pass": true,
+      "detail": {
+        "resultCount": 2,
+        "firstResult": "Q7：一个典型问询具体经过哪些调用？\n快速开始\n…经过哪些调用？ 以“按地区看销售额”为例，先在 demo 中确认所见 superstore_orders 定义。下面参数对应仓库 demo 的 total_sales 与 active_ro",
+        "afterResultUrl": "http://127.0.0.1:55276/help/system-overview?section=mcp-technical-journey",
+        "afterResultArticle": "系统概述与架构拓扑"
+      }
+    },
+    {
+      "id": "interaction.E5.sectionSwitch",
+      "pass": true,
+      "detail": {
+        "link": "快速上手",
+        "url": "http://127.0.0.1:55276/help/quick-start",
+        "articleTitle": "快速上手"
+      }
+    },
+    {
+      "id": "interaction.E3.unknownChapterExplained",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:55276/help/unknown-chapter-req0260",
+        "contentText": "文档内容加载失败：Help page \"unknown-chapter-req0260\" was not found\n\n重试",
+        "buttons": [
+          "重试"
+        ],
+        "sidebarLinks": 22,
+        "returnBySidebar": true,
+        "returnUrl": "http://127.0.0.1:55276/help/faq-quick-reference",
+        "returnArticle": "常见问题速查"
+      }
+    },
+    {
+      "id": "interaction.E3.returnToHomeEntry",
+      "pass": true,
+      "detail": {
+        "returnUrl": "http://127.0.0.1:55276/help/faq-quick-reference",
+        "returnArticle": "常见问题速查",
+        "note": "error panel has only 重试 button; return to home page via persistent sidebar nav"
+      }
+    },
+    {
+      "id": "interaction.E6.anonymousHelpReachable",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:55276/help",
+        "h1": "星河数据门户 · 系统使用与运维手册"
+      }
+    }
+  ],
+  "interactions": {
+    "E1_E7_initial": {
+      "h1": "星河数据门户 · 系统使用与运维手册",
+      "description": "系统使用、治理与 MCP 接入文档",
+      "navLinkCount": 22,
+      "llmsLink": "/api/help/llms.txt",
+      "primaryButtons": 0,
+      "actionLabels": [
+        "llms.txt",
+        "返回系统概览"
+      ],
+      "articleTitle": "常见问题速查"
+    },
+    "E4": {
+      "emptyText": "未找到与「zzzz-no-such-term-0260」相关的手册内容。",
+      "buttons": [
+        "清除搜索"
+      ],
+      "afterClearSearchResults": 0,
+      "afterClearArticleVisible": true
+    },
+    "E5": {
+      "resultCount": 2,
+      "firstResult": "Q7：一个典型问询具体经过哪些调用？\n快速开始\n…经过哪些调用？ 以“按地区看销售额”为例，先在 demo 中确认所见 superstore_orders 定义。下面参数对应仓库 demo 的 total_sales 与 active_ro",
+      "afterResultUrl": "http://127.0.0.1:55276/help/system-overview?section=mcp-technical-journey",
+      "afterResultArticle": "系统概述与架构拓扑"
+    },
+    "sectionSwitch": {
+      "link": "快速上手",
+      "url": "http://127.0.0.1:55276/help/quick-start",
+      "articleTitle": "快速上手"
+    },
+    "E3": {
+      "url": "http://127.0.0.1:55276/help/unknown-chapter-req0260",
+      "contentText": "文档内容加载失败：Help page \"unknown-chapter-req0260\" was not found\n\n重试",
+      "buttons": [
+        "重试"
+      ],
+      "sidebarLinks": 22,
+      "returnBySidebar": true,
+      "returnUrl": "http://127.0.0.1:55276/help/faq-quick-reference",
+      "returnArticle": "常见问题速查"
+    },
+    "anonymous": {
+      "beforeUrl": "http://127.0.0.1:55276/help",
+      "beforeH1": "星河数据门户 · 系统使用与运维手册",
+      "afterChapterClickUrl": "http://127.0.0.1:55276/login",
+      "afterChapterClickH1": null,
+      "chapterClickRedirectedToLogin": true
+    }
+  },
+  "summary": {
+    "passed": 307,
+    "failed": 0,
+    "total": 307
+  }
+}

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Copy, Check, ExternalLink, Sparkles, CheckCircle2, Key, RefreshCw } from "lucide-react";
@@ -19,6 +19,22 @@ import type {
   McpRuntimeStatus
 } from "../../lib/types";
 import { adminAgentsIdentityQueryOptions, projectQueryOptions, sourcesQueryOptions } from "../../lib/displayQueryOptions";
+import { useBranding } from "../../lib/useBranding";
+
+const READINESS_PROTECTED_TERMS = ["MCP Execution", "Policy Runtime", "MCP Endpoint", "Catalog"] as const;
+
+function protectReadinessMessage(message: string): ReactNode {
+  const term = READINESS_PROTECTED_TERMS.find((item) => message.includes(item));
+  if (!term) return message;
+  const index = message.indexOf(term);
+  return (
+    <>
+      {message.slice(0, index)}
+      <span className="notranslate" translate="no">{term}</span>
+      {message.slice(index + term.length)}
+    </>
+  );
+}
 
 export type Step6ConnectAgentProps = {
   connectionId: string;
@@ -123,7 +139,8 @@ export function Step6ConnectAgent({
   // Only consume the backend Advertise URL. Never invent localhost / 127.0.0.1.
   const endpointUrl = endpointInfo?.url ?? "";
   const activeToken = generatedToken?.token || "<YOUR_LUCY_AGENT_TOKEN>";
-  const configs = buildClientConfigs(endpointUrl, activeToken, connectionId);
+  const { data: branding } = useBranding();
+  const configs = buildClientConfigs(endpointUrl, activeToken, connectionId, branding?.brandSlug);
   const currentConfig = configs[activeTab];
   const helloPrompt = buildHelloWorldPrompt(connectionId, defaultTable);
   const endpointFallback = endpointInfo?.status === "fallback";
@@ -203,7 +220,7 @@ export function Step6ConnectAgent({
           ) : (
             <ul className="text-fg-muted mt-1 space-y-0.5 list-disc list-inside" data-testid="setup-readiness-issues">
               {readiness.issues.map((issue) => (
-                <li key={issue.code}>{issue.message}</li>
+                <li key={issue.code}>{protectReadinessMessage(issue.message)}</li>
               ))}
             </ul>
           )}
@@ -407,9 +424,9 @@ export function Step6ConnectAgent({
           <div className="pl-error text-xs" data-testid="setup-mcp-endpoint-diagnostic">
             {(endpointInfo?.diagnostics?.length
               ? endpointInfo.diagnostics.map((d) => d.message)
-              : ["无法加载 Lucy MCP Endpoint，请配置 LUCY_PUBLIC_MCP_URL 后重试。"]
+              : ["无法加载 MCP Endpoint，请配置 LUCY_PUBLIC_MCP_URL 后重试。"]
             ).map((message, i) => (
-              <div key={`${message}-${i}`}>{message}</div>
+              <div key={`${message}-${i}`}>{protectReadinessMessage(message)}</div>
             ))}
           </div>
         ) : null}
@@ -443,7 +460,7 @@ export function Step6ConnectAgent({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-medium text-fg-default">
               <Sparkles className="w-4 h-4 text-primary" />
-              <span>体验您的第一条问答 (Hello World)：</span>
+              <span>体验您的第一条问答 (<span className="notranslate" translate="no">Hello World</span>)：</span>
             </div>
             <button
               type="button"

@@ -6,6 +6,7 @@ import {
   type AuthoringHowToKind
 } from "../../lib/authoringHowTo";
 import { CLIPBOARD_COPY_FAILED_MESSAGE, copyTextToClipboard } from "../../lib/clipboard";
+import { useBranding } from "../../lib/useBranding";
 
 export type AuthoringHowToProps = {
   kind: AuthoringHowToKind;
@@ -16,6 +17,8 @@ export function AuthoringHowTo({ kind, autoOpen = false }: AuthoringHowToProps) 
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const autoOpened = useRef(false);
   const [copied, setCopied] = useState(false);
+  const { data: branding } = useBranding();
+  const productName = branding?.productName?.trim() || "Lucy";
 
   useEffect(() => {
     if (!autoOpen || autoOpened.current) return;
@@ -24,7 +27,7 @@ export function AuthoringHowTo({ kind, autoOpen = false }: AuthoringHowToProps) 
   }, [autoOpen]);
 
   async function copyNotes() {
-    const result = await copyTextToClipboard(authoringHowToNotes(kind));
+    const result = await copyTextToClipboard(authoringHowToNotes(kind, productName));
     if (!result.ok) {
       toast.error(CLIPBOARD_COPY_FAILED_MESSAGE);
       return;
@@ -76,7 +79,7 @@ export function AuthoringHowTo({ kind, autoOpen = false }: AuthoringHowToProps) 
           <button
             type="button"
             className="pl-btn pl-btn--ghost text-xs"
-            onClick={() => downloadAuthoringHowTo(kind)}
+            onClick={() => downloadAuthoringHowTo(kind, productName)}
             data-testid={`${testId}-download`}
           >
             下载编写说明

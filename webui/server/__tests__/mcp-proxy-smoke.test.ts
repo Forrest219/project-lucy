@@ -2039,7 +2039,7 @@ describe("MCP proxy smoke", () => {
       const initBody = await initRes.json() as { result: { serverInfo: { version: string }; instructions: string } };
       expect(initBody.result.serverInfo.version).toBe("local-fallback");
       // protocol_fallback：上游不可用时走基础指引，不拼动态 Visible Scope（见 decideInstructions）。
-      expect(initBody.result.instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(initBody.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
       expect(initBody.result.instructions).not.toContain("## Visible Scope");
 
       const listRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {

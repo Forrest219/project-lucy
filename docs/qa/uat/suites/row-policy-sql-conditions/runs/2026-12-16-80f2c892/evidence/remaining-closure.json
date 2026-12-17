@@ -1,0 +1,191 @@
+{
+  "startedAt": "2026-12-16T13:35:10.277Z",
+  "cases": {
+    "SQL-01": {
+      "single": {
+        "status": 200,
+        "dataOk": true,
+        "arms": null,
+        "reason": null
+      },
+      "quoted": {
+        "status": 200,
+        "dataOk": true,
+        "arms": null,
+        "reason": null
+      },
+      "paren": {
+        "status": 200,
+        "dataOk": true,
+        "arms": null,
+        "reason": null
+      },
+      "mixed": {
+        "status": 200,
+        "dataOk": true,
+        "arms": null,
+        "reason": null
+      },
+      "negative": {
+        "status": 200,
+        "dataOk": true,
+        "arms": null,
+        "reason": null
+      },
+      "qualified": {
+        "status": 200,
+        "dataOk": true,
+        "arms": null,
+        "reason": null
+      },
+      "decimal": {
+        "status": 200,
+        "dataOk": true,
+        "reason": null
+      }
+    },
+    "SQL-02": {
+      "emptyGroup": {
+        "status": 200,
+        "dataOk": false,
+        "reason": "row_policy_sql_syntax_error",
+        "leaked": false
+      },
+      "crossSource": {
+        "status": 200,
+        "dataOk": false,
+        "reason": "row_policy_field_unresolved",
+        "leaked": false
+      },
+      "measure": {
+        "status": 200,
+        "dataOk": false,
+        "reason": "row_policy_field_unresolved",
+        "leaked": false
+      },
+      "typeMismatch": {
+        "status": 200,
+        "dataOk": true,
+        "reason": null,
+        "leaked": true
+      },
+      "unsupportedEngine": {
+        "status": 200,
+        "dataOk": false,
+        "reason": "row_policy_field_unresolved",
+        "leaked": false
+      },
+      "unauthWrite": {
+        "status": 401,
+        "code": "AUTH_REQUIRED",
+        "versionUnchanged": true
+      }
+    },
+    "SQL-06": {
+      "detailOk": false,
+      "ids": [],
+      "count": 0,
+      "ms": 28,
+      "reason": "tool_is_error"
+    },
+    "SQL-07": {
+      "freezeOk": false,
+      "ids": [],
+      "count": 0,
+      "ms": 19,
+      "reason": "tool_is_error"
+    },
+    "SQL-09": {
+      "copyDraft": 400,
+      "copyCommit": null,
+      "copyCode": "INVALID_ROLE",
+      "sourceVersion": 2,
+      "sourceArms": 2,
+      "copyVersion": null,
+      "copyArms": 0
+    },
+    "SQL-12": {
+      "hiveLimits": {
+        "bytes8192": {
+          "bytes": 8192,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 16
+        },
+        "bytes8193": {
+          "bytes": 8193,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 2
+        },
+        "values512": {
+          "bytes": 4664,
+          "status": 200,
+          "dataOk": true,
+          "reason": null,
+          "ms": 15
+        },
+        "values513": {
+          "bytes": 4647,
+          "status": 200,
+          "dataOk": false,
+          "reason": "row_policy_limit_exceeded",
+          "ms": 3
+        }
+      },
+      "execSave": {
+        "draft": 200,
+        "commit": 200,
+        "code": null,
+        "replayed": null
+      },
+      "exampleStill": null
+    },
+    "SQL-16": {
+      "boundTruth": {
+        "code001": "1",
+        "quote": "1",
+        "lead": "1",
+        "trail": "1",
+        "empty": "1",
+        "nullLabel": "1",
+        "dec": "3",
+        "neg": "1",
+        "caseCode": "2"
+      }
+    },
+    "SQL-17": {
+      "v2Count": 12,
+      "blockingCount": 7,
+      "convertibleCount": 5,
+      "enterStatus": 409,
+      "enterCode": "downgrade_blocked_non_convertible_v2"
+    },
+    "SQL-18": {
+      "first": 200,
+      "replay": 409,
+      "replayed": null,
+      "mismatch": 409,
+      "mismatchCode": "ROW_POLICY_PREVIEW_REQUIRED",
+      "checkpoint": 200,
+      "preview": 200,
+      "frozenWrite": 409,
+      "frozenCode": "recovery_cutover_write_frozen",
+      "cutover": 200,
+      "cutoverOk": true
+    }
+  },
+  "day0": {
+    "enabledStatus": 405,
+    "enabledHasFact": false,
+    "health": "ok"
+  },
+  "restore": {
+    "ok": false,
+    "count": null,
+    "ms": 17
+  },
+  "finishedAt": "2026-12-16T13:35:12.258Z"
+}

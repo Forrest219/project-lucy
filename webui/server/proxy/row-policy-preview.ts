@@ -383,6 +383,7 @@ export interface CompiledRole {
 export interface RowPolicyImpact {
   tables: RowPolicyConfirmationTable[];
   agentIds: string[];
+  dependencies?: unknown;
 }
 
 type SelectorLike = {
@@ -626,7 +627,58 @@ export async function computeCompleteImpact(
 
   return {
     tables: normalizedTables,
-    agentIds: normalizeAffectedAgentIds(agentIds)
+    agentIds: normalizeAffectedAgentIds(agentIds),
+    dependencies: collectImpactDependencies(after, normalizedTables, agentIds, grantingRoleIds)
+  };
+}
+
+function selectorTouchesAffected(
+  selector: SelectorLike,
+  affected: Set<string>
+): boolean {
+  const connectionId = typeof selector.connection === "string" ? selector.connection : "";
+  const schema = typeof selector.schema === "string" ? selector.schema : "";
+  const names = Array.isArray(selector.names) ? selector.names : [];
+  return names.some((name) => affected.has(capabilityIdentityKey(connectionId, schema, String(name))));
+}
+
+function collectImpactDependencies(
+  config: AccessConfig,
+  tables: RowPolicyConfirmationTable[],
+  agentIds: string[],
+  grantingRoleIds: Set<string>
+): unknown {
+  const affected = new Set(
+    tables.map((table) => capabilityIdentityKey(table.connectionId, table.schema, table.sourceName))
+  );
+  const templates = (config as AccessConfig & { row_policy_templates?: Record<string, unknown> }).row_policy_templates ?? {};
+  const templateNames = new Set<string>();
+  const roles = [...grantingRoleIds].sort().map((roleId) => {
+    const role = config.roles?.[roleId] as { allow?: { tableSelectors?: Array<SelectorLike & { row_access?: unknown; row_policy?: { template?: unknown } }> } } | undefined;
+    const selectors = (role?.allow?.tableSelectors ?? [])
+      .filter((selector) => selectorTouchesAffected(selector, affected))
+      .map((selector) => {
+        if (typeof selector.row_policy?.template === "string" && selector.row_policy.template.trim()) {
+          templateNames.add(selector.row_policy.template.trim());
+        }
+        return {
+          connection: selector.connection ?? null,
+          schema: selector.schema ?? null,
+          names: selector.names ?? [],
+          row_access: selector.row_access ?? null,
+          row_policy: selector.row_policy ?? null
+        };
+      });
+    return { id: roleId, selectors };
+  });
+  const agents = [...agentIds].sort().map((id) => {
+    const user = (config.users ?? []).find((item) => item?.id === id) as { constraints?: unknown } | undefined;
+    return { id, constraints: user?.constraints ?? null };
+  });
+  return {
+    agents,
+    roles,
+    templates: [...templateNames].sort().map((name) => ({ name, body: templates[name] ?? null }))
   };
 }
 
@@ -2368,6 +2420,19 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
     };
   }
 
+  if (session.candidateDigest !== parsed.candidateDigest) {
+    return {
+      ok: false,
+      reason: "candidate_mismatch",
+      message: describeRowPolicyPreviewRejection("candidate_mismatch"),
+      detail: {
+        expectedCandidateDigest: parsed.candidateDigest,
+        actualCandidateDigest: session.candidateDigest
+      },
+      session
+    };
+  }
+
   if (session.impactDigest !== parsed.impactDigest) {
     return {
       ok: false,
@@ -2380,19 +2445,6 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
         actualAffectedTables: session.impact.tables,
         expectedAffectedAgentIds: parsed.affectedAgentIds,
         actualAffectedAgentIds: session.impact.agentIds
-      },
-      session
-    };
-  }
-
-  if (session.candidateDigest !== parsed.candidateDigest) {
-    return {
-      ok: false,
-      reason: "candidate_mismatch",
-      message: describeRowPolicyPreviewRejection("candidate_mismatch"),
-      detail: {
-        expectedCandidateDigest: parsed.candidateDigest,
-        actualCandidateDigest: session.candidateDigest
       },
       session
     };

@@ -131,6 +131,41 @@ describe("REQ-0171 T01B — serializeDraft 内联谓词去重", () => {
     const templateOnlySelector = namesSelector(serializeDraft(makeDraft(templateOnly)), 0);
     expect(templateOnlySelector.row_policy).toEqual({ template: "region_lock" });
   });
+
+  it("REQ-0273：SQL 条件与 v2 分组原样进入保存载荷，不丢成无策略 scoped", () => {
+    const sqlSelector = namesSelector(serializeDraft(makeDraft([{
+      connection: "demo-mysql",
+      schema: "dataforai",
+      name: "uat_rp_sql_fact",
+      rowPolicyTemplate: "uat_rp_sql_cn",
+      sqlCondition: "channel_name NOT IN ('GDT', 'OCEAN') OR account_id = 'xxxxx'",
+    }])), 0);
+    expect(sqlSelector.row_access).toBe("scoped");
+    expect(sqlSelector.row_policy).toEqual({
+      template: "uat_rp_sql_cn",
+      sql_condition: "channel_name NOT IN ('GDT', 'OCEAN') OR account_id = 'xxxxx'",
+    });
+
+    const v2Selector = namesSelector(serializeDraft(makeDraft([{
+      connection: "demo-mysql",
+      schema: "dataforai",
+      name: "uat_rp_sql_fact",
+      rowPolicyV2: {
+        version: 2,
+        any_of: [
+          { all_of: [{ field: "channel_name", op: "not_in", values: ["GDT", "OCEAN"] }] },
+          { all_of: [{ field: "account_id", op: "eq", value: "xxxxx" }] },
+        ],
+      },
+    }])), 0);
+    expect(v2Selector.row_policy).toEqual({
+      version: 2,
+      any_of: [
+        { all_of: [{ field: "channel_name", op: "not_in", values: ["GDT", "OCEAN"] }] },
+        { all_of: [{ field: "account_id", op: "eq", value: "xxxxx" }] },
+      ],
+    });
+  });
 });
 
 describe("REQ-0172 SC-01 — serializeDraft 回显往返与兜底校验", () => {

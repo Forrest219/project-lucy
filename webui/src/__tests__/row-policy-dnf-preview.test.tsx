@@ -36,6 +36,8 @@ describe("RowPolicyDnfPreview — the DNF shape", () => {
       />
     );
 
+    expect(screen.getByTestId("row-policy-dnf-channel-exception")).toHaveTextContent("新渠道默认可见");
+    expect(screen.getByTestId("row-policy-dnf-channel-exception")).toHaveTextContent("未知渠道");
     expect(screen.getByTestId("row-policy-dnf-union-arm-0")).toHaveTextContent("region 等于 East");
     expect(screen.getByTestId("row-policy-dnf-union-arm-1")).toHaveTextContent("region 等于 West");
     // The union is NOT flattened into a single AND condition.
