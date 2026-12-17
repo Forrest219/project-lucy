@@ -85,6 +85,12 @@ export async function trimDiscoveryPayload(options: {
    * multi-carrier projection even when `fullInventory` is true.
    */
   rowPolicyScopedReadSource?: boolean;
+  /**
+   * REQ-0282 §3.2.3 — pin the same-generation field-exposure snapshot the
+   * request already authorized against; the downlink projection must not
+   * re-read a newer generation.
+   */
+  snapshot?: ActivatedSnapshot;
 }): Promise<
   | { ok: true; payload: unknown; exposureDigest: string | null }
   | {
@@ -95,7 +101,7 @@ export async function trimDiscoveryPayload(options: {
     }
 > {
   const engine = await resolveDialectEngine(options.connectionId, options.engine);
-  const snapshot = await loadServingGeneration();
+  const snapshot = options.snapshot ?? await loadServingGeneration();
   const connectionId = options.connectionId?.trim() ?? "";
   const schema = options.schema?.trim() ?? "";
   const sourceName = options.sourceName?.trim() ?? "";

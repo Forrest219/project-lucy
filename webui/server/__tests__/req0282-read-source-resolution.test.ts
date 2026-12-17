@@ -1,0 +1,417 @@
+/**
+ * REQ-0282 — `lucy_read_source` authorized physical-name alias resolution.
+ *
+ * SC-01 coherent bundle + partial-read fail-closed + concurrent publish fence;
+ * SC-02 name forms (`conn.source`, SQL Server 3-part, brackets); SC-03
+ * `nameKind` escape and combination collisions; SC-04 invisible candidates and
+ * snapshot unavailability; SC-05 argument validation + whitelist execution
+ * arguments + redacted public failures.
+ */
+import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Identity } from "../proxy/identity.js";
+import type { AclDecision, RoleResolutionResult } from "../proxy/acl.js";
+import {
+  acquireCoherentReadSourceBundle,
+  renderReadSourceFailure,
+  readSourceBundleTestHooks,
+  resolveReadSourceRequest,
+  validateAndNormalizeReadSourceInput,
+  type ResolveReadSourceDeps
+} from "../proxy/read-source-resolution.js";
+import { collectReadSourceCandidates } from "../proxy/source-ambiguity.js";
+import { buildCatalogFactIndex } from "../proxy/source-ambiguity.js";
+import type { AmbiguityCatalog } from "../proxy/query-guardrails.js";
+
+const IDENTITY = { userId: "u-0282" } as Identity;
+const TEMP_ROOTS: string[] = [];
+
+afterEach(async () => {
+  readSourceBundleTestHooks.afterRead = undefined;
+  readSourceBundleTestHooks.beforeFenceRecheck = undefined;
+  while (TEMP_ROOTS.length > 0) {
+    await rm(TEMP_ROOTS.pop()!, { recursive: true, force: true });
+  }
+});
+
+async function fixture(options: {
+  manifests?: Record<string, string>;
+  overlays?: Record<string, string>;
+  ktx?: string;
+} = {}): Promise<{ projectRoot: string; semanticLayerDir: string }> {
+  const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-req0282-"));
+  TEMP_ROOTS.push(projectRoot);
+  const semanticLayerDir = path.join(projectRoot, "semantic-layer");
+  const manifests = options.manifests ?? {
+    "conn-a/_schema/ads.yaml": `
+tables:
+  daily:
+    table: ads.daily_tbl
+    columns:
+      - name: region
+  daily_mirror:
+    table: ads.daily_tbl
+    columns:
+      - name: region
+  orders:
+    table: ads.orders
+    columns:
+      - name: order_id
+`
+  };
+  for (const [relative, text] of Object.entries(manifests)) {
+    const absolute = path.join(semanticLayerDir, relative);
+    await mkdir(path.dirname(absolute), { recursive: true });
+    await writeFile(absolute, text, "utf8");
+  }
+  for (const [relative, text] of Object.entries(options.overlays ?? {})) {
+    const absolute = path.join(semanticLayerDir, relative);
+    await mkdir(path.dirname(absolute), { recursive: true });
+    await writeFile(absolute, text, "utf8");
+  }
+  await writeFile(
+    path.join(projectRoot, "ktx.yaml"),
+    options.ktx ?? `connections:\n  conn-a:\n    query_guard:\n      mode: require\n      required_filter_columns:\n        - dt\n`,
+    "utf8"
+  );
+  return { projectRoot, semanticLayerDir };
+}
+
+function permissionsOk(sources: Array<{ connectionId: string; schema: string; sourceName: string; table: string }>): RoleResolutionResult {
+  return {
+    ok: true,
+    permissions: {
+      roleIds: ["r1"],
+      tools: ["lucy_read_source"],
+      tables: sources.map((source) => source.table),
+      connections: [...new Set(sources.map((source) => source.connectionId))],
+      sources,
+      capabilities: sources.map((source) => ({
+        tool: "lucy_read_source",
+        ...source,
+        physicalTable: source.table,
+        rowGrant: { kind: "all" as const }
+      })),
+      metaTools: [],
+      opsTools: [],
+      opsGrants: [],
+      capabilityDigest: "cap",
+      sourceMapVersion: "v1",
+      snapshotHash: "snap",
+      rolesJson: {},
+      resolvedJson: {},
+      legacyAllow: false
+    },
+    diagnostic: {
+      declaredRoleIds: ["r1"],
+      steps: [],
+      contentRoot: "test",
+      contentRootSource: "test",
+      sourceMapVersion: "v1"
+    }
+  };
+}
+
+function resolverDeps(
+  root: { projectRoot: string; semanticLayerDir: string },
+  overrides: Partial<ResolveReadSourceDeps> = {}
+): ResolveReadSourceDeps {
+  const allow: AclDecision = { allowed: true };
+  return {
+    identity: IDENTITY,
+    rawArgs: { connectionId: "conn-a", sourceName: "ads.daily_tbl" },
+    projectRoot: root.projectRoot,
+    semanticLayerDir: root.semanticLayerDir,
+    loadPermissions: async () => permissionsOk([
+      { connectionId: "conn-a", schema: "ads", sourceName: "daily", table: "ads.daily_tbl" },
+      { connectionId: "conn-a", schema: "ads", sourceName: "daily_mirror", table: "ads.daily_tbl" }
+    ]),
+    authorizeCandidate: async () => allow,
+    ...overrides
+  };
+}
+
+describe("REQ-0282 SC-05 argument validation", () => {
+  it("rejects blanks, nulls, non-strings, conflicting aliases and bad nameKind", () => {
+    const cases: Array<[unknown, string]> = [
+      [{ sourceName: "daily" }, "invalid_arguments:lucy_read_source:connection_required"],
+      [{ connectionId: "conn-a" }, "invalid_arguments:lucy_read_source:source_required"],
+      [{ connectionId: 7, sourceName: "daily" }, "invalid_arguments:lucy_read_source:invalid_argument_type"],
+      [{ connectionId: "conn-a", sourceName: "   " }, "invalid_arguments:lucy_read_source:invalid_argument_type"],
+      [{ connectionId: "conn-a", source_name: null, sourceName: "daily" }, "invalid_arguments:lucy_read_source:invalid_argument_type"],
+      [
+        { connectionId: "conn-a", connection_id: "conn-b", sourceName: "daily" },
+        "invalid_arguments:lucy_read_source:conflicting_connection_aliases"
+      ],
+      [
+        { connectionId: "conn-a", sourceName: "daily", table: "ads.other" },
+        "invalid_arguments:lucy_read_source:conflicting_source_aliases"
+      ],
+      [
+        { connectionId: "conn-a", sourceName: "daily", nameKind: "physical" },
+        "invalid_arguments:lucy_read_source:invalid_name_kind"
+      ]
+    ];
+    for (const [args, reason] of cases) {
+      const validation = validateAndNormalizeReadSourceInput(args);
+      expect(validation.ok).toBe(false);
+      if (!validation.ok) expect(validation.reason).toBe(reason);
+    }
+  });
+
+  it("accepts equivalent alias keys and normalizes nameKind", () => {
+    const validation = validateAndNormalizeReadSourceInput({
+      connection_id: " Conn-A ",
+      table: "ads.daily_tbl",
+      schema: " Ads ",
+      nameKind: "table"
+    });
+    expect(validation.ok).toBe(true);
+    if (!validation.ok) return;
+    expect(validation.input).toMatchObject({
+      connectionId: "Conn-A",
+      sourceName: "ads.daily_tbl",
+      schema: "Ads",
+      nameKind: "table"
+    });
+  });
+});
+
+describe("REQ-0282 SC-01 coherent same-generation bundle", () => {
+  it("derives all five components from one in-memory batch", async () => {
+    const root = await fixture();
+    const outcome = await acquireCoherentReadSourceBundle({ ...root, connectionId: "conn-a" });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.bundle.sourceMap.forward.size).toBe(3);
+    expect(outcome.bundle.sourceMap.compileError).toBeUndefined();
+    expect([...outcome.bundle.catalogIndex.publishedBySourceName.keys()]).toEqual(
+      expect.arrayContaining(["conn-a\0daily", "conn-a\0orders"])
+    );
+    expect(outcome.bundle.semanticYamlSnapshot.size).toBe(3);
+    expect(outcome.bundle.queryGuardSnapshot).toMatchObject({ mode: "require" });
+    expect(outcome.bundle.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("fails closed on a single unreadable manifest (no silent skip)", async () => {
+    const root = await fixture();
+    const outcome = await acquireCoherentReadSourceBundle({
+      ...root,
+      connectionId: "conn-a",
+      readFileImpl: (async (file: Parameters<typeof readFile>[0]) => {
+        if (String(file).endsWith("ads.yaml")) throw Object.assign(new Error("EACCES"), { code: "EACCES" });
+        return readFile(file);
+      }) as typeof readFile
+    });
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.reason).toBe("catalog_partial_load_error:conn-a/_schema/ads.yaml");
+  });
+
+  it("fails closed when one sourceName is declared in two schemas", async () => {
+    const root = await fixture({
+      manifests: {
+        "conn-a/_schema/ads.yaml": "tables:\n  daily:\n    table: ads.daily_tbl\n    columns:\n      - name: region\n",
+        "conn-a/_schema/ops.yaml": "tables:\n  daily:\n    table: ops.daily_tbl\n    columns:\n      - name: region\n"
+      }
+    });
+    const outcome = await acquireCoherentReadSourceBundle({ ...root, connectionId: "conn-a" });
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.reason).toContain("duplicate_source_name:conn-a:daily");
+  });
+
+  it("fails closed when a publish lands inside the read window", async () => {
+    const root = await fixture();
+    let publishCount = 0;
+    readSourceBundleTestHooks.afterRead = async () => {
+      publishCount += 1;
+      await writeFile(
+        path.join(root.semanticLayerDir, `conn-a/_schema/late_${publishCount}.yaml`),
+        `tables:\n  late_${publishCount}:\n    table: ads.late_${publishCount}\n    columns:\n      - name: id\n`,
+        "utf8"
+      );
+    };
+    const outcome = await acquireCoherentReadSourceBundle({ ...root, connectionId: "conn-a" });
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.reason).toBe("bundle_build_fence_mismatch");
+  });
+
+  it("fails closed on an invalid ktx.yaml queryGuard", async () => {
+    const root = await fixture({
+      ktx: "connections:\n  conn-a:\n    query_guard:\n      mode: bogus\n"
+    });
+    const outcome = await acquireCoherentReadSourceBundle({ ...root, connectionId: "conn-a" });
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) expect(outcome.reason).toBe("catalog_partial_read_error:ktx.yaml#query_guard".replace("read", "load"));
+  });
+});
+
+describe("REQ-0282 SC-02/SC-03 nameKind-constrained candidates", () => {
+  const catalog: AmbiguityCatalog = {
+    sources: [
+      { connectionId: "conn-a", schema: "ads", sourceName: "daily", physicalTable: "ads.daily_tbl", columns: [{ name: "region" }], measures: [] },
+      { connectionId: "conn-a", schema: "ads", sourceName: "daily_mirror", physicalTable: "ads.daily_tbl", columns: [{ name: "region" }], measures: [] },
+      { connectionId: "conn-b", schema: "ads", sourceName: "daily", physicalTable: "ads.daily_tbl", columns: [{ name: "region" }], measures: [] },
+      { connectionId: "erp", schema: "dbo", sourceName: "orders", physicalTable: "erp_db.dbo.orders", columns: [{ name: "id" }], measures: [] },
+      { connectionId: "conn-a", schema: "ads", sourceName: "c.x", physicalTable: "ads.cx", columns: [{ name: "id" }], measures: [] }
+    ],
+    aliases: [
+      { physicalTable: "ads.daily_tbl", sourceName: "daily", connectionId: "conn-a", schema: "ads" },
+      { physicalTable: "ads.daily_tbl", sourceName: "daily_mirror", connectionId: "conn-a", schema: "ads" },
+      { physicalTable: "ads.daily_tbl", sourceName: "daily", connectionId: "conn-b", schema: "ads" },
+      { physicalTable: "erp_db.dbo.orders", sourceName: "orders", connectionId: "erp", schema: "dbo" },
+      { physicalTable: "c.x", sourceName: "x", connectionId: "c", schema: "ads" },
+      { physicalTable: "c.x", sourceName: "c.x", connectionId: "c", schema: "ads" }
+    ],
+    aggregatedMeasures: []
+  };
+  const index = buildCatalogFactIndex(catalog);
+
+  it("nameKind=source matches only the exact semantic name", () => {
+    const candidates = collectReadSourceCandidates({
+      connectionId: "conn-a",
+      requested: "daily",
+      nameKind: "source",
+      index
+    });
+    expect(candidates.map((candidate) => candidate.sourceName)).toEqual(["daily"]);
+  });
+
+  it("nameKind=table matches only the physical table within the connection", () => {
+    const candidates = collectReadSourceCandidates({
+      connectionId: "conn-a",
+      requested: "ads.daily_tbl",
+      nameKind: "table",
+      index
+    });
+    expect(candidates.map((candidate) => candidate.sourceName).sort()).toEqual(["daily", "daily_mirror"]);
+  });
+
+  it("default resolution covers categories 1/2/3 and strict schema binding", () => {
+    const dotted = collectReadSourceCandidates({
+      connectionId: "conn-a",
+      requested: "conn-a.daily",
+      nameKind: undefined,
+      index
+    });
+    expect(dotted.map((candidate) => candidate.sourceName)).toEqual(["daily"]);
+
+    const schemaMiss = collectReadSourceCandidates({
+      connectionId: "conn-a",
+      schema: "ops",
+      requested: "daily",
+      nameKind: undefined,
+      index
+    });
+    expect(schemaMiss).toEqual([]);
+  });
+
+  it("resolves SQL Server three-part names and keeps brackets unmatched", () => {
+    const threePart = collectReadSourceCandidates({
+      connectionId: "erp",
+      requested: "erp_db.dbo.orders",
+      nameKind: undefined,
+      index
+    });
+    expect(threePart.map((candidate) => candidate.sourceName)).toEqual(["orders"]);
+
+    const bracketed = collectReadSourceCandidates({
+      connectionId: "erp",
+      requested: "[erp_db].[dbo].[orders]",
+      nameKind: undefined,
+      index
+    });
+    expect(bracketed).toEqual([]);
+  });
+});
+
+describe("REQ-0282 SC-03/SC-04 decision + escape", () => {
+  it("returns ambiguous_source with a 100% unique nameKind=source escape per target", async () => {
+    const root = await fixture();
+    const resolution = await resolveReadSourceRequest(resolverDeps(root));
+    expect(resolution.status).toBe("ambiguous_source");
+    if (resolution.status !== "ambiguous_source") return;
+    expect(resolution.hints).toHaveLength(2);
+
+    for (const hint of resolution.hints) {
+      const unique = await resolveReadSourceRequest(resolverDeps(root, {
+        rawArgs: hint,
+        loadPermissions: async () => permissionsOk([
+          { connectionId: "conn-a", schema: "ads", sourceName: "daily", table: "ads.daily_tbl" },
+          { connectionId: "conn-a", schema: "ads", sourceName: "daily_mirror", table: "ads.daily_tbl" }
+        ])
+      }));
+      expect(unique.status).toBe("resolved");
+      if (unique.status === "resolved") expect(unique.target.execArgs.sourceName).toBe(hint.sourceName);
+    }
+  });
+
+  it("drops hidden candidates instead of triggering ambiguity", async () => {
+    const root = await fixture();
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      authorizeCandidate: async (_identity, _tool, args) => {
+        const record = args as { sourceName?: string };
+        return record.sourceName === "daily" ? { allowed: true } : { allowed: false, reason: "table_forbidden:ads.daily_tbl" };
+      }
+    }));
+    expect(resolution.status).toBe("resolved");
+    if (resolution.status === "resolved") expect(resolution.target.execArgs.sourceName).toBe("daily");
+  });
+
+  it("returns the indistinguishable not-found when every candidate is denied", async () => {
+    const root = await fixture();
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      authorizeCandidate: async () => ({ allowed: false, reason: "table_forbidden:ads.daily_tbl" })
+    }));
+    expect(resolution.status).toBe("source_not_found");
+    const failure = renderReadSourceFailure(resolution);
+    expect(failure.reason).toBe("source_not_found");
+    expect(failure.repair).not.toContain("daily");
+    expect(failure.repair).not.toContain("conn-a");
+  });
+
+  it("fails closed when the permission snapshot is unavailable", async () => {
+    const root = await fixture();
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      loadPermissions: async () => ({ ok: false, reason: "agent_unresolved", diagnostic: {
+        declaredRoleIds: [], steps: [], contentRoot: "test", contentRootSource: "test", sourceMapVersion: "v1"
+      } })
+    }));
+    expect(resolution.status).toBe("authorization_snapshot_unavailable");
+    expect(renderReadSourceFailure(resolution).reason).toBe("authorization_snapshot_unavailable");
+  });
+
+  it("redacts internal catalog reasons from the public failure", () => {
+    const failure = renderReadSourceFailure({
+      status: "bundle_unavailable",
+      reason: "duplicate_source_name:conn-a:daily"
+    });
+    expect(failure.reason).toBe("semantic_catalog_unavailable");
+    expect(failure.repair).not.toContain("conn-a");
+    expect(failure.repair).not.toContain("daily");
+  });
+});
+
+describe("REQ-0282 SC-05 whitelist execution arguments", () => {
+  it("always builds { connectionId, sourceName, schema? } with no alias keys", async () => {
+    const root = await fixture();
+    const resolution = await resolveReadSourceRequest(resolverDeps(root, {
+      rawArgs: {
+        connectionId: "conn-a",
+        sourceName: "daily",
+        source_name: "daily",
+        schema: "ads",
+        nameKind: "source",
+        table: "daily"
+      }
+    }));
+    expect(resolution.status).toBe("resolved");
+    if (resolution.status !== "resolved") return;
+    expect(resolution.target.execArgs).toEqual({
+      connectionId: "conn-a",
+      sourceName: "daily",
+      schema: "ads"
+    });
+  });
+});
