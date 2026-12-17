@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.1（定稿补丁）** |
 | 日期 / 功能编号 | 2026-12-12／**REQ-0235**（P1 事故修复；不入既有核心分母；目标列车 **v0.42.0**） |
-| 状态 | S4.1｜已获委托人批准并合入 `lucy-v0.42` 待 Docker／现网测试收口（与 Spec v1.2 同步） |
+| 状态 | S5｜scoped：D1/D2 功能合同已收口（2026-12-17；测试台 PASS WITH FINDINGS；SC-05 现网复核 NOT RUN 未豁免；原 D1/D2/D4 冻结维持；≠ 可上线；≠ 发布取证；与 Spec v1.2 同步） |
 | 授权边界 | 2026-12-12 委托人已批准合入 `lucy-v0.42` 尽快测试 |
 | 验收 | Spec `SC-01`–`SC-05` |
 | 关联 | [Spec](../specs/lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) · [需求正文](../backlog/entries/REQ-0235-semantic-generation-observability-fix.md) · 坚果云取证报告（`20-现场故障与取证/20261209-本地MCP执行层field_exposure多轮复现/20261209-现场取证-现网执行层reload与serving世代失配.md`） · [REQ-0225](../backlog/entries/REQ-0225-publish-authority-observability-and-recovery.md) |
@@ -65,3 +65,7 @@ SC-01–SC-05 全部通过；定向 vitest 全绿；`lint:spec-docs` 无新增�
 ## 浏览器验证
 
 不适用：本条无用户可见 WebUI 表面变更；修正均为运行时内部判定与机器码细分。
+
+## S5 收口留痕（2026-12-17）
+
+前期开工前置 #3（套件建立与 INDEX 登记）已由 [UAT-SUITE-REQ0235-OPS-EVIDENCE-DETAIL-OBSERVABILITY](../qa/uat/suites/req0235-ops-evidence-detail-observability/suite.md) 补齐；Task 1／2 的 Docker lean 复验与 [2026-12-17-req0235-docker 跑次](../qa/uat/suites/req0235-ops-evidence-detail-observability/runs/2026-12-17-req0235-docker/report.md) 完成，判定 **PASS WITH FINDINGS**，按 scoped 路径将 REQ-0235 推进为 S5（仅 D1/D2 功能合同，不含 SC-05 现网复核；原 D1/D2/D4 冻结维持）。Finding 与未验证范围见 [S5 收口记录](../reviews/2026-12-17-req0235-s5-closure-record.md)。

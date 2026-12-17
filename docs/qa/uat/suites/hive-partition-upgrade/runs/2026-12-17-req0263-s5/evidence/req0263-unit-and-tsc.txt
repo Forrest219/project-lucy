@@ -1,0 +1,5 @@
+REQ-0263 schema-prefixed unit suite — 2026-12-17
+Command: npx vitest run server/proxy/schema-prefixed-field-reference.test.ts
+Result: Test Files 1 passed (1) | Tests 6 passed (6) | exit 0
+
+TypeScript: npx tsc --noEmit --incremental false -p tsconfig.json -> exit 0

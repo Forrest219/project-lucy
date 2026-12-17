@@ -1,0 +1,332 @@
+{
+  "capturedAt": "2026-12-17T04:15:13.511Z",
+  "gitSha": "ccf00a41dd546c5c371142d085714f3e5e2b12f4",
+  "gitDirty": false,
+  "entrypoint": "pure MCP http://127.0.0.1:57990/mcp",
+  "fixtureTier": "lean",
+  "SC01": {
+    "shortName": {
+      "isError": false,
+      "headers": [
+        "order_id",
+        "region"
+      ],
+      "rows": [
+        [
+          "D-10001",
+          "Northeast"
+        ],
+        [
+          "D-10002",
+          "Northeast"
+        ],
+        [
+          "D-10003",
+          "Southwest"
+        ]
+      ],
+      "totalRows": 3,
+      "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, superstore_orders.region AS region, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.row_id <= 3 GROUP BY superstore_orders.row_id, superstore_orders.order_id, superstore_orders.region ORDER BY row_id LIMIT 3"
+    },
+    "schemaPrefixed": {
+      "isError": false,
+      "headers": [
+        "order_id",
+        "region"
+      ],
+      "rows": [
+        [
+          "D-10001",
+          "Northeast"
+        ],
+        [
+          "D-10002",
+          "Northeast"
+        ],
+        [
+          "D-10003",
+          "Southwest"
+        ]
+      ],
+      "totalRows": 3,
+      "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, superstore_orders.region AS region, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.row_id <= 3 GROUP BY superstore_orders.row_id, superstore_orders.order_id, superstore_orders.region ORDER BY row_id LIMIT 3"
+    },
+    "rowsIdentical": true,
+    "sqlIdentical": true
+  },
+  "SC02": {
+    "mismatch": {
+      "httpStatus": 200,
+      "isError": true,
+      "reason": "invalid_arguments",
+      "detailReason": null,
+      "text": "请按 lucy_query 的参数合同补充 measures 或明细字段。 明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_a4327620-d85d-431a-bd8e-6c91f4b1ae44）"
+    },
+    "mixedPartialInvalid": {
+      "httpStatus": 200,
+      "isError": true,
+      "reason": "invalid_arguments",
+      "detailReason": null,
+      "text": "请按 lucy_query 的参数合同补充 measures 或明细字段。 明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_61f614a7-0c04-4ef0-892f-3673030f1d2f）"
+    },
+    "fourPartCatalogPrefix": {
+      "httpStatus": 200,
+      "isError": true,
+      "reason": "invalid_arguments",
+      "detailReason": null,
+      "text": "请按 lucy_query 的参数合同补充 measures 或明细字段。 明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_2d9b2f2b-3e50-41a6-b17d-54de45e05c45）"
+    },
+    "unknownSource": {
+      "httpStatus": 200,
+      "isError": true,
+      "reason": "table_forbidden",
+      "detailReason": null,
+      "text": " 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+    },
+    "unauthorizedSource": {
+      "httpStatus": 200,
+      "isError": true,
+      "reason": "table_forbidden",
+      "detailReason": null,
+      "text": " 可用连接：demo-mysql。 可用来源：superstore_people。 请改用当前角色已授权的来源：superstore_people。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+    }
+  },
+  "SC03": {
+    "twoPart": {
+      "isError": false,
+      "rows": [
+        [
+          "D-10001",
+          "Northeast"
+        ],
+        [
+          "D-10002",
+          "Northeast"
+        ],
+        [
+          "D-10003",
+          "Southwest"
+        ]
+      ],
+      "totalRows": 3
+    },
+    "aggregationWithMeasures": {
+      "isError": false,
+      "headers": [
+        "region",
+        "total_sales"
+      ],
+      "rows": [
+        [
+          "Central South",
+          "363958.9831"
+        ],
+        [
+          "East",
+          "550670.8159"
+        ],
+        [
+          "Northeast",
+          "302200.0925"
+        ],
+        [
+          "Southwest",
+          "242646.2038"
+        ]
+      ],
+      "sql": "SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = 0 GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10",
+      "oracleRegionTotalSales": [
+        "Central South\t363958.9831",
+        "East\t550670.8159",
+        "Northeast\t302200.0925",
+        "Southwest\t242646.2038"
+      ]
+    },
+    "rowPolicyScoped": {
+      "isError": false,
+      "headers": [
+        "order_id",
+        "region"
+      ],
+      "rows": [
+        [
+          "D-10004",
+          "East"
+        ],
+        [
+          "D-10005",
+          "East"
+        ],
+        [
+          "D-10009",
+          "East"
+        ],
+        [
+          "D-10019",
+          "East"
+        ]
+      ],
+      "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, superstore_orders.region AS region, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders WHERE (superstore_orders.region = 'East') AND superstore_orders.row_id <= 20 GROUP BY superstore_orders.row_id, superstore_orders.order_id, superstore_orders.region ORDER BY row_id LIMIT 50",
+      "oracleOrderIds": [
+        "D-10004",
+        "D-10005",
+        "D-10009",
+        "D-10019"
+      ]
+    }
+  },
+  "SC04": {
+    "isError": false,
+    "executionMode": "plan_only",
+    "executed": false,
+    "containsResultRows": false,
+    "upstreamForwarded": false,
+    "detailPlanning": {
+      "available": true,
+      "mode": "grain_row_projection",
+      "grainOrigin": "governed_overlay",
+      "grainFields": [
+        "superstore_orders.row_id"
+      ],
+      "expandedDimensions": [
+        "superstore_orders.row_id",
+        "superstore_orders.order_id",
+        "superstore_orders.region"
+      ]
+    }
+  },
+  "auditTail": [
+    {
+      "id": 78,
+      "ts": "2026-12-17T04:15:16.567Z",
+      "tool": "lucy_explain_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.superstore_orders.order_id\"},{\"field\":\"dataforai.superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"dataforai.superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"order_by\":[{\"field\":\"dataforai.superstore_orders.row_id\",\"direction\":\"asc\"}],\"limit\":3}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":[{\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"value\":3}],\"limit\":3,\"order_by\":[{\"direction\":\"asc\",\"field\":\"superstore_orders.row_id\"}]}",
+      "trace_id": "trace_7349cbf4-2dca-42e8-b153-90b73aba825e"
+    },
+    {
+      "id": 77,
+      "ts": "2026-12-17T04:15:16.376Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":2,\"items\":[{\"kind\":\"expression\",\"length\":35},{\"kind\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"order_by\":[{\"field\":\"superstore_orders.row_id\",\"direction\":\"asc\"}],\"limit\":50,\"forced_filters\":{\"redacted\":true,\"or\"",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.row_id\"},{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":[\"(superstore_orders.region = 'East')\",{\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"value\":20}],\"forced_filters\":{\"or\":[{\"and\":[{\"field\":\"superstore_orders.region\",\"op\":\"eq\",\"value\":\"East\"}]}]},\"limit\":50,\"measures\":[{\"expr\":\"coun",
+      "trace_id": "trace_7860c28a-27b3-492f-98a6-4034716ed9ab"
+    },
+    {
+      "id": 76,
+      "ts": "2026-12-17T04:15:16.039Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.region\"}],\"measures\":[\"superstore_orders.total_sales\"],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.is_deleted\",\"op\":\"eq\",\"valueCount\":1}]},\"limit\":10}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.region\"}],\"filters\":[{\"field\":\"superstore_orders.is_deleted\",\"op\":\"eq\",\"value\":0}],\"limit\":10,\"measures\":[\"superstore_orders.total_sales\"]}",
+      "trace_id": "trace_1ecee22a-06ca-4f5b-84be-d84be3bd1266"
+    },
+    {
+      "id": 75,
+      "ts": "2026-12-17T04:15:15.672Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"limit\":3}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.row_id\"},{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"limit\":3,\"measures\":[{\"expr\":\"count(superstore_orders.row_id)\",\"name\":\"_lucy_detail_count\"}]}",
+      "trace_id": "trace_dfbf47c6-4a2e-409e-98ff-f43da31eb5bf"
+    },
+    {
+      "id": 74,
+      "ts": "2026-12-17T04:15:14.514Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:dataforai.superstore_orders",
+      "error_detail": "table_forbidden:dataforai.superstore_orders",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.superstore_orders.order_id\"}],\"limit\":5}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.superstore_orders.order_id\"}],\"limit\":5}",
+      "trace_id": "trace_295e031b-d4a8-4f6d-b8f9-57a1d09c1968"
+    },
+    {
+      "id": 73,
+      "ts": "2026-12-17T04:15:14.428Z",
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "decision_reason": "table_forbidden:dataforai.not_a_source",
+      "error_detail": "table_forbidden:dataforai.not_a_source",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.not_a_source.order_id\"}],\"limit\":5}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.not_a_source.order_id\"}],\"limit\":5}",
+      "trace_id": "trace_9a4f140a-5d78-4f85-b455-932ef39a5a82"
+    },
+    {
+      "id": 72,
+      "ts": "2026-12-17T04:15:14.398Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"c.dataforai.superstore_orders.order_id\"}],\"limit\":5}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"c.dataforai.superstore_orders.order_id\"}],\"limit\":5}",
+      "trace_id": "trace_2d9b2f2b-3e50-41a6-b17d-54de45e05c45"
+    },
+    {
+      "id": 71,
+      "ts": "2026-12-17T04:15:14.371Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.superstore_orders.order_id\"},{\"field\":\"dw.superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"dataforai.superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"limit\":5}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"dataforai.superstore_orders.order_id\"},{\"field\":\"dw.superstore_orders.region\"}],\"filters\":[{\"field\":\"dataforai.superstore_orders.row_id\",\"op\":\"lte\",\"value\":5}],\"limit\":5}",
+      "trace_id": "trace_61f614a7-0c04-4ef0-892f-3673030f1d2f"
+    },
+    {
+      "id": 70,
+      "ts": "2026-12-17T04:15:14.352Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "error_detail": "invalid_arguments:lucy_query:field_reference_format_unsupported",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"dw.superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"limit\":5}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"dw.superstore_orders.region\"}],\"filters\":[{\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"value\":5}],\"limit\":5}",
+      "trace_id": "trace_a4327620-d85d-431a-bd8e-6c91f4b1ae44"
+    },
+    {
+      "id": 69,
+      "ts": "2026-12-17T04:15:14.338Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"order_by\":[{\"field\":\"superstore_orders.row_id\",\"direction\":\"asc\"}],\"limit\":3}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.row_id\"},{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":[{\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"value\":3}],\"limit\":3,\"measures\":[{\"expr\":\"count(superstore_orders.row_id)\",\"name\":\"_lucy_detail_count\"}],\"order_by\":[{\"direction\":\"asc\",\"field\":\"superstore_orders.row_id\"}]}",
+      "trace_id": "trace_0657cd6d-dff9-4c55-8881-2069a565d954"
+    },
+    {
+      "id": 68,
+      "ts": "2026-12-17T04:15:13.872Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"order_by\":[{\"field\":\"superstore_orders.row_id\",\"direction\":\"asc\"}],\"limit\":3}",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.row_id\"},{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":[{\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"value\":3}],\"limit\":3,\"measures\":[{\"expr\":\"count(superstore_orders.row_id)\",\"name\":\"_lucy_detail_count\"}],\"order_by\":[{\"direction\":\"asc\",\"field\":\"superstore_orders.row_id\"}]}",
+      "trace_id": "trace_45dd5be4-b0a0-4b13-9911-fea96d218053"
+    },
+    {
+      "id": 61,
+      "ts": "2026-12-17T04:15:07.646Z",
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "error_detail": "",
+      "args_summary": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":{\"kind\":\"list\",\"count\":2,\"items\":[{\"kind\":\"expression\",\"length\":35},{\"kind\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueCount\":1}]},\"order_by\":[{\"field\":\"superstore_orders.row_id\",\"direction\":\"asc\"}],\"limit\":50,\"forced_filters\":{\"redacted\":true,\"or\"",
+      "args_exec": "{\"connectionId\":\"demo-mysql\",\"dimensions\":[{\"field\":\"superstore_orders.row_id\"},{\"field\":\"superstore_orders.order_id\"},{\"field\":\"superstore_orders.region\"}],\"filters\":[\"(superstore_orders.region = 'East')\",{\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"value\":20}],\"forced_filters\":{\"or\":[{\"and\":[{\"field\":\"superstore_orders.region\",\"op\":\"eq\",\"value\":\"East\"}]}]},\"limit\":50,\"measures\":[{\"expr\":\"coun",
+      "trace_id": "trace_acee7989-2579-46f0-b74b-c03ac8174c83"
+    }
+  ]
+}
