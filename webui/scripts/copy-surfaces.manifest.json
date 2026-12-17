@@ -201,6 +201,18 @@
           "reason": "由 HelpCenter V2 组件测试覆盖并复用共享 copyTextWithToast 合同；待独立浏览器 UAT 探针补录"
         }
       ]
+    },
+    "src/components/AuditTrace.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        {
+          "id": "audit-trace-step-sql-copy",
+          "label": "访问日志时间线：复制步骤 SQL",
+          "route": "/admin/audit",
+          "coverage": "helper-only",
+          "reason": "REQ-0220 步骤详情 SQL 复制复用共享 copyTextWithToast 合同；随 ATU-v043 前台浏览器 UAT 复验"
+        }
+      ]
     }
   }
 }

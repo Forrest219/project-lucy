@@ -1263,6 +1263,7 @@ async function deletePurgeChunks(
  * purge resumes idempotently on the next call. `hasMore` reports whether the
  * store is still above retention caps after this pass.
  */
+
 export async function purgeTraceEvidence(
   database: Database.Database,
   options: PurgeTraceEvidenceOptions = {}

@@ -16,6 +16,7 @@ import {
   TRACE_EVICTION_ALGORITHM_VERSION,
   TRACE_EVICTION_MAINTENANCE_ACTOR
 } from "../trace/evidence.js";
+import { bumpMembershipGeneration } from "../admin/audit-inquiry-serial.js";
 import { sourceAmbiguityStateDir } from "./source-ambiguity-journey.js";
 import { COST_CAPTURE_RETENTION_MS } from "./question-cost-contract.js";
 
@@ -452,8 +453,10 @@ function phaseInquiries(
       break;
     }
     const batch = database.transaction(() => {
+      const before = totalChanges(database);
       const local = { inquiriesDeleted: 0, callsDeleted: 0 };
       for (const row of rows) deleteInquiry(context, row.key, local);
+      bumpIfChanged(database, before);
       return local;
     });
     const applied = batch();
@@ -585,7 +588,9 @@ function phaseUnlinkedCalls(
     const local = { callsDeleted: 0 };
     const ids = rows.map((row) => Number(row.id));
     const apply = database.transaction(() => {
+      const before = totalChanges(database);
       deleteCallRows(context, ids, local);
+      bumpIfChanged(database, before);
     });
     apply();
     counts.unlinkedCallsDeleted += local.callsDeleted;
@@ -647,8 +652,10 @@ function phaseInferredOrphans(context: BatchContext, counts: AuditRetentionResul
       break;
     }
     const batch = database.transaction(() => {
+      const before = totalChanges(database);
       const local = { inquiriesDeleted: 0, callsDeleted: 0 };
       for (const row of rows) deleteInquiry(context, row.key, local);
+      bumpIfChanged(database, before);
       return local;
     });
     const applied = batch();
@@ -783,9 +790,12 @@ function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionR
     }
     const ids = rows.map((row) => row.operation_id);
     const apply = database.transaction(() => {
-      return database
+      const before = totalChanges(database);
+      const changed = database
         .prepare(`DELETE FROM security_operation_projection WHERE operation_id IN (${placeholders(ids.length)})`)
         .run(...ids).changes;
+      bumpIfChanged(database, before);
+      return changed;
     });
     const deleted = apply();
     counts.securityProjectionsDeleted += deleted;
@@ -981,6 +991,16 @@ async function phaseJourneyFiles(
   return hasMore;
 }
 
+
+function totalChanges(database: Database.Database): number {
+  return Number((database.prepare("SELECT total_changes() AS n").get() as { n: number }).n ?? 0);
+}
+
+/** REQ-0220 DTO-3: bump membership generation in the same transaction when rows actually changed. */
+function bumpIfChanged(database: Database.Database, before: number): void {
+  if (totalChanges(database) > before) bumpMembershipGeneration(database);
+}
+
 function writeMaintenanceLog(
   database: Database.Database,
   input: {
@@ -1099,6 +1119,8 @@ export async function runAuditRetention(
       to,
       reason: trace.reason
     };
+    // Eviction disclosure is written by purgeTraceEvidence itself so every
+    // eviction entry (maintenance worker, lazy purge, retention) is covered.
   }
   if (trace.hasMore) phaseResults.push(true);
 
