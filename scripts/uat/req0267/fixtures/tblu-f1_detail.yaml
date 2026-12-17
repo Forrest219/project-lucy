@@ -1,0 +1,21 @@
+name: f1_detail
+table: tblu.f1_detail
+grain:
+  - id
+columns:
+  - name: id
+    type: number
+  - name: tenant
+    type: string
+  - name: seq
+    type: number
+  - name: amount
+    type: number
+  - name: order
+    type: string
+  - name: start_time
+    type: time
+  - name: app_name
+    type: string
+  - name: month
+    type: string
