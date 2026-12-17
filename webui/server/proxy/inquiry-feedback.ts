@@ -203,6 +203,10 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   missing_required_filter: "input",
   source_ambiguous: "input",
   ambiguous_source: "input",
+  // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
+  source_not_found: "input",
+  semantic_catalog_unavailable: "availability",
+  authorization_snapshot_unavailable: "availability",
   // 治理
   role_resolution_failed: "governance",
   catalog_unreliable: "governance",

@@ -1,0 +1,131 @@
+{
+  "suite": "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS",
+  "case": "SC-09 hidden column (KTX arm)",
+  "verdict": "FAIL",
+  "hiddenColumn": "region",
+  "results": [
+    {
+      "id": "SC09-KTX-HIDDEN-fixture",
+      "status": "PASS",
+      "detail": {
+        "hidden": "region"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-runtime-reload",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-begin",
+      "status": "FAIL",
+      "detail": {
+        "reason": "invalid_arguments"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-semantic",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "data": {
+          "feedback": {
+            "version": 1,
+            "category": "governance",
+            "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+            "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+            "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_60472bd3-3927-4d9c-87ad-56f025dc5a80）",
+            "traceId": "trace_60472bd3-3927-4d9c-87ad-56f025dc5a80"
+          }
+        },
+        "payload": "本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_60472bd3-3927-4d9c-87ad-56f025dc5a80）"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-physical",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "data": {
+          "feedback": {
+            "version": 1,
+            "category": "governance",
+            "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+            "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+            "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_9f0b0931-ea76-4f3e-9e09-cb49ea0bd533）",
+            "traceId": "trace_9f0b0931-ea76-4f3e-9e09-cb49ea0bd533"
+          }
+        },
+        "payload": "本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_9f0b0931-ea76-4f3e-9e09-cb49ea0bd533）"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-conn-source",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "data": {
+          "feedback": {
+            "version": 1,
+            "category": "governance",
+            "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+            "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+            "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_7eb2fead-6405-41a3-999b-35c686ab3782）",
+            "traceId": "trace_7eb2fead-6405-41a3-999b-35c686ab3782"
+          }
+        },
+        "payload": "本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_7eb2fead-6405-41a3-999b-35c686ab3782）"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-namekind-source",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "data": {
+          "feedback": {
+            "version": 1,
+            "category": "governance",
+            "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+            "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+            "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_59792f2c-9263-493c-977f-c8d23731ae63）",
+            "traceId": "trace_59792f2c-9263-493c-977f-c8d23731ae63"
+          }
+        },
+        "payload": "本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_59792f2c-9263-493c-977f-c8d23731ae63）"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-namekind-table",
+      "status": "FAIL",
+      "detail": {
+        "status": 200,
+        "data": {
+          "feedback": {
+            "version": 1,
+            "category": "governance",
+            "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+            "impact": "本次问询受影响的部分未返回数据结果，口径结果待确认。",
+            "userAction": "请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_cba2c2f7-7717-4617-aaa5-70a2b04c77ed）",
+            "traceId": "trace_cba2c2f7-7717-4617-aaa5-70a2b04c77ed"
+          }
+        },
+        "payload": "本次问询涉及的口径或数据目录配置需要确认。本次问询受影响的部分未返回数据结果，口径结果待确认。下一步：请将追踪编号交给治理负责人确认口径与目录绑定后，再重新发起问询。（追踪编号：trace_cba2c2f7-7717-4617-aaa5-70a2b04c77ed）"
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-identical",
+      "status": "FAIL",
+      "detail": {
+        "uniqueBodies": 0
+      }
+    },
+    {
+      "id": "SC09-KTX-HIDDEN-cleanup",
+      "status": "PASS"
+    }
+  ],
+  "generatedAt": "2026-12-17T08:31:04.007Z"
+}

@@ -87,7 +87,9 @@ export async function buildAmbiguityCatalogFromAuthorityProof(
     try {
       parsed = parseYaml(read.bytes.toString("utf8"));
     } catch {
-      continue; // same tolerance as the strict read: a broken file adds no facts
+      // REQ-0282 §3.2.3 — verified bytes that do not parse cannot produce a
+      // shared catalog; the caller takes the strict path, which fails closed.
+      return null;
     }
     entries.push({ relative, parsed });
   }
@@ -435,6 +437,13 @@ export interface GuardCatalogResolution {
    * reads were built from current facts, so they always confirm.
    */
   confirmCurrent: () => Promise<boolean>;
+  /**
+   * REQ-0282 §3.2.3 — set when the strict current read could not produce a
+   * coherent catalog (partial file read, YAML syntax error, invalid top-level
+   * shape). Table-touching tools must fail closed with a redacted
+   * `semantic_catalog_unavailable`.
+   */
+  readonly integrityError?: string;
 }
 
 export type GuardCatalogOutcome =
@@ -508,7 +517,21 @@ export async function resolveAmbiguityCatalogForGuard(
 
   const strictDecision = async (): Promise<GuardCatalogResolution> => {
     table.noteStrictFallback();
-    const catalog = await loadStrict(options.semanticLayerDir);
+    let catalog: AmbiguityCatalog;
+    try {
+      catalog = await loadStrict(options.semanticLayerDir);
+    } catch (error) {
+      const detail = error && typeof error === "object" && "detail" in error
+        ? String((error as { detail?: unknown }).detail)
+        : "catalog_partial_load_error";
+      return {
+        catalog: { sources: [], aliases: [], aggregatedMeasures: [] },
+        provenance: "strict",
+        expectation: null,
+        confirmCurrent: async () => true,
+        integrityError: detail
+      };
+    }
     return {
       catalog,
       provenance: "strict",

@@ -374,6 +374,55 @@ describe("REQ-0278 Contract 2 — projectScopedReadSourcePayload (KTX & Hive)", 
     if (!badJdbc.ok) expect(badJdbc.reason).toBe(SCOPED_METADATA_PROJECTION_FAILED);
   });
 
+  it("Hive carrier: preserves native partitionKeys[{name,position,type}] and drops hidden ones", async () => {
+    const payload = {
+      ok: true,
+      connectionId: "hive-dw",
+      sourceName: "orders_hive",
+      physicalTable: "dw.orders_hive",
+      columns: [{ name: "region", type: "string" }, { name: "dt", type: "string" }],
+      dimensions: [{ name: "region", column: "region" }],
+      measures: [],
+      partitionStatus: "partitioned",
+      partitionKeys: [
+        { name: "dt", position: 0, type: "string" },
+        { name: "region", position: 1, type: "string" }
+      ],
+      jdbcInvokeCount: 0,
+      dialect: "hive"
+    };
+    const ok = await projectScopedReadSourcePayload({
+      payload: { ...payload, partitionKeys: [...payload.partitionKeys, { name: "cost_secret", position: 2, type: "string" }] },
+      carrierKind: "hive_columns",
+      connectionId: "hive-dw",
+      sourceName: "orders_hive",
+      engine: "hive",
+      exposureDecision: TRIMMED_EXPOSURE(["cost_secret"]),
+      authoritativeSource: SAMPLE_LOCAL_SOURCE,
+      authoritativeQueryGuard: null
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect((ok.payload as Record<string, unknown>).partitionKeys).toEqual([
+        { name: "dt", position: 0, type: "string" },
+        { name: "region", position: 1, type: "string" }
+      ]);
+    }
+
+    const invalid = await projectScopedReadSourcePayload({
+      payload: { ...payload, partitionKeys: [{ name: "dt", position: -1, type: "string" }] },
+      carrierKind: "hive_columns",
+      connectionId: "hive-dw",
+      sourceName: "orders_hive",
+      engine: "hive",
+      exposureDecision: FULL_EXPOSURE,
+      authoritativeSource: SAMPLE_LOCAL_SOURCE,
+      authoritativeQueryGuard: null
+    });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) expect(invalid.reason).toBe(SCOPED_METADATA_PROJECTION_FAILED);
+  });
+
   it("loadLocalAuthoritativeSource: overlayPath overrides schemaPath YAML", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-req0278-"));
     tempDirs.push(dir);

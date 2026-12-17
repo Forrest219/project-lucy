@@ -1,0 +1,113 @@
+{
+  "suite": "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS",
+  "case": "SC-09 hidden column + concurrent publish (Hive arm)",
+  "verdict": "PASS",
+  "hiddenColumn": "customer_id",
+  "results": [
+    {
+      "id": "SC09-HIDDEN-fixture",
+      "status": "PASS",
+      "detail": {
+        "generationId": "gen-req0282-uat",
+        "hidden": "customer_id"
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-semantic",
+      "status": "PASS",
+      "detail": {
+        "ms": 66.92,
+        "columns": [
+          "order_id",
+          "amount",
+          "dt",
+          "region"
+        ],
+        "hidden": "customer_id",
+        "partitionKeys": 2
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-physical",
+      "status": "PASS",
+      "detail": {
+        "ms": 45.66,
+        "columns": [
+          "order_id",
+          "amount",
+          "dt",
+          "region"
+        ],
+        "hidden": "customer_id",
+        "partitionKeys": 2
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-conn-source",
+      "status": "PASS",
+      "detail": {
+        "ms": 49.89,
+        "columns": [
+          "order_id",
+          "amount",
+          "dt",
+          "region"
+        ],
+        "hidden": "customer_id",
+        "partitionKeys": 2
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-namekind-source",
+      "status": "PASS",
+      "detail": {
+        "ms": 40.04,
+        "columns": [
+          "order_id",
+          "amount",
+          "dt",
+          "region"
+        ],
+        "hidden": "customer_id",
+        "partitionKeys": 2
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-namekind-table",
+      "status": "PASS",
+      "detail": {
+        "ms": 38.1,
+        "columns": [
+          "order_id",
+          "amount",
+          "dt",
+          "region"
+        ],
+        "hidden": "customer_id",
+        "partitionKeys": 2
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-identical",
+      "status": "PASS",
+      "detail": {
+        "uniqueBodies": 1
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-concurrent-publish",
+      "status": "PASS",
+      "detail": {
+        "total": 20,
+        "coherent": 20,
+        "failClosed": 0,
+        "mixed": 0
+      }
+    },
+    {
+      "id": "SC09-HIDDEN-cleanup",
+      "status": "PASS"
+    }
+  ],
+  "generatedAt": "2026-12-17T08:23:32.885Z"
+}

@@ -110,6 +110,12 @@ describe("MCP execution stale classification", () => {
       await writeFile(accessFile, (await readFile(accessFile, "utf8"))
         .replace("tools: [lucy_query]", "tools: [lucy_query, lucy_read_source, lucy_explain_query]"));
       if (mode === "catalog-refresh") {
+        // Prime the 60s published-catalog cache BEFORE the publish so the
+        // post-wait read is provably stale (REQ-0173 T01 / P1-70).
+        const guardApiPrime = await import("../proxy/query-guardrails.js");
+        guardApiPrime.resetAmbiguityCatalogCache();
+        const primed = await guardApiPrime.loadPublishedAmbiguityCatalog();
+        expect(primed.sources.map((source) => source.sourceName)).toEqual(["funds"]);
         await writeFile(accessFile, (await readFile(accessFile, "utf8"))
           .replace("tables: [finance.funds]", "tables: [finance.funds, finance.other_funds]"));
         const projectFile = path.join(projectRoot, "ktx.yaml");
@@ -137,11 +143,6 @@ describe("MCP execution stale classification", () => {
       const coordinator = await import("../publish-coordinator.js");
       const journal = await import("../semantic-recovery-journal.js");
       const guardApi = await import("../proxy/query-guardrails.js");
-      if (mode === "catalog-refresh") {
-        guardApi.resetAmbiguityCatalogCache();
-        const primed = await guardApi.loadPublishedAmbiguityCatalog();
-        expect(primed.sources.map((source) => source.sourceName)).toEqual(["funds"]);
-      }
       let phaseEnter!: () => void, phaseRelease!: () => void;
       const phaseEntered = new Promise<void>((resolve) => { phaseEnter = resolve; });
       const phaseHeld = new Promise<void>((resolve) => { phaseRelease = resolve; });

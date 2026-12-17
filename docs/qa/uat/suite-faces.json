@@ -9,6 +9,12 @@
       "tier": "strict",
       "mip": { "status": "linked", "reason": "变更共享授权屏障、响应提交与预算结算。保留专项和首败，局部计时仅作补充。" }
     },
+    "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS": {
+      "dir": "req0282-read-source-alias-resolution",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": { "status": "local", "reason": "核心链路调整：解析前置＋候选级完整鉴权只改 lucy_read_source 路由；保留物理名／语义名／conn.source／nameKind 的真实 MCP 耗时与调用次数对照。" }
+    },
     "UAT-SUITE-REQ0235-OPS-EVIDENCE-DETAIL-OBSERVABILITY": {
       "dir": "req0235-ops-evidence-detail-observability",
       "faces": ["mcp", "api"],
