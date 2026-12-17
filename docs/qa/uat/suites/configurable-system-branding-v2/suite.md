@@ -1,6 +1,6 @@
 # UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2 — 全链路可配置品牌外观（Branding v2）
 
-REQ-0261 · v0.43.0 · [Spec](../../../../specs/lucy-20261212-configurable-system-branding-v2-spec.md) · [Plan](../../../../plans/lucy-20261212-configurable-system-branding-v2-plan.md) · **NOT RUN**（S2 已确权，未获开发授权）
+REQ-0261 · v0.43.0 · [Spec](../../../../specs/lucy-20261212-configurable-system-branding-v2-spec.md) · [Plan](../../../../plans/lucy-20261212-configurable-system-branding-v2-plan.md) · **PASS WITH FINDINGS**（[2026-12-16 跑次](runs/2026-12-16-cursor-req0261-branding-v2.md)）
 
 ## 范围与环境
 
@@ -11,4 +11,4 @@ REQ-0261 · v0.43.0 · [Spec](../../../../specs/lucy-20261212-configurable-syste
 
 ## 判定
 
-按 [测试台约定](../../CONVENTIONS.md) 记录。SC-01–SC-10 及对应可执行用例（见 [cases.md](cases.md)）全部 PASS 且清理完成后方可判定 PASS；任一 FAIL／BLOCKED／缺证均不得 PASS。本次仅落盘测试设计，**NOT RUN**，不代表终稿确权、开发授权或 UAT 通过。
+按 [测试台约定](../../CONVENTIONS.md) 记录。SC-01–SC-10 及对应可执行用例（见 [cases.md](cases.md)）全部 PASS 且清理完成后方可判定 PASS；任一 FAIL／BLOCKED／缺证均不得 PASS。2026-12-16 跑次 **PASS WITH FINDINGS**：必做用例通过；`/help` 手册正文残留既有 `Lucy` 文案记为 Finding，合同断言为抬头。

@@ -250,7 +250,7 @@ export function availableTokenCount(agents: Agent[], now: Date = new Date()): nu
  * `warning` whenever there's a semantic gap or agent gap, otherwise `ready`.
  *
  * The React layer is responsible for assembling the final JSX so it can
- * wrap `Lucy MCP` / `KTX Runtime` / `Agent` in `notranslate` spans — the
+ * wrap `MCP` / `KTX Runtime` / `Agent` in `notranslate` spans — the
  * helper intentionally returns structured data, not a plain string.
  */
 export type ServiceHealthSummary = {
@@ -296,9 +296,9 @@ export function warningSummaryCta(summary: ServiceHealthSummary): { text: string
 export function systemAlertText(mcpReady: boolean, ktxAvailable: boolean): string {
   if (mcpReady && ktxAvailable) return "系统状态正常。";
   if (!mcpReady && !ktxAvailable) {
-    return "系统异常：Lucy MCP 与 KTX Runtime 不可用，请检查接入。";
+    return "系统异常：MCP 与 KTX Runtime 不可用，请检查接入。";
   }
-  if (!mcpReady) return "系统异常：Lucy MCP 未就绪，请检查 Endpoint 配置。";
+  if (!mcpReady) return "系统异常：MCP 未就绪，请检查 Endpoint 配置。";
   return "系统异常：KTX Runtime 不可用，请检查运行时配置。";
 }
 
@@ -337,7 +337,7 @@ export function buildServiceHealth(input: ServiceHealthInput): ServiceHealthItem
   return [
     {
       key: "lucyMcp",
-      label: "Lucy MCP",
+      label: "MCP",
       status: input.mcpReady ? "ready" : "warning",
       detail: input.mcpReady ? "Endpoint 可用" : "Endpoint 未就绪"
     },

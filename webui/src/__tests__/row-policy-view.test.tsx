@@ -192,10 +192,14 @@ type TestList = {
 
 let detailResponse: TestDetail = DETAIL as unknown as TestDetail;
 let listResponse: TestList = LIST as unknown as TestList;
+let failDetailOnce = false;
+let failListOnce = false;
 
 beforeEach(() => {
   detailResponse = DETAIL;
   listResponse = LIST;
+  failDetailOnce = false;
+  failListOnce = false;
   copyTextWithToastMock.mockClear();
   vi.stubGlobal(
     "fetch",
@@ -203,9 +207,17 @@ beforeEach(() => {
       const url = String(input);
       // The list URL starts with the detail URL, so it must be matched first.
       if (url.startsWith("/api/admin/row-policy/views/tables")) {
+        if (failListOnce) {
+          failListOnce = false;
+          return new Response(JSON.stringify({ ok: false, error: { code: "UNAVAILABLE", message: "list down" } }), { status: 503 });
+        }
         return new Response(JSON.stringify({ ok: true, data: listResponse }));
       }
       if (url.startsWith("/api/admin/row-policy/views/table")) {
+        if (failDetailOnce) {
+          failDetailOnce = false;
+          return new Response(JSON.stringify({ ok: false, error: { code: "UNAVAILABLE", message: "detail down" } }), { status: 503 });
+        }
         return new Response(JSON.stringify({ ok: true, data: detailResponse }));
       }
       return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
@@ -219,6 +231,20 @@ afterEach(() => {
 });
 
 describe("行权限视图（R3）", () => {
+  it("REQ-0273 E22：清单或详情读取失败时显示原因并提供重试", async () => {
+    failListOnce = true;
+    failDetailOnce = true;
+    renderView("/admin/row-policies?connectionId=warehouse&schema=fin&sourceName=fin_ledger");
+    await waitFor(() => expect(screen.getByTestId("row-policy-view-list-error")).toHaveTextContent("表清单读取失败"));
+    await waitFor(() => expect(screen.getByTestId("row-policy-view-detail-error")).toHaveTextContent("单表详情读取失败"));
+    const retries = screen.getAllByRole("button", { name: "重试" });
+    expect(retries.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(retries[0]!);
+    fireEvent.click(retries[1]!);
+    await waitFor(() => expect(screen.getByTestId("row-policy-view-table-list")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("row-policy-view-detail-identity")).toBeInTheDocument());
+  });
+
   it("列出表身份、角色数、Agent 数与有效行授予", async () => {
     renderView();
     await waitFor(() => expect(screen.getByTestId("row-policy-view-table-list")).toBeInTheDocument());
@@ -765,6 +791,47 @@ describe("行权限视图的清单授予列与详情顺序（Spec §5.3 / §5.4�
     expect(agentColumns.className).toMatch(/grid/);
     expect(within(agentColumns).getByText("agent_a")).toBeInTheDocument();
     expect(within(agentColumns).getByRole("link", { name: "授权摘要" })).toBeInTheDocument();
+  });
+
+  it("REQ-0273 E24/E27：角色分支展示不属于分组，并单独列出个人行限制", async () => {
+    detailResponse = {
+      ...DETAIL,
+      roles: [
+        {
+          roleId: "east_role",
+          rowAccess: "scoped",
+          templateRefs: ["by_region"],
+          inlinePredicates: [],
+          rowGrant: {
+            kind: "scoped",
+            digest: "east",
+            orArms: [
+              [{ field: "channel_name", op: "not_in", values: ["GDT", "OCEAN"] }],
+              [{ field: "account_id", op: "eq", value: "xxxxx" }]
+            ]
+          }
+        }
+      ],
+      agents: [
+        {
+          agentId: "agent_a",
+          enabled: true,
+          constraints: [],
+          finalRows: {
+            kind: "scoped",
+            digest: "agent",
+            orArms: [[{ field: "channel_name", op: "not_in", values: ["GDT", "OCEAN"] }]]
+          }
+        }
+      ]
+    };
+    renderView("/admin/row-policies?connectionId=warehouse&schema=fin&sourceName=fin_ledger");
+    await waitFor(() => expect(screen.getByTestId("row-policy-view-role-arms-east_role")).toBeInTheDocument());
+    const arms = screen.getByTestId("row-policy-view-role-arms-east_role");
+    expect(arms).toHaveTextContent("channel_name 不属于 GDT、OCEAN");
+    expect(arms).not.toHaveTextContent("channel_name 属于");
+    expect(screen.getByTestId("row-policy-view-role-templates")).toHaveTextContent("by_region");
+    expect(screen.getByTestId("row-policy-view-personal-limits")).toHaveTextContent("agent_a：无个人行限制");
   });
 
   it("详情顺序是结论 → 边界句 → 角色 → Agent", async () => {

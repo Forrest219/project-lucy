@@ -760,7 +760,10 @@ export const CONVERSATION_TURN_CAPTURE_COLUMNS = [
   ["prev_inquiry_no", "INTEGER"],
   ["relation", "TEXT"],
   ["follow_up_of", "TEXT"],
-  ["inquiry_access_class", "TEXT"]
+  ["inquiry_access_class", "TEXT"],
+  // REQ-0218 D15 / v1.4 — immutable creation-time class snapshot
+  // (`interactive` / `integration`); legacy rows stay NULL, never backfilled.
+  ["inquiry_base_access_class", "TEXT"]
 ] as const;
 
 /**
@@ -1044,6 +1047,15 @@ export async function openProxyAuditDb(): Promise<void> {
 }
 
 /**
+ * P0-01 / F-02: 若审计库在账本解析器装配前已打开（例如启动预热早于代理装配），
+ * 在解析器就绪后补登 `attribution_journal_baseline_seq`，避免对账路由持续 409。
+ */
+export async function ensureAttributionJournalBaseline(): Promise<void> {
+  const database = await getDb();
+  await ensureAsOfBaseline(database);
+}
+
+/**
  * REQ-0219 D13: manual retention maintenance reads the same proxy audit
  * connection (schema and migrations already applied by `getDb`).
  */
@@ -1075,7 +1087,12 @@ export function resolveAuditDbFilePath(
 }
 
 async function getDb(): Promise<Database.Database> {
-  if (db) return db;
+  if (db) {
+    if (!asofBaselineResolved) {
+      await ensureAsOfBaseline(db);
+    }
+    return db;
+  }
   const envDbPath = process.env.LUCY_AUDIT_DB;
   let dbPath: string;
   if (envDbPath && envDbPath.trim().length > 0) {
@@ -1882,7 +1899,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
         UPDATE conversation_turns
         SET inquiry_access_class = CASE
           WHEN @accessClass = 'probe' THEN 'probe'
-          WHEN inquiry_access_class IS NULL THEN @accessClass
+          WHEN inquiry_access_class IS NULL THEN COALESCE(inquiry_base_access_class, @accessClass)
           ELSE inquiry_access_class
         END
         WHERE turn_id = @turnId
@@ -2976,6 +2993,15 @@ export interface ConversationTurnRecord {
   /** REQ-0218 D12 — 原文码点长度（原文存储由 Plan 步骤 5 落地）。 */
   questionOriginalLength?: number;
   questionTruncated?: boolean;
+  /** REQ-0218 D15 / v1.4 — 创建问询时的已解析身份类别；写一次，不随 probe／身份变化覆写。 */
+  workloadClass?: "interactive" | "integration";
+}
+
+/** REQ-0218 D15 / v1.4 — creation-time base snapshot; missing identity resolves to interactive. */
+export function resolveInquiryBaseAccessClass(
+  workloadClass?: "interactive" | "integration" | null
+): "interactive" | "integration" {
+  return workloadClass === "integration" ? "integration" : "interactive";
 }
 
 let conversationTurnInsertStmt: Database.Statement | null = null;
@@ -3132,11 +3158,11 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       INSERT INTO conversation_turns
         (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no,
          capture_path, prev_inquiry_id, prev_inquiry_no, relation, follow_up_of, question_original_length, question_truncated,
-         question_text, question_scrub_hits, question_text_suppressed, compare_key)
+         question_text, question_scrub_hits, question_text_suppressed, compare_key, inquiry_base_access_class)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo,
          @capturePath, @prevInquiryId, @prevInquiryNo, @relation, @followUpOf, @questionOriginalLength, @questionTruncated,
-         @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey)
+         @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey, @inquiryBaseAccessClass)
     `);
   }
   const persist = database.transaction(() => {
@@ -3169,7 +3195,8 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       questionText: record.questionText ?? null,
       questionScrubHits: record.questionScrubHits ?? null,
       questionTextSuppressed: record.questionTextSuppressed ?? null,
-      compareKey: record.compareKey ?? null
+      compareKey: record.compareKey ?? null,
+      inquiryBaseAccessClass: resolveInquiryBaseAccessClass(record.workloadClass)
     });
     conversationTurnInsertStmt!.run(row);
   });
@@ -3195,6 +3222,8 @@ export interface RegisteredInquiryTurnRecord {
   tool?: string;
   questionOriginalLength?: number;
   questionTruncated?: boolean;
+  /** REQ-0218 D15 / v1.4 — 已解析身份的 workloadClass。 */
+  workloadClass?: "interactive" | "integration";
 }
 
 /** REQ-0218 D8 — 登记请求记录的有效期。 */
@@ -3307,6 +3336,8 @@ export interface RegisterInquiryInput {
   now?: number;
   questionOriginalLength?: number;
   questionTruncated?: boolean;
+  /** REQ-0218 D15 / v1.4 — 已解析身份 workloadClass；创建事务写一次 base。 */
+  workloadClass?: "interactive" | "integration";
 }
 
 export interface RegisterInquiryResult {
@@ -3393,7 +3424,8 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       prevInquiryId: relation.prevInquiryId,
       prevInquiryNo: relation.prevInquiryNo,
       relation: relation.relation,
-      followUpOf: relation.followUpOf
+      followUpOf: relation.followUpOf,
+      inquiryBaseAccessClass: resolveInquiryBaseAccessClass(input.workloadClass)
     });
     database.prepare(`
       INSERT INTO conversation_turns
@@ -3401,13 +3433,15 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
          question_summary, question_source, capture_path, compare_key,
          question_text, question_scrub_hits, question_text_suppressed,
          question_original_length, question_truncated, created_at, inquiry_no,
-         prev_inquiry_id, prev_inquiry_no, relation, follow_up_of)
+         prev_inquiry_id, prev_inquiry_no, relation, follow_up_of,
+         inquiry_base_access_class)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client,
          @intentSummary, 'reported', @capturePath, @compareKey,
          @questionText, @questionScrubHits, @questionTextSuppressed,
          @questionOriginalLength, @questionTruncated, @createdAt, @inquiryNo,
-         @prevInquiryId, @prevInquiryNo, @relation, @followUpOf)
+         @prevInquiryId, @prevInquiryNo, @relation, @followUpOf,
+         @inquiryBaseAccessClass)
     `).run(row);
     return {
       turnId,
@@ -3518,7 +3552,8 @@ export async function writeRegisteredInquiryTurn(
     rpcRequestId: record.rpcRequestId,
     correlationKey: record.turnId,
     questionOriginalLength: record.questionOriginalLength,
-    questionTruncated: record.questionTruncated
+    questionTruncated: record.questionTruncated,
+    workloadClass: record.workloadClass
   });
   return { inquiryNo: inquiry.inquiryNo ?? 0 };
 }
@@ -3553,6 +3588,8 @@ export async function attributeInquiryCall(input: {
   rpcRequestId?: string | number | null;
   /** 承载工具名，用于请求签名。 */
   tool?: string;
+  /** REQ-0218 D15 / v1.4 — 已解析身份 workloadClass，用于创建时 base 快照。 */
+  workloadClass?: "interactive" | "integration";
   now?: number;
 }): Promise<InquiryCaptureAttribution> {
   const now = input.now ?? Date.now();
@@ -3575,6 +3612,7 @@ export async function attributeInquiryCall(input: {
       followUp: input.capture?.followUp,
       rpcRequestId: input.rpcRequestId,
       correlationKey: input.correlationKey,
+      workloadClass: input.workloadClass,
       now
     });
     return {

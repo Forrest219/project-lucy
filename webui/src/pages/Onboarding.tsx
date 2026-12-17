@@ -6,7 +6,8 @@ import { apiGet } from "../lib/apiClient";
 import { copyTextToClipboard } from "../lib/clipboard";
 import { queryKeys } from "../lib/queryKeys";
 import type { Agent, McpEndpointInfo, PendingSummaryResponse } from "../lib/types";
-import { buildMcpConfig } from "../lib/mcpEndpoint";
+import { buildMcpConfig, clientServerName } from "../lib/mcpEndpoint";
+import { useBranding } from "../lib/useBranding";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus, type AsyncRegionStatus } from "../components/AsyncRegion";
 import {
@@ -90,7 +91,7 @@ function fallbackNotice(endpointInfo: McpEndpointInfo | undefined) {
   if (endpointInfo.status === "invalid") {
     return (
       <div className="pl-error" data-testid="mcp-invalid-notice">
-        Lucy <span className="notranslate" translate="no">MCP</span> <span className="notranslate" translate="no">Endpoint</span> 配置无效：
+        <span className="notranslate" translate="no">MCP</span> <span className="notranslate" translate="no">Endpoint</span> 配置无效：
         {endpointInfo.diagnostics.map((d, i) => (
           <span key={`${d.code}-${i}`} className="notranslate" translate="no">{d.message}</span>
         ))}
@@ -116,7 +117,7 @@ function ServiceHealthSummaryView({ summary }: { summary: ServiceHealthSummary }
       <span className="pl-system-health-summary-dot" aria-hidden="true" />
       <div className="min-w-0">
         <strong>
-          <span className="notranslate" translate="no">Lucy MCP</span> 与{" "}
+          <span className="notranslate" translate="no">MCP</span> 与{" "}
           <span className="notranslate" translate="no">KTX Runtime</span> 运行正常
         </strong>
         <p>核心接入链路可用，交付待办见下方处理事项。</p>
@@ -245,11 +246,15 @@ function ActionRequiredRow({ item }: { item: ActionRequiredItem }) {
       <div className="pl-action-required-item-row">
         <div className="pl-action-required-item-title">
           <SeverityBadge severity={item.severity} />
-          <div className="min-w-0">
+          <div className="min-w-0 notranslate" translate="no">
             <span className="pl-action-required-item-heading">{item.title}</span>
             <p className="pl-action-required-item-description">{item.description}</p>
-            <p className="pl-action-required-item-meta text-xs text-fg-muted" data-testid={`${testId}-meta`}>
-              影响：{item.impact}
+            <p className="pl-action-required-item-meta text-xs text-fg-muted notranslate" translate="no" data-testid={`${testId}-meta`}>
+              影响：{item.impact === "Agent 可能无法回答相关表问题" ? (
+                <><span className="notranslate" translate="no">Agent</span> 可能无法回答相关表问题</>
+              ) : item.impact === "变更尚未进入 KTX 索引" ? (
+                <>变更尚未进入 <span className="notranslate" translate="no">KTX</span> 索引</>
+              ) : item.impact}
               <span aria-hidden="true"> · </span>
               证据来源：{item.evidence}
             </p>
@@ -350,9 +355,10 @@ export function Onboarding() {
   const enabledAgents = agents.filter((agent) => agent.enabled);
   const endpointInfo = projectQuery.data?.mcpEndpoint;
   const endpoint = endpointInfo?.url ?? null;
+  const { data: branding } = useBranding();
   const mcpConfig = useMemo(
-    () => (endpoint ? buildMcpConfig(endpoint) : ""),
-    [endpoint]
+    () => (endpoint ? buildMcpConfig(endpoint, undefined, clientServerName(branding?.brandSlug)) : ""),
+    [endpoint, branding?.brandSlug]
   );
   const canCopyMcp = endpoint !== null;
   // Spec 174 §4.1: each Spec 142 section waits only for its own data.
@@ -482,7 +488,7 @@ export function Onboarding() {
     if (!canCopyMcp) {
       toast.error(
         <>
-          当前 Lucy <span className="notranslate" translate="no">MCP</span>{" "}
+          当前 <span className="notranslate" translate="no">MCP</span>{" "}
           <span className="notranslate" translate="no">Endpoint</span> 不可用，无法复制配置
         </>
       );

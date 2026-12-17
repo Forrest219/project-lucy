@@ -1094,6 +1094,7 @@ export type HelpTocItem = {
 export type HelpHandbook = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: string;
   updatedAt: string;
   etag: string;
@@ -1156,6 +1157,7 @@ export type HelpSectionTarget = {
 export type HelpNavResponse = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: string;
   updatedAt: string;
   etag: string;
@@ -1255,16 +1257,24 @@ export type RoleUserReference = {
   tokenCount: number;
 };
 
-/** Spec 99 — Role Admin / access.yaml selector row_policy predicate. */
+/** Spec 99 + REQ-0273 — Role Admin / access.yaml selector row_policy predicate. */
 export type RoleRowPolicyPredicate = {
   field: string;
-  op: "eq" | "in";
+  op: "eq" | "in" | "not_in";
   value?: string | number | boolean;
   values?: Array<string | number | boolean>;
 };
 
+export type RoleRowPolicyV2Group = {
+  all_of: RoleRowPolicyPredicate[];
+};
+
 export type RoleRowPolicy = {
-  predicates: RoleRowPolicyPredicate[];
+  template?: string;
+  predicates?: RoleRowPolicyPredicate[];
+  version?: 2;
+  any_of?: RoleRowPolicyV2Group[];
+  sql_condition?: string;
 };
 
 export type RoleSelector =
@@ -1979,6 +1989,8 @@ export type AuditProjectionStatus = {
 
 export type AuditResponse = {
   total: number;
+  /** 独立鉴权失败记录总数（当时间线合表包含 auth_failure 时由后端返回）。 */
+  authFailureCount?: number;
   entries: AuditLogEntry[];
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
   projection?: AuditProjectionStatus;

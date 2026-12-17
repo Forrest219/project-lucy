@@ -11,7 +11,7 @@ async function fixture(t) {
   const source = path.join(base, 'source');
   await fs.mkdir(path.join(source, 'scripts/lib'), { recursive: true });
   await fs.mkdir(path.join(source, 'references'));
-  const metadata = { schemaVersion: 1, name: 'lucy-connect', version: '0.1.0', minimumNodeMajor: 22, lucyCompatibility: '>=0.42.0 <0.43.0', dependencies: [], clientTargets: [{ client: 'codex', platforms: ['darwin'], status: 'development-target' }] };
+  const metadata = { schemaVersion: 1, name: 'lucy-connect', packageKind: 'mcp-client-connect-skill', version: '0.1.0', minimumNodeMajor: 22, lucyCompatibility: '>=0.42.0 <0.43.0', dependencies: [], clientTargets: [{ client: 'codex', platforms: ['darwin'], status: 'development-target' }] };
   await fs.writeFile(path.join(source, 'release.json'), JSON.stringify(metadata));
   for (const file of ['SKILL.md', 'README.md', 'references/clients.md', 'references/recovery.md', 'scripts/lucy-connect.mjs', 'scripts/package.mjs', 'scripts/lib/bridge.mjs', 'scripts/lib/store.mjs', 'scripts/lib/native.mjs']) await fs.writeFile(path.join(source, file), `payload ${file}\n`);
   return { base, source, out: path.join(base, 'built') };

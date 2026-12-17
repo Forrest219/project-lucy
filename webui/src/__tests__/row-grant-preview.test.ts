@@ -27,6 +27,16 @@ describe("formatRowGrantPreviewLabel", () => {
     ).toBe("scoped:883501db707ba111 · region=East AND segment in [Consumer,Corporate]");
   });
 
+  it("keeps NOT IN values visible instead of rendering an empty equality", () => {
+    expect(
+      formatRowGrantPreviewLabel({
+        kind: "scoped",
+        digest: "883501db707ba111",
+        predicates: [{ field: "channel_name", op: "not_in", values: ["GDT", "OCEAN"] }]
+      })
+    ).toBe("scoped:883501db707ba111 · channel_name not in [GDT,OCEAN]");
+  });
+
   it("does not invent TRUE when grant shape is unknown", () => {
     expect(formatRowGrantPreviewLabel(undefined)).toBe("unknown");
     expect(formatRowGrantPreviewLabel({ kind: "scoped" })).toBe("unknown");

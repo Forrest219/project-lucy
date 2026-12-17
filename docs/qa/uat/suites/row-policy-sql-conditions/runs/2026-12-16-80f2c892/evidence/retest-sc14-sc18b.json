@@ -1,0 +1,93 @@
+{
+  "matrixAB": {
+    "count": {
+      "ok": true,
+      "count": 56
+    },
+    "explain": {
+      "armCount": 2,
+      "orLen": 2,
+      "redacted": true,
+      "leak": false
+    }
+  },
+  "matrixBA": {
+    "count": {
+      "ok": true,
+      "count": 56
+    },
+    "explain": {
+      "armCount": 2,
+      "orLen": 2,
+      "redacted": true,
+      "leak": false
+    }
+  },
+  "onlyA": {
+    "ok": true,
+    "count": 24
+  },
+  "onlyB": {
+    "ok": true,
+    "count": 40
+  },
+  "readA": {
+    "isError": true
+  },
+  "restored": {
+    "ok": true,
+    "count": 72
+  },
+  "recovery": {
+    "checkpoint": 200,
+    "saveAfter": 200,
+    "preview": 200,
+    "postEntries": 1,
+    "ckptSeq": 49,
+    "latest": 50,
+    "hash": {
+      "preview": 200,
+      "cut": {
+        "status": 409,
+        "code": "recovery_log_hash_chain_broken",
+        "ok": false
+      }
+    },
+    "trunc": {
+      "preview": 200,
+      "cut": {
+        "status": 409,
+        "code": "recovery_log_tail_truncated",
+        "ok": false
+      }
+    },
+    "gap": {
+      "preview": 200,
+      "cut": {
+        "status": 409,
+        "code": "recovery_log_tail_truncated",
+        "ok": false
+      }
+    },
+    "miss": {
+      "preview": 200,
+      "cut": {
+        "status": 409,
+        "code": "recovery_replay_payload_incomplete",
+        "ok": false
+      }
+    },
+    "positive": {
+      "preview": 200,
+      "frozen": {
+        "status": 409,
+        "code": "recovery_cutover_write_frozen"
+      },
+      "cut": {
+        "status": 200,
+        "ok": true,
+        "code": null
+      }
+    }
+  }
+}

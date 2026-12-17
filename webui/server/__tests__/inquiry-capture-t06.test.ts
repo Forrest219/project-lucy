@@ -76,14 +76,18 @@ function logEntry(overrides: Partial<Parameters<typeof audit.writeLog>[0]>) {
   };
 }
 
-async function writeTurn(turnId: string): Promise<void> {
+async function writeTurn(
+  turnId: string,
+  workloadClass: "interactive" | "integration" = "interactive"
+): Promise<void> {
   await audit.writeConversationTurn({
     turnId,
     sessionId: "mcp-session-t06",
     userId: "agent-t06",
     tokenHashPrefix: "tok-t06",
     questionSource: "reported_tool",
-    capturePath: "begin"
+    capturePath: "begin",
+    workloadClass
   });
 }
 
@@ -232,7 +236,7 @@ describe("REQ-0218 D15 — 调用流水投影写入点", () => {
 
 describe("REQ-0218 D15 — 问询级接入类别", () => {
   it("begin → 普通查询 → 探针查询：问询随 probe 升级且不回退", async () => {
-    await writeTurn("lucy_t06_forward");
+    await writeTurn("lucy_t06_forward", "integration");
     await audit.writeLog(logEntry({
       requestId: "t06-forward-begin",
       tool: "lucy_begin_question",
@@ -313,7 +317,7 @@ describe("REQ-0218 D15 — 问询级接入类别", () => {
   });
 
   it("问询级首次非 probe 调用取身份判定值", async () => {
-    await writeTurn("lucy_t06_integration");
+    await writeTurn("lucy_t06_integration", "integration");
     await audit.writeLog(logEntry({
       requestId: "t06-inquiry-integration",
       lucyTurnId: "lucy_t06_integration",

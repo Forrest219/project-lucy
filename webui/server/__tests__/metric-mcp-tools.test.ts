@@ -532,14 +532,20 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     expect(canonicalMetricToolName(METRIC_READ_ALIAS)).toBe(METRIC_READ_TOOL);
     expect(classifyTool(METRIC_SEARCH_TOOL)).toBe("Meta");
     expect(classifyTool(METRIC_READ_TOOL)).toBe("Meta");
+    expect(classifyTool(METRIC_SEARCH_ALIAS)).toBe(classifyTool(METRIC_SEARCH_TOOL));
+    expect(classifyTool(METRIC_READ_ALIAS)).toBe(classifyTool(METRIC_READ_TOOL));
 
     // Light metadata tier (NOT query tier)
     expect(classifyBudgetTier(METRIC_SEARCH_TOOL)).toBe("metadata");
     expect(classifyBudgetTier(METRIC_READ_TOOL)).toBe("metadata");
+    expect(classifyBudgetTier(METRIC_SEARCH_ALIAS)).toBe("metadata");
+    expect(classifyBudgetTier(METRIC_READ_ALIAS)).toBe("metadata");
 
     // Usage classification
     expect(accessGrade(METRIC_SEARCH_TOOL)).toBe("browse");
     expect(accessGrade(METRIC_READ_TOOL)).toBe("prepare");
+    expect(accessGrade(METRIC_SEARCH_ALIAS)).toBe(accessGrade(METRIC_SEARCH_TOOL));
+    expect(accessGrade(METRIC_READ_ALIAS)).toBe(accessGrade(METRIC_READ_TOOL));
 
     // [C4] main path protection in data-qa-instructions.md
     const instructionsPath = path.resolve(import.meta.dirname, "../../config/data-qa-instructions.md");

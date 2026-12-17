@@ -17,7 +17,12 @@
  */
 
 import { getAuditDb } from "../admin/audit.js";
-import { loadBrandingConfig, effectiveProductTitle } from "../branding.js";
+import {
+  formatSmtpFromHeader,
+  readBrandingState,
+  smtpProductNameFromBrandingState
+} from "../branding.js";
+import { resolveProjectRoot } from "../project.js";
 import {
   cleanupNotificationRetention,
   markExpiredNotificationsDead,
@@ -40,8 +45,6 @@ export const NOTIFICATION_POLL_INTERVAL_MS = 5_000;
 export const NOTIFICATION_LEASE_MS = 60_000;
 /** The retention cleanup runs at most this often. */
 export const NOTIFICATION_RETENTION_INTERVAL_MS = 10 * 60 * 1000;
-/** The instance display name is re-read at most this often. */
-const INSTANCE_NAME_TTL_MS = 5 * 60 * 1000;
 
 type WorkerPassResult = {
   claimed: number;
@@ -54,7 +57,6 @@ type WorkerPassResult = {
 let timer: NodeJS.Timeout | null = null;
 let running = false;
 let lastRetentionAt = 0;
-let cachedInstanceName: { value: string; at: number } | null = null;
 
 function parsePayload(raw: string): { event: NotificationTemplateEvent; observedAt: string; incidentId: string | null } | null {
   try {
@@ -82,23 +84,18 @@ function parseRecipients(raw: string): string[] {
 }
 
 /**
- * The instance display name, when the branding configuration can provide one.
- * A missing or unreadable branding file is not an error: the mail simply
- * carries no display name.
+ * Resolve the effective product short name for notification mail.
+ * Missing/empty branding uses the default placeholder; corrupted or
+ * unreadable branding falls back to a neutral phrase and never blocks send.
  */
 async function instanceDisplayName(): Promise<string> {
-  const now = Date.now();
-  if (cachedInstanceName && now - cachedInstanceName.at < INSTANCE_NAME_TTL_MS) {
-    return cachedInstanceName.value;
-  }
-  let value = "";
   try {
-    value = effectiveProductTitle(await loadBrandingConfig());
+    const projectRoot = await resolveProjectRoot();
+    const state = await readBrandingState(projectRoot);
+    return smtpProductNameFromBrandingState(state);
   } catch {
-    value = "";
+    return "数据治理平台";
   }
-  cachedInstanceName = { value, at: now };
-  return value;
 }
 
 /**
@@ -182,9 +179,10 @@ async function deliverRow(
     return "dead";
   }
 
+  const productName = await instanceDisplayName();
   const template = renderNotificationTemplate({
     event: payload.event,
-    instanceName: await instanceDisplayName(),
+    instanceName: productName,
     observedAt: payload.observedAt,
     incidentId: payload.incidentId
   });
@@ -192,7 +190,7 @@ async function deliverRow(
   const outcome = await sender(view, {
     // The visible recipient is the from address; the real recipients only ever
     // appear in Bcc, so they cannot see each other (Spec §4.3).
-    from: view.profile?.from ?? "",
+    from: formatSmtpFromHeader(view.profile?.from ?? "", productName),
     to: view.profile?.from ?? "",
     bcc: recipients,
     subject: template.subject,
@@ -288,5 +286,4 @@ export function stopNotificationWorker(): void {
 export function resetNotificationWorkerForTests(): void {
   stopNotificationWorker();
   lastRetentionAt = 0;
-  cachedInstanceName = null;
 }

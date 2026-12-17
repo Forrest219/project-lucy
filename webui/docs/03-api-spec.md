@@ -207,10 +207,18 @@ GET    /api/admin/roles
 GET    /api/admin/roles/:roleId
 GET    /api/admin/roles/:roleId/context-access
 GET    /api/admin/row-policy/views/filter-options
+GET    /api/admin/row-policy/downgrade/scan
+GET    /api/admin/row-policy/checkpoint
 GET    /api/admin/diagnostics/causal
 POST   /api/admin/roles/_preview
 POST   /api/admin/roles/preview-row-policy
 POST   /api/admin/roles/:roleId/copy
+POST   /api/admin/row-policy/downgrade/enter
+POST   /api/admin/row-policy/downgrade/convert
+POST   /api/admin/row-policy/downgrade/complete
+POST   /api/admin/row-policy/checkpoint
+POST   /api/admin/row-policy/checkpoint/preview-cutover
+POST   /api/admin/row-policy/checkpoint/cutover
 GET    /api/admin/config-audit
 GET    /api/admin/config-audit/export.csv
 GET    /api/admin/audit
@@ -1556,6 +1564,13 @@ type WikiUploadAccessSelection =
 | `/api/admin/row-policy/views/tables` | GET | 按表反查清单。Query：`connectionId` / `schema` / `sourceName` / `roleId` / `agentId` / `restricted`。表集合按**规范源键**去重，同名不同连接 / Schema 不合并。 |
 | `/api/admin/row-policy/views/filter-options` | GET | 返回行权限视图的连接与 Schema 筛选项，以及 `snapshot`、`state`、`status` 和 `failures`。不展开逐表行级授予。 |
 | `/api/admin/row-policy/views/table` | GET | 单表反查。Query：`connectionId` / `schema` / `sourceName`（三者齐全才定位单表）。响应含逐 Role 分支、Agent 个人行限制与最终行约束。 |
+| `/api/admin/row-policy/downgrade/scan` | GET | REQ-0273：扫描持久配置中的 `row_policy.version >= 2`（可转换／阻断计数）。仅所有者。 |
+| `/api/admin/row-policy/downgrade/enter` | POST | REQ-0273：进入受控降级维护写窗；存在不可转换 v2 时 `409`。仅所有者。 |
+| `/api/admin/row-policy/downgrade/convert` | POST | REQ-0273：带维护凭据串行转换下一笔可无损 v2。请求体 `{ maintenanceToken }`。仅所有者。 |
+| `/api/admin/row-policy/downgrade/complete` | POST | REQ-0273：复扫与摘要核验通过后退出降级写窗。请求体 `{ maintenanceToken }`。仅所有者。 |
+| `/api/admin/row-policy/checkpoint` | GET／POST | REQ-0273：读取／写入恢复检查点（`checkpoint_seq`／哈希／快照）。仅所有者。 |
+| `/api/admin/row-policy/checkpoint/preview-cutover` | POST | REQ-0273：预演切回完整性（断档／截断／哈希链／payload）。通过后冻结授权写。仅所有者。 |
+| `/api/admin/row-policy/checkpoint/cutover` | POST | REQ-0273：零增量核验后正式切回；水位前进或完整性失败时阻断。仅所有者。 |
 
 写入端点的共同约定：
 

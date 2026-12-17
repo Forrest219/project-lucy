@@ -44,9 +44,12 @@ async function canonicalProspective(dir) {
   }
 }
 
+export const PACKAGE_KIND = 'mcp-client-connect-skill';
+
 function validateMetadata(metadata) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)
       || metadata.schemaVersion !== 1 || metadata.name !== 'lucy-connect'
+      || metadata.packageKind !== PACKAGE_KIND
       || !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(metadata.version ?? '')
       || metadata.minimumNodeMajor !== 22
       || metadata.lucyCompatibility !== '>=0.42.0 <0.43.0'

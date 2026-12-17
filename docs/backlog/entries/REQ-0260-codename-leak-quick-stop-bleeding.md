@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0260` |
 | 类型 | 修复与治理止血 |
 | 优先级 | P0（人类 WebUI 与 Agent 显性可见面快速止血与抢救；不入 0.40 五道闸历史分母） |
-| 阶段 | S1 |
+| 阶段 | S5 |
 | 目标版本 | v0.43.0 |
 | 关联制品 | [Spec](../../specs/lucy-20261212-codename-stop-bleeding-spec.md) · [Plan](../../plans/lucy-20261212-codename-stop-bleeding-plan.md) · 联动 [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md) · [REQ-0254](REQ-0254-lucy-connect-skill-onboarding.md) |
-| 授权边界 | 2026-12-14 批准顺延 v0.43.0 并修订 Spec、Plan、[UAT 设计](../../qa/uat/suites/codename-stop-bleeding/suite.md)。终稿未确权，未获开发授权，未执行 UAT |
+| 授权边界 | 2026-12-16 正式 Docker UAT（首轮 `d509b3d1`＋OBS-01 修复 `135ce323` Build 2）SC-01–SC-08 全部通过（`mip exempt`），委托人授权收口至 S5（≠ 可上线）。 |
 
 ## 来源与背景
 

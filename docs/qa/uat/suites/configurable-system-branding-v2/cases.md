@@ -1,6 +1,6 @@
 # UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2 用例清单
 
-本套件覆盖 `REQ-0261`（v0.2-draft）SC-01–SC-10，当前状态：**NOT RUN**（仅设计）。
+本套件覆盖 `REQ-0261`（Spec v1.0）SC-01–SC-10，当前状态：**PASS WITH FINDINGS**（[2026-12-16 跑次](runs/2026-12-16-cursor-req0261-branding-v2.md)）。
 
 | 用例 ID | 映射 SC | 验收面 | 核心断言（可证伪） |
 |---|---|---|---|

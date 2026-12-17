@@ -11,15 +11,19 @@
 import Database from "better-sqlite3";
 import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { purgeTraceEvidence } from "../trace/evidence.js";
+import {
+  purgeTraceEvidence,
+  TRACE_EVICTION_ALGORITHM_VERSION,
+  TRACE_EVICTION_MAINTENANCE_ACTOR
+} from "../trace/evidence.js";
 import { bumpMembershipGeneration } from "../admin/audit-inquiry-serial.js";
 import { sourceAmbiguityStateDir } from "./source-ambiguity-journey.js";
 import { COST_CAPTURE_RETENTION_MS } from "./question-cost-contract.js";
 
 export const AUDIT_RETENTION_DAYS = 365;
 export const INQUIRY_REGISTRATION_TTL_MS = 30 * 60 * 1000;
-export const AUDIT_RETENTION_MAINTENANCE_ACTOR = "system:audit-retention";
-export const AUDIT_RETENTION_ALGORITHM_VERSION = "req-0219-retention-v1";
+export const AUDIT_RETENTION_MAINTENANCE_ACTOR = TRACE_EVICTION_MAINTENANCE_ACTOR;
+export const AUDIT_RETENTION_ALGORITHM_VERSION = TRACE_EVICTION_ALGORITHM_VERSION;
 
 /**
  * REQ-0219 Spec §2.4 逐表保留矩阵（覆盖声明）。
@@ -1102,6 +1106,10 @@ export async function runAuditRetention(
     maxBytes: options.traceMaxBytes
   });
   if (trace.deletedTraceEvents > 0 || trace.deletedEvidenceEvents > 0) {
+    // REQ-0133 / REQ-0219 D12: the shared purge path already wrote the
+    // trace_evidence_eviction maintenance log, so all three real entry points
+    // (worker, proxy lazy purge, unified retention) emit one identical row and
+    // no deletion is double-booked.
     const from = trace.evictedTraceRange?.from ?? null;
     const to = trace.evictedTraceRange?.to ?? null;
     result.traceEviction = {

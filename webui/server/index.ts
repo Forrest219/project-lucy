@@ -177,7 +177,8 @@ import {
   readHelpNav,
   readHelpPage,
   readHelpPageMarkdown,
-  searchHelpHandbookV2
+  searchHelpHandbookV2,
+  withHelpBrandingHeader
 } from "./help-pages.js";
 import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
@@ -204,6 +205,7 @@ import { registerRowPolicyRoutes, type RowPolicyAuthorityLookup } from "./admin/
 import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wizard.js";
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
+import { registerRowPolicyDowngradeRoutes } from "./admin/row-policy-downgrade-routes.js";
 // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（P1-2）。
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
@@ -288,6 +290,7 @@ import { recoverWikiAccessOperations } from "./wiki-access-recovery.js";
 import { createProjectionScheduler, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { attachTraceReadOwnerAdapter, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
+import { setLedgerSeqResolver } from "./proxy/audit-reconcile.js";
 import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete, whenWebuiReady } from "./runtime/readiness.js";
 import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
 import {
@@ -2451,13 +2454,13 @@ export function buildServer(options: {
   }
 
   app.get("/api/help/handbook", async (request, reply) => {
-    const data = await readHelpHandbookCached();
+    const data = await withHelpBrandingHeader(await readHelpHandbookCached());
     if (applyHelpEtag(request, reply, data.etag)) return reply;
     return { ok: true, data };
   });
 
   app.get("/api/help/nav", async (request, reply) => {
-    const data = await readHelpNav();
+    const data = await withHelpBrandingHeader(await readHelpNav());
     if (applyHelpEtag(request, reply, data.etag)) return reply;
     return { ok: true, data };
   });
@@ -4539,6 +4542,7 @@ export function buildServer(options: {
   registerRowPolicySetupWizardRoutes(app, options.rowPolicyPreviewAuthority);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app, { walTemplateStore: options.splitWalWrite?.templates });
+  registerRowPolicyDowngradeRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
   const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
   const governanceSnapshotSource = readGovernanceAuthority && (async () => {
@@ -4779,6 +4783,16 @@ async function startColdControlPlane(options: {
   // the two non-terminal states would only ever refuse a new attempt and never
   // converge (Spec §6.2 / G33).
   await recoverOpsControlPlane();
+
+  // P0-01 / F-02: 账本序号解析器必须在审计库预热前装配，否则 `openProxyAuditDb()`
+  // 首次打开审计库时拿不到账本上界，导致 `attribution_journal_baseline_seq` 缺失、
+  // 对账路由返回 409 `RECONCILIATION_AS_OF_S_UNPROVABLE`（单进程与分进程控制面均适用）。
+  setLedgerSeqResolver(async () => {
+    const store = await getSecurityStore();
+    if (!store.ok) return null;
+    const max = store.value.maxEventSeq();
+    return max.ok ? max.value : null;
+  });
 
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。

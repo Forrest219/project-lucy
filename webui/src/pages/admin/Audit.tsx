@@ -3369,9 +3369,17 @@ export function Audit() {
         >
         <>
           <div className="text-sm text-fg-muted" data-testid="audit-calls-summary">
-            {isCallsSlowFiltered
-              ? `本页慢调用 ${callEntries.length} 条（筛选前共 ${callTotal} 条）`
-              : (callTotal === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, callTotal)} / 共 ${callTotal} 条`)}
+            {(() => {
+              const authFailureTotal = callsQuery.data?.authFailureCount ?? 0;
+              const pageAuthFailureCount = callEntries.filter((entry) => entry.eventType === "auth_failure").length;
+              const callCountLabel = isCallsSlowFiltered
+                ? `本页慢调用 ${callEntries.length} 条（筛选前共 ${callTotal} 条）`
+                : (callTotal === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, callTotal)} / 共 ${callTotal} 条`);
+              if (authFailureTotal > 0 && !isCallsSlowFiltered) {
+                return `调用记录 ${callCountLabel} · 独立鉴权失败共 ${authFailureTotal} 条（本页 ${pageAuthFailureCount} 条，不计入调用筛选总数）`;
+              }
+              return callCountLabel;
+            })()}
           </div>
           {/* 八桶主状态汇总（B27）。旧三桶 outcome 只作 legacy 直方图单列，
               不作为执行状态 —— 两者不混在同一处。 */}

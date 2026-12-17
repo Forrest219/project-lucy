@@ -1,15 +1,16 @@
 export type AuthoringHowToKind = "schema_manifest" | "business_wiki";
 
-const SCHEMA_MANIFEST_NOTES = `# 如何生成 Schema Manifest
+function schemaManifestNotes(productName: string): string {
+  return `# 如何生成 Schema Manifest
 
-把这份说明交给任意 Agent。让它连接用户的数据库，生成一份 Lucy 可以上传的 Schema Manifest。不要假定用户使用哪一个客户端。
+把这份说明交给任意 Agent。让它连接用户的数据库，生成一份 ${productName} 可以上传的 Schema Manifest。不要假定用户使用哪一个客户端。
 
 ## 先向用户确认
 
 - 数据库类型、主机、库名、Schema
 - 要包含哪些表。用户没指定时，先列出该 Schema 的表并请用户确认，不要自行选全库
 
-若 Lucy 已经能从这套数据库读取表结构，告诉用户回到接入向导第 2 步，点「从数据库读取表结构」。那条路径会写入最小 Schema Manifest，不必再生成文件。
+若 ${productName} 已经能从这套数据库读取表结构，告诉用户回到接入向导第 2 步，点「从数据库读取表结构」。那条路径会写入最小 Schema Manifest，不必再生成文件。
 
 ## 需要文件时的产出
 
@@ -43,12 +44,14 @@ tables:
 
 ## 交给用户
 
-把 YAML 交给用户。用户回到 Lucy 接入向导第 2 步，点「我已有 Schema Manifest」，上传或粘贴这份文件。
+把 YAML 交给用户。用户回到 ${productName} 接入向导第 2 步，点「我已有 Schema Manifest」，上传或粘贴这份文件。
 `;
+}
 
-const BUSINESS_WIKI_NOTES = `# 如何写业务 Wiki
+function businessWikiNotes(productName: string): string {
+  return `# 如何写业务 Wiki
 
-把这份说明交给任意 Agent。让它为 Lucy 写一份中文口径说明。不要假定用户使用哪一个客户端。
+把这份说明交给任意 Agent。让它为 ${productName} 写一份中文口径说明。不要假定用户使用哪一个客户端。
 
 ## 先向用户确认
 
@@ -58,7 +61,7 @@ const BUSINESS_WIKI_NOTES = `# 如何写业务 Wiki
 
 ## 产出
 
-一份 Markdown。要让 Lucy 把文档关联到表时，文件开头写成：
+一份 Markdown。要让 ${productName} 把文档关联到表时，文件开头写成：
 
 \`\`\`yaml
 ---
@@ -79,19 +82,21 @@ sl_refs:
 
 ## 交给用户
 
-用户把正文贴进 Lucy 接入向导第 5 步，或上传这个 Markdown 文件。没有现成口径时，可以先跳过这一步。
+用户把正文贴进 ${productName} 接入向导第 5 步，或上传这个 Markdown 文件。没有现成口径时，可以先跳过这一步。
 `;
+}
 
 export function authoringHowToFilename(kind: AuthoringHowToKind): string {
   return kind === "schema_manifest" ? "lucy-schema-manifest-howto.md" : "lucy-business-wiki-howto.md";
 }
 
-export function authoringHowToNotes(kind: AuthoringHowToKind): string {
-  return kind === "schema_manifest" ? SCHEMA_MANIFEST_NOTES : BUSINESS_WIKI_NOTES;
+export function authoringHowToNotes(kind: AuthoringHowToKind, productName: string = "Lucy"): string {
+  const name = productName.trim() || "Lucy";
+  return kind === "schema_manifest" ? schemaManifestNotes(name) : businessWikiNotes(name);
 }
 
-export function downloadAuthoringHowTo(kind: AuthoringHowToKind): void {
-  const content = authoringHowToNotes(kind);
+export function downloadAuthoringHowTo(kind: AuthoringHowToKind, productName: string = "Lucy"): void {
+  const content = authoringHowToNotes(kind, productName);
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
