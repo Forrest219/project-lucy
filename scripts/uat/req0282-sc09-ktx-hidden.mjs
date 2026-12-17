@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import YAML from "yaml";
 
 const CONTAINER = process.env.LUCY_UAT_CONTAINER ?? "lucy-uat-req0282-lucy-1";
 const MCP = process.env.LUCY_UAT_MCP_URL ?? "http://127.0.0.1:57992/mcp";
@@ -34,6 +35,8 @@ const docker = (args, input) =>
 const writeIn = (file, text) =>
   docker(["exec", "-i", CONTAINER, "sh", "-c", `mkdir -p "$(dirname '${file}')" && cat > '${file}'`], text);
 
+// 官方激活路径：在容器内基于**当前** serving generation 合并暴露台账并持久化，
+// 保留真实的语义定义/索引摘要（口径绑定），再重启加载。
 const UI_DIR = "/data/lucy/.ktx-ui/field-exposure";
 const servingPath = `${UI_DIR}/serving-generation.json`;
 const expectedPath = `${UI_DIR}/expected-ledgers.json`;
@@ -53,27 +56,39 @@ const ledgerYaml = [
   `updated_at: ${new Date().toISOString()}`,
   ""
 ].join("\n");
-const generationId = "gen-req0282-ktx-uat";
-const sourceKey = `${CONNECTION}\0${SCHEMA}\0${SOURCE}`;
-writeIn(servingPath, `${JSON.stringify({
-  generationId,
-  upstreamExecutionGenerationId: generationId,
-  activatedAt: new Date().toISOString(),
+const activator = `
+import { loadServingGeneration, persistServingGeneration, sourceKey } from "/app/webui/server/proxy/field-exposure.js";
+const current = await loadServingGeneration({ forceReload: true });
+const key = sourceKey(${JSON.stringify(CONNECTION)}, ${JSON.stringify(SCHEMA)}, ${JSON.stringify(SOURCE)});
+const ledger = ${JSON.stringify(ledgerYaml)};
+const ledgers = new Map(current.exposureLedgersBySource);
+ledgers.set(key, ledger);
+const expected = new Set(current.expectedSetLoad.set);
+expected.add(key);
+await persistServingGeneration({
+  ...current,
+  generationId: current.generationId,
+  upstreamExecutionGenerationId: current.generationId,
   admissionMode: "OPEN",
-  expectedSetRequired: true,
-  semanticDefinitionDigest: "sha256:req0282-ktx-def",
-  indexConsumptionDigest: "sha256:req0282-ktx-idx",
-  ledgers: { [sourceKey]: ledgerYaml }
-}, null, 2)}\n`);
-writeIn(expectedPath, `${JSON.stringify({
-  schemaVersion: 1,
-  generationId,
-  expectedSetRequired: true,
-  sources: [{ connectionId: CONNECTION, schema: SCHEMA, sourceName: SOURCE }]
-}, null, 2)}\n`);
-record("SC09-KTX-HIDDEN-fixture", "PASS", { generationId, hidden: HIDDEN });
+  exposureLedgersBySource: ledgers,
+  expectedSetLoad: { ...current.expectedSetLoad, state: "ready", set: expected, expectedSetRequired: true }
+});
+console.log("activated", current.generationId);
+`;
+writeIn("/tmp/req0282-activate.mts", activator);
+docker(["exec", CONTAINER, "sh", "-c", "cd /app/webui && npx tsx /tmp/req0282-activate.mts"]);
+
+const owner = JSON.parse(await readFile(TOKENS, "utf8"));
+const login = await fetch("http://127.0.0.1:55382/api/auth/login", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ adminId: owner.adminId, password: owner.password })
+});
+const cookie = String(login.headers.get("set-cookie") ?? "").split(";")[0];
+record("SC09-KTX-HIDDEN-fixture", "PASS", { hidden: HIDDEN });
 
 docker(["restart", CONTAINER]);
+
 for (let i = 0; i < 60; i += 1) {
   try {
     const response = await fetch("http://127.0.0.1:55382/api/readyz", { signal: AbortSignal.timeout(1500) });
@@ -84,13 +99,15 @@ for (let i = 0; i < 60; i += 1) {
   await new Promise((resolve) => setTimeout(resolve, 1000));
 }
 
-const owner = JSON.parse(await readFile(TOKENS, "utf8"));
-const login = await fetch("http://127.0.0.1:55382/api/auth/login", {
+// 重启后执行层代次为 unverified；官方 reload 入口会重新核验上游代次，
+// 使 serving generation 与当前 KTX 执行代次重新绑定。
+const reload = await fetch("http://127.0.0.1:55382/api/admin/mcp-runtime/reload", {
   method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({ adminId: owner.adminId, password: owner.password })
+  headers: { "content-type": "application/json", cookie },
+  body: JSON.stringify({ connectionId: CONNECTION, reason: "SC-09 hidden-column arm" })
 });
-const cookie = String(login.headers.get("set-cookie") ?? "").split(";")[0];
+record("SC09-KTX-HIDDEN-runtime-reload", reload.ok ? "PASS" : "FAIL", { status: reload.status });
+
 const minted = await fetch("http://127.0.0.1:55382/api/admin/agents/demo_agent/tokens", {
   method: "POST",
   headers: { "content-type": "application/json", cookie },
@@ -125,6 +142,16 @@ const session = (await rpc("initialize", {
   clientInfo: { name: "req0282-ktx-hidden", version: "1" }
 })).sessionId;
 
+// Trimmed exposure requires an active caliber binding (SAG gate); establish it
+// through the public begin tool before reading the source.
+const begin = await rpc("tools/call", {
+  name: "lucy_begin_question",
+  arguments: { connectionId: CONNECTION, sourceName: SOURCE }
+}, session);
+record("SC09-KTX-HIDDEN-begin", begin.body?.result?.isError === true ? "FAIL" : "PASS", {
+  reason: begin.body?.result?.data?.reason ?? null
+});
+
 async function readSource(args) {
   const started = performance.now();
   const reply = await rpc("tools/call", { name: "lucy_read_source", arguments: { connectionId: CONNECTION, ...args } }, session);
@@ -143,6 +170,17 @@ async function readSource(args) {
 function columnsOf(payload) {
   return Array.isArray(payload?.columns)
     ? payload.columns.map((column) => (typeof column === "string" ? column : column?.name))
+    : typeof payload?.yaml === "string"
+      ? (() => {
+          try {
+            const doc = YAML.parse(payload.yaml);
+            return Array.isArray(doc?.columns)
+              ? doc.columns.map((column) => (typeof column === "string" ? column : column?.name))
+              : [];
+          } catch {
+            return [];
+          }
+        })()
     : [];
 }
 
@@ -157,11 +195,11 @@ const bodies = [];
 for (const [id, args] of variants) {
   const reply = await readSource(args);
   if (reply.isError || reply.status !== 200) {
-    record(id, "FAIL", { status: reply.status, payload: reply.payload });
+    record(id, "FAIL", { status: reply.status, data: reply.data ?? null, payload: reply.payload });
     continue;
   }
   const columns = columnsOf(reply.payload);
-  if (columns.includes(HIDDEN)) {
+  if (columns.length === 0 || columns.includes(HIDDEN)) {
     record(id, "FAIL", { hiddenColumnLeaked: HIDDEN, columns });
     continue;
   }
@@ -181,6 +219,7 @@ if (previous.serving !== null) writeIn(servingPath, previous.serving);
 else docker(["exec", CONTAINER, "sh", "-c", `rm -f '${servingPath}'`]);
 if (previous.expected !== null) writeIn(expectedPath, previous.expected);
 else docker(["exec", CONTAINER, "sh", "-c", `rm -f '${expectedPath}'`]);
+docker(["exec", CONTAINER, "sh", "-c", "rm -f /tmp/req0282-activate.mts"]);
 docker(["restart", CONTAINER]);
 record("SC09-KTX-HIDDEN-cleanup", "PASS");
 
