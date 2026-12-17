@@ -533,6 +533,8 @@ export type ReadSourceFailureRender = {
   readonly repair: string;
   readonly failureDimension: "参数不合法" | "用法与语义" | "系统可用性";
   readonly data?: Record<string, unknown>;
+  /** Internal audit detail (never returned to the caller). */
+  readonly detail?: string;
 };
 
 /**
@@ -546,25 +548,29 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
       return {
         reason: "invalid_arguments",
         repair: "请仅传入规范参数 connectionId 与 sourceName（可选 schema、nameKind），不要混用空白、null、非字符串或多别名键。",
-        failureDimension: "参数不合法"
+        failureDimension: "参数不合法",
+        detail: resolution.reason
       };
     case "bundle_unavailable":
       return {
         reason: "semantic_catalog_unavailable",
         repair: "语义目录配置校验未通过或快照暂不可用，请稍后重试或联系治理方/运维排查。",
-        failureDimension: "系统可用性"
+        failureDimension: "系统可用性",
+        detail: resolution.reason
       };
     case "authorization_snapshot_unavailable":
       return {
         reason: "authorization_snapshot_unavailable",
         repair: "当前权限快照暂不可用，请稍后重试或联系运维排查。",
-        failureDimension: "系统可用性"
+        failureDimension: "系统可用性",
+        detail: "authorization_snapshot_unavailable"
       };
     case "source_not_found":
       return {
         reason: "source_not_found",
         repair: SOURCE_NOT_FOUND_MESSAGE,
-        failureDimension: "用法与语义"
+        failureDimension: "用法与语义",
+        detail: internalDenialReason(resolution.internalReason)
       };
     case "ambiguous_source":
       return {
@@ -573,6 +579,7 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
           .map((hint) => `{ connectionId: "${hint.connectionId}", sourceName: "${hint.sourceName}", nameKind: "source" }`)
           .join("、")}。`,
         failureDimension: "用法与语义",
+        detail: "ambiguous_source",
         data: {
           candidates: resolution.hints.map((hint) => ({
             connectionId: hint.connectionId,
@@ -588,6 +595,20 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
         failureDimension: "系统可用性"
       };
   }
+}
+
+/**
+ * REQ-0282 §3.5.2 — the frozen internal audit vocabulary never carries a table
+ * or source name. Raw ACL codes collapse to one of the four allowed reasons.
+ */
+function internalDenialReason(reason: string): string {
+  if (reason.startsWith("unknown_or_forbidden_connection")) return "unknown_or_forbidden_connection";
+  if (reason.startsWith("table_forbidden") || reason.startsWith("capability_forbidden")
+    || reason.startsWith("explicit_table_required") || reason.startsWith("row_policy")
+    || reason.startsWith("field_exposure")) {
+    return "target_acl_denied";
+  }
+  return "source_not_found";
 }
 
 export { AmbiguityCatalogLoadError, type ReadSourceNameKind };

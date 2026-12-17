@@ -8964,13 +8964,22 @@ async function buildDenialRepairPayload(
     repair: string;
     failureDimension: LucyCallFailureDimension;
     data?: Record<string, unknown>;
+    detail?: string;
   }): Promise<void> => {
-    const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
-      reason: failure.reason,
-      repair: failure.repair,
-      failureDimension: failure.failureDimension,
-      ...(failure.data ?? {})
-    }), { isError: true });
+    const responseBody = renderFailureBody({
+      jsonrpc: "2.0",
+      id: requestId,
+      result: {
+        isError: true,
+        content: [{ type: "text", text: failure.repair }],
+        data: {
+          reason: failure.reason,
+          repair: failure.repair,
+          failureDimension: failure.failureDimension,
+          ...(failure.data ?? {})
+        }
+      }
+    }, { origin: "local", reason: failure.reason, traceId });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -8981,9 +8990,9 @@ async function buildDenialRepairPayload(
       tables: queryTables.length > 0 ? queryTables : undefined,
       argsSummary,
       ...queryMeta,
-      outcome: "error",
+      outcome: "denied",
       decisionReason: failure.reason,
-      errorDetail: failure.repair,
+      errorDetail: failure.detail ?? failure.reason,
       failureDimension: failure.failureDimension,
       durationMs: Date.now() - start,
       responseBytes: Buffer.byteLength(responseBody),

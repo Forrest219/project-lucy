@@ -396,6 +396,7 @@ describe("MCP proxy ACL enforcement", () => {
     reason: string;
     userId?: string;
     argsSummary?: Record<string, unknown>;
+    errorDetail?: string;
   }) {
     const res = await callTool(port, input.token ?? TOKEN, input.id, input.name, input.args);
     if (input.reason === "agent_disabled") {
@@ -420,7 +421,15 @@ describe("MCP proxy ACL enforcement", () => {
         expect(visible).toContain("该资产需管理员逐表授权");
         expect(visible).not.toContain(input.reason.slice("explicit_table_required:".length));
       } else {
-        expectFailureFeedback(body, input.reason.split(":")[0], input.reason.startsWith("tool_unclassified:") ? "input" : "authorization");
+        // REQ-0282 §3.5 — unauthorized and nonexistent read-source names are
+        // indistinguishable and classified as `input`.
+        expectFailureFeedback(
+          body,
+          input.reason.split(":")[0],
+          input.reason.startsWith("tool_unclassified:") || input.reason.startsWith("source_not_found")
+            ? "input"
+            : "authorization"
+        );
       }
     }
     const expected = {
@@ -428,7 +437,7 @@ describe("MCP proxy ACL enforcement", () => {
       tool: input.name,
       ...(input.argsSummary ? { argsSummary: input.argsSummary } : {}),
       outcome: "denied",
-      errorDetail: input.reason,
+      errorDetail: input.errorDetail ?? input.reason,
       requestId: input.id
     };
     for (let attempt = 0; attempt < 50; attempt += 1) {
@@ -451,11 +460,16 @@ describe("MCP proxy ACL enforcement", () => {
 
   it("denies unauthorized KX table access before forwarding and writes audit", async () => {
     await withProxy(async (port) => {
+      // REQ-0282 — an unauthorized read-source target is denied with the unified
+      // `source_not_found`; the hidden table name never appears.
       await expectDenied(port, {
         id: "proxy-deny-kx-1",
         name: "lucy_read_source",
         args: { connectionId: "mysql-aliyun", sourceName: "kx_fact_financial_amount" },
-        reason: "explicit_table_required:dataforai.kx_fact_financial_amount"
+        reason: "source_not_found",
+        // REQ-0282 §3.5.2 — internal audit collapses the raw ACL code and
+        // never carries the hidden table name.
+        errorDetail: "target_acl_denied"
       });
     });
   });
