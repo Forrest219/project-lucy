@@ -670,35 +670,109 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 
 本地测试配置（连接、ACL、内网语义层）**完全私有**，不进共享 git。仓库只提供 `.example` / demo stub / `customer-config.example`。
 
+一键自检（只读，不改文件；有 FAIL 先按提示修复）：
+
+```bash
+nvm use                     # 读取 .nvmrc（Node 22）
+npm run onboarding:check    # Node / 依赖 / npm 缓存 / Xcode CLT / KTX / Docker
+```
+
+### 0. 前置
+
+| 依赖 | 版本 | 说明 |
+|---|---|---|
+| Node.js | 22（`.nvmrc`） | `Dockerfile` 与 CI 均钉 22；不要用其他大版本直接开发 |
+| npm | 随 Node 22 | |
+| Docker + Compose | 可用即可 | 仅 demo／UAT 需要，日常功能开发可后置 |
+| Git | 任意 | 仓库含 UAT 证据产物，首次拉取建议 `git clone --filter=blob:none` |
+
+### 1. 安装依赖与钩子
+
+```bash
+npm ci                       # 根目录：脚本与 better-sqlite3
+(cd webui && npm ci)         # WebUI：Vite + Fastify
+npm run hooks:install        # pre-commit / pre-push 治理钩子
+```
+
+### 2. 私有运行时配置（均不进 git）
+
 1. `cp ktx.yaml.example ktx.yaml`（`ktx.yaml` 已 gitignore；每人/每机私有）
 2. 替换 `ktx.yaml` 中的 `<CHANGE-ME-*>` 占位符为**你自己的**本地实际值（host / db / username / 密码文件绝对路径）
 3. `mkdir -p .ktx/secrets && echo '<your-db-password>' > .ktx/secrets/<connection>-password`（该目录已在 `.gitignore` 排除）
 4. `cp webui/config/access.yaml.example webui/config/access.yaml`（`access.yaml` 已 gitignore；按需改成你的私有 Agent / token）
 5. 私有语义层 / wiki / eval：自行维护在本机（例如 `semantic-layer/<your-connection>/`），**不要 commit**；仓库仅跟踪 `semantic-layer/demo-mysql/`（CI stub）与 `examples/*/project-template/`
-6. 安装 KTX CLI，**版本必须与镜像捆绑版本一致**（事实源是 `Dockerfile` 的 `ARG KTX_VERSION`）：
-   `npm install -g @kaelio/ktx@$(sed -n 's/^ARG KTX_VERSION=//p' Dockerfile)`
-   （或在本地 ktx 仓跑 `pnpm install && pnpm run link:dev`）
-7. 启动本地 MCP daemon：`ktx mcp start --project-dir <本仓库绝对路径>`
-8. 验证：`ktx status` 报告 `Agent integration ready: yes`，并跑一次 `ktx sl "<keyword>"` 看连接是否通；
-   再跑 `npm run verify:host-ktx` 确认宿主 CLI 版本与镜像捆绑版本一致。**宿主版本落后不会让任何门禁变红**
-   （仓库里的版本断言全部打在镜像/容器内），但本机直接跑的 WebUI 是 `execFile("ktx", …)`，
-   拿到的是 PATH 上的宿主 CLI，语义层、目录与连接测试结果会因此与交付产物不同。
-9. 启动 Lucy MCP Proxy（`:7879`）：`cd webui && npm run dev`
-10. 配置 `.mcp.json`，指向 Lucy MCP Proxy：
-   ```json
-   {
-     "mcpServers": {
-       "lucy": {
-         "type": "http",
-         "url": "http://localhost:7879/mcp",
-         "headers": { "Authorization": "Bearer ${LUCY_LOCAL_TOKEN}" }
-       }
-     }
-   }
-   ```
-   `${LUCY_LOCAL_TOKEN}` 用环境变量插值，本机 shell 从 `.ktx/secrets/` 读取后 `export`，不要把明文写进 `.mcp.json`。
+
+### 3. 没有内网库权限时：用 demo 数据源
+
+```bash
+docker compose -f deploy/compose/docker-compose.demo.yml up -d demo-db
+```
+
+宿主直连时 `ktx.yaml` 的 `host` 用 `127.0.0.1`、`port` 用 `53306`（容器内是 `demo-db:3306`），账号 `lucy` / `lucy_demo`，库 `dataforai`。会话结束执行 `docker compose -f deploy/compose/docker-compose.demo.yml down`（保留 named volume）。
+
+### 4. 安装 KTX CLI（版本必须与镜像一致）
+
+事实源是 `Dockerfile` 的 `ARG KTX_VERSION`：
+
+```bash
+npm install -g @kaelio/ktx@$(sed -n 's/^ARG KTX_VERSION=//p' Dockerfile)
+```
+
+国内镜像源若报 `ETARGET` / `No matching version`（例如镜像未同步 `@looker/sdk-rtl`），改用官方源；`/usr/local` 不可写时改用用户级前缀：
+
+```bash
+npm install -g --registry=https://registry.npmjs.org @kaelio/ktx@$(sed -n 's/^ARG KTX_VERSION=//p' Dockerfile)
+# 或
+npm install -g --prefix ~/.local @kaelio/ktx@$(sed -n 's/^ARG KTX_VERSION=//p' Dockerfile)
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+也可在本地 ktx 仓跑 `pnpm install && pnpm run link:dev`。
+
+### 5. 启动与验证
+
+```bash
+ktx mcp start --project-dir "$(pwd)"
+ktx status                    # 期望 Agent integration ready: yes
+ktx sl "<keyword>"            # 连接是否通
+npm run verify:host-ktx       # 宿主 CLI 与镜像捆绑版本一致
+```
+
+**宿主版本落后不会让任何门禁变红**（仓库里的版本断言全部打在镜像/容器内），但本机直接跑的 WebUI 是 `execFile("ktx", …)`，拿到的是 PATH 上的宿主 CLI，语义层、目录与连接测试结果会因此与交付产物不同。
+
+### 6. 启动 Lucy MCP Proxy（`:7879`）
+
+```bash
+cd webui && npm run dev
+```
+
+配置 `.mcp.json`，指向 Lucy MCP Proxy：
+
+```json
+{
+  "mcpServers": {
+    "lucy": {
+      "type": "http",
+      "url": "http://localhost:7879/mcp",
+      "headers": { "Authorization": "Bearer ${LUCY_LOCAL_TOKEN}" }
+    }
+  }
+}
+```
+
+`${LUCY_LOCAL_TOKEN}` 用环境变量插值，本机 shell 从 `.ktx/secrets/` 读取后 `export`，不要把明文写进 `.mcp.json`。
 
 > **凭据/路径漂移防护**：`ktx.yaml.example` / `access.yaml.example` 仅作模板；真实连接与 ACL 永不提交。
+
+### 7. 常见环境问题
+
+| 现象 | 原因 | 修复 |
+|---|---|---|
+| `prebuild-install` 报 `EACCES ... ~/.npm/_prebuilds` | 该目录被 root 占用 | `sudo chown -R $(id -u):$(id -g) ~/.npm/_prebuilds`；或 `export npm_config_cache="$HOME/.npm-cache"` 后重跑 `npm ci` |
+| `No receipt for 'com.apple.pkg.DeveloperToolsCLI'` | Xcode CLT 收据缺失 | 重装 CLT：`sudo rm -rf /Library/Developer/CommandLineTools && xcode-select --install` |
+| `ETARGET @looker/sdk-rtl@*` | 国内镜像未同步 | 安装 KTX 时加 `--registry=https://registry.npmjs.org` |
+| `EACCES ... /usr/local/lib/node_modules` | 全局前缀不可写 | 改用 `--prefix ~/.local` 并 `export PATH="$HOME/.local/bin:$PATH"` |
+| 首次 clone 很慢／占满磁盘 | 仓库含 UAT 证据产物 | `git clone --filter=blob:none` |
 
 ### 本地 Docker demo 重建
 

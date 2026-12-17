@@ -42,6 +42,7 @@
     "pm:gaps:check": "node scripts/pm/release-gap-radar.mjs --check",
     "pm:gaps:test": "node --test scripts/pm/release-gap-radar.test.mjs",
     "verify:host-ktx": "node scripts/verify/verify-host-ktx-version.mjs",
+    "onboarding:check": "node scripts/onboarding/check-env.mjs",
     "lint:version": "node scripts/release/lucy-version-governance.mjs",
     "lint:version:test": "node --test scripts/release/lucy-version-governance.test.mjs scripts/release/lucy-build-revision.test.mjs",
     "lint:release-ledger": "node scripts/release/release-ledger.mjs",

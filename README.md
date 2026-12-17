@@ -123,29 +123,34 @@ export LUCY_CONTENT_ROOT=.
 **客户部署 / 运维**：见 [`docs/runbooks/customer-deployment-guide.md`](docs/runbooks/customer-deployment-guide.md)、[`docs/runbooks/deployment-docker.md`](docs/runbooks/deployment-docker.md) 与 [`docs/runbooks/admin-guide.md`](docs/runbooks/admin-guide.md)。首版客户标准路径是标准 Lucy image + `customer-config/` 配置包 bind mount 到 `/data/lucy`；持续维护表语义、wiki、eval 和权限时先改 `customer-config/`，再运行 reindex/validate/eval gate。
 **全链路测试用例**：见 [`docs/governance/lucy-test-cases.md`](docs/governance/lucy-test-cases.md)。
 
-**首次 Onboarding**（详见 `docs/governance/DEVELOPMENT.md §Onboarding`）：
+**首次 Onboarding**（完整步骤与排障见 [`docs/governance/DEVELOPMENT.md` §Onboarding](docs/governance/DEVELOPMENT.md#onboarding首次拉取本仓库)）：
 
 ```bash
+# 0. 环境自检（Node 22 / 依赖 / npm 缓存 / Xcode CLT / KTX / Docker）
+nvm use
+npm ci && (cd webui && npm ci)
+npm run hooks:install
+npm run onboarding:check
+
 # 1. 私有运行时配置（均不进 git）
 cp ktx.yaml.example ktx.yaml
 cp webui/config/access.yaml.example webui/config/access.yaml
+mkdir -p .ktx/secrets && echo '<your-db-password>' > .ktx/secrets/<connection>-password
 # 编辑 ktx.yaml / access.yaml 为你自己的连接与 Agent
 
-# 2. 创建密钥目录并写入数据库密码
-mkdir -p .ktx/secrets && echo '<your-db-password>' > .ktx/secrets/<connection>-password
+# 2. 没有内网库时用 demo 数据源（宿主直连：127.0.0.1:53306 / lucy / lucy_demo）
+docker compose -f deploy/compose/docker-compose.demo.yml up -d demo-db
 
-# 3. 安装 KTX CLI（版本必须与镜像捆绑版本一致；不要用 @latest）
+# 3. 安装 KTX CLI（版本必须与镜像捆绑版本一致；国内镜像报 ETARGET 时加 --registry=https://registry.npmjs.org）
 npm install -g @kaelio/ktx@$(sed -n 's/^ARG KTX_VERSION=//p' Dockerfile)
 npm run verify:host-ktx
 
-# 4. 启动 KTX MCP daemon；外部客户端应通过 Lucy MCP Proxy :7879 接入
+# 4. 启动 KTX MCP daemon 与 Lucy MCP Proxy（:7879）
 ktx mcp start --project-dir "$(pwd)"
-
-# 5. 验证连接
-ktx status
+cd webui && npm run dev
 ```
 
-本地 Docker 验证用 `docker compose -f deploy/compose/docker-compose.demo.yml up`（仅 `demo-mysql`）。客户交付默认 seed 来自 `customer-config.example`，与开发者私有测试库分离。
+本地 Docker 验证用 `docker compose -f deploy/compose/docker-compose.demo.yml up -d demo-db`（连接名 `demo-mysql`，服务名 `demo-db`）。客户交付默认 seed 来自 `customer-config.example`，与开发者私有测试库分离。
 
 **治理工作台（WebUI）**：
 
