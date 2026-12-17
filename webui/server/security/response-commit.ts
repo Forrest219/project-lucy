@@ -6,6 +6,7 @@ import {
   consumeResponsePrepareFailure,
   consumeResponseWriteFailure,
   consumeTerminalWriteFailure,
+  holdAtAuditTestStopPoint,
   hitAuditTestStopPoint,
   noteAuditOrderDone
 } from "../proxy/audit-test-faults.js";
@@ -396,6 +397,11 @@ class ResponseGate {
       ), { "cache-control": "no-store", "retry-after": "1" });
       return;
     }
+
+    // Test-only pause after the durable `response_prepared` record. Production
+    // never configures this point, so it returns immediately.
+    await holdAtAuditTestStopPoint("response_prepared_hold", { operationId: this.input.context.operationId });
+    if (this.settled) return;
 
     const guard = releaseObservers.get(this.res)?.beforeFlush;
     if (guard) {

@@ -24,11 +24,13 @@ import type { ServerResponse } from "node:http";
 
 export type AuditTestStopPoint =
   | "response_handed_to_transport_before_projection"
-  | "response_before_send";
+  | "response_before_send"
+  | "response_prepared_hold";
 
 export const AUDIT_TEST_STOP_POINTS: ReadonlyArray<AuditTestStopPoint> = [
   "response_handed_to_transport_before_projection",
-  "response_before_send"
+  "response_before_send",
+  "response_prepared_hold"
 ];
 
 /** Which of the two writes is forced to land first for one operation. */
@@ -212,6 +214,8 @@ export function resetAuditTestFaultsForTests(): void {
   events = [];
   orderStates.clear();
   handoffWaiters.clear();
+  for (const release of [...preparedWaiters.values()].flat()) release();
+  preparedWaiters.clear();
   suppressedOperations.clear();
 }
 
@@ -300,6 +304,7 @@ export function projectionSchedulerPaused(): boolean {
 // ── stop points ──────────────────────────────────────────────────────────────
 
 const handoffWaiters = new Map<string, Array<() => void>>();
+const preparedWaiters = new Map<string, Array<() => void>>();
 const suppressedOperations = new Set<string>();
 
 function handoffArmed(): boolean {
@@ -354,6 +359,45 @@ async function holdForHandoff(operationId: string): Promise<void> {
     handoffWaiters.set(operationId, waiters);
   });
   if (suppressedOperations.has(operationId)) throw new AuditTestFaultError("projection_suppressed");
+}
+
+/**
+ * Hold after the durable `response_prepared` record and before the send-time
+ * revalidation. Unlike `response_before_send` (a crash simulation) this is a
+ * real pause: the caller may rotate credentials / publish a new generation and
+ * then release it. The post-release recheck decides the terminal state.
+ */
+export async function holdAtAuditTestStopPoint(
+  stopPoint: AuditTestStopPoint,
+  context: { operationId?: string } = {}
+): Promise<boolean> {
+  const current = active();
+  if (!current.stopAt?.includes(stopPoint) || !context.operationId) return false;
+  note("stop_point", context.operationId, stopPoint);
+  const waitMs = current.stopHoldMs ?? DEFAULT_STOP_HOLD_MS;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, waitMs);
+    timer.unref();
+    const waiters = preparedWaiters.get(context.operationId!) ?? [];
+    waiters.push(() => { clearTimeout(timer); resolve(); });
+    preparedWaiters.set(context.operationId!, waiters);
+  });
+  preparedWaiters.delete(context.operationId);
+  return true;
+}
+
+/** Release one (or every) prepared-hold waiter; returns how many were released. */
+export function releaseAuditTestStopPoint(operationId?: string): number {
+  const ids = operationId ? [operationId] : [...preparedWaiters.keys()];
+  let released = 0;
+  for (const id of ids) {
+    for (const release of preparedWaiters.get(id) ?? []) {
+      release();
+      released += 1;
+    }
+    preparedWaiters.delete(id);
+  }
+  return released;
 }
 
 // ── order hooks ──────────────────────────────────────────────────────────────
