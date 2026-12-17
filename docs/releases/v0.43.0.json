@@ -1,28 +1,28 @@
 {
   "productVersion": "0.43.0",
   "releaseTag": "v0.43.0",
-  "commit": "PENDING",
-  "releasedAt": "2026-12-12",
+  "commit": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+  "releasedAt": "2026-12-18",
   "deliveryPackage": null,
-  "noDeliveryReason": "Development placeholder on main. No 0.43.0 release, delivery package, or production approval.",
+  "noDeliveryReason": "v0.43.0 is a scoped Git release on main (commit f55b9b68) with no customer amd64 image/Helm delivery package; G1-G8 build is a separate authorized step. productionReady=false. ATU-v043 subset 5/5 PASS WITH GAP; target-10k and IOR full matrix deferred per scope trim (2026-12-17).",
   "gates": [
     {
       "name": "Required main checks",
-      "status": "notExecuted",
+      "status": "passed",
       "required": true,
-      "reason": "No formal release commit yet (commit=PENDING)."
+      "run": "50097505975"
     },
     {
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "v0.43.0 tag not cut; tag-run gates not executed."
+      "reason": "v0.43.0 tag cut; tag-run gates not yet executed."
     },
     {
       "name": "customer-amd64-native",
       "status": "notExecuted",
       "required": false,
-      "reason": "No locked 0.43.0 release commit."
+      "reason": "Customer package G1-G8 build is a separate authorized step."
     },
     {
       "name": "real-e2e",
@@ -46,11 +46,19 @@
       "name": "customer delivery gates",
       "status": "notExecuted",
       "required": false,
-      "reason": "No customer delivery package SHA／digest for 0.43.0."
+      "reason": "No customer delivery package SHA/digest for 0.43.0."
+    }
+  ],
+  "runs": [
+    {
+      "id": "50097505975",
+      "trigger": "push",
+      "ref": "refs/heads/main",
+      "sha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e"
     }
   ],
   "notes": [
-    "The placeholder date is retained from 158265af31b8ad3d7b9ff595860571e20594c298. It does not indicate publication.",
+    "2026-12-18: v0.43.0 scoped Git release tagged at f55b9b68 on main. ATU-v043 subset 5/5 PASS WITH GAP; target-10k and IOR full matrix deferred per scope trim (2026-12-17). No customer delivery package; G1-G8 build is a separate authorized step. productionReady=false.",
     "REQ-0275 carries forward version identity only. No legacy feature branch was merged."
   ]
 }
