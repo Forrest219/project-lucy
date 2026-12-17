@@ -4,14 +4,14 @@
 | :--- | :--- |
 | 文档名称 | MCP 能力体系架构设计规范（L0–L4 总纲） |
 | 文档类型 | Architecture & Governance Specification（顶层体系设计） |
-| 版本 | v0.9-draft |
+| 版本 | v0.10-draft |
 | 撰写日期 | 2026-12-11 |
-| 本轮修订 | 2026-12-17 v0.9：按委托人确认将 MCP 工具去代号与统一注册表／分类／鉴权顺序／双 Profile 校验套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）自 `v0.45.0` 提前至 `v0.44.0`；其余职责分授（`REQ-0251`）、非 MCP 去代号（`REQ-0262`）及 C1b/C2/C3 仍留 `v0.45.0`；2026-12-13 v0.8：同步仓库基线至 `v0.42.0`（分支 `lucy-v0.42`），按委托人批准的无头运维分期架构升级 `v0.43.0 / v0.45.0 / v0.50+` 版本切分——`0.43` 先行 P0 语义 Manifest 追加/只读（`REQ-0264`）与 Wiki MCP（`REQ-0175`，直接启用 `gov_*` 规范名），`0.45` 承接注册表/职责包/语义发布/角色与凭据，`0.50+` 承接 Skill 维护与 Eval 全域（`REQ-0265`）；2026-12-12 v0.7：补齐 `v0.42` 指标发现工具与去代号契约 |
-| 仓库基线 | `project-lucy` `v0.42.0`（分支 `lucy-v0.42`，上一已 tag `v0.41.1`；控制面已落地 15 工具，指标发现已抢救为 `metric_search`／`metric_get`） |
-| 关联文档 | `webui/docs/00-product-terminology-standard.md`；`docs/governance/user-personas.md`；`docs/design/design-2026-12-03-permission-and-mcp-grant-architecture.md`；`docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
-| 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.43 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.43 Wiki MCP）；[REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md)（0.44 单一注册表与 MCP 工具去代号）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP）；现有三档合同仍见 REQ-0170 |
+| 本轮修订 | 2026-12-17 v0.10：按委托人确认的架构与产品审阅裁决（[ADJ-004](../governance/arch-decisions.md)／[ADJ-005](../governance/arch-decisions.md)）完成 `v0.44.0` 无感升级收口——拍板 ADR-01～04（保持 `data_detail_fetch` 独立、`active` 口径绑定优先内联或兜底 `data_session_begin`、探针按同构与高敏边界 6 合 3 且空参按已授裁剪、MCP 错误信封层标识并入 `0.44`），冻结 6 个标准前缀白名单（补齐 `metric_`），明确标准会话默认 `canonical` profile、`instructions` 历史规程旧名映射桥、全响应面（含 `next_step`/`recovery`/`feedback`）工具名同源派生，以及 `data_catalog_list` 万表关键词分页与 `data_schema_get` 多表批量读取＋承接 `0.43` `REQ-0278`／`REQ-0282`；同日 v0.9：将 `REQ-0252`／`REQ-0200`／`REQ-0205` 自 `v0.45.0` 提前至 `v0.44.0` |
+| 仓库基线 | `project-lucy` `main`（`0.43.0` 开发基线；控制面已落地 15 工具，指标发现已落地 `metric_search`／`metric_get`，`0.43` 已合入 `REQ-0278`／`REQ-0282` 元数据主路径合同） |
+| 关联文档 | `webui/docs/00-product-terminology-standard.md`；`docs/governance/user-personas.md`；`docs/governance/arch-decisions.md`；`docs/design/design-2026-12-12-permission-authorization-architecture-spec.md`；`docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
+| 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.43 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.43 Wiki MCP）；[REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md)（0.44 单一注册表与 MCP 工具去代号）；[REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)（0.44 授权门禁顺序）；[REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md)（0.44 双 Profile 校验）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP）；现有三档合同仍见 REQ-0170 |
 | 输出位置 | `docs/design/design-2026-12-11-mcp-capability-architecture-spec.md` |
-| 状态 | **v0.9 草稿；三档角色、职责分授及兼岗原则的原批准不变，其正文现归权限与授权总纲§3。2026-12-13 委托人批准无头运维分期架构切分，2026-12-17 确认将 MCP 工具注册表与协议去代号套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）提前至 `v0.44.0`；其余候选命名、工具拆并和§8四项ADR仍待评审，不构成整稿终稿确权或运行代码开发授权。** |
+| 状态 | **v0.10 草稿；三档角色、职责分授及兼岗原则的原批准不变，其正文现归权限与授权总纲§3。2026-12-17 委托人确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 提前至 `v0.44.0` 并批准 ADR-01～04 及 P1 问数无感升级架构裁决（ADJ-004／005）；各下位 Spec 终稿确权与运行代码开发授权仍按治理独立办理。** |
 | 下位套件计划 | `v0.43.0`（P0 语义 Manifest + Wiki 无头运维）／`v0.44.0`（MCP 工具注册表、统一分类去代号、鉴权顺序与双 Profile 校验：`REQ-0252`／`REQ-0200`／`REQ-0205`）／`v0.45.0`（[职责分授、非 MCP 去代号与治理闭环](../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)）／`v0.50+`（Skill 与 Eval 高阶域） |
 | 授权边界 | 本次仅更新设计、Spec／Plan 与需求登记；不做实现或 UAT。未修改运行代码、配置或既有授权；职责包粒度的 WebUI 隔离尚未实现。REQ-0170 阶段及验收范围不变 |
 
@@ -194,7 +194,8 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 2. **协议内全面去品牌化（且与客户品牌外观配置严格正交）**：
    - 工具名（`tools/list`）禁止出现项目名（`lucy_`）、客户/项目代号（`kx_`）或底层引擎代号（`sl_`），且**严禁随 `branding.yaml` 客户品牌外观动态变化**（客户在控制台修改产品名称或 Logo 绝不改变任何 MCP 工具名、URI 或权限 ID）。
    - MCP Resource URI 禁止绑定项目名（`lucy-skill://` → 通用域协议头 `skill://`）。
-   - MCP `initialize` 握手的 `serverInfo.name` 采用去内部代号的中性网关标识（如 `semantic-mcp-gateway`，不再硬编码 `lucy-mcp-proxy`）；下发的 `instructions`（含完整动态指引、截止降级基础指引与 `integration` 指引）内引用的工具名**必须按当前会话协商的 profile（`canonical`／`legacy`）从单一工具注册表同源派生**，正文自称使用中性词「服务端／MCP 网关」。
+   - MCP `initialize` 握手的 `serverInfo.name` 采用去内部代号的中性网关标识（`semantic-mcp-gateway`，不再硬编码 `lucy-mcp-proxy`）；标准 MCP 客户端会话默认采用 **`canonical` profile**（支持通过可选请求头 `X-MCP-Tool-Profile: legacy` 或 Agent 级兼容开关显式钉选 `legacy` profile，确保外部用户零改配即可无感获得新规范工具面，同时保留受控回退逃生）。
+   - 下发的 `instructions`（含完整动态指引、截止降级基础指引与 `integration` 指引）**以及所有运行时错误、预算与歧义恢复回执（`next_step`、`recovery`、`feedback.next_tools` 及提示文本）**内引用的工具名，**必须按当前会话绑定的 profile（`canonical`／`legacy`）从单一工具注册表同源派生**；`canonical` 会话的 `instructions` 须内嵌一行轻量旧名→规范名映射声明，防止存量私有 Skill／Wiki 硬编码旧工具名诱导宿主客户端本地调用失败；MCP 工具错误回执层标识同步中性化（`originLayer: "mcp_gateway"`、`kind: "gateway_inactivity_timeout"`／`"gateway_hard_deadline"`），正文自称统一使用中性词「服务端／MCP 网关」。
    - 系统内置角色 ID、内置遥测连接 ID、标准错误码语义均采用行业中性命名，确保未来产品更名或客户白标时**零协议破坏、零 Agent Prompt 失效、零权限配置重写**。
 3. **可见性驱动的去代号优先级原则（P0／P1／P2）**：
    - **P0（人类 WebUI ＋ Agent 显性可见面）**：WebUI 全链路品牌外观（`REQ-0261`）、MCP 工具名／Resource URI／`serverInfo`／`instructions`／错误回执字段（`REQ-0260`、`REQ-0252`）、以及 Agent 在目录或身份卡中显性可见的内置角色与遥测连接 ID、治理者编写的 Eval YAML 协议键（`REQ-0262` Wave P0）。
@@ -263,15 +264,15 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 │                     MCP Capability Architecture (L2)                    │
 ├───────────────────┬───────────────────┬─────────────────┬───────────────┤
 │  1. Data          │  2. Context       │  3. Governance  │  4. Observe   │
-│  数据访问域        │  业务知识域        │  治理变更域      │  运行观测域    │
-│  (data_*)         │  (wiki_*/skill_*) │  (gov_*)        │  (obs_*)      │
+│  数据与指标访问域  │  业务知识域        │  治理变更域      │  运行观测域    │
+│  (data_*/metric_*)│  (wiki_*/skill_*) │  (gov_*)        │  (obs_*)      │
 ├───────────────────┼───────────────────┼─────────────────┼───────────────┤
-│ • 受控目录发现     │ • Wiki 检索与读取  │ • 语义静态校验   │ • 运行/发布/   │
-│ • 结构/口径/新鲜度 │ • Skill 检索与读取 │ • 连接表范围变更 │   连接状态探针 │
-│ • 受控语义查询     │ • MCP Resources   │ • 语义导入/回滚  │ • 分域资产盘点 │
-│ • 大表全量明细分页 │   URI 直接寻址    │ • 概念注册表治理 │ • 请求因果诊断 │
-│ • 查询规划与解释   │                   │ • [增量] 发布/   │ • [增量] Eval  │
-│ • 认证报表模板执行 │                   │   权限/知识写入  │   质量与漂移   │
+│ • 受控目录关键词发现│ • Wiki 检索与读取  │ • 语义静态校验   │ • 运行/发布/   │
+│ • 批量结构/新鲜度  │ • Skill 检索与读取 │ • 连接表范围变更 │   连接状态探针 │
+│ • 已认证指标检索   │ • MCP Resources   │ • 语义导入/回滚  │ • 同构计数盘点 │
+│ • 受控语义查询/明细│   URI 直接寻址    │ • 概念注册表治理 │ • Wiki库存盘点 │
+│ • 查询规划与模板   │                   │ • [增量] 发布/   │ • 请求因果诊断 │
+│ • 会话预算续查     │                   │   权限/知识写入  │ • [增量] Eval  │
 ├───────────────────┴───────────────────┴─────────────────┴───────────────┤
 │ 平台正交切面：统一鉴权与行/列围栏 │ Preview→Commit 幂等闸门 │ ODC/可验证信封 │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -290,44 +291,45 @@ Explorer 的价值先看业务任务是否完成。权限与工具编排应服�
 
 对现网 35 个活跃工具进行逐组重叠评估与处置裁决：
 
-| 重叠/问题组 | 涉及现网工具 | 诊断结论 | 架构裁决 |
+| 重叠/问题组 | 涉及现网工具 | 诊断结论 | 架构裁决（2026-12-17 拍板） |
 | :--- | :--- | :--- | :--- |
-| **目录发现** | `lucy_catalog`、`kx_catalog`、`connection_list` | `kx_catalog` 与 `lucy_catalog` 100% 重复；`connection_list` 为严格真子集 | **三合一** → `data_catalog_list`（支持 `scope: connections \| sources \| all`） |
-| **上游裸元数据** | `discover_data`、`dictionary_search`、`entity_details` | 不感知行策略与字段裁剪，对绝大多数角色已封禁隐藏，与受控目录/Schema 重叠 | **废弃透传**，将关键词检索能力吸收进 `data_catalog_list` / `data_schema_get` |
-| **认证查询与模板** | `lucy_certified_route`、`lucy_report_template` | `lucy_certified_route` 已支持 `templateId`；两者且在 `acl.ts` 中错归为 `Meta` | **二合一并修正归入 Data 域** → `data_template_run` |
-| **新鲜度读取** | `lucy_freshness` | 仅返回 YAML `mtime`（`physicalDataUpdatedAt: null`），单列工具价值薄 | **合入 `data_schema_get` 与查询回执元数据**（未来接入真实分区水位时再按需独立） |
-| **明细获取双轨** | `lucy_query`（明细投影）vs `lucy_fetch_detail`（Hive 分页） | 两套明细心智与分页机制，且 `lucy_fetch_detail` 靠代理隐式注入 | **短期显式注册并明确分工**（`data_query_run` vs `data_detail_fetch`）；**中期统一为服务端游标分页** |
-| **问题生命周期** | `lucy_begin_question` vs 内联 `question` 参数 | 双轨并存，且 `lucy_begin_question` 在 `tools/list` 动态隐藏造成模型困惑 | **逐步下线 `lucy_begin_question`**，保留预算逃生阀 `data_session_continue`（仅开启预算时按需暴露） |
+| **目录发现** | `lucy_catalog`、`kx_catalog`、`connection_list` | `kx_catalog` 与 `lucy_catalog` 100% 重复；`connection_list` 为严格真子集；万表下全量拉取易撑爆上下文 | **三合一并补万表检索保护** → `data_catalog_list`（支持 `scope: connections \| sources \| all`、`connection_id`、`query` 关键词过滤与 `limit`/`cursor` 分页） |
+| **上游裸元数据** | `discover_data`、`dictionary_search`、`entity_details` | 不感知行策略与字段裁剪，对绝大多数角色已封禁隐藏，与受控目录/Schema 重叠 | **废弃裸透传**，在受控围栏内由 `data_catalog_list`（`query`）与 `data_schema_get` 承接；无 `unscoped_metadata` 权限者不扩权 |
+| **认证查询与模板** | `lucy_certified_route`、`lucy_report_template` | `lucy_certified_route` 已支持 `templateId`；两者在 `acl.ts` 中错归为 `Meta` | **二合一并修正归入 Data 域** → `data_template_run` |
+| **结构与新鲜度读取** | `lucy_read_source`、`lucy_freshness` | 单查 `lucy_freshness` 仅返静态 YAML 时间且多耗一次 RTT；多表关联需反复单表读 | **合入 `data_schema_get`**（支持 `source` 或 `sources[]` 1~4 表批量读取＋默认内联轻量静态新鲜度，完整承接 `REQ-0278` 行受限白名单投影与 `REQ-0282` `name_kind` 物理表名消歧） |
+| **明细获取双轨** | `lucy_query`（明细投影）vs `lucy_fetch_detail`（Hive 分页） | 语义聚合/主键 `rowCap` 分批与 Hive 分区快照流式游标引擎前置、内存模型完全不同 | **ADR-01 已决：`0.44` 保持双工具独立**（`data_query_run` vs `data_detail_fetch`），不混入互斥参数污染普通问数 Schema |
+| **问题生命周期** | `lucy_begin_question` vs 内联 `question` 参数 | 双轨并存，独立前置开题多耗一次往返 | **ADR-02 已决**：`0.44` 优先将 `active` 口径绑定下沉至首次数据工具调用内联 `question` 切面（`canonical` 默认不暴露独立开题工具）；若特定重开路径需保留独立工具，唯一规范名为 `data_session_begin`（禁裸露 `lucy_*`），续查固定为 `data_session_continue` |
 | **建模校验错位** | `sl_validate` | 归在 `DataPlane` 却不查数据，且带上游 `sl_` 前缀 | **迁入 Governance 域** → `gov_semantic_validate` |
-| **概念只读碎片** | `lucy_ops_concept_list`、`show`、`summary` | 3 个只读工具仅差 `concept_id` 与视图粒度 | **三合一** → `gov_concept_get`（支持列表/摘要/单条详情） |
-| **概念绑定写入** | `lucy_ops_concept_set_canonical`、`reject` | 同一绑定对象的两种状态转移，共享同一套 `preview → commit` 协议 | **二合一** → `gov_concept_binding_apply`（`action: set_canonical \| reject`） |
-| **只读探针碎片** | `runtime_status`、`publish_status`、`connection_status`、`semantic_inventory`、`skill_inventory`、`wiki_inventory` | 6 个探针共享同一 ODC 底座，名称冗长且造成工具数膨胀 | **按授权边界收敛为 2 个**：`obs_status_get`（运行/发布/连接状态）+ `obs_inventory_list`（按 `asset_kind` 逐项校验 `allow.ops`，保留 `wiki` 跨 ACL 隔离） |
+| **概念只读碎片** | `lucy_ops_concept_list`、`show`、`summary` | 3 个只读工具仅差 `concept_id` 与视图粒度 | **三合一** → `gov_concept_get`（`view: list \| detail \| summary`） |
+| **概念绑定写入** | `lucy_ops_concept_set_canonical`、`reject` | 同一绑定对象的两种状态转移，共享同一套 `preview → commit` 协议 | **二合一** → `gov_concept_binding_apply`（`action: set_canonical \| reject`，按 action 独立分授） |
+| **只读探针碎片** | `runtime_status`、`publish_status`、`connection_status`、`semantic_inventory`、`skill_inventory`、`wiki_inventory` | 前三项为状态摘要，后两项为同构纯计数，唯独 `wiki_inventory` 为跨 ACL 高敏页面清单（结构异构） | **ADR-03 已决：6 合 3（同构合并、高敏分离、空参按权裁剪）** → `obs_status_get` + `obs_inventory_list`（仅 `semantic`/`skill` 纯计数）+ `obs_wiki_inventory_list`（独立 Wiki 清单）；前两者空参默认仅返回已获授域/section 并标 `ungranted_omitted` |
 
-### 4.4 存量工具收敛映射总表（35 个 → 20 个，中期目标 18 个）
+### 4.4 存量工具收敛映射总表（35 个 → 23 个规范工具，零项目代号）
 
 | 能力域 | 目标规范工具名 | 读写 | 授权通道 | 承接/替代的现网工具 |
 | :--- | :--- | :---: | :--- | :--- |
-| **Data** | `data_catalog_list` | Read | `data_acl` | `lucy_catalog`、`kx_catalog`、`connection_list`、`discover_data`、`dictionary_search` |
-| **Data** | `data_schema_get` | Read | `data_acl` | `lucy_read_source`、`lucy_freshness`、`entity_details` |
-| **Data** | `data_query_run` | Read | `data_acl` + Budget | `lucy_query`（含内联 `question` 意图登记） |
-| **Data** | `data_detail_fetch` | Read | `data_acl` + Budget | `lucy_fetch_detail`（中期可并入 `data_query_run` 游标） |
+| **Data** | `data_catalog_list` | Read | `data_acl`（最小主能力：`lucy_catalog` 或 `connection_list`） | `lucy_catalog`、`kx_catalog`、`connection_list`（受控关键词检索吸收 `discover_data`、`dictionary_search`，无界检索权限仍独立校验） |
+| **Data** | `data_schema_get` | Read | `data_acl`（最小主能力：`lucy_read_source`） | `lucy_read_source`、`lucy_freshness`（受控字段读取吸收 `entity_details`；承接 `REQ-0278`／`REQ-0282` `name_kind` 与 `sources[]` 批量读） |
+| **Data** | `data_query_run` | Read | `data_acl` + Budget | `lucy_query`（含内联 `question`／`follow_up` 原话捕获与 `active` 口径绑定切面） |
+| **Data** | `data_detail_fetch` | Read | `data_acl` + Budget | `lucy_fetch_detail`（Hive 分区流式游标分页，ADR-01 保持独立） |
 | **Data** | `data_query_explain` | Read | `data_acl` | `lucy_explain_query` |
-| **Data** | `data_template_run` | Read | `data_acl` + Budget | `lucy_certified_route`、`lucy_report_template` |
-| **Data** | `data_session_continue` | Control | `data_acl`（条件暴露） | `lucy_continue_question`（替代 `lucy_begin_question` 的会话续查需求） |
+| **Data** | `data_template_run` | Read | `data_acl` + Budget | `lucy_certified_route`、`lucy_report_template`（修正脱离原 `Meta` 误分类） |
+| **Data** | `data_session_continue` | Control | `data_acl`（预算开启且可续查时条件暴露） | `lucy_continue_question`（附：若 `active` 开题未完全内联，条件暴露兜底规范名 `data_session_begin` ← `lucy_begin_question`） |
+| **Data** | `metric_search` | Read | `data_acl`（同源指标裁剪） | `v0.42` 指标发现（兼容调用别名 `lucy_metric_search`） |
+| **Data** | `metric_get` | Read | `data_acl`（同源指标裁剪） | `v0.42` 指标详情（兼容调用别名 `lucy_metric_read`） |
 | **Context** | `wiki_search` | Read | `context_acl` | `wiki_search` |
 | **Context** | `wiki_get` | Read | `context_acl` | `wiki_read` |
 | **Context** | `skill_search` | Read | `context_acl` | `lucy_skill_search` |
-| **Context** | `skill_get` | Read | `context_acl` | `lucy_skill_read` |
-| **Context** | `metric_search` | Read | `data_acl`（同源指标裁剪） | `v0.42` 指标发现（原草案 `lucy_metric_search`，已由 `REQ-0242`／`REQ-0260` 在 `0.42` 抢救为规范暴露名） |
-| **Context** | `metric_get` | Read | `data_acl`（同源指标裁剪） | `v0.42` 指标详情（原草案 `lucy_metric_read`，已由 `REQ-0242`／`REQ-0260` 在 `0.42` 抢救为规范暴露名） |
-| **Governance** | `gov_semantic_validate` | Read | `ops_grant` (`semantic`) | `sl_validate` |
-| **Governance** | `gov_connection_tables_apply` | Write | `ops_grant` (`governance`) | `lucy_ops_connection_tables` |
-| **Governance** | `gov_source_semantic_apply` | Write | `ops_grant` (`semantic`) | `lucy_ops_source_import` |
+| **Context** | `skill_get` | Read | `context_acl` | `lucy_skill_read`（配套 `skill://` 兼容旧 `lucy-skill://` Resource URI） |
+| **Governance** | `gov_semantic_validate` | Read | `data_acl` 或 `ops_grant` (`semantic`) | `sl_validate`（保持存量显式获授 `sl_validate` 角色的兼容可达） |
+| **Governance** | `gov_connection_tables_apply` | Write | `ops_grant` (`governance`, 连接域) | `lucy_ops_connection_tables` |
+| **Governance** | `gov_source_semantic_apply` | Write | `ops_grant` (`semantic`, 连接域) | `lucy_ops_source_import` |
 | **Governance** | `gov_concept_get` | Read | `ops_grant` (`governance`) | `lucy_ops_concept_list`、`lucy_ops_concept_show`、`lucy_ops_concept_summary` |
 | **Governance** | `gov_concept_scan` | Write | `ops_grant` (`governance`) | `lucy_ops_concept_scan` |
-| **Governance** | `gov_concept_binding_apply` | Write | `ops_grant` (`governance`) | `lucy_ops_concept_set_canonical`、`lucy_ops_concept_reject` |
-| **Observe** | `obs_status_get` | Read | `ops_grant` (ODC) | `lucy_ops_runtime_status`、`lucy_ops_publish_status`、`lucy_ops_connection_status` |
-| **Observe** | `obs_inventory_list` | Read | `ops_grant` (ODC, 按域隔离) | `lucy_ops_semantic_inventory`、`lucy_ops_skill_inventory`、`lucy_ops_wiki_inventory` |
+| **Governance** | `gov_concept_binding_apply` | Write | `ops_grant` (`governance`, 按 action 分授) | `lucy_ops_concept_set_canonical`、`lucy_ops_concept_reject` |
+| **Observe** | `obs_status_get` | Read | `ops_grant` (ODC, 按获授 section 裁剪) | `lucy_ops_runtime_status`（`governance`）、`lucy_ops_publish_status`（`publish`）、`lucy_ops_connection_status`（`governance`） |
+| **Observe** | `obs_inventory_list` | Read | `ops_grant` (ODC, 仅同构计数按获授域裁剪) | `lucy_ops_semantic_inventory`（`semantic`）、`lucy_ops_skill_inventory`（`skill`） |
+| **Observe** | `obs_wiki_inventory_list` | Read | `ops_grant` (`wiki`, ODC 跨 ACL 清单隔离) | `lucy_ops_wiki_inventory`（ADR-03 独立隔离，防异构 Schema 与空参 403） |
 | **Observe** | `obs_diagnose_run` | Read | `ops_grant` (`governance`) | `lucy_ops_diagnose` |
 
 ### 4.5 增量波次规范命名预留与目标版本映射（衔接在途与新建设计）
@@ -365,17 +367,19 @@ MCP 协议提供三大一等原语，设计上应各司其职，避免将所有�
 ### 6.1 命名与入参硬规范
 
 1. **工具名范式**：`<domain>_<resource>_<action>`（域内最高频、无歧义的核心工具允许 `<domain>_<action>`），全小写 `snake_case`，长度建议 ≤ 32 字符。
-2. **域前缀白名单（仅限 4 域，禁止自造前缀）**：
-   - `data_`：数据访问域
-   - `wiki_` / `skill_`：业务知识域（作为高频一等实体保留直觉前缀）
-   - `gov_`：治理变更与静态校验域
-   - `obs_`：运行观测、盘点、诊断与评测监控域
+2. **域与一等实体前缀白名单（4 大能力域下严格限定 6 个前缀，禁止自造前缀）**：
+   - `data_` / `metric_`：**数据与指标访问域**（`metric_` 作为绑定语义源的高频一等实体保留直觉前缀，与 `data_` 同走 `data_acl` 源表裁剪）
+   - `wiki_` / `skill_`：**业务知识域**（作为高频一等非结构化知识实体保留直觉前缀，走 `context_acl`）
+   - `gov_`：**治理变更与静态校验域**
+   - `obs_`：**运行观测、盘点、诊断与评测监控域**
+   - *注*：前缀仅服务于 Agent 语义选型与人类可读分组；真实权限裁决**唯一**由注册表 `auth_policy_refs` 决定，严禁通过前缀字符串反推授权。
 3. **标准动词词表（强制后置，一眼区分读写）**：
    - **只读动词**：`list`（枚举/目录）、`search`（关键词/语义检索）、`get`（单对象或聚合详情）、`explain`（本地规划解释）、`validate`（只读校验）
    - **执行动词（有计算/探测开销，副作用另行声明）**：`run`（执行查询/模板/诊断/拨测）、`fetch`（游标分页拉取）；拨测与任务执行仍按 §3.3 及既有动作合同独立授权，不按动词默认划入只读健康检查
    - **写入动词（强制走 `preview → commit`）**：`apply`（声明式创建/更新/状态变更/批量维护）、`scan`（扫描并生成候选变更）、`publish`（正式发布）、`reload`（受控热重载）、`start`（触发异步任务如 Eval Run）
 4. **入参 Schema 规范**：
-   - 全部字段（含嵌套 `targets[]` 内部字段）统一 **`snake_case`**（如 `connection_id`、`source_name`、`enabled_tables`、`remove_schema`、`template_id`、`resume_token`、`dry_run`、`idempotency_key`、`plan_id`、`confirm_digest`）。
+   - 全部**协议控制与包裹字段**（含嵌套 `targets[]` 内部控制键）统一 **`snake_case`**（如 `connection_id`、`source_name`、`sources`、`name_kind`、`enabled_tables`、`remove_schema`、`template_id`、`resume_token`、`dry_run`、`idempotency_key`、`plan_id`、`confirm_digest`）。
+   - **严禁改写用户业务负载数据**：双轨兼容期的 `camelCase → snake_case` 归一化仅限注册表显式声明的协议字段白名单，**严禁**对用户传入的业务列名、筛选值、度量表达式或文档正文（如 `filters`、`dimensions`、`measures` 内的 `customerId` 等）做递归键/值转换。
    - 所有受控写工具的公共控制字段保持完全一致：`dry_run`、`idempotency_key`、`plan_id`、`confirm_digest`。
 
 ### 6.2 工具拆并黄金法则（面向 LLM 选型与安全边界）
@@ -420,22 +424,28 @@ MCP 协议提供三大一等原语，设计上应各司其职，避免将所有�
 | 阶段 | 目标版本 | 核心目标 | 关键动作 | 外部影响 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Phase 0：定稿冻名与 P0 无头运维先行** | `v0.42` / `v0.43.0` | 遏制命名债务增长，率先落地语义 Manifest 与 Wiki 无头运维 | 1. `v0.42` 抢救 `metric_search`/`metric_get` 并冻结新 `lucy_*` 暴露名<br>2. `v0.43.0` 落地 `REQ-0264`（`gov_schema_manifest_apply` / `gov_source_semantic_get`）与 `REQ-0175`（`gov_wiki_content_apply` / `gov_wiki_access_apply`），直接采用规范名 | 存量工具零破坏；新运维能力直接启用规范名 |
-| **Phase 1：注册表收口**<br>*(内部重构，零破坏)* | `v0.44.0` | 建立单一事实源，消除前缀硬编码并统一鉴权与双 Profile 校验 | 1. `REQ-0252` 落地声明式 `ToolRegistry`，补齐 `admin/mcp-tools.ts` 缺失工具<br>2. 清除所有 `startsWith("lucy_")` 分支；同步对齐 `REQ-0200` 授权门禁顺序与 `REQ-0205` 双 Profile 校验<br>3. 修正 `lucy_certified_route` 归入 `DataPlane`；隔离演示角色模板（`REQ-0251` 职责分授留 `v0.45.0`） | 外部工具名与 YAML 完全不变 |
-| **Phase 2：双轨切换与完整治理闭环** | `v0.44.0`（MCP 工具双轨切换）<br>`v0.45.0`（职责分授、非 MCP 与治理闭环） | MCP 新命名上线且旧名兼容；后续在 0.45 完成职责分授与配置助手 C1b/C2/C3 | 1. `v0.44.0`（`REQ-0252`）：注册表启用 `legacy_aliases` 映射与入参 `camelCase → snake_case` 归一化，`skill://` 与 `lucy-skill://` 双轨兼容，`serverInfo` 中性化与 `instructions` 同源派生<br>2. `v0.45.0`：`REQ-0251` 职责分授、`REQ-0262` 非 MCP 契约与 `access.yaml` v3 兼容迁移<br>3. `v0.45.0`：落地 `REQ-0176`（前置满足后）、`REQ-0177`、`REQ-0178` 与 `REQ-0228` 切片 C | 已有 Agent 零破坏升级，新接入 Agent 直接使用新规范 |
+| **Phase 1：注册表内部收口**<br>*(v0.44.0 Step A，零破坏)* | `v0.44.0` | 建立单一事实源，消除前缀硬编码并对齐鉴权与双 Profile 校验 | 1. 先落地 `REQ-0200`（工具及子动作鉴权前置）与 `REQ-0205`（双 Profile 独立校验器就位）<br>2. `REQ-0252` Step A 落地声明式 `ToolRegistry` 替代 5 处分散清单，接通问询追踪／消费统计 `capability_id` 归因与 WebUI 角色工具双轨归一化<br>3. 修正 `lucy_certified_route` 归入 `DataPlane`；隔离演示角色模板（`REQ-0251` 职责分授留 `v0.45.0`） | 存量 `access.yaml` v2 原样可读；Step A 期间默认外部面零变化 |
+| **Phase 2：默认规范面无感切换与治理闭环** | `v0.44.0`（Step B：MCP 默认 `canonical` 无感切换）<br>`v0.45.0`（职责分授、非 MCP 与治理闭环） | 标准 Agent 会话默认获得零代号规范工具面且 P1 问数 100% 无感；后续在 0.45 完成职责分授与配置助手 C1b/C2/C3 | 1. `v0.44.0`（`REQ-0252` Step B）：标准会话默认暴露 `canonical` 规范工具集（保留 `X-MCP-Tool-Profile: legacy` 逃生与 `tools/call` `legacy_aliases` 兼容），启用最小主能力准入＋子视图按权裁剪、`skill://` 双轨、`serverInfo.name`（`semantic-mcp-gateway`）、错误信封 `originLayer` 中性化、`instructions`（含历史规程旧名映射桥）与错误恢复回执工具名全链路同源派生，同步内置 `skills/`<br>2. `v0.45.0`：`REQ-0251` 职责分授、`REQ-0262` 非 MCP 契约与 `access.yaml` v3 兼容迁移<br>3. `v0.45.0`：落地 `REQ-0176`（前置满足后）、`REQ-0177`、`REQ-0178` 与 `REQ-0228` 切片 C | P1 问数用户零改配无感切新且减少前置 RTT；旧脚本/规程零断路 |
 | **Phase 3：高阶域扩展与终态收敛** | `v0.50+` | 释放 Skill/Eval 全域并清理历史包袱 | 1. 落地 `REQ-0265`（Skill 写入 `gov_skill_apply` 与 Eval 全域 `obs_eval_*` / `gov_eval_*`）<br>2. 审计确认旧名调用归零后下线 `legacy_aliases` 与冗余旧工具 | 协议面收敛至高内聚标准工具集 |
 
 ---
 
-## 8. 待评审拍板的 4 个架构决策点（ADR Checkpoints）
+## 8. 已拍板的 4 个架构决策点（ADR Checkpoints，2026-12-17 确认）
 
-**已批准的局部决定**：2026-12-12 委托人批准职责分工，其正文现归权限与授权总纲§3（本文§3保留原锚点），并要求更新设计；本节四项 ADR 不因这次批准自动变成已决。
+**裁定效力**：2026-12-12 委托人批准职责分工（正文归权限与授权总纲§3）；2026-12-17 委托人确认 `v0.44.0` MCP 工具重组与 P1 问数无感升级审阅结论，拍板锁定以下 4 项 ADR（已登记 [ADJ-004](../governance/arch-decisions.md)／[ADJ-005](../governance/arch-decisions.md)），作为下位 Spec（`REQ-0252`／`REQ-0200`／`REQ-0205`）的设计约束（不直接构成运行代码开发口令）：
 
-在正式锁定本规范为 `v1.0` 并进入 Phase 1 之前，建议优先确认以下 4 项决策：
+1. **ADR-01（明细取数边界 — 已决：保持双工具独立）**：`v0.44.0` 保持 `data_query_run`（语义层聚合与 `rowCap` 主键分批）与 `data_detail_fetch`（原 `lucy_fetch_detail`，Hive 分区快照流式 `resume_token`／`batch_id` 游标）作为两个独立规范工具注册，禁止在 `0.44` 混入互斥参数组污染普通问数 Schema；当 `data_query_run` 命中配置了大表明细源的截断上限时，通过回执结构化指引平滑引导切换 `data_detail_fetch`。
+2. **ADR-02（预算续查与意图登记 — 已决：优先内联下沉，严禁 `canonical` 残留 `lucy_*`）**：`v0.44.0` 优先将 `active` 问题类型口径绑定（Question Type Binding）下沉至会话内首次数据工具调用携带内联 `question` 参数的网关中间件，使 `canonical` profile 默认不暴露独立开题工具（为 P1 省去每次开题 1 次 RTT），`r1-frozen-v1` 与 `legacy` profile 完整保留 `lucy_begin_question`；若实施期核实特定 `active` 预算重开路径必须保留独立开题入口，则唯一允许的规范名为 `data_session_begin`（条件暴露），严禁在 `canonical` 暴露 `lucy_begin_question`。预算续查工具固定为 `data_session_continue`（开启预算且可续查时条件暴露）。
+3. **ADR-03（探针聚合粒度 — 已决：同构合并、异构高敏分离、空参按已授裁剪）**：现网 6 个状态／库存只读探针收敛为 **3 个规范工具**：`obs_status_get`（运行／发布／连接状态）、`obs_inventory_list`（仅合并同构纯计数探针 `semantic`＋`skill`）与独立的 `obs_wiki_inventory_list`（跨 ACL 页面级元数据清单，严格绑定 `wiki` 域 `ops` grant）。`obs_status_get` 与 `obs_inventory_list` 在未传筛选参数（空参）时，**默认仅返回当前身份 `allow.ops` 已获授的 sections／asset_kinds**，并在 ODC `coverage_status` 中如实标注 `ungranted_omitted`（不因空参触发整批 403 逼迫模型盲猜权限；显式点名未获授项时才按 `REQ-0200` 返回 `ops_not_granted`）。
+4. **ADR-04（系统标识与非 MCP 契约去项目名范围 — 已决：按 Agent 显性可见面切分 `0.44` 与 `0.45`）**：`v0.44.0` 的 [REQ-0252](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) 承接全部 MCP 协议显性契约——工具名、Resource URI（`skill://` 双轨兼容 `lucy-skill://`）、`serverInfo.name`（`semantic-mcp-gateway`）、`instructions`（含历史规程旧名映射桥）与运行时错误／预算／歧义恢复回执（`next_step`／`recovery`／`feedback.next_tools`）按会话 profile 同源派生、**MCP 工具错误信封层标识中性化（`originLayer: "mcp_gateway"`、`kind: "gateway_*"`）**及仓库内置 `skills/` 规范名同步；系统内置角色 ID（`lucy_admin` → `system_catalog_explorer` 等）、内置遥测连接 ID（`lucy-ops` → `platform-telemetry`）、Eval YAML 协议头、HTTP 头／Cookie 与编译内部列保留在 `v0.45.0` 姊妹合同 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) 随 `access.yaml` v3 双读迁移落地。
 
-1. **ADR-01（明细取数边界）**：`data_detail_fetch`（原 `lucy_fetch_detail`）是作为独立工具长期保留，还是明确在中期收敛为 `data_query_run` 返回游标后的统一分页能力？
-2. **ADR-02（预算续查与意图登记）**：是否确认逐步下线独立工具 `lucy_begin_question`（全面改用查询内联 `question` 参数），仅保留 `data_session_continue` 在触发查询预算时条件暴露？
-3. **ADR-03（探针聚合粒度）**：将现有 6 个状态/盘点探针收敛为 `obs_status_get` + `obs_inventory_list`（2 个工具）是否符合运维 Agent 的心智与 `allow.ops` 精细授权诉求（尤其是 `wiki` 资产的跨 ACL 隔离）？
-4. **ADR-04（系统标识与非 MCP 契约去项目名范围）**：去项目名化分两版本双姊妹合同推进——MCP 工具、Resource URI、`serverInfo` 与会话 profile 指引派生由 `v0.44.0` 的 [REQ-0252](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) 承接；系统内置角色 ID（`lucy_admin` → `system_catalog_explorer`、`lucy_ops_reader` → `system_usage_analyst`、`lucy_config` → `template_config_operator`、`lucy_ops_probe_reader` → `template_ops_observer`）、内置遥测连接 ID（`lucy-ops` → `platform-telemetry`）以及 Eval YAML 协议头、HTTP 头／Cookie、编译与错误层标识由 `v0.45.0` 姊妹合同 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) 随 `access.yaml` v3 双读迁移一并落地（Phase 1 工具注册表内部收口不提前破坏存量 `access.yaml` v2 ID）。
+## v0.10 影响面三清单（2026-12-17）
+
+| 类别 | 契约 | 受影响 REQ 与动作 |
+|---|---|---|
+| 新增 | 1. 独立探针规范名 `obs_wiki_inventory_list`（自 `obs_inventory_list` 拆出隔离）及条件兜底规范名 `data_session_begin`；<br>2. `canonical` 会话默认路由＋可选 `X-MCP-Tool-Profile: legacy` 逃生契约＋`instructions` 历史规程旧名映射桥；<br>3. `data_catalog_list` 关键词 `query`/分页参数与 `data_schema_get` `sources[]` 批量读＋`name_kind` 承接 | 更新 `REQ-0252`、`REQ-0200`、`REQ-0205` Spec／Plan、`v0.44.0-scope.md`、`product-architecture-framework.md` 并登记 `ADJ-004`／`ADJ-005` |
+| 变更 | 1. §6.1 白名单正式纳入 `metric_`（6 个标准前缀）；<br>2. 同源派生范围由仅 `initialize instructions` 扩展至全响应面（含 `next_step`/`recovery`/`feedback.next_tools`）；<br>3. MCP 错误信封 `originLayer`/`kind` 去代号自 `REQ-0262`（`0.45`）提档并入 `REQ-0252`（`0.44`）；<br>4. 存量 `access.yaml` 合并工具采用「最小主能力准入＋子视图按权裁剪」 | 同步更新 `REQ-0252`、`REQ-0262` 边界说明、`REQ-0200` 多态子动作鉴权前置与 `REQ-0205` 正交代表格矩阵 |
+| 废止 | 废止“将 `wiki_inventory` 混入纯计数 `obs_inventory_list`”及“在 `canonical` profile 下残留未改名 `lucy_begin_question`”的旧过渡设想 | 由 ADR-02／ADR-03（`ADJ-005`）正式替代 |
 
 ## v0.9 影响面三清单（2026-12-17）
 
@@ -477,6 +487,7 @@ New terms:
 
 | 版本 | 日期 | 变更与授权边界 |
 |---|---|---|
+| v0.10-draft | 2026-12-17 | 按委托人确认的架构与产品审阅裁决（`ADJ-004`／`ADJ-005`）拍板 ADR-01～04、补齐 `metric_` 前缀白名单、明确标准会话默认 `canonical` profile 与 `instructions` 历史规程映射桥、将错误恢复回执工具名同源派生与 MCP 错误信封 `originLayer` 中性化纳入 `v0.44.0` `REQ-0252`，并增补 `data_catalog_list`／`data_schema_get` 提速与 `0.43` `REQ-0278`／`REQ-0282` 承接规则；维持文档设计态，无运行代码改动 |
 | v0.9-draft | 2026-12-17 | 按委托人确认将 MCP 工具去代号与统一注册表／分类／鉴权顺序／双 Profile 校验套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）统一自 `v0.45.0` 提前至 `v0.44.0`；姊妹合同 `REQ-0262` 与职责分授 `REQ-0251` 仍留 `v0.45.0`；仅文档归属与排期同步，维持 S1 草案，无运行代码开发授权 |
 | v0.8-draft | 2026-12-13 | 承接委托人批准的无头运维分期架构切分：基线升级至 `v0.42.0`；补入 `v0.43.0` Schema Manifest 新增表追加与单表语义只读（`REQ-0264`）及提档 Wiki MCP（`REQ-0175`，直接启用 `gov_*` 规范名）；`v0.45.0` 承接平台底座与 C1b/C2/C3 闭环；`v0.50+` 承接 Skill 维护与 Eval 全域（`REQ-0265`）；仅文档优化与起草，无运行代码开发授权 |
 | v0.7-draft | 2026-12-12 | 承接委托人批准的 `0.42`／`0.43`／`0.45` 去代号演进方案：补入 `v0.42` 指标发现规范工具 `metric_search`／`metric_get`，明确协议层与 `branding.yaml` 正交隔离、`initialize` `serverInfo` 中性化与 `instructions` 按会话协商 profile 同源渲染工具名，并将 ADR-04 与 `v0.45.0` 姊妹合同 REQ-0262 对齐；仅文档优化，无运行授权变更 |

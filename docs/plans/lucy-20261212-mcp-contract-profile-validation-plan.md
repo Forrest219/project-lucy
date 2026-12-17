@@ -3,9 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | Plan |
-| 版本 | v0.2-draft |
+| 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
+| 版本 | v0.3-draft |
 | 日期 | 2026-12-17 |
-| 状态 | S1｜配对Spec草案；仅获2026-12-12文档优化授权；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 状态 | S1｜配对Spec草案；2026-12-17 委托人确认 v0.44.0 排期与正交代表格／门禁联动裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 授权边界 | 本轮仅创建文档，不改产品／冒烟／readiness／聚合器，不运行产品门禁或UAT；以下均为后续设计 |
@@ -27,9 +28,9 @@
 
 | 步骤 | 范围与责任 | 后续验收 |
 |---|---|---|
-| P1 | 测试契约维护者建立独立版本化manifest与评审冻结机制；R1原六项不换名，current逐格完整精确集 | SC-01–04 |
-| P2 | 冒烟支持显式profile／case、前置诊断、完整list/schema/action对照、业务正控及原安全负控 | SC-05–07／09 |
-| P3 | readiness与release-bundle读取同一测试契约和证据版本；原历史证据单独reader，不能自动升级 | SC-08／10 |
+| P1 | 测试契约维护者建立独立版本化 manifest 与评审冻结机制；`r1-frozen-v1` 绑定 `X-MCP-Tool-Profile: legacy` 锁定原六项不换名，`current-v*` 收敛为 8～12 个高判别力正交代表格（含默认 `canonical`、存量部分授权只读角色、预算续查回执同源、分域探针空参裁剪与多态写工具子动作前置拒绝） | SC-01–04 |
+| P2 | 冒烟支持显式 profile／case、前置诊断、完整 list/schema/action、`serverInfo.name`（`"semantic-mcp-gateway"`）与错误层 `originLayer`（`"mcp_gateway"`）对照、业务正控及原安全负控；在 `REQ-0252` Step B 切名前先锁住基线 | SC-05–07／09 |
+| P3 | `readiness`、`release-bundle` 与 `webui/server/observability.ts`（`targetIdentityGate`）读取同一测试契约和证据版本，并与 `REQ-0260` `codename-freeze-baseline.json` 单调缩减衔接；原历史证据走显式旧版本 reader，不能自动升级 | SC-08／10 |
 | P4 | 候选无副作用的独立假证据矩阵打假：extra、错alias、错schema、任意拒绝码、漏检查、错profile／摘要等 | SC-04／07／08／10 |
 | P5 | 后续获授权后Day-0先R1合法六项、current合法问数／续查与意外多暴露反例，再补全部真实MCP矩阵 | SC-01–10 |
 

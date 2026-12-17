@@ -5,19 +5,20 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 功能 Spec（窄范围事故修复） |
+| 架构对齐 | MCP §6.3 · MCP ADR-03 · AUTH-06 · AUTH-12 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0200 |
-| 版本 | v0.2-draft |
+| 版本 | v0.3-draft |
 | 日期 | 2026-12-17 |
 | 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-12 仅获套件文档优化授权；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 状态 | S1｜草案；2026-12-17 委托人确认 v0.44.0 排期与多态子动作鉴权前置裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
 | 目标版本 | v0.44.0（优化计划，不构成运行授权） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 台账号 | 无 |
-| 授权边界 | 委托人批准 P0／P1 Spec 套件优化；本次只创建文档，不修改产品、配置或运行校验器，不启动环境、不执行 UAT |
+| 授权边界 | 委托人批准 P0／P1 Spec 套件优化及 2026-12-17 架构审阅裁决；本次只修订文档，不修改产品、配置或运行校验器，不启动环境、不执行 UAT |
 | 需求正文 | [REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) |
-| 上位设计 | [四核心用户总纲 v0.4](../design/design-2026-12-11-mcp-capability-architecture-spec.md) |
+| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) |
 | 测试登记 | 本条独立套件／增量勾连待统一登记；本稿 SC 均未执行，不借既有 LCR 跑次主张通过 |
 
 ## 闭口层级
@@ -53,11 +54,15 @@
 4. 通道判定需要的身份／策略读取不是业务对象查找；不得为查工具 grant 扫描目标目录或执行全量 source 编译。若权威策略本身不可用，沿原失败关闭／可重试错误，不能伪装成确定无权或回退广权。
 5. 已有受控例外必须按原合同判定。例如 REQ-0218 的 begin 可登记路径不能仅因 `allow.tools` 未显式列名被本条误杀；数据与控制面授权仍分轴，站点 Admin／Ops／Explorer、职责包名均不能代替实际通道。
 
-### D2 action 及对象授权与参数校验
+### D2 静态子动作通道前置、对象授权与参数校验
 
-有工具通道后，只做定位已登记 action/view 和对象引用所必需的**最小静态解析**，不得读取对象内容。固定 action 的旧别名不能被请求参数改写；不合法 action 按当前参数合同拒绝，不探查目标。
+有工具级通道后，只做定位已登记 `action`/`view`（或聚合探针 `sections`/`asset_kinds`、`scope`）和对象引用所必需的**最小静态解析**，不得读取对象内容。固定 `action`/`view` 的旧别名不能被请求参数改写；不在枚举内的非法 `action`/`view` 按参数合同拒绝，不探查目标。
 
-随后按该 action 的实际目标执行既有完整授权（数据能力元组、个人行限制、字段暴露、知识对象 ACL、同角色通道与完整 ops grant 等）；不会把工具可见误当任意对象可读写。参数有缺项，导致无法定位目标时，已获合法工具通道的调用仍返回原 `invalid_arguments:<tool>:…`，不伪装为缺工具权。可解析的越权对象沿原对象拒绝合同，不改成对象不存在或伪造 0。
+**多态合并工具的静态子动作鉴权前置不变量（对齐 `REQ-0252` 与 `ADJ-005`）**：对于合并了多个独立授权子动作／子视图的工具（如 `gov_concept_binding_apply` 的 `set_canonical` vs `reject`、`obs_status_get` 的 `runtime`/`publish`/`connection`、`obs_inventory_list` 的 `semantic`/`skill`、`data_catalog_list` 的 `connections` vs `sources`）：
+- 若调用者显式传入了某个合法枚举子动作／section，必须在校验该子动作专属必填目标参数前，**先执行该身份对该静态子动作的通道权限判定**——无该子动作通道权时立即返回 `ops_not_granted` 或 `tool_forbidden`，严禁先报该未授子动作的 `invalid_arguments`（防止通过合并外壳重新引入参数诊断侧信道）；
+- 若调用的是聚合只读探针（`obs_status_get`、`obs_inventory_list`）且**未传筛选参数（空参）**，只要调用者持有至少一个子视图的合法 `allow.ops` grant，即按 ADR-03 仅返回已获授子视图并在 ODC `coverage_status` 标注 `ungranted_omitted`，不误报整批 403 或缺参错误。
+
+随后按该 `action` 的实际目标执行既有完整授权（数据能力元组、个人行限制、字段暴露、知识对象 ACL、同角色通道与完整 `ops` grant 等）；不会把工具可见误当任意对象可读写。参数有缺项导致无法定位目标时，已获合法工具及对应静态子动作通道的调用仍返回原 `invalid_arguments:<called_tool>:…`（回执与恢复指引内引用的工具名与当前会话 `canonical`/`legacy` profile 保持同源一致），不伪装为缺工具权。可解析的越权对象沿原对象拒绝合同，不改成对象不存在或伪造 0。
 
 参数、对象授权的后续相对顺序继续遵守各工具现有契约；本条只新增“明确无工具通道不得进对象路径”的不变量。输入规范化仍用既有 helper，不增加任意 SQL 或路径解析能力。
 
@@ -74,13 +79,18 @@
 ```text
 parse protocol-required shape/method/tool-name or return original protocol error
 identity = original authentication/session/disabled checks
-entry = exact registered tool resolution
+entry = exact registered tool/alias resolution (preserving session canonical/legacy profile)
 apply original AbsoluteDeny/unknown/global/authority-readiness precedence
 channel = current tool-level permission without request-target lookup
 if channel unavailable: return original retryable authority error
 if channel denied: return original typed tool denial; audit refusal; stop
-parse static action/view and minimum target references only
-if required target argument missing: return original invalid_arguments; stop
+parse static locked-or-requested action/view/sections enum only (no object read)
+if static action/view enum invalid or conflicts with alias locked action: return invalid_arguments; stop
+if explicit static action/section requested and caller lacks static sub-action channel:
+  return original typed tool/ops denial (before target required-arg check); audit refusal; stop
+if aggregated read probe with empty filter args:
+  narrow effective sections to caller's granted sub-channels (ODC coverage_status = ungranted_omitted)
+if required target argument missing: return profile-aware invalid_arguments; stop
 apply existing complete action/object/row/context/ops authorization and validation
 before actual output/commit: recheck authority and original replay rules
 execute through original budget/capacity/handler path; settle as original contract
@@ -97,21 +107,21 @@ execute through original budget/capacity/handler path; settle as original contra
 | SC-03 | AbsoluteDeny、未登记工具、全局禁用、停用身份及权威不可用分别保持原原因／载体；不误包成同一种工具拒绝，错误不含敏感目标、SQL、路径或凭据 |
 | SC-04 | 有效工具通道缺 connection／source 等必填仍得对应 invalid_arguments；按回执补正确参数后同身份纯 MCP 合法成交，不需 WebUI 账号 |
 | SC-05 | 工具通道合法而目标越权仍按原对象／行／字段／知识合同拒绝；授权目标返回独立真值，空数据不与失败混同 |
-| SC-06 | action-only 授权和固定 action 别名不能调用合入的其他 action；静态非法 action 不读目标；最小解析后的完整 grant 与提交／输出前撤权复核均不可绕过 |
+| SC-06 | `action`-only 授权（如仅持 `set_canonical` 或仅持 `publish` 状态探针）显式请求未获授子动作／section 且故意缺必填目标参数时，必须先返回工具／ops 权限拒绝而非未授子动作的 `invalid_arguments`；固定 `action` 旧别名不可被参数覆盖；聚合只读探针空参调用按已授裁剪返回并标 `ungranted_omitted`；最小解析后的完整 grant 与提交／输出前撤权复核均不可绕过 |
 | SC-07 | 数据与 ops 分轴、通配规则、合法兼岗及显式额外获授 Explorer 不因站点名称被误拦；REQ-0218 可登记例外、正常 begin／续查主路径按原合同可达 |
 | SC-08 | 目标查询／校验 helper 局部注入故障时，无工具权调用仍在前置拒绝且不触发故障点；合法身份暴露真实可重试内部故障，恢复后原请求成交；不能靠 catch 全部改码通过 |
 | SC-09 | 同候选记录拒绝及合法对照的真实 MCP 载体、层级与全尝试；预算／执行池不改变、拒绝不获取重票、合法一次计费、错误／取消按原租约结算；仅 HTTP smoke 或单测设计不得记产品 UAT PASS |
 
 ## 受影响画像
 
-事实源：[四画像与子面判定](../governance/user-personas.md)。以下为合同实现后的预期，当前无运行证据。
+> 事实源：[四画像与子面判定](../governance/user-personas.md)。部署实况含纯 MCP 客户端（无 WebUI 账号）与 Docker compose 单机环境；以下为合同实现后的预期，当前无运行证据。
 
-| 画像 | 变更前／变更后体验 | 判定 | 依据与补偿 |
-|---|---|---|---|
-| P1 问数方 | 问数面无权错误误导补参，改为明确拒绝；合法缺参及范围内原任务仍可完成。报告面未触碰 | 问数面 ↑／报告面 ＝ | SC-01／04／05；相同纯 MCP 入口修正参数或合法授予后成交 |
-| P2 治理方 | 语义口径面不变；权限排障从分裂形状变为分层原因 | 语义口径面 ＝／权限授权面 ↑ | SC-03／06／07；不修改 Role／授权模型或发权入口 |
-| P3 运维方 | 运行观察能区分拒绝与参数／权威故障；部署恢复不变 | 运行观察面 ↑／交付运维面 ＝ | SC-02／03／08；未改部署制品或系统入口 |
-| P4 管理层 | 错误归因更可核对，不新增业务统计或报表承诺 | 口径质量面 ＝／业务结果面 ＝ | SC-09；未改聚合报表或管理层数据出口 |
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
+|---|---|---|---|---|---|
+| P1 问数方 | 问数面：调用无权工具空参时返回“缺连接”类参数错误，误导 Agent 反复猜参重试；报告面：使用独立报告会话 | 问数面：无工具或子动作通道时首步即明确返回权限拒绝并给出与当前会话 profile 一致的下一步，合法通道缺参仍获精准参数修正提示并在纯 MCP 成交；报告面：未触碰 Live Report 路径 | 问数面 ↑／报告面 ＝ | SC-01、SC-04、SC-05；未触碰 `webui/server/routes/reports` 路径 | — |
+| P2 治理方 | 语义口径面：维护语义与知识文件；权限授权面：测试角色隔离时工具级无权与缺参报错形状分裂，合并工具存在子动作侧信道风险 | 语义口径面：未触碰语义层与 Wiki 编辑路径；权限授权面：认证、工具／子动作通道、参数校验与对象级拒绝严格分层可核对 | 语义口径面 ＝／权限授权面 ↑ | SC-03、SC-06、SC-07；未触碰语义文件读写逻辑 | — |
+| P3 运维方 | 运行观察面：日志中参数错误与未授权调用混杂，聚合探针空参易与越权混淆；交付运维面：常规容器部署 | 运行观察面：无权调用零目标 lookup、零上游开销，聚合探针空参裁剪与显式越权拒绝清晰分离；交付运维面：未改变部署制品或配置格式 | 运行观察面 ↑／交付运维面 ＝ | SC-02、SC-03、SC-06、SC-08；未触碰 `deploy/` 部署面 | — |
+| P4 管理层 | 口径质量面：消费平台审计与安全合规摘要；业务结果面：查看经营指标结论 | 口径质量面：未改变业务口径覆盖率统计公式（安全拒绝归因更准由运维与治理面承接）；业务结果面：未改变经营报表与管理层数据出口 | 口径质量面 ＝／业务结果面 ＝ | SC-09；未改审计聚合报表公式或业务输出 | — |
 
 ## 夹具与验证边界
 
@@ -134,5 +144,6 @@ New terms: None（工具授权、参数错误、Agent、Token、完整 grant 沿
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3-draft | 2026-12-17 | 按委托人确认的架构审阅裁决（`ADJ-004`／`ADJ-005`）补齐合并多态工具的「静态子动作通道鉴权先于子动作参数校验」与聚合只读探针空参按已授裁剪规则（D2／SC-06），补齐头部「架构对齐」字段与标准六列四画像子面判定；维持 S1 草案，无实现或 UAT 授权 |
 | v0.2-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`；维持 S1 草案，无实现或 UAT 授权 |
 | v0.1-draft | 2026-12-12 | 承接 REQ-0200 与获批 Before／After，创建 P0 窄修合同及后续验收设计；仅文档，计划 v0.45.0，无实现／UAT |
