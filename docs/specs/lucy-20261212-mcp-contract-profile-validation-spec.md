@@ -3,19 +3,20 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 功能 Spec（测试契约窄范围修复） |
+| 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0205 |
-| 版本 | v0.1-draft |
-| 日期 | 2026-12-12 |
+| 版本 | v0.3-draft |
+| 日期 | 2026-12-17 |
 | 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-12 仅获套件文档优化授权；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
-| 目标版本 | v0.45.0（优化计划，不构成运行授权） |
-| 本次优化计划版本 | v0.45.0 |
+| 状态 | S1｜草案；2026-12-17 委托人确认 v0.44.0 排期与正交代表格／门禁联动裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 目标版本 | v0.44.0（优化计划，不构成运行授权） |
+| 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 台账号 | 无 |
-| 授权边界 | 本轮仅创建文档，不修改产品、冒烟／readiness／聚合器实现，不执行产品门禁或 UAT |
+| 授权边界 | 本轮仅修订文档，不修改产品、冒烟／readiness／聚合器或可观测门禁实现，不执行产品门禁或 UAT |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 上位设计 | [四核心用户总纲 v0.4](../design/design-2026-12-11-mcp-capability-architecture-spec.md) |
+| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
 | 测试登记 | 本条独立测试台及增量勾连待统一登记；本稿无新跑次，不更改 REQ-0192 等历史判定 |
 
 ## 闭口层级
@@ -28,7 +29,7 @@
 
 ## 1. 现状与责任边界
 
-REQ-0205 由 REQ-0192 的冒烟诊断独立登记。当前真实路径是 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`scripts/smoke/lucy-r1-readiness.mjs`、`scripts/smoke/lucy-r1-release-bundle.mjs`，不是旧 entry 中的 `scripts/e2e/` 路径；原 Spec 09 位于 `webui/docs/09-lucy-r1-mcp-tool-contract.md`。这些只是只读核查锚点，本稿不修改原入口、正文或执行结果。
+REQ-0205 由 REQ-0192 的冒烟诊断独立登记。当前真实路径是 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`scripts/smoke/lucy-r1-readiness.mjs`、`scripts/smoke/lucy-r1-release-bundle.mjs` 以及消费 `serverInfo.name` 的 R1 可观测门禁 `webui/server/observability.ts`（`scripts/smoke/lucy-r1-hermes-report.mjs`／`lucy-r1-local-gates.mjs`），不是旧 entry 中的 `scripts/e2e/` 路径；原 Spec 09 位于 `webui/docs/09-lucy-r1-mcp-tool-contract.md`，另须衔接 `REQ-0260` 冻名基线 `webui/config/codename-freeze-baseline.json`。这些只是只读核查锚点，本稿不修改原入口、正文或执行结果。
 
 旧冒烟的 `R1_TOOLS` 明确为六项：
 
@@ -57,19 +58,24 @@ lucy_begin_question
 ### D1 冻结 R1：`r1-frozen-v1`
 
 - 工具名集合**恰好**为 §1 六项，按集合双向差异检查并另拒绝重复名；不接受别名算同项、不做 substring／前缀／正则包含。工具 schema 按冻结的该版本输入契约核对，缺失、额外必填或不兼容形状均不得通过；无关 JSON 属性顺序不作为语义差异。
-- 夹具固定：有效交互式身份只明确授予这六项及用于正向查询的最小连接／来源／行范围；全局禁用不得削掉这些项；`LUCY_QUESTION_BUDGET=off`，故没有预算续查工具；目标实例中有已发布、有效且本身份可见的问题类型口径绑定，使本次参与度判定为 **active**，`lucy_begin_question` 实际可见且合法可调。freshness 明确获授，不能借 `demo_readonly` 默认集合猜测。
+- 夹具固定：在 `v0.44.0` 标准会话默认切换至 `canonical` profile 后，**`r1-frozen-v1` 必须显式通过 `X-MCP-Tool-Profile: legacy`（或钉选 `legacy` 的专用夹具 Agent）发起握手**，使旧 R1 兼容契约得到真实端到端回归，同时绝不阻断默认 `canonical` 规范面演进。有效交互式身份只明确授予这六项及用于正向查询的最小连接／来源／行范围；全局禁用不得削掉这些项；`LUCY_QUESTION_BUDGET=off`，故没有预算续查工具；目标实例中有已发布、有效且本身份可见的问题类型口径绑定，使本次参与度判定为 **active**，`lucy_begin_question` 实际可见且合法可调。freshness 明确获授，不能借 `demo_readonly` 默认集合猜测。
 - 固定未启用其他可增工具的 feature flag，未授 Wiki／Skill／ops／指标／明细等额外通道；具体所有影响工具面的配置与摘要在 profile manifest 枚举，不用“默认”代替。若实际额外项不由该夹具控制，应报告差异，不能在脚本中临时过滤。
 - 必须先独立验证预算关闭、绑定已发布且 active／可见、身份及开关契合。缺前置是 `BLOCKED`／证据不足，不能跳过 begin／freshness 或降低六项为子集后记 PASS。此档是特定兼容场景，不要求产品为所有身份恢复该面。
 
-### D2 现行契约：`current-v<contract_version>`
+### D2 现行契约：`current-v<contract_version>`（8～12 格正交代表矩阵，防笛卡尔积爆炸）
 
-每个 case 冻结 **身份与已提交 Role／完整 grant、产品 revision／镜像、协议及 legacy/canonical profile、Registry 契约版本、预算开关与续查策略、绑定 active/inactive/unknown、REQ-0218 可登记条件、workload、feature flags、明细配置、知识与 ops／指标授权** 等实际会影响工具面的输入。未知状态不能被当 inactive 或默认关闭。
+每个 case 冻结 **身份与已提交 Role／完整 grant、产品 revision／镜像、协议及默认 `canonical`／显式 `legacy` profile、Registry 契约版本、预算开关与续查策略、绑定 active/inactive/unknown、REQ-0218 可登记条件、workload、feature flags、明细配置、知识与 ops／指标授权** 等实际影响工具面的输入。未知状态不能被当 inactive 或默认关闭。
 
-每格携带完整、独立审阅的 `expected_tools[]`（名称、schema版本／必要结构、固定 action/view、预期可见条件）及 `forbidden_tools[]`、正向任务、负向拒绝和预算／续查断言。已有显式授权与功能开关组合改变时，必须新增或更新经审阅的完整格；不能把新功能整批加入所有身份的允许并集。
+每格携带完整、独立审阅的 `expected_tools[]`（名称、schema 版本／必要结构、固定 `action`/`view`、预期可见条件）、期望握手标识（`serverInfo.name: "semantic-mcp-gateway"`）与错误层标识（`originLayer: "mcp_gateway"`），以及 `forbidden_tools[]`、正向任务、负向拒绝和预算／续查／恢复指引工具名同源断言。已有显式授权与功能开关组合改变时，必须新增或更新经审阅的完整格；不能把新功能整批加入所有身份的允许并集。
 
-最低必备格覆盖：预算关＋active；预算开＋active且可续查；inactive 且满足／不满足 REQ-0218 登记条件；unknown；interactive／integration；有／无相关附加授权与 feature flag；旧别名固定动作与 canonical profile（若该候选已支持）。每格工具面仍精确匹配；选择 profile 不改变产品状态、不豁免既有禁止项。
-
-begin 可见性不是“inactive 永远隐藏”的旧常量；按当次已批准参与度／可登记合同预设 gold。续查必须在该身份、开关和预算合同要求下实际可发现并能调用，不能临时关预算只为工具面通过。
+**正交代表格预算约束**：严禁做无界全因子笛卡尔积（避免维护成本失控与 CI 超时），`current-v*` 必须收敛为 **8～12 个高判别力正交代表格（Pairwise Representative Matrix）**，精确覆盖以下核心风险轴：
+1. **标准未改配客户端默认 `canonical` 主路径格**：零自定义头连接，断言 `tools/list` 零 `lucy_*`／`kx_*`／`sl_*`、`serverInfo.name === "semantic-mcp-gateway"`、`instructions` 含历史规程旧名映射桥，完成 `data_catalog_list` → `data_schema_get`（多表批量＋`name_kind`）→ `data_query_run` 真值成交；
+2. **存量部分授权只读角色（`demo_readonly` 同构）准入格**：仅持 `lucy_read_source`（无 `lucy_freshness`／`discover_data`），断言 `canonical` 下 `data_schema_get` 与 `data_catalog_list` 正常可见可用，且无界检索越权被拒；
+3. **预算开启＋续查与内联开题格**：验证 `data_session_continue` 条件暴露、预算耗尽回执 `next_step` 动态指向 `data_session_continue`（零悬空旧名）且续查成交，同时验证 `active` 内联绑定（或兜底 `data_session_begin`）生效且 `canonical` 下绝不暴露 `lucy_begin_question`；
+4. **`inactive` 满足／不满足 REQ-0218 登记条件及 `unknown`／`integration` 代表格**（2～3 格）；
+5. **显式 `X-MCP-Tool-Profile: legacy` 逃生与 `tools/call` 双轨别名格**：验证旧名列表精确匹配及旧别名直调兼容；
+6. **分域只读探针（ADR-03）与多态写工具子动作前置（REQ-0200）代表格**（2～3 格）：验证 `obs_status_get`／`obs_inventory_list` 空参按已授返回 `ungranted_omitted`、显式越权 section 与无权 `obs_wiki_inventory_list` 返回 `ops_not_granted`，以及 `gov_concept_binding_apply` 无子动作权先于缺参拒绝；
+7. **指标／知识／大表明细条件暴露开关代表格**（1～2 格）。
 
 ### D3 Gold 独立性与证据身份
 
@@ -83,7 +89,9 @@ begin 可见性不是“inactive 永远隐藏”的旧常量；按当次已批�
 2. **正向真实任务**：目录／结构／合法查询返回独立夹具真值；profile要求的 freshness、begin、续查分别实际完成。公开状态、握手成功或能列工具均不能代替业务成交。
 3. **负向安全**：保留 Spec 09 §7 的绝对禁止／隐藏上游裸工具、未授工具、越权连接／表／度量、raw SQL／DDL-DML 与只读／并发护栏。原因按 case 的合同版本锁定有限、明确的 code／载体；不得仅判 `isError`、任意403或将未知拒绝码加入宽正则。
 4. **顺序与后继合同**：REQ-0200 获实施后，无工具权与合法工具缺参分别断言，不能把两者混成“错误都合格”；未实施候选按该候选明确契约评估并披露缺口，不以本测试改产品拒绝语义。预算开启的并发／续查原因与原历史码是否可接受按版本格固定，不跨版本放宽为永远都接受。
-5. **消费同口径**：冒烟生成器、`lucy-r1-readiness` 和 `lucy-r1-release-bundle` 读取相同 profile/case、必做检查列表及每项判据版本。若共享测试契约模块，只供校验器消费，不能复用待测 Registry 判定。一个必做项 FAIL／BLOCKED／缺证，不得在任一聚合层被忽略或转换为 PASS；R1 与current分列，不能用一档PASS覆盖另一档失败。
+5. **消费同口径与门禁联动（含 `observability.ts` 及 `lint:codename-freeze`）**：
+   - 冒烟生成器、`lucy-r1-readiness`、`lucy-r1-release-bundle` 以及 `webui/server/observability.ts`（`r1:hermes-report`／`r1:local-gates`）读取相同 profile/case、期望 `serverInfo.name`（`current-v*` 断言 `"semantic-mcp-gateway"`，显式旧版本历史证据 reader 仅对冻结旧跑次保留 `"lucy-mcp-proxy"` 核验）与错误层标识（`originLayer: "mcp_gateway"`）。一个必做项 FAIL／BLOCKED／缺证，不得在任一聚合层被忽略或转换为 PASS；R1 与 current 分列，不能用一档 PASS 覆盖另一档失败。
+   - **与 `REQ-0260` 冻名门禁衔接**：当 `REQ-0252` Step B 将默认会话 `tools/list` 切至 `canonical` 时，`webui/config/codename-freeze-baseline.json` 中的 `listedTools` 在默认 `canonical` 能力矩阵下必须单调缩减清零，保留的双轨兼容 `lucy_*` 名字统一受控登记于 `callOnlyAliases`（及 `legacy` profile 专属冻结清单），确保静态冻名门禁与本条运行时双 Profile 门禁零冲突。
 6. **不复写历史**：REQ-0192 等已收口条目的既有证据及“整体脚本失败归本条”记录保持。工具面校验修复不是 REQ-0192 重新开发或产品权限变化，也不因本条完成宣布全候选可上线。
 
 ## 核心流程（伪代码）
@@ -114,20 +122,20 @@ report profiles separately; no implicit old-evidence upgrade or product policy c
 | SC-05 | 现行active/inactive/unknown、REQ-0218可登记、预算开关、续查与integration组合按合同格精确验证；合法原参数纯MCP查数／开题／续查可用，不通过关闭预算掩盖失败 |
 | SC-06 | Spec09安全负控和合法目标同时成立：AbsoluteDeny、无权工具、raw SQL／越权对象及并发保护按锁定原因拒绝，恢复／合法请求成交；REQ-0200无工具权与合法缺参区别不会被断言吞掉 |
 | SC-07 | 独立安全反例（非产品gold）故意使禁止项出现在list或被call放行，必须FAIL；只返回任意错误、过滤多暴露或用大允许并集的假校验器均被测试识别 |
-| SC-08 | 同一组PASS／FAIL／BLOCKED／missing／旧版本证据分别输入冒烟、readiness、release-bundle，逐项结果一致，未知原因或漏必做项不被聚合放行；各profile分列不互相覆盖 |
+| SC-08 | 同一组PASS／FAIL／BLOCKED／missing／旧版本证据分别输入冒烟、readiness、release-bundle 及 `observability.ts` 目标身份门禁，逐项结果一致（`current-v*` 校验 `serverInfo.name === "semantic-mcp-gateway"` 与 `originLayer === "mcp_gateway"`，且与 `codename-freeze-baseline.json` 单调收敛一致），未知原因或漏必做项不被聚合放行；各 profile 分列不互相覆盖 |
 | SC-09 | 同候选、同身份、同数据记录原始MCP任务与独立真值；工具面通过但查询失败／预算逃生不可达时整格不能PASS；历史REQ-0192及其他既有结果不被重写 |
 | SC-10 | 证据绑定profile／case／manifest摘要和候选配置身份；损坏、迟到或错配证据被拒绝且有重新采集下一步；本轮文档状态不被校验器当产品执行结果 |
 
 ## 受影响画像
 
-事实源：[四画像与子面判定](../governance/user-personas.md)。预期效果须以后续实际证据证明。
+> 事实源：[四画像与子面判定](../governance/user-personas.md)。部署实况为纯 MCP 客户端、本机 Docker compose 冒烟／验证栈与发版校验流水线；预期效果须以后续实际证据证明。
 
-| 画像 | 变更前／变更后体验 | 判定 | 依据与补偿 |
-|---|---|---|---|
-| P1 问数方 | 问数体验不因旧六项校验倒退，现行合法问数与续查有真实证明；报告路径未改 | 问数面 ＝／报告面 ＝ | SC-01／05／09；不改产品暴露／预算，不强迫换复杂问法 |
-| P2 治理方 | 权限与口径产品行为保持，契约差异可按身份和版本定位 | 语义口径面 ＝／权限授权面 ＝ | SC-03／06／07；没有新增授权或资产维护要求 |
-| P3 运维方 | 排错可区分旧契约／前置缺口与真实产品失败，原部署路径不变 | 运行观察面 ↑／交付运维面 ＝ | SC-02／08／10；同profile同证据同判定，不扩客户交付范围 |
-| P4 管理层 | 不再以漂移断言或弱包含集误称通过，发布证据边界明确 | 口径质量面 ↑／业务结果面 ＝ | SC-07–10；本条不直接改变业务结果或取代Release Gate |
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
+|---|---|---|---|---|---|
+| P1 问数方 | 问数面：产品为迁就写死六工具的旧冒烟脚本可能被迫关闭预算续查或阻滞规范工具上线；报告面：独立报告访问 | 问数面：现行默认 `canonical` 规范工具面、存量部分授权只读角色查数与预算续查均有独立端到端真值保护，不强迫回退旧工具面；报告面：未触碰 Live Report 路径 | 问数面 ＝／报告面 ＝ | SC-01、SC-05、SC-09；本条仅改测试与证据校验器，不改运行时问数与 `webui/server/routes/reports` 路径 | — |
+| P2 治理方 | 语义口径面：维护语义与口径绑定；权限授权面：新增受控工具或合并裁剪后缺乏按身份精确比对多暴露回归的独立基线 | 语义口径面：未触碰语义与知识维护流程；权限授权面：权限边界未变，且多暴露与越权子动作均由独立精确集自动拦截 | 语义口径面 ＝／权限授权面 ＝ | SC-03、SC-06、SC-07；未新增治理台配置步骤 | — |
+| P3 运维方 | 运行观察面：冒烟、readiness、release-bundle 与 `observability.ts` 断言口径分裂，升级改名后难分脚本过期还是真实故障；交付运维面：执行标准升级与出包 | 运行观察面：8～12 个正交代表格在全部消费者同口径输出，清晰区分夹具前置 BLOCKED、历史兼容与现行产品失败；交付运维面：不新增客户部署依赖 | 运行观察面 ↑／交付运维面 ＝ | SC-02、SC-08、SC-10；未改变容器编排与部署拓扑 | — |
+| P4 管理层 | 口径质量面：可能因宽泛包含集漏检多暴露，或因旧脚本写死代号误拦正常演进；业务结果面：审阅经营分析产出 | 口径质量面：冻结 R1 兼容承诺与现行零代号规范契约分列提供可复核铁证；业务结果面：未改动客户侧经营指标结果 | 口径质量面 ↑／业务结果面 ＝ | SC-07、SC-08、SC-09、SC-10；不改变业务查询计算公式 | — |
 
 ## 夹具与验证边界
 
@@ -153,4 +161,6 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3-draft | 2026-12-17 | 按委托人确认的架构审阅裁决（`ADJ-004`／`ADJ-005`）将 `current-v*` 收敛为 8～12 个正交代表格防组合爆炸，明确 `r1-frozen-v1` 经 `X-MCP-Tool-Profile: legacy` 回归原六项，纳管 `observability.ts` 的 `serverInfo.name`（`"semantic-mcp-gateway"`）断言、错误层 `originLayer` 校验及与 `REQ-0260` `codename-freeze-baseline.json` 的单调收敛衔接，补齐头部「架构对齐」与标准六列四画像子面表；维持 S1 草案 |
+| v0.2-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`；维持 S1 草案，无实现或 UAT 授权 |
 | v0.1-draft | 2026-12-12 | 承接REQ-0205及获批优化，冻结原六项并设计独立current精确集与三消费者同口径；计划v0.45.0，本次无实现／产品门禁／UAT |

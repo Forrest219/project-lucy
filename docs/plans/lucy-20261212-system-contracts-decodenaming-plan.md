@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.1-draft |
-| 架构对齐 | MCP §2.2 · MCP §6.1 · AR-04 · ADJ-001 · ADJ-003 |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | Plan / v0.2-draft |
+| 架构对齐 | MCP §2.2 · MCP §6.1 · MCP ADR-04 · AR-04 · ADJ-001 · ADJ-003 · ADJ-004 |
+| 日期 | 2026-12-17 |
 | 稳定 ID | REQ-0262 |
 | 目标版本 | v0.45.0 |
 | 本次优化计划版本 | v0.45.0 |
@@ -15,7 +15,7 @@
 
 ## 目标
 
-作为 `v0.45.0` [REQ-0252 单一工具注册表](lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) 的非 MCP 姊妹实施计划，将 Eval YAML／结果 Schema、HTTP 协议头与会话 Cookie、`/api/version` 版本字段、`access.yaml` 内置角色与遥测连接 ID（承接总纲 ADR-04）、查询编译技术列及超时错误层标识平滑迁移至领域中性标准契约，在全兼容过渡窗内确保旧评测文件、旧客户端请求头、升级中的登录会话及既有 Agent Token 主路径零中断。
+作为已提前至 `v0.44.0` 的 [REQ-0252 单一工具注册表](lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) 在 `v0.45.0` 的非 MCP 姊妹实施计划，将 Eval YAML／结果 Schema、HTTP 协议头与会话 Cookie、`/api/version` 版本字段、`access.yaml` 内置角色与遥测连接 ID（承接总纲 ADR-04）及查询编译技术列平滑迁移至领域中性标准契约（与 `0.44` 已落地的 MCP 错误层 `originLayer` 中性枚举衔接），在全兼容过渡窗内确保旧评测文件、旧客户端请求头、升级中的登录会话及既有 Agent Token 主路径零中断。
 
 ## 开工前置
 

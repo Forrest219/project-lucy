@@ -4,16 +4,16 @@
 |---|---|
 | 文档名称 | Lucy OPS 角色全量 Read / CUD 能力架构与阶段一落盘设计 |
 | 文档类型 | Design（现状盘点 + 能力全景 + 分波规划） |
-| 版本 | v0.3-draft |
+| 版本 | v0.5-draft |
 | 撰写日期 | 2026-12-11 |
-| 修订日期 | 2026-12-13 |
-| 仓库基线 | `project-lucy` `v0.42.0`（分支 `lucy-v0.42`，上一已 tag `v0.41.1`；控制面已落地 15 工具，后端 `P1-90` Schema Manifest 追加 REST API 已 S5.func） |
-| 基于材料 | `webui/server/ops/{control-plane,ops-tools,ops-grants,ops-batch}.ts`；`webui/server/schema-manifest-append.ts`；`webui/server/ops/probes/registry.ts`；[MCP 总纲 v0.8](design-2026-12-11-mcp-capability-architecture-spec.md)；[REQ-0182 Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md)；[REQ-0228 Spec](../specs/lucy-20261209-ops-observability-control-surface-spec.md) |
+| 修订日期 | 2026-12-17 |
+| 仓库基线 | `project-lucy` `main`（主干开发规范 REQ-0275，当前 `VERSION=0.43.0`；控制面已落地 15 工具，后端 `P1-90` Schema Manifest 追加 REST API 已 S5.func） |
+| 基于材料 | `webui/server/ops/{control-plane,ops-tools,ops-grants,ops-batch}.ts`；`webui/server/schema-manifest-append.ts`；`webui/server/ops/probes/registry.ts`；[MCP 总纲 v0.10](design-2026-12-11-mcp-capability-architecture-spec.md)；[REQ-0182 Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md)；[REQ-0228 Spec](../specs/lucy-20261209-ops-observability-control-surface-spec.md) |
 | 输出位置 | `docs/design/design-2026-12-11-ops-agent-read-cud-capability-map.md` |
-| 状态 | **v0.3 草稿（供评审与立项对齐）。2026-12-12 职责分工获局部批准；2026-12-13 委托人批准 `0.43 / 0.45 / 0.50+` 分期架构切分并授权文档优化与起草；整稿尚未终稿确权，未获运行代码开发授权。** |
+| 状态 | **v0.5 草稿（供评审与立项对齐）。2026-12-12 职责分工获局部批准；2026-12-13 委托人批准分期架构切分；2026-12-17 批准将无头运维先行项 `REQ-0264`／`REQ-0175` 推迟至 `v0.44.0`，并确认将单一注册表与 MCP 工具去代号套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）提前至 `v0.44.0`；整稿尚未终稿确权，未获运行代码开发授权。** |
 | 本次授权边界 | 仅更新设计文档与同步分期映射；不开发、不实施权限迁移、不改变既有 Spec 阶段或已收口合同 |
-| 本次优化计划版本 | `v0.43.0`（P0 语义 Manifest + Wiki）／`v0.45.0`（平台底座与完整配置助手）／`v0.50+`（Skill 与 Eval 全域）；仅设计标签，不做实现或 UAT |
-| 后继需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.43 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.43 Wiki MCP）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP） |
+| 本次优化计划版本 | `v0.44.0`（P0 语义 Manifest + Wiki，以及单一注册表与 MCP 工具去代号：`REQ-0264`／`REQ-0175`／`REQ-0252`／`REQ-0200`／`REQ-0205`）／`v0.45.0`（职责分授与完整配置助手）／`v0.50+`（Skill 与 Eval 全域）；仅设计标签，不做实现或 UAT |
+| 后继需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)（0.44 语义 Manifest MCP）；[REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md)（0.44 Wiki MCP）；[REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md)（0.44 单一注册表与 MCP 去代号）；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)（0.45 职责分授）；[REQ-0265](../backlog/entries/REQ-0265-ops-skill-and-eval-domain-mcp.md)（0.50+ Skill/Eval MCP） |
 
 ---
 
@@ -141,12 +141,12 @@
 
 ## 5. 阶段一分版本落地路线（对齐 `v0.44.0 / v0.45.0 / v0.50+`）
 
-结合主干开发规范（`REQ-0275`）与 2026-12-17 委托人批准的无头运维顺延决定（原 `v0.43.0` 先行项推迟至 `v0.44.0`），阶段一按以下 **3 个版本波次**推进（各条仍须独立完成终稿确权与开发授权）：
+结合主干开发规范（`REQ-0275`）、2026-12-17 委托人批准的无头运维顺延（原 `v0.43.0` 先行项推迟至 `v0.44.0`）以及同日确认的 MCP 工具重组提前排期，阶段一按以下 **3 个版本波次**推进（各条仍须独立完成终稿确权与开发授权）：
 
 | 版本波次 | 目标 | 涵盖条目 / 规范工具 | 交付价值 |
 | :--- | :--- | :--- | :--- |
-| **`v0.44.0`（P0 无头运维先行）** | 率先打通最高频的语义 Manifest 与 Wiki 无头维护闭环 | `REQ-0264`（`gov_schema_manifest_apply` 新增表追加 + `gov_source_semantic_get` 单表语义只读）+ `REQ-0175`（`gov_wiki_content_apply` / `gov_wiki_access_apply`），配合既有 `REQ-0161` `lucy_ops_source_import` | 运维人员无需回 WebUI 即可完成新表纳管 Schema Manifest、语义查看/更新与 Wiki 维护 |
-| **`v0.45.0`（平台底座与完整治理闭环）** | 建立单一注册表与职责分授，补齐发布/角色/Agent/Token 与运维动作 | `REQ-0252`（注册表与双轨兼容）+ `REQ-0251`（职责分授）+ `REQ-0176`（`gov_semantic_publish`，前置满足后）+ `REQ-0177`（`gov_role_apply` / `gov_row_policy_apply`）+ `REQ-0178`（`gov_agent_apply` / `gov_token_apply`）+ `REQ-0228` 切片 C（`obs_canary_run` / `gov_runtime_reload`）+ `obs_publish_impact_get` / `obs_acl_preview` | 形成完整的无头配置助手与系统运维动作闭环，消除命名与清单漂移 |
+| **`v0.44.0`（P0 无头运维先行 + 单一工具注册表与 MCP 协议去代号）** | 率先打通语义 Manifest 与 Wiki 无头维护闭环，并建立单一工具注册表、默认切换 `canonical` 零代号工具面（6 探针按 ADR-03 收敛为 `obs_status_get`／`obs_inventory_list`／`obs_wiki_inventory_list` 且空参按已授裁剪），对齐子动作鉴权顺序与双 Profile 校验 | `REQ-0264`（`gov_schema_manifest_apply` 新增表追加 + `gov_source_semantic_get` 单表语义只读）+ `REQ-0175`（`gov_wiki_content_apply` / `gov_wiki_access_apply`），配合既有 `REQ-0161` `lucy_ops_source_import`；`REQ-0252`（注册表、默认 `canonical`＋双轨兼容、`skill://`、`serverInfo`、错误层标识、`instructions` 与恢复回执全响应面同源派生、内置 `skills/` 同步）+ `REQ-0200`（工具与静态子动作拒绝先于参数校验）+ `REQ-0205`（冻结 R1 与现行正交代表格双 Profile 校验） | 运维人员无需回 WebUI 即可完成新表纳管与 Wiki 维护；消除全量 MCP 工具名与错误层中的项目代号与分类漂移，P1 问数零改配无感切新 |
+| **`v0.45.0`（职责分授与完整治理闭环）** | 建立职责分授与非 MCP 去代号，补齐发布/角色/Agent/Token 与运维动作 | `REQ-0251`（职责分授）+ `REQ-0262`（非 MCP 契约与 `access.yaml` v3 去代号）+ `REQ-0176`（`gov_semantic_publish`，前置满足后）+ `REQ-0177`（`gov_role_apply` / `gov_row_policy_apply`）+ `REQ-0178`（`gov_agent_apply` / `gov_token_apply`）+ `REQ-0228` 切片 C（`obs_canary_run` / `gov_runtime_reload`）+ `obs_publish_impact_get` / `obs_acl_preview` | 形成完整的无头配置助手与系统运维动作闭环 |
 | **`v0.50+`（高阶域扩展与远期收口）** | 释放 Skill 在线维护、Eval 质量评测全域与低频连接/审计能力 | `REQ-0265`（`gov_skill_apply` + `obs_eval_get` / `obs_eval_trend_get` / `gov_eval_suite_apply` / `gov_eval_run_start`）+ 连接 Profile 生命周期、受控连接测试与审计证据包导出 | 形成“维护语义/Wiki/Skill → 自动跑 Eval 回归”的质量闭环 |
 
 ---
@@ -177,6 +177,7 @@
 
 | 日期／版本 | 已批准范围 | 仍未批准／未实施 |
 |---|---|---|
+| 2026-12-17／v0.5-draft | 委托人确认将单一工具注册表与 MCP 协议去代号套件（`REQ-0252`／`REQ-0200`／`REQ-0205`）统一自 `v0.45.0` 提前至 `v0.44.0`；职责分授（`REQ-0251`）与非 MCP 去代号（`REQ-0262`）留 `v0.45.0` | 整稿与各子条尚未终稿确权；无运行代码开发授权；未改运行代码或 UAT 状态 |
 | 2026-12-17／v0.4-draft | 委托人批准将无头运维先行项 `REQ-0264` 与 `REQ-0175` 自 `v0.43.0` 推迟至 `v0.44.0` 发布，同步更新版本波次为 `v0.44.0 / v0.45.0 / v0.50+` | 整稿与各子条仍未终稿确权；无运行代码开发授权；未改运行代码或 UAT 状态 |
 | 2026-12-13／v0.3-draft | 委托人批准无头运维 `v0.43.0 / v0.45.0 / v0.50+` 分期架构切分并授权文档优化与起草：Schema Manifest 追加/单表语义只读（`REQ-0264`）与 Wiki MCP（`REQ-0175`）提档至 `v0.43.0` 并直接启用 `gov_*` 规范名；`v0.45.0` 承接底座与 C1b/C2/C3；Skill 与 Eval 全域（`REQ-0265`）归入 `v0.50+` | 整稿与各子条尚未终稿确权；无运行代码开发授权；未改运行代码或 UAT 状态 |
 | 2026-12-12／v0.2-draft | 委托人批准本次职责分工：保留 Admin／Ops／Explorer 三档；Ops 下系统运维与数据治理职责包可组合、可分授；业务数据查询范围独立授予；以总纲 §3 为规范正文，本稿矩阵承接 | 整稿与四波尚未整体确权；无新增开发授权；职责包 WebUI 隔离尚未实现；未改运行代码、权限配置或旧 Spec 阶段，未实施权限迁移、工具改名或 UAT |
