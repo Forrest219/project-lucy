@@ -4,10 +4,10 @@
 |---|---|
 | 文档名称 | 配置助手 C1a：Wiki 正文 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.3-draft |
-| 本次优化计划版本 | v0.43.0（2026-12-13 自 v0.45.0 提档为 P0 无头运维先行项） |
-| 本次优化批次 | 0.43-无头运维 MCP（原 P1-A） |
-| 本轮文档授权 | 2026-12-13 委托人批准 `0.43 / 0.45 / 0.50+` 分期架构切分并授权文档优化与起草；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 版本 | v0.4-draft |
+| 本次优化计划版本 | v0.44.0（2026-12-17 委托人批准自 v0.43.0 推迟至 v0.44.0） |
+| 本次优化批次 | 0.44-无头运维 MCP（原 P1-A） |
+| 本轮文档授权 | 2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干仓库规范同步套件；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -20,7 +20,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S0 |
-| 状态 | S0｜v0.3-draft。目标版本提档至 v0.43.0 并对齐规范工具名；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 状态 | S0｜v0.4-draft。2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干开发规范（REQ-0275）维护；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -179,6 +179,7 @@ same key+same parameters: replay original outcome; failure recovery preserves re
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4-draft | 2026-12-17 | 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 发布，同步目标版本与主干开发规范（REQ-0275）；阶段保持 S0，终稿未确权，未获开发授权，UAT NOT RUN |
 | v0.3-draft | 2026-12-13 | 提档至 `v0.43.0`（P0 无头运维先行）：直接采用 MCP 总纲 v0.8 规范名 `gov_wiki_content_apply`／`gov_wiki_access_apply` 并明确 `OpsGrant` 扩展字段合同；仅文档优化，阶段保持 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；暂不开发 |

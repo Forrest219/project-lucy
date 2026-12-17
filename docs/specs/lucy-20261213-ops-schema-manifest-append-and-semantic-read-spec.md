@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Schema Manifest 新增表追加与单表语义只读 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
-| 本次优化计划版本 | v0.43.0 |
+| 版本 | v0.2-draft |
+| 本次优化计划版本 | v0.44.0（2026-12-17 委托人批准自 v0.43.0 推迟至 v0.44.0） |
 | 撰写日期 | 2026-12-13 |
 | 撰写人 | Gemini Agent |
 | 委托人 | xingchen |
@@ -18,7 +18,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S1 |
-| 状态 | S1｜v0.1-draft。委托人 2026-12-13 批准按 `0.43 / 0.45 / 0.50+` 分期切分起草；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
+| 状态 | S1｜v0.2-draft。2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干开发规范（REQ-0275）维护；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md) |
 | 关联上游 | [P1-90 Schema Manifest 表追加](lucy-20261125-schema-manifest-table-append-spec.md)（S5.func 后端服务复用） |
@@ -39,7 +39,7 @@
 1. **新表纳管断层**：`lucy_ops_source_import`（`REQ-0161`，S5）严格限制为 update-only，新表会返回 `SOURCE_NOT_FOUND`；后端 `P1-90`（`webui/server/schema-manifest-append.ts`）虽已实现 `POST /api/schema-manifests/:conn/:schema/tables` 且达 S5.func，但尚未封装为 MCP 工具。
 2. **对象级只读断层**：`lucy_ops_semantic_inventory` 仅返回文件计数，运维 Agent 无法查看授权连接下某张表当前的 `_schema/*.yaml`、overlay、历史版本或与候选内容的 Diff，难以在无头模式下精准定位口径问题并构造补丁。
 
-按 [MCP 总纲 v0.8](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.6 与 §4.5，本条在 `v0.43.0` 直接启用规范工具名 `gov_schema_manifest_apply` 与 `gov_source_semantic_get`，不再新增 `lucy_ops_*` 历史命名债务。
+按 [MCP 总纲 v0.9](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.6 与 §4.5，本条在 `v0.44.0` 直接启用规范工具名 `gov_schema_manifest_apply` 与 `gov_source_semantic_get`，不再新增 `lucy_ops_*` 历史命名债务。
 
 ## 2. 工具合同
 
@@ -151,4 +151,5 @@ New terms: None（**Schema Manifest** 严格保持英文原词，不得译为“
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2-draft | 2026-12-17 | 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 发布，同步目标版本与主干开发规范（REQ-0275）；阶段保持 S1，终稿未确权，未获开发授权，UAT NOT RUN |
 | v0.1-draft | 2026-12-13 | 按委托人批准的 `0.43 / 0.45 / 0.50+` 分期架构切分起草，填补 `v0.43.0` 语义 Manifest 新增表追加与单表语义只读 MCP Spec 空白；仅文档起草，S1 草案，未获开发授权，UAT NOT RUN |
