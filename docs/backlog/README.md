@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0282 | — | 事故修复 | P0（`v0.43.0` 发版阻断项；主路径可用性优先） | `lucy_read_source` 对已授权物理表名（库名.表名）跳过别名转换导致读表结构失败 | S2｜ | v0.43.0 | [正文](entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) · [Spec](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) v1.0（S2 终稿已确权） · [Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) v1.0 · [0.43 范围单](../releases/v0.43.0-scope.md)；2026-12-17 客户 v0.42.0 实测复现且当前 `main` 仍存在，经 Codex CLI R1–R5 对抗审阅并闭合 R5 最后 2 项收口点后由委托人明示授权定稿为可交付开发状态；待另发运行代码开发授权；UAT NOT RUN；≠ 可上线 |
 | REQ-0281 | — | 体验优化 | P2（方案 A 纯前端已授权） | 新建／编辑 Agent 角色选择器支持搜索、轻量分组与安全批量选择 | S4.1｜ | — | [正文](entries/REQ-0281-agent-role-picker-search-group-select.md)；2026-12-16 委托人批准方案 A（纯前端改造 `AgentRoleField`，零 Schema 变更，不走 Readdy/独立 Spec），代码与单测已落地 |
 | REQ-0280 | — | 需求 | P1（待排期） | 管理端行权限运行期验证闭环与配置视图一致性修复 | S0｜ | — | [正文](entries/REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md) · [对照实验报告](../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md) · [xuhan 校对清单](../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)；未立 Spec，未获开发授权 |
 | REQ-0279 | — | 体验修复 | P1（待排期） | 行权限越界聚合披露与确定性字段校验错误归因 | S0｜ | — | [正文](entries/REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md) · [对照实验报告](../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)；依赖 `REQ-0278`；未立 Spec，未获开发授权 |
