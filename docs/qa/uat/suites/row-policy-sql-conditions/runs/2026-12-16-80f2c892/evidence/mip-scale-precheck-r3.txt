@@ -1,0 +1,24 @@
+
+> project-lucy-eval@0.43.0 uat:scale-baseline
+> node scripts/uat/check-uat-scale-baseline.mjs
+
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 0 | FAIL | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 0 | FAIL |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | beeline 失败：Error: Command failed: docker exec lucy-uat-req0273-hive-hs2-1 beeline -u jdbc:h
+正式角色数 | >=200 | 19 | FAIL | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 5 | FAIL | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 0 | FAIL | 总凭据 4
+凭据总量 | >=1500 | 4 | FAIL |
+Wiki 页数 | >=300 | 1 | FAIL |
+Skill 数 | >=100 | 1 | FAIL | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 157 | WARN | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 157 | WARN |
+30 天活跃 Agent | >=100 | 2 | FAIL | ops_calls 视图 distinct agent_id
+
+[scale-baseline] 9 项低于基线 → FAIL（退出码 1）

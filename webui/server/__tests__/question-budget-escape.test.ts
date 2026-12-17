@@ -651,7 +651,9 @@ defaults:
         arguments: { token: "whatever" }
       });
       expect(result.status).toBe(200);
-      expect(result.body).toContain("Access denied");
+      expect(JSON.parse(result.body).result).toMatchObject({
+        isError: true, data: { reason: "tool_forbidden", feedback: { category: "authorization" } }
+      });
     });
   });
 

@@ -596,6 +596,11 @@ export function classifyDenial({ parsed, call } = {}) {
   if (budgetFamily.startsWith("budget_")) {
     return { isDenial: true, reasonCode: reason, family: budgetFamily };
   }
+  // REQ-0259 localizes the visible text. A structured tool error must
+  // supply a known public reason. Never infer a denial from feedback prose.
+  const result = call?.result;
+  const structured = result?.isError === true && result.data != null
+    && (Object.hasOwn(result.data, "reason") || Object.hasOwn(result.data, "feedback"));
   const haystack = [
     parsed?.message ?? "",
     typeof parsed?.parsed === "string" ? parsed.parsed : JSON.stringify(parsed?.parsed ?? {}),
@@ -604,7 +609,7 @@ export function classifyDenial({ parsed, call } = {}) {
     .filter(Boolean)
     .join(" ");
   for (const code of DENIAL_CODES) {
-    if (haystack.includes(code)) {
+    if (structured ? result.data.reason === code : haystack.includes(code)) {
       return {
         isDenial: true,
         reasonCode: code,

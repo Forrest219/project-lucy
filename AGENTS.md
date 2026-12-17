@@ -20,7 +20,7 @@
 
 **WebUI 新建／改版页（强制入口）**：必须遵循 [`webui/docs/design-system/25-new-page-blueprint.md`](webui/docs/design-system/25-new-page-blueprint.md)，优先复用 [`webui/src/components/ui/`](webui/src/components/ui/) 原语，并通过 `npm run lint:design-system`（`REQ-0123`／Batch A）。规范正文在 design-system 目录；本文件不复述。
 
-**主干与维护线**　请先看 [DEVELOPMENT 的分支与工作区规则](docs/governance/DEVELOPMENT.md#trunk-and-release)。开工与提交前核对工作目录、当前分支及 PR 目标，勿在其他写入任务的目录里切分支。
+**主干与维护线**　请先看 [DEVELOPMENT 的分支与工作区规则](docs/governance/DEVELOPMENT.md#trunk-and-release)。`lucy-v0.42`、`lucy-v0.43` 已永久封存。开工与提交前核对工作目录、当前分支及 PR 目标，勿在其他写入任务的目录里切分支。
 
 **需求台（常青需求池 SOT）**＝[`docs/backlog/README.md`](docs/backlog/README.md)（归档见 [`docs/backlog/archive.md`](docs/backlog/archive.md)；版本范围见 [发布台账](docs/releases/README.md) 中对应的范围单；原 0.30 清单池与需求池已只读冻结）；**开发台**＝各 Spec 头部「阶段／状态」；**测试台**＝[`docs/qa/uat/INDEX.md`](docs/qa/uat/INDEX.md)；勾连／基准线追评＝[`docs/governance/e2e-ledger.md`](docs/governance/e2e-ledger.md)。**0.40 核心 check**见 [`docs/roadmap/lucy-20261204-lucy-0-40-core-direction.md`](docs/roadmap/lucy-20261204-lucy-0-40-core-direction.md)（三核＝架构×万表×连接；五闸；四波；B 水位＋4 类连接 `verified`）；0.30 可信度方向见 [`docs/plans/lucy-20261107-lucy-0-30-core-direction.md`](docs/plans/lucy-20261107-lucy-0-30-core-direction.md)。**先入需求池再动手／再叙事**；主张 UAT 须挂测试台。**功能合同收口 ≠ UAT PASS ≠ 可上线**；**波次 1 收口 ≠ 0.40 核心完成**。中间态出口或 `user-facing` 定稿前做差集补录（见 DEVELOPMENT）。**P0 立项 ≠ 开发授权**。**终稿确权**＝Codex CLI 终审，或无 Codex 时委托人明示确权。未授权条目禁止改运行代码。
 

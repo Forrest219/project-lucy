@@ -1,0 +1,95 @@
+{
+  "candidate": "a3e0b8ea",
+  "image": "sha256:a34c7e68dcdd849959a7dddf225cb90092776da7fd2a6b048ab5f849ac6d6530",
+  "results": [
+    {
+      "connection": "mtx57",
+      "label": "5.7-driver",
+      "release": "rel_20261217_100441_173_0724352a",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 178.79
+    },
+    {
+      "connection": "mtx57x",
+      "label": "5.7-explicit",
+      "release": "rel_20261217_100445_832_4610e86f",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 114.83
+    },
+    {
+      "connection": "mtx80",
+      "label": "8.0-driver",
+      "release": "rel_20261217_100450_565_37bd92e4",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 131.45
+    },
+    {
+      "connection": "mtx80x",
+      "label": "8.0-explicit",
+      "release": "rel_20261217_100455_582_d9df4deb",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 87.99
+    },
+    {
+      "connection": "mtx84",
+      "label": "8.4-driver",
+      "release": "rel_20261217_100500_170_5bd986e9",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 132.07
+    },
+    {
+      "connection": "mtx84x",
+      "label": "8.4-explicit",
+      "release": "rel_20261217_100504_717_1920ebb6",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 117.05
+    }
+  ],
+  "counts": {
+    "total": 6,
+    "pass": 6,
+    "fail": 0
+  }
+}

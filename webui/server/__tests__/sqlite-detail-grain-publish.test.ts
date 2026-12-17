@@ -235,7 +235,7 @@ describe("REQ-0191 Finding 2: SQLite pure detail-mode needs a governed activatio
     try {
       for (const [id, args] of [["orders", ORDERS_DETAIL], ["people", PEOPLE_DETAIL]] as const) {
         const out = await call(proxy.port, `r3-${id}`, "lucy_query", args);
-        expect(out.text).toContain("field_exposure_unavailable");
+        expect(out.data?.reason).toBe("field_exposure_unavailable");
         expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
       }
       expect(forwardedQueries(seen)).toHaveLength(0);
@@ -314,7 +314,7 @@ describe("REQ-0191 Finding 2: SQLite pure detail-mode needs a governed activatio
     try {
       // 1) 无度量明细查询：外层维持 field_exposure_unavailable，内部 detail_reason 透传 detail_grain_internal_error 且 retryable=true
       const out = await call(proxy.port, "d2-err", "lucy_query", ORDERS_DETAIL);
-      expect(out.text).toContain("field_exposure_unavailable");
+      expect(out.data?.reason).toBe("field_exposure_unavailable");
       expect(out.data?.detail_reason).toBe("detail_grain_internal_error");
       expect((out.data?.next_step as { retryable?: boolean } | undefined)?.retryable).toBe(true);
       expect(forwardedQueries(seen)).toHaveLength(0);

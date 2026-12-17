@@ -48,10 +48,25 @@ function bindFilter(filter: unknown, source: string, columns: ReadonlySet<string
   return { field: name, operator, values: scalars };
 }
 
+function bindForcedLeaf(filter: unknown, source: string, columns: ReadonlySet<string>): BoundFilter | null {
+  if (!filter || typeof filter !== "object" || Array.isArray(filter)) return null;
+  const { field, op, value, values } = filter as Record<string, unknown>;
+  if (typeof field !== "string" || !field.startsWith(`${source}.`) || !columns.has(field.slice(source.length + 1))) return null;
+  const name = field.slice(source.length + 1);
+  const operation = typeof op === "string" ? op.toLowerCase().trim() : "";
+  if (operation === "not_in") {
+    const scalars = Array.isArray(values) ? values : null;
+    if (!scalars || !scalars.length || !scalars.every(scalar)) return null;
+    return { field: name, operator: "NOT IN", values: scalars };
+  }
+  return bindFilter(filter, source, columns);
+}
+
 function expression(filter: BoundFilter): string {
   const field = quoteMysqlIdent(filter.field);
   if (filter.operator === "IS NULL" || filter.operator === "IS NOT NULL") return `${field} ${filter.operator}`;
   const sql = filter.values.map(literal);
+  if (filter.operator === "NOT IN") return `NOT (${field} IN (${sql.join(", ")}))`;
   return filter.operator === "IN" ? `${field} IN (${sql.join(", ")})` : `${field} ${filter.operator} ${sql[0]}`;
 }
 
@@ -69,7 +84,7 @@ export function bindFrozenDetailFilters(input: {
 
   let forced = "";
   if (input.forced) {
-    const arms = input.forced.or.map(({ and }) => and.map((leaf) => bindFilter(leaf, source, columns)));
+    const arms = input.forced.or.map(({ and }) => and.map((leaf) => bindForcedLeaf(leaf, source, columns)));
     if (!arms.length || arms.some((arm) => !arm.length || arm.some((leaf) => !leaf))) return null;
     forced = ` AND (${(arms as BoundFilter[][]).map((arm) => `(${arm.map(expression).join(" AND ")})`).join(" OR ")})`;
   }

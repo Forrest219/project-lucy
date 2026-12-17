@@ -353,11 +353,17 @@ function roleBranch(
   const templateRefs: string[] = [];
   const inlinePredicates: RowPolicyPredicateInput[] = [];
   const roleConfig = base.config.roles?.[role.roleId];
+  // 模板展开会把 v2+template 收成无 template 的 any_of；视图要展示编写时的模板引用。
+  const authoredRole = base.snapshot.runtimeConfig?.roles?.[role.roleId] ?? roleConfig;
   const selectors = selectorsOfRole(roleConfig);
+  const authoredSelectors = selectorsOfRole(authoredRole);
   let coversTable = false;
   for (const selector of selectors) {
     if (!selectorCoversTable(selector, table)) continue;
     coversTable = true;
+  }
+  for (const selector of authoredSelectors) {
+    if (!selectorCoversTable(selector, table)) continue;
     const templateName = templateNameOf(selector);
     if (templateName && !templateRefs.includes(templateName)) templateRefs.push(templateName);
     inlinePredicates.push(...inlinePredicatesOf(selector));

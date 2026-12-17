@@ -298,6 +298,8 @@ describe("Setup Assistant Library & Utilities", () => {
     expect(configs.cursor.snippet).toContain("Bearer test-token-123");
     expect(configs.claude_code.snippet).toContain("claude mcp add");
     expect(configs.codex.snippet).toContain("[mcp_servers.lucy-mysql-test]");
+    const branded = buildClientConfigs("https://lucy.example.com/mcp", "test-token-123", "mysql-test", "acme");
+    expect(branded.codex.snippet).toContain("[mcp_servers.acme-mysql-test]");
     expect(configs.json.snippet).toContain("https://lucy.example.com/mcp");
     expect(configs.cursor.snippet).not.toContain("localhost");
     expect(configs.cursor.snippet).not.toContain("127.0.0.1");
@@ -1448,7 +1450,10 @@ describe("Setup Assistant authoring how-to", () => {
     fireEvent.change(screen.getByTestId("setup-wiki-textarea"), { target: { value: "# 指标口径\n" } });
     fireEvent.click(screen.getByTestId("setup-step5-next"));
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
-    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    const wikiCall = fetchMock.mock.calls.find(
+      (call) => String(call[0]) === "/api/wiki/mysql-aliyun%2Fmetrics.md" && call[1]?.method === "PUT"
+    );
+    const body = JSON.parse(String(wikiCall?.[1]?.body));
     expect(body.dryRun).toBe(false);
     expect(body.content).toContain("# 指标口径");
   });

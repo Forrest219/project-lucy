@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { access, constants as fsConstants, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { parse, stringify } from "yaml";
@@ -11,13 +11,18 @@ import { runAsPublicEntry } from "./public-entry-surface.js";
 
 export const BRANDING_YAML_REL = "webui/config/branding.yaml";
 export const BRANDING_DIR_REL = "webui/config/branding";
+export const DEFAULT_PRODUCT_NAME = "Lucy";
 export const DEFAULT_PRODUCT_TITLE = "Lucy WebUI";
 export const DEFAULT_TAGLINE = "可信 Agent 数据层";
+export const DEFAULT_BRAND_SLUG = "lucy";
 export const MAX_LOGO_BYTES = 512 * 1024;
 export const MAX_BRAND_TEXT_CHARS = 64;
+export const MAX_PRODUCT_NAME_CHARS = 32;
 export const MIN_LOGO_PX = 32;
 export const MAX_LOGO_PX = 160;
+export const BRAND_SLUG_RE = /^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])$/;
 
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
 const LOGO_EXT_BY_MIME: Record<string, string> = {
   "image/png": ".png",
   "image/jpeg": ".jpg",
@@ -31,6 +36,15 @@ const MIME_BY_EXT: Record<string, string> = {
   ".gif": "image/gif"
 };
 
+export type BrandingReadKind =
+  | "missing"
+  | "valid_empty"
+  | "valid_override"
+  | "corrupted"
+  | "unreadable";
+
+export type BrandingReadStatus = BrandingReadKind | "recovered_after_refresh";
+
 export type BrandingLogoMeta = {
   filename: string;
   contentType: string;
@@ -41,16 +55,22 @@ export type BrandingLogoMeta = {
 
 export type BrandingConfig = {
   version: string;
+  productName: string;
   productTitle: string;
   tagline: string;
+  brandSlug: string;
   logo: BrandingLogoMeta | null;
 };
 
 export type BrandingPublicView = {
+  productName: string;
   productTitle: string;
   tagline: string;
+  brandSlug: string;
+  productNameOverride: string;
   productTitleOverride: string;
   taglineOverride: string;
+  brandSlugOverride: string;
   hasCustomLogo: boolean;
   logoUrl: string | null;
   logoContentType: string | null;
@@ -58,10 +78,37 @@ export type BrandingPublicView = {
   logoHeight: number | null;
   updatedAt: string | null;
   defaults: {
+    productName: string;
     productTitle: string;
     tagline: string;
+    brandSlug: string;
   };
 };
+
+export type BrandingReadResult = {
+  status: BrandingReadStatus;
+  kind: BrandingReadKind;
+  config: BrandingConfig;
+  view: BrandingPublicView;
+};
+
+export type BrandingReadState = BrandingReadResult;
+
+export type BrandingDefaults = {
+  productName: string;
+  productTitle: string;
+  tagline: string;
+  brandSlug: string;
+};
+
+const BUILTIN_DEFAULTS: BrandingDefaults = {
+  productName: DEFAULT_PRODUCT_NAME,
+  productTitle: DEFAULT_PRODUCT_TITLE,
+  tagline: DEFAULT_TAGLINE,
+  brandSlug: DEFAULT_BRAND_SLUG
+};
+
+let activeDefaults: BrandingDefaults = { ...BUILTIN_DEFAULTS };
 
 export class BrandingValidationError extends Error {
   code = "BRANDING_INVALID";
@@ -73,27 +120,56 @@ export class BrandingValidationError extends Error {
   }
 }
 
-function emptyConfig(): BrandingConfig {
-  return { version: "1", productTitle: "", tagline: "", logo: null };
+class BrandingReadFailure extends Error {
+  kind: "corrupted" | "unreadable";
+  constructor(kind: "corrupted" | "unreadable", message: string) {
+    super(message);
+    this.name = "BrandingReadFailure";
+    this.kind = kind;
+  }
 }
 
-function normalizeTextField(raw: unknown): string {
+function emptyConfig(): BrandingConfig {
+  return { version: "1", productName: "", productTitle: "", tagline: "", brandSlug: "", logo: null };
+}
+
+export function currentBrandingDefaults(): BrandingDefaults {
+  return { ...activeDefaults };
+}
+
+/** Test-only: inject simulated default constants for SC-01. */
+export function __setBrandingDefaultsForTests(partial: Partial<BrandingDefaults> | null): void {
+  activeDefaults = partial ? { ...BUILTIN_DEFAULTS, ...partial } : { ...BUILTIN_DEFAULTS };
+}
+
+function hasControlChars(value: string): boolean {
+  return CONTROL_CHARS_RE.test(value);
+}
+
+function assertWritableText(raw: unknown, maxChars: number, label: string): string {
   if (raw === undefined || raw === null) return "";
   if (typeof raw !== "string") {
-    throw new BrandingValidationError("产品名称与副标题必须是字符串");
+    throw new BrandingValidationError(`${label}必须是字符串`);
   }
   const trimmed = raw.trim();
-  if ([...trimmed].length > MAX_BRAND_TEXT_CHARS) {
-    throw new BrandingValidationError(`文案最长 ${MAX_BRAND_TEXT_CHARS} 个字符`);
-  }
-  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(trimmed)) {
+  if (hasControlChars(trimmed)) {
     throw new BrandingValidationError("文案含非法控制字符");
+  }
+  if ([...trimmed].length > maxChars) {
+    throw new BrandingValidationError(`${label}最长 ${maxChars} 个字符`);
   }
   return trimmed;
 }
 
+export function isValidBrandSlug(value: string): boolean {
+  return BRAND_SLUG_RE.test(value);
+}
+
 function normalizeLogo(raw: unknown): BrandingLogoMeta | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== "object") {
+    throw new BrandingReadFailure("corrupted", "logo 字段类型非法");
+  }
   const row = raw as Record<string, unknown>;
   if (typeof row.filename !== "string" || !row.filename.trim()) return null;
   if (typeof row.contentType !== "string" || !row.contentType.trim()) return null;
@@ -110,13 +186,50 @@ function normalizeLogo(raw: unknown): BrandingLogoMeta | null {
   };
 }
 
-function normalizeConfig(raw: unknown): BrandingConfig {
-  if (!raw || typeof raw !== "object") return emptyConfig();
+function readOverrideField(raw: unknown, field: string): string {
+  if (raw === undefined || raw === null) return "";
+  if (typeof raw !== "string") {
+    throw new BrandingReadFailure("corrupted", `${field} 字段类型非法`);
+  }
+  if (hasControlChars(raw)) {
+    throw new BrandingReadFailure("corrupted", `${field} 含非法控制字符`);
+  }
+  return raw.trim();
+}
+
+function parseBrandingDocument(raw: unknown): BrandingConfig {
+  if (raw === undefined || raw === null) return emptyConfig();
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    throw new BrandingReadFailure("corrupted", "branding.yaml 不是对象");
+  }
   const doc = raw as Record<string, unknown>;
+  const productName = readOverrideField(doc.productName, "productName");
+  const productTitle = readOverrideField(doc.productTitle, "productTitle");
+  const tagline = readOverrideField(doc.tagline, "tagline");
+  const brandSlug = readOverrideField(doc.brandSlug, "brandSlug");
+  if (brandSlug && !isValidBrandSlug(brandSlug)) {
+    throw new BrandingReadFailure("corrupted", "brandSlug 非法");
+  }
+  if (
+    doc.version !== undefined &&
+    doc.version !== null &&
+    typeof doc.version !== "string" &&
+    (typeof doc.version !== "number" || !Number.isFinite(doc.version))
+  ) {
+    throw new BrandingReadFailure("corrupted", "version 字段类型非法");
+  }
+  const version =
+    typeof doc.version === "string" && doc.version.trim()
+      ? doc.version.trim()
+      : typeof doc.version === "number"
+        ? String(doc.version)
+        : "1";
   return {
-    version: typeof doc.version === "string" && doc.version.trim() ? doc.version.trim() : "1",
-    productTitle: typeof doc.productTitle === "string" ? doc.productTitle.trim() : "",
-    tagline: typeof doc.tagline === "string" ? doc.tagline.trim() : "",
+    version,
+    productName,
+    productTitle,
+    tagline,
+    brandSlug,
     logo: normalizeLogo(doc.logo)
   };
 }
@@ -124,8 +237,10 @@ function normalizeConfig(raw: unknown): BrandingConfig {
 function serializeConfig(config: BrandingConfig): string {
   const doc: Record<string, unknown> = {
     version: config.version || "1",
+    productName: config.productName,
     productTitle: config.productTitle,
-    tagline: config.tagline
+    tagline: config.tagline,
+    brandSlug: config.brandSlug
   };
   if (config.logo) {
     doc.logo = {
@@ -139,12 +254,76 @@ function serializeConfig(config: BrandingConfig): string {
   return stringify(doc);
 }
 
+export function stripTrailingConsoleSuffix(title: string): string {
+  const trimmed = title.trim();
+  if (/^(webui|console)$/i.test(trimmed)) return "";
+  const match = trimmed.match(/^(.*?)\s+(webui|console)$/i);
+  if (!match) return trimmed;
+  return match[1]!.trim();
+}
+
+export function deriveBrandSlug(productName: string, fallback = activeDefaults.brandSlug): string {
+  let slug = productName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  slug = slug.replace(/^-+|-+$/g, "");
+  slug = slug.replace(/^[0-9-]+/, "");
+  if (slug.length > 32) slug = slug.slice(0, 32);
+  slug = slug.replace(/-+$/g, "");
+  return isValidBrandSlug(slug) ? slug : fallback;
+}
+
+export function resolveEffectiveBranding(config: BrandingConfig): {
+  productName: string;
+  productTitle: string;
+  tagline: string;
+  brandSlug: string;
+} {
+  const defaults = activeDefaults;
+  const rawTitle = config.productTitle.trim();
+  const rawName = config.productName.trim();
+  const rawSlug = config.brandSlug.trim();
+  const rawTagline = config.tagline.trim();
+
+  let productName: string;
+  if (rawName) {
+    productName = rawName;
+  } else if (rawTitle) {
+    const stripped = stripTrailingConsoleSuffix(rawTitle);
+    productName = stripped || defaults.productName;
+  } else {
+    productName = defaults.productName;
+  }
+
+  let productTitle: string;
+  if (rawTitle) productTitle = rawTitle;
+  else if (rawName) productTitle = `${productName} WebUI`;
+  else productTitle = defaults.productTitle;
+
+  const tagline = rawTagline || defaults.tagline;
+  const brandSlug = rawSlug || deriveBrandSlug(productName, defaults.brandSlug);
+  return { productName, productTitle, tagline, brandSlug };
+}
+
+function isEmptyOverrides(config: BrandingConfig): boolean {
+  return !config.productName && !config.productTitle && !config.tagline && !config.brandSlug && !config.logo;
+}
+
+function logBrandingDiagnostic(projectRoot: string, status: BrandingReadStatus, detail: string): void {
+  console.error(
+    JSON.stringify({
+      event: "branding.read",
+      status,
+      projectRoot,
+      detail
+    })
+  );
+}
+
 // ─── P1-84 §3.4 — 公开读的品牌缓存 ─────────────────────────────────────────
 // 只缓存「已提交」状态：进程内写屏障（写前 bump 代次）＋每次读以 mtime/size
 // 校验（外部修改的下一次首读即生效）。`LUCY_PUBLIC_ENTRY_FASTPATH=0` 关闭缓存
 // （feature-off 对照臂）。禁对 `/api/auth/*` 做任何共享缓存（见 guard.ts）。
 
-type StatKey = { mtimeMs: number; size: number };
+type StatKey = { mtimeMs: number; ctimeMs: number; size: number; mode: number };
 
 let brandingGeneration = 0;
 
@@ -157,10 +336,16 @@ function fastPathEnabled(): boolean {
   return process.env.LUCY_PUBLIC_ENTRY_FASTPATH !== "0";
 }
 
+function sameStatKey(a: StatKey, b: StatKey): boolean {
+  return a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs && a.size === b.size && a.mode === b.mode;
+}
+
 async function statKeyOf(absPath: string): Promise<StatKey | null> {
   try {
     const info = await stat(absPath);
-    return info.isFile() ? { mtimeMs: info.mtimeMs, size: info.size } : null;
+    if (!info.isFile()) return null;
+    await access(absPath, fsConstants.R_OK);
+    return { mtimeMs: info.mtimeMs, ctimeMs: info.ctimeMs, size: info.size, mode: info.mode };
   } catch {
     return null;
   }
@@ -171,20 +356,116 @@ type BrandingConfigCache = {
   generation: number;
   yamlStat: StatKey;
   config: BrandingConfig;
+  kind: BrandingReadKind;
+  status: BrandingReadStatus;
 };
 
 let configCache: BrandingConfigCache | null = null;
+const lastStatusByRoot = new Map<string, BrandingReadStatus>();
 
-/** 带代次与首读 mtime/size 校验的配置读（公开 GET /api/branding 用；写路径直接读盘）。 */
-export async function loadBrandingConfigCached(projectRoot: string): Promise<BrandingConfig> {
-  if (!fastPathEnabled()) return loadBrandingConfig(projectRoot);
+function rememberStatus(projectRoot: string, status: BrandingReadStatus): BrandingReadStatus {
+  const previous = lastStatusByRoot.get(projectRoot);
+  lastStatusByRoot.set(projectRoot, status);
+  if (
+    (previous === "corrupted" || previous === "unreadable") &&
+    (status === "missing" || status === "valid_empty" || status === "valid_override")
+  ) {
+    lastStatusByRoot.set(projectRoot, "recovered_after_refresh");
+    return "recovered_after_refresh";
+  }
+  return status;
+}
+
+export function __resetBrandingRuntimeForTests(): void {
+  brandingGeneration = 0;
+  configCache = null;
+  logoCache = null;
+  lastStatusByRoot.clear();
+  __setBrandingDefaultsForTests(null);
+}
+
+async function readBrandingStateUncached(projectRoot: string): Promise<BrandingReadResult> {
+  try {
+    const paths = await loadContentPaths();
+    const abs = await assertReadable(paths, projectRoot, BRANDING_YAML_REL);
+    let text: string;
+    try {
+      text = await readFile(abs, "utf8");
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") {
+        const config = emptyConfig();
+        return { status: rememberStatus(projectRoot, "missing"), kind: "missing", config, view: toPublicView(config) };
+      }
+      throw new BrandingReadFailure("unreadable", code || "IO 异常");
+    }
+    let parsed: unknown;
+    try {
+      parsed = parse(text);
+    } catch (error) {
+      throw new BrandingReadFailure("corrupted", error instanceof Error ? error.message : "YAML 语法损坏");
+    }
+    const config = parseBrandingDocument(parsed);
+    const kind: BrandingReadKind = isEmptyOverrides(config) ? "valid_empty" : "valid_override";
+    return { status: rememberStatus(projectRoot, kind), kind, config, view: toPublicView(config) };
+  } catch (error) {
+    if (error instanceof BrandingReadFailure) {
+      const config = emptyConfig();
+      configCache = null;
+      logoCache = null;
+      logBrandingDiagnostic(projectRoot, error.kind, error.message);
+      return {
+        status: rememberStatus(projectRoot, error.kind),
+        kind: error.kind,
+        config,
+        view: toPublicView(config)
+      };
+    }
+    if (error instanceof ForbiddenPathError) {
+      const config = emptyConfig();
+      configCache = null;
+      logoCache = null;
+      logBrandingDiagnostic(projectRoot, "unreadable", "路径越界");
+      return {
+        status: rememberStatus(projectRoot, "unreadable"),
+        kind: "unreadable",
+        config,
+        view: toPublicView(config)
+      };
+    }
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") {
+      const config = emptyConfig();
+      return { status: rememberStatus(projectRoot, "missing"), kind: "missing", config, view: toPublicView(config) };
+    }
+    const config = emptyConfig();
+    configCache = null;
+    logoCache = null;
+    logBrandingDiagnostic(projectRoot, "unreadable", code || "IO 异常");
+    return {
+      status: rememberStatus(projectRoot, "unreadable"),
+      kind: "unreadable",
+      config,
+      view: toPublicView(config)
+    };
+  }
+}
+
+/** REQ-0260 / REQ-0261 共用的 6 态受控读取。损坏或不可读绝不沿用旧缓存。 */
+export async function readBrandingState(projectRoot: string): Promise<BrandingReadResult> {
+  if (!fastPathEnabled()) return readBrandingStateUncached(projectRoot);
   const paths = await loadContentPaths();
   let abs: string;
   try {
     abs = await assertReadable(paths, projectRoot, BRANDING_YAML_REL);
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      configCache = null;
+      return readBrandingStateUncached(projectRoot);
+    }
     configCache = null;
-    return loadBrandingConfig(projectRoot);
+    logoCache = null;
+    return readBrandingStateUncached(projectRoot);
   }
   const yamlStat = await statKeyOf(abs);
   if (
@@ -192,15 +473,36 @@ export async function loadBrandingConfigCached(projectRoot: string): Promise<Bra
     configCache.projectRoot === projectRoot &&
     configCache.generation === brandingGeneration &&
     yamlStat &&
-    configCache.yamlStat.mtimeMs === yamlStat.mtimeMs &&
-    configCache.yamlStat.size === yamlStat.size
+    sameStatKey(configCache.yamlStat, yamlStat) &&
+    configCache.status !== "corrupted" &&
+    configCache.status !== "unreadable"
   ) {
-    return configCache.config;
+    return {
+      status: configCache.status,
+      kind: configCache.kind,
+      config: configCache.config,
+      view: toPublicView(configCache.config)
+    };
   }
-  const config = await loadBrandingConfig(projectRoot);
-  if (yamlStat) configCache = { projectRoot, generation: brandingGeneration, yamlStat, config };
-  else configCache = null;
-  return config;
+  const result = await readBrandingStateUncached(projectRoot);
+  if (
+    yamlStat &&
+    result.status !== "corrupted" &&
+    result.status !== "unreadable"
+  ) {
+    configCache = {
+      projectRoot,
+      generation: brandingGeneration,
+      yamlStat,
+      config: result.config,
+      kind: result.kind,
+      status: result.status
+    };
+  } else {
+    configCache = null;
+    logoCache = null;
+  }
+  return result;
 }
 
 type LogoCache = {
@@ -216,11 +518,19 @@ type LogoCache = {
 
 let logoCache: LogoCache | null = null;
 
+/** 带代次与首读 mtime/size 校验的配置读（公开 GET /api/branding 用；写路径直接读盘）。 */
+export async function loadBrandingConfigCached(projectRoot: string): Promise<BrandingConfig> {
+  const state = await readBrandingState(projectRoot);
+  return state.config;
+}
+
 /** 带代次与首读 mtime/size 校验的 Logo 字节读（公开 GET /api/branding/logo 用）。 */
 export async function readBrandingLogoBytesCached(
   projectRoot: string
 ): Promise<{ buffer: Buffer; contentType: string; updatedAt: string } | null> {
   if (!fastPathEnabled()) return readBrandingLogoBytes(projectRoot);
+  const state = await readBrandingState(projectRoot);
+  if (state.status === "corrupted" || state.status === "unreadable") return null;
   const paths = await loadContentPaths();
   let yamlAbs: string;
   try {
@@ -235,26 +545,25 @@ export async function readBrandingLogoBytesCached(
     logoCache.projectRoot === projectRoot &&
     logoCache.generation === brandingGeneration &&
     yamlStat &&
-    logoCache.yamlStat.mtimeMs === yamlStat.mtimeMs &&
-    logoCache.yamlStat.size === yamlStat.size
+    sameStatKey(logoCache.yamlStat, yamlStat)
   ) {
-    // 代次与 YAML 均未变；Logo 文件的外部修改仍按首读 mtime/size 校验。
+    // 代次与 YAML 均未变；Logo 文件的外部修改仍按首读 stat 与可读性校验。
     try {
       const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(logoCache.logoFilename));
       const logoStat = await statKeyOf(logoAbs);
-      if (logoStat && logoCache.logoStat.mtimeMs === logoStat.mtimeMs && logoCache.logoStat.size === logoStat.size) {
+      if (logoStat && sameStatKey(logoCache.logoStat, logoStat)) {
         return { buffer: logoCache.buffer, contentType: logoCache.contentType, updatedAt: logoCache.updatedAt };
       }
     } catch { /* fall through to uncached read */ }
     logoCache = null;
   }
-  const logo = await readBrandingLogoBytes(projectRoot);
   logoCache = null;
-  if (!logo || !yamlStat) return logo;
-  const config = await loadBrandingConfig(projectRoot);
-  if (!config.logo) return logo;
+  if (state.kind !== "valid_override" || !state.config.logo || !yamlStat) return null;
+  const logoConfig = state.config.logo;
+  const logo = await readBrandingLogoBytes(projectRoot).catch(() => null);
+  if (!logo) return null;
   try {
-    const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(config.logo.filename));
+    const logoAbs = await assertReadable(paths, projectRoot, logoRelPath(logoConfig.filename));
     const logoStat = await statKeyOf(logoAbs);
     if (logoStat) {
       logoCache = {
@@ -262,7 +571,7 @@ export async function readBrandingLogoBytesCached(
         generation: brandingGeneration,
         yamlStat,
         logoStat,
-        logoFilename: config.logo.filename,
+        logoFilename: logoConfig.filename,
         buffer: logo.buffer,
         contentType: logo.contentType,
         updatedAt: logo.updatedAt
@@ -274,34 +583,52 @@ export async function readBrandingLogoBytesCached(
 
 export async function loadBrandingConfig(projectRoot?: string): Promise<BrandingConfig> {
   const root = projectRoot ?? (await resolveProjectRoot());
-  try {
-    const paths = await loadContentPaths();
-    const abs = await assertReadable(paths, root, BRANDING_YAML_REL);
-    const text = await readFile(abs, "utf8");
-    return normalizeConfig(parse(text));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyConfig();
-    if (error instanceof ForbiddenPathError) return emptyConfig();
-    throw error;
+  const state = await readBrandingStateUncached(root);
+  if (state.status === "corrupted" || state.status === "unreadable") {
+    throw new BrandingReadFailure(state.status, "branding.yaml 不可用");
   }
+  return state.config;
+}
+
+async function loadBrandingConfigForWrite(projectRoot: string): Promise<BrandingConfig> {
+  const state = await readBrandingStateUncached(projectRoot);
+  if (state.status === "unreadable") {
+    throw new BrandingValidationError("品牌配置文件不可读，未写入");
+  }
+  if (state.status === "corrupted") return emptyConfig();
+  return state.config;
 }
 
 export function effectiveProductTitle(config: BrandingConfig): string {
-  return config.productTitle.trim() || DEFAULT_PRODUCT_TITLE;
+  return resolveEffectiveBranding(config).productTitle;
+}
+
+export function effectiveProductName(config: BrandingConfig): string {
+  return resolveEffectiveBranding(config).productName;
 }
 
 export function effectiveTagline(config: BrandingConfig): string {
-  return config.tagline.trim() || DEFAULT_TAGLINE;
+  return resolveEffectiveBranding(config).tagline;
+}
+
+export function effectiveBrandSlug(config: BrandingConfig): string {
+  return resolveEffectiveBranding(config).brandSlug;
 }
 
 export function toPublicView(config: BrandingConfig): BrandingPublicView {
+  const effective = resolveEffectiveBranding(config);
   const hasCustomLogo = Boolean(config.logo);
   const updatedAt = config.logo?.updatedAt ?? null;
+  const defaults = currentBrandingDefaults();
   return {
-    productTitle: effectiveProductTitle(config),
-    tagline: effectiveTagline(config),
+    productName: effective.productName,
+    productTitle: effective.productTitle,
+    tagline: effective.tagline,
+    brandSlug: effective.brandSlug,
+    productNameOverride: config.productName,
     productTitleOverride: config.productTitle,
     taglineOverride: config.tagline,
+    brandSlugOverride: config.brandSlug,
     hasCustomLogo,
     logoUrl: hasCustomLogo
       ? `/api/branding/logo?v=${encodeURIComponent(updatedAt ?? "1")}`
@@ -311,10 +638,36 @@ export function toPublicView(config: BrandingConfig): BrandingPublicView {
     logoHeight: config.logo?.height ?? null,
     updatedAt,
     defaults: {
-      productTitle: DEFAULT_PRODUCT_TITLE,
-      tagline: DEFAULT_TAGLINE
+      productName: defaults.productName,
+      productTitle: defaults.productTitle,
+      tagline: defaults.tagline,
+      brandSlug: defaults.brandSlug
     }
   };
+}
+
+export function helpHeaderFromBrandingState(state: BrandingReadResult): string {
+  if (state.status === "corrupted" || state.status === "unreadable") {
+    return "系统使用与运维手册";
+  }
+  return `${state.view.productTitle} · 系统使用与运维手册`;
+}
+
+export function smtpProductNameFromBrandingState(state: BrandingReadResult): string {
+  if (state.status === "corrupted" || state.status === "unreadable") {
+    return "数据治理平台";
+  }
+  return state.view.productName;
+}
+
+export function formatSmtpFromHeader(mailbox: string, displayName: string): string {
+  const trimmedMailbox = mailbox.trim();
+  const trimmedName = displayName.trim();
+  if (!trimmedMailbox) return trimmedMailbox;
+  if (!trimmedName) return trimmedMailbox;
+  if (trimmedMailbox.includes("<")) return trimmedMailbox;
+  const safeName = trimmedName.replace(/["\\]/g, "");
+  return `"${safeName}" <${trimmedMailbox}>`;
 }
 
 function logoRelPath(filename: string): string {
@@ -421,18 +774,54 @@ function auditActor(request: FastifyRequest): {
   };
 }
 
+export type BrandingTextInput = {
+  productName?: string;
+  productTitle?: string;
+  tagline?: string;
+  brandSlug?: string;
+};
+
+function validateBrandSlugInput(raw: unknown): string {
+  if (raw === undefined || raw === null) return "";
+  if (typeof raw !== "string") {
+    throw new BrandingValidationError("客户端配置标识必须是字符串");
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (hasControlChars(trimmed)) {
+    throw new BrandingValidationError("客户端配置标识含非法控制字符");
+  }
+  if (!isValidBrandSlug(trimmed)) {
+    throw new BrandingValidationError("客户端配置标识须为 2–32 位小写字母开头、字母或数字结尾的 ASCII 标识");
+  }
+  return trimmed;
+}
+
 export async function updateBrandingText(
   projectRoot: string,
-  input: { productTitle?: string; tagline?: string },
+  input: BrandingTextInput,
   request: FastifyRequest
 ): Promise<BrandingPublicView> {
+  const nextName =
+    input.productName !== undefined
+      ? assertWritableText(input.productName, MAX_PRODUCT_NAME_CHARS, "产品简称")
+      : undefined;
+  const nextTitle =
+    input.productTitle !== undefined
+      ? assertWritableText(input.productTitle, MAX_BRAND_TEXT_CHARS, "产品名称")
+      : undefined;
+  const nextTagline =
+    input.tagline !== undefined ? assertWritableText(input.tagline, MAX_BRAND_TEXT_CHARS, "副标题") : undefined;
+  const nextSlug = input.brandSlug !== undefined ? validateBrandSlugInput(input.brandSlug) : undefined;
+
   bumpBrandingGeneration();
-  const current = await loadBrandingConfig(projectRoot);
+  const current = await loadBrandingConfigForWrite(projectRoot);
   const next: BrandingConfig = {
     ...current,
-    productTitle:
-      input.productTitle !== undefined ? normalizeTextField(input.productTitle) : current.productTitle,
-    tagline: input.tagline !== undefined ? normalizeTextField(input.tagline) : current.tagline
+    productName: nextName !== undefined ? nextName : current.productName,
+    productTitle: nextTitle !== undefined ? nextTitle : current.productTitle,
+    tagline: nextTagline !== undefined ? nextTagline : current.tagline,
+    brandSlug: nextSlug !== undefined ? nextSlug : current.brandSlug
   };
   const actor = auditActor(request);
   await auditedWriteFile(projectRoot, BRANDING_YAML_REL, serializeConfig(next), {
@@ -441,11 +830,23 @@ export async function updateBrandingText(
     assetKind: "governance",
     operation: "update",
     targetId: "branding",
-    oldSummary: { productTitle: current.productTitle, tagline: current.tagline },
-    newSummary: { productTitle: next.productTitle, tagline: next.tagline },
+    oldSummary: {
+      productName: current.productName,
+      productTitle: current.productTitle,
+      tagline: current.tagline,
+      brandSlug: current.brandSlug
+    },
+    newSummary: {
+      productName: next.productName,
+      productTitle: next.productTitle,
+      tagline: next.tagline,
+      brandSlug: next.brandSlug
+    },
     ...actor,
     source: "webui"
   });
+  bumpBrandingGeneration();
+  configCache = null;
   return toPublicView(next);
 }
 
@@ -457,13 +858,13 @@ export async function uploadBrandingLogo(
   if (typeof input.filename !== "string" || !input.filename.trim()) {
     throw new BrandingValidationError("缺少 Logo 文件名");
   }
-  bumpBrandingGeneration();
   const buffer = decodeLogoBase64(input.contentBase64);
   const validated = validateLogoBuffer(buffer, input.filename.trim());
+  bumpBrandingGeneration();
   const filename = `logo${validated.ext}`;
   const relPath = logoRelPath(filename);
   const updatedAt = new Date().toISOString();
-  const current = await loadBrandingConfig(projectRoot);
+  const current = await loadBrandingConfigForWrite(projectRoot);
   await removeAllLogoFiles(projectRoot);
   const paths = await loadContentPaths();
   await safeWriteBinary(paths, projectRoot, relPath, buffer);
@@ -490,6 +891,9 @@ export async function uploadBrandingLogo(
     ...actor,
     source: "webui"
   });
+  bumpBrandingGeneration();
+  configCache = null;
+  logoCache = null;
   return toPublicView(next);
 }
 
@@ -498,7 +902,7 @@ export async function deleteBrandingLogo(
   request: FastifyRequest
 ): Promise<BrandingPublicView> {
   bumpBrandingGeneration();
-  const current = await loadBrandingConfig(projectRoot);
+  const current = await loadBrandingConfigForWrite(projectRoot);
   await removeAllLogoFiles(projectRoot);
   const next: BrandingConfig = { ...current, logo: null };
   const actor = auditActor(request);
@@ -513,13 +917,18 @@ export async function deleteBrandingLogo(
     ...actor,
     source: "webui"
   });
+  bumpBrandingGeneration();
+  configCache = null;
+  logoCache = null;
   return toPublicView(next);
 }
 
 export async function readBrandingLogoBytes(
   projectRoot: string
 ): Promise<{ buffer: Buffer; contentType: string; updatedAt: string } | null> {
-  const config = await loadBrandingConfig(projectRoot);
+  const state = await readBrandingStateUncached(projectRoot);
+  if (state.status === "corrupted" || state.status === "unreadable") return null;
+  const config = state.config;
   if (!config.logo) return null;
   try {
     const paths = await loadContentPaths();
@@ -549,11 +958,10 @@ function sendBrandingError(reply: { status: (code: number) => { send: (body: unk
 
 export function registerBrandingRoutes(app: FastifyInstance): void {
   app.get("/api/branding", async () => {
-    // P1-84 类 A：公开读走代次缓存；无 MCP／展示构建／重扫描。
     return runAsPublicEntry(async () => {
       const projectRoot = await resolveProjectRoot();
-      const config = await loadBrandingConfigCached(projectRoot);
-      return { ok: true, data: toPublicView(config) };
+      const state = await readBrandingState(projectRoot);
+      return { ok: true, data: state.view };
     });
   });
 
@@ -574,7 +982,7 @@ export function registerBrandingRoutes(app: FastifyInstance): void {
   });
 
   app.put<{
-    Body: { productTitle?: string; tagline?: string };
+    Body: BrandingTextInput;
   }>("/api/branding", async (request, reply) => {
     try {
       const projectRoot = await resolveProjectRoot();
@@ -605,8 +1013,12 @@ export function registerBrandingRoutes(app: FastifyInstance): void {
   });
 
   app.delete("/api/branding/logo", async (request, reply) => {
-    const projectRoot = await resolveProjectRoot();
-    const data = await deleteBrandingLogo(projectRoot, request);
-    return reply.send({ ok: true, data });
+    try {
+      const projectRoot = await resolveProjectRoot();
+      const data = await deleteBrandingLogo(projectRoot, request);
+      return reply.send({ ok: true, data });
+    } catch (error) {
+      return sendBrandingError(reply, error);
+    }
   });
 }

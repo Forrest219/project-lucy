@@ -3,6 +3,45 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-MYSQL-DETAIL-DUPLICATE-PRESERVATION": {
+      "dir": "mysql-detail-duplicate-preservation",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": { "status": "linked", "reason": "变更共享授权屏障、响应提交与预算结算。保留专项和首败，局部计时仅作补充。" }
+    },
+    "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS": {
+      "dir": "req0282-read-source-alias-resolution",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": { "status": "local", "reason": "核心链路调整：解析前置＋候选级完整鉴权只改 lucy_read_source 路由；保留物理名／语义名／conn.source／nameKind 的真实 MCP 耗时与调用次数对照。" }
+    },
+    "UAT-SUITE-REQ0235-OPS-EVIDENCE-DETAIL-OBSERVABILITY": {
+      "dir": "req0235-ops-evidence-detail-observability",
+      "faces": ["mcp", "api"],
+      "tier": "strict",
+      "mip": { "status": "exempt", "reason": "本条只验证 ops-evidence 就绪态与明细内部异常透传的机器码／审计分类，不改问询执行算法，不主张性能通过；性能归 UAT-MIP。" }
+    },
+    "UAT-SUITE-ROW-POLICY-SCOPED-METADATA": {
+      "dir": "row-policy-scoped-metadata",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "2026-12-17 委托人确认按 DEVELOPMENT.md「同文件的局部分支」降档为 mip local：经实际 git diff 核验 row_access: all 未命中分支零改动，RSM-09 记录同环境命中（scoped）vs 未命中（all）真实 MCP 计时与并发对照，不替代完整版本 MIP。"
+      }
+    },
+    "UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2": {
+      "dir": "configurable-system-branding-v2",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": { "status": "exempt", "reason": "品牌文案、Logo 与邮件模板渲染不改 MCP 查询执行算法；SC-09 仍须改名前后纯 MCP 对照。" }
+    },
+    "UAT-SUITE-ROW-POLICY-SQL-CONDITIONS": {
+      "dir": "row-policy-sql-conditions",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": { "status": "linked" }
+    },
     "UAT-SUITE-CODENAME-STOP-BLEEDING": {
       "dir": "codename-stop-bleeding",
       "faces": ["webui", "api", "mcp"],
@@ -41,8 +80,8 @@
       ],
       "tier": "strict",
       "mip": {
-        "status": "exempt",
-        "reason": "REQ-0257仅验证未来企业内部Agent数据消费报告的调用／身份／资产／运行版本元数据、内部typed writer、同事务持久化与受限count/sum/min/max轻加工；MCP臂核对合法主路径与局部同步采集开销，不做看板／费用／复杂rollup，不主张问询端到端、暖态p95或宿主性能；未来性能主张另挂UAT-MIP。"
+        "status": "local",
+        "reason": "REQ-0257 属普通 MCP 变更（低/中风险，仅同步有界元数据采集与同事务落盘，无新增网络/await/共享锁）；在 QCF-09 内提供 300 次采集器局部同步开销均值门及同环境真实 MCP 基线／候选局部对照计时表，不替代完整版本 MIP。"
       }
     },
     "UAT-SUITE-LUCY-CONNECT-SKILL-ONBOARDING": {

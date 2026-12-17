@@ -4,6 +4,8 @@
 
 `git tag` 只表达**意图**（"我打算在这个点发布"），台账表达**事实**（"发布的就是这个提交，交付物是这些摘要，门禁跑了这些"）。两者必须都在，才能追溯。
 
+**分支现状**　日常开发走 `main`，0.42 维护走 `release/0.42`。`lucy-v0.42`、`lucy-v0.43` 已于 2026-12-16 [永久封存](../reviews/2026-12-15-req0275-cutover.md#legacy-branch-archive)。历史范围单中的旧分支名只用于追溯。
+
 ## 怎么用
 
 | 想问 | 去哪看 |
@@ -29,13 +31,14 @@
 
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
-- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；已登记与 0.42 的并行安排，旧线仅保留为来源，开发版本独立提 PR。
+- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；主干开发版本为 `0.43.0`，与 0.42 维护并行。
+- [v0.44.0-scope.md](v0.44.0-scope.md) — **后续计划列车范围与主干集成计划**（`v0.44.0`）。首批含 `REQ-0273` 行级策略自定义 SQL 条件，2026-12-17 自 `0.43` 推迟挂入的无头运维 MCP（`REQ-0264`、`REQ-0175`），以及同日自 `v0.45.0` 迁入的 MCP 工具去代号套件（`REQ-0252`／`REQ-0200`／`REQ-0205`，均 S1 草案）；按主干规范从最新 `origin/main` 开短分支、PR 回 `main`。**≠ 开发授权；≠ 可上线**。
 - `v0.42.2.json` — **补丁台账**（G8 root 清理修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.2-scope.md` — **补丁范围单**。基线 `v0.42.1`；唯一工程增量 G8 root 容器清理，不改运行时代码。
 - `v0.42.1.json` — **补丁台账**（REQ-0235 阶段镜像 + G8/CI 修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.1-scope.md` — **补丁范围单**。基线 `v0.42.0` @ `adf116f5`；唯一功能增量 REQ-0235 阶段镜像，工程增量 G8 清理与重复 CI 触发修复。
 - `v0.42.0.json` — **基础版本 tag 台账**（`commit=adf116f5`，`deliveryPackage=null`）。tag run `49230622563` 的 `customer-amd64-native` 与 `release / spec-and-webui` 为红，`real-e2e`／`customer-release-readiness` 跳过；**不**表示可上线或 productionReady。
-- `v0.42.0-scope.md` — **基础版本范围单**（tag 已切，门禁有红）。生产止血快车：`REQ-0149`／`0208`／`0246`＋事故 `0247`；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线。
+- `v0.42.0-scope.md` — **基础版本范围单**（tag 已切，门禁有红）。生产止血快车：`REQ-0149`／`0208`／`0246`（事故 `REQ-0247` 独立跟踪，不阻断 0.42、不宣称已修复）；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线。
 - `v0.41.1.json`／`v0.41.1-scope.md` — 当前已发布 REQ-0244／REQ-0245 补丁；基于已发布 v0.41.0；具体跑次与提交以台账为准。
 - `v0.45.0-scope.md` — **更远列车范围预案**（`v0.45.0`）。双核心：`REQ-0214` UX/UI 全量统一与体验升档 + 既有 AI 准确率飞轮；默认不在 `0.42` 启动。**≠ 开发授权；≠ 可上线；≠ productionReady**。
 - `v0.41.0.json` — 上一已发布版本的历史台账占位（`commit=PENDING`，`deliveryPackage=null`）；正式 tag／Release 已存在，旧台账待独立回填，不据此推定其门禁通过。

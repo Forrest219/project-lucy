@@ -2,6 +2,16 @@ import Database from "better-sqlite3";
 
 const HIGH_WATER_KEY = "high_water";
 const BACKFILL_COMPLETE_KEY = "backfill_complete";
+/**
+ * REQ-0220 DTO-3 — durable membership generation scalar.
+ *
+ * Reuses `inquiry_serial_meta`; never touches the serial allocation keys and
+ * never adds a table. Initialised only by the schema migration / warmup path
+ * (`ensureMembershipGeneration`), read on GET without writing, and bumped
+ * inside the write transaction that actually changes old membership or filter
+ * facts (cleanup/delete, attribution backfill/rebuild, inferred rebuild).
+ */
+export const TRACE_READ_MEMBERSHIP_GENERATION_KEY = "trace_read_membership_generation_v1";
 const FAIL_CLOSED_MESSAGE = "inquiry serial backfill failed closed: numbers exist without backfill_complete marker";
 
 type BackfillRow = {
@@ -175,6 +185,50 @@ export function backfillInquirySerials(db: Database.Database): void {
 
 export function ensureBackfillBeforeAllocate(db: Database.Database): void {
   backfillInquirySerials(db);
+}
+
+/**
+ * Schema migration / warmup initialisation of the membership generation key.
+ * Never called from a GET handler; the read path treats an absent key as 0.
+ */
+export function ensureMembershipGeneration(db: Database.Database): void {
+  ensureInquirySerialSchema(db);
+  const row = db
+    .prepare(`SELECT value FROM inquiry_serial_meta WHERE key = ?`)
+    .get(TRACE_READ_MEMBERSHIP_GENERATION_KEY) as { value: string } | undefined;
+  if (row) return;
+  db.prepare(`
+    INSERT INTO inquiry_serial_meta (key, value) VALUES (?, '0')
+    ON CONFLICT(key) DO NOTHING
+  `).run(TRACE_READ_MEMBERSHIP_GENERATION_KEY);
+}
+
+/** Read-only accessor used by the trace reader (no DDL / no write). */
+export function readMembershipGeneration(db: Database.Database): number {
+  try {
+    const row = db
+      .prepare(`SELECT value FROM inquiry_serial_meta WHERE key = ?`)
+      .get(TRACE_READ_MEMBERSHIP_GENERATION_KEY) as { value: string } | undefined;
+    if (!row) return 0;
+    const parsed = Number(row.value);
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Bump the membership generation inside the caller's write transaction. A
+ * rolled-back transaction rolls the bump back with it, so a failed cleanup
+ * never invalidates an existing read view.
+ */
+export function bumpMembershipGeneration(db: Database.Database): number {
+  if (!tableExists(db, "inquiry_serial_meta")) return 0;
+  db.prepare(`
+    INSERT INTO inquiry_serial_meta (key, value) VALUES (?, '1')
+    ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)
+  `).run(TRACE_READ_MEMBERSHIP_GENERATION_KEY);
+  return readMembershipGeneration(db);
 }
 
 /** Attach the durable inquiry number for a turn insert. Caller owns the write transaction. */

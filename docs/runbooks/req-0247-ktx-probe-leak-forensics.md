@@ -1,5 +1,7 @@
 # REQ-0247 KTX `__probe__` 泄漏现场取证 Runbook
 
+> **取证已完成・定性已纠正（2026-12-16）**：生产只读取证已证实 `Column '__probe__' does not exist` 为调用方传入哨兵字段触发的 KTX 源校验回显，**非 KTX 内部探测列泄漏**；原代理层 `ktx_internal_probe_leak` 方案已撤销，本 Runbook 保留作历史取证操作记录。最新结论见 [取证报告](../reviews/2026-12-16-req0247-ktx-probe-leak-forensics.md) 与 [REQ-0247 正文](../backlog/entries/REQ-0247-ktx-probe-column-compiler-leak-fix.md)。
+
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0247 KTX 内部探测列 `__probe__` 泄漏现场取证 Runbook |

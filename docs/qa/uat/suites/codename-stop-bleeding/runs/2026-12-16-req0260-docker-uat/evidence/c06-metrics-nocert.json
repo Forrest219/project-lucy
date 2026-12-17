@@ -1,0 +1,271 @@
+{
+  "at": "2026-12-16T13:35:52.310Z",
+  "phase": "flag=1 + zero certified metrics",
+  "candidateSha": "d509b3d1297128a7ee1b8000f9165eb0337116a0",
+  "image": "project-lucy:req0260-uat-d509b3d1",
+  "mcpUrl": "http://127.0.0.1:57981/mcp",
+  "server": {
+    "metricsStatus": 200,
+    "metricCount": 0,
+    "certified": []
+  },
+  "sessions": {
+    "uat_full": {
+      "initialize": {
+        "httpStatus": 200,
+        "ms": 34.44,
+        "instructionsLength": 13397
+      },
+      "toolsList": {
+        "count": 18,
+        "names": [
+          "connection_list",
+          "dictionary_search",
+          "discover_data",
+          "entity_details",
+          "kx_catalog",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_certified_route",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_freshness",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_report_template",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "wiki_read",
+          "wiki_search"
+        ],
+        "metricNames": []
+      },
+      "directCalls": {
+        "metric_search": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 14.65,
+          "text": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        },
+        "metric_get": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 12.92,
+          "text": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        },
+        "lucy_metric_search": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 19.44,
+          "text": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        },
+        "lucy_metric_read": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 11.81,
+          "text": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        }
+      }
+    },
+    "uat_limited": {
+      "initialize": {
+        "httpStatus": 200,
+        "ms": 20.7,
+        "instructionsLength": 13278
+      },
+      "toolsList": {
+        "count": 11,
+        "names": [
+          "connection_list",
+          "lucy_begin_question",
+          "lucy_catalog",
+          "lucy_continue_question",
+          "lucy_explain_query",
+          "lucy_query",
+          "lucy_read_source",
+          "lucy_skill_read",
+          "lucy_skill_search",
+          "wiki_read",
+          "wiki_search"
+        ],
+        "metricNames": []
+      },
+      "directCalls": {
+        "metric_search": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 12.31,
+          "text": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        },
+        "metric_get": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 12.18,
+          "text": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        },
+        "lucy_metric_search": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 13.37,
+          "text": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        },
+        "lucy_metric_read": {
+          "httpStatus": 200,
+          "isError": true,
+          "structuredReason": "tool_forbidden",
+          "ms": 19.94,
+          "text": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        }
+      }
+    }
+  },
+  "assertions": [
+    {
+      "id": "c06.nocert.serverHasNoCertifiedMetrics",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "count": 0,
+        "certified": []
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.init.http200",
+      "pass": true,
+      "detail": {
+        "http": 200,
+        "ms": 34.44
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.tools.noneOfFourListed",
+      "pass": true,
+      "detail": {
+        "listedMetricNames": [],
+        "count": 18
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.instructions.noMetricNames",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.metric_search.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.metric_get.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.lucy_metric_search.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编"
+      }
+    },
+    {
+      "id": "c06.uat_full.nocert.lucy_metric_read.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编"
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.init.http200",
+      "pass": true,
+      "detail": {
+        "http": 200,
+        "ms": 20.7
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.tools.noneOfFourListed",
+      "pass": true,
+      "detail": {
+        "listedMetricNames": [],
+        "count": 11
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.instructions.noMetricNames",
+      "pass": true,
+      "detail": {
+        "hits": []
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.metric_search.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.metric_get.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.lucy_metric_search.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编"
+      }
+    },
+    {
+      "id": "c06.uat_limited.nocert.lucy_metric_read.rejectedNoEmptyList",
+      "pass": true,
+      "detail": {
+        "httpStatus": 200,
+        "isError": true,
+        "structuredReason": "tool_forbidden",
+        "snippet": " The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编"
+      }
+    }
+  ],
+  "summary": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15
+  }
+}

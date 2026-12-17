@@ -128,6 +128,7 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     git cat-file -e "$local_oid"
     continue
   fi
+  node "$REPO_ROOT/scripts/gates/evidence-redaction-gate.mjs" --pre-push "$local_oid" "$remote_oid"
   if remote_commit="$(git rev-parse --verify -q "${remote_oid}^{commit}")"; then
     git diff --name-only --no-renames -z "$remote_commit" "$commit" -- > "$HOOK_PATHS"
   else

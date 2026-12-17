@@ -271,11 +271,11 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Forced Predicate | 强制谓词 | ForcedPredicateAST | 拼进用户 filters 的 SQL | Proxy 编译自 FinalRows；不可被 OR/括号等放宽 |
 | Forced Filters Field | 专用强制字段 | `forced_filters` | 用户可写 filters | AC-P1 上游主路径；仅 Proxy 可写 |
 | Upstream Forced Predicate Proven | 上游强制谓词已证明 | proven 标志 | 代码写完即已证明 | P1-72 起为产品强制执行契约的兼容诊断字段；不再由部署变量置真 |
-| Row Policy Requires Wrapped Tool | 需包装工具 | `row_policy_requires_wrapped_tool` | capability_forbidden（混作主文案） | 受保护源上非 lucy_query 取数通道 |
+| Row Policy Requires Wrapped Tool | 需包装工具 | `row_policy_requires_wrapped_tool` | capability_forbidden（混作主文案） | 受保护源上未包装上游元数据工具（`entity_details`、`sl_validate`；`REQ-0278` 起 `lucy_read_source` 经投影放行、`lucy_freshness` 经本地只读元数据放行） |
 | Row Policy Upstream Unproven | 上游契约未证明 | `row_policy_upstream_unproven` | 临时放行碰运气 | 历史拒绝码；P1-72 起不因人工证明变量拒绝 |
 | Agent Constraints | 个人行限制 | 人级收紧、FinalRows 收紧 | 行级策略、行级权限策略、Agent 强制约束（弃用主术语）、Role 间 AND、Row Grant OR（混称）、TokenScope | 挂在 Agent 上、在角色行级策略之上再限制这个人，与 EffectiveRowGrant **AND**；**AC-P1.5 Spec 100**；Role 上 forbidden；AC-P1 配置出现即失败 |
 | Permission Model Version | 权限模型版本 | `permission_model_version`、模型版本 | 用户字段 role/roles、修改历史推断世代 | Role 上 `1`=legacy、`2`=显式模型 |
-| Row Policy | 行级策略 | row_policy、结构化行谓词 | Segment、查询 filters、overlay 表达式当权限 | 仅 `access.yaml` 内 structured 谓词；op∈{eq,in}；Spec 99 |
+| Row Policy | 行级策略 | row_policy、结构化行谓词 | Segment、查询 filters、overlay 表达式当权限 | 仅 `access.yaml` 内 structured 谓词（v1 单组 `eq`/`in`；REQ-0273 v2 分组 `any_of`/`all_of` 含 `eq`/`in`/`not_in`）；Spec 99 |
 | Canonical Source Key | 规范源键 | canonicalSourceKey、源键四元组 | 裸 sourceName、裸 physicalTable 作唯一身份 | `connectionId \| schema \| sourceName \| physicalTable` |
 | Tool Class | 工具分级 | AbsoluteDeny / DataPlane / Meta | known_tools、table_touching_tools（现网字段名当分级） | 代码分类表；未分类默认 AbsoluteDeny |
 | Effective Policy | 有效策略包 | 已编译策略、runtime 策略 | 热路径临时拼装、仅 YAML 原文 | 编译后不可变对象，含 `policyVersion` |
@@ -293,7 +293,8 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Read-only QA + Wiki Preset | 只读问答 + 知识库 | 问答 + Wiki 预设 | 查数+Wiki | **弃用别名**：角色页主按钮现为「业务问答」。通道工具须由角色显式列举；新建默认经 `BUSINESS_QA_PRESET` 写入 |
 | Matches Preset | 当前与{预设名}一致 | 与预设匹配 | 已绑定预设、跟随预设 | 当前工具集合与某预设完全相等时的界面提示文案；集合比较与顺序无关 |
 | Row Access: All Rows | 行权限：全部行 | 不限制行 | 全部行 all、row_access 作界面主文案 | 表未配置 `row_policy` 时的显示文案；`row_access` 字段只作存储，不作为界面主文案 |
-| Equals / In | 等于 / 属于 | 等于、属于（单独使用） | eq / in / op 作界面主文案（存储仍为 eq / in） | 行级策略条件的界面展示；存储用 `op: eq` 或 `op: in`，界面主文案用「等于」「属于」 |
+| Equals / In / Not In | 等于 / 属于 / 不属于 | 等于、属于、不属于（单独使用） | eq / in / not_in / op 作界面主文案（存储仍为 eq / in / not_in）；禁用「属于」展示排除项 | 行级策略条件的界面展示；存储用 `op: eq`、`op: in` 或 `op: not_in`，界面主文案用「等于」「属于」「不属于」 |
+| Row Policy SQL Condition | SQL 条件 | 行级策略 SQL 条件 | 执行 SQL、任意 SQL、WHERE 语句 | 行级策略单表抽屉的受限布尔条件输入方式（`=`/`IN`/`NOT IN`、`AND`/`OR`），服务端解析规范化为 v2 分组，不直接执行 SQL（REQ-0273） |
 | System Denied | 系统禁止 | 系统不可授予 | 全局禁止作该行主标题（单项禁用态仍可用既有「全局禁止」） | AbsoluteDeny 工具集说明文案；页底固定句为「角色只能授予受控查数与知识能力；不能授予直接执行 SQL，也不能绕过 Lucy 的权限与审计通道。」 |
 | Published Measures | 已发布指标 | 已发布的指标 | 可授权指标、指标组 | 已通过发布工作台激活的 Measure 集合；权限摘要中用「对应 N 个已发布指标」；非授权对象，不新增指标授权字段 |
 | Pending Changes | 待发布变更 | 本次将同步的变更（作栏标题） | 当前作者内容与最近有可靠同步证据的内容版本之间的差异；用于发布工作台左栏与系统概览的待办统计（Spec 20261030 三栏） |

@@ -281,12 +281,15 @@ ${BASE_ROLE_TOOLS}`,
     const { authorizeAndRewrite } = await loadAcl();
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
 
-    for (const tool of ["lucy_read_source", "lucy_freshness"] as const) {
-      await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
-        allowed: false,
-        reason: "row_policy_requires_wrapped_tool"
-      });
-    }
+    // REQ-0278 §4.1 — `lucy_read_source` (with scoped projection flag) and `lucy_freshness`
+    // (local metadata_only) are allowed on scoped sources; unwrapped tools remain denied.
+    await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_read_source", args)).resolves.toEqual({
+      allowed: true,
+      rowPolicyScopedReadSource: true
+    });
+    await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_freshness", args)).resolves.toEqual({
+      allowed: true
+    });
     // REQ-0147 — 行权限 scoped 即最终行权限不是不限制：entity_details／sl_validate
     // 在行策略判定之前就被全库清单门禁拒绝。
     for (const tool of ["entity_details", "sl_validate"] as const) {
@@ -544,12 +547,15 @@ describe("AC-SEC-ROW / BYPASS", () => {
     process.env.LUCY_CONTENT_ROOT = ".";
     const { authorizeAndRewrite } = await loadAcl();
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
-    for (const tool of ["lucy_read_source", "lucy_freshness"] as const) {
-      await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
-        allowed: false,
-        reason: "row_policy_requires_wrapped_tool"
-      });
-    }
+    // REQ-0278 §4.1 — scoped `lucy_read_source` carries `rowPolicyScopedReadSource: true`
+    // for mandatory §4.2 metadata projection; `lucy_freshness` is metadata_only.
+    await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_read_source", args)).resolves.toEqual({
+      allowed: true,
+      rowPolicyScopedReadSource: true
+    });
+    await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_freshness", args)).resolves.toEqual({
+      allowed: true
+    });
     // REQ-0147 — 未过全库清单时 entity_details／sl_validate 先被全库清单门禁拒绝。
     for (const tool of ["entity_details", "sl_validate"] as const) {
       await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
@@ -773,13 +779,24 @@ describe("AC-SEC-ROW / BYPASS", () => {
     expect(diagnostics.upstreamForwarded).toBe(false);
     expect(diagnostics.containsResultRows).toBe(false);
     expect(diagnostics.finalRowsNonTrue).toBe(true);
+    expect(diagnostics.forcedPredicateAst?.redacted).toBe(true);
     expect(diagnostics.forcedPredicateAst?.digests.length).toBeGreaterThan(0);
-    expect(diagnostics.forcedPredicateAst?.forcedFilters).toEqual(
-      buildForcedFiltersPayload(
-        resolved.permissions.capabilities.find((c) => c.rowGrant.kind === "scoped")!.rowGrant,
-        "fin_ledger"
-      )
+    // REQ-0273 SC-15: Explain redacts literal values while keeping nested skeleton for legacy clients.
+    const rawForced = buildForcedFiltersPayload(
+      resolved.permissions.capabilities.find((c) => c.rowGrant.kind === "scoped")!.rowGrant,
+      "fin_ledger"
     );
+    expect(diagnostics.forcedPredicateAst?.forcedFilters).toEqual({
+      or: (rawForced?.or ?? []).map((arm) => ({
+        and: arm.and.map((leaf) => ({
+          field: leaf.field,
+          op: leaf.op,
+          valueCount: leaf.op === "eq" ? 1 : (leaf.values?.length ?? 0),
+          redacted: true
+        }))
+      }))
+    });
+    expect(JSON.stringify(diagnostics.forcedPredicateAst)).not.toContain("East");
     expect(diagnostics.executionPath.wouldDeny).toBe(false);
     expect(diagnostics.executionPath.denyReason).toBeUndefined();
   });

@@ -30,6 +30,28 @@ export type AmbiguityCandidateInput = {
   sourceName: string;
   columns?: ReadonlyArray<{ name?: string } | string>;
   measures?: ReadonlyArray<{ name?: string } | string>;
+  /** REQ-0282 §3.2.2 — canonical physical table, when the manifest declares one. */
+  physicalTable?: string;
+  /** REQ-0282 §3.2.2 — manifest / overlay / merged (both). */
+  origin?: PublishedSourceOrigin;
+};
+
+export type PublishedSourceOrigin = "manifest" | "overlay" | "merged";
+
+/**
+ * REQ-0282 §3.2.2 — one published source fact keyed by
+ * `(normalized connection, normalized sourceName)`. Connection-scoped source
+ * names are globally unique per connection, so this key identifies exactly
+ * one authorized candidate; the raw casing is preserved for execution.
+ */
+export type PublishedSourceFact = {
+  readonly connectionId: string;
+  readonly schema?: string;
+  readonly sourceName: string;
+  readonly physicalTable?: string;
+  readonly origin: PublishedSourceOrigin;
+  readonly columns: ReadonlyArray<{ name: string }>;
+  readonly measures: ReadonlyArray<{ name: string }>;
 };
 
 function fieldNameOf(item: { name?: string } | string): string {
@@ -295,16 +317,31 @@ export type CatalogFactIndex = {
   byField: Map<string, AmbiguityCandidateInput[]>;
   aliasByPhysical: Map<string, SourceAlias>;
   measuresBySource: Map<string, string[]>;
+  /**
+   * REQ-0282 §3.3.2 — category 1: exact semantic name, keyed by
+   * `${normalizeSourceRef(connectionId)}\0${normalizeSourceRef(sourceName)}`.
+   */
+  publishedBySourceName: Map<string, PublishedSourceFact[]>;
+  /**
+   * REQ-0282 §3.3.2 — category 2: full physical table name, keyed by the
+   * normalized physical table. Multiple sources may map to one physical table.
+   */
+  aliasesByPhysical: Map<string, SourceAlias[]>;
+  /** Set when the published catalog itself is not coherent (duplicate names). */
+  compileError?: string;
 };
 
 export function buildCatalogFactIndex(facts: {
   sources: readonly AmbiguityCandidateInput[];
   aliases: readonly SourceAlias[];
   aggregatedMeasures: ReadonlyArray<{ source?: string; name: string }>;
+  compileError?: string;
 }): CatalogFactIndex {
   const byField = new Map<string, AmbiguityCandidateInput[]>();
   const aliasByPhysical = new Map<string, SourceAlias>();
+  const aliasesByPhysical = new Map<string, SourceAlias[]>();
   const measuresBySource = new Map<string, string[]>();
+  const publishedBySourceName = new Map<string, PublishedSourceFact[]>();
 
   for (const source of facts.sources) {
     if (!source.sourceName) continue;
@@ -317,11 +354,28 @@ export function buildCatalogFactIndex(facts: {
       if (bucket) bucket.push(source);
       else byField.set(field, [source]);
     }
+    const publishedKey = `${normalizeSourceRef(source.connectionId ?? "")}${KEY_SEPARATOR}${normalizeSourceRef(source.sourceName)}`;
+    const fact: PublishedSourceFact = {
+      connectionId: source.connectionId ?? "",
+      ...(source.schema ? { schema: source.schema } : {}),
+      sourceName: source.sourceName,
+      ...(source.physicalTable ? { physicalTable: source.physicalTable } : {}),
+      origin: source.origin ?? "manifest",
+      columns: (source.columns ?? []).map((item) => ({ name: fieldNameOf(item) })).filter((item) => item.name),
+      measures: (source.measures ?? []).map((item) => ({ name: fieldNameOf(item) })).filter((item) => item.name)
+    };
+    const publishedBucket = publishedBySourceName.get(publishedKey);
+    if (publishedBucket) publishedBucket.push(fact);
+    else publishedBySourceName.set(publishedKey, [fact]);
   }
 
   for (const alias of facts.aliases) {
     if (!alias.physicalTable || !alias.sourceName) continue;
     if (!aliasByPhysical.has(alias.physicalTable)) aliasByPhysical.set(alias.physicalTable, alias);
+    const normalizedPhysical = normalizeSourceRef(alias.physicalTable);
+    const bucket = aliasesByPhysical.get(normalizedPhysical);
+    if (bucket) bucket.push(alias);
+    else aliasesByPhysical.set(normalizedPhysical, [alias]);
   }
 
   for (const measure of facts.aggregatedMeasures) {
@@ -332,7 +386,14 @@ export function buildCatalogFactIndex(facts: {
     else measuresBySource.set(key, [measure.name]);
   }
 
-  return { byField, aliasByPhysical, measuresBySource };
+  return {
+    byField,
+    aliasByPhysical,
+    measuresBySource,
+    publishedBySourceName,
+    aliasesByPhysical,
+    ...(facts.compileError ? { compileError: facts.compileError } : {})
+  };
 }
 
 /**
@@ -450,4 +511,152 @@ export function resolveIndexedSourceAlias(
     status: "not_found",
     repair: `未找到来源 ${raw}。若它由物理表别名提供，请先在语义层发布别名后重试。`
   };
+}
+
+// ─── REQ-0282 §3.3 — nameKind-constrained candidate collection ─────────────
+
+export type ReadSourceNameKind = "source" | "table";
+
+/** One catalog candidate under the request's connection (and optional schema). */
+export type ReadSourceCandidate = {
+  readonly connectionId: string;
+  readonly sourceName: string;
+  readonly schema?: string;
+  readonly physicalTable?: string;
+  readonly origin: PublishedSourceOrigin;
+};
+
+/** REQ-0282 §3.1.3 — the only keys ever forwarded to KTX / Hive / ACL. */
+export type CanonicalReadSourceExecArgs = {
+  connectionId: string;
+  sourceName: string;
+  schema?: string;
+};
+
+function candidateKeyOf(candidate: Pick<ReadSourceCandidate, "connectionId" | "schema" | "sourceName">): string {
+  // Schema is part of the dedupe key so a catalog that (illegally) reuses one
+  // sourceName across schemas keeps each record distinct here; the coherent
+  // bundle already fails closed on `duplicate_source_name`.
+  return `${normalizeSourceRef(candidate.connectionId)}${KEY_SEPARATOR}${normalizeSourceRef(candidate.schema ?? "")}${KEY_SEPARATOR}${normalizeSourceRef(candidate.sourceName)}`;
+}
+
+export function buildCanonicalExecArgs(candidate: ReadSourceCandidate): CanonicalReadSourceExecArgs {
+  return {
+    connectionId: candidate.connectionId,
+    sourceName: candidate.sourceName,
+    ...(candidate.schema ? { schema: candidate.schema } : {})
+  };
+}
+
+export function buildExactSourceEscapeHints(
+  candidates: readonly ReadSourceCandidate[]
+): Array<{ connectionId: string; sourceName: string; nameKind: "source" }> {
+  return candidates.map((candidate) => ({
+    connectionId: candidate.connectionId,
+    sourceName: candidate.sourceName,
+    nameKind: "source" as const
+  }));
+}
+
+/**
+ * REQ-0282 §3.3.2 — collect candidates strictly constrained by `nameKind`,
+ * the normalized connection id and (when supplied) the normalized schema.
+ *
+ * - `"source"` looks ONLY at category 1 (exact semantic name).
+ * - `"table"` looks ONLY at category 2 (full physical table name).
+ * - `undefined` looks at categories 1, 2 and 3 (`connectionId.sourceName`).
+ */
+export function collectReadSourceCandidates(input: {
+  /** Empty string = legacy raw-name callers that did not scope a connection. */
+  connectionId: string;
+  schema?: string;
+  requested: string;
+  nameKind: ReadSourceNameKind | undefined;
+  index: CatalogFactIndex;
+}): ReadSourceCandidate[] {
+  const normConn = normalizeSourceRef(input.connectionId);
+  const normSchema = input.schema ? normalizeSourceRef(input.schema) : undefined;
+  const normReq = normalizeSourceRef(input.requested);
+  if (!normReq) return [];
+  ambiguityScanCounters.aliasIndexLookups += 1;
+
+  const found = new Map<string, ReadSourceCandidate>();
+  const pushFact = (fact: PublishedSourceFact): void => {
+    if (normConn && normalizeSourceRef(fact.connectionId) !== normConn) return;
+    const candidate: ReadSourceCandidate = {
+      connectionId: fact.connectionId,
+      sourceName: fact.sourceName,
+      ...(fact.schema ? { schema: fact.schema } : {}),
+      ...(fact.physicalTable ? { physicalTable: fact.physicalTable } : {}),
+      origin: fact.origin
+    };
+    found.set(candidateKeyOf(candidate), candidate);
+  };
+  const pushAlias = (alias: SourceAlias): void => {
+    const candidate: ReadSourceCandidate = {
+      connectionId: alias.connectionId ?? "",
+      sourceName: alias.sourceName,
+      ...(alias.schema ? { schema: alias.schema } : {}),
+      physicalTable: alias.physicalTable,
+      origin: "manifest"
+    };
+    found.set(candidateKeyOf(candidate), candidate);
+  };
+  const pushSourceCategory = (normSource: string): void => {
+    if (normConn) {
+      for (const fact of input.index.publishedBySourceName.get(`${normConn}${KEY_SEPARATOR}${normSource}`) ?? []) {
+        pushFact(fact);
+      }
+      return;
+    }
+    // Legacy raw-name caller without a connection: match the source name in
+    // any connection; the request's own grant still filters visibility.
+    for (const [key, facts] of input.index.publishedBySourceName) {
+      if (!key.endsWith(`${KEY_SEPARATOR}${normSource}`)) continue;
+      for (const fact of facts) pushFact(fact);
+    }
+  };
+  const pushTableCategory = (normPhysical: string): void => {
+    for (const alias of input.index.aliasesByPhysical.get(normPhysical) ?? []) {
+      if (normConn && normalizeSourceRef(alias.connectionId ?? "") !== normConn) continue;
+      pushAlias(alias);
+    }
+  };
+
+  if (input.nameKind === "source") {
+    pushSourceCategory(normReq);
+  } else if (input.nameKind === "table") {
+    pushTableCategory(normReq);
+  } else {
+    pushSourceCategory(normReq);
+    pushTableCategory(normReq);
+    // Category 3: `connectionId.sourceName` — strip the connection prefix; a
+    // non-empty remainder is looked up in categories 1/2. Without a request
+    // connection id the prefix is still accepted (legacy guard callers).
+    const dot = normReq.indexOf(".");
+    if (dot > 0) {
+      const prefix = normReq.slice(0, dot);
+      const rest = normReq.slice(dot + 1);
+      if (normConn && prefix !== normConn) {
+        // Prefix names another connection: never resolve it here.
+      } else {
+        if (rest && !rest.includes(".")) {
+          pushSourceCategory(rest);
+        }
+        if (rest) pushTableCategory(rest);
+      }
+    }
+  }
+
+  const candidates = [...found.values()];
+  const filtered = normSchema === undefined
+    ? candidates
+    : candidates.filter((candidate) =>
+      Boolean(candidate.schema) && normalizeSourceRef(candidate.schema ?? "") === normSchema
+    );
+  return filtered.sort((left, right) =>
+    left.sourceName.localeCompare(right.sourceName)
+    || (left.schema ?? "").localeCompare(right.schema ?? "")
+    || left.connectionId.localeCompare(right.connectionId)
+  );
 }

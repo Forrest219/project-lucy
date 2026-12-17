@@ -11,13 +11,19 @@
 import Database from "better-sqlite3";
 import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { purgeTraceEvidence } from "../trace/evidence.js";
+import {
+  purgeTraceEvidence,
+  TRACE_EVICTION_ALGORITHM_VERSION,
+  TRACE_EVICTION_MAINTENANCE_ACTOR
+} from "../trace/evidence.js";
+import { bumpMembershipGeneration } from "../admin/audit-inquiry-serial.js";
 import { sourceAmbiguityStateDir } from "./source-ambiguity-journey.js";
+import { COST_CAPTURE_RETENTION_MS } from "./question-cost-contract.js";
 
 export const AUDIT_RETENTION_DAYS = 365;
 export const INQUIRY_REGISTRATION_TTL_MS = 30 * 60 * 1000;
-export const AUDIT_RETENTION_MAINTENANCE_ACTOR = "system:audit-retention";
-export const AUDIT_RETENTION_ALGORITHM_VERSION = "req-0219-retention-v1";
+export const AUDIT_RETENTION_MAINTENANCE_ACTOR = TRACE_EVICTION_MAINTENANCE_ACTOR;
+export const AUDIT_RETENTION_ALGORITHM_VERSION = TRACE_EVICTION_ALGORITHM_VERSION;
 
 /**
  * REQ-0219 Spec §2.4 逐表保留矩阵（覆盖声明）。
@@ -56,6 +62,7 @@ export const AUDIT_RETENTION_TABLE_MATRIX: readonly AuditRetentionTableRule[] = 
   { table: "inquiry_registration_requests", class: "inquiry", deletable: true, expiry: "registration-30min" },
   // 调用归属
   { table: "access_log", class: "call", deletable: true, expiry: "owning-inquiry-or-own-ts" },
+  { table: "model_usage_facts", class: "call", deletable: true, expiry: "confirmed-inquiry-or-capture-anchor-365d" },
   { table: "access_log_sources", class: "call", deletable: true, expiry: "owning-call" },
   { table: "access_trace_span", class: "call", deletable: true, expiry: "owning-call" },
   { table: "access_log_attribution_mutations", class: "call", deletable: true, expiry: "owning-call" },
@@ -330,6 +337,13 @@ function deleteInquiry(
     .all(...args)
     .map((row) => Number((row as { id: number }).id));
 
+  if (tableExists(database, "model_usage_facts")) {
+    const deletedFacts = database
+      .prepare(`DELETE FROM model_usage_facts WHERE association = 'confirmed' AND inquiry_key = ?`)
+      .run(key).changes;
+    bump(context, "model_usage_facts", deletedFacts);
+  }
+
   deleteCallRows(context, callIds, counts);
 
   const deleteLinks = tableExists(database, "inferred_turn_access_logs")
@@ -439,8 +453,10 @@ function phaseInquiries(
       break;
     }
     const batch = database.transaction(() => {
+      const before = totalChanges(database);
       const local = { inquiriesDeleted: 0, callsDeleted: 0 };
       for (const row of rows) deleteInquiry(context, row.key, local);
+      bumpIfChanged(database, before);
       return local;
     });
     const applied = batch();
@@ -453,6 +469,64 @@ function phaseInquiries(
     if (rows.length < context.batchSize) break;
   }
 
+  return hasMore;
+}
+
+function phaseModelUsageFacts(
+  context: BatchContext,
+  _counts: AuditRetentionResult
+): boolean {
+  const database = context.database;
+  if (!tableExists(database, "model_usage_facts")) return false;
+  const modelCutoff = new Date(context.now.getTime() - COST_CAPTURE_RETENTION_MS).toISOString();
+  const state = readCursor(database, "model_usage_facts", modelCutoff);
+  if (state.done) return false;
+  let hasMore = false;
+  let cursor = state.cursor == null ? "" : String(state.cursor);
+  const expireBefore = Date.parse(modelCutoff);
+
+  while (true) {
+    if (shouldStop(context)) {
+      hasMore = true;
+      break;
+    }
+    const rows = database
+      .prepare(`
+        SELECT producer_key, scope_key, model_call_key
+        FROM model_usage_facts
+        WHERE retention_anchor <= ?
+          AND (producer_key || char(0) || scope_key || char(0) || model_call_key) > ?
+        ORDER BY producer_key ASC, scope_key ASC, model_call_key ASC
+        LIMIT ?
+      `)
+      .all(expireBefore, cursor, context.batchSize) as Array<{
+        producer_key: string;
+        scope_key: string;
+        model_call_key: string;
+      }>;
+    if (rows.length === 0) {
+      writeCursor(database, "model_usage_facts", modelCutoff, cursor, true);
+      break;
+    }
+    const batch = database.transaction(() => {
+      const del = database.prepare(`
+        DELETE FROM model_usage_facts
+        WHERE producer_key = ? AND scope_key = ? AND model_call_key = ?
+          AND retention_anchor <= ?
+      `);
+      let deleted = 0;
+      for (const row of rows) {
+        deleted += del.run(row.producer_key, row.scope_key, row.model_call_key, expireBefore).changes;
+      }
+      return deleted;
+    });
+    bump(context, "model_usage_facts", batch());
+    const last = rows[rows.length - 1];
+    cursor = `${last.producer_key}\0${last.scope_key}\0${last.model_call_key}`;
+    writeCursor(database, "model_usage_facts", modelCutoff, cursor, rows.length < context.batchSize);
+    markBatch(context);
+    if (rows.length < context.batchSize) break;
+  }
   return hasMore;
 }
 
@@ -514,7 +588,9 @@ function phaseUnlinkedCalls(
     const local = { callsDeleted: 0 };
     const ids = rows.map((row) => Number(row.id));
     const apply = database.transaction(() => {
+      const before = totalChanges(database);
       deleteCallRows(context, ids, local);
+      bumpIfChanged(database, before);
     });
     apply();
     counts.unlinkedCallsDeleted += local.callsDeleted;
@@ -576,8 +652,10 @@ function phaseInferredOrphans(context: BatchContext, counts: AuditRetentionResul
       break;
     }
     const batch = database.transaction(() => {
+      const before = totalChanges(database);
       const local = { inquiriesDeleted: 0, callsDeleted: 0 };
       for (const row of rows) deleteInquiry(context, row.key, local);
+      bumpIfChanged(database, before);
       return local;
     });
     const applied = batch();
@@ -712,9 +790,12 @@ function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionR
     }
     const ids = rows.map((row) => row.operation_id);
     const apply = database.transaction(() => {
-      return database
+      const before = totalChanges(database);
+      const changed = database
         .prepare(`DELETE FROM security_operation_projection WHERE operation_id IN (${placeholders(ids.length)})`)
         .run(...ids).changes;
+      bumpIfChanged(database, before);
+      return changed;
     });
     const deleted = apply();
     counts.securityProjectionsDeleted += deleted;
@@ -910,6 +991,16 @@ async function phaseJourneyFiles(
   return hasMore;
 }
 
+
+function totalChanges(database: Database.Database): number {
+  return Number((database.prepare("SELECT total_changes() AS n").get() as { n: number }).n ?? 0);
+}
+
+/** REQ-0220 DTO-3: bump membership generation in the same transaction when rows actually changed. */
+function bumpIfChanged(database: Database.Database, before: number): void {
+  if (totalChanges(database) > before) bumpMembershipGeneration(database);
+}
+
 function writeMaintenanceLog(
   database: Database.Database,
   input: {
@@ -997,6 +1088,7 @@ export async function runAuditRetention(
   phaseResults.push(phaseRegistrations(context, result));
   phaseResults.push(phaseInferredOrphans(context, result));
   phaseResults.push(phaseInquiries(context, result));
+  phaseResults.push(phaseModelUsageFacts(context, result));
   phaseResults.push(phaseUnlinkedCalls(context, result));
   phaseResults.push(phasePermissionSnapshots(context, result));
   phaseResults.push(phaseSecurityProjections(context, result));
@@ -1014,6 +1106,10 @@ export async function runAuditRetention(
     maxBytes: options.traceMaxBytes
   });
   if (trace.deletedTraceEvents > 0 || trace.deletedEvidenceEvents > 0) {
+    // REQ-0133 / REQ-0219 D12: the shared purge path already wrote the
+    // trace_evidence_eviction maintenance log, so all three real entry points
+    // (worker, proxy lazy purge, unified retention) emit one identical row and
+    // no deletion is double-booked.
     const from = trace.evictedTraceRange?.from ?? null;
     const to = trace.evictedTraceRange?.to ?? null;
     result.traceEviction = {
@@ -1023,14 +1119,8 @@ export async function runAuditRetention(
       to,
       reason: trace.reason
     };
-    writeMaintenanceLog(database, {
-      now,
-      eventType: "trace_evidence_eviction",
-      reason: `range=${from ?? "-"}..${to ?? "-"} traces=${trace.candidateTraceCount} trace_events=${trace.deletedTraceEvents} evidence_events=${trace.deletedEvidenceEvents} caps=${trace.reason}`,
-      scanned: trace.candidateTraceCount,
-      matched: trace.deletedTraceEvents,
-      updated: trace.deletedEvidenceEvents
-    });
+    // Eviction disclosure is written by purgeTraceEvidence itself so every
+    // eviction entry (maintenance worker, lazy purge, retention) is covered.
   }
   if (trace.hasMore) phaseResults.push(true);
 

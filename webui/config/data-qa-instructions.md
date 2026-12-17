@@ -1,12 +1,12 @@
-# Lucy 数据问答基础指导（Fallback）
+# 服务端数据问答基础指导（Fallback）
 
-> Lucy MCP Proxy 正常会在 `initialize` 时按当前 token 的 effective permissions
+> MCP 网关正常会在 `initialize` 时按当前 token 的 effective permissions
 > 动态生成 role-aware instructions：只列出当前 token 可见的连接、source 和示例。
 > 动态生成在 1 秒决策线（自 ingress 起）内未完成、失败、本地容量已满或走本地协议回退时，
 > 代理改发进程内预装载的**基础指引**：与完整指引共用同一份静态核心问数规则（本文件为事实源，
 > 代码镜像为 `staticCoreRuleLines`），另加下方「工具发现」方法，不含任何角色化连接／source／Skill 名单。
 > 本文件不承载任何跨域表路由正文。
-> 真正的权限裁决始终在 Lucy MCP Proxy 的 `acl.check()`。
+> 真正的权限裁决始终在 MCP 网关的 `acl.check()`。
 
 ## 基础规则
 
@@ -36,7 +36,7 @@
 
 - 其余身份在每个新问题的第一次数据工具调用上带 `question`，优先使用用户原话；不要为上报原文额外增加一次往返。
 - 承载工具以本次 `tools/list` 实际可见为准（如 `lucy_query`、`lucy_read_source`、`lucy_freshness`、`lucy_explain_query`、`lucy_catalog`、`wiki_search`、`lucy_skill_search`）；`question` 是可选参数，不传不阻断查数。
-- 用户追问时，在同一次数据工具调用上传 `followUp=true`；Lucy 不推断追问。
+- 用户追问时，在同一次数据工具调用上传 `followUp=true`；服务端不推断追问。
 - 这条参数路径与 `active` 的 begin 路径只在「采集原话」上等价；不得用它改变查数结果、权限、选表、口径绑定或问询预算。
 
 ## 查询顺序
@@ -102,7 +102,7 @@
 - `measures`（分析路径）使用 source-qualified 字符串，例如 `source.measure`；也可用 `{expr,name}` 临时聚合。
 - 计行数：不要写无来源的 `count(*)`／`count(1)`。来源已声明 `row_count` 度量时用 `source.row_count`；未声明时改用 `count(source.列)`（选主键或非空列）。度量名也必须带来源前缀，写成 `source.row_count`，不要只写 `row_count`。
 - `dimensions` / `order_by` 使用对象数组，例如 `[{ "field": "source.field" }]`，不要传字符串数组。
-- `filters` 可以使用字符串数组，也可以使用结构化对象数组，例如 `{ "field": "source.field", "op": "contains", "value": "<公司简称或关键词>" }`；Lucy Proxy 会把结构化对象转换为上游语义层可执行的 filter string。
+- `filters` 可以使用字符串数组，也可以使用结构化对象数组，例如 `{ "field": "source.field", "op": "contains", "value": "<公司简称或关键词>" }`；MCP 网关会把结构化对象转换为上游语义层可执行的 filter string。
 - 少数客户端可能把整个 `filters` 数组序列化成 JSON 字符串；Proxy 会严格恢复。不要主动生成这种形态；JSON 损坏会 fail closed。
 - `orderBy` 是兼容别名，Proxy 会统一为 `order_by`；同一请求不要同时传两套不同排序，冲突会 fail closed。
 - 字段、measure、segment、order field 尽量都使用 source-qualified 名称；公司名称等实体名不完全确定时，优先用 `contains`/`LIKE` 类过滤再核对返回行。
@@ -128,4 +128,5 @@
 - 数据可用周期或 freshness；若工具结果含 `answer_verifiability.cutoff`，按其中披露复述（含 `not_checked`）。
 - 查询失败时明确报告失败，不给数值结论。
 - `lucy_query` 失败且带 `recovery` 时：`fix_input` 改正请求；`handoff` 把 `traceId` 交给 `owner`，处理后再用原请求重试；`retry_same_request` 可以现在重试。`executionStatus=unknown` 表示请求已发出但结果未确认，不得当成已完成。`definition_or_generation_unavailable` 不能解释成内部故障已经分开。
+- 失败返回体里可能带 `feedback`：这是服务端给出的失败解释，`category` 区分认证／授权／输入／治理／预算／容量／可用性／不支持／未知，`userMessage`／`impact`／`userAction` 分别说明原因、影响与下一步。先读 `feedback` 再决定是否重试，不要自行猜测失败原因，也不要改写 `category`；`feedback` 与既有 `recovery`、结构化 `next_step` 冲突时，以后两者为准。最终用用户的语言说明原因、影响和下一步，不只回显英文或代码；继续交付已验证且仍获授权的部分结果，执行状态未知时如实说明尚未确认，不增加工具调用、Skill 或 WebUI 前置。
 - 多子问题必须逐项给状态；部分可回答时也要交付最终回复。

@@ -1,0 +1,243 @@
+{
+  "versions": [
+    {
+      "arm": "B",
+      "direction": "BA",
+      "project": "lucy-md267-r4055fa2b6b25-ba-b",
+      "image": "lucy-local:md267a2-second",
+      "digest": "sha256:fc8c716071809a8f769b06681fff67bbd6f8d20105a83ae37f24ba85487fcc58",
+      "revision": "6c4952c15367d1aacdf3069770b512baa5624edf",
+      "mode": "explicit",
+      "identity": "integration",
+      "api": 56641,
+      "mcp": 58641,
+      "budget": {
+        "scopes": 0,
+        "calls": null,
+        "attempts": null,
+        "currentMax": null,
+        "peakMax": null
+      },
+      "warnings": 0,
+      "stateSha256": "eca0ef9cb95c28a5fa0b52144ba863487262fa381b4da9b4759439fa9046bcb1"
+    },
+    {
+      "arm": "A",
+      "direction": "BA",
+      "project": "lucy-md267-r4055fa2b6b25-ba-a",
+      "image": "lucy-local:md267a2-old",
+      "digest": "sha256:a26bc6d9a152c4ecccaf52290b1eea960caab660263351063764bbef4106a85b",
+      "revision": "52fa7bb8863516bc0f3e10fed5c8d33c36b58387",
+      "mode": "explicit",
+      "identity": "integration",
+      "api": 56642,
+      "mcp": 58642,
+      "budget": {
+        "scopes": 0,
+        "calls": null,
+        "attempts": null,
+        "currentMax": null,
+        "peakMax": null
+      },
+      "warnings": 5,
+      "stateSha256": "c8635ccfb74dd3e2ca8cb644565c84bcaac31e606eb44277d92e56a0319ae547"
+    },
+    {
+      "arm": "A",
+      "direction": "AB",
+      "project": "lucy-md267-r4055fa2b6b25-ab-a",
+      "image": "lucy-local:md267a2-old",
+      "digest": "sha256:a26bc6d9a152c4ecccaf52290b1eea960caab660263351063764bbef4106a85b",
+      "revision": "52fa7bb8863516bc0f3e10fed5c8d33c36b58387",
+      "mode": "explicit",
+      "identity": "integration",
+      "api": 56643,
+      "mcp": 58643,
+      "budget": {
+        "scopes": 0,
+        "calls": null,
+        "attempts": null,
+        "currentMax": null,
+        "peakMax": null
+      },
+      "warnings": 5,
+      "stateSha256": "cd29893e986522dc9715d4f7b9a7b776bf5550f6f5515306f9f2a34509761fc2"
+    },
+    {
+      "arm": "B",
+      "direction": "AB",
+      "project": "lucy-md267-r4055fa2b6b25-ab-b",
+      "image": "lucy-local:md267a2-second",
+      "digest": "sha256:fc8c716071809a8f769b06681fff67bbd6f8d20105a83ae37f24ba85487fcc58",
+      "revision": "6c4952c15367d1aacdf3069770b512baa5624edf",
+      "mode": "explicit",
+      "identity": "integration",
+      "api": 56644,
+      "mcp": 58644,
+      "budget": {
+        "scopes": 0,
+        "calls": null,
+        "attempts": null,
+        "currentMax": null,
+        "peakMax": null
+      },
+      "warnings": 0,
+      "stateSha256": "9f94f13238ce0f8e526d34c4aa1d00b85669e0deabd09573c634f926cf69139b"
+    }
+  ],
+  "requests": 108,
+  "groups": [
+    {
+      "batch": "BA-B",
+      "arm": "B",
+      "direction": "BA",
+      "width": 2,
+      "n": 20,
+      "goal": 20,
+      "errors": 0,
+      "p50": 218.55,
+      "p95": 535.35
+    },
+    {
+      "batch": "BA-B",
+      "arm": "B",
+      "direction": "BA",
+      "width": 5,
+      "n": 3,
+      "goal": 3,
+      "errors": 0,
+      "p50": 615.44,
+      "p95": null
+    },
+    {
+      "batch": "BA-A",
+      "arm": "A",
+      "direction": "BA",
+      "width": 2,
+      "n": 20,
+      "goal": 20,
+      "errors": 0,
+      "p50": 512.19,
+      "p95": 836.42
+    },
+    {
+      "batch": "BA-A",
+      "arm": "A",
+      "direction": "BA",
+      "width": 5,
+      "n": 3,
+      "goal": 3,
+      "errors": 0,
+      "p50": 486.41,
+      "p95": null
+    },
+    {
+      "batch": "AB-A",
+      "arm": "A",
+      "direction": "AB",
+      "width": 2,
+      "n": 20,
+      "goal": 20,
+      "errors": 0,
+      "p50": 485.03,
+      "p95": 631.45
+    },
+    {
+      "batch": "AB-A",
+      "arm": "A",
+      "direction": "AB",
+      "width": 5,
+      "n": 3,
+      "goal": 3,
+      "errors": 0,
+      "p50": 508.8,
+      "p95": null
+    },
+    {
+      "batch": "AB-B",
+      "arm": "B",
+      "direction": "AB",
+      "width": 2,
+      "n": 20,
+      "goal": 20,
+      "errors": 0,
+      "p50": 235.81,
+      "p95": 593.38
+    },
+    {
+      "batch": "AB-B",
+      "arm": "B",
+      "direction": "AB",
+      "width": 5,
+      "n": 3,
+      "goal": 3,
+      "errors": 0,
+      "p50": 185.18,
+      "p95": null
+    }
+  ],
+  "comparisons": [
+    {
+      "direction": "BA",
+      "width": 2,
+      "metric": "p50",
+      "A": 512.19,
+      "B": 218.55,
+      "delta": -293.64,
+      "changePct": -57.33,
+      "over20pctAnd50ms": false
+    },
+    {
+      "direction": "BA",
+      "width": 2,
+      "metric": "p95",
+      "A": 836.42,
+      "B": 535.35,
+      "delta": -301.07,
+      "changePct": -35.995,
+      "over20pctAnd50ms": false
+    },
+    {
+      "direction": "BA",
+      "width": 5,
+      "metric": "p50",
+      "A": 486.41,
+      "B": 615.44,
+      "delta": 129.03,
+      "changePct": 26.527,
+      "over20pctAnd50ms": true
+    },
+    {
+      "direction": "AB",
+      "width": 2,
+      "metric": "p50",
+      "A": 485.03,
+      "B": 235.81,
+      "delta": -249.22,
+      "changePct": -51.382,
+      "over20pctAnd50ms": false
+    },
+    {
+      "direction": "AB",
+      "width": 2,
+      "metric": "p95",
+      "A": 631.45,
+      "B": 593.38,
+      "delta": -38.07,
+      "changePct": -6.029,
+      "over20pctAnd50ms": false
+    },
+    {
+      "direction": "AB",
+      "width": 5,
+      "metric": "p50",
+      "A": 508.8,
+      "B": 185.18,
+      "delta": -323.62,
+      "changePct": -63.605,
+      "over20pctAnd50ms": false
+    }
+  ],
+  "issues": [],
+  "notes": "Integration. No model. Raw 12-row and filtered warm-up separated. Correct filtered control contains 10 rows. P95 nearest rank only for n >= 20. Local signal only. Counts retain errors."
+}

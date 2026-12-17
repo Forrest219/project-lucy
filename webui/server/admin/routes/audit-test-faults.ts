@@ -20,6 +20,7 @@ import {
   configureAuditTestFaultsForTests,
   normalizeAuditTestFaultConfig,
   readAuditTestFaultState,
+  releaseAuditTestStopPoint,
   resetAuditTestFaultsForTests,
   AUDIT_TEST_FAULTS_ENV
 } from "../../proxy/audit-test-faults.js";
@@ -27,6 +28,7 @@ import { resetAuditRecentFailuresForTests } from "../../proxy/audit-write-health
 import { trustedActorFromRequest } from "../../security/request-actor.js";
 
 export const AUDIT_TEST_FAULTS_ROUTE = "/api/admin/audit/test-faults";
+export const AUDIT_TEST_FAULTS_RELEASE_ROUTE = "/api/admin/audit/test-faults/release";
 
 function requireAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
   try {
@@ -65,6 +67,12 @@ export function registerAuditTestFaultRoutes(app: FastifyInstance, env: NodeJS.P
     resetAuditTestFaultsForTests();
     if (request.query?.writeHealth === "1") resetAuditRecentFailuresForTests();
     return { ok: true, ...readAuditTestFaultState() };
+  });
+
+  app.post<{ Body: { operationId?: string } }>(AUDIT_TEST_FAULTS_RELEASE_ROUTE, async (request, reply) => {
+    if (!requireAdmin(request, reply)) return { ok: false, error: { code: "ADMIN_REQUIRED" } };
+    const operationId = typeof request.body?.operationId === "string" ? request.body.operationId : undefined;
+    return { ok: true, released: releaseAuditTestStopPoint(operationId), ...readAuditTestFaultState() };
   });
 
   return true;

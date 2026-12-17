@@ -304,7 +304,8 @@ DnfExpand = ∨_{i=1..n} (R_i ∧ C)
 | 行为 | 规范 |
 |---|---|
 | `lucy_query` 取数 | 注入 `forced_filters` ← 本文 DNF；剥离用户写入的 `forced_filters` |
-| 未包装 / `lucy_read_source` / `lucy_freshness` 等 | `row_policy_requires_wrapped_tool` |
+| `lucy_read_source` / `lucy_freshness` | `REQ-0278` 起放行只读元数据（`lucy_read_source` 强制递归白名单投影；`lucy_freshness` 仅本地 `metadata_only`） |
+| 未包装上游元数据工具（`entity_details` / `sl_validate`） | `row_policy_requires_wrapped_tool`（纵深强拒保留） |
 | `lucy_explain_query` | 本地 E1–E5；摘要须能反映 Constraints 参与后的 FinalRows digest |
 | `upstream_forced_predicate_proven ≠ true` | `row_policy_upstream_unproven` |
 | O2 / args 形状 / AbsoluteDeny | 不回退 Spec 99 / 98 |

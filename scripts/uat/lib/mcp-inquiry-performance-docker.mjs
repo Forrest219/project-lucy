@@ -93,22 +93,51 @@ export function startStack(stack, log = () => {}) {
   compose(stack, ["up", "-d", "demo-db", "lucy"]);
 }
 
+async function probeHealth(url, timeoutMs) {
+  const controller = new AbortController();
+  // AbortSignal.timeout uses an unref'ed timer. During cold start there may be
+  // no other active handle to keep the CLI alive until the probe settles.
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      resolve("probe timeout");
+      controller.abort();
+    }, timeoutMs);
+  });
+  async function check() {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      await res.body?.cancel();
+      return `HTTP ${res.status}`;
+    }
+    const body = await res.json();
+    return body?.data?.ktxRuntime?.ready === true ? "ready" : "runtime not ready";
+  }
+  try {
+    return await Promise.race([check(), timeout]);
+  } catch {
+    return "request or JSON error";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** 等待 WebUI /api/health 明确报告执行层 ready=true。 */
 export async function waitHealthy(stack, { timeoutMs = 300_000, pollIntervalMs = 3000, log = () => {} } = {}) {
   const url = `http://127.0.0.1:${stack.webuiPort}/api/health`;
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-      const body = await res.json();
-      if (res.ok && body?.data?.ktxRuntime?.ready === true) {
-        log(`[mip-docker] 健康检查通过 ${url}`);
-        return;
-      }
-    } catch { /* retry */ }
-    if (Date.now() >= deadline) throw new Error(`隔离栈健康检查超时：${url}`);
-    await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, Math.max(0, deadline - Date.now()))));
+  const deadline = performance.now() + timeoutMs;
+  let last = "no attempt";
+  while (performance.now() < deadline) {
+    last = await probeHealth(url, Math.min(5000, Math.ceil(deadline - performance.now())));
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) break;
+    if (last === "ready") {
+      log(`[mip-docker] 健康检查通过 ${url}`);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, Math.ceil(remaining))));
   }
+  throw new Error(`隔离栈健康检查超时：${url} (${last})`);
 }
 
 /** down -v：删除专用网络与卷（夹具随卷销毁）。 */

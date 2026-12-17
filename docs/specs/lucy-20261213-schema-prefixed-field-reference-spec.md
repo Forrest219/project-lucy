@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 | 功能 Spec |
 | 版本 | v1.0 / 2026-12-13 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜规范化模块、代理接线与 6 项定向单测完成（tsc 通过）；FE-07 已在 fix11q-rc1 候选（含 REQ-0263 规范化补丁，对应提交 `9b35d897`）真实纯 MCP 实测通过（2026-12-13；[验证报告](../reviews/2026-12-13-v042-eleven-question-fix-verification.md)，统一 47＋20 复验 67/67 臂 PASS），统一镜像正式跑次与发布核对勾选待发布复验流程，不宣称 S5 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-17 干净统一镜像 `ccf00a41` lean 真实纯 MCP 实测 SC-01–SC-04 PASS；测试台判定 PASS；≠ 可上线；≠ 发版门禁勾选）。规范化模块、代理接线与定向单测（6/6）与 `tsc` 通过；2026-12-13 fix11q-rc1 验证保留；2026-12-12 历史 FAIL 保留不改写 |
 | 需求 | [REQ-0263](../backlog/entries/REQ-0263-schema-prefixed-field-reference.md)；目标 v0.42.0；承接发布 checklist FE-07（HH42-G05） |
 | 授权边界 | 委托人 2026-12-13 授权基于 11 题三维归因完成优化（含起草新 Spec／代码）；本条仅改字段引用规范化，不改字段可见性、行策略、ACL 或 KTX 源码 |
 | 测试台 | [Hive 套件](../qa/uat/suites/hive-partition-upgrade/suite.md)（FE-07 原题保留）；验收在统一镜像升级后的真实纯 MCP 上执行 |
@@ -56,6 +56,12 @@ ACL 允许 lucy_query／lucy_explain_query 后：
 | SC-04 | FE-04 同格式的 explain 钉选请求可用，且 explain 未执行语义不变 |
 
 工程出口：规范化单测（匹配改写、字符串过滤器保字节、不匹配拒绝、未知来源拒绝、四段拒绝、聚合透传、两段直通）与 `tsc` 通过。运行出口：统一镜像升级后 Day-0 先验 FE-07 原参数，再入原 47＋20 复验；不以 UT 宣称收口。
+
+## S5 收口（2026-12-17）
+
+- 干净统一镜像 `project-lucy:uat-req0263-0235-ccf00a41`（Git `ccf00a41`／`gitDirty=false`，lean，隔离 project `lucy-uat-req0263-0235`）真实纯 MCP 实测 SC-01–SC-04 全部通过，证据与报告见 [2026-12-17-req0263-s5 跑次](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-17-req0263-s5/report.md) 与 [S5 收口记录](../reviews/2026-12-17-req0263-s5-closure-record.md)。
+- 历史保留：2026-12-12 统一候选跑次 **FAIL** 原样保留，不改写；本条 S5 只闭合功能合同，不代勾 v0.42 整版发版门禁与发布核对。
+- 边界：本轮未评 WebUI 前台页面与 UAT-MIP 性能；REQ-0255 跨 schema／原生 Doris 路径沿用其 2026-12-13 S5 跑次，本轮在 MySQL demo lean 栈验证短名明细／聚合／行策略不回归。
 
 ## 最低充分夹具
 

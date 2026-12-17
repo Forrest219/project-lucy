@@ -163,7 +163,12 @@ describe("lucy_query disambiguation and lucy_read_source aliases (SC-23)", () =>
       readableSourceNames: READABLE,
       catalog: CATALOG
     });
-    expect(direct).toEqual({ action: "allow", args: { sourceName: "ad_cost_daily" } });
+    // REQ-0282 — even a readable semantic name is normalized to the catalog's
+    // canonical identity (connection + schema) before forwarding.
+    expect(direct).toEqual({
+      action: "allow",
+      args: { sourceName: "ad_cost_daily", connectionId: "demo-mysql", schema: "ads" }
+    });
 
     const aliased = applyLucyCallGuard({
       toolName: "lucy_read_source",
@@ -187,7 +192,10 @@ describe("lucy_query disambiguation and lucy_read_source aliases (SC-23)", () =>
     expect(guard.action).toBe("stop");
     if (guard.action !== "stop") return;
     expect(guard.reason).toBe("source_not_found");
-    expect(guard.repair).toContain("never_published_table");
+    // REQ-0282 §3.5 — unauthorized and nonexistent are indistinguishable: the
+    // public repair never echoes the requested name.
+    expect(guard.repair).toContain("lucy_catalog");
+    expect(guard.repair).not.toContain("never_published_table");
   });
 });
 
@@ -429,8 +437,10 @@ describe("REQ-0173 T01 canonical grants and indexed lookups", () => {
     expect(denied.action).toBe("stop");
     if (denied.action !== "stop") return;
     expect(denied.reason).toBe("source_not_found");
-    expect(denied.repair).toContain("ads.daily_tbl_b");
-    expect(denied.repair).toContain("无权读取");
+    // REQ-0282 §3.5 — zero existence side channel: no requested name, no
+    // hidden connection id.
+    expect(denied.repair).toContain("无权访问");
+    expect(denied.repair).not.toContain("ads.daily_tbl_b");
     expect(denied.repair).not.toContain("conn-b");
 
     // Grant authorizes conn-b.ads.daily canonically, without carrying the
@@ -466,7 +476,8 @@ describe("REQ-0173 T01 canonical grants and indexed lookups", () => {
     expect(denied.action).toBe("stop");
     if (denied.action !== "stop") return;
     expect(denied.reason).toBe("source_not_found");
-    expect(denied.repair).toContain("无权读取");
+    expect(denied.repair).toContain("无权访问");
+    expect(denied.repair).not.toContain("ops.daily_tbl");
 
     const opsGranted: VisibleSourceGrant = {
       all: false,
@@ -485,7 +496,7 @@ describe("REQ-0173 T01 canonical grants and indexed lookups", () => {
   });
 
   it("keeps name-form acceptance for authorized sources on lucy_read_source", () => {
-    for (const sourceName of ["daily", "ads.daily_tbl_a", "conn-a.daily"]) {
+    for (const sourceName of ["daily", "conn-a.daily"]) {
       const guard = applyLucyCallGuard({
         toolName: "lucy_read_source",
         args: { sourceName },
@@ -494,6 +505,17 @@ describe("REQ-0173 T01 canonical grants and indexed lookups", () => {
       });
       expect(guard.action).toBe("allow");
     }
+    // REQ-0282 — an authorized physical table with no published alias is never
+    // forwarded raw (that is the production bug): it resolves to the
+    // indistinguishable not-found denial instead.
+    const rawPhysical = applyLucyCallGuard({
+      toolName: "lucy_read_source",
+      args: { sourceName: "ads.daily_tbl_a" },
+      visibleGrant: GRANT_A,
+      catalog: SHARED
+    });
+    expect(rawPhysical.action).toBe("stop");
+    if (rawPhysical.action === "stop") expect(rawPhysical.reason).toBe("source_not_found");
   });
 
   it("filters ambiguity candidates by the current grant, per connection", () => {

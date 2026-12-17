@@ -45,6 +45,19 @@ function openDb(dbPath) {
   openPath = dbPath;
 }
 
+function bumpMembership(target) {
+  const exists = target
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_serial_meta'")
+    .get();
+  if (!exists) return;
+  target
+    .prepare(
+      `INSERT INTO inquiry_serial_meta (key, value) VALUES ('trace_read_membership_generation_v1', '1')
+       ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`
+    )
+    .run();
+}
+
 function closeDb() {
   if (!db) return;
   try {
@@ -68,10 +81,13 @@ parentPort.on("message", (msg) => {
       const turnIds = Array.isArray(msg.turnIds) ? msg.turnIds : [];
       const started = performance.now();
       db.transaction(() => {
+        let changed = 0;
         for (const turnId of turnIds) {
-          deleteLinks.run(turnId);
-          deleteTurn.run(turnId);
+          changed += deleteLinks.run(turnId).changes;
+          changed += deleteTurn.run(turnId).changes;
         }
+        // REQ-0220 DTO-3: membership rebuild bumps inside the same transaction.
+        if (changed > 0) bumpMembership(db);
       })();
       parentPort.postMessage({
         id,
@@ -115,6 +131,8 @@ parentPort.on("message", (msg) => {
           }
           written += 1;
         }
+        // REQ-0220 DTO-3: rebuilt inferred membership bumps in the same transaction.
+        if (written > 0) bumpMembership(db);
       })();
       const writeMs = performance.now() - writeStarted;
       const ckptStarted = performance.now();

@@ -24,11 +24,13 @@ import type { ServerResponse } from "node:http";
 
 export type AuditTestStopPoint =
   | "response_handed_to_transport_before_projection"
-  | "response_before_send";
+  | "response_before_send"
+  | "response_prepared_hold";
 
 export const AUDIT_TEST_STOP_POINTS: ReadonlyArray<AuditTestStopPoint> = [
   "response_handed_to_transport_before_projection",
-  "response_before_send"
+  "response_before_send",
+  "response_prepared_hold"
 ];
 
 /** Which of the two writes is forced to land first for one operation. */
@@ -39,6 +41,8 @@ export type AuditTestLedgerScope = "post" | "sse";
 export type AuditTestFaultConfig = {
   /** Fail the next N projection (access_log) writes. */
   projectionWriteFailures?: number;
+  /** Abort the next N access_log SQLite transactions after INSERT (before commit), proving atomic rollback. */
+  auditTxAbortFailures?: number;
   /** Fail the next N terminal-state writes (delivered / failed). */
   terminalWriteFailures?: number;
   /** Keep the projection scheduler paused so the cursor lags. */
@@ -71,6 +75,7 @@ export type AuditTestFaultConfig = {
 
 export type AuditTestFaultKind =
   | "projection_write_failure"
+  | "audit_tx_abort_failure"
   | "terminal_write_failure"
   | "response_write_failure"
   | "response_prepare_failure"
@@ -90,7 +95,7 @@ export type AuditTestFaultEvent = {
 };
 
 export class AuditTestFaultError extends Error {
-  constructor(readonly stopPoint: AuditTestStopPoint | "projection_write_failure" | "projection_suppressed") {
+  constructor(readonly stopPoint: AuditTestStopPoint | "projection_write_failure" | "projection_suppressed" | "audit_tx_abort_failure") {
     super(`audit_test_stop_point:${stopPoint}`);
     this.name = "AuditTestFaultError";
   }
@@ -125,7 +130,7 @@ export function normalizeAuditTestFaultConfig(raw: unknown): AuditTestFaultConfi
   const input = raw as Record<string, unknown>;
   const out: AuditTestFaultConfig = {};
   const numeric = [
-    "projectionWriteFailures", "terminalWriteFailures", "responseWriteFailures", "responsePrepareFailures",
+    "projectionWriteFailures", "auditTxAbortFailures", "terminalWriteFailures", "responseWriteFailures", "responsePrepareFailures",
     "projectionWriteDelayMs", "projectionWriteDelayCount", "commitGateOversize", "orderWaitMs", "stopHoldMs"
   ] as const;
   for (const key of numeric) {
@@ -209,6 +214,8 @@ export function resetAuditTestFaultsForTests(): void {
   events = [];
   orderStates.clear();
   handoffWaiters.clear();
+  for (const release of [...preparedWaiters.values()].flat()) release();
+  preparedWaiters.clear();
   suppressedOperations.clear();
 }
 
@@ -223,7 +230,7 @@ function note(kind: AuditTestFaultKind, operationId?: string, detail?: string): 
 }
 
 function take(
-  key: "projectionWriteFailures" | "terminalWriteFailures" | "responseWriteFailures" |
+  key: "projectionWriteFailures" | "auditTxAbortFailures" | "terminalWriteFailures" | "responseWriteFailures" |
     "responsePrepareFailures" | "commitGateOversize"
 ): boolean {
   const current = active();
@@ -238,6 +245,12 @@ function take(
 export function consumeProjectionWriteFailure(operationId?: string): boolean {
   if (!take("projectionWriteFailures")) return false;
   note("projection_write_failure", operationId);
+  return true;
+}
+
+export function consumeAuditTxAbortFailure(operationId?: string): boolean {
+  if (!take("auditTxAbortFailures")) return false;
+  note("audit_tx_abort_failure", operationId);
   return true;
 }
 
@@ -291,6 +304,7 @@ export function projectionSchedulerPaused(): boolean {
 // ── stop points ──────────────────────────────────────────────────────────────
 
 const handoffWaiters = new Map<string, Array<() => void>>();
+const preparedWaiters = new Map<string, Array<() => void>>();
 const suppressedOperations = new Set<string>();
 
 function handoffArmed(): boolean {
@@ -345,6 +359,45 @@ async function holdForHandoff(operationId: string): Promise<void> {
     handoffWaiters.set(operationId, waiters);
   });
   if (suppressedOperations.has(operationId)) throw new AuditTestFaultError("projection_suppressed");
+}
+
+/**
+ * Hold after the durable `response_prepared` record and before the send-time
+ * revalidation. Unlike `response_before_send` (a crash simulation) this is a
+ * real pause: the caller may rotate credentials / publish a new generation and
+ * then release it. The post-release recheck decides the terminal state.
+ */
+export async function holdAtAuditTestStopPoint(
+  stopPoint: AuditTestStopPoint,
+  context: { operationId?: string } = {}
+): Promise<boolean> {
+  const current = active();
+  if (!current.stopAt?.includes(stopPoint) || !context.operationId) return false;
+  note("stop_point", context.operationId, stopPoint);
+  const waitMs = current.stopHoldMs ?? DEFAULT_STOP_HOLD_MS;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, waitMs);
+    timer.unref();
+    const waiters = preparedWaiters.get(context.operationId!) ?? [];
+    waiters.push(() => { clearTimeout(timer); resolve(); });
+    preparedWaiters.set(context.operationId!, waiters);
+  });
+  preparedWaiters.delete(context.operationId);
+  return true;
+}
+
+/** Release one (or every) prepared-hold waiter; returns how many were released. */
+export function releaseAuditTestStopPoint(operationId?: string): number {
+  const ids = operationId ? [operationId] : [...preparedWaiters.keys()];
+  let released = 0;
+  for (const id of ids) {
+    for (const release of preparedWaiters.get(id) ?? []) {
+      release();
+      released += 1;
+    }
+    preparedWaiters.delete(id);
+  }
+  return released;
 }
 
 // ── order hooks ──────────────────────────────────────────────────────────────

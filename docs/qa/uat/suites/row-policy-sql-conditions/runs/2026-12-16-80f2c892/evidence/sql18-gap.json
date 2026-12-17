@@ -1,0 +1,19 @@
+{
+  "ckpt": 200,
+  "s1": 200,
+  "s2": 200,
+  "preview": 200,
+  "post": [
+    51,
+    52
+  ],
+  "cut": {
+    "status": 409,
+    "code": "recovery_log_sequence_gap"
+  },
+  "restorePreview": 200,
+  "restoreCut": {
+    "status": 200,
+    "ok": true
+  }
+}

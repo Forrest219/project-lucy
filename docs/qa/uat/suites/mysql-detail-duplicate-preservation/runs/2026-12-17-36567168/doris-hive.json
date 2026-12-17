@@ -1,0 +1,9 @@
+{
+  "candidate": "36567168",
+  "image": "sha256:3fe515e5aa797a3b3f832d2a963708889a8b7350a1da79c61157e305a72e7ab0",
+  "results": [
+    { "connection": "doris-uat", "label": "native-doris", "release": "rel_20261217_080743_344_31db6bbb", "isError": false, "rows": 12, "extra": 1, "adapter": null, "headers": ["start_time", "app_name"] },
+    { "connection": "hive-uat", "label": "native-hive-external-catalog", "isError": false, "rows": 6, "extra": 0, "adapter": null, "headers": ["start_time", "app_name"], "note": "Doris HMS external catalog `hive.default`; 未被 lucy_mysql_raw_detail 接管" }
+  ],
+  "counts": { "total": 2, "pass": 2, "blocked": 0 }
+}

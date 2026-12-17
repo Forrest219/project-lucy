@@ -30,7 +30,9 @@ vi.mock("../proxy/audit.js", () => ({
   writeAccessLogSources: testState.writeAccessLogSourcesMock,
   writeAuthFailureLog: vi.fn(() => Promise.resolve()),
   markIngressLive: vi.fn(),
-  markIngressSettled: vi.fn()
+  markIngressSettled: vi.fn(),
+  // P0-01：buildProxy 装配时补登 attribution journal baseline（proxy/mcp-proxy.ts）
+  ensureAttributionJournalBaseline: vi.fn(() => Promise.resolve())
 }));
 
 vi.mock("../admin/audit.js", () => ({
@@ -44,6 +46,15 @@ vi.mock("../trace/evidence.js", async () => {
     recordMcpToolsCall: testState.recordMcpToolsCallMock
   };
 });
+
+function expectFailureFeedback(body: unknown, reason: string, category = "authorization"): void {
+  const reply = body as { result?: { isError?: boolean; content?: Array<{ text?: string }>; data?: unknown } };
+  expect(reply.result?.isError).toBe(true);
+  expect(reply.result?.data).toMatchObject({ reason, feedback: { version: 1, category } });
+  const text = reply.result?.content?.[0]?.text ?? "";
+  expect(text).toMatch(/[一-龥]/);
+  expect(text).toContain("下一步");
+}
 
 const TOKEN = "proxy-acl-token";
 
@@ -385,14 +396,22 @@ describe("MCP proxy ACL enforcement", () => {
     reason: string;
     userId?: string;
     argsSummary?: Record<string, unknown>;
+    errorDetail?: string;
   }) {
     const res = await callTool(port, input.token ?? TOKEN, input.id, input.name, input.args);
     if (input.reason === "agent_disabled") {
       // T0A-3: disabled Agents are rejected at the entry with HTTP 403 + JSON-RPC error.
       expect(res.status).toBe(403);
-      const denied = await res.json() as { id?: string; error?: { code?: number; message?: string } };
+      const denied = await res.json() as {
+        id?: string;
+        error?: { code?: number; message?: string; data?: { feedback?: { category?: string } } };
+      };
       expect(denied.id).toBe(input.id);
-      expect(denied.error).toEqual({ code: -32003, message: "Access denied: agent_disabled" });
+      // REQ-0259：准入拒绝的**可见文本**改为固定中文（原因／影响／下一步），
+      // 数字码、id 与审计判定不变；反馈进 error.data.feedback。
+      expect(denied.error?.code).toBe(-32003);
+      expect(denied.error?.message).toMatch(/[一-龥]/);
+      expect(denied.error?.data?.feedback?.category).toBe("authorization");
     } else {
       expect(res.status).toBe(200);
       const body = await res.json() as { result?: { isError?: boolean; content?: Array<{ text?: string }> } };
@@ -402,7 +421,15 @@ describe("MCP proxy ACL enforcement", () => {
         expect(visible).toContain("该资产需管理员逐表授权");
         expect(visible).not.toContain(input.reason.slice("explicit_table_required:".length));
       } else {
-        expect(visible).toContain(`Access denied: ${input.reason}`);
+        // REQ-0282 §3.5 — unauthorized and nonexistent read-source names are
+        // indistinguishable and classified as `input`.
+        expectFailureFeedback(
+          body,
+          input.reason.split(":")[0],
+          input.reason.startsWith("tool_unclassified:") || input.reason.startsWith("source_not_found")
+            ? "input"
+            : "authorization"
+        );
       }
     }
     const expected = {
@@ -410,7 +437,7 @@ describe("MCP proxy ACL enforcement", () => {
       tool: input.name,
       ...(input.argsSummary ? { argsSummary: input.argsSummary } : {}),
       outcome: "denied",
-      errorDetail: input.reason,
+      errorDetail: input.errorDetail ?? input.reason,
       requestId: input.id
     };
     for (let attempt = 0; attempt < 50; attempt += 1) {
@@ -433,11 +460,16 @@ describe("MCP proxy ACL enforcement", () => {
 
   it("denies unauthorized KX table access before forwarding and writes audit", async () => {
     await withProxy(async (port) => {
+      // REQ-0282 — an unauthorized read-source target is denied with the unified
+      // `source_not_found`; the hidden table name never appears.
       await expectDenied(port, {
         id: "proxy-deny-kx-1",
         name: "lucy_read_source",
         args: { connectionId: "mysql-aliyun", sourceName: "kx_fact_financial_amount" },
-        reason: "explicit_table_required:dataforai.kx_fact_financial_amount"
+        reason: "source_not_found",
+        // REQ-0282 §3.5.2 — internal audit collapses the raw ACL code and
+        // never carries the hidden table name.
+        errorDetail: "target_acl_denied"
       });
     });
   });
@@ -451,7 +483,7 @@ describe("MCP proxy ACL enforcement", () => {
       };
       expect(body.result?.isError).toBe(true);
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("Access denied: unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       // REQ-0147 D4 — 未过全库清单时正文不出现来源清单／连接清单。
       expect(text).toContain("不要调用 entity_details、sl_validate、discover_data、dictionary_search");
       expect(text).toContain("不影响已授权数据源查询");
@@ -480,7 +512,7 @@ describe("MCP proxy ACL enforcement", () => {
         result?: { content?: Array<{ text?: string }>; data?: Record<string, unknown> };
       };
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       expect(text).not.toContain("lucy_read_source");
       expect(body.result?.data).toMatchObject({ nextTools: ["lucy_query"] });
     });
@@ -494,7 +526,7 @@ describe("MCP proxy ACL enforcement", () => {
         result?: { content?: Array<{ text?: string }>; data?: Record<string, unknown> };
       };
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       // REQ-0147 D5 — 零来源臂只保留 B15 事实性兜底这句话本身。
       expect(text).toContain("当前没有可用的合法目标");
       expect(text).not.toContain("可用来源");
@@ -512,7 +544,7 @@ describe("MCP proxy ACL enforcement", () => {
       };
       expect(body.result?.isError).toBe(true);
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       // 有已授权连接也不拼「可用连接」／「可用来源」／连接名。
       expect(text).toContain("当前没有可用的合法目标");
       expect(text).not.toContain("可用连接");
@@ -533,7 +565,7 @@ describe("MCP proxy ACL enforcement", () => {
         };
         expect(body.result?.isError).toBe(true);
         const text = body.result?.content?.[0]?.text ?? "";
-        expect(text).toContain("Access denied: tool_forbidden");
+        expectFailureFeedback(body, "tool_forbidden");
         // REQ-0147 D4 — 未过全库清单时未授予的直调也走无来源清单正文。
         expect(text).toContain("不要调用 entity_details、sl_validate、discover_data、dictionary_search");
         expect(text).toContain("不影响已授权数据源查询");
@@ -682,7 +714,7 @@ describe("MCP proxy ACL enforcement", () => {
       };
       expect(body.result?.isError).toBe(true);
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("Access denied: unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       expect(text).not.toContain("field_exposure_unavailable");
       expect(text).toContain("不要调用 entity_details、sl_validate、discover_data、dictionary_search");
       expect(text).toContain("不影响已授权数据源查询");
@@ -720,7 +752,7 @@ describe("MCP proxy ACL enforcement", () => {
       };
       expect(body.result?.isError).toBe(true);
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("Access denied: unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       expect(text).toContain("不要调用 entity_details、sl_validate、discover_data、dictionary_search");
       expect(text).not.toContain("可用来源");
       expect(text).not.toContain("可用连接");
@@ -741,7 +773,7 @@ describe("MCP proxy ACL enforcement", () => {
       expect(res.status).toBe(200);
       const body = await res.json() as { result?: { content?: Array<{ text?: string }> } };
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("unscoped_metadata_requires_full_inventory");
+      expectFailureFeedback(body, "unscoped_metadata_requires_full_inventory");
       expect(text).not.toContain("field_exposure_unavailable");
     });
   });
@@ -771,7 +803,7 @@ describe("MCP proxy ACL enforcement", () => {
       };
       expect(deniedBody.result?.isError).toBe(true);
       const deniedText = deniedBody.result?.content?.[0]?.text ?? "";
-      expect(deniedText).toContain("Access denied: tool_forbidden");
+      expectFailureFeedback(deniedBody, "tool_forbidden");
       expect(deniedText).toContain("当前角色未开放元数据搜索工具 dictionary_search");
       expect(deniedText).toContain("请勿继续调用或重试 discover_data / dictionary_search");
       expect(deniedText.split("可用来源：").length - 1).toBe(1);
@@ -790,7 +822,15 @@ describe("MCP proxy ACL enforcement", () => {
         sourceName: "superstore_orders"
       });
       expect(res.status).toBe(401);
-      expect(await res.json()).toMatchObject({ error: { message: "Unauthorized" } });
+      const body = await res.json() as {
+        id?: unknown;
+        error?: { code?: number; message?: string; data?: { feedback?: { category?: string } } };
+      };
+      // REQ-0259：可见文本改为固定中文；数字码、id 与审计判定不变。
+      expect(body.error?.code).toBe(-32001);
+      expect(body.id).toBeNull();
+      expect(body.error?.message).toMatch(/[一-龥]/);
+      expect(body.error?.data?.feedback?.category).toBe("authentication");
       expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining({
         outcome: "denied",
         errorDetail: "token_revoked",
@@ -812,7 +852,7 @@ describe("MCP proxy ACL enforcement", () => {
       });
 
       expect(res.status).toBe(413);
-      expect(await res.json()).toMatchObject({ error: "Proxy error" });
+      expect(await res.json()).toMatchObject({ detail: "request_body_too_large", feedback: { category: "unsupported", version: 1 }, error: expect.stringMatching(/[一-龥]/) });
     });
   });
 
@@ -833,7 +873,7 @@ describe("MCP proxy ACL enforcement", () => {
           jsonrpc: "2.0",
           id: "proxy-upstream-error",
           error: {
-            message: "KTX upstream unavailable",
+            message: expect.stringMatching(/[一-龥]/),
             data: { reason: "upstream_unavailable" }
           }
         });

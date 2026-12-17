@@ -1,0 +1,92 @@
+{
+  "suite": "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS",
+  "case": "SC-09 Hive arm (joint with REQ-0278)",
+  "verdict": "PASS",
+  "mcp": "http://127.0.0.1:57897/mcp",
+  "results": [
+    {
+      "id": "SC09-HIVE-initialize",
+      "status": "PASS",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "SC09-HIVE-semantic",
+      "status": "PASS",
+      "detail": {
+        "ms": 69.91,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-physical",
+      "status": "PASS",
+      "detail": {
+        "ms": 44.74,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-conn-source",
+      "status": "PASS",
+      "detail": {
+        "ms": 28.97,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-namekind-source",
+      "status": "PASS",
+      "detail": {
+        "ms": 27.4,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-namekind-table",
+      "status": "PASS",
+      "detail": {
+        "ms": 21.8,
+        "sourceName": "lucy_hive_demo_orders_part"
+      }
+    },
+    {
+      "id": "SC09-HIVE-identical",
+      "status": "PASS",
+      "detail": {
+        "uniqueBodies": 1
+      }
+    },
+    {
+      "id": "SC09-HIVE-unknown",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found",
+        "category": "input"
+      }
+    },
+    {
+      "id": "SC09-HIVE-schema-miss",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found"
+      }
+    },
+    {
+      "id": "SC09-HIVE-bad-namekind",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments"
+      }
+    },
+    {
+      "id": "SC09-HIVE-unauthorized-tool",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found"
+      }
+    }
+  ],
+  "generatedAt": "2026-12-17T08:06:00.763Z"
+}

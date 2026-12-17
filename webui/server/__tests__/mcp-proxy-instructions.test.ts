@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
@@ -19,6 +19,7 @@ import { QUESTION_BUDGET_MAX_BUSY_MS, QUESTION_BUDGET_MAX_CALLS } from "../proxy
 const TOKEN = "proxy-instructions-token";
 /** 第二身份：容量满／跨用户不合流场景专用（同 TOKEN 会走 identity 合流）。 */
 const TOKEN_OTHER = "proxy-instructions-token-other";
+const TOKEN_INTEGRATION = "proxy-instructions-token-integration";
 const INTERNAL_TOKEN = "internal-instructions-token";
 
 // The instructions text must contain a stable phrase the tests can grep for.
@@ -59,6 +60,23 @@ const ACCESS_YAML = `users:
     tokens:
       - hash: "${tokenHash(TOKEN_OTHER)}"
         label: instructions-token-other
+        created: 2026-06-23
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - lucy_catalog
+        - lucy_read_source
+        - lucy_query
+        - kx_catalog
+        - sl_read_source
+  - id: instructions_agent_integration
+    name: Instructions Agent Integration
+    enabled: true
+    workloadClass: integration
+    tokens:
+      - hash: "${tokenHash(TOKEN_INTEGRATION)}"
+        label: instructions-token-integration
         created: 2026-06-23
     allow:
       tables:
@@ -189,6 +207,16 @@ async function closeAll(upstream: Server, server: Server): Promise<void> {
   await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
 }
 
+function instructionSelfReference(text: string): boolean {
+  const stripped = text
+    .replace(/\blucy_[a-z0-9_]+\b/gi, " ")
+    .replace(/\bLUCY_[A-Z0-9_]+\b/g, " ")
+    .replace(/_meta\.lucy\.[A-Za-z0-9_.]+/g, " ")
+    .replace(/_lucy_[a-z0-9_]+/g, " ")
+    .replace(/\blucy-mcp-proxy\b/g, " ");
+  return /\bLucy\b/.test(stripped) || /Project Lucy/i.test(stripped);
+}
+
 function initializeRequest(id: string): string {
   return JSON.stringify({
     jsonrpc: "2.0",
@@ -224,7 +252,8 @@ describe("MCP proxy initialize instructions injection", () => {
       expect(res.status).toBe(200);
       const body = await res.json() as { result: { instructions: string; serverInfo: { name: string } } };
       expect(body.result.serverInfo.name).toBe("ktx");
-      expect(body.result.instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(body.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
+      expect(instructionSelfReference(body.result.instructions)).toBe(false);
       expect(body.result.instructions).toContain("lucy_catalog");
       expect(body.result.instructions).toContain("lucy_query");
       expect(body.result.instructions).toContain("lucy_read_source");
@@ -418,7 +447,8 @@ caliber:
       });
       expect(res.status).toBe(200);
       const body = await res.json() as { result: { instructions: string } };
-      expect(body.result.instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(body.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
+      expect(instructionSelfReference(body.result.instructions)).toBe(false);
       expect(body.result.instructions).toContain("superstore_orders");
       expect(body.result.instructions).toContain("lucy_query");
       expect(body.result.instructions).not.toContain("For `sl_query`");
@@ -427,10 +457,9 @@ caliber:
     }
   });
 
-  it("falls back to pass-through (200 + original body) when upstream body is malformed JSON, NOT -32003", async () => {
-    // This is the core fail-open guarantee. tools/list returns -32003 on filter
-    // failure; initialize MUST NOT — pass the original bytes through so the
-    // client can still complete the MCP handshake.
+  it("returns a safe correlated failure for malformed initialize while preserving HTTP 200", async () => {
+    // REQ-0259: malformed diagnostic bytes cannot establish a valid handshake.
+    // Keep the status/id, explain the unknown failure safely, and allow later retry.
     const malformedBody = "this is not json {{ broken";
     const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
       await readRequestBody(req);
@@ -446,7 +475,8 @@ caliber:
       });
       expect(res.status).toBe(200);
       const text = await res.text();
-      expect(text).toBe(malformedBody);
+      expect(text).not.toContain(malformedBody);
+      expect(JSON.parse(text)).toMatchObject({ jsonrpc: "2.0", id: "init-malformed", error: { code: -32603, data: { feedback: { version: 1, category: "unknown" } } } });
       expect(text).not.toContain("tools/list filtering failed");
       expect(text).not.toContain('"code":-32003');
     } finally {
@@ -480,7 +510,8 @@ caliber:
       const payload = await res.json() as { jsonrpc: string; id: string; result: { instructions: string } };
       expect(payload.jsonrpc).toBe("2.0");
       expect(payload.id).toBe("init-sse");
-      expect(payload.result.instructions).toContain("Lucy Data QA Runtime Instructions");
+      expect(payload.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
+      expect(instructionSelfReference(payload.result.instructions)).toBe(false);
       expect(payload.result.instructions).toContain("superstore_orders");
     } finally {
       await closeAll(upstream, server);
@@ -678,6 +709,18 @@ async function instructionsOf(res: Response): Promise<string> {
   return ((await res.json()) as { result: { instructions: string } }).result.instructions;
 }
 
+async function listedToolNames(_port: number, token: string = TOKEN): Promise<Set<string>> {
+  const mcp = await import("../proxy/mcp-proxy");
+  const identity = await (await import("../proxy/identity.js")).identifyRequest(`Bearer ${token}`);
+  if (!identity) throw new Error("tools/list identity missing");
+  return mcp.sessionListedToolNames(identity);
+}
+
+async function filteredBasicInstructions(port: number, token: string = TOKEN): Promise<string> {
+  const mcp = await import("../proxy/mcp-proxy");
+  return mcp.filterInstructionToolReferences(mcp.buildBasicInstructions(), await listedToolNames(port, token));
+}
+
 const SOURCE_LINE = "mysql-aliyun.dataforai.superstore_orders";
 
 describe("P1-75 §2.2 握手指引：描述增强移出应答路径", () => {
@@ -745,6 +788,9 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
     const { upstream, server, proxyPort } = await startProxy(okUpstream("p175-deadline"));
     try {
       const mcp = await import("../proxy/mcp-proxy");
+      // Cold admission can consume the 200 ms before dynamic work even starts.
+      // Establish the normal path first, then test a blocked build with the original deadline.
+      expect(await instructionsOf(await postInitialize(proxyPort, "p175-deadline-warm"))).toContain(SOURCE_LINE);
       mcp.instructionsDecisionTestHooks.deadlineMs = 200;
       let releaseWork!: () => void;
       const workGate = new Promise<void>((resolve) => { releaseWork = resolve; });
@@ -793,6 +839,9 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
     let policyReadCalls = 0;
     let releaseReads: () => void = () => undefined;
     try {
+      // Cold admission can consume the 200 ms before dynamic work even starts.
+      // Establish the normal path first, then test a blocked build with the original deadline.
+      expect(await instructionsOf(await postInitialize(proxyPort, "p175-hang-warm"))).toContain(SOURCE_LINE);
       mcp.instructionsDecisionTestHooks.deadlineMs = 200;
       mcp.instructionsDecisionTestHooks.capacity = 1;
       // 测试期间不返回、且忽略取消：模拟 shouldHideBeginQuestion / allowedToolNames 的慢读取（结束时放行，避免泄漏许可）。
@@ -807,7 +856,7 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const deadlineBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-deadline"));
       const elapsed = Date.now() - startedAt;
       expect(elapsed).toBeLessThan(1000);
-      expect(deadlineBasic).toBe(mcp.buildBasicInstructions());
+      expect(deadlineBasic).toBe(await filteredBasicInstructions(proxyPort));
       expect((await waitForAuditRow("p175-hang-deadline")).error_detail).toBe("instructions_basic:deadline");
       const callsAfterDeadline = policyReadCalls;
       expect(callsAfterDeadline).toBeGreaterThan(0); // 完整路径确实触达了卡死的读取
@@ -817,7 +866,7 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const capStartedAt = Date.now();
       const capacityBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-cap", undefined, TOKEN_OTHER));
       expect(Date.now() - capStartedAt).toBeLessThan(800);
-      expect(capacityBasic).toBe(mcp.buildBasicInstructions());
+      expect(capacityBasic).toBe(await filteredBasicInstructions(proxyPort, TOKEN_OTHER));
       expect((await waitForAuditRow("p175-hang-cap")).error_detail).toBe("instructions_basic:capacity_full");
       expect(policyReadCalls).toBe(callsAfterDeadline);
     } finally {
@@ -998,7 +1047,7 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const text = await res.text();
       expect(res.status).toBe(403);
       expect(text).toContain("authorization_revoked");
-      expect(text).not.toContain("Lucy Data QA Runtime Instructions");
+      expect(text).not.toContain("MCP Gateway Data QA Runtime Instructions");
       expect(text).not.toContain(SOURCE_LINE);
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
 
@@ -1124,12 +1173,44 @@ roles:
     expect(basic).not.toContain("lucy_begin_question");
     expect(basic).toContain("lucy_continue_question");
     expect(basic).toContain("## Tool Discovery");
+    // REQ-0259 D3：进程内预装载的兜底指引同样含「失败反馈消费规则」。
+    expect(basic).toContain("carries `feedback`");
     const { readFile } = await import("node:fs/promises");
     const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
     expect(md).toContain("## 工具发现");
     expect(md).toContain("lucy_skill_search");
     expect(md).toContain("question_budget_exhausted");
     expect(md).toContain("tools/list");
+  });
+
+  // REQ-0259 D3／SC-09 —— 失败反馈消费规则：md 事实源与静态核心镜像写同一命题，
+  // 动态指引与基础（兜底）指引共用同一份镜像；不得引入强制工具调用。
+  it("REQ-0259 D3：md 事实源与静态核心镜像写同一命题（`feedback` 失败反馈消费规则）", async () => {
+    const mcp = await import("../proxy/mcp-proxy");
+    const core = mcp.staticCoreRuleLines({
+      catalogTool: "`lucy_catalog`",
+      questionReportingLines: [],
+      budgetExhaustedLine: ""
+    }).join("\n");
+    const basic = mcp.buildBasicInstructions();
+    const { readFile } = await import("node:fs/promises");
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+
+    // 静态核心镜像（动态指引与基础指引共用同一份）。
+    expect(core).toContain("carries `feedback`");
+    expect(core).toContain("`userMessage` / `impact` / `userAction`");
+    expect(core).toContain("never invent a failure cause");
+    expect(core).toContain("stay authoritative");
+    // 兜底（进程内预装载）路径同样下发。
+    expect(basic).toContain("carries `feedback`");
+    // md 事实源写同一命题。
+    expect(md).toContain("带 `feedback`");
+    expect(md).toContain("`userMessage`／`impact`／`userAction`");
+    expect(md).toContain("不要自行猜测失败原因");
+    expect(md).toContain("以后两者为准");
+    // 不得引入强制工具调用。
+    expect(core).not.toContain("must call `lucy_explain_query`");
+    expect(md).not.toContain("必须调用 `lucy_explain_query`");
   });
 
   it("REQ-0147 D6／SC-06：staticCoreRuleLines 与 md 事实源写同一命题，删去取数前 entity_details 例外", async () => {
@@ -1281,11 +1362,14 @@ async function startB1Proxy(): Promise<{
   return { ...started, upstreamMethods };
 }
 
-function expectContextAdoptionEn(text: string, contextRules: readonly string[]): void {
+function expectContextAdoptionEn(text: string, contextRules: readonly string[], visibleTools?: ReadonlySet<string>): void {
   for (const marker of CONTEXT_MARKERS) expect(text).toContain(marker);
   for (const phrase of CONTEXT_PHRASES_EN) expect(text).toContain(phrase);
-  // 同源：整段规则原样出现（不是各自改写）。
-  expect(text).toContain(contextRules.join("\n"));
+  // 同源：整段规则原样出现（不是各自改写）。会话可见集传入时，只改写未列出的工具名。
+  const expected = visibleTools
+    ? contextRules.map((line) => line.replace(/\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g, (name) => visibleTools.has(name) ? name : "a tool listed in tools/list")).join("\n")
+    : contextRules.join("\n");
+  expect(text).toContain(expected);
 }
 
 function expectContextAdoptionZh(text: string): void {
@@ -1340,11 +1424,14 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-full"));
       expect(text).toContain("## Visible Scope");
       expect(text).toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES);
+      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       // 保留既有：预算逃生、ASK_FIRST、可核对块。
       expect(text).toContain("question_budget_exhausted");
       expect(text).toContain("source_ambiguity_gate");
       expect(text).toContain("answer_verifiability");
+      // REQ-0259 D3：动态指引同样下发「失败反馈消费规则」（静态核心镜像）。
+      expect(text).toContain("carries `feedback`");
+      expect(text).toContain("never invent a failure cause");
       expect(skillBodyReads.listed).toBeGreaterThan(0); // 既有角色化 Skill 名单只列目录
       await expectNoHandshakeContextReads("b1-full", upstreamMethods);
       await saveB1Snapshot("full-dynamic", text);
@@ -1362,7 +1449,10 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
     const { upstream, server, proxyPort, upstreamMethods } = await startB1Proxy();
     try {
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-empty"));
-      expect(text).toContain("Lucy 数据问答基础指导");
+      expect(text).toContain("服务端数据问答基础指导");
+      expect(instructionSelfReference(text)).toBe(false);
+      // REQ-0259 D3：md 事实源回退路径同样下发「失败反馈消费规则」。
+      expect(text).toContain("带 `feedback`");
       expect(text).not.toContain("## Visible Scope");
       expect(text).not.toContain(SOURCE_LINE);
       expectContextAdoptionZh(text);
@@ -1382,11 +1472,11 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const gate = new Promise<void>((resolve) => { release = resolve; });
       mcp.instructionsDecisionTestHooks.beforeBuild = () => gate;
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-deadline"));
-      expect(text).toBe(mcp.buildBasicInstructions());
+      expect(text).toBe(await filteredBasicInstructions(proxyPort));
       expect(text).toContain("## Tool Discovery");
       expect(text).not.toContain(SOURCE_LINE);
       expect(text).not.toContain("## Governed Domain Skills");
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES);
+      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       expect((await waitForAuditRow("b1-deadline")).error_detail).toBe("instructions_basic:deadline");
       release();
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
@@ -1405,9 +1495,9 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
     try {
       mcp.instructionsDecisionTestHooks.capacity = 0;
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-cap"));
-      expect(text).toBe(mcp.buildBasicInstructions());
+      expect(text).toBe(await filteredBasicInstructions(proxyPort));
       expect(text).not.toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES);
+      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       expect((await waitForAuditRow("b1-cap")).error_detail).toBe("instructions_basic:capacity_full");
       // 访问策略未授权 wiki／Skill 工具：基础指引只讲方法，不带任何角色化名单。
       expect(text).not.toContain("Governed Domain Skills");
@@ -1438,9 +1528,9 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
     try {
       mcp.instructionsDecisionTestHooks.beforeBuild = async () => { throw new Error("b1-build-failure"); };
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-fail"));
-      expect(text).toBe(mcp.buildBasicInstructions());
+      expect(text).toBe(await filteredBasicInstructions(proxyPort));
       expect(text).not.toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES);
+      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       expect((await waitForAuditRow("b1-fail")).error_detail).toBe("instructions_basic:build_failed");
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
       await expectNoHandshakeContextReads("b1-fail", upstreamMethods);
@@ -1478,9 +1568,9 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const body = await res.json() as { result: { instructions: string; serverInfo: { version: string } } };
       expect(body.result.serverInfo.version).toBe("local-fallback");
       const text = body.result.instructions;
-      expect(text).toBe(mcp.buildBasicInstructions());
+      expect(text).toBe(await filteredBasicInstructions(port));
       expect(text).not.toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES);
+      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(port));
       expect(String((await waitForAuditRow("b1-local")).error_detail)).toContain("upstream_unavailable");
       await expectNoHandshakeContextReads("b1-local", ["initialize"]);
       await saveB1Snapshot("basic-local-protocol-fallback", text);
@@ -1500,5 +1590,27 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
     }
     // C5：不得出现把 Wiki／Skill 读取绑进握手的措辞。
     expect(code).not.toMatch(/at initialize|during initialize|during the handshake/i);
+  });
+
+  it("SC-03: basic, integration-style and role-failure fallbacks have no Lucy self-reference", async () => {
+    const { upstream, server, proxyPort } = await startProxy(okUpstream("sc03-integration"));
+    const mcp = await import("../proxy/mcp-proxy");
+    expect(instructionSelfReference(mcp.buildBasicInstructions())).toBe(false);
+    expect(mcp.buildBasicInstructions()).toContain("MCP Gateway Data QA Runtime Instructions");
+    expect(instructionSelfReference("MCP gateway is available, but role-aware instructions could not be loaded.")).toBe(false);
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+    expect(instructionSelfReference(md)).toBe(false);
+
+    try {
+      const text = await instructionsOf(await postInitialize(proxyPort, "sc03-integration", undefined, TOKEN_INTEGRATION));
+      expect(text).toBe(await filteredBasicInstructions(proxyPort, TOKEN_INTEGRATION));
+      expect(instructionSelfReference(text)).toBe(false);
+      expect((await waitForAuditRow("sc03-integration")).outcome).toBe("ok");
+      const visible = await listedToolNames(proxyPort, TOKEN_INTEGRATION);
+      const named = text.match(/\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g) ?? [];
+      expect(named.filter((name) => !visible.has(name))).toEqual([]);
+    } finally {
+      await closeAll(upstream, server);
+    }
   });
 });

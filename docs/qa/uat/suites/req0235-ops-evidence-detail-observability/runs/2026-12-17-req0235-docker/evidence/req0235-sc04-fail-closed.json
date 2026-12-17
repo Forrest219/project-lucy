@@ -1,0 +1,598 @@
+{
+  "capturedAt": "2026-12-17T04:16:04.430Z",
+  "steps": {
+    "baselineDetail": {
+      "httpStatus": 200,
+      "ms": 504.3,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_orders.order_id\",\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[{\"field\":\"superstore_orders.row_id\",\"direction\":\"asc\"}],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueReda",
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [],
+            "dimensions": [
+              "superstore_orders.order_id",
+              "superstore_orders.region"
+            ],
+            "segments": [],
+            "orderBy": [
+              {
+                "field": "superstore_orders.row_id",
+                "direction": "asc"
+              }
+            ],
+            "userFilters": [
+              {
+                "form": "structured",
+                "field": "superstore_orders.row_id",
+                "op": "lte",
+                "valueRedacted": true,
+                "valueLength": 1
+              }
+            ],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 10,
+            "effectiveLimit": 10,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 3,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "order_id",
+          "region"
+        ],
+        "rows": [
+          [
+            "D-10001",
+            "Northeast"
+          ],
+          [
+            "D-10002",
+            "Northeast"
+          ],
+          [
+            "D-10003",
+            "Southwest"
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, superstore_orders.region AS region, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.row_id <= 3 GROUP BY superstore_orders.row_id, superstore_orders.order_id, superstore_orders.region ORDER BY row_id LIMIT 10"
+      }
+    },
+    "baselineMeasures": {
+      "httpStatus": 200,
+      "ms": 374.7,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.is_deleted\",\"op\":\"eq\",\"valueRedacted\":true,\"valueLength\":1}],\"systemConstraints\":",
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "dimensions": [
+              "superstore_orders.region"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [
+              {
+                "form": "structured",
+                "field": "superstore_orders.is_deleted",
+                "op": "eq",
+                "valueRedacted": true,
+                "valueLength": 1
+              }
+            ],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 10,
+            "effectiveLimit": 10,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 4,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "region",
+          "total_sales"
+        ],
+        "rows": [
+          [
+            "Central South",
+            "363958.9831"
+          ],
+          [
+            "East",
+            "550670.8159"
+          ],
+          [
+            "Northeast",
+            "302200.0925"
+          ],
+          [
+            "Southwest",
+            "242646.2038"
+          ]
+        ],
+        "totalRows": 4,
+        "sql": "SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = 0 GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10"
+      }
+    },
+    "proofNotProvenDetail": {
+      "httpStatus": 200,
+      "ms": 28.5,
+      "isError": true,
+      "text": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.\n本次问询涉及的口径或数据目录配置需要确认。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请将追踪编号交给治理负责人，处理确认后再重新发起本次问询。（追踪编号：trace_e2817f47-2218-4632-918c-0b4efdd6dd73）",
+      "data": {
+        "detail_reason": "definition_or_generation_unavailable",
+        "next_step": {
+          "action": "diagnose_source",
+          "calls": [
+            {
+              "tool": "lucy_read_source",
+              "arguments": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders"
+              }
+            },
+            {
+              "tool": "lucy_explain_query",
+              "arguments": {
+                "connectionId": "demo-mysql",
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.order_id"
+                  },
+                  {
+                    "field": "superstore_orders.region"
+                  }
+                ],
+                "filters": [
+                  {
+                    "field": "superstore_orders.row_id",
+                    "op": "lte",
+                    "value": 3
+                  }
+                ],
+                "order_by": [
+                  {
+                    "field": "superstore_orders.row_id",
+                    "direction": "asc"
+                  }
+                ],
+                "limit": 10
+              }
+            }
+          ],
+          "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+          "retryable": true
+        },
+        "recovery": {
+          "owner": "governance",
+          "action": "handoff",
+          "phase": "planning",
+          "executionStatus": "not_executed",
+          "traceId": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73"
+        },
+        "reason": "field_exposure_unavailable",
+        "feedback": {
+          "version": 1,
+          "category": "governance",
+          "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+          "impact": "本次问询在执行前被拦截，受影响部分未产生数据结果。",
+          "userAction": "请将追踪编号交给治理负责人，处理确认后再重新发起本次问询。（追踪编号：trace_e2817f47-2218-4632-918c-0b4efdd6dd73）",
+          "traceId": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73"
+        }
+      }
+    },
+    "proofNotProvenExplain": {
+      "httpStatus": 200,
+      "ms": 27.7,
+      "isError": false,
+      "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"",
+      "data": {
+        "semantics": "permission_forced_predicate_diagnostic",
+        "upstreamForwarded": false,
+        "containsResultRows": false,
+        "finalRowsNonTrue": false,
+        "forcedPredicateAst": null,
+        "executionPath": {
+          "tool": "lucy_query",
+          "upstreamForcedPredicateProven": true,
+          "wouldDeny": false,
+          "note": "Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return."
+        },
+        "allowed": true,
+        "executionMode": "plan_only",
+        "executed": false,
+        "upstreamTool": "sl_query",
+        "requestedSources": [
+          {
+            "connectionId": "demo-mysql",
+            "sourceName": "superstore_orders",
+            "physicalTable": "dataforai.superstore_orders"
+          }
+        ],
+        "detailPlanning": {
+          "available": false,
+          "denyReason": "field_exposure_unavailable",
+          "detail_reason": "definition_or_generation_unavailable",
+          "next_step": {
+            "action": "diagnose_source",
+            "calls": [
+              {
+                "tool": "lucy_read_source",
+                "arguments": {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_orders"
+                }
+              },
+              {
+                "tool": "lucy_explain_query",
+                "arguments": {
+                  "connectionId": "demo-mysql",
+                  "dimensions": [
+                    {
+                      "field": "superstore_orders.order_id"
+                    },
+                    {
+                      "field": "superstore_orders.region"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "superstore_orders.row_id",
+                      "op": "lte",
+                      "value": 3
+                    }
+                  ],
+                  "order_by": [
+                    {
+                      "field": "superstore_orders.row_id",
+                      "direction": "asc"
+                    }
+                  ],
+                  "limit": 10
+                }
+              }
+            ],
+            "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+            "retryable": true
+          }
+        },
+        "resultRows": null,
+        "sampleRows": null,
+        "aggregateResults": null,
+        "guardrails": {
+          "rawSqlAllowed": false,
+          "writeOperationsAllowed": false,
+          "defaultLimit": 100,
+          "maxLimit": 1000,
+          "maxConcurrentQueries": 8,
+          "effectiveLimit": 10,
+          "resultTruncation": "responses are audited with row/column counts and truncation flags when upstream exposes them"
+        },
+        "policy": {
+          "roleIds": [
+            "r263_full"
+          ],
+          "connections": [
+            "demo-mysql"
+          ],
+          "sourceMapVersion": "bb0f011a48e80af5",
+          "permissionSnapshotHash": "5ab3d7f39b16e098dd6025c751ff252c23e2d992205f3094f7cdaa80c51cd622",
+          "capabilityDigest": "760e570a81f9ad5e"
+        },
+        "provenance": {
+          "decision": "allowed",
+          "explanation": "Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return."
+        }
+      }
+    },
+    "measuresDuringProofNotProven": {
+      "httpStatus": 200,
+      "ms": 391.3,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.is_deleted\",\"op\":\"eq\",\"valueRedacted\":true,\"valueLength\":1}],\"systemConstraints\":",
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "dimensions": [
+              "superstore_orders.region"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [
+              {
+                "form": "structured",
+                "field": "superstore_orders.is_deleted",
+                "op": "eq",
+                "valueRedacted": true,
+                "valueLength": 1
+              }
+            ],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 10,
+            "effectiveLimit": 10,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 4,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "region",
+          "total_sales"
+        ],
+        "rows": [
+          [
+            "Central South",
+            "363958.9831"
+          ],
+          [
+            "East",
+            "550670.8159"
+          ],
+          [
+            "Northeast",
+            "302200.0925"
+          ],
+          [
+            "Southwest",
+            "242646.2038"
+          ]
+        ],
+        "totalRows": 4,
+        "sql": "SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.is_deleted = 0 GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10"
+      }
+    },
+    "recoveryDetail": {
+      "httpStatus": 200,
+      "ms": 449.8,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_orders.order_id\",\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[{\"field\":\"superstore_orders.row_id\",\"direction\":\"asc\"}],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.row_id\",\"op\":\"lte\",\"valueReda",
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [],
+            "dimensions": [
+              "superstore_orders.order_id",
+              "superstore_orders.region"
+            ],
+            "segments": [],
+            "orderBy": [
+              {
+                "field": "superstore_orders.row_id",
+                "direction": "asc"
+              }
+            ],
+            "userFilters": [
+              {
+                "form": "structured",
+                "field": "superstore_orders.row_id",
+                "op": "lte",
+                "valueRedacted": true,
+                "valueLength": 1
+              }
+            ],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 10,
+            "effectiveLimit": 10,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 3,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "order_id",
+          "region"
+        ],
+        "rows": [
+          [
+            "D-10001",
+            "Northeast"
+          ],
+          [
+            "D-10002",
+            "Northeast"
+          ],
+          [
+            "D-10003",
+            "Southwest"
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, superstore_orders.region AS region, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.row_id <= 3 GROUP BY superstore_orders.row_id, superstore_orders.order_id, superstore_orders.region ORDER BY row_id LIMIT 10"
+      }
+    }
+  },
+  "baselineRestored": true,
+  "summary": {
+    "baselineDetailRows": 3,
+    "baselineMeasuresOk": true,
+    "failClosed": {
+      "isError": true,
+      "reason": "field_exposure_unavailable",
+      "detail_reason": "definition_or_generation_unavailable",
+      "retryable": true
+    },
+    "explainFailClosed": {
+      "available": false,
+      "denyReason": "field_exposure_unavailable",
+      "detail_reason": "definition_or_generation_unavailable",
+      "next_step": {
+        "action": "diagnose_source",
+        "calls": [
+          {
+            "tool": "lucy_read_source",
+            "arguments": {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_orders"
+            }
+          },
+          {
+            "tool": "lucy_explain_query",
+            "arguments": {
+              "connectionId": "demo-mysql",
+              "dimensions": [
+                {
+                  "field": "superstore_orders.order_id"
+                },
+                {
+                  "field": "superstore_orders.region"
+                }
+              ],
+              "filters": [
+                {
+                  "field": "superstore_orders.row_id",
+                  "op": "lte",
+                  "value": 3
+                }
+              ],
+              "order_by": [
+                {
+                  "field": "superstore_orders.row_id",
+                  "direction": "asc"
+                }
+              ],
+              "limit": 10
+            }
+          }
+        ],
+        "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+        "retryable": true
+      }
+    },
+    "measuresDuringFailClosedOk": true,
+    "measuresRows": [
+      [
+        "Central South",
+        "363958.9831"
+      ],
+      [
+        "East",
+        "550670.8159"
+      ],
+      [
+        "Northeast",
+        "302200.0925"
+      ],
+      [
+        "Southwest",
+        "242646.2038"
+      ]
+    ],
+    "recoveryRows": 3
+  }
+}

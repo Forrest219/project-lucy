@@ -5,11 +5,11 @@
 | 文档类型 | 常青需求池单条需求正文；规范以配对Spec为准 |
 | 稳定 ID | REQ-0257 |
 | 类型 / 优先级 | 需求 / P1（0.43同列车非核心：数据基础） |
-| 阶段 | S1（Spec/Plan草案；本期范围已明确，增量终审待完成；未获运行开发授权） |
+| 阶段 | S5（终稿确权且开发授权已获得；采集底座已实现，QCF-v043 14/14 PASS） |
 | 目标版本 | v0.43.0 |
-| 文档修订 | 2026-12-12，v0.2-draft设计：为未来企业内部Agent数据消费报告准备元数据，仍只采集/埋点/轻加工 |
+| 文档修订 | 2026-12-16，S5 验收收口；规范合同仍为 v1.0，QCF-v043 独立 Docker lean 验收 14/14 PASS |
 | 来源 | 委托人先提出时间/token成本，明确本期不做看板；随后提供OpenRouter State of AI 2026参考，要求Lucy 0.43具备未来企业内部Agent数据消费报告的数据基础，形成持续优化循环 |
-| 授权边界 | 本轮依既有Spec套件文档授权与本期范围指示完善设计/测试合同/登记；没有运行代码、镜像、Docker、UAT或UI实施，不借原Trace历史S5扩张新出口 |
+| 授权边界 | 2026-12-16 获运行开发与 S5 推进授权，已完成采集底座实现与独立隔离 Docker lean QCF-v043 验收（14/14 PASS）；不改原Trace历史S5合同或扩张新出口 |
 
 ## 本期范围
 
@@ -29,7 +29,7 @@
 
 ## 验收与交接
 
-- 原SC-01–10保留，新增SC-11–13；精确QCF-R0/01–13和[QCF-v043测试槽](../../qa/uat/suites/question-cost-capture-foundation/suite.md)，当前NOT RUN；数据金样不能冒充生产模型适配或报告已产出。
+- 原SC-01–10保留，新增SC-11–13；精确QCF-R0/01–13和[QCF-v043测试槽](../../qa/uat/suites/question-cost-capture-foundation/suite.md)已在独立隔离 Docker lean 栈完成全量验收并归档 [PASS 报告](../../qa/uat/suites/question-cost-capture-foundation/runs/2026-12-16-qcf-v043-s5.md)（14/14 PASS，exit 0）；数据金样不能冒充生产模型适配或报告已产出。
 - [0.43范围](../../releases/v0.43.0-scope.md)与[统筹Plan v1.1](../../plans/lucy-20261212-trace-development-handoff-plan.md)登记新增独立Spec及后端owner；六条Spec容量6/5仅软提醒，不将新出口塞进原SC。
 - 原REQ-0218/0219/0220、REQ-0133和P1-36的阶段/SC/历史证据不变。0257的设计与测试合同独立复核，原五条终审不自动覆盖本条。
 - 原43文件交接与早期0257 v0.1二十文件草案包均保持冻结；本次[企业消费增量包](../../reviews/evidence/2026-12-12-trace-agent-consumption-handoff/)在最初43文件包上完整提供0257最新版，替代而不叠加v0.1草案包。[本轮复核](../../reviews/2026-12-12-enterprise-agent-consumption-foundation-review.md)不代替CLI确权、实现或UAT。

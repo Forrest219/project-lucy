@@ -304,10 +304,26 @@ describe("BY-01 mock-KTX row ⊆ forced domain", () => {
         })
       });
       const rpc = await res.json() as {
-        result?: { isError?: boolean; content?: Array<{ text?: string }> };
+        result?: {
+          isError?: boolean;
+          content?: Array<{ text?: string }>;
+          data?: { reason?: string; feedback?: { version?: number; category?: string; userMessage?: string; userAction?: string } };
+        };
       };
       expect(rpc.result?.isError).toBe(true);
-      expect(rpc.result?.content?.[0]?.text).toMatch(/filters_string_forbidden_on_scoped/);
+      expect(rpc.result?.data?.reason).toBe("invalid_arguments");
+      // REQ-0278 §4.3 — filters string on scoped source is classified as `input`
+      // with dedicated guidance (no longer misclassified as `authorization`);
+      // the detailed code stays in the audit `decision_reason` only.
+      expect(rpc.result?.data?.feedback).toMatchObject({
+        version: 1,
+        category: "input",
+        userMessage: "当前数据源受行权限保护，查询不允许使用字符串形态的 filters 条件。",
+        userAction: expect.stringContaining("结构化")
+      });
+      const visibleText = rpc.result?.content?.[0]?.text ?? "";
+      expect(visibleText).toMatch(/[一-龥]/);
+      expect(visibleText).toContain("下一步");
       expect(upstreamSeen).toHaveLength(0);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));

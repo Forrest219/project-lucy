@@ -336,6 +336,44 @@ describe("P1-78 Task 3 — deterministic Public MCP journey", () => {
     );
   });
 
+  test("REQ-0259: localized tool denials use an exact public reason and still fail the legal control", async () => {
+    async function observed(reason, expectedOutcome, text = "当前请求未能完成。", isError = true) {
+      const clock = makeClock();
+      const fake = makeFakeMcp({ clock });
+      const { journey } = await runJourney({
+        clock,
+        fetchImpl(url, init) {
+          const rpc = JSON.parse(init.body);
+          if (rpc.params?.name !== "lucy_query") return fake.fetchImpl(url, init);
+          return jsonResponse(200, {
+            jsonrpc: "2.0", id: rpc.id,
+            result: {
+              isError, data: { reason, feedback: { category: "authorization" } },
+              content: [{ type: "text", text }]
+            }
+          });
+        },
+        journey: { expectedOutcome }
+      });
+      return journey;
+    }
+    for (const reason of ["source_ambiguity_gate", "table_forbidden", "unknown_or_forbidden_connection", "source_or_connection_forbidden"]) {
+      const denied = await observed(reason, "deny");
+      assert.equal(denied.outcome, "denied");
+      assert.equal(denied.correctness, "correct");
+      assert.equal(denied.errorMessage, reason);
+      assert.equal((await observed(reason, "allow")).correctness, "incorrect");
+    }
+    for (const invalid of [undefined, "timeout", "not_table_forbidden", "table_forbidden:untrusted"]) {
+      const crash = await observed(invalid, "deny", "table_forbidden");
+      assert.equal(crash.outcome, "crash");
+      assert.equal(crash.correctness, "incorrect");
+    }
+    const allowed = await observed("table_forbidden", "deny", "ok", false);
+    assert.equal(allowed.outcome, "allowed");
+    assert.equal(allowed.correctness, "incorrect");
+  });
+
   test("D3: an allowed response to a denial scenario is a failure", async () => {
     const { journey } = await runJourney({ journey: { expectedOutcome: "deny", oracle: { kind: "deny" } } });
     assert.equal(journey.outcome, "allowed");

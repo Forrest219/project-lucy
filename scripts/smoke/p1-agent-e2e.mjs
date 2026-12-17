@@ -787,8 +787,8 @@ function renderPrompt(profile, testCase) {
       ]
     : [];
   return [
-    "你正在执行 Project Lucy P1 agent E2E 验证。",
-    "必须通过可见的 Lucy MCP 工具检索数据库数据后再回答；如果 wiki/context 工具可见，也要先检索相关上下文。不要凭记忆、不要编造。",
+    "你正在执行 P1 agent E2E 验证。",
+    "必须通过可见的 MCP 网关工具检索数据库数据后再回答；如果 wiki/context 工具可见，也要先检索相关上下文。不要凭记忆、不要编造。",
     "最终答案请包含：结论、关键数值、使用的数据源或 source、关键过滤条件。",
     `当前 profile: ${profile.id}; expected role: ${profile.expectedRole}。`,
     `Case id: ${testCase.id}`,

@@ -45,6 +45,7 @@ import {
   compileScopedRowGrant,
   formatRowPolicyAttribution,
   mergeRowGrants,
+  rowGrantArmsDigest,
   rowGrantDigest,
   rowGrantSourceScopeKey,
   validateProtectedLucyQueryArgs,
@@ -138,6 +139,12 @@ export interface AclDecision {
   denialStage?: "tool_grant";
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
   forcedFilters?: ForcedFiltersPayload;
+  /**
+   * REQ-0278 §4.1 — set when lucy_read_source is allowed against a protected (scoped)
+   * source (`FinalRows ≠ TRUE`), signaling the Proxy downlink & Hive diversion exits
+   * to apply recursive typed-whitelist metadata projection (`projectScopedReadSourcePayload`).
+   */
+  rowPolicyScopedReadSource?: boolean;
 }
 
 /** AC-P0 Spec 98 §4.3 — bumps with classification table changes; feeds policyVersion (WP-I5). */
@@ -529,7 +536,83 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
         reverse.set(reverseSourceKey(connectionId, physicalTable), entry);
       }
     } catch {
-      // skip unreadable files
+      // The shared TTL SourceMap keeps its historical tolerance (a broken file
+      // never blocks `lucy_catalog`); the REQ-0282 coherent bundle builds from
+      // its own strict read (`buildSourceMapFromParsed`) and fails closed.
+    }
+  }
+
+  await sourceMapBuildTestHooks.beforeDigest?.();
+  const version = await sourceMapDigestSliced(forward);
+
+  return {
+    forward,
+    reverse,
+    version,
+    loadedAt: now,
+    compileError
+  };
+}
+
+export type ParsedSourceMapEntry = { relative: string; parsed: unknown };
+
+/**
+ * REQ-0282 §3.2.3 — build the canonical SourceMap from a batch of already
+ * read/parsed manifest documents. The coherent read-source bundle derives the
+ * SourceMap from exactly these in-memory bytes, so the catalog index, the
+ * permission snapshot and the downlink projection can prove they share one
+ * generation.
+ *
+ * Any unreadable or structurally invalid manifest sets `compileError`; no
+ * per-file error is swallowed.
+ */
+export async function buildSourceMapFromParsed(
+  entries: readonly ParsedSourceMapEntry[],
+  now: number
+): Promise<SourceMapState> {
+  const forward = new Map<string, SourceMapEntry>();
+  const reverse = new Map<string, SourceMapEntry>();
+  let compileError: string | undefined;
+  let sliceStarted = performance.now();
+
+  const ordered = [...entries].sort((left, right) => left.relative.localeCompare(right.relative));
+  for (const { relative, parsed } of ordered) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      compileError ??= `catalog_partial_load_error:${relative}`;
+      continue;
+    }
+    const yaml = parsed as SchemaYaml;
+    if (!yaml.tables || typeof yaml.tables !== "object" || Array.isArray(yaml.tables)) continue;
+    const parts = relative.split("/");
+    const connectionId = normalizeRef(parts[0] ?? "");
+    const schemaFileName = path.basename(relative, ".yaml");
+    const schema = normalizeRef(schemaFileName);
+    for (const [sourceName, tableDef] of Object.entries(yaml.tables)) {
+      if (coldStartSliceSpent(sliceStarted)) {
+        await yieldToEventLoop();
+        sliceStarted = performance.now();
+      }
+      if (!tableDef?.table) continue;
+      const normalizedSource = normalizeRef(sourceName);
+      const physicalTable = normalizeRef(tableDef.table);
+      const entry: SourceMapEntry = {
+        physicalTable,
+        connectionId,
+        schema,
+        schemaDisplay: schemaFileName,
+        sourceName: normalizedSource
+      };
+      if (Object.hasOwn(tableDef, "partition_keys")) {
+        const profile = buildHivePartitionProfile(tableDef.partition_keys);
+        entry.hivePartition = profile.ok ? profile.profile : unknownPartitionProfile();
+      }
+      const fKey = forwardSourceKey(connectionId, normalizedSource);
+      if (forward.has(fKey)) {
+        compileError = `duplicate_source_name:${connectionId}:${normalizedSource}`;
+        continue;
+      }
+      forward.set(fKey, entry);
+      reverse.set(reverseSourceKey(connectionId, physicalTable), entry);
     }
   }
 
@@ -1384,21 +1467,25 @@ function mergeCapabilitySourceRefs(roles: CapabilityProjectionRole[]): Capabilit
       a.tool.localeCompare(b.tool) ||
       canonicalSourceKeyDisplay(a).localeCompare(canonicalSourceKeyDisplay(b))
   );
-  const out: CapabilitySourceRef[] = [];
-  const seenSource = new Set<string>();
+  // SC-14: one source keeps the union of every tool/role grant. Taking the
+  // first tool after sort would drop a later tool that only one role holds.
+  const bySource = new Map<string, CapabilitySourceRef>();
   for (const item of sorted) {
     const sourceKey = constraintsSourceKey(item.connectionId, item.sourceName);
-    if (seenSource.has(sourceKey)) continue;
-    seenSource.add(sourceKey);
-    out.push({
-      connectionId: item.connectionId,
-      sourceName: item.sourceName,
-      schema: item.schema,
-      physicalTable: item.physicalTable,
-      rowGrant: item.rowGrant
-    });
+    const existing = bySource.get(sourceKey);
+    if (!existing) {
+      bySource.set(sourceKey, {
+        connectionId: item.connectionId,
+        sourceName: item.sourceName,
+        schema: item.schema,
+        physicalTable: item.physicalTable,
+        rowGrant: item.rowGrant
+      });
+      continue;
+    }
+    existing.rowGrant = mergeRowGrants(existing.rowGrant, item.rowGrant);
   }
-  return out;
+  return [...bySource.values()];
 }
 
 /** RoleCapabilities(r) = (r.allow.tools ∩ DataPlane) \ AbsoluteDeny × SourcesGrantedBy(r). */
@@ -1449,21 +1536,23 @@ function classicMergedCapabilitySourceRefs(roles: CapabilityProjectionRole[]): C
   const capabilities = dedupeCapabilities(
     roles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
   );
-  const out: CapabilitySourceRef[] = [];
-  const seenSource = new Set<string>();
+  const bySource = new Map<string, CapabilitySourceRef>();
   for (const capability of capabilities) {
     const sourceKey = constraintsSourceKey(capability.connectionId, capability.sourceName);
-    if (seenSource.has(sourceKey)) continue;
-    seenSource.add(sourceKey);
-    out.push({
-      connectionId: capability.connectionId,
-      sourceName: capability.sourceName,
-      schema: capability.schema,
-      physicalTable: capability.physicalTable,
-      rowGrant: capability.rowGrant
-    });
+    const existing = bySource.get(sourceKey);
+    if (!existing) {
+      bySource.set(sourceKey, {
+        connectionId: capability.connectionId,
+        sourceName: capability.sourceName,
+        schema: capability.schema,
+        physicalTable: capability.physicalTable,
+        rowGrant: capability.rowGrant
+      });
+      continue;
+    }
+    existing.rowGrant = mergeRowGrants(existing.rowGrant, capability.rowGrant);
   }
-  return out;
+  return [...bySource.values()];
 }
 
 export function capabilitySourceRefsFromRoleForTests(role: CapabilityProjectionRole): CapabilitySourceRef[] {
@@ -1615,6 +1704,26 @@ export function scopedGrantForSource(
   multiSourceGrant: Extract<RowGrant, { kind: "scoped" }>,
   source: { connectionId: string; schema: string; sourceName: string }
 ): RowGrant {
+  const bySourceArms = multiSourceGrant.bySourceArms;
+  if (bySourceArms) {
+    const arms = bySourceArms.get(rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName));
+    if (arms && arms.length > 0) {
+      const flat = arms.flat();
+      return {
+        kind: "scoped",
+        version: multiSourceGrant.version,
+        digest: rowGrantArmsDigest(arms),
+        predicates: flat,
+        orArms: arms
+      };
+    }
+    return {
+      kind: "scoped",
+      digest: rowGrantDigest([]),
+      predicates: [],
+      orArms: []
+    };
+  }
   const bySource = multiSourceGrant.bySource;
   if (bySource) {
     const arm = bySource.get(rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName));
@@ -5624,9 +5733,10 @@ function capabilityDenyReason(
   return `capability_forbidden:${toolName}:${display}`;
 }
 
+// REQ-0278 §4.1 — Defense-in-depth deny list for unwrapped upstream metadata tools on scoped sources.
+// `lucy_read_source` (projected via §4.2) and `lucy_freshness` (local metadata_only, zero DB calls)
+// are allowed on scoped sources so legitimate row-scoped users can complete discovery.
 const ROW_POLICY_UNWRAPPED_TOOLS = new Set([
-  "lucy_freshness",
-  "lucy_read_source",
   "entity_details",
   "sl_validate"
 ]);
@@ -5731,18 +5841,38 @@ function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
  * Spec 98 §4.6 / Spec 99 §5 — the single data gate. Every upstream data call must pass through here.
  * Hot path prefers the committed EffectivePolicy snapshot (Spec 98 §8).
  */
+/**
+ * REQ-0282 §3.3.3 — pinned same-generation inputs for candidate-level target
+ * authorization. Every candidate is checked against the SAME permissions
+ * snapshot, SourceMap and field-exposure snapshot the request already bound,
+ * so a concurrent publish can never mix two generations inside one decision.
+ */
+export type AuthorizeSnapshotOptions = {
+  readonly sourceMap?: SourceMapState;
+  readonly resolution?: Extract<RoleResolutionResult, { ok: true }>;
+  readonly exposureSnapshot?: ActivatedSnapshot;
+};
+
 export async function authorizeAndRewrite(
   identity: Identity,
   toolName: string,
   args: unknown,
-  recordAuthorization?: (refs: AuthorizationRef[]) => void
+  recordAuthorization?: (refs: AuthorizationRef[]) => void,
+  options?: AuthorizeSnapshotOptions
 ): Promise<AclDecision> {
   const refs: AuthorizationRef[] = [];
-  const allow = (forcedFilters?: ForcedFiltersPayload): AclDecision => {
+  const allow = (
+    forcedFilters?: ForcedFiltersPayload,
+    extra?: { rowPolicyScopedReadSource?: boolean }
+  ): AclDecision => {
     recordAuthorization?.(refs.length ? refs : [{
       subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
     }]);
-    return forcedFilters ? { allowed: true, forcedFilters } : { allowed: true };
+    return {
+      allowed: true,
+      ...(forcedFilters ? { forcedFilters } : {}),
+      ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {})
+    };
   };
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
@@ -5754,7 +5884,7 @@ export async function authorizeAndRewrite(
   // REQ-0142 — 全域元数据工具不走这条通用停用拒绝，改由下方全覆盖谓词给出同一拒绝码，
   // 避免 tools/list 已隐藏而 tools/call 返回 field_exposure_unavailable。
   // REQ-0147 — entity_details／sl_validate 同理：入场检查推迟到全库清单判定之后。
-  const exposureSnapshot = await loadServingGeneration();
+  const exposureSnapshot = options?.exposureSnapshot ?? await loadServingGeneration();
   const runtimeOrPreparing = await acquirePolicyRuntimeForQuery();
   if (runtimeOrPreparing === "policy_runtime_preparing") {
     return { allowed: false, reason: "policy_runtime_preparing" };
@@ -5791,7 +5921,7 @@ export async function authorizeAndRewrite(
     return { allowed: false, reason: "tool_forbidden_global" };
   }
 
-  let resolved = runtime.byUserId.get(identity.userId);
+  let resolved = options?.resolution ?? runtime.byUserId.get(identity.userId);
   // REQ-0171 T02（N-01）— 降级代次不走懒编译单飞（compileAgentForLazyWarmup 在
   // 降级下拒绝编译），直接按钉住的上一代输入组合 LKG；DataPlane 已在上方拦截。
   if (!resolved && isAgentLazyPending(identity.userId) && !runtime.degradedGlobal) {
@@ -5863,9 +5993,11 @@ export async function authorizeAndRewrite(
     return { allowed: false, reason: "tool_forbidden" };
   }
 
-  const sourceMap = policy.tableTouchingTools.has(toolName) || policy.sensitiveMetadataTools.has(toolName)
-    ? runtime.sourceMap
-    : undefined;
+  const sourceMap = options?.sourceMap ?? (
+    policy.tableTouchingTools.has(toolName) || policy.sensitiveMetadataTools.has(toolName)
+      ? runtime.sourceMap
+      : undefined
+  );
 
   if (sourceMap?.compileError && policy.tableTouchingTools.has(toolName)) {
     return { allowed: false, reason: `source_map_compile_failed:${sourceMap.compileError}` };
@@ -5950,7 +6082,7 @@ export async function authorizeAndRewrite(
         }
       }
     }
-    const requested = await extractTables(toolName, args, { sourceMap: runtime.sourceMap });
+    const requested = await extractTables(toolName, args, { sourceMap });
     // DataPlane / table-touching tools must resolve at least one source unless legacy tables:* .
     // Covers lucy_read_source alias misses that would otherwise zero-iterate the capability loop.
     if (
@@ -5977,7 +6109,7 @@ export async function authorizeAndRewrite(
     // 通配表权限仍须做暴露检查；越权路径已在上方 return 原 ACL 码。
     // 插入点：行策略 protectedSources 提前 return 之前；禁止全局化 validateProtectedLucyQueryArgs。
     if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
-      const lookup = sourceMapLookup(runtime.sourceMap);
+      const lookup = sourceMapLookup(sourceMap);
       const exposureVerdict = validateQueryFieldsAgainstExposure(args, lookup, exposureSnapshot);
       if (exposureVerdict.denyReason != null) {
         return { allowed: false, reason: exposureVerdict.denyReason };
@@ -5987,7 +6119,7 @@ export async function authorizeAndRewrite(
     // REQ-030-012 / §3.2 — lucy_read_source 上行前台账可用性（零上游可断言）。
     if (toolName === "lucy_read_source") {
       const { admitSourceForDiscovery, snapshotHasAnyTrimmed } = await import("./field-exposure.js");
-      const lookup = sourceMapLookup(runtime.sourceMap);
+      const lookup = sourceMapLookup(sourceMap);
       const argsRecord = args && typeof args === "object" && !Array.isArray(args)
         ? (args as Record<string, unknown>)
         : {};
@@ -6013,7 +6145,7 @@ export async function authorizeAndRewrite(
     // 有变的源不返回旧编译。只拦 lucy_query 与 lucy_read_source；未改源仍
     // 返回事实行；未授权身份仍被上方既有 ACL 拒绝。
     if (toolName === "lucy_query" || toolName === "lucy_read_source") {
-      const lookup = sourceMapLookup(runtime.sourceMap);
+      const lookup = sourceMapLookup(sourceMap);
       const argsRecord = args && typeof args === "object" && !Array.isArray(args)
         ? (args as Record<string, unknown>)
         : {};
@@ -6047,7 +6179,7 @@ export async function authorizeAndRewrite(
         toolName,
         args,
         exposureSnapshot,
-        sourceMapLookup(runtime.sourceMap)
+        sourceMapLookup(sourceMap)
       );
       if (!pt.allow) {
         return { allowed: false, reason: pt.reason };
@@ -6094,6 +6226,11 @@ export async function authorizeAndRewrite(
         if (ROW_POLICY_UNWRAPPED_TOOLS.has(toolName)) {
           return { allowed: false, reason: "row_policy_requires_wrapped_tool" };
         }
+        if (toolName === "lucy_read_source") {
+          // REQ-0278 §4.1 / §4.2 — allow read-only metadata discovery on scoped sources
+          // with mandatory downstream recursive typed-whitelist projection.
+          return allow(undefined, { rowPolicyScopedReadSource: true });
+        }
         if (toolName === "lucy_query") {
           // BY-02…05 / BY-12…16 — shape fail-closed before mandatory predicate injection.
           const shapeDeny = validateProtectedLucyQueryArgs(args);
@@ -6109,7 +6246,7 @@ export async function authorizeAndRewrite(
           }
           return allow(forcedFilters);
         }
-        // lucy_explain_query: allow locally without forcedFilters injection.
+        // lucy_explain_query / lucy_freshness: allow locally without forcedFilters injection.
       }
     }
   }

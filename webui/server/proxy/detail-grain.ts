@@ -333,85 +333,236 @@ function plainDetailType(raw: string): "string" | "number" | "time" | "boolean" 
     : /^(string|varchar|char|text)$/.test(type) ? "string" : null;
 }
 
-export async function publishedPlainDetailCompileSource(view: DetailGrainView, upstreamPlan?: string): Promise<{
+type PlainDetailScalarType = "string" | "number" | "time" | "boolean";
+
+/** MySQL-only scalar-safe type map: excludes BINARY/BLOB/BIT values that
+ * mysql2 returns as Buffer (not JSON-scalar) and keeps JSON as text strings. */
+function plainMysqlDetailType(raw: string): "string" | "number" | "time" | "boolean" | null {
+  const base = raw.toLowerCase().trim().split("(")[0]!.trim().split(/\s+/)[0]!;
+  return /^(number|int|integer|bigint|smallint|tinyint|mediumint|float|double|real|decimal|numeric|dec|fixed|year)$/.test(base) ? "number"
+    : /^(date|datetime|timestamp|time)$/.test(base) ? "time"
+    : /^(boolean|bool)$/.test(base) ? "boolean"
+    : /^(string|varchar|char|text|tinytext|mediumtext|longtext|enum|set|json)$/.test(base) ? "string" : null;
+}
+
+const MYSQL_DETAIL_NON_SCALAR_TYPES = new Set([
+  "binary", "varbinary",
+  "tinyblob", "blob", "mediumblob", "longblob",
+  "bit",
+  "geometry", "point", "linestring", "polygon",
+  "multipoint", "multilinestring", "multipolygon",
+  "geomcollection", "geometrycollection"
+]);
+
+export type PublishedPlainDetailSource = {
   requiredPlan?: string;
   name: string; table: string; grain: string[];
-  columns: Array<{ name: string; type: "string" | "number" | "time" | "boolean" }>;
+  columns: Array<{ name: string; type: PlainDetailScalarType }>;
+  physicalColumns?: Array<{
+    name: string;
+    type: PlainDetailScalarType;
+    rawType?: string;
+    nullable?: boolean;
+  }>;
   joins: []; measures: [];
-} | null> {
+};
+
+export type PublishedPlainDetailCompileUnavailableReason =
+  | "source_unresolved"
+  | "publication_unavailable"
+  | "definition_invalid"
+  | "grain_unavailable"
+  | "view_stale"
+  | "internal_error";
+
+export type PublishedPlainDetailCompileResult =
+  | { status: "ok"; source: PublishedPlainDetailSource }
+  | { status: "complex" }
+  | { status: "unavailable"; reason: PublishedPlainDetailCompileUnavailableReason };
+
+/**
+ * Compile a single plain source from the verified publication.
+ * Returns a discriminated result so callers can distinguish sources that
+ * genuinely need the complete semantic planner (`complex`) from compile or
+ * configuration anomalies (`unavailable`) that must not silently fall back.
+ */
+export async function publishedPlainDetailCompileSourceDetailed(
+  view: DetailGrainView,
+  upstreamPlan?: string,
+  options?: { allowUnusedRelationships?: boolean; withMetadata?: boolean; mysqlTypes?: boolean }
+): Promise<PublishedPlainDetailCompileResult> {
   try {
     const { connectionId, sourceName } = view.executionSource;
     const source = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap: view.sourceMap });
-    if (!source) return null;
+    if (!source) return { status: "unavailable", reason: "source_unresolved" };
     const base = `semantic-layer/${source.connectionId}`;
-    const manifest = await publishedYaml(view, `${base}/_schema/${source.schema}.yaml`);
-    const overlay = await publishedYaml(view, `${base}/${source.sourceName}.yaml`);
-    if (!record(manifest) || !record(manifest.tables) || (overlay !== undefined && !record(overlay))) return null;
+    let manifest: unknown;
+    let overlay: unknown;
+    try {
+      manifest = await publishedYaml(view, `${base}/_schema/${source.schema}.yaml`);
+      overlay = await publishedYaml(view, `${base}/${source.sourceName}.yaml`);
+    } catch {
+      return { status: "unavailable", reason: "publication_unavailable" };
+    }
+    if (manifest == null || overlay === null) {
+      return { status: "unavailable", reason: "publication_unavailable" };
+    }
+    if (!record(manifest) || !record(manifest.tables) || (overlay !== undefined && !record(overlay))) {
+      return { status: "unavailable", reason: "definition_invalid" };
+    }
     const definition = manifest.tables[source.sourceName];
     if (!record(definition) || !Array.isArray(definition.columns)
-      || typeof definition.table !== "string" || definition.table.toLowerCase() !== source.physicalTable.toLowerCase()) return null;
+      || typeof definition.table !== "string"
+      || definition.table.toLowerCase() !== source.physicalTable.toLowerCase()) {
+      return { status: "unavailable", reason: "definition_invalid" };
+    }
     let requiredPlan: string | undefined;
     for (const config of [definition, overlay]) {
       if (!record(config)) continue;
-      if (["sql", "filter", "filters", "where"].some((key) => config[key] != null)) return null;
-      if (config.table != null && config.table !== definition.table) return null;
+      if (["sql", "filter", "filters", "where"].some((key) => config[key] != null)) {
+        return { status: "complex" };
+      }
+      if (config.table != null && config.table !== definition.table) return { status: "complex" };
       // Unrequested business measures and identity-only column annotations do
       // not change source membership. They must not force raw rows back into
       // the upstream GROUP BY adaptation.
-      if (config.measures != null && !Array.isArray(config.measures)) return null;
+      if (config.measures != null && !Array.isArray(config.measures)) {
+        return { status: "unavailable", reason: "definition_invalid" };
+      }
       // Named relationships and segments may be unused. Only the same
       // single-table plan, independently compiled below, can prove that.
       for (const value of [config.joins, config.segments]) {
         if (value == null) continue;
-        if (!Array.isArray(value)) return null;
+        if (!Array.isArray(value)) return { status: "unavailable", reason: "definition_invalid" };
         if (value.length) {
-          if (!upstreamPlan) return null;
-          requiredPlan = upstreamPlan;
+          if (!upstreamPlan && !options?.allowUnusedRelationships) return { status: "complex" };
+          if (upstreamPlan) requiredPlan = upstreamPlan;
         }
       }
-      if (["exclude_columns", "excluded_columns", "disable_joins"]
-        .some((key) => {
-          const value = config[key];
-          return value != null && (!Array.isArray(value) || value.length > 0);
-        })) return null;
+      for (const key of ["exclude_columns", "excluded_columns", "disable_joins"]) {
+        const value = config[key];
+        if (value == null) continue;
+        if (!Array.isArray(value)) return { status: "unavailable", reason: "definition_invalid" };
+        if (value.length > 0) return { status: "complex" };
+      }
     }
-    const columns: Array<{ name: string; type: "string" | "number" | "time" | "boolean" }> = [];
+    const mysqlTypes = Boolean(options?.mysqlTypes);
+    const columns: PublishedPlainDetailSource["columns"] = [];
+    const physicalColumns: NonNullable<PublishedPlainDetailSource["physicalColumns"]> = [];
+    const declaredTypes = new Map<string, string>();
+    const typeMapper = mysqlTypes ? plainMysqlDetailType : plainDetailType;
+    const seenColumnNames = new Set<string>();
     for (const raw of definition.columns) {
       if (!record(raw) || typeof raw.name !== "string" || !/^[A-Za-z_$][A-Za-z0-9_$]*$/u.test(raw.name)
-        || typeof raw.type !== "string" || raw.expr != null) return null;
-      const name = raw.name;
-      const group = plainDetailType(raw.type);
-      if (!group || columns.some((column) => column.name.toLowerCase() === name.toLowerCase())) return null;
-      columns.push({ name, type: group });
+        || typeof raw.type !== "string") {
+        return { status: "unavailable", reason: "definition_invalid" };
+      }
+      if (raw.expr != null) return { status: "complex" };
+      const lowerName = raw.name.toLowerCase();
+      if (seenColumnNames.has(lowerName)) {
+        return { status: "unavailable", reason: "definition_invalid" };
+      }
+      seenColumnNames.add(lowerName);
+      declaredTypes.set(raw.name, raw.type);
+      const group = typeMapper(raw.type);
+      if (!group) {
+        // Omitting known non-scalars from the entire binding map prevents
+        // their use in projections, filters, ordering and row policies.
+        const baseType = raw.type.trim().toLowerCase().split(/[\s(]/, 1)[0]!;
+        if (mysqlTypes && MYSQL_DETAIL_NON_SCALAR_TYPES.has(baseType)) continue;
+        return { status: "unavailable", reason: "definition_invalid" };
+      }
+      columns.push({ name: raw.name, type: group });
+      physicalColumns.push({
+        name: raw.name,
+        type: group,
+        rawType: raw.type,
+        ...(typeof raw.nullable === "boolean" ? { nullable: raw.nullable } : {})
+      });
     }
     if (record(overlay) && overlay.column_overrides != null) {
-      if (!Array.isArray(overlay.column_overrides)) return null;
+      if (!Array.isArray(overlay.column_overrides)) {
+        return { status: "unavailable", reason: "definition_invalid" };
+      }
       const seen = new Set<string>();
       for (const annotation of overlay.column_overrides) {
+        if (!record(annotation) || typeof annotation.name !== "string"
+          || !declaredTypes.has(annotation.name) || seen.has(annotation.name)) {
+          return { status: "unavailable", reason: "definition_invalid" };
+        }
+        seen.add(annotation.name);
         // Visibility/roles are semantic changes, not just descriptions. Keep
         // those sources on the full planner; never ignore a hidden field.
-        if (!record(annotation) || typeof annotation.name !== "string"
-          || Object.keys(annotation).some((key) => !["name", "descriptions"].includes(key))
-          || !columns.some(({ name }) => name === annotation.name) || seen.has(annotation.name)) return null;
-        seen.add(annotation.name);
+        if (Object.keys(annotation).some((key) => !["name", "descriptions"].includes(key))) {
+          return { status: "complex" };
+        }
       }
     }
     if (record(overlay) && overlay.columns != null) {
-      if (!Array.isArray(overlay.columns)) return null;
+      if (!Array.isArray(overlay.columns)) {
+        return { status: "unavailable", reason: "definition_invalid" };
+      }
       const seen = new Set<string>();
       for (const annotation of overlay.columns) {
-        if (!record(annotation) || typeof annotation.name !== "string") return null;
+        if (!record(annotation) || typeof annotation.name !== "string"
+          || !declaredTypes.has(annotation.name) || seen.has(annotation.name)) {
+          return { status: "unavailable", reason: "definition_invalid" };
+        }
+        seen.add(annotation.name);
         const column = columns.find(({ name }) => name === annotation.name);
-        if (!column || seen.has(column.name)) return null;
-        seen.add(column.name);
-        if (annotation.expr != null && annotation.expr !== column.name
-          && annotation.expr !== "`" + column.name + "`") return null;
-        if (annotation.type != null && (typeof annotation.type !== "string"
-          || plainDetailType(annotation.type) !== column.type)) return null;
+        if (annotation.expr != null && annotation.expr !== annotation.name
+          && annotation.expr !== "`" + annotation.name + "`") return { status: "complex" };
+        if (annotation.type != null) {
+          if (typeof annotation.type !== "string") {
+            return { status: "unavailable", reason: "definition_invalid" };
+          }
+          if (column ? typeMapper(annotation.type) !== column.type
+            : annotation.type.trim().toLowerCase() !== declaredTypes.get(annotation.name)!.trim().toLowerCase()) {
+            return { status: "unavailable", reason: "definition_invalid" };
+          }
+        }
       }
     }
     const grain = await resolvePublishedDetailGrain(view, connectionId, sourceName);
-    if (grain.status !== "ok" || (await detailGrainViewIsCurrent(view)) !== "current") return null;
-    return { name: sourceName, table: source.physicalTable, grain: grain.columns, columns, joins: [], measures: [], ...(requiredPlan ? { requiredPlan } : {}) };
-  } catch { return null; }
+    if (grain.status !== "ok") {
+      if (grain.detailReason === "definition_or_generation_unavailable" && grain.stage === "view_stale") {
+        return { status: "unavailable", reason: "view_stale" };
+      }
+      if (grain.detailReason === "definition_or_generation_unavailable") {
+        return { status: "unavailable", reason: "publication_unavailable" };
+      }
+      if (grain.detailReason === "detail_grain_internal_error") {
+        return { status: "unavailable", reason: "internal_error" };
+      }
+      return { status: "unavailable", reason: "grain_unavailable" };
+    }
+    if ((await detailGrainViewIsCurrent(view)) !== "current") {
+      return { status: "unavailable", reason: "view_stale" };
+    }
+    return {
+      status: "ok",
+      source: {
+        name: sourceName,
+        table: source.physicalTable,
+        grain: grain.columns,
+        columns,
+        ...(options?.withMetadata ? { physicalColumns } : {}),
+        joins: [],
+        measures: [],
+        ...(requiredPlan ? { requiredPlan } : {})
+      }
+    };
+  } catch {
+    return { status: "unavailable", reason: "internal_error" };
+  }
+}
+
+/** Legacy null-returning view used by other source routes (e.g. Doris). */
+export async function publishedPlainDetailCompileSource(
+  view: DetailGrainView,
+  upstreamPlan?: string,
+  options?: { allowUnusedRelationships?: boolean; withMetadata?: boolean; mysqlTypes?: boolean }
+): Promise<PublishedPlainDetailSource | null> {
+  const result = await publishedPlainDetailCompileSourceDetailed(view, upstreamPlan, options);
+  return result.status === "ok" ? result.source : null;
 }

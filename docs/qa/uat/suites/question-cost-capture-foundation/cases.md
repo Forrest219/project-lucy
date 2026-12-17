@@ -1,6 +1,6 @@
 # REQ-0257 — QCF-v043 用例
 
-关联：[suite](suite.md) · [fixtures](fixtures.md) · [Spec SC-01–13](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v0.2-draft；原01–10及四处修正保留，追加11–13。以下全为待执行，结果 **NOT RUN**；不是已有自动化结果。`QCF-R0`为前置门，不另增产品SC。
+关联：[suite](suite.md) · [fixtures](fixtures.md) · [Spec SC-01–13](../../../../specs/lucy-20261212-question-cost-capture-foundation-spec.md)。v1.0；原01–10及四处修正保留，追加11–13。2026-12-16 跑次结果 **BLOCKED**，详见 [runs/2026-12-16-cursor-qcf-v043.md](runs/2026-12-16-cursor-qcf-v043.md)；本地单测不是本套件跑次。`QCF-R0`为前置门，不另增产品SC。
 
 ## QCF-R0 — 精确输入与隔离就绪
 
@@ -84,13 +84,17 @@ source必填且拒绝混合所有来源；缺权限／跨scope、自由cohort／
 
 在隔离副本按工厂模型调用开始时固定的captureAnchorMs回填364／365／366天，执行实际保留期清理入口。cost随原父调用／问询整组删除；所有model（含confirmed）retention_anchor逐字对应key／ctx anchor，满365天到期，confirmed还随父问询整组清理。operation只作安全引用，不能另立“仅operation随调用清理”口径；不取首次接收now／producer业务时间／revision更新时间续命。保护期内事实不误删。
 
-构造超过1000行以验证每批≤1000、断点中断／续跑与事务回滚；同时迟到写入／更新归属，验证同owner事务重检、不删本轮新记录、无已删父的已归属孤儿。读出独立预期保留／删除ID清单及计数，核对security.sqlite无本条写入／删除；不保留值内容。
+构造超过1000行以验证每批≤1000、断点中断／续跑与事务回滚；同时迟到写入／更新归属，验证同owner事务重检、不删本轮新记录、无已删父的已归属孤儿。读出独立预期保留／删除ID清单及计数，核对security.sqlite无本条写入／删除；不保留值内容。同时在 Docker Compose 保留卷实况下验证升级后可兼容回退读旧主表、异常时运维可继续完成既有重启与备份恢复（对应 P3·交付运维面 `↓` 补偿）。
+
+**同候选交叉核对（引用 `G-043-CSCP-C` 三入口淘汰门）**：在 0.43 统一候选执行 [REQ-0133](../../../../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) 辅助 trace 容量淘汰三入口（维护 Worker、Proxy lazy purge、统一 retention）时，交叉核对未到期的 `model_usage_facts` 与含 `cost_capture_json` 的 365 天父记录**零误删**，并保留对应维护日志与前后集合差证据（不改变 `G-043-CSCP-C` 原范围，也不构成新增产品 SC）。
 
 冻结ctx→清理父／model→迟到写入的两种oracle必须分开：anchor已满365天，即使PK已删仍expired、不重生；anchor尚未过期但PK已删且无可证明存活父，最多允许新unassigned／inquiry=null，绝不恢复confirmed，不把它冒充永久去重。anchor尚有效、已有confirmed行仍在而父已删／过期为expired_parent。若先写入unassigned后父出现，同rev可replayed、高rev仍unassigned，首次关联不升级；这些安全内部结果均不阻断原模型／工具。
 
 ## QCF-09 — 主路径、边界与局部开销（SC-09）
 
-固定同机、同容器资源、同形 lean 请求和权限；baseline／candidate 各300次，按 Spec 采样边界独立记录新增同步耗时，均值门为 ≤max(1ms,基线5%)。保留每次 metadata 样本、样本数及算式；不得换成 p95、网络 RTT 或用户最终答案时间。基线不可比／局部边界不可观测记 BLOCKED，不自定放宽门槛。
+固定同机、同容器资源、同形 lean 请求和权限，分别采集两类不可互代的证据：
+1. **采集器局部同步开销**：baseline／candidate 各 300 次，按 Spec 采样边界独立记录新增同步耗时，均值门为 `≤max(1ms, 基线5%)`。保留每次 metadata 样本、样本数及算式；不得换成 p95、网络 RTT 或用户最终答案时间。基线不可比／局部边界不可观测记 BLOCKED，不自定放宽门槛。
+2. **真实 MCP 局部对照（对齐 `DEVELOPMENT.md`「MIP 分级验收」）**：在同环境、同身份、同数据集上对基线与候选执行成对真实纯 MCP 请求，逐项记录**请求耗时、成功／错误数、调用次数及可比基线标识**，确认未引入额外失败、重试放大或明显回退；开工及合入前按实际 diff 复核是否触及共享机制，若触发则按治理升级专项 MIP，不以本局部对照替代完整版本 MIP。
 
 验证collector≤8192B／attempt明细≤16、assetRefs≤16／每项≤1536B、model行≤4096B／批≤32；采集与上下文补齐无新增网络调用／await或完整payload复制。源码差异与真实进程回归分别留证；300调用场景覆盖最大consumption元数据／共享预算裁剪、重试与采集失败。缺项目／问询／producer／app／purpose／资源版本、成本序列化异常／上限触发、model表忙／不可用时，合法纯MCP的成功、原权限与结果在内存中与基线一致，不新增预算／attestation／宿主门。不能以故障时吞原审计失败来证明fail-open。
 

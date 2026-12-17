@@ -1,0 +1,320 @@
+{
+  "count": 188,
+  "uniqueTraces": 188,
+  "images": {
+    "old": "sha256:14a1f86e181b1194358b3afcc90d66dbbc93ce2b8a1ad1342f33b3fd01d829ce",
+    "candidate": "sha256:bb4337e43a07ec812b4ecfe4bfeacf35019d533dc60555e0aa916e42cedabf1f"
+  },
+  "snapshot": {
+    "candidate-2": {
+      "hashes": {
+        "ktx.yaml": "68218fec5e669070fbf8ec8d4cda85cf53cc5eed12696dfcb7716bc8aaf487ea",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "conflict": {
+      "hashes": {
+        "ktx.yaml": "798573cbd89225153fbed5773b3ec743ff3a82331a3fbf65b00ff3c287820291",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "explicit": {
+      "hashes": {
+        "ktx.yaml": "4229cb00190f6935cca2e921fccefbbb944d91f74992def09ae1ff938d51ff2d",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "mysql-explicit": {
+      "hashes": {
+        "ktx.yaml": "e10dbe956c2ceae28423c1e844ecc8726315887bfb6b7aad2ffe09ef3ddba831",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "mysql57-driver": {
+      "hashes": {
+        "ktx.yaml": "9103934e749314b472e32cd9e72d8bc7c2967666495b61d6a7f0e6e84937eea8",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "mysql57-explicit": {
+      "hashes": {
+        "ktx.yaml": "4229cb00190f6935cca2e921fccefbbb944d91f74992def09ae1ff938d51ff2d",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "mysql80-driver": {
+      "hashes": {
+        "ktx.yaml": "e30d4441758acd615012ef2ddbd48dd083df254ba2c141d3d5335f231fd02559",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "mysql80-explicit": {
+      "hashes": {
+        "ktx.yaml": "9f0b1298b5dbc07c32a38f2479d575d9fcff487b724b632ab1ff86b6bf9207a4",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "old-2": {
+      "hashes": {
+        "ktx.yaml": "68218fec5e669070fbf8ec8d4cda85cf53cc5eed12696dfcb7716bc8aaf487ea",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "post": {
+      "hashes": {
+        "ktx.yaml": "68218fec5e669070fbf8ec8d4cda85cf53cc5eed12696dfcb7716bc8aaf487ea",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "pre": {
+      "hashes": {
+        "ktx.yaml": "68218fec5e669070fbf8ec8d4cda85cf53cc5eed12696dfcb7716bc8aaf487ea",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "bc57acedb0b024c80017b90c8c8a41cf20b8a6805d754598f1cc9a06dea73f7a",
+        "serving-generation.json": "b1b3a1d5058f99cb954483e8103c11d0842dcd93bad1f493d34f1ce11d120c51",
+        "expected-ledgers.json": "c8034844fe1e2986b0df77d447655228284afe9656c677b705e0d77e5dc1724f"
+      },
+      "generation": "gen-idx_20261215_135439_964_70cdc6c9 OPEN false false false"
+    },
+    "split": {
+      "hashes": {
+        "ktx.yaml": "e10dbe956c2ceae28423c1e844ecc8726315887bfb6b7aad2ffe09ef3ddba831",
+        "access.yaml": "8a58949343a7fbda8b0262d53dfd6cc51b6163b8ba4799a64a00840265942b6f",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "time-driver-candidate": {
+      "hashes": {
+        "ktx.yaml": "68218fec5e669070fbf8ec8d4cda85cf53cc5eed12696dfcb7716bc8aaf487ea",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "time-driver-old": {
+      "hashes": {
+        "ktx.yaml": "68218fec5e669070fbf8ec8d4cda85cf53cc5eed12696dfcb7716bc8aaf487ea",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "time-explicit-candidate": {
+      "hashes": {
+        "ktx.yaml": "e10dbe956c2ceae28423c1e844ecc8726315887bfb6b7aad2ffe09ef3ddba831",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "time-explicit-old": {
+      "hashes": {
+        "ktx.yaml": "e10dbe956c2ceae28423c1e844ecc8726315887bfb6b7aad2ffe09ef3ddba831",
+        "access.yaml": "5a7e85def3b08628aae23bf94ff1584a0d7cb87009d5a0adfafe4d67802980e7",
+        "tblu.yaml": "67eb412838b51d0532bbb83f708c8987334fae32823322fdb4109b48eeb5aeac",
+        "md267_scoped.yaml": "8398ef3dbf2c82edc2075dbb2242cac301a06b87be4da04b4952ae6e3ce1220c",
+        "serving-generation.json": "cd82c9a7e7d0150d2ab3b774dca1bfc26b576b852a14489f4bb67e6d7d10717a",
+        "expected-ledgers.json": "588dba49278df3e56e1ce4b8e37882e48cba817d5cef4dfa3de01ff0f2abc24a"
+      },
+      "generation": "gen-rel_20261215_135809_638_5ff17146 OPEN true true true"
+    },
+    "timezone": {
+      "hashes": {
+        "ktx.yaml": "19dfa4744f14b5ff8e5bdc67000a64f7ccb8f1fe6c56b918322b757d1e4051fa",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    },
+    "tls": {
+      "hashes": {
+        "ktx.yaml": "e7902074e1394cf7ec8936ef071ba57a2464faffdf8aa711fb54356147d60eb8",
+        "access.yaml": "e73d24726cd3a0c80a24f1ce9b4794c453b2361639f3cfb8f632356b02700609",
+        "tblu.yaml": "d3548e3466c1df3c4d0d27973b2e1f8592fdadcecf0492b08901b6ef6f54d413",
+        "md267_scoped.yaml": "79e532bab3a04ba775016cfe1253d7ca5f671e745777ab8e4855f04f5b693474",
+        "serving-generation.json": "aec880afce88e5fcf172d01112db6b82b275c606090e7c6ef07f3a0ae11180ec",
+        "expected-ledgers.json": "4542a871cd093990d146fd8ca49af1714a193ddec8ecf253d91b72660cd003c9"
+      },
+      "generation": "gen-idx_20261215_140553_142_43059f45 OPEN false false false"
+    }
+  },
+  "files": {
+    "old": {
+      "webui/server/proxy/acl.ts": "ac1f08cba11aa06514742294d8aed5e4f948a2165fbd587219731391bd9bf5d5",
+      "webui/server/proxy/detail-grain.ts": "893b1a2d9ed4e55284c39c010ecb8cbd44d5d056e09ec9ea4b28ea577bea9b70",
+      "webui/server/proxy/detail-execution-diagnostics.ts": "e0a75492099ab8ecf2d18a8ca8c2495eb3a2b6138bbd5fb1111549756d74f519",
+      "webui/server/proxy/mcp-proxy.ts": "c5981400f80e586385f6607e50c3cb9cb6debc10d4ca8f84081a035fbb2e4f51",
+      "webui/server/proxy/field-exposure-discovery.ts": "970f7a08fd1f30050cf6d465818138170fab2242793b74ce8bb0d41c987dc5bb",
+      "webui/server/proxy/mcp-grain-disclosure.ts": "13a2deecef58e4035ea4f8528f7b9b3ca0c68c6f8956a36348af446c487329b1"
+    },
+    "candidate": {
+      "webui/server/proxy/acl.ts": "ac1f08cba11aa06514742294d8aed5e4f948a2165fbd587219731391bd9bf5d5",
+      "webui/server/proxy/detail-grain.ts": "395cc32dc4db8c3d6f44a3449da316d13a311c5da92c3b7cae6685f480a4d791",
+      "webui/server/proxy/detail-execution-diagnostics.ts": "b825346bd81a8fdf5ebadb97e7145c7f0c4893c81640eea041f4b5151dd751c6",
+      "webui/server/proxy/mcp-proxy.ts": "9f7a9e0fe9c7103df2163fbde45d39081ded254840e1142adfea0e71a55878ca",
+      "webui/server/proxy/field-exposure-discovery.ts": "970f7a08fd1f30050cf6d465818138170fab2242793b74ce8bb0d41c987dc5bb",
+      "webui/server/proxy/mcp-grain-disclosure.ts": "13a2deecef58e4035ea4f8528f7b9b3ca0c68c6f8956a36348af446c487329b1",
+      "webui/server/proxy/detail-fetch-mysql.test.ts": "09d7280b0dc7b1882c952aea9c228541f4b107b755d1c4f2e3c8922f33074813",
+      "webui/server/proxy/detail-fetch-mysql.ts": "f0c28fea095ff131512a1092197ebe5aaef3ea97aee8bab678cdfa818c24c6d9",
+      "webui/server/proxy/mysql-detail-metadata.test.ts": "012b9673788b7acca27fda6d2db1ab315677929bbbace8886f13c8bd75d9df33",
+      "webui/server/proxy/mysql-detail-metadata.ts": "c6b4ae5a134b5424665bd8b5d66a40d093479153736d79b62b697a433a9582e5",
+      "webui/server/proxy/plain-mysql-detail-compile.test.ts": "2fceae6f39fdcf14388cfec24af10656b6e8f7232f7881f0036b9210aea47e6d",
+      "webui/server/proxy/plain-mysql-detail-compile.ts": "757da05ab99604e5ebcadf8c49c124b0e86155c06276088aaaa4b670dc4edaa3",
+      "webui/server/proxy/plain-mysql-detail-connection.test.ts": "588c6849d3a8ec5ae671a35e3fa1c1f5771fc60df60a7f1f9f3411d410e40f51",
+      "webui/server/proxy/plain-mysql-detail-connection.ts": "3a06c96cbd4ae0af2560939f548c54685787a544596d706c7b698581c8db4226",
+      "webui/server/proxy/plain-mysql-detail-routing.test.ts": "4ae8515fe3c678a1b82488aacb3ecea826dfcdb2a572e5c36cc7d4363466c850",
+      "webui/server/proxy/plain-mysql-detail-routing.ts": "5369dbedd7d14c9cee12bf153ff0b2f9af9339146ceeb0010f16139e98c0995f",
+      "webui/server/proxy/published-plain-mysql-detail.test.ts": "d8090c1d89d9d21943ec91494233a1776ddc9a3d79dc92040a1bb97e62454d3e",
+      "webui/server/proxy/published-plain-mysql-detail.ts": "69398e5877a4305dd2d77e701ea2fab7cf45776a68f9bf2278797d4d0e5bf459"
+    }
+  },
+  "budgets": {
+    "dc": {
+      "scopes": 33,
+      "calls": 63,
+      "attempts": 69,
+      "currentMax": 0,
+      "peakMax": 1
+    },
+    "matrix": {
+      "scopes": 10,
+      "calls": 20,
+      "attempts": 25,
+      "currentMax": 0,
+      "peakMax": 1
+    }
+  },
+  "timings": [
+    {
+      "run": "time-driver-candidate",
+      "identity": "interactive",
+      "firstMs": 164.4,
+      "next4MedianMs": 152.87,
+      "errors": 0,
+      "wrong": 0
+    },
+    {
+      "run": "time-driver-candidate",
+      "identity": "integration",
+      "firstMs": 202.98,
+      "next4MedianMs": 218.06,
+      "errors": 0,
+      "wrong": 0
+    },
+    {
+      "run": "time-driver-old",
+      "identity": "interactive",
+      "firstMs": 2175.34,
+      "next4MedianMs": 587.88,
+      "errors": 0,
+      "wrong": 5
+    },
+    {
+      "run": "time-driver-old",
+      "identity": "integration",
+      "firstMs": 442.03,
+      "next4MedianMs": 517.46,
+      "errors": 0,
+      "wrong": 5
+    },
+    {
+      "run": "time-explicit-candidate",
+      "identity": "interactive",
+      "firstMs": 237.99,
+      "next4MedianMs": 175.86,
+      "errors": 0,
+      "wrong": 0
+    },
+    {
+      "run": "time-explicit-candidate",
+      "identity": "integration",
+      "firstMs": 532.66,
+      "next4MedianMs": 420.08,
+      "errors": 0,
+      "wrong": 0
+    },
+    {
+      "run": "time-explicit-old",
+      "identity": "interactive",
+      "firstMs": 1612.18,
+      "next4MedianMs": 435.18,
+      "errors": 0,
+      "wrong": 5
+    },
+    {
+      "run": "time-explicit-old",
+      "identity": "integration",
+      "firstMs": 414.4,
+      "next4MedianMs": 425.38,
+      "errors": 0,
+      "wrong": 5
+    }
+  ]
+}

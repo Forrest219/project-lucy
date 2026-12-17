@@ -3,14 +3,14 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 企业 Agent 数据消费采集底座 Plan（含问询成本） |
-| 文档类型 / 版本 | 实施 Plan 草案 / v0.2-draft |
-| 日期 / 目标版本 | 2026-12-12 / v0.43.0（仅采集与轻加工底座） |
+| 文档类型 / 版本 | 实施 Plan / v1.0 |
+| 日期 / 目标版本 | 2026-12-16 / v0.43.0（仅采集与轻加工底座） |
 | 稳定 ID | REQ-0257 |
-| 基于材料 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) v0.2-draft；[REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)；[未来报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；规范字段／SC仅以Spec为准 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft 草案；委托人已明确本期只做数据采集／埋点／轻加工及底层支持，并补齐未来企业Agent数据消费报告所需元数据；本轮仅获 Spec／Plan／测试设计文档授权；终稿未确权，未获运行开发授权，未实现，UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 2026-12-12仅新范围文档起草、评审与套件登记；未获开发授权前不得改运行代码、构建镜像、启动Compose或执行UAT。不改0218／0219／0220原版本、SC、授权或历史证据；不新建HTTP／MCP／宿主适配器／看板 |
-| 验收 | 本Spec SC-01–SC-13；原SC01–10四修保留、新增11–13；[UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md)，QCF-v043 NOT RUN；QCF-R0仅QA前置 |
+| 基于材料 | [Spec](../specs/lucy-20261212-question-cost-capture-foundation-spec.md) v1.0；[REQ-0257](../backlog/entries/REQ-0257-question-efficiency-and-model-usage-cost.md)；[未来报告问题映射](../design/2026-12-12-enterprise-agent-data-consumption-report-foundation.md)；规范字段／SC仅以Spec为准 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 终稿确权且采集、内部 typed model port、轻加工读口与保留清理已实现；SC-01–SC-13 本地单测与独立隔离 Docker lean QCF-v043（14/14 PASS，exit 0）已全部通过并归档 |
+| 授权边界 | 2026-12-16 委托人确认终稿确权并授予运行开发与 S5 推进授权；已完成候选镜像构建、独立隔离 Docker lean Compose 验收与报告归档。不改0218／0219／0220原版本、SC、授权或历史证据；不新建HTTP／MCP／宿主适配器／看板 |
+| 验收 | 本Spec SC-01–SC-13；原SC01–10四修保留、新增11–13；[UAT-SUITE-QUESTION-COST-CAPTURE-FOUNDATION](../qa/uat/suites/question-cost-capture-foundation/suite.md) QCF-v043 PASS（[2026-12-16-qcf-v043-s5.md](../qa/uat/suites/question-cost-capture-foundation/runs/2026-12-16-qcf-v043-s5.md)，14/14 PASS）；QCF-R0 已同步通过 |
 | 容量 | v0.43.0独立第六Spec，软提醒；不为凑五条合入旧合同／旧SC |
 
 ## 目标
@@ -23,12 +23,12 @@ v0.2另保留未来企业Agent数据消费报告所需的可信consumer／可得
 
 ## 开工前置
 
-1. 需求台／0.43范围／开发台／测试台完成本条独立登记；本Spec终稿须另行确权并获得运行开发授权。当前仅S1、NOT RUN；本Plan不授予实现权限。
+1. 需求台／0.43范围／开发台／测试台已完成本条独立登记；2026-12-16 终稿确权、开发实现与独立隔离 Docker lean QCF-v043（14/14 PASS）均已收口，三台同步推进至 S5。
 2. 与REQ-0219审计schema／writer／retention owner串行排改动顺序；0218身份与归属、0219attempt上下文、现usage-classification只引用复用，不复制第二套分类，不改它们SC。
 3. 固定源码候选、Docker lean项目／卷身份、原接口／工具清单与局部采集开销基线；不得在0.42活动项目或共享写卷播种。本期无真实模型producer也须能完成内部port正反夹具，不能等宿主适配器。
 4. 本地受信context工厂、schema白名单、采集故障与计时测点、内部读取权限映射随本条实现评审；无对外接入／新角色发权。若既有安全／审计自身故障，不借本条更改原失败语义。
 
-## 工作包与顺序（全部待实现）
+## 工作包与顺序（已交付且 QCF-v043 14/14 PASS）
 
 下列文件／测试／脚本是拟交付位置，不是已存在或已通过的声明；实现者可按现模块边界拆分，但SC→字段→producer／writer→oracle映射不可失联。
 
@@ -97,3 +97,5 @@ SC-01–13以配对Spec为唯一产品分母，QCF-R0+QCF-01–13全部必做；
 | v0.1-draft 澄清 | 2026-12-12 | 内部轻加工收敛为最多100组、超限显式partial/group_limit/coverageComplete=false；不承诺通用分页／继续键，cohortRef由规范输入及snapshot派生；同步SC-07，阶段与授权不变。 |
 | v0.1-draft 阻断修订 | 2026-12-12 | 新cost首次settle锁定耗时、不复制旧trace最终duration；窗口固定access_log.ts／model finished_at；聚合overflow整结果unavailable；qcfm1固定anchor／过期拒写及同事务存活inquiry验证，其他关联unassigned，不自动升级。SC-04／06–08同步，S1仅文档、NOT RUN，无CLI／运行实现。 |
 | v0.2-draft | 2026-12-12 | 增WP09/10与SC11–13：可信消费者／用途、typed资产／动作／版本来源、共享8KiB裁剪、固定消费轻加工分桶及365天覆盖边界；原十SC及四修保留，S1无终稿确权／运行授权／CLI，未实现／NOT RUN。 |
+| v1.0 | 2026-12-16 | 终稿确权且开发授权已获得后完成 WP01–WP06／WP09–WP10 实现与本地单测；QCF-v043 与 Docker UAT 仍待统一候选执行，不写成 PASS。 |
+| v1.0-s5 | 2026-12-16 | 补齐 revalidation stage 观测与隔离事务回滚故障注入、消除 QCF-09 250ms 观测污染；独立隔离 Docker lean 执行 QCF-v043 全部 14 用例 PASS（exit 0），归档 S5 报告并同步三台至 S5。 |

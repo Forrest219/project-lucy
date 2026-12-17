@@ -237,4 +237,28 @@ describe("auth failure timeline (SC-21)", () => {
 
     await app.close();
   });
+
+  it("excludes unrelated auth failures by default when callSource or outcome filters are active (P1-01)", async () => {
+    const { shouldIncludeAuthFailures } = await import("../admin/audit");
+
+    // Unfiltered / time-only / user-only timeline preserves SC-21 default
+    expect(shouldIncludeAuthFailures({ since: "2026-10-11T00:00:00.000Z" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ user: "workhorse", includeProtocol: "1" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ accessGrade: "exclude_connect" })).toBe(true);
+
+    // Call-only filters exclude auth failures by default so call totals and list match
+    expect(shouldIncludeAuthFailures({ callSource: "playground" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ callSource: "playground", outcome: "ok" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ callSource: "playground", outcome: "denied" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ callSource: "agent" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ callSource: "agent", outcome: "ok" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ callSource: "agent", outcome: "denied" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ outcome: "error" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ primaryStatus: "succeeded" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ tool: "lucy_query" })).toBe(false);
+
+    // Explicit opt-in / opt-out still wins
+    expect(shouldIncludeAuthFailures({ callSource: "agent", includeAuthFailures: "1" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ since: "2026-10-11T00:00:00.000Z", includeAuthFailures: "0" })).toBe(false);
+  });
 });
