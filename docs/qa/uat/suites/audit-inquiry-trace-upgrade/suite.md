@@ -79,9 +79,9 @@
 - 原SC-01–SC-13与本次补件的ATU-D为0.43分母；0.45后继SC-14–SC-17不进入本轮，不能借本次文档授权启用职责分授／敏感读。
 - 200返回混合水位、将unavailable当0、用较新计数补旧列表、自动刷新超过一次、token绕过原鉴权或新增结果值泄露，任一即FAIL；失效可正确409并按有界恢复完成不是功能失败。
 
-## 开发交付附录：0.43 执行器与夹具（均待实现）
+## 开发交付附录：0.43 执行器与夹具（基础层已交付）
 
-下列两个脚本是拟交付的唯一入口，**当前不存在／未交付，未执行**。本节只冻结开发与验收接口，不产生测试授权或PASS结论。
+下列两个脚本的唯一入口**已实现**：`scripts/uat/atu-fixtures.mjs`（manifest 校验 + 真实写库，见 `scripts/uat/atu-seed.mjs`）、`scripts/uat/atu-suite-runner.mjs`（严格判定），浏览器证据由 `scripts/uat/atu-browser-evidence.mjs` 生成；单测见 `scripts/uat/__tests__/atu-seed.test.mjs`。**真实矩阵执行仍需起隔离 compose 栈并达 target-10k 规模档**，未跑绿前不产生测试授权或 PASS 结论。
 
 ```bash
 node scripts/uat/atu-fixtures.mjs check --phase prepare --manifest <prepare-manifest.json> --out <prepare-check-dir>

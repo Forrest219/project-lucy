@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "suiteId": "UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE",
+  "slot": "ATU-v043",
+  "profile": "v043",
+  "runId": "atu-subset-1",
+  "partialSelection": true,
+  "strict": true,
+  "verdict": "SUBSET_PASS",
+  "startedAt": "2026-12-17T15:31:34.863Z",
+  "finishedAt": "2026-12-17T15:31:34.864Z",
+  "caseSetDigest": "027ce4e8a78ad1ceb54d6385690774ceb355b513b0c6676dbb43c7dd38fb17be",
+  "resolvedManifestSha256": "5b5e224297b590c88dc3d3937581e3663464f54acfc8dbb7df2953be1bc888d2",
+  "expectedSha256": "b61a134e23b8a0f512e78790e5d2909d1c12af39be48a1e846d34e0b42d95384",
+  "candidate": {
+    "gitSha": "93c5a3c8",
+    "imageDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "gitDirty": false,
+    "dirtyDiffSha256": null,
+    "lucyVersion": "0.43.0",
+    "ktxVersion": "0.16.0"
+  },
+  "cases": [
+    {
+      "caseId": "ATU-01",
+      "status": "PASS",
+      "reason": null,
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-04",
+      "status": "PASS",
+      "reason": null,
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-05",
+      "status": "PASS",
+      "reason": null,
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-06",
+      "status": "PASS",
+      "reason": null,
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-13",
+      "status": "PASS",
+      "reason": null,
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    }
+  ],
+  "elements": []
+}
