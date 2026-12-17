@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 目标 | [v0.43.0](../../releases/v0.43.0-scope.md)，正确性修复，建议 P1 |
-| 阶段 | S4.2｜专项验收未通过。双身份原例 12/12，审计准备期间的三项旧行泄露已修复，性能与兼容证据见最新跑次。 |
+| 阶段 | S5｜功能合同已收口（2026-12-17，候选 `36567168`）；MD-01–08 全项通过；≠ 可上线；≠ 发布取证。 |
 | 合同 | [Spec](../../specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md) · [Plan](../../plans/lucy-20261215-mysql-detail-duplicate-preservation-plan.md) · [配对测试](../../qa/uat/suites/mysql-detail-duplicate-preservation/suite.md) |
 | 设计评审 | [评审与终审记录](../../reviews/2026-12-15-req0267-design-review.md)，原设计已冻结，3dd7ecdf、e9613ea0 后续修复见[工程回归记录](../../reviews/2026-12-15-req0267-fix-verification.md)。 |
 | 来源 | 2026-12-14 委托人更正及 [APR-042-001](../../releases/v0.42.0-hezhou-regression-checklist.md#apr-042-001)，0.42 不阻断该单项，技术结果仍为 FAIL |

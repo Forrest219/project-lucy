@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 功能修复 Spec / v1.2，2026-12-16 |
 | 需求 | [REQ-0267](../backlog/entries/REQ-0267-mysql-detail-duplicate-preservation.md) · 建议 P1 · [v0.43.0](../releases/v0.43.0-scope.md) |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜专项验收未通过（BLOCKED）。2026-12-17 候选 `36567168` 新增 MD-05 发布切代窗口、MD-06 单名额因果、MD-07 MySQL 六组通过（[推进](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-17-36567168/report.md)）；MD-07 原生 Doris/Hive、兼容代理与升级前端点清单仍缺证，未达 S5。 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-17，候选 `36567168`／镜像 `3fe515e5…`）。MD-01–08 全项通过，UAT-MIP pr 双侧 340/340 无回退；≠ 可上线；≠ 发布取证。|
 | 授权边界 | 2026-12-15 委托人授权 Claude Code 修复 e9613ea0 审核发现并回归，限 REQ-0267。2026-12-16 委托人批准按主干标准优化，含迁移、修复和[主干复验](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-75967c04/report.md)。同日授权并行优化和验证，见[复验记录](../qa/uat/suites/mysql-detail-duplicate-preservation/runs/2026-12-16-6c4952c1/report.md)。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 · AUTH-11 |
 | 工程回归 | [审核修复与验证记录](../reviews/2026-12-15-req0267-fix-verification.md) |
