@@ -231,6 +231,7 @@ GET    /api/admin/audit/export-pack
 GET    /api/admin/audit/turns
 GET    /api/admin/audit/turns/export
 GET    /api/admin/audit/turns/:turnId
+GET    /api/admin/audit/facets
 POST   /api/admin/audit/conversation-turns/purge
 POST   /api/admin/audit/args-summary/scrub
 GET    /api/admin/audit/:id/effective-association
@@ -1135,6 +1136,7 @@ Audit：
 - `GET /api/admin/audit/turns`
 - `GET /api/admin/audit/turns/export`
 - `GET /api/admin/audit/turns/:turnId`
+- `GET /api/admin/audit/facets`（REQ-0220 附录 A 只读分面计数与水位读取）
 - `POST /api/admin/audit/conversation-turns/purge`
 - `POST /api/admin/audit/args-summary/scrub`
 - `GET /api/admin/audit/:id/effective-association`

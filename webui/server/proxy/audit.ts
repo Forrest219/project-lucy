@@ -50,8 +50,10 @@ import {
 import { resolveClientIdentity } from "./request-client-meta.js";
 import {
   allocateInquiryNo,
+  bumpMembershipGeneration,
   ensureBackfillBeforeAllocate,
   ensureInquirySerialSchema,
+  ensureMembershipGeneration,
   lookupInquiryNo,
   withAllocatedInquiryNo
 } from "../admin/audit-inquiry-serial.js";
@@ -343,35 +345,184 @@ export type IngressKind =
  * persisted: after a restart the ledger recovery scan closes old operations and
  * nothing is considered in-flight anymore.
  */
-const LIVE_INGRESS_KEY = Symbol.for("lucy.ingress.live");
+const LIVE_INGRESS_KEY = Symbol.for("lucy.ingress.live.v2");
 
-function liveIngress(): Map<string, number> {
-  const host = globalThis as typeof globalThis & { [LIVE_INGRESS_KEY]?: Map<string, number> };
-  host[LIVE_INGRESS_KEY] ??= new Map<string, number>();
+/**
+ * REQ-0220 DTO-2a — bounded shared live history.
+ *
+ * Active operations carry the shared event sequence at which they started;
+ * finishing an operation moves it into a bounded tombstone ring. A read token
+ * captures `liveReadSeq` in the same owner process and replays the live set of
+ * that instant (`startSeq <= liveReadSeq < endSeq`). Active long SSE streams
+ * stay until their own lifecycle ends; only closed tombstones are bounded
+ * (32,768 entries / 120 s by the monotonic clock). Evicting a tombstone raises
+ * `historyFloorSeq`; any token below the floor is explicitly invalidated
+ * instead of silently reading an empty live set.
+ */
+export type LiveActiveRecord = { receivedAt: number; startSeq: number };
+export type LiveTombstone = {
+  operationId: string;
+  receivedAt: number;
+  startSeq: number;
+  endSeq: number;
+  closedMono: number;
+};
+type LiveRegistryState = {
+  active: Map<string, LiveActiveRecord>;
+  tombstones: LiveTombstone[];
+  seq: number;
+  floorSeq: number;
+  bootId: string;
+  adapterReady: boolean;
+};
+
+function monoNow(): number {
+  return Math.floor(performance.now());
+}
+
+function liveState(): LiveRegistryState {
+  const host = globalThis as typeof globalThis & { [LIVE_INGRESS_KEY]?: LiveRegistryState };
+  host[LIVE_INGRESS_KEY] ??= {
+    active: new Map<string, LiveActiveRecord>(),
+    tombstones: [],
+    seq: 0,
+    floorSeq: 0,
+    bootId: `boot-${randomUUID()}`,
+    adapterReady: false
+  };
   return host[LIVE_INGRESS_KEY];
 }
 
-export function markIngressLive(operationId: string, receivedAt: number = Date.now()): void {
-  liveIngress().set(operationId, receivedAt);
+function pruneLiveTombstones(state: LiveRegistryState, nowMono: number = monoNow()): void {
+  let changed = false;
+  while (state.tombstones.length > 0) {
+    const oldest = state.tombstones[0]!;
+    const expired = nowMono - oldest.closedMono > INGRESS_LIVE_HISTORY_TTL_MS;
+    const overCapacity = state.tombstones.length > INGRESS_LIVE_HISTORY_LIMIT;
+    if (!expired && !overCapacity) break;
+    state.tombstones.shift();
+    if (oldest.endSeq > state.floorSeq) state.floorSeq = oldest.endSeq;
+    changed = true;
+  }
+  if (!changed && state.tombstones.length > INGRESS_LIVE_HISTORY_LIMIT) {
+    const excess = state.tombstones.length - INGRESS_LIVE_HISTORY_LIMIT;
+    for (const evicted of state.tombstones.splice(0, excess)) {
+      if (evicted.endSeq > state.floorSeq) state.floorSeq = evicted.endSeq;
+    }
+  }
 }
 
+const INGRESS_LIVE_HISTORY_LIMIT = 32_768;
+const INGRESS_LIVE_HISTORY_TTL_MS = 120_000;
+
+export function markIngressLive(operationId: string, receivedAt: number = Date.now()): void {
+  const state = liveState();
+  pruneLiveTombstones(state);
+  const existing = state.active.get(operationId);
+  if (existing) {
+    existing.receivedAt = receivedAt;
+    return;
+  }
+  state.seq += 1;
+  state.active.set(operationId, { receivedAt, startSeq: state.seq });
+}
+
+/** Idempotent: a second settle of an already-closed operation changes nothing. */
 export function markIngressSettled(operationId: string): void {
-  liveIngress().delete(operationId);
+  const state = liveState();
+  const active = state.active.get(operationId);
+  if (!active) {
+    pruneLiveTombstones(state);
+    return;
+  }
+  state.active.delete(operationId);
+  state.seq += 1;
+  const endSeq = state.seq;
+  state.tombstones.push({
+    operationId,
+    receivedAt: active.receivedAt,
+    startSeq: active.startSeq,
+    endSeq,
+    closedMono: monoNow()
+  });
+  pruneLiveTombstones(state);
 }
 
 export function isIngressLive(operationId: string): boolean {
-  return liveIngress().has(operationId);
+  return liveState().active.has(operationId);
 }
 
 export function listLiveIngress(): Array<{ operationId: string; receivedAt: number }> {
-  return [...liveIngress().entries()]
-    .map(([operationId, receivedAt]) => ({ operationId, receivedAt }))
+  return [...liveState().active.entries()]
+    .map(([operationId, record]) => ({ operationId, receivedAt: record.receivedAt }))
     .sort((a, b) => a.receivedAt - b.receivedAt);
 }
 
 /** Test hook: the live set is process memory and must not leak across suites. */
 export function resetLiveIngressForTests(): void {
-  liveIngress().clear();
+  const state = liveState();
+  state.active.clear();
+  state.tombstones = [];
+  state.seq = 0;
+  state.floorSeq = 0;
+  state.bootId = `boot-${randomUUID()}`;
+  state.adapterReady = false;
+}
+
+// ─── DTO-2a: same-owner read adapter surface ─────────────────────────────────
+
+export type IngressLiveSnapshot = {
+  bootId: string;
+  liveReadSeq: number;
+  historyFloorSeq: number;
+};
+
+/** Synchronous, await-free capture used inside the first-list issue segment. */
+export function captureIngressLiveSnapshot(): IngressLiveSnapshot {
+  const state = liveState();
+  pruneLiveTombstones(state);
+  return {
+    bootId: state.bootId,
+    liveReadSeq: state.seq,
+    historyFloorSeq: state.floorSeq
+  };
+}
+
+export type LiveOperationSetAtResult =
+  | { ok: true; operationIds: ReadonlySet<string> }
+  | { ok: false; reason: "history_floor" };
+
+/**
+ * Replay the in-flight set of a captured live sequence. Reads strictly from
+ * shared history; it never re-derives from the current active set.
+ */
+export function readLiveOperationIdsAt(liveReadSeq: number): LiveOperationSetAtResult {
+  const state = liveState();
+  pruneLiveTombstones(state);
+  if (liveReadSeq < state.floorSeq) return { ok: false, reason: "history_floor" };
+  const operationIds = new Set<string>();
+  for (const [operationId, record] of state.active) {
+    if (record.startSeq <= liveReadSeq) operationIds.add(operationId);
+  }
+  for (const tombstone of state.tombstones) {
+    if (tombstone.startSeq <= liveReadSeq && liveReadSeq < tombstone.endSeq) {
+      operationIds.add(tombstone.operationId);
+    }
+  }
+  return { ok: true, operationIds };
+}
+
+/**
+ * Mark the default composition process (same owner as the live registry) as
+ * having attached the trace-read adapter. Split deployments never call this
+ * and therefore answer enhanced reads with 503 instead of assuming empty live.
+ */
+export function attachTraceReadOwnerAdapter(): void {
+  liveState().adapterReady = true;
+}
+
+export function isTraceReadOwnerAdapterReady(): boolean {
+  return liveState().adapterReady;
 }
 
 /**
@@ -609,7 +760,10 @@ export const CONVERSATION_TURN_CAPTURE_COLUMNS = [
   ["prev_inquiry_no", "INTEGER"],
   ["relation", "TEXT"],
   ["follow_up_of", "TEXT"],
-  ["inquiry_access_class", "TEXT"]
+  ["inquiry_access_class", "TEXT"],
+  // REQ-0218 D15 / v1.4 — immutable creation-time class snapshot
+  // (`interactive` / `integration`); legacy rows stay NULL, never backfilled.
+  ["inquiry_base_access_class", "TEXT"]
 ] as const;
 
 /**
@@ -1176,6 +1330,7 @@ async function getDb(): Promise<Database.Database> {
   ensureColumn(db, "inferred_turns", "client", "TEXT");
   ensureColumn(db, "inferred_turns", "session_id", "TEXT");
   ensureInquirySerialSchema(db);
+  ensureMembershipGeneration(db);
   ensureModelUsageFactsSchema(db);
   conversationTurnInsertStmt = null;
   db.exec(`
@@ -1744,7 +1899,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
         UPDATE conversation_turns
         SET inquiry_access_class = CASE
           WHEN @accessClass = 'probe' THEN 'probe'
-          WHEN inquiry_access_class IS NULL THEN @accessClass
+          WHEN inquiry_access_class IS NULL THEN COALESCE(inquiry_base_access_class, @accessClass)
           ELSE inquiry_access_class
         END
         WHERE turn_id = @turnId
@@ -2838,6 +2993,15 @@ export interface ConversationTurnRecord {
   /** REQ-0218 D12 — 原文码点长度（原文存储由 Plan 步骤 5 落地）。 */
   questionOriginalLength?: number;
   questionTruncated?: boolean;
+  /** REQ-0218 D15 / v1.4 — 创建问询时的已解析身份类别；写一次，不随 probe／身份变化覆写。 */
+  workloadClass?: "interactive" | "integration";
+}
+
+/** REQ-0218 D15 / v1.4 — creation-time base snapshot; missing identity resolves to interactive. */
+export function resolveInquiryBaseAccessClass(
+  workloadClass?: "interactive" | "integration" | null
+): "interactive" | "integration" {
+  return workloadClass === "integration" ? "integration" : "interactive";
 }
 
 let conversationTurnInsertStmt: Database.Statement | null = null;
@@ -2994,11 +3158,11 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       INSERT INTO conversation_turns
         (turn_id, session_id, user_id, token_hash_prefix, platform, client, question_hash, question_preview, question_summary, question_source, redaction_version, created_at, inquiry_no,
          capture_path, prev_inquiry_id, prev_inquiry_no, relation, follow_up_of, question_original_length, question_truncated,
-         question_text, question_scrub_hits, question_text_suppressed, compare_key)
+         question_text, question_scrub_hits, question_text_suppressed, compare_key, inquiry_base_access_class)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client, @questionHash, @questionPreview, @questionSummary, @questionSource, @redactionVersion, @createdAt, @inquiryNo,
          @capturePath, @prevInquiryId, @prevInquiryNo, @relation, @followUpOf, @questionOriginalLength, @questionTruncated,
-         @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey)
+         @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey, @inquiryBaseAccessClass)
     `);
   }
   const persist = database.transaction(() => {
@@ -3031,7 +3195,8 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
       questionText: record.questionText ?? null,
       questionScrubHits: record.questionScrubHits ?? null,
       questionTextSuppressed: record.questionTextSuppressed ?? null,
-      compareKey: record.compareKey ?? null
+      compareKey: record.compareKey ?? null,
+      inquiryBaseAccessClass: resolveInquiryBaseAccessClass(record.workloadClass)
     });
     conversationTurnInsertStmt!.run(row);
   });
@@ -3057,6 +3222,8 @@ export interface RegisteredInquiryTurnRecord {
   tool?: string;
   questionOriginalLength?: number;
   questionTruncated?: boolean;
+  /** REQ-0218 D15 / v1.4 — 已解析身份的 workloadClass。 */
+  workloadClass?: "interactive" | "integration";
 }
 
 /** REQ-0218 D8 — 登记请求记录的有效期。 */
@@ -3169,6 +3336,8 @@ export interface RegisterInquiryInput {
   now?: number;
   questionOriginalLength?: number;
   questionTruncated?: boolean;
+  /** REQ-0218 D15 / v1.4 — 已解析身份 workloadClass；创建事务写一次 base。 */
+  workloadClass?: "interactive" | "integration";
 }
 
 export interface RegisterInquiryResult {
@@ -3255,7 +3424,8 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       prevInquiryId: relation.prevInquiryId,
       prevInquiryNo: relation.prevInquiryNo,
       relation: relation.relation,
-      followUpOf: relation.followUpOf
+      followUpOf: relation.followUpOf,
+      inquiryBaseAccessClass: resolveInquiryBaseAccessClass(input.workloadClass)
     });
     database.prepare(`
       INSERT INTO conversation_turns
@@ -3263,13 +3433,15 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
          question_summary, question_source, capture_path, compare_key,
          question_text, question_scrub_hits, question_text_suppressed,
          question_original_length, question_truncated, created_at, inquiry_no,
-         prev_inquiry_id, prev_inquiry_no, relation, follow_up_of)
+         prev_inquiry_id, prev_inquiry_no, relation, follow_up_of,
+         inquiry_base_access_class)
       VALUES
         (@turnId, @sessionId, @userId, @tokenHashPrefix, @platform, @client,
          @intentSummary, 'reported', @capturePath, @compareKey,
          @questionText, @questionScrubHits, @questionTextSuppressed,
          @questionOriginalLength, @questionTruncated, @createdAt, @inquiryNo,
-         @prevInquiryId, @prevInquiryNo, @relation, @followUpOf)
+         @prevInquiryId, @prevInquiryNo, @relation, @followUpOf,
+         @inquiryBaseAccessClass)
     `).run(row);
     return {
       turnId,
@@ -3380,7 +3552,8 @@ export async function writeRegisteredInquiryTurn(
     rpcRequestId: record.rpcRequestId,
     correlationKey: record.turnId,
     questionOriginalLength: record.questionOriginalLength,
-    questionTruncated: record.questionTruncated
+    questionTruncated: record.questionTruncated,
+    workloadClass: record.workloadClass
   });
   return { inquiryNo: inquiry.inquiryNo ?? 0 };
 }
@@ -3415,6 +3588,8 @@ export async function attributeInquiryCall(input: {
   rpcRequestId?: string | number | null;
   /** 承载工具名，用于请求签名。 */
   tool?: string;
+  /** REQ-0218 D15 / v1.4 — 已解析身份 workloadClass，用于创建时 base 快照。 */
+  workloadClass?: "interactive" | "integration";
   now?: number;
 }): Promise<InquiryCaptureAttribution> {
   const now = input.now ?? Date.now();
@@ -3437,6 +3612,7 @@ export async function attributeInquiryCall(input: {
       followUp: input.capture?.followUp,
       rpcRequestId: input.rpcRequestId,
       correlationKey: input.correlationKey,
+      workloadClass: input.workloadClass,
       now
     });
     return {
@@ -4018,11 +4194,15 @@ async function rebuildInferredTurnsUnlocked(
     // inquiry allocate must stay here for serial consistency with lookupInquiryNo.
     const chunkStartedAt = performance.now();
     database.transaction(() => {
+      let membershipChanged = 0;
       for (const plan of chunk) {
-        deleteLinksByTurn.run(plan.id);
-        deleteTurnById.run(plan.id);
+        membershipChanged += deleteLinksByTurn.run(plan.id).changes;
+        membershipChanged += deleteTurnById.run(plan.id).changes;
         assignedInquiry.set(plan.id, lookupInquiryNo(database, plan.id) ?? allocateInquiryNo(database, plan.id));
       }
+      // REQ-0220 DTO-3: inferred-membership rebuild changes old member facts in
+      // this same transaction; a rolled-back chunk never bumps.
+      if (membershipChanged > 0) bumpMembershipGeneration(database);
     })();
     const chunkMs = performance.now() - chunkStartedAt;
     allocateMs += chunkMs;
@@ -4226,6 +4406,10 @@ export async function bindPriorSessionCalls(input: {
         });
       }
     }
+    if (beforeRows.length > 0) {
+      // REQ-0220 DTO-3: old call attribution changed in this transaction.
+      bumpMembershipGeneration(database);
+    }
     return beforeRows.length;
   });
   return apply();
@@ -4391,6 +4575,10 @@ export async function backfillAssociationStatus(
         .prepare(`UPDATE conversation_turns SET association_status = ? WHERE turn_id = ?`)
         .run(target, row.turn_id);
       updated += 1; // T03a G3: count conversation_turns updates in total affectedRows.
+    }
+    if (updated > 0) {
+      // REQ-0220 DTO-3: attribution backfill changed old rows in this transaction.
+      bumpMembershipGeneration(database);
     }
   });
   txn();

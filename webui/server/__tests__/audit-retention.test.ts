@@ -485,13 +485,20 @@ describe("逐表到期时钟", () => {
     expect(db.prepare(`SELECT trace_id FROM trace_events`).all()).toEqual([
       { trace_id: "trace-protected" }
     ]);
-    const log = db
-      .prepare(`SELECT reason, matched, updated FROM audit_maintenance_log WHERE event_type = 'trace_evidence_eviction'`)
-      .get() as { reason: string; matched: number; updated: number } | undefined;
-    expect(log).toBeTruthy();
-    expect(log?.reason).toContain(`range=${old}..${old}`);
-    expect(log?.matched).toBe(1);
-    expect(log?.updated).toBe(0);
+    const logs = db
+      .prepare(`SELECT reason, matched, updated FROM audit_maintenance_log WHERE event_type = 'trace_evidence_eviction' ORDER BY id`)
+      .all() as Array<{ reason: string; matched: number; updated: number }>;
+    expect(logs).toHaveLength(1);
+    expect(logs[0]?.reason).toContain(`range=${old}..${old}`);
+    expect(logs[0]?.matched).toBe(1);
+    expect(logs[0]?.updated).toBe(0);
+
+    // REQ-0133 / REQ-0219 D12: rerun with no new deletion must not double-book.
+    await retention({ traceMaxRows: 2, traceMaxBytes: 1_000_000_000 });
+    const logsAfterRerun = db
+      .prepare(`SELECT COUNT(*) AS cnt FROM audit_maintenance_log WHERE event_type = 'trace_evidence_eviction'`)
+      .get() as { cnt: number };
+    expect(logsAfterRerun.cnt).toBe(1);
   });
 });
 

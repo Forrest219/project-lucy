@@ -1,5 +1,7 @@
 # UAT-SUITE-ROW-POLICY-SQL-CONDITIONS — 2026-12-16-80f2c892
 
+> 后续跑次：终候选 `33bf71ab` 复验与 S5 收口见 [2026-12-17-33bf71ab](../2026-12-17-33bf71ab/report.md)。本报告为首轮底账，判定 **BLOCKED** 原样保留。
+
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0273 行级策略 SQL 条件 UAT 跑次报告 |

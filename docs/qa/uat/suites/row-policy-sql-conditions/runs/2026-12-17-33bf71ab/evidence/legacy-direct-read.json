@@ -1,0 +1,123 @@
+{
+  "startedAt": "2026-12-16T17:05:51.869Z",
+  "legacyImage": "project-lucy:qcf-v043-baseline",
+  "project": "lucy-uat-req0273-legacyread",
+  "bootstrap": 200,
+  "login": 200,
+  "roles": {
+    "v2Preview": {
+      "ok": true,
+      "error": null
+    },
+    "v2Commit": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    },
+    "plainCommit": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    }
+  },
+  "peopleOverlay": {
+    "enable": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    },
+    "import": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    },
+    "reload": {
+      "status": 200,
+      "ok": true,
+      "error": null
+    }
+  },
+  "agents": {
+    "v2": {
+      "ok": true,
+      "error": null
+    },
+    "plain": {
+      "ok": true,
+      "error": null
+    }
+  },
+  "newStack": {
+    "v2Affected": {
+      "ok": true,
+      "isError": false,
+      "reason": null,
+      "message": "",
+      "rowCount": 1,
+      "firstRow": "present",
+      "ms": 2229
+    },
+    "plainUnrelated": {
+      "ok": true,
+      "isError": false,
+      "reason": null,
+      "message": "",
+      "rowCount": 1,
+      "firstRow": "present",
+      "ms": 532
+    }
+  },
+  "oldStack": {
+    "healthy": true,
+    "version": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.42.0",
+        "gitSha": "dfa99a2ee189175ccf92dc3b75c4b2f07b8ff67f",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    "v2Affected": {
+      "measure": {
+        "ok": false,
+        "isError": true,
+        "reason": "tool_is_error",
+        "message": "Access denied: role_resolution_failed:legacy_v2_role:row_policy_invalid_key",
+        "rowCount": 0,
+        "firstRow": null,
+        "ms": 20
+      },
+      "detail": {
+        "ok": false,
+        "isError": true,
+        "reason": "tool_is_error",
+        "message": "Access denied: role_resolution_failed:legacy_v2_role:row_policy_invalid_key",
+        "rowCount": 0,
+        "firstRow": null,
+        "ms": 23
+      }
+    },
+    "plainUnrelated": {
+      "ok": true,
+      "isError": false,
+      "reason": null,
+      "message": "",
+      "rowCount": 1,
+      "firstRow": "present",
+      "ms": 1781
+    }
+  },
+  "restoredHealthy": true,
+  "assertions": {
+    "newStackAffectedWorked": true,
+    "newStackUnrelatedWorked": true,
+    "oldStackHealthy": true,
+    "legacyVersionIs042Line": true,
+    "affectedFailClosedNoRows": true,
+    "unrelatedStillQueryable": true,
+    "currentStackRestored": true
+  },
+  "pass": true,
+  "finishedAt": "2026-12-16T17:06:17.038Z"
+}

@@ -12,6 +12,8 @@
 
 [发布 checklist](../../../../releases/v0.42.0-hezhou-regression-checklist.md) · [47题冻结输入](v0.42-frozen-cases.json) · [原事件补充输入](v0.42-original-incident-inputs.json)。2026-12-12 [授权候选跑次](runs/2026-12-12-v042-three-batch/report.md) **FAIL**：完整任务合并36PASS／11FAIL，20项横向4PASS／6FAIL／10BLOCKED，原来源取全及代表性等差距未闭合。仅纯MCP实测，不主张WebUI或UAT-MIP通过；既有功能合同范围的历史结论保留。
 
+2026-12-17 [REQ-0263 S5 功能合同收口跑次](runs/2026-12-17-req0263-s5/report.md)：干净统一镜像 `ccf00a41`（lean，纯 MCP）SC-01–SC-04 PASS；2026-12-12 历史 FAIL 保留不改写，本条只闭合 schema 前缀规范化功能合同，不代勾发版门禁（[收口记录](../../../../reviews/2026-12-17-req0263-s5-closure-record.md)）。
+
 ## 现场历史调用补充取证
 
 后续编排见[产品、语义与 UAT 三线补齐计划](../../../../plans/lucy-20261211-hezhou-detail-gap-closure-plan.md)。新增 ORC／真实键／NULL／保留状态升级夹具已完成REQ-0244本机验收；既有结果仍按各自候选与范围读取。

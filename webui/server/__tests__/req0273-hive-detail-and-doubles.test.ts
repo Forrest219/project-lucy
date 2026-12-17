@@ -3,7 +3,7 @@
  *
  * 验证两件事：
  * 1. 无 measures 的 Hive 明细查询（measures: [], dimensions: [...]）由 Lucy 适配层注入
- *    `_lucy_detail_count`，在保持 `predefinedMeasuresOnly: true` 不变的前提下，
+ *    `lucy_detail_count`，在保持 `predefinedMeasuresOnly: true` 不变的前提下，
  *    使 KTX semantic-query 正常编译并携带 `NOT (field IN (...))` 与分区谓词。
  * 2. 隔离替身（假编译输出 + 假 JDBC worker 计数）：
  *    - 合法 Hive 明细 SQL 通过 AST 检查与分区守门，触发 1 次 JDBC；
@@ -122,7 +122,7 @@ function makeCountingWorker(): { worker: HiveJdbcWorker; getCount: () => number 
 }
 
 describe("REQ-0273 SQL-07 — Hive 明细适配与隔离替身", () => {
-  it("adaptHiveDetailQueryForCompiler: 仅对无 measures 的单源明细查询注入 _lucy_detail_count，且跳过 hidden 列", () => {
+  it("adaptHiveDetailQueryForCompiler: 仅对无 measures 的单源明细查询注入 lucy_detail_count，且跳过 hidden 列", () => {
     const compilerSources = [
       {
         name: "lucy_hive_demo_uat_rp_sql_fact",
@@ -184,13 +184,13 @@ describe("REQ-0273 SQL-07 — Hive 明细适配与隔离替身", () => {
     const projectRoot = await createMinimalHiveProject();
     const seenCompileInputs: HiveCompileOptions[] = [];
     const bareSql = `SELECT lucy_hive_demo_uat_rp_sql_fact.row_id AS row_id,
-      COUNT(lucy_hive_demo_uat_rp_sql_fact.row_id) AS _lucy_detail_count
+      COUNT(lucy_hive_demo_uat_rp_sql_fact.row_id) AS lucy_detail_count
       FROM lucy_hive_demo.uat_rp_sql_fact AS lucy_hive_demo_uat_rp_sql_fact
       WHERE lucy_hive_demo_uat_rp_sql_fact.batch = '1'
       GROUP BY lucy_hive_demo_uat_rp_sql_fact.row_id
       LIMIT 50`;
     const forcedSql = `SELECT lucy_hive_demo_uat_rp_sql_fact.row_id AS row_id,
-      COUNT(lucy_hive_demo_uat_rp_sql_fact.row_id) AS _lucy_detail_count
+      COUNT(lucy_hive_demo_uat_rp_sql_fact.row_id) AS lucy_detail_count
       FROM lucy_hive_demo.uat_rp_sql_fact AS lucy_hive_demo_uat_rp_sql_fact
       WHERE ((NOT (lucy_hive_demo_uat_rp_sql_fact.channel_name IN ('GDT', 'OCEAN'))) OR (lucy_hive_demo_uat_rp_sql_fact.account_id = 'xxxxx'))
         AND lucy_hive_demo_uat_rp_sql_fact.batch = '1'
@@ -278,7 +278,7 @@ describe("REQ-0273 SQL-07 — Hive 明细适配与隔离替身", () => {
       ]
     ]);
     const bareSql = `SELECT lucy_hive_demo_uat_rp_sql_fact.row_id AS row_id,
-      COUNT(lucy_hive_demo_uat_rp_sql_fact.row_id) AS _lucy_detail_count
+      COUNT(lucy_hive_demo_uat_rp_sql_fact.row_id) AS lucy_detail_count
       FROM lucy_hive_demo.uat_rp_sql_fact AS lucy_hive_demo_uat_rp_sql_fact
       WHERE lucy_hive_demo_uat_rp_sql_fact.batch = '1'
       GROUP BY lucy_hive_demo_uat_rp_sql_fact.row_id
