@@ -4801,7 +4801,9 @@ async function startColdControlPlane(options: {
   // 避免首个 /admin/roles 预览吃冷盘（AWL-08：2.6s → 门禁 2s 内）。
   await warmPreviewSourceMap();
   const { registerIorUatFixtures } = await import("./proxy/ior-uat-fixtures.js");
-  registerIorUatFixtures();
+  await registerIorUatFixtures();
+  const { registerIorV043ReceiptBridge } = await import("./proxy/ior-v043-receipt-bridge.js");
+  await registerIorV043ReceiptBridge();
   await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();
 

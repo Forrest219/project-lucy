@@ -2122,6 +2122,16 @@
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/ior-v043-runner.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic manifests and run summaries under a temporary directory; mocks fetch; no Docker or shared demo",
+      "command": "node --test scripts/uat/__tests__/ior-v043-runner.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     }
   ]
 }
