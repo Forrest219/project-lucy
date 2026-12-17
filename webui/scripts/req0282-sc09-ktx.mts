@@ -269,12 +269,22 @@ try {
   assert(!scopedQuery.error && !scopedQuery.result?.isError, JSON.stringify(scopedQuery).slice(0, 1500));
   const queryText = scopedQuery.result?.content?.find((item: any) => item.type === "text")?.text ?? "{}";
   const queryPayload = JSON.parse(queryText);
+  const queryHeaders = queryPayload.headers ?? queryPayload.columns ?? [];
   const queryRows = queryPayload.rows ?? queryPayload.data?.rows ?? queryPayload.data ?? [];
   const east = expected.find((row) => row.region === "East");
   assert(Array.isArray(queryRows) && queryRows.length === 1, `scoped query must return East only: ${queryText.slice(0, 800)}`);
-  const row = queryRows[0];
-  const region = row.region ?? row.superstore_orders?.region;
-  const total = row.total_sales ?? row.superstore_orders?.total_sales;
+  const rawRow = queryRows[0];
+  const row = Array.isArray(rawRow)
+    ? Object.fromEntries(queryHeaders.map((header: any, index: number) => [
+      typeof header === "string" ? header : header.name,
+      rawRow[index]
+    ]))
+    : rawRow;
+  const regionKey = Object.keys(row).find((key) => key === "region" || key.endsWith(".region"));
+  const measureKey = Object.keys(row).find((key) => key === "total_sales" || key.endsWith(".total_sales"));
+  assert(regionKey && measureKey, `unexpected row shape: ${JSON.stringify(row).slice(0, 500)}`);
+  const region = row[regionKey];
+  const total = row[measureKey];
   assert.equal(region, "East");
   assert(Math.abs(Number(total) - Number(east?.total_sales)) < 0.01);
   record("SC09-KTX-query-scoped", "PASS", { region, totalSales: Number(total) });
