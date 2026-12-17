@@ -6,10 +6,11 @@
 | 稳定 ID | `REQ-0235` |
 | 类型 | `事故修复` |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | S4.1 |
+| 阶段 | S5｜scoped：D1/D2 功能合同已收口（2026-12-17；测试台 PASS WITH FINDINGS；SC-05 现网复核 NOT RUN 未豁免；原 D1/D2/D4 维持冻结；≠ 可上线；≠ 发布取证） |
 | 目标版本 | v0.42.0（纳入正式验收） |
 | 主 Spec | [v1.2](../../specs/lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) |
-| 授权边界 | 2026-12-12 已批准合入，2026-12-14 授权补验。SC-05 仍需实证，未豁免。 |
+| 授权边界 | 2026-12-12 已批准合入，2026-12-14 授权补验。SC-05 仍需实证，未豁免（2026-12-17 scoped S5 不改变该事实）。 |
+| 验收 | [套件](../../qa/uat/suites/req0235-ops-evidence-detail-observability/suite.md) · [2026-12-17 Docker 跑次](../../qa/uat/suites/req0235-ops-evidence-detail-observability/runs/2026-12-17-req0235-docker/report.md) · [S5 收口记录](../../reviews/2026-12-17-req0235-s5-closure-record.md) |
 
 ## 来源与背景
 
@@ -21,3 +22,5 @@
 - **D1 ops-evidence 就绪态修复**：reload **验证通过**后以 digest 对齐摘要戳（解摘要戳陈旧），并在其等于磁盘摘要时解除内存态 `ensureMemory.connectionWrite` 锁死（保留 `not_ready` 守卫）；双路径（`mcp-runtime-reload`＋`ktx-mcp-reload`）均须 `verified` 门禁；A2 仅同进程生效。
 - **D2 明细异常三分与透传**：`detail-grain.ts` 纯判定（多层吞错三分）；对外 `denyReason` 保持 `field_exposure_unavailable`，`detail_reason` 细分 `detail_grain_internal_error`；审计经 `respondInvalidArguments` 的 `audit.reason` 命中 `INTERNAL_ERROR_REASONS`；`lucy_explain_query` 仅 `detailPlanning` 携带。
 - **冻结（评审否决，待复核解冻另案）**：原 v0.1 的 reload 同步/自动提升/健康端点三项——否决理由见主 Spec §6。
+
+2026-12-17 隔离 Docker lean 与本地单测复验完成（6 文件 106/106 绿；SC-01 reload 后 `lucy-ops` 恢复；SC-03 内部异常透传 `detail_grain_internal_error`／trace span `internal_error`与完整性失配 `acl_denied` 分列；SC-04 fail-closed 与带度量零回归），测试台判定 **PASS WITH FINDINGS** 并按 scoped 路径收口 S5（仅 D1/D2 功能合同，不含 SC-05 现网复核；LUCY-017 根因未定；原 D1/D2/D4 维持冻结）。保留 Finding 见收口记录。

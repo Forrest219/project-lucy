@@ -1,0 +1,188 @@
+{
+  "capturedAt": "2026-12-17T04:16:20.922Z",
+  "traceIds": {
+    "internalDetail": "trace_d07524f5-8867-49af-958b-0079943e73ec",
+    "internalExplain": null,
+    "integrityDetail": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9",
+    "integrityExplain": null,
+    "proofNotProvenDetail": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73",
+    "proofNotProvenExplain": null
+  },
+  "accessLog": [
+    {
+      "id": 36,
+      "ts": "2026-12-17T04:12:59.397Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "field_exposure_unavailable",
+      "error_detail": "[external_text bytes=81 sha256=9c94288bc0880d635024fcb5f002e34e156259348f46dd808de61fd6d59498be]",
+      "error_detail_replaced": 1,
+      "error_category": "upstream_failed",
+      "primary_status": "unknown",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "trace_id": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9"
+    },
+    {
+      "id": 43,
+      "ts": "2026-12-17T04:13:41.148Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "detail_grain_internal_error",
+      "error_detail": "[external_text bytes=198 sha256=b1775fc93a143818e168b958323d35042bff6d4cc9b8b4da96e2858e21ee6817]",
+      "error_detail_replaced": 1,
+      "error_category": "upstream_failed",
+      "primary_status": "unknown",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "trace_id": "trace_d07524f5-8867-49af-958b-0079943e73ec"
+    },
+    {
+      "id": 83,
+      "ts": "2026-12-17T04:16:05.464Z",
+      "tool": "lucy_query",
+      "outcome": "error",
+      "decision_reason": "field_exposure_unavailable",
+      "error_detail": "[external_text bytes=68 sha256=c35a812682be3fd435e32759076c522a24dafa30cff4ef03a00a1d4fea718212]",
+      "error_detail_replaced": 1,
+      "error_category": "upstream_failed",
+      "primary_status": "unknown",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "trace_id": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73"
+    }
+  ],
+  "traceSpans": [
+    {
+      "trace_id": "trace_d07524f5-8867-49af-958b-0079943e73ec",
+      "stage": "admission",
+      "seq": 1,
+      "status": "error",
+      "reason_code": "internal_error",
+      "reason_param": "detail_grain_internal_error",
+      "error_category": "upstream_failed",
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_d07524f5-8867-49af-958b-0079943e73ec",
+      "stage": "acl",
+      "seq": 2,
+      "status": "ok",
+      "reason_code": "allowed",
+      "reason_param": null,
+      "error_category": null,
+      "attrs_json": "{\"decision\":\"allow\"}"
+    },
+    {
+      "trace_id": "trace_d07524f5-8867-49af-958b-0079943e73ec",
+      "stage": "response_serialize",
+      "seq": 3,
+      "status": "ok",
+      "reason_code": null,
+      "reason_param": null,
+      "error_category": null,
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_d07524f5-8867-49af-958b-0079943e73ec",
+      "stage": "local_handler",
+      "seq": 4,
+      "status": "error",
+      "reason_code": "internal_error",
+      "reason_param": "detail_grain_internal_error",
+      "error_category": "upstream_failed",
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73",
+      "stage": "admission",
+      "seq": 1,
+      "status": "denied",
+      "reason_code": "acl_denied",
+      "reason_param": "field_exposure_unavailable",
+      "error_category": "policy_denied",
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73",
+      "stage": "acl",
+      "seq": 2,
+      "status": "ok",
+      "reason_code": "allowed",
+      "reason_param": null,
+      "error_category": null,
+      "attrs_json": "{\"decision\":\"allow\"}"
+    },
+    {
+      "trace_id": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73",
+      "stage": "response_serialize",
+      "seq": 3,
+      "status": "ok",
+      "reason_code": null,
+      "reason_param": null,
+      "error_category": null,
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_e2817f47-2218-4632-918c-0b4efdd6dd73",
+      "stage": "acl",
+      "seq": 4,
+      "status": "denied",
+      "reason_code": "acl_denied",
+      "reason_param": "field_exposure_unavailable",
+      "error_category": "policy_denied",
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9",
+      "stage": "admission",
+      "seq": 1,
+      "status": "denied",
+      "reason_code": "acl_denied",
+      "reason_param": "field_exposure_unavailable",
+      "error_category": "policy_denied",
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9",
+      "stage": "acl",
+      "seq": 2,
+      "status": "ok",
+      "reason_code": "allowed",
+      "reason_param": null,
+      "error_category": null,
+      "attrs_json": "{\"decision\":\"allow\"}"
+    },
+    {
+      "trace_id": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9",
+      "stage": "response_serialize",
+      "seq": 3,
+      "status": "ok",
+      "reason_code": null,
+      "reason_param": null,
+      "error_category": null,
+      "attrs_json": null
+    },
+    {
+      "trace_id": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9",
+      "stage": "acl",
+      "seq": 4,
+      "status": "denied",
+      "reason_code": "acl_denied",
+      "reason_param": "field_exposure_unavailable",
+      "error_category": "policy_denied",
+      "attrs_json": null
+    }
+  ],
+  "classificationSnapshot": {
+    "internalError": {
+      "decision_reason": "detail_grain_internal_error",
+      "span_reason_code": "internal_error",
+      "error_category": "upstream_failed"
+    },
+    "integrityFailClosed": {
+      "decision_reason": "field_exposure_unavailable",
+      "span_reason_code": "acl_denied"
+    }
+  }
+}
