@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { publishDetailFixture } from "./helpers/detail-publish.js";
 
 const TOKEN_FULL = "req0267-mysql-full";
+const TOKEN_SECOND = "req0267-mysql-second";
 const INTERNAL_TOKEN = "req0267-internal";
 const hash = (token: string) => "sha256:" + createHash("sha256").update(token).digest("hex");
 
@@ -31,9 +32,14 @@ const F0_ROWS: Array<[number, string, string, string, string]> = [
 const mysqlState = vi.hoisted(() => ({
   createCalls: 0,
   destroyCalls: 0,
+  sessionIds: [] as number[],
+  destroyedSessionIds: [] as number[],
   prepared: [] as string[],
-  onPrepared: undefined as (() => void) | undefined,
-  onRows: undefined as (() => void) | undefined,
+  onPrepared: undefined as (() => void | Promise<void>) | undefined,
+  onRows: undefined as (() => void | Promise<void>) | undefined,
+  onDataExecute: undefined as ((sessionId: number, emit: (event: string, ...args: unknown[]) => void) => Promise<void> | void) | undefined,
+  destroyThrows: false,
+  doubleCallback: false,
   extraBlob: false,
   executes: [] as Array<{ sql: string; values: unknown[]; options: Record<string, unknown> }>,
   fail: null as null | "metadata_drift" | "sql_reject" | "connect_error"
@@ -42,6 +48,8 @@ const mysqlState = vi.hoisted(() => ({
 vi.mock("mysql2", () => ({
   createConnection: (options: Record<string, unknown>) => {
     mysqlState.createCalls += 1;
+    const sessionId = mysqlState.createCalls;
+    mysqlState.sessionIds.push(sessionId);
     void options;
     const listeners: Record<string, Array<(...args: unknown[]) => void>> = {};
     const on = (event: string, handler: (...args: unknown[]) => void) => {
@@ -62,14 +70,19 @@ vi.mock("mysql2", () => ({
       },
       destroy() {
         mysqlState.destroyCalls += 1;
+        mysqlState.destroyedSessionIds.push(sessionId);
+        if (mysqlState.destroyThrows) throw new Error("simulated_destroy_error");
       },
       prepare(sql: string, ready: (error: null, statement: unknown) => void) {
         mysqlState.prepared.push(sql);
-        mysqlState.onPrepared?.();
-        queueMicrotask(() => ready(null, {
-          execute: (values: unknown[]) => connection.execute({ sql, values }),
-          close() {}
-        }));
+        Promise.resolve(mysqlState.onPrepared?.()).then(() => {
+          const stmt = {
+            execute: (values: unknown[]) => connection.execute({ sql, values }),
+            close() {}
+          };
+          ready(null, stmt);
+          if (mysqlState.doubleCallback) ready(null, stmt);
+        });
       },
       execute(options: Record<string, unknown>) {
         const call = {
@@ -135,15 +148,24 @@ vi.mock("mysql2", () => ({
             emitCommand("error", Object.assign(new Error("unknown column"), { errno: 1054, code: "ER_BAD_FIELD_ERROR" }));
             return;
           }
-          emitCommand("fields", aliases.map((alias) => ({ name: alias, columnType: typeOf[alias] ?? 0xfd })));
-          const limitMatch = call.sql.match(/LIMIT (\d+)/);
-          const limit = limitMatch ? Number(limitMatch[1]) : F0_ROWS.length;
-          const rows = call.sql.includes(" IS NULL") ? [] : F0_ROWS;
-          for (const row of rows.slice(0, limit)) {
-            emitCommand("result", indexes.map((index) => row[index] ?? null));
-          }
-          mysqlState.onRows?.();
-          emitCommand("end");
+          void (async () => {
+            if (mysqlState.onDataExecute) {
+              await mysqlState.onDataExecute(sessionId, emitCommand);
+            }
+            emitCommand("fields", aliases.map((alias) => ({ name: alias, columnType: typeOf[alias] ?? 0xfd })));
+            const limitMatch = call.sql.match(/LIMIT (\d+)/);
+            const limit = limitMatch ? Number(limitMatch[1]) : F0_ROWS.length;
+            const rows = call.sql.includes(" IS NULL") ? [] : F0_ROWS;
+            for (const row of rows.slice(0, limit)) {
+              emitCommand("result", indexes.map((index) => row[index] ?? null));
+            }
+            await mysqlState.onRows?.();
+            emitCommand("end");
+            if (mysqlState.doubleCallback) {
+              emitCommand("end");
+              emitCommand("error", Object.assign(new Error("late_duplicate_error"), { code: "ECONNRESET" }));
+            }
+          })();
         });
         return command;
       }
@@ -198,6 +220,13 @@ users:
     tokens:
       - hash: "${hash(TOKEN_FULL)}"
         label: full
+        created: 2026-12-15
+  - id: demo_agent_b
+    enabled: true
+    role: tblu_full
+    tokens:
+      - hash: "${hash(TOKEN_SECOND)}"
+        label: second
         created: 2026-12-15
 defaults:
   deny_tools: []
@@ -265,9 +294,14 @@ beforeEach(async () => {
   vi.resetModules();
   mysqlState.createCalls = 0;
   mysqlState.destroyCalls = 0;
+  mysqlState.sessionIds = [];
+  mysqlState.destroyedSessionIds = [];
   mysqlState.prepared = [];
   mysqlState.onPrepared = undefined;
   mysqlState.onRows = undefined;
+  mysqlState.onDataExecute = undefined;
+  mysqlState.destroyThrows = false;
+  mysqlState.doubleCallback = false;
   mysqlState.extraBlob = false;
   mysqlState.executes = [];
   mysqlState.fail = null;
@@ -363,7 +397,13 @@ function expectDetailFeedback(result: { data?: Record<string, unknown>; content?
   expect(JSON.stringify(result)).not.toContain("detailExecution");
 }
 
-async function call(port: number, id: string, name: string, args: unknown): Promise<{
+async function call(
+  port: number,
+  id: string,
+  name: string,
+  args: unknown,
+  opts?: { token?: string; signal?: AbortSignal; sessionId?: string }
+): Promise<{
   text: string;
   result: {
     isError?: boolean;
@@ -375,8 +415,13 @@ async function call(port: number, id: string, name: string, args: unknown): Prom
 }> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN_FULL}`, "mcp-session-id": "sess-1" },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${opts?.token ?? TOKEN_FULL}`,
+      "mcp-session-id": opts?.sessionId ?? "sess-1"
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
+    ...(opts?.signal ? { signal: opts.signal } : {})
   });
   const body = await res.json() as {
     result: {
@@ -799,5 +844,170 @@ describe("REQ-0267 plain MySQL raw detail via pure MCP proxy", () => {
       expect(mysqlState.executes).toHaveLength(0);
       expect(seen.filter((entry) => entry.toolName === "sl_query")).toHaveLength(0);
     } finally { await proxy.close(); }
+  });
+
+  it.each(["onPrepared", "onRows"] as const)(
+    "MD-05: real publish generation cutover at %s prevents old row delivery, never replays and recovers cleanly",
+    async (stage) => {
+      const seen: Seen[] = [];
+      const proxy = await startProxy(seen);
+      mysqlState[stage] = async () => {
+        await publishDetailFixture(projectRoot);
+      };
+      try {
+        const failed = await call(proxy.port, `md05-real-pub-${stage}`, "lucy_query", ORIGINAL_REQUEST);
+        expect(failed.result.isError).toBe(true);
+        expect(failed.result.data?.reason).toBe("raw_detail_execution_unavailable");
+        expect(JSON.stringify(failed)).not.toContain("WeatherA");
+        const businessReads = () => mysqlState.executes.filter((entry) => entry.sql.startsWith("SELECT t."));
+        expect(businessReads()).toHaveLength(stage === "onPrepared" ? 0 : 1);
+        expect(mysqlState.destroyCalls).toBe(1);
+        const db = new Database(process.env.LUCY_AUDIT_DB!, { readonly: true });
+        try {
+          await vi.waitFor(() => {
+            const rows = db.prepare(
+              "SELECT outcome, response_row_count FROM access_log WHERE request_id = ?"
+            ).all(`md05-real-pub-${stage}`);
+            expect(rows).toEqual([{ outcome: "error", response_row_count: null }]);
+          });
+        } finally { db.close(); }
+        mysqlState[stage] = undefined;
+        const recovered = await call(proxy.port, `md05-real-pub-ok-${stage}`, "lucy_query", ORIGINAL_REQUEST);
+        expect(recovered.result.isError).not.toBe(true);
+        expect(JSON.parse(recovered.text).rows).toHaveLength(12);
+        expect(seen.some((entry) => entry.toolName === "sl_query")).toBe(false);
+      } finally { await proxy.close(); }
+    }
+  );
+
+  it("MD-05: capacity limit rejects saturated token with zero dispatch while another identity succeeds and slot recovers", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const { setMcpExecutionCapacityForTests, getMcpExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
+    setMcpExecutionCapacityForTests({ token: 1, agent: 2, connection: 3, global: 4 });
+    let releaseFirst!: () => void;
+    const firstEntered = new Promise<void>((resolve) => {
+      mysqlState.onDataExecute = async (sessionId) => {
+        if (sessionId !== 1) return;
+        resolve();
+        await new Promise<void>((done) => { releaseFirst = done; });
+      };
+    });
+    try {
+      const firstPromise = call(proxy.port, "md05-cap-1", "lucy_query", ORIGINAL_REQUEST);
+      await firstEntered;
+      const rejected = await call(proxy.port, "md05-cap-reject", "lucy_query", ORIGINAL_REQUEST);
+      expect(rejected.result.isError).toBe(true);
+      expect(rejected.result.data?.reason).toBe("question_budget_concurrency_exceeded");
+      expect(mysqlState.createCalls).toBe(1);
+      const otherIdentity = await call(proxy.port, "md05-cap-other", "lucy_query", ORIGINAL_REQUEST, {
+        token: TOKEN_SECOND,
+        sessionId: "sess-2"
+      });
+      expect(otherIdentity.result.isError).not.toBe(true);
+      expect(JSON.parse(otherIdentity.text).rows).toHaveLength(12);
+      releaseFirst();
+      const firstDone = await firstPromise;
+      expect(firstDone.result.isError).not.toBe(true);
+      expect(JSON.parse(firstDone.text).rows).toHaveLength(12);
+      await vi.waitFor(() => {
+        expect(getMcpExecutionCapacity().snapshot().global.active).toBe(0);
+      });
+      const retry = await call(proxy.port, "md05-cap-retry", "lucy_query", ORIGINAL_REQUEST);
+      expect(JSON.parse(retry.text).rows).toHaveLength(12);
+      expect(seen.some((entry) => entry.toolName === "sl_query")).toBe(false);
+    } finally {
+      setMcpExecutionCapacityForTests();
+      await proxy.close();
+    }
+  });
+
+  it("MD-06: single-slot disconnect destroys old session, releases capacity, isolates new session J and ignores late callbacks", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const { setMcpExecutionCapacityForTests, getMcpExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
+    setMcpExecutionCapacityForTests({ token: 1, agent: 1, connection: 2, global: 2 });
+    let emitLateToSession1!: (event: string, ...args: unknown[]) => void;
+    const session1Entered = new Promise<void>((resolve) => {
+      mysqlState.onDataExecute = async (sessionId, emitCommand) => {
+        if (sessionId !== 1) return;
+        emitLateToSession1 = emitCommand;
+        resolve();
+        await new Promise<void>(() => {});
+      };
+    });
+    const controller = new AbortController();
+    try {
+      const reqI = call(proxy.port, "md06-req-i", "lucy_query", ORIGINAL_REQUEST, { signal: controller.signal })
+        .catch(() => "aborted");
+      await session1Entered;
+      controller.abort();
+      await reqI;
+      await vi.waitFor(() => {
+        expect(mysqlState.destroyedSessionIds).toContain(1);
+        expect(getMcpExecutionCapacity().snapshot().global.active).toBe(0);
+      });
+      const resJ = await call(proxy.port, "md06-req-j", "lucy_query", ORIGINAL_REQUEST, { sessionId: "sess-j" });
+      expect(resJ.result.isError).not.toBe(true);
+      expect(JSON.parse(resJ.text).rows).toHaveLength(12);
+      expect(mysqlState.sessionIds).toEqual([1, 2]);
+      expect(mysqlState.destroyedSessionIds).toEqual([1, 2]);
+      emitLateToSession1("result", ["1999-01-01", "POISONED_ROW"]);
+      emitLateToSession1("end");
+      const db = new Database(process.env.LUCY_AUDIT_DB!, { readonly: true });
+      try {
+        await vi.waitFor(() => {
+          const rowsJ = db.prepare("SELECT outcome, response_row_count FROM access_log WHERE request_id = ?").all("md06-req-j");
+          expect(rowsJ).toEqual([{ outcome: "ok", response_row_count: 12 }]);
+        });
+      } finally { db.close(); }
+      expect(seen.some((entry) => entry.toolName === "sl_query")).toBe(false);
+    } finally {
+      setMcpExecutionCapacityForTests();
+      await proxy.close();
+    }
+  });
+
+  it("MD-08: fault matrix (destroy error, double callback, planning throw) settles once with zero leak and no secret disclosure", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const { getMcpExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
+    const { questionBudget } = await import("../proxy/question-experience");
+    const settleSpy = vi.spyOn(questionBudget, "settle");
+    try {
+      mysqlState.destroyThrows = true;
+      mysqlState.doubleCallback = true;
+      const resDouble = await call(proxy.port, "md08-double-destroy", "lucy_query", ORIGINAL_REQUEST);
+      expect(resDouble.result.isError).not.toBe(true);
+      expect(JSON.parse(resDouble.text).rows).toHaveLength(12);
+      expect(resDouble.text).not.toContain("local-test-password");
+      await vi.waitFor(() => {
+        expect(getMcpExecutionCapacity().snapshot().global.active).toBe(0);
+      });
+
+      mysqlState.destroyThrows = false;
+      mysqlState.doubleCallback = false;
+      await writeFile(path.join(projectRoot, "semantic-layer", "tblu", "_schema", "tblu.yaml"), ":::invalid_yaml:::[", "utf8");
+      await publishDetailFixture(projectRoot).catch(() => undefined);
+      const resPlanErr = await call(proxy.port, "md08-plan-err", "lucy_query", ORIGINAL_REQUEST);
+      expect(resPlanErr.result.isError).toBe(true);
+      expect(JSON.stringify(resPlanErr)).not.toContain("local-test-password");
+      expect(JSON.stringify(resPlanErr)).not.toContain("SELECT t.");
+      await vi.waitFor(() => {
+        expect(getMcpExecutionCapacity().snapshot().global.active).toBe(0);
+      });
+
+      const db = new Database(process.env.LUCY_AUDIT_DB!, { readonly: true });
+      try {
+        await vi.waitFor(() => {
+          const rows = db.prepare("SELECT outcome, response_row_count FROM access_log WHERE request_id = ?").all("md08-double-destroy");
+          expect(rows).toEqual([{ outcome: "ok", response_row_count: 12 }]);
+        });
+      } finally { db.close(); }
+      expect(settleSpy.mock.calls.length).toBeLessThanOrEqual(2);
+    } finally {
+      settleSpy.mockRestore();
+      await proxy.close();
+    }
   });
 });
