@@ -10,7 +10,7 @@
 ## 执行顺序
 
 1. **R0 环境与基线冻结**：启动隔离 Docker lean 栈，记录镜像摘要、Git SHA 与初始发布权威基线；准备两类账号（具备语义发布/重建索引权限的管理员账号、无发布权限的普通查看者账号）与至少 1 个受测纯 MCP 业务 Agent。
-2. **未同步严格拦截与非误导回执（SC-01～SC-04）**：接入/启用新表或保存 Schema Manifest 后**不点击**「同步索引并生效」，执行纯明细 `lucy_query` 与 `lucy_explain_query`，对照同表带 `measures` 聚合查询；并分别构造 `index_not_synced` / `execution_unconfirmed` / `generation_mismatch` / `detail_grain_internal_error` 四类夹具核验脱敏 `detail_reason`、`retryable: false`、`owner: "admin"`、`trace_id` 及无 `Access denied` 前缀。
+2. **未同步严格拦截与非误导回执（SC-01～SC-04）**：接入/启用新表或保存 Schema Manifest 后**不点击**「同步索引并生效」，执行纯明细 `lucy_query` 与 `lucy_explain_query`，对照同表带 `measures` 聚合查询；并分别构造 `index_not_synced` / `execution_unconfirmed` / `generation_mismatch` / `recovery_open` / `detail_grain_internal_error` 五类夹具及中性回落夹具，核验脱敏 `detail_reason`、治理交接家族的 `data.recovery`（`owner: "governance"` / `action: "handoff"` / `phase: "planning"` / `executionStatus: "not_executed"` / `traceId`）与 `next_step.retryable: false`、`next_step.message`，以及无 `Access denied` 前缀。
 3. **WebUI 引导与同步后闭环恢复（SC-05～SC-08）**：前台浏览器验证管理员可见发布权威状态横幅与「同步索引并生效」入口（且未点击前零自动触发），非管理员仅见只读提示；点击「同步索引并生效」完成后验证横幅消退、原纯明细 `lucy_query` 原样重试成交，并抽检真实无表权/列权/未暴露字段请求仍保持原权限拒绝语义。
 
 ## 用例清单
@@ -18,9 +18,9 @@
 | 用例 ID | 关联 SC | 验证要点 |
 |---|---|---|
 | DSG-01 | SC-01 | 未同步索引时纯明细 `lucy_query` 严格 fail-closed 拒绝（零 SQL 下发），同表聚合查询正常成交 |
-| DSG-02 | SC-02 | 拒绝回执不含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`、`retryable: false`、`owner: "admin"`、`trace_id` 与清晰 `repair` |
-| DSG-03 | SC-03 | 四类脱敏 `detail_reason` 夹具逐项区分，返回中零本地路径、零内部密钥、零未授权对象名 |
-| DSG-04 | SC-04 | `lucy_explain_query` 返回一致 `detail_reason` 与不可执行摘要（`detailExecutable: false`），不误导为可成交 |
+| DSG-02 | SC-02 | 拒绝回执不含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`、`data.recovery`（`owner: "governance"` / `action: "handoff"` / `phase: "planning"` / `executionStatus: "not_executed"` / `traceId`）、`next_step.retryable: false`、`next_step.message` 与清晰 `repair`，且不出现 `owner: "admin"` / `trace_id` 等合同外字段 |
+| DSG-03 | SC-03 | 五类脱敏 `detail_reason` 夹具（含 `recovery_open`）与中性回落 `definition_or_generation_unavailable` 逐项区分，返回中零本地路径、零内部密钥、零未授权对象名 |
+| DSG-04 | SC-04 | `lucy_explain_query` 返回一致 `detail_reason`、`data.recovery`、`next_step.retryable`、`next_step.message` 与不可执行摘要（`detailExecutable: false`），不误导为可成交 |
 | DSG-05 | SC-05 | WebUI 启用表/保存 Manifest 后展示状态横幅与「同步索引并生效」按钮；未点击前零自动 `POST /api/semantic-assets/reindex` |
 | DSG-06 | SC-06 | 管理员点击「同步索引并生效」成功后横幅消退，原纯明细 `lucy_query` 原样重试返回正确明细数据 |
 | DSG-07 | SC-07 | 非管理员角色无同步操作按钮，仅见只读提示 |
