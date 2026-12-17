@@ -7,9 +7,11 @@
 | 日期 | 2026-12-16 |
 | 目标版本 | [v0.44.0](../releases/v0.44.0-scope.md) |
 | 台账号 | 无 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜UAT 进行中（2026-12-16 隔离 lean 跑次 [BLOCKED](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)：SQL-12 MIP R0 规模基线 FAIL、SQL-17 降级写窗／旧解析器与 SQL-07 Hive 明细冻结等必做臂未全真；S4.2 展示／核对字段修复已复验进候选镜像） |
-| 授权边界 | 已获开发授权，正在 feat/req0273-row-policy-sql 实施 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-17 隔离 lean 复验 [PASS WITH FINDINGS](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-17-33bf71ab/report.md)：SQL-01 至 SQL-18 全项有终候选或合同允许的隔离替身／定向单测证据，首轮 BLOCKED 的 SQL-12／SQL-17／SQL-07 与 E16／E22 已闭合；保留 Finding 见[收口记录](../reviews/2026-12-17-req0273-s5-closure-record.md)）；≠ 可上线；≠ 发布取证 |
+| 收口范围 | 功能合同 SC-01 至 SC-18；不含发布取证与整版上线 |
+| 授权边界 | 功能合同已收口（S5）；本条收口不表示可上线。 |
+| 测试套件 | [UAT-SUITE-ROW-POLICY-SQL-CONDITIONS](../qa/uat/suites/row-policy-sql-conditions/suite.md) · PASS WITH FINDINGS（[2026-12-17-33bf71ab](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-17-33bf71ab/report.md) · [首轮底账 2026-12-16-80f2c892](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)） |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-05 |
 | 关联 | [实施计划](../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../qa/uat/suites/row-policy-sql-conditions/suite.md) |
 
@@ -278,3 +280,4 @@ New terms:
 | v0.3 | 2026-12-16 | 补齐交互评审 Q1–Q6 全部通过；按 Codex 终审 4 项阻断意见与委托人 6 项业务裁决闭合：收窄受控旧版清单（`v0.42.x`/`v0.43.x`）与三步停写降级规程（F5/SC-17）；补齐检查点水位 `checkpoint_seq`、校验和与断档阻断合同（F6/SC-18）；明确 Explain 脱敏白名单骨架 `{field, op, valueCount, redacted: true}` 与旧客户端兼容验收（F3/SC-15）；以最坏编译长度上界核算定值输入硬上限并明确实现期实库回归边界（M1–M3/SC-12） |
 | v0.4 | 2026-12-16 | 按 Codex 二次终审 3 项修订意见严密化合同：明确降级维护写窗冻结常规写、专用串行转换写与 `pre_digest`/`expected_base_digest`/`expected_post_digest` 防并发漂移（SC-17）；补齐权威结束水位 `(target_end_seq, target_end_hash)`、链式哈希与完整 `canonical_replay_payload` 及四类完整性阻断（SC-18）；补齐可复核编译长度上界假设并将 MySQL／Hive 边界、超限与 `UAT-MIP pr` 判定对齐至 Plan 步骤 1 与 SQL-12 |
 | v0.5 | 2026-12-16 | 按 Codex 三次终审 4 项阻断与 Plan 建议闭合：降级首笔绑定 `pre_digest`、逐笔预推预期摘要链（严禁事后采当前态）并覆盖末笔转换后切换前篡改窗（SC-17）；切回前强制冻结授权写并原子核验结束水位零增量（预演后新增撤权必补齐重放，SC-18）；移除未强制假设的绝对上界宣称，明确编译输出超 4 MiB 时 fail-closed 兜底与原授权可用（SC-12）；对齐 `UAT-MIP pr` 既有绝对上限与中位数判定口径并区分 Plan 步骤 1（旧版基线）与步骤 6（新版边界验收） |
+| v0.5-s5 | 2026-12-17 | 隔离 lean 终候选 `33bf71ab` 复验判定 PASS WITH FINDINGS 并收口 S5（功能合同；≠ 可上线；≠ 发布取证）：首轮 BLOCKED 的 SQL-12 R0 规模基线＋`UAT-MIP pr` MCP lane、SQL-17 三步降级与旧解析器直读、SQL-07 Hive 冻结明细及 E16／E22 浏览器故障注入均已闭合；保留 Finding 见[收口记录](../reviews/2026-12-17-req0273-s5-closure-record.md) |
