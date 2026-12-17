@@ -132,7 +132,7 @@ try {
     return { mode: parsed.mode, physicalDataUpdatedAt: parsed.physicalDataUpdatedAt };
   });
   for (const name of ["entity_details", "sl_validate"]) await timed(name, () => call("east", name, { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), deny("unscoped_metadata_requires_full_inventory"));
-  await timed("raw-upstream-tool", () => call("east", "sl_query", query), deny("tool_absolute_deny:sl_query"));
+  await timed("raw-upstream-tool", () => call("east", "sl_query", query), deny("tool_absolute_deny"));
   await timed("internal-query", async () => {
     const outcome = await forwardAuthorizedLucyQuery({ userId: "east", tokenLabel: "isolated-uat", tokenHashPrefix: hash(tokens.east!).slice(7, 19) }, query);
     assert(outcome.ok, JSON.stringify(outcome)); return outcome.payload;

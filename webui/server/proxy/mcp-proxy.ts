@@ -4580,7 +4580,8 @@ function projectUpstreamToolFailure(body: string, requestId: string | number, as
 
 const PRESERVED_PUBLIC_FAILURE_CODES = new Set([
   "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
-  "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+  "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped",
+  "invalid_arguments:lucy_query:filters_field_required"
 ]);
 
 /** Only producer-owned stable reason classes enter public diagnostics. */
