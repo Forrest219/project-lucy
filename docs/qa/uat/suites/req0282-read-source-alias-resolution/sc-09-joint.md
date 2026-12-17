@@ -1,6 +1,6 @@
 # SC-09 联合安全回归（与 `REQ-0278`）— 执行说明
 
-> 状态：**KTX 臂 PASS，整体 NOT RUN**（2026-12-17）。`REQ-0278` 已合入 `main`（S5，scoped 元数据主路径）；在干净联合候选 `4237dece` 上实跑 KTX 臂 10/10 PASS（[跑次](runs/2026-12-17-req0282-sc09-ktx/report.md)）。**Hive 出口、隐藏列/样本暴露快照、鉴权与投影间并发注入仍未覆盖**；按 Spec §3.4.3 本条登记 `S4.1`，不得宣称 `S5`。
+> 状态：**KTX ＋ Hive 臂 PASS，整体 NOT RUN**（2026-12-17）。`REQ-0278` 已合入 `main`（S5，scoped 元数据主路径）；干净联合候选 `4237dece` 上 KTX 臂 10/10 PASS（[跑次](runs/2026-12-17-req0282-sc09-ktx/report.md)）；候选 `19e8342e` 上 Hive 臂 11/11 PASS（[跑次](runs/2026-12-17-req0282-sc09-hive/report.md)），并修复 Hive 原生 `partitionKeys` 对象被误判的联合缺陷。**隐藏列/样本暴露快照与鉴权→投影间并发注入仍未覆盖**；按 Spec §3.4.3 本条登记 `S4.1`，不得宣称 `S5`。
 
 ## 前置
 

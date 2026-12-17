@@ -32,3 +32,5 @@
 2026-12-17 `2026-12-17-req0282-lean`：**PASS**（SC-01–SC-08 纯 MCP 面；`gitSha=2062db43`，`gitDirty=false` 镜像构建；16/16 用例 PASS）。
 
 2026-12-17 `2026-12-17-req0282-sc09-ktx`：**SC-09 KTX 臂 PASS**（`gitSha=4237dece`，干净候选；`row_access: scoped` 下语义名／物理名／`conn.source`／`nameKind` 两向 10/10，响应体完全一致、零行/样本泄露）。**SC-09 整体仍 NOT RUN**：Hive 出口、隐藏列/样本快照、并发注入未覆盖；状态保持 `S4.1`。
+
+2026-12-17 `2026-12-17-req0282-sc09-hive`：**SC-09 Hive 臂 PASS**（`gitSha=19e8342e`；HS2 4.0.0，`row_access: scoped` 下五种写法 11/11、响应体完全一致、`jdbcInvokeCount=0`、零行/样本泄露）。跑次发现并修复联合缺陷：投影层把 Hive 原生 `partitionKeys[{name,position,type}]` 当字符串校验导致全量 fail-closed。**SC-09 整体仍 NOT RUN**：隐藏列/样本快照与并发注入未覆盖；状态保持 `S4.1`。
