@@ -1,0 +1,226 @@
+{
+  "capturedAt": "2026-12-17T04:16:06.559Z",
+  "fixtureTier": "lean",
+  "entrypoint": "pure MCP",
+  "steps": {
+    "before": {
+      "httpStatus": 200,
+      "ms": 489.9,
+      "isError": false,
+      "reason": null,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lucy-ops\",\"schema\":\"main\",\"sourceName\":\"ops_calls\",\"table\":\"ops_calls\",\"display\":\"lucy-ops.main.ops_calls\"}],\"caliber\":{\"measures\":[\"ops_calls.call_count\"],\"dimensions\":[\"ops_calls.tool\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":5,\"effectiveLimit\":5,\"maxLimit\":1000,\"wor",
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "lucy-ops",
+              "schema": "main",
+              "sourceName": "ops_calls",
+              "table": "ops_calls",
+              "display": "lucy-ops.main.ops_calls"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "ops_calls.call_count"
+            ],
+            "dimensions": [
+              "ops_calls.tool"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 3,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "lucy-ops",
+        "dialect": "sqlite",
+        "headers": [
+          "tool",
+          "call_count"
+        ],
+        "rows": [
+          [
+            "lucy_explain_query",
+            5
+          ],
+          [
+            "lucy_query",
+            45
+          ],
+          [
+            "unknown",
+            2
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT ops_calls.tool AS tool, COUNT(*) AS call_count FROM ops_calls AS ops_calls GROUP BY ops_calls.tool ORDER BY 1 LIMIT 5"
+      }
+    },
+    "afterEdit": {
+      "httpStatus": 200,
+      "ms": 17.2,
+      "isError": true,
+      "reason": "OPS_EVIDENCE_RUNTIME_NOT_READY",
+      "text": " 可用连接：lucy-ops。 可用来源：ops_access_paths、ops_agent_activity、ops_agents、ops_call_tables、ops_calls、ops_edge_signals、ops_grant_paths、ops_map_meta、ops_map_nodes、ops_question_kpi_agents、ops_table_adoption、ops_tokens。 请改用当前角色已授权的来源：ops_access_paths、ops_agent_activity、ops_agents、ops_call_tables、ops_calls、ops_edge_signals、ops_grant_paths、ops_map_meta、ops_map_nodes、ops_question_kpi_agents、ops_table_adoption、ops_tokens。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追",
+      "data": {
+        "reason": "OPS_EVIDENCE_RUNTIME_NOT_READY",
+        "failureDimension": "权限拒绝",
+        "connections": [
+          "lucy-ops"
+        ],
+        "sources": [
+          "ops_access_paths",
+          "ops_agent_activity",
+          "ops_agents",
+          "ops_call_tables",
+          "ops_calls",
+          "ops_edge_signals",
+          "ops_grant_paths",
+          "ops_map_meta",
+          "ops_map_nodes",
+          "ops_question_kpi_agents",
+          "ops_table_adoption",
+          "ops_tokens"
+        ],
+        "feedback": {
+          "version": 1,
+          "category": "authorization",
+          "userMessage": "当前身份不具备完成本次问询所需的访问权限。",
+          "impact": "本次问询受影响的部分未返回数据结果。",
+          "userAction": "请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+        }
+      }
+    },
+    "afterReload": {
+      "httpStatus": 200,
+      "ms": 517.3,
+      "isError": false,
+      "reason": null,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lucy-ops\",\"schema\":\"main\",\"sourceName\":\"ops_calls\",\"table\":\"ops_calls\",\"display\":\"lucy-ops.main.ops_calls\"}],\"caliber\":{\"measures\":[\"ops_calls.call_count\"],\"dimensions\":[\"ops_calls.tool\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":5,\"effectiveLimit\":5,\"maxLimit\":1000,\"wor",
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "lucy-ops",
+              "schema": "main",
+              "sourceName": "ops_calls",
+              "table": "ops_calls",
+              "display": "lucy-ops.main.ops_calls"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "ops_calls.call_count"
+            ],
+            "dimensions": [
+              "ops_calls.tool"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 3,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "lucy-ops",
+        "dialect": "sqlite",
+        "headers": [
+          "tool",
+          "call_count"
+        ],
+        "rows": [
+          [
+            "lucy_explain_query",
+            5
+          ],
+          [
+            "lucy_query",
+            46
+          ],
+          [
+            "unknown",
+            2
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT ops_calls.tool AS tool, COUNT(*) AS call_count FROM ops_calls AS ops_calls GROUP BY ops_calls.tool ORDER BY 1 LIMIT 5"
+      }
+    }
+  },
+  "ktxDigestBefore": "c264e6ee593144b239c707f79213623cea8582d96fff106f4e843dc0ff2b2fdd",
+  "ktxDigestAfterEdit": "195a49b1e16cec0c40a6dca70da0ab3adaf844fd006fec391133e408cf268f46",
+  "reload": {
+    "httpStatus": 200,
+    "ms": 1346.1,
+    "reloadStatus": "succeeded",
+    "configVerification": "verified",
+    "mcpReachable": "reachable",
+    "requestedDigest": "195a49b1e16cec0c40a6dca70da0ab3adaf844fd006fec391133e408cf268f46",
+    "actualDigest": "195a49b1e16cec0c40a6dca70da0ab3adaf844fd006fec391133e408cf268f46",
+    "requestedEqualsActual": true,
+    "detail": "执行层已加载 3 个连接",
+    "rawKeys": [
+      "requestId",
+      "reloadStatus",
+      "configVerification",
+      "mcpReachable",
+      "requestedDigest",
+      "actualDigest",
+      "detail",
+      "startedAt",
+      "finishedAt",
+      "durationMs"
+    ]
+  },
+  "summary": {
+    "beforeOk": true,
+    "afterEditReason": "OPS_EVIDENCE_RUNTIME_NOT_READY",
+    "afterEditIsOPS_NOT_READY": true,
+    "reloadStatus": "succeeded",
+    "requestedEqualsActual": true,
+    "afterReloadOk": true,
+    "afterReloadNoOpsNotReady": true
+  }
+}

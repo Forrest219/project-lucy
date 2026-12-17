@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | 产品功能合同（小范围修正：ops-evidence 就绪态 / 明细内部错误透传）／**v1.2（worktree 实现就绪补丁）** |
 | 日期 / 目标版本 | 2026-12-12／**v0.42.0** |
 | 功能编号 / 优先级 | **REQ-0235**／建议 **P1**（事故修复；不入既有核心分母） |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜已获委托人批准并合入 `lucy-v0.42` 待 Docker／现网测试收口（SC-01–SC-04 6 个测试文件 106/106 单测绿；SC-05 现网复核随测试跟进） |
+| 阶段 | S5 |
+| 状态 | S5｜scoped：D1/D2 功能合同已收口（2026-12-17 干净统一镜像 `ccf00a41` lean Docker＋单测 106/106；测试台判定 PASS WITH FINDINGS；SC-05 现网复核 NOT RUN、未豁免、未伪造；原 D1/D2/D4 评审冻结维持；≠ 可上线；≠ 发布取证） |
 | 需求来源 | 现网取证（10.69.95.109，产品 0.40.0 / git 29b418375 / KTX 0.16.0）：坚果云取证目录 `20-现场故障与取证/20261209-本地MCP执行层field_exposure多轮复现/20261209-现场取证-现网执行层reload与serving世代失配.md` 与 `20261209-本地MCP执行层field_exposure多轮复现.md`；台账 LUCY-017 |
 | 评审记录 | Cursor 对抗评审一轮（2026-12-10）：「建议退回重做」，P0×3／P1×3 复核全成立；Cursor 对抗评审二轮（2026-12-10）：针对 v0.2 的 4 项契约/调用链缺陷，复核全成立；三轮架构审阅（2026-12-10，Sonnet）：Blocker×2／Major×6／Minor×4，v1.0 逐条落实；四轮源码复核（2026-12-10）：审计落点断层／explain 契约误写／D1 verified 门禁与 ktx-mcp-reload 路径／ensureMemory 拓扑，v1.1 逐条落实（见 Changelog） |
 | 关联合同 | [REQ-0225 发布权威可观测与恢复](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（互补边界见 §7） |
@@ -119,6 +119,12 @@ if (!r.ok)                                 → detailPlanDenial(..., "definition
 | **SC-04** | 正常路径回归：世代失配 / 发布权未证明仍 fail-closed `field_exposure_unavailable`；带度量聚合行为零变化（证明方式：带度量路径不进入 `planLucyDetailQuery` 的 detail 分支——`hasNonEmptyLucyMeasures` 早返回——对其加断言「不调用 `captureDetailGrainView`」；并跑既有 `lucy_query` 带度量 vitest 全量，快照无差异）。 | 既有 vitest 全量＋新增回归用例 |
 | **SC-05** | 现网复核（§2 硬前置）完成并归档 LUCY-017；复核结论决定原 D1/D2/D4 是否解冻另案：结论回写＝在 LUCY-017 与本 Spec Changelog 各记一行；若根因为 REQ-0225 既有状态失配 → 关闭冻结节并保持原 D1/D2/D4 冻结；若发现新的 reload/世代耦合证据 → 另立 REQ 提解冻评审，不在本条追加。D2 审计 `stage` 细分是 SC-05 的取证来源之一。 | 现场记录 |
 
+## S5 收口留痕（2026-12-17，scoped）
+
+- 隔离 Docker lean＋本地非沙箱单测复验已完成：SC-01（reload 后 `lucy-ops` 不再 `OPS_EVIDENCE_RUNTIME_NOT_READY`）、SC-03（内部异常透传 `detail_grain_internal_error`／trace span `internal_error`，完整性失配保持 `definition_or_generation_unavailable`／`acl_denied`，explain `detailPlanning` 透传）、SC-04（发布权未证明 fail-closed＋带度量零回归）通过；6 个目标测试文件 **106/106**、`schema-prefixed-field-reference.test.ts` 6/6、`tsc` exit 0。报告与证据见 [2026-12-17-req0235-docker 跑次](../qa/uat/suites/req0235-ops-evidence-detail-observability/runs/2026-12-17-req0235-docker/report.md)，逐项见 [S5 收口记录](../reviews/2026-12-17-req0235-s5-closure-record.md)。
+- **SC-05 现网复核 NOT RUN**：本机无客户现网访问权限，不伪造、不豁免；LUCY-017 根因仍未定，原 §2 硬前置与 §6 冻结裁决历史不改写、不解除。本次 scoped S5 仅收口 D1/D2 功能合同，不主张现网根因闭合；待现网升级含 REQ-0225 版本后另案复核回写。
+- Finding：SC-03 审计明细 `stage`/`cause` 被既有 REQ-0219 外部文本闸门替换为 `[external_text ...]`（`error_detail_replaced=1`），分类码与 trace span 正确；另案登记，不在本轮改业务代码。
+
 ## 6. 冻结裁决记录（原 v0.1 D1/D2/D4；评审否决，待 SC-05 解冻另案）
 
 | 原裁决 | 否决理由（复核确认） |
@@ -140,6 +146,7 @@ if (!r.ok)                                 → detailPlanDenial(..., "definition
 
 | 版本 | 变更 |
 |---|---|
+| v1.2-s5 | 2026-12-17 隔离 Docker lean 复验（SC-01／SC-03／SC-04＋单测 106/106）判定 **PASS WITH FINDINGS**，按 scoped 路径收口 S5（仅 D1/D2 功能合同；SC-05 现网复核未执行、未豁免；原 D1/D2/D4 冻结维持；≠ 可上线；≠ 发布取证）；Finding 见[收口记录](../reviews/2026-12-17-req0235-s5-closure-record.md)。 |
 | v1.2 | 2026-12-11 worktree 实现就绪补丁：`fix/req0235-semantic-generation-observability` 已 rebase 到 `lucy-v0.42`（`c925f3a7`），解决 `detail-fetch-source.ts`／`mcp-proxy.ts` 两处与主线 `format`／`failed()`／`lucy_doris_raw_detail` 的冲突；5 个测试文件 92/92 绿。阶段维持 S1：SC-05 现网复核与委托人开发授权未完成，禁止合并；目标列车候选 v0.42.0（顺延预留）。 |
 | v1.1 | 2026-12-10 定稿补丁（源码复核）：P0 审计落点——`respondInvalidArguments` 增 `audit` 参数，`detail_grain_internal_error` 登记 `INTERNAL_ERROR_REASONS` 并经 audit.reason 送入 trace（消除 `field_exposure_unavailable`→`acl_denied` 死代码）；`detail-grain.ts` 纯判定、stage/cause 上浮至 mcp-proxy；P1 删 explain 的 `answer_verifiability` 误写；D1 锁死 `verification.state==="verified"` 与双路径（`mcp-runtime-reload`＋`ktx-mcp-reload`），自定义 `verifyLoaded` 为已知边界；补 ensureMemory 同进程拓扑前提；SC-01 门禁臂、SC-03 审计分类臂。同日委托人裁定：目标列车 **v0.45.0**（同列车非核心跟踪）；**定稿但不启动开发**（开发授权未发）。同日委托人补充裁定：目标列车自 v0.45.0 改挂 **v0.41.0**（同列车非核心跟踪，随 0.41 一并收口；仍定稿但不启动开发）。 |
 | v1.0 | 2026-12-10 终稿（委托人明示授权定稿）：吸收三轮架构审阅——`detailGrainViewIsCurrent` 三态化并覆盖 4 个调用点；`publishedYaml` 改专用错误类窄 catch（去哨兵）；独立判别结果类型替代真值判断；对外信封定稿（denyReason 不变、`detail_reason` 细分、retryable）；审计 stage 细分与 reason 登记；D1 区分 A1/A2 两条锁死路径，acknowledge 加「actualDigest＝磁盘摘要」条件，补并发/`not_ready` 恢复/旧用例同步说明；SC-01 五臂、SC-03 注入改 I/O 层、SC-04 补证明方式、SC-05 补回写机制。开发授权仍未发。 |

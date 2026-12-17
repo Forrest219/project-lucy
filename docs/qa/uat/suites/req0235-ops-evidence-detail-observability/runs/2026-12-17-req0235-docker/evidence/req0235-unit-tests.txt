@@ -1,0 +1,9 @@
+REQ-0235 target unit suites — 2026-12-17 (local unsandboxed run)
+Command: npx vitest run server/__tests__/req0235-ops-evidence-reload-readiness.test.ts server/__tests__/req0235-detail-grain-observability.test.ts server/__tests__/mcp-runtime-reload.test.ts server/__tests__/sqlite-detail-grain-publish.test.ts server/__tests__/audit-trace-span.test.ts server/proxy/published-plain-doris-detail.test.ts
+Result: Test Files 6 passed (6) | Tests 106 passed (106) | exit 0
+
+REQ-0263 schema-prefixed unit suite — 2026-12-17
+Command: npx vitest run server/proxy/schema-prefixed-field-reference.test.ts
+Result: Test Files 1 passed (1) | Tests 6 passed (6) | exit 0
+
+TypeScript: npx tsc --noEmit --incremental false -p tsconfig.json -> exit 0
