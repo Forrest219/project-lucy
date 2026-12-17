@@ -56,7 +56,6 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ### Fixed
 
-- REQ-0247：KTX `__probe__` 泄漏止血，补代理侧错误分类与脱敏提示。
 - 保留 Doris 单源明细重复行，避免技术聚合改变明细数量。
 - 复用同一 Manifest 的语法解析，保持不同投影的类型隔离。
 

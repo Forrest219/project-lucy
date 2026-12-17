@@ -83,7 +83,6 @@
 - 调用方归属与 xuhan 校对清单（待校对）：[docs/reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md](../../reviews/2026-12-16-req0247-caller-attribution-xuhan-cross-check.md)
 - 行权限产品缺口对照实验报告：[docs/reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
 - 衍生产品缺口条目：[REQ-0278](REQ-0278-row-policy-scoped-metadata-main-path.md)（P0）· [REQ-0279](REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md)（P1）· [REQ-0280](REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md)（P1）
-- 行权限产品缺口对照实验报告（隔离栈 A/B/C/D）：[docs/reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
 - Nutstore 工单回复：`20-现场故障与取证/20261211-ops 问题/20261216-P1-1问题回复-__probe__报错定性纠正.md`（其中调用方归属措辞待与徐韩校对后修订）
 - 证据包（tmp）：`inbox/req-0247-forensics/20261216-2021/`（manifest.md / samples.jsonl / repro.md / redaction.md / stats.json）
 - 对照实验证据（tmp）：`inbox/req-0247-rowperm-exp/evidence/`（environment/setup/expA/expB/expC/expD/audit-rows-final）

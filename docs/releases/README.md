@@ -38,7 +38,7 @@
 - `v0.42.1.json` — **补丁台账**（REQ-0235 阶段镜像 + G8/CI 修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.1-scope.md` — **补丁范围单**。基线 `v0.42.0` @ `adf116f5`；唯一功能增量 REQ-0235 阶段镜像，工程增量 G8 清理与重复 CI 触发修复。
 - `v0.42.0.json` — **基础版本 tag 台账**（`commit=adf116f5`，`deliveryPackage=null`）。tag run `49230622563` 的 `customer-amd64-native` 与 `release / spec-and-webui` 为红，`real-e2e`／`customer-release-readiness` 跳过；**不**表示可上线或 productionReady。
-- `v0.42.0-scope.md` — **基础版本范围单**（tag 已切，门禁有红）。生产止血快车：`REQ-0149`／`0208`／`0246`＋事故 `0247`；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线。
+- `v0.42.0-scope.md` — **基础版本范围单**（tag 已切，门禁有红）。生产止血快车：`REQ-0149`／`0208`／`0246`（事故 `REQ-0247` 独立跟踪，不阻断 0.42、不宣称已修复）；**不**整车改挂未完成 0.41 五道闸核心。挑入 ≠ 开发授权；**≠** 可上线。
 - `v0.41.1.json`／`v0.41.1-scope.md` — 当前已发布 REQ-0244／REQ-0245 补丁；基于已发布 v0.41.0；具体跑次与提交以台账为准。
 - `v0.45.0-scope.md` — **更远列车范围预案**（`v0.45.0`）。双核心：`REQ-0214` UX/UI 全量统一与体验升档 + 既有 AI 准确率飞轮；默认不在 `0.42` 启动。**≠ 开发授权；≠ 可上线；≠ productionReady**。
 - `v0.41.0.json` — 上一已发布版本的历史台账占位（`commit=PENDING`，`deliveryPackage=null`）；正式 tag／Release 已存在，旧台账待独立回填，不据此推定其门禁通过。
