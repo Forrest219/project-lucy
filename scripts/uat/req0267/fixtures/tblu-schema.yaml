@@ -134,3 +134,25 @@ tables:
         descriptions:
           db: 载荷
           ai: Bounded long text used for byte-limit tests.
+
+  f1_slow:
+    table: tblu.f1_slow
+    columns:
+      - name: id
+        type: number
+        nullable: false
+        descriptions:
+          db: 行 ID
+          ai: Synthetic row identifier.
+      - name: tenant
+        type: string
+        nullable: false
+        descriptions:
+          db: 租户
+          ai: Tenant scope A.
+      - name: payload
+        type: string
+        nullable: false
+        descriptions:
+          db: 载荷
+          ai: Long text used to force a bounded table scan for capacity tests.

@@ -111,16 +111,17 @@ export class McpClient {
     return this;
   }
 
-  async call(tool, args, { timeoutMs = 60_000 } = {}) {
+  async call(tool, args, { timeoutMs = 60_000, signal: externalSignal = null } = {}) {
     const started = performance.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const signal = externalSignal ? AbortSignal.any([controller.signal, externalSignal]) : controller.signal;
     try {
       const res = await fetch(this.url, {
         method: "POST",
         headers: this.headers(),
         body: JSON.stringify({ jsonrpc: "2.0", id: `c-${Math.random().toString(36).slice(2)}`, method: "tools/call", params: { name: tool, arguments: args } }),
-        signal: controller.signal
+        signal
       });
       const raw = await res.text();
       let json = null;
@@ -131,7 +132,7 @@ export class McpClient {
       try { payload = JSON.parse(text); } catch { /* text is not JSON */ }
       return { http: res.status, ms: performance.now() - started, result, text, payload, raw, timedOut: false };
     } catch (error) {
-      return { http: null, ms: performance.now() - started, result: null, text: "", payload: null, raw: "", timedOut: error?.name === "AbortError", error: String(error?.message ?? error) };
+      return { http: null, ms: performance.now() - started, result: null, text: "", payload: null, raw: "", timedOut: error?.name === "AbortError", aborted: externalSignal?.aborted === true, error: String(error?.message ?? error) };
     } finally {
       clearTimeout(timer);
     }

@@ -1,0 +1,76 @@
+{
+  "candidate": "36567168",
+  "image": "sha256:3fe515e5aa797a3b3f832d2a963708889a8b7350a1da79c61157e305a72e7ab0",
+  "capacity": {
+    "agent": 1,
+    "connection": 2,
+    "global": 2
+  },
+  "cases": [
+    {
+      "md": "MD-06",
+      "sc": "SC-06",
+      "name": "single-slot-reject",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T07:16:30.831Z",
+      "rejectedReason": "question_budget_concurrency_exceeded",
+      "sessions": 2
+    },
+    {
+      "md": "MD-06",
+      "sc": "SC-06",
+      "name": "disconnect-then-slot-release",
+      "identity": "integration",
+      "verdict": "PASS",
+      "started": "2026-12-17T07:16:31.833Z",
+      "recovered": {
+        "rows": 12,
+        "attempt": 0
+      },
+      "sessionsDuring": 1,
+      "sessionsAfter": 1
+    },
+    {
+      "md": "MD-06",
+      "sc": "SC-06",
+      "name": "single-terminal",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T07:16:32.111Z",
+      "rows": 12
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "pass": 3,
+    "fail": 0
+  },
+  "requests": [
+    {
+      "md": "MD-06",
+      "case": "single-slot-reject",
+      "ms": 250.57,
+      "isError": true,
+      "reason": "question_budget_concurrency_exceeded",
+      "rows": 0,
+      "sessions": 2
+    },
+    {
+      "md": "MD-06",
+      "case": "disconnect-then-slot-release",
+      "attempts": 1,
+      "recovered": {
+        "rows": 12,
+        "attempt": 0
+      }
+    },
+    {
+      "md": "MD-06",
+      "case": "single-terminal",
+      "rows": 12,
+      "traceId": null,
+      "audit": null
+    }
+  ]
+}

@@ -162,6 +162,7 @@ const TBLU_CONNECTION = `  tblu:
       - tblu.f1_detail
       - tblu.f1_quota
       - tblu.f1_boundary
+      - tblu.f1_slow
     host: demo-db
     port: 3306
     database: tblu
@@ -252,7 +253,8 @@ export function installConfig() {
     ["qm_dau_weather_month", "tblu-qm_dau_weather_month.yaml"],
     ["f1_detail", "tblu-f1_detail.yaml"],
     ["f1_quota", "tblu-f1_quota.yaml"],
-    ["f1_boundary", "tblu-f1_boundary.yaml"]
+    ["f1_boundary", "tblu-f1_boundary.yaml"],
+    ["f1_slow", "tblu-f1_slow.yaml"]
   ]) {
     copyInto(`/data/lucy/semantic-layer/tblu/${source}.yaml`, path.join(FIXTURES, file));
   }
@@ -264,10 +266,10 @@ export function installConfig() {
   if (!access.includes("  md267_interactive:")) {
     const roles = [
       ROLE_BLOCK("md267_interactive", "REQ-0267 交互身份（合成数据）", [
-        "qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary"
+        "qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary", "f1_slow"
       ]),
       ROLE_BLOCK("md267_integration", "REQ-0267 集成身份（合成数据）", [
-        "qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary"
+        "qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary", "f1_slow"
       ]),
       DENIED_ROLE_BLOCK
     ].join("");
@@ -329,7 +331,7 @@ export async function publishSemanticLayer() {
   const base = `http://127.0.0.1:${STACK.webuiPort}`;
   const files = [
     { filename: "tblu.yaml", content: readFileSync(path.join(FIXTURES, "tblu-schema.yaml"), "utf8") },
-    ...["qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary"].map((source) => ({
+    ...["qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary", "f1_slow"].map((source) => ({
       filename: `${source}.yaml`,
       content: readFileSync(path.join(FIXTURES, `tblu-${source}.yaml`), "utf8")
     }))

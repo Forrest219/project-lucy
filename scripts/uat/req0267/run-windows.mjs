@@ -51,6 +51,36 @@ async function setFaults(cookie, config) {
   return body;
 }
 
+async function readFaults(cookie) {
+  const res = await fetch(`${BASE}/api/admin/audit/test-faults`, { headers: { cookie } });
+  const body = await res.json();
+  if (!body.ok) throw new Error(`fault read failed: ${JSON.stringify(body).slice(0, 500)}`);
+  return body;
+}
+
+async function releaseHold(cookie, operationId) {
+  const res = await fetch(`${BASE}/api/admin/audit/test-faults/release`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ operationId })
+  });
+  const body = await res.json();
+  if (!body.ok) throw new Error(`fault release failed: ${JSON.stringify(body).slice(0, 500)}`);
+  return body;
+}
+
+async function waitReleasePublished(cookie, releaseId, timeoutMs = 120_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const res = await fetch(`${BASE}/api/semantic-assets/releases/${encodeURIComponent(releaseId)}/status`, { headers: { cookie } });
+    const body = await res.json();
+    const release = body?.data?.release ?? body?.data ?? null;
+    if (release && (release.status === "published" || release.status === "failed")) return release;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`release ${releaseId} did not reach a terminal status`);
+}
+
 async function clearFaults(cookie) {
   await fetch(`${BASE}/api/admin/audit/test-faults?writeHealth=1`, { method: "DELETE", headers: { cookie } });
 }
@@ -59,7 +89,7 @@ async function publish(cookie, overlayText) {
   const files = [
     { filename: "tblu.yaml", content: readFileSync(SCHEMA_FILE, "utf8") },
     { filename: "qm_dau_weather_month.yaml", content: overlayText },
-    ...["f1_detail", "f1_quota", "f1_boundary"].map((source) => ({
+    ...["f1_detail", "f1_quota", "f1_boundary", "f1_slow"].map((source) => ({
       filename: `${source}.yaml`,
       content: readFileSync(path.join(HERE, "fixtures", `tblu-${source}.yaml`), "utf8")
     }))
@@ -108,14 +138,24 @@ async function main() {
   const original = readFileSync(OVERLAY_FILE, "utf8");
   try {
     await caseRun("MD-05", "SC-05", "response_before_send-generation", "interactive", async () => {
-      await publish(cookie, original);
-      await setFaults(cookie, { stopAt: ["response_before_send"], stopHoldMs: 4000 });
+      const firstRelease = await publish(cookie, original);
+      await waitReleasePublished(cookie, firstRelease);
+      await setFaults(cookie, { stopAt: ["response_prepared_hold"], stopHoldMs: 30_000 });
       const pending = interactive.call("lucy_query", ARGS);
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      let operationId = null;
+      for (let attempt = 0; attempt < 200 && !operationId; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const state = await readFaults(cookie);
+        const event = (state.events ?? []).find((item) => item.kind === "stop_point" && item.detail === "response_prepared_hold");
+        operationId = event?.operationId ?? null;
+      }
+      if (!operationId) throw new Error("response_prepared_hold was never reached");
       const releaseId = await publish(cookie, `${original}\n# generation-rotation-window\n`);
+      await waitReleasePublished(cookie, releaseId);
+      await releaseHold(cookie, operationId);
       const result = await pending;
       const payload = payloadOf(result);
-      requests.push({ md: "MD-05", case: "window", releaseId, http: result.http, ms: Number(result.ms.toFixed(2)), isError: result.result?.isError === true, reason: result.result?.data?.reason ?? null, rows: payload?.rows?.length ?? 0 });
+      requests.push({ md: "MD-05", case: "window", operationId, releaseId, http: result.http, ms: Number(result.ms.toFixed(2)), isError: result.result?.isError === true, reason: result.result?.data?.reason ?? null, rows: payload?.rows?.length ?? 0 });
       if (result.result?.isError !== true) throw new Error("old result was delivered after a publish generation change");
       if ((payload?.rows?.length ?? 0) !== 0) throw new Error("old rows were delivered");
       const traceId = result.result?.data?.recovery?.traceId ?? null;
@@ -124,12 +164,13 @@ async function main() {
         requests.push({ md: "MD-05", case: "window-audit", traceId, outcome: audit.outcome, responseRows: audit.response_row_count, execution: audit.execution_status, delivery: audit.delivery_status });
         if (audit.response_row_count !== null) throw new Error("access audit recorded delivered rows for a discarded response");
       }
-      return { releaseId, traceId, rows: 0 };
+      return { operationId, releaseId, traceId, rows: 0 };
     });
 
     await caseRun("MD-05", "SC-05", "recovery-after-window", "interactive", async () => {
       await clearFaults(cookie);
-      await publish(cookie, original);
+      const recoveryRelease = await publish(cookie, original);
+      await waitReleasePublished(cookie, recoveryRelease);
       const result = await interactive.call("lucy_query", ARGS);
       const payload = payloadOf(result);
       requests.push({ md: "MD-05", case: "recovery", http: result.http, ms: Number(result.ms.toFixed(2)), isError: result.result?.isError === true, rows: payload?.rows?.length ?? 0 });
