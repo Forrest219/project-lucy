@@ -356,6 +356,57 @@ describe("REQ-0267 plain MySQL detail compiler", () => {
     }
   });
 
+  it("compiles REQ-0273 forced row-policy v2 (OR-of-AND with not_in) and rejects invalid not_in fail-closed", () => {
+    const plan = planOf(
+      {
+        dimensions: [{ field: "qm.start_time" }, { field: "qm.app_name" }],
+        filters: [{ field: "qm.month", op: "eq", value: "2026-09" }],
+        limit: 20
+      },
+      {
+        maxLimit: 20,
+        hasForcedPolicy: true,
+        forcedFilters: {
+          or: [
+            {
+              and: [
+                { field: "qm.app_name", op: "not_in", values: ["BlockedApp", "InternalApp"] },
+                { field: "qm.month", op: "eq", value: "2026-09" }
+              ]
+            },
+            {
+              and: [
+                { field: "qm.id", op: "in", values: [101, 102] }
+              ]
+            }
+          ]
+        }
+      }
+    );
+    expect(plan.sql).toBe(
+      "SELECT t.`start_time` AS `start_time`, t.`app_name` AS `app_name` "
+      + "FROM `tblu`.`qm_dau_weather_month` AS t "
+      + "WHERE (t.`month` = ? AND ((t.`app_name` NOT IN (?, ?) AND t.`month` = ?) OR t.`id` IN (?, ?))) "
+      + "LIMIT 20"
+    );
+    expect(plan.values).toEqual(["2026-09", "BlockedApp", "InternalApp", "2026-09", 101, 102]);
+    expect(verifyPlainMysqlDetailPlan(plan)).toBe(true);
+    expect(verifyPlainMysqlDetailPlan({ ...plan, sql: plan.sql.replace("NOT IN", "IN") })).toBe(false);
+
+    // Invalid not_in (empty list or null element) must fail closed.
+    expect(compile(
+      { dimensions: [{ field: "qm.id" }], limit: 10 },
+      { hasForcedPolicy: true, forcedFilters: { or: [{ and: [{ field: "qm.app_name", op: "not_in", values: [] }] }] } }
+    )).toEqual({ ok: false, cause: "compile_rejected" });
+    expect(compile(
+      { dimensions: [{ field: "qm.id" }], limit: 10 },
+      {
+        hasForcedPolicy: true,
+        forcedFilters: { or: [{ and: [{ field: "qm.app_name", op: "not_in", values: ["ok", null as unknown as string] }] }] }
+      }
+    )).toEqual({ ok: false, cause: "compile_rejected" });
+  });
+
   it("final verifier rejects table, projection, predicate, parameter and limit mutations", () => {
     const original = planOf({
       dimensions: [{ field: "qm.start_time" }, { field: "qm.app_name" }],

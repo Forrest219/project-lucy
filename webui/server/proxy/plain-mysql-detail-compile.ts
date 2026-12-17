@@ -21,7 +21,7 @@ export type PlainMysqlDetailCompileSource = {
 
 type Scalar = string | number | boolean;
 
-type ComparisonOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "LIKE" | "IN" | "IS NULL" | "IS NOT NULL";
+type ComparisonOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "LIKE" | "IN" | "NOT IN" | "IS NULL" | "IS NOT NULL";
 type FilterOp = ComparisonOp | "contains" | "starts_with" | "ends_with";
 
 export type PlainMysqlPredicate =
@@ -244,6 +244,10 @@ function normalizeOp(raw: unknown): string | null {
       return "<=";
     case "in":
       return "IN";
+    case "not_in":
+    case "not in":
+    case "notin":
+      return "NOT IN";
     case "contains":
     case "include":
     case "includes":
@@ -326,7 +330,7 @@ function bindLeaf(
     return rawValues.length === 0 ? { column: name, op, values: [] } : null;
   }
   if (rawValues.length === 0) return null;
-  if (op === "IN") {
+  if (op === "IN" || op === "NOT IN") {
     const values: Scalar[] = [];
     for (const raw of rawValues) {
       if (raw === null || raw === undefined) return null;
@@ -428,12 +432,12 @@ function bindUserFilter(
     if (filter.value != null || filter.values != null) return null;
     return { column: column.name, op, values: [] };
   }
-  if (op === "IN") {
+  if (op === "IN" || op === "NOT IN") {
     const values = Array.isArray(filter.values)
       ? filter.values
       : Array.isArray(filter.value) ? filter.value : null;
     if (!values || values.length === 0) return null;
-    return bindLeaf(column, "IN", values);
+    return bindLeaf(column, op, values);
   }
   const hasValue = hasOwn(filter, "value");
   const hasValues = Array.isArray(filter.values) && filter.values.length > 0;
@@ -457,9 +461,9 @@ function bindForcedFilters(
     for (const leaf of arm.and) {
       const column = resolveColumn(leaf?.field, source, columns);
       if (!column) return "invalid";
-      const op = leaf.op === "eq" ? "=" : leaf.op === "in" ? "IN" : null;
+      const op = leaf.op === "eq" ? "=" : leaf.op === "in" ? "IN" : leaf.op === "not_in" ? "NOT IN" : null;
       if (!op) return "invalid";
-      const rawValues = op === "IN"
+      const rawValues = op === "IN" || op === "NOT IN"
         ? (Array.isArray(leaf.values) ? leaf.values : Array.isArray(leaf.value) ? leaf.value : [])
         : [leaf.value];
       if (op === "=" && leaf.value === undefined) return "invalid";
@@ -500,8 +504,8 @@ function emitPredicate(predicate: PlainMysqlPredicate): string {
     if (predicate.op === "IS NULL" || predicate.op === "IS NOT NULL") {
       return `${column} ${predicate.op}`;
     }
-    if (predicate.op === "IN") {
-      return `${column} IN (${predicate.values.map(() => "?").join(", ")})`;
+    if (predicate.op === "IN" || predicate.op === "NOT IN") {
+      return `${column} ${predicate.op} (${predicate.values.map(() => "?").join(", ")})`;
     }
     return `${column} ${predicate.op} ?`;
   }
@@ -808,7 +812,8 @@ function parseSql(sql: string): ParsedSql | null {
       if (!takeWord("null")) return null;
       return { kind: "leaf", column, op: negated ? "IS NOT NULL" : "IS NULL", paramCount: 0 };
     }
-    if (takeWord("in")) {
+    const negatedIn = takeWord("not");
+    if (negatedIn ? takeWord("in") : takeWord("in")) {
       if (!takePunct("(")) return null;
       let count = 0;
       while (true) {
@@ -819,8 +824,9 @@ function parseSql(sql: string): ParsedSql | null {
         if (!takePunct(",")) break;
       }
       if (!takePunct(")")) return null;
-      return { kind: "leaf", column, op: "IN", paramCount: count };
+      return { kind: "leaf", column, op: negatedIn ? "NOT IN" : "IN", paramCount: count };
     }
+    if (negatedIn) return null;
     if (takeWord("like")) {
       const token = next();
       if (token?.kind !== "param") return null;
