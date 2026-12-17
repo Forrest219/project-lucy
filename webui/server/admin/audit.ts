@@ -1918,6 +1918,19 @@ interface TurnEntry {
   linkedCallCount: number;
   questionSummary?: string;
   questionPreview?: string;
+  /** REQ-0218 D1/D9/D12/D15 — persisted inquiry capture metadata (legacy rows absent). */
+  capturePath?: "begin" | "param";
+  questionTruncated?: boolean;
+  questionOriginalLength?: number;
+  questionScrubHits?: number;
+  questionTextSuppressed?: boolean;
+  prevInquiryId?: string;
+  prevInquiryNo?: number;
+  relation?: string;
+  followUpOf?: string;
+  inquiryAccessClass?: string;
+  /** REQ-0218 D15 / v1.4 — immutable creation-time class snapshot. */
+  inquiryBaseAccessClass?: string;
   confidence: string;
   tools: string[];
   sources: Array<{ connectionId?: string; schema?: string; sourceName?: string; physicalTable: string }>;
@@ -2585,7 +2598,43 @@ type ReportedTurnRow = {
   question_preview: string | null;
   question_source: string | null;
   inquiry_no: number | null;
+  capture_path: string | null;
+  question_text: string | null;
+  question_truncated: number | null;
+  question_original_length: number | null;
+  question_scrub_hits: number | null;
+  question_text_suppressed: number | null;
+  compare_key: string | null;
+  prev_inquiry_id: string | null;
+  prev_inquiry_no: number | null;
+  relation: string | null;
+  follow_up_of: string | null;
+  inquiry_access_class: string | null;
+  inquiry_base_access_class: string | null;
 };
+
+const REPORTED_TURN_CAPTURE_COLUMNS_SQL = `
+  capture_path, question_text, question_truncated, question_original_length,
+  question_scrub_hits, question_text_suppressed, compare_key, prev_inquiry_id,
+  prev_inquiry_no, relation, follow_up_of, inquiry_access_class,
+  inquiry_base_access_class
+`;
+
+function reportedTurnCaptureFields(row: ReportedTurnRow): Partial<TurnEntry> {
+  return {
+    ...(row.capture_path ? { capturePath: row.capture_path as "begin" | "param" } : {}),
+    ...(row.question_truncated == null ? {} : { questionTruncated: row.question_truncated === 1 }),
+    ...(row.question_original_length == null ? {} : { questionOriginalLength: row.question_original_length }),
+    ...(row.question_scrub_hits == null ? {} : { questionScrubHits: row.question_scrub_hits }),
+    ...(row.question_text_suppressed == null ? {} : { questionTextSuppressed: row.question_text_suppressed === 1 }),
+    ...(row.prev_inquiry_id ? { prevInquiryId: row.prev_inquiry_id } : {}),
+    ...(row.prev_inquiry_no == null ? {} : { prevInquiryNo: row.prev_inquiry_no }),
+    ...(row.relation ? { relation: row.relation } : {}),
+    ...(row.follow_up_of ? { followUpOf: row.follow_up_of } : {}),
+    ...(row.inquiry_access_class ? { inquiryAccessClass: row.inquiry_access_class } : {}),
+    ...(row.inquiry_base_access_class ? { inquiryBaseAccessClass: row.inquiry_base_access_class } : {})
+  };
+}
 
 type TurnListWindow = {
   source: "all" | "inferred" | "reported";
@@ -2636,7 +2685,7 @@ function loadWindowReportedRows(
   if (source === "inferred") return [];
   return database.prepare(
     `SELECT turn_id, user_id, client, session_id, created_at, question_summary,
-            question_preview, question_source, inquiry_no
+            question_preview, question_source, inquiry_no, ${REPORTED_TURN_CAPTURE_COLUMNS_SQL}
      FROM conversation_turns ${[
       windowParams.user ? "user_id = @user" : "",
       windowParams.since ? "created_at >= @since" : "",
@@ -2878,7 +2927,7 @@ function loadReportedRowsByIds(database: Database.Database, ids: string[]): Repo
   return database
     .prepare(
       `SELECT turn_id, user_id, client, session_id, created_at, question_summary,
-              question_preview, question_source, inquiry_no
+              question_preview, question_source, inquiry_no, ${REPORTED_TURN_CAPTURE_COLUMNS_SQL}
        FROM conversation_turns
        WHERE turn_id IN (SELECT value FROM json_each(?))`
     )
@@ -3190,6 +3239,7 @@ function reportedTurnEntryFromRow(
     linkedCallCount: facts.length,
     questionSummary: row.question_summary ?? undefined,
     questionPreview: row.question_preview ?? undefined,
+    ...reportedTurnCaptureFields(row),
     confidence: "high",
     tools: [...new Set(facts.map((fact) => fact.tool))],
     sources: sourcesForLogIds(accessLogIds, sources)
@@ -3568,17 +3618,7 @@ export async function buildTurnCsvForPackExport(
     confidence: string;
     inquiry_no: number | null;
   }> = [];
-  let reportedRows: Array<{
-    turn_id: string;
-    session_id: string | null;
-    user_id: string;
-    client: string | null;
-    created_at: string;
-    question_summary: string | null;
-    question_preview: string | null;
-    question_source: string | null;
-    inquiry_no: number | null;
-  }> = [];
+  let reportedRows: ReportedTurnRow[] = [];
   try {
     inferredRows = database
       .prepare(`SELECT * FROM inferred_turns WHERE inferred_turn_id IN (SELECT value FROM json_each(?)) ORDER BY started_at ASC`)
@@ -3650,6 +3690,7 @@ export async function buildTurnCsvForPackExport(
           linkedCallCount: facts.length,
           questionSummary: row.question_summary ?? undefined,
           questionPreview: row.question_preview ?? undefined,
+          ...reportedTurnCaptureFields(row),
           confidence: "high",
           tools: [...new Set(facts.map((fact) => fact.tool))],
           sources: sourcesForLogIds(accessLogIds, bundle.sources)
@@ -5427,6 +5468,21 @@ export function registerAuditRoutes(app: FastifyInstance) {
         questionSummary: identity.questionSummary ?? row.question_summary,
         questionPreview: row.question_preview,
         questionSource: row.question_source,
+        // REQ-0218 detail read model — read-only consumption of capture metadata
+        // and the immutable creation-time base class (legacy rows stay null/absent).
+        questionText: row.question_text,
+        capturePath: row.capture_path,
+        questionTruncated: row.question_truncated == null ? null : row.question_truncated === 1,
+        questionOriginalLength: row.question_original_length,
+        questionScrubHits: row.question_scrub_hits,
+        questionTextSuppressed: row.question_text_suppressed == null ? null : row.question_text_suppressed === 1,
+        compareKey: row.compare_key,
+        prevInquiryId: row.prev_inquiry_id,
+        prevInquiryNo: row.prev_inquiry_no,
+        relation: row.relation,
+        followUpOf: row.follow_up_of,
+        inquiryAccessClass: row.inquiry_access_class,
+        inquiryBaseAccessClass: row.inquiry_base_access_class,
         createdAt: row.created_at,
         businessCallCount: accessLogIds.length,
         linkedCallCount: accessLogIds.length,

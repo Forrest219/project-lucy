@@ -802,21 +802,51 @@ export interface PurgeTraceEvidenceOptions {
   maxRowsPerChunk?: number;
 }
 
+/** REQ-0133 D12 — shared eviction maintenance log identity (REQ-0219 D12 owns the log contract). */
+export const TRACE_EVICTION_MAINTENANCE_ACTOR = "system:audit-retention";
+export const TRACE_EVICTION_ALGORITHM_VERSION = "req-0219-retention-v1";
+
+/**
+ * REQ-0133 — capacity is reported in two distinct parts so callers cannot
+ * confuse the whole SQLite file (which also contains 365-day obligation tables
+ * and freelist/free pages) with the auxiliary trace bytes that capacity purge
+ * is actually allowed to reclaim.
+ */
+export interface TraceCapacityMeasurement {
+  /** Whole database file allocation (`page_count * page_size`). `null` when unreadable. */
+  storeBytes: number | null;
+  /**
+   * Bytes allocated to the auxiliary trace store objects (`trace_events`,
+   * `evidence_events` and their indexes). Excludes obligation tables and free
+   * pages. `null` when unreadable (never silently coerced to 0).
+   */
+  auxiliaryTraceBytes: number | null;
+  /** Freelist pages in bytes, for diagnostic disclosure. `null` when unreadable. */
+  freeBytes: number | null;
+  /** First capacity read error, if any. Non-null means capacity is unknown, not zero. */
+  readError: string | null;
+}
+
 export interface PurgeTraceEvidenceResult {
   deletedTraceEvents: number;
   deletedEvidenceEvents: number;
   protectedTraceCount: number;
   candidateTraceCount: number;
   vacuumPages: number;
-  reason: "noop" | "retention_days" | "max_rows" | "max_bytes" | "mixed";
+  reason: "noop" | "retention_days" | "max_rows" | "max_bytes" | "mixed" | "capacity_unavailable";
   /** REQ-0219 D12: evicted `trace_events.created_at` span, for the maintenance log. */
   evictedTraceRange: { from: string; to: string } | null;
   /**
    * REQ-0133 Phase C: true when the store is still above retention caps after
    * this pass, i.e. more purge work remains (purge lags behind writes, or
-   * protected traces occupy the retention budget).
+   * protected traces occupy the retention budget). Also true when capacity
+   * could not be read, because capped status cannot be claimed.
    */
   hasMore: boolean;
+  /** Whole-file vs auxiliary-trace capacity readings used by this pass. */
+  capacity: TraceCapacityMeasurement;
+  /** Row id of the `audit_maintenance_log` entry written for actual deletions. */
+  maintenanceLogId: number | null;
 }
 
 const PURGE_CHUNK_TRACE_LIMIT = 50;
@@ -838,13 +868,16 @@ interface PurgeSelectionParams {
   protectedSet: Set<string>;
   maxRows: number;
   maxBytes: number;
+  capacity: TraceCapacityMeasurement;
 }
 
 interface PurgeSelection {
   candidates: PurgeCandidate[];
   overRows: boolean;
-  overBytes: boolean;
+  /** `null` when whole-store capacity could not be read (unknown ≠ under cap). */
+  overBytes: boolean | null;
   agedCandidateCount: number;
+  capacity: TraceCapacityMeasurement;
 }
 
 interface PurgeChunkDeletion {
@@ -865,14 +898,79 @@ function countTraceStoreRows(database: Database.Database): number {
   return Number(row?.cnt ?? 0);
 }
 
-function estimateTraceStoreFileBytes(database: Database.Database): number {
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Measure capacity BEFORE opening any streaming cursor. better-sqlite3 rejects
+ * `PRAGMA page_count` while a `.iterate()` statement is active ("busy executing
+ * a query"), and the old catch-all returned 0, which silently disabled the
+ * `maxBytes` gate (REQ-0133 / audit 2026-12-12). Failures stay observable as
+ * `null` + `readError`; they are never coerced to 0.
+ */
+function measureTraceStoreCapacity(database: Database.Database): TraceCapacityMeasurement {
+  let storeBytes: number | null = null;
+  let auxiliaryTraceBytes: number | null = null;
+  let freeBytes: number | null = null;
+  let readError: string | null = null;
+
   try {
-    const pageCount = Number(database.pragma("page_count", { simple: true }) ?? 0);
-    const pageSize = Number(database.pragma("page_size", { simple: true }) ?? 0);
-    return pageCount * pageSize;
-  } catch {
-    return 0;
+    const pageCount = Number(database.pragma("page_count", { simple: true }));
+    const pageSize = Number(database.pragma("page_size", { simple: true }));
+    if (Number.isFinite(pageCount) && Number.isFinite(pageSize)) {
+      storeBytes = pageCount * pageSize;
+    } else {
+      readError = "invalid_page_count";
+    }
+  } catch (error) {
+    readError = `store_bytes_unreadable: ${errorMessage(error)}`;
   }
+
+  try {
+    const freePages = Number(database.pragma("freelist_count", { simple: true }));
+    const pageSize = Number(database.pragma("page_size", { simple: true }));
+    if (Number.isFinite(freePages) && Number.isFinite(pageSize)) {
+      freeBytes = freePages * pageSize;
+    }
+  } catch {
+    // Diagnostic only; the gate uses whole-store bytes.
+    freeBytes = null;
+  }
+
+  try {
+    // Only pages owned by auxiliary trace tables/indexes count as reclaimable
+    // auxiliary bytes. Obligation tables and freelist pages are excluded.
+    const objects = database
+      .prepare(
+        `SELECT name FROM sqlite_master
+         WHERE tbl_name IN ('trace_events', 'evidence_events')
+           AND type IN ('table', 'index')
+           AND name IS NOT NULL`
+      )
+      .all() as Array<{ name: string }>;
+    const names = objects.map((row) => row.name).filter(Boolean);
+    if (names.length === 0) {
+      auxiliaryTraceBytes = 0;
+    } else {
+      const placeholders = names.map(() => "?").join(", ");
+      const row = database
+        .prepare(`SELECT COALESCE(SUM(pgsize), 0) AS bytes FROM dbstat WHERE name IN (${placeholders})`)
+        .get(...names) as { bytes: number } | undefined;
+      const bytes = Number(row?.bytes ?? 0);
+      if (Number.isFinite(bytes)) {
+        auxiliaryTraceBytes = bytes;
+      } else if (readError === null) {
+        readError = "auxiliary_bytes_invalid";
+      }
+    }
+  } catch (error) {
+    if (readError === null) {
+      readError = `auxiliary_bytes_unreadable: ${errorMessage(error)}`;
+    }
+  }
+
+  return { storeBytes, auxiliaryTraceBytes, freeBytes, readError };
 }
 
 function isIncrementalVacuumMode(database: Database.Database): boolean {
@@ -920,6 +1018,13 @@ function selectPurgeCandidates(
       .filter((id) => id && !params.protectedSet.has(id))
   );
 
+  // Read row count and capacity BEFORE opening the streaming iterator below.
+  // The previous order opened `.iterate()` first, then `PRAGMA page_count`
+  // failed with SQLITE_BUSY and was swallowed as 0, disabling the byte gate.
+  const totalRows = countTraceStoreRows(database);
+  const capacity = params.capacity;
+  const overBytes = capacity.storeBytes === null ? null : capacity.storeBytes > params.maxBytes;
+
   // Streamed, not materialised: at the row cap this list holds every trace id and
   // an `.all()` here cost the maintenance worker ~250 MiB of heap every minute.
   const oldestOrder = database
@@ -931,8 +1036,6 @@ function selectPurgeCandidates(
     )
     .iterate() as IterableIterator<{ traceId: string }>;
 
-  const totalRows = countTraceStoreRows(database);
-  const fileBytes = estimateTraceStoreFileBytes(database);
   const candidates: PurgeCandidate[] = [];
   let remainingRows = totalRows;
   let agedSeen = 0;
@@ -940,7 +1043,8 @@ function selectPurgeCandidates(
     if (!row.traceId || params.protectedSet.has(row.traceId)) continue;
     const isAged = agedIds.has(row.traceId);
     if (isAged) agedSeen += 1;
-    const needCapacity = remainingRows > params.maxRows || fileBytes > params.maxBytes;
+    // Unknown capacity is never treated as under-cap for deletion decisions.
+    const needCapacity = remainingRows > params.maxRows || overBytes === true;
     if (!isAged && !needCapacity) {
       // Capacity need only shrinks and every aged id is behind us: nothing later qualifies.
       if (agedSeen >= agedIds.size) break;
@@ -962,9 +1066,78 @@ function selectPurgeCandidates(
   return {
     candidates,
     overRows: totalRows > params.maxRows,
-    overBytes: fileBytes > params.maxBytes,
-    agedCandidateCount: agedIds.size
+    overBytes,
+    agedCandidateCount: agedIds.size,
+    capacity
   };
+}
+
+function ensureAuditMaintenanceLogTable(database: Database.Database): boolean {
+  try {
+    const table = database
+      .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'audit_maintenance_log'`)
+      .get() as { name?: string } | undefined;
+    if (!table?.name) return false;
+    const columns = new Set(
+      (database.prepare(`PRAGMA table_info(audit_maintenance_log)`).all() as Array<{ name: string }>).map(
+        (row) => row.name
+      )
+    );
+    return [
+      "ts",
+      "event_type",
+      "actor",
+      "reason",
+      "request_id",
+      "algorithm_version",
+      "scanned",
+      "matched",
+      "updated",
+      "before_digest",
+      "after_digest"
+    ].every((column) => columns.has(column));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * REQ-0219 D12 / REQ-0133 — one shared writer for every real eviction entry
+ * point. Writing inside `purgeTraceEvidence` means the maintenance worker,
+ * proxy lazy purge and unified audit retention all emit the exact same row
+ * shape; `audit-retention.ts` no longer writes a second copy.
+ */
+function writeTraceEvictionMaintenanceLog(
+  database: Database.Database,
+  input: {
+    now: Date;
+    candidateTraceCount: number;
+    deletedTraceEvents: number;
+    deletedEvidenceEvents: number;
+    evictedTraceRange: { from: string; to: string } | null;
+    reason: PurgeTraceEvidenceResult["reason"];
+  }
+): number | null {
+  if (!ensureAuditMaintenanceLogTable(database)) return null;
+  const from = input.evictedTraceRange?.from ?? null;
+  const to = input.evictedTraceRange?.to ?? null;
+  const result = database
+    .prepare(
+      `INSERT INTO audit_maintenance_log
+         (ts, event_type, actor, reason, request_id, algorithm_version,
+          scanned, matched, updated, before_digest, after_digest)
+       VALUES (?, 'trace_evidence_eviction', ?, ?, NULL, ?, ?, ?, ?, '', '')`
+    )
+    .run(
+      input.now.toISOString(),
+      TRACE_EVICTION_MAINTENANCE_ACTOR,
+      `range=${from ?? "-"}..${to ?? "-"} traces=${input.candidateTraceCount} trace_events=${input.deletedTraceEvents} evidence_events=${input.deletedEvidenceEvents} caps=${input.reason}`,
+      TRACE_EVICTION_ALGORITHM_VERSION,
+      input.candidateTraceCount,
+      input.deletedTraceEvents,
+      input.deletedEvidenceEvents
+    );
+  return Number(result.lastInsertRowid);
 }
 
 function buildPurgeChunks(
@@ -1126,19 +1299,36 @@ export async function purgeTraceEvidence(
 
   const protectedSet = collectProtectedTraceIds(database, options.protectedTraceIds);
   const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
-  const selection = selectPurgeCandidates(database, { cutoff, protectedSet, maxRows, maxBytes });
+  // Capacity is read first (before any streaming iterator exists) and exposed
+  // as whole-store vs auxiliary-trace bytes. Unreadable capacity stays `null`.
+  const capacity = measureTraceStoreCapacity(database);
+  const selection = selectPurgeCandidates(database, { cutoff, protectedSet, maxRows, maxBytes, capacity });
 
   if (selection.candidates.length === 0) {
     lastPurgeDurationMs = performance.now() - purgeStartedAt;
+    const capacityUnknown = capacity.storeBytes === null;
+    // Disclosure order: an exceeded cap stays visible even when no reclaimable
+    // candidate exists (all protected / only obligation tables occupy space).
+    const reason: PurgeTraceEvidenceResult["reason"] = selection.overRows
+      ? "max_rows"
+      : selection.overBytes === true
+        ? "max_bytes"
+        : selection.agedCandidateCount > 0
+          ? "retention_days"
+          : capacityUnknown
+            ? "capacity_unavailable"
+            : "noop";
     return {
       deletedTraceEvents: 0,
       deletedEvidenceEvents: 0,
       protectedTraceCount: protectedSet.size,
       candidateTraceCount: 0,
       vacuumPages: 0,
-      reason: "noop",
+      reason,
       evictedTraceRange: null,
-      hasMore: selection.overRows || selection.overBytes
+      hasMore: selection.overRows || selection.overBytes === true || capacityUnknown,
+      capacity,
+      maintenanceLogId: null
     };
   }
 
@@ -1148,19 +1338,37 @@ export async function purgeTraceEvidence(
     enabled: incrementalVacuumReady
   });
 
+  const overBytesKnown = selection.overBytes === true;
   const reason: PurgeTraceEvidenceResult["reason"] =
-    selection.overRows || selection.overBytes
-      ? selection.overRows && selection.overBytes
-        ? "mixed"
-        : selection.overRows
-          ? "max_rows"
-          : "max_bytes"
-      : selection.agedCandidateCount > 0
-        ? "retention_days"
-        : "mixed";
+    selection.overRows && overBytesKnown
+      ? "mixed"
+      : selection.overRows
+        ? "max_rows"
+        : overBytesKnown
+          ? "max_bytes"
+          : selection.agedCandidateCount > 0
+            ? "retention_days"
+            : selection.overBytes === null
+              ? "capacity_unavailable"
+              : "mixed";
 
+  // Re-measure after deletion, with no iterator active.
+  const postCapacity = measureTraceStoreCapacity(database);
   const hasMore =
-    countTraceStoreRows(database) > maxRows || estimateTraceStoreFileBytes(database) > maxBytes;
+    countTraceStoreRows(database) > maxRows
+    || postCapacity.storeBytes === null
+    || postCapacity.storeBytes > maxBytes;
+  const maintenanceLogId =
+    deleted.deletedTraceEvents > 0 || deleted.deletedEvidenceEvents > 0
+      ? writeTraceEvictionMaintenanceLog(database, {
+          now,
+          candidateTraceCount: selection.candidates.length,
+          deletedTraceEvents: deleted.deletedTraceEvents,
+          deletedEvidenceEvents: deleted.deletedEvidenceEvents,
+          evictedTraceRange: deleted.evictedTraceRange,
+          reason
+        })
+      : null;
   lastPurgeDurationMs = performance.now() - purgeStartedAt;
 
   return {
@@ -1171,7 +1379,9 @@ export async function purgeTraceEvidence(
     vacuumPages: deleted.vacuumPages,
     reason,
     evictedTraceRange: deleted.evictedTraceRange,
-    hasMore
+    hasMore,
+    capacity: postCapacity,
+    maintenanceLogId
   };
 }
 
