@@ -10,7 +10,7 @@ let previousRoot: string | undefined;
 let previousContentRoot: string | undefined;
 let previousAuditDb: string | undefined;
 
-type AppLike = ReturnType<typeof import("../index").buildServer>;
+type AppLike = Awaited<ReturnType<typeof import("../index").buildServer>>;
 
 function request(app: AppLike) {
   return {
