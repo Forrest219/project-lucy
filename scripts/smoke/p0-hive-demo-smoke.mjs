@@ -120,7 +120,8 @@ export function assertRefusal(result, { reason, acl = false, tool = "lucy_query"
   // REQ-0278 §4.3 — 公开 `data.reason` 只保留稳定一级类目；详细码只进审计
   // `decision_reason`（由 assertRefusalAudit 校验）。
   const publicReason = reason.split(":", 1)[0];
-  const responseReason = result.data?.reason ?? result.content.reason ?? result.content.error?.reason;
+  const responseReason = result.data?.reason ?? result.content.reason ?? result.content.error?.reason ??
+    result.content.message?.match(/^(?:Access denied|Invalid arguments): ([^\s]+)/)?.[1]?.replace(/\.$/, "")?.split(":", 1)[0];
   assert.equal(responseReason, publicReason, `${tool}: unexpected public refusal reason`);
   if (!acl || result.content.jdbcInvokeCount !== undefined) {
     assert.equal(result.content.jdbcInvokeCount, 0, `${reason}: HS2 must not run`);
