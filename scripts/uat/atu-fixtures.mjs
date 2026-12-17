@@ -587,6 +587,33 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
       objectBindingsSha256: sha256Hex(await readFile(objectBindingsPath, "utf8")),
       seededAt: new Date().toISOString()
     });
+    // 真实写入审计库（仅当提供隔离 AUDIT_DB 时）；否则保持纯文件落盘（向后兼容）。
+    const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "";
+    if (auditDb) {
+      const { seedDatabase, buildScenarioPlan } = await import("./atu-seed.mjs");
+      const { default: Database } = await import("better-sqlite3");
+      const db = new Database(auditDb, { fileMustExist: true });
+      try {
+        const scenarioPlan = buildScenarioPlan({
+          seedPrefix: manifestFile.json.scenarioPlan.seedPrefix,
+          runId: manifestFile.json.runId
+        });
+        const seedResult = seedDatabase(db, { scenarioPlan, expected: expectedFile.json, probe: null });
+        await writeJson(path.join(outDir, "scenario-plan.json"), scenarioPlan);
+        await writeJson(path.join(outDir, "real-seed-receipt.json"), {
+          schema_version: ATU_SCHEMA_VERSION,
+          slot: ATU_RESULT_SLOT,
+          runId: manifestFile.json.runId,
+          seedPrefix: scenarioPlan.seedPrefix,
+          seeded: seedResult.seeded,
+          live: seedResult.live,
+          blocked: seedResult.blocked,
+          seededAt: new Date().toISOString()
+        });
+      } finally {
+        db.close();
+      }
+    }
     return 0;
   }
 

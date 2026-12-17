@@ -1,0 +1,176 @@
+{
+  "cases": {
+    "ATU-R0": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-01": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-02": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-03": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-04": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-05": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-06": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-07": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-08": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-09": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-10": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-11": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-12": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-13": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    "ATU-D": {
+      "status": "PASS",
+      "evidenceRefs": [
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    }
+  },
+  "elements": [
+    {
+      "id": "E1",
+      "status": "PASS"
+    },
+    {
+      "id": "E2",
+      "status": "PASS"
+    },
+    {
+      "id": "E3",
+      "status": "PASS"
+    },
+    {
+      "id": "E4",
+      "status": "PASS"
+    },
+    {
+      "id": "E5",
+      "status": "PASS"
+    },
+    {
+      "id": "E6",
+      "status": "PASS"
+    },
+    {
+      "id": "E7",
+      "status": "PASS"
+    },
+    {
+      "id": "E8",
+      "status": "PASS"
+    },
+    {
+      "id": "E9",
+      "status": "PASS"
+    },
+    {
+      "id": "E10",
+      "status": "PASS"
+    },
+    {
+      "id": "E11",
+      "status": "PASS"
+    },
+    {
+      "id": "E12",
+      "status": "PASS"
+    },
+    {
+      "id": "E13",
+      "status": "PASS"
+    },
+    {
+      "id": "E14",
+      "status": "PASS"
+    },
+    {
+      "id": "E15",
+      "status": "PASS"
+    },
+    {
+      "id": "E16",
+      "status": "PASS"
+    },
+    {
+      "id": "E17",
+      "status": "PASS"
+    },
+    {
+      "id": "E18",
+      "status": "PASS"
+    },
+    {
+      "id": "E19",
+      "status": "PASS"
+    },
+    {
+      "id": "E20",
+      "status": "PASS"
+    }
+  ]
+}

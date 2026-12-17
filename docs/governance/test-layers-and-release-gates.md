@@ -129,9 +129,9 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 
 CI runs fresh installs on Node 22 (`actions/setup-node@v4 node-version: 22`), and local verification should use the same baseline. After switching Node versions or inheriting a stale `webui/node_modules`, run `npm --prefix webui ci` once to rebuild native addons such as `better-sqlite3`; then `npm --prefix webui test` should pass without a custom `PATH`. This was reverified on 2026-06-29 with local Node `v22.22.2`.
 
-### 2.2 Trace 0.43 待交付入口（2026-12-12，仅开发合同）
+### 2.2 Trace 0.43 执行入口（2026-12-12 登记，2026-12-17 基础层交付）
 
-以下入口尚未实现本版profile/能力，**不属于上方Current Commands，也未进入CI**。当前登记只满足命令发现与开发交接；源码/精确case集合/隔离基建/授权/独立oracle与退出码就绪后才能执行，缺一退出2。开发时将必要工具回归登记root-test-registry，不能先注册一个可空跑的PASS入口。
+以下入口的**基础 seed 层、真实入口探针与 Playwright 证据生成已实现**（`scripts/uat/atu-seed.mjs`、`scripts/uat/atu-browser-evidence.mjs`，单测见 `scripts/uat/__tests__/atu-seed.test.mjs`）；**真实矩阵执行仍需起隔离 compose 栈（`lucy-v043-trace`）并达 target-10k 规模档**，未跑绿前不得主张 PASS。源码/精确case集合/隔离基建/授权/独立oracle与退出码就绪后才能执行，缺一退出2。开发时将必要工具回归登记root-test-registry，不能先注册一个可空跑的PASS入口。
 
 | 拟交付命令 | 层级 / 责任 | 交付与失败规则 |
 |---|---|---|

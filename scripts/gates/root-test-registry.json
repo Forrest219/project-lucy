@@ -1424,6 +1424,16 @@
       "reason": "Needs the webui native addon (better-sqlite3) built for the running Node. The daily contract job installs the root dependencies only; the webui entry point (webui npm run verify:test) stays the owner of this check."
     },
     {
+      "path": "scripts/uat/__tests__/atu-seed.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "opens an in-memory SQLite via the better-sqlite3 native addon; no Docker, network or runtime data",
+      "command": "node --test scripts/uat/__tests__/atu-seed.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/agent-roster-summary-oracle.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

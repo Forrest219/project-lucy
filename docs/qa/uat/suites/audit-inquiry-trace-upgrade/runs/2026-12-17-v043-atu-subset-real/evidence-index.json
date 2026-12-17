@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "slot": "ATU-v043",
+  "runId": "atu-subset-1",
+  "resolvedManifestSha256": "5b5e224297b590c88dc3d3937581e3663464f54acfc8dbb7df2953be1bc888d2",
+  "expectedSha256": "b61a134e23b8a0f512e78790e5d2909d1c12af39be48a1e846d34e0b42d95384",
+  "resultPath": "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/result.json",
+  "reportPath": "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/report.md",
+  "caseResultPaths": [
+    "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/case-results/ATU-01.json",
+    "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/case-results/ATU-04.json",
+    "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/case-results/ATU-05.json",
+    "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/case-results/ATU-06.json",
+    "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/run/case-results/ATU-13.json"
+  ],
+  "externalEvidence": {
+    "path": "/Users/zhangxingchen/Projects/project-lucy/inbox/atu-subset-run/runtime-evidence.json",
+    "sha256": "9a20532f475078c0076c5aff81a1dd2ca67d406908fa9768ad5464c5cca0be1a"
+  }
+}
