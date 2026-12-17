@@ -1,0 +1,11 @@
+name: f1_boundary
+table: tblu.f1_boundary
+grain:
+  - id
+columns:
+  - name: id
+    type: number
+  - name: tenant
+    type: string
+  - name: payload
+    type: string

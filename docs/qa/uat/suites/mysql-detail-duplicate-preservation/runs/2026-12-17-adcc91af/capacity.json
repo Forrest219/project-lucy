@@ -1,0 +1,61 @@
+{
+  "candidate": "adcc91af",
+  "image": "sha256:256520b3d3e258d6ae47621a32d9fbe3837ba0835c95b6a45358327e8ca68598",
+  "capacity": {
+    "agent": 1,
+    "connection": 2,
+    "global": 2
+  },
+  "cases": [
+    {
+      "md": "MD-06",
+      "sc": "SC-06",
+      "name": "single-slot-reject",
+      "identity": "interactive",
+      "verdict": "FAIL",
+      "started": "2026-12-17T08:35:19.282Z",
+      "reason": "holder requests failed"
+    },
+    {
+      "md": "MD-06",
+      "sc": "SC-06",
+      "name": "disconnect-then-slot-release",
+      "identity": "integration",
+      "verdict": "FAIL",
+      "started": "2026-12-17T08:35:19.559Z",
+      "reason": "holder request was not aborted"
+    },
+    {
+      "md": "MD-06",
+      "sc": "SC-06",
+      "name": "single-terminal",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T08:35:19.752Z",
+      "rows": 12
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "pass": 1,
+    "fail": 2
+  },
+  "requests": [
+    {
+      "md": "MD-06",
+      "case": "single-slot-reject",
+      "ms": 275.29,
+      "isError": true,
+      "reason": "raw_detail_execution_unavailable",
+      "rows": 0,
+      "sessions": 0
+    },
+    {
+      "md": "MD-06",
+      "case": "single-terminal",
+      "rows": 12,
+      "traceId": null,
+      "audit": null
+    }
+  ]
+}

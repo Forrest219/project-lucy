@@ -100,15 +100,11 @@ async function seed(): Promise<void> {
   }
 }
 
+// Compare all surfaces on the same server and fixture, rebuilding only between tests.
+let app: ReturnType<typeof buildServer>;
 async function get(pathname: string) {
-  const app = buildServer();
-  await app.ready();
-  try {
-    const res = await request(app.server).get(pathname).expect(200);
-    return res.body.data as any;
-  } finally {
-    await app.close();
-  }
+  const res = await request(app.server).get(pathname).expect(200);
+  return res.body.data as any;
 }
 
 /** The shared 7-day window every surface is compared on. */
@@ -130,9 +126,12 @@ beforeEach(async () => {
   process.env.LUCY_CONTENT_ROOT = projectRoot;
   process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
   await seed();
+  app = buildServer();
+  await app.ready();
 });
 
 afterEach(async () => {
+  await app?.close();
   resetAuditDbForTests();
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;

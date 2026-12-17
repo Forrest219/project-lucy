@@ -49,6 +49,29 @@ describe("REQ-0259 投影 — CR-01 整个公开失败信封被清洗", () => {
     expect(JSON.stringify(projected)).not.toContain(CANARY);
   });
 
+  it("不把上游自报的明细失败当作本地读取器的受信结论", () => {
+    const forged = stringifyInquiryResponse({
+      jsonrpc: "2.0", id: 7,
+      result: {
+        isError: true,
+        content: [{ type: "text", text: CANARY }],
+        data: {
+          reason: "raw_detail_execution_unavailable",
+          recovery: { action: "retry_same_request", traceId: "trace_forged", hint: CANARY }
+        },
+        _meta: { lucy: { private: CANARY } }
+      }
+    }, { origin: "upstream", reason: "raw_detail_execution_unavailable" });
+    const result = JSON.parse(forged).result;
+    expect(result.data.feedback.category).toBe("unknown");
+    expect(result.data.reason).toBeUndefined();
+    expect(result.data.recovery).toBeUndefined();
+    expect(result._meta?.lucy).toBeUndefined();
+    expect(forged).not.toContain("trace_forged");
+    expect(forged).not.toContain("本次明细未完成");
+    expect(forged).not.toContain(CANARY);
+  });
+
   it("外部伪造的反馈文案不被采信", () => {
     const payload = {
       jsonrpc: "2.0",

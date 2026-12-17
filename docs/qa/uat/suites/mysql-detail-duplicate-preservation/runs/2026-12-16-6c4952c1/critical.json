@@ -1,0 +1,318 @@
+{
+  "candidate": "6c4952c15367d1aacdf3069770b512baa5624edf",
+  "image": "sha256:fc8c716071809a8f769b06681fff67bbd6f8d20105a83ae37f24ba85487fcc58",
+  "rows": [
+    {
+      "case": "md05-ledger-credential",
+      "request": "725628edfdad577ffcbd995fc8a3464d2e4969dd5fcd2056c9d83a0644850041",
+      "start": "2026-12-16T02:45:56.471215+00:00",
+      "ms": 446.28,
+      "rows": 0,
+      "http": 200,
+      "reason": "raw_detail_execution_unavailable",
+      "failed": true,
+      "threadIds": [
+        888
+      ],
+      "businessReads": 1,
+      "auditId": 495,
+      "trace": "trace_abe1a6e5-159e-47d7-8e39-140b2ccacacb",
+      "operationHash": "7355351214b87d434c14a29466a1fa85fe15656febbfe0f05c6f5369b69ac5d2",
+      "terminal": "failed",
+      "outcome": "error",
+      "responseRows": null,
+      "budgetWrites": [
+        {
+          "utc": 1797389156576,
+          "us": 57509401602,
+          "event": "budget-write",
+          "current": 1,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        },
+        {
+          "utc": 1797389157038,
+          "us": 57509863638,
+          "event": "budget-write",
+          "current": 0,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        }
+      ],
+      "pause": [
+        {
+          "us": 57509494425,
+          "utc": 1797389156669,
+          "pid": 306,
+          "event": "pause",
+          "id": null,
+          "cmd": "ledger-credential-pause-ledger-2",
+          "at": "sqlite-insert-response_prepared"
+        },
+        {
+          "us": 57509712387,
+          "utc": 1797389156887,
+          "pid": 306,
+          "event": "resume",
+          "id": null,
+          "cmd": "ledger-credential-pause-ledger-2"
+        }
+      ]
+    },
+    {
+      "case": "recover-ledger-credential",
+      "request": "725628edfdad577ffcbd995fc8a3464d2e4969dd5fcd2056c9d83a0644850041",
+      "start": "2026-12-16T02:45:58.436406+00:00",
+      "ms": 116.75,
+      "rows": 12,
+      "http": 200,
+      "reason": null,
+      "failed": false,
+      "threadIds": [
+        893
+      ],
+      "businessReads": 1,
+      "auditId": 500,
+      "trace": "trace_6872a9b7-57c1-4215-8a74-88d9518d00d7",
+      "operationHash": "ee6cacd027b4cb1020ae2aaf89287af53729cd4e549949a82b0e0fd96105cd33",
+      "terminal": "delivered",
+      "outcome": "ok",
+      "responseRows": 12,
+      "budgetWrites": [
+        {
+          "utc": 1797389158486,
+          "us": 57511310941,
+          "event": "budget-write",
+          "current": 1,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        },
+        {
+          "utc": 1797389158553,
+          "us": 57511377916,
+          "event": "budget-write",
+          "current": 0,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        }
+      ],
+      "pause": []
+    },
+    {
+      "case": "md05-ledger-endpoint",
+      "request": "725628edfdad577ffcbd995fc8a3464d2e4969dd5fcd2056c9d83a0644850041",
+      "start": "2026-12-16T02:46:00.246508+00:00",
+      "ms": 383.0,
+      "rows": 0,
+      "http": 200,
+      "reason": "raw_detail_execution_unavailable",
+      "failed": true,
+      "threadIds": [
+        897
+      ],
+      "businessReads": 1,
+      "auditId": 505,
+      "trace": "trace_4a77deb6-88f4-4f5f-a4ba-db3a00e76334",
+      "operationHash": "f4117a97bf18e7941ab70affa3cb62bf85f760163d7dd4a27e2a2665faf3d940",
+      "terminal": "failed",
+      "outcome": "error",
+      "responseRows": null,
+      "budgetWrites": [
+        {
+          "utc": 1797389160343,
+          "us": 57513167819,
+          "event": "budget-write",
+          "current": 1,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        },
+        {
+          "utc": 1797389160743,
+          "us": 57513568326,
+          "event": "budget-write",
+          "current": 0,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        }
+      ],
+      "pause": [
+        {
+          "us": 57513195291,
+          "utc": 1797389160370,
+          "pid": 306,
+          "event": "pause",
+          "id": null,
+          "cmd": "ledger-endpoint-pause-ledger-2",
+          "at": "sqlite-insert-response_prepared"
+        },
+        {
+          "us": 57513432223,
+          "utc": 1797389160607,
+          "pid": 306,
+          "event": "resume",
+          "id": null,
+          "cmd": "ledger-endpoint-pause-ledger-2"
+        }
+      ]
+    },
+    {
+      "case": "recover-ledger-endpoint",
+      "request": "725628edfdad577ffcbd995fc8a3464d2e4969dd5fcd2056c9d83a0644850041",
+      "start": "2026-12-16T02:46:02.083433+00:00",
+      "ms": 216.18,
+      "rows": 12,
+      "http": 200,
+      "reason": null,
+      "failed": false,
+      "threadIds": [
+        902
+      ],
+      "businessReads": 1,
+      "auditId": 510,
+      "trace": "trace_ba039dda-1eb3-431c-ad10-58adefe1cb87",
+      "operationHash": "b7c45f82b3f2b8832bf2d8653f32b9fe76f1ef849e17ef16bef2ac9063cc6ee0",
+      "terminal": "delivered",
+      "outcome": "ok",
+      "responseRows": 12,
+      "budgetWrites": [
+        {
+          "utc": 1797389162181,
+          "us": 57515005834,
+          "event": "budget-write",
+          "current": 1,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        },
+        {
+          "utc": 1797389162299,
+          "us": 57515124144,
+          "event": "budget-write",
+          "current": 0,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        }
+      ],
+      "pause": []
+    },
+    {
+      "case": "md05-ledger-generation",
+      "request": "725628edfdad577ffcbd995fc8a3464d2e4969dd5fcd2056c9d83a0644850041",
+      "start": "2026-12-16T02:46:03.662641+00:00",
+      "ms": 441.86,
+      "rows": 0,
+      "http": 200,
+      "reason": "raw_detail_execution_unavailable",
+      "failed": true,
+      "threadIds": [
+        906
+      ],
+      "businessReads": 1,
+      "auditId": 515,
+      "trace": "trace_dca10b7b-a281-4772-9e26-c08089e97dd2",
+      "operationHash": "fc19d191015594f7d93a8e8580753eb5ae07ef34762e22a4e366347ba4c29542",
+      "terminal": "failed",
+      "outcome": "error",
+      "responseRows": null,
+      "budgetWrites": [
+        {
+          "utc": 1797389163716,
+          "us": 57516540749,
+          "event": "budget-write",
+          "current": 1,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        },
+        {
+          "utc": 1797389164216,
+          "us": 57517041397,
+          "event": "budget-write",
+          "current": 0,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        }
+      ],
+      "pause": [
+        {
+          "us": 57516566140,
+          "utc": 1797389163741,
+          "pid": 306,
+          "event": "pause",
+          "id": null,
+          "cmd": "ledger-generation-pause-ledger-2",
+          "at": "sqlite-insert-response_prepared"
+        },
+        {
+          "us": 57516821885,
+          "utc": 1797389163997,
+          "pid": 306,
+          "event": "resume",
+          "id": null,
+          "cmd": "ledger-generation-pause-ledger-2"
+        }
+      ]
+    },
+    {
+      "case": "recover-ledger-generation",
+      "request": "725628edfdad577ffcbd995fc8a3464d2e4969dd5fcd2056c9d83a0644850041",
+      "start": "2026-12-16T02:46:05.546904+00:00",
+      "ms": 223.47,
+      "rows": 12,
+      "http": 200,
+      "reason": null,
+      "failed": false,
+      "threadIds": [
+        911
+      ],
+      "businessReads": 1,
+      "auditId": 520,
+      "trace": "trace_17466c77-4192-41b6-9b81-59be9a5a6f43",
+      "operationHash": "93e9f71d713e8a6051ab275ff0e9eddfa3a3fe1ee5f63f3b46294451bc31851b",
+      "terminal": "delivered",
+      "outcome": "ok",
+      "responseRows": 12,
+      "budgetWrites": [
+        {
+          "utc": 1797389165655,
+          "us": 57518479893,
+          "event": "budget-write",
+          "current": 1,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        },
+        {
+          "utc": 1797389165770,
+          "us": 57518595155,
+          "event": "budget-write",
+          "current": 0,
+          "calls": 1,
+          "attempts": 1,
+          "peak": 1,
+          "window": 0
+        }
+      ],
+      "pause": []
+    }
+  ]
+}

@@ -963,6 +963,15 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       executionStatus
     })
   };
+  // Keep this message local. The shared public-code set is also used to
+  // filter upstream envelopes, which must not impersonate the detail reader.
+  if (explicitOrigin(context.origin) === "local" && context.reason === "raw_detail_execution_unavailable") {
+    if (category === "availability") feedback.userMessage = "本次明细未完成。";
+    if (category === "unknown") {
+      feedback.userMessage = "本次明细未完成，发送前校验未通过。";
+      feedback.userAction = withTrace("请交由运维人员核对本次请求的追踪记录。", traceId);
+    }
+  }
   if (explicitOrigin(context.origin) === "local") {
     const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
     const normReason = normalizeReason(context.reason);
@@ -996,6 +1005,7 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.impact = "本次元数据读取未返回结果，以防止未授权数据或异常载荷暴露。";
       feedback.userAction = withTrace("请勿直接重试同一请求，将追踪编号交给治理负责人检查语义源配置与元数据投影告警。", traceId);
     }
+
   }
   if (traceId) feedback.traceId = traceId;
   return freezeGeneratedFeedback(feedback);
