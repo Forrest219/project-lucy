@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [RLS 受保护表分析型查询形态受控扩展 Plan（独立安全变更）](lucy-20261218-rls-controlled-analytical-query-shapes-plan.md) | REQ-0137（P1，`v0.44.0` 独立安全边界变更），S1｜v0.2-draft，2026-12-18 委托人选择长期方案挂入 `v0.44.0` 并按 RDS/Hive/Doris/StarRocks 近全量分析对齐升级至 v0.2-draft；终稿未确权，未获安全 Owner 评审与开发授权，未执行 UAT。[Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) · [0.44 范围单](../releases/v0.44.0-scope.md)。 |
 | [`lucy_read_source` 已授权物理表名别名解析与多候选消歧修复 Plan](lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) | REQ-0282（P0，`v0.43.0` 发版阻断项），S4.1｜v1.1 开发完成（SC-01–SC-08 定向单测＋隔离 Docker lean 纯 MCP PASS；SC-09 待 `REQ-0278` 联合验收；≠ `S5`）。[Spec](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [UAT](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md)。 |
 | [行权限受限源只读元数据主路径打通与拒绝文案修正 Plan](lucy-20261216-row-policy-scoped-metadata-main-path-plan.md) | REQ-0278 · S5｜v1.0（`v0.43.0`），配对 [Spec](../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)、[UAT](../qa/uat/suites/row-policy-scoped-metadata/suite.md) 与 [2026-12-17 报告](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)；lean Docker 实跑与 `mip local` 局部对照全 **PASS**，功能合同已收口；≠ 可上线；≠ 发布取证。 |
 | [日常 CI 分级与并行实施计划](lucy-20261216-ci-tiers-plan.md) | REQ-0274 · S3｜主干移植、分级选择、保护迁移及回退。 |
