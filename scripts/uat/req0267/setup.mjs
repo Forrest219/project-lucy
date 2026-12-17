@@ -339,7 +339,7 @@ export async function publishSemanticLayer() {
   const validate = await (await fetch(`${base}/api/semantic-assets/validate`, {
     method: "POST",
     headers: { "content-type": "application/json", cookie },
-    body: JSON.stringify({ files })
+    body: JSON.stringify({ defaultConnectionId: "tblu", files })
   })).json();
   if (!validate?.data?.valid) {
     throw new Error(`semantic validation failed: ${JSON.stringify(validate?.data?.errors ?? validate).slice(0, 2000)}`);
@@ -357,6 +357,18 @@ export async function publishSemanticLayer() {
   });
   const body = await publish.json();
   if (!body?.ok) throw new Error(`semantic publish failed: ${JSON.stringify(body).slice(0, 2000)}`);
+  const releaseId = body.data?.release?.id;
+  if (releaseId) {
+    const deadline = Date.now() + 90_000;
+    while (Date.now() < deadline) {
+      const state = await (await fetch(`${base}/api/semantic-assets/releases/${encodeURIComponent(releaseId)}/status`, { headers: { cookie } })).json();
+      const release = state?.data?.release ?? state?.data ?? null;
+      if (release?.status === "published") break;
+      if (release?.status === "failed") throw new Error(`semantic release ${releaseId} failed`);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
   return body.data;
 }
 

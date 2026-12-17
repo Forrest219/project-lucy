@@ -97,7 +97,7 @@ async function publish(cookie, overlayText) {
   const validate = await (await fetch(`${BASE}/api/semantic-assets/validate`, {
     method: "POST",
     headers: { "content-type": "application/json", cookie },
-    body: JSON.stringify({ files })
+    body: JSON.stringify({ defaultConnectionId: "tblu", files })
   })).json();
   if (!validate?.data?.valid) throw new Error(`validation failed: ${JSON.stringify(validate?.data?.errors).slice(0, 800)}`);
   const result = await (await fetch(`${BASE}/api/semantic-assets/publish`, {
