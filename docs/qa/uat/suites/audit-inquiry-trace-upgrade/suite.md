@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE` |
 | 总账 | REQ-0220 |
-| 合同版本 | Spec／Plan v1.3.1（原 v1.2 SC-01–SC-13 的0.43开发补件；S3、原授权／交互评审不变；0.45后继SC-14–SC-17不纳入） |
-| 关联 | [Spec](../../../../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [正文](../../../../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) |
+| 合同版本 | Spec／Plan v1.3.1（原 v1.2 SC-01–SC-13 的0.43开发补件；S4.1、原授权／交互评审不变；0.45后继SC-14–SC-17不纳入） |
+| 关联 | [Spec](../../../../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [正文](../../../../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) · [Wave 3 Checkpoint](runs/2026-12-17-v043-wave3-day0-and-atu-checkpoint/README.md) |
 | 环境 | 本机 Docker 规模档（`uat:scale-baseline` 退出 0，且默认 7 天推断问询 ≥ 10,000，与 `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` 同条件）；故障点只在隔离栈启用；真实前台 Chrome 1920×1080，浏览器耗时与 API 耗时分列；WebUI 与 MCP 地址以本次容器端口为准；元素核对证据落 `docs/reviews/` |
 | 验收面 | `suite-faces.json`：`faces=[webui, mcp, api]`、`tier=strict` |
 | MIP | 显式豁免（[suite-faces](../../suite-faces.json)）：MCP 面只核对页面使用与清理并发期间问数成交，不主张问数性能；如主张性能须另挂 [UAT-MIP](../mcp-inquiry-performance/suite.md) |
-| 结果 | **NOT RUN**（S3｜v1.2 原合同终稿已确权、开发授权已获得；v1.3.1仅本次文档补件授权，新增DTO／facets／水位／执行器均待实现、未UAT。2026-12-12计划迁入v0.43.0；不扩大原授权或收口范围） |
+| 结果 | **NOT RUN**（S4.1｜后端读模型／水位／facets、`Audit.tsx` 主列表增强 UI、`atu-fixtures.mjs`/`atu-suite-runner.mjs` 及单测均已落地；待新镜像执行完整规模档与前台 Chrome 验收，2026-12-17 Wave 3 `SUBSET_RUN` Checkpoint 存在失败项、不替代完整 `ATU-v043`） |
 
 ## 版本列车计划（2026-12-12）
 

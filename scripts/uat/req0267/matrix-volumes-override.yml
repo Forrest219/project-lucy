@@ -1,0 +1,10 @@
+services:
+  uat-mysql57:
+    volumes:
+      - uat-mysql57-data:/var/lib/mysql
+  uat-mysql80:
+    volumes:
+      - uat-mysql80-data:/var/lib/mysql
+volumes:
+  uat-mysql57-data:
+  uat-mysql80-data:

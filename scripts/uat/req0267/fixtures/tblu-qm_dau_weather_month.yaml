@@ -1,0 +1,22 @@
+name: qm_dau_weather_month
+table: tblu.qm_dau_weather_month
+grain:
+  - id
+columns:
+  - name: id
+    type: number
+  - name: start_time
+    type: time
+  - name: month
+    type: string
+  - name: app_name
+    type: string
+  - name: dau
+    type: number
+measures:
+  - name: row_count
+    expr: count(id)
+    description: 明细行数（测试用）。
+  - name: dau_sum
+    expr: sum(dau)
+    description: 日活合计（测试用）。

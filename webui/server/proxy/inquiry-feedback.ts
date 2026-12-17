@@ -189,10 +189,13 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   forbidden: "authorization",
   authorization_revoked: "authorization",
   private_object_denied: "authorization",
+  row_policy_requires_wrapped_tool: "authorization",
   // 输入
   invalid_request: "input",
   invalid_params: "input",
   invalid_arguments: "input",
+  row_policy_query_shape_forbidden: "input",
+  row_policy_source_ambiguous: "input",
   method_not_found: "input",
   method_not_allowed: "input",
   route_not_found: "input",
@@ -200,11 +203,17 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   missing_required_filter: "input",
   source_ambiguous: "input",
   ambiguous_source: "input",
+  // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
+  source_not_found: "input",
+  semantic_catalog_unavailable: "availability",
+  authorization_snapshot_unavailable: "availability",
   // 治理
   role_resolution_failed: "governance",
   catalog_unreliable: "governance",
   caliber_binding_unresolved: "governance",
   caliber_unresolved: "governance",
+  row_policy_forced_filters_empty: "governance",
+  scoped_metadata_projection_failed: "governance",
   // 治理闸门：默认按「输入不明确」处理；只有调用方显式给出可信类别时才按治理/授权解释。
   source_ambiguity_gate: "input",
   // 预算
@@ -954,11 +963,49 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       executionStatus
     })
   };
-  if (explicitOrigin(context.origin) === "local" && normalizeReason(context.reason) === "begin_not_available"
-      && !conflict && actionKind(recovery?.action) === "none" && actionKind(nextStep?.action) === "none") {
-    feedback.userMessage = "当前未启用问询上报。";
-    feedback.impact = "本次上报未提交，已有授权查询仍可使用。";
-    feedback.userAction = withTrace("可直接使用当前身份已获授权的数据工具继续原问询，无需先启用问询上报。", traceId);
+  // Keep this message local. The shared public-code set is also used to
+  // filter upstream envelopes, which must not impersonate the detail reader.
+  if (explicitOrigin(context.origin) === "local" && context.reason === "raw_detail_execution_unavailable") {
+    if (category === "availability") feedback.userMessage = "本次明细未完成。";
+    if (category === "unknown") {
+      feedback.userMessage = "本次明细未完成，发送前校验未通过。";
+      feedback.userAction = withTrace("请交由运维人员核对本次请求的追踪记录。", traceId);
+    }
+  }
+  if (explicitOrigin(context.origin) === "local") {
+    const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
+    const normReason = normalizeReason(context.reason);
+    if (normReason === "begin_not_available" && !conflict && actionKind(recovery?.action) === "none" && actionKind(nextStep?.action) === "none") {
+      feedback.userMessage = "当前未启用问询上报。";
+      feedback.impact = "本次上报未提交，已有授权查询仍可使用。";
+      feedback.userAction = withTrace("可直接使用当前身份已获授权的数据工具继续原问询，无需先启用问询上报。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped") {
+      feedback.category = "input";
+      feedback.userMessage = "当前数据源受行权限保护，查询不允许在 measures 中使用自定义表达式（expr）。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请先调用 lucy_read_source 查看该数据源已声明的指标名（measures），改用已声明指标名称重新发起 lucy_query，不要在 measures 中传入 expr。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped") {
+      feedback.category = "input";
+      feedback.userMessage = "当前数据源受行权限保护，查询不允许使用字符串形态的 filters 条件。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请将 filters 改为结构化条件数组（field / op / value）后重新发起 lucy_query，可先调用 lucy_read_source 确认可用字段名。", traceId);
+    } else if (normReason === "row_policy_query_shape_forbidden") {
+      feedback.category = "input";
+      feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规单源查询。";
+      feedback.userAction = withTrace("请将查询拆分为单源结构化 lucy_query（可先用 lucy_read_source 确认目标源字段与指标），不要跨多源或使用裸 SQL 形态。", traceId);
+    } else if (normReason === "row_policy_requires_wrapped_tool") {
+      feedback.category = "authorization";
+      feedback.userMessage = "当前数据源受行权限保护，不允许直接调用未包装的上游元数据工具。";
+      feedback.impact = "本次调用在执行前被拦截，不影响已授权数据源的合规查询与受控元数据读取。";
+      feedback.userAction = withTrace("请改用受控元数据工具（lucy_catalog / lucy_read_source / lucy_freshness）或受控查询工具 lucy_query，不要继续重试未包装上游工具。", traceId);
+    } else if (normReason === "scoped_metadata_projection_failed") {
+      feedback.category = "governance";
+      feedback.userMessage = "受限数据源的只读元数据安全投影校验未通过，系统已按安全策略阻断本次响应。";
+      feedback.impact = "本次元数据读取未返回结果，以防止未授权数据或异常载荷暴露。";
+      feedback.userAction = withTrace("请勿直接重试同一请求，将追踪编号交给治理负责人检查语义源配置与元数据投影告警。", traceId);
+    }
+
   }
   if (traceId) feedback.traceId = traceId;
   return freezeGeneratedFeedback(feedback);
@@ -1666,9 +1713,16 @@ function buildFeedbackForEnvelope(
       retryAfterMs: base.retryAfterMs ?? derived.retryAfterMs
     };
     // context.reason 权威（给出但不可识别时按 unknown，不改从载荷里另找码）。
+    // REQ-0278 §4.3：保留精确的带后缀受限源参数形态拒绝码，避免被 normalizeReason 截断后丢失专用中文反馈。
     const hasReason = base.reason !== undefined && base.reason !== null;
     if (hasReason) {
-      return buildInquiryFeedback({ ...merged, reason: normalizeReason(base.reason) });
+      const rawReason = typeof base.reason === "string" ? base.reason.trim() : "";
+      const preservedReason =
+        rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+          ? rawReason
+          : normalizeReason(base.reason);
+      return buildInquiryFeedback({ ...merged, reason: preservedReason });
     }
     // context.reason 缺失时：只接受**精确已知公开码**。
     const derivedCode = extractKnownPublicCode(payload);

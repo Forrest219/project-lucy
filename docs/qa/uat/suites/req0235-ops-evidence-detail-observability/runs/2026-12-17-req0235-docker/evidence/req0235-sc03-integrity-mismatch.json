@@ -1,0 +1,214 @@
+{
+  "capturedAt": "2026-12-17T04:12:58.362Z",
+  "arm2IntegrityMismatch": {
+    "blobDigest": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+    "originalSha": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+    "tamperedSha": "0975f20008719546ef99ac2f504fa1a5b4fa9c1b2432897b1f7cfdce6d31098d",
+    "restoredSha": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+    "steps": {
+      "detailQuery": {
+        "httpStatus": 200,
+        "ms": 24.8,
+        "isError": true,
+        "text": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.\n本次问询涉及的口径或数据目录配置需要确认。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请将追踪编号交给治理负责人，处理确认后再重新发起本次问询。（追踪编号：trace_e6eadaf7-a347-4fad-8913-300a3e42eff9）",
+        "data": {
+          "detail_reason": "definition_or_generation_unavailable",
+          "next_step": {
+            "action": "diagnose_source",
+            "calls": [
+              {
+                "tool": "lucy_read_source",
+                "arguments": {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_orders"
+                }
+              },
+              {
+                "tool": "lucy_explain_query",
+                "arguments": {
+                  "connectionId": "demo-mysql",
+                  "dimensions": [
+                    {
+                      "field": "superstore_orders.order_id"
+                    },
+                    {
+                      "field": "superstore_orders.region"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "field": "superstore_orders.row_id",
+                      "op": "lte",
+                      "value": 3
+                    }
+                  ],
+                  "order_by": [
+                    {
+                      "field": "superstore_orders.row_id",
+                      "direction": "asc"
+                    }
+                  ],
+                  "limit": 10
+                }
+              }
+            ],
+            "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+            "retryable": true
+          },
+          "recovery": {
+            "owner": "governance",
+            "action": "handoff",
+            "phase": "planning",
+            "executionStatus": "not_executed",
+            "traceId": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9"
+          },
+          "reason": "field_exposure_unavailable",
+          "feedback": {
+            "version": 1,
+            "category": "governance",
+            "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+            "impact": "本次问询在执行前被拦截，受影响部分未产生数据结果。",
+            "userAction": "请将追踪编号交给治理负责人，处理确认后再重新发起本次问询。（追踪编号：trace_e6eadaf7-a347-4fad-8913-300a3e42eff9）",
+            "traceId": "trace_e6eadaf7-a347-4fad-8913-300a3e42eff9"
+          }
+        }
+      },
+      "explainQuery": {
+        "httpStatus": 200,
+        "ms": 27.2,
+        "isError": false,
+        "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"",
+        "data": {
+          "semantics": "permission_forced_predicate_diagnostic",
+          "upstreamForwarded": false,
+          "containsResultRows": false,
+          "finalRowsNonTrue": false,
+          "forcedPredicateAst": null,
+          "executionPath": {
+            "tool": "lucy_query",
+            "upstreamForcedPredicateProven": true,
+            "wouldDeny": false,
+            "note": "Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return."
+          },
+          "allowed": true,
+          "executionMode": "plan_only",
+          "executed": false,
+          "upstreamTool": "sl_query",
+          "requestedSources": [
+            {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_orders",
+              "physicalTable": "dataforai.superstore_orders"
+            }
+          ],
+          "detailPlanning": {
+            "available": false,
+            "denyReason": "field_exposure_unavailable",
+            "detail_reason": "definition_or_generation_unavailable",
+            "next_step": {
+              "action": "diagnose_source",
+              "calls": [
+                {
+                  "tool": "lucy_read_source",
+                  "arguments": {
+                    "connectionId": "demo-mysql",
+                    "sourceName": "superstore_orders"
+                  }
+                },
+                {
+                  "tool": "lucy_explain_query",
+                  "arguments": {
+                    "connectionId": "demo-mysql",
+                    "dimensions": [
+                      {
+                        "field": "superstore_orders.order_id"
+                      },
+                      {
+                        "field": "superstore_orders.region"
+                      }
+                    ],
+                    "filters": [
+                      {
+                        "field": "superstore_orders.row_id",
+                        "op": "lte",
+                        "value": 3
+                      }
+                    ],
+                    "order_by": [
+                      {
+                        "field": "superstore_orders.row_id",
+                        "direction": "asc"
+                      }
+                    ],
+                    "limit": 10
+                  }
+                }
+              ],
+              "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+              "retryable": true
+            }
+          },
+          "resultRows": null,
+          "sampleRows": null,
+          "aggregateResults": null,
+          "guardrails": {
+            "rawSqlAllowed": false,
+            "writeOperationsAllowed": false,
+            "defaultLimit": 100,
+            "maxLimit": 1000,
+            "maxConcurrentQueries": 8,
+            "effectiveLimit": 10,
+            "resultTruncation": "responses are audited with row/column counts and truncation flags when upstream exposes them"
+          },
+          "policy": {
+            "roleIds": [
+              "r263_full"
+            ],
+            "connections": [
+              "demo-mysql"
+            ],
+            "sourceMapVersion": "bb0f011a48e80af5",
+            "permissionSnapshotHash": "5ab3d7f39b16e098dd6025c751ff252c23e2d992205f3094f7cdaa80c51cd622",
+            "capabilityDigest": "760e570a81f9ad5e"
+          },
+          "provenance": {
+            "decision": "allowed",
+            "explanation": "Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return."
+          }
+        }
+      },
+      "recoveryQuery": {
+        "httpStatus": 200,
+        "isError": false,
+        "totalRows": 3
+      }
+    }
+  },
+  "measureControl": {
+    "httpStatus": 200,
+    "isError": false,
+    "rows": [
+      [
+        "Central South",
+        "363958.9831"
+      ],
+      [
+        "East",
+        "550670.8159"
+      ],
+      [
+        "Northeast",
+        "302200.0925"
+      ],
+      [
+        "Southwest",
+        "242646.2038"
+      ]
+    ],
+    "headers": [
+      "region",
+      "total_sales"
+    ],
+    "sql": "SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10"
+  }
+}

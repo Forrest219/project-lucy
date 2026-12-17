@@ -2114,6 +2114,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/atu-harness.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic ATU-v043 manifests and run outputs under a temporary directory; offline mode; no Docker or shared demo",
+      "command": "node --test scripts/uat/__tests__/atu-harness.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/iqc-harness.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

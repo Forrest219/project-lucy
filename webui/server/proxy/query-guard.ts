@@ -237,6 +237,17 @@ function resolveForSource(
 }
 
 /**
+ * REQ-0282 §3.2.3 — resolve one source's guard from an already-parsed
+ * document (zero extra disk read for the coherent read-source bundle).
+ */
+export function resolveQueryGuardFromDocument(
+  document: QueryGuardDocument,
+  sourceName: string
+): QueryGuardConfig {
+  return resolveForSource(document, sourceName);
+}
+
+/**
  * REQ-0208 SC-01 — expose the resolved guard config on `lucy_read_source`.
  * Returns `null` when the source is `off` so unconfigured tables keep the
  * baseline response shape (no `queryGuard` field).

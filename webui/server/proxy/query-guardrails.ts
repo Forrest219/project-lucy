@@ -10,11 +10,16 @@ import path from "node:path";
 import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { loadContentPaths } from "../paths.js";
 import { resolveProjectRoot } from "../project.js";
+import { normalizeSourceRef } from "../source-name-registry.js";
 import {
+  buildCanonicalExecArgs,
   buildCatalogFactIndex,
+  buildExactSourceEscapeHints,
+  collectReadSourceCandidates,
   indexedAggregatedMeasureNames,
   indexedAmbiguousFieldHint,
   resolveIndexedSourceAlias,
+  sourceVisibleInGrant,
   visibleSourceGrantFromNames,
   type AmbiguityCandidateInput,
   type CatalogFactIndex,
@@ -39,15 +44,30 @@ export type AmbiguityCatalog = {
   sources: AmbiguityCandidateInput[];
   aliases: SourceAlias[];
   aggregatedMeasures: AggregatedMeasure[];
+  /**
+   * REQ-0282 §3.2.2 — set when the published catalog itself cannot be
+   * coherently compiled (same connection declaring one semantic name in two
+   * schemas). Table-touching tools fail closed on this value.
+   */
+  compileError?: string;
 };
 
 export function queryGuardrailsEnabled(): boolean {
   return process.env.LUCY_QUERY_GUARDRAILS !== "off";
 }
 
+export type LucyCallFailureDimension = "用法与语义" | "参数不合法" | "系统可用性";
+
 export type LucyCallGuard =
   | { action: "allow"; args: Record<string, unknown> }
-  | { action: "stop"; reason: string; repair: string; failureDimension: "用法与语义" };
+  | {
+      action: "stop";
+      reason: string;
+      repair: string;
+      failureDimension: LucyCallFailureDimension;
+      /** REQ-0282 §3.5 — authorized machine-readable repair data only. */
+      data?: Record<string, unknown>;
+    };
 
 const EMPTY_CATALOG: AmbiguityCatalog = { sources: [], aliases: [], aggregatedMeasures: [] };
 const CATALOG_TTL_MS = 60_000;
@@ -57,7 +77,9 @@ let cachedCatalog: { at: number; dir: string; catalog: AmbiguityCatalog } | null
 const EMPTY_FACT_INDEX: CatalogFactIndex = {
   byField: new Map(),
   aliasByPhysical: new Map(),
-  measuresBySource: new Map()
+  measuresBySource: new Map(),
+  publishedBySourceName: new Map(),
+  aliasesByPhysical: new Map()
 };
 
 // Built once per catalog object; each strict (per-request) catalog build gets
@@ -113,20 +135,80 @@ function isAggregateExpr(expr: string | undefined): boolean {
  */
 export type ParsedCatalogEntry = { relative: string; parsed: unknown };
 
+type PublishedRecord = {
+  connectionId: string;
+  schema: string;
+  sourceName: string;
+  physicalTable?: string;
+  columns: string[];
+  measures: string[];
+};
+
+function recordKeyOf(record: Pick<PublishedRecord, "connectionId" | "sourceName">): string {
+  return `${normalizeSourceRef(record.connectionId)}\0${normalizeSourceRef(record.sourceName)}`;
+}
+
+function mergePublishedRecords(
+  records: readonly PublishedRecord[],
+  origin: "manifest" | "overlay" | "merged"
+): AmbiguityCandidateInput {
+  const columns = new Set<string>();
+  const measures = new Set<string>();
+  for (const record of records) {
+    for (const column of record.columns) columns.add(column);
+    for (const measure of record.measures) measures.add(measure);
+  }
+  const first = records[0]!;
+  const physicalTable = records.map((record) => record.physicalTable).find(Boolean);
+  return {
+    connectionId: first.connectionId,
+    ...(first.schema ? { schema: first.schema } : {}),
+    sourceName: first.sourceName,
+    ...(physicalTable ? { physicalTable } : {}),
+    origin,
+    columns: [...columns].map((name) => ({ name })),
+    measures: [...measures].map((name) => ({ name }))
+  };
+}
+
+/**
+ * REQ-0282 §3.2.2 — collect every published source (including manifests with
+ * no columns/measures and overlay-only sources), merge manifest + overlay
+ * records of one `(connection, sourceName)` and surface a duplicate-name
+ * compile error instead of silently picking a schema.
+ */
 export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): AmbiguityCatalog {
-  const sources: AmbiguityCandidateInput[] = [];
+  const manifests = new Map<string, PublishedRecord[]>();
+  const overlays = new Map<string, PublishedRecord[]>();
   const aliases: SourceAlias[] = [];
   const aggregatedMeasures: AggregatedMeasure[] = [];
+  let compileError: string | undefined;
+
+  const pushRecord = (bucket: Map<string, PublishedRecord[]>, record: PublishedRecord): void => {
+    const key = recordKeyOf(record);
+    const list = bucket.get(key);
+    if (list) list.push(record);
+    else bucket.set(key, [record]);
+  };
+  const collectAggregates = (sourceName: string, measures: SourceYaml["measures"]): void => {
+    for (const measure of measures ?? []) {
+      if (!measure || typeof measure !== "object" || !measure.name) continue;
+      if (isAggregateExpr(measure.expr)) {
+        aggregatedMeasures.push({ source: sourceName, name: measure.name.trim() });
+      }
+    }
+  };
 
   for (const entry of entries) {
     const relative = entry.relative;
     const parsed = entry.parsed as SourceYaml & SchemaYaml;
-    if (!parsed || typeof parsed !== "object") continue;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
     const parts = relative.split("/");
     const connectionId = parts[0] ?? "";
     const isSchema = parts.includes("_schema");
 
-    if (isSchema && parsed.tables && typeof parsed.tables === "object" && !Array.isArray(parsed.tables)) {
+    if (isSchema) {
+      if (!parsed.tables || typeof parsed.tables !== "object" || Array.isArray(parsed.tables)) continue;
       const schema = path.basename(relative, ".yaml");
       for (const [sourceName, tableDef] of Object.entries(parsed.tables)) {
         if (!sourceName.trim() || !tableDef || typeof tableDef !== "object") continue;
@@ -139,46 +221,62 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
             schema
           });
         }
-        const columns = namesOf(tableDef.columns);
-        const measureNames = namesOf(tableDef.measures);
-        if (columns.length === 0 && measureNames.length === 0) continue;
-        sources.push({
+        pushRecord(manifests, {
           connectionId,
           schema,
           sourceName,
-          columns: columns.map((name) => ({ name })),
-          measures: measureNames.map((name) => ({ name }))
+          ...(physical ? { physicalTable: physical } : {}),
+          columns: namesOf(tableDef.columns),
+          measures: namesOf(tableDef.measures)
         });
-        for (const measure of tableDef.measures ?? []) {
-          if (!measure || typeof measure !== "object" || !measure.name) continue;
-          if (isAggregateExpr(measure.expr)) {
-            aggregatedMeasures.push({ source: sourceName, name: measure.name.trim() });
-          }
-        }
+        collectAggregates(sourceName, tableDef.measures);
       }
       continue;
     }
 
     const sourceName = (parsed.name ?? path.basename(relative, ".yaml")).trim();
     if (!sourceName || sourceName.startsWith("_")) continue;
-    const columns = namesOf(parsed.columns);
-    const measureNames = namesOf(parsed.measures);
-    if (columns.length === 0 && measureNames.length === 0) continue;
-    sources.push({
+    pushRecord(overlays, {
       connectionId,
+      schema: "",
       sourceName,
-      columns: columns.map((name) => ({ name })),
-      measures: measureNames.map((name) => ({ name }))
+      columns: namesOf(parsed.columns),
+      measures: namesOf(parsed.measures)
     });
-    for (const measure of parsed.measures ?? []) {
-      if (!measure || typeof measure !== "object" || !measure.name) continue;
-      if (isAggregateExpr(measure.expr)) {
-        aggregatedMeasures.push({ source: sourceName, name: measure.name.trim() });
-      }
-    }
+    collectAggregates(sourceName, parsed.measures);
   }
 
-  return { sources, aliases, aggregatedMeasures };
+  const sources: AmbiguityCandidateInput[] = [];
+  for (const [key, records] of manifests) {
+    const schemas = new Set(records.map((record) => normalizeSourceRef(record.schema)));
+    if (schemas.size > 1) {
+      const first = records[0]!;
+      compileError ??= `duplicate_source_name:${normalizeSourceRef(first.connectionId)}:${normalizeSourceRef(first.sourceName)}`;
+    }
+    const overlay = overlays.get(key);
+    sources.push(mergePublishedRecords(overlay ? [...records, ...overlay] : records, overlay ? "merged" : "manifest"));
+  }
+  for (const [key, records] of overlays) {
+    if (manifests.has(key)) continue;
+    sources.push(mergePublishedRecords(records, "overlay"));
+  }
+
+  return {
+    sources,
+    aliases,
+    aggregatedMeasures,
+    ...(compileError ? { compileError } : {})
+  };
+}
+
+/** REQ-0282 §3.2.3 — a partial/unreadable catalog is never silently empty. */
+export class AmbiguityCatalogLoadError extends Error {
+  readonly detail: string;
+  constructor(detail: string) {
+    super(`ambiguity catalog unavailable: ${detail}`);
+    this.name = "AmbiguityCatalogLoadError";
+    this.detail = detail;
+  }
 }
 
 export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Promise<AmbiguityCatalog> {
@@ -188,20 +286,24 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
       files.push(entry);
     }
   } catch {
-    return EMPTY_CATALOG;
+    throw new AmbiguityCatalogLoadError("catalog_listing_failed");
   }
-  files = files.filter((file) => !file.split(path.sep).includes("node_modules"));
+  files = files.filter((file) => !file.split(path.sep).includes("node_modules")).sort();
 
   const entries: ParsedCatalogEntry[] = [];
   for (const relative of files) {
+    const normalizedRelative = relative.split(path.sep).join("/");
     const absolute = path.join(semanticLayerDir, relative);
     let parsed: unknown;
     try {
       parsed = await readCatalogYaml(absolute);
     } catch {
-      continue;
+      throw new AmbiguityCatalogLoadError(`catalog_partial_load_error:${normalizedRelative}`);
     }
-    entries.push({ relative: relative.split(path.sep).join("/"), parsed });
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new AmbiguityCatalogLoadError(`catalog_partial_load_error:${normalizedRelative}`);
+    }
+    entries.push({ relative: normalizedRelative, parsed });
   }
   return collectAmbiguityFacts(entries);
 }
@@ -365,11 +467,6 @@ function requestedSource(record: Record<string, unknown>): string | undefined {
   return stringField(record, ["sourceName", "source_name", "source", "table"]);
 }
 
-function isReadableName(name: string, readable: ReadonlySet<string>): boolean {
-  if (readable.has("*") || readable.has(name)) return true;
-  return [...readable].some((entry) => entry.endsWith(`.${name}`) || entry.endsWith(`/${name}`));
-}
-
 export function applyLucyCallGuard(input: {
   toolName: string;
   args: unknown;
@@ -414,22 +511,47 @@ export function applyLucyCallGuard(input: {
 
   if (input.toolName === "lucy_read_source" && grant) {
     const requested = requestedSource(record);
-    if (!requested || isReadableName(requested, grant.names)) {
+    if (!requested) {
       return { action: "allow", args: record };
     }
-    const resolution = resolveIndexedSourceAlias(requested, indexForCatalog(input.catalog), grant);
-    if (resolution.status === "resolved") {
+    const connectionId = stringField(record, ["connectionId", "connection_id", "connection"]);
+    // REQ-0282 §3.3.2 — resolution, never a readable-name short circuit: a
+    // physical table / `conn.source` / wildcard grant must still normalize to
+    // the standard semantic source name before forwarding.
+    const candidates = collectReadSourceCandidates({
+      connectionId: connectionId ?? "",
+      schema: stringField(record, ["schema"]),
+      requested,
+      nameKind: undefined,
+      index: indexForCatalog(input.catalog)
+    }).filter((candidate) => sourceVisibleInGrant(candidate, grant));
+    if (candidates.length === 1) {
+      const canonical = buildCanonicalExecArgs(candidates[0]!);
       return {
         action: "allow",
         args: {
           ...record,
-          sourceName: resolution.sourceName,
-          ...(resolution.connectionId ? { connectionId: record.connectionId ?? resolution.connectionId } : {}),
-          ...(resolution.schema ? { schema: record.schema ?? resolution.schema } : {})
+          connectionId: canonical.connectionId,
+          sourceName: canonical.sourceName,
+          ...(canonical.schema ? { schema: canonical.schema } : {})
         }
       };
     }
-    return { action: "stop", reason: "source_not_found", repair: resolution.repair, failureDimension: "用法与语义" };
+    if (candidates.length > 1) {
+      const hints = buildExactSourceEscapeHints(candidates);
+      return {
+        action: "stop",
+        reason: "ambiguous_source",
+        repair: `来源 ${requested} 对应多个已授权语义来源。请改用 \`nameKind: "source"\` 并传入以下任一唯一参数重试：${hints.map((hint) => `{ connectionId: "${hint.connectionId}", sourceName: "${hint.sourceName}", nameKind: "source" }`).join("、")}。`,
+        failureDimension: "用法与语义"
+      };
+    }
+    return {
+      action: "stop",
+      reason: "source_not_found",
+      repair: "未找到可用的语义来源，或当前角色无权访问。请先调用 lucy_catalog 查看当前角色已授权的来源后重试。",
+      failureDimension: "用法与语义"
+    };
   }
 
   return { action: "allow", args: record };

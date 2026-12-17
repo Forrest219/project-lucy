@@ -2135,6 +2135,90 @@ function shapeOrderBy(value: unknown): unknown[] | undefined {
   return out.length > 0 ? out : undefined;
 }
 
+export interface NextToolReachabilityGates {
+  /** Gate 1: Caller's allowed tools from `allow.tools` / `allowedToolNames`. */
+  allowedTools: Iterable<string>;
+  /** Target connectionId & sourceName when evaluating source-scoped tools. */
+  connectionId?: string;
+  sourceName?: string;
+  /**
+   * Gate 2: Caller's effective source capabilities (`{ tool, connectionId, sourceName }`).
+   * When provided, source-scoped tools (`lucy_read_source`, `lucy_freshness`, `lucy_query`)
+   * require a matching capability for `(tool, connectionId, sourceName)` (or at least one
+   * matching capability when target source is unspecified).
+   */
+  capabilities?: ReadonlyArray<{
+    tool: string;
+    connectionId: string;
+    sourceName: string;
+  }>;
+  /**
+   * Gate 3: Field exposure snapshot health for `lucy_read_source`
+   * (`false` when `admitReadSourceDiscovery` / `admitSourceForDiscovery` returns `field_exposure_unavailable`).
+   */
+  fieldExposureHealthy?: boolean;
+  /**
+   * Gate 4: Semantic source existence & enabled state (`false` when source is disabled or missing).
+   */
+  sourcePresentAndEnabled?: boolean;
+}
+
+const SOURCE_SCOPED_NEXT_TOOLS: ReadonlySet<string> = new Set([
+  "lucy_read_source",
+  "lucy_freshness",
+  "lucy_query"
+]);
+
+/**
+ * REQ-0278 §4.4 — Filter `next_tools` / `data.nextTools` candidates through the
+ * 4 locally decidable reachability gates so recommendations never point to a dead end:
+ *   1. `allow.tools`
+ *   2. `connectionId + sourceName` capability match
+ *   3. Field exposure snapshot health (not `field_exposure_unavailable`) for `lucy_read_source`
+ *   4. Semantic source exists & is enabled
+ */
+export function filterReachableNextTools(
+  candidates: readonly string[],
+  gates: NextToolReachabilityGates
+): string[] {
+  const allowedSet = new Set(gates.allowedTools);
+  const conn = gates.connectionId?.trim();
+  const src = gates.sourceName?.trim();
+  const caps = gates.capabilities;
+
+  return candidates.filter((tool) => {
+    // Gate 1: allow.tools
+    if (!allowedSet.has("*") && !allowedSet.has(tool)) {
+      return false;
+    }
+    const isSourceScoped = SOURCE_SCOPED_NEXT_TOOLS.has(tool);
+    // Gate 4: semantic source present & enabled
+    if (isSourceScoped && gates.sourcePresentAndEnabled === false) {
+      return false;
+    }
+    // Gate 3: field exposure snapshot healthy for lucy_read_source
+    if (tool === "lucy_read_source" && gates.fieldExposureHealthy === false) {
+      return false;
+    }
+    // Gate 2: connectionId + sourceName capability match
+    if (isSourceScoped && caps !== undefined) {
+      if (conn && src) {
+        const matched = caps.some(
+          (c) =>
+            c.tool === tool &&
+            c.connectionId === conn &&
+            c.sourceName.toLowerCase() === src.toLowerCase()
+        );
+        if (!matched) return false;
+      } else {
+        const hasAnyForTool = caps.some((c) => c.tool === tool);
+        if (!hasAnyForTool) return false;
+      }
+    }
+    return true;
+  });
+}
+
 export function buildEmptyResultNextStep(input: {
   toolName: string;
   rowCount?: number | null;
@@ -2142,6 +2226,7 @@ export function buildEmptyResultNextStep(input: {
   provenance?: Record<string, unknown>;
   filtersSummary?: Record<string, unknown> | null;
   visibleTools?: readonly string[];
+  reachabilityGates?: Omit<NextToolReachabilityGates, "allowedTools">;
 }): NextStep | null {
   if (input.toolName !== "lucy_query") return null;
   // D8／F09：严格零；与 isEmptyResult 同口径。禁止 `rowCount > 0` 假对称。
@@ -2169,7 +2254,20 @@ export function buildEmptyResultNextStep(input: {
     : [RELAX_FILTER_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION];
 
   const visible = input.visibleTools ?? [];
-  const nextTools = NEXT_STEP_TOOLS.filter((tool) => visible.includes(tool));
+  const nextTools = input.reachabilityGates
+    ? filterReachableNextTools(NEXT_STEP_TOOLS, {
+        allowedTools: visible,
+        connectionId:
+          input.reachabilityGates.connectionId ??
+          (typeof provenance.connectionId === "string" ? provenance.connectionId : undefined),
+        sourceName:
+          input.reachabilityGates.sourceName ??
+          (typeof provenance.sourceName === "string" ? provenance.sourceName : undefined),
+        capabilities: input.reachabilityGates.capabilities,
+        fieldExposureHealthy: input.reachabilityGates.fieldExposureHealthy,
+        sourcePresentAndEnabled: input.reachabilityGates.sourcePresentAndEnabled
+      })
+    : NEXT_STEP_TOOLS.filter((tool) => visible.includes(tool));
 
   return {
     kind: scopeConflict ? "scope_intersection_empty" : "empty_result",

@@ -788,6 +788,9 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
     const { upstream, server, proxyPort } = await startProxy(okUpstream("p175-deadline"));
     try {
       const mcp = await import("../proxy/mcp-proxy");
+      // Cold admission can consume the 200 ms before dynamic work even starts.
+      // Establish the normal path first, then test a blocked build with the original deadline.
+      expect(await instructionsOf(await postInitialize(proxyPort, "p175-deadline-warm"))).toContain(SOURCE_LINE);
       mcp.instructionsDecisionTestHooks.deadlineMs = 200;
       let releaseWork!: () => void;
       const workGate = new Promise<void>((resolve) => { releaseWork = resolve; });
@@ -836,6 +839,9 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
     let policyReadCalls = 0;
     let releaseReads: () => void = () => undefined;
     try {
+      // Cold admission can consume the 200 ms before dynamic work even starts.
+      // Establish the normal path first, then test a blocked build with the original deadline.
+      expect(await instructionsOf(await postInitialize(proxyPort, "p175-hang-warm"))).toContain(SOURCE_LINE);
       mcp.instructionsDecisionTestHooks.deadlineMs = 200;
       mcp.instructionsDecisionTestHooks.capacity = 1;
       // 测试期间不返回、且忽略取消：模拟 shouldHideBeginQuestion / allowedToolNames 的慢读取（结束时放行，避免泄漏许可）。

@@ -1,0 +1,232 @@
+{
+  "candidate": "a3e0b8ea",
+  "image": "sha256:a34c7e68dcdd849959a7dddf225cb90092776da7fd2a6b048ab5f849ac6d6530",
+  "cases": [
+    {
+      "md": "MD-01",
+      "sc": "SC-01",
+      "name": "explain-plan-only",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:42.108Z",
+      "mode": null,
+      "executed": false
+    },
+    {
+      "md": "MD-01",
+      "sc": "SC-01",
+      "name": "two-columns-interactive",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:42.256Z",
+      "rows": 12,
+      "extra": 1
+    },
+    {
+      "md": "MD-01",
+      "sc": "SC-01",
+      "name": "two-columns-integration",
+      "identity": "integration",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:42.590Z",
+      "rows": 12,
+      "extra": 1
+    },
+    {
+      "md": "MD-01",
+      "sc": "SC-01",
+      "name": "five-columns-interactive",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:43.140Z",
+      "rows": 12
+    },
+    {
+      "md": "MD-01",
+      "sc": "SC-01",
+      "name": "five-columns-integration",
+      "identity": "integration",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:43.480Z",
+      "rows": 12
+    },
+    {
+      "md": "MD-02",
+      "sc": "SC-02",
+      "name": "projection-multiset",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:43.649Z",
+      "rows": 8
+    },
+    {
+      "md": "MD-02",
+      "sc": "SC-02",
+      "name": "empty-result-headers",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:44.034Z",
+      "rows": 0
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "seq-asc-desc",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:44.431Z",
+      "asc": [
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "desc": [
+        [
+          8
+        ],
+        [
+          7
+        ]
+      ]
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "quota-interactive--1",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:44.991Z",
+      "limit": 1000,
+      "matched": 999,
+      "rows": 999,
+      "mayHaveMore": false
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "quota-interactive-0",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:45.192Z",
+      "limit": 1000,
+      "matched": 1000,
+      "rows": 1000,
+      "mayHaveMore": true
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "quota-interactive-1",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:45.450Z",
+      "limit": 1000,
+      "matched": 1001,
+      "rows": 1000,
+      "mayHaveMore": true
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "quota-integration--1",
+      "identity": "integration",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:45.683Z",
+      "limit": 10000,
+      "matched": 9999,
+      "rows": 9999,
+      "mayHaveMore": false
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "quota-integration-0",
+      "identity": "integration",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:45.965Z",
+      "limit": 10000,
+      "matched": 10000,
+      "rows": 10000,
+      "mayHaveMore": true
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "quota-integration-1",
+      "identity": "integration",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:46.319Z",
+      "limit": 10000,
+      "matched": 10001,
+      "rows": 10000,
+      "mayHaveMore": true
+    },
+    {
+      "md": "MD-03",
+      "sc": "SC-03",
+      "name": "byte-limit",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:46.564Z",
+      "smallRows": 2,
+      "overReason": "raw_detail_execution_unavailable",
+      "http": 200
+    },
+    {
+      "md": "MD-04",
+      "sc": "SC-04",
+      "name": "project-secret",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:47.279Z",
+      "reason": "raw_detail_execution_unavailable"
+    },
+    {
+      "md": "MD-04",
+      "sc": "SC-04",
+      "name": "sort-secret",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:50.206Z",
+      "reason": "raw_detail_execution_unavailable"
+    },
+    {
+      "md": "MD-04",
+      "sc": "SC-04",
+      "name": "filter-secret",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:53.050Z",
+      "reason": "raw_detail_execution_unavailable"
+    },
+    {
+      "md": "MD-04",
+      "sc": "SC-04",
+      "name": "cross-table-denied",
+      "identity": "denied",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:55.720Z",
+      "reason": "unknown_or_forbidden_connection"
+    },
+    {
+      "md": "MD-04",
+      "sc": "SC-04",
+      "name": "legal-tenant-scope",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "started": "2026-12-17T10:05:55.756Z",
+      "rows": 8
+    }
+  ],
+  "counts": {
+    "total": 20,
+    "pass": 20,
+    "fail": 0,
+    "blocked": 0
+  },
+  "requests": 22,
+  "startedAt": "2026-12-17T10:05:55.871Z"
+}
