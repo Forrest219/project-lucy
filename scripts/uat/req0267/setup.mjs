@@ -11,6 +11,7 @@
  * plaintext tokens are written to a 0600 file outside the worktree.
  */
 import { execFileSync } from "node:child_process";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -241,7 +242,14 @@ export function ensureFixtures() {
 export function installConfig() {
   const { lucy } = containers();
   const ktx = docker(["exec", lucy, "cat", "/data/lucy/ktx.yaml"]);
-  if (!ktx.includes("  tblu:")) {
+  {
+    const doc = parseYaml(ktx);
+    doc.connections = doc.connections ?? {};
+    doc.connections.tblu = { driver: "mysql", enabled_tables: ["tblu.qm_dau_weather_month", "tblu.f1_detail", "tblu.f1_quota", "tblu.f1_boundary", "tblu.f1_slow"], host: "demo-db", port: 3306, database: "tblu", username: "lucy", password: process.env.REQ0267_DB_PASSWORD || "file:/data/lucy/.ktx/secrets/demo-mysql-password", schemas: ["tblu"] };
+    writeFileSync("/tmp/req0267-ktx.yaml", stringifyYaml(doc));
+    copyInto("/data/lucy/ktx.yaml", "/tmp/req0267-ktx.yaml");
+  }
+  if (false) {
     const patched = ktx.replace(/^  lucy-ops:/m, `${TBLU_CONNECTION}  lucy-ops:`);
     writeFileSync("/tmp/req0267-ktx.yaml", patched);
     copyInto("/data/lucy/ktx.yaml", "/tmp/req0267-ktx.yaml");
@@ -263,7 +271,19 @@ export function installConfig() {
 
   const accessPath = "/data/lucy/webui/config/access.yaml";
   let access = docker(["exec", lucy, "cat", accessPath]);
-  if (!access.includes("  md267_interactive:")) {
+  {
+    const accessDoc = parseYaml(access);
+    for (const roleName of ["md267_interactive", "md267_integration"]) {
+      const role = accessDoc.roles?.[roleName];
+      if (!role) continue;
+      role.allow.connections = [...new Set([...(role.allow.connections ?? []), "tblu"])];
+      const selector = (role.allow.tableSelectors ?? []).find((item) => item.connection === "tblu");
+      if (selector) selector.names = ["qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary", "f1_slow"];
+    }
+    writeFileSync("/tmp/req0267-access.yaml", stringifyYaml(accessDoc), { mode: 0o600 });
+    copyInto(accessPath, "/tmp/req0267-access.yaml");
+  }
+  if (false) {
     const roles = [
       ROLE_BLOCK("md267_interactive", "REQ-0267 交互身份（合成数据）", [
         "qm_dau_weather_month", "f1_detail", "f1_quota", "f1_boundary", "f1_slow"
@@ -367,7 +387,7 @@ export async function publishSemanticLayer() {
       if (release?.status === "failed") throw new Error(`semantic release ${releaseId} failed`);
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
   }
   return body.data;
 }

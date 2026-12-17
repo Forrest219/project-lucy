@@ -1,0 +1,58 @@
+{
+  "candidate": "a3e0b8ea",
+  "image": "sha256:a34c7e68dcdd849959a7dddf225cb90092776da7fd2a6b048ab5f849ac6d6530",
+  "capacity": {
+    "agent": 1,
+    "connection": 2,
+    "global": 2
+  },
+  "cases": [
+    {
+      "name": "single-slot-reject",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "rejectedReason": "question_budget_concurrency_exceeded",
+      "sessions": 0
+    },
+    {
+      "name": "disconnect-then-slot-release",
+      "identity": "integration",
+      "verdict": "PASS",
+      "rows": 12,
+      "attempt": 1
+    },
+    {
+      "name": "single-terminal",
+      "identity": "interactive",
+      "verdict": "PASS",
+      "rows": 12
+    }
+  ],
+  "counts": {
+    "total": 3,
+    "pass": 3,
+    "fail": 0
+  },
+  "requests": [
+    {
+      "case": "single-slot-reject",
+      "isError": true,
+      "reason": "question_budget_concurrency_exceeded",
+      "rows": 0,
+      "sessions": 0
+    },
+    {
+      "case": "disconnect-then-slot-release",
+      "recovered": {
+        "rows": 12,
+        "attempt": 1
+      }
+    },
+    {
+      "case": "single-terminal",
+      "rows": 12,
+      "traceId": null,
+      "audit": null
+    }
+  ]
+}
