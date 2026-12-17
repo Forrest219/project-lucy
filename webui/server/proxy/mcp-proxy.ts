@@ -6719,15 +6719,16 @@ async function writeLucySemanticResponse(
         toolName,
         payload: parsedBody,
         connectionId:
-          (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined) ??
-          primary?.connectionId,
+          primary?.connectionId ??
+          (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined),
         schema: primary?.schema,
         sourceName:
+          primary?.sourceName ??
           (typeof argsRecord.sourceName === "string"
             ? argsRecord.sourceName
             : typeof argsRecord.source === "string"
               ? argsRecord.source
-              : undefined) ?? primary?.sourceName,
+              : undefined),
         carrierKind: "read_source_columns",
         engine: dialectEngine,
         rowPolicyScopedReadSource: options.rowPolicyScopedReadSource
@@ -12169,6 +12170,25 @@ async function buildDenialRepairPayload(
     if (toolName === "lucy_read_source") {
       upstreamTool = "sl_read_source";
       upstreamArgs = lucyReadSourceUpstreamArgs(toolArgs);
+      const rawConn = typeof upstreamArgs.connectionId === "string" ? upstreamArgs.connectionId.trim() : "";
+      const rawSource = typeof upstreamArgs.sourceName === "string" ? upstreamArgs.sourceName.trim() : "";
+      if (rawConn && rawSource) {
+        const sourceMap = await committedSourceMap().catch(() => null);
+        if (sourceMap && !sourceMap.compileError) {
+          const direct = await resolveCanonicalSourceKey(rawConn, rawSource, { sourceMap }).catch(() => null);
+          if (direct?.sourceName) {
+            upstreamArgs = { ...upstreamArgs, sourceName: direct.sourceName };
+          } else {
+            const parts = rawSource.split(".");
+            if (parts.length === 2 && parts[0] && parts[1]) {
+              const short = await resolveCanonicalSourceKey(rawConn, parts[1], { sourceMap }).catch(() => null);
+              if (short && short.schema.toLowerCase() === parts[0].toLowerCase()) {
+                upstreamArgs = { ...upstreamArgs, sourceName: short.sourceName };
+              }
+            }
+          }
+        }
+      }
     } else if (toolName === "lucy_query") {
       upstreamTool = "sl_query";
       upstreamArgs = lucyQueryUpstreamArgs(toolArgs, identity.workloadClass);
