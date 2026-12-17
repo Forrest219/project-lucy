@@ -984,6 +984,41 @@ function parseCarrierText(text: string): Record<string, unknown> | null {
 }
 
 /**
+ * REQ-0282 SC-09 — KTX `sl_read_source` returns the semantic source document as
+ * a `yaml` string (`{ sourceName, yaml }`). The scoped projection operates on
+ * structured metadata, so parse that carrier into the object it represents
+ * before the fixed 4-step pipeline. Invalid / empty / non-string YAML carriers
+ * fail closed instead of silently dropping the whole metadata payload.
+ */
+function normalizeSourceYamlCarrier(
+  value: unknown
+): { ok: true; value: Record<string, unknown> } | { ok: false; detail: string } {
+  if (!isPlainObject(value)) {
+    return { ok: false, detail: "Carrier payload must be a plain object" };
+  }
+  if (!Object.prototype.hasOwnProperty.call(value, "yaml")) {
+    return { ok: true, value };
+  }
+  const yamlText = value.yaml;
+  if (typeof yamlText !== "string" || yamlText.trim().length === 0) {
+    return { ok: false, detail: "Carrier 'yaml' must be a non-empty string" };
+  }
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(yamlText);
+  } catch {
+    return { ok: false, detail: "Carrier 'yaml' is not valid YAML" };
+  }
+  if (!isPlainObject(parsed)) {
+    return { ok: false, detail: "Carrier 'yaml' must parse to a plain object" };
+  }
+  // Structured fields on the carrier take precedence over the YAML document;
+  // the `yaml` string itself is replaced by its parsed fields.
+  const { yaml: _yaml, ...carrierFields } = value;
+  return { ok: true, value: { ...parsed, ...carrierFields } };
+}
+
+/**
  * Main entry point for REQ-0278 §4.2 scoped `lucy_read_source` projection.
  */
 export async function projectScopedReadSourcePayload(
@@ -1026,7 +1061,9 @@ export async function projectScopedReadSourcePayload(
 
   // ── Hive single-carrier object ─────────────────────────────────────────────
   if (options.carrierKind === "hive_columns") {
-    const projected = projectSingleCarrierObject(options.payload, ctx);
+    const normalized = normalizeSourceYamlCarrier(options.payload);
+    if (!normalized.ok) return fail(normalized.detail);
+    const projected = projectSingleCarrierObject(normalized.value, ctx);
     if (!projected.ok) return projected;
     return { ok: true, payload: projected.value };
   }
@@ -1071,7 +1108,9 @@ export async function projectScopedReadSourcePayload(
 
   if (Object.prototype.hasOwnProperty.call(result, "structuredContent") && result.structuredContent !== undefined) {
     hasStructured = true;
-    const proj = projectSingleCarrierObject(result.structuredContent, ctx);
+    const normalized = normalizeSourceYamlCarrier(result.structuredContent);
+    if (!normalized.ok) return fail(normalized.detail);
+    const proj = projectSingleCarrierObject(normalized.value, ctx);
     if (!proj.ok) return proj;
     projectedFromStructured = proj.value;
   }
@@ -1088,7 +1127,9 @@ export async function projectScopedReadSourcePayload(
     if (!parsed) {
       return fail("Scoped read_source content[0].text is not valid JSON or YAML object");
     }
-    const proj = projectSingleCarrierObject(parsed, ctx);
+    const normalized = normalizeSourceYamlCarrier(parsed);
+    if (!normalized.ok) return fail(normalized.detail);
+    const proj = projectSingleCarrierObject(normalized.value, ctx);
     if (!proj.ok) return proj;
     projectedFromContent = proj.value;
   }
