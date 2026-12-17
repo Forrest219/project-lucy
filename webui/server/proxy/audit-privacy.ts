@@ -668,6 +668,70 @@ export function summarizeFilters(value: unknown): Record<string, unknown> {
  *
  * B28 顺序：`filters` 先做结构化摘要（去值），其余单值再做 512 字节收敛。
  */
+function forcedFilterLeafValueCount(leaf: Record<string, unknown>): number {
+  if (Array.isArray(leaf.values)) return leaf.values.length;
+  if (Object.prototype.hasOwnProperty.call(leaf, "value")) return 1;
+  return typeof leaf.valueCount === "number" && Number.isFinite(leaf.valueCount) ? leaf.valueCount : 0;
+}
+
+/** REQ-0273 SC-15 — keep forced-filter skeleton, drop policy literals. */
+export function redactForcedFiltersForAudit(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { redacted: true, or: [] };
+  }
+  const record = value as Record<string, unknown>;
+  const arms = Array.isArray(record.or) ? record.or : [];
+  return {
+    redacted: true,
+    or: arms.map((arm) => {
+      const and = arm && typeof arm === "object" && Array.isArray((arm as { and?: unknown }).and)
+        ? (arm as { and: unknown[] }).and
+        : [];
+      return {
+        and: and.map((leaf) => {
+          const rec = leaf && typeof leaf === "object" && !Array.isArray(leaf)
+            ? leaf as Record<string, unknown>
+            : {};
+          const field = auditSafeField(rec.field);
+          const op = auditSafeOperator(rec.op);
+          return {
+            ...(field ? { field } : {}),
+            ...(op ? { op } : {}),
+            valueCount: forcedFilterLeafValueCount(rec),
+            redacted: true
+          };
+        })
+      };
+    })
+  };
+}
+
+export function redactRowPolicyAuditSummary(summary: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...summary };
+  if (Object.prototype.hasOwnProperty.call(next, "forced_filters")) {
+    next.forced_filters = redactForcedFiltersForAudit(next.forced_filters);
+  }
+  if (Object.prototype.hasOwnProperty.call(next, "forcedFilters")) {
+    next.forcedFilters = redactForcedFiltersForAudit(next.forcedFilters);
+  }
+  return next;
+}
+
+export function auditSummaryHasForcedFilters(summary: unknown): boolean {
+  if (!summary || typeof summary !== "object" || Array.isArray(summary)) return false;
+  const record = summary as Record<string, unknown>;
+  return record.forced_filters != null || record.forcedFilters != null;
+}
+
+export function redactGeneratedSqlForAudit(
+  sql: string | null | undefined,
+  summary: unknown
+): string | undefined {
+  if (sql == null || sql === "") return sql ?? undefined;
+  if (!auditSummaryHasForcedFilters(summary)) return sql;
+  return sql.replace(/'(?:''|[^'])*'/g, "'[redacted]'");
+}
+
 export function summarizeArgsForAudit(
   tool: string | undefined,
   args: Record<string, unknown>
@@ -675,6 +739,12 @@ export function summarizeArgsForAudit(
   const base = filterSensitiveKeys(args);
   if (Object.prototype.hasOwnProperty.call(base, "filters")) {
     base.filters = summarizeFilters(base.filters);
+  }
+  if (Object.prototype.hasOwnProperty.call(base, "forced_filters")) {
+    base.forced_filters = redactForcedFiltersForAudit(base.forced_filters);
+  }
+  if (Object.prototype.hasOwnProperty.call(base, "forcedFilters")) {
+    base.forcedFilters = redactForcedFiltersForAudit(base.forcedFilters);
   }
   const hasFreeText =
     tool === "lucy_begin_question" ||

@@ -29,7 +29,7 @@ import type {
   CreateAgentBody,
   EffectivePermissionsPreview
 } from "../../lib/types";
-import { buildMcpConfig } from "../../lib/mcpEndpoint";
+import { buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
 import { AgentRoleCapability, AgentRoleField, agentRoleIds, roleSelectionSavable } from "../../components/AgentRoleField";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
@@ -111,8 +111,8 @@ export function formatLastSeen(lastSeen?: string | null): { label: string; title
  * The snippet uses ${LUCY_AGENT_TOKEN} as a placeholder and never
  * embeds a real token or hash, so it can be safely shared.
  */
-export function buildSafeMcpConfig(endpoint: string): string {
-  return buildMcpConfig(endpoint, SAFE_MCP_TOKEN_PLACEHOLDER);
+export function buildSafeMcpConfig(endpoint: string, brandSlug?: string): string {
+  return buildMcpConfig(endpoint, SAFE_MCP_TOKEN_PLACEHOLDER, clientServerName(brandSlug));
 }
 
 /**
@@ -504,7 +504,7 @@ function NewAgentModal({
 
   return (
     <div className="pl-modal-backdrop">
-      <div className="pl-modal-panel flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden" data-testid="new-agent-modal">
+      <div className="pl-modal-panel pl-agent-create-modal flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden" data-testid="new-agent-modal">
         <h2 className="mb-4 shrink-0 text-lg font-semibold">新建 <span className="notranslate" translate="no">Agent</span></h2>
         {saveNotice ? (
           <p className="mb-3 rounded-md border border-warning-strong bg-warning-soft p-2 text-sm text-warning-strong" role="alert" data-testid="agent-create-save-notice">
@@ -514,19 +514,21 @@ function NewAgentModal({
         {step === "form" ? (
           <>
             <div className="grid min-h-0 gap-4 overflow-y-auto">
-              <label className="grid gap-1">
-                <span className="text-sm font-medium">用户 ID <span className="text-danger">*</span></span>
-                <input className="pl-input" placeholder="例：wangwu" value={id} onChange={(e) => setId(e.target.value)} />
-                <span className="text-xs text-fg-muted">1-32 位，仅 A-Z a-z 0-9 _ -</span>
-              </label>
-              <label className="grid gap-1">
-                <span className="text-sm font-medium">显示名 <span className="text-danger">*</span></span>
-                <input className="pl-input" placeholder="例：王五" value={name} onChange={(e) => setName(e.target.value)} />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-sm font-medium">备注</span>
-                <input className="pl-input" placeholder="可选" value={note} onChange={(e) => setNote(e.target.value)} />
-              </label>
+              <div className="pl-agent-create-basics" data-testid="new-agent-basics-row">
+                <label className="grid gap-1">
+                  <span className="text-sm font-medium">用户 ID <span className="text-danger">*</span></span>
+                  <input className="pl-input" placeholder="例：wangwu" value={id} onChange={(e) => setId(e.target.value)} />
+                  <span className="text-xs text-fg-muted">1-32 位，仅 A-Z a-z 0-9 _ -</span>
+                </label>
+                <label className="grid gap-1">
+                  <span className="text-sm font-medium">显示名 <span className="text-danger">*</span></span>
+                  <input className="pl-input" placeholder="例：王五" value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <label className="grid gap-1">
+                  <span className="text-sm font-medium">备注</span>
+                  <input className="pl-input" placeholder="可选" value={note} onChange={(e) => setNote(e.target.value)} />
+                </label>
+              </div>
               {rolesLoading ? (
                 <span className="text-xs text-fg-muted" data-testid="agent-roles-loading">
                   正在加载角色…

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
-import { apiPost } from "./apiClient";
+import { ApiError, apiPost } from "./apiClient";
 import type { TableGrant } from "./rolePermissionDraft";
 
 /**
@@ -141,13 +141,16 @@ export function useRowPolicyPreview(params: {
   requestedOnly?: boolean;
 }) {
   const { roleId, previewRole, tables, enabled = true, operation, copySourceRoleId, confirmationOnly, requestedOnly } = params;
+  // New-role drafts have no id yet. Display-only preview still has to validate
+  // SQL on /admin/roles/new; save confirmation stays gated on a real role id.
+  const previewRoleId = roleId?.trim() || (requestedOnly && !confirmationOnly ? "__draft__" : "");
   const previewTables = useMemo(
     () => tables.map((table) => ({ connection: table.connection, schema: table.schema, name: table.name })),
     [tables]
   );
   const queryKey = useMemo(
-    () => ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", confirmationOnly === true, requestedOnly === true, previewRole ?? null, previewTables] as const,
-    [roleId, operation, copySourceRoleId, confirmationOnly, requestedOnly, previewRole, previewTables]
+    () => ["row-policy-preview", previewRoleId, operation ?? "", copySourceRoleId ?? "", confirmationOnly === true, requestedOnly === true, previewRole ?? null, previewTables] as const,
+    [previewRoleId, operation, copySourceRoleId, confirmationOnly, requestedOnly, previewRole, previewTables]
   );
   // REQ-0172 Day-0 — a draft change invalidates the query key and starts a NEW
   // candidate preview; the previous one is factually superseded (its
@@ -177,15 +180,39 @@ export function useRowPolicyPreview(params: {
   }, [queryClient, queryKey]);
   return useQuery<RowPolicyPreviewResponse>({
     queryKey,
-    queryFn: ({ signal }) =>
-      apiPost<RowPolicyPreviewResponse>("/api/admin/roles/preview-row-policy", {
-        roleId,
-        role: previewRole,
-        tables: previewTables,
-        ...(confirmationOnly ? { confirmationOnly: true } : {}),
-        ...(requestedOnly ? { requestedOnly: true } : {}),
-        ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
-      }, { signal }),
-    enabled: enabled && Boolean(roleId) && previewTables.length > 0
+    queryFn: async ({ signal }) => {
+      try {
+        return await apiPost<RowPolicyPreviewResponse>("/api/admin/roles/preview-row-policy", {
+          roleId: previewRoleId,
+          role: previewRole,
+          tables: previewTables,
+          ...(confirmationOnly ? { confirmationOnly: true } : {}),
+          ...(requestedOnly ? { requestedOnly: true } : {}),
+          ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
+        }, { signal });
+      } catch (error) {
+        if (error instanceof ApiError && /\brow_policy_[a-z0-9_]+\b/.test(error.message)) {
+          const reason = error.message.match(/\b(row_policy_[a-z0-9_]+)\b/)?.[1] ?? error.code;
+          const tableError = { code: error.code, message: error.message, reason };
+          return {
+            ok: false,
+            candidateDigest: "",
+            basePolicyVersion: "",
+            ...(confirmationOnly && previewTables[0]
+              ? { failure: { table: previewTables[0], error: tableError } }
+              : {}),
+            tables: confirmationOnly
+              ? []
+              : previewTables.map((table) => ({
+                  requested: table,
+                  catalog: { status: "loaded", catalogLoaded: true },
+                  error: tableError
+                }))
+          };
+        }
+        throw error;
+      }
+    },
+    enabled: enabled && Boolean(previewRoleId) && previewTables.length > 0
   });
 }

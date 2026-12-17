@@ -1,0 +1,27 @@
+{
+  "bind": 200,
+  "personal": 200,
+  "reuseAfterPersonalProof": {
+    "draft": 200,
+    "commit": 409,
+    "code": "ROW_POLICY_PREVIEW_REQUIRED"
+  },
+  "reuseAfterPersonalNoProof": {
+    "draft": 200,
+    "commit": 200,
+    "code": null
+  },
+  "unrelatedSave": 200,
+  "reuseAfterUnrelated": {
+    "draft": 200,
+    "commit": 200,
+    "code": null
+  },
+  "restore": 200,
+  "cutover": {
+    "status": 409,
+    "code": "checkpoint_preview_required",
+    "ok": false
+  },
+  "previewHadProof": true
+}

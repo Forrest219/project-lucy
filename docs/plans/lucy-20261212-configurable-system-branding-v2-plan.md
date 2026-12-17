@@ -8,10 +8,10 @@
 | 目标版本 | v0.43.0 |
 | 本次优化计划版本 | v0.43.0 |
 | 优先级 | P0（人类显性可见面全链路品牌可配置闭环） |
-| 状态 | S2｜v1.0 终稿确权（2026-12-16 Codex CLI 终审 PASS）；未获运行代码开发授权，UAT NOT RUN |
-| 授权边界 | 本次仅获 Spec／Plan／UAT 套件文档修订授权；禁止在取得终稿确权与开发授权前修改运行时代码、修改导航或执行 UAT |
-| 测试套件 | [UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2](../qa/uat/suites/configurable-system-branding-v2/suite.md) · NOT RUN |
-| 验收 | [Spec](../specs/lucy-20261212-configurable-system-branding-v2-spec.md) SC-01–SC-10；全部未执行 |
+| 状态 | S5｜终稿已确权（2026-12-16 Codex CLI 终审 PASS）；开发授权已获得；UAT PASS WITH FINDINGS 已收口 |
+| 授权边界 | 已获 S2 终稿确权与 S3 开发授权，允许按配对 Spec 改运行代码；不增删导航；UAT 须独立取证 |
+| 测试套件 | [UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2](../qa/uat/suites/configurable-system-branding-v2/suite.md) · PASS WITH FINDINGS |
+| 验收 | [Spec](../specs/lucy-20261212-configurable-system-branding-v2-spec.md) SC-01–SC-10；[跑次](../qa/uat/suites/configurable-system-branding-v2/runs/2026-12-16-cursor-req0261-branding-v2.md) |
 
 ## 目标
 
@@ -41,7 +41,7 @@
 - 路由：/admin/branding
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8
-- 证据：未执行
+- 证据：docs/reviews/2026-12-16-req0261-branding-browser.md
 
 ## 完成定义
 

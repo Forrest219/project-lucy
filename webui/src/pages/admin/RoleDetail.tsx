@@ -88,6 +88,9 @@ type PageMode = "create" | "edit" | "copy";
 type RoleRowPolicyPayload = {
   template?: string;
   predicates?: RoleRowPolicyPredicate[];
+  version?: 2;
+  any_of?: Array<{ all_of: RoleRowPolicyPredicate[] }>;
+  sql_condition?: string;
 };
 
 type RoleSelectorPayload =
@@ -237,16 +240,35 @@ function racsObjectProtocolAvailable(detail: RoleDetailType | null, mode: PageMo
 
 function copyPredicates(selector: RoleSelectorWithTemplate): RowPolicyPredicateDraft[] | undefined {
   if (selector.row_access !== "scoped" || !selector.row_policy?.predicates?.length) return undefined;
-  return selector.row_policy.predicates.map((predicate) => ({
-    field: String(predicate.field),
-    op: predicate.op,
-    // REQ-0172 CR-02 — 回显精确保留：标量类型（number/boolean/string）、字符串空白
-    // 与 in 有序成员原样进草稿，只浅拷贝切断与服务端响应对象的引用共享；
-    // 禁止 String 强转（会把 1/false 变成 "1"/"false"，真实保存时写回错误类型）。
-    value: predicate.op === "in"
-      ? [...(predicate.values ?? [])]
-      : (predicate.value ?? ""),
-  }));
+  return selector.row_policy.predicates
+    .filter((predicate): predicate is typeof predicate & { op: "eq" | "in" } => predicate.op === "eq" || predicate.op === "in")
+    .map((predicate) => ({
+      field: String(predicate.field),
+      op: predicate.op,
+      // REQ-0172 CR-02 — 回显精确保留：标量类型（number/boolean/string）、字符串空白
+      // 与 in 有序成员原样进草稿，只浅拷贝切断与服务端响应对象的引用共享；
+      // 禁止 String 强转（会把 1/false 变成 "1"/"false"，真实保存时写回错误类型）。
+      value: predicate.op === "in"
+        ? [...(predicate.values ?? [])]
+        : (predicate.value ?? ""),
+    }));
+}
+
+/** REQ-0273 — 服务端回读的 v2 分组策略原样进草稿，避免编辑或复制丢组。 */
+function copyRowPolicyV2(selector: RoleSelectorWithTemplate): TableGrant["rowPolicyV2"] {
+  if (selector.row_access !== "scoped") return undefined;
+  const rp = selector.row_policy;
+  if (!rp || rp.version !== 2 || !Array.isArray(rp.any_of) || rp.any_of.length === 0) return undefined;
+  return {
+    version: 2,
+    any_of: rp.any_of.map((group) => ({
+      all_of: group.all_of.map((pred) =>
+        pred.op === "eq"
+          ? { field: String(pred.field), op: "eq" as const, value: pred.value }
+          : { field: String(pred.field), op: pred.op, values: [...(pred.values ?? [])] }
+      )
+    }))
+  };
 }
 
 /**
@@ -270,6 +292,7 @@ function explicitTables(selectors: RoleSelectorWithTemplate[] | undefined): Tabl
         schema: selector.schema,
         name,
         predicates: copyPredicates(selector),
+        rowPolicyV2: copyRowPolicyV2(selector),
         rowPolicyTemplate: copyTemplate(selector),
       });
     }
@@ -421,11 +444,23 @@ export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
       // P1-1 §3.1：引用形态原样写回——`template` 与内联 `predicates` 可以并存，
       // 只引用模板时 `predicates` 整体缺省（空数组会被服务端判为形状错误）。
       const template = selector.row_policy?.template;
-      const rowPolicy: RoleRowPolicyPayload | undefined = template
-        ? { template, ...(predicates?.length ? { predicates } : {}) }
-        : predicates?.length
-          ? { predicates }
-          : undefined;
+      const sqlCondition = typeof selector.row_policy?.sql_condition === "string" && selector.row_policy.sql_condition.trim()
+        ? selector.row_policy.sql_condition
+        : undefined;
+      const anyOf = selector.row_policy?.version === 2 && Array.isArray(selector.row_policy.any_of) && selector.row_policy.any_of.length > 0
+        ? selector.row_policy.any_of
+        : undefined;
+      // REQ-0273 — SQL 草稿与已保存的 v2 分组必须进入预览／保存载荷；丢掉它们会把
+      // scoped 选择器收成无策略，预览只剩 row_policy_invalid。
+      const rowPolicy: RoleRowPolicyPayload | undefined = sqlCondition
+        ? { ...(template ? { template } : {}), sql_condition: sqlCondition }
+        : anyOf
+          ? { ...(template ? { template } : {}), version: 2, any_of: anyOf }
+          : template
+            ? { template, ...(predicates?.length ? { predicates } : {}) }
+            : predicates?.length
+              ? { predicates }
+              : undefined;
       return {
         connection: selector.connection || undefined,
         schema: selector.schema,
@@ -546,7 +581,12 @@ function RoleBoundarySummary({
     : draft.scope.mode === "catalog_bound"
     ? draft.scope.connections.filter((id) => id !== "*")
     : [...new Set(tables.map((table) => table.connection).filter(Boolean))];
-  const restricted = tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate).length;
+  const restricted = tables.filter((table) =>
+    table.predicates?.length
+    || table.rowPolicyTemplate
+    || Boolean(table.sqlCondition?.trim())
+    || (table.rowPolicyV2?.any_of?.length ?? 0) > 0
+  ).length;
   const incompatible = draft.tools.filter((tool) => ROW_POLICY_INCOMPATIBLE_TOOLS.has(tool));
 
   return (
@@ -839,7 +879,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const rowPolicyPreviewRole = useMemo(() => serializeDraft(draft), [draft]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const rowPolicyPreviewTables = useMemo(
-    () => tables.filter((table) => Boolean(table.rowPolicyTemplate) || (table.predicates?.length ?? 0) > 0),
+    () => tables.filter((table) =>
+      Boolean(table.rowPolicyTemplate)
+      || (table.predicates?.length ?? 0) > 0
+      || Boolean(table.sqlCondition?.trim())
+      || (table.rowPolicyV2?.any_of?.length ?? 0) > 0
+    ),
     [tables]
   );
   /**
@@ -1413,7 +1458,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             {tab.label}
             {tab.key === "tables" && <span className="ml-1 text-xs text-fg-muted">{draft.scope.mode === "catalog_bound" ? "目录" : tables.length}</span>}
             {tab.key === "tools" && <span className="ml-1 text-xs text-fg-muted">{draft.tools.length}</span>}
-            {tab.key === "rowPolicy" && <span className="ml-1 text-xs text-fg-muted">{tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate).length}</span>}
+            {tab.key === "rowPolicy" && <span className="ml-1 text-xs text-fg-muted">{tables.filter((table) => table.predicates?.length || table.rowPolicyTemplate || Boolean(table.sqlCondition?.trim()) || (table.rowPolicyV2?.any_of?.length ?? 0) > 0).length}</span>}
           </button>
         ))}
       </div>

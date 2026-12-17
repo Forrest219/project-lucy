@@ -123,13 +123,22 @@ export interface RowPolicyPredicateDraft {
  */
 export const ROW_POLICY_TEMPLATE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
+export interface RowPolicyV2Draft {
+  version: 2;
+  any_of: Array<{ all_of: RoleRowPolicyPredicate[] }>;
+}
+
 export interface TableGrant {
   connection: string;
   schema: string;
   /** 表的 source name（schema 内）。 */
   name: string;
-  /** 行级策略谓词列表。空或 undefined 表示全部行。 */
+  /** 行级策略谓词列表（v1 简单表单）。空或 undefined 表示无 v1 内联条件。 */
   predicates?: RowPolicyPredicateDraft[];
+  /** REQ-0273 — 服务端回读或规范化后的 v2 分组结构（保留分支边界，不丢组）。 */
+  rowPolicyV2?: RowPolicyV2Draft;
+  /** REQ-0273 — 单表抽屉内编辑的临时 SQL 条件文本（仅治理请求发送，服务端解析为 v2）。 */
+  sqlCondition?: string;
   /**
    * Lucy v0.25 P1-1 §3.1 — 引用的行策略模板名。
    *
@@ -180,16 +189,18 @@ export interface RowPolicyReferenceDraft {
   template?: string;
   /**
    * REQ-0172 CR-01 — 组级内联谓词，整个选择器只存一份（长度 = 组内互异谓词数 P）。
-   *
-   * 谓词语义是「对本选择器 names[] 内全部表同时生效（同一 AND 分支）」，
-   * 不按表数复制，也不携带伪 sourceName。
    */
   predicates?: Array<{
     field: string;
-    op: "eq" | "in";
+    op: "eq" | "in" | "not_in";
     value?: RowPolicyPredicateScalar;
     values?: RowPolicyPredicateScalar[];
   }>;
+  /** REQ-0273 — v2 持久化分组形态，与 predicates / sql_condition 互斥。 */
+  version?: 2;
+  any_of?: Array<{ all_of: RoleRowPolicyPredicate[] }>;
+  /** REQ-0273 — 临时治理请求 SQL 条件文本，服务端解析规范化为 v2，不落盘。 */
+  sql_condition?: string;
 }
 
 /** 输出给 access.yaml 的 names selector（草稿形态）。 */
@@ -224,10 +235,13 @@ export interface RoleSelectorWithTemplate {
     template?: string;
     predicates?: Array<{
       field: string;
-      op: "eq" | "in";
+      op: "eq" | "in" | "not_in";
       value?: string | number | boolean;
       values?: Array<string | number | boolean>;
     }>;
+    version?: 2;
+    any_of?: Array<{ all_of: RoleRowPolicyPredicate[] }>;
+    sql_condition?: string;
   };
 }
 
@@ -337,22 +351,85 @@ export function deriveConnections(
  * Lucy v0.25 P1-1 §3.1：引用模板的表按**模板名**分组——模板不同的表不能合并，
  * 否则一条选择器只能写一个模板名。分组键因此包含模板名。
  */
+function formatSqlScalarClient(value: RowPolicyPredicateScalar): string {
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  if (typeof value === "number") return String(value);
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+/**
+ * REQ-0273 — Render persisted v2 `any_of` groups into readable canonical SQL for
+ * the single-table drawer editor.
+ */
+export function formatRowPolicyV2ToSqlClient(v2: RowPolicyV2Draft): string {
+  const groupExprs = v2.any_of.map((group) => {
+    const parts = group.all_of.map((pred) => {
+      if (pred.op === "eq") {
+        return `${pred.field} = ${formatSqlScalarClient(pred.value ?? "")}`;
+      }
+      const vals = (pred.values ?? []).map(formatSqlScalarClient).join(", ");
+      return `${pred.field} ${pred.op === "not_in" ? "NOT IN" : "IN"} (${vals})`;
+    });
+    const joined = parts.join(" AND ");
+    return v2.any_of.length > 1 && parts.length > 1 ? `(${joined})` : joined;
+  });
+  return groupExprs.join(" OR ");
+}
+
+/**
+ * REQ-0273 (E10) — Determine whether a v2 policy can be losslessly switched back
+ * to the legacy simple eq/in form.
+ */
+export function canSwitchV2ToSimpleForm(
+  v2: RowPolicyV2Draft | undefined
+): { allowed: true; predicates: RowPolicyPredicateDraft[] } | { allowed: false; reason: string } {
+  if (!v2) return { allowed: true, predicates: [] };
+  if (v2.any_of.length !== 1) {
+    return { allowed: false, reason: "包含多个 OR 分组，无法无损切回简单表单" };
+  }
+  const group = v2.any_of[0]!;
+  if (group.all_of.some((p) => p.op === "not_in")) {
+    return { allowed: false, reason: "包含「不属于（NOT IN）」条件，无法无损切回简单表单" };
+  }
+  return {
+    allowed: true,
+    predicates: group.all_of.map((p) => ({
+      field: p.field,
+      op: p.op === "in" ? "in" : "eq",
+      value: p.op === "in" ? [...(p.values ?? [])] : (p.value ?? "")
+    }))
+  };
+}
+
 export function groupTableGrants(tables: TableGrant[]): NamesSelectorDraft[] {
   const groups = new Map<
     string,
-    { connection: string; schema: string; names: string[]; predicates?: RowPolicyPredicateDraft[]; template?: string }
+    {
+      connection: string;
+      schema: string;
+      names: string[];
+      predicates?: RowPolicyPredicateDraft[];
+      rowPolicyV2?: RowPolicyV2Draft;
+      sqlCondition?: string;
+      template?: string;
+    }
   >();
 
   for (const table of tables) {
     const template = table.rowPolicyTemplate?.trim() || undefined;
-    // 精确类型/value 等价分组键：field 保留大小写与空白，eq 与 in 按 op 区分，
-    // in 的有序值列表原样进键——值顺序不同、运算或类型不同的表不与它表合并。
-    const predicateKey = table.predicates?.length
-      ? JSON.stringify(
-          table.predicates!.map((p) => ({ field: p.field, op: p.op, value: p.value }))
-        )
-      : "";
-    const groupKey = `${table.connection}\0${table.schema}\0${template ?? ""}\0${predicateKey}`;
+    const sqlCondition = table.sqlCondition?.trim() ? table.sqlCondition : undefined;
+    const rowPolicyV2 = !sqlCondition && table.rowPolicyV2?.any_of?.length ? table.rowPolicyV2 : undefined;
+    const predicates = !sqlCondition && !rowPolicyV2 && table.predicates?.length ? table.predicates : undefined;
+
+    // REQ-0273: SQL condition & v2 policies keep their exact group/table boundaries.
+    const policyPart = sqlCondition
+      ? `sql:${table.name}:${sqlCondition}`
+      : rowPolicyV2
+        ? `v2:${JSON.stringify(rowPolicyV2)}`
+        : predicates
+          ? `v1:${JSON.stringify(predicates.map((p) => ({ field: p.field, op: p.op, value: p.value })))}`
+          : "";
+    const groupKey = `${table.connection}\0${table.schema}\0${template ?? ""}\0${policyPart}`;
 
     const existing = groups.get(groupKey);
     if (existing) {
@@ -362,14 +439,16 @@ export function groupTableGrants(tables: TableGrant[]): NamesSelectorDraft[] {
         connection: table.connection,
         schema: table.schema,
         names: [table.name],
-        predicates: table.predicates?.length ? table.predicates : undefined,
+        predicates,
+        rowPolicyV2,
+        sqlCondition,
         template,
       });
     }
   }
 
   return [...groups.values()].map((group): NamesSelectorDraft => {
-    if (!group.template && (!group.predicates || group.predicates.length === 0)) {
+    if (!group.template && !group.sqlCondition && !group.rowPolicyV2 && (!group.predicates || group.predicates.length === 0)) {
       return {
         connection: group.connection,
         schema: group.schema,
@@ -377,10 +456,33 @@ export function groupTableGrants(tables: TableGrant[]): NamesSelectorDraft[] {
       };
     }
 
-    // REQ-0172 CR-01 — 组级单一副本：谓词对本选择器 names[] 内全部表同时生效，
-    // 禁止 group.names.flatMap(...) 按表数复制 N × P 份，也不再注入伪 sourceName。
-    // 单表特例覆写天然落入独立分组（分组键含精确谓词内容），语义不变。
-    // REQ-0172 CR-02 — 标量取值原样透传（类型/空白/in 顺序零损耗），禁止 String 强转。
+    if (group.sqlCondition) {
+      return {
+        connection: group.connection,
+        schema: group.schema,
+        names: group.names,
+        row_access: "scoped",
+        row_policy: {
+          ...(group.template ? { template: group.template } : {}),
+          sql_condition: group.sqlCondition,
+        },
+      };
+    }
+
+    if (group.rowPolicyV2) {
+      return {
+        connection: group.connection,
+        schema: group.schema,
+        names: group.names,
+        row_access: "scoped",
+        row_policy: {
+          ...(group.template ? { template: group.template } : {}),
+          version: 2,
+          any_of: group.rowPolicyV2.any_of,
+        },
+      };
+    }
+
     const predicates: NonNullable<RowPolicyReferenceDraft["predicates"]> = (group.predicates ?? []).map((p) => {
       if (p.op === "in") {
         return {
@@ -403,8 +505,6 @@ export function groupTableGrants(tables: TableGrant[]): NamesSelectorDraft[] {
       row_access: "scoped",
       row_policy: {
         ...(group.template ? { template: group.template } : {}),
-        // 只引用模板时 `predicates` 整体缺省：服务端对空数组会判定为
-        // `row_policy_predicates_required`（P1-1 §4 写入合同）。
         ...(predicates.length > 0 ? { predicates } : {}),
       },
     };
@@ -561,6 +661,12 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
       ...(table.rowPolicyTemplate?.trim()
         ? { rowPolicyTemplate: table.rowPolicyTemplate.trim() }
         : {}),
+      ...(table.sqlCondition?.trim()
+        ? { sqlCondition: table.sqlCondition }
+        : {}),
+      ...(table.rowPolicyV2?.any_of?.length
+        ? { rowPolicyV2: table.rowPolicyV2 }
+        : {}),
       ...(table.predicates?.length
         ? { predicates: table.predicates.map(normalizedPredicate).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))) }
         : {}),
@@ -590,11 +696,13 @@ export function rolePermissionDraftHash(draft: RolePermissionDraft): string {
 function policyHash(table: TableGrant | undefined): string {
   if (!table) return "";
   const template = table.rowPolicyTemplate?.trim() ?? "";
+  const sqlCond = table.sqlCondition?.trim() ? table.sqlCondition : "";
+  const v2 = table.rowPolicyV2?.any_of?.length ? JSON.stringify(table.rowPolicyV2) : "";
   const predicates = table.predicates?.length
     ? JSON.stringify(table.predicates.map(normalizedPredicate).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))))
     : "";
-  if (!template && !predicates) return "";
-  return `${template}|${predicates}`;
+  if (!template && !sqlCond && !v2 && !predicates) return "";
+  return `${template}|${sqlCond}|${v2}|${predicates}`;
 }
 
 export function derivePermissionImpact(
@@ -615,18 +723,19 @@ export function derivePermissionImpact(
     .filter((key) => beforeByKey.has(key) && afterByKey.has(key))
     .filter((key) => policyHash(beforeByKey.get(key)) !== policyHash(afterByKey.get(key)));
   const rowPolicyExpanded = rowPoliciesChanged.some((key) => {
-    const beforePolicy = beforeByKey.get(key)?.predicates?.length ?? 0;
-    const afterPolicy = afterByKey.get(key)?.predicates?.length ?? 0;
-    if (beforePolicy > 0 && (afterPolicy === 0 || policyHash(beforeByKey.get(key)) !== policyHash(afterByKey.get(key)))) return true;
+    const beforeHash = policyHash(beforeByKey.get(key));
+    const afterHash = policyHash(afterByKey.get(key));
+    // REQ-0273：SQL／v2 与旧谓词一样参与扩缩判定；只改分组也算范围变化。
+    if (beforeHash && (!afterHash || beforeHash !== afterHash)) return true;
     // P1-1 §3.1：移除模板引用 = 移除一层限制 = 放宽。
-    return beforePolicy === 0 && Boolean(beforeByKey.get(key)?.rowPolicyTemplate) && !afterByKey.get(key)?.rowPolicyTemplate;
+    return Boolean(beforeByKey.get(key)?.rowPolicyTemplate) && !afterByKey.get(key)?.rowPolicyTemplate;
   });
   const rowPolicyContracted = rowPoliciesChanged.some((key) => {
-    const beforePolicy = beforeByKey.get(key)?.predicates?.length ?? 0;
-    const afterPolicy = afterByKey.get(key)?.predicates?.length ?? 0;
-    if (afterPolicy > 0 && (beforePolicy === 0 || policyHash(beforeByKey.get(key)) !== policyHash(afterByKey.get(key)))) return true;
+    const beforeHash = policyHash(beforeByKey.get(key));
+    const afterHash = policyHash(afterByKey.get(key));
+    if (afterHash && (!beforeHash || beforeHash !== afterHash)) return true;
     // P1-1 §3.1：新增模板引用 = 新增一层限制 = 收紧。
-    return afterPolicy === 0 && Boolean(afterByKey.get(key)?.rowPolicyTemplate) && !beforeByKey.get(key)?.rowPolicyTemplate;
+    return Boolean(afterByKey.get(key)?.rowPolicyTemplate) && !beforeByKey.get(key)?.rowPolicyTemplate;
   });
   const beforeTools = new Set(before.tools);
   const afterTools = new Set(after.tools);

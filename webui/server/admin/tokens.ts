@@ -45,6 +45,7 @@ import {
 import { buildTokenDisplayHint, isValidTokenDisplayHint } from "./token-display-hint.js";
 import { resolveMcpEndpoint } from "../runtime-config.js";
 import { buildClientConfigs } from "../../src/lib/setupAssistant.js";
+import { readBrandingState } from "../branding.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import type { WalTokenChange } from "../access-store/wal-joint-rows.js";
 
@@ -52,6 +53,14 @@ const ACCESS_YAML_REL = "webui/config/access.yaml";
 
 function hashToken(token: string): string {
   return "sha256:" + createHash("sha256").update(token).digest("hex");
+}
+
+async function brandedClientConfigs(endpoint: string, token: string) {
+  const projectRoot = await resolveProjectRoot();
+  const state = await readBrandingState(projectRoot);
+  const brandSlug =
+    state.status === "corrupted" || state.status === "unreadable" ? "lucy" : state.view.brandSlug;
+  return buildClientConfigs(endpoint, token, undefined, brandSlug);
 }
 
 /** Token 签发/续期的响应头口径；recheck 的第二道 auth 钩会以 no-store 覆盖，须在复核后重施。 */
@@ -955,7 +964,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               ...walAckFields(outcome.ack),
               gate,
               ...(clientConfigEndpoint
-                ? { clientConfigs: buildClientConfigs(clientConfigEndpoint, plainToken) }
+                ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
                 : {})
             }
           };
@@ -1055,7 +1064,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               ...runtime,
               gate,
               ...(clientConfigEndpoint
-                ? { clientConfigs: buildClientConfigs(clientConfigEndpoint, plainToken) }
+                ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
                 : {})
             }
           };
@@ -1140,7 +1149,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           ...runtime,
           gate,
           ...(clientConfigEndpoint
-            ? { clientConfigs: buildClientConfigs(clientConfigEndpoint, plainToken) }
+            ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
             : {})
         }
       };

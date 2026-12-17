@@ -27,6 +27,7 @@ import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
 import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, ensureInquiryCaptureSchema, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
 import { ensureModelUsageFactsSchema } from "../proxy/model-usage-facts.js";
+import { redactGeneratedSqlForAudit, redactRowPolicyAuditSummary } from "../proxy/audit-privacy.js";
 import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import {
   inquiryKindLabelZh,
@@ -453,7 +454,11 @@ function redactSensitive(value: unknown): unknown {
   // `SECRET_KEY_RE` allowlist (covers `password_hash`, `client_secret`,
   // `set-cookie`, etc.) and runs `redactAuditText` on every leaf string,
   // so scrypt-shaped values and bearer tokens never leak either.
-  return redactAuditSummary("audit_export", value);
+  const redacted = redactAuditSummary("audit_export", value);
+  if (redacted && typeof redacted === "object" && !Array.isArray(redacted)) {
+    return redactRowPolicyAuditSummary(redacted as Record<string, unknown>);
+  }
+  return redacted;
 }
 
 function redactJsonString(value: string | null): string | null {
@@ -1786,8 +1791,12 @@ export function renderAccessLogCsv(rows: QueryRow[]): string {
         csvCell(row.query_hash),
         row.query_length ?? "",
         csvCell(row.query_operation),
-        csvCell(row.query_preview),
-        csvCell(row.generated_sql),
+        csvCell(redactGeneratedSqlForAudit(row.query_preview, (() => {
+          try { return row.args_summary ? JSON.parse(row.args_summary) : undefined; } catch { return undefined; }
+        })()) ?? null),
+        csvCell(redactGeneratedSqlForAudit(row.generated_sql, (() => {
+          try { return row.args_summary ? JSON.parse(row.args_summary) : undefined; } catch { return undefined; }
+        })()) ?? null),
         csvCell(row.outcome),
         csvCell(redactJsonString(row.error_detail)),
         row.duration_ms,
@@ -4010,6 +4019,37 @@ function buildAuthFailureWhere(q: {
   };
 }
 
+const CALL_SCOPED_ACCESS_GRADES = new Set([
+  "query",
+  "metadata",
+  "governance",
+  "protocol",
+  "connect"
+]);
+
+export function shouldIncludeAuthFailures(
+  q: AccessLogFilterQuery & { includeAuthFailures?: string }
+): boolean {
+  if (q.includeAuthFailures === "0" || q.includeAuthFailures === "false") return false;
+  if (q.includeAuthFailures === "1" || q.includeAuthFailures === "true") return true;
+  const hasText = (v?: string) => Boolean(v && v.trim());
+  const grade = q.accessGrade?.trim().toLowerCase();
+  const hasCallOnlyFilter =
+    hasText(q.callSource) ||
+    hasText(q.outcome) ||
+    hasText(q.primaryStatus) ||
+    hasText(q.tool) ||
+    hasText(q.tableSearch) ||
+    hasText(q.sessionId) ||
+    hasText(q.turnId) ||
+    hasText(q.eventId) ||
+    hasText(q.key) ||
+    hasText(q.platform) ||
+    hasText(q.deviceName) ||
+    Boolean(grade && CALL_SCOPED_ACCESS_GRADES.has(grade));
+  return !hasCallOnlyFilter;
+}
+
 export function countAuthFailures(
   database: Awaited<ReturnType<typeof getAuditDb>>,
   q: { since?: string; until?: string; user?: string; clientIp?: string }
@@ -4585,7 +4625,11 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // Spec 162 §8 / SC-21 — the same time filter returns auth failures on the
     // same timeline. They are a distinct event type, never rewritten as a
     // `lucy_query` failure, and never written into access_log.
-    const includeAuthFailures = q.includeAuthFailures !== "0" && q.includeAuthFailures !== "false";
+    // P1-01 — auth_failure_log has no callSource / outcome / tool / primaryStatus
+    // columns; when the caller filters by call-only dimensions without explicitly
+    // requesting includeAuthFailures=1, exclude unrelated auth failures so the
+    // filtered call count and rendered list stay consistent.
+    const includeAuthFailures = shouldIncludeAuthFailures(q);
 
     const database = await getAuditDb();
     const resolved = resolveCallIdentityQuery(database, q);
@@ -4657,9 +4701,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       queryHash: row.query_hash ?? undefined,
       queryLength: row.query_length ?? undefined,
       queryOperation: row.query_operation ?? undefined,
-      queryPreview: row.query_preview ?? undefined,
+      queryPreview: redactGeneratedSqlForAudit(row.query_preview, row.args_summary ? (() => { try { return JSON.parse(row.args_summary); } catch { return undefined; } })() : undefined),
       queryArtifactRef: row.query_artifact_ref ?? undefined,
-      generatedSql: row.generated_sql ?? undefined,
+      generatedSql: redactGeneratedSqlForAudit(row.generated_sql, row.args_summary ? (() => { try { return JSON.parse(row.args_summary); } catch { return undefined; } })() : undefined),
       outcome: row.outcome as "ok" | "error" | "denied",
       errorDetail: row.error_detail ? redactJsonString(row.error_detail) ?? undefined : undefined,
       durationMs: row.duration_ms,
@@ -5250,7 +5294,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         accessGrade: accessGrade(row.tool),
         argsSummary,
         errorDetail: row.error_detail ? redactJsonString(row.error_detail) ?? undefined : undefined,
-        generatedSql: row.generated_sql ?? undefined,
+        generatedSql: redactGeneratedSqlForAudit(row.generated_sql, argsSummary),
         responseRowCount: row.response_row_count ?? undefined,
         responseColumnCount: row.response_column_count ?? undefined,
         responseBytes: row.response_bytes ?? undefined,

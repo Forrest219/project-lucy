@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import path from "node:path";
+import { helpHeaderFromBrandingState, readBrandingState } from "./branding.js";
+import { resolveProjectRoot } from "./project.js";
 import {
   cleanSectionTitle,
   HelpDocNotFoundError,
@@ -82,6 +84,7 @@ export type HelpSectionTarget = {
 export type HelpNavResponse = {
   id: "system-handbook";
   title: string;
+  headerTitle?: string;
   sourcePath: typeof HANDBOOK_REL_PATH;
   updatedAt: string;
   etag: string;
@@ -640,7 +643,7 @@ export function buildHelpDocsModel(handbook: HelpHandbook, entryTitle = handbook
   const llmsLines: string[] = [
     `# ${entryTitle}`,
     "",
-    `> ${entryTitle}（机器可读入口）。`,
+    "> 系统使用、治理与 MCP 接入文档索引（机器可读入口）。",
     "",
     "## Retrieval Order",
     "- Index: /api/help/llms.txt",
@@ -732,11 +735,52 @@ export async function readHelpPageMarkdown(
   return { page, markdown: formatHelpPageMarkdown(page) };
 }
 
+export async function withHelpBrandingHeader<T extends { headerTitle?: string; etag: string }>(
+  data: T
+): Promise<T> {
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const state = await readBrandingState(projectRoot);
+    // ETag is an HTTP header: keep the branding suffix ASCII-only. Raw
+    // productTitle may contain spaces or non-Latin-1 characters and would
+    // make /help return 500 (ERR_INVALID_CHAR).
+    const brandStamp = createHash("sha256")
+      .update(`${state.status}\0${state.view.productTitle}`)
+      .digest("hex")
+      .slice(0, 16);
+    return {
+      ...data,
+      headerTitle: helpHeaderFromBrandingState(state),
+      etag: `${data.etag}:branding:${state.status}:${brandStamp}`
+    };
+  } catch {
+    return { ...data, headerTitle: "系统使用与运维手册" };
+  }
+}
+
+async function brandingIndexIntro(): Promise<string> {
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const state = await readBrandingState(projectRoot);
+    if (state.status === "corrupted" || state.status === "unreadable") {
+      return "系统使用、治理与 MCP 接入文档索引（机器可读入口）。";
+    }
+    return `${state.view.productTitle} · 系统使用、治理与 MCP 接入文档索引（机器可读入口）。`;
+  } catch {
+    return "系统使用、治理与 MCP 接入文档索引（机器可读入口）。";
+  }
+}
+
 export async function readHelpLlmsTxt(
   appRoot = resolveHelpAppRoot()
 ): Promise<{ text: string; etag: string }> {
   const model = await readHelpDocsModel(appRoot);
-  return { text: model.llmsTxt, etag: model.handbook.etag };
+  const intro = await brandingIndexIntro();
+  const text = model.llmsTxt.replace(
+    /^> .+$/m,
+    `> ${intro}`
+  );
+  return { text, etag: `${model.handbook.etag}:branding` };
 }
 
 export async function readHelpLlmsFullTxt(
