@@ -6,7 +6,7 @@
 | 日期 | 2026-12-16 |
 | 稳定 ID | REQ-0273 |
 | 目标版本 | [v0.44.0 范围单与主干集成计划](../releases/v0.44.0-scope.md) |
-| 状态 | S4.1｜UAT 进行中（2026-12-16 跑次 BLOCKED；见 [runs/2026-12-16-80f2c892](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)） |
+| 状态 | S5｜功能合同已收口（2026-12-17 复验 PASS WITH FINDINGS；见 [runs/2026-12-17-33bf71ab](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-17-33bf71ab/report.md) · [首轮底账 BLOCKED](../qa/uat/suites/row-policy-sql-conditions/runs/2026-12-16-80f2c892/report.md)）；≠ 可上线；≠ 发布取证 |
 | 授权边界 | 已获开发授权，在独立功能工作树 feat/req0273-row-policy-sql 实施 |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-05 |
 | 验收 | [Spec](../specs/lucy-20261215-row-policy-sql-conditions-spec.md) SC-01 至 SC-18 · [验收套件](../qa/uat/suites/row-policy-sql-conditions/suite.md) |
@@ -73,3 +73,4 @@ SC-01 至 SC-18 均有与候选一致的证据，测试台登记真实判定，�
 | v0.3 | 2026-12-16 | 按 Codex 终审 4 项阻断意见与委托人 6 项业务裁决同步修订：受控旧版清单（`v0.42.x`/`v0.43.x`）与三步停写降级规程、检查点 `checkpoint_seq` 水位与断档阻断合同、Explain 脱敏白名单兼容骨架、输入硬上限核算定值 |
 | v0.4 | 2026-12-16 | 按 Codex 二次终审 3 项意见严密化：降级维护写窗与 `pre_digest`/`expected_base_digest`/`expected_post_digest` 乐观锁防并发漂移、检查点结束水位与链式可重放日志四类阻断、Plan 步骤 1 与 SQL-12 对齐 MySQL／Hive 边界实库回归与 `UAT-MIP pr` 判定门槛 |
 | v0.5 | 2026-12-16 | 按 Codex 三次终审 4 项阻断与 Plan 建议闭合：降级首笔绑定 `pre_digest` 与逐笔预推预期摘要链（严禁事后采当前态）、切回前冻结写窗与水位零增量原子同步、移除未强制假设的上界宣称并补齐编译输出超 4 MiB fail-closed 兜底、对齐 `UAT-MIP pr` 绝对上限与中位数口径、将新语法边界实测从步骤 1 归位至步骤 6 |
+| v0.5-s5 | 2026-12-17 | 按终候选 `33bf71ab` 复验判定 PASS WITH FINDINGS 收口 S5（功能合同；≠ 可上线）；Finding 见[收口记录](../reviews/2026-12-17-req0273-s5-closure-record.md) |

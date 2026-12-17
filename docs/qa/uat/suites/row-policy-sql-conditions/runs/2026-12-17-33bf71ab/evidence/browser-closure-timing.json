@@ -1,0 +1,68 @@
+{
+  "startedAt": "2026-12-17T00:01:07.800Z",
+  "origin": "http://127.0.0.1:55193",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "mode": "foreground-headed-chrome",
+  "steps": {
+    "E1_E2_new_role": {
+      "url": "/admin/roles/new",
+      "selector": "[data-testid=\"role-row-policy-panel\"]",
+      "navToVisibleMs": 239,
+      "apiCalls": [
+        {
+          "url": "/api/connections",
+          "durationMs": 3
+        }
+      ]
+    },
+    "E19_row_policy_view_list": {
+      "url": "/admin/row-policies",
+      "selector": "[data-testid=\"row-policy-view-table-list\"]",
+      "navToVisibleMs": 341,
+      "apiCalls": [
+        {
+          "url": "/api/admin/row-policy/views/tables",
+          "durationMs": 312
+        }
+      ]
+    },
+    "E19_row_policy_view_detail": {
+      "url": "/admin/row-policies",
+      "selector": "[data-testid=\"row-policy-view-detail-identity-primary\"]",
+      "navToVisibleMs": 812,
+      "apiCalls": [
+        {
+          "url": "/api/admin/row-policy/views/tables",
+          "durationMs": 324
+        },
+        {
+          "url": "/api/admin/row-policy/views/table",
+          "durationMs": 124
+        }
+      ]
+    },
+    "E16_role_overview": {
+      "url": "/admin/roles/uat_rp_sql_none",
+      "selector": "#role-description-input",
+      "navToVisibleMs": 223,
+      "apiCalls": [
+        {
+          "url": "/api/admin/roles/uat_rp_sql_none",
+          "durationMs": 140
+        },
+        {
+          "url": "/api/connections",
+          "durationMs": 87
+        }
+      ]
+    }
+  },
+  "consoleErrors": [],
+  "loginStatus": 200,
+  "screenshot": "evidence/closure-timing-row-policies.png",
+  "pass": true,
+  "finishedAt": "2026-12-17T00:01:10.683Z"
+}
