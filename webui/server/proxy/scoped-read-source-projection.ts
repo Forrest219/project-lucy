@@ -313,6 +313,18 @@ export async function loadLocalAuthoritativeSource(
     readYamlFileRecord(overlayPath)
   ]);
 
+  return buildLocalAuthoritativeSource(schemaDoc, overlayDoc);
+}
+
+/**
+ * REQ-0282 §3.2.3 — build the local authoritative source from already-parsed
+ * documents (zero disk read). `schemaDoc` is a source-level document; callers
+ * that hold a schema manifest (`tables.<source>`) pass that table definition.
+ */
+export function buildLocalAuthoritativeSource(
+  schemaDoc: Record<string, unknown> | null,
+  overlayDoc: Record<string, unknown> | null
+): LocalAuthoritativeSource | null {
   if (!schemaDoc && !overlayDoc) return null;
 
   const baseDesc = normalizeString(schemaDoc?.description);

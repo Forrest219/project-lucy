@@ -49,6 +49,10 @@ import {
   type ReadSourceCandidate,
   type ReadSourceNameKind
 } from "./source-ambiguity.js";
+import {
+  buildLocalAuthoritativeSource,
+  type LocalAuthoritativeSource
+} from "./scoped-read-source-projection.js";
 
 export const SOURCE_NOT_FOUND_MESSAGE =
   "未找到可用的语义来源，或当前角色无权访问。请先调用 lucy_catalog 查看当前角色已授权的来源后重试。";
@@ -159,6 +163,8 @@ export type CoherentReadSourceBundle = {
   readonly semanticYamlSnapshot: ReadonlyMap<string, SemanticSourceSnapshot>;
   readonly fieldExposureSnapshot: ActivatedSnapshot;
   readonly queryGuardSnapshot: QueryGuardConfig | null;
+  /** REQ-0282 §3.2.3 — pinned local authority per (connection, source). */
+  readonly authoritativeSources: ReadonlyMap<string, LocalAuthoritativeSource | null>;
   /** SHA-256 over every covered file's path + digest, for audit/diagnostics. */
   readonly fingerprint: string;
 };
@@ -351,6 +357,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   }
 
   const semanticYamlSnapshot = new Map<string, SemanticSourceSnapshot>();
+  const authoritativeSources = new Map<string, LocalAuthoritativeSource | null>();
   const documentsBySource = new Map<string, unknown[]>();
   for (const entry of entries) {
     const record = asRecord(entry.parsed);
@@ -387,6 +394,22 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
       origin: source.origin ?? "manifest",
       documents: documentsBySource.get(key) ?? []
     });
+
+    // Local authority: schema-level table definition (manifest) overridden by
+    // the source overlay, both from the same in-memory batch.
+    const connDir = source.connectionId ?? "";
+    const schemaRelative = source.schema ? `${connDir}/_schema/${source.schema}.yaml` : null;
+    const schemaEntry = schemaRelative
+      ? entries.find((entry) => entry.relative === schemaRelative)
+      : undefined;
+    const tables = asRecord(asRecord(schemaEntry?.parsed)?.tables);
+    const tableDef = tables ? asRecord(tables[source.sourceName]) : null;
+    const overlayEntry = entries.find((entry) => entry.relative === `${connDir}/${source.sourceName}.yaml`);
+    const overlayDoc = asRecord(overlayEntry?.parsed);
+    authoritativeSources.set(
+      key,
+      buildLocalAuthoritativeSource(tableDef ?? null, overlayDoc)
+    );
   }
 
   return {
@@ -399,6 +422,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
       semanticYamlSnapshot,
       fieldExposureSnapshot,
       queryGuardSnapshot,
+      authoritativeSources,
       fingerprint
     }
   };

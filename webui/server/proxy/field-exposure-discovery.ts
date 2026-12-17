@@ -23,8 +23,10 @@ import {
 import {
   projectScopedReadSourcePayload,
   SCOPED_METADATA_PROJECTION_FAILED,
+  type LocalAuthoritativeSource,
   type ScopedProjectionErrorReason
 } from "./scoped-read-source-projection.js";
+import type { QueryGuardConfig } from "./query-guard.js";
 
 export type DiscoveryAdmitResult =
   | { allow: true; snapshot: ActivatedSnapshot; source: SourceRef }
@@ -91,6 +93,13 @@ export async function trimDiscoveryPayload(options: {
    * re-read a newer generation.
    */
   snapshot?: ActivatedSnapshot;
+  /**
+   * REQ-0282 §3.2.3 — request-pinned local authority + queryGuard. When
+   * provided (including an explicit `null`), the projection never re-reads
+   * disk, so a concurrent publish cannot mix generations.
+   */
+  authoritativeSource?: LocalAuthoritativeSource | null;
+  authoritativeQueryGuard?: QueryGuardConfig | null;
 }): Promise<
   | { ok: true; payload: unknown; exposureDigest: string | null }
   | {
@@ -148,7 +157,13 @@ export async function trimDiscoveryPayload(options: {
       schema: schema || undefined,
       engine,
       projectRoot,
-      exposureDecision: admitted.decision
+      exposureDecision: admitted.decision,
+      ...(options.authoritativeSource !== undefined
+        ? { authoritativeSource: options.authoritativeSource }
+        : {}),
+      ...(options.authoritativeQueryGuard !== undefined
+        ? { authoritativeQueryGuard: options.authoritativeQueryGuard }
+        : {})
     });
     if (!projected.ok) {
       return {

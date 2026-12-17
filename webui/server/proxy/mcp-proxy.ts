@@ -281,6 +281,8 @@ import {
   type CoherentReadSourceBundle,
   type ReadSourceResolution
 } from "./read-source-resolution.js";
+import { normalizeSourceRef } from "../source-name-registry.js";
+import type { LocalAuthoritativeSource } from "./scoped-read-source-projection.js";
 import {
   lookupReportTemplate,
   resolveCertifiedRoute,
@@ -2321,6 +2323,27 @@ function lucyReadSourceUpstreamArgs(args: unknown): Record<string, unknown> {
     ...(typeof connectionId === "string" && connectionId.trim() ? { connectionId: connectionId.trim() } : {}),
     ...(typeof sourceName === "string" && sourceName.trim() ? { sourceName: sourceName.trim() } : {}),
     ...(schema ? { schema } : {})
+  };
+}
+
+/**
+ * REQ-0282 §3.2.3 — downlink projection consumes the request's pinned
+ * authority (semantic YAML + queryGuard) so it never re-reads a newer
+ * generation after authorization.
+ */
+function pinnedReadSourceAuthority(
+  bundle: CoherentReadSourceBundle | undefined,
+  connectionId: string | undefined,
+  sourceName: string | undefined
+): {
+  authoritativeSource?: LocalAuthoritativeSource | null;
+  authoritativeQueryGuard?: CoherentReadSourceBundle["queryGuardSnapshot"];
+} {
+  if (!bundle || !connectionId || !sourceName) return {};
+  const key = `${normalizeSourceRef(connectionId)}\0${normalizeSourceRef(sourceName)}`;
+  return {
+    authoritativeSource: bundle.authoritativeSources.get(key) ?? null,
+    authoritativeQueryGuard: bundle.queryGuardSnapshot
   };
 }
 
@@ -4949,7 +4972,8 @@ async function maybeWriteHiveDivertedResponse(input: {
         sourceName,
         carrierKind: "hive_columns",
         rowPolicyScopedReadSource: input.rowPolicyScopedReadSource,
-        snapshot: input.readSourceBundle?.fieldExposureSnapshot
+        snapshot: input.readSourceBundle?.fieldExposureSnapshot,
+        ...pinnedReadSourceAuthority(input.readSourceBundle, connectionId ?? undefined, sourceName)
       });
       if (!trimmed.ok) {
         payload = {
@@ -6758,7 +6782,12 @@ async function writeLucySemanticResponse(
         carrierKind: "read_source_columns",
         engine: dialectEngine,
         rowPolicyScopedReadSource: options.rowPolicyScopedReadSource,
-        snapshot: options.readSourceBundle?.fieldExposureSnapshot
+        snapshot: options.readSourceBundle?.fieldExposureSnapshot,
+        ...pinnedReadSourceAuthority(
+          options.readSourceBundle,
+          primary?.connectionId ?? (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined),
+          primary?.sourceName ?? (typeof argsRecord.sourceName === "string" ? argsRecord.sourceName : undefined)
+        )
       });
       if (!trimmed.ok) {
         semanticFailureContext = { origin: "local", reason: trimmed.reason, category: "governance", traceId };
