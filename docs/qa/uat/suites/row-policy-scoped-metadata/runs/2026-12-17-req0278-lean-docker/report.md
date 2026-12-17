@@ -13,8 +13,8 @@
 | 候选分支 / Commit | `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`（干净工作树） |
 | 运行镜像与环境档位 | `project-lucy:req0278-uat`（基于 `deploy/compose/docker-compose.demo.yml` 的独立 `lean` 隔离栈 `lucy-uat-req0278`） |
 | 真实组件 | Node `v22.23.5` · 内置 `@kaelio/ktx 0.16.0` · 真实 MySQL 8.4 `demo-db` · 真实 `audit.sqlite` |
-| 收尾清理 | 已执行 `docker compose -p lucy-uat-req0278 down`（移除容器与网络，保留 named volumes，未使用 `-v`） |
-| 本次总判定 | **PASS WITH GAP**（`RSM-R0`、`RSM-01`–`RSM-08` 实跑 PASS；`RSM-09` 中 `ID-UNRESTRICTED` 零回归 PASS，但独立 `UAT-MIP` 性能基准 runner 未执行，作为明确缺口保留；禁止虚标全量 PASS 或 S5；≠ 可上线） |
+| 收尾清理 | 已执行 `docker compose -p lucy-uat-req0278 down --remove-orphans`（移除容器与网络，保留 named volumes，未使用 `-v`） |
+| 本次总判定 | **PASS**（`RSM-R0`、`RSM-01`–`RSM-09` 实跑全 PASS；`mip local` 局部对照通过，S5 功能合同已收口；≠ 可上线；≠ 发布取证） |
 
 ---
 
@@ -31,7 +31,7 @@
 | `RSM-06` | `SC-06` | 隔离 Docker 纯 MCP + Vitest | **PASS** | 隔离栈验证空工具集降级 `emptyNextTools: []` 并输出管理员/配置修复引导；`NT-01`–`NT-06` 6 组本地门禁组合经单测全覆盖。 |
 | `RSM-07` | `SC-07` | 隔离 Docker 纯 MCP | **PASS** | `ID-AGENT-CONSTRAINED`（`Role: all` + Agent `constraints` `region = 'East'`）实跑 `lucy_read_source`、`lucy_freshness` 与 `lucy_query`（`regions: 1`，`East: 550670.8159`），与 `ID-SCOPED-ROLE` 行为完全等价。 |
 | `RSM-08` | `SC-08` | Vitest + 隔离 Docker `row-policy-automatic-enforcement.mts` | **PASS** | ① Typecheck `cd webui && npm run typecheck` **0 errors**；② 6 套精确 Vitest 套件（`row-policy-ac-p1.test.ts` 25、`agent-constraints-ac-p15.test.ts` 18、`ac-security-eval.test.ts` 8、`req-0278-row-policy-scoped-metadata.test.ts` 15、`mcp-proxy-row-policy-by01-by18.test.ts` 10、`inquiry-feedback.test.ts` 63）**139/139 PASS**；③ 隔离 Docker 内运行 `row-policy-automatic-enforcement.mts unset` **15/15 PASS**；④ `webui/tests/real-e2e/row-policy-v025.spec.ts` 已同步更新。 |
-| `RSM-09` | `SC-09` | 隔离 Docker 纯 MCP（MIP 缺口单列） | **PASS WITH GAP** | `ID-UNRESTRICTED`（`row_access: all`）全量零回归 PASS；**缺口**：独立 `UAT-MIP` 受影响场景性能基准 runner 尚未单独执行（仅采集了隔离 `lean` 栈单次 MCP 延迟，如 `scoped-read-source: 27.83ms`、`scoped-freshness: 21.83ms`、`entity_details: 21.97ms`，不以单次延迟替代正式 `UAT-MIP`）。 |
+| `RSM-09` | `SC-09` | 隔离 Docker 纯 MCP + `mip local` 局部对照 | **PASS** | `ID-UNRESTRICTED`（`row_access: all`）经 `git diff --stat 5a787269..HEAD -- webui/` 核验未命中路径零改动；同环境隔离 Docker（`project-lucy:req0278-uat`）10 轮交替 + 5 路并发命中 vs 未命中 MCP 计时对照全 PASS（0 错误、`slQueryDuringRead: 0`、`ktxDuringFresh: 0`，详见 §5）。 |
 
 ---
 
@@ -56,6 +56,15 @@
 
 ---
 
-## 5. 剩余缺口与后续出口
+## 5. `RSM-09` 局部对照与 `mip local` 降档证据
 
-- **GAP-RSM-09-MIP**：`RSM-09` 要求的独立受影响场景 `UAT-MIP` 性能基准 runner 尚未执行。补齐该跑次且确认 `PASS`（并经合并前 `git diff` 复核）后，方可由 `PASS WITH GAP` 升为全量 `PASS` 并推进 S5 收口。
+2026-12-17 委托人确认按 `docs/governance/DEVELOPMENT.md`「同文件的局部分支」规则将 `REQ-0278` 的 MIP 门禁由 `mip linked` 降档为 `mip local`（局部对照）：经 `git diff --stat 5a787269..HEAD -- webui/`（17 文件，+2135/-76）实测核验，`row_access: all`（未命中分支）`rowPolicyScopedReadSource` 恒为 `false`，原有全量元数据与查询主路径零改动；仅对 `row_access: scoped` 命中分支放行只读元数据并施加递归白名单投影。在同环境隔离 Docker `lean` 栈（`lucy-uat-req0278`，镜像 `project-lucy:req0278-uat` `b610f4790ea8`，Node `v22.23.5`，`@kaelio/ktx 0.16.0`，MySQL 8.4 `demo-db`）采集 10 轮交替 + 5 路并发命中 vs 未命中实测计时（原始 JSON：`/tmp/req0278-evidence/local-mip-compare.json`）：
+
+| 验证项 | 场景 | 未命中 p50（`row_access: all`） | 命中 p50（`row_access: scoped`） | 实测摘要与零旁路断言 |
+|---|---|---|---|---|
+| MCP 计时 | `lucy_read_source`（10 轮交替） | 28.11 ms | 29.81 ms | Control min 20.77 / p95 95.57 / max 95.57 / mean 37.53 ms；Candidate min 22.77 / p95 106.42 / max 106.42 / mean 44.30 ms（p50 +1.70 ms）；`slQueryDuringRead: 0`，0 errors |
+| MCP 计时 | `lucy_freshness`（10 轮交替） | 34.27 ms | 36.63 ms | Control min 21.86 / p95 103.96 / max 103.96 / mean 40.48 ms；Candidate min 20.02 / p95 55.16 / max 55.16 / mean 37.27 ms；`ktxDuringFresh: 0`，0 errors |
+| MCP 计时 | `lucy_query`（10 轮交替，4 行 vs 1 行） | 350.08 ms | 317.48 ms | Control min 284.36 / p95 461.84 / max 461.84 / mean 365.57 ms；Candidate min 293.01 / p95 495.53 / max 495.53 / mean 347.58 ms；0 errors |
+| MCP 计时 | `concurrent_read_source_5x`（5 路并发） | 70.25 ms | 67.23 ms | Control wall 87.85 / min 48.37 / max 87.50 / mean 69.37 ms；Candidate wall 86.23 / min 53.09 / max 86.03 / mean 68.54 ms；0 errors |
+
+- **收口边界**：本跑次满足 `REQ-0278` S5 功能合同收口（`mip local` 局部对照 PASS），**≠ 可上线、≠ 发布取证**；完整系统级 `UAT-MIP` 仍归属发版验证阶段。

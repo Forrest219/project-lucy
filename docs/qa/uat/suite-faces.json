@@ -7,7 +7,10 @@
       "dir": "row-policy-scoped-metadata",
       "faces": ["mcp"],
       "tier": "strict",
-      "mip": { "status": "linked" }
+      "mip": {
+        "status": "local",
+        "reason": "2026-12-17 委托人确认按 DEVELOPMENT.md「同文件的局部分支」降档为 mip local：经实际 git diff 核验 row_access: all 未命中分支零改动，RSM-09 记录同环境命中（scoped）vs 未命中（all）真实 MCP 计时与并发对照，不替代完整版本 MIP。"
+      }
     },
     "UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2": {
       "dir": "configurable-system-branding-v2",

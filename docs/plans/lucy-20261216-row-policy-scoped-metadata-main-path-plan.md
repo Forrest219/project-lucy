@@ -7,10 +7,10 @@
 | 稳定 ID | `REQ-0278` |
 | 关联 Spec | [行权限受限源只读元数据主路径打通与拒绝文案修正 Spec](../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（v1.0） |
 | 目标版本 | `v0.43.0`（核心能力／发版阻断项） |
-| 状态 | S4.1｜实现已落地（分支 `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`），隔离 Docker `lean` 纯 MCP UAT 为 **PASS WITH GAP**（[2026-12-17 跑次](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)：`RSM-R0`、`RSM-01`–`RSM-08` 与零回归全 PASS；`RSM-09` 独立 `UAT-MIP` runner 待补）；≠ 可上线。 |
+| 状态 | S5｜功能合同已收口（2026-12-17，分支 `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`，隔离 Docker `lean` 纯 MCP UAT **PASS**，[2026-12-17 跑次](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)：`RSM-R0`、`RSM-01`–`RSM-09` 与 `mip local` 局部对照全 PASS；≠ 可上线；≠ 发布取证）。 |
 | 授权边界 | 已获委托人显式开发授权；运行代码改动仅在独立开发 worktree（`feat/req-0278-row-policy-scoped-metadata`）实施，不触碰主工作区。 |
 | 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
-| 验收 | Spec §7 `SC-01`–`SC-09` · [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（**PASS WITH GAP**）· 受影响场景 MIP 验收（待补） |
+| 验收 | Spec §7 `SC-01`–`SC-09` · [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（**PASS**）· `mip local` 局部对照（PASS） |
 
 ---
 
@@ -36,7 +36,7 @@
 2. **显式开发授权**：由委托人在对话中明确批准进入代码实现阶段；未获授权前严禁修改任何运行代码或历史契约正文。
 3. **干净隔离分支**：从最新 `origin/main` 创建独立 worktree 与特性分支（如 `feat/req-0278-row-policy-scoped-metadata`），严禁在主工作区或文档分支直接混入运行代码。
 4. **基线核验**：先跑通 5 套既有行权限测试/脚本基线及 `REQ-0259` 反馈测试，确认基线状态与当前失败/预期行为。
-5. **MIP 分级复核**：按 `docs/governance/DEVELOPMENT.md`（MIP 规则）本需求触及 `acl.ts` 鉴权热路径与元数据下游投影，默认归类为**受影响场景 MIP 验收 PASS**；开工前与合并前均需按实际 `git diff` 复核受影响场景清单是否扩大。
+5. **MIP 分级复核**：2026-12-17 经实际 `git diff` 核验 `row_access: all` 未命中路径零改动，委托人确认按 `docs/governance/DEVELOPMENT.md`「同文件的局部分支」规则降档为 **`mip local`（局部对照）**，以同环境命中 vs 未命中 MCP 计时对照 PASS 收口功能合同。
 
 ---
 
@@ -94,9 +94,9 @@
   2. `webui/docs/100-access-control-p15-agent-constraints-spec.md`（L74, L300–310）
   3. `webui/docs/00-product-terminology-standard.md`（L274：`row_policy_requires_wrapped_tool` 描述）
 
-### 步骤 6：隔离环境 `lean` UAT、受影响场景 MIP 与收口交付
-- 在单机隔离 Docker compose 演示栈（`lean` 级夹具，收尾 `docker compose down` 保留命名卷）执行 `UAT-SUITE-ROW-POLICY-SCOPED-METADATA` 全量用例（`RSM-R0` + `RSM-01`–`RSM-09`），留存结构化证据。
-- 执行受影响场景 MIP 验收（合并前复核实际 `git diff`），确认 `PASS`。
+### 步骤 6：隔离环境 `lean` UAT、`mip local` 局部对照与收口交付
+- 在单机隔离 Docker compose 演示栈（`lean` 级夹具，收尾 `docker compose down --remove-orphans` 保留命名卷）执行 `UAT-SUITE-ROW-POLICY-SCOPED-METADATA` 全量用例（`RSM-R0` + `RSM-01`–`RSM-09`），留存结构化证据。
+- 执行 `mip local` 同环境命中 vs 未命中 MCP 计时对照（核验实际 `git diff` 未命中路径零改动），确认 `PASS`。
 - 同步更新 `docs/qa/uat/INDEX.md`、`docs/governance/e2e-ledger.md`、`docs/releases/v0.43.0-scope.md` 与 Spec/Plan 状态，跑通 `npm run lint:spec-suite` 与目标单测/E2E，提交 PR 等待评审合并。
 
 ---
@@ -105,8 +105,8 @@
 
 - **Day-0 优先与无回归护栏**：优先执行 `RSM-R0`（`row_access: all` 全量身份零回归 + 5 套既有行权限测试/脚本）与 `SC-01`（受限身份 `lucy_catalog → lucy_read_source → lucy_query` 主路径闭环）。
 - **夹具分级与执行环境**：采用 `lean` 级夹具（`docs/qa/uat/scale-baseline.md` §0），在单机隔离 Docker compose 演示栈 + 合成 KTX/Hive 语义源运行；**纯 MCP 协议级验收**，无 WebUI 变更，默认无需浏览器验收臂。
-- **验收映射**：[UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md) 的 `RSM-01`–`RSM-09` 与 Spec §7 `SC-01`–`SC-09` 一一对应，附加 `RSM-R0` 回归基线（当前全量 `NOT RUN`）。
-- **MIP 门禁**：受影响场景 MIP 验收必须 `PASS`（覆盖 `acl.ts` 鉴权热路径与元数据下游投影；开工前与合并前均按实际 `git diff` 复核）。
+- **验收映射**：[UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md) 的 `RSM-01`–`RSM-09` 与 Spec §7 `SC-01`–`SC-09` 一一对应，附加 `RSM-R0` 回归基线（已全量 **PASS**）。
+- **MIP 门禁**：`mip local` 局部对照已实跑 **PASS**（`git diff` 核验 `row_access: all` 未命中路径零改动，同环境命中 vs 未命中 MCP 计时对照通过；完整系统级 `UAT-MIP` 归属发版验证）。
 
 ---
 
@@ -132,7 +132,7 @@
 2. Spec §4.1–§4.4 代码实现完成，5 套既有行权限测试/脚本 + `REQ-0259` 反馈测试 + 新增 `REQ-0278` 单测全部通过。
 3. 3 份历史契约与术语文档（`99-access-control-p1-row-policy-spec.md`、`100-access-control-p15-agent-constraints-spec.md`、`00-product-terminology-standard.md`）已同步修订。
 4. `UAT-SUITE-ROW-POLICY-SCOPED-METADATA`（`RSM-R0` + `RSM-01`–`RSM-09`）在隔离 Docker `lean` 环境实跑全量 `PASS` 并回写 `docs/qa/uat/INDEX.md` 与 `docs/governance/e2e-ledger.md`。
-5. 受影响场景 MIP 验收 `PASS`（经合并前实际 `git diff` 复核）。
+5. `mip local` 局部对照 `PASS`（经实际 `git diff` 核验 `row_access: all` 零改动＋同环境命中 vs 未命中 MCP 计时对照通过）。
 6. `npm run lint:spec-suite` 与 CI 必需门禁全部绿灯。
 
 ---
@@ -141,5 +141,6 @@
 
 | 版本 | 日期 | 变更摘要 |
 |---|---|---|
+| v1.0（S5 收口） | 2026-12-17 | 委托人确认按 `DEVELOPMENT.md`「同文件的局部分支」降档为 `mip local`（局部对照），同环境隔离 Docker 命中 vs 未命中 MCP 计时实跑全 PASS，全量 10 项用例（`RSM-R0`、`RSM-01`–`RSM-09`）已通过，推进至 `S5｜功能合同已收口`（≠ 可上线；≠ 发布取证）。 |
 | v1.0（补正） | 2026-12-17 | 闭合套件交叉审阅发现（B1/B2/M1–M3/N1）：对齐 Hive `lucy_read_source` 真实入口（`hive/proxy-hook.ts:118` + `hive/production-context.ts:101`）与原生允许键、禁止缺 `readAuthorizedSource` 时落入 SQL 编译分支；对齐 `queryGuard.requiredFilterColumns` 命中隐藏列沿用治理 fail-closed；补齐 `scoped_metadata_projection_failed -> governance` 反馈映射、Class A 覆写/Class B 负控夹具、ACL `data.nextTools` 与 `scope_intersection_empty.next_tools` 区分及符号名优先锚点。 |
 | v1.0 | 2026-12-16 | 初稿：对齐 Spec v1.0（`SC-01`–`SC-09`、§4.1–§4.4、3 份历史契约同步、5 套既有测试/脚本同步、纯 MCP `lean` UAT 与受影响场景 MIP 验收），建立配对测试台 `UAT-SUITE-ROW-POLICY-SCOPED-METADATA`。 |

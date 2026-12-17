@@ -17,13 +17,13 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4.1 |
-| 状态 | S4.1｜实现已落地（分支 `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`），隔离 Docker `lean` 纯 MCP UAT 为 **PASS WITH GAP**（[2026-12-17 跑次](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)：`RSM-R0`、`RSM-01`–`RSM-08` 与零回归全 PASS；`RSM-09` 独立受影响场景 `UAT-MIP` runner 待补）；禁止虚标 S5；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-17，分支 `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`，隔离 Docker `lean` 纯 MCP UAT **PASS**，[2026-12-17 跑次](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)：`RSM-R0`、`RSM-01`–`RSM-09` 与 `mip local` 局部对照全 PASS；≠ 可上线；≠ 发布取证）。 |
 | 关联需求 | [REQ-0278](../backlog/entries/REQ-0278-row-policy-scoped-metadata-main-path.md) |
 | 关联范围单 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md) |
 | 关联 Plan | [行权限受限源只读元数据主路径打通与拒绝文案修正 Plan](../plans/lucy-20261216-row-policy-scoped-metadata-main-path-plan.md)（v1.0） |
 | 关联姊妹条目 | [REQ-0247](../backlog/entries/REQ-0247-ktx-probe-column-compiler-leak-fix.md) · [REQ-0279](../backlog/entries/REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md) · [REQ-0280](../backlog/entries/REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md) |
-| 测试台 | [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（**PASS WITH GAP**；纯 MCP／lean；独立受影响场景 `UAT-MIP` 待补） |
+| 测试台 | [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（**PASS**；纯 MCP／lean；`mip local` 局部对照） |
 
 ---
 
@@ -31,13 +31,13 @@
 
 - 层级：功能合同
 - 本条承诺：对 `row_access: scoped`（含 Role `row_policy` 与 Agent `constraints` 合成 `FinalRows ≠ TRUE`）的数据来源，**具备相应连接、来源与工具授权且通过其他安全门禁的合法受限身份**（含纯 MCP），可通过 `lucy_read_source` 与 `lucy_freshness` 读取经**递归类型化白名单多载体安全投影**后的只读元数据（零业务行查询、全载体重建一致、未知或异常载荷 fail-closed），打通 `lucy_catalog` → `lucy_read_source` → `lucy_query` 主路径；维持 `entity_details` / `sl_validate` 等未包装工具按既有前置全库门禁与纵深行策略防线强拒；统一修正 4 个受保护源拒绝码的文案与 `REQ-0259` `InquiryFeedback`（`category` + `userAction`），并按可判定门禁集合过滤推荐工具。**本条功能合同收口不表示可上线。**
-- 本条出口：SC-01 至 SC-09 定向单测 ＋ 既有行权限回归测试及 `row-policy-automatic-enforcement.mts` 同步更新通过 ＋ 本机隔离 Docker（`lean` 档）纯 MCP 端到端验证 PASS ＋ **受影响场景 MIP 验收 PASS**（开工前与合入前按实际 `git diff` 复核）。
-- 不在本条出口：无维度越界聚合（`[[null]]`）的 `scope_intersection_empty` 扩展与 KTX 确定性字段校验错误归因（归 [REQ-0279](../backlog/entries/REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md)）；管理端免 PAT 行权限运行期仿真验证与 4 处管理台视图不一致修复（归 [REQ-0280](../backlog/entries/REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md)）；WebUI 导航 IA 变更、KTX 上游源码修改、客户现场交付出包。
+- 本条出口：SC-01 至 SC-09 定向单测 ＋ 既有行权限回归测试及 `row-policy-automatic-enforcement.mts` 同步更新通过 ＋ 本机隔离 Docker（`lean` 档）纯 MCP 端到端验证 PASS ＋ **`mip local` 局部对照 PASS**（2026-12-17 委托人确认按 `DEVELOPMENT.md`「同文件的局部分支」降档：`git diff` 核验 `row_access: all` 未命中路径零改动，同环境命中 vs 未命中 MCP 计时对照 PASS）。
+- 不在本条出口：无维度越界聚合（`[[null]]`）的 `scope_intersection_empty` 扩展与 KTX 确定性字段校验错误归因（归 [REQ-0279](../backlog/entries/REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md)）；管理端免 PAT 行权限运行期仿真验证与 4 处管理台视图不一致修复（归 [REQ-0280](../backlog/entries/REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md)）；WebUI 导航 IA 变更、KTX 上游源码修改、客户现场交付出包、完整系统级发布取证 MIP。
 
 ### 夹具档与 MIP 分级声明
 
 - **夹具档与复用策略**（`docs/qa/uat/scale-baseline.md` §0）：本条验收最低充分档为 **`lean`**（单机隔离 Docker compose 演示栈＋合成 Hive/KTX 夹具），不依赖万表压测卷 `target-10k`；开发与 UAT 会话结束必须 `docker compose down`（保留 named volume，确认弃用实验卷才 `down -v`）。
-- **MIP 分级判定**（`docs/governance/DEVELOPMENT.md:222-235`「MIP 分级验收」）：本次修改触及 MCP Proxy 权限热路径（`acl.ts`）与元数据下行安全投影，属于核心链路调整——**必须执行受影响场景的 MIP 验收**（不得以纯 MCP 正确性测试替代 MIP），并在**开工前与合入前按实际 `git diff` 复核**是否触及更高档位（完整 MIP）。
+- **MIP 分级判定**（`docs/governance/DEVELOPMENT.md`「同文件的局部分支」）：2026-12-17 经实际 `git diff --stat 5a787269..HEAD -- webui/` 核验，改动仅命中 `row_access: scoped` 局部分支，`row_access: all` 未命中路径零改动，委托人确认由 `mip linked` 降档为 **`mip local`（局部对照）**，以同环境隔离 Docker 命中 vs 未命中 MCP 计时对照实跑 PASS 收口功能合同（完整系统级 `UAT-MIP` 归属发版验证）。
 
 ---
 
@@ -231,7 +231,7 @@ New terms: none
 | **SC-06** | **按「可判定门禁集合」过滤的 `next_tools` 正负双控**：覆盖 6 种夹具：① 全授 `lucy_read_source`+`lucy_freshness`；② 仅授其一；③ 均未授予；④ 来源能力不匹配；⑤ 本地字段暴露快照 `field_exposure_unavailable`；⑥ 语义源禁用/缺失 | ①② 中推荐的每个工具逐一调用均返回 `isError !== true` 且语义载荷有效；③④⑤⑥ 不推荐已知不可用的工具，`next_tools` 为空时提供管理员授权/修复恢复提示 | 单测 ＋ 隔离 Docker 纯 MCP |
 | **SC-07** | **Agent `constraints` 合成 `FinalRows ≠ TRUE` 端到端一致性**：Role 为 `all` 但 Agent 个人 `constraints` 收窄为 `scoped` 时，在隔离纯 MCP 端到端执行 SC-01 / SC-02 / SC-03 / SC-04 | 与 Role 级 `row_policy` 表现完全一致：`lucy_read_source`（经递归安全投影）/ `lucy_freshness` 放行，未包装工具按既有顺序拒绝，`lucy_query` 强制注入约束 | 单测 ＋ 隔离 Docker 纯 MCP |
 | **SC-08** | **既有回归测试与自动执行脚本同步通过**：同步更新既有硬编码拒绝 `lucy_read_source` / `lucy_freshness` 的断言（保留 `entity_details` / `sl_validate` 负向控制）并执行全量相关套件 | `row-policy-ac-p1.test.ts`、`agent-constraints-ac-p15.test.ts`、`ac-security-eval.test.ts`、`row-policy-v025.spec.ts`、`REQ-0259` 失败反馈测试、以及隔离栈下的 `webui/scripts/row-policy-automatic-enforcement.mts` 全通过 | 单元／集成／脚本 |
-| **SC-09** | **无行权限对照组零回归与受影响场景 MIP 验收**：① `row_access: all` 角色执行 `lucy_read_source`、`lucy_freshness`、`lucy_query`；② 执行受影响场景 MIP（权限热路径＋受限/非受限问数主路径），并在开工前与合入前按实际 `git diff` 复核 MIP 档位 | ① 无行权限对照组与变更前行为完全一致，无误拦、无字段丢失；② 受影响场景 MIP 实测 PASS，且测试台登记 `mip` 关联 | 单测 ＋ 隔离 Docker 纯 MCP ＋ 受影响场景 MIP |
+| **SC-09** | **无行权限对照组零回归与 `mip local` 局部对照**：① `row_access: all` 角色执行 `lucy_read_source`、`lucy_freshness`、`lucy_query`；② 按实际 `git diff` 核验 `row_access: all` 未命中路径零改动，并在同环境隔离 Docker 执行命中 vs 未命中 MCP 计时对照 | ① 无行权限对照组与变更前行为完全一致，无误拦、无字段丢失；② `mip local` 同环境命中 vs 未命中 MCP 计时对照实测 PASS，且测试台登记 `mip local` | 单测 ＋ 隔离 Docker 纯 MCP ＋ `mip local` |
 
 ---
 
@@ -251,6 +251,7 @@ New terms: none
 
 | 版本 | 日期 | 变更摘要 |
 |---|---|---|
+| v1.0（S5 收口） | 2026-12-17 | 委托人确认按 `DEVELOPMENT.md`「同文件的局部分支」将 MIP 门禁降档为 `mip local`（局部对照）；经实际 `git diff` 核验 `row_access: all` 零改动并在隔离 Docker `lean` 栈实测 10 轮交替 + 5 路并发命中 vs 未命中 MCP 计时全 PASS，状态推进至 `S5｜功能合同已收口`（≠ 可上线；≠ 发布取证）。 |
 | v1.0（补正） | 2026-12-17 | 闭合套件交叉审阅发现（B1/B2/M2/M3/N1）：对齐 Hive `lucy_read_source` 真实入口（`hive/proxy-hook.ts:118` + `hive/production-context.ts:101`）与原生允许键（`physicalTable`、`partitionStatus`、`partitionKeys`、`jdbcInvokeCount === 0`）并禁止缺 `readAuthorizedSource` 时落入 `compiledSqlForCall`；明确 `queryGuard.requiredFilterColumns` 命中隐藏列沿用治理 fail-closed（禁止静默剥离）；登记 `scoped_metadata_projection_failed -> governance` 反馈分类；显式区分 ACL denial `data.nextTools` 与 `scope_intersection_empty.next_tools`；源码锚点改为符号名优先。 |
 | v1.0 | 2026-12-16 | 终稿定稿（`S2` 终稿已确权）。闭合 Codex CLI R6（`inbox/req-0278-codex-review-r6.md`）最后 2 点：B 类 `queryGuard.mode` 对齐现行枚举 `["off", "warn", "require"]`（`query-guard.ts:15`）；C 类分源绑定本地语义层合并权威值（`overlayPath` 覆盖 `schemaPath`）与 `ktx.yaml` 经 `readQueryGuardDocument`+`resolveForSource` 解析的 `recommendedWindowHint` 生效值；SC-04 补齐 `mode: "require"` 及 `recommendedWindowHint` 正负控。按委托人「6 轮即可，无阻断即定稿」确权冻结；未获开发授权。 |
 | v0.6-draft | 2026-12-16 | 按 Codex CLI R5 审阅（`inbox/req-0278-codex-review-r5.md`）彻底闭合最后 3 点：§4.2.3 冻结 A 类「先类型校验（违规 fail-closed）后本地权威覆写」固定顺序、B 类精确枚举与正则值域、C 类绑定本地托管语义层 YAML（`overlayPath`/`schemaPath`）来源一致性校验（篡改即 fail-closed）；SC-04 同步补齐 A 类类型违规、B 类枚举/正则、C 类上游篡改 `description` 注入哨兵三项负控断言。 |
