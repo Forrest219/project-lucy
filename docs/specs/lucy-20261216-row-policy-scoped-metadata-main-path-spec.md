@@ -72,12 +72,12 @@
 
 ### 4.1 契约 1：`ROW_POLICY_UNWRAPPED_TOOLS` 精确收窄与现行门禁顺序（`acl.ts`）
 
-- 将 `webui/server/proxy/acl.ts:5627-5632` 的 `ROW_POLICY_UNWRAPPED_TOOLS` 收窄为 `new Set(["entity_details", "sl_validate"])`（及后续任何新增未包装上游直通工具）；移出 `lucy_read_source` 与 `lucy_freshness`。
-- **现行门禁顺序与纵深防御边界（严格对齐 `acl.ts` 源码）**：
-  1. **全域元数据前置门禁**（`acl.ts:5874`，以及 `acl.ts:5961-5970` 空表兜底）：`hasFullInventoryAccess`（`acl.ts:4245`）要求 `finalRowsAreUnrestricted`。因此在现行权限模型下，**在已通过更早工具授权（如 `tool_forbidden`）等前置门禁的前提下**，带 `scoped` 行策略的真实身份直调 `entity_details` / `sl_validate` / `discover_data` / `dictionary_search`，会在端到端路径先命中 `unscoped_metadata_requires_full_inventory`，不会到达 `acl.ts:6094`。
-  2. **连接／表／工具能力校验**（`acl.ts:6057-6064`，`capabilityDenyReason`）：未授连接、表或工具 → 返回 `unknown_or_forbidden_connection` / `table_forbidden` / `tool_forbidden` / `capability_forbidden`。
-  3. **行策略受保护源门禁**（`acl.ts:6089-6113`，当 `protectedSources.length > 0`）：
-     - `toolName ∈ ROW_POLICY_UNWRAPPED_TOOLS` → 返回 `row_policy_requires_wrapped_tool`。**明确性质**：对 `entity_details`/`sl_validate` 而言，该分支在现行模型下属于**纵深防御（defense-in-depth）内部防线**（防止未来若某未包装工具不在 `UNSCOPED_METADATA_GATE_TOOLS` 或全库清单条件演变时逃逸），端到端真实受限身份仍以前置 `unscoped_metadata_requires_full_inventory` 为主拒绝码；
+- 将 `webui/server/proxy/acl.ts`（符号 `ROW_POLICY_UNWRAPPED_TOOLS`，现行 L5654–5659）收窄为 `new Set(["entity_details", "sl_validate"])`（及后续任何新增未包装上游直通工具）；移出 `lucy_read_source` 与 `lucy_freshness`。
+- **现行门禁顺序与纵深防御边界（严格对齐 `acl.ts` `authorizeAndRewrite` 源码）**：
+  1. **全域元数据前置门禁**（`UNSCOPED_METADATA_GATE_TOOLS` 与空表兜底）：`hasFullInventoryAccess` 要求 `finalRowsAreUnrestricted`。因此在现行权限模型下，**在已通过更早工具授权（如 `tool_forbidden`）等前置门禁的前提下**，带 `scoped` 行策略的真实身份直调 `entity_details` / `sl_validate` / `discover_data` / `dictionary_search`，会在端到端路径先命中 `unscoped_metadata_requires_full_inventory`，不会到达行策略受保护源门禁。
+  2. **连接／表／工具能力校验**（`capabilityDenyReason`）：未授连接、表或工具 → 返回 `unknown_or_forbidden_connection` / `table_forbidden` / `tool_forbidden` / `capability_forbidden`。
+  3. **行策略受保护源门禁**（`authorizeAndRewrite` 中 `protectedSources.length > 0` 分支，现行 `acl.ts:6120-6140`）：
+     - `toolName ∈ ROW_POLICY_UNWRAPPED_TOOLS`（现行 `acl.ts:6121`）→ 返回 `row_policy_requires_wrapped_tool`。**明确性质**：对 `entity_details`/`sl_validate` 而言，该分支在现行模型下属于**纵深防御（defense-in-depth）内部防线**（防止未来若某未包装工具不在 `UNSCOPED_METADATA_GATE_TOOLS` 或全库清单条件演变时逃逸），端到端真实受限身份仍以前置 `unscoped_metadata_requires_full_inventory` 为主拒绝码；
      - `toolName === "lucy_read_source"` → 放行并标记 `rowPolicyScopedReadSource = true`，进入 §4.2 递归类型化白名单安全投影；
      - `toolName === "lucy_freshness"` → 放行（`metadata_only` 本地路径，零数据库查询）；
      - `toolName === "lucy_query"` → 零放宽：维持 `validateProtectedLucyQueryArgs`、多受保护源拒绝、`buildForcedFiltersPayload` 非空校验与 `forced_filters` 强制注入；
@@ -88,22 +88,26 @@
 针对 `finalRows.kind === "scoped"` 的 `lucy_read_source` 响应，必须在**所有引擎出口**应用同一套**递归类型化白名单投影**（`projectScopedReadSourcePayload`），不得依赖黑名单或单载体裁剪：
 
 1. **全引擎出口与零业务行查询硬不变量**：
-   - **KTX 常规出口**（`mcp-proxy.ts:6553`，覆盖 MySQL、Doris、StarRocks、SQL Server、PostgreSQL 等）：上游仅允许转发 `sl_read_source`（零次调用 `sl_query`，零业务行 SQL 执行）；下行强制经过 `trimDiscoveryPayload`（列暴露裁剪，即使 `fullInventory` 也不跳过）＋ `projectScopedReadSourcePayload`。
-   - **Hive 分流出口**（`mcp-proxy.ts:4780`、`hive/mcp-bridge.ts:158`）：`lucy_read_source` 必须经过同一 `projectScopedReadSourcePayload`；若载荷中存在 `jdbcInvokeCount > 0` 或任意 `rows` / `data` / `preview_rows` / `sample_rows` 字段，**立即 fail-closed 拒绝**。
-   - **未知／未证明引擎**：无法被 `projectScopedReadSourcePayload` 解析或无法证明零业务行查询的引擎出口，一律 fail-closed（返回 `isError: true`，`reason: "scoped_metadata_projection_failed"`），不得原样透传。
+   - **KTX 常规出口**（`mcp-proxy.ts` 下行 `trimDiscoveryPayload` 出口，现行 L6674–6710，覆盖 MySQL、Doris、StarRocks、SQL Server、PostgreSQL 等）：上游仅允许转发 `sl_read_source`（零次调用 `sl_query`，零业务行 SQL 执行）；下行强制经过 `trimDiscoveryPayload`（列暴露裁剪，即使 `fullInventory` 也不跳过）＋ `projectScopedReadSourcePayload`。
+   - **Hive 分流出口**（`hive/proxy-hook.ts` `resolveAndMaybeServeHiveTool` L118–125 → `hive/production-context.ts` `readAuthorizedSource` L101–119，以及 `mcp-proxy.ts` Hive 分流 `trimDiscoveryPayload` 出口，现行 L4902–4940）：
+     - 受限 `lucy_read_source` 必须由 `context.readAuthorizedSource` 独立响应，**禁止**在 `readAuthorizedSource` 缺失时落入 `compiledSqlForCall`（直接 fail-closed）；
+     - 响应载荷（含 `toCompilerSources` 可能带出的 `enum_values` 等字段）必须经过 `trimDiscoveryPayload` ＋ 同一 `projectScopedReadSourcePayload`；若载荷中存在 `jdbcInvokeCount > 0` 或任意 `rows` / `data` / `preview_rows` / `sample_rows` 字段，**立即 fail-closed 拒绝**。
+   - **未知／未证明引擎与失败反馈分类**：无法被 `projectScopedReadSourcePayload` 解析或无法证明零业务行查询的引擎出口，一律 fail-closed（返回 `isError: true`，`reason: "scoped_metadata_projection_failed"`），不得原样透传；`scoped_metadata_projection_failed` 必须同步登记到 `inquiry-feedback.ts` 与 `mcp-proxy.ts`（`hiveCategory`），归类 `feedback.category = "governance"`，禁止退化为 `"unknown"` 或给出 `retry_same_request`。
 2. **多载体全量校验与单一安全对象重建**：
-   - 必须解析 MCP 响应中的所有载荷载体（`result.content[]` 中的文本 YAML/JSON 与 `result.structuredContent`）：
+   - 必须解析 MCP 响应中的所有载荷载体（`result.content[]` 中的文本 YAML/JSON 与 `result.structuredContent`；Hive 分流路径若仅含单载体 `content[].text` 则对单载体执行同一投影并保持结构完整）：
      - 存在未识别非文本/二进制载体、或任一载体无法解析为合法语义对象 → **fail-closed**；
      - 对每个载体分别执行递归白名单投影；若同时存在 `content[].text` 与 `structuredContent`，**必须逐键深等比对两个完整安全投影对象**，任意字段不一致 → **fail-closed**；
-     - 最终响应中的 `structuredContent` 与 `content[].text` 统一由**同一个规范化安全投影对象**序列化重建，彻底消除双副本不一致逃逸。
+     - 最终响应中的 `structuredContent`（若存在）与 `content[].text` 统一由**同一个规范化安全投影对象**序列化重建，彻底消除双副本不一致逃逸。
 3. **递归类型化白名单（统一规则：未知键一律剥离；已列出允许键出现非预期类型或非法嵌套一律 fail-closed；命中禁止数据行键一律 fail-closed）**：
-   - **禁止数据行键（任意层级出现即 fail-closed）**：`rows`、`data`、`preview_rows`、`sample_rows`、`records`、`result_rows`、`jdbcInvokeCount`（值 `> 0`）。
+   - **禁止数据行键（任意层级出现即 fail-closed）**：`rows`、`data`、`preview_rows`、`sample_rows`、`records`、`result_rows`、`jdbcInvokeCount`（值 `> 0` 或非数值类型）。
    - **禁止样本／统计值键（任意层级出现一律剥离）**：`sample_values`、`samples`、`example_values`、`examples`、`enum`、`enum_values`、`distinct_values`、`top_values`、`value_distribution`、`min`、`max`、`min_value`、`max_value`、`histogram`。
    - **按可信来源与可执行值域分三类冻结所有允许键（固定执行顺序：Step 1 禁止行键检查 → Step 2 全量结构与类型校验 → Step 3 剥离未知键与样本/统计键 → Step 4 A 类本地权威覆写 / B 类值域校验 / C 类本地 YAML 来源绑定校验）**：
-     - **A 类（先类型校验，后 Proxy 本地权威覆写）**：`connectionId`（`string`）、`schema`（`string`）、`source`（`string`）、`sourceName`（`string`）、`table`（`string`）、`physical_table`（`string`）、`dialect`（`string`）、`ok`（`boolean`）、`freshness`（对象 `{ mode: string, semanticLayerUpdatedAt: string|null, physicalDataUpdatedAt: null, note: string }`）、`_meta.lucy`（对象，逐键类型为 `contract: string`、`tool: string`、`upstreamTool: string`、`connectionId: string`、`sourceName: string`、`queryGuard` 复用下方递归结构、`rowPolicyActive: boolean`、`scopedMetadataProjected: boolean`、`responseTruncated: boolean`）。**固定顺序**：若上游载荷中存在 A 类键且类型不符或非法嵌套，在 Step 2 **先 fail-closed 拒绝**；类型合法时，在 Step 4 一律丢弃上游字符串值并覆写为 Proxy 本地权威值（`sourceMap`、`freshness` 固定常量文案、`rowPolicyActive: true`、`scopedMetadataProjected: true`）。
+     - **A 类（先类型校验，后 Proxy 本地权威覆写）**：`connectionId`（`string`）、`schema`（`string`）、`source`（`string`）、`sourceName`（`string`）、`table`（`string`）、`physical_table`（`string`）、`physicalTable`（`string`，Hive 出口原生键）、`dialect`（`string`）、`ok`（`boolean`）、`jdbcInvokeCount`（`number`，Hive 出口原生键，仅允许 `=== 0`；`> 0` 或非数字在 Step 1/2 直接 fail-closed，Step 4 由 Proxy 本地权威覆写为 `0`）、`freshness`（对象 `{ mode: string, semanticLayerUpdatedAt: string|null, physicalDataUpdatedAt: null, note: string }`）、`_meta.lucy`（对象，逐键类型为 `contract: string`、`tool: string`、`upstreamTool: string`、`connectionId: string`、`sourceName: string`、`queryGuard` 复用下方递归结构、`rowPolicyActive: boolean`、`scopedMetadataProjected: boolean`、`responseTruncated: boolean`）。**固定顺序**：若上游载荷中存在 A 类键且类型不符或非法嵌套，在 Step 2 **先 fail-closed 拒绝**；类型合法时，在 Step 4 一律丢弃上游字符串值并覆写为 Proxy 本地权威值（`sourceMap`、`freshness` 固定常量文案、`jdbcInvokeCount: 0`、`rowPolicyActive: true`、`scopedMetadataProjected: true`）。
      - **B 类（精确枚举／正则值域校验，不匹配一律 fail-closed）**：
        - `semantics`：精确枚举 `["semantic_source", "read_source", "source_metadata"]`；
-       - `queryGuard.mode`：精确枚举 `["off", "warn", "require"]`（严格对齐 `webui/server/proxy/query-guard.ts:15`；`queryGuard` 其余键：`enabled: boolean`、`maxLimit: number`、`defaultLimit: number`、`requiredFilterColumns: string[]` 须经 `field-exposure` 校验，必填列被隐藏则沿用既有治理 fail-closed）；
+       - `partitionStatus`（Hive 出口原生键）：精确枚举 `["partitioned", "unpartitioned", "unknown"]`；
+       - `partitionKeys[]`（Hive 出口原生键）：对象数组 `{ name: string, position: number, type: string }`，`name` 须匹配标识符正则且通过隐藏列暴露检查（命中隐藏列则剔除），`position` 为非负整数，`type` 须匹配类型正则；
+       - `queryGuard.mode`：精确枚举 `["off", "warn", "require"]`（严格对齐 `webui/server/proxy/query-guard.ts:15`；`queryGuard` 其余键：`enabled: boolean`、`maxLimit: number`、`defaultLimit: number`、`requiredFilterColumns: string[]` 须经 `field-exposure` 校验，**必填列被隐藏则沿用既有治理 fail-closed，禁止静默剥离后放行**）；
        - 标识符键（`name`、`grain`、`primary_key[]`、`partition_keys[]`、`columns[].name|field|column`、`dimensions[].name|field|column`、`measures[].name|column|field`、`metrics[].name|column|field`、`relationships[].name|target|to|foreign_key|primary_key`）：`string | null`，非空时必须匹配正则 `/^[A-Za-z_][A-Za-z0-9_.-]{0,127}$/`，且须通过隐藏列暴露检查（列/度量/关系引用隐藏列则剔除该项）；
        - 类型／角色／聚合／格式键（`columns[].type|data_type|sql_type|role|grain|unit|format`、`dimensions[].*`、`measures[].type|agg|unit|format`、`metrics[].*`、`relationships[].type|join_type`）：`string | null`，非空时必须匹配正则 `/^[A-Za-z][A-Za-z0-9_(), .%/-]{0,63}$/`；
        - 布尔键（`nullable`、`is_partition`、`is_primary_key`）：`boolean | null`。
@@ -112,22 +116,22 @@
        2. `recommendedWindowHint`：绑定本地 `ktx.yaml` 经 `readQueryGuardDocument` ＋ `resolveForSource`（`webui/server/proxy/query-guard.ts`，来源级 `sources[sourceName]` 覆盖连接级默认）解析出的生效配置值；与本地生效值不一致（含上游伪造）→ 一律 **fail-closed 拒绝**。
    - **类型违规与嵌套通则**：除显式声明为对象/数组的允许键外，任何允许标量键若出现嵌套对象/数组或类型不符均视为类型违规并 **fail-closed**。
 4. **`lucy_freshness` 物理行零触达**：
-   - 维持 `mcp-proxy.ts:3226-3268` 纯本地语义文件 `mtime` 实现（`mode: "metadata_only"`，`physicalDataUpdatedAt: null`，零数据库查询）。
+   - 维持 `mcp-proxy.ts` 本地 `lucy_freshness` 语义文件 `mtime` 实现（`mode: "metadata_only"`，`physicalDataUpdatedAt: null`，零数据库查询）。
 
 ### 4.3 契约 3：4 个拒绝码的文案 × `REQ-0259` `InquiryFeedback` × 审计码一致性冻结
 
-对齐 `webui/server/proxy/inquiry-feedback.ts:51-59`（真实字段为 `feedback.category`、`feedback.userMessage`、`feedback.impact`、`feedback.userAction`，**无 `feedback.action`**；机器动作不在 `InquiryFeedback` 内，且对确定性参数错误不得在既有 `recovery.action` 中给出 `retry_same_request`），逐码冻结如下（覆盖 `mcp-proxy.ts:8537, 8686, 8718` 与 `inquiry-feedback.ts:195, 869`）：
+对齐 `webui/server/proxy/inquiry-feedback.ts:51-59`（真实字段为 `feedback.category`、`feedback.userMessage`、`feedback.impact`、`feedback.userAction`，**无 `feedback.action`**；机器动作不在 `InquiryFeedback` 内，且对确定性参数错误不得在既有 `recovery.action` 中给出 `retry_same_request`），逐码冻结如下（覆盖 `mcp-proxy.ts` 拒绝渲染与 `denialCategory`（现行 L8903）以及 `inquiry-feedback.ts`；注意 ACL 拒绝载荷中的推荐工具字段沿用现行 camelCase `data.nextTools`，与 `scope_intersection_empty.next_tools` 的 snake_case 区分）：
 
 | 审计 `decision_reason` | 公开 `data.reason` | `failureDimension` | `REQ-0259` `feedback.category` | `REQ-0259` `feedback.userAction` 与可见中文文案要求 |
 |---|---|---|---|---|
 | `invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped` | `invalid_arguments` | `参数不合法`（不再标「权限拒绝」） | `input`（不再显式传 `authorization`） | 说明当前来源受行权限保护，不支持自定义 `measures[].expr`；**禁止**输出「请改用当前角色已授权的来源：<同源>」；若当前身份对该源可安全调用 `lucy_read_source` 则引导调用 `lucy_read_source` 查看标准度量，否则引导联系管理员确认可用度量；不得给出 `retry_same_request` |
 | `invalid_arguments:lucy_query:filters_string_forbidden_on_scoped` | `invalid_arguments` | `参数不合法` | `input` | 说明当前来源受行权限保护，不支持字符串过滤表达式，请改用结构化 `filters` 对象；禁止同源替换提示；不得给出 `retry_same_request` |
 | `row_policy_query_shape_forbidden` | `row_policy_query_shape_forbidden` | `参数不合法` | `input` | 说明当前查询形态在行权限受保护源上不受支持（如跨多受保护源或受限过滤树），请拆分为单源结构化查询；禁止同源替换提示；不得给出 `retry_same_request` |
-| `row_policy_requires_wrapped_tool`（纵深防御防线） | `row_policy_requires_wrapped_tool` | `权限拒绝` | `authorization` | 说明该来源受行权限保护，不支持直接调用 `<toolName>`；禁止同源替换提示；按 §4.4 仅推荐当前身份对该源可安全调用的受控工具，无可用工具时引导联系管理员授权 |
+| `row_policy_requires_wrapped_tool`（纵深防御防线） | `row_policy_requires_wrapped_tool` | `权限拒绝` | `authorization` | 说明该来源受行权限保护，不支持直接调用 `<toolName>`；禁止同源替换提示；按 §4.4 过滤 `data.nextTools` 仅推荐当前身份对该源可安全调用的受控工具，无可用工具时 `data.nextTools: []` 并引导联系管理员授权 |
 
 ### 4.4 契约 4：推荐工具的「可判定门禁集合」过滤与降级
 
-`scope_intersection_empty.next_tools`（`question-experience.ts:2171-2179`）与拒绝指引的推荐工具清单，必须在推荐前经过以下**本地可判定门禁集合**过滤：
+`scope_intersection_empty.next_tools`（`question-experience.ts:2171-2179`，snake_case）与 ACL 拒绝指引的 `data.nextTools`（`mcp-proxy.ts`，camelCase），必须在推荐前经过以下**本地可判定门禁集合**过滤：
 1. **工具授权**：当前身份 `allow.tools` 包含该工具；
 2. **来源能力授权**：当前身份对该具体 `connectionId + sourceName` 具备对应 `capability`；
 3. **字段暴露快照健康性**：若本地字段暴露快照已知处于不可用状态（`field_exposure_unavailable`），不推荐 `lucy_read_source`；
@@ -156,13 +160,13 @@ authorizeAndRewrite(identity, toolName, args):
           → deny("row_policy_requires_wrapped_tool")，按 §4.3 冻结表输出
        b) toolName === "lucy_read_source"
           → allow(scopedMetadataProjection=true)
-          → KTX 出口（mcp-proxy.ts:6553，仅调 sl_read_source，零 sl_query）
-             与 Hive 出口（mcp-proxy.ts:4780，零 jdbcInvokeCount）均执行：
+          → KTX 出口（mcp-proxy.ts 下行 trimDiscoveryPayload，仅调 sl_read_source，零 sl_query）
+             与 Hive 出口（hive/proxy-hook.ts readAuthorizedSource + mcp-proxy.ts Hive 分流 trimDiscoveryPayload，零 jdbcInvokeCount，缺 readAuthorizedSource 直接 fail-closed）均执行：
               1) trimDiscoveryPayload（列级暴露裁剪，fail-closed）
               2) projectScopedReadSourcePayload（递归类型化白名单：
                  - 任意层级出现 rows/data/preview_rows/sample_rows 或 jdbcInvokeCount>0 → fail-closed
-                 - 全载体解析并逐键深等比对安全投影对象，不一致或不可解析 → fail-closed
-                 - 剥离全部样本/统计键与未知子键，校验隐藏列引用与 queryGuard.requiredFilterColumns
+                 - 全载体解析并逐键深等比对安全投影对象（Hive 单载体同步投影），不一致或不可解析 → fail-closed
+                 - 剥离全部样本/统计键（含 enum_values）与未知子键，校验隐藏列引用；queryGuard.requiredFilterColumns 命中隐藏列沿用治理 fail-closed
                  - 由单一安全投影对象重建 content[].text 与 structuredContent）
        c) toolName === "lucy_freshness"
           → allow(metadataOnly=true) → 本地 YAML mtime（physicalDataUpdatedAt: null，零 DB 查询）
@@ -221,8 +225,8 @@ New terms: none
 |---|---|---|---|
 | **SC-01** | **合法受限主路径（`lucy_read_source` 放行＋完整问数＋别名/限定名）**：`row_access: scoped` 角色（锁 `region = 'East'`，已授 `lucy_catalog` / `lucy_read_source` / `lucy_query`）用规范名与别名/限定名依次调 `lucy_catalog` → `lucy_read_source` → `lucy_query`（含在 `forced_filters` 下按可见维度分组查询范围内筛选值） | `lucy_read_source` 返回 HTTP 200 且 `isError !== true`，含授权表的列与度量定义；随后 `lucy_query` 正常返回且结果仅含 `East` 行 | 单测 ＋ 隔离 Docker 纯 MCP |
 | **SC-02** | **受限角色 `lucy_freshness` 放行与零库查**：同一受限角色调用 `lucy_freshness` | 返回 HTTP 200 且 `isError !== true`，`freshness.mode === "metadata_only"`，`physicalDataUpdatedAt === null`，上游调用计数与数据库查询计数均为 `0` | 单测 ＋ 隔离 Docker 纯 MCP |
-| **SC-03** | **行权限安全约束与纵深防御双臂负控**：① **端到端臂（真实受限身份）**：直调 `entity_details` / `sl_validate`；② **纵深防御单元臂（直接针对 `acl.ts:6094` 行策略分支）**：在 `protectedSources.length > 0` 时调用 `entity_details` / `sl_validate`；③ 对未授权连接/表或未授工具调用 `lucy_read_source`；④ `lucy_query` 越界查 `Southwest` | ① 端到端命中 `unscoped_metadata_requires_full_inventory`；② 纵深防御命中 `row_policy_requires_wrapped_tool`（文案与 `InquiryFeedback` 符合 §4.3，禁止同源替换提示）；③ 返回 `unknown_or_forbidden_connection` / `table_forbidden` / `tool_forbidden` / `capability_forbidden`；④ `forced_filters` 强制注入，返回 0 行无越权泄露 | 单测 ＋ 隔离 Docker 纯 MCP |
-| **SC-04** | **递归白名单多载体安全投影、A/B/C 校验顺序与来源绑定、跨出口零业务行查询与全响应哨兵扫描（KTX＋Hive）**：① **A/B/C 三类键正负控与哨兵注入**：在上游载荷中分别注入——样本/统计键（`sample_values`/`enum`/`distinct_values`/`min`/`max`）与未知子键；A 类合法类型伪造字符串（如伪造 `_meta.lucy.sourceName`/`freshness.note`）与 A 类类型违规（如 `freshness` 为数组或 `_meta.lucy.responseTruncated` 为对象）；B 类合法枚举/标识符（含 `queryGuard.mode = "require"` 正控）与非法枚举/超长或非法字符（负控）；C 类与本地权威一致的合法 `description`（`overlayPath` 覆盖 `schemaPath` 正控）与合法 `recommendedWindowHint`（`ktx.yaml` 经 `resolveForSource` 生效值正控）、上游篡改 `description` 或 `recommendedWindowHint` 注入越权哨兵（来源伪造负控）及引用隐藏列的 `measures[].sql`（负控）；隐藏列；双副本 `content[].text`+`structuredContent`；受限角色（含 `fullInventory`）调 `lucy_read_source`；② **异常 fail-closed**：注入含 `rows`/`data`/`preview_rows`、Hive `jdbcInvokeCount > 0`、允许键类型不符或标量键内嵌对象、双副本不一致、不可解析载荷及 `field_exposure_unavailable`；③ **零业务行查询证据**：观测 KTX 与 Hive 上游调用日志/stub 计数 | ① A 类类型违规直接 fail-closed，类型合法时一律被 Proxy 本地权威值覆写（零命中上游伪造哨兵）；B 类 `queryGuard.mode = "require"` 等合法正控保留，非法枚举/正则直接 fail-closed；C 类与本地权威一致的 `description` 与 `recommendedWindowHint` 保留，上游篡改任一字段注入哨兵直接 fail-closed，引用隐藏列的度量剔除；样本/统计/未知键与隐藏列全部剔除（零命中哨兵）；`queryGuard.requiredFilterColumns` 不含隐藏列；双载体由同一安全对象重建完全一致；② 所有异常/类型违规载荷一律 fail-closed（`isError: true`），绝不原样透传；③ KTX 仅调用 `sl_read_source`（`sl_query` 调用数 `0`），Hive 分流 `jdbcInvokeCount === 0`（零业务行 SQL 执行） | 单测 ＋ 隔离 Docker 纯 MCP（KTX＋Hive 夹具） |
+| **SC-03** | **行权限安全约束与纵深防御双臂负控**：① **端到端臂（真实受限身份）**：直调 `entity_details` / `sl_validate`；② **纵深防御单元臂（直接针对 `authorizeAndRewrite` 中 `ROW_POLICY_UNWRAPPED_TOOLS` 行策略分支，现行 `acl.ts:6121`）**：在 `protectedSources.length > 0` 时调用 `entity_details` / `sl_validate`；③ 对未授权连接/表或未授工具调用 `lucy_read_source`；④ `lucy_query` 越界查 `Southwest` | ① 端到端命中 `unscoped_metadata_requires_full_inventory`；② 纵深防御命中 `row_policy_requires_wrapped_tool`（文案与 `InquiryFeedback` 符合 §4.3，禁止同源替换提示，附带过滤后的 `data.nextTools`）；③ 返回 `unknown_or_forbidden_connection` / `table_forbidden` / `tool_forbidden` / `capability_forbidden`；④ `forced_filters` 强制注入，返回 0 行无越权泄露 | 单测 ＋ 隔离 Docker 纯 MCP |
+| **SC-04** | **递归白名单多载体安全投影、A/B/C 校验顺序与来源绑定、跨出口零业务行查询与全响应哨兵扫描（KTX＋Hive）**：① **A/B/C 三类键正负控与哨兵注入**：在上游载荷中分别注入——样本/统计键（`sample_values`/`enum`/`enum_values`/`distinct_values`/`min`/`max`）与未知子键；A 类合法类型伪造字符串（如伪造 `_meta.lucy.sourceName`/`freshness.note`）与 A 类类型违规（如 `freshness` 为数组或 `_meta.lucy.responseTruncated` 为对象）；B 类合法枚举/标识符（含 `queryGuard.mode = "require"`、合法 `requiredFilterColumns`、Hive `physicalTable`/`partitionStatus`/`partitionKeys` 正控）与非法枚举/超长或非法字符/`requiredFilterColumns` 含隐藏列（治理 fail-closed 负控）；C 类与本地权威一致的合法 `description`（`overlayPath` 覆盖 `schemaPath` 正控）与合法 `recommendedWindowHint`（`ktx.yaml` 经 `resolveForSource` 生效值正控）、上游篡改 `description` 或 `recommendedWindowHint` 注入越权哨兵（来源伪造负控）及引用隐藏列的 `measures[].sql`（负控）；隐藏列；双副本 `content[].text`+`structuredContent`；受限角色（含 `fullInventory`）调 `lucy_read_source`；② **异常 fail-closed**：注入含 `rows`/`data`/`preview_rows`、Hive `jdbcInvokeCount > 0` 或缺失 `readAuthorizedSource`、允许键类型不符或标量键内嵌对象、双副本不一致、不可解析载荷及 `field_exposure_unavailable`；③ **零业务行查询证据**：观测 KTX 与 Hive 上游调用日志/stub 计数 | ① A 类类型违规直接 fail-closed，类型合法时一律被 Proxy 本地权威值覆写（零命中上游伪造哨兵）；B 类 `queryGuard.mode = "require"`、合法可见 `requiredFilterColumns` 及 Hive 原生 `physicalTable`/`partitionStatus`/`partitionKeys` 正控保留，非法枚举/正则及 `requiredFilterColumns` 含隐藏列直接 fail-closed；C 类与本地权威一致的 `description` 与 `recommendedWindowHint` 保留，上游篡改任一字段注入哨兵直接 fail-closed，引用隐藏列的度量剔除；样本/统计/未知键（含 Hive `toCompilerSources` 产出的 `enum_values`）与隐藏列全部剔除（零命中哨兵）；双载体由同一安全对象重建完全一致；② 所有异常/类型违规载荷一律 fail-closed（`isError: true`，投影失败返回 `reason: "scoped_metadata_projection_failed"` 且 `feedback.category === "governance"`、无 `retry_same_request`；`field_exposure_unavailable` 保持既有治理拒绝码），绝不原样透传；③ KTX 仅调用 `sl_read_source`（`sl_query` 调用数 `0`），Hive 分流 `readAuthorizedSource` `jdbcInvokeCount === 0`（零业务行 SQL 执行） | 单测 ＋ 隔离 Docker 纯 MCP（KTX＋Hive 夹具） |
 | **SC-05** | **拒绝文案与 `REQ-0259` `InquiryFeedback` 一致性**：受限角色在 `scoped` 源分别触发 `measures_expr_forbidden_on_scoped`、`filters_string_forbidden_on_scoped`、`row_policy_query_shape_forbidden` 与（纵深防御路径）`row_policy_requires_wrapped_tool` | 全部 4 码的公开 `data.reason`、`failureDimension`、`feedback.category`、`feedback.userAction`、可见中文文本与审计 `decision_reason` 严格符合 §4.3 冻结表；前 3 码 `feedback.category === "input"`、不输出 `retry_same_request`、**不再出现**「请改用当前角色已授权的来源：<同源>」 | 单测 ＋ 隔离 Docker 纯 MCP |
 | **SC-06** | **按「可判定门禁集合」过滤的 `next_tools` 正负双控**：覆盖 6 种夹具：① 全授 `lucy_read_source`+`lucy_freshness`；② 仅授其一；③ 均未授予；④ 来源能力不匹配；⑤ 本地字段暴露快照 `field_exposure_unavailable`；⑥ 语义源禁用/缺失 | ①② 中推荐的每个工具逐一调用均返回 `isError !== true` 且语义载荷有效；③④⑤⑥ 不推荐已知不可用的工具，`next_tools` 为空时提供管理员授权/修复恢复提示 | 单测 ＋ 隔离 Docker 纯 MCP |
 | **SC-07** | **Agent `constraints` 合成 `FinalRows ≠ TRUE` 端到端一致性**：Role 为 `all` 但 Agent 个人 `constraints` 收窄为 `scoped` 时，在隔离纯 MCP 端到端执行 SC-01 / SC-02 / SC-03 / SC-04 | 与 Role 级 `row_policy` 表现完全一致：`lucy_read_source`（经递归安全投影）/ `lucy_freshness` 放行，未包装工具按既有顺序拒绝，`lucy_query` 强制注入约束 | 单测 ＋ 隔离 Docker 纯 MCP |
@@ -234,10 +238,10 @@ New terms: none
 ## 8. 拟改动文件面与风险提示（供后续 Plan 参考）
 
 - **核心代码面**（待 Plan 冻结与开发授权后实施）：
-  - `webui/server/proxy/acl.ts`：`ROW_POLICY_UNWRAPPED_TOOLS` 移出 `lucy_read_source`、`lucy_freshness`；向调用方透出 `rowPolicyScoped` 标记；
-  - `webui/server/proxy/field-exposure.ts` / `webui/server/proxy/field-exposure-discovery.ts`：新增 `projectScopedReadSourcePayload` 递归类型化多载体白名单安全投影（不因 `fullInventory` 跳过），接入 KTX 常规出口（`mcp-proxy.ts:6553`）与 Hive 分流出口（`mcp-proxy.ts:4780`），协调 `queryGuard.requiredFilterColumns`（`mcp-proxy.ts:6052`）；
-  - `webui/server/proxy/mcp-proxy.ts`（`8537`、`8686`、`8718`）与 `webui/server/proxy/inquiry-feedback.ts`（`51`、`195`、`869`）：按 §4.3 冻结表对齐 4 个拒绝码的文案、`failureDimension` 与 `InquiryFeedback`（`category`、`userAction`）；
-  - `webui/server/proxy/question-experience.ts`（`2171`）：按 §4.4 本地可判定门禁集合过滤 `next_tools`；
+  - `webui/server/proxy/acl.ts`：`ROW_POLICY_UNWRAPPED_TOOLS`（现行 L5654–5659）移出 `lucy_read_source`、`lucy_freshness`；`authorizeAndRewrite`（现行 L6120–6140）向调用方透出 `rowPolicyScopedReadSource` 标记；
+  - `webui/server/proxy/field-exposure.ts` / `webui/server/proxy/field-exposure-discovery.ts`：新增 `projectScopedReadSourcePayload` 递归类型化多载体白名单安全投影（不因 `fullInventory` 跳过），接入 KTX 下行 `trimDiscoveryPayload` 出口（现行 `mcp-proxy.ts:6674-6710`）与 Hive 分流 `trimDiscoveryPayload` 出口（现行 `mcp-proxy.ts:4902-4940`、`hive/proxy-hook.ts:118-125`、`hive/production-context.ts:101-119`），协调 `queryGuard.requiredFilterColumns` 隐藏列治理 fail-closed；
+  - `webui/server/proxy/mcp-proxy.ts`（拒绝渲染、`hiveCategory` L4945、`denialCategory` L8903）与 `webui/server/proxy/inquiry-feedback.ts`（`InquiryFeedback` L51、错误码映射 L251）：按 §4.3 冻结表对齐 4 个拒绝码的文案、`failureDimension`、`data.nextTools` 与 `InquiryFeedback`（`category`、`userAction`），并登记 `scoped_metadata_projection_failed -> governance`；
+  - `webui/server/proxy/question-experience.ts`（L2171）：按 §4.4 本地可判定门禁集合过滤 `scope_intersection_empty.next_tools`；
   - 合同与术语同步：`webui/docs/99-access-control-p1-row-policy-spec.md`、`webui/docs/100-access-control-p15-agent-constraints-spec.md`、`webui/docs/00-product-terminology-standard.md`；
   - 测试与脚本同步：`webui/server/__tests__/row-policy-ac-p1.test.ts`、`webui/server/__tests__/agent-constraints-ac-p15.test.ts`、`webui/server/__tests__/ac-security-eval.test.ts`、`webui/tests/real-e2e/row-policy-v025.spec.ts`、`webui/scripts/row-policy-automatic-enforcement.mts`。
 
@@ -247,6 +251,7 @@ New terms: none
 
 | 版本 | 日期 | 变更摘要 |
 |---|---|---|
+| v1.0（补正） | 2026-12-17 | 闭合套件交叉审阅发现（B1/B2/M2/M3/N1）：对齐 Hive `lucy_read_source` 真实入口（`hive/proxy-hook.ts:118` + `hive/production-context.ts:101`）与原生允许键（`physicalTable`、`partitionStatus`、`partitionKeys`、`jdbcInvokeCount === 0`）并禁止缺 `readAuthorizedSource` 时落入 `compiledSqlForCall`；明确 `queryGuard.requiredFilterColumns` 命中隐藏列沿用治理 fail-closed（禁止静默剥离）；登记 `scoped_metadata_projection_failed -> governance` 反馈分类；显式区分 ACL denial `data.nextTools` 与 `scope_intersection_empty.next_tools`；源码锚点改为符号名优先。 |
 | v1.0 | 2026-12-16 | 终稿定稿（`S2` 终稿已确权）。闭合 Codex CLI R6（`inbox/req-0278-codex-review-r6.md`）最后 2 点：B 类 `queryGuard.mode` 对齐现行枚举 `["off", "warn", "require"]`（`query-guard.ts:15`）；C 类分源绑定本地语义层合并权威值（`overlayPath` 覆盖 `schemaPath`）与 `ktx.yaml` 经 `readQueryGuardDocument`+`resolveForSource` 解析的 `recommendedWindowHint` 生效值；SC-04 补齐 `mode: "require"` 及 `recommendedWindowHint` 正负控。按委托人「6 轮即可，无阻断即定稿」确权冻结；未获开发授权。 |
 | v0.6-draft | 2026-12-16 | 按 Codex CLI R5 审阅（`inbox/req-0278-codex-review-r5.md`）彻底闭合最后 3 点：§4.2.3 冻结 A 类「先类型校验（违规 fail-closed）后本地权威覆写」固定顺序、B 类精确枚举与正则值域、C 类绑定本地托管语义层 YAML（`overlayPath`/`schemaPath`）来源一致性校验（篡改即 fail-closed）；SC-04 同步补齐 A 类类型违规、B 类枚举/正则、C 类上游篡改 `description` 注入哨兵三项负控断言。 |
 | v0.5-draft | 2026-12-16 | 按 Codex CLI R4 审阅（`inbox/req-0278-codex-review-r4.md`）彻底闭合 B1-R2 最后两处矛盾：§4.2.3 统一口径为「未知键剥离；允许键类型违规或非法嵌套一律 fail-closed」，并将全部允许键按 A 类（Proxy 本地权威生成/覆盖）、B 类（受限枚举/标识符值域校验，非法 fail-closed）、C 类（治理方人工建模自由文本＋隐藏列引用检查）明确分类；SC-04 同步覆盖 A/B/C 三类键正负控与哨兵断言。 |

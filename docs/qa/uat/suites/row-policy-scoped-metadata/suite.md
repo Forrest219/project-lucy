@@ -25,7 +25,7 @@
 ## 2. 覆盖范围与门禁关系
 
 1. **受限主路径闭环（`RSM-01` / `RSM-02` / `RSM-07`）**：验证角色 `row_policy` 与 `Role: all` + Agent `constraints` 两类受限身份（`FinalRows ≠ TRUE`）均能走通 `lucy_catalog → lucy_read_source → lucy_query`（含规范名、别名/限定名及 `forced_filters` 下受限分组发现）与 `lucy_freshness`（纯本地 `metadata_only`、`physicalDataUpdatedAt: null`、零上游/零 DB）。
-2. **安全边界与投影 fail-closed（`RSM-03` / `RSM-04`）**：验证双臂负控（E2E 臂 `entity_details`/`sl_validate` 命中 `unscoped_metadata_requires_full_inventory`；单测纵深防御臂 `acl.ts:6094` 命中 `row_policy_requires_wrapped_tool`；越权连接/表/工具与越界 `Southwest` 零行返回）与 A/B/C 三类递归白名单投影、双载体一致性、KTX `sl_query === 0`、Hive `jdbcInvokeCount === 0` 及全部篡改/禁键 `fail-closed`。
+2. **安全边界与投影 fail-closed（`RSM-03` / `RSM-04`）**：验证双臂负控（E2E 臂 `entity_details`/`sl_validate` 命中 `unscoped_metadata_requires_full_inventory`；单测纵深防御臂 `authorizeAndRewrite` `ROW_POLICY_UNWRAPPED_TOOLS` 分支命中 `row_policy_requires_wrapped_tool`；越权连接/表/工具与越界 `Southwest` 零行返回）与 A/B/C 三类递归白名单投影（含 Hive 原生 `physicalTable`/`partitionStatus`/`partitionKeys` 与 `requiredFilterColumns` 隐藏列治理 fail-closed）、双载体一致性、KTX `sl_query === 0`、Hive `readAuthorizedSource` `jdbcInvokeCount === 0` 及全部篡改/禁键 `fail-closed`。
 3. **拒绝文案与下一步引导（`RSM-05` / `RSM-06`）**：验证 4 类拒绝码 × `InquiryFeedback`（`category`、`userMessage`、`impact`、`userAction`）与审计 `decision_reason`，以及 `next_tools` 6 组本地门禁组合。
 4. **既有回归与 MIP（`RSM-R0` / `RSM-08` / `RSM-09`）**：验证 5 套既有行权限测试/脚本、`REQ-0259` 反馈测试、`row_access: all` 零回归与受影响场景 MIP 验收。
 
