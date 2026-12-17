@@ -313,6 +313,18 @@ export async function loadLocalAuthoritativeSource(
     readYamlFileRecord(overlayPath)
   ]);
 
+  return buildLocalAuthoritativeSource(schemaDoc, overlayDoc);
+}
+
+/**
+ * REQ-0282 §3.2.3 — build the local authoritative source from already-parsed
+ * documents (zero disk read). `schemaDoc` is a source-level document; callers
+ * that hold a schema manifest (`tables.<source>`) pass that table definition.
+ */
+export function buildLocalAuthoritativeSource(
+  schemaDoc: Record<string, unknown> | null,
+  overlayDoc: Record<string, unknown> | null
+): LocalAuthoritativeSource | null {
   if (!schemaDoc && !overlayDoc) return null;
 
   const baseDesc = normalizeString(schemaDoc?.description);
@@ -626,14 +638,37 @@ function projectSingleCarrierObject(
     projected.partitionStatus = ps;
   }
   if (Array.isArray(rawObj.partitionKeys)) {
-    const pkeys: string[] = [];
+    // REQ-0278 §4.2 / REQ-0282 SC-09 — Hive `lucy_read_source` carries
+    // `partitionKeys[{ name, position, type }]`; KTX carries bare strings.
+    // Both shapes are validated and preserved verbatim.
+    const pkeys: Array<string | { name: string; position: number; type: string }> = [];
     for (const pk of rawObj.partitionKeys) {
-      if (!isValidIdentifier(pk)) {
+      if (typeof pk === "string") {
+        if (!isValidIdentifier(pk)) {
+          return { ok: false, reason: SCOPED_METADATA_PROJECTION_FAILED, detail: `Invalid partitionKey '${String(pk)}'` };
+        }
+        const trimmed = pk.trim();
+        if (!ctx.excluded.has(normalizeColumnName(trimmed))) {
+          pkeys.push(trimmed);
+        }
+        continue;
+      }
+      if (!isPlainObject(pk)) {
         return { ok: false, reason: SCOPED_METADATA_PROJECTION_FAILED, detail: `Invalid partitionKey '${String(pk)}'` };
       }
-      const trimmed = pk.trim();
-      if (!ctx.excluded.has(normalizeColumnName(trimmed))) {
-        pkeys.push(trimmed);
+      const name = normalizeString(pk.name);
+      if (!name || !isValidIdentifier(name)) {
+        return { ok: false, reason: SCOPED_METADATA_PROJECTION_FAILED, detail: `Invalid partitionKey name '${String(pk.name)}'` };
+      }
+      const position = pk.position;
+      if (typeof position !== "number" || !Number.isInteger(position) || position < 0 || position > 1024) {
+        return { ok: false, reason: SCOPED_METADATA_PROJECTION_FAILED, detail: `Invalid partitionKey position '${String(position)}'` };
+      }
+      if (!isValidDataType(pk.type)) {
+        return { ok: false, reason: SCOPED_METADATA_PROJECTION_FAILED, detail: `Invalid partitionKey type '${String(pk.type)}'` };
+      }
+      if (!ctx.excluded.has(normalizeColumnName(name))) {
+        pkeys.push({ name, position, type: String(pk.type).trim() });
       }
     }
     projected.partitionKeys = pkeys;

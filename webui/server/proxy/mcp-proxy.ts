@@ -272,8 +272,17 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
+import {
+  renderReadSourceFailure,
+  resolveReadSourceRequest,
+  validateAndNormalizeReadSourceInput,
+  type CoherentReadSourceBundle,
+  type ReadSourceResolution
+} from "./read-source-resolution.js";
+import { normalizeSourceRef } from "../source-name-registry.js";
+import type { LocalAuthoritativeSource } from "./scoped-read-source-projection.js";
 import {
   lookupReportTemplate,
   resolveCertifiedRoute,
@@ -1858,7 +1867,10 @@ function lucyReadSourceTool() {
       type: "object",
       properties: {
         connectionId: { type: "string" },
-        sourceName: { type: "string" }
+        sourceName: { type: "string" },
+        // REQ-0282 §3.1.1 — optional pinning escape. `source` matches only the
+        // exact semantic name; `table` only the full physical table name.
+        nameKind: { type: "string", enum: ["source", "table"] }
       },
       required: ["connectionId", "sourceName"],
       additionalProperties: true
@@ -2301,10 +2313,37 @@ function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, 
 
 function lucyReadSourceUpstreamArgs(args: unknown): Record<string, unknown> {
   const record = args && typeof args === "object" && !Array.isArray(args) ? args as Record<string, unknown> : {};
+  // REQ-0282 §3.1.3 — the upstream body is the whitelist object only:
+  // `{ connectionId, sourceName, schema? }`. Alias keys, `nameKind` and any
+  // unknown keys are stripped here, not forwarded.
+  const connectionId = record.connectionId ?? record.connection_id ?? record.connection;
+  const sourceName = record.sourceName ?? record.source_name ?? record.source ?? record.table;
+  const schema = typeof record.schema === "string" && record.schema.trim() ? record.schema.trim() : undefined;
   return {
-    ...record,
-    connectionId: record.connectionId ?? record.connection_id ?? record.connection,
-    sourceName: record.sourceName ?? record.source_name ?? record.source ?? record.table
+    ...(typeof connectionId === "string" && connectionId.trim() ? { connectionId: connectionId.trim() } : {}),
+    ...(typeof sourceName === "string" && sourceName.trim() ? { sourceName: sourceName.trim() } : {}),
+    ...(schema ? { schema } : {})
+  };
+}
+
+/**
+ * REQ-0282 §3.2.3 — downlink projection consumes the request's pinned
+ * authority (semantic YAML + queryGuard) so it never re-reads a newer
+ * generation after authorization.
+ */
+function pinnedReadSourceAuthority(
+  bundle: CoherentReadSourceBundle | undefined,
+  connectionId: string | undefined,
+  sourceName: string | undefined
+): {
+  authoritativeSource?: LocalAuthoritativeSource | null;
+  authoritativeQueryGuard?: CoherentReadSourceBundle["queryGuardSnapshot"];
+} {
+  if (!bundle || !connectionId || !sourceName) return {};
+  const key = `${normalizeSourceRef(connectionId)}\0${normalizeSourceRef(sourceName)}`;
+  return {
+    authoritativeSource: bundle.authoritativeSources.get(key) ?? null,
+    authoritativeQueryGuard: bundle.queryGuardSnapshot
   };
 }
 
@@ -3189,6 +3228,12 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   }
   if (!args || typeof args !== "object" || Array.isArray(args)) {
     return `invalid_arguments:${toolName}:arguments_object_required`;
+  }
+  // REQ-0282 §3.4.1 — `lucy_read_source` runs the full strict validator
+  // (required aliases, blank/null/non-string, conflicting keys, `nameKind`).
+  if (toolName === "lucy_read_source") {
+    const validation = validateAndNormalizeReadSourceInput(args);
+    return validation.ok ? undefined : validation.reason;
   }
   const record = args as Record<string, unknown>;
   if (!hasNonEmptyStringField(record, ["connectionId", "connection_id", "connection"])) {
@@ -4776,6 +4821,8 @@ async function maybeWriteHiveDivertedResponse(input: {
   forcedFilters?: unknown;
   rowPolicyScopedReadSource?: boolean;
   circuitPermit?: ConnectionCircuitPermit;
+  /** REQ-0282 §3.4.2 — the request's coherent read-source snapshot. */
+  readSourceBundle?: CoherentReadSourceBundle;
   /**
    * 审计写入回调 —— 由 `handlePost` 传入。
    *
@@ -4819,7 +4866,9 @@ async function maybeWriteHiveDivertedResponse(input: {
       projectRoot,
       tool: input.toolName,
       connectionId,
-      args: input.argsBeforeRewrite ?? args,
+      // REQ-0282 §3.4.2 — `lucy_read_source` Hive diversion uses the canonical
+      // execution arguments; `argsBeforeRewrite` is diagnostics/audit only.
+      args: input.toolName === "lucy_read_source" ? args : (input.argsBeforeRewrite ?? args),
       authorize: (id) => hiveQueryAuthority(input.identity, id, input.toolName, input.forcedFilters as ForcedFiltersPayload | undefined),
       beforeExecution: () => (currentBarrierHandle()?.sendAdmission() ?? "allow") === "allow",
       correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId),
@@ -4922,7 +4971,9 @@ async function maybeWriteHiveDivertedResponse(input: {
         schema: firstStringValue(args, ["schema"]),
         sourceName,
         carrierKind: "hive_columns",
-        rowPolicyScopedReadSource: input.rowPolicyScopedReadSource
+        rowPolicyScopedReadSource: input.rowPolicyScopedReadSource,
+        snapshot: input.readSourceBundle?.fieldExposureSnapshot,
+        ...pinnedReadSourceAuthority(input.readSourceBundle, connectionId ?? undefined, sourceName)
       });
       if (!trimmed.ok) {
         payload = {
@@ -6466,6 +6517,8 @@ async function writeLucySemanticResponse(
     connectionId?: string;
     failureFeedback?: InquiryFeedbackContext;
     rowPolicyScopedReadSource?: boolean;
+    /** REQ-0282 §3.2.3 — pinned downlink projection snapshot. */
+    readSourceBundle?: CoherentReadSourceBundle;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -6728,7 +6781,13 @@ async function writeLucySemanticResponse(
               : undefined),
         carrierKind: "read_source_columns",
         engine: dialectEngine,
-        rowPolicyScopedReadSource: options.rowPolicyScopedReadSource
+        rowPolicyScopedReadSource: options.rowPolicyScopedReadSource,
+        snapshot: options.readSourceBundle?.fieldExposureSnapshot,
+        ...pinnedReadSourceAuthority(
+          options.readSourceBundle,
+          primary?.connectionId ?? (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId : undefined),
+          primary?.sourceName ?? (typeof argsRecord.sourceName === "string" ? argsRecord.sourceName : undefined)
+        )
       });
       if (!trimmed.ok) {
         semanticFailureContext = { origin: "local", reason: trimmed.reason, category: "governance", traceId };
@@ -7566,6 +7625,9 @@ async function handlePostTraced(
   let rpcMethod: string | undefined;
   let toolName: string | undefined;
   let toolArgs: unknown;
+  /** REQ-0282 §3.2.3 — bound once per `lucy_read_source` request; the
+   *  downlink projection and Hive diversion consume only this snapshot. */
+  let readSourceBundle: CoherentReadSourceBundle | undefined;
   let scopeIntersectionEmpty = false;
   // Spec 20261107 D6 —— 行策略谓词会在下面被前插进 filters。先快照**原始用户
   // filter**，next_step 只回显它（且去值），策略谓词与强制表达式一律不出现。
@@ -7656,6 +7718,40 @@ async function handlePostTraced(
     const barrier = currentBarrierHandle();
     if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
     if (!toolName) return { code: "tool_forbidden", message: "Access denied: tool_forbidden" };
+    if (toolName === "lucy_read_source" && queryGuardrailsEnabled()) {
+      // REQ-0282 §3.4.1 — the revalidation entry repeats the same
+      // resolve-then-authorize chain on a freshly fenced coherent bundle:
+      // raw arguments are never checked for table capability before the
+      // physical name is normalized to the semantic source.
+      const projectRoot = await resolveProjectRoot();
+      const contentPaths = await loadContentPaths();
+      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
+        identity,
+        rawArgs: deepCopyJson(argsBeforeRewrite ?? toolArgs),
+        projectRoot,
+        semanticLayerDir,
+        signal: readWait.signal
+      });
+      if (readResolution.status !== "resolved") {
+        const failure = renderReadSourceFailure(readResolution);
+        return { code: failure.reason, message: failure.repair };
+      }
+      readSourceBundle = readResolution.bundle;
+      const next = {
+        ...(toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+          ? toolArgs as Record<string, unknown>
+          : {}),
+        ...readResolution.target.execArgs
+      };
+      if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
+      toolArgs = next;
+      setAuditExecArgs(toolArgs);
+      const params = parsedRpc?.params as Record<string, unknown> | undefined;
+      if (params) params.arguments = next;
+      argsSummary = preserveBudgetAuditArgs(argsSummary, summarizeArgsForAudit(toolName, next));
+      return null;
+    }
     const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
     const current = await aclCheck(identity, toolName, original);
     noteCostDecision("revalidation");
@@ -7677,12 +7773,27 @@ async function handlePostTraced(
       const projectRoot = await resolveProjectRoot();
       const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
       const resolution: GuardCatalogOutcome = options.strictOnly
-        ? {
-            catalog: await loadAmbiguityCatalogFromDir(semanticLayerDir),
-            provenance: "strict",
-            expectation: null,
-            confirmCurrent: async () => true
-          }
+        ? await (async (): Promise<GuardCatalogOutcome> => {
+            try {
+              return {
+                catalog: await loadAmbiguityCatalogFromDir(semanticLayerDir),
+                provenance: "strict",
+                expectation: null,
+                confirmCurrent: async () => true
+              };
+            } catch (error) {
+              const detail = error && typeof error === "object" && "detail" in error
+                ? String((error as { detail?: unknown }).detail)
+                : "catalog_partial_load_error";
+              return {
+                catalog: { sources: [], aliases: [], aggregatedMeasures: [] },
+                provenance: "strict",
+                expectation: null,
+                confirmCurrent: async () => true,
+                integrityError: detail
+              };
+            }
+          })()
         : await resolveAmbiguityCatalogForGuard({
             scope: "afterRecovery",
             projectRoot,
@@ -7694,6 +7805,12 @@ async function handlePostTraced(
           });
       if ("cancelled" in resolution) {
         return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
+      }
+      if (resolution.integrityError) {
+        return {
+          code: "semantic_catalog_unavailable",
+          message: "语义目录配置校验未通过或快照暂不可用，请稍后重试或联系治理方/运维排查。"
+        };
       }
       const sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
       if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
@@ -8435,7 +8552,7 @@ async function writeCertifiedRouteResponse(
       ts: new Date().toISOString(),
       userId: identity.userId,
       client: identity.client,
-      tool: toolName,
+      tool: toolName ?? "tools/call",
       argsSummary,
       ...queryMeta,
       outcome: isError ? (denied ? "denied" : "error") : "ok",
@@ -8449,7 +8566,7 @@ async function writeCertifiedRouteResponse(
     recordMcpTraceForTool({
       traceId,
       identity,
-      toolName,
+      toolName: toolName ?? "tools/call",
       status: isError ? (denied ? "denied" : "error") : "ok",
       startedAt: new Date(start).toISOString(),
       turnId: requestMeta.lucyTurnId ?? null,
@@ -8871,6 +8988,97 @@ async function buildDenialRepairPayload(
 
   // Spec 162 §7.8 — count(*) / count(1) with no source is repaired before the
   // empty-source ACL deny. A named table still reaches aclCheck.
+  const respondGuardStop = async (failure: {
+    reason: string;
+    repair: string;
+    failureDimension: LucyCallFailureDimension;
+    data?: Record<string, unknown>;
+    detail?: string;
+  }): Promise<void> => {
+    const responseBody = renderFailureBody({
+      jsonrpc: "2.0",
+      id: requestId,
+      result: {
+        isError: true,
+        content: [{ type: "text", text: failure.repair }],
+        data: {
+          reason: failure.reason,
+          repair: failure.repair,
+          failureDimension: failure.failureDimension,
+          ...(failure.data ?? {})
+        }
+      }
+    }, { origin: "local", reason: failure.reason, traceId });
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "tools/call",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "denied",
+      decisionReason: failure.reason,
+      errorDetail: failure.detail ?? failure.reason,
+      failureDimension: failure.failureDimension,
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, failure.reason)),
+    });
+    recordMcpTraceForTool({
+      traceId,
+      identity,
+      toolName: toolName ?? "tools/call",
+      status: "error",
+      startedAt: new Date(start).toISOString(),
+      turnId: requestMeta.lucyTurnId ?? null,
+      sessionId: requestMeta.lucySessionId ?? null,
+      requestId,
+      argsSummary,
+      allowed: false,
+      reason: failure.reason,
+      policySource: "other"
+    });
+  };
+
+  // REQ-0282 §3.4.1 — `lucy_read_source` is resolved BEFORE the ACL gate: the
+  // request may name an authorized physical table (or `conn.source`) that is
+  // not itself a semantic source. Resolution + candidate-level full target
+  // authorization share one coherent snapshot; only canonical execution
+  // arguments reach the generic ACL below.
+  if (
+    rpcMethod === "tools/call"
+    && toolName === "lucy_read_source"
+    && queryGuardrailsEnabled()
+    && toolArgs
+    && typeof toolArgs === "object"
+  ) {
+    const projectRoot = await resolveProjectRoot();
+    const contentPaths = await loadContentPaths();
+    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const readResolution: ReadSourceResolution = await resolveReadSourceRequest({
+      identity,
+      rawArgs: toolArgs,
+      projectRoot,
+      semanticLayerDir,
+      signal: readWait.signal
+    });
+    if (readResolution.status !== "resolved") {
+      await respondGuardStop(renderReadSourceFailure(readResolution));
+      return;
+    }
+    readSourceBundle = readResolution.bundle;
+    toolArgs = {
+      ...(toolArgs as Record<string, unknown>),
+      ...readResolution.target.execArgs
+    };
+    argsSummary = preserveBudgetAuditArgs(argsSummary, summarizeArgsForAudit(toolName, toolArgs as Record<string, unknown>));
+  }
+
   if (rpcMethod === "tools/call" && toolName && queryGuardrailsEnabled()) {
     const countStop = countWithoutSourceBeforeAcl(toolName, toolArgs);
     if (countStop) {
@@ -11513,15 +11721,24 @@ async function buildDenialRepairPayload(
     const projectRoot = await resolveProjectRoot();
     const contentPaths = await loadContentPaths();
     const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
-    const resolution: GuardCatalogOutcome = await resolveAmbiguityCatalogForGuard({
-      scope: "ordinary",
-      projectRoot,
-      contentPaths,
-      semanticLayerDir,
-      signal: readWait.signal,
-      deadlineMs: readWait.budgetDeadlineMonoMs,
-      now: questionBudget.monoNow
-    });
+    // `lucy_read_source` builds its own five-component coherent bundle below;
+    // the shared ambiguity catalog is only for `lucy_query`.
+    const resolution: GuardCatalogOutcome = toolName === "lucy_read_source"
+      ? {
+          catalog: { sources: [], aliases: [], aggregatedMeasures: [] },
+          provenance: "strict",
+          expectation: null,
+          confirmCurrent: async () => true
+        }
+      : await resolveAmbiguityCatalogForGuard({
+          scope: "ordinary",
+          projectRoot,
+          contentPaths,
+          semanticLayerDir,
+          signal: readWait.signal,
+          deadlineMs: readWait.budgetDeadlineMonoMs,
+          now: questionBudget.monoNow
+        });
     if ("cancelled" in resolution) {
       // 合并等待已按原请求截止／取消结束：沿用既有「等待已结束」反馈。
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
@@ -11563,13 +11780,28 @@ async function buildDenialRepairPayload(
       });
       return;
     }
-    const guard = applyLucyCallGuard({
-      toolName,
-      args: toolArgs,
-      visibleGrant,
-      catalog: resolution.catalog
-    });
-    const sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
+    let guard: LucyCallGuard;
+    let sharedCatalogCurrent = true;
+    if (toolName === "lucy_read_source") {
+      // REQ-0282 §3.4 — already resolved before the ACL gate; forwarding uses
+      // the canonical execution arguments bound above.
+      guard = { action: "allow", args: toolArgs as Record<string, unknown> };
+    } else if (resolution.integrityError) {
+      guard = {
+        action: "stop",
+        reason: "semantic_catalog_unavailable",
+        repair: "语义目录配置校验未通过或快照暂不可用，请稍后重试或联系治理方/运维排查。",
+        failureDimension: "系统可用性"
+      };
+    } else {
+      guard = applyLucyCallGuard({
+        toolName,
+        args: toolArgs,
+        visibleGrant,
+        catalog: resolution.catalog
+      });
+      sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
+    }
     const barrierOnDecision = currentBarrierHandle();
     if (barrierOnDecision && !barrierOnDecision.isCurrent()) throw new AuthorizationRevokedError();
     // Discard decisions from a superseded catalog before forwarding or returning a repair hint.
@@ -11617,7 +11849,8 @@ async function buildDenialRepairPayload(
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: guard.reason,
         repair: guard.repair,
-        failureDimension: guard.failureDimension
+        failureDimension: guard.failureDimension,
+        ...(guard.data ?? {})
       }), { isError: true });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
@@ -12130,6 +12363,7 @@ async function buildDenialRepairPayload(
       forcedFilters: forcedFiltersForAv,
       rowPolicyScopedReadSource,
       circuitPermit: circuitAttempt.permit,
+      readSourceBundle,
       recordAuditEntry: recordRequestAudit
     });
     if (hiveHandled) return;
@@ -12880,7 +13114,8 @@ async function buildDenialRepairPayload(
         queryGuardWarning,
         queryGuardConfig,
         connectionId: guardConnectionIdForCircuit,
-        failureFeedback: publishedDetailFeedback
+        failureFeedback: publishedDetailFeedback,
+        readSourceBundle
       }
     );
     return;

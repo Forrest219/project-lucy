@@ -1,0 +1,88 @@
+{
+  "suite": "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS",
+  "case": "SC-09 KTX arm (joint with REQ-0278)",
+  "phase": "unset",
+  "verdict": "PASS",
+  "gitSha": "4237dece17c275d59a59178c81ce8e53c2fe4f82",
+  "ktxVersion": "@kaelio/ktx 0.16.0",
+  "results": [
+    {
+      "id": "SC09-KTX-semantic",
+      "status": "PASS",
+      "ms": 108.55,
+      "detail": {
+        "sourceName": "superstore_orders"
+      }
+    },
+    {
+      "id": "SC09-KTX-physical",
+      "status": "PASS",
+      "ms": 49.74,
+      "detail": {
+        "sourceName": "superstore_orders"
+      }
+    },
+    {
+      "id": "SC09-KTX-conn-source",
+      "status": "PASS",
+      "ms": 41.93,
+      "detail": {
+        "sourceName": "superstore_orders"
+      }
+    },
+    {
+      "id": "SC09-KTX-namekind-source",
+      "status": "PASS",
+      "ms": 38.95,
+      "detail": {
+        "sourceName": "superstore_orders"
+      }
+    },
+    {
+      "id": "SC09-KTX-namekind-table",
+      "status": "PASS",
+      "ms": 38.26,
+      "detail": {
+        "sourceName": "superstore_orders"
+      }
+    },
+    {
+      "id": "SC09-KTX-identical",
+      "status": "PASS",
+      "detail": {
+        "uniqueBodies": 1
+      }
+    },
+    {
+      "id": "SC09-KTX-unknown",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found",
+        "category": "input"
+      }
+    },
+    {
+      "id": "SC09-KTX-schema-miss",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found"
+      }
+    },
+    {
+      "id": "SC09-KTX-bad-namekind",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments"
+      }
+    },
+    {
+      "id": "SC09-KTX-query-scoped",
+      "status": "PASS",
+      "detail": {
+        "region": "East",
+        "totalSales": 550670.8159
+      }
+    }
+  ],
+  "generatedAt": "2026-12-17T07:18:15.457Z"
+}
