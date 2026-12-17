@@ -1,56 +1,217 @@
 {
   "productVersion": "0.43.0",
   "releaseTag": "v0.43.0",
-  "commit": "PENDING",
-  "releasedAt": "2026-12-12",
-  "deliveryPackage": null,
-  "noDeliveryReason": "Development placeholder on main. No 0.43.0 release, delivery package, or production approval.",
+  "commit": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+  "releasedAt": "2026-12-18",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261218-r4.tar.gz",
+    "bytes": 1273598678,
+    "sha256": "78730dbff71ef52d3d8bb65c9128df96b09cac974121f66da3701b5ffe4afabb",
+    "builtFromCommit": "b6ee54b1f43b343508853f4d3607d60f35bddfd6",
+    "builtFromDiffersFromReleaseCommit": true,
+    "builtFromDiffNote": "Package 20261218-r4 was built from delivery-only commit b6ee54b1 (branch release/v0.43.0-delivery, on top of v0.43.0 f55b9b68). Only change: four deploy/k8s/examples/instance.*.example.json lucy.version 0.42.0 -> 0.43.0 so delivery regression Helm render passes. Product code, Chart and image content have no functional change. Failed attempts r1/r2/r3 retained unmodified.",
+    "imageCommit": "b6ee54b1f43b343508853f4d3607d60f35bddfd6",
+    "imageRevision": "20261218-r4",
+    "revision": "20261218-r4",
+    "image": {
+      "configId": "sha256:2265b8415aad65da9ffbdf51fe0916f391da7f4e4b833d691bd28f2d709b3c54",
+      "deliveryMode": "offline",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:ebce865a5b21a282aa416513b030880a77b7432b44cc3fdfb309d86c1e3abaf2",
+      "registryManifestDigest": null,
+      "repository": "project-lucy",
+      "tag": "customer-amd64-0.43.0-20261218-b6ee54b1",
+      "tarSha256": "725890494f321497be65106b1fae79e36e125d4f48c7e9565254513aad18cc86"
+    },
+    "helm": {
+      "name": "lucy-helm-v261218-r4.tgz",
+      "bytes": 37605,
+      "sha256": "71753e5dd671c04c2546421f47ac57bd53265c3bd65e91935b10bd2105e98219"
+    },
+    "manifest": {
+      "dockerId": "sha256:ebce865a5b21a282aa416513b030880a77b7432b44cc3fdfb309d86c1e3abaf2",
+      "gateRecordSha256": "fd351d1594fb4a341f25ab05fdf08b89b68092b3a56f3a9bf3908abd9accded0",
+      "verificationSha256": "3d725e81321a8def4259174f4f11e88abd6d455204e0ca8946d56cfb31ca5687",
+      "plan": {
+        "builder": "lucy-amd64",
+        "chartVersion": "0.2.10",
+        "commit": "b6ee54b1f43b343508853f4d3607d60f35bddfd6",
+        "helm": "lucy-helm-v261218-r4.tgz",
+        "image": "project-lucy:customer-amd64-0.43.0-20261218-b6ee54b1",
+        "ktxVersion": "0.16.0",
+        "latest": false,
+        "package": "lucy-k8s-integration-delivery-20261218-r4.tar.gz",
+        "platform": "linux/amd64",
+        "productionReady": false,
+        "releaseTags": [
+          "lucy-k8s-integration-20261218-r4",
+          "20261218-r4"
+        ],
+        "revision": "20261218-r4",
+        "schemaVersion": 1,
+        "version": "0.43.0"
+      }
+    },
+    "assets": {
+      "lucy-k8s-integration-delivery-20261218-r4.tar.gz": {
+        "bytes": 1273598678,
+        "digest": "sha256:78730dbff71ef52d3d8bb65c9128df96b09cac974121f66da3701b5ffe4afabb"
+      },
+      "lucy-k8s-integration-delivery-20261218-r4.tar.gz.sha256": {
+        "bytes": 115,
+        "digest": "sha256:b291709bbf9676998dbaf8c70b32b7ad16179ad4125f37545b9995edeb007444"
+      },
+      "lucy-helm-v261218-r4.tgz": {
+        "bytes": 37605,
+        "digest": "sha256:71753e5dd671c04c2546421f47ac57bd53265c3bd65e91935b10bd2105e98219"
+      },
+      "lucy-helm-v261218-r4.tgz.sha256": {
+        "bytes": 91,
+        "digest": "sha256:f8403d9c2cb608c23dc4c4cad06096ca619b47f9a18c44b2ed952a1ec6203972"
+      },
+      "RELEASE_NOTES.md": {
+        "bytes": 4370,
+        "digest": "sha256:42005043fb66ecbbef8a6f5caa42e3ed28aafd93abc3a9775085988682932ab9"
+      },
+      "VERSION-COMPARE.md": {
+        "bytes": 2230,
+        "digest": "sha256:305e6a15992cd77514d960a455fcb8ed1d87ef570e45723f8db4aa689c63c956"
+      },
+      "CUSTOMER-VALUES-MUST.md": {
+        "bytes": 1013,
+        "digest": "sha256:1b2e416337070a9d9939db089d17ace978955284bc307ac803e00c6e3a7d04e3"
+      }
+    },
+    "releases": [
+      {
+        "tag": "lucy-k8s-integration-20261218-r4",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261218-r4",
+        "publishedAt": "2026-12-17T18:09:44Z",
+        "id": 486801430,
+        "latest": false
+      },
+      {
+        "tag": "20261218-r4",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261218-r4",
+        "publishedAt": "2026-12-17T18:20:59Z",
+        "id": 486816070,
+        "latest": false
+      }
+    ],
+    "localChecks": {
+      "deliveryPlan": "PASS",
+      "deliveryPreflight": "PASS",
+      "deliveryBuild": "PASS (builder lucy-amd64, local arm64 host, qemu emulation for build; image not platform-asserted natively)",
+      "deliveryPackage": "PASS",
+      "deliveryVerify": "PASS (localGate PASS, innerFilesVerified 59)",
+      "G1": "PASS evidence/G1-metadata.txt",
+      "G2": "PASS evidence/G2-elf-arch.log",
+      "G3": "PASS evidence/G3-runtime-smoke.log",
+      "G4": "PASS evidence/G4-ktx-version.log",
+      "G4b": "PASS evidence/G4b-offline.log",
+      "G4c": "PASS evidence/G4c-version.log (LUCY_VERSION=0.43.0)",
+      "G4d": "PASS evidence/G4d-revision.log (BUILD_REVISION=b6ee54b1f43b343508853f4d3607d60f35bddfd6)",
+      "G6": "PASS evidence/G6-synthetic.log (10/10); strict example fails on missing referenced secret file, same as history",
+      "G8": "PASS evidence/G8-k8s-contract.log",
+      "H1": "PASS evidence/H1-k8s-static.log",
+      "G5": "FAIL optional full docker smoke 1/10781 (server/__tests__/cold-start-slices.test.ts timing flake expected 9 > 10); single-file rerun 9/9 PASS. Not claimed as passed.",
+      "H3H4": "PASS via GitHub Actions run 50116419658 (native amd64, release/v0.43.0-delivery @ b6ee54b1), evidence/H3-H4-ci-run-50116419658.md",
+      "G7": "NOT RUN locally (native amd64 reload); nativeAmd64UpgradeAndRecovery=PENDING_DEPLOYER_ACCEPTANCE",
+      "productionReady": false
+    },
+    "publicDownloads": {
+      "uploadedAssetsPerRelease": 7,
+      "readback": "both releases asset names and byte sizes match local files",
+      "downloadedSha256": "PASS (downloaded all 7 assets from both releases into inbox/upload-verify-20261218-r4; shasum -c OK; archive vs short byte-identical)",
+      "latestBefore": "20261211-r2",
+      "latestAfter": "20261211-r2"
+    },
+    "productionReady": false,
+    "latest": false,
+    "note": "productionReady=false; delivery Latest remains 20261211-r2; not the formal product artifact; ≠ 可上线. Native amd64 reload and site R01–R10 acceptance pending deployer."
+  },
   "gates": [
     {
       "name": "Required main checks",
-      "status": "notExecuted",
+      "status": "passed",
       "required": true,
-      "reason": "No formal release commit yet (commit=PENDING)."
+      "run": "50097505975"
     },
     {
       "name": "Required tag checks",
-      "status": "notExecuted",
-      "required": true,
-      "reason": "v0.43.0 tag not cut; tag-run gates not executed."
+      "status": "failed",
+      "run": "50100541362",
+      "reason": "Tag run 50100541362 overall failure: customer-amd64-native failed at Container-level smoke (native amd64) with npm run build exit code 127; release/spec-and-webui and other executed jobs passed; real-e2e skipped."
     },
     {
       "name": "customer-amd64-native",
-      "status": "notExecuted",
-      "required": false,
-      "reason": "No locked 0.43.0 release commit."
+      "status": "failed",
+      "run": "50100541362",
+      "reason": "Failed at Container-level smoke (native amd64): npm run build exit code 127. Native G1/G2/G3/G4/G4b/G8 gates step succeeded. The customer package 20261218-r4 was built locally on an arm64 host and is recorded separately in deliveryPackage."
     },
     {
       "name": "real-e2e",
       "status": "notExecuted",
       "required": false,
-      "reason": "Blocked until a candidate digest exists."
+      "reason": "Skipped in tag run 50100541362 (upstream dependencies not satisfied); no passing receipt.",
+      "observedStatus": "skipped"
     },
     {
       "name": "customer-release-readiness",
       "status": "notExecuted",
       "required": false,
-      "reason": "No delivery package identity yet."
+      "reason": "Skipped in tag run 50100541362 (customer-amd64-native failed); not released.",
+      "observedStatus": "skipped"
     },
     {
       "name": "release-package",
       "status": "notExecuted",
       "required": false,
-      "reason": "No GitHub release-package chain for 0.43.0."
+      "reason": "Skipped in tag run 50100541362; no GitHub release-package chain artifact for 0.43.0.",
+      "observedStatus": "skipped"
     },
     {
       "name": "customer delivery gates",
+      "status": "passed",
+      "run": "50116419658",
+      "scope": "Local G0-G4d/G6/G8/H1/K6 and delivery verify PASS (gateRecordSha256 fd351d1594fb4a341f25ab05fdf08b89b68092b3a56f3a9bf3908abd9accded0); optional G5 full docker smoke had one timing-test flake (single-file rerun 9/9 PASS), not claimed passed; H3/H4 PASS in run 50116419658 (native amd64, branch release/v0.43.0-delivery @ b6ee54b1)."
+    },
+    {
+      "name": "customer delivery native amd64 reload (G7)",
       "status": "notExecuted",
       "required": false,
-      "reason": "No customer delivery package SHA／digest for 0.43.0."
+      "reason": "Native amd64 image reload on target hardware was not executed on the local arm64 host; delivery verify records nativeAmd64UpgradeAndRecovery=PENDING_DEPLOYER_ACCEPTANCE, pending deployer evidence with site R01-R10."
+    }
+  ],
+  "runs": [
+    {
+      "id": "50097505975",
+      "trigger": "push",
+      "ref": "refs/heads/main",
+      "sha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e"
+    },
+    {
+      "id": "50100541362",
+      "trigger": "push tag v0.43.0",
+      "ref": "refs/tags/v0.43.0",
+      "sha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+      "conclusion": "failure",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/50100541362"
+    },
+    {
+      "id": "50116419658",
+      "trigger": "workflow_dispatch (Lucy release gates, mode=diagnostics)",
+      "ref": "refs/heads/release/v0.43.0-delivery",
+      "sha": "b6ee54b1f43b343508853f4d3607d60f35bddfd6",
+      "conclusion": "success",
+      "scope": "H3/H4 k8s-upgrade-gate native amd64 evidence for delivery package 20261218-r4",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/50116419658"
     }
   ],
   "notes": [
-    "The placeholder date is retained from 158265af31b8ad3d7b9ff595860571e20594c298. It does not indicate publication.",
-    "REQ-0275 carries forward version identity only. No legacy feature branch was merged."
+    "2026-12-18: v0.43.0 scoped Git release tagged at f55b9b68 on main. ATU-v043 subset 5/5 PASS WITH GAP; target-10k and IOR full matrix deferred per scope trim (2026-12-17). No customer delivery package; G1-G8 build is a separate authorized step. productionReady=false.",
+    "REQ-0275 carries forward version identity only. No legacy feature branch was merged.",
+    "2026-12-18: Customer delivery package 20261218-r4 (Lucy 0.43.0) published to Forrest219/lucy-customer-delivery as dual releases lucy-k8s-integration-20261218-r4 and 20261218-r4, both --latest=false; delivery Latest remains 20261211-r2. Built from delivery-only commit b6ee54b1 (release/v0.43.0-delivery) on top of v0.43.0 f55b9b68; only four instance example lucy.version values aligned 0.42.0 -> 0.43.0. productionReady=false; G5 optional full docker smoke had one timing flake; native amd64 reload (G7) and site R01-R10 pending deployer acceptance. Failed revisions 20261218-r1/r2/r3 retained unmodified."
   ]
 }
