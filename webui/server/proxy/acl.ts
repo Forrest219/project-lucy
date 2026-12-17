@@ -139,6 +139,12 @@ export interface AclDecision {
   denialStage?: "tool_grant";
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
   forcedFilters?: ForcedFiltersPayload;
+  /**
+   * REQ-0278 §4.1 — set when lucy_read_source is allowed against a protected (scoped)
+   * source (`FinalRows ≠ TRUE`), signaling the Proxy downlink & Hive diversion exits
+   * to apply recursive typed-whitelist metadata projection (`projectScopedReadSourcePayload`).
+   */
+  rowPolicyScopedReadSource?: boolean;
 }
 
 /** AC-P0 Spec 98 §4.3 — bumps with classification table changes; feeds policyVersion (WP-I5). */
@@ -5651,9 +5657,10 @@ function capabilityDenyReason(
   return `capability_forbidden:${toolName}:${display}`;
 }
 
+// REQ-0278 §4.1 — Defense-in-depth deny list for unwrapped upstream metadata tools on scoped sources.
+// `lucy_read_source` (projected via §4.2) and `lucy_freshness` (local metadata_only, zero DB calls)
+// are allowed on scoped sources so legitimate row-scoped users can complete discovery.
 const ROW_POLICY_UNWRAPPED_TOOLS = new Set([
-  "lucy_freshness",
-  "lucy_read_source",
   "entity_details",
   "sl_validate"
 ]);
@@ -5765,11 +5772,18 @@ export async function authorizeAndRewrite(
   recordAuthorization?: (refs: AuthorizationRef[]) => void
 ): Promise<AclDecision> {
   const refs: AuthorizationRef[] = [];
-  const allow = (forcedFilters?: ForcedFiltersPayload): AclDecision => {
+  const allow = (
+    forcedFilters?: ForcedFiltersPayload,
+    extra?: { rowPolicyScopedReadSource?: boolean }
+  ): AclDecision => {
     recordAuthorization?.(refs.length ? refs : [{
       subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
     }]);
-    return forcedFilters ? { allowed: true, forcedFilters } : { allowed: true };
+    return {
+      allowed: true,
+      ...(forcedFilters ? { forcedFilters } : {}),
+      ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {})
+    };
   };
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
@@ -6121,6 +6135,11 @@ export async function authorizeAndRewrite(
         if (ROW_POLICY_UNWRAPPED_TOOLS.has(toolName)) {
           return { allowed: false, reason: "row_policy_requires_wrapped_tool" };
         }
+        if (toolName === "lucy_read_source") {
+          // REQ-0278 §4.1 / §4.2 — allow read-only metadata discovery on scoped sources
+          // with mandatory downstream recursive typed-whitelist projection.
+          return allow(undefined, { rowPolicyScopedReadSource: true });
+        }
         if (toolName === "lucy_query") {
           // BY-02…05 / BY-12…16 — shape fail-closed before mandatory predicate injection.
           const shapeDeny = validateProtectedLucyQueryArgs(args);
@@ -6136,7 +6155,7 @@ export async function authorizeAndRewrite(
           }
           return allow(forcedFilters);
         }
-        // lucy_explain_query: allow locally without forcedFilters injection.
+        // lucy_explain_query / lucy_freshness: allow locally without forcedFilters injection.
       }
     }
   }

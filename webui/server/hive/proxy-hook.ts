@@ -115,7 +115,26 @@ export async function resolveAndMaybeServeHiveTool(input: {
   if (input.authorize && !authority) {
     return { action: "error", reason: "hive_authorized_query_required", detail: "Hive data permission is required" };
   }
-  if (input.tool === "lucy_read_source" && authority && context.readAuthorizedSource) {
+  if (input.tool === "lucy_read_source") {
+    // REQ-0278 §4.2 — `lucy_read_source` on Hive MUST NEVER fall through into
+    // `compiledSqlForCall` (zero business-row SQL / zero JDBC guarantee).
+    if (!authority || !context.readAuthorizedSource) {
+      return {
+        action: "serve_hive",
+        connection: route.connection,
+        response: {
+          handled: true,
+          result: null,
+          payload: {
+            ok: false,
+            reason: "scoped_metadata_projection_failed",
+            detail: "Hive readAuthorizedSource handler is unavailable; failing closed without SQL compilation",
+            jdbcInvokeCount: 0,
+            dialect: "hive"
+          }
+        }
+      };
+    }
     return {
       action: "serve_hive", connection: route.connection,
       response: { handled: true, result: null, payload: await context.readAuthorizedSource({

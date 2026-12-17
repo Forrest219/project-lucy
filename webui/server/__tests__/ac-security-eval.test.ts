@@ -381,12 +381,14 @@ measures:
         });
       }
 
+      // REQ-0278 §4.1 — `lucy_read_source` is allowed on scoped sources with
+      // `rowPolicyScopedReadSource: true` (enforcing §4.2 recursive whitelist projection).
       await expect(
         authorizeAndRewrite(identity("constrained_smoke"), "lucy_read_source", {
           connectionId: "warehouse",
           sourceName: "fin_ledger"
         })
-      ).resolves.toEqual({ allowed: false, reason: "row_policy_requires_wrapped_tool" });
+      ).resolves.toEqual({ allowed: true, rowPolicyScopedReadSource: true });
     } finally {
       if (previousProven === undefined) delete process.env.LUCY_UPSTREAM_FORCED_PREDICATE_PROVEN;
       else process.env.LUCY_UPSTREAM_FORCED_PREDICATE_PROVEN = previousProven;
