@@ -450,7 +450,7 @@ connections:
 });
 
 describe("REQ-0278 Contract 3 — Frozen InquiryFeedback & denial categories", () => {
-  it("SC-05/SC-06: classifies the 4 denial codes and scoped_metadata_projection_failed accurately without retry_same_request", () => {
+  it("SC-05/SC-06: classifies the 4 denial codes and scoped_metadata_projection_failed accurately without retry_same_request", async () => {
     const fbExpr = buildInquiryFeedback({
       origin: "local",
       reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
@@ -491,6 +491,15 @@ describe("REQ-0278 Contract 3 — Frozen InquiryFeedback & denial categories", (
     });
     expect(fbProj.category).toBe("governance");
     expect(fbProj.userAction).toContain("治理负责人");
+
+    // REQ-0278 §4.3 — 公开 `data.reason` 只保留稳定一级类目；详细拒绝码只进审计
+    // `decision_reason`。钉死该契约，防止后续为迁就脚本再次把详细码塞回公开面。
+    const { publicFailureCode } = await import("../proxy/mcp-proxy.js");
+    expect(publicFailureCode("invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped")).toBe("invalid_arguments");
+    expect(publicFailureCode("invalid_arguments:lucy_query:filters_string_forbidden_on_scoped")).toBe("invalid_arguments");
+    expect(publicFailureCode("invalid_arguments:lucy_query:filters_field_required")).toBe("invalid_arguments");
+    expect(publicFailureCode("row_policy_query_shape_forbidden")).toBe("row_policy_query_shape_forbidden");
+    expect(publicFailureCode("row_policy_requires_wrapped_tool")).toBe("row_policy_requires_wrapped_tool");
   });
 });
 

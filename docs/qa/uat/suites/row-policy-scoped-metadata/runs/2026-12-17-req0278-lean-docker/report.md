@@ -39,7 +39,7 @@
 
 在真实 KTX（`@kaelio/ktx 0.16.0`）与真实 MySQL 8.4 `demo-db` 联调期间暴露并当场修复的 4 处缺陷（均已入 `d56fbf48` 前提交并通过 `.githooks/pre-commit`）：
 
-1. **`publicFailureCode` 截断冻结拒绝码**（`67394d16`、`15a19077`）：原 `publicFailureCode` 按冒号截断，将 `invalid_arguments:lucy_query:filters_string_forbidden_on_scoped` / `measures_expr_forbidden_on_scoped` / `filters_field_required` 压缩为裸 `invalid_arguments` → 已通过 `PRESERVED_PUBLIC_FAILURE_CODES` 完整保留。
+1. **`publicFailureCode` 公开码截断符合 Spec §4.3**（`67394d16`、`15a19077` 曾以 `PRESERVED_PUBLIC_FAILURE_CODES` 把详细码塞回公开面，属实现反向覆盖合同，已在本次修订撤回）：公开 `data.reason` 只保留稳定一级类目 `invalid_arguments`，详细拒绝码（`invalid_arguments:lucy_query:filters_string_forbidden_on_scoped` / `measures_expr_forbidden_on_scoped` / `filters_field_required`）只进审计 `decision_reason`；`row-policy-automatic-enforcement.mts` 与 `p0-hive-demo-smoke.mjs` 的断言同步改为「公开类目 + 审计详细码」。
 2. **`lucy_read_source` 限定名转发与 Class A 投影绑定**（`c22bb0cb`）：带 `schema.table` 前缀（如 `dataforai.superstore_orders`）直传 KTX `sl_read_source` 会被 KTX 判为不存在，且下行 Class A 投影优先读了未规范化入参 → 已在转发前规范化为语义源短名并在下行优先取 `primary?.sourceName`。
 3. **`lucy_freshness` 限定名/物理表名匹配缺失**（`9ddbf9e3`）：`lucy_freshness` 仅按裸 `sourceName` 查找导致限定名返回 `forbidden_or_unknown` → 已补充 `schema.sourceName` 与物理表名匹配。
 4. **`row-policy-automatic-enforcement.mts` 工具集与响应字段对齐**（`43b55556`、`d56fbf48`）：修正脚本读取 `parsed.freshness.mode`，并在测试角色 `allow.tools` 中显式授予 `entity_details` / `sl_validate`，使 `unscoped_metadata_requires_full_inventory` 门禁在真实栈上被准确命中（15/15 PASS）。

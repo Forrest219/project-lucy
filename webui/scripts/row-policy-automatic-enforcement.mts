@@ -115,9 +115,16 @@ try {
   await timed("agent-constraints", () => call("constrained", "lucy_query", query), domain(["East"]));
   await timed("forged-carriers", () => call("east", "lucy_query", { ...query, forced_filters: { or: [{ and: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }, forcedFilters: { forged: true } }), domain(["East"]));
   await timed("user-narrow", () => call("east", "lucy_query", { ...query, filters: [{ field: "superstore_orders.region", op: "eq", value: "East" }] }), domain(["East"]));
-  const deny = (reason: string) => (value: any) => { assert(value.error || value.result?.isError, JSON.stringify(value)); assert(JSON.stringify(value).includes(reason), JSON.stringify(value)); return reason; };
-  await timed("string-bypass", () => call("east", "lucy_query", { ...query, filters: ["region = 'Southwest' OR 1=1"] }), deny("filters_string_forbidden_on_scoped"));
-  await timed("or-bypass", () => call("east", "lucy_query", { ...query, filters: [{ or: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }), deny("filters_field_required"));
+  // REQ-0278 §4.3 — 公开 `data.reason` 只保留稳定类目 `invalid_arguments`；
+  // 详细拒绝码只进审计 `decision_reason`（由 mcp-proxy-smoke.test.ts 的审计断言覆盖）。
+  const deny = (reason: string, publicReason = reason) => (value: any) => {
+    assert(value.error || value.result?.isError, JSON.stringify(value));
+    const actual = value.result?.data?.reason ?? value.error?.data?.reason;
+    assert.equal(actual, publicReason, JSON.stringify(value));
+    return reason;
+  };
+  await timed("string-bypass", () => call("east", "lucy_query", { ...query, filters: ["region = 'Southwest' OR 1=1"] }), deny("filters_string_forbidden_on_scoped", "invalid_arguments"));
+  await timed("or-bypass", () => call("east", "lucy_query", { ...query, filters: [{ or: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }), deny("filters_field_required", "invalid_arguments"));
   await timed("scoped-read-source", () => call("east", "lucy_read_source", { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), (value: any) => {
     assert(!value.error && !value.result?.isError, JSON.stringify(value).slice(0, 1200));
     const parsed = JSON.parse(value.result?.content?.[0]?.text ?? "{}");

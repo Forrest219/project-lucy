@@ -4582,15 +4582,8 @@ function projectUpstreamToolFailure(body: string, requestId: string | number, as
   );
 }
 
-const PRESERVED_PUBLIC_FAILURE_CODES = new Set([
-  "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
-  "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped",
-  "invalid_arguments:lucy_query:filters_field_required"
-]);
-
 /** Only producer-owned stable reason classes enter public diagnostics. */
-function publicFailureCode(reason: string): string {
-  if (PRESERVED_PUBLIC_FAILURE_CODES.has(reason)) return reason;
+export function publicFailureCode(reason: string): string {
   const code = reason.split(":", 1)[0];
   return /^[A-Za-z0-9_-]{1,80}$/.test(code) ? code : "unknown";
 }
