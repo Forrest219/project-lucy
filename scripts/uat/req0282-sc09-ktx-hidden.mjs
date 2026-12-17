@@ -146,7 +146,10 @@ const session = (await rpc("initialize", {
 // through the public begin tool before reading the source.
 const begin = await rpc("tools/call", {
   name: "lucy_begin_question",
-  arguments: { connectionId: CONNECTION, sourceName: SOURCE }
+  arguments: {
+    intentSummary: "REQ-0282 SC-09 hidden-column arm",
+    question: `${SOURCE} 表结构与字段`
+  }
 }, session);
 record("SC09-KTX-HIDDEN-begin", begin.body?.result?.isError === true ? "FAIL" : "PASS", {
   reason: begin.body?.result?.data?.reason ?? null
