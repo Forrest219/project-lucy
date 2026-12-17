@@ -31,7 +31,7 @@ await writeFile(path.join(root, "ktx.yaml"), stringify({ connections: { "demo-my
 const roles: Record<string, unknown> = {};
 for (const [id, region] of [["east", "East"], ["west", "Southwest"], ["all", null]] as const) {
   roles[id] = { permission_model_version: 2, allow: {
-    connections: ["demo-mysql"], tools: ["lucy_query", "lucy_explain_query", "lucy_read_source", "lucy_freshness"],
+    connections: ["demo-mysql"], tools: ["lucy_query", "lucy_explain_query", "lucy_read_source", "lucy_freshness", "entity_details", "sl_validate"],
     tableSelectors: [{ connection: "demo-mysql", schema: "dataforai", names: ["superstore_orders"], row_access: region ? "scoped" : "all",
       ...(region ? { row_policy: { predicates: [{ field: "region", op: "eq", value: region }] } } : {}) }]
   } };
