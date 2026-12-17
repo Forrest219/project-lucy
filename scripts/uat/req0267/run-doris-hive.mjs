@@ -61,12 +61,12 @@ columns:
 const TARGETS = [
   {
     id: "hive-uat", label: "native-hive",
-    connection: { driver: "hive", host: "hs2", port: 10000, database: "default", username: "hive", password: "", schemas: ["default"], enabled_tables: ["default.qm_dau_weather_month"] },
+    connection: { driver: "mysql", engine: "mysql", wire_protocol: "mysql", host: "fe", port: 9030, database: "hive.default", username: "lucy", password: process.env.REQ0267_DB_PASSWORD || "file:/data/lucy/.ktx/secrets/demo-mysql-password", readonly: true, schemas: ["default"], enabled_tables: ["default.qm_dau_weather_month"] },
     physical: "default.qm_dau_weather_month", schema: "default", expectRows: 6, expectExtra: 0
   },
   {
     id: "doris-uat", label: "native-doris",
-    connection: { driver: "mysql", engine: "doris", host: "fe", port: 9030, database: "tblu", username: "root", password: "", schemas: ["tblu"], enabled_tables: ["tblu.qm_dau_weather_month"] },
+    connection: { driver: "mysql", engine: "doris", wire_protocol: "mysql", host: "fe", port: 9030, database: "tblu", username: "lucy", password: process.env.REQ0267_DB_PASSWORD || "file:/data/lucy/.ktx/secrets/demo-mysql-password", readonly: true, schemas: ["tblu"], enabled_tables: ["tblu.qm_dau_weather_month"] },
     physical: "tblu.qm_dau_weather_month", schema: "tblu", expectRows: 12, expectExtra: 1
   }
 ];
@@ -152,6 +152,16 @@ async function publish(cookie, target) {
     })
   })).json();
   if (!result?.ok) throw new Error(`${target.id} publish: ${JSON.stringify(result).slice(0, 800)}`);
+  const releaseId = result.data.release.id;
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    const state = await (await fetch(`${BASE}/api/semantic-assets/releases/${encodeURIComponent(releaseId)}/status`, { headers: { cookie } })).json();
+    const release = state?.data?.release ?? state?.data ?? null;
+    if (release?.status === "published") break;
+    if (release?.status === "failed") throw new Error(`${target.id} release ${releaseId} failed`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1000));
   return result.data.release.id;
 }
 
