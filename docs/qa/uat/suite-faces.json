@@ -1476,6 +1476,76 @@
         "status": "exempt",
         "reason": "2026-12-13 委托人确认本次产品路由与作者兼容复验不强制 MIP，不主张性能通过。"
       }
+    },
+    "UAT-SUITE-DETAIL-SYNC-GUIDANCE": {
+      "dir": "detail-sync-guidance",
+      "faces": [
+        "mcp",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0212 验证纯明细发布权威提示与拒绝回执诚实性，不主张问数热路径性能。"
+      }
+    },
+    "UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE": {
+      "dir": "orderby-alias-error-envelope",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0284 验证排序维度别名还原与 MCP 错误信封一致性，不主张问数热路径性能。"
+      }
+    },
+    "UAT-SUITE-MCP-TOOL-REGISTRY": {
+      "dir": "mcp-tool-registry-and-compatibility",
+      "faces": [
+        "mcp",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0252 SC-09 对照切换前后代表题往返次数与局部耗时，完整 MIP 由发版候选统一执行。"
+      }
+    },
+    "UAT-SUITE-MCP-TOOL-AUTH-GUARD-ORDER": {
+      "dir": "mcp-tool-auth-guard-order",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0200 验证工具与子动作授权门禁前置顺序及零前置泄露，不主张热路径性能。"
+      }
+    },
+    "UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION": {
+      "dir": "mcp-contract-profile-validation",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0205 验证双 Profile 契约校验器与三消费者门禁一致性，不主张热路径性能。"
+      }
+    },
+    "UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP": {
+      "dir": "ops-schema-manifest-mcp",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0264 验证无头语义只读与 create-only 追加控制面闭环，不主张问数热路径性能。"
+      }
     }
   }
 }

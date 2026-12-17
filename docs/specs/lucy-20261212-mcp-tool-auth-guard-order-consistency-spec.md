@@ -19,7 +19,7 @@
 | 需求正文 | [REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) |
 | 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) |
-| 测试登记 | 本条独立套件／增量勾连待统一登记；本稿 SC 均未执行，不借既有 LCR 跑次主张通过 |
+| 测试登记 | [UAT-SUITE-MCP-TOOL-AUTH-GUARD-ORDER](../qa/uat/suites/mcp-tool-auth-guard-order/suite.md)（NOT RUN）；本稿 SC 均未执行，不借既有 LCR 跑次主张通过 |
 
 ## 闭口层级
 

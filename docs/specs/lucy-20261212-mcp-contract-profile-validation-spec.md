@@ -17,7 +17,7 @@
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
 | 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
-| 测试登记 | 本条独立测试台及增量勾连待统一登记；本稿无新跑次，不更改 REQ-0192 等历史判定 |
+| 测试登记 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（NOT RUN）；本稿无新跑次，不更改 REQ-0192 等历史判定 |
 
 ## 闭口层级
 

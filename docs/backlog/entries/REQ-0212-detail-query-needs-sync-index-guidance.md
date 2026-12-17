@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0212` |
 | 类型 | `事故修复`（主路径可用性缺口，任一引擎） |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S0`（登记占位；无独立 Spec） |
+| 阶段 | `S1`（2026-12-18 激活挂入 `v0.44.0`；完整 S1 套件初稿已建：[Spec](../../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md) · [Plan](../../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md) · [UAT](../../qa/uat/suites/detail-sync-guidance/suite.md) · [0.44 范围单](../../releases/v0.44.0-scope.md)；UAT NOT RUN） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。未获开发授权；≠ 可上线 |
 
 ## 来源与背景

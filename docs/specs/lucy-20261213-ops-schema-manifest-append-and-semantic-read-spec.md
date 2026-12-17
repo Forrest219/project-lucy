@@ -22,7 +22,7 @@
 | 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md) |
 | 关联上游 | [P1-90 Schema Manifest 表追加](lucy-20261125-schema-manifest-table-append-spec.md)（S5.func 后端服务复用） |
-| 测试台 | 待开发授权后建套件（`UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP`）；当前 NOT RUN |
+| 测试台 | [UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP](../qa/uat/suites/ops-schema-manifest-mcp/suite.md)（NOT RUN） |
 
 ## 闭口层级
 
