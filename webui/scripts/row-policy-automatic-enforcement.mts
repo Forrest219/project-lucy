@@ -127,9 +127,10 @@ try {
   await timed("scoped-freshness", () => call("east", "lucy_freshness", { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), (value: any) => {
     assert(!value.error && !value.result?.isError, JSON.stringify(value).slice(0, 1200));
     const parsed = JSON.parse(value.result?.content?.[0]?.text ?? "{}");
-    assert.equal(parsed.mode, "metadata_only");
-    assert.equal(parsed.physicalDataUpdatedAt, null);
-    return { mode: parsed.mode, physicalDataUpdatedAt: parsed.physicalDataUpdatedAt };
+    const freshness = parsed.freshness ?? parsed;
+    assert.equal(freshness.mode, "metadata_only");
+    assert.equal(freshness.physicalDataUpdatedAt, null);
+    return { mode: freshness.mode, physicalDataUpdatedAt: freshness.physicalDataUpdatedAt };
   });
   for (const name of ["entity_details", "sl_validate"]) await timed(name, () => call("east", name, { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), deny("unscoped_metadata_requires_full_inventory"));
   await timed("raw-upstream-tool", () => call("east", "sl_query", query), deny("tool_absolute_deny"));
