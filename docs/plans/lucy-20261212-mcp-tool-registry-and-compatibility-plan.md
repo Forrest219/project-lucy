@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | Plan |
-| 版本 | v0.2-draft |
-| 日期 | 2026-12-12 |
-| 目标版本 | v0.45.0 |
+| 版本 | v0.3-draft |
+| 日期 | 2026-12-17 |
+| 目标版本 | v0.44.0 |
 | 状态 | S1｜配对Spec草案；本次仅完成文档优化与去代号演进补齐，终稿未确权，未获本功能运行开发授权；未执行UAT |
-| 本次优化计划版本 | v0.45.0 |
+| 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 授权边界 | 委托人仅批准套件优化与去代号分层演进文档；本次不实现、不启动环境、不执行UAT。下列施工与验证均是后续计划 |
 | 验收 | [Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) SC-01–SC-10；全部未执行 |
@@ -25,7 +25,7 @@
 ## 后续实施步骤（本次不执行）
 
 1. 盘点现有工具清单（含 `v0.42` 新增的 `metric_search`／`metric_get` 及 `lucy_metric_*` 兼容别名）和所有消费者，保留控制面安全元数据，冻结稳定能力及独立profile期望表。
-2. 先构建注册表派生与旧名适配，后逐项开启canonical；同步将 MCP `initialize` 的 `serverInfo.name` 中性化，并将完整／基础／`integration` 三条 `instructions` 路径中的工具名与示例改造为从注册表当前会话协商 profile 动态渲染（校验与 `branding.yaml` 绝对正交隔离）；不同时迁移内置role／连接ID（交由同列车姊妹合同 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) 处理）。
+2. 先构建注册表派生与旧名适配，后逐项开启canonical；同步将 MCP `initialize` 的 `serverInfo.name` 中性化，并将完整／基础／`integration` 三条 `instructions` 路径中的工具名与示例改造为从注册表当前会话协商 profile 动态渲染（校验与 `branding.yaml` 绝对正交隔离）；不同时迁移内置role／连接ID（交由 v0.45.0 姊妹合同 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) 处理）。
 3. 冻结旧plan decoder、跨schema等价指纹及稳定operation命名空间；复用原持久事务／共享锁做旧新索引查回与唯一claim。注入同key旧新别名并发查空、旧写成功但索引未建即崩溃、V1→V2重放、成功更新／删除后不先校验旧revision或对象存在的回执查回、换action冲突与撤权；历史碰撞组保留旧profile，不启用不确定映射。
 4. 按原预算与客户端合同设计固定任务对照，当前不解除性能测程暂停或执行任何UAT。
 
@@ -39,7 +39,7 @@
 
 ## 完成定义
 
-本次交付为可评审的Spec／Plan与v0.45.0标签，既有阶段与测试结果不抬升。未来开发完成须有相同候选上的合同出口、必要局部故障证明和真实用户入口证据，方按治理推进阶段；本条收口不表示可上线。
+本次交付为可评审的Spec／Plan与v0.44.0标签，既有阶段与测试结果不抬升。未来开发完成须有相同候选上的合同出口、必要局部故障证明和真实用户入口证据，方按治理推进阶段；本条收口不表示可上线。
 
 ## 风险
 

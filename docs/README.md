@@ -25,10 +25,10 @@
 - [MCP P0／P1 Spec 套件优化清单](reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)：v0.45.0 计划标签；29 组 Spec／Plan（6 组新建、23 组修订或增量关联），仅文档优化，未实现、未执行 UAT。
 
 - [系统运维与数据治理职责分授 Spec](specs/lucy-20261212-ops-duty-separation-spec.md)：REQ-0251，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-ops-duty-separation-plan.md)。
-- [单一工具注册表与持久操作兼容迁移 Spec](specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)：REQ-0252，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md)。
+- [单一工具注册表与持久操作兼容迁移 Spec](specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)：REQ-0252，S1 草案，v0.44.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md)。
 - [指标日常维护职责分授与受控状态变更 Spec](specs/lucy-20261212-delegated-metric-maintenance-spec.md)：REQ-0253，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-delegated-metric-maintenance-plan.md)。
-- [MCP 工具授权门禁与参数校验顺序一致性 Spec](specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)：REQ-0200，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md)。
-- [MCP 冻结 R1 与现行契约双 Profile 校验 Spec](specs/lucy-20261212-mcp-contract-profile-validation-spec.md)：REQ-0205，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-contract-profile-validation-plan.md)。
+- [MCP 工具授权门禁与参数校验顺序一致性 Spec](specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)：REQ-0200，S1 草案，v0.44.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md)。
+- [MCP 冻结 R1 与现行契约双 Profile 校验 Spec](specs/lucy-20261212-mcp-contract-profile-validation-spec.md)：REQ-0205，S1 草案，v0.44.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-mcp-contract-profile-validation-plan.md)。
 - [单实例一致恢复点与安全恢复 Spec](specs/lucy-20261212-instance-consistent-backup-recovery-spec.md)：REQ-0174，S1 草案，v0.45.0 计划；终稿未确权，未获运行开发授权；[Plan](plans/lucy-20261212-instance-consistent-backup-recovery-plan.md)。
 
 - [0.43 trace 范围与并行开发安排](releases/v0.43.0-scope.md)：REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；日常工作在主干 `main`（开发版本 `0.43.0`），0.42 维护线为 `release/0.42`。
@@ -128,7 +128,7 @@
 |---|---|
 | [产品架构框架与roadmap对齐](roadmap/lucy-20261212-product-architecture-framework.md) | REQ-0258；v1.0，Codex CLI R2 READY设计基线已发布。总纲分工、三个共同接口、六条架构协作规则及roadmap／专项设计映射；各总纲原批准范围分别保留。 |
 | [权限与授权体系总纲](design/design-2026-12-12-permission-authorization-architecture-spec.md) | REQ-0258；12组跨域授权规则、职责正文、知识／数据／工具关系、撤权与恢复、规则归属及冲突处理；[设计核对](reviews/2026-12-12-permission-authorization-blueprint-review.md)。v1.0设计基线已发布（Codex CLI R2 READY），运行实现按专项承接。 |
-| [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.6-draft；含四类核心用户、八个工作故事与十六项场景式异议回应，分别覆盖 CIO 权限安全、系统运维部署升级可用性、数据部门 Ops 工作量、Explorer 体验价值。2026-12-12 仅三档角色及职责分工已批准，职责正文已迁入权限总纲§3，其余总纲待评审。后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 为 S1；P0／P1 下位套件计划 v0.45.0，仅文档优化；未获运行开发授权，职责包 WebUI 隔离未实现。 |
+| [MCP 能力体系总纲（L0–L4）](design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.9-draft；含四类核心用户、八个工作故事与十六项场景式异议回应，分别覆盖 CIO 权限安全、系统运维部署升级可用性、数据部门 Ops 工作量、Explorer 体验价值。2026-12-12 仅三档角色及职责分工已批准，职责正文已迁入权限总纲§3，其余总纲待评审。2026-12-17 确认将 `REQ-0252`／`REQ-0200`／`REQ-0205` 调至 `v0.44.0`；后继 [REQ-0251](backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) 与 `REQ-0262` 仍留 `v0.45.0`（均 S1 草案）；未获运行开发授权，职责包 WebUI 隔离未实现。 |
 | [OPS Read／CUD 能力地图](design/design-2026-12-11-ops-agent-read-cud-capability-map.md) | v0.2-draft；承接总纲职责分工、工具范围与同人／分人验收设计；四波规划未整体确权，不改变已收口合同。 |
 | [完整配置助手 MCP 产品线 Program Spec](specs/lucy-20261203-ops-full-config-assistant-program-spec.md) | REQ-0182，S0｜v0.2-draft。**仅评审；未开发授权。** 伞形无独立 SC。≠ 终稿确权；≠ 可上线。[正文](backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) · [Plan](plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |
 | [配置助手 C1a Wiki 正文 MCP Spec](specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) | REQ-0175，S0｜v0.2-draft。仅评审；未开发授权。[UAT](qa/uat/suites/ops-config-assistant-wiki-content/suite.md) NOT RUN。[Plan](plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
