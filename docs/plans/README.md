@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [行权限受限源只读元数据主路径打通与拒绝文案修正 Plan](lucy-20261216-row-policy-scoped-metadata-main-path-plan.md) | REQ-0278 · S5｜v1.0（`v0.43.0`），配对 [Spec](../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)、[UAT](../qa/uat/suites/row-policy-scoped-metadata/suite.md) 与 [2026-12-17 报告](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)；lean Docker 实跑与 `mip local` 局部对照全 **PASS**，功能合同已收口；≠ 可上线；≠ 发布取证。 |
 | [日常 CI 分级与并行实施计划](lucy-20261216-ci-tiers-plan.md) | REQ-0274 · S3｜主干移植、分级选择、保护迁移及回退。 |
 | [MIP 性能回退归因与 MySQL 明细修复](lucy-20261216-mip-regression-attribution-plan.md) | REQ-0267 × REQ-030-099 · 实施中。分开验证功能正确性、候选增量和版本性能。 |
 | [普通 MySQL 明细保留重复行](lucy-20261215-mysql-detail-duplicate-preservation-plan.md) | REQ-0267 · v0.43.0 · S4.2｜专项验收未通过。双身份原例 12/12，审计准备期间的三项旧行泄露已修复，性能与兼容证据见最新跑次。[Spec](../specs/lucy-20261215-mysql-detail-duplicate-preservation-spec.md) |

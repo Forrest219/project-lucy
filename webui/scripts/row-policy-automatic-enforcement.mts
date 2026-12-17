@@ -31,7 +31,7 @@ await writeFile(path.join(root, "ktx.yaml"), stringify({ connections: { "demo-my
 const roles: Record<string, unknown> = {};
 for (const [id, region] of [["east", "East"], ["west", "Southwest"], ["all", null]] as const) {
   roles[id] = { permission_model_version: 2, allow: {
-    connections: ["demo-mysql"], tools: ["lucy_query", "lucy_explain_query", "lucy_read_source", "lucy_freshness"],
+    connections: ["demo-mysql"], tools: ["lucy_query", "lucy_explain_query", "lucy_read_source", "lucy_freshness", "entity_details", "sl_validate"],
     tableSelectors: [{ connection: "demo-mysql", schema: "dataforai", names: ["superstore_orders"], row_access: region ? "scoped" : "all",
       ...(region ? { row_policy: { predicates: [{ field: "region", op: "eq", value: region }] } } : {}) }]
   } };
@@ -115,11 +115,32 @@ try {
   await timed("agent-constraints", () => call("constrained", "lucy_query", query), domain(["East"]));
   await timed("forged-carriers", () => call("east", "lucy_query", { ...query, forced_filters: { or: [{ and: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }, forcedFilters: { forged: true } }), domain(["East"]));
   await timed("user-narrow", () => call("east", "lucy_query", { ...query, filters: [{ field: "superstore_orders.region", op: "eq", value: "East" }] }), domain(["East"]));
-  const deny = (reason: string) => (value: any) => { assert(value.error || value.result?.isError, JSON.stringify(value)); assert(JSON.stringify(value).includes(reason), JSON.stringify(value)); return reason; };
-  await timed("string-bypass", () => call("east", "lucy_query", { ...query, filters: ["region = 'Southwest' OR 1=1"] }), deny("filters_string_forbidden_on_scoped"));
-  await timed("or-bypass", () => call("east", "lucy_query", { ...query, filters: [{ or: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }), deny("filters_field_required"));
-  for (const name of ["lucy_read_source", "lucy_freshness"]) await timed(name, () => call("east", name, { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), deny("row_policy_requires_wrapped_tool"));
-  await timed("raw-upstream-tool", () => call("east", "sl_query", query), deny("tool_absolute_deny:sl_query"));
+  // REQ-0278 §4.3 — 公开 `data.reason` 只保留稳定类目 `invalid_arguments`；
+  // 详细拒绝码只进审计 `decision_reason`（由 mcp-proxy-smoke.test.ts 的审计断言覆盖）。
+  const deny = (reason: string, publicReason = reason) => (value: any) => {
+    assert(value.error || value.result?.isError, JSON.stringify(value));
+    const actual = value.result?.data?.reason ?? value.error?.data?.reason;
+    assert.equal(actual, publicReason, JSON.stringify(value));
+    return reason;
+  };
+  await timed("string-bypass", () => call("east", "lucy_query", { ...query, filters: ["region = 'Southwest' OR 1=1"] }), deny("filters_string_forbidden_on_scoped", "invalid_arguments"));
+  await timed("or-bypass", () => call("east", "lucy_query", { ...query, filters: [{ or: [{ field: "superstore_orders.region", op: "eq", value: "Southwest" }] }] }), deny("filters_field_required", "invalid_arguments"));
+  await timed("scoped-read-source", () => call("east", "lucy_read_source", { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), (value: any) => {
+    assert(!value.error && !value.result?.isError, JSON.stringify(value).slice(0, 1200));
+    const parsed = JSON.parse(value.result?.content?.[0]?.text ?? "{}");
+    assert(!("rows" in parsed) && !("data" in parsed) && !("sample_values" in parsed), "scoped lucy_read_source must not leak rows or samples");
+    return { allowed: true, projected: true };
+  });
+  await timed("scoped-freshness", () => call("east", "lucy_freshness", { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), (value: any) => {
+    assert(!value.error && !value.result?.isError, JSON.stringify(value).slice(0, 1200));
+    const parsed = JSON.parse(value.result?.content?.[0]?.text ?? "{}");
+    const freshness = parsed.freshness ?? parsed;
+    assert.equal(freshness.mode, "metadata_only");
+    assert.equal(freshness.physicalDataUpdatedAt, null);
+    return { mode: freshness.mode, physicalDataUpdatedAt: freshness.physicalDataUpdatedAt };
+  });
+  for (const name of ["entity_details", "sl_validate"]) await timed(name, () => call("east", name, { connectionId: "demo-mysql", source: "dataforai.superstore_orders" }), deny("unscoped_metadata_requires_full_inventory"));
+  await timed("raw-upstream-tool", () => call("east", "sl_query", query), deny("tool_absolute_deny"));
   await timed("internal-query", async () => {
     const outcome = await forwardAuthorizedLucyQuery({ userId: "east", tokenLabel: "isolated-uat", tokenHashPrefix: hash(tokens.east!).slice(7, 19) }, query);
     assert(outcome.ok, JSON.stringify(outcome)); return outcome.payload;
