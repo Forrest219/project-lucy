@@ -68,9 +68,21 @@ const expected = {
   sources: [{ connectionId: CONNECTION, schema: SCHEMA, sourceName: SOURCE }]
 };
 
-const UI_DIR = "/data/lucy/config/.ktx-ui/field-exposure";
-writeIn(`${UI_DIR}/serving-generation.json`, `${JSON.stringify(serving, null, 2)}\n`);
-writeIn(`${UI_DIR}/expected-ledgers.json`, `${JSON.stringify(expected, null, 2)}\n`);
+// `resolveProjectRoot()` resolves to `/data/lucy` in this image, so the
+// field-exposure UI directory is the content root's parent.
+const UI_DIR = "/data/lucy/.ktx-ui/field-exposure";
+const servingPath = `${UI_DIR}/serving-generation.json`;
+const expectedPath = `${UI_DIR}/expected-ledgers.json`;
+const previous = {
+  serving: (() => {
+    try { return docker(["exec", CONTAINER, "cat", servingPath]); } catch { return null; }
+  })(),
+  expected: (() => {
+    try { return docker(["exec", CONTAINER, "cat", expectedPath]); } catch { return null; }
+  })()
+};
+writeIn(servingPath, `${JSON.stringify(serving, null, 2)}\n`);
+writeIn(expectedPath, `${JSON.stringify(expected, null, 2)}\n`);
 record("SC09-HIDDEN-fixture", "PASS", { generationId, hidden: HIDDEN });
 
 docker(["restart", CONTAINER]);
@@ -220,7 +232,10 @@ record(
 );
 
 // ─── cleanup ──────────────────────────────────────────────────────────────
-docker(["exec", CONTAINER, "sh", "-c", `rm -f '${UI_DIR}/serving-generation.json' '${UI_DIR}/expected-ledgers.json'`]);
+if (previous.serving !== null) writeIn(servingPath, previous.serving);
+else docker(["exec", CONTAINER, "sh", "-c", `rm -f '${servingPath}'`]);
+if (previous.expected !== null) writeIn(expectedPath, previous.expected);
+else docker(["exec", CONTAINER, "sh", "-c", `rm -f '${expectedPath}'`]);
 docker(["restart", CONTAINER]);
 record("SC09-HIDDEN-cleanup", "PASS");
 
