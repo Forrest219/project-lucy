@@ -14,8 +14,8 @@
 | 目标版本 | `v0.43.0` |
 | 验证面 | 纯 MCP / 后端契约（无 WebUI 改动，默认无需浏览器验收臂） |
 | 夹具分级 | `lean`（见 `docs/qa/uat/scale-baseline.md` §0；单机隔离 Docker compose 演示栈 + 合成 KTX/Hive 语义源；收尾 `docker compose down` 保留命名卷） |
-| MIP 门禁 | 受影响场景 MIP 验收 PASS（覆盖 `acl.ts` 热路径与元数据下游投影；开工前与合并前按实际 `git diff` 复核） |
-| 当前状态 | **NOT RUN**（Spec 套件与 Plan v1.0 已定稿并进入开发，待实现完成后按夹具实跑） |
+| MIP 门禁 | 受影响场景 [UAT-MIP](../mcp-inquiry-performance/cases.md) 验收 PASS（覆盖 `acl.ts` 热路径与元数据下游投影；开工前与合并前按实际 `git diff` 复核） |
+| 当前状态 | **PASS WITH GAP**（[2026-12-17 lean 隔离 Docker 跑次](./runs/2026-12-17-req0278-lean-docker/report.md)，候选 `d56fbf48`：`RSM-R0`、`RSM-01`–`RSM-08` 与 `row_access: all` 零回归全 PASS；`RSM-09` 独立 `UAT-MIP` runner 待补；禁止虚标全量 PASS 或 S5） |
 | 用例清单 | [cases.md](./cases.md)（`RSM-R0` + `RSM-01`–`RSM-09`，共 10 项） |
 | 夹具定义 | [fixtures.md](./fixtures.md) |
 | 索引与账本 | [UAT INDEX](../../INDEX.md) · [E2E Ledger](../../../governance/e2e-ledger.md) |

@@ -9,16 +9,16 @@
 
 | 用例 ID | 对应 Spec | 验证主题 | 夹具 | 验证面 | 当前状态 |
 |---|---|---|---|---|---|
-| `RSM-R0` | Day-0 护栏 | `row_access: all` 零回归基线 + 5 套既有测试/脚本预检 | `ID-UNRESTRICTED` | 单测 + 纯 MCP | **NOT RUN** |
-| `RSM-01` | `SC-01` | 受限身份 `lucy_catalog → lucy_read_source → lucy_query` 主路径闭环 | `ID-SCOPED-ROLE` | 纯 MCP（KTX + Hive） | **NOT RUN** |
-| `RSM-02` | `SC-02` | `lucy_freshness` 纯本地 `metadata_only` 零 DB / 零上游 | `ID-SCOPED-ROLE` | 纯 MCP | **NOT RUN** |
-| `RSM-03` | `SC-03` | 双臂负控（E2E 臂 + 单测纵深防御臂 + 越权 + 越界零行） | `ID-SCOPED-ROLE`, `ID-UNAUTH-SRC` | 单测 + 纯 MCP | **NOT RUN** |
-| `RSM-04` | `SC-04` | A/B/C 递归白名单投影、本地 YAML/`ktx.yaml` 绑定与哨兵注入 `fail-closed` | `INJ-*` 全套 | 单测 + 纯 MCP | **NOT RUN** |
-| `RSM-05` | `SC-05` | 4 类拒绝码 × `InquiryFeedback` 真实字段与审计 `decision_reason` | `ID-SCOPED-ROLE` | 单测 + 纯 MCP | **NOT RUN** |
-| `RSM-06` | `SC-06` | `next_tools` 6 组本地门禁过滤与空集合降级提示 | `NT-01`–`NT-06` | 单测 + 纯 MCP | **NOT RUN** |
-| `RSM-07` | `SC-07` | Agent `constraints`（`Role: all` + `constraints`）端到端等价性 | `ID-AGENT-CONSTRAINED` | 纯 MCP（KTX + Hive） | **NOT RUN** |
-| `RSM-08` | `SC-08` | 5 套既有行权限测试/脚本 + `REQ-0259` 反馈测试全量同步通过 | 既有测试套件 | Vitest / Playwright / Script | **NOT RUN** |
-| `RSM-09` | `SC-09` | `row_access: all` 零回归 + 受影响场景 MIP 验收 PASS | `ID-UNRESTRICTED` + 实际 diff | 纯 MCP + MIP | **NOT RUN** |
+| `RSM-R0` | Day-0 护栏 | `row_access: all` 零回归基线 + 5 套既有测试/脚本预检 | `ID-UNRESTRICTED` | 单测 + 纯 MCP | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-01` | `SC-01` | 受限身份 `lucy_catalog → lucy_read_source → lucy_query` 主路径闭环 | `ID-SCOPED-ROLE` | 纯 MCP（KTX + Hive） | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-02` | `SC-02` | `lucy_freshness` 纯本地 `metadata_only` 零 DB / 零上游 | `ID-SCOPED-ROLE` | 纯 MCP | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-03` | `SC-03` | 双臂负控（E2E 臂 + 单测纵深防御臂 + 越权 + 越界零行） | `ID-SCOPED-ROLE`, `ID-UNAUTH-SRC` | 单测 + 纯 MCP | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-04` | `SC-04` | A/B/C 递归白名单投影、本地 YAML/`ktx.yaml` 绑定与哨兵注入 `fail-closed` | `INJ-*` 全套 | 单测 + 纯 MCP | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-05` | `SC-05` | 4 类拒绝码 × `InquiryFeedback` 真实字段与审计 `decision_reason` | `ID-SCOPED-ROLE` | 单测 + 纯 MCP | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-06` | `SC-06` | `next_tools` 6 组本地门禁过滤与空集合降级提示 | `NT-01`–`NT-06` | 单测 + 纯 MCP | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-07` | `SC-07` | Agent `constraints`（`Role: all` + `constraints`）端到端等价性 | `ID-AGENT-CONSTRAINED` | 纯 MCP（KTX + Hive） | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-08` | `SC-08` | 5 套既有行权限测试/脚本 + `REQ-0259` 反馈测试全量同步通过 | 既有测试套件 | Vitest / Playwright / Script | **PASS**（[2026-12-17](./runs/2026-12-17-req0278-lean-docker/report.md)） |
+| `RSM-09` | `SC-09` | `row_access: all` 零回归 + 受影响场景 MIP 验收 PASS | `ID-UNRESTRICTED` + 实际 diff | 纯 MCP + MIP | **PASS WITH GAP**（零回归 PASS；独立 `UAT-MIP` runner 待补） |
 
 ---
 

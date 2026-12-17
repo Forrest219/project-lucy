@@ -17,13 +17,13 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜Spec v1.0 与配对 Plan v1.0、测试台套件均已终稿定稿（2026-12-16）；委托人已明示授权推进运行代码开发（分支 `feat/req-0278-row-policy-scoped-metadata`）；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜实现已落地（分支 `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`），隔离 Docker `lean` 纯 MCP UAT 为 **PASS WITH GAP**（[2026-12-17 跑次](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)：`RSM-R0`、`RSM-01`–`RSM-08` 与零回归全 PASS；`RSM-09` 独立受影响场景 `UAT-MIP` runner 待补）；禁止虚标 S5；≠ 可上线。 |
 | 关联需求 | [REQ-0278](../backlog/entries/REQ-0278-row-policy-scoped-metadata-main-path.md) |
 | 关联范围单 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md) |
 | 关联 Plan | [行权限受限源只读元数据主路径打通与拒绝文案修正 Plan](../plans/lucy-20261216-row-policy-scoped-metadata-main-path-plan.md)（v1.0） |
 | 关联姊妹条目 | [REQ-0247](../backlog/entries/REQ-0247-ktx-probe-column-compiler-leak-fix.md) · [REQ-0279](../backlog/entries/REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md) · [REQ-0280](../backlog/entries/REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md) |
-| 测试台 | [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（NOT RUN；纯 MCP／lean／受影响场景 MIP） |
+| 测试台 | [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（**PASS WITH GAP**；纯 MCP／lean；独立受影响场景 `UAT-MIP` 待补） |
 
 ---
 

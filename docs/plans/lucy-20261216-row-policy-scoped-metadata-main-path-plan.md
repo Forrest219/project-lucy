@@ -7,10 +7,10 @@
 | 稳定 ID | `REQ-0278` |
 | 关联 Spec | [行权限受限源只读元数据主路径打通与拒绝文案修正 Spec](../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（v1.0） |
 | 目标版本 | `v0.43.0`（核心能力／发版阻断项） |
-| 状态 | S3｜Plan v1.0 终稿已定稿（2026-12-16）；配对 Spec v1.0 与测试台套件已完成核验并获委托人显式开发授权，推进独立开发分支 `feat/req-0278-row-policy-scoped-metadata`；UAT：NOT RUN；≠ 可上线。 |
+| 状态 | S4.1｜实现已落地（分支 `feat/req-0278-row-policy-scoped-metadata` @ `d56fbf48`），隔离 Docker `lean` 纯 MCP UAT 为 **PASS WITH GAP**（[2026-12-17 跑次](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)：`RSM-R0`、`RSM-01`–`RSM-08` 与零回归全 PASS；`RSM-09` 独立 `UAT-MIP` runner 待补）；≠ 可上线。 |
 | 授权边界 | 已获委托人显式开发授权；运行代码改动仅在独立开发 worktree（`feat/req-0278-row-policy-scoped-metadata`）实施，不触碰主工作区。 |
 | 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
-| 验收 | Spec §7 `SC-01`–`SC-09` · [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（NOT RUN）· 受影响场景 MIP 验收 PASS |
+| 验收 | Spec §7 `SC-01`–`SC-09` · [UAT-SUITE-ROW-POLICY-SCOPED-METADATA](../qa/uat/suites/row-policy-scoped-metadata/suite.md)（**PASS WITH GAP**）· 受影响场景 MIP 验收（待补） |
 
 ---
 
