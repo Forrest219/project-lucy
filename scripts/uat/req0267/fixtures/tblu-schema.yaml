@@ -1,0 +1,158 @@
+tables:
+  qm_dau_weather_month:
+    table: tblu.qm_dau_weather_month
+    columns:
+      - name: id
+        type: number
+        nullable: true
+        descriptions:
+          db: 行 ID
+          ai: Synthetic row identifier; nullable and not a business primary key.
+      - name: start_time
+        type: time
+        nullable: true
+        descriptions:
+          db: 开始日期
+          ai: Calendar date of the daily-active record.
+      - name: month
+        type: string
+        nullable: true
+        descriptions:
+          db: 月份
+          ai: Reporting month partition value.
+      - name: app_name
+        type: string
+        nullable: true
+        descriptions:
+          db: 应用名
+          ai: Synthetic application name.
+      - name: dau
+        type: number
+        nullable: true
+        descriptions:
+          db: 日活
+          ai: Exact decimal daily-active value.
+
+  f1_detail:
+    table: tblu.f1_detail
+    columns:
+      - name: id
+        type: number
+        nullable: true
+        descriptions:
+          db: 行 ID
+          ai: Nullable synthetic row identifier.
+      - name: tenant
+        type: string
+        nullable: false
+        descriptions:
+          db: 租户
+          ai: Synthetic tenant scope A or B.
+      - name: seq
+        type: number
+        nullable: false
+        descriptions:
+          db: 序号
+          ai: Stable ordering sequence.
+      - name: amount
+        type: number
+        nullable: true
+        descriptions:
+          db: 精确金额
+          ai: "DECIMAL(30,8) exact amount."
+      - name: order
+        type: string
+        nullable: true
+        descriptions:
+          db: 保留字列
+          ai: SQL reserved-word column.
+      - name: start_time
+        type: time
+        nullable: true
+        descriptions:
+          db: 开始日期
+          ai: Calendar date.
+      - name: app_name
+        type: string
+        nullable: true
+        descriptions:
+          db: 应用名
+          ai: "Synthetic application name, may be empty or NULL."
+      - name: month
+        type: string
+        nullable: true
+        descriptions:
+          db: 月份
+          ai: Reporting month.
+
+  f1_quota:
+    table: tblu.f1_quota
+    columns:
+      - name: id
+        type: number
+        nullable: false
+        descriptions:
+          db: 行 ID
+          ai: Synthetic row identifier.
+      - name: tenant
+        type: string
+        nullable: false
+        descriptions:
+          db: 租户
+          ai: Tenant scope A or B.
+      - name: seq
+        type: number
+        nullable: false
+        descriptions:
+          db: 序号
+          ai: Stable ordering sequence.
+      - name: amount
+        type: number
+        nullable: true
+        descriptions:
+          db: 金额
+          ai: Exact decimal amount.
+
+  f1_boundary:
+    table: tblu.f1_boundary
+    columns:
+      - name: id
+        type: number
+        nullable: false
+        descriptions:
+          db: 行 ID
+          ai: Synthetic row identifier.
+      - name: tenant
+        type: string
+        nullable: false
+        descriptions:
+          db: 租户
+          ai: Tenant scope A or B.
+      - name: payload
+        type: string
+        nullable: true
+        descriptions:
+          db: 载荷
+          ai: Bounded long text used for byte-limit tests.
+
+  f1_slow:
+    table: tblu.f1_slow
+    columns:
+      - name: id
+        type: number
+        nullable: false
+        descriptions:
+          db: 行 ID
+          ai: Synthetic row identifier.
+      - name: tenant
+        type: string
+        nullable: false
+        descriptions:
+          db: 租户
+          ai: Tenant scope A.
+      - name: payload
+        type: string
+        nullable: false
+        descriptions:
+          db: 载荷
+          ai: Long text used to force a bounded table scan for capacity tests.

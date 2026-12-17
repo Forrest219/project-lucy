@@ -1,0 +1,11 @@
+name: f1_slow
+table: tblu.f1_slow
+grain:
+  - id
+columns:
+  - name: id
+    type: number
+  - name: tenant
+    type: string
+  - name: payload
+    type: string

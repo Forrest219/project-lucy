@@ -1,0 +1,41 @@
+{
+  "candidate": "a3e0b8ea",
+  "image": "sha256:a34c7e68dcdd849959a7dddf225cb90092776da7fd2a6b048ab5f849ac6d6530",
+  "results": [
+    {
+      "connection": "hive-uat",
+      "label": "native-hive",
+      "release": "rel_20261217_101032_080_a7e50472",
+      "isError": false,
+      "reason": null,
+      "rows": 6,
+      "extra": 0,
+      "adapter": null,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 3998.16
+    },
+    {
+      "connection": "doris-uat",
+      "label": "native-doris",
+      "release": "rel_20261217_101040_742_a93cfdd8",
+      "isError": false,
+      "reason": null,
+      "rows": 12,
+      "extra": 1,
+      "adapter": null,
+      "headers": [
+        "start_time",
+        "app_name"
+      ],
+      "ms": 1076.47
+    }
+  ],
+  "counts": {
+    "total": 2,
+    "pass": 2,
+    "fail": 0
+  }
+}
