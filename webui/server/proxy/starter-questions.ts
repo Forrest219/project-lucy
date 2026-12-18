@@ -132,6 +132,7 @@ const BASIS_ORDER: Record<StarterQuestionBasis, number> = {
 };
 
 const STARTER_PROMPT_ACCESS_TOOLS = [
+  // legacy profile data / discovery tools
   "lucy_catalog",
   "kx_catalog",
   "connection_list",
@@ -146,10 +147,18 @@ const STARTER_PROMPT_ACCESS_TOOLS = [
   "sl_validate",
   "lucy_certified_route",
   "lucy_report_template",
-  METRIC_SEARCH_TOOL,
-  METRIC_SEARCH_ALIAS,
+  "metric_search",
   "metric_get",
-  "lucy_metric_read"
+  // REQ-0252 canonical profile data / discovery tools
+  "data_catalog_list",
+  "data_schema_get",
+  "data_query_run",
+  "data_detail_fetch",
+  "data_query_explain",
+  "data_template_run",
+  "data_session_continue",
+  "data_session_begin",
+  "gov_semantic_validate"
 ] as const;
 
 export function isReservedStarterPromptName(name: string): boolean {
@@ -457,6 +466,12 @@ async function readSourceMetadata(
   return undefined;
 }
 
+function isSensitiveCatalogSource(source: CatalogSourceLike, sensitivePrefixes: readonly string[]): boolean {
+  if (source.table) return isStarterSensitiveTable(source.table, sensitivePrefixes);
+  if (isStarterSensitiveTable(source.sourceName, sensitivePrefixes)) return true;
+  return Boolean(source.schema && isStarterSensitiveTable(`${source.schema}.${source.sourceName}`, sensitivePrefixes));
+}
+
 async function loadExcludedSetForSource(
   source: CatalogSourceLike,
   snapshot: ActivatedSnapshot | null
@@ -573,28 +588,11 @@ async function loadVisibleMetricInputs(
     let matchedSource: CatalogSourceLike | undefined;
     if (bound) {
       matchedSource = catalogSources.find((source) => metricBindingMatchesSource(metric.binding, source));
-      if (matchedSource) {
-        const target = matchedSource.table ?? "";
-        if (target && isStarterSensitiveTable(target, sensitivePrefixes)) continue;
-        if (!target && (isStarterSensitiveTable(matchedSource.sourceName, sensitivePrefixes)
-          || (matchedSource.schema && isStarterSensitiveTable(`${matchedSource.schema}.${matchedSource.sourceName}`, sensitivePrefixes)))) continue;
-      } else if (metric.binding.source) {
-        // Unmatched binding string: still check prefix and any same-name sensitive catalog source
-        // (handles unqualified sourceName bindings).
-        if (isStarterSensitiveTable(metric.binding.source, sensitivePrefixes)) continue;
-        const refNorm = normalizeRefValue(metric.binding.source);
-        const hitsSensitiveSource = catalogSources.some((source) => {
-          const sensitive = source.table
-            ? isStarterSensitiveTable(source.table, sensitivePrefixes)
-            : (isStarterSensitiveTable(source.sourceName, sensitivePrefixes)
-              || Boolean(source.schema && isStarterSensitiveTable(`${source.schema}.${source.sourceName}`, sensitivePrefixes)));
-          if (!sensitive) return false;
-          return normalizeRefValue(source.sourceName) === refNorm
-            || normalizeRefValue(source.table) === refNorm
-            || (source.schema ? normalizeRefValue(`${source.schema}.${source.sourceName}`) === refNorm : false);
-        });
-        if (hitsSensitiveSource) continue;
-      }
+      // Fail-closed: a bound metric must resolve to a visible catalog source and not target a
+      // sensitive-table prefix (including unmatched/unqualified forms).
+      if (!matchedSource) continue;
+      if (isSensitiveCatalogSource(matchedSource, sensitivePrefixes)) continue;
+      if (metric.binding.source && isStarterSensitiveTable(metric.binding.source, sensitivePrefixes)) continue;
     }
     const example = metric.ai_context?.example_questions?.find((item) => typeof item === "string" && item.trim() !== "");
     const sourceRef = matchedSource?.connectionId
@@ -736,7 +734,7 @@ export async function buildStarterQuestionsForIdentity(
   const allCatalogSources = [...(options.catalog?.sources ?? [])];
   const rawSources = sensitivePrefixes === null
     ? []
-    : allCatalogSources.filter((source) => !(source.table && isStarterSensitiveTable(source.table, sensitivePrefixes!)));
+    : allCatalogSources.filter((source) => !isSensitiveCatalogSource(source, sensitivePrefixes!));
   const sortedSources = rawSources.sort((a, b) => a.sourceName.localeCompare(b.sourceName));
   const exampleRefs = parseCatalogExampleRefs(options.catalog?.examples);
   const matchedExampleSource = sortedSources.find((source) => Boolean(findCatalogExampleRef(exampleRefs, source)));
@@ -781,7 +779,7 @@ export async function buildStarterQuestionsForIdentity(
       schema: source.schema,
       sourceName: source.sourceName,
       metadata,
-      catalogExample: isPrimaryExample ? {} : undefined
+      catalogExample: isPrimaryExample && matchedExampleSource === source ? {} : undefined
     };
   };
 

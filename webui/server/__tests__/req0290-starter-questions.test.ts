@@ -331,6 +331,12 @@ describe("REQ-0290 Wave A starter questions (unit)", () => {
     expect(isReservedStarterPromptName("lucy_starter_questions")).toBe(false);
     expect(isReservedStarterPromptName("profit-sop")).toBe(false);
     expect(hasStarterPromptAccess(new Set(["lucy_catalog"]))).toBe(true);
+    expect(hasStarterPromptAccess(new Set(["data_catalog_list"]))).toBe(true);
+    expect(hasStarterPromptAccess(new Set(["data_query_run"]))).toBe(true);
+    expect(hasStarterPromptAccess(new Set(["data_schema_get"]))).toBe(true);
+    expect(hasStarterPromptAccess(new Set(["gov_semantic_validate"]))).toBe(true);
+    expect(hasStarterPromptAccess(new Set(["lucy_metric_search"]))).toBe(false);
+    expect(hasStarterPromptAccess(new Set(["lucy_metric_read"]))).toBe(false);
     expect(hasStarterPromptAccess(new Set(["lucy_skill_search"]))).toBe(false);
     expect(starterQuestionsRequestAllowed({})).toBe(true);
     expect(starterQuestionsRequestAllowed({ scope: "sources" })).toBe(true);
@@ -545,11 +551,11 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
 
     const getRes = await rpc(DATA_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
     const promptText = String(getRes.json.result?.messages?.[0]?.content?.text ?? "");
-    expect(promptText).toContain(firstPrompt.prompt);
+    for (const item of body.starterQuestions) expect(promptText).toContain(item.prompt);
 
     const initRes = await rpc(DATA_TOKEN, "initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "t", version: "1" } });
     const instructions = String(initRes.json.result?.instructions ?? "");
-    expect(instructions).toContain(firstPrompt.prompt);
+    for (const item of body.starterQuestions) expect(instructions).toContain(item.prompt);
 
     const kxRes = await call(DATA_TOKEN, "kx_catalog", {});
     const kxBody = JSON.parse(kxRes.json.result.content[0].text) as { starterQuestions: unknown };
@@ -574,6 +580,7 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
 
   it("shrinks starter budget to remaining initialize deadline instead of overflowing the 1s line", async () => {
     mcpRuntime.instructionsDecisionTestHooks.deadlineMs = 500;
+    starterRuntime.starterQuestionsTestHooks.instructionsBudgetMs = 5000;
     starterRuntime.starterQuestionsTestHooks.beforeBuild = () => new Promise((resolve) => setTimeout(resolve, 700));
     const res = await rpc(DATA_TOKEN, "initialize", {
       protocolVersion: "2024-11-05",
@@ -755,6 +762,17 @@ metrics:
     expect(body.starterQuestions?.some((q) => q.basis === "metric")).toBe(false);
     // Source-derived examples remain available.
     expect(body.starterQuestions?.some((q) => q.prompt.includes("superstore_orders"))).toBe(true);
+
+    // Short-lived failure cache: immediately after health recovers the cached empty metric
+    // set is still used, then cache reset restores the metric example.
+    delete starterRuntime.starterQuestionsTestHooks.failMetricHealth;
+    const cachedRes = await call(DATA_TOKEN, "lucy_catalog", {});
+    const cachedBody = JSON.parse(cachedRes.json.result.content[0].text) as { starterQuestions?: Array<{ basis: string }> };
+    expect(cachedBody.starterQuestions?.some((q) => q.basis === "metric")).toBe(false);
+    starterRuntime.resetStarterQuestionsCachesForTests();
+    const freshRes = await call(DATA_TOKEN, "lucy_catalog", {});
+    const freshBody = JSON.parse(freshRes.json.result.content[0].text) as { starterQuestions?: Array<{ basis: string }> };
+    expect(freshBody.starterQuestions?.some((q) => q.basis === "metric")).toBe(true);
   });
 
   it("drops a revoked source while keeping the catalog tool and other grants (incremental revocation)", async () => {
@@ -872,5 +890,62 @@ metrics:
     const text = String(get.json.result?.messages?.[0]?.content?.text ?? "");
     expect(text).toContain("利润分析规程");
     expect(text).not.toContain("superstore_orders");
+  });
+
+  it("keeps catalog tool schema free of unimplemented scope/cursor params", async () => {
+    const res = await rpc(DATA_TOKEN, "tools/list");
+    const tools = (res.json.result?.tools ?? []) as Array<{ name: string; inputSchema?: { properties?: Record<string, unknown> } }>;
+    const catalog = tools.find((tool) => tool.name === "lucy_catalog");
+    expect(catalog).toBeDefined();
+    expect(Object.keys(catalog?.inputSchema?.properties ?? {})).toEqual([]);
+  });
+
+  it("reuses the same catalog L2 cache entry for lucy_catalog {} and prompts/get starter", async () => {
+    await call(DATA_TOKEN, "lucy_catalog", {});
+    const { catalogCacheStats } = await import("../proxy/catalog-cache.js");
+    const before = catalogCacheStats();
+    await rpc(DATA_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
+    const after = catalogCacheStats();
+    expect(after.l2.misses).toBe(before.l2.misses);
+  });
+
+  it("does not mark source_example when exposure dropped the catalog example and keeps prompts consistent", async () => {
+    const fe = await import("../proxy/field-exposure.js");
+    const { buildTestLedgerText } = await import("../proxy/field-exposure-publish.js");
+    const src = { connectionId: "mysql-aliyun", schema: "dataforai", sourceName: "superstore_orders" };
+    const text = buildTestLedgerText(src, ["total_sales"]);
+    const key = fe.sourceKey(src.connectionId, src.schema, src.sourceName);
+    const base = fe.bootstrapEmptyServingGeneration("gen-req0290-drop");
+    const parsed = fe.parseLedgerYaml(text, src);
+    const snap = {
+      ...base,
+      generationId: "gen-req0290-drop",
+      upstreamExecutionGenerationId: "gen-req0290-drop",
+      admissionMode: "OPEN" as const,
+      expectedSetLoad: {
+        state: "ready" as const,
+        set: new Set([key]),
+        digest: "d-drop",
+        generationId: "gen-req0290-drop",
+        expectedSetRequired: true
+      },
+      exposureLedgersBySource: new Map([[key, text]]),
+      exposureDigestPerSource: new Map([[key, parsed.digest ?? "digest-drop"]])
+    };
+    await fe.activateExecutionGenerationStratB(snap, { projectRoot });
+
+    const lucyRes = await call(DATA_TOKEN, "lucy_catalog", {});
+    const lucyBody = JSON.parse(lucyRes.json.result.content[0].text) as {
+      starterQuestions: Array<{ prompt: string; basis: string }>;
+    };
+    const kxRes = await call(DATA_TOKEN, "kx_catalog", {});
+    const kxBody = JSON.parse(kxRes.json.result.content[0].text) as {
+      starterQuestions: Array<{ prompt: string; basis: string }>;
+    };
+    expect(lucyBody.starterQuestions.map((q) => q.prompt)).toEqual(kxBody.starterQuestions.map((q) => q.prompt));
+    expect(lucyBody.starterQuestions.map((q) => q.prompt).join("\n")).not.toContain("销售总额");
+    expect(lucyBody.starterQuestions.map((q) => q.prompt).join("\n")).toContain("利润总额");
+    // kx_catalog's query-shape example is dropped by exposure rewrite → no source_example claimed.
+    expect(kxBody.starterQuestions.some((q) => q.basis === "source_example")).toBe(false);
   });
 });

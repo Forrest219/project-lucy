@@ -1860,13 +1860,10 @@ function pipeResponse(
 function kxCatalogTool() {
   return {
     name: "kx_catalog",
-    description: "Compatibility catalog. Lists only the sources available to this agent, with role-scoped starterQuestions on the first default page. Prefer lucy_catalog for new clients.",
+    description: "Compatibility catalog. Lists only the sources available to this agent. Prefer lucy_catalog for new clients.",
     inputSchema: {
       type: "object",
-      properties: {
-        scope: { type: "string", enum: ["all", "sources", "connections"], description: "Optional catalog scope; starterQuestions is omitted for scope=connections." },
-        cursor: { type: "string", description: "Optional pagination cursor; starterQuestions is omitted on paged requests." }
-      },
+      properties: {},
       additionalProperties: false
     }
   };
@@ -1875,13 +1872,10 @@ function kxCatalogTool() {
 function lucyCatalogTool() {
   return {
     name: "lucy_catalog",
-    description: "List only the connections and semantic sources available to this agent, with safe query examples for the visible domain and role-scoped starterQuestions on the first default page (omitted for scope=connections or paged cursor requests). Call this before choosing a database or source.",
+    description: "List only the connections and semantic sources available to this agent, with safe query examples for the visible domain. Call this before choosing a database or source.",
     inputSchema: {
       type: "object",
-      properties: {
-        scope: { type: "string", enum: ["all", "sources", "connections"], description: "Optional catalog scope; starterQuestions is omitted for scope=connections." },
-        cursor: { type: "string", description: "Optional pagination cursor; starterQuestions is omitted on paged requests." }
-      },
+      properties: {},
       additionalProperties: false
     }
   };
@@ -10486,7 +10480,7 @@ async function buildDenialRepairPayload(
         data = await (toolName === "connection_list"
           ? connectionList(identity)
           : bounded
-            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
+            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs ?? {} })
             : kxCatalog(identity));
       } catch (error) {
         if (bounded) catalogWorkActive -= 1;
@@ -11717,12 +11711,12 @@ async function buildDenialRepairPayload(
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
     const promptName = typeof params?.name === "string" ? params.name.trim() : "";
     if (isReservedStarterPromptName(promptName)) {
-      const promptVisibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
       const promptBudget = starterQuestionsTestHooks.promptBudgetMs ?? STARTER_PROMPT_BUDGET_MS;
       let starterUnavailableReason: "timeout" | "unavailable" | null = null;
       let starter: StarterQuestionsResult = { starterQuestions: [], reason: "no_composable_material" };
+      const promptVisibleTools = new Set<string>();
 
-      // Whole reserved-prompt flow (access preflight + catalog + starter) shares one hard budget/abort.
+      // Whole reserved-prompt flow (tool visibility + access preflight + catalog + starter) shares one hard budget/abort.
       const promptStartedAt = Date.now();
       const promptController = new AbortController();
       const promptTimer = setTimeout(() => promptController.abort(), promptBudget);
@@ -11731,8 +11725,14 @@ async function buildDenialRepairPayload(
         else promptController.signal.addEventListener("abort", () => reject(new Error("prompt_budget_aborted")), { once: true });
       });
       aborted.catch(() => undefined);
-      let promptAccess = hasStarterPromptAccess(promptVisibleTools);
+      let promptAccess = false;
       try {
+        const allowedTools = await Promise.race([
+          allowedToolNames(identity).catch(() => [] as string[]),
+          aborted
+        ]);
+        for (const tool of allowedTools) promptVisibleTools.add(tool);
+        promptAccess = hasStarterPromptAccess(promptVisibleTools);
         if (!promptAccess) {
           promptAccess = await Promise.race([
             (async () => {
