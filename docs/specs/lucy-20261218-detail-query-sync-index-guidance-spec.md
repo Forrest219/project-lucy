@@ -4,12 +4,12 @@
 |---|---|
 | 文档名称 | 纯明细查询同步索引引导与非误导性拒绝回执 Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
 | 本次优化计划版本 | v0.44.0（2026-12-18 委托人批准自 S0 激活并挂入 v0.44.0，推进至 S1） |
 | 撰写日期 | 2026-12-18 |
 | 撰写人 | Gemini Agent |
 | 委托人 | xingchen |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
 | 基于材料 | [REQ-0212 需求正文](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md)；[REQ-0183 明细 grain 与过滤引用诚实 Spec](lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md)；[REQ-0225 发布权威可观测与恢复 Spec](lucy-20261209-publish-authority-observability-and-recovery-spec.md)；[REQ-0235 语义执行世代观测修复 Spec](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md)；2026-12-18 Comate × Lucy 调用日志复盘（会话 `2b3d1e67`，11/11 纯明细拒绝 vs 15/15 聚合成功） |
 | 适用范围 | WebUI 接入/发布引导面（管理侧）与 MCP Proxy 纯明细拒绝/解释回执（`lucy_query`、`lucy_explain_query`） |
 | 输出位置 | `docs/specs/lucy-20261218-detail-query-sync-index-guidance-spec.md` |
@@ -18,7 +18,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S1 |
-| 状态 | S1｜v0.1-draft。2026-12-18 委托人批准挂入 `v0.44.0` 并起草 Spec 推进至 S1；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
+| 状态 | S1｜v0.2-draft。2026-12-18 委托人批准挂入 `v0.44.0` 并起草 Spec 推进至 S1；同日按 REQ-0284 v0.4-draft §2.6 联合合同与评审意见修订（穷举映射表、管理端条件、画像/术语）；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0212](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md) |
 | 关联合同 | [REQ-0183](lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md)（fail-closed 既有契约） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0228](lucy-20261209-ops-observability-control-surface-spec.md)（ops 探针分工） |
@@ -27,7 +27,7 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：在**不放宽 `REQ-0183` fail-closed 契约、不引入读时自动恢复**的前提下，补齐纯明细主路径的两端闭环：① 管理端在接入/改表保存后若发布权威未证明或索引未同步，明确展示状态提示与「同步索引并生效」直达动作；② MCP 侧 `lucy_query` 与 `lucy_explain_query` 在纯明细因发布权威/索引未就绪被拒时，去除误导性的 `Access denied` 前缀，返回脱敏细粒度原因码、诚实的 `retryable: false`、面向管理员的恢复指引与 `trace_id`，避免 Agent 将其误判为字段权限问题而反复盲试字段组合。
+- 本条承诺：在**不放宽 `REQ-0183` fail-closed 契约、不引入读时自动恢复**的前提下，补齐纯明细主路径的两端闭环：① 管理端在接入/改表保存后若发布权威未证明或索引未同步，明确展示状态提示与「同步索引并生效」直达动作；② MCP 侧 `lucy_query` 与 `lucy_explain_query` 在纯明细因发布权威/索引未就绪被拒时，去除误导性的 `Access denied` 前缀，返回脱敏细粒度原因码、`next_step.retryable: true`（`REQ-0236` 域语义：责任方处理后原请求有效，非立即重试）、面向管理员的恢复指引与 `trace_id`，避免 Agent 将其误判为字段权限问题而反复盲试字段组合。
 - 本条出口：SC-01–SC-08（均为后续验收设计，本次不执行）。
 - 不在本条出口：放宽 `field_exposure_unavailable` 拒绝语义或修改 ACL／字段暴露／行策略；读时自动触发 reindex 或启动时自动改写基线（委托人 2026-12-09 已裁定禁止）；ops 角色经 MCP 读取 reindex 状态/库存的只读探针（归 `REQ-0228`）；发布记录基线保护与只读诊断 API 本身（已由 `REQ-0225` 收口）；`runtime-status` 公共载体主责裁定（归 `REQ-0209`）；客户现场运维操作。
 - 上线关系：本条收口不表示可上线。
@@ -45,12 +45,13 @@
 
 ### 2.1 管理侧（WebUI）：同步索引提示与发布权威状态入口（承接 REQ-0225 P3）
 
-1. **触发与展示位置**：
-   - 在数据源接入/启用表/Schema Manifest 保存成功后的反馈区，以及语义资产/发布管理顶部区域，直接消费 `REQ-0225` 既有只读诊断接口 `GET /api/semantic-assets/publish-authority`（不新增第二套判定逻辑）。
-   - 当接口判定发布权威未证明（如未同步索引、存在待生效变更、基线记录缺失或执行层状态未确认）时，展示清晰的状态横幅，明确说明「当前带度量聚合查询不受影响，但无度量纯明细查询将处于保护性拦截状态，需完成『同步索引并生效』后方可用」。
-2. **可操作动作与权限隔离**：
-   - 仅对具备语义发布/重建索引权限的管理员展示「同步索引并生效」直达按钮；点击后调用既有 `POST /api/semantic-assets/reindex` 并实时刷新权威状态，**禁止后台静默自动触发**。
-   - 非管理员角色仅查看只读提示与「联系管理员执行同步索引」指引，不暴露无权操作入口或内部路径。
+1. **触发条件（绑定实际待发布变更与当前生效证明，冻结）**：
+   - 提示不得仅凭全局发布权威状态推断某张刚保存的表是否已生效。后端须为当前 `(connection, source)` 计算并返回**实际待发布变更**、`pendingDigest`（待发布输入摘要）与**当前生效证明状态**，由前端直接消费该结果（复用 `REQ-0225` 既有诊断数据源与判定，不新增第二套判定逻辑）；全局状态不得当作某表的生效证明。
+   - 按状态枚举分别展示：`no_pending_change`（无待发布变更：不显示「同步索引并生效」提示）、`index_not_synced`（有待发布变更且当前生效代次未包含该变更）、`recovery_pending`（存在未关闭恢复）、`execution_unconfirmed`（激活/执行状态未确认）、`generation_mismatch`（服务代次与证明不一致）、`state_unavailable`（状态读取失败：只读提示，不给可点击同步按钮误导）。仅对管理员可按「同步索引并生效」处理的待同步状态展示同步动作与说明。
+   - 仅当当前生效证明未覆盖该来源待发布变更时，说明「当前该来源的无度量纯明细查询处于保护性拦截状态，需完成『同步索引并生效』后方可用；带 `measures` 且具备执行范围准入的聚合查询不受本条限制」——不得无条件承诺所有聚合必成功（执行范围准入可拒绝聚合）。
+2. **可操作动作、确认与并发保护（冻结）**：
+   - 仅对具备语义发布/重建索引权限的管理员展示「同步索引并生效」直达按钮；点击后调用既有 `POST /api/semantic-assets/reindex`，**必须复用既有确认流程与 `pendingDigest` 校验**：请求携带展示时的 `pendingDigest`，服务端比对当前待发布摘要，不一致（确认后又有新变更）则拒绝并提示刷新，不执行旧摘要同步；执行期间禁用重复点击并展示进行中状态；**禁止后台静默自动触发**（未点击零 POST，页面加载/保存不自动调用）。
+   - 非管理员角色仅查看只读提示与「联系管理员执行同步索引」指引，不暴露无权操作入口或内部路径；只读身份不发 reindex 请求。
 
 ### 2.2 MCP 侧（`lucy_query`）：非误导性拒绝文案与诚实回执（承接 REQ-0225 P4/P5）
 
@@ -58,21 +59,39 @@
    - 对外机器码保持 `reason: "field_exposure_unavailable"`（兼容既有监控与审计分类），但**用户/Agent 可读文案不得以 `Access denied` 开头**，改用中性、准确的运维态表述（例如：`Detail query unavailable (field_exposure_unavailable): semantic publish authority or index synchronization is not confirmed for row-level queries.`）。
    - 明确说明两点：① 该拦截不是字段权限不足或字段组合超限；② 请勿通过增减明细列反复盲试，可先向管理员确认「同步索引并生效」，或在不依赖逐行明细时改用带 `measures` 的聚合查询。
 2. **脱敏细粒度原因码（`detail_reason`）**：
-   - 在拒绝响应的结构化 `data` 中透出脱敏枚举 `detail_reason`（不泄露文件路径、内部密钥、未授权表名或进程拓扑），严格区分：
+   - 在拒绝响应的结构化 `data` 中透出脱敏枚举 `detail_reason`（不泄露文件路径、内部密钥、未授权表名或进程拓扑）。**以 `REQ-0235`/`REQ-0236` 已收口语义为基线**，既有 `detail_reason`（`no_grain`、`row_identity_unproven`、`definition_invalid`、`grain_not_exposed`、`definition_or_generation_unavailable`、`detail_grain_internal_error` 等）与审计映射**全部保留不变**；`detail_grain_internal_error` 仍按 `REQ-0235` D2（`retryable:true`、内部异常审计 `internal_error`），**不**纳入本条新增同步引导子码，也不改写为治理交接。
+   - 本条**仅**在发布权威未证明分支新增四个细化子码（穷举映射表由本条维护：覆盖 `publish-authority.ts` `PublishAuthorityUnavailableReason` 全部枚举及 `detail-grain.ts` stage `source_unresolved`/`proof_not_proven`/`generation_mismatch`/`admission_denied`/`view_stale`；无明确映射者保持 `definition_or_generation_unavailable` 且不附同步引导）：
      - `index_not_synced`（新表/变更尚未执行同步索引并生效）
-     - `recovery_pending`（存在未关闭的恢复状态）
+     - `recovery_pending`（`recovery_open` 等存在未关闭的恢复状态）
      - `execution_unconfirmed`（激活态或语义执行层状态未确认）
      - `generation_mismatch`（服务代次与基线不一致）
-     - `detail_grain_internal_error`（对齐 `REQ-0235` D2 内部校验异常）
-3. **诚实的恢复契约字段**：
-   - `retryable`: 在 `index_not_synced` / `recovery_pending` / `execution_unconfirmed` / `generation_mismatch` 场景下固定为 `false`（在管理员未执行同步索引前，客户端原样或微调字段重试均无意义）。
-   - `owner`: `"admin"`；`action`: `"sync_semantic_index"`；`phase`: `"not_started"`；`executionStatus`: `"not_executed"`；携带同次 `trace_id`。
-   - `repair` / `next_step`: 仅给出诚实、可执行指引（通知管理员在管理端执行「同步索引并生效」；不要引导 Agent 反复重读源表或反复调用 `lucy_explain_query`）。
+3. **诚实的恢复契约字段（对齐 `REQ-0236` 既有枚举与语义，`REQ-0284` v0.3-draft §2.6 联合冻结）**：
+   - `recovery`：`{ owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed", traceId }`；携带同次 `trace_id`（与 `recovery.traceId`、`feedback.traceId` 同值）。不再输出扁平 `owner: "admin"`／`action: "sync_semantic_index"` 字段。
+   - `retryable`：语义沿用 `REQ-0236`——**`next_step.retryable: true` 表示“责任方（管理员）完成处理后，原请求仍然有效”，不是立即重试**。上述四个子码使用 `next_step.retryable: true`；若顶层信封提供 `retryable` 字段则取同值 `true` 并与 `next_step` 一致（不得输出与嵌套矛盾的 `false`）。
+   - `repair` / `next_step`: 仅给出诚实、可执行指引（联系管理员在管理端执行「同步索引并生效」后再用原请求重试；不要立即反复重试、不要引导 Agent 反复重读源表或反复调用 `lucy_explain_query`）；`feedback.category: "governance"`。
+
+2.5 **穷举输入→公开 `detail_reason` 映射表（冻结，覆盖全部枚举；实现以机器可校验 fixture 落盘）**：
+
+下表覆盖 `webui/server/publish-authority.ts` 的 `PublishAuthorityUnavailableReason` 全部 31 个枚举、`detail-grain.ts` 5 个判定 stage 与内部异常 D2。`detail-grain.ts` 当前只返回 `proof.state`，实现须将底层 `proof.reason` 透传至规划/审计以命中本表（Task 1）。未在本表列出的原因不得推断同步引导，保持既有 `definition_or_generation_unavailable`。
+
+| 输入（发布权威 `proof.reason` / 阶段 / 异常） | 公开 `detail_reason` | 旧码兼容 / 审计 | 同步引导与 recovery（仅下四子码） | explain 行为 |
+|---|---|---|---|---|
+| `baseline_missing` | `index_not_synced` | 原 proof reason 入审计 detail | 治理交接/同步引导 | 附 `detailExecutable:false` 与一致字段 |
+| `attempt_reference_missing`、`release_reference_missing`、`attempt_missing`、`attempt_not_terminal`、`release_missing`、`release_unpublished`、`covered_input_mismatch`、`manifest_digest_mismatch` | `index_not_synced` | 同上 | 治理交接/同步引导 | 同上 |
+| `recovery_open` | `recovery_pending` | 同上 | 治理交接/恢复提示（按本表恢复字段） | 同上 |
+| `activation_unconfirmed`、`serving_view_missing`、`serving_view_unreadable`、`serving_view_not_open`、`execution_view_unconfirmed`、`execution_gate_armed`、`execution_gate_unreadable`、`release_ambiguous`、`release_attempt_ambiguous`、`attempt_reference_invalid`、`release_reference_invalid`、`attempt_unreadable`、`baseline_changed_during_read` | `execution_unconfirmed` | 同上 | 治理交接（执行/状态未确认；repair 引导管理员确认/同步后重试，不承诺同秒可重试） | 同上 |
+| `identity_mismatch`、`attempt_generation_mismatch`、`attempt_release_mismatch`、`release_attempt_mismatch`、`serving_generation_mismatch` | `generation_mismatch` | 同上 | 治理交接（代次不一致，管理员处理后原请求重试） | 同上 |
+| `baseline_unreadable`、`state_file_invalid`、`state_io_error` | `definition_or_generation_unavailable`（既有，不新增子码） | 既有审计/恢复（无同步引导） | **不附**同步引导/治理 recovery | 既有 `detailPlanning` 语义 |
+| stage `source_unresolved`、`admission_denied`、`view_stale` | `definition_or_generation_unavailable`（既有） | stage 仅入审计 | **不附**同步引导 | 既有 |
+| stage `proof_not_proven` | 按底层 `proof.reason` 命中上表对应行（须透传 `proof.reason`；未透传前不得统一导同步） | 原 reason 入审计 | 随映射行 | 随映射行 |
+| stage `generation_mismatch`（serving generation ≠ proof generation） | `generation_mismatch` | 原 stage 入审计 | 治理交接 | 附 `detailExecutable:false` |
+| 内部异常（`REQ-0235` D2） | `detail_grain_internal_error`（既有） | 既有 D2：`INTERNAL_ERROR_REASONS`→`internal_error`、`retryable:true`、独立内部台账 | **不附**同步引导/不改为治理交接 | 既有 |
+| 既有 `no_grain`/`row_identity_unproven`/`definition_invalid`/`grain_not_exposed` 等 | 原既有 `detail_reason` 不变 | 既有审计/恢复 | 不附同步引导（`grain_not_exposed` 无 change recovery） | 既有 |
 
 ### 2.3 `lucy_explain_query` 诊断一致性
 
-- 当 `detailPlanning.available === false` 时，携带与 `lucy_query` 完全一致的脱敏 `detail_reason`、`retryable` 与 `repair`。
-- 明确区分「权限检查通过」与「明细规划可执行」两层语义（如补充 `detailExecutable: false` 或清晰的 `blockingSummary`），降低调用方看到顶层 `allowed: true` 就误判纯明细可成交的风险；不改变现有规划判定与拒绝逻辑。
+- **仅当** `detailPlanning.available === false` 的原因命中 §2.2 映射表的上表四个发布权威子码行（`index_not_synced`/`recovery_pending`/`execution_unconfirmed`/`generation_mismatch`）时，携带与 `lucy_query` 一致的脱敏 `detail_reason`、`next_step.retryable: true`、`repair` 与同一 `recovery` 建议，并附 `detailExecutable: false`。其余原因（`grain_not_exposed`/`no_grain`/`definition_invalid`/`definition_or_generation_unavailable`/D2 等）保持既有 `detail_reason`/语义，不得统一解释为需要同步索引，也不附同步引导。
+- 明确区分「权限检查通过」与「明细规划可执行」两层语义；`lucy_explain_query` 保持成功规划响应且 **`isError` 字段保持既有省略**（不新增、不强制写 `isError:false`），不得整体改写成执行失败信封。
 
 ## 核心流程（伪代码）
 
@@ -88,24 +107,29 @@ function handleDetailModeQueryOrExplain(req, authCtx, publishAuthority):
     status = evaluatePublishAuthority(publishAuthority, req.connectionId)
     if not status.proven:
       detailReason = mapToRedactedDetailReason(status.cause)
-      // 枚举白名单：index_not_synced | recovery_pending | execution_unconfirmed | generation_mismatch | detail_grain_internal_error
+      // 发布权威细化子码白名单：index_not_synced | recovery_pending | execution_unconfirmed | generation_mismatch
+      // 无明确映射的 proof reason 保持 definition_or_generation_unavailable；内部异常归 REQ-0235 D2 detail_grain_internal_error
       payload = {
         reason: "field_exposure_unavailable",
         detail_reason: detailReason,
         message: "Detail query unavailable: semantic publish authority or index sync is not confirmed. Not a field permission error.",
-        retryable: false,
-        owner: "admin",
-        action: "sync_semantic_index",
-        phase: "not_started",
-        executionStatus: "not_executed",
-        repair: "请勿重复调整明细列盲试；请联系管理员在 WebUI 执行「同步索引并生效」，或在不依赖逐行明细时改用带 measures 的聚合查询。",
+        next_step: { retryable: true },   // REQ-0236 语义：责任方处理后原请求有效，不是立即重试
+        recovery: {
+          owner: "governance",
+          action: "handoff",
+          phase: "planning",
+          executionStatus: "not_executed",
+          traceId: req.traceId
+        },
+        repair: "请勿重复调整明细列盲试；请联系管理员在 WebUI 执行「同步索引并生效」后再用原请求重试，或在不依赖逐行明细时改用带 measures 的聚合查询。",
         trace_id: req.traceId
       }
       if req.tool == "lucy_explain_query":
-        return { ...explainBase, detailExecutable: false, detailPlanning: { available: false, ...payload } }
-      return buildStructuredMcpError(payload)
-
-  return proceedToExecution(req)
+        return { ...explainBase, detailExecutable: false, detailPlanning: { available: false, ...payload } }  // isError 保持省略；早返回，不进入执行
+      return failureEnvelope(payload)  // 经 REQ-0259 唯一投影（REQ-0284 §2.5）
+  if req.tool == "lucy_explain_query":
+    return { ...explainBase }   // 正常 explain 规划结果，不进入 executeOnce
+  return executeInPlanLayer(req)  // 唯一执行入口；不在此伪代码内直接 dispatch
 ```
 
 ## 3. 安全红线与非目标
@@ -120,10 +144,31 @@ function handleDetailModeQueryOrExplain(req, authCtx, publishAuthority):
 | 场景 | 验证要点 |
 |---|---|
 | SC-01 未同步仍严格拒绝 | 新启用表未点「同步索引并生效」时，纯明细 `lucy_query` 仍被拒绝，零 SQL 下发，同表带 `measures` 聚合查询成功 |
-| SC-02 非误导文案与诚实回执 | 拒绝响应不再包含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`、`retryable: false`、`owner: "admin"`、`trace_id` 及明确 `repair` |
-| SC-03 细粒度原因码脱敏区分 | 分别构造未同步、执行层未确认、代次不一致与内部异常四类夹具，均返回对应脱敏 `detail_reason`，且不含磁盘路径或未授权对象名 |
+| SC-02 非误导文案与诚实回执 | 拒绝响应不再包含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`、`next_step.retryable: true`（责任方处理后原请求有效，非立即重试；顶层若含 `retryable` 同值不矛盾）、`recovery: { owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed" }`、`trace_id`、`feedback.category: "governance"` 及明确 `repair` |
+| SC-03 细粒度原因码脱敏区分 | 分别构造未同步、恢复未关闭（`recovery_pending`）、执行层未确认（`execution_unconfirmed`）、代次不一致（`generation_mismatch`）四类发布权威夹具，均返回对应脱敏 `detail_reason`，且不含磁盘路径或未授权对象名；`detail_grain_internal_error` 按 `REQ-0235` D2 既有语义验证（不归入同步引导子码）；穷举 proof reason 映射表逐项断言，无映射者保持 `definition_or_generation_unavailable` |
 | SC-04 `lucy_explain_query` 不误读 | 对未同步源执行 `lucy_explain_query`（无度量明细），返回一致的 `detail_reason` 与不可执行摘要，不误导为可直接成交 |
 | SC-05 WebUI 提示与直达同步 | 启用表/保存 Manifest 后未同步时，WebUI 清晰展示状态横幅与「同步索引并生效」按钮；未点击前后台不自动触发 |
 | SC-06 同步后主路径闭环恢复 | 管理员按提示点击「同步索引并生效」完成后，横幅消退，原纯明细 `lucy_query` 请求原样重试成功返回数据 |
 | SC-07 非管理员视图隔离 | 无发布/索引权限用户不显示可点击的同步按钮，仅展示只读状态提示 |
 | SC-08 既有权限拒绝零退化 | 真实无表权/列权/字段未暴露请求仍按原权限拒绝语义返回（如 `field_not_exposed` / `tool_forbidden`），不与本条混淆 |
+
+## 5. 受影响画像
+
+> 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。按 4 画像与冻结子面逐行判定；主路径可用性复核：未放宽 fail-closed，新增提示与拒绝均给纯 MCP 可执行恢复/聚合替代路径，修复后原请求成交见 SC-06。
+
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号） | 负向时的补偿路径 |
+|---|---|---|---|---|---|
+| P1 问数方 | 未同步纯明细拒绝文本以 `Access denied` 开头，被误判权限/字段组合问题并盲试。 | 明确「非权限、非字段组合问题」；给出 `detail_reason`、同次 `trace_id`、可操作指引（管理员同步后原请求重试；或改用带 measures 且具备执行准入的聚合查询）。`next_step.retryable:true` 表示处理后原请求有效。 | P1·问数面 ↑ / P1·报告面 ＝（未触碰） | SC-01、SC-02、SC-03、SC-04、SC-06、SC-08 | 仍保持 fail-closed（不得放宽）；修复/同步后原请求原样成交（SC-06）；聚合对照正控（SC-01/SC-06）；零自动 reindex（SC-05） |
+| P2 治理方 | 发布权威失败笼统归因，无法区分同步/恢复/代次/权限。 | 脱敏细化原因码+穷举映射；未映射保持旧码不误导；管理端提示以 `pendingDigest` 与当前生效证明为依据，不把全局状态当表级事实。 | P2·语义口径面 ＝（未触碰）/ P2·权限授权面 ＝ | SC-02、SC-03、SC-05、SC-08 | — |
+| P3 运维方 | 管理端显示同步按钮条件不明、可能误触发。 | 明确状态枚举与确认/`pendingDigest`/并发保护；只读身份无入口；零自动 POST；不可用读取失败不误导同步。 | P3·交付运维面 ＝ / P3·运行观察面 ↑ | SC-05、SC-07 | — |
+| P4 管理层 | 失败回执误导导致明细需求流失。 | 统计口径与成功数据/失败分母不变；明细主路径可恢复。 | P4·口径质量面 ＝ / P4·业务结果面 ＝ | SC-06、SC-08 | — |
+
+## 6. Terminology Compliance
+
+This feature follows `webui/docs/00-product-terminology-standard.md`.
+
+New terms: none（不新增产品概念或 WebUI 导航菜单项）
+
+- 复用既有术语：`同步索引并生效`、`发布权威`、`纯明细查询`、`field_exposure_unavailable`、`detail_reason`、`recovery`、`next_step`、`traceId`/`trace_id`。
+- 中文主术语：Trace ID 统一用“调用链路 ID”（字段名保持 `trace_id`/`traceId`）；`pendingDigest`、`detail_reason`、`recovery` 为机器字段名，展示时添加浏览器翻译防御。
+- 新增子码（拟新增，须在 `inquiry-feedback.ts`/`audit-classification.ts`/`audit-trace-span.ts` 登记，未实现不得称已存在）：`index_not_synced`、`recovery_pending`、`execution_unconfirmed`、`generation_mismatch`；`detail_grain_internal_error` 为 `REQ-0235` 既有码，不列为新增。

@@ -32,10 +32,10 @@
 
 1. **Task 1：细分并透传脱敏 `detail_reason`**
    - 位置：`webui/server/proxy/detail-grain.ts`、`webui/server/publish-authority.ts`、`webui/server/proxy/mcp-proxy.ts`。
-   - 内容：将现有笼统的 `definition_or_generation_unavailable` 映射为白名单脱敏枚举（`index_not_synced` / `recovery_pending` / `execution_unconfirmed` / `generation_mismatch` / `detail_grain_internal_error`），零路径/内部标识泄露。
+   - 内容：以 `REQ-0235`/`REQ-0236` 既有 `detail_reason` 映射为基线保留既有码（含 `detail_grain_internal_error` 按 REQ-0235 D2 不变），仅对发布权威未证明分支新增四个脱敏细化子码（`index_not_synced` / `recovery_pending` / `execution_unconfirmed` / `generation_mismatch`）并维护覆盖全部 `PublishAuthorityUnavailableReason` 与 detail-grain stage 的穷举映射表（无映射者保持 `definition_or_generation_unavailable`），零路径/内部标识泄露。
 2. **Task 2：改造 `lucy_query` 与 `lucy_explain_query` 明细拒绝回执**
    - 位置：`webui/server/proxy/mcp-proxy.ts`。
-   - 内容：移除 `field_exposure_unavailable` 面向调用方文案中的 `Access denied` 前缀；补齐 `retryable: false`、`owner: "admin"`、`action: "sync_semantic_index"`、`repair` 与同次 `trace_id`；同步在 `lucy_explain_query` 补充 `detail_reason` 与不可执行摘要。
+   - 内容：移除 `field_exposure_unavailable` 面向调用方文案中的 `Access denied` 前缀；按 `REQ-0284` v0.3-draft §2.6 与 `REQ-0236` 既有语义补齐 `recovery={owner:"governance",action:"handoff",phase:"planning",executionStatus:"not_executed",traceId}`、`next_step.retryable:true`（责任方处理后原请求有效，非立即重试；顶层若含 `retryable` 同值不矛盾）、`repair` 与同次 `trace_id`；`lucy_explain_query` 仅在发布权威未证明原因下附 `detail_reason`、`detailExecutable:false`（`isError` 保持省略）；真实字段权限拒绝不带 `detail_reason`/`recovery`；同步寻找/登记测试台（INDEX、`suite-faces.json`、e2e-ledger）。
 3. **Task 3：WebUI 发布权威横幅与「同步索引并生效」直达引导**
    - 位置：`webui/src/` 语义资产/数据源接入与发布页面（复用 `GET /api/semantic-assets/publish-authority` 与 `POST /api/semantic-assets/reindex`）。
    - 内容：启用表或保存 Manifest 后若发布权威未证明，展示状态横幅与管理员直达同步入口；非管理员仅见只读提示；禁止自动触发。

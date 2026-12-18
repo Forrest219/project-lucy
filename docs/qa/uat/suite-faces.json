@@ -1487,6 +1487,29 @@
         "status": "exempt",
         "reason": "REQ-0283 仅为 Token 签发成功页的浏览器端 Blob 下载 UX，不改 MCP 查询执行算法、权限面或响应提交；不主张问询性能预算。"
       }
+    },
+    "UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE": {
+      "dir": "orderby-alias-error-envelope",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0284 调整 MCP 代理查询参数规划与失败信封投影；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（OAE-10）；若实现实际改动权限热路径或全局响应提交，按实际 diff 升级 mip linked。"
+      }
+    },
+    "UAT-SUITE-DETAIL-SYNC-GUIDANCE": {
+      "dir": "detail-sync-guidance",
+      "faces": [
+        "mcp",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0212 调整纯明细拒绝回执与 WebUI 同步索引引导；保留同身份同数据改前/候选 MCP 与 WebUI 交互耗时/调用次数/错误/恢复对照（MCP 与 API 分列）；若 diff 触及共享授权屏障/全局响应提交则升级 mip linked。"
+      }
     }
   }
 }
