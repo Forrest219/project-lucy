@@ -3,6 +3,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
+import {
+  evaluateExactToolSurface,
+  getProfileManifest,
+} from "./mcp-contract-profiles/manifests.mjs";
 
 const R1_TOOLS = [
   "lucy_catalog",
@@ -79,6 +83,8 @@ const { values } = parseArgs({
   options: {
     "proxy-url": { type: "string" },
     token: { type: "string" },
+    profile: { type: "string" },
+    case: { type: "string" },
     connection: { type: "string", short: "c" },
     source: { type: "string", short: "s" },
     measure: { type: "string", short: "m" },
@@ -153,10 +159,29 @@ const expectedDefaultLimit = parseOptionalPositiveIntFlag(
 );
 const forbiddenMeasures = Array.isArray(values["forbid-measure"]) ? values["forbid-measure"] : [];
 const outFile = path.resolve(String(values.out ?? "inbox/lucy-r1-mcp-contract-evidence.json"));
+const requestedProfile = stringValue("profile", "LUCY_MCP_CONTRACT_PROFILE");
+const requestedCaseId = stringValue("case", "LUCY_MCP_CONTRACT_CASE");
+const profileEntry = requestedProfile ? getProfileManifest(requestedProfile) : null;
+if (requestedProfile && !profileEntry) {
+  throw new Error(`Unknown --profile: ${requestedProfile} (supported: r1-frozen-v1, current-v1)`);
+}
+const activeProfileCase = profileEntry && requestedProfile === "current-v1" && requestedCaseId
+  ? profileEntry.manifest.cases.find((item) => item.caseId === requestedCaseId) ?? null
+  : null;
+if (requestedProfile === "current-v1" && requestedCaseId && !activeProfileCase) {
+  throw new Error(`Unknown --case for current-v1: ${requestedCaseId}`);
+}
+const activeToolProfileHeader = activeProfileCase?.toolProfileHeader ?? profileEntry?.manifest?.toolProfileHeader ?? null;
 
 const evidence = {
   contract: "lucy-r1-controlled-data-service",
   target: "lucy-mcp-proxy",
+  ...(profileEntry ? {
+    profile: requestedProfile,
+    manifestVersion: profileEntry.manifest.manifestVersion,
+    manifestSha256: profileEntry.sha256,
+    ...(requestedCaseId ? { caseId: requestedCaseId } : {}),
+  } : {}),
   checkedAt: new Date().toISOString(),
   generatedBy: "scripts/smoke/lucy-r1-mcp-contract-smoke.mjs",
   proxyUrl,
@@ -194,6 +219,7 @@ async function rpc(sessionId, method, params) {
     accept: "application/json, text/event-stream",
     authorization: `Bearer ${token}`
   };
+  if (activeToolProfileHeader) headers["x-mcp-tool-profile"] = activeToolProfileHeader;
   if (sessionId) headers["mcp-session-id"] = sessionId;
   const response = await fetch(proxyUrl, {
     method: "POST",
@@ -472,9 +498,14 @@ async function main() {
       capabilities: {},
       clientInfo: { name: "lucy-r1-mcp-contract-smoke", version: "0.1.0" }
     });
+    const serverInfoName = init.body?.result?.serverInfo?.name;
+    if (typeof serverInfoName === "string" && serverInfoName.trim()) {
+      evidence.serverInfoName = serverInfoName.trim();
+    }
     mark("initialize", init.ok && !init.body?.error && Boolean(init.sessionId), {
       httpStatus: init.status,
       sessionIdPresent: Boolean(init.sessionId),
+      ...(evidence.serverInfoName ? { serverInfoName: evidence.serverInfoName } : {}),
       response: tail(init.body)
     });
     if (!init.ok || init.body?.error || !init.sessionId) throw new Error("initialize failed");
@@ -482,15 +513,31 @@ async function main() {
 
     const list = await rpc(init.sessionId, "tools/list", {});
     const names = toolNames(list.body);
-    const missingTools = R1_TOOLS.filter((tool) => !names.includes(tool));
-    const extraTools = names.filter((tool) => !R1_TOOLS.includes(tool));
+    evidence.actualTools = names;
+    const expectedSurfaceTools = activeProfileCase
+      ? activeProfileCase.expectedTools
+      : (requestedProfile === "r1-frozen-v1" && profileEntry
+        ? profileEntry.manifest.expectedTools.map((t) => t.name)
+        : R1_TOOLS);
+    const profileForbiddenTools = activeProfileCase
+      ? activeProfileCase.forbiddenTools
+      : (requestedProfile === "r1-frozen-v1" && profileEntry ? profileEntry.manifest.forbiddenTools : []);
+    const surfaceEval = evaluateExactToolSurface({
+      actualTools: names,
+      expectedTools: expectedSurfaceTools,
+      forbiddenTools: profileForbiddenTools,
+    });
+    const missingTools = surfaceEval.missingTools;
+    const extraTools = surfaceEval.extraTools;
     const exposedUpstreamSemanticTools = LEGACY_UPSTREAM_SEMANTIC_TOOLS.filter((tool) => names.includes(tool));
     const exposedForbiddenTools = forbiddenTools.filter((tool) => names.includes(tool));
-    mark("toolSurface", list.ok && !list.body?.error && missingTools.length === 0 && extraTools.length === 0, {
+    mark("toolSurface", list.ok && !list.body?.error && surfaceEval.ok, {
       tools: names,
-      expectedTools: R1_TOOLS,
+      expectedTools: expectedSurfaceTools,
       missingTools,
-      extraTools
+      extraTools,
+      ...(surfaceEval.duplicateTools.length ? { duplicateTools: surfaceEval.duplicateTools } : {}),
+      ...(surfaceEval.forbiddenHits.length ? { forbiddenHits: surfaceEval.forbiddenHits } : {}),
     });
     mark("upstreamSemanticToolsHidden", exposedUpstreamSemanticTools.length === 0, {
       forbiddenUpstreamSemanticTools: LEGACY_UPSTREAM_SEMANTIC_TOOLS,

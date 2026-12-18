@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { parse } from "yaml";
+import { validateProfileSmokeEvidence } from "./mcp-contract-profiles/manifests.mjs";
 
 const ROOT = process.cwd();
 const STRICT = process.argv.includes("--strict");
@@ -1031,6 +1032,23 @@ function validateMcpContractEvidence(filePath) {
   const errors = [];
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, errors: ["evidence root must be an object"] };
+  }
+  if (typeof value.profile === "string" && value.profile.trim()) {
+    const profileValidation = validateProfileSmokeEvidence(value);
+    if (profileValidation.status !== "PASS") {
+      return {
+        ok: false,
+        status: profileValidation.status,
+        profile: profileValidation.profile,
+        errors: profileValidation.errors,
+        summary: {
+          contract: value.contract,
+          target: value.target,
+          profile: value.profile,
+          manifestSha256: value.manifestSha256,
+        },
+      };
+    }
   }
   if (value.contract !== "lucy-r1-controlled-data-service") errors.push('contract must be "lucy-r1-controlled-data-service"');
   if (value.target !== "lucy-mcp-proxy") errors.push('target must be "lucy-mcp-proxy"');
