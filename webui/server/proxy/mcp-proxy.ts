@@ -168,6 +168,12 @@ import {
   type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
 } from "./detail-grain.js";
 import {
+  buildDetailSyncGuidanceReceipt,
+  isPublishSyncDetailReason,
+  mapDetailUnavailableToGuidance,
+  type PublishSyncDetailReason
+} from "./detail-sync-guidance.js";
+import {
   recoveryForDispatchFailure,
   recoveryForPlanningDenial,
   recoveryForUpstreamResponse,
@@ -2953,7 +2959,7 @@ const LUCY_DETAIL_COUNT_MEASURE_NAME = "_lucy_detail_count";
 
 type LucyDetailGrainOrigin = DetailGrainOrigin;
 
-type LucyDetailGrainDenyReason = DetailGrainFailure | "grain_not_exposed";
+type LucyDetailGrainDenyReason = DetailGrainFailure | "grain_not_exposed" | PublishSyncDetailReason;
 
 type LucyDetailQueryAdaptation = {
   mode: "grain_row_projection" | "technical_projection";
@@ -3210,6 +3216,10 @@ function prepareLucyQueryForUpstream(
 }
 
 function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason);
+    return `${receipt.message} ${receipt.repair}`;
+  }
   switch (reason) {
     case "row_identity_unproven":
       return "The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed.";
@@ -3240,7 +3250,9 @@ function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason
   return {
     args, detailReason,
     denyReason: detailReason === "grain_not_exposed" ? "field_not_exposed"
-      : (detailReason === "definition_or_generation_unavailable" || detailReason === "detail_grain_internal_error")
+      : (detailReason === "definition_or_generation_unavailable"
+          || detailReason === "detail_grain_internal_error"
+          || isPublishSyncDetailReason(detailReason))
         ? "field_exposure_unavailable"
         : "invalid_arguments:lucy_query:detail_true_rows_unavailable",
     hint: hintForDetailGrainDenial(detailReason),
@@ -3269,10 +3281,15 @@ async function planLucyDetailQuery(
   try {
     const captured = await captureDetailGrainView(args.connectionId, parts.source);
     if (!captured.ok) {
+      const mapped = mapDetailUnavailableToGuidance({
+        stage: captured.stage,
+        proofReason: captured.proofReason,
+        isInternalError: captured.reason === "internal_error"
+      });
       return detailPlanDenial(
         args,
-        captured.reason === "internal_error" ? "detail_grain_internal_error" : "definition_or_generation_unavailable",
-        formatDetailGrainAuditDetail(captured.stage, captured.causeSummary)
+        mapped.detailReason,
+        formatDetailGrainAuditDetail(captured.stage, captured.proofReason ?? captured.causeSummary)
       );
     }
     const view = captured.view;
@@ -3321,6 +3338,22 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       const decision = await aclCheck(identity, candidate.tool, candidate.arguments).catch(() => null);
       if (decision?.allowed) calls.push(candidate);
     }
+  }
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason);
+    return {
+      detail_reason: receipt.detail_reason,
+      message: receipt.message,
+      repair: receipt.repair,
+      retryable: receipt.retryable,
+      recovery: receipt.recovery,
+      next_step: {
+        action: calls.length ? "diagnose_source" : "contact_governance",
+        calls,
+        message: receipt.message,
+        retryable: true
+      }
+    };
   }
   return {
     detail_reason: reason,
