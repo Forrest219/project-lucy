@@ -18,7 +18,7 @@ import {
 } from "../iqc-fixtures.mjs";
 import { runIqcFixturesCli } from "../iqc-fixtures.mjs";
 import { parseSelectedCases, runIqcSuite } from "../iqc-suite-runner.mjs";
-import { extractToolCallsFromLog, runIqcHostCapture } from "../iqc-host-capture.mjs";
+import { buildHostArgs, extractToolCallsFromLog, inferHostKind, runIqcHostCapture } from "../iqc-host-capture.mjs";
 
 const tempDirs = [];
 afterEach(async () => {
@@ -128,7 +128,9 @@ const mode = ${JSON.stringify(mode)};
 if (mode === "silent") {
   process.exit(0);
 }
-emit({ type: "thread.started", thread_id: "fake-thread-1", model: "test-model" });
+if (mode !== "mcode-inactive-param") {
+  emit({ type: "thread.started", thread_id: "fake-thread-1", model: "test-model" });
+}
 if (mode === "active-begin") {
   emit({
     type: "item.completed",
@@ -177,6 +179,28 @@ if (mode === "active-begin") {
       tool: "lucy_begin_question",
       arguments: { question: questionText, intentSummary: "fake" }
     }
+  });
+} else if (mode === "mcode-inactive-param") {
+  emit({ type: "exec.started", sessionId: "mvs_fake_session", runId: "r1", sequence: 1 });
+  emit({
+    type: "item.started",
+    sessionId: "mvs_fake_session",
+    item: { id: "item_1", type: "tool_call", toolCall: { id: "tc_1", name: "mcp__lucy__query", status: 4 } }
+  });
+  emit({
+    type: "item.updated",
+    sessionId: "mvs_fake_session",
+    item: { id: "item_1", type: "tool_call", toolCall: { id: "tc_1", name: "mcp__lucy__query", status: 1, input: { question: questionText, limit: 10, followUp } } }
+  });
+  emit({
+    type: "item.completed",
+    sessionId: "mvs_fake_session",
+    item: { id: "item_1", type: "tool_call", toolCall: { id: "tc_1", name: "mcp__lucy__query", status: 2, output: "ok" } }
+  });
+  emit({
+    type: "exec.completed",
+    sessionId: "mvs_fake_session",
+    model: { providerId: "minimax", modelId: "DeepSeek-Flash" }
   });
 } else if (mode === "no-question") {
   emit({
@@ -692,5 +716,114 @@ describe("REQ-0218 IQC-v043 fixed real-host capture", () => {
     assert.equal(parsed.toolCalls.length, 2);
     assert.deepEqual(parsed.toolCalls.map((call) => call.name), ["lucy_begin_question", "lucy_query"]);
     assert.equal(parsed.toolCalls[0].args.question, Q1);
+  });
+
+  it("parses mcode stream-json multi-frame tool_call items and object models", () => {
+    const log = [
+      JSON.stringify({ type: "exec.started", sessionId: "mvs_x", runId: "r1", sequence: 1 }),
+      JSON.stringify({
+        type: "item.started",
+        sessionId: "mvs_x",
+        item: { id: "item_1", type: "tool_call", toolCall: { id: "tc_1", name: "mcp__lucy__begin_question", status: 4 } }
+      }),
+      JSON.stringify({
+        type: "item.updated",
+        sessionId: "mvs_x",
+        item: { id: "item_1", type: "tool_call", toolCall: { id: "tc_1", name: "mcp__lucy__begin_question", status: 1, input: { question: Q2, followUp: true } } }
+      }),
+      JSON.stringify({
+        type: "item.completed",
+        sessionId: "mvs_x",
+        item: { id: "item_1", type: "tool_call", toolCall: { id: "tc_1", name: "mcp__lucy__begin_question", status: 2, output: "ok" } }
+      }),
+      JSON.stringify({
+        type: "exec.completed",
+        sessionId: "mvs_x",
+        model: { providerId: "minimax", modelId: "DeepSeek-Flash", variant: "thinking" }
+      })
+    ].join("\n");
+    const parsed = extractToolCallsFromLog(log);
+    assert.equal(parsed.parsedEvents, 5);
+    assert.equal(parsed.threadId, "mvs_x");
+    assert.equal(parsed.reportedModel, "minimax/DeepSeek-Flash");
+    assert.equal(parsed.toolCalls.length, 1);
+    assert.equal(parsed.toolCalls[0].name, "mcp__lucy__begin_question");
+    assert.equal(parsed.toolCalls[0].args.question, Q2);
+    assert.equal(parsed.toolCalls[0].args.followUp, true);
+  });
+
+  it("builds mcode exec arguments with --session only on follow-up questions", () => {
+    const base = {
+      host: { kind: "mcode" },
+      binary: "/opt/mcode",
+      commandPrefix: [],
+      model: "minimax/DeepSeek-Flash",
+      workDir: "/tmp/host-work",
+      lastMessageFile: "/tmp/host-work/q1.txt",
+      prompt: "hello"
+    };
+    const first = buildHostArgs({ ...base, sessionId: null, isFollowUp: false });
+    assert.deepEqual(first, [
+      "exec",
+      "--cwd", "/tmp/host-work",
+      "--model", "minimax/DeepSeek-Flash",
+      "--output-format", "stream-json",
+      "--no-ptc",
+      "--output-last-message", "/tmp/host-work/q1.txt",
+      "hello"
+    ]);
+    const followUp = buildHostArgs({ ...base, sessionId: "mvs_x", isFollowUp: true });
+    assert.ok(followUp.includes("--session"));
+    assert.equal(followUp[followUp.indexOf("--session") + 1], "mvs_x");
+    assert.equal(followUp[followUp.length - 1], "hello");
+    assert.equal(inferHostKind({}, "/Users/x/.minimax-code/bin/mcode"), "mcode");
+    assert.equal(inferHostKind({ kind: "codex" }, "/opt/mcode"), "codex");
+    const templated = buildHostArgs({ ...base, host: { invocation: ["bin", "--q", "{prompt}"] }, isFollowUp: false });
+    assert.deepEqual(templated, ["bin", "--q", "hello"]);
+  });
+
+  it("drives an mcode-kind host, merges streamed frames, and writes a token-free .mcp.json", async () => {
+    const dir = await makeTempDir("lucy-iqc-host-mcode-");
+    await writeFile(path.join(dir, "token.txt"), "secret-token-value\n", "utf8");
+    const scriptPath = await createFakeHostScript(dir, "fake-mcode-host.mjs", { mode: "mcode-inactive-param" });
+    const manifest = resolvedManifest({
+      host: {
+        kind: "mcode",
+        name: "mcode",
+        binaryPath: scriptPath,
+        model: "minimax/DeepSeek-Flash",
+        version: "0.8.8",
+        configDigest: "config-digest"
+      },
+      identities: [
+        { label: "ID-A", participation: "active", workloadClass: "interactive" },
+        { label: "ID-I", participation: "inactive", workloadClass: "interactive", bearerTokenFile: "token.txt" }
+      ],
+      hostCapture: {
+        baseline: { perQuestionCalls: { q1: 1, q2: 1 } },
+        questions: [
+          { id: "q1", text: Q1, followUp: false },
+          { id: "q2", text: Q2, followUp: true }
+        ]
+      }
+    });
+    const manifestPath = await writeJson(path.join(dir, "resolved.json"), manifest);
+    const outDir = path.join(dir, "out");
+    const code = await silence(() =>
+      runIqcHostCapture(["--manifest", manifestPath, "--arm", "candidate", "--identity", "inactive", "--out", outDir])
+    );
+    assert.equal(code, 0);
+    const result = JSON.parse(await readFile(path.join(outDir, "result.json"), "utf8"));
+    assert.equal(result.verdict, "PASS");
+    assert.equal(result.host.kind, "mcode");
+    assert.equal(result.host.mcpConfigFile, "host-work/.mcp.json");
+    assert.equal(result.questions[0].capturePath, "param");
+    assert.equal(result.questions[0].toolCallCount, 1);
+    assert.equal(result.questions[1].relationRecorded, "follow_up");
+    const mcpRaw = await readFile(path.join(outDir, "host-work", ".mcp.json"), "utf8");
+    const mcp = JSON.parse(mcpRaw);
+    assert.equal(mcp.mcpServers.lucy.type, "http");
+    assert.equal(mcp.mcpServers.lucy.headers.Authorization, "Bearer ${LUCY_IQC_BEARER_TOKEN}");
+    assert.ok(!mcpRaw.includes("secret-token-value"));
   });
 });
