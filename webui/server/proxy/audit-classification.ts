@@ -469,7 +469,11 @@ export const VALIDATION_REASONS = new Set([
   "ambiguous_field",
   "aggregate_of_aggregate",
   "wiki_not_found",
-  "completeness_denominator_required"
+  "completeness_denominator_required",
+  // REQ-0284 §2.5.3 — order_by alias & field validation codes.
+  "ambiguous_order_by_alias",
+  "unsupported_order_by_alias_granularity",
+  "invalid_order_by_field"
 ]);
 
 export const SCHEMA_FAILURE_REASONS = new Set([

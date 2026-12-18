@@ -167,7 +167,7 @@ const EXECUTION_UNAVAILABLE_REASONS = new Set([
   "execution_runtime_unavailable", "execution_config_stale", "execution_canary_blocked",
   "config_missing", "policy_missing_connection", "execution_interrupted"
 ]);
-const UPSTREAM_ERROR_REASONS = new Set(["upstream_error", "hive_query_failed"]);
+const UPSTREAM_ERROR_REASONS = new Set(["upstream_error", "hive_query_failed", "upstream_query_error"]);
 const INTERNAL_ERROR_REASONS = new Set([
   "answer_verifiability_assemble_failed",
   "conversation_turn_write_failed",

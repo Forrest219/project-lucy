@@ -230,6 +230,12 @@ import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
 import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { extractOutputSummaryFields, extractOutputSummaryFromBody } from "../audit/output-summary.js";
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
+import {
+  collectDeclaredOrderByAliasKeys,
+  collectOrderByDeclarations,
+  decideOrderByBindings,
+  revalidateBoundOrderBy
+} from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
 import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
@@ -1953,8 +1959,16 @@ function semanticQueryInputProperties(maxLimit: number) {
     dimensions: { type: "array", items: semanticFieldRef },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
-    order_by: { type: "array", items: orderByRef },
-    orderBy: { type: "array", items: orderByRef },
+    order_by: {
+      type: "array",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      items: orderByRef
+    },
+    orderBy: {
+      type: "array",
+      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      items: orderByRef
+    },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
   };
 }
@@ -1962,7 +1976,7 @@ function semanticQueryInputProperties(maxLimit: number) {
 function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
-    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields; order_by/orderBy also supports current-query measures[].name and non-granularity dimensions[].name aliases (case-sensitive exact match; conflicting or dotted aliases are rejected locally). dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1975,7 +1989,7 @@ function lucyQueryTool(maxLimit: number) {
 function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
-    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Shares the same order_by/orderBy alias rules (source.column, measures[].name, non-granularity dimensions[].name) as lucy_query. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -2389,7 +2403,7 @@ export function inferSingleSourceQueryArgs(
   let normalizedCount = 0;
   const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
   const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
-  const outputAliases = new Set<string>();
+  const outputAliases = collectDeclaredOrderByAliasKeys(args);
   if (Array.isArray(args.measures)) {
     for (const measure of args.measures) {
       if (typeof measure === "string") {
@@ -9699,15 +9713,47 @@ async function buildDenialRepairPayload(
     // the repair path.
     if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+      // REQ-0284 Stage 3 — collect alias declarations from canonicalArgs before Stage 4 bare-field qualification.
+      const preStage4Args = toolArgs as Record<string, unknown>;
+      const orderByDeclarations = collectOrderByDeclarations(preStage4Args);
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
         queryPermissionSnapshotHash = inferredPermissions.permissions.snapshotHash;
-        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
+        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, preStage4Args);
         if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
-          beforeSourceInference = deepCopyJson(toolArgs as Record<string, unknown>);
+          beforeSourceInference = deepCopyJson(preStage4Args);
           toolArgs = inferred.args;
           setAuditExecArgs(toolArgs);
         }
+      }
+      // REQ-0284 Stage 5 — deterministic order_by alias binding (8-row decision table, zero downstream on rejection).
+      const aliasBinding = decideOrderByBindings(toolArgs as Record<string, unknown>, orderByDeclarations);
+      if (!aliasBinding.ok) {
+        await respondInvalidArguments(
+          aliasBinding.reason,
+          aliasBinding.repairHint,
+          {
+            reason: aliasBinding.reason,
+            repair: aliasBinding.repairHint,
+            retryable: false,
+            failureDimension: "用法与语义"
+          },
+          { reason: aliasBinding.reason, detail: `row=${aliasBinding.decisionRow}` }
+        );
+        return;
+      }
+      if (aliasBinding.changedCount > 0) {
+        if (!beforeSourceInference) {
+          beforeSourceInference = deepCopyJson(preStage4Args);
+        }
+        toolArgs = aliasBinding.boundUserArgs;
+        setAuditExecArgs(toolArgs);
+      }
+      // REQ-0284 Stage 5.5 — final safety revalidation after alias binding.
+      const boundOrderByUnsafe = revalidateBoundOrderBy(toolArgs as Record<string, unknown>, toolName);
+      if (boundOrderByUnsafe) {
+        await respondInvalidArguments(boundOrderByUnsafe);
+        return;
       }
     }
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，

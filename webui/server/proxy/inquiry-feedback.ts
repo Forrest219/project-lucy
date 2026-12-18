@@ -203,6 +203,11 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   missing_required_filter: "input",
   source_ambiguous: "input",
   ambiguous_source: "input",
+  // REQ-0284 §2.5.3 — order_by alias & upstream error envelope vocabulary.
+  ambiguous_order_by_alias: "input",
+  unsupported_order_by_alias_granularity: "input",
+  invalid_order_by_field: "input",
+  upstream_query_error: "unknown",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
   source_not_found: "input",
   semantic_catalog_unavailable: "availability",
@@ -426,12 +431,17 @@ const LOCAL_EXACT_SUBTREE_KEYS: ReadonlySet<string> = new Set([
   "queryGuard"
 ]);
 
-/** 本地可信机器字段全集（顶层 `data` 与 `_meta.lucy` 共用）。 */
+/** 本地可信机器字段全集（顶层 `data` 与 `_meta.lucy` 共用；REQ-0284 §2.5.2 新增键仅限本地可信生产者）。 */
 const LOCAL_MACHINE_KEYS: ReadonlySet<string> = new Set([
   ...SAFE_DATA_KEYS,
   "capacityScope",
   "max",
-  "queryGuard"
+  "queryGuard",
+  "message",
+  "repair",
+  "failureDimension",
+  "trace_id",
+  "originLayer"
 ]);
 
 /** 承载节点（result / error）允许保留的键名。 */
@@ -1004,6 +1014,21 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "受限数据源的只读元数据安全投影校验未通过，系统已按安全策略阻断本次响应。";
       feedback.impact = "本次元数据读取未返回结果，以防止未授权数据或异常载荷暴露。";
       feedback.userAction = withTrace("请勿直接重试同一请求，将追踪编号交给治理负责人检查语义源配置与元数据投影告警。", traceId);
+    } else if (normReason === "ambiguous_order_by_alias") {
+      feedback.category = "input";
+      feedback.userMessage = "排序字段命中了存在歧义或含点号碰撞的别名声明，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请为维度或度量声明唯一且不含点号的别名，或在 order_by 中直接改用完整的规范字段（source.column）后重试。", traceId);
+    } else if (normReason === "unsupported_order_by_alias_granularity") {
+      feedback.category = "input";
+      feedback.userMessage = "当前排序引用了带时间粒度（granularity）的维度别名，暂不支持直接按该别名排序。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请改用未带时间粒度的维度字段、度量别名排序，或移除该排序项后重试。", traceId);
+    } else if (normReason === "invalid_order_by_field") {
+      feedback.category = "input";
+      feedback.userMessage = "排序字段在当前查询中未被识别为有效的维度或度量。";
+      feedback.impact = "本次查询未返回结果，请修正排序字段后重新发起。";
+      feedback.userAction = withTrace("请确认 order_by 中的字段为当前查询已声明的维度/度量别名或完整规范字段（source.column）后重试。", traceId);
     }
 
   }
