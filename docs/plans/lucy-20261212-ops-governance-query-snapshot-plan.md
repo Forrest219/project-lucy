@@ -2,17 +2,18 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 配对实施计划／v0.1-draft |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | 配对实施计划／v0.2-draft |
+| 日期 | 2026-12-18（v0.2-draft 评审修订；初稿 2026-12-12） |
 | 稳定 ID / 台账号 | REQ-0230／无 |
-| 状态 | S1｜草案；终稿未确权；未获开发授权；本轮仅起草与只读核查 |
-| 授权边界 | 委托人 2026-12-12 授权起草 Spec 套件；下列实施任务均未开工，运行代码、私有配置与客户环境操作不在本轮授权内 |
-| 验收 | 配对 Spec SC-01–SC-09；测试台 `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT`（当前 NOT RUN） |
+| 状态 | S1｜v0.2-draft 草案；已按 2026-12-18 评审修订；终稿未确权；未获开发授权 |
+| 授权边界 | 委托人 2026-12-12 授权起草 Spec 套件；2026-12-18 授权直接修订套件；下列实施任务均未开工，运行代码、私有配置与客户环境操作不在本轮授权内 |
+| 架构对齐 | MCP §6.3 · 治理面 §2 · AUTH-06 · AR-04 · ADJ-001 · ADJ-002 |
+| 验收 | 配对 Spec SC-01–SC-13；测试台 `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT`（当前 NOT RUN） |
 | 目标版本 / 优先级 | v0.45.0（本次设计计划）／P1（沿用池内；是否升 P0 待裁定，不入既有核心分母） |
-| 配套 | [Spec](../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [需求正文](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) |
+| 配套 | [Spec](../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [需求正文](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) · [评审记录](../reviews/2026-12-18-req0230-spec-suite-review.md) |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
+| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；2026-12-18 委托人授权直接修订套件；仅文档、不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
 
 ## 1. 目标
 
@@ -31,19 +32,19 @@
 | 顺序 | 任务 | 预计落点／边界 | 对应验收 |
 |---|---|---|---|
 | T1 | 改前复现与版本证据矩阵 | 真实 Docker、原始裸请求先发；冻结独立配置／审计真值和多代行证据。静态版本候选转运行结论须逐个有镜像证据 | SC-01、02、09 |
-| T2 | 统一来源解析 | `webui/server/proxy/mcp-proxy.ts` 与 Lucy 现有 ACL／查询形状适配；保留 unresolved、核对全部显式别名；只对 lucy-ops 生效，不改 KTX 源码 | SC-03、04、07 |
-| T3 | 所有治理查询走同一绑定路径 | `webui/server/ops-evidence/governance-snapshot.ts`、`gov-filters.ts` 的现有能力优先复用；保证顶层快照合取约束、错误关闭、请求生命周期释放；不趁机重做 GC | SC-01、02、05、06、08 |
-| T4 | 稳定错误与审计 | D4 错误信封、角色可见的重试示例、原因映射及脱敏；不让 internal error 冒充来源拼错；不增 WebUI 页面／导航 | SC-04–07 |
-| T5 | 有意义的回归与负控 | 扩现有 ops 治理集成测试／ACL 引用测试；登记必要根测试到 `root-test-registry.json`。新增用例针对原漏口、注入绕过与多代，而非重复实现 | SC-01–08 |
-| T6 | Docker Day-0 与完整局部验收 | 先案发形状与恢复，再全源名单、局部并发与性能对照；跑次落本套件 `runs/`，更新测试台结果 | SC-01–09 |
+| T2 | 统一来源解析 | `webui/server/proxy/mcp-proxy.ts` 与 Lucy 现有 ACL／查询形状适配；使用严格 `(connectionId, sourceName)` 解析与正式载体白名单，禁止 `extractTables`／`addTableRefsFromText` 的 permissive 文本扫描和全局唯一回退；核对四 source／三 connection 别名冲突；非正式载体保持既有形状错误优先；只对 lucy-ops 生效，不改 KTX 源码 | SC-03、04、07 |
+| T3 | 所有治理查询走同一绑定路径 | `webui/server/ops-evidence/governance-snapshot.ts`、`gov-filters.ts` 的现有能力优先复用；保证顶层快照合取约束、错误关闭、`try/finally` 绑定释放（含注入／断言失败）、请求生命周期释放；不趁机重做 GC | SC-01、02、05、06、08 |
+| T4 | 稳定错误与审计 | D4 错误信封、角色可见的重试示例、原因映射及脱敏；四个新原因码登记 `LUCY_FIXED_CODE_PREFIXES`、审计允许列表、`publicFailureCode` 与 `inquiry-feedback.ts`；不让 internal error 冒充来源拼错；不增 WebUI 页面／导航 | SC-04–07 |
+| T5 | 有意义的回归与负控 | 扩现有 ops 治理集成测试／ACL 引用测试；登记必要根测试到 `root-test-registry.json`。新增用例覆盖字面值误判、跨连接同名源、连接别名冲突、内部 snapshot_id 全字段位、注入／断言失败释放与多代，而非重复实现 | SC-01–08、10–13 |
+| T6 | Docker Day-0 与完整局部验收 | 先案发形状与恢复，再全源名单、局部并发与性能对照；跑次落本套件 `runs/`，更新测试台结果 | SC-01–13 |
 | T7 | CR、现值与发布跟进 | 测试证据支持后按治理推进阶段；完整 Agent O1／O2／O9 三次及 ops-askable 回归登记到候选版本发布取证，不充作本条功能出口 | 三台账与 Release Gate |
 
 ### 测试落点与方式
 
-- 现有 `webui/server/__tests__/ops-evidence-governance-s2.test.ts`、`ops-evidence-governance-s1.test.ts`、`kx-acl.test.ts` 及 Proxy 集成测试按 T2／T3 影响选择；开工时先确认实际文件与入口，不为草稿新增测试命令。
+- 现有 `webui/server/__tests__/ops-evidence-governance-s2.test.ts`、`ops-evidence-governance-s1.test.ts`、`kx-acl.test.ts` 及 Proxy 集成测试按 T2／T3 影响选择；开工时先确认实际文件与入口，不为草稿新增测试命令。来源提取负控须覆盖字符串筛选／measure 表达式字面值、跨连接同名源、source／connection 别名冲突、内部 snapshot_id 全字段位与注入／断言失败释放。
 - 现有 `scripts/e2e/qa-regression/lib/suites/ops-stats.mjs` 只做 bare／显式对照，须额外以独立真值判定。若修订回归门，保持历史 FAIL，不改旧基线伪造修复通过。
 - 故障注入限于隔离 Docker 的快照构建／绑定链，不触碰共享或客户库。先使用现有受控缝；没有可执行缝时在授权实现中设计最窄测试缝，禁止将必要用例改成 CR PASS。
-- OGQS-09 在本套件内对照真实 MCP 冷暖耗时、错误率、拒绝和合法恢复。记录全部尝试、适用预算与同条件指纹，系统 MIP 归版本发布。
+- OGQS-09 在本套件内对照真实 MCP 冷暖耗时、错误率、拒绝和合法恢复。记录全部尝试、适用预算与同条件指纹；无固定预算时按同条件对照并显式记 comparison-only。`mip local` 的理由是不改快照算法、缓存 key／TTL 与既有授权裁决，新增 per-query bind／release 只复用既有 `readerBindings`、无跨请求放大；系统 MIP 归版本发布。
 
 ## 4. 环境、夹具与复用
 
@@ -65,8 +66,8 @@
 
 ## 6. 完成定义
 
-- 本轮文档出口：Spec／Plan／suite／cases／fixtures 完整；需求池推进至 S1、本次设计计划版本标记v0.45.0，历史回补另行裁定；索引、三台勾连及验收面注册一致；单文件严格形态和相关文档门禁通过；起草评审不冒充终稿确权。
-- 未来实施出口：开发授权可追溯，SC-01–09 均有对应证据；所有合法单源主路径及拒绝恢复成交；测试台达到治理允许的通过态并有本套件跑次后才推进功能收口。性能未验证或必做阻塞不得以“主要功能正确”代替完成。
+- 本轮文档出口：Spec／Plan／suite／cases／fixtures 完整；需求池推进至 S1、本次设计计划版本标记v0.45.0，历史回补另行裁定；索引、三台勾连及验收面注册一致；SC-10–13 有测试台承接槽；单文件严格形态和相关文档门禁通过；起草评审不冒充终稿确权。
+- 未来实施出口：开发授权可追溯，SC-01–13 均有对应证据；所有合法单源主路径及拒绝恢复成交；测试台达到治理允许的通过态并有本套件跑次后才推进功能收口。性能未验证或必做阻塞不得以“主要功能正确”代替完成。
 - 完整 Agent 回归和整包发布取证各自登记，不从本条局部结果推定版本可上线。
 
 ## 7. 风险与回退
@@ -87,13 +88,14 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v0.2-draft | 2026-12-18 | 按评审修订 T2–T6：严格来源解析、连接别名冲突、非正式载体错误优先级、绑定 `try/finally` 释放、审计原因码登记、MIP local 理由与 SC-10–13 测试台承接；未改运行代码 |
 | v0.1-draft | 2026-12-12 | 建立配对任务、开工前置、lean 真值夹具、Day-0、纯 MCP 验收与发布取证边界；所有实施任务未开工 |
 
 ## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
 
 > 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
 
-**增量边界：** 优化仍为 S1 的功能草案，计划 v0.45.0；不把 0、重启或两个产品读数相等当成正确性证据。已有 SC-01–09 的来源解析、绑定与主路径合同保持，不扩大到业务连接、GC 重构或客户现场操作。
+**增量边界：** 优化仍为 S1 的功能草案，计划 v0.45.0；不把 0、重启或两个产品读数相等当成正确性证据。已有 SC-01–13 的来源解析、绑定与主路径合同保持，不扩大到业务连接、GC 重构或客户现场操作。
 
 ### 目标与开工前置
 
@@ -107,11 +109,11 @@
 |---|---|---|
 | P1-C-1 | 在 fixtures 的现有设计上补独立 oracle 生成／冻结说明及改前证据槽，不运行造数。 | 本轮只设计；实现／跑次未启动 |
 | P1-C-2 | 将每个拒绝码映射到本身份可执行请求与成功 oracle，检查不泄露未授来源。 | 本轮只设计；实现／跑次未启动 |
-| P1-C-3 | 审阅最终参数中的快照合取约束和绑定生命周期，保留 SC-01–09，不扩大 GC／TTL 范围。 | 本轮只设计；实现／跑次未启动 |
+| P1-C-3 | 审阅最终参数中的快照合取约束和绑定生命周期，保留 SC-01–13，不扩大 GC／TTL 范围。 | 本轮只设计；实现／跑次未启动 |
 
 ### 验收设计与完成定义
 
-- 对照 Spec SC-10–SC-13，逐条列出请求身份、操作范围、独立真值、失败注入点、拒绝后的合法下一步及证据槽。当前均尚未执行，不生成 PASS、镜像或运行报告。
+- 对照 Spec SC-10–SC-13，逐条列出请求身份、操作范围、独立真值、失败注入点、拒绝后的合法下一步及证据槽；承接用例见 suite「v0.45 增量映射」。当前均尚未执行，不生成 PASS、镜像或运行报告。
 - 四类用户的 Before／After 记录同任务、同身份、同夹具／制品指纹下的正确性、错误类别、调用数、耗时和人工步骤；无法比较时保留缺口，不以工具总数代替收益。
 - 最低充分档为 lean 局部夹具／已有卷复用；原 Spec 规模与性能必做分母不变。浏览器验证仅在未来触及 WebUI 时按前台＋分列计时设计，纯 MCP 保留无后台账号路径。
 - 本轮完成定义：Spec／Plan 的增量范围、故事、SC 和步骤互相映射，文档门禁与 CR 完成；不表示功能实现、UAT 或发布取证完成。

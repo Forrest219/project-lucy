@@ -2,25 +2,26 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 产品功能合同／v0.1-draft |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | 产品功能合同／v0.2-draft |
+| 日期 | 2026-12-18（v0.2-draft 评审修订；初稿 2026-12-12） |
 | 稳定 ID / 台账号 | REQ-0230／无 |
 | 优先级 | P1（沿用需求池；建议优先核实，是否升 P0 待委托人裁定；不入既有核心分母） |
 | 目标版本 | v0.45.0（本次套件设计计划；影响版本仍待运行复核，不自动挂入 v0.42.0） |
 | 阶段 | S1 |
-| 状态 | S1｜草案；已获 Spec 套件起草授权（2026-12-12）；终稿未确权；未获开发授权 |
+| 状态 | S1｜v0.2-draft 草案；已按 2026-12-18 评审修订；终稿未确权；未获开发授权 |
 | 授权边界 | 本轮仅文档、只读代码与历史证据核对；不得改运行代码、私有连接配置或 KTX 上游源码 |
+| 架构对齐 | MCP §6.3 · 治理面 §2 · AUTH-06 · AR-04 · ADJ-001 · ADJ-002 |
 | 需求正文 | [REQ-0230](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) |
-| 配套 | [Plan](../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) |
+| 配套 | [Plan](../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) · [评审记录](../reviews/2026-12-18-req0230-spec-suite-review.md) |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；仅设计与 CR，不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
+| 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；2026-12-18 委托人授权直接修订 Spec 套件；仅文档、不实现、不构建镜像、不执行 UAT；原阶段、历史证据与独立授权保持 |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：合法的单一治理投影源 `lucy_query`，无论显式给出来源还是使用现有受支持的限定字段引用，都只读取本次绑定的一代治理快照；无法安全绑定时明确失败并给出可执行下一步，不静默返回底表统计。
-- 本条出口：SC-01–SC-09；独立夹具真值、真实 Docker 中的纯 MCP 直连、局部故障与并发验证，以及本路径性能对照。
+- 本条出口：SC-01–SC-13；独立夹具真值、真实 Docker 中的纯 MCP 直连、局部故障与并发验证，以及本路径性能对照。
 - 不在本条出口：整库旅程、完整 Agent 答题路径、跨模块或系统级故障演练、发布证据等级；O1／O2／O9 和全量 `ops-askable` 由发布取证另行登记。
 - 上线关系：本条收口不表示可上线。
 
@@ -54,38 +55,43 @@
 
 ### D1 唯一来源解析
 
-1. 先按现有 `parseAndStripGovFilters` 分类、校验 `gov.*` 控制项（含名单、类型与互斥），只从剥离控制项后的查询采集来源引用；未知 gov 字段不能静默忽略。来源确定后再执行其治理／legacy 适用性检查，保留非 lucy-ops／legacy 源禁用 gov 的既有边界。读取已有规范化查询形状，使用同一份 committed source map 将来源解析为规范键 `(connectionId, sourceName)`，并保留未解析引用。优先复用 `acl.ts` 的 `collectCanonicalSourceKeys`／现有字段引用解析；不得仅使用会丢失 unresolved 的结果，也不得新写任意 SQL 正则来猜来源。
-2. 显式来源四别名必须全部核对：省略允许；多个别名解析为同一规范源允许；互相冲突、空白或类型非法按现有参数校验／本条冲突错误拒绝，禁止只取第一个然后忽略其余。
-3. 正式引用范围：现有合法 `measures`、`dimensions[].field`、平铺结构化 `filters`、`segments` 字符串数组、`order_by`／`orderBy` 对象数组中的字段引用。按各字段当前语法处理，不把 `filters.value`／`values`、注释、展示标签中的点号当来源。解析位置覆盖不表示该字段单独就能构成合法查询；仅排序请求仍遵守现有 query shape／明细 anchor 规则。字符串筛选只沿用既有可证明来源与合取语义的语法，无法证明时给结构化筛选重试指引。不新增嵌套 filter／OR 对象、`having`／`joins`／`groupBy` 等执行能力；未支持形状沿用校验错误，不能借未解析表达式绕过治理绑定。
-4. 省略来源而所有引用可唯一解析到一个治理源：自动补规范 `sourceName`，进入与显式来源完全相同的快照路径。显式源与字段引用必须一致；显式合法源下的既有未限定字段，按该源解析后保留支持。
-5. 多治理源、治理与其他源混用或涉及治理源的跨连接引用不在本条执行范围，必须在上游执行前拒绝；不任选第一个、不拆成多次后相加。完全无法确定来源时，在 `lucy-ops` 上不得落入无绑定治理底表读取。引用及显式源已完全解析且全部为既有非治理 ops 源时，先转回原查询裁决，再由既有规则处理其单源／多源与 gov 适用性，不借本条新增 legacy 单源门禁。
+1. 先按现有 `parseAndStripGovFilters` 分类、校验 `gov.*` 控制项（含名单、类型与互斥），只从剥离控制项后的查询采集来源引用；未知 gov 字段不能静默忽略。来源确定后再执行其治理／legacy 适用性检查，保留非 lucy-ops／legacy 源禁用 gov 的既有边界。治理绑定必须使用严格 `(connectionId, sourceName)` 解析，保留未解析引用；不得直接复用 `extractTables`／`addTableRefsFromText` 的 permissive 文本扫描，也不得使用 `resolveSourceEntry`／`lookupReverse` 的全局唯一回退。`collectCanonicalSourceKeys` 仅可作为 ACL 侧参考，治理绑定必须使用 `resolveCanonicalSourceKey` 或等价的严格作用域解析；不得新写任意 SQL 正则来猜来源。
+2. 显式来源四别名与三个连接别名必须全部核对：省略允许；多个别名归一为同一规范源／同一连接允许；互相冲突、空白或类型非法按现有参数校验／本条冲突错误拒绝，禁止只取第一个然后忽略其余。在本条 `lucy-ops` 判定路径上，三个连接别名必须全部归一为同一连接：全部为 `lucy-ops` 才进入本条；全部为同一非 `lucy-ops` 连接才按既有路径处理；任一别名与其余不一致（含一个 `lucy-ops`、一个其他连接）时按 `invalid_arguments` 拒绝，不得 first-alias 进入任一连接。
+3. 正式引用范围与错误优先级：
+   - 正式来源位：`sourceName`／`source_name`／`source`／`table`；`measures` 字符串（`source.measure` 或显式源下的未限定 measure）；`measures[].expr` 仅当可证明为单一来源字段引用；`dimensions[].field`；平铺结构化 `filters` 的 `field`（`value`／`values` 是比较字面）；`filters` 字符串仅接受 `field op literal` 且用 `parseFilterStringField` 取左侧字段；`segments` 字符串数组只按现有 segment 名称语法处理，若现有语法允许来源限定则只取可证明的 segment 名称，不扫描 segment 表达式文本；`order_by`／`orderBy` 对象的 `field`。
+   - 非正式载体：`where`／`filter`、`joins`／`join`、`having`、`groupBy`／`group_by`、`sort`／`sorts` 不作为来源位。治理解析必须忽略这些载体，不得据其文本推断来源；若既有 `validateLucyToolArgs`、`FORBIDDEN_QUERY_SHAPE_KEYS` 或 row-policy 形状门禁拒绝，直接返回原错误码，不得改写成 `ops_governance_*`。
+   - 字符串筛选无法证明来源或合取语义（含 `OR`／`AND`、注释、任意 SQL 片段）时，返回既有 `invalid_arguments` 形状错误，并给平铺结构化筛选重试示例；`measures[].expr` 若不能证明为单一来源字段引用，同样按 `invalid_arguments` 拒绝。不得扫描字面值、注释、展示标签或任意表达式文本推导来源。
+   - 解析位置覆盖不表示该字段单独就能构成合法查询；仅排序请求仍遵守现有 query shape／明细 anchor 规则。不新增嵌套 filter／OR 对象、`having`／`joins`／`groupBy` 等执行能力；未支持形状沿用既有校验错误，不能借未解析表达式绕过治理绑定。
+4. 省略来源而所有正式引用可唯一解析到一个治理源：自动补规范 `sourceName`，进入与显式来源完全相同的快照路径。显式源与字段引用必须一致；显式合法源下的既有未限定字段，按该源解析后保留支持。
+5. 多治理源、治理与其他源混用或涉及治理源的跨连接引用不在本条执行范围，必须在上游执行前拒绝；不任选第一个、不拆成多次后相加。union 后每个规范键的 `connectionId` 必须等于请求连接；任一键跨连接即按 `ops_governance_multi_source_unsupported` 拒绝，不得使用全局唯一回退。完全无法确定来源时，在 `lucy-ops` 上不得落入无绑定治理底表读取。引用及显式源已完全解析且全部为既有非治理 ops 源时，先转回原查询裁决，再由既有规则处理其单源／多源与 gov 适用性，不借本条新增 legacy 单源门禁。
 6. 引用解析失败不得当成空集合继续执行。新增错误只作用于本条 `lucy-ops` 路径，不据此提高业务连接全局门槛。
 
 ### D2 快照约束不可省略
 
 确定治理源后，沿用预解析的 `gov.*` 控制项并完成源适用性校验，以相同窗口、trust、focus、row filters 与版本键调用 `rebuildGovernanceSnapshotAtomic`，把本次返回的 materialization ID 作为唯一读绑定。省略／显式来源必须生成等价 query key，不能因来源表达方式不同多建一套语义。
 
-注入的 `${sourceName}.snapshot_id = boundId` 必须是查询的顶层合取约束，覆盖查询实际执行的全部分支；原业务筛选保留。不得因 `OR` 嵌套、已有 filters 或后续适配改写而变成可选条件。用户提供的 `snapshot_id` 不得替换服务端绑定：本稿选择**拒绝客户端对该内部字段的筛选**，返回可执行的删除该筛选重试指引，不提供“指定历史代”能力。不得静默返回 0 掩盖两个代号的冲突。
+注入的 `${sourceName}.snapshot_id = boundId` 必须是查询的顶层合取约束，覆盖查询实际执行的全部分支；原业务筛选保留。不得因 `OR` 嵌套、已有 filters 或后续适配改写而变成可选条件。实现必须在最终上游参数上断言该合取约束仍存在；断言失败按 D3 失败关闭，不得执行。用户提供的内部 `snapshot_id` 字段不得替换服务端绑定：客户端在 `measures`、`dimensions`、`filters`、`segments`、`order_by`／`orderBy` 任一位引用 `snapshot_id`（限定或未限定）均拒绝，返回可执行的删除该字段重试指引，不提供“指定历史代”能力。错误响应和结果不得回显客户端提供的 `snapshot_id` 或内部 materialization ID。不得静默返回 0 掩盖两个代号的冲突。
 
 既有 ACL、只读与字段约束仍生效，规范化补源不是授权。拒绝提示只使用当前身份可读的来源信息，不泄露其他源或内部物化 ID。
 
 ### D3 失败、恢复与生命周期
 
-- 物化、绑定、注入、执行前校验任一步失败，均不得回退为无快照查询、旧代汇总或伪造成功 0。沿用 `OPS_EVIDENCE_GOVERNANCE_UNREADY` 表达快照不可用；内部异常脱敏并写既有审计。
+- 物化、绑定、注入、快照合取断言、执行前校验任一步失败，均不得回退为无快照查询、旧代汇总或伪造成功 0。绑定成功后，成功、注入失败、断言失败、执行前校验失败、取消、错误和响应关闭任一路径都必须释放绑定；实现用 `try/finally` 包住 bind／inject／assert／execute，释放注册不得晚于 bind。快照链失败沿用 `OPS_EVIDENCE_GOVERNANCE_UNREADY`；既有 ACL 拒绝、参数形状错误和 row-policy 拒绝保留原错误码，不得映射为快照不可用。内部异常脱敏并写既有审计。
 - 成功且真实空集合可返回 0，但须来自成功绑定的快照，独立空夹具证明。不得把所有 0 机械改成报错。
 - 缓存复用遵守既有 query key 和 TTL；新代发布不改变在途查询已绑定的行集。覆盖同进程并发、不同窗口／focus、响应关闭／取消／错误后的绑定释放，保证不误删活跃代、不串读。
 - 本次仅修复来源识别与绑定漏口；以清空底表、强制单代、缩 TTL、重启或 instructions 要求 Agent 永远手写 `sourceName` 作为唯一修复均不满足合同。历史垃圾清理的另行优化不成为本条隐藏工程范围。
 
 ### D4 错误信封与纯 MCP 下一步
 
-使用现有 MCP 工具错误信封（`isError=true`）；以下为本稿拟新增稳定原因码，不更改 HTTP／JSON-RPC 传输约定。实现时同时登记现有审计原因映射与脱敏规则，不能只有文案而无原因码。
+使用现有 MCP 工具错误信封（`isError=true`）；以下为本稿拟新增稳定原因码，不更改 HTTP／JSON-RPC 传输约定。四个新原因码必须加入 `LUCY_FIXED_CODE_PREFIXES` 与审计原因允许列表；`publicFailureCode` 保留前缀；`inquiry-feedback.ts` 映射 category／origin。实现时同时登记现有审计原因映射与脱敏规则，不能只有文案而无原因码。
 
 | 原因码 | 触发 | 可执行下一步 |
 |---|---|---|
 | `ops_governance_source_unresolved` | 连接已确定为 lucy-ops，来源或字段无法证明 | 用 `lucy_read_source` 核对本身份可见的目标源，使用明确 `sourceName` 与其真实字段重试；解析器内部异常另按内部错误记录，不伪装成用户拼错 |
-| `ops_governance_source_conflict` | 显式别名互相冲突或与引用冲突 | 保留一个目标源，统一字段前缀；给出以本身份已验证可读来源组成的最小请求示例 |
+| `ops_governance_source_conflict` | 显式来源别名或连接别名互相冲突，或与引用冲突 | 保留一个目标源／连接，统一字段前缀；给出以本身份已验证可读来源组成的最小请求示例 |
 | `ops_governance_multi_source_unsupported` | 多源或跨连接 | 分别按单一来源查询并保留各自口径；不提供自动合计 |
-| `ops_governance_snapshot_filter_forbidden` | 客户端提供内部 snapshot_id 筛选 | 删除该筛选、保留业务筛选后重试，由服务端绑定当前快照 |
+| `ops_governance_snapshot_filter_forbidden` | 客户端在 `measures`／`dimensions`／`filters`／`segments`／`order_by` 任一位引用内部 `snapshot_id` | 删除该字段引用、保留业务字段后重试，由服务端绑定当前快照 |
+| `invalid_arguments`（既有） | 字符串筛选或 `measures[].expr` 不是可证明来源与合取语义的形状 | 改为平铺结构化筛选，或使用明确 `sourceName` 与单一来源字段引用后重试 |
 | `OPS_EVIDENCE_GOVERNANCE_UNREADY`（既有） | 快照准备／绑定失败 | 说明暂时无法取得治理快照；恢复前置后重试同一请求，不需更换身份或创建 WebUI 账号；不得建议无绑定绕过 |
 
 最小成功请求（字段须由夹具及真实元数据确认）：
@@ -108,12 +114,14 @@ on lucy_query(normalizedArgs, identity):
   if conn != lucy-ops:
     return existingQueryPath(normalizedArgs, identity) # 保留既有非ops禁gov规则
 
+  if existingShapeGateRejects(normalizedArgs, identity):
+    return existingShapeError(normalizedArgs) # 非正式载体/row-policy 错误优先于来源解析
   gov = parseAndStripGovFilters(normalizedArgs.filters, conn, sourceNotYetResolved)
   if gov.error: return existingGovFilterError(gov)
   sourceArgs = withFilters(normalizedArgs, gov.rowFilters)
   explicit = inspectAllSourceAliases(sourceArgs, committedSourceMap)
-  refs = collectCanonicalSourceKeysWithUnresolved(sourceArgs, committedSourceMap)
-  # 引用仅来自正式语法字段；不扫 value/values 或任意 SQL 文本
+  refs = collectStrictSourceRefs(sourceArgs, committedSourceMap)
+  # 引用仅来自正式语法字段；不扫 value/values、measure 表达式文本或非正式载体
   if explicit.invalid: return existingArgumentValidationError(explicit)
   if explicit.conflict:
     return toolError(source_conflict, roleScopedRetryExample)
@@ -124,6 +132,8 @@ on lucy_query(normalizedArgs, identity):
     return toolError(source_conflict, roleScopedRetryExample)
   if refs.unresolved or not sourceCanBeProven(explicit, refs):
     return toolError(source_unresolved, roleScopedReadAndRetry)
+  if union(explicit, refs).some(key.connectionId != normalizeConnection(conn)):
+    return toolError(multi_source_unsupported, splitBySourceInstruction) # 跨连接严格拒绝
   if union(explicit, refs).canonicalSourceCount != 1:
     return toolError(multi_source_unsupported, splitBySourceInstruction)
   source = uniqueCanonicalSource(explicit, refs)
@@ -133,7 +143,7 @@ on lucy_query(normalizedArgs, identity):
   validateGovApplicability(gov, conn, source) # 未知控制项早已在采集引用前拒绝
   args = withCanonicalSourceName(sourceArgs, source)
   enforceExistingAuthorizationAndQueryValidation(args, identity) # 不新增权限
-  if clientSuppliedSnapshotFilter(args):
+  if clientSuppliedInternalField(args):
     return toolError(snapshot_filter_forbidden, removeFilterAndRetry)
   try:
     bound = rebuildGovernanceSnapshotAtomic(gov.window, gov.trust, gov.focus,
@@ -157,13 +167,13 @@ on lucy_query(normalizedArgs, identity):
 |---|---|---|
 | SC-01 | 原事故三源分别以无快照冷夹具首次发省略来源请求，结果等于预先冻结的独立真值；不得先显式查询暖机。另验真实空集合的合法 0 | Docker 纯 MCP＋独立配置／审计种子 oracle |
 | SC-02 | 至少三代旧行并存、不同代真值变化时，裸／显式请求各自只读所绑定代；同卷进程重启后仍正确；不以两个产品读数相等代替真值 | Docker＋持久行只读证据 |
-| SC-03 | 四 source 别名、三个 connection 别名、已有 gov 窗口／trust／focus／行筛选及同 key 缓存语义，裸／显式逐值等价；全治理注册名单各有一个合法单源查询对照 | 解析单测＋Docker MCP |
-| SC-04 | 正式引用形状及限定／未限定合法字段可达；字面值点号不被误判。别名冲突、字段冲突、多源、跨连接、未解析表达式均无上游执行；每种可修复拒绝后按回执在纯 MCP 重试成交 | 单测负控＋真实 MCP 重试 |
-| SC-05 | 客户端 snapshot_id 筛选明确拒绝并可删除后成功；结构化 OR／嵌套筛选不得使注入可选；最终执行参数必有服务端快照合取约束，数据不含其他代 | 单测适配负控＋Docker MCP |
-| SC-06 | 真实进程局部故障使物化／绑定失败时为错误，无成功 0 或底表回退；故障恢复后同一请求成功；既有错误不泄露 SQL／路径／凭据 | 局部故障注入＋MCP |
-| SC-07 | 授权 ops 角色正常成交；未授权身份仍拒绝；既有非治理 ops 源与业务连接合法查询的结果及授权判定与改前一致 | Docker 双身份与业务源对照 |
-| SC-08 | 同实例两个不同窗口／focus 的并发请求不串代；在途绑定代在新代建立／GC 时不被误删；完成、取消、错误后绑定释放 | 生命周期单测＋Docker 并发局部验证 |
-| SC-09 | 同镜像配置指纹方法下取得改前／改后纯 MCP 的冷／暖／拒绝与合法恢复时延、错误率及全尝试分母；按路径适用预算和局部基线对照，无实测不得记已验证 | 真实 MCP 计时＋本套件跑次 |
+| SC-03 | 四 source 别名、三个 connection 别名、已有 gov 窗口／trust／focus／行筛选及同 key 缓存语义，裸／显式逐值等价；同 key 在 TTL 内复用同一 materialization、跨窗口／focus 不误复用、TTL 后新代可读；全治理注册名单各有一个合法单源查询对照 | 解析单测＋Docker MCP |
+| SC-04 | 正式引用形状及限定／未限定合法字段可达；字面值点号不被误判。别名冲突、连接别名冲突、字段冲突、多源、跨连接、未解析表达式均无上游执行；非正式载体保持既有形状错误优先；每种可修复拒绝后按回执在纯 MCP 重试成交 | 单测负控＋真实 MCP 重试 |
+| SC-05 | 客户端在 measures／dimensions／filters／segments／order_by 任一位引用内部 snapshot_id 均明确拒绝，含当前 ID、未限定字段与字符串过滤；删除后同身份成功；结构化 OR／嵌套筛选按既有形状错误拒绝；最终执行参数必有服务端快照合取约束，数据／错误不回显其他代或内部 ID | 单测适配负控＋Docker MCP |
+| SC-06 | 真实进程局部故障使物化／绑定／注入／合取断言失败时为错误，无成功 0 或底表回退；失败出口释放绑定；故障恢复后同一请求成功；既有错误不泄露 SQL／路径／凭据 | 局部故障注入＋MCP |
+| SC-07 | 授权 ops 角色正常成交；未授权身份仍拒绝；另一连接同名源不被误作 lucy-ops 治理源且无物化副作用；既有非治理 ops 源与业务连接合法查询的结果及授权判定与改前一致 | Docker 双身份与业务源对照 |
+| SC-08 | 同实例两个不同窗口／focus 的并发请求不串代；在途绑定代在新代建立／GC 时不被误删；成功、注入／断言失败、取消、错误后均释放绑定 | 生命周期单测＋Docker 并发局部验证 |
+| SC-09 | 同镜像配置指纹方法下取得改前／改后纯 MCP 的冷／暖／拒绝与合法恢复时延、错误率及全尝试分母；按路径适用预算和局部基线对照，无实测不得记已验证；无固定预算时按同条件对照并显式记 comparison-only | 真实 MCP 计时＋本套件跑次 |
 
 ## 受影响画像
 
@@ -183,7 +193,7 @@ on lucy_query(normalizedArgs, identity):
 - 最低充分档：**lean**，小批量专属夹具；复用已有 named volume 的可用底座，冷启动使用独立空快照数据副本，不清空共享卷。具体真值、窗口、代际步骤见 [fixtures.md](../qa/uat/suites/ops-governance-query-snapshot/fixtures.md)。不要求 scale／万表。
 - Day-0 先做约 5–10 分钟事故形状、冷启动、三代、合法显式与纯 MCP 拒绝恢复，再补全名单、并发与性能。长周期压力属第二梯队。
 - 本条无 WebUI 变更／浏览器选择器，不以浏览器为前置；若实施扩大到 WebUI，先修订范围并补前台浏览器＋分列计时。
-- 本条仅修正治理单源绑定，沿用快照算法与缓存。按 [MIP 分级验收](../governance/DEVELOPMENT.md#mip-分级验收)登记 `mip local`，保留同条件对照、适用预算与完整分母。若扩至共享缓存、并发或授权算法，升级专项。完整 Agent 性能、`O1`／`O2`／`O9` 各三次及全量 `ops-askable` 归版本发布。
+- 本条仅修正治理单源绑定，沿用快照算法、缓存 key／TTL 与既有授权裁决；新增的 per-query bind／release 只复用既有 `readerBindings`，无跨请求放大。按 [MIP 分级验收](../governance/DEVELOPMENT.md#mip-分级验收)登记 `mip local`，保留同条件对照、适用预算与完整分母；SC-08 以局部 MCP 并发对照验证绑定不串代／不误删，OGQS-09 记录冷暖和拒绝恢复。若实现扩至共享缓存、调度或授权算法，升级专项。完整 Agent 性能、`O1`／`O2`／`O9` 各三次及全量 `ops-askable` 归版本发布。
 
 ## 交互合同豁免
 
@@ -213,13 +223,14 @@ New terms:
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v0.2-draft | 2026-12-18 | 按 2026-12-18 评审修订：来源提取收窄到严格字段位与严格 `(connectionId, sourceName)`；补连接别名冲突、非正式载体／错误优先级、内部 `snapshot_id` 全字段位拒绝、绑定释放、审计原因码登记、MIP local 理由与 SC-10–13 测试台映射；未改运行代码 |
 | v0.1-draft | 2026-12-12 | 依据起草授权建立独立功能合同、Plan、UAT 设计与三台指针；区分历史实测、代码事实、静态版本候选及待跑验证；未改运行代码 |
 
 ## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
 
 > 设计事实源：[MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §1.3–1.5／§3；职责后继 [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md)。四类是核心读者，不新增站点角色或用户画像。
 
-**增量边界：** 优化仍为 S1 的功能草案，计划 v0.45.0；不把 0、重启或两个产品读数相等当成正确性证据。已有 SC-01–09 的来源解析、绑定与主路径合同保持，不扩大到业务连接、GC 重构或客户现场操作。
+**增量边界：** 优化仍为 S1 的功能草案，计划 v0.45.0；不把 0、重启或两个产品读数相等当成正确性证据。已有 SC-01–13 的来源解析、绑定与主路径合同保持，不扩大到业务连接、GC 重构或客户现场操作。
 
 ### Before / After 与四类用户故事
 
@@ -252,6 +263,8 @@ New terms:
 | SC-13 | 授权治理身份统计正确，未授权治理与业务源对照结论保持；记录冷暖耗时、错误率及人工介入，不用减少工具数替代正确性。 | 兼容／性能方法设计 |
 
 新增编号不倒灌为旧 S4／S5 出口或历史跑次结果；后续新增／收窄行为由其增量授权与测试台实际跑次判定。仅方法、兼容或证据要求不重开已收口业务合同。
+
+SC-10–SC-13 的测试台承接见 [UAT suite「v0.45 增量映射」](../qa/uat/suites/ops-governance-query-snapshot/suite.md#v045-增量映射)；未建立对应证据槽前，不得把该增量记为已验收。
 
 ### 最低充分夹具与验证边界
 
