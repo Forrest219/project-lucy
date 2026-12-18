@@ -127,6 +127,18 @@ import { redactAuditText } from "../security/redaction.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
 import { canAccessWikiKey, canonicalWikiKey, searchAccessibleWikiPages } from "./wiki-acl.js";
+import {
+  buildBusinessContextBlock,
+  buildDirectoryBlock,
+  CONTEXT_DELIVERY_BUDGETS,
+  contextBlocksVersionFromCapabilities,
+  getSessionContextBlocks,
+  loadTasks,
+  resolveContextTask,
+  setSessionContextBlocks,
+  type ContextTaskObjectBody
+} from "./context-delivery.js";
+import { parseDocument } from "yaml";
 import { CONTEXT_NOT_AVAILABLE, CONTEXT_ROLE_REQUIRED } from "./context-acl.js";
 import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loader.js";
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
@@ -3352,6 +3364,14 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   if (toolName === "lucy_read_source" || toolName === "lucy_freshness") {
     if (!hasNonEmptyStringField(record, ["sourceName", "source_name", "source", "table"])) {
       return `invalid_arguments:${toolName}:source_required`;
+    }
+  }
+
+  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
+  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
+    const value = record.contextTask;
+    if (typeof value !== "string" || value.trim().length === 0) {
+      return `invalid_arguments:${toolName}:context_task_invalid`;
     }
   }
 
@@ -6798,6 +6818,120 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   }
   return true;
 }
+/** REQ-030-114 — 对象正文收集：逐对象 ACL 复核（严格：任一必需对象无权 → 整任务不可用）。 */
+interface ContextDeliveryItem {
+  ref: string;
+  kind: "wiki" | "skill" | "semantic";
+  version: string | null;
+  body: string;
+}
+
+function contextBodyFingerprint(body: string): string {
+  return createHash("sha256").update(body).digest("hex").slice(0, 12);
+}
+
+/** 语义度量描述：读 `<contentRoot>/semantic-layer/<conn>/<source>.yaml` 中该度量的 description。 */
+async function readSemanticMeasureDescription(
+  contentRoot: string,
+  connectionId: string,
+  sourceName: string,
+  ref: string
+): Promise<string | null> {
+  try {
+    const measureName = ref.startsWith(`${sourceName}.`) ? ref.slice(sourceName.length + 1) : ref;
+    const raw = await readFile(path.join(contentRoot, "semantic-layer", connectionId, `${sourceName}.yaml`), "utf8");
+    const doc = parseDocument(raw);
+    const measures = doc.toJS()?.measures as Array<Record<string, unknown>> | undefined;
+    if (!Array.isArray(measures)) return null;
+    const measure = measures.find((m) => m && m.name === measureName);
+    const description = measure && typeof measure.description === "string" ? measure.description : null;
+    return description && description.trim() ? description : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * REQ-030-114 — 主调用成功后的附带投递（fail-open：任何内部异常→原文返回，
+ * 即「省略新增内容」，不阻断主结果）。
+ *
+ * 门：会话显式声明 `lucy/contextBlocks` v1。预算：B=8192 增量字节、N=2、
+ * D=500ms（t0=主结果就绪即本函数入口；超时→省略新增）。
+ * lucy_query：有效任务→businessContext（无任务/未知→基集，本切片无来源级
+ * 绑定注册→省略）；永无目录。
+ * lucy_read_source：absent/unknown→contextTasks 目录（放不下整块省略）；
+ * 有效任务→businessContext，不返回目录。
+ */
+async function maybeAppendContextDelivery(input: {
+  identity: Identity;
+  toolName: string;
+  toolArgs: Record<string, unknown>;
+  contextTask: string | undefined;
+  sessionId: string | undefined;
+  currentBody: string;
+}): Promise<string> {
+  try {
+    if (getSessionContextBlocks(input.sessionId) !== 1) return input.currentBody;
+    const envelope = JSON.parse(input.currentBody) as Record<string, unknown>;
+    const result = envelope.result as Record<string, unknown> | undefined;
+    if (!result || typeof result !== "object" || result.isError === true) return input.currentBody;
+    const content = result.content;
+    if (!Array.isArray(content)) return input.currentBody;
+    const t0 = Date.now();
+    const deadline = t0 + CONTEXT_DELIVERY_BUDGETS.D_MS;
+    const sourceRefs = await extractSourceRefs(input.toolName, input.toolArgs).catch(() => [] as SourceRef[]);
+    const first = sourceRefs[0];
+    if (!first?.connectionId || !first?.sourceName) return input.currentBody;
+    const contentRoot = (await loadContentPaths()).configDir;
+    const tasks = await loadTasks(contentRoot, first.connectionId, first.sourceName);
+    const resolved = resolveContextTask(tasks, input.contextTask, first.sourceName);
+    if (Date.now() > deadline) return input.currentBody;
+
+    if (resolved.kind === "ok") {
+      const items: ContextDeliveryItem[] = [];
+      let unavailable = false;
+      for (const object of resolved.task.objects) {
+        if (Date.now() > deadline) return input.currentBody;
+        if (object.kind === "wiki") {
+          const { page, decision } = await canAccessWikiKey(input.identity, object.ref);
+          if (!decision.allowed || !page) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "wiki", version: contextBodyFingerprint(page.body), body: page.body });
+        } else if (object.kind === "skill") {
+          const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+          if (!skill) { unavailable = true; break; }
+          const decision = await canAccessSkill(input.identity, skill, "read");
+          if (!decision.allowed) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "skill", version: contextBodyFingerprint(skill.content), body: skill.content });
+        } else {
+          const body = await readSemanticMeasureDescription(contentRoot, first.connectionId, first.sourceName, object.ref);
+          if (body === null) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "semantic", version: contextBodyFingerprint(body), body });
+        }
+      }
+      if (unavailable) return input.currentBody;
+      const built = buildBusinessContextBlock(items);
+      if (!built.block) return input.currentBody;
+      return appendBlockToResult(input.currentBody, built.block);
+    }
+
+    if (input.toolName !== "lucy_read_source") return input.currentBody;
+    const directory = buildDirectoryBlock(tasks);
+    if (!directory.block || Date.now() > deadline) return input.currentBody;
+    return appendBlockToResult(input.currentBody, directory.block);
+  } catch {
+    return input.currentBody;
+  }
+}
+
+function appendBlockToResult(currentBody: string, block: string): string {
+  const envelope = JSON.parse(currentBody) as Record<string, unknown>;
+  const result = envelope.result && typeof envelope.result === "object" && !Array.isArray(envelope.result)
+    ? (envelope.result as Record<string, unknown>)
+    : {};
+  const existingContent = Array.isArray(result.content) ? result.content : [];
+  envelope.result = { ...result, content: [...existingContent, { type: "text", text: block }] };
+  return JSON.stringify(envelope);
+}
 
 async function writeLucySemanticResponse(
   identity: Identity,
@@ -6840,6 +6974,8 @@ async function writeLucySemanticResponse(
     rowPolicyScopedReadSource?: boolean;
     /** REQ-0282 §3.2.3 — pinned downlink projection snapshot. */
     readSourceBundle?: CoherentReadSourceBundle;
+    /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
+    contextTask?: string;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -7309,6 +7445,21 @@ async function writeLucySemanticResponse(
     const failedBody = finalizeDecodedFailure(built.body, built.failureFeedback);
     return { reason: "raw_detail_execution_unavailable", status: 200, body: Buffer.from(failedBody) };
   } : undefined) : undefined;
+  // REQ-030-114 — 主调用成功后的附带投递（fail-open；能力门＋D 预算在 helper 内）。
+  if ((toolName === "lucy_query" || toolName === "lucy_read_source")
+      && (upstream.statusCode ?? 200) === 200
+      && !metaFailed
+      && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+    body = await maybeAppendContextDelivery({
+      identity,
+      toolName,
+      toolArgs: toolArgs as Record<string, unknown>,
+      contextTask: options.contextTask,
+      sessionId: requestMeta.lucySessionId,
+      currentBody: body
+    });
+    forceJson = true;
+  }
 
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
@@ -7968,6 +8119,7 @@ async function handlePostTraced(
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
   const { identity, body } = admitted;
+  let requestContextTask: string | undefined;
   const networkMeta = extractRequestClientMeta(req);
   const requestMeta: Partial<Parameters<typeof writeLog>[0]> = {
     ...correlationMeta(req.headers),
@@ -8012,6 +8164,7 @@ async function handlePostTraced(
   let queryTables: string[] = [];
   let parsedRpc: Record<string, unknown> | undefined;
   let initializeClientInfo: { name: string; version?: string } | undefined;
+  let initializeContextBlocksVersion: number | undefined;
   let queryNormalizationReason: string | undefined;
   /** REQ-0218 T08 — prevents a second body-limit row for the same request. */
   let requestAuditWritten = false;
@@ -8230,6 +8383,12 @@ async function handlePostTraced(
     requestId = (parsed.id as string | number | undefined) ?? "";
 
     if (rpcMethod === "initialize") {
+      const initializeParams = (parsed.params ?? {}) as Record<string, unknown>;
+      const contextBlocksVersion = contextBlocksVersionFromCapabilities(initializeParams.capabilities);
+      if (contextBlocksVersion === 1) {
+        initializeContextBlocksVersion = 1;
+        if (sessionId) setSessionContextBlocks(sessionId, contextBlocksVersion);
+      }
       const clientInfo = (parsed.params as Record<string, unknown> | undefined)?.clientInfo as Record<string, unknown> | undefined;
       if (clientInfo?.name) {
         const version = clientInfo.version != null ? String(clientInfo.version) : undefined;
@@ -8564,6 +8723,17 @@ async function handlePostTraced(
       ? validateLucyToolArgs(toolName, toolArgs)
       : undefined
   );
+  // REQ-030-114 — 校验通过后捕获并剥离 contextTask：代理消费，不传给 KTX。
+  if (rpcMethod === "tools/call" && (toolName === "lucy_read_source" || toolName === "lucy_query")
+      && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+    const record = toolArgs as Record<string, unknown>;
+    if ("contextTask" in record) {
+      const value = record.contextTask;
+      requestContextTask = typeof value === "string" && value.trim() ? value.trim() : undefined;
+      delete record.contextTask;
+    }
+  }
+
   const respondInvalidArguments = async (
     invalidArgumentsReason: string,
     baseHint?: string,
@@ -13210,6 +13380,9 @@ async function buildDenialRepairPayload(
       setUpstreamSession(upstreamSessionOwner(identity), responseSessionId);
     }
     if (responseSessionId) requestMeta.lucySessionId = responseSessionId;
+    if (initializeContextBlocksVersion === 1 && responseSessionId) {
+      setSessionContextBlocks(responseSessionId, initializeContextBlocksVersion);
+    }
     if (responseSessionId && initializeClientInfo) {
       setSessionClient(
         responseSessionId,
@@ -13542,7 +13715,8 @@ async function buildDenialRepairPayload(
         queryGuardConfig,
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
-        readSourceBundle
+        readSourceBundle,
+        contextTask: requestContextTask
       }
     );
     return;
