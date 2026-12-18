@@ -38,6 +38,7 @@ import {
   type RowGrant
 } from "../proxy/row-policy.js";
 import { canonicalizeLucyQueryArgs } from "../proxy/lucy-query-normalization.js";
+import { sqlLiteralForDialect } from "../proxy/scoped-sql-literal.js";
 
 // ── request normalization ────────────────────────────────────────────────────
 
@@ -509,10 +510,7 @@ export function buildHiveCompilerQuery(input: {
  * HS2 (Spec V03/V12) — it is not proven here.
  */
 function sqlLiteral(value: unknown): string {
-  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
-  if (typeof value === "number") return String(value);
-  if (value === null || value === undefined) return "NULL";
-  return `'${String(value).replaceAll("'", "''")}'`;
+  return sqlLiteralForDialect(value, "hive", { isForcedFilter: true });
 }
 
 /**

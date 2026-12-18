@@ -13,6 +13,7 @@ import {
   type SourceFieldCatalog
 } from "./row-policy-catalog.js";
 import { yieldToEventLoop } from "../admin/yield-slices.js";
+import { sqlLiteralForDialect, type NormalizedSqlDialect } from "./scoped-sql-literal.js";
 
 /**
  * The field-catalog concern (Schema Manifest loading, overlay proving, catalog
@@ -1041,20 +1042,21 @@ export function buildExplainForcedPredicateDiagnostics(input: {
   };
 }
 
-function sqlLiteral(value: string | number | boolean): string {
-  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
-  if (typeof value === "number") return String(value);
-  return `'${String(value).replaceAll("'", "''")}'`;
-}
-
 /**
  * Compile Proxy ForcedPredicateAST into parenthesized filter expressions for
  * bundled `@kaelio/ktx` (currently strips unknown `forced_filters` at MCP schema).
  * Fields must already be safe `source.column` from Lucy compile binding.
  */
 export function compileForcedFiltersToUpstreamFilterExprs(
-  payload: ForcedFiltersPayload
+  payload: ForcedFiltersPayload,
+  options: { dialect?: NormalizedSqlDialect; phase0BProven?: boolean } = {}
 ): string[] {
+  const dialect = options.dialect ?? "mysql";
+  const lit = (value: string | number | boolean): string =>
+    sqlLiteralForDialect(value, dialect, {
+      isForcedFilter: true,
+      phase0BProven: options.phase0BProven
+    });
   const orParts: string[] = [];
   for (const arm of payload.or) {
     const andParts: string[] = [];
@@ -1067,18 +1069,18 @@ export function compileForcedFiltersToUpstreamFilterExprs(
         if (leaf.value === undefined) {
           throw new Error(`forced_filters eq missing value for ${field}`);
         }
-        andParts.push(`${field} = ${sqlLiteral(leaf.value)}`);
+        andParts.push(`${field} = ${lit(leaf.value)}`);
       } else if (leaf.op === "in") {
         if (!leaf.values?.length) {
           throw new Error(`forced_filters in missing values for ${field}`);
         }
-        andParts.push(`${field} IN (${leaf.values.map((v) => sqlLiteral(v)).join(", ")})`);
+        andParts.push(`${field} IN (${leaf.values.map((v) => lit(v)).join(", ")})`);
       } else if (leaf.op === "not_in") {
         if (!leaf.values?.length) {
           throw new Error(`forced_filters not_in missing values for ${field}`);
         }
         // REQ-0273: emit `NOT (field IN (...))` so both MySQL and Hive AST checks preserve parentheses.
-        andParts.push(`NOT (${field} IN (${leaf.values.map((v) => sqlLiteral(v)).join(", ")}))`);
+        andParts.push(`NOT (${field} IN (${leaf.values.map((v) => lit(v)).join(", ")}))`);
       } else {
         throw new Error(`forced_filters op forbidden: ${String((leaf as { op?: unknown }).op)}`);
       }

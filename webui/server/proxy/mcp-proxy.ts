@@ -33,6 +33,7 @@ import {
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
 import { probeArgsFeature } from "./usage-classification.js";
+import { sqlLikeLiteralForDialect, sqlLiteralForDialect } from "./scoped-sql-literal.js";
 import {
   numericLimitForWorkload,
   resolveQueryLimitPolicy,
@@ -2615,10 +2616,7 @@ function isSafeSemanticFieldRef(value: unknown): value is string {
 }
 
 function sqlLiteral(value: unknown): string {
-  if (value === null) return "NULL";
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
-  return `'${String(value).replaceAll("'", "''")}'`;
+  return sqlLiteralForDialect(value, "mysql", { isForcedFilter: true });
 }
 
 type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
@@ -2687,11 +2685,7 @@ function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
 }
 
 function sqlLikeLiteral(value: unknown, mode: "contains" | "like" | "starts_with" | "ends_with"): string {
-  const text = String(value).replaceAll("'", "''");
-  if (mode === "contains") return `'%${text}%'`;
-  if (mode === "starts_with") return `'${text}%'`;
-  if (mode === "ends_with") return `'%${text}'`;
-  return `'${text}'`;
+  return sqlLikeLiteralForDialect(value, mode, "mysql", { isForcedFilter: true });
 }
 
 function normalizeLucyFilterForUpstream(item: unknown): unknown {
