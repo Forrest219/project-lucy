@@ -1104,6 +1104,20 @@ function isSensitiveTable(table: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => normalized.startsWith(prefix));
 }
 
+/**
+ * REQ-0290 — starter-question consumers reuse the same sensitive-table policy
+ * as catalog example generation (`catalogExampleSources`).
+ */
+export async function starterSensitiveTablePrefixes(): Promise<string[]> {
+  const runtime = await ensurePolicyRuntime();
+  return aclPolicy(runtime.config).sensitiveTablePrefixes;
+}
+
+export function isStarterSensitiveTable(table: string, prefixes: readonly string[]): boolean {
+  const normalized = normalizeRef(table);
+  return prefixes.some((prefix) => normalized.startsWith(prefix));
+}
+
 function sensitiveTables(state: SourceMapState, prefixes: string[]): string[] {
   return [...new Set([...state.forward.values()].map((entry) => entry.physicalTable).filter((table) => isSensitiveTable(table, prefixes)))];
 }
