@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   ATU_CASE_SET,
+  ATU_DEFERRED_043_CASES,
   ATU_ELEMENT_IDS,
   ATU_FORBIDDEN_FUTURE_CASES,
   ATU_PROFILE,
@@ -42,6 +43,9 @@ export function parseSelectedCases(rawCase) {
   if (parts.length === 0) return { error: "empty --case list" };
   const seen = new Set();
   for (const id of parts) {
+    if (ATU_DEFERRED_043_CASES.includes(id)) {
+      return { error: `case excluded from v043 profile (v1.3.2: ATU-10 deferred to v0.44 / standalone task): ${id}` };
+    }
     if (ATU_FORBIDDEN_FUTURE_CASES.includes(id)) {
       return { error: `out-of-profile future case id rejected by v043 profile: ${id}` };
     }
@@ -336,6 +340,7 @@ export async function runSuiteCli(argv = process.argv.slice(2)) {
     runId: manifestJson.runId,
     partialSelection: selection.partial,
     strict: true,
+    deferredCases: [...ATU_DEFERRED_043_CASES],
     verdict,
     startedAt,
     finishedAt,

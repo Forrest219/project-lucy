@@ -207,6 +207,10 @@
 | P1-30 | REQ-030-051 | 设计 [context-content](../design/design-2026-11-15-uat-context-content-wiki-skill.md)（测试台合同；无运行代码 Spec） | [`UAT-SUITE-CONTEXT-CONTENT`](../qa/uat/suites/context-content/suite.md) | [2026-11-15 Claude](../qa/uat/suites/context-content/runs/2026-11-15-claude-ctx-content.md)／[Cursor CLI](../qa/uat/suites/context-content/runs/2026-11-15-cursor-cli-ctx-content.md) | **PASS WITH GAP**（WIKI-01S BLOCKED＝GAP-2）。**不入核心分母**；≠ 可上线 |
 | P1-28 | REQ-030-049 | 无独立 Spec（不改既有行权限 Spec 状态） | [`UAT-SUITE-ROW-POLICY`](../qa/uat/suites/row-policy-finance-scenario/suite.md) | [2026-11-22 PASS](../qa/uat/suites/row-policy-finance-scenario/runs/2026-11-22-cursor-row-policy-decouple-retest.md) | **入核心分母**。测试台 PASS（解耦：不含 ROW-07）。≠ 可上线 |
 | P1-29 | REQ-030-050 | 无实现 Spec | [`UAT-SUITE-ROW-POLICY`](../qa/uat/suites/row-policy-finance-scenario/suite.md)（UAT-ROW-07） | [2026-11-22](../qa/uat/suites/row-policy-finance-scenario/runs/2026-11-22-cursor-row-policy-decouple-retest.md)（ROW-07 单列 FAIL） | 取值存在性缺口。**S5.defer｜下一期**（委托人 2026-11-22：需求池保留、下次迭代优化；0.30 不开发）。**不入核心分母**；**不挡** P1-28 套件 PASS。GAP-UAT-P1-28-VALUE 仍开。≠ 可上线 |
+| REQ-0289 | REQ-0289 | [正文](../backlog/entries/REQ-0289-reconciliation-completeness-explainability.md) · 未立项（S0 草案，无独立 Spec） | `not_registered`（S0 草案，未立套件） | — | 2026-12-18 批准入池（来源：12-16 V1.2 P0–01／12-18 复测 QA–043–B6EE54B1；关联 LUCY-021）；入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权。 |
+| REQ-0288 | REQ-0288 | [正文](../backlog/entries/REQ-0288-upstream-error-taxonomy-and-attribution.md) · 未立项（S0 草案，无独立 Spec） | `not_registered`（S0 草案，未立套件） | — | 2026-12-18 批准入池（来源：12-18 复测 `_notes.md`，hive-jd 埋点 `upstream_error`）；入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权。 |
+| REQ-0287 | REQ-0287 | [正文](../backlog/entries/REQ-0287-row-policy-sql-condition-contract-guidance.md) · 未立项（S0 草案，无独立 Spec） | `not_registered`（S0 草案，未立套件） | — | 2026-12-18 批准入池（来源：12-16 V1.2 P0–02／12-18 复测 QA–043–B6EE54B1；REQ-0273 已在 v0.43.0；关联 LUCY-022）；入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权。 |
+| REQ-0286 | REQ-0286 | [正文](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) · 未立项（S0 草案，无独立 Spec） | `not_registered`（S0 草案，未立套件） | — | 2026-12-18 批准入池（来源：12-18 复测 QA–043–B6EE54B1，无度量明细 `field_exposure_unavailable`／零更新同步索引解闸；裁定挂入 v0.44.0）；关联 LUCY-027；入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权。 |
 
 P0-6／7／B（REQ-030-025／026／028）列为草案或冻结，未授权实现，无交付主张前不强制 UAT。其余 P1／P2 见总账，测试台为 `not_registered` 或 `n/a`，出门前按 DEVELOPMENT 核对。
 
@@ -318,6 +322,8 @@ npm run lint:e2e-ledger
 4. 明确发布取证与测试台的边界句（仍禁止混写可上线）。
 
 ## 5. 变更
+
+- 2026-12-18：常青池批准入池 2026-12-18 复测 P0 草案 REQ-0286／REQ-0287／REQ-0288／REQ-0289（S0，未立 Spec，未获开发授权）；§2 勾连表追加 4 行（`not_registered`）；REQ-0286 裁定挂入 v0.44.0；来源现场 `20261218-升级后明细与问答复测`（QA–043–B6EE54B1，Lucy 0.43.0／KTX 0.16.0／`b6ee54b1`）。
 
 - 2026-12-12：按委托人授权补齐0.43 trace开发交接文档，冻结共享读模型/任务状态、严格profile与配套门；INDEX原Suite行的当前结果切换为本版NOT RUN槽，历史0.41窄通过和scoped收口保留，未执行新UAT。见 [统筹Plan](../plans/lucy-20261212-trace-development-handoff-plan.md)。
 
