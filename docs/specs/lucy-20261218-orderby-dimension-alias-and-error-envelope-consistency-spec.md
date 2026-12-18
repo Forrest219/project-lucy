@@ -4,13 +4,13 @@
 |---|---|
 | 文档名称 | `lucy_query` 排序维度别名支持与 MCP 错误信封一致性 Spec |
 | 文档类型 | Spec |
-| 版本 | v0.5-draft |
+| 版本 | v0.6-draft |
 | 本次优化计划版本 | v0.44.0（2026-12-18 委托人批准新立项并挂入 v0.44.0，推进至 S1） |
 | 撰写日期 | 2026-12-18 |
-| 撰写人 | Gemini Agent（v0.2-draft 按 R1 评审修订；v0.3-draft 按 R2 评审修订；v0.4-draft 按 R3 评审修订；v0.5-draft 按 R4 评审及追加第 5 轮授权修订） |
+| 撰写人 | Gemini Agent（v0.2-draft 按 R1 修订；v0.3-draft 按 R2 修订；v0.4-draft 按 R3 修订；v0.5-draft 按 R4 修订；v0.6-draft 按 R5 Codex CLI 9 P0 与 tl 8 P0 联合评审逐项清零修订） |
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 |
-| 基于材料 | [REQ-0284 需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md)；[REQ-0259 失败解释与恢复指引 Spec](lucy-20261212-inquiry-failure-feedback-spec.md)；[REQ-0252 单一工具注册表与无感去代号 Spec](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-030-113 查询参数推断与歧义修复 Spec](lucy-20261214-query-argument-normalization-spec.md)；[REQ-0212 纯明细同步索引引导 Spec](lucy-20261218-detail-query-sync-index-guidance-spec.md)；[REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复 Spec](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)；[REQ-0236 Hive 分区明细查询恢复 Spec](lucy-20261210-hive-partition-detail-recovery-spec.md)；[REQ-0263 schema 前缀钉选字段引用 Spec](lucy-20261213-schema-prefixed-field-reference-spec.md)；[REQ-0205 双 Profile 校验 Spec](lucy-20261212-mcp-contract-profile-validation-spec.md)；[REQ-0200 鉴权顺序一致性 Spec](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)；[第一轮评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r1.md)；[第二轮评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r2.md)；[第三轮评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r3.md)；2026-12-18 Comate × Lucy 调用日志复盘（会话 `2b3d1e67`） |
+| 基于材料 | [REQ-0284 需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md)；[REQ-0259 失败解释与恢复指引 Spec](lucy-20261212-inquiry-failure-feedback-spec.md)；[REQ-0252 单一工具注册表与无感去代号 Spec](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-030-113 查询参数推断与歧义修复 Spec](lucy-20261214-query-argument-normalization-spec.md)；[REQ-0212 纯明细同步索引引导 Spec](lucy-20261218-detail-query-sync-index-guidance-spec.md)；[REQ-0286 升级重启明细就绪自检 Spec](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)；[REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复 Spec](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)；[REQ-0236 Hive 分区明细查询恢复 Spec](lucy-20261210-hive-partition-detail-recovery-spec.md)；[REQ-0263 schema 前缀钉选字段引用 Spec](lucy-20261213-schema-prefixed-field-reference-spec.md)；[REQ-0205 双 Profile 校验 Spec](lucy-20261212-mcp-contract-profile-validation-spec.md)；[REQ-0200 鉴权顺序一致性 Spec](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)；[R5 Codex 评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r5-codex.md) · [R5 tl 评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r5-tl.md)；2026-12-18 Comate × Lucy 调用日志复盘（会话 `2b3d1e67`） |
 | 适用范围 | MCP Proxy 查询参数规划（`lucy_query`、`lucy_explain_query` 及 `REQ-0252` 规范名 `data_query_run`、`data_query_explain`）、Tool Schema 描述及统一失败信封的增量补齐 |
 | 输出位置 | `docs/specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md` |
 | 台账号 | 无 |
@@ -18,7 +18,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S1 |
-| 状态 | S1｜v0.5-draft。第 5 轮评审（Codex CLI 9 P0；tl 独立评审 8 P0）均 `BLOCKED`，维持 S1；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
+| 状态 | S1｜v0.6-draft（已逐项清零 R5 Codex 9 P0 + tl 8 P0 阻断项，待复审确权 S2）；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0284](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) |
 | 关联合同 | [REQ-0259](lucy-20261212-inquiry-failure-feedback-spec.md) · [REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md) · [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) / [REQ-0236](lucy-20261210-hive-partition-detail-recovery-spec.md) · [REQ-0263](lucy-20261213-schema-prefixed-field-reference-spec.md) · [REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
@@ -49,10 +49,10 @@
 |---|---|---|
 | `originalArgs` | 不可变原始请求参数（含原始 `orderBy`/`order_by` 与原始 `dimensions`/`measures`） | 重验/恢复时重建意图的唯一来源；不得直接作为授权证明或执行参数 |
 | `canonicalArgs` | 协议控制键规范化后的参数（`orderBy` 合并删除，仅保留 `order_by`） | 后续唯一读取形态 |
-| `BindingPlan` | 由 `canonicalArgs` 计算的声明集合、`dottedDeclarationNames`、逐项判定结果、`boundFromAlias` 标记（仅服务端持有，客户端不可注入/伪造） | 纯数据；不因授权/目录变化被复用为授权证明 |
-| `executionPlan` | `planQuery()` 的输出：`boundUserArgs`（绑定后用户参数）+ `effectiveArgs`（经授权/行策略/明细展开/技术度量/适配后复验的引擎执行参数，保留强制行过滤、明细粒度展开与适配字段）+ `finalRefs` + 审计摘要 + 引擎入口 | **唯一**可交给执行器的对象；执行器不得再从原始字符串重建字段 |
-| 纯规划函数 `planQuery(originalArgs, session, authCtx, snapshot, generation)` | 无副作用：不 dispatch、不结算预算、不触发重试；返回 `{ok:true, executionPlan, auditRecord}` 或 `{ok:false, denial, auditRecord}` | 授权与重验唯一入口 |
-| 单次执行函数 `executeOnce(executionPlan)` | 按 `executionPlan.engine` 下发一次；**预算结算与终态审计由外层请求生命周期持有**（`executionPlan` 只携带 `budgetTicket` 引用与 `auditRecord` 数据，不自行结算/写审计） | 禁止在规划/重验中调用；重验失败零执行；发送前准入失败/发送异常/断连/未知结果按既有 `bindQuestionBudgetSettlement()` 生命周期结算 |
+| `BindingPlan` | 由 `canonicalArgs` 计算的声明集合、`dottedDeclarationNames`、逐项 `originalKey`（原始声明 `name` 比较键，与阶段 4 裸字段限定结果严格分离）、逐项判定结果、`boundFromAlias` 标记（仅服务端持有，客户端不可注入/伪造） | 纯数据；不因授权/目录变化被复用为授权证明 |
+| `executionPlan` | `planQuery()` 的输出：`boundUserArgs`（绑定后用户参数）+ `effectiveArgs`（经授权/行策略/明细展开/技术度量/适配后复验的引擎执行参数，保留强制行过滤、明细粒度展开与适配字段）+ `finalRefs` + `detailPlan` + `resolvedSourceIdentities`（`(connectionId, schema, sourceName, physicalTable)` 集合）+ `authzSnapshotDigest` + `publishProofDigest` + `generation` + `engine` + `auditRecord` | **唯一**可交给执行器的对象；执行器不得再从原始字符串重建字段 |
+| 纯规划函数 `planQuery(originalArgs, session, authCtx, snapshot, generation)` | 无副作用：不 dispatch、不结算预算、不触发重试、不写审计盘；返回 `{ok:true, executionPlan, auditRecord}` 或 `{ok:false, denial, auditRecord}` | 授权与重验唯一入口 |
+| 单次执行函数 `executeOnce(executionPlan)` | 发送前通过既有撤权 barrier 复查 `authzSnapshotDigest`/`publishProofDigest`/`generation` 后按 `executionPlan.engine` 下发一次；**预算结算与终态审计持久化由外层请求生命周期唯一持有**（`executeOnce` 不自行结算预算、不写审计盘） | 禁止在规划/重验中调用；重验失败零执行；预算仅在终态由外层经既有 `bindQuestionBudgetSettlement()` 结算一次 |
 | 内部规范再入函数 `replanFromResolvedPlan(finalArgs, BindingPlan, session, authCtx, snapshot, generation)` | 仅服务端内部（不接受客户端输入 `BindingPlan`/`boundFromAlias`）：消费 `BindingPlan` 保留绑定来源，验证 `Canonicalize'(finalArgs, BindingPlan) = finalArgs` | 仅供幂等性验收/内部固定点检查；恢复重验不调用它，改用 `planQuery(originalArgs, …)` 从原请求重建 |
 | 外部/恢复统一入口 `planQuery(originalArgs, session, authCtx, snapshot, generation)` | 不接收 `BindingPlan` 参数；每次从 `originalArgs` 纯函数重建 | 首次规划与恢复重验唯一入口；返回数据 + `auditRecord`（无副作用，不写审计/不 dispatch/不结算） |
 
@@ -62,20 +62,20 @@
 |---|---|---|
 | 1 | 会话与工具通道准入 | 身份、Profile、工具级授权（`REQ-0252`/`REQ-0200`）先于参数诊断；无工具权原样返回既有拒绝，零参数解析、零目录读取、零对象解析。 |
 | 2 | 协议控制键规范化 | 复用 `canonicalizeLucyQueryArgs`：`orderBy`/`order_by` 同值合一、异值拒绝（内部码 `invalid_arguments:<tool>:order_by_conflict`；公开/审计唯一映射见 §2.5.3）；此后只读 `order_by`。 |
-| 3 | 声明集合与绑定意图 | 仅依据 `canonicalArgs` 收集：可绑定维度别名声明（对象项非空 `name`+`field`）、度量别名声明（对象项 `{expr,name}` 的 `name`；字符串 measures 是语义键非别名）、`dottedDeclarationNames`（**仅声明别名 `name` 比较键中含 `.` 者**；真实 `field` 永不计入，显式规范字段对照不得被误拒）。**本阶段不做成功/失败裁决**，只固定意图与声明；空/非字符串 name 忽略。 |
-| 4 | 授权前真实字段规范化（限定范围内） | 仅对未被别名命中的真实字段引用执行 `REQ-030-113` 单来源限定；只使用当前身份**可见的授权来源集合**，不读不可见来源、不输出差异化存在性判断；规范化幂等并保留别名引用。**`REQ-0263` 三段式规范化不在本阶段前移**——保留在其既有授权后路径（阶段 6.2）。 |
+| 3 | 声明集合与绑定意图 | 仅依据 `canonicalArgs` 收集：可绑定维度别名声明（对象项非空 `name`+`field`，记录 `originalKey = name.trim()`）、度量别名声明（对象项 `{expr,name}` 的 `name`；字符串 measures 是语义键非别名）、`dottedDeclarationNames`（**仅声明别名 `originalKey` 含 `.` 者**；真实 `field` 永不计入，显式规范字段对照不得被误拒）。**本阶段不做成功/失败裁决**，只固定意图与声明；空/非字符串 name 忽略。 |
+| 4 | 授权前真实字段规范化（限定范围内） | 仅对未被别名命中的真实字段引用与维度 `field` 执行 `REQ-030-113` 单来源限定（**协同要求**：`inferSingleSourceQueryArgs` 须保持 `{expr, name}` 与 `{field, name}` 对象形态不降级为裸字符串，防止丢失 `name`）；只使用当前身份**可见的授权来源集合**，不读不可见来源、不输出差异化存在性判断；规范化幂等并保留 `originalKey` 与别名引用。**`REQ-0263` 三段式规范化不在本阶段前移**——保留在其既有授权后路径（阶段 6.2）。 |
 | 5 | 别名确定性判定与绑定 | 按 §2.2.3 互斥穷尽判定表（基于阶段 4 规范化后的维度目标身份 `{canonicalField, granularity}` 与度量规范化 `expr`）输出成功绑定或确定性拒绝。拒绝仅基于请求局部事实，不查目录。 |
-| 5.5 | 最终参数安全复验 | 对绑定结果中的**每个** `order_by[].field`（含别名产生的规范字段）全量复验：对象形状、`isSafeSemanticFieldRef` 字符集、方向枚举（小写 `asc`/`desc`）、来源限定规则；**不得通过别名扩大原排序表达能力**；失败以既有 `invalid_arguments:<tool>:order_by_field_unsafe`/`*_direction_unsupported` 零下游拒绝（注意：用例输入必须使用对象项，避免被形状校验提前截走）。 |
-| 6.1 | 对象级完整授权 | 以阶段 5/5.5 结果 + 类型化引用（§2.2.4）执行源/表/列 ACL 与行策略（强制行过滤在此生成并进入 `executionPlan`）；别名零权限放宽。行策略/授权拒绝优先级与既有完全一致。 |
-| 6.2 | 授权后规范化、最终引用重建与可见性/护栏 | 在对象授权通过后执行既有 `REQ-0263` 三段式字段规范化（仅使用当前授权可见来源与可信来源映射；**优先级**：工具级/对象级 ACL 与行策略拒绝优先，其次既有明细显式分支/聚合透传分支按 `REQ-0263` 原文保持；仅在相同授权上下文、相同分支内对无权/不存在/前缀错误保持公开不可区分，不把跨分支差异列为不可区分断言）；规范化后**重建 `finalRefs`（含三段式映射后的规范列）**，再以其执行字段曝光可见列正向证明、源歧义门禁、护栏与明细发布权威/粒度规划。 |
-| 6.3 | 明细/引擎适配与最终复验 | 生成 `detailPlan`（明细粒度展开/技术度量）与引擎适配（Hive/MySQL `effectiveArgs` 适配字段、强制行过滤注入）后，**重新收集适配后引用并完整复跑**：阶段 5.5 安全复验（适配后字段）→ 字段曝光正向证明（§2.2.5，含适配新增列与强制谓词独立复验）→ 护栏/策略复核；生成 `executionPlan`（含 `boundUserArgs`/`effectiveArgs`/`finalRefs`/`authzSnapshotDigest`/`publishProofDigest`/`generation`/`leaseId`/`sendPermit`/`engine`/`budgetTicket` 引用/`auditRecord`）。 |
-| 7 | 发送前准入、单次执行与终态结算/审计 | `executeOnce` 发送前复查 `leaseId`/授权快照摘要/发布代次（消息到达与发送前撤权 barrier 同样生效），以 `sendPermit` 一次性下发；**预算结算与终态审计持久化由外层请求生命周期唯一持有**：规划前拒绝无预算票不结算；取得预算票后重验失败/发送前准入失败按既有 `bindQuestionBudgetSettlement` 释放/结算；发送异常/断连/未知结果按既有生命周期结算。每个请求终态（早拒绝/explain 成功/重验失败/执行成功/执行失败/取消/未知结果）恰一条审计记录持久化（`planQuery` 只构造纯 `auditRecord`，不写盘）：有原始/规范化 `order_by` 记双摘要，否则记 `unavailable:<stage>`；explain 不进入 `executeOnce`。 |
+| 5.5 | 最终参数安全复验 | 对绑定结果中的**每个** `order_by[].field`（含别名产生的规范字段）全量复验：对象形状、`isSafeSemanticFieldRef` 字符集、方向枚举（小写 `asc`/`desc`）、来源限定规则；**不得通过别名扩大原排序表达能力**；失败以既有 `invalid_arguments:<tool>:order_by_field_unsafe`/`*_direction_unsupported` 零下游拒绝（用例输入须使用对象项，避免被形状校验提前截走）。 |
+| 6.1 | 对象级完整授权 | 以阶段 5/5.5 结果 + 类型化引用（§2.2.4）执行源/表/列 ACL 与行策略（强制行过滤在此生成并进入 `executionPlan`）；别名零权限放宽。工具级/对象级 ACL 与行策略拒绝优先级与既有完全一致。 |
+| 6.2 | 授权后规范化、最终引用重建、口径门禁与可见性/护栏 | 在对象授权通过后执行既有 `REQ-0263` 三段式字段规范化（仅使用当前授权可见来源与可信来源映射；**优先级**：工具级/对象级 ACL 与行策略拒绝优先，其次既有明细显式分支/聚合透传分支按 `REQ-0263` 原文保持；仅在相同授权上下文、相同分支内对无权/不存在/前缀错误保持公开不可区分）；规范化后**重建 `finalRefs`（含三段式映射后的规范列）**，再按既定顺序执行：阶段 5.5 安全复验 → `checkCaliberBindingGate()` 口径绑定门禁 → 字段曝光可见列正向证明 → 源歧义门禁 → 护栏 → 明细发布权威/粒度规划（`detailPlan`）。**explain 路由**：`lucy_explain_query` 及 canonical `data_query_explain`（按 `capabilityId` 路由，不硬编码工具名）在此生成规划响应后早返回，不进入 `executeOnce`。 |
+| 6.3 | 明细/引擎适配与最终复验 | 生成 `detailPlan`（明细粒度展开/技术度量）与引擎适配（Hive/MySQL `effectiveArgs` 适配字段、强制行过滤注入）后，**重新收集适配后引用并完整复跑**：阶段 5.5 安全复验（适配后字段）→ 字段曝光正向证明（§2.2.5，含适配新增列与强制谓词独立复验）→ 护栏/策略复核；生成 `executionPlan`（含 `boundUserArgs`/`effectiveArgs`/`finalRefs`/`detailPlan`/`resolvedSourceIdentities`/`authzSnapshotDigest`/`publishProofDigest`/`generation`/`engine`/`auditRecord`）。 |
+| 7 | 发送前准入、单次执行与终态结算/审计 | `executeOnce` 发送前通过既有撤权 barrier 复查 `authzSnapshotDigest`/`publishProofDigest`/`generation`（消息到达与发送前撤权 barrier 同样生效），通过后一次性下发；**预算结算与终态审计持久化由外层请求生命周期唯一持有**（不引入虚构的 `leaseId`/`sendPermit` 或“预算释放”语义）：规划前拒绝未进入预算结算周期不结算；进入周期后无论重验失败、发送前准入失败、执行成功/失败、断连或未知结果，均由外层按既有 `bindQuestionBudgetSettlement()` 在终态结算**恰好一次**。每个请求终态（早拒绝/explain 成功/重验失败/执行成功/执行失败/取消/未知结果）恰一条审计记录持久化（`planQuery` 只构造纯 `auditRecord`，不写盘）：有原始/规范化 `order_by` 记双摘要，否则记 `unavailable:<stage>`；explain 不进入 `executeOnce`。 |
 
 **恢复/重验语义（冻结）**：授权撤销、目录代次变化、恢复等待后的重验只调用纯规划函数 `planQuery(originalArgs, currentSession, currentAuthCtx, currentSnapshot, currentGeneration)`：
 1. 从 `originalArgs` 重建声明集合/绑定意图，以当前快照重跑阶段 1–6.3，得到新的 `executionPlan` 或拒绝；
 2. **禁止**在重验中调用 `executeOnce`、禁止重复结算预算、禁止重复审计（外层请求终态统一写一条）；重验通过后由外层将新 `executionPlan` 交给 `executeOnce` **恰好一次**，**仅结算一次**；
-3. 若当前解析出的目标来源/表身份与原始请求已解析的来源身份不一致（来源集合变化等）→ 以既有公开码 `ambiguous_field`（input / validation_failed / retryable false / asker `fix_input`）拒绝并停止自动重绑定（修复提示“来源在重验期间发生变化，请重新确认来源”），零执行；
-4. 旧 `executionPlan`/旧绑定不作为授权证明或执行参数；**发送前**仍须通过 `sendPermit` 的授权快照摘要/租约/发布代次复核，期间撤权或代次变化即拒绝零下发。
+3. **来源身份变化判定（冻结）**：比较原始规划与重验产出的 `resolvedSourceIdentities` 元组集合 `(connectionId, schema, sourceName, physicalTable)`，若发生增删或目标切换 → 以已登记公开码 `ambiguous_field`（`input` / `validation_failed` / `retryable: false` / `asker: fix_input`）拒绝并停止自动重绑定（修复提示“来源在重验期间发生变化，请重新确认来源”），零执行；
+4. 旧 `executionPlan`/旧绑定不作为授权证明或执行参数；**发送前**仍须通过撤权 barrier 复核 `authzSnapshotDigest`/`publishProofDigest`/`generation`，期间撤权或代次变化即拒绝零下发。
 
 > 现实现锚点：`mcp-proxy.ts` 的 `inferSingleSourceQueryArgs`、`applyLucyCallGuard`、`schema-prefixed-field-reference`（ACL 后三段式）、恢复/重验回调（使用 `argsBeforeRewrite`/`beforeSourceInference`）、`source-ambiguity-gate.ts`、`field-exposure.ts`、`acl.ts`、Hive/本地 MySQL 的 `argsBeforeRewrite` 消费与强制条件注入路径。实现须按本节收口为 `planQuery` + `executeOnce`，不得在现有回调上叠加。
 
@@ -84,7 +84,7 @@
 #### 2.2.1 声明比较键与规范化目标身份（冻结）
 
 1. **比较键**：声明 `name` 与 `order_by[].field` 统一以 `String(x).trim()` 作为比较键；**区分大小写、精确相等**，不折叠内部空白/大小写、不做相似度/历史猜测；下游线上保留声明原值（比较键裁剪不改写原始声明/结果名）。
-2. **维度别名声明**：`dimensions[]` 中对象项同时含非空字符串 `name` 与非空字符串 `field`；其**规范化目标身份** = `{ canonicalField（阶段 4 规范化后）, granularity（trim 后，缺省 ""）}`。**阶段 5 判重以阶段 4 规范化结果为准**（不等待需授权的阶段 6.2 三段式）；阶段 6.2 三段式把不同写法映射到同一物理列时视为同一目标（确定性同一绑定），不追溯拆分已成功的绑定。真实 `field`（如 `orders.region`）不进入带点声明集合。
+2. **维度别名声明**：`dimensions[]` 中对象项同时含非空字符串 `name` 与非空字符串 `field`；保存 `originalKey = name.trim()`，其**规范化目标身份** = `{ canonicalField（阶段 4 规范化后）, granularity（trim 后，缺省 ""）}`。**阶段 5 判重严格以阶段 4 规范化结果为准**（不提前等待需授权的阶段 6.2 三段式）：因此同别名分别声明 `orders.region` 与三段式 `sales.orders.region` 在阶段 5 因字符串不同判定为不同目标（行 5 拒绝 `ambiguous_order_by_alias`），不做未授权前置等价猜测；而在阶段 5 已唯一绑定成功的单个三段式目标，在阶段 6.2 经 `REQ-0263` 规范化为二段式规范列时保持同一绑定，不追溯拆分。真实 `field`（如 `orders.region`）不进入带点声明集合。
 3. **度量别名声明**：仅 `measures[]` 对象 `{expr,name}` 的 `name`（trim 比较键）；字符串 `measures[]` 是语义度量键，**不是**别名、不进入别名表。规范化后 `expr` 用于重复声明等价比较；声明保真。
 4. **带点声明**：**仅声明别名 `name` 比较键含 `.`** 者进入独立集合 `dottedDeclarationNames`（不进入可绑定别名表）；真实 `field` 不以 `field` 含点加入该集合。`order_by[].field` 精确命中该集合时按 §2.2.3 第 2 行拒绝；**未命中别名的普通规范字段（如 `{field:"orders.region"}`）走行 8 既有规范字段路径，必须成功（不得误拒）**。
 5. **空/非法声明**：非字符串、空、全空白 `name` 忽略；`order_by[].field` 仍先过既有形状校验（必须为对象 `{field:string,direction?}`）与 `isSafeSemanticFieldRef`（字母/数字/`_`/`.`/`$`），非法沿用既有 `invalid_arguments:<tool>:order_by_field_unsafe` / `order_by_*` 形状错误，不得为别名放宽。
@@ -134,21 +134,24 @@
 | E9 | `dimensions:[{field:"orders.region",name:"区域"},{field:"orders.amount",name:"orders.region"}]`（幂等反例） | `{field:"区域"}` | 行 3 成功绑定 `orders.region`；`replanFromResolvedPlan` 保持 `orders.region` 不再命中行 2；直接 `{field:"orders.region"}` 行 2 拒绝 |
 | E10 | `measures:[{expr:"count(*)",name:"单据数"},{expr:"sum(amount)",name:"单据数"}]` | `{field:"单据数"}` | 行 7 → `ambiguous_order_by_alias` |
 | E11 | `dimensions:[{field:"orders.region",name:"区域"}]`（无带点别名） | `{field:"orders.region"}` | 行 8 → 既有规范字段对照路径，**成功**（不得被带点集合误拒） |
-| E12 | 维度字段 `region` 与 `orders.region` 经阶段 4 规范化后同一目标且同粒度（仅当规范化不依赖未授权 6.2 时） | 同别名 | 同一绑定成功；阶段 6.2 三段式映射到同一物理列不拆分绑定 |
+| E12 | 单源下维度字段 `region` 与 `orders.region` 经阶段 4 规范化后同一目标且同粒度；相反 `orders.region` 与三段式 `sales.orders.region` 在阶段 5 未经 6.2 不等价 | 同别名 | `region`+`orders.region` 行 3 同一绑定成功；`orders.region`+`sales.orders.region` 行 5 拒绝 `ambiguous_order_by_alias` |
 
 #### 2.2.4 类型化字段引用模型与提取边界（统一消费者，冻结）
 
-所有字段相关检查（`REQ-030-113`、ACL、行策略、曝光、护栏 `unqualifiedFields`/歧义扫描、`source-ambiguity-gate`、明细规划、审计摘要）必须消费同一 `finalRefs`，禁止各自从原始字符串重新解析/猜测。**引用载体全集（迁移差集，冻结）**：`dimensions`、`measures`（字符串/对象 `expr`+`name`）、`filters`（结构化/字符串）、`segments`、`order_by`、`where`（兼容别名，归一到 filters）、`joins`/`join`、`having`（现状 ACL/曝光扫描所覆盖全部键）必须全部进入类型化收集；未识别的新载体按 `unresolved_carrier` fail-closed 并保留既有拒绝语义；迁移前后对既有拒绝集合做差集回归，禁止因切换到 `finalRefs` 丢失原有载体授权检查。
+所有字段相关检查（`REQ-030-113`、ACL、行策略、曝光、护栏 `unqualifiedFields`/歧义扫描、`source-ambiguity-gate`、口径绑定门禁 `checkCaliberBindingGate`、明细规划、审计摘要）必须消费同一 `finalRefs`，禁止各自从原始字符串重新解析/猜测。**引用载体全集与形状门禁优先（迁移差集，冻结）**：
+- **5 个核心类型化载体**：`dimensions`、`measures`（字符串/对象 `expr`+`name`）、`filters`（结构化/字符串，含兼容别名 `where` 归一）、`segments`、`order_by`（含 `orderBy` 归一）必须全部进入类型化收集；
+- **`acl.ts` 现状扫描的形状受限键**：`joins`、`join`、`having`、`sort`、`sorts`、`groupBy`、`group_by`（与 `acl.ts` 现状扫描清单对齐）**优先由既有形状门禁（`FORBIDDEN_QUERY_SHAPE_KEYS` / 后续 `REQ-0137` / `REQ-0285` 形状门禁）拦截**，同时保留在迁移差集回归清单中，禁止因切换 `finalRefs` 丢失任一原有载体检查；
+- **未识别的新未知载体**：仅对不在上述已知合法/形状受限集合内的未知载体键按 `unresolved_carrier` fail-closed 并保留既有输入拒绝语义，不覆盖既有形状门禁错误码。
 
 | 类型 | 来源 | 处理与边界 |
 |---|---|---|
 | `dimension_target` | `dimensions[].field`（含绑定别名目标） | 真实字段完整校验（源/表/列/行策略/曝光）；目标非法由 5.5 拒绝 |
-| `canonical_field` | 规范 `source.column`（`dimensions`/结构化 `filters`/非别名 `order_by`） | 完整校验；`REQ-0263` 三段式在阶段 6.2 授权后规范化（仅授权可见来源/可信映射；明细/聚合分支保持原文）；规范化后重跑 5.5 与曝光 |
+| `canonical_field` | 规范 `source.column`（`dimensions`/结构化 `filters`/非别名 `order_by`） | 完整校验；`REQ-0263` 三段式在阶段 6.2 授权后规范化（仅授权可见来源/可信映射；明细/聚合分支保持原文）；规范化后重建 `finalRefs` 并重跑 5.5、口径门禁与曝光 |
 | `bare_field` | 未限定裸字段 | 阶段 4 `REQ-030-113` 单源限定（仅可见来源）；不唯一则既有 `ambiguous_field`/`explicit_table_required:*` |
 | `measure_result_alias` | `measures[].name`（对象 `{expr,name}`）及绑定后的 `order_by` 引用 | **别名自身不按物理列校验**；其 `exprDependencies` 全部真实引用须完整授权/行策略/曝光（隐藏依赖必拦截） |
 | `measure_semantic_key` | 字符串 `measures[]` 语义度量键 | 交既有语义层/ACL 路径，不进入物理列白名单/别名表 |
-| `expression_dependency` | `measures[].expr`、字符串/结构化 `filters`、`having`/复杂表达式中的列节点 | **提取边界（冻结）**：支持的语法（语义字段键、限定 `source.column`、既有 `REQ-030-113` 可限定裸列、`REQ-0137` 白名单 AST 绑定列、既有表达式解析器产出列节点）必须完整提取并校验；**不支持/无法证明完整**的既有合法复杂表达式（如 `REQ-030-113` 合法复杂 SQL 表达式）保留其既有校验与编译路径，不得因本条新提取器无法解析而破坏既有正控——但其列依赖须经现有语义/编译阶段权威依赖收集器补齐曝光校验（正例：合法复杂表达式正常成交；负例：其中引用隐藏列被曝光拦截）；若现有收集器也不能证明完整 → 走既有表达式拒绝合同（`REQ-0137`/既有 `invalid_arguments`）fail-closed，不得跳过曝光，不得查目录补证 |
-| `unresolvable` | 无法归属的引用 | 按 §2.2.5 公开等价类或既有输入校验拒绝 |
+| `expression_dependency` | `measures[].expr`、字符串/结构化 `filters` 中的列节点 | **提取边界（冻结）**：支持的语法（语义字段键、限定 `source.column`、既有 `REQ-030-113` 可限定裸列、既有表达式解析器产出列节点；若 `REQ-0137` 后续合入则一并接入其白名单 AST 绑定列，不将未实现的 `REQ-0137` AST 作为现存前提）必须完整提取并校验；**不支持/无法证明完整**的既有合法复杂表达式（如 `REQ-030-113` 合法复杂 SQL 表达式）保留其既有校验与编译路径，不得因本条新提取器无法解析而破坏既有正控——但其列依赖须经现有语义/编译阶段权威依赖收集器补齐曝光校验（正例：合法复杂表达式正常成交；负例：其中引用隐藏列被曝光拦截）；若现有收集器也不能证明完整 → 走既有表达式拒绝合同（既有 `invalid_arguments`）fail-closed，不得跳过曝光，不得查目录补证 |
+| `unresolvable` | 无法归属的引用（含不可解析聚合前缀） | 裁剪身份按 §2.2.5 公开等价类 `field_not_exposed` 拒绝；非裁剪按既有输入校验拒绝（fail-closed，不得放行） |
 
 **语义对象/物理字段分流**：语义度量键（字符串 measures / 指标绑定）由语义层解析，不作为物理列送入字段曝光白名单；结果别名不进入物理列集合；行策略谓词是服务端可信子句，不经用户引用模型改写且其拒绝优先级保持不变；物理列仅来自已识别真实字段引用与表达式依赖。
 
@@ -195,9 +198,16 @@
 
 #### 2.5.1 唯一生产者与逐生产者/载体/可信度路径矩阵（冻结）
 
-唯一生产者：`REQ-0259` 失败投影（`inquiry-feedback.ts` + `mcp-proxy.ts` 现有链路）；不新建第二生产器。成功响应原样透传（业务字段 `error` 不误判；**不新增 `isError`**；explain 成功保持省略）。**信封匹配优先级（冻结，先命中不再落入一般失败规则）**：① 预算停止/控制面显式结构化码（D 类）→ 保持既有结构，不新增强制键；② `tools/call` 失败结果（A 类）→ 按 `origin` 分本地/上游；③ JSON-RPC `error`（B 类）→ 按 `origin` 分本地/上游；④ 非 RPC 入场/准入错误（C 类）；⑤ SSE/压缩/已提交（F 类）。**必填字段（`reason`/`message`/`failureDimension`）仅适用于失败信封**（`isError:true` 的 tools/call 结果或 JSON-RPC error/非 RPC 错误）；D 类预算/控制面沿用既有结构，不强制补一般失败必填字段。
+唯一生产者：`REQ-0259` 失败投影（`inquiry-feedback.ts` + `mcp-proxy.ts` 现有链路）；不新建第二生产器。成功响应原样透传（业务字段 `error` 不误判；**不新增 `isError`**；explain 成功保持省略）。**信封匹配优先级（冻结，先命中不再落入后续规则）**：
+0. **已提交响应/已发送流（F2/F3c）最先判定**：若 HTTP 头或流式分片已提交，**立即跳过**，绝不二次改写或注入；
+1. **本地可信的预算停止/控制面显式结构化码（D 类，仅 `origin=local`）** → 保持既有结构，不新增强制键（上游伪造的同名键不具备 D 类资格，落入 A/B 上游重投影）；
+2. `tools/call` 失败结果（A 类）→ 按 `origin` 分本地/上游；
+3. JSON-RPC `error`（B 类）→ 按 `origin` 分本地/上游；
+4. 非 RPC 入场/准入错误（C 类）；
+5. 未提交 SSE/压缩与投影异常（F1/F3a/F3b）。
+**必填字段（`reason`/`message`/`failureDimension`）仅适用于失败信封**（`isError:true` 的 tools/call 结果或 JSON-RPC error/非 RPC 错误）；D 类预算/控制面沿用既有结构，不强制补一般失败必填字段。
 
-记 `carrier = result | error`（tools/call 结果或 JSON-RPC error）；`origin=local` 为代理本地可信生产者，`origin=upstream` 为不可信上游诊断。B1/B2 同样区分可信度：本地可信对象保留既有安全键并补齐；上游不可信对象只保留本地重投影/白名单量，不得沿用 A1 的“既有键保留”。确定路径如下：
+记 `carrier = result | error`（tools/call 结果或 JSON-RPC error）；`origin=local` 为代理本地可信生产者，`origin=upstream` 为不可信上游诊断。**原字段保留与冒号折叠边界（冻结）**：A1/B1 本地对象保留既有安全键（如 `recovery`/`detail_reason`/`next_step`），但**公开 `reason` 始终服从 §2.5.2 显式折叠规则**（带冒号后缀/对象名的内部码折叠为公开基码，完整内部码仅存受保护审计 `reason_param`）。确定路径如下：
 
 | # | 载体/生产者/可信度 | `feedback` 唯一落位 | 机器信封字段落位（`reason`/`message`/`repair?`/`retryable?`/`failureDimension`/`trace_id?`/`originLayer?`/`detail_reason?`） | 必填与约束 |
 |---|---|---|---|---|
@@ -213,15 +223,15 @@
 | B2u | JSON-RPC `error`，`error.data` 缺失，`origin=upstream` | 创建 `error.data = { …, feedback }` | 本地重投影 `error.data`（本地模板/白名单量） | 必填由本地生成；数字码/id 不变 |
 | B3 | JSON-RPC `error`，`error.data` 非对象 | `error.feedback` | 本地安全标量保留原值/上游替换同类型占位；机器字段落 `error.*` 承载节点级；`error.message` 中文+安全码 | 不覆写 `data` 原值（本地）/占位（上游） |
 | C | 非 RPC 入场/准入错误 | 顶层 `feedback` | 顶层安全键补齐（保留 `error/detail/ok` 既有形状与类型） | 必填仅限失败错误；不得重构字段类型 |
-| D | 预算停止/控制面已结构化码 | 既有位置/结构 | 保持既有 `next_step`/`code`/`continuation` 等，不新增强制键、不改预算结算 | — |
-| E | `lucy_explain_query` 规划响应（成功） | 不产出失败 `feedback`（除非本身失败） | `detailPlanning` 内按 §2.6 携带 `detail_reason`/`repair`/`recovery` 建议 | **`isError` 保持省略**；不包装为执行失败信封 |
+| D | 本地可信预算停止/控制面已结构化码（仅 `origin=local`） | 既有位置/结构 | 保持既有 `next_step`/`code`/`continuation` 等，不新增强制键、不改预算结算 | 上游不可信响应不享 D 类资格 |
+| E | `lucy_explain_query` / `data_query_explain` 规划响应（成功） | 不产出失败 `feedback`（除非本身失败） | `detailPlanning` 内按 §2.6 携带 `detail_reason`/`repair`/`recovery` 建议 | **`isError` 保持省略**；不包装为执行失败信封 |
 | F1 | 发送前可解码的单响应/单 SSE 事件（未提交） | 按 A/B/C 对应路径 | 发送前一次投影并重算 UTF-8 `Content-Length`/压缩/分帧后提交一次 | 不得同时 Content-Length 与 chunked |
-| F2 | 已提交的流式响应 | 不二次改写 | 不注入 | 保持已发送字节 |
+| F2 | 已提交的流式响应（优先级 0） | 不二次改写 | 不注入 | 保持已发送字节 |
 | F3a | 可解析的 RPC 失败包但本地投影/格式化失败 | 按本地最小投影放 `feedback`（可放原载体既有位置，不覆盖原错误状态） | 保留安全 **JSON-RPC 数字码、请求 `id`（含 null）、既有安全 `reason`/恢复字段**；不新增未经验证的结构化键；回退固定中文三段文本 | 原 HTTP/错误状态不变；审计记录投影失败原因 |
-| F3b | 坏包/不可解析内容 | 固定最小中文兜底（`REQ-0259`） | **不**向不可解析内容注入结构化字段 | 审计记录投影失败原因；`content` 中文三段 |
-| F3c | 已提交响应/已发送流 | 不二次改写 | 不注入 | 保持已发送字节 |
+| F3b | 明确失败态的坏包/不可解析内容（**触发前提**：HTTP 状态码 ≥ 400 或上游/传输显式报错且响应体不可解析为 JSON/SSE；非 JSON 成功响应（如 `200 OK` 文本/流）**绝不**触发 F3b 替换） | 固定最小中文兜底（`REQ-0259`） | **不**向不可解析内容注入结构化字段 | 审计记录投影失败原因；`content` 中文三段 |
+| F3c | 已提交响应/已发送流（优先级 0） | 不二次改写 | 不注入 | 保持已发送字节 |
 
-`trace_id` 断言仅当字段/对应对象实际存在时校验一致：若 `trace_id` 存在，则必须等于 `feedback.traceId`（存在时）、`recovery.traceId`（存在时）与审计 traceId；无有效网关 trace 时省略 `trace_id`，不编造、不做无条件四相等断言。
+`trace_id` 断言仅当字段/对应对象实际存在时校验一致：若 `trace_id` 存在，则必须等于 `feedback.traceId`（存在时）、`recovery.traceId`（仅当 `recovery` 存在且含 `traceId` 时）与审计 traceId；无有效网关 trace 时省略 `trace_id`，不编造、不做无条件四相等断言。
 
 #### 2.5.2 字段、值校验与白名单（在 §2.5.1 落位上增量补齐）
 
@@ -232,7 +242,7 @@
 | `repair` | string，同上脱敏与长度边界 | 可选；无安全修复动作时给保守方向 |
 | `retryable` | boolean；**沿用既有域语义，不重定义**；新码表规定值；不覆盖既有可信 `retryable`/`recovery` | 可选/按域；若与嵌套同域不矛盾 |
 | `failureDimension` | enum `""/"引擎超时与并发"/"过滤条件下推"/"用法与语义"/"权限拒绝"` | 必填（失败信封） |
-| `trace_id` | `^[A-Za-z0-9._:-]{1,80}$`，仅网关可信 trace；不采信客户端/上游自报；无则省略 | 有值才写 |
+| `trace_id` | `^[A-Za-z0-9._:-]{1,64}$`（与现实现 `inquiry-feedback.ts` `SAFE_TRACE_ID` 64 字符上限一致），仅网关可信 trace；不采信客户端/上游自报；无则省略 | 有值才写 |
 | `originLayer` | 仅公开信封由 `REQ-0252` 控制（Step B 后 `"mcp_gateway"`）；内部 `timeout-diagnostics` 观测层保持内部值，不被改写/污染 | 按 Profile/阶段 |
 | `detail_reason` | 枚举由 `REQ-0212` 持有，仅 §2.6 分支 | 条件 |
 | `feedback` | `REQ-0259` `InquiryFeedback`，唯一一份，落位按 §2.5.1 | 不加入文本 JSON 清洗通道 |
@@ -250,37 +260,38 @@
 | `upstream_query_error` | 同左 | `upstream_failed` / `upstream_error`（登记 `UPSTREAM_ERROR_REASONS`；`outcome=error` 映射） | 用法与语义（瞬态超时沿用既有引擎超时） | unknown | 不覆盖既有可信 `retryable`/`recovery`；无则保守 unknown 文案 | 转发 1，编译/执行按实际记录 |
 | `invalid_arguments`（公开折叠） | `invalid_arguments:<tool>:<detail>`（含 `order_by_conflict`/`order_by_field_unsafe`/`order_by_direction_unsupported`） | `client_schema_failure` / `arg_invalid`（既有分类不变） | 用法与语义 | input | false / asker `fix_input` | 本地 0 转发 |
 | 既有 `ambiguous_field` / `explicit_table_required:<empty>` | 既有 | `validation_failed` / `validation_failed` | 用法与语义 | input | 既有 | 本地 0 转发 |
-| 既有 `row_policy_*` / 授权/行策略拒绝 | 既有 | 按既有生产者 outcome/category（如 `policy_denied` / `acl_denied`，`row_policy_*` 走既有前缀与 `denied` 归并）；**不得改动** | 权限拒绝（或既有） | authorization | 既有（授权拒绝无 recovery） | 本地 0 转发 |
-| `field_not_exposed` | 既有 | 按既有实际分类冻结（实施前 golden 回归登记现状，不擅改类别；隐藏/未知共用同码同分类） | 用法与语义（或既有实测） | authorization（沿用既有语义） | false / 无 recovery（授权拒绝） | 本地 0 转发 |
-| `field_exposure_unavailable` | 既有（`detail_grain_internal_error` 走 REQ-0235 `internal_error`） | 既有（`ACL_EXTRA_REASONS`→`acl_denied`；D2→`internal_error`） | 用法与语义 | governance（§2.6 分支） | 按 §2.6 域映射 | 本地 0 转发 |
+| 既有 `row_policy_*` 逐码映射 | 既有（逐码与 `inquiry-feedback.ts` `LOCAL_REASON_CATEGORY` 一致） | 按既有生产者 outcome/category（不得改动） | 权限拒绝（或既有） | `row_policy_requires_wrapped_tool`→`authorization`；`row_policy_query_shape_forbidden` / `row_policy_source_ambiguous`→`input`；`row_policy_forced_filters_empty`→`governance` | 既有（授权拒绝无 recovery） | 本地 0 转发 |
+| `field_not_exposed` | 既有 | 固定沿用既有 `ACL_EXTRA_REASONS`→`acl_denied`（实施前 golden 回归锁死，不擅改；隐藏/未知共用同码同分类） | 权限拒绝（按既有实测锁死） | `authorization`（沿用既有语义） | `false` / 无 recovery（授权拒绝） | 本地 0 转发 |
+| `field_exposure_unavailable` | 既有（`detail_grain_internal_error` 走 REQ-0235 `internal_error`） | 既有（`ACL_EXTRA_REASONS`→`acl_denied`；D2→`internal_error`） | 用法与语义 | `governance`（§2.6 分支） | 按 §2.6 域映射 | 本地 0 转发 |
+| `detail_true_rows_unavailable`（既有） | 既有（公开码沿用既有 `no_grain` 等既有细节码） | 既有不变 | 用法与语义 | `governance`（与 `LOCAL_REASON_CATEGORY` 一致） | 既有不变 | 本地 0 转发 |
 | `detail_grain_internal_error`（既有） | 同左 | REQ-0235 D2 既有：`INTERNAL_ERROR_REASONS`→`internal_error`（不改） | 既有 | 既有 | 既有 `retryable:true`、内部异常审计（不改） | 既有 |
 
-**既有陷阱收口**：`question-experience.ts`、`audit-classification.ts`、`detail-recovery.ts` 的文本判定（如 `detail.includes("Timeout")`、授权正则）不得用于提升新码/上游文本分类；实现前先用 golden 回归冻结所有既有 reason 生产者的 outcome/category/ReasonCode/failureDimension/feedback/recovery 现状，再仅增量登记新码；既有码（含 `row_policy_*`、`field_not_exposed`）分类不得改。`REQ-0252` 协议冲突唯一映射：对外 `reason:"invalid_arguments"`、审计 `reason_param` 保留 `invalid_arguments:<tool>:order_by_conflict`、`CONFLICTING_ARGUMENT_ALIAS` 作为协议规范标签由 `REQ-0252` 登记（本节与 §5 共同持有，公开 `reason` 唯一）。
+**既有陷阱收口**：`question-experience.ts`、`audit-classification.ts`、`detail-recovery.ts`、过滤条件下推二次分类器的文本判定（如 `detail.includes("Timeout")`、授权正则）不得用于提升新码/上游文本分类，所有下游消费者必须读取单一可信分类结果；实现前先用 golden 回归冻结所有既有 reason 生产者的 outcome/category/ReasonCode/failureDimension/feedback/recovery 现状，再仅增量登记新码；既有码（含 `row_policy_*`、`field_not_exposed`）分类不得改。`REQ-0252` 协议冲突唯一映射：对外 `reason:"invalid_arguments"`、审计 `reason_param` 保留 `invalid_arguments:<tool>:order_by_conflict`、`CONFLICTING_ARGUMENT_ALIAS` 作为协议规范标签由 `REQ-0252` 登记（本节与 §5 共同持有，公开 `reason` 唯一）。
 
 #### 2.5.4 可信上游分类与优先级（禁止文本/自报提升；冻结）
 
 1. **类型**：`TrustedUpstreamFailure = { adapter, contractVersion, rawCode, publicReason, sourceTrust:"adapter_typed", fixtureOnly?: false }`。`rawCode` 必须来自适配器对下游引擎**结构化错误类型/码/字段**的解析；仅拿到自由文本时不是可信分类。
-2. **生产者资格与优先级（冻结，首个命中；所有下游消费者共用同一分类结果）**：
+2. **生产者资格与优先级（冻结，首个命中；所有下游消费者——反馈/恢复/审计/体验指标/过滤下推——共用同一分类结果，禁止二次文本分类）**：
    - ① 本地代理可信判定（别名/参数/ACL/曝光/行策略等）；
    - ② 已登记适配器 `TrustedUpstreamFailure` 冻结映射表 `(adapter, contractVersion, rawCode) → publicReason`（生产表初始为空；新增须修订本条并落 fixture）；
-   - ③ 既有方言/恢复域（**受控例外白名单**）：仅现有 `upstream-dialect.ts` 已登记的 StarRocks/SQL Server 既有识别规则与 `detail-recovery.ts`/`REQ-0236` 恢复生成器保持其**既有 reason/recovery/retryable/executionStatus** 原样；这些 legacy 文本识别规则不得用于产生本条新码（`invalid_order_by_field`/`upstream_query_error`），也不得覆盖本地分类；`recoveryForUpstreamResponse()` 的授权正则不得对上游不可信正文做授权判定（须限定可信本地生产者/已登记适配器上下文或移除），上游伪造 `row_policy`/`authorization` 文本不得改变授权/恢复结论；
-   - ④ 未知上游：本条只采用**本地冻结安全机器码集合** `LEGACY_UPSTREAM_SAFE_REASONS = {upstream_error, hive_query_failed}`（上游自报 `data.reason` 仅在此精确集合内可作既有公开码透传，不得据此归类为权限/输入/超时）；集合外一律 `reason:"upstream_query_error"` + `feedback.category:"unknown"`。`upstream_query_error` **不覆盖**既有 `detail-recovery.ts` 恢复生成器（如 `operations/retry_same_request`/`executionStatus:unknown`）：恢复对象由既有域权威产出，`retryable` 随其一致，`feedback.category` 仍 `unknown`（不声称权限/输入根因），两者并存不矛盾。
-   **禁止**采信上游自报 JSON 的 `data.reason`/`code`/`reason` 或文本片段（`Access denied`/`timeout`/`Timeout`/`ORDER BY`/行策略文本/`response_timeout`/`retryable:true`/伪造方言特征）用来提升或覆盖分类、反馈、审计与恢复（SC-06/SC-07 负控）；所有反馈/恢复/审计/体验指标消费者必须读取同一可信分类结果，不得二次文本分类。
+   - ③ 既有方言/恢复域（**受控例外白名单**）：仅现有 `upstream-dialect.ts` 已登记的 StarRocks/SQL Server 既有识别规则与 `detail-recovery.ts`/`REQ-0236` 恢复生成器保持其**既有 reason/recovery/retryable/executionStatus** 原样；这些 legacy 文本识别规则不得用于产生本条新码（`invalid_order_by_field`/`upstream_query_error`），也不得覆盖本地分类，且与伪造文本负控物理隔离（负控测试非匹配伪造文本，不得误触既有方言正控）；`recoveryForUpstreamResponse()` 的授权正则不得对上游不可信正文做授权判定（须限定可信本地生产者/已登记适配器上下文或移除），上游伪造 `row_policy`/`authorization` 文本不得改变授权/恢复结论；
+   - ④ 既定上游可信白名单与未知上游兜底：严格沿用 `inquiry-feedback.ts` 现存冻结常量 **`UPSTREAM_TRUSTED_REASONS`（7 项精确码：`unsupported`、`detail_take_all_unsupported`、`response_too_large`、`upstream_unavailable`、`response_timeout`、`source_circuit_open`、`service_draining`）**（不另造虚构集合）；白名单外一律落 `reason:"upstream_query_error"` + `feedback.category:"unknown"`。`upstream_query_error` **不覆盖**既有 `detail-recovery.ts` 恢复生成器（如 `operations/retry_same_request`/`executionStatus:unknown`）：恢复对象由既有域权威产出，`retryable` 随其一致，`feedback.category` 仍 `unknown`（不声称权限/输入根因），两者并存不矛盾。
+   **禁止**采信上游自报 JSON 的未登记 `data.reason`/`code`/`reason` 或文本片段（`Access denied`/`timeout`/`Timeout`/`ORDER BY`/行策略文本/`retryable:true`/非匹配伪造方言特征）用来提升或覆盖分类、反馈、审计与恢复（SC-06/SC-07 负控）。
 3. **测试专用登记**：验收夹具可使用 `adapter:"uat-test-upstream"` + `contractVersion` + `rawCode` 的测试映射，仅在隔离测试构建/环境开关（如 `LUCY_UAT_UPSTREAM_FIXTURE=1`，默认关闭、生产禁用）生效，与生产映射表物理分离；生产配置出现测试 adapter 须启动/门禁失败。
 4. **纯文本归一化**：`tools/call` 结果 `content[0].text` 为上游纯文本错误时，经 `REQ-0259` 清洗与 §2.5.1 载体路径输出统一信封；`message`/`repair`/`feedback` 仅本地固定模板/白名单量；不带上游原文/SQL/堆栈/隐藏名/凭据；成功文本零改动。
 5. **计数（按引擎，不混用）**：本地拒绝 0/0/0；KTX 上游失败记录上游工具请求次数（失败路径无自动重放）；Hive 分别记录本地编译次数与 JDBC 执行次数；本地 MySQL 原表明细记录直接 DB 读取次数；`invalid_order_by_field` 属上游分类臂，按对应引擎计数（§2.2.6）。
 
 ### 2.6 与 `REQ-0212` 的联合合同（以 `REQ-0235`/`REQ-0236` 为基线的受控修订）
 
-`REQ-0235`/`REQ-0236` 已收口语义为基线；`REQ-0212` 持有业务语义与**穷举映射表**，本条持有公共信封载体/字段类型。联合冻结：
+`REQ-0235`/`REQ-0236` 已收口语义为基线；`REQ-0212` 持有业务语义与**穷举映射表**，本条持有公共信封载体/字段类型；`REQ-0286` 持有升级/重启后明细就绪自检、零变更重索引显式代次确认与健康时间戳刷新（共用同一 `publish-authority` 事实源与 `detail_reason` 白名单）。联合冻结：
 
-1. **既有 `detail_reason` 保留**：`no_grain`、`row_identity_unproven`、`definition_invalid`、`grain_not_exposed`、`definition_or_generation_unavailable`、`detail_grain_internal_error` 等既有码/映射不变。`detail_grain_internal_error` 保持 `REQ-0235` D2（`retryable:true`、内部审计 `INTERNAL_ERROR_REASONS → internal_error`），不被改写为治理同步分支。`grain_not_exposed` 保留其既有 `detail_reason` 且无 `recovery`；验收对其“不带新增四类发布权威子码/新同步 recovery”。
-2. **`REQ-0212` 穷举映射表（必须随合同落盘，见其 Spec §2.2）**：覆盖 `publish-authority.ts` 全部 31 个 `PublishAuthorityUnavailableReason`、`detail-grain.ts` 5 个 stage（`source_unresolved`/`proof_not_proven`/`generation_mismatch`/`admission_denied`/`view_stale`）与内部异常 D2；每项列出判定事实、公开 `detail_reason`、旧码兼容、审计、恢复与 explain 行为。`detail-grain.ts` 须把底层 `proof.reason` 透传至规划/审计（当前未透传，实现 Task 7）。无明确映射的原因保持 `definition_or_generation_unavailable`（不附同步引导）。
-3. **四类发布权威细化子码**：`index_not_synced`、`recovery_pending`、`execution_unconfirmed`、`generation_mismatch`（仅 §2.2 映射表命中项）。规划期拒绝：`reason:"field_exposure_unavailable"` + 对应 `detail_reason`；`recovery = { owner:"governance", action:"handoff", phase:"planning", executionStatus:"not_executed", traceId }`；**`next_step.retryable: true`**（`REQ-0236` 域语义：责任方处理完成后原请求有效，非立即重试；顶层若提供 `retryable` 取同值 `true` 且与嵌套一致，**禁止**出现全文其他处 `retryable:false` 冲突表述）；`feedback.category:"governance"`；`message` 不以 `Access denied` 开头；`repair` 引导管理员同步后重试原请求；无扁平 `owner:"admin"`/`action:"sync_semantic_index"`。
-4. **explain 一致性**：`lucy_explain_query` 为成功规划响应（`isError` 保持省略），仅当 `detailPlanning.available===false` 的原因命中上述四类映射时，才附同 `detail_reason`/`repair`/`recovery` 建议与 `detailExecutable:false`；其他原因（`grain_not_exposed`/`no_grain`/`definition_invalid`/`source_unresolved`/`admission_denied`/`view_stale`/D2 等）保持既有语义，不附同步引导；explain 分支在 `planQuery` 内早返回，不进入 `executeOnce`。
+1. **既有 `detail_reason` 保留**：`no_grain`、`row_identity_unproven`、`definition_invalid`、`grain_not_exposed`、`definition_or_generation_unavailable`、`detail_grain_internal_error` 等既有码/映射不变。`detail_grain_internal_error` 保持 `REQ-0235` D2（`retryable:true`、内部审计 `INTERNAL_ERROR_REASONS → internal_error`），仅限 `view_current_check` 等真实内部异常；`PublishedContentUnavailableError`（`published_content_unavailable`）映射为 `definition_or_generation_unavailable`，**不得**归入 D2 `detail_grain_internal_error`。`grain_not_exposed` 保留其既有 `detail_reason` 且无 `recovery`。
+2. **`REQ-0212` 穷举映射表（必须随合同落盘，见其 Spec §2.2）**：覆盖 `publish-authority.ts` 全部 31 个 `PublishAuthorityUnavailableReason` 与 `detail-grain.ts` **全部 9 个实际 stage**（`source_unresolved`、`proof_not_proven`、`generation_mismatch`、`admission_denied`、`view_current_check`、`view_stale`、`manifest_absent`、`physical_table_mismatch`、`published_content_unavailable`）及内部异常 D2。其中 `attempt_reference_invalid`、`release_reference_invalid`、`published_content_unavailable`、`manifest_absent`、`physical_table_mismatch` 保持 `definition_or_generation_unavailable`（不附一键同步引导）；`baseline_missing` 仅在无已发布基线且具备待发布/未同步事实时映射 `index_not_synced`。`detail-grain.ts` 须把底层 `proof.reason` 透传至规划/审计（实现 Task 7）。
+3. **四类发布权威细化子码**：`index_not_synced`、`recovery_pending`、`execution_unconfirmed`、`generation_mismatch`（仅 `REQ-0212` §2.2 映射表命中项）。规划期拒绝：`reason:"field_exposure_unavailable"` + 对应 `detail_reason`；`recovery = { owner:"governance", action:"handoff", phase:"planning", executionStatus:"not_executed", traceId }`；**`next_step.retryable: true`**（`REQ-0236` 域语义：责任方处理完成后原请求有效，非立即重试；顶层若提供 `retryable` 取同值 `true` 且与嵌套一致）；`feedback.category:"governance"`；`message` 不以 `Access denied` 开头；无扁平 `owner:"admin"`/`action:"sync_semantic_index"`。**`recovery_pending` 专属约束（与 `REQ-0212` 对齐）**：`recovery_open` 映射为 `recovery_pending`，其 `repair` 与 WebUI 提示**必须引导先关闭/处理挂起的恢复流程，禁止展示一键同步 CTA**（恢复未闭环期间手动 reindex 会返回 HTTP 409）。
+4. **explain 一致性**：`lucy_explain_query` 与 canonical `data_query_explain`（按 `capabilityId` 统一路由）为成功规划响应（`isError` 保持省略），仅当 `detailPlanning.available===false` 的原因命中上述四类映射时，才附同 `detail_reason`/`repair`/`recovery` 建议与 `detailExecutable:false`；其他原因（`grain_not_exposed`/`no_grain`/`definition_invalid`/`source_unresolved`/`admission_denied`/`view_stale`/`manifest_absent`/`physical_table_mismatch`/`published_content_unavailable`/D2 等）保持既有语义，不附同步引导；explain 分支在 `planQuery` 内早返回，不进入 `executeOnce`。
 5. **真实权限拒绝零回归**：列未授权、行策略、`grain_not_exposed`（保留既有 detail_reason、无 recovery）等走既有拒绝与最小披露；不混淆同步子码。
-6. **管理端提示/同步动作条件（`REQ-0212` 持有，见其 Spec §2.1）**：提示绑定**实际待发布变更 + 当前生效证明**，以当前来源/连接的 `pendingDigest` 与各状态（无变更/待同步/恢复中/执行未确认/代次不一致/状态读取失败）驱动；直达动作复用既有确认与 `pendingDigest` 校验，摘要冲突/确认后并发变更拒绝；只读身份仅见只读提示；未点击零自动 POST；聚合对照须选具备执行范围准入的聚合查询，否则记 BLOCKED 不计为预期成功。
-7. **`REQ-0212` 配套同步**：其 Spec（含穷举映射表、管理端条件、受影响画像、Terminology Compliance）、Plan、suite/cases/fixtures、INDEX/`suite-faces.json`/e2e-ledger 登记与 WebUI 真实前台浏览器验收均按其合同执行。
+6. **MCP 热路径与管理端提示边界（`REQ-0212` 持有，见其 Spec §2.1）**：MCP 查询热路径**禁止**每次请求全量扫描 `readPublishPendingSnapshot`，须消费与当前 `generation` 绑定的来源级缓存摘要，缓存失效/不可读时 fail-closed 退回 `definition_or_generation_unavailable`；WebUI 提示按实际角色模型 **`owner` / `operator`** 区分操作权（不虚构“只读管理员”角色：具备发布/同步权的角色见对应状态 CTA——`recovery_pending` 仅见关闭恢复引导无同步按钮；非授权/只读查看者仅见只读状态提示）；`pendingDigest` 校验保持向后兼容，摘要冲突或确认后并发变更拒绝；未点击零自动 POST；聚合对照须选具备执行范围准入的聚合查询，否则记 BLOCKED 不计为预期成功。
+7. **`REQ-0212` / `REQ-0286` 配套同步**：`REQ-0212` Spec/Plan/UAT 与 `REQ-0286` Spec/Plan/UAT 同步对齐上述规则，并在 INDEX/`suite-faces.json`/e2e-ledger 完整登记。
 
 ### 2.7 依赖与合入波次（Normative 编排）
 
@@ -299,9 +310,9 @@ function planQuery(originalArgs, session, authCtx, snapshot, generation):
   if not canon.ok: return deny(canon.reason, audit(stage=2, orderByDigest=unavailable))
   canonicalArgs = canon.args
 
-  // 3. 声明集合与绑定意图（无裁决；不查目录）
-  declarations = collectDeclarations(canonicalArgs)   // dim/measure/dotted sets
-  // 4. 授权前真实字段规范化（仅可见来源；不提前做三段式）
+  // 3. 声明集合与绑定意图（保存 originalKey；无裁决；不查目录）
+  declarations = collectDeclarations(canonicalArgs)   // dim/measure/dotted sets + originalKey
+  // 4. 授权前真实字段规范化（仅可见来源；保留 {expr,name}/{field,name} 对象；不提前做三段式）
   preNormalized = qualifyBareFieldRefs(canonicalArgs, visibleSources(snapshot, authCtx))
   // 5. 互斥穷尽判定表（基于阶段 4 规范化后的目标身份）
   binding = decideOrderByBindings(preNormalized, declarations)
@@ -310,33 +321,51 @@ function planQuery(originalArgs, session, authCtx, snapshot, generation):
   safety = revalidateOrderBy(binding.boundUserArgs)
   if not safety.ok: return deny(safety.reason, audit(stage=5.5, …))
 
-  // 6.1 对象级完整授权 + 行策略（强制过滤进入 effectiveArgs）
+  // 6.1 形状门禁优先 + 对象级完整授权 + 行策略（ACL/行策略拒绝优先于后续分支）
   authz = authorizeObjects(binding.boundUserArgs, binding.finalRefs, authCtx, snapshot)
   if not authz.allowed: return deny(authz.reason, audit(stage=6.1))
-  // 6.2 授权后 REQ-0263 三段式（既有原文分支）+ 适配后复验 + 曝光正向证明 + 源歧义 + 护栏 + 明细规划
+  // 6.2 授权后 REQ-0263 三段式 → 重建 finalRefs → 复验 → 口径门禁 → 曝光正向证明 → 护栏 → 明细规划
   canonicalized = normalizeSchemaPrefixWithinAuthorizedSources(binding.boundUserArgs, authz)
-  safety2 = revalidateOrderBy(canonicalized); if not safety2.ok: return deny(safety2.reason, …)
-  exposure = proveVisibleColumns(canonicalized, binding.finalRefs, snapshot, authCtx)
+  rebuiltRefs = collectTypedFieldRefs(canonicalized, binding.plan)   // 含三段式规范列；不可解析前缀 fail-closed
+  safety2 = revalidateOrderBy(canonicalized); if not safety2.ok: return deny(safety2.reason, audit(stage=6.2))
+  caliber = checkCaliberBindingGate(canonicalized, rebuiltRefs, authz)
+  if not caliber.ok: return deny(caliber.reason, audit(stage=6.2))
+  exposure = proveVisibleColumns(canonicalized, rebuiltRefs, snapshot, authCtx)
   if not exposure.ok: return deny(exposure.publicReason, audit(detail=exposure.internalClass, stage=6.2))
-  guard = applyLucyCallGuard(canonicalized, binding.finalRefs, authz)
+  guard = applyLucyCallGuard(canonicalized, rebuiltRefs, authz)
   if guard.stop: return deny(guard.reason, audit(stage=6.2))
-  effectiveArgs = buildEffectiveArgs(canonicalized, authz /*含强制行过滤*/ , detailPlan /*明细展开/技术度量*/, engineAdapter)
-  if isExplain: return explainPlan(canonicalized, effectiveArgs, authz, snapshot, audit(stage=6.2)) // 不进入 executeOnce
-  if detailDeniedByPublishAuthority(effectiveArgs, detailPlan): return detailDeny(effectiveArgs, detailPlan, audit(stage=6.2))
-  executionPlan = { boundUserArgs: canonicalized, effectiveArgs, finalRefs: exposure.refs, engine, auditDigests }
-  return ok(executionPlan, audit(stage=7-terminal-plan))
+  detailPlan = planDetailExecution(canonicalized, rebuiltRefs, authz, snapshot, generation)
+  if isExplainCapability(req.capabilityId): // lucy_explain_query / data_query_explain 早返回
+    return explainPlan(canonicalized, detailPlan, authz, snapshot, audit(stage=6.2))
+  if detailPlan.denied: return detailDeny(detailPlan, audit(stage=6.2))
+
+  // 6.3 引擎适配与适配后全量复验（强制行过滤 + 明细展开 + 适配字段）
+  effectiveArgs = buildEffectiveArgs(canonicalized, authz, detailPlan, engineAdapter)
+  adaptedRefs = collectTypedFieldRefs(effectiveArgs, binding.plan)
+  safety3 = revalidateOrderBy(effectiveArgs); if not safety3.ok: return deny(safety3.reason, audit(stage=6.3))
+  exposure2 = proveVisibleColumns(effectiveArgs, adaptedRefs, snapshot, authCtx)
+  if not exposure2.ok: return deny(exposure2.publicReason, audit(detail=exposure2.internalClass, stage=6.3))
+  executionPlan = {
+    boundUserArgs: canonicalized, effectiveArgs, finalRefs: adaptedRefs, detailPlan,
+    resolvedSourceIdentities: authz.sourceIdentities, // (connectionId, schema, sourceName, physicalTable)
+    authzSnapshotDigest: authz.digest, publishProofDigest: detailPlan.proofDigest,
+    generation, engine, auditRecord: audit(stage=6.3)
+  }
+  return ok(executionPlan)
 
 function executeOnce(executionPlan):
-  // 唯一执行/预算结算点：恰一次 dispatch、一次结算；失败经 REQ-0259 + §2.5.4 投影
-  result = dispatchOnce(executionPlan.engine, executionPlan.effectiveArgs)
-  settleBudgetOnce(...)
-  return projectFailureOrSuccess(result)
+  // 发送前撤权/代次 barrier；不自行结算预算、不自行写审计盘（均由外层请求生命周期终态唯一持有）
+  if not verifyPreDispatchBarrier(executionPlan.authzSnapshotDigest, executionPlan.publishProofDigest, executionPlan.generation):
+    return denyPreDispatchBarrier()
+  rawResult = dispatchOnce(executionPlan.engine, executionPlan.effectiveArgs)
+  return projectFailureOrSuccess(rawResult)   // F2/F3c 已提交优先 → D(local) → A/B/C → F1/F3
 
-function revalidateAfterChange(originalArgs, session, currentAuthCtx, currentSnapshot, currentGeneration):
-  // 纯规划重验：不得调用 executeOnce；外层拿到新 executionPlan 后执行一次
+function revalidateAfterChange(originalArgs, session, currentAuthCtx, currentSnapshot, currentGeneration, originalSourceIdentities):
+  // 纯规划重验：不得调用 executeOnce；外层拿到新 executionPlan 后执行一次、终态经 bindQuestionBudgetSettlement() 结算一次
   newPlan = planQuery(originalArgs, session, currentAuthCtx, currentSnapshot, currentGeneration)
-  if newPlan.ok and sourceIdentityChanged(originalResolvedIdentity, newPlan): return deny("ambiguous_field/source_changed")
-  return newPlan   // 外层：ok → executeOnce(newPlan) 一次；deny → 返回拒绝，零执行
+  if newPlan.ok and sourceIdentityChanged(originalSourceIdentities, newPlan.resolvedSourceIdentities):
+    return deny("ambiguous_field", audit(stage=6.3-source-changed))
+  return newPlan
 ```
 
 ## 3. 验收场景（设计期，本次不执行）
@@ -374,7 +403,9 @@ function revalidateAfterChange(originalArgs, session, currentAuthCtx, currentSna
 | [`lucy-20261212-inquiry-failure-feedback-spec.md`](lucy-20261212-inquiry-failure-feedback-spec.md) | 仅增量登记新码到 `inquiry-feedback.ts`/`audit-classification.ts`/`audit-trace-span.ts`、新键值校验与白名单；不改其正文。 |
 | [`lucy-20261212-mcp-tool-registry-and-compatibility-spec.md`](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)（`REQ-0252`） | 共同冻结 `order_by_conflict`↔`CONFLICTING_ARGUMENT_ALIAS` 唯一公开映射（对外 `reason:"invalid_arguments"`、审计 `reason_param` 保留细分码、协议标签不新增第二公开 `reason`）；写明 Step A（内部注册表）/Step B（默认 canonical、`originLayer:"mcp_gateway"`、工具名回执派生、`gateway_*`）各自交付范围。 |
 | `REQ-0137` / `REQ-0285` | `REQ-0137`（0.44.0）新码同表登记、终稿确权时双向复核；`REQ-0285`（`v0.44.x` 候选，其 §3.5/§3.6）不是 0.44.0 必选依赖，仅后续合入时同表登记。 |
-| `docs/releases/v0.44.0-scope.md` / 需求池 / `docs/README.md` / `docs/plans/README.md` | 同步 v0.4-draft 与追加第四轮评审状态；保持范围表连续。 |
+| [`lucy-20261214-query-argument-normalization-spec.md`](lucy-20261214-query-argument-normalization-spec.md)（`REQ-030-113`） | 协同约束阶段 4 `inferSingleSourceQueryArgs` 保留 `{expr, name}` 与 `{field, name}` 对象形态不降级为裸字符串，避免丢失别名 `name`。 |
+| [`lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md`](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)（`REQ-0286`） | 共享同一 `publish-authority` 事实源与 `detail_reason` 白名单；升级重启后的零变更代次确认与健康时间戳刷新由 `REQ-0286` 独立持有。 |
+| `docs/releases/v0.44.0-scope.md` / 需求池 / `docs/README.md` / `docs/plans/README.md` | 同步 `v0.6-draft` 与 R5 清零修订状态；保持范围表连续。 |
 
 ## 6. 受影响画像（主路径可用性复核）
 
@@ -382,12 +413,12 @@ function revalidateAfterChange(originalArgs, session, currentAuthCtx, currentSna
 
 | 画像 | 变更前体验 | 变更后体验 | 判定（最差口径） | 依据（验收编号） | 负向时的补偿路径（验收编号） |
 |---|---|---|---|---|---|
-| P1 问数方 | 维度别名排序失败/耗时下游报错、失败文本难解析；非标准请求偶发被下游意外接受 | 标准问数主路径（维度/度量混排、结构信封）改善；**旧非标准请求（带点声明碰撞、granularity 别名排序、重复别名目标不同、大小写不符）由下游意外放行或模糊报错变为本地确定性拒绝，局部体验 ↓（最差口径）** | **P1·问数面 ↓（最差口径：旧非标准请求收紧；主路径可用性复核通过见补偿）/ P1·报告面 ＝（未触碰）** | SC-01、SC-02、SC-03、SC-06、SC-07、SC-09 | 每类拒绝给可执行纯 MCP `reason`+`repair`；实际执行修复后请求成交并独立真值验收：重命名/改用规范 `source.field`（SC-04）、granularity 改用受支持非粒度维度或去掉该排序（SC-01/04）、单来源裸字段仍由 `REQ-030-113` 自动限定（SC-03）；含 E9 成功与修复成交用例 |
+| P1 问数方 | 维度别名排序失败/耗时下游报错、失败文本难解析；非标准请求偶发被下游意外接受 | 标准问数主路径（维度/度量混排、结构信封）改善；**旧非标准请求（带点声明碰撞、granularity 别名排序、重复别名目标不同）由下游意外放行或模糊报错变为本地确定性拒绝，局部体验 ↓（最差口径）**（注：大小写不符不触发本地别名拒绝，按 §2.2.3 行 8 走既有普通字段路径） | **P1·问数面 ↓（最差口径：旧非标准请求收紧；主路径可用性复核通过见补偿）/ P1·报告面 ＝（未触碰）** | SC-01、SC-02、SC-03、SC-06、SC-07、SC-09 | 每类拒绝给可执行纯 MCP `reason`+`repair`；实际执行修复后请求成交并独立真值验收：重命名/改用规范 `source.field`（SC-04）、granularity 改用受支持非粒度维度或去掉该排序（SC-01/04）、单来源裸字段仍由 `REQ-030-113` 自动限定（SC-03）；含 E9 成功与修复成交用例 |
 | P2 治理方 | 别名口径不一致、错误信封未登记新码可能误分权限 | 请求内显式绑定、冲突 fail-closed、零放宽、隐藏/未知配对等价、新码逐行登记 | P2·语义口径面 ＝（未触碰语义层/Wiki/Skill/Eval）/ P2·权限授权面 ＝ | SC-03、SC-04、SC-05、SC-07 | —（纯防御性） |
 | P3 运维方 | 上游纯文本难归因、审计缺规范化摘要 | 统一信封字段/路径/审计六项；可信分类优先级；内部观测层不被中性化污染；终态单条审计 | P3·交付运维面 ＝（未触碰部署/升级/出包）/ P3·运行观察面 ↑ | SC-05、SC-06、SC-07、SC-09 | — |
 | P4 管理层 | 失败回执矛盾、答复质量受影响 | 成功业务数据/统计口径/失败分母不变；失败原因解释更一致 | P4·口径质量面 ＝（未改口径定义/覆盖率统计）/ P4·业务结果面 ＝（成功数据零改写） | SC-07、SC-10 | — |
 
-**范围外裁定项（提请委托人 2026-12-18 确认）**：粒度维度别名排序在 KTX 0.16/Hive 既有能力下无可证明的语义等价 `orderBy` 表达，v0.5 保留确定性拒绝；若委托人不接受该收紧，应在 S3 前缩窄/移除该子场景或单列后续需求。其余可等价修复的新增拒绝均附纯 MCP 修复成交验收。
+**范围外裁定项（提请委托人 2026-12-18 确认）**：粒度维度别名排序在 KTX 0.16/Hive 既有能力下无可证明的语义等价 `orderBy` 表达，v0.6 保留确定性拒绝；若委托人不接受该收紧，应在 S3 前缩窄/移除该子场景或单列后续需求。其余可等价修复的新增拒绝均附纯 MCP 修复成交验收。
 
 ## 7. Terminology Compliance
 
@@ -403,6 +434,7 @@ New terms: none（不新增产品概念或 WebUI 导航菜单项）
 
 | 版本 | 日期 | 修订内容 |
 |---|---|---|
+| v0.6-draft | 2026-12-18 | 按第 5 轮联合评审（Codex CLI 9 P0 + tl 8 P0）逐项清零修订：① R5-P0-01 分离 `originalKey` 与阶段 4 裸字段限定结果，明确 `orders.region` vs `sales.orders.region` 在阶段 5 不等价，并显式协同 `REQ-030-113` 保留 `{expr,name}`/`{field,name}` 对象形态；② R5-P0-02 伪代码补全阶段 6.2 重建 `finalRefs`、`checkCaliberBindingGate()`、阶段 6.3 适配后复验、移除 `executeOnce` 内预算结算、将来源变化码修正为已登记 `ambiguous_field` 并定义 4 元组；③ R5-P0-03 对齐 `acl.ts` 扫描键（`sort`/`sorts`/`groupBy`/`group_by`/`joins`/`join`/`having` 形状门禁优先 + 5 核心类型化载体），不将未实现 `REQ-0137` AST 当现存前提；④ R5-P0-04 移除虚构 `leaseId`/`sendPermit` 与“预算释放”，完全对齐 `bindQuestionBudgetSettlement()` 外层终态单次结算；⑤ R5-P0-05 将 F2/F3c 已提交检查置为优先级 0，限定 D 类仅 `origin=local`，明确冒号折叠优先于原码回显，`SAFE_TRACE_ID` 改回 64 字符上限，给 F3b 增补明确失败态前提；⑥ R5-P0-06 用现存 7 项 `UPSTREAM_TRUSTED_REASONS` 替换虚构集合，分离既有方言规则与伪造文本负控，要求所有二次分类器消费单一可信结果；⑦ R5-P0-07 修正 `recovery_pending` 禁止同步 CTA（避免 409），补齐 `detail-grain.ts` 全部 9 个 stage 并保留 `PublishedContentUnavailableError` 在 `definition_or_generation_unavailable`，对齐 `capabilityId` explain 路由；⑧ R5-P0-08 禁止 MCP 热路径全扫 `readPublishPendingSnapshot`，改用 generation 绑定来源级缓存并对齐 `owner|operator` 角色模型；⑨ R5-P0-09 修正 §6 移除“大小写不符”本地拒绝矛盾，逐码列出 `row_policy_*` 与 `field_not_exposed` 固定分类。 |
 | v0.5-draft | 2026-12-18 | 按第四轮评审（BLOCKED：9 P0／6 P1／5 组 P2）及追加第 5 轮（邀请 tl 参与）修订：① R4-P0-01 带点声明集合仅收 `name`，显式规范字段 E11 成功、字段规范化比较口径与 E12、内部 `replanFromResolvedPlan` 固定点接口与 E9 幂等；② R4-P0-02 `REQ-0263` 优先级表与不可区分范围、6.2 重建 `finalRefs`；③ R4-P0-03 正向可见列权威生成算法/键/overlay 适用、引用载体全集与表达式提取边界；④ R4-P0-04 阶段 6.3 适配后完整复验、`executionPlan` 授权摘要/租约/发送许可、预算/终态审计生命周期与来源变化用既有 `ambiguous_field`；⑤ R4-P0-05 公开 reason 仅登记码+显式折叠、B 类本地/上游分列、信封匹配优先级、F3 三态与 trace 条件；⑥ R4-P0-06 生产者资格与受控例外白名单、legacy 安全码集合、恢复生成器并存裁决与逐引擎计数；⑦ R4-P0-07/08 联动修订 REQ-0212 穷举映射/恢复权限/管理端来源级状态与全局确认；⑧ R4-P0-09 补偿证据链与粒度范围外裁定项；⑨ R4-P1 逐项回应（六项逐码、对象项用例、引擎 PASS、冲突码双边、MIP linked 预列、审计纯构造与终态持久化分离）。 |
 | v0.4-draft | 2026-12-18 | 委托人授权追加新一轮评审后，按第三轮评审（BLOCKED：9 P0／6 P1／4 组 P2）修订：① R3-P0-01 判定表改为互斥穷尽 1–8 行（含普通唯一维度/度量成功行），规范化后判目标身份，E1–E10 样例与成功幂等反例 E9；② R3-P0-02 `REQ-0263` 三段式不前移，保留授权后路径阶段 6.2，仅授权可见来源/既有分支/不可区分，补 query/explain 配对；③ R3-P0-03 正向可见列清单事实源、适用口径按身份+连接+来源、提取边界与语义/物理分流、不可用 fail-closed；④ R3-P0-04 `planQuery` 纯规划与 `executeOnce` 单次执行分离、`executionPlan` 含强制行过滤/明细展开/适配复验、重验禁 dispatch/单次结算/来源变化停绑；⑤ R3-P0-05 §2.5.1 逐路径 A1–F3 矩阵（缺 data 上游、非对象 data 承载节点级路径、非 RPC/预算边界、explain 省略、SSE 三态、trace 条件相等）与值校验白名单；⑥ R3-P0-06 计数按阶段冻结（本地 0 转发 vs 可信上游 1 次转发）、可信分类四级优先级、测试 adapter 隔离、禁止二次分类/自报提升；⑦ R3-P0-07 联合合同要求 REQ-0212 穷举映射表、`next_step.retryable:true` 唯一表述、`grain_not_exposed` 边界；⑧ R3-P0-08 管理端提示/同步条件（`pendingDigest`/当前生效证明/确认/并发保护/只读/零 POST/聚合对照准入）；⑨ R3-P0-09 画像按最差子面改判 P1·问数面 ↓ 并给纯 MCP 修复成交补偿与验收；REQ-0212 补画像/术语；⑩ R3-P1：逐引擎支持矩阵与 PASS 条件、冲突映射与非法 Profile 断言、linked 升级要求与核心回归清单、终态单条审计、用例对象项修正；P2 文本与现值同步。 |
 | v0.3-draft | 2026-12-18 | 按 R2（8 P0／7 P1／4 P2）修订：参数对象分层、带点集合、类型化引用、公开等价类、逐载体矩阵、六项映射、可信适配器、联合合同、入口矩阵、MIP/画像/术语。 |

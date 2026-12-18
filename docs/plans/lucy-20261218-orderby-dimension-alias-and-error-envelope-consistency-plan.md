@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.5-draft |
+| 文档类型 / 版本 | Plan / v0.6-draft |
 | 日期 | 2026-12-18 |
 | 稳定 ID | REQ-0284 |
 | 目标版本 | v0.44.0（2026-12-18 委托人批准立项挂入 v0.44.0，推进至 S1） |
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（`v0.44.0` 同列车非核心；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 |
-| 状态 | S1｜配对 Spec 草案 v0.5-draft（按第四轮评审及追加第 5 轮授权修订）；终稿未确权，未获运行代码开发授权，未执行 UAT |
+| 状态 | S1｜配对 Spec 草案 v0.6-draft（已清零 R5 Codex 9 P0 + tl 8 P0 阻断项，待复审确权 S2）；终稿未确权，未获运行代码开发授权，未执行 UAT |
 | 授权边界 | 仅获 Spec／Plan／测试台文档起草与评审修订授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
 | 验收 | [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) SC-01–SC-10；全部未执行 |
 | 测试台 | [UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [cases](../qa/uat/suites/orderby-alias-error-envelope/cases.md) · [fixtures](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md)（NOT RUN） |
@@ -48,7 +48,7 @@
 
 1. **Task 0：参数对象、纯规划/单次执行分离与执行计划收口（子合同 A 前置）**
    - 位置：`lucy-query-normalization.ts`、`mcp-proxy.ts`、`schema-prefixed-field-reference.ts`。
-   - 内容：显式区分 `originalArgs`/`canonicalArgs`/`BindingPlan`/`executionPlan`；后续只读 `order_by`；把 `REQ-030-113` 限定在阶段 4（仅可见来源），**不将 `REQ-0263` 三段式前移至 ACL 前**（保留其授权后路径为阶段 6.2）；拆分纯 `planQuery()`（无 dispatch/无结算/单条审计）与唯一 `executeOnce(executionPlan)`；`executionPlan.effectiveArgs` 含强制行过滤/明细粒度展开/技术度量/适配后复验；重验只调 `planQuery`，来源身份变化停绑；逐引擎统计编译/执行计数。
+   - 内容：显式区分 `originalArgs`/`canonicalArgs`/`BindingPlan`（含 `originalKey`）/`executionPlan`（含 `detailPlan` 与 `resolvedSourceIdentities` 4 元组，不引入虚构 `leaseId`/`sendPermit`）；后续只读 `order_by`；把 `REQ-030-113` 限定在阶段 4（仅可见来源，协同保留 `{expr,name}`/`{field,name}` 对象形态不降级为裸字符串），**不将 `REQ-0263` 三段式前移至 ACL 前**（保留其授权后路径为阶段 6.2，规范化后重建 `finalRefs` 并执行 `checkCaliberBindingGate()`）；拆分纯 `planQuery()`（无 dispatch/无结算/不写审计盘）与唯一 `executeOnce(executionPlan)`（发送前撤权 barrier 复核，外层生命周期终态经 `bindQuestionBudgetSettlement()` 单次结算与单条审计）；`executionPlan.effectiveArgs` 含强制行过滤/明细粒度展开/技术度量/阶段 6.3 适配后全量复验；重验只调 `planQuery`，来源身份变化返回已登记 `ambiguous_field` 停绑；逐引擎统计编译/执行计数。
 2. **Task 1：别名表、确定性绑定与阶段 5.5 安全复验（子合同 A）**
    - 位置：新增共享模块（建议 `webui/server/proxy/order-by-alias.ts`）+ `mcp-proxy.ts` 接入；`query-guardrails.ts` 消费绑定结果。
    - 内容：按 Spec §2.2.3 互斥穷尽 1–8 行判定表与 E1–E10 实现（成功行 3/6，拒绝行 1/2/4/5/7，行 8 走既有）；声明比较键统一 trim、区分大小写、保留原值；`dottedDeclarationNames` 独立集合；目标身份在阶段 4 规范化后比较；度量 `expr` 重复裁决；阶段 5.5 对绑定结果全量对象/字符/方向/来源限定复验（E8 非法目标零下游）；成功绑定幂等以 E9 场景实现（`BindingPlan` 保留 `boundFromAlias`，不重解释已绑字段；客户端不可注入）；终态单条审计含双摘要/不可生成原因。
@@ -57,7 +57,7 @@
    - 内容：实现 Spec §2.2.4 `finalRefs` 类型与提取边界（语义度量键/结果别名/物理列/表达式依赖分流，不可解析表达式走既有拒绝合同不放行）；所有消费者统一消费；度量表达式依赖完整授权/曝光；收窄含点 `name`/`Object.values` 粗放采集；按 §2.2.5 扩展曝光快照/接口提供当前 `(identity,connection,source,generation)` **正向可见列清单**（缺失/失败 fail-closed `field_exposure_unavailable`；按来源/身份独立判定裁剪，不受他源裁剪影响；`excluded_by_exposure`/`not_in_visible_allowlist`/`unresolvable_ref` → 同 `field_not_exposed` 同文案零下游、内部类别入受保护审计）；不做目录补证。
 4. **Task 3：入口覆盖接线（子合同 A）**
    - 位置：`mcp-proxy.ts` 各分支、`webui/server/hive/row-policy.ts`/`execution.ts`、`plain-mysql-detail-compile.ts`。
-   - 内容：按 Spec §2.3 入口矩阵逐项登记并改造：普通 KTX query、`lucy_explain_query` 独立提前分支（`executed:false`/零 SQL/`isError` 保持省略）、Hive query/explain（不得使用 `argsBeforeRewrite`；保留 `name` 投影名或既有约定）、本地 MySQL 原表明细（不得使用 `argsBeforeRewrite`；重复投影名按既有规则如实记录）、恢复/重验（从 `originalArgs` + 当前快照重跑阶段 1–6）、明细规划与原表编译。
+   - 内容：按 Spec §2.3 入口矩阵逐项登记并改造：普通 KTX query、`lucy_explain_query`/`data_query_explain` 按 `capabilityId` 路由的独立提前分支（`executed:false`/零 SQL/`isError` 保持省略）、Hive query/explain（不得使用 `argsBeforeRewrite`；保留 `name` 投影名或既有约定）、本地 MySQL 原表明细（不得使用 `argsBeforeRewrite`；重复投影名按既有规则确定性拒绝并纳入断言）、恢复/重验（从 `originalArgs` + 当前快照重跑阶段 1–6.3）、明细规划与原表编译。
 5. **Task 4：Tool Schema 描述补全（子合同 A）**
    - 位置：`REQ-0252 Step A` 工具注册表定义（未合入前临时 `mcp-proxy.ts` 的 `lucyQueryTool`/`lucyExplainQueryTool`/`semanticQueryInputProperties`）。
    - 内容：按 Spec §2.4 五点更新 `description` 与 `orderBy`/`order_by` 属性描述；工具名按会话 Profile 用 `formatToolNameForSession` 渲染；保留旧名 `tools/call` 直调别名与 `X-MCP-Tool-Profile: legacy` 逃生；旧名未授权直调与 `lucy_explain_query` 独立授权按既有语义。
@@ -73,7 +73,7 @@
    - 内容：实现 `TrustedUpstreamFailure` 类型、四级优先级（本地→登记适配器→既有方言/恢复域→unknown）与生产映射表（初始为空；真实纯文本 ORDER BY 失败→`upstream_query_error`+`unknown`；测试 adapter `uat-test-upstream` 默认关闭/生产禁用并与生产表物理分离）；禁止字符串/正则/上游自报 `data.reason` 提升或覆盖恢复/审计/体验指标；纯文本归一化经 `REQ-0259`；计数分层（本地 0/0/0；上游恰好 1 次转发，分别记录转发/编译/DB 执行）；`invalid_order_by_field` 仅上游分类臂按 1 次转发。
 8. **Task 7：与 `REQ-0212`/`REQ-0235`/`REQ-0236` 联合接线（子合同 B）**
    - 位置：`mcp-proxy.ts` 明细预检/planning/explain 路径、`detail-grain.ts`、`detail-recovery.ts`、`inquiry-feedback.ts`。
-   - 内容：保留既有 `detail_reason` 映射与 `detail_grain_internal_error` D2；`detail-grain.ts` 透传 `proof.reason`；实现 `REQ-0212` 31 proof reasons + 5 stages + D2 穷举映射（fixture 机器校验）；`recovery={owner:"governance",action:"handoff",phase:"planning",executionStatus:"not_executed",traceId}`；`next_step.retryable:true` 唯一表述（无矛盾 false）；explain 早返回且仅四类子码附 `detailExecutable:false`；`grain_not_exposed` 既有 detail_reason/无 recovery 保持；管理端提示按 REQ-0212 `pendingDigest`/当前生效证明/确认/并发保护实现并有真实前台浏览器验收。
+   - 内容：保留既有 `detail_reason` 映射与 `detail_grain_internal_error` D2（`PublishedContentUnavailableError` 保持 `definition_or_generation_unavailable`，不归入 D2）；`detail-grain.ts` 透传 `proof.reason`；实现 `REQ-0212` 31 proof reasons + 9 stages + D2 穷举映射（fixture 机器校验）；`recovery={owner:"governance",action:"handoff",phase:"planning",executionStatus:"not_executed",traceId}`；`next_step.retryable:true` 唯一表述；`recovery_pending` 引导先关闭恢复、禁止一键同步 CTA（避免 409）；MCP 热路径使用 generation 绑定来源级缓存不每次全扫 `readPublishPendingSnapshot`；explain 早返回且仅四类子码附 `detailExecutable:false`；`grain_not_exposed` 既有 detail_reason/无 recovery 保持；管理端提示按 `owner|operator` 角色模型与 `pendingDigest` 实现并有真实前台浏览器验收。
 9. **Task 8：单测与隔离 Docker UAT 实跑**
    - 单测（`webui/server/proxy/` 新增/扩展 Vitest）：Spec §2.2 表驱动 E1–E8 与边界矩阵；类型化引用/曝光等价类/四组裁剪身份测试（合法混合排序、隐藏表达式依赖、同名真实列、无关来源裁剪配置）；幂等与 `BindingPlan` 反例、恢复竞态、入口矩阵各引擎臂、逐载体信封 Schema、六项映射、可信分类负控、双 Profile Schema。
    - UAT：按 [suite](../qa/uat/suites/orderby-alias-error-envelope/suite.md) + [cases](../qa/uat/suites/orderby-alias-error-envelope/cases.md) 执行 OAE-R0、OAE-01～OAE-10（映射 SC-01～SC-10）；`mip local`（或按风险门升级 `mip linked`）对照使用隔离快照；核心回归臂全过；清理含凭据撤销与配置恢复证明。

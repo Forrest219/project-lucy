@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0286` |
 | 类型 | `事故修复`（主路径可用性缺口；不入既有核心分母） |
 | 优先级 | `P0`（2026-12-18 裁定确认；主路径可用性优先） |
-| 阶段 | `S0`（2026-12-18 批准入池；未立独立 Spec；待授权起草 Spec／Plan；未获开发授权） |
-| 目标版本 | `v0.44.0`（2026-12-18 裁定挂入；S0 草案未立 Spec） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-18 起草需求正文并获批准入池；未立 Spec，未获运行代码开发授权 |
+| 阶段 | `S1`（2026-12-18 批准推进至 S1，已起草配对 Spec v0.1-draft / Plan v0.1-draft / UAT 套件；待对抗评审与终稿确权 S2；未获开发授权） |
+| 目标版本 | `v0.44.0`（2026-12-18 裁定挂入；S1 独立 Spec） |
+| 授权边界 | 仅获 Spec／Plan／测试台文档起草与评审修订授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
 
 ## 来源与背景
 
@@ -54,4 +54,4 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)（2026-12-18 入池）
 - 关联需求：REQ-0212（同步索引引导与拒绝回执）、REQ-0225（发布权威可观测与恢复，P1–P8）、REQ-0235（语义执行世代观测与 ops-evidence 就绪态）、REQ-0209（服务级可观测）、REQ-0228（ops 只读探针）、REQ-0259（失败解释与恢复指引）、REQ-0284（MCP 错误信封一致）
 - 现场证据：`证据/明细与汇总.json`、`证据/同步前diff.json`、`证据/同步索引响应.json`、`证据/同步索引后明细.json`、`证据/版本与健康.json`、`证据/已同步Hive明细.json`
-- 配对 Spec / Plan：待立项（入池已批准；Spec/Plan 起草未获批准，立项后再按 `lucy-YYYYMMDD-<slug>` 起草）
+- 配对 Spec / Plan / 测试台：[Spec v0.1-draft](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v0.1-draft](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（NOT RUN）
