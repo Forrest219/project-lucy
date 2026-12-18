@@ -2,15 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.6-draft |
+| 文档类型 / 版本 | Plan / v1.1 |
 | 日期 | 2026-12-18 |
 | 稳定 ID | REQ-0137 |
-| 配对的 Spec | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v0.6-draft） |
-| 目标版本 | v0.44.0（2026-12-18 委托人选择长期安全方案挂入 `v0.44.0`，并明确目标为在 RDS/Hive/Doris/StarRocks 上实现接近 100% 分析能力对齐；同日按第一轮对抗性评审升级至 v0.3-draft、按第二轮复核修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft，待 S2 终稿确权） |
+| 配对的 Spec | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） |
+| 目标版本 | v0.44.0（2026-12-18 委托人选择长期安全方案挂入 `v0.44.0`，并明确目标为在 RDS/Hive/Doris/StarRocks 上实现接近 100% 分析能力对齐；同日按第一轮对抗性评审升级至 v0.3-draft、按第二轮复核修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft；2026-12-19 委托人正式确权推进至 S2｜v1.0；同日按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填部署形态 A、Doris 2.0.14 实测、`CAST` 非法值语义、禁词与多列／`GROUP_CONCAT` 取舍，重新确权至 S2｜v1.1） |
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（独立安全边界变更；不入既有核心分母） |
-| 状态 | S1｜配对 Spec v0.6-draft 草案；终稿未确权；未获安全 Owner 评审签字；未获运行代码开发授权；未执行 UAT |
-| 授权边界 | 本次仅获 Spec／Plan 文档起草与优化授权（推进至 S1）；禁止在取得终稿确权（S2）、安全 Owner 独立评审签字与开发授权（S3）前修改运行时代码或执行 UAT |
+| 状态 | S2｜v1.1（2026-12-19 委托人正式确权；同日按 MJ 环境基线回填后重新确权）；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；未执行 UAT；≠ 可上线 |
+| 授权边界 | 本次已完成 S2 终稿确权（v1.0，2026-12-19）；禁止在取得安全 Owner 独立评审签字与 S3 运行代码开发授权前修改运行时代码或执行 UAT |
 | 验收 | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) SC-01–SC-16 ＋ `UAT-SUITE-ROW-POLICY` 回归；全部未执行 |
 | 关联后续 Spec | [REQ-0285 Spec](../specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md)（v0.4-draft；`HAVING`/窗口/子查询，不在本 Plan 范围，本 Plan 仅需保证 `shape_mode` 枚举可被其同 commit 扩展） |
 
@@ -45,13 +45,13 @@
 
 ## 开工前置
 
-1. **文档与安全门禁**：本条 Spec（v0.6-draft 及后续定稿）完成 S2 终稿确权，取得安全 Owner 独立评审签字，并获得委托人另发的 S3 运行代码开发授权。
+1. **文档与安全门禁**：本条 Spec（v1.0）已于 2026-12-19 完成 S2 终稿确权；仍须取得安全 Owner 独立评审签字，并获得委托人另发的 S3 运行代码开发授权。
 2. **基线核对**：先等待同列车前置依赖 `REQ-0252`（统一工具注册表）、`REQ-030-113`（单来源参数规范化）、`REQ-0284`（`orderBy` 别名与统一错误信封）合入 `main`；随后从最新 `origin/main` 开单任务短分支 `feat/req0137-rls-analytical-shapes`，确认基线已包含 `v0.43.0` 的 `REQ-0273`、`REQ-0278`、`REQ-0282` 与上述三项前置依赖；记录批准的基线完整 SHA 与 KTX 版本。前置未合入前不得开分支，也不得用「确认已包含」代替等待。
 3. **Phase 0A — 括号化、真实 wire 形态与 KTX 版本门禁（不可跳过）**：
    - 实测 bundled `@kaelio/ktx@0.16.0`（或实际部署版本）在五方言下对 `filters` 多元素字符串数组、嵌套 `OR/AND` 与双源 `S1.<col>` / `S2.<col>` 谓词生成的底层 SQL；确认出站 `filters` 形态为 `[...forcedExprStrings, ...compiledUserFilterStrings]`（每条独立括号包裹），且最终生成 `WHERE (<forced>) AND (<user>)`。
    - 结论与 SQL 文本证据落盘**新建** `docs/access-control/evidence-scoped-analytical-shapes.md`（`evidence-ktx-forced-filters.md` 已标注为 Gate C 历史证据，只保留原签字与矩阵，不追加新证据），并记录被测 KTX 版本哈希。
    - 门禁：仅当证实括号不展平、顺序不被 KTX 重排/去括号时解锁 Task 2 的 `OR` 分支与任务 3 的字符串树编译；否则 `OR` 与字符串归一化在 Proxy 侧保持 fail-closed，不阻断其余任务。
-4. **Phase 0B — 字面量转义矩阵（不可跳过）**：在 RDS-MySQL、RDS-PG、Hive、Doris、StarRocks 实测 `sqlLiteralForDialect` 的候选实现（单引号双写 + 反斜杠与输入字符集约束）：确认对含反引号/双引号/单引号/反斜杠/控制字符/超长数值的输入，生成 SQL 在五种 NO_BACKSLASH_ESCAPES 与默认模式下的安全行为；证据落盘；结论决定 `scoped-sql-literal.ts` 的输入禁用字符集（含反斜杠与控制字符）与转义策略。
+4. **Phase 0B — 字面量转义矩阵（不可跳过）**：在 RDS-MySQL、RDS-PG、Hive、Doris、StarRocks 实测 `sqlLiteralForDialect` 的候选实现（单引号双写 + 反斜杠与输入字符集约束）：确认对含反引号/双引号/单引号/反斜杠/控制字符/超长数值的输入，生成 SQL 在五种 NO_BACKSLASH_ESCAPES 与默认模式下的安全行为；证据落盘；结论决定 `scoped-sql-literal.ts` 的输入禁用字符集（含反斜杠与控制字符）与转义策略。**客户 MJ 基线（2026-12-18，Doris 2.0.14）已提供 `DATE_TRUNC`／`DATE_FORMAT`／`DATEDIFF`／`COALESCE`／`NVL`／`IFNULL`／`CAST` 非法值返回 `NULL` 等只读实证，Phase 0B 须以此为起点，但仍需补齐字面量转义矩阵的负面用例；多列 `COUNT(DISTINCT a, b)` 与 `GROUP_CONCAT` 虽实测可用，v0.44.0 不纳入白名单。**
 5. **Phase 0C — 语义层 join 类型/方向实证（不可跳过）**：`webui/server/model.ts::Join` 当前仅有 `{ to, on, relationship: many_to_one|one_to_many|one_to_one, alias?, source? }`，**无 join 类型字段**。需实测 KTX 对语义层 join 生成的 SQL 是 `INNER` 还是 `LEFT`（按 `relationship` 与方向），据此裁决：① Mode A 仅允许 `many_to_one`/`one_to_one`（防行放大）且实证生成 `LEFT`/`INNER`；② Mode B（双受保护表）仅在实证 KTX 生成 `INNER JOIN` 且双源 canonical 前缀谓词同时生效时方可放行；③ 结论不成立则两模式均不得进入 Task 4 实现，仅保留拒绝路径。
 6. **Phase 0D — Hive 分流出口能力实证（不可跳过）**：确认 `webui/server/hive/` 出口（`row-policy.ts::normalizeHiveQueryArgs`、`buildHiveForcedFilters`、`buildHiveCompilerQuery`、`ast-check.ts`、`compile-bridge.ts`、`proxy-hook.ts`）能承载括号化字符串数组、树形归一化结果、双源 canonical 前缀与 `sqlLiteralForDialect` 输出；若 Hive 出口使用不同 AST/编译器从而无法等价，则本 Plan 在 Hive 出口保持更严格的 fail-closed 白名单子集，并必须在 Spec §3.4.3 与证据文档中逐项记录。
 7. **KTX 版本 CI 门禁**：在 `.github/workflows/lucy-ci.yml` 增加步骤——将实际锁定的 `@kaelio/ktx` 版本与 Phase 0 证据记录的版本比对；不一致则 CI 失败且 Phase 0 证明标志保持 `false`。
@@ -70,7 +70,7 @@
 ## Codex Direct Prompt
 
 ```text
-你在 project-lucy 仓库的单任务短分支 feat/req0137-rls-analytical-shapes 上实现 REQ-0137（Spec/Plan 均 v0.6-draft 已获 S2/S3 授权后才允许执行）。
+你在 project-lucy 仓库的单任务短分支 feat/req0137-rls-analytical-shapes 上实现 REQ-0137（Spec/Plan 均 v1.0，S2 已确权；须取得安全 Owner 签字与 S3 开发授权后才允许执行）。
 必读：docs/specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md（§3.0、§3.1.1、§3.1.2、§3.2、§3.3、§3.4、§3.5、§4）、docs/plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md 的 Non-negotiable boundaries 与 Phase 0A–0D 证据。
 硬约束：不改 KTX 源码、不改 VERSION、不改 docs/specs 下的既有合同除非任务明确要求；不弱化任何既有 UAT 防泄露断言；字面量只走 scoped-sql-literal.ts 的 sqlLiteralForDialect；expr 与字符串 filters 必须白名单 AST（禁止正则黑名单）；出站 filters 必须为括号化 SQL 字符串数组（不传对象树、不传原始字符串）；Kill-Switch 默认 false 且全部关闭时与 v0.43.0 拒绝码逐字节一致；隐藏列与未知列同码同文案；Hive 与 KTX 双出口同一白名单；不为通过测试而删除用例或跳过断言。
 执行顺序：按 Task 1 → Task 8 串行，每个 Task 结束运行对应单测并单独提交（commit 前缀见各 Task）。
@@ -111,9 +111,9 @@
 | 更新/执行 | `docs/qa/uat/suites/rls-analytical-shapes/suite.md`、`cases.md`、`fixtures.md`；新增 `runs/` | `UAT-SUITE-RLS-ANALYTICAL-SHAPES` | 已登记套件按 S3 实测结果更新并落盘 `runs/` 跑次报告（`lean` 夹具档；`suite-faces.json` 与 `INDEX.md` 已同步登记） |
 | 修改 | `.github/workflows/lucy-ci.yml` | KTX 版本锁步骤 | Phase 0A 记录版本与实际锁定版本比对；漂移即失败且证明标志保持 `false` |
 | 修改 | `docs/governance/test-layers-and-release-gates.md` | §2 Current Commands、§8 CI Mapping | 登记 KTX 版本锁命令/CI 步骤（落盘清单第 8 条）；若仅现有 job 内步骤，写明 job 名与命令 |
-| 修改 | `docs/releases/v0.44.0-scope.md`、需求池条目、索引 | 版本与摘要 | 同步 v0.6-draft 与修订摘要 |
+| 修改 | `docs/releases/v0.44.0-scope.md`、需求池条目、索引 | 版本与摘要 | 同步 v1.0 与 S2 确权状态 |
 
-## 实施任务拆分（待 S2 确权、安全 Owner 评审与 S3 开发授权后执行）
+## 实施任务拆分（S2 已确权；待安全 Owner 评审与 S3 开发授权后执行）
 
 ### Task 1：方言感知字面量安全序列化模块
 
@@ -125,7 +125,7 @@
 ### Task 2：受控 `measures[].expr` 白名单 AST 与权威可见列绑定
 
 - **Files**：新增 `webui/server/proxy/scoped-expr-guard.ts`、`scoped-expr-guard.test.ts`、`webui/server/proxy/__fixtures__/dialect-matrix.json`、`dialect-matrix.test.ts`；修改 `webui/server/proxy/field-exposure.ts`、`scoped-read-source-projection.ts`、`row-policy.ts`（`validateProtectedLucyQueryArgs` :826）、`mcp-proxy.ts`（`inferSingleSourceQueryArgs` :2362）。
-- **Steps**：实现白名单词法 + 递归下降 AST（标准聚合、`CASE WHEN`/`IF`、比率、只读纯函数、`CAST`，**强制顶层含至少一个白名单聚合函数**）；改造 `inferSingleSourceQueryArgs` 停止对 `measures[].expr` 使用正则 `qualifySqlExpr`，由 AST 列绑定完成单源前缀限定；接入 `field-exposure` 权威可见列（`declaredVisibleMeasures` 未实证前默认关闭，`field_exposure_unavailable` fail-closed）；创建并读取 `__fixtures__/dialect-matrix.json`（不在代码中硬编码支持/不支持）：A 组仅含五方言真交集，B 组例外项按矩阵返回方言不支持码（RDS-MySQL 不支持 `CAST AS INT/INTEGER/BIGINT/VARCHAR/TIMESTAMP`；Hive 的 `CHAR_LENGTH` 存在版本差异，未实证前拒绝，`LEFT`/`RIGHT` 保留 A 组；RDS-PG 不支持 `IF`/`IFNULL`/`NVL`/`NDV`/`DATE_FORMAT`/`CAST AS DOUBLE`/`DATEDIFF`/`DATE_DIFF`；B 组「待 Phase 0 实证」项未回填前一律返回方言不支持码）；实现复杂度上限与 `OVER` 等禁词拒绝；接入 `LUCY_RLS_CONTROLLED_EXPR_ENABLED`（默认 false；关闭时维持 `measures_expr_forbidden_on_scoped`）；隐藏列与未知列同码同文案。
+- **Steps**：实现白名单词法 + 递归下降 AST（标准聚合、`CASE WHEN`/`IF`、比率、只读纯函数、`CAST`，**强制顶层含至少一个白名单聚合函数**）；改造 `inferSingleSourceQueryArgs` 停止对 `measures[].expr` 使用正则 `qualifySqlExpr`，由 AST 列绑定完成单源前缀限定；接入 `field-exposure` 权威可见列（`declaredVisibleMeasures` 未实证前默认关闭，`field_exposure_unavailable` fail-closed）；创建并读取 `__fixtures__/dialect-matrix.json`（不在代码中硬编码支持/不支持）：A 组仅含五方言真交集，B 组例外项按矩阵返回方言不支持码（RDS-MySQL 不支持 `CAST AS INT/INTEGER/BIGINT/VARCHAR/TIMESTAMP`；Hive 的 `CHAR_LENGTH` 存在版本差异，未实证前拒绝，`LEFT`/`RIGHT` 保留 A 组；RDS-PG 不支持 `IF`/`IFNULL`/`NVL`/`NDV`/`DATE_FORMAT`/`CAST AS DOUBLE`/`DATEDIFF`/`DATE_DIFF`；B 组「待 Phase 0 实证」项未回填前一律返回方言不支持码）；按客户 MJ 基线（2026-12-18，Doris 2.0.14）回填形态 A 的实测项，**多列 `COUNT(DISTINCT a, b)` 与 `GROUP_CONCAT` 不纳入 v0.44.0 白名单**，`CAST` 非法值返回 `NULL` 须按 §3.1.1 防污染（禁止包裹用户可控字符串字面量）；禁词表须包含 `ILIKE`/`TRY_CAST`/`PIVOT`/`ARRAY_AGG`/`STRUCT`/`VARIANT`；实现复杂度上限与 `OVER` 等禁词拒绝；接入 `LUCY_RLS_CONTROLLED_EXPR_ENABLED`（默认 false；关闭时维持 `measures_expr_forbidden_on_scoped`）；隐藏列与未知列同码同文案。
 - **Expected**：SC-01–SC-05 对应单测通过；单源 `SUM(profit) / NULLIF(SUM(sales), 0)`、`CAST(x AS DECIMAL(10,2))` 不被 `inferSingleSourceQueryArgs` 破坏；关闭开关时与 `v0.43.0` 逐字节一致；`expr` 含子查询/注释/分号/`::`/窗口/纯非聚合标量全部拒绝。
 - **Commit**：`feat(webui): add scoped measure expr AST guard with visible-column binding`
 

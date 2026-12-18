@@ -12,7 +12,7 @@
       "tier": "strict",
       "mip": {
         "status": "local",
-        "reason": "REQ-0264 为纯 MCP 控制面读单表语义与单表 create-only 追加；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（OSM-03/07），并记录 reloadCatalog 局部耗时；若实际 diff 触及共享授权屏障、全局响应提交或问询热路径，按 DEVELOPMENT.md 升级 mip linked。"
+        "reason": "REQ-0264 为纯 MCP 控制面读单表语义与单表 create-only 追加；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（OSM-03/07/10），并记录 reloadCatalog 局部耗时；可打假红线为对照组错误率 0%、p50/p95 退化 ≤ 20%（基线 < 500ms 时绝对增量 ≤ 150ms），基线缺失判 BLOCKED；若实际 diff 触及共享授权屏障、全局响应提交或问询热路径，按 DEVELOPMENT.md 升级 mip linked。"
       }
     },
     "UAT-SUITE-RLS-ANALYTICAL-SHAPES": {
