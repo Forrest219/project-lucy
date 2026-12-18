@@ -1,0 +1,122 @@
+{
+  "phase": "unavailable",
+  "base": "http://127.0.0.1:55183",
+  "startedAt": "2026-12-17T17:48:38.537Z",
+  "viewport": "1440x900",
+  "browser": "Google Chrome 159.0.8154.107 headful",
+  "checks": [
+    {
+      "id": "E3.plaintext",
+      "desc": "E3 Endpoint 不可用分支仍显示明文 Token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E3.diagnostic",
+      "desc": "E3 Endpoint 不可用分支显示诊断",
+      "ok": true,
+      "detail": "LUCY_PUBLIC_MCP_URL must be a valid absolute URL."
+    },
+    {
+      "id": "E3.noDownload",
+      "desc": "E3 Endpoint 不可用分支不渲染片段区与下载按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E3.primary",
+      "desc": "E3 页脚唯一 primary 为「我已保存，关闭」",
+      "ok": true,
+      "detail": "[\"我已保存，关闭\"]"
+    },
+    {
+      "id": "E9.plaintext",
+      "desc": "E9 Endpoint 不可用分支仍显示明文 Token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E9.diagnostic",
+      "desc": "E9 Endpoint 不可用分支显示诊断",
+      "ok": true,
+      "detail": "LUCY_PUBLIC_MCP_URL must be a valid absolute URL."
+    },
+    {
+      "id": "E9.noDownload",
+      "desc": "E9 Endpoint 不可用分支不渲染片段区与下载按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E9.primary",
+      "desc": "E9 页脚唯一 primary 为「我已保存，关闭」",
+      "ok": true,
+      "detail": "[\"我已保存，关闭\"]"
+    }
+  ],
+  "timings": [
+    {
+      "phase": "unavailable",
+      "state": "E3.navToForm",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 97,
+      "apiMs": "/api/auth/status=2ms, /api/branding=4ms, /api/project=3ms",
+      "note": "navigation → form heading visible"
+    },
+    {
+      "phase": "unavailable",
+      "state": "E3.generateToDiagnostic",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 67,
+      "apiMs": 64,
+      "note": "click 生成 Token → 明文/诊断可见；apiMs=click→POST 响应"
+    },
+    {
+      "phase": "unavailable",
+      "state": "E9.navToForm",
+      "route": "/admin/tokens/new",
+      "browserMs": 80,
+      "apiMs": "/api/auth/status=3ms, /api/branding=4ms, /api/project=4ms",
+      "note": "navigation → form heading visible"
+    },
+    {
+      "phase": "unavailable",
+      "state": "E9.generateToDiagnostic",
+      "route": "/admin/tokens/new",
+      "browserMs": 58,
+      "apiMs": 54,
+      "note": "click 生成 Token → 明文/诊断可见；apiMs=click→POST 响应"
+    }
+  ],
+  "downloads": [],
+  "toasts": [],
+  "screenshots": [
+    "inbox/req0283-evidence/unavailable-E3-endpoint-unavailable.png",
+    "inbox/req0283-evidence/unavailable-E9-endpoint-unavailable.png"
+  ],
+  "notes": [],
+  "branding": {
+    "productTitle": "Lucy WebUI",
+    "defaultProductTitle": "Lucy WebUI",
+    "productSlug": "Lucy-WebUI"
+  },
+  "health": {
+    "ok": true,
+    "gitSha": "3adb0ae933e08949d0d38055e93defe86e82eba8",
+    "gitDirty": false
+  },
+  "endpoint": {
+    "url": null,
+    "status": "invalid",
+    "source": "env",
+    "configured": false,
+    "diagnostics": [
+      {
+        "code": "INVALID_PUBLIC_MCP_URL",
+        "message": "LUCY_PUBLIC_MCP_URL must be a valid absolute URL."
+      }
+    ]
+  },
+  "finishedAt": "2026-12-17T17:48:39.461Z",
+  "ok": true
+}

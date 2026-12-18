@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 | 功能 Spec（轻量 UX／访问交付） |
 | 稳定 ID | REQ-0283（[需求正文](../backlog/entries/REQ-0283-token-mcp-config-download.md)） |
-| 版本 | v1.1 |
-| 日期 | 2026-12-14 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-14 委托人明示「批准定稿，启动开发」；[S2](../reviews/2026-12-14-req0283-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0283-s3-development-authorization.md)；Q1–Q6 已通过）。2026-12-17 改挂 `v0.44.0`；运行代码未合入 `main`。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 版本 | v1.2 |
+| 日期 | 2026-12-18 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜已交付待 UAT：2026-12-14 委托人「批准定稿，启动开发」（[S2](../reviews/2026-12-14-req0283-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0283-s3-development-authorization.md)；Q1–Q6 已通过）；2026-12-18 分支 `feat/req0283-token-mcp-config-download`（代码提交 `3adb0ae9`）完成 WebUI 实现与 SC-01–SC-06 取证（[浏览器冒烟记录](../reviews/2026-12-18-req0283-token-config-download-smoke.md)），未挂独立 UAT 套件（UAT NOT RUN）。2026-12-17 改挂 `v0.44.0`。≠ `S5`；≠ UAT PASS；≠ 可上线 |
 | 目标版本 | v0.44.0（同列车非核心；不入核心分母） |
 | 配对 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../plans/lucy-20261214-token-mcp-config-download-plan.md) |
 | 前置依赖 | 既有 Token 签发成功页：`webui/src/pages/admin/NewToken.tsx` 的 `buildClientSnippets` 与「复制当前配置」；`webui/src/lib/mcpEndpoint.ts`；`useBranding`／`/api/branding` |
@@ -237,7 +237,7 @@ onTabChange(id):
 | SC-02 | 文件名符合 `{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`（产品名取 branding、扩展名恒为 `.txt`）；正文与当前 Tab 预览一致；切换 Tab 后正文变、同次签发文件名不变 | 组件单测（mock branding＋createObjectURL／抽纯函数断言） |
 | SC-03 | Endpoint 不可用分支不渲染下载按钮 | 组件单测 |
 | SC-04 | 复制当前配置主路径回归仍绿 | 既有 `new-token.test.tsx` 复制用例保持通过 |
-| SC-05 | 可选：Docker lean 真实浏览器在 `/admin/agents/:id/tokens/new` 生成后可见下载按钮并完成一次下载手势（分列计时） | 浏览器冒烟笔记；非独立 UAT 套件硬前置 |
+| SC-05 | 可选：Docker lean 真实浏览器在 `/admin/agents/:id/tokens/new` 生成后可见下载按钮并完成一次下载手势（分列计时） | 浏览器冒烟笔记（[2026-12-18 记录](../reviews/2026-12-18-req0283-token-config-download-smoke.md)；非独立 UAT 套件硬前置） |
 | SC-06 | `npm run lint:spec-docs`（本 Spec／Plan）与术语／design-system 相关门禁对改动面无新增违规 | 命令 exit 0 |
 
 ## 7. 刻意不做
@@ -261,6 +261,7 @@ onTabChange(id):
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.2 | 2026-12-18 | 开发交付：移植 `54f07865`＋`fa322b46` 的 WebUI 面并统一编号 `REQ-0283`；SC-01–SC-04 单测 30/30、SC-05 Docker lean 真实前台浏览器冒烟（E1–E12）、SC-06 门禁 0 新增违规均有证落盘（[冒烟记录](../reviews/2026-12-18-req0283-token-config-download-smoke.md)）。阶段由 S3 推进至 S4.1（UAT 待测；未挂独立 UAT 套件） |
 | v1.1 | 2026-12-17 | 委托人批准改挂 `v0.44.0`；稳定 ID 由旧稿 `REQ-0252` 改为 `REQ-0283`。阶段仍为 S3；运行代码未合入 `main` |
 | v1.0 | 2026-12-14 | 委托人终稿确权＋开发授权；阶段升 S3；交互评审 Q1–Q6 通过 |
 | v0.2-draft | 2026-12-14 | 采纳委托人三项建议：产品名←branding；文件名＝`{product}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`；扩展名统一 `.txt`；关闭 O1／O3 |

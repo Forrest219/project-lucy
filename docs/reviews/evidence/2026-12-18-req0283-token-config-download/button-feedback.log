@@ -1,0 +1,2 @@
+button-feedback baseline: 21 download trigger(s), 4 raw fetch() site(s), 11 writeAccessYaml() call(s)
+PASSED: button-feedback gate
