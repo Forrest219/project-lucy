@@ -17,10 +17,14 @@ import { fileURLToPath } from "node:url";
 
 export const ATU_SCHEMA_VERSION = 1;
 export const ATU_SUITE_ID = "UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE";
-export const ATU_SPEC_VERSION = "v1.3.1";
+export const ATU_SPEC_VERSION = "v1.3.2";
 export const ATU_PROFILE = "v043";
 export const ATU_RESULT_SLOT = "ATU-v043";
 
+/**
+ * 0.43 必做 15 项（v1.3.2 Q1 裁决）：ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E。
+ * ATU-10 已移出本版（延至 v0.44／独立任务），不得进入 --case all。
+ */
 export const ATU_CASE_SET = Object.freeze([
   "ATU-R0",
   "ATU-01",
@@ -32,12 +36,22 @@ export const ATU_CASE_SET = Object.freeze([
   "ATU-07",
   "ATU-08",
   "ATU-09",
-  "ATU-10",
   "ATU-11",
   "ATU-12",
   "ATU-13",
   "ATU-D",
   "ATU-E"
+]);
+
+/** v1.3.2 起移出 0.43 出口的用例（v0.44／独立任务，单列 excluded）。 */
+export const ATU_DEFERRED_043_CASES = Object.freeze(["ATU-10"]);
+
+/** 仅属非出口场景组（PERF 随 ATU-10 移出 0.43 必做场景）。 */
+export const ATU_NON_EXIT_SCENARIO_IDS = Object.freeze([
+  "PERF-BASE",
+  "PERF-CANDIDATE",
+  "PERF-DEFAULT",
+  "PERF-SHAPE"
 ]);
 
 export const ATU_ELEMENT_IDS = Object.freeze(
@@ -78,7 +92,6 @@ export const ATU_REQUIRED_SCENARIO_IDS = Object.freeze([
   "READ-TAIL", "READ-BUDGET", "READ-ADAPTER-COMBINED", "READ-ADAPTER-MISSING", "READ-FIRST-FALLBACK",
   "TOKEN-LENGTH", "TOKEN-FORGE", "TOKEN-EXPIRE", "TOKEN-WALL-JUMP", "TOKEN-HISTORY-TTL",
   "TOKEN-BOOT", "TOKEN-SUBJECT", "TOKEN-FILTER", "TOKEN-AUTH",
-  "PERF-BASE", "PERF-CANDIDATE", "PERF-DEFAULT", "PERF-SHAPE",
   "READONLY-MCP", "TRANSLATE-POSITIVE",
   "DEEPLINK-KEY", "DEEPLINK-NO", "DEEPLINK-EVENT", "DEEPLINK-CONFLICT", "DEEPLINK-MISSING",
   "EMPTY", "ZERO-MATCH", "FAULT-LIST", "FAULT-FACET", "FAULT-STEP"
@@ -282,8 +295,11 @@ export function validateResolvedManifest(manifest) {
     errors.push("contract section is required");
   } else {
     if (contract.traceSchemaVersion !== 1) errors.push("contract.traceSchemaVersion must be 1");
-    if (!Array.isArray(contract.caseIds) || contract.caseIds.length !== ATU_CASE_SET.length || !ATU_CASE_SET.every((id) => contract.caseIds.includes(id))) {
-      errors.push("contract.caseIds must match the exact 16 ATU-v043 case IDs");
+    if (!Array.isArray(contract.caseIds) || contract.caseIds.length !== ATU_CASE_SET.length || !ATU_CASE_SET.every((id) => contract.caseIds.includes(id)) || contract.caseIds.some((id) => ATU_DEFERRED_043_CASES.includes(id))) {
+      errors.push("contract.caseIds must match the exact 15 ATU-v043 case IDs (ATU-10 excluded)");
+    }
+    if (!Array.isArray(contract.excludedCases) || !ATU_DEFERRED_043_CASES.every((id) => contract.excludedCases.includes(id))) {
+      errors.push("contract.excludedCases must list ATU-10 as deferred to v0.44");
     }
     if (!Array.isArray(contract.elementIds) || contract.elementIds.length !== 20 || !ATU_ELEMENT_IDS.every((id) => contract.elementIds.includes(id))) {
       errors.push("contract.elementIds must include E1..E20");
@@ -324,8 +340,8 @@ export function validateExpectedManifest(expected) {
   if (!isNonEmptyString(expected.candidateImageDigest)) errors.push("expected.candidateImageDigest is required");
   if (!isNonEmptyString(expected.dataSnapshotFingerprint)) errors.push("expected.dataSnapshotFingerprint is required");
 
-  if (!Array.isArray(expected.caseIds) || expected.caseIds.length !== ATU_CASE_SET.length || !ATU_CASE_SET.every((id) => expected.caseIds.includes(id))) {
-    errors.push("expected.caseIds must contain all 16 ATU-v043 case IDs");
+  if (!Array.isArray(expected.caseIds) || expected.caseIds.length !== ATU_CASE_SET.length || !ATU_CASE_SET.every((id) => expected.caseIds.includes(id)) || expected.caseIds.some((id) => ATU_DEFERRED_043_CASES.includes(id))) {
+    errors.push("expected.caseIds must contain all 15 ATU-v043 case IDs (ATU-10 excluded)");
   }
 
   const scenarios = Array.isArray(expected.scenarios) ? expected.scenarios : [];
@@ -590,10 +606,12 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
     // 真实写入审计库（仅当提供隔离 AUDIT_DB 时）；否则保持纯文件落盘（向后兼容）。
     const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "";
     if (auditDb) {
-      const { seedDatabase, buildScenarioPlan } = await import("./atu-seed.mjs");
+      const { seedDatabase, buildScenarioPlan, cleanupSeededRows } = await import("./atu-seed.mjs");
       const { default: Database } = await import("better-sqlite3");
       const db = new Database(auditDb, { fileMustExist: true });
       try {
+        // Idempotent re-seed: remove this fixture's own atu-atu- rows before writing.
+        const removedBefore = cleanupSeededRows(db);
         const scenarioPlan = buildScenarioPlan({
           seedPrefix: manifestFile.json.scenarioPlan.seedPrefix,
           runId: manifestFile.json.runId
@@ -605,6 +623,7 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
           slot: ATU_RESULT_SLOT,
           runId: manifestFile.json.runId,
           seedPrefix: scenarioPlan.seedPrefix,
+          removedBefore,
           seeded: seedResult.seeded,
           live: seedResult.live,
           blocked: seedResult.blocked,
@@ -660,6 +679,7 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
         traceSchemaVersion: 1,
         caseIds: [...ATU_CASE_SET],
         elementIds: [...ATU_ELEMENT_IDS],
+        excludedCases: [...ATU_DEFERRED_043_CASES],
         excludedFutureSc: ["SC-14", "SC-15", "SC-16", "SC-17"],
         ...(ri.contract ?? {})
       },

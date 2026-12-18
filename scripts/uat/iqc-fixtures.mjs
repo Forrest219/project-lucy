@@ -12,10 +12,26 @@
  *   - 任何写入命令只允许 manifest 声明的隔离项目／卷／fixture 前缀，拒绝共享 demo。
  *   - 非法参数、缺必填字段、非隔离目标统一退出 2。
  */
-import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import {
+  IQC_ACCESS_YAML_PATH,
+  IqcMcpClient,
+  dockerExists,
+  healthJson,
+  loadIdentityTokens,
+  lucyContainerName,
+  readAccessYaml,
+  resolveSecretsDir,
+  resolveTokenFile,
+  restartLucy,
+  tokenHash,
+  waitHealthReady,
+  writeAccessYaml
+} from "./iqc-driver-lib.mjs";
 
 export const IQC_PROFILE = "v043";
 export const IQC_RESULT_SLOT = "IQC-v043";
@@ -39,6 +55,180 @@ export const IQC_CASE_SET = Object.freeze([
 ]);
 /** v0.45 P1-B 后继差集，严禁进入 v043 profile。 */
 export const IQC_FORBIDDEN_FUTURE_CASES = Object.freeze(["SC-13", "SC-14", "SC-15", "IQC-13", "IQC-14", "IQC-15"]);
+
+/** 隔离栈身份种子（lean 档）。Token 明文只写入私有文件，不进入任何 run 证据。 */
+export const IQC_IDENTITY_PROVISION = Object.freeze([
+  { label: "ID-A", userId: "iqc_v043_id_a", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-I", userId: "iqc_v043_id_i", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-B", userId: "iqc_v043_id_b", role: "iqc_v043_browse", workloadClass: "interactive" },
+  { label: "ID-D", userId: "iqc_v043_id_d", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-AD", userId: "iqc_v043_id_ad", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-N", userId: "iqc_v043_id_n", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-F", userId: "iqc_v043_id_f", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-G", userId: "iqc_v043_id_g", role: "iqc_v043_full", workloadClass: "integration" },
+  { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true }
+]);
+
+const IQC_FULL_ROLE_TOOLS = Object.freeze([
+  "lucy_catalog",
+  "lucy_query",
+  "lucy_read_source",
+  "lucy_explain_query",
+  "lucy_freshness",
+  "lucy_begin_question",
+  "lucy_continue_question",
+  "wiki_search",
+  "wiki_read",
+  "connection_list",
+  "lucy_skill_read",
+  "lucy_skill_search"
+]);
+
+const IQC_BROWSE_ROLE_TOOLS = Object.freeze(["lucy_catalog", "wiki_search"]);
+
+function iqcRoleYaml(roleId) {
+  const tools = roleId === "iqc_v043_browse" ? IQC_BROWSE_ROLE_TOOLS : IQC_FULL_ROLE_TOOLS;
+  return {
+    description: roleId === "iqc_v043_browse"
+      ? "IQC-v043 UAT browse-only identity (lucy_catalog + wiki_search only)"
+      : "IQC-v043 UAT ask-identity role (isolated fixture, not for production)",
+    allow: {
+      connections: ["demo-mysql"],
+      tableSelectors: [
+        {
+          connection: "demo-mysql",
+          schema: "dataforai",
+          names: ["superstore_orders", "superstore_returns", "superstore_people"]
+        }
+      ],
+      tools: [...tools]
+    }
+  };
+}
+
+export function loadOrCreateIdentityTokens(existingTokens = null) {
+  const tokens = existingTokens && typeof existingTokens === "object" ? { ...existingTokens } : {};
+  for (const entry of IQC_IDENTITY_PROVISION) {
+    const current = tokens[entry.label];
+    if (current && typeof current.token === "string" && current.token.length >= 16) {
+      tokens[entry.label] = {
+        ...current,
+        userId: entry.userId,
+        label: current.label || `iqc-v043-${entry.label.toLowerCase()}`,
+        hash: tokenHash(current.token)
+      };
+      continue;
+    }
+    const token = `iqc043-${entry.label.toLowerCase()}-${randomBytes(24).toString("hex")}`;
+    tokens[entry.label] = {
+      token,
+      hash: tokenHash(token),
+      label: `iqc-v043-${entry.label.toLowerCase()}`,
+      userId: entry.userId
+    };
+  }
+  return tokens;
+}
+
+/**
+ * 真实写入隔离栈：在 access.yaml 中注册 lean 档身份／角色与 token 哈希，
+ * 重启容器等待策略编译生效，再用 MCP tools/list 验证每个 token。
+ */
+export async function provisionLiveSeed(manifest, tokens) {
+  const container = lucyContainerName(manifest);
+  if (!dockerExists(container)) {
+    return { ok: false, error: `isolated_container_not_found:${container}` };
+  }
+  const originalText = readAccessYaml(container);
+  const config = parseYaml(originalText) ?? {};
+  if (!config.roles || typeof config.roles !== "object") config.roles = {};
+  if (!Array.isArray(config.users)) config.users = [];
+  for (const roleId of ["iqc_v043_full", "iqc_v043_browse"]) {
+    config.roles[roleId] = iqcRoleYaml(roleId);
+  }
+  const existingUsers = config.users.filter((u) => !String(u?.id ?? "").startsWith("iqc_v043_"));
+  const newUsers = IQC_IDENTITY_PROVISION.map((entry) => {
+    const tk = tokens[entry.label];
+    const tokenRecord = {
+      hash: tk.hash,
+      label: tk.label,
+      created: "2026-12-18"
+    };
+    if (entry.evalMark) tokenRecord.eval_mark = true;
+    const user = {
+      id: entry.userId,
+      name: `IQC v043 ${entry.label}`,
+      enabled: true,
+      note: "IQC-v043 isolated UAT identity fixture; token plaintext only in private file",
+      role: entry.role,
+      tokens: [tokenRecord]
+    };
+    if (entry.workloadClass === "integration") user.workloadClass = "integration";
+    return user;
+  });
+  config.users = [...existingUsers, ...newUsers];
+  const nextText = stringifyYaml(config);
+  const changed = nextText !== originalText;
+  if (changed) writeAccessYaml(container, nextText);
+
+  const webuiUrl = manifest.environment.webuiUrl;
+  let restarted = false;
+  if (changed) {
+    if (!webuiUrl) return { ok: false, error: "webuiUrl_required_for_live_seed" };
+    const restart = await restartLucy(container, webuiUrl, { timeoutMs: 240_000 });
+    restarted = true;
+    if (!restart.ok) {
+      return { ok: false, error: "policy_restart_not_ready", detail: restart.health };
+    }
+  }
+  const health = webuiUrl ? await healthJson(webuiUrl).catch(() => null) : null;
+  const policyVersion = health?.json?.data?.policy?.policyVersion ?? null;
+  const mcpUrl = manifest.environment.mcpUrl;
+  if (!mcpUrl) return { ok: false, error: "mcpUrl_required_for_live_seed" };
+
+  const receipts = [];
+  for (const entry of IQC_IDENTITY_PROVISION) {
+    const tk = tokens[entry.label];
+    const client = new IqcMcpClient({ mcpUrl, token: tk.token, label: entry.label });
+    const init = await client.init();
+    let list = null;
+    if (init.status === 200) {
+      list = await client.listTools();
+    }
+    const ok = init.status === 200 && list?.status === 200;
+    receipts.push({
+      label: entry.label,
+      userId: entry.userId,
+      role: entry.role,
+      workloadClass: entry.workloadClass,
+      evalMark: entry.evalMark === true,
+      tokenLabel: tk.label,
+      tokenHashPrefix: tk.hash.slice(0, 19),
+      provisioned: ok,
+      initStatus: init.status,
+      toolsListStatus: list?.status ?? null,
+      tools: list?.names ?? [],
+      error: ok ? null : (init.error ?? list?.error ?? null)
+    });
+    if (!ok) {
+      return {
+        ok: false,
+        error: `identity_token_verification_failed:${entry.label}`,
+        receipts
+      };
+    }
+  }
+  return {
+    ok: true,
+    changed,
+    restarted,
+    container,
+    configDigest: sha256Hex(nextText),
+    policyVersion,
+    receipts
+  };
+}
 
 const FORBIDDEN_SHARED_PROJECTS = new Set([
   "project-lucy",
@@ -946,6 +1136,34 @@ export async function runIqcFixturesCli(argv) {
     const fixtureDigest = computeFixtureDigest(manifest);
     const seedVersion = getSeedVersion(manifest);
     const oracle = buildExpectedOracle(manifest);
+    const metadataOnly = process.env.IQC_ALLOW_METADATA_ONLY_SEED === "1";
+
+    let liveResult = null;
+    let secretsDir = null;
+    let tokenFile = null;
+    if (!metadataOnly) {
+      secretsDir = resolveSecretsDir();
+      const existing = loadIdentityTokens();
+      tokenFile = existing.file || (secretsDir ? resolveTokenFile() : null);
+      if (!secretsDir || !tokenFile) {
+        console.error(JSON.stringify({ ok: false, error: "secrets_dir_required_for_live_seed" }));
+        return 2;
+      }
+      const tokens = loadOrCreateIdentityTokens(existing.tokens);
+      liveResult = await provisionLiveSeed(manifest, tokens);
+      if (!liveResult.ok) {
+        console.error(JSON.stringify({ ok: false, error: liveResult.error, detail: liveResult.receipts ?? liveResult.detail ?? null }, null, 2));
+        return 2;
+      }
+      await mkdir(secretsDir, { recursive: true, mode: 0o700 });
+      await writeFile(
+        tokenFile,
+        `${JSON.stringify({ schemaVersion: 1, profile: IQC_PROFILE, generatedAt: new Date().toISOString(), tokens }, null, 2)}\n`,
+        { encoding: "utf8", mode: 0o600 }
+      );
+      await chmod(tokenFile, 0o600);
+    }
+
     const seedMeta = {
       schemaVersion: 1,
       command: "seed",
@@ -958,6 +1176,14 @@ export async function runIqcFixturesCli(argv) {
       prepareSha256: sha256Hex(raw),
       caseSetDigest: manifest.caseSetDigest,
       oracleSha256: oracle.oracleSha256,
+      live: Boolean(liveResult?.ok),
+      metadataOnly,
+      restartRequired: liveResult?.changed ?? false,
+      restarted: liveResult?.restarted ?? false,
+      policyVersion: liveResult?.policyVersion ?? null,
+      configDigest: liveResult?.configDigest ?? null,
+      tokenFile,
+      identityReceipts: liveResult?.receipts ?? [],
       createdAt: new Date().toISOString()
     };
     const seedPath = path.join(outDir, "seed-metadata.json");
@@ -969,7 +1195,10 @@ export async function runIqcFixturesCli(argv) {
       seedVersion,
       fixtureDigest,
       isolatedProject: seedMeta.isolatedProject,
-      prepareSha256: seedMeta.prepareSha256
+      prepareSha256: seedMeta.prepareSha256,
+      live: seedMeta.live,
+      identitiesProvisioned: seedMeta.identityReceipts.filter((entry) => entry.provisioned).length,
+      policyVersion: seedMeta.policyVersion
     }));
     return 0;
   }
