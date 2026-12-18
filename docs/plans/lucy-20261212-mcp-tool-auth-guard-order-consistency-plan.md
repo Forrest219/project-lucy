@@ -4,12 +4,13 @@
 |---|---|
 | 文档类型 | Plan |
 | 架构对齐 | MCP §6.3 · MCP ADR-03 · AUTH-06 · AUTH-12 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-17 |
-| 状态 | S1｜配对 Spec 草案；2026-12-17 委托人确认 v0.44.0 排期与多态子动作鉴权前置裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 版本 | v0.4-draft |
+| 日期 | 2026-12-18 |
+| 状态 | S1｜配对 Spec 草案；2026-12-18 同步 REQ-0284 v0.6-draft 阶段 1 鉴权前置边界并补齐测试台勾连；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 授权边界 | 本轮仅文档；不改产品／配置／测试实现，不启动环境、不执行 UAT；以下均为另获授权后的计划 |
+| 测试台 | [UAT-SUITE-MCP-TOOL-AUTH-GUARD-ORDER](../qa/uat/suites/mcp-tool-auth-guard-order/suite.md)（NOT RUN） |
 | 验收 | [Spec](../specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) SC-01–SC-09；本轮只逐文件文档严格校验 |
 | 需求正文 | [REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md) |
 

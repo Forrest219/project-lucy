@@ -7,10 +7,10 @@
 | 文档类型 | 功能 Spec |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.1 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AUTH-12 · AR-02 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0252 |
-| 版本 | v0.4-draft |
-| 日期 | 2026-12-17 |
+| 版本 | v0.5-draft |
+| 日期 | 2026-12-18 |
 | 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-17 委托人确认 v0.44.0 排期与 P1 问数无感升级裁决并完成套件修订，终稿未确权；未获本功能运行开发授权；未执行 UAT |
+| 状态 | S1｜草案；2026-12-18 同步 REQ-0284 v0.6-draft 错误信封与 `order_by_conflict` 唯一公开映射并补齐测试台勾连，终稿未确权；未获本功能运行开发授权；未执行 UAT |
 | 目标版本 | v0.44.0（计划标签） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0（含默认 canonical 无感切换、全响应面同源派生与错误信封层去代号） |
@@ -18,7 +18,8 @@
 | 授权边界 | 委托人 2026-12-12 批准 P0／P1 套件优化；2026-12-17 确认将本条自 v0.45.0 提前至 v0.44.0 并批准审阅裁决（ADJ-004／005），阶段仍为 S1，本次仅修订文档，不做实现、不做 UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
 | 需求正文 | [REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 总纲与姊妹合同 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [授权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [双 Profile 校验 REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [非 MCP 系统契约去代号 REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) |
+| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（NOT RUN） |
+| 总纲与姊妹合同 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [授权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [双 Profile 校验 REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [明细索引引导 REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [非 MCP 系统契约去代号 REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) |
 
 ## 闭口层级
 
@@ -104,9 +105,10 @@
 
 ## 4. 规范化、持久操作幂等与 WebUI 角色工具双轨保真
 
-1. **鉴权前置与白名单参数归一化**：
+1. **鉴权前置与白名单参数归一化（对齐 `REQ-0284 v0.6-draft` 唯一公开映射）**：
    - 请求进入 `tools/call` 后，先按 `REQ-0200` 完成协议必需字段解析、凭据认证、精确注册表条目解析及**不依赖业务目标的工具级＋静态 `action`/`view` 级通道前置判定**；无通道直接按既有工具拒绝码停止，零对象读取、零参数诊断泄露。
-   - 通道放行后，仅对注册表 `param_whitelist_map` 声明的协议控制键执行 `camelCase`／`snake_case` 映射：新旧键同时传入且值语义相等时合一，值不等时立即拒绝（`CONFLICTING_ARGUMENT_ALIAS`），绝不静默择一；旧别名带固定 `action`/`view` 时若请求参数试图传入异值 `action`/`view` 立即拒绝；用户业务查询表达式与文档内容原样透传不改写。
+   - 通道放行后，仅对注册表 `param_whitelist_map` 声明的协议控制键执行 `camelCase`／`snake_case` 映射：新旧键同时传入且值语义相等时合一，值不等时立即拒绝，绝不静默择一。为与 `REQ-0284 v0.6-draft` §2.4／§3 保持唯一公开错误信封口径，所有控制键别名冲突（含 `orderBy`↔`order_by`）在公开 MCP 错误信封中统一返回 `reason: "invalid_arguments"`，审计 `reason_param` 保留具体冲突细分（如 `invalid_arguments:<tool>:order_by_conflict`），协议内标签 `CONFLICTING_ARGUMENT_ALIAS` 仅作内部／诊断标识，**绝不引入第二个公开 `reason` 值**。旧别名带固定 `action`/`view` 时若请求参数试图传入异值 `action`/`view` 立即拒绝；用户业务查询表达式与文档内容原样透传不改写。
+   - **Step A／Step B 与同车需求边界**：`REQ-0284` 负责在现行查询与解释面收敛 `orderBy`↔`order_by`、维度／指标别名与统一错误信封；本条 **Step A** 仅收口内部 `ToolRegistry`、消费者同源派生与角色工具页双轨保真，不切换默认对外工具名；**Step B** 切换默认 `canonical` profile、`serverInfo.name: "semantic-mcp-gateway"` 与错误层 `originLayer: "mcp_gateway"`，下游 `REQ-0290` 显式依赖 Step A／Step B 顺序就位。
 2. **跨别名稳定幂等与崩溃恢复**：
    - 持久写操作稳定命名空间固定为 `(instance_binding, original_actor_namespace, operation_namespace_id, idempotency_key)`，其中 `operation_namespace_id` 由注册表绑定至稳定能力族，不随新旧工具名或 Schema 小版本变化。
    - 旧 `plan_id` 保留原始摘要字节与冻结旧版 decoder；在原单实例共享写锁与持久事务内，同时查回旧／新兼容索引并执行唯一认领（`claim once`），阻止旧名与新名并发查空各建一条 operation。
@@ -271,6 +273,7 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5-draft | 2026-12-18 | 同步 `REQ-0284 v0.6-draft` 错误信封与 `order_by_conflict` 唯一公开映射（`reason: "invalid_arguments"`）、明确 Step A/B 与 `REQ-0290`/`REQ-0284` 边界并补齐测试台 `UAT-SUITE-MCP-TOOL-REGISTRY` 勾连；维持 S1 草案，无运行代码或 UAT 授权 |
 | v0.4-draft | 2026-12-17 | 按委托人确认的架构与产品审阅裁决（`ADJ-004`／`ADJ-005`）全面加固 P1 问数无感升级合同：明确标准会话默认 `canonical` profile 与 `X-MCP-Tool-Profile: legacy` 逃生，落盘 ADR-01～04 及 35→23 精确映射总表（含 `obs_wiki_inventory_list` 隔离、空参按已授裁剪、`data_catalog_list` 万表关键词分页、`data_schema_get` 多表批量读及对 `0.43` `REQ-0278`／`REQ-0282` 的承接），补齐存量 `access.yaml` 最小主能力准入、白名单参数归一化（禁改业务字段）、`instructions` 历史规程映射桥＋内置 `skills/` 同步、全响应面（含 `next_step`/`recovery`/`feedback`）工具名同源派生、错误信封 `originLayer` 中性化、追踪统计 `capability_id` 归因，以及合规的四画像子面判定、架构对齐元数据与角色工具页交互合同；维持 S1 草案，无运行代码或 UAT 授权 |
 | v0.3-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`（姊妹合同 REQ-0262 仍留 `v0.45.0`）；维持 S1 草案，无实现或 UAT 授权 |
 | v0.2-draft | 2026-12-12 | 承接去代号长期演进方案（计划 `v0.45.0`）：纳管 `v0.42` 指标发现工具（`metric_search`／`metric_get` 及 `lucy_metric_*` 兼容别名），增补 `serverInfo` 去代号、`instructions` 按协商 profile 同源派生工具名及与 `branding.yaml` 正交隔离契约（SC-10），明确与姊妹合同 REQ-0262 边界 |

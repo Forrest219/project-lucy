@@ -10,7 +10,7 @@
 | 撰写人 | Gemini Agent（v0.1）；MiniMax Code Agent（v0.3–v0.4 对抗性评审修订） |
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · ADJ-004 |
-| 基于材料 | [REQ-0137 Spec（v0.4-draft）](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)；[REQ-0285 需求正文](../backlog/entries/REQ-0285-rls-having-window-and-subquery-parity.md)；[KTX 强制谓词实证](../access-control/evidence-ktx-forced-filters.md)；[ADR 上游强制谓词契约](../access-control/adr-upstream-forced-predicate.md) |
+| 基于材料 | [REQ-0137 Spec（v0.5-draft）](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)；[REQ-0285 需求正文](../backlog/entries/REQ-0285-rls-having-window-and-subquery-parity.md)；[KTX 强制谓词实证](../access-control/evidence-ktx-forced-filters.md)；[ADR 上游强制谓词契约](../access-control/adr-upstream-forced-predicate.md) |
 | 适用范围 | MCP Proxy 行权限查询校验层（`webui/server/proxy/row-policy.ts`、`scoped-expr-guard.ts`、`scoped-sql-literal.ts`、`acl.ts`、`mcp-proxy.ts`）、Hive 分流出口（`webui/server/hive/row-policy.ts`、`ast-check.ts`、`compile-bridge.ts`、`proxy-hook.ts`）、`lucy_query` / `lucy_explain_query` Schema 及 RDS（MySQL 8 / PostgreSQL）／Hive／Doris／StarRocks 四类主力引擎（五方言命名见 §3.2.5） |
 | 输出位置 | `docs/specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md` |
 | 台账号 | 无 |
@@ -44,9 +44,9 @@
 
 本 Spec 旨在为 `v0.44.x` 阶段安全解锁 Part A（`HAVING`）与 Part B（受控窗口函数）提供完整设计蓝图，并为 Part C（子查询 / 100.0% 无差别）划定清晰的架构前提。
 
-## 2. 安全不变量（继承 `REQ-0137` v0.4-draft）
+## 2. 安全不变量（继承 `REQ-0137` v0.5-draft）
 
-本 Spec 完整继承 `REQ-0137` v0.4-draft 的七条安全不变量：INV-01 行集上界、INV-02 列级可见性（权威可见列与声明 measure 来源见 `REQ-0137` §3.1.2）、INV-03 严格 Fail-Closed、INV-04 强制谓词不可旁路、INV-05 审计与脱敏一致性、INV-06 字面量安全序列化（`REQ-0137` §3.0）、INV-07 源枚举与权威闭环，并追加以下三条高阶形态不变量：
+本 Spec 完整继承 `REQ-0137` v0.5-draft 的七条安全不变量：INV-01 行集上界、INV-02 列级可见性（权威可见列与声明 measure 来源见 `REQ-0137` §3.1.2）、INV-03 严格 Fail-Closed、INV-04 强制谓词不可旁路、INV-05 审计与脱敏一致性、INV-06 字面量安全序列化（`REQ-0137` §3.0）、INV-07 源枚举与权威闭环，并追加以下三条高阶形态不变量：
 
 - **INV-08 后置算子作用域封闭不变量**：所有放行的 `HAVING` 谓词与窗口函数子句（`PARTITION BY`、`ORDER BY`、窗口帧），其引用集合必须严格封闭在当前查询已授权源的**可见非隐藏列**、**已通过校验的 `measures` / `dimensions`** 及字面量内，严禁引入任何新表引用、子查询、隐藏列或第二受保护源。
 - **INV-09 禁止客户端原文透传不变量（新增）**：`having` 入参与含窗口调用的 `measures[].expr` 在出站前必须由本地白名单 AST **重新规范序列化**（字面量一律经 `REQ-0137` §3.0 定义的 `sqlLiteralForDialect` / `compileFilterTreeToSql` 单一序列化器），禁止把客户端原始字符串拼接或透传给上游。

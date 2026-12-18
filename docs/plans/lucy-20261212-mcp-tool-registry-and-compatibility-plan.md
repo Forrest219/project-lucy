@@ -4,13 +4,14 @@
 |---|---|
 | 文档类型 | Plan |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.1 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AUTH-12 · AR-02 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
-| 版本 | v0.4-draft |
-| 日期 | 2026-12-17 |
+| 版本 | v0.5-draft |
+| 日期 | 2026-12-18 |
 | 目标版本 | v0.44.0 |
-| 状态 | S1｜配对Spec草案；2026-12-17 委托人确认 v0.44.0 排期与无感升级裁决并完成套件修订，终稿未确权，未获本功能运行开发授权；未执行UAT |
+| 状态 | S1｜配对Spec草案；2026-12-18 同步 REQ-0284 v0.6-draft 错误信封与 `order_by_conflict` 唯一公开映射并补齐测试台勾连，终稿未确权，未获本功能运行开发授权；未执行UAT |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 授权边界 | 委托人批准套件优化与 v0.44.0 架构审阅裁决（ADJ-004／005）；本次仅修订文档，不实现、不启动环境、不执行UAT。下列施工与验证均是另获开发授权后的计划 |
+| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（NOT RUN） |
 | 验收 | [Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) SC-01–SC-12；全部未执行 |
 
 ## 目标
@@ -20,7 +21,7 @@
 ## 开工前置
 
 1. 独立终稿确权、明确运行开发与验证授权；计划版本标签不是开工口令。
-2. 开线前先与 `main` 最新基线对账：核对同车 `REQ-0273`（行策略 SQL 条件）、`REQ-0200`（鉴权顺序）、`REQ-0205`（双 Profile 校验）以及 `0.43` 合入主干的 `REQ-0278`（行受限源只读元数据白名单投影）、`REQ-0282`（物理表名解析与 `nameKind`）、`REQ-0259`（失败解释）、`REQ-0257`（消费采集）和可能合入的 `REQ-0264`／`REQ-0175`，确保零回退继承。
+2. 开线前先与 `main` 最新基线对账：核对同车 `REQ-0284 v0.6-draft`（排序别名与错误信封统一，含 `order_by_conflict` 唯一公开 `reason: "invalid_arguments"`）、`REQ-0212 v0.3-draft`（明细未就绪引导）、`REQ-0273`（行策略 SQL 条件）、`REQ-0200`（鉴权顺序）、`REQ-0205`（双 Profile 校验）以及 `0.43` 合入主干的 `REQ-0278`（行受限源只读元数据白名单投影）、`REQ-0282`（物理表名解析与 `nameKind`）、`REQ-0259`（失败解释）、`REQ-0257`（消费采集）和可能合入的 `REQ-0264`／`REQ-0175`，确保零回退继承。
 3. 遵循三步串行集成编排：先就位 `REQ-0200`＋`REQ-0205` 双 Profile 护栏 → 再合入本条 **Step A（内部注册表同源派生＋角色工具页双轨保真，默认外部面暂不切）** → 最后合入 **Step B（默认切换 `canonical`＋全响应面同源派生＋错误信封层去代号＋内置 `skills/` 同步）**。
 4. 最低充分夹具档为 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），优先复用本机已有 Docker named volume，不触发万表重灌；既有历史证据不冒充本增量证据。
 

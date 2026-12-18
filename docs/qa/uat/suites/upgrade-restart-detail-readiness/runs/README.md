@@ -1,0 +1,5 @@
+# Runs — `UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS`
+
+本目录用于存放 `REQ-0286`（`UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS`）的隔离 Docker UAT 跑次记录。
+
+当前状态：**NOT RUN**（Spec 处于 S1 草案阶段，未获终稿确权与开发授权）。

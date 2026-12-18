@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0252 · [Spec](../../../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 当前判定 | **NOT RUN** · v0.4-draft，套件初稿已登记，未执行（未获开发授权） |
+| 当前判定 | **NOT RUN** · v0.5-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
 | 必做面 | MCP · WebUI · strict · Docker lean |
 | 性能 | `mip local` · SC-09 对照切换前后代表题往返次数与耗时，完整 MIP 由发版候选统一执行 |
 

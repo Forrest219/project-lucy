@@ -5,10 +5,10 @@
 | 文档类型 | 功能 Spec（测试契约窄范围修复） |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0205 |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-17 |
+| 版本 | v0.4-draft |
+| 日期 | 2026-12-18 |
 | 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-17 委托人确认 v0.44.0 排期与正交代表格／门禁联动裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 状态 | S1｜草案；2026-12-18 同步 REQ-0284 v0.6-draft SC-08 校验边界并补齐测试台勾连；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
 | 目标版本 | v0.44.0（优化计划，不构成运行授权） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
@@ -16,8 +16,9 @@
 | 授权边界 | 本轮仅修订文档，不修改产品、冒烟／readiness／聚合器或可观测门禁实现，不执行产品门禁或 UAT |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
-| 测试登记 | 本条独立测试台及增量勾连待统一登记；本稿无新跑次，不更改 REQ-0192 等历史判定 |
+| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（NOT RUN） |
+| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) |
+| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；本稿无新跑次，不更改 REQ-0192 等历史判定 |
 
 ## 闭口层级
 
@@ -88,7 +89,7 @@ lucy_begin_question
 1. **完整工具面**：同时比较 missing、extra、duplicate、schema/action差异；只 `includes(required)` 或“至少六项”均不满足。未知工具、未登记别名、命名相似项不得默认为通过；真实合法别名须出现在该格明确完整期望中。
 2. **正向真实任务**：目录／结构／合法查询返回独立夹具真值；profile要求的 freshness、begin、续查分别实际完成。公开状态、握手成功或能列工具均不能代替业务成交。
 3. **负向安全**：保留 Spec 09 §7 的绝对禁止／隐藏上游裸工具、未授工具、越权连接／表／度量、raw SQL／DDL-DML 与只读／并发护栏。原因按 case 的合同版本锁定有限、明确的 code／载体；不得仅判 `isError`、任意403或将未知拒绝码加入宽正则。
-4. **顺序与后继合同**：REQ-0200 获实施后，无工具权与合法工具缺参分别断言，不能把两者混成“错误都合格”；未实施候选按该候选明确契约评估并披露缺口，不以本测试改产品拒绝语义。预算开启的并发／续查原因与原历史码是否可接受按版本格固定，不跨版本放宽为永远都接受。
+4. **顺序与后继合同**：REQ-0200 获实施后，无工具权与合法工具缺参分别断言，不能把两者混成“错误都合格”；未实施候选按该候选明确契约评估并披露缺口，不以本测试改产品拒绝语义。预算开启的并发／续查原因与原历史码是否可接受按版本格固定，不跨版本放宽为永远都接受。**与 `REQ-0284 v0.6-draft` SC-08 的校验边界**：完整的双 Profile 全工具面 manifest 校验（`r1-frozen-v1` 六项精确集与 `current-v*` 8～12 正交代表格）归属本条 `REQ-0205`；`REQ-0284` SC-08 仅核验其查询／解释能力子集在双 Profile 下的错误信封一致性与非法 `X-MCP-Tool-Profile` 头的 `INVALID_TOOL_PROFILE_HEADER` 400 fail-closed 行为，不重复声明全工具面清单所有权。
 5. **消费同口径与门禁联动（含 `observability.ts` 及 `lint:codename-freeze`）**：
    - 冒烟生成器、`lucy-r1-readiness`、`lucy-r1-release-bundle` 以及 `webui/server/observability.ts`（`r1:hermes-report`／`r1:local-gates`）读取相同 profile/case、期望 `serverInfo.name`（`current-v*` 断言 `"semantic-mcp-gateway"`，显式旧版本历史证据 reader 仅对冻结旧跑次保留 `"lucy-mcp-proxy"` 核验）与错误层标识（`originLayer: "mcp_gateway"`）。一个必做项 FAIL／BLOCKED／缺证，不得在任一聚合层被忽略或转换为 PASS；R1 与 current 分列，不能用一档 PASS 覆盖另一档失败。
    - **与 `REQ-0260` 冻名门禁衔接**：当 `REQ-0252` Step B 将默认会话 `tools/list` 切至 `canonical` 时，`webui/config/codename-freeze-baseline.json` 中的 `listedTools` 在默认 `canonical` 能力矩阵下必须单调缩减清零，保留的双轨兼容 `lucy_*` 名字统一受控登记于 `callOnlyAliases`（及 `legacy` profile 专属冻结清单），确保静态冻名门禁与本条运行时双 Profile 门禁零冲突。
@@ -161,6 +162,7 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4-draft | 2026-12-18 | 明确与 `REQ-0284 v0.6-draft` SC-08 的双 Profile 校验边界（本条负责全工具面双 Profile manifest 精确集与三消费者门禁，`REQ-0284` 负责查询／解释子集错误信封一致性与非法头 400 fail-closed），补齐头部 `测试台` 链接；维持 S1 草案 |
 | v0.3-draft | 2026-12-17 | 按委托人确认的架构审阅裁决（`ADJ-004`／`ADJ-005`）将 `current-v*` 收敛为 8～12 个正交代表格防组合爆炸，明确 `r1-frozen-v1` 经 `X-MCP-Tool-Profile: legacy` 回归原六项，纳管 `observability.ts` 的 `serverInfo.name`（`"semantic-mcp-gateway"`）断言、错误层 `originLayer` 校验及与 `REQ-0260` `codename-freeze-baseline.json` 的单调收敛衔接，补齐头部「架构对齐」与标准六列四画像子面表；维持 S1 草案 |
 | v0.2-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`；维持 S1 草案，无实现或 UAT 授权 |
 | v0.1-draft | 2026-12-12 | 承接REQ-0205及获批优化，冻结原六项并设计独立current精确集与三消费者同口径；计划v0.45.0，本次无实现／产品门禁／UAT |
