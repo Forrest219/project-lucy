@@ -336,9 +336,19 @@ describe("REQ-0218 IQC-v043 fixtures & independent oracle", () => {
       await silence(() => runIqcFixturesCli(["seed", "--manifest", sharedPath, "--out", path.join(dir, "seed-shared")])),
       2
     );
+    process.env.IQC_ALLOW_METADATA_ONLY_SEED = "1";
+    try {
+      assert.equal(
+        await silence(() => runIqcFixturesCli(["seed", "--manifest", preparePath, "--out", path.join(dir, "seed")])),
+        0
+      );
+    } finally {
+      delete process.env.IQC_ALLOW_METADATA_ONLY_SEED;
+    }
+    // Live seed without an isolated container must fail closed (exit 2).
     assert.equal(
-      await silence(() => runIqcFixturesCli(["seed", "--manifest", preparePath, "--out", path.join(dir, "seed")])),
-      0
+      await silence(() => runIqcFixturesCli(["seed", "--manifest", preparePath, "--out", path.join(dir, "seed-live")])),
+      2
     );
     const seedMeta = JSON.parse(await readFile(path.join(dir, "seed", "seed-metadata.json"), "utf8"));
     assert.equal(seedMeta.isolatedProject, "lucy-iqc-v043-iso");

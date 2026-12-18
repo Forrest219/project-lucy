@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import Database from "better-sqlite3";
 import {
+  ATU_NON_EXIT_SCENARIO_IDS,
+  ATU_REQUIRED_SCENARIO_IDS
+} from "../atu-fixtures.mjs";
+import {
   ATU_SEED_PREFIX,
   SCENARIO_GROUPS,
   allScenarioIds,
@@ -58,6 +62,12 @@ test("SCENARIO_GROUPS 展开为 117 个稳定场景 ID 且无重复", () => {
   assert.equal(new Set(ids).size, ids.length, "场景 ID 不得重复");
   assert.ok(SCENARIO_GROUPS.SRC.ids.includes("SRC-I-01"));
   assert.ok(SCENARIO_GROUPS.READ.ids.includes("READ-FIRST-FALLBACK"));
+  // v1.3.2：PERF 4 项随 ATU-10 移出 0.43 必做场景，仅作非出口调试夹具保留。
+  assert.equal(SCENARIO_GROUPS.PERF.exitScope, "non_043_debug");
+  assert.equal(ATU_NON_EXIT_SCENARIO_IDS.length, 4);
+  assert.equal(ATU_REQUIRED_SCENARIO_IDS.length, 113);
+  assert.ok(ATU_NON_EXIT_SCENARIO_IDS.every((id) => !ATU_REQUIRED_SCENARIO_IDS.includes(id)));
+  assert.ok(ids.every((id) => ATU_REQUIRED_SCENARIO_IDS.includes(id) || ATU_NON_EXIT_SCENARIO_IDS.includes(id)));
 });
 
 test("buildScenarioPlan 生成确定性计划,同 seedPrefix 同摘要", () => {

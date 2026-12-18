@@ -1,0 +1,990 @@
+#!/usr/bin/env node
+/**
+ * REQ-0218 — IQC-v043 live case driver (host-side).
+ *
+ * Executes the live-verifiable assertions of each IQC case against the
+ * isolated stack and records every unproven sub-assertion as BLOCKED with a
+ * stable reason. Nothing is converted into a synthetic PASS: a case only
+ * passes when every check for it ran live and no fixture is missing.
+ *
+ * Tokens are read from the private token file via iqc-driver-lib; plaintext
+ * tokens never appear in evidence.
+ */
+import { spawnSync } from "node:child_process";
+import {
+  IqcMcpClient,
+  dockerExec,
+  dockerInspect,
+  healthJson,
+  sqliteQuery,
+  sqliteWrite,
+  sha256Hex
+} from "./iqc-driver-lib.mjs";
+
+const QUERY_ARGS = Object.freeze({
+  connectionId: "demo-mysql",
+  measures: ["superstore_orders.total_sales"],
+  dimensions: [{ field: "superstore_orders.order_year" }],
+  limit: 5
+});
+
+const USER_ID = Object.freeze({
+  "ID-A": "iqc_v043_id_a",
+  "ID-I": "iqc_v043_id_i",
+  "ID-U": "iqc_v043_id_u",
+  "ID-B": "iqc_v043_id_b",
+  "ID-D": "iqc_v043_id_d",
+  "ID-AD": "iqc_v043_id_ad",
+  "ID-N": "iqc_v043_id_n",
+  "ID-F": "iqc_v043_id_f",
+  "ID-G": "iqc_v043_id_g",
+  "ID-P": "iqc_v043_id_p"
+});
+
+const TURN_COLUMNS = "turn_id, session_id, user_id, capture_path, question_source, question_text, question_truncated, question_original_length, question_scrub_hits, question_text_suppressed, compare_key, relation, prev_inquiry_id, prev_inquiry_no, follow_up_of, inquiry_no, inquiry_base_access_class, inquiry_access_class, association_status, created_at";
+
+function createRecorder() {
+  const checks = [];
+  const missing = [];
+  return {
+    checks,
+    missing,
+    check(name, ok, observed = null) {
+      checks.push({ name, ok: Boolean(ok), observed });
+      return Boolean(ok);
+    },
+    missingFixture(reason) {
+      if (!missing.includes(reason)) missing.push(reason);
+    },
+    result(extra = {}) {
+      const failed = checks.filter((c) => !c.ok);
+      if (failed.length > 0) {
+        return {
+          status: "FAIL",
+          reason: `assertion_failed:${failed[0].name}`,
+          evidence: { checks, missingFixtures: missing, ...extra }
+        };
+      }
+      if (missing.length > 0) {
+        return {
+          status: "BLOCKED",
+          reason: missing[0],
+          evidence: { checks, missingFixtures: missing, ...extra }
+        };
+      }
+      return { status: "PASS", reason: null, evidence: { checks, ...extra } };
+    }
+  };
+}
+
+function blocked(reason, evidence = null) {
+  return { status: "BLOCKED", reason, evidence };
+}
+
+function auditQuery(ctx, sql, params = []) {
+  return sqliteQuery(ctx.lucyContainer, "audit", sql, params);
+}
+
+function latestTurnForSession(ctx, sid) {
+  return auditQuery(
+    ctx,
+    `SELECT ${TURN_COLUMNS} FROM conversation_turns WHERE session_id = ? ORDER BY rowid DESC LIMIT 1`,
+    [sid]
+  )[0] ?? null;
+}
+
+function turnById(ctx, turnId) {
+  return auditQuery(ctx, `SELECT ${TURN_COLUMNS} FROM conversation_turns WHERE turn_id = ?`, [turnId])[0] ?? null;
+}
+
+function accessRowsByRequestId(ctx, requestId) {
+  return auditQuery(
+    ctx,
+    "SELECT request_id, tool, outcome, turn_attribution_mode, turn_attribution_reason, association_status, lucy_turn_id, effective_turn_id, effective_association_status, lucy_session_id, call_access_class, eval_mark, args_summary, args_exec FROM access_log WHERE request_id = ?",
+    [requestId]
+  );
+}
+
+function registrationRowsByRequestId(ctx, requestId) {
+  return auditQuery(
+    ctx,
+    "SELECT session_key, request_id, request_signature, result_inquiry_id, created_at FROM inquiry_registration_requests WHERE request_id = ?",
+    [requestId]
+  );
+}
+
+function newClient(ctx, label, { init = true, clientName = null } = {}) {
+  const entry = ctx.tokens[label];
+  if (!entry?.token) return { error: `identity_token_missing:${label}` };
+  const client = new IqcMcpClient({ mcpUrl: ctx.mcpUrl, token: entry.token, label });
+  return { client, entry, init, clientName };
+}
+
+async function freshSession(ctx, label, { clientName = null, sessionHeader = null } = {}) {
+  const made = newClient(ctx, label);
+  if (made.error) return { error: made.error };
+  const init = await made.client.init({ clientName, sessionHeader });
+  return {
+    client: made.client,
+    init,
+    sid: made.client.transportSessionId,
+    ok: init.status === 200 && Boolean(made.client.transportSessionId)
+  };
+}
+
+function dockerLogs(container, since = "30m") {
+  const r = spawnSync("docker", ["logs", "--since", since, container], {
+    encoding: "utf8",
+    maxBuffer: 128 * 1024 * 1024
+  });
+  return `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+}
+
+function isoMinutesAgo(minutes) {
+  return new Date(Date.now() - minutes * 60 * 1000).toISOString();
+}
+
+function backfillSessionActivity(ctx, sid, turnIds, minutesAgo) {
+  const ts = isoMinutesAgo(minutesAgo);
+  for (const turnId of turnIds) {
+    sqliteWrite(ctx.lucyContainer, "audit", "UPDATE conversation_turns SET created_at = ? WHERE turn_id = ?", [ts, turnId]);
+  }
+  sqliteWrite(ctx.lucyContainer, "audit", "UPDATE access_log SET ts = ? WHERE lucy_session_id = ?", [ts, sid]);
+  sqliteWrite(
+    ctx.lucyContainer,
+    "audit",
+    "UPDATE inquiry_registration_requests SET created_at = ? WHERE session_key LIKE ?",
+    [ts, `%${sid}%`]
+  );
+}
+
+function summarizeTurn(turn) {
+  if (!turn) return null;
+  return {
+    turnId: turn.turn_id,
+    inquiryNo: turn.inquiry_no,
+    capturePath: turn.capture_path,
+    questionSource: turn.question_source,
+    questionHash: typeof turn.question_text === "string" ? sha256Hex(turn.question_text) : null,
+    questionLength: typeof turn.question_text === "string" ? [...turn.question_text].length : null,
+    truncated: turn.question_truncated === 1 || turn.question_truncated === true,
+    originalLength: turn.question_original_length,
+    scrubHits: turn.question_scrub_hits,
+    relation: turn.relation,
+    prevInquiryId: turn.prev_inquiry_id,
+    prevInquiryNo: turn.prev_inquiry_no,
+    followUpOf: turn.follow_up_of,
+    baseAccessClass: turn.inquiry_base_access_class,
+    accessClass: turn.inquiry_access_class,
+    associationStatus: turn.association_status,
+    sessionId: turn.session_id
+  };
+}
+
+// ─── IQC-R0 ────────────────────────────────────────────────────────────────
+
+async function caseR0(ctx) {
+  const rec = createRecorder();
+  const container = ctx.lucyContainer;
+
+  let insp = null;
+  try {
+    insp = dockerInspect(container);
+  } catch (error) {
+    rec.check("docker_inspect_container", false, { error: error instanceof Error ? error.message : String(error) });
+  }
+  if (insp) {
+    rec.check("container_running", insp.State?.Running === true, { running: insp.State?.Running ?? null });
+    rec.check(
+      "container_image_matches_candidate_digest",
+      insp.Image === ctx.manifest.candidate.imageDigest,
+      { image: insp.Image ?? null, candidate: ctx.manifest.candidate.imageDigest }
+    );
+  }
+
+  let health = null;
+  try {
+    health = await healthJson(ctx.webuiUrl);
+  } catch (error) {
+    health = { status: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+  const data = health?.json?.data ?? null;
+  rec.check(
+    "webui_health_ready",
+    health?.status === 200 && data?.status === "ok" && data?.ktxRuntime?.ready === true && data?.policy?.healthy === true,
+    {
+      httpStatus: health?.status ?? null,
+      dataStatus: data?.status ?? null,
+      ktxReady: data?.ktxRuntime?.ready ?? null,
+      policyHealthy: data?.policy?.healthy ?? null,
+      policyVersion: data?.policy?.policyVersion ?? null,
+      lucyVersion: data?.version ?? null,
+      ktxVersion: data?.ktxRuntime?.version ?? null
+    }
+  );
+
+  const identityReceipts = [];
+  for (const identity of ctx.expected.identities) {
+    const sess = await freshSession(ctx, identity.label);
+    if (sess.error) {
+      identityReceipts.push({ label: identity.label, ok: false, error: sess.error });
+      rec.check(`identity_${identity.label}_session`, false, { error: sess.error });
+      continue;
+    }
+    const list = await sess.client.listTools();
+    const ok = sess.ok && list.status === 200;
+    identityReceipts.push({
+      label: identity.label,
+      userId: USER_ID[identity.label] ?? null,
+      workloadClass: identity.workloadClass,
+      participation: identity.participation,
+      provisioned: ok,
+      initStatus: sess.init.status,
+      toolsListStatus: list.status,
+      toolCount: list.names.length,
+      hasBegin: list.names.includes("lucy_begin_question"),
+      hasContinue: list.names.includes("lucy_continue_question")
+    });
+    rec.check(`identity_${identity.label}_session_and_tools_list`, ok, {
+      initStatus: sess.init.status,
+      toolsListStatus: list.status,
+      toolCount: list.names.length
+    });
+  }
+
+  return rec.result({
+    candidate: {
+      commitSha: ctx.manifest.candidate.commitSha,
+      imageRef: ctx.manifest.candidate.imageRef,
+      imageDigest: ctx.manifest.candidate.imageDigest,
+      lucyVersion: ctx.manifest.candidate.lucyVersion,
+      ktxVersion: ctx.manifest.candidate.ktxVersion
+    },
+    environment: {
+      projectName: ctx.manifest.environment.projectName,
+      mcpUrl: ctx.mcpUrl,
+      webuiUrl: ctx.webuiUrl,
+      volumeName: ctx.manifest.environment.volumeName,
+      tier: ctx.manifest.environment.tier
+    },
+    dockerState: insp ? { status: insp.State?.Status ?? null, health: insp.State?.Health?.Status ?? null } : null,
+    health: health?.json ? {
+      status: health.status,
+      dataStatus: data?.status ?? null,
+      ktxReady: data?.ktxRuntime?.ready ?? null,
+      policyHealthy: data?.policy?.healthy ?? null,
+      policyVersion: data?.policy?.policyVersion ?? null,
+      ktxVersion: data?.ktxRuntime?.version ?? null
+    } : health,
+    tokenFileSource: "private-identity-tokens-file",
+    identityReceipts
+  });
+}
+
+// ─── IQC-01 ────────────────────────────────────────────────────────────────
+
+async function case01(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC01-${Date.now().toString(36)}`;
+
+  // ID-I (inactive participation, ask-capable): begin is listed and works as register-only.
+  const sessI = await freshSession(ctx, "ID-I");
+  if (sessI.error) {
+    rec.check("ID-I_session", false, { error: sessI.error });
+  } else {
+    const list = await sessI.client.listTools();
+    rec.check(
+      "ID-I_tools_list_lists_begin_and_continue",
+      list.status === 200 && list.names.includes("lucy_begin_question") && list.names.includes("lucy_continue_question"),
+      { toolCount: list.names.length, hasBegin: list.names.includes("lucy_begin_question"), hasContinue: list.names.includes("lucy_continue_question") }
+    );
+    const begin = await sessI.client.call(
+      "lucy_begin_question",
+      { intentSummary: `${tag} 意图摘要`, question: `${tag} 仅登记原文` },
+      { id: `${tag}-begin` }
+    );
+    const beginOk = begin.status === 200 && !begin.payload.isError && begin.payload.parsed?.ok === true;
+    const turn = latestTurnForSession(ctx, sessI.sid);
+    rec.check("ID-I_begin_register_ok", beginOk, { httpStatus: begin.status, isError: begin.payload.isError, ok: begin.payload.parsed?.ok ?? null, capturePath: begin.payload.parsed?.capturePath ?? null });
+    rec.check(
+      "ID-I_begin_creates_one_reported_begin_row",
+      Boolean(turn) && turn.capture_path === "begin" && turn.question_source === "reported" && turn.question_text === `${tag} 仅登记原文`,
+      summarizeTurn(turn)
+    );
+    rec.check(
+      "ID-I_begin_response_correlation_key_matches_row",
+      begin.payload.parsed?.correlationKey === turn?.turn_id,
+      { correlationKeyMatches: begin.payload.parsed?.correlationKey === turn?.turn_id }
+    );
+    const missingIntent = await sessI.client.call(
+      "lucy_begin_question",
+      { question: `${tag} 缺摘要` },
+      { id: `${tag}-begin-missing-intent` }
+    );
+    rec.check(
+      "ID-I_begin_missing_intentSummary_param_error",
+      missingIntent.status === 200 && missingIntent.payload.isError === true && /intentSummary/.test(missingIntent.payload.text),
+      { httpStatus: missingIntent.status, isError: missingIntent.payload.isError }
+    );
+  }
+
+  // ID-B browse-only: begin must not be listed or callable.
+  const sessB = await freshSession(ctx, "ID-B");
+  if (sessB.error) {
+    rec.check("ID-B_session", false, { error: sessB.error });
+  } else {
+    const listB = await sessB.client.listTools();
+    rec.check("ID-B_tools_list_hides_begin", listB.status === 200 && !listB.names.includes("lucy_begin_question") && !listB.names.includes("lucy_continue_question"), { tools: listB.names });
+    rec.check("ID-B_tools_list_lists_wiki_search", listB.names.includes("wiki_search"), { tools: listB.names });
+    // The browse-only fixture role grants lucy_catalog + wiki_search, but the
+    // current product ACL hides lucy_catalog when a role has no wildcard
+    // tables/capabilities. Recorded as an unproven fixture instead of a
+    // synthetic PASS or a guessed FAIL against an unrun baseline.
+    if (!listB.names.includes("lucy_catalog")) {
+      rec.missingFixture("browse_only_identity_fixture_not_constructible:ID-B(lucy_catalog_hidden_by_allowedToolNames)");
+    }
+    const beginB = await sessB.client.call("lucy_begin_question", { intentSummary: `${tag} 浏览`, question: `${tag} 浏览` }, { id: `${tag}-begin-b` });
+    rec.check("ID-B_begin_refused", beginB.status === 200 && beginB.payload.isError === true, { httpStatus: beginB.status, isError: beginB.payload.isError });
+  }
+
+  // Observed tools/list participation matrix across the provisioned identities.
+  const matrix = {};
+  for (const label of Object.keys(USER_ID)) {
+    if (label === "ID-I" || label === "ID-B") continue;
+    const sess = await freshSession(ctx, label);
+    if (sess.error) {
+      matrix[label] = { ok: false, error: sess.error };
+      continue;
+    }
+    const list = await sess.client.listTools();
+    matrix[label] = {
+      ok: sess.ok && list.status === 200,
+      tools: list.names,
+      hasBegin: list.names.includes("lucy_begin_question")
+    };
+  }
+
+  // Fixtures required for the remaining matrix rows are not provisioned by the
+  // lean seed: these rows stay unproven instead of being guessed.
+  rec.missingFixture("identity_matrix_fixtures_missing:ID-D_deny,ID-AD_deny,ID-U_unknown,ID-A_active_binding_oracle,ID-N_unbound_token,ID-F_participation_flip");
+  rec.missingFixture("scope_and_budget_fixtures_missing:K(x-lucy-session-id_window,legacy,budget_off,budget_read_failure,active_begin_insert_failure)");
+  return rec.result({ observedMatrix: matrix, sampledAtTag: tag });
+}
+
+// ─── IQC-02 ────────────────────────────────────────────────────────────────
+
+async function case02(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC02-${Date.now().toString(36)}`;
+  const marker = `HYG${tag}`;
+  const questionText = `${marker} 营业额\n  按区域`;
+  const startIso = new Date().toISOString();
+
+  const sess = await freshSession(ctx, "ID-I");
+  if (sess.error) {
+    rec.check("ID-I_session", false, { error: sess.error });
+    return rec.result();
+  }
+  const before = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-I"]])[0].n;
+  const askId = `${tag}-ask`;
+  const ask = await sess.client.call("lucy_query", { ...QUERY_ARGS, question: questionText }, { id: askId });
+  const afterAsk = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-I"]])[0].n;
+  const turn = latestTurnForSession(ctx, sess.sid);
+  rec.check("param_question_call_ok", ask.status === 200 && !ask.payload.isError, { httpStatus: ask.status, isError: ask.payload.isError });
+  rec.check("param_question_creates_one_row", afterAsk === before + 1, { before, after: afterAsk });
+  rec.check(
+    "param_question_row_shape",
+    Boolean(turn) && turn.capture_path === "param" && turn.question_source === "reported" && turn.question_text === questionText,
+    summarizeTurn(turn)
+  );
+
+  const followIds = [];
+  for (let i = 1; i <= 3; i += 1) {
+    const id = `${tag}-follow-${i}`;
+    followIds.push(id);
+    const r = await sess.client.call("lucy_query", QUERY_ARGS, { id });
+    rec.check(`follow_without_question_${i}_ok`, r.status === 200 && !r.payload.isError, { httpStatus: r.status, isError: r.payload.isError });
+    const rows = accessRowsByRequestId(ctx, id);
+    rec.check(
+      `follow_without_question_${i}_attaches_to_row`,
+      rows.length === 1 && rows[0].lucy_turn_id === turn?.turn_id,
+      { lucyTurnId: rows[0]?.lucy_turn_id ?? null, attributionMode: rows[0]?.turn_attribution_mode ?? null, associationStatus: rows[0]?.association_status ?? null }
+    );
+  }
+  const afterFollows = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-I"]])[0].n;
+  rec.check("follow_without_question_adds_no_row", afterFollows === afterAsk, { count: afterFollows });
+
+  const caseRequestIds = [askId, ...followIds];
+  const accessRows = auditQuery(
+    ctx,
+    `SELECT * FROM access_log WHERE user_id = ? AND request_id IN (${caseRequestIds.map(() => "?").join(",")})`,
+    [USER_ID["ID-I"], ...caseRequestIds]
+  );
+  const accessText = JSON.stringify(accessRows);
+  const markerInAccess = accessRows.filter((row) => JSON.stringify(row).includes(marker)).length;
+  const forbiddenKeysInAccess = accessRows.filter((row) => {
+    const summary = `${row.args_summary ?? ""} ${row.args_exec ?? ""}`;
+    return summary.includes('"question"') || summary.includes('"followUp"');
+  }).length;
+  rec.check("hygiene_access_log_no_marker", markerInAccess === 0, { markerHits: markerInAccess, rows: accessRows.length });
+  rec.check("hygiene_access_log_no_question_or_followup_keys", forbiddenKeysInAccess === 0, { rowsWithKeys: forbiddenKeysInAccess });
+
+  const regRows = auditQuery(
+    ctx,
+    `SELECT * FROM inquiry_registration_requests WHERE request_id IN (${caseRequestIds.map(() => "?").join(",")})`,
+    caseRequestIds
+  );
+  rec.check("hygiene_registration_requests_no_marker", !JSON.stringify(regRows).includes(marker), { rows: regRows.length });
+
+  const traceRows = auditQuery(ctx, "SELECT * FROM trace_events WHERE created_at >= ?", [startIso]);
+  const markerInTrace = traceRows.filter((row) => JSON.stringify(row).includes(marker)).length;
+  rec.check("hygiene_trace_events_no_marker", markerInTrace === 0, { markerHits: markerInTrace, rows: traceRows.length });
+
+  const otherTurns = auditQuery(
+    ctx,
+    "SELECT * FROM conversation_turns WHERE question_text LIKE ? AND turn_id != ?",
+    [`%${marker}%`, turn?.turn_id ?? ""]
+  );
+  rec.check("hygiene_only_inquiry_row_holds_original_text", otherTurns.length === 0, { otherRowsWithMarker: otherTurns.length });
+
+  let logHits = null;
+  try {
+    const logs = dockerLogs(ctx.lucyContainer, "30m");
+    logHits = logs.includes(marker) ? 1 : 0;
+  } catch (error) {
+    logHits = -1;
+  }
+  rec.check("hygiene_container_logs_no_marker", logHits === 0, { markerHits: logHits });
+
+  rec.missingFixture("journey_file_fixture_missing:J(permission_on_off_journeys,gate_oracle)");
+  rec.missingFixture("active_begin_binding_and_fault_fixture_missing:ID-A,K(persist_failed),D9_two_active_begins");
+  return rec.result({ accessLogTextLength: accessText.length, turn: summarizeTurn(turn) });
+}
+
+// ─── IQC-03 ────────────────────────────────────────────────────────────────
+
+async function case03(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC03-${Date.now().toString(36)}`;
+  const textA = `${tag} 问题甲 按区域`;
+  const textC = `${tag} 问题丙 不同文本`;
+  const textD = `${tag} 问题丁 复用请求ID`;
+  const textFollow = `${tag} 追问文本 同文本`;
+  const userId = USER_ID["ID-I"];
+
+  const sess = await freshSession(ctx, "ID-I");
+  if (sess.error) {
+    rec.check("ID-I_session", false, { error: sess.error });
+    return rec.result();
+  }
+  const c = sess.client;
+  const sid = sess.sid;
+  const countTurns = () => auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE session_id = ?", [sid])[0].n;
+  const callWith = async (id, question, extra = {}) => c.call("lucy_query", { ...QUERY_ARGS, question, ...extra }, { id });
+
+  // 1. First inquiry in the session is relation=new.
+  const reqA = `${tag}-req-A`;
+  await callWith(reqA, textA);
+  const rowA = latestTurnForSession(ctx, sid);
+  rec.check(
+    "first_inquiry_is_new",
+    countTurns() === 1 && rowA?.relation === "new" && rowA?.prev_inquiry_id === null && rowA?.question_text === textA && rowA?.capture_path === "param",
+    summarizeTurn(rowA)
+  );
+
+  // 2. Same text without followUp declaration merges (Q same-text pair: no new row).
+  const reqSame = `${tag}-req-same`;
+  await callWith(reqSame, textA);
+  const sameAccess = accessRowsByRequestId(ctx, reqSame)[0];
+  rec.check(
+    "same_text_undeclared_adds_no_row_and_attaches",
+    countTurns() === 1 && sameAccess?.lucy_turn_id === rowA?.turn_id && sameAccess?.association_status === "confirmed",
+    { count: countTurns(), lucyTurnId: sameAccess?.lucy_turn_id ?? null, associationStatus: sameAccess?.association_status ?? null }
+  );
+
+  // 3. Same JSON-RPC request id replay does not add a row.
+  const reqB = `${tag}-req-B`;
+  await callWith(reqB, textA);
+  const regB1 = registrationRowsByRequestId(ctx, reqB);
+  rec.check(
+    "request_B_same_text_merges_to_A",
+    countTurns() === 1 && regB1.length === 1 && regB1[0].result_inquiry_id === rowA?.turn_id,
+    { count: countTurns(), registrationRows: regB1.length, resultMatchesA: regB1[0]?.result_inquiry_id === rowA?.turn_id }
+  );
+  await callWith(reqB, textA);
+  const regB2 = registrationRowsByRequestId(ctx, reqB);
+  rec.check(
+    "same_request_id_replay_adds_no_row_and_keeps_A",
+    countTurns() === 1 && regB2.length === 1 && regB2[0].result_inquiry_id === rowA?.turn_id,
+    { count: countTurns(), registrationRows: regB2.length, resultMatchesA: regB2[0]?.result_inquiry_id === rowA?.turn_id }
+  );
+
+  // 4. Different text C creates a new inquiry, relation=unspecified with correct prev.
+  const reqC = `${tag}-req-C`;
+  await callWith(reqC, textC);
+  const rowC = latestTurnForSession(ctx, sid);
+  rec.check(
+    "different_text_creates_unspecified_with_prev",
+    countTurns() === 2
+      && rowC?.question_text === textC
+      && rowC?.relation === "unspecified"
+      && rowC?.prev_inquiry_id === rowA?.turn_id
+      && rowC?.prev_inquiry_no === rowA?.inquiry_no
+      && rowC?.follow_up_of === null,
+    summarizeTurn(rowC)
+  );
+
+  // 5. Replay B after C still resolves to A (request record, not current inquiry).
+  await callWith(reqB, textA);
+  const regB3 = registrationRowsByRequestId(ctx, reqB);
+  rec.check(
+    "replay_B_after_C_still_returns_A_without_new_row",
+    countTurns() === 2 && regB3.length === 1 && regB3[0].result_inquiry_id === rowA?.turn_id,
+    { count: countTurns(), resultMatchesA: regB3[0]?.result_inquiry_id === rowA?.turn_id }
+  );
+
+  // 6. Same request id C reused with different content is a new request.
+  await callWith(reqC, textD);
+  const rowD = latestTurnForSession(ctx, sid);
+  rec.check(
+    "same_request_id_different_content_is_new_request",
+    countTurns() === 3
+      && rowD?.question_text === textD
+      && rowD?.relation === "unspecified"
+      && rowD?.prev_inquiry_id === rowC?.turn_id,
+    summarizeTurn(rowD)
+  );
+
+  // 7. Same text with followUp=true always creates a follow_up inquiry.
+  const reqF = `${tag}-req-F`;
+  await callWith(reqF, textFollow, { followUp: true });
+  const rowF = latestTurnForSession(ctx, sid);
+  rec.check(
+    "explicit_followup_creates_follow_up_row",
+    countTurns() === 4
+      && rowF?.question_text === textFollow
+      && rowF?.relation === "follow_up"
+      && rowF?.prev_inquiry_id === rowD?.turn_id
+      && rowF?.follow_up_of === rowD?.turn_id
+      && rowF?.prev_inquiry_no === rowD?.inquiry_no,
+    summarizeTurn(rowF)
+  );
+
+  // 8. Backfill last activity to 31 minutes ago: same text creates a new row.
+  backfillSessionActivity(ctx, sid, [rowF.turn_id], 31);
+  const reqAfter = `${tag}-req-after-31m`;
+  await callWith(reqAfter, textFollow);
+  const rowG = latestTurnForSession(ctx, sid);
+  rec.check(
+    "same_text_after_31m_inactivity_creates_new_row",
+    countTurns() === 5
+      && rowG?.turn_id !== rowF?.turn_id
+      && rowG?.question_text === textFollow
+      && rowG?.relation === "unspecified",
+    summarizeTurn(rowG)
+  );
+
+  return rec.result({
+    sessionId: sid,
+    inquiryTrail: [rowA, rowC, rowD, rowF, rowG].map(summarizeTurn)
+  });
+}
+
+// ─── IQC-06 ────────────────────────────────────────────────────────────────
+
+async function case06(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC06-${Date.now().toString(36)}`;
+  const textA = `${tag} 原文甲`;
+
+  const sessI1 = await freshSession(ctx, "ID-I");
+  const sessI2 = await freshSession(ctx, "ID-I");
+  const sessG = await freshSession(ctx, "ID-G");
+  if (sessI1.error || sessI2.error || sessG.error) {
+    rec.check("sessions_ready", false, { i1: sessI1.error ?? null, i2: sessI2.error ?? null, g: sessG.error ?? null });
+    return rec.result();
+  }
+  const askId = `${tag}-ask`;
+  await sessI1.client.call("lucy_query", { ...QUERY_ARGS, question: textA }, { id: askId });
+  const rowA = latestTurnForSession(ctx, sessI1.sid);
+  rec.check("setup_inquiry_created", Boolean(rowA) && rowA.question_text === textA, summarizeTurn(rowA));
+
+  // Same identity + same session valid correlation key attaches normally.
+  const legalId = `${tag}-legal`;
+  const legal = await sessI1.client.call("lucy_query", QUERY_ARGS, { id: legalId, headers: { "x-lucy-turn-id": rowA.turn_id } });
+  const legalRow = accessRowsByRequestId(ctx, legalId)[0];
+  rec.check(
+    "same_identity_same_session_key_attaches",
+    legal.status === 200 && legal.payload.isError === false
+      && legalRow?.lucy_turn_id === rowA.turn_id
+      && legalRow?.association_status === "confirmed"
+      && legalRow?.turn_attribution_mode === "explicit",
+    { lucyTurnId: legalRow?.lucy_turn_id ?? null, associationStatus: legalRow?.association_status ?? null, mode: legalRow?.turn_attribution_mode ?? null }
+  );
+
+  const rejected = async (name, sess, id, headers, expectReason = "conflict") => {
+    const r = await sess.client.call("lucy_query", QUERY_ARGS, { id, headers });
+    const row = accessRowsByRequestId(ctx, id)[0];
+    rec.check(
+      name,
+      r.status === 200 && r.payload.isError === false
+        && row?.lucy_turn_id === null
+        && row?.association_status === expectReason
+        && !String(r.payload.text).includes(textA),
+      {
+        httpStatus: r.status,
+        isError: r.payload.isError,
+        lucyTurnId: row?.lucy_turn_id ?? null,
+        associationStatus: row?.association_status ?? null,
+        effectiveAssociationStatus: row?.effective_association_status ?? null,
+        attributionReason: row?.turn_attribution_reason ?? null
+      }
+    );
+    return { r, row };
+  };
+
+  // Cross identity, cross session, forged x-lucy-session-id header.
+  await rejected("cross_identity_key_is_conflict_and_call_executes", sessG, `${tag}-cross`, { "x-lucy-turn-id": rowA.turn_id });
+  await rejected("cross_session_key_is_conflict_and_call_executes", sessI2, `${tag}-cross-sess`, { "x-lucy-turn-id": rowA.turn_id });
+  await rejected(
+    "forged_x_lucy_session_id_does_not_attach",
+    sessI2,
+    `${tag}-forged`,
+    { "x-lucy-turn-id": rowA.turn_id, "x-lucy-session-id": sessI1.sid }
+  );
+
+  // No session id at all (client never initialized / no mcp-session-id).
+  const noSess = newClient(ctx, "ID-I");
+  const noSessId = `${tag}-nosess`;
+  const noSessRes = await noSess.client.call("lucy_query", QUERY_ARGS, { id: noSessId, headers: { "x-lucy-turn-id": rowA.turn_id } });
+  const noSessRow = accessRowsByRequestId(ctx, noSessId)[0];
+  rec.check(
+    "no_session_id_key_is_session_missing_and_call_executes",
+    noSessRes.status === 200 && noSessRes.payload.isError === false
+      && noSessRow?.lucy_turn_id === null
+      && noSessRow?.turn_attribution_reason === "session_missing",
+    {
+      httpStatus: noSessRes.status,
+      isError: noSessRes.payload.isError,
+      lucyTurnId: noSessRow?.lucy_turn_id ?? null,
+      attributionReason: noSessRow?.turn_attribution_reason ?? null
+    }
+  );
+
+  // Expired key: backfill inquiry activity beyond 24h.
+  backfillSessionActivity(ctx, sessI1.sid, [rowA.turn_id], 25 * 60);
+  await rejected("expired_key_is_conflict", sessI1, `${tag}-expired`, { "x-lucy-turn-id": rowA.turn_id });
+
+  // Deleted key: remove the inquiry row then present its key.
+  sqliteWrite(ctx.lucyContainer, "audit", "DELETE FROM conversation_turns WHERE turn_id = ?", [rowA.turn_id]);
+  await rejected("deleted_key_is_conflict", sessI1, `${tag}-deleted`, { "x-lucy-turn-id": rowA.turn_id });
+
+  rec.missingFixture("budget_baseline_fixture_missing:IQC-06");
+  return rec.result({ inquiryTurnId: rowA.turn_id });
+}
+
+// ─── IQC-07 ────────────────────────────────────────────────────────────────
+
+async function case07(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC07-${Date.now().toString(36)}`;
+  const userId = USER_ID["ID-I"];
+
+  // 5 concurrent identical undeclared requests in one session -> 1 row.
+  const sessA = await freshSession(ctx, "ID-I");
+  if (sessA.error) {
+    rec.check("session_A", false, { error: sessA.error });
+    return rec.result();
+  }
+  const sameText = `${tag} 并发同文本`;
+  const sameCalls = await Promise.all(
+    [0, 1, 2, 3, 4].map((i) => sessA.client.call("lucy_query", { ...QUERY_ARGS, question: sameText }, { id: `${tag}-same-${i}` }))
+  );
+  const sameRows = auditQuery(
+    ctx,
+    "SELECT turn_id FROM conversation_turns WHERE session_id = ? AND question_text = ?",
+    [sessA.sid, sameText]
+  );
+  rec.check(
+    "five_concurrent_same_text_creates_one_row",
+    sameRows.length === 1 && sameCalls.every((r) => r.status === 200 && !r.payload.isError),
+    { rows: sameRows.length, okCalls: sameCalls.filter((r) => r.status === 200 && !r.payload.isError).length }
+  );
+
+  // 2 concurrent different texts -> each 1 row, no cross prev.
+  const sessB = await freshSession(ctx, "ID-I");
+  if (sessB.error) {
+    rec.check("session_B", false, { error: sessB.error });
+    return rec.result();
+  }
+  const text1 = `${tag} 并发不同文本甲`;
+  const text2 = `${tag} 并发不同文本乙`;
+  const diffCalls = await Promise.all([
+    sessB.client.call("lucy_query", { ...QUERY_ARGS, question: text1 }, { id: `${tag}-diff-1` }),
+    sessB.client.call("lucy_query", { ...QUERY_ARGS, question: text2 }, { id: `${tag}-diff-2` })
+  ]);
+  const diffRows = auditQuery(
+    ctx,
+    "SELECT turn_id, question_text, relation, prev_inquiry_id FROM conversation_turns WHERE session_id = ? ORDER BY rowid",
+    [sessB.sid]
+  );
+  const row1 = diffRows.find((r) => r.question_text === text1);
+  const row2 = diffRows.find((r) => r.question_text === text2);
+  // Writes are serialized inside the capture transaction, so the second
+  // inquiry may legitimately reference the first as its prev; what must hold
+  // is one row per text, no mutual/crossed prev cycle, and the second either
+  // starts fresh or chains to the first as unspecified.
+  const bothRoots = row1?.prev_inquiry_id === null && row2?.prev_inquiry_id === null;
+  const chained1to2 = row1?.prev_inquiry_id === row2?.turn_id && row2?.prev_inquiry_id === null
+    && row1?.relation === "unspecified" && row2?.relation === "new";
+  const chained2to1 = row2?.prev_inquiry_id === row1?.turn_id && row1?.prev_inquiry_id === null
+    && row2?.relation === "unspecified" && row1?.relation === "new";
+  rec.check(
+    "two_concurrent_different_texts_create_two_rows_without_cross_prev",
+    diffRows.length === 2 && Boolean(row1) && Boolean(row2)
+      && row1.turn_id !== row2.turn_id
+      && (bothRoots || chained1to2 || chained2to1)
+      && diffCalls.every((r) => r.status === 200 && !r.payload.isError),
+    {
+      rows: diffRows.length,
+      row1Prev: row1?.prev_inquiry_id ?? null,
+      row2Prev: row2?.prev_inquiry_id ?? null,
+      row1Relation: row1?.relation ?? null,
+      row2Relation: row2?.relation ?? null,
+      bothRoots,
+      chained1to2,
+      chained2to1
+    }
+  );
+
+  // 24h backfill: calls without question no longer attach to the expired inquiry.
+  const expiredIds = diffRows.map((r) => r.turn_id);
+  backfillSessionActivity(ctx, sessB.sid, expiredIds, 25 * 60);
+  const after24hId = `${tag}-after-24h`;
+  const after24h = await sessB.client.call("lucy_query", QUERY_ARGS, { id: after24hId });
+  const after24hRow = accessRowsByRequestId(ctx, after24hId)[0];
+  rec.check(
+    "inquiry_over_24h_not_attached_for_plain_call",
+    after24h.status === 200 && !after24h.payload.isError
+      && !expiredIds.includes(after24hRow?.lucy_turn_id),
+    { lucyTurnId: after24hRow?.lucy_turn_id ?? null, attributionMode: after24hRow?.turn_attribution_mode ?? null }
+  );
+
+  // No session id: two identical texts each create their own row, marked session_missing.
+  const noSessText = `${tag} 无会话同文本`;
+  const ids = [`${tag}-nosess-1`, `${tag}-nosess-2`];
+  for (const id of ids) {
+    const made = newClient(ctx, "ID-I");
+    await made.client.call("lucy_query", { ...QUERY_ARGS, question: noSessText }, { id });
+  }
+  const noSessTurns = auditQuery(
+    ctx,
+    "SELECT turn_id, session_id FROM conversation_turns WHERE user_id = ? AND question_text = ?",
+    [userId, noSessText]
+  );
+  const noSessAccess = ids.flatMap((id) => accessRowsByRequestId(ctx, id));
+  rec.check(
+    "no_session_two_same_text_create_two_rows",
+    noSessTurns.length === 2 && noSessTurns.every((t) => t.session_id === null),
+    { rows: noSessTurns.length, sessions: noSessTurns.map((t) => t.session_id) }
+  );
+  rec.check(
+    "no_session_calls_marked_session_missing",
+    noSessAccess.length === 2 && noSessAccess.every((r) => r.turn_attribution_reason === "session_missing"),
+    { reasons: noSessAccess.map((r) => r.turn_attribution_reason) }
+  );
+
+  rec.missingFixture("proxy_restart_flow_not_driven:IQC-07");
+  return rec.result();
+}
+
+// ─── IQC-09 ────────────────────────────────────────────────────────────────
+
+async function case09(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC09-${Date.now().toString(36)}`;
+  const inputs = Array.isArray(ctx.expected.inputs) ? ctx.expected.inputs : [];
+  const byKey = Object.fromEntries(inputs.map((i) => [i.fixtureKey, i]));
+  const userId = USER_ID["ID-I"];
+
+  const verifyStored = (name, turn, fixture) => {
+    const storedLen = typeof turn?.question_text === "string" ? [...turn.question_text].length : null;
+    const ok = Boolean(turn)
+      && turn.question_text === fixture.storedText
+      && turn.question_original_length === fixture.originalCodePointLength
+      && (turn.question_truncated === 1 || turn.question_truncated === true) === (fixture.truncated === true)
+      && turn.question_scrub_hits === fixture.scrubHits;
+    const observed = {
+      fixtureKey: fixture.fixtureKey,
+      expectedStoredCodePoints: fixture.storedCodePointLength ?? [...fixture.storedText].length,
+      storedCodePoints: storedLen,
+      expectedOriginalLength: fixture.originalCodePointLength,
+      originalLength: turn?.question_original_length ?? null,
+      expectedTruncated: fixture.truncated === true,
+      truncated: turn?.question_truncated === 1 || turn?.question_truncated === true,
+      expectedScrubHits: fixture.scrubHits,
+      scrubHits: turn?.question_scrub_hits ?? null,
+      storedTextMatches: turn?.question_text === fixture.storedText
+    };
+    if (fixture.preservesEmail) {
+      observed.preservesEmail = typeof turn?.question_text === "string" && turn.question_text.includes(fixture.preservesEmail);
+    }
+    if (fixture.preservesMobile) {
+      observed.preservesMobile = typeof turn?.question_text === "string" && turn.question_text.includes(fixture.preservesMobile);
+    }
+    rec.check(name, ok, observed);
+  };
+
+  for (const fixture of inputs) {
+    if (fixture.fixtureKey === "input-q-8001-codepoints") continue; // covered via param + begin below
+    const sess = await freshSession(ctx, "ID-I");
+    if (sess.error) {
+      rec.check(`${fixture.fixtureKey}_session`, false, { error: sess.error });
+      continue;
+    }
+    const id = `${tag}-${fixture.fixtureKey}`;
+    const r = await sess.client.call("lucy_query", { ...QUERY_ARGS, question: fixture.raw }, { id });
+    rec.check(`${fixture.fixtureKey}_call_ok`, r.status === 200 && !r.payload.isError, { httpStatus: r.status, isError: r.payload.isError });
+    const turn = latestTurnForSession(ctx, sess.sid);
+    verifyStored(`${fixture.fixtureKey}_stored_value`, turn, fixture);
+  }
+
+  const overlong = byKey["input-q-8001-codepoints"];
+  if (!overlong) {
+    rec.missingFixture("oracle_input_missing:input-q-8001-codepoints");
+  } else {
+    // 8,001 code points via the main tool parameter path.
+    const sessParam = await freshSession(ctx, "ID-I");
+    if (!sessParam.error) {
+      const id = `${tag}-8001-param`;
+      const r = await sessParam.client.call("lucy_query", { ...QUERY_ARGS, question: overlong.raw }, { id });
+      rec.check("8001_param_call_ok", r.status === 200 && !r.payload.isError, { httpStatus: r.status, isError: r.payload.isError });
+      verifyStored("8001_param_stored_truncated", latestTurnForSession(ctx, sessParam.sid), overlong);
+    } else {
+      rec.check("8001_param_session", false, { error: sessParam.error });
+    }
+
+    // 8,001 code points via begin registration path.
+    const sessBegin = await freshSession(ctx, "ID-I");
+    if (!sessBegin.error) {
+      const id = `${tag}-8001-begin`;
+      const r = await sessBegin.client.call(
+        "lucy_begin_question",
+        { intentSummary: `${tag} 超长原文摘要`, question: overlong.raw },
+        { id }
+      );
+      rec.check("8001_begin_call_ok", r.status === 200 && !r.payload.isError && r.payload.parsed?.ok === true, {
+        httpStatus: r.status,
+        isError: r.payload.isError,
+        ok: r.payload.parsed?.ok ?? null
+      });
+      verifyStored("8001_begin_stored_truncated", latestTurnForSession(ctx, sessBegin.sid), overlong);
+    } else {
+      rec.check("8001_begin_session", false, { error: sessBegin.error });
+    }
+  }
+
+  rec.missingFixture("journey_privacy_retention_fixture_missing:J(privacy_off_instance,journey_gate,8001_source_name),T(365d_retention_backfill)");
+  return rec.result({ userId, fixturesChecked: inputs.map((i) => i.fixtureKey) });
+}
+
+// ─── IQC-10 ────────────────────────────────────────────────────────────────
+
+async function case10(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC10-${Date.now().toString(36)}`;
+
+  // ID-G integration call class + inquiry base/current class.
+  const sessG = await freshSession(ctx, "ID-G");
+  if (sessG.error) {
+    rec.check("ID-G_session", false, { error: sessG.error });
+  } else {
+    const id = `${tag}-g`;
+    const r = await sessG.client.call("lucy_query", { ...QUERY_ARGS, question: `${tag} 集成身份` }, { id });
+    const access = accessRowsByRequestId(ctx, id)[0];
+    const turn = latestTurnForSession(ctx, sessG.sid);
+    rec.check(
+      "ID-G_call_class_integration",
+      r.status === 200 && !r.payload.isError && access?.call_access_class === "integration",
+      { callAccessClass: access?.call_access_class ?? null, evalMark: access?.eval_mark ?? null }
+    );
+    rec.check(
+      "ID-G_inquiry_base_and_current_integration",
+      turn?.inquiry_base_access_class === "integration" && turn?.inquiry_access_class === "integration",
+      { baseAccessClass: turn?.inquiry_base_access_class ?? null, accessClass: turn?.inquiry_access_class ?? null }
+    );
+  }
+
+  // ID-P eval-marked probe identity: call probe, inquiry base interactive -> current probe.
+  const sessP = await freshSession(ctx, "ID-P");
+  if (sessP.error) {
+    rec.check("ID-P_session", false, { error: sessP.error });
+  } else {
+    const id = `${tag}-p`;
+    const r = await sessP.client.call("lucy_query", { ...QUERY_ARGS, question: `${tag} 探针身份` }, { id });
+    const access = accessRowsByRequestId(ctx, id)[0];
+    const turn = latestTurnForSession(ctx, sessP.sid);
+    rec.check(
+      "ID-P_call_class_probe",
+      r.status === 200 && !r.payload.isError && access?.call_access_class === "probe" && access?.eval_mark === 1,
+      { callAccessClass: access?.call_access_class ?? null, evalMark: access?.eval_mark ?? null }
+    );
+    rec.check(
+      "ID-P_inquiry_base_interactive_current_probe",
+      turn?.inquiry_base_access_class === "interactive" && turn?.inquiry_access_class === "probe",
+      { baseAccessClass: turn?.inquiry_base_access_class ?? null, accessClass: turn?.inquiry_access_class ?? null }
+    );
+  }
+
+  // Client self-reported name does not change call class (ID-I with clientInfo.name=probe-client).
+  const sessNamed = await freshSession(ctx, "ID-I", { clientName: "probe-client" });
+  if (sessNamed.error) {
+    rec.check("ID-I_named_session", false, { error: sessNamed.error });
+  } else {
+    const id = `${tag}-named`;
+    const r = await sessNamed.client.call("lucy_query", { ...QUERY_ARGS, question: `${tag} 自报名称` }, { id });
+    const access = accessRowsByRequestId(ctx, id)[0];
+    rec.check(
+      "client_reported_name_does_not_change_class",
+      r.status === 200 && !r.payload.isError && access?.call_access_class === "interactive",
+      { callAccessClass: access?.call_access_class ?? null }
+    );
+  }
+
+  rec.missingFixture("legacy_row_and_watermark_fixture_missing:IQC-10(legacy_null_rows,ATU-02_03_watermark,probe_sequence_source_fixture)");
+  return rec.result();
+}
+
+// ─── dispatch ──────────────────────────────────────────────────────────────
+
+const IMPLEMENTED = new Map([
+  ["IQC-R0", caseR0],
+  ["IQC-01", case01],
+  ["IQC-02", case02],
+  ["IQC-03", case03],
+  ["IQC-06", case06],
+  ["IQC-07", case07],
+  ["IQC-09", case09],
+  ["IQC-10", case10]
+]);
+
+const NULL_FIXTURE_REASONS = new Map([
+  ["IQC-04", "upstream_observation_and_row_policy_fixture_missing:IQC-04"],
+  ["IQC-05", "budget_fixture_missing:IQC-05"],
+  ["IQC-08", "baseline_comparison_missing:IQC-08"],
+  ["IQC-11", "performance_baseline_missing:IQC-11"],
+  ["IQC-12", "host_fixture_missing:IQC-12"]
+]);
+
+export async function runLiveCase(caseId, ctx) {
+  const fn = IMPLEMENTED.get(caseId);
+  if (fn) return fn(ctx);
+  const reason = NULL_FIXTURE_REASONS.get(caseId) ?? "live_fixture_driver_missing";
+  return blocked(reason, {
+    requiredProfile: "v043",
+    liveDriver: "iqc-live-driver-v1",
+    fixtureStatus: "not_delivered"
+  });
+}
+
+export const IQC_IMPLEMENTED_LIVE_CASES = Object.freeze([...IMPLEMENTED.keys()]);

@@ -88,10 +88,13 @@ export const SCENARIO_GROUPS = Object.freeze({
     kind: "live",
     affects: ["ATU-D"]
   },
+  // ATU-10 自 v1.3.2 移出 0.43 出口（延至 v0.44／独立任务）：PERF 场景保留为
+  // 非出口调试夹具，不计入 0.43 必做场景集合。
   PERF: {
     ids: ["PERF-BASE", "PERF-CANDIDATE", "PERF-DEFAULT", "PERF-SHAPE"],
     kind: "browser",
-    affects: ["ATU-10"]
+    affects: ["ATU-10"],
+    exitScope: "non_043_debug"
   },
   DEEPLINK: {
     ids: ["DEEPLINK-KEY", "DEEPLINK-NO", "DEEPLINK-EVENT", "DEEPLINK-CONFLICT", "DEEPLINK-MISSING"],
@@ -592,8 +595,8 @@ export function cleanupSeededRows(db) {
     ["security_operation_projection", "operation_id LIKE ?"],
     ["inquiry_registration_requests", "session_key LIKE ?"],
     ["audit_maintenance_log", "actor = ?"],
-    ["trace_events", "trace_id LIKE ?"],
     ["evidence_events", "trace_id LIKE ?"],
+    ["trace_events", "trace_id LIKE ?"],
     ["conversation_turns", "turn_id LIKE ?"],
     ["inferred_turns", "inferred_turn_id LIKE ?"],
     ["inquiry_correlation_serial", "correlation_key LIKE ?"],
