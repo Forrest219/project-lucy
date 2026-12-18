@@ -1,0 +1,12 @@
+{
+  "queriedAt": "2026-12-18T07:29:28.288Z",
+  "since7d": "2026-12-11T07:29:28.288Z",
+  "inferred_turns_total": 165415,
+  "inferred_turns_7d": 19773,
+  "inferred_turns_minmax": {
+    "min": "2025-12-14T16:18:22.844Z",
+    "max": "2026-12-18T07:29:01.063Z"
+  },
+  "conversation_turns_total": 365,
+  "access_log_total": 1011571
+}

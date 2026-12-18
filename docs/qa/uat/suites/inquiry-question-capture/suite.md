@@ -9,7 +9,7 @@
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，不触碰 demo 数据卷）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋固定的本机真实宿主；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-11 主张工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN**（S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 lucy-v0.41（5e1cc4f8），待 UAT。2026-12-12 委托人计划迁入 v0.43.0。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **BLOCKED**（2026-12-18 第二轮隔离栈执行：IQC-R0 与 IQC-03 live PASS，其余 11 项 BLOCKED（缺夹具/基线），[第二轮报告](runs/2026-12-18-lucy-iqc-v043-second-round/report.md)；首轮全 13 项 BLOCKED，[首轮报告](runs/2026-12-18-lucy-iqc-v043-first-round/report.md)；S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 lucy-v0.41（5e1cc4f8），待 UAT。2026-12-12 委托人计划迁入 v0.43.0。2026-12-18 Q3–Q6 裁决：测试基建一次性批量授权、候选统一 v0.43.0 @ f55b9b68 真实镜像 digest `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`（改前 Base `954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`，见[Q5 镜像冻结记录](../../../../reviews/2026-12-18-req0218-req0220-image-freeze.md)）、夹具 lean 档、IQC-12 真实宿主固定 mcode cli 0.8.8（同宿主同模型，先适配 host.invocation 与日志解析）。两轮执行均仅得 BLOCKED（第二轮 2 PASS／11 BLOCKED）；≠ 功能合同收口；≠ 可上线） |
 
 ## 版本列车计划（2026-12-12）
 
@@ -17,13 +17,13 @@
 
 ## 0.43 严格执行出口
 
-- 结果槽：`IQC-v043`＝NOT RUN。必做 IQC-R0、IQC-01–12，含 Spec v1.4 对旧 SC-10 的类别水位并发断言；旧实现、单测和 0.45 后继差集均不代填结果。
+- 结果槽：`IQC-v043`＝BLOCKED（2026-12-18 第二轮隔离栈执行：live driver 已接入，IQC-R0 与 IQC-03 live PASS，其余 11 项 BLOCKED（缺夹具/基线/故障点），见[第二轮报告](runs/2026-12-18-lucy-iqc-v043-second-round/report.md)；首轮全 13 项 BLOCKED，见[首轮报告](runs/2026-12-18-lucy-iqc-v043-first-round/report.md)；未通过）。必做 IQC-R0、IQC-01–12，含 Spec v1.4 对旧 SC-10 的类别水位并发断言；旧实现、单测和 0.45 后继差集均不代填结果。
 - 执行、夹具与证据结构见 [fixtures.md](fixtures.md)，统筹与版本冻结见 [开发交接 Plan](../../../../plans/lucy-20261212-trace-development-handoff-plan.md)。新增 runner/seed 是待交付工作，不是已有工具。
 - 同候选必做子项任一 FAIL/BLOCKED/SKIPPED/NOT RUN，IQC-v043 不得 PASS；MIP 关联和真实宿主证据缺失同样不能通过。
 
 ## 夹具与执行前置
 
-开发授权获得后在隔离本机 Docker 构造。标「基建」的夹具需另获测试基建授权（Plan 开工前置第 5 条）。以下均为必做夹具；缺任一项，依赖它的用例记 BLOCKED，整套不得 PASS。Token 只存本机私有位置，跑次中只写 Token 标签。
+开发授权获得后在隔离本机 Docker 构造。标「基建」的夹具需隔离测试基建授权（Plan 开工前置第 5 条）；2026-12-18 已按 Q3 一次性批量授权 REQ-0218＋REQ-0220 清单（仅隔离 compose 项目／卷、故障默认关闭并有合法查询正控、结束 `down` 保卷）。以下均为必做夹具；缺任一项，依赖它的用例记 BLOCKED，整套不得 PASS。Token 只存本机私有位置，跑次中只写 Token 标签。
 
 | 代号 | 定义与独立 oracle | 缺失时 |
 |---|---|---|
@@ -44,7 +44,7 @@
 | S | 会话夹具：同身份两个 MCP 会话、另一身份一个会话、无会话 ID 的请求客户端、已过期与已删除的 `lucy_rec_` 键、只伪造 `x-lucy-session-id` 的请求；可让 Proxy 重启后分别「沿用原会话 ID」与「重新 `initialize`」的客户端 | IQC-06、IQC-07 BLOCKED |
 | K | 会话键与预算故障（部分基建）：同时带不同 `x-lucy-session-id` 与 `mcp-session-id` 的客户端，先由 `active` 身份按前者开窗；`legacy` 作用域实例；问询预算整体关闭（`LUCY_QUESTION_BUDGET=off`）的实例；预算状态读取失败故障点；`active` begin 问询行插入失败故障点 | IQC-01、IQC-02 对应项 BLOCKED |
 | J | 选表旅程文件读取：从隔离卷直接读取 begin 写入的旅程 JSON；隐私开关打开与关闭两个隔离实例；一组触发选表歧义闸门的后续调用，记录开关打开时的闸门判定作 oracle；一条在第 8,001 码点之后含来源名的原文；可重启 Proxy；旅程 `question_written_at` 与 `updatedAt` 可回填 | IQC-02、IQC-09 中旅程部分 BLOCKED |
-| H | 固定的本机真实宿主与配置（宿主名称、版本、模型写入跑次），已加载更新后的 instructions，可导出工具调用日志；`active` 与 `inactive` 身份各一个；改前镜像上同一任务的每题工具调用次数作基线 | IQC-12 BLOCKED |
+| H | 固定的本机真实宿主与配置（2026-12-18 Q4 固定 mcode cli 0.8.8；宿主名称、版本、模型写入跑次），已加载更新后的 instructions，可导出工具调用日志；`active` 与 `inactive` 身份各一个；改前镜像上同一任务的每题工具调用次数作基线 | IQC-12 BLOCKED |
 | T | 时间列回填：隔离审计库中把问询行与关联行回填到 364 与 366 天前，并能触发 REQ-0219 清理（基建：手动触发） | IQC-09 末项 BLOCKED |
 | M | 产品专项工具测程 runner（基建）与改前测程（改前镜像 digest、环境指纹、原始样本） | IQC-11 性能部分 BLOCKED |
 
@@ -83,4 +83,5 @@
 
 ## 跑次
 
-尚无。
+- 2026-12-18 [首轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-iqc-v043-first-round/report.md)：候选 `v0.43.0` @ `f55b9b68` 真实镜像 digest、lean 档隔离栈；官方 runner verdict=BLOCKED（IQC-R0 与 IQC-01–12 全 13 项 BLOCKED），不构成验收通过。
+- 2026-12-18 [第二轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-iqc-v043-second-round/report.md)：live seed 真实 provision 10 身份；官方 runner verdict=BLOCKED（exit 2）：IQC-R0 PASS、IQC-03 PASS，其余 11 项 BLOCKED（缺夹具/基线，非执行失败），不构成验收通过。

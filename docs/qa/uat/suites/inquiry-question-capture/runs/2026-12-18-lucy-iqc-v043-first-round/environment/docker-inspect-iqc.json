@@ -1,0 +1,684 @@
+[
+    {
+        "Id": "611a84d6c3572523a8e779839f2dbbcbbfc80bbc95088a5d1a19e8135fb22049",
+        "Created": "2026-12-18T07:22:15.903095212Z",
+        "Path": "/app/scripts/runtime/docker-init.sh",
+        "Args": [],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 1624895,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-12-18T07:22:26.611306026Z",
+            "FinishedAt": "0001-01-01T00:00:00Z",
+            "Health": {
+                "Status": "healthy",
+                "FailingStreak": 0,
+                "Log": [
+                    {
+                        "Start": "2026-12-18T15:26:36.973010412+08:00",
+                        "End": "2026-12-18T15:26:37.480553361+08:00",
+                        "ExitCode": 0,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-12-18T15:27:07.482845783+08:00",
+                        "End": "2026-12-18T15:27:08.038516995+08:00",
+                        "ExitCode": 0,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-12-18T15:27:38.039354744+08:00",
+                        "End": "2026-12-18T15:27:38.578278633+08:00",
+                        "ExitCode": 0,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-12-18T15:28:08.580070254+08:00",
+                        "End": "2026-12-18T15:28:09.182233907+08:00",
+                        "ExitCode": 0,
+                        "Output": ""
+                    },
+                    {
+                        "Start": "2026-12-18T15:28:39.182698283+08:00",
+                        "End": "2026-12-18T15:28:39.712645365+08:00",
+                        "ExitCode": 0,
+                        "Output": ""
+                    }
+                ]
+            }
+        },
+        "Image": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+        "ResolvConfPath": "/var/lib/docker/containers/611a84d6c3572523a8e779839f2dbbcbbfc80bbc95088a5d1a19e8135fb22049/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/611a84d6c3572523a8e779839f2dbbcbbfc80bbc95088a5d1a19e8135fb22049/hostname",
+        "HostsPath": "/var/lib/docker/containers/611a84d6c3572523a8e779839f2dbbcbbfc80bbc95088a5d1a19e8135fb22049/hosts",
+        "LogPath": "/var/lib/docker/containers/611a84d6c3572523a8e779839f2dbbcbbfc80bbc95088a5d1a19e8135fb22049/611a84d6c3572523a8e779839f2dbbcbbfc80bbc95088a5d1a19e8135fb22049-json.log",
+        "Name": "/lucy-iqc-v043-iso-20261218-lucy-1",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "lucy-iqc-v043-iso-20261218_lucy-demo-data:/data/lucy:rw",
+                "/Users/zhangxingchen/Projects/project-lucy/examples/docker-demo/project-template/evals:/data/lucy/config/evals:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {
+                    "max-file": "5",
+                    "max-size": "20m"
+                }
+            },
+            "NetworkMode": "lucy-iqc-v043-iso-20261218_default",
+            "PortBindings": {
+                "5174/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "56118"
+                    }
+                ],
+                "7879/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "58118"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "on-failure",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 6298796032,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "Mounts": [
+                {
+                    "Type": "bind",
+                    "Source": "/private/tmp/lucy-uat-20261218/iqc/secrets/webui-bootstrap-token",
+                    "Target": "/run/secrets/webui_bootstrap_token",
+                    "ReadOnly": true,
+                    "BindOptions": {}
+                }
+            ],
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "lucy-iqc-v043-iso-20261218_lucy-demo-data",
+                "Source": "/var/lib/docker/volumes/lucy-iqc-v043-iso-20261218_lucy-demo-data/_data",
+                "Destination": "/data/lucy",
+                "Driver": "local",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": ""
+            },
+            {
+                "Type": "bind",
+                "Source": "/private/tmp/lucy-uat-20261218/iqc/secrets/webui-bootstrap-token",
+                "Destination": "/run/secrets/webui_bootstrap_token",
+                "Mode": "",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/Users/zhangxingchen/Projects/project-lucy/examples/docker-demo/project-template/evals",
+                "Destination": "/data/lucy/config/evals",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "611a84d6c357",
+            "Domainname": "",
+            "User": "10001:10001",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "5174/tcp": {},
+                "7879/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "KTX_PROJECT_ROOT=/data/lucy",
+                "LUCY_WEBUI_HOST=0.0.0.0",
+                "LUCY_DEPLOYMENT_MODE=customer",
+                "LUCY_TEMPLATE_ROOT=/app/examples/docker-demo/project-template",
+                "LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE=/run/secrets/webui_bootstrap_token",
+                "LUCY_WEBUI_TEST_PROFILE=1",
+                "LUCY_PROXY_UPSTREAM_HOST=127.0.0.1",
+                "POSTHOG_DISABLED=1",
+                "LUCY_WEBUI_COOKIE_SECURE=0",
+                "LUCY_CONTENT_ROOT=/data/lucy/config",
+                "LUCY_OPS_STEP_UAT=",
+                "LUCY_PROXY_PORT=7879",
+                "LUCY_PROXY_HOST=0.0.0.0",
+                "LUCY_PROXY_UPSTREAM_PORT=7878",
+                "LUCY_PUBLIC_MCP_URL=http://127.0.0.1:58118/mcp",
+                "LUCY_WEBUI_PORT=5174",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "NODE_VERSION=22.23.5",
+                "YARN_VERSION=1.22.22",
+                "NODE_ENV=production",
+                "LUCY_VERSION=0.43.0",
+                "LUCY_BUNDLED_KTX_VERSION=0.16.0",
+                "UV_INDEX_URL=",
+                "KTX_TELEMETRY_DISABLED=1",
+                "HOME=/home/lucy"
+            ],
+            "Cmd": null,
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "/app/scripts/runtime/docker-healthcheck.sh"
+                ],
+                "Interval": 30000000000,
+                "Timeout": 10000000000,
+                "StartPeriod": 30000000000,
+                "Retries": 3
+            },
+            "Image": "project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68",
+            "Volumes": {
+                "/data/lucy": {}
+            },
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "/app/scripts/runtime/docker-init.sh"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "5681ad12c667678d0dd4f92d1861438df8c539b9ed2c60f51780c3986bd91c39",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "lucy-data-init:service_completed_successfully:false,demo-db:service_healthy:false",
+                "com.docker.compose.image": "sha256:5d6c74d2b9ccad8b5aa77717e64a3e581ea79213c33d2c798614150bed53c83c",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "lucy-iqc-v043-iso-20261218",
+                "com.docker.compose.project.config_files": "/Users/zhangxingchen/Projects/project-lucy/deploy/compose/docker-compose.demo.yml,/private/tmp/lucy-uat-20261218/iqc/docker-compose.image-override.yml",
+                "com.docker.compose.project.working_dir": "/Users/zhangxingchen/Projects/project-lucy/deploy/compose",
+                "com.docker.compose.service": "lucy",
+                "com.docker.compose.version": "5.5.0"
+            },
+            "StopTimeout": 45
+        },
+        "NetworkSettings": {
+            "SandboxID": "f879d89c127f71b8a16e36dc1c6549cfa88ed839e396733bd2c6fabbb7cfded2",
+            "SandboxKey": "/var/run/docker/netns/f879d89c127f",
+            "Ports": {
+                "5174/tcp": [
+                    {
+                        "HostIp": "0.0.0.0",
+                        "HostPort": "56118"
+                    },
+                    {
+                        "HostIp": "::",
+                        "HostPort": "56118"
+                    }
+                ],
+                "7879/tcp": [
+                    {
+                        "HostIp": "0.0.0.0",
+                        "HostPort": "58118"
+                    },
+                    {
+                        "HostIp": "::",
+                        "HostPort": "58118"
+                    }
+                ]
+            },
+            "Networks": {
+                "lucy-iqc-v043-iso-20261218_default": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "lucy-iqc-v043-iso-20261218-lucy-1",
+                        "lucy"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "e7495e5f8c05ec820d795d0a8f1b9e94702d56d868c038bb404e4b7b6042079b",
+                    "EndpointID": "be284929db76591209f3ede4eeab4ddae180c26e0f54003ee0d4668f94c8e607",
+                    "Gateway": "192.168.107.1",
+                    "IPAddress": "192.168.107.3",
+                    "MacAddress": "4a:e8:57:bb:9d:20",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lucy-iqc-v043-iso-20261218-lucy-1",
+                        "lucy",
+                        "611a84d6c357"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:5d6c74d2b9ccad8b5aa77717e64a3e581ea79213c33d2c798614150bed53c83c",
+            "size": 4875,
+            "platform": {
+                "architecture": "arm64",
+                "os": "linux"
+            }
+        }
+    },
+    {
+        "Id": "50337dbd149acc7f3cb9f1f45569fb0571176c1a2470dcc1d7971b57c0456978",
+        "Created": "2026-12-18T07:22:15.804983555Z",
+        "Path": "docker-entrypoint.sh",
+        "Args": [
+            "mysqld"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 1624518,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-12-18T07:22:15.962607154Z",
+            "FinishedAt": "0001-01-01T00:00:00Z",
+            "Health": {
+                "Status": "healthy",
+                "FailingStreak": 0,
+                "Log": [
+                    {
+                        "Start": "2026-12-18T15:28:38.259721156+08:00",
+                        "End": "2026-12-18T15:28:38.293648719+08:00",
+                        "ExitCode": 0,
+                        "Output": "mysqladmin: [Warning] Using a password on the command line interface can be insecure.\nmysqld is alive\n"
+                    },
+                    {
+                        "Start": "2026-12-18T15:28:43.296440579+08:00",
+                        "End": "2026-12-18T15:28:43.330566266+08:00",
+                        "ExitCode": 0,
+                        "Output": "mysqladmin: [Warning] Using a password on the command line interface can be insecure.\nmysqld is alive\n"
+                    },
+                    {
+                        "Start": "2026-12-18T15:28:48.33253978+08:00",
+                        "End": "2026-12-18T15:28:48.372226827+08:00",
+                        "ExitCode": 0,
+                        "Output": "mysqladmin: [Warning] Using a password on the command line interface can be insecure.\nmysqld is alive\n"
+                    },
+                    {
+                        "Start": "2026-12-18T15:28:53.373022153+08:00",
+                        "End": "2026-12-18T15:28:53.41229816+08:00",
+                        "ExitCode": 0,
+                        "Output": "mysqladmin: [Warning] Using a password on the command line interface can be insecure.\nmysqld is alive\n"
+                    },
+                    {
+                        "Start": "2026-12-18T15:28:58.415172729+08:00",
+                        "End": "2026-12-18T15:28:58.452241451+08:00",
+                        "ExitCode": 0,
+                        "Output": "mysqladmin: [Warning] Using a password on the command line interface can be insecure.\nmysqld is alive\n"
+                    }
+                ]
+            }
+        },
+        "Image": "sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5",
+        "ResolvConfPath": "/var/lib/docker/containers/50337dbd149acc7f3cb9f1f45569fb0571176c1a2470dcc1d7971b57c0456978/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/50337dbd149acc7f3cb9f1f45569fb0571176c1a2470dcc1d7971b57c0456978/hostname",
+        "HostsPath": "/var/lib/docker/containers/50337dbd149acc7f3cb9f1f45569fb0571176c1a2470dcc1d7971b57c0456978/hosts",
+        "LogPath": "/var/lib/docker/containers/50337dbd149acc7f3cb9f1f45569fb0571176c1a2470dcc1d7971b57c0456978/50337dbd149acc7f3cb9f1f45569fb0571176c1a2470dcc1d7971b57c0456978-json.log",
+        "Name": "/lucy-iqc-v043-iso-20261218-demo-db-1",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "/Users/zhangxingchen/Projects/project-lucy/examples/docker-demo/mysql:/docker-entrypoint-initdb.d:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {
+                    "max-file": "5",
+                    "max-size": "20m"
+                }
+            },
+            "NetworkMode": "lucy-iqc-v043-iso-20261218_default",
+            "PortBindings": {
+                "3306/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "54118"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 6298796032,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "/Users/zhangxingchen/Projects/project-lucy/examples/docker-demo/mysql",
+                "Destination": "/docker-entrypoint-initdb.d",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "volume",
+                "Name": "c1601f50db3408f4636905ffeb5e7d7ba762fd01e037e0614b8b3f3686bb72b7",
+                "Source": "/var/lib/docker/volumes/c1601f50db3408f4636905ffeb5e7d7ba762fd01e037e0614b8b3f3686bb72b7/_data",
+                "Destination": "/var/lib/mysql",
+                "Driver": "local",
+                "Mode": "",
+                "RW": true,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "50337dbd149a",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "ExposedPorts": {
+                "3306/tcp": {},
+                "33060/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "MYSQL_USER=lucy",
+                "MYSQL_PASSWORD=<redacted>",
+                "MYSQL_ROOT_PASSWORD=<redacted>",
+                "MYSQL_DATABASE=dataforai",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "GOSU_VERSION=1.19",
+                "MYSQL_MAJOR=8.4",
+                "MYSQL_VERSION=8.4.13.1-1.el9",
+                "MYSQL_SHELL_VERSION=8.4.10-1.el9"
+            ],
+            "Cmd": [
+                "mysqld"
+            ],
+            "Healthcheck": {
+                "Test": [
+                    "CMD-SHELL",
+                    "mysqladmin ping -h 127.0.0.1 -ulucy -plucy_demo --silent"
+                ],
+                "Interval": 5000000000,
+                "Timeout": 5000000000,
+                "Retries": 30
+            },
+            "Image": "mysql:8.4",
+            "Volumes": {
+                "/var/lib/mysql": {}
+            },
+            "WorkingDir": "/",
+            "Entrypoint": [
+                "docker-entrypoint.sh"
+            ],
+            "Labels": {
+                "com.docker.compose.config-hash": "2c9d88bf978598b2f4099955b02e81b27835804866cb672bc6b71e14e94da7e4",
+                "com.docker.compose.container-number": "1",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:cba6b7d9c5435f4239230d8ae216ccffd03a2ed79b5f6e5057af47be863fd4dc",
+                "com.docker.compose.oneoff": "False",
+                "com.docker.compose.project": "lucy-iqc-v043-iso-20261218",
+                "com.docker.compose.project.config_files": "/Users/zhangxingchen/Projects/project-lucy/deploy/compose/docker-compose.demo.yml,/private/tmp/lucy-uat-20261218/iqc/docker-compose.image-override.yml",
+                "com.docker.compose.project.working_dir": "/Users/zhangxingchen/Projects/project-lucy/deploy/compose",
+                "com.docker.compose.service": "demo-db",
+                "com.docker.compose.version": "5.5.0"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "f8613532f0bb833922e736d06955ff047a459da2680b0444b0b3c33acfe5f17c",
+            "SandboxKey": "/var/run/docker/netns/f8613532f0bb",
+            "Ports": {
+                "3306/tcp": [
+                    {
+                        "HostIp": "0.0.0.0",
+                        "HostPort": "54118"
+                    },
+                    {
+                        "HostIp": "::",
+                        "HostPort": "54118"
+                    }
+                ],
+                "33060/tcp": null
+            },
+            "Networks": {
+                "lucy-iqc-v043-iso-20261218_default": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "lucy-iqc-v043-iso-20261218-demo-db-1",
+                        "demo-db"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "e7495e5f8c05ec820d795d0a8f1b9e94702d56d868c038bb404e4b7b6042079b",
+                    "EndpointID": "fc35292cc8f5f40a85bd007bd7988fbcf14687b2b5b1731060d9d02ad5a505cb",
+                    "Gateway": "192.168.107.1",
+                    "IPAddress": "192.168.107.2",
+                    "MacAddress": "ee:72:30:07:4a:6b",
+                    "IPPrefixLen": 24,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "lucy-iqc-v043-iso-20261218-demo-db-1",
+                        "demo-db",
+                        "50337dbd149a"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:cba6b7d9c5435f4239230d8ae216ccffd03a2ed79b5f6e5057af47be863fd4dc",
+            "size": 2861,
+            "annotations": {
+                "com.docker.official-images.bashbrew.arch": "arm64v8",
+                "org.opencontainers.image.base.digest": "sha256:8ca1c2f0e76e13b6996237003ee29071e64e3ef312fafe0d6aacd7b3003eaecb",
+                "org.opencontainers.image.base.name": "oraclelinux:9-slim",
+                "org.opencontainers.image.created": "2026-12-02T20:08:57Z",
+                "org.opencontainers.image.revision": "b5f66ae30918ed92c170f6c9ba5dd662fccbe66c",
+                "org.opencontainers.image.source": "https://github.com/docker-library/mysql.git#b5f66ae30918ed92c170f6c9ba5dd662fccbe66c:8.4",
+                "org.opencontainers.image.url": "https://hub.docker.com/_/mysql",
+                "org.opencontainers.image.version": "8.4.13.1"
+            },
+            "platform": {
+                "architecture": "arm64",
+                "os": "linux",
+                "variant": "v8"
+            }
+        }
+    }
+]

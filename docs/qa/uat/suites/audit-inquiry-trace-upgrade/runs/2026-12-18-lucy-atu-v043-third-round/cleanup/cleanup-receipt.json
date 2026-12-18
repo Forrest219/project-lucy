@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "slot": "ATU-v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "composeProject": "lucy-atu-v043-iso-20261218",
+  "preserveNamedVolumes": true,
+  "cleanedAt": "2026-12-18T11:45:15.225Z",
+  "status": "CLEANED"
+}

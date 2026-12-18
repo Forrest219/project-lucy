@@ -1,0 +1,32 @@
+{
+  "capturedAt": "2026-12-18T09:38:10.132Z",
+  "image": "project-lucy:uat-baseline-atu-arm64-0.42.3-20261218-cdca3651 (v0.42.3 @ cdca3651794ff2c2c7f34adbfc78cc33eed8def6)",
+  "viewport": "1920x1080",
+  "foreground": true,
+  "browser": {
+    "evidencePath": "baseline/browser-base/atu-v043-browser-evidence.json",
+    "evidenceSha256": "8033dbef4effee6ac4190cd6d81da1270e53f5b0892b372bcbb99bb86f72785b",
+    "chromeVersion": "159.0.8154.107",
+    "screenshots": [
+      {
+        "path": "baseline/browser-base/atu-01-turns-list.png",
+        "sha256": "d52ad0ca085fe3176c6aee517a2399c123b550c2624bdddc8a600783fef58e18"
+      },
+      {
+        "path": "baseline/browser-base/atu-02-turn-drawer.png",
+        "sha256": "1531c874902ab4f4f044ef61f3355a3fa40bc9cc145e77eb0a610c0b9cb22eb2"
+      }
+    ]
+  },
+  "api": {
+    "turnsFirstPage": {
+      "path": "baseline/first-page-turns-base.json",
+      "sha256": "1bad3eee5a36baacf61e6b202e7762f0668f492ced8408416b9b62360e22630f",
+      "query": "/api/admin/audit/turns?limit=50&user=atu_base_legacy&since=2026-12-18T09:30:00Z&until=2026-12-18T09:37:16Z"
+    }
+  },
+  "legacyWrites": {
+    "path": "baseline/base-legacy-writes.json",
+    "sha256": "f84a9465c387751c4bdc2b49389c6dd705db681a6a5c03913a1d0ab59d5243a3"
+  }
+}

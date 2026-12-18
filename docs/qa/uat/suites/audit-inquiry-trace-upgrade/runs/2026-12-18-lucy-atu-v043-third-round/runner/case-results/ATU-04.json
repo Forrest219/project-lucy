@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-04",
+  "status": "BLOCKED",
+  "reason": "no_case_level_browser_assertion: FU 6 turns seeded (full text/suppressed/expired predecessor fixtures) but foreground Chrome assertions for question text fidelity, suppression labels, predecessor jump/snapshot and expiry text were not executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

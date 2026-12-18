@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-18T09:36:53.644Z",
+  "base": "v0.42.3",
+  "identity": "atu_base_legacy",
+  "sessions": [
+    {
+      "name": "base-session-1",
+      "initStatus": 200,
+      "initError": null,
+      "calls": [
+        {
+          "requestId": "atu-base-legacy-q1",
+          "status": 200,
+          "isError": false,
+          "textLen": 1119
+        },
+        {
+          "requestId": "atu-base-legacy-q2",
+          "status": 200,
+          "isError": false,
+          "textLen": 1119
+        }
+      ]
+    },
+    {
+      "name": "base-session-2",
+      "initStatus": 200,
+      "initError": null,
+      "calls": [
+        {
+          "requestId": "atu-base-legacy-q3",
+          "status": 200,
+          "isError": false,
+          "textLen": 1119
+        }
+      ]
+    }
+  ]
+}

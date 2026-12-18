@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 访问日志问询追踪升级 Spec |
-| 文档类型 / 版本 | Spec / v1.3.1（0.43 原合同 SC-01–SC-13 的开发补件） |
+| 文档类型 / 版本 | Spec / v1.3.2（0.43 原合同 SC-01–SC-13 的开发补件；2026-12-18 Q1–Q6 口径裁决修订） |
 | 撰写日期 | 2026-12-09 |
 | 撰写人 | Claude（Grok Build Agent） |
 | 委托人 | xingchen |
@@ -20,7 +20,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S4.1 |
-| 状态 | S4.1｜开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）；后端读模型／水位／facets／时间线与 `Audit.tsx` 主列表增强 UI（接入类别、形态快捷筛选、筛选计数、完整性提示、深链接提示）、`atu-fixtures.mjs`／`atu-suite-runner.mjs` 及前后端单测均已落地；测试台 `ATU-v043` 仍 NOT RUN（须在新镜像上执行完整规模档与前台 Chrome 验收，2026-12-17 Wave 3 `SUBSET_RUN` Checkpoint 存在失败项、不替代正式 UAT）。导航提案仍须另确认；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4.1｜开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）；后端读模型／水位／facets／时间线与 `Audit.tsx` 主列表增强 UI（接入类别、形态快捷筛选、筛选计数、完整性提示、深链接提示）、`atu-fixtures.mjs`／`atu-suite-runner.mjs` 及前后端单测均已落地；2026-12-18 委托人确认 Q1–Q6 裁决（v1.3.2）：0.43 必做 15 项＝ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E，ATU-10 移出本版延至 v0.44／独立任务，夹具用 scale 档（不抬 target-10k）；2026-12-17 两个 run 记录仅作非验收参考记录，测试台 `ATU-v043` 2026-12-18 第三轮隔离栈执行：`expected.json`（117 场景＝113 必做＋4 非出口 PERF；15 必做用例，ATU-10 延至 v0.44／独立任务）与 resolved manifest 已补齐并独立审计 46/46 AUDIT_PASS（**AUDIT_PASS≠UAT PASS**；G1–G11 夹具缺口如实披露）；官方 seed 实写 185 行（60 turns／101 access_log／9 spans／9 trace_events／6 maintenance）；15 项必做 runner `--case all --strict` verdict=**BLOCKED**（exit 2：15 项全 BLOCKED、E1–E20 全 BLOCKED，缺 case-level 驱动证据）；scale 档 `uat:scale-baseline` 退出 0、7 天 `inferred_turns`=18,394、未抬 target-10k；不得 PASS，待补齐 case-level 驱动后严格重跑。（[第三轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/report.md)；第二轮（19,586）与首轮（19,773）同样全 BLOCKED，[第二轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-second-round/report.md)、[首轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-first-round/report.md)）导航提案仍须另确认；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0220](../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) |
 | 测试台 | [UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) |
@@ -30,7 +30,16 @@
 
 委托人计划将 REQ-0218／REQ-0219 未完成范围／REQ-0220 这批问询追踪能力迁入 `v0.43.0`。2026-12-12 当次登记只调整目标列车，原开发授权与 Q1–Q6 交互评审结论保持有效，不新增功能授权或导航授权；§7 导航提案不随迁车纳入授权。`v0.42.0` 范围尚未定稿，不构成随 0.42 交付的主张。
 
-v1.3.1 是原 SC-01–SC-13 的可实施说明与验收补件，不新增 SC。附录 A 冻结共享读 DTO／API、读水位和有界失效处理；PR #125（`1804c98a`）已合入后端读模型、水位、facets 路由、成员代次、抽屉/步骤详情及导出 `maxId`/`X-Export-Max-Id` 代码，但主列表增强 UI 挂载与 UAT 执行器／故障点仍**待补齐**。后继 0.45 的职责分授／敏感读取 SC-14–SC-17 保留为未授权提案，不进入本批实现或验收。
+v1.3.2 是原 SC-01–SC-13 的可实施说明与验收补件，不新增 SC。附录 A 冻结共享读 DTO／API、读水位和有界失效处理；PR #125（`1804c98a`）已合入后端读模型、水位、facets 路由、成员代次、抽屉/步骤详情及导出 `maxId`/`X-Export-Max-Id` 代码；后续已合入 `Audit.tsx` 主列表增强 UI（`TraceFacetPanel`／`TraceCompletenessNotices`／`useTraceFacets` 已挂载）与 `atu-fixtures.mjs`／`atu-suite-runner.mjs`（见测试台开发交付附录），故障点与严格 UAT 执行仍**待补齐**。后继 0.45 的职责分授／敏感读取 SC-14–SC-17 保留为未授权提案，不进入本批实现或验收。
+
+### 2026-12-18 收口口径裁决（v1.3.2，Q1–Q6 方案 A）
+
+委托人 2026-12-18 确认 [Q1–Q6 裁决记录](../reviews/2026-12-18-req0218-req0220-closure-decisions.md) 全部推荐方案（A）：
+
+- **本版必做 15 项**：ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E（E1–E20 元素清单派生汇总）；**ATU-10（首屏性能对比）移出本版**，延至 v0.44 或独立任务，不抬 target-10k。ATU-D（Dto 契约核对）与 ATU-E 只需小夹具与契约工件，保留在本版。
+- **夹具档**：REQ-0220 用 **scale 档**（`uat:scale-baseline` 退出 0 且默认 7 天 `inferred_turns ≥ 10,000`），不抬 target-10k；REQ-0218 用 lean。
+- **历史记录**：2026-12-17 `2026-12-17-v043-atu-subset-real` 与 `2026-12-17-v043-wave3-day0-and-atu-checkpoint` 仅作非验收参考记录（占位摘要、非严格证据，不构成验收证据）；`ATU-v043` 2026-12-18 第三轮隔离栈执行已补齐 expected／resolved 并独立审计 46/46 AUDIT_PASS，但 15 项必做仍全 BLOCKED（G1–G11 夹具缺口，无 case-level 驱动证据；[第三轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/report.md)；第二轮（19,586）与首轮（19,773）同样全 BLOCKED，[第二轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-second-round/report.md)、[首轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-first-round/report.md)），正式跑次须用真实 resolved manifest 与逐案证据。
+- **执行前置**：候选统一 `v0.43.0` @ `f55b9b68` 的真实镜像 digest（`sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`）；改前 Base 已冻结并登记（`v0.42.3` @ `cdca3651`，`sha256:41db0cccfa936186c7eb18edcdd378fa23716e0be6c7306eaf23ee458aa135d3`，见[Q5 镜像冻结记录](../reviews/2026-12-18-req0218-req0220-image-freeze.md)）；测试基建按 Q3 清单一次性批量授权（仅隔离 compose 项目／卷、故障默认关闭并回合法正控）；IQC-12 真实宿主固定本机 mcode cli 0.8.8（Base／候选同宿主同模型）。
 
 ## 闭口层级
 
@@ -453,6 +462,8 @@ StepDTO 中 argsExec／attempts／sql／outputSummary 在 legacy 且未采集时
 | v1.2 迁车登记 | 2026-12-12 | 委托人计划将本条迁入 v0.43.0；阶段 S3、既有开发授权、交互评审与 UAT NOT RUN 不变；导航提案不随迁车纳入授权，不据此推定 0.42 范围。 |
 | v1.3.1 开发补件 | 2026-12-12 | 委托人授权仅补齐文档至可交付开发：冻结原 SC-01–SC-13 的共享 DTO／API、有界签名读水位与失效恢复、probe／清理／迟到投影竞态验收；原 S3、授权与 NOT RUN 不变。新增接口／字段／执行器均待实现；0.45 SC-14–SC-17 后继提案仍未获开发授权。 |
 | v1.3.1 水位交接补件 | 2026-12-12 | 就地补齐asOfNow／maxLedgerSeq／liveReadSeq、单调TTL、同owner adapter、有界共享live关闭历史和权威SOP事件as-of reader；关闭／跨窗口／未来事件不得默变旧计数，历史不足显式409、缺adapter局部503回原列表；补原SC-02／03竞态断言，不增加SC分母。仅文档，未实现／未UAT；S3、原授权与0.45边界不变。 |
+| v1.3.2 收口口径裁决 | 2026-12-18 | 按委托人确认的 Q1–Q6 裁决修订：只把 ATU-10 移出 0.43 必做（本版必做 15 项，ATU-D／ATU-E 保留）；夹具档固定 scale（不抬 target-10k）；12-17 subset-real 与 Wave 3 checkpoint 仅作非验收参考记录，ATU-v043 改回 NOT RUN／待严格重跑；测试基建批量授权（Q3）、真实宿主 mcode cli 0.8.8（Q4）、候选 v0.43.0 @ f55b9b68（Q5）另行执行；Q5 镜像 digest 已于 2026-12-18 冻结（见[Q5 镜像冻结记录](../reviews/2026-12-18-req0218-req0220-image-freeze.md)）。原 SC-01–SC-13、S4.1 与原授权不变；导航提案与 0.45 边界不变。 |
+| v1.3.2 第三轮执行登记 | 2026-12-18 | 第三轮隔离栈执行补齐并独立审计 expected.json／resolved manifest（46/46 AUDIT_PASS≠UAT PASS，G1–G11 夹具缺口披露）；官方 seed 实写 185 行；15 项必做 runner verdict=BLOCKED（exit 2，15 项与 E1–E20 全 BLOCKED）；状态结论仍为 BLOCKED，不改变 v1.3.2 合同、分母与 S4.1。 |
 
 ## v0.45.0 / P1-C：四类核心用户设计增量（仅文档）
 

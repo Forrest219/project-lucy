@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-05",
+  "status": "BLOCKED",
+  "reason": "no_case_level_drawer_or_DTO_evidence: STEP 9 turns/9 access/9 spans/9 trace_events seeded but Dto contract artifact remains pending (suite fixture table Dto 待实现) and no foreground browser capture of step expansion, SQL copy, three-field vs output summary, sentinel leak check or D7 notices was executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

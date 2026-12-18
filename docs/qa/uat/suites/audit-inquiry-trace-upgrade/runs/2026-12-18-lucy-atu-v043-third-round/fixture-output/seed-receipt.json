@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "slot": "ATU-v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "prepareManifestSha256": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba",
+  "expectedSha256": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+  "seedPlanPath": "/tmp/atu-r3/fixture-output/seed-plan.json",
+  "seedPlanSha256": "373ed630614ee829ade0cd44280276aa6ca7ad01d28560ffb747b4480b7f5c47",
+  "objectBindingsPath": "/tmp/atu-r3/fixture-output/object-bindings.json",
+  "objectBindingsSha256": "97155070055220eeec2c40482309a258253fe8542fcc1062423c6dfcc73aa878",
+  "seededAt": "2026-12-18T11:44:07.298Z"
+}

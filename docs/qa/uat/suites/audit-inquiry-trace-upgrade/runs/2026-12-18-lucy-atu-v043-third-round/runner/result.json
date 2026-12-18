@@ -1,0 +1,1316 @@
+{
+  "schema_version": 1,
+  "suiteId": "UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE",
+  "slot": "ATU-v043",
+  "profile": "v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "partialSelection": false,
+  "strict": true,
+  "deferredCases": [
+    "ATU-10"
+  ],
+  "verdict": "BLOCKED",
+  "startedAt": "2026-12-18T11:45:04.488Z",
+  "finishedAt": "2026-12-18T11:45:04.512Z",
+  "caseSetDigest": "3eefefde25d5a45f1ee90916a70261f35b9b1f056d34d642313d6a948112feb2",
+  "resolvedManifestSha256": "14be635e4037f5e7264864405484f8cd6cd1f51b74b55fe39ce5a832107525c7",
+  "expectedSha256": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+  "candidate": {
+    "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+    "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+    "gitDirty": false,
+    "dirtyDiffSha256": null,
+    "lucyVersion": "0.43.0",
+    "ktxVersion": "0.16.0"
+  },
+  "cases": [
+    {
+      "caseId": "ATU-R0",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_r0_evidence: /api/health=200 and /api/readyz=200 and MCP endpoint reachable (401 unauthenticated as expected); coarse 4-step foreground browser probe exists (rowCount=2 on candidate) and identities verification shows traceSchema=1 with traceRead, but no case-level R0 evidence package links candidate digest, Chrome version, viewport, readyz and traceSchema=1 readiness into a single R0 evidence file",
+      "probes": {
+        "health": {
+          "reachable": true,
+          "status": 200,
+          "elapsedMs": 14.06,
+          "json": {
+            "ok": true,
+            "data": {
+              "status": "ok",
+              "insecureTestProfile": true,
+              "lucyVersion": "0.43.0",
+              "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+              "gitDirty": false,
+              "bundledKtxVersion": "0.16.0",
+              "ktxRuntime": {
+                "ready": true,
+                "status": "ready",
+                "detail": "status: ready"
+              },
+              "policy": {
+                "policyVersion": "88402536e24ee07a82cadc6bc06db58a9ff45218da348aa68fd49a3a2d7d135b",
+                "degradedGlobal": false,
+                "degradedAgents": [],
+                "healthy": true
+              },
+              "execution": {
+                "status": "unknown",
+                "lastCheckedAt": "2026-12-18T11:44:58.386Z",
+                "loadedConnectionIds": [
+                  "demo-mysql"
+                ],
+                "unknownConnections": [
+                  "lucy-ops",
+                  "uat_t3m_conn_01",
+                  "uat_t3m_conn_02",
+                  "uat_t3m_conn_03",
+                  "uat_t3m_conn_04",
+                  "uat_t3m_conn_05",
+                  "uat_t3m_conn_06",
+                  "uat_t3m_conn_07",
+                  "uat_t3m_conn_08",
+                  "uat_t3m_conn_09",
+                  "uat_t3m_scale"
+                ],
+                "timing": {
+                  "localCongestion": false,
+                  "scheduleLagMs": 0,
+                  "phase": "done",
+                  "elapsedMs": 5
+                },
+                "activation": "current",
+                "reload": {
+                  "state": "succeeded",
+                  "requestId": "403c9ed0-3b21-4131-b922-2c86a3871c56",
+                  "digest": "8e2e027a7f96b5ae5459be7beb0727a132695ab20000a289c0b57e8547695fda",
+                  "startedAt": "2026-12-13T18:25:44.367Z",
+                  "finishedAt": "2026-12-13T18:25:45.000Z"
+                },
+                "verification": {
+                  "state": "verified",
+                  "digest": "8e2e027a7f96b5ae5459be7beb0727a132695ab20000a289c0b57e8547695fda",
+                  "checkedAt": "2026-12-13T18:25:45.000Z",
+                  "detail": "执行层已加载 13 个连接"
+                }
+              },
+              "dataQaInstructions": {
+                "source": "missing",
+                "length": 0,
+                "lastError": null,
+                "loadedAt": null
+              },
+              "contentLayout": {
+                "contentRoot": "/data/lucy/config",
+                "contentRootSource": "env",
+                "authoring": {
+                  "semanticLayer": "/data/lucy/config/semantic-layer",
+                  "wiki": "/data/lucy/config/wiki",
+                  "evals": "/data/lucy/config/evals",
+                  "skills": "/data/lucy/config/skills"
+                },
+                "mirror": {
+                  "semanticLayer": "/data/lucy/semantic-layer",
+                  "wiki": "/data/lucy/wiki",
+                  "evals": "/data/lucy/evals",
+                  "skills": "/data/lucy/skills"
+                },
+                "mirrorActive": true,
+                "drift": [
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/demo-mysql/superstore_orders.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/_schema/main.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_access_paths.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_agent_activity.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_agents.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_call_tables.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_calls.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_edge_signals.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_grant_paths.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_map_meta.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_map_nodes.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_question_kpi_agents.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_table_adoption.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_tokens.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_02.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_12.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_22.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_32.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_03.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_13.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_23.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_33.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_04.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_14.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_24.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_34.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_05.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_15.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_25.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_35.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_06.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_16.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_26.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_36.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_07.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_17.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_27.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_37.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_08.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_18.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_28.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_38.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_08/_schema/t3m_schema_09.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_08/_schema/t3m_schema_19.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_08/_schema/t3m_schema_29.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_09/_schema/t3m_schema_10.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_09/_schema/t3m_schema_20.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_09/_schema/t3m_schema_30.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_01.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_11.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_21.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_31.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/uat_scale_mysql.yaml",
+                    "kind": "mirror_only"
+                  }
+                ],
+                "driftTruncated": false
+              },
+              "uptimeS": 174,
+              "eventLoop": {
+                "p99Ms": 25.1,
+                "maxMs": 74.121,
+                "windowSeconds": 60
+              },
+              "displayBusy": {
+                "busy": 0,
+                "graceServes": 0,
+                "staleServes": 0,
+                "pendingServes": 0,
+                "prolongedServes": 0,
+                "reconciliationFailed": 0,
+                "byReason": {},
+                "recent": []
+              },
+              "selfHeal": {
+                "enabled": true,
+                "phase": "normal",
+                "since": null,
+                "failingForMs": 0,
+                "lastProbe": {
+                  "display": {
+                    "ok": true,
+                    "ms": 0
+                  },
+                  "mcp": {
+                    "ok": true,
+                    "ms": 0
+                  },
+                  "at": "2026-12-18T11:45:03.390Z"
+                },
+                "lastEvent": null,
+                "restartSuppressed": false,
+                "stuckDomain": null
+              },
+              "mcpCapacity": {
+                "limits": {
+                  "token": <redacted>,
+                  "agent": 16,
+                  "connection": 32,
+                  "global": 48
+                },
+                "borrowMax": 12,
+                "reserveR": 36,
+                "global": {
+                  "active": 0,
+                  "peak": 1
+                },
+                "integrationActive": 0,
+                "activeAgents": 0,
+                "activeConnections": 0,
+                "rejectedByScope": {
+                  "token": <redacted>,
+                  "agent": 0,
+                  "connection": 0,
+                  "global": 0,
+                  "workload": 0
+                },
+                "acquired": 4,
+                "released": 4,
+                "budgetShadowRejected": 0,
+                "upstreamBody": {
+                  "caps": {
+                    "perResponse": 67108864,
+                    "globalBudget": 419430400
+                  },
+                  "globalInflight": 0,
+                  "peakInflight": 1023,
+                  "tripped": {
+                    "perResponse": 0,
+                    "globalBudget": 0,
+                    "heavyTools": 0,
+                    "metaTools": 0
+                  }
+                },
+                "agentUsageTopN": [
+                  {
+                    "agentId": "atu_r3_no_audit_reader",
+                    "workloadClass": "interactive",
+                    "calls": 1,
+                    "totalDurationMs": 1615,
+                    "peakConcurrent": 1,
+                    "sc06TripsHeavy": 0,
+                    "sc06TripsMeta": 0
+                  },
+                  {
+                    "agentId": "atu_r3_interactive_mcp",
+                    "workloadClass": "interactive",
+                    "calls": 1,
+                    "totalDurationMs": 440,
+                    "peakConcurrent": 1,
+                    "sc06TripsHeavy": 0,
+                    "sc06TripsMeta": 0
+                  },
+                  {
+                    "agentId": "atu_r3_integration_mcp",
+                    "workloadClass": "integration",
+                    "calls": 1,
+                    "totalDurationMs": 428,
+                    "peakConcurrent": 1,
+                    "sc06TripsHeavy": 0,
+                    "sc06TripsMeta": 0
+                  },
+                  {
+                    "agentId": "atu_r3_probe_mcp",
+                    "workloadClass": "interactive",
+                    "calls": 1,
+                    "totalDurationMs": 491,
+                    "peakConcurrent": 1,
+                    "sc06TripsHeavy": 0,
+                    "sc06TripsMeta": 0
+                  }
+                ],
+                "misTagProxyTopN": [
+                  {
+                    "agentId": "atu_r3_no_audit_reader",
+                    "workloadClass": "interactive",
+                    "capacityRejects": 0,
+                    "sc06TripsHeavy": 0,
+                    "calls": 1
+                  },
+                  {
+                    "agentId": "atu_r3_interactive_mcp",
+                    "workloadClass": "interactive",
+                    "capacityRejects": 0,
+                    "sc06TripsHeavy": 0,
+                    "calls": 1
+                  },
+                  {
+                    "agentId": "atu_r3_probe_mcp",
+                    "workloadClass": "interactive",
+                    "capacityRejects": 0,
+                    "sc06TripsHeavy": 0,
+                    "calls": 1
+                  }
+                ]
+              },
+              "publicEntryHeavyWork": {
+                "mcpUpstreamAttempts": 0,
+                "displayFullBuilds": 0,
+                "heavyAuditScans": 0
+              }
+            },
+            "diagnostics": {
+              "observedAt": "2026-12-18T11:45:02.256Z",
+              "ageMs": 2246,
+              "freshness": "fresh"
+            }
+          }
+        },
+        "readyz": {
+          "reachable": true,
+          "status": 200,
+          "elapsedMs": 2.72,
+          "json": {
+            "ok": true,
+            "data": {
+              "status": "ok",
+              "insecureTestProfile": true,
+              "lucyVersion": "0.43.0",
+              "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+              "gitDirty": false,
+              "bundledKtxVersion": "0.16.0",
+              "ktxRuntime": {
+                "ready": true,
+                "status": "ready",
+                "detail": "status: ready"
+              },
+              "policy": {
+                "policyVersion": "88402536e24ee07a82cadc6bc06db58a9ff45218da348aa68fd49a3a2d7d135b",
+                "degradedGlobal": false,
+                "degradedAgents": [],
+                "healthy": true
+              },
+              "execution": {
+                "status": "unknown",
+                "lastCheckedAt": "2026-12-18T11:44:58.386Z",
+                "loadedConnectionIds": [
+                  "demo-mysql"
+                ],
+                "unknownConnections": [
+                  "lucy-ops",
+                  "uat_t3m_conn_01",
+                  "uat_t3m_conn_02",
+                  "uat_t3m_conn_03",
+                  "uat_t3m_conn_04",
+                  "uat_t3m_conn_05",
+                  "uat_t3m_conn_06",
+                  "uat_t3m_conn_07",
+                  "uat_t3m_conn_08",
+                  "uat_t3m_conn_09",
+                  "uat_t3m_scale"
+                ],
+                "timing": {
+                  "localCongestion": false,
+                  "scheduleLagMs": 0,
+                  "phase": "done",
+                  "elapsedMs": 5
+                },
+                "activation": "current",
+                "reload": {
+                  "state": "succeeded",
+                  "requestId": "403c9ed0-3b21-4131-b922-2c86a3871c56",
+                  "digest": "8e2e027a7f96b5ae5459be7beb0727a132695ab20000a289c0b57e8547695fda",
+                  "startedAt": "2026-12-13T18:25:44.367Z",
+                  "finishedAt": "2026-12-13T18:25:45.000Z"
+                },
+                "verification": {
+                  "state": "verified",
+                  "digest": "8e2e027a7f96b5ae5459be7beb0727a132695ab20000a289c0b57e8547695fda",
+                  "checkedAt": "2026-12-13T18:25:45.000Z",
+                  "detail": "执行层已加载 13 个连接"
+                }
+              },
+              "dataQaInstructions": {
+                "source": "missing",
+                "length": 0,
+                "lastError": null,
+                "loadedAt": null
+              },
+              "contentLayout": {
+                "contentRoot": "/data/lucy/config",
+                "contentRootSource": "env",
+                "authoring": {
+                  "semanticLayer": "/data/lucy/config/semantic-layer",
+                  "wiki": "/data/lucy/config/wiki",
+                  "evals": "/data/lucy/config/evals",
+                  "skills": "/data/lucy/config/skills"
+                },
+                "mirror": {
+                  "semanticLayer": "/data/lucy/semantic-layer",
+                  "wiki": "/data/lucy/wiki",
+                  "evals": "/data/lucy/evals",
+                  "skills": "/data/lucy/skills"
+                },
+                "mirrorActive": true,
+                "drift": [
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/demo-mysql/superstore_orders.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/_schema/main.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_access_paths.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_agent_activity.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_agents.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_call_tables.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_calls.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_edge_signals.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_grant_paths.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_map_meta.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_map_nodes.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_question_kpi_agents.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_table_adoption.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/lucy-ops/ops_tokens.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_02.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_12.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_22.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_01/_schema/t3m_schema_32.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_03.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_13.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_23.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_02/_schema/t3m_schema_33.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_04.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_14.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_24.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_03/_schema/t3m_schema_34.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_05.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_15.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_25.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_04/_schema/t3m_schema_35.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_06.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_16.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_26.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_05/_schema/t3m_schema_36.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_07.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_17.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_27.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_06/_schema/t3m_schema_37.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_08.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_18.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_28.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_07/_schema/t3m_schema_38.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_08/_schema/t3m_schema_09.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_08/_schema/t3m_schema_19.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_08/_schema/t3m_schema_29.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_09/_schema/t3m_schema_10.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_09/_schema/t3m_schema_20.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_conn_09/_schema/t3m_schema_30.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_01.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_11.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_21.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/t3m_schema_31.yaml",
+                    "kind": "mirror_only"
+                  },
+                  {
+                    "dir": "semantic-layer",
+                    "relPath": "semantic-layer/uat_t3m_scale/_schema/uat_scale_mysql.yaml",
+                    "kind": "mirror_only"
+                  }
+                ],
+                "driftTruncated": false
+              }
+            },
+            "diagnostics": {
+              "observedAt": "2026-12-18T11:45:02.256Z",
+              "ageMs": 2251,
+              "freshness": "fresh"
+            }
+          }
+        },
+        "mcp": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 3.77,
+          "json": {
+            "jsonrpc": "2.0",
+            "id": null,
+            "error": {
+              "code": -32001,
+              "message": "身份校验未通过，本次问询未被受理。本次问询受影响的部分未返回数据结果。下一步：请通过既有的访问入口确认本人凭证配置有效后，再重新发起问询；若仍失败，请将追踪编号交给负责人员。",
+              "data": {
+                "reason": "unauthorized",
+                "feedback": {
+                  "version": 1,
+                  "category": "authentication",
+                  "userMessage": "身份校验未通过，本次问询未被受理。",
+                  "impact": "本次问询受影响的部分未返回数据结果。",
+                  "userAction": "请通过既有的访问入口确认本人凭证配置有效后，再重新发起问询；若仍失败，请将追踪编号交给负责人员。"
+                }
+              }
+            }
+          }
+        }
+      },
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "environment/health-atu.json",
+        "environment/readyz-atu.json",
+        "environment/docker-inspect-atu.json"
+      ]
+    },
+    {
+      "caseId": "ATU-01",
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_or_oracle_execution: SRC seeded rows present (10 turns/43 access_log rows in isolated DB) but foreground Chrome actions for default interactive filter, class switch totals, mixed inquiry/call classification, source-type filters and new-tab filter consistency were not executed; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "fixture-output/real-seed-receipt.json"
+      ]
+    },
+    {
+      "caseId": "ATU-02",
+      "status": "BLOCKED",
+      "reason": "no_Wm_race_execution: watermark race harness (Wm-A/B/G/J/K/L/N) and read-token API probes were not run; expected 25 READ scenarios are indexed in expected.json but no case-level client timing, token invalidation or independent DB action evidence captured; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-03",
+      "status": "BLOCKED",
+      "reason": "no_Wm_shape_or_delivery_execution: SH 24 turns/32 access rows seeded but delivery terminal states absent (G2) and Wm-C/D/E/H/I/M races not executed; no browser capture for result-shape filters/sets; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "fixture-output/real-seed-receipt.json"
+      ]
+    },
+    {
+      "caseId": "ATU-04",
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_assertion: FU 6 turns seeded (full text/suppressed/expired predecessor fixtures) but foreground Chrome assertions for question text fidelity, suppression labels, predecessor jump/snapshot and expiry text were not executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-05",
+      "status": "BLOCKED",
+      "reason": "no_case_level_drawer_or_DTO_evidence: STEP 9 turns/9 access/9 spans/9 trace_events seeded but Dto contract artifact remains pending (suite fixture table Dto 待实现) and no foreground browser capture of step expansion, SQL copy, three-field vs output summary, sentinel leak check or D7 notices was executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-06",
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_assertion: STEP fixtures exist but cross-link from calls-tab row expansion to inquiry drawer was not exercised in foreground Chrome",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-07",
+      "status": "BLOCKED",
+      "reason": "no_case_level_browser_assertion: 6 GAP maintenance rows (GAP-CURRENT/HISTORICAL/METADATA/PENDING/NOEVICTION/EVICTION) exist in isolated DB, but browser checks of health/historical/pending/eviction/recovered copy and 15-minute disappearance were not executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-08",
+      "status": "BLOCKED",
+      "reason": "no_case_level_export_execution: EXP 7 turns/12 access rows seeded and frozen Base CSV hashes exist (turns sha256 5fb25361..., calls sha256 5d4ae1e9...), but export UI/browser flows (N+1 hint, N boundary, late rows, cursor, filename pattern) were not executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "baseline/csv-base-hashes.json",
+        "baseline/csv/turns-base.csv",
+        "baseline/csv/calls-base.csv"
+      ]
+    },
+    {
+      "caseId": "ATU-09",
+      "status": "BLOCKED",
+      "reason": "no_case_level_sql_or_browser_assertion: legacy fixture row seeded (SRC-LEGACY-01 expectedCounts turns=1 calls=0 verified in isolated DB) and Base legacy rows existed before switch, but no SQL/browser confirmation of 改造前 record placeholder/unclassified rendering and orphan-inquiry absence was executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-11",
+      "status": "BLOCKED",
+      "reason": "no_parallel_MCP_or_network_panel_evidence: 8 identity verification access_log rows exist (atu-r3-verify-*) but no concurrent list/filter/drawer/export plus pure MCP query execution and no network-panel no-write capture was performed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json",
+        "environment/identities-verification.json"
+      ]
+    },
+    {
+      "caseId": "ATU-12",
+      "status": "BLOCKED",
+      "reason": "no_Tr_Tu_evidence: Chrome full-page translation of the audit page and preservation assertions for SQL/args/table/column/tool/inquiryId/correlation/chain IDs were not executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-13",
+      "status": "BLOCKED",
+      "reason": "no_case_level_deeplink_execution: DEEPLINK 4 turns/5 access rows seeded (KEY/NO/EVENT/CONFLICT/MISSING expected scenarios) but deep-link browser flows for lucy_/lucy_rec_/inf_/eventId/conflict tab/missing-record copy were not executed",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-D",
+      "status": "BLOCKED",
+      "reason": "no_Dto_contract_or_Wm_execution: Dto contract artifact (shared types/schema, mapper, fixtures, token boundary, four-value evidence_tasks.status, old-client compatibility) is pending implementation per suite fixture table; Wm race/history/floor/budget oracle and independent monotonic clock oracles were not executed. resolved manifest/preflight READY and AUDIT_PASS only establish input integrity, not case PASS",
+      "browserTimingMs": null,
+      "apiTimingMs": null,
+      "evidenceRefs": [
+        "expected.json",
+        "oracle/resolved-manifest.json",
+        "preflight/preflight.json",
+        "audit/expected-resolved-audit.md",
+        "audit/expected-resolved-audit.json",
+        "fixture-output/seed-receipt.json",
+        "fixture-output/object-bindings.json",
+        "environment/identities-verification.json",
+        "environment/scale-check.txt",
+        "browser/atu-v043-browser-evidence.json"
+      ]
+    },
+    {
+      "caseId": "ATU-E",
+      "status": "BLOCKED",
+      "reason": "incomplete_or_failed_elements_E1_E20",
+      "elementCount": 20,
+      "evidenceRefs": [
+        "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/case-evidence.json"
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "E1",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: landing/first-load element not asserted (coarse probe rowCount=2, no per-element assertion)"
+    },
+    {
+      "id": "E2",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Em empty-range copy not captured in foreground Chrome"
+    },
+    {
+      "id": "E3",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Ff delayed response behavior not captured in foreground Chrome"
+    },
+    {
+      "id": "E4",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Ff list-failure filter preservation and single-step failure not captured in foreground Chrome"
+    },
+    {
+      "id": "E5",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: Em zero-match combination copy not captured in foreground Chrome"
+    },
+    {
+      "id": "E6",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E6 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E7",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E7 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E8",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E8 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E9",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E9 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E10",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E10 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E11",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E11 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E12",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E12 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E13",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E13 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E14",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E14 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E15",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E15 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E16",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E16 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E17",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E17 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E18",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E18 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E19",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E19 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    },
+    {
+      "id": "E20",
+      "status": "BLOCKED",
+      "reason": "missing_case_level_foreground_browser_element_evidence: element E20 was not asserted in this run (only coarse 4-step browser probe exists); fixture gaps G1/G2/G6/G7 documented"
+    }
+  ]
+}

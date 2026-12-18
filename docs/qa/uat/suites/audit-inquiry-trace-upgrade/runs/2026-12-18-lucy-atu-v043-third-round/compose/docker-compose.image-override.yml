@@ -1,0 +1,5 @@
+services:
+  lucy:
+    image: project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68
+  lucy-data-init:
+    image: project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68

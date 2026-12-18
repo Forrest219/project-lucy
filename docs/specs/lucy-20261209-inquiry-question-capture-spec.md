@@ -19,7 +19,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S4 |
-| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 2026-12-18 第二轮隔离栈执行 BLOCKED：live driver 已接入，IQC-R0／IQC-03 live PASS、其余 11 项 BLOCKED（缺夹具/基线），[第二轮报告](../qa/uat/suites/inquiry-question-capture/runs/2026-12-18-lucy-iqc-v043-second-round/report.md)；首轮全 13 项 BLOCKED，[首轮报告](../qa/uat/suites/inquiry-question-capture/runs/2026-12-18-lucy-iqc-v043-first-round/report.md)）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0218](../backlog/entries/REQ-0218-inquiry-question-capture.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-inquiry-question-capture-plan.md) |
 | 测试台 | [UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |
@@ -308,6 +308,7 @@ New terms:
 | v1.2 | 2026-12-09 | 按提交 `e9c3fe5b` 后复核修订（待委托人重新确认）：「可登记」第 ② 条写明问询预算整体关闭时不读预算状态、视为满足（复核 P2-1） |
 | v1.2-S3 | 2026-12-09 | 委托人明示定稿并授权进入 S3（目标列车 v0.45.0）；合同正文仍为 v1.2 |
 | v1.2 迁车登记 | 2026-12-12 | 委托人计划将本条迁入 v0.43.0；同步目标版本与测试套件阶段镜像，保留既有 S4、开发授权与 UAT NOT RUN；不新增功能／导航授权，不据此推定 0.42 范围。 |
+| v1.4 收口裁决补记 | 2026-12-18 | 按委托人确认的 Q3–Q6 裁决补记执行前置：测试基建一次性批量授权（仅隔离 compose 项目／卷）；候选统一 v0.43.0 @ f55b9b68 真实镜像 digest `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`、改前 Base 已冻结（`954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`，见[Q5 镜像冻结记录](../reviews/2026-12-18-req0218-req0220-image-freeze.md)）；夹具 lean 档；IQC-12 真实宿主固定本机 mcode cli 0.8.8（Base／候选同宿主同模型）。行为合同 SC-01–SC-12 与 S4／NOT RUN 不变。 |
 
 ### v1.4 开发交接修订
 

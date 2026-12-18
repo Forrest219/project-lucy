@@ -1,0 +1,11 @@
+{
+  "capturedAt": "2026-12-18T11:43:28.158Z",
+  "windowDays": 7,
+  "since": "2026-12-11T11:43:28.158Z",
+  "totalInferredTurns": 165444,
+  "inferredTurns7d": 18394,
+  "threshold": 10000,
+  "pass": true,
+  "targetRaised": false,
+  "note": "default 7-day window inferred_turns; target-10k not raised (Q2)"
+}

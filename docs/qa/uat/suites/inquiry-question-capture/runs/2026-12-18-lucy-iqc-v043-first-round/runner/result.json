@@ -1,0 +1,204 @@
+{
+  "suiteId": "UAT-SUITE-INQUIRY-QUESTION-CAPTURE",
+  "profile": "v043",
+  "resultSlot": "IQC-v043",
+  "specVersion": "v1.4",
+  "runId": "iqc-v043-20261218-f55b9b68-r1",
+  "strict": true,
+  "partial": false,
+  "selectedCaseSet": [
+    "IQC-R0",
+    "IQC-01",
+    "IQC-02",
+    "IQC-03",
+    "IQC-04",
+    "IQC-05",
+    "IQC-06",
+    "IQC-07",
+    "IQC-08",
+    "IQC-09",
+    "IQC-10",
+    "IQC-11",
+    "IQC-12"
+  ],
+  "caseSetDigest": "6037556545cea3241d4c0a2dc49a152fa3d4454bfa2336506e84caad298e91b3",
+  "resolvedManifestSha256": "4c4ceded8f76e6d5538fb473c856acfa9d6926b36bebe8b27c929bb19b17d0f5",
+  "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217",
+  "candidateDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+  "candidateCommit": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+  "fixtureDigest": "3f3754c01420dca11e0a65804be7e7740ed62f905ff51210e34ef1a2fd350db9",
+  "seedVersion": "iqc-v043-seed-v1",
+  "verdict": "BLOCKED",
+  "cases": {
+    "IQC-R0": {
+      "status": "BLOCKED",
+      "reason": "mcp runtime returned HTTP 401 during R0 probe",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        }
+      }
+    },
+    "IQC-01": {
+      "status": "BLOCKED",
+      "reason": "identity_matrix_fixture_missing:IQC-01",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-02": {
+      "status": "BLOCKED",
+      "reason": "journey_file_and_active_begin_fixture_missing:IQC-02",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-03": {
+      "status": "BLOCKED",
+      "reason": "inquiry_capture_fixture_missing:IQC-03",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-04": {
+      "status": "BLOCKED",
+      "reason": "upstream_observation_and_row_policy_fixture_missing:IQC-04",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-05": {
+      "status": "BLOCKED",
+      "reason": "budget_fixture_missing:IQC-05",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-06": {
+      "status": "BLOCKED",
+      "reason": "session_fixture_missing:IQC-06",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-07": {
+      "status": "BLOCKED",
+      "reason": "concurrency_and_restart_fixture_missing:IQC-07",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-08": {
+      "status": "BLOCKED",
+      "reason": "live_fixture_driver_missing",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-09": {
+      "status": "BLOCKED",
+      "reason": "journey_and_retention_fixture_missing:IQC-09",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-10": {
+      "status": "BLOCKED",
+      "reason": "identity_and_watermark_fixture_missing:IQC-10",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-11": {
+      "status": "BLOCKED",
+      "reason": "performance_baseline_missing:IQC-11",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    },
+    "IQC-12": {
+      "status": "BLOCKED",
+      "reason": "host_fixture_missing:IQC-12",
+      "evidence": {
+        "runtimeProbe": {
+          "reachable": true,
+          "status": 401,
+          "elapsedMs": 13.02
+        },
+        "requiredProfile": "v043",
+        "expectedSha256": "e161c7b0a26d3fb366b712f62106362e788d45714d4e134825f3b1ca674d3217"
+      }
+    }
+  },
+  "faultArm": null,
+  "evidenceIndex": "evidence-index.jsonl",
+  "recordedAt": "2026-12-18T07:27:21.140Z"
+}
