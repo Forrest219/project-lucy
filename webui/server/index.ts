@@ -376,6 +376,7 @@ import {
   type PublishImpact
 } from "./publish-impact.js";
 import { readPublishAuthority } from "./publish-authority.js";
+import { evaluateSourcePublishAuthority, invalidateSourcePendingCache } from "./publish-authority-source.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
 import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
@@ -3817,24 +3818,16 @@ export function buildServer(options: {
   // REQ-0225 P3 — read-only view of the publish authority's verdict. It only
   // names the reason and the recovery action; nothing here recovers or opens
   // the data plane (the fail-closed rule stays).
-  app.get("/api/semantic-assets/publish-authority", async () => {
+  app.get<{
+    Querystring: { connectionId?: string; sourceName?: string; schema?: string };
+  }>("/api/semantic-assets/publish-authority", async (request) => {
     const projectRoot = await resolveProjectRoot();
-    const verdict = await readPublishAuthority(projectRoot);
-    if (verdict.state === "proven") {
-      return { ok: true, data: { state: "proven", generation: verdict.generation } };
-    }
-    return {
-      ok: true,
-      data: {
-        state: "unavailable",
-        reason: verdict.reason,
-        ...(verdict.observedGeneration !== undefined
-          ? { observedGeneration: verdict.observedGeneration }
-          : {}),
-        action: "run_sync_index",
-        hint: "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
-      }
-    };
+    const data = await evaluateSourcePublishAuthority(projectRoot, {
+      connectionId: typeof request.query?.connectionId === "string" ? request.query.connectionId : undefined,
+      sourceName: typeof request.query?.sourceName === "string" ? request.query.sourceName : undefined,
+      schema: typeof request.query?.schema === "string" ? request.query.schema : undefined
+    });
+    return { ok: true, data };
   });
 
   app.get<{
@@ -4338,6 +4331,7 @@ export function buildServer(options: {
             }
             throw error;
           }
+          invalidateSourcePendingCache(projectRoot);
           return { historyRecord, finishedAt, reindexRecord };
         },
         { projectRoot }

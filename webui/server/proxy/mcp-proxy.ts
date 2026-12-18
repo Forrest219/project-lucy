@@ -133,6 +133,7 @@ import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type S
 import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
 import { readConnections, readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
+import { readSourcePendingFlagCached } from "../publish-authority-source.js";
 import {
   buildPartitionScanDisclosure,
   type PartitionScanDisclosure
@@ -3169,9 +3170,22 @@ async function planLucyDetailQuery(
   try {
     const captured = await captureDetailGrainView(args.connectionId, parts.source);
     if (!captured.ok) {
+      // REQ-0212 §2.1: consult generation-bound in-memory source pending cache (never full-scan per request; fail-closed on error).
+      let hasPendingChanges: boolean | undefined;
+      if (captured.reason !== "internal_error") {
+        try {
+          const projectRoot = await resolveProjectRoot();
+          const genKey = `${captured.stage}:${captured.proofReason ?? ""}`;
+          const cachedFlag = await readSourcePendingFlagCached(projectRoot, genKey, args.connectionId, parts.source);
+          if (cachedFlag !== null) hasPendingChanges = cachedFlag;
+        } catch {
+          hasPendingChanges = undefined;
+        }
+      }
       const mapped = mapDetailUnavailableToGuidance({
         stage: captured.stage,
         proofReason: captured.proofReason,
+        hasPendingChanges,
         isInternalError: captured.reason === "internal_error"
       });
       return detailPlanDenial(
@@ -3210,10 +3224,27 @@ async function planLucyDetailQuery(
   }
 }
 
-async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason) {
+async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason, traceId?: string) {
   const record = isPlainRecord(args) ? args : {};
   const anchor = firstDetailAnchorField(record);
   const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason, traceId);
+    return {
+      detail_reason: receipt.detail_reason,
+      message: receipt.message,
+      repair: receipt.repair,
+      retryable: receipt.retryable,
+      ...(traceId ? { trace_id: traceId } : {}),
+      recovery: receipt.recovery,
+      next_step: {
+        action: "contact_governance",
+        calls: [],
+        message: receipt.repair,
+        retryable: true
+      }
+    };
+  }
   const calls: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
   const listed = new Set(await allowedToolNames(identity).catch(() => []));
   if (typeof record.connectionId === "string" && parts) {
@@ -3226,22 +3257,6 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       const decision = await aclCheck(identity, candidate.tool, candidate.arguments).catch(() => null);
       if (decision?.allowed) calls.push(candidate);
     }
-  }
-  if (isPublishSyncDetailReason(reason)) {
-    const receipt = buildDetailSyncGuidanceReceipt(reason);
-    return {
-      detail_reason: receipt.detail_reason,
-      message: receipt.message,
-      repair: receipt.repair,
-      retryable: receipt.retryable,
-      recovery: receipt.recovery,
-      next_step: {
-        action: calls.length ? "diagnose_source" : "contact_governance",
-        calls,
-        message: receipt.message,
-        retryable: true
-      }
-    };
   }
   return {
     detail_reason: reason,
@@ -3396,9 +3411,12 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
             };
       }
     }
+    const isPublishSyncDenial = Boolean(prepared.denyReason && prepared.detailReason && isPublishSyncDetailReason(prepared.detailReason));
     detailPlanning = prepared.denyReason
       ? {
-          available: false, denyReason: prepared.denyReason,
+          available: false,
+          ...(isPublishSyncDenial ? { detailExecutable: false } : {}),
+          denyReason: prepared.denyReason,
           ...(prepared.detailReason ? await detailFailureData(identity, args, prepared.detailReason) : {})
         }
       : (() => {
@@ -3418,9 +3436,13 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
         })();
   }
 
+  const explainDetailNotExecutable =
+    isPlainRecord(detailPlanning) && detailPlanning.detailExecutable === false;
+
   return {
     ...rowPolicy,
     allowed: true,
+    ...(explainDetailNotExecutable ? { detailExecutable: false } : {}),
     executionMode: "plan_only",
     executed: false,
     upstreamTool: "sl_query",
@@ -8522,17 +8544,35 @@ async function handlePostTraced(
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
-    const recovery = toolName === "lucy_query"
-      || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
-      ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
-      : undefined;
-    const payload = recovery ? { ...(data ?? {}), recovery } : data;
+    const isPublishSyncGuidance = Boolean(detailReason && isPublishSyncDetailReason(detailReason));
+    // REQ-0212 §2.2: never prefix publish-sync detail denials with misleading "Access denied:".
+    const text = isPublishSyncGuidance
+      ? `${typeof data?.message === "string" ? data.message : `Detail query unavailable (${invalidArgumentsReason})`}${hint ? ` ${hint}` : ""}`
+      : `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const existingRecovery = isPlainRecord(data?.recovery) ? (data.recovery as DetailRecovery) : undefined;
+    const recovery: DetailRecovery | undefined = isPublishSyncGuidance && existingRecovery
+      ? { ...existingRecovery, ...(traceId && !existingRecovery.traceId ? { traceId } : {}) }
+      : (toolName === "lucy_query"
+          || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
+          ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
+          : undefined);
+    const payload = recovery
+      ? { ...(data ?? {}), ...(isPublishSyncGuidance && traceId ? { trace_id: traceId } : {}), recovery }
+      : data;
     // REQ-0259 —— 既有机器理由码必须留在公开信封里（它本来就在可见文本中），
     // 否则中文文案会把它整体丢掉。
     const publicPayload = { ...(payload ?? {}), reason: ["no_grain", "row_identity_unproven", "definition_invalid"].includes(detailReason ?? "") ? "detail_true_rows_unavailable" : publicFailureCode(invalidArgumentsReason) };
-    const governanceReasons = new Set(["no_grain", "row_identity_unproven", "definition_invalid", "definition_or_generation_unavailable"]);
+    const governanceReasons = new Set([
+      "no_grain",
+      "row_identity_unproven",
+      "definition_invalid",
+      "definition_or_generation_unavailable",
+      "index_not_synced",
+      "recovery_pending",
+      "execution_unconfirmed",
+      "generation_mismatch"
+    ]);
     const authorizationReasons = new Set(["grain_not_exposed", "field_not_exposed", "row_policy", "acl_denied", "authorization"]);
     const denialCategory = recovery?.owner === "governance" || governanceReasons.has(detailReason ?? "")
       ? "governance" : authorizationReasons.has(detailReason ?? "") ? "authorization" : "input";
@@ -12686,7 +12726,7 @@ async function buildDenialRepairPayload(
     });
     if (prepared.denyReason) {
       const data = prepared.detailReason
-        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
+        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason, traceId)
         : undefined;
       const audit = prepared.detailReason === "detail_grain_internal_error"
         ? { reason: "detail_grain_internal_error", detail: prepared.auditDetail }
