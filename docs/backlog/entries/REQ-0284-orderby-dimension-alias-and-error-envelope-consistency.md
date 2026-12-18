@@ -33,5 +33,5 @@
 - 0.44 范围单：[docs/releases/v0.44.0-scope.md](../../releases/v0.44.0-scope.md)
 - 配对 Spec：[lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md](../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)
 - 配对 Plan：[lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md](../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md)
-- 评审记录：[第一轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r1.md) · [第二轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r2.md) · [第三轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r3.md)（均 BLOCKED；委托人授权追加新一轮，已修订至 v0.4-draft）
+- 评审记录：[第一轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r1.md) · [第二轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r2.md) · [第三轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r3.md) · [第四轮](../../reviews/2026-12-18-req0284-spec-adversarial-review-r4.md)（均 BLOCKED；委托人授权追加第 5 轮并由 tl 参与，已修订至 v0.5-draft）
 - 协同条目：`REQ-030-113`（查询参数推断与歧义修复）、`REQ-0252`（工具注册表与错误信封 `originLayer` 中性化）、`REQ-0212`（纯明细拒绝回执）、[`REQ-0291`](REQ-0291-query-filter-field-validation-and-segment-misuse.md)（过滤字段前置校验与非列过滤误用归因；现场 `trace_4a856143` 证据）

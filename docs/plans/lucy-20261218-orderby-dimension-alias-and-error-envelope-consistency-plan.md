@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.4-draft |
+| 文档类型 / 版本 | Plan / v0.5-draft |
 | 日期 | 2026-12-18 |
 | 稳定 ID | REQ-0284 |
 | 目标版本 | v0.44.0（2026-12-18 委托人批准立项挂入 v0.44.0，推进至 S1） |
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（`v0.44.0` 同列车非核心；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 |
-| 状态 | S1｜配对 Spec 草案 v0.4-draft（委托人授权追加新一轮评审后按第三轮意见修订）；终稿未确权，未获运行代码开发授权，未执行 UAT |
+| 状态 | S1｜配对 Spec 草案 v0.5-draft（按第四轮评审及追加第 5 轮授权修订）；终稿未确权，未获运行代码开发授权，未执行 UAT |
 | 授权边界 | 仅获 Spec／Plan／测试台文档起草与评审修订授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
 | 验收 | [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) SC-01–SC-10；全部未执行 |
 | 测试台 | [UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [cases](../qa/uat/suites/orderby-alias-error-envelope/cases.md) · [fixtures](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md)（NOT RUN） |
@@ -80,7 +80,7 @@
 
 ## 验收
 
-- **单测必过**：Task 8 全部矩阵；新码在 `inquiry-feedback.ts`、`audit-classification.ts`、`audit-trace-span.ts` 登记且未登记码被门禁拦截；golden 既有分类不漂移；终态单条审计。
+- **单测必过**：Task 8 全部矩阵（含 E11 规范字段正控、E9 幂等、来源变化 `ambiguous_field`）；新码在 `inquiry-feedback.ts`、`audit-classification.ts`、`audit-trace-span.ts` 登记且未登记码被门禁拦截；golden 既有分类不漂移；终态单条审计。
 - **隔离 Docker UAT 必过**（`UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE`）：OAE-R0 与 OAE-01～OAE-10 全量通过（SC-01～SC-10），含：
   - `mip local`（实际 diff 命中热路径则为 `mip linked`，链接真实关联套件/基线/结果，缺失证据或退化阻断）对照：改前/候选独立快照、同身份同数据、各 10 轮交替、MCP/API 分列计时、调用次数、错误与恢复；
   - 确定性数据集 + 独立 SQL 有序真值（主键并列/唯一第二排序键/有效 `limit`/分页边界）；

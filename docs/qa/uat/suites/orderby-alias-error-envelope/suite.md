@@ -5,8 +5,8 @@
 | Suite ID | `UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE` |
 | 总账 ID | `REQ-0284`（P1，`v0.44.0` 同列车非核心；不入既有核心分母） |
 | 目标 | 证明 `lucy_query`/`lucy_explain_query`（含 canonical `data_query_run`/`data_query_explain` 能力子集）按冻结参数对象与阶段顺序实现维度排序别名确定性绑定、类型化引用统一消费者、隐藏/未知公开等价类与恢复重验、Schema 描述双 Profile 一致，以及以 `REQ-0259` 为唯一生产者的逐载体统一信封增量（含可信上游分类与 `REQ-0212`/`REQ-0235`/`REQ-0236` 明细联合合同） |
-| 合同回链 | [Spec v0.4-draft](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（SC-01–SC-10）· [Plan v0.4-draft](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · 常青需求池 [REQ-0284](../../../../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
-| 当前判定 | **NOT RUN** · v0.4-draft（第三轮评审及追加轮修订；未获终稿确权与开发授权，未执行） |
+| 合同回链 | [Spec v0.5-draft](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（SC-01–SC-10）· [Plan v0.5-draft](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · 常青需求池 [REQ-0284](../../../../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
+| 当前判定 | **NOT RUN** · v0.5-draft（第四轮评审及追加第 5 轮修订；未获终稿确权与开发授权，未执行） |
 | 必做面 | MCP · strict · Docker lean · `mip local`（实际 diff 命中热路径/共享响应提交则升级 `mip linked`） |
 | cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
 
