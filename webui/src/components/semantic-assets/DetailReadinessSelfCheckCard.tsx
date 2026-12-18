@@ -202,7 +202,7 @@ export function DetailReadinessSelfCheckCard({
     return (
       <section
         data-testid="detail-readiness-loading"
-        className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600"
+        className="rounded-lg border border-border-default bg-bg-muted px-4 py-3 text-sm text-fg-muted"
       >
         正在加载升级/重启只读明细就绪自检状态…
       </section>
@@ -231,12 +231,12 @@ export function DetailReadinessSelfCheckCard({
 
   const toneClass =
     detailReadiness === "protected_blocked" || publishAuthoritySummary.recoveryOpen
-      ? "border-amber-300 bg-amber-50 text-amber-950"
+      ? "border-warning bg-warning-soft text-warning-strong"
       : detailReadiness === "degraded_unverified"
-        ? "border-rose-300 bg-rose-50 text-rose-950"
+        ? "border-danger-strong bg-danger-soft text-danger-strong"
         : executionReloadSummary.unknownConnections > 0
-          ? "border-sky-300 bg-sky-50 text-sky-950"
-          : "border-emerald-200 bg-emerald-50 text-emerald-950";
+          ? "border-info bg-info-soft text-info-strong"
+          : "border-success bg-success-soft text-success-strong";
 
   return (
     <section
@@ -352,7 +352,7 @@ export function DetailReadinessSelfCheckCard({
           {receipt ? (
             <p
               data-testid="detail-readiness-reconfirm-receipt"
-              className="mt-1 text-xs font-medium text-emerald-800"
+              className="mt-1 text-xs font-medium text-success-strong"
             >
               {receipt.summaryMessage}
               {receipt.previousGeneration !== undefined && receipt.newGeneration !== undefined
@@ -368,7 +368,7 @@ export function DetailReadinessSelfCheckCard({
           ) : null}
 
           {submitError ? (
-            <p data-testid="detail-readiness-submit-error" className="text-xs font-medium text-rose-700">
+            <p data-testid="detail-readiness-submit-error" className="text-xs font-medium text-danger-strong">
               {submitError}
             </p>
           ) : null}
@@ -395,7 +395,7 @@ export function DetailReadinessSelfCheckCard({
                 setSubmitError(null);
                 setConfirmOpen(true);
               }}
-              className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "处理中…" : "重新确认代次并同步索引"}
             </button>
@@ -417,18 +417,18 @@ export function DetailReadinessSelfCheckCard({
       {confirmOpen && canShowReconfirmCta ? (
         <div
           data-testid="detail-readiness-confirm-modal"
-          className="mt-3 rounded-md border border-slate-200 bg-white p-3 text-slate-900"
+          className="mt-3 rounded-md border border-border-default bg-bg-surface p-3 text-fg-default"
         >
           <div className="text-xs font-medium">确认「重新确认代次并同步索引」</div>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-fg-body">
             {totalPendingCount === 0
               ? "当前待发布文件为 0，本次操作将推进基线代次以重新确认生效（无内容变更），并刷新验证时间。"
               : `本次将应用 ${totalPendingCount} 项待发布变更${affectedSources.length > 0 ? `（涉及：${affectedSources.join("、")}）` : ""}。`}
           </p>
           {detailImpact.blockedReasonCodes.length > 0 ? (
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-fg-muted">
               受阻原因白名单（<span translate="no">detail_reason</span>）：
-              <code translate="no" className="ml-1 rounded bg-slate-100 px-1 py-0.5">
+              <code translate="no" className="ml-1 rounded bg-bg-muted px-1 py-0.5">
                 {detailImpact.blockedReasonCodes.join(", ")}
               </code>
             </p>
@@ -439,7 +439,7 @@ export function DetailReadinessSelfCheckCard({
               data-testid="detail-readiness-confirm-cancel"
               disabled={submitting}
               onClick={() => setConfirmOpen(false)}
-              className="rounded-md border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-md border border-border-strong px-3 py-1 text-xs text-fg-body hover:bg-bg-muted disabled:opacity-50"
             >
               取消
             </button>
@@ -448,7 +448,7 @@ export function DetailReadinessSelfCheckCard({
               data-testid="detail-readiness-confirm-submit"
               disabled={submitting}
               onClick={() => void handleConfirmReindex()}
-              className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "提交中…" : "确认重新确认代次并同步索引"}
             </button>
