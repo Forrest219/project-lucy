@@ -1487,6 +1487,17 @@
         "status": "exempt",
         "reason": "REQ-0283 仅为 Token 签发成功页的浏览器端 Blob 下载 UX，不改 MCP 查询执行算法、权限面或响应提交；不主张问询性能预算。"
       }
+    },
+    "UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE": {
+      "dir": "first-question-guidance",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0286 调整 MCP 代理 initialize instructions 生成、lucy_catalog 增量字段、prompts 通道与失败/空结果下一步投影；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（FQG-07）；若实现实际改动权限热路径或全局响应提交，按实际 diff 升级 mip linked。"
+      }
     }
   }
 }
