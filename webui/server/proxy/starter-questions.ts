@@ -137,6 +137,10 @@ const STARTER_PROMPT_ACCESS_TOOLS = [
   "data_read_source",
   "lucy_explain_query",
   "data_query_explain",
+  "lucy_freshness",
+  "lucy_fetch_detail",
+  "entity_details",
+  "sl_validate",
   METRIC_SEARCH_TOOL,
   METRIC_SEARCH_ALIAS
 ] as const;
@@ -466,20 +470,68 @@ async function loadExcludedSetForSource(
   }
 }
 
+const METRIC_STARTER_CACHE_TTL_MS = 5000;
+const metricStarterCache = new Map<string, { expiresAt: number; value: StarterMetricInput[] }>();
+
+export function resetStarterQuestionsCachesForTests(): void {
+  metricStarterCache.clear();
+}
+
+function normalizeRefValue(value: string | undefined): string {
+  return (value ?? "").trim().replace(/[`"']/g, "").toLowerCase();
+}
+
+function metricBindingMatchesSource(
+  binding: { connection?: string; source?: string },
+  source: CatalogSourceLike
+): boolean {
+  if (!binding.connection || !binding.source || !source.connectionId) return false;
+  if (normalizeRefValue(binding.connection) !== normalizeRefValue(source.connectionId)) return false;
+  const srcRef = normalizeRefValue(binding.source);
+  if (!srcRef) return false;
+  const sourceName = normalizeRefValue(source.sourceName);
+  const table = normalizeRefValue(source.table);
+  const schema = normalizeRefValue(source.schema);
+  if (srcRef === sourceName) return true;
+  if (table && srcRef === table) return true;
+  if (table && schema && srcRef === `${schema}.${table}`) return true;
+  // Physical table may already be schema-qualified; schema.sourceName form as well.
+  if (schema && srcRef === `${schema}.${sourceName}`) return true;
+  return false;
+}
+
 async function loadVisibleMetricInputs(
   identity: Identity,
-  visibleSourceKeys: ReadonlySet<string>,
-  sensitiveSourceKeys: ReadonlySet<string>,
+  catalogSources: readonly CatalogSourceLike[],
+  sensitivePrefixes: readonly string[],
   signal?: AbortSignal
 ): Promise<StarterMetricInput[]> {
   signal?.throwIfAborted();
   const projectRoot = await resolveProjectRoot();
-  const catalog = await loadMetricCatalog(projectRoot);
-  signal?.throwIfAborted();
-  if (!catalog.metrics.some((metric) => metric.governance.status === "certified")) return [];
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return [];
-  const healthMap = await getMetricHealthMap(projectRoot).catch(() => new Map());
+  signal?.throwIfAborted();
+  const sourceSignature = catalogSources
+    .map((source) => `${source.connectionId ?? ""}.${source.sourceName}:${source.table ?? ""}`)
+    .join("|");
+  const cacheKey = [
+    projectRoot,
+    identity.userId,
+    resolved.permissions.snapshotHash,
+    sensitivePrefixes.join(","),
+    sourceSignature
+  ].join("\u0000");
+  const cached = metricStarterCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  const catalog = await loadMetricCatalog(projectRoot);
+  signal?.throwIfAborted();
+  if (!catalog.metrics.some((metric) => metric.governance.status === "certified")) {
+    metricStarterCache.set(cacheKey, { expiresAt: Date.now() + METRIC_STARTER_CACHE_TTL_MS, value: [] });
+    return [];
+  }
+  const healthMap = await getMetricHealthMap(projectRoot).catch(() => null);
+  if (!healthMap) return []; // fail-closed: cannot prove metric health
   signal?.throwIfAborted();
 
   const inputs: StarterMetricInput[] = [];
@@ -487,13 +539,20 @@ async function loadVisibleMetricInputs(
     if (metric.governance.status !== "certified") continue;
     if (!canAccessMetricWithPermissions(metric, resolved.permissions)) continue;
     if (hasBrokenLinkIssue(healthMap.get(metric.id))) continue;
-    const bindingKey = metric.binding.status !== "unbound" && metric.binding.connection && metric.binding.source
-      ? `${metric.binding.connection}\u0000${metric.binding.source}`
-      : undefined;
-    if (bindingKey && sensitiveSourceKeys.has(bindingKey)) continue;
+    const bound = metric.binding.status !== "unbound" && Boolean(metric.binding.connection) && Boolean(metric.binding.source);
+    let matchedSource: CatalogSourceLike | undefined;
+    if (bound) {
+      matchedSource = catalogSources.find((source) => metricBindingMatchesSource(metric.binding, source));
+      if (matchedSource) {
+        if (matchedSource.table && isStarterSensitiveTable(matchedSource.table, sensitivePrefixes)) continue;
+      } else if (metric.binding.source && isStarterSensitiveTable(metric.binding.source, sensitivePrefixes)) {
+        // Unmatched binding string still checked against the sensitive physical-table policy.
+        continue;
+      }
+    }
     const example = metric.ai_context?.example_questions?.find((item) => typeof item === "string" && item.trim() !== "");
-    const sourceRef = bindingKey && visibleSourceKeys.has(bindingKey)
-      ? { connection: metric.binding.connection!, source: metric.binding.source! }
+    const sourceRef = matchedSource?.connectionId
+      ? { connection: matchedSource.connectionId, source: matchedSource.sourceName }
       : undefined;
     inputs.push({
       id: metric.id,
@@ -502,7 +561,9 @@ async function loadVisibleMetricInputs(
       ...(sourceRef ? { scopeRef: sourceRef } : {})
     });
   }
-  return inputs;
+  const value = inputs.sort((a, b) => a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id));
+  metricStarterCache.set(cacheKey, { expiresAt: Date.now() + METRIC_STARTER_CACHE_TTL_MS, value });
+  return value;
 }
 
 async function loadAccessibleSkillInputs(identity: Identity): Promise<StarterSkillInput[]> {
@@ -538,6 +599,76 @@ function countRoughCandidates(sources: readonly StarterSourceInput[]): number {
   return count;
 }
 
+interface CatalogExampleRef {
+  sourceName: string;
+  connectionId?: string;
+  measure?: string;
+  dimension?: string;
+}
+
+/**
+ * Consume the two catalog example shapes actually produced by `lucyCatalog`:
+ * enriched query-shape JSON and handshake guide text. Returns refs keyed by
+ * `connectionId\0sourceName` (or `sourceName` when connection is absent).
+ */
+export function parseCatalogExampleRefs(examples: readonly string[] | undefined): CatalogExampleRef[] {
+  const result: CatalogExampleRef[] = [];
+  if (!examples) return result;
+  for (const raw of examples) {
+    const normalized = collapseWhitespace(raw);
+    const queryMatch = /^For questions about (.+?), call lucy_query with exactly this shape: (\{.*\})\.?$/u.exec(normalized);
+    if (queryMatch) {
+      const sourceName = queryMatch[1]!.trim();
+      if (!sourceName) continue;
+      try {
+        const shape = JSON.parse(queryMatch[2]!) as { connectionId?: unknown; measures?: unknown; dimensions?: unknown };
+        const connectionId = typeof shape.connectionId === "string" ? shape.connectionId : undefined;
+        const measureRef = Array.isArray(shape.measures) && typeof shape.measures[0] === "string" ? shape.measures[0] : undefined;
+        const dimensionRef = Array.isArray(shape.dimensions)
+          && shape.dimensions[0] && typeof shape.dimensions[0] === "object"
+          && typeof (shape.dimensions[0] as { field?: unknown }).field === "string"
+          ? (shape.dimensions[0] as { field: string }).field
+          : undefined;
+        const strip = (ref: string) => (ref.startsWith(`${sourceName}.`) ? ref.slice(sourceName.length + 1) : ref);
+        result.push({
+          sourceName,
+          ...(connectionId ? { connectionId } : {}),
+          ...(measureRef ? { measure: strip(measureRef) } : {}),
+          ...(dimensionRef ? { dimension: strip(dimensionRef) } : {})
+        });
+      } catch {
+        // Ignore malformed example text.
+      }
+      continue;
+    }
+    const guideMatch = /^Call lucy_read_source with (\{.*\}) before choosing fields\.?$/u.exec(normalized);
+    if (guideMatch) {
+      try {
+        const guide = JSON.parse(guideMatch[1]!) as { connectionId?: unknown; sourceName?: unknown };
+        if (typeof guide.sourceName === "string" && guide.sourceName.trim()) {
+          result.push({
+            sourceName: guide.sourceName.trim(),
+            ...(typeof guide.connectionId === "string" ? { connectionId: guide.connectionId } : {})
+          });
+        }
+      } catch {
+        // Ignore malformed guide text.
+      }
+    }
+  }
+  return result;
+}
+
+function findCatalogExampleRef(
+  refs: readonly CatalogExampleRef[],
+  source: CatalogSourceLike
+): CatalogExampleRef | undefined {
+  const sourceName = normalizeRefValue(source.sourceName);
+  const connectionId = normalizeRefValue(source.connectionId);
+  return refs.find((ref) => normalizeRefValue(ref.sourceName) === sourceName
+    && (!ref.connectionId || !connectionId || normalizeRefValue(ref.connectionId) === connectionId));
+}
+
 /**
  * Async entry used by all three channels. Inputs from `catalog` / `accessibleSkills`
  * must already be ACL-filtered for `identity`; this function only adds role-safe
@@ -550,31 +681,28 @@ export async function buildStarterQuestionsForIdentity(
   const signal = options.signal;
   signal?.throwIfAborted();
 
-  let sensitivePrefixes: string[] = [];
+  let sensitivePrefixes: string[] | null = null;
   try {
     sensitivePrefixes = await starterSensitiveTablePrefixes();
   } catch {
-    sensitivePrefixes = [];
+    sensitivePrefixes = null; // fail-closed: cannot prove sensitive-table exclusion
   }
   const allCatalogSources = [...(options.catalog?.sources ?? [])];
-  const sensitiveSourceKeys = new Set<string>();
-  const rawSources = allCatalogSources.filter((source) => {
-    const key = `${source.connectionId ?? ""}\u0000${source.sourceName}`;
-    if (source.table && isStarterSensitiveTable(source.table, sensitivePrefixes)) {
-      sensitiveSourceKeys.add(key);
-      return false;
-    }
-    return true;
-  });
+  const rawSources = sensitivePrefixes === null
+    ? []
+    : allCatalogSources.filter((source) => !(source.table && isStarterSensitiveTable(source.table, sensitivePrefixes!)));
   const sortedSources = rawSources.sort((a, b) => a.sourceName.localeCompare(b.sourceName));
-  // Same primary source selection as catalog example generation (catalogExampleSources):
-  // first non-sensitive source ordered by connectionId, then sourceName.
-  const exampleSource = [...rawSources].sort(
-    (a, b) => (a.connectionId ?? "").localeCompare(b.connectionId ?? "") || a.sourceName.localeCompare(b.sourceName)
-  )[0];
-  const exampleKey = exampleSource ? `${exampleSource.connectionId ?? ""}\u0000${exampleSource.sourceName}` : undefined;
-  const exampleSources = sortedSources.filter((source) => `${source.connectionId ?? ""}\u0000${source.sourceName}` === exampleKey);
-  const otherSources = sortedSources.filter((source) => `${source.connectionId ?? ""}\u0000${source.sourceName}` !== exampleKey);
+  const exampleRefs = parseCatalogExampleRefs(options.catalog?.examples);
+  const matchedExamples = new Map<CatalogSourceLike, CatalogExampleRef>();
+  for (const source of sortedSources) {
+    const matched = findCatalogExampleRef(exampleRefs, source);
+    if (matched) matchedExamples.set(source, matched);
+  }
+  // Priority metadata read order: catalog-example sources first, then other visible sources.
+  const prioritizedSources = [
+    ...sortedSources.filter((source) => matchedExamples.has(source)),
+    ...sortedSources.filter((source) => !matchedExamples.has(source))
+  ];
 
   let semanticLayerRoot: string | undefined;
   let snapshot: ActivatedSnapshot | null = null;
@@ -589,15 +717,15 @@ export async function buildStarterQuestionsForIdentity(
   }
 
   const sourceInputs: StarterSourceInput[] = [];
-  let metadataReads = 0;
-  const loadSourceInput = async (source: CatalogSourceLike, withMetadata: boolean): Promise<StarterSourceInput> => {
-    const isExampleSource = `${source.connectionId ?? ""}\u0000${source.sourceName}` === exampleKey;
+  let attemptedMetadataReads = 0;
+  const loadSourceInput = async (source: CatalogSourceLike): Promise<StarterSourceInput> => {
+    const matchedExample = matchedExamples.get(source);
     let metadata: StarterSourceMetadata | undefined;
-    if (withMetadata && semanticLayerRoot) {
+    if (semanticLayerRoot && attemptedMetadataReads < MAX_STARTER_SOURCE_METADATA_READS) {
+      attemptedMetadataReads += 1;
       signal?.throwIfAborted();
       const excluded = await loadExcludedSetForSource(source, snapshot);
       if (!excluded.blocked) {
-        metadataReads += 1;
         starterQuestionsTestHooks.beforeReadMetadata?.(source.sourceName);
         metadata = await readSourceMetadata(source, semanticLayerRoot, excluded.excluded);
       }
@@ -607,30 +735,32 @@ export async function buildStarterQuestionsForIdentity(
       schema: source.schema,
       sourceName: source.sourceName,
       metadata,
-      // Structured primary example source: no longer depends on parsing catalog.examples prose.
-      catalogExample: isExampleSource ? {} : undefined
+      catalogExample: matchedExample
+        ? {
+            ...(matchedExample.measure ? { measure: matchedExample.measure } : {}),
+            ...(matchedExample.dimension ? { dimension: matchedExample.dimension } : {})
+          }
+        : undefined
     };
   };
 
-  // Priority 1: primary source matching catalog example generation (source_example basis).
-  for (const source of exampleSources) {
-    sourceInputs.push(await loadSourceInput(source, true));
-  }
-
-  let rough = countRoughCandidates(sourceInputs);
-  let otherIndex = 0;
+  let rough = 0;
+  let sourceIndex = 0;
+  // Always load catalog-example sources first when metadata budget remains; then bounded others.
   while (
     rough < MAX_STARTER_QUESTIONS
-    && otherIndex < otherSources.length
-    && metadataReads < MAX_STARTER_SOURCE_METADATA_READS
+    && sourceIndex < prioritizedSources.length
+    && semanticLayerRoot !== undefined
+    && attemptedMetadataReads < MAX_STARTER_SOURCE_METADATA_READS
   ) {
-    const loaded = await loadSourceInput(otherSources[otherIndex]!, true);
-    otherIndex += 1;
+    const source = prioritizedSources[sourceIndex]!;
+    const loaded = await loadSourceInput(source);
+    sourceIndex += 1;
     sourceInputs.push(loaded);
     rough += countRoughCandidates([loaded]);
   }
   // Remaining sources are still visible scope; keep them for accounting without paying file reads.
-  for (const source of otherSources.slice(otherIndex)) {
+  for (const source of prioritizedSources.slice(sourceIndex)) {
     sourceInputs.push({ connectionId: source.connectionId, schema: source.schema, sourceName: source.sourceName });
   }
 
@@ -638,9 +768,8 @@ export async function buildStarterQuestionsForIdentity(
   const metricVisible = visibleTools.has(METRIC_SEARCH_TOOL) || visibleTools.has(METRIC_SEARCH_ALIAS);
 
   let metrics: StarterMetricInput[] = [];
-  if (metricVisible && rough < MAX_STARTER_QUESTIONS) {
-    const visibleSourceKeys = new Set(rawSources.map((source) => `${source.connectionId ?? ""}\u0000${source.sourceName}`));
-    metrics = await loadVisibleMetricInputs(identity, visibleSourceKeys, sensitiveSourceKeys, signal).catch(() => []);
+  if (sensitivePrefixes !== null && metricVisible && rough < MAX_STARTER_QUESTIONS) {
+    metrics = await loadVisibleMetricInputs(identity, allCatalogSources, sensitivePrefixes, signal).catch(() => []);
   }
 
   let skills: StarterSkillInput[];
@@ -671,7 +800,11 @@ export async function buildStarterQuestionsWithDeadline(
   const parentSignal = options.signal;
   if (parentSignal?.aborted) return null;
   const controller = new AbortController();
-  const onParentAbort = () => controller.abort();
+  let parentAbortResolve: ((value: null) => void) | undefined;
+  const onParentAbort = () => {
+    controller.abort();
+    parentAbortResolve?.(null);
+  };
   parentSignal?.addEventListener("abort", onParentAbort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -681,13 +814,21 @@ export async function buildStarterQuestionsWithDeadline(
         resolve(null);
       }, Math.max(1, budgetMs));
     });
+    const parentAbort = new Promise<null>((resolve) => {
+      parentAbortResolve = resolve;
+      if (parentSignal?.aborted) {
+        controller.abort();
+        resolve(null);
+      }
+    });
     const work = (async () => {
       await starterQuestionsTestHooks.beforeBuild?.(controller.signal);
       return await buildStarterQuestionsForIdentity(identity, { ...options, signal: controller.signal });
     })().catch(() => null);
-    return await Promise.race([work, timeout]);
+    return await Promise.race([work, timeout, parentAbort]);
   } finally {
     if (timer) clearTimeout(timer);
+    parentAbortResolve = undefined;
     parentSignal?.removeEventListener("abort", onParentAbort);
   }
 }

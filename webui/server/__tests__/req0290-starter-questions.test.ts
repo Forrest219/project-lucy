@@ -13,6 +13,7 @@ import {
   MAX_STARTER_QUESTIONS,
   MAX_STARTER_SECTION_CHARS,
   MAX_STARTER_SOURCE_METADATA_READS,
+  parseCatalogExampleRefs,
   renderStarterInstructionsSection,
   renderStarterPromptText,
   starterQuestionsRequestAllowed,
@@ -35,6 +36,7 @@ function readRequestBody(req: IncomingMessage): Promise<string> {
 
 const DATA_TOKEN = "req0290-data-token";
 const SKILLS_ONLY_TOKEN = "req0290-skills-only-token";
+const NOSCOPE_TOKEN = "req0290-noscope-token";
 const INTERNAL_TOKEN = "req0290-internal-token";
 const HIDDEN_SOURCE = "secret_hr_salaries";
 
@@ -62,6 +64,12 @@ const ACCESS_YAML = `roles:
       tools:
         - lucy_skill_search
         - lucy_skill_read
+  noscope_role:
+    description: context tools only, no accessible skills
+    allow:
+      tools:
+        - lucy_skill_search
+        - lucy_skill_read
 users:
   - id: req0290_data_agent
     name: REQ0290 Data Agent
@@ -78,6 +86,14 @@ users:
     tokens:
       - hash: "${tokenHash(SKILLS_ONLY_TOKEN)}"
         label: skills-only-token
+        created: 2026-12-18
+  - id: req0290_noscope_agent
+    name: REQ0290 NoScope Agent
+    enabled: true
+    role: noscope_role
+    tokens:
+      - hash: "${tokenHash(NOSCOPE_TOKEN)}"
+        label: noscope-token
         created: 2026-12-18
 defaults:
   sensitive_table_prefixes:
@@ -265,6 +281,17 @@ describe("REQ-0290 Wave A starter questions (unit)", () => {
     expect(result.starterQuestions[0]!.basis).toBe("source_example");
     expect(result.starterQuestions[0]!.prompt).toContain("销售总额");
     expect(result.starterQuestions[0]!.prompt).toContain("订单年份");
+  });
+
+  it("consumes catalog example prose (query shape and guide shape) for source refs", () => {
+    const refs = parseCatalogExampleRefs([
+      'For questions about superstore_orders, call lucy_query with exactly this shape: {"connectionId":"mysql-aliyun","measures":["superstore_orders.total_sales"],"dimensions":[{"field":"superstore_orders.order_year"}],"limit":20}.',
+      'Call lucy_read_source with {"connectionId":"mysql-aliyun","sourceName":"orders"} before choosing fields.'
+    ]);
+    expect(refs).toEqual([
+      { sourceName: "superstore_orders", connectionId: "mysql-aliyun", measure: "total_sales", dimension: "order_year" },
+      { sourceName: "orders", connectionId: "mysql-aliyun" }
+    ]);
   });
 
   it("rejects tool-JSON / legacy tool instructions as prompts", () => {
@@ -518,6 +545,10 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     const initRes = await rpc(DATA_TOKEN, "initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "t", version: "1" } });
     const instructions = String(initRes.json.result?.instructions ?? "");
     expect(instructions).toContain(firstPrompt.prompt);
+
+    const kxRes = await call(DATA_TOKEN, "kx_catalog", {});
+    const kxBody = JSON.parse(kxRes.json.result.content[0].text) as { starterQuestions: unknown };
+    expect(kxBody.starterQuestions).toEqual(body.starterQuestions);
   });
 
   it("keeps full role-aware instructions when starter exceeds its independent budget", async () => {
@@ -545,7 +576,8 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     const body = JSON.parse(catalogRes.json.result.content[0].text) as Record<string, unknown>;
     expect(body.sources).toBeDefined();
     expect(Array.isArray(body.examples)).toBe(true);
-    expect(body.starterQuestions).toBeUndefined();
+    expect(body.starterQuestions).toEqual([]);
+    expect(body.starterQuestionsReason).toBe("unavailable");
 
     const getRes = await rpc(DATA_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
     const text = String(getRes.json.result?.messages?.[0]?.content?.text ?? "");
@@ -596,9 +628,11 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     await commitEffectivePolicy();
 
     const after = await rpc(DATA_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
-    expect(after.json.error || after.json.result?.isError).toBeTruthy();
-    expect(after.text).not.toContain("superstore_orders");
-    expect(after.text).not.toContain("销售总额");
+    expect(after.json.error || after.json.result?.isError).toBeFalsy();
+    const afterText = String(after.json.result?.messages?.[0]?.content?.text ?? "");
+    expect(afterText).toContain("利润分析规程");
+    expect(afterText).not.toContain("superstore_orders");
+    expect(afterText).not.toContain("销售总额");
   });
 
   it("includes visible certified metric examples and respects metric tool visibility", async () => {
@@ -610,7 +644,10 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
 domain: ecommerce
 display_name: 电商
 metrics:
-  - name: gmv
+  - id: ecommerce.gmv
+    name: gmv
+    schema_version: 1
+    domain: ecommerce
     display_name: GMV
     synonyms: [成交额]
     description: 成交总额
@@ -622,11 +659,67 @@ metrics:
       owner: reviewer
     binding:
       status: unbound
+  - id: ecommerce.secret_salary_metric
+    name: secret_salary_metric
+    schema_version: 1
+    domain: ecommerce
+    display_name: 敏感薪资指标
+    synonyms: []
+    description: 敏感源上的指标
+    ai_context:
+      example_questions:
+        - 敏感薪资指标是多少？
+    governance:
+      status: certified
+      owner: reviewer
+    binding:
+      status: bound
+      connection: mysql-aliyun
+      source: dataforai.kx_sensitive_orders
+      measure_ref: secret_salary
 `
     );
     const res = await call(DATA_TOKEN, "lucy_catalog", {});
     const body = JSON.parse(res.json.result.content[0].text) as { starterQuestions?: Array<{ prompt: string; basis: string }> };
     expect(body.starterQuestions?.some((q) => q.basis === "metric" && q.prompt.includes("GMV"))).toBe(true);
+    // Sensitive-table metric via physical-table binding form must be filtered (F-01).
+    expect(JSON.stringify(body.starterQuestions)).not.toContain("敏感薪资");
+  });
+
+  it("drops a revoked source while keeping the catalog tool and other grants (incremental revocation)", async () => {
+    const before = await call(DATA_TOKEN, "lucy_catalog", {});
+    expect(before.json.result?.isError).not.toBe(true);
+    expect(before.json.result.content[0].text).toContain("superstore_orders");
+
+    const narrowed = ACCESS_YAML.replace(
+      "names: [superstore_orders, kx_sensitive_orders]",
+      "names: [kx_sensitive_orders]"
+    );
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), narrowed);
+    const { commitEffectivePolicy } = await import("../proxy/acl.js");
+    await commitEffectivePolicy();
+
+    const after = await call(DATA_TOKEN, "lucy_catalog", {});
+    expect(after.json.result?.isError).not.toBe(true);
+    const body = JSON.parse(after.json.result.content[0].text) as { sources: Array<{ sourceName: string }>; starterQuestions: Array<{ prompt: string }> };
+    expect(body.sources.map((s) => s.sourceName)).toEqual(["kx_sensitive_orders"]);
+    expect(JSON.stringify(body.starterQuestions)).not.toContain("superstore_orders");
+    expect(JSON.stringify(body.starterQuestions)).not.toContain("销售总额");
+  });
+
+  it("returns promptly on parent abort even if starter work is slow", async () => {
+    starterRuntime.starterQuestionsTestHooks.beforeBuild = () => new Promise((resolve) => setTimeout(resolve, 250));
+    const controller = new AbortController();
+    const started = Date.now();
+    const pending = starterRuntime.buildStarterQuestionsWithDeadline(
+      { userId: "req0290_data_agent", tokenLabel: "data-token", tokenHashPrefix: "data-token" },
+      { visibleTools: new Set(["lucy_catalog"]), accessibleSkills: [], signal: controller.signal },
+      1000
+    );
+    setTimeout(() => controller.abort(), 20);
+    const result = await pending;
+    expect(result).toBeNull();
+    expect(Date.now() - started).toBeLessThan(150);
   });
 
   it("caps overlay metadata reads at MAX_STARTER_SOURCE_METADATA_READS", async () => {
@@ -648,14 +741,26 @@ metrics:
     expect(visited.length).toBeLessThanOrEqual(MAX_STARTER_SOURCE_METADATA_READS);
   });
 
-  it("keeps fixed prompt invisible to identities without data/discovery tool access", async () => {
-    const list = await rpc(SKILLS_ONLY_TOKEN, "prompts/list");
+  it("keeps fixed prompt invisible when identity has neither data/discovery tools nor visible skills", async () => {
+    const list = await rpc(NOSCOPE_TOKEN, "prompts/list");
     const prompts = list.json.result.prompts as Array<{ name: string }>;
     expect(prompts.some((p) => isReservedStarterPromptName(p.name))).toBe(false);
+    expect(prompts).toEqual([]);
+
+    const get = await rpc(NOSCOPE_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
+    expect(get.json.error || get.json.result?.isError).toBeTruthy();
+  });
+
+  it("exposes fixed prompt with skill examples for skill-only visible identities", async () => {
+    const list = await rpc(SKILLS_ONLY_TOKEN, "prompts/list");
+    const prompts = list.json.result.prompts as Array<{ name: string }>;
+    expect(prompts.some((p) => p.name === STARTER_PROMPT_NAME)).toBe(true);
     expect(prompts.some((p) => p.name === "profit-sop")).toBe(true);
     expect(JSON.stringify(prompts)).not.toContain("hidden-role-sop");
 
     const get = await rpc(SKILLS_ONLY_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
-    expect(get.json.error || get.json.result?.isError).toBeTruthy();
+    const text = String(get.json.result?.messages?.[0]?.content?.text ?? "");
+    expect(text).toContain("利润分析规程");
+    expect(text).not.toContain("superstore_orders");
   });
 });
