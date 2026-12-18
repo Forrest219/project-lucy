@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | `lucy_read_source` 已授权物理表名别名解析与多候选消歧修复 Spec |
 | 文档类型 | Spec |
-| 版本 | v1.1 |
+| 版本 | v1.2 |
 | 本次优化计划版本 | v0.43.0（发版阻断项） |
 | 撰写日期 | 2026-12-17 |
 | 撰写人 | Antigravity Agent |
@@ -17,13 +17,13 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.1 开发完成（2026-12-17）。委托人 2026-12-17 明示授权开发后，按 v1.0 合同实现：`nameKind` 钉选、严格参数校验与白名单执行对象、五组件 `CoherentReadSourceBundle`（前后围栏防混读、部分读取 fail-closed）、候选级同快照完整鉴权、KTX/Hive 双出口参数绑定、不可区分 `source_not_found` 与脱敏目录失败；SC-01–SC-08 定向单测 17/17＋回归全绿＋隔离 Docker `lean` 纯 MCP 16/16 PASS（[跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-17-req0282-lean/report.md)）；**SC-09（与 `REQ-0278` 联合回归）NOT RUN**，故仅可登记 `S4.1`，不得宣称 9 项全通过或 `S5`；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.2 功能合同已收口（2026-12-18）。SC-01–SC-08 定向单测 17/17＋回归全绿＋隔离 Docker `lean` 纯 MCP 16/16 PASS（[跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-17-req0282-lean/report.md)）；SC-09 与 `REQ-0278` 联合安全回归 PASS（[联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）：KTX＋Hive 两出口名称解析与隐藏列投影一致、零行/样本泄露、并发零混代、未授权强拒。SC-01–SC-09 全部通过。 |
 | 关联需求 | [REQ-0282](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) |
 | 关联范围单 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md) |
-| 关联 Plan | [配对 Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.1，S4.1 已同步） |
+| 关联 Plan | [配对 Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.2，S5 已同步） |
 | 关联姊妹条目 | [REQ-0278](../backlog/entries/REQ-0278-row-policy-scoped-metadata-main-path.md)（同列车 `v0.43.0` 行权限受限源元数据主路径） |
-| 测试台 | [UAT-SUITE-REQ0282-READ-SOURCE-ALIAS](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md)：SC-01–SC-08 **PASS**（2026-12-17 `2062db43` lean 纯 MCP）；SC-09 **NOT RUN**（待 `REQ-0278` 合入联合验收） |
+| 测试台 | [UAT-SUITE-REQ0282-READ-SOURCE-ALIAS](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md)：SC-01–SC-08 **PASS**（2026-12-17 `2062db43` lean 纯 MCP）；SC-09 **PASS**（2026-12-18 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)） |
 
 ---
 
@@ -319,6 +319,7 @@ New terms: none
 
 | 版本 | 日期 | 变更摘要 |
 |---|---|---|
+| v1.2 | 2026-12-18 | 功能合同收口（`S5`）。`REQ-0278` 已合入后完成 SC-09 联合安全回归并落盘 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)：SC-01–SC-09 全部通过；SC-09 KTX／Hive 两出口五种写法投影一致、隐藏列与样本零泄露、并发零混代、未授权强拒。同步 Spec／Plan／常青需求池／测试台 INDEX／勾连总账／`v0.43.0` 范围单。 |
 | v1.1 | 2026-12-17 | 开发完成（`S4.1`）。按委托人 2026-12-17 明示开发授权实现 v1.0 合同：`nameKind` 钉选＋严格参数校验＋白名单执行对象；五组件 `CoherentReadSourceBundle`（读前-内存同源-读后围栏、部分读取/重复名 fail-closed）；候选级同快照完整目标鉴权（无 `isReadableName` 短路、隐藏候选丢弃）；解析前移到 ACL 之前；KTX/Hive 双出口与下行投影同快照绑定；`source_not_found` 不可区分＋目录失败脱敏。SC-01–SC-08 定向单测 17/17、全量 server 回归绿、隔离 Docker lean 纯 MCP 16/16 PASS；**SC-09 未跑**（待 `REQ-0278` 合入联合验收），故只登记 `S4.1`，≠ `S5`、≠ 可上线。 |
 | v1.0 | 2026-12-17 | 终稿定稿（`S2` 终稿已确权）。闭合 Codex CLI R5（`inbox/req-0282-codex-review-r5.md`）最后 2 项收口意见：① 将 `ktx.yaml` 生效 `queryGuard` 配置（`readQueryGuardDocument`＋`resolveForSource` 含 `recommendedWindowHint`）作为第 5 组件纳入 `CoherentReadSourceBundle`，并冻结构建期「托管证明核验／strict 读前-内存同源衍生-读后双遍指纹围栏」防混读机制，SC-01 补齐构建期混读与投影前变更双窗口注入；② 接通现行 `acl.ts:526, 2784, 5897` 全局 `source_map_compile_failed` 编译阻断不变量（不对损坏目录做局部放行，并对公开错误严格脱敏防泄露 `<conn>:<source>`），正常目录在完整可信 `SourceMap` 上执行真实 ACL 候选级完整目标鉴权，SC-04 升级为真实 `SourceMap`＋真实 ACL 编译验证。按委托人明示授权优化并定稿为可交付开发状态；待另发运行代码开发授权（`S3`）。 |
 | v0.5-draft | 2026-12-17 | 闭合 Codex CLI R4 全部 3 项 Blocker（`inbox/req-0282-codex-review-r4.md`）：快照束纳入本地语义 YAML 与字段暴露快照、重名冲突升级完整目标鉴权、严格收窄 `nameKind: "source"` 仅查类别 1 确保极端组合撞名 100% 唯一必达。 |

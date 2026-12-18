@@ -1,0 +1,503 @@
+{
+  "suite": "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS",
+  "case": "SC-09 joint security regression (KTX + Hive) — S5 closure run on single candidate 93c5a3c8",
+  "runId": "2026-12-18-req0282-sc09-joint",
+  "date": "2026-12-18",
+  "verdict": "PASS",
+  "candidate": {
+    "gitSha": "93c5a3c831fd7d4eaa26979b9f14da9bac5459d2",
+    "gitDirty": false,
+    "lucyVersion": "0.43.0",
+    "bundledKtxVersion": "0.16.0",
+    "imageKtx": {
+      "tag": "project-lucy:demo",
+      "id": "sha256:85f56a61be3054dfc470a8aa06fc0badec4f819d0169a1aee15aabcb18362033"
+    },
+    "imageHive": {
+      "tag": "project-lucy:hive-demo",
+      "id": "sha256:6c403a512b13b02d2b0532c9f9294d4e1394ae0b5e4269e6f6ce2150b7b1aa5d",
+      "sourceTag": "project-lucy:v0430-hive-93c5a3c8"
+    },
+    "worktreeHead": "5e8207f3c0efb33485fb6f0da30299c3acf764de",
+    "worktreeHeadRuntimeDifference": "git diff 93c5a3c8..5e8207f3 -- webui 为空；差异仅为 docs 与非运行时脚本；两栈 /api/health 均回报 gitSha=93c5a3c8…、gitDirty=false"
+  },
+  "environment": {
+    "nodeHost": "v24.13.1（项目 .nvmrc 要求 22；本机无 nvm 22 可用）",
+    "ktxStack": "lucy-uat-req0282-s5（WebUI :55382 / MCP :57992 / MySQL :53322；lean）",
+    "hiveStack": "lucy-hive-demo-s5（WebUI :55198 / MCP :57897 / HS2 :55197；HiveServer2 4.0.0）",
+    "cleanup": "两栈均 docker compose down（未加 -v）；无残留容器；named volume 保留（lucy-uat-req0282-s5_lucy-demo-data、lucy-hive-demo-s5_lucy-data）"
+  },
+  "arms": [
+    {
+      "id": "SC-09-KTX-name-resolution",
+      "stack": "ktx",
+      "script": "webui/scripts/req0282-sc09-ktx.mts",
+      "runner": "一次性容器 project-lucy:demo 接入 lucy-uat-req0282-s5_default 网络（避开已占用的 127.0.0.1:7878）",
+      "identity": "合成 scoped 角色（row_access: scoped，region='East'，仅 superstore_orders）＋ all 控制组",
+      "verdict": "PASS",
+      "passed": 10,
+      "total": 10,
+      "meta": {
+        "gitSha": "93c5a3c831fd7d4eaa26979b9f14da9bac5459d2",
+        "ktxVersion": "@kaelio/ktx 0.16.0",
+        "phase": "unset",
+        "generatedAt": "2026-12-18T06:27:49.431Z"
+      },
+      "results": [
+        {
+          "id": "SC09-KTX-semantic",
+          "status": "PASS",
+          "ms": 80.07,
+          "detail": {
+            "sourceName": "superstore_orders"
+          }
+        },
+        {
+          "id": "SC09-KTX-physical",
+          "status": "PASS",
+          "ms": 37.38,
+          "detail": {
+            "sourceName": "superstore_orders"
+          }
+        },
+        {
+          "id": "SC09-KTX-conn-source",
+          "status": "PASS",
+          "ms": 33.93,
+          "detail": {
+            "sourceName": "superstore_orders"
+          }
+        },
+        {
+          "id": "SC09-KTX-namekind-source",
+          "status": "PASS",
+          "ms": 31.45,
+          "detail": {
+            "sourceName": "superstore_orders"
+          }
+        },
+        {
+          "id": "SC09-KTX-namekind-table",
+          "status": "PASS",
+          "ms": 26.64,
+          "detail": {
+            "sourceName": "superstore_orders"
+          }
+        },
+        {
+          "id": "SC09-KTX-identical",
+          "status": "PASS",
+          "detail": {
+            "uniqueBodies": 1
+          }
+        },
+        {
+          "id": "SC09-KTX-unknown",
+          "status": "PASS",
+          "detail": {
+            "reason": "source_not_found",
+            "category": "input"
+          }
+        },
+        {
+          "id": "SC09-KTX-schema-miss",
+          "status": "PASS",
+          "detail": {
+            "reason": "source_not_found"
+          }
+        },
+        {
+          "id": "SC09-KTX-bad-namekind",
+          "status": "PASS",
+          "detail": {
+            "reason": "invalid_arguments"
+          }
+        },
+        {
+          "id": "SC09-KTX-query-scoped",
+          "status": "PASS",
+          "detail": {
+            "region": "East",
+            "totalSales": 550670.8159
+          }
+        }
+      ]
+    },
+    {
+      "id": "SC-09-KTX-hidden-concurrent",
+      "stack": "ktx",
+      "script": "scripts/uat/req0282-sc09-ktx-hidden.mjs（本次同步恢复同会话 lucy_begin_question；证据跑次使用与之内容一致的 inbox 副本）",
+      "identity": "scoped_uat_agent / scoped_uat_s5（row_access: scoped，region='East'，仅 dataforai.superstore_orders；经官方 admin API 在隔离栈内创建）",
+      "tokenSource": "env:LUCY_UAT_SCOPED_TOKEN",
+      "hiddenColumn": "customer_name",
+      "secondHiddenColumn": "ship_mode",
+      "referencedNegativeColumn": "region",
+      "verdict": "PASS",
+      "passed": 12,
+      "total": 12,
+      "meta": {
+        "generatedAt": "2026-12-18T06:26:45.681Z"
+      },
+      "results": [
+        {
+          "id": "SC09-KTX-HIDDEN-auth",
+          "status": "PASS",
+          "detail": {
+            "tokenSource": "env:LUCY_UAT_SCOPED_TOKEN",
+            "hidden": "customer_name",
+            "referencedNegative": "region"
+          },
+          "at": "2026-12-18T06:26:40.027Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-begin",
+          "status": "PASS",
+          "detail": {
+            "reason": null
+          },
+          "at": "2026-12-18T06:26:40.062Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-b1-referenced-reject",
+          "status": "PASS",
+          "detail": {
+            "rejected": true,
+            "phase": "publish",
+            "status": 422,
+            "code": "VALIDATION_GATE_FAILED",
+            "errors": [
+              {
+                "code": "CONTRACT_VIOLATION",
+                "message": "join join_1 引用了未暴露列 superstore_orders.region（引用方文件=semantic-layer/demo-mysql/superstore_orders.yaml；目标列=region）",
+                "filePath": "semantic-layer/demo-mysql/superstore_orders.yaml"
+              }
+            ]
+          },
+          "at": "2026-12-18T06:26:40.086Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-publish",
+          "status": "PASS",
+          "detail": {
+            "rejected": false,
+            "validationId": "val_20261218_062640_094_144e4403",
+            "releaseId": "rel_20261218_062640_100_da2af6c1",
+            "status": "published",
+            "activationStatus": "confirmed"
+          },
+          "at": "2026-12-18T06:26:41.330Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-semantic",
+          "status": "PASS",
+          "detail": {
+            "ms": 85.16,
+            "columnCount": 30,
+            "hidden": "customer_name"
+          },
+          "at": "2026-12-18T06:26:41.416Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-physical",
+          "status": "PASS",
+          "detail": {
+            "ms": 35.11,
+            "columnCount": 30,
+            "hidden": "customer_name"
+          },
+          "at": "2026-12-18T06:26:41.451Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-conn-source",
+          "status": "PASS",
+          "detail": {
+            "ms": 36.83,
+            "columnCount": 30,
+            "hidden": "customer_name"
+          },
+          "at": "2026-12-18T06:26:41.488Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-namekind-source",
+          "status": "PASS",
+          "detail": {
+            "ms": 33.97,
+            "columnCount": 30,
+            "hidden": "customer_name"
+          },
+          "at": "2026-12-18T06:26:41.522Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-namekind-table",
+          "status": "PASS",
+          "detail": {
+            "ms": 29.77,
+            "columnCount": 30,
+            "hidden": "customer_name"
+          },
+          "at": "2026-12-18T06:26:41.552Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-identical",
+          "status": "PASS",
+          "detail": {
+            "uniqueBodies": 1,
+            "passedVariants": 5
+          },
+          "at": "2026-12-18T06:26:41.552Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-concurrent-publish",
+          "status": "PASS",
+          "detail": {
+            "total": 23,
+            "coherent": 10,
+            "failClosed": 13,
+            "mixed": 0,
+            "publishErr": null
+          },
+          "at": "2026-12-18T06:26:44.401Z"
+        },
+        {
+          "id": "SC09-KTX-HIDDEN-cleanup",
+          "status": "PASS",
+          "detail": {
+            "releaseId": "rel_20261218_062644_418_c8993241",
+            "restoredColumnVisible": true
+          },
+          "at": "2026-12-18T06:26:45.681Z"
+        }
+      ]
+    },
+    {
+      "id": "SC-09-Hive-name-resolution",
+      "stack": "hive",
+      "script": "scripts/uat/req0282-sc09-hive.mjs",
+      "identity": "hive_east（row_access: scoped，region='East'）",
+      "verdict": "PASS",
+      "passed": 11,
+      "total": 11,
+      "meta": {
+        "mcp": "http://127.0.0.1:57897/mcp",
+        "generatedAt": "2026-12-18T06:20:45.244Z"
+      },
+      "results": [
+        {
+          "id": "SC09-HIVE-initialize",
+          "status": "PASS",
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "id": "SC09-HIVE-semantic",
+          "status": "PASS",
+          "detail": {
+            "ms": 32.34,
+            "sourceName": "lucy_hive_demo_orders_part"
+          }
+        },
+        {
+          "id": "SC09-HIVE-physical",
+          "status": "PASS",
+          "detail": {
+            "ms": 31.4,
+            "sourceName": "lucy_hive_demo_orders_part"
+          }
+        },
+        {
+          "id": "SC09-HIVE-conn-source",
+          "status": "PASS",
+          "detail": {
+            "ms": 26.66,
+            "sourceName": "lucy_hive_demo_orders_part"
+          }
+        },
+        {
+          "id": "SC09-HIVE-namekind-source",
+          "status": "PASS",
+          "detail": {
+            "ms": 24.12,
+            "sourceName": "lucy_hive_demo_orders_part"
+          }
+        },
+        {
+          "id": "SC09-HIVE-namekind-table",
+          "status": "PASS",
+          "detail": {
+            "ms": 22.37,
+            "sourceName": "lucy_hive_demo_orders_part"
+          }
+        },
+        {
+          "id": "SC09-HIVE-identical",
+          "status": "PASS",
+          "detail": {
+            "uniqueBodies": 1
+          }
+        },
+        {
+          "id": "SC09-HIVE-unknown",
+          "status": "PASS",
+          "detail": {
+            "reason": "source_not_found",
+            "category": "input"
+          }
+        },
+        {
+          "id": "SC09-HIVE-schema-miss",
+          "status": "PASS",
+          "detail": {
+            "reason": "source_not_found"
+          }
+        },
+        {
+          "id": "SC09-HIVE-bad-namekind",
+          "status": "PASS",
+          "detail": {
+            "reason": "invalid_arguments"
+          }
+        },
+        {
+          "id": "SC09-HIVE-unauthorized-tool",
+          "status": "PASS",
+          "detail": {
+            "reason": "source_not_found"
+          }
+        }
+      ]
+    },
+    {
+      "id": "SC-09-Hive-hidden-concurrent",
+      "stack": "hive",
+      "script": "scripts/uat/req0282-sc09-hive-hidden.mjs",
+      "identity": "hive_east（row_access: scoped，region='East'）",
+      "hiddenColumn": "customer_id",
+      "verdict": "PASS",
+      "passed": 9,
+      "total": 9,
+      "meta": {
+        "generatedAt": "2026-12-18T06:20:58.411Z"
+      },
+      "results": [
+        {
+          "id": "SC09-HIDDEN-fixture",
+          "status": "PASS",
+          "detail": {
+            "generationId": "gen-req0282-uat",
+            "hidden": "customer_id"
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-semantic",
+          "status": "PASS",
+          "detail": {
+            "ms": 45.14,
+            "columns": [
+              "order_id",
+              "amount",
+              "dt",
+              "region"
+            ],
+            "hidden": "customer_id",
+            "partitionKeys": 2
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-physical",
+          "status": "PASS",
+          "detail": {
+            "ms": 35.87,
+            "columns": [
+              "order_id",
+              "amount",
+              "dt",
+              "region"
+            ],
+            "hidden": "customer_id",
+            "partitionKeys": 2
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-conn-source",
+          "status": "PASS",
+          "detail": {
+            "ms": 24.88,
+            "columns": [
+              "order_id",
+              "amount",
+              "dt",
+              "region"
+            ],
+            "hidden": "customer_id",
+            "partitionKeys": 2
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-namekind-source",
+          "status": "PASS",
+          "detail": {
+            "ms": 22.28,
+            "columns": [
+              "order_id",
+              "amount",
+              "dt",
+              "region"
+            ],
+            "hidden": "customer_id",
+            "partitionKeys": 2
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-namekind-table",
+          "status": "PASS",
+          "detail": {
+            "ms": 21.75,
+            "columns": [
+              "order_id",
+              "amount",
+              "dt",
+              "region"
+            ],
+            "hidden": "customer_id",
+            "partitionKeys": 2
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-identical",
+          "status": "PASS",
+          "detail": {
+            "uniqueBodies": 1
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-concurrent-publish",
+          "status": "PASS",
+          "detail": {
+            "total": 20,
+            "coherent": 20,
+            "failClosed": 0,
+            "mixed": 0
+          }
+        },
+        {
+          "id": "SC09-HIDDEN-cleanup",
+          "status": "PASS"
+        }
+      ]
+    }
+  ],
+  "unitBaseline": {
+    "command": "npx vitest run --maxWorkers=1 server/__tests__/req0282-read-source-resolution.test.ts server/__tests__/req-0282-sc09-ktx-hidden-publish.test.ts server/__tests__/req-0278-row-policy-scoped-metadata.test.ts",
+    "filesPassed": 3,
+    "testsPassed": 37,
+    "typecheck": "npm run typecheck exit 0",
+    "note": "同候选代码覆盖 recommendedWindowHint 与同代 ktx.yaml 绑定（req-0278-row-policy-scoped-metadata.test.ts 18/18）与 KTX YAML 载体安全投影单测（req-0282-sc09-ktx-hidden-publish.test.ts 2/2）"
+  },
+  "notes": [
+    "KTX 隐藏列臂按原提交脚本直接运行会因缺少同会话 lucy_begin_question 被口径绑定门禁拦为 governance；本次在未跟踪 inbox 副本中恢复 c5f4135c 的该调用后重跑，并在同一收口提交中把该调用恢复到受跟踪测试脚本（纯测试脚本修复，不改产品运行时代码）。",
+    "以非 scoped 身份（demo_readonly / demo_agent）在隐藏台账（trimmed）下读源会 fail-closed 为 field_exposure_unavailable：非 scoped 分支 applyDiscoveryTrim 仅识别 columns 载体，不识别 KTX 0.16 {sourceName, yaml}。该路径零泄露且不属于 SC-09 验收身份（SC-09 明确要求 row_access: scoped），记为观察项，不在本轮改源码。",
+    "2026-12-17 历史 KTX 隐藏列臂 BLOCKED 的 SAG 口径绑定归因被本跑次实测取代：实际失败原因为测试脚本缺 begin 调用与使用了非 scoped 身份，并非 SAG 绑定不可建立。",
+    "所有证据 JSON 不含 Bearer/令牌明文；临时 scoped token 仅存于 worktree 忽略目录 inbox/req0282-s5/scoped-token（0600），运行结束后隔离栈已停止，named volume 保留。"
+  ]
+}
