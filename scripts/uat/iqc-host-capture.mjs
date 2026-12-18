@@ -250,6 +250,11 @@ const TOOL_EVENT_TYPES = new Set([
   "mcp.tool_call"
 ]);
 
+// Types whose early frames may omit tool input (mcode stream-json tool_call items).
+const TOOL_STREAM_FRAME_TYPES = new Set([
+  "tool_call"
+]);
+
 const PROTOCOL_TOOL_NAMES = new Set([
   "initialize",
   "initialized",
@@ -264,63 +269,91 @@ function isBeginToolName(name) {
   return typeof name === "string" && /begin_question/i.test(name);
 }
 
-function collectToolCallsFromEvent(event, out, seenIds) {
+function readCandidateName(candidate) {
+  return firstString(
+    candidate.tool,
+    candidate.tool_name,
+    candidate.toolName,
+    candidate.name,
+    candidate.function?.name,
+    candidate.params?.name
+  );
+}
+
+function readCandidateArgs(candidate) {
+  return parseArgsObject(
+    candidate.arguments
+      ?? candidate.args
+      ?? candidate.input
+      ?? candidate.parameters
+      ?? candidate.params?.arguments
+  ) ?? {};
+}
+
+function collectToolCallsFromEvent(event, out, seenIds, callIndexById = new Map()) {
   if (!event || typeof event !== "object") return;
   const candidates = [];
-  const consider = (candidate) => {
+  const consider = (candidate, inheritedType) => {
     if (!candidate || typeof candidate !== "object") return;
-    const type = String(candidate.type ?? candidate.event ?? "");
-    const name = firstString(
-      candidate.tool,
-      candidate.tool_name,
-      candidate.toolName,
-      candidate.name,
-      candidate.function?.name,
-      candidate.params?.name
-    );
+    const type = String(inheritedType ?? candidate.type ?? candidate.event ?? "");
+    const name = readCandidateName(candidate);
     const hasArgs = candidate.arguments !== undefined
       || candidate.args !== undefined
       || candidate.input !== undefined
       || candidate.parameters !== undefined
       || candidate.params?.arguments !== undefined;
-    if (TOOL_EVENT_TYPES.has(type) || (name && hasArgs)) {
+    // mcode stream-json emits several tool_call frames for one call: early frames
+    // carry the tool name without input, later frames fill in input. Accept
+    // name-only frames when the parent item is a streamed tool_call item.
+    const isStreamFrame = TOOL_STREAM_FRAME_TYPES.has(type);
+    if (TOOL_EVENT_TYPES.has(type) || (name && hasArgs) || (isStreamFrame && name)) {
       candidates.push(candidate);
     }
   };
   consider(event);
-  if (event.item && typeof event.item === "object") consider(event.item);
+  if (event.item && typeof event.item === "object") {
+    consider(event.item);
+    if (event.item.toolCall && typeof event.item.toolCall === "object") {
+      consider(event.item.toolCall, typeof event.item.type === "string" ? event.item.type : undefined);
+    }
+  }
+  if (event.toolCall && typeof event.toolCall === "object") consider(event.toolCall);
   if (event.tool_call && typeof event.tool_call === "object") consider(event.tool_call);
   if (event.method === "tools/call" && event.params) consider(event.params);
 
   for (const candidate of candidates) {
-    const name = firstString(
-      candidate.tool,
-      candidate.tool_name,
-      candidate.toolName,
-      candidate.name,
-      candidate.function?.name,
-      candidate.params?.name
-    );
+    const name = readCandidateName(candidate);
     if (!name) continue;
     if (PROTOCOL_TOOL_NAMES.has(name)) continue;
-    const args = parseArgsObject(
-      candidate.arguments
-        ?? candidate.args
-        ?? candidate.input
-        ?? candidate.parameters
-        ?? candidate.params?.arguments
-    ) ?? {};
+    const args = readCandidateArgs(candidate);
     const id = firstString(candidate.id, candidate.call_id, candidate.callId, candidate.item_id);
-    const call = { name, args };
     if (id) {
-      if (seenIds.has(id)) continue;
+      const existing = callIndexById.get(id);
+      if (existing) {
+        if (!existing.name) existing.name = name;
+        if (Object.keys(args).length > 0) existing.args = { ...existing.args, ...args };
+        continue;
+      }
+      const call = { name, args };
       seenIds.add(id);
+      callIndexById.set(id, call);
+      out.push(call);
+      continue;
     }
-    out.push(call);
+    out.push({ name, args });
   }
 }
 
-/** Extract MCP tool invocations from JSONL host logs (Codex `--json` or equivalent). */
+function formatReportedModel(value) {
+  if (isNonEmptyString(value)) return value.trim();
+  if (!value || typeof value !== "object") return null;
+  const providerId = firstString(value.providerId, value.provider);
+  const modelId = firstString(value.modelId, value.model, value.name);
+  if (providerId && modelId) return `${providerId}/${modelId}`;
+  return modelId ?? providerId;
+}
+
+/** Extract MCP tool invocations from JSONL host logs (Codex `--json` or mcode `stream-json`). */
 export function extractToolCallsFromLog(rawText) {
   const text = String(rawText ?? "");
   const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
@@ -329,6 +362,7 @@ export function extractToolCallsFromLog(rawText) {
   let reportedModel = null;
   const toolCalls = [];
   const seenIds = new Set();
+  const callIndexById = new Map();
 
   for (const line of lines) {
     let event;
@@ -347,8 +381,10 @@ export function extractToolCallsFromLog(rawText) {
       } else if (isNonEmptyString(event.sessionId) && threadId === null) {
         threadId = event.sessionId;
       }
-      if (isNonEmptyString(event.model)) reportedModel = event.model;
-      collectToolCallsFromEvent(event, toolCalls, seenIds);
+      const modelValue = event.model ?? event.result?.model;
+      const formattedModel = formatReportedModel(modelValue);
+      if (formattedModel) reportedModel = formattedModel;
+      collectToolCallsFromEvent(event, toolCalls, seenIds, callIndexById);
     }
   }
   return { parsedEvents, toolCalls, threadId, reportedModel };
@@ -469,7 +505,15 @@ function buildHostPrompt(question, identityKind, isFollowUp) {
   ].join("\n");
 }
 
-function buildHostArgs({ host, commandPrefix, model, workDir, lastMessageFile, sessionId, prompt, isFollowUp }) {
+export function inferHostKind(host, binary) {
+  const declared = firstString(host?.kind, host?.family, host?.hostKind, host?.name);
+  if (isNonEmptyString(declared)) return declared.trim().toLowerCase();
+  const base = String(binary ?? "").split(/[\\/]/).pop()?.toLowerCase() ?? "";
+  if (base === "mcode" || base.startsWith("mcode.")) return "mcode";
+  return "codex";
+}
+
+export function buildHostArgs({ host, commandPrefix, binary, model, workDir, lastMessageFile, sessionId, prompt, isFollowUp }) {
   if (Array.isArray(host?.invocation)) {
     return host.invocation.map((part) =>
       String(part)
@@ -481,6 +525,27 @@ function buildHostArgs({ host, commandPrefix, model, workDir, lastMessageFile, s
     );
   }
   const args = [...commandPrefix];
+  const hostKind = inferHostKind(host, binary ?? commandPrefix?.[0]);
+  if (hostKind === "mcode") {
+    args.push(
+      "exec",
+      "--cwd",
+      workDir,
+      "--model",
+      model,
+      "--output-format",
+      "stream-json",
+      "--no-ptc"
+    );
+    if (isNonEmptyString(lastMessageFile)) {
+      args.push("--output-last-message", lastMessageFile);
+    }
+    if (isFollowUp && isNonEmptyString(sessionId)) {
+      args.push("--session", String(sessionId));
+    }
+    args.push(prompt);
+    return args;
+  }
   if (sessionId) {
     args.push("exec", "resume", String(sessionId));
   } else {
@@ -768,6 +833,7 @@ export async function runIqcHostCapture(argv) {
   }
 
   // Prepare host home/config. Tokens are never written to files.
+  const hostKind = inferHostKind(host, binarySelection.binary);
   const codexHome = path.join(outDir, "codex-home");
   const workDir = path.join(outDir, "host-work");
   const logsDir = path.join(outDir, "logs");
@@ -786,7 +852,26 @@ export async function runIqcHostCapture(argv) {
     ""
   ].join("\n");
   await writeFile(path.join(codexHome, "config.toml"), configToml, "utf8");
-  const configDigest = sha256Hex(configToml);
+  // mcode auto-loads the project-level .mcp.json from its --cwd; the bearer
+  // token stays an env interpolation and is never written to disk.
+  const mcpConfigJson = `${JSON.stringify({
+    mcpServers: {
+      lucy: {
+        type: "http",
+        url: mcpUrl,
+        headers: { Authorization: "Bearer \${LUCY_IQC_BEARER_TOKEN}" }
+      }
+    }
+  }, null, 2)}\n`;
+  let mcpConfigFile = null;
+  if (hostKind === "mcode") {
+    const mcpConfigPath = path.join(workDir, ".mcp.json");
+    await writeFile(mcpConfigPath, mcpConfigJson, "utf8");
+    mcpConfigFile = path.relative(outDir, mcpConfigPath);
+  }
+  const configDigest = hostKind === "mcode"
+    ? sha256Hex(`${configToml}\n${mcpConfigJson}`)
+    : sha256Hex(configToml);
 
   const maxAttempts = Number.isInteger(manifest?.hostCapture?.maxAttempts)
     ? Math.max(1, Math.min(5, manifest.hostCapture.maxAttempts))
@@ -832,6 +917,7 @@ export async function runIqcHostCapture(argv) {
       const lastMessageFile = path.join(workDir, `${question.id}.attempt${attempt}.last-message.txt`);
       const args = buildHostArgs({
         host,
+        binary: binarySelection.binary,
         commandPrefix: binarySelection.commandPrefix,
         model,
         workDir,
@@ -1037,8 +1123,10 @@ export async function runIqcHostCapture(argv) {
       : null;
 
   const hostEvidence = {
+    kind: hostKind,
     binary: binarySelection.binary,
     commandPrefix: binarySelection.commandPrefix,
+    mcpConfigFile,
     model,
     version: hostVersion,
     probedVersion: probedVersion ?? null,
