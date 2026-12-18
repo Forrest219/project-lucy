@@ -93,7 +93,7 @@ import {
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -8787,6 +8787,104 @@ async function handlePostTraced(
     res.writeHead(202, { "content-length": "0" });
     res.end();
     return;
+  }
+
+  // REQ-0200 D1/D2 — Tool-level channel check runs BEFORE argument validation
+  // (`validateLucyToolArgs` / `queryNormalizationReason`) and any target lookup,
+  // preserving REQ-0218 begin registration and budget escape exceptions.
+  if (rpcMethod === "tools/call" && toolName) {
+    const preBeginVisibility = toolName === BEGIN_QUESTION_TOOL
+      ? await resolveBeginListVisibility(
+          identity,
+          requestMeta.lucySessionId,
+          explicitTurnId ?? requestMeta.lucyTurnId
+        )
+      : null;
+    const preRegisterBegin = preBeginVisibility?.canRegister === true;
+    const preBudgetEscape = toolName === "lucy_continue_question"
+      && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]));
+    if (!preRegisterBegin && !preBudgetEscape) {
+      const preChannel = await checkToolChannelOnly(identity, toolName);
+      if (!preChannel.allowed) {
+        circuitAttempt.permit?.cancel();
+        const errorMsg = preChannel.reason ?? "denied";
+        const compiled = await effectivePermissions(identity).catch(() => null);
+        const compilerReason = compiled && !compiled.ok
+          ? formatIdentityCompilerReason(compiled.diagnostic)
+          : undefined;
+        const meta = await auditMeta(identity, errorMsg, compilerReason ? { compilerReason } : undefined);
+        const tracked = await trackRejection(traceContext, errorMsg);
+        const unknownTool = errorMsg.startsWith("tool_unclassified:")
+          ? await unknownToolGuidance(identity, toolName)
+          : null;
+        const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+        const probeDenialData = probeAclDenialData(toolName, errorMsg);
+        const visibleDenial = `Access denied: ${errorMsg}${unknownTool?.text ?? ""}${repeatText}`;
+        const rawDenialData = unknownTool?.payload ?? probeDenialData ?? {};
+        const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
+        const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
+        const denialCategory: "input" | "governance" | "authorization" = unknownTool ? "input" : "authorization";
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: visibleDenial }],
+              data: denialData
+            }
+          },
+          {
+            origin: "local",
+            reason: errorMsg,
+            category: denialCategory
+          },
+          {
+            visiblePrefix: [
+              unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : undefined,
+              repeatText.trim()
+            ].filter(Boolean).join(" ") || undefined
+          }
+        );
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "denied",
+          errorDetail: errorMsg,
+          executionEvidence: executionEvidenceFromObservation({
+            authorizationDenied: true,
+            notExecuted: true
+          }),
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...meta,
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason: errorMsg,
+          matchedRule: preChannel.reason
+        });
+        return;
+      }
+    }
   }
 
   const invalidArgumentsReason = queryNormalizationReason ?? (

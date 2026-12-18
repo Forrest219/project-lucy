@@ -5946,7 +5946,7 @@ export async function authorizeAndRewrite(
     if (!opsTools.includes(toolName)) {
       // REQ-0228 A1.0：探针「工具已列入 grant 但域未覆盖」与「无工具授权」分码（Spec §2.1 L1）。
       const listedInGrant = getOpsToolSpec(toolName)?.probe === true &&
-        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(toolName));
+        (resolved.permissions.opsGrants ?? []).some((grant: { tools: string[] }) => grant.tools.includes(toolName));
       return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
     }
     return allow();
@@ -5972,7 +5972,7 @@ export async function authorizeAndRewrite(
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
     if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
-    const granted = roleIds.some((roleId) => roleMetaTools?.[roleId]?.includes(toolName));
+    const granted = roleIds.some((roleId: string) => roleMetaTools?.[roleId]?.includes(toolName));
     return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
   if (!resolved.ok) {
@@ -6255,4 +6255,153 @@ export async function authorizeAndRewrite(
 }
 
 /** Backward-compatible alias for the canonical gate (Spec 98 §4.6). */
+export interface ToolChannelCheckOptions extends Pick<AuthorizeSnapshotOptions, "exposureSnapshot" | "resolution"> {
+  /** REQ-0200 D2: explicit static action/view/section value (already validated as non-empty string). */
+  staticActionOrView?: string;
+  /** REQ-0200 D2: maps each static action/view/section to its required legacy/canonical tool channel name. */
+  staticSubActionMap?: Record<string, string>;
+  /** REQ-0200 D2: for aggregated read-only probes called with empty filter args, candidate sub-channel tool names. */
+  aggregatedProbeSubChannels?: readonly string[];
+}
+
+export interface ToolChannelDecision extends AclDecision {
+  grantedSubChannels?: string[];
+  omittedSubChannels?: string[];
+}
+
+/**
+ * REQ-0200 D1/D2 — Pure tool-level & static sub-action channel check WITHOUT any
+ * target/object lookup or sourceMap loading. Reuses the exact same authority
+ * runtime and precedence as `authorizeAndRewrite` so there is never a second ACL.
+ */
+export async function checkToolChannelOnly(
+  identity: Identity,
+  toolName: string,
+  options?: ToolChannelCheckOptions
+): Promise<ToolChannelDecision> {
+  if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
+    return { allowed: false, reason: "policy_degraded_deny" };
+  }
+  const exposureSnapshot = options?.exposureSnapshot ?? await loadServingGeneration();
+  const runtimeOrPreparing = await acquirePolicyRuntimeForQuery();
+  if (runtimeOrPreparing === "policy_runtime_preparing") {
+    return { allowed: false, reason: "policy_runtime_preparing" };
+  }
+  const runtime = runtimeOrPreparing;
+  const config = runtime.config;
+  const policy = aclPolicy(config);
+  if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
+    const admission = admitToolsCallEntry(toolName, exposureSnapshot);
+    if (!admission.allow) {
+      return { allowed: false, reason: admission.reason };
+    }
+  }
+
+  const user = runtime.agentIndex.get(identity.userId)?.user;
+  if (!user) return { allowed: false, reason: "tool_forbidden" };
+  if (user.enabled === false) {
+    return { allowed: false, reason: "agent_disabled" };
+  }
+
+  // AbsoluteDeny / unclassified (code baseline; YAML cannot remove)
+  const absoluteOrUnclassified = absoluteDenyOrUnclassifiedReason(toolName);
+  if (absoluteOrUnclassified) {
+    return { allowed: false, reason: absoluteOrUnclassified };
+  }
+
+  if (runtime.degradedGlobal && isDegradedBlockedTool(toolName)) {
+    return { allowed: false, reason: "policy_degraded_deny" };
+  }
+
+  if (isMetricToolDenied(policy, toolName)) {
+    return { allowed: false, reason: "tool_forbidden_global" };
+  }
+
+  let resolved = options?.resolution ?? runtime.byUserId.get(identity.userId);
+  if (!resolved && isAgentLazyPending(identity.userId) && !runtime.degradedGlobal) {
+    const compiled = await ensureAgentCompiled(identity.userId);
+    if (!compiled) {
+      return { allowed: false, reason: "policy_lazy_compiling" };
+    }
+    resolved = runtime.byUserId.get(identity.userId);
+  }
+  resolved ??= await resolvePinnedAgent(runtime, identity);
+
+  // REQ-0200 D2: aggregated read-only probe with empty filter args (fail-closed on unreadable or empty granted set)
+  if (options?.aggregatedProbeSubChannels && options.aggregatedProbeSubChannels.length > 0) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const opsTools = new Set(resolved.permissions.opsTools ?? []);
+    const grantedSubChannels = options.aggregatedProbeSubChannels.filter((sub) => opsTools.has(sub));
+    const omittedSubChannels = options.aggregatedProbeSubChannels.filter((sub) => !opsTools.has(sub));
+    if (grantedSubChannels.length === 0) {
+      return { allowed: false, reason: `ops_not_granted:${toolName}` };
+    }
+    return { allowed: true, grantedSubChannels, omittedSubChannels };
+  }
+
+  // REQ-0200 D2: explicit static sub-action/view/section channel check before required-arg validation
+  if (options?.staticActionOrView && options.staticSubActionMap) {
+    const requiredChannel = options.staticSubActionMap[options.staticActionOrView];
+    if (requiredChannel) {
+      if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+      if (CONTROL_PLANE_TOOL_SET.has(requiredChannel)) {
+        const opsTools = resolved.permissions.opsTools ?? [];
+        if (!opsTools.includes(requiredChannel)) {
+          const listedInGrant = getOpsToolSpec(requiredChannel)?.probe === true &&
+            (resolved.permissions.opsGrants ?? []).some((grant: { tools: string[] }) => grant.tools.includes(requiredChannel));
+          return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
+        }
+        return { allowed: true };
+      }
+      const allowedTools = resolved.permissions.tools;
+      if (allowedTools && !allowedTools.includes("*") && !allowedTools.includes(requiredChannel)) {
+        return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+      }
+      return { allowed: true };
+    }
+  }
+
+  if (CONTROL_PLANE_TOOL_SET.has(toolName)) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const opsTools = resolved.permissions.opsTools ?? [];
+    if (!opsTools.includes(toolName)) {
+      const listedInGrant = getOpsToolSpec(toolName)?.probe === true &&
+        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(toolName));
+      return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
+    }
+    return { allowed: true };
+  }
+
+  if (METRIC_SIDECAR_TOOL_SET.has(toolName)) {
+    if (!isMetricsMcpEnabled()) return { allowed: false, reason: "tool_forbidden" };
+    if (runtime.degradedGlobal) return { allowed: false, reason: "policy_degraded" };
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (isMetricToolDenied(policy, toolName)) return { allowed: false, reason: "tool_forbidden" };
+    if (!(await hasCertifiedMetricsForMcp())) return { allowed: false, reason: "tool_forbidden" };
+    return hasMetricQaSurface(resolved.permissions)
+      ? { allowed: true }
+      : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+
+  if (CONTEXT_TOOL_SET.has(toolName)) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
+    if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
+    const granted = roleIds.some((roleId) => roleMetaTools?.[roleId]?.includes(toolName));
+    return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
+  }
+
+  if (!resolved.ok) {
+    return { allowed: false, reason: resolved.reason };
+  }
+  const { tools: allowedTools } = resolved.permissions;
+  if (allowedTools && !allowedTools.includes("*") && !allowedTools.includes(toolName)) {
+    return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+  if (allowedTools.includes("*") && !policy.knownTools.has(toolName)) {
+    return { allowed: false, reason: "tool_forbidden" };
+  }
+  return { allowed: true };
+}
+
 export const check = authorizeAndRewrite;
