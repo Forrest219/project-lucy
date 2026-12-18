@@ -11,7 +11,7 @@
 | 优先级 | P1（`v0.44.0` 同列车非核心；不入既有核心分母） |
 | 状态 | S1｜配对 Spec 草案；终稿未确权，未获运行代码开发授权，未执行 UAT |
 | 授权边界 | 本次仅获 Spec／Plan 文档起草授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
-| 验收 | [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) SC-01–SC-08；全部未执行 |
+| 验收 | [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) SC-01–SC-10；全部未执行 |
 
 ## 目标
 
@@ -46,16 +46,17 @@
    - 内容：
      - 保留既有 `content[0].text` 可见文本与中文前缀（`Access denied:` / `Invalid arguments:`），保留 `data.recovery` / `data.next_step` / `data.feedback` / 预算续问凭证 / 部分结果等可信子树；不做破坏式重建，不改 JSON-RPC 承载选择。
      - 在 `result.data` 中**补齐**缺失的统一字段：`reason`、`message`、`repair`、`retryable`（与既有 `recovery` / `next_step` / `feedback.retryable` 自洽）、`failureDimension`（沿用 `"用法与语义" | "参数不合法" | "系统可用性"`）、`traceId`（camelCase，**不使用** `trace_id`）、`originLayer`（遵循 `REQ-0252` 公开层名表，不输出内部代号）；已存在同名可信字段时保留既有值。
-     - 在 `inquiry-feedback.ts` 的 `LOCAL_REASON_CATEGORY` 与公开码表（`KNOWN_CODE_PREFIXES` / `publicFailureCode`）登记 `ambiguous_order_by_alias`、`invalid_order_by_field`、`upstream_query_error`；下游未知码统一回落为 `upstream_query_error`。
-     - 上游纯文本错误只做加法归一化：保留可读文本、补齐 `data` 统一字段；映射表可识别 → 对应 `reason`/`repair`，不可识别 → `upstream_query_error`；上游原文只进审计；继续经 `scrubUpstreamValue` / 公开枚举白名单脱敏。
+     - 在 `inquiry-feedback.ts` 的 `LOCAL_REASON_CATEGORY` 与公开码表（`KNOWN_CODE_PREFIXES` / `publicFailureCode`）登记 `ambiguous_order_by_alias`、`invalid_order_by_field`、`invalid_field_reference`、`invalid_measure_reference`、`write_operation_forbidden`、`raw_sql_forbidden`、`subquery_in_measure_forbidden`、`cross_connection_reference_forbidden`、`upstream_query_error`；下游未知码统一回落为 `upstream_query_error`。
+     - 上游纯文本/确定性校验错误归一化并透传原因：映射不存在列/字段、不存在 measure、写操作夹带、未知排序字段至精确公开码与 `retryable: false`，禁止吞因退化为“失败原因尚未确认…请重试”；原始 SQL、measure 内子查询、跨连接引用按能力/语法限制归类，不再错报“无访问权限”；上游原文只进审计，继续经 `scrubUpstreamValue` / 公开枚举白名单脱敏。
+     - 拒绝响应载荷止血：清理 `lucy_query` / `lucy_explain_query` / `entity_details` 等拒绝路径中附带全量连接和全量 source 清单的逻辑，单条错误 `data` 载荷预算 ≤ 4 KB。
      - 与 `REQ-0212` 明细拒绝回执共用同一加法字段约定（`REQ-0212` 的 `data.recovery` / `next_step.retryable` 不被覆盖）；既有单测（`detail-recovery.test.ts`、`sqlite-detail-grain-publish.test.ts`、`mcp-proxy-acl.test.ts`、`inquiry-feedback` 相关）按加法字段更新断言，保留预算续问、未知执行状态与反馈冲突判定回归。
 4. **Task 4：单测与隔离 Docker UAT 套件**
-   - 新增 `UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE`，覆盖 SC-01–SC-08 及与 `REQ-030-113`、`REQ-0212` 的组合回归；新增「别名还原先于单来源限定」顺序回归与「加法字段不覆盖既有可信子树/可见文本」回归。
+   - 新增 `UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE`，覆盖 SC-01–SC-10 及与 `REQ-030-113`、`REQ-0212` 的组合回归；新增「别名还原先于单来源限定」顺序回归、「已知错误透传与归类诚实」回归（SC-09）与「拒绝响应零全量清单附带」载荷回归（SC-10）。
 
 ## 验收
 
-- 必过单元测试：覆盖中英文维度别名排序、`order_by` 与 `orderBy` 两种拼写、维度/度量混合排序、别名冲突拦截、无权字段零放宽、别名还原 → `inferSingleSourceQueryArgs` → `aclCheck` → `applyLucyCallGuard` 顺序断言、加法信封字段补齐与既有 `content[0].text` / `recovery` / `next_step` / `feedback` 子树保留、上游纯文本错误归一化与 `tools/list` Schema 描述断言。
-- 必过隔离 Docker UAT（`UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE`）：SC-01–SC-08 全量通过，含与 `REQ-030-113` 联动的单来源裸字段+别名排序回归。
+- 必过单元测试：覆盖中英文维度别名排序、`order_by` 与 `orderBy` 两种拼写、维度/度量混合排序、别名冲突拦截、无权字段零放宽、别名还原 → `inferSingleSourceQueryArgs` → `aclCheck` → `applyLucyCallGuard` 顺序断言、加法信封字段补齐与既有 `content[0].text` / `recovery` / `next_step` / `feedback` 子树保留、上游确定性错误透传与 `retryable: false`、能力/语法限制不误报“无权限”、拒绝响应零全量清单与 ≤ 4 KB 载荷断言，以及 `tools/list` Schema 描述断言。
+- 必过隔离 Docker UAT（`UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE`）：SC-01–SC-10 全量通过，含与 `REQ-030-113` 联动的单来源裸字段+别名排序回归。
 
 ## 完成定义
 

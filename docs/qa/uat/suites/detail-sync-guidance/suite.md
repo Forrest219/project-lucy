@@ -18,8 +18,8 @@
 | 用例 ID | 关联 SC | 验证要点 |
 |---|---|---|
 | DSG-01 | SC-01 | 未同步索引时纯明细 `lucy_query` 严格 fail-closed 拒绝（零 SQL 下发），同表聚合查询正常成交 |
-| DSG-02 | SC-02 | 拒绝回执不含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`、`data.recovery`（`owner: "governance"` / `action: "handoff"` / `phase: "planning"` / `executionStatus: "not_executed"` / `traceId`）、`next_step.retryable: false`、`next_step.message` 与清晰 `repair`，且不出现 `owner: "admin"` / `trace_id` 等合同外字段 |
-| DSG-03 | SC-03 | 五类脱敏 `detail_reason` 夹具（含 `recovery_open`）与中性回落 `definition_or_generation_unavailable` 逐项区分，返回中零本地路径、零内部密钥、零未授权对象名 |
+| DSG-02 | SC-02 | 拒绝回执不含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`、`data.recovery`（`owner: "governance"` / `action: "handoff"` / `phase: "planning"` / `executionStatus: "not_executed"` / `traceId`）、`next_step.retryable: false`、`next_step.message` 与清晰 `repair`，且不出现 `owner: "admin"` / `trace_id` 等合同外字段，不附带全量连接/source 清单 |
+| DSG-03 | SC-03 | 五类脱敏 `detail_reason` 夹具（含空描述源如 `dm_fin_pl_fact` 形态与 `recovery_open`）与中性回落 `definition_or_generation_unavailable` 逐项区分，返回中零本地路径、零内部密钥、零未授权对象名 |
 | DSG-04 | SC-04 | `lucy_explain_query` 返回一致 `detail_reason`、`data.recovery`、`next_step.retryable`、`next_step.message` 与不可执行摘要（`detailExecutable: false`），不误导为可成交 |
 | DSG-05 | SC-05 | WebUI 启用表/保存 Manifest 后展示状态横幅与「同步索引并生效」按钮；未点击前零自动 `POST /api/semantic-assets/reindex` |
 | DSG-06 | SC-06 | 管理员点击「同步索引并生效」成功后横幅消退，原纯明细 `lucy_query` 原样重试返回正确明细数据 |

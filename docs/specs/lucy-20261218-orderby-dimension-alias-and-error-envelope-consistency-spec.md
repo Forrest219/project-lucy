@@ -10,7 +10,7 @@
 | 撰写人 | Gemini Agent |
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · ADJ-004 |
-| 基于材料 | [REQ-0284 需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md)；[REQ-030-113 查询参数推断与歧义修复 Spec](lucy-20261214-query-argument-normalization-spec.md)；[REQ-0252 单一工具注册表与无感去代号 Spec](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-0212 纯明细同步索引引导 Spec](lucy-20261218-detail-query-sync-index-guidance-spec.md)；2026-12-18 Comate × Lucy 调用日志复盘（会话 `2b3d1e67`） |
+| 基于材料 | [REQ-0284 需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md)；[REQ-030-113 查询参数推断与歧义修复 Spec](lucy-20261214-query-argument-normalization-spec.md)；[REQ-0252 单一工具注册表与无感去代号 Spec](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-0212 纯明细同步索引引导 Spec](lucy-20261218-detail-query-sync-index-guidance-spec.md)；2026-12-18 Comate × Lucy 调用日志复盘（会话 `2b3d1e67`）；2026-12-18 v0.42 14 天生产日志复盘 × v0.43.0 升级 MCP 探查交叉汇总（v2.0） |
 | 适用范围 | MCP Proxy 查询参数规范化（`lucy_query`、`lucy_explain_query`）、Tool Schema 描述及全量 MCP 错误返回信封 |
 | 输出位置 | `docs/specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md` |
 | 台账号 | 无 |
@@ -27,8 +27,8 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：① `lucy_query` 与 `lucy_explain_query` 支持在排序参数（规范 `order_by` 与别名 `orderBy`）的 `field` 中引用当前查询已声明的 `dimensions[].name` 别名（与 `measures[].name` 对齐），在代理规划层确定性还原为规范维度字段；别名还原接入既有授权链并固定在 `REQ-030-113` 单来源限定之前、`aclCheck` 之前执行，还原后的参数完整经过既有 ACL、护栏、明细规划与重校验，不绕过任何既有校验；② 补齐 `lucy_query` / `lucy_explain_query` Tool Schema 中关于 `orderBy` 与无度量明细约束的清晰描述；③ 消除 MCP 代理本地拦截与上游透传错误之间纯文本/JSON 混用：在保留既有 `content[0].text` 可见文本与既有可信子树（`data.recovery` / `data.next_step` / `data.feedback` 等）的前提下，以加法合同在 `data` 中补齐缺失的统一结构化字段。
-- 本条出口：SC-01–SC-08（均为后续验收设计，本次不执行）。
+- 本条承诺：① `lucy_query` 与 `lucy_explain_query` 支持在排序参数（规范 `order_by` 与别名 `orderBy`）的 `field` 中引用当前查询已声明的 `dimensions[].name` 别名（与 `measures[].name` 对齐），在代理规划层确定性还原为规范维度字段；别名还原接入既有授权链并固定在 `REQ-030-113` 单来源限定之前、`aclCheck` 之前执行，还原后的参数完整经过既有 ACL、护栏、明细规划与重校验，不绕过任何既有校验；② 补齐 `lucy_query` / `lucy_explain_query` Tool Schema 中关于 `orderBy` 与无度量明细约束的清晰描述；③ 消除 MCP 代理本地拦截与上游透传错误之间纯文本/JSON 混用，同时根治错误原因被吞（诱导盲目重试）、语法/能力限制误归类为“无访问权限”及拒绝响应附带全量连接/source 清单导致的上下文膨胀：在保留既有 `content[0].text` 可见文本与既有可信子树（`data.recovery` / `data.next_step` / `data.feedback` 等）的前提下，以加法合同在 `data` 中补齐缺失的统一结构化字段并执行载荷最小披露约束。
+- 本条出口：SC-01–SC-10（均为后续验收设计，本次不执行）。
 - 不在本条出口：单来源上下文下未限定裸字段的自动补全（归同列车 `REQ-030-113`）；修改下游 KTX 查询引擎语法；放宽任何表/列 ACL、行权限或字段暴露检查；纯明细发布权威与 WebUI 同步引导（归同列车 `REQ-0212`）。
 - 上线关系：本条收口不表示可上线。
 
@@ -40,8 +40,9 @@
    - 序号 #05：`measures` 声明 `{"expr": "count(distinct ads_token_flow_path.doc_key)", "name": "单据数"}`，`orderBy` 写 `{"field": "单据数", "direction": "desc"}` 成功返回。
    - 序号 #06：`dimensions` 声明 `{"field": "ads_token_flow_path.flow_type", "name": "流程类型"}`，`orderBy` 写 `{"field": "流程类型", "direction": "asc"}`，却在耗时 2,214 ms 透传至下游引擎后报错 `ORDER BY field '流程类型' is not a recognized measure or dimension in this query`。
    - `lucy_query` 的 Tool Schema 仅笼统提示 `Use source-qualified measures, dimensions, filters, segments, and order fields`，未说明度量别名与维度别名的差异。
-2. **MCP 错误信封格式分裂**：
+2. **MCP 错误信封格式分裂、归类失真与拒绝载荷膨胀**：
    - 同一次会话中，`ambiguous_field`（#07）返回结构化 JSON（`{"reason":"ambiguous_field","repair":...,"failureDimension":"用法与语义"}`），而下游透传错误（#06）与明细预检拒绝（#10–#25）返回纯文本 `MCP tool failed: ...`。客户端无法通过统一解析逻辑识别错误码、是否可重试（`retryable`）及修复建议（`repair`）。
+   - 2026-12-18 `v0.43.0` 现场探查与 `v0.42.0` 14 天生产日志交叉复盘进一步暴露三类高频失真：① 不存在的字段（服务端日志明确 `Column '...' does not exist`）、不存在的 measure、measure 夹带写操作，服务端已有清晰原因却未被透传，返回统一变为“失败原因尚未确认…请重试同一请求”，直接诱导 Agent 原样盲目重试；② 原始 SQL 参数、measure 内子查询、跨连接引用字段、`entity_details` 被拒统一错报为“当前身份不具备…访问权限”；③ 上述拒绝响应每条均附带完整连接列表和全量 source 清单，造成严重上下文膨胀（生产 `entity_details` P50 载荷达 185.5 KB）。
 
 ## 2. 功能合同
 
@@ -97,12 +98,17 @@
      - `failureDimension`：沿用既有分类口径 `"用法与语义" | "参数不合法" | "系统可用性"`（`query-guardrails.ts` `LucyCallFailureDimension`；授权拒绝按既有 `feedback.category` 对应维度归类，不新增第四个枚举值）；
      - `traceId`：同次调用追踪号（camelCase，**不使用** `trace_id`），与 `feedback.traceId` 同源；
      - `originLayer`：中性化来源层标识，取值遵循 `REQ-0252` 落地后的公开层名表；在 `REQ-0252` 合入前不得输出内部模块代号（可用既有中性值，不泄露 `mcp-proxy` 等实现名）。
-   - 新错误码（`ambiguous_order_by_alias`、`invalid_order_by_field`、`upstream_query_error`）必须登记到 `inquiry-feedback.ts` 的 `LOCAL_REASON_CATEGORY` 与公开码表（`KNOWN_CODE_PREFIXES` / `publicFailureCode`）并有对应单测；未登记码不得出现在公开信封中。
-3. **上游纯文本错误归一化（仍为加法）**：
-   - 当下游执行引擎返回纯文本错误（如 `ORDER BY field '...' is not a recognized measure or dimension in this query`）时，代理层在既有失败最终化路径上：保留既有 `content[0].text` 的可读文本（不原样泄露内部堆栈/路径），并在 `data` 中按映射表补齐上述统一字段；可识别形态映射到对应 `reason` 与 `repair`（例如排序字段不识别 → `invalid_order_by_field`），不可识别形态统一归入 `upstream_query_error`；上游原文只进审计。
+   - 新错误码（`ambiguous_order_by_alias`、`invalid_order_by_field`、`invalid_field_reference`、`invalid_measure_reference`、`write_operation_forbidden`、`raw_sql_forbidden`、`subquery_in_measure_forbidden`、`cross_connection_reference_forbidden`、`upstream_query_error`）必须登记到 `inquiry-feedback.ts` 的 `LOCAL_REASON_CATEGORY` 与公开码表（`KNOWN_CODE_PREFIXES` / `publicFailureCode`）并有对应单测；未登记码不得出现在公开信封中。
+3. **上游纯文本错误归一化与原因透传（禁止吞因诱导重试）**：
+   - 当下游执行引擎返回纯文本或确定性校验错误（如 `ORDER BY field '...' is not a recognized measure or dimension in this query`、`Column '...' does not exist`、不存在的 measure、measure 夹带写操作等）时，代理层在既有失败最终化路径上：保留脱敏可读文本，并在 `data` 中按映射表补齐统一字段，**严禁**吞掉已有明确原因并退化为“失败原因尚未确认…请重试同一请求”文案。
+   - 确定性请求错误映射原则：未知排序字段 → `invalid_order_by_field`；不存在列/维度 → `invalid_field_reference`；不存在度量 → `invalid_measure_reference`；写操作夹带 → `write_operation_forbidden`。上述四类必须设定 `retryable: false`（需修改请求后再试，不得原样重试），`failureDimension` 归入 `"用法与语义"` 或 `"参数不合法"`，并在 `repair` 中给出明确修改指引；仅真正属于不可识别/瞬时上游故障的错误才归入 `upstream_query_error`；上游原文只进审计。
    - 上游透传值必须继续经既有白名单脱敏（`scrubUpstreamValue` / 公开枚举白名单）：上游返回的未知 `reason`、`owner`、`action`、`executionStatus` 等枚举外值会被丢弃或回落为既有安全值（如 `unknown`），不得直接把上游字段原样复制进统一字段。
-4. **兼容与安全**：
-   - 既有读取 `content[0].text` 的调用方保持可解析（文本与既有前缀保留）；读取 `result.data` 的新调用方可通过新增字段获得稳定机器码、修复建议与追踪号；两种读取方式并存，不破坏任何一方。
+4. **错误归类诚实性（区分真实权限拒绝 vs 能力/语法限制）**：
+   - 原始 SQL 参数禁用（`raw_sql_forbidden`）、measure 内写子查询（`subquery_in_measure_forbidden`）、跨连接引用字段（`cross_connection_reference_forbidden`）以及只读策略写操作拦截（`write_operation_forbidden`）属于**能力/语法/护栏限制**，其 `data.reason`、`data.failureDimension`（`"参数不合法"` / `"用法与语义"`）与 `message` / `repair` 必须按真实原因诚实表述，**不得**统一错报为“当前身份不具备…访问权限”。真实权限拒绝（如无连接/表/列/工具权限）继续沿用既有权限拒绝码与文案，两类语义清晰分离。
+5. **拒绝响应最小披露与载荷瘦身（禁止附带全量清单）**：
+   - 所有 `isError: true` 拒绝响应（覆盖 `lucy_query`、`lucy_explain_query`、`entity_details` 及其他 MCP 工具拒绝）**严禁**在文本或 `data` 中附带全量连接清单或全量 source 列表；仅允许返回与当前报错直接相关的脱敏最小上下文或引导按需调用目录工具，单条错误响应 `data` 载荷预算控制在 **≤ 4 KB**（既有 `REQ-030-113` 多源歧义受控修复示例按既有上限裁剪，不回退为全量目录倾倒）。
+6. **兼容与安全**：
+   - 既有读取 `content[0].text` 的调用方保持可解析（真实权限拒绝与参数错误的既有前缀保留）；读取 `result.data` 的新调用方可通过新增字段获得稳定机器码、修复建议与追踪号；两种读取方式并存，不破坏任何一方。
    - 不泄露未授权表名、列值、内部路径、堆栈或凭据；不改变 `result.isError` 的判定与 HTTP 状态选择。
    - 既有回归测试（`detail-recovery`、明细发布/权限相关单测、`mcp-proxy-acl`、`inquiry-feedback` 既有用例）需按加法字段更新断言，保留预算续问、未知执行状态与反馈冲突判定等回归。
 
@@ -181,5 +187,7 @@ function finalizeUpstreamFailureAdditive(envelope, traceId):
 | SC-04 别名冲突确定性拦截 | 维度别名与度量别名同名或重复维度别名被 `orderBy` 引用时，代理层零下游转发即返回 `ambiguous_order_by_alias` 结构化信封 |
 | SC-05 授权零放宽 | 指向无权字段或未暴露字段的维度别名在还原后仍被 ACL / `field_not_exposed` 拦截 |
 | SC-06 上游纯文本错误信封归一化（加法） | 模拟下游返回纯文本校验/执行错误，MCP 响应保留既有 `content[0].text` 可读文本与既有 `data.recovery`/`data.next_step`/`data.feedback` 子树，同时在 `data` 中补齐 `reason`/`message`/`repair`/`retryable`/`failureDimension`/`traceId`/`originLayer`（camelCase，无 `trace_id`），未知上游码回落为 `upstream_query_error` |
-| SC-07 本地与上游错误信封同构（加法） | 抽检 `ambiguous_field`、`invalid_order_by_field`、`field_exposure_unavailable` 与上游错误，均有同一组统一字段且互不覆盖既有可信子树；无裸文本泄露、无内部模块代号，既有 `Access denied:` / `Invalid arguments:` 文本与预算续问凭证保持可解析 |
+| SC-07 本地与上游错误信封同构（加法） | 抽检 `ambiguous_field`、`invalid_order_by_field`、`field_exposure_unavailable` 与上游错误，均有同一组统一字段且互不覆盖既有可信子树；无裸文本泄露、无内部模块代号，既有真实权限拒绝与参数错误的文本前缀及预算续问凭证保持可解析 |
 | SC-08 Schema 描述一致性 | `tools/list` 返回的 `lucy_query` / `lucy_explain_query` 描述准确反映 `orderBy` 别名规则与约束 |
+| SC-09 已知原因透传与错误归类诚实 | 构造不存在字段（`Column '...' does not exist`）、不存在 measure、measure 夹带写操作、原始 SQL 参数、measure 内子查询、跨连接引用 6 类夹具：前 3 类透传对应脱敏原因码与 `retryable: false`，绝不返回“失败原因尚未确认…请重试”；后 3 类按能力/语法限制归类，绝不误报“当前身份不具备访问权限”；写操作均被拒且底层数据零变更 |
+| SC-10 拒绝响应最小载荷（禁附全量清单） | 抽检原始 SQL、子查询、跨连接引用与 `entity_details` 被拒响应：文本与 `data` 均不包含全量连接清单或全量 source 列表，且单条错误响应 `data` 载荷 ≤ 4 KB |

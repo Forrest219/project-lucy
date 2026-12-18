@@ -15,12 +15,12 @@
 - 提出日期 / 来源：2026-12-18，Comate × Lucy MCP 工具调用日志复盘（会话 `2b3d1e67-6660-42cc-8d5a-61ff6ccf1d3e`，共 28 次 `lucy_query`）。
 - 现象或痛点：
   1. **`orderBy` 别名行为不对称（日志 #05 vs #06）**：#05 使用度量别名（`measures[].name = "单据数"`）排序成功；#06 使用维度别名（`dimensions[].name = "流程类型"`）排序，在耗时 2,214 ms 走到下游执行引擎后报错 `ORDER BY field '流程类型' is not a recognized measure or dimension in this query`。`lucy_query` 的 Tool Schema 描述也未说明这一限制。
-  2. **MCP 错误载荷契约分裂（日志 #06、#07、#10–#25）**：代理层护栏拦截（如 #07 `ambiguous_field`）返回结构化 JSON（`{"reason", "repair", "failureDimension"}`），而下游透传错误（#06）与明细预检拒绝（#10–#25）返回纯文本（`MCP tool failed: ...`），客户端无法用统一结构解析错误码、可重试性与修复建议。
+  2. **MCP 错误载荷契约分裂、归类失真与拒绝载荷膨胀（日志 #06、#07、#10–#25 及 2026-12-18 v0.43.0 实测）**：代理层护栏拦截（如 #07 `ambiguous_field`）返回结构化 JSON，而下游透传错误（#06）与明细预检拒绝（#10–#25）返回纯文本；且 v0.43.0 实测进一步暴露不存在字段/measure 与写操作夹带被吞因提示“请重试”、原始 SQL/子查询/跨连接引用/`entity_details` 被拒统一错报为“无访问权限”并附带全量连接与 source 清单导致上下文膨胀。
 
 ## 期望方向（非实现承诺）
 
 - 在 `lucy_query` / `lucy_explain_query` 参数解析层支持 `orderBy[].field` 引用当前查询已声明的 `dimensions[].name` 别名，并在权限校验与下发前还原为规范源字段，与 `measures[].name` 行为对齐；同步补全 Tool Schema 说明。
-- 统一 MCP 代理层与上游透传错误的返回信封为结构化 JSON（含 `reason`、`repair`、`retryable`、`failureDimension`、`trace_id`，对齐 `REQ-0252` 中性化契约）。
+- 以加法合同统一 MCP 代理层与上游透传错误的返回信封（含 `reason`、`repair`、`retryable`、`failureDimension`、`traceId`，对齐 `REQ-0252` 中性化契约），透传已有明确失败原因（不再诱导盲目重试）、区分真实权限拒绝与能力/语法限制，并禁止拒绝响应附带全量连接和 source 清单。
 
 ## 非目标与边界
 

@@ -37,9 +37,9 @@
 1. **既有根因（2026-12-06 / 2026-12-09）**：
    - `REQ-0183` D-G1 确立了无度量明细（detail-mode）查询的 fail-closed 契约：必须证明基线所指发布权威与语义执行代次已确认，否则拒绝并返回 `field_exposure_unavailable`。
    - `REQ-0225` 已补齐基线记录防挤出与 `GET /api/semantic-assets/publish-authority` 只读诊断接口，但明确将 **P3（管理侧 UI 提示/横幅）** 与 **P4/P5（面向 Agent 的拒绝文案、`next_step` 与 `retryable` 诚实性）** 划出出口，留待 `REQ-0212` 承接。
-2. **新增现场证据（2026-12-18 Comate × Lucy 调用日志）**：
-   - 会话 `2b3d1e67-6660-42cc-8d5a-61ff6ccf1d3e` 共 28 次 `lucy_query`：15 次带 `measures` 聚合查询 100% 成功；11 次不带 `measures` 纯明细查询 100% 在 512–777 ms 内返回纯文本 `Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.`。
-   - 由于拒绝文案以 `Access denied` 开头且缺少细粒度原因码与不可重试提示，Comate 客户端将其误判为「高基数/多维组合曝光拦截」，连续更换 11 组字段组合盲试，最终被迫改写为 6 次单维伪聚合查询硬拼结果，既额外浪费 11 次失败调用，也丢失了审批轨迹的逐行明细粒度。
+2. **新增现场证据（2026-12-18 双环境复现）**：
+   - **Comate × Lucy 调用日志（会话 `2b3d1e67-6660-42cc-8d5a-61ff6ccf1d3e`）**：共 28 次 `lucy_query`，15 次带 `measures` 聚合查询 100% 成功，11 次不带 `measures` 纯明细查询 100% 返回纯文本 `Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified...`。因前缀为 `Access denied` 且缺细粒度原因码与不可重试提示，客户端误判为字段组合曝光拦截，连续换 11 组字段盲试，最终被迫改写为伪聚合查询。
+   - **腾讯云 `v0.43.0` 升级 MCP 探查（C-03）**：在另一套独立升级实例上，对源描述为空的 `test.dm_fin_pl_fact` 执行无度量仅维度查询同样触发 `activated definition and execution generation could not be verified` 执行前拦截，而加上合法度量 `count(dm_fin_pl_fact.account_name)` 立即正常返回 10 行——进一步验证无度量明细拦截的根因细分、非误导回执与空描述/未同步源诊断边界为跨环境共性痛点。
 
 ## 2. 功能合同
 
@@ -121,7 +121,7 @@ function handleDetailModeQueryOrExplain(req, authCtx, publishAuthority):
 
 - **严格 fail-closed**：未完成同步索引或发布权威未证明时，任何无度量纯明细请求仍必须被拒绝，零 SQL 下发。
 - **禁止自动恢复**：不在查询路径或启动路径静默触发 reindex 或改写基线。
-- **最小披露原则**：所有新增 `detail_reason` 与 `repair` 文案禁止暴露本地磁盘路径、基线文件名、未授权连接/表名或管理员凭据。
+- **最小披露与载荷红线**：所有新增 `detail_reason` 与 `repair` 文案禁止暴露本地磁盘路径、基线文件名、未授权连接/表名或管理员凭据；拒绝响应须遵守同列车 `REQ-0284` 载荷最小披露约束，**严禁**附带全量连接清单或全量 source 列表（单条错误 `data` 载荷 ≤ 4 KB）。
 - **错误信封协同（加法合同）**：本条的拒绝回执继续经既有公开反馈投影（`REQ-0259`）下发，不重建或替换现有字段；同列车 `REQ-0284` 的 MCP 错误信封统一为**加法式信封**（保留既有 `content[0].text` 可见文案与 `data.recovery`／`next_step`／`feedback`／`_meta.lucy` 等可信子树，仅补齐缺失的结构化字段，`traceId` 沿用既有 camelCase 命名），`REQ-0252` 的 `originLayer` 中性化字段由同源构造器注入。
 
 ## 4. 验收场景（设计期，本次不执行）
@@ -129,8 +129,8 @@ function handleDetailModeQueryOrExplain(req, authCtx, publishAuthority):
 | 场景 | 验证要点 |
 |---|---|
 | SC-01 未同步仍严格拒绝 | 新启用表未点「同步索引并生效」时，纯明细 `lucy_query` 仍被拒绝，零 SQL 下发，同表带 `measures` 聚合查询成功 |
-| SC-02 非误导文案与诚实回执 | 拒绝响应不再包含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`（夹具须可独立证明存在待同步变更）、`data.recovery: { owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed", traceId }`、`data.next_step.retryable: false`、`data.next_step.message` 及同次 `traceId`；不得出现表外 `owner: "admin"`／`action: "sync_semantic_index"`／顶层 `trace_id` |
-| SC-03 细粒度原因码脱敏区分 | 分别构造未同步、恢复未清零（`recovery_open`）、执行层未确认、代次不一致与内部异常五类夹具，均返回对应脱敏 `detail_reason`，且不含磁盘路径或未授权对象名；不可归类原因返回中性回落码 `definition_or_generation_unavailable` 而非臆测 `index_not_synced` |
+| SC-02 非误导文案与诚实回执 | 拒绝响应不再包含 `Access denied` 前缀，返回结构化 `reason: "field_exposure_unavailable"`、`detail_reason: "index_not_synced"`（夹具须可独立证明存在待同步变更）、`data.recovery: { owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed", traceId }`、`data.next_step.retryable: false`、`data.next_step.message` 及同次 `traceId`；不得出现表外 `owner: "admin"`／`action: "sync_semantic_index"`／顶层 `trace_id`，且不得附带全量连接或全量 source 清单 |
+| SC-03 细粒度原因码脱敏区分 | 分别构造未同步（含空描述源如 `dm_fin_pl_fact` 形态）、恢复未清零（`recovery_open`）、执行层未确认、代次不一致与内部异常五类夹具，均返回对应脱敏 `detail_reason`，且不含磁盘路径或未授权对象名；不可归类原因返回中性回落码 `definition_or_generation_unavailable` 而非臆测 `index_not_synced` |
 | SC-04 `lucy_explain_query` 不误读 | 对未同步源执行 `lucy_explain_query`（无度量明细），`detailPlanning` 返回与 `lucy_query` 同值的 `detail_reason`、`next_step.retryable`、`next_step.message` 与 `recovery`，并带 `detailExecutable: false`，不误导为可直接成交 |
 | SC-05 WebUI 提示与直达同步 | 启用表/保存 Manifest 后未同步时，WebUI 清晰展示状态横幅与「同步索引并生效」按钮；未点击前后台不自动触发 |
 | SC-06 同步后主路径闭环恢复 | 管理员按提示点击「同步索引并生效」完成后，横幅消退，原纯明细 `lucy_query` 请求原样重试成功返回数据 |
