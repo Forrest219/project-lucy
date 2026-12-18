@@ -5,25 +5,43 @@
   "suites": {
     "UAT-SUITE-MYSQL-DETAIL-DUPLICATE-PRESERVATION": {
       "dir": "mysql-detail-duplicate-preservation",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "linked", "reason": "变更共享授权屏障、响应提交与预算结算。保留专项和首败，局部计时仅作补充。" }
+      "mip": {
+        "status": "linked",
+        "reason": "变更共享授权屏障、响应提交与预算结算。保留专项和首败，局部计时仅作补充。"
+      }
     },
     "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS": {
       "dir": "req0282-read-source-alias-resolution",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "local", "reason": "核心链路调整：解析前置＋候选级完整鉴权只改 lucy_read_source 路由；保留物理名／语义名／conn.source／nameKind 的真实 MCP 耗时与调用次数对照。" }
+      "mip": {
+        "status": "local",
+        "reason": "核心链路调整：解析前置＋候选级完整鉴权只改 lucy_read_source 路由；保留物理名／语义名／conn.source／nameKind 的真实 MCP 耗时与调用次数对照。"
+      }
     },
     "UAT-SUITE-REQ0235-OPS-EVIDENCE-DETAIL-OBSERVABILITY": {
       "dir": "req0235-ops-evidence-detail-observability",
-      "faces": ["mcp", "api"],
+      "faces": [
+        "mcp",
+        "api"
+      ],
       "tier": "strict",
-      "mip": { "status": "exempt", "reason": "本条只验证 ops-evidence 就绪态与明细内部异常透传的机器码／审计分类，不改问询执行算法，不主张性能通过；性能归 UAT-MIP。" }
+      "mip": {
+        "status": "exempt",
+        "reason": "本条只验证 ops-evidence 就绪态与明细内部异常透传的机器码／审计分类，不改问询执行算法，不主张性能通过；性能归 UAT-MIP。"
+      }
     },
     "UAT-SUITE-ROW-POLICY-SCOPED-METADATA": {
       "dir": "row-policy-scoped-metadata",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
       "mip": {
         "status": "local",
@@ -32,33 +50,63 @@
     },
     "UAT-SUITE-CONFIGURABLE-SYSTEM-BRANDING-V2": {
       "dir": "configurable-system-branding-v2",
-      "faces": ["webui", "api", "mcp"],
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "exempt", "reason": "品牌文案、Logo 与邮件模板渲染不改 MCP 查询执行算法；SC-09 仍须改名前后纯 MCP 对照。" }
+      "mip": {
+        "status": "exempt",
+        "reason": "品牌文案、Logo 与邮件模板渲染不改 MCP 查询执行算法；SC-09 仍须改名前后纯 MCP 对照。"
+      }
     },
     "UAT-SUITE-ROW-POLICY-SQL-CONDITIONS": {
       "dir": "row-policy-sql-conditions",
-      "faces": ["webui", "api", "mcp"],
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "linked" }
+      "mip": {
+        "status": "linked"
+      }
     },
     "UAT-SUITE-CODENAME-STOP-BLEEDING": {
       "dir": "codename-stop-bleeding",
-      "faces": ["webui", "api", "mcp"],
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "exempt", "reason": "冻名与文案不改执行算法，随 A–D 核对工具和接入兼容性。" }
+      "mip": {
+        "status": "exempt",
+        "reason": "冻名与文案不改执行算法，随 A–D 核对工具和接入兼容性。"
+      }
     },
     "UAT-SUITE-QUERY-CONTEXT-DELIVERY": {
       "dir": "query-context-delivery",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "local", "reason": "仅附带已有授权范围内的上下文，QCD-08 保留逐工具预算、读取次数和耗时对照。" }
+      "mip": {
+        "status": "local",
+        "reason": "仅附带已有授权范围内的上下文，QCD-08 保留逐工具预算、读取次数和耗时对照。"
+      }
     },
     "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION": {
       "dir": "query-argument-normalization",
-      "faces": ["mcp"],
+      "faces": [
+        "mcp"
+      ],
       "tier": "strict",
-      "mip": { "status": "local", "reason": "仅规范查询参数，QAN-08 保留显式、推断、拒绝与重放的耗时和调用对照。" }
+      "mip": {
+        "status": "local",
+        "reason": "仅规范查询参数，QAN-08 保留显式、推断、拒绝与重放的耗时和调用对照。"
+      }
     },
     "UAT-SUITE-INQUIRY-FAILURE-FEEDBACK": {
       "dir": "inquiry-failure-feedback",
@@ -115,7 +163,10 @@
         "mcp"
       ],
       "tier": "strict",
-      "mip": { "status": "local", "reason": "单源治理查询绑定修复，不改快照算法或缓存，OGQS-09 保留冷暖与拒绝恢复对照。" }
+      "mip": {
+        "status": "local",
+        "reason": "单源治理查询绑定修复，不改快照算法或缓存，OGQS-09 保留冷暖与拒绝恢复对照。"
+      }
     },
     "UAT-SUITE-SEMANTIC-EXECUTION-GATE-ESCAPE": {
       "dir": "semantic-execution-gate-escape",
@@ -1497,6 +1548,29 @@
       "mip": {
         "status": "local",
         "reason": "REQ-0290 调整 MCP 代理 initialize instructions 生成、lucy_catalog 增量字段、prompts 通道与失败/空结果下一步投影；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（FQG-07）；若实现实际改动权限热路径或全局响应提交，按实际 diff 升级 mip linked。"
+      }
+    },
+    "UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE": {
+      "dir": "orderby-alias-error-envelope",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0284 调整 MCP 代理查询参数规划与失败信封投影；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（OAE-10）；若实现实际改动权限热路径或全局响应提交，按实际 diff 升级 mip linked。"
+      }
+    },
+    "UAT-SUITE-DETAIL-SYNC-GUIDANCE": {
+      "dir": "detail-sync-guidance",
+      "faces": [
+        "mcp",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0212 调整纯明细拒绝回执与 WebUI 同步索引引导；保留同身份同数据改前/候选 MCP 与 WebUI 交互耗时/调用次数/错误/恢复对照（MCP 与 API 分列）；若 diff 触及共享授权屏障/全局响应提交则升级 mip linked。"
       }
     }
   }
