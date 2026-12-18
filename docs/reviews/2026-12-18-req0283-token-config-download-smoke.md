@@ -9,7 +9,7 @@
 | 配对 Spec / Plan | [Spec](../specs/lucy-20261214-token-mcp-config-download-spec.md) · [Plan](../plans/lucy-20261214-token-mcp-config-download-plan.md) |
 | 候选代码 | 分支 `feat/req0283-token-mcp-config-download`，基于 `origin/main` `11f8dbdf`；代码提交 `3adb0ae933e08949d0d38055e93defe86e82eba8`（移植旧提交 `54f07865`＋`fa322b46`，旧编号 `REQ-0252` 统一改为 `REQ-0283`） |
 | 候选镜像 | `project-lucy:req0283-lean`（`sha256:376e43c55577ecf27cca45bd870f38e0bcaf404f9ae9699b85758abd6524fa9d`，`linux/arm64`）；`/api/health` `gitSha=3adb0ae933e08949d0d38055e93defe86e82eba8`、`gitDirty=false` |
-| 结论 | SC-01–SC-04 组件／工具单测通过；SC-05 Docker lean 真实前台浏览器冒烟完成（E1–E12 全状态）；SC-06 相关门禁 0 新增违规。**开发台登记 `S4.1`（UAT 待测：本条未挂独立 UAT 套件，SC-05 为可选冒烟）；≠ `S5`；≠ UAT PASS；≠ 可上线** |
+| 结论 | SC-01–SC-04 组件／工具单测通过；SC-05 Docker lean 真实前台浏览器冒烟完成（E1–E12 全状态）；SC-06 相关门禁 0 新增违规。**冒烟当日开发台登记 `S4.1`（UAT 待测：当时未挂独立 UAT 套件，SC-05 为可选冒烟）；该状态已作废，2026-12-18 收口已登记套件并推进 `S5`（见[收口记录](2026-12-18-req0283-s5-closure-record.md)）** |
 | 证据目录 | [`docs/reviews/evidence/2026-12-18-req0283-token-config-download/`](evidence/2026-12-18-req0283-token-config-download/) |
 
 ## 1. 环境与隔离边界
@@ -95,7 +95,7 @@
 
 ## 7. 未覆盖与既有基线
 
-- `docs/qa/uat/INDEX.md` **未**登记独立 UAT 套件（Spec 明示首版以组件单测＋可选浏览器冒烟收口）；因此开发台按治理登记 **`S4.1`（UAT 待测／无独立套件）**，不写 `S5`、不写 UAT PASS。后续若主张完整用户旅程 UAT，须另挂测试台套件并补 `runs/`。
+- **（2026-12-18 S5 收口后本段已作废，不得当作现值）** 冒烟当时 `docs/qa/uat/INDEX.md` 未登记独立 UAT 套件（Spec 明示首版以组件单测＋可选浏览器冒烟收口），开发台按治理登记 `S4.1`（UAT 待测／无独立套件）。2026-12-18 收口时已登记轻量 strict 套件 [UAT-SUITE-REQ0283-TOKEN-CONFIG-DOWNLOAD](../qa/uat/suites/req0283-token-config-download/suite.md) 并落[2026-12-18 跑次](../qa/uat/suites/req0283-token-config-download/runs/2026-12-18-mavis-req0283-token-config-download.md)，阶段推进 `S5`（功能合同已收口）；见[收口记录](2026-12-18-req0283-s5-closure-record.md)。
 - `npm run pm:gaps:check` 在本次基线 `origin/main` `11f8dbdf` 上已有 2 条既有 `FAIL`（`REQ-0268`、`REQ-0267` 未纳入 `v0.43.0-scope.md`），与 REQ-0283 无关；本次未新增违规、未修改 0.43 范围单。
 - `node inbox/req0283-smoke.mjs` 中使用的 `configured-E3-sign-failure-toast.png` 在 E3（agent 路由）场景生成，E9 复用同一 Toast 行为并另留 Endpoint 不可用截图。
 

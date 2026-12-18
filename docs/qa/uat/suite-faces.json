@@ -1476,6 +1476,17 @@
         "status": "exempt",
         "reason": "2026-12-13 委托人确认本次产品路由与作者兼容复验不强制 MIP，不主张性能通过。"
       }
+    },
+    "UAT-SUITE-REQ0283-TOKEN-CONFIG-DOWNLOAD": {
+      "dir": "req0283-token-config-download",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0283 仅为 Token 签发成功页的浏览器端 Blob 下载 UX，不改 MCP 查询执行算法、权限面或响应提交；不主张问询性能预算。"
+      }
     }
   }
 }
