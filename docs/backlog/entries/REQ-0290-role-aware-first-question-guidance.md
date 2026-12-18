@@ -5,14 +5,14 @@
 | 稳定 ID | `REQ-0290` |
 | 类型 | 需求 |
 | 优先级 | `P1`（候选；目标版本待排期；不入既有核心分母） |
-| 漏斗阶段 | `S1｜`（以 Spec 头部为唯一事实源） |
+| 漏斗阶段 | `S2｜`（以 Spec 头部为唯一事实源） |
 | 目标版本 | —（待排期） |
-| 关联 Spec | [Spec](../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md)（v0.2-draft） |
-| 关联 Plan | [Plan](../../plans/lucy-20261218-role-aware-first-question-guidance-plan.md)（v0.2-draft） |
+| 关联 Spec | [Spec](../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md)（v1.0） |
+| 关联 Plan | [Plan](../../plans/lucy-20261218-role-aware-first-question-guidance-plan.md)（v1.0） |
 | UAT 套件 | [`UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE`](../../qa/uat/suites/first-question-guidance/suite.md) · **NOT RUN** |
 | 前置依赖 | `REQ-0252`（工具注册表／双 Profile 命名派生）· `REQ-0259`／`REQ-0284`（失败信封唯一生产者）· 既有 `lucy_catalog`／skills／metrics 可见性过滤 |
-| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md)（CHANGES REQUESTED；已按 P1/P2 修订至 v0.2-draft） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。仅需求登记及 Spec／Plan／测试台套件文档起草（S1）；终稿未确权，未获运行代码开发授权；UAT 未执行；≠ 可上线 |
+| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md)（CHANGES REQUESTED；已按 P1/P2 修订至 v0.2-draft）；v1.0 终稿已确权（2026-12-18 委托人明示，无需 Codex CLI） |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。已登记并完成 Spec／Plan／测试台套件起草与终稿确权（S2，2026-12-18 委托人明示，无需 Codex CLI）；§8 开放问题已按推荐答案裁定；未获运行代码开发授权（S3）；UAT 未执行；≠ 可上线 |
 
 ## 来源与背景
 
@@ -47,7 +47,7 @@
 
 ## 开放问题
 
-见 [Spec §8](../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md#8-开放问题终稿确权前裁定)：首会话触发判定归属、starter 来源与预算、Prompt 命名与客户端可见性、下一步载荷落位、是否引入效果度量、是否拆分实施。
+全部开放问题已于 2026-12-18 按推荐答案由委托人明示终稿确权（无需 Codex CLI），裁定见 [Spec §8](../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md#8-开放问题裁定2026-12-18-终稿确权)：模型无状态自判；starter 来源优先级与预算（≤5 条／单条 ≤120 字符／小节 ≤600 字符／保持 1 秒决策线）；固定 Prompt 保留名（`data_starter_questions`／`lucy_starter_questions`）；下一步优先复用既有信封字段；不内置效果度量；子合同 A／B 分两波实施分列判定。
 
 ## 关联
 
