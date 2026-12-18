@@ -2409,6 +2409,23 @@ export function inferSingleSourceQueryArgs(
   let normalizedCount = 0;
   const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
   const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+  const QUALIFIED_DOTTED_KEY = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
+  const knownConnectionIds = new Set<string>(
+    [connectionId, ...sources.map((source) => source.connectionId)].filter(
+      (id): id is string => typeof id === "string" && id.trim().length > 0
+    )
+  );
+  const isAlreadyQualifiedMeasureKey = (value: string): boolean => {
+    const trimmed = value.trim();
+    if (QUALIFIED_DOTTED_KEY.test(trimmed)) return true;
+    for (const connId of knownConnectionIds) {
+      if (trimmed.startsWith(`${connId}.`)) {
+        const rest = trimmed.slice(connId.length + 1);
+        if (/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(rest)) return true;
+      }
+    }
+    return false;
+  };
   const outputAliases = collectDeclaredOrderByAliasKeys(args);
   if (Array.isArray(args.measures)) {
     for (const measure of args.measures) {
@@ -2515,8 +2532,10 @@ export function inferSingleSourceQueryArgs(
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
       // REQ-030-113 §合同2 — string measures are semantic keys OR ad-hoc SQL
-      // expressions; ad-hoc strings go through the tokenizer (alias-preserving,
-      // unknown functions untouched) instead of a blanket prefix.
+      // expressions; already-qualified keys (including connectionId.source.measure
+      // with hyphenated connection IDs) stay untouched instead of entering the
+      // SQL tokenizer.
+      if (isAlreadyQualifiedMeasureKey(measure)) return measure;
       if (!SEMANTIC_KEY.test(measure.trim()) && /[A-Za-z_]/.test(measure)) {
         const tokenized = qualifySqlExpr(measure);
         if (tokenized !== measure) normalizedCount += 1;

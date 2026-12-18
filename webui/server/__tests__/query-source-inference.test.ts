@@ -172,4 +172,20 @@ describe("REQ-030-113 single-source query normalization", () => {
     );
     expect(orderByAlias.args.order_by).toEqual([{ field: 'cnt' }]);
   });
+
+  it("preserves already-qualified multi-segment and hyphenated connectionId measure keys", () => {
+    const connQualified = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders", connectionId: "mysql-aliyun" }]),
+      { connectionId: "mysql-aliyun", measures: ["mysql-aliyun.superstore_orders.count"] }
+    );
+    expect(connQualified.args.measures).toEqual(["mysql-aliyun.superstore_orders.count"]);
+    expect(connQualified.normalizedCount).toBe(0);
+
+    const schemaQualified = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders", connectionId: "mysql-aliyun", schema: "app" }]),
+      { connectionId: "mysql-aliyun", measures: ["app.superstore_orders.count"] }
+    );
+    expect(schemaQualified.args.measures).toEqual(["app.superstore_orders.count"]);
+    expect(schemaQualified.normalizedCount).toBe(0);
+  });
 });
