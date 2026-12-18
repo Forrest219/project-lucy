@@ -91,6 +91,16 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
+import { formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import {
+  MCP_TOOL_PROFILE_HEADER,
+  appendLegacySkillAliasBridge,
+  bindSessionToolProfile,
+  projectToolsListForProfile,
+  resolveRequestToolProfile,
+  translateIncomingToolCall,
+  type WireToolDef
+} from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
@@ -704,15 +714,15 @@ function forwardToUpstream(
         if (diag) {
           diag.markDeadlineFired("upstream_inactivity_timeout");
           diag.recordTrigger({
-            kind: "lucy_inactivity_timeout",
-            originLayer: "lucy_proxy",
+            kind: "gateway_inactivity_timeout",
+            originLayer: "mcp_gateway",
             detail: `${label} upstream inactivity timeout after ${UPSTREAM_TIMEOUT_MS}ms`,
             trustedDetail: true,
             proven: true
           });
           diag.recordObservedError({
             category: "timeout",
-            originLayer: "lucy_proxy",
+            originLayer: "mcp_gateway",
             code: "upstream_inactivity_timeout",
             rawSource: "local_timer",
             trustedMessage: `${label} upstream timeout after ${UPSTREAM_TIMEOUT_MS}ms`
@@ -731,15 +741,15 @@ function forwardToUpstream(
           if (diag) {
             diag.markDeadlineFired("upstream_hard_deadline");
             diag.recordTrigger({
-              kind: "lucy_hard_deadline",
-              originLayer: "lucy_proxy",
+              kind: "gateway_hard_deadline",
+              originLayer: "mcp_gateway",
               detail: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`,
               trustedDetail: true,
               proven: true
             });
             diag.recordObservedError({
               category: "timeout",
-              originLayer: "lucy_proxy",
+              originLayer: "mcp_gateway",
               code: "upstream_hard_deadline",
               rawSource: "local_timer",
               trustedMessage: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`
@@ -871,7 +881,7 @@ async function handshakeUpstreamSessionUnsafe(identity: Identity, parent?: SpanH
     params: {
       protocolVersion: UPSTREAM_PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: "lucy-mcp-proxy", version: UPSTREAM_HANDSHAKE_CLIENT_VERSION }
+      clientInfo: { name: "semantic-mcp-gateway", version: UPSTREAM_HANDSHAKE_CLIENT_VERSION }
     }
   }));
 
@@ -4319,25 +4329,50 @@ async function buildRoleAwareInstructionsUntimed(
   }
 }
 
-const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g;
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
 
-/** REQ-0260 SC-04: instructions may name only tools present in this session's tools/list. */
-export function filterInstructionToolReferences(text: string, visibleTools: ReadonlySet<string>): string {
-  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => (visibleTools.has(name) ? name : "a tool listed in tools/list"));
+/** REQ-0260 SC-04 + REQ-0252 §5.2: instructions may name only tools present in this session's tools/list (derived per profile). */
+export function filterInstructionToolReferences(
+  text: string,
+  visibleTools: ReadonlySet<string>,
+  profile: ToolProfile = "canonical"
+): string {
+  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => {
+    const sessionName = formatToolNameForSession(name, profile);
+    if (visibleTools.has(sessionName)) return sessionName;
+    if (visibleTools.has(name)) return formatToolNameForSession(name, profile);
+    return "a tool listed in tools/list";
+  });
 }
 
-export async function sessionListedToolNames(identity: Identity, sessionId?: string | null): Promise<Set<string>> {
-  const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+export async function sessionListedToolNames(
+  identity: Identity,
+  sessionId?: string | null,
+  profile: ToolProfile = "canonical"
+): Promise<Set<string>> {
+  const rawVisible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
-  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
-  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
-  if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  return visibleTools;
+  if (beginVisibility.hideBegin) rawVisible.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) rawVisible.add(BEGIN_QUESTION_TOOL);
+  if (budgetEscapeToolReachable(rawVisible)) rawVisible.add("lucy_continue_question");
+  if (profile === "legacy") return rawVisible;
+  const projected = new Set<string>();
+  for (const name of rawVisible) {
+    projected.add(formatToolNameForSession(name, "canonical"));
+  }
+  return projected;
 }
 
-async function instructionsForSession(identity: Identity, sessionId: string | null | undefined, text: string | undefined): Promise<string | undefined> {
+async function instructionsForSession(
+  identity: Identity,
+  sessionId: string | null | undefined,
+  text: string | undefined,
+  profile: ToolProfile = "canonical"
+): Promise<string | undefined> {
   if (!text) return text;
-  return filterInstructionToolReferences(text, await sessionListedToolNames(identity, sessionId));
+  const visible = await sessionListedToolNames(identity, sessionId, profile);
+  const filtered = filterInstructionToolReferences(text, visible, profile);
+  return appendLegacySkillAliasBridge(filtered, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -7836,7 +7871,7 @@ function localInitializePayload(requestId: string | number, instructions: string
         tools: { listChanged: false }
       },
       serverInfo: {
-        name: "lucy-mcp-proxy",
+        name: "semantic-mcp-gateway",
         version: "local-fallback"
       },
       instructions: instructions ?? "MCP gateway is available, but role-aware instructions could not be loaded."
@@ -7848,7 +7883,8 @@ async function localToolsListPayload(
   identity: Identity,
   requestId: string | number,
   sessionId?: string | null,
-  turnId?: string
+  turnId?: string,
+  profile: ToolProfile = "canonical"
 ): Promise<Record<string, unknown>> {
   const visibleTools = new Set(await allowedToolNames(identity));
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
@@ -7857,9 +7893,10 @@ async function localToolsListPayload(
   if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
   // P1-74 / D7：计费问数身份必须可达逃生工具（不新增数据权限）。
   if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  const tools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
+  const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
-    .map((local) => local.build());
+    .map((local) => local.build()) as WireToolDef[];
+  const tools = projectToolsListForProfile(rawTools, profile);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -7875,7 +7912,8 @@ async function writeToolsListResponse(
   requestId: string | number,
   session: UpstreamSessionState | undefined,
   sessionId?: string | null,
-  turnId?: string
+  turnId?: string,
+  profile: ToolProfile = "canonical"
 ): Promise<{
   filterFailed: boolean;
   errorDetail?: string;
@@ -7931,13 +7969,20 @@ async function writeToolsListResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
   try {
+    const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
+      const result = envelope.result as { tools?: WireToolDef[] } | undefined;
+      if (result && Array.isArray(result.tools)) {
+        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+      }
+      return envelope;
+    };
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
-      body = JSON.stringify(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass));
+      body = JSON.stringify(applyProfileProjection(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass) as Record<string, unknown>));
       forceJson = true;
     } else if (contentType.includes("application/json")) {
-      body = JSON.stringify(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass));
+      body = JSON.stringify(applyProfileProjection(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass) as Record<string, unknown>));
       forceJson = true;
     } else {
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
@@ -7995,6 +8040,16 @@ async function writeInitializeResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
 
+  const rewriteGatewayServerInfo = (result: Record<string, unknown>): Record<string, unknown> => {
+    const prevServerInfo = (result.serverInfo && typeof result.serverInfo === "object")
+      ? (result.serverInfo as Record<string, unknown>)
+      : {};
+    return {
+      ...result,
+      serverInfo: { ...prevServerInfo, name: "semantic-mcp-gateway" },
+      instructions
+    };
+  };
   try {
     if (isSse) {
       const payload = decodeSseMessage(originalBody, requestId);
@@ -8002,14 +8057,14 @@ async function writeInitializeResponse(
       const record = payload as Record<string, unknown>;
       const result = record.result as Record<string, unknown> | undefined;
       if (!result || typeof result !== "object") throw new Error("missing result object");
-      const rewritten = ensureJsonRpcEnvelope({ ...record, result: { ...result, instructions } }, requestId);
+      const rewritten = ensureJsonRpcEnvelope({ ...record, result: rewriteGatewayServerInfo(result) }, requestId);
       body = JSON.stringify(rewritten);
       forceJson = true;
     } else if (contentType.includes("application/json")) {
       const parsed = JSON.parse(originalBody) as Record<string, unknown>;
       const result = parsed.result as Record<string, unknown> | undefined;
       if (!result || typeof result !== "object") throw new Error("missing result object");
-      const rewritten = ensureJsonRpcEnvelope({ ...parsed, result: { ...result, instructions } }, requestId);
+      const rewritten = ensureJsonRpcEnvelope({ ...parsed, result: rewriteGatewayServerInfo(result) }, requestId);
       body = JSON.stringify(rewritten);
       forceJson = true;
     } else {
@@ -8438,6 +8493,24 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let requestToolProfile: ToolProfile = "canonical";
+  const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
+  if (!profileCheck.ok) {
+    const errPayload = JSON.stringify({
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32602,
+        message: profileCheck.message,
+        data: { code: profileCheck.code }
+      }
+    });
+    res.writeHead(400, { "content-type": "application/json", "content-length": Buffer.byteLength(errPayload) });
+    res.end(errPayload);
+    return;
+  }
+  requestToolProfile = profileCheck.profile;
+
   try {
     const parsed = JSON.parse(body.toString()) as Record<string, unknown>;
     parsedRpc = parsed;
@@ -8454,6 +8527,7 @@ async function handlePostTraced(
     requestId = (parsed.id as string | number | undefined) ?? "";
 
     if (rpcMethod === "initialize") {
+      if (sessionId) bindSessionToolProfile(sessionId, requestToolProfile);
       const initializeParams = (parsed.params ?? {}) as Record<string, unknown>;
       const contextBlocksVersion = contextBlocksVersionFromCapabilities(initializeParams.capabilities);
       if (contextBlocksVersion === 1) {
@@ -8474,9 +8548,34 @@ async function handlePostTraced(
 
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
-      toolName = canonicalMetricToolName(params?.name as string | undefined);
+      const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
+      if (rawRequestedTool) {
+        const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
+        if (!translated.ok) {
+          const errPayload = JSON.stringify({
+            jsonrpc: "2.0",
+            id: requestId,
+            error: {
+              code: -32602,
+              message: translated.message,
+              data: { reason: translated.reason, auditReasonParam: translated.auditReasonParam }
+            }
+          });
+          res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(errPayload) });
+          res.end(errPayload);
+          return;
+        }
+        toolName = translated.executionToolName;
+        split.execArgs = translated.executionArgs;
+        if (params) {
+          params.name = translated.executionToolName;
+          params.arguments = translated.executionArgs;
+        }
+      } else {
+        toolName = rawRequestedTool;
+      }
       inquiryCapture = split.capture;
       if (split.capture && params) params.arguments = split.execArgs;
       if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
@@ -13386,7 +13485,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text);
+        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile);
       }
       currentTrace()?.mark("local_handler", { status: "ok", attrs: { handler: "initialize_fallback" } });
       const payload = localInitializePayload(requestId, instructions);
@@ -13438,7 +13537,8 @@ async function buildDenialRepairPayload(
         identity,
         requestId,
         requestMeta.lucySessionId,
-        explicitTurnId ?? requestMeta.lucyTurnId
+        explicitTurnId ?? requestMeta.lucyTurnId,
+        requestToolProfile
       );
       const responseBody = JSON.stringify(payload);
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -13487,14 +13587,14 @@ async function buildDenialRepairPayload(
         const diag = traceContext.timeoutDiagnostics;
         if (diag) {
           if (draining) {
-            diag.recordTrigger({ kind: "drain_abort", originLayer: "lucy_proxy", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
+            diag.recordTrigger({ kind: "drain_abort", originLayer: "mcp_gateway", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
           }
           if (recovery?.executionStatus === "not_executed") {
             diag.recordDatabaseOutcome({ status: "not_executed", proven: true, evidence_source: "local_pre_dispatch", reason });
           }
           diag.recordObservedError({
             category: reason.includes("timeout") ? "timeout" : "upstream_unavailable",
-            originLayer: draining ? "lucy_proxy" : "unknown",
+            originLayer: draining ? "mcp_gateway" : "unknown",
             code: reason,
             rawSource: draining ? "local_timer" : "upstream_http",
             externalMessage: err instanceof Error ? err.message : String(err)
@@ -13580,7 +13680,10 @@ async function buildDenialRepairPayload(
     if (responseSessionId && (upstream.statusCode ?? 200) < 400) {
       setUpstreamSession(upstreamSessionOwner(identity), responseSessionId);
     }
-    if (responseSessionId) requestMeta.lucySessionId = responseSessionId;
+    if (responseSessionId) {
+      requestMeta.lucySessionId = responseSessionId;
+      bindSessionToolProfile(responseSessionId, requestToolProfile);
+    }
     if (initializeContextBlocksVersion === 1 && responseSessionId) {
       setSessionContextBlocks(responseSessionId, initializeContextBlocksVersion);
     }
@@ -13635,7 +13738,7 @@ async function buildDenialRepairPayload(
       upstreamBody,
       res,
       requestId,
-      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text)) ?? decision.text
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile)) ?? decision.text
     );
     recordRequestAudit({
       ts: new Date().toISOString(),
@@ -13673,7 +13776,8 @@ async function buildDenialRepairPayload(
       requestId,
       upstreamSession,
       requestMeta.lucySessionId,
-      explicitTurnId ?? requestMeta.lucyTurnId
+      explicitTurnId ?? requestMeta.lucyTurnId,
+      requestToolProfile
     );
     // Spec 178 / T1 — compile failure short-circuits inside writeToolsListResponse
     // (HTTP 403 + JSON-RPC -32003 already on the wire). Audit must record the

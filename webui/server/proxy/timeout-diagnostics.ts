@@ -33,6 +33,7 @@ export const DEFAULT_FALLBACK_TRANSIENT_RETRIES = 1 as const;
 
 export type DiagnosticOriginLayer =
   | "client"
+  | "mcp_gateway"
   | "lucy_proxy"
   | "lucy_response_gate"
   | "ktx_upstream"
@@ -63,6 +64,9 @@ export type DiagnosticRawSource =
 export type DiagnosticTriggerKind =
   | "client_close"
   | "mcp_cancelled_notification"
+  | "gateway_inactivity_timeout"
+  | "gateway_hard_deadline"
+  | "gateway_response_gate_timeout"
   | "lucy_inactivity_timeout"
   | "lucy_hard_deadline"
   | "lucy_response_gate_timeout"
@@ -579,7 +583,7 @@ function buildDefaultChannelsForKtxMysql(): Record<EvidenceChannelName, Evidence
     query_identifier: {
       availability: "not_exposed",
       required_permission: "ktx_mcp_response_metadata",
-      executor: "lucy_proxy",
+      executor: "mcp_gateway",
       read_only_method: "inspect_ktx_response_metadata",
       retention_boundary: "request_lifetime"
     },
@@ -1150,6 +1154,9 @@ export function deriveNextActions(payload: {
 
   const hasLucyTimer = payload.triggers.some(
     (t) =>
+      t.kind === "gateway_inactivity_timeout" ||
+      t.kind === "gateway_hard_deadline" ||
+      t.kind === "gateway_response_gate_timeout" ||
       t.kind === "lucy_inactivity_timeout" ||
       t.kind === "lucy_hard_deadline" ||
       t.kind === "lucy_response_gate_timeout" ||
