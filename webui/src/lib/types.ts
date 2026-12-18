@@ -2118,7 +2118,15 @@ export type AuditTurnDetailResponse = {
   referenceLatency: { windowHours: 24 | 168; p95Ms: number };
 };
 
-export type McpToolInfo = { name: string; description?: string; globalDenied: boolean };
+export type McpToolInfo = {
+  name: string;
+  description?: string;
+  globalDenied: boolean;
+  canonicalName?: string;
+  capabilityId?: string;
+  domain?: "data" | "context" | "governance" | "observe";
+  legacyAliases?: string[];
+};
 
 // ─── Eval types ──────────────────────────────────────────────────────────────
 
