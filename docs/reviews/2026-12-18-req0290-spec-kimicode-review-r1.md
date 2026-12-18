@@ -1,8 +1,8 @@
-# REQ-0286 Spec 套件独立评审记录（Kimi Code，R1）
+# REQ-0290 Spec 套件独立评审记录（Kimi Code，R1）
 
 | 元数据 | 内容 |
 |---|---|
-| 评审对象 | [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) v0.1-draft · [Plan](../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) v0.1-draft · [UAT 套件](../qa/uat/suites/first-question-guidance/suite.md) · [REQ-0286](../backlog/entries/REQ-0286-role-aware-first-question-guidance.md) 及三台账登记 |
+| 评审对象 | [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) v0.1-draft · [Plan](../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) v0.1-draft · [UAT 套件](../qa/uat/suites/first-question-guidance/suite.md) · [REQ-0290](../backlog/entries/REQ-0290-role-aware-first-question-guidance.md) 及三台账登记 |
 | 评审日期 | 2026-12-18 |
 | 评审工具 | Kimi Code CLI（`kimi` 2.5.3，非交互 prompt 模式，只读评审，未修改文件） |
 | 总裁决 | **CHANGES REQUESTED**（3 P1／7 P2） |
@@ -32,4 +32,4 @@
 
 ## 附注
 
-- 原始 CLI 输出留档于主工作区 `inbox/req0286-kimicode-review.txt`（过程日志，非正式证据；不入库）。
+- 原始 CLI 输出留档于主工作区 `inbox/req0290-kimicode-review.txt`（过程日志，非正式证据；不入库）。

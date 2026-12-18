@@ -1,8 +1,8 @@
-# REQ-0286：角色化首问引导与可执行问数建议
+# REQ-0290：角色化首问引导与可执行问数建议
 
 | 字段 | 内容 |
 |---|---|
-| 稳定 ID | `REQ-0286` |
+| 稳定 ID | `REQ-0290` |
 | 类型 | 需求 |
 | 优先级 | `P1`（候选；目标版本待排期；不入既有核心分母） |
 | 漏斗阶段 | `S1｜`（以 Spec 头部为唯一事实源） |
@@ -11,7 +11,7 @@
 | 关联 Plan | [Plan](../../plans/lucy-20261218-role-aware-first-question-guidance-plan.md)（v0.2-draft） |
 | UAT 套件 | [`UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE`](../../qa/uat/suites/first-question-guidance/suite.md) · **NOT RUN** |
 | 前置依赖 | `REQ-0252`（工具注册表／双 Profile 命名派生）· `REQ-0259`／`REQ-0284`（失败信封唯一生产者）· 既有 `lucy_catalog`／skills／metrics 可见性过滤 |
-| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../../reviews/2026-12-18-req0286-spec-kimicode-review-r1.md)（CHANGES REQUESTED；已按 P1/P2 修订至 v0.2-draft） |
+| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md)（CHANGES REQUESTED；已按 P1/P2 修订至 v0.2-draft） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。仅需求登记及 Spec／Plan／测试台套件文档起草（S1）；终稿未确权，未获运行代码开发授权；UAT 未执行；≠ 可上线 |
 
 ## 来源与背景

@@ -3,11 +3,11 @@
 | 项 | 值 |
 |---|---|
 | 档位 | `lean`（最低充分档；不启用 `target-10k`） |
-| Compose | `deploy/compose/docker-compose.demo.yml`，隔离项目名（建议 `lucy-uat-req0286`）与独立端口（开跑前记录实际端口映射）；`docker compose down` 保卷 |
+| Compose | `deploy/compose/docker-compose.demo.yml`，隔离项目名（建议 `lucy-uat-req0290`）与独立端口（开跑前记录实际端口映射）；`docker compose down` 保卷 |
 | 镜像 | 候选 `project-lucy:demo`（记录完整 `LUCY_GIT_SHA`、`LUCY_GIT_DIRTY=0`；改前对照使用既有基线版本镜像，记录其完整 SHA） |
 | KTX 版本 | 记录镜像内实际版本（以本机镜像实际输出为准） |
 | 语义目录 | 复用 demo 模板（如 `examples/docker-demo/project-template/semantic-layer/demo-mysql/superstore_orders.yaml`；仓库 demo 语义目录 `semantic-layer/demo-mysql/superstore_orders.yaml`）；如需多源同名／隐藏列／未授权对象场景，在隔离栈内新增小型测试来源／表，不写入 tracked 语义目录之外的仓库产物；测试结束随隔离栈清理 |
-| 身份 | 临时 owner 管理员 + 单源可见 Agent + 多源含同名可见 Agent + 无可见数据 Agent + 无 catalog 工具权 Agent + 纯 MCP 身份（无 WebUI 账号）；各自签发短期 MCP token；凭据只存隔离栈与 `inbox/req0286-uat/`，不入库、不在证据中写明文 |
+| 身份 | 临时 owner 管理员 + 单源可见 Agent + 多源含同名可见 Agent + 无可见数据 Agent + 无 catalog 工具权 Agent + 纯 MCP 身份（无 WebUI 账号）；各自签发短期 MCP token；凭据只存隔离栈与 `inbox/req0290-uat/`，不入库、不在证据中写明文 |
 | 数据卷 | 隔离项目名对应 named volume（跑次结束 `docker compose down` 保留；确认弃用才 `down -v`） |
 
 ## 测试夹具要素

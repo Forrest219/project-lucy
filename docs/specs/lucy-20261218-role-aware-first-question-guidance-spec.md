@@ -6,18 +6,18 @@
 | 文档类型 | Spec（产品功能合同） |
 | 版本 | v0.2-draft |
 | 撰写日期 | 2026-12-18 |
-| 稳定 ID | REQ-0286 |
+| 稳定 ID | REQ-0290 |
 | 阶段 | S1 |
 | 状态 | S1｜v0.2-draft。2026-12-18 按委托人要求起草；同日完成 Kimi Code 独立对抗性评审 R1（CHANGES REQUESTED：3 P1／7 P2），已按意见修订；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
 | 授权边界 | 仅需求入池与 Spec／Plan／测试台套件文档起草；未获终稿确权（S2）与委托人开发授权（S3）前不得修改运行代码或执行 UAT |
 | 目标版本 | —（待排期；不入既有核心分母；合入须晚于或同波位于 `REQ-0252` 之后，见 §3.3） |
 | 优先级 | P1（候选；同列车非核心） |
 | 架构对齐 | MCP §2.2 · MCP §6.3 · AR-01 · AR-05 · ADJ-004 · ADJ-005 |
-| 关联需求 | [REQ-0286](../backlog/entries/REQ-0286-role-aware-first-question-guidance.md) |
+| 关联需求 | [REQ-0290](../backlog/entries/REQ-0290-role-aware-first-question-guidance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) |
 | 相关合同 | [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [REQ-0259](lucy-20261212-inquiry-failure-feedback-spec.md) · [REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [REQ-0254](lucy-20261212-lucy-connect-skill-onboarding-spec.md) · [REQ-0283](lucy-20261214-token-mcp-config-download-spec.md) |
 | 测试台 | [UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE](../qa/uat/suites/first-question-guidance/suite.md)（NOT RUN） |
-| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../reviews/2026-12-18-req0286-spec-kimicode-review-r1.md) |
+| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md) |
 | 台账号 | 无 |
 | 去代号依据 | 工具名与协议面以 `REQ-0252`（MCP 工具注册表与 `canonical`／`legacy` Profile）为准，本文不新增第二套工具名 |
 

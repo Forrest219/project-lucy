@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE` |
-| 总账 ID | `REQ-0286`（P1 候选，目标版本待排期；不入既有核心分母） |
+| 总账 ID | `REQ-0290`（P1 候选，目标版本待排期；不入既有核心分母） |
 | 目标 | 证明服务端按当前可见权限生成角色化可问清单并经既有通道下发，首会话引导规则不侵扰具体问题最短路径，拒绝／空结果给出分类且可执行的下一步，同时不泄露未授权对象且性能不回退 |
-| 合同回链 | [Spec v0.2-draft](../../../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md)（SC-01–SC-10）· [Plan v0.2-draft](../../../../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) · [REQ-0286](../../../../backlog/entries/REQ-0286-role-aware-first-question-guidance.md) · [e2e-ledger](../../../../governance/e2e-ledger.md) |
+| 合同回链 | [Spec v0.2-draft](../../../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md)（SC-01–SC-10）· [Plan v0.2-draft](../../../../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) · [REQ-0290](../../../../backlog/entries/REQ-0290-role-aware-first-question-guidance.md) · [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | 当前判定 | **NOT RUN** · v0.2-draft（未获终稿确权与开发授权，未执行） |
 | 必做面 | MCP · strict · Docker lean · `mip local`（局部对照） |
 | cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/) |

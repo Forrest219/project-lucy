@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan / v0.2-draft |
 | 日期 | 2026-12-18 |
-| 稳定 ID | REQ-0286 |
+| 稳定 ID | REQ-0290 |
 | 目标版本 | —（待排期；不入既有核心分母；合入须晚于或同波位于 `REQ-0252` 之后） |
 | 优先级 | P1（候选；同列车非核心） |
 | 架构对齐 | MCP §2.2 · MCP §6.3 · AR-01 · AR-05 · ADJ-004 · ADJ-005 |
@@ -13,11 +13,11 @@
 | 授权边界 | 仅获需求登记与 Spec／Plan／测试台套件文档起草授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
 | 验收 | [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) SC-01–SC-10；全部未执行（UAT：NOT RUN） |
 | 测试台 | [UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE](../qa/uat/suites/first-question-guidance/suite.md) · [cases](../qa/uat/suites/first-question-guidance/cases.md) · [fixtures](../qa/uat/suites/first-question-guidance/fixtures.md) |
-| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../reviews/2026-12-18-req0286-spec-kimicode-review-r1.md) |
+| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md) |
 
 ## 目标
 
-按[主干开发规范](../governance/DEVELOPMENT.md#trunk-and-release)（`REQ-0275`，从最新 `origin/main` 开单任务短分支、PR 回 `main`）落地 `REQ-0286`：
+按[主干开发规范](../governance/DEVELOPMENT.md#trunk-and-release)（`REQ-0275`，从最新 `origin/main` 开单任务短分支、PR 回 `main`）落地 `REQ-0290`：
 
 - **子合同 A**：生成按当前权限过滤的角色化可问清单（Starter Questions），经既有 `initialize` 动态 instructions、`lucy_catalog` 增量字段、`prompts/list`／`prompts/get` 三个通道下发；
 - **子合同 B**：在数据问答规则唯一事实源补充首会话引导纪律，并补齐拒绝／空结果分类的「可执行下一步」（消费既有失败信封唯一生产者，不新建第二套错误投影）。
@@ -26,7 +26,7 @@
 
 ## 开工前置
 
-1. 需求 [REQ-0286](../backlog/entries/REQ-0286-role-aware-first-question-guidance.md) 已入常青需求池并推进至 S1（本次）。
+1. 需求 [REQ-0290](../backlog/entries/REQ-0290-role-aware-first-question-guidance.md) 已入常青需求池并推进至 S1（本次）。
 2. 须先完成 Spec 终稿确权（S2）并由委托人另发运行代码开发授权（S3）；开放问题 §8 在终稿前裁定。
 3. 从最新 `origin/main` 拉取基线并记录完整 SHA、`VERSION`、KTX 版本；核对共享热点文件（`webui/server/proxy/mcp-proxy.ts`、`webui/config/data-qa-instructions.md`、`webui/server/proxy/inquiry-feedback.ts`、`webui/server/proxy/lucy-query-normalization.ts`）与在途 `REQ-0284`／`REQ-0212`／`REQ-0252` 无未合入冲突。
 4. **同车依赖（硬顺序）**：本条合入须晚于或同波位于 `REQ-0252`（至少 Step A 统一注册表与双 Profile 命名源就绪）；与 `REQ-0284`／`REQ-0259` 对齐失败信封字段，避免两套生产者；依赖未就绪的候选上 SC-03／SC-05／SC-10 相关断言记 `NOT RUN`，不得以旧版冒充。目标版本挂车时再入对应范围单。
