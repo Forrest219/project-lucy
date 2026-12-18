@@ -2492,8 +2492,12 @@ export function inferSingleSourceQueryArgs(
     }
     return changed ? out.join("") : String(expr);
   };
+  const QUALIFIED_REF = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/;
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
+      // Already-qualified references stay untouched (including hyphenated
+      // connection ids such as `mysql-aliyun.superstore_orders.count`).
+      if (QUALIFIED_REF.test(measure.trim())) return measure;
       // REQ-030-113 §合同2 — string measures are semantic keys OR ad-hoc SQL
       // expressions; ad-hoc strings go through the tokenizer (alias-preserving,
       // unknown functions untouched) instead of a blanket prefix.

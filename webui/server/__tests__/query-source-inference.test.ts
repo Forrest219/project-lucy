@@ -155,6 +155,15 @@ describe("REQ-030-113 single-source query normalization", () => {
     expect(result.args.measures).toEqual([{ expr: "my_func(order_id)" }]);
   });
 
+  it("preserves already-qualified measure refs with hyphenated connection ids", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders", connectionId: "mysql-aliyun" }]),
+      { connectionId: "mysql-aliyun", measures: ["mysql-aliyun.superstore_orders.count"] }
+    );
+    expect(result.args.measures).toEqual(["mysql-aliyun.superstore_orders.count"]);
+    expect(result.normalizedCount).toBe(0);
+  });
+
   it('tokenizes ad-hoc string measures: qualify columns, keep alias, unknown fn untouched', () => {
     const alias = inferSingleSourceQueryArgs(
       permissions([{ sourceName: 'orders_a' }]),
