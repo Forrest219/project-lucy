@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0205 · [Spec](../../../../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 当前判定 | **NOT RUN** · v0.3-draft，套件初稿已登记，未执行（未获开发授权） |
+| 当前判定 | **NOT RUN** · v0.4-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
 | 必做面 | MCP · API · strict · Docker lean |
 | 性能 | `mip exempt` · 本套件验证双 Profile 契约校验器、反例检测与三消费者门禁一致性，不主张热路径性能 |
 

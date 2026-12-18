@@ -5,8 +5,8 @@
 | Suite ID | `UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE` |
 | 总账 ID | `REQ-0284`（P1，`v0.44.0` 同列车非核心；不入既有核心分母） |
 | 目标 | 证明 `lucy_query`/`lucy_explain_query`（含 canonical `data_query_run`/`data_query_explain` 能力子集）按冻结参数对象与阶段顺序实现维度排序别名确定性绑定、类型化引用统一消费者、隐藏/未知公开等价类与恢复重验、Schema 描述双 Profile 一致，以及以 `REQ-0259` 为唯一生产者的逐载体统一信封增量（含可信上游分类与 `REQ-0212`/`REQ-0235`/`REQ-0236` 明细联合合同） |
-| 合同回链 | [Spec v0.5-draft](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（SC-01–SC-10）· [Plan v0.5-draft](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · 常青需求池 [REQ-0284](../../../../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
-| 当前判定 | **NOT RUN** · v0.5-draft（第四轮评审及追加第 5 轮修订；未获终稿确权与开发授权，未执行） |
+| 合同回链 | [Spec v0.6-draft](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（SC-01–SC-10）· [Plan v0.6-draft](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · 常青需求池 [REQ-0284](../../../../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
+| 当前判定 | **NOT RUN** · v0.6-draft（已清零 R5 全部阻断项，待复审确权 S2；未获开发授权，未执行） |
 | 必做面 | MCP · strict · Docker lean · `mip local`（实际 diff 命中热路径/共享响应提交则升级 `mip linked`） |
 | cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
 
@@ -46,4 +46,4 @@
 - `REQ-0252 Step B` 未合入时 SC-07/SC-08 的中性化/canonical 断言只能部分执行，须显式标注，不得用 legacy 结果替代 canonical 结论。
 - 多连接/跨 Schema 同名列、带点声明、granularity、字段裁剪身份、撤权/目录刷新竞态：若 lean 夹具不足，按 Spec §2.2 以隔离小批量夹具或定向单测补充并标注；SC-04/SC-05 负控不得降级为纯单测草率判 PASS。
 - KTX 版本差异可能影响上游 ORDER BY 错误文案；上游分类验收以“适配器结构化类型/码”为准而非文案子串，并记录 KTX/适配器版本；初始无结构化映射的真实 KTX 文本失败必须落 `unknown`。
-- 本地 MySQL 重复投影名受引擎限制；重复声明“可绑定”不等于引擎必可执行，按实测如实记录。
+- 本地 MySQL 重复投影名受引擎限制；重复声明“可绑定”不等于引擎必可执行，MySQL 引擎臂按 Spec §2.3 确定性拒绝规则纳入断言。

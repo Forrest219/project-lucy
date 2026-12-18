@@ -4,12 +4,13 @@
 |---|---|
 | 文档类型 | Plan |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-17 |
-| 状态 | S1｜配对Spec草案；2026-12-17 委托人确认 v0.44.0 排期与正交代表格／门禁联动裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 版本 | v0.4-draft |
+| 日期 | 2026-12-18 |
+| 状态 | S1｜配对Spec草案；2026-12-18 同步 REQ-0284 v0.6-draft SC-08 校验边界并补齐测试台勾连；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 授权边界 | 本轮仅创建文档，不改产品／冒烟／readiness／聚合器，不运行产品门禁或UAT；以下均为后续设计 |
+| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（NOT RUN） |
 | 验收 | [Spec](../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) SC-01–SC-10；本轮只逐文件文档严格校验 |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 

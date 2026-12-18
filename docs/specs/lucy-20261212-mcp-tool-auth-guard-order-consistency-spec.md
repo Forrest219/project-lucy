@@ -7,10 +7,10 @@
 | 文档类型 | 功能 Spec（窄范围事故修复） |
 | 架构对齐 | MCP §6.3 · MCP ADR-03 · AUTH-06 · AUTH-12 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0200 |
-| 版本 | v0.3-draft |
-| 日期 | 2026-12-17 |
+| 版本 | v0.4-draft |
+| 日期 | 2026-12-18 |
 | 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-17 委托人确认 v0.44.0 排期与多态子动作鉴权前置裁决并完成套件修订；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 状态 | S1｜草案；2026-12-18 同步 REQ-0284 v0.6-draft 阶段 1 鉴权前置边界并补齐测试台勾连；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
 | 目标版本 | v0.44.0（优化计划，不构成运行授权） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
@@ -18,8 +18,9 @@
 | 授权边界 | 委托人批准 P0／P1 Spec 套件优化及 2026-12-17 架构审阅裁决；本次只修订文档，不修改产品、配置或运行校验器，不启动环境、不执行 UAT |
 | 需求正文 | [REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) |
-| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) |
-| 测试登记 | 本条独立套件／增量勾连待统一登记；本稿 SC 均未执行，不借既有 LCR 跑次主张通过 |
+| 测试台 | [UAT-SUITE-MCP-TOOL-AUTH-GUARD-ORDER](../qa/uat/suites/mcp-tool-auth-guard-order/suite.md)（NOT RUN） |
+| 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [明细索引引导 REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [升级重启明细自检 REQ-0286](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) |
+| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；本稿 SC 均未执行，不借既有 LCR 跑次主张通过 |
 
 ## 闭口层级
 
@@ -63,6 +64,8 @@
 - 若调用的是聚合只读探针（`obs_status_get`、`obs_inventory_list`）且**未传筛选参数（空参）**，只要调用者持有至少一个子视图的合法 `allow.ops` grant，即按 ADR-03 仅返回已获授子视图并在 ODC `coverage_status` 标注 `ungranted_omitted`，不误报整批 403 或缺参错误。
 
 随后按该 `action` 的实际目标执行既有完整授权（数据能力元组、个人行限制、字段暴露、知识对象 ACL、同角色通道与完整 `ops` grant 等）；不会把工具可见误当任意对象可读写。参数有缺项导致无法定位目标时，已获合法工具及对应静态子动作通道的调用仍返回原 `invalid_arguments:<called_tool>:…`（回执与恢复指引内引用的工具名与当前会话 `canonical`/`legacy` profile 保持同源一致），不伪装为缺工具权。可解析的越权对象沿原对象拒绝合同，不改成对象不存在或伪造 0。
+
+**与同车 P0 合同的前置顺序对齐**：与 `REQ-0284 v0.6-draft` §2.1.2 阶段 1 严格一致——工具级与静态子动作通道鉴权必须严格先于 `orderBy`/`order_by` 别名冲突、维度／指标别名规范化及任何业务参数诊断，无通道时零目录读取、零对象查找；与 `REQ-0212 v0.3-draft` 及 `REQ-0286 v0.1-draft` 一致，明细未就绪／同步引导诊断仅在工具通道与目标对象授权通过后方可执行。
 
 参数、对象授权的后续相对顺序继续遵守各工具现有契约；本条只新增“明确无工具通道不得进对象路径”的不变量。输入规范化仍用既有 helper，不增加任意 SQL 或路径解析能力。
 
@@ -144,6 +147,7 @@ New terms: None（工具授权、参数错误、Agent、Token、完整 grant 沿
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4-draft | 2026-12-18 | 同步 `REQ-0284 v0.6-draft` §2.1.2 阶段 1 工具通道前置顺序（严格先于别名／参数诊断且零目录与对象读取）及 `REQ-0212 v0.3-draft`／`REQ-0286 v0.1-draft` 明细引导前置依赖，补齐头部 `测试台` 链接；维持 S1 草案 |
 | v0.3-draft | 2026-12-17 | 按委托人确认的架构审阅裁决（`ADJ-004`／`ADJ-005`）补齐合并多态工具的「静态子动作通道鉴权先于子动作参数校验」与聚合只读探针空参按已授裁剪规则（D2／SC-06），补齐头部「架构对齐」字段与标准六列四画像子面判定；维持 S1 草案，无实现或 UAT 授权 |
 | v0.2-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`；维持 S1 草案，无实现或 UAT 授权 |
 | v0.1-draft | 2026-12-12 | 承接 REQ-0200 与获批 Before／After，创建 P0 窄修合同及后续验收设计；仅文档，计划 v0.45.0，无实现／UAT |
