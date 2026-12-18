@@ -456,6 +456,13 @@ export type SemanticAssetReleaseRecord = {
     reindexMode: "incremental" | "force";
     scopeDigest: string;
   };
+  /** REQ-0286 D1 — explicit zero-change generation reconfirmation metadata. */
+  reconfirmationMode?: "generation_reconfirmed_no_content_change" | "content_updated";
+  summaryMessage?: string;
+  previousGeneration?: number;
+  newGeneration?: number;
+  updatedCount?: number;
+  deletedCount?: number;
 };
 
 export type SemanticAssetReleasesResponse = {
