@@ -18,7 +18,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S1 |
-| 状态 | S1｜v0.5-draft。四轮 Codex 对抗性评审均 `BLOCKED` 后委托人授权追加第 5 轮并邀请 tl 参与；按第四轮意见修订为 v0.5-draft；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
+| 状态 | S1｜v0.5-draft。第 5 轮评审（Codex CLI 9 P0；tl 独立评审 8 P0）均 `BLOCKED`，维持 S1；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0284](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) |
 | 关联合同 | [REQ-0259](lucy-20261212-inquiry-failure-feedback-spec.md) · [REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md) · [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) / [REQ-0236](lucy-20261210-hive-partition-detail-recovery-spec.md) · [REQ-0263](lucy-20261213-schema-prefixed-field-reference-spec.md) · [REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
