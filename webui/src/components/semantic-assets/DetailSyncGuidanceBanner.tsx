@@ -106,8 +106,8 @@ export function DetailSyncGuidanceBanner({
 
   const isWarning = authority.detailBlocked || authority.detailStatus === "recovery_pending";
   const toneClass = isWarning
-    ? "border-amber-300 bg-amber-50 text-amber-950"
-    : "border-sky-300 bg-sky-50 text-sky-950";
+    ? "border-warning bg-warning-soft text-warning-strong"
+    : "border-info bg-info-soft text-info-strong";
 
   async function handleConfirmSync() {
     if (submitting || !canShowSyncCta) return;
@@ -164,12 +164,12 @@ export function DetailSyncGuidanceBanner({
             </p>
           ) : null}
           {submitSuccess ? (
-            <p data-testid="detail-sync-guidance-success" className="text-xs font-medium text-emerald-800">
+            <p data-testid="detail-sync-guidance-success" className="text-xs font-medium text-success-strong">
               {submitSuccess}
             </p>
           ) : null}
           {submitError ? (
-            <p data-testid="detail-sync-guidance-error" className="text-xs font-medium text-rose-700">
+            <p data-testid="detail-sync-guidance-error" className="text-xs font-medium text-danger-strong">
               {submitError}
             </p>
           ) : null}
@@ -185,7 +185,7 @@ export function DetailSyncGuidanceBanner({
                 setSubmitError(null);
                 setConfirmOpen(true);
               }}
-              className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "处理中…" : "同步索引并生效"}
             </button>
@@ -205,10 +205,10 @@ export function DetailSyncGuidanceBanner({
       {confirmOpen && canShowSyncCta ? (
         <div
           data-testid="detail-sync-guidance-confirm-panel"
-          className="mt-3 rounded-md border border-slate-200 bg-white p-3 text-slate-900"
+          className="mt-3 rounded-md border border-border-default bg-bg-surface p-3 text-fg-default"
         >
           <div className="font-medium text-xs">确认全局「同步索引并生效」</div>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-fg-body">
             同步索引将应用当前全部待发布变更（共 {authority.totalPendingCount} 项
             {authority.affectedSources.length > 0
               ? `，涉及来源：${authority.affectedSources.join("、")}`
@@ -216,9 +216,9 @@ export function DetailSyncGuidanceBanner({
             ）。
           </p>
           {authority.globalPendingDigest ? (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-fg-muted">
               全局摘要（<span translate="no">pendingDigest</span>）：
-              <code translate="no" className="ml-1 rounded bg-slate-100 px-1 py-0.5 text-[11px]">
+              <code translate="no" className="ml-1 rounded bg-bg-muted px-1 py-0.5 text-[11px]">
                 {authority.globalPendingDigest}
               </code>
             </p>
@@ -228,7 +228,7 @@ export function DetailSyncGuidanceBanner({
               type="button"
               disabled={submitting}
               onClick={() => setConfirmOpen(false)}
-              className="rounded-md border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-md border border-border-strong px-3 py-1 text-xs text-fg-body hover:bg-bg-muted disabled:opacity-50"
             >
               取消
             </button>
@@ -237,7 +237,7 @@ export function DetailSyncGuidanceBanner({
               data-testid="detail-sync-guidance-confirm-submit"
               disabled={submitting}
               onClick={() => void handleConfirmSync()}
-              className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "同步中…" : "确认同步索引并生效"}
             </button>
