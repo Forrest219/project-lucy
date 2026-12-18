@@ -133,14 +133,18 @@ import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type S
 import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
 import {
-  buildStarterQuestionsForIdentity,
+  buildStarterQuestionsWithDeadline,
   hasStarterPromptAccess,
   isReservedStarterPromptName,
   renderStarterInstructionsSection,
   renderStarterPromptText,
-  starterPromptNameForTools,
   starterQuestionsRequestAllowed,
+  starterQuestionsTestHooks,
+  STARTER_CATALOG_BUDGET_MS,
+  STARTER_INSTRUCTIONS_BUDGET_MS,
+  STARTER_PROMPT_BUDGET_MS,
   STARTER_PROMPT_DESCRIPTION,
+  STARTER_PROMPT_NAME,
   type StarterQuestionsResult
 } from "./starter-questions.js";
 import { readConnections, readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
@@ -4120,13 +4124,18 @@ async function buildRoleAwareInstructionsUntimed(
     // REQ-0290 Wave A: role-scoped starter section, bounded and fail-open.
     let starterSection: string[] = [];
     try {
-      const starter = await buildStarterQuestionsForIdentity(identity, {
-        catalog,
-        accessibleSkills,
-        visibleTools,
-        signal: work?.signal
-      });
-      starterSection = renderStarterInstructionsSection(starter);
+      const starter = await buildStarterQuestionsWithDeadline(
+        identity,
+        {
+          catalog,
+          accessibleSkills,
+          visibleTools,
+          signal: work?.signal
+        },
+        starterQuestionsTestHooks.instructionsBudgetMs ?? STARTER_INSTRUCTIONS_BUDGET_MS
+      );
+      // null on timeout/failure: keep full role-aware instructions without the starter section.
+      if (starter) starterSection = renderStarterInstructionsSection(starter);
     } catch (err) {
       if (work?.signal.aborted) throw err;
       starterSection = [];
@@ -10475,30 +10484,43 @@ async function buildDenialRepairPayload(
           const catalogRecord = data && typeof data === "object" && !Array.isArray(data)
             ? data as { sources?: unknown; examples?: unknown }
             : {};
-          const starter = await buildStarterQuestionsForIdentity(identity, {
-            catalog: {
-              sources: Array.isArray(catalogRecord.sources)
-                ? catalogRecord.sources.filter((source): source is { connectionId?: string; schema?: string; sourceName: string } =>
-                    Boolean(source) && typeof source === "object"
-                    && typeof (source as { sourceName?: unknown }).sourceName === "string")
-                : [],
-              examples: Array.isArray(catalogRecord.examples)
-                ? catalogRecord.examples.filter((item): item is string => typeof item === "string")
-                : []
+          const starter = await buildStarterQuestionsWithDeadline(
+            identity,
+            {
+              catalog: {
+                sources: Array.isArray(catalogRecord.sources)
+                  ? catalogRecord.sources.filter((source): source is { connectionId?: string; schema?: string; sourceName: string; table?: string } =>
+                      Boolean(source) && typeof source === "object"
+                      && typeof (source as { sourceName?: unknown }).sourceName === "string")
+                  : [],
+                examples: Array.isArray(catalogRecord.examples)
+                  ? catalogRecord.examples.filter((item): item is string => typeof item === "string")
+                  : []
+              },
+              visibleTools,
+              signal: readWait.signal
             },
-            visibleTools,
-            signal: readWait.signal
-          });
-          if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            starterQuestionsTestHooks.catalogBudgetMs ?? STARTER_CATALOG_BUDGET_MS
+          );
+          if (starter && projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
             responseData = {
               ...(projectedData as Record<string, unknown>),
               starterQuestions: starter.starterQuestions,
               ...(starter.reason !== "ok" ? { starterQuestionsReason: starter.reason } : {})
             };
           }
-        } catch {
-          // Additive field is fail-open: unavailability never breaks catalog reads.
+        } catch (error) {
+          if (readWait.signal.aborted || res.destroyed) {
+            await settleCatalogWithoutResult("client_disconnected", "cancelled");
+            return;
+          }
+          // Additive field is fail-open for non-abort errors: catalog read still succeeds.
         }
+      }
+      // P0-2 invariant: re-check disconnect after the additive starter await before recording success.
+      if (readWait.signal.aborted || res.destroyed) {
+        await settleCatalogWithoutResult("client_disconnected", "cancelled");
+        return;
       }
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
@@ -11573,11 +11595,12 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "prompts/list") {
     let prompts: Array<{ name: string; description: string; arguments?: Array<{ name: string; description: string; required: boolean }> }> = [];
     // REQ-0290 Wave A: reserved fixed starter prompt first; Skill prompts follow.
+    // REQ-0252 registry naming is canonical-only in this candidate (SC-03/SC-10 remain
+    // NOT RUN until REQ-0252 lands; no heuristic legacy name source here).
     const promptVisibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
-    const starterPromptName = starterPromptNameForTools(promptVisibleTools);
     if (hasStarterPromptAccess(promptVisibleTools)) {
       prompts.push({
-        name: starterPromptName,
+        name: STARTER_PROMPT_NAME,
         description: STARTER_PROMPT_DESCRIPTION,
         arguments: []
       });
@@ -11663,10 +11686,15 @@ async function buildDenialRepairPayload(
       let starter: StarterQuestionsResult = { starterQuestions: [], reason: "no_composable_material" };
       try {
         const catalog = await cachedLucyCatalog(identity);
-        starter = await buildStarterQuestionsForIdentity(identity, {
-          catalog: { sources: catalog.sources, examples: catalog.examples },
-          visibleTools: promptVisibleTools
-        });
+        const built = await buildStarterQuestionsWithDeadline(
+          identity,
+          {
+            catalog: { sources: catalog.sources, examples: catalog.examples },
+            visibleTools: promptVisibleTools
+          },
+          starterQuestionsTestHooks.promptBudgetMs ?? STARTER_PROMPT_BUDGET_MS
+        );
+        if (built) starter = built;
       } catch {
         // Fallback text below stays role-safe and never exposes hidden names.
       }

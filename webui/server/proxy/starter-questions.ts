@@ -17,8 +17,8 @@ import { loadContentPaths } from "../paths.js";
 import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { loadMetricCatalog } from "../metric-store.js";
 import { getMetricHealthMap, hasBrokenLinkIssue } from "../metric-checks.js";
-import { loadAllSkillsFresh } from "../skills/loader.js";
-import { effectivePermissions } from "./acl.js";
+import { readSkillDiscovery, skillDiscoveryMetrics } from "../skills/discovery.js";
+import { effectivePermissions, isStarterSensitiveTable, starterSensitiveTablePrefixes } from "./acl.js";
 import { canAccessMetricWithPermissions, METRIC_SEARCH_ALIAS, METRIC_SEARCH_TOOL } from "./metric-tools.js";
 import { filterAccessibleSkills } from "./skill-acl.js";
 import {
@@ -34,12 +34,30 @@ export const MAX_STARTER_QUESTIONS = 5;
 export const MAX_STARTER_PROMPT_CHARS = 120;
 /** REQ-0290 v1.0 §8.2: initialize starter section ≤600 chars (incl. heading/hint). */
 export const MAX_STARTER_SECTION_CHARS = 600;
+/** Bounded overlay metadata reads for starter generation (never scan all visible sources). */
+export const MAX_STARTER_SOURCE_METADATA_READS = 8;
 
-/** REQ-0252 canonical profile reserved prompt name. */
-export const STARTER_PROMPT_CANONICAL_NAME = "data_starter_questions";
-/** Legacy (current pre-REQ-0252 profile) reserved prompt name. */
-export const STARTER_PROMPT_LEGACY_NAME = "lucy_starter_questions";
+/** Independent soft budgets so starter I/O can never starve existing dynamic instructions / catalog main path. */
+export const STARTER_INSTRUCTIONS_BUDGET_MS = 200;
+export const STARTER_CATALOG_BUDGET_MS = 300;
+export const STARTER_PROMPT_BUDGET_MS = 500;
+
+/**
+ * REQ-0252 v1.0 §8.2 fixed reserved Prompt name (canonical). Legacy profile
+ * aliasing belongs to the REQ-0252 registry/alias bridge once that lands; this
+ * candidate does not invent a second heuristic name source.
+ */
+export const STARTER_PROMPT_NAME = "data_starter_questions";
 export const STARTER_PROMPT_DESCRIPTION = "获取当前账号可见数据范围内的可问示例";
+
+/** Test hooks for timeout/deadline degradation tests. */
+export const starterQuestionsTestHooks: {
+  instructionsBudgetMs?: number;
+  catalogBudgetMs?: number;
+  promptBudgetMs?: number;
+  beforeBuild?: (signal: AbortSignal) => Promise<void>;
+  beforeReadMetadata?: (sourceName: string) => void;
+} = {};
 
 export type StarterQuestionBasis = "source_example" | "measure_template" | "metric" | "skill";
 
@@ -123,20 +141,8 @@ const STARTER_PROMPT_ACCESS_TOOLS = [
   METRIC_SEARCH_ALIAS
 ] as const;
 
-/**
- * REQ-0252 naming source bridge. Until REQ-0252 publishes a canonical session
- * profile, current deployments expose legacy `lucy_*`/`kx_catalog` tool names;
- * resolve the reserved prompt name from the session's visible tool face.
- */
-export function starterPromptNameForTools(visibleTools: ReadonlySet<string>): string {
-  const hasLegacyTool = [...visibleTools].some(
-    (name) => name.startsWith("lucy_") || name === "kx_catalog"
-  );
-  return hasLegacyTool ? STARTER_PROMPT_LEGACY_NAME : STARTER_PROMPT_CANONICAL_NAME;
-}
-
 export function isReservedStarterPromptName(name: string): boolean {
-  return name === STARTER_PROMPT_CANONICAL_NAME || name === STARTER_PROMPT_LEGACY_NAME;
+  return name === STARTER_PROMPT_NAME;
 }
 
 /** Tool-level visibility gate: never expose starter content to an identity without data/discovery tool access. */
@@ -182,6 +188,14 @@ function cleanLabel(raw: unknown, max = 40): string | undefined {
 
 function clipPrompt(raw: string): string {
   return clipCodepoints(collapseWhitespace(raw), MAX_STARTER_PROMPT_CHARS);
+}
+
+/** Never emit tool-JSON or legacy tool instructions as a user-facing prompt. */
+function isSafeStarterPrompt(prompt: string): boolean {
+  if (!prompt.trim()) return false;
+  if (/lucy_[a-z0-9_]+/i.test(prompt)) return false;
+  if (/[{}]/.test(prompt)) return false;
+  return true;
 }
 
 function measureLabel(measure: { name: string; label?: string }): string {
@@ -239,6 +253,7 @@ export function assembleStarterQuestions(input: AssembleStarterQuestionsInput): 
   let seq = 0;
 
   const push = (item: StarterQuestion, sourceKey = "") => {
+    if (!isSafeStarterPrompt(item.prompt)) return;
     candidates.push({ item, order: BASIS_ORDER[item.basis], sourceKey, seq: seq++ });
   };
 
@@ -290,8 +305,10 @@ export function assembleStarterQuestions(input: AssembleStarterQuestionsInput): 
 
   // 3) metric: certified, accessible metrics supplied by the caller.
   for (const metric of metrics) {
-    const promptSource = cleanLabel(metric.exampleQuestion, MAX_STARTER_PROMPT_CHARS)
-      ?? `看看指标「${metric.displayName}」`;
+    const exampleLabel = cleanLabel(metric.exampleQuestion, MAX_STARTER_PROMPT_CHARS);
+    const promptSource = exampleLabel && isSafeStarterPrompt(exampleLabel)
+      ? exampleLabel
+      : `看看指标「${metric.displayName}」`;
     push({
       prompt: clipPrompt(promptSource),
       basis: "metric",
@@ -335,51 +352,6 @@ function scopeRefOf(source: Pick<StarterSourceInput, "connectionId" | "sourceNam
   };
 }
 
-interface ParsedCatalogExample {
-  sourceName: string;
-  measure?: string;
-  dimension?: string;
-}
-
-/**
- * Parse catalog.examples built by `buildCatalogExamples` (rewritten by field
- * exposure). Non-query guide strings (handshake path) yield no entry.
- */
-export function parseCatalogExampleQueries(examples: readonly string[] | undefined): Map<string, ParsedCatalogExample> {
-  const result = new Map<string, ParsedCatalogExample>();
-  if (!examples) return result;
-  for (const raw of examples) {
-    const normalized = collapseWhitespace(raw);
-    const match = /^For questions about (.+?), call lucy_query with exactly this shape: (\{.*\})\.?$/u.exec(normalized);
-    if (!match) continue;
-    const sourceName = match[1]!.trim();
-    if (!sourceName || result.has(sourceName)) continue;
-    try {
-      const shape = JSON.parse(match[2]!) as { measures?: unknown; dimensions?: unknown };
-      const measureRef = Array.isArray(shape.measures) && typeof shape.measures[0] === "string"
-        ? shape.measures[0]
-        : undefined;
-      const dimensionRef = Array.isArray(shape.dimensions)
-        && shape.dimensions[0] && typeof shape.dimensions[0] === "object"
-        && typeof (shape.dimensions[0] as { field?: unknown }).field === "string"
-        ? (shape.dimensions[0] as { field: string }).field
-        : undefined;
-      result.set(sourceName, {
-        sourceName,
-        ...(measureRef ? { measure: stripSourcePrefix(measureRef, sourceName) } : {}),
-        ...(dimensionRef ? { dimension: stripSourcePrefix(dimensionRef, sourceName) } : {})
-      });
-    } catch {
-      // Non-JSON example text is not a parseable query shape.
-    }
-  }
-  return result;
-}
-
-function stripSourcePrefix(ref: string, sourceName: string): string {
-  const prefix = `${sourceName}.`;
-  return ref.startsWith(prefix) ? ref.slice(prefix.length) : ref;
-}
 
 type RawOverlay = {
   measures?: Array<{ name?: unknown; description?: unknown }>;
@@ -460,7 +432,7 @@ async function readSourceMetadata(
         : [];
 
     return {
-      measures: measures.sort((a, b) => a.name.localeCompare(b.name)),
+      measures,
       dimensions: dimensions.sort((a, b) => {
         const aTime = a.role === "time" ? 0 : 1;
         const bTime = b.role === "time" ? 0 : 1;
@@ -472,23 +444,20 @@ async function readSourceMetadata(
   return undefined;
 }
 
-function hasExclusionSnapshot(snapshot: ActivatedSnapshot | null): boolean {
-  return snapshot !== null;
-}
-
 async function loadExcludedSetForSource(
   source: CatalogSourceLike,
   snapshot: ActivatedSnapshot | null
 ): Promise<{ blocked: boolean; excluded: Set<string> | null }> {
-  if (!hasExclusionSnapshot(snapshot) || !source.connectionId) {
-    return { blocked: false, excluded: null };
-  }
+  // Fail-closed: without a usable serving generation we cannot prove column trim,
+  // so do not compose metadata-derived prompts.
+  if (!snapshot) return { blocked: true, excluded: null };
+  if (!source.connectionId) return { blocked: false, excluded: null };
   try {
     const admitted = admitSourceForDiscovery({
       connectionId: source.connectionId,
       schema: source.schema ?? "",
       sourceName: source.sourceName
-    }, snapshot!, "lucy_catalog");
+    }, snapshot, "lucy_catalog");
     if (!admitted.allow) return { blocked: true, excluded: null };
     if (admitted.decision.fullInventory) return { blocked: false, excluded: null };
     return { blocked: false, excluded: admitted.decision.excluded };
@@ -500,6 +469,7 @@ async function loadExcludedSetForSource(
 async function loadVisibleMetricInputs(
   identity: Identity,
   visibleSourceKeys: ReadonlySet<string>,
+  sensitiveSourceKeys: ReadonlySet<string>,
   signal?: AbortSignal
 ): Promise<StarterMetricInput[]> {
   signal?.throwIfAborted();
@@ -517,12 +487,13 @@ async function loadVisibleMetricInputs(
     if (metric.governance.status !== "certified") continue;
     if (!canAccessMetricWithPermissions(metric, resolved.permissions)) continue;
     if (hasBrokenLinkIssue(healthMap.get(metric.id))) continue;
+    const bindingKey = metric.binding.status !== "unbound" && metric.binding.connection && metric.binding.source
+      ? `${metric.binding.connection}\u0000${metric.binding.source}`
+      : undefined;
+    if (bindingKey && sensitiveSourceKeys.has(bindingKey)) continue;
     const example = metric.ai_context?.example_questions?.find((item) => typeof item === "string" && item.trim() !== "");
-    const sourceRef = metric.binding.status !== "unbound"
-      && metric.binding.connection
-      && metric.binding.source
-      && visibleSourceKeys.has(`${metric.binding.connection}\u0000${metric.binding.source}`)
-      ? { connection: metric.binding.connection, source: metric.binding.source }
+    const sourceRef = bindingKey && visibleSourceKeys.has(bindingKey)
+      ? { connection: metric.binding.connection!, source: metric.binding.source! }
       : undefined;
     inputs.push({
       id: metric.id,
@@ -536,8 +507,9 @@ async function loadVisibleMetricInputs(
 
 async function loadAccessibleSkillInputs(identity: Identity): Promise<StarterSkillInput[]> {
   try {
-    const allSkills = await loadAllSkillsFresh();
-    const accessible = await filterAccessibleSkills(identity, allSkills, "discover");
+    const paths = await loadContentPaths();
+    const snapshot = await readSkillDiscovery(paths.skills, skillDiscoveryMetrics());
+    const accessible = await filterAccessibleSkills(identity, snapshot.skills, "discover");
     return accessible.map((skill) => ({ name: skill.name, title: skill.title }));
   } catch {
     return [];
@@ -578,11 +550,31 @@ export async function buildStarterQuestionsForIdentity(
   const signal = options.signal;
   signal?.throwIfAborted();
 
-  const rawSources = [...(options.catalog?.sources ?? [])];
+  let sensitivePrefixes: string[] = [];
+  try {
+    sensitivePrefixes = await starterSensitiveTablePrefixes();
+  } catch {
+    sensitivePrefixes = [];
+  }
+  const allCatalogSources = [...(options.catalog?.sources ?? [])];
+  const sensitiveSourceKeys = new Set<string>();
+  const rawSources = allCatalogSources.filter((source) => {
+    const key = `${source.connectionId ?? ""}\u0000${source.sourceName}`;
+    if (source.table && isStarterSensitiveTable(source.table, sensitivePrefixes)) {
+      sensitiveSourceKeys.add(key);
+      return false;
+    }
+    return true;
+  });
   const sortedSources = rawSources.sort((a, b) => a.sourceName.localeCompare(b.sourceName));
-  const exampleMatches = parseCatalogExampleQueries(options.catalog?.examples);
-  const exampleSources = sortedSources.filter((source) => exampleMatches.has(source.sourceName));
-  const otherSources = sortedSources.filter((source) => !exampleMatches.has(source.sourceName));
+  // Same primary source selection as catalog example generation (catalogExampleSources):
+  // first non-sensitive source ordered by connectionId, then sourceName.
+  const exampleSource = [...rawSources].sort(
+    (a, b) => (a.connectionId ?? "").localeCompare(b.connectionId ?? "") || a.sourceName.localeCompare(b.sourceName)
+  )[0];
+  const exampleKey = exampleSource ? `${exampleSource.connectionId ?? ""}\u0000${exampleSource.sourceName}` : undefined;
+  const exampleSources = sortedSources.filter((source) => `${source.connectionId ?? ""}\u0000${source.sourceName}` === exampleKey);
+  const otherSources = sortedSources.filter((source) => `${source.connectionId ?? ""}\u0000${source.sourceName}` !== exampleKey);
 
   let semanticLayerRoot: string | undefined;
   let snapshot: ActivatedSnapshot | null = null;
@@ -597,13 +589,16 @@ export async function buildStarterQuestionsForIdentity(
   }
 
   const sourceInputs: StarterSourceInput[] = [];
+  let metadataReads = 0;
   const loadSourceInput = async (source: CatalogSourceLike, withMetadata: boolean): Promise<StarterSourceInput> => {
-    const matchedExample = exampleMatches.get(source.sourceName);
+    const isExampleSource = `${source.connectionId ?? ""}\u0000${source.sourceName}` === exampleKey;
     let metadata: StarterSourceMetadata | undefined;
     if (withMetadata && semanticLayerRoot) {
       signal?.throwIfAborted();
       const excluded = await loadExcludedSetForSource(source, snapshot);
       if (!excluded.blocked) {
+        metadataReads += 1;
+        starterQuestionsTestHooks.beforeReadMetadata?.(source.sourceName);
         metadata = await readSourceMetadata(source, semanticLayerRoot, excluded.excluded);
       }
     }
@@ -612,23 +607,23 @@ export async function buildStarterQuestionsForIdentity(
       schema: source.schema,
       sourceName: source.sourceName,
       metadata,
-      catalogExample: matchedExample
-        ? {
-            ...(matchedExample.measure ? { measure: matchedExample.measure } : {}),
-            ...(matchedExample.dimension ? { dimension: matchedExample.dimension } : {})
-          }
-        : undefined
+      // Structured primary example source: no longer depends on parsing catalog.examples prose.
+      catalogExample: isExampleSource ? {} : undefined
     };
   };
 
-  // Priority 1: sources with a catalog example (source_example basis).
+  // Priority 1: primary source matching catalog example generation (source_example basis).
   for (const source of exampleSources) {
     sourceInputs.push(await loadSourceInput(source, true));
   }
 
   let rough = countRoughCandidates(sourceInputs);
   let otherIndex = 0;
-  while (rough < MAX_STARTER_QUESTIONS && otherIndex < otherSources.length) {
+  while (
+    rough < MAX_STARTER_QUESTIONS
+    && otherIndex < otherSources.length
+    && metadataReads < MAX_STARTER_SOURCE_METADATA_READS
+  ) {
     const loaded = await loadSourceInput(otherSources[otherIndex]!, true);
     otherIndex += 1;
     sourceInputs.push(loaded);
@@ -645,7 +640,7 @@ export async function buildStarterQuestionsForIdentity(
   let metrics: StarterMetricInput[] = [];
   if (metricVisible && rough < MAX_STARTER_QUESTIONS) {
     const visibleSourceKeys = new Set(rawSources.map((source) => `${source.connectionId ?? ""}\u0000${source.sourceName}`));
-    metrics = await loadVisibleMetricInputs(identity, visibleSourceKeys, signal).catch(() => []);
+    metrics = await loadVisibleMetricInputs(identity, visibleSourceKeys, sensitiveSourceKeys, signal).catch(() => []);
   }
 
   let skills: StarterSkillInput[];
@@ -657,12 +652,44 @@ export async function buildStarterQuestionsForIdentity(
     skills = [];
   }
 
-  const result = assembleStarterQuestions({
+  return assembleStarterQuestions({
     sources: sourceInputs,
     metrics,
     skills
   });
-  return result;
+}
+
+/**
+ * Independent soft-budget wrapper: returns null on timeout/failure without
+ * rejecting, so callers keep existing instructions/catalog/prompt behavior.
+ */
+export async function buildStarterQuestionsWithDeadline(
+  identity: Identity,
+  options: BuildStarterQuestionsOptions,
+  budgetMs: number
+): Promise<StarterQuestionsResult | null> {
+  const parentSignal = options.signal;
+  if (parentSignal?.aborted) return null;
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  parentSignal?.addEventListener("abort", onParentAbort, { once: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(null);
+      }, Math.max(1, budgetMs));
+    });
+    const work = (async () => {
+      await starterQuestionsTestHooks.beforeBuild?.(controller.signal);
+      return await buildStarterQuestionsForIdentity(identity, { ...options, signal: controller.signal });
+    })().catch(() => null);
+    return await Promise.race([work, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    parentSignal?.removeEventListener("abort", onParentAbort);
+  }
 }
 
 /** Compact initialize instructions section, bounded by MAX_STARTER_SECTION_CHARS. */
