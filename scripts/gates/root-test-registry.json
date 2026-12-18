@@ -1114,6 +1114,16 @@
       "reason": null
     },
     {
+      "path": "scripts/release/release-consistency.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/release/release-consistency.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/runtime/docker-build-mirrors.test.sh",
       "runner": "bash",
       "environment": "deterministic",
