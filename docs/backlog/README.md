@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0290 | — | 体验修复 | P1（待排期；不入既有核心分母） | `lucy_query` 过滤字段前置校验与非列过滤误用归因 | S0｜ | — | [正文](entries/REQ-0290-query-filter-field-validation-and-segment-misuse.md)；2026-12-18 由客户实例现场排查（`LUCY-028`，trace `trace_4a856143`）登记入池；未立 Spec，未获开发授权；与 `REQ-0279`／`REQ-0284`／`REQ-0288` 分工待立项裁定 |
 | REQ-0289 | — | 需求 | P1（已裁定；现场 P0–01 关闭证据仍按 P0 执行） | 正式对账完整性可解释与关单证据 | S0｜ | — | [正文](entries/REQ-0289-reconciliation-completeness-explainability.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |
 | REQ-0288 | — | 事故修复 | P0（已裁定；归因未定，取证后复核） | 上游查询错误分类、诊断与可观测归因（现场 hive-jd 埋点 upstream_error） | S0｜ | — | [正文](entries/REQ-0288-upstream-error-taxonomy-and-attribution.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |
 | REQ-0287 | — | 体验修复 | P1（已裁定；行权限 SQL 条件拒绝回执契约提示与旧形态误用指引） | 行权限 SQL 条件拒绝回执的契约提示与旧形态误用指引 | S0｜ | — | [正文](entries/REQ-0287-row-policy-sql-condition-contract-guidance.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |

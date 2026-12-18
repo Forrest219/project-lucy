@@ -33,4 +33,4 @@
 - 0.44 范围单：[docs/releases/v0.44.0-scope.md](../../releases/v0.44.0-scope.md)
 - 配对 Spec：[lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md](../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)
 - 配对 Plan：[lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md](../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md)
-- 协同条目：`REQ-030-113`（查询参数推断与歧义修复）、`REQ-0252`（工具注册表与错误信封 `originLayer` 中性化）、`REQ-0212`（纯明细拒绝回执）
+- 协同条目：`REQ-030-113`（查询参数推断与歧义修复）、`REQ-0252`（工具注册表与错误信封 `originLayer` 中性化）、`REQ-0212`（纯明细拒绝回执）、[`REQ-0290`](REQ-0290-query-filter-field-validation-and-segment-misuse.md)（过滤字段前置校验与非列过滤误用归因；现场 `trace_4a856143` 证据）
