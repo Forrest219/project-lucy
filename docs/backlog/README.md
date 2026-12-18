@@ -40,7 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0290 | — | 需求 | P1（候选；目标版本待排期；不入既有核心分母） | 角色化首问引导与可执行问数建议 | S2｜ | — | [正文](entries/REQ-0290-role-aware-first-question-guidance.md) · [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) v1.0 · [Plan](../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) v1.0 · [UAT](../qa/uat/suites/first-question-guidance/suite.md)（NOT RUN）；2026-12-18 委托人要求先做服务端方向第 1 项（角色化首问引导）并登记入池；同日完成 Kimi Code 评审 R1 修订并获委托人明示终稿确权（S2，无需 Codex CLI），§8 开放问题已裁定；未获开发授权；≠ 可上线 |
+| REQ-0290 | — | 需求 | P1（候选；目标版本待排期；不入既有核心分母） | 角色化首问引导与可执行问数建议 | S3｜ | — | [正文](entries/REQ-0290-role-aware-first-question-guidance.md) · [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) v1.0 · [Plan](../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) v1.0 · [UAT](../qa/uat/suites/first-question-guidance/suite.md)（NOT RUN）；2026-12-18 委托人要求先做服务端方向第 1 项（角色化首问引导）并登记入池；同日完成 Kimi Code 评审 R1 修订并获委托人明示终稿确权与开发授权（S2→S3，无需 Codex CLI），§8 开放问题已裁定；按子合同 A／B 两波实施；未执行 UAT；≠ 可上线 |
 | REQ-0289 | — | 需求 | P1（已裁定；现场 P0–01 关闭证据仍按 P0 执行） | 正式对账完整性可解释与关单证据 | S0｜ | — | [正文](entries/REQ-0289-reconciliation-completeness-explainability.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |
 | REQ-0288 | — | 事故修复 | P0（已裁定；归因未定，取证后复核） | 上游查询错误分类、诊断与可观测归因（现场 hive-jd 埋点 upstream_error） | S0｜ | — | [正文](entries/REQ-0288-upstream-error-taxonomy-and-attribution.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |
 | REQ-0287 | — | 体验修复 | P1（已裁定；行权限 SQL 条件拒绝回执契约提示与旧形态误用指引） | 行权限 SQL 条件拒绝回执的契约提示与旧形态误用指引 | S0｜ | — | [正文](entries/REQ-0287-row-policy-sql-condition-contract-guidance.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |

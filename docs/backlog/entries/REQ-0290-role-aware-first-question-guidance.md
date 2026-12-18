@@ -5,14 +5,14 @@
 | 稳定 ID | `REQ-0290` |
 | 类型 | 需求 |
 | 优先级 | `P1`（候选；目标版本待排期；不入既有核心分母） |
-| 漏斗阶段 | `S2｜`（以 Spec 头部为唯一事实源） |
+| 漏斗阶段 | `S3｜`（以 Spec 头部为唯一事实源） |
 | 目标版本 | —（待排期） |
 | 关联 Spec | [Spec](../../specs/lucy-20261218-role-aware-first-question-guidance-spec.md)（v1.0） |
 | 关联 Plan | [Plan](../../plans/lucy-20261218-role-aware-first-question-guidance-plan.md)（v1.0） |
 | UAT 套件 | [`UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE`](../../qa/uat/suites/first-question-guidance/suite.md) · **NOT RUN** |
 | 前置依赖 | `REQ-0252`（工具注册表／双 Profile 命名派生）· `REQ-0259`／`REQ-0284`（失败信封唯一生产者）· 既有 `lucy_catalog`／skills／metrics 可见性过滤 |
-| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md)（CHANGES REQUESTED；已按 P1/P2 修订至 v0.2-draft）；v1.0 终稿已确权（2026-12-18 委托人明示，无需 Codex CLI） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。已登记并完成 Spec／Plan／测试台套件起草与终稿确权（S2，2026-12-18 委托人明示，无需 Codex CLI）；§8 开放问题已按推荐答案裁定；未获运行代码开发授权（S3）；UAT 未执行；≠ 可上线 |
+| 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md)（CHANGES REQUESTED；已按 P1/P2 修订至 v0.2-draft）；v1.0 终稿已确权并获运行代码开发授权（S3，2026-12-18 委托人明示，无需 Codex CLI） |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。已登记并完成 Spec／Plan／测试台套件起草、终稿确权（S2）与运行代码开发授权（S3，2026-12-18 委托人明示，无需 Codex CLI）；§8 开放问题已按推荐答案裁定；按子合同 A／B 两波实施；UAT 未执行；≠ 可上线 |
 
 ## 来源与背景
 

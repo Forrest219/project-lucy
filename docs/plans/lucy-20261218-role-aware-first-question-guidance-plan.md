@@ -8,9 +8,9 @@
 | 目标版本 | —（待排期；不入既有核心分母；合入须晚于或同波位于 `REQ-0252` 之后） |
 | 优先级 | P1（候选；同列车非核心） |
 | 架构对齐 | MCP §2.2 · MCP §6.3 · AR-01 · AR-05 · ADJ-004 · ADJ-005 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0（配对 Spec v1.0 终稿已确权（2026-12-18 委托人明示，无需 Codex CLI）；§8 开放问题已裁定；未获运行代码开发授权；未执行 UAT；≠ 功能合同收口；≠ 可上线） |
-| 授权边界 | 已获需求登记、Spec／Plan／测试台套件文档起草与终稿确权（S2，2026-12-18 委托人明示，无需 Codex CLI）；禁止在取得委托人运行代码开发授权（S3）前修改运行时代码或执行 UAT |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0（配对 Spec v1.0；2026-12-18 委托人授予运行代码开发授权；§8 开放问题已裁定；按子合同 A／B 两波实施；未执行 UAT；≠ 功能合同收口；≠ 可上线） |
+| 授权边界 | 已获运行代码开发授权（S3，2026-12-18 委托人明示，无需 Codex CLI）；仅允许按本 Plan 范围修改运行代码并执行验证／UAT 准备；发布取证／上线另需授权 |
 | 验收 | [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) SC-01–SC-10；全部未执行（UAT：NOT RUN） |
 | 测试台 | [UAT-SUITE-ROLE-AWARE-FIRST-QUESTION-GUIDANCE](../qa/uat/suites/first-question-guidance/suite.md) · [cases](../qa/uat/suites/first-question-guidance/cases.md) · [fixtures](../qa/uat/suites/first-question-guidance/fixtures.md) |
 | 评审记录 | [2026-12-18 Kimi Code 独立评审 R1](../reviews/2026-12-18-req0290-spec-kimicode-review-r1.md) |
@@ -27,13 +27,13 @@
 ## 开工前置
 
 1. 需求 [REQ-0290](../backlog/entries/REQ-0290-role-aware-first-question-guidance.md) 已入常青需求池并推进至 S1（本次）。
-2. Spec 终稿确权（S2）已于 2026-12-18 由委托人明示完成（无需 Codex CLI），§8 开放问题已按推荐答案裁定；仍须由委托人另发运行代码开发授权（S3）。
+2. Spec 终稿确权（S2）与运行代码开发授权（S3）已于 2026-12-18 由委托人明示完成（无需 Codex CLI），§8 开放问题已按推荐答案裁定。
 3. 从最新 `origin/main` 拉取基线并记录完整 SHA、`VERSION`、KTX 版本；核对共享热点文件（`webui/server/proxy/mcp-proxy.ts`、`webui/config/data-qa-instructions.md`、`webui/server/proxy/inquiry-feedback.ts`、`webui/server/proxy/lucy-query-normalization.ts`）与在途 `REQ-0284`／`REQ-0212`／`REQ-0252` 无未合入冲突。
 4. **同车依赖（硬顺序）**：本条合入须晚于或同波位于 `REQ-0252`（至少 Step A 统一注册表与双 Profile 命名源就绪）；与 `REQ-0284`／`REQ-0259` 对齐失败信封字段，避免两套生产者；依赖未就绪的候选上 SC-03／SC-05／SC-10 相关断言记 `NOT RUN`，不得以旧版冒充。目标版本挂车时再入对应范围单。
 5. **规则合并清单**：先在 `data-qa-instructions.md` 中逐一对照「问询范围确认」「数据回答质量规范」「失败预算与恢复」「`[C1a]`–`[C6]`」写出 amend 清单（Spec §3.2.0），评审后再改文本。
 6. 夹具档：`lean`（最低充分档），复用隔离栈既有 named volume，不启用 `target-10k`；MIP 分级默认 `mip local`（局部对照：同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复），若实现实际改动权限热路径或全局响应提交则按 diff 升级为 `mip linked`。
 
-## 实施步骤（待 S3 开发授权后执行）
+## 实施步骤（S3 开发授权已获得，可按波次执行）
 
 按 Spec §8 第 6 项裁定：**子合同 A（Task 0–2）与子合同 B（Task 3–4）分两波提交／PR**；Task 5／6 共享回归与 UAT 证据，两子合同分列判定。
 
