@@ -4,9 +4,9 @@
 |---|---|
 | 文档名称 | 升级/重启后明细主路径就绪自检与恢复引导 Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
-| 本次优化计划版本 | v0.44.0（2026-12-18 委托人裁定 D2/D3 新立项挂入 v0.44.0，现推进至 S1） |
-| 撰写日期 | 2026-12-18 |
+| 版本 | v1.0 |
+| 本次优化计划版本 | v0.44.0（2026-12-18 挂入 v0.44.0；2026-12-19 完成 S2 终稿确权并获 S3 运行代码开发授权） |
+| 撰写日期 | 2026-12-18（2026-12-19 S2 终稿确权） |
 | 撰写人 | Gemini Agent |
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S1 |
-| 状态 | S1｜v0.1-draft（按 D1/D2/D3 裁定首稿起草，与 REQ-0212 v0.3-draft / REQ-0284 v0.6-draft 共享同一 `publish-authority` 事实源与 `detail_reason` 白名单；待对抗评审与终稿确权 S2）；未获运行代码开发授权；UAT：NOT RUN。 |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0 开发授权已获得。2026-12-19 完成 S2 对抗评审（[评审记录](../reviews/2026-12-19-req0286-s2-adversarial-review.md)）并获委托人终稿确权与运行代码开发授权（含后端与 WebUI，目标完成 CR，不重建 Docker）；UAT：NOT RUN；≠ 可上线。 |
 | 关联需求 | [REQ-0286](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) |
 | 关联合同 | [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md)（纯明细 MCP 回执与 WebUI 同步横幅） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)（reload 验证后摘要戳对齐与 D2 内部异常） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一失败信封） · [REQ-0209](lucy-20261207-runtime-status-observability-spec.md)（服务级可观测） |

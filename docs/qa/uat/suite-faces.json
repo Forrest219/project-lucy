@@ -1599,13 +1599,13 @@
     "UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS": {
       "dir": "upgrade-restart-detail-readiness",
       "faces": [
-        "api",
-        "mcp"
+        "mcp",
+        "webui"
       ],
       "tier": "strict",
       "mip": {
-        "status": "exempt",
-        "reason": "REQ-0286 为升级/重启后明细主路径只读就绪自检与零变更重索引代次确认，不改问询执行算法；不主张问询热路径性能，性能归 UAT-MIP。"
+        "status": "local",
+        "reason": "REQ-0286 落地升级重启只读明细就绪自检、D1 零变更代次确认与健康时间戳刷新及 WebUI 引导；复用 REQ-0212 事实源，不修改 MCP 授权热路径。"
       }
     },
     "UAT-SUITE-MCP-TOOL-REGISTRY": {
