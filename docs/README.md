@@ -113,7 +113,10 @@
 | 文档 | 用途 |
 |---|---|
 | [`backlog/README.md`](backlog/README.md) | **常青需求池（全仓唯一需求台 SOT）**：跨版本需求／概念全集、漏斗阶段同码镜像与目标版本；归档见 [`backlog/archive.md`](backlog/archive.md)，现行发版拉取单见 [`releases/v0.42.0-scope.md`](releases/v0.42.0-scope.md)（上一已 tag／hotfix [`releases/v0.41.0-scope.md`](releases/v0.41.0-scope.md)） |
-| `governance/DEVELOPMENT.md` | 开发治理总纲：Plan Mode 强制场景、红线、Spec 落位与内容规格（重要功能伪代码）、术语合规 |
+| `governance/DEVELOPMENT.md` | 开发治理总纲：双轨语境、第一性原理、导航 IA、分支与 CI、Plan Mode、浏览器约束、红线与专题导航 |
+| `governance/spec-and-ledger-governance.md` | Spec 落盘清单、功能闭口与发布取证、MIP 分级验收、产品侧修复收口、三台账与阶段码、终稿确权（S2） |
+| `governance/ktx-and-semantic-layer.md` | 语义层（manifest/overlay）分层、Claude Desktop 接入、KTX 上游依赖边界（含构建期补丁）、Skills 状态 |
+| `runbooks/onboarding.md` | 首次拉取 Onboarding、本地 Docker demo 重建与验后核对、镜像依赖层缓存原则 |
 | `governance/project-overview.md` | 项目总览：onboarding、模块索引、当前能力边界（v1.4，持续更新） |
 | `governance/vision.md` | Lucy 产品愿景 |
 | `governance/user-personas.md` | 用户画像与体验判定模型：4 画像（问数方／治理方／运维方／管理层）＋ `↑／＝／↓` 判定口径 ＋ 负向补偿门槛 ＋ 新功能 Spec 必含的「受影响画像」小节模板与评审接入口径 |

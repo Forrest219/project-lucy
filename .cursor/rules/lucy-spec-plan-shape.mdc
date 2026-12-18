@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Spec / Plan / Roadmap 落位与形态红线
 
-规范正文见 `docs/governance/DEVELOPMENT.md`「新增 Spec / Plan 的落盘清单」。新建或编辑文档时严格遵守：
+规范正文见 [`docs/governance/spec-and-ledger-governance.md`](../../docs/governance/spec-and-ledger-governance.md)「新增 Spec / Plan 的落盘清单」。新建或编辑文档时严格遵守：
 
 1. **目录边界（方案 A）**
    - `docs/plans/`：**只放功能或批次实施 Plan**。文件名必须是 `lucy-YYYYMMDD-<slug>-plan.md`（不得把版本号如 `v0p40` 写进文件名）。
