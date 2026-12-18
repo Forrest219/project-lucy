@@ -346,6 +346,7 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
   let proxy: ReturnType<typeof createServer>;
   let proxyPort: number;
   let starterRuntime: typeof import("../proxy/starter-questions.js");
+  let mcpRuntime: typeof import("../proxy/mcp-proxy.js");
 
   beforeEach(async () => {
     for (const key of ENV_KEYS) saved[key] = process.env[key];
@@ -407,19 +408,23 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     starterRuntime = await import("../proxy/starter-questions.js");
     const { resetFieldExposureRuntimeForTests } = await import("../proxy/field-exposure.js");
     resetFieldExposureRuntimeForTests();
-    const { buildProxy } = await import("../proxy/mcp-proxy.js");
-    proxy = buildProxy().server;
+    mcpRuntime = await import("../proxy/mcp-proxy.js");
+    proxy = mcpRuntime.buildProxy().server;
     await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", () => resolve()));
     proxyPort = (proxy.address() as AddressInfo).port;
   });
 
   afterEach(async () => {
+    if (mcpRuntime) {
+      delete mcpRuntime.instructionsDecisionTestHooks.deadlineMs;
+    }
     if (starterRuntime) {
       delete starterRuntime.starterQuestionsTestHooks.instructionsBudgetMs;
       delete starterRuntime.starterQuestionsTestHooks.catalogBudgetMs;
       delete starterRuntime.starterQuestionsTestHooks.promptBudgetMs;
       delete starterRuntime.starterQuestionsTestHooks.beforeBuild;
       delete starterRuntime.starterQuestionsTestHooks.beforeReadMetadata;
+      delete starterRuntime.starterQuestionsTestHooks.failMetricHealth;
     }
     const { resetFieldExposureRuntimeForTests } = await import("../proxy/field-exposure.js");
     resetFieldExposureRuntimeForTests();
@@ -567,6 +572,19 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     expect(instructions).not.toContain("## 首问示例");
   });
 
+  it("shrinks starter budget to remaining initialize deadline instead of overflowing the 1s line", async () => {
+    mcpRuntime.instructionsDecisionTestHooks.deadlineMs = 500;
+    starterRuntime.starterQuestionsTestHooks.beforeBuild = () => new Promise((resolve) => setTimeout(resolve, 700));
+    const res = await rpc(DATA_TOKEN, "initialize", {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "t", version: "1" }
+    });
+    const instructions = String(res.json.result?.instructions ?? "");
+    expect(instructions).toContain("## Visible Scope");
+    expect(instructions).not.toContain("## 首问示例");
+  });
+
   it("degrades catalog and prompt starter independently on timeout without breaking main behavior", async () => {
     starterRuntime.starterQuestionsTestHooks.catalogBudgetMs = 5;
     starterRuntime.starterQuestionsTestHooks.promptBudgetMs = 5;
@@ -577,11 +595,11 @@ describe("REQ-0290 Wave A starter questions (proxy integration)", () => {
     expect(body.sources).toBeDefined();
     expect(Array.isArray(body.examples)).toBe(true);
     expect(body.starterQuestions).toEqual([]);
-    expect(body.starterQuestionsReason).toBe("unavailable");
+    expect(body.starterQuestionsReason).toBe("timeout");
 
     const getRes = await rpc(DATA_TOKEN, "prompts/get", { name: STARTER_PROMPT_NAME });
     const text = String(getRes.json.result?.messages?.[0]?.content?.text ?? "");
-    expect(text).toContain("暂无可推荐的示例问法");
+    expect(text).toContain("当前暂无法生成可问示例");
   });
 
   it("applies field-exposure trim before composing starter prompts (trimmed negative control)", async () => {
@@ -677,13 +695,66 @@ metrics:
       connection: mysql-aliyun
       source: dataforai.kx_sensitive_orders
       measure_ref: secret_salary
+  - id: ecommerce.secret_short_metric
+    name: secret_short_metric
+    schema_version: 1
+    domain: ecommerce
+    display_name: 敏感短名指标
+    synonyms: []
+    description: 未限定 sourceName 绑定的敏感指标
+    ai_context:
+      example_questions:
+        - 敏感短名指标是多少？
+    governance:
+      status: certified
+      owner: reviewer
+    binding:
+      status: bound
+      connection: mysql-aliyun
+      source: kx_sensitive_orders
+      measure_ref: secret_salary
 `
     );
     const res = await call(DATA_TOKEN, "lucy_catalog", {});
     const body = JSON.parse(res.json.result.content[0].text) as { starterQuestions?: Array<{ prompt: string; basis: string }> };
     expect(body.starterQuestions?.some((q) => q.basis === "metric" && q.prompt.includes("GMV"))).toBe(true);
-    // Sensitive-table metric via physical-table binding form must be filtered (F-01).
+    // Sensitive-table metric via physical-table and unqualified sourceName binding forms must be filtered (F-01).
     expect(JSON.stringify(body.starterQuestions)).not.toContain("敏感薪资");
+    expect(JSON.stringify(body.starterQuestions)).not.toContain("敏感短名");
+  });
+
+  it("fails closed for metric examples when metric health read fails", async () => {
+    const metricsDir = path.join(projectRoot, "metrics");
+    await mkdir(metricsDir, { recursive: true });
+    await writeFile(
+      path.join(metricsDir, "ecommerce.yaml"),
+      `schema_version: 1
+domain: ecommerce
+display_name: 电商
+metrics:
+  - id: ecommerce.gmv
+    name: gmv
+    schema_version: 1
+    domain: ecommerce
+    display_name: GMV
+    synonyms: []
+    description: 成交总额
+    ai_context:
+      example_questions:
+        - 本期 GMV 是多少？
+    governance:
+      status: certified
+      owner: reviewer
+    binding:
+      status: unbound
+`
+    );
+    starterRuntime.starterQuestionsTestHooks.failMetricHealth = () => true;
+    const res = await call(DATA_TOKEN, "lucy_catalog", {});
+    const body = JSON.parse(res.json.result.content[0].text) as { starterQuestions?: Array<{ prompt: string; basis: string }> };
+    expect(body.starterQuestions?.some((q) => q.basis === "metric")).toBe(false);
+    // Source-derived examples remain available.
+    expect(body.starterQuestions?.some((q) => q.prompt.includes("superstore_orders"))).toBe(true);
   });
 
   it("drops a revoked source while keeping the catalog tool and other grants (incremental revocation)", async () => {
@@ -738,6 +809,45 @@ metrics:
       { catalog: { sources: fakeSources, examples: [] }, visibleTools: new Set(["lucy_catalog"]), accessibleSkills: [] }
     );
     expect(result.reason).toBe("no_composable_material");
+    expect(visited.length).toBeGreaterThan(0);
+    expect(visited.length).toBeLessThanOrEqual(MAX_STARTER_SOURCE_METADATA_READS);
+  });
+
+  it("caps attempts even when field-exposure admission blocks metadata reads", async () => {
+    const fe = await import("../proxy/field-exposure.js");
+    const src = { connectionId: "mysql-aliyun", schema: "dataforai", sourceName: "blocked_src" };
+    const key = fe.sourceKey(src.connectionId, src.schema, src.sourceName);
+    const base = fe.bootstrapEmptyServingGeneration("gen-req0290-blocked");
+    const blockedSnap = {
+      ...base,
+      generationId: "gen-req0290-blocked",
+      upstreamExecutionGenerationId: "gen-req0290-blocked",
+      admissionMode: "OPEN" as const,
+      expectedSetLoad: {
+        state: "ready" as const,
+        set: new Set([key]),
+        digest: "d-blocked",
+        generationId: "gen-req0290-blocked",
+        expectedSetRequired: true
+      },
+      exposureLedgersBySource: new Map<string, string>()
+    };
+    await fe.activateExecutionGenerationStratB(blockedSnap, { projectRoot });
+
+    const visited: string[] = [];
+    starterRuntime.starterQuestionsTestHooks.beforeReadMetadata = (name) => visited.push(name);
+    const fakeSources = Array.from({ length: 12 }, (_, i) => ({
+      connectionId: "mysql-aliyun",
+      schema: "dataforai",
+      sourceName: i === 0 ? "blocked_src" : `blocked_${String(i).padStart(2, "0")}`,
+      table: i === 0 ? "dataforai.blocked_src" : `dataforai.blocked_${String(i).padStart(2, "0")}`
+    }));
+    const result = await starterRuntime.buildStarterQuestionsForIdentity(
+      { userId: "req0290_data_agent", tokenLabel: "data-token", tokenHashPrefix: "data-token" },
+      { catalog: { sources: fakeSources, examples: [] }, visibleTools: new Set(["lucy_catalog"]), accessibleSkills: [] }
+    );
+    expect(result.reason).toBe("no_composable_material");
+    expect(visited.length).toBeGreaterThan(0);
     expect(visited.length).toBeLessThanOrEqual(MAX_STARTER_SOURCE_METADATA_READS);
   });
 

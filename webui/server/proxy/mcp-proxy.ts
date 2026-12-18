@@ -134,6 +134,7 @@ import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
 import {
   buildStarterQuestionsWithDeadline,
+  buildStarterQuestionsWithDeadlineOutcome,
   hasStarterPromptAccess,
   isReservedStarterPromptName,
   renderStarterInstructionsSection,
@@ -1859,10 +1860,13 @@ function pipeResponse(
 function kxCatalogTool() {
   return {
     name: "kx_catalog",
-    description: "Compatibility catalog. Lists only the sources available to this agent. Prefer lucy_catalog for new clients.",
+    description: "Compatibility catalog. Lists only the sources available to this agent, with role-scoped starterQuestions on the first default page. Prefer lucy_catalog for new clients.",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        scope: { type: "string", enum: ["all", "sources", "connections"], description: "Optional catalog scope; starterQuestions is omitted for scope=connections." },
+        cursor: { type: "string", description: "Optional pagination cursor; starterQuestions is omitted on paged requests." }
+      },
       additionalProperties: false
     }
   };
@@ -1871,10 +1875,13 @@ function kxCatalogTool() {
 function lucyCatalogTool() {
   return {
     name: "lucy_catalog",
-    description: "List only the connections and semantic sources available to this agent, with safe query examples for the visible domain. Call this before choosing a database or source.",
+    description: "List only the connections and semantic sources available to this agent, with safe query examples for the visible domain and role-scoped starterQuestions on the first default page (omitted for scope=connections or paged cursor requests). Call this before choosing a database or source.",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        scope: { type: "string", enum: ["all", "sources", "connections"], description: "Optional catalog scope; starterQuestions is omitted for scope=connections." },
+        cursor: { type: "string", description: "Optional pagination cursor; starterQuestions is omitted on paged requests." }
+      },
       additionalProperties: false
     }
   };
@@ -10482,15 +10489,17 @@ async function buildDenialRepairPayload(
             ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
             : kxCatalog(identity));
       } catch (error) {
+        if (bounded) catalogWorkActive -= 1;
         if (bounded && (readWait.signal.aborted || res.destroyed)) {
           await settleCatalogWithoutResult("client_disconnected", "cancelled");
           return;
         }
         handler.end({ status: "error", reasonCode: "internal_error", attrs: { handler: "catalog" } });
         throw error;
-      } finally {
-        if (bounded) catalogWorkActive -= 1;
       }
+      // Keep the bounded catalog concurrency slot until the additive starter phase finishes
+      // (P0-2 capacity accounting includes the full local catalog handler).
+      try {
       // 构建完成时客户端若已离开，不得记成功（P0-2）。
       if (bounded && (readWait.signal.aborted || res.destroyed)) {
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
@@ -10508,7 +10517,7 @@ async function buildDenialRepairPayload(
           const catalogRecord = data && typeof data === "object" && !Array.isArray(data)
             ? data as { sources?: unknown; examples?: unknown }
             : {};
-          const starter = await buildStarterQuestionsWithDeadline(
+          const outcome = await buildStarterQuestionsWithDeadlineOutcome(
             identity,
             {
               catalog: {
@@ -10526,7 +10535,12 @@ async function buildDenialRepairPayload(
             },
             starterQuestionsTestHooks.catalogBudgetMs ?? STARTER_CATALOG_BUDGET_MS
           );
+          if (readWait.signal.aborted || res.destroyed) {
+            await settleCatalogWithoutResult("client_disconnected", "cancelled");
+            return;
+          }
           if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            const starter = outcome.result;
             responseData = starter
               ? {
                   ...(projectedData as Record<string, unknown>),
@@ -10536,13 +10550,20 @@ async function buildDenialRepairPayload(
               : {
                   ...(projectedData as Record<string, unknown>),
                   starterQuestions: [],
-                  starterQuestionsReason: "unavailable"
+                  starterQuestionsReason: outcome.reason === "timeout" ? "timeout" : "unavailable"
                 };
           }
         } catch (error) {
           if (readWait.signal.aborted || res.destroyed) {
             await settleCatalogWithoutResult("client_disconnected", "cancelled");
             return;
+          }
+          if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            responseData = {
+              ...(projectedData as Record<string, unknown>),
+              starterQuestions: [],
+              starterQuestionsReason: "unavailable"
+            };
           }
           // Additive field is fail-open for non-abort errors: catalog read still succeeds.
         }
@@ -10602,6 +10623,9 @@ async function buildDenialRepairPayload(
         matchedRule: decision.reason
       });
       return;
+      } finally {
+        if (bounded) catalogWorkActive -= 1;
+      }
     }
     if (toolName === "lucy_certified_route" || toolName === "lucy_report_template") {
       await writeCertifiedRouteResponse(identity, toolName, toolArgs, {
@@ -11694,17 +11718,61 @@ async function buildDenialRepairPayload(
     const promptName = typeof params?.name === "string" ? params.name.trim() : "";
     if (isReservedStarterPromptName(promptName)) {
       const promptVisibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+      const promptBudget = starterQuestionsTestHooks.promptBudgetMs ?? STARTER_PROMPT_BUDGET_MS;
+      let starterUnavailableReason: "timeout" | "unavailable" | null = null;
+      let starter: StarterQuestionsResult = { starterQuestions: [], reason: "no_composable_material" };
+
+      // Whole reserved-prompt flow (access preflight + catalog + starter) shares one hard budget/abort.
+      const promptStartedAt = Date.now();
+      const promptController = new AbortController();
+      const promptTimer = setTimeout(() => promptController.abort(), promptBudget);
+      const aborted = new Promise<never>((_, reject) => {
+        if (promptController.signal.aborted) reject(new Error("prompt_budget_aborted"));
+        else promptController.signal.addEventListener("abort", () => reject(new Error("prompt_budget_aborted")), { once: true });
+      });
+      aborted.catch(() => undefined);
       let promptAccess = hasStarterPromptAccess(promptVisibleTools);
-      if (!promptAccess) {
-        try {
-          const allSkills = await loadAllSkillsFresh();
-          const accessibleSkills = await filterAccessibleSkills(identity, allSkills, "discover");
-          promptAccess = accessibleSkills.some((skill) => !isReservedStarterPromptName(skill.name));
-        } catch {
-          promptAccess = false;
+      try {
+        if (!promptAccess) {
+          promptAccess = await Promise.race([
+            (async () => {
+              const allSkills = await loadAllSkillsFresh();
+              const accessibleSkills = await filterAccessibleSkills(identity, allSkills, "discover");
+              return accessibleSkills.some((skill) => !isReservedStarterPromptName(skill.name));
+            })(),
+            aborted
+          ]);
         }
+        if (promptAccess) {
+          const catalog = await Promise.race([
+            cachedLucyCatalog(identity, { signal: promptController.signal, filter: {} }),
+            aborted
+          ]);
+          const remaining = Math.max(1, promptBudget - (Date.now() - promptStartedAt));
+          const outcome = await Promise.race([
+            buildStarterQuestionsWithDeadlineOutcome(
+              identity,
+              {
+                catalog: { sources: catalog.sources, examples: catalog.examples },
+                visibleTools: promptVisibleTools,
+                signal: promptController.signal
+              },
+              remaining
+            ),
+            aborted
+          ]);
+          if (outcome.result) starter = outcome.result;
+          else if (outcome.reason === "timeout" || outcome.reason === "aborted") starterUnavailableReason = "timeout";
+          else starterUnavailableReason = "unavailable";
+        }
+      } catch {
+        starterUnavailableReason = promptController.signal.aborted ? "timeout" : "unavailable";
+      } finally {
+        clearTimeout(promptTimer);
       }
+
       if (!promptAccess) {
+        // Same denial as an unknown skill prompt (minimal disclosure).
         const errPayload = contextUnavailableRpc(requestId, "skill_not_found");
         const responseBody = JSON.stringify(errPayload);
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -11724,35 +11792,7 @@ async function buildDenialRepairPayload(
         });
         return;
       }
-      let starter: StarterQuestionsResult = { starterQuestions: [], reason: "no_composable_material" };
-      let starterUnavailable = false;
-      const promptBudget = starterQuestionsTestHooks.promptBudgetMs ?? STARTER_PROMPT_BUDGET_MS;
-      const promptDeadline = Date.now() + promptBudget;
-      const promptController = new AbortController();
-      const promptTimer = setTimeout(() => promptController.abort(), promptBudget);
-      try {
-        const catalog = await cachedLucyCatalog(identity, { signal: promptController.signal });
-        const remaining = promptDeadline - Date.now();
-        if (!promptController.signal.aborted && remaining > 1) {
-          const built = await buildStarterQuestionsWithDeadline(
-            identity,
-            {
-              catalog: { sources: catalog.sources, examples: catalog.examples },
-              visibleTools: promptVisibleTools,
-              signal: promptController.signal
-            },
-            remaining
-          );
-          if (built) starter = built; else starterUnavailable = true;
-        } else {
-          starterUnavailable = true;
-        }
-      } catch {
-        starterUnavailable = true;
-        // Fallback text below stays role-safe and never exposes hidden names.
-      } finally {
-        clearTimeout(promptTimer);
-      }
+
       const responsePayload = {
         jsonrpc: "2.0",
         id: requestId,
@@ -11763,7 +11803,9 @@ async function buildDenialRepairPayload(
               role: "user",
               content: {
                 type: "text",
-                text: renderStarterPromptText(starter)
+                text: starterUnavailableReason
+                  ? "当前暂无法生成可问示例，请稍后再试。"
+                  : renderStarterPromptText(starter)
               }
             }
           ]
@@ -11778,7 +11820,9 @@ async function buildDenialRepairPayload(
         client: identity.client,
         tool: rpcMethod,
         outcome: "ok",
-        ...(starterUnavailable ? { errorDetail: "starter_questions_unavailable" } : {}),
+        ...(starterUnavailableReason
+          ? { errorDetail: starterUnavailableReason === "timeout" ? "starter_questions_timeout" : "starter_questions_unavailable" }
+          : {}),
         executionEvidence: executionEvidenceFromObservation({
           executed: true,
           authorizationAllowed: true
