@@ -6,7 +6,8 @@ import {
   expectationFromProof,
   readPublishAuthority,
   readVerifiedCoveredBytes,
-  type PublishAuthorityProof
+  type PublishAuthorityProof,
+  type PublishAuthorityUnavailableReason
 } from "../publish-authority.js";
 import {
   committedSourceMap,
@@ -39,6 +40,7 @@ export type CaptureDetailGrainViewResult =
       ok: false;
       reason: "not_proven" | "unavailable" | "internal_error";
       stage: string;
+      proofReason?: PublishAuthorityUnavailableReason;
       causeSummary?: string;
     };
 
@@ -100,7 +102,13 @@ export async function captureDetailGrainView(
     stage = "read_publish_authority";
     const proof = await readPublishAuthority(projectRoot, { executionSource });
     if (proof.state !== "proven") {
-      return { ok: false, reason: "not_proven", stage: "proof_not_proven", causeSummary: proof.state };
+      return {
+        ok: false,
+        reason: "not_proven",
+        stage: "proof_not_proven",
+        proofReason: proof.reason,
+        causeSummary: proof.state
+      };
     }
     stage = "load_serving_generation";
     const exposureSnapshot = await loadServingGeneration({ projectRoot, forceReload: true });

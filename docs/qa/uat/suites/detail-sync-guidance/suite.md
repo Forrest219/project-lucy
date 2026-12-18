@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0212 · [Spec](../../../../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md) · [Plan](../../../../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md) |
-| 当前判定 | **NOT RUN** · v0.2-draft（按 REQ-0284 v0.5-draft §2.6 联合合同修订；未获开发授权） |
+| 当前判定 | **NOT RUN** · v0.3-draft（按 REQ-0284 v0.6-draft §2.6 联合合同与 R5 评审修订，已与 REQ-0286 划清边界；未获开发授权） |
 | 必做面 | MCP · WebUI · strict · Docker lean |
 | 性能 | `mip local` · 保留同身份同数据改前/候选 MCP 与 WebUI 交互耗时/调用次数/错误/恢复对照（MCP 与 API 分列）；若 diff 触及共享授权屏障/全局响应提交则升级 `mip linked` |
 | cases / fixtures | [cases.md](cases.md) · [fixtures.md](fixtures.md) |
