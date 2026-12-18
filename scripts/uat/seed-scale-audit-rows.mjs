@@ -263,6 +263,7 @@ const hasTable = (name) => db.prepare(
 
 // 幂等清理：所有造数行按 uat-scale- 标记删除，不碰真实行。
 function cleanupSeededRows() {
+  // Reserve the writer before hasTable reads a snapshot that a concurrent commit could invalidate.
   const seededAccess = "SELECT id FROM access_log WHERE request_id LIKE 'uat-scale-%'";
   db.transaction(() => {
     if (hasTable("access_log_sources")) {
@@ -314,7 +315,7 @@ function cleanupSeededRows() {
       db.prepare("DELETE FROM ingress_reconcile_window WHERE resume_stage = 'uat-scale-seed'").run();
     }
     db.prepare("DELETE FROM access_log WHERE request_id LIKE 'uat-scale-%'").run();
-  })();
+  }).immediate();
 }
 
 cleanupSeededRows();
@@ -614,6 +615,7 @@ const attemptsJson = JSON.stringify([{
   at: iso(DAY_START(2)), reason: "allowed"
 }]);
 
+// Take the write lock before hasColumn reads, keeping the row and its source atomic.
 db.transaction(() => {
   const cols = ["ts", "user_id", "tool", "args_summary", "generated_sql", "query_preview",
     "outcome", "duration_ms", "request_id", "response_row_count", "role_ids", "eval_mark"];
@@ -637,7 +639,7 @@ db.transaction(() => {
     "INSERT INTO access_log_sources (access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, created_at) "
     + "VALUES (?, ?, 'uat_agent_001', 'lucy_query', 'demo-mysql', 'dataforai', 'superstore_wide_30d', ?, 'parser', 'high', ?)")
     .run(Number(wideInfo.lastInsertRowid), iso(DAY_START(2)), WIDE_TABLE, iso(DAY_START(2)));
-})();
+}).immediate();
 
 if (hasTable("ingress_reconcile_window")) {
   const insWin = db.prepare(

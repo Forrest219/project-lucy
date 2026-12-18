@@ -530,6 +530,37 @@ describe("MIP PR risk selection", () => {
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
   });
 
+  it("blocks invalid nightly host settings before setup and keeps the formal scale and matrix steps", () => {
+    const { steps } = readWorkflow("lucy-mcp-inquiry-performance.yml").workflow.jobs["nightly-performance"];
+    const entry = "scripts/e2e/lib/mcp-formal-host-config.mjs";
+    const index = steps.findIndex(step => step.run === "node " + entry);
+    const install = steps.findIndex(step => step.run === "npm ci");
+    const seed = steps.findIndex(step => step.run?.includes("seed --trigger nightly --skip-runner"));
+    const formal = steps.findIndex(step => step.run?.includes("run-mcp-inquiry-performance-formal.mjs --trigger nightly"));
+    assert.ok(index >= 0 && index < install && install < seed && seed < formal);
+    for (const i of [index, seed, formal]) {
+      assert.equal(steps[i].if, undefined);
+      assert.equal(steps[i]["continue-on-error"], undefined);
+    }
+    assert.deepEqual(steps[index].env, {
+      MIP_HOST_CONCURRENCY: "${{ vars.LUCY_MIP_HOST_CONCURRENCY }}",
+      LUCY_E2E_CLAUDE_MODEL: "${{ vars.LUCY_E2E_CLAUDE_MODEL }}"
+    });
+    for (const [name, value] of Object.entries(steps[index].env)) assert.equal(steps[formal].env[name], value);
+    for (const [quota, model, expected] of [["", "", 2], ["49", "fixed", 2], ["Infinity", "fixed", 2],
+        ["invalid", "fixed", 2], ["50", "  ", 2], ["50", "fixed", 0]]) {
+      const result = spawnSync(process.execPath, [path.join(REPO_ROOT, entry)], {
+        encoding: "utf8", env: { MIP_HOST_CONCURRENCY: quota, LUCY_E2E_CLAUDE_MODEL: model }
+      });
+      assert.equal(result.status, expected, result.stderr);
+      if (expected) assert.match(result.stderr, /BLOCKED/);
+      if (!quota) {
+        assert.match(result.stderr, /LUCY_MIP_HOST_CONCURRENCY/);
+        assert.match(result.stderr, /LUCY_E2E_CLAUDE_MODEL/);
+      }
+    }
+  });
+
   it("selects shared paths in mixed diffs and ignores local fixes, docs and tests", () => {
     const changes = ["docs/specs/sample.md", "webui/server/proxy/plain-mysql-detail-compile.ts",
       "webui/server/proxy/catalog-cache.test.ts", "webui/server/proxy/mcp-proxy.ts"];
