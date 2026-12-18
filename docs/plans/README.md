@@ -6,7 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [`lucy_read_source` 已授权物理表名别名解析与多候选消歧修复 Plan](lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) | REQ-0282（P0，`v0.43.0` 发版阻断项），S4.1｜v1.1 开发完成（SC-01–SC-08 定向单测＋隔离 Docker lean 纯 MCP PASS；SC-09 待 `REQ-0278` 联合验收；≠ `S5`）。[Spec](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [UAT](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md)。 |
+| [`lucy_read_source` 已授权物理表名别名解析与多候选消歧修复 Plan](lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) | REQ-0282（P0，`v0.43.0` 发版阻断项），S5｜v1.2 功能合同已收口（2026-12-18：SC-01–SC-08 定向单测＋隔离 Docker lean 纯 MCP PASS；SC-09 与 `REQ-0278` 联合安全回归 PASS，见[联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）。[Spec](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [UAT](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md)。 |
 | [行权限受限源只读元数据主路径打通与拒绝文案修正 Plan](lucy-20261216-row-policy-scoped-metadata-main-path-plan.md) | REQ-0278 · S5｜v1.0（`v0.43.0`），配对 [Spec](../specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)、[UAT](../qa/uat/suites/row-policy-scoped-metadata/suite.md) 与 [2026-12-17 报告](../qa/uat/suites/row-policy-scoped-metadata/runs/2026-12-17-req0278-lean-docker/report.md)；lean Docker 实跑与 `mip local` 局部对照全 **PASS**，功能合同已收口；≠ 可上线；≠ 发布取证。 |
 | [日常 CI 分级与并行实施计划](lucy-20261216-ci-tiers-plan.md) | REQ-0274 · S3｜主干移植、分级选择、保护迁移及回退。 |
 | [MIP 性能回退归因与 MySQL 明细修复](lucy-20261216-mip-regression-attribution-plan.md) | REQ-0267 × REQ-030-099 · 实施中。分开验证功能正确性、候选增量和版本性能。 |
