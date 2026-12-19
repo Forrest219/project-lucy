@@ -28,6 +28,7 @@ seed 已补 ID-B／ID-N 的 legacy `allow` 直配（ID-B：`tables:["*"]`、`too
 - `privacy-off`（`LUCY_STORE_QUESTION_PREVIEW=false`）：PASS，`question_text=null`、`question_text_suppressed=1`、原始码点数正确。
 - `budget-off`（`LUCY_QUESTION_BUDGET=off`）：PASS，仅登记 begin 成功且原文落库。
 - `legacy`（`LUCY_QUESTION_BUDGET_SCOPE=legacy`）：PASS，begin 成功且原文落库。
+- `budget-threshold`（stable，预置 `calls=57`）：BLOCKED。4 次查询未触发 `question_budget_exhausted`，产品按每次查询重建／轮换预算行；需先补 turn 关联夹具（固定 `turnId` 或 begin 后的同窗查询），不得据此记 PASS。
 
 仍未交付、对应 case 继续 BLOCKED：ID-B 的 `wiki_search` 可见性（产品 `legacyAllow` 限制）、ID-F 的 Base 停止提示 oracle、K 的预算读取失败／active begin 插入失败（冻结镜像无专用故障点）、J 的闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算阈值/续查凭证、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
 
