@@ -91,9 +91,19 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
+import { canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import {
+  MCP_TOOL_PROFILE_HEADER,
+  appendLegacySkillAliasBridge,
+  bindSessionToolProfile,
+  projectToolsListForProfile,
+  resolveRequestToolProfile,
+  translateIncomingToolCall,
+  type WireToolDef
+} from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -127,6 +137,18 @@ import { redactAuditText } from "../security/redaction.js";
 import { PREVIEW_VERSION_V2P5, executionEvidenceFromObservation } from "./audit-classification.js";
 import { buildAccessLogAuditMeta } from "./audit-meta.js";
 import { canAccessWikiKey, canonicalWikiKey, searchAccessibleWikiPages } from "./wiki-acl.js";
+import {
+  buildBusinessContextBlock,
+  buildDirectoryBlock,
+  CONTEXT_DELIVERY_BUDGETS,
+  contextBlocksVersionFromCapabilities,
+  getSessionContextBlocks,
+  loadTasks,
+  resolveContextTask,
+  setSessionContextBlocks,
+  type ContextTaskObjectBody
+} from "./context-delivery.js";
+import { parseDocument } from "yaml";
 import { CONTEXT_NOT_AVAILABLE, CONTEXT_ROLE_REQUIRED } from "./context-acl.js";
 import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loader.js";
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
@@ -225,6 +247,12 @@ import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
 import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { extractOutputSummaryFields, extractOutputSummaryFromBody } from "../audit/output-summary.js";
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
+import {
+  collectDeclaredOrderByAliasKeys,
+  collectOrderByDeclarations,
+  decideOrderByBindings,
+  revalidateBoundOrderBy
+} from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
 import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
@@ -687,15 +715,15 @@ function forwardToUpstream(
         if (diag) {
           diag.markDeadlineFired("upstream_inactivity_timeout");
           diag.recordTrigger({
-            kind: "lucy_inactivity_timeout",
-            originLayer: "lucy_proxy",
+            kind: "gateway_inactivity_timeout",
+            originLayer: "mcp_gateway",
             detail: `${label} upstream inactivity timeout after ${UPSTREAM_TIMEOUT_MS}ms`,
             trustedDetail: true,
             proven: true
           });
           diag.recordObservedError({
             category: "timeout",
-            originLayer: "lucy_proxy",
+            originLayer: "mcp_gateway",
             code: "upstream_inactivity_timeout",
             rawSource: "local_timer",
             trustedMessage: `${label} upstream timeout after ${UPSTREAM_TIMEOUT_MS}ms`
@@ -714,15 +742,15 @@ function forwardToUpstream(
           if (diag) {
             diag.markDeadlineFired("upstream_hard_deadline");
             diag.recordTrigger({
-              kind: "lucy_hard_deadline",
-              originLayer: "lucy_proxy",
+              kind: "gateway_hard_deadline",
+              originLayer: "mcp_gateway",
               detail: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`,
               trustedDetail: true,
               proven: true
             });
             diag.recordObservedError({
               category: "timeout",
-              originLayer: "lucy_proxy",
+              originLayer: "mcp_gateway",
               code: "upstream_hard_deadline",
               rawSource: "local_timer",
               trustedMessage: `${label} upstream hard deadline after ${UPSTREAM_HARD_DEADLINE_MS}ms`
@@ -854,7 +882,7 @@ async function handshakeUpstreamSessionUnsafe(identity: Identity, parent?: SpanH
     params: {
       protocolVersion: UPSTREAM_PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: "lucy-mcp-proxy", version: UPSTREAM_HANDSHAKE_CLIENT_VERSION }
+      clientInfo: { name: "semantic-mcp-gateway", version: UPSTREAM_HANDSHAKE_CLIENT_VERSION }
     }
   }));
 
@@ -1948,8 +1976,16 @@ function semanticQueryInputProperties(maxLimit: number) {
     dimensions: { type: "array", items: semanticFieldRef },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
-    order_by: { type: "array", items: orderByRef },
-    orderBy: { type: "array", items: orderByRef },
+    order_by: {
+      type: "array",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      items: orderByRef
+    },
+    orderBy: {
+      type: "array",
+      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      items: orderByRef
+    },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
   };
 }
@@ -1957,7 +1993,7 @@ function semanticQueryInputProperties(maxLimit: number) {
 function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
-    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Run an authorized semantic query through MCP gateway guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields; order_by/orderBy also supports current-query measures[].name and non-granularity dimensions[].name aliases (case-sensitive exact match; conflicting or dotted aliases are rejected locally). dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -1970,7 +2006,7 @@ function lucyQueryTool(maxLimit: number) {
 function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
-    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
+    description: "Diagnostic tool: explain how the MCP gateway would authorize and guardrail a semantic query without executing it. Shares the same order_by/orderBy alias rules (source.column, measures[].name, non-granularity dimensions[].name) as lucy_query. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
       properties: semanticQueryInputProperties(maxLimit),
@@ -2361,10 +2397,12 @@ function pinnedReadSourceAuthority(
 }
 
 /**
- * REQ-030-113 (v1.5) — when exactly one source is visible for the connection,
- * infer `sourceName` and qualify bare field/measure refs. Ambiguous requests are
- * left untouched so the existing `explicit_table_required` / `ambiguous_field`
- * repair path still applies (no ACL widening, no silent source choice).
+ * REQ-030-113 — a single canonical candidate injects `sourceName` (even when no
+ * field changes) and qualifies bare field/measure refs. Candidates key on
+ * connection+schema+canonical name so same-named sources across connections or
+ * schemas never merge. Output aliases and explicit targets stay untouched, and
+ * ambiguous requests keep the existing `explicit_table_required` /
+ * `ambiguous_field` repair path (no ACL widening, no silent source choice).
  */
 export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
@@ -2373,22 +2411,63 @@ export function inferSingleSourceQueryArgs(
   const existingSourceName = firstStringValue(args, ["sourceName", "source_name", "source", "table"]);
   const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
   const sources = (permissions.sources ?? []).filter((source) => !connectionId || source.connectionId === connectionId);
-  const unique = new Map(sources.map((source) => [source.sourceName, source]));
-  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.keys()][0] : undefined);
+  const unique = new Map(
+    sources.map((source) => [`${source.connectionId}::${source.schema}::${source.sourceName}`, source])
+  );
+  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.values()][0].sourceName : undefined);
   if (!sourceName) return { args, normalizedCount: 0 };
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
   const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
-  const qualifyFields = (list: unknown) => {
+  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+  const QUALIFIED_DOTTED_KEY = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
+  const knownConnectionIds = new Set<string>(
+    [connectionId, ...sources.map((source) => source.connectionId)].filter(
+      (id): id is string => typeof id === "string" && id.trim().length > 0
+    )
+  );
+  const isAlreadyQualifiedMeasureKey = (value: string): boolean => {
+    const trimmed = value.trim();
+    if (QUALIFIED_DOTTED_KEY.test(trimmed)) return true;
+    for (const connId of knownConnectionIds) {
+      if (trimmed.startsWith(`${connId}.`)) {
+        const rest = trimmed.slice(connId.length + 1);
+        if (/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(rest)) return true;
+      }
+    }
+    return false;
+  };
+  const outputAliases = collectDeclaredOrderByAliasKeys(args);
+  if (Array.isArray(args.measures)) {
+    for (const measure of args.measures) {
+      if (typeof measure === "string") {
+        const inlineAlias = /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(measure.trim());
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        continue;
+      }
+      if (measure && typeof measure === "object" && !Array.isArray(measure)) {
+        const record = measure as Record<string, unknown>;
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (name && !SEMANTIC_KEY.test(name)) outputAliases.add(name);
+        const expr = typeof record.expr === "string" ? record.expr.trim() : "";
+        const inlineAlias = expr ? /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr) : null;
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+      }
+    }
+  }
+  const qualifyFieldList = (list: unknown, allowAliases: boolean) => {
     if (!Array.isArray(list)) return list;
     return list.map((item) => {
       if (typeof item === "string") {
-        normalizedCount += 1;
-        return qualify(item);
+        if (allowAliases && outputAliases.has(item)) return item;
+        const value = qualify(item);
+        if (value !== item) normalizedCount += 1;
+        return value;
       }
       if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
         const field = (item as { field: string }).field;
         if (!field.includes(".")) {
+          if (allowAliases && outputAliases.has(field)) return item;
           normalizedCount += 1;
           return { ...(item as Record<string, unknown>), field: qualify(field) };
         }
@@ -2400,18 +2479,79 @@ export function inferSingleSourceQueryArgs(
     "count", "sum", "avg", "min", "max", "distinct", "case", "when", "then", "else", "end",
     "and", "or", "not", "null", "is", "in", "like", "between", "cast", "as", "date", "format",
     "coalesce", "ifnull", "round", "floor", "ceil", "abs", "lower", "upper", "trim", "substring",
-    "concat", "interval", "day", "month", "year"
+    "concat", "interval", "day", "month", "year",
+    "true", "false", "now", "current_date", "current_timestamp", "date_format", "str_to_date",
+    "unix_timestamp", "datediff", "timestampdiff", "extract", "substring_index", "instr",
+    "replace", "mod", "div", "xor", "regexp", "rlike", "asc", "desc", "limit", "offset",
+    "group", "by", "order", "having", "select", "from", "where", "union", "exists", "any",
+    "some", "all"
   ]);
-  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
-  const qualifySqlExpr = (expr: string) => String(expr)
-    .split(/(\s*'(?:[^']|'')*'\s*)/)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(
-      /(?<![\w.])([A-Za-z_][A-Za-z0-9_]*)(?![\w.])/g,
-      (match) => (SQL_WORDS.has(match.toLowerCase()) ? match : `${sourceName}.${match}`)
-    )))
-    .join("");
+  // REQ-030-113 §合同2 — qualify only bindable column nodes; quoted literals,
+  // function calls, `as` aliases, qualifier-adjacent identifiers and SQL
+  // keywords are preserved so unknown expressions reach the original validation
+  // path unchanged.
+  const qualifySqlExpr = (expr: string): string => {
+    const tokens = String(expr).match(/'(?:[^']|'')*'|[A-Za-z_][A-Za-z0-9_]*|\s+|[^\s]/g) ?? [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token) || SQL_WORDS.has(token.toLowerCase())) continue;
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      if (nextSignificant === "(") return String(expr);
+    }
+    let changed = false;
+    let previousSignificant = "";
+    const out: string[] = [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (/^\s+$/.test(token)) {
+        out.push(token);
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token)) {
+        previousSignificant = token;
+        out.push(token);
+        continue;
+      }
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      const shouldQualify = !SQL_WORDS.has(token.toLowerCase())
+        && previousSignificant.toLowerCase() !== "as"
+        && previousSignificant !== "."
+        && nextSignificant !== "."
+        && nextSignificant !== "(";
+      if (shouldQualify) {
+        out.push(`${sourceName}.${token}`);
+        changed = true;
+      } else {
+        out.push(token);
+      }
+      previousSignificant = token;
+    }
+    return changed ? out.join("") : String(expr);
+  };
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
+      // REQ-030-113 §合同2 — string measures are semantic keys OR ad-hoc SQL
+      // expressions; already-qualified keys (including connectionId.source.measure
+      // with hyphenated connection IDs) stay untouched instead of entering the
+      // SQL tokenizer.
+      if (isAlreadyQualifiedMeasureKey(measure)) return measure;
+      if (!SEMANTIC_KEY.test(measure.trim()) && /[A-Za-z_]/.test(measure)) {
+        const tokenized = qualifySqlExpr(measure);
+        if (tokenized !== measure) normalizedCount += 1;
+        return tokenized;
+      }
       const value = qualify(measure);
       if (value !== measure) normalizedCount += 1;
       return value;
@@ -2442,14 +2582,15 @@ export function inferSingleSourceQueryArgs(
     return measure;
   };
   next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
-  next.dimensions = qualifyFields(args.dimensions);
-  next.order_by = qualifyFields(args.order_by);
-  next.orderBy = qualifyFields(args.orderBy);
+  next.dimensions = qualifyFieldList(args.dimensions, false);
+  next.order_by = qualifyFieldList(args.order_by, true);
+  next.orderBy = qualifyFieldList(args.orderBy, true);
   next.segments = Array.isArray(args.segments)
     ? args.segments.map((segment) => {
         if (typeof segment !== "string") return segment;
-        normalizedCount += 1;
-        return qualify(segment);
+        const value = qualify(segment);
+        if (value !== segment) normalizedCount += 1;
+        return value;
       })
     : args.segments;
   // Structured filters only; free-form strings keep the existing repair path.
@@ -3224,27 +3365,10 @@ async function planLucyDetailQuery(
   }
 }
 
-async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason, traceId?: string) {
+async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason) {
   const record = isPlainRecord(args) ? args : {};
   const anchor = firstDetailAnchorField(record);
   const parts = anchor ? semanticFieldRefParts(anchor) : null;
-  if (isPublishSyncDetailReason(reason)) {
-    const receipt = buildDetailSyncGuidanceReceipt(reason, traceId);
-    return {
-      detail_reason: receipt.detail_reason,
-      message: receipt.message,
-      repair: receipt.repair,
-      retryable: receipt.retryable,
-      ...(traceId ? { trace_id: traceId } : {}),
-      recovery: receipt.recovery,
-      next_step: {
-        action: "contact_governance",
-        calls: [],
-        message: receipt.repair,
-        retryable: true
-      }
-    };
-  }
   const calls: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
   const listed = new Set(await allowedToolNames(identity).catch(() => []));
   if (typeof record.connectionId === "string" && parts) {
@@ -3257,6 +3381,22 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       const decision = await aclCheck(identity, candidate.tool, candidate.arguments).catch(() => null);
       if (decision?.allowed) calls.push(candidate);
     }
+  }
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason);
+    return {
+      detail_reason: receipt.detail_reason,
+      message: receipt.message,
+      repair: receipt.repair,
+      retryable: receipt.retryable,
+      recovery: receipt.recovery,
+      next_step: {
+        action: calls.length ? "diagnose_source" : "contact_governance",
+        calls,
+        message: receipt.message,
+        retryable: true
+      }
+    };
   }
   return {
     detail_reason: reason,
@@ -3317,6 +3457,14 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
     }
   }
 
+  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
+  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
+    const value = record.contextTask;
+    if (typeof value !== "string" || value.trim().length === 0) {
+      return `invalid_arguments:${toolName}:context_task_invalid`;
+    }
+  }
+
   if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
     const hasQueryShape = hasNonEmptyArrayField(record, [
       "measures",
@@ -3360,7 +3508,7 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     for (const table of tables) {
       const cap = permissions.permissions.capabilities.find(
         (item) =>
-          (item.tool === "lucy_explain_query" || item.tool === "lucy_query") &&
+          (item.tool === "lucy_explain_query" || item.tool === "lucy_query" || item.tool === "data_query_explain" || item.tool === "data_query_run") &&
           item.physicalTable === table
       );
       if (cap) {
@@ -3411,12 +3559,9 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
             };
       }
     }
-    const isPublishSyncDenial = Boolean(prepared.denyReason && prepared.detailReason && isPublishSyncDetailReason(prepared.detailReason));
     detailPlanning = prepared.denyReason
       ? {
-          available: false,
-          ...(isPublishSyncDenial ? { detailExecutable: false } : {}),
-          denyReason: prepared.denyReason,
+          available: false, denyReason: prepared.denyReason,
           ...(prepared.detailReason ? await detailFailureData(identity, args, prepared.detailReason) : {})
         }
       : (() => {
@@ -3436,13 +3581,9 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
         })();
   }
 
-  const explainDetailNotExecutable =
-    isPlainRecord(detailPlanning) && detailPlanning.detailExecutable === false;
-
   return {
     ...rowPolicy,
     allowed: true,
-    ...(explainDetailNotExecutable ? { detailExecutable: false } : {}),
     executionMode: "plan_only",
     executed: false,
     upstreamTool: "sl_query",
@@ -4202,25 +4343,49 @@ async function buildRoleAwareInstructionsUntimed(
   }
 }
 
-const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g;
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
 
-/** REQ-0260 SC-04: instructions may name only tools present in this session's tools/list. */
-export function filterInstructionToolReferences(text: string, visibleTools: ReadonlySet<string>): string {
-  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => (visibleTools.has(name) ? name : "a tool listed in tools/list"));
+/** REQ-0260 SC-04 + REQ-0252 §5.2: instructions may name only tools present in this session's tools/list (derived per profile). */
+export function filterInstructionToolReferences(
+  text: string,
+  visibleTools: ReadonlySet<string>,
+  profile: ToolProfile = "canonical"
+): string {
+  return text.replace(INSTRUCTION_TOOL_NAME_RE, (name) => {
+    const sessionName = formatToolNameForSession(name, profile);
+    if (visibleTools.has(sessionName)) return sessionName;
+    if (visibleTools.has(name)) return formatToolNameForSession(name, profile);
+    return "a tool listed in tools/list";
+  });
 }
 
-export async function sessionListedToolNames(identity: Identity, sessionId?: string | null): Promise<Set<string>> {
-  const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+export async function sessionListedToolNames(
+  identity: Identity,
+  sessionId?: string | null,
+  profile: ToolProfile = "canonical"
+): Promise<Set<string>> {
+  const rawVisible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
-  if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
-  if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
-  if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  return visibleTools;
+  if (beginVisibility.hideBegin) rawVisible.delete(BEGIN_QUESTION_TOOL);
+  if (beginVisibility.canRegister) rawVisible.add(BEGIN_QUESTION_TOOL);
+  if (budgetEscapeToolReachable(rawVisible)) rawVisible.add("lucy_continue_question");
+  if (profile === "legacy") return rawVisible;
+  const projected = new Set<string>();
+  for (const name of rawVisible) {
+    projected.add(formatToolNameForSession(name, "canonical"));
+  }
+  return projected;
 }
 
-async function instructionsForSession(identity: Identity, sessionId: string | null | undefined, text: string | undefined): Promise<string | undefined> {
+async function instructionsForSession(
+  identity: Identity,
+  sessionId: string | null | undefined,
+  text: string | undefined,
+  profile: ToolProfile = "canonical"
+): Promise<string | undefined> {
   if (!text) return text;
-  return filterInstructionToolReferences(text, await sessionListedToolNames(identity, sessionId));
+  const visible = await sessionListedToolNames(identity, sessionId, profile);
+  return filterInstructionToolReferences(text, visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -4908,7 +5073,7 @@ async function hiveQueryAuthority(
   )) ?? []);
   const physicalTables = result.permissions.capabilities
     .filter((entry) => entry.connectionId === connectionId
-      && (entry.tool === tool || (tool === "lucy_explain_query" && entry.tool === "lucy_query"))
+      && (entry.tool === tool || canonicalizeToolName(entry.tool) === canonicalizeToolName(tool) || (tool === "lucy_explain_query" && (entry.tool === "lucy_query" || entry.tool === "data_query_run")))
       && (tool === "lucy_read_source" || entry.rowGrant.kind === "all" || filteredSources.has(entry.sourceName)))
     .map((entry) => entry.physicalTable);
   if (physicalTables.length === 0) return undefined;
@@ -6768,6 +6933,121 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   return true;
 }
 
+/** REQ-030-114 — 对象正文收集：逐对象 ACL 复核（严格：任一必需对象无权 → 整任务不可用）。 */
+interface ContextDeliveryItem {
+  ref: string;
+  kind: "wiki" | "skill" | "semantic";
+  version: string | null;
+  body: string;
+}
+
+function contextBodyFingerprint(body: string): string {
+  return createHash("sha256").update(body).digest("hex").slice(0, 12);
+}
+
+/** 语义度量描述：读 `<contentRoot>/semantic-layer/<conn>/<source>.yaml` 中该度量的 description。 */
+async function readSemanticMeasureDescription(
+  contentRoot: string,
+  connectionId: string,
+  sourceName: string,
+  ref: string
+): Promise<string | null> {
+  try {
+    const measureName = ref.startsWith(`${sourceName}.`) ? ref.slice(sourceName.length + 1) : ref;
+    const raw = await readFile(path.join(contentRoot, "semantic-layer", connectionId, `${sourceName}.yaml`), "utf8");
+    const doc = parseDocument(raw);
+    const measures = doc.toJS()?.measures as Array<Record<string, unknown>> | undefined;
+    if (!Array.isArray(measures)) return null;
+    const measure = measures.find((m) => m && m.name === measureName);
+    const description = measure && typeof measure.description === "string" ? measure.description : null;
+    return description && description.trim() ? description : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * REQ-030-114 — 主调用成功后的附带投递（fail-open：任何内部异常→原文返回，
+ * 即「省略新增内容」，不阻断主结果）。
+ *
+ * 门：会话显式声明 `lucy/contextBlocks` v1。预算：B=8192 增量字节、N=2、
+ * D=500ms（t0=主结果就绪即本函数入口；超时→省略新增）。
+ * lucy_query：有效任务→businessContext（无任务/未知→基集，本切片无来源级
+ * 绑定注册→省略）；永无目录。
+ * lucy_read_source：absent/unknown→contextTasks 目录（放不下整块省略）；
+ * 有效任务→businessContext，不返回目录。
+ */
+async function maybeAppendContextDelivery(input: {
+  identity: Identity;
+  toolName: string;
+  toolArgs: Record<string, unknown>;
+  contextTask: string | undefined;
+  sessionId: string | undefined;
+  currentBody: string;
+}): Promise<string> {
+  try {
+    if (getSessionContextBlocks(input.sessionId) !== 1) return input.currentBody;
+    const envelope = JSON.parse(input.currentBody) as Record<string, unknown>;
+    const result = envelope.result as Record<string, unknown> | undefined;
+    if (!result || typeof result !== "object" || result.isError === true) return input.currentBody;
+    const content = result.content;
+    if (!Array.isArray(content)) return input.currentBody;
+    const t0 = Date.now();
+    const deadline = t0 + CONTEXT_DELIVERY_BUDGETS.D_MS;
+    const sourceRefs = await extractSourceRefs(input.toolName, input.toolArgs).catch(() => [] as SourceRef[]);
+    const first = sourceRefs[0];
+    if (!first?.connectionId || !first?.sourceName) return input.currentBody;
+    const contentRoot = (await loadContentPaths()).configDir;
+    const tasks = await loadTasks(contentRoot, first.connectionId, first.sourceName);
+    const resolved = resolveContextTask(tasks, input.contextTask, first.sourceName);
+    if (Date.now() > deadline) return input.currentBody;
+
+    if (resolved.kind === "ok") {
+      const items: ContextDeliveryItem[] = [];
+      let unavailable = false;
+      for (const object of resolved.task.objects) {
+        if (Date.now() > deadline) return input.currentBody;
+        if (object.kind === "wiki") {
+          const { page, decision } = await canAccessWikiKey(input.identity, object.ref);
+          if (!decision.allowed || !page) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "wiki", version: contextBodyFingerprint(page.body), body: page.body });
+        } else if (object.kind === "skill") {
+          const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+          if (!skill) { unavailable = true; break; }
+          const decision = await canAccessSkill(input.identity, skill, "read");
+          if (!decision.allowed) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "skill", version: contextBodyFingerprint(skill.content), body: skill.content });
+        } else {
+          const body = await readSemanticMeasureDescription(contentRoot, first.connectionId, first.sourceName, object.ref);
+          if (body === null) { unavailable = true; break; }
+          items.push({ ref: object.ref, kind: "semantic", version: contextBodyFingerprint(body), body });
+        }
+      }
+      if (unavailable) return input.currentBody;
+      const built = buildBusinessContextBlock(items);
+      if (!built.block) return input.currentBody;
+      return appendBlockToResult(input.currentBody, built.block);
+    }
+
+    if (input.toolName !== "lucy_read_source") return input.currentBody;
+    const directory = buildDirectoryBlock(tasks);
+    if (!directory.block || Date.now() > deadline) return input.currentBody;
+    return appendBlockToResult(input.currentBody, directory.block);
+  } catch {
+    return input.currentBody;
+  }
+}
+
+function appendBlockToResult(currentBody: string, block: string): string {
+  const envelope = JSON.parse(currentBody) as Record<string, unknown>;
+  const result = envelope.result && typeof envelope.result === "object" && !Array.isArray(envelope.result)
+    ? (envelope.result as Record<string, unknown>)
+    : {};
+  const existingContent = Array.isArray(result.content) ? result.content : [];
+  envelope.result = { ...result, content: [...existingContent, { type: "text", text: block }] };
+  return JSON.stringify(envelope);
+}
+
 async function writeLucySemanticResponse(
   identity: Identity,
   upstream: IncomingMessage,
@@ -6809,6 +7089,8 @@ async function writeLucySemanticResponse(
     rowPolicyScopedReadSource?: boolean;
     /** REQ-0282 §3.2.3 — pinned downlink projection snapshot. */
     readSourceBundle?: CoherentReadSourceBundle;
+    /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
+    contextTask?: string;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -7279,6 +7561,25 @@ async function writeLucySemanticResponse(
     return { reason: "raw_detail_execution_unavailable", status: 200, body: Buffer.from(failedBody) };
   } : undefined) : undefined;
 
+  // REQ-030-114 — 主调用成功后的附带投递（fail-open；能力门＋D 预算在 helper 内）。
+  if ((toolName === "lucy_query" || toolName === "lucy_read_source")
+      && (upstream.statusCode ?? 200) === 200
+      && !metaFailed
+      && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+    const deliveredBody = await maybeAppendContextDelivery({
+      identity,
+      toolName,
+      toolArgs: toolArgs as Record<string, unknown>,
+      contextTask: options.contextTask,
+      sessionId: requestMeta.lucySessionId,
+      currentBody: body
+    });
+    if (deliveredBody !== body) {
+      body = deliveredBody;
+      forceJson = true;
+    }
+  }
+
   const headers = forceJson ? bufferedJsonHeaders(upstream) : passthroughBodyHeaders(upstream);
   const responseBytes = Buffer.byteLength(body);
   headers["content-length"] = responseBytes;
@@ -7583,7 +7884,7 @@ function localInitializePayload(requestId: string | number, instructions: string
         tools: { listChanged: false }
       },
       serverInfo: {
-        name: "lucy-mcp-proxy",
+        name: "semantic-mcp-gateway",
         version: "local-fallback"
       },
       instructions: instructions ?? "MCP gateway is available, but role-aware instructions could not be loaded."
@@ -7595,7 +7896,8 @@ async function localToolsListPayload(
   identity: Identity,
   requestId: string | number,
   sessionId?: string | null,
-  turnId?: string
+  turnId?: string,
+  profile: ToolProfile = "canonical"
 ): Promise<Record<string, unknown>> {
   const visibleTools = new Set(await allowedToolNames(identity));
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
@@ -7604,9 +7906,10 @@ async function localToolsListPayload(
   if (beginVisibility.canRegister) visibleTools.add(BEGIN_QUESTION_TOOL);
   // P1-74 / D7：计费问数身份必须可达逃生工具（不新增数据权限）。
   if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  const tools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
+  const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
-    .map((local) => local.build());
+    .map((local) => local.build()) as WireToolDef[];
+  const tools = projectToolsListForProfile(rawTools, profile);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -7622,7 +7925,8 @@ async function writeToolsListResponse(
   requestId: string | number,
   session: UpstreamSessionState | undefined,
   sessionId?: string | null,
-  turnId?: string
+  turnId?: string,
+  profile: ToolProfile = "canonical"
 ): Promise<{
   filterFailed: boolean;
   errorDetail?: string;
@@ -7678,13 +7982,20 @@ async function writeToolsListResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
   try {
+    const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
+      const result = envelope.result as { tools?: WireToolDef[] } | undefined;
+      if (result && Array.isArray(result.tools)) {
+        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+      }
+      return envelope;
+    };
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
-      body = JSON.stringify(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass));
+      body = JSON.stringify(applyProfileProjection(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass) as Record<string, unknown>));
       forceJson = true;
     } else if (contentType.includes("application/json")) {
-      body = JSON.stringify(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass));
+      body = JSON.stringify(applyProfileProjection(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass) as Record<string, unknown>));
       forceJson = true;
     } else {
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
@@ -7742,6 +8053,16 @@ async function writeInitializeResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
 
+  const rewriteGatewayServerInfo = (result: Record<string, unknown>): Record<string, unknown> => {
+    const prevServerInfo = (result.serverInfo && typeof result.serverInfo === "object")
+      ? (result.serverInfo as Record<string, unknown>)
+      : {};
+    return {
+      ...result,
+      serverInfo: { ...prevServerInfo, name: "semantic-mcp-gateway" },
+      instructions
+    };
+  };
   try {
     if (isSse) {
       const payload = decodeSseMessage(originalBody, requestId);
@@ -7749,14 +8070,14 @@ async function writeInitializeResponse(
       const record = payload as Record<string, unknown>;
       const result = record.result as Record<string, unknown> | undefined;
       if (!result || typeof result !== "object") throw new Error("missing result object");
-      const rewritten = ensureJsonRpcEnvelope({ ...record, result: { ...result, instructions } }, requestId);
+      const rewritten = ensureJsonRpcEnvelope({ ...record, result: rewriteGatewayServerInfo(result) }, requestId);
       body = JSON.stringify(rewritten);
       forceJson = true;
     } else if (contentType.includes("application/json")) {
       const parsed = JSON.parse(originalBody) as Record<string, unknown>;
       const result = parsed.result as Record<string, unknown> | undefined;
       if (!result || typeof result !== "object") throw new Error("missing result object");
-      const rewritten = ensureJsonRpcEnvelope({ ...parsed, result: { ...result, instructions } }, requestId);
+      const rewritten = ensureJsonRpcEnvelope({ ...parsed, result: rewriteGatewayServerInfo(result) }, requestId);
       body = JSON.stringify(rewritten);
       forceJson = true;
     } else {
@@ -7937,6 +8258,7 @@ async function handlePostTraced(
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
   const { identity, body } = admitted;
+  let requestContextTask: string | undefined;
   const networkMeta = extractRequestClientMeta(req);
   const requestMeta: Partial<Parameters<typeof writeLog>[0]> = {
     ...correlationMeta(req.headers),
@@ -7981,6 +8303,7 @@ async function handlePostTraced(
   let queryTables: string[] = [];
   let parsedRpc: Record<string, unknown> | undefined;
   let initializeClientInfo: { name: string; version?: string } | undefined;
+  let initializeContextBlocksVersion: number | undefined;
   let queryNormalizationReason: string | undefined;
   /** REQ-0218 T08 — prevents a second body-limit row for the same request. */
   let requestAuditWritten = false;
@@ -8183,6 +8506,24 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let requestToolProfile: ToolProfile = "canonical";
+  const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
+  if (!profileCheck.ok) {
+    const errPayload = JSON.stringify({
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32602,
+        message: profileCheck.message,
+        data: { code: profileCheck.code }
+      }
+    });
+    res.writeHead(400, { "content-type": "application/json", "content-length": Buffer.byteLength(errPayload) });
+    res.end(errPayload);
+    return;
+  }
+  requestToolProfile = profileCheck.profile;
+
   try {
     const parsed = JSON.parse(body.toString()) as Record<string, unknown>;
     parsedRpc = parsed;
@@ -8199,6 +8540,13 @@ async function handlePostTraced(
     requestId = (parsed.id as string | number | undefined) ?? "";
 
     if (rpcMethod === "initialize") {
+      if (sessionId) bindSessionToolProfile(sessionId, requestToolProfile);
+      const initializeParams = (parsed.params ?? {}) as Record<string, unknown>;
+      const contextBlocksVersion = contextBlocksVersionFromCapabilities(initializeParams.capabilities);
+      if (contextBlocksVersion === 1) {
+        initializeContextBlocksVersion = 1;
+        if (sessionId) setSessionContextBlocks(sessionId, contextBlocksVersion);
+      }
       const clientInfo = (parsed.params as Record<string, unknown> | undefined)?.clientInfo as Record<string, unknown> | undefined;
       if (clientInfo?.name) {
         const version = clientInfo.version != null ? String(clientInfo.version) : undefined;
@@ -8213,9 +8561,25 @@ async function handlePostTraced(
 
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
-      toolName = canonicalMetricToolName(params?.name as string | undefined);
+      const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
+      if (rawRequestedTool) {
+        const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
+        if (!translated.ok) {
+          toolName = rawRequestedTool;
+          queryNormalizationReason = translated.auditReasonParam;
+        } else {
+          toolName = translated.executionToolName;
+          split.execArgs = translated.executionArgs;
+          if (params) {
+            params.name = translated.executionToolName;
+            params.arguments = translated.executionArgs;
+          }
+        }
+      } else {
+        toolName = rawRequestedTool;
+      }
       inquiryCapture = split.capture;
       if (split.capture && params) params.arguments = split.execArgs;
       if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
@@ -8528,11 +8892,136 @@ async function handlePostTraced(
     return;
   }
 
+  // Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
+  // the shared allow list. Declared before REQ-0200 pre-arg check so both
+  // pre-arg and post-arg denial branches share the exact same set.
+  const DENIAL_REPAIR_TOOLS = new Set([
+    "discover_data",
+    "entity_details",
+    "dictionary_search",
+    "sl_validate",
+    "lucy_query",
+    "lucy_read_source"
+  ]);
+
+  // REQ-0200 D1/D2 — Tool-level channel check runs BEFORE argument validation
+  // (`validateLucyToolArgs` / `queryNormalizationReason`) and any target lookup,
+  // preserving REQ-0218 begin registration and budget escape exceptions.
+  if (rpcMethod === "tools/call" && toolName) {
+    const preBeginVisibility = toolName === BEGIN_QUESTION_TOOL
+      ? await resolveBeginListVisibility(
+          identity,
+          requestMeta.lucySessionId,
+          explicitTurnId ?? requestMeta.lucyTurnId
+        )
+      : null;
+    const preRegisterBegin = preBeginVisibility?.canRegister === true;
+    const preBudgetEscape = toolName === "lucy_continue_question"
+      && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]));
+    if (!preRegisterBegin && !preBudgetEscape) {
+      const preChannel = await checkToolChannelOnly(identity, toolName);
+      if (!preChannel.allowed) {
+        circuitAttempt.permit?.cancel();
+        const errorMsg = preChannel.reason ?? "denied";
+        const compiled = await effectivePermissions(identity).catch(() => null);
+        const compilerReason = compiled && !compiled.ok
+          ? formatIdentityCompilerReason(compiled.diagnostic)
+          : undefined;
+        const meta = await auditMeta(identity, errorMsg, compilerReason ? { compilerReason } : undefined);
+        const denial = DENIAL_REPAIR_TOOLS.has(toolName)
+          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+          : null;
+        const tracked = await trackRejection(traceContext, errorMsg);
+        const unknownTool = errorMsg.startsWith("tool_unclassified:")
+          ? await unknownToolGuidance(identity, toolName)
+          : null;
+        const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+        const probeDenialData = probeAclDenialData(toolName, errorMsg);
+        const visibleDenial = `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
+        const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
+        const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
+        const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
+        const denialCategory: "input" | "governance" | "authorization" = unknownTool ? "input" : "authorization";
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: visibleDenial }],
+              data: denialData
+            }
+          },
+          {
+            origin: "local",
+            reason: errorMsg,
+            category: denialCategory
+          },
+          {
+            visiblePrefix: [
+              denial?.text?.trim(),
+              unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : undefined,
+              repeatText.trim()
+            ].filter(Boolean).join(" ") || undefined
+          }
+        );
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "denied",
+          errorDetail: errorMsg,
+          executionEvidence: executionEvidenceFromObservation({
+            authorizationDenied: true,
+            notExecuted: true
+          }),
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...meta,
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason: errorMsg,
+          matchedRule: preChannel.reason
+        });
+        return;
+      }
+    }
+  }
+
   const invalidArgumentsReason = queryNormalizationReason ?? (
     rpcMethod === "tools/call" && toolName
       ? validateLucyToolArgs(toolName, toolArgs)
       : undefined
   );
+  // REQ-030-114 — 校验通过后捕获并剥离 contextTask：代理消费，不传给 KTX。
+  if (rpcMethod === "tools/call" && (toolName === "lucy_read_source" || toolName === "lucy_query")
+      && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+    const record = toolArgs as Record<string, unknown>;
+    if ("contextTask" in record) {
+      const value = record.contextTask;
+      requestContextTask = typeof value === "string" && value.trim() ? value.trim() : undefined;
+      delete record.contextTask;
+    }
+  }
+
   const respondInvalidArguments = async (
     invalidArgumentsReason: string,
     baseHint?: string,
@@ -8544,35 +9033,17 @@ async function handlePostTraced(
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
-    const isPublishSyncGuidance = Boolean(detailReason && isPublishSyncDetailReason(detailReason));
-    // REQ-0212 §2.2: never prefix publish-sync detail denials with misleading "Access denied:".
-    const text = isPublishSyncGuidance
-      ? `${typeof data?.message === "string" ? data.message : `Detail query unavailable (${invalidArgumentsReason})`}${hint ? ` ${hint}` : ""}`
-      : `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
-    const existingRecovery = isPlainRecord(data?.recovery) ? (data.recovery as DetailRecovery) : undefined;
-    const recovery: DetailRecovery | undefined = isPublishSyncGuidance && existingRecovery
-      ? { ...existingRecovery, ...(traceId && !existingRecovery.traceId ? { traceId } : {}) }
-      : (toolName === "lucy_query"
-          || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
-          ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
-          : undefined);
-    const payload = recovery
-      ? { ...(data ?? {}), ...(isPublishSyncGuidance && traceId ? { trace_id: traceId } : {}), recovery }
-      : data;
+    const recovery = toolName === "lucy_query"
+      || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
+      ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
+      : undefined;
+    const payload = recovery ? { ...(data ?? {}), recovery } : data;
     // REQ-0259 —— 既有机器理由码必须留在公开信封里（它本来就在可见文本中），
     // 否则中文文案会把它整体丢掉。
     const publicPayload = { ...(payload ?? {}), reason: ["no_grain", "row_identity_unproven", "definition_invalid"].includes(detailReason ?? "") ? "detail_true_rows_unavailable" : publicFailureCode(invalidArgumentsReason) };
-    const governanceReasons = new Set([
-      "no_grain",
-      "row_identity_unproven",
-      "definition_invalid",
-      "definition_or_generation_unavailable",
-      "index_not_synced",
-      "recovery_pending",
-      "execution_unconfirmed",
-      "generation_mismatch"
-    ]);
+    const governanceReasons = new Set(["no_grain", "row_identity_unproven", "definition_invalid", "definition_or_generation_unavailable"]);
     const authorizationReasons = new Set(["grain_not_exposed", "field_not_exposed", "row_policy", "acl_denied", "authorization"]);
     const denialCategory = recovery?.owner === "governance" || governanceReasons.has(detailReason ?? "")
       ? "governance" : authorizationReasons.has(detailReason ?? "") ? "authorization" : "input";
@@ -9069,17 +9540,8 @@ async function writeCertifiedRouteResponse(
 }
 
 /**
- * Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
- * the shared allow list. One function, one list, no per-tool divergence.
+ * Spec 162 §7.3 / SC-14 — DENIAL_REPAIR_TOOLS is hoisted above REQ-0200 pre-arg check.
  */
-const DENIAL_REPAIR_TOOLS = new Set([
-  "discover_data",
-  "entity_details",
-  "dictionary_search",
-  "sl_validate",
-  "lucy_query",
-  "lucy_read_source"
-]);
 
 /**
  * P1-37 U2：未知工具名的拒绝指引。清单＝该身份在当前策略版本下真实 `tools/list` 返回过的名称；
@@ -9109,7 +9571,8 @@ async function unknownToolGuidance(
 async function buildDenialRepairPayload(
   identity: Identity,
   reason: string,
-  toolName?: string
+  toolName?: string,
+  originalArgs?: Record<string, unknown>
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -9295,13 +9758,30 @@ async function buildDenialRepairPayload(
   if (hint) parts.push(hint);
   const qualifiedTip = qualifiedReferenceTip(reason, allow.sources);
   if (qualifiedTip) parts.push(qualifiedTip);
+  // REQ-030-113 §合同3 — missing-source denials on the query tools carry a
+  // copy-pasteable tool-args JSON per visible candidate (only verifiable
+  // field combinations; no invented columns, no hidden sources).
+  const examples: Array<{ source: string; args: Record<string, unknown> }> = [];
+  if (reason === "explicit_table_required:<empty>"
+      && (toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && originalArgs && typeof originalArgs === "object" && !Array.isArray(originalArgs)) {
+    const candidateSources = (resolved.permissions.sources ?? [])
+      .filter((source) => allow.sources.includes(source.sourceName))
+      .slice(0, 6);
+    for (const candidate of candidateSources) {
+      const example = inferSingleSourceQueryArgs({ sources: [candidate] } as EffectivePermissions, originalArgs);
+      examples.push({ source: candidate.sourceName, args: example.args });
+      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(example.args)}`);
+    }
+  }
   return {
     text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
     payload: {
       reason,
       failureDimension: "权限拒绝",
       connections: allow.connections,
-      sources: allow.sources
+      sources: allow.sources,
+      ...(examples.length > 0 ? { examples } : {})
     }
   };
 }
@@ -9487,20 +9967,53 @@ async function buildDenialRepairPayload(
         )
       : null;
     registerBeginForCall = beginVisibility?.canRegister === true;
-    // REQ-030-113 (v1.5) — single visible source: infer sourceName and qualify
-    // bare refs before ACL so first-attempt queries do not fail on
-    // explicit_table_required. Ambiguous sources keep the repair path.
+    // REQ-030-113 — a single canonical candidate injects `sourceName` even when
+    // no field changed, and bare refs are qualified before ACL so first-attempt
+    // queries do not fail on explicit_table_required. Ambiguous candidates keep
+    // the repair path.
     if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
+      // REQ-0284 Stage 3 — collect alias declarations from canonicalArgs before Stage 4 bare-field qualification.
+      const preStage4Args = toolArgs as Record<string, unknown>;
+      const orderByDeclarations = collectOrderByDeclarations(preStage4Args);
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
         queryPermissionSnapshotHash = inferredPermissions.permissions.snapshotHash;
-        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, toolArgs as Record<string, unknown>);
-        if (inferred.normalizedCount > 0) {
-          beforeSourceInference = deepCopyJson(toolArgs as Record<string, unknown>);
+        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, preStage4Args);
+        if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
+          beforeSourceInference = deepCopyJson(preStage4Args);
           toolArgs = inferred.args;
           setAuditExecArgs(toolArgs);
         }
+      }
+      // REQ-0284 Stage 5 — deterministic order_by alias binding (8-row decision table, zero downstream on rejection).
+      const aliasBinding = decideOrderByBindings(toolArgs as Record<string, unknown>, orderByDeclarations);
+      if (!aliasBinding.ok) {
+        await respondInvalidArguments(
+          aliasBinding.reason,
+          aliasBinding.repairHint,
+          {
+            reason: aliasBinding.reason,
+            repair: aliasBinding.repairHint,
+            retryable: false,
+            failureDimension: "用法与语义"
+          },
+          { reason: aliasBinding.reason, detail: `row=${aliasBinding.decisionRow}` }
+        );
+        return;
+      }
+      if (aliasBinding.changedCount > 0) {
+        if (!beforeSourceInference) {
+          beforeSourceInference = deepCopyJson(preStage4Args);
+        }
+        toolArgs = aliasBinding.boundUserArgs;
+        setAuditExecArgs(toolArgs);
+      }
+      // REQ-0284 Stage 5.5 — final safety revalidation after alias binding.
+      const boundOrderByUnsafe = revalidateBoundOrderBy(toolArgs as Record<string, unknown>, toolName);
+      if (boundOrderByUnsafe) {
+        await respondInvalidArguments(boundOrderByUnsafe);
+        return;
       }
     }
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，
@@ -9528,7 +10041,7 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg, toolName)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")
@@ -12726,7 +13239,7 @@ async function buildDenialRepairPayload(
     });
     if (prepared.denyReason) {
       const data = prepared.detailReason
-        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason, traceId)
+        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
         : undefined;
       const audit = prepared.detailReason === "detail_grain_internal_error"
         ? { reason: "detail_grain_internal_error", detail: prepared.auditDetail }
@@ -12983,7 +13496,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
-        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text);
+        instructions = await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile);
       }
       currentTrace()?.mark("local_handler", { status: "ok", attrs: { handler: "initialize_fallback" } });
       const payload = localInitializePayload(requestId, instructions);
@@ -13035,7 +13548,8 @@ async function buildDenialRepairPayload(
         identity,
         requestId,
         requestMeta.lucySessionId,
-        explicitTurnId ?? requestMeta.lucyTurnId
+        explicitTurnId ?? requestMeta.lucyTurnId,
+        requestToolProfile
       );
       const responseBody = JSON.stringify(payload);
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -13084,14 +13598,14 @@ async function buildDenialRepairPayload(
         const diag = traceContext.timeoutDiagnostics;
         if (diag) {
           if (draining) {
-            diag.recordTrigger({ kind: "drain_abort", originLayer: "lucy_proxy", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
+            diag.recordTrigger({ kind: "drain_abort", originLayer: "mcp_gateway", proven: true, detail: SERVICE_DRAINING, trustedDetail: true });
           }
           if (recovery?.executionStatus === "not_executed") {
             diag.recordDatabaseOutcome({ status: "not_executed", proven: true, evidence_source: "local_pre_dispatch", reason });
           }
           diag.recordObservedError({
             category: reason.includes("timeout") ? "timeout" : "upstream_unavailable",
-            originLayer: draining ? "lucy_proxy" : "unknown",
+            originLayer: draining ? "mcp_gateway" : "unknown",
             code: reason,
             rawSource: draining ? "local_timer" : "upstream_http",
             externalMessage: err instanceof Error ? err.message : String(err)
@@ -13177,7 +13691,13 @@ async function buildDenialRepairPayload(
     if (responseSessionId && (upstream.statusCode ?? 200) < 400) {
       setUpstreamSession(upstreamSessionOwner(identity), responseSessionId);
     }
-    if (responseSessionId) requestMeta.lucySessionId = responseSessionId;
+    if (responseSessionId) {
+      requestMeta.lucySessionId = responseSessionId;
+      bindSessionToolProfile(responseSessionId, requestToolProfile);
+    }
+    if (initializeContextBlocksVersion === 1 && responseSessionId) {
+      setSessionContextBlocks(responseSessionId, initializeContextBlocksVersion);
+    }
     if (responseSessionId && initializeClientInfo) {
       setSessionClient(
         responseSessionId,
@@ -13229,7 +13749,7 @@ async function buildDenialRepairPayload(
       upstreamBody,
       res,
       requestId,
-      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text)) ?? decision.text
+      (await instructionsForSession(identity, requestMeta.lucySessionId, decision.text, requestToolProfile)) ?? decision.text
     );
     recordRequestAudit({
       ts: new Date().toISOString(),
@@ -13267,7 +13787,8 @@ async function buildDenialRepairPayload(
       requestId,
       upstreamSession,
       requestMeta.lucySessionId,
-      explicitTurnId ?? requestMeta.lucyTurnId
+      explicitTurnId ?? requestMeta.lucyTurnId,
+      requestToolProfile
     );
     // Spec 178 / T1 — compile failure short-circuits inside writeToolsListResponse
     // (HTTP 403 + JSON-RPC -32003 already on the wire). Audit must record the
@@ -13510,7 +14031,8 @@ async function buildDenialRepairPayload(
         queryGuardConfig,
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
-        readSourceBundle
+        readSourceBundle,
+        contextTask: requestContextTask
       }
     );
     return;
