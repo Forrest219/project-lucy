@@ -779,6 +779,7 @@ describe("REQ-0218 IQC-v043 fixed real-host capture", () => {
       "--model", "minimax/DeepSeek-Flash",
       "--output-format", "stream-json",
       "--no-ptc",
+      "--max-steps", "8",
       "--output-last-message", "/tmp/host-work/q1.txt",
       "hello"
     ]);
