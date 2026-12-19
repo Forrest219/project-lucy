@@ -394,19 +394,23 @@ describe("REQ-0183 review regressions", () => {
     }
   );
 
-  it("returns structured failure and recommends only authorized tools when proof is absent", async () => {
+  it("returns structured failure without recommending unauthorized tools when proof is absent", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen, { publish: false });
     try {
       const out = await call(proxy.port, TOKEN_A, "missing-proof", "lucy_query", detailArgs);
-      expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      // REQ-0212 §2.2: baseline_missing with proven source-level pending changes maps to index_not_synced.
+      expect(out.data?.detail_reason).toBe("index_not_synced");
+      expect(out.text).not.toMatch(/^Access denied/);
+      expect(out.data?.feedback).toMatchObject({ category: "governance" });
       expect(out.data?.recovery).toMatchObject({
         owner: "governance", action: "handoff", phase: "planning", executionStatus: "not_executed"
       });
       const row = await auditRow("missing-proof");
       expect((out.data?.recovery as { traceId: string }).traceId).toBe(row.trace_id);
-      const next = out.data?.next_step as { calls: Array<{ tool: string }> };
-      expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
+      const next = out.data?.next_step as { action: string; calls: Array<{ tool: string }> };
+      expect(next.action).toBe("contact_governance");
+      expect(next.calls).toEqual([]);
       expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally { await proxy.close(); }

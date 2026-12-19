@@ -259,6 +259,11 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   context_role_required: "governance",
   field_exposure_unavailable: "governance",
   detail_true_rows_unavailable: "governance",
+  // REQ-0212: four publish-sync detail_reason subcodes under governance
+  index_not_synced: "governance",
+  recovery_pending: "governance",
+  execution_unconfirmed: "governance",
+  generation_mismatch: "governance",
   semantic_recovery_required: "availability",
   semantic_recovery_unreadable: "availability",
   persist_failed: "availability",

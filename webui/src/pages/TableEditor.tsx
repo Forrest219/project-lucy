@@ -8,6 +8,7 @@ import { MeasureForm } from "../components/MeasureForm";
 import { SegmentForm } from "../components/SegmentForm";
 import { YamlPreview } from "../components/YamlPreview";
 import { PageHeader } from "../components/PageHeader";
+import { DetailSyncGuidanceBanner } from "../components/semantic-assets/DetailSyncGuidanceBanner";
 import { RowMoreMenu } from "../components/RowMoreMenu";
 import { apiGet, apiPost, apiPut } from "../lib/apiClient";
 import { queryKeys } from "../lib/queryKeys";
@@ -1903,6 +1904,15 @@ export function TableEditor() {
           ) : null
         }
       />
+
+      {source ? (
+        <DetailSyncGuidanceBanner
+          connectionId={source.model.conn}
+          schema={source.model.schema}
+          sourceName={source.model.table}
+          refreshKey={saveMutation.submittedAt}
+        />
+      ) : null}
 
       <section
         className="pl-table-workbench"

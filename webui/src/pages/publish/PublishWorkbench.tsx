@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { PublishBatchPlanPanel } from "../../components/semantic-assets/PublishBatchPlanPanel";
 import { PublishRecentReleases } from "../../components/semantic-assets/PublishRecentReleases";
 import { PublishSyncConfirmDrawer } from "../../components/semantic-assets/PublishSyncConfirmDrawer";
+import { DetailSyncGuidanceBanner } from "../../components/semantic-assets/DetailSyncGuidanceBanner";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { queryKeys } from "../../lib/queryKeys";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
@@ -606,6 +607,8 @@ export function PublishWorkbench() {
           </>
         }
       />
+
+      <DetailSyncGuidanceBanner onSynced={refreshAll} />
 
       <div className="pl-publish-workbench-layout" data-testid="publish-workbench-layout">
         {batchValidationId ? (
