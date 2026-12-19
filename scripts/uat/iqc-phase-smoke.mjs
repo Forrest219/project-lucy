@@ -143,8 +143,11 @@ async function runPhaseCase(manifest, phaseName, tokens) {
     sqliteWrite(
       container,
       "audit",
-      "UPDATE question_budget_state SET calls = 57, busy_ms = 0, updated_at = ? WHERE scope_key = ?",
-      [now, scopeKey]
+      `UPDATE question_budget_state
+       SET calls = 57, busy_ms = 0, turn_id = ?, continuation_policy = 'inactive',
+           generation = 1, round = 1, window_id = 1, started_at = ?, origin_started_at = ?, updated_at = ?
+       WHERE scope_key = ?`,
+      [`fixture-budget-turn-${now}`, now, now, now, scopeKey]
     );
     execFileSync("docker", ["restart", container], { encoding: "utf8" });
     const restarted = await waitHealthReady(manifest.environment.webuiUrl, { timeoutMs: 240_000 });
