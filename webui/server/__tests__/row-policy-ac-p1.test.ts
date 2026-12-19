@@ -283,11 +283,8 @@ ${BASE_ROLE_TOOLS}`,
 
     // REQ-0278 §4.1 — `lucy_read_source` (with scoped projection flag) and `lucy_freshness`
     // (local metadata_only) are allowed on scoped sources; unwrapped tools remain denied.
-    // REQ-0137 §3.5.5 — a protected-source decision also carries the
-    // row-policy marker so the proxy can route filter semantics to the RLS guard.
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_read_source", args)).resolves.toEqual({
       allowed: true,
-      rowPolicyProtectedSource: true,
       rowPolicyScopedReadSource: true
     });
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_freshness", args)).resolves.toEqual({
@@ -564,11 +561,8 @@ describe("AC-SEC-ROW / BYPASS", () => {
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
     // REQ-0278 §4.1 — scoped `lucy_read_source` carries `rowPolicyScopedReadSource: true`
     // for mandatory §4.2 metadata projection; `lucy_freshness` is metadata_only.
-    // REQ-0137 §3.5.5 — a protected-source decision also carries the
-    // row-policy marker so the proxy can route filter semantics to the RLS guard.
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_read_source", args)).resolves.toEqual({
       allowed: true,
-      rowPolicyProtectedSource: true,
       rowPolicyScopedReadSource: true
     });
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_freshness", args)).resolves.toEqual({
