@@ -1,6 +1,6 @@
 # SC-09 联合安全回归（与 `REQ-0278`）— 执行说明
 
-> 状态：**KTX ＋ Hive 名称解析臂 PASS；Hive 隐藏列＋并发臂 PASS；KTX 隐藏列臂 BLOCKED；整体 NOT RUN**（2026-12-17）。`REQ-0278` 已合入 `main`（S5）。KTX 臂 10/10（[跑次](runs/2026-12-17-req0282-sc09-ktx/report.md)）；Hive 臂 11/11（[跑次](runs/2026-12-17-req0282-sc09-hive/report.md)，修复 `partitionKeys` 对象误判）；Hive 隐藏列＋并发 9/9（[跑次](runs/2026-12-17-req0282-sc09-hidden/report.md)）。**KTX 隐藏列 Docker 臂被 SAG 口径绑定门禁阻断**（demo 夹具无法建立 trimmed 绑定；KTX 载体由单测覆盖）。按 Spec §3.4.3 本条登记 `S4.1`，不得宣称 `S5`。
+> 状态：**SC-09 联合安全回归 PASS（2026-12-18，收口）**（与 `REQ-0278` 联合；`REQ-0278` 已合入 `main`）。KTX 名称解析臂 10/10（[跑次](runs/2026-12-17-req0282-sc09-ktx/report.md)）；Hive 名称解析臂 11/11（[跑次](runs/2026-12-17-req0282-sc09-hive/report.md)，修复 `partitionKeys` 对象误判）；Hive 隐藏列＋并发臂 9/9（[跑次](runs/2026-12-17-req0282-sc09-hidden/report.md)）；2026-12-18 联合收口跑次（[报告](runs/2026-12-18-req0282-sc09-joint/report.md)）在同一候选镜像上四臂 42/42 PASS：KTX＋Hive 两出口名称解析、隐藏列/样本零泄露、并发注入零混代、未授权连接/工具负控；KTX 隐藏列臂以 `row_access: scoped` 身份实跑通过。按 Spec §3.4.3 本条已收口 `S5`（功能合同）。
 
 ## 前置
 
@@ -22,5 +22,5 @@
 
 ## 收口
 
-- 全部通过后：把 `REQ-0282` 的 Spec/Plan/backlog/INDEX/e2e-ledger 状态从 `S4.1` 改为 `S5`，并新增本套件 `runs/<date>-sc09-joint/report.md` 与 `evidence.json`。
-- 任一失败：保持 `S4.1`，登记失败摘要与复现条件；`SC-09` 阻断 `v0.43.0` 发布。
+- 已执行（2026-12-18）：`REQ-0282` 的 Spec/Plan/backlog/INDEX/e2e-ledger 状态由 `S4.1` 改为 `S5`，并新增本套件 [联合跑次](runs/2026-12-18-req0282-sc09-joint/report.md) 与 `evidence.json`。
+- 若联合跑次出现失败：回退 `S4.1` 并登记失败摘要与复现条件（该分支 2026-12-18 未触发）。
