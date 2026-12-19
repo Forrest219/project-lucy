@@ -6477,7 +6477,12 @@ export async function checkToolChannelOnly(
     return { allowed: false, reason: resolved.reason };
   }
   const { tools: allowedTools } = resolved.permissions;
-  if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, toolName)) {
+  const implicitFrozenDetailAllowed =
+    (toolName === "lucy_fetch_detail" || toolName === "data_detail_fetch") &&
+    frozenDetailConfigured() &&
+    !policy.denyTools.has("lucy_fetch_detail") &&
+    (allowedTools.includes("*") || toolGrantMatches(allowedTools, "lucy_query"));
+  if (allowedTools && !allowedTools.includes("*") && !implicitFrozenDetailAllowed && !toolGrantMatches(allowedTools, toolName)) {
     return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
   }
   if (allowedTools.includes("*") && !policy.knownTools.has(toolName)) {

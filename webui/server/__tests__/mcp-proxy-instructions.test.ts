@@ -251,12 +251,12 @@ describe("MCP proxy initialize instructions injection", () => {
       });
       expect(res.status).toBe(200);
       const body = await res.json() as { result: { instructions: string; serverInfo: { name: string } } };
-      expect(body.result.serverInfo.name).toBe("ktx");
+      expect(body.result.serverInfo.name).toBe("semantic-mcp-gateway");
       expect(body.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
       expect(instructionSelfReference(body.result.instructions)).toBe(false);
-      expect(body.result.instructions).toContain("lucy_catalog");
-      expect(body.result.instructions).toContain("lucy_query");
-      expect(body.result.instructions).toContain("lucy_read_source");
+      expect(body.result.instructions).toContain("data_catalog_list");
+      expect(body.result.instructions).toContain("data_query_run");
+      expect(body.result.instructions).toContain("data_schema_get");
       expect(body.result.instructions).toContain("Visible Scope below is captured at MCP initialize");
       expect(body.result.instructions).not.toContain("call `sl_query` or `sl_read_source`");
       expect(body.result.instructions).toContain("mysql-aliyun.dataforai.superstore_orders");
@@ -354,13 +354,13 @@ caliber:
       });
       expect(res.status).toBe(200);
       const body = await res.json() as { result: { instructions: string } };
-      expect(body.result.instructions).toContain("lucy_begin_question");
+      expect(body.result.instructions).toContain("data_session_begin");
       expect(body.result.instructions).toContain("Skipping begin does not bypass");
       expect(body.result.instructions).toContain("Prefer the user's original wording in `question`");
       expect(body.result.instructions).toContain("for a user follow-up pass `followUp=true`");
       // REQ-0218 T07b：active 路径不带参数路径的等价句；预算停按 next_step，不因 begin 可见重开。
       expect(body.result.instructions).not.toContain("equivalent to begin only in capturing the original wording");
-      expect(body.result.instructions).toContain("Do not reopen the budget merely because `lucy_begin_question` is visible");
+      expect(body.result.instructions).toContain("Do not reopen the budget merely because `data_session_begin` is visible");
       expect(body.result.instructions).not.toContain("where begin is available");
     } finally {
       await closeAll(upstream, server);
@@ -400,7 +400,7 @@ caliber:
     const instructions = await initializeInstructionsWithTools(["lucy_continue_question"], "init-continue-visible");
     expect(instructions).toContain("question_budget_exhausted");
     expect(instructions).toContain("`continuable` is true");
-    expect(instructions).toContain("call `lucy_continue_question`");
+    expect(instructions).toContain("call `data_session_continue`");
     expect(instructions).toContain("`continueToken`");
     // P1-74 / D2：inactive 续查档数默认至多 5 档（不再是一次）
     expect(instructions).toContain("up to 5 times");
@@ -450,7 +450,7 @@ caliber:
       expect(body.result.instructions).toContain("MCP Gateway Data QA Runtime Instructions");
       expect(instructionSelfReference(body.result.instructions)).toBe(false);
       expect(body.result.instructions).toContain("superstore_orders");
-      expect(body.result.instructions).toContain("lucy_query");
+      expect(body.result.instructions).toContain("data_query_run");
       expect(body.result.instructions).not.toContain("For `sl_query`");
     } finally {
       await closeAll(upstream, server);
@@ -1362,13 +1362,15 @@ async function startB1Proxy(): Promise<{
   return { ...started, upstreamMethods };
 }
 
-function expectContextAdoptionEn(text: string, contextRules: readonly string[], visibleTools?: ReadonlySet<string>): void {
+async function expectContextAdoptionEn(text: string, contextRules: readonly string[], visibleTools?: ReadonlySet<string>): Promise<void> {
   for (const marker of CONTEXT_MARKERS) expect(text).toContain(marker);
   for (const phrase of CONTEXT_PHRASES_EN) expect(text).toContain(phrase);
-  // 同源：整段规则原样出现（不是各自改写）。会话可见集传入时，只改写未列出的工具名。
-  const expected = visibleTools
-    ? contextRules.map((line) => line.replace(/\b(?:lucy_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|connection_list|kx_catalog|sl_read_source|sl_query)\b/g, (name) => visibleTools.has(name) ? name : "a tool listed in tools/list")).join("\n")
-    : contextRules.join("\n");
+  // 同源：整段规则原样出现（不是各自改写）。会话可见集传入时，按 canonical profile 映射并改写未列出的工具名。
+  let expected = contextRules.join("\n");
+  if (visibleTools) {
+    const mcp = await import("../proxy/mcp-proxy");
+    expected = mcp.filterInstructionToolReferences(expected, visibleTools);
+  }
   expect(text).toContain(expected);
 }
 
@@ -1424,7 +1426,7 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-full"));
       expect(text).toContain("## Visible Scope");
       expect(text).toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
+      await expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       // 保留既有：预算逃生、ASK_FIRST、可核对块。
       expect(text).toContain("question_budget_exhausted");
       expect(text).toContain("source_ambiguity_gate");
@@ -1476,7 +1478,7 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       expect(text).toContain("## Tool Discovery");
       expect(text).not.toContain(SOURCE_LINE);
       expect(text).not.toContain("## Governed Domain Skills");
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
+      await expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       expect((await waitForAuditRow("b1-deadline")).error_detail).toBe("instructions_basic:deadline");
       release();
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
@@ -1497,7 +1499,7 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-cap"));
       expect(text).toBe(await filteredBasicInstructions(proxyPort));
       expect(text).not.toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
+      await expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       expect((await waitForAuditRow("b1-cap")).error_detail).toBe("instructions_basic:capacity_full");
       // 访问策略未授权 wiki／Skill 工具：基础指引只讲方法，不带任何角色化名单。
       expect(text).not.toContain("Governed Domain Skills");
@@ -1530,7 +1532,7 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const text = await instructionsOf(await postInitialize(proxyPort, "b1-fail"));
       expect(text).toBe(await filteredBasicInstructions(proxyPort));
       expect(text).not.toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
+      await expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(proxyPort));
       expect((await waitForAuditRow("b1-fail")).error_detail).toBe("instructions_basic:build_failed");
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
       await expectNoHandshakeContextReads("b1-fail", upstreamMethods);
@@ -1570,7 +1572,7 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
       const text = body.result.instructions;
       expect(text).toBe(await filteredBasicInstructions(port));
       expect(text).not.toContain(SOURCE_LINE);
-      expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(port));
+      await expectContextAdoptionEn(text, mcp.CONTEXT_ADOPTION_RULE_LINES, await listedToolNames(port));
       expect(String((await waitForAuditRow("b1-local")).error_detail)).toContain("upstream_unavailable");
       await expectNoHandshakeContextReads("b1-local", ["initialize"]);
       await saveB1Snapshot("basic-local-protocol-fallback", text);

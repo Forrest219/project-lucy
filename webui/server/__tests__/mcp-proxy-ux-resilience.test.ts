@@ -727,9 +727,9 @@ describe("SC-04 未知工具名", () => {
       const namesA = (bare.data?.availableTools ?? []) as string[];
       const outB = await call(proxy.port, TOKEN_B, "s04-b", "lucy_frobnicate");
       const namesB = (outB.data?.availableTools ?? []) as string[];
-      expect(namesA).toEqual(expect.arrayContaining(["lucy_query", "lucy_catalog"]));
-      expect(namesB).not.toContain("lucy_query");
-      expect(namesB).toContain("lucy_read_source");
+      expect(namesA).toEqual(expect.arrayContaining(["data_query_run", "data_catalog_list"]));
+      expect(namesB).not.toContain("data_query_run");
+      expect(namesB).toContain("data_schema_get");
       // 清单＝同一身份真实 tools/list 的名称集合。
       expect(namesA).toEqual([...realA].sort());
       expect(namesB).toEqual([...realB].sort());

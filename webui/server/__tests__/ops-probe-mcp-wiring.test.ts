@@ -211,7 +211,11 @@ async function callTool(
 async function rpc(harness: Harness, token: string, method: string, params: Record<string, unknown>) {
   const res = await fetch(harness.proxyUrl, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+      "x-mcp-tool-profile": "legacy"
+    },
     body: JSON.stringify({ jsonrpc: "2.0", id: "x", method, params })
   });
   return { status: res.status, body: (await res.json()) as { result: Record<string, any> } };

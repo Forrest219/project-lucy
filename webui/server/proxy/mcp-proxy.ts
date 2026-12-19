@@ -4371,8 +4371,7 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  const filtered = filterInstructionToolReferences(text, visible, profile);
-  return appendLegacySkillAliasBridge(filtered, profile);
+  return filterInstructionToolReferences(text, visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -8554,24 +8553,15 @@ async function handlePostTraced(
       if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
-          const errPayload = JSON.stringify({
-            jsonrpc: "2.0",
-            id: requestId,
-            error: {
-              code: -32602,
-              message: translated.message,
-              data: { reason: translated.reason, auditReasonParam: translated.auditReasonParam }
-            }
-          });
-          res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(errPayload) });
-          res.end(errPayload);
-          return;
-        }
-        toolName = translated.executionToolName;
-        split.execArgs = translated.executionArgs;
-        if (params) {
-          params.name = translated.executionToolName;
-          params.arguments = translated.executionArgs;
+          toolName = rawRequestedTool;
+          queryNormalizationReason = translated.auditReasonParam;
+        } else {
+          toolName = translated.executionToolName;
+          split.execArgs = translated.executionArgs;
+          if (params) {
+            params.name = translated.executionToolName;
+            params.arguments = translated.executionArgs;
+          }
         }
       } else {
         toolName = rawRequestedTool;
@@ -8888,6 +8878,18 @@ async function handlePostTraced(
     return;
   }
 
+  // Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
+  // the shared allow list. Declared before REQ-0200 pre-arg check so both
+  // pre-arg and post-arg denial branches share the exact same set.
+  const DENIAL_REPAIR_TOOLS = new Set([
+    "discover_data",
+    "entity_details",
+    "dictionary_search",
+    "sl_validate",
+    "lucy_query",
+    "lucy_read_source"
+  ]);
+
   // REQ-0200 D1/D2 — Tool-level channel check runs BEFORE argument validation
   // (`validateLucyToolArgs` / `queryNormalizationReason`) and any target lookup,
   // preserving REQ-0218 begin registration and budget escape exceptions.
@@ -8912,14 +8914,17 @@ async function handlePostTraced(
           ? formatIdentityCompilerReason(compiled.diagnostic)
           : undefined;
         const meta = await auditMeta(identity, errorMsg, compilerReason ? { compilerReason } : undefined);
+        const denial = DENIAL_REPAIR_TOOLS.has(toolName)
+          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+          : null;
         const tracked = await trackRejection(traceContext, errorMsg);
         const unknownTool = errorMsg.startsWith("tool_unclassified:")
           ? await unknownToolGuidance(identity, toolName)
           : null;
         const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
         const probeDenialData = probeAclDenialData(toolName, errorMsg);
-        const visibleDenial = `Access denied: ${errorMsg}${unknownTool?.text ?? ""}${repeatText}`;
-        const rawDenialData = unknownTool?.payload ?? probeDenialData ?? {};
+        const visibleDenial = `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
+        const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
         const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
         const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
         const denialCategory: "input" | "governance" | "authorization" = unknownTool ? "input" : "authorization";
@@ -8940,6 +8945,7 @@ async function handlePostTraced(
           },
           {
             visiblePrefix: [
+              denial?.text?.trim(),
               unknownTool ? "请使用本回复 availableTools 中的可用工具名称，不要猜测工具名。" : undefined,
               repeatText.trim()
             ].filter(Boolean).join(" ") || undefined
@@ -9520,17 +9526,8 @@ async function writeCertifiedRouteResponse(
 }
 
 /**
- * Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
- * the shared allow list. One function, one list, no per-tool divergence.
+ * Spec 162 §7.3 / SC-14 — DENIAL_REPAIR_TOOLS is hoisted above REQ-0200 pre-arg check.
  */
-const DENIAL_REPAIR_TOOLS = new Set([
-  "discover_data",
-  "entity_details",
-  "dictionary_search",
-  "sl_validate",
-  "lucy_query",
-  "lucy_read_source"
-]);
 
 /**
  * P1-37 U2：未知工具名的拒绝指引。清单＝该身份在当前策略版本下真实 `tools/list` 返回过的名称；

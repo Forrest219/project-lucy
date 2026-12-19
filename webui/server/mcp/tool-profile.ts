@@ -175,6 +175,40 @@ export type CanonicalDispatchTranslation =
       message: string;
     };
 
+function toInternalExecutionArgs(
+  canonicalName: string,
+  normalizedArgs: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...normalizedArgs };
+  const rename = (from: string, to: string) => {
+    if (Object.prototype.hasOwnProperty.call(out, from)) {
+      out[to] = out[from];
+      delete out[from];
+    }
+  };
+  rename("connection_id", "connectionId");
+  rename("name_kind", "nameKind");
+  rename("follow_up", "followUp");
+  rename("resume_token", "resumeToken");
+  rename("batch_id", "batchId");
+  rename("template_id", "templateId");
+  rename("route_id", "routeId");
+  rename("continue_token", "continueToken");
+  rename("intent_summary", "intentSummary");
+  rename("operation_id", "operationId");
+  rename("concept_id", "conceptId");
+  rename("binding_id", "bindingId");
+  if (
+    canonicalName === "data_schema_get" ||
+    canonicalName === "data_query_run" ||
+    canonicalName === "data_query_explain" ||
+    canonicalName === "wiki_search"
+  ) {
+    rename("source", "sourceName");
+  }
+  return out;
+}
+
 /**
  * Normalizes top-level whitelisted args and maps canonical tool calls onto
  * the internal execution tool name while keeping legacy calls intact.
@@ -224,12 +258,23 @@ export function translateIncomingToolCall(
     }
   }
 
+  const executionArgs = toInternalExecutionArgs(canonicalName, args);
+
   if (resolved.matchedAs === "alias") {
+    if (resolved.aliasSpec?.lockedScope && !Object.prototype.hasOwnProperty.call(plainArgs, "scope")) {
+      delete executionArgs.scope;
+    }
+    if (resolved.aliasSpec?.lockedView && !Object.prototype.hasOwnProperty.call(plainArgs, "view")) {
+      delete executionArgs.view;
+    }
+    if (resolved.aliasSpec?.lockedAction && !Object.prototype.hasOwnProperty.call(plainArgs, "action")) {
+      delete executionArgs.action;
+    }
     return {
       ok: true,
       canonicalName,
       executionToolName: incomingName,
-      executionArgs: args,
+      executionArgs,
       isCanonicalInput: false
     };
   }
@@ -339,7 +384,7 @@ export function translateIncomingToolCall(
     ok: true,
     canonicalName,
     executionToolName,
-    executionArgs: args,
+    executionArgs,
     isCanonicalInput: true
   };
 }

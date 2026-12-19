@@ -78,7 +78,7 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(q.ok).toBe(true);
     if (q.ok) {
       expect(q.executionToolName).toBe("lucy_query");
-      expect(q.executionArgs.source).toBe("orders");
+      expect(q.executionArgs.sourceName).toBe("orders");
     }
 
     const obsPub = translateIncomingToolCall("obs_status_get", { scope: "publish" });
