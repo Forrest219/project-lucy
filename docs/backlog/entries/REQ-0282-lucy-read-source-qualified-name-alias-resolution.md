@@ -40,3 +40,4 @@
 - 目标版本范围单：[v0.43.0 发版范围单](../../releases/v0.43.0-scope.md)
 - 配对 Spec：[Spec](../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md)（v1.2，S5 功能合同已收口）
 - 配对 Plan：[Plan](../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.2，S5 已同步）
+- S5 收口记录：[2026-12-18 REQ-0282 S5 功能合同收口记录](../../reviews/2026-12-18-req0282-s5-closure-record.md)
