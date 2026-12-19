@@ -13,20 +13,17 @@ function makeScopedGrant(
   field: string,
   value: string
 ): Extract<RowGrant, { kind: "scoped" }> {
+  const pred = {
+    sourceName,
+    field,
+    op: "eq" as const,
+    value
+  };
   return {
     kind: "scoped",
     digest: `digest_${sourceName}_${field}_${value}`,
-    orArms: [
-      [
-        {
-          sourceName,
-          field,
-          column: field,
-          op: "eq",
-          value
-        }
-      ]
-    ]
+    predicates: [pred],
+    orArms: [[pred]]
   };
 }
 

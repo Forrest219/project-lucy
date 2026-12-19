@@ -1264,7 +1264,7 @@ export function buildMultiSourceForcedFiltersPayload(
 ): ForcedFiltersPayload | null {
   if (protectedSources.length === 0 || protectedSources.length > 2) return null;
   if (protectedSources.length === 1) {
-    return buildForcedFiltersPayload(protectedSources[0]!.grant, protectedSources[0]!.sourceName);
+    return buildForcedFiltersPayload(protectedSources[0]!.grant, protectedSources[0]!.sourceName) ?? null;
   }
   const p1 = buildForcedFiltersPayload(protectedSources[0]!.grant, protectedSources[0]!.sourceName);
   const p2 = buildForcedFiltersPayload(protectedSources[1]!.grant, protectedSources[1]!.sourceName);
