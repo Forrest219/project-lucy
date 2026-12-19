@@ -9,9 +9,9 @@
 | 目标版本 | v0.44.0（2026-12-18 委托人选择长期安全方案挂入 `v0.44.0`，并明确目标为在 RDS/Hive/Doris/StarRocks 上实现接近 100% 分析能力对齐；同日按第一轮对抗性评审升级至 v0.3-draft、按第二轮复核修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft；2026-12-19 委托人正式确权推进至 S2｜v1.0；同日按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填部署形态 A、Doris 2.0.14 实测、`CAST` 非法值语义、禁词与多列／`GROUP_CONCAT` 取舍，重新确权至 S2｜v1.1） |
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（独立安全边界变更；不入既有核心分母） |
-| 状态 | S2｜v1.1（2026-12-19 委托人正式确权；同日按 MJ 环境基线回填后重新确权）；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；未执行 UAT；≠ 可上线 |
-| 授权边界 | 本次已完成 S2 终稿确权（v1.0，2026-12-19）；禁止在取得安全 Owner 独立评审签字与 S3 运行代码开发授权前修改运行时代码或执行 UAT |
-| 验收 | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) SC-01–SC-16 ＋ `UAT-SUITE-ROW-POLICY` 回归；全部未执行 |
+| 状态 | S4.1｜v1.1（开发授权已获得；PR #160 `c4cca01f` 已合入 `main`，Task 1–8 代码、单测、类型检查、上位合同同步与 KTX 版本锁 CI 已落地；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`；UAT `NOT RUN`，待 Docker 重建后执行 Phase 0A–0D 实证与 UAT；≠ 可上线） |
+| 授权边界 | PR #160（`c4cca01f`）已合入 `main`；2026-12-20 委托人批准刷新三台账并授权执行 Docker 验证；未完成 Phase 0A–0D 实机证明与 Security Owner 签字前禁止默认开启任何开关 |
+| 验收 | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) SC-01–SC-16 ＋ `UAT-SUITE-ROW-POLICY` 回归；本地单测与 `typecheck` PASS（见 `docs/access-control/evidence-scoped-analytical-shapes.md`），Docker 实机 UAT 待执行 |
 | 关联后续 Spec | [REQ-0285 Spec](../specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md)（v1.0（S2）；`HAVING`/窗口/子查询，不在本 Plan 范围，本 Plan 仅需保证 `shape_mode` 枚举可被其同 commit 扩展） |
 
 ## 夹具档与 MIP 分级

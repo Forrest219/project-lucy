@@ -17,12 +17,12 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜v1.1（2026-12-19 委托人正式确权；同日按 MJ 环境基线回填后重新确权）。2026-12-18 按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2（详见 §10 修订记录）：① 闭合 `inferSingleSourceQueryArgs` 正则改写冲突与 `where` 提前归一顺序；② 修正 §3.4.1 A/B 方言矩阵（将 MySQL 不支持的 `CAST` 目标类型与 Hive 版本差异的 `CHAR_LENGTH` 迁出 A 组；`LEFT`/`RIGHT` 经复核为 Hive 内置函数，保留 A 组）；③ 明确 `validateLucyToolArgs`、`not_in`、`isScopeIntersectionEmpty` 及无行权限树形 `filters` 处理边界；④ 收敛第三套 `hive/row-policy.ts::sqlLiteral` 并补齐 Hive 分流出口传参、`predefinedMeasuresOnly`、`bindHiveQuerySources` 与多源 `buildHiveForcedFilters` 接线；⑤ 封闭 `measures[].expr` 顶层聚合强制约束、`declaredVisibleMeasures` 实证/消歧规则与 `LIKE` `%`/`_` 语义；⑥ 更正 §8 画像子面为官方冻结名（`P2·语义口径面`、`P1·报告面 ＝`），对齐 `ADJ-004` 与 `inquiry-feedback.ts` 真实映射表名。终稿已确权（S2｜v1.1，2026-12-19，MJ 基线回填后重新确权）；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.1（开发授权已获得；PR #160 `c4cca01f` 已将 Task 1–8 代码实现、本地单测、类型检查、上位合同同步与 KTX 版本锁 CI 门禁合入 `main`；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`，全关与 `v0.43.0` 逐字节等价；测试台 `UAT-SUITE-RLS-ANALYTICAL-SHAPES` 当前 `NOT RUN`，待 Docker 重建后执行 Phase 0A–0D 实证与 UAT；≠ 可上线） |
 | 关联需求 | [REQ-0137](../backlog/entries/REQ-0137-rls-controlled-analytical-query-shapes.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） |
-| 关联合同 | [Spec 99](../../webui/docs/99-access-control-p1-row-policy-spec.md)（待同步修订 §5/§6） · [ADR §4.1/§5.1](../access-control/adr-upstream-forced-predicate.md)（待同步修订 D-FP-06、BY-02/03/04/12/13/14） · [REQ-0278](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（受限源只读元数据基线，SC-05 拒绝码冻结表待同步） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一错误信封） · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md)（单来源参数规范化） |
-| 测试台 | 已登记专项套件 [`UAT-SUITE-RLS-ANALYTICAL-SHAPES`](../qa/uat/suites/rls-analytical-shapes/suite.md)（`RAS-R0` + `RAS-01`–`RAS-16`，`lean`，`mip linked`，当前 NOT RUN），并同步升级 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）；已确权 S2；待安全 Owner 评审签字与 S3 开发授权后执行 |
+| 关联合同 | [Spec 99](../../webui/docs/99-access-control-p1-row-policy-spec.md)（已随 PR #160 同步 §5/§6） · [ADR §4.1/§5.1](../access-control/adr-upstream-forced-predicate.md)（已随 PR #160 同步） · [REQ-0278](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（已随 PR #160 同步） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一错误信封） · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md)（单来源参数规范化） |
+| 测试台 | 已登记专项套件 [`UAT-SUITE-RLS-ANALYTICAL-SHAPES`](../qa/uat/suites/rls-analytical-shapes/suite.md)（`RAS-R0` + `RAS-01`–`RAS-16`，`lean`，`mip linked`，当前 NOT RUN），并已同步 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）；2026-12-20 获委托人授权执行 Docker 验证 |
 
 ## 闭口层级
 
