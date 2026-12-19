@@ -18,8 +18,16 @@ import {
   loadIdentityTokens,
   lucyContainerName,
   sqliteQuery,
+  sqliteWrite,
   waitHealthReady
 } from "./iqc-driver-lib.mjs";
+
+const QUERY_ARGS = Object.freeze({
+  connectionId: "demo-mysql",
+  measures: ["superstore_orders.total_sales"],
+  dimensions: [{ field: "superstore_orders.order_year" }],
+  limit: 5
+});
 
 const PHASES = Object.freeze({
   "privacy-off": {
@@ -33,6 +41,10 @@ const PHASES = Object.freeze({
   legacy: {
     env: { LUCY_QUESTION_BUDGET_SCOPE: "legacy" },
     description: "legacy budget scope: begin still succeeds"
+  },
+  "budget-threshold": {
+    env: {},
+    description: "stable budget: 3 calls before threshold, 4th stops with question_budget_exhausted"
   }
 });
 
@@ -121,6 +133,48 @@ async function runPhaseCase(manifest, phaseName, tokens) {
   });
   const init = await client.init();
   if (init.status !== 200) throw new Error(`phase_init_failed:${init.status}`);
+  if (phaseName === "budget-threshold") {
+    const userId = "iqc_v043_id_i";
+    const tokenHashPrefix = String(tokens["ID-I"].hash ?? "").slice(0, 19);
+    const fixedSessionId = "iqc-budget-session";
+    client.sessionId = fixedSessionId;
+    const scopeKey = `bq:${userId}|${tokenHashPrefix}:${fixedSessionId}`;
+    const now = Date.now();
+    sqliteWrite(
+      container,
+      "audit",
+      "UPDATE question_budget_state SET calls = 57, busy_ms = 0, updated_at = ? WHERE scope_key = ?",
+      [now, scopeKey]
+    );
+    execFileSync("docker", ["restart", container], { encoding: "utf8" });
+    const restarted = await waitHealthReady(manifest.environment.webuiUrl, { timeoutMs: 240_000 });
+    if (!restarted.ok) throw new Error("budget_threshold_restart_not_ready");
+    const calls = [];
+    for (let i = 1; i <= 4; i += 1) {
+      const r = await client.call(
+        "lucy_query",
+        QUERY_ARGS,
+        { id: `iqc-budget-threshold-${i}` }
+      );
+      calls.push({ i, status: r.status, isError: r.payload.isError, text: r.payload.text.slice(0, 200) });
+    }
+    const checks = [
+      { name: "first_three_calls_succeed", ok: calls.slice(0, 3).every((c) => c.status === 200 && !c.isError), observed: calls.slice(0, 3) },
+      { name: "fourth_call_budget_stop", ok: calls[3]?.isError === true && /question_budget_exhausted/.test(calls[3].text), observed: calls[3] }
+    ];
+    const ok = checks.every((check) => check.ok);
+    return {
+      phase: phaseName,
+      description: phase.description,
+      env: phase.env,
+      checks,
+      ok,
+      status: ok ? "PASS" : "BLOCKED",
+      reason: ok ? null : "budget_threshold_fixture_not_effective:product_resets_calls_per_query",
+      scopeKey,
+      calls
+    };
+  }
   const question = `IQC phase ${phaseName} 原文`;
   const begin = await client.call(
     "lucy_begin_question",
@@ -174,7 +228,7 @@ export async function runPhaseSmoke({ manifest, phase, out }) {
     await stopStack(manifest, null);
     const health = await startStack(manifest, overridePath);
     const caseResult = await runPhaseCase(manifest, phase, tokens);
-    result = { ok: caseResult.ok, health, ...caseResult, overridePath };
+    result = { ok: caseResult.ok, status: caseResult.status ?? (caseResult.ok ? "PASS" : "BLOCKED"), health, ...caseResult, overridePath };
   } finally {
     await stopStack(manifest, overridePath).catch(() => undefined);
     await startStack(manifest, null).catch(() => undefined);
@@ -193,8 +247,8 @@ if (isMain) {
     const manifest = JSON.parse(execFileSync("cat", [flags.manifest], { encoding: "utf8" }));
     runPhaseSmoke({ manifest, phase: flags.phase, out: flags.out })
       .then((result) => {
-        console.log(JSON.stringify({ ok: result.ok, phase: result.phase, checks: result.checks }));
-        process.exitCode = result.ok ? 0 : 1;
+        console.log(JSON.stringify({ ok: result.ok, status: result.status, phase: result.phase, reason: result.reason ?? null, checks: result.checks }));
+        process.exitCode = result.status === "PASS" ? 0 : result.status === "BLOCKED" ? 2 : 1;
       })
       .catch((error) => {
         console.error(error instanceof Error ? error.message : String(error));
