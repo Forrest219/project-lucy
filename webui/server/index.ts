@@ -206,6 +206,7 @@ import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wiz
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 import { registerRowPolicyDowngradeRoutes } from "./admin/row-policy-downgrade-routes.js";
+import { registerSemanticTaskRoutes } from "./admin/semantic-tasks.js";
 // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（P1-2）。
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
@@ -376,6 +377,14 @@ import {
   type PublishImpact
 } from "./publish-impact.js";
 import { readPublishAuthority } from "./publish-authority.js";
+import { evaluateSourcePublishAuthority, invalidateSourcePendingCache } from "./publish-authority-source.js";
+import { buildZeroChangeReconfirmationMeta } from "./detail-readiness-self-check.js";
+import {
+  getCachedDetailReadinessReport,
+  parseReindexCounts,
+  recordReindexExecutionHealthRefresh,
+  runDetailReadinessSelfCheck
+} from "./detail-readiness-runtime.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
 import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
@@ -1429,11 +1438,13 @@ export function buildServer(options: {
   app.get("/api/health", async () => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
     const observability = readHealthObservabilitySnapshot();
+    const detailReadiness = getCachedDetailReadinessReport();
     return {
       ok: true,
       data: {
         ...data,
-        ...observability
+        ...observability,
+        ...(detailReadiness ? { detailReadiness } : {})
       },
       diagnostics
     };
@@ -3817,24 +3828,19 @@ export function buildServer(options: {
   // REQ-0225 P3 — read-only view of the publish authority's verdict. It only
   // names the reason and the recovery action; nothing here recovers or opens
   // the data plane (the fail-closed rule stays).
-  app.get("/api/semantic-assets/publish-authority", async () => {
+  app.get<{
+    Querystring: { connectionId?: string; sourceName?: string; schema?: string };
+  }>("/api/semantic-assets/publish-authority", async (request) => {
     const projectRoot = await resolveProjectRoot();
-    const verdict = await readPublishAuthority(projectRoot);
-    if (verdict.state === "proven") {
-      return { ok: true, data: { state: "proven", generation: verdict.generation } };
-    }
-    return {
-      ok: true,
-      data: {
-        state: "unavailable",
-        reason: verdict.reason,
-        ...(verdict.observedGeneration !== undefined
-          ? { observedGeneration: verdict.observedGeneration }
-          : {}),
-        action: "run_sync_index",
-        hint: "生效证据链未闭合，明细查询按保护策略暂不可用。请在低并发时段到「发布工作台」执行「同步索引」；系统不会自动恢复。"
-      }
-    };
+    const [data, detailReadinessReport] = await Promise.all([
+      evaluateSourcePublishAuthority(projectRoot, {
+        connectionId: typeof request.query?.connectionId === "string" ? request.query.connectionId : undefined,
+        sourceName: typeof request.query?.sourceName === "string" ? request.query.sourceName : undefined,
+        schema: typeof request.query?.schema === "string" ? request.query.schema : undefined
+      }),
+      runDetailReadinessSelfCheck(projectRoot)
+    ]);
+    return { ok: true, data: { ...data, detailReadinessReport } };
   });
 
   app.get<{
@@ -4237,7 +4243,14 @@ export function buildServer(options: {
               outcome: "index_failed"
             });
             admissionSettled = true;
-            return { historyRecord, finishedAt, reindexRecord };
+            return {
+              historyRecord,
+              finishedAt,
+              reindexRecord,
+              previousGeneration: pendingSnapshot.baselineGeneration,
+              pendingFilesCount: pending.files.length,
+              triggeredExecutionReload: false
+            };
           }
           // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活／align 前禁 index_failed→OPEN。
           await markUpstreamIndexAdvanced({ projectRoot });
@@ -4338,7 +4351,15 @@ export function buildServer(options: {
             }
             throw error;
           }
-          return { historyRecord, finishedAt, reindexRecord };
+          invalidateSourcePendingCache(projectRoot);
+          return {
+            historyRecord,
+            finishedAt,
+            reindexRecord,
+            previousGeneration: pendingSnapshot.baselineGeneration,
+            pendingFilesCount: pending.files.length,
+            triggeredExecutionReload: executionSets.changed.length > 0 || executionSets.described.length > 0
+          };
         },
         { projectRoot }
       );
@@ -4347,6 +4368,26 @@ export function buildServer(options: {
       // reindexing and the baseline is re-read fresh, so the pending digest
       // reflects the new generation without a full re-hash.
       const after = await readPublishPendingSnapshot(projectRoot);
+      // REQ-0286 D1 & §2.2: explicit zero-change generation reconfirmation + honest timestamp refresh.
+      const counts = parseReindexCounts(outcome.reindexRecord.stdout, outcome.pendingFilesCount);
+      const reconfirmationMeta = buildZeroChangeReconfirmationMeta({
+        updatedCount: counts.updatedCount,
+        deletedCount: counts.deletedCount,
+        previousGeneration: outcome.previousGeneration,
+        newGeneration: after.baselineGeneration
+      });
+      if (outcome.reindexRecord.ok) {
+        await updateReleaseRecord(projectRoot, outcome.historyRecord.id, {
+          ...reconfirmationMeta,
+          updatedCount: counts.updatedCount,
+          deletedCount: counts.deletedCount
+        }).catch(() => undefined);
+        recordReindexExecutionHealthRefresh({
+          checkedAt: outcome.finishedAt,
+          triggeredExecutionReload: outcome.triggeredExecutionReload
+        });
+      }
+      const readinessReport = await runDetailReadinessSelfCheck(projectRoot);
       return {
         ok: true,
         data: {
@@ -4357,7 +4398,11 @@ export function buildServer(options: {
           reindex: outcome.reindexRecord,
           pendingDigest: after.pendingDigest,
           baselineState: after.baselineState,
-          baselineGeneration: after.baselineGeneration
+          baselineGeneration: after.baselineGeneration,
+          ...reconfirmationMeta,
+          updatedCount: counts.updatedCount,
+          deletedCount: counts.deletedCount,
+          readinessReport
         }
       };
     } catch (error) {
@@ -4543,6 +4588,8 @@ export function buildServer(options: {
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app, { walTemplateStore: options.splitWalWrite?.templates });
   registerRowPolicyDowngradeRoutes(app);
+  // REQ-030-114 — 任务绑定治理入口（Lane B 地基）。
+  registerSemanticTaskRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
   const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
   const governanceSnapshotSource = readGovernanceAuthority && (async () => {
@@ -4937,7 +4984,12 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // P1-81 — start the stuck-state watchdog only once the instance is serving.
   if (process.env.VITEST !== "true") {
     try {
-      startSelfHeal(await resolveProjectRoot());
+      const projectRoot = await resolveProjectRoot();
+      startSelfHeal(projectRoot);
+      // REQ-0286 §2.1 — non-blocking read-only detail readiness self-check after startup (zero writes, zero auto-reindex).
+      void runDetailReadinessSelfCheck(projectRoot).catch((error) => {
+        console.warn("[detail-readiness] startup self-check failed:", error instanceof Error ? error.message : error);
+      });
     } catch (error) {
       console.warn("[self-heal] watchdog not started:", error instanceof Error ? error.message : error);
     }

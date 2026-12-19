@@ -112,6 +112,7 @@
 | `UAT-CTX-*` | MCP Wiki／Skill 真读真用＋ACL（P1-30；含 `UAT-CTX-R0-SEED`） |
 | `UAT-OPS-CONCEPT-*` | 概念运维 Ops MCP（P1-11／P1-27；含 `UAT-R0-FIX`） |
 | `UAT-ROW-*` | 行级隔离场景（P1-28／P1-29） |
+| `UAT-RAS-*` | RLS 受控分析形态（REQ-0137；受控 `expr`／`OR/AND` 树／字符串 `filters`／Mode A·B 多表；含 `UAT-SUITE-RLS-ANALYTICAL-SHAPES`） |
 | `UAT-SCALE-*` | 大 Schema 接入规模（P1-34；规模下限不得降低） |
 | `UAT-T10K-*`／`T10K-*` | Target-10k 规模档 ensure／check（REQ-0186；B 档发现／启用／宽角色；含 `UAT-SUITE-TARGET-10K-SCALE-BASELINE`） |
 | `UAT-SWEEP-*` | 全页面／全 GET 路由事件循环看守（P1-31） |

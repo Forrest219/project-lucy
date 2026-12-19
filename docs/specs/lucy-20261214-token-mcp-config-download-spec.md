@@ -4,15 +4,17 @@
 |---|---|
 | 文档类型 | 功能 Spec（轻量 UX／访问交付） |
 | 稳定 ID | REQ-0283（[需求正文](../backlog/entries/REQ-0283-token-mcp-config-download.md)） |
-| 版本 | v1.1 |
-| 日期 | 2026-12-14 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-14 委托人明示「批准定稿，启动开发」；[S2](../reviews/2026-12-14-req0283-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0283-s3-development-authorization.md)；Q1–Q6 已通过）。2026-12-17 改挂 `v0.44.0`；运行代码未合入 `main`。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 版本 | v1.3 |
+| 日期 | 2026-12-18 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口：2026-12-14 委托人「批准定稿，启动开发」（[S2](../reviews/2026-12-14-req0283-s2-final-confirmation.md) · [S3](../reviews/2026-12-14-req0283-s3-development-authorization.md)；Q1–Q6 已通过）；2026-12-18 运行代码（提交 `3adb0ae9`）随 PR #142（merge `20e3c150`）合入 `main`，轻量测试台套件 [UAT-SUITE-REQ0283-TOKEN-CONFIG-DOWNLOAD](../qa/uat/suites/req0283-token-config-download/suite.md) 跑次 [PASS WITH FINDINGS](../qa/uat/suites/req0283-token-config-download/runs/2026-12-18-mavis-req0283-token-config-download.md)（TCD-R0、TCD-01–07 全 PASS；单测 30/30、真实前台 E1–E12）；保留 Finding 见[收口记录](../reviews/2026-12-18-req0283-s5-closure-record.md)。2026-12-17 改挂 `v0.44.0`。≠ 可上线；≠ 发布取证 |
+| 收口范围 | 功能合同 SC-01 – SC-06；不含发布取证与整版上线 |
+| 测试套件 | [UAT-SUITE-REQ0283-TOKEN-CONFIG-DOWNLOAD](../qa/uat/suites/req0283-token-config-download/suite.md) · PASS WITH FINDINGS（[2026-12-18 跑次](../qa/uat/suites/req0283-token-config-download/runs/2026-12-18-mavis-req0283-token-config-download.md)） |
 | 目标版本 | v0.44.0（同列车非核心；不入核心分母） |
 | 配对 Plan | [`lucy-20261214-token-mcp-config-download-plan.md`](../plans/lucy-20261214-token-mcp-config-download-plan.md) |
 | 前置依赖 | 既有 Token 签发成功页：`webui/src/pages/admin/NewToken.tsx` 的 `buildClientSnippets` 与「复制当前配置」；`webui/src/lib/mcpEndpoint.ts`；`useBranding`／`/api/branding` |
 | 实施主体 | Lucy WebUI：`NewToken.tsx`＋`webui/src/lib/tokenConfigDownload.ts`；`webui/src/__tests__/new-token.test.tsx`／`token-config-download.test.ts`。不改 Token API、不改 MCP Proxy |
-| 授权边界 | 2026-12-14 终稿已确权（S2）且开发授权已获得（S3）；范围仅限本 Spec 闭口层级 |
+| 授权边界 | 2026-12-14 终稿已确权（S2）且开发授权已获得（S3）；范围仅限本 Spec 闭口层级。2026-12-18 功能合同已收口（S5）；本条收口不表示可上线 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位与内容规格」；[`docs/governance/user-personas.md`](../governance/user-personas.md) |
 | 与既有 Spec 的关系 | 不修订 Token TTL／过期预设／runtimeAck 合同；消费既有客户端片段合同，不另立 MCP JSON／TOML schema |
 
@@ -21,7 +23,7 @@
 - 层级：功能合同
 - 本条承诺：Token 签发成功且 MCP Endpoint 可用时，治理方可一键下载当前客户端 Tab 的 MCP 配置文件（含明文 Token），便于安全渠道外发；「复制当前配置」主路径保持可用。
 - 本条出口：SC-01–SC-06。
-- 不在本条出口：Onboarding／Connections 下载、ZIP 多客户端打包、加密附件、IM／邮件直达、Token API 变更、导航 IA 变更、独立 UAT 套件（首版以组件单测＋可选浏览器冒烟收口；主张完整用户旅程 UAT 前须另挂测试台）。
+- 不在本条出口：Onboarding／Connections 下载、ZIP 多客户端打包、加密附件、IM／邮件直达、Token API 变更、导航 IA 变更、完整用户旅程扩展面；本条 S5 收口以轻量测试台套件 UAT-SUITE-REQ0283-TOKEN-CONFIG-DOWNLOAD（webui strict）取证。
 - 上线关系：本条收口不表示可上线。
 
 ## Terminology Compliance
@@ -237,7 +239,7 @@ onTabChange(id):
 | SC-02 | 文件名符合 `{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`（产品名取 branding、扩展名恒为 `.txt`）；正文与当前 Tab 预览一致；切换 Tab 后正文变、同次签发文件名不变 | 组件单测（mock branding＋createObjectURL／抽纯函数断言） |
 | SC-03 | Endpoint 不可用分支不渲染下载按钮 | 组件单测 |
 | SC-04 | 复制当前配置主路径回归仍绿 | 既有 `new-token.test.tsx` 复制用例保持通过 |
-| SC-05 | 可选：Docker lean 真实浏览器在 `/admin/agents/:id/tokens/new` 生成后可见下载按钮并完成一次下载手势（分列计时） | 浏览器冒烟笔记；非独立 UAT 套件硬前置 |
+| SC-05 | Docker lean 真实浏览器在 `/admin/agents/:id/tokens/new` 与 `/admin/tokens/new` 生成后可见下载按钮并完成一次下载手势（分列计时，E1–E12） | 测试台套件跑次（[2026-12-18 跑次](../qa/uat/suites/req0283-token-config-download/runs/2026-12-18-mavis-req0283-token-config-download.md)）；证据原稿见[浏览器冒烟记录](../reviews/2026-12-18-req0283-token-config-download-smoke.md) |
 | SC-06 | `npm run lint:spec-docs`（本 Spec／Plan）与术语／design-system 相关门禁对改动面无新增违规 | 命令 exit 0 |
 
 ## 7. 刻意不做
@@ -261,6 +263,8 @@ onTabChange(id):
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.3 | 2026-12-18 | S5 收口：运行代码随 PR #142（merge `20e3c150`）合入 `main`；登记轻量测试台套件 `UAT-SUITE-REQ0283-TOKEN-CONFIG-DOWNLOAD`（webui strict）并落 2026-12-18 跑次 `PASS WITH FINDINGS`（TCD-R0、TCD-01–07 全 PASS）；SC-05 由可选冒烟改为测试台套件跑次证据；阶段推进 `S5`（功能合同已收口；≠ 可上线；≠ 发布取证），见[收口记录](../reviews/2026-12-18-req0283-s5-closure-record.md) |
+| v1.2 | 2026-12-18 | 开发交付：移植 `54f07865`＋`fa322b46` 的 WebUI 面并统一编号 `REQ-0283`；SC-01–SC-04 单测 30/30、SC-05 Docker lean 真实前台浏览器冒烟（E1–E12）、SC-06 门禁 0 新增违规均有证落盘（[冒烟记录](../reviews/2026-12-18-req0283-token-config-download-smoke.md)）。阶段由 S3 推进至 S4.1（UAT 待测；未挂独立 UAT 套件） |
 | v1.1 | 2026-12-17 | 委托人批准改挂 `v0.44.0`；稳定 ID 由旧稿 `REQ-0252` 改为 `REQ-0283`。阶段仍为 S3；运行代码未合入 `main` |
 | v1.0 | 2026-12-14 | 委托人终稿确权＋开发授权；阶段升 S3；交互评审 Q1–Q6 通过 |
 | v0.2-draft | 2026-12-14 | 采纳委托人三项建议：产品名←branding；文件名＝`{product}-token-{agentId}-{yyyyMMdd-HHmmss}.txt`；扩展名统一 `.txt`；关闭 O1／O3 |

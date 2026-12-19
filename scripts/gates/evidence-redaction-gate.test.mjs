@@ -269,6 +269,32 @@ describe("content detection", () => {
     );
     assert.deepEqual(plain, []);
   });
+
+  it("treats bare numeric token limits as non-credentials", () => {
+    const health = JSON.stringify({
+      ok: true,
+      data: {
+        mcpCapacity: {
+          limits: { token: 8, agent: 16, connection: 32, global: 48 },
+          rejectedByScope: { token: 0, agent: 0 },
+        },
+      },
+    });
+    assert.deepEqual(
+      detectContentCategories(
+        health,
+        "docs/qa/uat/suites/demo/runs/r1/hive-health.json",
+      ),
+      [],
+    );
+    // A quoted numeric string is still a credential literal.
+    assert.ok(
+      detectContentCategories(
+        KEY(["tok", "en"]) + ' = "12345678"',
+        "docs/qa/uat/suites/demo/runs/r1/note.txt",
+      ).includes(CATEGORY.CREDENTIAL_LITERAL),
+    );
+  });
 });
 
 describe("archive scanning", () => {

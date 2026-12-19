@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 行权限配置交互主路径升级 Spec |
-| 文档类型 / 版本 | Spec / v0.2 |
+| 文档类型 / 版本 | Spec / v1.0 |
 | 撰写日期 | 2026-12-05 |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-04 演示实例（`124.222.172.229:5174`）实操探查记录；`RowPolicySetupWizard.tsx`、`RowPolicyView.tsx`、`RoleRowPolicyPanel.tsx`、`RoleDetail.tsx`、`RowPolicyTemplates.tsx`、`row-policy-setup-wizard.ts`、`row-policy-views.ts` 源码审计；2026-12-05 v0.1 评审意见与委托人决策确认 |
@@ -14,8 +14,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S1 |
-| 状态 | S1｜v0.2 草案（已按评审意见修订，交互评审 Q1–Q6 通过）；终稿未确权；未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S2 |
+| 状态 | S2｜v1.0 终稿已确权（2026-12-19，交互评审 Q1–Q6 通过）；未获开发授权；测试台 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0193](../backlog/entries/REQ-0193-row-policy-config-ux-v2.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261205-row-policy-config-ux-v2-plan.md) |
 | 测试台 | [UAT-SUITE-ROW-POLICY-CONFIG-UX-V2](../qa/uat/suites/row-policy-config-ux-v2/suite.md) |
@@ -47,7 +47,7 @@
 |---|---|
 | D1 | **向导 Step 2 已启用表目录级联选表**：数据源**不**局限于只含已授权表的 `/api/admin/row-policy/views/filter-options`，改用**已启用表目录**（复用 `/api/sources` 或等价轻量已启用表列表接口，仅筛选 `enabled === true` 的表），按「连接 → Schema → 表」三级级联并提供关键字搜索筛选，确保尚未被任何 Role 授予的新启用表也可直接选中。若当前环境或所选连接／Schema 下已启用表为 0 条，面板内明确展示原因并提示先前往启用表范围配置。有 `prefill` 时自动回填并允许改选。 |
 | D2 | **向导 Step 3 物理字段下拉**：进入 Step 3 时拉取 `/api/sources/:conn/:schema/:table` 的物理字段列表并渲染下拉，**移除**硬编码 `"region"` 默认值。字段元数据加载失败或目标表无可用物理字段（0 列）时，在面板内明确提示原因并阻断「预览并确认」，不静默允许盲打提交。 |
-| D3 | **向导取值候选接通、安全约束与诚实降级**：`GET /api/admin/row-policy/value-candidates` 上限从存量 500 收敛为 **`LIMIT 200`**（超时 **`5000ms`**），返回增加 `truncated: boolean`。探测前必须先经 `sourceMap` 解析 `physicalTable`（禁止裸用 `sourceName`）并经 `loadSourceFieldCatalogWithProvenance` 校验目标列为合法物理字段；按引擎方言严格转义标识符、强制只读查询、过滤 `NULL` 与空串、单值截断（≤ 128 字符），并对同表同字段做短 TTL 进程内缓存（如 30s）且仅在用户选定物理字段后触发。支持引擎矩阵：MySQL／PostgreSQL（走受控只读通道或 `ktx sql`）、SQLite（**禁止**在 Fastify 主事件循环执行同步 `better-sqlite3` 全表扫描，须走非阻塞 worker／独立受限执行或受超时护栏保护）；其余不支持引擎直接返回 `{ unavailable: true, reason: "unsupported_engine", message: "候选暂不可用，请手填", values: [], limit: 200, truncated: false }`。超时或查询失败同样诚实降级手填且不阻断配置；当 `truncated === true` 时前端在取值框下方展示「仅展示前 200 个候选值，可手填其他值」。 |
+| D3 | **向导取值候选接通、安全约束与诚实降级**：`GET /api/admin/row-policy/value-candidates` 上限从存量 500 收敛为 **`LIMIT 200`**（超时 **`5000ms`**），返回增加 `truncated: boolean`。探测前必须先经 `sourceMap` 解析 `physicalTable`（禁止裸用 `sourceName`）并经 `loadSourceFieldCatalogWithProvenance` 校验目标列为合法物理字段；按引擎方言严格转义标识符、强制只读查询、过滤 `NULL` 与空串、单值截断（≤ 128 字符），并对同表同字段做短 TTL 进程内缓存（如 30s）且仅在用户选定物理字段后触发。支持引擎矩阵：MySQL／PostgreSQL（走受控只读通道或 `ktx sql`）、SQLite（**禁止**在 Fastify 主事件循环执行同步 `better-sqlite3` 全表扫描，须走非阻塞 worker／独立受限执行或受超时护栏保护）；其余不支持引擎（如 Doris（含 MJ 基线 `2.0.14`）／StarRocks／Hive）直接返回 `{ unavailable: true, reason: "unsupported_engine", message: "候选暂不可用，请手填", values: [], limit: 200, truncated: false }`。超时或查询失败同样诚实降级手填且不阻断配置；当 `truncated === true` 时前端在取值框下方展示「仅展示前 200 个候选值，可手填其他值」。 |
 | D4 | **向导角色绑定双模式（精简单一心智，不重复造 Role 编辑器）**：向导支持两种显式模式 `bindingMode`（**不在向导内直接修改已有共享 Role**，修改已有 Role 统一走 D5 视图直达单表抽屉）：① `append_role`（界面文案：「保留原角色并追加新受限角色」）——新建专用受限 Role 并追加到该 Agent 既有角色集合；若检测到该 Agent 既有角色对目标表已授予全部行，确认步必须高亮展示通俗并集提示（「该 Agent 原有角色已可查看此表全部行；追加新受限角色后按角色并集仍可见全部行。如需仅限指定行，请改选“替换为仅此新受限角色”或调整原角色权限」）；② `replace_roles`（界面文案：「替换为仅此新受限角色」）——沿用 REQ-0130 语义，替换该 Agent 全部角色为新专用 Role，须显式勾选确认框。默认值：Agent 无既有角色时默认 `replace_roles`；有既有角色时默认 `append_role`。两种模式修改涉及控制面或已委托 Agent 时均遵循既有 `owner` 门禁。确认步若修改 `roleId`，须立即作废旧预览与确认凭证并提示重新预览，禁止静默沿用旧 `preview.roleId` 提交。 |
 | D5 | **行权限视图直达编辑与混合授予消歧**：① 后端 `RowPolicyTableListEntry`（`webui/server/admin/row-policy-views.ts`）新增 `scopedRoleCount: number`（该表 `grant.kind === "scoped"` 的去重角色数）；表清单在 `grantStatus === "all"` 且 `scopedRoleCount > 0` 时展示「行权限：全部行（含 N 个受限角色）」，不改底层 DNF 编译结果。② 单表详情中每个角色行提供「编辑此表行权限」深链，跳转到 `/admin/roles/:roleId?tab=rowPolicy&connectionId=...&schema=...&sourceName=...`（与 `RoleDetail.tsx` 既有 `tab=rowPolicy` 一致，同时兼容解析 `tab=row-policy`）。进入 `RoleDetail` 后自动切换至行级策略区、若表数 > 50（默认折叠）则将目标表加入 `revealedKeys` 并自动打开该表的编辑 Drawer；若该 Role 为 `catalog_bound`（不适用行级策略）或目标表不在该 Role 授权范围内，则在面板内展示明确非阻塞提示（引导至「可访问的表」调整），不崩溃、不静默忽略。 |
 | D6 | **角色多表批量套用模板**：`RoleRowPolicyPanel` 在当前可见表列表中支持复选多张表（兼容大表折叠与虚拟列表，提供「清空选择」），批量操作条提供 `secondary` 按钮「批量套用模板」。语义约束：① 仅更新前端草稿，不直接写盘，保存仍走角色页完整影响面确认合同；② 仅对 `bindable` 的表生效，若该表原本已绑定其他模板则覆盖替换为新选模板，并**保留**该表既有内联谓词（模板与内联条件取交集，与单表选择器一致）；③ 对 `not_bindable`／`catalog_unknown` 表跳过并在反馈区明示已套用数与每张跳过表的原因，不静默吞错。 |
@@ -266,3 +266,4 @@ New terms:
 |---|---|---|
 | v0.1 | 2026-12-05 | 初稿（S1）：与 REQ-0194 按 MECE 原则拆分，覆盖行权限配置交互主路径升级 |
 | v0.2 | 2026-12-05 | 按评审意见修订（S1）：D1 改走已启用表目录级联；D3 补齐 `physicalTable` 解析、方言转义、非阻塞只读护栏、支持引擎矩阵与 200 上限 `truncated` 提示；D4 按方案 A 收敛为 `append_role`/`replace_roles` 双模式并补齐改 `roleId` 作废预览；D5 对齐 `tab=rowPolicy`、`scopedRoleCount` 与 `catalog_bound`/折叠表处理；D6 明确覆盖旧模板且保留内联、仅改草稿；补齐控件文案表与交互评审 Q1–Q6 全部通过 |
+| v1.0 | 2026-12-19 | 委托人正式确权推进至 S2｜v1.0（交互评审 Q1–Q6 全部通过）；D3 明示 Doris（含 MJ 基线 `2.0.14`）／StarRocks／Hive 走 `unsupported_engine` 诚实降级手填；未获开发授权（S3） |

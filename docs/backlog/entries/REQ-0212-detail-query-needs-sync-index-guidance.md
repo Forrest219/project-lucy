@@ -6,8 +6,9 @@
 | 稳定 ID | `REQ-0212` |
 | 类型 | `事故修复`（主路径可用性缺口，任一引擎） |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S0`（登记占位；无独立 Spec） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。未获开发授权；≠ 可上线 |
+| 阶段 | `S3`（2026-12-19 完成 S2 对抗评审并获委托人终稿确权与 S3 运行代码开发授权，含后端、MCP 与 WebUI；UAT NOT RUN） |
+| 目标版本 | `v0.44.0`（2026-12-18 委托人批准挂入；主路径可用性缺口；不入既有核心分母） |
+| 授权边界 | 2026-12-19 已获终稿确权（S2）与运行代码开发授权（S3）；目标完成 CR（不重建 Docker）；UAT NOT RUN；≠ 可上线 |
 
 ## 来源与背景
 
@@ -53,4 +54,4 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 关联：REQ-0183（明细 grain 与过滤值来源引用诚实）、REQ-0191（r3 Finding 2）
-- 配对 Spec / Plan：待立项
+- 配对 Spec / Plan：[Spec](../../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md)（v0.1-draft） · [Plan](../../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md)（v0.1-draft） · [0.44 范围单](../../releases/v0.44.0-scope.md)

@@ -9,7 +9,7 @@
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，不触碰 demo 数据卷）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋固定的本机真实宿主；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-11 主张工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **NOT RUN**（S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 lucy-v0.41（5e1cc4f8），待 UAT。2026-12-12 委托人计划迁入 v0.43.0。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **BLOCKED**（2026-12-19 全量 artifact 复跑：R0／03／08／11／12 PASS；01／02／04／05／06／07／09／10 BLOCKED；无 FAIL。见[跑次](runs/2026-12-19-lucy-iqc-v043-full-artifacts/report.md)。≠ 功能合同收口；≠ 可上线） |
 
 ## 版本列车计划（2026-12-12）
 

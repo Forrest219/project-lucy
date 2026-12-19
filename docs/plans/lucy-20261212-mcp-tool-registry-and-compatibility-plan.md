@@ -4,13 +4,14 @@
 |---|---|
 | 文档类型 | Plan |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.1 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AUTH-12 · AR-02 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
-| 版本 | v0.4-draft |
-| 日期 | 2026-12-17 |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
 | 目标版本 | v0.44.0 |
-| 状态 | S1｜配对Spec草案；2026-12-17 委托人确认 v0.44.0 排期与无感升级裁决并完成套件修订，终稿未确权，未获本功能运行开发授权；未执行UAT |
+| 状态 | S2｜配对 Spec 终稿确权（2026-12-19 委托人批准定稿）；UAT：NOT RUN |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 授权边界 | 委托人批准套件优化与 v0.44.0 架构审阅裁决（ADJ-004／005）；本次仅修订文档，不实现、不启动环境、不执行UAT。下列施工与验证均是另获开发授权后的计划 |
+| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（NOT RUN） |
 | 验收 | [Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) SC-01–SC-12；全部未执行 |
 
 ## 目标
@@ -20,22 +21,22 @@
 ## 开工前置
 
 1. 独立终稿确权、明确运行开发与验证授权；计划版本标签不是开工口令。
-2. 开线前先与 `main` 最新基线对账：核对同车 `REQ-0273`（行策略 SQL 条件）、`REQ-0200`（鉴权顺序）、`REQ-0205`（双 Profile 校验）以及 `0.43` 合入主干的 `REQ-0278`（行受限源只读元数据白名单投影）、`REQ-0282`（物理表名解析与 `nameKind`）、`REQ-0259`（失败解释）、`REQ-0257`（消费采集）和可能合入的 `REQ-0264`／`REQ-0175`，确保零回退继承。
+2. 开线前先与 `main` 最新基线对账：核对同车 `REQ-0284 v0.6-draft`（排序别名与错误信封统一，含 `order_by_conflict` 唯一公开 `reason: "invalid_arguments"`）、`REQ-0212 v0.3-draft`（明细未就绪引导）、`REQ-0273`（行策略 SQL 条件）、`REQ-0200`（鉴权顺序）、`REQ-0205`（双 Profile 校验）以及 `0.43` 合入主干的 `REQ-0278`（行受限源只读元数据白名单投影）、`REQ-0282`（物理表名解析与 `nameKind`）、`REQ-0259`（失败解释）、`REQ-0257`（消费采集）和可能合入的 `REQ-0264`／`REQ-0175`，确保零回退继承。
 3. 遵循三步串行集成编排：先就位 `REQ-0200`＋`REQ-0205` 双 Profile 护栏 → 再合入本条 **Step A（内部注册表同源派生＋角色工具页双轨保真，默认外部面暂不切）** → 最后合入 **Step B（默认切换 `canonical`＋全响应面同源派生＋错误信封层去代号＋内置 `skills/` 同步）**。
 4. 最低充分夹具档为 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），优先复用本机已有 Docker named volume，不触发万表重灌；既有历史证据不冒充本增量证据。
 
 ## 后续实施步骤（本次不执行）
 
-1. **Step A1 · 声明式 `ToolRegistry` 与消费者同源收口**：建立无循环依赖的注册表声明模块（冻结 Spec §2.2 的 35→23 精确映射、6 前缀白名单校验、`AbsoluteDeny` 代码护栏、`min_legacy_grant` 与 `param_whitelist_map`）；将 `proxy/acl.ts`、`ops/control-plane.ts`、`metric-tools.ts`、`admin/mcp-tools.ts`、`lib/rolePermissionDraft.ts`、`RoleToolGrants.tsx` 及问询追踪／消费统计分类器（`usage-classification.ts`、`inquiry-capture.ts`、`question-cost-*`）全部切换为注册表派生，清除 `startsWith("lucy_")` 分支，将 `data_template_run` 归正至 `DataPlane`，并更新 `lint:codename-freeze`（`ADJ-002`）从注册表同源校验。
+1. **Step A1 · 声明式 `ToolRegistry` 与消费者同源收口**：建立无循环依赖的注册表声明模块（冻结 Spec §2.2 基线 23 默认 + 1 条件 `data_session_begin` = 24 规范条目精确映射、6 前缀白名单校验、`AbsoluteDeny` 代码护栏、`min_legacy_grant` 与 `param_whitelist_map`）；将 `proxy/acl.ts`、`ops/control-plane.ts`、`metric-tools.ts`、`admin/mcp-tools.ts`（完全替换原 32 项静态数组，并与 `REQ-0264` 新工具共享单一清单）、`lib/rolePermissionDraft.ts`、`RoleToolGrants.tsx` 及问询追踪／消费统计分类器（`usage-classification.ts`、`inquiry-capture.ts`、`question-cost-*`）全部切换为注册表派生，清除 `startsWith("lucy_")` 分支，将 `data_template_run` 归正至 `DataPlane`。
 2. **Step A2 · 合并工具准入、提速 Schema 与跨别名持久幂等**：
    - 实现存量 `access.yaml` 最小主能力准入与子视图按权裁剪（保障 `demo_readonly` 等只勾 `lucy_read_source`／`lucy_catalog` 角色无损直通），实现 `obs_status_get`／`obs_inventory_list` 空参按已授裁剪＋`obs_wiki_inventory_list` 独立隔离；
    - 为 `data_catalog_list` 增加 `scope`／`connection_id`／`query` 关键词过滤与分页，为 `data_schema_get` 增加 `sources[]`（1~4 表批量读）＋内联静态新鲜度，并完整保留 `REQ-0278` 与 `REQ-0282` `name_kind` 逻辑；
    - 仅对 `param_whitelist_map` 控制键执行 `camelCase`↔`snake_case` 合一与异值拒绝（保护业务字段名与正文不被改写）；在原持久写锁与事务内接通 `(instance_binding, original_actor_namespace, operation_namespace_id, idempotency_key)` 跨别名唯一认领、旧 `plan_id` decoder 及删后回执查回。
 3. **Step A3 · WebUI 角色工具权限页双轨读写保真**：改造 `/api/admin/mcp-tools`、`rolePermissionDraft.ts` 与 `RoleToolGrants.tsx` 展示规范能力与兼容旧名来源标记，确保打开存量 v2 角色未触碰工具分节时 `rolePermissionDraftHash` 零变化，预设按钮与翻译防御合规。
 4. **Step B · 默认 `canonical` 切换、全响应面同源派生与内置规程同步**：
-   - 开启标准会话默认 `canonical` profile（保留 `X-MCP-Tool-Profile: legacy` 逃生与 `tools/call` 旧别名兼容），`initialize` `serverInfo.name` 切换为 `"semantic-mcp-gateway"`（同步兼容 `request-client-meta.ts` 自报名识别），MCP 错误信封切换 `originLayer: "mcp_gateway"`／`kind: "gateway_*"`；
-   - 将三条 `instructions` 路径（含 `canonical` 下的 60-token 历史规程旧名映射桥）以及 `inquiry-feedback.ts`、`source-ambiguity-gate.ts`、预算续查回执中的 `next_step`／`recovery`／`feedback.next_tools` 全部接入会话 profile 动态工具名派生；
-   - 同步更新仓库内置 `skills/` 下规程文件中的旧工具名引用，并联动 `REQ-0205` 更新 `codename-freeze-baseline.json`（`listedTools → callOnlyAliases` 单调收敛）。
+   - 开启标准会话默认 `canonical` profile（保留 `X-MCP-Tool-Profile: legacy` 逃生、逐请求合法性校验与会话中途换头 `400 TOOL_PROFILE_MISMATCH` fail-closed，以及 `tools/call` 旧别名兼容）；将 `mcp-proxy.ts` 正常及 `localInitializePayload` 降级 `serverInfo.name`、上游握手 `clientInfo.name` 切换为 `"semantic-mcp-gateway"`（同步纳入 `request-client-meta.ts` `LUCY_SELF_NAMES`）；将 `mcp-proxy.ts` 全部 6 处 `"lucy_proxy"`（含 `drain_abort`）切换为 `originLayer: "mcp_gateway"`，超时分类切为 `kind: "gateway_*"`；
+   - 将三条 `instructions` 路径（含 `canonical` 下的轻量历史规程旧名映射桥）以及 `inquiry-feedback.ts`、`source-ambiguity-gate.ts`、预算续查回执中的 `next_step`／`recovery`／`feedback.next_tools` 全部接入会话 profile 动态工具名派生；
+   - 同步更新仓库内置 `skills/` 下规程文件中的旧工具名引用，并同步更新 `scripts/gates/lint-codename-freeze.mjs`（含 `lint-codename-freeze.test.mjs`）与 `webui/config/codename-freeze-baseline.json`：扫描入口切至 `ToolRegistry`，`listedTools` 单调清零（27 → 0），存量 `lucy_*` 仅允许向降级方向迁入 `callOnlyAliases` 且总并集严格单调非增。
 
 ## 验收
 
@@ -52,7 +53,7 @@
 
 ## 完成定义
 
-本轮交付为完成架构／产品审阅加固的 `v0.4-draft` Spec／Plan（`v0.44.0` 目标标签），阶段维持 `S1`，测试台判定不抬升。未来开发收口须在同一候选镜像上备齐 SC-01–SC-12 正反证据、真实纯 MCP 客户端对照及前台浏览器即时计时（页面与 API 耗时分列），方按治理推进阶段；本条收口不表示可上线。
+本轮交付为经两轮对抗性评审并获委托人批准定稿的 `v1.0` Spec／Plan（`v0.44.0` 目标标签），阶段为 `S2`，测试台判定不抬升。未来开发收口须在同一候选镜像上备齐 SC-01–SC-12 正反证据、真实纯 MCP 客户端对照及前台浏览器即时计时（页面与 API 耗时分列），方按治理推进阶段；本条收口不表示可上线。
 
 ## 风险
 

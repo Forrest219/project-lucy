@@ -383,4 +383,10 @@ cd webui && npm test -- --run row-policy bypass acl-capability policy-compile
 - [x] 确认：**批准本文才授权 WP-I\* runtime**  
 - [x] **产品 / 工程签字批准 Gate B（2026-08-09，xingchen）**
 
+## 14. REQ-0137 受控分析查询形态增量契约（默认关闭）
+
+- 规格入口：`docs/specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md`（v1.1）；证据台账：`docs/access-control/evidence-scoped-analytical-shapes.md`。
+- 4 个功能 Kill-Switch（`LUCY_RLS_CONTROLLED_*_ENABLED`）与 4 个 Phase 0 证明标志（`LUCY_RLS_PHASE0_A/B/C/D_PROVEN`）默认均为 `false`；全关闭时与 `v0.43.0` 拒绝码与形态守卫保持字节级等价。
+- 新增 5 个 `input` 类拒绝码：`measures_expr_unsafe_on_scoped`、`measures_expr_function_unsupported_on_dialect`、`filters_string_unsafe_on_scoped`、`filters_literal_unsafe_on_scoped`、`filters_tree_unsafe_on_scoped`；隐藏列与未知列返回完全相同的拒绝码与文案。
+
 — 完

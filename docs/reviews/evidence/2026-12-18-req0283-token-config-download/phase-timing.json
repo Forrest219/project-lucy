@@ -1,0 +1,80 @@
+{
+  "phase": "timing",
+  "base": "http://127.0.0.1:55183",
+  "viewport": "1440x900",
+  "startedAt": "2026-12-17T17:47:55.774Z",
+  "timings": [
+    {
+      "state": "navToForm",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 98,
+      "apiMs": "/api/auth/status=3ms, /api/branding=6ms, /api/project=3ms",
+      "note": "goto → 表单标题可见（无注入延迟）"
+    },
+    {
+      "state": "generateToReady",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 91,
+      "apiMs": 33,
+      "note": "click 生成 Token → 下载按钮可见；API=POST /tokens 资源计时"
+    },
+    {
+      "state": "downloadToFile",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 33,
+      "apiMs": null,
+      "note": "click 下载配置文件 → 浏览器 download 事件：Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "state": "downloadToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 73,
+      "apiMs": null,
+      "note": "click 下载配置文件 → 成功 Toast 可见"
+    },
+    {
+      "state": "copyToToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 84,
+      "apiMs": null,
+      "note": "click 复制当前配置 → 复制 Toast 可见：客户端配置已复制"
+    },
+    {
+      "state": "navToForm",
+      "route": "/admin/tokens/new",
+      "browserMs": 109,
+      "apiMs": "/api/auth/status=3ms, /api/branding=5ms, /api/project=3ms",
+      "note": "goto → 表单标题可见（无注入延迟）"
+    },
+    {
+      "state": "generateToReady",
+      "route": "/admin/tokens/new",
+      "browserMs": 93,
+      "apiMs": 29,
+      "note": "click 生成 Token → 下载按钮可见；API=POST /tokens 资源计时"
+    },
+    {
+      "state": "downloadToFile",
+      "route": "/admin/tokens/new",
+      "browserMs": 13,
+      "apiMs": null,
+      "note": "click 下载配置文件 → 浏览器 download 事件：Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "state": "downloadToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 67,
+      "apiMs": null,
+      "note": "click 下载配置文件 → 成功 Toast 可见"
+    },
+    {
+      "state": "copyToToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 85,
+      "apiMs": null,
+      "note": "click 复制当前配置 → 复制 Toast 可见：客户端配置已复制"
+    }
+  ],
+  "browser": "Google Chrome 159.0.8154.107 headful",
+  "ok": true
+}

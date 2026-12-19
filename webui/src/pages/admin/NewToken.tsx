@@ -8,6 +8,10 @@ import { queryKeys } from "../../lib/queryKeys";
 import type { Agent, CreateTokenResponse, McpEndpointInfo } from "../../lib/types";
 import { buildCodexMcpToml, buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
 import { useBranding } from "../../lib/useBranding";
+import {
+  buildTokenConfigDownloadFilename,
+  downloadTextFile
+} from "../../lib/tokenConfigDownload";
 import { PageHeader } from "../../components/PageHeader";
 import { adminAgentsIdentityQueryOptions, projectQueryOptions } from "../../lib/displayQueryOptions";
 
@@ -138,6 +142,10 @@ export function NewToken() {
     ...projectQueryOptions()
   });
   const { data: branding } = useBranding();
+  const productTitle =
+    branding?.productTitle?.trim() ||
+    branding?.defaults?.productTitle?.trim() ||
+    "Lucy";
   const endpointInfo: McpEndpointInfo | undefined = projectQuery.data?.mcpEndpoint;
   const endpoint = endpointInfo?.url ?? null;
 
@@ -222,6 +230,26 @@ export function NewToken() {
     setTimeout(() => setCopiedSnippet(false), 2000);
   }
 
+  function handleDownloadSnippet() {
+    if (!activeSnippetContent || !generatedToken) return;
+    const built = buildTokenConfigDownloadFilename({
+      productTitle,
+      agentId: targetUserId,
+      createdIso: generatedToken.created,
+      defaultProductTitle: branding?.defaults?.productTitle?.trim() || "Lucy"
+    });
+    if (!built.ok) {
+      toast.error("无法下载：缺少所属 Agent，请检查所属 Agent 后重试");
+      return;
+    }
+    const result = downloadTextFile(built.filename, activeSnippetContent);
+    if (!result.ok) {
+      toast.error("配置文件下载失败，请改用「复制当前配置」");
+      return;
+    }
+    toast.success("配置文件已下载，请通过安全渠道发给对方");
+  }
+
   if (generatedToken && snippets) {
     return (
       <div className="pl-page-stack max-w-2xl">
@@ -270,16 +298,27 @@ export function NewToken() {
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-fg-muted">选择客户端，将以下配置交给 <span className="notranslate" translate="no">Agent</span> 使用者：</p>
-            <button
-              type="button"
-              className="pl-btn pl-btn--secondary text-sm"
-              onClick={handleCopySnippet}
-              aria-label={
-                copiedSnippet ? "已复制当前配置" : "复制当前配置（当前选中的客户端）"
-              }
-            >
-              {copiedSnippet ? "已复制" : "复制当前配置"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary text-sm"
+                onClick={handleCopySnippet}
+                aria-label={
+                  copiedSnippet ? "已复制当前配置" : "复制当前配置（当前选中的客户端）"
+                }
+              >
+                {copiedSnippet ? "已复制" : "复制当前配置"}
+              </button>
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary text-sm"
+                data-testid="snippet-download-button"
+                onClick={handleDownloadSnippet}
+                aria-label="下载当前配置文件"
+              >
+                下载配置文件
+              </button>
+            </div>
           </div>
           <EndpointFallbackNotice endpointInfo={endpointInfo} />
           <div
