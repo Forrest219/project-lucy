@@ -3,12 +3,12 @@
 - **需求编号**：`REQ-0137`（受保护源受控分析查询形态：`measures[].expr` / `filters` 布尔树与字符串 / 语义层多源 Join）
 - **目标版本**：`v0.44.0`（主干 `origin/main`）
 - **关联文档**：
-  - Spec：`docs/specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md`（`S4.1｜v1.1`）
-  - Plan：`docs/plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md`（`S4.1｜v1.1`）
-  - UAT 套件：`docs/qa/uat/suites/rls-analytical-shapes/suite.md`（`UAT-SUITE-RLS-ANALYTICAL-SHAPES`，`RAS-R0` + `RAS-01`–`RAS-16`，`lean` / `mip linked` / `NOT RUN`）
+  - Spec：`docs/specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md`（`S5｜v1.2`）
+  - Plan：`docs/plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md`（`S5｜v1.2`）
+  - UAT 套件：`docs/qa/uat/suites/rls-analytical-shapes/suite.md`（`UAT-SUITE-RLS-ANALYTICAL-SHAPES`，`RAS-R0` + `RAS-01`–`RAS-16`，`lean` / `mip linked` / `PASS WITH FINDINGS`）
 - **架构对齐**：`MCP §6.3 · AUTH-02 · AUTH-06 · ADJ-004`
 - **画像影响**：`P2·权限授权面 ↓`（受保护源攻击面扩展，须由本核查单全部门禁 + Phase 0A–0D 实证 + 4 把默认 `false` Kill-Switch 补偿）
-- **核查单状态**：`已签字（2026-12-20 补录）` — Security Owner 批准 S3 开发授权（追认 PR #160 `c4cca01f` 既有合入；附条件见 §6）；本核查单不替代 Phase 0A–0D 实证门禁
+- **核查单状态**：`已签字（2026-12-20 补录）` — Security Owner 批准 S3 开发授权（追认 PR #160 `c4cca01f` 既有合入；附条件见 §6）；Phase 0A–0D 实证门禁已于 2026-12-20 隔离 Docker `lean` 栈完成并勾选（见 §3 补记）；本核查单不替代实证
 - **签字记录**：[Security Owner 签字记录](2026-12-20-req0137-security-owner-signoff-record.md) · [S3 开发授权记录](2026-12-20-req0137-s3-development-authorization.md)
 - **编制日期**：2026-12-19
 
@@ -42,14 +42,14 @@
 
 ## 3. Phase 0 实证门禁（0A–0D）验收条件核对
 
-> 2026-12-20 签字时状态：以下 Phase 0A–0D 实机实证尚未执行（见[证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md)），为签字后的开工门禁，**保持未勾选**。
+> 2026-12-20 签字时状态：以下 Phase 0A–0D 实机实证尚未执行，为签字后的开工门禁。**2026-12-20 S5 收口补记**：隔离 Docker `lean` 五方言栈已执行 Phase 0A–0D 实机实证（详见[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)与[证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md)），据此勾选四项实证门禁；四个 `LUCY_RLS_PHASE0_*_PROVEN` 默认仍为 `false`，未改变 2026-12-20 签字结论。
 
 所有实证证据必须落盘至 `docs/access-control/evidence-scoped-analytical-shapes.md` 并经复核后，方可置对应 `LUCY_RLS_PHASE0_*_PROVEN=true`：
 
-- [ ] **Phase 0A（外层括号与 KTX 版本锁）**：实证线形 `[...forcedExprStrings, ...compiledUserFilterStrings]` 在 `@kaelio/ktx@0.16.0` 下经外层括号保护后不存在 `OR` 优先级逃逸；并在 `.github/workflows/lucy-ci.yml` 增加 `@kaelio/ktx@0.16.0` 版本锁 CI 门禁。
-- [ ] **Phase 0B（五方言字面量转义矩阵）**：覆盖 `RDS-MySQL`、`RDS-PG`、`Hive`、`Doris`、`StarRocks` 5 种运行时方言，以 MJ 现网 `selectdb-doris-2.0.14-acfc2d45ad` 探针为起点，产出机器可读夹具 `webui/server/proxy/__fixtures__/dialect-matrix.json`。
-- [ ] **Phase 0C（语义层 Join 真实 SQL 形态）**：实证 `webui/server/model.ts`（无显式 join-type 字段）在 KTX 编译下的真实 SQL Join 类型（`LEFT` vs `INNER`）、方向以及双受保护表前缀 `S1.<col>` / `S2.<col>` 注入行为。
-- [ ] **Phase 0D（Hive 出口一致性）**：核实 `webui/server/hive/row-policy.ts`、`ast-check.ts`、`compile-bridge.ts:577`（`predefinedMeasuresOnly`）与 `maybeWriteHiveDivertedResponse` 与 KTX 出口行为完全一致，无单边绕过。
+- [x] **Phase 0A（外层括号与 KTX 版本锁）**：实证线形 `[...forcedExprStrings, ...compiledUserFilterStrings]` 在 `@kaelio/ktx@0.16.0` 下经外层括号保护后不存在 `OR` 优先级逃逸；并在 `.github/workflows/lucy-ci.yml` 增加 `@kaelio/ktx@0.16.0` 版本锁 CI 门禁。**2026-12-20 实证**：OR 树与字符串过滤归一化出站 SQL 均保持 `WHERE (forced) AND (user)`（[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)）；`lint:ktx-rls-lock` 绿（KTX 0.16.0）。
+- [x] **Phase 0B（五方言字面量转义矩阵）**：覆盖 `RDS-MySQL`、`RDS-PG`、`Hive`、`Doris`、`StarRocks` 5 种运行时方言，以 MJ 现网 `selectdb-doris-2.0.14-acfc2d45ad` 探针为起点，产出机器可读夹具 `webui/server/proxy/__fixtures__/dialect-matrix.json`。**2026-12-20 实证**：4 条逃逸载荷零转发拒 `filters_literal_unsafe_on_scoped`；LIKE 保留通配符且强制谓词外层不退化；矩阵已按 UAT 回填 Hive `APPROX_COUNT_DISTINCT=unsupported` 并冻结 `DATE_TRUNC('month', x)` 规范形。
+- [x] **Phase 0C（语义层 Join 真实 SQL 形态）**：实证 `webui/server/model.ts`（无显式 join-type 字段）在 KTX 编译下的真实 SQL Join 类型（`LEFT` vs `INNER`）、方向以及双受保护表前缀 `S1.<col>` / `S2.<col>` 注入行为。**2026-12-20 实证（Finding F-02/F-03）**：Mode A 出站为 `dim_channel LEFT JOIN orders`（强制谓词 `(orders.region = 'East')`，结果 `Alpha=400/Beta=250`）；Mode B 语义边被 KTX 编译为 `LEFT JOIN`（非字面 INNER），双源强制谓词使结果收敛到交集（`orders=400 / archive=400`），INV-01/INV-04 成立；字面差异登记 Finding 待评审裁定。
+- [x] **Phase 0D（Hive 出口一致性）**：核实 `webui/server/hive/row-policy.ts`、`ast-check.ts`、`compile-bridge.ts:577`（`predefinedMeasuresOnly`）与 `maybeWriteHiveDivertedResponse` 与 KTX 出口行为完全一致，无单边绕过。**2026-12-20 实证**：Hive 出口分组 `East=650`；`DATE_TRUNC`／`APPROX_COUNT_DISTINCT` 均按矩阵 fail-closed 拒 `measures_expr_function_unsupported_on_dialect`；`predefinedMeasuresOnly` 仅在开关 + Phase 0D + 含 expr 时放开。
 
 ---
 

@@ -30,14 +30,14 @@
 - **5 个新增拒绝码注册**：`measures_expr_unsafe_on_scoped`、`measures_expr_function_unsupported_on_dialect`、`filters_string_unsafe_on_scoped`、`filters_literal_unsafe_on_scoped`、`filters_tree_unsafe_on_scoped` 均已在 `webui/server/proxy/inquiry-feedback.ts:277-281` 注册为 `category = "input"`，且不提供 `retry_same_request` 恢复动作。
 - **跨 Spec 对齐提醒**：若 `REQ-030-013` 的 `row_policy_predicate_field_not_allowed` 先于或同列车合入，须在 `REQ-030-013` S2 评审前与本 Spec §3.5.3 统一拒绝码及执行顺序（已记录，待该 S2 评审时统一）。
 
-## 3. Phase 0 实证门禁（签字时仍未执行，保持未勾选）
+## 3. Phase 0 实证门禁（2026-12-20 S5 收口已实证并勾选）
 
-Phase 0A–0D 实机实证**尚未执行**（见 [证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md)），为签字后的开工门禁，本签字不代替实证：
+签字时 Phase 0A–0D 实机实证尚未执行，本签字不代替实证。**2026-12-20 S5 收口补记**：隔离 Docker `lean` 五方言栈已完成实证（[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md) · [证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md)），据此勾选以下四项；四个 `LUCY_RLS_PHASE0_*_PROVEN` 默认仍为 `false`，未改动原签字结论与附加条件：
 
-- [ ] **Phase 0A（外层括号与 KTX 版本锁）**：实证线形 `[...forcedExprStrings, ...compiledUserFilterStrings]` 在 `@kaelio/ktx@0.16.0` 下经外层括号保护后不存在 `OR` 优先级逃逸；KTX 版本锁 CI 门禁已在 PR #160 落盘，实机实证待执行。
-- [ ] **Phase 0B（五方言字面量转义矩阵）**：覆盖 `RDS-MySQL`、`RDS-PG`、`Hive`、`Doris`、`StarRocks` 5 种运行时方言，产出 `webui/server/proxy/__fixtures__/dialect-matrix.json`（夹具已随 PR #160 落盘，实机实证待执行）。
-- [ ] **Phase 0C（语义层 Join 真实 SQL 形态）**：实证 `webui/server/model.ts` 在 KTX 编译下的真实 SQL Join 类型、方向以及双受保护表前缀 `S1.<col>` / `S2.<col>` 注入行为。
-- [ ] **Phase 0D（Hive 出口一致性）**：核实 `webui/server/hive/row-policy.ts`、`ast-check.ts`、`compile-bridge.ts`（`predefinedMeasuresOnly`）与 `maybeWriteHiveDivertedResponse` 与 KTX 出口行为完全一致，无单边绕过。
+- [x] **Phase 0A（外层括号与 KTX 版本锁）**：实证线形 `[...forcedExprStrings, ...compiledUserFilterStrings]` 在 `@kaelio/ktx@0.16.0` 下经外层括号保护后不存在 `OR` 优先级逃逸；KTX 版本锁 CI 门禁已在 PR #160 落盘；**2026-12-20 实机实证**：OR 树与字符串过滤归一化出站 SQL 均保持 `WHERE (forced) AND (user)`，`lint:ktx-rls-lock` 绿。
+- [x] **Phase 0B（五方言字面量转义矩阵）**：覆盖 `RDS-MySQL`、`RDS-PG`、`Hive`、`Doris`、`StarRocks` 5 种运行时方言，产出 `webui/server/proxy/__fixtures__/dialect-matrix.json`（夹具已随 PR #160 落盘）；**2026-12-20 实机实证**：4 条逃逸载荷零转发拒 `filters_literal_unsafe_on_scoped`，LIKE 保留通配符且强制谓词外层不退化；矩阵按 UAT 回填 Hive `APPROX_COUNT_DISTINCT=unsupported`。
+- [x] **Phase 0C（语义层 Join 真实 SQL 形态）**：实证 `webui/server/model.ts` 在 KTX 编译下的真实 SQL Join 类型、方向以及双受保护表前缀 `S1.<col>` / `S2.<col>` 注入行为；**2026-12-20 实机实证（Finding F-02/F-03）**：Mode A 为 `dim_channel LEFT JOIN orders`（`Alpha=400/Beta=250`）；Mode B 语义边编译为 `LEFT JOIN`，双源强制谓词使结果收敛到交集（400/400），字面差异登记 Finding 待评审裁定。
+- [x] **Phase 0D（Hive 出口一致性）**：核实 `webui/server/hive/row-policy.ts`、`ast-check.ts`、`compile-bridge.ts`（`predefinedMeasuresOnly`）与 `maybeWriteHiveDivertedResponse` 与 KTX 出口行为完全一致，无单边绕过；**2026-12-20 实机实证**：Hive 出口分组 `East=650`，`DATE_TRUNC`／`APPROX_COUNT_DISTINCT` 按矩阵 fail-closed 拒 `measures_expr_function_unsupported_on_dialect`。
 
 ## 4. 部署形态与方言红线（确认作为约束）
 
@@ -52,4 +52,4 @@ Phase 0A–0D 实机实证**尚未执行**（见 [证据台账 §3](../access-co
 | Security Owner | xingchen（委托人明示） | **批准 S3 开发授权** | 2026-12-20 | 补录，追认 PR #160（`c4cca01f`）既有合入；附条件：四把 Kill-Switch 与四把 Phase 0 标志保持默认 `false`，Phase 0A–0D 实机实证与 UAT 未完成前不得置 `true`、不得宣称功能合同收口或可上线 |
 | 架构 / 技术负责人（可选会签） | 待签字 | — | — | 可选会签，不阻断 S3 开发授权 |
 
-> **签字后下一步**：按 [S3 开发授权记录](2026-12-20-req0137-s3-development-authorization.md) 与台账同步 PR 将 Spec／Plan 及三台账维持为 `S4.1｜v1.1`，随后在 Docker `lean` 环境启动 Phase 0A–0D 实机实证与 `UAT-SUITE-RLS-ANALYTICAL-SHAPES`。
+> **签字后下一步**：按 [S3 开发授权记录](2026-12-20-req0137-s3-development-authorization.md) 与台账同步 PR 将 Spec／Plan 及三台账维持为 `S4.1｜v1.1`，随后在 Docker `lean` 环境启动 Phase 0A–0D 实机实证与 `UAT-SUITE-RLS-ANALYTICAL-SHAPES`。**2026-12-20 已执行**：实证与 UAT 完成（判定 `PASS WITH FINDINGS`），收口见 [S5 收口记录](../reviews/2026-12-20-req0137-s5-closure-record.md)；四个 Phase 0 标志默认仍 `false`。
