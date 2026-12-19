@@ -21,7 +21,15 @@ seed 已补 ID-B／ID-N 的 legacy `allow` 直配（ID-B：`tables:["*"]`、`too
 
 2026-12-19 隔离栈 smoke：`IQC-R0`／`IQC-03` PASS；`IQC-01` BLOCKED（仅 ID-B 的 `wiki_search` 被产品 `legacyAllow` 隐藏，`lucy_catalog` 与真实 `activeBindingId` 已通过）、`IQC-02` BLOCKED（仅 privacy off／闸门 oracle 未交付）；其余用例仍按各自缺失夹具 BLOCKED，无 FAIL。该 smoke 不改变 `IQC-v043` 的 BLOCKED 判定。
 
-仍未交付、对应 case 继续 BLOCKED：ID-B 的 `wiki_search` 可见性（产品 `legacyAllow` 限制）、ID-F 的 Base 停止提示 oracle、K 的 legacy／budget off／预算读取失败／active begin 插入失败，J 的 privacy off／闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
+### 2026-12-19 phase smoke
+
+新增 `scripts/uat/iqc-phase-smoke.mjs`：停主栈 → 同 project／volume／ports 以单环境覆盖启 phase 栈 → 跑目标 begin 断言 → 停 phase 栈并恢复主栈。已实测：
+
+- `privacy-off`（`LUCY_STORE_QUESTION_PREVIEW=false`）：PASS，`question_text=null`、`question_text_suppressed=1`、原始码点数正确。
+- `budget-off`（`LUCY_QUESTION_BUDGET=off`）：PASS，仅登记 begin 成功且原文落库。
+- `legacy`（`LUCY_QUESTION_BUDGET_SCOPE=legacy`）：PASS，begin 成功且原文落库。
+
+仍未交付、对应 case 继续 BLOCKED：ID-B 的 `wiki_search` 可见性（产品 `legacyAllow` 限制）、ID-F 的 Base 停止提示 oracle、K 的预算读取失败／active begin 插入失败（冻结镜像无专用故障点）、J 的闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算阈值/续查凭证、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
 
 ## 待交付文件与命令
 
