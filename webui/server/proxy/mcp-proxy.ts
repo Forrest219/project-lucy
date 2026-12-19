@@ -2739,7 +2739,7 @@ function normalizeLucyFilterForUpstream(
 function normalizeLucyFiltersForUpstream(value: unknown): unknown {
   if (value === undefined) return undefined;
   const items = Array.isArray(value) ? value : [value];
-  return items.map(normalizeLucyFilterForUpstream);
+  return items.map((item) => normalizeLucyFilterForUpstream(item));
 }
 
 function lucyQueryUpstreamArgs(args: unknown, workloadClass?: unknown): Record<string, unknown> {

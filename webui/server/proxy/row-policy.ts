@@ -101,6 +101,8 @@ export type RowGrant =
 export interface ForcedFiltersPayload {
   /** OR of Role grants; each inner list is AND (single Role row_policy). */
   or: Array<{ and: Array<{ field: string; op: RowPolicyOp; value?: string | number | boolean; values?: Array<string | number | boolean> }> }>;
+  /** REQ-0137 Mode B: per-source forced payloads when 2 protected sources are joined. */
+  perSourcePayloads?: ForcedFiltersPayload[];
 }
 
 const UNSAFE_FIELD = /[()'"`;\\]|--|\/\*|\*\/|\bor\b|\band\b|\bunion\b|\bselect\b/i;
@@ -1176,10 +1178,126 @@ export function buildExplainForcedPredicateDiagnostics(input: {
  * bundled `@kaelio/ktx` (currently strips unknown `forced_filters` at MCP schema).
  * Fields must already be safe `source.column` from Lucy compile binding.
  */
+export interface ProtectedSourceJoinInput {
+  sourceName: string;
+  connectionId: string;
+  grant: Extract<RowGrant, { kind: "scoped" }>;
+}
+
+export interface RequestedSourceSummary {
+  sourceName: string;
+  connectionId: string;
+  isProtected: boolean;
+}
+
+export type MultiSourceJoinValidationResult =
+  | { ok: true; mode?: "join_mode_a" | "join_mode_b" }
+  | {
+      ok: false;
+      reason: "row_policy_query_shape_forbidden";
+      shapeMode: "deny:join_shape" | "legacy_denied";
+    };
+
+/**
+ * REQ-0137 §3.4 / Priority #3 — Controlled multi-source JOIN validator.
+ * Mode A: 1 protected source + 1-2 unprotected sources (total <= 3, same connection, no self-join).
+ * Mode B: 2 protected sources + 0-1 unprotected source (total <= 3, same connection, no self-join).
+ * Requires BOTH `LUCY_RLS_CONTROLLED_MULTI_SOURCE_JOIN_ENABLED=true` AND `LUCY_RLS_PHASE0_C_PROVEN=true`.
+ */
+export function validateControlledMultiSourceJoin(input: {
+  protectedSources: ProtectedSourceJoinInput[];
+  allSources: RequestedSourceSummary[];
+  flags: RlsAnalyticalFlags;
+}): MultiSourceJoinValidationResult {
+  const { protectedSources, allSources, flags } = input;
+  if (protectedSources.length === 0) return { ok: true };
+  if (protectedSources.length === 1 && allSources.length <= 1) {
+    return { ok: true };
+  }
+  if (!(flags.multiSourceJoinEnabled && flags.phase0CProven)) {
+    return {
+      ok: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "legacy_denied"
+    };
+  }
+  if (protectedSources.length > 2 || allSources.length > 3) {
+    return {
+      ok: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "deny:join_shape"
+    };
+  }
+  const connections = new Set(allSources.map((s) => s.connectionId));
+  if (connections.size > 1) {
+    return {
+      ok: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "deny:join_shape"
+    };
+  }
+  const seenNames = new Set<string>();
+  for (const src of allSources) {
+    const key = src.sourceName.trim().toLowerCase();
+    if (seenNames.has(key)) {
+      return {
+        ok: false,
+        reason: "row_policy_query_shape_forbidden",
+        shapeMode: "deny:join_shape"
+      };
+    }
+    seenNames.add(key);
+  }
+  if (protectedSources.length === 1) {
+    return { ok: true, mode: "join_mode_a" };
+  }
+  return { ok: true, mode: "join_mode_b" };
+}
+
+const MAX_COMBINED_MODE_B_ARMS = 64;
+
+/**
+ * REQ-0137 Mode B — Build dual canonical forced predicates for 1 or 2 protected sources.
+ */
+export function buildMultiSourceForcedFiltersPayload(
+  protectedSources: Array<{ sourceName: string; grant: Extract<RowGrant, { kind: "scoped" }> }>
+): ForcedFiltersPayload | null {
+  if (protectedSources.length === 0 || protectedSources.length > 2) return null;
+  if (protectedSources.length === 1) {
+    return buildForcedFiltersPayload(protectedSources[0]!.grant, protectedSources[0]!.sourceName);
+  }
+  const p1 = buildForcedFiltersPayload(protectedSources[0]!.grant, protectedSources[0]!.sourceName);
+  const p2 = buildForcedFiltersPayload(protectedSources[1]!.grant, protectedSources[1]!.sourceName);
+  if (!p1 || !p2) return null;
+  if (p1.or.length * p2.or.length > MAX_COMBINED_MODE_B_ARMS) return null;
+  const combinedOr: ForcedFiltersPayload["or"] = [];
+  for (const arm1 of p1.or) {
+    for (const arm2 of p2.or) {
+      combinedOr.push({ and: [...arm1.and, ...arm2.and] });
+    }
+  }
+  return {
+    or: combinedOr,
+    perSourcePayloads: [p1, p2]
+  };
+}
+
 export function compileForcedFiltersToUpstreamFilterExprs(
   payload: ForcedFiltersPayload,
   options: { dialect?: NormalizedSqlDialect; phase0BProven?: boolean } = {}
 ): string[] {
+  if (payload.perSourcePayloads && payload.perSourcePayloads.length > 0) {
+    const out: string[] = [];
+    for (const sub of payload.perSourcePayloads) {
+      const exprs = compileForcedFiltersToUpstreamFilterExprs(
+        { or: sub.or },
+        options
+      );
+      if (exprs.length === 0) return [];
+      out.push(...exprs);
+    }
+    return out;
+  }
   const dialect = options.dialect ?? "mysql";
   const lit = (value: string | number | boolean): string =>
     sqlLiteralForDialect(value, dialect, {
