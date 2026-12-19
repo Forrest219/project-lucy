@@ -192,6 +192,7 @@ export function parseMcpToolResult(res) {
  *   token: string,
  *   fetchImpl?: typeof fetch,
  *   now?: () => number,
+ *   headers?: Record<string, string>,
  * }} options
  */
 export function createMcpClient(options) {
@@ -204,6 +205,9 @@ export function createMcpClient(options) {
     throw new Error("createMcpClient requires fetchImpl (injectable for tests)");
   }
   const now = options.now ?? (() => Date.now());
+  // Optional caller-pinned headers sent on every request (e.g. REQ-0252 tool profile).
+  const defaultHeaders =
+    options?.headers && typeof options.headers === "object" ? { ...options.headers } : {};
   let rpcId = 1;
   let turnId = null;
   // P1-74 / Task 4b：initialize 返回的 mcp-session-id（客户端支持时随请求发送）。
@@ -217,6 +221,7 @@ export function createMcpClient(options) {
         authorization: `Bearer ${token}`,
         accept: MCP_ACCEPT,
         "content-type": "application/json",
+        ...defaultHeaders,
         ...(turnId ? { "x-lucy-turn-id": turnId } : {}),
         // P1-74 / Task 4b：initialize 拿到 session 后随请求发送（客户端支持时）。
         ...(mcpSessionId ? { "mcp-session-id": mcpSessionId } : {}),
