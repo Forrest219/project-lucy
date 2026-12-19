@@ -37,7 +37,7 @@ seed 已补 ID-B／ID-N 的 legacy `allow` 直配（ID-B：`tables:["*"]`、`too
 - IQC-04 行权限：新增 `ID-R` + `iqc_v043_row_policy`（`permission_model_version: 2`，`region='East'` scoped predicate）。`lucy_query` 可见行集合与直连 MySQL `superstore_orders WHERE region='East' AND is_deleted=0` 的 371 行完全一致；带 `question` 参数不改变行集。上游请求体观测（U）仍未交付，IQC-04 整体 BLOCKED。
 - IQC-08 Base 对照：新增 `scripts/uat/iqc-base-compare.mjs`，启动冻结 Base 镜像（`project-lucy:uat-baseline-iqc-arm64-0.41.0-20261218-954e7d14`）于独立 project／端口，复制候选 `access.yaml` 后对比查询结果集。候选与 Base 均 4 行且完全一致，PASS。
 - IQC-11 性能：同脚本各跑 100 次查询，候选 p95 `286.998917 ms`，Base p95 `288.733458 ms`，候选相对 Base `-0.60%`，满足“不劣于改前 5%”，PASS。
-- IQC-12 真实宿主：Base 对照脚本未驱动 mcode 宿主臂，仍 BLOCKED；需单独跑 `iqc-host-capture.mjs` Base／候选两臂。
+- IQC-12 真实宿主：候选 mcode 臂已启动但停在 reasoning 流，约 4 分钟未产生任何工具调用；已终止并记 BLOCKED（`real_host_capture_hung`）。需先修复宿主提示词／MCP 加载或改用手工可驱动的宿主臂，再跑 `iqc-host-capture.mjs` Base／候选两臂。
 
 ## 待交付文件与命令
 
