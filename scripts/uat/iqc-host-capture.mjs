@@ -20,6 +20,7 @@
  *   - 退出码冻结：0 = PASS；1 = FAIL；2 = BLOCKED / 参数或证据不全。
  */
 import { createHash } from "node:crypto";
+import { closeSync, openSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { appendFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -187,15 +188,23 @@ async function runProcess(command, args, options = {}) {
     const child = spawn(command, args, {
       cwd,
       env,
+      detached: process.platform !== "win32",
       stdio: ["pipe", "pipe", "pipe"]
     });
     const timer = setTimeout(() => {
       timedOut = true;
       try {
-        child.kill("SIGKILL");
+        if (process.platform !== "win32" && child.pid) {
+          process.kill(-child.pid, "SIGKILL");
+        } else {
+          child.kill("SIGKILL");
+        }
       } catch {
         // ignore
       }
+      // mcode may leave a grandchild holding the inherited stdout/stderr pipe;
+      // do not wait forever for `close` after the process-group kill.
+      setTimeout(() => finish({ code: null, error: "timeout" }), 250);
     }, timeoutMs);
     const finish = (result) => {
       if (settled) return;
@@ -225,6 +234,61 @@ async function runProcess(command, args, options = {}) {
     } else {
       child.stdin.end();
     }
+  });
+}
+
+/**
+ * mcode may keep an inherited stdout/stderr pipe open after its own process
+ * exits (grandchild/app-helper). Pipes therefore make `close` hang forever.
+ * Redirect to files instead, then read them after the process group settles.
+ */
+async function runProcessToFiles(
+  command,
+  args,
+  { cwd, env, timeoutMs, stdoutPath, stderrPath }
+) {
+  return await new Promise((resolve) => {
+    const outFd = openSync(stdoutPath, "w");
+    const errFd = openSync(stderrPath, "w");
+    let settled = false;
+    let timedOut = false;
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      detached: process.platform !== "win32",
+      stdio: ["ignore", outFd, errFd]
+    });
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { closeSync(outFd); } catch { /* ignore */ }
+      try { closeSync(errFd); } catch { /* ignore */ }
+      let stdout = "";
+      let stderr = "";
+      try { stdout = readFileSync(stdoutPath, "utf8"); } catch { /* ignore */ }
+      try { stderr = readFileSync(stderrPath, "utf8"); } catch { /* ignore */ }
+      resolve({ stdout, stderr, timedOut, ...result });
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        if (process.platform !== "win32" && child.pid) {
+          process.kill(-child.pid, "SIGKILL");
+        } else {
+          child.kill("SIGKILL");
+        }
+      } catch {
+        // ignore
+      }
+      setTimeout(() => finish({ code: null, error: "timeout" }), 250);
+    }, timeoutMs);
+    child.on("error", (error) => {
+      finish({ code: null, error: error instanceof Error ? error.message : String(error) });
+    });
+    child.on("close", (code) => {
+      finish({ code, error: null });
+    });
   });
 }
 
@@ -322,10 +386,16 @@ function collectToolCallsFromEvent(event, out, seenIds, callIndexById = new Map(
   if (event.method === "tools/call" && event.params) consider(event.params);
 
   for (const candidate of candidates) {
-    const name = readCandidateName(candidate);
+    let name = readCandidateName(candidate);
     if (!name) continue;
-    if (PROTOCOL_TOOL_NAMES.has(name)) continue;
-    const args = readCandidateArgs(candidate);
+    let args = readCandidateArgs(candidate);
+    // mcode exposes MCP tools through the `mcp_invoke` wrapper; unwrap it so
+    // the evidence records the real Lucy tool name and its arguments.
+    if (name === "mcp_invoke" && typeof args.tool_name === "string") {
+      name = args.tool_name;
+      args = parseArgsObject(args.arguments) ?? args;
+    }
+    if (PROTOCOL_TOOL_NAMES.has(name) || name === "tool_search" || name === "bash") continue;
     const id = firstString(candidate.id, candidate.call_id, candidate.callId, candidate.item_id);
     if (id) {
       const existing = callIndexById.get(id);
@@ -493,11 +563,15 @@ async function resolveBaseline(manifest, manifestDir) {
 
 function buildHostPrompt(question, identityKind, isFollowUp) {
   const captureGuidance = identityKind === "active"
-    ? "For this active participation identity, call `lucy_begin_question` first and pass the user's original question verbatim in its `question` argument."
-    : "For this inactive participation identity, pass the user's original question verbatim in the optional `question` argument on the first data tool call (do not rely on a real begin window).";
+    ? "For this active participation identity, call `mcp__lucy__lucy_begin_question` first and pass the user's original question verbatim in its `question` argument."
+    : "For this inactive participation identity, call `mcp__lucy__lucy_query` first and pass the user's original question verbatim in its optional `question` argument (do not rely on a real begin window).";
   return [
     "You are the fixed real UAT host for IQC-12.",
     "Answer the user using the connected Lucy MCP server tools.",
+    "Do not call `tool_search`. The Lucy MCP tool names are already known; call them directly.",
+    "Use the exact MCP tool refs: `mcp__lucy__lucy_begin_question`, `mcp__lucy__lucy_query`, `mcp__lucy__lucy_continue_question`.",
+    "Do not use `bash`, `python`, or `mcp_invoke` as a substitute; call the Lucy MCP tools directly.",
+    "Call the required Lucy MCP tool immediately. Do not narrate or explain your reasoning.",
     "Do not summarize, translate, or rewrite the user's original question when filling the `question` parameter.",
     captureGuidance,
     isFollowUp ? "This is a follow-up question; also pass `followUp=true`." : "This is the first question.",
@@ -535,7 +609,9 @@ export function buildHostArgs({ host, commandPrefix, binary, model, workDir, las
       model,
       "--output-format",
       "stream-json",
-      "--no-ptc"
+      "--no-ptc",
+      "--max-steps",
+      "8"
     );
     if (isNonEmptyString(lastMessageFile)) {
       args.push("--output-last-message", lastMessageFile);
@@ -760,14 +836,15 @@ export async function runIqcHostCapture(argv) {
     return 2;
   }
 
+  const hostKind = inferHostKind(host, binarySelection.binary);
   const envBase = {
     ...process.env,
-    CODEX_HOME: path.join(outDir, "codex-home"),
     LUCY_IQC_MCP_URL: mcpUrl,
     LUCY_IQC_BEARER_TOKEN: token,
     LUCY_IQC_HOST_ARM: arm,
     LUCY_IQC_IDENTITY: identityKind
   };
+  if (hostKind !== "mcode") envBase.CODEX_HOME = path.join(outDir, "codex-home");
   if (host.env && typeof host.env === "object" && !Array.isArray(host.env)) {
     for (const [key, value] of Object.entries(host.env)) {
       if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -833,24 +910,29 @@ export async function runIqcHostCapture(argv) {
   }
 
   // Prepare host home/config. Tokens are never written to files.
-  const hostKind = inferHostKind(host, binarySelection.binary);
   const codexHome = path.join(outDir, "codex-home");
   const workDir = path.join(outDir, "host-work");
   const logsDir = path.join(outDir, "logs");
   await mkdir(codexHome, { recursive: true });
   await mkdir(workDir, { recursive: true });
   await mkdir(logsDir, { recursive: true });
-  const configToml = [
+  // mcode auto-loads the project `.mcp.json`; writing a second MCP entry into
+  // config.toml makes it try two transports and can hang in stream mode.
+  const configTomlLines = [
     "# Generated for one IQC-v043 host capture run. The bearer token is read from the environment.",
-    `model = ${JSON.stringify(model)}`,
-    "",
-    "[mcp_servers.lucy]",
-    `url = ${JSON.stringify(mcpUrl)}`,
-    'bearer_token_env_var = "LUCY_IQC_BEARER_TOKEN"',
-    "startup_timeout_sec = 30",
-    "tool_timeout_sec = 120",
-    ""
-  ].join("\n");
+    `model = ${JSON.stringify(model)}`
+  ];
+  if (hostKind !== "mcode") {
+    configTomlLines.push(
+      "",
+      "[mcp_servers.lucy]",
+      `url = ${JSON.stringify(mcpUrl)}`,
+      'bearer_token_env_var = "LUCY_IQC_BEARER_TOKEN"',
+      "startup_timeout_sec = 30",
+      "tool_timeout_sec = 120"
+    );
+  }
+  const configToml = `${configTomlLines.join("\n")}\n`;
   await writeFile(path.join(codexHome, "config.toml"), configToml, "utf8");
   // mcode auto-loads the project-level .mcp.json from its --cwd; the bearer
   // token stays an env interpolation and is never written to disk.
@@ -927,16 +1009,16 @@ export async function runIqcHostCapture(argv) {
         isFollowUp
       });
       const started = Date.now();
-      const run = await runProcess(binarySelection.binary, args, {
-        cwd: workDir,
-        env: envBase,
-        timeoutMs
-      });
-      const elapsedMs = Date.now() - started;
       const stdoutPath = path.join(logsDir, `${question.id}.attempt${attempt}.stdout.log`);
       const stderrPath = path.join(logsDir, `${question.id}.attempt${attempt}.stderr.log`);
-      await writeFile(stdoutPath, run.stdout ?? "", "utf8");
-      await writeFile(stderrPath, run.stderr ?? "", "utf8");
+      const run = await runProcessToFiles(binarySelection.binary, args, {
+        cwd: workDir,
+        env: envBase,
+        timeoutMs,
+        stdoutPath,
+        stderrPath
+      });
+      const elapsedMs = Date.now() - started;
 
       if (run.error || run.timedOut) {
         questionBlocked = run.timedOut
