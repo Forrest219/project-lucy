@@ -7,10 +7,10 @@
 | 文档类型 | 功能 Spec |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.1 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AUTH-12 · AR-02 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0252 |
-| 版本 | v0.5-draft |
-| 日期 | 2026-12-18 |
-| 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-18 同步 REQ-0284 v0.6-draft 错误信封与 `order_by_conflict` 唯一公开映射并补齐测试台勾连，终稿未确权；未获本功能运行开发授权；未执行 UAT |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
+| 阶段 | S2 |
+| 状态 | S2｜终稿确权（2026-12-19 经两轮对抗性评审清零 3 P0 / 5 P1 / 3 P2 并获委托人批准定稿）；UAT：NOT RUN；详见 [R1](../reviews/2026-12-19-tier2-mcp-s2-adversarial-review.md) · [R2](../reviews/2026-12-19-tier2-mcp-s2-reverification-r2.md) · [S2 确权](../reviews/2026-12-19-tier2-mcp-s2-final-confirmation.md) |
 | 目标版本 | v0.44.0（计划标签） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0（含默认 canonical 无感切换、全响应面同源派生与错误信封层去代号） |
@@ -26,13 +26,14 @@
 - 层级：功能合同
 - 本条承诺：由单一声明式工具注册表统一派生工具分类、授权准入、幂等操作身份、角色工具配置与协议投影，标准 MCP 会话默认切换至零代号 `canonical` 工具面且全响应面（`serverInfo`、`instructions`、错误与恢复回执、错误信封层标识）同源中性化、与客户品牌外观正交解耦，纯 MCP 问数主路径与存量配置／规程升级零改配无感成交。
 - 本条出口：SC-01–SC-12，覆盖默认 `canonical` 与 `legacy` 逃生、最小主能力准入与子视图裁剪、白名单参数归一化、跨别名幂等事务、全响应面同源派生与历史规程映射桥、`0.43` 元数据主路径承接、追踪采集归因及角色工具页双轨保真；本次仅设计。
+- 串行集成顺序（对齐 `v0.44.0-scope.md`）：第一波 `REQ-0200`＋`REQ-0205` → 第二波本条 **Step A**（内部注册表与双轨保真，不切外部默认名）→ 第三波本条 **Step B**（默认 `canonical` 切换与 `X-MCP-Tool-Profile: legacy` 生效）；下游 `REQ-0264`（已 S2 v1.0）与 `REQ-0290` 按此顺序依赖。
 - 不在本条出口：整候选跨模块发布取证、`access.yaml` 内置角色与遥测连接 ID v3 改名（归 `v0.45.0` `REQ-0262`）、职责包隔离（归 `v0.45.0` `REQ-0251`）、多副本高可用或第三方模型合规证明。
 - 上线关系：本条收口不表示可上线。
 
 ## 1. Before／After 与四核心用户任务
 
 - **Before**：工具清单分散在 `proxy/acl.ts`、`ops/control-plane.ts`、`proxy/mcp-proxy.ts`、`admin/mcp-tools.ts`、`lib/rolePermissionDraft.ts` 五处（且前端／管理 API 漏登 `lucy_fetch_detail` 与 7 个探针），鉴权与分类夹杂 `startsWith("lucy_")`，认证路由错归 `Meta`，计划／幂等键与追踪统计硬编码绑定旧工具名；同时若不解决「标准 MCP 无 profile 握手字段」「存量 Skill/Wiki 硬编码旧名」「存量 `access.yaml` 仅勾部分旧工具」三大断层，直接改名会导致现网 Agent 断路。
-- **After**：单一无循环依赖的 `ToolRegistry` 以稳定 `capability_id` 统一派生分类、路由、WebUI 角色工具视图、问询追踪归因与协议投影；标准客户端无需任何配置修改默认获得零项目代号的 23 个高内聚规范工具（`data_*`／`metric_*`／`wiki_*`／`skill_*`／`gov_*`／`obs_*`），通过 `data_catalog_list` 关键词分页与 `data_schema_get` 多表批量读减少往返耗时，并借 `instructions` 历史规程映射桥、最小主能力准入及 `tools/call` 旧别名兼容实现 **P1 问数 100% 无感升级**。
+- **After**：单一无循环依赖的 `ToolRegistry` 以稳定 `capability_id` 统一派生分类、路由、WebUI 角色工具视图、问询追踪归因与协议投影；标准客户端无需任何配置修改默认获得零项目代号的基线 **23 个默认规范工具**（9 Data 含 2 个条件指标 + 4 Context + 6 Governance + 4 Observe；若 `active` 开题未完全内联则另含 1 个条件工具 `data_session_begin`，合计 24 个；前缀严格限定为 `data_*`／`metric_*`／`wiki_*`／`skill_*`／`gov_*`／`obs_*`），通过 `data_catalog_list` 关键词分页与 `data_schema_get` 多表批量读减少往返耗时，并借 `instructions` 历史规程映射桥、最小主能力准入及 `tools/call` 旧别名兼容实现 **P1 问数 100% 无感升级**。
 
 | 核心用户与场景 | 可核对收益 |
 |---|---|
@@ -61,7 +62,7 @@
 
 ### 2.2 存量工具收敛与精确兼容映射表（ADR-01～04 拍板冻结）
 
-6 个永久封禁工具（`sl_query`、`sl_read_source`、`sql_execution`、`sql_dialect_notes`、`memory_ingest`、`memory_ingest_status`）保持 `AbsoluteDeny` 代码级基线，任何别名或配置不可解除。活跃工具映射冻结如下（若 `0.43` 并行轨 `REQ-0264`／`REQ-0175` 已合入主干，其 `gov_*` 规范工具直接以无旧别名形态纳入同一注册表）：
+6 个永久封禁工具（`sl_query`、`sl_read_source`、`sql_execution`、`sql_dialect_notes`、`memory_ingest`、`memory_ingest_status`）保持 `AbsoluteDeny` 代码级基线，任何别名或配置不可解除。下表冻结本条基线映射，共计 **23 个默认规范工具 + 1 个条件暴露工具（`data_session_begin`）= 24 个规范条目**（同车 `v0.44.0` 的 `REQ-0264`［已 S2 v1.0，新增 `gov_schema_manifest_apply`、`gov_source_semantic_get`］与 `REQ-0175`［S0］合入主干时，其 `gov_*` 规范工具以无旧别名形态纳入同一注册表并另行递增总计数）：
 
 | 规范工具名（`canonical`） | 能力域／分类 | 兼容旧别名（`legacy_aliases`） | 固定子动作／协议增强与 `0.43` 承接契约 | 存量 `access.yaml` v2 最小主能力准入与子视图边界 |
 |---|---|---|---|---|
@@ -93,21 +94,26 @@
 
 1. **标准会话默认 `canonical` 与受控 `legacy` 逃生（`ADJ-004`）**：
    - 标准 MCP 客户端连接 `/mcp` 时无需携带任何自定义握手字段，会话在 `initialize` 时**默认绑定 `canonical` profile**，`tools/list` 仅暴露已完成映射的规范工具名（0 个 `lucy_*`／`kx_*`／`sl_*`）。
-   - 若请求携带可选 HTTP Header `X-MCP-Tool-Profile: legacy`（大小写不敏感；非法值 fail-closed 返回 400），或该 Agent 在配置中被显式标记兼容钉选 `tool_profile: "legacy"`，会话绑定 `legacy` profile，`tools/list` 按存量旧名与原 Schema 暴露。
-   - 会话生命周期内 profile 恒定，绝不在 `listChanged: false` 会话中途静默切名。`tools/call` 在双轨期内对两种会话均接受该身份已获授的 `legacy_aliases` 调用（满足旧自动化脚本硬编码直调兼容）。
+   - **Header 逐请求校验与会话绑定冻结规则**：
+     - 每次 `/mcp` 请求（含 `initialize` 与后续 `tools/list`／`tools/call`）均校验可选 HTTP Header `X-MCP-Tool-Profile`（仅允许缺失、`"canonical"` 或 `"legacy"`，大小写不敏感）；非法值一律 HTTP `400` fail-closed，返回稳定信封 `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid X-MCP-Tool-Profile header","data":{"reason":"INVALID_TOOL_PROFILE_HEADER","allowed":["canonical","legacy"]}}}`。
+     - 会话 profile 仅在 `initialize` 时由 `headerProfile ?? agentConfig.pinnedToolProfile ?? "canonical"` 确定并随 `mcp-session-id` 不可变固化，绝不在 `listChanged: false` 会话中途静默切名。
+     - 携带已存在 `mcp-session-id` 的后续请求若未带该 Header，沿用会话已绑定 profile；若显式传入与会话已绑定值**不一致**的合法 `X-MCP-Tool-Profile` 值，一律 HTTP `400` fail-closed（`data.reason: "TOOL_PROFILE_MISMATCH"`），严禁静默切换或静默忽略。
+   - `tools/call` 在双轨期内对两种会话均接受该身份已获授的 `legacy_aliases` 调用（满足旧自动化脚本硬编码直调兼容）。
 2. **存量业务规程（Skill／Wiki）无感桥接**：
    - 仓库内置 `skills/` 下所有硬编码旧工具名的规程文件（含 `domains/asset_finance/*`、`lucy-ops/ops-questioning.md` 等）随本条实施同步更新为规范工具名。
    - `canonical` 会话的 `initialize instructions`（完整动态指引、1 秒截止降级基础指引、`integration` 极简指引三条路径）必须在「工具发现」段固定注入一行轻量**历史规程旧名映射声明**（控制在 80 tokens 以内）：指示模型当读取到的客户私有 Skill、Wiki 或上下文提示提及 `lucy_catalog`、`lucy_read_source`、`lucy_query`、`lucy_explain_query`、`lucy_continue_question` 等历史工具名时，直接映射调用当前 `tools/list` 可见的对应规范工具，**禁止直接向宿主发起未列出的旧工具名调用**。
 3. **全响应面工具名同源派生与错误信封层去代号**：
    - 不仅是 `initialize instructions` 正文与示例，**所有运行时错误、问询预算耗尽与选表歧义门禁回执**（含 `inquiry-feedback.ts`、`source-ambiguity-gate.ts`、预算续查信封中的结构化 `next_step`、`recovery`、`feedback.next_tools` 及恢复指引文案）引用的工具名，必须统一通过注册表 `formatToolNameForSession(capabilityId, sessionProfile)` 按当前会话 profile 动态渲染——`canonical` 会话返回 `data_session_continue`／`data_schema_get`／`data_query_run`，`legacy` 会话返回对应 `lucy_*`，严禁跨 profile 悬空指引。
-   - MCP 工具错误回执层标识随本条同步去代号：`originLayer` 输出 `"mcp_gateway"`（替代 `"lucy_proxy"`），超时分类 `kind` 输出 `"gateway_inactivity_timeout"`／`"gateway_hard_deadline"`（自 `REQ-0262` Wave P0 提档并入）。
-   - `request-client-meta.ts` 的自报名占位集合同步纳入 `"semantic-mcp-gateway"`；问询追踪、原话捕获（`inquiry-capture.ts`）与企业消费统计（`usage-classification.ts`、`question-cost-*`）统一改读 `capability_id` 与注册表元数据，确保新旧工具名调用产生完全一致的审计步骤分类与成本计量。
+   - **全部写死标识与错误层同步中性化（Step B 必改清单）**：
+     - MCP 握手 `serverInfo.name`（含 `mcp-proxy.ts` 正常路径与 `localInitializePayload` 降级路径）及上游握手 `clientInfo.name` 同步切为 `"semantic-mcp-gateway"`；
+     - MCP 工具错误与诊断回执层标识全部改输 `originLayer: "mcp_gateway"`（覆盖 `mcp-proxy.ts` 中全部 6 处写死 `"lucy_proxy"`，含 `drain_abort` 触发记录），超时分类 `kind` 输出 `"gateway_inactivity_timeout"`／`"gateway_hard_deadline"`（自 `REQ-0262` Wave P0 提档并入）；
+   - `request-client-meta.ts` 的 `LUCY_SELF_NAMES` 自报名占位集合同步纳入 `"semantic-mcp-gateway"`；问询追踪、原话捕获（`inquiry-capture.ts`）与企业消费统计（`usage-classification.ts`、`question-cost-*`）统一改读 `capability_id` 与注册表元数据，确保新旧工具名调用产生完全一致的审计步骤分类与成本计量。
 
 ## 4. 规范化、持久操作幂等与 WebUI 角色工具双轨保真
 
 1. **鉴权前置与白名单参数归一化（对齐 `REQ-0284 v0.6-draft` 唯一公开映射）**：
    - 请求进入 `tools/call` 后，先按 `REQ-0200` 完成协议必需字段解析、凭据认证、精确注册表条目解析及**不依赖业务目标的工具级＋静态 `action`/`view` 级通道前置判定**；无通道直接按既有工具拒绝码停止，零对象读取、零参数诊断泄露。
-   - 通道放行后，仅对注册表 `param_whitelist_map` 声明的协议控制键执行 `camelCase`／`snake_case` 映射：新旧键同时传入且值语义相等时合一，值不等时立即拒绝，绝不静默择一。为与 `REQ-0284 v0.6-draft` §2.4／§3 保持唯一公开错误信封口径，所有控制键别名冲突（含 `orderBy`↔`order_by`）在公开 MCP 错误信封中统一返回 `reason: "invalid_arguments"`，审计 `reason_param` 保留具体冲突细分（如 `invalid_arguments:<tool>:order_by_conflict`），协议内标签 `CONFLICTING_ARGUMENT_ALIAS` 仅作内部／诊断标识，**绝不引入第二个公开 `reason` 值**。旧别名带固定 `action`/`view` 时若请求参数试图传入异值 `action`/`view` 立即拒绝；用户业务查询表达式与文档内容原样透传不改写。
+   - 通道放行后，仅对注册表 `param_whitelist_map` 声明的协议控制键执行 `camelCase`／`snake_case` 映射：新旧键同时传入且值语义相等时合一，值不等时立即拒绝，绝不静默择一。为与 `REQ-0284 v0.6-draft` §2.4／§3 保持唯一公开错误信封口径，所有控制键别名冲突（含 `orderBy`↔`order_by` 及 `connection_id`、`name_kind`、`resume_token`、`template_id`、`route_id`、`continue_token`、`concept_id`、`request_id`、`time_window` 等全部白名单键）在公开 MCP 错误信封中统一返回 `reason: "invalid_arguments"`，审计 `reason_param` 统一采用 `invalid_arguments:<tool>:<canonical_param>_conflict`（如 `invalid_arguments:data_query_run:order_by_conflict`），协议内标签 `CONFLICTING_ARGUMENT_ALIAS` 仅作内部／诊断标识，**绝不引入第二个公开 `reason` 值**。旧别名带固定 `action`/`view` 时若请求参数试图传入异值 `action`/`view` 立即拒绝；用户业务查询表达式与文档内容原样透传不改写。
    - **Step A／Step B 与同车需求边界**：`REQ-0284` 负责在现行查询与解释面收敛 `orderBy`↔`order_by`、维度／指标别名与统一错误信封；本条 **Step A** 仅收口内部 `ToolRegistry`、消费者同源派生与角色工具页双轨保真，不切换默认对外工具名；**Step B** 切换默认 `canonical` profile、`serverInfo.name: "semantic-mcp-gateway"` 与错误层 `originLayer: "mcp_gateway"`，下游 `REQ-0290` 显式依赖 Step A／Step B 顺序就位。
 2. **跨别名稳定幂等与崩溃恢复**：
    - 持久写操作稳定命名空间固定为 `(instance_binding, original_actor_namespace, operation_namespace_id, idempotency_key)`，其中 `operation_namespace_id` 由注册表绑定至稳定能力族，不随新旧工具名或 Schema 小版本变化。
@@ -125,11 +131,20 @@ activateRegistryOrFailClosed(candidate):
   assert noAliasTouches(ABSOLUTE_DENY_TOOLS) and allPolicyRefsComplete(candidate)
   swapAtomicCommittedRegistry(candidate) # bad candidate never replaces last good registry
 
-negotiateSessionProfile(initRequest, httpHeaders, agentConfig):
+parseToolProfileHeaderOrThrow(httpHeaders):
   headerProfile = parseOptionalHeader(httpHeaders, "x-mcp-tool-profile") # null | "canonical" | "legacy" | invalid
   if headerProfile == "invalid":
     throw ProtocolError(400, "INVALID_TOOL_PROFILE_HEADER")
+  return headerProfile
+
+negotiateSessionProfile(initRequest, httpHeaders, agentConfig):
+  headerProfile = parseToolProfileHeaderOrThrow(httpHeaders)
   return headerProfile ?? agentConfig.pinnedToolProfile ?? "canonical"
+
+assertExistingSessionProfileMatchesHeader(session, httpHeaders):
+  headerProfile = parseToolProfileHeaderOrThrow(httpHeaders)
+  if headerProfile != null and headerProfile != session.profile:
+    throw ProtocolError(400, "TOOL_PROFILE_MISMATCH")
 
 onInitialize(session):
   profile = negotiateSessionProfile(session.initRequest, session.headers, session.agent)
@@ -141,6 +156,7 @@ onInitialize(session):
   return { serverInfo: { name: "semantic-mcp-gateway", version }, capabilities, instructions }
 
 onToolsCall(session, request):
+  assertExistingSessionProfileMatchesHeader(session, request.headers)
   identity = authenticateAndCheckActive(session)
   resolved = registry.resolveToolOrAlias(request.name) # exact match; no prefix/regex guessing
   applyOriginalPrecedence(identity, resolved) # AbsoluteDeny / tool_unclassified / global deny / degraded
@@ -149,7 +165,10 @@ onToolsCall(session, request):
   requireToolAndStaticActionChannel(identity, resolved, staticActionOrView) # fails with tool_forbidden / ops_not_granted
   normalized = mapWhitelistedControlFieldsOnly(resolved, request.args, staticActionOrView) # business field names untouched
   if resolved.isAggregatedReadProbe and normalized.requestedSections is empty:
-    normalized.effectiveSections = filterGrantedSections(identity, resolved)
+    grantedSections = filterGrantedSectionsOrThrowUnavailable(identity, resolved) # authority unreadable -> retryable fail-closed
+    if grantedSections is empty:
+      throw TypedDenial("ops_not_granted", resolved.canonical_name) # never return empty payload + ungranted_omitted
+    normalized.effectiveSections = grantedSections
     normalized.omittedUngranted = diffSections(resolved.allSections, normalized.effectiveSections)
   else:
     targetSet = extractTargetReferencesWithoutObjectRead(resolved, normalized)
@@ -273,6 +292,8 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0 | 2026-12-19 | 委托人批准正式终稿确权（**S2**）；经 R1/R2 两轮源码对照对抗性评审清零全部阻塞项与缺口，回链评审与确权记录；UAT 仍为 `NOT RUN` |
+| v0.6-draft | 2026-12-19 | 闭环阶梯 2 对抗性评审 R1：修正 §1／§2.2 精确计数口径（基线 23 默认 + 1 条件 `data_session_begin` = 24）并更新同车 `v0.44.0` `REQ-0264`（S2 v1.0）／`REQ-0175`（S0）现状；冻结 `X-MCP-Tool-Profile` 逐请求校验、`400 INVALID_TOOL_PROFILE_HEADER` 信封与会话中途换头 `400 TOOL_PROFILE_MISMATCH` fail-closed；补齐聚合只读探针空已授集／权威不可读 fail-closed 护栏、`mcp-proxy.ts` 全部写死点（含 `localInitializePayload`、上游 `clientInfo.name`、6 处 `lucy_proxy`）、三波串行合入顺序及控制键冲突 `reason_param` 通用格式；维持 S1 草案 |
 | v0.5-draft | 2026-12-18 | 同步 `REQ-0284 v0.6-draft` 错误信封与 `order_by_conflict` 唯一公开映射（`reason: "invalid_arguments"`）、明确 Step A/B 与 `REQ-0290`/`REQ-0284` 边界并补齐测试台 `UAT-SUITE-MCP-TOOL-REGISTRY` 勾连；维持 S1 草案，无运行代码或 UAT 授权 |
 | v0.4-draft | 2026-12-17 | 按委托人确认的架构与产品审阅裁决（`ADJ-004`／`ADJ-005`）全面加固 P1 问数无感升级合同：明确标准会话默认 `canonical` profile 与 `X-MCP-Tool-Profile: legacy` 逃生，落盘 ADR-01～04 及 35→23 精确映射总表（含 `obs_wiki_inventory_list` 隔离、空参按已授裁剪、`data_catalog_list` 万表关键词分页、`data_schema_get` 多表批量读及对 `0.43` `REQ-0278`／`REQ-0282` 的承接），补齐存量 `access.yaml` 最小主能力准入、白名单参数归一化（禁改业务字段）、`instructions` 历史规程映射桥＋内置 `skills/` 同步、全响应面（含 `next_step`/`recovery`/`feedback`）工具名同源派生、错误信封 `originLayer` 中性化、追踪统计 `capability_id` 归因，以及合规的四画像子面判定、架构对齐元数据与角色工具页交互合同；维持 S1 草案，无运行代码或 UAT 授权 |
 | v0.3-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`（姊妹合同 REQ-0262 仍留 `v0.45.0`）；维持 S1 草案，无实现或 UAT 授权 |

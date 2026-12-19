@@ -12,7 +12,7 @@
 | 状态 | S2｜v1.1（2026-12-19 委托人正式确权；同日按 MJ 环境基线回填后重新确权）；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；未执行 UAT；≠ 可上线 |
 | 授权边界 | 本次已完成 S2 终稿确权（v1.0，2026-12-19）；禁止在取得安全 Owner 独立评审签字与 S3 运行代码开发授权前修改运行时代码或执行 UAT |
 | 验收 | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) SC-01–SC-16 ＋ `UAT-SUITE-ROW-POLICY` 回归；全部未执行 |
-| 关联后续 Spec | [REQ-0285 Spec](../specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md)（v0.4-draft；`HAVING`/窗口/子查询，不在本 Plan 范围，本 Plan 仅需保证 `shape_mode` 枚举可被其同 commit 扩展） |
+| 关联后续 Spec | [REQ-0285 Spec](../specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md)（v1.0（S2）；`HAVING`/窗口/子查询，不在本 Plan 范围，本 Plan 仅需保证 `shape_mode` 枚举可被其同 commit 扩展） |
 
 ## 夹具档与 MIP 分级
 
