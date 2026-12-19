@@ -1,7 +1,7 @@
 # UAT-SUITE-RLS-ANALYTICAL-SHAPES — RLS 受保护表分析型查询形态受控扩展套件
 
-> 关联 Spec：[RLS 受保护表分析型查询形态受控扩展 Spec](../../../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1）
-> 关联 Plan：[RLS 受保护表分析型查询形态受控扩展 Plan](../../../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1）
+> 关联 Spec：[RLS 受保护表分析型查询形态受控扩展 Spec](../../../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.2）
+> 关联 Plan：[RLS 受保护表分析型查询形态受控扩展 Plan](../../../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.2）
 > 稳定 ID：`REQ-0137` · 架构对齐：`MCP §6.3 · AUTH-02 · AUTH-06 · ADJ-004`
 
 ---
@@ -14,8 +14,8 @@
 | 目标版本 | `v0.44.0` |
 | 验证面 | 纯 MCP / 后端契约（`row-policy.ts`、`acl.ts`、`mcp-proxy.ts`、`hive/row-policy.ts`；无 WebUI 页面改动，默认无需浏览器臂） |
 | 夹具分级 | `lean`（见 `docs/qa/uat/scale-baseline.md` §0；单机隔离 Docker compose 演示栈＋合成 KTX／Hive 语义源＋五引擎代表性连接；收尾 `docker compose down` 保留命名卷） |
-| MIP 门禁 | `mip linked`（核心链路调整：共享代理文件与权限热路径；开工与合入前按实际 diff 复核，关联 `UAT-MIP` 实测；局部对照不替代完整版本 MIP） |
-| 当前状态 | **NOT RUN**（**S4.1｜v1.1**，PR #160 `c4cca01f` 代码、单测、类型检查与 CR 已合入 `main`；2026-12-20 获委托人授权执行 Docker 验证，实机 Docker 栈与 Phase 0A–0D 实测待执行） |
+| MIP 门禁 | `mip linked`（核心链路调整：共享代理文件与权限热路径；开工与合入前按实际 diff 复核，关联 [UAT-MIP pr](../mcp-inquiry-performance/suite.md) 实测；局部对照不替代完整版本 MIP；本轮仅完成文档关联，未执行 MIP 性能跑次） |
+| 当前状态 | **PASS WITH FINDINGS**（**S5｜v1.2** 功能合同收口；2026-12-20 隔离 lean Docker 五方言纯 MCP 实跑 [2026-12-20-mavis-req0137-lean-docker](./runs/2026-12-20-mavis-req0137-lean-docker/report.md)：legacy 10/10、partial 9/9、enabled 90/90，0 FAIL／0 BLOCKED；UAT 暴露缺陷已修复并回填 Spec v1.2；保留 Finding 见跑次报告 §7；≠ 可上线） |
 | 用例清单 | [cases.md](./cases.md)（`RAS-R0` + `RAS-01`–`RAS-16`，共 17 项） |
 | 夹具定义 | [fixtures.md](./fixtures.md) |
 | 索引与账本 | [UAT INDEX](../../INDEX.md) · [E2E Ledger](../../../../governance/e2e-ledger.md) |

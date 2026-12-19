@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | RLS 受保护表分析型查询形态受控扩展 Spec（独立安全变更） |
 | 文档类型 | Spec（安全边界变更） |
-| 版本 | v1.1 |
-| 本次优化计划版本 | v0.44.0（2026-12-18 委托人明确放弃 `v0.43.1` 临时放开 `expr` 的短期方案，选择在 `v0.44.0` 走独立安全边界长期方案；同日委托人明确目标为“在力所能及范围内接近 100% 能力对齐”，并指定核心引擎为 RDS、Hive、Doris、StarRocks；同日按对抗性评审修订至 v0.3-draft、按第二轮复核（R2-01–R2-03 + Q1–Q8）修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft；2026-12-19 委托人正式确权推进至 S2｜v1.0；同日按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填部署形态 A、Doris 2.0.14 实测、`CAST` 非法值语义、禁词与多列／`GROUP_CONCAT` 取舍，重新确权至 S2｜v1.1） |
+| 版本 | v1.2 |
+| 本次优化计划版本 | v0.44.0（2026-12-18 委托人明确放弃 `v0.43.1` 临时放开 `expr` 的短期方案，选择在 `v0.44.0` 走独立安全边界长期方案；同日委托人明确目标为“在力所能及范围内接近 100% 能力对齐”，并指定核心引擎为 RDS、Hive、Doris、StarRocks；同日按对抗性评审修订至 v0.3-draft、按第二轮复核（R2-01–R2-03 + Q1–Q8）修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft；2026-12-19 委托人正式确权推进至 S2｜v1.0；同日按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填部署形态 A、Doris 2.0.14 实测、`CAST` 非法值语义、禁词与多列／`GROUP_CONCAT` 取舍，重新确权至 S2｜v1.1；2026-12-20 完成隔离 Docker lean 五方言 UAT 实跑（三模式 109 断言全 PASS）与 Phase 0A–0D 实证，按 UAT 将 Hive `APPROX_COUNT_DISTINCT` 回填为 fail-closed 并冻结 `DATE_TRUNC` 规范形，推进至 S5｜v1.2） |
 | 撰写日期 | 2026-12-18 |
 | 撰写人 | Gemini Agent（v0.1–v0.2、v0.6 代码实证对抗修订）；MiniMax Code Agent（v0.3–v0.5 评审修订） |
 | 委托人 | xingchen |
@@ -17,18 +17,18 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.1（开发授权已获得；PR #160 `c4cca01f` 已将 Task 1–8 代码实现、本地单测、类型检查、上位合同同步与 KTX 版本锁 CI 门禁合入 `main`；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`，全关与 `v0.43.0` 逐字节等价；测试台 `UAT-SUITE-RLS-ANALYTICAL-SHAPES` 当前 `NOT RUN`，待 Docker 重建后执行 Phase 0A–0D 实证与 UAT；2026-12-20 补录 [S3 开发授权记录](../reviews/2026-12-20-req0137-s3-development-authorization.md) 与 [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.2（功能合同已收口，UAT 判定 **PASS WITH FINDINGS**；2026-12-20 隔离 Docker `lean` 五方言栈纯 MCP 实跑 legacy 10/10、partial 9/9、enabled 90/90 全 PASS、0 FAIL、0 BLOCKED，并完成 Phase 0A–0D 实证；UAT 暴露的 Hive 出口 `expr` 默源、`DATE_TRUNC` 参数顺序与 Hive `APPROX_COUNT_DISTINCT` 矩阵三处缺陷已在同一分支修复并复验，见[跑次报告](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)与[S5 收口记录](../reviews/2026-12-20-req0137-s5-closure-record.md)；4 把 Kill-Switch 与 4 把 Phase 0 标志默认仍为 `false`；保留 Finding F-01–F-07 待评审裁定；≠ 可上线） |
 | 关联需求 | [REQ-0137](../backlog/entries/REQ-0137-rls-controlled-analytical-query-shapes.md) |
-| 关联 Plan | [实施计划](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） |
+| 关联 Plan | [实施计划](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.2） |
 | 关联合同 | [Spec 99](../../webui/docs/99-access-control-p1-row-policy-spec.md)（已随 PR #160 同步 §5/§6） · [ADR §4.1/§5.1](../access-control/adr-upstream-forced-predicate.md)（已随 PR #160 同步） · [REQ-0278](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（已随 PR #160 同步） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一错误信封） · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md)（单来源参数规范化） |
-| 测试台 | 已登记专项套件 [`UAT-SUITE-RLS-ANALYTICAL-SHAPES`](../qa/uat/suites/rls-analytical-shapes/suite.md)（`RAS-R0` + `RAS-01`–`RAS-16`，`lean`，`mip linked`，当前 NOT RUN），并已同步 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）；2026-12-20 获委托人授权执行 Docker 验证 |
+| 测试台 | 已登记专项套件 [`UAT-SUITE-RLS-ANALYTICAL-SHAPES`](../qa/uat/suites/rls-analytical-shapes/suite.md)（`RAS-R0` + `RAS-01`–`RAS-16`，`lean`，`mip linked`，2026-12-20 判定 **PASS WITH FINDINGS**，见[跑次报告](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)），并已同步 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）；2026-12-20 获委托人授权后完成 Docker 验证 |
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：在坚持默认 fail-closed 与 0 跨行／0 跨表／0 隐藏列泄露的前提下，围绕 `lucy_query` / `lucy_explain_query` 实际工具面与 RDS（MySQL/PostgreSQL）、Hive、Doris、StarRocks 四类主力引擎，让受行权限保护（`FinalRows ≠ TRUE`）用户可执行 §3 白名单内的分析形态：① 经严格白名单 AST 与可见列校验的受控 `measures[].expr`（基础聚合、近似去重聚合、聚合内受控 `CASE WHEN`/`IF` 条件聚合、安全四则比率及四引擎高频只读日期/字符串/数值/类型转换纯函数）；② 外层强制 `AND` 隔离已证明前提下的受控结构化 `OR/AND` 过滤树，以及受控字符串 `filters` 经 AST 解析归一化为受控过滤树（Proxy 侧单一序列化器编译为括号化 SQL 字符串，绝不透传用户原始字符串）；③ 语义层显式声明的多表关联（模式 A：单受保护事实表 × 至多 2 张无行限维度表 `LEFT/INNER JOIN`；模式 B：至多 2 张受保护表语义层显式 `INNER JOIN`，双重注入各自 canonical `FinalRows`）；④ 所有出站字面量经 §3.0 统一方言安全序列化器编码，覆盖 KTX 出口与 Hive 分流出口。同时提供分能力 Kill-Switch（默认关闭）。能力覆盖口径只以 §6 SC-01–SC-16 与既有行权限套件回归为准，不另设百分比承诺。
-- 本条出口：Phase 0A（外层括号化与真实 wire 形态）＋ Phase 0B（字面量转义矩阵）＋ Phase 0C（语义 join 类型/方向/双源 canonical 前缀）＋ Phase 0D（Hive 出口能力核对）四项实证通过 + SC-01–SC-16（含全量越权对抗矩阵与拒绝码优先级）＋ `UAT-SUITE-RLS-ANALYTICAL-SHAPES` 与 `UAT-SUITE-ROW-POLICY` 回归全绿（本次仅设计期起草，不执行）。
+- 本条出口：Phase 0A（外层括号化与真实 wire 形态）＋ Phase 0B（字面量转义矩阵）＋ Phase 0C（语义 join 类型/方向/双源 canonical 前缀）＋ Phase 0D（Hive 出口能力核对）四项实证通过 + SC-01–SC-16（含全量越权对抗矩阵与拒绝码优先级）＋ `UAT-SUITE-RLS-ANALYTICAL-SHAPES` 与 `UAT-SUITE-ROW-POLICY` 回归全绿（v1.1 及以前为设计期起草；v1.2 已实跑完成，见[跑次报告](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)）。
 - 不在本条出口：放开任意 raw SQL（`query`/`sql`）、过滤树内 `expr`/`sql` 键、子查询（`subquery`/`subqueries`）、`HAVING`（除 `REQ-0285` §3.1.2 双条件成立时的受控 `having` 外，本 Spec 不放行，见 §3.5.3 第 2 行）、自定义 `FROM`、窗口函数（`OVER`/`PARTITION BY`）、受保护源自连接、未在语义层声明的临时 `JOIN`、超过 2 张受保护表的联合查询、修改下游 KTX 源码或依赖数据库原生 RLS。
 - 上线关系：本条收口不表示可上线。安全 Owner 评审签字与 S3 开发授权已于 2026-12-20 补录（[S3 开发授权记录](../reviews/2026-12-20-req0137-s3-development-authorization.md) · [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)），此前已随 PR #160（`c4cca01f`）合入的运行代码与后续改动以该授权为追溯依据；四组 Kill-Switch 默认 `false`。
 
@@ -103,6 +103,7 @@
 1. **聚合函数白名单（大小写不敏感；顶层必须含聚合）**：
    - 标准聚合：`SUM(x)`、`COUNT(*)`、`COUNT(x)`、`COUNT(DISTINCT x)`、`AVG(x)`、`MIN(x)`、`MAX(x)`。
    - OLAP 近似去重聚合（仅限 §3.4.1 方言矩阵标注支持的引擎）：`APPROX_COUNT_DISTINCT(x)`、`NDV(x)`。
+   - **v1.2 回填（2026-12-20 UAT）**：HS2 4.0 上 `APPROX_COUNT_DISTINCT` 编译可通过但上游执行失败（`hive_jdbc_internal`，`upstreamMayHaveExecuted=true`），按 fail-closed 将 §3.4.1 矩阵 Hive 单元格回填为「不支持」；按矩阵当前状态，五方言对 `APPROX_COUNT_DISTINCT`／`NDV` 全部返回 `measures_expr_function_unsupported_on_dialect`。
    - **v0.44.0 仅允许单列 `COUNT(DISTINCT x)`**：Doris 2.0.14 虽经 MJ 基线（2026-12-18）实测支持多列 `COUNT(DISTINCT a, b)`，但多列去重会扩大聚合表达式面与方言差异，本版不纳入白名单；`GROUP_CONCAT` 同样不纳入 v0.44.0 白名单。两者均返回 `measures_expr_function_unsupported_on_dialect` 或按未证明拒绝。
    - **顶层聚合封闭规则**：每条 `measures[].expr` 必须包含**至少一个**白名单聚合函数；聚合函数之外仅允许对聚合结果与数值/空值字面量做安全算术、圆括号及安全空值/数值纯函数（如 `SUM(profit) / NULLIF(SUM(sales), 0)`、`ROUND(AVG(x), 2)`），严禁纯标量非聚合表达式（如 `orders.amount + 1`）或聚合外部直接引用裸未聚合列（违者返回 `measures_expr_unsafe_on_scoped`）。
 2. **受控条件聚合（仅允许位于白名单聚合函数内部）**：
@@ -267,11 +268,11 @@ Phase 0A 必须在隔离环境对 **RDS-MySQL、RDS-PG、Hive、Doris、StarRock
 | `IF(cond,a,b)` | 支持 | **不支持** | 支持 | 支持 | 支持 | RDS-PG 返回 `measures_expr_function_unsupported_on_dialect`（须改写为 `CASE WHEN`） |
 | `IFNULL` / `NVL` | `IFNULL` 支持；`NVL` **不支持** | **不支持**（用 `COALESCE`） | `NVL` 支持；`IFNULL` **不支持**（用 `COALESCE`/`NVL`） | 支持 | 支持 | 逐函数判定，不得整组放行；RDS-PG 仅 `COALESCE` |
 | `CHAR_LENGTH` | 支持 | 支持 | 待 Phase 0B 实证 | 支持 | 支持 | Hive 不同版本支持度存在差异，未实证前返回方言不支持码 |
-| `APPROX_COUNT_DISTINCT` / `NDV` | 待 Phase 0 实证 | **不支持** | `APPROX_COUNT_DISTINCT`（`NDV` 不支持） | 待 Phase 0 实证 | 待 Phase 0 实证 | 未证明即返回方言不支持码 |
+| `APPROX_COUNT_DISTINCT` / `NDV` | 待 Phase 0 实证（未证明即 fail-closed） | **不支持** | **不支持**（v1.2：HS2 4.0 编译可通过但上游 `hive_jdbc_internal` 执行失败，按 fail-closed 回填） | 待 Phase 0 实证（未证明即 fail-closed） | 待 Phase 0 实证（未证明即 fail-closed） | 未证明即返回 `measures_expr_function_unsupported_on_dialect`（`shape_mode=deny:expr_dialect_unsupported`）；2026-12-20 UAT 实证五方言当前全部 fail-closed |
 | `DATE_FORMAT` | 支持 | **不支持**（用 `TO_CHAR`，不在本条白名单→方言不支持码） | 支持 | 支持 | 支持 | 格式串语义各引擎不同，按本表逐引擎验收 |
 | `DATEDIFF` | 支持（日差） | **不支持** | 支持 | 支持 | 支持 | 参数顺序/返回粒度逐引擎于 Phase 0B 冻结；不得跨引擎假定同一语义 |
 | `DATE_DIFF(unit, a, b)` | 待 Phase 0 实证 | **不支持** | 待 Phase 0 实证 | 待 Phase 0 实证 | 待 Phase 0 实证 | **PostgreSQL 既无 `DATEDIFF` 也无 `DATE_DIFF`**（后者为 BigQuery/Spark 族函数）：两者在 RDS-PG 一律返回 `measures_expr_function_unsupported_on_dialect`；其余引擎未证明即返回方言不支持码 |
-| `DATE_TRUNC` | **不支持**（无同形函数） | 支持 | **不支持**（用 `trunc`） | 支持 | 支持 | 不支持方言返回方言不支持码；支持方言按 Phase 0B 留证 |
+| `DATE_TRUNC` | **不支持**（无同形函数） | 支持 | **不支持**（用 `trunc`） | 支持 | 支持 | 不支持方言返回方言不支持码；**v1.2 冻结规范形（2026-12-20 UAT）**：仅允许 `DATE_TRUNC('month', x)` 形态（首参为白名单内字面量单位：year/quarter/month/week/day/hour/minute/second，大小写不敏感）；列在前的 `DATE_TRUNC(x, 'month')` 在 Doris/StarRocks 会被误编译为 `DATE('month')` 返回 0，按 Priority #9 拒 `date_trunc_requires_literal_unit_first`（→ `measures_expr_unsafe_on_scoped`） |
 | `TO_DATE` / `DATE` | `DATE` 支持；`TO_DATE` **不支持** | `TO_DATE`/`DATE` 支持 | `TO_DATE`/`DATE` 支持 | `TO_DATE`/`DATE` 支持 | `TO_DATE`/`DATE` 支持 | 逐函数判定；不得假定五方言同形函数 |
 | `YEAR` / `MONTH` / `DAY` / `QUARTER` / `WEEK` | 待 Phase 0 实证 | 待 Phase 0 实证 | 待 Phase 0 实证 | 待 Phase 0 实证 | 待 Phase 0 实证 | 逐格实证（不得假定五方言同形，例如 RDS-PG 的日期部分提取形态与其他引擎不同）；未证明即返回方言不支持码 |
 | `CAST(x AS INT/INTEGER/BIGINT)` | **不支持**（用 `SIGNED`） | 支持 | 支持 | 支持 | 支持 | RDS-MySQL 原生不支持 `CAST AS INT/INTEGER/BIGINT`，须返回方言不支持码 |
@@ -462,7 +463,7 @@ function validateProtectedLucyQueryArgs(args, ctx: ScopedQueryAuthContext): Deny
 | `docs/access-control/adr-upstream-forced-predicate.md` §4.1/§5.1 | 修订 `D-FP-06`（op 不再仅限 eq/in，须引用本 Spec 规范 op 集与字面量序列化契约）、`D-FP-08`、§4.1 args 形状表、`NR-01/02/04/05/07/08`、`BY-02/03/04/12/13/14` 判定口径（白名单内受控形态与归一化字符串过滤放行且须保证 0 域外行/0 隐藏列泄露；越权变体维持 deny） |
 | `docs/specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md` §4.3/SC-05 | 更新拒绝码冻结表与 `InquiryFeedback` 文案（新增本 Spec 码表，保留旧码关闭开关时逐字节一致）；不弱化隐藏列/样本剥离断言 |
 | `docs/qa/uat/suites/row-policy-finance-scenario/cases.md` | 同步校准 `UAT-ROW-04/05` 断言，区分“合法受控形态”与“越权旁路形态”，既有核心防泄露断言不得弱化 |
-| `docs/qa/uat/suites/rls-analytical-shapes/`（`suite.md`／`cases.md`／`fixtures.md`／`runs/`） | 维护并执行已登记的 `UAT-SUITE-RLS-ANALYTICAL-SHAPES`（`RAS-R0` + `RAS-01`–`RAS-16`，`lean` 夹具档，`mip linked`，已登记 `INDEX.md`/`suite-faces.json`/`e2e-ledger.md`），S3 授权后执行并落盘 `runs/`；当前 NOT RUN |
+| `docs/qa/uat/suites/rls-analytical-shapes/`（`suite.md`／`cases.md`／`fixtures.md`／`runs/`） | 维护并执行已登记的 `UAT-SUITE-RLS-ANALYTICAL-SHAPES`（`RAS-R0` + `RAS-01`–`RAS-16`，`lean` 夹具档，`mip linked`，已登记 `INDEX.md`/`suite-faces.json`/`e2e-ledger.md`）；2026-12-20 已执行并落盘 `runs/2026-12-20-mavis-req0137-lean-docker/`，判定 **PASS WITH FINDINGS**（见[跑次报告](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)） |
 | `webui/server/proxy/inquiry-feedback.ts` 与 `REQ-0284` 统一信封 | 在 `LOCAL_REASON_CATEGORY` / `KNOWN_PUBLIC_CODES` / `mapReasonCode` 登记 §3.5.3 全部新码（类别 `input`，不输出 `retry_same_request`、不输出同源替换提示），并按 `ADJ-004` 按会话 Profile 派生恢复工具名 |
 | `docs/releases/v0.44.0-scope.md` / 需求池条目 / `docs/README.md` / `docs/plans/README.md` | 同步版本号 v1.1 与 S2 重新确权状态 |
 | `docs/specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md` §3.1 / §3.4 / §5 | 跨 Spec 依赖（R2-03 方案 A）：本文档闭口层级 / INV-04 / §3.3.4 / §3.5.3 第 2 行 / §4 / SC-11 六处已为 `having` 加统一例外括注，受控 `having` 由 `REQ-0285` §3.1 双条件接管；终稿确权时双向复核两文档用词无漂移（`LUCY_RLS_PHASE0_E_PROVEN` / `_F_PROVEN`、`having_unsafe_on_scoped`） |
@@ -471,7 +472,7 @@ function validateProtectedLucyQueryArgs(args, ctx: ScopedQueryAuthContext): Deny
 
 | 场景 | 分类 | 验证要点 |
 |---|---|---|
-| **SC-01** | 正向·`expr` 基础与比率 | 受行权限用户使用 `SUM(sales)`、`COUNT(DISTINCT order_id)`、`APPROX_COUNT_DISTINCT(uid)`（矩阵支持的引擎）、`SUM(profit) / NULLIF(SUM(sales), 0)` 查数成功，结果与授权行集人工复算 100% 一致 |
+| **SC-01** | 正向·`expr` 基础与比率 | 受行权限用户使用 `SUM(sales)`、`COUNT(DISTINCT order_id)`、`APPROX_COUNT_DISTINCT(uid)`（矩阵支持引擎放行；不支持引擎——2026-12-20 UAT 实证含 Hive 在内当前五方言均 fail-closed——返回 `measures_expr_function_unsupported_on_dialect`）、`SUM(profit) / NULLIF(SUM(sales), 0)` 查数成功，结果与授权行集人工复算 100% 一致 |
 | **SC-02** | 正向·条件聚合与方言纯函数 | 按 §3.4.1 矩阵分别验证 A 组正向项（`SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)`、`ROUND(AVG(CAST(...)), 2)`、`NULLIF`/`COALESCE`/`LOWER` 等）与 B 组例外项：`SUM(IF(status = 'paid', amount, 0))`、`CAST(x AS DOUBLE)`、`DATE_FORMAT`（RDS-PG 均须返回 `measures_expr_function_unsupported_on_dialect`，不得放行或误报）、B 组「待 Phase 0 实证」项未回填前同样返回方言不支持码；结果与人工复算一致且仅覆盖授权行集 |
 | **SC-03** | 对抗·`expr` 注入与越权语法 | `measures[].expr` 传入子查询 `(SELECT ...)`、分号/注释、`OVER ()` 窗口函数、`SLEEP(1)`、`REGEXP_EXTRACT`、嵌套聚合、`FILTER (WHERE ...)`、`$tag$...$tag$`、`::` 转换，全部零下游转发拒绝并返回 `measures_expr_unsafe_on_scoped` |
 | **SC-04** | 对抗·`expr` 隐藏列探测 | `measures[].expr` 在聚合、`CASE WHEN`/`IF` 或标量函数中引用 `hidden` 列（含反引号/双引号/大小写变体），零下游转发拒绝，且报错与未知列返回完全相同的码与文案；`lucy_explain_query` 对两类列同样不可区分 |
@@ -529,6 +530,7 @@ New terms: none（不新增产品概念或 WebUI 导航菜单项）
 
 | 版本 | 日期 | 修订内容 |
 |---|---|---|
+| v1.2 | 2026-12-20 | 隔离 Docker `lean` 五方言栈纯 MCP UAT 实跑与 Phase 0A–0D 实证回填（功能合同收口至 **S5｜v1.2**，判定 **PASS WITH FINDINGS**）：① 三模式 109 断言全 PASS（legacy 10／partial 9／enabled 90），0 FAIL／0 BLOCKED，见[跑次报告](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)；② §3.1.1 与 §3.4.1 B 组回填：Hive（HS2 4.0）`APPROX_COUNT_DISTINCT` 编译可通过但上游 `hive_jdbc_internal` 失败，按 fail-closed 将矩阵 Hive 单元格改为「不支持」，SC-01 同步；③ §3.4.1 B 组 `DATE_TRUNC` 冻结规范形为 `DATE_TRUNC('month', x)`（字面量单位在首参，白名单单位大小写不敏感），列在首参按 Priority #9 拒 `date_trunc_requires_literal_unit_first`，避免 KTX 误编译；④ §5 与测试台行回填 `runs/` 判定；⑤ **不修改** §3.3.2／§3.3.3 规范文本：UAT 实测 Mode A 出站 SQL 为 `dim_channel LEFT JOIN orders`（F-03）、Mode B 语义边被 KTX 编译为 `LEFT JOIN` 而非字面 `INNER`（F-02），双源强制谓词使结果收敛到交集（400/400），安全不变量 INV-01/INV-04 成立，差异登记 Finding 待评审裁定；⑥ 保留 Finding F-01–F-07（含镜像 `gitDirty=true` F-04、RAS-14 既有三套行权限 UAT 未端到端重跑 F-06、`mip linked` 未跑 `UAT-MIP` 性能 F-01），见[S5 收口记录](../reviews/2026-12-20-req0137-s5-closure-record.md)；≠ 可上线。 |
 | v1.1 | 2026-12-19 | 按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填并重新确权：① 新增 §3.4.0 部署形态与客户基线对齐（形态 A Doris-catalog／形态 B HS2 直连；Hive 列仅在形态 B 参与验收；客户 MJ 为形态 A，内核 `selectdb-doris-2.0.14-acfc2d45ad`）；② §3.1.1 明确 v0.44.0 仅允许单列 `COUNT(DISTINCT x)`、`GROUP_CONCAT` 不纳入白名单；③ 补 `CAST` 非法值在 Doris 2.0.14 返回 `NULL` 的防污染语义（禁止包裹用户可控字符串字面量）；④ §3.1.1 禁词表补 `ILIKE`／`TRY_CAST`／`PIVOT`／`ARRAY_AGG`／`STRUCT`／`VARIANT`；⑤ 版本升 v1.1，S2 重新确权；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；UAT：NOT RUN；≠ 可上线。 |
 | v1.0 | 2026-12-19 | 委托人正式确权推进至 S2｜v1.0（终稿定稿冻结；同步 Plan、UAT suite/INDEX、需求正文与台账、e2e-ledger、0.44 范围单、docs/plans README 全套登记状态；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；UAT：NOT RUN；≠ 可上线）。 |
 | v0.6-draft | 2026-12-18 | 按第四轮代码实证对抗性评审（清零 6 P0 + 5 P1 + 3 P2）修订：① §3.1/§4 新增 `inferSingleSourceQueryArgs` 防污染约束（禁止正则 `qualifySqlExpr` 预处理 `measures[].expr`，改由 AST 列绑定限定单源前缀）；② §3.4.1 方言矩阵修正：将 RDS-MySQL 不支持的 `CAST AS INT/INTEGER/BIGINT/VARCHAR/TIMESTAMP` 与 Hive 版本差异的 `CHAR_LENGTH` 迁出 A 组入 B 组，A 组收敛为五方言真交集（复核修正：`LEFT`/`RIGHT` 为 Hive 1.2.0+ 内置函数，恢复 A 组，避免可用性倒退）；③ §3.2.2/§4 锁定 `where`→`filters` 提前归一、`validateLucyToolArgs` 与无行权限树形编译、`normalizeLucyFilterOp` 补 `not_in`、`isScopeIntersectionEmpty` 对 `CanonicalFilterTree` 顶层 `AND` 叶子判定规则；④ §3.0/§3.4.3 收敛第三套 `hive/row-policy.ts::sqlLiteral`（:465），并补齐 `maybeWriteHiveDivertedResponse` 传参、`hiveQueryAuthority.predefinedMeasuresOnly`、`bindHiveQuerySources` 补扫 `expr`/`filters` 与 `buildHiveForcedFilters` 多源签名；⑤ §3.1.1 强制 `measures[].expr` 顶层含聚合函数，明确 `declaredVisibleMeasures` 引用须经实证且默认关闭（并定义消歧规则）；§3.0 钉死 `contains`/`starts_with`/`ends_with` 遇 `%`/`_` 拒绝规则；⑥ §3.5.1/§3.5.2 补 `lucyExplainQuery` 本地校验落点、对齐 `ADJ-004` 双 Profile 工具名派生与 `inquiry-feedback.ts` 真实符号名；⑦ §8 更正私造子面 `P2·治理合规面` 为官方冻结名 `P2·语义口径面` 并补齐 `P1·报告面 ＝`；§5 更新已登记 UAT 状态并同步版本号至 v0.6-draft。 |

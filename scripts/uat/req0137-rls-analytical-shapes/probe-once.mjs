@@ -1,0 +1,12 @@
+const MCP = "http://127.0.0.1:57947/mcp";
+const token = process.argv[2] || "lucy-req0137-unrestricted-token-8a1c6e3d";
+const tool = process.argv[3] || "lucy_catalog";
+const args = JSON.parse(process.argv[4] || '{"connectionId":"mysql-uat"}');
+const init = await fetch(MCP, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + token }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "probe", version: "1" } } }) });
+const sid = init.headers.get("mcp-session-id");
+console.log("init", init.status, "sid", Boolean(sid));
+await init.text();
+const call = await fetch(MCP, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + token, "mcp-session-id": sid }, body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: tool, arguments: args } }) });
+const text = await call.text();
+console.log("call", call.status);
+console.log(text.slice(0, 3000));

@@ -1,0 +1,311 @@
+# REQ-0137 — isolated lean UAT stack for RLS controlled analytical shapes.
+#
+# Contents: MySQL 8.4 (RDS-MySQL), PostgreSQL 16 (RDS-PG), Hive 4.0.0 HS2 (Hive
+# outlet), Doris 2.0.14 FE+BE (customer Form A baseline), StarRocks allin1 3.3.3,
+# and a Lucy image built from this checkout seeded from
+# scripts/uat/req0137-rls-analytical-shapes/project-template.
+#
+# Everything here is UAT-only. Passwords are local demo values.
+# Usage (repo root):
+#   docker compose -f deploy/compose/docker-compose.req0137-uat.yml -p lucy-req0137-uat up -d --build
+
+x-lucy-build: &lucy-build
+  context: ../../
+  args:
+    LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
+    KTX_VERSION: "${KTX_VERSION:-0.16.0}"
+    TARGETPLATFORM: "${TARGETPLATFORM:-linux/arm64}"
+    TARGETARCH: "${TARGETARCH:-arm64}"
+    LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
+    LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
+
+services:
+  mysql-db:
+    image: mysql:8.4
+    mem_limit: 1g
+    environment:
+      MYSQL_ROOT_PASSWORD: "${LUCY_REQ0137_MYSQL_ROOT_PASSWORD:-lucy_req0137_root}"
+      MYSQL_DATABASE: lucy_uat
+      MYSQL_USER: lucy
+      MYSQL_PASSWORD: "${LUCY_REQ0137_UAT_PASSWORD:-LucyUat!Req0137}"
+    ports:
+      - "51347:3306"
+    volumes:
+      - ../../scripts/uat/req0137-rls-analytical-shapes/init/mysql.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ulucy -pLucyUat!Req0137 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  postgres-db:
+    image: postgres:16-alpine
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: lucy_uat
+      POSTGRES_USER: lucy
+      POSTGRES_PASSWORD: "${LUCY_REQ0137_UAT_PASSWORD:-LucyUat!Req0137}"
+    ports:
+      - "51348:5432"
+    volumes:
+      - ../../scripts/uat/req0137-rls-analytical-shapes/init/pg.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lucy -d lucy_uat"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  hs2:
+    image: apache/hive:4.0.0
+    mem_limit: 1536m
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: "-Xmx768m -XX:ActiveProcessorCount=2"
+    volumes:
+      - ../../examples/hive-demo/conf:/fixture-conf:ro
+    ports:
+      - "55137:10000"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u jdbc:hive2://127.0.0.1:10000/default -n hive -e "SELECT 1"'
+      start_period: 5m
+      interval: 10s
+      timeout: 20s
+      retries: 12
+
+  hive-init:
+    image: apache/hive:4.0.0
+    mem_limit: 512m
+    environment:
+      HADOOP_CLIENT_OPTS: "-Xmx256m -XX:ActiveProcessorCount=2"
+    entrypoint: ["/opt/hive/bin/beeline"]
+    command: ["-u", "jdbc:hive2://hs2:10000/default", "-n", "hive", "-f", "/fixture/hive.sql"]
+    volumes:
+      - ../../scripts/uat/req0137-rls-analytical-shapes/init:/fixture:ro
+    depends_on:
+      hs2:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  doris-fe:
+    image: selectdb/doris.fe-ubuntu:2.0.14
+    mem_limit: 1g
+    hostname: doris-fe
+    networks:
+      lucy-req0137-uat:
+        ipv4_address: 172.31.37.2
+    ports:
+      - "18047:8030"
+      - "19047:9030"
+    environment:
+      FE_SERVERS: fe1:172.31.37.2:9010
+      FE_ID: "1"
+    volumes:
+      - doris-fe-meta:/opt/apache-doris/fe/doris-meta
+      - doris-fe-log:/opt/apache-doris/fe/log
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9030'"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+
+  doris-be:
+    image: selectdb/doris.be-ubuntu:2.0.14
+    mem_limit: 2g
+    hostname: doris-be
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    # UAT-only host workaround: the OrbStack VM has swap enabled and the BE
+    # start_be.sh refuses to boot while `swapon -s` is non-empty. Shadow
+    # swapon with a no-op shim inside this throwaway container (image untouched).
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        mkdir -p /tmp/uat-bin
+        printf '#!/bin/sh\nexit 0\n' > /tmp/uat-bin/swapon
+        chmod +x /tmp/uat-bin/swapon
+        export PATH="/tmp/uat-bin:$$PATH"
+        exec /bin/bash /usr/local/bin/entry_point.sh
+    networks:
+      lucy-req0137-uat:
+        ipv4_address: 172.31.37.3
+    ports:
+      - "18048:8040"
+    environment:
+      FE_SERVERS: fe1:172.31.37.2:9010
+      BE_ADDR: 172.31.37.3:9050
+    volumes:
+      - doris-be-storage:/opt/apache-doris/be/storage
+      - doris-be-log:/opt/apache-doris/be/log
+    depends_on:
+      - doris-fe
+    healthcheck:
+      disable: true
+
+  doris-init:
+    image: mysql:8.4
+    mem_limit: 256m
+    networks:
+      lucy-req0137-uat:
+        ipv4_address: 172.31.37.4
+    entrypoint: ["/bin/bash", "/init/doris-init.sh"]
+    volumes:
+      - ../../scripts/uat/req0137-rls-analytical-shapes/init:/init:ro
+    depends_on:
+      doris-fe:
+        condition: service_healthy
+      doris-be:
+        condition: service_started
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  starrocks:
+    image: docker.m.daocloud.io/starrocks/allin1-ubuntu:3.3.3
+    mem_limit: 4g
+    hostname: starrocks
+    working_dir: /data/deploy
+    ports:
+      - "59047:9030"
+      - "58047:8030"
+      - "58048:8040"
+    volumes:
+      - starrocks-fe-meta:/data/deploy/starrocks/fe/meta
+      - starrocks-be-storage:/data/deploy/starrocks/be/storage
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 90s
+
+  starrocks-init:
+    image: docker.m.daocloud.io/starrocks/allin1-ubuntu:3.3.3
+    mem_limit: 256m
+    network_mode: "service:starrocks"
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        for _ in $$(seq 1 120); do
+          mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot -e "SELECT 1" >/dev/null 2>&1 && break
+          sleep 2
+        done
+        mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot < /init/starrocks.sql
+        mysql --protocol=TCP -h 127.0.0.1 -P 9030 -uroot -e "SELECT COUNT(*) FROM lucy_uat.orders" >/dev/null
+    volumes:
+      - ../../scripts/uat/req0137-rls-analytical-shapes/init:/init:ro
+    depends_on:
+      starrocks:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy-data-init:
+    build: *lucy-build
+    image: "${LUCY_IMAGE:-project-lucy:req0137-uat}"
+    user: "0"
+    environment:
+      LUCY_UAT_PASSWORD: "${LUCY_REQ0137_UAT_PASSWORD:-LucyUat!Req0137}"
+      LUCY_UAT_DB_PASSWORD: "${LUCY_REQ0137_UAT_PASSWORD:-LucyUat!Req0137}"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx/secrets /data/lucy/.ktx-ui
+        printf '%s\n' "$$LUCY_UAT_PASSWORD" > /data/lucy/.ktx/secrets/mysql-password
+        printf '%s\n' "$$LUCY_UAT_PASSWORD" > /data/lucy/.ktx/secrets/pg-password
+        printf '%s\n' "$$LUCY_UAT_PASSWORD" > /data/lucy/.ktx/secrets/olap-password
+        chmod 600 /data/lucy/.ktx/secrets/mysql-password /data/lucy/.ktx/secrets/pg-password /data/lucy/.ktx/secrets/olap-password
+        chown -R 10001:10001 /data/lucy
+    volumes:
+      - lucy-req0137-data:/data/lucy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy:
+    build: *lucy-build
+    image: "${LUCY_IMAGE:-project-lucy:req0137-uat}"
+    stop_grace_period: 45s
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /opt/req0137/project-template
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      LUCY_CONTENT_ROOT: /data/lucy/config
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      LUCY_PUBLIC_MCP_URL: "http://127.0.0.1:57947/mcp"
+      POSTHOG_DISABLED: "1"
+      # REQ-0137 Kill-Switches and Phase 0 proof flags — default false (v0.43.0 parity).
+      LUCY_RLS_CONTROLLED_EXPR_ENABLED: "${LUCY_RLS_CONTROLLED_EXPR_ENABLED:-false}"
+      LUCY_RLS_CONTROLLED_FILTER_TREE_ENABLED: "${LUCY_RLS_CONTROLLED_FILTER_TREE_ENABLED:-false}"
+      LUCY_RLS_CONTROLLED_FILTER_STRING_ENABLED: "${LUCY_RLS_CONTROLLED_FILTER_STRING_ENABLED:-false}"
+      LUCY_RLS_CONTROLLED_MULTI_SOURCE_JOIN_ENABLED: "${LUCY_RLS_CONTROLLED_MULTI_SOURCE_JOIN_ENABLED:-false}"
+      LUCY_RLS_PHASE0_A_PROVEN: "${LUCY_RLS_PHASE0_A_PROVEN:-false}"
+      LUCY_RLS_PHASE0_B_PROVEN: "${LUCY_RLS_PHASE0_B_PROVEN:-false}"
+      LUCY_RLS_PHASE0_C_PROVEN: "${LUCY_RLS_PHASE0_C_PROVEN:-false}"
+      LUCY_RLS_PHASE0_D_PROVEN: "${LUCY_RLS_PHASE0_D_PROVEN:-false}"
+    ports:
+      - "55147:5174"
+      - "57947:7879"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Attach to the custom bridge as well as the default network: doris-fe and
+    # doris-be are addressed by name on the custom bridge (static 172.31.37.x),
+    # while mysql-db / postgres-db / hs2 / starrocks resolve over the default
+    # network. Without this the Doris upstream fails with getaddrinfo ENOTFOUND.
+    networks:
+      - default
+      - lucy-req0137-uat
+    volumes:
+      - lucy-req0137-data:/data/lucy
+      - ../../scripts/uat/req0137-rls-analytical-shapes/project-template/webui:/opt/req0137/project-template/webui:ro
+      - ../../scripts/uat/req0137-rls-analytical-shapes/project-template/semantic-layer:/opt/req0137/project-template/semantic-layer:ro
+      - ../../scripts/uat/req0137-rls-analytical-shapes/connections.fixture.yaml:/opt/req0137/project-template/ktx.yaml:ro
+    secrets:
+      - webui_bootstrap_token
+    depends_on:
+      lucy-data-init:
+        condition: service_completed_successfully
+      mysql-db:
+        condition: service_healthy
+      postgres-db:
+        condition: service_healthy
+
+volumes:
+  lucy-req0137-data:
+  doris-fe-meta:
+  doris-fe-log:
+  doris-be-storage:
+  doris-be-log:
+  starrocks-fe-meta:
+  starrocks-be-storage:
+
+networks:
+  lucy-req0137-uat:
+    name: lucy-req0137-uat
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.37.0/24
+
+secrets:
+  webui_bootstrap_token:
+    file: ${LUCY_REQ0137_SECRET_DIR:-./secrets}/webui-bootstrap-token

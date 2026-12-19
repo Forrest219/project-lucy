@@ -1,0 +1,47 @@
+{
+  "web": "http://127.0.0.1:55147",
+  "owner": "login",
+  "hive": [
+    {
+      "step": "create-connection",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "step": "sync-metadata",
+      "status": 200,
+      "ok": true,
+      "tables": [
+        "orders",
+        "dim_channel",
+        "orders_archive"
+      ]
+    },
+    {
+      "step": "enable-tables",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "step": "import-overlays",
+      "imports": [
+        {
+          "table": "lucy_hive_uat_orders",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "table": "lucy_hive_uat_dim_channel",
+          "status": 200,
+          "ok": true
+        },
+        {
+          "table": "lucy_hive_uat_orders_archive",
+          "status": 200,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "ledgers": []
+}

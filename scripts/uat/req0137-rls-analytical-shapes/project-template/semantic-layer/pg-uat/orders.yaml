@@ -1,0 +1,38 @@
+name: orders
+
+grain:
+  - id
+
+column_overrides:
+  - name: margin_secret
+    visibility: hidden
+
+measures:
+  - name: total_sales
+    expr: sum(sales)
+    description: Sum of authorized sales.
+  - name: total_profit
+    expr: sum(profit)
+    description: Sum of authorized profit.
+  - name: total_amount
+    expr: sum(amount)
+    description: Sum of authorized amount.
+  - name: profit_margin
+    expr: sum(profit) / nullif(sum(sales), 0)
+    description: Profit margin recomputed from SUM/SUM.
+  - name: order_count
+    expr: count(distinct order_id)
+    description: Distinct order count.
+  - name: row_count
+    expr: count(id)
+    description: Row count.
+
+joins:
+  - to: dim_channel
+    "on": orders.channel = dim_channel.channel
+    relationship: many_to_one
+    source: formal
+  - to: orders_archive
+    "on": orders.order_id = orders_archive.order_id
+    relationship: one_to_one
+    source: formal
