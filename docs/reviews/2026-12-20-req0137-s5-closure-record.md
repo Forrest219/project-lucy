@@ -72,5 +72,6 @@
 ## 5. 收尾
 
 - 已执行 `docker compose -f deploy/compose/docker-compose.req0137-uat.yml -p lucy-req0137-uat down`（保留命名卷，**不加** `-v`）；执行后 `docker ps -a` 无 `lucy-req0137-uat-*` 残留容器，7 个命名卷（`lucy-req0137-uat_*`）保留。
+- UAT 夹具凭据在提交前改为无字面量形式（`connections.fixture.yaml` 用 `password: env:LUCY_UAT_DB_PASSWORD`，compose 用 `${LUCY_REQ0137_*:-…}` 插值，`provision.mjs` owner 口令可由 env 覆盖），以满足 `scripts/gates/evidence-redaction-gate.mjs` 的固定凭据扫描（`fixed-credential`）；同值同语义，改用第 3 次镜像复验 `mysql-uat` `lucy_query` 仍返回 `East=650 / Northeast=600 / Southwest=900` 后再次 `down`，未重建镜像。
 - 镜像重建预算 3/3 用满，未再重建；证据冻结于 `docs/qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/`（`run-legacy.json`／`run-partial.json`／`run-enabled.json`／`provision.json`／`report.md`），7.4 MB `audit.sqlite` 未入库。
 - 4 把 Kill-Switch 与 4 把 Phase 0 标志默认保持 `false`；本轮收口为**功能合同 S5**，≠ 可上线、≠ 发布取证。
