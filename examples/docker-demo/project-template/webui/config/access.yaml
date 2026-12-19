@@ -12,17 +12,16 @@ roles:
             - superstore_returns
             - superstore_people
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
-        - lucy_continue_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
+        - data_session_continue
         - wiki_search
-        - wiki_read
-        - connection_list
-        - lucy_skill_read
-        - lucy_skill_search
+        - wiki_get
+        - skill_get
+        - skill_search
 
   # Spec 149 §6.1 — 运维问数角色：Docker demo 最佳实践种子＝lucy-ops 全部 12 源
   # （W0∪W1∪W2，与 role-templates 参考模板同集）。W0-only 负例／SC-17c 指纹
@@ -50,18 +49,16 @@ roles:
             - ops_table_adoption
           row_access: all
       tools:
-        - lucy_catalog
-        - connection_list
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_freshness
-        - lucy_begin_question
-        - lucy_continue_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
+        - data_session_continue
         - wiki_search
-        - wiki_read
-        - lucy_skill_search
-        - lucy_skill_read
+        - wiki_get
+        - skill_search
+        - skill_get
 
   # REQ-0161 §2 — 配置运维正式 Role：仅两条 allow.ops grant，精确授权连接
   # demo-mysql；无数据面 tools、数据连接与通配符。
@@ -90,25 +87,18 @@ roles:
         - "*"
       source_scope: catalog_bound
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_freshness
-        - lucy_begin_question
-        - lucy_continue_question
-        - kx_catalog
-        - connection_list
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
+        - data_session_continue
         - wiki_search
-        - wiki_read
-        - entity_details
-        - dictionary_search
-        - discover_data
-        - sl_validate
-        - lucy_skill_search
-        - lucy_skill_read
-        - lucy_certified_route
-        - lucy_report_template
+        - wiki_get
+        - gov_semantic_validate
+        - skill_search
+        - skill_get
+        - data_template_run
 
 users:
   - id: demo_agent
