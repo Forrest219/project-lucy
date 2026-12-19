@@ -140,24 +140,35 @@ async function runPhaseCase(manifest, phaseName, tokens) {
     client.sessionId = fixedSessionId;
     const scopeKey = `bq:${userId}|${tokenHashPrefix}:${fixedSessionId}`;
     const now = Date.now();
+    const warm = await client.call("lucy_query", QUERY_ARGS, { id: "iqc-budget-threshold-warm" });
+    if (warm.status !== 200 || warm.payload.isError) throw new Error("budget_threshold_warm_failed");
+    const turnId = `fixture-budget-turn-${now}`;
     sqliteWrite(
       container,
       "audit",
       `UPDATE question_budget_state
-       SET calls = 57, busy_ms = 0, turn_id = ?, continuation_policy = 'inactive',
+       SET calls = 57, busy_ms = 0, turn_id = ?, continuation_policy = 'active',
            generation = 1, round = 1, window_id = 1, started_at = ?, origin_started_at = ?, updated_at = ?
        WHERE scope_key = ?`,
-      [`fixture-budget-turn-${now}`, now, now, now, scopeKey]
+      [turnId, now, now, now, scopeKey]
     );
     execFileSync("docker", ["restart", container], { encoding: "utf8" });
     const restarted = await waitHealthReady(manifest.environment.webuiUrl, { timeoutMs: 240_000 });
     if (!restarted.ok) throw new Error("budget_threshold_restart_not_ready");
+    const queryClient = new IqcMcpClient({
+      mcpUrl: manifest.environment.mcpUrl,
+      token,
+      label: "ID-I-budget-threshold"
+    });
+    const reinit = await queryClient.init();
+    if (reinit.status !== 200) throw new Error(`budget_threshold_reinit_failed:${reinit.status}`);
+    queryClient.sessionId = fixedSessionId;
     const calls = [];
     for (let i = 1; i <= 4; i += 1) {
-      const r = await client.call(
+      const r = await queryClient.call(
         "lucy_query",
         QUERY_ARGS,
-        { id: `iqc-budget-threshold-${i}` }
+        { id: `iqc-budget-threshold-${i}`, headers: { "x-lucy-turn-id": turnId } }
       );
       calls.push({ i, status: r.status, isError: r.payload.isError, text: r.payload.text.slice(0, 200) });
     }
@@ -175,6 +186,7 @@ async function runPhaseCase(manifest, phaseName, tokens) {
       status: ok ? "PASS" : "BLOCKED",
       reason: ok ? null : "budget_threshold_fixture_not_effective:product_resets_calls_per_query",
       scopeKey,
+      turnId,
       calls
     };
   }
