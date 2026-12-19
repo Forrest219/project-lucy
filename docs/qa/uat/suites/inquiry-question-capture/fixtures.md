@@ -17,9 +17,11 @@
 - 旅程文件：按 `sag:<identityKey>:<sessionId>` 读写 `journey-*.json`，供 IQC-02 校验 begin 原文落盘。
 - 审计夹具：时间列回填与 legacy NULL base 行插入（best-effort；失败由 IQC-10 记为未证）。
 
-seed 已补 ID-B browse-only 的 `wildcardTables` 可见性、ID-N 无角色令牌、ID-U 缺失角色；live cases 已补 ID-B／ID-N／ID-U／ID-A／ID-F／ID-D／ID-AD／K（`x-lucy-session-id`）与 J（begin 旅程）断言。
+seed 已补 ID-B／ID-N 的 legacy `allow` 直配（ID-B：`tables:["*"]`、`tools:[lucy_catalog,wiki_search]`；ID-N：无数据面工具）、ID-U 的损坏作用域会话；live cases 已补 ID-B／ID-N／ID-U／ID-A／ID-F／ID-D／ID-AD／K（`x-lucy-session-id`）与 J（begin 旅程）断言。
 
-仍未交付、对应 case 继续 BLOCKED：K 的 legacy／budget off／预算读取失败／active begin 插入失败，J 的 privacy off／闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
+2026-12-19 隔离栈 smoke：`IQC-R0`／`IQC-03` PASS；`IQC-01` BLOCKED（ID-B 的 `wiki_search` 被产品 `legacyAllow` 隐藏，`lucy_catalog` 可见）、`IQC-02` BLOCKED（privacy off／闸门 oracle 未交付）；其余用例仍按各自缺失夹具 BLOCKED，无 FAIL。该 smoke 不改变 `IQC-v043` 的 BLOCKED 判定。
+
+仍未交付、对应 case 继续 BLOCKED：ID-A／ID-F／K 的真实发布 binding（`activeBindingId`）与 Base 停止提示 oracle，K 的 legacy／budget off／预算读取失败／active begin 插入失败，J 的 privacy off／闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
 
 ## 待交付文件与命令
 
