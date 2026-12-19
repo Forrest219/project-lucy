@@ -6466,7 +6466,7 @@ export async function authorizeAndRewrite(
         if (toolName === "lucy_read_source") {
           // REQ-0278 §4.1 / §4.2 — allow read-only metadata discovery on scoped sources
           // with mandatory downstream recursive typed-whitelist projection.
-          return allow(undefined, { rowPolicyScopedReadSource: true, rowPolicyProtectedSource: true });
+          return allow(undefined, { rowPolicyScopedReadSource: true });
         }
         if (toolName === "lucy_query") {
           const flags = resolveRlsAnalyticalFlags();
