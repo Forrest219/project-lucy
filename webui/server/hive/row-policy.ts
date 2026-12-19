@@ -33,12 +33,18 @@ import {
   buildForcedFiltersPayload,
   compileForcedFiltersToUpstreamFilterExprs,
   isScopeIntersectionEmpty,
-  validateProtectedLucyQueryArgs,
+  validateAndPrepareProtectedLucyQueryArgs,
   type ForcedFiltersPayload,
   type RowGrant
 } from "../proxy/row-policy.js";
 import { canonicalizeLucyQueryArgs } from "../proxy/lucy-query-normalization.js";
-import { sqlLiteralForDialect } from "../proxy/scoped-sql-literal.js";
+import {
+  compileFilterTreeToSql,
+  isCanonicalFilterTree,
+  resolveRlsAnalyticalFlags,
+  sqlLiteralForDialect,
+  type RlsAnalyticalFlags
+} from "../proxy/scoped-sql-literal.js";
 
 // ── request normalization ────────────────────────────────────────────────────
 
@@ -129,20 +135,40 @@ function normalizeOrderItem(item: unknown): { field: string; direction?: string 
  * The shape gate is the existing one (`validateProtectedLucyQueryArgs`), so
  * the Hive path cannot drift away from the KTX path's fail-closed rules.
  */
+export interface HiveNormalizeOptions {
+  flags?: RlsAnalyticalFlags;
+  env?: NodeJS.ProcessEnv;
+  visibleColumnsBySource?: ReadonlyMap<string, ReadonlySet<string>>;
+  defaultSource?: string;
+}
+
 export function normalizeHiveQueryArgs(
-  args: unknown
+  args: unknown,
+  options: HiveNormalizeOptions = {}
 ): HiveNormalizationResult {
   const stripped = stripClientPolicyOverrides(args);
   const canonical = canonicalizeLucyQueryArgs(stripped, "lucy_query");
   if (!canonical.ok) {
     return { ok: false, reason: canonical.reason };
   }
-  const record = isRecord(canonical.args) ? canonical.args : {};
+  const rawRecord = isRecord(canonical.args) ? canonical.args : {};
 
-  const shapeDeny = validateProtectedLucyQueryArgs(record);
-  if (shapeDeny) {
-    return { ok: false, reason: shapeDeny };
+  const rawFlags = options.flags ?? resolveRlsAnalyticalFlags(options.env);
+  // REQ-0137 Phase 0D gate: when phase0DProven is false, Hive keeps v0.43.0 restrictions.
+  const effectiveFlags: RlsAnalyticalFlags = rawFlags.phase0DProven
+    ? rawFlags
+    : resolveRlsAnalyticalFlags({});
+
+  const prepared = validateAndPrepareProtectedLucyQueryArgs(rawRecord, {
+    flags: effectiveFlags,
+    dialect: "hive",
+    visibleColumnsBySource: options.visibleColumnsBySource,
+    defaultSource: options.defaultSource
+  });
+  if (!prepared.ok) {
+    return { ok: false, reason: prepared.reason };
   }
+  const record = prepared.normalizedArgs;
 
   const measures = Array.isArray(record.measures)
     ? record.measures
@@ -214,15 +240,37 @@ export function bindHiveQuerySources(
   const mentions: string[] = [];
 
   const pushMeasure = (measure: string | Record<string, unknown>): void => {
-    const ref = typeof measure === "string" ? measure : measure.ref;
-    if (typeof ref !== "string") return;
-    const dot = ref.indexOf(".");
-    if (dot > 0) mentions.push(ref.slice(0, dot));
+    if (typeof measure === "string") {
+      const dot = measure.indexOf(".");
+      if (dot > 0) mentions.push(measure.slice(0, dot));
+      return;
+    }
+    if (typeof measure.ref === "string") {
+      const dot = measure.ref.indexOf(".");
+      if (dot > 0) mentions.push(measure.ref.slice(0, dot));
+    }
+    if (typeof measure.expr === "string") {
+      const strippedQuotes = measure.expr.replace(/'(?:[^'\\]|\\.|'')*'/g, " ");
+      for (const match of strippedQuotes.matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)\.[A-Za-z_][A-Za-z0-9_]*\b/g)) {
+        if (match[1]) mentions.push(match[1]);
+      }
+    }
   };
   request.measures.forEach(pushMeasure);
   request.dimensions.forEach((dimension) => {
     const dot = dimension.field.indexOf(".");
     if (dot > 0) mentions.push(dimension.field.slice(0, dot));
+  });
+  request.filters.forEach((filter) => {
+    if (isCanonicalFilterTree(filter)) {
+      for (const f of filter.fields) {
+        const dot = f.indexOf(".");
+        if (dot > 0) mentions.push(f.slice(0, dot));
+      }
+    } else if (isRecord(filter) && typeof filter.field === "string") {
+      const dot = filter.field.indexOf(".");
+      if (dot > 0) mentions.push(filter.field.slice(0, dot));
+    }
   });
   request.segments.forEach((segment) => {
     const dot = segment.indexOf(".");
@@ -256,6 +304,8 @@ export type HiveForcedFilters = {
   digests: string[];
   /** The KTX source alias the forced predicates constrain. */
   sourceAlias?: string;
+  /** REQ-0137 Mode B: explicit per-predicate alias bindings when 2 protected sources are joined. */
+  requiredPredicates?: Array<{ expression: string; sourceAlias: string }>;
 };
 
 export type HiveForcedFilterResult =
@@ -333,7 +383,44 @@ export function buildHiveForcedFilters(input: {
 
   return {
     ok: true,
-    forced: { filters, digests: grant.kind === "scoped" ? [grant.digest] : [], sourceAlias: input.ktxSourceName }
+    forced: {
+      filters,
+      digests: grant.kind === "scoped" ? [grant.digest] : [],
+      sourceAlias: input.ktxSourceName,
+      requiredPredicates: filters.map((expression) => ({
+        expression,
+        sourceAlias: input.ktxSourceName
+      }))
+    }
+  };
+}
+
+/**
+ * REQ-0137 Mode B — Build dual canonical forced predicates for up to 2 protected Hive sources.
+ */
+export function buildHiveMultiSourceForcedFilters(
+  sources: Array<{ grant: RowGrant | undefined; logicalSourceName: string; ktxSourceName: string }>
+): HiveForcedFilterResult {
+  const filters: string[] = [];
+  const digests: string[] = [];
+  const requiredPredicates: Array<{ expression: string; sourceAlias: string }> = [];
+  for (const src of sources) {
+    const res = buildHiveForcedFilters(src);
+    if (!res.ok) return res;
+    filters.push(...res.forced.filters);
+    digests.push(...res.forced.digests);
+    if (res.forced.requiredPredicates) {
+      requiredPredicates.push(...res.forced.requiredPredicates);
+    }
+  }
+  return {
+    ok: true,
+    forced: {
+      filters,
+      digests,
+      sourceAlias: requiredPredicates[0]?.sourceAlias,
+      requiredPredicates
+    }
   };
 }
 
@@ -406,6 +493,26 @@ export function buildHiveCompilerQuery(input: {
       }
       record.ref = rewritten;
     }
+    if (typeof record.expr === "string") {
+      let unboundSource: string | undefined;
+      const rewrittenExpr = record.expr.replace(
+        /('(?:[^'\\]|\\.|'')*')|\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b/g,
+        (full, strLit: string | undefined, logical: string | undefined, col: string | undefined) => {
+          if (strLit !== undefined) return strLit;
+          if (!logical || !col) return full;
+          const ktxName = bindings.get(logical);
+          if (!ktxName) {
+            unboundSource = `${logical}.${col}`;
+            return full;
+          }
+          return `${ktxName}.${col}`;
+        }
+      );
+      if (unboundSource) {
+        return { ok: false, reason: `hive_source_not_bound:${unboundSource}` };
+      }
+      record.expr = rewrittenExpr;
+    }
     measures.push(record);
   }
 
@@ -441,7 +548,28 @@ export function buildHiveCompilerQuery(input: {
   }
 
   const clientFilters: string[] = [];
+  const hiveFlags = resolveRlsAnalyticalFlags();
   for (const filter of request.filters) {
+    if (isCanonicalFilterTree(filter)) {
+      let unboundField: string | undefined;
+      try {
+        const compiled = compileFilterTreeToSql(filter, "hive", {
+          phase0BProven: hiveFlags.phase0BProven,
+          rewriteField: (field) => {
+            const rewritten = rewriteQualified(field, bindings);
+            if (rewritten === undefined) {
+              unboundField = field;
+              throw new Error(`hive_source_not_bound:${field}`);
+            }
+            return rewritten;
+          }
+        });
+        clientFilters.push(compiled);
+        continue;
+      } catch {
+        return { ok: false, reason: unboundField ? `hive_source_not_bound:${unboundField}` : "hive_filter_invalid" };
+      }
+    }
     if (typeof filter === "string") {
       // A raw SQL fragment is not a filter: it would reach the compute layer
       // neither bound to a source alias nor escaped, and nothing downstream
@@ -493,10 +621,12 @@ export function buildHiveCompilerQuery(input: {
       include_empty: input.includeEmpty ?? request.include_empty
     },
     forced,
-    requiredPredicates: forced.filters.map((expression) => ({
-      expression,
-      sourceAlias: forced.sourceAlias ?? ""
-    }))
+    requiredPredicates:
+      forced.requiredPredicates ??
+      forced.filters.map((expression) => ({
+        expression,
+        sourceAlias: forced.sourceAlias ?? ""
+      }))
   };
 }
 
