@@ -268,6 +268,12 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   semantic_recovery_unreadable: "availability",
   persist_failed: "availability",
   metric_not_found: "authorization",
+  // REQ-0137: 受限行权限源受控分析查询形态新拒绝码（均属 input 类，不建议原样重试）
+  "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped": "input",
+  "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect": "input",
+  "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped": "input",
+  "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped": "input",
+  "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped": "input",
   // 明确未知
   unknown_reason: "unknown"
 };
@@ -994,11 +1000,36 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "当前数据源受行权限保护，查询不允许在 measures 中使用自定义表达式（expr）。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
       feedback.userAction = withTrace("请先调用 lucy_read_source 查看该数据源已声明的指标名（measures），改用已声明指标名称重新发起 lucy_query，不要在 measures 中传入 expr。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped") {
+      feedback.category = "input";
+      feedback.userMessage = "当前数据源受行权限保护，measures 中的自定义表达式（expr）未通过受控语法或可见字段安全校验。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请先调用 lucy_read_source 确认可见字段，使用白名单顶层聚合表达式（不含子查询、窗口函数、注释或不可见字段）重新构造 lucy_query，或改用已声明指标名。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect") {
+      feedback.category = "input";
+      feedback.userMessage = "measures 表达式中使用了目标数据库方言不支持或尚未验证的函数或类型转换。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请改用跨方言通用的聚合与标量函数（如 SUM / COUNT / AVG / COALESCE / NULLIF / CASE WHEN / CAST AS DECIMAL）后重新发起 lucy_query。", traceId);
     } else if (rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped") {
       feedback.category = "input";
       feedback.userMessage = "当前数据源受行权限保护，查询不允许使用字符串形态的 filters 条件。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
       feedback.userAction = withTrace("请将 filters 改为结构化条件数组（field / op / value）后重新发起 lucy_query，可先调用 lucy_read_source 确认可用字段名。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped") {
+      feedback.category = "input";
+      feedback.userMessage = "当前数据源受行权限保护，字符串形态的 filters 条件未通过受控语法或可见字段安全校验。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请改用受控结构化 filters 条件（field / op / value 或受控 and/or 组合），避免子查询、函数调用、列间比较或不可见字段，再重新发起 lucy_query。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped") {
+      feedback.category = "input";
+      feedback.userMessage = "filters 条件中的字面量值包含受限字符、非法通配符、空值或超限数值，已被安全拦截。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请检查并修正过滤字面量（移除反斜杠、控制字符、未验证方言中的单引号或非法通配符；判空请使用 is_null / is_not_null），然后重新发起 lucy_query。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped") {
+      feedback.category = "input";
+      feedback.userMessage = "当前数据源受行权限保护，filters 过滤树结构超出受控深度、叶子数量限制或包含无效/不可见字段。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请简化 filters 过滤树（嵌套深度不超过 3、叶子总数不超过 20、仅引用 lucy_read_source 返回的可见字段与合法运算符）后重新发起 lucy_query。", traceId);
     } else if (normReason === "row_policy_query_shape_forbidden") {
       feedback.category = "input";
       feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。";
@@ -1744,7 +1775,12 @@ function buildFeedbackForEnvelope(
       const rawReason = typeof base.reason === "string" ? base.reason.trim() : "";
       const preservedReason =
         rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
-        rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+        rawReason === "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect" ||
+        rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped"
           ? rawReason
           : normalizeReason(base.reason);
       return buildInquiryFeedback({ ...merged, reason: preservedReason });

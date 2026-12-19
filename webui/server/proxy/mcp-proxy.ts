@@ -252,7 +252,7 @@ import {
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
-import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
+import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, type ForcedFiltersPayload } from "./row-policy.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
@@ -3537,6 +3537,16 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     requestedSources,
     finalRowsBySource: permissions.ok ? permissions.permissions.finalRowsBySource : undefined
   });
+  const analyticalShapeDiagnostic = rowPolicy.finalRowsNonTrue
+    ? (() => {
+        const checked = validateAndPrepareProtectedLucyQueryArgs(args, {
+          flags: resolveRlsAnalyticalFlags()
+        });
+        return checked.ok
+          ? { allowed: true, ...(checked.shapeMode ? { shapeMode: checked.shapeMode } : {}) }
+          : { allowed: false, rejectReason: checked.reason, shapeMode: checked.shapeMode };
+      })()
+    : undefined;
   // OQ-3 — 检测同名 standalone per-table 文件遮蔽 Schema Manifest 的冲突（仅冲突时输出加法字段）
   const sourceConflicts = await detectStandaloneOverlayConflicts(requestedSources).catch(() => []);
 
@@ -3594,6 +3604,7 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
 
   return {
     ...rowPolicy,
+    ...(analyticalShapeDiagnostic ? { analyticalShapeDiagnostic } : {}),
     allowed: true,
     executionMode: "plan_only",
     executed: false,
